@@ -2786,6 +2786,32 @@
           "parts": [
             {
               "shape": "box",
+              "width": 36,
+              "height": 0.04,
+              "depth": 63,
+              "at": [
+                -42,
+                -0.02,
+                -15.5
+              ],
+              "colour": "#8fbf6a",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 36,
+              "height": 0.04,
+              "depth": 34,
+              "at": [
+                -42,
+                -0.02,
+                33
+              ],
+              "colour": "#8fbf6a",
+              "outlined": false
+            },
+            {
+              "shape": "box",
               "width": 24,
               "height": 0.04,
               "depth": 40,
