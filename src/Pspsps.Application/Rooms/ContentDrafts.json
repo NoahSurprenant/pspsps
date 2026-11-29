@@ -27414,24 +27414,6 @@
             "facing": 0
           },
           {
-            "kind": "field-sapling",
-            "spot": {
-              "x": 3.5,
-              "z": -2.4
-            },
-            "radius": 0.5,
-            "facing": 0
-          },
-          {
-            "kind": "field-sapling",
-            "spot": {
-              "x": 1.2,
-              "z": -6.3
-            },
-            "radius": 0.5,
-            "facing": 0
-          },
-          {
             "kind": "field-stump",
             "spot": {
               "x": -3.8,
@@ -27459,37 +27441,10 @@
             "facing": 0
           },
           {
-            "kind": "field-pine",
-            "spot": {
-              "x": -1.2,
-              "z": -5.6
-            },
-            "radius": 1.1,
-            "facing": 0
-          },
-          {
-            "kind": "plant",
-            "spot": {
-              "x": -1.6,
-              "z": -3.2
-            },
-            "radius": 0.5,
-            "facing": 0
-          },
-          {
             "kind": "flower-bed",
             "spot": {
               "x": -9.3,
               "z": -2.2
-            },
-            "radius": 0.9,
-            "facing": 0
-          },
-          {
-            "kind": "flower-bed",
-            "spot": {
-              "x": -3,
-              "z": -6.6
             },
             "radius": 0.9,
             "facing": 0
@@ -27511,15 +27466,6 @@
             },
             "radius": 1.35,
             "facing": 1.5708
-          },
-          {
-            "kind": "field-fence",
-            "spot": {
-              "x": -3.4,
-              "z": 4.6
-            },
-            "radius": 1.35,
-            "facing": 0
           },
           {
             "kind": "field-bonfire",
@@ -27549,33 +27495,6 @@
             "facing": -0.4
           },
           {
-            "kind": "field-mushrooms",
-            "spot": {
-              "x": -5,
-              "z": -3.4
-            },
-            "radius": 0.6,
-            "facing": 0
-          },
-          {
-            "kind": "field-flowers",
-            "spot": {
-              "x": -4,
-              "z": 2.2
-            },
-            "radius": 0.9,
-            "facing": 0
-          },
-          {
-            "kind": "field-flowers",
-            "spot": {
-              "x": 8,
-              "z": 2.6
-            },
-            "radius": 0.9,
-            "facing": 0
-          },
-          {
             "kind": "field-flowers",
             "spot": {
               "x": 5.6,
@@ -27603,15 +27522,6 @@
             "facing": 0
           },
           {
-            "kind": "field-hay-bale",
-            "spot": {
-              "x": 7.4,
-              "z": -0.8
-            },
-            "radius": 0.8,
-            "facing": 0.3
-          },
-          {
             "kind": "field-waterfall",
             "spot": {
               "x": -9,
@@ -27630,39 +27540,12 @@
             "facing": 0
           },
           {
-            "kind": "field-big-tree",
-            "spot": {
-              "x": -11.6,
-              "z": -5.6
-            },
-            "radius": 2.4,
-            "facing": 0
-          },
-          {
-            "kind": "field-big-tree",
-            "spot": {
-              "x": 10.4,
-              "z": 5.6
-            },
-            "radius": 2.4,
-            "facing": 0
-          },
-          {
             "kind": "field-big-rock",
             "spot": {
               "x": 10.6,
               "z": -5.6
             },
             "radius": 2.2,
-            "facing": 0
-          },
-          {
-            "kind": "field-big-tree",
-            "spot": {
-              "x": 1,
-              "z": 5.6
-            },
-            "radius": 2.4,
             "facing": 0
           },
           {
@@ -27682,6 +27565,114 @@
             },
             "radius": 0.58,
             "facing": -1.5707963267948966
+          },
+          {
+            "kind": "field-sapling",
+            "spot": {
+              "x": 3.4,
+              "z": -1.6
+            },
+            "radius": 0.5,
+            "facing": 0
+          },
+          {
+            "kind": "field-sapling",
+            "spot": {
+              "x": -8.4,
+              "z": -6.4
+            },
+            "radius": 0.5,
+            "facing": 0
+          },
+          {
+            "kind": "flower-bed",
+            "spot": {
+              "x": 7.6,
+              "z": 2.2
+            },
+            "radius": 0.9,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -12.6,
+              "z": 3
+            },
+            "radius": 0.9,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -12.8,
+              "z": -3.2
+            },
+            "radius": 0.9,
+            "facing": 0
+          },
+          {
+            "kind": "flower-bed",
+            "spot": {
+              "x": 12.8,
+              "z": -3
+            },
+            "radius": 0.9,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": 7.6,
+              "z": 6.2
+            },
+            "radius": 1.2,
+            "facing": 0
+          },
+          {
+            "kind": "field-sapling",
+            "spot": {
+              "x": 13,
+              "z": 5.6
+            },
+            "radius": 0.5,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -0.8,
+              "z": -6.6
+            },
+            "radius": 0.9,
+            "facing": 0
+          },
+          {
+            "kind": "field-sapling",
+            "spot": {
+              "x": -13,
+              "z": -6.8
+            },
+            "radius": 0.5,
+            "facing": 0
+          },
+          {
+            "kind": "field-sapling",
+            "spot": {
+              "x": 13.2,
+              "z": -7
+            },
+            "radius": 0.5,
+            "facing": 0
+          },
+          {
+            "kind": "field-sapling",
+            "spot": {
+              "x": -12.8,
+              "z": 6.8
+            },
+            "radius": 0.5,
+            "facing": 0
           }
         ],
         "doors": [],
@@ -27706,15 +27697,15 @@
       },
       "look": {
         "sky": "#bcd6ea",
-        "floorColour": "#7fb36a",
+        "floorColour": "#8fbf6a",
         "wallColour": "#bcd9c0",
         "ground": {
           "colour": "#8fbf6a"
         },
         "floor": {
           "painter": "field-forest-floor",
-          "colour": "#7fb36a",
-          "accent": "#74a85f"
+          "colour": "#8fbf6a",
+          "accent": "#8fbf6a"
         },
         "wall": {
           "painter": "garden"
@@ -28028,159 +28019,6 @@
             {
               "shape": "cylinder",
               "diameter": 0.4,
-              "height": 1.95,
-              "at": [
-                -12.4,
-                0.975,
-                9.6
-              ],
-              "colour": "#7a5a44",
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 2.8,
-              "height": 2.925,
-              "at": [
-                -12.4,
-                3.25,
-                9.6
-              ],
-              "colour": "#2f7d46",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 2.1,
-              "height": 2.6,
-              "at": [
-                -12.4,
-                5.2,
-                9.6
-              ],
-              "colour": "#3b9657",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 1.4,
-              "height": 2.275,
-              "at": [
-                -12.4,
-                6.825,
-                9.6
-              ],
-              "colour": "#2f7d46",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 0.4,
-              "height": 1.32,
-              "at": [
-                -9.8,
-                0.66,
-                11
-              ],
-              "colour": "#7a5a44",
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 2.8,
-              "height": 1.98,
-              "at": [
-                -9.8,
-                2.2,
-                11
-              ],
-              "colour": "#2f7d46",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 2.1,
-              "height": 1.76,
-              "at": [
-                -9.8,
-                3.52,
-                11
-              ],
-              "colour": "#3b9657",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 1.4,
-              "height": 1.54,
-              "at": [
-                -9.8,
-                4.62,
-                11
-              ],
-              "colour": "#2f7d46",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 0.4,
-              "height": 1.53,
-              "at": [
-                -7.2,
-                0.765,
-                12.4
-              ],
-              "colour": "#7a5a44",
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 2.8,
-              "height": 2.295,
-              "at": [
-                -7.2,
-                2.55,
-                12.4
-              ],
-              "colour": "#2f7d46",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 2.1,
-              "height": 2.04,
-              "at": [
-                -7.2,
-                4.08,
-                12.4
-              ],
-              "colour": "#3b9657",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 1.4,
-              "height": 1.785,
-              "at": [
-                -7.2,
-                5.355,
-                12.4
-              ],
-              "colour": "#2f7d46",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 0.4,
               "height": 1.74,
               "at": [
                 14.6,
@@ -28479,108 +28317,6 @@
                 3,
                 6.825,
                 12.4
-              ],
-              "colour": "#2f7d46",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 0.4,
-              "height": 1.32,
-              "at": [
-                0.4,
-                0.66,
-                9.6
-              ],
-              "colour": "#7a5a44",
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 2.8,
-              "height": 1.98,
-              "at": [
-                0.4,
-                2.2,
-                9.6
-              ],
-              "colour": "#2f7d46",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 2.1,
-              "height": 1.76,
-              "at": [
-                0.4,
-                3.52,
-                9.6
-              ],
-              "colour": "#3b9657",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 1.4,
-              "height": 1.54,
-              "at": [
-                0.4,
-                4.62,
-                9.6
-              ],
-              "colour": "#2f7d46",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 0.4,
-              "height": 1.53,
-              "at": [
-                -1.6,
-                0.765,
-                11
-              ],
-              "colour": "#7a5a44",
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 2.8,
-              "height": 2.295,
-              "at": [
-                -1.6,
-                2.55,
-                11
-              ],
-              "colour": "#2f7d46",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 2.1,
-              "height": 2.04,
-              "at": [
-                -1.6,
-                4.08,
-                11
-              ],
-              "colour": "#3b9657",
-              "top": 0.05,
-              "sides": 8
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 1.4,
-              "height": 1.785,
-              "at": [
-                -1.6,
-                5.355,
-                11
               ],
               "colour": "#2f7d46",
               "top": 0.05,
@@ -28976,6 +28712,17 @@
                 8.55
               ],
               "colour": "#8f959e"
+            },
+            {
+              "shape": "ball",
+              "diameter": 5.4,
+              "height": 3.6,
+              "at": [
+                -9.6,
+                1.9,
+                11.3
+              ],
+              "colour": "#c0c5cc"
             }
           ]
         }
@@ -30652,29 +30399,243 @@
         },
         {
           "op": "rect",
-          "colour": "accent",
-          "x": 0,
-          "y": 0,
-          "width": 28,
-          "height": 1.4,
-          "repeat": {
-            "dx": 0,
-            "dy": 2.8
-          }
+          "colour": "#9ccb78",
+          "x": 17.58,
+          "y": 1,
+          "width": 4.84,
+          "height": 0.57
         },
         {
           "op": "rect",
-          "colour": "#5f9a4e",
-          "x": 1.5,
-          "y": 1,
-          "width": 2.6,
-          "height": 1.3,
-          "repeat": {
-            "dx": 5.3,
-            "dy": 2.7,
-            "shift": 2.1,
-            "cycle": 3
-          }
+          "colour": "#9ccb78",
+          "x": 16.1,
+          "y": 1.55,
+          "width": 7.81,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 15.36,
+          "y": 2.1,
+          "width": 9.27,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 15.04,
+          "y": 2.65,
+          "width": 9.92,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 15.04,
+          "y": 3.2,
+          "width": 9.92,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 15.36,
+          "y": 3.75,
+          "width": 9.27,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 16.1,
+          "y": 4.3,
+          "width": 7.81,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 17.58,
+          "y": 4.85,
+          "width": 4.84,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 20.82,
+          "y": 10.1,
+          "width": 4.36,
+          "height": 0.62
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 19.49,
+          "y": 10.7,
+          "width": 7.03,
+          "height": 0.62
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 18.83,
+          "y": 11.3,
+          "width": 8.34,
+          "height": 0.62
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 18.54,
+          "y": 11.9,
+          "width": 8.93,
+          "height": 0.62
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 18.54,
+          "y": 12.5,
+          "width": 8.93,
+          "height": 0.62
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 18.83,
+          "y": 13.1,
+          "width": 8.34,
+          "height": 0.62
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 19.49,
+          "y": 13.7,
+          "width": 7.03,
+          "height": 0.62
+        },
+        {
+          "op": "rect",
+          "colour": "#9ccb78",
+          "x": 20.82,
+          "y": 14.3,
+          "width": 4.36,
+          "height": 0.62
+        },
+        {
+          "op": "rect",
+          "colour": "#84b564",
+          "x": 2.16,
+          "y": 8.8,
+          "width": 3.68,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#84b564",
+          "x": 1.03,
+          "y": 9.35,
+          "width": 5.93,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#84b564",
+          "x": 0.48,
+          "y": 9.9,
+          "width": 7.05,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#84b564",
+          "x": 0.23,
+          "y": 10.45,
+          "width": 7.54,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#84b564",
+          "x": 0.23,
+          "y": 11,
+          "width": 7.54,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#84b564",
+          "x": 0.48,
+          "y": 11.55,
+          "width": 7.05,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#84b564",
+          "x": 1.03,
+          "y": 12.1,
+          "width": 5.93,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#84b564",
+          "x": 2.16,
+          "y": 12.65,
+          "width": 3.68,
+          "height": 0.57
+        },
+        {
+          "op": "rect",
+          "colour": "#a3d37f",
+          "x": 13.73,
+          "y": 6.9,
+          "width": 3.54,
+          "height": 0.55
+        },
+        {
+          "op": "rect",
+          "colour": "#a3d37f",
+          "x": 12.73,
+          "y": 7.43,
+          "width": 5.54,
+          "height": 0.55
+        },
+        {
+          "op": "rect",
+          "colour": "#a3d37f",
+          "x": 12.34,
+          "y": 7.97,
+          "width": 6.31,
+          "height": 0.55
+        },
+        {
+          "op": "rect",
+          "colour": "#a3d37f",
+          "x": 12.34,
+          "y": 8.5,
+          "width": 6.31,
+          "height": 0.55
+        },
+        {
+          "op": "rect",
+          "colour": "#a3d37f",
+          "x": 12.73,
+          "y": 9.03,
+          "width": 5.54,
+          "height": 0.55
+        },
+        {
+          "op": "rect",
+          "colour": "#a3d37f",
+          "x": 13.73,
+          "y": 9.57,
+          "width": 3.54,
+          "height": 0.55
         },
         {
           "op": "rect",
@@ -30783,6 +30744,94 @@
             "shift": 2.3,
             "cycle": 2
           }
+        },
+        {
+          "op": "rect",
+          "colour": "#cdb27c",
+          "x": 7.6,
+          "y": 6.2,
+          "width": 5.8,
+          "height": 4.2
+        },
+        {
+          "op": "rect",
+          "colour": "#dcc18a",
+          "x": 8.4,
+          "y": 6.9,
+          "width": 4.2,
+          "height": 2.8
+        },
+        {
+          "op": "rect",
+          "colour": "#cdb27c",
+          "x": 9,
+          "y": 5.7,
+          "width": 2.6,
+          "height": 0.6
+        },
+        {
+          "op": "rect",
+          "colour": "#cdb27c",
+          "x": 9,
+          "y": 10.4,
+          "width": 2.6,
+          "height": 0.6
+        },
+        {
+          "op": "rect",
+          "colour": "#a9d3c4",
+          "x": 2.6,
+          "y": 3.9,
+          "width": 5.2,
+          "height": 2.3
+        },
+        {
+          "op": "rect",
+          "colour": "#7fc4e6",
+          "x": 3,
+          "y": 4.2,
+          "width": 4.4,
+          "height": 1.7
+        },
+        {
+          "op": "rect",
+          "colour": "#5fb3d9",
+          "x": 3.5,
+          "y": 4.5,
+          "width": 3.4,
+          "height": 1.1
+        },
+        {
+          "op": "rect",
+          "colour": "#e8f6fb",
+          "x": 4.3,
+          "y": 4.3,
+          "width": 0.9,
+          "height": 0.14
+        },
+        {
+          "op": "rect",
+          "colour": "#e8f6fb",
+          "x": 5.6,
+          "y": 5.5,
+          "width": 0.9,
+          "height": 0.14
+        },
+        {
+          "op": "rect",
+          "colour": "#a8a79f",
+          "x": 5.2,
+          "y": 6.3,
+          "width": 0.7,
+          "height": 0.55
+        },
+        {
+          "op": "rect",
+          "colour": "#a8a79f",
+          "x": 5.9,
+          "y": 6.9,
+          "width": 0.7,
+          "height": 0.55
         }
       ]
     },
