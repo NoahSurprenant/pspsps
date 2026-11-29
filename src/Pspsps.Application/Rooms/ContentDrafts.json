@@ -27643,15 +27643,15 @@
       },
       "look": {
         "sky": "#bcd6ea",
-        "floorColour": "#7fb36a",
+        "floorColour": "#8fbf6a",
         "wallColour": "#bcd9c0",
         "ground": {
           "colour": "#8fbf6a"
         },
         "floor": {
           "painter": "field-forest-floor",
-          "colour": "#7fb36a",
-          "accent": "#74a85f"
+          "colour": "#8fbf6a",
+          "accent": "#8fbf6a"
         },
         "wall": {
           "painter": "garden"
