@@ -1004,10 +1004,13 @@ export class RoomScene {
   /** The floor's dark edge, a little larger and just below it. Not renderOutline, whose pass, from far off (a narrow
    * screen backs the camera away), covered whatever lay flat on the floor, the pond. A room marked in the preview has a wide pink one, and its name. */
   private drawEdge(chunk: PlacedChunk, marked: boolean): void {
-    const rim = CreateGround("floor-edge", { width: chunk.width + 0.08, height: chunk.depth + 0.08 }, this.scene);
-    rim.position.set(chunk.x, -0.01, chunk.z);
-    rim.material = flat(this.scene, "floor-edge", ink);
-    rim.isPickable = false;
+    // Open countryside has no dark rim: its floor melts into the ground, so the room isn't a visible rectangle.
+    if (!openLandscape(chunk.roomId)) {
+      const rim = CreateGround("floor-edge", { width: chunk.width + 0.08, height: chunk.depth + 0.08 }, this.scene);
+      rim.position.set(chunk.x, -0.01, chunk.z);
+      rim.material = flat(this.scene, "floor-edge", ink);
+      rim.isPickable = false;
+    }
     if (!marked) {
       return;
     }
