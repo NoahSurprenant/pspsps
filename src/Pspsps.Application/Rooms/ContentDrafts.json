@@ -30783,6 +30783,158 @@
             "shift": 2.3,
             "cycle": 2
           }
+        },
+        {
+          "op": "rect",
+          "colour": "#5f9a4e",
+          "x": 0,
+          "y": 0,
+          "width": 1.6,
+          "height": 16
+        },
+        {
+          "op": "rect",
+          "colour": "#5f9a4e",
+          "x": 0,
+          "y": 14.4,
+          "width": 28,
+          "height": 1.6
+        },
+        {
+          "op": "rect",
+          "colour": "#5f9a4e",
+          "x": 26.4,
+          "y": 0,
+          "width": 1.6,
+          "height": 6.2
+        },
+        {
+          "op": "rect",
+          "colour": "#5f9a4e",
+          "x": 26.4,
+          "y": 9.8,
+          "width": 1.6,
+          "height": 6.2
+        },
+        {
+          "op": "rect",
+          "colour": "#6aa557",
+          "x": 1.6,
+          "y": 3,
+          "width": 0.9,
+          "height": 3.2
+        },
+        {
+          "op": "rect",
+          "colour": "#6aa557",
+          "x": 1.6,
+          "y": 10.5,
+          "width": 0.9,
+          "height": 2.6
+        },
+        {
+          "op": "rect",
+          "colour": "#6aa557",
+          "x": 5,
+          "y": 13.4,
+          "width": 5,
+          "height": 1
+        },
+        {
+          "op": "rect",
+          "colour": "#6aa557",
+          "x": 17,
+          "y": 13.4,
+          "width": 6,
+          "height": 1
+        },
+        {
+          "op": "rect",
+          "colour": "#cdb27c",
+          "x": 7.6,
+          "y": 6.2,
+          "width": 5.8,
+          "height": 4.2
+        },
+        {
+          "op": "rect",
+          "colour": "#dcc18a",
+          "x": 8.4,
+          "y": 6.9,
+          "width": 4.2,
+          "height": 2.8
+        },
+        {
+          "op": "rect",
+          "colour": "#cdb27c",
+          "x": 9,
+          "y": 5.7,
+          "width": 2.6,
+          "height": 0.6
+        },
+        {
+          "op": "rect",
+          "colour": "#cdb27c",
+          "x": 9,
+          "y": 10.4,
+          "width": 2.6,
+          "height": 0.6
+        },
+        {
+          "op": "rect",
+          "colour": "#a9d3c4",
+          "x": 2.6,
+          "y": 3.9,
+          "width": 5.2,
+          "height": 2.3
+        },
+        {
+          "op": "rect",
+          "colour": "#7fc4e6",
+          "x": 3,
+          "y": 4.2,
+          "width": 4.4,
+          "height": 1.7
+        },
+        {
+          "op": "rect",
+          "colour": "#5fb3d9",
+          "x": 3.5,
+          "y": 4.5,
+          "width": 3.4,
+          "height": 1.1
+        },
+        {
+          "op": "rect",
+          "colour": "#e8f6fb",
+          "x": 4.3,
+          "y": 4.3,
+          "width": 0.9,
+          "height": 0.14
+        },
+        {
+          "op": "rect",
+          "colour": "#e8f6fb",
+          "x": 5.6,
+          "y": 5.5,
+          "width": 0.9,
+          "height": 0.14
+        },
+        {
+          "op": "rect",
+          "colour": "#a8a79f",
+          "x": 5.2,
+          "y": 6.3,
+          "width": 0.7,
+          "height": 0.55
+        },
+        {
+          "op": "rect",
+          "colour": "#a8a79f",
+          "x": 5.9,
+          "y": 6.9,
+          "width": 0.7,
+          "height": 0.55
         }
       ]
     },
