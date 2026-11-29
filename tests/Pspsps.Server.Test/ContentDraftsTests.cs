@@ -162,7 +162,7 @@ public sealed class ContentDraftsTests
     }
 
     [TestCase("dojo", 100)]
-    [TestCase("forest", 95)]
+    [TestCase("forest", 75)]
     [TestCase("mine", 120)]
     [TestCase("beach", 65)]
     [TestCase("pet-shop", 70)]
