@@ -30492,6 +30492,32 @@
       },
       {
         "shape": "box",
+        "width": 0.32,
+        "height": 1.26,
+        "depth": 0.02,
+        "at": [
+          -1.065,
+          0.65,
+          -0.635
+        ],
+        "colour": "#a02a28",
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.02,
+        "height": 1.26,
+        "depth": 1.2,
+        "at": [
+          -1.248,
+          0.65,
+          0
+        ],
+        "colour": "#a02a28",
+        "outlined": false
+      },
+      {
+        "shape": "box",
         "width": 0.35,
         "height": 1.3,
         "depth": 1.25,
@@ -30563,6 +30589,32 @@
           0.36
         ],
         "colour": "#8f2422",
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.32,
+        "height": 1.26,
+        "depth": 0.02,
+        "at": [
+          1.065,
+          0.65,
+          -0.635
+        ],
+        "colour": "#a02a28",
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.02,
+        "height": 1.26,
+        "depth": 1.2,
+        "at": [
+          1.248,
+          0.65,
+          0
+        ],
+        "colour": "#a02a28",
         "outlined": false
       },
       {
