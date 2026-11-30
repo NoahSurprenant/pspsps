@@ -122,9 +122,6 @@ public sealed class ContentDraftsTests
     [TestCase("dojo", "ball", "#3b7a46", 1, "the bonsai")]
     [TestCase("forest", "box", "#2f9bd6", 2, "the waterfall and its pool")]
     [TestCase("forest", "box", "#14141a", 1, "the cave mouth")]
-    [TestCase("mine", "cylinder", "#2f5fa8", 2, "the volleyball net's poles")]
-    [TestCase("mine", "box", "#e8e8ee", 1, "the volleyball net")]
-    [TestCase("mine", "box", "#6fb84a", 1, "the picnic blanket")]
     [TestCase("pet-shop", "cylinder", "#e8d48a", 1, "the outer ring of the rug")]
     [TestCase("pet-shop", "cylinder", "#c9e8a0", 1, "the middle ring of the rug")]
     [TestCase("pet-shop", "cylinder", "#a8d4f4", 1, "the inner ring of the rug")]
@@ -151,6 +148,14 @@ public sealed class ContentDraftsTests
     public void TownSquare_HasNoGeneratedRowOfHouses_OnlyItsThreeShops()
     {
         Assert.That(Content.AllLooks.Single(look => look.Id == "town-square").Look.Backdrop.Generator, Is.Null);
+    }
+
+    [Test]
+    public void TheMine_KeepsItsDaisVolleyballNetAndPicnic()
+    {
+        var kinds = Content.RoomList.Single(room => room.Id == "mine").Layout.Props.Select(prop => prop.Kind).ToList();
+
+        Assert.That(kinds, Is.SupersetOf(new[] { "field-brick-dais", "field-volleyball-net", "field-picnic" }));
     }
 
     [Test]
