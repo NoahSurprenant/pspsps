@@ -128,6 +128,16 @@ public static class PropKinds
     public const string FieldVolleyballNet = "field-volleyball-net";
     public const string FieldGoldFish = "field-gold-fish";
     public const string FieldPicnic = "field-picnic";
+    public const string BoutiquePalm = "boutique-palm";
+    public const string BoutiqueClothesRail = "boutique-clothes-rail";
+    public const string BoutiqueSalonChair = "boutique-salon-chair";
+    public const string BoutiqueVanity = "boutique-vanity";
+    public const string BoutiqueChest = "boutique-chest";
+    public const string BoutiquePouf = "boutique-pouf";
+    public const string BoutiqueOttoman = "boutique-ottoman";
+    public const string BoutiqueGlassesStand = "boutique-glasses-stand";
+    public const string BoutiqueCarousel = "boutique-carousel";
+    public const string BoutiqueDeskChair = "boutique-desk-chair";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -143,5 +153,6 @@ public static class PropKinds
         FieldCone, FieldSignpost,
         FieldBoulder, FieldTent, FieldTentBlue, FieldFence, FieldHedge, FieldFlowers, FieldMushrooms, FieldHayBale, FieldFlagPole, FieldPalisade, FieldStoneWall,
         FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais, FieldVolleyballNet, FieldGoldFish, FieldPicnic,
+        BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueCarousel, BoutiqueDeskChair,
     ];
 }

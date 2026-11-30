@@ -55,7 +55,7 @@ test("every draft room loads, previews without errors, and is pictured on a cont
     }
   }
 
-  // The rooms a draft's door leads to that the file doesn't hold (the Cat Shop), so the sheet shows every room.
+  // The rooms a draft's door leads to that the file doesn't hold, if any, so the sheet shows every room.
   const held = new Set(drafts.map((d) => d.id));
   const others = [...new Set(drafts.flatMap((d) => d.layout.doors.map((door) => door.toRoom)))].filter((id) => !held.has(id));
   for (const id of others) {
@@ -65,6 +65,10 @@ test("every draft room loads, previews without errors, and is pictured on a cont
     await page.waitForTimeout(1500);
     pictures.push({ name: `${id} (not a draft, as it is live)`, png: await canvas.screenshot() });
   }
+
+  // The room editor's own tests use the Cat Shop as a room with no draft, and may run after this one on the same game.
+  const discarded = await page.request.delete("/api/admin/rooms/shop/draft", { headers: { Origin: baseURL! } });
+  expect(discarded.ok(), "discarding the Cat Shop's draft").toBe(true);
 
   await mkdir("screenshots", { recursive: true });
   const sheet = await browser.newPage({ viewport: { width: 2000, height: 900 } });
