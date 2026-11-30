@@ -171,7 +171,6 @@ public static class PropKinds
     public const string BoutiqueMannequinBlue = "boutique-mannequin-blue";
     public const string BoutiqueMannequinYellow = "boutique-mannequin-yellow";
     public const string DojoNewGate = "dojo-new-gate";
-    public const string DojoNewCushion = "dojo-new-cushion";
     public const string DojoNewIncense = "dojo-new-incense";
     public const string DojoNewBonsai = "dojo-new-bonsai";
     public const string DojoNewStatue = "dojo-new-statue";
@@ -197,6 +196,6 @@ public static class PropKinds
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
-        DojoNewGate, DojoNewCushion, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
+        DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
     ];
 }

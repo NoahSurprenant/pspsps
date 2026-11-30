@@ -25834,13 +25834,7 @@
         ],
         "colour": "#ffd04a",
         "outlined": false
-      }
-    ]
-  },
-  {
-    "kind": "dojo-new-cushion",
-    "size": 0.5,
-    "parts": [
+      },
       {
         "shape": "cylinder",
         "diameter": 0.8,
