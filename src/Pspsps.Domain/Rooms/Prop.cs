@@ -199,6 +199,20 @@ public static class PropKinds
     public const string BoutiqueMannequin = "boutique-mannequin";
     public const string BoutiqueMannequinBlue = "boutique-mannequin-blue";
     public const string BoutiqueMannequinYellow = "boutique-mannequin-yellow";
+    public const string PetShopAdoptStand = "petshop-adopt-stand";
+    public const string PetShopTreatTower = "petshop-treat-tower";
+    public const string PetShopGrotto = "petshop-grotto";
+    public const string PetShopFoodMachine = "petshop-food-machine";
+    public const string PetShopWagon = "petshop-wagon";
+    public const string PetShopStoneArch = "petshop-stone-arch";
+    public const string PetShopBigBed = "petshop-big-bed";
+    public const string PetShopBlueBed = "petshop-blue-bed";
+    public const string PetShopPetHouse = "petshop-pet-house";
+    public const string PetShopEasel = "petshop-easel";
+    public const string PetShopToyBall = "petshop-toy-ball";
+    public const string PetShopBowls = "petshop-bowls";
+    public const string PetShopSurfboard = "petshop-surfboard";
+    public const string PetShopTray = "petshop-tray";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -223,5 +237,7 @@ public static class PropKinds
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
+        PetShopAdoptStand, PetShopTreatTower, PetShopGrotto, PetShopFoodMachine, PetShopWagon, PetShopStoneArch, PetShopBigBed,
+        PetShopBlueBed, PetShopPetHouse, PetShopEasel, PetShopToyBall, PetShopBowls, PetShopSurfboard, PetShopTray,
     ];
 }
