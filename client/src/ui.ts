@@ -8,6 +8,7 @@ import { coatOf } from "./fur";
 import { visitorChoices, type FurnitureLeft } from "./home";
 import { activityName } from "./roomActivities";
 import { drawMap } from "./worldMap";
+import { exitsOf, type Exit } from "./overworld";
 import {
   banLengths, bannedLines, bannedNetworks, canLift, maxReasonLength, mutedNote, muteLengths, networkLengths, networkLine,
   requestFor, standingLines,
@@ -293,6 +294,11 @@ export class Overlay {
         }
       }, { signal: this.showing.signal });
     }
+  }
+
+  /** The exits of the room the cat has walked into, in place of the last room's. */
+  setExits(exits: Exit[], throughDoor: (door: DoorView) => void): void {
+    this.root.querySelector<HTMLElement>("nav.doors")?.replaceChildren(...exitButtons(exits, throughDoor));
   }
 
   /** Whether the player's cat is within reach of a pond: the Fish button shows only then. */
@@ -880,12 +886,7 @@ function homeTools(home: HomeControls): HTMLElement {
  * the shop), and a button through each door. The cat, the stand and the doors themselves are drawn on the canvas.
  */
 function keyboardLinks(room: RoomSnapshot, throughDoor: (door: DoorView) => void, keys: RoomKeys): HTMLElement {
-  const nav = el("nav", { className: "doors" },
-    ...room.doors.map((door) => {
-      const action = hasDoorway(door, room.depth, room.roomId) ? "Through the door to" : "Follow the path to";
-      return button(`${action} ${door.toRoomName}`, () => throughDoor(door));
-    }),
-  );
+  const nav = el("nav", { className: "doors" }, ...exitButtons(exitsOf(room), throughDoor));
   nav.setAttribute("aria-label", "Room exits");
   return el("div", { className: "keyboard-links" },
     button("Your cat", keys.yourCat),
@@ -898,6 +899,13 @@ function keyboardLinks(room: RoomSnapshot, throughDoor: (door: DoorView) => void
       return [button(label + tree, () => keys.activity(prop))];
     }),
   );
+}
+
+function exitButtons(exits: Exit[], throughDoor: (door: DoorView) => void): HTMLElement[] {
+  return exits.map(({ door, local, depth, roomId }) => {
+    const action = hasDoorway(local, depth, roomId) ? "Through the door to" : "Follow the path to";
+    return button(`${action} ${door.toRoomName}`, () => throughDoor(door));
+  });
 }
 
 /** A dialog's heading that has the focus when it opens: its top, not scrolled down to the first button far below. */

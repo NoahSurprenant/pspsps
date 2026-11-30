@@ -80,6 +80,18 @@ export function worldDoors(room: Pick<RoomSnapshot, "doors" | "chunks">): DoorVi
   return room.chunks?.length ? room.chunks.flatMap((chunk) => place(chunk).doors) : room.doors;
 }
 
+/** A door out of a room: where to walk to, and the door as its room has it (what says whether it is a doorway or a path). */
+export interface Exit { door: DoorView; local: DoorView; depth: number; roomId: string }
+
+/** The exits of a room: in the open world, of the chunk asked for, in world metres; else the room's own. */
+export function exitsOf(room: Pick<RoomSnapshot, "roomId" | "depth" | "doors" | "chunks">, roomId = room.roomId): Exit[] {
+  const chunk = room.chunks?.find((c) => c.roomId === roomId);
+  if (chunk) {
+    return place(chunk).doors.map((door, index) => ({ door, local: chunk.doors[index] ?? door, depth: chunk.depth, roomId }));
+  }
+  return room.doors.map((door) => ({ door, local: door, depth: room.depth, roomId: room.roomId }));
+}
+
 /** A keyboard step of 0.7 m in a direction, held to the world's floor. */
 export function stepInWorld(chunks: readonly Floor[], from: Spot, dx: number, dz: number): Spot {
   const stride = 0.7 / Math.hypot(dx, dz);

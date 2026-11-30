@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunkAt, clampToWorld, nearestPond, place, stepInWorld, worldBounds, worldDoors, worldHeight } from "./overworld";
+import { chunkAt, clampToWorld, exitsOf, nearestPond, place, stepInWorld, worldBounds, worldDoors, worldHeight } from "./overworld";
 import type { ChunkView } from "./types";
 
 function chunk(roomId: string, x: number, z: number, width = 20, depth = 10): ChunkView {
@@ -27,6 +27,24 @@ describe("overworld", () => {
     expect(placed.props[0]).toMatchObject({ x: 99, z: 48 });
     expect(placed.pond).toMatchObject({ x: 101, z: 52, radius: 3 });
     expect(placed.local.doors[0]).toMatchObject({ x: 4, z: 5 });
+  });
+
+  it("lists the exits of the chunk the cat is in, at their spots in the world", () => {
+    const chunks = [chunk("a", 100, 50), chunk("b", 200, 50, 20, 12)];
+    const here = { roomId: "a", depth: 10, doors: chunks[0]!.doors, chunks };
+
+    const [exit] = exitsOf(here, "b");
+
+    expect(exit?.door).toMatchObject({ x: 204, z: 55 });
+    expect(exit?.local).toMatchObject({ x: 4, z: 5 });
+    expect(exit).toMatchObject({ roomId: "b", depth: 12 });
+    expect(exitsOf(here)[0]?.door).toMatchObject({ x: 104, z: 55 });
+  });
+
+  it("lists a room's own doors where there are no chunks", () => {
+    const { doors } = chunk("a", 0, 0);
+
+    expect(exitsOf({ roomId: "cafe", depth: 9, doors })).toEqual([{ door: doors[0], local: doors[0], depth: 9, roomId: "cafe" }]);
   });
 
   it("clamps to the nearest point of the nearest chunk", () => {

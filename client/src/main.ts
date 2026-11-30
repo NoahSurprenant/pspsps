@@ -30,7 +30,7 @@ import { pageTitle } from "./title";
 import { WalkKeys } from "./walkKeys";
 import { FRAME_RATE_KEY, maxFps, savedFrameRate, type FrameRate } from "./frameLimit";
 import { stepInRoom } from "./walking";
-import { nearestPond, place, stepInWorld, worldDoors } from "./overworld";
+import { exitsOf, nearestPond, place, stepInWorld, worldDoors } from "./overworld";
 import type {
   DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop,
 } from "./types";
@@ -596,6 +596,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (room === shown) {
       shown.enter(chunk.roomId, chunk.name);
       document.title = pageTitle(chunk.name);
+      overlay.setExits(exitsOf(snapshot, chunk.roomId), (door) => void goThrough(door));
     }
   });
   const travel = (roomId: string) => {
