@@ -1,4 +1,4 @@
-import { readFile, mkdir } from "node:fs/promises";
+import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { adminCookie, cats, enterWorld, expect, tapFloor, test } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
@@ -75,14 +75,16 @@ test("the open world with every draft published looks right where rooms meet", a
     if (!cat) throw new Error("the cat isn't in the room");
     return cat;
   };
-  const pictures: { name: string; png: Buffer }[] = [];
-  const shoot = async (name: string): Promise<void> => {
+  // room and kind go in the manifest beside the sheet, so a tool finds a room's frame without counting frames.
+  const pictures: { name: string; png: Buffer; room?: string; kind: "arrival" | "seam" | "map" | "preview" }[] = [];
+  const shoot = async (name: string, kind: "arrival" | "seam" | "map"): Promise<void> => {
     await page.waitForTimeout(1200);
-    pictures.push({ name, png: await page.screenshot() });
+    const room = await page.evaluate(() => window.pspsps?.room()?.snapshot.roomId);
+    pictures.push({ name, png: await page.screenshot(), room, kind });
   };
   const roomNow = (): Promise<string | undefined> => page.evaluate(() => window.pspsps?.room()?.snapshot.roomName);
 
-  await shoot(`Arriving in ${await roomNow()}`);
+  await shoot(`Arriving in ${await roomNow()}`, "arrival");
   const skipped: string[] = [];
   for (const seam of seams(rooms, await where(), middles)) {
     try {
@@ -96,7 +98,7 @@ test("the open world with every draft published looks right where rooms meet", a
         await tapFloor(page, target.x, target.z);
         await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), { timeout: 10_000 }).toBeLessThan(1.5);
       }
-      await shoot(`At the seam of ${seam.between}, in ${await roomNow()}`);
+      await shoot(`At the seam of ${seam.between}, in ${await roomNow()}`, "seam");
     } catch (error) {
       skipped.push(`${seam.between}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
     }
@@ -115,7 +117,7 @@ test("the open world with every draft published looks right where rooms meet", a
       await map.locator(`.map-place[data-place="${place.id}"]`).click();
       await page.keyboard.press("Escape");
       await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, place.room, { timeout: 20_000 });
-      await shoot(`Arriving by the map in ${await roomNow()}`);
+      await shoot(`Arriving by the map in ${await roomNow()}`, "map");
     } catch (error) {
       skipped.push(`map ${place.id}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
     }
@@ -134,7 +136,7 @@ test("the open world with every draft published looks right where rooms meet", a
       const view = await context.newPage();
       await view.goto(new URL(`/preview.html?room=${preview.url}`, base).toString());
       await view.waitForTimeout(4000);
-      pictures.push({ name: preview.name, png: await view.screenshot() });
+      pictures.push({ name: preview.name, png: await view.screenshot(), room: preview.url.split("&")[0], kind: "preview" });
       await context.close();
     } catch (error) {
       skipped.push(`preview ${preview.url}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
@@ -145,6 +147,7 @@ test("the open world with every draft published looks right where rooms meet", a
   expect(pictures.length, `the arrival and at least two seams were pictured (skipped: ${skipped.join("; ")})`).toBeGreaterThanOrEqual(3);
 
   await mkdir("screenshots", { recursive: true });
+  await writeFile("screenshots/published-world.json", JSON.stringify(pictures.map((p, index) => ({ index, name: p.name, room: p.room, kind: p.kind })), null, 2));
   const sheet = await browser.newPage({ viewport: { width: 2000, height: 900 } });
   try {
     await sheet.setContent(`<!doctype html><html><head><style>
