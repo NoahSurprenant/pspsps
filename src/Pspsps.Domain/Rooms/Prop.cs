@@ -157,6 +157,15 @@ public static class PropKinds
     public const string DojoNewStatue = "dojo-new-statue";
     public const string DojoNewLantern = "dojo-new-lantern";
     public const string DojoNewDummy = "dojo-new-dummy";
+    public const string PizzaBooth = "pizza-booth";
+    public const string PizzaKitchenRange = "pizza-kitchen-range";
+    public const string PizzaConveyor = "pizza-conveyor";
+    public const string PizzaCounter = "pizza-counter";
+    public const string PizzaStage = "pizza-stage";
+    public const string PizzaTankOven = "pizza-tank-oven";
+    public const string PizzaHostStand = "pizza-host-stand";
+    public const string PizzaGreenTable = "pizza-green-table";
+    public const string PizzaSaladBar = "pizza-salad-bar";
     public const string MallEscalator = "mall-escalator";
     public const string MallFountain = "mall-fountain";
     public const string MallColumn = "mall-column";
@@ -218,6 +227,7 @@ public static class PropKinds
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
+        PizzaBooth, PizzaKitchenRange, PizzaConveyor, PizzaCounter, PizzaStage, PizzaTankOven, PizzaHostStand, PizzaGreenTable, PizzaSaladBar,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
