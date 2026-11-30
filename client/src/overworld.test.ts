@@ -31,7 +31,7 @@ describe("overworld", () => {
 
   it("lists the exits of the chunk the cat is in, at their spots in the world", () => {
     const chunks = [chunk("a", 100, 50), chunk("b", 200, 50, 20, 12)];
-    const here = { roomId: "a", depth: 10, doors: chunks[0]!.doors, chunks };
+    const here = { roomId: "a", depth: 10, doors: chunk("a", 100, 50).doors, chunks };
 
     const [exit] = exitsOf(here, "b");
 
