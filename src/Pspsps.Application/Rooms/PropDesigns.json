@@ -10809,7 +10809,7 @@
           0.86,
           -0.4
         ],
-        "colour": "#fdf7f0"
+        "colour": "#f4f0e6"
       },
       {
         "shape": "box",
@@ -10821,7 +10821,7 @@
           0.86,
           -0.4
         ],
-        "colour": "#fdf7f0"
+        "colour": "#f4f0e6"
       },
       {
         "shape": "box",
@@ -10833,7 +10833,7 @@
           0.86,
           0.4
         ],
-        "colour": "#fdf7f0"
+        "colour": "#f4f0e6"
       },
       {
         "shape": "box",
@@ -10845,7 +10845,7 @@
           0.86,
           0.4
         ],
-        "colour": "#fdf7f0"
+        "colour": "#f4f0e6"
       },
       {
         "shape": "box",
@@ -10857,7 +10857,7 @@
           1.46,
           0
         ],
-        "colour": "#c98f5a"
+        "colour": "#f4f0e6"
       },
       {
         "shape": "box",
@@ -10869,7 +10869,7 @@
           1.91,
           0.4
         ],
-        "colour": "#c98f5a"
+        "colour": "#f4f0e6"
       },
       {
         "shape": "box",
@@ -10881,7 +10881,7 @@
           1.71,
           0
         ],
-        "colour": "#d9433d"
+        "colour": "#f4f0e6"
       },
       {
         "shape": "box",
@@ -10893,7 +10893,7 @@
           1.71,
           0
         ],
-        "colour": "#d9433d"
+        "colour": "#f4f0e6"
       },
       {
         "shape": "box",
@@ -10917,7 +10917,7 @@
           2.06,
           -0.5
         ],
-        "colour": "#fdf7f0"
+        "colour": "#f4f0e6"
       },
       {
         "shape": "box",
@@ -10929,7 +10929,7 @@
           2.06,
           -0.5
         ],
-        "colour": "#fdf7f0"
+        "colour": "#f4f0e6"
       },
       {
         "shape": "box",
@@ -10941,7 +10941,7 @@
           0.41,
           -0.5
         ],
-        "colour": "#c98f5a",
+        "colour": "#f4f0e6",
         "turn": [
           0,
           0,
@@ -10958,7 +10958,7 @@
           0.81,
           -0.5
         ],
-        "colour": "#c98f5a"
+        "colour": "#f4f0e6"
       },
       {
         "shape": "box",
@@ -10970,7 +10970,19 @@
           1.21,
           -0.5
         ],
-        "colour": "#c98f5a"
+        "colour": "#f4f0e6"
+      },
+      {
+        "shape": "box",
+        "width": 0.86,
+        "height": 0.12,
+        "depth": 0.7,
+        "at": [
+          0,
+          1.57,
+          -0.05
+        ],
+        "colour": "#c8322e"
       }
     ]
   },

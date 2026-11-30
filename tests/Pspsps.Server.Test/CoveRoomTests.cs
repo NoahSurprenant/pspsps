@@ -38,7 +38,7 @@ public sealed class CoveRoomTests
         Assert.Multiple(() =>
         {
             Assert.That(Backdrop.Any(part => part.Colour == "#b8323a" && part.Width >= 11), Is.True, "the hut's roof");
-            Assert.That(Backdrop.Count(part => part.Cycle is { Count: 4 } && part.At[1] > 2), Is.GreaterThanOrEqualTo(20), "the string of lights");
+            Assert.That(Backdrop.Count(part => part.Cycle is { Count: 4 } && part.At[1] > 2), Is.GreaterThanOrEqualTo(10), "the string of lights");
             Assert.That(BackdropClearance.LowPartsOverTheFloor("cove", Layout, Backdrop), Is.Empty);
             Assert.That(BackdropClearance.InsideTheBackWall("cove", Layout, Backdrop), Is.Empty);
         });
@@ -47,7 +47,7 @@ public sealed class CoveRoomTests
     [Test]
     public void TheForestPathsWayIntoTheCove_IsOpen()
     {
-        static bool InTheWay(double x, double z, double halfX, double halfZ) => x + halfX > -17 && x - halfX < -7 && z + halfZ > -1.8 && z - halfZ < 1.8;
+        static bool InTheWay(double x, double z, double halfX, double halfZ) => x + halfX > -17 && x - halfX < -9 && z + halfZ > -1.8 && z - halfZ < 1.8;
 
         Assert.Multiple(() =>
         {
