@@ -137,6 +137,8 @@ public static class PropKinds
     public const string MallPlanter = "mall-planter";
     public const string MallFoodCounter = "mall-food-counter";
     public const string MallCafeTable = "mall-cafe-table";
+    public const string MallKiosk = "mall-kiosk";
+    public const string MallJuiceKiosk = "mall-juice-kiosk";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -152,6 +154,6 @@ public static class PropKinds
         FieldCone, FieldSignpost,
         FieldBoulder, FieldTent, FieldTentBlue, FieldFence, FieldHedge, FieldFlowers, FieldMushrooms, FieldHayBale, FieldFlagPole, FieldPalisade, FieldStoneWall,
         FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais, FieldVolleyballNet, FieldGoldFish, FieldPicnic,
-        MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable,
+        MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
     ];
 }
