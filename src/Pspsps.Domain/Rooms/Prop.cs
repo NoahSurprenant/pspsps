@@ -128,6 +128,48 @@ public static class PropKinds
     public const string FieldVolleyballNet = "field-volleyball-net";
     public const string FieldGoldFish = "field-gold-fish";
     public const string FieldPicnic = "field-picnic";
+    public const string MallEscalator = "mall-escalator";
+    public const string MallFountain = "mall-fountain";
+    public const string MallColumn = "mall-column";
+    public const string MallTree = "mall-tree";
+    public const string MallPastryCase = "mall-pastry-case";
+    public const string MallClothesRack = "mall-clothes-rack";
+    public const string MallPlanter = "mall-planter";
+    public const string MallFoodCounter = "mall-food-counter";
+    public const string MallCafeTable = "mall-cafe-table";
+    public const string MallKiosk = "mall-kiosk";
+    public const string MallJuiceKiosk = "mall-juice-kiosk";
+    public const string HotelFountain = "hotel-fountain";
+    public const string HotelDesk = "hotel-desk";
+    public const string HotelChair = "hotel-chair";
+    public const string HotelColumn = "hotel-column";
+    public const string HotelCypress = "hotel-cypress";
+    public const string HotelLuggageCart = "hotel-luggage-cart";
+    public const string HotelRail = "hotel-rail";
+    public const string HotelJuiceBar = "hotel-juice-bar";
+    public const string HotelPetBed = "hotel-pet-bed";
+    public const string HotelSideTable = "hotel-side-table";
+    public const string HotelSofa = "hotel-sofa";
+    public const string ClubDjStage = "club-dj-stage";
+    public const string ClubSpeaker = "club-speaker";
+    public const string ClubLightColumn = "club-light-column";
+    public const string ClubSofa = "club-sofa";
+    public const string ClubArmchair = "club-armchair";
+    public const string ClubTable = "club-table";
+    public const string ClubSignup = "club-signup";
+    public const string ClubGlowPlant = "club-glow-plant";
+    public const string BoutiquePalm = "boutique-palm";
+    public const string BoutiqueClothesRail = "boutique-clothes-rail";
+    public const string BoutiqueSalonChair = "boutique-salon-chair";
+    public const string BoutiqueVanity = "boutique-vanity";
+    public const string BoutiqueChest = "boutique-chest";
+    public const string BoutiquePouf = "boutique-pouf";
+    public const string BoutiqueOttoman = "boutique-ottoman";
+    public const string BoutiqueGlassesStand = "boutique-glasses-stand";
+    public const string BoutiqueDeskChair = "boutique-desk-chair";
+    public const string BoutiqueMannequin = "boutique-mannequin";
+    public const string BoutiqueMannequinBlue = "boutique-mannequin-blue";
+    public const string BoutiqueMannequinYellow = "boutique-mannequin-yellow";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -143,5 +185,10 @@ public static class PropKinds
         FieldCone, FieldSignpost,
         FieldBoulder, FieldTent, FieldTentBlue, FieldFence, FieldHedge, FieldFlowers, FieldMushrooms, FieldHayBale, FieldFlagPole, FieldPalisade, FieldStoneWall,
         FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais, FieldVolleyballNet, FieldGoldFish, FieldPicnic,
+        MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
+        HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
+        ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
+        BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
+        BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
     ];
 }
