@@ -2,7 +2,7 @@
   { "id": "town-square", "name": "Town Square", "category": "places", "landmark": "plaza", "x": 17, "z": -9, "room": "town-square", "blurb": "Where every cat arrives. The café and the shop are here." },
   { "id": "cat-homes", "name": "Cat Homes Lane", "category": "places", "landmark": "homes", "x": -9, "z": -21, "room": null, "blurb": "A lane of little houses, one for each cat." },
   { "id": "lighthouse", "name": "Lighthouse Point", "category": "places", "landmark": "lighthouse", "x": -38, "z": -10, "room": "beach", "blurb": "A tall light over a sandy beach." },
-  { "id": "cove", "name": "Sunny Cove", "category": "games", "landmark": "cove", "x": 41, "z": -12, "room": "cove", "blurb": "A boardwalk, a pond and a boat shed." },
+  { "id": "cove", "name": "Sunny Cove", "category": "games", "landmark": "cove", "x": 41, "z": -12, "room": "cove", "blurb": "A boardwalk and a pond." },
   { "id": "scratching-peaks", "name": "Scratching Peaks", "category": "games", "landmark": "mountain", "x": -27, "z": 19, "room": "scratching-peaks", "blurb": "Climb the scratching posts to the top." },
   { "id": "plaza", "name": "Plaza", "category": "shops", "landmark": "market", "x": -11, "z": -8, "room": "plaza", "blurb": "A paved strip of shop fronts: the pet shop, the pizza parlor and the way to the rink." },
   { "id": "whisker-woods", "name": "Whisker Woods", "category": "pets", "landmark": "woods", "x": 1, "z": -14, "room": null, "blurb": "Wild friends live among the trees." },
