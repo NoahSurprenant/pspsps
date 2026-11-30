@@ -122,7 +122,6 @@ public sealed class ContentDraftsTests
     [TestCase("dojo", "ball", "#3b7a46", 1, "the bonsai")]
     [TestCase("forest", "box", "#2f9bd6", 2, "the waterfall and its pool")]
     [TestCase("forest", "box", "#14141a", 1, "the cave mouth")]
-    [TestCase("mine", "box", "#f0e6c8", 1, "the picnic blanket")]
     [TestCase("pet-shop", "cylinder", "#e8d48a", 1, "the outer ring of the rug")]
     [TestCase("pet-shop", "cylinder", "#c9e8a0", 1, "the middle ring of the rug")]
     [TestCase("pet-shop", "cylinder", "#a8d4f4", 1, "the inner ring of the rug")]
@@ -152,11 +151,11 @@ public sealed class ContentDraftsTests
     }
 
     [Test]
-    public void TheMine_KeepsItsDaisAndVolleyballNet()
+    public void TheMine_KeepsItsDaisVolleyballNetAndPicnic()
     {
         var kinds = Content.RoomList.Single(room => room.Id == "mine").Layout.Props.Select(prop => prop.Kind).ToList();
 
-        Assert.That(kinds, Is.SupersetOf(new[] { "field-brick-dais", "field-volleyball-net" }));
+        Assert.That(kinds, Is.SupersetOf(new[] { "field-brick-dais", "field-volleyball-net", "field-picnic" }));
     }
 
     [Test]

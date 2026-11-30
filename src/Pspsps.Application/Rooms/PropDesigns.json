@@ -15303,7 +15303,7 @@
   },
   {
     "kind": "field-volleyball-net",
-    "size": 2.1,
+    "size": 2.12,
     "parts": [
       {
         "shape": "cylinder",
@@ -15371,7 +15371,7 @@
   },
   {
     "kind": "field-gold-fish",
-    "size": 0.7,
+    "size": 0.71,
     "parts": [
       {
         "shape": "box",
@@ -15440,6 +15440,93 @@
         ],
         "colour": "#2a2a30",
         "outlined": true
+      }
+    ]
+  },
+  {
+    "kind": "field-picnic",
+    "size": 1.8,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 2.8,
+        "height": 0.06,
+        "depth": 2.1,
+        "at": [
+          0,
+          0.04,
+          0
+        ],
+        "colour": "#f0e6c8",
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.6,
+        "height": 0.1,
+        "depth": 0.45,
+        "at": [
+          -0.5,
+          0.1,
+          0
+        ],
+        "colour": "#2f5fa8"
+      },
+      {
+        "shape": "box",
+        "width": 0.5,
+        "height": 0.14,
+        "depth": 0.5,
+        "at": [
+          1.1,
+          0.1,
+          0.2
+        ],
+        "colour": "#e8e8e8"
+      },
+      {
+        "shape": "box",
+        "width": 0.3,
+        "height": 0.07,
+        "depth": 2.1,
+        "at": [
+          -0.7,
+          0.045,
+          0
+        ],
+        "colour": "#d9534f",
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.3,
+        "height": 0.07,
+        "depth": 2.1,
+        "at": [
+          0.7,
+          0.045,
+          0
+        ],
+        "colour": "#d9534f",
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 1.1,
+        "height": 0.22,
+        "depth": 0.4,
+        "at": [
+          0.55,
+          0.17,
+          -0.55
+        ],
+        "colour": "#2a2a30",
+        "outlined": true,
+        "turn": [
+          0,
+          0.5,
+          0
+        ]
       }
     ]
   }

@@ -10335,6 +10335,15 @@
             },
             "radius": 0.7,
             "facing": 0.6
+          },
+          {
+            "kind": "field-picnic",
+            "spot": {
+              "x": -4.5,
+              "z": -5.2
+            },
+            "radius": 1.8,
+            "facing": 0
           }
         ],
         "doors": [
@@ -11644,43 +11653,6 @@
             },
             {
               "shape": "box",
-              "width": 2.8,
-              "height": 0.06,
-              "depth": 2.1,
-              "at": [
-                -4.5,
-                0.04,
-                -5.2
-              ],
-              "colour": "#f0e6c8",
-              "outlined": false
-            },
-            {
-              "shape": "box",
-              "width": 0.6,
-              "height": 0.1,
-              "depth": 0.45,
-              "at": [
-                -5,
-                0.1,
-                -5.2
-              ],
-              "colour": "#2f5fa8"
-            },
-            {
-              "shape": "box",
-              "width": 0.5,
-              "height": 0.14,
-              "depth": 0.5,
-              "at": [
-                -3.4,
-                0.1,
-                -5
-              ],
-              "colour": "#e8e8e8"
-            },
-            {
-              "shape": "box",
               "width": 6.4,
               "height": 2.6,
               "depth": 2.3,
@@ -12027,57 +11999,13 @@
             },
             {
               "shape": "box",
-              "width": 0.3,
-              "height": 0.07,
-              "depth": 2.1,
-              "at": [
-                -5.2,
-                0.045,
-                -5.2
-              ],
-              "colour": "#d9534f",
-              "outlined": false
-            },
-            {
-              "shape": "box",
-              "width": 0.3,
-              "height": 0.07,
-              "depth": 2.1,
-              "at": [
-                -3.8,
-                0.045,
-                -5.2
-              ],
-              "colour": "#d9534f",
-              "outlined": false
-            },
-            {
-              "shape": "box",
-              "width": 1.5,
-              "height": 0.22,
-              "depth": 0.5,
-              "at": [
-                -2.6,
-                0.13,
-                -5.6
-              ],
-              "colour": "#2a2a30",
-              "outlined": true,
-              "turn": [
-                0,
-                0.5,
-                0
-              ]
-            },
-            {
-              "shape": "box",
               "width": 5,
               "height": 0.08,
               "depth": 0.08,
               "at": [
                 -7.3,
                 0.7,
-                -6.9
+                -7.15
               ],
               "colour": "#2a2a30",
               "outlined": true
@@ -12089,7 +12017,7 @@
               "at": [
                 -9.7,
                 0.45,
-                -6.9
+                -7.15
               ],
               "colour": "#2a2a30",
               "outlined": true
@@ -12101,7 +12029,7 @@
               "at": [
                 -8.5,
                 0.45,
-                -6.9
+                -7.15
               ],
               "colour": "#2a2a30",
               "outlined": true
@@ -12113,7 +12041,7 @@
               "at": [
                 -7.3,
                 0.45,
-                -6.9
+                -7.15
               ],
               "colour": "#2a2a30",
               "outlined": true
@@ -12125,7 +12053,7 @@
               "at": [
                 -6.1,
                 0.45,
-                -6.9
+                -7.15
               ],
               "colour": "#2a2a30",
               "outlined": true
@@ -12137,7 +12065,7 @@
               "at": [
                 -4.9,
                 0.45,
-                -6.9
+                -7.15
               ],
               "colour": "#2a2a30",
               "outlined": true
