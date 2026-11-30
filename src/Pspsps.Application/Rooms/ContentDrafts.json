@@ -9383,24 +9383,6 @@
           {
             "kind": "club-light-column",
             "spot": {
-              "x": -7.6,
-              "z": 5.05
-            },
-            "radius": 0.4,
-            "facing": 0
-          },
-          {
-            "kind": "club-light-column",
-            "spot": {
-              "x": -5.15,
-              "z": 5.05
-            },
-            "radius": 0.4,
-            "facing": 0
-          },
-          {
-            "kind": "club-light-column",
-            "spot": {
               "x": 3.25,
               "z": 5.05
             },
@@ -55566,6 +55548,70 @@
           "y": 1.2,
           "width": 2.4,
           "height": 2.8
+        },
+        {
+          "op": "rect",
+          "colour": "#4fe0e8",
+          "x": 0.05,
+          "y": 0.5,
+          "width": 0.35,
+          "height": 3.5
+        },
+        {
+          "op": "rect",
+          "colour": "#b0f4f8",
+          "x": 0.13,
+          "y": 0.5,
+          "width": 0.08,
+          "height": 3.5
+        },
+        {
+          "op": "rect",
+          "colour": "#d9a521",
+          "x": 0.05,
+          "y": 1.1,
+          "width": 0.35,
+          "height": 0.14
+        },
+        {
+          "op": "rect",
+          "colour": "#d9a521",
+          "x": 0.05,
+          "y": 3.1,
+          "width": 0.35,
+          "height": 0.14
+        },
+        {
+          "op": "rect",
+          "colour": "#4fe0e8",
+          "x": 2.85,
+          "y": 0.5,
+          "width": 0.35,
+          "height": 3.5
+        },
+        {
+          "op": "rect",
+          "colour": "#b0f4f8",
+          "x": 2.93,
+          "y": 0.5,
+          "width": 0.08,
+          "height": 3.5
+        },
+        {
+          "op": "rect",
+          "colour": "#d9a521",
+          "x": 2.85,
+          "y": 1.1,
+          "width": 0.35,
+          "height": 0.14
+        },
+        {
+          "op": "rect",
+          "colour": "#d9a521",
+          "x": 2.85,
+          "y": 3.1,
+          "width": 0.35,
+          "height": 0.14
         },
         {
           "op": "rect",
