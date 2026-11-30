@@ -9805,11 +9805,24 @@
               "shape": "box",
               "width": 3.8,
               "height": 0.04,
-              "depth": 14,
+              "depth": 5.45,
               "at": [
                 -13.1,
                 0.001,
-                0
+                -4.275
+              ],
+              "colour": "#e8d6a2",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 3.8,
+              "height": 0.04,
+              "depth": 5.45,
+              "at": [
+                -13.1,
+                0.001,
+                4.275
               ],
               "colour": "#e8d6a2",
               "outlined": false
