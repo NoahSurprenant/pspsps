@@ -128,6 +128,35 @@ public static class PropKinds
     public const string FieldVolleyballNet = "field-volleyball-net";
     public const string FieldGoldFish = "field-gold-fish";
     public const string FieldPicnic = "field-picnic";
+    public const string TunnelCart = "tunnel-cart";
+    public const string TunnelBuffer = "tunnel-buffer";
+    public const string TunnelNoticeBoard = "tunnel-notice-board";
+    public const string TunnelDesk = "tunnel-desk";
+    public const string TunnelStool = "tunnel-stool";
+    public const string TunnelGearRack = "tunnel-gear-rack";
+    public const string TunnelLanternPost = "tunnel-lantern-post";
+    public const string TunnelRockPile = "tunnel-rock-pile";
+    public const string TunnelOreCrate = "tunnel-ore-crate";
+    public const string TunnelCrystalCluster = "tunnel-crystal-cluster";
+    public const string PeaksLiftStation = "peaks-lift-station";
+    public const string PeaksHut = "peaks-hut";
+    public const string PeaksRunGate = "peaks-run-gate";
+    public const string PeaksTrailSign = "peaks-trail-sign";
+    public const string PeaksTubes = "peaks-tubes";
+    public const string PeaksCrag = "peaks-crag";
+    public const string FortWall = "fort-wall";
+    public const string FortWallArch = "fort-wall-arch";
+    public const string FortTowerRed = "fort-tower-red";
+    public const string FortTowerBlue = "fort-tower-blue";
+    public const string FortTurret = "fort-turret";
+    public const string FortBalloonPile = "fort-balloon-pile";
+    public const string FortSandCat = "fort-sand-cat";
+    public const string DojoNewGate = "dojo-new-gate";
+    public const string DojoNewIncense = "dojo-new-incense";
+    public const string DojoNewBonsai = "dojo-new-bonsai";
+    public const string DojoNewStatue = "dojo-new-statue";
+    public const string DojoNewLantern = "dojo-new-lantern";
+    public const string DojoNewDummy = "dojo-new-dummy";
     public const string MallEscalator = "mall-escalator";
     public const string MallFountain = "mall-fountain";
     public const string MallColumn = "mall-column";
@@ -185,6 +214,10 @@ public static class PropKinds
         FieldCone, FieldSignpost,
         FieldBoulder, FieldTent, FieldTentBlue, FieldFence, FieldHedge, FieldFlowers, FieldMushrooms, FieldHayBale, FieldFlagPole, FieldPalisade, FieldStoneWall,
         FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais, FieldVolleyballNet, FieldGoldFish, FieldPicnic,
+        TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster,
+        PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
+        FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat,
+        DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
