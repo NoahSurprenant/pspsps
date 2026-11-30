@@ -55,6 +55,17 @@ test("every draft room loads, previews without errors, and is pictured on a cont
     }
   }
 
+  // The rooms a draft's door leads to that the file doesn't hold (the Cat Shop), so the sheet shows every room.
+  const held = new Set(drafts.map((d) => d.id));
+  const others = [...new Set(drafts.flatMap((d) => d.layout.doors.map((door) => door.toRoom)))].filter((id) => !held.has(id));
+  for (const id of others) {
+    await page.goto(`/admin/rooms/${id}`);
+    const canvas = page.frameLocator("iframe[title='3D preview of the room']").locator("canvas");
+    await expect(canvas).toBeVisible();
+    await page.waitForTimeout(1500);
+    pictures.push({ name: `${id} (not a draft, as it is live)`, png: await canvas.screenshot() });
+  }
+
   await mkdir("screenshots", { recursive: true });
   const sheet = await browser.newPage({ viewport: { width: 2000, height: 900 } });
   try {

@@ -274,7 +274,8 @@ declare global {
             worldMap?: { rooms: { id: string; width: number; depth: number; x: number; z: number }[] };
             roomId: string;
             roomName: string;
-            props: { kind: string; x: number; z: number; radius: number }[] | null;
+            rooms: { id: string; name: string }[];
+            props:{ kind: string; x: number; z: number; radius: number }[] | null;
             doors: { id: string; x: number; z: number; radius: number; toRoomId: string; edge?: string }[];
             pond?: { x: number; z: number; radius: number } | null;
             chunks?: { x: number; z: number; pond?: { x: number; z: number; radius: number } | null }[] | null;

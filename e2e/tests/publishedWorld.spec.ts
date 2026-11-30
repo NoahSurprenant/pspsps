@@ -1,12 +1,12 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { adminCookie, cats, enterWorld, expect, tapFloor, test } from "./game";
+import { adminCookie, cats, enterWorld, expect, goThroughDoor, tapFloor, test } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
 // published, a guest cat arrives in Town Square and walks to the seams between placed rooms, and the game's own page is
 // pictured at each (screenshots/published-world.png, which CI links on the PR). It publishes and never rolls back: this
 // suite runs on its own runner with its own database, never beside the tests that need the original world.
 
-interface Draft { id: string; layout: { name: string; width: number; depth: number; place?: { x: number; z: number } | null; paths?: { edge: string; offset: number; length: number }[] } }
+interface Draft { id: string; layout: { name: string; width: number; depth: number; place?: { x: number; z: number } | null; paths?: { edge: string; offset: number; length: number }[]; doors: { toRoom: string }[] } }
 interface Rect { id: string; name: string; x0: number; z0: number; x1: number; z1: number }
 
 async function admin(baseUrl: string, path: string): Promise<Response> {
@@ -42,8 +42,24 @@ function seams(rooms: Rect[], from: { x: number; z: number }, paths: { x: number
   return tour;
 }
 
-test("the open world with every draft published looks right where rooms meet", async ({ page, browser, baseURL }) => {
-  test.setTimeout(300_000);
+/** For each room off the map, the doors to walk through to reach it from a placed room: [placed room, ..., that room]. */
+function waysIn(drafts: Draft[]): string[][] {
+  const queue = drafts.filter((d) => d.layout.place).map((d) => [d.id]);
+  const seen = new Set(queue.map(([id]) => id));
+  const found: string[][] = [];
+  for (const way of queue) {
+    for (const door of drafts.find((d) => d.id === way.at(-1))?.layout.doors ?? []) {
+      if (seen.has(door.toRoom)) continue;
+      seen.add(door.toRoom);
+      queue.push([...way, door.toRoom]);
+      found.push([...way, door.toRoom]);
+    }
+  }
+  return found;
+}
+
+test("the open world with every draft published looks right where rooms meet, and every room is pictured", async ({ page, browser, baseURL }) => {
+  test.setTimeout(600_000);
   const base = baseURL!;
   const file = JSON.parse(await readFile("../src/Pspsps.Application/Rooms/ContentDrafts.json", "utf8")) as { rooms?: Draft[] };
   const drafts = file.rooms ?? [];
@@ -76,8 +92,8 @@ test("the open world with every draft published looks right where rooms meet", a
     return cat;
   };
   // room and kind go in the manifest beside the sheet, so a tool finds a room's frame without counting frames.
-  const pictures: { name: string; png: Buffer; room?: string; kind: "arrival" | "seam" | "map" | "preview" }[] = [];
-  const shoot = async (name: string, kind: "arrival" | "seam" | "map"): Promise<void> => {
+  const pictures: { name: string; png: Buffer; room?: string; kind: "arrival" | "seam" | "map" | "door" | "preview" }[] = [];
+  const shoot = async (name: string, kind: "arrival" | "seam" | "map" | "door"): Promise<void> => {
     await page.waitForTimeout(1200);
     const room = await page.evaluate(() => window.pspsps?.room()?.snapshot.roomId);
     pictures.push({ name, png: await page.screenshot(), room, kind });
@@ -122,6 +138,28 @@ test("the open world with every draft published looks right where rooms meet", a
       skipped.push(`map ${place.id}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
     }
   }
+  // The rooms off the map, as a cat first sees them: by the map to the room outside, then through the doors.
+  const ways = waysIn(drafts);
+  for (const way of ways) {
+    const target = way.at(-1)!;
+    try {
+      const place = places.find((p) => p.room === way[0]);
+      if (!place) throw new Error(`${way[0]} is not on the world map`);
+      if (!(await map.isVisible())) await openMap.click();
+      await map.locator(`.map-place[data-place="${place.id}"]`).click();
+      await page.keyboard.press("Escape");
+      await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, way[0], { timeout: 20_000 });
+      await page.waitForTimeout(1200);
+      for (const next of way.slice(1)) {
+        const name = await page.evaluate((id) => window.pspsps?.room()?.snapshot.rooms.find((r) => r.id === id)?.name, next);
+        if (!name) throw new Error(`no room called ${next} here`);
+        await goThroughDoor(page, next, name);
+      }
+      await shoot(`Inside ${await roomNow()}`, "door");
+    } catch (error) {
+      skipped.push(`door to ${target}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+    }
+  }
   // Overlays are out of season in this run, so the rink's winter is pictured through the editor's preview page; the same page edges a room in pink, which shows where it starts.
   const previews = [
     { url: "ice-rink&overlay=winter", name: "Preview of the Soccer Pitch with its winter overlay (the frozen rink)" },
@@ -146,6 +184,9 @@ test("the open world with every draft published looks right where rooms meet", a
   test.info().annotations.push(...skipped.map((description) => ({ type: "seam not reached", description })));
   expect(pictures.length, `the arrival and at least two seams were pictured (skipped: ${skipped.join("; ")})`).toBeGreaterThanOrEqual(3);
 
+  const missing = [...drafts.filter((d) => d.layout.place).map((d) => d.id), ...ways.map((way) => way.at(-1)!)]
+    .filter((id) => !pictures.some((p) => p.room === id && (p.kind === "map" || p.kind === "door")));
+
   await mkdir("screenshots", { recursive: true });
   await writeFile("screenshots/published-world.json", JSON.stringify(pictures.map((p, index) => ({ index, name: p.name, room: p.room, kind: p.kind })), null, 2));
   const sheet = await browser.newPage({ viewport: { width: 2000, height: 900 } });
@@ -163,4 +204,6 @@ test("the open world with every draft published looks right where rooms meet", a
   } finally {
     await sheet.close();
   }
+  // After the sheet is written, so a missing room still leaves the others to look at.
+  expect(missing, `every room is pictured (skipped: ${skipped.join("; ")})`).toEqual([]);
 });
