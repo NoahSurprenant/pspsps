@@ -170,6 +170,10 @@ public static class PropKinds
     public const string BoutiqueMannequin = "boutique-mannequin";
     public const string BoutiqueMannequinBlue = "boutique-mannequin-blue";
     public const string BoutiqueMannequinYellow = "boutique-mannequin-yellow";
+    public const string PeaksLiftStation = "peaks-lift-station";
+    public const string PeaksHut = "peaks-hut";
+    public const string PeaksRunGate = "peaks-run-gate";
+    public const string PeaksTrailSign = "peaks-trail-sign";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -190,5 +194,6 @@ public static class PropKinds
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
+        PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign,
     ];
 }
