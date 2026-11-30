@@ -157,6 +157,12 @@ public static class PropKinds
     public const string DojoNewStatue = "dojo-new-statue";
     public const string DojoNewLantern = "dojo-new-lantern";
     public const string DojoNewDummy = "dojo-new-dummy";
+    public const string CoveHutSteps = "cove-hut-steps";
+    public const string CoveSurfboardRack = "cove-surfboard-rack";
+    public const string CoveTikiTable = "cove-tiki-table";
+    public const string CoveChest = "cove-chest";
+    public const string CoveLampPost = "cove-lamp-post";
+    public const string CoveStarRock = "cove-star-rock";
     public const string MallEscalator = "mall-escalator";
     public const string MallFountain = "mall-fountain";
     public const string MallColumn = "mall-column";
@@ -218,6 +224,7 @@ public static class PropKinds
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
+        CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
