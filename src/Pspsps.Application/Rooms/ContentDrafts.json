@@ -12133,6 +12133,162 @@
                 -5
               ],
               "colour": "#e8e8e8"
+            },
+            {
+              "shape": "box",
+              "width": 6.4,
+              "height": 2.6,
+              "depth": 2.3,
+              "at": [
+                3,
+                5.7,
+                8.4
+              ],
+              "colour": "#b84e52"
+            },
+            {
+              "shape": "box",
+              "width": 0.3,
+              "height": 2.6,
+              "depth": 0.05,
+              "at": [
+                0.2,
+                5.7,
+                7.27
+              ],
+              "colour": "#8d2c30"
+            },
+            {
+              "shape": "box",
+              "width": 0.3,
+              "height": 2.6,
+              "depth": 0.05,
+              "at": [
+                5.8,
+                5.7,
+                7.27
+              ],
+              "colour": "#8d2c30"
+            },
+            {
+              "shape": "box",
+              "width": 0.9,
+              "height": 0.9,
+              "depth": 0.05,
+              "at": [
+                1.6,
+                5.8,
+                7.25
+              ],
+              "colour": "#ffe084"
+            },
+            {
+              "shape": "box",
+              "width": 0.9,
+              "height": 0.9,
+              "depth": 0.05,
+              "at": [
+                4.4,
+                5.8,
+                7.25
+              ],
+              "colour": "#ffe084"
+            },
+            {
+              "shape": "box",
+              "width": 7.2,
+              "height": 0.4,
+              "depth": 2.9,
+              "at": [
+                3,
+                7.2,
+                8.4
+              ],
+              "colour": "#3a2f35"
+            },
+            {
+              "shape": "box",
+              "width": 5.2,
+              "height": 0.4,
+              "depth": 2.5,
+              "at": [
+                3,
+                7.55,
+                8.4
+              ],
+              "colour": "#3a2f35"
+            },
+            {
+              "shape": "box",
+              "width": 3.4,
+              "height": 0.4,
+              "depth": 2.1,
+              "at": [
+                3,
+                7.9,
+                8.4
+              ],
+              "colour": "#3a2f35"
+            },
+            {
+              "shape": "box",
+              "width": 1.8,
+              "height": 1.8,
+              "depth": 1.6,
+              "at": [
+                3,
+                9,
+                8.4
+              ],
+              "colour": "#b84e52"
+            },
+            {
+              "shape": "box",
+              "width": 2.4,
+              "height": 0.4,
+              "depth": 2.2,
+              "at": [
+                3,
+                10.1,
+                8.5
+              ],
+              "colour": "#3a2f35"
+            },
+            {
+              "shape": "box",
+              "width": 1.2,
+              "height": 0.4,
+              "depth": 1.4,
+              "at": [
+                3,
+                10.5,
+                8.5
+              ],
+              "colour": "#3a2f35"
+            },
+            {
+              "shape": "box",
+              "width": 1.2,
+              "height": 0.9,
+              "depth": 0.05,
+              "at": [
+                3,
+                9.1,
+                7.57
+              ],
+              "colour": "#ffe084"
+            },
+            {
+              "shape": "box",
+              "width": 2.2,
+              "height": 0.7,
+              "depth": 0.5,
+              "at": [
+                5.4,
+                3.2,
+                6.7
+              ],
+              "colour": "#7a5a3a"
             }
           ]
         }
