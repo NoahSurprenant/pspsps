@@ -25681,5 +25681,1034 @@
         "outlined": true
       }
     ]
+  },
+  {
+    "kind": "fort-wall",
+    "size": 1.1,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 2,
+        "height": 1,
+        "depth": 0.55,
+        "at": [
+          0,
+          0.5,
+          0
+        ],
+        "colour": "#e6d49c"
+      },
+      {
+        "shape": "box",
+        "width": 2,
+        "height": 0.15,
+        "depth": 0.6,
+        "at": [
+          0,
+          0.075,
+          0
+        ],
+        "colour": "#cdb67c"
+      },
+      {
+        "shape": "box",
+        "width": 0.36,
+        "height": 0.35,
+        "depth": 0.55,
+        "at": [
+          -0.7,
+          1.18,
+          0
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.36,
+        "height": 0.35,
+        "depth": 0.55,
+        "at": [
+          0,
+          1.18,
+          0
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.36,
+        "height": 0.35,
+        "depth": 0.55,
+        "at": [
+          0.7,
+          1.18,
+          0
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.1,
+        "height": 0.4,
+        "depth": 0.57,
+        "at": [
+          -0.35,
+          0.62,
+          0
+        ],
+        "colour": "#8a7448"
+      },
+      {
+        "shape": "box",
+        "width": 0.1,
+        "height": 0.4,
+        "depth": 0.57,
+        "at": [
+          0.35,
+          0.62,
+          0
+        ],
+        "colour": "#8a7448"
+      }
+    ]
+  },
+  {
+    "kind": "fort-wall-arch",
+    "size": 1.1,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 2,
+        "height": 1,
+        "depth": 0.55,
+        "at": [
+          0,
+          0.5,
+          0
+        ],
+        "colour": "#e6d49c"
+      },
+      {
+        "shape": "box",
+        "width": 2,
+        "height": 0.15,
+        "depth": 0.6,
+        "at": [
+          0,
+          0.075,
+          0
+        ],
+        "colour": "#cdb67c"
+      },
+      {
+        "shape": "box",
+        "width": 0.36,
+        "height": 0.35,
+        "depth": 0.55,
+        "at": [
+          -0.7,
+          1.18,
+          0
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.36,
+        "height": 0.35,
+        "depth": 0.55,
+        "at": [
+          0,
+          1.18,
+          0
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.36,
+        "height": 0.35,
+        "depth": 0.55,
+        "at": [
+          0.7,
+          1.18,
+          0
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.54,
+        "height": 0.4,
+        "depth": 0.58,
+        "at": [
+          0,
+          0.48,
+          0
+        ],
+        "colour": "#8a7448"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.54,
+        "height": 0.575,
+        "at": [
+          0,
+          0.68,
+          0
+        ],
+        "colour": "#8a7448",
+        "turn": [
+          1.5708,
+          0,
+          0
+        ],
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.72,
+        "height": 0.08,
+        "depth": 0.6,
+        "at": [
+          0,
+          0.26,
+          0
+        ],
+        "colour": "#f1e4b8"
+      }
+    ]
+  },
+  {
+    "kind": "fort-tower-red",
+    "size": 0.8,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 1,
+        "height": 2.3,
+        "depth": 1,
+        "at": [
+          0,
+          1.15,
+          0
+        ],
+        "colour": "#e6d49c"
+      },
+      {
+        "shape": "box",
+        "width": 1.04,
+        "height": 0.15,
+        "depth": 1.04,
+        "at": [
+          0,
+          0.075,
+          0
+        ],
+        "colour": "#cdb67c"
+      },
+      {
+        "shape": "box",
+        "width": 1.04,
+        "height": 0.1,
+        "depth": 1.04,
+        "at": [
+          0,
+          2.29,
+          0
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.3,
+        "height": 0.3,
+        "depth": 0.3,
+        "at": [
+          -0.33,
+          2.48,
+          -0.33
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.3,
+        "height": 0.3,
+        "depth": 0.3,
+        "at": [
+          -0.33,
+          2.48,
+          0.33
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.3,
+        "height": 0.3,
+        "depth": 0.3,
+        "at": [
+          0.33,
+          2.48,
+          -0.33
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.3,
+        "height": 0.3,
+        "depth": 0.3,
+        "at": [
+          0.33,
+          2.48,
+          0.33
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.4,
+        "height": 0.6,
+        "depth": 0.04,
+        "at": [
+          0,
+          0.45,
+          -0.51
+        ],
+        "colour": "#8a7448"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.4,
+        "height": 0.04,
+        "at": [
+          0,
+          0.75,
+          -0.51
+        ],
+        "colour": "#8a7448",
+        "turn": [
+          1.5708,
+          0,
+          0
+        ],
+        "sides": 12,
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.12,
+        "height": 0.38,
+        "depth": 0.04,
+        "at": [
+          0,
+          1.65,
+          -0.51
+        ],
+        "colour": "#8a7448"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.08,
+        "height": 1.7,
+        "at": [
+          0,
+          3.15,
+          0
+        ],
+        "colour": "#7a5a44",
+        "sides": 6
+      },
+      {
+        "shape": "box",
+        "width": 0.6,
+        "height": 0.4,
+        "depth": 0.04,
+        "at": [
+          0.34,
+          3.75,
+          0
+        ],
+        "colour": "#d9534f"
+      }
+    ]
+  },
+  {
+    "kind": "fort-tower-blue",
+    "size": 0.8,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 1,
+        "height": 2.3,
+        "depth": 1,
+        "at": [
+          0,
+          1.15,
+          0
+        ],
+        "colour": "#e6d49c"
+      },
+      {
+        "shape": "box",
+        "width": 1.04,
+        "height": 0.15,
+        "depth": 1.04,
+        "at": [
+          0,
+          0.075,
+          0
+        ],
+        "colour": "#cdb67c"
+      },
+      {
+        "shape": "box",
+        "width": 1.04,
+        "height": 0.1,
+        "depth": 1.04,
+        "at": [
+          0,
+          2.29,
+          0
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.3,
+        "height": 0.3,
+        "depth": 0.3,
+        "at": [
+          -0.33,
+          2.48,
+          -0.33
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.3,
+        "height": 0.3,
+        "depth": 0.3,
+        "at": [
+          -0.33,
+          2.48,
+          0.33
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.3,
+        "height": 0.3,
+        "depth": 0.3,
+        "at": [
+          0.33,
+          2.48,
+          -0.33
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.3,
+        "height": 0.3,
+        "depth": 0.3,
+        "at": [
+          0.33,
+          2.48,
+          0.33
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "box",
+        "width": 0.4,
+        "height": 0.6,
+        "depth": 0.04,
+        "at": [
+          0,
+          0.45,
+          -0.51
+        ],
+        "colour": "#8a7448"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.4,
+        "height": 0.04,
+        "at": [
+          0,
+          0.75,
+          -0.51
+        ],
+        "colour": "#8a7448",
+        "turn": [
+          1.5708,
+          0,
+          0
+        ],
+        "sides": 12,
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.12,
+        "height": 0.38,
+        "depth": 0.04,
+        "at": [
+          0,
+          1.65,
+          -0.51
+        ],
+        "colour": "#8a7448"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.08,
+        "height": 1.7,
+        "at": [
+          0,
+          3.15,
+          0
+        ],
+        "colour": "#7a5a44",
+        "sides": 6
+      },
+      {
+        "shape": "box",
+        "width": 0.6,
+        "height": 0.4,
+        "depth": 0.04,
+        "at": [
+          0.34,
+          3.75,
+          0
+        ],
+        "colour": "#4f7fd9"
+      }
+    ]
+  },
+  {
+    "kind": "fort-turret",
+    "size": 0.8,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 1.2,
+        "height": 1.5,
+        "at": [
+          0,
+          0.75,
+          0
+        ],
+        "colour": "#e6d49c",
+        "sides": 14
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 1.26,
+        "height": 0.15,
+        "at": [
+          0,
+          0.075,
+          0
+        ],
+        "colour": "#cdb67c",
+        "sides": 14
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 1.26,
+        "height": 0.1,
+        "at": [
+          0,
+          1.52,
+          0
+        ],
+        "colour": "#f1e4b8",
+        "sides": 14
+      },
+      {
+        "shape": "box",
+        "width": 0.26,
+        "height": 0.3,
+        "depth": 0.26,
+        "at": [
+          0,
+          1.72,
+          0.45
+        ],
+        "colour": "#f1e4b8",
+        "turn": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.26,
+        "height": 0.3,
+        "depth": 0.26,
+        "at": [
+          0.39,
+          1.72,
+          0.225
+        ],
+        "colour": "#f1e4b8",
+        "turn": [
+          0,
+          1.047,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.26,
+        "height": 0.3,
+        "depth": 0.26,
+        "at": [
+          0.39,
+          1.72,
+          -0.225
+        ],
+        "colour": "#f1e4b8",
+        "turn": [
+          0,
+          2.094,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.26,
+        "height": 0.3,
+        "depth": 0.26,
+        "at": [
+          0,
+          1.72,
+          -0.45
+        ],
+        "colour": "#f1e4b8",
+        "turn": [
+          0,
+          3.142,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.26,
+        "height": 0.3,
+        "depth": 0.26,
+        "at": [
+          -0.39,
+          1.72,
+          -0.225
+        ],
+        "colour": "#f1e4b8",
+        "turn": [
+          0,
+          4.189,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.26,
+        "height": 0.3,
+        "depth": 0.26,
+        "at": [
+          -0.39,
+          1.72,
+          0.225
+        ],
+        "colour": "#f1e4b8",
+        "turn": [
+          0,
+          5.236,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.26,
+        "height": 0.4,
+        "depth": 0.08,
+        "at": [
+          0,
+          0.8,
+          -0.58
+        ],
+        "colour": "#8a7448"
+      }
+    ]
+  },
+  {
+    "kind": "fort-balloon-pile",
+    "size": 0.5,
+    "parts": [
+      {
+        "shape": "ball",
+        "diameter": 0.22,
+        "at": [
+          -0.24,
+          0.11,
+          -0.1
+        ],
+        "colour": "#d9534f"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.22,
+        "at": [
+          -0.05,
+          0.11,
+          -0.1
+        ],
+        "colour": "#6fbf6a"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.22,
+        "at": [
+          0.14,
+          0.11,
+          -0.1
+        ],
+        "colour": "#f2c14e"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.22,
+        "at": [
+          -0.24,
+          0.11,
+          0.1
+        ],
+        "colour": "#4f7fd9"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.22,
+        "at": [
+          -0.05,
+          0.11,
+          0.1
+        ],
+        "colour": "#4f7fd9"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.22,
+        "at": [
+          0.14,
+          0.11,
+          0.1
+        ],
+        "colour": "#d9534f"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.22,
+        "at": [
+          -0.145,
+          0.28,
+          0
+        ],
+        "colour": "#6fbf6a"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.22,
+        "at": [
+          0.045,
+          0.28,
+          0
+        ],
+        "colour": "#f2c14e"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.22,
+        "at": [
+          -0.05,
+          0.45,
+          0
+        ],
+        "colour": "#f2c14e"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.14,
+        "height": 0.24,
+        "at": [
+          0.32,
+          0.12,
+          -0.02
+        ],
+        "colour": "#e8742a",
+        "top": 0.18,
+        "sides": 10
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.12,
+        "at": [
+          0.32,
+          0.27,
+          -0.02
+        ],
+        "colour": "#4f7fd9"
+      }
+    ]
+  },
+  {
+    "kind": "fort-sand-cat",
+    "size": 0.8,
+    "parts": [
+      {
+        "shape": "ball",
+        "diameter": 1,
+        "at": [
+          0,
+          0.12,
+          0
+        ],
+        "colour": "#cdb67c",
+        "height": 0.26
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.9,
+        "at": [
+          0,
+          0.52,
+          0
+        ],
+        "colour": "#e6d49c"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.62,
+        "at": [
+          0,
+          1.17,
+          -0.04
+        ],
+        "colour": "#f1e4b8"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.26,
+        "height": 0.3,
+        "at": [
+          -0.19,
+          1.52,
+          -0.02
+        ],
+        "colour": "#e6d49c",
+        "top": 0,
+        "sides": 8,
+        "turn": [
+          0,
+          0,
+          0.3
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.26,
+        "height": 0.3,
+        "at": [
+          0.19,
+          1.52,
+          -0.02
+        ],
+        "colour": "#e6d49c",
+        "top": 0,
+        "sides": 8,
+        "turn": [
+          0,
+          0,
+          -0.3
+        ]
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.12,
+        "at": [
+          -0.12,
+          1.23,
+          -0.32
+        ],
+        "colour": "#fdf7f0"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.12,
+        "at": [
+          0.12,
+          1.23,
+          -0.32
+        ],
+        "colour": "#fdf7f0"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.05,
+        "at": [
+          -0.12,
+          1.23,
+          -0.385
+        ],
+        "colour": "#2a2230",
+        "outlined": false
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.05,
+        "at": [
+          0.12,
+          1.23,
+          -0.385
+        ],
+        "colour": "#2a2230",
+        "outlined": false
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.08,
+        "at": [
+          0,
+          1.11,
+          -0.35
+        ],
+        "colour": "#f2a7c3"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.24,
+        "at": [
+          -0.2,
+          0.18,
+          -0.42
+        ],
+        "colour": "#f1e4b8",
+        "height": 0.18
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.24,
+        "at": [
+          0.2,
+          0.18,
+          -0.42
+        ],
+        "colour": "#f1e4b8",
+        "height": 0.18
+      },
+      {
+        "shape": "box",
+        "width": 0.46,
+        "height": 0.06,
+        "depth": 0.06,
+        "at": [
+          -0.48,
+          0.8,
+          -0.05
+        ],
+        "colour": "#7a5a44",
+        "turn": [
+          0,
+          0,
+          -0.45
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.46,
+        "height": 0.06,
+        "depth": 0.06,
+        "at": [
+          0.48,
+          0.8,
+          -0.05
+        ],
+        "colour": "#7a5a44",
+        "turn": [
+          0,
+          0,
+          0.45
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.06,
+        "height": 0.2,
+        "depth": 0.06,
+        "at": [
+          -0.56,
+          0.94,
+          -0.05
+        ],
+        "colour": "#7a5a44",
+        "turn": [
+          0,
+          0,
+          0.5
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.06,
+        "height": 0.2,
+        "depth": 0.06,
+        "at": [
+          0.56,
+          0.94,
+          -0.05
+        ],
+        "colour": "#7a5a44",
+        "turn": [
+          0,
+          0,
+          -0.5
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.56,
+        "height": 0.14,
+        "at": [
+          0,
+          0.9,
+          -0.03
+        ],
+        "colour": "#7a5ab0",
+        "sides": 14
+      },
+      {
+        "shape": "box",
+        "width": 0.17,
+        "height": 0.46,
+        "depth": 0.07,
+        "at": [
+          0.17,
+          0.66,
+          -0.43
+        ],
+        "colour": "#7a5ab0",
+        "turn": [
+          -0.2,
+          0,
+          0.15
+        ]
+      }
+    ]
   }
 ]
