@@ -170,6 +170,16 @@ public static class PropKinds
     public const string BoutiqueMannequin = "boutique-mannequin";
     public const string BoutiqueMannequinBlue = "boutique-mannequin-blue";
     public const string BoutiqueMannequinYellow = "boutique-mannequin-yellow";
+    public const string TunnelCart = "tunnel-cart";
+    public const string TunnelBuffer = "tunnel-buffer";
+    public const string TunnelNoticeBoard = "tunnel-notice-board";
+    public const string TunnelDesk = "tunnel-desk";
+    public const string TunnelStool = "tunnel-stool";
+    public const string TunnelGearRack = "tunnel-gear-rack";
+    public const string TunnelLanternPost = "tunnel-lantern-post";
+    public const string TunnelRockPile = "tunnel-rock-pile";
+    public const string TunnelOreCrate = "tunnel-ore-crate";
+    public const string TunnelCrystalCluster = "tunnel-crystal-cluster";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -190,5 +200,6 @@ public static class PropKinds
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
+        TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster,
     ];
 }
