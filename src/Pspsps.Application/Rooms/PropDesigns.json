@@ -26256,9 +26256,9 @@
     "parts": [
       {
         "shape": "box",
-        "width": 0.66,
+        "width": 0.64,
         "height": 0.4,
-        "depth": 0.66,
+        "depth": 0.64,
         "at": [
           0,
           0.2,
@@ -26268,9 +26268,9 @@
       },
       {
         "shape": "box",
-        "width": 0.69,
+        "width": 0.67,
         "height": 0.08,
-        "depth": 0.69,
+        "depth": 0.67,
         "at": [
           0,
           0.44,
@@ -26465,9 +26465,9 @@
     "parts": [
       {
         "shape": "box",
-        "width": 0.48,
+        "width": 0.45,
         "height": 0.14,
-        "depth": 0.48,
+        "depth": 0.45,
         "at": [
           0,
           0.07,
@@ -26489,9 +26489,9 @@
       },
       {
         "shape": "box",
-        "width": 0.46,
+        "width": 0.44,
         "height": 0.1,
-        "depth": 0.46,
+        "depth": 0.44,
         "at": [
           0,
           0.87,
