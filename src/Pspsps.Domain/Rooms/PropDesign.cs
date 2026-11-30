@@ -5,7 +5,8 @@ namespace Pspsps.Domain.Rooms;
 /// <summary>
 /// One part of a prop as the browser draws it, in metres, in the prop's own space (standing on the floor at the origin, its
 /// front towards -Z). A box has a Width, Height and Depth; a cylinder a Diameter, Height and optionally a Top diameter and
-/// Sides; a ball a Diameter and optionally a Height; a model is one of the client's built-in meshes (Model, by name), drawn Scale times its own size. At is its centre; Turn is radians about each axis.
+/// Sides; a ball a Diameter and optionally a Height; a model is one of the client's built-in meshes (Model, by name), drawn Scale times its own size. At is its centre; Turn is radians about each axis. In a room's backdrop, a part with a
+/// Cycle steps through those colours, and a box that Shows "time" has the viewer's clock written on its front.
 /// </summary>
 public sealed record PropPart(
     string Shape,
@@ -20,7 +21,9 @@ public sealed record PropPart(
     double[]? Turn = null,
     bool? Outlined = null,
     string? Model = null,
-    double? Scale = null);
+    double? Scale = null,
+    IReadOnlyList<string>? Cycle = null,
+    string? Show = null);
 
 /// <summary>Parts drawn only at some stages of a prop that grows (fruit on a tree, pears in a crate): from stage <see cref="From"/> (default 0) and below stage <see cref="Until"/> (default no end).</summary>
 public sealed record PropGrowth(IReadOnlyList<PropPart> Parts, int? From = null, int? Until = null);
@@ -140,6 +143,16 @@ public sealed partial class PropDesign
         if (!Colour().IsMatch(part.Colour ?? string.Empty))
         {
             yield return "its colour is a hex colour such as #c98f5a.";
+        }
+
+        if (part.Cycle is not null && (part.Cycle.Count is < 2 or > 16 || part.Cycle.Any(c => !Colour().IsMatch(c ?? string.Empty))))
+        {
+            yield return "its cycle is 2 to 16 colours such as #c98f5a.";
+        }
+
+        if (part.Show is not null && (part.Show != "time" || part.Shape != "box"))
+        {
+            yield return "a box can show only the time.";
         }
 
         var wanted = part.Shape switch

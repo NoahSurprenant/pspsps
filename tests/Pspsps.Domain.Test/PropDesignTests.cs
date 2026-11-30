@@ -19,6 +19,22 @@ public sealed class PropDesignTests
     }
 
     [Test]
+    public void APartThatChangesColour_NeedsAFewColours_AndOnlyABoxShowsTheTime()
+    {
+        var tile = Box() with { Cycle = ["#ff0000", "#00ff00"] };
+        var clock = Box() with { Show = "time" };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PropDesign.Problems("dance-tile", 1, [tile, clock]), Is.Empty);
+            Assert.That(PropDesign.Problems("dance-tile", 1, [tile with { Cycle = ["#ff0000"] }]), Has.Some.Contains("2 to 16 colours"));
+            Assert.That(PropDesign.Problems("dance-tile", 1, [tile with { Cycle = ["#ff0000", "red"] }]), Has.Some.Contains("2 to 16 colours"));
+            Assert.That(PropDesign.Problems("dance-tile", 1, [clock with { Show = "weather" }]), Has.Some.Contains("only the time"));
+            Assert.That(PropDesign.Problems("dance-tile", 1, [new PropPart("ball", [0, 1, 0], "#ffffff", Diameter: 0.4, Show: "time")]), Has.Some.Contains("only the time"));
+        });
+    }
+
+    [Test]
     public void AModelPart_NeedsTheNameOfAMeshAndAScale()
     {
         var house = new PropPart("model", [0, 0, 0], "#ffffff", Model: "town-square-coffee", Scale: 4);

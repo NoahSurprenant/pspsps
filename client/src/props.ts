@@ -29,7 +29,13 @@ export type Part = (
   | { shape: "cylinder"; diameter: number; height: number; top?: number; sides?: number }
   | { shape: "ball"; diameter: number; height?: number }
   | { shape: "model"; model: string; scale: number }
-) & { at: [number, number, number]; turn?: [number, number, number]; colour: string; outlined?: boolean };
+) & {
+  at: [number, number, number]; turn?: [number, number, number]; colour: string; outlined?: boolean;
+  /** In a backdrop: the colours the part steps through (liveParts.ts). */
+  cycle?: string[] | null;
+  /** In a backdrop, on a box: what is written on its front. */
+  show?: "time" | null;
+};
 
 // The props' colours. None is the pond's blue (#5fb3d9), a door mat's red (#c8553d) or a cat's eye yellow (#ffc85a): the
 // end-to-end tests look for those (paint.test.ts keeps it so, the lighter tops included).

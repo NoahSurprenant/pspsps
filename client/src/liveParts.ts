@@ -1,0 +1,97 @@
+// The parts of a backdrop that don't stand still: those that step through colours (a dance floor's tiles) and those that
+// show the time (a clock face).
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
+import type { Scene } from "@babylonjs/core/scene";
+import { buildParts, type Part } from "./props";
+
+/** Seconds a colour stays before the next: slow enough to be no flashing light (well under three changes a second). */
+const beat = 0.8;
+const weekdays = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+const digitColour = "#8fe0f0";
+const face = { width: 512, height: 332 };
+
+export function isCycling(part: Part): boolean {
+  return (part.cycle?.length ?? 0) > 1;
+}
+
+/** The parts as drawn at each step: as many frames as the longest cycle. */
+export function cycleFrames(parts: readonly Part[]): Part[][] {
+  const count = Math.max(1, ...parts.map((part) => part.cycle?.length ?? 1));
+  return Array.from({ length: count }, (_, frame) =>
+    parts.map((part) => ({ ...part, colour: part.cycle?.[frame % part.cycle.length] ?? part.colour })));
+}
+
+export function frameAt(elapsed: number, count: number): number {
+  return Math.floor(elapsed / beat) % count;
+}
+
+/** A moment on the viewer's own clock, as a clock face writes it. */
+export function clockText(now: Date): { time: string; day: string } {
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  return { time: `${now.getHours() % 12 || 12}:${minutes}`, day: `${now.getHours() < 12 ? "AM" : "PM"} ${weekdays[now.getDay()] ?? ""}` };
+}
+
+/** Draws the changing colours of a backdrop (the still parts are the caller's) and its clock faces; returns what moves them on. */
+export function liveParts(scene: Scene, parts: readonly Part[]): ((seconds: number) => void)[] {
+  return [...lights(scene, parts.filter(isCycling)), ...parts.flatMap((part) => clock(scene, part))];
+}
+
+/** Every step is built once as one mesh, and only the one showing is drawn. */
+function lights(scene: Scene, parts: Part[]): ((seconds: number) => void)[] {
+  if (parts.length === 0) return [];
+  const meshes = cycleFrames(parts).flatMap((frame, index) => buildParts(scene, `lights-${index}`, frame) ?? []);
+  meshes.forEach((mesh, index) => {
+    mesh.isPickable = false;
+    mesh.setEnabled(index === 0);
+  });
+  if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return [];
+  let elapsed = 0;
+  let shown = 0;
+  return [(seconds) => {
+    elapsed += seconds;
+    const next = frameAt(elapsed, meshes.length);
+    if (next !== shown) {
+      meshes[shown]?.setEnabled(false);
+      meshes[next]?.setEnabled(true);
+      shown = next;
+    }
+  }];
+}
+
+function clock(scene: Scene, part: Part): ((seconds: number) => void)[] {
+  if (part.show !== "time" || part.shape !== "box") return [];
+  const plane = CreatePlane("clock", { width: part.width, height: part.height }, scene);
+  const [x, y, z] = part.at;
+  plane.position.set(x, y, z - part.depth / 2 - 0.02);
+  plane.isPickable = false;
+  // Sides of powers of two, for WebGL1.
+  const texture = new DynamicTexture("clock", { width: 512, height: 256 }, scene, true);
+  const material = new StandardMaterial("clock", scene);
+  material.disableLighting = true;
+  material.emissiveColor = Color3.White();
+  material.diffuseTexture = texture;
+  plane.material = material;
+  let written = "";
+  const write = () => {
+    const { time, day } = clockText(new Date());
+    if (written === `${time} ${day}`) return;
+    written = `${time} ${day}`;
+    const brush = texture.getContext() as unknown as CanvasRenderingContext2D;
+    brush.setTransform(512 / face.width, 0, 0, 256 / face.height, 0, 0);
+    brush.fillStyle = part.colour;
+    brush.fillRect(0, 0, face.width, face.height);
+    brush.fillStyle = digitColour;
+    brush.textAlign = "center";
+    brush.textBaseline = "middle";
+    brush.font = "bold 180px sans-serif";
+    brush.fillText(time, face.width / 2, face.height * 0.38, face.width * 0.94);
+    brush.font = "bold 70px sans-serif";
+    brush.fillText(day, face.width / 2, face.height * 0.8, face.width * 0.94);
+    texture.update();
+  };
+  write();
+  return [write];
+}
