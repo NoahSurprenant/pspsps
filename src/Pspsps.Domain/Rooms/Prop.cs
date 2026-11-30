@@ -128,6 +128,14 @@ public static class PropKinds
     public const string FieldVolleyballNet = "field-volleyball-net";
     public const string FieldGoldFish = "field-gold-fish";
     public const string FieldPicnic = "field-picnic";
+    public const string ClubDjStage = "club-dj-stage";
+    public const string ClubSpeaker = "club-speaker";
+    public const string ClubLightColumn = "club-light-column";
+    public const string ClubSofa = "club-sofa";
+    public const string ClubArmchair = "club-armchair";
+    public const string ClubTable = "club-table";
+    public const string ClubSignup = "club-signup";
+    public const string ClubGlowPlant = "club-glow-plant";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -143,5 +151,6 @@ public static class PropKinds
         FieldCone, FieldSignpost,
         FieldBoulder, FieldTent, FieldTentBlue, FieldFence, FieldHedge, FieldFlowers, FieldMushrooms, FieldHayBale, FieldFlagPole, FieldPalisade, FieldStoneWall,
         FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais, FieldVolleyballNet, FieldGoldFish, FieldPicnic,
+        ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
     ];
 }
