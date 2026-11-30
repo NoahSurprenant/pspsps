@@ -30715,19 +30715,6 @@
         "colour": "#f2d25a"
       },
       {
-        "shape": "box",
-        "width": 1.96,
-        "height": 0.36,
-        "depth": 0.03,
-        "at": [
-          0,
-          3,
-          -0.61
-        ],
-        "colour": "#fbe89a",
-        "outlined": false
-      },
-      {
         "shape": "ball",
         "diameter": 0.28,
         "at": [
@@ -30763,58 +30750,6 @@
         "colour": "#f08a3a",
         "top": 0,
         "sides": 4
-      },
-      {
-        "shape": "box",
-        "width": 0.3,
-        "height": 0.1,
-        "depth": 0.03,
-        "at": [
-          -0.25,
-          3,
-          -0.635
-        ],
-        "colour": "#6a4a30",
-        "outlined": false
-      },
-      {
-        "shape": "box",
-        "width": 0.3,
-        "height": 0.1,
-        "depth": 0.03,
-        "at": [
-          0.12,
-          3,
-          -0.635
-        ],
-        "colour": "#6a4a30",
-        "outlined": false
-      },
-      {
-        "shape": "box",
-        "width": 0.3,
-        "height": 0.1,
-        "depth": 0.03,
-        "at": [
-          0.49,
-          3,
-          -0.635
-        ],
-        "colour": "#6a4a30",
-        "outlined": false
-      },
-      {
-        "shape": "box",
-        "width": 0.18,
-        "height": 0.1,
-        "depth": 0.03,
-        "at": [
-          0.8,
-          3,
-          -0.635
-        ],
-        "colour": "#6a4a30",
-        "outlined": false
       },
       {
         "shape": "ball",
