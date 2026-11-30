@@ -195,11 +195,11 @@ test("the open world with every draft published looks right where rooms meet, an
     .filter((id) => !pictures.some((p) => p.room === id && (p.kind === "map" || p.kind === "door")));
 
   await mkdir("screenshots", { recursive: true });
-  await writeFile("screenshots/published-world.json", JSON.stringify(pictures.map((p, index) => ({ index, name: p.name, room: p.room, kind: p.kind })), null, 2));
-  const sheet = await browser.newPage({ viewport: { width: 2000, height: 900 } });
+  const sheet = await browser.newPage({ viewport: { width: 3940, height: 900 } });
   try {
+    // Four across: a screenshot repeats from the top past 8192 px, which two across reached.
     await sheet.setContent(`<!doctype html><html><head><style>
-      body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 1964px; }
+      body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 3904px; }
       h1 { margin: 0 0 12px; font-size: 20px; }
       .row { display: flex; flex-wrap: wrap; gap: 16px; }
       figure { margin: 0; }
@@ -207,6 +207,14 @@ test("the open world with every draft published looks right where rooms meet, an
     </style></head><body><h1>The game with every draft published: a guest cat at the seams between rooms</h1><div class="row">${pictures.map((p) =>
       `<figure><img src="data:image/png;base64,${p.png.toString("base64")}"><figcaption>${p.name}</figcaption></figure>`).join("")
     }</div></body></html>`);
+    // Where each frame is drawn, for the manifest: a tool cuts a room out without knowing the sheet's layout.
+    const rects = await sheet.locator("img").evaluateAll((images) => images.map((image) => {
+      const box = image.getBoundingClientRect();
+      const [x, y] = [box.x + image.clientLeft, box.y + image.clientTop];
+      return { x: Math.round(x), y: Math.round(y), w: image.clientWidth, h: image.clientHeight };
+    }));
+    await writeFile("screenshots/published-world.json", JSON.stringify(pictures.map((p, index) => ({ index, name: p.name, room: p.room, kind: p.kind, rect: rects[index] })), null, 2));
+    expect((await sheet.locator("body").boundingBox())!.height, "the sheet is short enough to be pictured whole").toBeLessThanOrEqual(8192);
     await sheet.locator("body").screenshot({ path: "screenshots/published-world.png" });
   } finally {
     await sheet.close();
