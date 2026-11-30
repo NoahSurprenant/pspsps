@@ -15256,7 +15256,7 @@
     "parts": [
       {
         "shape": "cylinder",
-        "diameter": 5.2,
+        "diameter": 4.9,
         "height": 0.14,
         "at": [
           0,
@@ -15267,7 +15267,7 @@
       },
       {
         "shape": "cylinder",
-        "diameter": 4.6,
+        "diameter": 4.4,
         "height": 0.28,
         "at": [
           0,
@@ -15278,7 +15278,7 @@
       },
       {
         "shape": "cylinder",
-        "diameter": 3.6,
+        "diameter": 3.5,
         "height": 0.4,
         "at": [
           0,
