@@ -175,6 +175,7 @@ public static class PropKinds
     public const string PeaksRunGate = "peaks-run-gate";
     public const string PeaksTrailSign = "peaks-trail-sign";
     public const string PeaksTubes = "peaks-tubes";
+    public const string PeaksCrag = "peaks-crag";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -195,6 +196,6 @@ public static class PropKinds
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
-        PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes,
+        PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
     ];
 }
