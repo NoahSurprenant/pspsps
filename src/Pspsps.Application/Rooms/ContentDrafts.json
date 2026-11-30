@@ -1145,39 +1145,6 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 1.02,
-              "height": 4.59,
-              "at": [
-                10.56,
-                2.3,
-                18.09
-              ],
-              "colour": "#7a5a3a"
-            },
-            {
-              "shape": "ball",
-              "diameter": 6.33,
-              "height": 5.62,
-              "at": [
-                10.56,
-                6.33,
-                18.09
-              ],
-              "colour": "#3f8a45"
-            },
-            {
-              "shape": "ball",
-              "diameter": 4.08,
-              "height": 3.68,
-              "at": [
-                11.38,
-                8.17,
-                17.89
-              ],
-              "colour": "#58a850"
-            },
-            {
-              "shape": "cylinder",
               "diameter": 0.83,
               "height": 3.75,
               "at": [
