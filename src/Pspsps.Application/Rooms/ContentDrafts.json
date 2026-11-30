@@ -2700,15 +2700,7 @@
             "facing": 0
           }
         ],
-        "doors": [
-          {
-            "id": "boat-shed",
-            "edge": "South",
-            "offset": 6,
-            "toRoom": "boat-shed",
-            "toDoor": "cove"
-          }
-        ],
+        "doors": [],
         "place": {
           "x": 100,
           "z": 1
@@ -3646,89 +3638,6 @@
               "colour": "#5f9e4e"
             }
           ]
-        }
-      }
-    },
-    {
-      "id": "boat-shed",
-      "layout": {
-        "name": "Boat Shed",
-        "width": 12,
-        "depth": 9,
-        "spawn": {
-          "x": 0,
-          "z": 1
-        },
-        "capacity": 30,
-        "props": [
-          {
-            "kind": "counter",
-            "spot": {
-              "x": -3.2,
-              "z": 2.6
-            },
-            "radius": 1.6,
-            "facing": 0
-          },
-          {
-            "kind": "rod-rack",
-            "spot": {
-              "x": 4.3,
-              "z": -2.6
-            },
-            "radius": 1.2,
-            "facing": 0
-          },
-          {
-            "kind": "packing-crate",
-            "spot": {
-              "x": 4.8,
-              "z": 2.6
-            },
-            "radius": 0.9,
-            "facing": 0
-          },
-          {
-            "kind": "cat-bed",
-            "spot": {
-              "x": -4.6,
-              "z": -2.6
-            },
-            "radius": 0.8,
-            "facing": 0
-          },
-          {
-            "kind": "plant",
-            "spot": {
-              "x": 5.4,
-              "z": 0.2
-            },
-            "radius": 0.5,
-            "facing": 0
-          }
-        ],
-        "doors": [
-          {
-            "id": "cove",
-            "edge": "North",
-            "offset": 0,
-            "toRoom": "cove",
-            "toDoor": "boat-shed"
-          }
-        ]
-      },
-      "look": {
-        "sky": "#d8e6ee",
-        "floorColour": "#b98c5e",
-        "wallColour": "#8fb3bf",
-        "floor": {
-          "painter": "planks"
-        },
-        "wall": {
-          "painter": "panelled"
-        },
-        "backdrop": {
-          "parts": []
         }
       }
     },
