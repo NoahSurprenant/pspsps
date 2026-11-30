@@ -38326,10 +38326,19 @@
             "facing": 3.141592653589793
           },
           {
-            "kind": "field-flowers",
+            "kind": "flower-bed",
             "spot": {
               "x": 13,
               "z": -2.2
+            },
+            "radius": 0.9,
+            "facing": 0
+          },
+          {
+            "kind": "flower-bed",
+            "spot": {
+              "x": -13,
+              "z": -4.6
             },
             "radius": 0.9,
             "facing": 0
@@ -77353,7 +77362,7 @@
       "parts": [
         {
           "shape": "box",
-          "width": 2,
+          "width": 1.94,
           "height": 1,
           "depth": 0.55,
           "at": [
@@ -77365,9 +77374,9 @@
         },
         {
           "shape": "box",
-          "width": 2,
+          "width": 1.94,
           "height": 0.15,
-          "depth": 0.6,
+          "depth": 0.58,
           "at": [
             0,
             0.075,
@@ -77443,7 +77452,7 @@
       "parts": [
         {
           "shape": "box",
-          "width": 2,
+          "width": 1.94,
           "height": 1,
           "depth": 0.55,
           "at": [
@@ -77455,9 +77464,9 @@
         },
         {
           "shape": "box",
-          "width": 2,
+          "width": 1.94,
           "height": 0.15,
-          "depth": 0.6,
+          "depth": 0.58,
           "at": [
             0,
             0.075,
@@ -77551,9 +77560,9 @@
       "parts": [
         {
           "shape": "box",
-          "width": 1,
+          "width": 0.98,
           "height": 2.3,
-          "depth": 1,
+          "depth": 0.98,
           "at": [
             0,
             1.15,
@@ -77563,9 +77572,9 @@
         },
         {
           "shape": "box",
-          "width": 1.04,
+          "width": 1,
           "height": 0.15,
-          "depth": 1.04,
+          "depth": 1,
           "at": [
             0,
             0.075,
@@ -77575,9 +77584,9 @@
         },
         {
           "shape": "box",
-          "width": 1.04,
+          "width": 1,
           "height": 0.1,
-          "depth": 1.04,
+          "depth": 1,
           "at": [
             0,
             2.29,
@@ -77707,9 +77716,9 @@
       "parts": [
         {
           "shape": "box",
-          "width": 1,
+          "width": 0.98,
           "height": 2.3,
-          "depth": 1,
+          "depth": 0.98,
           "at": [
             0,
             1.15,
@@ -77719,9 +77728,9 @@
         },
         {
           "shape": "box",
-          "width": 1.04,
+          "width": 1,
           "height": 0.15,
-          "depth": 1.04,
+          "depth": 1,
           "at": [
             0,
             0.075,
@@ -77731,9 +77740,9 @@
         },
         {
           "shape": "box",
-          "width": 1.04,
+          "width": 1,
           "height": 0.1,
-          "depth": 1.04,
+          "depth": 1,
           "at": [
             0,
             2.29,
@@ -78141,7 +78150,7 @@
           "diameter": 1,
           "at": [
             0,
-            0.12,
+            0.13,
             0
           ],
           "colour": "#cdb67c",
