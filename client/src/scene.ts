@@ -26,6 +26,7 @@ import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, openView, roomPitch, startingZoom, zoomRadius } from "./view";
 import { wildlife } from "./wildlife";
+import { isCycling, liveParts } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit } from "./cat";
 import { hasDoorway, openLandscape, pathEdge } from "./doors";
@@ -503,13 +504,14 @@ export class RoomScene {
       walls.push({ shape: "box", width, height: wallHeight, depth: 0.3, at: [cx, wallHeight / 2, cz + depth / 2 + 0.15], colour: look.wallColour });
     }
     // The backdrop is another mesh, which a tap never tests: it does nothing there.
-    const backdrop = buildParts(this.scene, "backdrop",
-      sceneryFor(world, chunk,
-        look.backdrop(plan, wallHeight).map((part) => ({ ...part, at: [part.at[0] + cx, part.at[1], part.at[2] + cz] as [number, number, number] })),
-        drawn.distant));
+    const scenery = sceneryFor(world, chunk,
+      look.backdrop(plan, wallHeight).map((part) => ({ ...part, at: [part.at[0] + cx, part.at[1], part.at[2] + cz] as [number, number, number] })),
+      drawn.distant);
+    const backdrop = buildParts(this.scene, "backdrop", scenery.filter((part) => !isCycling(part)));
     if (backdrop) {
       backdrop.isPickable = false;
     }
+    animations.push(...liveParts(this.scene, scenery));
 
     // The pond: a flat disc of water just above the floor. Clicking it fishes, rather than walking into it.
     if (chunk.pond) {
