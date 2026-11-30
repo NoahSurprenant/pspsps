@@ -124,6 +124,7 @@ public static class PropKinds
     public const string FieldFootbridge = "field-footbridge";
     public const string FieldArrowSign = "field-arrow-sign";
     public const string FieldBigRock = "field-big-rock";
+    public const string FieldBrickDais = "field-brick-dais";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -138,6 +139,6 @@ public static class PropKinds
         FieldSurfShack, FieldBonfire, FieldTowel, FieldUmbrella, FieldSurfboards, FieldLifeguardChair, FieldCornerFlag, FieldBall,
         FieldCone, FieldSignpost,
         FieldBoulder, FieldTent, FieldTentBlue, FieldFence, FieldHedge, FieldFlowers, FieldMushrooms, FieldHayBale, FieldFlagPole, FieldPalisade, FieldStoneWall,
-        FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock,
+        FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais,
     ];
 }
