@@ -1,5 +1,5 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { adminCookie, cats, enterWorld, expect, goThroughDoor, tapFloor, test } from "./game";
+import { adminCookie, cats, enterWorld, expect, tapFloor, test } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
 // published, a guest cat arrives in Town Square and walks to the seams between placed rooms, and the game's own page is
@@ -143,6 +143,8 @@ test("the open world with every draft published looks right where rooms meet, an
   for (const way of ways) {
     const target = way.at(-1)!;
     try {
+      // A card or a map left open by a way that failed would cover the map button.
+      await page.keyboard.press("Escape");
       const place = places.find((p) => p.room === way[0]);
       if (!place) throw new Error(`${way[0]} is not on the world map`);
       if (!(await map.isVisible())) await openMap.click();
@@ -153,7 +155,12 @@ test("the open world with every draft published looks right where rooms meet, an
       for (const next of way.slice(1)) {
         const name = await page.evaluate((id) => window.pspsps?.room()?.snapshot.rooms.find((r) => r.id === id)?.name, next);
         if (!name) throw new Error(`no room called ${next} here`);
-        await goThroughDoor(page, next, name);
+        // The room's keyboard exit, not a click on the mat: a door can be off screen or behind the cat in so wide a world.
+        await page.getByRole("button", { name: `Through the door to ${name}` }).focus({ timeout: 10_000 });
+        await page.keyboard.press("Enter");
+        await expect(page).toHaveTitle(`${name} · pspsps`, { timeout: 30_000 });
+        await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, next, { timeout: 20_000 });
+        await page.waitForTimeout(1200);
       }
       await shoot(`Inside ${await roomNow()}`, "door");
     } catch (error) {

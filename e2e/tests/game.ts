@@ -136,13 +136,7 @@ export async function enterWorld(page: Page, world: string): Promise<string> {
  * or under a control drawn over it.
  */
 export async function doorMat(page: Page, roomId: string): Promise<{ x: number; y: number } | string> {
-  const door = await page.evaluate((to) => {
-    const snapshot = window.pspsps?.room()?.snapshot;
-    // In the open world a chunk's doors are metres from its middle; a room alone lists them as they are drawn.
-    const chunk = snapshot?.chunks?.find((c) => c.roomId === snapshot.roomId);
-    const found = (chunk?.doors ?? snapshot?.doors)?.find((d) => d.toRoomId === to);
-    return found && { ...found, x: found.x + (chunk?.x ?? 0), z: found.z + (chunk?.z ?? 0) };
-  }, roomId);
+  const door = await page.evaluate((to) => window.pspsps?.room()?.snapshot.doors.find((d) => d.toRoomId === to), roomId);
   if (!door) return `no door to ${roomId}`;
   const canvas = await page.locator("#game").boundingBox();
   if (!canvas) return "no canvas";
@@ -281,16 +275,10 @@ declare global {
             roomId: string;
             roomName: string;
             rooms: { id: string; name: string }[];
-            props:{ kind: string; x: number; z: number; radius: number }[] | null;
+            props: { kind: string; x: number; z: number; radius: number }[] | null;
             doors: { id: string; x: number; z: number; radius: number; toRoomId: string; edge?: string }[];
             pond?: { x: number; z: number; radius: number } | null;
-            chunks?: {
-              roomId: string;
-              x: number;
-              z: number;
-              doors: { id: string; x: number; z: number; radius: number; toRoomId: string; edge?: string }[];
-              pond?: { x: number; z: number; radius: number } | null;
-            }[] | null;
+            chunks?: { x: number; z: number; pond?: { x: number; z: number; radius: number } | null }[] | null;
           };
         }
         | undefined;
