@@ -128,6 +128,16 @@ public static class PropKinds
     public const string FieldVolleyballNet = "field-volleyball-net";
     public const string FieldGoldFish = "field-gold-fish";
     public const string FieldPicnic = "field-picnic";
+    public const string HotelFountain = "hotel-fountain";
+    public const string HotelDesk = "hotel-desk";
+    public const string HotelChair = "hotel-chair";
+    public const string HotelColumn = "hotel-column";
+    public const string HotelCypress = "hotel-cypress";
+    public const string HotelLuggageCart = "hotel-luggage-cart";
+    public const string HotelRail = "hotel-rail";
+    public const string HotelJuiceBar = "hotel-juice-bar";
+    public const string HotelPetBed = "hotel-pet-bed";
+    public const string HotelSideTable = "hotel-side-table";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -143,5 +153,6 @@ public static class PropKinds
         FieldCone, FieldSignpost,
         FieldBoulder, FieldTent, FieldTentBlue, FieldFence, FieldHedge, FieldFlowers, FieldMushrooms, FieldHayBale, FieldFlagPole, FieldPalisade, FieldStoneWall,
         FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais, FieldVolleyballNet, FieldGoldFish, FieldPicnic,
+        HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable,
     ];
 }
