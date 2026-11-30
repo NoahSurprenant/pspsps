@@ -25683,6 +25683,168 @@
     ]
   },
   {
+    "kind": "peaks-tubes",
+    "size": 0.8,
+    "parts": [
+      {
+        "shape": "ball",
+        "diameter": 0.4,
+        "at": [
+          0.5,
+          0.2,
+          0
+        ],
+        "colour": "#c93a37",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.4,
+        "at": [
+          0.433,
+          0.2,
+          0.25
+        ],
+        "colour": "#d9443f",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.4,
+        "at": [
+          0.25,
+          0.2,
+          0.433
+        ],
+        "colour": "#c93a37",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.4,
+        "at": [
+          0,
+          0.2,
+          0.5
+        ],
+        "colour": "#d9443f",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.4,
+        "at": [
+          -0.25,
+          0.2,
+          0.433
+        ],
+        "colour": "#c93a37",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.4,
+        "at": [
+          -0.433,
+          0.2,
+          0.25
+        ],
+        "colour": "#d9443f",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.4,
+        "at": [
+          -0.5,
+          0.2,
+          0
+        ],
+        "colour": "#c93a37",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.4,
+        "at": [
+          -0.433,
+          0.2,
+          -0.25
+        ],
+        "colour": "#d9443f",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.4,
+        "at": [
+          -0.25,
+          0.2,
+          -0.433
+        ],
+        "colour": "#c93a37",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.4,
+        "at": [
+          0,
+          0.2,
+          -0.5
+        ],
+        "colour": "#d9443f",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.4,
+        "at": [
+          0.25,
+          0.2,
+          -0.433
+        ],
+        "colour": "#c93a37",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.4,
+        "at": [
+          0.433,
+          0.2,
+          -0.25
+        ],
+        "colour": "#d9443f",
+        "height": 0.36
+      },
+      {
+        "shape": "box",
+        "width": 0.08,
+        "height": 0.06,
+        "depth": 0.3,
+        "at": [
+          -0.5,
+          0.42,
+          0
+        ],
+        "colour": "#fdf7f0"
+      },
+      {
+        "shape": "box",
+        "width": 0.08,
+        "height": 0.06,
+        "depth": 0.3,
+        "at": [
+          0.5,
+          0.42,
+          0
+        ],
+        "colour": "#fdf7f0"
+      }
+    ]
+  },
+  {
     "kind": "peaks-lift-station",
     "size": 2.2,
     "parts": [
