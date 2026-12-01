@@ -726,10 +726,11 @@ public sealed class RoomEditorHttpTests
             var reverted = await editor.ImportAsync(new ContentFile(PropDesigns: [first]), adminPlayer.Id, CancellationToken.None);
 
             await using var db = Db();
-            Assert.Multiple(async () =>
+            var size = (await db.PropDesigns.AsNoTracking().SingleAsync(d => d.Kind == "import-test-mat")).Size;
+            Assert.Multiple(() =>
             {
                 Assert.That(reverted.Applied, Has.Some.Contains("prop design import-test-mat"));
-                Assert.That((await db.PropDesigns.AsNoTracking().SingleAsync(d => d.Kind == "import-test-mat")).Size, Is.EqualTo(0.5));
+                Assert.That(size, Is.EqualTo(0.5));
             });
         }
         finally
