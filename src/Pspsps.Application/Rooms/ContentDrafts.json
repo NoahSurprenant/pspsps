@@ -75818,9 +75818,9 @@
             "kind": "shore-rowboat",
             "spot": {
               "x": 6.8,
-              "z": -10.5
+              "z": -10.3
             },
-            "radius": 1.3,
+            "radius": 1.65,
             "facing": 1.5708
           },
           {
@@ -75835,8 +75835,8 @@
           {
             "kind": "beach2-net-pile",
             "spot": {
-              "x": 13,
-              "z": -6.5
+              "x": 13.2,
+              "z": -5.6
             },
             "radius": 0.9,
             "facing": 0
