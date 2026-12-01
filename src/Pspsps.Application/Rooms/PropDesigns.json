@@ -59576,10 +59576,10 @@
       {
         "shape": "cylinder",
         "diameter": 0.12,
-        "height": 1.4,
+        "height": 1.1,
         "at": [
           0,
-          4.65,
+          3.95,
           0
         ],
         "colour": "#6b4a2a",
@@ -59587,11 +59587,11 @@
       },
       {
         "shape": "ball",
-        "diameter": 0.28,
-        "height": 0.28,
+        "diameter": 0.22,
+        "height": 0.22,
         "at": [
           0,
-          5.44,
+          4.56,
           0
         ],
         "colour": "#f2c14e"
@@ -59599,11 +59599,11 @@
       {
         "shape": "box",
         "width": 1.3,
-        "height": 0.8,
+        "height": 0.5,
         "depth": 0.06,
         "at": [
           0.72,
-          4.9,
+          4.25,
           0
         ],
         "colour": "#4f7fd9"
