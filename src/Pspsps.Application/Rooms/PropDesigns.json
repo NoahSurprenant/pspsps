@@ -40852,7 +40852,12 @@
         ],
         "colour": "#5a5e67",
         "top": 0.8,
-        "sides": 6
+        "sides": 6,
+        "turn": [
+          0,
+          0.3,
+          0
+        ]
       },
       {
         "shape": "ball",
@@ -41265,7 +41270,12 @@
         ],
         "colour": "#4a4d55",
         "top": 0.7,
-        "sides": 6
+        "sides": 6,
+        "turn": [
+          0,
+          0.3,
+          0
+        ]
       },
       {
         "shape": "ball",
