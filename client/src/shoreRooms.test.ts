@@ -4,6 +4,10 @@ import { mostRects, paintSteps, type PaintStep } from "./recipes";
 
 type Draft = { rooms: { layout: { width: number; depth: number }; look: { floor?: { painter?: string } } }[]; painters: { id: string; surface: string; steps: PaintStep[] }[]; propDesigns: { kind: string; size: number; parts: { at: number[] }[] }[] };
 const file = JSON.parse(drafts) as Draft;
+const must = <T>(value: T | undefined): T => {
+  if (value === undefined) throw new Error("missing");
+  return value;
+};
 const shore = file.painters.filter((p) => p.id.startsWith("shore-"));
 
 describe("the shore rooms' floors", () => {
@@ -16,7 +20,7 @@ describe("the shore rooms' floors", () => {
   });
 
   it.each(shore.map((p) => [p.id, p] as const))("%s draws within the rect cap and every rect lies on its room's floor", (_id, painter) => {
-    const { width: floorWidth, depth: floorDepth } = file.rooms.find((r) => r.look.floor?.painter === painter.id)!.layout;
+    const { width: floorWidth, depth: floorDepth } = must(file.rooms.find((r) => r.look.floor?.painter === painter.id)).layout;
     let rects = 0;
     const brush = new Proxy({ fillStyle: "", strokeStyle: "" } as Record<string, unknown>, {
       get: (target, name: string) => (name in target ? target[name] : () => { rects++; }),
@@ -38,13 +42,13 @@ describe("the shore rooms' floors", () => {
 
 describe("the beach's size and place in the world", () => {
   const world = JSON.parse(drafts) as unknown as { rooms: { id: string; layout: { width: number; depth: number; place: { x: number; z: number } } }[] };
-  const { width, depth, place } = world.rooms.find((r) => r.id === "beach")!.layout;
+  const { width, depth, place } = must(world.rooms.find((r) => r.id === "beach")).layout;
 
   it("is 40 by 24, covering world x -12 to 28 and z -14 to 10, so it still touches the Scratching Peaks on its north edge", () => {
     expect([width, depth]).toEqual([40, 24]);
     expect([place.x * 2, place.x * 2 + width]).toEqual([-12, 28]);
     expect([place.z * 2, place.z * 2 + depth]).toEqual([-14, 10]);
-    expect(world.rooms.find((r) => r.id === "scratching-peaks")!.layout.place.z * 2).toBe(place.z * 2 + depth);
+    expect(must(world.rooms.find((r) => r.id === "scratching-peaks")).layout.place.z * 2).toBe(place.z * 2 + depth);
   });
 });
 
