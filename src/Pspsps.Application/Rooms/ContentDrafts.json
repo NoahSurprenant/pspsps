@@ -41595,16 +41595,16 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 2.5,
-              "height": 1.15,
+              "diameter": 2.4,
+              "height": 0.85,
               "at": [
-                -10.37,
-                0.575,
-                -2.3
+                -10.42,
+                0.425,
+                -2.5
               ],
               "colour": "#2b3f8f",
               "sides": 9,
-              "top": 1.677,
+              "top": 1.61,
               "turn": [
                 0,
                 0.256,
@@ -41613,23 +41613,23 @@
             },
             {
               "shape": "ball",
-              "diameter": 2.25,
+              "diameter": 2.16,
               "at": [
-                -10.17,
-                1.019,
-                -2.3
+                -10.22,
+                0.73,
+                -2.5
               ],
               "colour": "#eaf1fb",
-              "height": 0.563
+              "height": 0.54
             },
             {
               "shape": "cylinder",
               "diameter": 0.04,
               "height": 0.657,
               "at": [
-                -9.125,
-                0.702,
-                -2.3
+                -9.22,
+                0.402,
+                -2.5
               ],
               "colour": "#9fb6ea",
               "sides": 6,
@@ -41637,16 +41637,16 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 1.7,
-              "height": 0.85,
+              "diameter": 1.6,
+              "height": 0.65,
               "at": [
-                -9.97,
-                1.455,
-                -2.412
+                -10.02,
+                1.055,
+                -2.612
               ],
               "colour": "#5f84d6",
               "sides": 7,
-              "top": 1.169,
+              "top": 1.1,
               "turn": [
                 0,
                 0.245,
@@ -41655,14 +41655,14 @@
             },
             {
               "shape": "ball",
-              "diameter": 1.53,
+              "diameter": 1.44,
               "at": [
-                -9.77,
-                1.838,
-                -2.412
+                -9.82,
+                1.35,
+                -2.612
               ],
               "colour": "#eaf1fb",
-              "height": 0.383
+              "height": 0.36
             },
             {
               "shape": "cylinder",
@@ -41793,11 +41793,11 @@
             {
               "shape": "box",
               "width": 0.3,
-              "height": 4.2,
+              "height": 2,
               "depth": 4.4,
               "at": [
                 -8.9,
-                2.1,
+                1,
                 2.4
               ],
               "colour": "#141a33",
@@ -41805,16 +41805,35 @@
                 0,
                 0.3,
                 0
-              ]
+              ],
+              "outlined": false
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 4.4,
+              "height": 0.3,
+              "at": [
+                -8.9,
+                2,
+                2.4
+              ],
+              "colour": "#141a33",
+              "sides": 24,
+              "turn": [
+                1.571,
+                1.871,
+                0
+              ],
+              "outlined": false
             },
             {
               "shape": "box",
               "width": 0.3,
-              "height": 3.4,
+              "height": 1.6,
               "depth": 3.6,
               "at": [
                 -8.84,
-                1.7,
+                0.8,
                 2.32
               ],
               "colour": "#2b3f8f",
@@ -41826,13 +41845,31 @@
               "outlined": false
             },
             {
+              "shape": "cylinder",
+              "diameter": 3.6,
+              "height": 0.3,
+              "at": [
+                -8.84,
+                1.6,
+                2.32
+              ],
+              "colour": "#2b3f8f",
+              "sides": 24,
+              "turn": [
+                1.571,
+                1.871,
+                0
+              ],
+              "outlined": false
+            },
+            {
               "shape": "box",
               "width": 0.3,
-              "height": 2.6,
+              "height": 1.2,
               "depth": 2.8,
               "at": [
                 -8.78,
-                1.3,
+                0.6,
                 2.24
               ],
               "colour": "#3d58b0",
@@ -41844,12 +41881,30 @@
               "outlined": false
             },
             {
+              "shape": "cylinder",
+              "diameter": 2.8,
+              "height": 0.3,
+              "at": [
+                -8.78,
+                1.2,
+                2.24
+              ],
+              "colour": "#3d58b0",
+              "sides": 24,
+              "turn": [
+                1.571,
+                1.871,
+                0
+              ],
+              "outlined": false
+            },
+            {
               "shape": "ball",
               "diameter": 1.25,
               "at": [
-                -9.45,
+                -9.6,
                 0.45,
-                0.35
+                -0.05
               ],
               "colour": "#3d58b0",
               "height": 0.775
@@ -41858,9 +41913,9 @@
               "shape": "ball",
               "diameter": 1.05,
               "at": [
-                -9.5,
+                -9.65,
                 1.75,
-                0.2
+                -0.15
               ],
               "colour": "#2b3f8f",
               "height": 0.651
@@ -41869,9 +41924,9 @@
               "shape": "ball",
               "diameter": 1.2,
               "at": [
-                -9.45,
+                -9.5,
                 3.05,
-                0.45
+                0.3
               ],
               "colour": "#3d58b0",
               "height": 0.744
@@ -41880,43 +41935,43 @@
               "shape": "ball",
               "diameter": 0.864,
               "at": [
-                -9.25,
+                -9.3,
                 3.464,
-                0.45
+                0.3
               ],
               "colour": "#eaf1fb",
               "height": 0.216
             },
             {
               "shape": "ball",
-              "diameter": 1.45,
+              "diameter": 1.35,
               "at": [
                 -9.3,
-                4.15,
-                1.15
+                4,
+                0.95
               ],
               "colour": "#2b3f8f",
-              "height": 0.899
+              "height": 0.837
             },
             {
               "shape": "ball",
-              "diameter": 1.044,
+              "diameter": 0.972,
               "at": [
                 -9.1,
-                4.619,
-                1.15
+                4.447,
+                0.95
               ],
               "colour": "#eaf1fb",
-              "height": 0.261
+              "height": 0.243
             },
             {
               "shape": "cylinder",
               "diameter": 0.04,
               "height": 0.57,
               "at": [
-                -8.658,
-                4.195,
-                1.15
+                -8.694,
+                4.014,
+                0.95
               ],
               "colour": "#9fb6ea",
               "sides": 6,
@@ -42028,9 +42083,9 @@
               "diameter": 2.75,
               "height": 1.7,
               "at": [
-                -10.4,
+                -10.85,
                 0.85,
-                0
+                -0.35
               ],
               "colour": "#3d58b0",
               "sides": 8,
@@ -42045,9 +42100,9 @@
               "shape": "ball",
               "diameter": 2.104,
               "at": [
-                -10.2,
+                -10.65,
                 1.587,
-                0
+                -0.35
               ],
               "colour": "#eaf1fb",
               "height": 0.526
@@ -42057,9 +42112,9 @@
               "diameter": 2.6,
               "height": 1.6,
               "at": [
-                -10.15,
+                -10.6,
                 2.35,
-                0.22
+                -0.13
               ],
               "colour": "#5f84d6",
               "sides": 8,
@@ -42074,9 +42129,9 @@
               "shape": "ball",
               "diameter": 1.989,
               "at": [
-                -9.95,
+                -10.4,
                 3.052,
-                0.22
+                -0.13
               ],
               "colour": "#eaf1fb",
               "height": 0.497
@@ -42086,9 +42141,9 @@
               "diameter": 2.4,
               "height": 1.5,
               "at": [
-                -9.9,
+                -10.35,
                 3.85,
-                0.44
+                0.09
               ],
               "colour": "#3d58b0",
               "sides": 8,
@@ -42103,9 +42158,9 @@
               "shape": "ball",
               "diameter": 1.836,
               "at": [
-                -9.7,
+                -10.15,
                 4.521,
-                0.44
+                0.09
               ],
               "colour": "#eaf1fb",
               "height": 0.459
@@ -42115,9 +42170,9 @@
               "diameter": 0.04,
               "height": 0.655,
               "at": [
-                -8.862,
+                -9.312,
                 4.153,
-                0.44
+                0.09
               ],
               "colour": "#9fb6ea",
               "sides": 6,
