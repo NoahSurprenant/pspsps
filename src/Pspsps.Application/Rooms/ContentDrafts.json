@@ -28235,8 +28235,8 @@
           {
             "kind": "mine2-lantern",
             "spot": {
-              "x": 9.45,
-              "z": 1.9
+              "x": 7.9,
+              "z": -3.4
             },
             "radius": 0.45,
             "facing": 0
@@ -28245,7 +28245,7 @@
             "kind": "field-arrow-sign",
             "spot": {
               "x": 9.3,
-              "z": 3
+              "z": -3.2
             },
             "radius": 0.58,
             "facing": -1.57
@@ -36924,12 +36924,12 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0.48,
-              "height": 2,
+              "diameter": 0.36,
+              "height": 1.5,
               "at": [
-                -15.8,
-                1,
-                -9.6
+                -15.6,
+                0.75,
+                -11.5
               ],
               "colour": "#7a5a3a",
               "outlined": true,
@@ -36937,24 +36937,24 @@
             },
             {
               "shape": "ball",
-              "diameter": 2.48,
-              "height": 2.2,
+              "diameter": 1.86,
+              "height": 1.65,
               "at": [
-                -15.8,
-                2.72,
-                -9.6
+                -15.6,
+                2.04,
+                -11.5
               ],
               "colour": "#3f8f4a",
               "outlined": true
             },
             {
               "shape": "ball",
-              "diameter": 1.68,
-              "height": 1.44,
+              "diameter": 1.26,
+              "height": 1.08,
               "at": [
-                -15.24,
-                3.28,
-                -9.84
+                -15.18,
+                2.46,
+                -11.68
               ],
               "colour": "#4f9a4a",
               "outlined": true
@@ -36976,9 +36976,9 @@
               "diameter": 1.5,
               "height": 1,
               "at": [
-                -14,
+                -13.8,
                 0.42,
-                -11.6
+                -10.6
               ],
               "colour": "#3f7f4f",
               "outlined": true
