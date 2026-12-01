@@ -243,6 +243,7 @@ public static class PropKinds
     public const string Dock2ArrowSign = "dock2-arrow-sign";
     public const string Dock2Boulder = "dock2-boulder";
     public const string Dock2Fountain = "dock2-fountain";
+    public const string Dock2LifeRing = "dock2-life-ring";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -272,6 +273,6 @@ public static class PropKinds
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
-        Dock2Speedboat, Dock2Pile, Dock2LanternRock, Dock2TubeStack, Dock2SurfSign, Dock2PicnicTable, Dock2Bench, Dock2Pine, Dock2ArrowSign, Dock2Boulder, Dock2Fountain,
+        Dock2Speedboat, Dock2Pile, Dock2LanternRock, Dock2TubeStack, Dock2SurfSign, Dock2PicnicTable, Dock2Bench, Dock2Pine, Dock2ArrowSign, Dock2Boulder, Dock2Fountain, Dock2LifeRing,
     ];
 }
