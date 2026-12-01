@@ -73,6 +73,13 @@ describe("the dock's size", () => {
     expect([dock.place.z * 2, dock.place.z * 2 + dock.depth]).toEqual([-6, 18]);
   });
 
+  it("has one boat, and a pier no longer than the old one", () => {
+    const room = JSON.parse(drafts) as { rooms: { id: string; layout: { props: { kind: string }[]; terraces: { depth: number }[] } }[] };
+    const { props, terraces } = must(room.rooms.find((r) => r.id === "dock"), "dock").layout;
+    expect(props.filter((p) => /speedboat|rowboat/.test(p.kind))).toHaveLength(1);
+    expect(Math.max(...terraces.map((x) => x.depth))).toBeLessThanOrEqual(9.2);
+  });
+
   it("keeps its spawn and every prop wholly on the floor", () => {
     expect(Math.abs(dock.spawn.z)).toBeLessThan(dock.depth / 2);
     for (const p of dock.props) expect(Math.abs(p.spot.z) + p.radius).toBeLessThanOrEqual(dock.depth / 2 + 1e-9);
