@@ -158,7 +158,75 @@ public sealed class ContentDraftsTests
     {
         var kinds = Content.RoomList.Single(room => room.Id == "mine").Layout.Props.Select(prop => prop.Kind).ToList();
 
-        Assert.That(kinds, Is.SupersetOf(new[] { "field-brick-dais", "field-volleyball-net", "field-picnic" }));
+        Assert.Multiple(() =>
+        {
+            Assert.That(kinds, Is.SupersetOf(new[] { "field-brick-dais", "field-volleyball-net", "field-picnic", "mine2-hall-porch", "mine2-shack-porch" }));
+            Assert.That(kinds.Count(kind => kind == "mine2-fish-statue"), Is.EqualTo(2), "a gold fish statue on each side of the gate");
+        });
+    }
+
+    /// <summary>
+    /// A cat arriving in the Dojo Courtyard is seen from the south, so the bottom of its frame reaches back over the Mine. The camera
+    /// (client/src/view.ts: radius 32.2, pitch 0.95 from straight down, vertical field of view 0.7, frame 960 x 600) stands behind and above the
+    /// courtyard's spawn; the courtyard's centre is north of the Mine's by half of each floor and the path between them. Every part of the Mine
+    /// taller than the doorway lean-to must lie below that frame or beside it, and none of them may stand in the way north between the buildings.
+    /// </summary>
+    [Test]
+    public void TheMinesBuildings_StayOutOfTheDojoCourtyardsArrivalFrame()
+    {
+        const double radius = 32.2, pitch = 0.95, fov = 0.7, aspect = 960.0 / 600;
+        const double lowEnough = 2.35;
+        var mine = Content.RoomList.Single(room => room.Id == "mine").Layout;
+        var courtyard = Content.RoomList.Single(room => room.Id == "dojo-courtyard").Layout;
+        var offset = (mine.Depth / 2) + mine.Paths.Single(path => path.Edge == RoomEdge.North).Length + (courtyard.Depth / 2);
+        var height = radius * Math.Cos(pitch);
+        var cameraZ = offset + courtyard.Spawn.Z - (radius * Math.Sin(pitch));
+        var down = (Math.PI / 2) - pitch;
+        var bottomEdge = 1 / Math.Tan(down + (fov / 2));
+        var halfWidth = Math.Tan(fov / 2) * aspect;
+        var parts = Content.AllLooks.Single(look => look.Id == "mine").Look.Backdrop.Parts;
+        var problems = new List<string>();
+        for (var i = 0; i < parts.Count; i++)
+        {
+            var part = parts[i];
+            var across = Math.Max(part.Diameter.GetValueOrDefault(), part.Top.GetValueOrDefault());
+            var halfX = (part.Shape == "box" ? part.Width.GetValueOrDefault() : across) / 2;
+            var halfY = (part.Height ?? part.Diameter ?? 0) / 2;
+            var halfZ = (part.Shape == "box" ? part.Depth.GetValueOrDefault() : across) / 2;
+
+            // A turned part reaches no further than half its diagonal, whichever way it is turned.
+            if (part.Turn is { Length: 3 } turn && turn.Any(angle => angle != 0))
+            {
+                halfX = halfY = halfZ = Math.Sqrt((halfX * halfX) + (halfY * halfY) + (halfZ * halfZ));
+            }
+
+            var top = part.At[1] + halfY;
+            if (top <= lowEnough)
+            {
+                continue;
+            }
+
+            var label = $"backdrop part {i + 1} ({part.Shape} at {part.At[0]}, {part.At[1]}, {part.At[2]})";
+            if (part.At[0] + halfX > -mine.Width / 2 && part.At[0] - halfX < mine.Width / 2 && part.At[2] + halfZ > 6.5)
+            {
+                problems.Add($"{label} stands in the way north to the dojo");
+            }
+
+            var inside = new[] { part.At[0] - halfX, part.At[0] + halfX }
+                .SelectMany(x => new[] { part.At[2] - halfZ, part.At[2] + halfZ }.Select(z => (X: x, Z: z)))
+                .Any(corner =>
+                {
+                    var belowTheFrame = corner.Z <= cameraZ + (bottomEdge * (height - top)) - 0.1;
+                    var along = ((corner.Z - cameraZ) * Math.Cos(down)) + ((height - top) * Math.Sin(down));
+                    return !belowTheFrame && Math.Abs(corner.X) < (halfWidth * along) + 0.2;
+                });
+            if (inside)
+            {
+                problems.Add($"{label} shows in the Dojo Courtyard's arrival frame");
+            }
+        }
+
+        Assert.That(problems, Is.Empty);
     }
 
     [Test]

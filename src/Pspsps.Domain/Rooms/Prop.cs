@@ -237,6 +237,10 @@ public static class PropKinds
     public const string TunnelRockPile = "tunnel-rock-pile";
     public const string TunnelOreCrate = "tunnel-ore-crate";
     public const string TunnelCrystalCluster = "tunnel-crystal-cluster";
+    public const string Mine2HallPorch = "mine2-hall-porch";
+    public const string Mine2ShackPorch = "mine2-shack-porch";
+    public const string Mine2FishStatue = "mine2-fish-statue";
+    public const string Mine2Lantern = "mine2-lantern";
     public const string PeaksLiftStation = "peaks-lift-station";
     public const string PeaksHut = "peaks-hut";
     public const string PeaksRunGate = "peaks-run-gate";
@@ -337,5 +341,6 @@ public static class PropKinds
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
+        Mine2HallPorch, Mine2ShackPorch, Mine2FishStatue, Mine2Lantern,
     ];
 }
