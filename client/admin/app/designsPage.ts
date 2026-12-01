@@ -30,7 +30,7 @@ import { RoomsApi } from "./roomsApi";
       <label>Search <input type="search" [value]="search()" (input)="search.set(text($event))" /></label>
       <label>
         Prop
-        <select (change)="pick(text($event))">
+        <select aria-label="Prop" (change)="pick(text($event))">
           <option value="" [selected]="!design()">Choose one ({{ found().length }})</option>
           @for (kind of found(); track kind) {
             <option [value]="kind" [selected]="design()?.kind === kind">{{ kind }}</option>
@@ -56,7 +56,7 @@ import { RoomsApi } from "./roomsApi";
                 <span>model {{ part.model }}</span>
               } @else {
                 <label>Shape
-                  <select (change)="shape($index, $event)">
+                  <select aria-label="Shape" (change)="shape($index, $event)">
                     @for (name of shapes; track name) {
                       <option [value]="name" [selected]="part.shape === name">{{ name }}</option>
                     }
