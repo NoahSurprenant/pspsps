@@ -609,7 +609,7 @@ public sealed class RoomEditorHttpTests
     }
 
     [Test]
-    public async Task LoadingTheContentFile_AddsANewPropDesignAndOverlay_ReplacesALiveOverlay_AndLeavesALiveDesignAlone()
+    public async Task LoadingTheContentFile_AddsANewPropDesignAndOverlay_AndReplacesLiveOnesThatDiffer()
     {
         var (adminPlayer, _) = await Game.SignInGuestAsync();
         var editor = Game.Get<IRoomEditor>();
@@ -628,15 +628,96 @@ public sealed class RoomEditorHttpTests
                 Assert.That(first.Applied, Has.Some.Contains("prop design import-test-lamp").And.Some.Contains("overlay shop/import-test"));
                 Assert.That(again.Applied, Is.Empty, "loading it twice changes nothing");
                 Assert.That(again.Unchanged, Has.Some.Contains("prop design import-test-lamp").And.Some.Contains("overlay shop/import-test"));
-                Assert.That(changed.Applied, Has.Count.EqualTo(1).And.Some.Contains("overlay shop/import-test"), "the file wins for an overlay");
-                Assert.That(changed.Problems, Has.Count.EqualTo(1).And.Some.Contains("import-test-lamp"), "a live design is not changed from the file");
+                Assert.That(changed.Applied, Has.Count.EqualTo(2).And.Some.Contains("overlay shop/import-test").And.Some.Contains("prop design import-test-lamp"), "the file wins");
+                Assert.That(changed.Problems, Is.Empty);
             });
             await using var db = Db();
+            Assert.That((await db.PropDesigns.AsNoTracking().SingleAsync(d => d.Kind == "import-test-lamp")).Size, Is.EqualTo(0.6));
             Assert.That((await db.RoomOverlays.AsNoTracking().SingleAsync(o => o.RoomId == "shop" && o.Id == "import-test")).ToOverlay().Name, Is.EqualTo("Changed"));
         }
         finally
         {
             await editor.DeleteOverlayAsync("shop", "import-test", adminPlayer.Id, CancellationToken.None);
+            await RemoveTestDesignsAsync();
+        }
+    }
+
+    private static async Task RemoveTestDesignsAsync()
+    {
+        await using var db = Db();
+        db.PropDesigns.RemoveRange(await db.PropDesigns.Where(d => d.Kind.StartsWith("import-test-")).ToListAsync());
+        await db.SaveChangesAsync();
+    }
+
+    [Test]
+    public async Task ADesignEditedInTheAdmin_IsKept_UntilTheFilesOwnVersionOfItChanges()
+    {
+        var (adminPlayer, _) = await Game.SignInGuestAsync();
+        var editor = Game.Get<IRoomEditor>();
+        var design = new DraftPropDesign("import-test-stool", 0.5, [new PropPart("ball", [0, 0.5, 0], "#ffd54a", Diameter: 0.4)]);
+        var file = new ContentFile(PropDesigns: [design]);
+        try
+        {
+            await editor.ImportAsync(file, adminPlayer.Id, CancellationToken.None);
+            await editor.SavePropDesignAsync("import-test-stool", 0.7, [design.Parts[0] with { Colour = "#112233" }], null, file, adminPlayer.Id, CancellationToken.None);
+            var sameFile = await editor.ImportAsync(file, adminPlayer.Id, CancellationToken.None);
+            await using (var db = Db())
+            {
+                var kept = await db.PropDesigns.AsNoTracking().SingleAsync(d => d.Kind == "import-test-stool");
+                Assert.That((kept.Size, kept.Parts[0].Colour), Is.EqualTo((0.7, "#112233")), "the admin's edit stays");
+            }
+
+            var newFile = await editor.ImportAsync(new ContentFile(PropDesigns: [design with { Size = 0.9 }]), adminPlayer.Id, CancellationToken.None);
+
+            await using var after = Db();
+            var replaced = await after.PropDesigns.AsNoTracking().SingleAsync(d => d.Kind == "import-test-stool");
+            Assert.Multiple(() =>
+            {
+                Assert.That(sameFile.Problems, Is.Empty, "an edit made in the admin is not a failed import");
+                Assert.That(sameFile.Unchanged, Has.Some.Contains("import-test-stool: kept as edited in the admin"));
+                Assert.That(newFile.Applied, Has.Some.Contains("prop design import-test-stool"));
+                Assert.That((replaced.Size, replaced.Parts[0].Colour), Is.EqualTo((0.9, "#ffd54a")), "a newer file wins");
+            });
+        }
+        finally
+        {
+            await RemoveTestDesignsAsync();
+        }
+    }
+
+    [Test]
+    public async Task APropDesign_IsEditedOverHttp_ByAdminsOnly_AndAWrongOneIsRefused()
+    {
+        var (adminPlayer, _) = await Game.SignInGuestAsync();
+        var (_, cookie) = await Game.SignInGuestAsync();
+        using var guest = ClientFor(cookie);
+        using var admin = await AdminClientAsync();
+        var editor = Game.Get<IRoomEditor>();
+        var design = new DraftPropDesign("import-test-pot", 0.5, [new PropPart("ball", [0, 0.5, 0], "#ffd54a", Diameter: 0.4)]);
+        try
+        {
+            await editor.ImportAsync(new ContentFile(PropDesigns: [design]), adminPlayer.Id, CancellationToken.None);
+            var body = new { size = 0.8, parts = new[] { new { shape = "ball", at = new[] { 0.0, 0.5, 0.0 }, colour = "#445566", diameter = 0.4 } } };
+
+            using var refused = await SendAsync(guest, HttpMethod.Put, "looks/designs/import-test-pot", body);
+            using var saved = await SendAsync(admin, HttpMethod.Put, "looks/designs/import-test-pot", body);
+            using var wrong = await SendAsync(admin, HttpMethod.Put, "looks/designs/import-test-pot", new { size = 0.8, parts = Array.Empty<object>() });
+            using var unknown = await SendAsync(admin, HttpMethod.Put, "looks/designs/import-test-nothing", body);
+
+            await using var db = Db();
+            var live = await db.PropDesigns.AsNoTracking().SingleAsync(d => d.Kind == "import-test-pot");
+            Assert.Multiple(() =>
+            {
+                Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+                Assert.That(saved.IsSuccessStatusCode, Is.True);
+                Assert.That(wrong.IsSuccessStatusCode, Is.False);
+                Assert.That(unknown.IsSuccessStatusCode, Is.False);
+                Assert.That((live.Size, live.Parts.Single().Colour), Is.EqualTo((0.8, "#445566")));
+            });
+        }
+        finally
+        {
+            await RemoveTestDesignsAsync();
         }
     }
 

@@ -38,6 +38,12 @@ test("every screen of the room editor is pictured on a contact sheet", async ({ 
   await page.getByRole("link", { name: "Looks library" }).click();
   await take("Looks library");
 
+  await page.goto("/admin/rooms/designs");
+  await page.getByLabel("Prop", { exact: true }).selectOption("plant");
+  await expect(page.getByRole("group", { name: "Part 1", exact: true })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await take("Prop designs");
+
   await page.goto("/admin/rooms/map");
   await expect(page.getByRole("heading", { name: "World map" })).toBeVisible();
   await take("World map");

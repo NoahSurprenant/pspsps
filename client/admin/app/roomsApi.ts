@@ -3,6 +3,7 @@ import { draftQuery, publishQuery, type AuditLine, type HistoryEntry, type Impor
 import { unsavedPreviewUrl } from "../../src/previewMessage";
 import { type CanvasDoor, isLayout } from "../../src/roomCanvas";
 import type { RoomLookData, VariantData } from "../../src/looks";
+import type { PropDesign } from "../../src/props";
 import type { RoomSnapshot } from "../../src/types";
 import { request } from "./http";
 
@@ -32,6 +33,9 @@ export class RoomsApi {
   rollback = (roomId: string, version: number): Promise<null> => request("POST", `${base(roomId)}/rollback/${version}`);
   options = (): Promise<LookOptions> => request("GET", "/api/admin/looks/options");
   looks = (): Promise<LooksLibrary> => request("GET", "/api/looks");
+  designs = (): Promise<PropDesign[]> => request("GET", "/api/props");
+  saveDesign = ({ kind, size, parts, growth }: PropDesign): Promise<null> =>
+    request("PUT", `/api/admin/looks/designs/${encodeURIComponent(kind)}`, { size, parts, growth });
   saveVariant = (id: string, variant: unknown): Promise<null> => request("PUT", `/api/admin/looks/variants/${encodeURIComponent(id)}`, variant);
   deleteVariant = (id: string): Promise<null> => request("DELETE", `/api/admin/looks/variants/${encodeURIComponent(id)}`);
   saveRecipe = (kind: "painters" | "wildlife", id: string, body: unknown): Promise<null> => request("PUT", `/api/admin/looks/${kind}/${encodeURIComponent(id)}`, body);

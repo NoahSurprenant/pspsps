@@ -9,6 +9,7 @@ import { RouterLink, RouterOutlet } from "@angular/router";
     <header class="bar">
       <a routerLink="/rooms" class="brand">Rooms</a>
       <a routerLink="/library">Looks library</a>
+      <a routerLink="/rooms/designs">Prop designs</a>
       <a href="/admin">Moderation</a>
       <a href="/">Back to the game</a>
     </header>
