@@ -51817,5 +51817,70 @@
         ]
       }
     ]
+  },
+  {
+    "kind": "pitch2-corner-flag",
+    "size": 0.4,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 0.56,
+        "height": 0.08,
+        "at": [
+          0,
+          0.04,
+          0
+        ],
+        "colour": "#fdf7f0"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.09,
+        "height": 2.15,
+        "at": [
+          -0.28,
+          1.08,
+          0
+        ],
+        "colour": "#fdf7f0",
+        "sides": 8
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.18,
+        "height": 0.18,
+        "at": [
+          -0.28,
+          2.22,
+          0
+        ],
+        "colour": "#d9433d"
+      },
+      {
+        "shape": "box",
+        "width": 0.58,
+        "height": 0.45,
+        "depth": 0.06,
+        "at": [
+          0.03,
+          1.84,
+          0
+        ],
+        "colour": "#ffd34d"
+      },
+      {
+        "shape": "box",
+        "width": 0.28,
+        "height": 0.43,
+        "depth": 0.075,
+        "at": [
+          -0.105,
+          1.84,
+          0
+        ],
+        "colour": "#d9433d",
+        "outlined": false
+      }
+    ]
   }
 ]
