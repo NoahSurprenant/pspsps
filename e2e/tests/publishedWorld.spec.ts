@@ -241,7 +241,7 @@ for (const motion of ["no-preference", "reduce"] as const) {
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "plaza", undefined, { timeout: 20_000 });
     await page.waitForTimeout(1200);
-    await page.getByRole("button", { name: /^Through the door to Mall$/ }).focus();
+    await page.getByRole("button", { name: /^(Through the door|Follow the path) to Mall$/ }).focus();
     await page.keyboard.press("Enter");
     await expectRoom(page, "Mall");
     await page.waitForTimeout(1500);
