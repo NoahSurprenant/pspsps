@@ -136710,9 +136710,9 @@
       "parts": [
         {
           "shape": "box",
-          "width": 0.8,
+          "width": 0.74,
           "height": 0.35,
-          "depth": 0.75,
+          "depth": 0.68,
           "at": [
             0,
             0.4,
