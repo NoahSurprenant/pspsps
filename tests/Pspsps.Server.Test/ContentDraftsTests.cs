@@ -78,13 +78,13 @@ public sealed class ContentDraftsTests
     private static readonly Dictionary<string, int> LowPartsAlreadyThere = new()
     {
         ["town-square"] = 22, ["dojo-courtyard"] = 27, ["dojo"] = 44, ["plaza"] = 20, ["pizza-parlor"] = 4, ["mine"] = 19, ["mine-tunnels"] = 55,
-        ["book-room"] = 39, ["pet-shop"] = 16, ["hotel"] = 2, ["dock"] = 1, ["peakside-village"] = 5, ["scratching-peaks"] = 11,
+        ["book-room"] = 2, ["pet-shop"] = 16, ["hotel"] = 2, ["dock"] = 1, ["peakside-village"] = 5, ["scratching-peaks"] = 11,
     };
 
     /// <summary>How many parts, per room, lay inside the back wall before it was checked here; new scenery adds none.</summary>
     private static readonly Dictionary<string, int> PartsInTheBackWallAlreadyThere = new()
     {
-        ["town-square"] = 10, ["dojo-courtyard"] = 8, ["dojo"] = 2, ["pizza-parlor"] = 2, ["mine"] = 14, ["mine-tunnels"] = 3, ["book-room"] = 4, ["pet-shop"] = 2,
+        ["town-square"] = 10, ["dojo-courtyard"] = 8, ["dojo"] = 2, ["pizza-parlor"] = 2, ["mine"] = 14, ["mine-tunnels"] = 3, ["pet-shop"] = 2,
     };
 
     private static IEnumerable<(string Id, RoomLayout Layout, IReadOnlyList<PropPart> Parts)> BackdropsOfTheRooms() =>
@@ -125,6 +125,9 @@ public sealed class ContentDraftsTests
     [TestCase("pet-shop", "cylinder", "#e8d48a", 1, "the outer ring of the rug")]
     [TestCase("pet-shop", "cylinder", "#c9e8a0", 1, "the middle ring of the rug")]
     [TestCase("pet-shop", "cylinder", "#a8d4f4", 1, "the inner ring of the rug")]
+    [TestCase("book-room", "box", "#a8322a", 30, "the carpet diamonds")]
+    [TestCase("book-room", "box", "#f4f1e6", 1, "the newspaper sign board")]
+    [TestCase("book-room", "ball", "#f2c22e", 4, "the golden fish round the sign")]
     public void TheRedrawnRooms_KeepWhatTheyWereRedrawnWith(string id, string shape, string colour, int atLeast, string what)
     {
         var parts = Content.AllLooks.Single(look => look.Id == id).Look.Backdrop.Parts;
@@ -171,6 +174,7 @@ public sealed class ContentDraftsTests
     [TestCase("mine", 120)]
     [TestCase("beach", 65)]
     [TestCase("pet-shop", 70)]
+    [TestCase("book-room", 150)]
     public void TheRedrawnRooms_KeepARichBackdrop(string id, int atLeast)
     {
         var parts = Content.RoomList.Single(room => room.Id == id).Look!.Backdrop.Parts;
@@ -457,6 +461,33 @@ public sealed class ContentDraftsTests
     }
 
     [Test]
+    public void EveryBookRoomPropDesign_IsDrawnInsideItsSize_AndHasAKindOnTheList()
+    {
+        var books = Content.PropDesignList.Where(d => d.Kind.StartsWith("books2-", StringComparison.Ordinal)).ToList();
+        var problems = new List<string>();
+        foreach (var design in books)
+        {
+            foreach (var part in design.Parts.Where(part => part.Turn is null || part.Turn.All(angle => angle == 0)))
+            {
+                var reach = part.Shape == "box"
+                    ? new[] { -1, 1 }.SelectMany(sx => new[] { -1, 1 }.Select(sz => Math.Sqrt(Math.Pow(part.At[0] + (sx * (part.Width ?? 0) / 2), 2) + Math.Pow(part.At[2] + (sz * (part.Depth ?? 0) / 2), 2)))).Max()
+                    : Math.Sqrt((part.At[0] * part.At[0]) + (part.At[2] * part.At[2])) + (Math.Max(part.Diameter ?? 0, part.Top ?? 0) / 2);
+                if (reach > design.Size)
+                {
+                    problems.Add($"{design.Kind}: a {part.Shape} reaches {reach:0.00} (size {design.Size})");
+                }
+            }
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(books, Has.Count.GreaterThanOrEqualTo(13));
+            Assert.That(books.Select(d => d.Kind), Is.SubsetOf(PropKinds.All));
+            Assert.That(problems, Is.Empty);
+        });
+    }
+
+    [Test]
     public void ThePropDesignsInTheFile_AreTheSeededOnesWhereBothHaveAKind()
     {
         var starting = PropDesignSeeder.Starting().ToDictionary(d => d.Kind);
@@ -639,6 +670,7 @@ public sealed class ContentDraftsTests
     [TestCase("pizza-parlor")]
     [TestCase("night-club")]
     [TestCase("pet-shop")]
+    [TestCase("book-room")]
     public void TheBackdropOf_KeepsClearOfTheWalksThePropsAndThePond(string id)
     {
         var layout = Content.RoomList.Single(room => room.Id == id).Layout;

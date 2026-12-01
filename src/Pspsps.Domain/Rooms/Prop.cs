@@ -232,6 +232,19 @@ public static class PropKinds
     public const string BoutiqueMannequin = "boutique-mannequin";
     public const string BoutiqueMannequinBlue = "boutique-mannequin-blue";
     public const string BoutiqueMannequinYellow = "boutique-mannequin-yellow";
+    public const string Books2Press = "books2-press";
+    public const string Books2EditorDesk = "books2-editor-desk";
+    public const string Books2ReceptionDesk = "books2-reception-desk";
+    public const string Books2Bookcase = "books2-bookcase";
+    public const string Books2ComputerDesk = "books2-computer-desk";
+    public const string Books2Sofa = "books2-sofa";
+    public const string Books2NoticeBoard = "books2-notice-board";
+    public const string Books2FilingCabinet = "books2-filing-cabinet";
+    public const string Books2GameTable = "books2-game-table";
+    public const string Books2Stool = "books2-stool";
+    public const string Books2Post = "books2-post";
+    public const string Books2CoatRack = "books2-coat-rack";
+    public const string Books2SideTable = "books2-side-table";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -261,5 +274,7 @@ public static class PropKinds
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
+        Books2Press, Books2EditorDesk, Books2ReceptionDesk, Books2Bookcase, Books2ComputerDesk, Books2Sofa, Books2NoticeBoard,
+        Books2FilingCabinet, Books2GameTable, Books2Stool, Books2Post, Books2CoatRack, Books2SideTable,
     ];
 }
