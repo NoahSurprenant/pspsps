@@ -54,7 +54,6 @@ const before: Record<string, number> = {
   "night-club": 1,
   "mine": 16,
   "mine-tunnels": 22,
-  "book-room": 4,
   "ice-rink": 18,
   "pet-shop": 1,
   "fort": 2,
