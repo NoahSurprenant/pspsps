@@ -250,6 +250,12 @@ public static class PropKinds
     public const string FortTurret = "fort-turret";
     public const string FortBalloonPile = "fort-balloon-pile";
     public const string FortSandCat = "fort-sand-cat";
+    public const string Fort2Wall = "fort2-wall";
+    public const string Fort2WallArch = "fort2-wall-arch";
+    public const string Fort2Corner = "fort2-corner";
+    public const string Fort2Turret = "fort2-turret";
+    public const string Fort2KeepRed = "fort2-keep-red";
+    public const string Fort2KeepBlue = "fort2-keep-blue";
     public const string DojoNewGate = "dojo-new-gate";
     public const string DojoNewIncense = "dojo-new-incense";
     public const string DojoNewBonsai = "dojo-new-bonsai";
@@ -330,7 +336,7 @@ public static class PropKinds
         CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock,
         TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
-        FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat,
+        FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
