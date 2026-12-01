@@ -49,7 +49,9 @@ describe("the shore prop designs", () => {
 });
 
 describe("the dock's size", () => {
-  const dock = (JSON.parse(drafts) as { rooms: { id: string; layout: { width: number; depth: number; place: { x: number; z: number }; spawn: { z: number }; props: { spot: { z: number }; radius: number }[] } }[] }).rooms.find((r) => r.id === "dock")!.layout;
+  const found = (JSON.parse(drafts) as { rooms: { id: string; layout: { width: number; depth: number; place: { x: number; z: number }; spawn: { z: number }; props: { spot: { z: number }; radius: number }[] } }[] }).rooms.find((r) => r.id === "dock");
+  if (!found) throw new Error("no dock");
+  const dock = found.layout;
 
   it("is 28 by 24, grown to the south so its north edge stays at world z 18 and its east and west edges stay put", () => {
     expect([dock.width, dock.depth]).toEqual([28, 24]);
