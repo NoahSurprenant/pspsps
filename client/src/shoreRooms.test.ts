@@ -15,14 +15,15 @@ describe("the shore rooms' floors", () => {
     }
   });
 
-  it.each(shore.map((p) => [p.id, p] as const))("%s draws within the rect cap and every rect lies on the 28 by 16 floor", (_id, painter) => {
+  it.each(shore.map((p) => [p.id, p] as const))("%s draws within the rect cap and every rect lies on its floor (the dock 28 by 24, the others 28 by 16)", (_id, painter) => {
     let rects = 0;
     const brush = new Proxy({ fillStyle: "", strokeStyle: "" } as Record<string, unknown>, {
       get: (target, name: string) => (name in target ? target[name] : () => { rects++; }),
       set: (target, name: string, value) => { target[name] = value; return true; },
     });
 
-    paintSteps(brush as never, painter.steps, 28, 16, 64, { colour: "#808080", accent: "#ff0000" });
+    const depth = painter.id === "shore-dock" ? 24 : 16;
+    paintSteps(brush as never, painter.steps, 28, depth, 64, { colour: "#808080", accent: "#ff0000" });
 
     expect(rects).toBeGreaterThanOrEqual(5);
     expect(rects).toBeLessThan(mostRects);
@@ -30,7 +31,7 @@ describe("the shore rooms' floors", () => {
       expect(step.x ?? 0).toBeGreaterThanOrEqual(-1e-9);
       expect((step.x ?? 0) + (step.width ?? 0)).toBeLessThanOrEqual(28 + 1e-9);
       expect(step.y ?? 0).toBeGreaterThanOrEqual(-1e-9);
-      expect((step.y ?? 0) + (step.height ?? 0)).toBeLessThanOrEqual(16 + 1e-9);
+      expect((step.y ?? 0) + (step.height ?? 0)).toBeLessThanOrEqual(depth + 1e-9);
     }
   });
 });
@@ -44,6 +45,21 @@ describe("the shore prop designs", () => {
       expect(design.parts.length).toBeGreaterThan(2);
       expect(design.size).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("the dock's size", () => {
+  const dock = (JSON.parse(drafts) as { rooms: { id: string; layout: { width: number; depth: number; place: { x: number; z: number }; spawn: { z: number }; props: { spot: { z: number }; radius: number }[] } }[] }).rooms.find((r) => r.id === "dock")!.layout;
+
+  it("is 28 by 24, grown to the south so its north edge stays at world z 18 and its east and west edges stay put", () => {
+    expect([dock.width, dock.depth]).toEqual([28, 24]);
+    expect([dock.place.x * 2, dock.place.x * 2 + dock.width]).toEqual([34, 62]);
+    expect([dock.place.z * 2, dock.place.z * 2 + dock.depth]).toEqual([-6, 18]);
+  });
+
+  it("keeps its spawn and every prop wholly on the floor", () => {
+    expect(Math.abs(dock.spawn.z)).toBeLessThan(dock.depth / 2);
+    for (const p of dock.props) expect(Math.abs(p.spot.z) + p.radius).toBeLessThanOrEqual(dock.depth / 2 + 1e-9);
   });
 });
 
