@@ -257,9 +257,6 @@
         "floor": {
           "painter": "town2-forecourt"
         },
-        "wall": {
-          "painter": "town-square"
-        },
         "backdrop": {
           "parts": [
             {
@@ -2661,7 +2658,8 @@
               "outlined": false
             }
           ]
-        }
+        },
+        "openLandscape": true
       }
     },
     {

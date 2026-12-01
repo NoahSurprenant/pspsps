@@ -3,6 +3,7 @@ import { NullEngine, Scene, StandardMaterial, TransformNode, Vector3, type Picki
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadCatModel } from "./cat";
+import { setOpenLandscapes } from "./doors";
 import seed from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
 import { lookOf, setLooks, type LooksData } from "./looks";
 import { catPlayerIdOf, RoomScene } from "./scene";
@@ -376,6 +377,25 @@ describe("RoomScene", () => {
     const steps = engine.scenes.flatMap((scene) => scene.meshes).filter((mesh) => mesh.name === "terrace-town-square");
     expect(steps.map((step) => step.computeWorldMatrix(true) && step.getBoundingInfo().boundingBox.maximumWorld.y).sort()).toEqual([expect.closeTo(0.2, 3), expect.closeTo(0.4, 3)]);
     expect(steps.every((step) => step.isPickable)).toBe(true);
+  });
+
+  it("gives an outdoor door up on a terrace its mat on top of it, not a path buried in it or a doorway in a wall", () => {
+    setOpenLandscapes(["town-square"]);
+    try {
+      const engine = new NullEngine();
+      const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+      const door = { id: "cafe", x: -6, z: 7, radius: 0.8, edge: "north" as const, toRoomId: "cafe", toRoomName: "Cat Café" };
+      const chunk = { roomId: "town-square", name: "Town Square", x: 0, z: 0, width: 24, depth: 16, doors: [door], props: [], pond: null, look: null, terraces: [{ x: 0, z: 5, width: 20, depth: 6, height: 0.8 }] };
+
+      view.show({ ...room, roomId: "town-square", width: 24, depth: 16, doors: [door], chunks: [chunk] });
+
+      const meshes = engine.scenes.flatMap((scene) => scene.meshes);
+      const mat = meshes.find((mesh) => mesh.name === "door-cafe-mat");
+      expect(mat?.position.y).toBeCloseTo(0.83, 3);
+      expect(meshes.map((mesh) => mesh.name).filter((name) => name.startsWith("path-cafe") || name === "door-cafe-frame")).toEqual([]);
+    } finally {
+      setOpenLandscapes([]);
+    }
   });
 
   it("draws a sloped terrace as a ramp, not steps, its top reaching the terrace's height", () => {

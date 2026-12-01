@@ -533,7 +533,8 @@ export class RoomScene {
     at.position.set(cx, 0, cz);
     roomDoors.forEach((door, index) => {
       const placed = chunk.doors[index] ?? door;
-      for (const part of this.under(at, () => this.drawDoor(door, chunk))) {
+      const lift = this.chunks ? worldHeight(this.chunks, placed) : 0;
+      for (const part of this.under(at, () => this.drawDoor(door, chunk, lift))) {
         doors.set(part, placed);
       }
     });
@@ -890,21 +891,27 @@ export class RoomScene {
    * Draws a room exit as a doorway and mat by the back wall or an outdoor path and sign at the edge.
    * Returns the meshes that a click can use to take the exit.
    */
-  private drawDoor(door: DoorView, room: Pick<RoomSnapshot, "roomId" | "width" | "depth">): AbstractMesh[] {
+  private drawDoor(door: DoorView, room: Pick<RoomSnapshot, "roomId" | "width" | "depth">, lift: number): AbstractMesh[] {
     const name = `door-${door.id}`;
-    if (!hasDoorway(door, room.depth, room.roomId)) {
+    const doorway = hasDoorway(door, room.depth, room.roomId);
+    // An outdoor door up on a terrace (a shop on a forecourt): a path to the edge would lie buried in it, so it has its mat.
+    const raised = !doorway && door.edge === "north" && lift > 0;
+    if (!doorway && !raised) {
       return this.drawPath(door, room);
     }
     const matWidth = door.radius * 2;
     const matDepth = door.radius * 1.4;
     const edge = CreateBox(`${name}-mat-edge`, { width: matWidth + 0.16, depth: matDepth + 0.16, height: 0.02 }, this.scene);
-    const lift = this.chunks ? worldHeight(this.chunks, door) : 0;
     edge.position.set(door.x, lift + 0.01, door.z);
     edge.material = flat(this.scene, `${name}-mat-edge`, ink);
     edge.isPickable = false;
     const mat = CreateBox(`${name}-mat`, { width: matWidth, depth: matDepth, height: 0.02 }, this.scene);
     mat.position.set(door.x, lift + 0.03, door.z);
     mat.material = flat(this.scene, `${name}-mat`, doorMatColour);
+    if (raised) {
+      this.labelDoor(name, door.toRoomName, door.x, lift + 0.5, door.z);
+      return [edge, mat];
+    }
 
     const wall = room.depth / 2;
     // Clear of the wall's own outline, which is drawn a little in front of it.
