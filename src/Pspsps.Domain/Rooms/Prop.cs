@@ -202,6 +202,12 @@ public static class PropKinds
     public const string CoveChest = "cove-chest";
     public const string CoveLampPost = "cove-lamp-post";
     public const string CoveStarRock = "cove-star-rock";
+    public const string Town2Planter = "town2-planter";
+    public const string Town2CafeChair = "town2-cafe-chair";
+    public const string Town2Table = "town2-table";
+    public const string Town2ClothesRack = "town2-clothes-rack";
+    public const string Town2Mailbox = "town2-mailbox";
+    public const string Town2WestSign = "town2-west-sign";
     public const string TunnelCart = "tunnel-cart";
     public const string TunnelBuffer = "tunnel-buffer";
     public const string TunnelNoticeBoard = "tunnel-notice-board";
@@ -307,5 +313,6 @@ public static class PropKinds
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
+        Town2Planter, Town2CafeChair, Town2Table, Town2ClothesRack, Town2Mailbox, Town2WestSign,
     ];
 }
