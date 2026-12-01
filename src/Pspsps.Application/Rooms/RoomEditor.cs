@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Pspsps.Application.Abstractions;
@@ -117,6 +118,12 @@ public interface IRoomEditor
 
     Task DeleteVariantAsync(string name, Guid adminId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Changes the design of a kind of prop the game already has. The edit stays through later imports until <paramref name="reviewed"/>'s
+    /// own design of that kind changes (the file the deployed game came with).
+    /// </summary>
+    Task SavePropDesignAsync(string kind, double size, IReadOnlyList<PropPart> parts, IReadOnlyList<PropGrowth>? growth, ContentFile reviewed, Guid adminId, CancellationToken cancellationToken);
+
     /// <summary>Adds or changes a painter recipe: a floor or back wall that looks can name, drawn by the browser from steps.</summary>
     Task SavePainterAsync(string name, string surface, IReadOnlyList<PaintStep> steps, Guid adminId, CancellationToken cancellationToken);
 
@@ -168,7 +175,7 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
                 try
                 {
                     db.PropDesigns.Add(PropDesign.Of(design.Kind, design.Size, design.Parts, time.GetUtcNow(), design.Growth));
-                    Audit(adminId, "prop-design-saved", design.Kind, "");
+                    Audit(adminId, DesignImported, design.Kind, "");
                     await SaveAsync(cancellationToken);
                     applied.Add($"prop design {design.Kind}: saved");
                 }
@@ -181,11 +188,27 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
             else if (existing.Size == design.Size && Same(existing.Parts, design.Parts) && Same(existing.Growth, design.Growth ?? []))
 #pragma warning restore S1244
             {
+                // The file has caught up with an admin's edit: the edit no longer needs keeping from a later file.
+                if (await LastDesignChangeAsync(design.Kind, cancellationToken) is { Action: DesignEdited })
+                {
+                    Audit(adminId, DesignImported, design.Kind, "");
+                    await SaveAsync(cancellationToken);
+                }
+
                 unchanged.Add($"prop design {design.Kind}");
+            }
+            else if (await KeptEditAsync(design, cancellationToken))
+            {
+                unchanged.Add($"prop design {design.Kind}: kept as edited in the admin");
             }
             else
             {
-                problems.Add($"prop design {design.Kind}: differs from the live design; change it in the admin.");
+                await Attempt($"prop design {design.Kind}", async () =>
+                {
+                    existing.Replace(design.Size, design.Parts, time.GetUtcNow(), design.Growth);
+                    Audit(adminId, DesignImported, design.Kind, "");
+                    await SaveAsync(cancellationToken);
+                }, "replaced (the file differs)");
             }
         }
 
@@ -705,6 +728,35 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
         Audit(adminId, "variant-deleted", name, string.Empty);
         await SaveAsync(cancellationToken);
     }
+
+    private const string DesignImported = "prop-design-saved";
+
+    private const string DesignEdited = "prop-design-edited";
+
+    public async Task SavePropDesignAsync(string kind, double size, IReadOnlyList<PropPart> parts, IReadOnlyList<PropGrowth>? growth, ContentFile reviewed, Guid adminId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(reviewed);
+        var design = await db.PropDesigns.FirstOrDefaultAsync(d => d.Kind == kind, cancellationToken)
+            ?? throw new DomainException($"There is no prop design {kind}.");
+        design.Replace(size, parts, time.GetUtcNow(), growth);
+        var filed = reviewed.PropDesignList.FirstOrDefault(d => d.Kind == kind);
+        Audit(adminId, DesignEdited, kind, filed is null ? "" : Fingerprint(filed));
+        await SaveAsync(cancellationToken);
+    }
+
+    /// <summary>Whether the design's last change was an admin's, made when the file said about it what it says now.</summary>
+    private async Task<bool> KeptEditAsync(DraftPropDesign filed, CancellationToken cancellationToken)
+    {
+        var last = await LastDesignChangeAsync(filed.Kind, cancellationToken);
+        return last?.Action == DesignEdited && last.Detail == Fingerprint(filed);
+    }
+
+    private Task<RoomAuditEntry?> LastDesignChangeAsync(string kind, CancellationToken cancellationToken) => db.RoomAudit.AsNoTracking()
+        .Where(a => a.Target == kind && (a.Action == DesignEdited || a.Action == DesignImported))
+        .OrderByDescending(a => a.At).FirstOrDefaultAsync(cancellationToken);
+
+    private static string Fingerprint(DraftPropDesign design) => Convert.ToHexStringLower(SHA256.HashData(
+        JsonSerializer.SerializeToUtf8Bytes(new { design.Size, design.Parts, Growth = design.Growth ?? [] }, ContentFile.Json)));
 
     public async Task SavePainterAsync(string name, string surface, IReadOnlyList<PaintStep> steps, Guid adminId, CancellationToken cancellationToken)
     {

@@ -139,6 +139,13 @@ public static class RoomEditorEndpoints
                 return Results.NoContent();
             }));
 
+        looks.MapPut("/designs/{kind}", (string kind, PropDesignBody body, HttpRequest request, ClaimsPrincipal user, IModerationService moderation, IRoomEditor editor) =>
+            Change(request, user, moderation, async adminId =>
+            {
+                await editor.SavePropDesignAsync(kind, body.Size, body.Parts ?? [], body.Growth, ContentFile.Embedded(), adminId, CancellationToken.None);
+                return Results.NoContent();
+            }));
+
         looks.MapPut("/painters/{name}", (string name, PainterRecipeBody body, HttpRequest request, ClaimsPrincipal user, IModerationService moderation, IRoomEditor editor) =>
             Change(request, user, moderation, async adminId =>
             {
@@ -174,6 +181,8 @@ public static class RoomEditorEndpoints
                 return Results.NoContent();
             }));
     }
+
+    private sealed record PropDesignBody(double Size, IReadOnlyList<PropPart>? Parts, IReadOnlyList<PropGrowth>? Growth);
 
     private sealed record PainterRecipeBody(string Surface, IReadOnlyList<PaintStep>? Steps);
 

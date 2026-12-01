@@ -33,6 +33,9 @@ public sealed partial class PropDesign
 {
     public static readonly IReadOnlyList<string> Shapes = ["box", "cylinder", "ball", "model"];
 
+    /// <summary>The width of the dark outline round every part, in metres (the browser's): a design must be wider than it.</summary>
+    public const double OutlineWidth = 0.05;
+
     private PropDesign()
     {
         Kind = string.Empty;
@@ -84,7 +87,7 @@ public sealed partial class PropDesign
             problems.Add($"{kind}: a prop's kind is lower-case letters, digits and hyphens.");
         }
 
-        if (!double.IsFinite(size) || size <= 0)
+        if (!double.IsFinite(size) || size <= OutlineWidth)
         {
             problems.Add($"{kind}: its size is not above nothing.");
         }
@@ -105,14 +108,14 @@ public sealed partial class PropDesign
         for (var g = 0; g < (growth?.Count ?? 0); g++)
         {
             var step = growth![g];
-            if (step.Parts.Count == 0 || step.From is < 0 || step.Until is < 0 || (step.From is { } from && step.Until is { } until && until <= from))
+            if (step?.Parts is not { Count: > 0 } || step.From is < 0 || step.Until is < 0 || (step.From is { } from && step.Until is { } until && until <= from))
             {
                 problems.Add($"{kind}, growth {g + 1}: needs parts, and stages from 0 with an end after its start.");
             }
 
-            for (var i = 0; i < step.Parts.Count; i++)
+            for (var i = 0; i < (step?.Parts?.Count ?? 0); i++)
             {
-                foreach (var problem in PartProblems(step.Parts[i]))
+                foreach (var problem in PartProblems(step!.Parts[i]))
                 {
                     problems.Add($"{kind}, growth {g + 1}, part {i + 1}: {problem}");
                 }
@@ -124,6 +127,12 @@ public sealed partial class PropDesign
 
     internal static IEnumerable<string> PartProblems(PropPart part)
     {
+        if (part is null)
+        {
+            yield return "there is nothing there.";
+            yield break;
+        }
+
         if (!Shapes.Contains(part.Shape))
         {
             yield return $"'{part.Shape}' is not a shape ({string.Join(", ", Shapes)}).";

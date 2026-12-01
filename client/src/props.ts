@@ -135,6 +135,8 @@ function scaled(part: Part, by: number): Part {
 export function buildParts(scene: Scene, name: string, parts: readonly Part[]): Mesh | undefined {
   const pieces: VertexData[] = [];
   for (const part of parts) {
+    // A model this build doesn't have is left out: an empty piece would fail the merge, and with it the whole room.
+    if (part.shape === "model" && !modelData(part.model)) continue;
     pieces.push(piece(part, 0, part.colour));
     if (part.outlined !== false) {
       pieces.push(insideOut(piece(part, outline, ink)));

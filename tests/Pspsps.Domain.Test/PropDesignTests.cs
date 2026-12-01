@@ -35,6 +35,19 @@ public sealed class PropDesignTests
     }
 
     [Test]
+    public void ADesignNoWiderThanItsOutline_OrWithNothingInItsLists_IsRefusedWithAReason()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(PropDesign.Problems("thin", 0.05, [Box()]), Has.Some.Contains("size"));
+            Assert.That(PropDesign.Problems("thin", 1, [null!]), Has.Some.Contains("part 1"));
+            Assert.That(PropDesign.Problems("thin", 1, [Box()], [new PropGrowth(null!)]), Has.Some.Contains("growth 1"));
+            Assert.That(PropDesign.Problems("thin", 1, [Box()], [null!]), Has.Some.Contains("growth 1"));
+            Assert.That(PropDesign.Problems("thin", 1, [Box()], [new PropGrowth([null!])]), Has.Some.Contains("growth 1, part 1"));
+        });
+    }
+
+    [Test]
     public void AModelPart_NeedsTheNameOfAMeshAndAScale()
     {
         var house = new PropPart("model", [0, 0, 0], "#ffffff", Model: "town-square-coffee", Scale: 4);
