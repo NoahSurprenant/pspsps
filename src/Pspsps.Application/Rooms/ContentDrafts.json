@@ -87738,10 +87738,9 @@
               "outlined": false
             },
             {
-              "shape": "box",
-              "width": 2.4,
-              "height": 0.5,
-              "depth": 0.9,
+              "shape": "ball",
+              "diameter": 1.8,
+              "height": 0.8,
               "at": [
                 -15.4,
                 12.1,
@@ -87755,10 +87754,9 @@
               ]
             },
             {
-              "shape": "box",
-              "width": 1.2,
-              "height": 0.3,
-              "depth": 0.9,
+              "shape": "ball",
+              "diameter": 1.2,
+              "height": 0.48,
               "at": [
                 -12.7,
                 12,
@@ -87772,10 +87770,9 @@
               ]
             },
             {
-              "shape": "box",
-              "width": 1.8,
-              "height": 0.6,
-              "depth": 0.9,
+              "shape": "ball",
+              "diameter": 1.8,
+              "height": 0.96,
               "at": [
                 -10.2,
                 12.15,
@@ -87789,10 +87786,9 @@
               ]
             },
             {
-              "shape": "box",
-              "width": 2.4,
-              "height": 0.35,
-              "depth": 0.9,
+              "shape": "ball",
+              "diameter": 1.8,
+              "height": 0.56,
               "at": [
                 -5,
                 12.025,
@@ -87806,10 +87802,9 @@
               ]
             },
             {
-              "shape": "box",
-              "width": 1.2,
-              "height": 0.55,
-              "depth": 0.9,
+              "shape": "ball",
+              "diameter": 1.2,
+              "height": 0.88,
               "at": [
                 0.2,
                 12.125,
@@ -87823,10 +87818,9 @@
               ]
             },
             {
-              "shape": "box",
-              "width": 1.8,
-              "height": 0.4,
-              "depth": 0.9,
+              "shape": "ball",
+              "diameter": 1.8,
+              "height": 0.64,
               "at": [
                 5.1,
                 12.05,
@@ -87840,10 +87834,9 @@
               ]
             },
             {
-              "shape": "box",
-              "width": 2.4,
-              "height": 0.3,
-              "depth": 0.9,
+              "shape": "ball",
+              "diameter": 1.8,
+              "height": 0.48,
               "at": [
                 9.7,
                 12,
@@ -87857,10 +87850,9 @@
               ]
             },
             {
-              "shape": "box",
-              "width": 1.2,
-              "height": 0.6,
-              "depth": 0.9,
+              "shape": "ball",
+              "diameter": 1.2,
+              "height": 0.96,
               "at": [
                 12.4,
                 12.15,
@@ -87874,10 +87866,9 @@
               ]
             },
             {
-              "shape": "box",
-              "width": 1.8,
-              "height": 0.45,
-              "depth": 0.9,
+              "shape": "ball",
+              "diameter": 1.8,
+              "height": 0.72,
               "at": [
                 15.1,
                 12.075,

@@ -25,15 +25,18 @@ const trackDepth = 0.08;
 /** The relief fades to nothing over this far from an edge. */
 const edgeFade = 2;
 /** The side of one square of the grid. */
-const cell = 0.5;
+const cell = 0.25;
 /** A face steeper than this from level shows its rock. */
 const rockAngle = (47 * Math.PI) / 180;
 /** Nothing here is lit by the scene, so the shape is painted on, as by a light from the west: a face turned this far (its normal's eastward part, with a gully counted as turned away) is a tone lighter or darker. */
 const toneTurn = 0.15;
 const gullyShade = 0.12;
 const ridgeMetres = 1.4;
+/** The summit's grass hangs this far over the high edge, and this much further in a tongue down each ridge. */
+const lipDepth = 0.3;
+const lipTongue = 1.4;
 
-export const mountainColours = { grassLight: "#a2cf7c", grassDark: "#74a656", rock: "#8d8f94", rockDark: "#7b7d84", earth: "#c2a071" } as const;
+export const mountainColours = { lip: "#b4dc88", grassLight: "#a2cf7c", grassDark: "#74a656", rock: "#8d8f94", rockDark: "#7b7d84", earth: "#c2a071" } as const;
 
 export type MountainClass = "grass" | keyof typeof mountainColours;
 
@@ -106,12 +109,17 @@ export function surfaceHeight(terrace: TerraceView, spot: Spot, even: (spot: Spo
     : corner(0, 0) * (1 - u) + corner(1, 0) * (u - v) + corner(1, 1) * v;
 }
 
-/** What a face of the mountainside is painted as: track earth, rock where steep, else grass, each toned by which way the face is turned. */
+/** What a face of the mountainside is painted as: track earth, the summit's grass over the crest, rock where steep, else grass; rock and grass are toned by which way the face is turned. */
 function classOf(terrace: TerraceView, [a, b, c]: [Point, Point, Point]): MountainClass {
   const middle = { x: (a[0] + b[0] + c[0]) / 3, z: (a[2] + b[2] + c[2]) / 3 };
-  const { bulge, fade, fromTrack } = shape(terrace, middle);
+  const { bulge, fade, across, fromTrack } = shape(terrace, middle);
   if (fromTrack <= trackHalfWidth) {
     return "earth";
+  }
+  // Metres down the slope from the crest, against how far the lip hangs here.
+  const down = (1 - along(terrace, middle)) * (terrace.slope === "north" || terrace.slope === "south" ? terrace.depth : terrace.width);
+  if (down < lipDepth + lipTongue * Math.max(0, Math.cos((2 * Math.PI * across) / ridgeSpacing)) ** 2) {
+    return "lip";
   }
   const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
   const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]] as const;

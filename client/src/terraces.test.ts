@@ -207,7 +207,7 @@ describe("a mountain ramp", () => {
 
     expect(area).toBeCloseTo(34 * 12, 6);
     expect(mesh.sideIndices).toHaveLength(24);
-    expect(mesh.topIndices).toHaveLength(68 * 24 * 6);
+    expect(mesh.topIndices).toHaveLength(136 * 48 * 6);
   });
 
   it("paints grass, rock and curved earth tracks, with no turf", () => {
@@ -267,6 +267,19 @@ describe("a mountain ramp", () => {
     }
     expect(neighbours).toBeGreaterThan(50);
     expect(changes / neighbours).toBeLessThan(0.2);
+  });
+
+  it("hangs the summit's grass over the crest in rounded tongues, deepest down the ridges, so the edge is no straight line", () => {
+    const { positions } = rampMesh(side);
+    const lip = rampParts(side).find((part) => part.colour === "#b4dc88")?.indices ?? [];
+    const corners = trianglesOf(positions, lip).flat();
+    /** How far down from the crest the lip reaches within half a metre of x. */
+    const reach = (x: number): number => Math.max(0, ...corners.filter((c) => Math.abs(c[0] - x) <= 0.5).map((c) => -2 - c[2]));
+
+    expect(reach(0)).toBeGreaterThanOrEqual(1.2);
+    expect(reach(10)).toBeGreaterThanOrEqual(1.2);
+    expect(reach(2.8)).toBeLessThanOrEqual(reach(0) - 0.7);
+    expect(Math.max(...corners.map((c) => -2 - c[2]))).toBeLessThan(2.5);
   });
 
   it("runs each earth track unbroken from near the foot to near the crest, bending", () => {
