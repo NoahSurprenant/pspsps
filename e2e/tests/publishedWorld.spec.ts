@@ -1,5 +1,5 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { adminCookie, cats, enterWorld, expect, tapFloor, test } from "./game";
+import { adminCookie, cats, differing, enterWorld, expect, expectRoom, tapFloor, test } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
 // published, a guest cat arrives in Town Square and walks to the seams between placed rooms, and the game's own page is
@@ -227,3 +227,46 @@ test("the open world with every draft published looks right where rooms meet, an
   // After the sheet is written, so a missing room still leaves the others to look at.
   expect(missing, `every room is pictured (skipped: ${skipped.join("; ")})`).toEqual([]);
 });
+
+// A prop's moving water, as a player sees it. These read the world the test above published (one worker, in the file's
+// order), and picture only the fountain's water: nothing else drawn there moves, and no cat or name reaches it.
+for (const motion of ["no-preference", "reduce"] as const) {
+  const still = motion === "reduce";
+  test(`the mall's fountain ${still ? "stands still when less motion is asked for" : "moves"}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ reducedMotion: motion });
+    await enterWorld(page, "Tabby");
+    await page.getByRole("button", { name: "World map" }).click();
+    await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="plaza"]').click();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "plaza", undefined, { timeout: 20_000 });
+    await page.waitForTimeout(1200);
+    await page.getByRole("button", { name: /^Through the door to Mall$/ }).focus();
+    await page.keyboard.press("Enter");
+    await expectRoom(page, "Mall");
+    await page.waitForTimeout(1500);
+
+    // The water, found from the floor under it: as wide as the water, from above the basin up to under the balcony.
+    const clip = await page.evaluate(() => {
+      const fountain = window.pspsps?.room()?.snapshot.props?.find((prop) => prop.kind === "mall3-fountain");
+      if (!fountain) return undefined;
+      const [foot, left, right] = [0, -1, 1].map((dx) => window.pspsps?.screenPoint(fountain.x + dx, fountain.z));
+      const canvas = document.querySelector("#game")?.getBoundingClientRect();
+      if (!foot || !left || !right || !canvas) return undefined;
+      const metre = (right.x - left.x) / 2;
+      return { x: canvas.x + foot.x - metre, y: canvas.y + foot.y - 2.4 * metre, width: 2 * metre, height: 1.7 * metre };
+    });
+    if (!clip) throw new Error("no fountain drawn in the mall (the test above publishes it)");
+    const picture = () => page.screenshot({ clip });
+
+    const first = await picture();
+    if (still) {
+      await page.waitForTimeout(1000);
+      expect((await picture()).equals(first), "the same picture a second later").toBe(true);
+    } else {
+      // A second apart; asked again should a slow runner's two pictures come a whole round of colours apart.
+      await expect.poll(async () => differing(first, await picture()), { intervals: [1000], timeout: 20_000 }).toBeGreaterThan(0);
+    }
+    await test.info().attach("fountain.png", { body: first, contentType: "image/png" });
+  });
+}
