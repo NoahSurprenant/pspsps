@@ -75732,6 +75732,24 @@
             },
             "radius": 0.7,
             "facing": 0
+          },
+          {
+            "kind": "shore-bollard",
+            "spot": {
+              "x": -7,
+              "z": -4.4
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "shore-bollard",
+            "spot": {
+              "x": -3,
+              "z": -4.4
+            },
+            "radius": 0.35,
+            "facing": 0
           }
         ],
         "doors": [],
@@ -76029,45 +76047,6 @@
               "outlined": true
             },
             {
-              "shape": "box",
-              "width": 0.6,
-              "height": 1.8,
-              "depth": 0.6,
-              "at": [
-                -7.3,
-                0.9,
-                -4.9
-              ],
-              "colour": "#6a543c",
-              "outlined": true
-            },
-            {
-              "shape": "box",
-              "width": 0.68,
-              "height": 0.18,
-              "depth": 0.68,
-              "at": [
-                -7.3,
-                1.88,
-                -4.9
-              ],
-              "colour": "#c9b48a",
-              "outlined": true
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 0.88,
-              "height": 0.16,
-              "at": [
-                -7.3,
-                1.45,
-                -4.9
-              ],
-              "colour": "#d9c9a0",
-              "sides": 10,
-              "outlined": true
-            },
-            {
               "shape": "cylinder",
               "diameter": 1.15,
               "height": 0.02,
@@ -76094,71 +76073,6 @@
               "outlined": false
             },
             {
-              "shape": "box",
-              "width": 0.5,
-              "height": 1,
-              "depth": 0.5,
-              "at": [
-                -7.3,
-                0.5,
-                -6.6
-              ],
-              "colour": "#6a543c",
-              "outlined": true
-            },
-            {
-              "shape": "box",
-              "width": 0.56,
-              "height": 0.12,
-              "depth": 0.56,
-              "at": [
-                -7.3,
-                1.05,
-                -6.6
-              ],
-              "colour": "#c9b48a",
-              "outlined": true
-            },
-            {
-              "shape": "box",
-              "width": 0.6,
-              "height": 1.8,
-              "depth": 0.6,
-              "at": [
-                -2.7,
-                0.9,
-                -4.9
-              ],
-              "colour": "#6a543c",
-              "outlined": true
-            },
-            {
-              "shape": "box",
-              "width": 0.68,
-              "height": 0.18,
-              "depth": 0.68,
-              "at": [
-                -2.7,
-                1.88,
-                -4.9
-              ],
-              "colour": "#c9b48a",
-              "outlined": true
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 0.88,
-              "height": 0.16,
-              "at": [
-                -2.7,
-                1.45,
-                -4.9
-              ],
-              "colour": "#d9c9a0",
-              "sides": 10,
-              "outlined": true
-            },
-            {
               "shape": "cylinder",
               "diameter": 1.15,
               "height": 0.02,
@@ -76183,32 +76097,6 @@
               "colour": "#d7f1f7",
               "sides": 10,
               "outlined": false
-            },
-            {
-              "shape": "box",
-              "width": 0.5,
-              "height": 1,
-              "depth": 0.5,
-              "at": [
-                -2.7,
-                0.5,
-                -6.6
-              ],
-              "colour": "#6a543c",
-              "outlined": true
-            },
-            {
-              "shape": "box",
-              "width": 0.56,
-              "height": 0.12,
-              "depth": 0.56,
-              "at": [
-                -2.7,
-                1.05,
-                -6.6
-              ],
-              "colour": "#c9b48a",
-              "outlined": true
             },
             {
               "shape": "box",
