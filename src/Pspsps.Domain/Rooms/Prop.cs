@@ -128,6 +128,39 @@ public static class PropKinds
     public const string FieldVolleyballNet = "field-volleyball-net";
     public const string FieldGoldFish = "field-gold-fish";
     public const string FieldPicnic = "field-picnic";
+    public const string CourtyardCatStatue = "courtyard-cat-statue";
+    public const string CourtyardRockGarden = "courtyard-rock-garden";
+    public const string CourtyardPine = "courtyard-pine";
+    public const string CourtyardStoneLantern = "courtyard-stone-lantern";
+    public const string PizzaBooth = "pizza-booth";
+    public const string PizzaKitchenRange = "pizza-kitchen-range";
+    public const string PizzaConveyor = "pizza-conveyor";
+    public const string PizzaCounter = "pizza-counter";
+    public const string PizzaStage = "pizza-stage";
+    public const string PizzaTankOven = "pizza-tank-oven";
+    public const string PizzaHostStand = "pizza-host-stand";
+    public const string PizzaGreenTable = "pizza-green-table";
+    public const string PizzaSaladBar = "pizza-salad-bar";
+    public const string PetShopAdoptStand = "petshop-adopt-stand";
+    public const string PetShopTreatTower = "petshop-treat-tower";
+    public const string PetShopGrotto = "petshop-grotto";
+    public const string PetShopFoodMachine = "petshop-food-machine";
+    public const string PetShopWagon = "petshop-wagon";
+    public const string PetShopStoneArch = "petshop-stone-arch";
+    public const string PetShopBigBed = "petshop-big-bed";
+    public const string PetShopBlueBed = "petshop-blue-bed";
+    public const string PetShopPetHouse = "petshop-pet-house";
+    public const string PetShopEasel = "petshop-easel";
+    public const string PetShopToyBall = "petshop-toy-ball";
+    public const string PetShopBowls = "petshop-bowls";
+    public const string PetShopSurfboard = "petshop-surfboard";
+    public const string PetShopTray = "petshop-tray";
+    public const string CoveHutSteps = "cove-hut-steps";
+    public const string CoveSurfboardRack = "cove-surfboard-rack";
+    public const string CoveTikiTable = "cove-tiki-table";
+    public const string CoveChest = "cove-chest";
+    public const string CoveLampPost = "cove-lamp-post";
+    public const string CoveStarRock = "cove-star-rock";
     public const string TunnelCart = "tunnel-cart";
     public const string TunnelBuffer = "tunnel-buffer";
     public const string TunnelNoticeBoard = "tunnel-notice-board";
@@ -214,6 +247,11 @@ public static class PropKinds
         FieldCone, FieldSignpost,
         FieldBoulder, FieldTent, FieldTentBlue, FieldFence, FieldHedge, FieldFlowers, FieldMushrooms, FieldHayBale, FieldFlagPole, FieldPalisade, FieldStoneWall,
         FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais, FieldVolleyballNet, FieldGoldFish, FieldPicnic,
+        CourtyardCatStatue, CourtyardRockGarden, CourtyardPine, CourtyardStoneLantern,
+        PizzaBooth, PizzaKitchenRange, PizzaConveyor, PizzaCounter, PizzaStage, PizzaTankOven, PizzaHostStand, PizzaGreenTable, PizzaSaladBar,
+        PetShopAdoptStand, PetShopTreatTower, PetShopGrotto, PetShopFoodMachine, PetShopWagon, PetShopStoneArch, PetShopBigBed,
+        PetShopBlueBed, PetShopPetHouse, PetShopEasel, PetShopToyBall, PetShopBowls, PetShopSurfboard, PetShopTray,
+        CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock,
         TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat,

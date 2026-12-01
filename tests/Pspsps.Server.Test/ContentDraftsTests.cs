@@ -787,14 +787,15 @@ public sealed class ContentDraftsTests
     }
 
     [Test]
-    public void TheMine_BordersTheYardToTheNorthAndTheForestToTheSouth_ItsTunnelDoorIsOnTheFreeEastEdge_NoPropStandsOnADoorMatOrTheSpawn_AndTheLooksAreRich()
+    public void TheMine_BordersTheYardToTheNorthAndTheForestToTheSouth_ItsTunnelDoorIsOnTheNorthEdgeAtTheShacksDoorway_NoPropStandsOnADoorMatOrTheSpawn_AndTheLooksAreRich()
     {
         var rooms = Content.RoomList.ToDictionary(room => room.Id, room => room.Layout);
         Assert.Multiple(() =>
         {
             Assert.That(Borders(rooms, "mine", RoomEdge.North, "dojo-courtyard"), Is.True);
             Assert.That(Borders(rooms, "mine", RoomEdge.South, "forest"), Is.True);
-            Assert.That(rooms["mine"].Doors.Single().Edge, Is.EqualTo(RoomEdge.East));
+            Assert.That(rooms["mine"].Doors.Single().Edge, Is.EqualTo(RoomEdge.North));
+            Assert.That(rooms["mine"].ToDefinition("mine").Doors.Single().Spot.X, Is.EqualTo(9), "the door is at the shack's doorway");
             foreach (var id in new[] { "mine", "mine-tunnels" })
             {
                 var room = rooms[id].ToDefinition(id);
@@ -824,7 +825,7 @@ public sealed class ContentDraftsTests
         Assert.That(BackdropClearance.Problems(id, layout, parts), Is.Empty);
     }
 
-    /// <summary>The way in and out must be visible and open: nothing stands on a door's mat or where a cat arrives through it, and the old tunnels' north door and the shack's east door are there.</summary>
+    /// <summary>The way in and out must be visible and open: nothing stands on a door's mat or where a cat arrives through it, and the old tunnels' north door and the shack's doorway on the north edge are there.</summary>
     [TestCase("mine", "tunnels")]
     [TestCase("mine-tunnels", "shack")]
     public void TheDoorsOfTheMineRooms_AndWhereCatsArriveThroughThem_AreClear(string id, string doorIds)
