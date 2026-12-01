@@ -71,6 +71,11 @@ public sealed class RoomContentTests
 
         Assert.That(served.GetArrayLength(), Is.EqualTo(PropKinds.All.Count));
         Assert.That(served[0].GetProperty("parts")[0].TryGetProperty("top", out _), Is.False, "nothing is written as null");
+        var fountain = served.EnumerateArray().Single(design => design.GetProperty("kind").GetString() == "mall3-fountain");
+        Assert.That(
+            fountain.GetProperty("parts").EnumerateArray().Count(part => part.TryGetProperty("cycle", out var cycle) && cycle.GetArrayLength() == 3),
+            Is.GreaterThanOrEqualTo(12),
+            "the changing colours are served");
     }
 
     [Test]

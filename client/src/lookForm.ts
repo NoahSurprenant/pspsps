@@ -37,8 +37,14 @@ export function withPainter(look: RoomLookData, part: PainterPart, change: Paint
 /** The look without its ground (a room with nothing round its floor). */
 export const withoutGround = (look: RoomLookData): RoomLookData => without(look, "ground");
 
+/** The look with its cave flag set (indoors, with no back wall or floor rim). */
+export function withCave(look: RoomLookData, isCave: boolean): RoomLookData {
+  const rest = without(isCave ? without(look, "openLandscape") : look, "cave");
+  return isCave ? { ...rest, cave: true } : rest;
+}
+
 /** The look with its open-landscape flag set (no back wall, a path through the north edge). */
 export function withOpenLandscape(look: RoomLookData, open: boolean): RoomLookData {
-  const rest = without(look, "openLandscape");
+  const rest = without(open ? without(look, "cave") : look, "openLandscape");
   return open ? { ...rest, openLandscape: true } : rest;
 }

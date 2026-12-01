@@ -179,6 +179,8 @@ export interface TerraceView {
   /** The side it rises toward, evenly from the ground at the other side: a ramp, with no steps. */
   slope?: "west" | "east" | "north" | "south" | null;
   base?: number;
+  /** What a ramp's top is made into: a mountainside with ridges, gullies, rock and tracks. */
+  surface?: "mountain" | null;
 }
 
 /** A narrow strip of floor between two rooms: its middle and size. */

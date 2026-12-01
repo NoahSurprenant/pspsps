@@ -31,7 +31,7 @@ export type Part = (
   | { shape: "model"; model: string; scale: number }
 ) & {
   at: [number, number, number]; turn?: [number, number, number]; colour: string; outlined?: boolean;
-  /** In a backdrop: the colours the part steps through (liveParts.ts). */
+  /** In a backdrop or a prop design: the colours the part steps through (liveParts.ts). */
   cycle?: string[] | null;
   /** In a backdrop, on a box: what is written on its front. */
   show?: "time" | null;

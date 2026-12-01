@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
-import { clockText, cycleFrames, frameAt, isCycling } from "./liveParts";
+import { NullEngine, Scene } from "@babylonjs/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { clockText, cycleFrames, cycling, frameAt, isCycling } from "./liveParts";
 import type { Part } from "./props";
 
 const tile = (colour: string, cycle?: string[]): Part => ({ shape: "box", width: 1, height: 0.02, depth: 1, at: [0, 0.01, 0], colour, cycle });
@@ -22,5 +23,44 @@ describe("live backdrop parts", () => {
   it("writes the time on a twelve-hour clock with the half of the day and the weekday", () => {
     expect(clockText(new Date(2026, 10, 30, 0, 5))).toEqual({ time: "12:05", day: "AM MONDAY" });
     expect(clockText(new Date(2026, 11, 6, 22, 24))).toEqual({ time: "10:24", day: "PM SUNDAY" });
+  });
+});
+
+describe("cycling parts as meshes", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const water = [tile("#111111", ["#111111", "#222222", "#333333"])];
+  const enabled = (scene: Scene) => scene.meshes.filter((mesh) => mesh.isEnabled()).map((mesh) => mesh.name);
+
+  it("builds one mesh per frame, shows one at a time and moves on each beat", () => {
+    const scene = new Scene(new NullEngine());
+    const live = cycling(scene, "water", water);
+
+    expect(scene.meshes.map((mesh) => mesh.name)).toEqual(["water-0", "water-1", "water-2"]);
+    expect(enabled(scene)).toEqual(["water-0"]);
+    live?.step(0.8);
+    expect(enabled(scene)).toEqual(["water-1"]);
+  });
+
+  it("frees every frame, and its material", () => {
+    const scene = new Scene(new NullEngine());
+
+    cycling(scene, "water", water)?.dispose();
+
+    expect(scene.meshes).toEqual([]);
+    expect(scene.materials).toEqual([]);
+  });
+
+  it("stays on the first frame when less motion is asked for", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const scene = new Scene(new NullEngine());
+
+    cycling(scene, "water", water)?.step(0.8);
+
+    expect(enabled(scene)).toEqual(["water-0"]);
+  });
+
+  it("builds nothing from no parts", () => {
+    expect(cycling(new Scene(new NullEngine()), "water", [])).toBeUndefined();
   });
 });

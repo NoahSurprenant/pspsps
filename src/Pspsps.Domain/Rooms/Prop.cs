@@ -128,6 +128,18 @@ public static class PropKinds
     public const string FieldVolleyballNet = "field-volleyball-net";
     public const string FieldGoldFish = "field-gold-fish";
     public const string FieldPicnic = "field-picnic";
+    public const string Peaks2Outcrop = "peaks2-outcrop";
+    public const string Peaks2Ledge = "peaks2-ledge";
+    public const string Peaks2Boulder = "peaks2-boulder";
+    public const string Peaks2Scree = "peaks2-scree";
+    public const string Peaks2TrackFlag = "peaks2-track-flag";
+    public const string Tunnel2RockMass = "tunnel2-rock-mass";
+    public const string Tunnel2Boulder = "tunnel2-boulder";
+    public const string Tunnel2IceSpur = "tunnel2-ice-spur";
+    public const string Mall3Fountain = "mall3-fountain";
+    public const string Mall3FoodCounter = "mall3-food-counter";
+    public const string Mall3PastryCase = "mall3-pastry-case";
+    public const string Mall3Carousel = "mall3-carousel";
     public const string Plaza2Fence = "plaza2-fence";
     public const string Plaza2StoneBench = "plaza2-stone-bench";
     public const string Plaza2PetStatue = "plaza2-pet-statue";
@@ -332,6 +344,8 @@ public static class PropKinds
         FieldCone, FieldSignpost,
         FieldBoulder, FieldTent, FieldTentBlue, FieldFence, FieldHedge, FieldFlowers, FieldMushrooms, FieldHayBale, FieldFlagPole, FieldPalisade, FieldStoneWall,
         FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais, FieldVolleyballNet, FieldGoldFish, FieldPicnic,
+        Peaks2Outcrop, Peaks2Ledge, Peaks2Boulder, Peaks2Scree, Peaks2TrackFlag,
+        Mall3Fountain, Mall3FoodCounter, Mall3PastryCase, Mall3Carousel,
         Plaza2Fence, Plaza2StoneBench, Plaza2PetStatue,
         Mine2HallPorch, Mine2ShackPorch, Mine2FishStatue, Mine2Lantern,
         Mall2Escalator, Mall2Fountain, Mall2Column, Mall2Tree, Mall2FoodCounter, Mall2PastryCase,
@@ -350,7 +364,7 @@ public static class PropKinds
         PetShopAdoptStand, PetShopTreatTower, PetShopGrotto, PetShopFoodMachine, PetShopWagon, PetShopStoneArch, PetShopBigBed,
         PetShopBlueBed, PetShopPetHouse, PetShopEasel, PetShopToyBall, PetShopBowls, PetShopSurfboard, PetShopTray,
         CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock,
-        TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster,
+        TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster, Tunnel2RockMass, Tunnel2Boulder, Tunnel2IceSpur,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
