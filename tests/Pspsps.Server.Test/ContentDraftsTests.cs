@@ -229,6 +229,22 @@ public sealed class ContentDraftsTests
         Assert.That(problems, Is.Empty);
     }
 
+    /// <summary>The lean-to behind the shack's doorway shows as a sliver in the Courtyard's frame, so it and the shed joining it to the shack stay low north of the doorway. The timber posts, lintel and awning round the doorway are not part of this.</summary>
+    [Test]
+    public void TheMinesLeanTo_StaysUnder2MetresBehindTheDoorway()
+    {
+        var walls = new[] { "#a84a52", "#8d3a44", "#c06a74" };
+        var leanTo = Content.AllLooks.Single(look => look.Id == "mine").Look.Backdrop.Parts
+            .Where(part => part.Shape == "box" && walls.Contains(part.Colour) && part.At[0] is > 7 and < 13 && part.At[2] > 6 && part.At[2] + (part.Depth.GetValueOrDefault() / 2) > 7.4 + 1e-6)
+            .ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(leanTo, Has.Count.GreaterThanOrEqualTo(2), "the lean-to's body and roof are there");
+            Assert.That(leanTo.Where(part => part.At[1] + (part.Height.GetValueOrDefault() / 2) > 2 + 1e-6).Select(part => $"{part.Colour} at {part.At[0]}, {part.At[1]}, {part.At[2]}"), Is.Empty);
+        });
+    }
+
     [Test]
     public void TheBeach_KeepsItsSandcastleAndBucket()
     {
