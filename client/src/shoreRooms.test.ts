@@ -52,6 +52,23 @@ describe("the beach's size and place in the world", () => {
   });
 });
 
+describe("the dock's size", () => {
+  const found = (JSON.parse(drafts) as { rooms: { id: string; layout: { width: number; depth: number; place: { x: number; z: number }; spawn: { z: number }; props: { spot: { z: number }; radius: number }[] } }[] }).rooms.find((r) => r.id === "dock");
+  if (!found) throw new Error("no dock");
+  const dock = found.layout;
+
+  it("is 28 by 24, grown to the south so its north edge stays at world z 18 and its east and west edges stay put", () => {
+    expect([dock.width, dock.depth]).toEqual([28, 24]);
+    expect([dock.place.x * 2, dock.place.x * 2 + dock.width]).toEqual([34, 62]);
+    expect([dock.place.z * 2, dock.place.z * 2 + dock.depth]).toEqual([-6, 18]);
+  });
+
+  it("keeps its spawn and every prop wholly on the floor", () => {
+    expect(Math.abs(dock.spawn.z)).toBeLessThan(dock.depth / 2);
+    for (const p of dock.props) expect(Math.abs(p.spot.z) + p.radius).toBeLessThanOrEqual(dock.depth / 2 + 1e-9);
+  });
+});
+
 describe("the shore prop designs", () => {
   const designs = file.propDesigns.filter((d) => d.kind.startsWith("shore-"));
 
