@@ -13,23 +13,27 @@ const leastRise = 1;
 /** How far the whole shoulder swells above the even slope at mid height: gentle under the crest, steep at the foot. */
 const bulgeHeight = 1.3;
 /** Ridges and gullies: how far each rises or falls, and the metres from one ridge to the next. */
-const ridgeHeight = 0.7;
+const ridgeHeight = 0.8;
 const ridgeSpacing = 10;
 /** How far the ridges and tracks wander sideways, and how often on the way down. */
-const meanderReach = 1.2;
+const meanderReach = 1.6;
 const meanderTurns = 2.5;
 /** The tracks run down the gullies this far either side of the middle, are this wide either side, and this deep. */
 const trackOffset = ridgeSpacing / 2;
 const trackHalfWidth = 0.7;
 const trackDepth = 0.08;
 /** The relief fades to nothing over this far from an edge. */
-const edgeFade = 1.5;
+const edgeFade = 2;
 /** The side of one square of the grid. */
 const cell = 0.5;
 /** A face steeper than this from level shows its rock. */
 const rockAngle = (47 * Math.PI) / 180;
+/** Nothing here is lit by the scene, so the shape is painted on, as by a light from the west: a face turned this far (its normal's eastward part, with a gully counted as turned away) is a tone lighter or darker. */
+const toneTurn = 0.15;
+const gullyShade = 0.12;
+const ridgeMetres = 1.4;
 
-export const mountainColours = { grassDark: "#7aad5a", rock: "#8d8f94", rockDark: "#7b7d84", earth: "#c2a071" } as const;
+export const mountainColours = { grassLight: "#a2cf7c", grassDark: "#74a656", rock: "#8d8f94", rockDark: "#7b7d84", earth: "#c2a071" } as const;
 
 export type MountainClass = "grass" | keyof typeof mountainColours;
 
@@ -102,20 +106,28 @@ export function surfaceHeight(terrace: TerraceView, spot: Spot, even: (spot: Spo
     : corner(0, 0) * (1 - u) + corner(1, 0) * (u - v) + corner(1, 1) * v;
 }
 
-/** What a face of the mountainside is painted as: track earth, rock where steep, else grass, darker down in the gullies. */
-function classOf(terrace: TerraceView, [a, b, c]: [Point, Point, Point], parity: number): MountainClass {
+/** What a face of the mountainside is painted as: track earth, rock where steep, else grass, each toned by which way the face is turned. */
+function classOf(terrace: TerraceView, [a, b, c]: [Point, Point, Point]): MountainClass {
   const middle = { x: (a[0] + b[0] + c[0]) / 3, z: (a[2] + b[2] + c[2]) / 3 };
-  const { fade, fromTrack } = shape(terrace, middle);
+  const { bulge, fade, fromTrack } = shape(terrace, middle);
   if (fromTrack <= trackHalfWidth) {
     return "earth";
   }
   const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]] as const;
   const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]] as const;
   const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]] as const;
-  if (Math.abs(normal[1]) / Math.hypot(...normal) < Math.cos(rockAngle)) {
-    return parity === 0 ? "rock" : "rockDark";
+  const length = Math.hypot(...normal);
+  const upward = Math.sign(normal[1]);
+  // How far the face is turned from the light: eastward, and further down in a gully.
+  const hollow = fade * (bulgeHeight * bulge) - relief(terrace, middle);
+  const shade = (upward * normal[0]) / length + (gullyShade * hollow) / ridgeMetres;
+  if (Math.abs(normal[1]) / length < Math.cos(rockAngle)) {
+    return shade > 0 ? "rockDark" : "rock";
   }
-  return relief(terrace, middle) < bulgeHeight * Math.sin(Math.PI * along(terrace, middle)) * fade ? "grassDark" : "grass";
+  if (shade > toneTurn) {
+    return "grassDark";
+  }
+  return shade < -toneTurn ? "grassLight" : "grass";
 }
 
 /** A mountainside's top as flat-shaded triangles (each its own three corners), each with what it is painted as. */
@@ -127,7 +139,7 @@ export function mountainTop(terrace: TerraceView, even: (spot: Spot) => number):
     for (let row = 0; row < rows; row++) {
       const [southWest, northWest, northEast, southEast] = [at(column, row), at(column, row + 1), at(column + 1, row + 1), at(column + 1, row)];
       for (const corners of [[southWest, northWest, northEast], [southWest, northEast, southEast]] as [Point, Point, Point][]) {
-        faces.push({ corners, of: classOf(terrace, corners, (column + row) % 2) });
+        faces.push({ corners, of: classOf(terrace, corners) });
       }
     }
   }

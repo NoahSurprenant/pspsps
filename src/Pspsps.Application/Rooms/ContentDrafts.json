@@ -87334,7 +87334,7 @@
           {
             "kind": "peaks2-track-flag",
             "spot": {
-              "x": -7,
+              "x": -7.3,
               "z": -9
             },
             "radius": 0.6,
@@ -87352,8 +87352,8 @@
           {
             "kind": "peaks2-track-flag",
             "spot": {
-              "x": 2.8,
-              "z": -8.7
+              "x": 2.3,
+              "z": -8.5
             },
             "radius": 0.6,
             "facing": 0
@@ -88784,24 +88784,24 @@
             {
               "shape": "cylinder",
               "diameter": 15,
-              "height": 12.2,
+              "height": 10.2,
               "at": [
                 -24.6,
-                6.1,
+                5.1,
                 5
               ],
               "colour": "#8d8f94",
-              "top": 10,
+              "top": 8.3,
               "sides": 10,
               "outlined": true
             },
             {
               "shape": "ball",
-              "diameter": 11,
-              "height": 1.6,
+              "diameter": 8.9,
+              "height": 2,
               "at": [
                 -24.6,
-                12,
+                10.2,
                 5
               ],
               "colour": "#8cc06a",
@@ -88810,24 +88810,24 @@
             {
               "shape": "cylinder",
               "diameter": 12,
-              "height": 12.1,
+              "height": 9.4,
               "at": [
                 -22,
-                6.05,
+                4.7,
                 18.2
               ],
               "colour": "#7b7d84",
-              "top": 8,
+              "top": 6.6,
               "sides": 9,
               "outlined": true
             },
             {
               "shape": "ball",
-              "diameter": 8.5,
-              "height": 1.4,
+              "diameter": 7.2,
+              "height": 2,
               "at": [
                 -22,
-                11.9,
+                9.4,
                 18.2
               ],
               "colour": "#8cc06a",
@@ -88836,24 +88836,24 @@
             {
               "shape": "cylinder",
               "diameter": 14,
-              "height": 11.7,
+              "height": 8.6,
               "at": [
                 -7,
-                5.85,
+                4.3,
                 21.2
               ],
               "colour": "#8d8f94",
-              "top": 10,
+              "top": 7.7,
               "sides": 10,
               "outlined": true
             },
             {
               "shape": "ball",
-              "diameter": 12,
-              "height": 1.4,
+              "diameter": 8.3,
+              "height": 2,
               "at": [
                 -7,
-                11.55,
+                8.6,
                 21.2
               ],
               "colour": "#8cc06a",
@@ -88862,24 +88862,24 @@
             {
               "shape": "cylinder",
               "diameter": 12,
-              "height": 11.7,
+              "height": 7.8,
               "at": [
                 4,
-                5.85,
+                3.9,
                 20.2
               ],
               "colour": "#9a9ca2",
-              "top": 8,
+              "top": 6.6,
               "sides": 10,
               "outlined": true
             },
             {
               "shape": "ball",
-              "diameter": 10,
-              "height": 1.4,
+              "diameter": 7.2,
+              "height": 2,
               "at": [
                 4,
-                11.55,
+                7.8,
                 20.2
               ],
               "colour": "#8cc06a",
@@ -88888,24 +88888,24 @@
             {
               "shape": "cylinder",
               "diameter": 14,
-              "height": 11.7,
+              "height": 8.2,
               "at": [
                 14,
-                5.85,
+                4.1,
                 21.2
               ],
               "colour": "#8d8f94",
-              "top": 10,
+              "top": 7.7,
               "sides": 10,
               "outlined": true
             },
             {
               "shape": "ball",
-              "diameter": 12,
-              "height": 1.4,
+              "diameter": 8.3,
+              "height": 2,
               "at": [
                 14,
-                11.55,
+                8.2,
                 21.2
               ],
               "colour": "#8cc06a",
@@ -88994,9 +88994,9 @@
               "diameter": 3,
               "height": 1,
               "at": [
-                -21.9,
-                9,
-                0
+                -21.3,
+                7,
+                1
               ],
               "colour": "#b08a5e",
               "outlined": true

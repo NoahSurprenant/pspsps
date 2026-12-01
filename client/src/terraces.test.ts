@@ -214,13 +214,59 @@ describe("a mountain ramp", () => {
     const parts = rampParts(side);
     const of = (colour: string) => parts.find((part) => part.colour === colour)?.indices ?? [];
 
-    for (const colour of ["#8cc06a", "#7aad5a", "#8d8f94", "#7b7d84", "#c2a071"]) {
+    for (const colour of ["#a2cf7c", "#8cc06a", "#74a656", "#8d8f94", "#7b7d84", "#c2a071"]) {
       expect(of(colour).length, colour).toBeGreaterThan(0);
     }
     expect(parts.every((part) => !part.turf)).toBe(true);
     // Every face of the top and the sides is drawn exactly once.
     const mesh = rampMesh(side);
     expect(parts.reduce((sum, part) => sum + part.indices.length, 0)).toBe(mesh.topIndices.length + mesh.sideIndices.length);
+  });
+
+  /** The faces of one colour, each with how far east it faces (its unit normal's x). */
+  const eastingOf = (colour: string): number[] => {
+    const { positions } = rampMesh(side);
+    const indices = rampParts(side).find((part) => part.colour === colour)?.indices ?? [];
+    return trianglesOf(positions, indices).map(([a, b, c]) => {
+      const [u, v] = [b.map((n, i) => n - (a[i] ?? 0)), c.map((n, i) => n - (a[i] ?? 0))] as [Corner, Corner];
+      const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]] as const;
+      return (normal[1] < 0 ? -normal[0] : normal[0]) / Math.hypot(...normal);
+    });
+  };
+  const mean = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
+
+  it("shades the ridges' sides: lighter where they face the western light, darker where they face away", () => {
+    expect(mean(eastingOf("#a2cf7c"))).toBeLessThan(mean(eastingOf("#8cc06a")) - 0.1);
+    expect(mean(eastingOf("#8cc06a"))).toBeLessThan(mean(eastingOf("#74a656")) - 0.1);
+    expect(mean(eastingOf("#8d8f94"))).toBeLessThan(mean(eastingOf("#7b7d84")) - 0.1);
+  });
+
+  it("paints rock in patches, not a chequerboard", () => {
+    const { positions } = rampMesh(side);
+    const rocks = new Map<string, string>();
+    for (const colour of ["#8d8f94", "#7b7d84"]) {
+      const indices = rampParts(side).find((part) => part.colour === colour)?.indices ?? [];
+      trianglesOf(positions, indices).forEach(([a, b, c], face) => {
+        // The two triangles of a square are told apart by which of them leans north-west of the diagonal.
+        const x = (a[0] + b[0] + c[0]) / 3;
+        const z = (a[2] + b[2] + c[2]) / 3;
+        const [column, row] = [Math.floor((x + 17) * 2), Math.floor((z + 14) * 2)];
+        const northWest = (z + 14) * 2 - row > (x + 17) * 2 - column;
+        rocks.set(`${column},${row},${northWest},${face < 0}`, colour);
+      });
+    }
+    let neighbours = 0;
+    let changes = 0;
+    for (const [key, colour] of rocks) {
+      const [column, row, northWest] = key.split(",");
+      const next = rocks.get(`${Number(column) + 1},${row},${northWest},false`);
+      if (next) {
+        neighbours++;
+        changes += next === colour ? 0 : 1;
+      }
+    }
+    expect(neighbours).toBeGreaterThan(50);
+    expect(changes / neighbours).toBeLessThan(0.2);
   });
 
   it("runs each earth track unbroken from near the foot to near the crest, bending", () => {
