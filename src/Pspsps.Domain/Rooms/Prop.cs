@@ -273,6 +273,14 @@ public static class PropKinds
     public const string BoutiqueMannequin = "boutique-mannequin";
     public const string BoutiqueMannequinBlue = "boutique-mannequin-blue";
     public const string BoutiqueMannequinYellow = "boutique-mannequin-yellow";
+    public const string Beach2Lighthouse = "beach2-lighthouse";
+    public const string Beach2DeckChair = "beach2-deck-chair";
+    public const string Beach2Umbrella = "beach2-umbrella";
+    public const string Beach2CrateStack = "beach2-crate-stack";
+    public const string Beach2Crate = "beach2-crate";
+    public const string Beach2Buoy = "beach2-buoy";
+    public const string Beach2NetPile = "beach2-net-pile";
+    public const string Beach2Anchor = "beach2-anchor";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -307,5 +315,6 @@ public static class PropKinds
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
+        Beach2Lighthouse, Beach2DeckChair, Beach2Umbrella, Beach2CrateStack, Beach2Crate, Beach2Buoy, Beach2NetPile, Beach2Anchor,
     ];
 }
