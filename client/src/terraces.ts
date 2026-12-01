@@ -61,11 +61,14 @@ function covers(slab: Slab, spot: Spot): boolean {
   return slab.round ? dx * dx + dz * dz <= 1 : Math.abs(dx) <= 1 && Math.abs(dz) <= 1;
 }
 
+/** How far past its box a spot still counts as on a ramp: the edge of a box built from a non-whole size is one rounding off. */
+const edgeTolerance = 1e-9;
+
 /** How high a ramp is at a spot: nothing outside it, else rising evenly from the ground at its low side to its height at the side it rises toward, shaped further on a mountainside. */
 export function rampHeight(terrace: TerraceView, spot: Spot): number {
   const dx = spot.x - terrace.x;
   const dz = spot.z - terrace.z;
-  if (!terrace.slope || Math.abs(dx) > terrace.width / 2 || Math.abs(dz) > terrace.depth / 2) {
+  if (!terrace.slope || Math.abs(dx) > terrace.width / 2 + edgeTolerance || Math.abs(dz) > terrace.depth / 2 + edgeTolerance) {
     return 0;
   }
   return isShaped(terrace) ? surfaceHeight(terrace, spot, evenSlope(terrace)) : evenSlope(terrace)(spot);

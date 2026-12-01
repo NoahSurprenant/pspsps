@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { RoomLookData } from "./looks";
 import { blankLook, withCave, withField, withOpenLandscape, withoutGround, withPainter } from "./lookForm";
 
 describe("lookForm", () => {
@@ -40,5 +41,16 @@ describe("lookForm", () => {
   it("sets and clears open landscape", () => {
     expect(withOpenLandscape(blankLook(), true).openLandscape).toBe(true);
     expect("openLandscape" in withOpenLandscape(withOpenLandscape(blankLook(), true), false)).toBe(false);
+  });
+});
+
+describe("cave and open landscape", () => {
+  const look = { sky: "#112233", floorColour: "#445566", wallColour: "#778899", backdrop: { parts: [] } } as unknown as RoomLookData;
+
+  it("turn each other off, since a look may not be both", () => {
+    expect(withCave({ ...look, openLandscape: true }, true)).toMatchObject({ cave: true });
+    expect(withCave({ ...look, openLandscape: true }, true)).not.toHaveProperty("openLandscape");
+    expect(withOpenLandscape({ ...look, cave: true }, true)).toMatchObject({ openLandscape: true });
+    expect(withOpenLandscape({ ...look, cave: true }, true)).not.toHaveProperty("cave");
   });
 });

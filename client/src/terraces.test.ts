@@ -130,6 +130,22 @@ describe("a ramp with no surface", () => {
   });
 });
 
+describe("a ramp whose size is not a whole number", () => {
+  it("is never flat at an edge spot worked out from its size, whatever the size", () => {
+    const flat: string[] = [];
+    for (let width = 0.5; width < 12; width += 0.1) {
+      for (let x = -3; x < 3; x += 0.1) {
+        const ramp: TerraceView = { x, z: 0.3, width, depth: 4.7, height: 6, base: 1, slope: "north" };
+        for (const edge of [{ x: x - width / 2, z: 0.3 }, { x: x + width / 2, z: 0.3 }]) {
+          if (rampHeight(ramp, edge) === 0) flat.push(`x ${x.toFixed(1)} width ${width.toFixed(1)}`);
+        }
+      }
+    }
+
+    expect(flat).toEqual([]);
+  });
+});
+
 describe("a mountain ramp", () => {
   const side: TerraceView = { x: 0, z: -8, width: 34, depth: 12, height: 11.9, base: 2, slope: "north", colour: "#8cc06a", surface: "mountain" };
   const summit: TerraceView = { x: 0, z: 6, width: 34, depth: 16, height: 12, base: 11.9, slope: "north", colour: "#b4dc88", surface: "mountain" };
