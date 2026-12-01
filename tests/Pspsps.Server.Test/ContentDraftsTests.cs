@@ -270,12 +270,12 @@ public sealed class ContentDraftsTests
     public void TheMallFountain_HasMovingWater()
     {
         var mall = Content.RoomList.Single(room => room.Id == "mall");
-        var design = PropDesignSeeder.Starting().SingleOrDefault(d => d.Kind == "mall3-fountain");
+        var water = PropDesignSeeder.Starting().Where(d => d.Kind == "mall3-fountain").SelectMany(d => d.Parts).Where(part => part.Cycle?.Count == 3);
 
         Assert.Multiple(() =>
         {
             Assert.That(mall.Layout.Props.Count(prop => prop.Kind == "mall3-fountain"), Is.EqualTo(1));
-            Assert.That(design?.Parts.Count(part => part.Cycle?.Count == 3) ?? 0, Is.GreaterThanOrEqualTo(12));
+            Assert.That(water.Count(), Is.GreaterThanOrEqualTo(12));
         });
     }
 
