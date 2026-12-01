@@ -147,6 +147,10 @@ public static class PropKinds
     public const string Mall2Tree = "mall2-tree";
     public const string Mall2FoodCounter = "mall2-food-counter";
     public const string Mall2PastryCase = "mall2-pastry-case";
+    public const string Mall3Fountain = "mall3-fountain";
+    public const string Mall3FoodCounter = "mall3-food-counter";
+    public const string Mall3PastryCase = "mall3-pastry-case";
+    public const string Mall3Carousel = "mall3-carousel";
     public const string Town2Planter = "town2-planter";
     public const string Town2CafeChair = "town2-cafe-chair";
     public const string Town2Table = "town2-table";
@@ -335,6 +339,7 @@ public static class PropKinds
         Plaza2Fence, Plaza2StoneBench, Plaza2PetStatue,
         Mine2HallPorch, Mine2ShackPorch, Mine2FishStatue, Mine2Lantern,
         Mall2Escalator, Mall2Fountain, Mall2Column, Mall2Tree, Mall2FoodCounter, Mall2PastryCase,
+        Mall3Fountain, Mall3FoodCounter, Mall3PastryCase, Mall3Carousel,
         Town2Planter, Town2CafeChair, Town2Table, Town2ClothesRack, Town2Mailbox, Town2WestSign,
 
         Pitch2CornerFlag,

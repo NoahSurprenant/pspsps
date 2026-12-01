@@ -35,6 +35,16 @@ public sealed class PropDesignTests
     }
 
     [Test]
+    public void ADesignWithAChangingPart_IsKeptWithItsCycle()
+    {
+        var water = Box() with { Cycle = ["#3fb4e6", "#5cc4ee", "#2fa4dc"] };
+
+        var design = PropDesign.Of("fountain", 1, [water], Now);
+
+        Assert.That(design.Parts[0].Cycle, Is.EqualTo(new[] { "#3fb4e6", "#5cc4ee", "#2fa4dc" }));
+    }
+
+    [Test]
     public void ADesignNoWiderThanItsOutline_OrWithNothingInItsLists_IsRefusedWithAReason()
     {
         Assert.Multiple(() =>

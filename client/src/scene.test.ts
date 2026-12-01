@@ -6,6 +6,8 @@ import { loadCatModel } from "./cat";
 import { setOpenLandscapes } from "./doors";
 import seed from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
 import { lookOf, setLooks, type LooksData } from "./looks";
+import designs from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
+import { setPropDesigns, type PropDesign } from "./props";
 import { catPlayerIdOf, RoomScene } from "./scene";
 import { modelBytes } from "./testCatModel";
 import type { RoomSnapshot } from "./types";
@@ -189,6 +191,45 @@ describe("RoomScene", () => {
     const colour = (name: string) => (mesh(name)?.material as StandardMaterial | null)?.emissiveColor.toHexString();
     expect(colour("pond")).toBe("#5FB3D9");
     expect(colour("door-cafe-mat")).toBe("#C8553D");
+  });
+
+  // A prop's moving water: drawn apart from the still decor, redrawn with it without leaving meshes behind or going back
+  // to its first colour, and a tap on it is a tap on the prop.
+  it("draws a prop's changing parts apart from the decor, and frees them as the decor is redrawn", () => {
+    setPropDesigns([{ kind: "spout", size: 1, parts: [
+      { shape: "box", width: 0.4, height: 0.4, depth: 0.4, at: [0, 0.2, 0], colour: "#111111" },
+      { shape: "box", width: 0.4, height: 0.4, depth: 0.4, at: [0, 0.8, 0], colour: "#222222", cycle: ["#222222", "#333333", "#444444"] },
+    ] }]);
+    try {
+      const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+      const heard: string[] = [];
+      view.onFloorClicked((x, z) => heard.push(`walk ${x.toFixed(2)} ${z.toFixed(2)}`));
+      const props = [{ kind: "spout", x: 0, z: 0, radius: 1, facing: 0 }];
+      view.show({ ...room, props });
+      const scene = (view as unknown as { scene: Scene }).scene;
+      const lights = () => scene.meshes.filter((mesh) => mesh.name.startsWith("decor-lights-"));
+      const shown = () => lights().filter((mesh) => mesh.isEnabled()).map((mesh) => mesh.name);
+
+      // The still box and its outline only: 24 vertices each.
+      expect(scene.getMeshByName("decor")?.getTotalVertices()).toBe(24 * 2 + 24 * 2);
+      expect(lights()).toHaveLength(3);
+      (view as unknown as { frameSeconds: number }).frameSeconds = 0.9;
+      scene.onBeforeRenderObservable.notifyObservers(scene);
+      expect(shown()).toEqual(["decor-lights-1"]);
+
+      const count = scene.meshes.length;
+      view.furnish(props);
+      view.furnish(props);
+      expect(scene.meshes).toHaveLength(count);
+      expect(shown()).toEqual(["decor-lights-1"]);
+
+      const pickedMesh = scene.getMeshByName("decor-lights-1");
+      (view as unknown as { tap(picks: PickingInfo[]): void }).tap([{ hit: true, distance: 1, pickedMesh, pickedPoint: new Vector3(0.5, 0.8, 0) } as PickingInfo]);
+      expect(pickedMesh?.isPickable).toBe(true);
+      expect(heard).toEqual(["walk 1.40 0.00"]);
+    } finally {
+      setPropDesigns(JSON.parse(designs) as PropDesign[]);
+    }
   });
 
   it("keeps the shoal within the fishing water and lets taps reach the pond", () => {

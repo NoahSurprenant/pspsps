@@ -26,7 +26,7 @@ import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, openView, roomPitch, startingZoom, zoomRadius } from "./view";
 import { wildlife } from "./wildlife";
-import { isCycling, liveParts } from "./liveParts";
+import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit } from "./cat";
 import { hasDoorway, openLandscape, pathEdge } from "./doors";
@@ -125,6 +125,10 @@ export class RoomScene {
   private readonly doorLabels: { label: TextBlock; spot: Vector3; length: number }[] = [];
   private roomEntered: ((chunk: ChunkView) => void) | undefined;
   private decor: Mesh | undefined;
+  // The props' parts that step through colours (a fountain's water), drawn apart from the decor, and how long the room
+  // has shown: a redraw goes on from the colour showing.
+  private decorLights: Cycling | undefined;
+  private decorSeconds = 0;
   private activities = new RoomActivities();
   private activityClicked: (prop: PropView) => void = () => {};
   private props: PropView[] = [];
@@ -243,9 +247,9 @@ export class RoomScene {
   }
 
   /** The nearest furniture or floor along the ray (not the wall, which is in the same mesh): the spot on the floor under it. */
-  private editTap(hits: PickingInfo[], floors: ReadonlySet<AbstractMesh>, decor: AbstractMesh | undefined): void {
+  private editTap(hits: PickingInfo[], floors: ReadonlySet<AbstractMesh>, decor: readonly (AbstractMesh | undefined)[]): void {
     const onFurniture = (point: Vector3) => this.props.some((p) => Math.hypot(point.x - p.x, point.z - p.z) <= p.radius);
-    const spot = hits.map((pick) => (pick.pickedMesh && floors.has(pick.pickedMesh)) || (pick.pickedMesh === decor && pick.pickedPoint && onFurniture(pick.pickedPoint))
+    const spot = hits.map((pick) => (pick.pickedMesh && floors.has(pick.pickedMesh)) || (pick.pickedMesh && decor.includes(pick.pickedMesh) && pick.pickedPoint && onFurniture(pick.pickedPoint))
       ? pick.pickedPoint
       : null).find((point) => point);
     if (spot) {
@@ -353,6 +357,8 @@ export class RoomScene {
     this.activities = new RoomActivities();
     this.props = chunks.flatMap((chunk) => chunk.props);
     this.decor = undefined;
+    this.decorLights = undefined;
+    this.decorSeconds = 0;
     this.ice = chunks.find((chunk) => chunk.props.some((prop) => prop.kind === "ice-patch"));
     this.ballMesh = undefined;
     this.ball = undefined;
@@ -368,7 +374,8 @@ export class RoomScene {
     // stands in front of the door it walks to.
     this.tap = (picks, outside) => {
       const hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
-      const decor = this.decor;
+      // The still furniture and its changing parts.
+      const decor: (AbstractMesh | undefined)[] = [this.decor, ...(this.decorLights?.meshes ?? [])];
       if (this.editing) {
         this.editTap(hits, floors, decor);
         return;
@@ -377,7 +384,7 @@ export class RoomScene {
       const catId = catIds.find((id) => id !== undefined && id !== this.playerId);
       const ownCat = this.playerId !== undefined && catIds.includes(this.playerId) ? this.playerId : undefined;
       const door = hits.map((pick) => (pick.pickedMesh ? doors.get(pick.pickedMesh) : undefined)).find((d) => d);
-      const onProps = hits.filter((pick) => decor && pick.pickedMesh === decor && pick.pickedPoint);
+      const onProps = hits.filter((pick) => pick.pickedMesh && decor.includes(pick.pickedMesh) && pick.pickedPoint);
       const ground = hits.find((pick) => pick.pickedMesh && floors.has(pick.pickedMesh))?.pickedPoint;
       // The stand, tapped, or the floor it stands on (it is small, to tap on a phone).
       const pickedProp = [...onProps.map((pick) => pick.pickedPoint), ground]
@@ -433,6 +440,8 @@ export class RoomScene {
       for (const animate of animations) {
         animate(seconds);
       }
+      this.decorSeconds += seconds;
+      this.decorLights?.step(seconds);
       aim();
       // The sky of the room the cat is in.
       const cat = world && this.playerId !== undefined ? this.positionOf(this.playerId) : undefined;
@@ -717,7 +726,12 @@ export class RoomScene {
       const lift = this.chunks ? worldHeight(this.chunks, prop) : 0;
       return propParts(prop, this.activities.stage(prop)).map((part) => lift === 0 ? part : { ...part, at: [part.at[0], part.at[1] + lift, part.at[2]] as [number, number, number] });
     });
-    this.decor = buildParts(this.scene, "decor", [...this.walls, ...parts]);
+    this.decor = buildParts(this.scene, "decor", [...this.walls, ...parts.filter((part) => !isCycling(part))]);
+    this.decorLights?.dispose();
+    this.decorLights = cycling(this.scene, "decor-lights", parts.filter(isCycling));
+    this.decorLights?.step(this.decorSeconds);
+    // A tap on moving water is a tap on its prop.
+    this.decorLights?.meshes.forEach((mesh) => (mesh.isPickable = true));
   }
 
   /** The ball (or puck) was kicked or is rolling: draws it, and has it follow the server's word. */

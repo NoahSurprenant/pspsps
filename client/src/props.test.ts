@@ -1,7 +1,8 @@
 import { NullEngine, Scene, VertexBuffer } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import serverProps from "../../src/Pspsps.Domain/Rooms/Prop.cs?raw";
-import { besideProp, buildParts, outline, propKinds, propParts, type Part } from "./props";
+import designs from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
+import { besideProp, buildParts, outline, propKinds, propParts, setPropDesigns, type Part, type PropDesign } from "./props";
 import type { PropView } from "./types";
 
 /** Every vertex of <prop>, drawn on its own (outline included). */
@@ -74,6 +75,19 @@ describe("props", () => {
     expect(front(0).z).toBeLessThan(0);
     expect(front(Math.PI / 2).x).toBeLessThan(0);
     expect(Math.abs(front(Math.PI / 2).z)).toBeLessThan(1e-9);
+  });
+
+  // A fountain's water: the colours it steps through stay on the part however the prop is sized, turned and placed.
+  it("keeps a part's cycle as the prop is scaled, turned and placed", () => {
+    const cycle = ["#111111", "#222222"];
+    setPropDesigns([{ kind: "spout", size: 1, parts: [{ shape: "box", width: 0.4, height: 0.4, depth: 0.4, at: [0.2, 0.2, 0], colour: "#111111", cycle }] }]);
+    try {
+      const [part] = propParts({ kind: "spout", x: 3, z: -2, radius: 2, facing: 1.2 });
+
+      expect(part?.cycle).toEqual(cycle);
+    } finally {
+      setPropDesigns(JSON.parse(designs) as PropDesign[]);
+    }
   });
 
   it("draws nothing for a kind it doesn't know (a newer server's)", () => {

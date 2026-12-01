@@ -266,6 +266,38 @@ public sealed class ContentDraftsTests
         });
     }
 
+    [Test]
+    public void TheMallFountain_HasMovingWater()
+    {
+        var mall = Content.RoomList.Single(room => room.Id == "mall");
+        var design = PropDesignSeeder.Starting().SingleOrDefault(d => d.Kind == "mall3-fountain");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(mall.Layout.Props.Count(prop => prop.Kind == "mall3-fountain"), Is.EqualTo(1));
+            Assert.That(design?.Parts.Count(part => part.Cycle?.Count == 3) ?? 0, Is.GreaterThanOrEqualTo(12));
+        });
+    }
+
+    [Test]
+    public void TheMall_FloorIsFurnished()
+    {
+        var props = Content.RoomList.Single(room => room.Id == "mall").Layout.Props;
+        var floor = Content.PainterList.Single(painter => painter.Id == "mall-floor").Steps;
+
+        Assert.Multiple(() =>
+        {
+            foreach (var kind in new[] { "mall3-carousel", "mall3-pastry-case", "mall3-food-counter" })
+            {
+                Assert.That(props.Count(prop => prop.Kind == kind), Is.EqualTo(1), kind);
+            }
+
+            Assert.That(props.Count(prop => prop.Kind == "mall-cafe-table" && prop.Radius >= 1.7), Is.EqualTo(3), "big tables");
+            Assert.That(floor.Any(step => step.Colour == "#2f5f5a" && step.Width >= 3.8 && step.Height >= 5.5), Is.True, "the entrance mat");
+            Assert.That(floor.Any(step => step.Colour == "#7fcfc4"), Is.True, "the third tone of the checks");
+        });
+    }
+
     [TestCase("dojo", 100)]
     [TestCase("forest", 75)]
     [TestCase("mine", 120)]
