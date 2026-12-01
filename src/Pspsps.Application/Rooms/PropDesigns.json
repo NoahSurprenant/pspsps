@@ -41673,7 +41673,7 @@
         "shape": "box",
         "width": 0.52,
         "height": 0.06,
-        "depth": 2.75,
+        "depth": 2.72,
         "at": [
           0.7,
           0.93,
@@ -42171,9 +42171,9 @@
       },
       {
         "shape": "box",
-        "width": 2.1,
+        "width": 2.08,
         "height": 0.08,
-        "depth": 0.61,
+        "depth": 0.6,
         "at": [
           0,
           0.99,
