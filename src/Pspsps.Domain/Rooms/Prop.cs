@@ -273,6 +273,16 @@ public static class PropKinds
     public const string BoutiqueMannequin = "boutique-mannequin";
     public const string BoutiqueMannequinBlue = "boutique-mannequin-blue";
     public const string BoutiqueMannequinYellow = "boutique-mannequin-yellow";
+    public const string Village2RunTube = "village2-run-tube";
+    public const string Village2TubePile = "village2-tube-pile";
+    public const string Village2LiftBase = "village2-lift-base";
+    public const string Village2TourBooth = "village2-tour-booth";
+    public const string Village2Rail = "village2-rail";
+    public const string Village2PorchSteps = "village2-porch-steps";
+    public const string Village2LogPile = "village2-log-pile";
+    public const string Village2Bench = "village2-bench";
+    public const string Village2FlowerTub = "village2-flower-tub";
+    public const string Village2Boulder = "village2-boulder";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -307,5 +317,6 @@ public static class PropKinds
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
+        Village2RunTube, Village2TubePile, Village2LiftBase, Village2TourBooth, Village2Rail, Village2PorchSteps, Village2LogPile, Village2Bench, Village2FlowerTub, Village2Boulder,
     ];
 }
