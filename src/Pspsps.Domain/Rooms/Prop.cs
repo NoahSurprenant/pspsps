@@ -128,6 +128,25 @@ public static class PropKinds
     public const string FieldVolleyballNet = "field-volleyball-net";
     public const string FieldGoldFish = "field-gold-fish";
     public const string FieldPicnic = "field-picnic";
+    public const string Plaza2Fence = "plaza2-fence";
+    public const string Plaza2StoneBench = "plaza2-stone-bench";
+    public const string Plaza2PetStatue = "plaza2-pet-statue";
+    public const string Mine2HallPorch = "mine2-hall-porch";
+    public const string Mine2ShackPorch = "mine2-shack-porch";
+    public const string Mine2FishStatue = "mine2-fish-statue";
+    public const string Mine2Lantern = "mine2-lantern";
+    public const string Fort2Wall = "fort2-wall";
+    public const string Fort2WallArch = "fort2-wall-arch";
+    public const string Fort2Corner = "fort2-corner";
+    public const string Fort2Turret = "fort2-turret";
+    public const string Fort2KeepRed = "fort2-keep-red";
+    public const string Fort2KeepBlue = "fort2-keep-blue";
+    public const string Mall2Escalator = "mall2-escalator";
+    public const string Mall2Fountain = "mall2-fountain";
+    public const string Mall2Column = "mall2-column";
+    public const string Mall2Tree = "mall2-tree";
+    public const string Mall2FoodCounter = "mall2-food-counter";
+    public const string Mall2PastryCase = "mall2-pastry-case";
     public const string Town2Planter = "town2-planter";
     public const string Town2CafeChair = "town2-cafe-chair";
     public const string Town2Table = "town2-table";
@@ -313,6 +332,9 @@ public static class PropKinds
         FieldCone, FieldSignpost,
         FieldBoulder, FieldTent, FieldTentBlue, FieldFence, FieldHedge, FieldFlowers, FieldMushrooms, FieldHayBale, FieldFlagPole, FieldPalisade, FieldStoneWall,
         FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais, FieldVolleyballNet, FieldGoldFish, FieldPicnic,
+        Plaza2Fence, Plaza2StoneBench, Plaza2PetStatue,
+        Mine2HallPorch, Mine2ShackPorch, Mine2FishStatue, Mine2Lantern,
+        Mall2Escalator, Mall2Fountain, Mall2Column, Mall2Tree, Mall2FoodCounter, Mall2PastryCase,
         Town2Planter, Town2CafeChair, Town2Table, Town2ClothesRack, Town2Mailbox, Town2WestSign,
 
         Pitch2CornerFlag,
@@ -330,7 +352,7 @@ public static class PropKinds
         CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock,
         TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
-        FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat,
+        FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
