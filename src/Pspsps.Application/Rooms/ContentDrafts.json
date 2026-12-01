@@ -69987,6 +69987,19 @@
             },
             {
               "shape": "box",
+              "width": 34,
+              "height": 0.006,
+              "depth": 42.9,
+              "at": [
+                3,
+                0.112,
+                57.55
+              ],
+              "colour": "#28a2d1",
+              "outlined": false
+            },
+            {
+              "shape": "box",
               "width": 2,
               "height": 0.006,
               "depth": 7.9,
