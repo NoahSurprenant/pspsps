@@ -170,6 +170,7 @@ test("the open world with every draft published looks right where rooms meet, an
   // Overlays are out of season in this run, so the rink's winter is pictured through the editor's preview page; the same page edges a room in pink, which shows where it starts.
   const previews = [
     { url: "ice-rink&overlay=winter", name: "Preview of the Soccer Pitch with its winter overlay (the frozen rink)" },
+    { url: "ice-rink", name: "Preview of the Soccer Pitch in summer (the grass pitch)" },
     { url: "beach", name: "Preview of the Beach, edged in pink" },
     { url: "scratching-peaks", name: "Preview of Scratching Peaks, edged in pink" },
   ];
@@ -179,8 +180,12 @@ test("the open world with every draft published looks right where rooms meet, an
       const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
       await context.addCookies([{ name, value, url: base }]);
       const view = await context.newPage();
+      view.on("console", (message) => { if (message.type() === "error") console.log(`preview ${preview.url}: ${message.text()}`); });
+      // The first preview of a run loads the whole world cold: the picture waits for the room, then for it to be drawn.
+      const answered = view.waitForResponse((response) => response.url().includes("/preview?") || response.url().endsWith("/preview"), { timeout: 20_000 });
       await view.goto(new URL(`/preview.html?room=${preview.url}`, base).toString());
-      await view.waitForTimeout(4000);
+      await answered;
+      await view.waitForTimeout(8000);
       pictures.push({ name: preview.name, png: await view.screenshot(), room: preview.url.split("&")[0], kind: "preview" });
       await context.close();
     } catch (error) {
