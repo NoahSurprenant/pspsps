@@ -53,7 +53,12 @@ jobs:
             [ "$SECONDS" -lt "$deadline" ] || { echo "::error::The game still isn't running $FILE of $SHA after 25 minutes"; exit 1; }
             sleep 20
           done
-          curl --silent --show-error --fail-with-body --max-time 120 -X POST -H "Authorization: Bearer $CONTENT_TOKEN" "$GAME_URL/api/content/import" -o report.json
+          # A pod still on the old file answers 409 (a roll-out has both for a moment): ask again.
+          until code=$(curl --silent --show-error --max-time 120 -X POST -H "Authorization: Bearer $CONTENT_TOKEN" -o report.json -w '%{http_code}' "$GAME_URL/api/content/import?sha256=$want") && [ "$code" != 409 ]; do
+            [ "$SECONDS" -lt "$deadline" ] || { echo "::error::Pods on another content file kept answering"; exit 1; }
+            sleep 10
+          done
+          [ "$code" -lt 400 ] || { echo "::error::HTTP $code: $(head -c 400 report.json)"; exit 1; }
           jq . report.json
           {
             echo "### Import of $SHA"

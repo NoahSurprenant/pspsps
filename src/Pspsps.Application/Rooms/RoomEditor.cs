@@ -188,6 +188,13 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
             else if (existing.Size == design.Size && Same(existing.Parts, design.Parts) && Same(existing.Growth, design.Growth ?? []))
 #pragma warning restore S1244
             {
+                // The file has caught up with an admin's edit: the edit no longer needs keeping from a later file.
+                if (await LastDesignChangeAsync(design.Kind, cancellationToken) is { Action: DesignEdited })
+                {
+                    Audit(adminId, DesignImported, design.Kind, "");
+                    await SaveAsync(cancellationToken);
+                }
+
                 unchanged.Add($"prop design {design.Kind}");
             }
             else if (await KeptEditAsync(design, cancellationToken))
@@ -740,11 +747,13 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
     /// <summary>Whether the design's last change was an admin's, made when the file said about it what it says now.</summary>
     private async Task<bool> KeptEditAsync(DraftPropDesign filed, CancellationToken cancellationToken)
     {
-        var last = await db.RoomAudit.AsNoTracking()
-            .Where(a => a.Target == filed.Kind && (a.Action == DesignEdited || a.Action == DesignImported))
-            .OrderByDescending(a => a.At).FirstOrDefaultAsync(cancellationToken);
+        var last = await LastDesignChangeAsync(filed.Kind, cancellationToken);
         return last?.Action == DesignEdited && last.Detail == Fingerprint(filed);
     }
+
+    private Task<RoomAuditEntry?> LastDesignChangeAsync(string kind, CancellationToken cancellationToken) => db.RoomAudit.AsNoTracking()
+        .Where(a => a.Target == kind && (a.Action == DesignEdited || a.Action == DesignImported))
+        .OrderByDescending(a => a.At).FirstOrDefaultAsync(cancellationToken);
 
     private static string Fingerprint(DraftPropDesign design) => Convert.ToHexStringLower(SHA256.HashData(
         JsonSerializer.SerializeToUtf8Bytes(new { design.Size, design.Parts, Growth = design.Growth ?? [] }, ContentFile.Json)));

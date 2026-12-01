@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, type ElementRef, inject, type OnDestroy, signal, viewChild } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { addPart, designFrom, designText, duplicatePart, editableShapes, type EditableShape, filterKinds, type PartField, removePart, withPart, withShape } from "../../src/designForm";
+import { addPart, designFrom, designText, duplicatePart, editableShapes, type EditableShape, filterKinds, type PartField, removePart, sameDesign, withPart, withShape } from "../../src/designForm";
 import type { DesignPreview } from "../../src/designPreview";
 import type { Part, PropDesign } from "../../src/props";
 import { messageOf } from "./http";
@@ -13,6 +13,7 @@ import { RoomsApi } from "./roomsApi";
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     .designs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+    .designs[hidden] { display: none; }
     @media (max-width: 60rem) { .designs { grid-template-columns: minmax(0, 1fr); } }
     canvas { width: 100%; height: 24rem; border: 2px solid var(--ink); border-radius: 0.6rem; touch-action: none; }
     .view { position: sticky; top: 0.5rem; }
@@ -42,13 +43,13 @@ import { RoomsApi } from "./roomsApi";
       <div class="view">
         <canvas #view aria-label="3D view of the prop design: drag to turn it"></canvas>
         <div class="actions">
-          <button type="button" class="primary" [disabled]="busy() || !changed()" (click)="save()">Save</button>
-          <button type="button" [disabled]="busy() || !changed()" (click)="undo()">Undo changes</button>
+          <button type="button" class="primary" [disabled]="busy() || !changed() || unread()" (click)="save()">Save</button>
+          <button type="button" [disabled]="busy() || (!changed() && !unread())" (click)="undo()">Undo changes</button>
         </div>
       </div>
       @if (design(); as shown) {
         <div>
-          <label>Size (the radius it fits in) <input type="number" step="0.05" min="0.05" [value]="shown.size" (change)="size($event)" /></label>
+          <label>Size (the radius it fits in) <input type="number" step="0.05" min="0.1" [value]="shown.size" (change)="size($event)" /></label>
           @for (part of shown.parts; track $index) {
             <fieldset class="card part">
               <legend>Part {{ $index + 1 }}</legend>
@@ -90,11 +91,13 @@ export class DesignsPage implements OnDestroy {
   protected readonly search = signal("");
   protected readonly message = signal("");
   protected readonly busy = signal(false);
+  /** Whether the JSON box holds text that isn't a design: saving would drop it. */
+  protected readonly unread = signal(false);
   protected readonly found = computed(() => filterKinds(this.designs().map((entry) => entry.kind), this.search()));
   private readonly saved = computed(() => this.designs().find((entry) => entry.kind === this.design()?.kind));
   protected readonly changed = computed(() => {
     const [now, was] = [this.design(), this.saved()];
-    return !!now && !!was && designText(now) !== designText(was);
+    return !!now && !!was && !sameDesign(now, was);
   });
   protected readonly json = computed(() => {
     const now = this.design();
@@ -156,7 +159,9 @@ export class DesignsPage implements OnDestroy {
   protected typed(event: Event): void {
     const now = this.design();
     if (!now) return;
-    const read = designFrom(this.text(event), now.kind);
+    const models = this.designs().flatMap((entry) => entry.parts.flatMap((part) => (part.shape === "model" ? [part.model] : [])));
+    const read = designFrom(this.text(event), now.kind, models);
+    this.unread.set("problem" in read);
     if ("problem" in read) {
       this.message.set(read.problem);
     } else {
@@ -171,11 +176,13 @@ export class DesignsPage implements OnDestroy {
 
   protected async save(): Promise<void> {
     const now = this.design();
-    if (!now) return;
+    if (!now || this.unread()) return;
     this.busy.set(true);
     try {
       await this.api.saveDesign(now);
       await this.load();
+      // The server's copy, so the box and the buttons show what is live.
+      this.pick(now.kind);
       this.message.set(`${now.kind} is saved.`);
     } catch (error) {
       this.message.set(messageOf(error));
@@ -190,6 +197,7 @@ export class DesignsPage implements OnDestroy {
   }
 
   private show(design: PropDesign | null): void {
+    this.unread.set(false);
     this.design.set(design);
     if (!design) return;
     // The 3D view (and Babylon) loads with the first design picked, not with the admin page.

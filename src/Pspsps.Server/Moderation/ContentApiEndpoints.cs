@@ -28,8 +28,11 @@ public static class ContentApiEndpoints
         api.MapGet("/version", (HttpRequest request, IConfiguration config, IModerationService moderation) =>
             Act(request, config, moderation, _ => Task.FromResult(Results.Ok(new { sha256 = ContentFile.EmbeddedSha256() }))));
 
-        api.MapPost("/import", (HttpRequest request, IConfiguration config, IModerationService moderation, IRoomEditor editor) =>
-            Act(request, config, moderation, async adminId => Results.Ok(await editor.ImportAsync(ContentFile.Embedded(), adminId, CancellationToken.None))));
+        // sha256 names the file the caller means: during a roll-out a pod still on the old file must not load it over the new one's content.
+        api.MapPost("/import", (string? sha256, HttpRequest request, IConfiguration config, IModerationService moderation, IRoomEditor editor) =>
+            Act(request, config, moderation, async adminId => sha256 is not null && sha256 != ContentFile.EmbeddedSha256()
+                ? Results.Conflict(new { message = "This server runs another content file: try again once the roll-out is done." })
+                : Results.Ok(await editor.ImportAsync(ContentFile.Embedded(), adminId, CancellationToken.None))));
 
         api.MapPost("/rooms/{roomId}/publish", (string roomId, [Microsoft.AspNetCore.Mvc.FromQuery(Name = "with")] string[]? together, [Microsoft.AspNetCore.Mvc.FromQuery(Name = "retire")] string[]? retire, DateTimeOffset? at,
             HttpRequest request, IConfiguration config, IModerationService moderation, IRoomEditor editor) =>

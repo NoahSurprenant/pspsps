@@ -19,7 +19,7 @@ The database is the truth for rooms, looks, recipes, overlays and prop designs. 
 | --- | --- | --- |
 | `list` | the rooms and which have a draft | |
 | `export` | the live content as `export.json`, kept as an artifact for 30 days | |
-| `import` | loads the deployed image's `ContentDrafts.json` as drafts; fails if it reports problems | the change merged and deployed |
+| `import` | loads the deployed image's `ContentDrafts.json` as drafts (`?sha256=` refuses, 409, a server running another file); fails if it reports problems | the change merged and deployed |
 | `publish` | publishes a room's draft | `room`; `with` (rooms that go live together, e.g. a new room and the doors to it); `retire` (live rooms taken out of the game in the same step); `at` (ISO time, to schedule) |
 | `retire` | takes a live room out of the game (its version is archived, so it stays in the history) | `room`; `with` (more rooms to retire together); fails if a room that stays has a door to it |
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addPart, designFrom, designText, duplicatePart, filterKinds, removePart, withPart, withShape } from "./designForm";
+import { addPart, designFrom, designText, duplicatePart, filterKinds, sameDesign, removePart, withPart, withShape } from "./designForm";
 import type { PropDesign } from "./props";
 
 const design: PropDesign = {
@@ -33,6 +33,28 @@ describe("the prop design form", () => {
     expect(designFrom(designText(design), "stool")).toEqual({ design });
     expect(designFrom("{", "stool")).toHaveProperty("problem");
     expect(designFrom(JSON.stringify({ size: 1 }), "stool")).toEqual({ problem: "A design needs a size and a list of parts." });
+  });
+
+  it("refuses JSON whose parts can't be drawn, in growth stages too", () => {
+    const part = design.parts[0];
+    const wrong = [
+      [{ shape: "box" }], [null], [{ ...part, at: [0, 1] }], [{ ...part, shape: "pyramid" }], [{ shape: "ball", at: [0, 0, 0], colour: "#112233" }],
+      [{ shape: "model", model: "no-such-mesh", scale: 1, at: [0, 0, 0], colour: "#112233" }],
+    ];
+
+    for (const parts of wrong) {
+      expect(designFrom(JSON.stringify({ size: 1, parts }), "stool"), JSON.stringify(parts)).toHaveProperty("problem");
+    }
+    expect(designFrom(JSON.stringify({ size: 1, parts: [part], growth: [{}] }), "stool")).toHaveProperty("problem");
+    expect(designFrom(JSON.stringify({ size: 1, parts: [part], growth: [{ parts: [null] }] }), "stool")).toHaveProperty("problem");
+    expect(designFrom(JSON.stringify({ size: 0.05, parts: [part] }), "stool")).toHaveProperty("problem");
+  });
+
+  it("calls two designs the same however their keys are ordered, nulls and all", () => {
+    const reordered = { size: 0.5, kind: "stool", growth: undefined, parts: [{ colour: "#112233", at: [0, 0.1, 0] as [number, number, number], depth: 0.4, height: 0.2, width: 0.4, shape: "box" as const, turn: undefined }] };
+
+    expect(sameDesign(design, reordered)).toBe(true);
+    expect(sameDesign(design, withPart(design, 0, "width", 0.5))).toBe(false);
   });
 
   it("finds kinds by part of their name", () => {

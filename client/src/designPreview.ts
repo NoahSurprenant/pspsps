@@ -29,6 +29,9 @@ export function designPreview(canvas: HTMLCanvasElement): DesignPreview {
   engine.runRenderLoop(() => scene.render());
   let mesh: Mesh | undefined;
   let framed = "";
+  // The drawing buffer follows the canvas as the window or the page's columns change.
+  const resized = new ResizeObserver(() => engine.resize());
+  resized.observe(canvas);
   return {
     draw(design) {
       mesh?.dispose(false, true);
@@ -43,6 +46,9 @@ export function designPreview(canvas: HTMLCanvasElement): DesignPreview {
       }
       engine.resize();
     },
-    dispose: () => engine.dispose(),
+    dispose() {
+      resized.disconnect();
+      engine.dispose();
+    },
   };
 }

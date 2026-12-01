@@ -609,6 +609,31 @@ public sealed class RoomEditorHttpTests
     }
 
     [Test]
+    public async Task TheContentApi_RefusesAnImport_MeantForAnotherFile()
+    {
+        var (adminPlayer, _) = await Game.SignInGuestAsync();
+        Game.Admins.Add(adminPlayer.Id);
+        var config = Game.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
+        const string Token = "an-import-test-token-of-32-characters";
+        config["Content:ApiToken"] = Token;
+        config["Content:ActAs"] = adminPlayer.Id.ToString();
+        try
+        {
+            using var client = Game.CreateClient();
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri($"/api/content/import?sha256={new string('0', 64)}", UriKind.Relative));
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Token);
+            using var response = await client.SendAsync(request);
+
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        }
+        finally
+        {
+            config["Content:ApiToken"] = null;
+            config["Content:ActAs"] = null;
+        }
+    }
+
+    [Test]
     public async Task LoadingTheContentFile_AddsANewPropDesignAndOverlay_AndReplacesLiveOnesThatDiffer()
     {
         var (adminPlayer, _) = await Game.SignInGuestAsync();
@@ -677,6 +702,34 @@ public sealed class RoomEditorHttpTests
                 Assert.That(sameFile.Unchanged, Has.Some.Contains("import-test-stool: kept as edited in the admin"));
                 Assert.That(newFile.Applied, Has.Some.Contains("prop design import-test-stool"));
                 Assert.That((replaced.Size, replaced.Parts[0].Colour), Is.EqualTo((0.9, "#ffd54a")), "a newer file wins");
+            });
+        }
+        finally
+        {
+            await RemoveTestDesignsAsync();
+        }
+    }
+
+    [Test]
+    public async Task AnAdminEditTheFileCatchesUpWith_NoLongerShieldsTheDesign_FromALaterFile()
+    {
+        var (adminPlayer, _) = await Game.SignInGuestAsync();
+        var editor = Game.Get<IRoomEditor>();
+        var first = new DraftPropDesign("import-test-mat", 0.5, [new PropPart("ball", [0, 0.5, 0], "#ffd54a", Diameter: 0.4)]);
+        var edited = first with { Size = 0.7 };
+        try
+        {
+            await editor.ImportAsync(new ContentFile(PropDesigns: [first]), adminPlayer.Id, CancellationToken.None);
+            await editor.SavePropDesignAsync(edited.Kind, edited.Size, edited.Parts, null, new ContentFile(PropDesigns: [first]), adminPlayer.Id, CancellationToken.None);
+            await editor.ImportAsync(new ContentFile(PropDesigns: [edited]), adminPlayer.Id, CancellationToken.None);
+
+            var reverted = await editor.ImportAsync(new ContentFile(PropDesigns: [first]), adminPlayer.Id, CancellationToken.None);
+
+            await using var db = Db();
+            Assert.Multiple(async () =>
+            {
+                Assert.That(reverted.Applied, Has.Some.Contains("prop design import-test-mat"));
+                Assert.That((await db.PropDesigns.AsNoTracking().SingleAsync(d => d.Kind == "import-test-mat")).Size, Is.EqualTo(0.5));
             });
         }
         finally
