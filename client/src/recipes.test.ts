@@ -49,6 +49,30 @@ describe("painter recipes", () => {
   });
 });
 
+describe("ellipse steps", () => {
+  const colours = { colour: "#808080", accent: "#ff0000" };
+
+  it("fills an oval about its middle, half its width and height each way, in the step's colour", () => {
+    const { brush, calls } = recorder();
+
+    paintSteps(brush, [{ op: "ellipse", colour: "accent", x: 2, y: 3, width: 4, height: 1 }], 5, 5, 10, colours);
+
+    expect(calls).toEqual(["beginPath:#ff0000:", `ellipse:#ff0000:20,30,20,5,0,0,${Math.PI * 2}`, "fill:#ff0000:"]);
+  });
+
+  it("counts each oval towards the cap, and draws none past it", () => {
+    const { brush, calls } = recorder();
+
+    paintSteps(brush, [
+      { op: "rect", colour: "main", width: 0.1, height: 0.1, repeat: { dx: 0.1, dy: 0.1 } },
+      { op: "ellipse", colour: "main", x: 1, y: 1, width: 1, height: 1 },
+    ], 100, 100, 1, colours);
+
+    expect(calls).toHaveLength(mostRects);
+    expect(calls.some((call) => call.startsWith("ellipse"))).toBe(false);
+  });
+});
+
 describe("recipes in a look", () => {
   const room = (floor: string, wildlife?: string): LooksData["rooms"][number] => ({
     id: "loft",

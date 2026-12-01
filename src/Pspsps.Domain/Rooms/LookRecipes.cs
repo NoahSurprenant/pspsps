@@ -10,8 +10,8 @@ public sealed record PaintRepeat(double Dx, double Dy, double? Shift = null, int
 
 /// <summary>
 /// One drawing step of a painter recipe, in metres from the surface's top left. Ops: "fill" (the whole surface in a colour), "rect"
-/// (a box at X, Y, Width by Height: filled, or only its outline when Outline; optionally repeated) and "checker" (squares of Cell
-/// metres alternating Colour and Accent). A colour is "main", "accent" or a hex colour, made lighter (Shade above 0) or darker (below 0).
+/// (a box at X, Y, Width by Height: filled, or only its outline when Outline; optionally repeated), "checker" (squares of Cell
+/// metres alternating Colour and Accent) and "ellipse" (a filled oval centred on X, Y, Width and Height being its full diameters; nothing else but Colour and Shade). A colour is "main", "accent" or a hex colour, made lighter (Shade above 0) or darker (below 0).
 /// </summary>
 public sealed record PaintStep(
     string Op,
@@ -61,7 +61,7 @@ public static partial class LookRecipes
     /// <summary>The smallest repeat or cell, so a recipe cannot ask for more drawing than a browser can do.</summary>
     public const double SmallestStep = 0.1;
 
-    public static readonly IReadOnlyList<string> Ops = ["fill", "rect", "checker"];
+    public static readonly IReadOnlyList<string> Ops = ["fill", "rect", "checker", "ellipse"];
 
     public static readonly IReadOnlyList<string> Motions = ["orbit", "shuttle", "wander"];
 
@@ -180,24 +180,21 @@ public static partial class LookRecipes
             }
         }
 
+        if (step.Op is "rect" or "ellipse")
+        {
+            foreach (var problem in BoxProblems(step))
+            {
+                yield return problem;
+            }
+        }
+
+        if (step.Op == "ellipse" && (step.Repeat is not null || step.Outline is not null || step.Line is not null || step.Cell is not null || step.Accent is not null))
+        {
+            yield return "an ellipse takes no repeat, outline, line, cell or accent.";
+        }
+
         if (step.Op == "rect")
         {
-            foreach (var (what, value) in new[] { ("x", step.X), ("y", step.Y) })
-            {
-                if (value is not { } number || !double.IsFinite(number) || Math.Abs(number) > 1000)
-                {
-                    yield return $"its {what} is a number of metres.";
-                }
-            }
-
-            foreach (var (what, value) in new[] { ("width", step.Width), ("height", step.Height) })
-            {
-                if (value is not { } number || !double.IsFinite(number) || number is <= 0 or > 1000)
-                {
-                    yield return $"its {what} is above 0 metres.";
-                }
-            }
-
             if (step.Line is { } line && (!double.IsFinite(line) || line is <= 0 or > 5))
             {
                 yield return "its line is above 0 and at most 5 metres.";
@@ -227,6 +224,26 @@ public static partial class LookRecipes
         else if (step.Op == "checker" && (step.Cell is not { } cell || !double.IsFinite(cell) || cell is < SmallestStep or > 1000))
         {
             yield return $"its cell is at least {SmallestStep} metres.";
+        }
+    }
+
+    /// <summary>Where a rect or an ellipse is, and how big.</summary>
+    private static IEnumerable<string> BoxProblems(PaintStep step)
+    {
+        foreach (var (what, value) in new[] { ("x", step.X), ("y", step.Y) })
+        {
+            if (value is not { } number || !double.IsFinite(number) || Math.Abs(number) > 1000)
+            {
+                yield return $"its {what} is a number of metres.";
+            }
+        }
+
+        foreach (var (what, value) in new[] { ("width", step.Width), ("height", step.Height) })
+        {
+            if (value is not { } number || !double.IsFinite(number) || number is <= 0 or > 1000)
+            {
+                yield return $"its {what} is above 0 metres.";
+            }
         }
     }
 

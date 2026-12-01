@@ -62967,5 +62967,322 @@
         "colour": "#e0a04a"
       }
     ]
+  },
+  {
+    "kind": "tunnel2-rock-mass",
+    "size": 1.1,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 1.5,
+        "height": 1.5,
+        "at": [
+          -0.12,
+          0.75,
+          0.1
+        ],
+        "colour": "#2b3f8f",
+        "sides": 7,
+        "top": 1.15,
+        "turn": [
+          0,
+          0.3,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.95,
+        "height": 2.5,
+        "depth": 0.85,
+        "at": [
+          0.2,
+          1.25,
+          0.24
+        ],
+        "colour": "#2b3f8f",
+        "turn": [
+          0,
+          -0.35,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 1.05,
+        "height": 3.1,
+        "at": [
+          -0.18,
+          1.55,
+          0.2
+        ],
+        "colour": "#3d58b0",
+        "sides": 5,
+        "top": 0.55,
+        "turn": [
+          0,
+          0.8,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.9,
+        "height": 1.35,
+        "at": [
+          0.42,
+          0.68,
+          -0.28
+        ],
+        "colour": "#3d58b0",
+        "sides": 6,
+        "top": 0.62,
+        "turn": [
+          0,
+          0.2,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.62,
+        "height": 1,
+        "depth": 0.55,
+        "at": [
+          -0.47,
+          0.5,
+          -0.37
+        ],
+        "colour": "#5f84d6",
+        "turn": [
+          0,
+          0.55,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.62,
+        "height": 0.12,
+        "at": [
+          -0.18,
+          3.16,
+          0.2
+        ],
+        "colour": "#eaf1fb",
+        "sides": 5,
+        "turn": [
+          0,
+          0.8,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.78,
+        "height": 0.12,
+        "depth": 0.7,
+        "at": [
+          0.2,
+          2.56,
+          0.24
+        ],
+        "colour": "#9fb6ea",
+        "turn": [
+          0,
+          -0.1,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.7,
+        "height": 0.12,
+        "at": [
+          0.42,
+          1.41,
+          -0.28
+        ],
+        "colour": "#eaf1fb",
+        "sides": 6,
+        "turn": [
+          0,
+          0.6,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.54,
+        "height": 0.12,
+        "depth": 0.48,
+        "at": [
+          -0.47,
+          1.06,
+          -0.37
+        ],
+        "colour": "#9fb6ea",
+        "turn": [
+          0,
+          0.3,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tunnel2-boulder",
+    "size": 0.65,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 0.82,
+        "height": 0.62,
+        "at": [
+          -0.06,
+          0.31,
+          0.06
+        ],
+        "colour": "#2b3f8f",
+        "sides": 7,
+        "top": 0.55,
+        "turn": [
+          0,
+          0.4,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.46,
+        "height": 0.46,
+        "depth": 0.42,
+        "at": [
+          0.24,
+          0.23,
+          -0.1
+        ],
+        "colour": "#3d58b0",
+        "turn": [
+          0,
+          0.6,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.5,
+        "height": 0.88,
+        "at": [
+          -0.02,
+          0.44,
+          0.1
+        ],
+        "colour": "#3d58b0",
+        "sides": 5,
+        "top": 0.24,
+        "turn": [
+          0,
+          0.9,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.3,
+        "height": 0.26,
+        "depth": 0.3,
+        "at": [
+          -0.28,
+          0.13,
+          -0.26
+        ],
+        "colour": "#5f84d6",
+        "turn": [
+          0,
+          -0.5,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.3,
+        "height": 0.1,
+        "at": [
+          -0.02,
+          0.93,
+          0.1
+        ],
+        "colour": "#eaf1fb",
+        "sides": 5,
+        "turn": [
+          0,
+          0.9,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.34,
+        "height": 0.08,
+        "depth": 0.3,
+        "at": [
+          0.24,
+          0.5,
+          -0.1
+        ],
+        "colour": "#9fb6ea",
+        "turn": [
+          0,
+          0.3,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "tunnel2-ice-spur",
+    "size": 0.4,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 0.28,
+        "height": 0.9,
+        "at": [
+          -0.02,
+          0.45,
+          0.04
+        ],
+        "colour": "#eaf1fb",
+        "sides": 6,
+        "top": 0
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.22,
+        "height": 0.62,
+        "at": [
+          -0.16,
+          0.31,
+          -0.06
+        ],
+        "colour": "#9fb6ea",
+        "sides": 5,
+        "top": 0
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.2,
+        "height": 0.48,
+        "at": [
+          0.17,
+          0.24,
+          -0.08
+        ],
+        "colour": "#9fb6ea",
+        "sides": 6,
+        "top": 0
+      }
+    ]
   }
 ]

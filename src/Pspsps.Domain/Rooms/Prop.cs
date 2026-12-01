@@ -256,6 +256,9 @@ public static class PropKinds
     public const string TunnelRockPile = "tunnel-rock-pile";
     public const string TunnelOreCrate = "tunnel-ore-crate";
     public const string TunnelCrystalCluster = "tunnel-crystal-cluster";
+    public const string Tunnel2RockMass = "tunnel2-rock-mass";
+    public const string Tunnel2Boulder = "tunnel2-boulder";
+    public const string Tunnel2IceSpur = "tunnel2-ice-spur";
     public const string PeaksLiftStation = "peaks-lift-station";
     public const string PeaksHut = "peaks-hut";
     public const string PeaksRunGate = "peaks-run-gate";
@@ -350,7 +353,7 @@ public static class PropKinds
         PetShopAdoptStand, PetShopTreatTower, PetShopGrotto, PetShopFoodMachine, PetShopWagon, PetShopStoneArch, PetShopBigBed,
         PetShopBlueBed, PetShopPetHouse, PetShopEasel, PetShopToyBall, PetShopBowls, PetShopSurfboard, PetShopTray,
         CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock,
-        TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster,
+        TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster, Tunnel2RockMass, Tunnel2Boulder, Tunnel2IceSpur,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,

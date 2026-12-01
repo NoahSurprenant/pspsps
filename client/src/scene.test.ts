@@ -3,7 +3,7 @@ import { NullEngine, Scene, StandardMaterial, TransformNode, Vector3, type Picki
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadCatModel } from "./cat";
-import { setOpenLandscapes } from "./doors";
+import { setCaves, setOpenLandscapes } from "./doors";
 import seed from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
 import { lookOf, setLooks, type LooksData } from "./looks";
 import { catPlayerIdOf, RoomScene } from "./scene";
@@ -377,6 +377,35 @@ describe("RoomScene", () => {
     const steps = engine.scenes.flatMap((scene) => scene.meshes).filter((mesh) => mesh.name === "terrace-town-square");
     expect(steps.map((step) => step.computeWorldMatrix(true) && step.getBoundingInfo().boundingBox.maximumWorld.y).sort()).toEqual([expect.closeTo(0.2, 3), expect.closeTo(0.4, 3)]);
     expect(steps.every((step) => step.isPickable)).toBe(true);
+  });
+
+  it("draws a cave with no rim and no back wall, its north door a lit timber opening", () => {
+    const door = { id: "shack", x: 0, z: 6, radius: 0.8, edge: "north" as const, toRoomId: "mine", toRoomName: "Mine Shack" };
+    const chunk = { roomId: "hollow", name: "Hollow", x: 0, z: 0, width: 16, depth: 12, doors: [door], props: [], pond: null, look: null };
+    setLooks({ rooms: [{ id: "hollow", look: { sky: "#111111", floorColour: "#222222", wallColour: "#333333", wall: { painter: "bricks" }, backdrop: { parts: [] } } }], variants: [] });
+    const draw = () => {
+      const engine = new NullEngine();
+      const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+      view.show({ ...room, roomId: "hollow", width: 16, depth: 12, doors: [door], chunks: [chunk] });
+      return engine.scenes.flatMap((scene) => scene.meshes);
+    };
+    const colourOf = (mesh: { material: unknown } | undefined) => (mesh?.material as StandardMaterial | undefined)?.emissiveColor.toHexString().toLowerCase();
+    const wallParts = (meshes: ReturnType<typeof draw>) => meshes.filter((mesh) => mesh.name === "floor-edge" || mesh.name === "back-wall-front" || mesh.name.startsWith("decor"));
+    try {
+      const plain = draw();
+      expect(wallParts(plain).map((mesh) => mesh.name)).toEqual(expect.arrayContaining(["floor-edge", "back-wall-front", "decor"]));
+
+      setCaves(["hollow"]);
+      const meshes = draw();
+      expect(wallParts(meshes)).toEqual([]);
+      const named = (name: string) => meshes.find((mesh) => mesh.name === name);
+      expect(named("door-shack-mat")).toBeDefined();
+      expect(colourOf(named("door-shack-frame"))).toBe("#8a6a2c");
+      expect(colourOf(named("door-shack-panel"))).toBe("#f0c56e");
+    } finally {
+      setCaves([]);
+      setLooks(JSON.parse(seed) as LooksData);
+    }
   });
 
   it("gives an outdoor door up on a terrace its mat on top of it, not a path buried in it or a doorway in a wall", () => {

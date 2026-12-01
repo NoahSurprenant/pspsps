@@ -47,6 +47,18 @@ export function openLandscape(roomId: string): boolean {
   return openRooms.has(roomId);
 }
 
+const caveRooms = new Set<string>();
+
+/** Which rooms are caves (their look says so): indoors, with none of the straight shell (back wall, floor rim) drawn. */
+export function setCaves(roomIds: Iterable<string>): void {
+  caveRooms.clear();
+  for (const id of roomIds) caveRooms.add(id);
+}
+
+export function cave(roomId: string): boolean {
+  return caveRooms.has(roomId);
+}
+
 /** Whether <door> has a doorway in the back wall of a room <depth> deep (the wall is at +depth / 2). */
 export function hasDoorway(door: Pick<DoorView, "z" | "edge">, depth: number, roomId = ""): boolean {
   if (openLandscape(roomId)) return false;

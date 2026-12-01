@@ -29,7 +29,7 @@ import { wildlife } from "./wildlife";
 import { isCycling, liveParts } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit } from "./cat";
-import { hasDoorway, openLandscape, pathEdge } from "./doors";
+import { cave, hasDoorway, openLandscape, pathEdge } from "./doors";
 import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
 import { rampMesh, slabs, type Slab } from "./terraces";
@@ -489,7 +489,7 @@ export class RoomScene {
     this.drawGrounds(chunk, look, world, drawn.baseGround);
     // The back wall, outlined like the props (and with them), its front painted: a plane just in front of it (the
     // doorways stand in front of that).
-    const wallStands = !openLandscape(chunk.roomId) && !onAnotherRoom(world, chunk, cx, cz + depth / 2 + 0.15) && !chunk.paths?.some((path) => path.z > depth / 2);
+    const wallStands = !openLandscape(chunk.roomId) && !cave(chunk.roomId) && !onAnotherRoom(world, chunk, cx, cz + depth / 2 + 0.15) && !chunk.paths?.some((path) => path.z > depth / 2);
     if (look.paintWall && wallStands) {
       const front = CreatePlane("back-wall-front", { width, height: wallHeight }, this.scene);
       front.position.set(cx, wallHeight / 2, cz + depth / 2 - 0.01);
@@ -917,10 +917,12 @@ export class RoomScene {
     // Clear of the wall's own outline, which is drawn a little in front of it.
     const frame = CreateBox(`${name}-frame`, { width: 1.9, height: 2.7, depth: 0.04 }, this.scene);
     frame.position.set(door.x, 1.35, wall - 0.08);
-    frame.material = flat(this.scene, `${name}-frame`, ink);
+    // In a cave the doorway is a lit timber opening: there is no wall for a wooden door to hang in.
+    const lit = cave(room.roomId);
+    frame.material = flat(this.scene, `${name}-frame`, lit ? "#8a6a2c" : ink);
     const panel = CreateBox(`${name}-panel`, { width: 1.6, height: 2.5, depth: 0.04 }, this.scene);
     panel.position.set(door.x, 1.25, wall - 0.11);
-    panel.material = flat(this.scene, `${name}-panel`, "#8a5a3c");
+    panel.material = flat(this.scene, `${name}-panel`, lit ? "#f0c56e" : "#8a5a3c");
 
     // Within the doorway so the sign stays below the room bar on short screens.
     this.labelDoor(name, door.toRoomName, door.x, 2.15, wall - 0.16);
@@ -1013,8 +1015,8 @@ export class RoomScene {
   /** The floor's dark edge, a little larger and just below it. Not renderOutline, whose pass, from far off (a narrow
    * screen backs the camera away), covered whatever lay flat on the floor, the pond. A room marked in the preview has a wide pink one, and its name. */
   private drawEdge(chunk: PlacedChunk, marked: boolean): void {
-    // Open countryside has no dark rim: its floor melts into the ground, so the room isn't a visible rectangle.
-    if (!openLandscape(chunk.roomId)) {
+    // Open countryside and caves have no dark rim: their floors melt into what is round them, so the room isn't a visible rectangle.
+    if (!openLandscape(chunk.roomId) && !cave(chunk.roomId)) {
       const rim = CreateGround("floor-edge", { width: chunk.width + 0.08, height: chunk.depth + 0.08 }, this.scene);
       rim.position.set(chunk.x, -0.01, chunk.z);
       rim.material = flat(this.scene, "floor-edge", ink);
