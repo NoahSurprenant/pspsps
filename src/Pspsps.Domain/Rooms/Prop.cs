@@ -134,6 +134,9 @@ public static class PropKinds
     public const string Town2ClothesRack = "town2-clothes-rack";
     public const string Town2Mailbox = "town2-mailbox";
     public const string Town2WestSign = "town2-west-sign";
+    public const string Plaza2Fence = "plaza2-fence";
+    public const string Plaza2StoneBench = "plaza2-stone-bench";
+    public const string Plaza2PetStatue = "plaza2-pet-statue";
     public const string Pitch2CornerFlag = "pitch2-corner-flag";
     public const string Village2RunTube = "village2-run-tube";
     public const string Village2TubePile = "village2-tube-pile";
@@ -314,6 +317,7 @@ public static class PropKinds
         FieldBoulder, FieldTent, FieldTentBlue, FieldFence, FieldHedge, FieldFlowers, FieldMushrooms, FieldHayBale, FieldFlagPole, FieldPalisade, FieldStoneWall,
         FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais, FieldVolleyballNet, FieldGoldFish, FieldPicnic,
         Town2Planter, Town2CafeChair, Town2Table, Town2ClothesRack, Town2Mailbox, Town2WestSign,
+        Plaza2Fence, Plaza2StoneBench, Plaza2PetStatue,
 
         Pitch2CornerFlag,
         Village2RunTube, Village2TubePile, Village2LiftBase, Village2TourBooth, Village2Rail, Village2PorchSteps, Village2LogPile, Village2Bench, Village2FlowerTub, Village2Boulder,
