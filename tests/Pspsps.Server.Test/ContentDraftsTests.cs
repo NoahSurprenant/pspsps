@@ -169,6 +169,19 @@ public sealed class ContentDraftsTests
         Assert.That(kinds, Is.SupersetOf(new[] { "field-sandcastle-small", "field-bucket" }));
     }
 
+    /// <summary>The mall is a calm open atrium: the floor stays open and the scenery spare.</summary>
+    [Test]
+    public void TheMall_StaysUncluttered()
+    {
+        var mall = Content.RoomList.Single(room => room.Id == "mall");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(mall.Layout.Props, Has.Count.LessThanOrEqualTo(24));
+            Assert.That(mall.Look!.Backdrop.Parts, Has.Count.LessThanOrEqualTo(320));
+        });
+    }
+
     [TestCase("dojo", 100)]
     [TestCase("forest", 75)]
     [TestCase("mine", 120)]

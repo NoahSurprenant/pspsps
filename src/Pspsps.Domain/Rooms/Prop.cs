@@ -267,6 +267,12 @@ public static class PropKinds
     public const string MallCafeTable = "mall-cafe-table";
     public const string MallKiosk = "mall-kiosk";
     public const string MallJuiceKiosk = "mall-juice-kiosk";
+    public const string Mall2Escalator = "mall2-escalator";
+    public const string Mall2Fountain = "mall2-fountain";
+    public const string Mall2Column = "mall2-column";
+    public const string Mall2Tree = "mall2-tree";
+    public const string Mall2FoodCounter = "mall2-food-counter";
+    public const string Mall2PastryCase = "mall2-pastry-case";
     public const string HotelFountain = "hotel-fountain";
     public const string HotelDesk = "hotel-desk";
     public const string HotelChair = "hotel-chair";
@@ -333,6 +339,7 @@ public static class PropKinds
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
+        Mall2Escalator, Mall2Fountain, Mall2Column, Mall2Tree, Mall2FoodCounter, Mall2PastryCase,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
