@@ -81969,18 +81969,18 @@
         ],
         "terraces": [
           {
-            "x": 0,
+            "x": 6,
             "z": 10,
-            "width": 40,
+            "width": 28,
             "depth": 4,
             "height": 2,
             "colour": "#93c46f",
             "slope": "north"
           },
           {
-            "x": 0,
+            "x": 6,
             "z": 9,
-            "width": 40,
+            "width": 28,
             "depth": 2,
             "height": 1.06,
             "base": 0.06,
