@@ -12,7 +12,7 @@ type Point = [number, number, number];
 /** A ramp rising less than this is a summit: even but for its crest, the low edge. A mountainside's crest is its high edge. */
 const leastRise = 1;
 /** How far the whole shoulder swells above the even slope at mid height: gentle under the crest, steep at the foot. */
-const bulgeHeight = 1.8;
+const bulgeHeight = 1.6;
 /** Ridges and gullies: how far each rises or falls, and the metres from one ridge to the next. */
 const ridgeHeight = 1.2;
 const ridgeSpacing = 10;
@@ -26,7 +26,7 @@ const trackDepth = 0.08;
 /** The relief fades to nothing over this far from an edge. */
 const edgeFade = 3.5;
 /** How far the crest is let down in a gully, the share of that left on a ridge, and how far from the crest it fades out. */
-const crestDip = 0.9;
+const crestDip = 1.5;
 const crestDipOnRidge = 0.35;
 const crestReach = 2.5;
 /** The side of one square of the grid. */

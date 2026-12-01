@@ -152,17 +152,17 @@ describe("a mountain ramp", () => {
     const drop = (x: number): number => 11.9 - rampHeight(side, { x, z: -2 });
 
     for (const x of [0, 10, -10]) {
-      expect(drop(x)).toBeCloseTo(0.9 * 0.35, 6);
+      expect(drop(x)).toBeCloseTo(1.5 * 0.35, 6);
     }
     for (const x of [5, -5]) {
-      expect(drop(x)).toBeCloseTo(0.9, 6);
+      expect(drop(x)).toBeCloseTo(1.5, 6);
     }
     for (const x of steps(-17, 17, 0.1)) {
       expect(rampHeight(summit, { x, z: -2 })).toBeCloseTo(rampHeight(side, { x, z: -2 }), 6);
     }
     // It fades northward into the summit over 2.5 m, and cats there stand in the dip.
-    expect(relief(summit, { x: 5, z: -0.75 })).toBeCloseTo(-0.45, 6);
-    expect(groundHeight([side, summit], { x: 5, z: -2 })).toBeCloseTo(11, 6);
+    expect(relief(summit, { x: 5, z: -0.75 })).toBeCloseTo(-0.75, 6);
+    expect(groundHeight([side, summit], { x: 5, z: -2 })).toBeCloseTo(10.4, 6);
   });
 
   it("draws no wall standing proud of the dipped crest", () => {
