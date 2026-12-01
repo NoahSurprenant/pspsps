@@ -71640,7 +71640,7 @@
           {
             "kind": "village2-tube-pile",
             "spot": {
-              "x": -3.3,
+              "x": -2.8,
               "z": 1.5
             },
             "radius": 1.7,
@@ -71694,8 +71694,8 @@
           {
             "kind": "village2-tour-booth",
             "spot": {
-              "x": -4.6,
-              "z": -5.2
+              "x": -4.7,
+              "z": -5.6
             },
             "radius": 1.7,
             "facing": 0
@@ -71766,20 +71766,11 @@
           {
             "kind": "shore-tubes",
             "spot": {
-              "x": -0.9,
-              "z": 0.2
+              "x": -7.3,
+              "z": -0.8
             },
             "radius": 0.8,
             "facing": 0
-          },
-          {
-            "kind": "shore-tubes",
-            "spot": {
-              "x": -0.6,
-              "z": -1.4
-            },
-            "radius": 0.8,
-            "facing": 0.9
           },
           {
             "kind": "shore-signpost",
@@ -71928,8 +71919,8 @@
           {
             "kind": "lamp",
             "spot": {
-              "x": -4.4,
-              "z": -0.8
+              "x": -1.9,
+              "z": 6.9
             },
             "radius": 0.35,
             "facing": 0
@@ -138378,7 +138369,7 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 0.55,
+          "diameter": 0.625,
           "height": 0.04,
           "at": [
             -0.9,
@@ -138430,7 +138421,7 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 0.55,
+          "diameter": 0.625,
           "height": 0.04,
           "at": [
             0.9,
@@ -138482,7 +138473,7 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 0.55,
+          "diameter": 0.625,
           "height": 0.04,
           "at": [
             0,
@@ -138534,7 +138525,7 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 0.506,
+          "diameter": 0.575,
           "height": 0.04,
           "at": [
             -0.5,
@@ -138551,9 +138542,9 @@
         },
         {
           "shape": "box",
-          "width": 0.34,
-          "height": 0.09,
-          "depth": 0.09,
+          "width": 0.26,
+          "height": 0.07,
+          "depth": 0.07,
           "at": [
             -0.5,
             0.808,
@@ -138603,7 +138594,7 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 0.506,
+          "diameter": 0.575,
           "height": 0.04,
           "at": [
             0.655,
@@ -138620,9 +138611,9 @@
         },
         {
           "shape": "box",
-          "width": 0.34,
-          "height": 0.09,
-          "depth": 0.09,
+          "width": 0.26,
+          "height": 0.07,
+          "depth": 0.07,
           "at": [
             0.66,
             0.826,
@@ -138672,7 +138663,7 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 0.528,
+          "diameter": 0.6,
           "height": 0.04,
           "at": [
             -0.567,
@@ -138724,7 +138715,7 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 0.528,
+          "diameter": 0.6,
           "height": 0.04,
           "at": [
             0.601,
@@ -138776,7 +138767,7 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 0.506,
+          "diameter": 0.575,
           "height": 0.04,
           "at": [
             0.04,
@@ -138793,9 +138784,9 @@
         },
         {
           "shape": "box",
-          "width": 0.34,
-          "height": 0.09,
-          "depth": 0.09,
+          "width": 0.26,
+          "height": 0.07,
+          "depth": 0.07,
           "at": [
             0.04,
             1.058,
@@ -138845,7 +138836,7 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 0.484,
+          "diameter": 0.55,
           "height": 0.04,
           "at": [
             -0.338,
@@ -138862,9 +138853,9 @@
         },
         {
           "shape": "box",
-          "width": 0.34,
-          "height": 0.09,
-          "depth": 0.09,
+          "width": 0.26,
+          "height": 0.07,
+          "depth": 0.07,
           "at": [
             -0.347,
             1.563,
@@ -138914,7 +138905,7 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 0.44,
+          "diameter": 0.5,
           "height": 0.04,
           "at": [
             0.501,
@@ -138931,9 +138922,9 @@
         },
         {
           "shape": "box",
-          "width": 0.34,
-          "height": 0.09,
-          "depth": 0.09,
+          "width": 0.26,
+          "height": 0.07,
+          "depth": 0.07,
           "at": [
             0.513,
             1.654,
