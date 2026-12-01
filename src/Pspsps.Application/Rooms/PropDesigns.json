@@ -40842,6 +40842,30 @@
         ]
       },
       {
+        "shape": "cylinder",
+        "diameter": 1,
+        "height": 2.6,
+        "at": [
+          2.2,
+          1.3,
+          -0.3
+        ],
+        "colour": "#5a5e67",
+        "top": 0.8,
+        "sides": 6
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.75,
+        "height": 0.24,
+        "at": [
+          2.2,
+          2.64,
+          -0.3
+        ],
+        "colour": "#5fa04a"
+      },
+      {
         "shape": "box",
         "width": 1.3,
         "height": 4.05,
@@ -41229,6 +41253,30 @@
           0.4,
           0
         ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.9,
+        "height": 2.8,
+        "at": [
+          -1.9,
+          1.4,
+          -0.2
+        ],
+        "colour": "#4a4d55",
+        "top": 0.7,
+        "sides": 6
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.65,
+        "height": 0.24,
+        "at": [
+          -1.9,
+          2.84,
+          -0.2
+        ],
+        "colour": "#76b85a"
       },
       {
         "shape": "box",
