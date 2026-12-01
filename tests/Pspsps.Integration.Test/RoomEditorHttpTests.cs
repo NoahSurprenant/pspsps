@@ -614,8 +614,8 @@ public sealed class RoomEditorHttpTests
         var (adminPlayer, _) = await Game.SignInGuestAsync();
         Game.Admins.Add(adminPlayer.Id);
         var config = Game.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
-        const string Token = "an-import-test-token-of-32-characters";
-        config["Content:ApiToken"] = Token;
+        // The token the game's factory sets (GameFactory): changing it here would break the other content API tests.
+        const string Token = "a-content-token-for-the-tests-0123456789";
         config["Content:ActAs"] = adminPlayer.Id.ToString();
         try
         {
@@ -628,7 +628,6 @@ public sealed class RoomEditorHttpTests
         }
         finally
         {
-            config["Content:ApiToken"] = null;
             config["Content:ActAs"] = null;
         }
     }
