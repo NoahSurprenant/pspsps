@@ -751,6 +751,21 @@ public sealed class ContentDraftsTests
     }
 
     [Test]
+    public void ScratchingPeaks_IsAMountainside_AndEveryOneOfItsNewKindsHasADesign()
+    {
+        var peaks = Content.RoomList.Single(room => room.Id == "scratching-peaks").Layout;
+        var used = peaks.Props.Select(prop => prop.Kind).Where(kind => kind.StartsWith("peaks2-", StringComparison.Ordinal)).Distinct().ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(peaks.Terraces.Select(terrace => terrace.Surface), Is.EqualTo(new[] { "mountain", "mountain" }));
+            Assert.That(used, Is.EquivalentTo(new[] { PropKinds.Peaks2Outcrop, PropKinds.Peaks2Ledge, PropKinds.Peaks2Boulder, PropKinds.Peaks2Scree, PropKinds.Peaks2TrackFlag }));
+            Assert.That(used, Is.SubsetOf(Content.PropDesignList.Select(design => design.Kind)));
+            Assert.That(used, Is.SubsetOf(PropKinds.All));
+        });
+    }
+
+    [Test]
     public void ADesignThatDriftedFromTheSeededOne_IsCaught()
     {
         // The drift check above must be able to fail: a copy with one part moved differs.

@@ -32,7 +32,7 @@ import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, t
 import { hasDoorway, openLandscape, pathEdge } from "./doors";
 import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
-import { rampMesh, slabs, type Slab } from "./terraces";
+import { rampMesh, rampParts, slabs, type Slab } from "./terraces";
 import { lazily } from "./lazy";
 import { appLog } from "./telemetry";
 import { lookOf } from "./looks";
@@ -969,11 +969,11 @@ export class RoomScene {
     return oval;
   }
 
-  /** A ramp: its sloping top, painted like the ground it climbs from, and its darker sides. Both tappable as floor. */
+  /** A ramp: its sloping top, painted like the ground it climbs from, and its darker sides, or a mountain's grass, rock and earth. All tappable as floor. */
   private drawRamp(roomId: string, terrace: TerraceView): Mesh[] {
-    const { positions, topIndices, sideIndices } = rampMesh(terrace);
-    const colourOf = terrace.colour ?? "#a6d27c";
-    const part = (indices: number[], colour: string, turf = false): Mesh => {
+    const drawn = rampMesh(terrace);
+    const { positions } = drawn;
+    const part = (indices: number[], colour: string, turf: boolean): Mesh => {
       const mesh = new Mesh(`terrace-${roomId}`, this.scene);
       const data = new VertexData();
       data.positions = positions;
@@ -990,7 +990,7 @@ export class RoomScene {
       mesh.material = material;
       return mesh;
     };
-    return [part(topIndices, colourOf, true), part(sideIndices, "#7da35c")];
+    return rampParts(terrace, drawn).map(({ indices, colour, turf }) => part(indices, colour, turf));
   }
 
   /** One step of a terrace: a block of paving on a dark edge, each step a shade apart from the next so they read as steps. */

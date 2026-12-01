@@ -45,6 +45,18 @@ public sealed class ChunkViewsTests
     }
 
     [Test]
+    public void ATerracesSurface_IsSentToTheBrowser()
+    {
+        var peak = new RoomDefinition("peak", "Peak", 20, 20, new Position(0, 0), 10)
+        {
+            Place = new WorldPlace(0, 0),
+            Terraces = [new RoomTerrace(1, -2, 8, 6, 9, Slope: "north", Base: 3, Surface: "mountain")],
+        };
+
+        Assert.That(ChunkViews.Of([peak]).Single().Terraces!.Single().Surface, Is.EqualTo("mountain"));
+    }
+
+    [Test]
     public void EveryPlacedRoom_IsDrawnAtItsWorldSpot_WithItsDoorsNamed_AndARoomOffTheMapIsLeftOut()
     {
         var west = new RoomDefinition("west", "West", 20, 20, new Position(0, 0), 10) { Place = new WorldPlace(0, 0) }

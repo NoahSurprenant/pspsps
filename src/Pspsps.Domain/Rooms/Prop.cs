@@ -262,6 +262,11 @@ public static class PropKinds
     public const string PeaksTrailSign = "peaks-trail-sign";
     public const string PeaksTubes = "peaks-tubes";
     public const string PeaksCrag = "peaks-crag";
+    public const string Peaks2Outcrop = "peaks2-outcrop";
+    public const string Peaks2Ledge = "peaks2-ledge";
+    public const string Peaks2Boulder = "peaks2-boulder";
+    public const string Peaks2Scree = "peaks2-scree";
+    public const string Peaks2TrackFlag = "peaks2-track-flag";
     public const string FortWall = "fort-wall";
     public const string FortWallArch = "fort-wall-arch";
     public const string FortTowerRed = "fort-tower-red";
@@ -352,6 +357,7 @@ public static class PropKinds
         CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock,
         TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
+        Peaks2Outcrop, Peaks2Ledge, Peaks2Boulder, Peaks2Scree, Peaks2TrackFlag,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,

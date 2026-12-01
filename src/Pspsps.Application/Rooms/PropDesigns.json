@@ -62967,5 +62967,535 @@
         "colour": "#e0a04a"
       }
     ]
+  },
+  {
+    "kind": "peaks2-outcrop",
+    "size": 2.4,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 1.5,
+        "height": 2.5,
+        "at": [
+          -0.15,
+          1.43,
+          0.45
+        ],
+        "colour": "#8d8f94",
+        "top": 1.05,
+        "sides": 6,
+        "turn": [
+          0.14,
+          0.2,
+          0.08
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 1.3,
+        "height": 2,
+        "at": [
+          0.8,
+          1.19,
+          0.2
+        ],
+        "colour": "#7b7d84",
+        "top": 0.91,
+        "sides": 6,
+        "turn": [
+          0.1,
+          0.9,
+          -0.18
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 1.2,
+        "height": 1.7,
+        "at": [
+          -1.05,
+          1.04,
+          0.2
+        ],
+        "colour": "#9a9ca2",
+        "top": 0.84,
+        "sides": 6,
+        "turn": [
+          0.1,
+          0.4,
+          0.2
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 1,
+        "height": 1.3,
+        "at": [
+          0.3,
+          0.81,
+          -0.45
+        ],
+        "colour": "#a7a9ad",
+        "top": 0.7,
+        "sides": 6,
+        "turn": [
+          0.2,
+          1.2,
+          -0.05
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.9,
+        "height": 0.9,
+        "at": [
+          -0.6,
+          0.6,
+          -0.55
+        ],
+        "colour": "#7b7d84",
+        "top": 0.63,
+        "sides": 6,
+        "turn": [
+          0.15,
+          0.1,
+          0.12
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.8,
+        "height": 0.7,
+        "at": [
+          1.35,
+          0.52,
+          -0.35
+        ],
+        "colour": "#8d8f94",
+        "top": 0.56,
+        "sides": 6,
+        "turn": [
+          0.1,
+          0.7,
+          -0.25
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.7,
+        "height": 0.55,
+        "at": [
+          -1.55,
+          0.43,
+          -0.35
+        ],
+        "colour": "#a7a9ad",
+        "top": 0.49,
+        "sides": 6,
+        "turn": [
+          0.1,
+          1.5,
+          0.22
+        ]
+      },
+      {
+        "shape": "ball",
+        "diameter": 1.35,
+        "height": 0.55,
+        "at": [
+          -0.15,
+          2.5,
+          0.65
+        ],
+        "colour": "#7aad5a"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.75,
+        "height": 0.35,
+        "at": [
+          0.95,
+          2,
+          0.35
+        ],
+        "colour": "#7aad5a"
+      }
+    ]
+  },
+  {
+    "kind": "peaks2-ledge",
+    "size": 2.2,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 1.4,
+        "height": 0.75,
+        "at": [
+          -0.75,
+          0.45,
+          0.35
+        ],
+        "colour": "#7b7d84",
+        "top": 0.98,
+        "sides": 6,
+        "turn": [
+          0,
+          0.3,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 1.3,
+        "height": 0.8,
+        "at": [
+          0.75,
+          0.47,
+          0.4
+        ],
+        "colour": "#8d8f94",
+        "top": 0.91,
+        "sides": 6,
+        "turn": [
+          0,
+          1.1,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.9,
+        "height": 0.55,
+        "at": [
+          0.05,
+          0.35,
+          0
+        ],
+        "colour": "#9a9ca2",
+        "top": 0.8,
+        "sides": 6,
+        "turn": [
+          0,
+          0.7,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 3,
+        "height": 0.28,
+        "depth": 1.4,
+        "at": [
+          0,
+          0.76,
+          0.05
+        ],
+        "colour": "#a7a9ad",
+        "turn": [
+          0,
+          0.05,
+          0
+        ]
+      },
+      {
+        "shape": "ball",
+        "diameter": 2.5,
+        "height": 0.4,
+        "at": [
+          -0.15,
+          0.95,
+          0.25
+        ],
+        "colour": "#7aad5a"
+      },
+      {
+        "shape": "ball",
+        "diameter": 1.2,
+        "height": 0.35,
+        "at": [
+          0.9,
+          0.97,
+          0.05
+        ],
+        "colour": "#8cc06a"
+      }
+    ]
+  },
+  {
+    "kind": "peaks2-boulder",
+    "size": 1.6,
+    "parts": [
+      {
+        "shape": "ball",
+        "diameter": 1.5,
+        "height": 1.2,
+        "at": [
+          -0.25,
+          0.68,
+          0.35
+        ],
+        "colour": "#8d8f94"
+      },
+      {
+        "shape": "ball",
+        "diameter": 1,
+        "height": 0.85,
+        "at": [
+          0.75,
+          0.48,
+          -0.05
+        ],
+        "colour": "#9a9ca2"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.75,
+        "height": 0.6,
+        "at": [
+          -0.55,
+          0.36,
+          -0.5
+        ],
+        "colour": "#7b7d84"
+      }
+    ]
+  },
+  {
+    "kind": "peaks2-scree",
+    "size": 2,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 0.55,
+        "height": 0.2,
+        "at": [
+          0,
+          0.87,
+          0.9
+        ],
+        "colour": "#8d8f94",
+        "top": 0.33,
+        "sides": 6,
+        "turn": [
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.4,
+        "height": 0.2,
+        "at": [
+          -0.8,
+          0.57,
+          0.55
+        ],
+        "colour": "#7b7d84",
+        "top": 0.24,
+        "sides": 6,
+        "turn": [
+          0,
+          0.7,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.5,
+        "height": 0.2,
+        "at": [
+          0.75,
+          0.44,
+          0.4
+        ],
+        "colour": "#9a9ca2",
+        "top": 0.3,
+        "sides": 6,
+        "turn": [
+          0,
+          1.4,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.35,
+        "height": 0.2,
+        "at": [
+          -0.2,
+          0.23,
+          0.15
+        ],
+        "colour": "#a7a9ad",
+        "top": 0.21,
+        "sides": 6,
+        "turn": [
+          0,
+          2.1,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.4,
+        "height": 0.2,
+        "at": [
+          1.35,
+          0.1,
+          -0.1
+        ],
+        "colour": "#7b7d84",
+        "top": 0.24,
+        "sides": 6,
+        "turn": [
+          0,
+          2.8,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.45,
+        "height": 0.2,
+        "at": [
+          -1.3,
+          0.1,
+          -0.05
+        ],
+        "colour": "#9a9ca2",
+        "top": 0.27,
+        "sides": 6,
+        "turn": [
+          0,
+          3.5,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.55,
+        "height": 0.2,
+        "at": [
+          0.35,
+          0.1,
+          -0.35
+        ],
+        "colour": "#8d8f94",
+        "top": 0.33,
+        "sides": 6,
+        "turn": [
+          0,
+          4.2,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.35,
+        "height": 0.2,
+        "at": [
+          -0.6,
+          0.1,
+          -0.5
+        ],
+        "colour": "#a7a9ad",
+        "top": 0.21,
+        "sides": 6,
+        "turn": [
+          0,
+          4.9,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.3,
+        "height": 0.2,
+        "at": [
+          0.95,
+          1.08,
+          1.15
+        ],
+        "colour": "#9a9ca2",
+        "top": 0.18,
+        "sides": 6,
+        "turn": [
+          0,
+          5.6,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.4,
+        "height": 0.2,
+        "at": [
+          -0.75,
+          1.25,
+          1.35
+        ],
+        "colour": "#7b7d84",
+        "top": 0.24,
+        "sides": 6,
+        "turn": [
+          0,
+          6.3,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "peaks2-track-flag",
+    "size": 0.6,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 0.09,
+        "height": 1.4,
+        "at": [
+          -0.15,
+          0.7,
+          0
+        ],
+        "colour": "#7a5a44",
+        "sides": 8
+      },
+      {
+        "shape": "box",
+        "width": 0.38,
+        "height": 0.22,
+        "depth": 0.05,
+        "at": [
+          0.08,
+          1.27,
+          0
+        ],
+        "colour": "#d9453b"
+      },
+      {
+        "shape": "box",
+        "width": 0.14,
+        "height": 0.12,
+        "depth": 0.05,
+        "at": [
+          0.32,
+          1.27,
+          0
+        ],
+        "colour": "#d9453b"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.14,
+        "at": [
+          -0.15,
+          1.44,
+          0
+        ],
+        "colour": "#f2c22e"
+      }
+    ]
   }
 ]

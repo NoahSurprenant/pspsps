@@ -72,6 +72,28 @@ public sealed class RoomTerraceTests
         Assert.That(RoomTerrace.Problems(Room(new RoomTerrace(0, 0, 8, 6, 0.5, Slope: "up"))), Is.EqualTo(new[] { "r/terrace 1: slopes toward up, which is not west, east, north or south." }));
 
     [Test]
+    public void AMountainSurfaceOnARamp_IsFineAndIsKeptThroughTheLayout()
+    {
+        var room = Room(new RoomTerrace(0, 0, 8, 6, 9, Slope: "north", Base: 3, Surface: "mountain"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomTerrace.Problems(room), Is.Empty);
+            Assert.That(RoomLayout.Of(room).ToDefinition("r").Terraces[0].Surface, Is.EqualTo("mountain"));
+        });
+    }
+
+    [Test]
+    public void AnUnknownSurface_IsNamedAsAProblem() =>
+        Assert.That(RoomTerrace.Problems(Room(new RoomTerrace(0, 0, 8, 6, 2, Slope: "north", Surface: "lava"))),
+            Is.EqualTo(new[] { "r/terrace 1: has the surface lava, which is not mountain." }));
+
+    [Test]
+    public void ASurfaceOnSteps_IsNamedAsAProblem() =>
+        Assert.That(RoomTerrace.Problems(Room(new RoomTerrace(0, 0, 8, 6, 0.5, Surface: "mountain"))),
+            Is.EqualTo(new[] { "r/terrace 1: has a surface but no slope to carry it." }));
+
+    [Test]
     public void ARoomOffTheWorldMap_CannotHaveATerrace() =>
         Assert.That(RoomTerrace.Problems(Room(new RoomTerrace(0, 0, 8, 6, 0.5)) with { Place = null }), Is.EqualTo(new[] { "r/terrace 1: is in a room with no place on the world map." }));
 
