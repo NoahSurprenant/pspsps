@@ -128,6 +128,47 @@ public static class PropKinds
     public const string FieldVolleyballNet = "field-volleyball-net";
     public const string FieldGoldFish = "field-gold-fish";
     public const string FieldPicnic = "field-picnic";
+    public const string Cafe2Sofa = "cafe2-sofa";
+    public const string Cafe2Armchair = "cafe2-armchair";
+    public const string Cafe2CoffeeTable = "cafe2-coffee-table";
+    public const string Cafe2ServiceBar = "cafe2-service-bar";
+    public const string Cafe2JuiceBar = "cafe2-juice-bar";
+    public const string Cafe2Stools = "cafe2-stools";
+    public const string Cafe2FruitTable = "cafe2-fruit-table";
+    public const string Cafe2PottedTree = "cafe2-potted-tree";
+    public const string Cafe2SackTrolley = "cafe2-sack-trolley";
+    public const string Dock2Speedboat = "dock2-speedboat";
+    public const string Dock2Pile = "dock2-pile";
+    public const string Dock2LanternRock = "dock2-lantern-rock";
+    public const string Dock2TubeStack = "dock2-tube-stack";
+    public const string Dock2SurfSign = "dock2-surf-sign";
+    public const string Dock2PicnicTable = "dock2-picnic-table";
+    public const string Dock2Bench = "dock2-bench";
+    public const string Dock2Pine = "dock2-pine";
+    public const string Dock2ArrowSign = "dock2-arrow-sign";
+    public const string Dock2Boulder = "dock2-boulder";
+    public const string Dock2Fountain = "dock2-fountain";
+    public const string Dock2LifeRing = "dock2-life-ring";
+    public const string Books2Press = "books2-press";
+    public const string Books2EditorDesk = "books2-editor-desk";
+    public const string Books2ReceptionDesk = "books2-reception-desk";
+    public const string Books2Bookcase = "books2-bookcase";
+    public const string Books2ComputerDesk = "books2-computer-desk";
+    public const string Books2Sofa = "books2-sofa";
+    public const string Books2NoticeBoard = "books2-notice-board";
+    public const string Books2FilingCabinet = "books2-filing-cabinet";
+    public const string Books2GameTable = "books2-game-table";
+    public const string Books2Stool = "books2-stool";
+    public const string Books2Post = "books2-post";
+    public const string Books2CoatRack = "books2-coat-rack";
+    public const string Books2SideTable = "books2-side-table";
+    public const string Forest2FallCrag = "forest2-fall-crag";
+    public const string Forest2CaveCrag = "forest2-cave-crag";
+    public const string Forest2MossyLog = "forest2-mossy-log";
+    public const string Forest2Stump = "forest2-stump";
+    public const string Forest2Boulder = "forest2-boulder";
+    public const string Forest2Fern = "forest2-fern";
+    public const string Forest2WestSign = "forest2-west-sign";
     public const string CourtyardCatStatue = "courtyard-cat-statue";
     public const string CourtyardRockGarden = "courtyard-rock-garden";
     public const string CourtyardPine = "courtyard-pine";
@@ -247,6 +288,11 @@ public static class PropKinds
         FieldCone, FieldSignpost,
         FieldBoulder, FieldTent, FieldTentBlue, FieldFence, FieldHedge, FieldFlowers, FieldMushrooms, FieldHayBale, FieldFlagPole, FieldPalisade, FieldStoneWall,
         FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais, FieldVolleyballNet, FieldGoldFish, FieldPicnic,
+        Cafe2Sofa, Cafe2Armchair, Cafe2CoffeeTable, Cafe2ServiceBar, Cafe2JuiceBar, Cafe2Stools, Cafe2FruitTable, Cafe2PottedTree, Cafe2SackTrolley,
+        Dock2Speedboat, Dock2Pile, Dock2LanternRock, Dock2TubeStack, Dock2SurfSign, Dock2PicnicTable, Dock2Bench, Dock2Pine, Dock2ArrowSign, Dock2Boulder, Dock2Fountain, Dock2LifeRing,
+        Books2Press, Books2EditorDesk, Books2ReceptionDesk, Books2Bookcase, Books2ComputerDesk, Books2Sofa, Books2NoticeBoard,
+        Books2FilingCabinet, Books2GameTable, Books2Stool, Books2Post, Books2CoatRack, Books2SideTable,
+        Forest2FallCrag, Forest2CaveCrag, Forest2MossyLog, Forest2Stump, Forest2Boulder, Forest2Fern, Forest2WestSign,
         CourtyardCatStatue, CourtyardRockGarden, CourtyardPine, CourtyardStoneLantern,
         PizzaBooth, PizzaKitchenRange, PizzaConveyor, PizzaCounter, PizzaStage, PizzaTankOven, PizzaHostStand, PizzaGreenTable, PizzaSaladBar,
         PetShopAdoptStand, PetShopTreatTower, PetShopGrotto, PetShopFoodMachine, PetShopWagon, PetShopStoneArch, PetShopBigBed,
