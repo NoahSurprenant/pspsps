@@ -58568,241 +58568,241 @@
       },
       {
         "shape": "box",
-        "width": 0.16,
+        "width": 0.14,
         "height": 1.55,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          -0.58,
+          -0.57,
           0.775,
-          -1.555
+          -1.54
         ],
         "colour": "#b9c6d6"
       },
       {
         "shape": "box",
-        "width": 0.18,
+        "width": 0.16,
         "height": 0.08,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          -0.58,
+          -0.57,
           1.59,
-          -1.555
+          -1.54
         ],
         "colour": "#8fa9bd"
       },
       {
         "shape": "box",
-        "width": 0.16,
+        "width": 0.14,
         "height": 2.35,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          -0.58,
+          -0.57,
           1.175,
-          -0.775
+          -0.78
         ],
         "colour": "#b9c6d6"
       },
       {
         "shape": "box",
-        "width": 0.18,
+        "width": 0.16,
         "height": 0.08,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          -0.58,
+          -0.57,
           2.39,
-          -0.775
+          -0.78
         ],
         "colour": "#8fa9bd"
       },
       {
         "shape": "box",
-        "width": 0.16,
+        "width": 0.14,
         "height": 3.15,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          -0.58,
+          -0.57,
           1.575,
-          0.005
+          -0.02
         ],
         "colour": "#b9c6d6"
       },
       {
         "shape": "box",
-        "width": 0.18,
+        "width": 0.16,
         "height": 0.08,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          -0.58,
+          -0.57,
           3.19,
-          0.005
+          -0.02
         ],
         "colour": "#8fa9bd"
       },
       {
         "shape": "box",
-        "width": 0.16,
+        "width": 0.14,
         "height": 3.95,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          -0.58,
+          -0.57,
           1.975,
-          0.785
+          0.74
         ],
         "colour": "#b9c6d6"
       },
       {
         "shape": "box",
-        "width": 0.18,
+        "width": 0.16,
         "height": 0.08,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          -0.58,
+          -0.57,
           3.99,
-          0.785
+          0.74
         ],
         "colour": "#8fa9bd"
       },
       {
         "shape": "box",
-        "width": 0.16,
+        "width": 0.14,
         "height": 3.96,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          -0.58,
+          -0.57,
           1.98,
-          1.565
+          1.5
         ],
         "colour": "#b9c6d6"
       },
       {
         "shape": "box",
-        "width": 0.18,
+        "width": 0.16,
         "height": 0.08,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          -0.58,
+          -0.57,
           4,
-          1.565
+          1.5
         ],
         "colour": "#8fa9bd"
       },
       {
         "shape": "box",
-        "width": 0.16,
+        "width": 0.14,
         "height": 1.55,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          0.58,
+          0.57,
           0.775,
-          -1.555
+          -1.54
         ],
         "colour": "#b9c6d6"
       },
       {
         "shape": "box",
-        "width": 0.18,
+        "width": 0.16,
         "height": 0.08,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          0.58,
+          0.57,
           1.59,
-          -1.555
+          -1.54
         ],
         "colour": "#8fa9bd"
       },
       {
         "shape": "box",
-        "width": 0.16,
+        "width": 0.14,
         "height": 2.35,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          0.58,
+          0.57,
           1.175,
-          -0.775
+          -0.78
         ],
         "colour": "#b9c6d6"
       },
       {
         "shape": "box",
-        "width": 0.18,
+        "width": 0.16,
         "height": 0.08,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          0.58,
+          0.57,
           2.39,
-          -0.775
+          -0.78
         ],
         "colour": "#8fa9bd"
       },
       {
         "shape": "box",
-        "width": 0.16,
+        "width": 0.14,
         "height": 3.15,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          0.58,
+          0.57,
           1.575,
-          0.005
+          -0.02
         ],
         "colour": "#b9c6d6"
       },
       {
         "shape": "box",
-        "width": 0.18,
+        "width": 0.16,
         "height": 0.08,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          0.58,
+          0.57,
           3.19,
-          0.005
+          -0.02
         ],
         "colour": "#8fa9bd"
       },
       {
         "shape": "box",
-        "width": 0.16,
+        "width": 0.14,
         "height": 3.95,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          0.58,
+          0.57,
           1.975,
-          0.785
+          0.74
         ],
         "colour": "#b9c6d6"
       },
       {
         "shape": "box",
-        "width": 0.18,
+        "width": 0.16,
         "height": 0.08,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          0.58,
+          0.57,
           3.99,
-          0.785
+          0.74
         ],
         "colour": "#8fa9bd"
       },
       {
         "shape": "box",
-        "width": 0.16,
+        "width": 0.14,
         "height": 3.96,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          0.58,
+          0.57,
           1.98,
-          1.565
+          1.5
         ],
         "colour": "#b9c6d6"
       },
       {
         "shape": "box",
-        "width": 0.18,
+        "width": 0.16,
         "height": 0.08,
-        "depth": 0.76,
+        "depth": 0.74,
         "at": [
-          0.58,
+          0.57,
           4,
-          1.565
+          1.5
         ],
         "colour": "#8fa9bd"
       },
