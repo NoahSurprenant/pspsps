@@ -64,7 +64,8 @@ public sealed class BeachRoomTests
         {
             Assert.That(Backdrop.Count(part => part.Colour is "#a77c4f" or "#c9a06a" && part.At[0] > 14 && Math.Abs(part.At[2] - 5) < 1e-6), Is.EqualTo(7), "the planks");
             Assert.That(Backdrop.Count(part => part.Colour == "#7a5a44" && part.At[0] > 14 && (Math.Abs(part.At[2] - 3.3) < 1e-6 || Math.Abs(part.At[2] - 6.7) < 1e-6)), Is.EqualTo(8), "the posts");
-            Assert.That(Backdrop.Where(part => part.At[2] > 8), Is.Empty);
+            // Only the sea reaches north: anything else of ours there is the Scratching Peaks' ground.
+            Assert.That(Backdrop.Where(part => part.At[2] > 8 && part.Colour != "#28a2d1"), Is.Empty);
             Assert.That(BackdropClearance.LowPartsOverTheFloor("beach", Layout, Backdrop), Is.Empty);
         });
     }
@@ -77,10 +78,7 @@ public sealed class BeachRoomTests
 
         Assert.Multiple(() =>
         {
-            foreach (var water in Waters)
-            {
-                Assert.That(text, Does.Contain(water));
-            }
+            Assert.That(text, Does.Contain("#d7f1f7").And.Contain("#4fb3d9"));
 
             // Any other colour that is more blue than red would be a fourth water.
             var blues = System.Text.RegularExpressions.Regex.Matches(text, "#[0-9a-f]{6}").Select(m => m.Value)
