@@ -137,23 +137,50 @@ describe("a mountain ramp", () => {
   /** Every value from one end to the other, a step apart, with both ends. */
   const steps = (from: number, to: number, step: number): number[] => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
 
-  it("has no relief on any of its edges, and none at all where it rises less than a metre", () => {
+  it("keeps today's height on every edge it shares with a neighbour, and on the summit north of the crest", () => {
     const edges = [
-      ...steps(-17, 17, 0.5).flatMap((x) => [{ x, z: -14 }, { x, z: -2 }]),
+      ...steps(-17, 17, 0.5).map((x) => ({ x, z: -14 })),
       ...steps(-14, -2, 0.5).flatMap((z) => [{ x: -17, z }, { x: 17, z }]),
     ];
     expect(Math.max(...edges.map((spot) => Math.abs(relief(side, spot))))).toBeCloseTo(0, 9);
-    const top = steps(-17, 17, 0.5).flatMap((x) => steps(-2, 14, 0.5).map((z) => relief(summit, { x, z })));
-    expect(top.every((value) => value === 0)).toBe(true);
+    const upper = steps(-17, 17, 0.5).flatMap((x) => [...steps(0.5, 14, 0.5).map((z) => relief(summit, { x, z })), ...(Math.abs(x) === 17 ? steps(-2, 14, 0.5).map((z) => relief(summit, { x, z })) : [])]);
+    expect(Math.max(...upper.map(Math.abs))).toBeCloseTo(0, 9);
     expect(rampHeight(summit, { x: 0, z: 6 })).toBeCloseTo(11.95, 6);
+  });
+
+  it("dips along the crest, a little on the ridges and deeply in the gullies, the same from both sides of the seam", () => {
+    const drop = (x: number): number => 11.9 - rampHeight(side, { x, z: -2 });
+
+    for (const x of [0, 10, -10]) {
+      expect(drop(x)).toBeCloseTo(0.9 * 0.35, 6);
+    }
+    for (const x of [5, -5]) {
+      expect(drop(x)).toBeCloseTo(0.9, 6);
+    }
+    for (const x of steps(-17, 17, 0.1)) {
+      expect(rampHeight(summit, { x, z: -2 })).toBeCloseTo(rampHeight(side, { x, z: -2 }), 6);
+    }
+    // It fades northward into the summit over 2.5 m, and cats there stand in the dip.
+    expect(relief(summit, { x: 5, z: -0.75 })).toBeCloseTo(-0.45, 6);
+    expect(groundHeight([side, summit], { x: 5, z: -2 })).toBeCloseTo(11, 6);
+  });
+
+  it("draws no wall standing proud of the dipped crest", () => {
+    for (const terrace of [side, summit]) {
+      const { positions, sideIndices } = rampMesh(terrace);
+      for (const i of sideIndices) {
+        const [x, y, z] = positions.slice(i * 3, i * 3 + 3) as [number, number, number];
+        expect(y).toBeLessThanOrEqual(rampHeight(terrace, { x, z }) + 1e-6);
+      }
+    }
   });
 
   it("stands well proud of the even slope on a ridge, with a gully far lower beside it", () => {
     const crest = rampHeight(side, { x: 0, z: -8 }) - rampHeight(plain, { x: 0, z: -8 });
     const gully = rampHeight(side, { x: 5, z: -8 }) - rampHeight(plain, { x: 5, z: -8 });
 
-    expect(crest).toBeGreaterThanOrEqual(1.5);
-    expect(crest - gully).toBeGreaterThanOrEqual(0.8);
+    expect(crest).toBeGreaterThanOrEqual(2.4);
+    expect(crest - gully).toBeGreaterThanOrEqual(1.8);
   });
 
   it("is smooth: no two spots a quarter metre apart differ in relief by more than 0.3 m", () => {
@@ -206,15 +233,35 @@ describe("a mountain ramp", () => {
     const mesh = rampMesh(side);
 
     expect(area).toBeCloseTo(34 * 12, 6);
-    expect(mesh.sideIndices).toHaveLength(24);
-    expect(mesh.topIndices).toHaveLength(136 * 48 * 6);
+    expect(new Set(mesh.sideIndices.map((i) => mesh.positions[i * 3])).size).toBeGreaterThan(2);
+  });
+
+  it("cuts the colours along straight lines through the squares, so a slanting edge never climbs in steps", () => {
+    const { positions } = rampMesh(side);
+    const earth = trianglesOf(positions, rampParts(side).find((part) => part.colour === "#c2a071")?.indices ?? []);
+    const key = ([x, , z]: Corner): string => `${x.toFixed(5)} ${z.toFixed(5)}`;
+    // The edges of the earth's outline are the ones only one earth face has.
+    const edges = new Map<string, { from: Corner; to: Corner; times: number }>();
+    for (const [a, b, c] of earth) {
+      for (const [from, to] of [[a, b], [b, c], [c, a]] as const) {
+        const name = [key(from), key(to)].sort().join("|");
+        edges.set(name, { from, to, times: (edges.get(name)?.times ?? 0) + 1 });
+      }
+    }
+    // Where the track runs clearly aslant (halfway down it swings across the slope).
+    const outline = [...edges.values()].filter(({ from, to, times }) => times === 1 && from[2] > -9.5 && from[2] < -7 && Math.abs(to[0] - from[0]) < 1);
+    const length = ({ from, to }: { from: Corner; to: Corner }): number => Math.hypot(to[0] - from[0], to[2] - from[2]);
+    const straight = outline.filter(({ from, to }) => Math.abs(to[0] - from[0]) < 1e-4 || Math.abs(to[2] - from[2]) < 1e-4);
+
+    expect(outline.length).toBeGreaterThan(20);
+    expect(straight.reduce((sum, edge) => sum + length(edge), 0) / outline.reduce((sum, edge) => sum + length(edge), 0)).toBeLessThan(0.05);
   });
 
   it("paints grass, rock and curved earth tracks, with no turf", () => {
     const parts = rampParts(side);
     const of = (colour: string) => parts.find((part) => part.colour === colour)?.indices ?? [];
 
-    for (const colour of ["#a2cf7c", "#8cc06a", "#74a656", "#8d8f94", "#7b7d84", "#c2a071"]) {
+    for (const colour of ["#a2cf7c", "#8cc06a", "#74a656", "#8d8f94", "#7b7d84", "#9a9ca2", "#c2a071"]) {
       expect(of(colour).length, colour).toBeGreaterThan(0);
     }
     expect(parts.every((part) => !part.turf)).toBe(true);
@@ -238,35 +285,20 @@ describe("a mountain ramp", () => {
   it("shades the ridges' sides: lighter where they face the western light, darker where they face away", () => {
     expect(mean(eastingOf("#a2cf7c"))).toBeLessThan(mean(eastingOf("#8cc06a")) - 0.1);
     expect(mean(eastingOf("#8cc06a"))).toBeLessThan(mean(eastingOf("#74a656")) - 0.1);
-    expect(mean(eastingOf("#8d8f94"))).toBeLessThan(mean(eastingOf("#7b7d84")) - 0.1);
   });
 
-  it("paints rock in patches, not a chequerboard", () => {
+  it("paints rock in blocks of one of three greys, not a chequerboard", () => {
     const { positions } = rampMesh(side);
-    const rocks = new Map<string, string>();
-    for (const colour of ["#8d8f94", "#7b7d84"]) {
-      const indices = rampParts(side).find((part) => part.colour === colour)?.indices ?? [];
-      trianglesOf(positions, indices).forEach(([a, b, c], face) => {
-        // The two triangles of a square are told apart by which of them leans north-west of the diagonal.
-        const x = (a[0] + b[0] + c[0]) / 3;
-        const z = (a[2] + b[2] + c[2]) / 3;
-        const [column, row] = [Math.floor((x + 17) * 2), Math.floor((z + 14) * 2)];
-        const northWest = (z + 14) * 2 - row > (x + 17) * 2 - column;
-        rocks.set(`${column},${row},${northWest},${face < 0}`, colour);
-      });
-    }
-    let neighbours = 0;
-    let changes = 0;
-    for (const [key, colour] of rocks) {
-      const [column, row, northWest] = key.split(",");
-      const next = rocks.get(`${Number(column) + 1},${row},${northWest},false`);
-      if (next) {
-        neighbours++;
-        changes += next === colour ? 0 : 1;
+    const blocks = new Map<string, Set<string>>();
+    for (const colour of ["#7b7d84", "#8d8f94", "#9a9ca2"]) {
+      for (const [a, b, c] of trianglesOf(positions, rampParts(side).find((part) => part.colour === colour)?.indices ?? [])) {
+        const block = `${Math.floor((a[0] + b[0] + c[0]) / 3 / 1.5)},${Math.floor((a[2] + b[2] + c[2]) / 3 / 1.5)}`;
+        blocks.set(block, (blocks.get(block) ?? new Set()).add(colour));
       }
     }
-    expect(neighbours).toBeGreaterThan(50);
-    expect(changes / neighbours).toBeLessThan(0.2);
+    expect(blocks.size).toBeGreaterThan(20);
+    expect([...blocks.values()].every((colours) => colours.size === 1)).toBe(true);
+    expect(new Set([...blocks.values()].flatMap((colours) => [...colours])).size).toBe(3);
   });
 
   it("hangs the summit's grass over the crest in rounded tongues, deepest down the ridges, so the edge is no straight line", () => {

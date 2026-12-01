@@ -1,4 +1,4 @@
-import { along, isMountainside, mountainColours, mountainTop, surfaceHeight, type MountainClass } from "./mountain";
+import { along, edgeSpots, isShaped, mountainColours, mountainTop, surfaceHeight, type MountainClass } from "./mountain";
 import type { TerraceView } from "./types";
 
 export { relief } from "./mountain";
@@ -68,7 +68,7 @@ export function rampHeight(terrace: TerraceView, spot: Spot): number {
   if (!terrace.slope || Math.abs(dx) > terrace.width / 2 || Math.abs(dz) > terrace.depth / 2) {
     return 0;
   }
-  return isMountainside(terrace) ? surfaceHeight(terrace, spot, evenSlope(terrace)) : evenSlope(terrace)(spot);
+  return isShaped(terrace) ? surfaceHeight(terrace, spot, evenSlope(terrace)) : evenSlope(terrace)(spot);
 }
 
 /** The height of a ramp's even slope at a spot, before any shaping. */
@@ -102,7 +102,7 @@ export function rampMesh(terrace: TerraceView): RampMesh {
     into.push(first, first + 1, first + 2, first, first + 2, first + 3);
   };
   let classes: RampMesh["classes"];
-  if (isMountainside(terrace)) {
+  if (isShaped(terrace)) {
     classes = {};
     for (const face of mountainTop(terrace, evenSlope(terrace))) {
       const first = positions.length / 3;
@@ -115,11 +115,18 @@ export function rampMesh(terrace: TerraceView): RampMesh {
   } else {
     quad(topIndices, at(x0, z0), at(x0, z1), at(x1, z1), at(x1, z0));
   }
-  // The sides follow the edges, where a mountainside is no higher than the even slope.
-  quad(sideIndices, down(x0, z0), at(x0, z0), at(x1, z0), down(x1, z0));
-  quad(sideIndices, down(x1, z1), at(x1, z1), at(x0, z1), down(x0, z1));
-  quad(sideIndices, down(x0, z1), at(x0, z1), at(x0, z0), down(x0, z0));
-  quad(sideIndices, down(x1, z0), at(x1, z0), at(x1, z1), down(x1, z1));
+  // Each side runs along its edge from corner to corner, square by square on a mountain, whose crest dips.
+  const side = (from: Spot, to: Spot): void => {
+    const spots = isShaped(terrace) ? edgeSpots(terrace, from, to) : [from, to];
+    spots.slice(1).forEach((next, i) => {
+      const spot = spots[i] ?? from;
+      quad(sideIndices, down(spot.x, spot.z), at(spot.x, spot.z), at(next.x, next.z), down(next.x, next.z));
+    });
+  };
+  side({ x: x0, z: z0 }, { x: x1, z: z0 });
+  side({ x: x1, z: z1 }, { x: x0, z: z1 });
+  side({ x: x0, z: z1 }, { x: x0, z: z0 });
+  side({ x: x1, z: z0 }, { x: x1, z: z1 });
   return { positions, topIndices, sideIndices, classes };
 }
 
