@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DoorWalks, doorAt, hasDoorway, pathEdge } from "./doors";
+import { DoorWalks, cave, doorAt, hasDoorway, pathEdge, setCaves } from "./doors";
 import type { DoorView } from "./types";
 
 const cafe: DoorView = { id: "cafe", x: 7, z: 7, radius: 0.8, toRoomId: "cafe", toRoomName: "Cat Café" };
@@ -11,6 +11,25 @@ describe("doorAt", () => {
     expect(doorAt([cafe], 7.6, 7.6)).toBeUndefined();
     expect(doorAt([cafe], 0, 4)).toBeUndefined();
     expect(doorAt([], 7, 7)).toBeUndefined();
+  });
+});
+
+describe("caves", () => {
+  it("marks the rooms that are caves, and clears them again", () => {
+    setCaves(["hollow"]);
+    expect(cave("hollow")).toBe(true);
+    expect(cave("cafe")).toBe(false);
+    setCaves([]);
+    expect(cave("hollow")).toBe(false);
+  });
+
+  it("keeps a north door's doorway in a cave", () => {
+    setCaves(["hollow"]);
+    try {
+      expect(hasDoorway({ z: 6, edge: "north" }, 12, "hollow")).toBe(true);
+    } finally {
+      setCaves([]);
+    }
   });
 });
 

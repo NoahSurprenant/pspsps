@@ -26,13 +26,13 @@ import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, openView, roomPitch, startingZoom, zoomRadius } from "./view";
 import { wildlife } from "./wildlife";
-import { isCycling, liveParts } from "./liveParts";
+import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit } from "./cat";
-import { hasDoorway, openLandscape, pathEdge } from "./doors";
+import { cave, hasDoorway, openLandscape, pathEdge } from "./doors";
 import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
-import { rampMesh, slabs, type Slab } from "./terraces";
+import { rampMesh, rampParts, slabs, type Slab } from "./terraces";
 import { lazily } from "./lazy";
 import { appLog } from "./telemetry";
 import { lookOf } from "./looks";
@@ -125,6 +125,10 @@ export class RoomScene {
   private readonly doorLabels: { label: TextBlock; spot: Vector3; length: number }[] = [];
   private roomEntered: ((chunk: ChunkView) => void) | undefined;
   private decor: Mesh | undefined;
+  // The props' parts that step through colours (a fountain's water), drawn apart from the decor, and how long the room
+  // has shown: a redraw goes on from the colour showing.
+  private decorLights: Cycling | undefined;
+  private decorSeconds = 0;
   private activities = new RoomActivities();
   private activityClicked: (prop: PropView) => void = () => {};
   private props: PropView[] = [];
@@ -243,9 +247,9 @@ export class RoomScene {
   }
 
   /** The nearest furniture or floor along the ray (not the wall, which is in the same mesh): the spot on the floor under it. */
-  private editTap(hits: PickingInfo[], floors: ReadonlySet<AbstractMesh>, decor: AbstractMesh | undefined): void {
+  private editTap(hits: PickingInfo[], floors: ReadonlySet<AbstractMesh>, decor: readonly (AbstractMesh | undefined)[]): void {
     const onFurniture = (point: Vector3) => this.props.some((p) => Math.hypot(point.x - p.x, point.z - p.z) <= p.radius);
-    const spot = hits.map((pick) => (pick.pickedMesh && floors.has(pick.pickedMesh)) || (pick.pickedMesh === decor && pick.pickedPoint && onFurniture(pick.pickedPoint))
+    const spot = hits.map((pick) => (pick.pickedMesh && floors.has(pick.pickedMesh)) || (pick.pickedMesh && decor.includes(pick.pickedMesh) && pick.pickedPoint && onFurniture(pick.pickedPoint))
       ? pick.pickedPoint
       : null).find((point) => point);
     if (spot) {
@@ -353,6 +357,8 @@ export class RoomScene {
     this.activities = new RoomActivities();
     this.props = chunks.flatMap((chunk) => chunk.props);
     this.decor = undefined;
+    this.decorLights = undefined;
+    this.decorSeconds = 0;
     this.ice = chunks.find((chunk) => chunk.props.some((prop) => prop.kind === "ice-patch"));
     this.ballMesh = undefined;
     this.ball = undefined;
@@ -368,7 +374,8 @@ export class RoomScene {
     // stands in front of the door it walks to.
     this.tap = (picks, outside) => {
       const hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
-      const decor = this.decor;
+      // The still furniture and its changing parts.
+      const decor: (AbstractMesh | undefined)[] = [this.decor, ...(this.decorLights?.meshes ?? [])];
       if (this.editing) {
         this.editTap(hits, floors, decor);
         return;
@@ -377,7 +384,7 @@ export class RoomScene {
       const catId = catIds.find((id) => id !== undefined && id !== this.playerId);
       const ownCat = this.playerId !== undefined && catIds.includes(this.playerId) ? this.playerId : undefined;
       const door = hits.map((pick) => (pick.pickedMesh ? doors.get(pick.pickedMesh) : undefined)).find((d) => d);
-      const onProps = hits.filter((pick) => decor && pick.pickedMesh === decor && pick.pickedPoint);
+      const onProps = hits.filter((pick) => pick.pickedMesh && decor.includes(pick.pickedMesh) && pick.pickedPoint);
       const ground = hits.find((pick) => pick.pickedMesh && floors.has(pick.pickedMesh))?.pickedPoint;
       // The stand, tapped, or the floor it stands on (it is small, to tap on a phone).
       const pickedProp = [...onProps.map((pick) => pick.pickedPoint), ground]
@@ -433,6 +440,8 @@ export class RoomScene {
       for (const animate of animations) {
         animate(seconds);
       }
+      this.decorSeconds += seconds;
+      this.decorLights?.step(seconds);
       aim();
       // The sky of the room the cat is in.
       const cat = world && this.playerId !== undefined ? this.positionOf(this.playerId) : undefined;
@@ -489,7 +498,7 @@ export class RoomScene {
     this.drawGrounds(chunk, look, world, drawn.baseGround);
     // The back wall, outlined like the props (and with them), its front painted: a plane just in front of it (the
     // doorways stand in front of that).
-    const wallStands = !openLandscape(chunk.roomId) && !onAnotherRoom(world, chunk, cx, cz + depth / 2 + 0.15) && !chunk.paths?.some((path) => path.z > depth / 2);
+    const wallStands = !openLandscape(chunk.roomId) && !cave(chunk.roomId) && !onAnotherRoom(world, chunk, cx, cz + depth / 2 + 0.15) && !chunk.paths?.some((path) => path.z > depth / 2);
     if (look.paintWall && wallStands) {
       const front = CreatePlane("back-wall-front", { width, height: wallHeight }, this.scene);
       front.position.set(cx, wallHeight / 2, cz + depth / 2 - 0.01);
@@ -717,7 +726,12 @@ export class RoomScene {
       const lift = this.chunks ? worldHeight(this.chunks, prop) : 0;
       return propParts(prop, this.activities.stage(prop)).map((part) => lift === 0 ? part : { ...part, at: [part.at[0], part.at[1] + lift, part.at[2]] as [number, number, number] });
     });
-    this.decor = buildParts(this.scene, "decor", [...this.walls, ...parts]);
+    this.decor = buildParts(this.scene, "decor", [...this.walls, ...parts.filter((part) => !isCycling(part))]);
+    this.decorLights?.dispose();
+    this.decorLights = cycling(this.scene, "decor-lights", parts.filter(isCycling));
+    this.decorLights?.step(this.decorSeconds);
+    // A tap on moving water is a tap on its prop.
+    this.decorLights?.meshes.forEach((mesh) => (mesh.isPickable = true));
   }
 
   /** The ball (or puck) was kicked or is rolling: draws it, and has it follow the server's word. */
@@ -917,10 +931,12 @@ export class RoomScene {
     // Clear of the wall's own outline, which is drawn a little in front of it.
     const frame = CreateBox(`${name}-frame`, { width: 1.9, height: 2.7, depth: 0.04 }, this.scene);
     frame.position.set(door.x, 1.35, wall - 0.08);
-    frame.material = flat(this.scene, `${name}-frame`, ink);
+    // In a cave the doorway is a lit timber opening: there is no wall for a wooden door to hang in.
+    const lit = cave(room.roomId);
+    frame.material = flat(this.scene, `${name}-frame`, lit ? "#8a6a2c" : ink);
     const panel = CreateBox(`${name}-panel`, { width: 1.6, height: 2.5, depth: 0.04 }, this.scene);
     panel.position.set(door.x, 1.25, wall - 0.11);
-    panel.material = flat(this.scene, `${name}-panel`, "#8a5a3c");
+    panel.material = flat(this.scene, `${name}-panel`, lit ? "#f0c56e" : "#8a5a3c");
 
     // Within the doorway so the sign stays below the room bar on short screens.
     this.labelDoor(name, door.toRoomName, door.x, 2.15, wall - 0.16);
@@ -969,11 +985,11 @@ export class RoomScene {
     return oval;
   }
 
-  /** A ramp: its sloping top, painted like the ground it climbs from, and its darker sides. Both tappable as floor. */
+  /** A ramp: its sloping top, painted like the ground it climbs from, and its darker sides, or a mountain's grass, rock and earth. All tappable as floor. */
   private drawRamp(roomId: string, terrace: TerraceView): Mesh[] {
-    const { positions, topIndices, sideIndices } = rampMesh(terrace);
-    const colourOf = terrace.colour ?? "#a6d27c";
-    const part = (indices: number[], colour: string, turf = false): Mesh => {
+    const drawn = rampMesh(terrace);
+    const { positions } = drawn;
+    const part = (indices: number[], colour: string, turf: boolean): Mesh => {
       const mesh = new Mesh(`terrace-${roomId}`, this.scene);
       const data = new VertexData();
       data.positions = positions;
@@ -990,7 +1006,7 @@ export class RoomScene {
       mesh.material = material;
       return mesh;
     };
-    return [part(topIndices, colourOf, true), part(sideIndices, "#7da35c")];
+    return rampParts(terrace, drawn).map(({ indices, colour, turf }) => part(indices, colour, turf));
   }
 
   /** One step of a terrace: a block of paving on a dark edge, each step a shade apart from the next so they read as steps. */
@@ -1013,8 +1029,8 @@ export class RoomScene {
   /** The floor's dark edge, a little larger and just below it. Not renderOutline, whose pass, from far off (a narrow
    * screen backs the camera away), covered whatever lay flat on the floor, the pond. A room marked in the preview has a wide pink one, and its name. */
   private drawEdge(chunk: PlacedChunk, marked: boolean): void {
-    // Open countryside has no dark rim: its floor melts into the ground, so the room isn't a visible rectangle.
-    if (!openLandscape(chunk.roomId)) {
+    // Open countryside and caves have no dark rim: their floors melt into what is round them, so the room isn't a visible rectangle.
+    if (!openLandscape(chunk.roomId) && !cave(chunk.roomId)) {
       const rim = CreateGround("floor-edge", { width: chunk.width + 0.08, height: chunk.depth + 0.08 }, this.scene);
       rim.position.set(chunk.x, -0.01, chunk.z);
       rim.material = flat(this.scene, "floor-edge", ink);

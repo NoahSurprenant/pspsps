@@ -25,7 +25,8 @@ public sealed partial record RoomLook(
     LookPaint? Floor = null,
     LookPaint? Wall = null,
     bool? OpenLandscape = null,
-    string? Wildlife = null)
+    string? Wildlife = null,
+    bool? Cave = null)
 {
     public static readonly IReadOnlyList<string> Floors =
         ["town-square", "cafe", "shop", "garden", "pear-orchard", "riverside", "home", "planks", "tiles", "checker"];
@@ -96,6 +97,11 @@ public sealed partial record RoomLook(
             {
                 problems.AddRange(PropDesign.PartProblems(Backdrop.Parts![i]).Select(problem => $"{id}, backdrop part {i + 1}: {problem}"));
             }
+        }
+
+        if (Cave == true && OpenLandscape == true)
+        {
+            problems.Add($"{id}: a cave is indoors: it cannot be open landscape.");
         }
 
         if (Wildlife is not null && !names.Wildlife.Contains(Wildlife))

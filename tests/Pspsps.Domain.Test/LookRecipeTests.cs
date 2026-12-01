@@ -47,6 +47,38 @@ public sealed class LookRecipeTests
     }
 
     [Test]
+    public void AnEllipse_NeedsOnlyItsMiddleAndSize()
+    {
+        var steps = new[] { new PaintStep("ellipse", Colour: "main", Shade: 0.1, X: 1, Y: 2, Width: 3, Height: 1) };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(LookRecipes.Ops, Does.Contain("ellipse"));
+            Assert.That(LookRecipes.PainterProblems("pool", PaintSurfaces.Floor, steps), Is.Empty);
+            Assert.That(
+                LookRecipes.PainterProblems("pool", PaintSurfaces.Floor, [new PaintStep("ellipse", Colour: "main", X: 1, Y: 2, Height: 1)]),
+                Has.Some.Contains("step 1: its width"));
+            Assert.That(
+                LookRecipes.PainterProblems("pool", PaintSurfaces.Floor, [new PaintStep("ellipse", Colour: "main", Width: 1, Height: 1)]),
+                Has.Some.Contains("step 1: its x").And.Some.Contains("step 1: its y"));
+        });
+    }
+
+    private static IEnumerable<PaintStep> EllipsesWithMore()
+    {
+        var ellipse = new PaintStep("ellipse", Colour: "main", X: 1, Y: 2, Width: 3, Height: 1);
+        yield return ellipse with { Repeat = new PaintRepeat(1, 1) };
+        yield return ellipse with { Outline = true };
+        yield return ellipse with { Line = 0.1 };
+        yield return ellipse with { Cell = 1 };
+        yield return ellipse with { Accent = "accent" };
+    }
+
+    [TestCaseSource(nameof(EllipsesWithMore))]
+    public void AnEllipse_TakesNoRepeatOutlineLineCellOrAccent(PaintStep step) =>
+        Assert.That(LookRecipes.PainterProblems("pool", PaintSurfaces.Floor, [step]), Has.Some.Contains("step 1: an ellipse takes no"));
+
+    [Test]
     public void ARecipe_NeedsStepsButNotTooMany()
     {
         Assert.Multiple(() =>

@@ -4,6 +4,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { buildParts, type Part } from "./props";
 
@@ -36,29 +37,43 @@ export function clockText(now: Date): { time: string; day: string } {
 
 /** Draws the changing colours of a backdrop (the still parts are the caller's) and its clock faces; returns what moves them on. */
 export function liveParts(scene: Scene, parts: readonly Part[]): ((seconds: number) => void)[] {
-  return [...lights(scene, parts.filter(isCycling)), ...parts.flatMap((part) => clock(scene, part))];
+  const lights = cycling(scene, "lights", parts.filter(isCycling));
+  return [...(lights ? [lights.step] : []), ...parts.flatMap((part) => clock(scene, part))];
 }
 
-/** Every step is built once as one mesh, and only the one showing is drawn. */
-function lights(scene: Scene, parts: Part[]): ((seconds: number) => void)[] {
-  if (parts.length === 0) return [];
-  const meshes = cycleFrames(parts).flatMap((frame, index) => buildParts(scene, `lights-${index}`, frame) ?? []);
+/** Parts stepping through their colours: a mesh for each frame, one of them drawn. */
+export interface Cycling {
+  meshes: readonly Mesh[];
+  /** Moves on by <seconds>; stays on the first frame for a viewer who asks for less motion. */
+  step(seconds: number): void;
+  dispose(): void;
+}
+
+/** Every step is built once as one mesh (<name>-<frame>), and only the one showing is drawn; nothing from no parts. */
+export function cycling(scene: Scene, name: string, parts: readonly Part[]): Cycling | undefined {
+  if (parts.length === 0) return undefined;
+  const meshes = cycleFrames(parts).flatMap((frame, index) => buildParts(scene, `${name}-${index}`, frame) ?? []);
   meshes.forEach((mesh, index) => {
     mesh.isPickable = false;
     mesh.setEnabled(index === 0);
   });
-  if (globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return [];
+  const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   let elapsed = 0;
   let shown = 0;
-  return [(seconds) => {
-    elapsed += seconds;
-    const next = frameAt(elapsed, meshes.length);
-    if (next !== shown) {
-      meshes[shown]?.setEnabled(false);
-      meshes[next]?.setEnabled(true);
-      shown = next;
-    }
-  }];
+  return {
+    meshes,
+    step: (seconds) => {
+      if (still) return;
+      elapsed += seconds;
+      const next = frameAt(elapsed, meshes.length);
+      if (next !== shown) {
+        meshes[shown]?.setEnabled(false);
+        meshes[next]?.setEnabled(true);
+        shown = next;
+      }
+    },
+    dispose: () => meshes.forEach((mesh) => mesh.dispose(false, true)),
+  };
 }
 
 function clock(scene: Scene, part: Part): ((seconds: number) => void)[] {

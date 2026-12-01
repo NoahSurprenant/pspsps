@@ -77,14 +77,14 @@ public sealed class ContentDraftsTests
     /// <summary>How many parts, per room, stood over the floor lower than 2 m before this rule was checked here; new scenery adds none (rooms not listed have none).</summary>
     private static readonly Dictionary<string, int> LowPartsAlreadyThere = new()
     {
-        ["town-square"] = 22, ["dojo-courtyard"] = 27, ["dojo"] = 44, ["plaza"] = 20, ["pizza-parlor"] = 4, ["mine"] = 19, ["mine-tunnels"] = 55,
+        ["town-square"] = 22, ["dojo-courtyard"] = 27, ["dojo"] = 44, ["plaza"] = 20, ["pizza-parlor"] = 4, ["mine"] = 19,
         ["book-room"] = 2, ["pet-shop"] = 16, ["hotel"] = 2, ["dock"] = 1, ["peakside-village"] = 5, ["scratching-peaks"] = 11,
     };
 
     /// <summary>How many parts, per room, lay inside the back wall before it was checked here; new scenery adds none.</summary>
     private static readonly Dictionary<string, int> PartsInTheBackWallAlreadyThere = new()
     {
-        ["town-square"] = 10, ["dojo-courtyard"] = 8, ["dojo"] = 2, ["pizza-parlor"] = 2, ["mine"] = 14, ["mine-tunnels"] = 3, ["pet-shop"] = 2,
+        ["town-square"] = 10, ["dojo-courtyard"] = 8, ["dojo"] = 2, ["pizza-parlor"] = 2, ["mine"] = 14, ["pet-shop"] = 2,
     };
 
     private static IEnumerable<(string Id, RoomLayout Layout, IReadOnlyList<PropPart> Parts)> BackdropsOfTheRooms() =>
@@ -263,6 +263,38 @@ public sealed class ContentDraftsTests
         {
             Assert.That(mall.Layout.Props, Has.Count.LessThanOrEqualTo(24));
             Assert.That(mall.Look!.Backdrop.Parts, Has.Count.LessThanOrEqualTo(320));
+        });
+    }
+
+    [Test]
+    public void TheMallFountain_HasMovingWater()
+    {
+        var mall = Content.RoomList.Single(room => room.Id == "mall");
+        var water = PropDesignSeeder.Starting().Where(d => d.Kind == "mall3-fountain").SelectMany(d => d.Parts).Where(part => part.Cycle?.Count == 3);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(mall.Layout.Props.Count(prop => prop.Kind == "mall3-fountain"), Is.EqualTo(1));
+            Assert.That(water.Count(), Is.GreaterThanOrEqualTo(12));
+        });
+    }
+
+    [Test]
+    public void TheMall_FloorIsFurnished()
+    {
+        var props = Content.RoomList.Single(room => room.Id == "mall").Layout.Props;
+        var floor = Content.PainterList.Single(painter => painter.Id == "mall-floor").Steps;
+
+        Assert.Multiple(() =>
+        {
+            foreach (var kind in new[] { "mall3-carousel", "mall3-pastry-case", "mall3-food-counter" })
+            {
+                Assert.That(props.Count(prop => prop.Kind == kind), Is.EqualTo(1), kind);
+            }
+
+            Assert.That(props.Count(prop => prop.Kind == "mall-cafe-table" && prop.Radius >= 1.7), Is.EqualTo(3), "big tables");
+            Assert.That(floor.Any(step => step.Colour == "#2f5f5a" && step.Width >= 3.8 && step.Height >= 5.5), Is.True, "the entrance mat");
+            Assert.That(floor.Any(step => step.Colour == "#7fcfc4"), Is.True, "the third tone of the checks");
         });
     }
 
@@ -751,6 +783,21 @@ public sealed class ContentDraftsTests
     }
 
     [Test]
+    public void ScratchingPeaks_IsAMountainside_AndEveryOneOfItsNewKindsHasADesign()
+    {
+        var peaks = Content.RoomList.Single(room => room.Id == "scratching-peaks").Layout;
+        var used = peaks.Props.Select(prop => prop.Kind).Where(kind => kind.StartsWith("peaks2-", StringComparison.Ordinal)).Distinct().ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(peaks.Terraces.Select(terrace => terrace.Surface), Is.EqualTo(new[] { "mountain", "mountain" }));
+            Assert.That(used, Is.EquivalentTo(new[] { PropKinds.Peaks2Outcrop, PropKinds.Peaks2Ledge, PropKinds.Peaks2Boulder, PropKinds.Peaks2Scree, PropKinds.Peaks2TrackFlag }));
+            Assert.That(used, Is.SubsetOf(Content.PropDesignList.Select(design => design.Kind)));
+            Assert.That(used, Is.SubsetOf(PropKinds.All));
+        });
+    }
+
+    [Test]
     public void ADesignThatDriftedFromTheSeededOne_IsCaught()
     {
         // The drift check above must be able to fail: a copy with one part moved differs.
@@ -940,6 +987,89 @@ public sealed class ContentDraftsTests
             Assert.That(Content.AllLooks.Single(look => look.Id == "mine-tunnels").Look.Backdrop.Parts.Count, Is.GreaterThanOrEqualTo(120), "the old tunnels' scenery is thin");
         });
     }
+
+    private static RoomLook OldTunnels => Content.AllLooks.Single(look => look.Id == "mine-tunnels").Look;
+
+    [Test]
+    public void TheOldTunnels_AreACave_WithASoftRoundedFloor()
+    {
+        var steps = Content.PainterList.SingleOrDefault(p => p.Id == "tunnel2-floor")?.Steps ?? [];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(OldTunnels.Cave, Is.True);
+            Assert.That(OldTunnels.OpenLandscape, Is.Not.True);
+            Assert.That(OldTunnels.Floor?.Painter, Is.EqualTo("tunnel2-floor"));
+            Assert.That(OldTunnels.Wall, Is.Null);
+            Assert.That(steps.Count > 0 ? steps[0].Op : null, Is.EqualTo("fill"));
+            Assert.That(steps.Count(step => step.Op == "ellipse"), Is.GreaterThanOrEqualTo(8));
+            Assert.That(steps.Select(step => step.Op), Does.Not.Contain("checker"));
+        });
+    }
+
+    [Test]
+    public void TheOldTunnels_HaveNoStraightWall_OnlyRockRoundTheFrame()
+    {
+        var parts = OldTunnels.Backdrop.Parts;
+        var long6 = parts.Where(part => part.Shape == "box" && Math.Max(part.Width ?? 0, part.Depth ?? 0) >= 6).ToList();
+        var corners = Content.RoomList.Single(room => room.Id == "mine-tunnels").Layout.Props.Where(prop => prop.Kind == "tunnel2-rock-mass").ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(long6.Where(part => part.Height >= 0.3).Select(part => string.Join(", ", part.At)), Is.Empty, "no straight wall");
+            foreach (var (x, z) in new[] { (-8, 6), (8, 6), (8, -6), (-8, -6) })
+            {
+                Assert.That(corners.Any(prop => prop.Spot.DistanceTo(new Position(x, z)) <= 2.5), Is.True, $"a rock mass in the corner ({x}, {z})");
+            }
+        });
+    }
+
+    [Test]
+    public void TheOldTunnels_KeepTheirLayout_TimberDoorInTheMiddle_RailsRight_CaveOpeningLeft()
+    {
+        var parts = OldTunnels.Backdrop.Parts;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(parts.Where(part => part.Shape == "box" && Math.Max(part.Width ?? 0, part.Depth ?? 0) >= 6).Select(part => part.At[0]),
+                Is.Not.Empty.And.All.InRange(4d, 6.5d), "the rails are the only long boxes");
+            Assert.That(parts.Any(part => part.Colour == "#141a33" && part.At[0] < -8.4 && part.At[2] is >= 1 and <= 3.5), Is.True, "the cave opening");
+            foreach (var x in new[] { -1.25, 1.25 })
+            {
+                Assert.That(parts.Any(part => part.Colour == "#c79a3c" && Math.Abs(part.At[0] - x) <= 0.2 && part.At[2] > 6), Is.True, $"timber at x {x}");
+            }
+        });
+    }
+
+    /// <summary>A kind goes in both files, drawn the same, and inside the circle placement keeps clear.</summary>
+    [Test]
+    public void TheOldTunnelsNewDesigns_AreInBothFiles_AndDrawInsideTheirSize()
+    {
+        var starting = PropDesignSeeder.Starting().ToDictionary(d => d.Kind);
+        static string Text<T>(T value) => JsonSerializer.Serialize(value, ContentFile.Json);
+
+        Assert.Multiple(() =>
+        {
+            foreach (var kind in new[] { "tunnel2-rock-mass", "tunnel2-boulder", "tunnel2-ice-spur" })
+            {
+                var drafted = Content.PropDesignList.SingleOrDefault(d => d.Kind == kind);
+                Assert.That(drafted, Is.Not.Null, kind);
+                Assert.That(starting.ContainsKey(kind), Is.True, kind);
+                if (drafted is null || !starting.ContainsKey(kind))
+                {
+                    continue;
+                }
+
+                Assert.That(drafted.Size, Is.EqualTo(starting[kind].Size), kind);
+                Assert.That(Text(drafted.Parts), Is.EqualTo(Text(starting[kind].Parts)), kind);
+                Assert.That(drafted.Parts.Select(ReachOf), Has.All.LessThanOrEqualTo(drafted.Size + 1e-6), kind);
+            }
+        });
+    }
+
+    [Test]
+    public void TheOldTunnelsProps_KeepThePlacementRules() =>
+        Assert.That(PropPlacement.Problems(Content.RoomList.Single(room => room.Id == "mine-tunnels").Layout.ToDefinition("mine-tunnels")), Is.Empty);
 
     /// <summary>Backdrop parts are not part of the prop-placement checks, so this keeps the mine rooms' decoration off their walks, props and floor flicker (see <see cref="BackdropClearance"/>).</summary>
     [TestCase("mine")]

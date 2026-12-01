@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from "@angular/core";
 import type { RoomLookData } from "../../src/looks";
-import { type PainterPart, withField, withOpenLandscape, withoutGround, withPainter } from "../../src/lookForm";
+import { type PainterPart, withCave, withField, withOpenLandscape, withoutGround, withPainter } from "../../src/lookForm";
 import type { LookOptions } from "../../src/roomsData";
 import { parseJson } from "../../src/roomsData";
 
@@ -19,6 +19,10 @@ import { parseJson } from "../../src/roomsData";
       <label class="check">
         <input type="checkbox" [checked]="!!look().openLandscape" (change)="open($event)" />
         Open countryside (no back wall, a path through the north edge)
+      </label>
+      <label class="check">
+        <input type="checkbox" [checked]="!!look().cave" (change)="cave($event)" />
+        Cave (indoors, with no back wall or floor rim)
       </label>
       <label>
         Wildlife
@@ -84,6 +88,10 @@ export class RoomLookForm {
 
   protected open(event: Event): void {
     this.changed.emit(withOpenLandscape(this.look(), (event.target as HTMLInputElement).checked));
+  }
+
+  protected cave(event: Event): void {
+    this.changed.emit(withCave(this.look(), (event.target as HTMLInputElement).checked));
   }
 
   protected painter(part: PainterPart, event: Event): void {

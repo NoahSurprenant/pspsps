@@ -19,6 +19,29 @@ public sealed class RoomLookTests
     public void AGoodLook_HasNoProblems() => Assert.That(Good.Problems("loft"), Is.Empty);
 
     [Test]
+    public void ACaveLook_IsKeptAsOne()
+    {
+        var look = Good with { Cave = true };
+        var json = System.Text.Json.JsonSerializer.Serialize(look);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(look.Problems("loft"), Is.Empty);
+            Assert.That(System.Text.Json.JsonSerializer.Deserialize<RoomLook>(json)!.Cave, Is.True);
+            Assert.That(RoomLookEntry.Of("loft", look, Now).Look.Cave, Is.True);
+            Assert.That(Good.Cave, Is.Null);
+        });
+    }
+
+    [Test]
+    public void ACave_IsIndoors_SoItCannotBeOpenLandscape()
+    {
+        var both = Good with { Cave = true, OpenLandscape = true };
+
+        Assert.That(both.Problems("loft"), Has.Some.Contains("a cave is indoors: it cannot be open landscape"));
+    }
+
+    [Test]
     public void ALook_NeedsHexColoursAndPaintersTheBrowserKnows()
     {
         var bad = Good with

@@ -8,7 +8,7 @@ import {
   type Brush, type Floorplan,
 } from "./paint";
 import { paintBrickWall, paintChecker, paintPanelledWall, paintPlanks, paintTiles, type PaintColours } from "./paintPlain";
-import { setOpenLandscapes } from "./doors";
+import { setCaves, setOpenLandscapes } from "./doors";
 import { paintSteps, painterRecipe, setRecipes, type PainterRecipe, type WildlifeRecipe } from "./recipes";
 import { palette, type Part } from "./props";
 import type { DoorView } from "./types";
@@ -29,6 +29,8 @@ export interface RoomLook {
   paintWall?(brush: Brush, width: number, height: number, scale: number, doorways: readonly DoorView[]): void;
   /** Open countryside: no back wall, and a path through the north edge as well. */
   openLandscape: boolean;
+  /** An indoor room with no straight shell: no back wall and no floor rim (its painter and rocks give it its shape). */
+  cave: boolean;
   /** A creature that lives in the room, drawn by wildlife.ts. */
   wildlife?: string;
   /** The seasonal variant whose own floor replaces the room's (set only then): what that painted floor is kept under, apart from the room's own. */
@@ -48,6 +50,7 @@ export interface RoomLookData {
   floor?: { painter: string; colour?: string; accent?: string };
   wall?: { painter: string; colour?: string; accent?: string };
   openLandscape?: boolean;
+  cave?: boolean;
   wildlife?: string;
   backdrop: { generator?: string; parts: Part[] };
 }
@@ -105,7 +108,7 @@ export const wildlifeKinds = ["fish", "butterfly"] as const;
 
 /** A room no look is made for yet: a plain floor and wall under the sky. */
 const plain: RoomLook = {
-  sky: "#bfe3f2", floorColour: paints.grass, wallColour: "#f4efe4", floorNeedsProps: false, openLandscape: false, backdrop: () => [],
+  sky: "#bfe3f2", floorColour: paints.grass, wallColour: "#f4efe4", floorNeedsProps: false, openLandscape: false, cave: false, backdrop: () => [],
 };
 
 const rooms = new Map<string, RoomLook>();
@@ -154,6 +157,7 @@ function lookFromData(data: RoomLookData): RoomLook {
     floorNeedsProps: data.floor?.painter === "pear-orchard",
     paintWall: wall ? (brush, width, height, scale, doors) => wall(brush, width, height, scale, doors, wallColours) : undefined,
     openLandscape: data.openLandscape ?? false,
+    cave: data.cave ?? false,
     wildlife: data.wildlife || undefined,
     backdrop: (plan, wallHeight) => [...(generate ? generate(plan, wallHeight) : []), ...data.backdrop.parts],
   };
@@ -170,12 +174,14 @@ export function setLooks(data: LooksData): void {
     variants.set(variant.id, variant);
   }
   setOpenLandscapes(data.rooms.filter(({ look }) => look.openLandscape).map(({ id }) => id));
+  setCaves(data.rooms.filter(({ look }) => look.cave).map(({ id }) => id));
 }
 
 /** Shows a room in a look that is only in its draft (the admin's preview), in place of the live one until the looks are read again. */
 export function setDraftLook(roomId: string, data: RoomLookData): void {
   rooms.set(roomId, lookFromData(data));
   setOpenLandscapes([...rooms].filter(([, look]) => look.openLandscape).map(([id]) => id));
+  setCaves([...rooms].filter(([, look]) => look.cave).map(([id]) => id));
 }
 
 /** Reads the looks from the server: every page load, so a new room's look needs no new client. The admins' preview world reads each room's draft look where it has one. */

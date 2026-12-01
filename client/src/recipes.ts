@@ -12,7 +12,7 @@ export interface PaintRepeat {
 }
 
 export interface PaintStep {
-  op: "fill" | "rect" | "checker";
+  op: "fill" | "rect" | "checker" | "ellipse";
   colour?: string;
   shade?: number;
   accent?: string;
@@ -48,7 +48,7 @@ export interface WildlifeRecipe {
   motion: WildlifeMotion;
 }
 
-/** The most rectangles one painting draws, whatever the recipe asks for. */
+/** The most rectangles and ovals one painting draws, whatever the recipe asks for. */
 export const mostRects = 4000;
 
 const recipes = {
@@ -124,6 +124,16 @@ function paintRepeatedRects(brush: Brush, drawn: Drawn, step: PaintStep, size: [
   }
 }
 
+/** An oval about (x, y), <width> by <height> metres. */
+function paintEllipse(brush: Brush, drawn: Drawn, step: PaintStep, scale: number): void {
+  if (drawn.count++ >= mostRects) {
+    return;
+  }
+  brush.beginPath();
+  brush.ellipse((step.x ?? 0) * scale, (step.y ?? 0) * scale, (step.width ?? 0) / 2 * scale, (step.height ?? 0) / 2 * scale, 0, 0, Math.PI * 2);
+  brush.fill();
+}
+
 /** Draws a recipe's steps over a surface of <width> by <height> metres. */
 export function paintSteps(brush: Brush, steps: readonly PaintStep[], width: number, height: number, scale: number, colours: PaintColours): void {
   const drawn: Drawn = { count: 0 };
@@ -137,6 +147,8 @@ export function paintSteps(brush: Brush, steps: readonly PaintStep[], width: num
       paintChecker(brush, drawn, step, [width, height], scale, colours);
     } else if (step.op === "rect") {
       paintRepeatedRects(brush, drawn, step, [width, height], scale);
+    } else if (step.op === "ellipse") {
+      paintEllipse(brush, drawn, step, scale);
     }
   }
 }

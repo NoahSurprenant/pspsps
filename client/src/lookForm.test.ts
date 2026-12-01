@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blankLook, withField, withOpenLandscape, withoutGround, withPainter } from "./lookForm";
+import { blankLook, withCave, withField, withOpenLandscape, withoutGround, withPainter } from "./lookForm";
 
 describe("lookForm", () => {
   it("a blank look has colours and a plain floor and wall", () =>
@@ -30,6 +30,11 @@ describe("lookForm", () => {
     expect(painted.ground).toEqual({ colour: "#445566", painter: "street" });
     expect(withPainter(blankLook(), "ground", { painter: "street" }).ground).toEqual({ colour: "#8a8a8a", painter: "street" });
     expect(withoutGround(painted).ground).toBeUndefined();
+  });
+
+  it("sets and clears the cave flag", () => {
+    expect(withCave(blankLook(), true).cave).toBe(true);
+    expect("cave" in withCave(withCave(blankLook(), true), false)).toBe(false);
   });
 
   it("sets and clears open landscape", () => {

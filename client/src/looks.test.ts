@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import seed from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
 import serverLook from "../../src/Pspsps.Domain/Rooms/RoomLook.cs?raw";
-import { openLandscape } from "./doors";
+import { cave, openLandscape } from "./doors";
 import {
   backdropGenerators, floorPainters, groundPainters, loadLooks, lookOf, syncLooks, setDraftLook, setLooks, wallPainters, wildlifeKinds, type LooksData, type RoomLookData,
 } from "./looks";
@@ -193,6 +193,25 @@ describe("looks as data", () => {
     setLooks({ rooms: [{ id: "loft", look: { ...newRoom, openLandscape: true } }], variants: [] });
     expect(openLandscape("loft")).toBe(true);
     expect(openLandscape("cafe")).toBe(false);
+  });
+
+  it("knows which rooms are caves, from their looks", () => {
+    expect(cave("loft")).toBe(false);
+    setLooks({ rooms: [{ id: "loft", look: { ...newRoom, cave: true } }], variants: [] });
+    expect(cave("loft")).toBe(true);
+    expect(lookOf("loft").cave).toBe(true);
+    expect(cave("cafe")).toBe(false);
+    setLooks({ rooms: [{ id: "loft", look: newRoom }], variants: [] });
+    expect(cave("loft")).toBe(false);
+  });
+
+  it("takes the cave flag from a draft's look, and drops it again", () => {
+    setLooks({ rooms: [{ id: "loft", look: newRoom }], variants: [] });
+
+    setDraftLook("loft", { ...newRoom, cave: true });
+    expect(cave("loft")).toBe(true);
+    setDraftLook("loft", newRoom);
+    expect(cave("loft")).toBe(false);
   });
 
   it("runs the town's generator beside any parts the look gives", () => {
