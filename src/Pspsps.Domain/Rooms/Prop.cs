@@ -232,6 +232,15 @@ public static class PropKinds
     public const string BoutiqueMannequin = "boutique-mannequin";
     public const string BoutiqueMannequinBlue = "boutique-mannequin-blue";
     public const string BoutiqueMannequinYellow = "boutique-mannequin-yellow";
+    public const string Cafe2Sofa = "cafe2-sofa";
+    public const string Cafe2Armchair = "cafe2-armchair";
+    public const string Cafe2CoffeeTable = "cafe2-coffee-table";
+    public const string Cafe2ServiceBar = "cafe2-service-bar";
+    public const string Cafe2JuiceBar = "cafe2-juice-bar";
+    public const string Cafe2Stools = "cafe2-stools";
+    public const string Cafe2FruitTable = "cafe2-fruit-table";
+    public const string Cafe2PottedTree = "cafe2-potted-tree";
+    public const string Cafe2SackTrolley = "cafe2-sack-trolley";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -261,5 +270,6 @@ public static class PropKinds
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
+        Cafe2Sofa, Cafe2Armchair, Cafe2CoffeeTable, Cafe2ServiceBar, Cafe2JuiceBar, Cafe2Stools, Cafe2FruitTable, Cafe2PottedTree, Cafe2SackTrolley,
     ];
 }
