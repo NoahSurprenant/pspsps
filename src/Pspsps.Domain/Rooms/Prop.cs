@@ -128,6 +128,31 @@ public static class PropKinds
     public const string FieldVolleyballNet = "field-volleyball-net";
     public const string FieldGoldFish = "field-gold-fish";
     public const string FieldPicnic = "field-picnic";
+    public const string Town2Planter = "town2-planter";
+    public const string Town2CafeChair = "town2-cafe-chair";
+    public const string Town2Table = "town2-table";
+    public const string Town2ClothesRack = "town2-clothes-rack";
+    public const string Town2Mailbox = "town2-mailbox";
+    public const string Town2WestSign = "town2-west-sign";
+    public const string Pitch2CornerFlag = "pitch2-corner-flag";
+    public const string Village2RunTube = "village2-run-tube";
+    public const string Village2TubePile = "village2-tube-pile";
+    public const string Village2LiftBase = "village2-lift-base";
+    public const string Village2TourBooth = "village2-tour-booth";
+    public const string Village2Rail = "village2-rail";
+    public const string Village2PorchSteps = "village2-porch-steps";
+    public const string Village2LogPile = "village2-log-pile";
+    public const string Village2Bench = "village2-bench";
+    public const string Village2FlowerTub = "village2-flower-tub";
+    public const string Village2Boulder = "village2-boulder";
+    public const string Beach2Lighthouse = "beach2-lighthouse";
+    public const string Beach2DeckChair = "beach2-deck-chair";
+    public const string Beach2Umbrella = "beach2-umbrella";
+    public const string Beach2CrateStack = "beach2-crate-stack";
+    public const string Beach2Crate = "beach2-crate";
+    public const string Beach2Buoy = "beach2-buoy";
+    public const string Beach2NetPile = "beach2-net-pile";
+    public const string Beach2Anchor = "beach2-anchor";
     public const string Cafe2Sofa = "cafe2-sofa";
     public const string Cafe2Armchair = "cafe2-armchair";
     public const string Cafe2CoffeeTable = "cafe2-coffee-table";
@@ -288,6 +313,11 @@ public static class PropKinds
         FieldCone, FieldSignpost,
         FieldBoulder, FieldTent, FieldTentBlue, FieldFence, FieldHedge, FieldFlowers, FieldMushrooms, FieldHayBale, FieldFlagPole, FieldPalisade, FieldStoneWall,
         FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais, FieldVolleyballNet, FieldGoldFish, FieldPicnic,
+        Town2Planter, Town2CafeChair, Town2Table, Town2ClothesRack, Town2Mailbox, Town2WestSign,
+
+        Pitch2CornerFlag,
+        Village2RunTube, Village2TubePile, Village2LiftBase, Village2TourBooth, Village2Rail, Village2PorchSteps, Village2LogPile, Village2Bench, Village2FlowerTub, Village2Boulder,
+        Beach2Lighthouse, Beach2DeckChair, Beach2Umbrella, Beach2CrateStack, Beach2Crate, Beach2Buoy, Beach2NetPile, Beach2Anchor,
         Cafe2Sofa, Cafe2Armchair, Cafe2CoffeeTable, Cafe2ServiceBar, Cafe2JuiceBar, Cafe2Stools, Cafe2FruitTable, Cafe2PottedTree, Cafe2SackTrolley,
         Dock2Speedboat, Dock2Pile, Dock2LanternRock, Dock2TubeStack, Dock2SurfSign, Dock2PicnicTable, Dock2Bench, Dock2Pine, Dock2ArrowSign, Dock2Boulder, Dock2Fountain, Dock2LifeRing,
         Books2Press, Books2EditorDesk, Books2ReceptionDesk, Books2Bookcase, Books2ComputerDesk, Books2Sofa, Books2NoticeBoard,
