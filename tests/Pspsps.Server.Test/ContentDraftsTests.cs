@@ -954,7 +954,7 @@ public sealed class ContentDraftsTests
             Assert.That(OldTunnels.OpenLandscape, Is.Not.True);
             Assert.That(OldTunnels.Floor?.Painter, Is.EqualTo("tunnel2-floor"));
             Assert.That(OldTunnels.Wall, Is.Null);
-            Assert.That(steps.FirstOrDefault()?.Op, Is.EqualTo("fill"));
+            Assert.That(steps.Count > 0 ? steps[0].Op : null, Is.EqualTo("fill"));
             Assert.That(steps.Count(step => step.Op == "ellipse"), Is.GreaterThanOrEqualTo(8));
             Assert.That(steps.Select(step => step.Op), Does.Not.Contain("checker"));
         });
