@@ -80,14 +80,43 @@ describe("the dock's size", () => {
     expect(Math.max(...terraces.map((x) => x.depth))).toBeLessThanOrEqual(9.2);
   });
 
-  it("keeps the bay out of the north half: the water starts at least 12 m from the north edge and the pier starts where it does", () => {
+  it("keeps the bay out of the north half: the water starts at least 12 m from the north edge and the pier lies in the bay, not north of it", () => {
     const water = must(file.painters.find((p) => p.id === "shore-dock"), "shore-dock").steps.filter((s) => s.op === "rect" && s.colour === "#4fb3d9");
     const northmost = Math.min(...water.map((s) => s.y ?? 0));
-    const shore = Math.min(...must(file.painters.find((p) => p.id === "shore-dock"), "shore-dock").steps.filter((s) => s.op === "rect" && s.colour === "#6f7178").map((s) => s.y ?? 0));
     expect(northmost).toBeGreaterThanOrEqual(12 - 1e-9);
     const room = JSON.parse(drafts) as { rooms: { id: string; layout: { depth: number; terraces: { z: number; depth: number }[] } }[] };
     const { depth, terraces } = must(room.rooms.find((r) => r.id === "dock"), "dock").layout;
-    for (const pier of terraces) expect(depth / 2 - (pier.z + pier.depth / 2)).toBeGreaterThanOrEqual(shore - 0.1);
+    for (const pier of terraces) expect(depth / 2 - (pier.z + pier.depth / 2)).toBeGreaterThanOrEqual(northmost - 0.1);
+  });
+
+  it("opens its west side to the sea, with a clear bottom band of water and rocks only on the south shore", () => {
+    const steps = must(file.painters.find((p) => p.id === "shore-dock"), "shore-dock").steps.filter((st) => st.op === "rect");
+    const water = steps.filter((st) => st.colour === "#4fb3d9");
+    const covers = (x: number) => water.filter((st) => (st.x ?? 0) <= x && x < (st.x ?? 0) + (st.width ?? 0)).map((st) => st.y ?? 0);
+    // every column has water, the west edge's from the middle of the room, the whole bottom at least 3 m deep
+    for (let x = 0.5; x < 28; x += 1) expect(covers(x).length).toBeGreaterThan(0);
+    expect(Math.min(...covers(0.5))).toBeGreaterThanOrEqual(12);
+    expect(Math.max(...[...Array(28).keys()].map((x) => Math.min(...covers(x + 0.5))))).toBeLessThanOrEqual(21);
+    // painted rocks only in the right half of the south shore
+    for (const rock of steps.filter((st) => st.colour === "#6f7178")) {
+      expect(rock.x ?? 0).toBeGreaterThanOrEqual(14);
+      expect(rock.y ?? 0).toBeGreaterThanOrEqual(17);
+    }
+  });
+
+  it("moors its boat beside a pier that runs diagonally down to the west", () => {
+    const room = JSON.parse(drafts) as { rooms: { id: string; layout: { props: { kind: string; spot: { x: number; z: number } }[]; terraces: { x: number; z: number }[] } }[] };
+    const { props, terraces } = must(room.rooms.find((r) => r.id === "dock"), "dock").layout;
+    expect(terraces.length).toBeGreaterThanOrEqual(3);
+    for (let i = 1; i < terraces.length; i++) {
+      const [step, before] = [must(terraces[i], "step"), must(terraces[i - 1], "previous step")];
+      expect(step.x).toBeLessThan(before.x);
+      expect(step.z).toBeLessThan(before.z);
+    }
+    const boat = must(props.find((p) => /speedboat/.test(p.kind)), "boat");
+    const middle = must(terraces[Math.floor(terraces.length / 2)], "middle step");
+    expect(boat.spot.x).toBeLessThan(middle.x);
+    expect(boat.spot.z).toBeGreaterThan(middle.z);
   });
 
   it("keeps its spawn and every prop wholly on the floor", () => {
@@ -162,5 +191,86 @@ describe("the paths between the shore rooms and their neighbours", () => {
 
     expect(meets(id, edge, centre), `${id} ${edge}`).toBe(true);
     expect(meets(other, otherEdge, centre), `${other} ${otherEdge}`).toBe(true);
+  });
+});
+
+describe("the Scratching Peaks as a mountain top", () => {
+  type Terrace = { x: number; z: number; width: number; depth: number; height: number; base?: number; slope?: string; surface?: string };
+  const world = JSON.parse(drafts) as unknown as { rooms: { id: string; layout: { terraces: Terrace[]; props: { kind: string; spot: { x: number; z: number } }[] }; look: { backdrop: { parts: { shape: string; colour: string; at: number[] }[] } } }[] };
+  const peaks = must(world.rooms.find((r) => r.id === "scratching-peaks"), "scratching-peaks");
+  const [slope, summit] = peaks.layout.terraces as [Terrace, Terrace];
+
+  it("has a steep front face (under 11 m deep, climbing at least 9 m) under a flat summit, meeting at the same height", () => {
+    expect(slope.depth).toBeLessThanOrEqual(11);
+    expect(slope.height - (slope.base ?? 0)).toBeGreaterThanOrEqual(9);
+    expect(summit.height - (summit.base ?? 0)).toBeLessThan(1);
+    expect(summit.base).toBe(slope.height);
+    expect(slope.z + slope.depth / 2).toBe(summit.z - summit.depth / 2);
+  });
+
+  it("keeps its south edge at the Beach and its east and west edges on the room's width", () => {
+    expect(slope.z - slope.depth / 2).toBe(-14);
+    expect(summit.z + summit.depth / 2).toBe(14);
+    expect([slope.width, summit.width]).toEqual([34, 34]);
+  });
+
+  it("cuts four chutes down the front, each a run of earth-coloured strips, and puts a gate post at the top of each", () => {
+    const strips = peaks.look.backdrop.parts.filter((p) => p.shape === "box" && (p.colour === "#c9b18a" || p.colour === "#b99a6a") && (p.at[2] ?? 0) < -4);
+    expect(strips.length).toBeGreaterThanOrEqual(4 * 10);
+    for (const x of [-8, -2, 2, 8]) {
+      expect(peaks.layout.props.some((p) => p.kind === "shore-post" && p.spot.x === x && p.spot.z < -2)).toBe(true);
+      expect(strips.some((p) => Math.abs((p.at[0] ?? 0) - x) < 0.7)).toBe(true);
+    }
+  });
+
+  it("has a saturated green disc on top, not the near-white lawn", () => {
+    const colours = peaks.look.backdrop.parts.map((p) => p.colour);
+    expect(colours).toContain("#6aad46");
+    expect(colours).not.toContain("#eef7cf");
+  });
+});
+
+describe("the forest's pine wall and the mine shack beyond it", () => {
+  const world = JSON.parse(drafts) as unknown as { rooms: { id: string; layout: { width: number; depth: number; place: { x: number; z: number } }; look: { backdrop: { parts: { at: number[]; height?: number; diameter?: number }[] } } }[] };
+  const forest = must(world.rooms.find((r) => r.id === "forest"), "forest");
+  const mine = must(world.rooms.find((r) => r.id === "mine"), "mine");
+
+  it("stands at least 2.5 m back from the mine's south edge, so it does not fill the mine's view", () => {
+    const centre = forest.layout.place.z * 2 + forest.layout.depth / 2;
+    const mineSouth = mine.layout.place.z * 2;
+    for (const part of forest.look.backdrop.parts) expect(centre + (part.at[2] ?? 0)).toBeLessThanOrEqual(mineSouth - 2.5 + 1e-9);
+  });
+
+  it("keeps everything in front of the mine's yard (inside its x-span, from 2 m south of the forest's north edge) at most 4.3 m tall", () => {
+    const centreX = forest.layout.place.x * 2 + forest.layout.width / 2;
+    const centreZ = forest.layout.place.z * 2 + forest.layout.depth / 2;
+    const west = mine.layout.place.x * 2;
+    const east = west + mine.layout.width;
+    const tall = forest.look.backdrop.parts
+      .filter((part) => {
+        const [px = 0, , pz = 0] = part.at;
+        const x = centreX + px;
+        return x >= west && x <= east && centreZ + pz >= 14;
+      })
+      .filter((part) => (part.at[1] ?? 0) + (part.height ?? part.diameter ?? 0) / 2 > 4.3 + 1e-9);
+    expect(tall).toEqual([]);
+  });
+
+  it("leaves at least three lanes of 3 m or more between the pine clumps in front of the mine, so its yard shows through", () => {
+    const centreX = forest.layout.place.x * 2 + forest.layout.width / 2;
+    const centreZ = forest.layout.place.z * 2 + forest.layout.depth / 2;
+    const west = mine.layout.place.x * 2;
+    const east = west + mine.layout.width;
+    const xs = forest.look.backdrop.parts
+      .filter((part) => {
+        const [px = 0, py = 0, pz = 0] = part.at;
+        const x = centreX + px;
+        return x >= west && x <= east && centreZ + pz >= 14 && py + (part.height ?? part.diameter ?? 0) / 2 > 0.3;
+      })
+      .map((part) => centreX + (part.at[0] ?? 0))
+      .concat(west, east)
+      .sort((a, b) => a - b);
+    const lanes = xs.slice(1).filter((x, i) => x - (xs[i] ?? x) >= 3);
+    expect(lanes.length).toBeGreaterThanOrEqual(3);
   });
 });
