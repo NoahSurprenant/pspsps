@@ -229,3 +229,15 @@ describe("the Scratching Peaks as a mountain top", () => {
     expect(colours).not.toContain("#eef7cf");
   });
 });
+
+describe("the forest's pine wall and the mine shack beyond it", () => {
+  const world = JSON.parse(drafts) as unknown as { rooms: { id: string; layout: { depth: number; place: { z: number } }; look: { backdrop: { parts: { at: number[] }[] } } }[] };
+  const forest = must(world.rooms.find((r) => r.id === "forest"), "forest");
+  const mine = must(world.rooms.find((r) => r.id === "mine"), "mine");
+
+  it("stands at least 2.5 m back from the mine's south edge, so it does not fill the mine's view", () => {
+    const centre = forest.layout.place.z * 2 + forest.layout.depth / 2;
+    const mineSouth = mine.layout.place.z * 2;
+    for (const part of forest.look.backdrop.parts) expect(centre + (part.at[2] ?? 0)).toBeLessThanOrEqual(mineSouth - 2.5 + 1e-9);
+  });
+});
