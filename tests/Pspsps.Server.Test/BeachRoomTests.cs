@@ -70,7 +70,7 @@ public sealed class BeachRoomTests
             Assert.That(painter.Steps.Any(step => step.Op == "rect" && step.Colour == "#a77c4f" && step.Y > 12), Is.False, "no pier deck at the bottom");
             Assert.That(lighthouse.X, Is.LessThan(-10));
             Assert.That(lighthouse.Z, Is.GreaterThan(5));
-            Assert.That(middle, Is.SubsetOf(new[] { "beach2-deck-chair", "beach2-umbrella", "field-sandcastle-small", "field-bucket" }));
+            Assert.That(middle.Except(new[] { "beach2-deck-chair", "beach2-umbrella", "field-sandcastle-small", "field-bucket" }), Is.Empty);
             Assert.That(Layout.Props.Any(prop => prop.Kind == "field-lifeguard-chair" && prop.Spot.Z < 0 && Math.Abs(prop.Spot.X) < 8), Is.False, "the tip is clear");
         });
     }
