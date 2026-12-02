@@ -231,7 +231,7 @@ describe("the Scratching Peaks as a mountain top", () => {
 });
 
 describe("the forest's pine wall and the mine shack beyond it", () => {
-  const world = JSON.parse(drafts) as unknown as { rooms: { id: string; layout: { depth: number; place: { z: number } }; look: { backdrop: { parts: { at: number[] }[] } } }[] };
+  const world = JSON.parse(drafts) as unknown as { rooms: { id: string; layout: { width: number; depth: number; place: { x: number; z: number } }; look: { backdrop: { parts: { at: number[]; height?: number; diameter?: number }[] } } }[] };
   const forest = must(world.rooms.find((r) => r.id === "forest"), "forest");
   const mine = must(world.rooms.find((r) => r.id === "mine"), "mine");
 
@@ -239,5 +239,19 @@ describe("the forest's pine wall and the mine shack beyond it", () => {
     const centre = forest.layout.place.z * 2 + forest.layout.depth / 2;
     const mineSouth = mine.layout.place.z * 2;
     for (const part of forest.look.backdrop.parts) expect(centre + (part.at[2] ?? 0)).toBeLessThanOrEqual(mineSouth - 2.5 + 1e-9);
+  });
+
+  it("keeps everything in front of the mine's yard (inside its x-span, from 2 m south of the forest's north edge) at most 2.4 m tall", () => {
+    const centreX = forest.layout.place.x * 2 + forest.layout.width / 2;
+    const centreZ = forest.layout.place.z * 2 + forest.layout.depth / 2;
+    const west = mine.layout.place.x * 2;
+    const east = west + mine.layout.width;
+    const tall = forest.look.backdrop.parts
+      .filter((part) => {
+        const x = centreX + part.at[0];
+        return x >= west && x <= east && centreZ + part.at[2] >= 14;
+      })
+      .filter((part) => part.at[1] + (part.height ?? part.diameter ?? 0) / 2 > 2.4 + 1e-9);
+    expect(tall).toEqual([]);
   });
 });
