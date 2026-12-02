@@ -473,6 +473,24 @@ jobs:
           archive: false
           retention-days: 30
           overwrite: true
+      # The mine cart ride picture (e2e/tests/publishedWorld.spec.ts).
+      - name: Upload the mine cart ride picture
+        if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run.png') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: e2e/screenshots/cart-run.png
+          archive: false
+          retention-days: 30
+          overwrite: true
+      # The mine cart payout picture (e2e/tests/publishedWorld.spec.ts).
+      - name: Upload the mine cart payout picture
+        if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run-over.png') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: e2e/screenshots/cart-run-over.png
+          archive: false
+          retention-days: 30
+          overwrite: true
       - name: Upload the room editor contact sheet
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/admin-editor.png') != '' }}
         uses: actions/upload-artifact@v7

@@ -6,6 +6,8 @@ import type { Fishing } from "./fishing";
 import { canGoTo, friendButtons, friendStatus, sections, whereIs, type FriendAction, type Here } from "./friends";
 import { coatOf } from "./fur";
 import { visitorChoices, type FurnitureLeft } from "./home";
+import { cartRunPanel, type RideMaker } from "./cartRunDialog";
+import type { CartBank } from "./cartRunSession";
 import { activityName } from "./roomActivities";
 import { drawMap } from "./worldMap";
 import { exitsOf, type Exit } from "./overworld";
@@ -795,6 +797,11 @@ export class Overlay {
     this.openDialog({ kind: "map" }, "map-sheet", el("h2", { text: "World map", id: "dialog-title" }), drawMap(room, travel));
   }
 
+  /** Opens Mine Cart Run over the room. */
+  showCartRun(bank: CartBank, ride: RideMaker): void {
+    this.openDialog({ kind: "cart-run" }, "cart-run-sheet", cartRunPanel(bank, ride).element);
+  }
+
   toast(message: string): void {
     // Said in the open card or list too: the toast is behind it.
     const inDialog = this.dialog?.element.querySelector<HTMLElement>("#dialog-message");
@@ -985,6 +992,7 @@ export type OpenDialog =
   | { kind: "own-card" }
   | { kind: "friends" }
   | { kind: "map" }
+  | { kind: "cart-run" }
   | { kind: "catalogue" }
   | { kind: "notice" };
 

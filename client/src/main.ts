@@ -33,6 +33,7 @@ import { stepInRoom } from "./walking";
 import { exitsOf, nearestPond, place, stepInWorld, worldDoors } from "./overworld";
 import type {
   DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop,
+  FurColor,
 } from "./types";
 
 // First, so the errors of everything after are reported (when telemetry is on: docs/telemetry.md).
@@ -613,6 +614,25 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel);
     if (prop.kind === "mirror") return openOwnCard();
     if (prop.kind === "rod-rack") return fish();
+    if (prop.kind === "tunnel-cart") {
+      const worn = view.wearingOf(me.id);
+      const outfit = { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+      const ride = async (canvas: HTMLCanvasElement) => {
+        const [{ rideView }, { catModelFor }] = await Promise.all([import("./cartRunScene"), import("./scene")]);
+        return rideView(canvas, outfit, catModelFor);
+      };
+      return overlay.showCartRun({
+        start: () => connection.startCartRun(),
+        finish: async (score) => {
+          const paid = await connection.finishCartRun(score);
+          if (me) {
+            me = { ...me, coins: paid.totalCoins };
+            overlay.setCoins(me.coins);
+          }
+          return paid;
+        },
+      }, ride);
+    }
     if (prop.kind === "piano") {
       overlay.toast("♪ A little café waltz ♪");
       await playPiano();

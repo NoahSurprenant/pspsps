@@ -110,6 +110,22 @@ word across real words or reading a plain number as one. The lists are configura
 `chatFilter` values, or sets them through environment variables), and the filter is rebuilt on every change. A file
 that goes missing or can't be read, or an unknown action, is logged as a warning and the filter it had stays in force.
 
+## Mini games
+
+Mine Cart Run is the first: tapping the mine cart in the Old Tunnels (or "Ride the mine cart" for the keyboard) opens it in
+a dialog over the room. The cart rides through the mine on its own, seen from behind; the player leans into each of eight
+bends, does tricks between them for points (key pairs, listed in the panel; the same trick twice before a bend pays
+half), and has three carts. The ride is played in the browser: a run is a seed and the keys pressed along it
+(`client/src/cartRun.ts`), so the rules are tested without a screen. `cartRunSession.ts` holds one sitting,
+`cartRunPose.ts` says how the track bends, how cart and cat stand and what is written over them,
+`cartRunScene.ts` draws it in 3D (a Babylon engine of its own on the panel's canvas, with the player's cat), `cartRunControls.ts` maps keys, and `cartRunDialog.ts`
+ties them to the page.
+
+Ten points make a coin, but the browser's score is only a claim. The hub's `StartCartRun` (only from a room with a mine
+cart) and `FinishCartRun` go through the player's `ICartRunGrain`, which remembers when the ride began, so one start
+is paid once on whichever pod, and `CartRunPay` pays no more than the time ridden allows (60 points a second, 2,500 a
+ride). The best score is kept in the browser's local storage.
+
 ## Friends
 
 A **friendship** (`Friendship`, an aggregate of its own) is a request from one player to another, pending until the
