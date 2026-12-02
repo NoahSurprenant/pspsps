@@ -613,7 +613,19 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel);
     if (prop.kind === "mirror") return openOwnCard();
     if (prop.kind === "rod-rack") return fish();
-    if (prop.kind === "tunnel-cart") return overlay.showCartRun();
+    if (prop.kind === "tunnel-cart") {
+      return overlay.showCartRun({
+        start: () => connection.startCartRun(),
+        finish: async (score) => {
+          const paid = await connection.finishCartRun(score);
+          if (me) {
+            me = { ...me, coins: paid.totalCoins };
+            overlay.setCoins(me.coins);
+          }
+          return paid;
+        },
+      });
+    }
     if (prop.kind === "piano") {
       overlay.toast("♪ A little café waltz ♪");
       await playPiano();

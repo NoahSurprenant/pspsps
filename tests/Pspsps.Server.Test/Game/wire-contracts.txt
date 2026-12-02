@@ -5,6 +5,9 @@
 # grain <interface> <[Version]>: <method>
 # type <[GenerateSerializer] type> <Id>: <member type> <member name>
 
+grain ICartRunGrain 1: Task Start()
+grain ICartRunGrain 1: Task<Int32> Finish(Int32 score)
+
 grain IPlayerSessionGrain 1: Task Arrived(String connectionId, String roomKey)
 grain IPlayerSessionGrain 1: Task Release(String connectionId)
 grain IPlayerSessionGrain 1: Task<Boolean> IsCurrent(String connectionId)

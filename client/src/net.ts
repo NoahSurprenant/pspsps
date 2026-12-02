@@ -8,7 +8,7 @@ import type { ReportRequest } from "./safety";
 import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
-  ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, WorldSummary,
+  CartRunPaidView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -313,6 +313,14 @@ export class GameConnection {
 
   cast(): Promise<void> {
     return this.call("Cast");
+  }
+
+  startCartRun(): Promise<void> {
+    return this.call("StartCartRun");
+  }
+
+  finishCartRun(score: number): Promise<CartRunPaidView> {
+    return this.call<CartRunPaidView>("FinishCartRun", score);
   }
 
   reel(): Promise<ReelView> {

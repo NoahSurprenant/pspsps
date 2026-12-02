@@ -7,6 +7,7 @@ import { canGoTo, friendButtons, friendStatus, sections, whereIs, type FriendAct
 import { coatOf } from "./fur";
 import { visitorChoices, type FurnitureLeft } from "./home";
 import { cartRunPanel } from "./cartRunDialog";
+import type { CartBank } from "./cartRunSession";
 import { activityName } from "./roomActivities";
 import { drawMap } from "./worldMap";
 import { exitsOf, type Exit } from "./overworld";
@@ -797,8 +798,8 @@ export class Overlay {
   }
 
   /** Opens Mine Cart Run over the room. */
-  showCartRun(): void {
-    this.openDialog({ kind: "cart-run" }, "cart-run-sheet", cartRunPanel().element);
+  showCartRun(bank: CartBank): void {
+    this.openDialog({ kind: "cart-run" }, "cart-run-sheet", cartRunPanel(bank).element);
   }
 
   toast(message: string): void {

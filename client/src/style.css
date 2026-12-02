@@ -1152,6 +1152,21 @@ button.danger {
   min-height: 1.4em;
 }
 
-.cart-run-help {
+.cart-run-pad {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.cart-run-key {
+  min-width: 3rem;
+  min-height: 3rem;
+  touch-action: none;
+  user-select: none;
+}
+
+.cart-run-tricks ul {
+  columns: 14rem 2;
+  padding-left: 1.2rem;
   font-size: 0.9rem;
 }

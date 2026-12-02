@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { CartRun } from "./cartRun";
-import { type Brush, drawCartRun, railY, screenX } from "./cartRunView";
+import { type Brush, drawCartRun, perspective, pose, swing, trickNames } from "./cartRunView";
 
-/** A brush that counts what it is asked to draw, and keeps the last text. */
+/** A brush that counts what it is asked to draw, and keeps the text. */
 function counting() {
   const calls: Record<string, number> = {};
   const texts: string[] = [];
-  const gradient = { addColorStop: () => undefined };
-  const target: Record<string, unknown> = { fillStyle: "", strokeStyle: "", lineWidth: 1, font: "", textAlign: "left", globalAlpha: 1 };
+  const moves: number[] = [];
+  const target: Record<string, unknown> = { fillStyle: "", strokeStyle: "", lineWidth: 1, font: "", textAlign: "left" };
   const brush = new Proxy(target, {
     get(t, name: string) {
       if (name in t) return t[name];
-      if (name === "createLinearGradient") return () => gradient;
-      return (...args: unknown[]) => {
+      return (...args: number[]) => {
         calls[name] = (calls[name] ?? 0) + 1;
         if (name === "fillText") texts.push(String(args[0]));
+        if (name === "translate") moves.push(args[1] ?? 0);
       };
     },
     set(t, name: string, value) {
@@ -22,73 +22,77 @@ function counting() {
       return true;
     },
   }) as unknown as Brush;
-  return { brush, calls, texts };
+  return { brush, calls, texts, moves };
 }
 
-describe("where things are drawn", () => {
-  it("puts the cart's own place a quarter of the way in, and things ahead of it further right", () => {
-    const run = new CartRun(1);
-    run.distance = 100;
-    expect(screenX(run, 100, 1000)).toBeCloseTo(240);
-    expect(screenX(run, 105, 1000)).toBeGreaterThan(screenX(run, 100, 1000));
-    expect(screenX(run, 95, 1000)).toBeLessThan(240);
+function ride(run: CartRun, seconds: number): void {
+  for (let t = 0; t < seconds; t += 0.02) run.step(0.02);
+}
+
+describe("the tunnel", () => {
+  it("brings far things up and in, and swings its far end the way of the bend coming", () => {
+    const near = perspective(1, 0, 640, 360);
+    const far = perspective(8, 0, 640, 360);
+    expect(far.y).toBeLessThan(near.y);
+    expect(far.size).toBeLessThan(near.size);
+    expect(perspective(8, -1, 640, 360).x).toBeLessThan(320);
+    expect(perspective(8, 1, 640, 360).x).toBeGreaterThan(320);
+    expect(perspective(1, 1, 640, 360).x).toBeCloseTo(320);
   });
 
-  it("puts the tracks one under the next, and a cart between two tracks between their rows", () => {
-    expect(railY(0, 100)).toBeLessThan(railY(1, 100));
-    expect(railY(1, 100)).toBeLessThan(railY(2, 100));
-    expect(railY(0.5, 100)).toBeCloseTo((railY(0, 100) + railY(1, 100)) / 2);
+  it("is straight until a bend is near", () => {
+    const run = new CartRun(3);
+    expect(swing(run)).toBe(0);
+    ride(run, (run.nextBend?.inSeconds ?? 0) - 0.3);
+    expect(Math.sign(swing(run))).toBe(run.nextBend?.bend.side === "left" ? -1 : 1);
+  });
+});
+
+describe("the cart's stance", () => {
+  it("leans to the side held, leaves the rails to jump, and turns over in a flip", () => {
+    expect(pose({ name: "lean", side: "left", since: 0 }, 1).tilt).toBeLessThan(0);
+    expect(pose({ name: "jump", since: 0, duration: 0.6 }, 0.3).lift).toBeGreaterThan(0.9);
+    expect(pose({ name: "flip", since: 0, duration: 1 }, 0.5).flip).toBeCloseTo(Math.PI);
+    expect(pose({ name: "handstand", since: 0, duration: 1.2 }, 0.5).cat).toBe("hand");
+    expect(pose(undefined, 0)).toEqual({ lift: 0, tilt: 0, flip: 0, turn: 1, cat: "sit" });
+  });
+
+  it.each(Object.keys(trickNames) as (keyof typeof trickNames)[])("has a stance for %s", (name) => {
+    expect(pose({ name, side: "right", since: 0, duration: 1 }, 0.5)).toBeDefined();
   });
 });
 
 describe("drawCartRun", () => {
-  it("draws the wall, the rails, the cart and the score and lives", () => {
+  it("draws the tunnel, the cart and the score, bend and carts", () => {
     const run = new CartRun(1);
-    play(run, 2);
     const { brush, calls, texts } = counting();
     drawCartRun(brush, run, 640, 360);
-    expect(calls.fillRect).toBeGreaterThan(10);
-    expect(calls.stroke).toBeGreaterThan(2);
-    expect(calls.arc).toBeGreaterThan(3);
-    expect(texts[0]).toBe(String(run.score));
-    expect(texts[1]).toBe("♥♥♥");
+    expect(calls.fillRect).toBeGreaterThan(30);
+    expect(calls.stroke).toBeGreaterThanOrEqual(2);
+    expect(texts).toEqual(["Score 0", "Bend 1 of 8", "Carts 3"]);
   });
 
-  it("draws a rock where there is one ahead", () => {
-    const run = new CartRun(3);
-    const rock = run.obstaclesAhead(2000).find((o) => o.kind === "rock");
-    expect(rock).toBeDefined();
-    if (!rock) return;
-    run.distance = rock.at - 6;
-    const { brush, calls } = counting();
-    drawCartRun(brush, run, 640, 360);
-    const withRock = (calls.closePath ?? 0);
-    run.distance = 0;
-    const empty = counting();
-    drawCartRun(empty.brush, run, 640, 360);
-    expect(withRock).toBeGreaterThan(empty.calls.closePath ?? 0);
+  it("names a trick paid for, and says so after a crash", () => {
+    const run = new CartRun(1);
+    run.press("down");
+    run.press("jump");
+    ride(run, 1.1);
+    const paid = counting();
+    drawCartRun(paid.brush, run, 640, 360);
+    expect(paid.texts).toContain("Flip  +100");
+    ride(run, (run.nextBend?.inSeconds ?? 0) + 0.05);
+    const crashed = counting();
+    drawCartRun(crashed.brush, run, 640, 360);
+    expect(crashed.texts).toContain("Crash!");
   });
 
-  it("does not shake the cart when asked to hold still", () => {
-    const a = new CartRun(1);
-    a.elapsed = 0.04;
-    const b = new CartRun(1);
-    b.elapsed = 0.04;
-    const shaken: number[] = [];
-    const still: number[] = [];
-    for (const [run, into, hold] of [[a, shaken, false], [b, still, true]] as const) {
-      const { brush } = counting();
-      const original = brush.translate;
-      brush.translate = (x: number, y: number) => {
-        into.push(y);
-        original.call(brush, x, y);
-      };
-      drawCartRun(brush, run, 640, 360, hold);
-    }
-    expect(shaken[0]).not.toBe(still[0]);
+  it("holds the cart still on the rails when asked", () => {
+    const run = new CartRun(1);
+    ride(run, 0.05);
+    const shaken = counting();
+    drawCartRun(shaken.brush, run, 640, 360);
+    const still = counting();
+    drawCartRun(still.brush, run, 640, 360, true);
+    expect(shaken.moves[0]).not.toBe(still.moves[0]);
   });
 });
-
-function play(run: CartRun, seconds: number): void {
-  for (let t = 0; t < seconds; t += 1 / 60) run.step(1 / 60);
-}

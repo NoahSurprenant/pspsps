@@ -1,198 +1,198 @@
 import { describe, expect, it } from "vitest";
-import { CartRun, chunkLength, obstaclesIn, trackCount } from "./cartRun";
+import { type CartKey, CartRun, bendCount, bendsOf, heldLimit, heldPoints } from "./cartRun";
 
-/** Runs the game for <seconds> in 1/60 s steps, applying <inputs> by time (seconds) as they come due. */
-function play(run: CartRun, seconds: number, inputs: { at: number; do: (r: CartRun) => void }[] = []): void {
-  const pending = [...inputs].sort((a, b) => a.at - b.at);
-  for (let t = 0; t < seconds && !run.over; t += 1 / 60) {
-    while (pending[0] && pending[0].at <= t) pending.shift()?.do(run);
-    run.step(1 / 60);
+/** Runs the ride for <seconds> in small steps. */
+function ride(run: CartRun, seconds: number): void {
+  for (let t = 0; t < seconds - 1e-9 && !run.over; t += 0.01) run.step(0.01);
+}
+
+/** Presses the keys one after another, a moment apart. */
+function keys(run: CartRun, ...pressed: CartKey[]): void {
+  for (const key of pressed) {
+    run.press(key);
+    ride(run, 0.05);
   }
 }
 
-describe("the track a seed makes", () => {
-  it("is the same every time for the same seed, and differs between seeds", () => {
-    const a = obstaclesIn(7, 3);
-    expect(obstaclesIn(7, 3)).toEqual(a);
-    expect(obstaclesIn(8, 3)).not.toEqual(a);
+/** The bend coming. */
+function ahead(run: CartRun) {
+  const next = run.nextBend;
+  if (!next) throw new Error("no bend left");
+  return next;
+}
+
+/** Rides up to just before the next bend and takes it, leaning the right way. */
+function takeBend(run: CartRun): void {
+  const next = ahead(run);
+  ride(run, next.inSeconds - 0.2);
+  run.press(next.bend.side);
+  ride(run, 0.4);
+  run.release(next.bend.side);
+}
+
+describe("the ride a seed makes", () => {
+  it("has eight bends, the same every time for the same seed, and different for another", () => {
+    const a = bendsOf(7);
+    expect(a).toHaveLength(bendCount);
+    expect(bendsOf(7)).toEqual(a);
+    expect(bendsOf(8)).not.toEqual(a);
   });
 
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 99, 12345])("seed %i always leaves a track free, and room to reach it", (seed) => {
-    let previousEnd = -Infinity;
-    for (let chunk = 0; chunk < 80; chunk++) {
-      const blocked = obstaclesIn(seed, chunk);
-      expect(new Set(blocked.map((o) => o.track)).size).toBeLessThan(trackCount);
-      for (const o of blocked) {
-        expect(o.at).toBeGreaterThanOrEqual(chunk * chunkLength + 4 - 1e-9);
-        expect(o.at + o.length).toBeLessThanOrEqual((chunk + 1) * chunkLength - 2 + 1e-9);
-      }
-      if (blocked.length > 0) {
-        const start = Math.min(...blocked.map((o) => o.at));
-        expect(start - previousEnd).toBeGreaterThanOrEqual(6 - 1e-9);
-        previousEnd = Math.max(...blocked.map((o) => o.at + o.length));
-      }
-    }
-  });
-
-  it("starts with a clear run-up", () => {
-    for (const seed of [1, 2, 3, 4, 5]) {
-      for (const chunk of [0, 1]) expect(obstaclesIn(seed, chunk)).toEqual([]);
+  it.each([1, 2, 3, 99, 12345])("seed %i leaves room for tricks between bends", (seed) => {
+    let previous = 0;
+    for (const bend of bendsOf(seed)) {
+      expect(bend.at - previous).toBeGreaterThanOrEqual(4.5);
+      expect(bend.at - previous).toBeLessThanOrEqual(6.5);
+      previous = bend.at;
     }
   });
 });
 
-describe("the cart", () => {
-  it("starts on the middle track, on the rails, with three lives and nothing scored", () => {
+describe("tricks", () => {
+  it.each([
+    ["a plain jump", ["jump"], 0],
+    ["a spin", ["jump", "left"], 80],
+    ["a spin the other way", ["jump", "right"], 80],
+    ["a leap", ["jump", "up"], 50],
+    ["a slam", ["jump", "down"], 30],
+    ["a surf jump", ["up", "jump"], 20],
+    ["a flip", ["down", "jump"], 100],
+    ["a handstand", ["up", "up"], 80],
+    ["a run on the tracks", ["down", "down"], 80],
+  ] as [string, CartKey[], number][])("pays %s when it is done", (_name, pressed, points) => {
     const run = new CartRun(1);
-    expect([run.track, run.height, run.lives, run.gems, run.distance, run.over]).toEqual([1, 0, 3, 0, 0, false]);
+    keys(run, ...pressed);
+    ride(run, 1.6);
+    expect(run.score).toBe(points);
+    expect(run.doing).toBeUndefined();
+    expect(run.carts).toBe(3);
+  });
+
+  it("forgets an up or down that nothing follows in time", () => {
+    const run = new CartRun(1);
+    run.press("up");
+    ride(run, 0.6);
+    run.press("jump");
+    ride(run, 1);
     expect(run.score).toBe(0);
   });
 
-  it("goes faster the further it has gone, up to a top speed", () => {
+  it.each([["up", "surfTurn"], ["down", "grind"]] as const)("holds a %s trick while the key is held, paying more the longer", (first, name) => {
     const run = new CartRun(1);
-    const first = run.speed;
-    run.distance = 200;
-    expect(run.speed).toBeGreaterThan(first);
-    run.distance = 100_000;
-    expect(run.speed).toBe(CartRun.topSpeed);
+    keys(run, first);
+    run.press("left");
+    expect(run.doing?.name).toBe(name);
+    ride(run, 1);
+    run.release("left");
+    expect(run.score).toBeGreaterThanOrEqual(heldPoints(1) - 2);
+    expect(run.paid?.name).toBe(name);
+    expect(heldPoints(1)).toBeGreaterThan(heldPoints(0.2));
+    expect(heldPoints(10)).toBe(heldPoints(1.5));
   });
 
-  it("moves one track at a time, never off the top or bottom, and takes a moment to get there", () => {
+  it("wipes the cart out when a held trick goes on too long", () => {
     const run = new CartRun(1);
-    run.switchTrack(-1);
-    run.step(0.05);
-    expect(run.track).toBe(0);
-    expect(run.trackY).toBeGreaterThan(0);
-    expect(run.trackY).toBeLessThan(1);
-    play(run, 0.5);
-    expect(run.trackY).toBe(0);
-    run.switchTrack(-1);
-    play(run, 0.5);
-    expect(run.track).toBe(0);
-    run.switchTrack(1);
-    run.switchTrack(1);
-    play(run, 1);
-    expect(run.track).toBe(2);
-    run.switchTrack(1);
-    play(run, 1);
-    expect(run.track).toBe(2);
+    keys(run, "up");
+    run.press("right");
+    ride(run, heldLimit + 0.1);
+    expect([run.carts, run.score, run.doing]).toEqual([2, 0, undefined]);
   });
 
-  it("jumps and lands, and cannot jump again in the air", () => {
+  it("does not start another trick while one is going", () => {
     const run = new CartRun(1);
-    run.jump();
-    run.step(0.1);
-    const early = run.height;
-    expect(early).toBeGreaterThan(0);
-    run.jump();
-    run.step(0.2);
-    expect(run.height).toBeGreaterThan(early);
-    let peak = 0;
-    for (let i = 0; i < 120 && run.height >= 0; i++) {
-      peak = Math.max(peak, run.height);
-      run.step(1 / 60);
-      if (run.height === 0) break;
-    }
-    expect(peak).toBeGreaterThan(1.1);
-    expect(peak).toBeLessThan(1.9);
-    expect(run.height).toBe(0);
+    keys(run, "down", "jump");
+    keys(run, "up", "up");
+    ride(run, 1.5);
+    expect(run.score).toBe(100);
+  });
+
+  it("pays half for the same trick again before the next bend, and full again after it", () => {
+    const run = new CartRun(1);
+    keys(run, "down", "jump");
+    ride(run, 1.1);
+    keys(run, "down", "jump");
+    ride(run, 1.1);
+    expect(run.score).toBe(150);
+    takeBend(run);
+    const before = run.score;
+    ride(run, 1.7);
+    keys(run, "down", "jump");
+    ride(run, 1.1);
+    expect(run.score - before).toBe(100);
+  });
+});
+
+describe("bends", () => {
+  it("are taken by leaning their way, which pays ten", () => {
+    const run = new CartRun(4);
+    takeBend(run);
+    expect([run.passed, run.carts, run.score]).toEqual([1, 3, 10]);
+  });
+
+  it("are taken with a lean let go just before", () => {
+    const run = new CartRun(4);
+    const { bend, inSeconds } = ahead(run);
+    ride(run, inSeconds - 0.2);
+    run.press(bend.side);
+    ride(run, 0.05);
+    run.release(bend.side);
+    ride(run, 0.3);
+    expect(run.carts).toBe(3);
+  });
+
+  it("crash a cart that leans the wrong way or not at all", () => {
+    const run = new CartRun(4);
+    const next = ahead(run);
+    ride(run, next.inSeconds - 0.2);
+    run.press(next.bend.side === "left" ? "right" : "left");
+    ride(run, 0.4);
+    expect(run.carts).toBe(2);
+    expect(run.recovering).toBeGreaterThan(0);
+    run.press("jump");
+    expect(run.doing).toBeUndefined();
+  });
+
+  it("crash a cart still in the middle of a trick, which pays nothing", () => {
+    const run = new CartRun(4);
+    ride(run, ahead(run).inSeconds - 0.5);
+    keys(run, "down", "jump");
+    ride(run, 1);
+    expect([run.carts, run.score]).toEqual([2, 0]);
+  });
+
+  it("can be grinded round, the grind paid when let go", () => {
+    const run = new CartRun(4);
+    const next = ahead(run);
+    ride(run, next.inSeconds - 0.5);
+    keys(run, "down");
+    run.press(next.bend.side);
+    ride(run, 0.8);
+    run.release(next.bend.side);
+    expect(run.carts).toBe(3);
+    expect(run.score).toBeGreaterThan(10);
   });
 });
 
 describe("a run", () => {
-  it("counts the distance as score, and ten for every gem", () => {
-    const run = new CartRun(1);
-    play(run, 3);
-    expect(run.distance).toBeGreaterThan(20);
-    expect(run.score).toBe(Math.floor(run.distance) + run.gems * 10);
-  });
-
-  it("loses a life on an obstacle on the cart's track, and is safe for a moment after", () => {
-    const run = new CartRun(3);
-    const rock = firstObstacle(run, (o) => o.kind === "rock");
-    run.track = rock.track;
-    run.trackY = rock.track;
-    run.distance = rock.at - 0.5;
-    play(run, 0.3);
-    expect(run.lives).toBe(2);
-    expect(run.invulnerable).toBeGreaterThan(0);
-    const livesThen = run.lives;
-    play(run, 0.2);
-    expect(run.lives).toBe(livesThen);
-  });
-
-  it("clears a rock by jumping over it", () => {
-    const run = new CartRun(3);
-    const rock = firstObstacle(run, (o) => o.kind === "rock");
-    run.track = rock.track;
-    run.trackY = rock.track;
-    run.distance = rock.at - run.speed * 0.3;
-    run.jump();
-    play(run, 0.9);
-    expect(run.lives).toBe(3);
-    expect(run.distance).toBeGreaterThan(rock.at + rock.length);
-  });
-
-  it("loses a life in a gap unless jumping over it", () => {
-    const run = new CartRun(3);
-    const gap = firstObstacle(run, (o) => o.kind === "gap");
-    run.track = gap.track;
-    run.trackY = gap.track;
-    run.distance = gap.at - 0.5;
-    play(run, 0.3);
-    expect(run.lives).toBe(2);
-  });
-
-  it("collects the gems it rides through, and the high ones only in the air", () => {
+  it("ends when the last cart is gone", () => {
     const run = new CartRun(5);
-    const low = run.gemsAhead(40).find((g) => g.high === false);
-    expect(low).toBeDefined();
-    if (!low) return;
-    run.track = low.track;
-    run.trackY = low.track;
-    run.distance = low.at - 1;
-    play(run, 0.4);
-    expect(run.gems).toBeGreaterThanOrEqual(1);
-
-    const other = new CartRun(5);
-    const high = other.gemsAhead(120).find((g) => g.high);
-    expect(high).toBeDefined();
-    if (!high) return;
-    other.track = high.track;
-    other.trackY = high.track;
-    other.distance = high.at - 1;
-    play(other, 0.4);
-    expect(other.gems).toBe(0);
-  });
-
-  it("is over when the last life is lost, and then stops moving", () => {
-    const run = new CartRun(9);
-    run.lives = 1;
-    const rock = firstObstacle(run, (o) => o.kind === "rock");
-    run.track = rock.track;
-    run.trackY = rock.track;
-    run.distance = rock.at - 0.5;
-    play(run, 0.5);
-    expect(run.over).toBe(true);
-    const stopped = run.distance;
+    ride(run, 60);
+    expect([run.over, run.finished, run.carts, run.passed]).toEqual([true, false, 0, 3]);
+    const stopped = run.elapsed;
     run.step(1);
-    expect(run.distance).toBe(stopped);
+    expect(run.elapsed).toBe(stopped);
   });
 
-  it("can be played for a minute without losing a life, by jumping what lies ahead on its own track", () => {
-    const run = new CartRun(11);
-    for (let t = 0; t < 60 && !run.over; t += 1 / 60) {
-      const near = run.obstaclesAhead(run.speed * 0.32).find((o) => o.track === run.track && o.at > run.distance);
-      if (near && run.height === 0) run.jump();
-      run.step(1 / 60);
+  it("is finished by getting past all eight bends, and is worth a coin for every ten points", () => {
+    const run = new CartRun(5);
+    while (!run.over) {
+      keys(run, "down", "jump");
+      ride(run, 1.2);
+      takeBend(run);
+      ride(run, 0.2);
     }
-    expect([run.over, run.lives]).toEqual([false, 3]);
-    expect(run.gems).toBeGreaterThan(0);
+    expect([run.finished, run.carts, run.passed]).toEqual([true, 3, 8]);
+    expect(run.score).toBe(8 * 110);
+    expect(run.coins).toBe(88);
   });
 });
-
-function firstObstacle(run: CartRun, pick: (o: { kind: string }) => boolean) {
-  const found = run.obstaclesAhead(2000).find(pick);
-  if (!found) throw new Error("no such obstacle");
-  return found;
-}

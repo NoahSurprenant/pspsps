@@ -113,12 +113,17 @@ that goes missing or can't be read, or an unknown action, is logged as a warning
 ## Mini games
 
 Mine Cart Run is the first: tapping the mine cart in the Old Tunnels (or "Ride the mine cart" for the keyboard) opens it in
-a dialog over the room. It is played entirely in the browser and awards nothing yet: no coins, nothing sent to the
-server. A run is a seed and the steps taken from it (`client/src/cartRun.ts`: three tracks, jumps, rocks, gaps, gems,
-three lives, speeding up with distance; the same seed lays out the same track, always leaving a track free), so the
-rules are tested without a screen. `cartRunSession.ts` holds one sitting (ready, playing, over; the best score kept in
-this browser's local storage), `cartRunView.ts` draws a moment of a run on a 2D canvas, `cartRunControls.ts` maps keys
-and swipes to actions, and `cartRunDialog.ts` ties them to a canvas and the page. Reduced motion stops the cart's shake.
+a dialog over the room. The cart rides through the mine on its own, seen from behind; the player leans into each of eight
+bends, does tricks between them for points (key pairs, listed in the panel; the same trick twice before a bend pays
+half), and has three carts. The ride is played in the browser: a run is a seed and the keys pressed along it
+(`client/src/cartRun.ts`), so the rules are tested without a screen. `cartRunSession.ts` holds one sitting,
+`cartRunView.ts` draws a moment of a run on a 2D canvas, `cartRunControls.ts` maps keys, and `cartRunDialog.ts`
+ties them to the page.
+
+Ten points make a coin, but the browser's score is only a claim. The hub's `StartCartRun` (only from a room with a mine
+cart) and `FinishCartRun` go through the player's `ICartRunGrain`, which remembers when the ride began, so one start
+is paid once on whichever pod, and `CartRunPay` pays no more than the time ridden allows (60 points a second, 2,500 a
+ride). The best score is kept in the browser's local storage.
 
 ## Friends
 

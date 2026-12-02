@@ -271,10 +271,10 @@ for (const motion of ["no-preference", "reduce"] as const) {
   });
 }
 
-// A game played from a prop: the mine cart in the Old Tunnels opens Mine Cart Run, which starts on a key, goes on without
-// the player, and closes on Escape. It reads the world the first test published.
-test("the mine cart in the Old Tunnels opens Mine Cart Run, which starts on space and closes on Escape", async ({ page }) => {
-  test.setTimeout(120_000);
+// A game played from a prop: the mine cart in the Old Tunnels opens Mine Cart Run, which starts on space, takes tricks,
+// ends when its carts are gone, is paid by the server, and closes on Escape. It reads the world the first test published.
+test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for a ride and closes on Escape", async ({ page }) => {
+  test.setTimeout(180_000);
   await enterWorld(page, "Tabby");
   await page.getByRole("button", { name: "World map" }).click();
   await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="mine"]').click();
@@ -283,6 +283,7 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which starts on spac
   await page.getByRole("button", { name: /^(Through the door|Follow the path) to Old Tunnels$/ }).focus();
   await page.keyboard.press("Enter");
   await expectRoom(page, "Old Tunnels");
+  const coins = await page.evaluate(() => window.pspsps?.coins() ?? 0);
 
   await page.getByRole("button", { name: "Ride the mine cart" }).focus();
   await page.keyboard.press("Enter");
@@ -292,15 +293,17 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which starts on spac
   await expect(status).toContainText("Press space to start");
 
   const canvas = dialog.locator("canvas");
-  const waiting = await canvas.screenshot();
   await page.keyboard.press("Space");
-  await expect(status).toHaveText("Go!");
-  await expect.poll(async () => (await canvas.screenshot()).equals(waiting), { intervals: [500], timeout: 10_000 }).toBe(false);
-
-  await page.keyboard.press("ArrowUp");
-  await page.waitForTimeout(2500);
-  await canvas.screenshot({ path: "screenshots/cart-run.png" });
+  await expect(status).not.toContainText("Press space to start");
+  // A flip, pictured in the air; with no leaning, the carts are all gone by the third bend.
   await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(500);
+  await canvas.screenshot({ path: "screenshots/cart-run.png" });
+  await expect(status).toContainText(/You earned [1-9]\d* coins/, { timeout: 90_000 });
+  expect(await page.evaluate(() => window.pspsps?.coins() ?? 0)).toBeGreaterThan(coins);
+  await canvas.screenshot({ path: "screenshots/cart-run-over.png" });
+
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });

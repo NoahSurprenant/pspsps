@@ -338,3 +338,9 @@ export interface ReportReceipt {
   muted: boolean;
   mutes: MutedView[];
 }
+
+/** What a ride in the mine cart paid, and the player's coins after. */
+export interface CartRunPaidView {
+  coins: number;
+  totalCoins: number;
+}

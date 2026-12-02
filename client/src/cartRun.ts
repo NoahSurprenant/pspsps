@@ -1,39 +1,59 @@
-// The rules of Mine Cart Run, the game played from the mine cart in the Old Tunnels: a cart rolling along three tracks,
-// one above the next, that the player steps between and jumps from, picking up gems and clearing rocks and gaps. Nothing
-// here draws or listens for keys (cartRunView.ts and cartRunDialog.ts do): a run is a seed and the steps taken from it, so
-// the same seed makes the same track, and the rules can be tested without a screen.
+// The rules of Mine Cart Run, the trick ride played from the mine cart in the Old Tunnels: the cart rolls through the
+// mine on its own, the player does tricks for points and leans into each bend before it comes, and has three carts.
+// Nothing here draws or listens for keys (cartRunView.ts and cartRunDialog.ts do): a run is a seed and the keys pressed
+// along it, so the same seed makes the same ride, and the rules can be tested without a screen.
 
-/** How many tracks there are, one above the next. */
-export const trackCount = 3;
+export type CartKey = "up" | "down" | "left" | "right" | "jump";
 
-/** How long a stretch of track is, in metres: what a seed lays out at a time. */
-export const chunkLength = 12;
+export type TrickName =
+  | "jump" | "spin" | "leap" | "slam" | "surfJump" | "flip" | "handstand" | "tracksRun" | "surfTurn" | "grind" | "turn";
 
-/** Where in a stretch rocks and gaps may lie: from this far in, to this far before its end. */
-const clearBefore = 4;
-const clearAfter = 2;
-
-export type ObstacleKind = "rock" | "gap";
-
-/** A rock to jump over, or a gap in the rails to jump across, on one track. */
-export interface Obstacle {
-  readonly kind: ObstacleKind;
-  readonly track: number;
-  /** Where it starts, in metres along the whole track. */
+/** A bend in the track: when the cart reaches it, in seconds from the start, and which way it goes. */
+export interface Bend {
   readonly at: number;
-  readonly length: number;
+  readonly side: "left" | "right";
 }
 
-/** A gem to pick up: low ones on the rails, high ones only reached in the air. */
-export interface Gem {
-  readonly id: string;
-  readonly track: number;
-  readonly at: number;
-  readonly high: boolean;
+/** The trick being done: one that takes its own time, or one held while a key is. */
+export interface Doing {
+  readonly name: TrickName | "lean";
+  readonly side?: "left" | "right";
+  readonly since: number;
+  /** Seconds it takes; undefined while it lasts as long as the key is held. */
+  readonly duration?: number;
 }
 
-const rockLength = 1.2;
-const gapLength = 2.4;
+/** What the player was last paid, for the picture to show. */
+export interface Paid {
+  readonly name: TrickName;
+  readonly points: number;
+  readonly at: number;
+}
+
+export const bendCount = 8;
+
+/** Points for each trick that takes its own time (held ones earn by how long). */
+export const trickPoints: Readonly<Record<TrickName, number>> = {
+  jump: 0, surfJump: 20, slam: 30, leap: 50, spin: 80, handstand: 80, tracksRun: 80, flip: 100, turn: 10, surfTurn: 0, grind: 0,
+};
+
+const durations: Partial<Record<TrickName, number>> = {
+  jump: 0.6, surfJump: 0.7, slam: 0.6, leap: 0.7, spin: 0.8, flip: 1.0, handstand: 1.2, tracksRun: 1.4,
+};
+
+/** How long after up or down the next key still makes the trick, and after a jump the key that changes it. */
+export const comboWindow = 0.35;
+/** A lean let go this soon before a bend still takes it. */
+export const leanGrace = 0.25;
+/** A held trick pays up to this many seconds, and wipes the cart out when held longer than the limit. */
+const heldPaidFor = 1.5;
+export const heldLimit = 2.5;
+const recoverTime = 1.5;
+
+/** What holding a surf turn or a grind for <seconds> pays. */
+export function heldPoints(seconds: number): number {
+  return 20 + Math.round(Math.min(seconds, heldPaidFor) * 40);
+}
 
 /** A small seeded random number generator: the same seed, the same numbers. */
 function random(seed: number): () => number {
@@ -47,196 +67,154 @@ function random(seed: number): () => number {
   };
 }
 
-function chunkRandom(seed: number, chunk: number): () => number {
-  return random(Math.imul(seed | 0, 0x9e3779b1) ^ Math.imul(chunk + 1, 0x85ebca6b));
+/** The bends of the ride a seed makes: far enough apart to fit tricks between them. */
+export function bendsOf(seed: number): Bend[] {
+  const next = random(seed);
+  let at = 0;
+  return Array.from({ length: bendCount }, () => {
+    at += 4.5 + next() * 2;
+    return { at, side: next() < 0.5 ? "left" : "right" } as const;
+  });
 }
-
-/** The rocks and gaps in one stretch of track. Never all three tracks at once, and none near either end of the stretch. */
-export function obstaclesIn(seed: number, chunk: number): Obstacle[] {
-  if (chunk < 2) return [];
-  const next = chunkRandom(seed, chunk);
-  const base = chunk * chunkLength;
-  const pick = (n: number) => Math.floor(next() * n);
-  const first = pick(trackCount);
-  const second = (first + 1 + pick(trackCount - 1)) % trackCount;
-  const early = clearBefore + next() * 1.5;
-  switch (pick(5)) {
-    case 0: return [{ kind: "rock", track: first, at: base + early, length: rockLength }];
-    case 1: return [{ kind: "gap", track: first, at: base + early, length: gapLength }];
-    case 2: return [
-      { kind: "rock", track: first, at: base + early, length: rockLength },
-      { kind: "rock", track: second, at: base + early, length: rockLength },
-    ];
-    case 3: return [
-      { kind: "rock", track: first, at: base + clearBefore, length: rockLength },
-      { kind: "gap", track: second, at: base + chunkLength - clearAfter - gapLength, length: gapLength },
-    ];
-    default: return [];
-  }
-}
-
-/** The gems in one stretch: a line on a free track, and sometimes a few over an obstacle that reward the jump. */
-export function gemsIn(seed: number, chunk: number): Gem[] {
-  const next = chunkRandom(seed ^ 0x5bd1e995, chunk);
-  const base = chunk * chunkLength;
-  const blocked = new Set(obstaclesIn(seed, chunk).map((o) => o.track));
-  const gems: Gem[] = [];
-  const free = [0, 1, 2].filter((t) => !blocked.has(t));
-  const track = chunk < 2 ? 1 : (free[Math.floor(next() * free.length)] ?? 1);
-  if (next() < 0.7 || chunk < 2) {
-    for (let i = 0; i < 5; i++) gems.push({ id: `${chunk}:line${i}`, track, at: base + 1.5 + i * 1.3, high: false });
-  }
-  const over = obstaclesIn(seed, chunk)[0];
-  if (over && next() < 0.7) {
-    const middle = over.at + over.length / 2;
-    for (let i = -1; i <= 1; i++) gems.push({ id: `${chunk}:arc${i}`, track: over.track, at: middle + i * 1.1, high: true });
-  }
-  return gems;
-}
-
-/** Where a jump reaches at its highest, in metres above the rails, and how hard gravity pulls. */
-const jumpApex = 1.5;
-const gravity = 22;
-const jumpSpeed = Math.sqrt(2 * gravity * jumpApex);
-
-/** How high a rock stands, and how high above the rails a high gem hangs. */
-const rockHeight = 0.9;
-const highGem = 1.4;
-
-/** How long stepping to the next track takes, and how long a hit keeps the cart safe. */
-const switchTime = 0.15;
-const safeTime = 1.2;
-
-const startSpeed = 8;
 
 /** One run of the game. */
 export class CartRun {
-  static readonly topSpeed = 16;
-
-  /** The track the cart is on or moving to, and how far along the way it is drawn (0 the top track, 2 the bottom). */
-  track = 1;
-  trackY = 1;
-  /** How high above the rails the cart is. */
-  height = 0;
-  lives = 3;
-  gems = 0;
-  distance = 0;
-  over = false;
-  /** Seconds left of the safe moment after a hit. */
-  invulnerable = 0;
-  /** Seconds the run has gone on, for the picture's rolling and shaking. */
+  readonly bends: readonly Bend[];
   elapsed = 0;
+  carts = 3;
+  score = 0;
+  /** How many bends are behind the cart. */
+  passed = 0;
+  over = false;
+  /** Seconds left of getting back on the rails after a crash: keys do nothing meanwhile. */
+  recovering = 0;
+  doing: Doing | undefined;
+  paid: Paid | undefined;
 
-  private verticalSpeed = 0;
-  private wantsJump = false;
-  private readonly hit = new Set<string>();
-  private readonly taken = new Set<string>();
+  private waiting: { key: "up" | "down"; since: number } | undefined;
+  private readonly done = new Set<TrickName>();
+  private readonly letGo: { left?: number; right?: number } = {};
 
-  constructor(readonly seed: number) {}
-
-  /** How fast the cart goes now, in metres a second: faster the further it has gone. */
-  get speed(): number {
-    return Math.min(CartRun.topSpeed, startSpeed + this.distance / 60);
+  constructor(readonly seed: number) {
+    this.bends = bendsOf(seed);
   }
 
-  get score(): number {
-    return Math.floor(this.distance) + this.gems * 10;
+  /** What the run is worth in coins: one for every ten points (the server decides what is paid). */
+  get coins(): number {
+    return Math.floor(this.score / 10);
   }
 
-  /** Steps to the track above (-1) or below (1), if there is one. */
-  switchTrack(direction: -1 | 1): void {
-    const target = this.track + direction;
-    if (!this.over && target >= 0 && target < trackCount) this.track = target;
+  /** Whether the run ended by getting past the last bend. */
+  get finished(): boolean {
+    return this.over && this.passed === this.bends.length;
   }
 
-  /** Jumps at the next step, if on the rails. */
-  jump(): void {
-    if (!this.over) this.wantsJump = true;
+  /** The next bend and how far off it is, if any are left. */
+  get nextBend(): { bend: Bend; inSeconds: number } | undefined {
+    const bend = this.bends[this.passed];
+    return bend && { bend, inSeconds: bend.at - this.elapsed };
   }
 
-  /** The rocks and gaps from just behind the cart to <range> metres ahead. */
-  obstaclesAhead(range: number): Obstacle[] {
-    return this.nearby(range).obstacles.filter((o) => o.at + o.length > this.distance - 1 && o.at < this.distance + range);
+  press(key: CartKey): void {
+    if (this.over || this.recovering > 0) return;
+    if (this.changesJump(key)) return;
+    if (this.doing) return;
+    const waiting = this.waiting;
+    this.waiting = undefined;
+    if (waiting) this.combine(waiting.key, key);
+    else this.begin(key);
   }
 
-  /** The gems still to pick up from just behind the cart to <range> metres ahead. */
-  gemsAhead(range: number): Gem[] {
-    return this.nearby(range).gems.filter((g) => !this.taken.has(g.id) && g.at > this.distance - 1 && g.at < this.distance + range);
+  release(key: CartKey): void {
+    if (key !== "left" && key !== "right") return;
+    const doing = this.doing;
+    if (doing?.side !== key || doing.duration !== undefined) return;
+    this.letGo[key] = this.elapsed;
+    if (doing.name === "surfTurn" || doing.name === "grind") this.pay(doing.name, heldPoints(this.elapsed - doing.since));
+    this.doing = undefined;
   }
 
   /** Moves the run on by <seconds>. */
   step(seconds: number): void {
     if (this.over || seconds <= 0) return;
     this.elapsed += seconds;
-    this.distance += this.speed * seconds;
-    this.invulnerable = Math.max(0, this.invulnerable - seconds);
-    this.moveAcross(seconds);
-    this.moveUp(seconds);
-    this.meet(seconds);
+    this.recovering = Math.max(0, this.recovering - seconds);
+    if (this.waiting && this.elapsed - this.waiting.since > comboWindow) this.waiting = undefined;
+    this.carryOn();
+    this.meetBend();
   }
 
-  /** Slides towards the track chosen. */
-  private moveAcross(seconds: number): void {
-    const toTrack = this.track - this.trackY;
-    const move = seconds / switchTime;
-    this.trackY = Math.abs(toTrack) <= move ? this.track : this.trackY + Math.sign(toTrack) * move;
+  /** A jump just started becomes a spin, a leap or a slam with the next key. */
+  private changesJump(key: CartKey): boolean {
+    const doing = this.doing;
+    if (doing?.name !== "jump" || this.elapsed - doing.since > comboWindow || key === "jump") return false;
+    const names = { left: "spin", right: "spin", up: "leap", down: "slam" } as const;
+    this.start(names[key], key === "left" || key === "right" ? key : undefined, doing.since);
+    return true;
   }
 
-  /** Starts a jump asked for, and carries one that is going. */
-  private moveUp(seconds: number): void {
-    if (this.wantsJump && this.height === 0) this.verticalSpeed = jumpSpeed;
-    this.wantsJump = false;
-    if (this.verticalSpeed === 0 && this.height === 0) return;
-    this.height += this.verticalSpeed * seconds - 0.5 * gravity * seconds * seconds;
-    this.verticalSpeed -= gravity * seconds;
-    if (this.height <= 0) {
-      this.height = 0;
-      this.verticalSpeed = 0;
+  /** The first key of a trick, or a trick on its own. */
+  private begin(key: CartKey): void {
+    if (key === "jump") this.start("jump");
+    else if (key === "up" || key === "down") this.waiting = { key, since: this.elapsed };
+    else this.doing = { name: "lean", side: key, since: this.elapsed };
+  }
+
+  /** The key after up or down. */
+  private combine(first: "up" | "down", key: CartKey): void {
+    if (key === "left" || key === "right") this.doing = { name: first === "up" ? "surfTurn" : "grind", side: key, since: this.elapsed };
+    else if (key === "jump") this.start(first === "up" ? "surfJump" : "flip");
+    else if (key === first) this.start(first === "up" ? "handstand" : "tracksRun");
+    else this.waiting = { key, since: this.elapsed };
+  }
+
+  private start(name: TrickName, side?: "left" | "right", since = this.elapsed): void {
+    this.doing = { name, side, since, duration: durations[name] };
+  }
+
+  private carryOn(): void {
+    const doing = this.doing;
+    if (!doing) return;
+    const age = this.elapsed - doing.since;
+    if (doing.duration !== undefined) {
+      if (age < doing.duration || doing.name === "lean") return;
+      this.pay(doing.name, trickPoints[doing.name]);
+      this.doing = undefined;
+    } else if (doing.name !== "lean" && age > heldLimit) {
+      this.crash();
     }
   }
 
-  /** What the cart runs into or through at this step. */
-  private meet(range: number): void {
-    const { obstacles, gems } = this.nearby(range + 0.1);
-    for (const o of obstacles) {
-      if (this.invulnerable > 0 || this.hit.has(this.key(o)) || !this.strikes(o)) continue;
-      this.hit.add(this.key(o));
-      this.lives -= 1;
-      this.invulnerable = safeTime;
-      if (this.lives <= 0) this.over = true;
+  private meetBend(): void {
+    const bend = this.bends[this.passed];
+    if (!bend || this.elapsed < bend.at) return;
+    this.passed += 1;
+    const doing = this.doing;
+    const leaning = doing?.duration === undefined && doing?.side === bend.side;
+    const just = this.letGo[bend.side];
+    if (leaning || (!doing && just !== undefined && this.elapsed - just <= leanGrace)) {
+      this.score += trickPoints.turn;
+      this.paid = { name: "turn", points: trickPoints.turn, at: this.elapsed };
+    } else {
+      this.crash();
     }
-    for (const g of gems) {
-      if (!this.picksUp(g)) continue;
-      this.taken.add(g.id);
-      this.gems += 1;
-    }
+    this.done.clear();
+    if (this.passed === this.bends.length) this.over = true;
   }
 
-  private picksUp(g: Gem): boolean {
-    if (this.taken.has(g.id) || Math.abs(g.at - this.distance) > 0.7 || Math.abs(g.track - this.trackY) > 0.45) return false;
-    return g.high ? this.height >= rockHeight : this.height <= highGem - 0.3;
+  /** Pays for a trick: half when it was done already since the last bend. */
+  private pay(name: TrickName, points: number): void {
+    const earned = this.done.has(name) ? Math.floor(points / 2) : points;
+    this.done.add(name);
+    this.score += earned;
+    this.paid = { name, points: earned, at: this.elapsed };
   }
 
-  private key(o: Obstacle): string {
-    return `${o.kind}:${o.track}:${o.at}`;
-  }
-
-  private strikes(o: Obstacle): boolean {
-    const reaches = o.at < this.distance + 0.7 && o.at + o.length > this.distance - 0.7;
-    const onTrack = Math.abs(o.track - this.trackY) < 0.45;
-    return reaches && onTrack && (o.kind === "rock" ? this.height < rockHeight : this.height < 0.25);
-  }
-
-  /** The stretches from the one behind the cart to the one <range> metres ahead. */
-  private nearby(range: number): { obstacles: Obstacle[]; gems: Gem[] } {
-    const from = Math.max(0, Math.floor((this.distance - 3) / chunkLength));
-    const to = Math.floor((this.distance + range) / chunkLength);
-    const obstacles: Obstacle[] = [];
-    const gems: Gem[] = [];
-    for (let chunk = from; chunk <= to; chunk++) {
-      obstacles.push(...obstaclesIn(this.seed, chunk));
-      gems.push(...gemsIn(this.seed, chunk));
-    }
-    return { obstacles, gems };
+  private crash(): void {
+    this.carts -= 1;
+    this.doing = undefined;
+    this.waiting = undefined;
+    this.recovering = recoverTime;
+    if (this.carts <= 0) this.over = true;
   }
 }

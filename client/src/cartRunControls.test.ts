@@ -1,25 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { actionForKey, actionForSwipe, bestKey, keepBest, readBest } from "./cartRunControls";
+import { bestKey, cartKey, keepBest, readBest, trickList } from "./cartRunControls";
 
-describe("actionForKey", () => {
-  it("steps up on the up arrow or W, down on the down arrow or S, and jumps on space, the right arrow or D", () => {
-    expect(["ArrowUp", "w", "W"].map(actionForKey)).toEqual(["up", "up", "up"]);
-    expect(["ArrowDown", "s", "S"].map(actionForKey)).toEqual(["down", "down", "down"]);
-    expect([" ", "ArrowRight", "d", "D"].map(actionForKey)).toEqual(["jump", "jump", "jump", "jump"]);
+describe("cartKey", () => {
+  it("takes the arrows or WASD for the directions, and space to jump", () => {
+    expect(["ArrowUp", "w", "ArrowDown", "S", "ArrowLeft", "a", "ArrowRight", "D", " "].map(cartKey))
+      .toEqual(["up", "up", "down", "down", "left", "left", "right", "right", "jump"]);
   });
 
   it("ignores every other key", () => {
-    expect(["Enter", "a", "Tab", "1"].map(actionForKey)).toEqual([undefined, undefined, undefined, undefined]);
+    expect(["Enter", "q", "Tab", "1", "Escape"].map(cartKey)).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
 });
 
-describe("actionForSwipe", () => {
-  it("steps up or down for a mostly vertical swipe, and jumps for a tap or a sideways flick", () => {
-    expect(actionForSwipe(2, -60)).toBe("up");
-    expect(actionForSwipe(-3, 70)).toBe("down");
-    expect(actionForSwipe(1, 2)).toBe("jump");
-    expect(actionForSwipe(80, -30)).toBe("jump");
-    expect(actionForSwipe(0, -10)).toBe("jump");
+describe("trickList", () => {
+  it("names every trick with its keys", () => {
+    expect(trickList).toHaveLength(10);
+    expect(trickList.every(([name, keys]) => name.length > 0 && keys.length > 0)).toBe(true);
   });
 });
 

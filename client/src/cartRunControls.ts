@@ -1,22 +1,31 @@
-// What the player's keys and fingers mean in Mine Cart Run.
+// What the player's keys mean in Mine Cart Run, and the best score kept in this browser.
+import type { CartKey } from "./cartRun";
 
-export type CartRunAction = "up" | "down" | "jump";
-
-/** The action a key stands for: arrows or W and S to step between tracks, space or the right arrow to jump. */
-export function actionForKey(key: string): CartRunAction | undefined {
+/** The game's key a keyboard key stands for: the arrows or WASD, and space to jump. */
+export function cartKey(key: string): CartKey | undefined {
   switch (key) {
     case "ArrowUp": case "w": case "W": return "up";
     case "ArrowDown": case "s": case "S": return "down";
-    case " ": case "ArrowRight": case "d": case "D": return "jump";
+    case "ArrowLeft": case "a": case "A": return "left";
+    case "ArrowRight": case "d": case "D": return "right";
+    case " ": return "jump";
     default: return undefined;
   }
 }
 
-/** The action a touch made, from where it started to where it ended: a swipe up or down steps, a tap or sideways flick jumps. */
-export function actionForSwipe(dx: number, dy: number, threshold = 24): CartRunAction {
-  if (Math.abs(dy) > threshold && Math.abs(dy) > Math.abs(dx)) return dy < 0 ? "up" : "down";
-  return "jump";
-}
+/** The tricks and the keys that make them, as the panel lists them. */
+export const trickList: readonly (readonly [string, string])[] = [
+  ["Lean into a bend", "Left or Right"],
+  ["Flip", "Down, Space"],
+  ["Spin", "Space, Left or Right"],
+  ["Handstand", "Up, Up"],
+  ["Run the rails", "Down, Down"],
+  ["Leap", "Space, Up"],
+  ["Slam", "Space, Down"],
+  ["Surf jump", "Up, Space"],
+  ["Surf turn (hold)", "Up, Left or Right"],
+  ["Grind (hold)", "Down, Left or Right"],
+];
 
 /** The best score kept for the player in this browser, or 0. */
 export function readBest(store: Pick<Storage, "getItem">): number {

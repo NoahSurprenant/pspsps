@@ -585,6 +585,54 @@ public sealed partial class GameHub(
         return reel with { TotalCoins = paid.Coins };
     }
 
+    /// <summary>Starts a ride in the mine cart of the room this tab's cat is in.</summary>
+    public async Task StartCartRun()
+    {
+        var place = Here ?? throw new HubException("You aren't in a room.");
+        var key = place.RoomKey ?? throw new HubException("You aren't in a room.");
+        await EnsureCurrentTab();
+        var roomId = await CurrentRoomIdAsync(key);
+        if (roomId is null || rooms.OfWorld(place.WorldId).Find(roomId) is not { HasMineCart: true })
+        {
+            throw new HubException("The mine cart is in the Old Tunnels.");
+        }
+
+        await grains.GetGrain<ICartRunGrain>(PlayerId).Start();
+    }
+
+    /// <summary>
+    /// Ends the ride started and pays for its score (<see cref="Domain.CartRun.CartRunPay"/>: ten points a coin, up to
+    /// what the time ridden allows); the coins paid and the player's coins after.
+    /// </summary>
+    public async Task<CartRunPaidView> FinishCartRun(int score)
+    {
+        await EnsureCurrentTab();
+        var coins = await grains.GetGrain<ICartRunGrain>(PlayerId).Finish(score);
+        if (coins < 0)
+        {
+            throw new HubException("That ride wasn't started.");
+        }
+
+        if (coins == 0)
+        {
+            var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
+                ?? throw new HubException("Your cat wasn't found. Sign in again.");
+            return new CartRunPaidView(0, player.Coins);
+        }
+
+        try
+        {
+            // Not the connection's token: a tab that closes right after the ride must not cancel the payment.
+            var paid = await players.EarnCoinsAsync(PlayerId, coins, CancellationToken.None);
+            return new CartRunPaidView(coins, paid.Coins);
+        }
+        catch (Exception e)
+        {
+            LogRideNotPaid(logger, e, PlayerId, coins);
+            throw new HubException("Your coins couldn't be saved.");
+        }
+    }
+
     /// <summary>Another cat's player card: who they are, and where this player stands with them.</summary>
     public async Task<PlayerCardView> GetPlayerCard(Guid playerId)
     {
@@ -1290,6 +1338,9 @@ public sealed partial class GameHub(
             throw new HubException(e.Message);
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't be paid {Coins} coins for a ride in the mine cart")]
+    private static partial void LogRideNotPaid(ILogger logger, Exception exception, Guid playerId, int coins);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't leave {RoomKey} on the way to another room; the lease there runs out instead")]
     private static partial void LogLeaveRoomFailed(ILogger logger, Exception exception, Guid playerId, string roomKey);

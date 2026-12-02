@@ -1,197 +1,249 @@
-// Draws Mine Cart Run: the tunnel, the three tracks with their rocks, gaps and gems, and the cart. A picture of a run's
-// state at one moment on a 2D canvas, nothing more: the rules are in cartRun.ts.
-import { CartRun, trackCount } from "./cartRun";
-
-/** How many metres of track the picture shows across, and how far in from the left the cart sits (as a share of the width). */
-const visibleMetres = 22;
-const cartAt = 0.24;
-
-/** The rows the tracks run along, as shares of the picture's height. */
-const rows = [0.34, 0.56, 0.78];
+// Draws Mine Cart Run from behind the cart: the tunnel coming towards the player, the rails running off to where the
+// next bend turns them, the sign before it, and the cart with its cat doing the trick. A picture of a run at one moment
+// on a 2D canvas, nothing more: the rules are in cartRun.ts.
+import type { CartRun, Doing, TrickName } from "./cartRun";
 
 const colours = {
-  wallTop: "#1c2750",
-  wallBottom: "#2e3f78",
-  rockFace: "#3b4a86",
-  rail: "#c9d3e6",
+  dark: "#141a33",
+  rings: ["#2b3a72", "#233062"],
+  beam: "#8a6238",
+  floor: "#3a2f4a",
+  rail: "#d5ddee",
   sleeper: "#7a5a3a",
-  rock: "#8a8fa0",
-  rockDark: "#5d6275",
-  gem: "#5fd4f0",
-  gemHigh: "#ffd84a",
+  lantern: "#ffd36a",
+  sign: "#ffd84a",
+  ink: "#241c2e",
   cart: "#c8553d",
   cartDark: "#8a3a2b",
   cat: "#f0b36a",
-  lantern: "#ffd36a",
+  spark: "#ffe9a0",
+};
+
+export const trickNames: Readonly<Record<TrickName, string>> = {
+  jump: "Jump", spin: "Spin", leap: "Leap", slam: "Slam", surfJump: "Surf jump", flip: "Flip", handstand: "Handstand",
+  tracksRun: "Rail run", surfTurn: "Surf turn", grind: "Grind", turn: "Clean bend",
 };
 
 /** The canvas calls the picture needs, so a test can stand in for a screen. */
 export type Brush = Pick<CanvasRenderingContext2D,
-  "fillRect" | "beginPath" | "moveTo" | "lineTo" | "closePath" | "fill" | "stroke" | "arc" | "fillText" | "save" | "restore" | "translate" | "createLinearGradient"> & {
+  "fillRect" | "beginPath" | "moveTo" | "lineTo" | "closePath" | "fill" | "stroke" | "arc" | "fillText" | "save" | "restore" | "translate" | "rotate" | "scale"> & {
   fillStyle: CanvasRenderingContext2D["fillStyle"];
   strokeStyle: CanvasRenderingContext2D["strokeStyle"];
   lineWidth: number;
   font: string;
   textAlign: CanvasTextAlign;
-  globalAlpha: number;
 };
 
-/** Where a world position is on the picture, in pixels from its left. */
-export function screenX(run: CartRun, at: number, width: number): number {
-  return width * cartAt + ((at - run.distance) / visibleMetres) * width;
+/** How far the far end of the tunnel is swung to a side by the bend coming: 0 straight on, -1 hard left, 1 hard right. */
+export function swing(run: CartRun): number {
+  const next = run.nextBend;
+  if (!next) return 0;
+  const near = Math.max(0, 1 - next.inSeconds / 2.2);
+  if (near === 0) return 0;
+  return (next.bend.side === "left" ? -1 : 1) * near;
 }
 
-/** Where a track's rails are on the picture, in pixels from its top (a fraction between two tracks while stepping). */
-export function railY(trackY: number, height: number): number {
-  const lower = Math.max(0, Math.min(trackCount - 1, Math.floor(trackY)));
-  const upper = Math.min(trackCount - 1, lower + 1);
-  const along = trackY - lower;
-  return height * ((rows[lower] ?? 0.5) + ((rows[upper] ?? 0.5) - (rows[lower] ?? 0.5)) * along);
+/** A point of the tunnel <depth> deep (1 at the cart, large far off), the far end swung by <bend>. */
+export function perspective(depth: number, bend: number, width: number, height: number): { x: number; y: number; size: number } {
+  const size = 1 / depth;
+  return { x: width / 2 + bend * width * 0.34 * (1 - size) ** 2, y: height * 0.36 + height * 0.56 * size, size };
 }
 
-/** Draws <run> as it stands, <width> by <height> pixels. <still> draws without the rolling shake (reduced motion). */
+/** How the cart and its cat stand for the trick being done, <age> seconds into it. */
+export function pose(doing: Doing | undefined, age: number): { lift: number; tilt: number; flip: number; turn: number; cat: "sit" | "stand" | "hand" | "run" | "leap" } {
+  const rest = { lift: 0, tilt: 0, flip: 0, turn: 1, cat: "sit" as const };
+  if (!doing) return rest;
+  const t = doing.duration ? Math.min(1, age / doing.duration) : 0;
+  const arc = Math.sin(Math.PI * t);
+  const side = doing.side === "left" ? -1 : 1;
+  switch (doing.name) {
+    case "lean": return { ...rest, tilt: side * 0.28 };
+    case "jump": return { ...rest, lift: arc };
+    case "spin": return { ...rest, lift: arc, turn: Math.cos(Math.PI * 2 * t) };
+    case "flip": return { ...rest, lift: arc * 1.3, flip: Math.PI * 2 * t };
+    case "slam": return { ...rest, lift: t < 0.6 ? Math.sin((Math.PI * t) / 0.6) : 0, tilt: t < 0.6 ? 0 : Math.sin(t * 40) * 0.08 };
+    case "leap": return { ...rest, lift: arc * 0.4, cat: "leap" };
+    case "surfJump": return { ...rest, lift: arc, cat: "stand" };
+    case "handstand": return { ...rest, cat: "hand" };
+    case "tracksRun": return { ...rest, cat: "run" };
+    case "surfTurn": return { ...rest, tilt: side * 0.34, cat: "stand" };
+    case "grind": return { ...rest, tilt: side * 0.5 };
+    case "turn": return rest;
+  }
+}
+
+/** Draws <run> as it stands, <width> by <height> pixels. <still> keeps the tunnel from shaking (reduced motion). */
 export function drawCartRun(brush: Brush, run: CartRun, width: number, height: number, still = false): void {
-  const metre = width / visibleMetres;
-  drawWall(brush, run, width, height);
-  for (let track = 0; track < trackCount; track++) drawTrack(brush, run, track, width, height, metre);
-  for (const o of run.obstaclesAhead(visibleMetres)) {
-    if (o.kind === "rock") drawRock(brush, screenX(run, o.at, width), railY(o.track, height), o.length * metre);
-  }
-  for (const g of run.gemsAhead(visibleMetres)) {
-    drawGem(brush, screenX(run, g.at, width), railY(g.track, height) - (g.high ? 1.4 : 0.45) * metre, 0.3 * metre, g.high);
-  }
-  const shake = still || run.height > 0 ? 0 : Math.sin(run.elapsed * 38) * 0.02 * metre;
-  const visible = run.invulnerable <= 0 || Math.floor(run.elapsed * 12) % 2 === 0;
-  if (visible) drawCart(brush, width * cartAt, railY(run.trackY, height) - run.height * metre + shake, metre, run.elapsed);
-  drawHud(brush, run, width);
-}
-
-function drawWall(brush: Brush, run: CartRun, width: number, height: number): void {
-  const sky = brush.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, colours.wallTop);
-  sky.addColorStop(1, colours.wallBottom);
-  brush.fillStyle = sky;
+  const bend = swing(run);
+  brush.fillStyle = colours.dark;
   brush.fillRect(0, 0, width, height);
-  // Rock ribs and hanging lanterns, scrolling slower than the track, as if further off.
-  const offset = (run.distance * 0.35) % 6;
-  brush.fillStyle = colours.rockFace;
-  for (let i = -1; i < visibleMetres / 6 + 2; i++) {
-    const x = ((i * 6 - offset) / visibleMetres) * width;
-    brush.fillRect(x, 0, width * 0.02, height * 0.2);
-  }
-  const lanternOffset = (run.distance * 0.6) % 9;
-  for (let i = -1; i < visibleMetres / 9 + 2; i++) {
-    const x = ((i * 9 - lanternOffset) / visibleMetres) * width;
-    brush.fillStyle = colours.rockDark;
-    brush.fillRect(x - 1, 0, 2, height * 0.12);
-    brush.fillStyle = colours.lantern;
-    brush.beginPath();
-    brush.arc(x, height * 0.14, height * 0.022, 0, Math.PI * 2);
-    brush.fill();
-  }
+  drawTunnel(brush, run, bend, width, height);
+  drawRails(brush, run, bend, width, height);
+  drawSign(brush, run, width, height);
+  const doing = run.doing;
+  const posed = pose(doing, doing ? run.elapsed - doing.since : 0);
+  const shake = still || posed.lift > 0 ? 0 : Math.sin(run.elapsed * 34) * height * 0.004;
+  if (run.recovering <= 0 || Math.floor(run.elapsed * 10) % 2 === 0) drawCart(brush, run, posed, width / 2, height * 0.86 + shake, width * 0.15);
+  drawHud(brush, run, width, height);
 }
 
-function drawTrack(brush: Brush, run: CartRun, track: number, width: number, height: number, metre: number): void {
-  const y = railY(track, height);
-  const gaps = run.obstaclesAhead(visibleMetres).filter((o) => o.kind === "gap" && o.track === track);
+function drawTunnel(brush: Brush, run: CartRun, bend: number, width: number, height: number): void {
+  const travelled = (run.elapsed * 3.2) % 1;
+  for (let i = 11; i >= 0; i--) {
+    const depth = 0.85 + (i + 1 - travelled) * 0.62;
+    const p = perspective(depth, bend, width, height);
+    const w = width * 1.35 * p.size;
+    const top = p.y - height * 1.05 * p.size;
+    const ribbed = (i + Math.floor(run.elapsed * 3.2)) % 2;
+    brush.fillStyle = colours.rings[ribbed] ?? colours.dark;
+    brush.fillRect(p.x - w / 2, top, w, p.y - top);
+    brush.fillStyle = colours.floor;
+    brush.fillRect(p.x - w / 2, p.y - height * 0.12 * p.size, w, height * 0.12 * p.size);
+    if (ribbed === 0) {
+      brush.fillStyle = colours.beam;
+      brush.fillRect(p.x - w / 2, top, w, height * 0.07 * p.size);
+      brush.fillRect(p.x - w / 2, top, w * 0.045, p.y - top);
+      brush.fillRect(p.x + w / 2 - w * 0.045, top, w * 0.045, p.y - top);
+      brush.fillStyle = colours.lantern;
+      brush.beginPath();
+      brush.arc(p.x - w * 0.38, top + height * 0.2 * p.size, height * 0.03 * p.size, 0, Math.PI * 2);
+      brush.fill();
+    }
+  }
+  const far = perspective(9, bend, width, height);
+  brush.fillStyle = colours.dark;
+  brush.beginPath();
+  brush.arc(far.x, far.y - height * 0.05, height * 0.075, 0, Math.PI * 2);
+  brush.fill();
+}
+
+function drawRails(brush: Brush, run: CartRun, bend: number, width: number, height: number): void {
+  const travelled = (run.elapsed * 6) % 1;
   brush.fillStyle = colours.sleeper;
-  const spacing = 1.2;
-  for (let at = Math.floor(run.distance / spacing) * spacing - spacing; at < run.distance + visibleMetres; at += spacing) {
-    if (gaps.some((g) => at >= g.at && at <= g.at + g.length)) continue;
-    brush.fillRect(screenX(run, at, width) - metre * 0.1, y, metre * 0.2, metre * 0.28);
+  for (let i = 14; i >= 0; i--) {
+    const p = perspective(0.8 + (i + 1 - travelled) * 0.45, bend, width, height);
+    brush.fillRect(p.x - width * 0.2 * p.size, p.y - height * 0.018 * p.size, width * 0.4 * p.size, height * 0.028 * p.size);
   }
   brush.strokeStyle = colours.rail;
-  brush.lineWidth = Math.max(2, metre * 0.09);
-  let from = -metre;
-  const cuts = gaps.map((g) => [screenX(run, g.at, width), screenX(run, g.at + g.length, width)] as const).sort((a, b) => a[0] - b[0]);
-  for (const [start, end] of [...cuts, [width + metre, width + metre] as const]) {
-    if (start > from) {
-      brush.beginPath();
-      brush.moveTo(from, y);
-      brush.lineTo(start, y);
-      brush.stroke();
+  brush.lineWidth = 4;
+  for (const rail of [-0.13, 0.13]) {
+    brush.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const p = perspective(0.75 + i * 0.35, bend, width, height);
+      const x = p.x + width * rail * p.size;
+      if (i === 0) brush.moveTo(x, p.y);
+      else brush.lineTo(x, p.y);
     }
-    from = Math.max(from, end);
+    brush.stroke();
   }
 }
 
-function drawRock(brush: Brush, x: number, y: number, size: number): void {
-  brush.fillStyle = colours.rock;
+/** The sign before a bend: an arrow the way to lean, larger as it nears. */
+function drawSign(brush: Brush, run: CartRun, width: number, height: number): void {
+  const next = run.nextBend;
+  if (!next || next.inSeconds > 1.6) return;
+  const grow = 0.6 + (1 - Math.max(0, next.inSeconds) / 1.6) * 0.5;
+  const side = next.bend.side === "left" ? -1 : 1;
+  const x = width / 2 + side * width * 0.3;
+  const y = height * 0.34;
+  const s = height * 0.12 * grow;
+  brush.fillStyle = colours.sign;
+  brush.fillRect(x - s, y - s * 0.7, s * 2, s * 1.4);
+  brush.fillStyle = colours.ink;
   brush.beginPath();
-  brush.moveTo(x, y);
-  brush.lineTo(x + size * 0.15, y - size * 0.7);
-  brush.lineTo(x + size * 0.55, y - size * 0.95);
-  brush.lineTo(x + size * 0.9, y - size * 0.6);
-  brush.lineTo(x + size, y);
-  brush.closePath();
-  brush.fill();
-  brush.fillStyle = colours.rockDark;
-  brush.beginPath();
-  brush.moveTo(x + size * 0.55, y - size * 0.95);
-  brush.lineTo(x + size * 0.9, y - size * 0.6);
-  brush.lineTo(x + size, y);
-  brush.lineTo(x + size * 0.6, y);
-  brush.closePath();
-  brush.fill();
-}
-
-function drawGem(brush: Brush, x: number, y: number, size: number, high: boolean): void {
-  brush.fillStyle = high ? colours.gemHigh : colours.gem;
-  brush.beginPath();
-  brush.moveTo(x, y - size);
-  brush.lineTo(x + size * 0.8, y);
-  brush.lineTo(x, y + size);
-  brush.lineTo(x - size * 0.8, y);
+  brush.moveTo(x + side * s * 0.75, y);
+  brush.lineTo(x, y - s * 0.55);
+  brush.lineTo(x, y - s * 0.22);
+  brush.lineTo(x - side * s * 0.7, y - s * 0.22);
+  brush.lineTo(x - side * s * 0.7, y + s * 0.22);
+  brush.lineTo(x, y + s * 0.22);
+  brush.lineTo(x, y + s * 0.55);
   brush.closePath();
   brush.fill();
 }
 
-function drawCart(brush: Brush, x: number, y: number, metre: number, elapsed: number): void {
+function drawCart(brush: Brush, run: CartRun, posed: ReturnType<typeof pose>, x: number, y: number, w: number): void {
   brush.save();
-  brush.translate(x, y);
-  brush.fillStyle = colours.cartDark;
-  brush.fillRect(-metre * 0.75, -metre * 0.95, metre * 1.5, metre * 0.75);
+  brush.translate(x, y - posed.lift * w * 1.1);
+  brush.rotate(posed.tilt);
+  brush.translate(0, -w * 0.45);
+  brush.rotate(posed.flip);
+  brush.scale(Math.abs(posed.turn) < 0.12 ? 0.12 : posed.turn, 1);
+  brush.translate(0, w * 0.45);
+  drawCat(brush, posed.cat, w, run.elapsed);
+  // The cart from behind: a tapered tub, its rim, and two wheels.
   brush.fillStyle = colours.cart;
-  brush.fillRect(-metre * 0.8, -metre * 1.05, metre * 1.6, metre * 0.7);
-  // The cat riding in it: a head and two ears over the rim.
+  brush.beginPath();
+  brush.moveTo(-w * 0.62, -w * 0.72);
+  brush.lineTo(w * 0.62, -w * 0.72);
+  brush.lineTo(w * 0.48, -w * 0.12);
+  brush.lineTo(-w * 0.48, -w * 0.12);
+  brush.closePath();
+  brush.fill();
+  brush.fillStyle = colours.cartDark;
+  brush.fillRect(-w * 0.68, -w * 0.82, w * 1.36, w * 0.14);
+  brush.fillStyle = colours.ink;
+  brush.fillRect(-w * 0.5, -w * 0.16, w * 0.2, w * 0.22);
+  brush.fillRect(w * 0.3, -w * 0.16, w * 0.2, w * 0.22);
+  brush.restore();
+  if (run.doing?.name === "grind") drawSparks(brush, run, x + (run.doing.side === "left" ? -1 : 1) * w * 0.45, y, w);
+}
+
+function drawCat(brush: Brush, how: ReturnType<typeof pose>["cat"], w: number, elapsed: number): void {
+  const place = {
+    sit: { x: 0, y: -w * 0.92 }, stand: { x: 0, y: -w * 1.35 }, hand: { x: 0, y: -w * 1.5 },
+    leap: { x: 0, y: -w * 1.75 }, run: { x: Math.sin(elapsed * 9) * w * 0.12 + w * 0.95, y: -w * 0.55 },
+  }[how];
+  brush.save();
+  brush.translate(place.x, place.y);
+  if (how === "hand") brush.rotate(Math.PI);
   brush.fillStyle = colours.cat;
+  // Seen from behind: a body when out of the tub, the head, two ears and a tail.
+  if (how !== "sit") brush.fillRect(-w * 0.17, 0, w * 0.34, w * 0.5);
   brush.beginPath();
-  brush.arc(0, -metre * 1.2, metre * 0.42, 0, Math.PI * 2);
+  brush.arc(0, -w * 0.12, w * 0.27, 0, Math.PI * 2);
   brush.fill();
-  brush.beginPath();
-  brush.moveTo(-metre * 0.38, -metre * 1.45);
-  brush.lineTo(-metre * 0.3, -metre * 1.85);
-  brush.lineTo(-metre * 0.05, -metre * 1.55);
-  brush.moveTo(metre * 0.38, -metre * 1.45);
-  brush.lineTo(metre * 0.3, -metre * 1.85);
-  brush.lineTo(metre * 0.05, -metre * 1.55);
-  brush.fill();
-  brush.fillStyle = "#2b2b2b";
-  brush.beginPath();
-  brush.arc(-metre * 0.16, -metre * 1.22, metre * 0.05, 0, Math.PI * 2);
-  brush.arc(metre * 0.16, -metre * 1.22, metre * 0.05, 0, Math.PI * 2);
-  brush.fill();
-  // Wheels, turning with the run.
-  for (const wheel of [-0.45, 0.45]) {
-    brush.fillStyle = "#2b2b2b";
+  for (const side of [-1, 1]) {
     brush.beginPath();
-    brush.arc(metre * wheel, -metre * 0.18, metre * 0.2, 0, Math.PI * 2);
+    brush.moveTo(side * w * 0.26, -w * 0.22);
+    brush.lineTo(side * w * 0.2, -w * 0.52);
+    brush.lineTo(side * w * 0.04, -w * 0.36);
+    brush.closePath();
     brush.fill();
-    brush.strokeStyle = colours.rail;
-    brush.lineWidth = 2;
+  }
+  if (how !== "sit") {
+    brush.strokeStyle = colours.cat;
+    brush.lineWidth = w * 0.09;
     brush.beginPath();
-    brush.moveTo(metre * wheel, -metre * 0.18);
-    brush.lineTo(metre * wheel + Math.cos(elapsed * 14) * metre * 0.18, -metre * 0.18 + Math.sin(elapsed * 14) * metre * 0.18);
+    brush.moveTo(w * 0.12, w * 0.42);
+    brush.lineTo(w * 0.36, w * 0.26 + Math.sin(elapsed * 8) * w * 0.08);
     brush.stroke();
   }
   brush.restore();
 }
 
-function drawHud(brush: Brush, run: CartRun, width: number): void {
+function drawSparks(brush: Brush, run: CartRun, x: number, y: number, w: number): void {
+  brush.fillStyle = colours.spark;
+  for (let i = 0; i < 7; i++) {
+    const t = (run.elapsed * 5 + i / 7) % 1;
+    brush.fillRect(x + Math.cos(i * 2.4) * w * t * 0.6, y - Math.abs(Math.sin(i * 1.7)) * w * t * 0.5, w * 0.05, w * 0.05);
+  }
+}
+
+function drawHud(brush: Brush, run: CartRun, width: number, height: number): void {
   brush.fillStyle = "#ffffff";
-  brush.font = `bold ${Math.round(width * 0.04)}px system-ui, sans-serif`;
+  brush.font = `bold ${Math.round(width * 0.036)}px system-ui, sans-serif`;
   brush.textAlign = "left";
-  brush.fillText(`${run.score}`, width * 0.03, width * 0.055);
+  brush.fillText(`Score ${run.score}`, width * 0.03, height * 0.1);
+  brush.textAlign = "center";
+  brush.fillText(`Bend ${Math.min(run.passed + 1, run.bends.length)} of ${run.bends.length}`, width / 2, height * 0.1);
   brush.textAlign = "right";
-  brush.fillText(`${"♥".repeat(Math.max(0, run.lives))}`, width * 0.97, width * 0.055);
+  brush.fillText(`Carts ${run.carts}`, width * 0.97, height * 0.1);
+  brush.textAlign = "center";
+  if (run.recovering > 0) {
+    brush.fillText("Crash!", width / 2, height * 0.5);
+  } else if (run.paid && run.elapsed - run.paid.at < 1.2) {
+    brush.fillStyle = colours.sign;
+    brush.fillText(`${trickNames[run.paid.name]}  +${run.paid.points}`, width / 2, height * 0.22);
+  }
 }

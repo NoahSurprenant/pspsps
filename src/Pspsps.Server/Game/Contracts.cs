@@ -276,6 +276,9 @@ public sealed record DoorView(
 [GenerateSerializer, Immutable]
 public sealed record DoorTarget([property: Id(0)] string RoomId, [property: Id(1)] string? DoorId);
 
+/// <summary>What a ride in the mine cart paid, and the player's coins after.</summary>
+public sealed record CartRunPaidView(int Coins, int TotalCoins);
+
 /// <summary>
 /// How a reel went: "caught" with the fish and the coins it paid, "too-early" or "too-late" with nothing. TotalCoins is
 /// the player's coins after a catch (filled in by the hub, which pays it), and null when nothing was caught.
