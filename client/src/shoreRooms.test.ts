@@ -80,6 +80,16 @@ describe("the dock's size", () => {
     expect(Math.max(...terraces.map((x) => x.depth))).toBeLessThanOrEqual(9.2);
   });
 
+  it("keeps the bay out of the north half: the water starts at least 12 m from the north edge and the pier starts where it does", () => {
+    const water = must(file.painters.find((p) => p.id === "shore-dock"), "shore-dock").steps.filter((s) => s.op === "rect" && s.colour === "#4fb3d9");
+    const northmost = Math.min(...water.map((s) => s.y ?? 0));
+    const shore = Math.min(...must(file.painters.find((p) => p.id === "shore-dock"), "shore-dock").steps.filter((s) => s.op === "rect" && s.colour === "#6f7178").map((s) => s.y ?? 0));
+    expect(northmost).toBeGreaterThanOrEqual(12 - 1e-9);
+    const room = JSON.parse(drafts) as { rooms: { id: string; layout: { depth: number; terraces: { z: number; depth: number }[] } }[] };
+    const { depth, terraces } = must(room.rooms.find((r) => r.id === "dock"), "dock").layout;
+    for (const pier of terraces) expect(depth / 2 - (pier.z + pier.depth / 2)).toBeGreaterThanOrEqual(shore - 0.1);
+  });
+
   it("keeps its spawn and every prop wholly on the floor", () => {
     expect(Math.abs(dock.spawn.z)).toBeLessThan(dock.depth / 2);
     for (const p of dock.props) expect(Math.abs(p.spot.z) + p.radius).toBeLessThanOrEqual(dock.depth / 2 + 1e-9);
