@@ -58,14 +58,24 @@ public sealed class BeachRoomTests
     }
 
     [Test]
+    public void TheBeach_Is40By24_AndPlacedAtMinus6Minus7()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That((Layout.Width, Layout.Depth), Is.EqualTo((40.0, 24.0)));
+            Assert.That(Layout.Place, Is.EqualTo(new WorldPlace(-6, -7)));
+        });
+    }
+
+    [Test]
     public void TheBoardwalkToTheDock_IsStillThere_AndNothingIsLaidNorthOfTheFloor()
     {
         Assert.Multiple(() =>
         {
-            Assert.That(Backdrop.Count(part => part.Colour is "#a77c4f" or "#c9a06a" && part.At[0] > 14 && Math.Abs(part.At[2] - 5) < 1e-6), Is.EqualTo(7), "the planks");
-            Assert.That(Backdrop.Count(part => part.Colour == "#7a5a44" && part.At[0] > 14 && (Math.Abs(part.At[2] - 3.3) < 1e-6 || Math.Abs(part.At[2] - 6.7) < 1e-6)), Is.EqualTo(8), "the posts");
+            Assert.That(Backdrop.Count(part => part.Colour is "#a77c4f" or "#c9a06a" && part.At[0] > 20 && Math.Abs(part.At[2] - 9) < 1e-6), Is.EqualTo(7), "the planks");
+            Assert.That(Backdrop.Count(part => part.Colour == "#7a5a44" && part.At[0] > 20 && (Math.Abs(part.At[2] - 7.3) < 1e-6 || Math.Abs(part.At[2] - 10.7) < 1e-6)), Is.EqualTo(8), "the posts");
             // Only the sea reaches north: anything else of ours there is the Scratching Peaks' ground.
-            Assert.That(Backdrop.Where(part => part.At[2] > 8 && part.Colour != "#28a2d1"), Is.Empty);
+            Assert.That(Backdrop.Where(part => part.At[2] > 12 && part.Colour != "#28a2d1"), Is.Empty);
             Assert.That(BackdropClearance.LowPartsOverTheFloor("beach", Layout, Backdrop), Is.Empty);
         });
     }
