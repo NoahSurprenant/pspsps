@@ -79,7 +79,7 @@ const catModel = lazily(async () => {
 });
 
 /** The cat model, read into <scene>. */
-async function catModelFor(scene: Scene): Promise<AssetContainer> {
+export async function catModelFor(scene: Scene): Promise<AssetContainer> {
   return loadCatModel(scene, await catModel());
 }
 

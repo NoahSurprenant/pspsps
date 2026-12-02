@@ -117,7 +117,8 @@ a dialog over the room. The cart rides through the mine on its own, seen from be
 bends, does tricks between them for points (key pairs, listed in the panel; the same trick twice before a bend pays
 half), and has three carts. The ride is played in the browser: a run is a seed and the keys pressed along it
 (`client/src/cartRun.ts`), so the rules are tested without a screen. `cartRunSession.ts` holds one sitting,
-`cartRunView.ts` draws a moment of a run on a 2D canvas, `cartRunControls.ts` maps keys, and `cartRunDialog.ts`
+`cartRunPose.ts` says how the track bends, how cart and cat stand and what is written over them,
+`cartRunScene.ts` draws it in 3D (a Babylon engine of its own on the panel's canvas, with the player's cat), `cartRunControls.ts` maps keys, and `cartRunDialog.ts`
 ties them to the page.
 
 Ten points make a coin, but the browser's score is only a claim. The hub's `StartCartRun` (only from a room with a mine

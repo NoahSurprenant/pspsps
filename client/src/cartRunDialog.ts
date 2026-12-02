@@ -1,14 +1,12 @@
-// The Mine Cart Run panel: a canvas the game is drawn on, what it says to a screen reader, the list of tricks, and the
+// The Mine Cart Run panel: the 3D picture with the score written over it, what it says to a screen reader, the list of tricks, and the
 // keys and on-screen buttons that play it. It runs only while it is on the page: when the dialog holding it closes, the
 // next frame finds it gone.
 import type { CartKey } from "./cartRun";
 import { cartKey, trickList } from "./cartRunControls";
 import { type CartBank, CartRunSession } from "./cartRunSession";
-import { drawCartRun } from "./cartRunView";
+import { type Hud, hudOf } from "./cartRunPose";
+import type { RideView } from "./cartRunScene";
 import { el } from "./dom";
-
-const width = 640;
-const height = 360;
 
 export interface CartRunPanel {
   readonly element: HTMLElement;
@@ -20,12 +18,15 @@ const pad: readonly (readonly [CartKey, string, string])[] = [
   ["left", "◀", "Left"], ["up", "▲", "Up"], ["down", "▼", "Down"], ["right", "▶", "Right"], ["jump", "Jump", "Space"],
 ];
 
+/** Makes the 3D picture on a canvas. */
+export type RideMaker = (canvas: HTMLCanvasElement) => Promise<RideView>;
+
 /** The panel for one sitting: its canvas, buttons, trick list, and the loop that plays and draws it. */
-export function cartRunPanel(bank: CartBank, store: Pick<Storage, "getItem" | "setItem"> = localStorage, seeds?: () => number): CartRunPanel {
+export function cartRunPanel(
+  bank: CartBank, ride: RideMaker, store: Pick<Storage, "getItem" | "setItem"> = localStorage, seeds?: () => number,
+): CartRunPanel {
   const session = new CartRunSession(bank, store, seeds);
   const canvas = el("canvas", { className: "cart-run-canvas" });
-  canvas.width = width;
-  canvas.height = height;
   canvas.tabIndex = 0;
   canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", "Mine Cart Run: riding a mine cart through the tunnels, seen from behind");
@@ -37,12 +38,22 @@ export function cartRunPanel(bank: CartBank, store: Pick<Storage, "getItem" | "s
     el("ul", {}, ...trickList.map(([name, keys]) => el("li", { text: `${name}: ${keys}` }))),
     el("p", { text: "The same trick twice before a bend pays half. Ten points make a coin." }),
   );
+  const hud = hudElements();
   const element = el("div", { className: "cart-run" },
     el("h2", { text: "Mine Cart Run", id: "dialog-title" }),
-    canvas, status, buttons, tricks,
+    el("div", { className: "cart-run-stage" }, canvas, hud.element),
+    status, buttons, tricks,
   );
 
-  const context = canvas.getContext("2d");
+  let view: RideView | undefined;
+  let broken = false;
+  let closed = false;
+  ride(canvas).then((made) => {
+    if (closed) made.dispose();
+    else view = made;
+  }).catch(() => {
+    broken = true;
+  });
   const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
   let said = "";
   const say = () => {
@@ -67,7 +78,7 @@ export function cartRunPanel(bank: CartBank, store: Pick<Storage, "getItem" | "s
   };
   document.addEventListener("keydown", onKey);
   document.addEventListener("keyup", onKey);
-  canvas.addEventListener("pointerdown", () => {
+  element.querySelector(".cart-run-stage")?.addEventListener("pointerdown", () => {
     canvas.focus();
     if (session.state !== "playing") session.press("jump");
   });
@@ -77,14 +88,15 @@ export function cartRunPanel(bank: CartBank, store: Pick<Storage, "getItem" | "s
     if (!element.isConnected) {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("keyup", onKey);
+      closed = true;
+      view?.dispose();
       return;
     }
-    session.tick((now - last) / 1000);
+    // Nothing rides before there is a picture of it.
+    if (view) session.tick((now - last) / 1000);
     last = now;
-    if (context) {
-      drawCartRun(context, session.run, width, height, still);
-      if (session.state !== "playing") overlayText(context, session);
-    }
+    view?.draw(session.run, still);
+    hud.show(broken ? { ...hudOf(session), banner: ["The ride couldn't be drawn", "Close it and try again"] } : hudOf(session));
     say();
     requestAnimationFrame(frame);
   };
@@ -116,22 +128,29 @@ function padButton(session: CartRunSession, key: CartKey, face: string, name: st
   return button;
 }
 
-/** The words over the picture while waiting to start or after a run. */
-function overlayText(context: CanvasRenderingContext2D, session: CartRunSession): void {
-  context.fillStyle = "rgb(20 24 48 / 0.66)";
-  context.fillRect(0, 0, width, height);
-  context.fillStyle = "#ffffff";
-  context.textAlign = "center";
-  const lines = session.state === "ready"
-    ? ["Mine Cart Run", "Lean into each bend. Do tricks between.", "Press space or tap to start"]
-    : [
-        session.run.finished ? "Ride finished!" : "Out of carts",
-        session.newBest ? `Score ${session.run.score}  (new best)` : `Score ${session.run.score}   Best ${session.best}`,
-        session.paymentWords,
-        "Space or tap to ride again",
-      ];
-  lines.forEach((line, index) => {
-    context.font = index === 0 ? "bold 38px system-ui, sans-serif" : "22px system-ui, sans-serif";
-    context.fillText(line, width / 2, height / 2 - (lines.length - 1) * 20 + index * 40);
-  });
+/** What is written over the picture: the score, bend and carts along the top, a flashed word, and the banner. */
+function hudElements(): { element: HTMLElement; show(hud: Hud): void } {
+  const score = el("span", { className: "cart-run-score" });
+  const bend = el("span", { className: "cart-run-bend" });
+  const carts = el("span", { className: "cart-run-carts" });
+  const flash = el("div", { className: "cart-run-flash" });
+  const banner = el("div", { className: "cart-run-banner" });
+  const element = el("div", { className: "cart-run-hud" }, el("div", { className: "cart-run-top" }, score, bend, carts), flash, banner);
+  // Said aloud by the status line under the picture, not here.
+  element.setAttribute("aria-hidden", "true");
+  let shown = "";
+  return {
+    element,
+    show(hud) {
+      const now = JSON.stringify(hud);
+      if (now === shown) return;
+      shown = now;
+      score.textContent = hud.score;
+      bend.textContent = hud.bend;
+      carts.textContent = hud.carts;
+      flash.textContent = hud.flash;
+      banner.hidden = hud.banner.length === 0;
+      banner.replaceChildren(...hud.banner.map((line) => el("p", { text: line })));
+    },
+  };
 }

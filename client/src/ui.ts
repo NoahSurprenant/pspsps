@@ -6,7 +6,7 @@ import type { Fishing } from "./fishing";
 import { canGoTo, friendButtons, friendStatus, sections, whereIs, type FriendAction, type Here } from "./friends";
 import { coatOf } from "./fur";
 import { visitorChoices, type FurnitureLeft } from "./home";
-import { cartRunPanel } from "./cartRunDialog";
+import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import type { CartBank } from "./cartRunSession";
 import { activityName } from "./roomActivities";
 import { drawMap } from "./worldMap";
@@ -798,8 +798,8 @@ export class Overlay {
   }
 
   /** Opens Mine Cart Run over the room. */
-  showCartRun(bank: CartBank): void {
-    this.openDialog({ kind: "cart-run" }, "cart-run-sheet", cartRunPanel(bank).element);
+  showCartRun(bank: CartBank, ride: RideMaker): void {
+    this.openDialog({ kind: "cart-run" }, "cart-run-sheet", cartRunPanel(bank, ride).element);
   }
 
   toast(message: string): void {
