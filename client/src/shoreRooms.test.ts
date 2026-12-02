@@ -241,7 +241,7 @@ describe("the forest's pine wall and the mine shack beyond it", () => {
     for (const part of forest.look.backdrop.parts) expect(centre + (part.at[2] ?? 0)).toBeLessThanOrEqual(mineSouth - 2.5 + 1e-9);
   });
 
-  it("keeps everything in front of the mine's yard (inside its x-span, from 2 m south of the forest's north edge) at most 2.4 m tall", () => {
+  it("keeps everything in front of the mine's yard (inside its x-span, from 2 m south of the forest's north edge) at most 4.3 m tall", () => {
     const centreX = forest.layout.place.x * 2 + forest.layout.width / 2;
     const centreZ = forest.layout.place.z * 2 + forest.layout.depth / 2;
     const west = mine.layout.place.x * 2;
@@ -252,7 +252,25 @@ describe("the forest's pine wall and the mine shack beyond it", () => {
         const x = centreX + px;
         return x >= west && x <= east && centreZ + pz >= 14;
       })
-      .filter((part) => (part.at[1] ?? 0) + (part.height ?? part.diameter ?? 0) / 2 > 2.4 + 1e-9);
+      .filter((part) => (part.at[1] ?? 0) + (part.height ?? part.diameter ?? 0) / 2 > 4.3 + 1e-9);
     expect(tall).toEqual([]);
+  });
+
+  it("leaves at least three lanes of 3 m or more between the pine clumps in front of the mine, so its yard shows through", () => {
+    const centreX = forest.layout.place.x * 2 + forest.layout.width / 2;
+    const centreZ = forest.layout.place.z * 2 + forest.layout.depth / 2;
+    const west = mine.layout.place.x * 2;
+    const east = west + mine.layout.width;
+    const xs = forest.look.backdrop.parts
+      .filter((part) => {
+        const [px = 0, py = 0, pz = 0] = part.at;
+        const x = centreX + px;
+        return x >= west && x <= east && centreZ + pz >= 14 && py + (part.height ?? part.diameter ?? 0) / 2 > 0.3;
+      })
+      .map((part) => centreX + (part.at[0] ?? 0))
+      .concat(west, east)
+      .sort((a, b) => a - b);
+    const lanes = xs.slice(1).filter((x, i) => x - (xs[i] ?? x) >= 3);
+    expect(lanes.length).toBeGreaterThanOrEqual(3);
   });
 });

@@ -555,12 +555,12 @@ public sealed class ContentDraftsTests
         var tallPinesOnTheNorth = parts.Count(part => part.Shape == "cylinder" && part.Top is 0.05 && part.At[2] > 8.5 && part.At[1] + ((part.Height ?? 0) / 2) > 5.5);
         var rows = parts.Where(part => part.Shape == "cylinder" && part.Top is 0.05 && part.At[2] > 8.5).Select(part => Math.Round(part.At[2] / 0.7)).Distinct().Count();
         var props = forest.Layout.Props;
-        var youngHedge = parts.Count(part => part.Shape == "cylinder" && part.Top is 0.05 && part.At[2] > 8.5 && part.At[0] is > -14 and < 6 && part.At[1] + ((part.Height ?? 0) / 2) <= 2.4);
+        var youngHedge = parts.Count(part => part.Shape == "cylinder" && part.Top is 0.05 && part.At[2] > 8.5 && part.At[0] is > -14 and < 6 && part.At[1] + ((part.Height ?? 0) / 2) <= 4.3);
 
         Assert.Multiple(() =>
         {
             Assert.That(tallPinesOnTheNorth, Is.GreaterThanOrEqualTo(40), "a wall of tall pines hides the town, east and west of the Mine Shack's view");
-            Assert.That(youngHedge, Is.GreaterThanOrEqualTo(20), "a low hedge of young pines closes the clearing in front of the Mine Shack");
+            Assert.That(youngHedge, Is.GreaterThanOrEqualTo(20), "clumps of young pines (at most 4.3 m) close the clearing in front of the Mine Shack, with lanes between them");
             Assert.That(rows, Is.GreaterThanOrEqualTo(3), "three rows deep");
             Assert.That(parts.Any(part => part.Shape == "box" && part.Colour == "#2f9bd6" && part.Width >= 3.5 && part.Height >= 4 && part.At[0] - (part.Width ?? 0) / 2 >= 6.5), Is.True, "the waterfall is wide and stands east of the Mine Shack's view");
             Assert.That(props.Single(prop => prop.Kind == PropKinds.R9ForestCaveMass).Radius, Is.GreaterThanOrEqualTo(3), "the dark outcrop with the cave");
