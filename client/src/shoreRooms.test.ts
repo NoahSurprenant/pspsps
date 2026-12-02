@@ -186,11 +186,11 @@ describe("the Scratching Peaks as a mountain top", () => {
   });
 
   it("cuts four chutes down the front, each a run of earth-coloured strips, and puts a gate post at the top of each", () => {
-    const strips = peaks.look.backdrop.parts.filter((p) => p.shape === "box" && (p.colour === "#c9b18a" || p.colour === "#b99a6a") && p.at[2] < -4);
+    const strips = peaks.look.backdrop.parts.filter((p) => p.shape === "box" && (p.colour === "#c9b18a" || p.colour === "#b99a6a") && (p.at[2] ?? 0) < -4);
     expect(strips.length).toBeGreaterThanOrEqual(4 * 10);
     for (const x of [-8, -2, 2, 8]) {
       expect(peaks.layout.props.some((p) => p.kind === "shore-post" && p.spot.x === x && p.spot.z < -2)).toBe(true);
-      expect(strips.some((p) => Math.abs(p.at[0] - x) < 0.7)).toBe(true);
+      expect(strips.some((p) => Math.abs((p.at[0] ?? 0) - x) < 0.7)).toBe(true);
     }
   });
 
