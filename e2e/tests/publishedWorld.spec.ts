@@ -295,11 +295,11 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
   const canvas = dialog.locator("canvas");
   await page.keyboard.press("Space");
   await expect(status).not.toContainText("Press space to start");
-  // A flip, pictured in the air; with no leaning, the carts are all gone by the third bend.
+  // Pictured a moment into the ride; then a flip. With no leaning, the carts are all gone by the third bend.
+  await page.waitForTimeout(1200);
+  await canvas.screenshot({ path: "screenshots/cart-run.png" });
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Space");
-  await page.waitForTimeout(500);
-  await canvas.screenshot({ path: "screenshots/cart-run.png" });
   await expect(status).toContainText(/You earned [1-9]\d* coins/, { timeout: 90_000 });
   expect(await page.evaluate(() => window.pspsps?.coins() ?? 0)).toBeGreaterThan(coins);
   await canvas.screenshot({ path: "screenshots/cart-run-over.png" });

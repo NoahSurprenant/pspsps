@@ -96,3 +96,39 @@ describe("drawCartRun", () => {
     expect(shaken.moves[0]).not.toBe(still.moves[0]);
   });
 });
+
+describe("the tunnel's depth", () => {
+  /** Every filled rectangle, with the colour it was filled in. */
+  function rects(run: CartRun) {
+    const filled: { colour: string; x: number; y: number; w: number; h: number }[] = [];
+    const target: Record<string, unknown> = { fillStyle: "", strokeStyle: "", lineWidth: 1, font: "", textAlign: "left" };
+    const brush = new Proxy(target, {
+      get: (t, name: string) => (name in t ? t[name] : (x: number, y: number, w: number, h: number) => {
+        if (name === "fillRect") filled.push({ colour: String(t.fillStyle), x, y, w, h });
+      }),
+      set: (t, name: string, value) => { t[name] = value; return true; },
+    }) as unknown as Brush;
+    drawCartRun(brush, run, 640, 360);
+    return filled;
+  }
+
+  it("is seen down: no wall, near or far, is painted over the middle of the way ahead, and the walls reach the picture's edges", () => {
+    const run = new CartRun(1);
+    const walls = rects(run).filter((r) => ["#2b3a72", "#233062"].includes(r.colour));
+    const ahead = perspective(6, 0, 640, 360);
+    const [x, y] = [ahead.x, ahead.y - 360 * 0.08];
+    expect(walls.length).toBeGreaterThan(20);
+    expect(walls.filter((r) => x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h)).toEqual([]);
+    expect(walls.some((r) => r.x <= 0 && r.y <= 180 && r.y + r.h >= 180)).toBe(true);
+    expect(walls.some((r) => r.x + r.w >= 640 && r.y <= 180 && r.y + r.h >= 180)).toBe(true);
+  });
+
+  it("drops the crash word once the run is over and the result is shown", () => {
+    const run = new CartRun(1);
+    ride(run, 40);
+    expect(run.over).toBe(true);
+    const { brush, texts } = counting();
+    drawCartRun(brush, run, 640, 360);
+    expect(texts).not.toContain("Crash!");
+  });
+});

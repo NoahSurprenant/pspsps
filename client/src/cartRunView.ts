@@ -87,33 +87,44 @@ export function drawCartRun(brush: Brush, run: CartRun, width: number, height: n
   drawHud(brush, run, width, height);
 }
 
+/** How deep one ring of the tunnel is. */
+const ringDepth = 0.62;
+
+/** The tunnel's opening <depth> deep: its edges on the picture. */
+function opening(depth: number, bend: number, width: number, height: number) {
+  const p = perspective(depth, bend, width, height);
+  const w = width * 1.5 * p.size;
+  return { left: p.x - w / 2, right: p.x + w / 2, top: p.y - height * 1.05 * p.size, floor: p.y, size: p.size };
+}
+
+/** Rings of wall from far to near, each only the band between its two openings, so those behind are seen through it. */
 function drawTunnel(brush: Brush, run: CartRun, bend: number, width: number, height: number): void {
   const travelled = (run.elapsed * 3.2) % 1;
-  for (let i = 11; i >= 0; i--) {
-    const depth = 0.85 + (i + 1 - travelled) * 0.62;
-    const p = perspective(depth, bend, width, height);
-    const w = width * 1.35 * p.size;
-    const top = p.y - height * 1.05 * p.size;
-    const ribbed = (i + Math.floor(run.elapsed * 3.2)) % 2;
+  for (let i = 12; i >= -1; i--) {
+    const depth = Math.max(0.55, 0.85 + (i + 1 - travelled) * ringDepth);
+    const near = opening(depth, bend, width, height);
+    const far = opening(depth + ringDepth, bend, width, height);
+    const ribbed = (i + 2 + Math.floor(run.elapsed * 3.2)) % 2;
     brush.fillStyle = colours.rings[ribbed] ?? colours.dark;
-    brush.fillRect(p.x - w / 2, top, w, p.y - top);
+    brush.fillRect(near.left, near.top, near.right - near.left, far.top - near.top);
+    brush.fillRect(near.left, far.top, far.left - near.left, near.floor - far.top);
+    brush.fillRect(far.right, far.top, near.right - far.right, near.floor - far.top);
     brush.fillStyle = colours.floor;
-    brush.fillRect(p.x - w / 2, p.y - height * 0.12 * p.size, w, height * 0.12 * p.size);
-    if (ribbed === 0) {
-      brush.fillStyle = colours.beam;
-      brush.fillRect(p.x - w / 2, top, w, height * 0.07 * p.size);
-      brush.fillRect(p.x - w / 2, top, w * 0.045, p.y - top);
-      brush.fillRect(p.x + w / 2 - w * 0.045, top, w * 0.045, p.y - top);
-      brush.fillStyle = colours.lantern;
-      brush.beginPath();
-      brush.arc(p.x - w * 0.38, top + height * 0.2 * p.size, height * 0.03 * p.size, 0, Math.PI * 2);
-      brush.fill();
-    }
+    brush.fillRect(far.left, far.floor, far.right - far.left, near.floor - far.floor);
+    if (ribbed === 0) drawProps(brush, near, width, height);
   }
-  const far = perspective(9, bend, width, height);
-  brush.fillStyle = colours.dark;
+}
+
+/** A timber frame across the tunnel, and a lantern hung from it. */
+function drawProps(brush: Brush, at: ReturnType<typeof opening>, width: number, height: number): void {
+  const post = width * 0.07 * at.size;
+  brush.fillStyle = colours.beam;
+  brush.fillRect(at.left, at.top, at.right - at.left, height * 0.075 * at.size);
+  brush.fillRect(at.left, at.top, post, at.floor - at.top);
+  brush.fillRect(at.right - post, at.top, post, at.floor - at.top);
+  brush.fillStyle = colours.lantern;
   brush.beginPath();
-  brush.arc(far.x, far.y - height * 0.05, height * 0.075, 0, Math.PI * 2);
+  brush.arc(at.left + post * 2.2, at.top + height * 0.2 * at.size, height * 0.032 * at.size, 0, Math.PI * 2);
   brush.fill();
 }
 
@@ -240,7 +251,7 @@ function drawHud(brush: Brush, run: CartRun, width: number, height: number): voi
   brush.textAlign = "right";
   brush.fillText(`Carts ${run.carts}`, width * 0.97, height * 0.1);
   brush.textAlign = "center";
-  if (run.recovering > 0) {
+  if (run.recovering > 0 && !run.over) {
     brush.fillText("Crash!", width / 2, height * 0.5);
   } else if (run.paid && run.elapsed - run.paid.at < 1.2) {
     brush.fillStyle = colours.sign;
