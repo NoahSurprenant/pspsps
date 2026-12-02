@@ -109,11 +109,12 @@ describe("the dock's size", () => {
     const { props, terraces } = must(room.rooms.find((r) => r.id === "dock"), "dock").layout;
     expect(terraces.length).toBeGreaterThanOrEqual(3);
     for (let i = 1; i < terraces.length; i++) {
-      expect(terraces[i].x).toBeLessThan(terraces[i - 1].x);
-      expect(terraces[i].z).toBeLessThan(terraces[i - 1].z);
+      const [step, before] = [must(terraces[i], "step"), must(terraces[i - 1], "previous step")];
+      expect(step.x).toBeLessThan(before.x);
+      expect(step.z).toBeLessThan(before.z);
     }
     const boat = must(props.find((p) => /speedboat/.test(p.kind)), "boat");
-    const middle = terraces[Math.floor(terraces.length / 2)];
+    const middle = must(terraces[Math.floor(terraces.length / 2)], "middle step");
     expect(boat.spot.x).toBeLessThan(middle.x);
     expect(boat.spot.z).toBeGreaterThan(middle.z);
   });
