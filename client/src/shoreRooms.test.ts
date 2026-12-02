@@ -248,10 +248,11 @@ describe("the forest's pine wall and the mine shack beyond it", () => {
     const east = west + mine.layout.width;
     const tall = forest.look.backdrop.parts
       .filter((part) => {
-        const x = centreX + part.at[0];
-        return x >= west && x <= east && centreZ + part.at[2] >= 14;
+        const [px = 0, , pz = 0] = part.at;
+        const x = centreX + px;
+        return x >= west && x <= east && centreZ + pz >= 14;
       })
-      .filter((part) => part.at[1] + (part.height ?? part.diameter ?? 0) / 2 > 2.4 + 1e-9);
+      .filter((part) => (part.at[1] ?? 0) + (part.height ?? part.diameter ?? 0) / 2 > 2.4 + 1e-9);
     expect(tall).toEqual([]);
   });
 });
