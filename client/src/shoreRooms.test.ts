@@ -80,14 +80,43 @@ describe("the dock's size", () => {
     expect(Math.max(...terraces.map((x) => x.depth))).toBeLessThanOrEqual(9.2);
   });
 
-  it("keeps the bay out of the north half: the water starts at least 12 m from the north edge and the pier starts where it does", () => {
+  it("keeps the bay out of the north half: the water starts at least 12 m from the north edge and the pier lies in the bay, not north of it", () => {
     const water = must(file.painters.find((p) => p.id === "shore-dock"), "shore-dock").steps.filter((s) => s.op === "rect" && s.colour === "#4fb3d9");
     const northmost = Math.min(...water.map((s) => s.y ?? 0));
-    const shore = Math.min(...must(file.painters.find((p) => p.id === "shore-dock"), "shore-dock").steps.filter((s) => s.op === "rect" && s.colour === "#6f7178").map((s) => s.y ?? 0));
     expect(northmost).toBeGreaterThanOrEqual(12 - 1e-9);
     const room = JSON.parse(drafts) as { rooms: { id: string; layout: { depth: number; terraces: { z: number; depth: number }[] } }[] };
     const { depth, terraces } = must(room.rooms.find((r) => r.id === "dock"), "dock").layout;
-    for (const pier of terraces) expect(depth / 2 - (pier.z + pier.depth / 2)).toBeGreaterThanOrEqual(shore - 0.1);
+    for (const pier of terraces) expect(depth / 2 - (pier.z + pier.depth / 2)).toBeGreaterThanOrEqual(northmost - 0.1);
+  });
+
+  it("opens its west side to the sea, with a clear bottom band of water and rocks only on the south shore", () => {
+    const steps = must(file.painters.find((p) => p.id === "shore-dock"), "shore-dock").steps.filter((st) => st.op === "rect");
+    const water = steps.filter((st) => st.colour === "#4fb3d9");
+    const covers = (x: number) => water.filter((st) => (st.x ?? 0) <= x && x < (st.x ?? 0) + (st.width ?? 0)).map((st) => st.y ?? 0);
+    // every column has water, the west edge's from the middle of the room, the whole bottom at least 3 m deep
+    for (let x = 0.5; x < 28; x += 1) expect(covers(x).length).toBeGreaterThan(0);
+    expect(Math.min(...covers(0.5))).toBeGreaterThanOrEqual(12);
+    expect(Math.max(...[...Array(28).keys()].map((x) => Math.min(...covers(x + 0.5))))).toBeLessThanOrEqual(21);
+    // painted rocks only in the right half of the south shore
+    for (const rock of steps.filter((st) => st.colour === "#6f7178")) {
+      expect(rock.x ?? 0).toBeGreaterThanOrEqual(14);
+      expect(rock.y ?? 0).toBeGreaterThanOrEqual(17);
+    }
+  });
+
+  it("moors its boat beside a pier that runs diagonally down to the west", () => {
+    const room = JSON.parse(drafts) as { rooms: { id: string; layout: { props: { kind: string; spot: { x: number; z: number } }[]; terraces: { x: number; z: number }[] } }[] };
+    const { props, terraces } = must(room.rooms.find((r) => r.id === "dock"), "dock").layout;
+    expect(terraces.length).toBeGreaterThanOrEqual(3);
+    for (let i = 1; i < terraces.length; i++) {
+      const [step, before] = [must(terraces[i], "step"), must(terraces[i - 1], "previous step")];
+      expect(step.x).toBeLessThan(before.x);
+      expect(step.z).toBeLessThan(before.z);
+    }
+    const boat = must(props.find((p) => /speedboat/.test(p.kind)), "boat");
+    const middle = must(terraces[Math.floor(terraces.length / 2)], "middle step");
+    expect(boat.spot.x).toBeLessThan(middle.x);
+    expect(boat.spot.z).toBeGreaterThan(middle.z);
   });
 
   it("keeps its spawn and every prop wholly on the floor", () => {
