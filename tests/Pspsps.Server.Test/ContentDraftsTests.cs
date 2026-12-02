@@ -547,6 +547,29 @@ public sealed class ContentDraftsTests
     }
 
     [Test]
+    public void TheForest_IsAClearingInAWallOfTallPines_WithABigOutcropAndAWideWaterfall_AndNoStraightPathsAcrossIt()
+    {
+        var forest = Content.RoomList.Single(room => room.Id == "forest");
+        var parts = Content.AllLooks.Single(look => look.Id == "forest").Look.Backdrop.Parts;
+        var floor = Content.PainterList.Single(painter => painter.Id == "field-forest-floor").Steps;
+        var tallPinesOnTheNorth = parts.Count(part => part.Shape == "cylinder" && part.Top is 0.05 && part.At[2] > 8.5 && part.At[1] + ((part.Height ?? 0) / 2) > 5.5);
+        var rows = parts.Where(part => part.Shape == "cylinder" && part.Top is 0.05 && part.At[2] > 8.5).Select(part => Math.Round(part.At[2] / 1.8)).Distinct().Count();
+        var props = forest.Layout.Props;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tallPinesOnTheNorth, Is.GreaterThanOrEqualTo(40), "a wall of tall pines hides the town");
+            Assert.That(rows, Is.GreaterThanOrEqualTo(3), "three rows deep");
+            Assert.That(parts.Any(part => part.Shape == "box" && part.Colour == "#2f9bd6" && part.Width >= 3.5 && part.Height >= 4), Is.True, "the waterfall is about three times as wide as before");
+            Assert.That(props.Single(prop => prop.Kind == PropKinds.R9ForestCaveMass).Radius, Is.GreaterThanOrEqualTo(3), "the dark outcrop with the cave");
+            Assert.That(props.Any(prop => prop.Kind == PropKinds.R9ForestRockLedge), Is.True, "the waterfall's left ledge");
+            Assert.That(props.Count(prop => prop.Kind == PropKinds.FieldPine && prop.Spot.Z < -3 && Math.Abs(prop.Spot.X) < 6), Is.GreaterThanOrEqualTo(4), "the island of pines at the bottom");
+            Assert.That(parts.Count(part => part.Shape == "box" && part.Colour is "#86bb64" or "#76ab57"), Is.GreaterThanOrEqualTo(4), "grassy banks at the left and bottom");
+            Assert.That(floor.Where(step => step.Colour is "#cdb27c" or "#dcc18a").All(step => step.X >= 9.2 && step.X < 11 && step.Width < 2 || step.X >= 19), Is.True, "only the exits' paths are painted, as straight tan strips");
+        });
+    }
+
+    [Test]
     public void TheCove_HasWaterOnlyInItsBottomRight()
     {
         var cove = Content.RoomList.Single(room => room.Id == "cove").Layout;

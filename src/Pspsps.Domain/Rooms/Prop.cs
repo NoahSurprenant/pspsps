@@ -225,6 +225,8 @@ public static class PropKinds
     public const string Forest2Boulder = "forest2-boulder";
     public const string Forest2Fern = "forest2-fern";
     public const string Forest2WestSign = "forest2-west-sign";
+    public const string R9ForestCaveMass = "r9forest-cave-mass";
+    public const string R9ForestRockLedge = "r9forest-rock-ledge";
     public const string CourtyardCatStatue = "courtyard-cat-statue";
     public const string CourtyardRockGarden = "courtyard-rock-garden";
     public const string CourtyardPine = "courtyard-pine";
@@ -359,6 +361,7 @@ public static class PropKinds
         Books2Press, Books2EditorDesk, Books2ReceptionDesk, Books2Bookcase, Books2ComputerDesk, Books2Sofa, Books2NoticeBoard,
         Books2FilingCabinet, Books2GameTable, Books2Stool, Books2Post, Books2CoatRack, Books2SideTable,
         Forest2FallCrag, Forest2CaveCrag, Forest2MossyLog, Forest2Stump, Forest2Boulder, Forest2Fern, Forest2WestSign,
+        R9ForestCaveMass, R9ForestRockLedge,
         CourtyardCatStatue, CourtyardRockGarden, CourtyardPine, CourtyardStoneLantern,
         PizzaBooth, PizzaKitchenRange, PizzaConveyor, PizzaCounter, PizzaStage, PizzaTankOven, PizzaHostStand, PizzaGreenTable, PizzaSaladBar,
         PetShopAdoptStand, PetShopTreatTower, PetShopGrotto, PetShopFoodMachine, PetShopWagon, PetShopStoneArch, PetShopBigBed,
