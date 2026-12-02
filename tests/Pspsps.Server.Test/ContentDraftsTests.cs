@@ -553,7 +553,7 @@ public sealed class ContentDraftsTests
         var parts = Content.AllLooks.Single(look => look.Id == "forest").Look.Backdrop.Parts;
         var floor = Content.PainterList.Single(painter => painter.Id == "field-forest-floor").Steps;
         var tallPinesOnTheNorth = parts.Count(part => part.Shape == "cylinder" && part.Top is 0.05 && part.At[2] > 8.5 && part.At[1] + ((part.Height ?? 0) / 2) > 5.5);
-        var rows = parts.Where(part => part.Shape == "cylinder" && part.Top is 0.05 && part.At[2] > 8.5).Select(part => Math.Round(part.At[2] / 1.8)).Distinct().Count();
+        var rows = parts.Where(part => part.Shape == "cylinder" && part.Top is 0.05 && part.At[2] > 8.5).Select(part => Math.Round(part.At[2] / 0.7)).Distinct().Count();
         var props = forest.Layout.Props;
 
         Assert.Multiple(() =>
