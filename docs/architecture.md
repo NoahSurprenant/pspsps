@@ -110,6 +110,16 @@ word across real words or reading a plain number as one. The lists are configura
 `chatFilter` values, or sets them through environment variables), and the filter is rebuilt on every change. A file
 that goes missing or can't be read, or an unknown action, is logged as a warning and the filter it had stays in force.
 
+## Mini games
+
+Mine Cart Run is the first: tapping the mine cart in the Old Tunnels (or "Ride the mine cart" for the keyboard) opens it in
+a dialog over the room. It is played entirely in the browser and awards nothing yet: no coins, nothing sent to the
+server. A run is a seed and the steps taken from it (`client/src/cartRun.ts`: three tracks, jumps, rocks, gaps, gems,
+three lives, speeding up with distance; the same seed lays out the same track, always leaving a track free), so the
+rules are tested without a screen. `cartRunSession.ts` holds one sitting (ready, playing, over; the best score kept in
+this browser's local storage), `cartRunView.ts` draws a moment of a run on a 2D canvas, `cartRunControls.ts` maps keys
+and swipes to actions, and `cartRunDialog.ts` ties them to a canvas and the page. Reduced motion stops the cart's shake.
+
 ## Friends
 
 A **friendship** (`Friendship`, an aggregate of its own) is a request from one player to another, pending until the

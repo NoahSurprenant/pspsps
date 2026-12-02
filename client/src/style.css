@@ -1131,3 +1131,27 @@ button.danger {
   pointer-events: none;
   white-space: pre-wrap;
 }
+
+/* Mine Cart Run, the game played from the mine cart in the Old Tunnels. */
+.sheet.cart-run-sheet {
+  width: min(42rem, calc(100% - 1rem));
+}
+
+.cart-run-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 3px solid var(--ink);
+  border-radius: 0.75rem;
+  background: #1c2750;
+  touch-action: none;
+}
+
+.cart-run-status {
+  min-height: 1.4em;
+}
+
+.cart-run-help {
+  font-size: 0.9rem;
+}

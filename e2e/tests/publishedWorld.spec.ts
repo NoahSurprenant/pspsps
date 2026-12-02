@@ -270,3 +270,35 @@ for (const motion of ["no-preference", "reduce"] as const) {
     await test.info().attach("fountain.png", { body: first, contentType: "image/png" });
   });
 }
+
+// A game played from a prop: the mine cart in the Old Tunnels opens Mine Cart Run, which starts on a key, goes on without
+// the player, and closes on Escape. It reads the world the first test published.
+test("the mine cart in the Old Tunnels opens Mine Cart Run, which starts on space and closes on Escape", async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="mine"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "mine", undefined, { timeout: 20_000 });
+  await page.getByRole("button", { name: /^(Through the door|Follow the path) to Old Tunnels$/ }).focus();
+  await page.keyboard.press("Enter");
+  await expectRoom(page, "Old Tunnels");
+
+  await page.getByRole("button", { name: "Ride the mine cart" }).focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Mine Cart Run" });
+  await expect(dialog).toBeVisible();
+  const status = dialog.locator(".cart-run-status");
+  await expect(status).toContainText("Press space to start");
+
+  const canvas = dialog.locator("canvas");
+  const waiting = await canvas.screenshot();
+  await page.keyboard.press("Space");
+  await expect(status).toHaveText("Go!");
+  await expect.poll(async () => (await canvas.screenshot()).equals(waiting), { intervals: [500], timeout: 10_000 }).toBe(false);
+
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
