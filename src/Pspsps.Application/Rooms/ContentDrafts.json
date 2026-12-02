@@ -75660,6 +75660,51 @@
             },
             "radius": 0.45,
             "facing": 0
+          },
+          {
+            "kind": "shore-bollard",
+            "spot": {
+              "x": 4.6,
+              "z": -7.4
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "shore-bollard",
+            "spot": {
+              "x": 7.2,
+              "z": -7.7
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "shore-bollard",
+            "spot": {
+              "x": 11.4,
+              "z": -6.5
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "shore-bollard",
+            "spot": {
+              "x": -2,
+              "z": -7.6
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "shore-bollard",
+            "spot": {
+              "x": -6.3,
+              "z": -5.6
+            },
+            "radius": 0.35,
+            "facing": 0
           }
         ],
         "doors": [],
