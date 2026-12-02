@@ -15,7 +15,7 @@ public sealed class BeachRoomTests
         PropKinds.Beach2Buoy, PropKinds.Beach2NetPile, PropKinds.Beach2Anchor,
     ];
 
-    private static readonly string[] Waters = ["#d7f1f7", "#4fb3d9", "#28a2d1"];
+    private static readonly string[] Waters = ["#d7f1f7", "#4fb3d9", "#28a2d1", "#8fd3ee"];
 
     private static RoomLayout Layout => Content.RoomList.Single(room => room.Id == "beach").Layout;
 
@@ -54,6 +54,24 @@ public sealed class BeachRoomTests
                     Assert.That(ReachOf(part), Is.LessThanOrEqualTo(drafted.Size + 1e-6), $"{kind}, part {index + 1}");
                 }
             }
+        });
+    }
+
+    [Test]
+    public void TheBeach_IsOneRoundedLobe_WithAnOpenMiddleAndTheLighthouseOnItsKnoll()
+    {
+        var painter = Content.PainterList.Single(p => p.Id == "shore-beach");
+        var lighthouse = Layout.Props.Single(prop => prop.Kind == PropKinds.Beach2Lighthouse).Spot;
+        var middle = Layout.Props.Where(prop => Math.Abs(prop.Spot.X) < 8 && prop.Spot.Z is > -5 and < 3.5).Select(prop => prop.Kind).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(painter.Steps.Count(step => step.Op == "ellipse"), Is.GreaterThanOrEqualTo(8), "the shore is drawn with ovals, not a staircase of rectangles");
+            Assert.That(painter.Steps.Any(step => step.Op == "rect" && step.Colour == "#a77c4f" && step.Y > 12), Is.False, "no pier deck at the bottom");
+            Assert.That(lighthouse.X, Is.LessThan(-10));
+            Assert.That(lighthouse.Z, Is.GreaterThan(5));
+            Assert.That(middle.Except(new[] { "beach2-deck-chair", "beach2-umbrella", "field-sandcastle-small", "field-bucket" }), Is.Empty);
+            Assert.That(Layout.Props.Any(prop => prop.Kind == "field-lifeguard-chair" && prop.Spot.Z < 0 && Math.Abs(prop.Spot.X) < 8), Is.False, "the tip is clear");
         });
     }
 
