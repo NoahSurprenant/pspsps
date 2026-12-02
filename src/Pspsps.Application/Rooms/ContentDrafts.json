@@ -93474,6 +93474,104 @@
               "top": 0,
               "sides": 9,
               "outlined": true
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 3.6,
+              "height": 3,
+              "at": [
+                -5.2,
+                9.116,
+                -7.4
+              ],
+              "colour": "#7b7d84",
+              "top": 2.34,
+              "sides": 7,
+              "outlined": true
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 2.2,
+              "height": 2.4,
+              "at": [
+                -4.6,
+                7.26,
+                -9.2
+              ],
+              "colour": "#9a9ca2",
+              "top": 1.43,
+              "sides": 7,
+              "outlined": true
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 3.6,
+              "height": 3,
+              "at": [
+                5.2,
+                9.272,
+                -7.4
+              ],
+              "colour": "#8d8f94",
+              "top": 2.34,
+              "sides": 7,
+              "outlined": true
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 2.2,
+              "height": 2.4,
+              "at": [
+                4.6,
+                6.715,
+                -9.4
+              ],
+              "colour": "#7b7d84",
+              "top": 1.43,
+              "sides": 7,
+              "outlined": true
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 2.6,
+              "height": 2.6,
+              "at": [
+                0,
+                10.827,
+                -6.2
+              ],
+              "colour": "#9a9ca2",
+              "top": 1.69,
+              "sides": 7,
+              "outlined": true
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 2.4,
+              "height": 2.4,
+              "at": [
+                -6.2,
+                4.523,
+                -11.8
+              ],
+              "colour": "#8d8f94",
+              "top": 1.56,
+              "sides": 7,
+              "outlined": true
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 2.4,
+              "height": 2.4,
+              "at": [
+                6,
+                4.112,
+                -11.8
+              ],
+              "colour": "#7b7d84",
+              "top": 1.56,
+              "sides": 7,
+              "outlined": true
             }
           ]
         }
