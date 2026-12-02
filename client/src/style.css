@@ -1280,4 +1280,11 @@ button.danger {
   position: absolute;
   top: 0.5rem;
   right: 0.75rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+  font-weight: 700;
 }

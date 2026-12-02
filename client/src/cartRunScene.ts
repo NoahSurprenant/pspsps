@@ -11,8 +11,8 @@ import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
-import { CreatePolyhedron } from "@babylonjs/core/Meshes/Builders/polyhedronBuilder";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
@@ -42,13 +42,22 @@ const stretch = 4;
 const stretches = 14;
 export const speed = 14;
 
+const seatForward = 0.29;
+
 const stances: Readonly<Record<CatStance, { x: number; y: number; upside: boolean; clip: CatAnimation }>> = {
-  sit: { x: 0, y: 0.95, upside: false, clip: "sit" },
-  stand: { x: 0, y: 1.3, upside: false, clip: "idle" },
-  hand: { x: 0, y: 2.75, upside: true, clip: "idle" },
-  leap: { x: 0, y: 2.4, upside: false, clip: "wave" },
+  sit: { x: 0, y: 0.9, upside: false, clip: "sit" },
+  stand: { x: 0, y: 1.2, upside: false, clip: "idle" },
+  hand: { x: 0, y: 2.45, upside: true, clip: "idle" },
+  leap: { x: 0, y: 2.2, upside: false, clip: "wave" },
   run: { x: 1.35, y: 0.05, upside: false, clip: "walk" },
 };
+
+/** A number from 0 to 1 that is always the same for the same three whole numbers. */
+function noise(a: number, b: number, c: number): number {
+  let n = Math.imul(a + 1, 0x27d4eb2d) ^ Math.imul(b + 7, 0x165667b1) ^ Math.imul(c + 3, 0x9e3779b1);
+  n = Math.imul(n ^ (n >>> 15), 0x85ebca6b);
+  return ((n ^ (n >>> 13)) >>> 0) / 4294967296;
+}
 
 /** The ride's 3D picture in <scene>, with a cat made from <model> dressed in <outfit>. */
 export class RideScene {
@@ -63,6 +72,18 @@ export class RideScene {
   private readonly sparks: Mesh[];
   private readonly wheels: Mesh[] = [];
   private readonly materials = new Map<string, StandardMaterial>();
+  private rock: StandardMaterial | undefined;
+
+  /** Shows each facet's own colour, unlit, from either side. */
+  private get rockMaterial(): StandardMaterial {
+    if (!this.rock) {
+      this.rock = new StandardMaterial("ride-rock", this.scene);
+      this.rock.disableLighting = true;
+      this.rock.emissiveColor = Color3.White();
+      this.rock.backFaceCulling = false;
+    }
+    return this.rock;
+  }
 
   constructor(private readonly scene: Scene, model: AssetContainer, outfit: Outfit) {
     scene.clearColor = Color4.FromHexString("#141a33ff");
@@ -71,8 +92,8 @@ export class RideScene {
     scene.fogStart = 16;
     scene.fogEnd = stretch * (stretches - 3);
 
-    this.camera = new FreeCamera("ride", new Vector3(0, 3.9, -5.6), scene);
-    this.camera.setTarget(new Vector3(0, 1.2, 5));
+    this.camera = new FreeCamera("ride", new Vector3(0, 4.7, -5.8), scene);
+    this.camera.setTarget(new Vector3(0, 1.1, 5));
     this.camera.fov = 0.95;
 
     this.track = Array.from({ length: stretches }, (_, index) => this.buildStretch(index));
@@ -89,8 +110,8 @@ export class RideScene {
     this.buildCart(hung);
 
     this.rider = new TransformNode("rider", scene);
+    this.rider.scaling.setAll(0.9);
     this.rider.parent = hung;
-    this.rider.scaling.setAll(1.2);
     this.cat = new Cat(scene, model, this.rider, "rider", outfit.fur);
     this.cat.dress(outfit);
 
@@ -124,7 +145,7 @@ export class RideScene {
     this.placeCart(run, still);
     // The camera leans into the bend a little.
     this.camera.position.x = -bend * 0.7;
-    this.camera.setTarget(new Vector3(trackOffset(9, bend) * 0.6, 1.2, 5));
+    this.camera.setTarget(new Vector3(trackOffset(9, bend) * 0.6, 1.1, 5));
   }
 
   private placeCart(run: CartRun, still: boolean): void {
@@ -135,7 +156,8 @@ export class RideScene {
     this.cart.rotation.z = -posed.tilt;
     this.body.rotation.set(posed.flip, posed.spin, 0);
     const stance = stances[posed.cat];
-    this.rider.position.set(stance.x, stance.y, 0);
+    // Sitting, a little forward: its tail curls inside the tub.
+    this.rider.position.set(stance.x, stance.y, posed.cat === "sit" ? seatForward : 0);
     this.rider.rotation.z = stance.upside ? Math.PI : 0;
     this.cat.play(stance.clip);
     this.cart.setEnabled(run.recovering <= 0 || Math.floor(run.elapsed * 10) % 2 === 0);
@@ -162,23 +184,61 @@ export class RideScene {
   /** A length of tunnel: floor, rails and sleepers, rough rock walls and roof, and on every other one a timber frame. */
   private buildStretch(index: number): TransformNode {
     const piece = new TransformNode(`stretch${index}`, this.scene);
-    const rock = (n: number) => colours.rock[(index + n) % colours.rock.length] ?? ink;
     this.box("floor", 9, 0.2, stretch + 0.15, colours.floor, piece, false).position.y = -0.2;
     for (const x of [-0.55, 0.55]) this.box("rail", 0.12, 0.14, stretch + 0.1, colours.rail, piece, false).position.set(x, 0.04, 0);
     for (let n = 0; n < 4; n++) this.box("sleeper", 1.7, 0.1, 0.32, colours.sleeper, piece, true).position.set(0, -0.06, -stretch / 2 + 0.5 + n);
     for (const side of [-1, 1]) {
-      const wall = this.box(side < 0 ? "wall-left" : "wall-right", 0.5, 6, stretch + 0.15, colours.wall, piece, false);
-      wall.position.set(side * 4.7, 2.8, 0);
-      for (let n = 0; n < 5; n++) {
-        const lump = this.lump(`rock${n}`, 0.26 + ((index * 7 + n * 3) % 5) * 0.07, rock(n + 1), piece);
-        lump.position.set(side * (4.45 - ((index + n) % 3) * 0.14), 0.15 + n * 1.05 + ((index * 5 + n) % 4) * 0.18, -1.7 + ((n * 3 + index) % 5) * 0.8);
-        lump.rotation.set(index + n, n * 2, index * side);
-      }
+      // A flat wall behind the rock, so no gap shows where two stretches turn into a bend.
+      const wall = this.box(side < 0 ? "wall-left" : "wall-right", 0.5, 6.4, stretch + 0.15, colours.wall, piece, false);
+      wall.position.set(side * 5.1, 2.9, 0);
+      this.rockFace(side < 0 ? "rock-left" : "rock-right", piece, index, side + 2, (across, bump) =>
+        [side * (4.75 - bump * 0.75), -0.15 + across * 6.1]);
     }
-    this.box("roof", 9.8, 0.4, stretch + 0.15, colours.roof, piece, false).position.y = 5.9;
+    this.box("roof", 10.6, 0.4, stretch + 0.15, colours.roof, piece, false).position.y = 6.35;
+    this.rockFace("rock-roof", piece, index, 5, (across, bump) => [-4.8 + across * 9.6, 6.05 - bump * 0.55]);
     if (index % 2 === 0) this.buildFrame(piece, index);
     else this.buildCrystals(piece, index);
     return piece;
+  }
+
+  /**
+   * A face of rough rock along a stretch: a grid pushed in and out, each facet its own flat shade. <place> says where a
+   * point <across> the face (0 to 1) stands for its <bump> (0 to 1). The two ends are the same on every stretch, so any
+   * two meet.
+   */
+  private rockFace(name: string, parent: TransformNode, index: number, face: number, place: (across: number, bump: number) => [number, number]): void {
+    const [along, across] = [4, 6];
+    const point = (i: number, j: number): [number, number, number] => {
+      const end = i === 0 || i === along;
+      const bump = noise(face, end ? 0 : index * along + i, j);
+      // Inner points wander along the track too, so the facets are not a grid.
+      const drift = end ? 0 : (noise(face + 11, index * along + i, j) - 0.5) * 0.6;
+      const [x, y] = place(j / across, bump);
+      return [x, y, -stretch / 2 + (i * stretch) / along + drift];
+    };
+    const positions: number[] = [];
+    const shades: number[] = [];
+    for (let i = 0; i < along; i++) {
+      for (let j = 0; j < across; j++) {
+        const [a, b, c, d] = [point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1)];
+        [[a, b, c], [a, c, d]].forEach((facet, half) => {
+          const shade = Color3.FromHexString(colours.rock[Math.floor(noise(face + 23 + half, index * along + i, j) * colours.rock.length)] ?? ink);
+          for (const corner of facet) {
+            positions.push(...corner);
+            shades.push(shade.r, shade.g, shade.b, 1);
+          }
+        });
+      }
+    }
+    const data = new VertexData();
+    data.positions = positions;
+    data.indices = positions.map((_, n) => n).slice(0, positions.length / 3);
+    data.colors = shades;
+    const mesh = new Mesh(name, this.scene);
+    data.applyToMesh(mesh);
+    mesh.material = this.rockMaterial;
+    mesh.isPickable = false;
+    mesh.parent = parent;
   }
 
   private buildFrame(piece: TransformNode, index: number): void {
@@ -241,14 +301,6 @@ export class RideScene {
   private box(name: string, width: number, height: number, depth: number, colour: string, parent: TransformNode, outlined: boolean): Mesh {
     const mesh = CreateBox(name, { width, height, depth }, this.scene);
     this.paint(mesh, colour, outlined);
-    mesh.parent = parent;
-    return mesh;
-  }
-
-  /** A rough boulder: a low many-sided solid. */
-  private lump(name: string, size: number, colour: string, parent: TransformNode): Mesh {
-    const mesh = CreatePolyhedron(name, { type: 3, size }, this.scene);
-    this.paint(mesh, colour, true);
     mesh.parent = parent;
     return mesh;
   }

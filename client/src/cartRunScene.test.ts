@@ -1,4 +1,6 @@
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import { loadCatModel } from "./cat";
@@ -25,7 +27,6 @@ describe("the ride in 3D", () => {
     expect(scene.meshes.filter((m) => m.name.startsWith("rider-")).length).toBeGreaterThan(0);
     // High enough that its head and shoulders clear the rim, and its paws stay inside the tub.
     expect(view.rider.position.y).toBeGreaterThanOrEqual(0.85);
-    expect(view.rider.scaling.x).toBeGreaterThan(1);
   });
 
   it("brings the tunnel towards the cart, straight until a bend and then swung its way far ahead", async () => {
@@ -102,6 +103,73 @@ describe("the tunnel as it goes by", () => {
     for (const name of ["floor", "wall-left", "wall-right", "roof"]) {
       const colours = new Set(scene.meshes.filter((m) => m.name === name).map((m) => m.material?.name));
       expect(colours.size, name).toBe(1);
+    }
+  });
+});
+
+describe("the cat in the cart", () => {
+  /** The ride a moment in, its cat settled into its sit. */
+  async function sitting() {
+    const made = await ride();
+    made.view.update(made.run);
+    const sit = made.scene.animationGroups.find((group) => group.name === "rider-sit");
+    sit?.start(false);
+    sit?.goToFrame(sit.to);
+    made.scene.render();
+    const meshes = made.scene.meshes.filter((m) => m.name.startsWith("rider-") && m.getTotalVertices() > 0);
+    const corners = meshes.flatMap((mesh) => {
+      mesh.computeWorldMatrix(true);
+      mesh.refreshBoundingInfo({});
+      return [...mesh.getBoundingInfo().boundingBox.vectorsWorld];
+    });
+    expect(corners.length).toBeGreaterThan(8);
+    return { ...made, corners };
+  }
+
+  it("pokes nothing out of the tub below its rim, tail included", async () => {
+    const { corners } = await sitting();
+    for (const corner of corners.filter((c) => c.y < 1.18)) {
+      expect(corner.z).toBeGreaterThanOrEqual(-0.72);
+      expect(corner.z).toBeLessThanOrEqual(0.72);
+      expect(Math.abs(corner.x)).toBeLessThanOrEqual(0.68);
+    }
+  });
+
+  it("leaves the way ahead in view over its head", async () => {
+    const { view, scene, corners } = await sitting();
+    const screen = view.camera.viewport.toGlobal(1280, 800);
+    const at = (point: Vector3) => Vector3.Project(point, Matrix.IdentityReadOnly, scene.getTransformMatrix(), screen).y;
+    const head = Math.min(...corners.map(at));
+    expect(at(new Vector3(0, 0, 8))).toBeLessThan(head);
+  });
+});
+
+describe("the tunnel's walls", () => {
+  it("are rough rock in several shades, not one flat colour", async () => {
+    const { scene } = await ride();
+    const wall = scene.meshes.find((m) => m.name === "rock-left");
+    const colours = wall?.getVerticesData(VertexBuffer.ColorKind) ?? [];
+    const shades = new Set<string>();
+    for (let i = 0; i < colours.length; i += 4) shades.add(`${colours[i]},${colours[i + 1]},${colours[i + 2]}`);
+    expect(shades.size).toBeGreaterThanOrEqual(3);
+    const across = (wall?.getVerticesData(VertexBuffer.PositionKind) ?? []).filter((_, i) => i % 3 === 0);
+    expect(Math.max(...across) - Math.min(...across)).toBeGreaterThan(0.4);
+  });
+
+  it("meet without a step where one stretch ends and the next begins, whichever follows", async () => {
+    const { scene } = await ride();
+    for (const name of ["rock-left", "rock-right", "rock-roof"]) {
+      const ends = (end: number) => new Set(scene.meshes.filter((m) => m.name === name).flatMap((mesh) => {
+        const p = mesh.getVerticesData(VertexBuffer.PositionKind) ?? [];
+        const found: string[] = [];
+        for (let i = 0; i < p.length; i += 3) {
+          if (Math.abs((p[i + 2] ?? 0) - end) < 1e-4) found.push(`${(p[i] ?? 0).toFixed(3)},${(p[i + 1] ?? 0).toFixed(3)}`);
+        }
+        return [found.sort().filter((v, i, all) => v !== all[i - 1]).join(" ")];
+      }));
+      const [near, far] = [ends(-2), ends(2)];
+      expect([near.size, far.size], name).toEqual([1, 1]);
+      expect([...near], name).toEqual([...far]);
     }
   });
 });
