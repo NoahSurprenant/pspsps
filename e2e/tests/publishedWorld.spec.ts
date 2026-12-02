@@ -298,6 +298,8 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which starts on spac
   await expect.poll(async () => (await canvas.screenshot()).equals(waiting), { intervals: [500], timeout: 10_000 }).toBe(false);
 
   await page.keyboard.press("ArrowUp");
+  await page.waitForTimeout(2500);
+  await canvas.screenshot({ path: "screenshots/cart-run.png" });
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
