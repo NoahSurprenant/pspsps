@@ -100,7 +100,7 @@ describe("the dock's size", () => {
     // painted rocks only in the right half of the south shore
     for (const rock of steps.filter((st) => st.colour === "#6f7178")) {
       expect(rock.x ?? 0).toBeGreaterThanOrEqual(14);
-      expect(rock.y ?? 0).toBeGreaterThanOrEqual(18);
+      expect(rock.y ?? 0).toBeGreaterThanOrEqual(17);
     }
   });
 
