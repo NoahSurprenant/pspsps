@@ -23,7 +23,9 @@ describe("the ride in 3D", () => {
     expect(view.track.length).toBeGreaterThan(10);
     expect(view.catAnimation).toBe("sit");
     expect(scene.meshes.filter((m) => m.name.startsWith("rider-")).length).toBeGreaterThan(0);
-    expect(view.rider.position.y).toBeCloseTo(0.42);
+    // High enough that its head and shoulders clear the rim, and its paws stay inside the tub.
+    expect(view.rider.position.y).toBeGreaterThanOrEqual(0.85);
+    expect(view.rider.scaling.x).toBeGreaterThan(1);
   });
 
   it("brings the tunnel towards the cart, straight until a bend and then swung its way far ahead", async () => {

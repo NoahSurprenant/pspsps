@@ -20,7 +20,7 @@ import { type CatStance, pose, swing, trackOffset } from "./cartRunPose";
 
 const ink = "#241c2e";
 const colours = {
-  rock: ["#4a5590", "#3d477d", "#565f9c", "#353d6d"],
+  rock: ["#55518a", "#463f70", "#6a5a7d", "#3b3a66"],
   floor: "#4a3b52",
   rail: "#c9d3e6",
   sleeper: "#8a6238",
@@ -40,10 +40,10 @@ const stretches = 14;
 export const speed = 14;
 
 const stances: Readonly<Record<CatStance, { x: number; y: number; upside: boolean; clip: CatAnimation }>> = {
-  sit: { x: 0, y: 0.42, upside: false, clip: "sit" },
-  stand: { x: 0, y: 0.92, upside: false, clip: "idle" },
-  hand: { x: 0, y: 2.0, upside: true, clip: "idle" },
-  leap: { x: 0, y: 1.9, upside: false, clip: "wave" },
+  sit: { x: 0, y: 0.95, upside: false, clip: "sit" },
+  stand: { x: 0, y: 1.3, upside: false, clip: "idle" },
+  hand: { x: 0, y: 2.75, upside: true, clip: "idle" },
+  leap: { x: 0, y: 2.4, upside: false, clip: "wave" },
   run: { x: 1.35, y: 0.05, upside: false, clip: "walk" },
 };
 
@@ -68,7 +68,7 @@ export class RideScene {
     scene.fogStart = 16;
     scene.fogEnd = stretch * (stretches - 1);
 
-    this.camera = new FreeCamera("ride", new Vector3(0, 3.4, -6.2), scene);
+    this.camera = new FreeCamera("ride", new Vector3(0, 3.9, -5.6), scene);
     this.camera.setTarget(new Vector3(0, 1.2, 5));
     this.camera.fov = 0.95;
 
@@ -87,6 +87,7 @@ export class RideScene {
 
     this.rider = new TransformNode("rider", scene);
     this.rider.parent = hung;
+    this.rider.scaling.setAll(1.2);
     this.cat = new Cat(scene, model, this.rider, "rider", outfit.fur);
     this.cat.dress(outfit);
 
@@ -159,9 +160,9 @@ export class RideScene {
     for (let n = 0; n < 4; n++) this.box("sleeper", 1.7, 0.1, 0.32, colours.sleeper, piece, true).position.set(0, -0.06, -stretch / 2 + 0.5 + n);
     for (const side of [-1, 1]) {
       this.box("wall", 0.5, 6, stretch + 0.15, rock(side + 1), piece, false).position.set(side * 4.7, 2.8, 0);
-      for (let n = 0; n < 3; n++) {
-        const lump = this.lump(`rock${n}`, 0.55 + ((index * 7 + n * 3) % 5) * 0.12, rock(n), piece);
-        lump.position.set(side * (4.2 - ((index + n) % 3) * 0.18), 0.3 + n * 1.7 + ((index * 5 + n) % 4) * 0.2, -1.4 + ((n * 5 + index) % 4) * 0.9);
+      for (let n = 0; n < 5; n++) {
+        const lump = this.lump(`rock${n}`, 0.26 + ((index * 7 + n * 3) % 5) * 0.07, rock(n + 1), piece);
+        lump.position.set(side * (4.45 - ((index + n) % 3) * 0.14), 0.15 + n * 1.05 + ((index * 5 + n) % 4) * 0.18, -1.7 + ((n * 3 + index) % 5) * 0.8);
         lump.rotation.set(index + n, n * 2, index * side);
       }
     }
@@ -205,7 +206,7 @@ export class RideScene {
   }
 
   private buildCart(parent: TransformNode): void {
-    this.box("tub-floor", 1.15, 0.16, 1.5, colours.rim, parent, true).position.y = 0.42;
+    this.box("tub-floor", 1.2, 0.5, 1.5, colours.rim, parent, true).position.y = 0.62;
     for (const side of [-1, 1]) {
       const wall = this.box("tub-side", 0.13, 0.7, 1.62, colours.cart, parent, true);
       wall.position.set(side * 0.65, 0.8, 0);
