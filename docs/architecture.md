@@ -112,8 +112,8 @@ that goes missing or can't be read, or an unknown action, is logged as a warning
 
 ## Mini games
 
-Mine Cart Run is the first: tapping the mine cart in the Old Tunnels (or "Ride the mine cart" for the keyboard) opens it in
-a dialog over the room. The cart rides through the mine on its own, seen from behind; the player leans into each of eight
+Mine Cart Run is the first: tapping the mine cart in the Old Tunnels (or "Ride the mine cart" for the keyboard) opens it over
+the whole screen (a modal dialog), and space or a tap on the result goes back to the mine. The cart rides through the mine on its own, seen from behind; the player leans into each of eight
 bends, does tricks between them for points (key pairs, listed in the panel; the same trick twice before a bend pays
 half), and has three carts. The ride is played in the browser: a run is a seed and the keys pressed along it
 (`client/src/cartRun.ts`), so the rules are tested without a screen. `cartRunSession.ts` holds one sitting,

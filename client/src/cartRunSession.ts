@@ -14,6 +14,9 @@ export interface CartBank {
 /** How the last run's payment went. */
 export type Payment = { state: "waiting" } | { state: "paid"; coins: number; total: number } | { state: "failed"; why: string };
 
+/** How long the result is up before space leaves it, so a jump pressed as the last cart goes does not skip it. */
+const resultShownFor = 1.2;
+
 /** The longest a step of time counts for, so a tab that was in the background does not leap ahead. */
 const longestStep = 0.05;
 
@@ -25,6 +28,7 @@ export class CartRunSession {
   payment: Payment | undefined;
 
   private starting: Promise<void> = Promise.resolve();
+  private overFor = 0;
 
   constructor(
     private readonly bank: CartBank,
@@ -35,13 +39,18 @@ export class CartRunSession {
     this.best = readBest(store);
   }
 
-  /** A key pressed: space starts a run when waiting or after one is paid; otherwise the run takes it. */
-  press(key: CartKey): void {
+  /**
+   * A key pressed: space starts the run when waiting, and the run takes keys while it goes. "leave" when space is
+   * pressed on the result, once it has been up long enough to be read and the coins are counted.
+   */
+  press(key: CartKey): "leave" | undefined {
     if (this.state === "playing") {
       this.run.press(key);
-    } else if (key === "jump" && this.payment?.state !== "waiting") {
-      this.start();
+    } else if (key === "jump") {
+      if (this.state === "ready") this.start();
+      else if (this.overFor >= resultShownFor && this.payment?.state !== "waiting") return "leave";
     }
+    return undefined;
   }
 
   release(key: CartKey): void {
@@ -50,6 +59,7 @@ export class CartRunSession {
 
   /** Time passing, in seconds. */
   tick(seconds: number): void {
+    if (this.state === "over") this.overFor += seconds;
     if (this.state !== "playing") return;
     this.run.step(Math.min(seconds, longestStep));
     if (this.run.over) this.end();
@@ -63,7 +73,7 @@ export class CartRunSession {
       return next && next.inSeconds < 1.6 ? `Bend ${next.bend.side}!` : "Ride on";
     }
     const how = this.run.finished ? "Ride finished." : "Out of carts.";
-    return `${how} Score ${this.run.score}. ${this.paymentWords} Press space to ride again.`;
+    return `${how} Score ${this.run.score}. ${this.paymentWords} Press space to go back to the mine.`;
   }
 
   get paymentWords(): string {

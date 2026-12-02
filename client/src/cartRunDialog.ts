@@ -23,7 +23,7 @@ export type RideMaker = (canvas: HTMLCanvasElement) => Promise<RideView>;
 
 /** The panel for one sitting: its canvas, buttons, trick list, and the loop that plays and draws it. */
 export function cartRunPanel(
-  bank: CartBank, ride: RideMaker, store: Pick<Storage, "getItem" | "setItem"> = localStorage, seeds?: () => number,
+  bank: CartBank, ride: RideMaker, leave: () => void, store: Pick<Storage, "getItem" | "setItem"> = localStorage, seeds?: () => number,
 ): CartRunPanel {
   const session = new CartRunSession(bank, store, seeds);
   const canvas = el("canvas", { className: "cart-run-canvas" });
@@ -32,7 +32,10 @@ export function cartRunPanel(
   canvas.setAttribute("aria-label", "Mine Cart Run: riding a mine cart through the tunnels, seen from behind");
   const status = el("p", { className: "cart-run-status", text: session.announcement });
   status.setAttribute("aria-live", "polite");
-  const buttons = el("div", { className: "cart-run-pad" }, ...pad.map(([key, face, name]) => padButton(session, key, face, name)));
+  const press = (key: CartKey) => {
+    if (session.press(key) === "leave") leave();
+  };
+  const buttons = el("div", { className: "cart-run-pad" }, ...pad.map(([key, face, name]) => padButton(session, press, key, face, name)));
   const tricks = el("details", { className: "cart-run-tricks" },
     el("summary", { text: "Tricks" }),
     el("ul", {}, ...trickList.map(([name, keys]) => el("li", { text: `${name}: ${keys}` }))),
@@ -74,13 +77,13 @@ export function cartRunPanel(
     // Space on a focused button or the trick list keeps its own meaning there.
     if (key === "jump" && event.target instanceof HTMLElement && event.target.closest("button, summary")) return;
     event.preventDefault();
-    if (!event.repeat) session.press(key);
+    if (!event.repeat) press(key);
   };
   document.addEventListener("keydown", onKey);
   document.addEventListener("keyup", onKey);
   element.querySelector(".cart-run-stage")?.addEventListener("pointerdown", () => {
     canvas.focus();
-    if (session.state !== "playing") session.press("jump");
+    if (session.state !== "playing") press("jump");
   });
 
   let last = performance.now();
@@ -109,19 +112,21 @@ export function cartRunPanel(
 }
 
 /** An on-screen key: held while the finger is on it, and pressed once by the keyboard. */
-function padButton(session: CartRunSession, key: CartKey, face: string, name: string): HTMLButtonElement {
+function padButton(session: CartRunSession, press: (key: CartKey) => void, key: CartKey, face: string, name: string): HTMLButtonElement {
   const button = el("button", { text: face, className: `cart-run-key ${key}` });
   button.type = "button";
   button.setAttribute("aria-label", name);
   button.addEventListener("pointerdown", (event) => {
     event.preventDefault();
-    session.press(key);
+    // Not also a tap on the picture behind.
+    event.stopPropagation();
+    press(key);
   });
   for (const done of ["pointerup", "pointerleave", "pointercancel"] as const) button.addEventListener(done, () => session.release(key));
   // A click with no pointer behind it came from the keyboard.
   button.addEventListener("click", (event) => {
     if (event.detail === 0) {
-      session.press(key);
+      press(key);
       session.release(key);
     }
   });
