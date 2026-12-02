@@ -43,7 +43,7 @@ describe("a sitting at Mine Cart Run", () => {
     expect(session.run.elapsed).toBeLessThanOrEqual(0.05);
   });
 
-  it("asks to be paid for the score when the run is over, keeps the best, and rides again on space", async () => {
+  it("asks to be paid for the score when the run is over, keeps the best, and leaves on space once the result has been seen", async () => {
     const till = bank();
     const kept = store();
     const session = new CartRunSession(till, kept, () => 3);
@@ -56,19 +56,21 @@ describe("a sitting at Mine Cart Run", () => {
     expect(session.payment).toEqual({ state: "paid", coins: Math.floor(score / 10), total: 500 });
     expect(session.announcement).toContain(`You earned ${Math.floor(score / 10)} coins.`);
     expect([session.best, session.newBest, kept.kept.get(bestKey)]).toEqual([score, true, String(score)]);
-    session.press("left");
+    // A jump pressed as the last cart goes does not skip the result.
+    expect(session.press("jump")).toBeUndefined();
+    session.tick(1.5);
+    expect(session.press("left")).toBeUndefined();
+    expect(session.press("jump")).toBe("leave");
     expect(session.state).toBe("over");
-    session.press("jump");
-    expect([session.state, session.run.score, session.payment]).toEqual(["playing", 0, undefined]);
   });
 
-  it("does not ride again while the coins are still being counted", async () => {
+  it("does not leave while the coins are still being counted", async () => {
     const session = new CartRunSession(bank(() => new Promise(() => undefined)), store(), () => 3);
     session.press("jump");
     await flipUntilOver(session);
     expect(session.payment?.state).toBe("waiting");
-    session.press("jump");
-    expect(session.state).toBe("over");
+    session.tick(5);
+    expect(session.press("jump")).toBeUndefined();
   });
 
   it("says why when the ride could not be paid", async () => {

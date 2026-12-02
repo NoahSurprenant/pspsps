@@ -78,3 +78,30 @@ describe("the ride in 3D", () => {
     expect(seen).toEqual(new Set([true, false]));
   });
 });
+
+describe("the tunnel as it goes by", () => {
+  it("slides smoothly: no stretch jumps, except from behind the camera back to the far end", async () => {
+    const { view, run } = await ride();
+    view.update(run);
+    let before = view.track.map((piece) => piece.position.z);
+    for (let frame = 0; frame < 400 && run.carts === 3; frame++) {
+      step(run, 0.02);
+      view.update(run);
+      const now = view.track.map((piece) => piece.position.z);
+      now.forEach((z, index) => {
+        const was = before[index] ?? 0;
+        if (z > was) expect(was).toBeLessThan(view.camera.position.z - 1.5);
+        else expect(was - z).toBeLessThan(0.5);
+      });
+      before = now;
+    }
+  });
+
+  it("paints walls, floor and roof the same in every stretch, so where they overlap nothing flickers", async () => {
+    const { scene } = await ride();
+    for (const name of ["floor", "wall-left", "wall-right", "roof"]) {
+      const colours = new Set(scene.meshes.filter((m) => m.name === name).map((m) => m.material?.name));
+      expect(colours.size, name).toBe(1);
+    }
+  });
+});

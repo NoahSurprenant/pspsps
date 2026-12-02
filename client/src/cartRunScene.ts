@@ -3,6 +3,7 @@
 // run at one moment: the rules are in cartRun.ts and the stances in cartRunPose.ts.
 import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
+import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
@@ -22,6 +23,8 @@ const ink = "#241c2e";
 const colours = {
   rock: ["#55518a", "#463f70", "#6a5a7d", "#3b3a66"],
   floor: "#4a3b52",
+  wall: "#463f70",
+  roof: "#3b3a66",
   rail: "#c9d3e6",
   sleeper: "#8a6238",
   timber: "#a8763f",
@@ -66,7 +69,7 @@ export class RideScene {
     scene.fogMode = Scene.FOGMODE_LINEAR;
     scene.fogColor = Color3.FromHexString("#141a33");
     scene.fogStart = 16;
-    scene.fogEnd = stretch * (stretches - 1);
+    scene.fogEnd = stretch * (stretches - 3);
 
     this.camera = new FreeCamera("ride", new Vector3(0, 3.9, -5.6), scene);
     this.camera.setTarget(new Vector3(0, 1.2, 5));
@@ -105,13 +108,18 @@ export class RideScene {
   /** Shows <run> as it stands; <still> keeps the cart from rattling (reduced motion). */
   update(run: CartRun, still = false): void {
     const bend = swing(run);
-    const travelled = (run.elapsed * speed) % (stretch * 2);
+    const length = stretch * stretches;
+    const travelled = (run.elapsed * speed) % length;
     this.track.forEach((piece, index) => {
-      // Two stretches pass before the pattern repeats: ribbed and plain alternate.
-      const ahead = ((index * stretch - travelled + stretch * stretches) % (stretch * stretches)) - stretch * 2;
+      // Each stretch slides back until it is behind the camera, then goes to the far end, out of sight in the dark.
+      const ahead = ((index * stretch - travelled + length) % length) - stretch * 2;
       piece.position.set(trackOffset(ahead, bend), 0, ahead);
       piece.rotation.y = Math.atan((trackOffset(ahead + 1, bend) - trackOffset(ahead - 1, bend)) / 2);
     });
+    // Held upright, the width is what is kept in view, so the walls and the sign stay on a narrow screen.
+    const engine = this.scene.getEngine();
+    const upright = engine.getRenderWidth() < engine.getRenderHeight();
+    this.camera.fovMode = upright ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED;
     this.placeSign(run, bend);
     this.placeCart(run, still);
     // The camera leans into the bend a little.
@@ -159,14 +167,15 @@ export class RideScene {
     for (const x of [-0.55, 0.55]) this.box("rail", 0.12, 0.14, stretch + 0.1, colours.rail, piece, false).position.set(x, 0.04, 0);
     for (let n = 0; n < 4; n++) this.box("sleeper", 1.7, 0.1, 0.32, colours.sleeper, piece, true).position.set(0, -0.06, -stretch / 2 + 0.5 + n);
     for (const side of [-1, 1]) {
-      this.box("wall", 0.5, 6, stretch + 0.15, rock(side + 1), piece, false).position.set(side * 4.7, 2.8, 0);
+      const wall = this.box(side < 0 ? "wall-left" : "wall-right", 0.5, 6, stretch + 0.15, colours.wall, piece, false);
+      wall.position.set(side * 4.7, 2.8, 0);
       for (let n = 0; n < 5; n++) {
         const lump = this.lump(`rock${n}`, 0.26 + ((index * 7 + n * 3) % 5) * 0.07, rock(n + 1), piece);
         lump.position.set(side * (4.45 - ((index + n) % 3) * 0.14), 0.15 + n * 1.05 + ((index * 5 + n) % 4) * 0.18, -1.7 + ((n * 3 + index) % 5) * 0.8);
         lump.rotation.set(index + n, n * 2, index * side);
       }
     }
-    this.box("roof", 9.8, 0.4, stretch + 0.15, rock(2), piece, false).position.y = 5.9;
+    this.box("roof", 9.8, 0.4, stretch + 0.15, colours.roof, piece, false).position.y = 5.9;
     if (index % 2 === 0) this.buildFrame(piece, index);
     else this.buildCrystals(piece, index);
     return piece;
@@ -270,7 +279,10 @@ export interface RideView {
 }
 
 export async function rideView(canvas: HTMLCanvasElement, outfit: Outfit, loadModel: (scene: Scene) => Promise<AssetContainer>): Promise<RideView> {
-  const engine = new Engine(canvas, true, { stencil: true });
+  // Drawn at the screen's own pixels, and again whenever the canvas changes size (a phone turned).
+  const engine = new Engine(canvas, true, { stencil: true }, true);
+  const resized = new ResizeObserver(() => engine.resize());
+  resized.observe(canvas);
   try {
     const scene = new Scene(engine);
     scene.detachControl();
@@ -280,9 +292,13 @@ export async function rideView(canvas: HTMLCanvasElement, outfit: Outfit, loadMo
         ride.update(run, still);
         scene.render();
       },
-      dispose: () => engine.dispose(),
+      dispose: () => {
+        resized.disconnect();
+        engine.dispose();
+      },
     };
   } catch (error) {
+    resized.disconnect();
     engine.dispose();
     throw error;
   }

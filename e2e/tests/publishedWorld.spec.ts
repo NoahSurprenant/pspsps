@@ -289,6 +289,10 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Mine Cart Run" });
   await expect(dialog).toBeVisible();
+  // The ride takes the whole screen.
+  const screen = page.viewportSize()!;
+  const box = await dialog.boundingBox();
+  expect([box?.x, box?.y, box?.width, box?.height]).toEqual([0, 0, screen.width, screen.height]);
   const status = dialog.locator(".cart-run-status");
   await expect(status).toContainText("Press space to start");
 
@@ -309,6 +313,9 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
   expect(await page.evaluate(() => window.pspsps?.coins() ?? 0)).toBeGreaterThan(coins);
   await stage.screenshot({ path: "screenshots/cart-run-over.png" });
 
-  await page.keyboard.press("Escape");
+  // Space on the result goes back to the mine.
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("Space");
   await expect(dialog).toBeHidden();
+  await expectRoom(page, "Old Tunnels");
 });

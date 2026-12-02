@@ -93,5 +93,5 @@ function bannerOf(session: CartRunSession): string[] {
   if (session.state === "ready") return ["Mine Cart Run", "Lean into each bend. Do tricks between.", "Press space or tap to start"];
   const run = session.run;
   const best = session.newBest ? "(new best)" : `Best ${session.best}`;
-  return [run.finished ? "Ride finished!" : "Out of carts", `Score ${run.score}   ${best}`, session.paymentWords, "Space or tap to ride again"];
+  return [run.finished ? "Ride finished!" : "Out of carts", `Score ${run.score}   ${best}`, session.paymentWords, "Space or tap to go back to the mine"];
 }

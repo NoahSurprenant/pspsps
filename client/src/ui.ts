@@ -799,7 +799,7 @@ export class Overlay {
 
   /** Opens Mine Cart Run over the room. */
   showCartRun(bank: CartBank, ride: RideMaker): void {
-    this.openDialog({ kind: "cart-run" }, "cart-run-sheet", cartRunPanel(bank, ride).element);
+    this.openDialog({ kind: "cart-run" }, "cart-run-sheet", cartRunPanel(bank, ride, () => this.closeDialog(true)).element);
   }
 
   toast(message: string): void {
