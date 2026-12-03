@@ -276,6 +276,53 @@ public sealed record DoorView(
 [GenerateSerializer, Immutable]
 public sealed record DoorTarget([property: Id(0)] string RoomId, [property: Id(1)] string? DoorId);
 
+/// <summary>A coin payment a finished game of Paw Four owes.</summary>
+[GenerateSerializer, Immutable]
+public sealed record PawFourPayView([property: Id(0)] Guid PlayerId, [property: Id(1)] int Coins);
+
+/// <summary>
+/// A table of Paw Four as browsers draw it: which table of the room, its two seats, the board row by row from the bottom
+/// ('.', 'r' or 'y'), whose turn it is, how the game stands ("waiting", "playing", "won" or "drawn"), the winner and its
+/// line, the seconds since the last move, and what this change paid.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record PawFourView(
+    [property: Id(0)] int Table,
+    [property: Id(1)] Guid? RedId,
+    [property: Id(2)] string? RedName,
+    [property: Id(3)] Guid? YellowId,
+    [property: Id(4)] string? YellowName,
+    [property: Id(5)] string Cells,
+    [property: Id(6)] string Turn,
+    [property: Id(7)] string State,
+    [property: Id(8)] Guid? WinnerId,
+    [property: Id(9)] IReadOnlyList<int> Line,
+    [property: Id(10)] int Version,
+    [property: Id(11)] int IdleSeconds,
+    [property: Id(12)] IReadOnlyList<PawFourPayView> Pays)
+{
+    public static PawFourView From(
+        int table, Domain.PawFour.PawFourTable game, DateTimeOffset now, IReadOnlyList<Domain.PawFour.PawFourPay> pays)
+    {
+        var playing = game.State == Domain.PawFour.PawFourState.Playing;
+        var state = game.State switch
+        {
+            Domain.PawFour.PawFourState.Playing => "playing",
+            Domain.PawFour.PawFourState.Won => "won",
+            Domain.PawFour.PawFourState.Drawn => "drawn",
+            _ => "waiting",
+        };
+        return new PawFourView(
+            table, game.RedSeat?.Id, game.RedSeat?.Name, game.YellowSeat?.Id, game.YellowSeat?.Name, game.Cells,
+            game.Turn.ToString(), state, game.Winner, [.. game.Line], game.Version,
+            playing ? (int)(now - game.MovedAt).TotalSeconds : 0, [.. pays.Select(p => new PawFourPayView(p.PlayerId, p.Coins))]);
+    }
+}
+
+/// <summary>A change at a table of Paw Four: the table after, and what is to be paid for it.</summary>
+[GenerateSerializer, Immutable]
+public sealed record PawFourMove([property: Id(0)] PawFourView View, [property: Id(1)] IReadOnlyList<PawFourPayView> Pays);
+
 /// <summary>What a mini game paid (named for the first, the mine cart), and the player's coins after.</summary>
 public sealed record CartRunPaidView(int Coins, int TotalCoins);
 

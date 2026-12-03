@@ -361,3 +361,42 @@ test("the sack trolley in the Cat Café opens Catnip Haul over the whole screen"
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });
+
+// The first game for two: two cats sit at a table in the Book Room, take turns dropping pieces until one has four in a
+// line, and both see it. It reads the world the first test published.
+test("two cats play Paw Four at a table in the Book Room", async ({ page, browser, baseURL }) => {
+  test.setTimeout(180_000);
+  const context = await browser.newContext({ baseURL: baseURL! });
+  const other = await context.newPage();
+  const sit = async (player: typeof page) => {
+    await enterWorld(player, "Tabby");
+    await player.getByRole("button", { name: /^(Through the door|Follow the path) to Cat Café$/ }).focus();
+    await player.keyboard.press("Enter");
+    await expectRoom(player, "Cat Café");
+    await player.getByRole("button", { name: /^(Through the door|Follow the path) to Book Room$/ }).focus();
+    await player.keyboard.press("Enter");
+    await expectRoom(player, "Book Room");
+    await player.getByRole("button", { name: "Play Paw Four" }).first().focus();
+    await player.keyboard.press("Enter");
+    const dialog = player.getByRole("dialog", { name: "Paw Four" });
+    await expect(dialog).toBeVisible();
+    return dialog.locator(".paw-four-status");
+  };
+  const first = await sit(page);
+  await expect(first).toHaveText("Waiting for another cat to sit down.");
+  const second = await sit(other);
+  await expect(first).toHaveText("Your turn: pick a column.");
+  // Red stacks column 1, yellow column 2: red has four up on its fourth piece.
+  for (let turn = 0; turn < 3; turn++) {
+    await page.keyboard.press("1");
+    await expect(second).toHaveText("Your turn: pick a column.");
+    await other.keyboard.press("2");
+    await expect(first).toHaveText("Your turn: pick a column.");
+  }
+  await page.waitForTimeout(600);
+  await page.getByRole("dialog", { name: "Paw Four" }).locator(".cart-run-stage").screenshot({ path: "screenshots/paw-four.png" });
+  await page.keyboard.press("1");
+  await expect(first).toContainText("You win!");
+  await expect(second).toContainText("wins.");
+  await context.close();
+});

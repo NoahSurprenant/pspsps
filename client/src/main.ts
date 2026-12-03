@@ -16,6 +16,7 @@ import { roomGestures } from "./roomGestures";
 import type { CatAnimation } from "./cat";
 import type { RoomScene } from "./scene";
 import { Overlay, type CatPicture, type DecorateActions, type Note } from "./ui";
+import type { PawFourPanel } from "./pawFourDialog";
 import { catalogueStand, goRead } from "./catalogue";
 import type { Outfit } from "./cat";
 import {
@@ -275,6 +276,7 @@ const connection = new GameConnection({
     }
   },
   catFished: (caught) => onRoom(() => scene?.speak(caught.playerId, catchBubble(caught.fishName))),
+  pawFourChanged: (table) => pawFour?.session.show(table),
   replaced: () => {
     loading.cancel();
     room = undefined;
@@ -583,6 +585,35 @@ async function reel(): Promise<void> {
   }
 }
 
+// The Paw Four table open, if one is: news of the room's tables goes to it.
+let pawFour: PawFourPanel | undefined;
+
+/** Opens the room's game table <table> over the screen, with each seated cat dressed as it is in the room. */
+function playPawFour(table: number, view: RoomScene): void {
+  if (!me) return;
+  const outfitOf = (id: string): Outfit => {
+    const worn = view.wearingOf(id);
+    return { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+  };
+  void import("./pawFourDialog").then(({ pawFourPanel }) => {
+    if (!me) return;
+    pawFour = pawFourPanel(me.id, table, {
+      sit: () => connection.sitAtPawFour(table),
+      drop: (column) => connection.dropPawFour(table, column),
+      leave: () => connection.leavePawFour(),
+    }, (coins) => {
+      if (me) {
+        me = { ...me, coins: me.coins + coins };
+        overlay.setCoins(me.coins);
+      }
+    }, async (canvas) => {
+      const [{ pawFourView }, { catModelFor }] = await Promise.all([import("./pawFourScene"), import("./scene")]);
+      return pawFourView(canvas, outfitOf, catModelFor);
+    });
+    overlay.showPawFour(pawFour);
+  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+}
+
 function show(snapshot: RoomSnapshot, view: RoomScene): Room {
   const shown = new Room(snapshot, (playerId) => mutes.has(playerId));
   room = shown;
@@ -614,6 +645,10 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel);
     if (prop.kind === "mirror") return openOwnCard();
     if (prop.kind === "rod-rack") return fish();
+    if (prop.kind === "books2-game-table") {
+      const tables = (shown.snapshot.props ?? []).filter((p) => p.kind === prop.kind);
+      return playPawFour(Math.max(0, tables.findIndex((p) => p.x === prop.x && p.z === prop.z)), view);
+    }
     if (prop.kind === "cafe2-sack-trolley") {
       const worn = view.wearingOf(me.id);
       const outfit = { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };

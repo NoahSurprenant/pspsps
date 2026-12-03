@@ -344,3 +344,20 @@ export interface CartRunPaidView {
   coins: number;
   totalCoins: number;
 }
+
+/** A table of Paw Four: its seats, the board row by row from the bottom ('.', 'r', 'y') and how the game stands. */
+export interface PawFourView {
+  table: number;
+  redId: string | null;
+  redName: string | null;
+  yellowId: string | null;
+  yellowName: string | null;
+  cells: string;
+  turn: string;
+  state: "waiting" | "playing" | "won" | "drawn";
+  winnerId: string | null;
+  line: number[];
+  version: number;
+  idleSeconds: number;
+  pays: { playerId: string; coins: number }[];
+}

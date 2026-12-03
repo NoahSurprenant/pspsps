@@ -1324,3 +1324,40 @@ button.danger {
   padding: 0 1.4rem;
   border-radius: 999px;
 }
+
+/* Paw Four: each player's name in their colour, and what is happening written under the board. */
+.paw-four-name {
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  text-shadow: none;
+}
+
+.paw-four-name.red {
+  background: #e0524a;
+  color: #fff;
+}
+
+.paw-four-name.yellow {
+  background: #ffd84a;
+  color: var(--ink);
+}
+
+.paw-four-foot {
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+}
+
+.sheet .paw-four-status {
+  margin: 0;
+  padding: 0.4rem 1rem;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.paw-four-foot button[hidden] {
+  display: none;
+}

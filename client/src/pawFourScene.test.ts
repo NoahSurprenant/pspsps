@@ -1,0 +1,67 @@
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Scene } from "@babylonjs/core/scene";
+import { describe, expect, it } from "vitest";
+import { loadCatModel } from "./cat";
+import { PawFourScene } from "./pawFourScene";
+import { PawFourSession } from "./pawFourSession";
+import { cellSpot, columnAt, halfWidth } from "./pawFourSpots";
+import { modelBytes } from "./testCatModel";
+import type { PawFourView } from "./types";
+
+const empty = ".".repeat(42);
+const view = (more: Partial<PawFourView> = {}): PawFourView => ({
+  table: 0, redId: "me", redName: "Me", yellowId: "bo", yellowName: "Bo", cells: empty, turn: "r", state: "playing",
+  winnerId: null, line: [], version: 1, idleSeconds: 0, pays: [], ...more,
+});
+
+async function table() {
+  const scene = new Scene(new NullEngine());
+  const model = await loadCatModel(scene, modelBytes());
+  const session = new PawFourSession("me", 0, { sit: async () => view(), drop: async () => view(), leave: async () => undefined });
+  return { scene, session, picture: new PawFourScene(scene, model, () => ({ fur: "Orange", hat: null, collar: null })) };
+}
+
+describe("where things are", () => {
+  it("puts the bottom left cell low and left, and reads the column under a pointer", () => {
+    expect(cellSpot(0)).toEqual({ x: -3, y: 0.95 });
+    expect(cellSpot(41)).toEqual({ x: 3, y: 5.95 });
+    for (let column = 0; column < 7; column++) {
+      expect(columnAt((cellSpot(column).x / halfWidth + 1) / 2)).toBe(column);
+    }
+    expect([columnAt(0), columnAt(1)]).toEqual([undefined, undefined]);
+  });
+});
+
+describe("the table in 3D", () => {
+  it("seats a cat each side, with an empty board and a piece hanging for the one to move", async () => {
+    const { picture, session } = await table();
+    session.show(view());
+    picture.update(session);
+    expect([picture.catAnimation("r"), picture.catAnimation("y")]).toEqual(["sit", "sit"]);
+    expect(picture.discs.filter((d) => d.isEnabled())).toHaveLength(0);
+    expect(picture.hanging.isEnabled()).toBe(true);
+  });
+
+  it("lets a new piece fall to its place, and hangs none on the other's turn", async () => {
+    const { picture, session } = await table();
+    session.show(view());
+    session.show(view({ version: 2, turn: "y", cells: "r" + empty.slice(1) }));
+    picture.update(session);
+    const disc = picture.discs[0];
+    expect(disc?.position.y).toBeGreaterThan(5);
+    session.tick(1);
+    picture.update(session);
+    expect(disc?.position.y).toBeCloseTo(0.95);
+    expect(picture.hanging.isEnabled()).toBe(false);
+  });
+
+  it("has the winner wave and the loser lie down, and clears a seat that is left", async () => {
+    const { picture, session } = await table();
+    session.show(view({ state: "won", winnerId: "bo" }));
+    picture.update(session);
+    expect([picture.catAnimation("r"), picture.catAnimation("y")]).toEqual(["sleep", "wave"]);
+    session.show(view({ version: 3, state: "waiting", yellowId: null, yellowName: null }));
+    picture.update(session);
+    expect(picture.sitters.y).toBeUndefined();
+  });
+});

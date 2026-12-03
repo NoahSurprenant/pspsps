@@ -135,6 +135,12 @@ time; anvils, fish and flower pots join in from the second truck on, and there a
 `StartCatnipHaul` (only from a room with the sacks) and `FinishCatnipHaul` go through `ICatnipHaulGrain` and `CatnipPay`,
 as the cart ride's do.
 
+Paw Four is the first played by two: each of the Book Room's game tables ("Play Paw Four") hosts a game of four in a
+line on a board seven by six. The rules and seats are the server's (`PawFourTable`, held per table by `IPawFourGrain`);
+the hub shows every change to the room (`PawFourChanged`), so others there can watch. Leaving a game loses it, an
+opponent idle a minute can be claimed against, and a table untouched for three minutes is free again. A winner gets 10
+coins and a draw pays 5 each, only for games of at least seven pieces and twenty seconds.
+
 ## Friends
 
 A **friendship** (`Friendship`, an aggregate of its own) is a request from one player to another, pending until the

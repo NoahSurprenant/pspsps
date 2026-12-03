@@ -8,6 +8,7 @@ import { coatOf } from "./fur";
 import { visitorChoices, type FurnitureLeft } from "./home";
 import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import { catnipPanel, type HaulMaker } from "./catnipDialog";
+import type { PawFourPanel } from "./pawFourDialog";
 import type { CartBank } from "./cartRunSession";
 import { activityName } from "./roomActivities";
 import { drawMap } from "./worldMap";
@@ -808,6 +809,11 @@ export class Overlay {
     this.openDialog({ kind: "catnip" }, "cart-run-sheet", catnipPanel(bank, make, () => this.closeDialog(true)).element);
   }
 
+  /** Opens a table of Paw Four over the whole screen. */
+  showPawFour(panel: PawFourPanel): void {
+    this.openDialog({ kind: "paw-four" }, "cart-run-sheet", panel.element);
+  }
+
   toast(message: string): void {
     // Said in the open card or list too: the toast is behind it.
     const inDialog = this.dialog?.element.querySelector<HTMLElement>("#dialog-message");
@@ -1000,6 +1006,7 @@ export type OpenDialog =
   | { kind: "map" }
   | { kind: "cart-run" }
   | { kind: "catnip" }
+  | { kind: "paw-four" }
   | { kind: "catalogue" }
   | { kind: "notice" };
 

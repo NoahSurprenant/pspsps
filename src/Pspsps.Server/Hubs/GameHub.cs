@@ -616,6 +616,100 @@ public sealed partial class GameHub(
         return await Pay(await grains.GetGrain<ICatnipHaulGrain>(PlayerId).Finish(score), "That game wasn't started.");
     }
 
+    // The table this tab sat at, remembered so a closed tab gets up from it.
+    private const string TableItem = "paw-four-table";
+
+    private sealed record TableSat(string GrainKey, string RoomKey);
+
+    /// <summary>
+    /// Opens table <paramref name="table"/> of the game tables in this tab's room: sits if a seat is free (or asks again,
+    /// or claims an idle game), else watches.
+    /// </summary>
+    public async Task<PawFourView> SitAtPawFour(int table)
+    {
+        var (grainKey, roomKey) = await TableHere(table);
+        var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
+            ?? throw new HubException("Your cat wasn't found. Sign in again.");
+        Context.Items[TableItem] = new TableSat(grainKey, roomKey);
+        return await AtTable(roomKey, () => grains.GetGrain<IPawFourGrain>(grainKey).Sit(PlayerId, player.DisplayName));
+    }
+
+    /// <summary>Drops a piece into a column of table <paramref name="table"/>, on this player's turn.</summary>
+    public async Task<PawFourView> DropPawFour(int table, int column)
+    {
+        var (grainKey, roomKey) = await TableHere(table);
+        return await AtTable(roomKey, () => grains.GetGrain<IPawFourGrain>(grainKey).Drop(PlayerId, column));
+    }
+
+    /// <summary>Gets up from the table this tab sat at, if any.</summary>
+    public Task LeavePawFour() => GetUp();
+
+    private async Task GetUp()
+    {
+        if (!Context.Items.Remove(TableItem, out var value) || value is not TableSat sat)
+        {
+            return;
+        }
+
+        await AtTable(sat.RoomKey, () => grains.GetGrain<IPawFourGrain>(sat.GrainKey).Stand(PlayerId));
+    }
+
+    // A closed tab gets up; a table that can't be told frees itself once abandoned.
+    private async Task GetUpQuietly()
+    {
+        try
+        {
+            await GetUp();
+        }
+        catch (Exception e)
+        {
+            LogTableNotLeft(logger, e, PlayerId);
+        }
+    }
+
+    private async Task<(string GrainKey, string RoomKey)> TableHere(int table)
+    {
+        var place = Here ?? throw new HubException("You aren't in a room.");
+        var key = place.RoomKey ?? throw new HubException("You aren't in a room.");
+        await EnsureCurrentTab();
+        var roomId = await CurrentRoomIdAsync(key);
+        if (roomId is null || rooms.OfWorld(place.WorldId).Find(roomId) is not { } room || table < 0 || table >= room.GameTables)
+        {
+            throw new HubException("The game tables are in the Book Room.");
+        }
+
+        return ($"{key}#{table}", key);
+    }
+
+    // Makes a change at a table, pays what it ended, and shows the room the table.
+    private async Task<PawFourView> AtTable(string roomKey, Func<Task<PawFourMove>> change)
+    {
+        PawFourMove move;
+        try
+        {
+            move = await change();
+        }
+        catch (GameRuleException e)
+        {
+            throw new HubException(e.Message);
+        }
+
+        foreach (var pay in move.Pays)
+        {
+            try
+            {
+                await players.EarnCoinsAsync(pay.PlayerId, pay.Coins, CancellationToken.None);
+            }
+            catch (Exception e)
+            {
+                LogRideNotPaid(logger, e, pay.PlayerId, pay.Coins);
+            }
+        }
+
+        await Clients.Group(roomKey).PawFourChanged(move.View);
+        return move.View;
+    }
+
     // The room this tab's cat is in must be one <has> accepts: a game starts from its thing in its room.
     private async Task EnsureInRoomWith(Func<Domain.Rooms.RoomDefinition, bool> has, string otherwise)
     {
@@ -999,6 +1093,7 @@ public sealed partial class GameHub(
         var place = heartbeat.Close(Context.ConnectionId);
         try
         {
+            await GetUpQuietly();
             await Leave(place);
         }
         finally
@@ -1365,6 +1460,9 @@ public sealed partial class GameHub(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't be paid {Coins} coins for a game")]
     private static partial void LogRideNotPaid(ILogger logger, Exception exception, Guid playerId, int coins);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't get up from a game table; it frees itself later")]
+    private static partial void LogTableNotLeft(ILogger logger, Exception exception, Guid playerId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't leave {RoomKey} on the way to another room; the lease there runs out instead")]
     private static partial void LogLeaveRoomFailed(ILogger logger, Exception exception, Guid playerId, string roomKey);

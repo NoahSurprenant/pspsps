@@ -53,6 +53,9 @@ public interface IGameClient
     /// <summary>A cat in the room caught something.</summary>
     Task CatFished(CatchView caught);
 
+    /// <summary>A table of Paw Four in the room changed: someone sat, moved, won or left.</summary>
+    Task PawFourChanged(PawFourView table);
+
     /// <summary>The player opened the game in another tab, which is the one playing now.</summary>
     Task SessionReplaced();
 
