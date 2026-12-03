@@ -3,6 +3,8 @@
 // next frame finds it gone.
 import type { CartKey } from "./cartRun";
 import { cartKey, trickList } from "./cartRunControls";
+import { CueTracker } from "./cartRunCues";
+import { cartSounds } from "./cartRunSound";
 import { type CartBank, CartRunSession } from "./cartRunSession";
 import { type Hud, hudOf } from "./cartRunPose";
 import type { RideView } from "./cartRunScene";
@@ -32,9 +34,24 @@ export function cartRunPanel(
   canvas.setAttribute("aria-label", "Mine Cart Run: riding a mine cart through the tunnels, seen from behind");
   const status = el("p", { className: "cart-run-status", text: session.announcement });
   status.setAttribute("aria-live", "polite");
+  const sounds = cartSounds(store);
+  const tracker = new CueTracker();
   const press = (key: CartKey) => {
+    sounds.wake();
     if (session.press(key) === "leave") leave();
   };
+  const mute = el("button", { className: "cart-run-mute" });
+  mute.type = "button";
+  const label = () => {
+    mute.textContent = sounds.muted ? "Sound off" : "Sound on";
+    mute.setAttribute("aria-pressed", String(!sounds.muted));
+  };
+  label();
+  mute.addEventListener("click", () => {
+    sounds.wake();
+    sounds.toggle();
+    label();
+  });
   const buttons = el("div", { className: "cart-run-pad" }, ...pad.map(([key, face, name]) => padButton(session, press, key, face, name)));
   const tricks = el("details", { className: "cart-run-tricks" },
     el("summary", { text: "Tricks" }),
@@ -45,7 +62,7 @@ export function cartRunPanel(
   const element = el("div", { className: "cart-run" },
     el("h2", { text: "Mine Cart Run", id: "dialog-title" }),
     el("div", { className: "cart-run-stage" }, canvas, hud.element),
-    status, buttons, tricks,
+    status, buttons, tricks, mute,
   );
 
   let view: RideView | undefined;
@@ -93,12 +110,14 @@ export function cartRunPanel(
       document.removeEventListener("keyup", onKey);
       closed = true;
       view?.dispose();
+      sounds.dispose();
       return;
     }
     // Nothing rides before there is a picture of it.
     if (view) session.tick((now - last) / 1000);
     last = now;
     view?.draw(session.run, still);
+    sounds.update(tracker.next(session));
     hud.show(broken ? { ...hudOf(session), banner: ["The ride couldn't be drawn", "Close it and try again"] } : hudOf(session));
     say();
     requestAnimationFrame(frame);

@@ -119,7 +119,8 @@ half), and has three carts. Holding up leans the cart forward and down leans it 
 held trick tips further the longer it is held and in the end goes right over, throwing the cat out, as missing a bend does. The ride is played in the browser: a run is a seed and the keys pressed along it
 (`client/src/cartRun.ts`), so the rules are tested without a screen. `cartRunSession.ts` holds one sitting,
 `cartRunPose.ts` says how the track bends, how cart and cat stand and what is written over them,
-`cartRunScene.ts` draws it in 3D (a Babylon engine of its own on the panel's canvas, with the player's cat), `cartRunControls.ts` maps keys, and `cartRunDialog.ts`
+`cartRunScene.ts` draws it in 3D (a Babylon engine of its own on the panel's canvas, with the player's cat), `cartRunCues.ts` and `cartRunSound.ts` give it sound, made in the browser with Web Audio (muting is
+remembered there), `cartRunControls.ts` maps keys, and `cartRunDialog.ts`
 ties them to the page.
 
 Ten points make a coin, but the browser's score is only a claim. The hub's `StartCartRun` (only from a room with a mine

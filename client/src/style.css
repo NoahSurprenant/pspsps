@@ -1234,7 +1234,7 @@ button.danger {
   display: flex;
   justify-content: space-between;
   align-self: stretch;
-  padding: 0.8rem 7rem 0.5rem 0.9rem;
+  padding: 0.8rem 15rem 0.5rem 0.9rem;
 }
 
 .cart-run-flash {
@@ -1287,4 +1287,34 @@ button.danger {
   border: 2px solid var(--ink);
   border-radius: 0.75rem;
   font-weight: 700;
+}
+
+/* Beside the Close button. */
+.cart-run-mute {
+  position: absolute;
+  top: 0.5rem;
+  right: 7rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.8rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+  font-weight: 700;
+}
+
+/* On a narrow screen the two buttons go under the score line. */
+@media (max-width: 40rem) {
+  .cart-run-top {
+    padding-right: 0.9rem;
+  }
+
+  .cart-run-mute {
+    top: 3.2rem;
+    right: 6.5rem;
+  }
+
+  .sheet.cart-run-sheet > button {
+    top: 3.2rem;
+  }
 }

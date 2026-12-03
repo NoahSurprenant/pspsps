@@ -293,6 +293,10 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
   const screen = page.viewportSize()!;
   const box = await dialog.boundingBox();
   expect([box?.x, box?.y, box?.width, box?.height]).toEqual([0, 0, screen.width, screen.height]);
+  // Sound can be turned off and on over the ride.
+  await dialog.getByRole("button", { name: "Sound on" }).click();
+  await dialog.getByRole("button", { name: "Sound off" }).click();
+  await dialog.locator("canvas").focus();
   const status = dialog.locator(".cart-run-status");
   await expect(status).toContainText("Press space to start");
 
