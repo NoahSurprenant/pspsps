@@ -491,19 +491,19 @@ jobs:
           archive: false
           retention-days: 30
           overwrite: true
-      - name: Upload the mine cart stand picture
-        if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run-stand.png') != '' }}
+      - name: Upload the mine cart forward picture
+        if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run-forward.png') != '' }}
         uses: actions/upload-artifact@v7
         with:
-          path: e2e/screenshots/cart-run-stand.png
+          path: e2e/screenshots/cart-run-forward.png
           archive: false
           retention-days: 30
           overwrite: true
-      - name: Upload the mine cart duck picture
-        if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run-duck.png') != '' }}
+      - name: Upload the mine cart back picture
+        if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run-back.png') != '' }}
         uses: actions/upload-artifact@v7
         with:
-          path: e2e/screenshots/cart-run-duck.png
+          path: e2e/screenshots/cart-run-back.png
           archive: false
           retention-days: 30
           overwrite: true

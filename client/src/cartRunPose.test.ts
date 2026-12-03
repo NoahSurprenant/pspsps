@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CartRun } from "./cartRun";
+import { CartRun, recoverTime } from "./cartRun";
 import { hudOf, pose, poseOf, swing, trackOffset, trickNames } from "./cartRunPose";
 import { CartRunSession } from "./cartRunSession";
 
@@ -35,7 +35,7 @@ describe("the cart's stance", () => {
     expect(pose({ name: "flip", since: 0, duration: 1 }, 0.5).flip).toBeCloseTo(Math.PI);
     expect(pose({ name: "spin", side: "left", since: 0, duration: 0.8 }, 0.4).spin).toBeCloseTo(-Math.PI);
     expect(pose({ name: "handstand", since: 0, duration: 1.2 }, 0.5).cat).toBe("hand");
-    expect(pose(undefined, 0)).toEqual({ lift: 0, tilt: 0, flip: 0, spin: 0, cat: "sit", catX: 0, catY: 0, catRoll: 0 });
+    expect(pose(undefined, 0)).toEqual({ lift: 0, tilt: 0, pitch: 0, flip: 0, spin: 0, cat: "sit", catX: 0, catY: 0, catZ: 0, catRoll: 0 });
   });
 
   it.each(Object.keys(trickNames) as (keyof typeof trickNames)[])("has a stance for %s", (name) => {
@@ -66,39 +66,57 @@ describe("what is written over the ride", () => {
 });
 
 describe("what holding a key looks like", () => {
-  it("stands the cat up for up, and ducks it for down", () => {
-    const up = new CartRun(1);
-    up.press("up");
-    ride(up, 0.5);
-    expect(poseOf(up).cat).toBe("stand");
-    const down = new CartRun(1);
-    down.press("down");
-    ride(down, 0.5);
-    expect(poseOf(down).cat).toBe("crouch");
-    expect(poseOf(new CartRun(1)).cat).toBe("sit");
+  /** The pose after <seconds> of holding <key>. */
+  function held(key: "left" | "right" | "up" | "down", seconds: number) {
+    const run = new CartRun(1);
+    run.press(key);
+    ride(run, seconds);
+    return poseOf(run);
+  }
+
+  it("leans forward for up and back for down", () => {
+    expect(held("up", 0.5).pitch).toBeGreaterThan(0.2);
+    expect(held("down", 0.5).pitch).toBeLessThan(-0.2);
+    expect(held("up", 0.5).tilt).toBe(0);
+    expect(poseOf(new CartRun(1)).pitch).toBe(0);
   });
 
-  it("wobbles a lean that is about to tip the cat out", () => {
+  it.each([["left", "tilt", -1], ["right", "tilt", 1], ["up", "pitch", 1], ["down", "pitch", -1]] as const)(
+    "tips further and further over while %s is held", (key, axis, way) => {
+      const [early, later, last] = [0.3, 1.4, 2.45].map((seconds) => held(key, seconds)[axis] * way);
+      expect(later).toBeGreaterThan((early ?? 0) + 0.1);
+      expect(last).toBeGreaterThan(0.7);
+    });
+
+  it("wobbles when it is about to go", () => {
     const run = new CartRun(1);
     run.press("left");
-    ride(run, 0.5);
-    const steady = [0, 1, 2, 3].map(() => { ride(run, 0.04); return poseOf(run).tilt; });
-    expect(new Set(steady).size).toBe(1);
-    ride(run, 1.4);
-    const shaky = [0, 1, 2, 3].map(() => { ride(run, 0.04); return poseOf(run).tilt; });
-    expect(new Set(shaky).size).toBeGreaterThan(1);
+    ride(run, 1.9);
+    const seen = [0, 1, 2, 3, 4, 5].map(() => { ride(run, 0.06); return poseOf(run).tilt; });
+    const turns = seen.slice(2).filter((v, i) => Math.sign(v - (seen[i + 1] ?? 0)) !== Math.sign((seen[i + 1] ?? 0) - (seen[i] ?? 0)));
+    expect(turns.length).toBeGreaterThan(0);
   });
+});
 
-  it("throws the cat out to the side it fell, rolling, and puts it back", () => {
+describe("falling out of the cart", () => {
+  function falling(key: "left" | "right" | "up" | "down", after: number) {
     const run = new CartRun(1);
-    run.press("right");
+    run.press(key);
     ride(run, 2.52);
-    ride(run, 0.6);
-    const out = poseOf(run);
-    expect(out.cat).toBe("fall");
-    expect(out.catX).toBeGreaterThan(1.5);
-    expect(out.catRoll).not.toBe(0);
-    ride(run, 0.95);
-    expect(poseOf(run)).toMatchObject({ cat: "sit", catX: 0, catRoll: 0 });
+    ride(run, after);
+    return poseOf(run);
+  }
+
+  it.each([["right", "tilt", "catX", 1], ["left", "tilt", "catX", -1], ["up", "pitch", "catZ", 1], ["down", "pitch", "catZ", -1]] as const)(
+    "tips the cart all the way over and throws the cat that way for %s", (key, axis, along, way) => {
+      const out = falling(key, 0.7);
+      expect(out.cat).toBe("fall");
+      expect(out[axis] * way).toBeGreaterThan(1.5);
+      expect(out[along] * way).toBeGreaterThan(1.2);
+      expect(out.catRoll).not.toBe(0);
+    });
+
+  it("puts cart and cat back afterwards", () => {
+    expect(falling("right", recoverTime + 0.05)).toEqual({ lift: 0, tilt: 0, pitch: 0, flip: 0, spin: 0, cat: "sit", catX: 0, catY: 0, catZ: 0, catRoll: 0 });
   });
 });

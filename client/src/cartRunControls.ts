@@ -15,8 +15,8 @@ export function cartKey(key: string): CartKey | undefined {
 
 /** The tricks and the keys that make them, as the panel lists them. */
 export const trickList: readonly (readonly [string, string])[] = [
-  ["Lean into a bend (too long and you fall out)", "Left or Right"],
-  ["Stand up or duck", "hold Up or Down"],
+  ["Lean into a bend", "Left or Right"],
+  ["Lean forward or back", "Up or Down (held too long, over you go)"],
   ["Flip", "Down, Space"],
   ["Spin", "Space, Left or Right"],
   ["Handstand", "Up, Up"],

@@ -66,29 +66,29 @@ describe("the ride in 3D", () => {
     expect(view.rider.rotation.z !== 0).toBe(upside);
   });
 
-  it("shows the cat thrown out of the cart after a crash, and back in", async () => {
+  it("tips the whole cart over and throws the cat clear of it, then rights both", async () => {
     const { view, run } = await ride();
-    step(run, (run.nextBend?.inSeconds ?? 0) + 0.02);
-    step(run, 0.6);
+    run.press("right");
+    step(run, 2.52);
+    step(run, 0.7);
     view.update(run);
-    expect(Math.abs(view.rider.position.x)).toBeGreaterThan(1.5);
+    expect(Math.abs(view.cart.rotation.z)).toBeGreaterThan(1.5);
+    // Off the cart's own turning: the cat flies by itself.
+    expect(view.rider.parent?.name).toBe("ride-ground");
+    expect(view.rider.position.x).toBeGreaterThan(1.2);
     expect(view.rider.rotation.z).not.toBe(0);
-    expect(view.cart.isEnabled()).toBe(true);
-    step(run, 1);
+    step(run, 1.4);
     view.update(run);
-    expect(view.rider.position.x).toBe(0);
+    expect(view.rider.parent?.name).toBe("cart-hung");
+    expect([view.cart.rotation.z, view.rider.position.x]).toEqual([-0, 0]);
   });
 
-  it.each(["up", "down"] as const)("moves the cat while %s is held", async (key) => {
+  it.each([["up", 1], ["down", -1]] as const)("leans cart and cat while %s is held", async (key, way) => {
     const { view, run } = await ride();
-    view.update(run);
-    const seat = view.rider.position.y;
     run.press(key);
-    step(run, 0.5);
+    step(run, 0.6);
     view.update(run);
-    if (key === "up") expect(view.rider.position.y).toBeGreaterThan(seat);
-    else expect(view.rider.position.y).toBeLessThan(seat);
-    expect(view.catAnimation).toBe(key === "up" ? "idle" : "sit");
+    expect(view.cart.rotation.x * way).toBeGreaterThan(0.25);
   });
 
 });

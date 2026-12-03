@@ -16,8 +16,8 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
-import type { CartRun } from "./cartRun";
-import { type CatStance, poseOf, swing, trackOffset } from "./cartRunPose";
+import { type CartRun, recoverTime } from "./cartRun";
+import { type CatStance, type Pose, poseOf, swing, trackOffset } from "./cartRunPose";
 
 const ink = "#241c2e";
 const colours = {
@@ -50,9 +50,13 @@ const stances: Readonly<Record<CatStance, { x: number; y: number; upside: boolea
   hand: { x: 0, y: 2.45, upside: true, clip: "idle" },
   leap: { x: 0, y: 2.2, upside: false, clip: "wave" },
   run: { x: 1.35, y: 0.05, upside: false, clip: "walk" },
-  crouch: { x: 0, y: 0.52, upside: false, clip: "sit" },
   fall: { x: 0, y: 0.9, upside: false, clip: "wave" },
 };
+
+/** Which side of the cart a spark flies from. */
+function sparkSide(left: boolean): -1 | 1 {
+  return left ? -1 : 1;
+}
 
 /** A number from 0 to 1 that is always the same for the same three whole numbers. */
 function noise(a: number, b: number, c: number): number {
@@ -67,6 +71,8 @@ export class RideScene {
   /** The whole ride's cart: lifted, leaned, flipped and spun for a trick. */
   readonly cart: TransformNode;
   readonly rider: TransformNode;
+  private readonly seat: TransformNode;
+  private readonly ground: TransformNode;
   readonly track: TransformNode[];
   readonly sign: TransformNode;
   private readonly body: TransformNode;
@@ -114,6 +120,8 @@ export class RideScene {
     this.rider = new TransformNode("rider", scene);
     this.rider.scaling.setAll(0.9);
     this.rider.parent = hung;
+    this.seat = hung;
+    this.ground = new TransformNode("ride-ground", scene);
     this.cat = new Cat(scene, model, this.rider, "rider", outfit.fur);
     this.cat.dress(outfit);
 
@@ -151,26 +159,44 @@ export class RideScene {
   }
 
   private placeCart(run: CartRun, still: boolean): void {
+    // A jolt as it goes over.
+    const jolt = !still && run.fall && run.recovering > recoverTime - 0.35 ? Math.sin(run.elapsed * 55) * 0.16 : 0;
+    this.camera.position.y = 4.7 + jolt;
     const doing = run.doing;
     const posed = poseOf(run);
     const rattle = still || posed.lift > 0 ? 0 : Math.abs(Math.sin(run.elapsed * 30)) * 0.025;
-    this.cart.position.y = posed.lift + rattle;
+    // Gone over, it rests on its side or its end, not sunk into the floor.
+    const resting = Math.abs(Math.sin(posed.tilt)) ** 3 * 0.62 + Math.abs(Math.sin(posed.pitch)) ** 3 * 0.72;
+    this.cart.position.y = posed.lift + rattle + resting;
     this.cart.rotation.z = -posed.tilt;
+    this.cart.rotation.x = posed.pitch;
     this.body.rotation.set(posed.flip, posed.spin, 0);
     const stance = stances[posed.cat];
-    // Sitting, a little forward: its tail curls inside the tub.
-    const seated = posed.cat === "sit" || posed.cat === "crouch";
-    this.rider.position.set(stance.x + posed.catX, stance.y + posed.catY, seated ? seatForward : 0);
-    // Ducking: nose down over the front of the tub.
-    this.rider.rotation.set(posed.cat === "crouch" ? 0.55 : 0, 0, stance.upside ? Math.PI : posed.catRoll);
+    const thrown = posed.cat === "fall";
+    this.seatRider(run, posed);
     this.cat.play(stance.clip);
     for (const wheel of this.wheels) wheel.rotation.x = run.elapsed * 18;
     this.sparks.forEach((spark, index) => {
-      spark.isVisible = doing?.name === "grind";
+      spark.isVisible = doing?.name === "grind" || thrown;
       const t = (run.elapsed * 4 + index / this.sparks.length) % 1;
-      const side = doing?.side === "left" ? -1 : 1;
+      const side = sparkSide(thrown ? index % 2 === 0 : doing?.side === "left");
       spark.position.set(side * (0.65 + t * 0.7 * Math.abs(Math.cos(index * 2.4))), 0.1 + Math.abs(Math.sin(index * 1.7)) * t * 0.8, -0.4 - t);
     });
+  }
+
+  /** Puts the cat where it is: in the cart, a little forward so its tail curls inside the tub, or flung clear of it. */
+  private seatRider(run: CartRun, posed: Pose): void {
+    const stance = stances[posed.cat];
+    const thrown = posed.cat === "fall";
+    // Thrown out, the cat leaves the cart's own turning behind.
+    this.rider.parent = thrown ? this.ground : this.seat;
+    const seated = thrown || posed.cat === "sit";
+    this.rider.position.set(stance.x + posed.catX, stance.y + posed.catY, (seated ? seatForward : 0) + posed.catZ);
+    this.rider.rotation.set(posed.pitch * 0.35, 0, stance.upside ? Math.PI : 0);
+    if (!thrown) return;
+    // Tumbling the way it was flung: head over heels ahead or back, or rolling to a side.
+    const endways = run.fall?.toward === "front" || run.fall?.toward === "back";
+    this.rider.rotation.set(endways ? posed.catRoll : 0, 0, endways ? 0 : posed.catRoll);
   }
 
   private placeSign(run: CartRun, bend: number): void {

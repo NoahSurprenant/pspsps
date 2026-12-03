@@ -307,8 +307,8 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
   await page.waitForTimeout(1200);
   const stage = dialog.locator(".cart-run-stage");
   await stage.screenshot({ path: "screenshots/cart-run.png" });
-  // Held up stands the cat, held down ducks it.
-  for (const [key, name] of [["ArrowUp", "stand"], ["ArrowDown", "duck"]] as const) {
+  // Held up leans forward, held down leans back.
+  for (const [key, name] of [["ArrowUp", "forward"], ["ArrowDown", "back"]] as const) {
     await page.keyboard.down(key);
     await page.waitForTimeout(400);
     await stage.screenshot({ path: `screenshots/cart-run-${name}.png` });

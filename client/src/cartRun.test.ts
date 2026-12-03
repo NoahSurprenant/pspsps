@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CartKey, CartRun, bendCount, bendsOf, heldLimit, heldPoints } from "./cartRun";
+import { type CartKey, CartRun, bendCount, bendsOf, heldLimit, heldPoints, recoverTime } from "./cartRun";
 
 /** Runs the ride for <seconds> in small steps. */
 function ride(run: CartRun, seconds: number): void {
@@ -199,7 +199,7 @@ describe("a run", () => {
 });
 
 describe("holding up or down", () => {
-  it.each(["up", "down"] as const)("keeps the cat ready for as long as %s is held, and a moment after", (key) => {
+  it.each(["up", "down"] as const)("keeps the cart leaning for as long as %s is held, and a moment after", (key) => {
     const run = new CartRun(1);
     run.press(key);
     ride(run, 1.5);
@@ -222,28 +222,29 @@ describe("holding up or down", () => {
 });
 
 describe("falling out", () => {
-  it.each(["left", "right"] as const)("happens when a %s lean is held too long, to that side", (side) => {
+  it.each([["left", "left"], ["right", "right"], ["up", "front"], ["down", "back"]] as const)("happens when %s is held too long, tipping over to the %s", (key, toward) => {
     const run = new CartRun(1);
-    run.press(side);
+    run.press(key);
     ride(run, heldLimit - 0.1);
     expect(run.carts).toBe(3);
     ride(run, 0.2);
     expect(run.carts).toBe(2);
-    expect(run.fall?.side).toBe(side === "left" ? -1 : 1);
+    expect(run.fall?.toward).toBe(toward);
+    expect(run.armed).toBeUndefined();
   });
 
   it("is to the outside of a bend that is missed", () => {
     const run = new CartRun(4);
     const next = ahead(run);
     ride(run, next.inSeconds + 0.02);
-    expect(run.fall?.side).toBe(next.bend.side === "left" ? 1 : -1);
+    expect(run.fall?.toward).toBe(next.bend.side === "left" ? "right" : "left");
   });
 
   it("is seen to the end even with the last cart: the run is over once the fall is done", () => {
     const run = new CartRun(5);
     while (run.carts > 0) run.step(0.01);
     expect(run.over).toBe(false);
-    ride(run, 1.6);
+    ride(run, recoverTime + 0.1);
     expect([run.over, run.finished]).toEqual([true, false]);
   });
 });

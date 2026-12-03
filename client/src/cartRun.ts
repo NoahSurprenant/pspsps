@@ -30,10 +30,13 @@ export interface Paid {
   readonly at: number;
 }
 
-/** A fall out of the cart: when, and to which side (-1 left, 1 right). */
+/** Which way the cart goes over. */
+export type Toward = "left" | "right" | "front" | "back";
+
+/** A fall out of the cart: when, and which way. */
 export interface Fall {
   readonly at: number;
-  readonly side: -1 | 1;
+  readonly toward: Toward;
 }
 
 export const bendCount = 8;
@@ -54,7 +57,7 @@ export const leanGrace = 0.25;
 /** A held trick pays up to this many seconds, and wipes the cart out when held longer than the limit. */
 const heldPaidFor = 1.5;
 export const heldLimit = 2.5;
-export const recoverTime = 1.5;
+export const recoverTime = 1.8;
 
 /** What holding a surf turn or a grind for <seconds> pays. */
 export function heldPoints(seconds: number): number {
@@ -123,9 +126,14 @@ export class CartRun {
     return bend && { bend, inSeconds: bend.at - this.elapsed };
   }
 
-  /** Up or down, while it is held or just let go: the cat stands ready, or ducks, for the key that makes the trick. */
+  /** Up or down, while it is held or just let go: the cart leans forward or back, ready for the key that makes the trick. */
   get armed(): "up" | "down" | undefined {
     return this.waiting?.key;
+  }
+
+  /** Seconds up or down has been held; 0 once let go. */
+  get armedFor(): number {
+    return this.waiting?.held ? this.elapsed - this.waiting.since : 0;
   }
 
   press(key: CartKey): void {
@@ -157,7 +165,7 @@ export class CartRun {
     if (this.over || seconds <= 0) return;
     this.elapsed += seconds;
     this.recovering = Math.max(0, this.recovering - seconds);
-    if (this.waiting && !this.waiting.held && this.elapsed - this.waiting.since > comboWindow) this.waiting = undefined;
+    this.carryLean();
     this.carryOn();
     this.meetBend();
     // The last fall, or the last bend, is seen out before the run ends.
@@ -192,6 +200,15 @@ export class CartRun {
     this.doing = { name, side, since, duration: durations[name] };
   }
 
+  /** Up or down: forgotten a moment after it is let go, and tipping the cart over when held too long. */
+  private carryLean(): void {
+    const waiting = this.waiting;
+    if (!waiting) return;
+    const age = this.elapsed - waiting.since;
+    if (!waiting.held && age > comboWindow) this.waiting = undefined;
+    else if (waiting.held && age > heldLimit) this.crash(waiting.key === "up" ? "front" : "back");
+  }
+
   private carryOn(): void {
     const doing = this.doing;
     if (!doing) return;
@@ -201,7 +218,7 @@ export class CartRun {
       this.pay(doing.name, trickPoints[doing.name]);
       this.doing = undefined;
     } else if (age > heldLimit) {
-      this.crash(doing.side === "left" ? -1 : 1);
+      this.crash(doing.side ?? "right");
     }
   }
 
@@ -217,7 +234,7 @@ export class CartRun {
       this.paid = { name: "turn", points: trickPoints.turn, at: this.elapsed };
     } else {
       // Thrown to the outside of the bend.
-      this.crash(bend.side === "left" ? 1 : -1);
+      this.crash(bend.side === "left" ? "right" : "left");
     }
     this.done.clear();
   }
@@ -230,8 +247,8 @@ export class CartRun {
     this.paid = { name, points: earned, at: this.elapsed };
   }
 
-  private crash(side: -1 | 1): void {
-    this.fall = { at: this.elapsed, side };
+  private crash(toward: Toward): void {
+    this.fall = { at: this.elapsed, toward };
     this.carts -= 1;
     this.doing = undefined;
     this.waiting = undefined;
