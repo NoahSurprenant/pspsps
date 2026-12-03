@@ -191,14 +191,14 @@ type PawFourMove 1: IReadOnlyList<PawFourPayView> Pays
 type PawFourPayView 0: Guid PlayerId
 type PawFourPayView 1: Int32 Coins
 type PawFourView 0: Int32 Table
-type PawFourView 1: Guid RedId
+type PawFourView 1: Guid? RedId
 type PawFourView 2: String RedName
-type PawFourView 3: Guid YellowId
+type PawFourView 3: Guid? YellowId
 type PawFourView 4: String YellowName
 type PawFourView 5: String Cells
 type PawFourView 6: String Turn
 type PawFourView 7: String State
-type PawFourView 8: Guid WinnerId
+type PawFourView 8: Guid? WinnerId
 type PawFourView 9: IReadOnlyList<Int32> Line
 type PawFourView 10: Int32 Version
 type PawFourView 11: Int32 IdleSeconds
