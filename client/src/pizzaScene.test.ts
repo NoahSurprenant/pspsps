@@ -65,3 +65,32 @@ describe("the kitchen in 3D", () => {
     expect(view.hand).toBeUndefined();
   });
 });
+
+describe("the kitchen's edges", () => {
+  it("has every bottle and bowl wholly in the picture", async () => {
+    const { view, scene } = await kitchen();
+    for (const mesh of scene.meshes.filter((m) => /^(bowl-|stock-(sauce|hot)-body)/.test(m.name))) {
+      mesh.computeWorldMatrix(true);
+      for (const corner of mesh.getBoundingInfo().boundingBox.vectorsWorld) {
+        const at = Vector3.Project(corner, Matrix.IdentityReadOnly, scene.getTransformMatrix(), view.camera.viewport.toGlobal(1280, 800));
+        expect(at.x, mesh.name).toBeGreaterThan(0);
+        expect(at.x, mesh.name).toBeLessThan(1280);
+      }
+    }
+  });
+
+  it("keeps the crust showing round the sauce, however much is poured", async () => {
+    const { view, session, scene } = await kitchen();
+    session.shift.order = { name: "Shrimp pizza", sauce: "sauce", toppings: [["shrimp", 1]] };
+    session.shift.pour("sauce", 1.3);
+    view.update(session);
+    const width = (name: string) => {
+      const mesh = view.pizza.getChildren().find((c) => c.name === name) as ReturnType<typeof scene.getMeshByName>;
+      mesh?.computeWorldMatrix(true);
+      const box = mesh?.getBoundingInfo().boundingBox;
+      return box ? box.maximumWorld.x - box.minimumWorld.x : 0;
+    };
+    expect(width("sauce")).toBeGreaterThan(2);
+    expect(width("sauce")).toBeLessThan(width("dough") - 0.2);
+  });
+});

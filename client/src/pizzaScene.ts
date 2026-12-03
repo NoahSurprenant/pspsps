@@ -22,6 +22,8 @@ import { beltZ, halfWidth, pizzaRadius, pizzaSpot, type Spot, stationSpot } from
 
 const ink = "#241c2e";
 const sauceColours: Readonly<Record<Sauce, string>> = { sauce: "#c8402f", hot: "#8f1f16" };
+/** The distance the half width is measured at, for the camera's angle. */
+const cameraFar = 15;
 /** The counter's surface, which things lie on and drops are judged at. */
 const surface = 0.5;
 
@@ -42,7 +44,8 @@ export class PizzaScene {
     this.camera = new FreeCamera("kitchen", new Vector3(0, 13, -11), scene);
     this.camera.setTarget(new Vector3(0, 0, 0.1));
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
-    this.camera.fov = 2 * Math.atan(halfWidth / 17);
+    // Far enough back that the bowls at the ends, nearest the camera, are whole.
+    this.camera.fov = 2 * Math.atan(halfWidth / cameraFar);
     this.slats = this.buildKitchen();
     for (const kind of ingredients) this.buildStation(kind);
 
@@ -92,7 +95,7 @@ export class PizzaScene {
     if (!pizza) return;
     const spot = pizzaSpot(pizza.progress);
     this.pizza.position.set(spot.x, surface, spot.z);
-    const sauce = pizza.sauce ? Math.round(Math.min(1.25, pizza.amount) * 20) : 0;
+    const sauce = pizza.sauce ? Math.round(Math.min(1, pizza.amount) * 20) : 0;
     const now = `${pizza.id} ${pizza.sauce ?? ""} ${sauce} ${pizza.cheese} ${pizza.placed.length}`;
     if (now === this.made) return;
     this.made = now;
