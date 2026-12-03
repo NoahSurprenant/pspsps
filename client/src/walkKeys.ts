@@ -1,4 +1,4 @@
-import { isTyping } from "./emotes";
+import { isInSheet, isTyping } from "./emotes";
 
 const directions = new Map([
   ["KeyW", { x: 0, z: 1 }],
@@ -50,7 +50,7 @@ export class WalkKeys {
   }
 
   private available(): boolean {
-    return this.canWalk() && !isTyping(document.activeElement);
+    return this.canWalk() && !isTyping(document.activeElement) && !isInSheet(document.activeElement);
   }
 
   private async step(): Promise<void> {

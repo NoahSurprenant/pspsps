@@ -16,12 +16,18 @@ export function isPose(emote: Emote): emote is Pose {
   return (poses as readonly Emote[]).includes(emote);
 }
 
-/** The emote a key press asks for: 1-4 with no modifiers, and never while the player is typing. */
+/** The emote a key press asks for: 1-4 with no modifiers, and never while typing or in a sheet open over the room. */
 export function emoteForKey(event: Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey" | "repeat" | "target">): Emote | undefined {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || isTyping(event.target)) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || isTyping(event.target) || isInSheet(event.target)) {
     return undefined;
   }
   return emoteBar.find((entry) => entry.key === event.key)?.emote;
+}
+
+/** Whether keys pressed here belong to a sheet open over the room (a card, the map, a game), not to the room. */
+export function isInSheet(target: EventTarget | null): boolean {
+  const element = target as Partial<Pick<Element, "closest">> | null;
+  return (element?.closest?.("dialog") ?? null) !== null;
 }
 
 /** Whether keys pressed here are typing: text inputs, text areas and editable elements. */

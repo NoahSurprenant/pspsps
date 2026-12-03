@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emoteBar, emoteForKey, isPose, isTyping, poses } from "./emotes";
+import { emoteBar, emoteForKey, isInSheet, isPose, isTyping, poses } from "./emotes";
 
 const onPage = { tagName: "BODY", isContentEditable: false } as unknown as EventTarget;
 const chatBox = { tagName: "INPUT", isContentEditable: false } as unknown as EventTarget;
@@ -49,5 +49,16 @@ describe("emoteBar", () => {
   it("offers every emote once, each with its own key", () => {
     expect(emoteBar.map((entry) => entry.emote)).toEqual(["sit", "meow", "wave", "sleep"]);
     expect(new Set(emoteBar.map((entry) => entry.key)).size).toBe(emoteBar.length);
+  });
+});
+
+describe("keys pressed in an open sheet", () => {
+  const inside = (selector: string) => ({ tagName: "CANVAS", closest: (s: string) => (s === selector ? {} : null) }) as unknown as EventTarget;
+
+  it("ask for no emote in the room behind: a game played there uses the number keys", () => {
+    expect(emoteForKey({ key: "1", altKey: false, ctrlKey: false, metaKey: false, repeat: false, target: inside("dialog") })).toBeUndefined();
+    expect(emoteForKey({ key: "1", altKey: false, ctrlKey: false, metaKey: false, repeat: false, target: inside("form") })).toBe("sit");
+    expect(isInSheet(inside("dialog"))).toBe(true);
+    expect(isInSheet(null)).toBe(false);
   });
 });

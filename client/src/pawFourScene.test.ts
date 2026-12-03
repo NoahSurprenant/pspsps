@@ -65,3 +65,15 @@ describe("the table in 3D", () => {
     expect(picture.sitters.y).toBeUndefined();
   });
 });
+
+describe("the board's holes", () => {
+  it("are round, as the pieces that fill them", async () => {
+    const { scene } = await table();
+    const hole = scene.getMeshByName("hole0");
+    hole?.computeWorldMatrix(true);
+    const box = hole?.getBoundingInfo().boundingBox;
+    const size = box ? box.maximumWorld.subtract(box.minimumWorld) : undefined;
+    expect(size?.y).toBeCloseTo(size?.x ?? 0, 2);
+    expect(size?.z).toBeLessThan(0.1);
+  });
+});

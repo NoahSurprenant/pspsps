@@ -136,7 +136,8 @@ export class PawFourScene {
       hole.parent = board;
       const spot = cellSpot(cell);
       hole.position.set(spot.x, spot.y, -0.19);
-      hole.scaling.y = 0.2;
+      // Thin, facing the viewer as the disc it is baked from does.
+      hole.scaling.z = 0.2;
     }
     for (const side of [-1, 1]) this.box("foot", 0.6, 0.35, 1.6, "#2d4684", board).position.set(side * (columns / 2), 0.17, 0);
   }
