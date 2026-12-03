@@ -1,0 +1,67 @@
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Scene } from "@babylonjs/core/scene";
+import { describe, expect, it } from "vitest";
+import { loadCatModel } from "./cat";
+import { PizzaScene } from "./pizzaScene";
+import { PizzaSession } from "./pizzaSession";
+import { ingredients } from "./pizza";
+import { pizzaSpot, stationSpot } from "./pizzaSpots";
+import { modelBytes } from "./testCatModel";
+
+async function kitchen() {
+  const scene = new Scene(new NullEngine({ renderWidth: 1280, renderHeight: 800, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 1 }));
+  const model = await loadCatModel(scene, modelBytes());
+  const view = new PizzaScene(scene, model, { fur: "Orange", hat: null, collar: null });
+  scene.render();
+  const session = new PizzaSession({ start: async () => undefined, finish: async () => ({ coins: 0, totalCoins: 0 }) }, { getItem: () => null, setItem: () => undefined }, () => 1);
+  session.act();
+  for (let i = 0; i < 60; i++) session.tick(0.02);
+  return { scene, view, session };
+}
+
+/** Where a place on the counter shows in the picture, as shares of its width and height. */
+function shows(view: PizzaScene, scene: Scene, x: number, z: number) {
+  const at = Vector3.Project(new Vector3(x, 0.5, z), Matrix.IdentityReadOnly, scene.getTransformMatrix(), view.camera.viewport.toGlobal(1280, 800));
+  return [at.x / 1280, at.y / 800] as const;
+}
+
+describe("the kitchen in 3D", () => {
+  it("shows the whole row of ingredients and the belt, and finds the place under a point of the picture", async () => {
+    const { view, scene } = await kitchen();
+    for (const spot of [...ingredients.map(stationSpot), pizzaSpot(0.1), pizzaSpot(0.9)]) {
+      const [across, down] = shows(view, scene, spot.x, spot.z);
+      expect([across > 0, across < 1, down > 0, down < 1]).toEqual([true, true, true, true]);
+      const found = view.floorAt(across, down);
+      expect(found?.x).toBeCloseTo(spot.x, 1);
+      expect(found?.z).toBeCloseTo(spot.z, 1);
+    }
+  });
+
+  it("builds the pizza up as it is made, and takes it away between pizzas", async () => {
+    const { view, session } = await kitchen();
+    const parts = () => view.pizza.getChildren().map((c) => c.name);
+    view.update(session);
+    expect(parts()).toEqual(["dough"]);
+    session.shift.order = { name: "Shrimp pizza", sauce: "sauce", toppings: [["shrimp", 2]] };
+    session.tap("sauce");
+    session.tap("shrimp");
+    view.update(session);
+    expect(parts()).toEqual(["dough", "sauce", "topping0"]);
+    session.tap("cheese");
+    session.tap("shrimp");
+    view.update(session);
+    expect(view.pizza.isEnabled()).toBe(false);
+    expect(view.catAnimation).toBe("wave");
+  });
+
+  it("shows what is in the paw where it is held", async () => {
+    const { view, session } = await kitchen();
+    session.pick("fish", { x: 2, z: -1 });
+    view.update(session);
+    expect(view.hand?.position.x).toBe(2);
+    session.drop();
+    view.update(session);
+    expect(view.hand).toBeUndefined();
+  });
+});

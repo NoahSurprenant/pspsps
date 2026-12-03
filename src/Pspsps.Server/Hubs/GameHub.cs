@@ -616,6 +616,20 @@ public sealed partial class GameHub(
         return await Pay(await grains.GetGrain<ICatnipHaulGrain>(PlayerId).Finish(score), "That game wasn't started.");
     }
 
+    /// <summary>Starts a shift at the pizza belt of the room this tab's cat is in.</summary>
+    public async Task StartPizzaShift()
+    {
+        await EnsureInRoomWith(room => room.HasPizzaBelt, "The pizza belt is in the Pizza Parlor.");
+        await grains.GetGrain<IPizzaShiftGrain>(PlayerId).Start();
+    }
+
+    /// <summary>Ends the shift started and pays for its score (<see cref="Domain.Pizza.PizzaPay"/>).</summary>
+    public async Task<CartRunPaidView> FinishPizzaShift(int score)
+    {
+        await EnsureCurrentTab();
+        return await Pay(await grains.GetGrain<IPizzaShiftGrain>(PlayerId).Finish(score), "That shift wasn't started.");
+    }
+
     // The table this tab sat at, remembered so a closed tab gets up from it.
     private const string TableItem = "paw-four-table";
 

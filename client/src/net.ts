@@ -346,6 +346,14 @@ export class GameConnection {
     return this.call("LeavePawFour");
   }
 
+  startPizzaShift(): Promise<void> {
+    return this.call("StartPizzaShift");
+  }
+
+  finishPizzaShift(score: number): Promise<CartRunPaidView> {
+    return this.call<CartRunPaidView>("FinishPizzaShift", score);
+  }
+
   reel(): Promise<ReelView> {
     return this.call<ReelView>("Reel");
   }

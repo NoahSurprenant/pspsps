@@ -141,6 +141,12 @@ the hub shows every change to the room (`PawFourChanged`), so others there can w
 opponent idle a minute can be claimed against, and a table untouched for three minutes is free again. A winner gets 10
 coins and a draw pays 5 each, only for games of at least seven pieces and twenty seconds.
 
+Pizza Rush is at the Pizza Parlor's conveyor ("Make pizzas"): each pizza riding the belt must be made as the order
+sign says, sauce poured on (too much spills), cheese and toppings dragged onto it, before it leaves; forty wins, five
+mistakes ends the shift, and the belt quickens as pizzas sell (`pizza.ts`, `pizzaSession.ts`, `pizzaScene.ts`,
+`pizzaDialog.ts`). A pizza scores 5, with tips after five in a row; four points make a coin, paid through
+`IPizzaShiftGrain` and `PizzaPay` as the other games are.
+
 ## Friends
 
 A **friendship** (`Friendship`, an aggregate of its own) is a request from one player to another, pending until the

@@ -15,6 +15,9 @@ grain IPawFourGrain 1: Task<PawFourMove> Drop(Guid playerId, Int32 column)
 grain IPawFourGrain 1: Task<PawFourMove> Sit(Guid playerId, String name)
 grain IPawFourGrain 1: Task<PawFourMove> Stand(Guid playerId)
 
+grain IPizzaShiftGrain 1: Task Start()
+grain IPizzaShiftGrain 1: Task<Int32> Finish(Int32 score)
+
 grain IPlayerSessionGrain 1: Task Arrived(String connectionId, String roomKey)
 grain IPlayerSessionGrain 1: Task Release(String connectionId)
 grain IPlayerSessionGrain 1: Task<Boolean> IsCurrent(String connectionId)

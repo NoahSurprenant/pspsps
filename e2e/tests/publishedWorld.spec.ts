@@ -403,3 +403,45 @@ test("two cats play Paw Four at a table in the Book Room", async ({ page, browse
   await expect(second).toContainText("wins.");
   await context.close();
 });
+
+// The pizza game: the conveyor in the Pizza Parlor opens Pizza Rush, where the first order, a cheese pizza, is made with
+// two keys and the next dragged onto from the shelf. It reads the world the first test published.
+test("the conveyor in the Pizza Parlor opens Pizza Rush, where a pizza is made and sold", async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="plaza"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "plaza", undefined, { timeout: 20_000 });
+  await page.getByRole("button", { name: /^(Through the door|Follow the path) to Pizza Parlor$/ }).focus();
+  await page.keyboard.press("Enter");
+  await expectRoom(page, "Pizza Parlor");
+  await page.getByRole("button", { name: "Make pizzas" }).focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Pizza Rush" });
+  await expect(dialog).toBeVisible();
+  const status = dialog.locator(".cart-run-status");
+  const stage = dialog.locator(".cart-run-stage");
+  await expect(async () => {
+    await page.keyboard.press("Space");
+    await expect(status).toContainText("Order:", { timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+  // The first order is a cheese pizza.
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("1");
+  await page.keyboard.press("3");
+  await expect(status).toContainText("Perfect!");
+  await expect(stage.locator(".cart-run-score")).toHaveText("Pizzas 1 of 40");
+  // The next, dragged: cheese from the shelf to the pizza near the start of the belt.
+  await page.waitForTimeout(3500);
+  const cheese = await dialog.getByRole("button", { name: "Cheese" }).boundingBox();
+  const screen = page.viewportSize()!;
+  await page.mouse.move(cheese!.x + cheese!.width / 2, cheese!.y + cheese!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(screen.width * 0.3, screen.height * 0.48, { steps: 12 });
+  await page.keyboard.press("1");
+  await stage.screenshot({ path: "screenshots/pizza.png" });
+  await page.mouse.up();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
