@@ -1,5 +1,5 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
-import { adminCookie, cats, differing, enterWorld, expect, expectRoom, tapFloor, test } from "./game";
+import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, holdDrawing, tapFloor, test } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
 // published, a guest cat arrives in Town Square and walks to the seams between placed rooms, and the game's own page is
@@ -367,6 +367,8 @@ test("the sack trolley in the Cat Café opens Catnip Haul over the whole screen"
 test("two cats play Paw Four at a table in the Book Room", async ({ page, browser, baseURL }) => {
   test.setTimeout(180_000);
   const context = await browser.newContext({ baseURL: baseURL! });
+  // Two pages draw in software on one runner: fewer frames each, and the first stands still while the second joins.
+  await drawLess(context);
   const other = await context.newPage();
   const sit = async (player: typeof page) => {
     await enterWorld(player, "Tabby");
@@ -384,7 +386,7 @@ test("two cats play Paw Four at a table in the Book Room", async ({ page, browse
   };
   const first = await sit(page);
   await expect(first).toHaveText("Waiting for another cat to sit down.");
-  const second = await sit(other);
+  const second = await holdDrawing([page], () => sit(other));
   await expect(first).toHaveText("Your turn: pick a column.");
   // Red stacks column 1, yellow column 2: red has four up on its fourth piece.
   // Each move is seen on both screens before the next, so neither is pressed on a line not yet brought up to date.
@@ -452,6 +454,8 @@ test("the conveyor in the Pizza Parlor opens Pizza Rush, where a pizza is made a
 test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseURL }) => {
   test.setTimeout(180_000);
   const context = await browser.newContext({ baseURL: baseURL! });
+  // Two pages draw in software on one runner: fewer frames each, and the first stands still while the second joins.
+  await drawLess(context);
   const other = await context.newPage();
   const enter = async (player: typeof page) => {
     await enterWorld(player, "Tabby");
@@ -471,7 +475,7 @@ test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseU
   };
   const first = await enter(page);
   await expect(first.locator(".paw-four-status")).toHaveText("Waiting for another cat to step onto the mat.");
-  const second = await enter(other);
+  const second = await holdDrawing([page], () => enter(other));
   await expect(first.locator(".dojo-card")).toHaveCount(5);
   await expect(second.locator(".dojo-card")).toHaveCount(5);
   await expect(first.locator(".paw-four-status")).toContainText("Choose a card.");
