@@ -276,7 +276,7 @@ public sealed record DoorView(
 [GenerateSerializer, Immutable]
 public sealed record DoorTarget([property: Id(0)] string RoomId, [property: Id(1)] string? DoorId);
 
-/// <summary>What a ride in the mine cart paid, and the player's coins after.</summary>
+/// <summary>What a mini game paid (named for the first, the mine cart), and the player's coins after.</summary>
 public sealed record CartRunPaidView(int Coins, int TotalCoins);
 
 /// <summary>

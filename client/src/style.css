@@ -1318,3 +1318,9 @@ button.danger {
     top: 3.2rem;
   }
 }
+
+/* Catnip Haul's one on-screen button. */
+.catnip-stack {
+  padding: 0 1.4rem;
+  border-radius: 999px;
+}

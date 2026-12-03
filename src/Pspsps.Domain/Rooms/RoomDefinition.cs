@@ -88,6 +88,9 @@ public sealed record RoomDefinition(
     /// <summary>Whether a mine cart to ride stands here (a <see cref="PropKinds.TunnelCart"/> among the props).</summary>
     public bool HasMineCart => Props.Any(p => p.Kind == PropKinds.TunnelCart);
 
+    /// <summary>Whether sacks to unload stand here (a <see cref="PropKinds.Cafe2SackTrolley"/> among the props).</summary>
+    public bool HasCatnipSacks => Props.Any(p => p.Kind == PropKinds.Cafe2SackTrolley);
+
     /// <summary>The nearest spot on the floor to <paramref name="target"/>.</summary>
     public Position Clamp(Position target) => new(
         Math.Clamp(target.X, -Width / 2, Width / 2),

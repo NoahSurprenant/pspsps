@@ -588,15 +588,7 @@ public sealed partial class GameHub(
     /// <summary>Starts a ride in the mine cart of the room this tab's cat is in.</summary>
     public async Task StartCartRun()
     {
-        var place = Here ?? throw new HubException("You aren't in a room.");
-        var key = place.RoomKey ?? throw new HubException("You aren't in a room.");
-        await EnsureCurrentTab();
-        var roomId = await CurrentRoomIdAsync(key);
-        if (roomId is null || rooms.OfWorld(place.WorldId).Find(roomId) is not { HasMineCart: true })
-        {
-            throw new HubException("The mine cart is in the Old Tunnels.");
-        }
-
+        await EnsureInRoomWith(room => room.HasMineCart, "The mine cart is in the Old Tunnels.");
         await grains.GetGrain<ICartRunGrain>(PlayerId).Start();
     }
 
@@ -607,10 +599,42 @@ public sealed partial class GameHub(
     public async Task<CartRunPaidView> FinishCartRun(int score)
     {
         await EnsureCurrentTab();
-        var coins = await grains.GetGrain<ICartRunGrain>(PlayerId).Finish(score);
+        return await Pay(await grains.GetGrain<ICartRunGrain>(PlayerId).Finish(score), "That ride wasn't started.");
+    }
+
+    /// <summary>Starts unloading the catnip truck, from the sacks of the room this tab's cat is in.</summary>
+    public async Task StartCatnipHaul()
+    {
+        await EnsureInRoomWith(room => room.HasCatnipSacks, "The catnip truck unloads at the Cat Café.");
+        await grains.GetGrain<ICatnipHaulGrain>(PlayerId).Start();
+    }
+
+    /// <summary>Ends the game started and pays for its score (<see cref="Domain.Catnip.CatnipPay"/>).</summary>
+    public async Task<CartRunPaidView> FinishCatnipHaul(int score)
+    {
+        await EnsureCurrentTab();
+        return await Pay(await grains.GetGrain<ICatnipHaulGrain>(PlayerId).Finish(score), "That game wasn't started.");
+    }
+
+    // The room this tab's cat is in must be one <has> accepts: a game starts from its thing in its room.
+    private async Task EnsureInRoomWith(Func<Domain.Rooms.RoomDefinition, bool> has, string otherwise)
+    {
+        var place = Here ?? throw new HubException("You aren't in a room.");
+        var key = place.RoomKey ?? throw new HubException("You aren't in a room.");
+        await EnsureCurrentTab();
+        var roomId = await CurrentRoomIdAsync(key);
+        if (roomId is null || rooms.OfWorld(place.WorldId).Find(roomId) is not { } room || !has(room))
+        {
+            throw new HubException(otherwise);
+        }
+    }
+
+    // Pays what a game's grain says it earned (-1: no game was started); the coins paid and the player's coins after.
+    private async Task<CartRunPaidView> Pay(int coins, string notStarted)
+    {
         if (coins < 0)
         {
-            throw new HubException("That ride wasn't started.");
+            throw new HubException(notStarted);
         }
 
         if (coins == 0)
@@ -622,7 +646,7 @@ public sealed partial class GameHub(
 
         try
         {
-            // Not the connection's token: a tab that closes right after the ride must not cancel the payment.
+            // Not the connection's token: a tab that closes right after a game must not cancel the payment.
             var paid = await players.EarnCoinsAsync(PlayerId, coins, CancellationToken.None);
             return new CartRunPaidView(coins, paid.Coins);
         }
@@ -1339,7 +1363,7 @@ public sealed partial class GameHub(
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't be paid {Coins} coins for a ride in the mine cart")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't be paid {Coins} coins for a game")]
     private static partial void LogRideNotPaid(ILogger logger, Exception exception, Guid playerId, int coins);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't leave {RoomKey} on the way to another room; the lease there runs out instead")]
