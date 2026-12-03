@@ -5,6 +5,9 @@
 # grain <interface> <[Version]>: <method>
 # type <[GenerateSerializer] type> <Id>: <member type> <member name>
 
+grain ICatnipHaulGrain 1: Task Start()
+grain ICatnipHaulGrain 1: Task<Int32> Finish(Int32 score)
+
 grain ICartRunGrain 1: Task Start()
 grain ICartRunGrain 1: Task<Int32> Finish(Int32 score)
 

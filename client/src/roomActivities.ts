@@ -9,6 +9,7 @@ const actions: Record<string, string> = {
   "packing-crate": "Pack the pears",
   mirror: "Try on an outfit",
   "tunnel-cart": "Ride the mine cart",
+  "cafe2-sack-trolley": "Unload the catnip truck",
 };
 
 export function activityName(prop: PropView): string | undefined {

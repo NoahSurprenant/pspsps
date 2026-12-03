@@ -334,3 +334,30 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
   await expect(dialog).toBeHidden();
   await expectRoom(page, "Old Tunnels");
 });
+
+// The second game: the sacks in the Cat Café open Catnip Haul, which throws sacks, catches one under a standing cat and
+// is closed. It reads the world the first test published.
+test("the sack trolley in the Cat Café opens Catnip Haul over the whole screen", async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: /^(Through the door|Follow the path) to Cat Café$/ }).focus();
+  await page.keyboard.press("Enter");
+  await expectRoom(page, "Cat Café");
+  await page.getByRole("button", { name: "Unload the catnip truck" }).focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Catnip Haul" });
+  await expect(dialog).toBeVisible();
+  const status = dialog.locator(".cart-run-status");
+  await expect(status).toContainText("Press space to start");
+  const stage = dialog.locator(".cart-run-stage");
+  // Pressed again until the picture is ready and the game starts.
+  await expect(async () => {
+    await page.keyboard.press("Space");
+    await expect(status).not.toContainText("Press space to start", { timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+  await page.mouse.move(640, 500);
+  await page.waitForTimeout(3300);
+  await stage.screenshot({ path: "screenshots/catnip.png" });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});

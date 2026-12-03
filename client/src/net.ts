@@ -323,6 +323,14 @@ export class GameConnection {
     return this.call<CartRunPaidView>("FinishCartRun", score);
   }
 
+  startCatnipHaul(): Promise<void> {
+    return this.call("StartCatnipHaul");
+  }
+
+  finishCatnipHaul(score: number): Promise<CartRunPaidView> {
+    return this.call<CartRunPaidView>("FinishCatnipHaul", score);
+  }
+
   reel(): Promise<ReelView> {
     return this.call<ReelView>("Reel");
   }

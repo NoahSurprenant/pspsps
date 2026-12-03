@@ -614,6 +614,25 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel);
     if (prop.kind === "mirror") return openOwnCard();
     if (prop.kind === "rod-rack") return fish();
+    if (prop.kind === "cafe2-sack-trolley") {
+      const worn = view.wearingOf(me.id);
+      const outfit = { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+      const make = async (canvas: HTMLCanvasElement) => {
+        const [{ haulView }, { catModelFor }] = await Promise.all([import("./catnipScene"), import("./scene")]);
+        return haulView(canvas, outfit, catModelFor);
+      };
+      return overlay.showCatnip({
+        start: () => connection.startCatnipHaul(),
+        finish: async (score) => {
+          const paid = await connection.finishCatnipHaul(score);
+          if (me) {
+            me = { ...me, coins: paid.totalCoins };
+            overlay.setCoins(me.coins);
+          }
+          return paid;
+        },
+      }, make);
+    }
     if (prop.kind === "tunnel-cart") {
       const worn = view.wearingOf(me.id);
       const outfit = { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };

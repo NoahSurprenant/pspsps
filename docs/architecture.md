@@ -128,6 +128,13 @@ cart) and `FinishCartRun` go through the player's `ICartRunGrain`, which remembe
 is paid once on whichever pod, and `CartRunPay` pays no more than the time ridden allows (60 points a second, 2,500 a
 ride). The best score is kept in the browser's local storage.
 
+Catnip Haul is the second: the sack trolley in the Cat Café ("Unload the catnip truck") opens it over the whole
+screen. The cat runs under sacks thrown from a truck, carries five at most, and stacks them on a platform one click at a
+time; anvils, fish and flower pots join in from the second truck on, and there are five trucks and three lives
+(`catnip.ts`, `catnipSession.ts`, `catnipScene.ts`, `catnipDialog.ts`). Five points make a coin; the hub's
+`StartCatnipHaul` (only from a room with the sacks) and `FinishCatnipHaul` go through `ICatnipHaulGrain` and `CatnipPay`,
+as the cart ride's do.
+
 ## Friends
 
 A **friendship** (`Friendship`, an aggregate of its own) is a request from one player to another, pending until the
