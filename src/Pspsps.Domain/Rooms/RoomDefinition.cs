@@ -88,6 +88,9 @@ public sealed record RoomDefinition(
     /// <summary>Whether a mine cart to ride stands here (a <see cref="PropKinds.TunnelCart"/> among the props).</summary>
     public bool HasMineCart => Props.Any(p => p.Kind == PropKinds.TunnelCart);
 
+    /// <summary>How many tables for Paw Four stand here (the <see cref="PropKinds.Books2GameTable"/> props).</summary>
+    public int GameTables => Props.Count(p => p.Kind == PropKinds.Books2GameTable);
+
     /// <summary>Whether sacks to unload stand here (a <see cref="PropKinds.Cafe2SackTrolley"/> among the props).</summary>
     public bool HasCatnipSacks => Props.Any(p => p.Kind == PropKinds.Cafe2SackTrolley);
 

@@ -11,6 +11,10 @@ grain ICatnipHaulGrain 1: Task<Int32> Finish(Int32 score)
 grain ICartRunGrain 1: Task Start()
 grain ICartRunGrain 1: Task<Int32> Finish(Int32 score)
 
+grain IPawFourGrain 1: Task<PawFourMove> Drop(Guid playerId, Int32 column)
+grain IPawFourGrain 1: Task<PawFourMove> Sit(Guid playerId, String name)
+grain IPawFourGrain 1: Task<PawFourMove> Stand(Guid playerId)
+
 grain IPlayerSessionGrain 1: Task Arrived(String connectionId, String roomKey)
 grain IPlayerSessionGrain 1: Task Release(String connectionId)
 grain IPlayerSessionGrain 1: Task<Boolean> IsCurrent(String connectionId)
@@ -182,6 +186,23 @@ type PathView 0: Double X
 type PathView 1: Double Z
 type PathView 2: Double Width
 type PathView 3: Double Depth
+type PawFourMove 0: PawFourView View
+type PawFourMove 1: IReadOnlyList<PawFourPayView> Pays
+type PawFourPayView 0: Guid PlayerId
+type PawFourPayView 1: Int32 Coins
+type PawFourView 0: Int32 Table
+type PawFourView 1: Guid? RedId
+type PawFourView 2: String RedName
+type PawFourView 3: Guid? YellowId
+type PawFourView 4: String YellowName
+type PawFourView 5: String Cells
+type PawFourView 6: String Turn
+type PawFourView 7: String State
+type PawFourView 8: Guid? WinnerId
+type PawFourView 9: IReadOnlyList<Int32> Line
+type PawFourView 10: Int32 Version
+type PawFourView 11: Int32 IdleSeconds
+type PawFourView 12: IReadOnlyList<PawFourPayView> Pays
 type PlayerCard 0: Guid PlayerId
 type PlayerCard 1: String DisplayName
 type PlayerCard 2: String FurColor

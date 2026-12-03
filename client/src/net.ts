@@ -8,7 +8,7 @@ import type { ReportRequest } from "./safety";
 import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
-  CartRunPaidView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, WorldSummary,
+  CartRunPaidView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -32,6 +32,8 @@ export interface GameEvents {
   fishGotAway(): void;
   /** A cat in the room caught something. */
   catFished(caught: CatchView): void;
+  /** A table of Paw Four in the room changed. */
+  pawFourChanged(table: PawFourView): void;
   /** The connection came back after a drop; the server forgot where we were, so the game re-enters. */
   reconnected(): void;
   /** The room lost our cat (its lease ran out, or the room restarted); the game walks back in. */
@@ -193,6 +195,7 @@ export class GameConnection {
     hub.on("FishBit", () => events.fishBit());
     hub.on("FishGotAway", () => events.fishGotAway());
     hub.on("CatFished", (caught: CatchView) => events.catFished(caught));
+    hub.on("PawFourChanged", (table: PawFourView) => events.pawFourChanged(table));
     hub.onreconnected(() => {
       appLog.info("The hub connection is back");
       events.reconnected();
@@ -329,6 +332,18 @@ export class GameConnection {
 
   finishCatnipHaul(score: number): Promise<CartRunPaidView> {
     return this.call<CartRunPaidView>("FinishCatnipHaul", score);
+  }
+
+  sitAtPawFour(table: number): Promise<PawFourView> {
+    return this.call<PawFourView>("SitAtPawFour", table);
+  }
+
+  dropPawFour(table: number, column: number): Promise<PawFourView> {
+    return this.call<PawFourView>("DropPawFour", table, column);
+  }
+
+  leavePawFour(): Promise<void> {
+    return this.call("LeavePawFour");
   }
 
   reel(): Promise<ReelView> {
