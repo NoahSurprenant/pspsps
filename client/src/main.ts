@@ -17,6 +17,7 @@ import type { CatAnimation } from "./cat";
 import type { RoomScene } from "./scene";
 import { Overlay, type CatPicture, type DecorateActions, type Note } from "./ui";
 import type { PawFourPanel } from "./pawFourDialog";
+import type { DojoPanel } from "./dojoDialog";
 import { catalogueStand, goRead } from "./catalogue";
 import type { Outfit } from "./cat";
 import {
@@ -277,6 +278,7 @@ const connection = new GameConnection({
   },
   catFished: (caught) => onRoom(() => scene?.speak(caught.playerId, catchBubble(caught.fishName))),
   pawFourChanged: (table) => pawFour?.session.show(table),
+  dojoMatChanged: () => void dojo?.session.news(),
   replaced: () => {
     loading.cancel();
     room = undefined;
@@ -585,6 +587,33 @@ async function reel(): Promise<void> {
   }
 }
 
+// The Dojo panel open, if one is: news of the mat goes to it.
+let dojo: DojoPanel | undefined;
+
+/** Opens the Dojo's card duels over the screen, with each cat dressed as it is in the room. */
+function openDojo(view: RoomScene): void {
+  if (!me) return;
+  const outfitOf = (id: string): Outfit => {
+    const worn = view.wearingOf(id);
+    return { fur: (worn?.fur ?? "Black") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+  };
+  void import("./dojoDialog").then(({ dojoPanel }) => {
+    if (!me) return;
+    const id = me.id;
+    dojo = dojoPanel({
+      open: () => connection.openDojo(),
+      sit: (kind) => connection.sitAtDuel(kind),
+      look: () => connection.lookAtDuel(),
+      play: (card) => connection.playDuelCard(card),
+      leave: () => connection.leaveDuel(),
+    }, async (canvas) => {
+      const [{ dojoView }, { catModelFor }] = await Promise.all([import("./dojoScene"), import("./scene")]);
+      return dojoView(canvas, id, outfitOf, catModelFor);
+    });
+    overlay.showDojo(dojo);
+  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+}
+
 // The Paw Four table open, if one is: news of the room's tables goes to it.
 let pawFour: PawFourPanel | undefined;
 
@@ -645,6 +674,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel);
     if (prop.kind === "mirror") return openOwnCard();
     if (prop.kind === "rod-rack") return fish();
+    if (prop.kind === "dojo-new-gate") return openDojo(view);
     if (prop.kind === "books2-game-table") {
       const tables = (shown.snapshot.props ?? []).filter((p) => p.kind === prop.kind);
       return playPawFour(Math.max(0, tables.findIndex((p) => p.x === prop.x && p.z === prop.z)), view);

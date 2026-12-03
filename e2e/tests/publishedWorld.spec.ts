@@ -445,3 +445,44 @@ test("the conveyor in the Pizza Parlor opens Pizza Rush, where a pizza is made a
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });
+
+// The card duels: two cats step onto the Dojo's mat, each sees only their own five cards, both choose and both see the
+// round; one leaves and the other wins. It reads the world the first test published.
+test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseURL }) => {
+  test.setTimeout(180_000);
+  const context = await browser.newContext({ baseURL: baseURL! });
+  const other = await context.newPage();
+  const enter = async (player: typeof page) => {
+    await enterWorld(player, "Tabby");
+    await player.getByRole("button", { name: "World map" }).click();
+    await player.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="dojo-courtyard"]').click();
+    await player.keyboard.press("Escape");
+    await player.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "dojo-courtyard", undefined, { timeout: 20_000 });
+    await player.getByRole("button", { name: /^(Through the door|Follow the path) to Dojo$/ }).focus();
+    await player.keyboard.press("Enter");
+    await expectRoom(player, "Dojo");
+    await player.getByRole("button", { name: "Duel with cards" }).focus();
+    await player.keyboard.press("Enter");
+    const dialog = player.getByRole("dialog", { name: "Dojo Duel" });
+    await expect(dialog.locator(".paw-four-status")).toHaveText("Choose whom to duel.", { timeout: 20_000 });
+    await dialog.getByRole("button", { name: /Step onto the mat/ }).click();
+    return dialog;
+  };
+  const first = await enter(page);
+  await expect(first.locator(".paw-four-status")).toHaveText("Waiting for another cat to step onto the mat.");
+  const second = await enter(other);
+  await expect(first.locator(".dojo-card")).toHaveCount(5);
+  await expect(second.locator(".dojo-card")).toHaveCount(5);
+  await expect(first.locator(".paw-four-status")).toContainText("Choose a card.");
+  await page.keyboard.press("1");
+  await expect(first.locator(".paw-four-status")).toHaveText("Waiting for their card.");
+  await other.keyboard.press("1");
+  await expect(first.locator(".paw-four-status")).toContainText("against", { timeout: 10_000 });
+  await expect(second.locator(".paw-four-status")).toContainText("against");
+  await page.waitForTimeout(900);
+  await first.locator(".cart-run").screenshot({ path: "screenshots/dojo.png" });
+  await other.keyboard.press("Escape");
+  await expect(first.locator(".paw-four-status")).toHaveText("You win the duel!", { timeout: 15_000 });
+  await expect(first.locator(".dojo-belt")).toContainText("1 wins");
+  await context.close();
+});

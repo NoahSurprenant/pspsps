@@ -8,7 +8,7 @@ import type { ReportRequest } from "./safety";
 import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
-  CartRunPaidView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, WorldSummary,
+  CartRunPaidView, DojoScreen, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -34,6 +34,8 @@ export interface GameEvents {
   catFished(caught: CatchView): void;
   /** A table of Paw Four in the room changed. */
   pawFourChanged(table: PawFourView): void;
+  /** The duel at the room's mat changed. */
+  dojoMatChanged(): void;
   /** The connection came back after a drop; the server forgot where we were, so the game re-enters. */
   reconnected(): void;
   /** The room lost our cat (its lease ran out, or the room restarted); the game walks back in. */
@@ -196,6 +198,7 @@ export class GameConnection {
     hub.on("FishGotAway", () => events.fishGotAway());
     hub.on("CatFished", (caught: CatchView) => events.catFished(caught));
     hub.on("PawFourChanged", (table: PawFourView) => events.pawFourChanged(table));
+    hub.on("DojoMatChanged", () => events.dojoMatChanged());
     hub.onreconnected(() => {
       appLog.info("The hub connection is back");
       events.reconnected();
@@ -352,6 +355,26 @@ export class GameConnection {
 
   finishPizzaShift(score: number): Promise<CartRunPaidView> {
     return this.call<CartRunPaidView>("FinishPizzaShift", score);
+  }
+
+  openDojo(): Promise<DojoScreen> {
+    return this.call<DojoScreen>("OpenDojo");
+  }
+
+  sitAtDuel(kind: string): Promise<DojoScreen> {
+    return this.call<DojoScreen>("SitAtDuel", kind);
+  }
+
+  lookAtDuel(): Promise<DojoScreen> {
+    return this.call<DojoScreen>("LookAtDuel");
+  }
+
+  playDuelCard(cardId: number): Promise<DojoScreen> {
+    return this.call<DojoScreen>("PlayDuelCard", cardId);
+  }
+
+  leaveDuel(): Promise<void> {
+    return this.call("LeaveDuel");
   }
 
   reel(): Promise<ReelView> {

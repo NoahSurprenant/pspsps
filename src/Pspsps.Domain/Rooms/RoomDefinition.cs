@@ -91,6 +91,9 @@ public sealed record RoomDefinition(
     /// <summary>How many tables for Paw Four stand here (the <see cref="PropKinds.Books2GameTable"/> props).</summary>
     public int GameTables => Props.Count(p => p.Kind == PropKinds.Books2GameTable);
 
+    /// <summary>Whether the Dojo's gate to its card duels stands here (a <see cref="PropKinds.DojoNewGate"/> among the props).</summary>
+    public bool HasDuelGate => Props.Any(p => p.Kind == PropKinds.DojoNewGate);
+
     /// <summary>Whether a pizza conveyor to work at stands here (a <see cref="PropKinds.PizzaConveyor"/> among the props).</summary>
     public bool HasPizzaBelt => Props.Any(p => p.Kind == PropKinds.PizzaConveyor);
 

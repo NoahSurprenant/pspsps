@@ -147,6 +147,14 @@ mistakes ends the shift, and the belt quickens as pizzas sell (`pizza.ts`, `pizz
 `pizzaDialog.ts`). A pizza scores 5, with tips after five in a row; four points make a coin, paid through
 `IPizzaShiftGrain` and `PizzaPay` as the other games are.
 
+Dojo Duel is at the Dojo's gate ("Duel with cards"): both players hold five cards (an element, a number, a colour,
+sometimes a power) and choose in secret; fire beats leaf, leaf beats water, water beats fire, and the first with three
+won cards of three colours (one element, or one of each) wins. The rules and hands are the server's (`Duel`, held per
+mat or per player by `IDojoDuelGrain`; each player is told only their own cards, and the other is told to look again,
+`DojoMatChanged`). Duels are fought at the room's mat, against a practice student, or against the Sensei, who cannot be
+beaten without the black belt; beating them with it makes a ninja. Wins are saved on the player and earn the belts
+(`Belt`). No coins.
+
 ## Friends
 
 A **friendship** (`Friendship`, an aggregate of its own) is a request from one player to another, pending until the

@@ -8,6 +8,7 @@ import { coatOf } from "./fur";
 import { visitorChoices, type FurnitureLeft } from "./home";
 import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import { catnipPanel, type HaulMaker } from "./catnipDialog";
+import type { DojoPanel } from "./dojoDialog";
 import { type KitchenMaker, pizzaPanel } from "./pizzaDialog";
 import type { PawFourPanel } from "./pawFourDialog";
 import type { CartBank } from "./cartRunSession";
@@ -820,6 +821,11 @@ export class Overlay {
     this.openDialog({ kind: "pizza" }, "cart-run-sheet", pizzaPanel(bank, make, () => this.closeDialog(true)).element);
   }
 
+  /** Opens the Dojo's card duels over the whole screen. */
+  showDojo(panel: DojoPanel): void {
+    this.openDialog({ kind: "dojo" }, "cart-run-sheet", panel.element);
+  }
+
   toast(message: string): void {
     // Said in the open card or list too: the toast is behind it.
     const inDialog = this.dialog?.element.querySelector<HTMLElement>("#dialog-message");
@@ -1012,6 +1018,7 @@ export type OpenDialog =
   | { kind: "map" }
   | { kind: "cart-run" }
   | { kind: "catnip" }
+  | { kind: "dojo" }
   | { kind: "pizza" }
   | { kind: "paw-four" }
   | { kind: "catalogue" }
