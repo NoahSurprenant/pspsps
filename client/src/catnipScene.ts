@@ -35,6 +35,12 @@ export function flightSpot(thing: Thrown, elapsed: number): { x: number; y: numb
   return { x: mouth.x + (thing.land - mouth.x) * t, y: mouth.y + (0.5 - mouth.y) * t + arc * 4 * t * (1 - t) };
 }
 
+/** The cat's clip: flat out under what fell, else running or standing. */
+function clipOf(down: boolean, running: boolean): CatAnimation {
+  if (down) return "sleep";
+  return running ? "walk" : "idle";
+}
+
 /** Heavy things rock as they fall; sacks, fish and stars tumble. */
 function spinOf(thing: Thrown, elapsed: number): number {
   return thing.kind === "anvil" || thing.kind === "pot" ? Math.sin(elapsed * 3) * 0.3 : (elapsed - thing.thrownAt) * 4;
@@ -88,7 +94,7 @@ export class CatnipScene {
     this.runner.rotation.y = this.facing;
     this.runner.position.set(game.x, 0, 0);
     // Under what fell: flat out.
-    this.cat.play(game.down > 0 ? "sleep" : running ? "walk" : "idle");
+    this.cat.play(clipOf(game.down > 0, running));
     this.load.forEach((sack, n) => {
       sack.setEnabled(n < game.carrying);
       // The stack sways more the higher it goes.
