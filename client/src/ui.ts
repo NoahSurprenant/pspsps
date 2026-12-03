@@ -8,6 +8,7 @@ import { coatOf } from "./fur";
 import { visitorChoices, type FurnitureLeft } from "./home";
 import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import { catnipPanel, type HaulMaker } from "./catnipDialog";
+import { type KitchenMaker, pizzaPanel } from "./pizzaDialog";
 import type { PawFourPanel } from "./pawFourDialog";
 import type { CartBank } from "./cartRunSession";
 import { activityName } from "./roomActivities";
@@ -814,6 +815,11 @@ export class Overlay {
     this.openDialog({ kind: "paw-four" }, "cart-run-sheet", panel.element);
   }
 
+  /** Opens Pizza Rush over the whole screen. */
+  showPizza(bank: CartBank, make: KitchenMaker): void {
+    this.openDialog({ kind: "pizza" }, "cart-run-sheet", pizzaPanel(bank, make, () => this.closeDialog(true)).element);
+  }
+
   toast(message: string): void {
     // Said in the open card or list too: the toast is behind it.
     const inDialog = this.dialog?.element.querySelector<HTMLElement>("#dialog-message");
@@ -1006,6 +1012,7 @@ export type OpenDialog =
   | { kind: "map" }
   | { kind: "cart-run" }
   | { kind: "catnip" }
+  | { kind: "pizza" }
   | { kind: "paw-four" }
   | { kind: "catalogue" }
   | { kind: "notice" };

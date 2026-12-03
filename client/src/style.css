@@ -1361,3 +1361,45 @@ button.danger {
 .paw-four-foot button[hidden] {
   display: none;
 }
+
+/* Pizza Rush: the order sign under the top line, and the ingredients along the bottom. */
+.pizza-order {
+  align-self: flex-end;
+  margin: 3rem 0.75rem 0 0;
+  min-width: 12rem;
+  padding: 0.5rem 0.9rem;
+  background: #fff;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 0.75rem;
+  font-size: 1rem;
+  text-shadow: none;
+}
+
+.pizza-order ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.1rem;
+  font-weight: 600;
+}
+
+.pizza-shelf {
+  flex-wrap: wrap;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  gap: 0.35rem;
+}
+
+.pizza-shelf .cart-run-key {
+  min-height: 2.8rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 40rem) {
+  .pizza-order {
+    margin-top: 6rem;
+    font-size: 0.85rem;
+  }
+}

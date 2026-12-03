@@ -649,6 +649,25 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       const tables = (shown.snapshot.props ?? []).filter((p) => p.kind === prop.kind);
       return playPawFour(Math.max(0, tables.findIndex((p) => p.x === prop.x && p.z === prop.z)), view);
     }
+    if (prop.kind === "pizza-conveyor") {
+      const worn = view.wearingOf(me.id);
+      const outfit = { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+      const make = async (canvas: HTMLCanvasElement) => {
+        const [{ pizzaView }, { catModelFor }] = await Promise.all([import("./pizzaScene"), import("./scene")]);
+        return pizzaView(canvas, outfit, catModelFor);
+      };
+      return overlay.showPizza({
+        start: () => connection.startPizzaShift(),
+        finish: async (score) => {
+          const paid = await connection.finishPizzaShift(score);
+          if (me) {
+            me = { ...me, coins: paid.totalCoins };
+            overlay.setCoins(me.coins);
+          }
+          return paid;
+        },
+      }, make);
+    }
     if (prop.kind === "cafe2-sack-trolley") {
       const worn = view.wearingOf(me.id);
       const outfit = { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
