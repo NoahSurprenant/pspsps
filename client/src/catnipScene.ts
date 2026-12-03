@@ -23,7 +23,7 @@ const ink = "#241c2e";
 const cameraBack = 14;
 
 /** Where things leave the truck, and how high above a straight line their arc goes. */
-const mouth = { x: 6.3, y: 2.7 };
+const mouth = { x: 5.2, y: 2.7 };
 const arc = 2.6;
 
 /** Sacks drawn on the platform at most. */
@@ -196,8 +196,8 @@ export class CatnipScene {
 
   private buildYard(): void {
     const set = new TransformNode("yard", this.scene);
-    this.box("ground", 24, 0.6, 7, "#b9885a", set, false).position.set(0, -0.32, 1);
-    for (let n = -6; n <= 6; n++) this.box("plank-line", 0.06, 0.02, 6.8, "#8a6238", set, false).position.set(n * 1.7, 0, 1);
+    this.box("ground", 24, 0.6, 14, "#b9885a", set, false).position.set(0, -0.32, -2.5);
+    for (let n = -6; n <= 6; n++) this.box("plank-line", 0.06, 0.02, 13.8, "#8a6238", set, false).position.set(n * 1.7, 0, -2.5);
     this.box("wall", 24, 9, 0.4, "#d98f7a", set, false).position.set(0, 4.4, 4.6);
     this.box("skirting", 24, 1.1, 0.1, "#a8624f", set).position.set(0, 0.55, 4.35);
     for (const x of [-3.4, 1.4]) {
@@ -206,10 +206,18 @@ export class CatnipScene {
       this.box("awning", 3, 0.5, 0.5, "#4f9e46", set).position.set(x, 5.35, 4.15);
     }
     this.box("signboard", 4.2, 0.9, 0.12, "#fff3d8", set).position.set(-1, 6.4, 4.3);
+    // A catnip leaf on the sign.
+    for (const turn of [-0.8, 0, 0.8]) {
+      const leaf = this.box("sign-leaf", 0.18, 0.55, 0.05, "#4f9e46", set, false);
+      leaf.position.set(-1 + Math.sin(turn) * 0.22, 6.4, 4.18);
+      leaf.rotation.z = -turn;
+    }
   }
 
   private buildTruck(): void {
     const truck = new TransformNode("truck", this.scene);
+    // Drawn in from the edge, so its open back and the first of its load are in view.
+    truck.position.x = -1.35;
     this.box("bed", 4.2, 0.3, 2.6, "#7a5a44", truck).position.set(8.3, 1.2, 0.6);
     this.box("roof", 4.2, 0.3, 2.6, "#4f9e46", truck).position.set(8.5, 4.2, 0.6);
     this.box("back-wall", 4.2, 2.9, 0.25, "#6cb860", truck).position.set(8.5, 2.75, 1.8);

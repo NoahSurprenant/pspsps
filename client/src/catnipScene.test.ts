@@ -66,3 +66,17 @@ describe("the haul in 3D", () => {
     expect(view.flying.size).toBe(0);
   });
 });
+
+describe("the yard fills the picture", () => {
+  it("has floor right to the bottom edge, and enough of the truck in view to see sacks leave it", async () => {
+    const { scene } = await haul();
+    const reach = (name: string) => {
+      const mesh = scene.getMeshByName(name);
+      mesh?.computeWorldMatrix(true);
+      return mesh?.getBoundingInfo().boundingBox;
+    };
+    expect(reach("ground")?.minimumWorld.z).toBeLessThanOrEqual(-8);
+    expect(reach("post")?.maximumWorld.x).toBeLessThanOrEqual(halfWidth - 2);
+    expect(reach("post")?.minimumWorld.x).toBeGreaterThan(rightmost);
+  });
+});
