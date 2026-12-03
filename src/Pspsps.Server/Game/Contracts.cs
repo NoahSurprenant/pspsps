@@ -276,6 +276,86 @@ public sealed record DoorView(
 [GenerateSerializer, Immutable]
 public sealed record DoorTarget([property: Id(0)] string RoomId, [property: Id(1)] string? DoorId);
 
+/// <summary>A card as a player sees it.</summary>
+[GenerateSerializer, Immutable]
+public sealed record CardView(
+    [property: Id(0)] int Id, [property: Id(1)] string Element, [property: Id(2)] int Value, [property: Id(3)] string Colour,
+    [property: Id(4)] string Power)
+{
+    public static CardView From(Domain.Dojo.DuelCard card) => new(
+        card.Id, Word(card.Element), card.Value, Word(card.Colour), card.Power == Domain.Dojo.CardPower.None ? "" : Word(card.Power));
+
+    internal static string Word<T>(T value)
+        where T : struct, Enum => System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(value.ToString());
+}
+
+/// <summary>A finished round as one player sees it: their card and the other's, what each counted as, and who took it (1 them, -1 not, 0 neither).</summary>
+[GenerateSerializer, Immutable]
+public sealed record RoundView(
+    [property: Id(0)] int Number, [property: Id(1)] CardView Mine, [property: Id(2)] string MineElement, [property: Id(3)] int MineValue,
+    [property: Id(4)] CardView Theirs, [property: Id(5)] string TheirElement, [property: Id(6)] int TheirValue, [property: Id(7)] int Result);
+
+/// <summary>
+/// A duel as one player may see it: their own hand, both piles of won cards, whether each has chosen (never what), the
+/// last round, and how it stands ("none", "waiting", "playing" or "over"; the result 1 won, -1 lost).
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record DuelView(
+    [property: Id(0)] string State,
+    [property: Id(1)] string Kind,
+    [property: Id(2)] Guid? OpponentId,
+    [property: Id(3)] string? OpponentName,
+    [property: Id(4)] IReadOnlyList<CardView> Hand,
+    [property: Id(5)] IReadOnlyList<CardView> Won,
+    [property: Id(6)] IReadOnlyList<CardView> TheirWon,
+    [property: Id(7)] bool Picked,
+    [property: Id(8)] bool TheyPicked,
+    [property: Id(9)] int Round,
+    [property: Id(10)] int SecondsLeft,
+    [property: Id(11)] RoundView? Last,
+    [property: Id(12)] int Result,
+    [property: Id(13)] string Barred,
+    [property: Id(14)] bool LowWins,
+    [property: Id(15)] bool Changed,
+    [property: Id(16)] int Version)
+{
+    public static DuelView From(Domain.Dojo.Duel? duel, Guid playerId, DateTimeOffset now)
+    {
+        var me = duel?.Player(playerId);
+        if (duel is null || me is null)
+        {
+            return new DuelView("none", "mat", null, null, [], [], [], false, false, 0, 0, null, 0, "", false, false, duel?.Version ?? 0);
+        }
+
+        var them = duel.Players.FirstOrDefault(p => p.Id != playerId);
+        var state = duel.Over ? "over" : duel.Started ? "playing" : "waiting";
+        RoundView? last = null;
+        if (duel.LastRound is { } round)
+        {
+            var mineFirst = duel.Players[0].Id == playerId;
+            var (mine, theirs) = mineFirst ? (round.First, round.Second) : (round.Second, round.First);
+            var result = round.Winner is null ? 0 : round.Winner == playerId ? 1 : -1;
+            last = new RoundView(
+                round.Number, CardView.From(mine.Card), CardView.Word(mine.Element), mine.Value,
+                CardView.From(theirs.Card), CardView.Word(theirs.Element), theirs.Value, result);
+        }
+
+        return new DuelView(
+            state, CardView.Word(duel.Kind), them?.Id, them?.Name, [.. me.Hand.Select(CardView.From)], [.. me.Won.Select(CardView.From)],
+            [.. them?.Won.Select(CardView.From) ?? []], me.Picked is not null, them?.Picked is not null, duel.Round,
+            duel.Started && !duel.Over ? Math.Max(0, (int)Math.Ceiling((duel.Deadline - now).TotalSeconds)) : 0, last,
+            duel.Winner is null ? 0 : duel.Winner == playerId ? 1 : -1,
+            me.Barred is { } barred ? CardView.Word(barred) : "", duel.LowWins, duel.Changed, duel.Version);
+    }
+}
+
+/// <summary>A duel's answer to one player: what they see, and a win to be counted, handed out once.</summary>
+[GenerateSerializer, Immutable]
+public sealed record DuelAnswer([property: Id(0)] DuelView View, [property: Id(1)] Guid? WonBy, [property: Id(2)] bool OverSensei);
+
+/// <summary>The Dojo as the browser draws it: the duel, and the player's wins and belts.</summary>
+public sealed record DojoScreen(DuelView View, int Wins, bool IsNinja, string? Belt, string? NextBelt, int NextAt);
+
 /// <summary>A coin payment a finished game of Paw Four owes.</summary>
 [GenerateSerializer, Immutable]
 public sealed record PawFourPayView([property: Id(0)] Guid PlayerId, [property: Id(1)] int Coins);

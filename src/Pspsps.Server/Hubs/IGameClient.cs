@@ -56,6 +56,9 @@ public interface IGameClient
     /// <summary>A table of Paw Four in the room changed: someone sat, moved, won or left.</summary>
     Task PawFourChanged(PawFourView table);
 
+    /// <summary>The duel at the room's mat changed: whoever sits there looks again (each is shown only their own cards).</summary>
+    Task DojoMatChanged();
+
     /// <summary>The player opened the game in another tab, which is the one playing now.</summary>
     Task SessionReplaced();
 

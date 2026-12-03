@@ -630,6 +630,90 @@ public sealed partial class GameHub(
         return await Pay(await grains.GetGrain<IPizzaShiftGrain>(PlayerId).Finish(score), "That shift wasn't started.");
     }
 
+    // The duel this tab is in, remembered so a closed tab leaves it.
+    private const string DuelItem = "dojo-duel";
+
+    private sealed record InDuel(string GrainKey, string RoomKey, string Kind);
+
+    /// <summary>The player's belts and wins at the Dojo, and no duel yet.</summary>
+    public async Task<DojoScreen> OpenDojo()
+    {
+        await EnsureInRoomWith(room => room.HasDuelGate, "The card duels are in the Dojo.");
+        return Screen(DuelView.From(null, PlayerId, DateTimeOffset.UnixEpoch), await players.DojoRecordAsync(PlayerId, Context.ConnectionAborted));
+    }
+
+    /// <summary>Sits down to a duel: at the room's mat ("mat"), or against the student ("practice") or the Sensei ("sensei").</summary>
+    public async Task<DojoScreen> SitAtDuel(string kind)
+    {
+        await EnsureInRoomWith(room => room.HasDuelGate, "The card duels are in the Dojo.");
+        if (kind is not ("mat" or "practice" or "sensei"))
+        {
+            throw new HubException("That isn't a way to duel.");
+        }
+
+        await LeaveDuel();
+        var roomKey = Here!.RoomKey!;
+        var duel = new InDuel(kind == "mat" ? $"{roomKey}#mat" : $"{kind}:{PlayerId}", roomKey, kind);
+        var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
+            ?? throw new HubException("Your cat wasn't found. Sign in again.");
+        var record = await players.DojoRecordAsync(PlayerId, Context.ConnectionAborted);
+        Context.Items[DuelItem] = duel;
+        return await AtDuel(duel, g => g.Sit(PlayerId, player.DisplayName, kind, Domain.Dojo.Belt.IsBlack(record.Wins)), changes: true);
+    }
+
+    /// <summary>The duel this tab is in, choosing for anyone out of time.</summary>
+    public async Task<DojoScreen> LookAtDuel() => await AtDuel(TheDuel(), g => g.Look(PlayerId), changes: false);
+
+    public async Task<DojoScreen> PlayDuelCard(int cardId)
+    {
+        await EnsureCurrentTab();
+        return await AtDuel(TheDuel(), g => g.Play(PlayerId, cardId), changes: true);
+    }
+
+    /// <summary>Leaves the duel this tab is in, if any: one going is the other's.</summary>
+    public async Task LeaveDuel()
+    {
+        if (Context.Items.Remove(DuelItem, out var value) && value is InDuel duel)
+        {
+            await AtDuel(duel, g => g.Leave(PlayerId), changes: true);
+        }
+    }
+
+    private InDuel TheDuel() =>
+        Context.Items.TryGetValue(DuelItem, out var value) && value is InDuel duel ? duel : throw new HubException("You aren't in a duel.");
+
+    private async Task<DojoScreen> AtDuel(InDuel duel, Func<IDojoDuelGrain, Task<DuelAnswer>> act, bool changes)
+    {
+        DuelAnswer answer;
+        try
+        {
+            answer = await act(grains.GetGrain<IDojoDuelGrain>(duel.GrainKey));
+        }
+        catch (GameRuleException e)
+        {
+            throw new HubException(e.Message);
+        }
+
+        if (answer.WonBy is { } winner)
+        {
+            await players.WinDuelAsync(winner, answer.OverSensei, CancellationToken.None);
+        }
+
+        // A change at the mat, or a round or win another look brought about, is news to the other player.
+        if (duel.Kind == "mat" && (changes || answer.WonBy is not null))
+        {
+            await Clients.OthersInGroup(duel.RoomKey).DojoMatChanged();
+        }
+
+        return Screen(answer.View, await players.DojoRecordAsync(PlayerId, CancellationToken.None));
+    }
+
+    private static DojoScreen Screen(DuelView view, DojoRecord record)
+    {
+        var next = Domain.Dojo.Belt.Next(record.Wins);
+        return new DojoScreen(view, record.Wins, record.IsNinja, Domain.Dojo.Belt.Of(record.Wins), next?.Name, next?.Wins ?? 0);
+    }
+
     // The table this tab sat at, remembered so a closed tab gets up from it.
     private const string TableItem = "paw-four-table";
 
@@ -674,6 +758,7 @@ public sealed partial class GameHub(
         try
         {
             await GetUp();
+            await LeaveDuel();
         }
         catch (Exception e)
         {

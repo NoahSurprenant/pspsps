@@ -1403,3 +1403,114 @@ button.danger {
     font-size: 0.85rem;
   }
 }
+
+/* Dojo Duel: the cards won across the top, the choice of opponent in the middle, and the hand along the bottom. */
+.dojo-pile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 40%;
+}
+
+.dojo-chip {
+  padding: 0.1rem 0.45rem;
+  background: #fff3d8;
+  color: var(--ink);
+  border: 3px solid;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+  text-shadow: none;
+}
+
+.red { --card: #d9453c; }
+.orange { --card: #f08c32; }
+.yellow { --card: #e8bd1f; }
+.green { --card: #4faa54; }
+.blue { --card: #4f86d9; }
+.purple { --card: #8f5fc4; }
+
+.dojo-chip,
+.sheet .dojo-card {
+  border-color: var(--card);
+}
+
+.dojo-menu {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: min(22rem, calc(100% - 1.5rem));
+  transform: translateX(-50%);
+}
+
+.dojo-menu[hidden],
+.dojo-pile[hidden] {
+  display: none;
+}
+
+.sheet .dojo-choice {
+  display: flex;
+  flex-direction: column;
+  padding: 0.7rem 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 1rem;
+}
+
+.dojo-foot {
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 0.5rem);
+  gap: 0.35rem;
+}
+
+.dojo-hand {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.sheet .dojo-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(6.5rem, 18vw);
+  min-height: 8.4rem;
+  padding: 0.35rem 0.2rem;
+  background: #fff3d8;
+  color: var(--ink);
+  border-width: 5px;
+  border-style: solid;
+  border-radius: 0.8rem;
+}
+
+.sheet .dojo-card:disabled {
+  opacity: 0.55;
+}
+
+.dojo-card .dojo-mark {
+  font-size: 1.6rem;
+}
+
+.dojo-card strong {
+  font-size: 1.6rem;
+  line-height: 1.1;
+}
+
+.dojo-card small {
+  font-size: 0.68rem;
+  line-height: 1.15;
+}
+
+.sheet .dojo-belt {
+  margin: 0;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-shadow: 0 2px 0 var(--ink);
+}

@@ -23,6 +23,12 @@ public interface IPlayerService
     /// <summary>The ID of the player behind an external login, if it has one yet (none is made).</summary>
     Task<Guid?> FindByLoginAsync(LoginProvider provider, string providerKey, CancellationToken cancellationToken);
 
+    /// <summary>The player's duels won at the Dojo, and whether they have beaten the Sensei.</summary>
+    Task<DojoRecord> DojoRecordAsync(Guid playerId, CancellationToken cancellationToken);
+
+    /// <summary>Counts a duel the player won; <paramref name="overSensei"/> makes them a ninja. Their record after.</summary>
+    Task<DojoRecord> WinDuelAsync(Guid playerId, bool overSensei, CancellationToken cancellationToken);
+
     /// <summary>Pays the player <paramref name="coins"/> (a catch, a game's prize); the player as saved after.</summary>
     Task<PlayerProfile> EarnCoinsAsync(Guid playerId, int coins, CancellationToken cancellationToken);
 

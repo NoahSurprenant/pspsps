@@ -11,6 +11,11 @@ grain ICatnipHaulGrain 1: Task<Int32> Finish(Int32 score)
 grain ICartRunGrain 1: Task Start()
 grain ICartRunGrain 1: Task<Int32> Finish(Int32 score)
 
+grain IDojoDuelGrain 1: Task<DuelAnswer> Leave(Guid playerId)
+grain IDojoDuelGrain 1: Task<DuelAnswer> Look(Guid playerId)
+grain IDojoDuelGrain 1: Task<DuelAnswer> Play(Guid playerId, Int32 cardId)
+grain IDojoDuelGrain 1: Task<DuelAnswer> Sit(Guid playerId, String name, String kind, Boolean blackBelt)
+
 grain IPawFourGrain 1: Task<PawFourMove> Drop(Guid playerId, Int32 column)
 grain IPawFourGrain 1: Task<PawFourMove> Sit(Guid playerId, String name)
 grain IPawFourGrain 1: Task<PawFourMove> Stand(Guid playerId)
@@ -283,3 +288,36 @@ type BallView 1: Double X
 type BallView 2: Double Z
 type BallView 3: Double VelocityX
 type BallView 4: Double VelocityZ
+type CardView 0: Int32 Id
+type CardView 1: String Element
+type CardView 2: Int32 Value
+type CardView 3: String Colour
+type CardView 4: String Power
+type DuelAnswer 0: DuelView View
+type DuelAnswer 1: Guid? WonBy
+type DuelAnswer 2: Boolean OverSensei
+type DuelView 0: String State
+type DuelView 1: String Kind
+type DuelView 2: Guid? OpponentId
+type DuelView 3: String OpponentName
+type DuelView 4: IReadOnlyList<CardView> Hand
+type DuelView 5: IReadOnlyList<CardView> Won
+type DuelView 6: IReadOnlyList<CardView> TheirWon
+type DuelView 7: Boolean Picked
+type DuelView 8: Boolean TheyPicked
+type DuelView 9: Int32 Round
+type DuelView 10: Int32 SecondsLeft
+type DuelView 11: RoundView Last
+type DuelView 12: Int32 Result
+type DuelView 13: String Barred
+type DuelView 14: Boolean LowWins
+type DuelView 15: Boolean Changed
+type DuelView 16: Int32 Version
+type RoundView 0: Int32 Number
+type RoundView 1: CardView Mine
+type RoundView 2: String MineElement
+type RoundView 3: Int32 MineValue
+type RoundView 4: CardView Theirs
+type RoundView 5: String TheirElement
+type RoundView 6: Int32 TheirValue
+type RoundView 7: Int32 Result

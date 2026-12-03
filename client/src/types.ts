@@ -361,3 +361,55 @@ export interface PawFourView {
   idleSeconds: number;
   pays: { playerId: string; coins: number }[];
 }
+
+/** A card of a duel: an element, a number, a colour, and a power ("" for none). */
+export interface CardView {
+  id: number;
+  element: "fire" | "water" | "leaf";
+  value: number;
+  colour: "red" | "orange" | "yellow" | "green" | "blue" | "purple";
+  power: "" | "raise" | "lower" | "lowWins" | "discard" | "wipe" | "change" | "block";
+}
+
+/** A finished round as this player sees it. */
+export interface RoundView {
+  number: number;
+  mine: CardView;
+  mineElement: CardView["element"];
+  mineValue: number;
+  theirs: CardView;
+  theirElement: CardView["element"];
+  theirValue: number;
+  result: number;
+}
+
+/** A duel as this player may see it: their own hand only. */
+export interface DuelView {
+  state: "none" | "waiting" | "playing" | "over";
+  kind: "mat" | "practice" | "sensei";
+  opponentId: string | null;
+  opponentName: string | null;
+  hand: CardView[];
+  won: CardView[];
+  theirWon: CardView[];
+  picked: boolean;
+  theyPicked: boolean;
+  round: number;
+  secondsLeft: number;
+  last: RoundView | null;
+  result: number;
+  barred: "" | CardView["element"];
+  lowWins: boolean;
+  changed: boolean;
+  version: number;
+}
+
+/** The Dojo: the duel, and this player's wins and belts. */
+export interface DojoScreen {
+  view: DuelView;
+  wins: number;
+  isNinja: boolean;
+  belt: string | null;
+  nextBelt: string | null;
+  nextAt: number;
+}
