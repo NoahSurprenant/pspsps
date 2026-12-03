@@ -14,7 +14,7 @@ describe("cartKey", () => {
 
 describe("trickList", () => {
   it("names every trick with its keys", () => {
-    expect(trickList).toHaveLength(10);
+    expect(trickList).toHaveLength(11);
     expect(trickList.every(([name, keys]) => name.length > 0 && keys.length > 0)).toBe(true);
   });
 });

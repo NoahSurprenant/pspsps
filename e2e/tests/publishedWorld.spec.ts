@@ -307,8 +307,19 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
   await page.waitForTimeout(1200);
   const stage = dialog.locator(".cart-run-stage");
   await stage.screenshot({ path: "screenshots/cart-run.png" });
+  // Held up leans forward, held down leans back.
+  for (const [key, name] of [["ArrowUp", "forward"], ["ArrowDown", "back"]] as const) {
+    await page.keyboard.down(key);
+    await page.waitForTimeout(400);
+    await stage.screenshot({ path: `screenshots/cart-run-${name}.png` });
+    await page.keyboard.up(key);
+  }
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Space");
+  // The first bend is not leaned into: the cat is thrown out.
+  await expect(dialog.locator(".cart-run-flash")).toHaveText("You fell out!", { timeout: 20_000 });
+  await page.waitForTimeout(350);
+  await stage.screenshot({ path: "screenshots/cart-run-fall.png" });
   await expect(status).toContainText(/You earned [1-9]\d* coins/, { timeout: 90_000 });
   expect(await page.evaluate(() => window.pspsps?.coins() ?? 0)).toBeGreaterThan(coins);
   await stage.screenshot({ path: "screenshots/cart-run-over.png" });

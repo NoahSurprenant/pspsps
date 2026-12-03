@@ -66,18 +66,31 @@ describe("the ride in 3D", () => {
     expect(view.rider.rotation.z !== 0).toBe(upside);
   });
 
-  it("blinks the cart after a crash", async () => {
+  it("tips the whole cart over and throws the cat clear of it, then rights both", async () => {
     const { view, run } = await ride();
-    step(run, (run.nextBend?.inSeconds ?? 0) + 0.02);
-    expect(run.recovering).toBeGreaterThan(0);
-    const seen = new Set<boolean>();
-    for (let i = 0; i < 12; i++) {
-      step(run, 0.04);
-      view.update(run);
-      seen.add(view.cart.isEnabled());
-    }
-    expect(seen).toEqual(new Set([true, false]));
+    run.press("right");
+    step(run, 2.52);
+    step(run, 0.7);
+    view.update(run);
+    expect(Math.abs(view.cart.rotation.z)).toBeGreaterThan(1.5);
+    // Off the cart's own turning: the cat flies by itself.
+    expect(view.rider.parent?.name).toBe("ride-ground");
+    expect(view.rider.position.x).toBeGreaterThan(1.2);
+    expect(view.rider.rotation.z).not.toBe(0);
+    step(run, 1.4);
+    view.update(run);
+    expect(view.rider.parent?.name).toBe("cart-hung");
+    expect([view.cart.rotation.z, view.rider.position.x]).toEqual([-0, 0]);
   });
+
+  it.each([["up", 1], ["down", -1]] as const)("leans cart and cat while %s is held", async (key, way) => {
+    const { view, run } = await ride();
+    run.press(key);
+    step(run, 0.6);
+    view.update(run);
+    expect(view.cart.rotation.x * way).toBeGreaterThan(0.25);
+  });
+
 });
 
 describe("the tunnel as it goes by", () => {
