@@ -71,6 +71,7 @@ describe("tricks", () => {
   it("forgets an up or down that nothing follows in time", () => {
     const run = new CartRun(1);
     run.press("up");
+    run.release("up");
     ride(run, 0.6);
     run.press("jump");
     ride(run, 1);
@@ -194,5 +195,55 @@ describe("a run", () => {
     expect([run.finished, run.carts, run.passed]).toEqual([true, 3, 8]);
     expect(run.score).toBe(8 * 110);
     expect(run.coins).toBe(88);
+  });
+});
+
+describe("holding up or down", () => {
+  it.each(["up", "down"] as const)("keeps the cat ready for as long as %s is held, and a moment after", (key) => {
+    const run = new CartRun(1);
+    run.press(key);
+    ride(run, 1.5);
+    expect(run.armed).toBe(key);
+    run.release(key);
+    ride(run, 0.2);
+    expect(run.armed).toBe(key);
+    ride(run, 0.3);
+    expect(run.armed).toBeUndefined();
+  });
+
+  it("makes the trick with a second key however long the first has been held", () => {
+    const run = new CartRun(1);
+    run.press("down");
+    ride(run, 1.5);
+    run.press("jump");
+    expect(run.doing?.name).toBe("flip");
+    expect(run.armed).toBeUndefined();
+  });
+});
+
+describe("falling out", () => {
+  it.each(["left", "right"] as const)("happens when a %s lean is held too long, to that side", (side) => {
+    const run = new CartRun(1);
+    run.press(side);
+    ride(run, heldLimit - 0.1);
+    expect(run.carts).toBe(3);
+    ride(run, 0.2);
+    expect(run.carts).toBe(2);
+    expect(run.fall?.side).toBe(side === "left" ? -1 : 1);
+  });
+
+  it("is to the outside of a bend that is missed", () => {
+    const run = new CartRun(4);
+    const next = ahead(run);
+    ride(run, next.inSeconds + 0.02);
+    expect(run.fall?.side).toBe(next.bend.side === "left" ? 1 : -1);
+  });
+
+  it("is seen to the end even with the last cart: the run is over once the fall is done", () => {
+    const run = new CartRun(5);
+    while (run.carts > 0) run.step(0.01);
+    expect(run.over).toBe(false);
+    ride(run, 1.6);
+    expect([run.over, run.finished]).toEqual([true, false]);
   });
 });

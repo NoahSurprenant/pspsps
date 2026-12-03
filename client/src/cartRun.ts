@@ -30,6 +30,12 @@ export interface Paid {
   readonly at: number;
 }
 
+/** A fall out of the cart: when, and to which side (-1 left, 1 right). */
+export interface Fall {
+  readonly at: number;
+  readonly side: -1 | 1;
+}
+
 export const bendCount = 8;
 
 /** Points for each trick that takes its own time (held ones earn by how long). */
@@ -48,7 +54,7 @@ export const leanGrace = 0.25;
 /** A held trick pays up to this many seconds, and wipes the cart out when held longer than the limit. */
 const heldPaidFor = 1.5;
 export const heldLimit = 2.5;
-const recoverTime = 1.5;
+export const recoverTime = 1.5;
 
 /** What holding a surf turn or a grind for <seconds> pays. */
 export function heldPoints(seconds: number): number {
@@ -86,12 +92,14 @@ export class CartRun {
   /** How many bends are behind the cart. */
   passed = 0;
   over = false;
-  /** Seconds left of getting back on the rails after a crash: keys do nothing meanwhile. */
+  /** Seconds left of getting back into the cart after a fall: keys do nothing meanwhile. */
   recovering = 0;
+  /** The last fall, for the picture. */
+  fall: Fall | undefined;
   doing: Doing | undefined;
   paid: Paid | undefined;
 
-  private waiting: { key: "up" | "down"; since: number } | undefined;
+  private waiting: { key: "up" | "down"; since: number; held: boolean } | undefined;
   private readonly done = new Set<TrickName>();
   private readonly letGo: { left?: number; right?: number } = {};
 
@@ -106,7 +114,7 @@ export class CartRun {
 
   /** Whether the run ended by getting past the last bend. */
   get finished(): boolean {
-    return this.over && this.passed === this.bends.length;
+    return this.over && this.carts > 0 && this.passed === this.bends.length;
   }
 
   /** The next bend and how far off it is, if any are left. */
@@ -115,8 +123,13 @@ export class CartRun {
     return bend && { bend, inSeconds: bend.at - this.elapsed };
   }
 
+  /** Up or down, while it is held or just let go: the cat stands ready, or ducks, for the key that makes the trick. */
+  get armed(): "up" | "down" | undefined {
+    return this.waiting?.key;
+  }
+
   press(key: CartKey): void {
-    if (this.over || this.recovering > 0) return;
+    if (this.over || this.recovering > 0 || this.carts <= 0) return;
     if (this.changesJump(key)) return;
     if (this.doing) return;
     const waiting = this.waiting;
@@ -126,7 +139,12 @@ export class CartRun {
   }
 
   release(key: CartKey): void {
-    if (key !== "left" && key !== "right") return;
+    if (key === "up" || key === "down") {
+      // The moment to make the trick runs from when the key is let go.
+      if (this.waiting?.key === key) this.waiting = { key, since: this.elapsed, held: false };
+      return;
+    }
+    if (key === "jump") return;
     const doing = this.doing;
     if (doing?.side !== key || doing.duration !== undefined) return;
     this.letGo[key] = this.elapsed;
@@ -139,9 +157,11 @@ export class CartRun {
     if (this.over || seconds <= 0) return;
     this.elapsed += seconds;
     this.recovering = Math.max(0, this.recovering - seconds);
-    if (this.waiting && this.elapsed - this.waiting.since > comboWindow) this.waiting = undefined;
+    if (this.waiting && !this.waiting.held && this.elapsed - this.waiting.since > comboWindow) this.waiting = undefined;
     this.carryOn();
     this.meetBend();
+    // The last fall, or the last bend, is seen out before the run ends.
+    if (this.recovering === 0 && (this.carts <= 0 || this.passed === this.bends.length)) this.over = true;
   }
 
   /** A jump just started becomes a spin, a leap or a slam with the next key. */
@@ -156,7 +176,7 @@ export class CartRun {
   /** The first key of a trick, or a trick on its own. */
   private begin(key: CartKey): void {
     if (key === "jump") this.start("jump");
-    else if (key === "up" || key === "down") this.waiting = { key, since: this.elapsed };
+    else if (key === "up" || key === "down") this.waiting = { key, since: this.elapsed, held: true };
     else this.doing = { name: "lean", side: key, since: this.elapsed };
   }
 
@@ -165,7 +185,7 @@ export class CartRun {
     if (key === "left" || key === "right") this.doing = { name: first === "up" ? "surfTurn" : "grind", side: key, since: this.elapsed };
     else if (key === "jump") this.start(first === "up" ? "surfJump" : "flip");
     else if (key === first) this.start(first === "up" ? "handstand" : "tracksRun");
-    else this.waiting = { key, since: this.elapsed };
+    else this.waiting = { key, since: this.elapsed, held: true };
   }
 
   private start(name: TrickName, side?: "left" | "right", since = this.elapsed): void {
@@ -180,8 +200,8 @@ export class CartRun {
       if (age < doing.duration || doing.name === "lean") return;
       this.pay(doing.name, trickPoints[doing.name]);
       this.doing = undefined;
-    } else if (doing.name !== "lean" && age > heldLimit) {
-      this.crash();
+    } else if (age > heldLimit) {
+      this.crash(doing.side === "left" ? -1 : 1);
     }
   }
 
@@ -196,10 +216,10 @@ export class CartRun {
       this.score += trickPoints.turn;
       this.paid = { name: "turn", points: trickPoints.turn, at: this.elapsed };
     } else {
-      this.crash();
+      // Thrown to the outside of the bend.
+      this.crash(bend.side === "left" ? 1 : -1);
     }
     this.done.clear();
-    if (this.passed === this.bends.length) this.over = true;
   }
 
   /** Pays for a trick: half when it was done already since the last bend. */
@@ -210,11 +230,11 @@ export class CartRun {
     this.paid = { name, points: earned, at: this.elapsed };
   }
 
-  private crash(): void {
+  private crash(side: -1 | 1): void {
+    this.fall = { at: this.elapsed, side };
     this.carts -= 1;
     this.doing = undefined;
     this.waiting = undefined;
     this.recovering = recoverTime;
-    if (this.carts <= 0) this.over = true;
   }
 }

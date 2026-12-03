@@ -66,18 +66,31 @@ describe("the ride in 3D", () => {
     expect(view.rider.rotation.z !== 0).toBe(upside);
   });
 
-  it("blinks the cart after a crash", async () => {
+  it("shows the cat thrown out of the cart after a crash, and back in", async () => {
     const { view, run } = await ride();
     step(run, (run.nextBend?.inSeconds ?? 0) + 0.02);
-    expect(run.recovering).toBeGreaterThan(0);
-    const seen = new Set<boolean>();
-    for (let i = 0; i < 12; i++) {
-      step(run, 0.04);
-      view.update(run);
-      seen.add(view.cart.isEnabled());
-    }
-    expect(seen).toEqual(new Set([true, false]));
+    step(run, 0.6);
+    view.update(run);
+    expect(Math.abs(view.rider.position.x)).toBeGreaterThan(1.5);
+    expect(view.rider.rotation.z).not.toBe(0);
+    expect(view.cart.isEnabled()).toBe(true);
+    step(run, 1);
+    view.update(run);
+    expect(view.rider.position.x).toBe(0);
   });
+
+  it.each(["up", "down"] as const)("moves the cat while %s is held", async (key) => {
+    const { view, run } = await ride();
+    view.update(run);
+    const seat = view.rider.position.y;
+    run.press(key);
+    step(run, 0.5);
+    view.update(run);
+    if (key === "up") expect(view.rider.position.y).toBeGreaterThan(seat);
+    else expect(view.rider.position.y).toBeLessThan(seat);
+    expect(view.catAnimation).toBe(key === "up" ? "idle" : "sit");
+  });
+
 });
 
 describe("the tunnel as it goes by", () => {

@@ -17,7 +17,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import type { CartRun } from "./cartRun";
-import { type CatStance, pose, swing, trackOffset } from "./cartRunPose";
+import { type CatStance, poseOf, swing, trackOffset } from "./cartRunPose";
 
 const ink = "#241c2e";
 const colours = {
@@ -50,6 +50,8 @@ const stances: Readonly<Record<CatStance, { x: number; y: number; upside: boolea
   hand: { x: 0, y: 2.45, upside: true, clip: "idle" },
   leap: { x: 0, y: 2.2, upside: false, clip: "wave" },
   run: { x: 1.35, y: 0.05, upside: false, clip: "walk" },
+  crouch: { x: 0, y: 0.52, upside: false, clip: "sit" },
+  fall: { x: 0, y: 0.9, upside: false, clip: "wave" },
 };
 
 /** A number from 0 to 1 that is always the same for the same three whole numbers. */
@@ -150,17 +152,18 @@ export class RideScene {
 
   private placeCart(run: CartRun, still: boolean): void {
     const doing = run.doing;
-    const posed = pose(doing, doing ? run.elapsed - doing.since : 0);
+    const posed = poseOf(run);
     const rattle = still || posed.lift > 0 ? 0 : Math.abs(Math.sin(run.elapsed * 30)) * 0.025;
     this.cart.position.y = posed.lift + rattle;
     this.cart.rotation.z = -posed.tilt;
     this.body.rotation.set(posed.flip, posed.spin, 0);
     const stance = stances[posed.cat];
     // Sitting, a little forward: its tail curls inside the tub.
-    this.rider.position.set(stance.x, stance.y, posed.cat === "sit" ? seatForward : 0);
-    this.rider.rotation.z = stance.upside ? Math.PI : 0;
+    const seated = posed.cat === "sit" || posed.cat === "crouch";
+    this.rider.position.set(stance.x + posed.catX, stance.y + posed.catY, seated ? seatForward : 0);
+    // Ducking: nose down over the front of the tub.
+    this.rider.rotation.set(posed.cat === "crouch" ? 0.55 : 0, 0, stance.upside ? Math.PI : posed.catRoll);
     this.cat.play(stance.clip);
-    this.cart.setEnabled(run.recovering <= 0 || Math.floor(run.elapsed * 10) % 2 === 0);
     for (const wheel of this.wheels) wheel.rotation.x = run.elapsed * 18;
     this.sparks.forEach((spark, index) => {
       spark.isVisible = doing?.name === "grind";

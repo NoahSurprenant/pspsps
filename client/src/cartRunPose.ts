@@ -1,7 +1,7 @@
 // What Mine Cart Run's picture shows for a run at one moment, as plain numbers and words: how the track bends ahead, how
 // the cart and its cat stand for the trick being done, and what is written over it. The 3D scene (cartRunScene.ts) and
 // the panel (cartRunDialog.ts) draw it.
-import type { CartRun, Doing, TrickName } from "./cartRun";
+import { type CartRun, type Doing, type Fall, heldLimit, recoverTime, type TrickName } from "./cartRun";
 import type { CartRunSession } from "./cartRunSession";
 
 export const trickNames: Readonly<Record<TrickName, string>> = {
@@ -23,7 +23,7 @@ export function trackOffset(ahead: number, bend: number): number {
   return ahead <= 0 ? 0 : bend * (ahead / 30) ** 2 * 11;
 }
 
-export type CatStance = "sit" | "stand" | "hand" | "run" | "leap";
+export type CatStance = "sit" | "stand" | "hand" | "run" | "leap" | "crouch" | "fall";
 
 export interface Pose {
   /** Metres off the rails. */
@@ -34,11 +34,50 @@ export interface Pose {
   flip: number;
   spin: number;
   cat: CatStance;
+  /** The cat thrown from the cart: metres to the side and off its seat, and rolled over, in radians. */
+  catX: number;
+  catY: number;
+  catRoll: number;
+}
+
+const atRest: Pose = { lift: 0, tilt: 0, flip: 0, spin: 0, cat: "sit", catX: 0, catY: 0, catRoll: 0 };
+
+/** How long a held lean or trick goes before it starts to wobble, as a warning. */
+const wobbleFrom = 1.4;
+
+/** How the cart and its cat stand for <run> as it is: falling out, ready on up or down, or doing a trick. */
+export function poseOf(run: CartRun): Pose {
+  if (run.recovering > 0 && run.fall) return fallPose(run.fall, run.elapsed);
+  const doing = run.doing;
+  if (!doing) return run.armed ? { ...atRest, cat: run.armed === "up" ? "stand" : "crouch" } : { ...atRest };
+  const age = run.elapsed - doing.since;
+  const posed = pose(doing, age);
+  if (doing.duration !== undefined || age <= wobbleFrom) return posed;
+  const strain = (age - wobbleFrom) / (heldLimit - wobbleFrom);
+  return { ...posed, tilt: posed.tilt + Math.sin(run.elapsed * 28) * 0.16 * strain };
+}
+
+/** Thrown out to the side: up and over, a moment lying on the ground by the rails, then scrambling back in. */
+function fallPose(fall: Fall, elapsed: number): Pose {
+  const t = Math.min(1, (elapsed - fall.at) / recoverTime);
+  const thrown = Math.min(1, t / 0.35);
+  const back = t < 0.7 ? 0 : (t - 0.7) / 0.3;
+  const out = thrown * (1 - back);
+  const hop = Math.sin(Math.PI * (t < 0.7 ? thrown : back)) * 1.1;
+  return {
+    ...atRest,
+    cat: "fall",
+    tilt: fall.side * 0.45 * Math.sin(Math.PI * Math.min(1, t / 0.5)),
+    catX: fall.side * 2.3 * out,
+    catY: hop - 0.85 * out,
+    // A turn and a quarter on the way out, lying on its side, then upright on the way back.
+    catRoll: -fall.side * (thrown < 1 ? thrown * Math.PI * 2.5 : (Math.PI / 2) * (1 - back)),
+  };
 }
 
 /** How the cart and its cat stand for the trick being done, <age> seconds into it. */
 export function pose(doing: Doing | undefined, age: number): Pose {
-  const rest: Pose = { lift: 0, tilt: 0, flip: 0, spin: 0, cat: "sit" };
+  const rest: Pose = { ...atRest };
   if (!doing) return rest;
   const t = doing.duration ? Math.min(1, age / doing.duration) : 0;
   const arc = Math.sin(Math.PI * t);
@@ -82,7 +121,7 @@ export function hudOf(session: CartRunSession): Hud {
 }
 
 function flashOf(run: CartRun): string {
-  if (run.recovering > 0) return "Crash!";
+  if (run.recovering > 0) return "You fell out!";
   const next = run.nextBend;
   if (next && next.inSeconds < 1.6) return next.bend.side === "left" ? "◀ Bend left" : "Bend right ▶";
   return run.paid && run.elapsed - run.paid.at < 1.2 ? `${trickNames[run.paid.name]}  +${run.paid.points}` : "";

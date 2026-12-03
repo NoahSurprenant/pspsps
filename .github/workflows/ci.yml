@@ -491,6 +491,30 @@ jobs:
           archive: false
           retention-days: 30
           overwrite: true
+      - name: Upload the mine cart stand picture
+        if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run-stand.png') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: e2e/screenshots/cart-run-stand.png
+          archive: false
+          retention-days: 30
+          overwrite: true
+      - name: Upload the mine cart duck picture
+        if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run-duck.png') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: e2e/screenshots/cart-run-duck.png
+          archive: false
+          retention-days: 30
+          overwrite: true
+      - name: Upload the mine cart fall picture
+        if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run-fall.png') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: e2e/screenshots/cart-run-fall.png
+          archive: false
+          retention-days: 30
+          overwrite: true
       - name: Upload the room editor contact sheet
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/admin-editor.png') != '' }}
         uses: actions/upload-artifact@v7
