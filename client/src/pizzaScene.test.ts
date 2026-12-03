@@ -80,12 +80,12 @@ describe("the kitchen's edges", () => {
   });
 
   it("keeps the crust showing round the sauce, however much is poured", async () => {
-    const { view, session, scene } = await kitchen();
+    const { view, session } = await kitchen();
     session.shift.order = { name: "Shrimp pizza", sauce: "sauce", toppings: [["shrimp", 1]] };
     session.shift.pour("sauce", 1.3);
     view.update(session);
     const width = (name: string) => {
-      const mesh = view.pizza.getChildren().find((c) => c.name === name) as ReturnType<typeof scene.getMeshByName>;
+      const mesh = view.pizza.getChildMeshes().find((c) => c.name === name);
       mesh?.computeWorldMatrix(true);
       const box = mesh?.getBoundingInfo().boundingBox;
       return box ? box.maximumWorld.x - box.minimumWorld.x : 0;
