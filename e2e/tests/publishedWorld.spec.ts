@@ -387,10 +387,13 @@ test("two cats play Paw Four at a table in the Book Room", async ({ page, browse
   const second = await sit(other);
   await expect(first).toHaveText("Your turn: pick a column.");
   // Red stacks column 1, yellow column 2: red has four up on its fourth piece.
+  // Each move is seen on both screens before the next, so neither is pressed on a line not yet brought up to date.
   for (let turn = 0; turn < 3; turn++) {
     await page.keyboard.press("1");
+    await expect(first).toContainText("is thinking");
     await expect(second).toHaveText("Your turn: pick a column.");
     await other.keyboard.press("2");
+    await expect(second).toContainText("is thinking");
     await expect(first).toHaveText("Your turn: pick a column.");
   }
   await page.waitForTimeout(600);
