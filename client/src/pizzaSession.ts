@@ -3,7 +3,7 @@
 import type { Cue } from "./cartRunCues";
 import type { CartBank, Payment, SessionState } from "./cartRunSession";
 import { type Ingredient, isSauce, mistakeLimit, names, PizzaShift, pizzasToWin, type Event } from "./pizza";
-import { pizzaRadius, pizzaSpot, type Spot } from "./pizzaSpots";
+import { dropWithin, pizzaRadius, pizzaSpot, type Spot } from "./pizzaSpots";
 
 export const bestKey = "pspsps.pizza.best";
 
@@ -156,7 +156,7 @@ export class PizzaSession {
     const middle = pizzaSpot(pizza.progress);
     const [x, y] = [(at.x - middle.x) / pizzaRadius, (at.z - middle.z) / pizzaRadius];
     const far = Math.hypot(x, y);
-    if (far > 1.15) return undefined;
+    if (far > dropWithin) return undefined;
     const keep = far > 0.8 ? 0.8 / far : 1;
     return { x: x * keep, y: y * keep };
   }

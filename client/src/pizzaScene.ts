@@ -18,7 +18,8 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type Ingredient, ingredients, isSauce, type Pizza, type Sauce, type Topping } from "./pizza";
 import type { PizzaSession } from "./pizzaSession";
-import { beltZ, halfWidth, pizzaRadius, pizzaSpot, type Spot, stationSpot } from "./pizzaSpots";
+import { circle, hitboxes, Outlines, rect, type Shape } from "./debugShapes";
+import { beltZ, dropWithin, halfWidth, pizzaRadius, pizzaSpot, type Spot, stationHalf, stationSpot } from "./pizzaSpots";
 
 const ink = "#241c2e";
 const sauceColours: Readonly<Record<Sauce, string>> = { sauce: "#c8402f", hot: "#8f1f16" };
@@ -27,8 +28,18 @@ const cameraFar = 15;
 /** The counter's surface, which things lie on and drops are judged at. */
 const surface = 0.5;
 
+/** Debug mode's: where a drop lands on the pizza, and where each ingredient is picked up. */
+function kitchenShapes(session: PizzaSession): Shape[] {
+  const pizza = session.shift.pizza;
+  return [
+    ...(pizza ? [circle("door", pizzaSpot(pizza.progress), pizzaRadius * dropWithin, surface + 0.4)] : []),
+    ...ingredients.map((kind) => rect("tap", { ...stationSpot(kind), width: stationHalf.x * 2, depth: stationHalf.z * 2 }, surface + 0.05)),
+  ];
+}
+
 export class PizzaScene {
   readonly camera: FreeCamera;
+  private readonly outlines: Outlines;
   /** The pizza on the belt, rebuilt as it changes. */
   readonly pizza: TransformNode;
   hand: TransformNode | undefined;
@@ -41,6 +52,7 @@ export class PizzaScene {
 
   constructor(private readonly scene: Scene, model: AssetContainer, outfit: Outfit) {
     scene.clearColor = Color4.FromHexString("#8c3b32ff");
+    this.outlines = new Outlines(scene);
     this.camera = new FreeCamera("kitchen", new Vector3(0, 13, -11), scene);
     this.camera.setTarget(new Vector3(0, 0, 0.1));
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
@@ -85,6 +97,7 @@ export class PizzaScene {
     this.slats.forEach((slat, n) => (slat.position.x = -10.2 + n * 1.2 + travelled));
     this.showPizza(shift.pizza);
     this.showHand(session);
+    this.outlines.draw(hitboxes.on ? kitchenShapes(session) : []);
     const last = shift.last;
     const fresh = last !== undefined && shift.elapsed - last.at < 1;
     this.cat.play(cookClip(session.state, fresh ? last.what === "sold" : undefined));

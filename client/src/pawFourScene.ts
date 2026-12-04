@@ -15,6 +15,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { columns, type PawFourSession, rows } from "./pawFourSession";
+import { hitboxes, Outlines, type Shape } from "./debugShapes";
 import { cellSpot, halfWidth, hangingHeight } from "./pawFourSpots";
 
 const ink = "#241c2e";
@@ -30,8 +31,18 @@ interface Sitter {
   cat: Cat;
 }
 
+/** Debug mode's: the strip of the picture a click drops into each column from. */
+function columnShapes(): Shape[] {
+  return Array.from({ length: columns }, (_, column) => {
+    const x = cellSpot(column).x;
+    const first = [x - 0.5, 0.4, -0.5] as const;
+    return { kind: "tap", points: [first, [x + 0.5, 0.4, -0.5], [x + 0.5, hangingHeight + 0.6, -0.5], [x - 0.5, hangingHeight + 0.6, -0.5], first] };
+  });
+}
+
 export class PawFourScene {
   readonly camera: FreeCamera;
+  private readonly outlines: Outlines;
   readonly discs: Mesh[];
   readonly hanging: Mesh;
   readonly sitters: { r?: Sitter; y?: Sitter } = {};
@@ -39,6 +50,7 @@ export class PawFourScene {
 
   constructor(private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit) {
     scene.clearColor = Color4.FromHexString("#7a4f3cff");
+    this.outlines = new Outlines(scene);
     this.camera = new FreeCamera("table", new Vector3(0, 4.6, -cameraBack), scene);
     this.camera.setTarget(new Vector3(0, 3.5, 0));
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
@@ -79,6 +91,7 @@ export class PawFourScene {
       this.hanging.position.set(cellSpot(session.column).x, hangingHeight + Math.sin(session.elapsed * 4) * 0.08, -0.3);
     }
     this.seatCats(session);
+    this.outlines.draw(hitboxes.on ? columnShapes() : []);
   }
 
   private seatCats(session: PawFourSession): void {

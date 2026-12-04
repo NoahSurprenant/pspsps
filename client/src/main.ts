@@ -1,6 +1,7 @@
 import { appLog, startTelemetry, telemetry } from "./telemetry";
 import { FpsSampler, watchBabylonLog, watchWebGlContext } from "./telemetry/performance";
 import { DebugOverlay } from "./debugOverlay";
+import { setHitboxes } from "./debugFlags";
 import { DoorWalks, doorAt } from "./doors";
 import { addressNote, linkUrl, loginUrl } from "./link";
 import {
@@ -343,7 +344,8 @@ const connection = new GameConnection({
   },
 });
 
-// F3 (or ?debug) shows the room, frame rate and connection health in a corner.
+// F3 (or ?debug) shows the room, frame rate and connection health in a corner, and hit boxes over the room and the games.
+const debugWritten = debugBox();
 const debug = new DebugOverlay(
   () => {
     if (!room) {
@@ -357,8 +359,16 @@ const debug = new DebugOverlay(
   () => connection.ping(),
   localStorage,
   window.location.search,
-  debugBox(),
+  debugWritten,
   window,
+  {
+    changed: setHitboxes,
+    // A sheet open over the room (a game fills the screen with one) is above the page: the box goes into it, and back.
+    tick: () => {
+      const over = document.querySelector("dialog[open]") ?? document.body;
+      if (debugWritten.parentElement !== over) over.append(debugWritten);
+    },
+  },
 );
 
 // Set once the player is banned in this tab: it has stopped, and does nothing more.

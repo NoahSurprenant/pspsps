@@ -16,7 +16,8 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
-import { type CatnipHaul, carryLimit, halfWidth, platformEdge, type Thing, type Thrown } from "./catnip";
+import { type CatnipHaul, carryLimit, catchReach, halfWidth, leftmost, platformEdge, type Thing, type Thrown } from "./catnip";
+import { circle, hitboxes, Outlines, rect, type Shape } from "./debugShapes";
 
 const ink = "#241c2e";
 
@@ -46,8 +47,19 @@ function spinOf(thing: Thrown, elapsed: number): number {
   return thing.kind === "anvil" || thing.kind === "pot" ? Math.sin(elapsed * 3) * 0.3 : (elapsed - thing.thrownAt) * 4;
 }
 
+/** Debug mode's: how far the cat reaches, where it can stack, and where each thing in the air comes down. */
+function haulShapes(game: CatnipHaul): Shape[] {
+  const left = leftmost - 0.5;
+  return [
+    rect("cat", { x: game.x, z: 0, width: catchReach * 2, depth: 1.2 }, 0.1),
+    rect("floor", { x: (left + platformEdge) / 2, z: 0, width: platformEdge - left, depth: 1.8 }, 0.08),
+    ...game.inAir.map((thing) => circle("tap", { x: thing.land, z: 0 }, 0.35, 0.12)),
+  ];
+}
+
 export class CatnipScene {
   readonly camera: FreeCamera;
+  private readonly outlines: Outlines;
   readonly runner: TransformNode;
   readonly load: TransformNode[];
   readonly pile: TransformNode[];
@@ -59,6 +71,7 @@ export class CatnipScene {
 
   constructor(private readonly scene: Scene, model: AssetContainer, outfit: Outfit) {
     scene.clearColor = Color4.FromHexString("#a9dcf3ff");
+    this.outlines = new Outlines(scene);
     this.camera = new FreeCamera("haul", new Vector3(0, 4.2, -cameraBack), scene);
     this.camera.setTarget(new Vector3(0, 2.5, 0));
     // The width is what is kept: the platform and the truck stay in the picture on any screen.
@@ -104,6 +117,7 @@ export class CatnipScene {
     });
     this.pile.forEach((sack, n) => sack.setEnabled(n < game.total % (pileShown + 1)));
     this.showFlying(game);
+    this.outlines.draw(hitboxes.on ? haulShapes(game) : []);
   }
 
   private showFlying(game: CatnipHaul): void {

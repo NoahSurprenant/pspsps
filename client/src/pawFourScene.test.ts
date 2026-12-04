@@ -5,6 +5,7 @@ import { loadCatModel } from "./cat";
 import { PawFourScene } from "./pawFourScene";
 import { PawFourSession } from "./pawFourSession";
 import { cellSpot, columnAt, halfWidth } from "./pawFourSpots";
+import { setHitboxes } from "./debugShapes";
 import { modelBytes } from "./testCatModel";
 import type { PawFourView } from "./types";
 
@@ -75,5 +76,18 @@ describe("the board's holes", () => {
     const size = box ? box.maximumWorld.subtract(box.minimumWorld) : undefined;
     expect(size?.y).toBeCloseTo(size?.x ?? 0, 2);
     expect(size?.z).toBeLessThan(0.1);
+  });
+});
+
+describe("hit boxes at the table", () => {
+  it("show the seven columns a click drops into, only in debug mode", async () => {
+    const { picture, session, scene } = await table();
+    session.show(view());
+    setHitboxes(true);
+    picture.update(session);
+    expect(scene.meshes.filter((m) => m.name.startsWith("hitbox-")).map((m) => m.name)).toEqual(["hitbox-tap"]);
+    setHitboxes(false);
+    picture.update(session);
+    expect(scene.meshes.some((m) => m.name.startsWith("hitbox-"))).toBe(false);
   });
 });

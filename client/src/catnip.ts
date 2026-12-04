@@ -56,7 +56,8 @@ export const finishBonus = 300;
 export const hazardSpots = { anvil: 3.9, fish: -3.1, pot: 0.6 } as const;
 
 const runSpeed = 15;
-const reach = 0.85;
+/** How near a thing must come down to the cat to reach it. */
+export const catchReach = 0.85;
 export const downTime = 1.7;
 const betweenTrucks = 2.5;
 
@@ -186,7 +187,7 @@ export class CatnipHaul {
   }
 
   private land(thing: Thrown): void {
-    if (this.down > 0 || Math.abs(thing.land - this.x) > reach) {
+    if (this.down > 0 || Math.abs(thing.land - this.x) > catchReach) {
       this.happen("missed", thing.kind, thing.land);
     } else if (thing.kind === "life") {
       this.lives += 1;

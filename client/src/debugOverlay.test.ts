@@ -56,3 +56,23 @@ describe("DebugOverlay", () => {
     overlay.hide();
   });
 });
+
+describe("what else debug mode does", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("says when it is shown and hidden, for the hit boxes, and each time it writes", async () => {
+    vi.useFakeTimers();
+    const changed = vi.fn();
+    const tick = vi.fn();
+    const { box, keys, press } = page();
+    const overlay = new DebugOverlay(() => undefined, () => Promise.resolve(), store(), "", box, keys, { changed, tick });
+    expect(changed).not.toHaveBeenCalled();
+    press("F3");
+    await vi.advanceTimersByTimeAsync(1100);
+    expect(changed.mock.calls).toEqual([[true]]);
+    expect(tick.mock.calls.length).toBeGreaterThan(1);
+    press("F3");
+    expect(changed.mock.calls).toEqual([[true], [false]]);
+    overlay.hide();
+  });
+});
