@@ -343,6 +343,10 @@ test("the sack trolley in the Cat Café opens Catnip Haul over the whole screen"
   await page.getByRole("button", { name: /^(Through the door|Follow the path) to Cat Café$/ }).focus();
   await page.keyboard.press("Enter");
   await expectRoom(page, "Cat Café");
+  // Debug mode: hit boxes over the room, and later over the game, with its box on top of it.
+  await page.keyboard.press("F3");
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "screenshots/debug-room.png" });
   await page.getByRole("button", { name: "Unload the catnip truck" }).focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Catnip Haul" });
@@ -357,6 +361,10 @@ test("the sack trolley in the Cat Café opens Catnip Haul over the whole screen"
   }).toPass({ timeout: 30_000 });
   await page.mouse.move(640, 500);
   await page.waitForTimeout(3300);
+  await expect(dialog.locator("#debug-overlay")).toContainText("Frames:");
+  await page.screenshot({ path: "screenshots/debug-game.png" });
+  await page.keyboard.press("F3");
+  await page.waitForTimeout(300);
   await stage.screenshot({ path: "screenshots/catnip.png" });
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();

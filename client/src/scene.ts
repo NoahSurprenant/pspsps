@@ -40,6 +40,7 @@ import {
   floorPixelsPerMetre, paintTurf, powerOfTwo, seeded, streetTile, textureSize, wallPixelsPerMetre, type Brush, type Floorplan,
 } from "./paint";
 import { activityName, RoomActivities } from "./roomActivities";
+import { hitboxes, Outlines, roomShapes } from "./debugShapes";
 import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
 import { besideProp, buildParts, ink, propAt, propParts, type Part } from "./props";
@@ -132,6 +133,7 @@ export class RoomScene {
   private activities = new RoomActivities();
   private activityClicked: (prop: PropView) => void = () => {};
   private props: PropView[] = [];
+  private outlines: Outlines | undefined;
   private selection: Mesh | undefined;
   // The pitch's ball (or puck): drawn apart from the still decor, moved as the server says; and the room whose floor is ice.
   private ballMesh: Mesh | undefined;
@@ -185,8 +187,19 @@ export class RoomScene {
   /** Draws one frame of whatever is showing. Until a room shows there is no camera: the canvas keeps its sky. */
   renderFrame(): void {
     if (this.scene.activeCamera) {
+      this.drawHitboxes();
       this.scene.render();
     }
+  }
+
+  /** Debug mode's outlines over the room, as it stands this frame; taken away when it is turned off. */
+  private drawHitboxes(): void {
+    if (!hitboxes.on && !this.outlines) return;
+    // Each room shown has a scene of its own, and so outlines of its own.
+    if (this.outlines?.scene !== this.scene) this.outlines = new Outlines(this.scene);
+    const chunks = hitboxes.on ? this.chunks : undefined;
+    const cats = [...this.cats.keys()].map((id) => this.positionOf(id)).filter((spot) => spot !== undefined);
+    this.outlines.draw(chunks ? roomShapes(chunks, this.props, chunks.flatMap((chunk) => chunk.doors), cats) : []);
   }
 
   tapScreen(x: number, y: number): void {

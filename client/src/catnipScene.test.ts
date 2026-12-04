@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { loadCatModel } from "./cat";
 import { CatnipHaul, floorX, halfWidth, leftmost, rightmost } from "./catnip";
 import { CatnipScene, flightSpot } from "./catnipScene";
+import { setHitboxes } from "./debugShapes";
 import { modelBytes } from "./testCatModel";
 
 async function haul() {
@@ -78,5 +79,20 @@ describe("the yard fills the picture", () => {
     expect(reach("ground")?.minimumWorld.z).toBeLessThanOrEqual(-8);
     expect(reach("post")?.maximumWorld.x).toBeLessThanOrEqual(halfWidth - 2);
     expect(reach("post")?.minimumWorld.x).toBeGreaterThan(rightmost);
+  });
+});
+
+describe("hit boxes in the haul", () => {
+  it("show the cat's reach, the platform and where each thing will land, only in debug mode", async () => {
+    const { view, game, scene } = await haul();
+    game.inAir = [{ id: 1, kind: "anvil", land: 3, thrownAt: 0, flight: 2 }];
+    view.update(game);
+    expect(scene.meshes.some((m) => m.name.startsWith("hitbox-"))).toBe(false);
+    setHitboxes(true);
+    view.update(game);
+    expect(scene.meshes.filter((m) => m.name.startsWith("hitbox-")).map((m) => m.name).sort()).toEqual(["hitbox-cat", "hitbox-floor", "hitbox-tap"]);
+    setHitboxes(false);
+    view.update(game);
+    expect(scene.meshes.some((m) => m.name.startsWith("hitbox-"))).toBe(false);
   });
 });

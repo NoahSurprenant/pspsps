@@ -7,6 +7,7 @@ import { PizzaScene } from "./pizzaScene";
 import { PizzaSession } from "./pizzaSession";
 import { ingredients } from "./pizza";
 import { pizzaSpot, stationSpot } from "./pizzaSpots";
+import { setHitboxes } from "./debugShapes";
 import { modelBytes } from "./testCatModel";
 
 async function kitchen() {
@@ -92,5 +93,18 @@ describe("the kitchen's edges", () => {
     };
     expect(width("sauce")).toBeGreaterThan(2);
     expect(width("sauce")).toBeLessThan(width("dough") - 0.2);
+  });
+});
+
+describe("hit boxes in the kitchen", () => {
+  it("show where a drop lands on the pizza and where each ingredient is picked up, only in debug mode", async () => {
+    const { view, session, scene } = await kitchen();
+    const names = () => scene.meshes.filter((m) => m.name.startsWith("hitbox-")).map((m) => m.name).sort();
+    view.update(session);
+    expect(names()).toEqual([]);
+    setHitboxes(true);
+    view.update(session);
+    expect(names()).toEqual(["hitbox-door", "hitbox-tap"]);
+    setHitboxes(false);
   });
 });

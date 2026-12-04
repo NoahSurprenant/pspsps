@@ -547,6 +547,22 @@ jobs:
           archive: false
           retention-days: 30
           overwrite: true
+      - name: Upload the debug room picture
+        if: ${{ !cancelled() && hashFiles('e2e/screenshots/debug-room.png') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: e2e/screenshots/debug-room.png
+          archive: false
+          retention-days: 30
+          overwrite: true
+      - name: Upload the debug game picture
+        if: ${{ !cancelled() && hashFiles('e2e/screenshots/debug-game.png') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: e2e/screenshots/debug-game.png
+          archive: false
+          retention-days: 30
+          overwrite: true
       - name: Upload the room editor contact sheet
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/admin-editor.png') != '' }}
         uses: actions/upload-artifact@v7

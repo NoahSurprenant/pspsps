@@ -1,0 +1,58 @@
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Scene } from "@babylonjs/core/scene";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { circle, hitboxes, Outlines, rect, roomShapes, setHitboxes } from "./debugShapes";
+import { place } from "./overworld";
+
+const chunk = place({
+  roomId: "mine", name: "Mine", x: 100, z: 50, width: 20, depth: 10, pond: { x: 2, z: 1, radius: 3 }, look: null,
+  doors: [{ id: "d", x: 0, z: 5, radius: 1, toRoomId: "t", toRoomName: "Tunnels" }],
+  props: [{ kind: "tunnel-cart", x: 4, z: 0, radius: 1.8, facing: 0 }, { kind: "plant", x: -4, z: 0, radius: 0.5, facing: 0 }],
+  paths: [{ x: 11, z: 0, width: 2, depth: 3 }],
+});
+
+afterEach(() => setHitboxes(false));
+
+describe("outlines", () => {
+  it("are closed: a circle comes back round, a rectangle to its first corner", () => {
+    const round = circle("prop", { x: 1, z: 2 }, 3, 0);
+    expect(round.points[0]).toEqual(round.points.at(-1));
+    for (const [x, , z] of round.points) expect(Math.hypot(x - 1, z - 2)).toBeCloseTo(3);
+    const box = rect("floor", { x: 0, z: 0, width: 4, depth: 2 }, 0);
+    expect(box.points).toHaveLength(5);
+    expect(box.points[0]).toEqual([-2, 0, -1]);
+  });
+
+  it("of a room: its floor and paths, pond, doors, every prop with the ones a tap does something at apart, and the cats", () => {
+    const shapes = roomShapes([chunk], chunk.props, chunk.doors, [{ x: 100, z: 50 }]);
+    const count = (kind: string) => shapes.filter((s) => s.kind === kind).length;
+    expect(["floor", "pond", "door", "prop", "tap", "cat"].map(count)).toEqual([2, 1, 1, 1, 1, 1]);
+  });
+});
+
+describe("drawing them", () => {
+  it("draws lines of each kind in the scene, replaces them, and takes them away", () => {
+    const scene = new Scene(new NullEngine());
+    const outlines = new Outlines(scene);
+    const names = () => scene.meshes.filter((m) => m.name.startsWith("hitbox-")).map((m) => m.name).sort();
+    outlines.draw([circle("prop", { x: 0, z: 0 }, 1, 0), circle("door", { x: 2, z: 0 }, 1, 0)]);
+    expect(names()).toEqual(["hitbox-door", "hitbox-prop"]);
+    outlines.draw([circle("prop", { x: 5, z: 0 }, 1, 0)]);
+    expect(names()).toEqual(["hitbox-prop"]);
+    outlines.draw([]);
+    expect(names()).toEqual([]);
+  });
+});
+
+describe("whether they are wanted", () => {
+  it("is what debug mode says, told to whoever listens", () => {
+    const heard = vi.fn();
+    const stop = hitboxes.listen(heard);
+    setHitboxes(true);
+    setHitboxes(true);
+    expect([hitboxes.on, heard.mock.calls]).toEqual([true, [[true]]]);
+    stop();
+    setHitboxes(false);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+});
