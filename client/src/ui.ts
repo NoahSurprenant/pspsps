@@ -8,6 +8,7 @@ import { coatOf } from "./fur";
 import { visitorChoices, type FurnitureLeft } from "./home";
 import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import { catnipPanel, type HaulMaker } from "./catnipDialog";
+import { tubePanel, type WakeMaker } from "./tubeDialog";
 import type { DojoPanel } from "./dojoDialog";
 import { type KitchenMaker, pizzaPanel } from "./pizzaDialog";
 import type { PawFourPanel } from "./pawFourDialog";
@@ -826,6 +827,11 @@ export class Overlay {
     this.openDialog({ kind: "dojo" }, "cart-run-sheet", panel.element);
   }
 
+  /** Opens Tube Tow over the whole screen. */
+  showTube(bank: CartBank, make: WakeMaker): void {
+    this.openDialog({ kind: "tube" }, "cart-run-sheet", tubePanel(bank, make, () => this.closeDialog(true)).element);
+  }
+
   toast(message: string): void {
     // Said in the open card or list too: the toast is behind it.
     const inDialog = this.dialog?.element.querySelector<HTMLElement>("#dialog-message");
@@ -1018,6 +1024,7 @@ export type OpenDialog =
   | { kind: "map" }
   | { kind: "cart-run" }
   | { kind: "catnip" }
+  | { kind: "tube" }
   | { kind: "dojo" }
   | { kind: "pizza" }
   | { kind: "paw-four" }

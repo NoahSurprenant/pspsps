@@ -155,6 +155,11 @@ mat or per player by `IDojoDuelGrain`; each player is told only their own cards,
 beaten without the black belt; beating them with it makes a ninja. Wins are saved on the player and earn the belts
 (`Belt`). No coins.
 
+Tube Tow is at the Dock's speedboat ("Ride a tube behind the boat"): the cat swings on a rope behind the boat and
+jumps what floats by, 10 points for a jump and 1 for a dodge; buoys cannot be jumped; three lives, rings for more from
+the second level, and each level faster (`tube.ts`, `tubeSession.ts`, `tubeScene.ts`, `tubeDialog.ts`). Ten points
+make a coin, paid through `ITubeRideGrain` and `TubePay`.
+
 ## Friends
 
 A **friendship** (`Friendship`, an aggregate of its own) is a request from one player to another, pending until the

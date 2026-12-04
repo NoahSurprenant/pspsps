@@ -1,0 +1,18 @@
+using Orleans.CodeGeneration;
+
+namespace Pspsps.Server.Game;
+
+/// <summary>
+/// A player's ride on the tube, keyed by player ID: when it was started, so what it claims at the end can be held against
+/// the time it had, and so one start is paid once. A ride forgotten is not paid.
+/// </summary>
+/// <remarks>Versioned: a change to it is add-only and bumps the version (docs/architecture.md).</remarks>
+[Version(1)]
+public interface ITubeRideGrain : IGrainWithGuidKey
+{
+    /// <summary>Starts a ride, in place of any not yet finished.</summary>
+    Task Start();
+
+    /// <summary>Ends the ride going: the coins its score is worth, or -1 when none was started.</summary>
+    Task<int> Finish(int score);
+}

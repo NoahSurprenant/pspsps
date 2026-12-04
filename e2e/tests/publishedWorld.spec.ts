@@ -499,3 +499,29 @@ test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseU
   await expect(first.locator(".dojo-belt")).toContainText("1 wins");
   await context.close();
 });
+
+// The boat game: the speedboat at the Dock opens Tube Tow over the whole screen, which starts on space, jumps and closes.
+// It reads the world the first test published.
+test("the speedboat at the Dock opens Tube Tow, which rides and jumps", async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="harbour-dock"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "dock", undefined, { timeout: 20_000 });
+  await page.getByRole("button", { name: "Ride a tube behind the boat" }).focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Tube Tow" });
+  await expect(dialog).toBeVisible();
+  const status = dialog.locator(".cart-run-status");
+  await expect(async () => {
+    await page.keyboard.press("Space");
+    await expect(status).not.toContainText("Press space to start", { timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+  await page.waitForTimeout(3500);
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(300);
+  await dialog.locator(".cart-run-stage").screenshot({ path: "screenshots/tube.png" });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});

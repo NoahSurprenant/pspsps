@@ -708,6 +708,25 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
         },
       }, make);
     }
+    if (prop.kind === "dock2-speedboat") {
+      const worn = view.wearingOf(me.id);
+      const outfit = { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+      const make = async (canvas: HTMLCanvasElement) => {
+        const [{ tubeView }, { catModelFor }] = await Promise.all([import("./tubeScene"), import("./scene")]);
+        return tubeView(canvas, outfit, catModelFor);
+      };
+      return overlay.showTube({
+        start: () => connection.startTubeRide(),
+        finish: async (score) => {
+          const paid = await connection.finishTubeRide(score);
+          if (me) {
+            me = { ...me, coins: paid.totalCoins };
+            overlay.setCoins(me.coins);
+          }
+          return paid;
+        },
+      }, make);
+    }
     if (prop.kind === "cafe2-sack-trolley") {
       const worn = view.wearingOf(me.id);
       const outfit = { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };

@@ -377,6 +377,14 @@ export class GameConnection {
     return this.call("LeaveDuel");
   }
 
+  startTubeRide(): Promise<void> {
+    return this.call("StartTubeRide");
+  }
+
+  finishTubeRide(score: number): Promise<CartRunPaidView> {
+    return this.call<CartRunPaidView>("FinishTubeRide", score);
+  }
+
   reel(): Promise<ReelView> {
     return this.call<ReelView>("Reel");
   }

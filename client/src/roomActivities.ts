@@ -9,6 +9,7 @@ const actions: Record<string, string> = {
   "packing-crate": "Pack the pears",
   mirror: "Try on an outfit",
   "tunnel-cart": "Ride the mine cart",
+  "dock2-speedboat": "Ride a tube behind the boat",
   "dojo-new-gate": "Duel with cards",
   "pizza-conveyor": "Make pizzas",
   "books2-game-table": "Play Paw Four",
