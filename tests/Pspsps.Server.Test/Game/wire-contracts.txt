@@ -16,6 +16,9 @@ grain IDojoDuelGrain 1: Task<DuelAnswer> Look(Guid playerId)
 grain IDojoDuelGrain 1: Task<DuelAnswer> Play(Guid playerId, Int32 cardId)
 grain IDojoDuelGrain 1: Task<DuelAnswer> Sit(Guid playerId, String name, String kind, Boolean blackBelt)
 
+grain ITubeRideGrain 1: Task Start()
+grain ITubeRideGrain 1: Task<Int32> Finish(Int32 score)
+
 grain IPawFourGrain 1: Task<PawFourMove> Drop(Guid playerId, Int32 column)
 grain IPawFourGrain 1: Task<PawFourMove> Sit(Guid playerId, String name)
 grain IPawFourGrain 1: Task<PawFourMove> Stand(Guid playerId)

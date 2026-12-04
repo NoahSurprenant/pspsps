@@ -630,6 +630,20 @@ public sealed partial class GameHub(
         return await Pay(await grains.GetGrain<IPizzaShiftGrain>(PlayerId).Finish(score), "That shift wasn't started.");
     }
 
+    /// <summary>Starts a ride on the tube behind the boat moored in the room this tab's cat is in.</summary>
+    public async Task StartTubeRide()
+    {
+        await EnsureInRoomWith(room => room.HasSpeedboat, "The boat is at the Dock.");
+        await grains.GetGrain<ITubeRideGrain>(PlayerId).Start();
+    }
+
+    /// <summary>Ends the ride started and pays for its score (<see cref="Domain.Tube.TubePay"/>).</summary>
+    public async Task<CartRunPaidView> FinishTubeRide(int score)
+    {
+        await EnsureCurrentTab();
+        return await Pay(await grains.GetGrain<ITubeRideGrain>(PlayerId).Finish(score), "That ride wasn't started.");
+    }
+
     // The duel this tab is in, remembered so a closed tab leaves it.
     private const string DuelItem = "dojo-duel";
 
