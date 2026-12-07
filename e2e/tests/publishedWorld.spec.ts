@@ -99,6 +99,14 @@ test("the open world with every draft published looks right where rooms meet, an
     pictures.push({ name, png: await page.screenshot(), room, kind });
   };
   const roomNow = (): Promise<string | undefined> => page.evaluate(() => window.pspsps?.room()?.snapshot.roomName);
+  // Each outdoor room again with debug mode's hit boxes on (F3): where a cat may walk, and what stands in its way.
+  const floors: { name: string; png: Buffer }[] = [];
+  const shootFloor = async (): Promise<void> => {
+    await page.keyboard.press("F3");
+    await page.waitForTimeout(800);
+    floors.push({ name: `Where a cat walks in ${await roomNow()}`, png: await page.screenshot() });
+    await page.keyboard.press("F3");
+  };
 
   await shoot(`Arriving in ${await roomNow()}`, "arrival");
   const skipped: string[] = [];
@@ -134,6 +142,7 @@ test("the open world with every draft published looks right where rooms meet, an
       await page.keyboard.press("Escape");
       await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, place.room, { timeout: 20_000 });
       await shoot(`Arriving by the map in ${await roomNow()}`, "map");
+      await shootFloor();
     } catch (error) {
       skipped.push(`map ${place.id}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
     }
@@ -224,8 +233,51 @@ test("the open world with every draft published looks right where rooms meet, an
   } finally {
     await sheet.close();
   }
+  const floorSheet = await browser.newPage({ viewport: { width: 3940, height: 900 } });
+  try {
+    await floorSheet.setContent(`<!doctype html><html><head><style>
+      body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 3904px; }
+      h1 { margin: 0 0 12px; font-size: 20px; }
+      .row { display: flex; flex-wrap: wrap; gap: 16px; }
+      figure { margin: 0; }
+      img { width: 960px; display: block; border: 2px solid #2a2230; border-radius: 6px; }
+    </style></head><body><h1>Where a cat walks: white is ground, orange stands in the way, yellow is walked through</h1><div class="row">${floors.map((p) =>
+      `<figure><img src="data:image/png;base64,${p.png.toString("base64")}"><figcaption>${p.name}</figcaption></figure>`).join("")
+    }</div></body></html>`);
+    await floorSheet.locator("body").screenshot({ path: "screenshots/published-world-floors.png" });
+  } finally {
+    await floorSheet.close();
+  }
   // After the sheet is written, so a missing room still leaves the others to look at.
   expect(missing, `every room is pictured (skipped: ${skipped.join("; ")})`).toEqual([]);
+});
+
+// Where a cat may walk. It reads the world the test above published: Sunny Cove with its outline of sand and deck.
+test("a cat sent out onto Sunny Cove's sea walks down to the water and no further", async ({ page }) => {
+  test.setTimeout(120_000);
+  const me = await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cove"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "cove", undefined, { timeout: 20_000 });
+  await page.waitForTimeout(1200);
+  const cove = await page.evaluate(() => window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "cove"));
+  if (!cove?.walkable?.length) throw new Error("Sunny Cove has no walkable outline (the test above publishes it)");
+  const local = async (): Promise<{ x: number; z: number }> => {
+    const cat = (await cats(page))[me];
+    if (!cat) throw new Error("the cat isn't in the room");
+    return { x: cat.x - cove.x, z: cat.z - cove.z };
+  };
+  const from = await local();
+
+  // The middle of the bay, 6 m east and 4 m south of the room's middle: the sand ends well before it.
+  await tapFloor(page, cove.x + 6, cove.z - 4);
+
+  await expect.poll(async () => Math.hypot((await local()).x - from.x, (await local()).z - from.z), { timeout: 15_000 }).toBeGreaterThan(0.5);
+  await page.waitForTimeout(1500);
+  const stopped = await local();
+  expect(stopped.x, "the cat stopped on the sand, west of the water").toBeLessThan(2.7);
+  expect(Math.hypot(stopped.x - 6, stopped.z + 4), "and not where it was sent").toBeGreaterThan(3);
 });
 
 // A prop's moving water, as a player sees it. These read the world the test above published (one worker, in the file's

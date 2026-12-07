@@ -464,6 +464,15 @@ jobs:
           archive: false
           retention-days: 30
           overwrite: true
+      # Every outdoor room with debug mode's hit boxes on: where a cat may walk (e2e/tests/publishedWorld.spec.ts).
+      - name: Upload the walkable floors contact sheet
+        if: ${{ !cancelled() && hashFiles('e2e/screenshots/published-world-floors.png') != '' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: e2e/screenshots/published-world-floors.png
+          archive: false
+          retention-days: 30
+          overwrite: true
       # Which room each frame of the sheet shows; the room-compare tool reads it instead of counting frames.
       - name: Upload the published world frame list
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/published-world.json') != '' }}
