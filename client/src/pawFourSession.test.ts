@@ -9,7 +9,7 @@ const view = (more: Partial<PawFourView> = {}): PawFourView => ({
 });
 
 function sitting(first: PawFourView = view()) {
-  const calls: TableCalls = { sit: vi.fn(async () => first), drop: vi.fn(async () => view({ version: 6, turn: "y", cells: "r" + empty.slice(1) })), leave: vi.fn(async () => undefined) };
+  const calls: TableCalls = { sit: vi.fn(async () => first), invite: vi.fn(async () => view({ version: 7, yellowId: "house", yellowName: "Table Cat", state: "playing" })), drop: vi.fn(async () => view({ version: 6, turn: "y", cells: "r" + empty.slice(1) })), leave: vi.fn(async () => undefined) };
   const earned = vi.fn();
   return { calls, earned, session: new PawFourSession("me", 1, calls, earned) };
 }
@@ -76,5 +76,30 @@ describe("a cat at a Paw Four table", () => {
     expect(session.column).toBe(0);
     session.steer(-1);
     expect(session.column).toBe(6);
+  });
+});
+
+describe("a cat alone at the table", () => {
+  const alone = view({ yellowId: null, yellowName: null, state: "waiting" });
+
+  it("is offered the table cat, and asking brings it to the other seat", async () => {
+    const { session, calls } = sitting(alone);
+    await session.join();
+    expect(session.offer).toBe("Play the table cat");
+
+    await session.act();
+
+    expect(calls.invite).toHaveBeenCalledTimes(1);
+    expect([session.table?.yellowName, session.table?.state]).toEqual(["Table Cat", "playing"]);
+    expect(session.offer).toBeUndefined();
+  });
+
+  it("is not offered it while only watching, or once another cat has sat down", async () => {
+    const watching = sitting(view({ redId: "ann", redName: "Ann", yellowId: null, yellowName: null, state: "waiting" }));
+    await watching.session.join();
+    expect(watching.session.offer).toBe("Sit down");
+    const playing = sitting();
+    await playing.session.join();
+    expect(playing.session.offer).toBeUndefined();
   });
 });

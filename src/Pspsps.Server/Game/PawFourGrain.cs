@@ -13,6 +13,8 @@ internal sealed class PawFourGrain([FromKeyedServices(TimeProviderNames.Grains)]
 
     public Task<PawFourMove> Stand(Guid playerId) => Move(now => _table.Stand(playerId, now));
 
+    public Task<PawFourMove> Invite(Guid playerId) => Move(now => _table.Invite(playerId, now));
+
     private Task<PawFourMove> Move(Func<DateTimeOffset, IReadOnlyList<PawFourPay>> move)
     {
         var now = time.GetUtcNow();

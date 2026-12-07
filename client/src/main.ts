@@ -661,6 +661,7 @@ function playPawFour(table: number, view: RoomScene): void {
     if (!me) return;
     pawFour = pawFourPanel(me.id, table, {
       sit: () => connection.sitAtPawFour(table),
+      invite: () => connection.invitePawFourTableCat(table),
       drop: (column) => connection.dropPawFour(table, column),
       leave: () => connection.leavePawFour(),
     }, (coins) => {

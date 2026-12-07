@@ -16,7 +16,8 @@ public sealed record PawFourPay(Guid PlayerId, int Coins);
 /// <summary>
 /// A table for Paw Four, the two-player game of dropping pieces into a standing board seven across and six high until one
 /// player has four in a line: its two seats, the board, whose turn it is and how the game ended. Red moves first in the
-/// first game; each rematch the other colour starts.
+/// first game; each rematch the other colour starts. A cat sitting alone may ask the table's own cat (<see cref="House"/>)
+/// to play: it answers each piece at once, takes a win, blocks one, and otherwise likes the middle; it goes when the cat does.
 /// </summary>
 public sealed class PawFourTable
 {
@@ -28,6 +29,17 @@ public sealed class PawFourTable
 
     public const int WinCoins = 10;
     public const int DrawCoins = 5;
+
+    /// <summary>The table's own cat, who plays a cat sitting alone.</summary>
+    public static readonly Guid House = new("7ab1eca7-0000-4000-8000-000000000004");
+    public const string HouseName = "Table Cat";
+
+    /// <summary>What beating the table cat pays, and drawing with it: less than against a cat.</summary>
+    public const int HouseWinCoins = 5;
+    public const int HouseDrawCoins = 2;
+
+    // The columns the table cat likes, the middle first.
+    private static readonly int[] Liked = [3, 2, 4, 1, 5, 0, 6];
 
     /// <summary>A game shorter than this, in pieces or time, pays nothing: two cats can't mint coins by throwing games.</summary>
     public const int PaidAfterPieces = 7;
@@ -44,7 +56,14 @@ public sealed class PawFourTable
     private DateTimeOffset _startedAt;
     private char _starts = Red;
 
-    public PawFourTable() => Array.Fill(_cells, Empty);
+    private readonly Func<int, int> _random;
+
+    /// <param name="random">A whole number from 0 up to, not including, the one given: the table cat's choice among the columns it likes.</param>
+    public PawFourTable(Func<int, int>? random = null)
+    {
+        _random = random ?? Random.Shared.Next;
+        Array.Fill(_cells, Empty);
+    }
 
     public (Guid Id, string Name)? RedSeat { get; private set; }
 
@@ -88,6 +107,7 @@ public sealed class PawFourTable
             {
                 _starts = Other(_starts);
                 Begin(now);
+                return HouseMoves(now);
             }
             else if (State == PawFourState.Playing && Turn != seat && now - MovedAt >= ClaimAfter)
             {
@@ -122,6 +142,27 @@ public sealed class PawFourTable
         return [];
     }
 
+    /// <summary>A cat sitting alone at a table with no game asks the table cat to play: it takes the other seat and the game starts.</summary>
+    public IReadOnlyList<PawFourPay> Invite(Guid player, DateTimeOffset now)
+    {
+        if (SeatOf(player) is not { } seat || OtherSeat(seat) is not null || State == PawFourState.Playing)
+        {
+            throw new DomainException("The table cat only plays a cat sitting alone.");
+        }
+
+        if (seat == Red)
+        {
+            YellowSeat = (House, HouseName);
+        }
+        else
+        {
+            RedSeat = (House, HouseName);
+        }
+
+        Begin(now);
+        return HouseMoves(now);
+    }
+
     /// <summary>Drops a piece into <paramref name="column"/>, on the player's turn; what the game pays, if this ended it.</summary>
     public IReadOnlyList<PawFourPay> Drop(Guid player, int column, DateTimeOffset now)
     {
@@ -145,18 +186,20 @@ public sealed class PawFourTable
             throw new DomainException("There's no such column.");
         }
 
-        var row = 0;
-        while (row < Rows && _cells[(row * Columns) + column] != Empty)
-        {
-            row++;
-        }
-
-        if (row == Rows)
+        if (HeightOf(column) == Rows)
         {
             throw new DomainException("That column is full.");
         }
 
-        var placed = (row * Columns) + column;
+        var pays = Place(seat, column, now);
+        return State == PawFourState.Playing ? HouseMoves(now) : pays;
+    }
+
+    // Puts <seat>'s piece in <column> (which has room): what the game pays, if that ended it; else the turn passes.
+    private IReadOnlyList<PawFourPay> Place(char seat, int column, DateTimeOffset now)
+    {
+        var player = (seat == Red ? RedSeat : YellowSeat)!.Value.Id;
+        var placed = (HeightOf(column) * Columns) + column;
         _cells[placed] = seat;
         MovedAt = now;
         Version++;
@@ -169,7 +212,8 @@ public sealed class PawFourTable
         if (!_cells.Contains(Empty))
         {
             State = PawFourState.Drawn;
-            return Pays(now, (RedSeat!.Value.Id, DrawCoins), (YellowSeat!.Value.Id, DrawCoins));
+            var each = WithHouse ? HouseDrawCoins : DrawCoins;
+            return Pays(now, (RedSeat!.Value.Id, each), (YellowSeat!.Value.Id, each));
         }
 
         Turn = Other(Turn);
@@ -192,6 +236,12 @@ public sealed class PawFourTable
         else
         {
             YellowSeat = null;
+        }
+
+        // The table cat doesn't sit alone.
+        if (WithHouse)
+        {
+            RedSeat = YellowSeat = null;
         }
 
         // The board of a game just lost stays up for the one still seated to see.
@@ -232,12 +282,63 @@ public sealed class PawFourTable
         State = PawFourState.Won;
         Winner = winner;
         Version++;
-        return Pays(now, (winner, WinCoins));
+        return Pays(now, (winner, WithHouse ? HouseWinCoins : WinCoins));
+    }
+
+    private bool WithHouse => RedSeat?.Id == House || YellowSeat?.Id == House;
+
+    private int HeightOf(int column)
+    {
+        var row = 0;
+        while (row < Rows && _cells[(row * Columns) + column] != Empty)
+        {
+            row++;
+        }
+
+        return row;
+    }
+
+    // The table cat's answer, when it is its turn in a game going: what the game pays, if that ended it.
+    private IReadOnlyList<PawFourPay> HouseMoves(DateTimeOffset now)
+    {
+        if (State != PawFourState.Playing || SeatOf(House) is not { } seat || seat != Turn)
+        {
+            return [];
+        }
+
+        return Place(seat, HouseColumn(seat), now);
+    }
+
+    // A column that wins; else one that stops the cat winning next; else one of the three it likes best that have room.
+    private int HouseColumn(char seat)
+    {
+        int[] open = [.. Liked.Where(column => HeightOf(column) < Rows)];
+        foreach (var whose in new[] { seat, Other(seat) })
+        {
+            foreach (var column in open)
+            {
+                if (WouldWin(whose, column))
+                {
+                    return column;
+                }
+            }
+        }
+
+        return open[_random(Math.Min(3, open.Length))];
+    }
+
+    private bool WouldWin(char seat, int column)
+    {
+        var cell = (HeightOf(column) * Columns) + column;
+        _cells[cell] = seat;
+        var wins = LineThrough(cell).Count > 0;
+        _cells[cell] = Empty;
+        return wins;
     }
 
     private IReadOnlyList<PawFourPay> Pays(DateTimeOffset now, params (Guid Id, int Coins)[] pays) =>
         _cells.Count(c => c != Empty) >= PaidAfterPieces && now - _startedAt >= PaidAfter
-            ? [.. pays.Select(p => new PawFourPay(p.Id, p.Coins))]
+            ? [.. pays.Where(p => p.Id != House).Select(p => new PawFourPay(p.Id, p.Coins))]
             : [];
 
     // The first four or more in a line through the cell just filled: across, up, and the two slants.
