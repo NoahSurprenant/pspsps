@@ -159,7 +159,7 @@ public sealed class ShopTests
         var player = WithCoins(1000);
 
         var hat = Assert.Throws<DomainException>(() => player.Wear("crown"));
-        var fur = Assert.Throws<DomainException>(() => player.Wear("fur-black"));
+        var fur = Assert.Throws<DomainException>(() => player.Wear("fur-calico"));
         var nothing = Assert.Throws<DomainException>(() => player.Wear("cape"));
 
         Assert.Multiple(() =>
@@ -323,6 +323,40 @@ public sealed class ShopTests
             Assert.That(() => player.Buy("plant", Home.Layout, Now), Throws.TypeOf<DomainException>().With.Message.EqualTo(Player.BuyInTheShop));
             Assert.That(() => player.Buy("plant", null, Now), Throws.TypeOf<DomainException>().With.Message.EqualTo(Player.BuyInTheShop));
             Assert.That(player.Coins, Is.EqualTo(100));
+        });
+    }
+
+    [Test]
+    public void EveryCatHasThePlainFurs_AndChangesToOneWithoutBuyingIt()
+    {
+        var player = WithCoins(0);
+
+        player.Wear("fur-black");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(player.FurColor, Is.EqualTo(FurColor.Black));
+            Assert.That(
+                new[] { "fur-orange", "fur-black", "fur-white", "fur-grey", "fur-cream", "fur-brown" }.Where(player.Owns),
+                Has.Exactly(6).Items);
+            Assert.That(player.Owns("fur-calico"), Is.False, "a patterned coat is still bought");
+            Assert.That(player.Owns("fur-tuxedo"), Is.False);
+            Assert.That(player.CountOf("fur-white"), Is.EqualTo(1));
+            Assert.That(player.Coins, Is.Zero);
+        });
+    }
+
+    [Test]
+    public void Buy_RefusesAPlainFur_SinceEveryCatHasItAlready()
+    {
+        var player = WithCoins(500);
+
+        var plain = Assert.Throws<DomainException>(() => player.Buy("fur-black", InTheShop, Now));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plain?.Message, Is.EqualTo("You already have the Black fur."));
+            Assert.That(player.Coins, Is.EqualTo(500));
         });
     }
 
