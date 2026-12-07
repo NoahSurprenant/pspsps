@@ -16,6 +16,24 @@ function verticesOf(prop: PropView): { x: number; y: number; z: number }[] {
   return vertices;
 }
 
+describe("a mesh built from parts", () => {
+  const parts: Part[] = [{ shape: "ball", diameter: 0.5, at: [0, 0.25, 0], colour: "#ffffff" }];
+
+  it("stays where it was built when it is furniture, and goes where it is put when it is built to move (the pitch's ball was drawn at the world's corner)", () => {
+    const scene = new Scene(new NullEngine());
+    const still = buildParts(scene, "bench", parts)!;
+    const ball = buildParts(scene, "ball", parts, { moves: true })!;
+    still.position.set(114, 0, 30);
+    ball.position.set(114, 0, 30);
+    scene.render();
+    expect(still.getWorldMatrix().getTranslation().x).toBe(0);
+    expect(ball.getWorldMatrix().getTranslation().asArray()).toEqual([114, 0, 30]);
+    ball.position.set(120, 0, 31);
+    scene.render();
+    expect(ball.getWorldMatrix().getTranslation().asArray()).toEqual([120, 0, 31]);
+  });
+});
+
 describe("props", () => {
   it("draws a model part as its mesh, in its own colours and outlined", () => {
     const mesh = buildParts(new Scene(new NullEngine()), "house", [{ shape: "model", model: "town-square-coffee", scale: 4, at: [0, 0, 0], colour: "#ffffff" }]);
