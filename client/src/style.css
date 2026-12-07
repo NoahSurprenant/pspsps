@@ -1447,8 +1447,32 @@ button.danger {
 }
 
 .dojo-menu[hidden],
-.dojo-pile[hidden] {
+.dojo-pile[hidden],
+.dojo-beats[hidden] {
   display: none;
+}
+
+.dojo-rules {
+  padding: 0.6rem 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 1rem;
+  font-size: 0.9rem;
+}
+
+.dojo-rules p {
+  margin: 0.25rem 0 0;
+}
+
+.sheet .dojo-beats {
+  margin: 0;
+  padding: 0.15rem 0.7rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-size: 0.85rem;
 }
 
 .sheet .dojo-choice {
