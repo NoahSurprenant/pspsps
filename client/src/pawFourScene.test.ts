@@ -18,7 +18,7 @@ const view = (more: Partial<PawFourView> = {}): PawFourView => ({
 async function table() {
   const scene = new Scene(new NullEngine());
   const model = await loadCatModel(scene, modelBytes());
-  const session = new PawFourSession("me", 0, { sit: async () => view(), drop: async () => view(), leave: async () => undefined });
+  const session = new PawFourSession("me", 0, { sit: async () => view(), invite: async () => view(), drop: async () => view(), leave: async () => undefined });
   return { scene, session, picture: new PawFourScene(scene, model, () => ({ fur: "Orange", hat: null, collar: null })) };
 }
 

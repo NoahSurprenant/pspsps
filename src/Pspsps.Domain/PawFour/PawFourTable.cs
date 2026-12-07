@@ -330,11 +330,14 @@ public sealed class PawFourTable
     private bool WouldWin(char seat, int column)
     {
         var cell = (HeightOf(column) * Columns) + column;
-        _cells[cell] = seat;
+        // Tried on the board itself, then taken off again.
+        Put(cell, seat);
         var wins = LineThrough(cell).Count > 0;
-        _cells[cell] = Empty;
+        Put(cell, Empty);
         return wins;
     }
+
+    private void Put(int cell, char piece) => _cells[cell] = piece;
 
     private IReadOnlyList<PawFourPay> Pays(DateTimeOffset now, params (Guid Id, int Coins)[] pays) =>
         _cells.Count(c => c != Empty) >= PaidAfterPieces && now - _startedAt >= PaidAfter
