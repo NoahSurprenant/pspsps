@@ -839,6 +839,52 @@ public sealed class RoomEditorHttpTests
     }
 
     [Test]
+    public async Task AnOverlayThatRenamesItsRoom_IsKeptInTheDatabase_AndTheRoomGoesByThatNameWhileItIsOn()
+    {
+        var (adminPlayer, _) = await Game.SignInGuestAsync();
+        Game.Admins.Add(adminPlayer.Id);
+        var editor = Game.Get<IRoomEditor>();
+        var library = Game.Get<IRoomLibrary>();
+        var own = library.Find("cafe")!.Name;
+        var always = new OverlayWindow(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2099, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var overlay = new RoomOverlay("import-test-renamed", "cafe", "Renamed", always) { RoomName = "Winter Café" };
+        try
+        {
+            await editor.SaveOverlayAsync(overlay, adminPlayer.Id, CancellationToken.None);
+            var kept = await Db().RoomOverlays.AsNoTracking().SingleAsync(o => o.Id == "import-test-renamed");
+            await library.RefreshAsync(CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(kept.RoomName, Is.EqualTo("Winter Café"), "in its own column");
+                Assert.That(kept.ToOverlay(), Is.EqualTo(overlay with { Adds = kept.Adds, Removes = kept.Removes }));
+                Assert.That(library.Find("cafe")!.Name, Is.EqualTo("Winter Café"));
+                Assert.That(own, Is.Not.EqualTo("Winter Café"));
+            });
+        }
+        finally
+        {
+            await using var db = Db();
+            db.RoomOverlays.RemoveRange(await db.RoomOverlays.Where(o => o.Id.StartsWith("import-test-")).ToListAsync());
+            await db.SaveChangesAsync();
+            await library.RefreshAsync(CancellationToken.None);
+        }
+    }
+
+    [Test]
+    public void TheWorldMap_CallsThePlaceNamedByItsRoom_WhatThatRoomIsCalledNow()
+    {
+        RoomDefinition[] frozen = [new("ice-rink", "Ice Rink", 24, 16, new Position(0, 0), 10)];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(WorldMapView.From(frozen).Places.Single(place => place.Id == "ice-rink").Name, Is.EqualTo("Ice Rink"));
+            Assert.That(WorldMapView.From([]).Places.Single(place => place.Id == "ice-rink").Name, Is.EqualTo("Soccer Pitch"), "closed: its own name");
+            Assert.That(WorldMapView.From(frozen).Places.Single(place => place.Id == "lighthouse").Name, Is.EqualTo("Lighthouse Point"));
+        });
+    }
+
+    [Test]
     public async Task AnOverlay_ThatTheDraftsLayoutCannotHold_StopsThePublish_AndNothingGoesLive()
     {
         var (adminPlayer, _) = await Game.SignInGuestAsync();
