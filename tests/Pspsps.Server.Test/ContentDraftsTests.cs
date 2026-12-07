@@ -826,6 +826,22 @@ public sealed class ContentDraftsTests
         });
     }
 
+    // In the Fort: inside a wall, a tower, the sand cat and a tree's trunk; and beside each, where a cat walks.
+    [TestCase(-10, -0.9, -9.8, -4.5)]
+    [TestCase(1.7, 4.4, 5.7, 4.4)]
+    [TestCase(9.6, -4.2, 7.5, -4.2)]
+    [TestCase(-11.6, 5.6, -10.6, 4.4)]
+    public void TheFort_HasWallsTowersAndTreesInACatsWay_AndGatesItWalksThrough(double solidX, double solidZ, double openX, double openZ)
+    {
+        var fort = Content.RoomList.Single(entry => entry.Id == "fort").Layout.ToDefinition("fort");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Walks(fort, new Position(solidX, solidZ)), Is.False, "where something stands");
+            Assert.That(RoomFloor.Walks(fort, new Position(openX, openZ)), Is.True, "where a cat walks");
+        });
+    }
+
     [Test]
     public void ScratchingPeaks_IsAMountainside_AndEveryOneOfItsNewKindsHasADesign()
     {
