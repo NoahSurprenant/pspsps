@@ -46,7 +46,8 @@
               "z": 2.1
             },
             "radius": 1.1,
-            "facing": 0
+            "facing": 0,
+            "block": 0.88
           },
           {
             "kind": "town2-planter",
@@ -55,7 +56,8 @@
               "z": 2.1
             },
             "radius": 1.1,
-            "facing": 0
+            "facing": 0,
+            "block": 0.88
           },
           {
             "kind": "town2-table",
@@ -64,7 +66,8 @@
               "z": 4.6
             },
             "radius": 0.8,
-            "facing": 0
+            "facing": 0,
+            "block": 0.48
           },
           {
             "kind": "town2-cafe-chair",
@@ -91,7 +94,8 @@
               "z": 4.6
             },
             "radius": 0.9,
-            "facing": 0.45
+            "facing": 0.45,
+            "block": 0.54
           },
           {
             "kind": "bench",
@@ -118,7 +122,8 @@
               "z": -6.8
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "lamp",
@@ -127,7 +132,8 @@
               "z": -6.8
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "town2-mailbox",
@@ -136,7 +142,8 @@
               "z": -5.2
             },
             "radius": 0.6,
-            "facing": 0
+            "facing": 0,
+            "block": 0.36
           },
           {
             "kind": "map-board",
@@ -145,7 +152,8 @@
               "z": -5.2
             },
             "radius": 1.4,
-            "facing": 0
+            "facing": 0,
+            "block": 0.5
           },
           {
             "kind": "town2-west-sign",
@@ -172,7 +180,8 @@
               "z": -7
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "flower-bed",
@@ -181,7 +190,8 @@
               "z": -7
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "field-bush",
@@ -190,7 +200,8 @@
               "z": -7
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.54
           },
           {
             "kind": "field-bush",
@@ -199,7 +210,8 @@
               "z": -7
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.54
           },
           {
             "kind": "field-bush",
@@ -208,7 +220,8 @@
               "z": -7
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.54
           }
         ],
         "doors": [
@@ -2753,7 +2766,8 @@
               "z": 4.2
             },
             "radius": 1.5,
-            "facing": 0
+            "facing": 0,
+            "block": 0.75
           },
           {
             "kind": "cove-surfboard-rack",
@@ -2762,7 +2776,8 @@
               "z": 5.6
             },
             "radius": 1.2,
-            "facing": 0
+            "facing": 0,
+            "block": 0.6
           },
           {
             "kind": "cove-tiki-table",
@@ -2780,7 +2795,8 @@
               "z": -5
             },
             "radius": 1.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "cove-chest",
@@ -2789,7 +2805,8 @@
               "z": -6.1
             },
             "radius": 0.8,
-            "facing": 0
+            "facing": 0,
+            "block": 0.48
           },
           {
             "kind": "field-bonfire",
@@ -2798,7 +2815,8 @@
               "z": -3
             },
             "radius": 1.4,
-            "facing": 0
+            "facing": 0,
+            "block": 0.84
           },
           {
             "kind": "field-log",
@@ -2852,7 +2870,8 @@
               "z": 5.6
             },
             "radius": 0.5,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "cove-star-rock",
@@ -2861,7 +2880,8 @@
               "z": 3
             },
             "radius": 1.2,
-            "facing": 0
+            "facing": 0,
+            "block": 0.84
           },
           {
             "kind": "field-bush",
@@ -2870,7 +2890,8 @@
               "z": 4.4
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.54
           },
           {
             "kind": "shore-lifebuoy",
@@ -2888,7 +2909,8 @@
               "z": 1.4
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           }
         ],
         "doors": [],
@@ -11899,7 +11921,8 @@
               "z": -5.2
             },
             "radius": 1.3,
-            "facing": 0
+            "facing": 0,
+            "block": 0.91
           },
           {
             "kind": "courtyard-cat-statue",
@@ -11908,7 +11931,8 @@
               "z": -5.2
             },
             "radius": 1.3,
-            "facing": 0
+            "facing": 0,
+            "block": 0.91
           },
           {
             "kind": "courtyard-rock-garden",
@@ -11935,7 +11959,8 @@
               "z": -4.6
             },
             "radius": 1.4,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "courtyard-pine",
@@ -11944,7 +11969,8 @@
               "z": -1.6
             },
             "radius": 1.2,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "courtyard-pine",
@@ -11953,7 +11979,8 @@
               "z": 1
             },
             "radius": 1.3,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "courtyard-stone-lantern",
@@ -11962,7 +11989,8 @@
               "z": -1.4
             },
             "radius": 0.5,
-            "facing": 0
+            "facing": 0,
+            "block": 0.35
           },
           {
             "kind": "courtyard-stone-lantern",
@@ -11971,7 +11999,8 @@
               "z": 2.2
             },
             "radius": 0.5,
-            "facing": 0
+            "facing": 0,
+            "block": 0.35
           },
           {
             "kind": "courtyard-stone-lantern",
@@ -11980,7 +12009,8 @@
               "z": 2.2
             },
             "radius": 0.5,
-            "facing": 0
+            "facing": 0,
+            "block": 0.35
           },
           {
             "kind": "field-big-rock",
@@ -11989,7 +12019,8 @@
               "z": 5.2
             },
             "radius": 1.6,
-            "facing": 0
+            "facing": 0,
+            "block": 1.12
           },
           {
             "kind": "bench",
@@ -12007,7 +12038,8 @@
               "z": 5.6
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.54
           },
           {
             "kind": "flower-bed",
@@ -12016,7 +12048,8 @@
               "z": -6
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "flower-bed",
@@ -12025,7 +12058,8 @@
               "z": -2.2
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           }
         ],
         "pond": {
@@ -20454,7 +20488,8 @@
               "z": 1.4
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "lamp",
@@ -20463,7 +20498,8 @@
               "z": 1.2
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "lamp",
@@ -20472,7 +20508,8 @@
               "z": -7.4
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "field-pine",
@@ -20481,7 +20518,8 @@
               "z": -9.4
             },
             "radius": 1.2,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "field-pine",
@@ -20490,7 +20528,8 @@
               "z": -9.7
             },
             "radius": 1.2,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "field-pine",
@@ -20499,7 +20538,8 @@
               "z": -9.3
             },
             "radius": 1.2,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "field-pine",
@@ -20508,7 +20548,8 @@
               "z": -5.2
             },
             "radius": 1.2,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "plaza2-fence",
@@ -20517,7 +20558,8 @@
               "z": -8.8
             },
             "radius": 1,
-            "facing": 0
+            "facing": 0,
+            "block": 0.7
           },
           {
             "kind": "plaza2-fence",
@@ -20526,7 +20568,8 @@
               "z": -8.8
             },
             "radius": 1,
-            "facing": 0
+            "facing": 0,
+            "block": 0.7
           },
           {
             "kind": "plaza2-stone-bench",
@@ -20562,7 +20605,8 @@
               "z": -3.6
             },
             "radius": 1.1,
-            "facing": 0
+            "facing": 0,
+            "block": 0.88
           },
           {
             "kind": "flower-bed",
@@ -20571,7 +20615,8 @@
               "z": -4.2
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "flower-bed",
@@ -20580,7 +20625,8 @@
               "z": -5.4
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "flower-bed",
@@ -20589,7 +20635,8 @@
               "z": -6.8
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "field-bush",
@@ -20598,7 +20645,8 @@
               "z": -2.4
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.54
           },
           {
             "kind": "field-bush",
@@ -20607,7 +20655,8 @@
               "z": -1.9
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.54
           },
           {
             "kind": "field-bush",
@@ -20616,7 +20665,8 @@
               "z": -8.8
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.54
           },
           {
             "kind": "field-bush",
@@ -20625,7 +20675,8 @@
               "z": -9.9
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.54
           },
           {
             "kind": "field-flowers",
@@ -20670,7 +20721,8 @@
               "z": -3.8
             },
             "radius": 0.55,
-            "facing": 0
+            "facing": 0,
+            "block": 0.5
           }
         ],
         "doors": [
@@ -30708,7 +30760,8 @@
               "z": -4
             },
             "radius": 1.05,
-            "facing": 0.3
+            "facing": 0.3,
+            "block": 0.74
           },
           {
             "kind": "mine2-fish-statue",
@@ -30717,7 +30770,8 @@
               "z": -5.9
             },
             "radius": 1.05,
-            "facing": 0.6
+            "facing": 0.6,
+            "block": 0.74
           },
           {
             "kind": "mine2-lantern",
@@ -30726,7 +30780,8 @@
               "z": -3.4
             },
             "radius": 0.45,
-            "facing": 0
+            "facing": 0,
+            "block": 0.25
           },
           {
             "kind": "field-arrow-sign",
@@ -30744,7 +30799,8 @@
               "z": 6.2
             },
             "radius": 0.5,
-            "facing": 0
+            "facing": 0,
+            "block": 0.35
           },
           {
             "kind": "lamp",
@@ -30753,7 +30809,8 @@
               "z": 6.3
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "lamp",
@@ -30762,7 +30819,8 @@
               "z": 6.3
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "lamp",
@@ -30771,7 +30829,8 @@
               "z": 6.3
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "lamp",
@@ -30780,7 +30839,8 @@
               "z": -6.4
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "fish-barrel",
@@ -30789,7 +30849,8 @@
               "z": -5.6
             },
             "radius": 0.6,
-            "facing": 0
+            "facing": 0,
+            "block": 0.42
           },
           {
             "kind": "fish-barrel",
@@ -30798,7 +30859,8 @@
               "z": -6.2
             },
             "radius": 0.6,
-            "facing": 0
+            "facing": 0,
+            "block": 0.42
           },
           {
             "kind": "field-flowers",
@@ -30825,7 +30887,8 @@
               "z": 5.2
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "village2-flower-tub",
@@ -30834,7 +30897,8 @@
               "z": 5.3
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "field-bush",
@@ -30843,7 +30907,8 @@
               "z": 5.6
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.54
           }
         ],
         "doors": [
@@ -72093,7 +72158,8 @@
               "z": -3.7
             },
             "radius": 0.7,
-            "facing": 0
+            "facing": 0,
+            "block": 0.52
           },
           {
             "kind": "fort-balloon-pile",
@@ -72175,7 +72241,7 @@
             },
             "radius": 1.3,
             "facing": 0,
-            "block": 1
+            "block": 0.98
           },
           {
             "kind": "fort-sand-cat",
@@ -72185,7 +72251,7 @@
             },
             "radius": 1.6,
             "facing": 0,
-            "block": 1
+            "block": 1.04
           },
           {
             "kind": "field-ball",
@@ -72203,7 +72269,8 @@
               "z": -3.6
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "field-bucket",
@@ -72222,7 +72289,7 @@
             },
             "radius": 1.4,
             "facing": 0,
-            "block": 0.5
+            "block": 0.45
           },
           {
             "kind": "field-arrow-sign",
@@ -72241,7 +72308,7 @@
             },
             "radius": 0.9,
             "facing": 0,
-            "block": 0.7
+            "block": 0.68
           },
           {
             "kind": "field-log",
@@ -72269,7 +72336,7 @@
             },
             "radius": 1.2,
             "facing": 0,
-            "block": 0.5
+            "block": 0.4
           },
           {
             "kind": "field-pine",
@@ -72279,7 +72346,7 @@
             },
             "radius": 1.2,
             "facing": 0,
-            "block": 0.5
+            "block": 0.4
           },
           {
             "kind": "bench",
@@ -72297,7 +72364,8 @@
               "z": -6.9
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "field-big-tree",
@@ -72316,7 +72384,8 @@
               "z": -7.4
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "field-arrow-sign",
@@ -74808,7 +74877,8 @@
               "z": -1.6
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "dock2-life-ring",
@@ -74835,7 +74905,8 @@
               "z": -0.8
             },
             "radius": 1.3,
-            "facing": 0
+            "facing": 0,
+            "block": 0.91
           },
           {
             "kind": "dock2-surf-sign",
@@ -74853,7 +74924,8 @@
               "z": -1.6
             },
             "radius": 0.8,
-            "facing": 0
+            "facing": 0,
+            "block": 0.64
           },
           {
             "kind": "dock2-picnic-table",
@@ -74880,7 +74952,8 @@
               "z": 10
             },
             "radius": 1.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "dock2-pine",
@@ -74889,7 +74962,8 @@
               "z": 10.1
             },
             "radius": 1.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "dock2-pine",
@@ -74898,7 +74972,8 @@
               "z": 10.5
             },
             "radius": 1.3,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "dock2-arrow-sign",
@@ -74934,7 +75009,8 @@
               "z": 10.3
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "lamp",
@@ -74943,7 +75019,8 @@
               "z": 9.3
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "beach2-crate-stack",
@@ -74952,7 +75029,8 @@
               "z": -6
             },
             "radius": 1.1,
-            "facing": 0
+            "facing": 0,
+            "block": 0.66
           },
           {
             "kind": "beach2-buoy",
@@ -74961,7 +75039,8 @@
               "z": -5.4
             },
             "radius": 0.6,
-            "facing": 0
+            "facing": 0,
+            "block": 0.3
           },
           {
             "kind": "beach2-net-pile",
@@ -74988,7 +75067,8 @@
               "z": -6.5
             },
             "radius": 1.2,
-            "facing": 0.6
+            "facing": 0.6,
+            "block": 0.84
           },
           {
             "kind": "dock2-boulder",
@@ -74997,7 +75077,8 @@
               "z": -6.7
             },
             "radius": 1,
-            "facing": 2.1
+            "facing": 2.1,
+            "block": 0.7
           },
           {
             "kind": "dock2-boulder",
@@ -75006,7 +75087,8 @@
               "z": -6.5
             },
             "radius": 1.1,
-            "facing": 4
+            "facing": 4,
+            "block": 0.77
           },
           {
             "kind": "shore-bollard",
@@ -75015,7 +75097,8 @@
               "z": -5.8
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "shore-bollard",
@@ -75024,7 +75107,8 @@
               "z": -7.3
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "dock2-pile",
@@ -75033,7 +75117,8 @@
               "z": -8.8
             },
             "radius": 0.45,
-            "facing": 0
+            "facing": 0,
+            "block": 0.25
           },
           {
             "kind": "dock2-pile",
@@ -75042,7 +75127,8 @@
               "z": -9
             },
             "radius": 0.45,
-            "facing": 0
+            "facing": 0,
+            "block": 0.25
           },
           {
             "kind": "dock2-pile",
@@ -75051,7 +75137,8 @@
               "z": -3.7
             },
             "radius": 0.45,
-            "facing": 0
+            "facing": 0,
+            "block": 0.25
           },
           {
             "kind": "shore-bollard",
@@ -75060,7 +75147,8 @@
               "z": -6.6
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "shore-bollard",
@@ -75069,7 +75157,8 @@
               "z": -6.2
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "shore-bollard",
@@ -75078,7 +75167,8 @@
               "z": -5.6
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "shore-bollard",
@@ -75087,7 +75177,8 @@
               "z": -6.5
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "shore-bollard",
@@ -75096,7 +75187,8 @@
               "z": -4.4
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           }
         ],
         "doors": [],
@@ -80411,7 +80503,8 @@
               "z": 6.5
             },
             "radius": 1.3,
-            "facing": 0.3
+            "facing": 0.3,
+            "block": 0.78
           },
           {
             "kind": "beach2-crate",
@@ -80420,7 +80513,8 @@
               "z": 3.6
             },
             "radius": 1,
-            "facing": 0.5
+            "facing": 0.5,
+            "block": 0.6
           },
           {
             "kind": "beach2-buoy",
@@ -80429,7 +80523,8 @@
               "z": 3.9
             },
             "radius": 0.8,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "beach2-net-pile",
@@ -80474,7 +80569,8 @@
               "z": 3.2
             },
             "radius": 2,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "field-sandcastle-small",
@@ -80483,7 +80579,8 @@
               "z": -3
             },
             "radius": 1.8,
-            "facing": 0
+            "facing": 0,
+            "block": 1.35
           },
           {
             "kind": "field-bucket",
@@ -80501,7 +80598,8 @@
               "z": -1.2
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.54
           },
           {
             "kind": "field-towel",
@@ -80528,7 +80626,8 @@
               "z": 2.6
             },
             "radius": 1.03,
-            "facing": 0
+            "facing": 0,
+            "block": 0.52
           },
           {
             "kind": "field-surfboards",
@@ -80537,7 +80636,8 @@
               "z": 0.4
             },
             "radius": 1,
-            "facing": -0.3
+            "facing": -0.3,
+            "block": 0.5
           },
           {
             "kind": "shore-tubes",
@@ -80573,7 +80673,8 @@
               "z": -3.4
             },
             "radius": 1.25,
-            "facing": 0
+            "facing": 0,
+            "block": 0.81
           },
           {
             "kind": "shore-rocks",
@@ -80582,7 +80683,8 @@
               "z": -4.2
             },
             "radius": 1.25,
-            "facing": 0
+            "facing": 0,
+            "block": 0.81
           },
           {
             "kind": "shore-rocks",
@@ -80591,7 +80693,8 @@
               "z": -4.4
             },
             "radius": 1.25,
-            "facing": 0
+            "facing": 0,
+            "block": 0.81
           },
           {
             "kind": "shore-rocks",
@@ -80600,7 +80703,8 @@
               "z": -3.3
             },
             "radius": 1.25,
-            "facing": 0
+            "facing": 0,
+            "block": 0.81
           },
           {
             "kind": "dock2-pile",
@@ -80609,7 +80713,8 @@
               "z": -0.2
             },
             "radius": 0.45,
-            "facing": 0
+            "facing": 0,
+            "block": 0.25
           },
           {
             "kind": "dock2-pile",
@@ -80618,7 +80723,8 @@
               "z": -1.3
             },
             "radius": 0.45,
-            "facing": 0
+            "facing": 0,
+            "block": 0.25
           },
           {
             "kind": "dock2-pile",
@@ -80627,7 +80733,8 @@
               "z": -2.3
             },
             "radius": 0.45,
-            "facing": 0
+            "facing": 0,
+            "block": 0.25
           },
           {
             "kind": "dock2-pine",
@@ -80636,7 +80743,8 @@
               "z": 10.9
             },
             "radius": 1.1,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "dock2-pine",
@@ -80645,7 +80753,8 @@
               "z": 10.9
             },
             "radius": 1.1,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "shore-lifebuoy",
@@ -80672,7 +80781,8 @@
               "z": 5.6
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "shore-bollard",
@@ -80681,7 +80791,8 @@
               "z": 5.6
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "shore-bollard",
@@ -80690,7 +80801,8 @@
               "z": 5.6
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "shore-bollard",
@@ -80699,7 +80811,8 @@
               "z": 5.6
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "shore-bollard",
@@ -80708,7 +80821,8 @@
               "z": 5.6
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "dock2-pine",
@@ -80717,7 +80831,8 @@
               "z": 10.1
             },
             "radius": 1.5,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "dock2-arrow-sign",
@@ -80735,7 +80850,8 @@
               "z": 8.6
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "lamp",
@@ -80744,7 +80860,8 @@
               "z": 10.262
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "plant",
@@ -80789,7 +80906,8 @@
               "z": 11.3
             },
             "radius": 0.6,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "field-sapling",
@@ -80798,7 +80916,8 @@
               "z": 11
             },
             "radius": 0.6,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "field-mushrooms",
@@ -83822,7 +83941,8 @@
               "z": 5.2
             },
             "radius": 1.7,
-            "facing": 0
+            "facing": 0,
+            "block": 0.85
           },
           {
             "kind": "shore-lift-tower",
@@ -83831,7 +83951,8 @@
               "z": 4.9
             },
             "radius": 1.3,
-            "facing": 0
+            "facing": 0,
+            "block": 0.45
           },
           {
             "kind": "shore-lift-tower",
@@ -83840,7 +83961,8 @@
               "z": 3.9
             },
             "radius": 1.3,
-            "facing": 0
+            "facing": 0,
+            "block": 0.45
           },
           {
             "kind": "village2-tube-pile",
@@ -83849,7 +83971,8 @@
               "z": 1.5
             },
             "radius": 2.2,
-            "facing": 0
+            "facing": 0,
+            "block": 1.32
           },
           {
             "kind": "village2-run-tube",
@@ -83903,7 +84026,8 @@
               "z": -5.6
             },
             "radius": 1.7,
-            "facing": 0
+            "facing": 0,
+            "block": 1.19
           },
           {
             "kind": "village2-rail",
@@ -83912,7 +84036,8 @@
               "z": -6.9
             },
             "radius": 0.9,
-            "facing": 1.5708
+            "facing": 1.5708,
+            "block": 0.54
           },
           {
             "kind": "village2-rail",
@@ -83921,7 +84046,8 @@
               "z": -6.9
             },
             "radius": 0.9,
-            "facing": 1.5708
+            "facing": 1.5708,
+            "block": 0.54
           },
           {
             "kind": "village2-rail",
@@ -83930,7 +84056,8 @@
               "z": -5
             },
             "radius": 0.9,
-            "facing": 1.5708
+            "facing": 1.5708,
+            "block": 0.54
           },
           {
             "kind": "village2-rail",
@@ -83939,7 +84066,8 @@
               "z": -5
             },
             "radius": 0.9,
-            "facing": 1.5708
+            "facing": 1.5708,
+            "block": 0.54
           },
           {
             "kind": "dock2-arrow-sign",
@@ -84011,7 +84139,8 @@
               "z": -5.8
             },
             "radius": 1.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "shore-pine",
@@ -84020,7 +84149,8 @@
               "z": -1.6
             },
             "radius": 1.25,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "shore-pine",
@@ -84029,7 +84159,8 @@
               "z": -5.9
             },
             "radius": 1.25,
-            "facing": 0.7
+            "facing": 0.7,
+            "block": 0.4
           },
           {
             "kind": "shore-pine",
@@ -84038,7 +84169,8 @@
               "z": -4.4
             },
             "radius": 1.25,
-            "facing": 2.1
+            "facing": 2.1,
+            "block": 0.4
           },
           {
             "kind": "village2-porch-steps",
@@ -84056,7 +84188,8 @@
               "z": 6.5
             },
             "radius": 1.25,
-            "facing": 0
+            "facing": 0,
+            "block": 0.75
           },
           {
             "kind": "village2-bench",
@@ -84074,7 +84207,8 @@
               "z": -4.6
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "village2-flower-tub",
@@ -84083,7 +84217,8 @@
               "z": -6.6
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "village2-boulder",
@@ -84092,7 +84227,8 @@
               "z": -3.6
             },
             "radius": 1.1,
-            "facing": 0.6
+            "facing": 0.6,
+            "block": 0.77
           },
           {
             "kind": "village2-boulder",
@@ -84101,7 +84237,8 @@
               "z": -2.6
             },
             "radius": 1.2,
-            "facing": 2.1
+            "facing": 2.1,
+            "block": 0.84
           },
           {
             "kind": "village2-boulder",
@@ -84110,7 +84247,8 @@
               "z": -1.6
             },
             "radius": 1.2,
-            "facing": 1.2
+            "facing": 1.2,
+            "block": 0.84
           },
           {
             "kind": "lamp",
@@ -84119,7 +84257,8 @@
               "z": -2.6
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "lamp",
@@ -84128,7 +84267,8 @@
               "z": 6.6
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "lamp",
@@ -84137,7 +84277,8 @@
               "z": -0.6
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           }
         ],
         "doors": [],
@@ -88835,7 +88976,8 @@
               "z": 11
             },
             "radius": 2.6,
-            "facing": 0
+            "facing": 0,
+            "block": 1.04
           },
           {
             "kind": "peaks-hut",
@@ -88844,7 +88986,8 @@
               "z": 9.2
             },
             "radius": 3.9,
-            "facing": 0
+            "facing": 0,
+            "block": 2.73
           },
           {
             "kind": "shore-lift-tower",
@@ -88853,7 +88996,8 @@
               "z": 11.5
             },
             "radius": 1.3,
-            "facing": 0
+            "facing": 0,
+            "block": 0.45
           },
           {
             "kind": "shore-post",
@@ -88862,7 +89006,8 @@
               "z": -1.6
             },
             "radius": 0.8,
-            "facing": 0
+            "facing": 0,
+            "block": 0.25
           },
           {
             "kind": "shore-post",
@@ -88871,7 +89016,8 @@
               "z": -2.4
             },
             "radius": 0.8,
-            "facing": 0
+            "facing": 0,
+            "block": 0.25
           },
           {
             "kind": "shore-post",
@@ -88880,7 +89026,8 @@
               "z": -3.2
             },
             "radius": 0.8,
-            "facing": 0
+            "facing": 0,
+            "block": 0.25
           },
           {
             "kind": "shore-post",
@@ -88889,7 +89036,8 @@
               "z": -3.2
             },
             "radius": 0.8,
-            "facing": 0
+            "facing": 0,
+            "block": 0.25
           },
           {
             "kind": "shore-post",
@@ -88898,7 +89046,8 @@
               "z": -2.4
             },
             "radius": 0.8,
-            "facing": 0
+            "facing": 0,
+            "block": 0.25
           },
           {
             "kind": "shore-post",
@@ -88907,7 +89056,8 @@
               "z": -1.6
             },
             "radius": 0.8,
-            "facing": 0
+            "facing": 0,
+            "block": 0.25
           },
           {
             "kind": "peaks-run-gate",
@@ -88934,7 +89084,8 @@
               "z": 3.4
             },
             "radius": 2.2,
-            "facing": 0.45
+            "facing": 0.45,
+            "block": 1.54
           },
           {
             "kind": "peaks-crag",
@@ -88943,7 +89094,8 @@
               "z": -0.2
             },
             "radius": 2.2,
-            "facing": 2.45
+            "facing": 2.45,
+            "block": 1.54
           },
           {
             "kind": "peaks-crag",
@@ -88952,7 +89104,8 @@
               "z": 7.5
             },
             "radius": 1.7,
-            "facing": 2.7
+            "facing": 2.7,
+            "block": 1.19
           },
           {
             "kind": "shore-pine",
@@ -88961,7 +89114,8 @@
               "z": 12.4
             },
             "radius": 1.25,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "shore-pine",
@@ -88970,7 +89124,8 @@
               "z": 5.5
             },
             "radius": 1.25,
-            "facing": 0.8
+            "facing": 0.8,
+            "block": 0.4
           },
           {
             "kind": "shore-pine",
@@ -88979,7 +89134,8 @@
               "z": 8.2
             },
             "radius": 1.25,
-            "facing": 1.9
+            "facing": 1.9,
+            "block": 0.4
           },
           {
             "kind": "lamp",
@@ -88988,7 +89144,8 @@
               "z": 11.6
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "lamp",
@@ -88997,7 +89154,8 @@
               "z": 7.4
             },
             "radius": 0.35,
-            "facing": 0
+            "facing": 0,
+            "block": 0.2
           },
           {
             "kind": "field-flowers",
@@ -89024,7 +89182,8 @@
               "z": -5
             },
             "radius": 1.2,
-            "facing": 1.21
+            "facing": 1.21,
+            "block": 0.4
           },
           {
             "kind": "field-pine",
@@ -89033,7 +89192,8 @@
               "z": -4.2
             },
             "radius": 1.2,
-            "facing": 5.19
+            "facing": 5.19,
+            "block": 0.4
           },
           {
             "kind": "peaks-crag",
@@ -89042,7 +89202,8 @@
               "z": -8.6
             },
             "radius": 2.2,
-            "facing": 1.91
+            "facing": 1.91,
+            "block": 1.54
           },
           {
             "kind": "peaks2-outcrop",
@@ -89051,7 +89212,8 @@
               "z": -10.8
             },
             "radius": 1.7,
-            "facing": 0.15
+            "facing": 0.15,
+            "block": 1.19
           },
           {
             "kind": "peaks2-ledge",
@@ -89087,7 +89249,8 @@
               "z": -5.7
             },
             "radius": 1.1,
-            "facing": -0.25
+            "facing": -0.25,
+            "block": 0.77
           },
           {
             "kind": "peaks2-scree",
@@ -89132,7 +89295,8 @@
               "z": -3.5
             },
             "radius": 1,
-            "facing": 2.5
+            "facing": 2.5,
+            "block": 0.4
           },
           {
             "kind": "field-pine",
@@ -89141,7 +89305,8 @@
               "z": -7.5
             },
             "radius": 1,
-            "facing": 5.3
+            "facing": 5.3,
+            "block": 0.4
           },
           {
             "kind": "field-pine",
@@ -89150,7 +89315,8 @@
               "z": -11.5
             },
             "radius": 1,
-            "facing": 8.1
+            "facing": 8.1,
+            "block": 0.4
           },
           {
             "kind": "peaks2-boulder",
@@ -89159,7 +89325,8 @@
               "z": -5.5
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "peaks2-boulder",
@@ -89168,7 +89335,8 @@
               "z": -9.5
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           }
         ],
         "doors": [],
@@ -92599,7 +92767,8 @@
               "z": -5.4
             },
             "radius": 1.7,
-            "facing": 0
+            "facing": 0,
+            "block": 1.19
           },
           {
             "kind": "forest2-west-sign",
@@ -92635,7 +92804,8 @@
               "z": 2.4
             },
             "radius": 1.1,
-            "facing": 0
+            "facing": 0,
+            "block": 0.77
           },
           {
             "kind": "r9forest-cave-mass",
@@ -92644,7 +92814,8 @@
               "z": 4.79
             },
             "radius": 3,
-            "facing": 0
+            "facing": 0,
+            "block": 2.1
           },
           {
             "kind": "forest2-mossy-log",
@@ -92662,7 +92833,8 @@
               "z": 5
             },
             "radius": 1.2,
-            "facing": 0
+            "facing": 0,
+            "block": 0.72
           },
           {
             "kind": "field-pine",
@@ -92671,7 +92843,8 @@
               "z": -5.4
             },
             "radius": 1.3,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "field-pine",
@@ -92680,7 +92853,8 @@
               "z": -6.3
             },
             "radius": 1.3,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "field-pine",
@@ -92689,7 +92863,8 @@
               "z": -5.3
             },
             "radius": 1.3,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "field-pine",
@@ -92698,7 +92873,8 @@
               "z": -3.5
             },
             "radius": 1.3,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "forest2-boulder",
@@ -92707,7 +92883,8 @@
               "z": -3.6
             },
             "radius": 1.3,
-            "facing": 0
+            "facing": 0,
+            "block": 0.91
           },
           {
             "kind": "forest2-boulder",
@@ -92716,7 +92893,8 @@
               "z": -4.5
             },
             "radius": 1,
-            "facing": 0
+            "facing": 0,
+            "block": 0.7
           },
           {
             "kind": "forest2-fern",
@@ -92770,7 +92948,8 @@
               "z": 6.5
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.54
           },
           {
             "kind": "field-bush",
@@ -92779,7 +92958,8 @@
               "z": -4.6
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.54
           },
           {
             "kind": "field-pine",
@@ -92788,7 +92968,8 @@
               "z": -6.5
             },
             "radius": 1.2,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "field-pine",
@@ -92797,7 +92978,8 @@
               "z": -6.6
             },
             "radius": 1.1,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "field-pine",
@@ -92806,7 +92988,8 @@
               "z": 0.6
             },
             "radius": 1.2,
-            "facing": 0
+            "facing": 0,
+            "block": 0.4
           },
           {
             "kind": "field-stump",
@@ -92815,7 +92998,8 @@
               "z": 2.5
             },
             "radius": 0.55,
-            "facing": 0
+            "facing": 0,
+            "block": 0.39
           },
           {
             "kind": "field-mushrooms",
@@ -92842,7 +93026,8 @@
               "z": -2.3
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           },
           {
             "kind": "flower-bed",
@@ -92851,7 +93036,8 @@
               "z": -3
             },
             "radius": 0.9,
-            "facing": 0
+            "facing": 0,
+            "block": 0.63
           }
         ],
         "doors": [],

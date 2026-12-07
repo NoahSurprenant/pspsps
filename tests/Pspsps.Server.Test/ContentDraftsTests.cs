@@ -843,6 +843,25 @@ public sealed class ContentDraftsTests
     }
 
     [Test]
+    public void NoCatWalksThroughASandcastleARockOrATreeTrunk_ButItDoesOverATowelAndPastASign()
+    {
+        string[] solid = [PropKinds.FieldSandcastle, PropKinds.FieldSandcastleSmall, PropKinds.FieldRock, PropKinds.FieldPine, PropKinds.Dock2Boulder];
+        string[] open = [PropKinds.FieldTowel, PropKinds.FieldArrowSign, PropKinds.Bench, PropKinds.FieldLog];
+        var outdoors = Content.RoomList.Where(entry => entry.Layout.Place is not null).ToList();
+        var props = outdoors.SelectMany(entry => entry.Layout.Props.Select(prop => (Room: entry.Layout.ToDefinition(entry.Id), Prop: prop))).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(props.Where(p => solid.Contains(p.Prop.Kind)).Select(p => p.Prop.Kind).Distinct(), Is.EquivalentTo(solid), "each kind stands somewhere");
+            Assert.That(
+                props.Where(p => solid.Contains(p.Prop.Kind) && RoomFloor.Walks(p.Room, p.Prop.Spot)).Select(p => $"{p.Room.Id}: {p.Prop.Kind}"),
+                Is.Empty,
+                "a cat can stand in the middle of these");
+            Assert.That(props.Where(p => open.Contains(p.Prop.Kind) && p.Prop.Block > 0).Select(p => $"{p.Room.Id}: {p.Prop.Kind}"), Is.Empty, "these stand in a cat's way");
+        });
+    }
+
+    [Test]
     public void ScratchingPeaks_IsAMountainside_AndEveryOneOfItsNewKindsHasADesign()
     {
         var peaks = Content.RoomList.Single(room => room.Id == "scratching-peaks").Layout;
