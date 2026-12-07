@@ -519,6 +519,33 @@ test("two cats play Paw Four at a table in the Book Room", async ({ page, browse
 
 // The pizza game: the conveyor in the Pizza Parlor opens Pizza Rush, where the first order, a cheese pizza, is made with
 // two keys and the next dragged onto from the shelf. It reads the world the first test published.
+// A cat alone at a table plays the table's own cat. At the second table: the test above sat at the first.
+test("a cat alone at a Paw Four table plays the table cat, who answers each piece", async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: /^(Through the door|Follow the path) to Cat Café$/ }).focus();
+  await page.keyboard.press("Enter");
+  await expectRoom(page, "Cat Café");
+  await page.getByRole("button", { name: /^(Through the door|Follow the path) to Book Room$/ }).focus();
+  await page.keyboard.press("Enter");
+  await expectRoom(page, "Book Room");
+  await page.getByRole("button", { name: "Play Paw Four" }).nth(1).focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Paw Four" });
+  const status = dialog.locator(".paw-four-status");
+  await expect(status).toHaveText("Waiting for another cat to sit down.");
+
+  await dialog.getByRole("button", { name: "Play the table cat" }).click();
+
+  await expect(dialog.locator(".paw-four-name.yellow")).toHaveText("Yellow: Table Cat");
+  await expect(status).toHaveText("Your turn: pick a column.");
+  // A piece in the first column: the table cat answers at once, and it is this cat's turn again.
+  await page.keyboard.press("1");
+  await expect(status).toHaveText("Your turn: pick a column.");
+  await expect(dialog.getByRole("button", { name: "Play the table cat" })).toBeHidden();
+  await page.keyboard.press("Escape");
+});
+
 test("the conveyor in the Pizza Parlor opens Pizza Rush, where a pizza is made and sold", async ({ page }) => {
   test.setTimeout(120_000);
   await enterWorld(page, "Tabby");

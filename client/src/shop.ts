@@ -43,6 +43,12 @@ export function tryOn(shop: Shop, item: ShopItem): { fur: FurColor; hat: string 
   }
 }
 
+/** What the shop calls the hat and the collar of an outfit: the words that go with a picture of a cat in it. */
+export function wornNames(shop: Shop, outfit: { hat: string | null; collar: string | null }): { hat: string | undefined; collar: string | undefined } {
+  const named = (id: string | null) => (id === null ? undefined : shop.items.find((item) => item.id === id)?.name);
+  return { hat: named(outfit.hat), collar: named(outfit.collar) };
+}
+
 /** The parts, in this order. */
 const sectionTitles: Record<ItemKind, string> = { Hat: "Hats", Collar: "Collars", Fur: "Fur", Furniture: "Furniture" };
 

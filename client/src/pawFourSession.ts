@@ -54,8 +54,8 @@ export class PawFourSession {
     const table = this.table;
     if (!table) return undefined;
     if (!this.seat) return table.redId && table.yellowId ? undefined : "Sit down";
-    // Alone at the table, with nobody to wait for: the table's own cat plays.
-    if (table.state === "waiting" && !(table.redId && table.yellowId)) return "Play the table cat";
+    // Alone at the table (nobody sat down, or the opponent got up after a game): the table's own cat plays.
+    if (table.state !== "playing" && !(table.redId && table.yellowId)) return "Play the table cat";
     if ((table.state === "won" || table.state === "drawn") && table.redId && table.yellowId) return "Play again";
     return table.state === "playing" && !this.myTurn && this.idle >= claimAfter ? "Claim the win" : undefined;
   }

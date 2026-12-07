@@ -26,7 +26,7 @@ import {
 } from "./home";
 import type { FriendAction } from "./friends";
 import type { OwnCardRename } from "./rename";
-import { describeCat, shopMessage, showsOutfit, tryOn, type ShopAction } from "./shop";
+import { describeCat, shopMessage, showsOutfit, tryOn, wornNames, type ShopAction } from "./shop";
 import { Notices, doneMessage, inForce, mutedToast, type ModerationRequest, type Sanction } from "./moderation";
 import { Mutes, muteMessage, reportRequest, reportSentMessage, type ReportDraft, type SafetyAction } from "./safety";
 import { pageTitle } from "./title";
@@ -1350,7 +1350,11 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
     const name = me?.displayName ?? "Your cat";
     overlay.showCatalogue(shop, act, (item) => {
       const outfit = tryOn(shop, item);
-      return outfit && pictureOf(name, outfit, item.kind === "Hat" ? item.name : undefined, item.kind === "Collar" ? item.name : undefined);
+      if (!outfit) return undefined;
+      // Said as it is drawn: everything the cat has on, not only the item. Taken when its row is scrolled to: a
+      // picture queued for a row never looked at would hold up the ones that are.
+      const worn = wornNames(shop, outfit);
+      return { description: describeCat(name, outfit.fur, worn.hat, worn.collar), src: () => pictureOf(name, outfit).src as string | Promise<string> | undefined };
     });
     return;
   }

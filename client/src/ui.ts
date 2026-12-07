@@ -1,3 +1,4 @@
+import { whenSeen } from "./whenSeen";
 import { el } from "./dom";
 import { FRAME_RATES, type FrameRate } from "./frameLimit";
 import { hasDoorway } from "./doors";
@@ -56,7 +57,8 @@ export interface FishingControls {
 /** A picture of a cat for its card: what it shows (for a screen reader), and the picture, now or once it is taken. */
 export interface CatPicture {
   description: string;
-  src: string | Promise<string> | undefined;
+  /** The picture, one being taken, or (for a long list) how to take it once it is scrolled into view. */
+  src: string | Promise<string> | undefined | (() => string | Promise<string> | undefined);
 }
 
 /** The room's buttons for the keyboard (the room itself is a canvas): the player's own cat, and the catalogue in the shop. */
@@ -974,13 +976,20 @@ function portrait(picture: CatPicture, className = "portrait", size = 160): HTML
   const image = el("img");
   image.alt = picture.description;
   image.width = image.height = size;
+  const show = (src: string | Promise<string> | undefined) => {
+    if (typeof src === "string") {
+      image.src = src;
+    } else {
+      src?.then((url) => {
+        image.src = url;
+      }).catch((error: unknown) => console.warn("A cat's picture couldn't be taken", error));
+    }
+  };
   const { src } = picture;
-  if (typeof src === "string") {
-    image.src = src;
+  if (typeof src === "function") {
+    whenSeen(image, () => show(src()));
   } else {
-    src?.then((url) => {
-      image.src = url;
-    }).catch((error: unknown) => console.warn("A cat's picture couldn't be taken", error));
+    show(src);
   }
   return el("figure", { className }, image);
 }
