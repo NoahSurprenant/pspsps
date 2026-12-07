@@ -33,7 +33,7 @@ import { pageTitle } from "./title";
 import { WalkKeys } from "./walkKeys";
 import { FRAME_RATE_KEY, maxFps, savedFrameRate, type FrameRate } from "./frameLimit";
 import { stepInRoom } from "./walking";
-import { exitsOf, nearestPond, place, stepInWorld, worldDoors } from "./overworld";
+import { exitsOf, nearestPond, place, stepInWorld, walkStop, worldDoors } from "./overworld";
 import type {
   DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop,
   FurColor,
@@ -97,7 +97,10 @@ async function makeStage(): Promise<RoomScene> {
     if (!room) {
       return;
     }
-    markWalk(x, z);
+    // The mark goes where the cat will stop: short of water, a wall or a rock on the way.
+    const cat = me ? scene?.positionOf(me.id) : undefined;
+    const stop = cat ? walkStop(room.snapshot, cat, { x, z }) : { x, z };
+    markWalk(stop.x, stop.z);
     // Walking onto a door goes through it.
     const door = doorAt(worldDoors(room.snapshot), x, z);
     if (door) {

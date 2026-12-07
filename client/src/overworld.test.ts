@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunkAt, clampToWorld, exitsOf, nearestPond, onWorldFloor, place, stepInWorld, worldBounds, worldDoors, worldHeight } from "./overworld";
+import { chunkAt, clampToWorld, exitsOf, nearestPond, onWorldFloor, place, stepInWorld, walkStop, worldBounds, worldDoors, worldHeight } from "./overworld";
 import type { ChunkView } from "./types";
 
 function chunk(roomId: string, x: number, z: number, width = 20, depth = 10): ChunkView {
@@ -113,6 +113,18 @@ describe("a chunk with outlines", () => {
   it("is floor only on its walkable ground", () => {
     expect(onWorldFloor(beach, { x: -3, z: 0 })).toBe(true);
     expect(onWorldFloor(beach, { x: 3, z: 0 })).toBe(false);
+  });
+
+  it("stops a walk towards the sea at the waterline, and leaves a tap alone where no room has outlines", () => {
+    const stop = walkStop({ chunks: beach, width: 20, depth: 10, props: [] }, { x: -5, z: 1 }, { x: 6, z: 1 });
+    expect(stop.x).toBeCloseTo(0, 3);
+    expect(walkStop({ chunks: [chunk("plain", 0, 0)], width: 20, depth: 10, props: [] }, { x: -5, z: 1 }, { x: 60, z: 1 })).toEqual({ x: 60, z: 1 });
+  });
+
+  it("stops a walk in a room of its own at a prop that blocks", () => {
+    const den = { chunks: null, width: 20, depth: 10, props: [{ kind: "tree", x: 0, z: 0, radius: 2, facing: 0, block: 1 }] };
+    expect(walkStop(den, { x: -5, z: 0 }, { x: 5, z: 0 }).x).toBeCloseTo(-1, 3);
+    expect(walkStop({ ...den, props: [] }, { x: -5, z: 0 }, { x: 5, z: 0 })).toEqual({ x: 5, z: 0 });
   });
 
   it("lets a step along the ground through, and slides a step into the sea along the waterline", () => {

@@ -1,4 +1,4 @@
-import { isShaped, walks } from "./floor";
+import { isShaped, walks, walkToward } from "./floor";
 import { groundHeight } from "./terraces";
 import type { ChunkView, DoorView, PondView, PropView, RoomSnapshot, TerraceView } from "./types";
 
@@ -108,6 +108,19 @@ export function stepInWorld(chunks: readonly Floor[], from: Spot, dx: number, dz
   if (!chunks.some(isShaped)) return clampToWorld(chunks, to);
   const slides = [to, { x: to.x, z: from.z }, { x: from.x, z: to.z }];
   return slides.find((spot) => (spot.x !== from.x || spot.z !== from.z) && onWorldFloor(chunks, spot)) ?? clampToWorld(chunks, to);
+}
+
+/**
+ * Where a cat walking from a spot towards a tap will stop: the tap itself in a room that is all floor (the server sees
+ * to its edges), else the last ground on the way there, as the server walks it. For the mark a tap leaves.
+ */
+export function walkStop(room: Pick<RoomSnapshot, "chunks" | "width" | "depth" | "walkable" | "blocked" | "props">, from: Spot, to: Spot): Spot {
+  if (room.chunks?.length) {
+    const chunks = room.chunks;
+    return chunks.some(isShaped) ? walkToward((spot) => onWorldFloor(chunks, spot), from, to) : to;
+  }
+  const own = { x: 0, z: 0, width: room.width, depth: room.depth, walkable: room.walkable, blocked: room.blocked, props: room.props ?? [] };
+  return isShaped(own) ? walkToward((spot) => walks(own, spot), from, to) : to;
 }
 
 /** The pond of the chunks (in world metres) nearest a spot, or undefined when none has one. */

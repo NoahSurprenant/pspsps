@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inOutline, isShaped, walks } from "./floor";
+import { inOutline, isShaped, walks, walkToward } from "./floor";
 
 const sand = { corners: [{ x: -10, z: -10 }, { x: 0, z: -10 }, { x: 0, z: 10 }, { x: -10, z: 10 }] };
 const rock = { corners: [{ x: -6, z: -1 }, { x: -4, z: -1 }, { x: -4, z: 1 }, { x: -6, z: 1 }] };
@@ -37,6 +37,15 @@ describe("a room's floor", () => {
     const placed = { ...yard, props: [{ ...tree, x: 95, z: 53 }], local: { props: [tree, bush] } };
     expect(walks(placed, { x: 95.2, z: 53 })).toBe(false);
     expect(isShaped({ ...yard, props: [bush] })).toBe(false);
+  });
+
+  it("walks a cat to the last ground on its line, all the way when nothing is in it, and not at all from off the ground", () => {
+    const ground = (spot: { x: number; z: number }) => walks(beach, spot);
+    const stop = walkToward(ground, { x: 98, z: 55 }, { x: 105, z: 55 });
+    expect(stop.x).toBeCloseTo(100, 3);
+    expect(stop.z).toBeCloseTo(55);
+    expect(walkToward(ground, { x: 92, z: 55 }, { x: 98, z: 56 })).toEqual({ x: 98, z: 56 });
+    expect(walkToward(ground, { x: 105, z: 55 }, { x: 95, z: 55 })).toEqual({ x: 105, z: 55 });
   });
 
   it("an outline with two corners holds nothing", () => {

@@ -69,3 +69,32 @@ export function walks(room: Shaped, spot: Spot): boolean {
   if ((room.blocked ?? []).some((outline) => inOutline(outline, local, false))) return false;
   return !solids(room).some((prop) => Math.hypot(local.x - prop.x, local.z - prop.z) < (prop.block ?? 0) - 1e-9);
 }
+
+/**
+ * Where a cat that sets out from a spot straight towards another ends up, as the server walks it: there when the whole
+ * line is ground, else at the last ground on that line. A cat that starts off the ground stays put.
+ */
+export function walkToward(ground: (spot: Spot) => boolean, from: Spot, to: Spot): Spot {
+  if (!ground(from)) return from;
+  const along = (t: number): Spot => ({ x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t });
+  const length = Math.hypot(to.x - from.x, to.z - from.z);
+  const steps = Math.ceil(length / 0.1);
+  let good = 0;
+  for (let step = 1; step <= steps; step++) {
+    const t = Math.min(1, (step * 0.1) / length);
+    if (!ground(along(t))) {
+      let bad = t;
+      for (let i = 0; i < 20; i++) {
+        const middle = (good + bad) / 2;
+        if (ground(along(middle))) {
+          good = middle;
+        } else {
+          bad = middle;
+        }
+      }
+      return along(good);
+    }
+    good = t;
+  }
+  return to;
+}
