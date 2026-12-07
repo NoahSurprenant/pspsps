@@ -141,4 +141,56 @@ public sealed class RoomOverlayTests
 
         Assert.That(RoomOverlays.Problems(crowded, [Overlay() with { Look = "winter" }]), Is.Empty);
     }
+
+    [Test]
+    public void AnOverlay_MayRenameItsRoomWhileItIsOn_AndTheRoomHasItsOwnNameOtherwise()
+    {
+        var frozen = Overlay() with { RoomName = "Ice Rink" };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomOverlays.Apply(Square, [frozen], On(2026, 12, 20)).Name, Is.EqualTo("Ice Rink"));
+            Assert.That(RoomOverlays.Apply(Square, [frozen], On(2026, 7, 1)).Name, Is.EqualTo(Square.Name));
+            Assert.That(RoomOverlays.Apply(Square, [Overlay() with { Adds = [] }], On(2026, 12, 20)).Name, Is.EqualTo(Square.Name), "an overlay with no name of its own for the room");
+            Assert.That(RoomOverlays.Problems(Square, [frozen]), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void AnOverlaysRoomName_IsKeptInTheDatabaseEntry()
+    {
+        var frozen = Overlay() with { RoomName = "Ice Rink" };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomOverlayEntry.Of(frozen).ToOverlay().RoomName, Is.EqualTo("Ice Rink"));
+            Assert.That(RoomOverlayEntry.Of(Overlay()).ToOverlay().RoomName, Is.Null);
+        });
+    }
+
+    [TestCase("  ")]
+    [TestCase("A name for a room that goes on and on, far past forty letters")]
+    public void AnOverlaysRoomName_ThatIsBlankOrTooLong_IsAProblem(string name) =>
+        Assert.That(
+            RoomOverlays.Problems(Square, [Overlay() with { RoomName = name }]),
+            Has.Some.EqualTo($"{Square.Id}/winter: renames the room to nothing, or to more than {RoomOverlay.MaxRoomName} letters"));
+
+    [Test]
+    public void APlaceOnTheMapNamedByItsRoom_IsCalledWhatTheRoomIsCalledNow_AndAnyOtherKeepsItsOwnName()
+    {
+        var rink = new MapPlace("ice-rink", "Soccer Pitch", "games", "rink", 0, 0, "ice-rink", "A pitch.") { NamedByRoom = true };
+        var point = new MapPlace("lighthouse", "Lighthouse Point", "places", "lighthouse", 0, 0, "beach", "A light.");
+        RoomDefinition[] rooms = [new("ice-rink", "Ice Rink", 10, 10, new Position(0, 0), 5), new("beach", "Beach", 10, 10, new Position(0, 0), 5)];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rink.NameAmong(rooms), Is.EqualTo("Ice Rink"));
+            Assert.That(rink.NameAmong([]), Is.EqualTo("Soccer Pitch"), "its room is not open: its own name");
+            Assert.That(point.NameAmong(rooms), Is.EqualTo("Lighthouse Point"));
+        });
+    }
+
+    [Test]
+    public void TheIslandsRink_IsNamedByItsRoom_SoTheMapSaysWhatSeasonItIs() =>
+        Assert.That(IslandMap.Places.Single(place => place.Room == "ice-rink").NamedByRoom, Is.True);
 }

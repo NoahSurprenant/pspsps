@@ -901,6 +901,21 @@ public sealed class ContentDraftsTests
     }
 
     [Test]
+    public void TheSoccerPitch_IsCalledTheIceRink_WhileItIsFrozen()
+    {
+        var pitch = Content.RoomList.Single(room => room.Id == "ice-rink").Layout.ToDefinition("ice-rink");
+        var frozen = Content.OverlayList.Single(overlay => overlay.RoomId == "ice-rink");
+        var january = new DateTimeOffset(2027, 1, 15, 12, 0, 0, TimeSpan.Zero);
+        var july = new DateTimeOffset(2027, 7, 15, 12, 0, 0, TimeSpan.Zero);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomOverlays.Apply(pitch, [frozen], january).Name, Is.EqualTo("Ice Rink"));
+            Assert.That(RoomOverlays.Apply(pitch, [frozen], july).Name, Is.EqualTo("Soccer Pitch"));
+        });
+    }
+
+    [Test]
     public void ScratchingPeaks_IsAMountainside_AndEveryOneOfItsNewKindsHasADesign()
     {
         var peaks = Content.RoomList.Single(room => room.Id == "scratching-peaks").Layout;
