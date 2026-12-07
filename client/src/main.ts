@@ -26,7 +26,7 @@ import {
 } from "./home";
 import type { FriendAction } from "./friends";
 import type { OwnCardRename } from "./rename";
-import { describeCat, shopMessage, showsOutfit, type ShopAction } from "./shop";
+import { describeCat, shopMessage, showsOutfit, tryOn, type ShopAction } from "./shop";
 import { Notices, doneMessage, inForce, mutedToast, type ModerationRequest, type Sanction } from "./moderation";
 import { Mutes, muteMessage, reportRequest, reportSentMessage, type ReportDraft, type SafetyAction } from "./safety";
 import { pageTitle } from "./title";
@@ -1345,7 +1345,12 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
   }
   const act = (action: ShopAction, itemId: string) => void shopAction(action, itemId, shop);
   if (sheet === "catalogue") {
-    overlay.showCatalogue(shop, act);
+    // Each hat, collar and fur is pictured on the player's own cat.
+    const name = me?.displayName ?? "Your cat";
+    overlay.showCatalogue(shop, act, (item) => {
+      const outfit = tryOn(shop, item);
+      return outfit && pictureOf(name, outfit, item.kind === "Hat" ? item.name : undefined, item.kind === "Collar" ? item.name : undefined);
+    });
     return;
   }
   const outfit: Outfit = { fur: shop.furColor, hat: shop.hat, collar: shop.collar };

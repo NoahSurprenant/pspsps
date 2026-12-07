@@ -31,7 +31,7 @@ import { maxDisplayNameLength, type OwnCardRename } from "./rename";
 import { pageTitle } from "./title";
 import type {
   DoorView, PropView, Emote, FurColor, Friend, FurnitureView, HomeVisitors, MutedView, Player, PlayerCard, RoomSnapshot, Shop,
-  WorldSummary,
+  WorldSummary, ShopItem,
 } from "./types";
 
 /** A message for the player on a panel; an error shows in red. */
@@ -672,12 +672,12 @@ export class Overlay {
    * furs and furniture, each with its price and Buy (disabled, with the coins still needed, when the player can't afford
    * it); what they have already says so. `act` runs a button's change.
    */
-  showCatalogue(shop: Shop, act: (action: ShopAction, itemId: string) => void): void {
+  showCatalogue(shop: Shop, act: (action: ShopAction, itemId: string) => void, picture?: (item: ShopItem) => CatPicture | undefined): void {
     this.openDialog({ kind: "catalogue" }, "catalogue",
       openingHeading("Catalogue"),
-      el("p", { className: "catalogue-blurb", text: "Hats, collars, coats and things for your home." }),
+      el("p", { className: "catalogue-blurb", text: "Hats, collars, furs and things for your home. Each picture is your cat with it on." }),
       el("p", { className: "purse", text: `You have ${coinText(shop.coins)}` }),
-      ...sectionsOf(catalogueSections(shop), act),
+      ...sectionsOf(catalogueSections(shop), act, picture),
     );
   }
 
@@ -849,11 +849,16 @@ export class Overlay {
 }
 
 /** One item in the shop: a fur's colour, its name, its price or whether it's worn, and its button. */
-function shopItem(row: ShopRow, act: (action: ShopAction, itemId: string) => void): HTMLElement {
+function shopItem(row: ShopRow, act: (action: ShopAction, itemId: string) => void, picture?: CatPicture): HTMLElement {
   const { item } = row;
   const status = el("span", { className: "item-status", id: `item-${item.id}`, text: row.reason ? `${row.status} · ${row.reason}` : row.status });
   const children: Node[] = [];
-  if (item.furColor) {
+  if (picture) {
+    // The player's cat with the item on: what it is, and how it would look, before buying.
+    const worn = portrait(picture);
+    worn.classList.add("item-picture");
+    children.push(worn);
+  } else if (item.furColor) {
     children.push(swatchOf(item.furColor));
   }
   children.push(el("span", { className: "item-name", text: item.name }), status);
@@ -954,10 +959,12 @@ function openingHeading(text: string): HTMLElement {
 }
 
 /** The parts of the catalogue or the wardrobe: each one's title, and its items. */
-function sectionsOf(sections: ShopSection[], act: (action: ShopAction, itemId: string) => void): HTMLElement[] {
+function sectionsOf(
+  sections: ShopSection[], act: (action: ShopAction, itemId: string) => void, picture?: (item: ShopItem) => CatPicture | undefined,
+): HTMLElement[] {
   return sections.flatMap((section) => [
     el("h3", { text: section.title }),
-    el("ul", { className: "shop-list" }, ...section.rows.map((row) => shopItem(row, act))),
+    el("ul", { className: "shop-list" }, ...section.rows.map((row) => shopItem(row, act, picture?.(row.item)))),
   ]);
 }
 

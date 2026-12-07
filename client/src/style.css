@@ -855,6 +855,12 @@ button:disabled {
   background: #fffdf7;
 }
 
+/* The player's cat with the item on, at the head of its row. */
+.shop-item .item-picture {
+  flex: 0 0 auto;
+  width: 4rem;
+}
+
 /* A card's Mute and Report: quieter than the friend buttons above them. */
 .sheet .actions.safety button {
   font-weight: normal;

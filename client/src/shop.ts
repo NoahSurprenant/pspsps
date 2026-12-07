@@ -1,5 +1,5 @@
 import { countOf } from "./home";
-import type { ItemKind, OutfitView, PlayerCard, Shop, ShopItem } from "./types";
+import type { FurColor, ItemKind, OutfitView, PlayerCard, Shop, ShopItem } from "./types";
 
 /** What a catalogue or wardrobe button does (the hub's Buy, Wear and TakeOff). */
 export type ShopAction = "buy" | "wear" | "takeOff";
@@ -27,6 +27,20 @@ export interface ShopSection {
   kind: ItemKind;
   title: string;
   rows: ShopRow[];
+}
+
+/**
+ * The player's cat as it would look with <item> on: the catalogue's picture of a hat, a collar or a fur, which is also
+ * how a cat tries one on before buying. Furniture is not worn: no picture of a cat.
+ */
+export function tryOn(shop: Shop, item: ShopItem): { fur: FurColor; hat: string | null; collar: string | null } | undefined {
+  const worn = { fur: shop.furColor, hat: shop.hat, collar: shop.collar };
+  switch (item.kind) {
+    case "Hat": return { ...worn, hat: item.id };
+    case "Collar": return { ...worn, collar: item.id };
+    case "Fur": return item.furColor ? { ...worn, fur: item.furColor } : undefined;
+    default: return undefined;
+  }
 }
 
 /** The parts, in this order. */
