@@ -240,12 +240,13 @@ public sealed record PropView(
     [property: Id(1)] double X,
     [property: Id(2)] double Z,
     [property: Id(3)] double Radius,
-    [property: Id(4)] double Facing)
+    [property: Id(4)] double Facing,
+    [property: Id(5)] double Block = 0)
 {
     public static PropView From(Prop prop)
     {
         ArgumentNullException.ThrowIfNull(prop);
-        return new PropView(prop.Kind, prop.Spot.X, prop.Spot.Z, prop.Radius, prop.Facing);
+        return new PropView(prop.Kind, prop.Spot.X, prop.Spot.Z, prop.Radius, prop.Facing, prop.Block);
     }
 }
 

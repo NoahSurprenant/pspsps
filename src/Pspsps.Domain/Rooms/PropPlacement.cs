@@ -73,6 +73,11 @@ public static class PropPlacement
             problems.Add(new(PropProblemKind.NoSize, "has no size"));
         }
 
+        if (!double.IsFinite(prop.Block) || prop.Block < 0 || prop.Block > prop.Radius)
+        {
+            problems.Add(new(PropProblemKind.NoSize, "blocks cats further out than it is drawn"));
+        }
+
         if (Math.Abs(prop.Spot.X) + prop.Radius > room.Width / 2 || Math.Abs(prop.Spot.Z) + prop.Radius > room.Depth / 2)
         {
             problems.Add(new(PropProblemKind.OffFloor, "is partly off the floor"));

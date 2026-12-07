@@ -255,6 +255,8 @@ export interface PropView {
   z: number;
   radius: number;
   facing: number;
+  /** The radius round it, in metres, no cat may stand inside; missing or 0 when cats walk through it. */
+  block?: number;
 }
 
 export interface PondView {

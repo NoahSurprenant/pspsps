@@ -3,8 +3,9 @@ namespace Pspsps.Domain.Rooms;
 /// <summary>
 /// Where in a room a cat may stand. A room's floor is its rectangle; a room with <see cref="RoomDefinition.Walkable"/>
 /// outlines keeps only the ground inside one of them (a beach's sand and not its sea), and
-/// <see cref="RoomDefinition.Blocked"/> outlines take ground away again (a wall, a rock, a pond). Outlines are polygons
-/// in metres from the room's middle; a spot on an outline's edge counts as inside it.
+/// <see cref="RoomDefinition.Blocked"/> outlines take ground away again (a wall, a rock, a pond), as does the circle
+/// round each prop that has a <see cref="Prop.Block"/>. Outlines are polygons in metres from the room's middle; a spot
+/// on an outline's edge counts as inside it, and a cat may stand right against a blocked outline or prop.
 /// </summary>
 public static class RoomFloor
 {
@@ -20,7 +21,7 @@ public static class RoomFloor
     public static bool IsShaped(RoomDefinition room)
     {
         ArgumentNullException.ThrowIfNull(room);
-        return room.Walkable.Count > 0 || room.Blocked.Count > 0;
+        return room.Walkable.Count > 0 || room.Blocked.Count > 0 || room.Props.Any(prop => prop.Block > 0);
     }
 
     /// <summary>Whether a cat may stand at <paramref name="local"/>, a spot in metres from the room's middle.</summary>
@@ -37,7 +38,8 @@ public static class RoomFloor
             return false;
         }
 
-        return !room.Blocked.Any(outline => StrictlyInside(outline, local));
+        return !room.Blocked.Any(outline => StrictlyInside(outline, local))
+            && !room.Props.Any(prop => prop.Block > 0 && local.DistanceTo(prop.Spot) < prop.Block - Tolerance);
     }
 
     /// <summary>Whether <paramref name="spot"/> is in the polygon <paramref name="outline"/>, its edge included.</summary>

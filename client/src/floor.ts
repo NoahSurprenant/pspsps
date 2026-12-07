@@ -1,5 +1,6 @@
 // Where in a room a cat may stand, as the server rules it (RoomFloor): the room's rectangle, narrowed to the ground
-// inside its walkable outlines when it has any, less what its blocked outlines take away. An outline's edge is ground.
+// inside its walkable outlines when it has any, less what its blocked outlines and the props with a block take away.
+// An outline's edge is ground.
 import type { OutlineView } from "./types";
 
 type Spot = { x: number; z: number };
@@ -11,6 +12,20 @@ export interface Shaped {
   depth: number;
   walkable?: OutlineView[] | null;
   blocked?: OutlineView[] | null;
+  /** Its props, in metres from its middle: those with a block stand in a cat's way. */
+  props?: readonly Solid[];
+  /** A placed chunk keeps its props as its room has them here, its own having moved to world metres. */
+  local?: { props: readonly Solid[] };
+}
+
+interface Solid {
+  x: number;
+  z: number;
+  block?: number;
+}
+
+function solids(room: Shaped): readonly Solid[] {
+  return (room.local?.props ?? room.props ?? []).filter((prop) => (prop.block ?? 0) > 0);
 }
 
 const near = 1e-7;
@@ -43,7 +58,7 @@ export function inOutline(outline: OutlineView, spot: Spot, edge = true): boolea
 
 /** Whether the room narrows its rectangle at all. */
 export function isShaped(room: Shaped): boolean {
-  return Boolean(room.walkable?.length || room.blocked?.length);
+  return Boolean(room.walkable?.length || room.blocked?.length || solids(room).length);
 }
 
 /** Whether a cat may stand at a spot (in the same metres as the room's middle: world metres for a placed chunk). */
@@ -51,5 +66,6 @@ export function walks(room: Shaped, spot: Spot): boolean {
   const local = { x: spot.x - room.x, z: spot.z - room.z };
   if (Math.abs(local.x) > room.width / 2 + 1e-9 || Math.abs(local.z) > room.depth / 2 + 1e-9) return false;
   if (room.walkable?.length && !room.walkable.some((outline) => inOutline(outline, local))) return false;
-  return !(room.blocked ?? []).some((outline) => inOutline(outline, local, false));
+  if ((room.blocked ?? []).some((outline) => inOutline(outline, local, false))) return false;
+  return !solids(room).some((prop) => Math.hypot(local.x - prop.x, local.z - prop.z) < (prop.block ?? 0) - 1e-9);
 }

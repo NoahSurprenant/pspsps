@@ -90,6 +90,40 @@ public sealed class RoomFloorTests
     }
 
     [Test]
+    public void APropWithABlock_KeepsCatsOutOfItsCircle_AndOneWithoutLetsThemThrough()
+    {
+        var yard = new RoomDefinition("yard", "Yard", 20, 20, new Position(-8, 0), 10)
+        {
+            Props = [new Prop(PropKinds.Tree, new Position(0, 0), 2, Block: 0.5), new Prop(PropKinds.FlowerBed, new Position(5, 0), 1)],
+        };
+        bool Walks(Position spot) => RoomFloor.Walks(yard, spot);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.IsShaped(yard), Is.True);
+            Assert.That(Walks(new Position(0.2, 0)), Is.False, "at the trunk");
+            Assert.That(Walks(new Position(0.5, 0)), Is.True, "against the trunk");
+            Assert.That(Walks(new Position(1.5, 0)), Is.True, "under the branches");
+            Assert.That(Walks(new Position(5, 0)), Is.True, "on the flower bed");
+            Assert.That(RoomFloor.WalkToward(Walks, new Position(-8, 0), new Position(8, 0)).X, Is.EqualTo(-0.5).Within(1e-4), "up to the trunk");
+            Assert.That(RoomFloor.IsShaped(yard with { Props = [new Prop(PropKinds.FlowerBed, new Position(5, 0), 1)] }), Is.False);
+        });
+    }
+
+    [TestCase(-0.1)]
+    [TestCase(2.5)]
+    [TestCase(double.NaN)]
+    public void APropThatBlocksFurtherThanItIsDrawn_OrLessThanNothing_IsAProblem(double block)
+    {
+        var yard = new RoomDefinition("yard", "Yard", 20, 20, new Position(-8, 0), 10);
+        var tree = new Prop(PropKinds.Tree, new Position(0, 0), 2, Block: block);
+
+        Assert.That(
+            PropPlacement.CheckerFor(yard)(tree, []).Select(problem => problem.Says),
+            Has.Some.EqualTo("blocks cats further out than it is drawn"));
+    }
+
+    [Test]
     public void AWalk_StopsAtTheWaterline()
     {
         var beach = Beach();

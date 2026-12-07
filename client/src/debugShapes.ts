@@ -77,6 +77,7 @@ export function roomShapes(
     ...chunks.flatMap((chunk) => (chunk.pond ? [circle("pond", chunk.pond, chunk.pond.radius, up(chunk.pond))] : [])),
     ...doors.map((door) => circle("door", door, door.radius, up(door))),
     ...props.map((prop) => circle(activityName(prop) || prop.kind === "catalogue-stand" ? "tap" : "prop", prop, prop.radius, up(prop))),
+    ...props.filter((prop) => (prop.block ?? 0) > 0).map((prop) => circle("block", prop, prop.block ?? 0, up(prop))),
     ...cats.map((cat) => circle("cat", cat, catRadius, up(cat))),
   ];
 }

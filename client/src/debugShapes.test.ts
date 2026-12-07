@@ -49,6 +49,14 @@ describe("a room with outlines", () => {
     expect(floors[0]?.points[0]).toEqual([90, expect.any(Number), 45]);
     expect(shapes.filter((s) => s.kind === "block")).toHaveLength(1);
   });
+
+  it("rings a prop that blocks, inside its footprint", () => {
+    const wall = { kind: "plant", x: 104, z: 50, radius: 1.5, facing: 0, block: 1 };
+    const shapes = roomShapes([chunk], [wall], [], []);
+    const ring = shapes.find((s) => s.kind === "block");
+    expect(shapes.filter((s) => s.kind === "prop")).toHaveLength(1);
+    expect(Math.hypot((ring?.points[0]?.[0] ?? 0) - 104, (ring?.points[0]?.[2] ?? 0) - 50)).toBeCloseTo(1);
+  });
 });
 
 describe("drawing them", () => {
