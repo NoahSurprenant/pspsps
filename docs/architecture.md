@@ -187,7 +187,7 @@ player's tabs (`FriendsChanged`, through SignalR's user = player ID).
 ## Shop
 
 The shop is a place: the Cat Shop, a room of the catalogue (`RoomCatalog.ShopId`) whose door is one of the shopfronts in
-Town Square's back wall. It sells (`ShopCatalog`) hats, collars, fur colours and furniture for coins, which come from
+Town Square's back wall. It sells (`ShopCatalog`) hats, collars, patterned furs and furniture for coins (every cat has the plain furs: `ShopCatalog.IsPlainFur`), which come from
 fishing. Buying and wearing are rules of the `Player` aggregate: a player buys, from the room their cat is in, what they
 can afford and don't have yet (`Buy`), and has it from then on (`player_items`); every cat also owns the coat it was born
 with. Only a room with the catalogue in it sells (`RoomDefinition.HasCatalogue`: a `PropKinds.CatalogueStand` among its

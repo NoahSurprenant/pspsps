@@ -159,13 +159,13 @@ public sealed class ShopTests
         var player = WithCoins(1000);
 
         var hat = Assert.Throws<DomainException>(() => player.Wear("crown"));
-        var fur = Assert.Throws<DomainException>(() => player.Wear("fur-black"));
+        var fur = Assert.Throws<DomainException>(() => player.Wear("fur-calico"));
         var nothing = Assert.Throws<DomainException>(() => player.Wear("cape"));
 
         Assert.Multiple(() =>
         {
             Assert.That(hat?.Message, Is.EqualTo("Buy the Crown first."));
-            Assert.That(fur?.Message, Is.EqualTo("Buy the Black fur first."));
+            Assert.That(fur?.Message, Is.EqualTo("Buy the Calico fur first."));
             Assert.That(nothing?.Message, Is.EqualTo("That isn't in the shop."));
             Assert.That(player.Hat, Is.Null);
             Assert.That(player.FurColor, Is.EqualTo(FurColor.Grey));
@@ -323,6 +323,48 @@ public sealed class ShopTests
             Assert.That(() => player.Buy("plant", Home.Layout, Now), Throws.TypeOf<DomainException>().With.Message.EqualTo(Player.BuyInTheShop));
             Assert.That(() => player.Buy("plant", null, Now), Throws.TypeOf<DomainException>().With.Message.EqualTo(Player.BuyInTheShop));
             Assert.That(player.Coins, Is.EqualTo(100));
+        });
+    }
+
+    [Test]
+    public void EveryCatHasThePlainFurs_AndChangesToOneWithoutBuyingIt()
+    {
+        // A new cat, with no coins at all.
+        var player = Player.CreateGuest("Whiskers", FurColor.Grey, Now);
+
+        player.Wear("fur-black");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(player.FurColor, Is.EqualTo(FurColor.Black));
+            Assert.That(new[] { "fur-orange", "fur-black", "fur-white", "fur-grey", "fur-cream", "fur-brown" }.Count(player.Owns), Is.EqualTo(6));
+            Assert.That(player.Owns("fur-calico"), Is.False, "a patterned coat is still bought");
+            Assert.That(player.Owns("fur-tuxedo"), Is.False);
+            Assert.That(player.CountOf("fur-white"), Is.EqualTo(1));
+            Assert.That(player.Coins, Is.Zero);
+        });
+    }
+
+    [Test]
+    public void ThePlainFurs_AreTheSixOneColourCoats_AndNoOther()
+    {
+        // Named, not worked out from a price: a coat added at the plain price would be every cat's without anyone deciding so.
+        Assert.That(
+            ShopCatalog.All.Where(item => ShopCatalog.IsPlainFur(item.Id)).Select(item => item.Id),
+            Is.EquivalentTo(new[] { "fur-orange", "fur-black", "fur-white", "fur-grey", "fur-cream", "fur-brown" }));
+    }
+
+    [Test]
+    public void Buy_RefusesAPlainFur_SinceEveryCatHasItAlready()
+    {
+        var player = WithCoins(500);
+
+        var plain = Assert.Throws<DomainException>(() => player.Buy("fur-black", InTheShop, Now));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plain?.Message, Is.EqualTo("You already have the Black fur."));
+            Assert.That(player.Coins, Is.EqualTo(500));
         });
     }
 

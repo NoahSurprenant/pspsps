@@ -1,4 +1,5 @@
 using Pspsps.Domain.Players;
+using Pspsps.Domain.Shop;
 
 namespace Pspsps.Application.Shop;
 
@@ -19,7 +20,10 @@ public sealed record Wardrobe(
         return new Wardrobe(
             player.Id,
             player.Coins,
-            player.Items.ToDictionary(i => i.ItemId, i => i.Count),
+            // What the cat has of its own, and the plain coats every cat has.
+            player.Items.Select(owned => owned.ItemId)
+                .Union(ShopCatalog.All.Where(item => ShopCatalog.IsPlainFur(item.Id)).Select(item => item.Id))
+                .ToDictionary(id => id, player.CountOf),
             player.FurColor,
             player.Hat,
             player.Collar,

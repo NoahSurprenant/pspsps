@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  catalogueRow, catalogueSections, describeCat, hasMoreToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wornNames, wardrobeSections,
+  catalogueRow, catalogueSections, describeCat, hasBoughtToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wornNames, wardrobeSections,
   wearingLine,
 } from "./shop";
 import type { Shop, ShopItem } from "./types";
@@ -70,13 +70,6 @@ describe("wardrobeSections", () => {
       ["Collars", ["red-collar"]],
       ["Fur", ["fur-grey"]],
     ]);
-  });
-
-  it("says whether the player has anything to wear besides the coat on its cat", () => {
-    expect(hasMoreToWear(shop)).toBe(true);
-    expect(hasMoreToWear({ ...shop, owned: ["fur-grey"] })).toBe(false);
-    // A hat worn is something besides the coat: the card shows it, to take off, and no hint to go shopping.
-    expect(hasMoreToWear({ ...shop, owned: ["fur-grey", "party-hat"], hat: "party-hat" })).toBe(true);
   });
 });
 
@@ -186,5 +179,13 @@ describe("wornNames", () => {
     expect(wornNames(shop, { hat: "crown", collar: "red-collar" })).toEqual({ hat: "Crown", collar: "Red collar" });
     expect(wornNames(shop, { hat: null, collar: null })).toEqual({ hat: undefined, collar: undefined });
     expect(wornNames(shop, { hat: "no-such-hat", collar: null })).toEqual({ hat: undefined, collar: undefined });
+  });
+});
+
+describe("hasBoughtToWear", () => {
+  it("is about hats and collars: every cat has the plain furs, so furs alone leave the card pointing at the shop", () => {
+    expect(hasBoughtToWear({ ...shop, owned: ["fur-grey", "fur-black"] })).toBe(false);
+    expect(hasBoughtToWear(shop)).toBe(true);
+    expect(hasBoughtToWear({ ...shop, owned: ["fur-grey", "party-hat"] })).toBe(true);
   });
 });

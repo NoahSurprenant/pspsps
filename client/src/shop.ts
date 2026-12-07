@@ -138,11 +138,11 @@ export function wardrobeSections(shop: Shop): ShopSection[] {
 }
 
 /**
- * Whether the player has anything to wear besides the coat on their cat now: a hat or collar (worn, to take off, or not,
- * to put on), or another coat. With nothing, their card says where things are sold.
+ * Whether the player has a hat or a collar. Every cat has the plain furs to change between, so furs alone say nothing
+ * of having been to the shop: until there is a hat or a collar, the card says where they are sold.
  */
-export function hasMoreToWear(shop: Shop): boolean {
-  return wardrobeSections(shop).some((section) => section.rows.some((row) => row.button));
+export function hasBoughtToWear(shop: Shop): boolean {
+  return shop.items.some((item) => (item.kind === "Hat" || item.kind === "Collar") && shop.owned.includes(item.id));
 }
 
 /** What a button did, said to the player. */
