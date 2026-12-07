@@ -2,7 +2,8 @@ namespace Pspsps.Domain.Rooms;
 
 /// <summary>
 /// The ball (or, on the ice, the puck) a pitch's cats kick about, in world metres. A cat's step kicks it when the step
-/// passes close behind it; it then rolls on, slowing at the surface's rate, and bounces off the boards.
+/// passes close behind it; it then rolls on, slowing at the surface's rate, and bounces off the boards. Into the net at
+/// either end is a goal: it is counted for that end, and the ball goes back to where it started, at rest.
 /// </summary>
 public sealed class PitchBall(Position centre, double halfWidth, double halfDepth, bool onIce, Position start)
 {
@@ -18,7 +19,16 @@ public sealed class PitchBall(Position centre, double halfWidth, double halfDept
     /// <summary>What a board gives back of a bounce.</summary>
     public const double Bounce = 0.7;
 
+    /// <summary>How far either side of the pitch's middle line a net's mouth reaches, in metres: the nets are 2.1 m wide.</summary>
+    public const double GoalHalfWidth = 1.05;
+
     private const double RestBelow = 0.05;
+
+    /// <summary>The goals scored in the net at the west end, since the pitch woke.</summary>
+    public int WestGoals { get; private set; }
+
+    /// <summary>The goals scored in the net at the east end, since the pitch woke.</summary>
+    public int EastGoals { get; private set; }
 
     public Position Position { get; private set; } = start;
 
@@ -57,6 +67,22 @@ public sealed class PitchBall(Position centre, double halfWidth, double halfDept
         return true;
     }
 
+    private void Score(bool west)
+    {
+        if (west)
+        {
+            WestGoals++;
+        }
+        else
+        {
+            EastGoals++;
+        }
+
+        Position = start;
+        VelocityX = 0;
+        VelocityZ = 0;
+    }
+
     /// <summary>Lets <paramref name="seconds"/> go by: it rolls, bounces off the boards, and slows.</summary>
     public void Step(double seconds)
     {
@@ -69,6 +95,12 @@ public sealed class PitchBall(Position centre, double halfWidth, double halfDept
         var z = Position.Z + (VelocityZ * seconds);
         var vx = VelocityX;
         var vz = VelocityZ;
+        if (Math.Abs(x - centre.X) > halfWidth && Math.Abs(z - centre.Z) <= GoalHalfWidth)
+        {
+            Score(x < centre.X);
+            return;
+        }
+
         if (Math.Abs(x - centre.X) > halfWidth)
         {
             x = centre.X + (Math.Sign(x - centre.X) * halfWidth);

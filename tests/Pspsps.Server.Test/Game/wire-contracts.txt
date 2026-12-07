@@ -333,3 +333,5 @@ type OutlineView 0: IReadOnlyList<PointView> Corners
 type PointView 0: Double X
 type PointView 1: Double Z
 type PropView 5: Double Block
+type BallView 5: Int32 WestGoals
+type BallView 6: Int32 EastGoals

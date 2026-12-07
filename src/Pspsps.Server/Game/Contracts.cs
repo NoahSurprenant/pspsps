@@ -250,19 +250,24 @@ public sealed record PropView(
     }
 }
 
-/// <summary>The pitch's ball (or puck: Kind) in world metres (X, Z), and how fast it is rolling (VelocityX, VelocityZ, metres a second).</summary>
+/// <summary>
+/// The pitch's ball (or puck: Kind) in world metres (X, Z), how fast it is rolling (VelocityX, VelocityZ, metres a
+/// second), and the goals scored so far in the net at each end.
+/// </summary>
 [GenerateSerializer, Immutable]
 public sealed record BallView(
     [property: Id(0)] string Kind,
     [property: Id(1)] double X,
     [property: Id(2)] double Z,
     [property: Id(3)] double VelocityX,
-    [property: Id(4)] double VelocityZ)
+    [property: Id(4)] double VelocityZ,
+    [property: Id(5)] int WestGoals = 0,
+    [property: Id(6)] int EastGoals = 0)
 {
     public static BallView From(string kind, PitchBall ball)
     {
         ArgumentNullException.ThrowIfNull(ball);
-        return new BallView(kind, ball.Position.X, ball.Position.Z, ball.VelocityX, ball.VelocityZ);
+        return new BallView(kind, ball.Position.X, ball.Position.Z, ball.VelocityX, ball.VelocityZ, ball.WestGoals, ball.EastGoals);
     }
 }
 

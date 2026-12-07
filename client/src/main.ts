@@ -34,9 +34,11 @@ import { WalkKeys } from "./walkKeys";
 import { FRAME_RATE_KEY, maxFps, savedFrameRate, type FrameRate } from "./frameLimit";
 import { stepInRoom } from "./walking";
 import { exitsOf, nearestPond, place, stepInWorld, walkStop, worldDoors } from "./overworld";
+import { goalLine } from "./pitch";
 import type {
   DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop,
   FurColor,
+  BallView,
 } from "./types";
 
 // First, so the errors of everything after are reported (when telemetry is on: docs/telemetry.md).
@@ -153,6 +155,8 @@ const walkKeys = new WalkKeys(
 );
 // Room events that arrive while the next room loads, for it once its snapshot shows.
 const loading = new PendingEvents<(room: Room) => void>();
+// The pitch's ball as last told, to know a goal when the score changes.
+let lastBall: BallView | undefined;
 // Whom the player has muted: their chat lines and bubbles never show here.
 const mutes = new Mutes();
 
@@ -222,7 +226,15 @@ const connection = new GameConnection({
     here.leave(playerId);
     scene?.remove(playerId);
   }),
-  ballMoved: (ball) => onRoom(() => scene?.moveBall(ball)),
+  ballMoved: (ball) => onRoom((here) => {
+    // A goal is told to everyone on the pitch, with the score; the ball is back in the middle.
+    const line = goalLine(lastBall ?? here.snapshot.ball ?? undefined, ball);
+    lastBall = ball;
+    if (line) {
+      overlay.toast(line);
+    }
+    scene?.moveBall(ball);
+  }),
   catMoved: (playerId, x, z) => onRoom((here) => {
     if (here.move(playerId, x, z)) {
       scene?.walk(playerId, x, z);

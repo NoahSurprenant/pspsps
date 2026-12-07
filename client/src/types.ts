@@ -151,6 +151,9 @@ export interface BallView {
   z: number;
   velocityX: number;
   velocityZ: number;
+  /** The goals scored so far in the net at the west end and at the east end; missing from an older server. */
+  westGoals?: number;
+  eastGoals?: number;
 }
 
 /** One outdoor room of the open world (Contracts.cs, ChunkView): its middle in world metres, and the rest in metres from it. */
