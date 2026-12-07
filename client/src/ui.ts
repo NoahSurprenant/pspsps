@@ -855,9 +855,7 @@ function shopItem(row: ShopRow, act: (action: ShopAction, itemId: string) => voi
   const children: Node[] = [];
   if (picture) {
     // The player's cat with the item on: what it is, and how it would look, before buying.
-    const worn = portrait(picture);
-    worn.classList.add("item-picture");
-    children.push(worn);
+    children.push(portrait(picture, "item-picture", 64));
   } else if (item.furColor) {
     children.push(swatchOf(item.furColor));
   }
@@ -972,10 +970,10 @@ function sectionsOf(
  * A picture of the cat on its card, described for a screen reader; shown once it is taken (a picture already taken
  * shows at once, so a card brought up to date doesn't flicker).
  */
-function portrait(picture: CatPicture): HTMLElement {
+function portrait(picture: CatPicture, className = "portrait", size = 160): HTMLElement {
   const image = el("img");
   image.alt = picture.description;
-  image.width = image.height = 160;
+  image.width = image.height = size;
   const { src } = picture;
   if (typeof src === "string") {
     image.src = src;
@@ -984,7 +982,7 @@ function portrait(picture: CatPicture): HTMLElement {
       image.src = url;
     }).catch((error: unknown) => console.warn("A cat's picture couldn't be taken", error));
   }
-  return el("figure", { className: "portrait" }, image);
+  return el("figure", { className }, image);
 }
 
 /**

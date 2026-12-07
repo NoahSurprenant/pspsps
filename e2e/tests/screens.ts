@@ -144,6 +144,9 @@ export const SCREENS: Screen[] = [
       expect(await catalogue.evaluate((dialog) => dialog.scrollTop)).toBe(0);
       await expect(catalogue.getByRole("button", { name: "Buy the Party hat for 30 coins" })).toBeDisabled();
       await expect(catalogue.getByText("Your fur now")).toBeVisible();
+      // Each thing to wear is pictured on the player's own cat: the pictures are taken one after another.
+      await expect(catalogue.locator(".item-picture img[src]").first()).toBeVisible({ timeout: 20_000 });
+      await expect(catalogue.getByRole("img", { name: /wearing a Party hat/i })).toHaveCount(1);
     },
   },
   {
