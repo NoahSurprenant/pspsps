@@ -807,14 +807,22 @@ public sealed class ContentDraftsTests
         });
     }
 
-    // A spot of water and a spot of ground in each room by the sea, in metres from the room's middle.
+    // In each traced room, a spot where no cat should stand (water, the lighthouse, the mountainside off its tracks, a
+    // stream, a pond, behind a fence) and a spot where one should, in metres from the room's middle.
     [TestCase("cove", 6, -4, -3, 0)]
     [TestCase("cove", 10, 0, 5, 1)]
     [TestCase("dock", -2, -8, 1, 3)]
     [TestCase("dock", 6, -9, -12, -9)]
     [TestCase("beach", 0, -8, -3.5, 3.4)]
     [TestCase("beach", -16, 10, -15.5, 7.5)]
-    public void ARoomByTheSea_LetsACatOnItsGround_AndNotOnItsWaterOrInsideItsLighthouse(
+    [TestCase("beach", 0, 10, 4, 10)]
+    [TestCase("scratching-peaks", 0, -9, -5.9, -9)]
+    [TestCase("scratching-peaks", 16, 0, 0, 3.5)]
+    [TestCase("dojo-courtyard", -7.5, -4, 0, 2)]
+    [TestCase("forest", 2, 3.4, 0, 0)]
+    [TestCase("peakside-village", -10, 0, 0, 3)]
+    [TestCase("mine", 6, -6.5, 0, 0)]
+    public void ARoom_LetsACatOnItsGround_AndNotOnWaterAMountainsideOrBehindItsTrees(
         string roomId, double wetX, double wetZ, double dryX, double dryZ)
     {
         var room = Content.RoomList.Single(entry => entry.Id == roomId).Layout.ToDefinition(roomId);
