@@ -35,7 +35,8 @@ public sealed record OverlayWindow(DateTimeOffset Starts, DateTimeOffset Ends, b
 /// <summary>
 /// A change to a room for a while: a season's decorations, a party. While its <see cref="Window"/> is open the room has
 /// the <see cref="Adds"/> as well as its own props, lacks the <see cref="Removes"/> (found among the room's props by kind
-/// and spot), and, when there is a <see cref="Look"/>, is painted in that look instead of its own.
+/// and spot), and, when there is a <see cref="Look"/>, is painted in that look instead of its own; with a
+/// <see cref="RoomName"/>, the room is called that meanwhile (a pitch that is the Ice Rink while it is frozen).
 /// </summary>
 public sealed record RoomOverlay(string Id, string RoomId, string Name, OverlayWindow Window)
 {
@@ -45,6 +46,11 @@ public sealed record RoomOverlay(string Id, string RoomId, string Name, OverlayW
 
     /// <summary>The ID of a look the room is painted in meanwhile (for the browser to find); null for the room's own.</summary>
     public string? Look { get; init; }
+
+    /// <summary>What the room is called meanwhile, on its doors, its page and the map; null for its own name.</summary>
+    public string? RoomName { get; init; }
+
+    public const int MaxRoomName = 40;
 }
 
 public static class RoomOverlays
@@ -99,6 +105,11 @@ public static class RoomOverlays
                 problems.Add($"{name}: {window}");
             }
 
+            if (overlay.RoomName is { } called && (string.IsNullOrWhiteSpace(called) || called.Length > RoomOverlay.MaxRoomName))
+            {
+                problems.Add($"{name}: renames the room to nothing, or to more than {RoomOverlay.MaxRoomName} letters");
+            }
+
             problems.AddRange(overlay.Removes
                 .Where(gone => !room.Props.Any(prop => Same(prop, gone)))
                 .Select(gone => $"{name}: takes away a {gone.Kind} that the room has not at ({gone.Spot.X}, {gone.Spot.Z})"));
@@ -127,7 +138,12 @@ public static class RoomOverlays
             props.AddRange(overlay.Adds);
         }
 
-        return room with { Props = props, Look = overlays.Select(overlay => overlay.Look).LastOrDefault(look => look is not null) ?? room.Look };
+        return room with
+        {
+            Props = props,
+            Look = overlays.Select(overlay => overlay.Look).LastOrDefault(look => look is not null) ?? room.Look,
+            Name = overlays.Select(overlay => overlay.RoomName).LastOrDefault(called => called is not null) ?? room.Name,
+        };
     }
 
     private static bool Same(Prop a, Prop b) => a.Kind == b.Kind && a.Spot == b.Spot;

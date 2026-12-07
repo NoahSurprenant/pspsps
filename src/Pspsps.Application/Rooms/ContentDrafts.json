@@ -110126,7 +110126,8 @@
           "facing": 0
         }
       ],
-      "look": "frozen-rink"
+      "look": "frozen-rink",
+      "roomName": "Ice Rink"
     }
   ],
   "propDesigns": [

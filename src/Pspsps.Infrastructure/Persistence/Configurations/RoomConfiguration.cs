@@ -41,6 +41,7 @@ internal sealed class RoomOverlayConfiguration : IEntityTypeConfiguration<RoomOv
         builder.Property(o => o.Id).HasMaxLength(IdLength);
         builder.Property(o => o.Name).HasMaxLength(80);
         builder.Property(o => o.Look).HasMaxLength(32);
+        builder.Property(o => o.RoomName).HasMaxLength(RoomOverlay.MaxRoomName);
         builder.Property(o => o.Adds).HasColumnType("jsonb")
             .HasConversion(RoomJson.Converter<IReadOnlyList<Prop>>(), RoomJson.Comparer<IReadOnlyList<Prop>>());
         builder.Property(o => o.Removes).HasColumnType("jsonb")

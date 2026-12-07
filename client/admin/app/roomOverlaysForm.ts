@@ -31,6 +31,7 @@ import { RoomsApi } from "./roomsApi";
       <fieldset class="form">
         <legend>{{ shown.id }}</legend>
         <label>Name <input aria-label="Overlay name" [value]="shown.name" (input)="name($event)" /></label>
+        <label>Room's name meanwhile <input aria-label="What the room is called while the overlay is on (empty: its own name)" maxlength="40" [value]="shown.roomName ?? ''" (input)="roomName($event)" /></label>
         <label>From <input type="date" aria-label="Overlay starts" [value]="fields().start" (change)="dates('start', $event)" /></label>
         <label>Until <input type="date" aria-label="Overlay ends (this day is off)" [value]="fields().end" (change)="dates('end', $event)" /></label>
         <label><input type="checkbox" aria-label="Repeats every year" [checked]="fields().yearly" (change)="yearly($event)" /> Repeats every year</label>
@@ -99,6 +100,11 @@ export class RoomOverlaysForm {
 
   protected name(event: Event): void {
     this.update((overlay) => ({ ...overlay, name: (event.target as HTMLInputElement).value }));
+  }
+
+  protected roomName(event: Event): void {
+    const called = (event.target as HTMLInputElement).value.trim();
+    this.update((overlay) => ({ ...overlay, roomName: called === "" ? null : called }));
   }
 
   protected dates(which: "start" | "end", event: Event): void {
