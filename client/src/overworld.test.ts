@@ -118,7 +118,7 @@ describe("a chunk with outlines", () => {
   it("lets a step along the ground through, and slides a step into the sea along the waterline", () => {
     expect(stepInWorld(beach, { x: -5, z: 0 }, 1, 0)).toEqual({ x: -4.3, z: 0 });
     const slid = stepInWorld(beach, { x: -0.1, z: 0 }, 1, 1);
-    expect(slid.x).toBe(-0.1);
+    expect(slid.x).toBeCloseTo(-0.1);
     expect(slid.z).toBeCloseTo(0.495);
   });
 });

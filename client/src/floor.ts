@@ -42,7 +42,7 @@ export function inOutline(outline: OutlineView, spot: Spot, edge = true): boolea
 }
 
 /** Whether the room narrows its rectangle at all. */
-export function isShaped(room: Pick<Shaped, "walkable" | "blocked">): boolean {
+export function isShaped(room: Shaped): boolean {
   return Boolean(room.walkable?.length || room.blocked?.length);
 }
 

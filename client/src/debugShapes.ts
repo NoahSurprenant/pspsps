@@ -55,11 +55,10 @@ export function polygon(kind: Kind, corners: readonly { x: number; z: number }[]
  */
 function floorShapes(chunk: PlacedChunk, up: (spot: { x: number; z: number }) => number): Shape[] {
   const [own, ...paths] = floorBoxes(chunk);
-  const ground = chunk.walkable?.length
-    ? chunk.walkable.map((outline) => polygon("floor", outline.corners, chunk, up(chunk)))
-    : own ? [rect("floor", own, up(own))] : [];
+  const outlines = (chunk.walkable ?? []).map((outline) => polygon("floor", outline.corners, chunk, up(chunk)));
+  const rectangle = own ? [rect("floor", own, up(own))] : [];
   return [
-    ...ground,
+    ...(outlines.length > 0 ? outlines : rectangle),
     ...paths.map((box) => rect("floor", box, up(box))),
     ...(chunk.blocked ?? []).map((outline) => polygon("block", outline.corners, chunk, up(chunk))),
   ];
