@@ -30,6 +30,8 @@ public sealed class PitchBall(Position centre, double halfWidth, double halfDept
     /// <summary>The goals scored in the net at the east end, since the pitch woke.</summary>
     public int EastGoals { get; private set; }
 
+    private readonly Position _start = start;
+
     public Position Position { get; private set; } = start;
 
     public double VelocityX { get; private set; }
@@ -78,7 +80,7 @@ public sealed class PitchBall(Position centre, double halfWidth, double halfDept
             EastGoals++;
         }
 
-        Position = start;
+        Position = _start;
         VelocityX = 0;
         VelocityZ = 0;
     }

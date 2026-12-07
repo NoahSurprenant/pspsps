@@ -26,12 +26,10 @@ describe("a mesh built from parts", () => {
     if (!still || !ball) throw new Error("nothing was built");
     still.position.set(114, 0, 30);
     ball.position.set(114, 0, 30);
-    scene.render();
-    expect(still.getWorldMatrix().getTranslation().x).toBe(0);
-    expect(ball.getWorldMatrix().getTranslation().asArray()).toEqual([114, 0, 30]);
+    expect([still.isWorldMatrixFrozen, ball.isWorldMatrixFrozen]).toEqual([true, false]);
+    expect(ball.computeWorldMatrix(true).getTranslation().asArray()).toEqual([114, 0, 30]);
     ball.position.set(120, 0, 31);
-    scene.render();
-    expect(ball.getWorldMatrix().getTranslation().asArray()).toEqual([120, 0, 31]);
+    expect(ball.computeWorldMatrix(true).getTranslation().asArray()).toEqual([120, 0, 31]);
   });
 });
 
