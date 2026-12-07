@@ -91,6 +91,28 @@ public sealed class ContentDraftsTests
         Content.AllLooks.Where(look => Content.RoomList.Any(room => room.Id == look.Id))
             .Select(look => (look.Id, Content.RoomList.Single(room => room.Id == look.Id).Layout, look.Look.Backdrop.Parts));
 
+    [Test]
+    public void NoOtherRoomsScenery_StandsOnTheSoccerPitchOrJustInFrontOfIt_WhereItWouldHideThePitch()
+    {
+        // The Fort's back row of pines stood along the pitch's south edge, between the camera and the game.
+        const double margin = 2;
+        const double hill = 15;
+        var pitch = Content.RoomList.Single(room => room.Id == "ice-rink").Layout;
+        var (west, south) = (pitch.Place!.X * WorldPlace.Cell, pitch.Place.Z * WorldPlace.Cell);
+
+        var inTheWay = BackdropsOfTheRooms().Where(room => room.Id != "ice-rink" && room.Layout.Place is not null).SelectMany(room =>
+        {
+            var (cx, cz) = ((room.Layout.Place!.X * WorldPlace.Cell) + (room.Layout.Width / 2), (room.Layout.Place.Z * WorldPlace.Cell) + (room.Layout.Depth / 2));
+            return room.Parts
+                .Where(part => (part.Diameter ?? 0) < hill)
+                .Where(part => cx + part.At[0] > west - margin && cx + part.At[0] < west + pitch.Width + margin
+                    && cz + part.At[2] > south - margin && cz + part.At[2] < south + pitch.Depth + margin)
+                .Select(part => $"{room.Id}: a {part.Shape} at {part.At[0]}, {part.At[2]}");
+        });
+
+        Assert.That(inTheWay, Is.Empty);
+    }
+
     private static void AssertNoMoreThanBefore(Func<string, RoomLayout, IReadOnlyList<PropPart>, IEnumerable<string>> check, Dictionary<string, int> before)
     {
         var worse = BackdropsOfTheRooms().Select(room => (room.Id, Found: check(room.Id, room.Layout, room.Parts).ToList()))
