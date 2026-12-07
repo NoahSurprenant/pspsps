@@ -346,6 +346,15 @@ public sealed class ShopTests
     }
 
     [Test]
+    public void ThePlainFurs_AreTheSixOneColourCoats_AndNoOther()
+    {
+        // Named, not worked out from a price: a coat added at the plain price would be every cat's without anyone deciding so.
+        Assert.That(
+            ShopCatalog.All.Where(item => ShopCatalog.IsPlainFur(item.Id)).Select(item => item.Id),
+            Is.EquivalentTo(new[] { "fur-orange", "fur-black", "fur-white", "fur-grey", "fur-cream", "fur-brown" }));
+    }
+
+    [Test]
     public void Buy_RefusesAPlainFur_SinceEveryCatHasItAlready()
     {
         var player = WithCoins(500);

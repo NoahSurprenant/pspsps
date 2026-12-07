@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  catalogueRow, catalogueSections, describeCat, hasBoughtToWear, hasMoreToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wornNames, wardrobeSections,
+  catalogueRow, catalogueSections, describeCat, hasBoughtToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wornNames, wardrobeSections,
   wearingLine,
 } from "./shop";
 import type { Shop, ShopItem } from "./types";
@@ -70,13 +70,6 @@ describe("wardrobeSections", () => {
       ["Collars", ["red-collar"]],
       ["Fur", ["fur-grey"]],
     ]);
-  });
-
-  it("says whether the player has anything to wear besides the coat on its cat", () => {
-    expect(hasMoreToWear(shop)).toBe(true);
-    expect(hasMoreToWear({ ...shop, owned: ["fur-grey"] })).toBe(false);
-    // A hat worn is something besides the coat: the card shows it, to take off, and no hint to go shopping.
-    expect(hasMoreToWear({ ...shop, owned: ["fur-grey", "party-hat"], hat: "party-hat" })).toBe(true);
   });
 });
 
