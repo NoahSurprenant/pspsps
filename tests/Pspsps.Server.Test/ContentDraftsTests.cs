@@ -92,10 +92,15 @@ public sealed class ContentDraftsTests
             .Select(look => (look.Id, Content.RoomList.Single(room => room.Id == look.Id).Layout, look.Look.Backdrop.Parts));
 
     [Test]
-    public void NoOtherRoomsScenery_StandsOnTheSoccerPitchOrJustInFrontOfIt_WhereItWouldHideThePitch()
+    public void NoOtherRoomsScenery_StandsOnTheSoccerPitchOrTallInFrontOfIt_WhereItWouldHideThePitch()
     {
-        // The Fort's back row of pines stood along the pitch's south edge, between the camera and the game.
+        // The Fort's two back rows of pines stood along and just south of the pitch's south edge. South is in front, as
+        // the camera looks: nothing of another room's stands on the pitch or within 2 m of it (far hills aside), and
+        // nothing taller than 1.5 m within 5 m in front of it, across its width less the east corner where the Fort's
+        // clock tower stands.
         const double margin = 2;
+        const double inFront = 5;
+        const double tall = 1.5;
         const double hill = 15;
         var pitch = Content.RoomList.Single(room => room.Id == "ice-rink").Layout;
         var (west, south) = (pitch.Place!.X * WorldPlace.Cell, pitch.Place.Z * WorldPlace.Cell);
@@ -103,11 +108,14 @@ public sealed class ContentDraftsTests
         var inTheWay = BackdropsOfTheRooms().Where(room => room.Id != "ice-rink" && room.Layout.Place is not null).SelectMany(room =>
         {
             var (cx, cz) = ((room.Layout.Place!.X * WorldPlace.Cell) + (room.Layout.Width / 2), (room.Layout.Place.Z * WorldPlace.Cell) + (room.Layout.Depth / 2));
-            return room.Parts
-                .Where(part => (part.Diameter ?? 0) < hill)
-                .Where(part => cx + part.At[0] > west - margin && cx + part.At[0] < west + pitch.Width + margin
-                    && cz + part.At[2] > south - margin && cz + part.At[2] < south + pitch.Depth + margin)
-                .Select(part => $"{room.Id}: a {part.Shape} at {part.At[0]}, {part.At[2]}");
+            return room.Parts.Where(part => (part.Diameter ?? 0) < hill).Where(part =>
+            {
+                var (x, z) = (cx + part.At[0], cz + part.At[2]);
+                var top = part.At[1] + ((part.Height ?? part.Diameter ?? 0) / 2);
+                var onIt = x > west - margin && x < west + pitch.Width + margin && z > south - margin && z < south + pitch.Depth + margin;
+                var before = top > tall && x > west && x < west + pitch.Width - 1 && z > south - inFront && z <= south - margin;
+                return onIt || before;
+            }).Select(part => $"{room.Id}: a {part.Shape} at {part.At[0]}, {part.At[2]}");
         });
 
         Assert.That(inTheWay, Is.Empty);
