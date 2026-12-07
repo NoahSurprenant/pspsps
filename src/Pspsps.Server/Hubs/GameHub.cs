@@ -753,6 +753,13 @@ public sealed partial class GameHub(
         return await AtTable(roomKey, () => grains.GetGrain<IPawFourGrain>(grainKey).Drop(PlayerId, column));
     }
 
+    /// <summary>Asks the table's own cat to play at table <paramref name="table"/>, where this player sits alone.</summary>
+    public async Task<PawFourView> InvitePawFourTableCat(int table)
+    {
+        var (grainKey, roomKey) = await TableHere(table);
+        return await AtTable(roomKey, () => grains.GetGrain<IPawFourGrain>(grainKey).Invite(PlayerId));
+    }
+
     /// <summary>Gets up from the table this tab sat at, if any.</summary>
     public Task LeavePawFour() => GetUp();
 

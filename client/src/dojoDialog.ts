@@ -3,7 +3,7 @@
 import { cartSounds } from "./cartRunSound";
 import { el } from "./dom";
 import type { DuelHall } from "./dojoScene";
-import { cardName, type DojoCalls, DojoSession, elementNames, type Kind, powerWords } from "./dojoSession";
+import { cardName, type DojoCalls, DojoSession, duelBeats, duelRules, elementNames, type Kind, powerWords } from "./dojoSession";
 import type { CardView } from "./types";
 
 export type HallMaker = (canvas: HTMLCanvasElement) => Promise<DuelHall>;
@@ -35,7 +35,9 @@ export function dojoPanel(calls: DojoCalls, make: HallMaker, store: Pick<Storage
   const status = el("p", { className: "paw-four-status" });
   status.setAttribute("aria-live", "polite");
   const hand = el("div", { className: "dojo-hand" });
-  const menu = el("div", { className: "dojo-menu" }, ...choices.map(([kind, name, note]) => {
+  const rules = el("div", { className: "dojo-rules" }, el("strong", { text: "How a duel goes" }), ...duelRules.map((text) => el("p", { text })));
+  const beats = el("p", { className: "dojo-beats", text: duelBeats });
+  const menu = el("div", { className: "dojo-menu" }, rules, ...choices.map(([kind, name, note]) => {
     const made = button(el("button", { className: `dojo-choice ${kind}` }, el("strong", { text: name }), el("span", { text: note })), () => {
       sounds.wake();
       void session.sit(kind);
@@ -56,7 +58,7 @@ export function dojoPanel(calls: DojoCalls, make: HallMaker, store: Pick<Storage
   label();
   const element = el("div", { className: "cart-run" },
     el("h2", { text: "Dojo Duel", id: "dialog-title" }),
-    stage, menu, el("div", { className: "cart-run-pad dojo-foot" }, status, hand, belt), mute,
+    stage, menu, el("div", { className: "cart-run-pad dojo-foot" }, status, hand, beats, belt), mute,
   );
 
   const onKey = (event: KeyboardEvent) => {
@@ -121,7 +123,7 @@ export function dojoPanel(calls: DojoCalls, make: HallMaker, store: Pick<Storage
       pile(mine, "You", duel?.won ?? []);
       pile(theirs, duel?.opponentName ?? "Opponent", duel?.theirWon ?? []);
     }
-    mine.hidden = theirs.hidden = !session.inDuel;
+    mine.hidden = theirs.hidden = beats.hidden = !session.inDuel;
     write(clock, duel?.state === "playing" && !session.revealing ? `${session.secondsLeft}s` : "");
     write(status, broken ? "The Dojo couldn't be drawn. Close it and try again." : session.status);
     write(belt, session.belt);

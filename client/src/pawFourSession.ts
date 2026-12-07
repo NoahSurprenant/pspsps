@@ -10,6 +10,8 @@ export const claimAfter = 60;
 
 export interface TableCalls {
   sit(): Promise<PawFourView>;
+  /** Asks the table's own cat to play a cat sitting alone. */
+  invite(): Promise<PawFourView>;
   drop(column: number): Promise<PawFourView>;
   leave(): Promise<void>;
 }
@@ -48,10 +50,12 @@ export class PawFourSession {
   }
 
   /** What the one other button does now, if anything. */
-  get offer(): "Sit down" | "Play again" | "Claim the win" | undefined {
+  get offer(): "Sit down" | "Play the table cat" | "Play again" | "Claim the win" | undefined {
     const table = this.table;
     if (!table) return undefined;
     if (!this.seat) return table.redId && table.yellowId ? undefined : "Sit down";
+    // Alone at the table (nobody sat down, or the opponent got up after a game): the table's own cat plays.
+    if (table.state !== "playing" && !(table.redId && table.yellowId)) return "Play the table cat";
     if ((table.state === "won" || table.state === "drawn") && table.redId && table.yellowId) return "Play again";
     return table.state === "playing" && !this.myTurn && this.idle >= claimAfter ? "Claim the win" : undefined;
   }
@@ -63,6 +67,11 @@ export class PawFourSession {
 
   join(): Promise<void> {
     return this.ask(() => this.calls.sit());
+  }
+
+  /** The one other button, pressed: the table cat is asked when that is what it offers, else the seat is (again). */
+  act(): Promise<void> {
+    return this.offer === "Play the table cat" ? this.ask(() => this.calls.invite()) : this.join();
   }
 
   drop(column: number): Promise<void> {

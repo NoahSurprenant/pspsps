@@ -48,7 +48,7 @@ export function pawFourPanel(
 
   const offer = button("", "cart-run-key catnip-stack", () => {
     sounds.wake();
-    void session.join();
+    void session.act();
   });
   const mute = button("", "cart-run-mute", () => {
     sounds.wake();

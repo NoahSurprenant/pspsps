@@ -33,6 +33,7 @@ export class TubeSession {
   payment: Payment | undefined;
 
   private starting: Promise<void> = Promise.resolve();
+  private settling: Promise<void> = Promise.resolve();
   private overFor = 0;
   private holding: -1 | 0 | 1 = 0;
   private heard: Cue[] = [];
@@ -134,6 +135,18 @@ export class TubeSession {
     this.ride.events = [];
   }
 
+  /**
+   * The panel was closed: a ride still going ends there and is paid for what it scored, and the bank is told what
+   * that came to, since no result is left on screen to say it.
+   */
+  leave(): void {
+    if (this.state !== "playing") return;
+    this.end();
+    void this.settling.then(() => {
+      if (this.payment?.state === "paid" && this.payment.coins > 0) this.bank.left?.(this.payment.coins);
+    });
+  }
+
   private end(): void {
     this.state = "over";
     const score = this.ride.score;
@@ -143,7 +156,7 @@ export class TubeSession {
       this.store.setItem(bestKey, String(score));
     }
     this.payment = { state: "waiting" };
-    void this.starting
+    this.settling = this.starting
       .then(() => this.bank.finish(score))
       .then((paid) => {
         this.payment = { state: "paid", coins: paid.coins, total: paid.totalCoins };

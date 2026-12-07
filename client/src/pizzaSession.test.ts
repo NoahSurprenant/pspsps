@@ -95,3 +95,17 @@ describe("a sitting at Pizza Rush", () => {
     expect(session.paymentWords).toBe("No coins this time: the line dropped");
   });
 });
+
+describe("leaving Pizza Rush part-way", () => {
+  it("ends the shift there and is paid for what it scored", async () => {
+    const left = vi.fn();
+    const till = { ...bank(async () => ({ coins: 3, totalCoins: 903 })), left };
+    const session = started(till);
+    expect(session.state).toBe("playing");
+    session.leave();
+    session.leave();
+    await new Promise((done) => setTimeout(done, 0));
+    expect([session.state, till.finish.mock.calls.length]).toEqual(["over", 1]);
+    expect(left).toHaveBeenCalledWith(3);
+  });
+});

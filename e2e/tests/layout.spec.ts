@@ -171,6 +171,7 @@ for (const { screen, size, index } of cases) {
         ...(size.phone ? await smallTapTargets(page) : []),
         ...(size.phone ? await smallInputs(page) : []),
         ...await squashedPortraits(page),
+        ...await squashedItemPictures(page),
       ];
       expect(problems, `${screen.name} at ${size.width}x${size.height}`).toEqual([]);
       expect(errors, "console errors and uncaught exceptions").toEqual([]);
@@ -242,6 +243,16 @@ async function squashedPortraits(page: Page): Promise<string[]> {
   return boxes
     .filter(({ width, height }) => width < MIN_PORTRAIT || height < MIN_PORTRAIT || height < width * 0.9)
     .map(({ width, height }) => `the cat's picture is squashed to ${Math.round(width)}x${Math.round(height)}`);
+}
+
+/** The catalogue's picture of each thing to wear is a small round one of its own: square, and big enough to make out. */
+async function squashedItemPictures(page: Page): Promise<string[]> {
+  const boxes = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("dialog .item-picture")]
+    .map((picture) => picture.getBoundingClientRect())
+    .map((r) => ({ width: r.width, height: r.height })));
+  return boxes
+    .filter(({ width, height }) => width < 56 || Math.abs(width - height) > 1)
+    .map(({ width, height }) => `an item's picture is squashed to ${Math.round(width)}x${Math.round(height)}`);
 }
 
 /** Every visible button and text box must be at least MIN_TAP square. */

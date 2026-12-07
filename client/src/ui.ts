@@ -1,3 +1,4 @@
+import { whenSeen } from "./whenSeen";
 import { el } from "./dom";
 import { FRAME_RATES, type FrameRate } from "./frameLimit";
 import { hasDoorway } from "./doors";
@@ -31,7 +32,7 @@ import { maxDisplayNameLength, type OwnCardRename } from "./rename";
 import { pageTitle } from "./title";
 import type {
   DoorView, PropView, Emote, FurColor, Friend, FurnitureView, HomeVisitors, MutedView, Player, PlayerCard, RoomSnapshot, Shop,
-  WorldSummary,
+  WorldSummary, ShopItem,
 } from "./types";
 
 /** A message for the player on a panel; an error shows in red. */
@@ -56,7 +57,8 @@ export interface FishingControls {
 /** A picture of a cat for its card: what it shows (for a screen reader), and the picture, now or once it is taken. */
 export interface CatPicture {
   description: string;
-  src: string | Promise<string> | undefined;
+  /** The picture, one being taken, or (for a long list) how to take it once it is scrolled into view. */
+  src: string | Promise<string> | undefined | (() => string | Promise<string> | undefined);
 }
 
 /** The room's buttons for the keyboard (the room itself is a canvas): the player's own cat, and the catalogue in the shop. */
@@ -672,12 +674,12 @@ export class Overlay {
    * furs and furniture, each with its price and Buy (disabled, with the coins still needed, when the player can't afford
    * it); what they have already says so. `act` runs a button's change.
    */
-  showCatalogue(shop: Shop, act: (action: ShopAction, itemId: string) => void): void {
+  showCatalogue(shop: Shop, act: (action: ShopAction, itemId: string) => void, picture?: (item: ShopItem) => CatPicture | undefined): void {
     this.openDialog({ kind: "catalogue" }, "catalogue",
       openingHeading("Catalogue"),
-      el("p", { className: "catalogue-blurb", text: "Hats, collars, coats and things for your home." }),
+      el("p", { className: "catalogue-blurb", text: "Hats, collars, furs and things for your home. Each picture is your cat with it on." }),
       el("p", { className: "purse", text: `You have ${coinText(shop.coins)}` }),
-      ...sectionsOf(catalogueSections(shop), act),
+      ...sectionsOf(catalogueSections(shop), act, picture),
     );
   }
 
@@ -849,11 +851,14 @@ export class Overlay {
 }
 
 /** One item in the shop: a fur's colour, its name, its price or whether it's worn, and its button. */
-function shopItem(row: ShopRow, act: (action: ShopAction, itemId: string) => void): HTMLElement {
+function shopItem(row: ShopRow, act: (action: ShopAction, itemId: string) => void, picture?: CatPicture): HTMLElement {
   const { item } = row;
   const status = el("span", { className: "item-status", id: `item-${item.id}`, text: row.reason ? `${row.status} · ${row.reason}` : row.status });
   const children: Node[] = [];
-  if (item.furColor) {
+  if (picture) {
+    // The player's cat with the item on: what it is, and how it would look, before buying.
+    children.push(portrait(picture, "item-picture", 64));
+  } else if (item.furColor) {
     children.push(swatchOf(item.furColor));
   }
   children.push(el("span", { className: "item-name", text: item.name }), status);
@@ -954,10 +959,12 @@ function openingHeading(text: string): HTMLElement {
 }
 
 /** The parts of the catalogue or the wardrobe: each one's title, and its items. */
-function sectionsOf(sections: ShopSection[], act: (action: ShopAction, itemId: string) => void): HTMLElement[] {
+function sectionsOf(
+  sections: ShopSection[], act: (action: ShopAction, itemId: string) => void, picture?: (item: ShopItem) => CatPicture | undefined,
+): HTMLElement[] {
   return sections.flatMap((section) => [
     el("h3", { text: section.title }),
-    el("ul", { className: "shop-list" }, ...section.rows.map((row) => shopItem(row, act))),
+    el("ul", { className: "shop-list" }, ...section.rows.map((row) => shopItem(row, act, picture?.(row.item)))),
   ]);
 }
 
@@ -965,19 +972,26 @@ function sectionsOf(sections: ShopSection[], act: (action: ShopAction, itemId: s
  * A picture of the cat on its card, described for a screen reader; shown once it is taken (a picture already taken
  * shows at once, so a card brought up to date doesn't flicker).
  */
-function portrait(picture: CatPicture): HTMLElement {
+function portrait(picture: CatPicture, className = "portrait", size = 160): HTMLElement {
   const image = el("img");
   image.alt = picture.description;
-  image.width = image.height = 160;
+  image.width = image.height = size;
+  const show = (src: string | Promise<string> | undefined) => {
+    if (typeof src === "string") {
+      image.src = src;
+    } else {
+      src?.then((url) => {
+        image.src = url;
+      }).catch((error: unknown) => console.warn("A cat's picture couldn't be taken", error));
+    }
+  };
   const { src } = picture;
-  if (typeof src === "string") {
-    image.src = src;
+  if (typeof src === "function") {
+    whenSeen(image, () => show(src()));
   } else {
-    src?.then((url) => {
-      image.src = url;
-    }).catch((error: unknown) => console.warn("A cat's picture couldn't be taken", error));
+    show(src);
   }
-  return el("figure", { className: "portrait" }, image);
+  return el("figure", { className }, image);
 }
 
 /**

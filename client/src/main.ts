@@ -26,7 +26,7 @@ import {
 } from "./home";
 import type { FriendAction } from "./friends";
 import type { OwnCardRename } from "./rename";
-import { describeCat, shopMessage, showsOutfit, type ShopAction } from "./shop";
+import { describeCat, shopMessage, showsOutfit, tryOn, wornNames, type ShopAction } from "./shop";
 import { Notices, doneMessage, inForce, mutedToast, type ModerationRequest, type Sanction } from "./moderation";
 import { Mutes, muteMessage, reportRequest, reportSentMessage, type ReportDraft, type SafetyAction } from "./safety";
 import { pageTitle } from "./title";
@@ -529,6 +529,11 @@ async function fish(): Promise<void> {
   }
 }
 
+/** A game closed part-way was paid for what it had scored: said in the room, its own result being gone. */
+function leftWith(coins: number): void {
+  overlay.toast(`You left with ${coins} ${coins === 1 ? "coin" : "coins"} earned.`);
+}
+
 function markWalk(x: number, z: number): void {
   overlay.markWalk(() => scene?.screenPoint(x, z));
 }
@@ -656,6 +661,7 @@ function playPawFour(table: number, view: RoomScene): void {
     if (!me) return;
     pawFour = pawFourPanel(me.id, table, {
       sit: () => connection.sitAtPawFour(table),
+      invite: () => connection.invitePawFourTableCat(table),
       drop: (column) => connection.dropPawFour(table, column),
       leave: () => connection.leavePawFour(),
     }, (coins) => {
@@ -716,6 +722,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       };
       return overlay.showPizza({
         start: () => connection.startPizzaShift(),
+        left: leftWith,
         finish: async (score) => {
           const paid = await connection.finishPizzaShift(score);
           if (me) {
@@ -735,6 +742,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       };
       return overlay.showTube({
         start: () => connection.startTubeRide(),
+        left: leftWith,
         finish: async (score) => {
           const paid = await connection.finishTubeRide(score);
           if (me) {
@@ -754,6 +762,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       };
       return overlay.showCatnip({
         start: () => connection.startCatnipHaul(),
+        left: leftWith,
         finish: async (score) => {
           const paid = await connection.finishCatnipHaul(score);
           if (me) {
@@ -773,6 +782,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       };
       return overlay.showCartRun({
         start: () => connection.startCartRun(),
+        left: leftWith,
         finish: async (score) => {
           const paid = await connection.finishCartRun(score);
           if (me) {
@@ -1336,7 +1346,16 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
   }
   const act = (action: ShopAction, itemId: string) => void shopAction(action, itemId, shop);
   if (sheet === "catalogue") {
-    overlay.showCatalogue(shop, act);
+    // Each hat, collar and fur is pictured on the player's own cat.
+    const name = me?.displayName ?? "Your cat";
+    overlay.showCatalogue(shop, act, (item) => {
+      const outfit = tryOn(shop, item);
+      if (!outfit) return undefined;
+      // Said as it is drawn: everything the cat has on, not only the item. Taken when its row is scrolled to: a
+      // picture queued for a row never looked at would hold up the ones that are.
+      const worn = wornNames(shop, outfit);
+      return { description: describeCat(name, outfit.fur, worn.hat, worn.collar), src: () => pictureOf(name, outfit).src as string | Promise<string> | undefined };
+    });
     return;
   }
   const outfit: Outfit = { fur: shop.furColor, hat: shop.hat, collar: shop.collar };

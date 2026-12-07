@@ -341,6 +341,10 @@ export class GameConnection {
     return this.call<PawFourView>("SitAtPawFour", table);
   }
 
+  invitePawFourTableCat(table: number): Promise<PawFourView> {
+    return this.call<PawFourView>("InvitePawFourTableCat", table);
+  }
+
   dropPawFour(table: number, column: number): Promise<PawFourView> {
     return this.call<PawFourView>("DropPawFour", table, column);
   }

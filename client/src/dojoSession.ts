@@ -16,6 +16,16 @@ export interface DojoCalls {
 /** How long the two cards of a round are shown before the next is chosen. */
 export const revealFor = 2.5;
 
+/** The duel's rules as the player is told them before one: what beats what (Duel.cs), a tie of elements, and what wins. */
+export const duelRules: readonly string[] = [
+  "Fire beats leaf, leaf beats water, water beats fire.",
+  "The same element: the higher number wins.",
+  "The round's winner keeps their card. Three of one element, or one of each, in three colours, wins the duel.",
+];
+
+/** The three pairs in short, beside the hand while a duel is on. */
+export const duelBeats = "🔥 beats 🍃 · 🍃 beats 💧 · 💧 beats 🔥";
+
 export const elementNames: Readonly<Record<CardView["element"], string>> = { fire: "Fire", water: "Water", leaf: "Leaf" };
 
 export const powerWords: Readonly<Record<CardView["power"], string>> = {
