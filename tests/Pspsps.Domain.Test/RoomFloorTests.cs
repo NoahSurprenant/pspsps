@@ -1,0 +1,278 @@
+using Pspsps.Domain.Players;
+using Pspsps.Domain.Rooms;
+
+namespace Pspsps.Domain.Test;
+
+public sealed class RoomFloorTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
+
+    // A 20 by 20 beach: sand on its west half (x from -10 to 0), sea on the east.
+    private static readonly Position[] Sand = [new(-10, -10), new(0, -10), new(0, 10), new(-10, 10)];
+
+    // A rock in the middle of the sand, 2 m square.
+    private static readonly Position[] Rock = [new(-6, -1), new(-4, -1), new(-4, 1), new(-6, 1)];
+
+    private static RoomDefinition Beach(Position[][]? walkable = null, Position[][]? blocked = null) =>
+        new("beach", "Beach", 20, 20, new Position(-8, 0), 10)
+        {
+            Place = new WorldPlace(0, 0),
+            Walkable = walkable ?? [Sand],
+            Blocked = blocked ?? [],
+        };
+
+    [Test]
+    public void ARoomWithNoOutlines_IsWalkableAllOverItsRectangle_AndHasNoProblems()
+    {
+        var plain = new RoomDefinition("r", "R", 20, 20, new Position(0, 0), 10);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.IsShaped(plain), Is.False);
+            Assert.That(RoomFloor.Walks(plain, new Position(10, -10)), Is.True, "a corner of the rectangle");
+            Assert.That(RoomFloor.Walks(plain, new Position(10.1, 0)), Is.False, "past the rectangle");
+            Assert.That(RoomFloor.Problems(plain), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void AWalkableOutline_KeepsOnlyTheGroundInsideIt_ItsEdgeIncluded()
+    {
+        var beach = Beach();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Walks(beach, new Position(-5, 3)), Is.True, "on the sand");
+            Assert.That(RoomFloor.Walks(beach, new Position(0, 3)), Is.True, "at the waterline");
+            Assert.That(RoomFloor.Walks(beach, new Position(0.5, 3)), Is.False, "in the sea");
+            Assert.That(RoomFloor.Walks(beach, new Position(-10, -10)), Is.True, "the sand's corner");
+        });
+    }
+
+    [Test]
+    public void TwoWalkableOutlines_AreBothGround()
+    {
+        Position[] pier = [new(0, -1), new(6, -1), new(6, 1), new(0, 1)];
+        var beach = Beach([Sand, pier]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Walks(beach, new Position(5, 0)), Is.True, "out on the pier");
+            Assert.That(RoomFloor.Walks(beach, new Position(5, 2)), Is.False, "beside the pier");
+            Assert.That(RoomFloor.Problems(beach), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void ABlockedOutline_TakesGroundAway_ButACatMayStandAgainstIt()
+    {
+        var beach = Beach(blocked: [Rock]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Walks(beach, new Position(-5, 0)), Is.False, "inside the rock");
+            Assert.That(RoomFloor.Walks(beach, new Position(-6, 0)), Is.True, "against the rock's side");
+            Assert.That(RoomFloor.Walks(beach, new Position(-7, 0)), Is.True, "beside the rock");
+        });
+    }
+
+    [Test]
+    public void ABlockedOutlineAlone_CutsAHoleInTheRectangle()
+    {
+        var yard = new RoomDefinition("yard", "Yard", 20, 20, new Position(-8, 0), 10) { Blocked = [Rock] };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.IsShaped(yard), Is.True);
+            Assert.That(RoomFloor.Walks(yard, new Position(5, 5)), Is.True);
+            Assert.That(RoomFloor.Walks(yard, new Position(-5, 0)), Is.False);
+        });
+    }
+
+    [Test]
+    public void AWalk_StopsAtTheWaterline()
+    {
+        var beach = Beach();
+
+        var stop = RoomFloor.WalkToward(spot => RoomFloor.Walks(beach, spot), new Position(-5, 0), new Position(5, 0));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stop.X, Is.EqualTo(0).Within(1e-4));
+            Assert.That(stop.Z, Is.EqualTo(0).Within(1e-9));
+        });
+    }
+
+    [Test]
+    public void AWalk_StopsInFrontOfARock_AndGoesAllTheWayWhenNothingIsInIt()
+    {
+        var beach = Beach(blocked: [Rock]);
+        bool Walks(Position spot) => RoomFloor.Walks(beach, spot);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.WalkToward(Walks, new Position(-9, 0), new Position(-2, 0)).X, Is.EqualTo(-6).Within(1e-4), "up to the rock");
+            Assert.That(RoomFloor.WalkToward(Walks, new Position(-9, 5), new Position(-2, 5)), Is.EqualTo(new Position(-2, 5)), "past it");
+            Assert.That(RoomFloor.WalkToward(Walks, new Position(5, 0), new Position(-5, 0)), Is.EqualTo(new Position(5, 0)), "a cat off the floor stays put");
+        });
+    }
+
+    [Test]
+    public void TheNearestWalkableSpot_IsTheSpotItself_OrTheClosestGround()
+    {
+        var beach = Beach();
+
+        var fromTheSea = RoomFloor.Nearest(beach, new Position(4, 2));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Nearest(beach, new Position(-3, 2)), Is.EqualTo(new Position(-3, 2)));
+            Assert.That(RoomFloor.Walks(beach, fromTheSea), Is.True);
+            Assert.That(fromTheSea.DistanceTo(new Position(0, 2)), Is.LessThan(0.5), "the waterline straight across");
+        });
+    }
+
+    [Test]
+    public void ARoomIsNotTheSameToACat_WhenItsOutlinesDiffer_AndTheySurviveTheLayoutRoundTrip()
+    {
+        var beach = Beach(blocked: [Rock]);
+        var back = RoomLayout.Of(beach).ToDefinition("beach");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(back.Walkable, Has.Count.EqualTo(1));
+            Assert.That(back.Walkable[0], Is.EqualTo(Sand));
+            Assert.That(back.Blocked[0], Is.EqualTo(Rock));
+            Assert.That(beach.SameAs(back), Is.True, "the same outlines, in another list");
+            Assert.That(beach.SameAs(beach with { Blocked = [] }), Is.False, "the rock is gone");
+            Assert.That(beach.SameAs(beach with { Walkable = [] }), Is.False, "the sea is walkable");
+        });
+    }
+
+    [Test]
+    public void ALayoutWithNullOutlines_HasNone() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomLayout.Of(Beach()) with { Walkable = null! }, Has.Property(nameof(RoomLayout.Walkable)).Empty);
+            Assert.That(RoomLayout.Of(Beach()) with { Blocked = null! }, Has.Property(nameof(RoomLayout.Blocked)).Empty);
+        });
+
+    [Test]
+    public void AnOutlineWithTwoCorners_OrPastTheFloor_OrFlat_IsNamedWithItsProblem()
+    {
+        Position[] line = [new(0, 0), new(1, 1)];
+        Position[] wide = [new(-11, -10), new(0, -10), new(0, 10)];
+        Position[] flat = [new(-5, 0), new(0, 0), new(5, 0)];
+        Position[] broken = [new(double.NaN, 0), new(0, 0), new(5, 5)];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Problems(Beach([line])), Is.EqualTo(new[] { "beach/walkable outline 1: has fewer than 3 corners." }));
+            Assert.That(RoomFloor.Problems(Beach([Sand, wide])), Is.EqualTo(new[] { "beach/walkable outline 2: reaches past the room's floor." }));
+            Assert.That(RoomFloor.Problems(Beach(blocked: [flat])), Is.EqualTo(new[] { "beach/blocked outline 1: encloses no ground." }));
+            Assert.That(RoomFloor.Problems(Beach(blocked: [broken])), Is.EqualTo(new[] { "beach/blocked outline 1: has a corner that is not a spot." }));
+        });
+    }
+
+    [Test]
+    public void ASpawnInTheSea_IsAProblem() =>
+        Assert.That(
+            RoomFloor.Problems(Beach() with { Spawn = new Position(5, 0) }),
+            Is.EqualTo(new[] { "beach: the spawn is not on ground a cat can walk on." }));
+
+    [Test]
+    public void ADoorInTheSea_IsAProblem()
+    {
+        var beach = Beach().WithDoors(("east", RoomEdge.East, 0, "next", "west"));
+
+        Assert.That(RoomFloor.Problems(beach), Is.EquivalentTo(new[]
+        {
+            "beach: the door east is not on ground a cat can walk on.",
+            "beach: the way in by the door east is not on ground a cat can walk on.",
+        }));
+    }
+
+    [Test]
+    public void APathWhoseMouthIsInTheSea_IsAProblem()
+    {
+        var beach = Beach() with { Paths = [new RoomPath(RoomEdge.East, 0, 2, 4)] };
+
+        Assert.That(RoomFloor.Problems(beach), Is.EqualTo(new[] { "beach: the mouth of path 1 is not on ground a cat can walk on." }));
+    }
+
+    [Test]
+    public void ADoorOnAnIslandNoCatCanWalkTo_IsAProblem()
+    {
+        // Sand in the west, and an island of ground at the east edge with the door on it: sea between.
+        Position[] island = [new(6, -3), new(10, -3), new(10, 3), new(6, 3)];
+        var beach = Beach([Sand, island]).WithDoors(("east", RoomEdge.East, 0, "next", "west"));
+
+        Assert.That(RoomFloor.Problems(beach), Is.EquivalentTo(new[]
+        {
+            "beach: a cat can't walk from the spawn to the door east.",
+            "beach: a cat can't walk from the spawn to the way in by the door east.",
+        }));
+    }
+
+    [Test]
+    public void APondNoCatCanReach_IsAProblem_AndOneBesideTheSandIsFine()
+    {
+        var far = Beach() with { Pond = new Pond(new Position(8, 0), 1) };
+        var near = Beach() with { Pond = new Pond(new Position(2, 0), 1.5) };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Problems(far), Is.EqualTo(new[] { "beach: a cat can't walk to within reach of the pond." }));
+            Assert.That(RoomFloor.Problems(near), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void InTheWorld_ACatWalksUpToTheWaterAndNoFurther_AndIsInNoRoomOnTheSea()
+    {
+        var space = new WorldSpace([Beach()]);
+        var sand = space.ToWorld("beach", new Position(-5, 0));
+        var sea = space.ToWorld("beach", new Position(5, 0));
+
+        var stop = space.WalkToward(sand, sea);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(space.Contains(sand), Is.True);
+            Assert.That(space.Contains(sea), Is.False);
+            Assert.That(space.RoomAt(sea), Is.Null);
+            Assert.That(space.ToLocal("beach", stop).X, Is.EqualTo(0).Within(1e-4));
+            Assert.That(space.Contains(space.Clamp(sea)), Is.True, "the nearest floor to a spot on the sea is ground");
+        });
+    }
+
+    [Test]
+    public void InARoomOfItsOwn_ACatWalksUpToARockAndStops_WhereAPlainRoomLetsItAnywhere()
+    {
+        var shaped = new RoomState(new RoomDefinition("den", "Den", 20, 20, new Position(-8, 0), 10) { Blocked = [Rock] });
+        var plain = new RoomState(new RoomDefinition("den", "Den", 20, 20, new Position(-8, 0), 10));
+        var tom = Guid.NewGuid();
+        shaped.Join(tom, "Tom", FurColor.Grey, "tab", Now);
+        plain.Join(tom, "Tom", FurColor.Grey, "tab", Now);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shaped.Move(tom, new Position(8, 0)).X, Is.EqualTo(-6).Within(1e-4), "up to the rock");
+            Assert.That(plain.Move(tom, new Position(8, 0)), Is.EqualTo(new Position(8, 0)));
+        });
+    }
+
+    [Test]
+    public void ARoomBook_NamesARoomWhoseSpawnIsOffItsGround()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var id = layouts.Keys.Order(StringComparer.Ordinal).First();
+        var layout = layouts[id];
+        // One small patch of ground in a corner, away from the spawn and the doors.
+        var half = new Position(layout.Width / 2, layout.Depth / 2);
+        Position[] corner = [new(-half.X, -half.Z), new(-half.X + 0.5, -half.Z), new(-half.X + 0.5, -half.Z + 0.5), new(-half.X, -half.Z + 0.5)];
+        layouts[id] = layout with { Walkable = [corner] };
+
+        Assert.That(RoomBook.Problems(layouts, []), Has.Some.EqualTo($"{id}: the spawn is not on ground a cat can walk on."));
+    }
+}

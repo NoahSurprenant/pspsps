@@ -109,7 +109,9 @@ public sealed record RoomSnapshot(
     [property: Id(13)] WorldMapView? WorldMap = null,
     [property: Id(14)] string? Look = null,
     [property: Id(15)] IReadOnlyList<ChunkView>? Chunks = null,
-    [property: Id(16)] BallView? Ball = null);
+    [property: Id(16)] BallView? Ball = null,
+    [property: Id(17)] IReadOnlyList<OutlineView>? Walkable = null,
+    [property: Id(18)] IReadOnlyList<OutlineView>? Blocked = null);
 
 /// <summary>
 /// One outdoor room of the open world, for drawing it in place: its middle in world metres (X, Z), its floor, and its
@@ -128,7 +130,30 @@ public sealed record ChunkView(
     [property: Id(8)] IReadOnlyList<PropView> Props,
     [property: Id(9)] string? Look,
     [property: Id(10)] IReadOnlyList<PathView>? Paths = null,
-    [property: Id(11)] IReadOnlyList<TerraceView>? Terraces = null);
+    [property: Id(11)] IReadOnlyList<TerraceView>? Terraces = null,
+    [property: Id(12)] IReadOnlyList<OutlineView>? Walkable = null,
+    [property: Id(13)] IReadOnlyList<OutlineView>? Blocked = null);
+
+/// <summary>
+/// An outline on a room's floor, as a polygon's corners in metres from the room's middle: ground cats may walk on, or
+/// something that stands in their way. A room that sends no walkable outline is walkable all over its rectangle.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record OutlineView([property: Id(0)] IReadOnlyList<PointView> Corners)
+{
+    /// <summary>The outlines as the browser gets them; null for none, which is not sent.</summary>
+    public static IReadOnlyList<OutlineView>? From(IReadOnlyList<IReadOnlyList<Position>> outlines)
+    {
+        ArgumentNullException.ThrowIfNull(outlines);
+        return outlines.Count == 0
+            ? null
+            : [.. outlines.Select(outline => new OutlineView([.. outline.Select(corner => new PointView(corner.X, corner.Z))]))];
+    }
+}
+
+/// <summary>A spot on a room's floor, in metres from the room's middle.</summary>
+[GenerateSerializer, Immutable]
+public sealed record PointView([property: Id(0)] double X, [property: Id(1)] double Z);
 
 /// <summary>A raised stretch of ground: its middle (X, Z) in metres from the room's middle, its size and its height.</summary>
 [GenerateSerializer, Immutable]

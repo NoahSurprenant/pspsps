@@ -324,3 +324,11 @@ type RoundView 4: CardView Theirs
 type RoundView 5: String TheirElement
 type RoundView 6: Int32 TheirValue
 type RoundView 7: Int32 Result
+
+type RoomSnapshot 17: IReadOnlyList<OutlineView> Walkable
+type RoomSnapshot 18: IReadOnlyList<OutlineView> Blocked
+type ChunkView 12: IReadOnlyList<OutlineView> Walkable
+type ChunkView 13: IReadOnlyList<OutlineView> Blocked
+type OutlineView 0: IReadOnlyList<PointView> Corners
+type PointView 0: Double X
+type PointView 1: Double Z

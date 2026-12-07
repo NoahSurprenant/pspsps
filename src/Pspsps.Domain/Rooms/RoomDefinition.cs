@@ -25,13 +25,29 @@ public sealed record RoomDefinition(
     /// <summary>The raised stretches of ground in this room (only for a placed room).</summary>
     public IReadOnlyList<RoomTerrace> Terraces { get; init; } = [];
 
+    /// <summary>
+    /// The outlines of the ground cats may walk on, as polygons in metres from the room's middle: with none, the whole
+    /// rectangle (<see cref="RoomFloor"/>).
+    /// </summary>
+    public IReadOnlyList<IReadOnlyList<Position>> Walkable { get; init; } = [];
+
+    /// <summary>The outlines of what stands in a cat's way on that ground (a wall, a rock, water), as polygons.</summary>
+    public IReadOnlyList<IReadOnlyList<Position>> Blocked { get; init; } = [];
+
     /// <summary>Whether this is the same room as <paramref name="other"/> to a cat in it: the same floor, doors, props and look.</summary>
     public bool SameAs(RoomDefinition other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return Equals(this with { Doors = [], Props = [], Paths = [], Terraces = [] }, other with { Doors = [], Props = [], Paths = [], Terraces = [] })
-            && Doors.SequenceEqual(other.Doors) && Props.SequenceEqual(other.Props) && Paths.SequenceEqual(other.Paths) && Terraces.SequenceEqual(other.Terraces);
+        return Equals(Bare(this), Bare(other))
+            && Doors.SequenceEqual(other.Doors) && Props.SequenceEqual(other.Props) && Paths.SequenceEqual(other.Paths) && Terraces.SequenceEqual(other.Terraces)
+            && SameOutlines(Walkable, other.Walkable) && SameOutlines(Blocked, other.Blocked);
     }
+
+    private static RoomDefinition Bare(RoomDefinition room) =>
+        room with { Doors = [], Props = [], Paths = [], Terraces = [], Walkable = [], Blocked = [] };
+
+    private static bool SameOutlines(IReadOnlyList<IReadOnlyList<Position>> mine, IReadOnlyList<IReadOnlyList<Position>> theirs) =>
+        mine.Count == theirs.Count && mine.Zip(theirs).All(pair => pair.First.SequenceEqual(pair.Second));
 
     /// <summary>Places each exit one metre inside its edge. Offsets run across the edge from its midpoint.</summary>
     public RoomDefinition WithDoors(params (string Id, RoomEdge Edge, double Offset, string ToRoom, string ToDoor)[] exits)

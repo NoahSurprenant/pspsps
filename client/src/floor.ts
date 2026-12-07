@@ -1,0 +1,55 @@
+// Where in a room a cat may stand, as the server rules it (RoomFloor): the room's rectangle, narrowed to the ground
+// inside its walkable outlines when it has any, less what its blocked outlines take away. An outline's edge is ground.
+import type { OutlineView } from "./types";
+
+type Spot = { x: number; z: number };
+
+export interface Shaped {
+  x: number;
+  z: number;
+  width: number;
+  depth: number;
+  walkable?: OutlineView[] | null;
+  blocked?: OutlineView[] | null;
+}
+
+const near = 1e-7;
+
+function onEdge(corners: readonly Spot[], spot: Spot): boolean {
+  return corners.some((a, i) => {
+    const b = corners[(i + 1) % corners.length] ?? a;
+    const [dx, dz] = [b.x - a.x, b.z - a.z];
+    const length = dx * dx + dz * dz;
+    const t = length <= 0 ? 0 : Math.max(0, Math.min(1, ((spot.x - a.x) * dx + (spot.z - a.z) * dz) / length));
+    return Math.hypot(spot.x - (a.x + dx * t), spot.z - (a.z + dz * t)) <= near;
+  });
+}
+
+// Even-odd ray casting: a ray east from the spot crosses the outline an odd number of times when it is inside.
+function within(corners: readonly Spot[], spot: Spot): boolean {
+  let inside = false;
+  corners.forEach((a, i) => {
+    const b = corners[(i + corners.length - 1) % corners.length] ?? a;
+    if (a.z > spot.z !== b.z > spot.z && spot.x < ((b.x - a.x) * (spot.z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+  });
+  return inside;
+}
+
+/** Whether a spot is in an outline, its edge included (or, with <edge> false, strictly inside it). */
+export function inOutline(outline: OutlineView, spot: Spot, edge = true): boolean {
+  if (outline.corners.length < 3) return false;
+  return onEdge(outline.corners, spot) ? edge : within(outline.corners, spot);
+}
+
+/** Whether the room narrows its rectangle at all. */
+export function isShaped(room: Pick<Shaped, "walkable" | "blocked">): boolean {
+  return Boolean(room.walkable?.length || room.blocked?.length);
+}
+
+/** Whether a cat may stand at a spot (in the same metres as the room's middle: world metres for a placed chunk). */
+export function walks(room: Shaped, spot: Spot): boolean {
+  const local = { x: spot.x - room.x, z: spot.z - room.z };
+  if (Math.abs(local.x) > room.width / 2 + 1e-9 || Math.abs(local.z) > room.depth / 2 + 1e-9) return false;
+  if (room.walkable?.length && !room.walkable.some((outline) => inOutline(outline, local))) return false;
+  return !(room.blocked ?? []).some((outline) => inOutline(outline, local, false));
+}

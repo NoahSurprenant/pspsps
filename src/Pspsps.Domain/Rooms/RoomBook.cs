@@ -146,6 +146,7 @@ public sealed class RoomBook
         foreach (var room in rooms)
         {
             problems.AddRange(PropPlacement.Problems(room));
+            problems.AddRange(RoomFloor.Problems(room));
             problems.AddRange(RoomOverlays.Problems(room, [.. overlays.Where(overlay => overlay.RoomId == room.Id)]));
         }
 
