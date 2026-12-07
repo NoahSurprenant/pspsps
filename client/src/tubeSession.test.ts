@@ -75,3 +75,21 @@ describe("a sitting at Tube Tow", () => {
     expect(levelWords(12)).toBe("Level 12. Good job!");
   });
 });
+
+describe("leaving Tube Tow part-way", () => {
+  it("ends the ride there and is paid for what it scored", async () => {
+    const left = vi.fn();
+    const till = { ...bank(async () => ({ coins: 7, totalCoins: 57 })), left };
+    const session = new TubeSession(till, store(), () => 1);
+    session.act();
+    wait(session, 1);
+    expect(session.state).toBe("playing");
+
+    session.leave();
+    await new Promise((done) => setTimeout(done, 0));
+
+    expect(session.state).toBe("over");
+    expect(till.finish).toHaveBeenCalledTimes(1);
+    expect(left).toHaveBeenCalledWith(7);
+  });
+});

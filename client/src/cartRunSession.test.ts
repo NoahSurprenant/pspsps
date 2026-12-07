@@ -89,3 +89,42 @@ describe("a sitting at Mine Cart Run", () => {
     expect(session.announcement).toBe(`Bend ${session.run.nextBend?.bend.side}!`);
   });
 });
+
+describe("leaving Mine Cart Run part-way", () => {
+  it("ends the ride there, is paid for what it scored, and the bank is told what was earned", async () => {
+    const left = vi.fn();
+    const till = { ...bank(), left };
+    const session = new CartRunSession(till, store(), () => 1);
+    session.press("jump");
+    for (let t = 0; t < 400 && session.run.score === 0; t++) {
+      if (!session.run.doing && session.run.recovering === 0) {
+        session.press("down");
+        session.press("jump");
+      }
+      session.tick(0.05);
+    }
+    const score = session.run.score;
+    expect([session.state, score > 0]).toEqual(["playing", true]);
+
+    session.leave();
+    await new Promise((done) => setTimeout(done, 0));
+
+    expect(session.state).toBe("over");
+    expect(till.finish).toHaveBeenCalledWith(score);
+    expect(left).toHaveBeenCalledWith(Math.floor(score / 10));
+  });
+
+  it("does nothing before a ride starts or after one is over, and says nothing when nothing was earned", async () => {
+    const left = vi.fn();
+    const till = { ...bank(async () => ({ coins: 0, totalCoins: 500 })), left };
+    const session = new CartRunSession(till, store(), () => 1);
+    session.leave();
+    expect(till.finish).not.toHaveBeenCalled();
+    session.press("jump");
+    session.leave();
+    session.leave();
+    await new Promise((done) => setTimeout(done, 0));
+    expect(till.finish).toHaveBeenCalledTimes(1);
+    expect(left).not.toHaveBeenCalled();
+  });
+});
