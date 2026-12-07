@@ -179,4 +179,148 @@ public sealed class PawFourTableTests
             Assert.That(table.State, Is.EqualTo(PawFourState.Waiting));
         });
     }
+
+    // The table cat, playing a lone cat that asks. Its choices are the first it likes when the die says 0: the middle
+    // column while there is room, unless it can win or must block.
+    private static PawFourTable WithTheTableCat()
+    {
+        var table = new PawFourTable(_ => 0);
+        table.Sit(Ann, "Ann", Then);
+        table.Invite(Ann, Then);
+        return table;
+    }
+
+    private static char At(PawFourTable table, int column, int row) => table.Cells[(row * PawFourTable.Columns) + column];
+
+    [Test]
+    public void ALoneCat_AsksTheTableCatToPlay_AndAGameStartsWithTheCatToMove()
+    {
+        var table = WithTheTableCat();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(table.YellowSeat, Is.EqualTo((PawFourTable.House, PawFourTable.HouseName)));
+            Assert.That(table.State, Is.EqualTo(PawFourState.Playing));
+            Assert.That(table.Turn, Is.EqualTo(PawFourTable.Red));
+            Assert.That(table.Has(PawFourTable.House), Is.True);
+        });
+    }
+
+    [Test]
+    public void TheTableCat_AnswersEachPieceAtOnce_SoItIsTheCatsTurnAgain()
+    {
+        var table = WithTheTableCat();
+
+        table.Drop(Ann, 0, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(At(table, 0, 0), Is.EqualTo(PawFourTable.Red));
+            Assert.That(At(table, 3, 0), Is.EqualTo(PawFourTable.Yellow), "the middle column");
+            Assert.That(table.Turn, Is.EqualTo(PawFourTable.Red));
+        });
+    }
+
+    [Test]
+    public void TheTableCat_BlocksThreeInAColumn()
+    {
+        var table = WithTheTableCat();
+
+        table.Drop(Ann, 0, Then);
+        table.Drop(Ann, 0, Then);
+        table.Drop(Ann, 0, Then);
+
+        Assert.That(At(table, 0, 3), Is.EqualTo(PawFourTable.Yellow), "on top of the three");
+    }
+
+    [Test]
+    public void TheTableCat_TakesAWinWhenItHasOne_AndNobodyIsPaid()
+    {
+        var table = WithTheTableCat();
+        var later = Then.AddMinutes(1);
+
+        // Two columns of two beside each other threaten nothing: the table cat stacks the middle to four.
+        table.Drop(Ann, 0, later);
+        table.Drop(Ann, 1, later);
+        table.Drop(Ann, 0, later);
+        var pays = table.Drop(Ann, 1, later);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(table.State, Is.EqualTo(PawFourState.Won));
+            Assert.That(table.Winner, Is.EqualTo(PawFourTable.House));
+            Assert.That(pays, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void ACatThatBeatsTheTableCat_IsPaidLessThanForBeatingACat_AndTheTableCatIsPaidNothing()
+    {
+        var table = WithTheTableCat();
+        var later = Then.AddMinutes(1);
+
+        // A slant from the bottom left, finished through the piece that had to block the middle column.
+        foreach (var column in new[] { 0, 1, 1, 3, 2, 0 })
+        {
+            table.Drop(Ann, column, later);
+        }
+
+        var pays = table.Drop(Ann, 2, later);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(table.Winner, Is.EqualTo(Ann));
+            Assert.That(pays, Is.EqualTo(new[] { new PawFourPay(Ann, PawFourTable.HouseWinCoins) }));
+            Assert.That(PawFourTable.HouseWinCoins, Is.LessThan(PawFourTable.WinCoins));
+        });
+    }
+
+    [Test]
+    public void TheTableCat_OnlyPlaysACatSittingAlone()
+    {
+        var empty = new PawFourTable();
+        var full = Seated();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => empty.Invite(Ann, Then), Throws.TypeOf<DomainException>());
+            Assert.That(() => full.Invite(Ann, Then), Throws.TypeOf<DomainException>());
+        });
+    }
+
+    [Test]
+    public void WhenTheCatGetsUp_TheTableCatGoesToo_AndTheTableIsFree()
+    {
+        var table = WithTheTableCat();
+        table.Drop(Ann, 0, Then);
+
+        var pays = table.Stand(Ann, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pays, Is.Empty);
+            Assert.That(table.RedSeat, Is.Null);
+            Assert.That(table.YellowSeat, Is.Null);
+            Assert.That(table.State, Is.EqualTo(PawFourState.Waiting));
+        });
+    }
+
+    [Test]
+    public void AfterAGameWithTheTableCat_AskingAgainStartsAnother_AndTheTableCatMovesFirstThisTime()
+    {
+        var table = WithTheTableCat();
+        foreach (var column in new[] { 0, 1, 0, 1 })
+        {
+            table.Drop(Ann, column, Then);
+        }
+
+        table.Sit(Ann, "Ann", Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(table.State, Is.EqualTo(PawFourState.Playing));
+            Assert.That(At(table, 3, 0), Is.EqualTo(PawFourTable.Yellow), "yellow started, in the middle");
+            Assert.That(table.Turn, Is.EqualTo(PawFourTable.Red));
+        });
+    }
 }
