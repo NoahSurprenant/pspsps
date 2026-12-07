@@ -26,7 +26,7 @@ import {
   maxNoteLength, mutedStatus, newReportDraft, reportReasons, safetyButtons, type ReportDraft, type SafetyAction,
 } from "./safety";
 import {
-  catalogueSections, hasMoreToWear, wardrobeSections, wearingLine, type ShopAction, type ShopRow, type ShopSection,
+  catalogueSections, hasBoughtToWear, wardrobeSections, wearingLine, type ShopAction, type ShopRow, type ShopSection,
 } from "./shop";
 import { maxDisplayNameLength, type OwnCardRename } from "./rename";
 import { pageTitle } from "./title";
@@ -176,6 +176,7 @@ export class Overlay {
         el("h1", { text: `Hi, ${player.displayName}!` }),
         ...noteParagraph(note),
         ...saving,
+        el("p", { className: "fur-tip", text: "In the game, tap your cat to choose its fur." }),
         el("p", { text: "Pick a world." }),
         ...worlds.map((world) => {
           const full = world.population >= world.capacity;
@@ -702,9 +703,9 @@ export class Overlay {
       portrait(picture),
       el("p", { className: "fur" }, swatchOf(shop.furColor), el("span", { text: `${shop.furColor} fur` })),
       el("p", { text: wearing ?? "Wearing nothing yet", className: "wearing" }),
-      ...(hasMoreToWear(shop)
+      ...(hasBoughtToWear(shop)
         ? []
-        : [el("p", { className: "wardrobe-hint", text: "Hats, collars and coats are sold from the catalogue in the Cat Shop, off Town Square." })]),
+        : [el("p", { className: "wardrobe-hint", text: "Hats and collars are sold from the catalogue in the Cat Shop, off Town Square." })]),
       ...sectionsOf(wardrobeSections(shop), act),
       ...(playerId ? [details(playerId)] : []),
     );

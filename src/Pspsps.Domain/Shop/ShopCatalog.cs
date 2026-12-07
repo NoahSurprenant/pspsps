@@ -11,7 +11,10 @@ namespace Pspsps.Domain.Shop;
 /// </summary>
 public static class ShopCatalog
 {
-    /// <summary>What a plain coat costs.</summary>
+    /// <summary>
+    /// What a plain coat is priced at. Every cat has the plain coats (<see cref="IsPlainFur"/>): a new cat chooses its
+    /// colour, and changes it, without buying one, so nothing is ever paid for these.
+    /// </summary>
     public const int FurPrice = 75;
 
     /// <summary>What a two-coloured coat (calico, tuxedo) costs.</summary>
@@ -55,6 +58,9 @@ public static class ShopCatalog
     ];
 
     public static ShopItem? Find(string? id) => All.FirstOrDefault(item => item.Id == id);
+
+    /// <summary>Whether <paramref name="id"/> is a plain coat (one colour): every cat has those from the start.</summary>
+    public static bool IsPlainFur(string? id) => Find(id) is { Kind: ItemKind.Fur, Price: FurPrice };
 
     /// <summary>The shop's item for a fur colour: the coat a cat is born with, or a new one.</summary>
     public static ShopItem FurOf(FurColor fur) =>

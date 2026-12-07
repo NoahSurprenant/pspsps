@@ -137,10 +137,10 @@ public sealed class Player
     }
 
     /// <summary>Whether the player has the shop item <paramref name="itemId"/>.</summary>
-    public bool Owns(string itemId) => _items.Any(i => i.ItemId == itemId);
+    public bool Owns(string itemId) => _items.Any(i => i.ItemId == itemId) || ShopCatalog.IsPlainFur(itemId);
 
     /// <summary>How many of the shop item <paramref name="itemId"/> the player has (0 when none).</summary>
-    public int CountOf(string itemId) => _items.FirstOrDefault(i => i.ItemId == itemId)?.Count ?? 0;
+    public int CountOf(string itemId) => _items.FirstOrDefault(i => i.ItemId == itemId)?.Count ?? (ShopCatalog.IsPlainFur(itemId) ? 1 : 0);
 
     /// <summary>What a purchase from anywhere but the shop is told.</summary>
     public const string BuyInTheShop = "Things are bought from the catalogue in the Cat Shop, off Town Square.";
@@ -161,7 +161,7 @@ public sealed class Player
 
         var item = ShopCatalog.Find(itemId) ?? throw new DomainException("That isn't in the shop.");
         var owned = _items.FirstOrDefault(i => i.ItemId == item.Id);
-        if (owned is not null && !item.IsFurniture)
+        if (!item.IsFurniture && Owns(item.Id))
         {
             throw new DomainException($"You already have the {item.Name}.");
         }
