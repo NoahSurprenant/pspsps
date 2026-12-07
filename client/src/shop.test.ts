@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  catalogueRow, catalogueSections, describeCat, hasMoreToWear, isWorn, shopMessage, showsOutfit, wardrobeRow, wardrobeSections,
+  catalogueRow, catalogueSections, describeCat, hasMoreToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wardrobeSections,
   wearingLine,
 } from "./shop";
 import type { Shop, ShopItem } from "./types";
@@ -161,5 +161,22 @@ describe("furniture in the shop", () => {
 
   it("says where furniture bought goes", () => {
     expect(shopMessage("buy", sofa)).toBe("You bought the Sofa! Put it out at home: Friends, then Go home.");
+  });
+});
+
+describe("tryOn", () => {
+  const dressed: Shop = { ...shop, hat: "party-hat", collar: "red-collar" };
+
+  it("puts a hat or a collar on the player's cat, over what it wears of the other kind", () => {
+    expect(tryOn(dressed, item("crown"))).toEqual({ fur: "Grey", hat: "crown", collar: "red-collar" });
+    expect(tryOn(shop, item("red-collar"))).toEqual({ fur: "Grey", hat: null, collar: "red-collar" });
+  });
+
+  it("changes the cat's fur, keeping what it wears", () => {
+    expect(tryOn(dressed, item("fur-black"))).toEqual({ fur: "Black", hat: "party-hat", collar: "red-collar" });
+  });
+
+  it("has no picture of a cat for furniture", () => {
+    expect(tryOn(shop, { id: "sofa", name: "Sofa", kind: "Furniture", price: 350, furColor: null })).toBeUndefined();
   });
 });
