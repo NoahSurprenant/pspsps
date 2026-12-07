@@ -73,6 +73,7 @@ public static class RoomOverlays
         ArgumentNullException.ThrowIfNull(overlays);
         var problems = new List<string>();
         var own = PropPlacement.Problems(room).ToHashSet();
+        var ownFloor = RoomFloor.Problems(room).ToHashSet();
         var ids = new HashSet<string>();
         foreach (var overlay in overlays)
         {
@@ -102,6 +103,9 @@ public static class RoomOverlays
                 .Where(gone => !room.Props.Any(prop => Same(prop, gone)))
                 .Select(gone => $"{name}: takes away a {gone.Kind} that the room has not at ({gone.Spot.X}, {gone.Spot.Z})"));
             problems.AddRange(PropPlacement.Problems(Lay(room, [overlay])).Where(problem => !own.Contains(problem))
+                .Select(problem => $"{name}: {problem}"));
+            // A prop that blocks may cut a door, the pond or a path off from the spawn.
+            problems.AddRange(RoomFloor.Problems(Lay(room, [overlay])).Where(problem => !ownFloor.Contains(problem))
                 .Select(problem => $"{name}: {problem}"));
         }
 

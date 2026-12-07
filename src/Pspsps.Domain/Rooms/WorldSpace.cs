@@ -2,7 +2,8 @@ namespace Pspsps.Domain.Rooms;
 
 /// <summary>
 /// The outdoor world as one floor: every room with a <see cref="WorldPlace"/>, laid on the grid, so a spot is in world
-/// metres (east, then south, from the grid's origin) and the floor is the union of the rooms' rectangles. A room's own
+/// metres (east, then south, from the grid's origin) and the floor is the union of the rooms' floors (each its rectangle,
+/// or the ground its outlines keep: <see cref="RoomFloor"/>). A room's own
 /// positions are metres from its centre; <see cref="ToWorld"/> and <see cref="ToLocal"/> convert.
 /// </summary>
 public sealed class WorldSpace
@@ -13,7 +14,6 @@ public sealed class WorldSpace
     /// <summary>How many other cats a player is shown at most: the nearest ones within <see cref="ViewDistance"/>.</summary>
     public const int MaxVisibleCats = 60;
 
-    private const double WalkStep = 0.1;
 
     private readonly List<RoomDefinition> _rooms;
 
@@ -51,7 +51,7 @@ public sealed class WorldSpace
 
     /// <summary>The room whose floor <paramref name="world"/> is on; where rooms touch, the first by ID. On a path, the room it leaves.</summary>
     public RoomDefinition? RoomAt(Position world) =>
-        _rooms.FirstOrDefault(room => Clamp(room, world) == world)
+        _rooms.FirstOrDefault(room => OnFloor(room, world))
         ?? _rooms.FirstOrDefault(room => room.Paths.Any(path => ClampTo(RoomPaths.BoxOf(room, path), world) == world));
 
     /// <summary>
@@ -65,11 +65,12 @@ public sealed class WorldSpace
             throw new InvalidOperationException("No room is on the world map.");
         }
 
-        var best = Clamp(_rooms[0], target);
+        var best = Nearest(_rooms[0], target);
         var bestDistance = best.DistanceTo(target);
-        foreach (var box in _rooms.Skip(1).Select(RoomPaths.BoxOf).Concat(_rooms.SelectMany(room => room.Paths.Select(path => RoomPaths.BoxOf(room, path)))))
+        var others = _rooms.Skip(1).Select(room => Nearest(room, target))
+            .Concat(_rooms.SelectMany(room => room.Paths.Select(path => ClampTo(RoomPaths.BoxOf(room, path), target))));
+        foreach (var candidate in others)
         {
-            var candidate = ClampTo(box, target);
             var distance = candidate.DistanceTo(target);
             if (distance < bestDistance)
             {
@@ -84,7 +85,8 @@ public sealed class WorldSpace
     /// <summary>
     /// Where a cat that sets out from <paramref name="from"/> straight towards <paramref name="target"/> ends up: at the
     /// target when the whole line is on the world's floor, else at the last spot of the floor on that line (the cat
-    /// walks up to the edge and stops, never across the grass or buildings between rooms).
+    /// walks up to the edge and stops, never across the grass or buildings between rooms, nor over water or through
+    /// a wall inside one: <see cref="RoomFloor"/>).
     /// </summary>
     public Position WalkToward(Position from, Position target)
     {
@@ -93,42 +95,11 @@ public sealed class WorldSpace
             return Clamp(target);
         }
 
-        var length = from.DistanceTo(target);
-        var steps = (int)Math.Ceiling(length / WalkStep);
-        var good = 0.0;
-        for (var step = 1; step <= steps; step++)
-        {
-            var t = Math.Min(1.0, step * WalkStep / length);
-            if (!Contains(Along(from, target, t)))
-            {
-                var bad = t;
-                for (var i = 0; i < 20; i++)
-                {
-                    var middle = (good + bad) / 2;
-                    if (Contains(Along(from, target, middle)))
-                    {
-                        good = middle;
-                    }
-                    else
-                    {
-                        bad = middle;
-                    }
-                }
-
-                return Along(from, target, good);
-            }
-
-            good = t;
-        }
-
-        return target;
+        return RoomFloor.WalkToward(Contains, from, target);
     }
 
     /// <summary>The door <paramref name="doorId"/> of the room <paramref name="roomId"/>, where it is in the world.</summary>
     public Position DoorSpot(string roomId, string doorId) => ToWorld(roomId, Find(roomId).GetDoor(doorId).Spot);
-
-    private static Position Along(Position from, Position to, double t) =>
-        new(from.X + ((to.X - from.X) * t), from.Z + ((to.Z - from.Z) * t));
 
     private RoomDefinition Find(string roomId) =>
         _rooms.FirstOrDefault(room => room.Id == roomId)
@@ -140,7 +111,20 @@ public sealed class WorldSpace
         return ((place.X * WorldPlace.Cell) + (room.Width / 2), (place.Z * WorldPlace.Cell) + (room.Depth / 2));
     }
 
-    private static Position Clamp(RoomDefinition room, Position world) => ClampTo(RoomPaths.BoxOf(room), world);
+    // A room's own floor: on its rectangle, and on ground its outlines let a cat stand on.
+    private static bool OnFloor(RoomDefinition room, Position world)
+    {
+        var (cx, cz) = CentreOf(room);
+        return RoomFloor.Walks(room, new Position(world.X - cx, world.Z - cz));
+    }
+
+    // The walkable spot of a room nearest a world spot.
+    private static Position Nearest(RoomDefinition room, Position world)
+    {
+        var (cx, cz) = CentreOf(room);
+        var local = RoomFloor.Nearest(room, new Position(world.X - cx, world.Z - cz));
+        return new Position(cx + local.X, cz + local.Z);
+    }
 
     private static Position ClampTo(RoomPaths.Box box, Position world) =>
         new(Math.Clamp(world.X, box.MinX, box.MaxX), Math.Clamp(world.Z, box.MinZ, box.MaxZ));

@@ -136,6 +136,10 @@ export interface RoomSnapshot {
    * (east, south), not metres from this room's middle, and the room named above is the one the cat is in now.
    */
   chunks?: ChunkView[] | null;
+  /** The outlines of the ground cats may walk on in this room (one with no chunks), in metres from its middle; none means all of it. */
+  walkable?: OutlineView[] | null;
+  /** The outlines of what stands in a cat's way in this room. */
+  blocked?: OutlineView[] | null;
   /** The pitch's ball (a puck on the ice) and where it is rolling, in world metres; missing when the world has none. */
   ball?: BallView | null;
 }
@@ -147,6 +151,9 @@ export interface BallView {
   z: number;
   velocityX: number;
   velocityZ: number;
+  /** The goals scored so far in the net at the west end and at the east end; missing from an older server. */
+  westGoals?: number;
+  eastGoals?: number;
 }
 
 /** One outdoor room of the open world (Contracts.cs, ChunkView): its middle in world metres, and the rest in metres from it. */
@@ -165,6 +172,15 @@ export interface ChunkView {
   paths?: PathView[] | null;
   /** The raised stretches of its ground, in metres from its middle. */
   terraces?: TerraceView[] | null;
+  /** The outlines of the ground cats may walk on, in metres from its middle; none means the whole rectangle. */
+  walkable?: OutlineView[] | null;
+  /** The outlines of what stands in a cat's way on that ground. */
+  blocked?: OutlineView[] | null;
+}
+
+/** An outline on a room's floor: a polygon's corners. */
+export interface OutlineView {
+  corners: { x: number; z: number }[];
 }
 
 /** A raised stretch of ground: its middle, size and height. */
@@ -242,6 +258,8 @@ export interface PropView {
   z: number;
   radius: number;
   facing: number;
+  /** The radius round it, in metres, no cat may stand inside; missing or 0 when cats walk through it. */
+  block?: number;
 }
 
 export interface PondView {

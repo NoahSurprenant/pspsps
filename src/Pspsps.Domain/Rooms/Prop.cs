@@ -4,9 +4,10 @@ namespace Pspsps.Domain.Rooms;
 /// A piece of a room's decoration: what it is (<see cref="Kind"/>, one of <see cref="PropKinds"/>, which the browser
 /// draws), where it stands (<see cref="Spot"/>), the circle round that spot it is drawn inside (<see cref="Radius"/>),
 /// and which way it faces (<see cref="Facing"/>, in radians about the vertical: 0 faces the front of the room, where
-/// the camera is). Decoration only: cats walk through props.
+/// the camera is). Decoration only, and cats walk through it, unless it has a <see cref="Block"/>: the radius round its
+/// spot, in metres, that no cat may stand inside (a wall, a tree's trunk, a rock: <see cref="RoomFloor"/>).
 /// </summary>
-public sealed record Prop(string Kind, Position Spot, double Radius, double Facing = 0)
+public sealed record Prop(string Kind, Position Spot, double Radius, double Facing = 0, double Block = 0)
 {
     public static Prop BenchFacing(Position seat, Position view) =>
         new(PropKinds.Bench, seat, 1, Math.Atan2(seat.X - view.X, seat.Z - view.Z));

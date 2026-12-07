@@ -33,10 +33,12 @@ import { pageTitle } from "./title";
 import { WalkKeys } from "./walkKeys";
 import { FRAME_RATE_KEY, maxFps, savedFrameRate, type FrameRate } from "./frameLimit";
 import { stepInRoom } from "./walking";
-import { exitsOf, nearestPond, place, stepInWorld, worldDoors } from "./overworld";
+import { exitsOf, nearestPond, place, stepInWorld, walkStop, worldDoors } from "./overworld";
+import { goalLine } from "./pitch";
 import type {
   DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop,
   FurColor,
+  BallView,
 } from "./types";
 
 // First, so the errors of everything after are reported (when telemetry is on: docs/telemetry.md).
@@ -97,7 +99,10 @@ async function makeStage(): Promise<RoomScene> {
     if (!room) {
       return;
     }
-    markWalk(x, z);
+    // The mark goes where the cat will stop: short of water, a wall or a rock on the way.
+    const cat = me ? scene?.positionOf(me.id) : undefined;
+    const stop = cat ? walkStop(room.snapshot, cat, { x, z }) : { x, z };
+    markWalk(stop.x, stop.z);
     // Walking onto a door goes through it.
     const door = doorAt(worldDoors(room.snapshot), x, z);
     if (door) {
@@ -150,6 +155,8 @@ const walkKeys = new WalkKeys(
 );
 // Room events that arrive while the next room loads, for it once its snapshot shows.
 const loading = new PendingEvents<(room: Room) => void>();
+// The pitch's ball as last told, to know a goal when the score changes.
+let lastBall: BallView | undefined;
 // Whom the player has muted: their chat lines and bubbles never show here.
 const mutes = new Mutes();
 
@@ -166,6 +173,8 @@ declare global {
       screenPoint(x: number, z: number): { x: number; y: number } | undefined;
       /** Where a cat in the room is drawn on the floor now, as it walks (not where it is walking to). */
       catDrawnAt(playerId: string): { x: number; z: number } | undefined;
+      /** Where the pitch's ball (or puck) is drawn in the world now; undefined where there is none. */
+      ballDrawnAt(): { x: number; z: number } | undefined;
       /** Where a cat in the room is on the page, to click it. */
       catOnScreen(playerId: string): { x: number; y: number } | undefined;
       /** What a cat in the room is drawn wearing (its fur, hat and collar), once the cat is drawn. */
@@ -194,6 +203,7 @@ window.pspsps = {
   animation: (playerId) => scene?.animationOf(playerId),
   screenPoint: (x, z) => scene?.screenPoint(x, z),
   catDrawnAt: (playerId) => scene?.positionOf(playerId),
+  ballDrawnAt: () => scene?.ballDrawnAt(),
   catOnScreen: (playerId) => scene?.screenPositionOf(playerId),
   wearing: (playerId) => scene?.wearingOf(playerId),
   home: () => room?.snapshot.home ?? undefined,
@@ -219,7 +229,15 @@ const connection = new GameConnection({
     here.leave(playerId);
     scene?.remove(playerId);
   }),
-  ballMoved: (ball) => onRoom(() => scene?.moveBall(ball)),
+  ballMoved: (ball) => onRoom((here) => {
+    // A goal is told to everyone on the pitch, with the score; the ball is back in the middle.
+    const line = goalLine(lastBall ?? here.snapshot.ball ?? undefined, ball);
+    lastBall = ball;
+    if (line) {
+      overlay.toast(line);
+    }
+    scene?.moveBall(ball);
+  }),
   catMoved: (playerId, x, z) => onRoom((here) => {
     if (here.move(playerId, x, z)) {
       scene?.walk(playerId, x, z);

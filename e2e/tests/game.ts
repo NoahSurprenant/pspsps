@@ -278,7 +278,7 @@ declare global {
             props: { kind: string; x: number; z: number; radius: number }[] | null;
             doors: { id: string; x: number; z: number; radius: number; toRoomId: string; edge?: string }[];
             pond?: { x: number; z: number; radius: number } | null;
-            chunks?: { x: number; z: number; pond?: { x: number; z: number; radius: number } | null }[] | null;
+            chunks?: { roomId?: string; x: number; z: number; pond?: { x: number; z: number; radius: number } | null; walkable?: { corners: { x: number; z: number }[] }[] | null }[] | null;
           };
         }
         | undefined;
@@ -287,6 +287,7 @@ declare global {
       animation(playerId: string): string | undefined;
       screenPoint(x: number, z: number): { x: number; y: number } | undefined;
       catDrawnAt(playerId: string): { x: number; z: number } | undefined;
+      ballDrawnAt(): { x: number; z: number } | undefined;
       catOnScreen(playerId: string): { x: number; y: number } | undefined;
       wearing(playerId: string): { fur: string; hat: string | undefined; collar: string | undefined } | undefined;
       home(): { ownerId: string; visitors: string; furniture: { id: string; itemId: string; x: number; z: number }[] } | undefined;

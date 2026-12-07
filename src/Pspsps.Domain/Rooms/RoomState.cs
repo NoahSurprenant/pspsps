@@ -190,7 +190,10 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
             throw new DomainException("That isn't a spot in the room.");
         }
 
-        var position = Room.Clamp(target);
+        // A plain room lets the cat anywhere on its rectangle; a room with outlines walks it there, stopping at their edge.
+        var position = RoomFloor.IsShaped(Room)
+            ? RoomFloor.WalkToward(spot => RoomFloor.Walks(Room, spot), RoomFloor.Nearest(Room, cat.Position), Room.Clamp(target))
+            : Room.Clamp(target);
         _cats[playerId] = cat with { Position = position, Pose = CatPose.Standing };
         _lines.Remove(playerId);
         return position;

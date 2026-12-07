@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunkAt, clampToWorld, exitsOf, nearestPond, place, stepInWorld, worldBounds, worldDoors, worldHeight } from "./overworld";
+import { chunkAt, clampToWorld, exitsOf, nearestPond, onWorldFloor, place, stepInWorld, walkStop, worldBounds, worldDoors, worldHeight } from "./overworld";
 import type { ChunkView } from "./types";
 
 function chunk(roomId: string, x: number, z: number, width = 20, depth = 10): ChunkView {
@@ -102,6 +102,36 @@ describe("overworld walking", () => {
   it("steps across the edge between chunks, and stops at the edge of the world", () => {
     expect(stepInWorld(chunks, { x: 9.9, z: 0 }, 1, 0)).toEqual({ x: 10.6, z: 0 });
     expect(stepInWorld(chunks, { x: 29.9, z: 0 }, 1, 0)).toEqual({ x: 30, z: 0 });
+  });
+});
+
+describe("a chunk with outlines", () => {
+  // Sand on the west half of a 20 by 10 chunk at the origin; sea on the east.
+  const sand = { corners: [{ x: -10, z: -5 }, { x: 0, z: -5 }, { x: 0, z: 5 }, { x: -10, z: 5 }] };
+  const beach = [{ ...chunk("beach", 0, 0), walkable: [sand] }];
+
+  it("is floor only on its walkable ground", () => {
+    expect(onWorldFloor(beach, { x: -3, z: 0 })).toBe(true);
+    expect(onWorldFloor(beach, { x: 3, z: 0 })).toBe(false);
+  });
+
+  it("stops a walk towards the sea at the waterline, and leaves a tap alone where no room has outlines", () => {
+    const stop = walkStop({ chunks: beach, width: 20, depth: 10, props: [] }, { x: -5, z: 1 }, { x: 6, z: 1 });
+    expect(stop.x).toBeCloseTo(0, 3);
+    expect(walkStop({ chunks: [chunk("plain", 0, 0)], width: 20, depth: 10, props: [] }, { x: -5, z: 1 }, { x: 60, z: 1 })).toEqual({ x: 60, z: 1 });
+  });
+
+  it("stops a walk in a room of its own at a prop that blocks", () => {
+    const den = { chunks: null, width: 20, depth: 10, props: [{ kind: "tree", x: 0, z: 0, radius: 2, facing: 0, block: 1 }] };
+    expect(walkStop(den, { x: -5, z: 0 }, { x: 5, z: 0 }).x).toBeCloseTo(-1, 3);
+    expect(walkStop({ ...den, props: [] }, { x: -5, z: 0 }, { x: 5, z: 0 })).toEqual({ x: 5, z: 0 });
+  });
+
+  it("lets a step along the ground through, and slides a step into the sea along the waterline", () => {
+    expect(stepInWorld(beach, { x: -5, z: 0 }, 1, 0)).toEqual({ x: -4.3, z: 0 });
+    const slid = stepInWorld(beach, { x: -0.1, z: 0 }, 1, 1);
+    expect(slid.x).toBeCloseTo(-0.1);
+    expect(slid.z).toBeCloseTo(0.495);
   });
 });
 

@@ -167,7 +167,9 @@ internal sealed partial class RoomGrain(
             _props,
             _home,
             WorldMap: _home is null ? _worldMap : null,
-            Look: _home is null ? _state.Room.Look : null);
+            Look: _home is null ? _state.Room.Look : null,
+            Walkable: OutlineView.From(_state.Room.Walkable),
+            Blocked: OutlineView.From(_state.Room.Blocked));
     }
 
     public async Task Leave(Guid playerId, string session)

@@ -31,6 +31,14 @@ public sealed record RoomLayout(string Name, double Width, double Depth, Positio
 
     private readonly IReadOnlyList<RoomTerrace> _terraces = [];
 
+    /// <summary>The outlines of the ground cats may walk on, as polygons in metres from the room's middle; none for the whole rectangle.</summary>
+    public IReadOnlyList<IReadOnlyList<Position>> Walkable { get => _walkable; init => _walkable = value ?? []; }
+    private readonly IReadOnlyList<IReadOnlyList<Position>> _walkable = [];
+
+    /// <summary>The outlines of what stands in a cat's way on that ground, as polygons.</summary>
+    public IReadOnlyList<IReadOnlyList<Position>> Blocked { get => _blocked; init => _blocked = value ?? []; }
+    private readonly IReadOnlyList<IReadOnlyList<Position>> _blocked = [];
+
     public static RoomLayout Of(RoomDefinition room)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -42,6 +50,8 @@ public sealed record RoomLayout(string Name, double Width, double Depth, Positio
             Place = room.Place,
             Paths = room.Paths,
             Terraces = room.Terraces,
+            Walkable = room.Walkable,
+            Blocked = room.Blocked,
             Doors = [.. room.Doors.Select(door => DoorOf(room, door))],
         };
     }
@@ -56,6 +66,8 @@ public sealed record RoomLayout(string Name, double Width, double Depth, Positio
             Place = Place,
             Paths = Paths,
             Terraces = Terraces,
+            Walkable = Walkable,
+            Blocked = Blocked,
         };
         return room.WithDoors([.. Doors.Select(door => (door.Id, door.Edge, door.Offset, door.ToRoom, door.ToDoor))]);
     }

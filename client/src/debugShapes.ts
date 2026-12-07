@@ -12,7 +12,7 @@ import type { DoorView, PropView } from "./types";
 export { hitboxes, setHitboxes } from "./debugFlags";
 
 /** What an outline is of, which decides its colour. */
-export type Kind = "floor" | "pond" | "door" | "prop" | "tap" | "cat";
+export type Kind = "floor" | "block" | "pond" | "door" | "prop" | "tap" | "cat";
 
 export interface Shape {
   readonly kind: Kind;
@@ -20,7 +20,7 @@ export interface Shape {
 }
 
 const colours: Readonly<Record<Kind, string>> = {
-  floor: "#ffffff", pond: "#35e0ff", door: "#39ff6a", prop: "#ffe135", tap: "#ff3df0", cat: "#ff3b30",
+  floor: "#ffffff", block: "#ff8a1f", pond: "#35e0ff", door: "#39ff6a", prop: "#ffe135", tap: "#ff3df0", cat: "#ff3b30",
 };
 
 const around = 32;
@@ -42,8 +42,30 @@ export function rect(kind: Kind, box: { x: number; z: number; width: number; dep
   return { kind, points: [first, [right, height, near], [right, height, far], [left, height, far], first] };
 }
 
+/** A polygon lying flat: its corners, moved by <offset>, and back to the first. */
+export function polygon(kind: Kind, corners: readonly { x: number; z: number }[], offset: { x: number; z: number }, height: number): Shape {
+  const points = corners.map((corner) => [corner.x + offset.x, height, corner.z + offset.z] as const);
+  const first = points[0];
+  return { kind, points: first ? [...points, first] : [] };
+}
+
 /**
- * A room's: the floor and the paths out of it (a cat walks nowhere else), ponds, the doors' mats, every prop's footprint
+ * A chunk's floor: the outlines of its walkable ground when it has any, else its rectangle; the paths out of it; and
+ * what is blocked on it.
+ */
+function floorShapes(chunk: PlacedChunk, up: (spot: { x: number; z: number }) => number): Shape[] {
+  const [own, ...paths] = floorBoxes(chunk);
+  const outlines = (chunk.walkable ?? []).map((outline) => polygon("floor", outline.corners, chunk, up(chunk)));
+  const rectangle = own ? [rect("floor", own, up(own))] : [];
+  return [
+    ...(outlines.length > 0 ? outlines : rectangle),
+    ...paths.map((box) => rect("floor", box, up(box))),
+    ...(chunk.blocked ?? []).map((outline) => polygon("block", outline.corners, chunk, up(chunk))),
+  ];
+}
+
+/**
+ * A room's: the floor and the paths out of it (a cat walks nowhere else), what is blocked on it, ponds, the doors' mats, every prop's footprint
  * (cats walk through them), those a tap does something at in their own colour, and the cats.
  */
 export function roomShapes(
@@ -51,10 +73,11 @@ export function roomShapes(
 ): Shape[] {
   const up = (spot: { x: number; z: number }) => worldHeight(chunks, spot) + 0.08;
   return [
-    ...chunks.flatMap(floorBoxes).map((box) => rect("floor", box, up(box))),
+    ...chunks.flatMap((chunk) => floorShapes(chunk, up)),
     ...chunks.flatMap((chunk) => (chunk.pond ? [circle("pond", chunk.pond, chunk.pond.radius, up(chunk.pond))] : [])),
     ...doors.map((door) => circle("door", door, door.radius, up(door))),
     ...props.map((prop) => circle(activityName(prop) || prop.kind === "catalogue-stand" ? "tap" : "prop", prop, prop.radius, up(prop))),
+    ...props.filter((prop) => (prop.block ?? 0) > 0).map((prop) => circle("block", prop, prop.block ?? 0, up(prop))),
     ...cats.map((cat) => circle("cat", cat, catRadius, up(cat))),
   ];
 }

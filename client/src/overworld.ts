@@ -1,8 +1,9 @@
+import { isShaped, walks, walkToward } from "./floor";
 import { groundHeight } from "./terraces";
 import type { ChunkView, DoorView, PondView, PropView, RoomSnapshot, TerraceView } from "./types";
 
 type Box = Pick<ChunkView, "x" | "z" | "width" | "depth">;
-type Floor = Box & { paths?: ChunkView["paths"] };
+type Floor = Box & { paths?: ChunkView["paths"]; walkable?: ChunkView["walkable"]; blocked?: ChunkView["blocked"] };
 type Spot = { x: number; z: number };
 
 /** A chunk with everything in it moved to world metres: what the scene draws and the cats walk among. */
@@ -92,10 +93,34 @@ export function exitsOf(room: Pick<RoomSnapshot, "roomId" | "depth" | "doors" | 
   return room.doors.map((door) => ({ door, local: door, depth: room.depth, roomId: room.roomId }));
 }
 
-/** A keyboard step of 0.7 m in a direction, held to the world's floor. */
+/** Whether a cat may stand at a spot of the world: on a chunk's ground (its outlines say which), or on a path. */
+export function onWorldFloor(chunks: readonly Floor[], spot: Spot): boolean {
+  return chunks.some((chunk) => walks(chunk, spot) || floorBoxes(chunk).slice(1).some((box) => onBox(box, spot)));
+}
+
+/**
+ * A keyboard step of 0.7 m in a direction, held to the world's floor. Where a chunk has outlines, a step that would
+ * leave the ground slides along it instead (east-west only, then north-south only), as two held keys do along a wall.
+ */
 export function stepInWorld(chunks: readonly Floor[], from: Spot, dx: number, dz: number): Spot {
   const stride = 0.7 / Math.hypot(dx, dz);
-  return clampToWorld(chunks, { x: from.x + dx * stride, z: from.z + dz * stride });
+  const to = { x: from.x + dx * stride, z: from.z + dz * stride };
+  if (!chunks.some(isShaped)) return clampToWorld(chunks, to);
+  const slides = [to, { x: to.x, z: from.z }, { x: from.x, z: to.z }];
+  return slides.find((spot) => (spot.x !== from.x || spot.z !== from.z) && onWorldFloor(chunks, spot)) ?? clampToWorld(chunks, to);
+}
+
+/**
+ * Where a cat walking from a spot towards a tap will stop: the tap itself in a room that is all floor (the server sees
+ * to its edges), else the last ground on the way there, as the server walks it. For the mark a tap leaves.
+ */
+export function walkStop(room: Pick<RoomSnapshot, "chunks" | "width" | "depth" | "walkable" | "blocked" | "props">, from: Spot, to: Spot): Spot {
+  if (room.chunks?.length) {
+    const chunks = room.chunks;
+    return chunks.some(isShaped) ? walkToward((spot) => onWorldFloor(chunks, spot), from, to) : to;
+  }
+  const own = { x: 0, z: 0, width: room.width, depth: room.depth, walkable: room.walkable, blocked: room.blocked, props: room.props ?? [] };
+  return isShaped(own) ? walkToward((spot) => walks(own, spot), from, to) : to;
 }
 
 /** The pond of the chunks (in world metres) nearest a spot, or undefined when none has one. */

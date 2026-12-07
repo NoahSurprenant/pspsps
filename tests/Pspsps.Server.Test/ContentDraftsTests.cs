@@ -91,6 +91,36 @@ public sealed class ContentDraftsTests
         Content.AllLooks.Where(look => Content.RoomList.Any(room => room.Id == look.Id))
             .Select(look => (look.Id, Content.RoomList.Single(room => room.Id == look.Id).Layout, look.Look.Backdrop.Parts));
 
+    [Test]
+    public void NoOtherRoomsScenery_StandsOnTheSoccerPitchOrTallInFrontOfIt_WhereItWouldHideThePitch()
+    {
+        // The Fort's two back rows of pines stood along and just south of the pitch's south edge. South is in front, as
+        // the camera looks: nothing of another room's stands on the pitch or within 2 m of it (far hills aside), and
+        // nothing taller than 1.5 m within 5 m in front of it, across its width less the east corner where the Fort's
+        // clock tower stands.
+        const double margin = 2;
+        const double inFront = 5;
+        const double tall = 1.5;
+        const double hill = 15;
+        var pitch = Content.RoomList.Single(room => room.Id == "ice-rink").Layout;
+        var (west, south) = (pitch.Place!.X * WorldPlace.Cell, pitch.Place.Z * WorldPlace.Cell);
+
+        var inTheWay = BackdropsOfTheRooms().Where(room => room.Id != "ice-rink" && room.Layout.Place is not null).SelectMany(room =>
+        {
+            var (cx, cz) = ((room.Layout.Place!.X * WorldPlace.Cell) + (room.Layout.Width / 2), (room.Layout.Place.Z * WorldPlace.Cell) + (room.Layout.Depth / 2));
+            return room.Parts.Where(part => (part.Diameter ?? 0) < hill).Where(part =>
+            {
+                var (x, z) = (cx + part.At[0], cz + part.At[2]);
+                var top = part.At[1] + ((part.Height ?? part.Diameter ?? 0) / 2);
+                var onIt = x > west - margin && x < west + pitch.Width + margin && z > south - margin && z < south + pitch.Depth + margin;
+                var before = top > tall && x > west && x < west + pitch.Width - 1 && z > south - inFront && z <= south - margin;
+                return onIt || before;
+            }).Select(part => $"{room.Id}: a {part.Shape} at {part.At[0]}, {part.At[2]}");
+        });
+
+        Assert.That(inTheWay, Is.Empty);
+    }
+
     private static void AssertNoMoreThanBefore(Func<string, RoomLayout, IReadOnlyList<PropPart>, IEnumerable<string>> check, Dictionary<string, int> before)
     {
         var worse = BackdropsOfTheRooms().Select(room => (room.Id, Found: check(room.Id, room.Layout, room.Parts).ToList()))
@@ -804,6 +834,69 @@ public sealed class ContentDraftsTests
                 Assert.That(places, Does.Contain(room), $"{room} is not on the island map");
             }
             Assert.That(layouts.Keys, Does.Not.Contain("garden").And.Not.Contain("pear-orchard").And.Not.Contain("riverside"));
+        });
+    }
+
+    // In each traced room, a spot where no cat should stand (water, the lighthouse, the mountainside off its tracks, a
+    // stream, a pond, behind a fence) and a spot where one should, in metres from the room's middle.
+    [TestCase("cove", 6, -4, -3, 0)]
+    [TestCase("cove", 10, 0, 5, 1)]
+    [TestCase("dock", -2, -8, 1, 3)]
+    [TestCase("dock", 6, -9, -12, -9)]
+    [TestCase("beach", 0, -8, -3.5, 3.4)]
+    [TestCase("beach", -16, 10, -15.5, 7.5)]
+    [TestCase("beach", 0, 10, 4, 10)]
+    [TestCase("scratching-peaks", 0, -9, -5.9, -9)]
+    [TestCase("scratching-peaks", 16, 0, 0, 3.5)]
+    [TestCase("dojo-courtyard", -7.5, -4, 0, 2)]
+    [TestCase("forest", 2, 3.4, 0, 0)]
+    [TestCase("peakside-village", -10, 0, 0, 3)]
+    [TestCase("mine", 6, -6.5, 0, 0)]
+    public void ARoom_LetsACatOnItsGround_AndNotOnWaterAMountainsideOrBehindItsTrees(
+        string roomId, double wetX, double wetZ, double dryX, double dryZ)
+    {
+        var room = Content.RoomList.Single(entry => entry.Id == roomId).Layout.ToDefinition(roomId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Walks(room, new Position(wetX, wetZ)), Is.False, "where no cat should stand");
+            Assert.That(RoomFloor.Walks(room, new Position(dryX, dryZ)), Is.True, "where one should");
+        });
+    }
+
+    // In the Fort: inside a wall, a tower, the sand cat and a tree's trunk; and beside each, where a cat walks.
+    [TestCase(-10, -0.9, -9.8, -4.5)]
+    [TestCase(1.7, 4.4, 5.7, 4.4)]
+    [TestCase(9.6, -4.2, 7.5, -4.2)]
+    [TestCase(-11.6, 5.6, -10.6, 4.4)]
+    public void TheFort_HasWallsTowersAndTreesInACatsWay_AndGatesItWalksThrough(double solidX, double solidZ, double openX, double openZ)
+    {
+        var fort = Content.RoomList.Single(entry => entry.Id == "fort").Layout.ToDefinition("fort");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Walks(fort, new Position(solidX, solidZ)), Is.False, "where something stands");
+            Assert.That(RoomFloor.Walks(fort, new Position(openX, openZ)), Is.True, "where a cat walks");
+        });
+    }
+
+    [Test]
+    public void NoCatWalksThroughASandcastleARockOrATreeTrunk_ButItDoesOverATowelAndPastASign()
+    {
+        string[] solid = [PropKinds.FieldSandcastle, PropKinds.FieldSandcastleSmall, PropKinds.FieldRock, PropKinds.FieldPine, PropKinds.Dock2Boulder];
+        // A thin post is walked through as well: a walk has no way round, and stopping dead at a lamp post is worse.
+        string[] open = [PropKinds.FieldTowel, PropKinds.FieldArrowSign, PropKinds.Bench, PropKinds.FieldLog, PropKinds.Lamp];
+        var outdoors = Content.RoomList.Where(entry => entry.Layout.Place is not null).ToList();
+        var props = outdoors.SelectMany(entry => entry.Layout.Props.Select(prop => (Room: entry.Layout.ToDefinition(entry.Id), Prop: prop))).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(props.Where(p => solid.Contains(p.Prop.Kind)).Select(p => p.Prop.Kind).Distinct(), Is.EquivalentTo(solid), "each kind stands somewhere");
+            Assert.That(
+                props.Where(p => solid.Contains(p.Prop.Kind) && RoomFloor.Walks(p.Room, p.Prop.Spot)).Select(p => $"{p.Room.Id}: {p.Prop.Kind}"),
+                Is.Empty,
+                "a cat can stand in the middle of these");
+            Assert.That(props.Where(p => open.Contains(p.Prop.Kind) && p.Prop.Block > 0).Select(p => $"{p.Room.Id}: {p.Prop.Kind}"), Is.Empty, "these stand in a cat's way");
         });
     }
 
