@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  catalogueRow, catalogueSections, describeCat, hasMoreToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wornNames, wardrobeSections,
+  catalogueRow, catalogueSections, describeCat, hasBoughtToWear, hasMoreToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wornNames, wardrobeSections,
   wearingLine,
 } from "./shop";
 import type { Shop, ShopItem } from "./types";
@@ -186,5 +186,13 @@ describe("wornNames", () => {
     expect(wornNames(shop, { hat: "crown", collar: "red-collar" })).toEqual({ hat: "Crown", collar: "Red collar" });
     expect(wornNames(shop, { hat: null, collar: null })).toEqual({ hat: undefined, collar: undefined });
     expect(wornNames(shop, { hat: "no-such-hat", collar: null })).toEqual({ hat: undefined, collar: undefined });
+  });
+});
+
+describe("hasBoughtToWear", () => {
+  it("is about hats and collars: every cat has the plain furs, so furs alone leave the card pointing at the shop", () => {
+    expect(hasBoughtToWear({ ...shop, owned: ["fur-grey", "fur-black"] })).toBe(false);
+    expect(hasBoughtToWear(shop)).toBe(true);
+    expect(hasBoughtToWear({ ...shop, owned: ["fur-grey", "party-hat"] })).toBe(true);
   });
 });
