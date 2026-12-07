@@ -747,6 +747,16 @@ export class RoomScene {
     this.decorLights?.meshes.forEach((mesh) => (mesh.isPickable = true));
   }
 
+  /** Where the pitch's ball is drawn in the world now (where its mesh really is, not where it was told to be). */
+  ballDrawnAt(): { x: number; z: number } | undefined {
+    if (!this.ballMesh) {
+      return undefined;
+    }
+    this.ballMesh.computeWorldMatrix(true);
+    const at = this.ballMesh.getAbsolutePosition();
+    return { x: at.x, z: at.z };
+  }
+
   /** The ball (or puck) was kicked or is rolling: draws it, and has it follow the server's word. */
   moveBall(ball: BallView): void {
     if (!this.ballMesh || this.ballKind !== ball.kind) {

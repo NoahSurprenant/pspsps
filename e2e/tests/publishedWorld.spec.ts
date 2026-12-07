@@ -280,6 +280,57 @@ test("a cat sent out onto Sunny Cove's sea walks down to the water and no furthe
   expect(Math.hypot(stopped.x - 6, stopped.z + 4), "and not where it was sent").toBeGreaterThan(3);
 });
 
+// The pitch's ball (a puck while the rink is frozen). It reads the world the first test published.
+test("the Soccer Pitch's ball is drawn on the pitch, and a cat that walks it into a net is told the goal", async ({ page }) => {
+  test.setTimeout(240_000);
+  const me = await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-room="ice-rink"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "ice-rink", undefined, { timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  const pitch = await page.evaluate(() => window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "ice-rink"));
+  if (!pitch) throw new Error("no Soccer Pitch among the chunks (the first test publishes it)");
+  const ball = async (): Promise<{ x: number; z: number }> => {
+    const at = await page.evaluate(() => window.pspsps?.ballDrawnAt());
+    if (!at) throw new Error("no ball is drawn");
+    return at;
+  };
+  const cat = async (): Promise<{ x: number; z: number }> => {
+    const found = (await cats(page))[me];
+    if (!found) throw new Error("the cat isn't in the room");
+    return found;
+  };
+  const walkTo = async (x: number, z: number): Promise<void> => {
+    await tapFloor(page, x, z);
+    await expect.poll(async () => Math.hypot(x - (await cat()).x, z - (await cat()).z), { timeout: 15_000 }).toBeLessThan(0.3);
+  };
+
+  // It was drawn at the world's corner, 100 m from the pitch: it lies within the pitch's boards.
+  const first = await ball();
+  expect(Math.abs(first.x - pitch.x), "east-west, on the pitch").toBeLessThan(11);
+  expect(Math.abs(first.z - pitch.z), "north-south, on the pitch").toBeLessThan(7);
+
+  // Walked at from the west along the pitch's middle line, again and again, it ends in the east net. The cat comes
+  // round by the south each time: a tap on the spot it stands on would open its card, and a walk past the ball kicks it.
+  const told = (): Promise<string> => page.evaluate(() => document.querySelector("#toast")?.textContent ?? "");
+  const goal = "Goal for red! Red 1, blue 0";
+  for (let kick = 0; kick < 12 && (await told()) !== goal; kick++) {
+    const at = await ball();
+    if (Math.abs(at.z - pitch.z) > 0.6 || at.x > pitch.x + 9.5) break;
+    await walkTo(at.x - 1.6, pitch.z - 2);
+    await walkTo(at.x - 1.6, pitch.z);
+    await walkTo(at.x + 1.2, pitch.z);
+    // The ball rolls on (a puck for seconds) and comes to rest, or scores.
+    await expect.poll(async () => {
+      const [before, later] = [await ball(), await page.waitForTimeout(400).then(ball)];
+      return (await told()) === goal || Math.hypot(before.x - later.x, before.z - later.z) < 0.02;
+    }, { timeout: 30_000 }).toBe(true);
+  }
+  await expect.poll(told, { message: "the goal is told on the pitch", timeout: 10_000 }).toBe(goal);
+  await expect.poll(async () => Math.hypot((await ball()).x - pitch.x, (await ball()).z - pitch.z), { message: "and the ball is back in the middle", timeout: 10_000 }).toBeLessThan(1);
+});
+
 // A prop's moving water, as a player sees it. These read the world the test above published (one worker, in the file's
 // order), and picture only the fountain's water: nothing else drawn there moves, and no cat or name reaches it.
 for (const motion of ["no-preference", "reduce"] as const) {

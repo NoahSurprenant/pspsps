@@ -173,6 +173,8 @@ declare global {
       screenPoint(x: number, z: number): { x: number; y: number } | undefined;
       /** Where a cat in the room is drawn on the floor now, as it walks (not where it is walking to). */
       catDrawnAt(playerId: string): { x: number; z: number } | undefined;
+      /** Where the pitch's ball (or puck) is drawn in the world now; undefined where there is none. */
+      ballDrawnAt(): { x: number; z: number } | undefined;
       /** Where a cat in the room is on the page, to click it. */
       catOnScreen(playerId: string): { x: number; y: number } | undefined;
       /** What a cat in the room is drawn wearing (its fur, hat and collar), once the cat is drawn. */
@@ -201,6 +203,7 @@ window.pspsps = {
   animation: (playerId) => scene?.animationOf(playerId),
   screenPoint: (x, z) => scene?.screenPoint(x, z),
   catDrawnAt: (playerId) => scene?.positionOf(playerId),
+  ballDrawnAt: () => scene?.ballDrawnAt(),
   catOnScreen: (playerId) => scene?.screenPositionOf(playerId),
   wearing: (playerId) => scene?.wearingOf(playerId),
   home: () => room?.snapshot.home ?? undefined,
