@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { cardName, type DojoCalls, DojoSession, revealFor } from "./dojoSession";
+import serverCard from "../../src/Pspsps.Domain/Dojo/DuelCard.cs?raw";
+import { cardName, type DojoCalls, DojoSession, duelBeats, duelRules, revealFor } from "./dojoSession";
 import type { CardView, DojoScreen, DuelView } from "./types";
 
 const card = (id: number, element: CardView["element"] = "fire", more: Partial<CardView> = {}): CardView => ({ id, element, value: 5, colour: "red", power: "", ...more });
@@ -81,5 +82,25 @@ describe("at the Dojo", () => {
 
   it("names a card with its power", () => {
     expect(cardName(card(1, "water", { value: 11, colour: "blue", power: "raise" }))).toBe("Water 11, blue, Your next card +2");
+  });
+});
+
+describe("the duel's rules, as the player is told them", () => {
+  // DuelCard.BeatenBy: "Element.Fire => Element.Leaf" is fire beating leaf; the last arm ("_") is water's.
+  const arms = [...serverCard.matchAll(/Element\.(\w+) => Element\.(\w+)/g)].map(([, winner, loser]) => [winner ?? "", loser ?? ""]);
+  const last = /_ => Element\.(\w+)/.exec(serverCard)?.[1] ?? "";
+  const beats = [...arms, [["Fire", "Leaf", "Water"].find((name) => !arms.some(([winner]) => winner === name)) ?? "", last]];
+
+  it("say which element beats which, as the server rules it", () => {
+    expect(beats).toHaveLength(3);
+    for (const [winner, loser] of beats) {
+      expect(duelRules[0]?.toLowerCase()).toContain(`${winner?.toLowerCase()} beats ${loser?.toLowerCase()}`);
+    }
+  });
+
+  it("say what a tie of elements goes by and what wins the duel, and the short line shows the three pairs", () => {
+    expect(duelRules.join(" ")).toMatch(/higher number/);
+    expect(duelRules.join(" ")).toMatch(/three of one element, or one of each/i);
+    expect(duelBeats).toBe("🔥 beats 🍃 · 🍃 beats 💧 · 💧 beats 🔥");
   });
 });
