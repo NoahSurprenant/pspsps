@@ -116,7 +116,7 @@ public static class RoomFloor
         return room.Spawn;
     }
 
-    // The walkable spot nearest <local> among those <radius> from <centre>, if any is walkable.
+    // The walkable spot nearest <local> on the lines from <centre> to the walkable spots <radius> from it, if any is.
     private static Position? BestOnRing(RoomDefinition room, Position local, Position centre, double radius)
     {
         var around = Math.Max(8, (int)Math.Ceiling(2 * Math.PI * radius / Ring));
@@ -124,8 +124,28 @@ public static class RoomFloor
             .Select(n => 2 * Math.PI * n / around)
             .Select(turn => room.Clamp(new Position(centre.X + (Math.Cos(turn) * radius), centre.Z + (Math.Sin(turn) * radius))))
             .Where(candidate => Walks(room, candidate))
-            .Select(candidate => (Position?)candidate)
+            .Select(candidate => (Position?)Closest(room, centre, candidate))
             .MinBy(candidate => candidate!.Value.DistanceTo(local));
+    }
+
+    // The walkable spot nearest <off> (which is not walkable) on the line from it to <on> (which is).
+    private static Position Closest(RoomDefinition room, Position off, Position on)
+    {
+        var (bad, good) = (0.0, 1.0);
+        for (var i = 0; i < 20; i++)
+        {
+            var middle = (bad + good) / 2;
+            if (Walks(room, Along(off, on, middle)))
+            {
+                good = middle;
+            }
+            else
+            {
+                bad = middle;
+            }
+        }
+
+        return Along(off, on, good);
     }
 
     /// <summary>
