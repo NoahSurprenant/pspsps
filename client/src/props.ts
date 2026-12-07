@@ -131,8 +131,11 @@ function scaled(part: Part, by: number): Part {
   }
 }
 
-/** Builds <parts> into one mesh with one flat material, each part outlined in ink (unless it says otherwise). */
-export function buildParts(scene: Scene, name: string, parts: readonly Part[]): Mesh | undefined {
+/**
+ * Builds <parts> into one mesh with one flat material, each part outlined in ink (unless it says otherwise). A mesh that
+ * <moves> (the pitch's ball) is drawn wherever it is put; any other is drawn for good where it was built.
+ */
+export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false } = {}): Mesh | undefined {
   const pieces: VertexData[] = [];
   for (const part of parts) {
     // A model this build doesn't have is left out: an empty piece would fail the merge, and with it the whole room.
@@ -156,7 +159,9 @@ export function buildParts(scene: Scene, name: string, parts: readonly Part[]): 
   material.emissiveColor = Color3.White();
   mesh.material = material;
   // Built once and never moved: no need to recompute where it is each frame.
-  mesh.freezeWorldMatrix();
+  if (!moves) {
+    mesh.freezeWorldMatrix();
+  }
   return mesh;
 }
 
