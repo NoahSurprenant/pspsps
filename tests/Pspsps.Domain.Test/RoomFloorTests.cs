@@ -351,12 +351,13 @@ public sealed class RoomFloorTests
     [Test]
     public void AnOverlayWhoseProp_BlocksTheOnlyWayToADoor_IsAProblemOfTheOverlay()
     {
-        // An L of ground 2 m wide: along the south side, then up the east side to a door in the north edge.
+        // An L of ground 2 m wide: along the south side, then up the east side to a door in the north edge. The prop is
+        // wider than the ground there (one just as wide would leave the line along each side to walk).
         Position[] corridor = [new(-10, -9), new(9, -9), new(9, 10), new(7, 10), new(7, -7), new(-10, -7)];
         var yard = (new RoomDefinition("yard", "Yard", 20, 20, new Position(-8, -8), 10) { Walkable = [corridor] })
             .WithDoors(("north", RoomEdge.North, 8, "next", "south"));
         var window = new OverlayWindow(Now, Now.AddDays(1));
-        var snowman = new RoomOverlay("snow", "yard", "Snow", window) { Adds = [new Prop(PropKinds.Tree, new Position(0, -8), 1, Block: 1)] };
+        var snowman = new RoomOverlay("snow", "yard", "Snow", window) { Adds = [new Prop(PropKinds.Tree, new Position(0, -8), 1.3, Block: 1.3)] };
 
         Assert.Multiple(() =>
         {

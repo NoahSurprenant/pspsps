@@ -8,6 +8,9 @@ public sealed class PitchBallTests
 
     private static PitchBall Ball(bool ice = false) => new(Middle, 10.8, 6.8, ice, Middle);
 
+    // A ball 3 m north of the middle line: kicked straight east or west it meets the boards wide of the nets.
+    private static PitchBall WideBall(bool ice = false) => new(Middle, 10.8, 6.8, ice, new Position(100, 53));
+
     [Test]
     public void AStepThroughTheBall_KicksItTheWayTheCatWalks()
     {
@@ -27,8 +30,9 @@ public sealed class PitchBallTests
     [Test]
     public void ABallKickedIntoTheEastNet_IsAGoalThere_AndGoesBackToTheMiddleToRest()
     {
-        var ball = Ball();
-        ball.Kick(new Position(98.5, 50), new Position(99.2, 50));
+        // On grass a kick carries about 3 m: from 2 m short of the east net.
+        var ball = new PitchBall(Middle, 10.8, 6.8, false, new Position(109, 50));
+        ball.Kick(new Position(107.5, 50), new Position(108.2, 50));
 
         for (var i = 0; i < 200 && ball.EastGoals == 0; i++)
         {
@@ -39,7 +43,7 @@ public sealed class PitchBallTests
         {
             Assert.That(ball.EastGoals, Is.EqualTo(1));
             Assert.That(ball.WestGoals, Is.Zero);
-            Assert.That(ball.Position, Is.EqualTo(Middle));
+            Assert.That(ball.Position, Is.EqualTo(new Position(109, 50)), "back where it started");
             Assert.That(ball.Moving, Is.False);
         });
     }
@@ -62,7 +66,7 @@ public sealed class PitchBallTests
     public void ABallThatReachesTheEndBoardsBesideTheNet_BouncesBack_AndIsNoGoal()
     {
         // From 3 m north of the middle, straight east: it meets the boards wide of the net's mouth.
-        var ball = new PitchBall(Middle, 10.8, 6.8, true, new Position(100, 53));
+        var ball = WideBall(ice: true);
         ball.Kick(new Position(98.5, 53), new Position(99.2, 53));
 
         for (var i = 0; i < 60; i++)
@@ -94,10 +98,10 @@ public sealed class PitchBallTests
     [Test]
     public void ARollingBall_SlowsToAStopOnGrass_AndLongerOnIce()
     {
-        var grass = Ball();
-        var ice = Ball(ice: true);
-        grass.Kick(new Position(99, 50), new Position(99.5, 50));
-        ice.Kick(new Position(99, 50), new Position(99.5, 50));
+        var grass = WideBall();
+        var ice = WideBall(ice: true);
+        grass.Kick(new Position(99, 53), new Position(99.5, 53));
+        ice.Kick(new Position(99, 53), new Position(99.5, 53));
 
         for (var step = 0; step < 30; step++)
         {
@@ -116,8 +120,8 @@ public sealed class PitchBallTests
     [Test]
     public void ABallHittingTheBoards_BouncesBackSlower_AndStaysOnThePitch()
     {
-        var ball = Ball(ice: true);
-        ball.Kick(new Position(99, 50), new Position(99.5, 50));
+        var ball = WideBall(ice: true);
+        ball.Kick(new Position(99, 53), new Position(99.5, 53));
 
         for (var step = 0; step < 40; step++)
         {
