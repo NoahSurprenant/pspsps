@@ -11,6 +11,7 @@ using Pspsps.Application.Rooms;
 using Pspsps.Domain;
 using Pspsps.Domain.Rooms;
 using Pspsps.Infrastructure.Persistence;
+using Pspsps.Server.Game;
 
 namespace Pspsps.Integration.Test;
 

@@ -28,7 +28,6 @@ internal sealed partial class RoomGrain
         var (worldId, _) = RoomKey.Parse(_key);
         var space = new WorldSpace(Library.All);
         _world = new OverworldState(space, WorldCatalog.Find(worldId)?.Capacity ?? 300);
-        _worldMap = WorldMapView.From(Library.All);
         _chunks = ChunkViews.Of(Library.All);
         this.RegisterGrainTimer(
             static (grain, _) => grain.RemoveExpired(),
@@ -135,7 +134,7 @@ internal sealed partial class RoomGrain
             [.. here.Doors.Select(door => DoorView.From(door, Library))],
             [.. here.Props.Select(PropView.From)],
             null,
-            WorldMap: _worldMap,
+            WorldMap: WorldMapView.From(Library.All),
             Look: here.Look,
             Chunks: _chunks,
             Ball: _ball is null ? null : BallView.From(_ballKind, _ball));

@@ -47,7 +47,6 @@ internal sealed partial class RoomGrain(
 
     // How long after the bite window closes the getaway timer fires, so it never beats a reel at the window's edge.
     private static readonly TimeSpan GetAwayGrace = TimeSpan.FromMilliseconds(50);
-    private WorldMapView _worldMap = null!;
 
     public override async Task OnActivateAsync(CancellationToken cancellationToken)
     {
@@ -72,7 +71,6 @@ internal sealed partial class RoomGrain(
             room = Library.Find(roomId) ?? throw new InvalidOperationException($"No room '{roomId}'.");
         }
 
-        _worldMap = WorldMapView.From(Library.All);
         _state = new RoomState(room, _home?.OwnerId);
         _doors = [.. room.Doors.Select(door => DoorView.From(door, Library))];
         // A home's furniture is its room's props (Home.PropOf, as every change to it after: HomeView.Props).
@@ -166,7 +164,9 @@ internal sealed partial class RoomGrain(
             _doors,
             _props,
             _home,
-            WorldMap: _home is null ? _worldMap : null,
+            // Drawn up as the cat comes in, not kept: a place named by its room changes name with the season, while this
+            // room's grain may live on through it (it only starts again when its own room changes).
+            WorldMap: _home is null ? WorldMapView.From(Library.All) : null,
             Look: _home is null ? _state.Room.Look : null,
             Walkable: OutlineView.From(_state.Room.Walkable),
             Blocked: OutlineView.From(_state.Room.Blocked));
