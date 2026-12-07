@@ -21,8 +21,9 @@ describe("a mesh built from parts", () => {
 
   it("stays where it was built when it is furniture, and goes where it is put when it is built to move (the pitch's ball was drawn at the world's corner)", () => {
     const scene = new Scene(new NullEngine());
-    const still = buildParts(scene, "bench", parts)!;
-    const ball = buildParts(scene, "ball", parts, { moves: true })!;
+    const still = buildParts(scene, "bench", parts);
+    const ball = buildParts(scene, "ball", parts, { moves: true });
+    if (!still || !ball) throw new Error("nothing was built");
     still.position.set(114, 0, 30);
     ball.position.set(114, 0, 30);
     scene.render();
