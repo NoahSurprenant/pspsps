@@ -854,7 +854,8 @@ public sealed class ContentDraftsTests
     public void NoCatWalksThroughASandcastleARockOrATreeTrunk_ButItDoesOverATowelAndPastASign()
     {
         string[] solid = [PropKinds.FieldSandcastle, PropKinds.FieldSandcastleSmall, PropKinds.FieldRock, PropKinds.FieldPine, PropKinds.Dock2Boulder];
-        string[] open = [PropKinds.FieldTowel, PropKinds.FieldArrowSign, PropKinds.Bench, PropKinds.FieldLog];
+        // A thin post is walked through as well: a walk has no way round, and stopping dead at a lamp post is worse.
+        string[] open = [PropKinds.FieldTowel, PropKinds.FieldArrowSign, PropKinds.Bench, PropKinds.FieldLog, PropKinds.Lamp];
         var outdoors = Content.RoomList.Where(entry => entry.Layout.Place is not null).ToList();
         var props = outdoors.SelectMany(entry => entry.Layout.Props.Select(prop => (Room: entry.Layout.ToDefinition(entry.Id), Prop: prop))).ToList();
 
