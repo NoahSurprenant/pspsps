@@ -5,7 +5,8 @@ namespace Pspsps.Domain.Rooms;
 /// outlines keeps only the ground inside one of them (a beach's sand and not its sea), and
 /// <see cref="RoomDefinition.Blocked"/> outlines take ground away again (a wall, a rock, a pond), as does the circle
 /// round each prop that has a <see cref="Prop.Block"/>. Outlines are polygons in metres from the room's middle; a spot
-/// on an outline's edge counts as inside it, and a cat may stand right against a blocked outline or prop.
+/// on an outline's edge counts as inside it, and a cat may stand right against a blocked outline or prop (but not on the
+/// seam where two blocked outlines meet).
 /// </summary>
 public static class RoomFloor
 {
@@ -16,6 +17,10 @@ public static class RoomFloor
     private const double WalkStep = 0.1;
     private const double Grid = 0.5;
     private const double Ring = 0.25;
+    private const double Seam = 1e-3;
+
+    /// <summary>The largest floor whose ground is checked, in square metres: a room of 500 m by 500 m.</summary>
+    public const double MaxArea = 250_000;
 
     /// <summary>Whether the room narrows its rectangle at all.</summary>
     public static bool IsShaped(RoomDefinition room)
@@ -33,14 +38,75 @@ public static class RoomFloor
             return false;
         }
 
-        if (room.Walkable.Count > 0 && !room.Walkable.Any(outline => Inside(outline, local)))
+        // Asked for every tenth of a metre of every walk, of every room: plain loops, nothing allocated.
+        if (room.Walkable.Count > 0 && !InAny(room.Walkable, local))
         {
             return false;
         }
 
-        return !room.Blocked.Any(outline => StrictlyInside(outline, local))
-            && !room.Props.Any(prop => prop.Block > 0 && local.DistanceTo(prop.Spot) < prop.Block - Tolerance);
+        if (room.Blocked.Count > 0 && IsBlocked(room, local))
+        {
+            return false;
+        }
+
+        for (var i = 0; i < room.Props.Count; i++)
+        {
+            var prop = room.Props[i];
+            if (prop.Block > 0 && local.DistanceTo(prop.Spot) < prop.Block - Tolerance)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
+
+    private static bool InAny(IReadOnlyList<IReadOnlyList<Position>> outlines, Position spot)
+    {
+        for (var i = 0; i < outlines.Count; i++)
+        {
+            if (Inside(outlines[i], spot))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Inside a blocked outline; or on the edge of one with no ground beside it: the seam where two blocked outlines meet,
+    // or where one lies against the room's edge or the end of its walkable ground (a cat must not slip along such a line).
+    private static bool IsBlocked(RoomDefinition room, Position spot)
+    {
+        var onEdge = false;
+        for (var i = 0; i < room.Blocked.Count; i++)
+        {
+            var outline = room.Blocked[i];
+            if (outline.Count < 3)
+            {
+                continue;
+            }
+
+            if (OnEdge(outline, spot))
+            {
+                onEdge = true;
+            }
+            else if (Within(outline, spot))
+            {
+                return true;
+            }
+        }
+
+        return onEdge
+            && !IsOpen(room, new Position(spot.X - Seam, spot.Z)) && !IsOpen(room, new Position(spot.X + Seam, spot.Z))
+            && !IsOpen(room, new Position(spot.X, spot.Z - Seam)) && !IsOpen(room, new Position(spot.X, spot.Z + Seam));
+    }
+
+    // Ground beside a blocked edge: on the room's rectangle, on its walkable ground, and in or on no blocked outline.
+    private static bool IsOpen(RoomDefinition room, Position spot) =>
+        Math.Abs(spot.X) <= room.Width / 2 && Math.Abs(spot.Z) <= room.Depth / 2
+        && (room.Walkable.Count == 0 || InAny(room.Walkable, spot))
+        && !InAny(room.Blocked, spot);
 
     /// <summary>Whether <paramref name="spot"/> is in the polygon <paramref name="outline"/>, its edge included.</summary>
     public static bool Inside(IReadOnlyList<Position> outline, Position spot)
@@ -163,6 +229,11 @@ public static class RoomFloor
             return [];
         }
 
+        if (!(room.Width * room.Depth <= MaxArea))
+        {
+            return [$"{room.Id}: is too large to check where a cat can walk."];
+        }
+
         List<string> unsound = [.. OutlineProblems(room, room.Walkable, "walkable outline"), .. OutlineProblems(room, room.Blocked, "blocked outline")];
         if (unsound.Count > 0)
         {
@@ -206,10 +277,10 @@ public static class RoomFloor
 
     private static IEnumerable<string> Unreached(RoomDefinition room, List<(string Name, Position Spot)> musts)
     {
-        List<Position> reached = [.. Reached(room).Select(cell => SpotOf(room, cell)).Where(spot => Walks(room, spot))];
+        List<Position> reached = [.. Reached(room).Select(cell => SpotOf(room, cell))];
         foreach (var (name, spot) in musts.Skip(1))
         {
-            if (!reached.Exists(ground => ground.DistanceTo(spot) <= Grid))
+            if (!reached.Exists(ground => ground.DistanceTo(spot) <= Grid && Joined(room, ground, spot)))
             {
                 yield return $"{room.Id}: a cat can't walk from the spawn to {name}.";
             }
@@ -274,9 +345,6 @@ public static class RoomFloor
         return twice / 2;
     }
 
-    private static bool StrictlyInside(IReadOnlyList<Position> outline, Position spot) =>
-        outline.Count >= 3 && !OnEdge(outline, spot) && Within(outline, spot);
-
     // Even-odd ray casting: a ray east from the spot crosses the outline an odd number of times when it is inside.
     private static bool Within(IReadOnlyList<Position> outline, Position spot)
     {
@@ -314,32 +382,97 @@ public static class RoomFloor
         return false;
     }
 
-    // The cells of a half-metre grid a cat can walk to from the spawn, stepping between neighbours whose join is walkable.
+    // The cells of a half-metre grid a cat can walk to from the spawn: each is ground, and so is the whole way to it from
+    // the cell before (checked every tenth of a metre, as a walk is), so a wall thinner than the grid still parts them.
     private static HashSet<(int X, int Z)> Reached(RoomDefinition room)
     {
-        var start = CellOf(room, room.Spawn);
-        var reached = new HashSet<(int X, int Z)> { start };
-        var queue = new Queue<(int X, int Z)>();
-        queue.Enqueue(start);
         var columns = (int)Math.Round(room.Width / Grid);
         var rows = (int)Math.Round(room.Depth / Grid);
+        var reached = new HashSet<(int X, int Z)>();
+        var queue = new Queue<(int X, int Z)>();
+        void Reach(Position from, (int X, int Z) cell)
+        {
+            var inRoom = cell.X >= 0 && cell.Z >= 0 && cell.X <= columns && cell.Z <= rows;
+            if (inRoom && !reached.Contains(cell) && Walks(room, SpotOf(room, cell)) && Joined(room, from, SpotOf(room, cell)))
+            {
+                reached.Add(cell);
+                queue.Enqueue(cell);
+            }
+        }
+
+        var (startX, startZ) = CellOf(room, room.Spawn);
+        foreach (var (dx, dz) in Around)
+        {
+            Reach(room.Spawn, (startX + dx, startZ + dz));
+        }
+
         while (queue.Count > 0)
         {
             var cell = queue.Dequeue();
-            foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+            foreach (var (dx, dz) in Beside)
             {
-                var next = (X: cell.X + dx, Z: cell.Z + dz);
-                if (next.X < 0 || next.Z < 0 || next.X > columns || next.Z > rows || reached.Contains(next) || !Walks(room, SpotOf(room, next)))
-                {
-                    continue;
-                }
-
-                reached.Add(next);
-                queue.Enqueue(next);
+                Reach(SpotOf(room, cell), (cell.X + dx, cell.Z + dz));
             }
         }
 
         return reached;
+    }
+
+    private static readonly (int X, int Z)[] Beside = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    private static readonly (int X, int Z)[] Around = [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
+
+    // Whether the straight way between two spots is ground all along, checked every tenth of a metre.
+    private static bool Joined(RoomDefinition room, Position from, Position to)
+    {
+        var steps = (int)Math.Ceiling(from.DistanceTo(to) / WalkStep);
+        for (var step = 1; step < steps; step++)
+        {
+            if (!Walks(room, Along(from, to, (double)step / steps)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// What is wrong where paths end: a path out of one room must end on ground of the room it reaches, or a cat would
+    /// walk its length to a dead end (water, a wall, a cliff). One line per such path.
+    /// </summary>
+    public static IReadOnlyList<string> PathEndProblems(IReadOnlyCollection<RoomDefinition> rooms)
+    {
+        ArgumentNullException.ThrowIfNull(rooms);
+        const double inside = 0.25;
+        var problems = new List<string>();
+        foreach (var room in rooms.Where(room => room.Place is not null).OrderBy(room => room.Id, StringComparer.Ordinal))
+        {
+            for (var index = 0; index < room.Paths.Count; index++)
+            {
+                var path = room.Paths[index];
+                var other = rooms.FirstOrDefault(candidate => RoomPaths.Reaches(room, path, candidate));
+                if (other is null)
+                {
+                    continue;
+                }
+
+                var strip = RoomPaths.BoxOf(room, path);
+                var end = path.Edge switch
+                {
+                    RoomEdge.North => new Position(strip.X, strip.MaxZ + inside),
+                    RoomEdge.South => new Position(strip.X, strip.MinZ - inside),
+                    RoomEdge.East => new Position(strip.MaxX + inside, strip.Z),
+                    _ => new Position(strip.MinX - inside, strip.Z),
+                };
+                var there = RoomPaths.BoxOf(other);
+                if (!Walks(other, new Position(end.X - there.X, end.Z - there.Z)))
+                {
+                    problems.Add($"{room.Id}/path {index + 1}: ends in {other.Id} where no cat can walk.");
+                }
+            }
+        }
+
+        return problems;
     }
 
     private static (int X, int Z) CellOf(RoomDefinition room, Position spot) =>

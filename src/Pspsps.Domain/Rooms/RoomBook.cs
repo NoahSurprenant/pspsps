@@ -150,6 +150,8 @@ public sealed class RoomBook
             problems.AddRange(RoomOverlays.Problems(room, [.. overlays.Where(overlay => overlay.RoomId == room.Id)]));
         }
 
+        problems.AddRange(RoomFloor.PathEndProblems(rooms));
+
         problems.AddRange(overlays
             .Where(overlay => !defined.ContainsKey(overlay.RoomId))
             .Select(overlay => $"{overlay.RoomId}/{overlay.Id}: is an overlay of a room that there is not."));

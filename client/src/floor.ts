@@ -56,6 +56,27 @@ export function inOutline(outline: OutlineView, spot: Spot, edge = true): boolea
   return onEdge(outline.corners, spot) ? edge : within(outline.corners, spot);
 }
 
+const seam = 1e-3;
+
+/** Ground beside a blocked edge: on the room's rectangle, on its walkable ground, and in or on no blocked outline. */
+function isOpen(room: Shaped, local: Spot): boolean {
+  return Math.abs(local.x) <= room.width / 2 && Math.abs(local.z) <= room.depth / 2
+    && (!room.walkable?.length || room.walkable.some((outline) => inOutline(outline, local)))
+    && !(room.blocked ?? []).some((outline) => inOutline(outline, local));
+}
+
+/**
+ * Inside a blocked outline; or on the edge of one with no ground beside it: the seam where two blocked outlines meet, or
+ * where one lies against the room's edge (as the server rules it: RoomFloor.IsBlocked).
+ */
+function isBlocked(room: Shaped, local: Spot): boolean {
+  const blocked = (room.blocked ?? []).filter((outline) => outline.corners.length >= 3);
+  if (blocked.some((outline) => inOutline(outline, local, false))) return true;
+  if (!blocked.some((outline) => inOutline(outline, local))) return false;
+  const beside = [{ x: local.x - seam, z: local.z }, { x: local.x + seam, z: local.z }, { x: local.x, z: local.z - seam }, { x: local.x, z: local.z + seam }];
+  return !beside.some((spot) => isOpen(room, spot));
+}
+
 /** Whether the room narrows its rectangle at all. */
 export function isShaped(room: Shaped): boolean {
   return Boolean(room.walkable?.length || room.blocked?.length || solids(room).length);
@@ -66,7 +87,7 @@ export function walks(room: Shaped, spot: Spot): boolean {
   const local = { x: spot.x - room.x, z: spot.z - room.z };
   if (Math.abs(local.x) > room.width / 2 + 1e-9 || Math.abs(local.z) > room.depth / 2 + 1e-9) return false;
   if (room.walkable?.length && !room.walkable.some((outline) => inOutline(outline, local))) return false;
-  if ((room.blocked ?? []).some((outline) => inOutline(outline, local, false))) return false;
+  if (isBlocked(room, local)) return false;
   return !solids(room).some((prop) => Math.hypot(local.x - prop.x, local.z - prop.z) < (prop.block ?? 0) - 1e-9);
 }
 
