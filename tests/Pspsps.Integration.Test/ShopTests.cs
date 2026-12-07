@@ -40,8 +40,12 @@ public sealed class ShopTests
         {
             Assert.That(bought.Coins, Is.EqualTo(70));
             Assert.That(saved.Coins, Is.EqualTo(70));
-            Assert.That(saved.Owned, Is.EquivalentTo(new[] { ShopCatalog.FurOf(guest.FurColor).Id, ShopCatalog.StarterFurniture, "party-hat" }),
-                "a guest buys like anyone, and has the coat and the bed it was born with");
+            Assert.That(
+                saved.Owned.Where(id => !ShopCatalog.IsPlainFur(id) && id != ShopCatalog.FurOf(guest.FurColor).Id),
+                Is.EquivalentTo(new[] { ShopCatalog.StarterFurniture, "party-hat" }),
+                "a guest buys like anyone, and has the bed it was born with");
+            Assert.That(saved.Owned, Does.Contain(ShopCatalog.FurOf(guest.FurColor).Id).And.Contain("fur-black").And.Contain("fur-white"),
+                "with the coat it was born in and the plain coats every cat has");
             Assert.That(saved.Hat, Is.Null);
         });
     }
@@ -87,7 +91,10 @@ public sealed class ShopTests
             Assert.That(twice!.Message, Is.EqualTo("You already have the Red collar."));
             Assert.That(unknown!.Message, Is.EqualTo("Your cat wasn't found. Sign in again."));
             Assert.That(saved.Coins, Is.EqualTo(20));
-            Assert.That(saved.Owned, Has.Count.EqualTo(3), "its coat, its bed and the red collar");
+            Assert.That(
+                saved.Owned.Where(id => ShopCatalog.Find(id)?.Kind != ItemKind.Fur),
+                Is.EquivalentTo(new[] { ShopCatalog.StarterFurniture, "red-collar" }),
+                "its bed and the red collar, besides its coats");
         });
     }
 

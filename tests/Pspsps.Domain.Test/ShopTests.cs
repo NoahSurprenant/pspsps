@@ -165,7 +165,7 @@ public sealed class ShopTests
         Assert.Multiple(() =>
         {
             Assert.That(hat?.Message, Is.EqualTo("Buy the Crown first."));
-            Assert.That(fur?.Message, Is.EqualTo("Buy the Black fur first."));
+            Assert.That(fur?.Message, Is.EqualTo("Buy the Calico fur first."));
             Assert.That(nothing?.Message, Is.EqualTo("That isn't in the shop."));
             Assert.That(player.Hat, Is.Null);
             Assert.That(player.FurColor, Is.EqualTo(FurColor.Grey));
@@ -336,9 +336,7 @@ public sealed class ShopTests
         Assert.Multiple(() =>
         {
             Assert.That(player.FurColor, Is.EqualTo(FurColor.Black));
-            Assert.That(
-                new[] { "fur-orange", "fur-black", "fur-white", "fur-grey", "fur-cream", "fur-brown" }.Where(player.Owns),
-                Has.Exactly(6).Items);
+            Assert.That(new[] { "fur-orange", "fur-black", "fur-white", "fur-grey", "fur-cream", "fur-brown" }.Count(player.Owns), Is.EqualTo(6));
             Assert.That(player.Owns("fur-calico"), Is.False, "a patterned coat is still bought");
             Assert.That(player.Owns("fur-tuxedo"), Is.False);
             Assert.That(player.CountOf("fur-white"), Is.EqualTo(1));
