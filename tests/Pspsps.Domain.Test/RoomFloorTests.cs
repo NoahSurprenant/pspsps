@@ -296,6 +296,75 @@ public sealed class RoomFloorTests
         });
     }
 
+    private static Position[] Box(double x0, double x1, double z0, double z1) => [new(x0, z0), new(x1, z0), new(x1, z1), new(x0, z1)];
+
+    [Test]
+    public void TheSeamWhereTwoBlockedOutlinesMeet_IsBlockedToo_ThoughTheirOuterEdgesAreGround()
+    {
+        // A wall in two pieces, one on top of the other: a cat once slid 1.4 m along the line between the Fort's.
+        var yard = new RoomDefinition("yard", "Yard", 20, 20, new Position(-8, 0), 10) { Blocked = [Box(-6, -4, -1, 1), Box(-6, -4, 1, 3)] };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Walks(yard, new Position(-5, 1)), Is.False, "on the seam, inside the wall");
+            Assert.That(RoomFloor.Walks(yard, new Position(-6, 0)), Is.True, "against the wall's outer side");
+            Assert.That(RoomFloor.Walks(yard, new Position(-6, 1)), Is.True, "where the seam comes out at the wall's side");
+        });
+    }
+
+    [Test]
+    public void AThinWallBetweenTheSpawnAndADoor_CutsTheDoorOff_ThoughItCoversNoPointOfTheCheckingGrid()
+    {
+        var yard = (new RoomDefinition("yard", "Yard", 20, 20, new Position(-8, 0), 10) { Blocked = [Box(0.15, 0.35, -10, 10)] })
+            .WithDoors(("east", RoomEdge.East, 0, "next", "west"));
+
+        Assert.That(RoomFloor.Problems(yard), Is.EquivalentTo(new[]
+        {
+            "yard: a cat can't walk from the spawn to the door east.",
+            "yard: a cat can't walk from the spawn to the way in by the door east.",
+        }));
+    }
+
+    [Test]
+    public void ARoomTooLargeToCheck_IsAProblem_NotAnEndlessSearch()
+    {
+        var vast = new RoomDefinition("vast", "Vast", 5000, 5000, new Position(0, 0), 10) { Blocked = [Box(-6, -4, -1, 1)] };
+
+        Assert.That(RoomFloor.Problems(vast), Is.EqualTo(new[] { "vast: is too large to check where a cat can walk." }));
+    }
+
+    [Test]
+    public void APathThatEndsOnWaterInTheRoomItReaches_IsAProblem_AndOneThatEndsOnGroundIsFine()
+    {
+        // a: 20 m square at the origin, with a path 4 m east from the middle of its east edge; b starts where it ends.
+        var a = new RoomDefinition("a", "A", 20, 20, new Position(0, 0), 10) { Place = new WorldPlace(0, 0), Paths = [new RoomPath(RoomEdge.East, 0, 2, 4)] };
+        var b = new RoomDefinition("b", "B", 20, 20, new Position(5, 0), 10) { Place = new WorldPlace(12, 0) };
+        var wetWest = b with { Walkable = [Box(0, 10, -10, 10)] };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.PathEndProblems([a, b]), Is.Empty);
+            Assert.That(RoomFloor.PathEndProblems([a, wetWest]), Is.EqualTo(new[] { "a/path 1: ends in b where no cat can walk." }));
+        });
+    }
+
+    [Test]
+    public void AnOverlayWhoseProp_BlocksTheOnlyWayToADoor_IsAProblemOfTheOverlay()
+    {
+        // An L of ground 2 m wide: along the south side, then up the east side to a door in the north edge.
+        Position[] corridor = [new(-10, -9), new(9, -9), new(9, 10), new(7, 10), new(7, -7), new(-10, -7)];
+        var yard = (new RoomDefinition("yard", "Yard", 20, 20, new Position(-8, -8), 10) { Walkable = [corridor] })
+            .WithDoors(("north", RoomEdge.North, 8, "next", "south"));
+        var window = new OverlayWindow(Now, Now.AddDays(1));
+        var snowman = new RoomOverlay("snow", "yard", "Snow", window) { Adds = [new Prop(PropKinds.Tree, new Position(0, -8), 1, Block: 1)] };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Problems(yard), Is.Empty);
+            Assert.That(RoomOverlays.Problems(yard, [snowman]), Has.Some.EqualTo("yard/snow: yard: a cat can't walk from the spawn to the door north."));
+        });
+    }
+
     [Test]
     public void ARoomBook_NamesARoomWhoseSpawnIsOffItsGround()
     {

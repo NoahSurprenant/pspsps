@@ -48,6 +48,14 @@ describe("a room's floor", () => {
     expect(walkToward(ground, { x: 105, z: 55 }, { x: 95, z: 55 })).toEqual({ x: 105, z: 55 });
   });
 
+  it("is blocked on the seam where two blocked outlines meet, though their outer edges are ground", () => {
+    const box = (x0: number, x1: number, z0: number, z1: number) => ({ corners: [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }] });
+    const yard = { x: 0, z: 0, width: 20, depth: 20, blocked: [box(-6, -4, -1, 1), box(-6, -4, 1, 3)] };
+    expect(walks(yard, { x: -5, z: 1 })).toBe(false);
+    expect(walks(yard, { x: -6, z: 0 })).toBe(true);
+    expect(walks(yard, { x: -6, z: 1 })).toBe(true);
+  });
+
   it("an outline with two corners holds nothing", () => {
     expect(inOutline({ corners: [{ x: 0, z: 0 }, { x: 1, z: 1 }] }, { x: 0.5, z: 0.5 })).toBe(false);
   });
