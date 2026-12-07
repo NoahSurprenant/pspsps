@@ -134,6 +134,8 @@ export function pizzaPanel(
       document.removeEventListener("pointerup", end);
       document.removeEventListener("pointercancel", end);
       closed = true;
+      // Closed part-way: the round ends here and is paid for what it scored.
+      session.leave();
       view?.dispose();
       sounds.dispose();
       return;

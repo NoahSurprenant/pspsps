@@ -88,6 +88,8 @@ export function tubePanel(
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("keyup", onKey);
       closed = true;
+      // Closed part-way: the round ends here and is paid for what it scored.
+      session.leave();
       view?.dispose();
       sounds.dispose();
       return;

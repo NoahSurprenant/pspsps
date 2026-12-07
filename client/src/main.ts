@@ -529,6 +529,11 @@ async function fish(): Promise<void> {
   }
 }
 
+/** A game closed part-way was paid for what it had scored: said in the room, its own result being gone. */
+function leftWith(coins: number): void {
+  overlay.toast(`You left with ${coins} ${coins === 1 ? "coin" : "coins"} earned.`);
+}
+
 function markWalk(x: number, z: number): void {
   overlay.markWalk(() => scene?.screenPoint(x, z));
 }
@@ -716,6 +721,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       };
       return overlay.showPizza({
         start: () => connection.startPizzaShift(),
+        left: leftWith,
         finish: async (score) => {
           const paid = await connection.finishPizzaShift(score);
           if (me) {
@@ -735,6 +741,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       };
       return overlay.showTube({
         start: () => connection.startTubeRide(),
+        left: leftWith,
         finish: async (score) => {
           const paid = await connection.finishTubeRide(score);
           if (me) {
@@ -754,6 +761,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       };
       return overlay.showCatnip({
         start: () => connection.startCatnipHaul(),
+        left: leftWith,
         finish: async (score) => {
           const paid = await connection.finishCatnipHaul(score);
           if (me) {
@@ -773,6 +781,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       };
       return overlay.showCartRun({
         start: () => connection.startCartRun(),
+        left: leftWith,
         finish: async (score) => {
           const paid = await connection.finishCartRun(score);
           if (me) {

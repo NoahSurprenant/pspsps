@@ -9,6 +9,8 @@ export type SessionState = "ready" | "playing" | "over";
 export interface CartBank {
   start(): Promise<void>;
   finish(score: number): Promise<{ coins: number; totalCoins: number }>;
+  /** Told what a game left part-way earned (more than nothing): its panel is closed, so its result can't say. */
+  left?(coins: number): void;
 }
 
 /** How the last run's payment went. */
@@ -28,6 +30,7 @@ export class CartRunSession {
   payment: Payment | undefined;
 
   private starting: Promise<void> = Promise.resolve();
+  private settling: Promise<void> = Promise.resolve();
   private overFor = 0;
 
   constructor(
@@ -94,6 +97,18 @@ export class CartRunSession {
     this.starting.catch(() => undefined);
   }
 
+  /**
+   * The panel was closed: a ride still going ends there and is paid for what it scored, and the bank is told what
+   * that came to, since no result is left on screen to say it.
+   */
+  leave(): void {
+    if (this.state !== "playing") return;
+    this.end();
+    void this.settling.then(() => {
+      if (this.payment?.state === "paid" && this.payment.coins > 0) this.bank.left?.(this.payment.coins);
+    });
+  }
+
   private end(): void {
     this.state = "over";
     const before = this.best;
@@ -101,7 +116,7 @@ export class CartRunSession {
     this.newBest = this.best > before;
     this.payment = { state: "waiting" };
     const score = this.run.score;
-    void this.starting
+    this.settling = this.starting
       .then(() => this.bank.finish(score))
       .then((paid) => {
         this.payment = { state: "paid", coins: paid.coins, total: paid.totalCoins };

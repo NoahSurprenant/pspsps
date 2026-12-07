@@ -35,6 +35,7 @@ export class PizzaSession {
   held: { kind: Ingredient; at: Spot | undefined } | undefined;
 
   private starting: Promise<void> = Promise.resolve();
+  private settling: Promise<void> = Promise.resolve();
   private overFor = 0;
   private cues: Cue[] = [];
 
@@ -175,6 +176,18 @@ export class PizzaSession {
     this.shift.events = [];
   }
 
+  /**
+   * The panel was closed: a shift still going ends there and is paid for what it scored, and the bank is told what
+   * that came to, since no result is left on screen to say it.
+   */
+  leave(): void {
+    if (this.state !== "playing") return;
+    this.end();
+    void this.settling.then(() => {
+      if (this.payment?.state === "paid" && this.payment.coins > 0) this.bank.left?.(this.payment.coins);
+    });
+  }
+
   private end(): void {
     this.state = "over";
     this.held = undefined;
@@ -185,7 +198,7 @@ export class PizzaSession {
       this.store.setItem(bestKey, String(score));
     }
     this.payment = { state: "waiting" };
-    void this.starting
+    this.settling = this.starting
       .then(() => this.bank.finish(score))
       .then((paid) => {
         this.payment = { state: "paid", coins: paid.coins, total: paid.totalCoins };
