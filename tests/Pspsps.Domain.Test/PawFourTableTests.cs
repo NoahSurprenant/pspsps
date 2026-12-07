@@ -323,4 +323,73 @@ public sealed class PawFourTableTests
             Assert.That(table.Turn, Is.EqualTo(PawFourTable.Red));
         });
     }
+
+    [Test]
+    public void ACatLeftAloneInTheYellowSeat_AsksTheTableCat_WhoTakesRedAndMovesFirst()
+    {
+        var table = new PawFourTable(_ => 0);
+        table.Sit(Ann, "Ann", Then);
+        table.Sit(Bo, "Bo", Then);
+        table.Stand(Ann, Then);
+
+        table.Invite(Bo, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(table.RedSeat, Is.EqualTo((PawFourTable.House, PawFourTable.HouseName)));
+            Assert.That(At(table, 3, 0), Is.EqualTo(PawFourTable.Red), "red starts: the table cat, in the middle");
+            Assert.That(table.Turn, Is.EqualTo(PawFourTable.Yellow));
+        });
+    }
+
+    [Test]
+    public void ACatWhoseOpponentGotUpAfterAGame_AsksTheTableCat_AndANewGameStarts()
+    {
+        var table = Seated();
+        Play(table, Then, 0, 1, 0, 1, 0, 1, 0);
+        Assert.That(table.State, Is.EqualTo(PawFourState.Won));
+        table.Stand(Bo, Then);
+
+        table.Invite(Ann, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(table.State, Is.EqualTo(PawFourState.Playing));
+            Assert.That(table.YellowSeat?.Id, Is.EqualTo(PawFourTable.House));
+            Assert.That(table.Cells.Count(c => c != PawFourTable.Empty), Is.LessThanOrEqualTo(1), "a fresh board");
+        });
+    }
+
+    [Test]
+    public void BeatingTheTableCatInUnderTwentySeconds_PaysNothing()
+    {
+        var table = WithTheTableCat();
+        foreach (var column in new[] { 0, 1, 1, 3, 2, 0 })
+        {
+            table.Drop(Ann, column, Then);
+        }
+
+        var pays = table.Drop(Ann, 2, Then.AddSeconds(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(table.Winner, Is.EqualTo(Ann));
+            Assert.That(pays, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void TheTableCat_BlocksThreeInARow()
+    {
+        // The die says 1: it starts in the column left of the middle, so the right of the bottom row is open.
+        var table = new PawFourTable(_ => 1);
+        table.Sit(Ann, "Ann", Then);
+        table.Invite(Ann, Then);
+
+        table.Drop(Ann, 4, Then);
+        table.Drop(Ann, 5, Then);
+        table.Drop(Ann, 6, Then);
+
+        Assert.That(At(table, 3, 0), Is.EqualTo(PawFourTable.Yellow), "beside the three");
+    }
 }

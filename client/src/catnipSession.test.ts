@@ -88,3 +88,18 @@ describe("a sitting at Catnip Haul", () => {
     expect(session.hud.banner[0]).toBe("Catnip Haul");
   });
 });
+
+describe("leaving Catnip Haul part-way", () => {
+  it("ends the haul there and is paid for what it scored", async () => {
+    const left = vi.fn();
+    const till = { ...bank(async () => ({ coins: 4, totalCoins: 704 })), left };
+    const session = new CatnipSession(till, store(), () => 1);
+    session.act();
+    wait(session, 1);
+    expect(session.state).toBe("playing");
+    session.leave();
+    await new Promise((done) => setTimeout(done, 0));
+    expect([session.state, till.finish.mock.calls.length]).toEqual(["over", 1]);
+    expect(left).toHaveBeenCalledWith(4);
+  });
+});

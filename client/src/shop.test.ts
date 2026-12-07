@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  catalogueRow, catalogueSections, describeCat, hasMoreToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wardrobeSections,
+  catalogueRow, catalogueSections, describeCat, hasMoreToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wornNames, wardrobeSections,
   wearingLine,
 } from "./shop";
 import type { Shop, ShopItem } from "./types";
@@ -178,5 +178,13 @@ describe("tryOn", () => {
 
   it("has no picture of a cat for furniture", () => {
     expect(tryOn(shop, { id: "sofa", name: "Sofa", kind: "Furniture", price: 350, furColor: null })).toBeUndefined();
+  });
+});
+
+describe("wornNames", () => {
+  it("names the hat and the collar of an outfit as the shop calls them, for a picture's words", () => {
+    expect(wornNames(shop, { hat: "crown", collar: "red-collar" })).toEqual({ hat: "Crown", collar: "Red collar" });
+    expect(wornNames(shop, { hat: null, collar: null })).toEqual({ hat: undefined, collar: undefined });
+    expect(wornNames(shop, { hat: "no-such-hat", collar: null })).toEqual({ hat: undefined, collar: undefined });
   });
 });

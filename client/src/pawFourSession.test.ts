@@ -103,3 +103,11 @@ describe("a cat alone at the table", () => {
     expect(playing.session.offer).toBeUndefined();
   });
 });
+
+describe("a cat left alone at the table after a game", () => {
+  it("is offered the table cat too: the opponent got up, and there is nobody to play again", async () => {
+    const { session } = sitting(view({ yellowId: null, yellowName: null, state: "won", winnerId: "me" }));
+    await session.join();
+    expect(session.offer).toBe("Play the table cat");
+  });
+});
