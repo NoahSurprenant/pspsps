@@ -329,7 +329,8 @@ public sealed class ShopTests
     [Test]
     public void EveryCatHasThePlainFurs_AndChangesToOneWithoutBuyingIt()
     {
-        var player = WithCoins(0);
+        // A new cat, with no coins at all.
+        var player = Player.CreateGuest("Whiskers", FurColor.Grey, Now);
 
         player.Wear("fur-black");
 
