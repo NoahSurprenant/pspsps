@@ -807,6 +807,25 @@ public sealed class ContentDraftsTests
         });
     }
 
+    // A spot of water and a spot of ground in each room by the sea, in metres from the room's middle.
+    [TestCase("cove", 6, -4, -3, 0)]
+    [TestCase("cove", 10, 0, 5, 1)]
+    [TestCase("dock", -2, -8, 1, 3)]
+    [TestCase("dock", 6, -9, -12, -9)]
+    [TestCase("beach", 0, -8, -3.5, 3.4)]
+    [TestCase("beach", -16, 10, -15.5, 7.5)]
+    public void ARoomByTheSea_LetsACatOnItsGround_AndNotOnItsWaterOrInsideItsLighthouse(
+        string roomId, double wetX, double wetZ, double dryX, double dryZ)
+    {
+        var room = Content.RoomList.Single(entry => entry.Id == roomId).Layout.ToDefinition(roomId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Walks(room, new Position(wetX, wetZ)), Is.False, "where no cat should stand");
+            Assert.That(RoomFloor.Walks(room, new Position(dryX, dryZ)), Is.True, "where one should");
+        });
+    }
+
     [Test]
     public void ScratchingPeaks_IsAMountainside_AndEveryOneOfItsNewKindsHasADesign()
     {
