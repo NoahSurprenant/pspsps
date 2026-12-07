@@ -12,27 +12,13 @@
   "npmrc": "allow-remote=all",
   "customManagers": [
     {
-      "description": "The .NET images (FROM ...:<major>.0), looked up in .NET's release list: the image tags exist from the first preview",
+      "description": "The .NET images (FROM ...:<major>.0), looked up in .NET's release list: the image tags exist from the first preview. A new major drops the digest, and the docker manager pins the new one after the merge",
       "customType": "regex",
       "managerFilePatterns": [
         "/(^|/)Dockerfile$/"
       ],
       "matchStrings": [
-        "(?<depName>mcr\\.microsoft\\.com/dotnet/(?:aspnet|runtime|sdk)):(?<currentValue>\\d+\\.\\d+)(?:\\s|$)"
-      ],
-      "packageNameTemplate": "dotnet-runtime",
-      "datasourceTemplate": "dotnet-version",
-      "extractVersionTemplate": "^(?<version>\\d+\\.\\d+)\\.\\d+$",
-      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)$"
-    },
-    {
-      "description": "The .NET images (FROM ...:<major>.0), looked up in .NET's release list: the image tags exist from the first preview. Pinned by digest: a new major drops the old digest, and the docker manager pins the new one after the merge",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/(^|/)Dockerfile$/"
-      ],
-      "matchStrings": [
-        "(?<depName>mcr\\.microsoft\\.com/dotnet/(?:aspnet|runtime|sdk)):(?<currentValue>\\d+\\.\\d+)@sha256:[a-f0-9]{64}"
+        "(?<depName>mcr\\.microsoft\\.com/dotnet/(?:aspnet|runtime|sdk)):(?<currentValue>\\d+\\.\\d+)(?:@sha256:[a-f0-9]{64})?"
       ],
       "packageNameTemplate": "dotnet-runtime",
       "datasourceTemplate": "dotnet-version",
@@ -64,8 +50,7 @@
         "*"
       ],
       "groupName": "all dependencies",
-      "groupSlug": "all-dependencies",
-      "separateMajorMinor": false
+      "groupSlug": "all-dependencies"
     },
     {
       "description": "Other majors get a PR each: they can need code changes and must not hold back the patches",
