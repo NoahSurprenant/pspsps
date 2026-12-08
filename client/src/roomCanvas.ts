@@ -207,9 +207,9 @@ const number = (label: string, value: number, step: number, apply: (value: numbe
 
 /** What the picture edits: the props, doors, pond and spawn; the ground a cat walks on; or what stands in its way. */
 export type CanvasMode = "props" | OutlineList;
-type Mode = CanvasMode;
 
-const MODES: readonly { id: Mode; label: string; hint: string }[] = [
+
+const MODES: readonly { id: CanvasMode; label: string; hint: string }[] = [
   { id: "props", label: "Props and doors", hint: "Click empty floor to add a prop, drag to move, Delete to remove." },
   { id: "walkable", label: "Ground a cat walks on", hint: "Drag a corner to move it, click an edge to add one, Delete to take one out (three stay). With no outline, the whole floor is ground." },
   { id: "blocked", label: "Ground in the way", hint: "Drag a corner to move it, click an edge to add one, Delete to take one out (three stay). No cat stands inside these." },
@@ -237,7 +237,7 @@ export function roomCanvas(
   let layout = initial;
   let selected: Picked | null = null;
   let dragging = false;
-  let mode: Mode = options.mode ?? "props";
+  let mode: CanvasMode = options.mode ?? "props";
   let corner: PickedCorner | null = null;
   const canvas = el("canvas", {});
   canvas.width = 640;

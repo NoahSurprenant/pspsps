@@ -31,13 +31,10 @@ function isOutline(value: unknown): value is Spot[] {
 
 /** The layout with its outlines of a kind replaced; with none left, it has no such outlines at all (as a room without any is saved). */
 function withOutlines(layout: CanvasLayout, list: OutlineList, outlines: readonly (readonly Spot[])[]): CanvasLayout {
-  const next: CanvasLayout = { ...layout };
-  if (outlines.length > 0) {
-    next[list] = outlines.map((outline) => outline.map((corner) => ({ x: corner.x, z: corner.z })));
-  } else {
-    delete next[list];
+  if (outlines.length === 0) {
+    return Object.fromEntries(Object.entries(layout).filter(([key]) => key !== list)) as CanvasLayout;
   }
-  return next;
+  return { ...layout, [list]: outlines.map((outline) => outline.map((corner) => ({ x: corner.x, z: corner.z }))) };
 }
 
 function onFloor(layout: Pick<CanvasLayout, "width" | "depth">, spot: Spot): Spot {
