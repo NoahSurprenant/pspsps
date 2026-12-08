@@ -6,6 +6,9 @@
     ":enableVulnerabilityAlerts",
     "docker:pinDigests"
   ],
+  "ignorePaths": [
+    "**/node_modules/**"
+  ],
   "schedule": [
     "* 0-5 1 * *"
   ],
