@@ -236,18 +236,20 @@ function clip(name, keys) {
 const bodyY = rest.body.translation[1];
 const tailRest = rest.tail.translation;
 
-// Sitting: leaning back on its haunches, front legs straight, back legs folded under, the tail curled round on the
-// floor; the tail's tip twitches now and then.
-const sitLean = -0.25;
+// Sitting: right back on its haunches, front legs straight, the back paws out in front either side of them (their soles
+// showing, which is what tells a sitting cat from a standing one across a room), the tail curled round on the floor;
+// the tail's tip twitches now and then.
+const sitLean = -0.45;
 clip("sit", {
-  "body.translation": [[0, [0, bodyY + 0.04, 0]]],
+  "body.translation": [[0, [0, bodyY + 0.1, -0.05]]],
   "body.rotation": [[0, quat(sitLean)]],
-  "leg-back-left.translation": [[0, [0.25, 0.12, -0.2]]],
+  "leg-back-left.translation": [[0, [0.47, 0.14, 0.22]]],
   "leg-back-left.rotation": [[0, quat(-Math.PI / 2)]],
-  "leg-back-right.translation": [[0, [-0.25, 0.12, -0.2]]],
+  "leg-back-right.translation": [[0, [-0.47, 0.14, 0.22]]],
   "leg-back-right.rotation": [[0, quat(-Math.PI / 2)]],
-  "tail.translation": [[0, [0.1, 0.05, tailRest[2] - 0.1]]],
-  "tail.rotation": [[0, quat(-0.2, 0, -1.45)], [1.5, quat(-0.2, 0, -1.45)], [1.8, quat(-0.2, 0.25, -1.45)], [2.1, quat(-0.2, 0, -1.45)], [4, quat(-0.2, 0, -1.45)]],
+  // The tail hangs off the body, which leans back: lifted and tipped forward by as much, to lie on the floor, not in it.
+  "tail.translation": [[0, [0, 0.24, tailRest[2] - 0.1]]],
+  "tail.rotation": [[0, quat(0.25, 0, -1.45)], [1.5, quat(0.25, 0, -1.45)], [1.8, quat(0.25, 0.25, -1.45)], [2.1, quat(0.25, 0, -1.45)], [4, quat(0.25, 0, -1.45)]],
 });
 
 // Asleep: lying flat with the front paws out in front, the tail along its side, breathing slowly.
@@ -263,20 +265,24 @@ clip("sleep", {
   "tail.rotation": [[0, quat(-0.9, 0, -1.4)]],
 });
 
-// Waving: leaning back a little, the front left paw raised beside the head and waving side to side.
+// Waving: leaning back a little, the front left paw held up beside the top of the head (and grown, to be seen from
+// across a room) and waving side to side, the body rocking with it.
 const pawOut = (angle) => quat(0, 0, Math.PI - angle);
 clip("wave", {
-  "body.rotation": [[0, quat(-0.1)]],
-  "leg-front-left.translation": [[0, [0.6, 0.85, 0.3]]],
-  "leg-front-left.rotation": [[0, pawOut(0.2)], [0.3, pawOut(0.75)], [0.6, pawOut(0.2)]],
+  "body.rotation": [[0, quat(-0.15, 0, 0.1)], [0.3, quat(-0.15, 0, -0.1)], [0.6, quat(-0.15, 0, 0.1)]],
+  "leg-front-left.translation": [[0, [0.7, 1.08, 0.3]]],
+  "leg-front-left.scale": [[0, [1.3, 1.6, 1.3]]],
+  "leg-front-left.rotation": [[0, pawOut(0.05)], [0.3, pawOut(1.0)], [0.6, pawOut(0.05)]],
   "tail.rotation": [[0, quat(0, 0, 0.15)], [0.3, quat(0, 0, -0.15)], [0.6, quat(0, 0, 0.15)]],
 });
 
-// Meowing: the head goes up, holds while it meows, and comes back down; the tail goes up with it. Played once.
-const meowUp = -0.22;
+// Meowing: with a little hop the head is thrown back, mouth wide, holds while it meows, and comes back down; the tail
+// goes up with it. Played once.
+const meowUp = -0.4;
 clip("meow", {
+  "root.translation": [[0, [0, 0, 0]], [0.15, [0, 0.12, 0]], [0.6, [0, 0.12, 0]], [0.8, [0, 0, 0]]],
   "body.rotation": [[0, quat()], [0.15, quat(meowUp)], [0.6, quat(meowUp)], [0.8, quat()]],
-  "mouth.scale": [[0, [1, 1, 1]], [0.15, [1, 2.2, 1]], [0.6, [1, 2.2, 1]], [0.8, [1, 1, 1]]],
+  "mouth.scale": [[0, [1, 1, 1]], [0.15, [1.1, 2.4, 1]], [0.6, [1.1, 2.4, 1]], [0.8, [1, 1, 1]]],
   "tail.rotation": [[0, quat()], [0.15, quat(0.25)], [0.6, quat(0.25)], [0.8, quat()]],
 });
 

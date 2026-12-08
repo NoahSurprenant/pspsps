@@ -374,7 +374,10 @@ test("the Soccer Pitch's ball is drawn on the pitch, and a cat that walks it int
     if (Math.abs(at.z - pitch.z) > 0.6 || at.x > pitch.x + 9.5) break;
     await walkTo(at.x - 1.6, pitch.z - 2);
     await walkTo(at.x - 1.6, pitch.z);
-    await walkTo(at.x + 1.2, pitch.z);
+    // Past the ball, wherever the cat ends up beyond it: near the east net the spot tapped is on the goal itself, and a
+    // tap on a thing sends the cat beside it, a little short of the spot (the walk still goes through the ball).
+    await tapFloor(page, at.x + 1.2, pitch.z);
+    await expect.poll(async () => (await cat()).x, { message: "the cat walks on past the ball", timeout: 15_000 }).toBeGreaterThan(at.x + 0.4);
     // The ball rolls on (a puck for seconds) and comes to rest, or scores.
     await expect.poll(async () => {
       const [before, later] = [await ball(), await page.waitForTimeout(400).then(ball)];

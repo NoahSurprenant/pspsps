@@ -88,6 +88,69 @@ describe("facing", () => {
   });
 });
 
+describe("the emotes' clips, as the model has them", () => {
+  // The keys of a clip for one part of the cat, read from cat.glb itself: [seconds, values] in order.
+  function keys(clip: string, part: string, path: "translation" | "rotation" | "scale"): [number, number[]][] {
+    const bytes = modelBytes();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const jsonLength = view.getUint32(12, true);
+    const gltf = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jsonLength))) as {
+      nodes: { name?: string }[];
+      accessors: { bufferView: number; byteOffset?: number; count: number; type: string }[];
+      bufferViews: { byteOffset?: number }[];
+      animations: { name: string; samplers: { input: number; output: number }[]; channels: { sampler: number; target: { node: number; path: string } }[] }[];
+    };
+    const bin = 20 + jsonLength + 8;
+    const floats = (index: number): number[][] => {
+      const accessor = gltf.accessors[index];
+      if (!accessor) throw new Error(`no accessor ${index}`);
+      const size = accessor.type === "SCALAR" ? 1 : Number(accessor.type.slice(3));
+      const start = bin + (gltf.bufferViews[accessor.bufferView]?.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+      return Array.from({ length: accessor.count }, (_, i) => Array.from({ length: size }, (__, j) => view.getFloat32(start + (i * size + j) * 4, true)));
+    };
+    const animation = gltf.animations.find((a) => a.name === clip);
+    const channel = animation?.channels.find((c) => gltf.nodes[c.target.node]?.name === part && c.target.path === path);
+    const sampler = channel && animation?.samplers[channel.sampler];
+    if (!sampler) throw new Error(`${clip} has no ${part}.${path}`);
+    const values = floats(sampler.output);
+    return floats(sampler.input).map(([time], i) => [time ?? 0, values[i] ?? []]);
+  }
+  // How far a part is tipped back, in radians, from its rotation about the x axis alone.
+  const tippedBack = (rotation: number[]): number => -2 * Math.asin(rotation[0] ?? 0);
+
+  // Sitting, waving and meowing were told from standing only up close: a tail on the floor, a paw stub at the side, a
+  // nod. Each is now a pose that reads from across a room.
+  it("sits right back on its haunches, its back paws out in front", () => {
+    expect(tippedBack(keys("sit", "body", "rotation")[0]?.[1] ?? [])).toBeGreaterThan(0.4);
+    for (const leg of ["leg-back-left", "leg-back-right"]) {
+      const [, , forward] = keys("sit", leg, "translation")[0]?.[1] ?? [];
+      expect(forward, leg).toBeGreaterThan(0.1);
+    }
+  });
+
+  it("waves a paw held up beside the top of its head, grown to be seen, rocking as it does", () => {
+    const [, up] = keys("wave", "leg-front-left", "translation")[0]?.[1] ?? [];
+    expect(up).toBeGreaterThan(1);
+    expect(Math.min(...(keys("wave", "leg-front-left", "scale")[0]?.[1] ?? [0]))).toBeGreaterThan(1.2);
+    // The body rolls one way, then the other.
+    const rolls = keys("wave", "body", "rotation").map(([, rotation]) => Math.sign(rotation[2] ?? 0));
+    expect(new Set(rolls)).toEqual(new Set([1, -1]));
+  });
+
+  it("throws its head back to meow, mouth wide, with a little hop, and comes back down", () => {
+    const tips = keys("meow", "body", "rotation").map(([, rotation]) => tippedBack(rotation));
+    expect(Math.max(...tips)).toBeGreaterThan(0.35);
+    expect(tips.at(-1)).toBeCloseTo(0);
+    expect(Math.max(...keys("meow", "mouth", "scale").map(([, scale]) => scale[1] ?? 0))).toBeGreaterThan(2.3);
+    expect(Math.max(...keys("meow", "root", "translation").map(([, at]) => at[1] ?? 0))).toBeGreaterThan(0.1);
+  });
+
+  it("keeps each clip as long as the game shows it for", () => {
+    expect(keys("wave", "body", "rotation").at(-1)?.[0]).toBeCloseTo(0.6);
+    expect(keys("meow", "body", "rotation").at(-1)?.[0]).toBeCloseTo(0.8);
+  });
+});
+
 describe("colourOf", () => {
   const tuxedo = coatOf("Tuxedo");
 
