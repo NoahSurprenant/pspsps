@@ -121,6 +121,47 @@ public sealed class ContentDraftsTests
         Assert.That(inTheWay, Is.Empty);
     }
 
+    // Indoors, what is solid stands in a cat's way (a counter, a shelf, a fountain, a rock); what a cat sits or lies on
+    // is walked over, as is the stage it dances on.
+    [TestCase("cafe", "cafe2-service-bar", true)]
+    [TestCase("cafe", "piano", true)]
+    [TestCase("cafe", "cafe2-sofa", false)]
+    [TestCase("shop", "shop-counter", true)]
+    [TestCase("shop", "mirror", true)]
+    [TestCase("shop", "boutique-pouf", false)]
+    [TestCase("pizza-parlor", "pizza-counter", true)]
+    [TestCase("pizza-parlor", "pizza-booth", false)]
+    [TestCase("night-club", "club-speaker", true)]
+    [TestCase("night-club", "club-dj-stage", false)]
+    [TestCase("night-club", "club-sofa", false)]
+    [TestCase("book-room", "books2-bookcase", true)]
+    [TestCase("book-room", "books2-sofa", false)]
+    [TestCase("pet-shop", "petshop-food-machine", true)]
+    [TestCase("pet-shop", "petshop-big-bed", false)]
+    [TestCase("hotel", "hotel-fountain", true)]
+    [TestCase("hotel", "hotel-pet-bed", false)]
+    [TestCase("mall", "mall2-column", true)]
+    [TestCase("mall", "mall-cafe-table", false)]
+    [TestCase("dojo", "dojo-new-statue", true)]
+    [TestCase("dojo", "dojo-new-gate", false)]
+    [TestCase("mine-tunnels", "tunnel2-boulder", true)]
+    [TestCase("mine-tunnels", "tunnel-stool", false)]
+    public void IndoorFurniture_StandsInACatsWayWhenItIsSolid_AndIsWalkedOverWhenACatSitsOnIt(string room, string kind, bool blocks)
+    {
+        var props = Content.RoomList.Single(r => r.Id == room).Layout.Props.Where(prop => prop.Kind == kind).ToList();
+
+        Assert.That(props, Is.Not.Empty);
+        Assert.That(props.Select(prop => prop.Block > 0), Is.All.EqualTo(blocks));
+    }
+
+    [Test]
+    public void NoPropInTheFile_BlocksFurtherOutThanItIsDrawn()
+    {
+        var wider = Content.RoomList.SelectMany(room => room.Layout.Props.Where(prop => prop.Block > prop.Radius).Select(prop => $"{room.Id}: {prop.Kind}"));
+
+        Assert.That(wider, Is.Empty);
+    }
+
     private static void AssertNoMoreThanBefore(Func<string, RoomLayout, IReadOnlyList<PropPart>, IEnumerable<string>> check, Dictionary<string, int> before)
     {
         var worse = BackdropsOfTheRooms().Select(room => (room.Id, Found: check(room.Id, room.Layout, room.Parts).ToList()))
