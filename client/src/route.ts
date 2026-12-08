@@ -47,7 +47,7 @@ function clearOf(ground: (spot: Spot) => boolean): (spot: Spot) => boolean {
  */
 function joins(ground: (spot: Spot) => boolean, clear: (spot: Spot) => boolean, a: Spot, b: Spot, nearA: boolean, nearB: boolean): boolean {
   const length = Math.hypot(b.x - a.x, b.z - a.z);
-  const steps = Math.max(1, Math.ceil(length / 0.05));
+  const steps = Math.max(1, Math.ceil(length / 0.1));
   for (let step = 0; step <= steps; step++) {
     const along = (length * step) / steps;
     const spot = { x: a.x + ((b.x - a.x) * step) / steps, z: a.z + ((b.z - a.z) * step) / steps };
@@ -132,8 +132,11 @@ function straightened(ground: (spot: Spot) => boolean, from: Spot, spots: readon
   const legs: Spot[] = [];
   let at = 0;
   while (at < way.length - 1) {
+    // The furthest of a few spots further on (the end, half way to it, a quarter...): every one of them, from every
+    // corner, would ask about the ground far too often on a long way.
     let next = at + 1;
-    for (let further = way.length - 1; further > at + 1; further--) {
+    for (let ahead = way.length - 1 - at; ahead > 1; ahead = Math.ceil(ahead / 2)) {
+      const further = at + ahead;
       if (joins(ground, clear, way[at] ?? from, way[further] ?? to, at === 0, further === way.length - 1)) {
         next = further;
         break;
@@ -148,8 +151,7 @@ function straightened(ground: (spot: Spot) => boolean, from: Spot, spots: readon
 }
 
 /**
- * The spots of a way that matter to straightening it: where it turns, and one a metre along its straight runs. Trying
- * every spot against every other would ask about the ground far too often on a long way.
+ * The spots of a way that matter to straightening it: where it turns, and one a metre along its straight runs.
  */
 function thinned(spots: readonly Spot[]): Spot[] {
   return spots.filter((spot, index) => {

@@ -124,6 +124,26 @@ describe("route", () => {
     expect(route(rock, { x: 0, z: 0 }, to)).toEqual([to]);
   });
 
+  // Review of #264: a long way was straightened by trying every spot of it against every other, each try asking about
+  // the ground every few centimetres: about a million questions for this walk, enough to freeze the page on a tap.
+  it("finds a long way past several rocks without asking about the ground more than a tap can wait for", () => {
+    const field = (spot: Spot) => Math.abs(spot.x) <= 30 && Math.abs(spot.z) <= 30
+      && [-15, 0, 15].every((x) => Math.hypot(spot.x - x, spot.z) >= 1.5);
+    let asked = 0;
+    const counted = (spot: Spot) => {
+      asked++;
+      return field(spot);
+    };
+    const [from, to] = [{ x: -25, z: 0 }, { x: 25, z: 0 }];
+
+    const legs = route(counted, from, to);
+
+    expect(legs.at(-1)).toEqual(to);
+    expect(walksWhole(field, from, legs)).toBe(true);
+    expect(lengthOf(from, legs)).toBeLessThan(54);
+    expect(asked).toBeLessThan(200_000);
+  });
+
   it("asks about the ground a bounded number of times, however far the tap", () => {
     let asked = 0;
     const counted = (spot: Spot) => {

@@ -34,7 +34,7 @@ import { pageTitle } from "./title";
 import { WalkKeys } from "./walkKeys";
 import { FRAME_RATE_KEY, maxFps, savedFrameRate, type FrameRate } from "./frameLimit";
 import { stepInRoom } from "./walking";
-import { exitsOf, nearestPond, place, stepInWorld, walkStop, wayTo, worldDoors } from "./overworld";
+import { exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop, wayTo, worldDoors } from "./overworld";
 import { Walker } from "./walker";
 import { goalLine } from "./pitch";
 import type {
@@ -105,17 +105,18 @@ async function makeStage(): Promise<RoomScene> {
     }
     // The mark goes where the cat will stop: on the tap when there is a way to it (round a rock, if need be), else short
     // of the water or the wall on the straight way there. The right button asks for the straight way alone.
+    // Walking onto a door goes through it.
+    const door = doorAt(worldDoors(room.snapshot), x, z);
+    if (door) {
+      markWalk(x, z);
+      void goThrough(door);
+      return;
+    }
     const cat = me ? scene?.positionOf(me.id) : undefined;
     const way = cat && !straight ? wayTo(room.snapshot, cat, { x, z }) : [{ x, z }];
     const stop = cat && way.length === 1 ? walkStop(room.snapshot, cat, { x, z }) : { x, z };
     markWalk(stop.x, stop.z);
-    // Walking onto a door goes through it.
-    const door = doorAt(worldDoors(room.snapshot), x, z);
-    if (door) {
-      void goThrough(door);
-      return;
-    }
-    void moveCat(x, z, cat || straight ? way : undefined);
+    void moveCat(x, z, cat ? way : undefined, straight);
   });
   made.onPondClicked(() => void fish());
   made.onDoorClicked((door) => {
@@ -521,9 +522,14 @@ async function fish(): Promise<void> {
   doorWalks.callOff();
   try {
     const spot = pondEdge(pond, cat);
-    await sendCat(spot.x, spot.z);
+    const onTheWay = await sendCat(spot.x, spot.z);
     // Not if a floor click meanwhile walked the cat off (and dropped this cast).
     if (!fishing.isCasting(cast)) {
+      return;
+    }
+    if (!onTheWay) {
+      // The cat didn't get round to the pond: no cast from where it stopped.
+      fishing.castFailed(cast);
       return;
     }
     await connection.cast();
@@ -552,7 +558,7 @@ const walker = new Walker();
  * a cat straight, and stops it at the first thing it meets). True once the cat is on the last of them; false when
  * another walk took over meanwhile.
  */
-async function sendCat(x: number, z: number, way?: { x: number; z: number }[]): Promise<boolean> {
+async function sendCat(x: number, z: number, way?: { x: number; z: number }[], straight = false): Promise<boolean> {
   const view = scene;
   const cat = me && room?.cats.get(me.id);
   if (!room || !me || !view || !cat) {
@@ -562,13 +568,10 @@ async function sendCat(x: number, z: number, way?: { x: number; z: number }[]): 
   }
   const id = me.id;
   const drawn = view.positionOf(id) ?? cat;
-  // The way a tap found already (for its mark), or found now.
-  const legs = way ? [...way] : wayTo(room.snapshot, drawn, { x, z });
-  if (legs.length > 1 && Math.hypot(drawn.x - cat.x, drawn.z - cat.z) > 0.05) {
-    // Still walking: the server has the cat at the end of that walk already, and would walk the first leg from there.
-    // It stops where it is drawn first (back along the way it came, which is ground).
-    legs.unshift({ x: drawn.x, z: drawn.z });
-  }
+  // Straight there, when that was asked for (the right button); else the way a tap found already (for its mark), or
+  // found now, after a stop where the cat is drawn if it is still walking and the server would walk it wrong from
+  // where it was sent.
+  const legs = straight ? [{ x, z }] : legsFrom(room.snapshot, drawn, cat, { x, z }, way);
   return walker.walk(legs, { move: (legX, legZ) => connection.move(legX, legZ), reached: (legX, legZ) => view.reached(id, legX, legZ) });
 }
 
@@ -587,14 +590,14 @@ async function stepCat(x: number, z: number): Promise<void> {
   }
 }
 
-async function moveCat(x: number, z: number, way?: { x: number; z: number }[]): Promise<void> {
+async function moveCat(x: number, z: number, way?: { x: number; z: number }[], straight = false): Promise<void> {
   doorWalks.callOff();
   // Walking off reels the line in (the server drops it), with nothing on it.
   if (fishing.state !== "idle") {
     fishing.drop();
   }
   try {
-    await sendCat(x, z, way);
+    await sendCat(x, z, way, straight);
   } catch (error) {
     walkKeys.stop();
     overlay.toast(messageOf(error));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunkAt, clampToWorld, exitsOf, nearestPond, onWorldFloor, place, stepInWorld, walkStop, wayTo, worldBounds, worldDoors, worldHeight } from "./overworld";
+import { chunkAt, clampToWorld, exitsOf, nearestPond, onWorldFloor, place, stepInWorld, legsFrom, walkStop, wayTo, worldBounds, worldDoors, worldHeight } from "./overworld";
 import type { ChunkView } from "./types";
 
 function chunk(roomId: string, x: number, z: number, width = 20, depth = 10): ChunkView {
@@ -139,6 +139,39 @@ describe("a chunk with outlines", () => {
     // In the world: round a tree standing on a chunk's ground.
     const park = [{ ...chunk("park", 100, 0), props: [{ kind: "tree", x: 0, z: 0, radius: 2, facing: 0, block: 1 }] }];
     expect(wayTo({ chunks: park, width: 20, depth: 10, props: [] }, { x: 95, z: 0 }, { x: 105, z: 0 }).length).toBeGreaterThan(1);
+  });
+
+  describe("legsFrom", () => {
+    const den = { chunks: null, width: 20, depth: 10, props: [{ kind: "tree", x: 0, z: 0, radius: 2, facing: 0, block: 1 }] };
+
+    it("sends a cat standing still straight off", () => {
+      const to = { x: 5, z: 3 };
+      expect(legsFrom(den, { x: -5, z: 3 }, { x: -5, z: 3 }, to)).toEqual([to]);
+    });
+
+    it("stops a walking cat where it is drawn before a way with corners", () => {
+      const drawn = { x: -5, z: 0 };
+      const legs = legsFrom(den, drawn, { x: -5, z: 4 }, { x: 5, z: 0 });
+      expect(legs[0]).toEqual(drawn);
+      expect(legs.length).toBeGreaterThan(2);
+      expect(legs.at(-1)).toEqual({ x: 5, z: 0 });
+    });
+
+    // Review of #264: the cat is drawn north of the tree, walking south to the far side of it. A tap due east of where
+    // it is drawn is a clear straight walk from there; but the server has the cat at the end of its walk already, and
+    // from there the tree is in the way: the cat was stopped at the tree, the mark on the tap.
+    it("stops a walking cat where it is drawn when the straight walk from where it was sent would not get there", () => {
+      const [drawn, sent, to] = [{ x: -5, z: 3 }, { x: -5, z: -3 }, { x: 5, z: 3.5 }];
+      expect(wayTo(den, drawn, to)).toEqual([to]);
+      expect(wayTo(den, sent, to).length).toBeGreaterThan(1);
+
+      expect(legsFrom(den, drawn, sent, to)).toEqual([drawn, to]);
+    });
+
+    it("leaves a walking cat to walk on when the straight walk gets there from either spot", () => {
+      const to = { x: 5, z: 4 };
+      expect(legsFrom(den, { x: -5, z: 3 }, { x: -5, z: 4 }, to)).toEqual([to]);
+    });
   });
 
   it("lets a step along the ground through, and slides a step into the sea along the waterline", () => {

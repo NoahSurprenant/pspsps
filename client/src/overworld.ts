@@ -96,7 +96,31 @@ export function exitsOf(room: Pick<RoomSnapshot, "roomId" | "depth" | "doors" | 
 
 /** Whether a cat may stand at a spot of the world: on a chunk's ground (its outlines say which), or on a path. */
 export function onWorldFloor(chunks: readonly Floor[], spot: Spot): boolean {
-  return chunks.some((chunk) => walks(chunk, spot) || floorBoxes(chunk).slice(1).some((box) => onBox(box, spot)));
+  return chunks.some((chunk) => walks(chunk, spot) || pathsOf(chunk).some((box) => onBox(box, spot)));
+}
+
+// A chunk's paths in world metres, worked out once: finding a way round things asks about the ground many thousands of times.
+const pathBoxes = new WeakMap<Floor, Box[]>();
+
+function pathsOf(chunk: Floor): Box[] {
+  let boxes = pathBoxes.get(chunk);
+  if (!boxes) {
+    boxes = floorBoxes(chunk).slice(1);
+    pathBoxes.set(chunk, boxes);
+  }
+  return boxes;
+}
+
+/**
+ * The walks to send for a tap: the way to it from where the cat is drawn (<way>, as wayTo found it). A cat still
+ * walking is at the end of that walk already as the server has it (<sent>), and would be walked from there: when the
+ * way has corners, or the straight walk from there would not get to the tap, the cat first stops where it is drawn
+ * (back along the way it came, which is ground).
+ */
+export function legsFrom(room: Floored, drawn: Spot, sent: Spot, to: Spot, way: readonly Spot[] = wayTo(room, drawn, to)): Spot[] {
+  const walking = Math.hypot(drawn.x - sent.x, drawn.z - sent.z) > 0.05;
+  const stopFirst = walking && (way.length > 1 || walkStop(room, sent, to) !== to);
+  return stopFirst ? [{ x: drawn.x, z: drawn.z }, ...way] : [...way];
 }
 
 /**
