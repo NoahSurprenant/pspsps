@@ -134,14 +134,31 @@ export const catalogueSorts: readonly { id: CatalogueSort; label: string }[] = [
 /** Where the player's choice of order is kept, in the browser. */
 export const catalogueSortKey = "pspsps.catalogueSort";
 
-/** The order the player chose last; the shop's own when they never chose, or chose one this build doesn't know. */
-export function catalogueSort(store: Pick<Storage, "getItem">): CatalogueSort {
-  const kept = store.getItem(catalogueSortKey);
-  return catalogueSorts.find((sort) => sort.id === kept)?.id ?? "shop";
+// The choice made on this page, for a browser that keeps nothing (storage blocked or full).
+let chosenHere: CatalogueSort | undefined;
+
+/**
+ * The order the player chose last; the shop's own when they never chose, or chose one this build doesn't know. The
+ * store is asked for, not given: a browser with storage blocked throws at the mention of it, and the catalogue must
+ * still open (then the choice made on this page stands).
+ */
+export function catalogueSort(store: () => Pick<Storage, "getItem">): CatalogueSort {
+  try {
+    const kept = store().getItem(catalogueSortKey);
+    return catalogueSorts.find((sort) => sort.id === kept)?.id ?? "shop";
+  } catch {
+    return chosenHere ?? "shop";
+  }
 }
 
-export function keepCatalogueSort(store: Pick<Storage, "setItem">, sort: CatalogueSort): void {
-  store.setItem(catalogueSortKey, sort);
+/** Keeps the choice for next time, where the browser will; for this page at least. */
+export function keepCatalogueSort(store: () => Pick<Storage, "setItem">, sort: CatalogueSort): void {
+  chosenHere = sort;
+  try {
+    store().setItem(catalogueSortKey, sort);
+  } catch {
+    // Kept for this page only.
+  }
 }
 
 /** <items> in the order asked for, as a new list; things alike (one price, one name) keep the shop's order between them. */

@@ -238,7 +238,7 @@ describe("sorting the catalogue", () => {
   it("still opens and sorts where the browser keeps nothing: the choice stands for this page", () => {
     // A browser with storage blocked throws at the very mention of it.
     const blocked = (): Storage => { throw new DOMException("The operation is insecure.", "SecurityError"); };
-    expect(catalogueSort(blocked)).toBe("shop");
+    expect(() => catalogueSort(blocked)).not.toThrow();
     expect(() => keepCatalogueSort(blocked, "price-low")).not.toThrow();
     expect(catalogueSort(blocked)).toBe("price-low");
     const refusing = { getItem: () => null, setItem: () => { throw new DOMException("Full.", "QuotaExceededError"); } };

@@ -860,6 +860,8 @@ button:disabled {
   min-height: 2.75rem;
   padding: 0.25rem 0.6rem;
   font: inherit;
+  /* Never under 16px: a phone zooms the page in on a smaller field when it takes the focus. */
+  font-size: max(1rem, 16px);
   color: var(--ink);
   background: white;
   border: 2px solid var(--ink);

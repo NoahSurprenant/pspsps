@@ -676,14 +676,14 @@ export class Overlay {
    * it); what they have already says so. `act` runs a button's change.
    */
   showCatalogue(shop: Shop, act: (action: ShopAction, itemId: string) => void, picture?: (item: ShopItem) => CatPicture | undefined): void {
-    const sort = catalogueSort(localStorage);
+    const sort = catalogueSort(() => localStorage);
     this.openDialog({ kind: "catalogue" }, "catalogue",
       openingHeading("Catalogue"),
       el("p", { className: "catalogue-blurb", text: "Hats, collars, furs and things for your home. Each thing to wear is pictured on your own cat." }),
       el("p", { className: "purse", text: `You have ${coinText(shop.coins)}` }),
       sortChoice(sort, (chosen) => {
         // Kept for next time, and the catalogue drawn again in that order (in place: the choice keeps the focus).
-        keepCatalogueSort(localStorage, chosen);
+        keepCatalogueSort(() => localStorage, chosen);
         this.showCatalogue(shop, act, picture);
         // The choice is a new element now: the focus goes to it, whether or not the old one had it (a tap on a phone
         // changes it without focusing it).
@@ -968,7 +968,6 @@ function openingHeading(text: string): HTMLElement {
   return heading;
 }
 
-/** The parts of the catalogue or the wardrobe: each one's title, and its items. */
 /** The catalogue's choice of order: a labelled list, with the one in use picked. */
 function sortChoice(now: CatalogueSort, choose: (sort: CatalogueSort) => void): HTMLElement {
   const select = el("select", { id: "catalogue-sort" });
@@ -987,6 +986,7 @@ function sortChoice(now: CatalogueSort, choose: (sort: CatalogueSort) => void): 
   return el("p", { className: "catalogue-sort-row" }, label, select);
 }
 
+/** The parts of the catalogue or the wardrobe: each one's title, and its items. */
 function sectionsOf(
   sections: ShopSection[], act: (action: ShopAction, itemId: string) => void, picture?: (item: ShopItem) => CatPicture | undefined,
 ): HTMLElement[] {
