@@ -16,7 +16,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type DojoSession, revealFor } from "./dojoSession";
-import type { CardView, RoundView } from "./types";
+import type { CardView, DuelView, RoundView } from "./types";
 
 const ink = "#241c2e";
 export const cardColours: Readonly<Record<CardView["colour"], string>> = {
@@ -46,6 +46,19 @@ interface Fighter {
   root: TransformNode;
   id: string;
   cat: Cat;
+}
+
+/**
+ * What the Dojo's own cats look like: the student met in practice, and the Sensei. Neither is a player's cat, and neither
+ * may be taken for one (both were drawn as a plain black cat, the same as any black cat across the mat): each has a
+ * coat and something on its head that no shop sells. Nothing for a duel between two players.
+ */
+export function computerOutfit(kind: DuelView["kind"]): Outfit | undefined {
+  switch (kind) {
+    case "practice": return { fur: "Cream", hat: "dojo-headband", collar: null };
+    case "sensei": return { fur: "Grey", hat: "dojo-straw-hat", collar: null };
+    default: return undefined;
+  }
 }
 
 export class DojoScene {
@@ -80,7 +93,7 @@ export class DojoScene {
   update(session: DojoSession): void {
     const view = session.view;
     this.seat("me", view && view.state !== "none" ? this.me : undefined);
-    this.seat("them", view?.opponentId ?? undefined);
+    this.seat("them", view?.opponentId ?? undefined, view ? computerOutfit(view.kind) : undefined);
     const reveal = session.revealing ? view?.last ?? undefined : undefined;
     const flown = reveal && session.revealed ? Math.min(1, (session.elapsed - session.revealed.at) / 0.45) : 1;
     const [mine, theirs] = middle(session);
@@ -174,7 +187,8 @@ export class DojoScene {
     });
   }
 
-  private seat(who: "me" | "them", id: string | undefined): void {
+  // <outfit>: what the Dojo's own cat wears; a player's cat wears what it has on.
+  private seat(who: "me" | "them", id: string | undefined, own?: Outfit): void {
     let fighter = this.fighters[who];
     if (fighter && fighter.id !== id) {
       fighter.root.dispose();
@@ -187,7 +201,7 @@ export class DojoScene {
     // Facing across the mat, turned a little to the viewer.
     root.rotation.y = way * -1.9;
     root.scaling.setAll(1.8);
-    const outfit = this.outfitOf(id);
+    const outfit = own ?? this.outfitOf(id);
     const cat = new Cat(this.scene, this.model, root, `fighter-${who}-cat`, outfit.fur);
     cat.dress(outfit);
     this.fighters[who] = { root, id, cat };

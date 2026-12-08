@@ -2,7 +2,7 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import { loadCatModel } from "./cat";
-import { PawFourScene } from "./pawFourScene";
+import { PawFourScene, tableCatId } from "./pawFourScene";
 import { PawFourSession } from "./pawFourSession";
 import { cellSpot, columnAt, halfWidth } from "./pawFourSpots";
 import { setHitboxes } from "./debugShapes";
@@ -64,6 +64,19 @@ describe("the table in 3D", () => {
     session.show(view({ version: 3, state: "waiting", yellowId: null, yellowName: null }));
     picture.update(session);
     expect(picture.sitters.y).toBeUndefined();
+  });
+});
+
+describe("the table's own cat", () => {
+  // It is no player's cat, so nothing was found for it to wear: it was drawn as a plain orange cat, like any other.
+  it("sits in its own look, a white cat in a dealer's eyeshade, and a player as it is dressed", async () => {
+    const { picture, session } = await table();
+    session.show(view({ version: 2, yellowId: tableCatId, yellowName: "Table Cat" }));
+
+    picture.update(session);
+
+    expect(picture.sitters.y?.cat.wearing).toEqual({ fur: "White", hat: "table-visor", collar: undefined });
+    expect(picture.sitters.r?.cat.wearing).toEqual({ fur: "Orange", hat: undefined, collar: undefined });
   });
 });
 
