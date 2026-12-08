@@ -40,6 +40,15 @@ function columnShapes(): Shape[] {
   });
 }
 
+/** The table's own cat, which a cat sitting alone may play: its ID as the server has it (PawFourTable.House). */
+export const tableCatId = "7ab1eca7-0000-4000-8000-000000000004";
+
+/**
+ * How the table cat looks: a white cat in a dealer's green eyeshade, which no shop sells. It was drawn as a plain orange
+ * cat, the same as any orange cat across the table.
+ */
+export const tableCatOutfit: Outfit = { fur: "White", hat: "table-visor", collar: null };
+
 export class PawFourScene {
   readonly camera: FreeCamera;
   private readonly outlines: Outlines;
@@ -120,8 +129,10 @@ export class PawFourScene {
     // Facing the viewer, turned a little to the board.
     root.rotation.y = Math.PI - side * 0.45;
     root.scaling.setAll(1.7);
-    const cat = new Cat(this.scene, this.model, root, `cat-${seat}`, this.outfitOf(id).fur);
-    cat.dress(this.outfitOf(id));
+    // The table's own cat is no player's: it has its own look, where a player's cat wears what it has on.
+    const outfit = id === tableCatId ? tableCatOutfit : this.outfitOf(id);
+    const cat = new Cat(this.scene, this.model, root, `cat-${seat}`, outfit.fur);
+    cat.dress(outfit);
     return { root, id, cat };
   }
 

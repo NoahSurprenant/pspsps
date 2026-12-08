@@ -392,4 +392,11 @@ public sealed class PawFourTableTests
 
         Assert.That(At(table, 3, 0), Is.EqualTo(PawFourTable.Yellow), "beside the three");
     }
+
+    // The browser draws the table's own cat in its own look, and knows it by this ID (client/src/pawFourScene.ts).
+    [Test]
+    public void TheTablesOwnCat_HasTheIdTheBrowserKnowsItBy()
+    {
+        Assert.That(PawFourTable.House, Is.EqualTo(new Guid("7ab1eca7-0000-4000-8000-000000000004")));
+    }
 }

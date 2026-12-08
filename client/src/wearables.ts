@@ -109,8 +109,8 @@ const collars: Record<(typeof collarIds)[number], Maker> = {
   "bell-collar": collar("#d64545", true),
 };
 
-/** What the Dojo's own cats wear on their heads: not sold, so no player's cat looks like them. */
-export const costumeIds = ["dojo-headband", "dojo-straw-hat"] as const;
+/** What the game's own cats wear on their heads (the Dojo's, the game tables'): not sold, so no player's cat looks like them. */
+export const costumeIds = ["dojo-headband", "dojo-straw-hat", "table-visor"] as const;
 
 // The cat's head is the cube itself, 1.25 a side: it is centred 0.1 behind the head-top anchor, its top at y = 0.
 const headBack = -0.1;
@@ -126,6 +126,13 @@ const costumes: Record<(typeof costumeIds)[number], Maker> = {
       end.position.set(0.3 + side * 0.09, -0.47, headBack - 0.73);
       end.rotation.z = side * 0.3;
     }
+  },
+  // The table cat's: a card dealer's green eyeshade, a band round the brow with a peak out over the eyes.
+  "table-visor": (part, scene, name) => {
+    part(CreateBox(`${name}-band`, { width: 1.34, height: 0.12, depth: 1.34 }, scene), "#2e7d4f").position.set(0, -0.22, headBack);
+    const peak = part(CreateBox(`${name}-peak`, { width: 1.1, height: 0.05, depth: 0.4 }, scene), "#49b872");
+    peak.position.set(0, -0.29, headBack + 0.82);
+    peak.rotation.x = 0.42;
   },
   // The Sensei's: a wide straw hat, low over the brow.
   "dojo-straw-hat": (part, scene, name) => {
