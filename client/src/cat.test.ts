@@ -141,7 +141,7 @@ describe("the emotes' clips, as the model has them", () => {
     const tips = keys("meow", "body", "rotation").map(([, rotation]) => tippedBack(rotation));
     expect(Math.max(...tips)).toBeGreaterThan(0.35);
     expect(tips.at(-1)).toBeCloseTo(0);
-    expect(Math.max(...keys("meow", "mouth", "scale").map(([, scale]) => scale[1] ?? 0))).toBeGreaterThan(2);
+    expect(Math.max(...keys("meow", "mouth", "scale").map(([, scale]) => scale[1] ?? 0))).toBeGreaterThan(2.3);
     expect(Math.max(...keys("meow", "root", "translation").map(([, at]) => at[1] ?? 0))).toBeGreaterThan(0.1);
   });
 
