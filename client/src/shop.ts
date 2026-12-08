@@ -199,6 +199,24 @@ export function hasBoughtToWear(shop: Shop): boolean {
   return shop.items.some((item) => (item.kind === "Hat" || item.kind === "Collar") && shop.owned.includes(item.id));
 }
 
+/** One fur a cat can change to, on the world list: the shop's item to put on, its colour, and whether the cat has it on. */
+export interface FurToChoose {
+  id: string;
+  name: string;
+  fur: FurColor;
+  worn: boolean;
+}
+
+/**
+ * The furs a player chooses between before going into a world: every fur they have (the plain ones are every cat's from
+ * the start, so a new cat picks its colour before anyone sees it), in the shop's order.
+ */
+export function fursToChoose(shop: Shop): FurToChoose[] {
+  return shop.items.flatMap((item) => (item.kind === "Fur" && item.furColor && shop.owned.includes(item.id)
+    ? [{ id: item.id, name: item.name, fur: item.furColor, worn: shop.furColor === item.furColor }]
+    : []));
+}
+
 /** What a button did, said to the player. */
 export function shopMessage(action: ShopAction, item: ShopItem | undefined): string {
   const name = item?.name ?? "it";

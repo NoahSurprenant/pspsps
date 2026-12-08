@@ -26,7 +26,7 @@ import {
   maxNoteLength, mutedStatus, newReportDraft, reportReasons, safetyButtons, type ReportDraft, type SafetyAction,
 } from "./safety";
 import {
-  catalogueSections, catalogueSort, catalogueSorts, hasBoughtToWear, keepCatalogueSort, wardrobeSections, type CatalogueSort, wearingLine, type ShopAction, type ShopRow, type ShopSection,
+  catalogueSections, catalogueSort, catalogueSorts, hasBoughtToWear, keepCatalogueSort, wardrobeSections, type CatalogueSort, type FurToChoose, wearingLine, type ShopAction, type ShopRow, type ShopSection,
 } from "./shop";
 import type { DressingChoice, DressingPart, DressingRoom } from "./dressing";
 import { maxDisplayNameLength, type OwnCardRename } from "./rename";
@@ -165,6 +165,7 @@ export class Overlay {
     save: SaveYourCat,
     note?: Note,
     frame?: FrameRateChoice,
+    fur?: FurChoice,
   ): void {
     const saving = player.isGuest && save.providers.length > 0
       ? [
@@ -177,7 +178,7 @@ export class Overlay {
         el("h1", { text: `Hi, ${player.displayName}!` }),
         ...noteParagraph(note),
         ...saving,
-        el("p", { className: "fur-tip", text: "In the game, tap your cat to choose its fur." }),
+        ...(fur && fur.furs.length > 1 ? [furChooser(fur)] : [el("p", { className: "fur-tip", text: "In the game, tap your cat to choose its fur." })]),
         el("p", { text: "Pick a world." }),
         ...worlds.map((world) => {
           const full = world.population >= world.capacity;
@@ -189,6 +190,10 @@ export class Overlay {
         button("Sign out", signOut, "quiet"),
       ),
     );
+    if (fur?.focus) {
+      // Drawn again after a fur was chosen: the focus stays on it.
+      this.root.querySelector<HTMLElement>(".fur-choice button[aria-pressed='true']")?.focus();
+    }
   }
 
   showRoom(
@@ -941,6 +946,29 @@ function swatchOf(fur: FurColor): HTMLElement {
 export interface FrameRateChoice {
   value: FrameRate;
   change(value: FrameRate): void;
+}
+
+/** The furs a player has, to choose between on the world list, before any cat sees theirs. */
+export interface FurChoice {
+  furs: readonly FurToChoose[];
+  choose(id: string): void;
+  /** Whether the fur worn should have the focus (the list drawn again after a choice). */
+  focus?: boolean;
+}
+
+/** The fur choice: a button for each fur the player has, with its colours; the one their cat has on is pressed. */
+function furChooser(fur: FurChoice): HTMLElement {
+  const buttons = fur.furs.map((item) => {
+    const pick = button("", () => fur.choose(item.id), "fur");
+    pick.append(swatchOf(item.fur), el("span", { text: item.fur }));
+    pick.setAttribute("aria-label", item.name);
+    pick.setAttribute("aria-pressed", String(item.worn));
+    return pick;
+  });
+  const group = el("div", { className: "fur-choice" }, ...buttons);
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-labelledby", "fur-choice-title");
+  return el("div", { className: "fur-chooser" }, el("p", { id: "fur-choice-title", text: "Your cat's fur" }), group);
 }
 
 function frameRateChooser(frame: FrameRateChoice): HTMLElement {
