@@ -120,16 +120,53 @@ export function showsOutfit(shop: Shop, outfit: OutfitView): boolean {
   return shop.furColor === outfit.furColor && shop.hat === outfit.hat && shop.collar === outfit.collar;
 }
 
-/** The items of <shop> picked by <keep>, in their parts (hats, collars, fur, furniture), each in the server's order. */
-function sectionsOf(shop: Shop, keep: (item: ShopItem) => boolean, row: (shop: Shop, item: ShopItem) => ShopRow): ShopSection[] {
+/** How the catalogue's things are ordered within each part: as the shop lists them, by price either way, or by name. */
+export type CatalogueSort = "shop" | "price-low" | "price-high" | "name";
+
+/** The orders a player may choose, as the catalogue offers them. */
+export const catalogueSorts: readonly { id: CatalogueSort; label: string }[] = [
+  { id: "shop", label: "As the shop lists them" },
+  { id: "price-low", label: "Price, lowest first" },
+  { id: "price-high", label: "Price, highest first" },
+  { id: "name", label: "Name" },
+];
+
+/** Where the player's choice of order is kept, in the browser. */
+export const catalogueSortKey = "pspsps.catalogueSort";
+
+/** The order the player chose last; the shop's own when they never chose, or chose one this build doesn't know. */
+export function catalogueSort(store: Pick<Storage, "getItem">): CatalogueSort {
+  const kept = store.getItem(catalogueSortKey);
+  return catalogueSorts.find((sort) => sort.id === kept)?.id ?? "shop";
+}
+
+export function keepCatalogueSort(store: Pick<Storage, "setItem">, sort: CatalogueSort): void {
+  store.setItem(catalogueSortKey, sort);
+}
+
+/** <items> in the order asked for, as a new list; things alike (one price, one name) keep the shop's order between them. */
+export function sorted(items: readonly ShopItem[], sort: CatalogueSort): ShopItem[] {
+  const list = [...items];
+  switch (sort) {
+    case "price-low": return list.sort((a, b) => a.price - b.price);
+    case "price-high": return list.sort((a, b) => b.price - a.price);
+    case "name": return list.sort((a, b) => a.name.localeCompare(b.name));
+    default: return list;
+  }
+}
+
+/** The items of <shop> picked by <keep>, in their parts (hats, collars, fur, furniture), each in the order asked for (the server's by default). */
+function sectionsOf(
+  shop: Shop, keep: (item: ShopItem) => boolean, row: (shop: Shop, item: ShopItem) => ShopRow, sort: CatalogueSort = "shop",
+): ShopSection[] {
   return (Object.keys(sectionTitles) as ItemKind[])
-    .map((kind) => ({ kind, title: sectionTitles[kind], rows: shop.items.filter((i) => i.kind === kind && keep(i)).map((i) => row(shop, i)) }))
+    .map((kind) => ({ kind, title: sectionTitles[kind], rows: sorted(shop.items.filter((i) => i.kind === kind && keep(i)), sort).map((i) => row(shop, i)) }))
     .filter((section) => section.rows.length > 0);
 }
 
 /** The catalogue: everything in the shop, in its parts. */
-export function catalogueSections(shop: Shop): ShopSection[] {
-  return sectionsOf(shop, () => true, catalogueRow);
+export function catalogueSections(shop: Shop, sort: CatalogueSort = "shop"): ShopSection[] {
+  return sectionsOf(shop, () => true, catalogueRow, sort);
 }
 
 /** The player's wardrobe: the hats, collars and furs they have (furniture goes in their home, not on their cat). */

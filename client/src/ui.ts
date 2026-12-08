@@ -26,7 +26,7 @@ import {
   maxNoteLength, mutedStatus, newReportDraft, reportReasons, safetyButtons, type ReportDraft, type SafetyAction,
 } from "./safety";
 import {
-  catalogueSections, hasBoughtToWear, wardrobeSections, wearingLine, type ShopAction, type ShopRow, type ShopSection,
+  catalogueSections, catalogueSort, catalogueSorts, hasBoughtToWear, keepCatalogueSort, wardrobeSections, type CatalogueSort, wearingLine, type ShopAction, type ShopRow, type ShopSection,
 } from "./shop";
 import { maxDisplayNameLength, type OwnCardRename } from "./rename";
 import { pageTitle } from "./title";
@@ -676,11 +676,17 @@ export class Overlay {
    * it); what they have already says so. `act` runs a button's change.
    */
   showCatalogue(shop: Shop, act: (action: ShopAction, itemId: string) => void, picture?: (item: ShopItem) => CatPicture | undefined): void {
+    const sort = catalogueSort(localStorage);
     this.openDialog({ kind: "catalogue" }, "catalogue",
       openingHeading("Catalogue"),
       el("p", { className: "catalogue-blurb", text: "Hats, collars, furs and things for your home. Each thing to wear is pictured on your own cat." }),
       el("p", { className: "purse", text: `You have ${coinText(shop.coins)}` }),
-      ...sectionsOf(catalogueSections(shop), act, picture),
+      sortChoice(sort, (chosen) => {
+        // Kept for next time, and the catalogue drawn again in that order (in place: the choice keeps the focus).
+        keepCatalogueSort(localStorage, chosen);
+        this.showCatalogue(shop, act, picture);
+      }),
+      ...sectionsOf(catalogueSections(shop, sort), act, picture),
     );
   }
 
@@ -960,6 +966,24 @@ function openingHeading(text: string): HTMLElement {
 }
 
 /** The parts of the catalogue or the wardrobe: each one's title, and its items. */
+/** The catalogue's choice of order: a labelled list, with the one in use picked. */
+function sortChoice(now: CatalogueSort, choose: (sort: CatalogueSort) => void): HTMLElement {
+  const select = el("select", { id: "catalogue-sort" });
+  for (const sort of catalogueSorts) {
+    const option = el("option", { text: sort.label });
+    option.value = sort.id;
+    option.selected = sort.id === now;
+    select.append(option);
+  }
+  select.addEventListener("change", () => {
+    const chosen = catalogueSorts.find((sort) => sort.id === select.value);
+    if (chosen) choose(chosen.id);
+  });
+  const label = el("label", { className: "catalogue-sort", text: "Sort by " });
+  label.htmlFor = select.id;
+  return el("p", { className: "catalogue-sort-row" }, label, select);
+}
+
 function sectionsOf(
   sections: ShopSection[], act: (action: ShopAction, itemId: string) => void, picture?: (item: ShopItem) => CatPicture | undefined,
 ): HTMLElement[] {

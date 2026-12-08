@@ -778,7 +778,20 @@ test("a keyboard player opens its own card, and the catalogue in the shop", asyn
   await goThroughDoor(page, "shop", "Cat Shop");
   await focusByTab(page, page.getByRole("button", { name: "Open the catalogue" }));
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog", { name: "Catalogue" })).toBeVisible({ timeout: 15_000 });
+  const catalogue = page.getByRole("dialog", { name: "Catalogue" });
+  await expect(catalogue).toBeVisible({ timeout: 15_000 });
+
+  // Sorted by price, dearest first: the crown heads the hats, and the choice is the one picked when it opens again.
+  const firstHat = catalogue.locator(".shop-list").first().locator(".item-name").first();
+  await expect(firstHat).toHaveText("Party hat");
+  await catalogue.getByLabel("Sort by").selectOption("price-high");
+  await expect(firstHat).toHaveText("Crown");
+  await expect(catalogue.getByLabel("Sort by")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await focusByTab(page, page.getByRole("button", { name: "Open the catalogue" }));
+  await page.keyboard.press("Enter");
+  await expect(catalogue.getByLabel("Sort by")).toHaveValue("price-high");
+  await expect(firstHat).toHaveText("Crown");
 });
 
 test("a cat buys a plant with its catch, puts it out at home, and a friend visits and sees it", async ({ page: tom, browser, baseURL }) => {
