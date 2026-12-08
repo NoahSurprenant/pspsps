@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
       - run: dotnet restore Pspsps.slnx
@@ -35,8 +35,8 @@ jobs:
       run:
         working-directory: client
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - run: npm ci
@@ -49,8 +49,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-      - uses: azure/setup-helm@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - run: helm lint charts/pspsps
       - run: charts/pspsps/tests/render-test.sh
       - run: >-
@@ -71,8 +71,8 @@ jobs:
     # The chart's backup script against PostgreSQL set up like the chart's (its image, user and database), then the
     # restores in docs/backups.md.
     steps:
-      - uses: actions/checkout@v7
-      - uses: azure/setup-helm@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - name: Start the chart's PostgreSQL image
         run: |
           image=$(helm template pspsps charts/pspsps --show-only templates/postgres.yaml \
@@ -128,7 +128,7 @@ jobs:
     # The shipped image, run against PostgreSQL, driven by Chromium (software WebGL).
     services:
       postgres:
-        image: postgres:18-alpine
+        image: postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
         env:
           POSTGRES_PASSWORD: e2e
           POSTGRES_DB: pspsps
@@ -136,18 +136,18 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres" --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
       # This image is only for these tests (the published one is built by its own workflow), so its layers are cached
       # between runs; one shard writes the cache, all read it.
-      - uses: docker/setup-buildx-action@v4
-      - uses: crazy-max/ghaction-github-runtime@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
       # The image build and the test install do not need each other, so they run side by side.
       - name: Build the image and install the end-to-end tests
         env:
@@ -223,7 +223,7 @@ jobs:
       # The reports, kept with the run rather than at public links: a signed-in run's settings carry the guest's cookie.
       - name: Upload the Lighthouse reports
         if: ${{ !cancelled() && matrix.suite == 'accessibility' && matrix.shard == '1/2' && hashFiles('e2e/lighthouse/**') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lighthouse
           path: e2e/lighthouse
@@ -231,7 +231,7 @@ jobs:
           overwrite: true
       - name: Upload the shard's screenshots
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/**/*.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-screenshots-${{ matrix.name }}
           path: e2e/screenshots/
@@ -241,7 +241,7 @@ jobs:
       - name: Server log
         if: failure()
         run: docker logs pspsps
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report-${{ matrix.name }}
@@ -262,13 +262,13 @@ jobs:
       # Empty unless all the contact sheets were uploaded, so a run without them leaves the PR's last links alone.
       screenshots: ${{ steps.screenshot_links.outputs.links }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: e2e-screenshots-*
           path: e2e/screenshots
           merge-multiple: true
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ hashFiles('e2e/screenshots/*/*.png') != '' }}
         with:
           node-version: 24
@@ -287,7 +287,7 @@ jobs:
         run: node contact-sheets.mjs
       - name: Upload the sign-in screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/sign-in.png
           archive: false
@@ -295,7 +295,7 @@ jobs:
           overwrite: true
       - name: Upload the world list screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/worlds.png
           archive: false
@@ -303,7 +303,7 @@ jobs:
           overwrite: true
       - name: Upload the Town Square screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/town-square.png
           archive: false
@@ -311,7 +311,7 @@ jobs:
           overwrite: true
       - name: Upload the Cat Café screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/cafe.png
           archive: false
@@ -319,7 +319,7 @@ jobs:
           overwrite: true
       - name: Upload the Cat Shop screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/shop-room.png
           archive: false
@@ -327,7 +327,7 @@ jobs:
           overwrite: true
       - name: Upload the Garden Courtyard screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/garden.png
           archive: false
@@ -335,7 +335,7 @@ jobs:
           overwrite: true
       - name: Upload the Pear Orchard screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/pear-orchard.png
           archive: false
@@ -343,7 +343,7 @@ jobs:
           overwrite: true
       - name: Upload the Riverside Trail screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/riverside.png
           archive: false
@@ -351,7 +351,7 @@ jobs:
           overwrite: true
       - name: Upload the world map screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/world-map.png
           archive: false
@@ -359,7 +359,7 @@ jobs:
           overwrite: true
       - name: Upload the player card screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/player-card.png
           archive: false
@@ -367,7 +367,7 @@ jobs:
           overwrite: true
       - name: Upload the own card screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/own-card.png
           archive: false
@@ -375,7 +375,7 @@ jobs:
           overwrite: true
       - name: Upload the own card renaming screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/own-card-rename.png
           archive: false
@@ -383,7 +383,7 @@ jobs:
           overwrite: true
       - name: Upload the friends list screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/friends.png
           archive: false
@@ -391,7 +391,7 @@ jobs:
           overwrite: true
       - name: Upload the catalogue screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/catalogue.png
           archive: false
@@ -399,7 +399,7 @@ jobs:
           overwrite: true
       - name: Upload the dressing room screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/dressing-room.png
           archive: false
@@ -408,7 +408,7 @@ jobs:
       # The catalogue scrolled to its furniture, each piece pictured (e2e/tests/screens.ts): one picture, not a sheet.
       - name: Upload the catalogue furniture picture
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/catalogue-furniture.png
           archive: false
@@ -416,7 +416,7 @@ jobs:
           overwrite: true
       - name: Upload the home screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/home.png
           archive: false
@@ -424,7 +424,7 @@ jobs:
           overwrite: true
       - name: Upload the decorating screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/decorating.png
           archive: false
@@ -432,7 +432,7 @@ jobs:
           overwrite: true
       - name: Upload the report form screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/report.png
           archive: false
@@ -440,7 +440,7 @@ jobs:
           overwrite: true
       - name: Upload the admin card screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/admin-card.png
           archive: false
@@ -448,7 +448,7 @@ jobs:
           overwrite: true
       - name: Upload the admin page screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/admin-page.png
           archive: false
@@ -457,7 +457,7 @@ jobs:
       # Every hat and collar on several coats, as the player cards picture them (e2e/tests/wardrobe.spec.ts).
       - name: Upload the wardrobe contact sheet
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/wardrobe.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/wardrobe.png
           archive: false
@@ -466,7 +466,7 @@ jobs:
       # The rooms waiting in ContentDrafts.json, drawn by the admin preview (e2e/tests/draftRooms.spec.ts).
       - name: Upload the contact sheet of the rooms as this PR would publish them
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/draft-rooms.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/draft-rooms.png
           archive: false
@@ -475,7 +475,7 @@ jobs:
       # The game with every draft published, a cat at the seams between rooms (e2e/tests/publishedWorld.spec.ts).
       - name: Upload the published world contact sheet
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/published-world.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/published-world.png
           archive: false
@@ -484,7 +484,7 @@ jobs:
       # Every outdoor room with debug mode's hit boxes on: where a cat may walk (e2e/tests/publishedWorld.spec.ts).
       - name: Upload the walkable floors contact sheet
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/published-world-floors.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/published-world-floors.png
           archive: false
@@ -493,7 +493,7 @@ jobs:
       # Which room each frame of the sheet shows; the room-compare tool reads it instead of counting frames.
       - name: Upload the published world frame list
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/published-world.json') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/published-world.json
           archive: false
@@ -502,7 +502,7 @@ jobs:
       # The mine cart ride picture (e2e/tests/publishedWorld.spec.ts).
       - name: Upload the mine cart ride picture
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/cart-run.png
           archive: false
@@ -511,7 +511,7 @@ jobs:
       # The mine cart payout picture (e2e/tests/publishedWorld.spec.ts).
       - name: Upload the mine cart payout picture
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run-over.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/cart-run-over.png
           archive: false
@@ -519,7 +519,7 @@ jobs:
           overwrite: true
       - name: Upload the mine cart forward picture
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run-forward.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/cart-run-forward.png
           archive: false
@@ -527,7 +527,7 @@ jobs:
           overwrite: true
       - name: Upload the mine cart back picture
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run-back.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/cart-run-back.png
           archive: false
@@ -535,7 +535,7 @@ jobs:
           overwrite: true
       - name: Upload the mine cart fall picture
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/cart-run-fall.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/cart-run-fall.png
           archive: false
@@ -543,7 +543,7 @@ jobs:
           overwrite: true
       - name: Upload the catnip haul picture
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/catnip.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/catnip.png
           archive: false
@@ -551,7 +551,7 @@ jobs:
           overwrite: true
       - name: Upload the Paw Four picture
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/paw-four.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/paw-four.png
           archive: false
@@ -559,7 +559,7 @@ jobs:
           overwrite: true
       - name: Upload the pizza picture
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/pizza.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/pizza.png
           archive: false
@@ -567,7 +567,7 @@ jobs:
           overwrite: true
       - name: Upload the Dojo picture
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/dojo.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/dojo.png
           archive: false
@@ -575,7 +575,7 @@ jobs:
           overwrite: true
       - name: Upload the debug room picture
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/debug-room.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/debug-room.png
           archive: false
@@ -583,7 +583,7 @@ jobs:
           overwrite: true
       - name: Upload the debug game picture
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/debug-game.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/debug-game.png
           archive: false
@@ -591,7 +591,7 @@ jobs:
           overwrite: true
       - name: Upload the boat ride picture
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/tube.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/tube.png
           archive: false
@@ -599,7 +599,7 @@ jobs:
           overwrite: true
       - name: Upload the room editor contact sheet
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/admin-editor.png') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: e2e/screenshots/admin-editor.png
           archive: false
@@ -667,7 +667,7 @@ jobs:
     # Two server pods from the shipped image, clustered through Redis as plain containers (e2e/cluster/pods.sh): players
     # on different pods share a room, a ban on one pod closes connections on the other, and a pod is replaced under them.
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker build -t pspsps:e2e .
       - name: Start PostgreSQL, Redis and two server pods
         run: |
@@ -676,7 +676,7 @@ jobs:
           echo "::add-mask::$cookie"
           cat pods.env >> "$GITHUB_ENV"
           rm pods.env
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - name: Install the end-to-end tests
@@ -693,7 +693,7 @@ jobs:
         run: |
           e2e/cluster/pods.sh members || true
           e2e/cluster/pods.sh logs
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: playwright-report-cluster
@@ -707,10 +707,10 @@ jobs:
     # The chart with cluster.enabled in a throwaway kind cluster, whose network plugin enforces NetworkPolicies:
     # tests/chart/kind-test.sh says what it checks.
     steps:
-      - uses: actions/checkout@v7
-      - uses: azure/setup-helm@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - run: docker build -t pspsps:kind .
-      - uses: helm/kind-action@v1
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
           cluster_name: pspsps
       - run: kind load docker-image pspsps:kind --name pspsps
