@@ -112,14 +112,15 @@ test("the open world with every draft published looks right where rooms meet, an
   const skipped: string[] = [];
   for (const seam of seams(rooms, await where(), middles)) {
     try {
-      // Hops of a few metres: the camera follows the cat, so the next spot is always on screen.
+      // Hops of a few metres: the camera follows the cat, so the next spot is always on screen. Each is a straight walk
+      // (the right button): the tour goes along the seams, not round by wherever a way can be found.
       for (let hop = 0; hop < 30; hop++) {
         const cat = await where();
         const left = Math.hypot(seam.x - cat.x, seam.z - cat.z);
         if (left < 2) break;
         const step = Math.min(left, 10);
         const target = { x: cat.x + ((seam.x - cat.x) / left) * step, z: cat.z + ((seam.z - cat.z) / left) * step };
-        await tapFloor(page, target.x, target.z);
+        await tapFloor(page, target.x, target.z, "right");
         await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), { timeout: 10_000 }).toBeLessThan(1.5);
       }
       await shoot(`At the seam of ${seam.between}, in ${await roomNow()}`, "seam");
