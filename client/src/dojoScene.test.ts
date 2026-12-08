@@ -2,7 +2,7 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import { loadCatModel } from "./cat";
-import { DojoScene } from "./dojoScene";
+import { computerOutfit, DojoScene } from "./dojoScene";
 import { type DojoCalls, DojoSession } from "./dojoSession";
 import { modelBytes } from "./testCatModel";
 import type { CardView, DojoScreen, DuelView } from "./types";
@@ -27,6 +27,32 @@ async function hall() {
   };
   return { picture: new DojoScene(scene, model, "me", () => ({ fur: "Orange", hat: null, collar: null })), session, show };
 }
+
+describe("the Dojo's own cats", () => {
+  // Both were drawn as a plain black cat: the same as a player's black cat across the mat.
+  it("gives the student and the Sensei each a look of their own, that no shop sells", () => {
+    expect(computerOutfit("practice")).toEqual({ fur: "Cream", hat: "dojo-headband", collar: null });
+    expect(computerOutfit("sensei")).toEqual({ fur: "Grey", hat: "dojo-straw-hat", collar: null });
+    expect(computerOutfit("mat")).toBeUndefined();
+  });
+
+  it("seats the student in its headband, the Sensei in his hat, and a player as it is dressed", async () => {
+    const { picture, session, show } = await hall();
+    const them = () => picture.fighters.them?.cat.wearing;
+
+    picture.update(session);
+    expect(them()).toEqual({ fur: "Orange", hat: undefined, collar: undefined });
+
+    await show(duel({ kind: "practice", opponentId: "student", opponentName: "Student" }));
+    picture.update(session);
+    expect(them()).toEqual({ fur: "Cream", hat: "dojo-headband", collar: undefined });
+    expect(picture.fighters.me?.cat.wearing).toEqual({ fur: "Orange", hat: undefined, collar: undefined });
+
+    await show(duel({ kind: "sensei", opponentId: "sensei", opponentName: "Sensei" }));
+    picture.update(session);
+    expect(them()).toEqual({ fur: "Grey", hat: "dojo-straw-hat", collar: undefined });
+  });
+});
 
 describe("the duel in 3D", () => {
   it("sits a cat each side of the mat, with nothing in the middle until a card is chosen", async () => {

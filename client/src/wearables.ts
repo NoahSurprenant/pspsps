@@ -109,13 +109,38 @@ const collars: Record<(typeof collarIds)[number], Maker> = {
   "bell-collar": collar("#d64545", true),
 };
 
+/** What the Dojo's own cats wear on their heads: not sold, so no player's cat looks like them. */
+export const costumeIds = ["dojo-headband", "dojo-straw-hat"] as const;
+
+// The cat's head is the cube itself, 1.25 a side: it is centred 0.1 behind the head-top anchor, its top at y = 0.
+const headBack = -0.1;
+
+const costumes: Record<(typeof costumeIds)[number], Maker> = {
+  // The student's: a red band tied round the brow, its two ends hanging behind.
+  "dojo-headband": (part, scene, name) => {
+    part(CreateBox(`${name}-band`, { width: 1.31, height: 0.14, depth: 1.31 }, scene), "#d64545").position.set(0, -0.2, headBack);
+    part(CreateBox(`${name}-knot`, { width: 0.16, height: 0.16, depth: 0.1 }, scene), "#b8323a").position.set(0, -0.2, headBack - 0.7);
+    for (const side of [-1, 1]) {
+      const end = part(CreateBox(`${name}-end-${side}`, { width: 0.1, height: 0.34, depth: 0.05 }, scene), "#d64545");
+      end.position.set(side * 0.1, -0.42, headBack - 0.72);
+      end.rotation.z = side * 0.3;
+    }
+  },
+  // The Sensei's: a wide straw hat, low over the brow, and a white beard under the chin.
+  "dojo-straw-hat": (part, scene, name) => {
+    part(CreateCylinder(`${name}-cone`, { height: 0.46, diameterTop: 0.1, diameterBottom: 1.7, tessellation: 14 }, scene), "#e0b85a").position.set(0, 0.2, headBack);
+    part(CreateCylinder(`${name}-rim`, { height: 0.04, diameter: 1.76, tessellation: 14 }, scene), "#b98f3c").position.set(0, -0.02, headBack);
+    part(CreateBox(`${name}-beard`, { width: 0.36, height: 0.34, depth: 0.08 }, scene), "#f6f3ee").position.set(0, -1.02, headBack + 0.66);
+  },
+};
+
 /**
  * Makes the hat or collar <id> under <parent> (a cat's anchor), outlined like the cat (<outline>, in the anchor's
  * units). Undefined for an ID the client doesn't know. Disposing the node (or the cat) disposes its meshes and
  * materials.
  */
 export function makeWearable(scene: Scene, id: string, name: string, parent: TransformNode, outline: number): TransformNode | undefined {
-  const maker = (hats as Record<string, Maker>)[id] ?? (collars as Record<string, Maker>)[id];
+  const maker = (hats as Record<string, Maker>)[id] ?? (collars as Record<string, Maker>)[id] ?? (costumes as Record<string, Maker>)[id];
   if (!maker) {
     return undefined;
   }

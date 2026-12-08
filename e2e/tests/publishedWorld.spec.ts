@@ -681,6 +681,20 @@ test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseU
   await other.keyboard.press("Escape");
   await expect(first.locator(".paw-four-status")).toHaveText("You win the duel!", { timeout: 15_000 });
   await expect(first.locator(".dojo-belt")).toContainText("1 wins");
+
+  // The Dojo's own cats, each pictured across the mat: the student in its headband, the Sensei in his straw hat.
+  for (const [whom, picture] of [[/Practice with a student/, "dojo-student"], [/Challenge the Sensei/, "dojo-sensei"]] as const) {
+    await other.getByRole("button", { name: "Duel with cards" }).focus();
+    await other.keyboard.press("Enter");
+    const duel = other.getByRole("dialog", { name: "Dojo Duel" });
+    await expect(duel.locator(".paw-four-status")).toHaveText("Choose whom to duel.", { timeout: 20_000 });
+    await duel.getByRole("button", { name: whom }).click();
+    await expect(duel.locator(".dojo-card")).toHaveCount(5);
+    await other.waitForTimeout(900);
+    await duel.locator(".cart-run").screenshot({ path: `screenshots/${picture}.png` });
+    await other.keyboard.press("Escape");
+    await expect(duel).toHaveCount(0);
+  }
   await context.close();
 });
 
