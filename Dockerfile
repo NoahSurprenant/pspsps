@@ -9,7 +9,7 @@ ARG SOURCE_REVISION=""
 RUN SOURCE_REVISION=$SOURCE_REVISION npm run build
 
 # The server.
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS server
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS server
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY src/ src/
@@ -18,7 +18,7 @@ ARG SOURCE_REVISION=""
 # The analyzers (Directory.Build.props) run in CI's .NET job; the image build skips them.
 RUN dotnet publish src/Pspsps.Server/Pspsps.Server.csproj -c Release -o /app -p:SourceRevisionId=$SOURCE_REVISION -p:RunAnalyzers=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=server /app ./
 COPY --from=client /client/dist ./wwwroot
