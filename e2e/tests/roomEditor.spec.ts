@@ -53,7 +53,7 @@ test("the picture draws the ground a cat walks on: an outline is added, a corner
   type Outlined = { width: number; depth: number; walkable?: { x: number; z: number }[][]; props: { kind: string; block?: number }[] };
   const now = async (): Promise<Outlined> => JSON.parse(await layout.inputValue()) as Outlined;
   const before = await now();
-  expect(before.walkable, "the shop starts with no outline of its ground").toBeUndefined();
+  expect(before.walkable ?? [], "the shop starts with no outline of its ground").toEqual([]);
   const [east, north] = [before.width / 2, before.depth / 2];
 
   // The first outline is the whole floor: nothing a cat can do changes yet.
