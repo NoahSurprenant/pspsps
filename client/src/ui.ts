@@ -685,6 +685,9 @@ export class Overlay {
         // Kept for next time, and the catalogue drawn again in that order (in place: the choice keeps the focus).
         keepCatalogueSort(localStorage, chosen);
         this.showCatalogue(shop, act, picture);
+        // The choice is a new element now: the focus goes to it, whether or not the old one had it (a tap on a phone
+        // changes it without focusing it).
+        this.dialog?.element.querySelector<HTMLElement>("#catalogue-sort")?.focus();
       }),
       ...sectionsOf(catalogueSections(shop, sort), act, picture),
     );
