@@ -34,7 +34,7 @@ export type Part = (
   /** In a backdrop or a prop design: the colours the part steps through (liveParts.ts). */
   cycle?: string[] | null;
   /** In a backdrop, on a box: what is written on its front. */
-  show?: "time" | null;
+  show?: "time" | "score" | null;
 };
 
 // The props' colours. None is the pond's blue (#5fb3d9), a door mat's red (#c8553d) or a cat's eye yellow (#ffc85a): the

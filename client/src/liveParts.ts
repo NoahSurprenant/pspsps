@@ -1,5 +1,5 @@
-// The parts of a backdrop that don't stand still: those that step through colours (a dance floor's tiles) and those that
-// show the time (a clock face).
+// The parts of a backdrop that don't stand still: those that step through colours (a dance floor's tiles), those that
+// show the time (a clock face) and those that show the pitch's score (a scoreboard).
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
@@ -35,10 +35,16 @@ export function clockText(now: Date): { time: string; day: string } {
   return { time: `${now.getHours() % 12 || 12}:${minutes}`, day: `${now.getHours() < 12 ? "AM" : "PM"} ${weekdays[now.getDay()] ?? ""}` };
 }
 
-/** Draws the changing colours of a backdrop (the still parts are the caller's) and its clock faces; returns what moves them on. */
-export function liveParts(scene: Scene, parts: readonly Part[]): ((seconds: number) => void)[] {
+/** The score a scoreboard writes, read each time it is drawn: red's goals and blue's. */
+export type ScoreNow = () => { red: string; blue: string };
+
+/**
+ * Draws the changing colours of a backdrop (the still parts are the caller's), its clock faces and its scoreboards
+ * (which write what <score> says now); returns what moves them on.
+ */
+export function liveParts(scene: Scene, parts: readonly Part[], score: ScoreNow = () => ({ red: "0", blue: "0" })): ((seconds: number) => void)[] {
   const lights = cycling(scene, "lights", parts.filter(isCycling));
-  return [...(lights ? [lights.step] : []), ...parts.flatMap((part) => clock(scene, part))];
+  return [...(lights ? [lights.step] : []), ...parts.flatMap((part) => [...clock(scene, part), ...scoreboard(scene, part, score)])];
 }
 
 /** Parts stepping through their colours: a mesh for each frame, one of them drawn. */
@@ -105,6 +111,48 @@ function clock(scene: Scene, part: Part): ((seconds: number) => void)[] {
     brush.fillText(time, face.width / 2, face.height * 0.38, face.width * 0.94);
     brush.font = "bold 70px sans-serif";
     brush.fillText(day, face.width / 2, face.height * 0.8, face.width * 0.94);
+    texture.update();
+  };
+  write();
+  return [write];
+}
+
+const redColour = "#f0625c";
+const blueColour = "#6f9be8";
+const colonColour = "#ffd23f";
+
+/** A box that shows the score: red's goals, a colon, blue's, written on its front and written again when they change. */
+function scoreboard(scene: Scene, part: Part, score: ScoreNow): ((seconds: number) => void)[] {
+  if (part.show !== "score" || part.shape !== "box") return [];
+  const plane = CreatePlane("score", { width: part.width, height: part.height }, scene);
+  const [x, y, z] = part.at;
+  plane.position.set(x, y, z - part.depth / 2 - 0.02);
+  plane.isPickable = false;
+  // Sides of powers of two, for WebGL1.
+  const size = { width: 512, height: 256 };
+  const texture = new DynamicTexture("score", size, scene, true);
+  const material = new StandardMaterial("score", scene);
+  material.disableLighting = true;
+  material.emissiveColor = Color3.White();
+  material.diffuseTexture = texture;
+  plane.material = material;
+  let written = "";
+  const write = () => {
+    const { red, blue } = score();
+    if (written === `${red}:${blue}`) return;
+    written = `${red}:${blue}`;
+    const brush = texture.getContext() as unknown as CanvasRenderingContext2D;
+    brush.fillStyle = part.colour;
+    brush.fillRect(0, 0, size.width, size.height);
+    brush.textAlign = "center";
+    brush.textBaseline = "middle";
+    brush.font = "bold 200px sans-serif";
+    brush.fillStyle = redColour;
+    brush.fillText(red, size.width * 0.24, size.height * 0.54, size.width * 0.4);
+    brush.fillStyle = blueColour;
+    brush.fillText(blue, size.width * 0.76, size.height * 0.54, size.width * 0.4);
+    brush.fillStyle = colonColour;
+    brush.fillText(":", size.width / 2, size.height * 0.48, size.width * 0.1);
     texture.update();
   };
   write();
