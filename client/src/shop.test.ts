@@ -33,9 +33,17 @@ describe("fursToChoose", () => {
     ]);
   });
 
+  // Review of #268: a cat born in a coat that is bought had no button pressed, as if it had no fur.
+  it("shows the fur the cat has on even when it is not the player's", () => {
+    expect(fursToChoose({ ...shop, owned: ["fur-grey"], furColor: "Black" })).toEqual([
+      { id: "fur-grey", name: "Grey fur", fur: "Grey", worn: false },
+      { id: "fur-black", name: "Black fur", fur: "Black", worn: true },
+    ]);
+  });
+
   it("leaves out furs the player hasn't, and everything that is not a fur", () => {
     expect(fursToChoose(shop)).toEqual([{ id: "fur-grey", name: "Grey fur", fur: "Grey", worn: true }]);
-    expect(fursToChoose({ ...shop, owned: ["red-collar"] })).toEqual([]);
+    expect(fursToChoose({ ...shop, owned: ["red-collar"] })).toEqual([{ id: "fur-grey", name: "Grey fur", fur: "Grey", worn: true }]);
   });
 });
 

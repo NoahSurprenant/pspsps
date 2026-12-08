@@ -209,12 +209,15 @@ export interface FurToChoose {
 
 /**
  * The furs a player chooses between before going into a world: every fur they have (the plain ones are every cat's from
- * the start, so a new cat picks its colour before anyone sees it), in the shop's order.
+ * the start, so a new cat picks its colour before anyone sees it), in the shop's order; and the one their cat has on,
+ * theirs or not (an older cat may have been born in a coat that is bought: it is shown as worn, not left out).
  */
 export function fursToChoose(shop: Shop): FurToChoose[] {
-  return shop.items.flatMap((item) => (item.kind === "Fur" && item.furColor && shop.owned.includes(item.id)
-    ? [{ id: item.id, name: item.name, fur: item.furColor, worn: shop.furColor === item.furColor }]
-    : []));
+  return shop.items.flatMap((item) => {
+    if (item.kind !== "Fur" || !item.furColor) return [];
+    const worn = shop.furColor === item.furColor;
+    return worn || shop.owned.includes(item.id) ? [{ id: item.id, name: item.name, fur: item.furColor, worn }] : [];
+  });
 }
 
 /** What a button did, said to the player. */

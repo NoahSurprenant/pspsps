@@ -59,6 +59,13 @@ public static class ShopCatalog
 
     public static ShopItem? Find(string? id) => All.FirstOrDefault(item => item.Id == id);
 
+    /// <summary>
+    /// The colours of the plain coats: what a new cat is born in. A two-coloured coat is bought, so a cat is never born
+    /// in one (it would not be its own: changed for another, it could not be put back on).
+    /// </summary>
+    public static IReadOnlyList<FurColor> PlainFurs { get; } =
+        [.. All.Where(item => item is { Kind: ItemKind.Fur, Price: FurPrice, Fur: not null }).Select(item => item.Fur!.Value)];
+
     /// <summary>Whether <paramref name="id"/> is a plain coat (one colour): every cat has those from the start.</summary>
     public static bool IsPlainFur(string? id) => Find(id) is { Kind: ItemKind.Fur, Price: FurPrice };
 

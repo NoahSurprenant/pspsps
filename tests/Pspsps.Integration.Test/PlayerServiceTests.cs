@@ -6,6 +6,7 @@ using Pspsps.Application.Moderation;
 using Pspsps.Application.Players;
 using Pspsps.Domain;
 using Pspsps.Domain.Players;
+using Pspsps.Domain.Shop;
 using Pspsps.Infrastructure.Persistence;
 
 namespace Pspsps.Integration.Test;
@@ -29,6 +30,23 @@ public sealed class PlayerServiceTests
             Assert.That(second.Id, Is.EqualTo(first.Id));
             Assert.That(second.DisplayName, Is.EqualTo("Mr Whiskers"));
         });
+    }
+
+    // Review of #268: one new cat in four was born calico or tuxedo, coats that are bought. It was not the cat's own:
+    // the fur choice had no button for it, and once changed it could not be put back on.
+    [Test]
+    public async Task NewCats_AreBornInAPlainCoat_NeverOneThatIsBought()
+    {
+        var furs = new List<FurColor>();
+        for (var i = 0; i < 40; i++)
+        {
+            furs.Add((await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None)).FurColor);
+        }
+
+        furs.Add((await Game.Get<IPlayerService>().SignInWithLoginAsync(LoginProvider.Discord, "born-plain", "Plain", CancellationToken.None)).FurColor);
+
+        Assert.That(furs, Is.All.Matches<FurColor>(fur => ShopCatalog.PlainFurs.Contains(fur)));
+        Assert.That(ShopCatalog.PlainFurs, Is.EquivalentTo(new[] { FurColor.Orange, FurColor.Black, FurColor.White, FurColor.Grey, FurColor.Cream, FurColor.Brown }));
     }
 
     [Test]
