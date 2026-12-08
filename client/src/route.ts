@@ -83,33 +83,43 @@ function search(ground: (spot: Spot) => boolean, from: Spot, to: Spot, most: num
   const best = new Map<string, number>([["0,0", 0]]);
   const open = new Heap();
   open.push(start);
+  // The spot a step on from <node>, when a cat can take that step and no shorter way to it is known.
+  const stepFrom = (node: Node, di: number, dj: number): Node | undefined => {
+    const [i, j] = [node.i + di, node.j + dj];
+    const key = `${i},${j}`;
+    const spot = { x: from.x + i * cell, z: from.z + j * cell };
+    const cost = node.cost + Math.hypot(di, dj) * cell;
+    if (cost >= (best.get(key) ?? Infinity) || !isClear(key, spot)) return undefined;
+    // Between two spots with room round them, the middle having it too is the whole step; out of the cat's own spot
+    // (which may be right against a thing), the step is walked as the server walks it.
+    const whole = node === start
+      ? joins(ground, clear, from, spot, true, false)
+      : isClear(`${node.i * 2 + di}/${node.j * 2 + dj}`, { x: (node.spot.x + spot.x) / 2, z: (node.spot.z + spot.z) / 2 });
+    return whole ? { i, j, spot, cost, score: cost + far(spot), before: node } : undefined;
+  };
+  const ends = (node: Node): boolean => node !== start && far(node.spot) <= close && joins(ground, clear, node.spot, to, false, true);
   for (let looked = 0; looked < most; looked++) {
     const node = open.pop();
     if (!node) return undefined;
+    // Not one a shorter way has been found to since it was put by.
     if (node.cost > (best.get(`${node.i},${node.j}`) ?? Infinity)) continue;
-    if (node !== start && far(node.spot) <= close && joins(ground, clear, node.spot, to, false, true)) {
-      const spots: Spot[] = [];
-      for (let at: Node | undefined = node; at && at !== start; at = at.before) spots.unshift(at.spot);
-      return spots;
-    }
+    if (ends(node)) return spotsTo(node, start);
     for (const [di, dj] of beside) {
-      const [i, j] = [node.i + di, node.j + dj];
-      const spot = { x: from.x + i * cell, z: from.z + j * cell };
-      if (!isClear(`${i},${j}`, spot)) continue;
-      // Between two spots with room round them, the middle having it too is the whole step; out of the cat's own spot
-      // (which may be right against a thing), the step is walked as the server walks it.
-      const whole = node === start
-        ? joins(ground, clear, from, spot, true, false)
-        : isClear(`${node.i * 2 + di}/${node.j * 2 + dj}`, { x: (node.spot.x + spot.x) / 2, z: (node.spot.z + spot.z) / 2 });
-      if (!whole) continue;
-      const cost = node.cost + Math.hypot(di, dj) * cell;
-      const key = `${i},${j}`;
-      if (cost >= (best.get(key) ?? Infinity)) continue;
-      best.set(key, cost);
-      open.push({ i, j, spot, cost, score: cost + far(spot), before: node });
+      const next = stepFrom(node, di, dj);
+      if (next) {
+        best.set(`${next.i},${next.j}`, next.cost);
+        open.push(next);
+      }
     }
   }
   return undefined;
+}
+
+/** The spots of the way found to <node>, in the order walked, the start left out. */
+function spotsTo(node: Node, start: Node): Spot[] {
+  const spots: Spot[] = [];
+  for (let at: Node | undefined = node; at && at !== start; at = at.before) spots.unshift(at.spot);
+  return spots;
 }
 
 /**
