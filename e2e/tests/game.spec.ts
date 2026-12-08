@@ -807,7 +807,7 @@ test("a cat tries an outfit on at the shop's mirror, buys what it hasn't and wea
   // Bought, the hat is among the player's own now.
   await expect(mirror.getByLabel("Hat").locator("optgroup[label=Yours] option")).toHaveText(["Party hat"]);
   await expect.poll(() => tom.evaluate((id) => window.pspsps?.wearing(id)?.hat, fisher.id)).toBe("party-hat");
-  await expect.poll(() => tom.evaluate((id) => window.pspsps?.room()?.cats.get(id)?.furColor, fisher.id)).toBe(fur);
+  await expect.poll(() => tom.evaluate((id) => window.pspsps?.wearing(id)?.fur, fisher.id)).toBe(fur);
 
   // What is the player's is put on, or taken off, for nothing.
   await mirror.getByLabel("Hat").selectOption("");
