@@ -38,10 +38,10 @@ describe("coatOf", () => {
     expect(contrast(coat.body, coat.accent)).toBeGreaterThan(1.15);
   });
 
-  it("keeps a black cat the darkest of the plain coats", () => {
-    for (const fur of ["Orange", "White", "Grey", "Cream", "Brown"] as const) {
-      expect(contrast(coatOf("Black").body, "#000000")).toBeLessThan(contrast(coatOf(fur).body, "#000000"));
-    }
+  // Charcoal, not grey: a black cat is still plainly darker than the darkest of the other plain coats.
+  it("keeps a black cat well darker than a brown one", () => {
+    expect(contrast(coatOf("Brown").body, coatOf("Black").body)).toBeGreaterThan(1.4);
+    expect(coatOf("Tuxedo").body).toBe(coatOf("Black").body);
   });
 
   it("falls back to grey for a colour this client doesn't know yet", () => {

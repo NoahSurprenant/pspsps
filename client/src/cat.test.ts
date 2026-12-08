@@ -160,6 +160,20 @@ describe("Cat", () => {
     expect(model.animationGroups.filter((group) => group.isPlaying)).toEqual([]);
   });
 
+  // Review of #269: nothing checked the outline itself, only the colours it is taken from.
+  it("outlines a cat in its coat's ink, and again in the new coat's when it changes fur", async () => {
+    const { cat, root } = await makeCat("cat-a", "Black");
+    const outline = (): string | undefined =>
+      root.getChildMeshes(false).find((mesh) => mesh.name === "cat-a-body.coat")?.outlineColor.toHexString().toLowerCase();
+
+    expect(outline()).toBe(coatOf("Black").line);
+
+    cat.dress({ fur: "Orange", hat: null, collar: null });
+
+    expect(outline()).toBe(coatOf("Orange").line);
+    expect(coatOf("Orange").line).not.toBe(coatOf("Black").line);
+  });
+
   it("refuses a model without a body, leaving nothing of it behind", async () => {
     const model = await loadCatModel(scene, modelBytes());
     for (const node of model.transformNodes.filter((node) => node.name === "body")) {
