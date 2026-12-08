@@ -11,6 +11,39 @@ describe("coatOf", () => {
     }
   });
 
+  // How far apart two colours are to the eye: the contrast ratio of their luminances (1 is the same, 21 black on white).
+  const contrast = (a: string, b: string): number => {
+    const luminance = (hex: string): number => {
+      const channel = (at: number): number => {
+        const value = parseInt(hex.slice(at, at + 2), 16) / 255;
+        return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
+    };
+    const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
+  };
+  const furs: FurColor[] = ["Orange", "Black", "White", "Grey", "Cream", "Brown", "Calico", "Tuxedo"];
+
+  // The black cat was painted in the colour of its own outline: from behind, or small on the screen, one flat shape.
+  it.each(furs)("draws a %s cat in lines that show on its coat", (fur) => {
+    const coat = coatOf(fur);
+
+    expect(contrast(coat.body, coat.line)).toBeGreaterThan(1.7);
+  });
+
+  it.each(furs)("gives a %s cat ears, paws and a chest that can be told from the rest of it", (fur) => {
+    const coat = coatOf(fur);
+
+    expect(contrast(coat.body, coat.accent)).toBeGreaterThan(1.15);
+  });
+
+  it("keeps a black cat the darkest of the plain coats", () => {
+    for (const fur of ["Orange", "White", "Grey", "Cream", "Brown"] as const) {
+      expect(contrast(coatOf("Black").body, "#000000")).toBeLessThan(contrast(coatOf(fur).body, "#000000"));
+    }
+  });
+
   it("falls back to grey for a colour this client doesn't know yet", () => {
     expect(coatOf("Purple" as FurColor)).toEqual(coatOf("Grey"));
   });

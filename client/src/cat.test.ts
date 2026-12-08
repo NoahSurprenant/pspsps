@@ -102,6 +102,12 @@ describe("colourOf", () => {
     }
   });
 
+  it("draws the mouth and soles in the coat's own ink: darker for a dark coat, so they show on it", () => {
+    expect(colourOf("dark", coatOf("Black"), false)).toBe(coatOf("Black").line);
+    expect(colourOf("dark", coatOf("Black"), false)).not.toBe(colourOf("dark", coatOf("Orange"), false));
+    expect(colourOf("dark", coatOf("Black"), false)).not.toBe(coatOf("Black").body);
+  });
+
   it("shuts the eyes asleep: eyes and pupils take the coat's colour; the mouth stays", () => {
     expect(colourOf("eyes", tuxedo, true)).toBe(tuxedo.body);
     expect(colourOf("pupils", tuxedo, true)).toBe(tuxedo.body);

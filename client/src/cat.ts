@@ -9,6 +9,7 @@ import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 import { coatOf, type Coat } from "./fur";
@@ -99,7 +100,8 @@ export function colourOf(colour: CatColour, coat: Coat, asleep: boolean): string
     case "pupils":
       return asleep ? coat.body : darkFeatures;
     case "dark":
-      return darkFeatures;
+      // The mouth and the soles: in the coat's own ink, which is darker for a dark coat.
+      return coat.line;
   }
 }
 
@@ -148,6 +150,8 @@ export class Cat {
   readonly anchors: { headTop: TransformNode; neck: TransformNode };
   private readonly groups: Map<CatAnimation, AnimationGroup>;
   private readonly materials: ReadonlyMap<CatColour, StandardMaterial>;
+  // The meshes drawn with an outline (the coat and its accents): the outline is in the coat's ink.
+  private readonly outlined: AbstractMesh[] = [];
   private coat: Coat;
   private fur: FurColor;
   private playing: CatAnimation | undefined;
@@ -184,7 +188,7 @@ export class Cat {
       if (colour === "coat" || colour === "accent") {
         mesh.renderOutline = true;
         mesh.outlineWidth = outlineWidth;
-        mesh.outlineColor = Color3.FromHexString(darkFeatures);
+        this.outlined.push(mesh);
       } else {
         // The eyes, pupils, mouth and soles are drawn from both sides, as the original model has them: some of their
         // faces are wound the other way.
@@ -250,6 +254,10 @@ export class Cat {
   private paint(): void {
     for (const [colour, material] of this.materials) {
       material.emissiveColor = Color3.FromHexString(colourOf(colour, this.coat, this.playing === "sleep"));
+    }
+    const line = Color3.FromHexString(this.coat.line);
+    for (const mesh of this.outlined) {
+      mesh.outlineColor = line;
     }
   }
 
