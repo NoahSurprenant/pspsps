@@ -22,7 +22,8 @@ export function doorFloorSpot(layout: Pick<CanvasLayout, "width" | "depth">, doo
   }
 }
 
-function arrival(layout: CanvasLayout, door: CanvasDoor): Spot {
+/** Where a cat lands when it comes in by a door: a step further in than the door stands. */
+export function arrival(layout: Pick<CanvasLayout, "width" | "depth">, door: Pick<CanvasDoor, "edge" | "offset">): Spot {
   const spot = doorFloorSpot(layout, door);
   const inward = DOOR_RADIUS + STEP_IN;
   switch (door.edge) {

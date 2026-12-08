@@ -95,6 +95,32 @@ describe("room canvas aids", () => {
   });
 });
 
+describe("review of #267", () => {
+  // A prop that blocked 0.5 m, made 0.3 m round, still blocked 0.5 m: the server refuses one that blocks further out
+  // than it is drawn, and nothing said so until the draft was saved.
+  it("a prop made smaller blocks no further out than it is drawn", () => {
+    const counter = { ...room, props: [{ kind: "counter", spot: { x: 2, z: 1 }, radius: 0.6, block: 0.5 }] };
+
+    expect(setProp(counter, 0, { radius: 0.3 }).props[0]).toMatchObject({ radius: 0.3, block: 0.3 });
+    expect(setProp(counter, 0, { radius: 2 }).props[0]).toMatchObject({ radius: 2, block: 0.5 });
+    expect(setProp(counter, 0, { facing: 0.25 }).props[0]).toMatchObject({ facing: 0.25, block: 0.5 });
+    expect(setProp(room, 0, { radius: 0.3 }).props[0]).toEqual({ kind: "rug", spot: { x: 2, z: 1 }, radius: 0.3 });
+  });
+
+  // A press and release on a corner or a prop that moved nothing was kept as a change: Undo then did nothing, and what
+  // could be redone was forgotten.
+  it("the very value it has already is no change to undo", () => {
+    const history = new History("a");
+    history.push("b");
+    history.undo();
+
+    history.push("a");
+
+    expect(history.canUndo).toBe(false);
+    expect(history.redo()).toBe("b");
+  });
+});
+
 describe("prop clearance, as the server judges it", () => {
   const props = (...list: { kind: string; x: number; z: number; radius: number }[]) =>
     ({ ...room, doors: [], props: list.map((p) => ({ kind: p.kind, spot: { x: p.x, z: p.z }, radius: p.radius })) });
