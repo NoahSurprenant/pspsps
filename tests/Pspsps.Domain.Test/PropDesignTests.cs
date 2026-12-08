@@ -19,6 +19,18 @@ public sealed class PropDesignTests
     }
 
     [Test]
+    public void ABox_MayShowThePitchsScore_AndNothingElseMay()
+    {
+        var board = Box() with { Show = "score" };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PropDesign.Problems("scoreboard", 1, [board]), Is.Empty);
+            Assert.That(PropDesign.Problems("scoreboard", 1, [new PropPart("ball", [0, 1, 0], "#ffffff", Diameter: 1) { Show = "score" }]), Has.Some.Contains("only a box"));
+        });
+    }
+
+    [Test]
     public void APartThatChangesColour_NeedsAFewColours_AndOnlyABoxShowsTheTime()
     {
         var tile = Box() with { Cycle = ["#ff0000", "#00ff00"] };

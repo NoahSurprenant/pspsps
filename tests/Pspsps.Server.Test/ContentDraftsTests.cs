@@ -901,6 +901,21 @@ public sealed class ContentDraftsTests
     }
 
     [Test]
+    public void ThePitchsScoreboard_ShowsTheScore_NotPaintedOnDigits()
+    {
+        var parts = BackdropsOfTheRooms().Single(room => room.Id == "ice-rink").Parts;
+        var score = parts.Where(part => part.Show == "score").ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(score, Has.Count.EqualTo(1));
+            Assert.That(score[0].Shape, Is.EqualTo("box"));
+            // The digits that were painted on (small yellow squares, always "0 : 1") are gone.
+            Assert.That(parts.Count(part => part.Colour == "#ffd23f" && part.Width is < 0.31 && part.At[2] > 11), Is.Zero);
+        });
+    }
+
+    [Test]
     public void TheSoccerPitch_IsCalledTheIceRink_WhileItIsFrozen()
     {
         var pitch = Content.RoomList.Single(room => room.Id == "ice-rink").Layout.ToDefinition("ice-rink");
