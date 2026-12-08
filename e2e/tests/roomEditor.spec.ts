@@ -70,7 +70,7 @@ test("the picture draws the ground a cat walks on: an outline is added, a corner
   await page.mouse.move(...pixels(0, 0), { steps: 5 });
   await page.mouse.up();
   await expect.poll(async () => (await now()).walkable?.[0]?.[2]).toEqual({ x: 0, z: 0 });
-  // The spawn (east of the middle) is left outside it, and so is a door: both are said.
+  // The spawn (east of the middle) is left outside it, and that is said.
   await expect(page.getByLabel("Problems with where a cat can walk").getByText("The spawn is not on ground a cat can walk on.")).toBeVisible();
 
   // Ctrl+Z puts the corner back.

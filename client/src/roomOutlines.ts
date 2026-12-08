@@ -19,8 +19,14 @@ const round = (value: number): number => Math.round(value * 100) / 100;
 
 /** A layout's outlines of a kind; none when it has none. */
 export function outlinesOf(layout: CanvasLayout, list: OutlineList): readonly (readonly Spot[])[] {
-  const outlines = layout[list];
-  return Array.isArray(outlines) ? (outlines as Spot[][]) : [];
+  const outlines: unknown = layout[list];
+  // Only what is an outline: the layout may have been typed by hand, and half-typed.
+  return Array.isArray(outlines) ? outlines.filter(isOutline) : [];
+}
+
+function isOutline(value: unknown): value is Spot[] {
+  return Array.isArray(value)
+    && value.every((corner: unknown) => typeof (corner as Partial<Spot> | null)?.x === "number" && typeof (corner as Partial<Spot> | null)?.z === "number");
 }
 
 /** The layout with its outlines of a kind replaced; with none left, it has no such outlines at all (as a room without any is saved). */
@@ -90,12 +96,15 @@ export function insertCorner(layout: CanvasLayout, list: OutlineList, outline: n
   };
 }
 
-/** The layout without a corner; an outline left with fewer than three goes with it. */
+/**
+ * The layout without a corner. An outline keeps three: the very layout comes back when it has no more (taking one out
+ * would take the whole outline with it, and the last outline of the ground would open the whole floor, unasked).
+ */
 export function removeCorner(layout: CanvasLayout, picked: PickedCorner): CanvasLayout {
-  const outlines = outlinesOf(layout, picked.list)
-    .map((corners, outline) => (outline === picked.outline ? corners.filter((_, corner) => corner !== picked.corner) : corners))
-    .filter((corners) => corners.length >= 3);
-  return withOutlines(layout, picked.list, outlines);
+  const outlines = outlinesOf(layout, picked.list);
+  if ((outlines[picked.outline]?.length ?? 0) <= 3) return layout;
+  return withOutlines(layout, picked.list, outlines.map((corners, outline) =>
+    (outline === picked.outline ? corners.filter((_, corner) => corner !== picked.corner) : corners)));
 }
 
 export function removeOutline(layout: CanvasLayout, list: OutlineList, outline: number): CanvasLayout {
@@ -112,7 +121,8 @@ export function addOutline(layout: CanvasLayout, list: OutlineList): CanvasLayou
   if (outlines.length >= maxOutlines) return null;
   const [hw, hd] = [layout.width / 2, layout.depth / 2];
   const half = (size: number, most: number): number => round(Math.min(size / 2, most));
-  const [x, z] = list === "walkable" && outlines.length === 0 ? [hw, hd] : [half(list === "walkable" ? 4 : 2, hw), half(list === "walkable" ? 4 : 2, hd)];
+  const size = list === "walkable" ? 4 : 2;
+  const [x, z] = list === "walkable" && outlines.length === 0 ? [hw, hd] : [half(size, hw), half(size, hd)];
   return withOutlines(layout, list, [...outlines, [{ x: -x, z: -z }, { x, z: -z }, { x, z }, { x: -x, z }]]);
 }
 

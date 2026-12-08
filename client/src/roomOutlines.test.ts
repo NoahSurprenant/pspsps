@@ -78,14 +78,30 @@ describe("shaping an outline", () => {
     expect(insertCorner(full, "walkable", 0, 0, { x: 0, z: 0 })).toBeNull();
   });
 
-  it("takes a corner out; an outline left with two corners goes, and the last outline takes the list with it", () => {
+  it("takes a corner out", () => {
     const five = insertCorner(shaped, "walkable", 0, 0, { x: 0, z: -3 })?.layout ?? shaped;
     expect(outlinesOf(removeCorner(five, { list: "walkable", outline: 0, corner: 1 }), "walkable")[0]).toEqual(square);
+  });
 
-    const lessOne = removeCorner(shaped, { list: "walkable", outline: 1, corner: 0 });
+  // Review of #267: Delete on a corner of a triangle took the whole outline, unsaid; the last outline of the ground
+  // gone, the whole floor was ground again.
+  it("leaves an outline its last three corners: the very layout comes back", () => {
+    expect(removeCorner(shaped, { list: "walkable", outline: 1, corner: 0 })).toBe(shaped);
+  });
+
+  it("takes a whole outline out when asked, and the last one takes the list with it", () => {
+    const lessOne = removeOutline(shaped, "walkable", 1);
     expect(lessOne.walkable).toEqual([square]);
-    const none = removeOutline(lessOne, "walkable", 0);
-    expect("walkable" in none).toBe(false);
+    expect("walkable" in removeOutline(lessOne, "walkable", 0)).toBe(false);
+  });
+
+  // Review of #267: a layout half-typed by hand ("walkable": [[null]]) threw in the picture, which then stayed blank.
+  it("takes for outlines only what is one, in a layout typed by hand", () => {
+    const typed = { ...room, walkable: [square, [null], 7, [{ x: 1 }], "no"], blocked: "none" } as unknown as CanvasLayout;
+
+    expect(outlinesOf(typed, "walkable")).toEqual([square]);
+    expect(outlinesOf(typed, "blocked")).toEqual([]);
+    expect(pickCorner(typed, "walkable", { x: 2, z: 2 })).toEqual({ list: "walkable", outline: 0, corner: 2 });
   });
 });
 

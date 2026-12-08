@@ -145,7 +145,9 @@ export class History<T> {
   get canUndo(): boolean { return this.past.length > 0; }
   get canRedo(): boolean { return this.future.length > 0; }
 
+  /** A change; the very value it has already is no change (a press and release that moved nothing). */
   push(next: T): void {
+    if (next === this.current) return;
     this.past.push(this.current);
     this.current = next;
     this.future = [];
@@ -164,8 +166,17 @@ export class History<T> {
   }
 }
 
+/** The layout with a prop's size or facing changed. A prop made smaller blocks no further out than it is now drawn (the server refuses one that does). */
 export function setProp(layout: CanvasLayout, index: number, change: Partial<Pick<CanvasProp, "radius" | "facing">>): CanvasLayout {
-  return { ...layout, props: layout.props.map((p, i) => (i === index ? { ...p, ...change } : p)) };
+  return {
+    ...layout,
+    props: layout.props.map((p, i) => {
+      if (i !== index) return p;
+      const next = { ...p, ...change };
+      if (next.block !== undefined && next.block > next.radius) next.block = Math.max(0, next.radius);
+      return next;
+    }),
+  };
 }
 
 /** Puts a pond in the room (in the middle, or where given), changes its size, or takes it away with null. */
@@ -179,6 +190,9 @@ export interface CanvasOptions {
   /** Rooms a door may lead to. */
   rooms?: readonly string[];
   roomId?: string;
+  /** What the picture edits to begin with, and where it says so when that is changed: kept by whoever makes the picture again. */
+  mode?: CanvasMode;
+  onMode?: (mode: CanvasMode) => void;
 }
 
 const number = (label: string, value: number, step: number, apply: (value: number) => void): HTMLLabelElement => {
@@ -192,12 +206,13 @@ const number = (label: string, value: number, step: number, apply: (value: numbe
 };
 
 /** What the picture edits: the props, doors, pond and spawn; the ground a cat walks on; or what stands in its way. */
-type Mode = "props" | OutlineList;
+export type CanvasMode = "props" | OutlineList;
+type Mode = CanvasMode;
 
 const MODES: readonly { id: Mode; label: string; hint: string }[] = [
   { id: "props", label: "Props and doors", hint: "Click empty floor to add a prop, drag to move, Delete to remove." },
-  { id: "walkable", label: "Ground a cat walks on", hint: "Drag a corner to move it, click an edge to add one, Delete to remove. With no outline, the whole floor is ground." },
-  { id: "blocked", label: "Ground in the way", hint: "Drag a corner to move it, click an edge to add one, Delete to remove. No cat stands inside these." },
+  { id: "walkable", label: "Ground a cat walks on", hint: "Drag a corner to move it, click an edge to add one, Delete to take one out (three stay). With no outline, the whole floor is ground." },
+  { id: "blocked", label: "Ground in the way", hint: "Drag a corner to move it, click an edge to add one, Delete to take one out (three stay). No cat stands inside these." },
 ];
 
 const OUTLINE_COLOURS: Record<OutlineList, { line: string; fill: string }> = {
@@ -222,7 +237,7 @@ export function roomCanvas(
   let layout = initial;
   let selected: Picked | null = null;
   let dragging = false;
-  let mode: Mode = "props";
+  let mode: Mode = options.mode ?? "props";
   let corner: PickedCorner | null = null;
   const canvas = el("canvas", {});
   canvas.width = 640;
@@ -234,7 +249,7 @@ export function roomCanvas(
   const kind = el("select", {});
   kind.setAttribute("aria-label", "Kind of prop to add");
   for (const name of kinds) kind.append(el("option", { text: name }));
-  const info = el("p", { className: "quiet", text: MODES[0]?.hint ?? "" });
+  const info = el("p", { className: "quiet", text: MODES.find(({ id }) => id === mode)?.hint ?? "" });
   const controls = el("div", {});
   const warnings = el("ul", { className: "list" });
   const ground = el("ul", { className: "list" });
@@ -244,6 +259,7 @@ export function roomCanvas(
   for (const { id, label } of MODES) {
     const option = el("option", { text: label });
     option.value = id;
+    option.selected = id === mode;
     editing.append(option);
   }
   editing.addEventListener("change", () => {
@@ -251,6 +267,7 @@ export function roomCanvas(
     selected = null;
     corner = null;
     info.textContent = MODES.find(({ id }) => id === mode)?.hint ?? "";
+    options.onMode?.(mode);
     draw();
     refreshControls();
   });
@@ -320,7 +337,8 @@ export function roomCanvas(
       });
       context.closePath();
       context.fillStyle = colours.fill;
-      context.fill();
+      // As the server judges what is inside an outline that crosses itself.
+      context.fill("evenodd");
       context.lineWidth = mode === list ? 2 : 1;
       context.strokeStyle = colours.line;
       context.stroke();
@@ -350,9 +368,11 @@ export function roomCanvas(
 
   /** A press on the picture while outlines are what it edits: a corner to drag, or a new one on the edge pressed. */
   function pressOutline(list: OutlineList, spot: Spot, pointerId: number): void {
-    corner = pickCorner(layout, list, spot);
+    // Within a few pixels, whatever the room's size: the corners are drawn 8 pixels wide.
+    const reach = 10 / geometry();
+    corner = pickCorner(layout, list, spot, reach);
     if (!corner) {
-      const edge = pickEdge(layout, list, spot);
+      const edge = pickEdge(layout, list, spot, reach);
       const made = edge && insertCorner(layout, list, edge.outline, edge.after, edge.spot);
       if (made) {
         layout = made.layout;
@@ -450,25 +470,42 @@ export function roomCanvas(
     else if (dragging && selected) { layout = moveTo(layout, selected, spotOf(event)); draw(); }
   });
   canvas.addEventListener("pointerup", () => {
-    if (dragging) { dragging = false; history.push(layout); refreshControls(); onChange(layout); }
+    if (!dragging) return;
+    dragging = false;
+    // A press and release that moved nothing is no change: nothing to undo, nothing to report.
+    if (layout === history.value) return;
+    history.push(layout);
+    refreshControls();
+    onChange(layout);
   });
   canvas.addEventListener("keydown", (event) => {
     const key = event.key.toLowerCase();
     if ((event.ctrlKey || event.metaKey) && (key === "z" || key === "y")) {
       event.preventDefault();
       show(key === "y" || event.shiftKey ? history.redo() : history.undo());
-    } else if ((key === "delete" || key === "backspace") && corner) {
+    } else if ((key === "delete" || key === "backspace") && (corner || selected)) {
       event.preventDefault();
-      const gone = corner;
-      corner = null;
-      change(removeCorner(layout, gone));
-    } else if ((key === "delete" || key === "backspace") && selected) {
-      event.preventDefault();
-      const gone = selected;
-      selected = null;
-      change(removePicked(layout, gone));
+      removeChosen();
     }
   });
+
+  /** Delete: the chosen corner goes (not one of an outline's last three), or the chosen prop or door. */
+  function removeChosen(): void {
+    const [goneCorner, gone] = [corner, selected];
+    corner = null;
+    selected = null;
+    if (goneCorner) {
+      const next = removeCorner(layout, goneCorner);
+      if (next === layout) {
+        info.textContent = "An outline keeps three corners: Remove this outline takes the whole of it.";
+        corner = goneCorner;
+        return;
+      }
+      change(next);
+    } else if (gone) {
+      change(removePicked(layout, gone));
+    }
+  }
 
   draw();
   refreshControls();

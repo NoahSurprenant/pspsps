@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, effect, ElementRef, input, output, untracked, viewChild } from "@angular/core";
-import { type CanvasDoor, type CanvasLayout, roomCanvas } from "../../src/roomCanvas";
+import { type CanvasDoor, type CanvasLayout, type CanvasMode, roomCanvas } from "../../src/roomCanvas";
 
 /** The top-down picture of a room (src/roomCanvas.ts), made again when the layout is changed from outside it. */
 @Component({
@@ -16,6 +16,8 @@ export class RoomCanvasHost {
   readonly changed = output<CanvasLayout>();
   private readonly host = viewChild.required<ElementRef<HTMLElement>>("host");
   private shown = "";
+  // What the picture edits (props, or an outline): kept when the picture is made again, as it is when the layout is typed.
+  private mode: CanvasMode = "props";
 
   constructor() {
     effect(() => {
@@ -31,7 +33,7 @@ export class RoomCanvasHost {
         this.host().nativeElement.replaceChildren(roomCanvas(layout, kinds, (next) => {
           this.shown = JSON.stringify(next);
           this.changed.emit(next);
-        }, { addDoorPair, rooms, roomId }));
+        }, { addDoorPair, rooms, roomId, mode: this.mode, onMode: (mode) => { this.mode = mode; } }));
       });
     });
   }
