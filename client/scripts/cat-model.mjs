@@ -248,7 +248,7 @@ clip("sit", {
   "leg-back-right.translation": [[0, [-0.47, 0.14, 0.22]]],
   "leg-back-right.rotation": [[0, quat(-Math.PI / 2)]],
   // The tail hangs off the body, which leans back: lifted and tipped forward by as much, to lie on the floor, not in it.
-  "tail.translation": [[0, [0.1, 0.24, tailRest[2] - 0.1]]],
+  "tail.translation": [[0, [0, 0.24, tailRest[2] - 0.1]]],
   "tail.rotation": [[0, quat(0.25, 0, -1.45)], [1.5, quat(0.25, 0, -1.45)], [1.8, quat(0.25, 0.25, -1.45)], [2.1, quat(0.25, 0, -1.45)], [4, quat(0.25, 0, -1.45)]],
 });
 
