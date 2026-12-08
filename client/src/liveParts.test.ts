@@ -1,6 +1,6 @@
 import { NullEngine, Scene } from "@babylonjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clockText, cycleFrames, cycling, frameAt, isCycling } from "./liveParts";
+import { clockText, cycleFrames, cycling, frameAt, isCycling, scoreFace } from "./liveParts";
 import type { Part } from "./props";
 
 const tile = (colour: string, cycle?: string[]): Part => ({ shape: "box", width: 1, height: 0.02, depth: 1, at: [0, 0.01, 0], colour, cycle });
@@ -62,5 +62,22 @@ describe("cycling parts as meshes", () => {
 
   it("builds nothing from no parts", () => {
     expect(cycling(new Scene(new NullEngine()), "water", [])).toBeUndefined();
+  });
+});
+
+describe("a scoreboard's face", () => {
+  it("is drawn in the board's own shape, so a board three times as wide as it is high does not stretch its digits", () => {
+    const face = scoreFace(3.9, 1.3);
+    expect(face.height).toBe(256);
+    expect(face.width).toBeCloseTo(768);
+    // Squeezed across onto the 512-wide texture, which the board then stretches back out.
+    expect(face.squeeze).toBeCloseTo(512 / 768);
+  });
+
+  it("puts red's goals over the left of the board and blue's over the right, the colon between", () => {
+    const face = scoreFace(3.9, 1.3);
+    expect(face.red / face.width).toBeCloseTo(0.18);
+    expect(face.blue / face.width).toBeCloseTo(0.82);
+    expect(face.colon).toBeCloseTo(face.width / 2);
   });
 });
