@@ -44,6 +44,41 @@ test("the 3D preview sits beside the picture and follows what is typed, before a
   await expect(page.getByText("editing the draft")).toHaveCount(0);
 });
 
+test("the picture draws the ground a cat walks on: an outline is added, a corner dragged, and what it breaks is said", async ({ page, context, baseURL }) => {
+  await signInAsAdmin(context, baseURL!);
+  await page.goto("/admin/rooms/shop");
+  const picture = page.getByLabel("Top-down view of the room");
+  await expect(picture).toBeVisible();
+  const layout = page.getByLabel(/layout as JSON$/);
+  type Outlined = { width: number; depth: number; walkable?: { x: number; z: number }[][]; props: { kind: string; block?: number }[] };
+  const now = async (): Promise<Outlined> => JSON.parse(await layout.inputValue()) as Outlined;
+  const before = await now();
+  expect(before.walkable, "the shop starts with no outline of its ground").toBeUndefined();
+  const [east, north] = [before.width / 2, before.depth / 2];
+
+  // The first outline is the whole floor: nothing a cat can do changes yet.
+  await page.getByLabel("What the picture edits").selectOption({ label: "Ground a cat walks on" });
+  await page.getByRole("button", { name: "Add an outline" }).click();
+  await expect.poll(async () => (await now()).walkable).toEqual([[{ x: -east, z: -north }, { x: east, z: -north }, { x: east, z: north }, { x: -east, z: north }]]);
+  await expect(page.getByLabel("Problems with where a cat can walk").getByRole("listitem")).toHaveCount(0);
+
+  // Its north-east corner dragged to the middle of the room: the picture is the floor at 40 px a metre, north at the top.
+  const box = (await picture.boundingBox())!;
+  const pixels = (x: number, z: number): [number, number] => [box.x + ((x + east) / before.width) * box.width, box.y + ((north - z) / before.width) * box.width];
+  await page.mouse.move(...pixels(east - 0.1, north - 0.1));
+  await page.mouse.down();
+  await page.mouse.move(...pixels(0, 0), { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(async () => (await now()).walkable?.[0]?.[2]).toEqual({ x: 0, z: 0 });
+  // The spawn (east of the middle) is left outside it, and so is a door: both are said.
+  await expect(page.getByLabel("Problems with where a cat can walk").getByText("The spawn is not on ground a cat can walk on.")).toBeVisible();
+
+  // Ctrl+Z puts the corner back.
+  await picture.press("Control+z");
+  await expect.poll(async () => (await now()).walkable?.[0]?.[2]).toEqual({ x: east, z: north });
+  await expect(page.getByLabel("Problems with where a cat can walk").getByRole("listitem")).toHaveCount(0);
+});
+
 test("the look is a form whose changes show in the 3D preview at once", async ({ page, context, baseURL }) => {
   await signInAsAdmin(context, baseURL!);
   await page.goto("/admin/rooms/shop");
