@@ -714,7 +714,12 @@ export class Overlay {
       el("p", { className: "dressing-blurb", text: "Try on anything the shop sells. Nothing is bought until you say so." }),
       portrait(picture),
       el("p", { className: "purse", text: `You have ${coinText(coins)}` }),
-      el("div", { className: "dressing-parts" }, ...room.parts.map((part) => dressingChoice(part, (value) => choose(part.part, value)))),
+      el("div", { className: "dressing-parts" }, ...room.parts.map((part) => dressingChoice(part, (value) => {
+        choose(part.part, value);
+        // The mirror is drawn again, and the choice is a new element: the focus goes to it, whether or not the old one
+        // had it (a tap on a phone changes it without focusing it), so the arrow keys go on through the list.
+        this.dialog?.element.querySelector<HTMLElement>(`#dressing-${part.part}`)?.focus();
+      }))),
       summary,
     ];
     if (action) {

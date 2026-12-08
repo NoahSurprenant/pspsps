@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import {
   banWithNetworks, clickCat, enterWorld, enterWorldSignedIn, expect, fakeNetwork, goHome, goThroughDoor, hubGuest, moderate,
-  openCatalogue, otherTab, portraitShown, signInAsAdmin, tapFloor, tapProp,
+  openCatalogue, otherTab, portraitShown, signInAsAdmin, tapFloor,
 } from "./game";
 
 // The game's screens and the browsers they are seen in, shared by the layout and accessibility specs.
@@ -171,7 +171,9 @@ export const SCREENS: Screen[] = [
     open: async (page) => {
       await enterWorld(page, "Calico");
       await goThroughDoor(page, "shop", "Cat Shop");
-      await tapProp(page, "mirror");
+      // By its button for the keyboard: on a narrow upright screen the mirror's spot on the floor is off the side.
+      await page.getByRole("button", { name: "Try on an outfit" }).focus();
+      await page.keyboard.press("Enter");
       const mirror = page.getByRole("dialog", { name: "Dressing room" });
       await mirror.getByLabel("Hat").selectOption("top-hat");
       await mirror.getByLabel("Collar").selectOption("bell-collar");
