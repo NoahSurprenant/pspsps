@@ -34,7 +34,8 @@ import { pageTitle } from "./title";
 import { WalkKeys } from "./walkKeys";
 import { FRAME_RATE_KEY, maxFps, savedFrameRate, type FrameRate } from "./frameLimit";
 import { stepInRoom } from "./walking";
-import { exitsOf, nearestPond, place, stepInWorld, walkStop, worldDoors } from "./overworld";
+import { exitsOf, nearestPond, place, stepInWorld, walkStop, wayTo, worldDoors } from "./overworld";
+import { Walker } from "./walker";
 import { goalLine } from "./pitch";
 import type {
   DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop,
@@ -100,9 +101,11 @@ async function makeStage(): Promise<RoomScene> {
     if (!room) {
       return;
     }
-    // The mark goes where the cat will stop: short of water, a wall or a rock on the way.
+    // The mark goes where the cat will stop: on the tap when there is a way to it (round a rock, if need be), else short
+    // of the water or the wall on the straight way there.
     const cat = me ? scene?.positionOf(me.id) : undefined;
-    const stop = cat ? walkStop(room.snapshot, cat, { x, z }) : { x, z };
+    const way = cat ? wayTo(room.snapshot, cat, { x, z }) : [{ x, z }];
+    const stop = cat && way.length === 1 ? walkStop(room.snapshot, cat, { x, z }) : { x, z };
     markWalk(stop.x, stop.z);
     // Walking onto a door goes through it.
     const door = doorAt(worldDoors(room.snapshot), x, z);
@@ -110,7 +113,7 @@ async function makeStage(): Promise<RoomScene> {
       void goThrough(door);
       return;
     }
-    void moveCat(x, z);
+    void moveCat(x, z, cat ? way : undefined);
   });
   made.onPondClicked(() => void fish());
   made.onDoorClicked((door) => {
@@ -516,7 +519,7 @@ async function fish(): Promise<void> {
   doorWalks.callOff();
   try {
     const spot = pondEdge(pond, cat);
-    await connection.move(spot.x, spot.z);
+    await sendCat(spot.x, spot.z);
     // Not if a floor click meanwhile walked the cat off (and dropped this cast).
     if (!fishing.isCasting(cast)) {
       return;
@@ -539,14 +542,57 @@ function markWalk(x: number, z: number): void {
   overlay.markWalk(() => scene?.screenPoint(x, z));
 }
 
-async function moveCat(x: number, z: number): Promise<void> {
+// The player's walk going, leg by leg, when something stands in the straight way.
+const walker = new Walker();
+
+/**
+ * Sends the player's cat to a spot, round whatever stands in the way: one straight walk after another (the server walks
+ * a cat straight, and stops it at the first thing it meets). True once the cat is on the last of them; false when
+ * another walk took over meanwhile.
+ */
+async function sendCat(x: number, z: number, way?: { x: number; z: number }[]): Promise<boolean> {
+  const view = scene;
+  const cat = me && room?.cats.get(me.id);
+  if (!room || !me || !view || !cat) {
+    walker.callOff();
+    await connection.move(x, z);
+    return true;
+  }
+  const id = me.id;
+  const drawn = view.positionOf(id) ?? cat;
+  // The way a tap found already (for its mark), or found now.
+  const legs = way ? [...way] : wayTo(room.snapshot, drawn, { x, z });
+  if (legs.length > 1 && Math.hypot(drawn.x - cat.x, drawn.z - cat.z) > 0.05) {
+    // Still walking: the server has the cat at the end of that walk already, and would walk the first leg from there.
+    // It stops where it is drawn first (back along the way it came, which is ground).
+    legs.unshift({ x: drawn.x, z: drawn.z });
+  }
+  return walker.walk(legs, { move: (legX, legZ) => connection.move(legX, legZ), reached: (legX, legZ) => view.reached(id, legX, legZ) });
+}
+
+/** One step by the keyboard: straight, never round a thing (a key held against a wall slides along it, or stays). */
+async function stepCat(x: number, z: number): Promise<void> {
+  doorWalks.callOff();
+  walker.callOff();
+  if (fishing.state !== "idle") {
+    fishing.drop();
+  }
+  try {
+    await connection.move(x, z);
+  } catch (error) {
+    walkKeys.stop();
+    overlay.toast(messageOf(error));
+  }
+}
+
+async function moveCat(x: number, z: number, way?: { x: number; z: number }[]): Promise<void> {
   doorWalks.callOff();
   // Walking off reels the line in (the server drops it), with nothing on it.
   if (fishing.state !== "idle") {
     fishing.drop();
   }
   try {
-    await connection.move(x, z);
+    await sendCat(x, z, way);
   } catch (error) {
     walkKeys.stop();
     overlay.toast(messageOf(error));
@@ -570,7 +616,7 @@ async function walkByKey(dx: number, dz: number): Promise<void> {
   if (door) {
     await goThrough(door);
   } else {
-    await moveCat(target.x, target.z);
+    await stepCat(target.x, target.z);
   }
 }
 
@@ -588,8 +634,7 @@ async function goThrough(door: DoorView): Promise<void> {
   // Walking off reels the line in, as any walk does.
   fishing.drop();
   try {
-    await connection.move(door.x, door.z);
-    const there = await view.reached(me.id, door.x, door.z);
+    const there = await sendCat(door.x, door.z) && await view.reached(me.id, door.x, door.z);
     if (there && doorWalks.isGoing(walk)) {
       doorWalks.callOff();
       // A door that refuses the cat (or a full room past it, which sends it back in) keeps it in this room.
@@ -804,8 +849,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     fishing.drop();
     const walk = doorWalks.start();
     const id = me.id;
-    await connection.move(spot.x, spot.z);
-    if (await view.reached(id, spot.x, spot.z) && room === shown && doorWalks.isGoing(walk)) {
+    if (await sendCat(spot.x, spot.z) && await view.reached(id, spot.x, spot.z) && room === shown && doorWalks.isGoing(walk)) {
       doorWalks.callOff();
       overlay.toast(view.tend(prop));
     }
@@ -1324,7 +1368,9 @@ async function readCatalogue(): Promise<void> {
     // From where the cat is drawn, not where it was sent: near the stand on screen, the catalogue opens at once.
     await goRead(stand, view.positionOf(id) ?? cat, {
       walks: doorWalks,
-      move: (x, z) => connection.move(x, z),
+      move: async (x, z) => {
+        await sendCat(x, z);
+      },
       reached: (x, z) => view.reached(id, x, z),
       open: () => openShopSheet("catalogue"),
     });

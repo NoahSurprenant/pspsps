@@ -1,4 +1,5 @@
 import { isShaped, walks, walkToward } from "./floor";
+import { route } from "./route";
 import { groundHeight } from "./terraces";
 import type { ChunkView, DoorView, PondView, PropView, RoomSnapshot, TerraceView } from "./types";
 
@@ -114,13 +115,31 @@ export function stepInWorld(chunks: readonly Floor[], from: Spot, dx: number, dz
  * Where a cat walking from a spot towards a tap will stop: the tap itself in a room that is all floor (the server sees
  * to its edges), else the last ground on the way there, as the server walks it. For the mark a tap leaves.
  */
-export function walkStop(room: Pick<RoomSnapshot, "chunks" | "width" | "depth" | "walkable" | "blocked" | "props">, from: Spot, to: Spot): Spot {
+export function walkStop(room: Floored, from: Spot, to: Spot): Spot {
+  const ground = groundOf(room);
+  return ground ? walkToward(ground, from, to) : to;
+}
+
+/** What of a room says where a cat can stand. */
+type Floored = Pick<RoomSnapshot, "chunks" | "width" | "depth" | "walkable" | "blocked" | "props">;
+
+/** Which spots of a room (or of the world it is part of) are ground; nothing for one that is all floor (the server sees to its edges). */
+function groundOf(room: Floored): ((spot: Spot) => boolean) | undefined {
   if (room.chunks?.length) {
     const chunks = room.chunks;
-    return chunks.some(isShaped) ? walkToward((spot) => onWorldFloor(chunks, spot), from, to) : to;
+    return chunks.some(isShaped) ? (spot) => onWorldFloor(chunks, spot) : undefined;
   }
   const own = { x: 0, z: 0, width: room.width, depth: room.depth, walkable: room.walkable, blocked: room.blocked, props: room.props ?? [] };
-  return isShaped(own) ? walkToward((spot) => walks(own, spot), from, to) : to;
+  return isShaped(own) ? (spot) => walks(own, spot) : undefined;
+}
+
+/**
+ * The straight walks that take a cat from a spot to a tap: the tap alone when nothing is in the way (or there is no way
+ * round), else the corners round what is, the tap last (route.ts).
+ */
+export function wayTo(room: Floored, from: Spot, to: Spot): Spot[] {
+  const ground = groundOf(room);
+  return ground ? route(ground, from, to) : [to];
 }
 
 /** The pond of the chunks (in world metres) nearest a spot, or undefined when none has one. */

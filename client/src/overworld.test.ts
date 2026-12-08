@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunkAt, clampToWorld, exitsOf, nearestPond, onWorldFloor, place, stepInWorld, walkStop, worldBounds, worldDoors, worldHeight } from "./overworld";
+import { chunkAt, clampToWorld, exitsOf, nearestPond, onWorldFloor, place, stepInWorld, walkStop, wayTo, worldBounds, worldDoors, worldHeight } from "./overworld";
 import type { ChunkView } from "./types";
 
 function chunk(roomId: string, x: number, z: number, width = 20, depth = 10): ChunkView {
@@ -125,6 +125,20 @@ describe("a chunk with outlines", () => {
     const den = { chunks: null, width: 20, depth: 10, props: [{ kind: "tree", x: 0, z: 0, radius: 2, facing: 0, block: 1 }] };
     expect(walkStop(den, { x: -5, z: 0 }, { x: 5, z: 0 }).x).toBeCloseTo(-1, 3);
     expect(walkStop({ ...den, props: [] }, { x: -5, z: 0 }, { x: 5, z: 0 })).toEqual({ x: 5, z: 0 });
+  });
+
+  it("finds the way round a prop that blocks, and walks straight where nothing does or no room has outlines", () => {
+    const den = { chunks: null, width: 20, depth: 10, props: [{ kind: "tree", x: 0, z: 0, radius: 2, facing: 0, block: 1 }] };
+
+    const way = wayTo(den, { x: -5, z: 0 }, { x: 5, z: 0 });
+
+    expect(way.length).toBeGreaterThan(1);
+    expect(way.at(-1)).toEqual({ x: 5, z: 0 });
+    expect(wayTo(den, { x: -5, z: 3 }, { x: 5, z: 3 })).toEqual([{ x: 5, z: 3 }]);
+    expect(wayTo({ ...den, props: [] }, { x: -5, z: 0 }, { x: 50, z: 0 })).toEqual([{ x: 50, z: 0 }]);
+    // In the world: round a tree standing on a chunk's ground.
+    const park = [{ ...chunk("park", 100, 0), props: [{ kind: "tree", x: 0, z: 0, radius: 2, facing: 0, block: 1 }] }];
+    expect(wayTo({ chunks: park, width: 20, depth: 10, props: [] }, { x: 95, z: 0 }, { x: 105, z: 0 }).length).toBeGreaterThan(1);
   });
 
   it("lets a step along the ground through, and slides a step into the sea along the waterline", () => {
