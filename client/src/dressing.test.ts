@@ -18,6 +18,13 @@ const shop: Shop = {
 };
 const worn = wornNow(shop);
 
+/** The thing at <index>, which the test expects to be there. */
+function at<T>(list: readonly T[], index: number): T {
+  const found = list[index];
+  if (found === undefined) throw new Error(`nothing at ${index}`);
+  return found;
+}
+
 describe("wornNow", () => {
   it("is what the cat has on: the mirror starts from it", () => {
     expect(worn).toEqual({ fur: "Grey", hat: null, collar: "red-collar" });
@@ -88,17 +95,17 @@ describe("dressingRoom", () => {
     expect(room.parts.map((part) => [part.part, part.label, part.value])).toEqual([
       ["hat", "Hat", ""], ["collar", "Collar", "red-collar"], ["fur", "Fur", "fur-grey"],
     ]);
-    expect(room.parts[0].groups).toEqual([
+    expect(at(room.parts, 0).groups).toEqual([
       { options: [{ value: "", text: "No hat" }] },
       { label: "In the shop", options: [{ value: "party-hat", text: "Party hat · 🪙 30" }, { value: "crown", text: "Crown · 🪙 1000" }] },
     ]);
-    expect(room.parts[1].groups).toEqual([
+    expect(at(room.parts, 1).groups).toEqual([
       { options: [{ value: "", text: "No collar" }] },
       { label: "Yours", options: [{ value: "red-collar", text: "Red collar" }] },
       { label: "In the shop", options: [{ value: "bell-collar", text: "Bell collar · 🪙 15" }] },
     ]);
     // A cat always has a fur: no empty choice.
-    expect(room.parts[2].groups).toEqual([
+    expect(at(room.parts, 2).groups).toEqual([
       { label: "Yours", options: [{ value: "fur-grey", text: "Grey fur" }, { value: "fur-black", text: "Black fur" }] },
       { label: "In the shop", options: [{ value: "fur-calico", text: "Calico fur · 🪙 75" }] },
     ]);
@@ -142,8 +149,8 @@ describe("dressingRoom", () => {
   it("shows the fur the cat has even when the shop doesn't list it", () => {
     const room = dressingRoom({ ...shop, furColor: "Tuxedo" }, { fur: "Tuxedo", hat: null, collar: "red-collar" });
 
-    expect(room.parts[2].value).toBe("");
-    expect(room.parts[2].groups[0]).toEqual({ options: [{ value: "", text: "Tuxedo fur" }] });
+    expect(at(room.parts, 2).value).toBe("");
+    expect(at(at(room.parts, 2).groups, 0)).toEqual({ options: [{ value: "", text: "Tuxedo fur" }] });
     expect(room.changed).toBe(false);
   });
 });
@@ -151,7 +158,7 @@ describe("dressingRoom", () => {
 describe("dressedMessage", () => {
   it("says what was bought, and that the outfit is on", () => {
     expect(dressedMessage([])).toBe("Your cat has the outfit on.");
-    expect(dressedMessage([items[0]])).toBe("You bought the Party hat. Your cat has the outfit on.");
-    expect(dressedMessage([items[0], items[3], items[6]])).toBe("You bought the Party hat, the Bell collar and the Calico fur. Your cat has the outfit on.");
+    expect(dressedMessage([at(items, 0)])).toBe("You bought the Party hat. Your cat has the outfit on.");
+    expect(dressedMessage([at(items, 0), at(items, 3), at(items, 6)])).toBe("You bought the Party hat, the Bell collar and the Calico fur. Your cat has the outfit on.");
   });
 });

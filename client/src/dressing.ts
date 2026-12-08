@@ -146,7 +146,8 @@ export function dressingRoom(shop: Shop, outfit: Dressing): DressingRoom {
   }
   const total = missing.reduce((sum, item) => sum + item.price, 0);
   const short = total - shop.coins;
-  const sentences = [`To buy: ${listed(missing.map((item) => `${item.name} 🪙 ${item.price}`))}.`];
+  const priced = listed(missing.map((item) => `${item.name} 🪙 ${item.price}`));
+  const sentences = [`To buy: ${priced}.`];
   if (missing.length > 1) {
     sentences.push(`🪙 ${total} in all.`);
   }
@@ -162,5 +163,6 @@ export function dressingRoom(shop: Shop, outfit: Dressing): DressingRoom {
 /** What the mirror's button did, said to the player. */
 export function dressedMessage(bought: readonly ShopItem[]): string {
   const on = "Your cat has the outfit on.";
-  return bought.length > 0 ? `You bought ${listed(bought.map((item) => `the ${item.name}`))}. ${on}` : on;
+  const things = listed(bought.map((item) => `the ${item.name}`));
+  return bought.length > 0 ? `You bought ${things}. ${on}` : on;
 }
