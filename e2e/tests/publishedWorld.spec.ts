@@ -278,7 +278,11 @@ test("a cat that walks into the next room finds itself there on the map, and can
     const cat = (await cats(page))[me];
     return cat ? Math.hypot(cat.x - mouth.x, cat.z - mouth.z) : Infinity;
   }, { message: "the cat walks to the path", timeout: 20_000 }).toBeLessThan(0.5);
-  await page.waitForTimeout(3500);
+  // Drawn there too: a key steps from where the cat is drawn.
+  await expect.poll(async () => {
+    const drawn = await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
+    return drawn ? Math.hypot(drawn.x - mouth.x, drawn.z - mouth.z) : Infinity;
+  }, { message: "the cat is drawn at the path", timeout: 20_000 }).toBeLessThan(0.6);
   await page.keyboard.down("d");
   try {
     await expect.poll(here, { message: "the cat walks out of Town Square along its path", timeout: 30_000 }).not.toBe("town-square");
@@ -416,8 +420,12 @@ test("the Soccer Pitch's ball is drawn on the pitch, and a cat that walks it int
     // East through the ball by the keyboard, until the cat is past it. Not by a tap: near the east net the spot beyond
     // the ball is on the goal itself, and a tap on a thing sends the cat to stand beside it, which may be short of the
     // ball.
-    // Once it is drawn standing west of the ball, on the middle line: a key steps from where the cat is drawn.
-    await page.waitForTimeout(1500);
+    // Once it is drawn standing west of the ball, on the middle line: a key steps from where the cat is drawn, and the
+    // cat is still walking there when the game already has it arrived.
+    await expect.poll(async () => {
+      const drawn = await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
+      return drawn ? Math.hypot(drawn.x - (at.x - 1.6), drawn.z - pitch.z) : Infinity;
+    }, { message: "the cat is drawn on the middle line, west of the ball", timeout: 15_000 }).toBeLessThan(0.2);
     await page.keyboard.down("d");
     try {
       await expect.poll(async () => (await cat()).x, { message: "the cat walks on past the ball", timeout: 15_000 }).toBeGreaterThan(at.x + 0.4);
