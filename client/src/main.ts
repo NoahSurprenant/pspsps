@@ -27,7 +27,7 @@ import {
 import type { FriendAction } from "./friends";
 import type { OwnCardRename } from "./rename";
 import { dressingRoom, pick as pickOutfit, putOn, wornNow, type Dressing } from "./dressing";
-import { describeCat, shopMessage, showsOutfit, tryOn, wornNames, type ShopAction } from "./shop";
+import { describeCat, fursToChoose, shopMessage, showsOutfit, tryOn, wornNames, type ShopAction } from "./shop";
 import { Notices, doneMessage, inForce, mutedToast, type ModerationRequest, type Sanction } from "./moderation";
 import { Mutes, muteMessage, reportRequest, reportSentMessage, type ReportDraft, type SafetyAction } from "./safety";
 import { pageTitle } from "./title";
@@ -38,7 +38,7 @@ import { exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop, wayTo, wo
 import { Walker } from "./walker";
 import { goalLine } from "./pitch";
 import type {
-  DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop,
+  DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, WorldSummary,
   FurColor,
   BallView,
 } from "./types";
@@ -1028,12 +1028,34 @@ async function pickWorld(player: Player, providers?: string[], note?: Note): Pro
   await connection.start();
   setChatMute(player.mute ?? null);
   // A guest can save their cat with any provider the server offers.
-  const [saveWith, worlds] = await Promise.all([
+  const [saveWith, worlds, , wardrobe] = await Promise.all([
     providers ?? (player.isGuest ? fetchProviders() : []),
     connection.getWorlds(),
     // Before any room: its chat history then comes without the lines of the cats the player muted.
     loadMutes(),
+    // The furs to choose between, before any cat sees theirs; without them the list still shows.
+    connection.getShop().catch(() => undefined),
   ]);
+  showWorldList(player, worlds, saveWith, note, wardrobe);
+  showNotice();
+  // A warning left while the player was away: shown once, now.
+  void showWarning();
+}
+
+/** The world list as it is now; drawn again when the player chooses a fur on it (<chose>: the focus stays on the fur). */
+function showWorldList(player: Player, worlds: WorldSummary[], saveWith: string[], note: Note | undefined, wardrobe: Shop | undefined, chose = false): void {
+  const fur = wardrobe && {
+    furs: fursToChoose(wardrobe),
+    focus: chose,
+    choose: (id: string) => {
+      connection.shop("wear", id).then((after) => {
+        // Only while the list is still what shows: a world may have been picked meanwhile.
+        if (room || picking || !me) return;
+        me = { ...me, furColor: after.furColor };
+        showWorldList(me, worlds, saveWith, note, after, true);
+      }).catch((error: unknown) => overlay.toast(messageOf(error)));
+    },
+  };
   overlay.showWorlds(
     player,
     worlds,
@@ -1052,10 +1074,8 @@ async function pickWorld(player: Player, providers?: string[], note?: Note): Pro
         }
       },
     },
+    fur,
   );
-  showNotice();
-  // A warning left while the player was away: shown once, now.
-  void showWarning();
 }
 
 async function start(): Promise<void> {

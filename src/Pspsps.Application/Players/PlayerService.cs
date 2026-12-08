@@ -5,6 +5,7 @@ using Pspsps.Application.Abstractions;
 using Pspsps.Application.Moderation;
 using Pspsps.Domain;
 using Pspsps.Domain.Players;
+using Pspsps.Domain.Shop;
 
 namespace Pspsps.Application.Players;
 
@@ -224,9 +225,10 @@ internal sealed class PlayerService(
     private string RandomCatName() =>
         "Kitty " + random.Next(1000, 10000).ToString(CultureInfo.InvariantCulture);
 
+    // One of the plain coats, which every cat has: never a two-coloured one, which is bought.
     private FurColor RandomFur()
     {
-        var colors = Enum.GetValues<FurColor>();
-        return colors[random.Next(colors.Length)];
+        var colors = ShopCatalog.PlainFurs;
+        return colors[random.Next(colors.Count)];
     }
 }

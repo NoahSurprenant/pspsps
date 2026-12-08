@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   catalogueSort, catalogueSortKey, catalogueSorts, keepCatalogueSort, sorted,
-  catalogueRow, catalogueSections, describeCat, hasBoughtToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wornNames, wardrobeSections,
+  catalogueRow, catalogueSections, describeCat, fursToChoose, hasBoughtToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wornNames, wardrobeSections,
   wearingLine,
 } from "./shop";
 import type { Shop, ShopItem } from "./types";
@@ -22,6 +22,30 @@ const shop: Shop = {
   items, coins: 50, owned: ["fur-grey", "red-collar"], furColor: "Grey", hat: null, collar: null,
   counts: { "fur-grey": 1, "red-collar": 1 }, maxOfEachFurniture: 5,
 };
+
+describe("fursToChoose", () => {
+  it("is every fur the player has, in the shop's order, with the one the cat has on", () => {
+    const has = { ...shop, owned: ["fur-black", "fur-grey", "red-collar"], furColor: "Black" as const };
+
+    expect(fursToChoose(has)).toEqual([
+      { id: "fur-grey", name: "Grey fur", fur: "Grey", worn: false },
+      { id: "fur-black", name: "Black fur", fur: "Black", worn: true },
+    ]);
+  });
+
+  // Review of #268: a cat born in a coat that is bought had no button pressed, as if it had no fur.
+  it("shows the fur the cat has on even when it is not the player's", () => {
+    expect(fursToChoose({ ...shop, owned: ["fur-grey"], furColor: "Black" })).toEqual([
+      { id: "fur-grey", name: "Grey fur", fur: "Grey", worn: false },
+      { id: "fur-black", name: "Black fur", fur: "Black", worn: true },
+    ]);
+  });
+
+  it("leaves out furs the player hasn't, and everything that is not a fur", () => {
+    expect(fursToChoose(shop)).toEqual([{ id: "fur-grey", name: "Grey fur", fur: "Grey", worn: true }]);
+    expect(fursToChoose({ ...shop, owned: ["red-collar"] })).toEqual([{ id: "fur-grey", name: "Grey fur", fur: "Grey", worn: true }]);
+  });
+});
 
 describe("catalogueRow", () => {
   it("sells what the player can afford, at its price", () => {

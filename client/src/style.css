@@ -946,6 +946,36 @@ button:disabled {
   border-radius: 0.9rem;
 }
 
+/* The fur choice on the world list: a button for each fur, with its colours. */
+.fur-chooser p {
+  margin: 0 0 0.35rem;
+}
+
+.fur-choice {
+  /* Three to a row at every width: two short rows, so the worlds stay in view under them on a small phone. */
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.fur-choice button.fur {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.2rem;
+  font-size: 0.8rem;
+  font-weight: normal;
+}
+
+.fur-choice button.fur[aria-pressed="true"] {
+  background: #ffcf91;
+  font-weight: bold;
+}
+
 /* A card's Mute and Report: quieter than the friend buttons above them. */
 .sheet .actions.safety button {
   font-weight: normal;

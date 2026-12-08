@@ -52,6 +52,28 @@ test("play the café piano and try the shop mirror", async ({ page }) => {
   await goThroughDoor(page, "town-square", "Town Square");
 });
 
+test("a new cat chooses its fur on the world list, and arrives in it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play as a guest" }).click();
+  const furs = page.getByRole("group", { name: "Your cat's fur" });
+  // Every cat has the six plain furs, and has one of them on (its first is chosen for it).
+  await expect(furs.getByRole("button")).toHaveCount(6);
+  await expect(furs.getByRole("button", { pressed: true })).toHaveCount(1);
+  const born = await furs.getByRole("button", { pressed: true }).getAttribute("aria-label");
+  const fur = born === "Black fur" ? "White" : "Black";
+
+  await furs.getByRole("button", { name: `${fur} fur` }).click();
+  // The list is drawn again with the choice pressed, and the focus still on it.
+  await expect(furs.getByRole("button", { name: `${fur} fur` })).toHaveAttribute("aria-pressed", "true");
+  await expect(furs.getByRole("button", { name: `${fur} fur` })).toBeFocused();
+  await expect(furs.getByRole("button", { pressed: true })).toHaveCount(1);
+
+  await page.getByRole("button", { name: /^Tabby · / }).click();
+  await expectRoom(page, "Town Square");
+  const me = await page.evaluate(async () => ((await (await fetch("/api/me")).json()) as { id: string }).id);
+  await expect.poll(() => page.evaluate((id) => window.pspsps?.wearing(id)?.fur, me)).toBe(fur);
+});
+
 test("the sign-in page loads without errors", async ({ page }) => {
   await page.goto("/");
 
