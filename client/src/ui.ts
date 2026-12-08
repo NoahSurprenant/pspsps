@@ -703,8 +703,11 @@ export class Overlay {
     room: DressingRoom, coins: number, picture: CatPicture, choose: (part: DressingPart, value: string) => void, wear: () => void,
   ): void {
     const { button: action } = room;
-    const summary = el("p", { className: "dressing-summary", id: "dressing-summary", text: room.summary });
-    // Read out when a pick changes it: what the outfit costs now.
+    // Read out when a pick changes it (what the outfit costs now): the same element is kept from one drawing of the
+    // mirror to the next, and its words changed once it is back on the page, since a screen reader says nothing of a
+    // status that arrives already written.
+    const kept = this.dialog?.open.kind === "dressing" ? this.dialog.element.querySelector<HTMLElement>("#dressing-summary") : null;
+    const summary = kept ?? el("p", { className: "dressing-summary", id: "dressing-summary", text: room.summary });
     summary.setAttribute("role", "status");
     const parts: Node[] = [
       openingHeading("Dressing room"),
@@ -722,6 +725,9 @@ export class Overlay {
       parts.push(press);
     }
     this.openDialog({ kind: "dressing" }, "dressing", ...parts);
+    if (summary.textContent !== room.summary) {
+      summary.textContent = room.summary;
+    }
   }
 
   /**

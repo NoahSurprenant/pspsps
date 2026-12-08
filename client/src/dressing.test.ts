@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dressedMessage, dressingRoom, dressingSteps, pick, toBuy, wornNow } from "./dressing";
+import { dressedMessage, dressingRoom, dressingSteps, pick, putOn, toBuy, wornNow } from "./dressing";
 import type { Shop, ShopItem } from "./types";
 
 const items: ShopItem[] = [
@@ -160,5 +160,50 @@ describe("dressedMessage", () => {
     expect(dressedMessage([])).toBe("Your cat has the outfit on.");
     expect(dressedMessage([at(items, 0)])).toBe("You bought the Party hat. Your cat has the outfit on.");
     expect(dressedMessage([at(items, 0), at(items, 3), at(items, 6)])).toBe("You bought the Party hat, the Bell collar and the Calico fur. Your cat has the outfit on.");
+  });
+});
+
+describe("putOn", () => {
+  const outfit = { fur: "Grey", hat: "party-hat", collar: "red-collar" } as const;
+  const after = (hat: string | null, coins: number): Shop => ({ ...shop, hat, coins, owned: [...shop.owned, "party-hat"] });
+
+  it("runs every step in turn and gives the shop as it is after the last, with what was bought", async () => {
+    const asked: string[] = [];
+    const done = await putOn(shop, outfit, {
+      shop: (action, itemId) => {
+        asked.push(`${action} ${itemId}`);
+        return Promise.resolve(after(action === "wear" ? itemId : null, 20));
+      },
+      getShop: () => Promise.reject(new Error("not asked for")),
+    });
+
+    expect(asked).toEqual(["buy party-hat", "wear party-hat"]);
+    expect(done).toEqual({ shop: after("party-hat", 20), message: "You bought the Party hat. Your cat has the outfit on." });
+  });
+
+  // Review of #262: another tab had bought the hat already, so Buy was refused; the mirror went on showing the shop it
+  // had, the hat still for sale, and every further press was refused the same way.
+  it("stops at a step the server refuses, says why, and shows the shop as the server has it now", async () => {
+    const asked: string[] = [];
+    const now = after(null, 50);
+    const done = await putOn(shop, outfit, {
+      shop: (action, itemId) => {
+        asked.push(`${action} ${itemId}`);
+        return Promise.reject(new Error("You already have the Party hat."));
+      },
+      getShop: () => Promise.resolve(now),
+    });
+
+    expect(asked).toEqual(["buy party-hat"]);
+    expect(done).toEqual({ shop: now, message: "You already have the Party hat." });
+  });
+
+  it("keeps the shop it had when the server can't be asked either", async () => {
+    const done = await putOn(shop, outfit, {
+      shop: () => Promise.reject(new Error("The connection dropped.")),
+      getShop: () => Promise.reject(new Error("The connection dropped.")),
+    });
+
+    expect(done).toEqual({ shop, message: "The connection dropped." });
   });
 });

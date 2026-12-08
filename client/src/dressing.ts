@@ -1,3 +1,4 @@
+import { messageOf } from "./net";
 import type { ShopAction } from "./shop";
 import type { FurColor, Shop, ShopItem } from "./types";
 
@@ -165,4 +166,34 @@ export function dressedMessage(bought: readonly ShopItem[]): string {
   const on = "Your cat has the outfit on.";
   const things = listed(bought.map((item) => `the ${item.name}`));
   return bought.length > 0 ? `You bought ${things}. ${on}` : on;
+}
+
+/** The server, as the mirror's button uses it: one change to the shop, and the shop as it is now. */
+export interface DressingServer {
+  shop(action: ShopAction, itemId: string): Promise<Shop>;
+  getShop(): Promise<Shop>;
+}
+
+/**
+ * The mirror's button: buys what of <outfit> is missing, then puts it on, one change after another. Gives the shop as
+ * it is after, and what to say. A change the server refuses stops it there (what was done before it stands) and its
+ * reason is said; the shop is then asked for afresh, since a refusal mostly means the one shown is out of date
+ * (another tab bought the thing, or spent the coins).
+ */
+export async function putOn(before: Shop, outfit: Dressing, server: DressingServer): Promise<{ shop: Shop; message: string }> {
+  const bought = toBuy(before, outfit);
+  let shop = before;
+  try {
+    for (const step of dressingSteps(before, outfit)) {
+      shop = await server.shop(step.action, step.itemId);
+    }
+    return { shop, message: dressedMessage(bought) };
+  } catch (error) {
+    const message = messageOf(error);
+    try {
+      return { shop: await server.getShop(), message };
+    } catch {
+      return { shop, message };
+    }
+  }
 }

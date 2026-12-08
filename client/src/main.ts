@@ -26,7 +26,7 @@ import {
 } from "./home";
 import type { FriendAction } from "./friends";
 import type { OwnCardRename } from "./rename";
-import { dressedMessage, dressingRoom, dressingSteps, pick as pickOutfit, toBuy, wornNow, type Dressing } from "./dressing";
+import { dressingRoom, pick as pickOutfit, putOn, wornNow, type Dressing } from "./dressing";
 import { describeCat, shopMessage, showsOutfit, tryOn, wornNames, type ShopAction } from "./shop";
 import { Notices, doneMessage, inForce, mutedToast, type ModerationRequest, type Sanction } from "./moderation";
 import { Mutes, muteMessage, reportRequest, reportSentMessage, type ReportDraft, type SafetyAction } from "./safety";
@@ -1422,31 +1422,25 @@ async function shopAction(action: ShopAction, itemId: string, before: Shop): Pro
 /**
  * The mirror's button: buys what of the outfit is missing, then puts it on, one change after another; then the mirror
  * (if still open) shows the shop as it is after, and what happened is said. A change the server refuses stops it there:
- * what was done before it stands, and the mirror says what is still to buy.
+ * what was done before it stands, and the mirror shows the shop as the server has it now.
  */
 async function dress(before: Shop, outfit: Dressing): Promise<void> {
   if (shopping > 0) {
     // Pressed again while the first press is still going.
     return;
   }
-  const bought = toBuy(before, outfit);
-  let after = before;
   shopping++;
   try {
-    for (const step of dressingSteps(before, outfit)) {
-      after = await connection.shop(step.action, step.itemId);
-    }
-    overlay.toast(dressedMessage(bought));
-  } catch (error) {
-    overlay.toast(messageOf(error));
-  } finally {
-    shopping--;
+    const done = await putOn(before, outfit, { shop: (action, itemId) => connection.shop(action, itemId), getShop: () => connection.getShop() });
+    overlay.toast(done.message);
     if (overlay.openDialogFor?.kind === "dressing") {
-      showShopSheet("dressing", after);
+      showShopSheet("dressing", done.shop);
     } else if (me) {
-      me = { ...me, coins: after.coins };
+      me = { ...me, coins: done.shop.coins };
       overlay.setCoins(me.coins);
     }
+  } finally {
+    shopping--;
   }
 }
 
