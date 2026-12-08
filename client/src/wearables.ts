@@ -132,7 +132,7 @@ const costumes: Record<(typeof costumeIds)[number], Maker> = {
     part(CreateBox(`${name}-band`, { width: 1.34, height: 0.12, depth: 1.34 }, scene), "#2e7d4f").position.set(0, -0.22, headBack);
     const peak = part(CreateBox(`${name}-peak`, { width: 1.1, height: 0.05, depth: 0.4 }, scene), "#49b872");
     peak.position.set(0, -0.29, headBack + 0.82);
-    peak.rotation.x = 0.42;
+    peak.rotation.x = 0.6;
   },
   // The Sensei's: a wide straw hat, low over the brow.
   "dojo-straw-hat": (part, scene, name) => {
