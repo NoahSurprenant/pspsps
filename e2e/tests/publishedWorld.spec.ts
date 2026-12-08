@@ -138,10 +138,19 @@ test("the open world with every draft published looks right where rooms meet, an
   await page.keyboard.press("Escape");
   for (const place of places.filter((p) => p.room && !/coming soon/i.test(p.label))) {
     try {
-      if (!(await map.isVisible())) await openMap.click();
-      await map.locator(`.map-place[data-place="${place.id}"]`).click();
-      await page.keyboard.press("Escape");
-      await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, place.room, { timeout: 20_000 });
+      // Asked for again when the first asking is not heard: the tour's last hop may have walked the cat onto a door, and
+      // while that room loads the game takes no other journey.
+      for (let asked = 0; ; asked++) {
+        if (!(await map.isVisible())) await openMap.click();
+        await map.locator(`.map-place[data-place="${place.id}"]`).click();
+        await page.keyboard.press("Escape");
+        try {
+          await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, place.room, { timeout: 15_000 });
+          break;
+        } catch (error) {
+          if (asked === 2) throw error;
+        }
+      }
       await shoot(`Arriving by the map in ${await roomNow()}`, "map");
       await shootFloor();
     } catch (error) {
