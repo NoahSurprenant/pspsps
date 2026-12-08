@@ -99,7 +99,7 @@ public sealed class FishingTests
         Game.BeforeSaving.Once(tom.Id, async () =>
         {
             shownBeforeSaving = await felixSees.Saw<CatchView>("CatFished", c => c.PlayerId == tom.Id, TimeSpan.FromSeconds(1));
-            await Task.WhenAny(tomHub.StopAsync(), Task.Delay(TimeSpan.FromSeconds(2)));
+            await tomHub.StopAsync().WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         });
         var reeling = tomHub.InvokeAsync<ReelView>("Reel");
         // Its answer may never come back: the tab has gone.
@@ -131,7 +131,7 @@ public sealed class FishingTests
         await newTab.InvokeAsync<RoomSnapshot>("EnterWorld", WorldId);
         Game.GrainClock.Advance(FishingLine.LongestWait + FishingLine.BiteWindow);
 
-        await Task.WhenAny(oldBit.Task, newBit.Task, Task.Delay(TimeSpan.FromSeconds(1)));
+        await Task.Delay(TimeSpan.FromSeconds(1));
         Assert.Multiple(() =>
         {
             Assert.That(oldBit.Task.IsCompleted, Is.False, "the replaced tab was told of a bite");
@@ -172,7 +172,8 @@ public sealed class FishingTests
         for (var waited = FishingLine.ShortestWait - step; waited <= FishingLine.LongestWait + step; waited += step)
         {
             Game.GrainClock.Advance(step);
-            if (await Task.WhenAny(bit.Task, Task.Delay(TimeSpan.FromSeconds(1))) == bit.Task)
+            await ((Task)bit.Task).WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            if (bit.Task.IsCompleted)
             {
                 return;
             }

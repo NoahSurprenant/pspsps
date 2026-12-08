@@ -252,18 +252,18 @@ public sealed partial class GameHub(
             var key = RoomKey.For(from.WorldId, place);
             var back = place == cameFrom;
             var joining = JoinRoom(from.WorldId, key, back ? throughDoor : null);
-            if (await Task.WhenAny(joining, Task.Delay(timeLeft, time)) != joining)
-            {
-                // Nothing answered within what's left of the time limit: stop rather than wait out every remaining
-                // place's own ~30 s grain timeout too.
-                LogWayOutTimedOut(logger, PlayerId, key);
-                break;
-            }
-
             try
             {
-                var snapshot = await joining;
+                var snapshot = await joining.WaitAsync(timeLeft, time);
                 return back ? null : snapshot with { Notice = Landed(reason, snapshot) };
+            }
+            catch (TimeoutException) when (!joining.IsCompleted)
+            {
+                // Nothing answered within what's left of the time limit: stop rather than wait out every remaining
+                // place's own ~30 s grain timeout too. (A join that failed with its own timeout is completed, and is
+                // a real failure below.)
+                LogWayOutTimedOut(logger, PlayerId, key);
+                break;
             }
             catch (HubException e) when (!heartbeat.IsClosed(Context.ConnectionId))
             {
