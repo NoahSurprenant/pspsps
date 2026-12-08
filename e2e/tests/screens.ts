@@ -148,9 +148,9 @@ export const SCREENS: Screen[] = [
       await expect(catalogue.locator(".item-picture img[src]").first()).toBeVisible({ timeout: 20_000 });
       await expect(catalogue.getByRole("img", { name: /wearing a Party hat/i })).toHaveCount(1);
       // Furniture is pictured as the piece itself, once its row is scrolled to; then back to the top, as the screen is pictured.
-      const sofa = catalogue.getByRole("img", { name: "Sofa", exact: true });
-      await sofa.scrollIntoViewIfNeeded();
-      await expect(sofa).toHaveAttribute("src", /^data:image\/png/, { timeout: 20_000 });
+      // (Its picture is hidden until it is taken, so the row is what is scrolled to, and the image is found by its words.)
+      await catalogue.getByRole("listitem").filter({ hasText: "Sofa" }).scrollIntoViewIfNeeded();
+      await expect(catalogue.locator('.item-picture img[alt="Sofa"]')).toHaveAttribute("src", /^data:image\/png/, { timeout: 20_000 });
       await catalogue.evaluate((dialog) => dialog.scrollTo(0, 0));
     },
   },
