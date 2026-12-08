@@ -135,7 +135,7 @@ postgres:
   enabled: true
   image:
     repository: docker.io/library/postgres
-    tag: "18-alpine"
+    tag: "18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411"
     pullPolicy: IfNotPresent
   database: pspsps
   username: pspsps
@@ -193,7 +193,7 @@ backup:
 redis:
   image:
     repository: docker.io/library/redis
-    tag: "8-alpine"
+    tag: "8-alpine@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434"
     pullPolicy: IfNotPresent
   persistence:
     size: 1Gi
