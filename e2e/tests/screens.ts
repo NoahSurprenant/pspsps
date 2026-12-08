@@ -1,3 +1,4 @@
+import { mkdir } from "node:fs/promises";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import {
   banWithNetworks, clickCat, enterWorld, enterWorldSignedIn, expect, fakeNetwork, goHome, goThroughDoor, hubGuest, moderate,
@@ -151,6 +152,11 @@ export const SCREENS: Screen[] = [
       // (Its picture is hidden until it is taken, so the row is what is scrolled to, and the image is found by its words.)
       await catalogue.getByRole("listitem").filter({ hasText: "Sofa" }).scrollIntoViewIfNeeded();
       await expect(catalogue.locator('.item-picture img[alt="Sofa"]')).toHaveAttribute("src", /^data:image\/png/, { timeout: 20_000 });
+      // The furniture as the catalogue pictures it, kept with the run's screenshots (the screen itself is pictured from its top).
+      await expect.poll(() => catalogue.locator(".item-picture img:not([src])").evaluateAll((pictures) =>
+        pictures.filter((picture) => { const box = picture.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight; }).length), { timeout: 30_000 }).toBe(0);
+      await mkdir("screenshots", { recursive: true });
+      await page.screenshot({ path: "screenshots/catalogue-furniture.png" });
       await catalogue.evaluate((dialog) => dialog.scrollTo(0, 0));
     },
   },
