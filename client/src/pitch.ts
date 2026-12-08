@@ -11,3 +11,9 @@ export function goalLine(before: Score | undefined, now: Score): string | undefi
   if (before === undefined || (red <= redBefore && blue <= blueBefore)) return undefined;
   return `Goal for ${red > redBefore ? "red" : "blue"}! Red ${red}, blue ${blue}`;
 }
+
+/** What the scoreboard writes: red's goals (scored in the east net) on the left, blue's on the right, to 99 at most. */
+export function scoreShown(ball: Score | undefined): { red: string; blue: string } {
+  const upTo99 = (goals: number | undefined) => String(Math.min(99, Math.max(0, goals ?? 0)));
+  return { red: upTo99(ball?.eastGoals), blue: upTo99(ball?.westGoals) };
+}

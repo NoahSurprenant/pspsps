@@ -6,7 +6,8 @@ namespace Pspsps.Domain.Rooms;
 /// One part of a prop as the browser draws it, in metres, in the prop's own space (standing on the floor at the origin, its
 /// front towards -Z). A box has a Width, Height and Depth; a cylinder a Diameter, Height and optionally a Top diameter and
 /// Sides; a ball a Diameter and optionally a Height; a model is one of the client's built-in meshes (Model, by name), drawn Scale times its own size. At is its centre; Turn is radians about each axis. In a room's backdrop, a part with a
-/// Cycle steps through those colours, and a box that Shows "time" has the viewer's clock written on its front.
+/// Cycle steps through those colours, and a box that Shows "time" has the viewer's clock written on its front, one that Shows
+/// "score" the goals scored on the room's pitch.
 /// </summary>
 public sealed record PropPart(
     string Shape,
@@ -32,6 +33,9 @@ public sealed record PropGrowth(IReadOnlyList<PropPart> Parts, int? From = null,
 public sealed partial class PropDesign
 {
     public static readonly IReadOnlyList<string> Shapes = ["box", "cylinder", "ball", "model"];
+
+    /// <summary>What a box may have written on its front: the viewer's clock, or the pitch's score.</summary>
+    public static readonly IReadOnlyList<string> Shown = ["time", "score"];
 
     /// <summary>The width of the dark outline round every part, in metres (the browser's): a design must be wider than it.</summary>
     public const double OutlineWidth = 0.05;
@@ -159,9 +163,9 @@ public sealed partial class PropDesign
             yield return "its cycle is 2 to 16 colours such as #c98f5a.";
         }
 
-        if (part.Show is not null && (part.Show != "time" || part.Shape != "box"))
+        if (part.Show is not null && (!Shown.Contains(part.Show) || part.Shape != "box"))
         {
-            yield return "a box can show only the time.";
+            yield return "only a box shows anything, and only the time or the score.";
         }
 
         var wanted = part.Shape switch

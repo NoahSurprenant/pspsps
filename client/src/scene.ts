@@ -46,6 +46,7 @@ import { Portraits } from "./portrait";
 import { besideProp, buildParts, ink, propAt, propParts, type Part } from "./props";
 import { CatLook } from "./look";
 import { followBall, onFloor, slide, type Ball } from "./iceWalk";
+import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
 import type { BallView, CatView, ChunkView, DoorView, Emote, OutfitView, PropView, RoomSnapshot, TerraceView } from "./types";
 import { frameClock, frameLimiter } from "./frameLimit";
@@ -139,6 +140,8 @@ export class RoomScene {
   private ballMesh: Mesh | undefined;
   private ballKind = "";
   private ball: { told: Ball; at: number; drawn: { x: number; z: number } } | undefined;
+  /** The pitch's ball as last told, for the goals its scoreboard writes. */
+  private score: BallView | undefined;
   private ice: { x: number; z: number; width: number; depth: number } | undefined;
   /**
    * Decorating a home: a tap goes to the furniture or the floor under it (onEditTapped), never to a cat, a door or the
@@ -375,6 +378,7 @@ export class RoomScene {
     this.ice = chunks.find((chunk) => chunk.props.some((prop) => prop.kind === "ice-patch"));
     this.ballMesh = undefined;
     this.ball = undefined;
+    this.score = room.ball ?? undefined;
     this.drawDecor();
     if (room.ball) {
       this.moveBall(room.ball);
@@ -533,7 +537,7 @@ export class RoomScene {
     if (backdrop) {
       backdrop.isPickable = false;
     }
-    animations.push(...liveParts(this.scene, scenery));
+    animations.push(...liveParts(this.scene, scenery, () => scoreShown(this.score)));
 
     // The pond: a flat disc of water just above the floor. Clicking it fishes, rather than walking into it.
     if (chunk.pond) {
@@ -759,6 +763,7 @@ export class RoomScene {
 
   /** The ball (or puck) was kicked or is rolling: draws it, and has it follow the server's word. */
   moveBall(ball: BallView): void {
+    this.score = ball;
     if (!this.ballMesh || this.ballKind !== ball.kind) {
       this.ballMesh?.dispose(false, true);
       this.ballKind = ball.kind;
