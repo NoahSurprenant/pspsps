@@ -290,7 +290,7 @@ test("a cat sent past Sunny Cove's bonfire walks round it to where it was sent",
   await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "cove", undefined, { timeout: 20_000 });
   await page.waitForTimeout(1200);
   const cove = await page.evaluate(() => window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "cove"));
-  const fire = cove?.props.find((prop) => prop.kind === "field-bonfire");
+  const fire = cove?.props?.find((prop) => prop.kind === "field-bonfire");
   if (!cove || !fire?.block) throw new Error("Sunny Cove has no bonfire that blocks (the first test publishes it)");
   // Where the cat is drawn, in metres from the bonfire.
   const fromFire = async (): Promise<{ x: number; z: number }> => {

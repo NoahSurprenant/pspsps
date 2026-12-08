@@ -278,7 +278,7 @@ declare global {
             props: { kind: string; x: number; z: number; radius: number }[] | null;
             doors: { id: string; x: number; z: number; radius: number; toRoomId: string; edge?: string }[];
             pond?: { x: number; z: number; radius: number } | null;
-            chunks?: { roomId?: string; x: number; z: number; pond?: { x: number; z: number; radius: number } | null; walkable?: { corners: { x: number; z: number }[] }[] | null }[] | null;
+            chunks?: { roomId?: string; x: number; z: number; pond?: { x: number; z: number; radius: number } | null; walkable?: { corners: { x: number; z: number }[] }[] | null; props?: { kind: string; x: number; z: number; block?: number }[] }[] | null;
           };
         }
         | undefined;
