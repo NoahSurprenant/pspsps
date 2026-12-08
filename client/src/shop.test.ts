@@ -228,10 +228,20 @@ describe("sorting the catalogue", () => {
   it("remembers the choice, and goes by the shop's order when there is none or one it doesn't know", () => {
     const kept = new Map<string, string>();
     const store = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };
-    expect(catalogueSort(store)).toBe("shop");
-    keepCatalogueSort(store, "name");
-    expect([kept.get(catalogueSortKey), catalogueSort(store)]).toEqual(["name", "name"]);
+    expect(catalogueSort(() => store)).toBe("shop");
+    keepCatalogueSort(() => store, "name");
+    expect([kept.get(catalogueSortKey), catalogueSort(() => store)]).toEqual(["name", "name"]);
     kept.set(catalogueSortKey, "by-colour");
-    expect(catalogueSort(store)).toBe("shop");
+    expect(catalogueSort(() => store)).toBe("shop");
+  });
+
+  it("still opens and sorts where the browser keeps nothing: the choice stands for this page", () => {
+    // A browser with storage blocked throws at the very mention of it.
+    const blocked = (): Storage => { throw new DOMException("The operation is insecure.", "SecurityError"); };
+    expect(catalogueSort(blocked)).toBe("shop");
+    expect(() => keepCatalogueSort(blocked, "price-low")).not.toThrow();
+    expect(catalogueSort(blocked)).toBe("price-low");
+    const refusing = { getItem: () => null, setItem: () => { throw new DOMException("Full.", "QuotaExceededError"); } };
+    expect(() => keepCatalogueSort(() => refusing, "name")).not.toThrow();
   });
 });
