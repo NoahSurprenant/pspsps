@@ -741,6 +741,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
   view.onRoomEntered((chunk) => {
     if (room === shown) {
       shown.enter(chunk.roomId, chunk.name);
+      overlay.setHere(chunk.roomId, chunk.name);
       document.title = pageTitle(chunk.name);
       overlay.setExits(exitsOf(snapshot, chunk.roomId), (door) => void goThrough(door));
     }

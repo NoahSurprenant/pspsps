@@ -262,6 +262,49 @@ test("the open world with every draft published looks right where rooms meet, an
   expect(missing, `every room is pictured (skipped: ${skipped.join("; ")})`).toEqual([]);
 });
 
+// The map follows the cat on foot. It reads the world the test above published.
+test("a cat that walks into the next room finds itself there on the map, and can go back by it", async ({ page }) => {
+  test.setTimeout(120_000);
+  const me = await enterWorld(page, "Tabby");
+  const here = (): Promise<string | undefined> => page.evaluate(() => window.pspsps?.room()?.snapshot.roomId);
+  expect(await here()).toBe("town-square");
+  // To the mouth of the path out of the square's east side (a metre south of its middle), then east along it by the
+  // keyboard until the cat is in the room the path leads to.
+  const square = await page.evaluate(() => window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "town-square"));
+  if (!square) throw new Error("no Town Square among the chunks (the first test publishes it)");
+  const mouth = { x: square.x + 11, z: square.z - 1 };
+  await tapFloor(page, mouth.x, mouth.z);
+  await expect.poll(async () => {
+    const cat = (await cats(page))[me];
+    return cat ? Math.hypot(cat.x - mouth.x, cat.z - mouth.z) : Infinity;
+  }, { message: "the cat walks to the path", timeout: 20_000 }).toBeLessThan(0.5);
+  // Drawn there too: a key steps from where the cat is drawn.
+  await expect.poll(async () => {
+    const drawn = await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
+    return drawn ? Math.hypot(drawn.x - mouth.x, drawn.z - mouth.z) : Infinity;
+  }, { message: "the cat is drawn at the path", timeout: 20_000 }).toBeLessThan(0.6);
+  await page.keyboard.down("d");
+  try {
+    await expect.poll(here, { message: "the cat walks out of Town Square along its path", timeout: 30_000 }).not.toBe("town-square");
+  } finally {
+    await page.keyboard.up("d");
+  }
+  const walkedTo = await here();
+  expect(walkedTo, "the cat walked out of Town Square").not.toBe("town-square");
+
+  // It was "Town Square, you are here" still, and Town Square could not be gone back to: the map was the one drawn for
+  // the room the cat arrived in.
+  await page.getByRole("button", { name: "World map" }).click();
+  const map = page.getByRole("dialog", { name: "World map" });
+  await expect(map.locator(`.map-place[data-room="${walkedTo}"]`)).toHaveAttribute("aria-current", "location");
+  await expect(map.locator('.map-place[data-room="town-square"]')).not.toHaveAttribute("aria-current", "location");
+  await expect(map.getByRole("button", { name: /^Town Square, you are here$/ })).toHaveCount(0);
+
+  await map.locator('.map-place[data-room="town-square"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "town-square", undefined, { timeout: 20_000 });
+});
+
 // Where a cat may walk. It reads the world the test above published: Sunny Cove with its outline of sand and deck.
 test("a cat sent out onto Sunny Cove's sea walks down to the water and no further", async ({ page }) => {
   test.setTimeout(120_000);
@@ -371,13 +414,16 @@ test("the Soccer Pitch's ball is drawn on the pitch, and a cat that walks it int
   const goal = "Goal for red! Red 1, blue 0";
   for (let kick = 0; kick < 12 && (await told()) !== goal; kick++) {
     const at = await ball();
-    if (Math.abs(at.z - pitch.z) > 0.6 || at.x > pitch.x + 9.5) break;
+    // (Within reach of a walk that ends 8.1 m east: 0.9 m.)
+    if (Math.abs(at.z - pitch.z) > 0.6 || at.x > pitch.x + 8.9) break;
     await walkTo(at.x - 1.6, pitch.z - 2);
     await walkTo(at.x - 1.6, pitch.z);
-    // Past the ball, wherever the cat ends up beyond it: near the east net the spot tapped is on the goal itself, and a
-    // tap on a thing sends the cat beside it, a little short of the spot (the walk still goes through the ball).
-    await tapFloor(page, at.x + 1.2, pitch.z);
-    await expect.poll(async () => (await cat()).x, { message: "the cat walks on past the ball", timeout: 15_000 }).toBeGreaterThan(at.x + 0.4);
+    // East through the ball, to a spot past it or up to it, and never on the east goal: a tap on the goal (from 8.3 m
+    // east of the middle) sends the cat to stand beside it, which may be short of the ball. A walk that ends within
+    // reach of the ball, the ball ahead of it, kicks it as one that passes it does.
+    const beyond = Math.min(at.x + 1.2, pitch.x + 8.1);
+    await tapFloor(page, beyond, pitch.z);
+    await expect.poll(async () => (await cat()).x, { message: "the cat walks on to the ball", timeout: 15_000 }).toBeGreaterThan(beyond - 0.3);
     // The ball rolls on (a puck for seconds) and comes to rest, or scores.
     await expect.poll(async () => {
       const [before, later] = [await ball(), await page.waitForTimeout(400).then(ball)];
