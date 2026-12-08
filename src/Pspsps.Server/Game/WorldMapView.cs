@@ -10,7 +10,7 @@ public sealed record WorldMapView([property: Id(0)] IReadOnlyList<MapPlaceView> 
     {
         var open = rooms.Select(room => room.Id).ToHashSet();
         return new WorldMapView([.. IslandMap.Places.Select(place => new MapPlaceView(
-            place.Id, place.Name, place.Category, place.Landmark, place.X, place.Z, place.Blurb,
+            place.Id, place.NameAmong(rooms), place.Category, place.Landmark, place.X, place.Z, place.Blurb,
             place.Room is { } room && open.Contains(room) ? room : null))]);
     }
 }

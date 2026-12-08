@@ -9,6 +9,8 @@ export interface OverlayData {
   adds: unknown[];
   removes: unknown[];
   look?: string | null;
+  /** What the room is called while the overlay is on; missing or null for its own name. */
+  roomName?: string | null;
 }
 
 /** A new overlay for a room, to edit: a month in the coming winter, repeating every year, changing nothing yet. */

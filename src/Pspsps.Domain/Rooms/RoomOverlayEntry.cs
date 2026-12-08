@@ -23,6 +23,7 @@ public sealed class RoomOverlayEntry
     public bool Yearly { get; private set; }
 
     public string? Look { get; private set; }
+    public string? RoomName { get; private set; }
 
     public IReadOnlyList<Prop> Adds { get; private set; } = [];
 
@@ -52,10 +53,11 @@ public sealed class RoomOverlayEntry
         Ends = overlay.Window.Ends;
         Yearly = overlay.Window.Yearly;
         Look = overlay.Look;
+        RoomName = overlay.RoomName;
         Adds = overlay.Adds;
         Removes = overlay.Removes;
     }
 
     public RoomOverlay ToOverlay() =>
-        new(Id, RoomId, Name, new OverlayWindow(Starts, Ends, Yearly)) { Adds = Adds, Removes = Removes, Look = Look };
+        new(Id, RoomId, Name, new OverlayWindow(Starts, Ends, Yearly)) { Adds = Adds, Removes = Removes, Look = Look, RoomName = RoomName };
 }

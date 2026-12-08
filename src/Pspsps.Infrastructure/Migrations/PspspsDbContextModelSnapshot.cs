@@ -579,6 +579,11 @@ namespace Pspsps.Infrastructure.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("removes");
 
+                    b.Property<string>("RoomName")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("room_name");
+
                     b.Property<DateTimeOffset>("Starts")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("starts");
