@@ -112,14 +112,15 @@ test("the open world with every draft published looks right where rooms meet, an
   const skipped: string[] = [];
   for (const seam of seams(rooms, await where(), middles)) {
     try {
-      // Hops of a few metres: the camera follows the cat, so the next spot is always on screen.
+      // Hops of a few metres: the camera follows the cat, so the next spot is always on screen. Each is a straight walk
+      // (the right button): the tour goes along the seams, not round by wherever a way can be found.
       for (let hop = 0; hop < 30; hop++) {
         const cat = await where();
         const left = Math.hypot(seam.x - cat.x, seam.z - cat.z);
         if (left < 2) break;
         const step = Math.min(left, 10);
         const target = { x: cat.x + ((seam.x - cat.x) / left) * step, z: cat.z + ((seam.z - cat.z) / left) * step };
-        await tapFloor(page, target.x, target.z);
+        await tapFloor(page, target.x, target.z, "right");
         await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), { timeout: 10_000 }).toBeLessThan(1.5);
       }
       await shoot(`At the seam of ${seam.between}, in ${await roomNow()}`, "seam");
@@ -278,6 +279,50 @@ test("a cat sent out onto Sunny Cove's sea walks down to the water and no furthe
   const stopped = await local();
   expect(stopped.x, "the cat stopped on the sand, west of the water").toBeLessThan(2.7);
   expect(Math.hypot(stopped.x - 6, stopped.z + 4), "and not where it was sent").toBeGreaterThan(3);
+});
+
+// Round what stands in the way. It reads the world the first test published: Sunny Cove's bonfire, which blocks.
+test("a cat sent past Sunny Cove's bonfire walks round it to where it was sent", async ({ page }) => {
+  test.setTimeout(120_000);
+  const me = await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cove"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "cove", undefined, { timeout: 20_000 });
+  await page.waitForTimeout(1200);
+  const cove = await page.evaluate(() => window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "cove"));
+  const fire = cove?.props?.find((prop) => prop.kind === "field-bonfire");
+  if (!cove || !fire?.block) throw new Error("Sunny Cove has no bonfire that blocks (the first test publishes it)");
+  // Where the cat is drawn, in metres from the bonfire.
+  const fromFire = async (): Promise<{ x: number; z: number }> => {
+    const at = await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
+    if (!at) throw new Error("the cat isn't drawn");
+    return { x: at.x - cove.x - fire.x, z: at.z - cove.z - fire.z };
+  };
+  const tapByFire = (x: number, z: number, button: "left" | "right" = "left"): Promise<void> =>
+    tapFloor(page, cove.x + fire.x + x, cove.z + fire.z + z, button);
+
+  // To the sand 2 m west of the fire (a straight walk from where a cat arrives), then to 2 m east of it: the fire is
+  // right in the way.
+  await tapByFire(-2, 0);
+  await expect.poll(async () => Math.hypot((await fromFire()).x + 2, (await fromFire()).z), { timeout: 15_000 }).toBeLessThan(0.3);
+  await tapByFire(2, 0);
+  let nearest = Infinity;
+  await expect.poll(async () => {
+    const at = await fromFire();
+    nearest = Math.min(nearest, Math.hypot(at.x, at.z));
+    return Math.hypot(at.x - 2, at.z);
+  }, { message: "the cat gets to the far side", timeout: 20_000, intervals: [100] }).toBeLessThan(0.3);
+  expect(nearest, "and never walked into the fire").toBeGreaterThan(fire.block - 0.01);
+
+  // The right button walks straight: back towards the west side, the cat stops at the fire, on this side of it.
+  await tapByFire(-2, 0, "right");
+  await expect.poll(async () => Math.hypot((await fromFire()).x, (await fromFire()).z), { message: "the cat walks up to the fire", timeout: 15_000 })
+    .toBeLessThan(fire.block + 0.1);
+  await page.waitForTimeout(1000);
+  const stopped = await fromFire();
+  expect(stopped.x, "and stops east of it").toBeGreaterThan(0);
+  expect(Math.hypot(stopped.x, stopped.z), "against it, not in it").toBeGreaterThan(fire.block - 0.01);
 });
 
 // The pitch's ball (a puck while the rink is frozen). It reads the world the first test published.

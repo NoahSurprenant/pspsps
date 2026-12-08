@@ -1,4 +1,5 @@
 import { isShaped, walks, walkToward } from "./floor";
+import { route } from "./route";
 import { groundHeight } from "./terraces";
 import type { ChunkView, DoorView, PondView, PropView, RoomSnapshot, TerraceView } from "./types";
 
@@ -95,7 +96,31 @@ export function exitsOf(room: Pick<RoomSnapshot, "roomId" | "depth" | "doors" | 
 
 /** Whether a cat may stand at a spot of the world: on a chunk's ground (its outlines say which), or on a path. */
 export function onWorldFloor(chunks: readonly Floor[], spot: Spot): boolean {
-  return chunks.some((chunk) => walks(chunk, spot) || floorBoxes(chunk).slice(1).some((box) => onBox(box, spot)));
+  return chunks.some((chunk) => walks(chunk, spot) || pathsOf(chunk).some((box) => onBox(box, spot)));
+}
+
+// A chunk's paths in world metres, worked out once: finding a way round things asks about the ground many thousands of times.
+const pathBoxes = new WeakMap<Floor, Box[]>();
+
+function pathsOf(chunk: Floor): Box[] {
+  let boxes = pathBoxes.get(chunk);
+  if (!boxes) {
+    boxes = floorBoxes(chunk).slice(1);
+    pathBoxes.set(chunk, boxes);
+  }
+  return boxes;
+}
+
+/**
+ * The walks to send for a tap: the way to it from where the cat is drawn (<way>, as wayTo found it). A cat still
+ * walking is at the end of that walk already as the server has it (<sent>), and would be walked from there: when the
+ * way has corners, or the straight walk from there would not get to the tap, the cat first stops where it is drawn
+ * (back along the way it came, which is ground).
+ */
+export function legsFrom(room: Floored, drawn: Spot, sent: Spot, to: Spot, way: readonly Spot[] = wayTo(room, drawn, to)): Spot[] {
+  const walking = Math.hypot(drawn.x - sent.x, drawn.z - sent.z) > 0.05;
+  const stopFirst = walking && (way.length > 1 || walkStop(room, sent, to) !== to);
+  return stopFirst ? [{ x: drawn.x, z: drawn.z }, ...way] : [...way];
 }
 
 /**
@@ -114,13 +139,31 @@ export function stepInWorld(chunks: readonly Floor[], from: Spot, dx: number, dz
  * Where a cat walking from a spot towards a tap will stop: the tap itself in a room that is all floor (the server sees
  * to its edges), else the last ground on the way there, as the server walks it. For the mark a tap leaves.
  */
-export function walkStop(room: Pick<RoomSnapshot, "chunks" | "width" | "depth" | "walkable" | "blocked" | "props">, from: Spot, to: Spot): Spot {
+export function walkStop(room: Floored, from: Spot, to: Spot): Spot {
+  const ground = groundOf(room);
+  return ground ? walkToward(ground, from, to) : to;
+}
+
+/** What of a room says where a cat can stand. */
+type Floored = Pick<RoomSnapshot, "chunks" | "width" | "depth" | "walkable" | "blocked" | "props">;
+
+/** Which spots of a room (or of the world it is part of) are ground; nothing for one that is all floor (the server sees to its edges). */
+function groundOf(room: Floored): ((spot: Spot) => boolean) | undefined {
   if (room.chunks?.length) {
     const chunks = room.chunks;
-    return chunks.some(isShaped) ? walkToward((spot) => onWorldFloor(chunks, spot), from, to) : to;
+    return chunks.some(isShaped) ? (spot) => onWorldFloor(chunks, spot) : undefined;
   }
   const own = { x: 0, z: 0, width: room.width, depth: room.depth, walkable: room.walkable, blocked: room.blocked, props: room.props ?? [] };
-  return isShaped(own) ? walkToward((spot) => walks(own, spot), from, to) : to;
+  return isShaped(own) ? (spot) => walks(own, spot) : undefined;
+}
+
+/**
+ * The straight walks that take a cat from a spot to a tap: the tap alone when nothing is in the way (or there is no way
+ * round), else the corners round what is, the tap last (route.ts).
+ */
+export function wayTo(room: Floored, from: Spot, to: Spot): Spot[] {
+  const ground = groundOf(room);
+  return ground ? route(ground, from, to) : [to];
 }
 
 /** The pond of the chunks (in world metres) nearest a spot, or undefined when none has one. */
