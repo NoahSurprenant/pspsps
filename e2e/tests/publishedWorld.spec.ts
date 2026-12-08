@@ -262,6 +262,35 @@ test("the open world with every draft published looks right where rooms meet, an
   expect(missing, `every room is pictured (skipped: ${skipped.join("; ")})`).toEqual([]);
 });
 
+// The map follows the cat on foot. It reads the world the test above published.
+test("a cat that walks into the next room finds itself there on the map, and can go back by it", async ({ page }) => {
+  test.setTimeout(120_000);
+  const me = await enterWorld(page, "Tabby");
+  const here = (): Promise<string | undefined> => page.evaluate(() => window.pspsps?.room()?.snapshot.roomId);
+  expect(await here()).toBe("town-square");
+  // East, a few metres at a time (the camera follows, so the next spot is on screen), until the cat is in another room.
+  for (let hop = 0; hop < 14 && (await here()) === "town-square"; hop++) {
+    const cat = (await cats(page))[me];
+    if (!cat) throw new Error("the cat isn't in the room");
+    await tapFloor(page, cat.x + 6, cat.z, "right");
+    await page.waitForTimeout(2200);
+  }
+  const walkedTo = await here();
+  expect(walkedTo, "the cat walked out of Town Square").not.toBe("town-square");
+
+  // It was "Town Square, you are here" still, and Town Square could not be gone back to: the map was the one drawn for
+  // the room the cat arrived in.
+  await page.getByRole("button", { name: "World map" }).click();
+  const map = page.getByRole("dialog", { name: "World map" });
+  await expect(map.locator(`.map-place[data-room="${walkedTo}"]`)).toHaveAttribute("aria-current", "location");
+  await expect(map.locator('.map-place[data-room="town-square"]')).not.toHaveAttribute("aria-current", "location");
+  await expect(map.getByRole("button", { name: /^Town Square, you are here$/ })).toHaveCount(0);
+
+  await map.locator('.map-place[data-room="town-square"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "town-square", undefined, { timeout: 20_000 });
+});
+
 // Where a cat may walk. It reads the world the test above published: Sunny Cove with its outline of sand and deck.
 test("a cat sent out onto Sunny Cove's sea walks down to the water and no further", async ({ page }) => {
   test.setTimeout(120_000);

@@ -112,6 +112,8 @@ export class Overlay {
   private pondNear = false;
   // The player card or friends list open over the room, if any.
   private dialog: { element: HTMLDialogElement; open: OpenDialog; closed?: () => void } | undefined;
+  // The room of the open world the cat is in, once it has walked out of the one it arrived in.
+  private here: { roomId: string; roomName: string } | undefined;
 
   /** Opens the friends list: the room bar has a Friends button once this is set. */
   onFriends: (() => void) | undefined;
@@ -240,7 +242,9 @@ export class Overlay {
       openEmotes.setAttribute("aria-expanded", "false");
     };
     const emotes = el("div", { className: "emote-bar" }, openEmotes, choices);
-    const map = button("", () => this.showMap(room, keys.travel), "map-toggle");
+    // The room the cat arrived in, until it walks into another (setHere).
+    this.here = undefined;
+    const map = button("", () => this.showMap({ ...room, ...this.here }, keys.travel), "map-toggle");
     map.setAttribute("aria-label", "World map");
     map.setAttribute("aria-haspopup", "dialog");
     this.replace(
@@ -310,6 +314,14 @@ export class Overlay {
         }
       }, { signal: this.showing.signal });
     }
+  }
+
+  /**
+   * The room of the open world the cat has walked into: the map opened from the room bar says "you are here" for it,
+   * and goes anywhere else (the room the cat first arrived in too, which it would not go back to).
+   */
+  setHere(roomId: string, roomName: string): void {
+    this.here = { roomId, roomName };
   }
 
   /** The exits of the room the cat has walked into, in place of the last room's. */
