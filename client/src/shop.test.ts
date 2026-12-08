@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  catalogueSort, catalogueSortKey, catalogueSorts, keepCatalogueSort, sorted,
   catalogueRow, catalogueSections, describeCat, hasBoughtToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wornNames, wardrobeSections,
   wearingLine,
 } from "./shop";
@@ -187,5 +188,50 @@ describe("hasBoughtToWear", () => {
     expect(hasBoughtToWear({ ...shop, owned: ["fur-grey", "fur-black"] })).toBe(false);
     expect(hasBoughtToWear(shop)).toBe(true);
     expect(hasBoughtToWear({ ...shop, owned: ["fur-grey", "party-hat"] })).toBe(true);
+  });
+});
+
+describe("sorting the catalogue", () => {
+  const ids = (list: ShopItem[]) => list.map((i) => i.id);
+  const hats = items.filter((i) => i.kind === "Hat");
+  const furs = items.filter((i) => i.kind === "Fur");
+
+  it("offers the shop's own order, price either way, and name", () => {
+    expect(catalogueSorts.map((sort) => sort.id)).toEqual(["shop", "price-low", "price-high", "name"]);
+  });
+
+  it("leaves the shop's order alone, and never changes the list it was given", () => {
+    const before = ids(hats);
+    expect(ids(sorted(hats, "shop"))).toEqual(before);
+    sorted(hats, "price-high");
+    expect(ids(hats)).toEqual(before);
+  });
+
+  it("sorts by price, cheapest or dearest first, keeping the shop's order among things at one price", () => {
+    expect(ids(sorted(hats, "price-low"))).toEqual(["party-hat", "crown"]);
+    expect(ids(sorted(hats, "price-high"))).toEqual(["crown", "party-hat"]);
+    expect(ids(sorted(furs, "price-high"))).toEqual(["fur-grey", "fur-black"]);
+  });
+
+  it("sorts by name, as a reader would", () => {
+    expect(ids(sorted(items, "name"))).toEqual(["fur-black", "crown", "fur-grey", "party-hat", "red-collar"]);
+  });
+
+  it("sorts each part of the catalogue, and the parts stay in their order", () => {
+    expect(catalogueSections(shop, "price-high").map((s) => [s.title, s.rows.map((r) => r.item.id)])).toEqual([
+      ["Hats", ["crown", "party-hat"]],
+      ["Collars", ["red-collar"]],
+      ["Fur", ["fur-grey", "fur-black"]],
+    ]);
+  });
+
+  it("remembers the choice, and goes by the shop's order when there is none or one it doesn't know", () => {
+    const kept = new Map<string, string>();
+    const store = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };
+    expect(catalogueSort(store)).toBe("shop");
+    keepCatalogueSort(store, "name");
+    expect([kept.get(catalogueSortKey), catalogueSort(store)]).toEqual(["name", "name"]);
+    kept.set(catalogueSortKey, "by-colour");
+    expect(catalogueSort(store)).toBe("shop");
   });
 });
