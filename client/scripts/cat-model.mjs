@@ -61,6 +61,24 @@ function addAccessor(typed, type, target, withBounds) {
   return out.accessors.length - 1;
 }
 
+// The cat's body is Kenney's cube, 1.25 a side, standing on y = 0 (its ears stand up past that). It is rounded off: every
+// point of its surface is put on a rounder solid of the same width, height and depth (the one whose points have
+// |x|^n + |y|^n + |z|^n = 1, for a cube of 2 a side), the face and the ears moving with the surface they are on.
+const bodyHalf = 0.625;
+const bodyCentre = [0, bodyHalf, 0];
+// 2 would be a ball, and the higher the squarer: 4 is a soft block.
+const roundness = 4;
+// The body's flat faces are cut into pieces no longer than this, so they can curve.
+const longestEdge = 0.17;
+// The cube's shell, cut fine: where each of its points was, and where it went. What stands on the shell is moved by it.
+let shellBefore;
+let shellAfter;
+// The ears: rounded off, the body stands higher at its corners than the bevelled cube did, and the ears on them stood
+// that much less proud. Each grows from its foot by this much (across, up, along) to stand as proud as it did.
+const earGrowth = [1.15, 1.4, 1.15];
+// How each ear (the left one at x > 0) was moved and where its foot is, for its inside (another colour) to follow.
+const ears = new Map();
+
 // The face (eyes, pupils, mouth) and the insides of the ears lie on the front of the head, nearer than the dark
 // outline the game draws around the coat (renderOutline: the coat pushed out along its normals by about 0.033 here,
 // whose depth hides what's behind it): they come forward to clear it.
@@ -86,7 +104,7 @@ for (const [index, node] of firstPass.entries()) {
   const copy = out.nodes[oldToNew.get(index)];
   const children = (node.children ?? []).map((child) => oldToNew.get(child));
   if (node.mesh !== undefined) {
-    for (const [role, primitive] of splitByRole(gltf.meshes[node.mesh], node.name)) {
+    for (const [role, primitive] of splitByRole(gltf.meshes[node.mesh], node.name, node.translation ?? [0, 0, 0])) {
       out.meshes.push({ name: `${node.name}.${role}`, primitives: [primitive] });
       out.nodes.push({ name: `${node.name}.${role}`, mesh: out.meshes.length - 1 });
       children.push(out.nodes.length - 1);
@@ -97,7 +115,171 @@ for (const [index, node] of firstPass.entries()) {
   }
 }
 
-function splitByRole(mesh, part) {
+/** Where a point of the cube's own shell (its faces and its bevels) goes when the body is rounded off: onto the rounded solid, straight out from the middle. */
+function roundedOff(point) {
+  const q = point.map((value, k) => (value - bodyCentre[k]) / bodyHalf);
+  const ball = q.reduce((sum, value) => sum + Math.abs(value) ** roundness, 0) ** (1 / roundness);
+  return ball > 0 ? q.map((value, k) => (value / ball) * bodyHalf + bodyCentre[k]) : point;
+}
+
+/** Each point's group: the points its triangles join it to, however far. */
+function groupsOf(positions, indices) {
+  const count = positions.length / 3;
+  const group = Array.from({ length: count }, (_, i) => i);
+  const find = (i) => {
+    while (group[i] !== i) {
+      group[i] = group[group[i]];
+      i = group[i];
+    }
+    return i;
+  };
+  for (let t = 0; t < indices.length; t += 3) {
+    group[find(indices[t + 1])] = find(indices[t]);
+    group[find(indices[t + 2])] = find(indices[t]);
+  }
+  return Array.from({ length: count }, (_, i) => find(i));
+}
+
+/** How far the shell moved under a spot: the move of its point nearest it. */
+function moveOfShellAt(spot) {
+  if (!shellBefore) {
+    throw new Error("the body's coat must be rounded off before what stands on it");
+  }
+  let nearest = 0;
+  let least = Infinity;
+  for (let i = 0; i < shellBefore.length; i += 3) {
+    const gap = (shellBefore[i] - spot[0]) ** 2 + (shellBefore[i + 1] - spot[1]) ** 2 + (shellBefore[i + 2] - spot[2]) ** 2;
+    if (gap < least) {
+      least = gap;
+      nearest = i;
+    }
+  }
+  return [0, 1, 2].map((k) => shellAfter[nearest + k] - shellBefore[nearest + k]);
+}
+
+/** A mesh with every edge longer than <longest> cut at its middle, again and again; points at one spot are one point. */
+function cutFine(positions, indices, longest) {
+  const points = [];
+  const byKey = new Map();
+  const pointAt = (x, y, z) => {
+    const key = `${x.toFixed(5)},${y.toFixed(5)},${z.toFixed(5)}`;
+    if (!byKey.has(key)) {
+      byKey.set(key, points.length);
+      points.push([x, y, z]);
+    }
+    return byKey.get(key);
+  };
+  let triangles = [];
+  for (let t = 0; t < indices.length; t += 3) {
+    triangles.push([0, 1, 2].map((c) => pointAt(...[0, 1, 2].map((k) => positions[indices[t + c] * 3 + k]))));
+  }
+  const long = (a, b) => Math.hypot(...points[a].map((value, k) => value - points[b][k])) > longest;
+  const middle = (a, b) => pointAt(...points[a].map((value, k) => (value + points[b][k]) / 2));
+  for (let round = 0; round < 12; round++) {
+    let cut = false;
+    const next = [];
+    for (const [a, b, c] of triangles) {
+      // Each edge is cut or not by its own length alone, so the triangle on its other side cuts it the same.
+      const [ab, bc, ca] = [long(a, b) ? middle(a, b) : -1, long(b, c) ? middle(b, c) : -1, long(c, a) ? middle(c, a) : -1];
+      const cuts = (ab >= 0) + (bc >= 0) + (ca >= 0);
+      if (cuts === 0) {
+        next.push([a, b, c]);
+        continue;
+      }
+      cut = true;
+      if (cuts === 3) {
+        next.push([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]);
+      } else if (cuts === 2) {
+        // The corner between the two cut edges keeps a small triangle; the rest is a four-sided piece, cut in two.
+        if (ab < 0) next.push([c, ca, bc], [ca, a, b], [ca, b, bc]);
+        else if (bc < 0) next.push([a, ab, ca], [ab, b, c], [ab, c, ca]);
+        else next.push([b, bc, ab], [bc, c, a], [bc, a, ab]);
+      } else if (ab >= 0) {
+        next.push([a, ab, c], [ab, b, c]);
+      } else if (bc >= 0) {
+        next.push([a, b, bc], [a, bc, c]);
+      } else {
+        next.push([a, b, ca], [ca, b, c]);
+      }
+    }
+    triangles = next;
+    if (!cut) break;
+  }
+  return { positions: points.flat(), indices: triangles.flat() };
+}
+
+/** A normal for every point: the average of its faces', weighted by their size. */
+function smoothNormals(positions, indices) {
+  const normals = new Array(positions.length).fill(0);
+  for (let t = 0; t < indices.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((corner) => [0, 1, 2].map((k) => positions[indices[t + corner] * 3 + k]));
+    const [u, v] = [b.map((value, k) => value - a[k]), c.map((value, k) => value - a[k])];
+    const face = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    for (let corner = 0; corner < 3; corner++) {
+      for (let k = 0; k < 3; k++) normals[indices[t + corner] * 3 + k] += face[k];
+    }
+  }
+  for (let i = 0; i < normals.length; i += 3) {
+    const length = Math.hypot(normals[i], normals[i + 1], normals[i + 2]) || 1;
+    for (let k = 0; k < 3; k++) normals[i + k] /= length;
+  }
+  return normals;
+}
+
+/**
+ * A part of the body (or the mouth, which is on it, <offset> from the body's own space) rounded off with the body. The
+ * coat's shell (what its lowest point is joined to) goes onto the rounded solid. Every other piece (each ear, each eye,
+ * the mouth) is moved whole, by as much as the shell moved under its middle: it keeps its shape, and its place on the
+ * cat.
+ */
+function roundedPart(positions, indices, role, offset) {
+  // Only the coat has faces big enough to need cutting; everything is welded, so a piece is one group.
+  const fine = cutFine(positions, indices, role === "coat" ? longestEdge : Infinity);
+  const points = fine.positions;
+  const groups = groupsOf(points, fine.indices);
+  const inBody = (i) => [0, 1, 2].map((k) => points[i * 3 + k] + offset[k]);
+  let shell = -1;
+  if (role === "coat") {
+    let lowest = 0;
+    for (let i = 1; i < groups.length; i++) {
+      if (points[i * 3 + 1] < points[lowest * 3 + 1]) lowest = i;
+    }
+    shell = groups[lowest];
+    const onShell = groups.flatMap((group, i) => (group === shell ? [i] : []));
+    shellBefore = onShell.flatMap((i) => inBody(i));
+    shellAfter = onShell.flatMap((i) => roundedOff(inBody(i)));
+    onShell.forEach((i, n) => {
+      for (let k = 0; k < 3; k++) points[i * 3 + k] = shellAfter[n * 3 + k] - offset[k];
+    });
+  }
+  for (const group of new Set(groups)) {
+    if (group === shell) continue;
+    const members = groups.flatMap((g, i) => (g === group ? [i] : []));
+    const middle = [0, 1, 2].map((k) => members.reduce((sum, i) => sum + inBody(i)[k], 0) / members.length);
+    // An ear, or the inside of one: above the cube's top. The face is below it.
+    const side = middle[1] > 2 * bodyHalf - 0.2 ? Math.sign(middle[0]) : 0;
+    if (side !== 0 && role === "coat") {
+      const foot = Math.min(...members.map((i) => inBody(i)[1]));
+      const move = moveOfShellAt(middle);
+      ears.set(side, { move, foot: [middle[0] + move[0], foot + move[1], middle[2] + move[2]] });
+    }
+    const ear = ears.get(side);
+    if (side !== 0 && !ear) {
+      throw new Error("an ear's inside came before the ear");
+    }
+    const move = ear ? ear.move : moveOfShellAt(middle);
+    for (const i of members) {
+      for (let k = 0; k < 3; k++) {
+        const moved = points[i * 3 + k] + move[k];
+        // Grown from its foot, in the body's own space.
+        points[i * 3 + k] = ear ? ear.foot[k] - offset[k] + (moved + offset[k] - ear.foot[k]) * earGrowth[k] : moved;
+      }
+    }
+  }
+  return { ...fine, normals: smoothNormals(points, fine.indices) };
+}
+
+function splitByRole(mesh, part, offset) {
   if (mesh.primitives.length !== 1) {
     throw new Error(`${part}: ${mesh.primitives.length} primitives; this script reads one per part`);
   }
@@ -129,7 +311,8 @@ function splitByRole(mesh, part) {
     }
     byRole.get(role).push(...corners);
   }
-  return [...byRole].map(([role, used]) => {
+  // The coat first: what stands on it is moved by it.
+  return [...byRole].sort(([a], [b]) => (b === "coat") - (a === "coat")).map(([role, used]) => {
     const remap = new Map();
     const positions = [];
     const normals = [];
@@ -141,12 +324,16 @@ function splitByRole(mesh, part) {
       }
       return remap.get(i);
     });
+    // The body, and the mouth on its face, are rounded off; the legs and the tail are as they came.
+    const made = part === "body" || part === "mouth"
+      ? roundedPart(positions, newIndices, role, part === "mouth" ? offset : [0, 0, 0])
+      : { positions, normals, indices: newIndices };
     return [role, {
       attributes: {
-        POSITION: addAccessor(new Float32Array(positions), "VEC3", 34962, true),
-        NORMAL: addAccessor(new Float32Array(normals), "VEC3", 34962, false),
+        POSITION: addAccessor(new Float32Array(made.positions), "VEC3", 34962, true),
+        NORMAL: addAccessor(new Float32Array(made.normals), "VEC3", 34962, false),
       },
-      indices: addAccessor(new Uint16Array(newIndices), "SCALAR", 34963, false),
+      indices: addAccessor(new Uint16Array(made.indices), "SCALAR", 34963, false),
     }];
   });
 }

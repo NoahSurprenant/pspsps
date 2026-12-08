@@ -5,7 +5,9 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
+import { CreateRibbon } from "@babylonjs/core/Meshes/Builders/ribbonBuilder";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 
@@ -74,30 +76,58 @@ const hats: Record<(typeof hatIds)[number], Maker> = {
   },
 };
 
-/**
- * The band of a collar, seen from above: a regular octagon, its flat sides on the cat's sides and on the cube's cut-off
- * upright edges, this far out from the middle. The body there is an octagon too, its sides 0.625 out and its cut-off
- * edges 0.66: the band clears both by the coat's outline (0.033) and more, as the outline is drawn pulled towards the
- * camera and shows through a band nearer than that; and by little more, so it hugs the cat all round.
- */
-const collarApothem = 0.735;
+// The cat's body, as scripts/cat-model.mjs rounds it off: a soft block 1.25 across, deep and high, standing on y = 0 of
+// the body's own space; every point of its surface has |x|^4 + |y|^4 + |z|^4 = 1 once measured from its middle in
+// halves of its size.
+const bodyHalf = 0.625;
+const bodyRoundness = 4;
+
+/** How far out from the body's middle its surface is, at a height (in the body's own space) and a turn round it. */
+export function bodyOutAt(height: number, turn: number): number {
+  const up = Math.min(1, Math.abs((height - bodyHalf) / bodyHalf));
+  const across = bodyHalf * (1 - up ** bodyRoundness) ** (1 / bodyRoundness);
+  return across / (Math.abs(Math.cos(turn)) ** bodyRoundness + Math.abs(Math.sin(turn)) ** bodyRoundness) ** (1 / bodyRoundness);
+}
+
+// A band stands this far off the coat: clear of its outline (0.033, drawn pulled towards the camera, so it shows through
+// anything nearer), and by little more, so the band hugs the cat all round.
+const bandClear = 0.05;
+const bandThick = 0.06;
 const collarHeight = 0.1;
+
+/**
+ * A band round the body at a height of it, following its rounded shape just clear of it: a ring with a flat face
+ * outside, inside, above and below. <middle> is the body's middle, and <height> the band's own middle, in the space of
+ * the anchor it hangs from; <bodyHeight> is that height in the body's own space.
+ */
+function bandRound(scene: Scene, name: string, height: number, middle: number, bodyHeight: number, tall: number): Mesh {
+  const turns = 32;
+  // Each edge of the band follows the body at its own height: the body is wider or narrower there than at the band's
+  // middle, and would show through a band that stood straight.
+  const ring = (out: number, up: number): Vector3[] => Array.from({ length: turns }, (_, i) => {
+    const turn = (i / turns) * Math.PI * 2;
+    const far = bodyOutAt(bodyHeight + up, turn) + out;
+    return new Vector3(Math.cos(turn) * far, height + up, middle + Math.sin(turn) * far);
+  });
+  const [low, high] = [-tall / 2, tall / 2];
+  const [inner, outer] = [bandClear, bandClear + bandThick];
+  // Wound so its faces look outwards (the outline is drawn from them).
+  return CreateRibbon(name, {
+    pathArray: [ring(inner, low), ring(inner, high), ring(outer, high), ring(outer, low)], closeArray: true, closePath: true,
+  }, scene);
+}
 
 /** A band round the body, following its shape just clear of it, and what hangs at the front. */
 function collar(colour: string, bell: boolean): Maker {
   return (part, scene, name) => {
-    const band = part(CreateCylinder(`${name}-band`, {
-      height: collarHeight, diameter: (2 * collarApothem) / Math.cos(Math.PI / 8), tessellation: 8,
-    }, scene), colour);
-    // Its sides square to the cat's (a cylinder's first corner points along x).
-    band.rotation.y = Math.PI / 8;
-    band.position.z = -0.63;
+    // Round the body at the neck anchor's height (0.365 up it), whose middle is 0.63 behind the anchor.
+    part(bandRound(scene, `${name}-band`, 0, -0.63, 0.365, collarHeight), colour);
     if (bell) {
-      part(CreateSphere(`${name}-bell`, { diameter: 0.2, segments: 4 }, scene), gold).position.set(0, -0.08, 0.2);
+      part(CreateSphere(`${name}-bell`, { diameter: 0.2, segments: 4 }, scene), gold).position.set(0, -0.08, 0.16);
     } else {
       const tag = part(CreateCylinder(`${name}-tag`, { height: 0.03, diameter: 0.14, tessellation: 8 }, scene), "#d9dde3");
       tag.rotation.x = Math.PI / 2;
-      tag.position.set(0, -0.08, 0.13);
+      tag.position.set(0, -0.08, 0.11);
     }
   };
 }
@@ -118,8 +148,8 @@ const headBack = -0.1;
 const costumes: Record<(typeof costumeIds)[number], Maker> = {
   // The student's: a red band tied round the brow, above the eyes, its two ends hanging behind.
   "dojo-headband": (part, scene, name) => {
-    // Wider than the head all round: the head's sides bulge a little past its top, and would show through a snug band.
-    part(CreateBox(`${name}-band`, { width: 1.34, height: 0.14, depth: 1.34 }, scene), "#d64545").position.set(0, -0.25, headBack);
+    // Round the head a quarter of the way down it from the top (the head-top anchor is 1.25 up the body).
+    part(bandRound(scene, `${name}-band`, -0.25, headBack, 1.0, 0.14), "#d64545");
     part(CreateBox(`${name}-knot`, { width: 0.18, height: 0.17, depth: 0.1 }, scene), "#b8323a").position.set(0.3, -0.25, headBack - 0.71);
     for (const side of [-1, 1]) {
       const end = part(CreateBox(`${name}-end-${side}`, { width: 0.1, height: 0.36, depth: 0.05 }, scene), "#d64545");
@@ -129,7 +159,7 @@ const costumes: Record<(typeof costumeIds)[number], Maker> = {
   },
   // The table cat's: a card dealer's green eyeshade, a band round the brow with a peak out over the eyes.
   "table-visor": (part, scene, name) => {
-    part(CreateBox(`${name}-band`, { width: 1.34, height: 0.12, depth: 1.34 }, scene), "#2e7d4f").position.set(0, -0.22, headBack);
+    part(bandRound(scene, `${name}-band`, -0.22, headBack, 1.03, 0.12), "#2e7d4f");
     const peak = part(CreateBox(`${name}-peak`, { width: 1.1, height: 0.05, depth: 0.4 }, scene), "#49b872");
     peak.position.set(0, -0.29, headBack + 0.82);
     peak.rotation.x = 0.6;

@@ -6,7 +6,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Cat, loadCatModel, outlineWidth as outline } from "./cat";
 import { modelBytes } from "./testCatModel";
-import { collarIds, hatIds } from "./wearables";
+import { collarIds, hatIds, bodyOutAt } from "./wearables";
 
 // How what a cat wears sits on the model, measured against the model itself (in the body's units: +y up, +z forward),
 // so a hat rests on the head instead of sinking into it or floating, keeps out of the ears, and a collar hugs the body.
@@ -102,9 +102,9 @@ describe("what a cat wears, on the model", () => {
     const body = coat().filter((v) => v.y > low - 0.05 && v.y < high + 0.05);
     expect(body.length).toBeGreaterThan(0);
 
-    // Seen from above the body is an octagon (a cube with its upright edges cut off): the band stands off each of its
-    // eight sides by about the same: more than the outline, which is drawn pulled towards the camera and shows through a
-    // band any nearer, and not much more.
+    // Seen from above the body is a square with its corners well rounded: the band stands off it by about the same
+    // whichever way it is measured (square on, or across a corner): more than the outline, which is drawn pulled towards
+    // the camera and shows through a band any nearer, and not much more.
     for (let k = 0; k < 8; k++) {
       const side = new Vector3(Math.sin((k * Math.PI) / 4), 0, Math.cos((k * Math.PI) / 4));
       const reach = (points: Vector3[]) => Math.max(...points.map((v) => Vector3.Dot(v, side)));
@@ -114,16 +114,45 @@ describe("what a cat wears, on the model", () => {
     }
   });
 
-  it("puts the collar round the upright part of the body, under the mouth, not on the slope below it", () => {
+  it("puts the collar under the mouth, where the body is still near its full width, not where it rounds in to its feet", () => {
     cat.dress({ fur: "Grey", hat: null, collar: "red-collar" });
     const band = worn("collar", "band");
     const mouth = vertices(scene.meshes.filter((mesh) => mesh.name === "fit-mouth.dark"));
-    // Where the body stops narrowing towards its feet: its widest, lowest.
+    const low = Math.min(...band.map((v) => v.y));
     const widest = Math.max(...coat().map((v) => Math.abs(v.x)));
-    const upright = Math.min(...coat().filter((v) => Math.abs(v.x) > widest - 0.001).map((v) => v.y));
+    // How wide the body is at the band's lower edge.
+    const there = Math.max(...coat().filter((v) => Math.abs(v.y - low) < 0.06).map((v) => Math.abs(v.x)));
 
-    expect(Math.min(...band.map((v) => v.y))).toBeGreaterThanOrEqual(upright - 0.01);
+    expect(there).toBeGreaterThan(widest * 0.95);
     expect(Math.max(...band.map((v) => v.y))).toBeLessThanOrEqual(Math.min(...mouth.map((v) => v.y)) + 0.01);
+  });
+
+  // The cat was a cube with bevelled edges: boxy beside everything else in the game. Its body is a soft block now.
+  it("has a body rounded off all over: no flat side reaches its corners, and it is as wide, deep and high as it was", () => {
+    const body = coat().filter((v) => v.y < 1.2);
+    const reach = (way: Vector3) => Math.max(...body.map((v) => Vector3.Dot(v, way.normalizeToNew())));
+
+    // As wide and as deep as the cube was.
+    expect(reach(new Vector3(1, 0, 0))).toBeCloseTo(0.625, 2);
+    expect(reach(new Vector3(0, 0, 1))).toBeCloseTo(0.625, 2);
+    expect(headTop()).toBeCloseTo(1.25, 2);
+    // Across an upright corner the cube reached about 0.83 (0.88 before its bevel): rounded, well under that; and still a
+    // block, further than a ball would (0.625).
+    const corner = reach(new Vector3(1, 0, 1));
+    expect(corner).toBeLessThan(0.78);
+    expect(corner).toBeGreaterThan(0.7);
+  });
+
+  it("follows the body's outline with bodyOutAt, as the model is rounded", () => {
+    const body = coat();
+    for (const [height, turn] of [[0.365, 0], [0.365, Math.PI / 4], [1.0, Math.PI / 2], [1.0, (3 * Math.PI) / 4], [0.625, Math.PI]] as const) {
+      // The coat's own points near that height and that way out from the middle.
+      const way = new Vector3(Math.cos(turn), 0, Math.sin(turn));
+      const near = body.filter((v) => Math.abs(v.y - height) < 0.05);
+      const out = Math.max(...near.map((v) => Vector3.Dot(new Vector3(v.x, 0, v.z), way)));
+      expect(out, `height ${height}, turn ${turn}`).toBeGreaterThan(bodyOutAt(height, turn) - 0.03);
+      expect(out, `height ${height}, turn ${turn}`).toBeLessThan(bodyOutAt(height, turn) + 0.03);
+    }
   });
 
   it.each(collarIds)("hangs the %s's tag or bell in front of its band, at the front", (collar) => {
