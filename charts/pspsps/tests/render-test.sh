@@ -251,6 +251,12 @@ sticky=$(helm template pspsps "$chart" "${route[@]}" --set ingressRoute.sticky=t
 grep -A2 -x '          sticky:' <<< "$sticky" | grep -qx '              name: pspsps-pod' \
   || fail "ingressRoute.sticky=true doesn't add the pspsps-pod cookie"
 
+# The default image is the master tag, no digest: every merge publishes both, so a pinned build would be older than the
+# chart that starts it (renovate.json keeps Renovate off it).
+grep -qx ' *image: ghcr.io/noahsurprenant/pspsps:master' \
+  <<< "$(helm template pspsps "$chart" --show-only templates/deployment.yaml)" \
+  || fail "the server's default image isn't ghcr.io/noahsurprenant/pspsps:master"
+
 if (( failures > 0 )); then
   exit 1
 fi

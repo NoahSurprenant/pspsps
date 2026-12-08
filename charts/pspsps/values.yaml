@@ -20,7 +20,7 @@ cluster:
 image:
   repository: ghcr.io/noahsurprenant/pspsps
   # A tag, or tag@digest to pin it (master@sha256:...).
-  tag: master@sha256:b292aa770b779ca6f6f768d2fc11c4858c6f1519a0bd7b3ba397148905812ea5
+  tag: master
   pullPolicy: IfNotPresent
 
 # The Secret with the server's settings, as environment variable names:
