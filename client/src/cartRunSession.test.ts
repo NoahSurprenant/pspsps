@@ -36,11 +36,11 @@ describe("a sitting at Mine Cart Run", () => {
     expect(till.start).toHaveBeenCalledTimes(1);
   });
 
-  it("counts a long wait as half a second at most, not a leap through the run", () => {
+  it("counts a long wait as one short step, not a leap", () => {
     const session = new CartRunSession(bank(), store(), () => 1);
     session.press("jump");
     session.tick(10);
-    expect(session.run.elapsed).toBeCloseTo(0.5);
+    expect(session.run.elapsed).toBeLessThanOrEqual(0.05);
   });
 
   // Each frame counted as one step of 0.05 s however long it took: at four frames a second the run went at a fifth of

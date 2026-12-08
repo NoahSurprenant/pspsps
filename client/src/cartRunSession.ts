@@ -2,8 +2,8 @@
 // runs. Without a screen or keys: the dialog (cartRunDialog.ts) feeds it keys and time and draws what it holds.
 import { type CartKey, CartRun } from "./cartRun";
 import { keepBest, readBest } from "./cartRunControls";
-import { stepsOf } from "./gameTime";
 import { paysLine } from "./gamePay";
+import { stepsOf } from "./gameTime";
 
 export type SessionState = "ready" | "playing" | "over";
 

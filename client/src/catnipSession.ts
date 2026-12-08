@@ -3,8 +3,8 @@
 import { CatnipHaul, leftmost, rightmost, truckTargets, type Happening } from "./catnip";
 import type { Cue, Sounding } from "./cartRunCues";
 import type { CartBank, Payment, SessionState } from "./cartRunSession";
-import { stepsOf } from "./gameTime";
 import { paysLine } from "./gamePay";
+import { stepsOf } from "./gameTime";
 
 export const bestKey = "pspsps.catnip.best";
 

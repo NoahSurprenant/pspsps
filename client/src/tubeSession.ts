@@ -3,8 +3,8 @@
 import type { Cue } from "./cartRunCues";
 import type { CartBank, Payment, SessionState } from "./cartRunSession";
 import { type Event, swing, TubeRide } from "./tube";
-import { stepsOf } from "./gameTime";
 import { paysLine } from "./gamePay";
+import { stepsOf } from "./gameTime";
 
 export const bestKey = "pspsps.tube.best";
 

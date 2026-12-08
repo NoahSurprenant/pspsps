@@ -20,12 +20,19 @@ describe("stepsOf", () => {
     expect(Math.max(...stepsOf(0.12))).toBeLessThanOrEqual(longestStep + 1e-9);
   });
 
-  it("counts a frame for no more than half a second: a tab left for a minute does not play the round out", () => {
-    expect(sum(stepsOf(60))).toBeCloseTo(longestFrame);
+  it("takes all of the longest frame there is, four a second", () => {
+    expect(sum(stepsOf(longestFrame))).toBeCloseTo(0.25);
   });
 
-  it("takes no step for no time, or time going backwards", () => {
+  // Review of #275: half a second of the round was played on coming back to a hidden tab, with no one at the keys.
+  it("takes a gap (a hidden tab, a stall) as one short step: the round comes back as it was left", () => {
+    expect(stepsOf(0.3)).toEqual([longestStep]);
+    expect(stepsOf(60)).toEqual([longestStep]);
+  });
+
+  it("takes no step for no time, time going backwards, or no number at all", () => {
     expect(stepsOf(0)).toEqual([]);
     expect(stepsOf(-1)).toEqual([]);
+    expect(stepsOf(Number.NaN)).toEqual([]);
   });
 });

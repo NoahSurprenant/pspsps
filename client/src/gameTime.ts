@@ -6,12 +6,19 @@
 /** The longest step a game takes at once, in seconds. */
 export const longestStep = 0.05;
 
-/** The most a single frame counts for, in seconds: a tab hidden for a minute comes back to the round as it was. */
-export const longestFrame = 0.5;
+/**
+ * The longest frame that is a frame, in seconds (four a second). Anything longer is a gap (the tab was hidden, the
+ * browser stalled), not the game being drawn slowly: the player was not there to play through it.
+ */
+export const longestFrame = 0.25;
 
-/** The steps a frame of <seconds> is taken in: each no longer than the longest step, all of the frame up to its most. */
+/**
+ * The steps a frame of <seconds> is taken in: each no longer than the longest step, and all of the frame; after a gap,
+ * one step only, so the round comes back as it was left.
+ */
 export function stepsOf(seconds: number): number[] {
-  const whole = Math.min(Math.max(seconds, 0), longestFrame);
-  const count = Math.ceil(whole / longestStep - 1e-9);
-  return count > 0 ? Array.from({ length: count }, () => whole / count) : [];
+  if (!(seconds > 0)) return [];
+  if (seconds > longestFrame) return [longestStep];
+  const count = Math.ceil(seconds / longestStep - 1e-9);
+  return Array.from({ length: count }, () => seconds / count);
 }

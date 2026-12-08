@@ -26,13 +26,13 @@ describe("the ride's clock", () => {
     expect(session.ride.elapsed - before).toBeCloseTo(1);
   });
 
-  it("counts a frame for half a second at most", () => {
+  it("counts a gap (a hidden tab) as one short step", () => {
     const session = new TubeSession(bank(), store(), () => 1);
     session.act();
     session.pointAt(0);
     const before = session.ride.elapsed;
     session.tick(30);
-    expect(session.ride.elapsed - before).toBeCloseTo(0.5);
+    expect(session.ride.elapsed - before).toBeCloseTo(0.05);
   });
 });
 
