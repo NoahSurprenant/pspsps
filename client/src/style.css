@@ -846,6 +846,28 @@ button:disabled {
   font-size: 1.15rem;
 }
 
+/* The choice of order, above the catalogue's parts: big enough to tap. */
+.catalogue .catalogue-sort-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0.25rem 0;
+}
+
+.catalogue #catalogue-sort {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.6rem;
+  font: inherit;
+  /* Never under 16px: a phone zooms the page in on a smaller field when it takes the focus. */
+  font-size: max(1rem, 16px);
+  color: var(--ink);
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 0.9rem;
+}
+
 .catalogue .shop-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
