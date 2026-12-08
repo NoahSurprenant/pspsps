@@ -49,6 +49,7 @@ const CHECKS: Record<Screen["name"], Checks> = {
   "own-card-rename": { parts: [".sheet"] },
   friends: { parts: [".sheet"] },
   catalogue: { parts: [".sheet"] },
+  "dressing-room": { parts: [".sheet"] },
   // An admin's view of another cat's card, Moderate open: still a sheet that fits (and scrolls).
   "admin-card": { parts: [".sheet"] },
   // The admin page: its own page, which scrolls inside its column.

@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import {
   animation, catEyes, cats, clickCat, emotes, enterWorld, expect, fishFor, goHome, goThroughDoor, hubGuest, newPlayer,
   pixelsNear, pondBlue, roomBarButtons, tapFloor, test, watchErrors, expectRoom, openCatalogue, partyHatPink, portrait, focusByTab,
-  enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, pinchRoom,
+  enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, pinchRoom, portraitShown, tapProp,
 } from "./game";
 
 test("read the square map", async ({ page }) => {
@@ -17,19 +17,37 @@ test("read the square map", async ({ page }) => {
 });
 
 test("play the café piano and try the shop mirror", async ({ page }) => {
-  await enterWorld(page, "Tabby");
-  const use = async (kind: string) => {
-    const prop = await page.evaluate(wanted => window.pspsps?.room()?.snapshot.props?.find(p => p.kind === wanted), kind);
-    if (!prop) throw new Error(`missing ${kind}`);
-    await tapFloor(page, prop.x, prop.z);
-  };
+  const me = await enterWorld(page, "Tabby");
   await goThroughDoor(page, "cafe", "Cat Café");
-  await use("piano");
+  await tapProp(page, "piano");
   await expect(page.locator("#toast")).toContainText("café waltz");
   await goThroughDoor(page, "town-square", "Town Square");
   await goThroughDoor(page, "shop", "Cat Shop");
-  await use("mirror");
-  await expect(page.getByRole("dialog")).toBeVisible();
+  // The mirror is the dressing room: a new guest (no coins) tries a crown and a collar on, pictured on its own cat, and
+  // is told what they cost; nothing can be bought yet.
+  await tapProp(page, "mirror");
+  const mirror = page.getByRole("dialog", { name: "Dressing room" });
+  await expect(mirror).toBeVisible();
+  await expect(mirror.getByRole("heading", { name: "Dressing room" })).toBeFocused();
+  await expect(mirror.getByText("This is what your cat has on.")).toBeVisible();
+  await expect(mirror.getByRole("button", { name: /outfit/ })).toHaveCount(0);
+  await mirror.getByLabel("Hat").selectOption("crown");
+  // The choice keeps the focus when the mirror is drawn again, so the arrow keys go on through the hats.
+  await expect(mirror.getByLabel("Hat")).toBeFocused();
+  await expect(mirror.getByLabel("Hat")).toHaveValue("crown");
+  await expect(mirror.getByRole("img", { name: /cat wearing a crown$/ })).toBeVisible();
+  await expect(mirror.getByText("To buy: Crown 🪙 1000. You need 🪙 1000 more.")).toBeVisible();
+  await mirror.getByLabel("Collar").selectOption("red-collar");
+  await expect(mirror.getByRole("img", { name: /cat wearing a crown and a red collar$/ })).toBeVisible();
+  await expect(mirror.getByText("To buy: Crown 🪙 1000 and Red collar 🪙 20. 🪙 1020 in all. You need 🪙 1020 more.")).toBeVisible();
+  await expect(mirror.getByRole("button", { name: "Buy and wear this outfit for 1020 coins" })).toBeDisabled();
+  await portraitShown(page);
+  // Nothing was put on: the cat in the room wears what it did.
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate((id) => window.pspsps?.room()?.cats.get(id)?.hat, me)).toBeNull();
+  // Opened again, it starts from what the cat has on, not the last outfit tried.
+  await tapProp(page, "mirror");
+  await expect(mirror.getByLabel("Hat")).toHaveValue("");
   await page.keyboard.press("Escape");
   await goThroughDoor(page, "town-square", "Town Square");
 });
@@ -748,6 +766,57 @@ test("a cat buys a party hat at the shop's catalogue, wears it from its own card
   } finally {
     await felix.close();
   }
+});
+
+test("a cat tries an outfit on at the shop's mirror, buys what it hasn't and wears it all at once", async ({ page: tom, baseURL }) => {
+  // The fishing is real (3-9 s a bite), from the hub: about two catches, rarely more than six.
+  test.setTimeout(180_000);
+  const base = baseURL ?? "http://localhost:8080";
+  const fisher = await hubGuest(base);
+  let coins: number;
+  try {
+    coins = await fishFor(fisher.hub, "siamese", 30);
+  } finally {
+    await fisher.hub.stop();
+  }
+  const split = fisher.cookie.indexOf("=");
+  await tom.context().addCookies([{ name: fisher.cookie.slice(0, split), value: fisher.cookie.slice(split + 1), url: base }]);
+  await tom.goto("/");
+  await tom.getByRole("button", { name: /^Siamese · / }).click();
+  await expectRoom(tom, "Town Square");
+  await goThroughDoor(tom, "shop", "Cat Shop");
+  await tapProp(tom, "mirror");
+  const mirror = tom.getByRole("dialog", { name: "Dressing room" });
+  await expect(mirror.getByText(`You have 🪙 ${coins}`)).toBeVisible();
+
+  // A party hat (to buy) and another plain fur (every cat's own): only the hat is paid for.
+  const furNow = await mirror.getByLabel("Fur").inputValue();
+  const fur = furNow === "fur-black" ? "White" : "Black";
+  await mirror.getByLabel("Hat").selectOption("party-hat");
+  await mirror.getByLabel("Fur").selectOption(`fur-${fur.toLowerCase()}`);
+  await expect(mirror.getByText("To buy: Party hat 🪙 30.")).toBeVisible();
+  await expect(mirror.getByRole("img", { name: new RegExp(`: a ${fur.toLowerCase()} cat wearing a party hat$`) })).toBeVisible();
+  await expect.poll(async () => pixelsNear(await portrait(tom), partyHatPink, 1)).toBeGreaterThan(40);
+  // Tried on only: the cat in the room is as it was.
+  expect(await tom.evaluate((id) => window.pspsps?.room()?.cats.get(id)?.hat, fisher.id)).toBeNull();
+
+  await mirror.getByRole("button", { name: "Buy and wear this outfit for 30 coins" }).click();
+  await expect(tom.locator("#toast")).toContainText("You bought the Party hat. Your cat has the outfit on.");
+  await expect(mirror.getByText("This is what your cat has on.")).toBeVisible();
+  await expect(mirror.getByText(`You have 🪙 ${coins - 30}`)).toBeVisible();
+  // Bought, the hat is among the player's own now.
+  await expect(mirror.getByLabel("Hat").locator("optgroup[label=Yours] option")).toHaveText(["Party hat"]);
+  await expect.poll(() => tom.evaluate((id) => window.pspsps?.wearing(id)?.hat, fisher.id)).toBe("party-hat");
+  await expect.poll(() => tom.evaluate((id) => window.pspsps?.wearing(id)?.fur, fisher.id)).toBe(fur);
+
+  // What is the player's is put on, or taken off, for nothing.
+  await mirror.getByLabel("Hat").selectOption("");
+  await expect(mirror.getByText("All of this is yours.")).toBeVisible();
+  await mirror.getByRole("button", { name: "Wear this outfit" }).click();
+  await expect(mirror.getByText("This is what your cat has on.")).toBeVisible();
+  await expect.poll(() => tom.evaluate((id) => window.pspsps?.room()?.cats.get(id)?.hat, fisher.id)).toBeNull();
+  await mirror.getByRole("button", { name: "Close" }).click();
+  await expect(tom.locator("#coins")).toHaveText(`🪙 ${coins - 30}`);
 });
 
 // Buying is the shop's: the server refuses a purchase from anywhere else, whatever a browser asks.

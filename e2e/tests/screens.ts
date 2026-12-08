@@ -16,7 +16,7 @@ export interface Size {
 
 export interface Screen {
   name:
-    | "sign-in" | "worlds" | "town-square" | "cafe" | "shop-room" | "player-card" | "own-card" | "own-card-rename" | "friends" | "catalogue"
+    | "sign-in" | "worlds" | "town-square" | "cafe" | "shop-room" | "player-card" | "own-card" | "own-card-rename" | "friends" | "catalogue" | "dressing-room"
     | "home" | "decorating" | "report" | "admin-card" | "admin-page" | "world-map";
   /** Opens the screen in a fresh page; returns once it is ready, with what to close after (other players), if any. */
   open(page: Page): Promise<(() => Promise<void>) | void>;
@@ -162,6 +162,24 @@ export const SCREENS: Screen[] = [
         await page.screenshot({ path: "screenshots/catalogue-furniture.png" });
         await catalogue.evaluate((dialog) => dialog.scrollTo(0, 0));
       }
+    },
+  },
+  {
+    // The shop's mirror, for a new guest trying on a top hat and a collar: the cat pictured in them, what they cost, and
+    // (with no coins yet) a button that waits.
+    name: "dressing-room",
+    open: async (page) => {
+      await enterWorld(page, "Calico");
+      await goThroughDoor(page, "shop", "Cat Shop");
+      // By its button for the keyboard: on a narrow upright screen the mirror's spot on the floor is off the side.
+      await page.getByRole("button", { name: "Try on an outfit" }).focus();
+      await page.keyboard.press("Enter");
+      const mirror = page.getByRole("dialog", { name: "Dressing room" });
+      await mirror.getByLabel("Hat").selectOption("top-hat");
+      await mirror.getByLabel("Collar").selectOption("bell-collar");
+      await expect(mirror.getByRole("img", { name: /cat wearing a top hat and a bell collar$/ })).toBeVisible();
+      await expect(mirror.getByRole("button", { name: "Buy and wear this outfit for 330 coins" })).toBeDisabled();
+      await portraitShown(page);
     },
   },
   {

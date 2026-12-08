@@ -463,6 +463,13 @@ export async function tapFloor(page: Page, x: number, z: number): Promise<void> 
   }
 }
 
+/** Taps (or clicks) the floor where the room's first prop of <kind> stands, as a player after what it does would. */
+export async function tapProp(page: Page, kind: string): Promise<void> {
+  const prop = await page.evaluate((wanted) => window.pspsps?.room()?.snapshot.props?.find((p) => p.kind === wanted), kind);
+  if (!prop) throw new Error(`no ${kind} in the room`);
+  await tapFloor(page, prop.x, prop.z);
+}
+
 /** Where the shop's catalogue stand is drawn, in page pixels, or why it can't be tapped there. */
 export async function catalogueStand(page: Page): Promise<{ x: number; y: number } | string> {
   const stand = await page.evaluate(() => window.pspsps?.room()?.snapshot.props?.find((p) => p.kind === "catalogue-stand"));
