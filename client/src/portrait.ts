@@ -1,4 +1,5 @@
-// Pictures of cats for their player cards: the room's cat model, dressed, facing the viewer, drawn once off screen into
+// Pictures of cats for their player cards (the room's cat model, dressed, facing the viewer) and of furniture for the
+// catalogue (a piece built from its design, seen from the front and a little to one side), drawn once off screen into
 // an image. Nothing is downloaded (the model's bytes are the room's), and nothing keeps drawing: a picture is a still,
 // taken once per outfit and kept, in a scene of its own on the room's engine that is gone as soon as it is taken.
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
@@ -10,18 +11,19 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type Outfit } from "./cat";
+import { buildParts, designSize, propParts } from "./props";
 
 /** How many pixels a side a picture is (shown at half that on the card: sharp on a phone's screen). */
 export const pictureSize = 320;
 
 /** How many pictures are kept, the ones used last: a card opened again shows at once. */
-const kept = 24;
+export const picturesKept = 48;
 
 /**
- * What takes the picture: draws <scene> (with <sitter> in it, dressed) through <camera> into a square <size> pixels a side,
- * as an image's URL.
+ * What takes the picture: draws <scene> (with <sitter> in it, dressed, when it is of a cat) through <camera> into a
+ * square <size> pixels a side, as an image's URL.
  */
-export type Snap = (scene: Scene, camera: ArcRotateCamera, size: number, sitter: Cat) => Promise<string>;
+export type Snap = (scene: Scene, camera: ArcRotateCamera, size: number, sitter?: Cat) => Promise<string>;
 
 /** An outfit as a key: the same outfit, the same picture. */
 export function outfitKey(outfit: Outfit): string {
@@ -41,14 +43,7 @@ export class Portraits {
 
   /** The picture of a cat in <outfit>, if it has been taken: kept as the one used last. */
   cached(outfit: Outfit): string | undefined {
-    const key = outfitKey(outfit);
-    const url = this.taken.get(key);
-    if (url !== undefined) {
-      // Last in the map, which drops its first (the one unused longest) when it is full.
-      this.taken.delete(key);
-      this.taken.set(key, url);
-    }
-    return url;
+    return this.recall(outfitKey(outfit));
   }
 
   /** A picture of a cat dressed in <outfit>, facing the viewer: the one taken already, or taken now (one at a time). */
@@ -61,6 +56,68 @@ export class Portraits {
     // A picture that couldn't be taken doesn't stop the next.
     this.queue = next.catch(() => undefined);
     return next;
+  }
+
+  /**
+   * A picture of the piece of furniture <kind>, from its design: the one taken already, or taken now (one at a time,
+   * in turn with the cats'). Fails for a kind that has no design.
+   */
+  furniture(kind: string): Promise<string> {
+    const key = `furniture/${kind}`;
+    const already = this.recall(key);
+    if (already) {
+      return Promise.resolve(already);
+    }
+    const next = this.queue.then(() => this.recall(key) ?? this.takeFurniture(kind, key));
+    this.queue = next.catch(() => undefined);
+    return next;
+  }
+
+  /** The picture kept under <key>, now the one used last (last in the map, which drops its first when it is full). */
+  private recall(key: string): string | undefined {
+    const url = this.taken.get(key);
+    if (url !== undefined) {
+      this.taken.delete(key);
+      this.taken.set(key, url);
+    }
+    return url;
+  }
+
+  private keep(key: string, url: string): void {
+    this.taken.set(key, url);
+    if (this.taken.size > picturesKept) {
+      const oldest = this.taken.keys().next().value;
+      if (oldest !== undefined) {
+        this.taken.delete(oldest);
+      }
+    }
+  }
+
+  private async takeFurniture(kind: string, key: string): Promise<string> {
+    const size = designSize(kind);
+    if (size === undefined) {
+      throw new Error(`There is no design to picture ${kind} from`);
+    }
+    const scene = new Scene(this.engine, { virtual: true });
+    scene.detachControl();
+    try {
+      scene.clearColor = new Color4(0, 0, 0, 0);
+      const piece = buildParts(scene, "furniture", propParts({ kind, x: 0, z: 0, radius: size, facing: 0 }));
+      if (!piece) {
+        throw new Error(`The design of ${kind} has nothing to draw`);
+      }
+      // On its middle, from the front and a little to one side and above, back far enough to hold all of it.
+      piece.refreshBoundingInfo();
+      const { center, radius } = piece.getBoundingInfo().boundingSphere;
+      const camera = new ArcRotateCamera("furniture", -Math.PI / 2 - 0.5, 1.15, 1, center.clone(), scene);
+      camera.fov = 0.62;
+      camera.radius = (radius / Math.sin(camera.fov / 2)) * 1.05;
+      const url = await this.snap(scene, camera, pictureSize);
+      this.keep(key, url);
+      return url;
+    } finally {
+      scene.dispose();
+    }
   }
 
   private async take(outfit: Outfit): Promise<string> {
@@ -80,13 +137,7 @@ export class Portraits {
       const cat = new Cat(scene, model, root, "sitter", outfit.fur);
       cat.dress(outfit);
       const url = await this.snap(scene, camera, pictureSize, cat);
-      this.taken.set(outfitKey(outfit), url);
-      if (this.taken.size > kept) {
-        const oldest = this.taken.keys().next().value;
-        if (oldest !== undefined) {
-          this.taken.delete(oldest);
-        }
-      }
+      this.keep(outfitKey(outfit), url);
       return url;
     } finally {
       scene.dispose();

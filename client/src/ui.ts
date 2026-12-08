@@ -678,7 +678,7 @@ export class Overlay {
   showCatalogue(shop: Shop, act: (action: ShopAction, itemId: string) => void, picture?: (item: ShopItem) => CatPicture | undefined): void {
     this.openDialog({ kind: "catalogue" }, "catalogue",
       openingHeading("Catalogue"),
-      el("p", { className: "catalogue-blurb", text: "Hats, collars, furs and things for your home. Each picture is your cat with it on." }),
+      el("p", { className: "catalogue-blurb", text: "Hats, collars, furs and things for your home. Each thing to wear is pictured on your own cat." }),
       el("p", { className: "purse", text: `You have ${coinText(shop.coins)}` }),
       ...sectionsOf(catalogueSections(shop), act, picture),
     );
@@ -983,7 +983,7 @@ function portrait(picture: CatPicture, className = "portrait", size = 160): HTML
     } else {
       src?.then((url) => {
         image.src = url;
-      }).catch((error: unknown) => console.warn("A cat's picture couldn't be taken", error));
+      }).catch((error: unknown) => console.warn("A picture couldn't be taken", error));
     }
   };
   const { src } = picture;

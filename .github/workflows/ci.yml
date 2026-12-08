@@ -397,6 +397,15 @@ jobs:
           archive: false
           retention-days: 30
           overwrite: true
+      # The catalogue scrolled to its furniture, each piece pictured (e2e/tests/screens.ts): one picture, not a sheet.
+      - name: Upload the catalogue furniture picture
+        if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: e2e/screenshots/catalogue-furniture.png
+          archive: false
+          retention-days: 30
+          overwrite: true
       - name: Upload the home screenshots
         if: ${{ !cancelled() && steps.sheets.outcome == 'success' }}
         uses: actions/upload-artifact@v7
