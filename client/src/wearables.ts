@@ -20,10 +20,11 @@ const ink = "#2a2230";
 const gold = "#f2c230";
 
 /**
- * The shapes, in the cat model's units (before the cat's scale). The cat is a cube 1.25 a side with its edges bevelled:
- * its head's top is flat, and the ears stand up from its front corners (from about 0.2 either side of the middle, and
- * 0.19 in front of the head-top anchor). A hat is modelled with its brim at y = 0, on the head-top anchor, and kept
- * behind the ears; a collar goes round the body (centred 0.63 behind the neck anchor), its tag at the origin.
+ * The shapes, in the cat model's units (before the cat's scale). The cat is a soft block 1.25 across, deep and high (a
+ * cube rounded off): the top of its head is flat in the middle, and the ears stand up towards its front corners (from
+ * about 0.18 either side of the middle, and 0.14 in front of the head-top anchor). A hat is modelled with its brim at
+ * y = 0, on the head-top anchor, and kept behind the ears; a collar goes round the body (centred 0.63 behind the neck
+ * anchor), its tag at the origin.
  * wearables.fit.test.ts measures them against the model.
  */
 type Maker = (part: (mesh: Mesh, colour: string) => Mesh, scene: Scene, name: string) => void;
@@ -125,11 +126,11 @@ function collar(colour: string, bell: boolean): Maker {
     // Round the body at the neck anchor's height (0.365 up it), whose middle is 0.63 behind the anchor.
     part(bandRound(scene, `${name}-band`, 0, -0.63, 0.365, collarHeight), colour);
     if (bell) {
-      part(CreateSphere(`${name}-bell`, { diameter: 0.2, segments: 4 }, scene), gold).position.set(0, -0.08, 0.16);
+      part(CreateSphere(`${name}-bell`, { diameter: 0.2, segments: 4 }, scene), gold).position.set(0, -0.08, 0.18);
     } else {
       const tag = part(CreateCylinder(`${name}-tag`, { height: 0.03, diameter: 0.14, tessellation: 8 }, scene), "#d9dde3");
       tag.rotation.x = Math.PI / 2;
-      tag.position.set(0, -0.08, 0.11);
+      tag.position.set(0, -0.08, 0.14);
     }
   };
 }

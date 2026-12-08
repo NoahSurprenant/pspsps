@@ -6,6 +6,7 @@
 // - Drops the colour-map texture, UVs and tangents (the game draws flat colours) and splits every part into one mesh
 //   per colour, named "<part>.<colour>" (coat, accent, eyes, pupils, dark), so the game can paint each cat's fur on
 //   them.
+// - Rounds the cube of the body off into a soft block, the ears and the face carried with its surface.
 // - Keeps the idle and walk clips, and adds sit, sleep, wave and meow, keyed on the same nodes.
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -121,6 +122,15 @@ function roundedOff(point) {
   const q = point.map((value, k) => (value - bodyCentre[k]) / bodyHalf);
   const ball = q.reduce((sum, value) => sum + Math.abs(value) ** roundness, 0) ** (1 / roundness);
   return ball > 0 ? q.map((value, k) => (value / ball) * bodyHalf + bodyCentre[k]) : point;
+}
+
+/** How far the spot of the cube's own surface straight out from the middle through <point> moves when it is rounded off. */
+function moveOfCubeAt(point) {
+  const q = point.map((value, k) => (value - bodyCentre[k]) / bodyHalf);
+  const cube = Math.max(...q.map(Math.abs));
+  const on = q.map((value) => (value / cube) * bodyHalf);
+  const to = roundedOff(on.map((value, k) => value + bodyCentre[k]));
+  return on.map((value, k) => to[k] - value - bodyCentre[k]);
 }
 
 /** Each point's group: the points its triangles join it to, however far. */
@@ -259,11 +269,22 @@ function carryPiece(points, members, inBody, offset, role) {
   if (side !== 0 && !ear) {
     throw new Error("an ear's inside came before the ear");
   }
-  const move = ear ? ear.move : moveOfShellAt(middle);
-  // Grown from its foot, in the body's own space.
-  const grown = (moved, k) => (ear ? ear.foot[k] - offset[k] + (moved + offset[k] - ear.foot[k]) * earGrowth[k] : moved);
+  if (!ear) {
+    // A piece of the face lies flat on the front of the head: each of its points goes as the spot of the cube's face
+    // behind it goes, so the piece bends round the head, as far off it all over as it was.
+    for (const i of members) {
+      const move = moveOfCubeAt(inBody(i));
+      for (let k = 0; k < 3; k++) points[i * 3 + k] += move[k];
+    }
+    return;
+  }
+  // An ear keeps its shape: moved whole, then grown from its foot (in the body's own space). (Set any lower, to meet the
+  // head where it falls away under the ear's outer corner, its inside would be lost in the head.)
   for (const i of members) {
-    for (let k = 0; k < 3; k++) points[i * 3 + k] = grown(points[i * 3 + k] + move[k], k);
+    for (let k = 0; k < 3; k++) {
+      const moved = points[i * 3 + k] + ear.move[k] + offset[k];
+      points[i * 3 + k] = ear.foot[k] + (moved - ear.foot[k]) * earGrowth[k] - offset[k];
+    }
   }
 }
 
