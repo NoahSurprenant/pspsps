@@ -17,7 +17,7 @@ export const longestFrame = 0.25;
  * one step only, so the round comes back as it was left.
  */
 export function stepsOf(seconds: number): number[] {
-  if (!(seconds > 0)) return [];
+  if (Number.isNaN(seconds) || seconds <= 0) return [];
   if (seconds > longestFrame) return [longestStep];
   const count = Math.ceil(seconds / longestStep - 1e-9);
   return Array.from({ length: count }, () => seconds / count);
