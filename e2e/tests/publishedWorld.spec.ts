@@ -513,8 +513,11 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
     await expect(status).not.toContainText("Press space to start", { timeout: 1000 });
   }).toPass({ timeout: 30_000 });
   await expect(canvas).toBeVisible();
-  // Pictured a moment into the ride; then a flip. With no leaning, the carts are all gone by the third bend.
-  await page.waitForTimeout(1200);
+  // A flip at once, while the track is straight: the ride runs on the clock, and the first bend does not wait for the
+  // pictures. Then pictured a moment into the ride. With no leaning, the carts are all gone by the third bend.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(1300);
   const stage = dialog.locator(".cart-run-stage");
   await stage.screenshot({ path: "screenshots/cart-run.png" });
   // Held up leans forward, held down leans back.
@@ -524,8 +527,6 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
     await stage.screenshot({ path: `screenshots/cart-run-${name}.png` });
     await page.keyboard.up(key);
   }
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Space");
   // The first bend is not leaned into: the cat is thrown out.
   await expect(dialog.locator(".cart-run-flash")).toHaveText("You fell out!", { timeout: 20_000 });
   await page.waitForTimeout(350);
