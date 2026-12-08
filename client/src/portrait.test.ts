@@ -105,3 +105,20 @@ describe("pictures of furniture", () => {
     await expect(showroom().portraits.furniture("no-such-thing")).rejects.toThrow("no-such-thing");
   });
 });
+
+describe("a picture of furniture that can't be taken", () => {
+  const sofa = { kind: "sofa", size: 1, parts: [{ shape: "box" as const, width: 1.6, height: 0.8, depth: 0.7, at: [0, 0.4, 0] as [number, number, number], colour: "#aa5533" }] };
+
+  it("is refused for a design with nothing to draw, and does not hold up the pictures after it", async () => {
+    setPropDesigns([sofa, { kind: "air", size: 1, parts: [] }]);
+    const portraits = new Portraits(new NullEngine(), (scene) => loadCatModel(scene, modelBytes()), () => Promise.resolve("a picture"));
+
+    const [empty, unknown, after, cat] = await Promise.allSettled([
+      portraits.furniture("air"), portraits.furniture("no-such-thing"), portraits.furniture("sofa"),
+      portraits.picture({ fur: "Grey", hat: null, collar: null }),
+    ]);
+
+    expect([empty.status, unknown.status]).toEqual(["rejected", "rejected"]);
+    expect([after, cat]).toEqual([{ status: "fulfilled", value: "a picture" }, { status: "fulfilled", value: "a picture" }]);
+  });
+});

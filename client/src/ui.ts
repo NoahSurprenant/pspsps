@@ -983,7 +983,7 @@ function portrait(picture: CatPicture, className = "portrait", size = 160): HTML
     } else {
       src?.then((url) => {
         image.src = url;
-      }).catch((error: unknown) => console.warn("A cat's picture couldn't be taken", error));
+      }).catch((error: unknown) => console.warn("A picture couldn't be taken", error));
     }
   };
   const { src } = picture;

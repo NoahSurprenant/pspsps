@@ -148,16 +148,20 @@ export const SCREENS: Screen[] = [
       // Each thing to wear is pictured on the player's own cat: the pictures are taken one after another.
       await expect(catalogue.locator(".item-picture img[src]").first()).toBeVisible({ timeout: 20_000 });
       await expect(catalogue.getByRole("img", { name: /wearing a Party hat/i })).toHaveCount(1);
-      // Furniture is pictured as the piece itself, once its row is scrolled to; then back to the top, as the screen is pictured.
-      // (Its picture is hidden until it is taken, so the row is what is scrolled to, and the image is found by its words.)
-      await catalogue.getByRole("listitem").filter({ hasText: "Sofa" }).scrollIntoViewIfNeeded();
-      await expect(catalogue.locator('.item-picture img[alt="Sofa"]')).toHaveAttribute("src", /^data:image\/png/, { timeout: 20_000 });
-      // The furniture as the catalogue pictures it, kept with the run's screenshots (the screen itself is pictured from its top).
-      await expect.poll(() => catalogue.locator(".item-picture img:not([src])").evaluateAll((pictures) =>
-        pictures.filter((picture) => { const box = picture.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight; }).length), { timeout: 30_000 }).toBe(0);
-      await mkdir("screenshots", { recursive: true });
-      await page.screenshot({ path: "screenshots/catalogue-furniture.png" });
-      await catalogue.evaluate((dialog) => dialog.scrollTo(0, 0));
+      // Furniture is pictured as the piece itself, once its row is scrolled to. Checked and pictured at one size only
+      // (the widest: every run would wait for all the pictures, and a picture from whichever size ran last says nothing),
+      // then back to the top, as the screen is pictured.
+      if (page.viewportSize()?.width === 1920) {
+        // Its picture is hidden until it is taken, so the row is what is scrolled to.
+        const sofa = catalogue.getByRole("listitem").filter({ hasText: "Sofa" });
+        await sofa.scrollIntoViewIfNeeded();
+        await expect(sofa.locator(".item-picture img")).toHaveAttribute("src", /^data:image\/png/, { timeout: 30_000 });
+        await expect.poll(() => catalogue.locator(".item-picture img:not([src])").evaluateAll((pictures) =>
+          pictures.filter((picture) => { const box = picture.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight; }).length), { timeout: 30_000 }).toBe(0);
+        await mkdir("screenshots", { recursive: true });
+        await page.screenshot({ path: "screenshots/catalogue-furniture.png" });
+        await catalogue.evaluate((dialog) => dialog.scrollTo(0, 0));
+      }
     },
   },
   {

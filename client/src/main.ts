@@ -1350,8 +1350,9 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
     const name = me?.displayName ?? "Your cat";
     overlay.showCatalogue(shop, act, (item) => {
       if (item.kind === "Furniture") {
-        // The piece itself, drawn from its design.
-        return { description: item.name, src: () => scene?.portraits.furniture(item.id) };
+        // The piece itself, drawn from its design. Its name is written beside it: the picture says nothing more to a
+        // screen reader, which would only hear the name twice.
+        return { description: "", src: () => scene?.portraits.furniture(item.id) };
       }
       const outfit = tryOn(shop, item);
       if (!outfit) return undefined;
