@@ -3,6 +3,7 @@
 // the panel (cartRunDialog.ts) draw it.
 import { type CartRun, type Doing, type Fall, heldLimit, recoverTime, type TrickName } from "./cartRun";
 import type { CartRunSession } from "./cartRunSession";
+import { paysLine } from "./gamePay";
 
 export const trickNames: Readonly<Record<TrickName, string>> = {
   jump: "Jump", spin: "Spin", leap: "Leap", slam: "Slam", surfJump: "Surf jump", flip: "Flip", handstand: "Handstand",
@@ -162,7 +163,7 @@ function flashOf(run: CartRun): string {
 
 function bannerOf(session: CartRunSession): string[] {
   if (session.state === "playing") return [];
-  if (session.state === "ready") return ["Mine Cart Run", "Lean into each bend. Do tricks between.", "Press space or tap to start"];
+  if (session.state === "ready") return ["Mine Cart Run", "Lean into each bend. Do tricks between.", paysLine("cartRun"), "Press space or tap to start"];
   const run = session.run;
   const best = session.newBest ? "(new best)" : `Best ${session.best}`;
   return [run.finished ? "Ride finished!" : "Out of carts", `Score ${run.score}   ${best}`, session.paymentWords, "Space or tap to go back to the mine"];

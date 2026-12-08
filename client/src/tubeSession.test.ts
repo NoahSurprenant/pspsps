@@ -15,6 +15,27 @@ function wait(session: TubeSession, seconds: number): void {
   for (let t = 0; t < seconds - 1e-9; t += 0.02) session.tick(0.02);
 }
 
+describe("the ride's clock", () => {
+  // Each frame counted as one step of 0.05 s however long it took: at a low frame rate the tow barely moved.
+  it("runs on the clock, not on frames: four slow frames in a second are a second of the ride", () => {
+    const session = new TubeSession(bank(), store(), () => 1);
+    session.act();
+    session.pointAt(0);
+    const before = session.ride.elapsed;
+    for (let frame = 0; frame < 4; frame++) session.tick(0.25);
+    expect(session.ride.elapsed - before).toBeCloseTo(1);
+  });
+
+  it("counts a frame for half a second at most", () => {
+    const session = new TubeSession(bank(), store(), () => 1);
+    session.act();
+    session.pointAt(0);
+    const before = session.ride.elapsed;
+    session.tick(30);
+    expect(session.ride.elapsed - before).toBeCloseTo(0.5);
+  });
+});
+
 async function playOut(session: TubeSession): Promise<void> {
   for (let t = 0; t < 20000 && session.state === "playing"; t++) session.tick(0.02);
   await new Promise((done) => setTimeout(done, 0));

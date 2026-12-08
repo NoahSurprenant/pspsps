@@ -4,10 +4,11 @@ import type { Cue } from "./cartRunCues";
 import type { CartBank, Payment, SessionState } from "./cartRunSession";
 import { type Ingredient, isSauce, mistakeLimit, names, PizzaShift, pizzasToWin, type Event } from "./pizza";
 import { dropWithin, pizzaRadius, pizzaSpot, type Spot } from "./pizzaSpots";
+import { stepsOf } from "./gameTime";
+import { paysLine } from "./gamePay";
 
 export const bestKey = "pspsps.pizza.best";
 
-const longestStep = 0.05;
 const resultShownFor = 1.2;
 
 export interface Hud {
@@ -100,10 +101,12 @@ export class PizzaSession {
   tick(seconds: number): void {
     if (this.state === "over") this.overFor += seconds;
     if (this.state !== "playing") return;
-    const step = Math.min(seconds, longestStep);
-    if (this.held && isSauce(this.held.kind) && this.overPizza) this.shift.pour(this.held.kind, step);
-    this.shift.step(step);
-    this.hear();
+    for (const step of stepsOf(seconds)) {
+      if (this.held && isSauce(this.held.kind) && this.overPizza) this.shift.pour(this.held.kind, step);
+      this.shift.step(step);
+      this.hear();
+      if (this.shift.over) break;
+    }
     if (this.shift.over) this.end();
   }
 
@@ -134,7 +137,7 @@ export class PizzaSession {
   }
 
   get announcement(): string {
-    if (this.state === "ready") return "Pizza Rush. Press space to start. Keys 1 to 7 add the ingredients.";
+    if (this.state === "ready") return `Pizza Rush. Press space to start. Keys 1 to 7 add the ingredients. ${paysLine("pizza")}.`;
     if (this.state === "playing") {
       return `${this.hud.flash} Order: ${this.shift.order.name}.`.trim();
     }
@@ -165,7 +168,7 @@ export class PizzaSession {
   private banner(): string[] {
     if (this.state === "playing") return [];
     if (this.state === "ready") {
-      return ["Pizza Rush", "Make each pizza as the order says before it leaves the belt.", "Drag ingredients onto it. Hold sauce over it to pour.", "Click or press space to start"];
+      return ["Pizza Rush", "Make each pizza as the order says before it leaves the belt.", "Drag ingredients onto it. Hold sauce over it to pour.", paysLine("pizza"), "Click or press space to start"];
     }
     const best = this.newBest ? "(new best)" : `Best ${this.best}`;
     return [this.shift.won ? "Forty pizzas!" : "Five mistakes", `Score ${this.shift.score}   ${best}`, this.paymentWords, "Click or press space to go back"];
