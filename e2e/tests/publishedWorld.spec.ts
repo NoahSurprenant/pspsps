@@ -416,7 +416,8 @@ test("the Soccer Pitch's ball is drawn on the pitch, and a cat that walks it int
     // East through the ball by the keyboard, until the cat is past it. Not by a tap: near the east net the spot beyond
     // the ball is on the goal itself, and a tap on a thing sends the cat to stand beside it, which may be short of the
     // ball.
-    await page.waitForTimeout(600);
+    // Once it is drawn standing west of the ball, on the middle line: a key steps from where the cat is drawn.
+    await page.waitForTimeout(1500);
     await page.keyboard.down("d");
     try {
       await expect.poll(async () => (await cat()).x, { message: "the cat walks on past the ball", timeout: 15_000 }).toBeGreaterThan(at.x + 0.4);
