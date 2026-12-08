@@ -74,8 +74,9 @@ const longestEdge = 0.17;
 let shellBefore;
 let shellAfter;
 // The ears: rounded off, the body stands higher at its corners than the bevelled cube did, and the ears on them stood
-// that much less proud. Each grows from its foot by this much (across, up, along) to stand as proud as it did.
-const earGrowth = [1.15, 1.4, 1.15];
+// that much less proud. Each grows from its foot by this much (across, up, along) to stand as proud as it did: taller
+// only, as the hats on the head are fitted between the ears as they are.
+const earGrowth = [1, 1.4, 1];
 // How each ear (the left one at x > 0) was moved and where its foot is, for its inside (another colour) to follow.
 const ears = new Map();
 

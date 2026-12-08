@@ -91,6 +91,8 @@ export function bodyOutAt(height: number, turn: number): number {
 
 // A band stands this far off the coat: clear of its outline (0.033, drawn pulled towards the camera, so it shows through
 // anything nearer), and by little more, so the band hugs the cat all round.
+/** How far behind its modelled place a hat sits, to stay clear of the ears. */
+const hatBack = -0.07;
 const bandClear = 0.05;
 const bandThick = 0.06;
 const collarHeight = 0.1;
@@ -183,6 +185,11 @@ export function makeWearable(scene: Scene, id: string, name: string, parent: Tra
   }
   const root = new TransformNode(name, scene);
   root.parent = parent;
+  if (id in hats) {
+    // A hat sits a little behind where it was modelled: the ears are broader at the foot on the rounded head, and the
+    // hats were fitted close behind them.
+    root.position.z = hatBack;
+  }
   // Its materials go with it, however it goes: taken off, or with the cat (a node disposes its children, not their
   // materials).
   const materials: StandardMaterial[] = [];
