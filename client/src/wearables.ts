@@ -116,21 +116,21 @@ export const costumeIds = ["dojo-headband", "dojo-straw-hat"] as const;
 const headBack = -0.1;
 
 const costumes: Record<(typeof costumeIds)[number], Maker> = {
-  // The student's: a red band tied round the brow, its two ends hanging behind.
+  // The student's: a red band tied round the brow, above the eyes, its two ends hanging behind.
   "dojo-headband": (part, scene, name) => {
-    part(CreateBox(`${name}-band`, { width: 1.31, height: 0.14, depth: 1.31 }, scene), "#d64545").position.set(0, -0.2, headBack);
-    part(CreateBox(`${name}-knot`, { width: 0.16, height: 0.16, depth: 0.1 }, scene), "#b8323a").position.set(0, -0.2, headBack - 0.7);
+    // Wider than the head all round: the head's sides bulge a little past its top, and would show through a snug band.
+    part(CreateBox(`${name}-band`, { width: 1.34, height: 0.14, depth: 1.34 }, scene), "#d64545").position.set(0, -0.25, headBack);
+    part(CreateBox(`${name}-knot`, { width: 0.18, height: 0.17, depth: 0.1 }, scene), "#b8323a").position.set(0.3, -0.25, headBack - 0.71);
     for (const side of [-1, 1]) {
-      const end = part(CreateBox(`${name}-end-${side}`, { width: 0.1, height: 0.34, depth: 0.05 }, scene), "#d64545");
-      end.position.set(side * 0.1, -0.42, headBack - 0.72);
+      const end = part(CreateBox(`${name}-end-${side}`, { width: 0.1, height: 0.36, depth: 0.05 }, scene), "#d64545");
+      end.position.set(0.3 + side * 0.09, -0.47, headBack - 0.73);
       end.rotation.z = side * 0.3;
     }
   },
-  // The Sensei's: a wide straw hat, low over the brow, and a white beard under the chin.
+  // The Sensei's: a wide straw hat, low over the brow.
   "dojo-straw-hat": (part, scene, name) => {
     part(CreateCylinder(`${name}-cone`, { height: 0.46, diameterTop: 0.1, diameterBottom: 1.7, tessellation: 14 }, scene), "#e0b85a").position.set(0, 0.2, headBack);
     part(CreateCylinder(`${name}-rim`, { height: 0.04, diameter: 1.76, tessellation: 14 }, scene), "#b98f3c").position.set(0, -0.02, headBack);
-    part(CreateBox(`${name}-beard`, { width: 0.36, height: 0.34, depth: 0.08 }, scene), "#f6f3ee").position.set(0, -1.02, headBack + 0.66);
   },
 };
 
