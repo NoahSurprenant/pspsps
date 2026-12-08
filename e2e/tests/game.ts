@@ -449,7 +449,7 @@ export async function goHome(page: Page): Promise<void> {
  * Taps (or, with a mouse, clicks) the spot (x, z) on the room's floor where it is drawn, as a player would; fails when
  * it is off the canvas or under a control.
  */
-export async function tapFloor(page: Page, x: number, z: number): Promise<void> {
+export async function tapFloor(page: Page, x: number, z: number, button: "left" | "right" = "left"): Promise<void> {
   const canvas = await page.locator("#game").boundingBox();
   const at = await page.evaluate(([px, pz]) => window.pspsps?.screenPoint(px, pz), [x, z] as const);
   if (!canvas || !at) throw new Error("no room drawn");
@@ -459,7 +459,7 @@ export async function tapFloor(page: Page, x: number, z: number): Promise<void> 
   if (await page.evaluate(() => matchMedia("(pointer: coarse)").matches)) {
     await page.touchscreen.tap(point.x, point.y);
   } else {
-    await page.mouse.click(point.x, point.y);
+    await page.mouse.click(point.x, point.y, { button });
   }
 }
 

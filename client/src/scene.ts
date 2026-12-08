@@ -111,7 +111,7 @@ export class RoomScene {
   private readonly cats = new Map<string, CatOnScreen>();
   // The cat model, read into the scene showing.
   private model: Promise<AssetContainer | undefined> = Promise.resolve(undefined);
-  private floorClicked: (x: number, z: number) => void = () => {};
+  private floorClicked: (x: number, z: number, straight: boolean) => void = () => {};
   private pondClicked: () => void = () => {};
   private doorClicked: (door: DoorView) => void = () => {};
   private catClicked: (playerId: string) => void = () => {};
@@ -149,8 +149,8 @@ export class RoomScene {
    */
   editing = false;
   // What a tap does, given everything along its ray (multiPick): set for the room showing.
-  private tap: (picks: readonly PickingInfo[], outside?: () => { x: number; z: number } | undefined) => void = () => {};
-  private pickScreen: (x: number, y: number) => void = () => {};
+  private tap: (picks: readonly PickingInfo[], outside?: () => { x: number; z: number } | undefined, straight?: boolean) => void = () => {};
+  private pickScreen: (x: number, y: number, straight?: boolean) => void = () => {};
   private changeZoom: (factor: number) => void = () => {};
   private zoom: number | undefined;
   /**
@@ -215,7 +215,8 @@ export class RoomScene {
     }
   }
 
-  onFloorClicked(handler: (x: number, z: number) => void): void {
+  /** A tap on the floor; <straight> when it asks for a straight walk, round nothing (the right mouse button). */
+  onFloorClicked(handler: (x: number, z: number, straight: boolean) => void): void {
     this.floorClicked = handler;
   }
 
@@ -389,7 +390,7 @@ export class RoomScene {
     // player's own cat, the catalogue stand, a prop (beside it), the floor or its edge. Props are tall and cats walk through them: a
     // cat among a table's chairs, or a door mat showing round a tree, still takes the tap; and the player's own cat
     // stands in front of the door it walks to.
-    this.tap = (picks, outside) => {
+    this.tap = (picks, outside, straight = false) => {
       const hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
       // The still furniture and its changing parts.
       const decor: (AbstractMesh | undefined)[] = [this.decor, ...(this.decorLights?.meshes ?? [])];
@@ -422,15 +423,15 @@ export class RoomScene {
       } else if (pickedProp) {
         this.activityClicked(pickedProp);
       } else if (beside) {
-        this.floorClicked(beside.x, beside.z);
+        this.floorClicked(beside.x, beside.z, straight);
       } else {
         const point = ground ?? outside?.();
         if (point) {
-          this.floorClicked(point.x, point.z);
+          this.floorClicked(point.x, point.z, straight);
         }
       }
     };
-    this.pickScreen = (x, y) => {
+    this.pickScreen = (x, y, straight) => {
       this.tap(this.scene.multiPick(x, y) ?? [], () => {
         const cat = this.playerId === undefined ? undefined : this.positionOf(this.playerId);
         if (cat) {
@@ -442,11 +443,12 @@ export class RoomScene {
           }
           return sceneryTarget(cat, ray, room);
         }
-      });
+      }, straight);
     };
     this.scene.onPointerDown = (event) => {
-      if (event.pointerType !== "touch" && event.button === 0) {
-        this.tapScreen(this.scene.pointerX, this.scene.pointerY);
+      // The left button walks round what is in the way; the right walks straight, and stops at it.
+      if (event.pointerType !== "touch" && (event.button === 0 || event.button === 2)) {
+        this.pickScreen(this.scene.pointerX, this.scene.pointerY, event.button === 2);
       }
     };
     let skyOf = arrival.roomId;

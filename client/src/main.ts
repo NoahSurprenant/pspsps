@@ -87,6 +87,8 @@ async function makeStage(): Promise<RoomScene> {
   }
   window.addEventListener("resize", () => engine.resize());
   roomGestures(canvas, (x, y) => made.tapScreen(x, y), (factor) => made.zoomBy(factor));
+  // The right button walks the cat straight (below): no menu over the room.
+  canvas.addEventListener("contextmenu", (event) => event.preventDefault());
   if (telemetry.enabled) {
     // The frame rate while a room shows, a median every few seconds.
     const fps = new FpsSampler((value) => telemetry.vital("FPS", value), () => room !== undefined);
@@ -97,14 +99,14 @@ async function makeStage(): Promise<RoomScene> {
       debug.stats.frame(performance.now());
     }
   });
-  made.onFloorClicked((x, z) => {
+  made.onFloorClicked((x, z, straight) => {
     if (!room) {
       return;
     }
     // The mark goes where the cat will stop: on the tap when there is a way to it (round a rock, if need be), else short
-    // of the water or the wall on the straight way there.
+    // of the water or the wall on the straight way there. The right button asks for the straight way alone.
     const cat = me ? scene?.positionOf(me.id) : undefined;
-    const way = cat ? wayTo(room.snapshot, cat, { x, z }) : [{ x, z }];
+    const way = cat && !straight ? wayTo(room.snapshot, cat, { x, z }) : [{ x, z }];
     const stop = cat && way.length === 1 ? walkStop(room.snapshot, cat, { x, z }) : { x, z };
     markWalk(stop.x, stop.z);
     // Walking onto a door goes through it.
@@ -113,7 +115,7 @@ async function makeStage(): Promise<RoomScene> {
       void goThrough(door);
       return;
     }
-    void moveCat(x, z, cat ? way : undefined);
+    void moveCat(x, z, cat || straight ? way : undefined);
   });
   made.onPondClicked(() => void fish());
   made.onDoorClicked((door) => {

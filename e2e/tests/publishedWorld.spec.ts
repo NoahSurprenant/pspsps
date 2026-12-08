@@ -298,7 +298,8 @@ test("a cat sent past Sunny Cove's bonfire walks round it to where it was sent",
     if (!at) throw new Error("the cat isn't drawn");
     return { x: at.x - cove.x - fire.x, z: at.z - cove.z - fire.z };
   };
-  const tapByFire = (x: number, z: number): Promise<void> => tapFloor(page, cove.x + fire.x + x, cove.z + fire.z + z);
+  const tapByFire = (x: number, z: number, button: "left" | "right" = "left"): Promise<void> =>
+    tapFloor(page, cove.x + fire.x + x, cove.z + fire.z + z, button);
 
   // To the sand 2 m west of the fire (a straight walk from where a cat arrives), then to 2 m east of it: the fire is
   // right in the way.
@@ -312,6 +313,15 @@ test("a cat sent past Sunny Cove's bonfire walks round it to where it was sent",
     return Math.hypot(at.x - 2, at.z);
   }, { message: "the cat gets to the far side", timeout: 20_000, intervals: [100] }).toBeLessThan(0.3);
   expect(nearest, "and never walked into the fire").toBeGreaterThan(fire.block - 0.01);
+
+  // The right button walks straight: back towards the west side, the cat stops at the fire, on this side of it.
+  await tapByFire(-2, 0, "right");
+  await expect.poll(async () => Math.hypot((await fromFire()).x, (await fromFire()).z), { message: "the cat walks up to the fire", timeout: 15_000 })
+    .toBeLessThan(fire.block + 0.1);
+  await page.waitForTimeout(1000);
+  const stopped = await fromFire();
+  expect(stopped.x, "and stops east of it").toBeGreaterThan(0);
+  expect(Math.hypot(stopped.x, stopped.z), "against it, not in it").toBeGreaterThan(fire.block - 0.01);
 });
 
 // The pitch's ball (a puck while the rink is frozen). It reads the world the first test published.
