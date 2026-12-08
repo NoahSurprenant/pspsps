@@ -113,7 +113,7 @@ public sealed class ModerationTests
 
         // (A call on it before it closes is refused with why: ModerationHubFilterTests. Over long polling, as here, it closes
         // even sooner: each poll is a request the hub's not-banned policy refuses.)
-        Assert.That(await Task.WhenAny(closed.Task, Task.Delay(Wait)), Is.SameAs(closed.Task), "the server closes the connection");
+        Assert.DoesNotThrowAsync(() => closed.Task.WaitAsync(Wait), "the server closes the connection");
 
         // Coming back is refused at the door; the page is told why.
         var again = Assert.ThrowsAsync<HttpRequestException>(() => Game.ConnectAsync(felixCookie));

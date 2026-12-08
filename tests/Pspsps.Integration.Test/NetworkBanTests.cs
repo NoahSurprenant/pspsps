@@ -81,7 +81,7 @@ public sealed class NetworkBanTests
 
         // Tom isn't banned, but his network is: told why, as a banned cat is, and closed.
         Assert.That((await tomSees.Next<SanctionView>("Banned", any => true)).Reason, Is.EqualTo("Spam"));
-        Assert.That(await Task.WhenAny(closed.Task, Task.Delay(Wait)), Is.SameAs(closed.Task), "the server closes it");
+        Assert.DoesNotThrowAsync(() => closed.Task.WaitAsync(Wait), "the server closes it");
         var refused = Assert.ThrowsAsync<HttpRequestException>(() => Game.ConnectAsync(tomCookie, from: School));
         Assert.That(refused!.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That((await MeAsync(tomCookie, from: School)).Ban?.Reason, Is.EqualTo("Spam"), "the page says why");
