@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import {
   animation, catEyes, cats, clickCat, emotes, enterWorld, expect, fishFor, goHome, goThroughDoor, hubGuest, newPlayer,
   pixelsNear, pondBlue, roomBarButtons, tapFloor, test, watchErrors, expectRoom, openCatalogue, partyHatPink, portrait, focusByTab,
-  enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, pinchRoom,
+  enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, pinchRoom, portraitShown, tapProp,
 } from "./game";
 
 test("read the square map", async ({ page }) => {
@@ -17,19 +17,37 @@ test("read the square map", async ({ page }) => {
 });
 
 test("play the café piano and try the shop mirror", async ({ page }) => {
-  await enterWorld(page, "Tabby");
-  const use = async (kind: string) => {
-    const prop = await page.evaluate(wanted => window.pspsps?.room()?.snapshot.props?.find(p => p.kind === wanted), kind);
-    if (!prop) throw new Error(`missing ${kind}`);
-    await tapFloor(page, prop.x, prop.z);
-  };
+  const me = await enterWorld(page, "Tabby");
   await goThroughDoor(page, "cafe", "Cat Café");
-  await use("piano");
+  await tapProp(page, "piano");
   await expect(page.locator("#toast")).toContainText("café waltz");
   await goThroughDoor(page, "town-square", "Town Square");
   await goThroughDoor(page, "shop", "Cat Shop");
-  await use("mirror");
-  await expect(page.getByRole("dialog")).toBeVisible();
+  // The mirror is the dressing room: a new guest (no coins) tries a crown and a collar on, pictured on its own cat, and
+  // is told what they cost; nothing can be bought yet.
+  await tapProp(page, "mirror");
+  const mirror = page.getByRole("dialog", { name: "Dressing room" });
+  await expect(mirror).toBeVisible();
+  await expect(mirror.getByRole("heading", { name: "Dressing room" })).toBeFocused();
+  await expect(mirror.getByText("This is what your cat has on.")).toBeVisible();
+  await expect(mirror.getByRole("button", { name: /outfit/ })).toHaveCount(0);
+  await mirror.getByLabel("Hat").selectOption("crown");
+  // The choice keeps the focus when the mirror is drawn again, so the arrow keys go on through the hats.
+  await expect(mirror.getByLabel("Hat")).toBeFocused();
+  await expect(mirror.getByLabel("Hat")).toHaveValue("crown");
+  await expect(mirror.getByRole("img", { name: /cat wearing a crown$/ })).toBeVisible();
+  await expect(mirror.getByText("To buy: Crown 🪙 1000. You need 🪙 1000 more.")).toBeVisible();
+  await mirror.getByLabel("Collar").selectOption("red-collar");
+  await expect(mirror.getByRole("img", { name: /cat wearing a crown and a red collar$/ })).toBeVisible();
+  await expect(mirror.getByText("To buy: Crown 🪙 1000 and Red collar 🪙 20. 🪙 1020 in all. You need 🪙 1020 more.")).toBeVisible();
+  await expect(mirror.getByRole("button", { name: "Buy and wear this outfit for 1020 coins" })).toBeDisabled();
+  await portraitShown(page);
+  // Nothing was put on: the cat in the room wears what it did.
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate((id) => window.pspsps?.room()?.cats.get(id)?.hat, me)).toBeNull();
+  // Opened again, it starts from what the cat has on, not the last outfit tried.
+  await tapProp(page, "mirror");
+  await expect(mirror.getByLabel("Hat")).toHaveValue("");
   await page.keyboard.press("Escape");
   await goThroughDoor(page, "town-square", "Town Square");
 });
@@ -748,6 +766,827 @@ test("a cat buys a party hat at the shop's catalogue, wears it from its own card
   } finally {
     await felix.close();
   }
+});
+
+test("a cat tries an outfit on at the shop's mirror, buys what it hasn't and wears it all at once", async ({ page: tom, baseURL }) => {
+  // The fishing is real (3-9 s a bite), from the hub: about two catches, rarely more than six.
+  test.setTimeout(180_000);
+  const base = baseURL ?? "http://localhost:8080";
+  const fisher = await hubGuest(base);
+  let coins: number;
+  try {
+    coins = await fishFor(fisher.hub, "siamese", 30);
+  } finally {
+    await fisher.hub.stop();
+  }
+  const split = fisher.cookie.indexOf("=");
+  await tom.context().addCookies([{ name: fisher.cookie.slice(0, split), value: fisher.cookie.slice(split + 1), url: base }]);
+  await tom.goto("/");
+  await tom.getByRole("button", { name: /^Siamese · / }).click();
+  await expectRoom(tom, "Town Square");
+  await goThroughDoor(tom, "shop", "Cat Shop");
+  await tapProp(tom, "mirror");
+  const mirror = tom.getByRole("dialog", { name: "Dressing room" });
+  await expect(mirror.getByText(`You have 🪙 ${coins}`)).toBeVisible();
+
+  // A party hat (to buy) and another plain fur (every cat's own): only the hat is paid for.
+  const furNow = await mirror.getByLabel("Fur").inputValue();
+  const fur = furNow === "fur-black" ? "White" : "Black";
+  await mirror.getByLabel("Hat").selectOption("party-hat");
+  await mirror.getByLabel("Fur").selectOption(`fur-${fur.toLowerCase()}`);
+  await expect(mirror.getByText("To buy: Party hat 🪙 30.")).toBeVisible();
+  await expect(mirror.getByRole("img", { name: new RegExp(`: a ${fur.toLowerCase()} cat wearing a party hatimport { PNG } from "pngjs";
+import type { Page } from "@playwright/test";
+import {
+  animation, catEyes, cats, clickCat, emotes, enterWorld, expect, fishFor, goHome, goThroughDoor, hubGuest, newPlayer,
+  pixelsNear, pondBlue, roomBarButtons, tapFloor, test, watchErrors, expectRoom, openCatalogue, partyHatPink, portrait, focusByTab,
+  enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, pinchRoom,
+} from "./game";
+
+test("read the square map", async ({ page }) => {
+  await enterWorld(page, "Tabby");
+  const board = await page.evaluate(() => window.pspsps?.room()?.snapshot.props?.find(prop => prop.kind === "map-board"));
+  if (!board) throw new Error("no town map board");
+  await tapFloor(page, board.x, board.z);
+  const map = page.getByRole("dialog", { name: "World map" });
+  await expect(map.getByRole("button", { name: "Town Square, you are here" })).toBeVisible();
+  await page.keyboard.press("Escape");
+});
+
+test("play the café piano and try the shop mirror", async ({ page }) => {
+  await enterWorld(page, "Tabby");
+  await goThroughDoor(page, "cafe", "Cat Café");
+  await tapProp(page, "piano");
+  await expect(page.locator("#toast")).toContainText("café waltz");
+  await goThroughDoor(page, "town-square", "Town Square");
+  await goThroughDoor(page, "shop", "Cat Shop");
+  // The mirror is the dressing room: a new guest (no coins) tries a crown and a collar on, pictured on its own cat, and
+  // is told what they cost; nothing can be bought yet.
+  await tapProp(page, "mirror");
+  const mirror = page.getByRole("dialog", { name: "Dressing room" });
+  await expect(mirror).toBeVisible();
+  await expect(mirror.getByRole("heading", { name: "Dressing room" })).toBeFocused();
+  await expect(mirror.getByText("This is what your cat has on.")).toBeVisible();
+  await expect(mirror.getByRole("button", { name: /outfit/ })).toHaveCount(0);
+  await mirror.getByLabel("Hat").selectOption("crown");
+  // The choice keeps the focus when the mirror is drawn again, so the arrow keys go on through the hats.
+  await expect(mirror.getByLabel("Hat")).toBeFocused();
+  await expect(mirror.getByLabel("Hat")).toHaveValue("crown");
+  await expect(mirror.getByRole("img", { name: /cat wearing a crown$/ })).toBeVisible();
+  await expect(mirror.getByText("To buy: Crown 🪙 1000. You need 🪙 1000 more.")).toBeVisible();
+  await mirror.getByLabel("Collar").selectOption("red-collar");
+  await expect(mirror.getByRole("img", { name: /cat wearing a crown and a red collar$/ })).toBeVisible();
+  await expect(mirror.getByText("To buy: Crown 🪙 1000 and Red collar 🪙 20. 🪙 1020 in all. You need 🪙 1020 more.")).toBeVisible();
+  await expect(mirror.getByRole("button", { name: "Buy and wear this outfit for 1020 coins" })).toBeDisabled();
+  await portraitShown(page);
+  // Nothing was put on: the cat in the room wears what it did.
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => window.pspsps?.room()?.cats.get(window.pspsps.me()?.id ?? "")?.hat)).toBeNull();
+  // Opened again, it starts from what the cat has on, not the last outfit tried.
+  await tapProp(page, "mirror");
+  await expect(mirror.getByLabel("Hat")).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await goThroughDoor(page, "town-square", "Town Square");
+});
+
+test("the sign-in page loads without errors", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "pspsps" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play as a guest" })).toBeVisible();
+});
+
+test("scroll zoom follows a walking cat and returns to the whole room", async ({ page }) => {
+  const me = await enterWorld(page, "Tabby");
+  const before = await floorSpan(page);
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, -140);
+  await expect.poll(() => floorSpan(page)).toBeGreaterThan(before * 1.4);
+  const centre = () => page.evaluate(() => window.pspsps?.screenPoint(0, 0)?.x ?? 0);
+  const originalCentre = await centre();
+
+  await tapFloor(page, 5, 2);
+  await expect.poll(async () => (await cats(page))[me]?.x).toBeGreaterThan(4.8);
+  await expect.poll(centre).toBeLessThan(originalCentre - 40);
+
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => floorSpan(page)).toBeCloseTo(before);
+  await expect.poll(centre).toBeCloseTo(originalCentre);
+});
+
+test("a portrait phone starts closer and pinches without moving the cat", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    const me = await enterWorld(page, "Siamese");
+    const close = await floorSpan(page);
+    await pinchRoom(page, "out");
+    await expect.poll(() => floorSpan(page)).toBeLessThan(close * 0.82);
+    await pinchRoom(page, "in");
+    await expect.poll(() => floorSpan(page)).toBeGreaterThan(close * 1.3);
+    expect((await cats(page))[me]).toMatchObject({ x: 0, z: 4 });
+    await expect(page.locator(".walk-marker")).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+function floorSpan(page: Page): Promise<number> {
+  return page.evaluate(() => Math.abs(
+    (window.pspsps?.screenPoint(2, 0)?.x ?? 0) - (window.pspsps?.screenPoint(-2, 0)?.x ?? 0),
+  ));
+}
+
+test("clicking beyond the square walks to its edge and marks the destination", async ({ page }) => {
+  const me = await enterWorld(page, "Tabby");
+  await tapFloor(page, 13, 0);
+  const marker = page.locator(".walk-marker");
+  await expect(marker).toBeVisible();
+  await expect.poll(async () => (await cats(page))[me]?.x).toBeCloseTo(12);
+  // The browser sends the click in screen pixels, so allow for rounding after projecting it back into the room.
+  expect(Math.abs(((await cats(page))[me]?.z ?? Infinity) - 4 / 13)).toBeLessThan(0.12);
+  await expect(marker).toHaveCount(0);
+});
+
+test("WASD walks while held and the chat box still takes typing", async ({ page }) => {
+  const me = await enterWorld(page, "Calico");
+  const position = async () => (await cats(page))[me];
+  const chat = page.getByPlaceholder("Say something…");
+  await chat.focus();
+  await chat.pressSequentially("wasd", { delay: 130 });
+  await expect(chat).toHaveValue("wasd");
+  expect(await position()).toMatchObject({ x: 0, z: 4 });
+  await chat.blur();
+
+  await page.keyboard.down("s");
+  await expect.poll(async () => (await position())?.z).toBeLessThan(2);
+  await page.keyboard.up("s");
+  await page.keyboard.down("d");
+  await expect.poll(async () => (await position())?.x).toBeGreaterThan(1);
+  await page.keyboard.up("d");
+});
+
+test("a guest picks a world and the room draws", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play as a guest" }).click();
+  await expect(page.getByRole("heading", { name: /^Hi, Kitty \d{4}!$/ })).toBeVisible();
+  for (const world of ["Tabby", "Calico", "Siamese"]) {
+    await expect(page.getByRole("button", { name: new RegExp(`^${world} · \\d+/300$`) })).toBeVisible();
+  }
+
+  await page.getByRole("button", { name: /^Tabby · / }).click();
+
+  await expectRoom(page, "Town Square");
+  // Before a room shows, the canvas is one flat sky; a drawn room has floor, wall, outlines and a cat. The HTML over
+  // the canvas is hidden for the capture, so its text can't pass for a room.
+  await page.locator("#ui").evaluate((ui) => (ui.style.visibility = "hidden"));
+  await expect.poll(async () => colours(await page.locator("#game").screenshot()), { timeout: 15_000 })
+    .toBeGreaterThan(20);
+  // Town Square's pond is water-blue (#5fb3d9), seen from above: a disc facing away from the camera would show only
+  // its dark outline.
+  await expect.poll(async () => pixelsNear(await page.locator("#game").screenshot(), pondBlue), { timeout: 15_000 })
+    .toBeGreaterThan(50);
+});
+
+// The first room waits for the 3D scene to download: on a slow phone a player may tap another world meanwhile.
+test("a world tapped while another is loading is ignored", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play as a guest" }).click();
+  await expect(page.getByRole("button", { name: /^Calico · / })).toBeVisible();
+  // A slow network: the scene's scripts take a while.
+  await page.route("**/assets/**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+
+  await page.getByRole("button", { name: /^Tabby · / }).click();
+  await page.getByRole("button", { name: /^Calico · / }).click();
+
+  await expectRoom(page, "Town Square");
+  await page.waitForTimeout(2000);
+  expect(await page.evaluate(() => window.pspsps?.room()?.snapshot.worldId)).toBe("tabby");
+});
+
+test("two cats see each other walk, chat and leave", async ({ page: tom, browser }) => {
+  const felix = await newPlayer(browser);
+  try {
+    const tomId = await enterWorld(tom, "Calico");
+    const felixId = await enterWorld(felix.page, "Calico");
+
+    // Both are in the room, on both screens.
+    await expect.poll(async () => Object.keys(await cats(tom)).sort()).toEqual([tomId, felixId].sort());
+    await expect.poll(async () => Object.keys(await cats(felix.page)).sort()).toEqual([tomId, felixId].sort());
+
+    // Felix clicks the middle of the floor: Tom sees Felix leave the spawn point (0, 4).
+    const spawn = (await cats(tom))[felixId];
+    expect(spawn).toMatchObject({ x: 0, z: 4 });
+    const canvas = await felix.page.locator("#game").boundingBox();
+    if (!canvas) throw new Error("no canvas");
+    await felix.page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+    await expect.poll(async () => (await cats(tom))[felixId]?.z).toBeLessThan(3);
+
+    // Felix chats: Tom gets the line.
+    await felix.page.getByPlaceholder("Say something…").fill("pspsps");
+    await felix.page.getByPlaceholder("Say something…").press("Enter");
+    await expect.poll(() => tom.evaluate(() => window.pspsps?.room()?.chat.map((line) => line.text)))
+      .toContain("pspsps");
+
+    // Felix goes through the door to the café: he leaves Tom's room.
+    await goThroughDoor(felix.page, "cafe", "Cat Café");
+    await expect.poll(async () => Object.keys(await cats(tom))).toEqual([tomId]);
+
+    expect(felix.errors, "Felix's console errors and uncaught exceptions").toEqual([]);
+  } finally {
+    await felix.close();
+  }
+});
+
+test("filtered words never reach another cat", async ({ page: tom, browser }) => {
+  // The word lists CI starts the game with (.github/workflows/ci.yml): "heck" is masked, "woof" refused.
+  const felix = await newPlayer(browser);
+  try {
+    await enterWorld(tom, "Siamese");
+    const felixId = await enterWorld(felix.page, "Siamese");
+    await expect.poll(async () => Object.keys(await cats(tom))).toContain(felixId);
+    const felixSaid = () => tom.evaluate(
+      (id) => window.pspsps?.room()?.chat.filter((line) => line.playerId === id).map((line) => line.text),
+      felixId,
+    );
+    const chat = felix.page.getByPlaceholder("Say something…");
+
+    // A masked word arrives starred out, however Felix spells it.
+    await chat.fill("what the h3ck");
+    await chat.press("Enter");
+    await expect.poll(felixSaid).toEqual(["what the ****"]);
+
+    // A refused line isn't said at all: Felix is told why, and the next line Tom gets from Felix is the one after it.
+    await chat.fill("w o o f");
+    await chat.press("Enter");
+    await expect(felix.page.getByText("Keep it friendly: that message has a word this game doesn't allow."))
+      .toBeVisible();
+    await chat.fill("pspsps");
+    await chat.press("Enter");
+    await expect.poll(felixSaid).toEqual(["what the ****", "pspsps"]);
+
+    expect(felix.errors, "Felix's console errors and uncaught exceptions").toEqual([]);
+  } finally {
+    await felix.close();
+  }
+});
+
+test("the emotes are one button that opens the choices, and close again", async ({ page }) => {
+  await enterWorld(page, "Tabby");
+  const choices = ["Sit", "Meow", "Wave", "Sleep"].map((name) => page.getByRole("button", { name, exact: true }));
+  for (const choice of choices) await expect(choice).not.toBeVisible();
+
+  await page.getByRole("button", { name: "Emotes" }).click();
+  for (const choice of choices) await expect(choice).toBeVisible();
+  await page.keyboard.press("Escape");
+  for (const choice of choices) await expect(choice).not.toBeVisible();
+
+  await page.getByRole("button", { name: "Emotes" }).click();
+  await page.mouse.click(5, 5);
+  await expect(page.getByRole("button", { name: "Sit", exact: true })).not.toBeVisible();
+
+  await pickEmote(page, "Wave");
+  await expect(page.getByRole("button", { name: "Wave", exact: true })).not.toBeVisible();
+});
+
+test("a cat's emotes show on the other cat's screen", async ({ page: tom, browser }) => {
+  const felix = await newPlayer(browser);
+  try {
+    const tomId = await enterWorld(tom, "Siamese");
+    const felixId = await enterWorld(felix.page, "Siamese");
+    await expect.poll(async () => Object.keys(await cats(tom))).toContain(felixId);
+
+    // From the emote bar.
+    await pickEmote(felix.page, "Wave");
+    await expect.poll(async () => (await emotes(tom))[felixId]).toBe("wave");
+
+    // A number typed in the chat box is just typing. Past the one-second wait after the wave, so a "4" that did reach
+    // the server as an emote would be let through and Tom would see Felix fall asleep.
+    await felix.page.waitForTimeout(1_500);
+    const chat = felix.page.getByPlaceholder("Say something…");
+    await chat.fill("");
+    await chat.press("4");
+    await expect(chat).toHaveValue("4");
+    await felix.page.waitForTimeout(1_500);
+    expect((await emotes(tom))[felixId]).toBe("wave");
+
+    // The same key anywhere else is the shortcut: 1 sits.
+    await felix.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await felix.page.keyboard.press("1");
+    await expect.poll(async () => (await emotes(tom))[felixId]).toBe("sit");
+    expect((await cats(tom))[felixId]?.pose).toBe("sit");
+    expect(Object.keys(await emotes(felix.page))).toContain(felixId);
+    expect((await emotes(tom))[tomId]).toBeUndefined();
+
+    expect(felix.errors, "Felix's console errors and uncaught exceptions").toEqual([]);
+  } finally {
+    await felix.close();
+  }
+});
+
+test("a cat that arrives later sees a sleeping cat asleep", async ({ page: tom, browser }) => {
+  const felix = await newPlayer(browser);
+  try {
+    const felixId = await enterWorld(felix.page, "Siamese");
+    await pickEmote(felix.page, "Sleep");
+    await expect.poll(async () => (await cats(felix.page))[felixId]?.pose).toBe("sleep");
+
+    await enterWorld(tom, "Siamese");
+
+    expect((await cats(tom))[felixId]?.pose).toBe("sleep");
+    await expect.poll(() => animation(tom, felixId)).toBe("sleep");
+    expect(felix.errors, "Felix's console errors and uncaught exceptions").toEqual([]);
+  } finally {
+    await felix.close();
+  }
+});
+
+test("a cat is drawn, walks with its walk animation and idles when it stops", async ({ page }) => {
+  const playerId = await enterWorld(page, "Calico");
+
+  // The model loads on the way into the room: the cat idles once it's drawn, facing the camera with its yellow eyes.
+  await expect.poll(() => animation(page, playerId)).toBe("idle");
+  await page.locator("#ui").evaluate((ui) => (ui.style.visibility = "hidden"));
+  await expect.poll(async () => pixelsNear(await page.locator("#game").screenshot(), catEyes, 1)).toBeGreaterThan(10);
+  await page.locator("#ui").evaluate((ui) => (ui.style.visibility = ""));
+
+  // Sent to the middle of the room, 4 m from the spawn point: it walks there (a second), then idles.
+  const canvas = await page.locator("#game").boundingBox();
+  if (!canvas) throw new Error("no canvas");
+  await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+  await expect.poll(() => animation(page, playerId), { intervals: [50] }).toBe("walk");
+  await expect.poll(() => animation(page, playerId)).toBe("idle");
+
+  // The poses and the wave are animations too.
+  await pickEmote(page, "Sit");
+  await expect.poll(() => animation(page, playerId)).toBe("sit");
+  // The server takes one emote a second.
+  await page.waitForTimeout(1_100);
+  await pickEmote(page, "Wave");
+  await expect.poll(() => animation(page, playerId), { intervals: [50] }).toBe("wave");
+  await expect.poll(() => animation(page, playerId)).toBe("sit");
+});
+
+/** How many distinct colours a PNG has (sampled), to tell a drawn room from a flat background. */
+function colours(png: Buffer): number {
+  const image = PNG.sync.read(png);
+  const seen = new Set<number>();
+  for (let i = 0; i < image.data.length; i += 4 * 97) {
+    seen.add((image.data[i]! << 16) | (image.data[i + 1]! << 8) | image.data[i + 2]!);
+  }
+  return seen.size;
+}
+
+test("a second tab takes over and the first says so", async ({ page: first, context }) => {
+  const playerId = await enterWorld(first, "Tabby");
+  const second = await context.newPage();
+  const secondErrors = watchErrors(second);
+
+  // Same browser, same cookie: the same player. No sign-in this time; straight to the worlds.
+  await second.goto("/");
+  await second.getByRole("button", { name: /^Tabby · / }).click();
+  await expectRoom(second, "Town Square");
+
+  await expect(first.getByText("You've joined from another tab.")).toBeVisible();
+  await expect(first.getByRole("button", { name: "Play here instead" })).toBeVisible();
+  // One cat for the player, still there after the first tab closes.
+  await expect.poll(async () => Object.keys(await cats(second)).filter((id) => id === playerId)).toHaveLength(1);
+  await first.close();
+  await second.waitForTimeout(1_000);
+  expect(Object.keys(await cats(second))).toContain(playerId);
+
+  expect(secondErrors, "the second tab's console errors and uncaught exceptions").toEqual([]);
+});
+
+test("coming back from saving the cat says how it went, once", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play as a guest" }).click();
+  await expect(page.getByRole("heading", { name: /^Hi, Kitty \d{4}!$/ })).toBeVisible();
+
+  // Where /auth/callback sends a guest whose login already has another cat: still the guest, told why.
+  await page.goto("/?link=taken");
+  await expect(page.getByRole("heading", { name: /^Hi, Kitty \d{4}!$/ })).toBeVisible();
+  await expect(page.getByText("That account already has its own cat")).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /^Hi, Kitty \d{4}!$/ })).toBeVisible();
+  await expect(page.getByText("That account already has its own cat")).not.toBeVisible();
+});
+
+test("the panel fits a phone's screen", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play as a guest" }).click();
+  await expect(page.getByRole("heading", { name: /^Hi, Kitty \d{4}!$/ })).toBeVisible();
+  // The longest note: the panel is as wide as it gets.
+  await page.goto("/?link=taken");
+  await expect(page.getByText("That account already has its own cat")).toBeVisible();
+
+  const panel = await page.locator(".panel").boundingBox();
+  if (!panel) throw new Error("no panel");
+  expect(panel.x).toBeGreaterThanOrEqual(0);
+  expect(panel.x + panel.width).toBeLessThanOrEqual(375);
+});
+
+test("a guest fishes at the pond and is paid in coins", async ({ page }) => {
+  const me = await enterWorld(page, "Tabby");
+  await expect(page.locator("#coins")).toHaveText("🪙 0");
+
+  // Nobody shows a Fish button away from the water.
+  await expect(page.getByRole("button", { name: "🎣 Fish" })).toHaveCount(0);
+  await walkToPond(page, me);
+  // Fish walks the cat to the pond's edge and casts.
+  await page.getByRole("button", { name: "🎣 Fish" }).click();
+  await expect(page.getByText("Waiting for a bite…")).toBeVisible();
+
+  // The bite comes 3-9 s later, at a moment only the server knows; then there are 1.5 s to reel.
+  const reel = page.getByRole("button", { name: "Reel!" });
+  await expect(reel).toBeVisible({ timeout: 15_000 });
+  // A double click reels in once: a second Reel would answer "Cast your line first." over the catch.
+  await reel.dblclick();
+
+  await expect(page.locator("#toast")).toHaveText(/^You caught an? .+! \+\d+ coins?$/);
+  const coins = await page.evaluate(() => window.pspsps?.coins() ?? 0);
+  expect(coins).toBeGreaterThan(0);
+  await expect(page.locator("#coins")).toHaveText(`🪙 ${coins}`);
+  expect(await page.evaluate(() => window.pspsps?.fishing())).toBe("idle");
+});
+
+test("reeling in before the bite loses the fish", async ({ page }) => {
+  const me = await enterWorld(page, "Tabby");
+
+  await walkToPond(page, me);
+  await page.getByRole("button", { name: "🎣 Fish" }).click();
+  await expect(page.getByText("Waiting for a bite…")).toBeVisible();
+  await page.getByRole("button", { name: "Reel in" }).click();
+
+  await expect(page.locator("#toast")).toHaveText("Too soon! It swam off.");
+  expect(await page.evaluate(() => window.pspsps?.coins())).toBe(0);
+  await expect(page.getByRole("button", { name: "🎣 Fish" })).toBeVisible();
+});
+
+test("Space at a bite reels in, without also pressing the button that has focus", async ({ page }) => {
+  const me = await enterWorld(page, "Tabby");
+
+  await walkToPond(page, me);
+  await page.getByRole("button", { name: "🎣 Fish" }).click();
+  await expect(page.getByText("Waiting for a bite…")).toBeVisible();
+  // The last button clicked keeps the focus: Space at the bite mustn't wave as well.
+  await page.getByRole("button", { name: "Emotes" }).focus();
+  await expect(page.getByRole("button", { name: "Reel!" })).toBeVisible({ timeout: 15_000 });
+  await page.keyboard.press("Space");
+
+  await expect(page.locator("#toast")).toHaveText(/^You caught an? .+! \+\d+ coins?$/);
+  // An emote would be back from the server by now.
+  await page.waitForTimeout(1_000);
+  expect((await emotes(page))[me]).toBeUndefined();
+});
+
+test("a bite not reeled in gets away, and the cat can fish again", async ({ page }) => {
+  const me = await enterWorld(page, "Tabby");
+
+  await walkToPond(page, me);
+  await page.getByRole("button", { name: "🎣 Fish" }).click();
+  await expect(page.getByRole("button", { name: "Reel!" })).toBeVisible({ timeout: 15_000 });
+
+  await expect(page.locator("#toast")).toHaveText("It got away!", { timeout: 5_000 });
+  await expect(page.getByRole("button", { name: "🎣 Fish" })).toBeVisible();
+  expect(await page.evaluate(() => window.pspsps?.fishing())).toBe("idle");
+});
+
+test("two cats befriend each other from their cards, and one goes to the other", async ({ page: tom, browser }) => {
+  const felix = await newPlayer(browser);
+  try {
+    const tomId = await enterWorld(tom, "Siamese");
+    const felixId = await enterWorld(felix.page, "Siamese");
+    const tomName = await tom.evaluate(async () => ((await (await fetch("/api/me")).json()) as { displayName: string }).displayName);
+    const felixName = await felix.page.evaluate(async () => ((await (await fetch("/api/me")).json()) as { displayName: string }).displayName);
+    await expect.poll(async () => Object.keys(await cats(tom))).toContain(felixId);
+
+    // Both cats start on the same spot: Felix walks off, so Tom can tap him.
+    const canvas = await felix.page.locator("#game").boundingBox();
+    if (!canvas) throw new Error("no canvas");
+    await felix.page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+    await expect.poll(async () => (await cats(tom))[felixId]?.z).toBeLessThan(3);
+
+    // Tom taps Felix: his card, with Felix's fur, and "Add friend".
+    await clickCat(tom, felixId);
+    const card = tom.getByRole("dialog", { name: felixName });
+    await expect(card).toBeVisible();
+    await expect(card.getByText(/ fur$/)).toBeVisible();
+    await card.getByRole("button", { name: "Add friend" }).click();
+    await expect(card.getByText("Friend request sent.")).toBeVisible();
+    await card.getByRole("button", { name: "Close" }).click();
+
+    // Felix is told, taps Tom, and accepts on Tom's card.
+    await expect(felix.page.getByText(`${tomName} wants to be friends!`)).toBeVisible();
+    await clickCat(felix.page, tomId);
+    const tomsCard = felix.page.getByRole("dialog", { name: tomName });
+    await tomsCard.getByRole("button", { name: "Accept" }).click();
+    await expect(tomsCard.getByText("You're friends.")).toBeVisible();
+    await tomsCard.getByRole("button", { name: "Close" }).click();
+
+    // Felix moves to another world, and its café; Tom's friends list says so, and Tom goes to him.
+    await felix.page.getByRole("button", { name: "Worlds" }).click();
+    await felix.page.getByRole("button", { name: /^Calico · / }).click();
+    await expectRoom(felix.page, "Town Square");
+    await goThroughDoor(felix.page, "cafe", "Cat Café");
+    await tom.getByRole("button", { name: "Friends", exact: true }).click();
+    const list = tom.getByRole("dialog", { name: "Friends" });
+    await expect(list.getByText("Cat Café, Calico")).toBeVisible();
+    await list.getByRole("button", { name: `Go to ${felixName}` }).click();
+
+    await expectRoom(tom, "Cat Café");
+    await expect.poll(async () => Object.keys(await cats(tom)).sort()).toEqual([tomId, felixId].sort());
+    expect(await tom.evaluate(() => window.pspsps?.room()?.snapshot.worldId)).toBe("calico");
+
+    expect(felix.errors, "Felix's console errors and uncaught exceptions").toEqual([]);
+  } finally {
+    await felix.close();
+  }
+});
+
+test("a cat renames itself from its own card, and another cat sees the new label", async ({ page: tom, browser }) => {
+  const felix = await newPlayer(browser);
+  try {
+    const tomId = await enterWorld(tom, "Siamese");
+    // Off the spawn point first (as the three-cats moderation test does), so tapping Tom's own cat can't land on
+    // another cat still there instead (another cat's tap takes priority on the same spot).
+    await tapFloor(tom, -4, 2);
+    await expect.poll(async () => (await cats(tom))[tomId]?.x ?? 0).toBeLessThan(-3.5);
+
+    await enterWorld(felix.page, "Siamese");
+    await expect.poll(async () => Object.keys(await cats(felix.page))).toContain(tomId);
+
+    await clickCat(tom, tomId);
+    const card = tom.getByRole("dialog");
+    await expect(card.getByRole("button", { name: "Rename your cat" })).toBeVisible();
+    await card.getByRole("button", { name: "Rename your cat" }).click();
+    const input = card.getByRole("textbox", { name: "New name" });
+    await input.fill("Sir Fluff");
+    await card.getByRole("button", { name: "Save" }).click();
+    await expect(card.getByRole("heading", { name: "Sir Fluff" })).toBeVisible();
+    await card.getByRole("button", { name: "Close" }).click();
+
+    // Felix's screen has the new name on Tom's cat.
+    await expect.poll(async () => (await cats(felix.page))[tomId]?.displayName).toBe("Sir Fluff");
+    expect(felix.errors, "Felix's console errors and uncaught exceptions").toEqual([]);
+  } finally {
+    await felix.close();
+  }
+});
+
+test("renaming is refused a name that's too short, and Cancel discards what was typed", async ({ page }) => {
+  const tomId = await enterWorld(page, "Tabby");
+  await clickCat(page, tomId);
+  const card = page.getByRole("dialog");
+  const title = card.locator("#dialog-title");
+  const originalName = (await title.textContent()) ?? "";
+
+  await card.getByRole("button", { name: "Rename your cat" }).click();
+  const input = card.getByRole("textbox", { name: "New name" });
+  await input.fill("ab");
+  await card.getByRole("button", { name: "Save" }).click();
+  await expect(card.getByText(/characters long/)).toBeVisible();
+  // Still in the box, to fix and try again.
+  await expect(input).toBeVisible();
+
+  await input.fill("Whatever");
+  await card.getByRole("button", { name: "Cancel" }).click();
+
+  await expect(card.getByRole("button", { name: "Rename your cat" })).toBeVisible();
+  await expect(title).toHaveText(originalName);
+});
+
+test("a Go to that fails leaves the cat playing in its room", async ({ page: tom }) => {
+  const tomId = await enterWorld(tom, "Tabby");
+  const felix = await hubGuest(new URL(tom.url()).origin);
+  const garfield = await hubGuest(new URL(tom.url()).origin);
+  try {
+    // Felix, Tom's friend, is in Calico; Garfield, also Felix's friend, watches for Felix going offline.
+    await felix.hub.invoke("AddFriend", tomId);
+    await felix.hub.invoke("AddFriend", garfield.id);
+    await garfield.hub.invoke("AcceptFriend", felix.id);
+    await felix.hub.invoke("EnterWorld", "calico");
+    await tom.getByRole("button", { name: "Friends", exact: true }).click();
+    await tom.getByRole("button", { name: `Accept ${felix.name}` }).click();
+    const goTo = tom.getByRole("button", { name: `Go to ${felix.name}` });
+    await expect(goTo).toBeEnabled();
+
+    // Felix leaves the game while Tom's list still shows him in Calico; Tom taps Go to and is told.
+    await felix.hub.stop();
+    await expect.poll(async () => {
+      const friends = await garfield.hub.invoke<{ playerId: string; place: unknown }[]>("GetFriends");
+      return friends.find((f) => f.playerId === felix.id)?.place ?? null;
+    }).toBeNull();
+    await goTo.click();
+    await expect(tom.getByText(`${felix.name} isn't in a room right now.`).first()).toBeVisible();
+
+    // Tom is still in his room, and still plays: he walks.
+    await tom.keyboard.press("Escape");
+    expect(await tom.evaluate(() => window.pspsps?.room()?.snapshot.worldId)).toBe("tabby");
+    const before = (await cats(tom))[tomId];
+    const canvas = await tom.locator("#game").boundingBox();
+    if (!canvas) throw new Error("no canvas");
+    await tom.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+    await expect.poll(async () => (await cats(tom))[tomId]?.z).not.toBe(before?.z);
+  } finally {
+    await felix.hub.stop();
+    await garfield.hub.stop();
+  }
+});
+
+test("the friends list keeps the focus where it was when a request arrives", async ({ page: tom }) => {
+  const tomId = await enterWorld(tom, "Siamese");
+  const felix = await hubGuest(new URL(tom.url()).origin);
+  const garfield = await hubGuest(new URL(tom.url()).origin);
+  try {
+    await garfield.hub.invoke("AddFriend", tomId);
+    await tom.getByRole("button", { name: "Friends", exact: true }).click();
+    const decline = tom.getByRole("button", { name: `Decline ${garfield.name}` });
+    await decline.focus();
+
+    // Felix asks while Tom is on Garfield's request: the list shows Felix too, and Tom is still where he was.
+    await felix.hub.invoke("AddFriend", tomId);
+    await expect(tom.getByRole("button", { name: `Accept ${felix.name}` })).toBeVisible();
+    await expect(decline).toBeFocused();
+  } finally {
+    await felix.hub.stop();
+    await garfield.hub.stop();
+  }
+});
+
+test("a guest walks through the café door and comes in by the café's door back", async ({ page }) => {
+  const me = await enterWorld(page, "Tabby");
+  // Doors are the way around: the room bar has no buttons to other rooms.
+  expect(await roomBarButtons(page)).toEqual(["Friends", "World map", "Worlds"]);
+
+  // Click the door's mat where it is drawn: the cat walks onto it, then through.
+  await goThroughDoor(page, "cafe", "Cat Café");
+  // In the café, just inside its door back to the square: by it, not on it, and not at the spawn point.
+  const back = await page.evaluate(() => window.pspsps?.room()?.snapshot.doors.find((d) => d.toRoomId === "town-square"));
+  if (!back) throw new Error("the café has no door back");
+  const cat = (await cats(page))[me];
+  if (!cat) throw new Error("the cat isn't in the café");
+  const fromDoor = Math.hypot(cat.x - back.x, cat.z - back.z);
+  expect(fromDoor).toBeGreaterThan(back.radius);
+  expect(fromDoor).toBeLessThan(back.radius + 1);
+  expect(cat).not.toMatchObject({ x: 0, z: 3 });
+  expect(await roomBarButtons(page)).toEqual(["Friends", "World map", "Worlds"]);
+});
+
+test("a cat walks through the café and the shop and back and travels to a room's spawn from the world map", async ({ page }) => {
+  const me = await enterWorld(page, "Tabby");
+  let previous = "town-square";
+  for (const [id, name] of [
+    ["cafe", "Cat Café"], ["town-square", "Town Square"], ["shop", "Cat Shop"], ["town-square", "Town Square"],
+  ] as const) {
+    await goThroughDoor(page, id, name);
+    const entrance = await page.evaluate(from => window.pspsps?.room()?.snapshot.doors.find(d => d.toRoomId === from), previous);
+    const cat = (await cats(page))[me];
+    if (!entrance || !cat) throw new Error(`missing arrival at ${name}`);
+    const offset = entrance.radius + 0.75;
+    const dx = entrance.edge === "east" ? -offset : entrance.edge === "west" ? offset : 0;
+    const dz = entrance.edge === "north" ? -offset : entrance.edge === "south" ? offset : 0;
+    expect(cat.x).toBeCloseTo(entrance.x + dx, 6);
+    expect(cat.z).toBeCloseTo(entrance.z + dz, 6);
+    previous = id;
+  }
+  await goThroughDoor(page, "cafe", "Cat Café");
+  await goThroughDoor(page, "town-square", "Town Square");
+
+  const openMap = page.getByRole("button", { name: "World map" });
+  await openMap.click();
+  const map = page.getByRole("dialog", { name: "World map" });
+  await expect(map.getByRole("button", { name: "Town Square, you are here" })).toHaveAttribute("aria-current", "location");
+  // Every outdoor place of the island is on the map; a building's inside is not. Places not built yet can't be entered.
+  await expect(map.locator(".map-place[data-place]")).toHaveCount(14);
+  await expect(map.locator('[data-place="cafe"], [data-place="shop"]')).toHaveCount(0);
+  await expect(map.getByRole("button", { name: "Lighthouse Point, coming soon" })).toBeVisible();
+  await map.getByRole("button", { name: "Games", exact: true }).click();
+  await expect(map.locator('.map-place[data-category="shops"]').first()).toHaveClass(/map-dim/);
+  await expect(map.locator('.map-place[data-category="games"]').first()).not.toHaveClass(/map-dim/);
+  await map.getByRole("button", { name: "Lighthouse Point, coming soon" }).click();
+  await expect(map.getByText("Coming soon.")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "World map" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(map).not.toBeVisible();
+  await expect(openMap).toBeFocused();
+
+  await goThroughDoor(page, "cafe", "Cat Café");
+  await openMap.click();
+  await map.getByRole("button", { name: "Town Square" }).click();
+  await expectRoom(page, "Town Square");
+  expect((await cats(page))[me]).toMatchObject({ x: 0, z: 4 });
+  await expect(map).not.toBeVisible();
+});
+
+// The doors are drawn on the canvas, which the keyboard can't reach: each also has a button, shown once it has focus.
+test("a keyboard player goes through a door", async ({ page }) => {
+  await enterWorld(page, "Tabby");
+  await focusByTab(page, page.getByRole("button", { name: "Through the door to Cat Café" }));
+  await page.keyboard.press("Enter");
+
+  await expectRoom(page, "Cat Café");
+});
+
+test("a cat buys a party hat at the shop's catalogue, wears it from its own card, and another cat sees it", async ({ page: tom, browser, baseURL }) => {
+  // The fishing is real (3-9 s a bite), from the hub: about two catches, rarely more than six.
+  test.setTimeout(180_000);
+  const base = baseURL ?? "http://localhost:8080";
+  const fisher = await hubGuest(base);
+  let coins: number;
+  try {
+    coins = await fishFor(fisher.hub, "siamese", 30);
+  } finally {
+    await fisher.hub.stop();
+  }
+  const felix = await newPlayer(browser);
+  try {
+    // The same player now plays in a browser, with the coins they caught.
+    const split = fisher.cookie.indexOf("=");
+    await tom.context().addCookies([{ name: fisher.cookie.slice(0, split), value: fisher.cookie.slice(split + 1), url: base }]);
+    await tom.goto("/");
+    await tom.getByRole("button", { name: /^Siamese · / }).click();
+    await expectRoom(tom, "Town Square");
+    await expect(tom.locator("#coins")).toHaveText(`🪙 ${coins}`);
+    // No Shop button: the shop is a place.
+    expect(await roomBarButtons(tom)).toEqual(["Friends", "World map", "Worlds"]);
+    await enterWorld(felix.page, "Siamese");
+    await expect.poll(async () => Object.keys(await cats(felix.page))).toContain(fisher.id);
+
+    // Tom walks through the shop's door off the square, and taps the catalogue on its stand: his cat walks up to it, and
+    // the catalogue opens.
+    await goThroughDoor(tom, "shop", "Cat Shop");
+    await openCatalogue(tom);
+    const catalogue = tom.getByRole("dialog", { name: "Catalogue" });
+    await expect(catalogue.getByText(`You have 🪙 ${coins}`)).toBeVisible();
+    await expect(catalogue.getByRole("button", { name: "Buy the Crown for 1000 coins" })).toBeDisabled();
+    await catalogue.getByRole("button", { name: "Buy the Party hat for 30 coins" }).click();
+    await expect(catalogue.getByText(`You have 🪙 ${coins - 30}`)).toBeVisible();
+    // Bought, it's his: worn from his own card, not the catalogue.
+    await expect(catalogue.locator(".shop-item", { hasText: "Party hat" }).getByText("Yours")).toBeVisible();
+    await expect(catalogue.getByRole("button", { name: "Wear the Party hat" })).toHaveCount(0);
+    await catalogue.getByRole("button", { name: "Close" }).click();
+    await expect(tom.locator("#coins")).toHaveText(`🪙 ${coins - 30}`);
+
+    // Back in the square, where Felix is, Tom taps his own cat: his card, with a picture of his cat, hatless still.
+    await goThroughDoor(tom, "town-square", "Town Square");
+    await clickCat(tom, fisher.id);
+    const card = tom.getByRole("dialog", { name: fisher.name });
+    await expect(card).toBeVisible();
+    expect(pixelsNear(await portrait(tom), partyHatPink, 1)).toBeLessThan(5);
+    await card.getByRole("button", { name: "Wear the Party hat" }).click();
+    await expect(card.getByRole("button", { name: "Take off the Party hat" })).toBeVisible();
+    await expect(card.getByText("Wearing: Party hat")).toBeVisible();
+    // The picture changes at once: the hat's pink on it.
+    await expect.poll(async () => pixelsNear(await portrait(tom), partyHatPink, 1)).toBeGreaterThan(40);
+    await expect(card.getByRole("img", { name: new RegExp(`^${fisher.name}: an? \\w+ cat wearing a party hat$`) })).toBeVisible();
+    await card.getByRole("button", { name: "Close" }).click();
+
+    // Felix's screen has it on Tom's cat: in the room, and drawn on the model.
+    await expect.poll(() => felix.page.evaluate((id) => window.pspsps?.room()?.cats.get(id)?.hat, fisher.id)).toBe("party-hat");
+    await expect.poll(() => felix.page.evaluate((id) => window.pspsps?.wearing(id)?.hat, fisher.id)).toBe("party-hat");
+    // And Tom's own.
+    await expect.poll(() => tom.evaluate((id) => window.pspsps?.wearing(id)?.hat, fisher.id)).toBe("party-hat");
+
+    // Felix taps Tom: his card says what he wears, and its picture shows the hat.
+    await clickCat(felix.page, fisher.id);
+    const tomsCard = felix.page.getByRole("dialog", { name: fisher.name });
+    await expect(tomsCard.getByText("Wearing: Party hat")).toBeVisible();
+    await expect.poll(async () => pixelsNear(await portrait(felix.page), partyHatPink, 1)).toBeGreaterThan(40);
+    expect(felix.errors, "Felix's console errors and uncaught exceptions").toEqual([]);
+  } finally {
+    await felix.close();
+  }
+});
+
+) })).toBeVisible();
+  await expect.poll(async () => pixelsNear(await portrait(tom), partyHatPink, 1)).toBeGreaterThan(40);
+  // Tried on only: the cat in the room is as it was.
+  expect(await tom.evaluate((id) => window.pspsps?.room()?.cats.get(id)?.hat, fisher.id)).toBeNull();
+
+  await mirror.getByRole("button", { name: "Buy and wear this outfit for 30 coins" }).click();
+  await expect(tom.locator("#toast")).toContainText("You bought the Party hat. Your cat has the outfit on.");
+  await expect(mirror.getByText("This is what your cat has on.")).toBeVisible();
+  await expect(mirror.getByText(`You have 🪙 ${coins - 30}`)).toBeVisible();
+  // Bought, the hat is among the player's own now.
+  await expect(mirror.getByLabel("Hat").locator("optgroup[label=Yours] option")).toHaveText(["Party hat"]);
+  await expect.poll(() => tom.evaluate((id) => window.pspsps?.wearing(id)?.hat, fisher.id)).toBe("party-hat");
+  await expect.poll(() => tom.evaluate((id) => window.pspsps?.room()?.cats.get(id)?.furColor, fisher.id)).toBe(fur);
+
+  // What is the player's is put on, or taken off, for nothing.
+  await mirror.getByLabel("Hat").selectOption("");
+  await expect(mirror.getByText("All of this is yours.")).toBeVisible();
+  await mirror.getByRole("button", { name: "Wear this outfit" }).click();
+  await expect(mirror.getByText("This is what your cat has on.")).toBeVisible();
+  await expect.poll(() => tom.evaluate((id) => window.pspsps?.room()?.cats.get(id)?.hat, fisher.id)).toBeNull();
+  await mirror.getByRole("button", { name: "Close" }).click();
+  await expect(tom.locator("#coins")).toHaveText(`🪙 ${coins - 30}`);
 });
 
 // Buying is the shop's: the server refuses a purchase from anywhere else, whatever a browser asks.

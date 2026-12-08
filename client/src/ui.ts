@@ -28,6 +28,7 @@ import {
 import {
   catalogueSections, catalogueSort, catalogueSorts, hasBoughtToWear, keepCatalogueSort, wardrobeSections, type CatalogueSort, wearingLine, type ShopAction, type ShopRow, type ShopSection,
 } from "./shop";
+import type { DressingChoice, DressingPart, DressingRoom } from "./dressing";
 import { maxDisplayNameLength, type OwnCardRename } from "./rename";
 import { pageTitle } from "./title";
 import type {
@@ -694,6 +695,36 @@ export class Overlay {
   }
 
   /**
+   * The shop's mirror, over the room: a picture of the player's cat in the outfit picked, a choice of hat, collar and
+   * fur from everything the shop sells (their own first), what of it is still to buy and for how much, and one button
+   * that buys what is missing and puts it all on. `choose` picks a thing for a part; `wear` runs the button.
+   */
+  showDressingRoom(
+    room: DressingRoom, coins: number, picture: CatPicture, choose: (part: DressingPart, value: string) => void, wear: () => void,
+  ): void {
+    const { button: action } = room;
+    const summary = el("p", { className: "dressing-summary", id: "dressing-summary", text: room.summary });
+    // Read out when a pick changes it: what the outfit costs now.
+    summary.setAttribute("role", "status");
+    const parts: Node[] = [
+      openingHeading("Dressing room"),
+      el("p", { className: "dressing-blurb", text: "Try on anything the shop sells. Nothing is bought until you say so." }),
+      portrait(picture),
+      el("p", { className: "purse", text: `You have ${coinText(coins)}` }),
+      el("div", { className: "dressing-parts" }, ...room.parts.map((part) => dressingChoice(part, (value) => choose(part.part, value)))),
+      summary,
+    ];
+    if (action) {
+      const press = button(action.label, wear, "primary");
+      press.setAttribute("aria-label", action.ariaLabel);
+      press.setAttribute("aria-describedby", summary.id);
+      press.disabled = action.disabled;
+      parts.push(press);
+    }
+    this.openDialog({ kind: "dressing" }, "dressing", ...parts);
+  }
+
+  /**
    * The player's own card, over the room (a tap on their own cat): their name with a small Rename control (`rename`,
    * which opens an inline text box with Save and Cancel), a picture of their cat as it looks now, what it wears, and
    * everything they have to wear, with Wear or Take off (a fur is changed, not taken off). `act` runs a button's change.
@@ -986,6 +1017,30 @@ function sortChoice(now: CatalogueSort, choose: (sort: CatalogueSort) => void): 
   return el("p", { className: "catalogue-sort-row" }, label, select);
 }
 
+/** One part of an outfit at the mirror: a labelled list of the things to pick from, in their groups, with the one picked. */
+function dressingChoice(part: DressingChoice, choose: (value: string) => void): HTMLElement {
+  const select = el("select", { id: `dressing-${part.part}` });
+  for (const group of part.groups) {
+    const options = group.options.map((option) => {
+      const element = el("option", { text: option.text });
+      element.value = option.value;
+      element.selected = option.value === part.value;
+      return element;
+    });
+    if (group.label) {
+      const titled = el("optgroup", {}, ...options);
+      titled.label = group.label;
+      select.append(titled);
+    } else {
+      select.append(...options);
+    }
+  }
+  select.addEventListener("change", () => choose(select.value));
+  const label = el("label", { text: part.label });
+  label.htmlFor = select.id;
+  return el("p", { className: "dressing-part" }, label, select);
+}
+
 /** The parts of the catalogue or the wardrobe: each one's title, and its items. */
 function sectionsOf(
   sections: ShopSection[], act: (action: ShopAction, itemId: string) => void, picture?: (item: ShopItem) => CatPicture | undefined,
@@ -1071,6 +1126,7 @@ export type OpenDialog =
   | { kind: "pizza" }
   | { kind: "paw-four" }
   | { kind: "catalogue" }
+  | { kind: "dressing" }
   | { kind: "notice" };
 
 /** The small control under the player's own name on their own card, to open the inline Rename box. */

@@ -1,0 +1,166 @@
+import type { ShopAction } from "./shop";
+import type { FurColor, Shop, ShopItem } from "./types";
+
+// The shop's mirror: a cat tries a whole outfit on (a hat, a collar and a fur, its own or the shop's) before buying
+// any of it, then buys what is missing and puts it all on at once.
+
+/** An outfit: the fur, and the hat and collar (shop item IDs), if any. */
+export interface Dressing {
+  fur: FurColor;
+  hat: string | null;
+  collar: string | null;
+}
+
+/** The parts of an outfit, as the mirror offers them. */
+export type DressingPart = "hat" | "collar" | "fur";
+
+/** One thing to pick for a part; the empty value is "none" (no hat, no collar). */
+export interface DressingOption {
+  value: string;
+  text: string;
+}
+
+/** A part's choices: what to pick, in groups (none; the player's own; the shop's), and what is picked now. */
+export interface DressingChoice {
+  part: DressingPart;
+  label: string;
+  value: string;
+  groups: { label?: string; options: DressingOption[] }[];
+}
+
+/** The mirror as the player sees it: the choices, what the outfit would cost, and its button, if there is one to press. */
+export interface DressingRoom {
+  parts: DressingChoice[];
+  summary: string;
+  /** Whether the outfit differs from what the cat has on. */
+  changed: boolean;
+  button?: { label: string; ariaLabel: string; disabled: boolean };
+}
+
+/** One change the server makes: the hub's Buy, Wear or TakeOff of an item. */
+export interface DressingStep {
+  action: ShopAction;
+  itemId: string;
+}
+
+const kinds = { hat: "Hat", collar: "Collar", fur: "Fur" } as const;
+
+/** What the cat has on. */
+export function wornNow(shop: Shop): Dressing {
+  return { fur: shop.furColor, hat: shop.hat, collar: shop.collar };
+}
+
+/**
+ * <outfit> with one part changed to the thing picked (a shop item's ID; empty for no hat or no collar). A thing the
+ * shop hasn't, or of another kind, changes nothing.
+ */
+export function pick(shop: Shop, outfit: Dressing, part: DressingPart, value: string): Dressing {
+  if (value === "") {
+    return part === "fur" ? outfit : { ...outfit, [part]: null };
+  }
+  const item = shop.items.find((i) => i.id === value && i.kind === kinds[part]);
+  if (!item) {
+    return outfit;
+  }
+  if (part === "fur") {
+    return item.furColor ? { ...outfit, fur: item.furColor } : outfit;
+  }
+  return { ...outfit, [part]: item.id };
+}
+
+/** The shop's item for the fur of <outfit>, if it lists one. */
+function furItem(shop: Shop, outfit: Dressing): ShopItem | undefined {
+  return shop.items.find((item) => item.kind === "Fur" && item.furColor === outfit.fur);
+}
+
+/** The things of <outfit>, hat first. */
+function thingsOf(shop: Shop, outfit: Dressing): ShopItem[] {
+  const worn = (id: string | null, kind: "Hat" | "Collar") => shop.items.find((item) => item.id === id && item.kind === kind);
+  return [worn(outfit.hat, "Hat"), worn(outfit.collar, "Collar"), furItem(shop, outfit)].filter((item): item is ShopItem => !!item);
+}
+
+/** What of <outfit> the player hasn't yet, hat first. */
+export function toBuy(shop: Shop, outfit: Dressing): ShopItem[] {
+  return thingsOf(shop, outfit).filter((item) => !shop.owned.includes(item.id));
+}
+
+/**
+ * What it takes to have <outfit> on: everything missing bought first (so nothing is put on when the coins run out
+ * halfway), then each part that changes put on, or taken off.
+ */
+export function dressingSteps(shop: Shop, outfit: Dressing): DressingStep[] {
+  const steps: DressingStep[] = toBuy(shop, outfit).map((item) => ({ action: "buy", itemId: item.id }));
+  for (const part of ["hat", "collar"] as const) {
+    const [now, wanted] = [shop[part], outfit[part]];
+    if (wanted === now) continue;
+    if (wanted !== null) {
+      steps.push({ action: "wear", itemId: wanted });
+    } else if (now !== null) {
+      steps.push({ action: "takeOff", itemId: now });
+    }
+  }
+  const fur = furItem(shop, outfit);
+  if (outfit.fur !== shop.furColor && fur) {
+    steps.push({ action: "wear", itemId: fur.id });
+  }
+  return steps;
+}
+
+/** "a", "a and b", "a, b and c". */
+function listed(things: string[]): string {
+  return things.length > 1 ? `${things.slice(0, -1).join(", ")} and ${things[things.length - 1]}` : things.join("");
+}
+
+/** A part's choices: none (not for a fur), then the player's own, then the shop's with their prices. */
+function choiceOf(shop: Shop, outfit: Dressing, part: DressingPart, label: string): DressingChoice {
+  const things = shop.items.filter((item) => item.kind === kinds[part]);
+  const own = things.filter((item) => shop.owned.includes(item.id));
+  const sold = things.filter((item) => !shop.owned.includes(item.id));
+  const picked = part === "fur" ? furItem(shop, outfit)?.id ?? "" : outfit[part] ?? "";
+  const groups: DressingChoice["groups"] = [];
+  if (part !== "fur") {
+    groups.push({ options: [{ value: "", text: `No ${part}` }] });
+  } else if (picked === "") {
+    // A fur the shop doesn't list (one from before it was sold): still the cat's own, and shown as picked.
+    groups.push({ options: [{ value: "", text: `${outfit.fur} fur` }] });
+  }
+  if (own.length > 0) {
+    groups.push({ label: "Yours", options: own.map((item) => ({ value: item.id, text: item.name })) });
+  }
+  if (sold.length > 0) {
+    groups.push({ label: "In the shop", options: sold.map((item) => ({ value: item.id, text: `${item.name} · 🪙 ${item.price}` })) });
+  }
+  return { part, label, value: picked, groups };
+}
+
+/** The mirror for <outfit>: every hat, collar and fur to pick from, what is to buy and for how much, and its button. */
+export function dressingRoom(shop: Shop, outfit: Dressing): DressingRoom {
+  const parts = [choiceOf(shop, outfit, "hat", "Hat"), choiceOf(shop, outfit, "collar", "Collar"), choiceOf(shop, outfit, "fur", "Fur")];
+  const changed = outfit.fur !== shop.furColor || outfit.hat !== shop.hat || outfit.collar !== shop.collar;
+  if (!changed) {
+    return { parts, summary: "This is what your cat has on.", changed };
+  }
+  const missing = toBuy(shop, outfit);
+  if (missing.length === 0) {
+    return { parts, summary: "All of this is yours.", changed, button: { label: "Wear this", ariaLabel: "Wear this outfit", disabled: false } };
+  }
+  const total = missing.reduce((sum, item) => sum + item.price, 0);
+  const short = total - shop.coins;
+  const sentences = [`To buy: ${listed(missing.map((item) => `${item.name} 🪙 ${item.price}`))}.`];
+  if (missing.length > 1) {
+    sentences.push(`🪙 ${total} in all.`);
+  }
+  if (short > 0) {
+    sentences.push(`You need 🪙 ${short} more.`);
+  }
+  return {
+    parts, summary: sentences.join(" "), changed,
+    button: { label: "Buy and wear", ariaLabel: `Buy and wear this outfit for ${total} coins`, disabled: short > 0 },
+  };
+}
+
+/** What the mirror's button did, said to the player. */
+export function dressedMessage(bought: readonly ShopItem[]): string {
+  const on = "Your cat has the outfit on.";
+  return bought.length > 0 ? `You bought ${listed(bought.map((item) => `the ${item.name}`))}. ${on}` : on;
+}

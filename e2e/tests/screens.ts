@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import {
   banWithNetworks, clickCat, enterWorld, enterWorldSignedIn, expect, fakeNetwork, goHome, goThroughDoor, hubGuest, moderate,
-  openCatalogue, otherTab, portraitShown, signInAsAdmin, tapFloor,
+  openCatalogue, otherTab, portraitShown, signInAsAdmin, tapFloor, tapProp,
 } from "./game";
 
 // The game's screens and the browsers they are seen in, shared by the layout and accessibility specs.
@@ -16,7 +16,7 @@ export interface Size {
 
 export interface Screen {
   name:
-    | "sign-in" | "worlds" | "town-square" | "cafe" | "shop-room" | "player-card" | "own-card" | "own-card-rename" | "friends" | "catalogue"
+    | "sign-in" | "worlds" | "town-square" | "cafe" | "shop-room" | "player-card" | "own-card" | "own-card-rename" | "friends" | "catalogue" | "dressing-room"
     | "home" | "decorating" | "report" | "admin-card" | "admin-page" | "world-map";
   /** Opens the screen in a fresh page; returns once it is ready, with what to close after (other players), if any. */
   open(page: Page): Promise<(() => Promise<void>) | void>;
@@ -162,6 +162,22 @@ export const SCREENS: Screen[] = [
         await page.screenshot({ path: "screenshots/catalogue-furniture.png" });
         await catalogue.evaluate((dialog) => dialog.scrollTo(0, 0));
       }
+    },
+  },
+  {
+    // The shop's mirror, for a new guest trying on a top hat and a collar: the cat pictured in them, what they cost, and
+    // (with no coins yet) a button that waits.
+    name: "dressing-room",
+    open: async (page) => {
+      await enterWorld(page, "Calico");
+      await goThroughDoor(page, "shop", "Cat Shop");
+      await tapProp(page, "mirror");
+      const mirror = page.getByRole("dialog", { name: "Dressing room" });
+      await mirror.getByLabel("Hat").selectOption("top-hat");
+      await mirror.getByLabel("Collar").selectOption("bell-collar");
+      await expect(mirror.getByRole("img", { name: /cat wearing a top hat and a bell collar$/ })).toBeVisible();
+      await expect(mirror.getByRole("button", { name: "Buy and wear this outfit for 330 coins" })).toBeDisabled();
+      await portraitShown(page);
     },
   },
   {

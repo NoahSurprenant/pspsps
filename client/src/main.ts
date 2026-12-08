@@ -26,6 +26,7 @@ import {
 } from "./home";
 import type { FriendAction } from "./friends";
 import type { OwnCardRename } from "./rename";
+import { dressedMessage, dressingRoom, dressingSteps, pick as pickOutfit, toBuy, wornNow, type Dressing } from "./dressing";
 import { describeCat, shopMessage, showsOutfit, tryOn, wornNames, type ShopAction } from "./shop";
 import { Notices, doneMessage, inForce, mutedToast, type ModerationRequest, type Sanction } from "./moderation";
 import { Mutes, muteMessage, reportRequest, reportSentMessage, type ReportDraft, type SafetyAction } from "./safety";
@@ -285,7 +286,7 @@ const connection = new GameConnection({
     }
     renamingOwnCard = false;
     const open = overlay.openDialogFor;
-    if (open?.kind === "own-card" || open?.kind === "catalogue") {
+    if (open?.kind === "own-card" || open?.kind === "catalogue" || open?.kind === "dressing") {
       void openShopSheet(open.kind, true);
     }
   },
@@ -706,7 +707,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     walkKeys.stop();
     doorWalks.callOff();
     if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel);
-    if (prop.kind === "mirror") return openOwnCard();
+    if (prop.kind === "mirror") return openDressingRoom();
     if (prop.kind === "rod-rack") return fish();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
     if (prop.kind === "books2-game-table") {
@@ -1278,8 +1279,8 @@ async function friendsChanged(playerId: string): Promise<void> {
   }
 }
 
-/** The dialogs that show the player's side of the shop: the catalogue, and their own card (their wardrobe). */
-type ShopSheet = "catalogue" | "own-card";
+/** The dialogs that show the player's side of the shop: the catalogue, their own card (their wardrobe), and the mirror. */
+type ShopSheet = "catalogue" | "own-card" | "dressing";
 
 /**
  * Opens the catalogue or the player's own card, as the server has the shop now. A refresh (`refresh`) of the one open
@@ -1300,6 +1301,12 @@ async function openShopSheet(sheet: ShopSheet, refresh = false): Promise<void> {
 /** The player's own card: a tap on their own cat (or "Your cat"), anywhere. */
 function openOwnCard(): Promise<void> {
   return openShopSheet("own-card");
+}
+
+/** The shop's mirror: the dressing room, starting from what the cat has on. */
+function openDressingRoom(): Promise<void> {
+  dressingPick = undefined;
+  return openShopSheet("dressing");
 }
 
 /** Walks the player's cat up to the shop's catalogue stand, and opens the catalogue once it's there. */
@@ -1331,6 +1338,8 @@ async function readCatalogue(): Promise<void> {
 // comes back first, needs no fetch).
 let shopShown: Shop | undefined;
 let shopping = 0;
+// The outfit picked at the mirror, kept while it is brought up to date; none until something is picked (what the cat has on).
+let dressingPick: Dressing | undefined;
 
 function showShopSheet(sheet: ShopSheet, shop: Shop): void {
   shopShown = shop;
@@ -1361,6 +1370,20 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
       const worn = wornNames(shop, outfit);
       return { description: describeCat(name, outfit.fur, worn.hat, worn.collar), src: () => pictureOf(name, outfit).src as string | Promise<string> | undefined };
     });
+    return;
+  }
+  if (sheet === "dressing") {
+    // The cat pictured in the outfit picked, bought or not: each pick draws the mirror again, in place.
+    const name = me?.displayName ?? "Your cat";
+    const picked = dressingPick ?? wornNow(shop);
+    const worn = wornNames(shop, picked);
+    overlay.showDressingRoom(
+      dressingRoom(shop, picked), shop.coins, pictureOf(name, picked, worn.hat, worn.collar),
+      (part, value) => {
+        dressingPick = pickOutfit(shop, picked, part, value);
+        showShopSheet("dressing", shop);
+      },
+      () => void dress(shop, picked));
     return;
   }
   const outfit: Outfit = { fur: shop.furColor, hat: shop.hat, collar: shop.collar };
@@ -1397,12 +1420,43 @@ async function shopAction(action: ShopAction, itemId: string, before: Shop): Pro
 }
 
 /**
+ * The mirror's button: buys what of the outfit is missing, then puts it on, one change after another; then the mirror
+ * (if still open) shows the shop as it is after, and what happened is said. A change the server refuses stops it there:
+ * what was done before it stands, and the mirror says what is still to buy.
+ */
+async function dress(before: Shop, outfit: Dressing): Promise<void> {
+  if (shopping > 0) {
+    // Pressed again while the first press is still going.
+    return;
+  }
+  const bought = toBuy(before, outfit);
+  let after = before;
+  shopping++;
+  try {
+    for (const step of dressingSteps(before, outfit)) {
+      after = await connection.shop(step.action, step.itemId);
+    }
+    overlay.toast(dressedMessage(bought));
+  } catch (error) {
+    overlay.toast(messageOf(error));
+  } finally {
+    shopping--;
+    if (overlay.openDialogFor?.kind === "dressing") {
+      showShopSheet("dressing", after);
+    } else if (me) {
+      me = { ...me, coins: after.coins };
+      overlay.setCoins(me.coins);
+    }
+  }
+}
+
+/**
  * A cat changed what it wears: the card showing it (its picture too) is brought up to date; when it's the player's own,
  * the catalogue or their own card open, unless it shows that already (this tab's own change).
  */
 async function dressed(outfit: OutfitView): Promise<void> {
   const open = overlay.openDialogFor;
-  if ((open?.kind === "catalogue" || open?.kind === "own-card") && outfit.playerId === me?.id) {
+  if ((open?.kind === "catalogue" || open?.kind === "own-card" || open?.kind === "dressing") && outfit.playerId === me?.id) {
     if (shopping > 0 || (shopShown && showsOutfit(shopShown, outfit))) {
       return;
     }
