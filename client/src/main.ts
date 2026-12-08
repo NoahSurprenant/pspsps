@@ -1349,6 +1349,10 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
     // Each hat, collar and fur is pictured on the player's own cat.
     const name = me?.displayName ?? "Your cat";
     overlay.showCatalogue(shop, act, (item) => {
+      if (item.kind === "Furniture") {
+        // The piece itself, drawn from its design.
+        return { description: item.name, src: () => scene?.portraits.furniture(item.id) };
+      }
       const outfit = tryOn(shop, item);
       if (!outfit) return undefined;
       // Said as it is drawn: everything the cat has on, not only the item. Taken when its row is scrolled to: a

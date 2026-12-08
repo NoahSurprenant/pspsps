@@ -1,7 +1,7 @@
 import { NullEngine } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { loadCatModel } from "./cat";
-import { outfitKey, Portraits } from "./portrait";
+import { outfitKey, picturesKept, Portraits } from "./portrait";
 import { setPropDesigns } from "./props";
 import { modelBytes } from "./testCatModel";
 
@@ -45,17 +45,17 @@ describe("Portraits", () => {
   it("keeps the pictures used last, dropping the one unused longest", async () => {
     const { portraits, taken } = studio();
     const outfit = (i: number) => ({ fur: "Grey" as const, hat: null, collar: `collar-${i}` });
-    for (let i = 0; i < 24; i++) {
+    for (let i = 0; i < picturesKept; i++) {
       await portraits.picture(outfit(i));
     }
 
     // The first one is shown again, then one more is taken: the second goes, not the first.
     await portraits.picture(outfit(0));
-    await portraits.picture(outfit(24));
+    await portraits.picture(outfit(picturesKept));
 
     expect(portraits.cached(outfit(0))).toBeDefined();
     expect(portraits.cached(outfit(1))).toBeUndefined();
-    expect(taken()).toBe(25);
+    expect(taken()).toBe(picturesKept + 1);
   });
 
   it("keys an outfit by its fur, hat and collar", () => {
