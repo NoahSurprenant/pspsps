@@ -2,7 +2,7 @@
 
 Read [docs/architecture.md](docs/architecture.md) first.
 
-- `src/`: the .NET 10 backend in layers (Domain ← Application ← Infrastructure ← Server). Business rules go on the
+- `src/`: the .NET 11 backend in layers (Domain ← Application ← Infrastructure ← Server). Business rules go on the
   Domain's aggregates, not in services, the hub or the grains.
 - `client/`: the Babylon.js client (TypeScript, Vite).
 - `e2e/`: Playwright end-to-end tests against the running game (CI runs the Docker image); they read the room through

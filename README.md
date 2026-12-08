@@ -6,7 +6,7 @@ and decorate your place.
 ## Stack
 
 - **Client:** [Babylon.js](https://www.babylonjs.com/) in TypeScript, built with Vite (`client/`).
-- **Server:** ASP.NET Core (.NET 10) with SignalR for the realtime connection and
+- **Server:** ASP.NET Core (.NET 11) with SignalR for the realtime connection and
   [Orleans](https://learn.microsoft.com/dotnet/orleans/) for worlds and rooms, so the server scales out across pods
   (`src/`).
 - **Database:** PostgreSQL through Entity Framework Core.
@@ -17,7 +17,7 @@ The backend follows Clean Architecture and domain-driven design: see [docs/archi
 
 ## Running locally
 
-You need the .NET 10 SDK, Node 24 and a PostgreSQL server.
+You need the .NET 11 SDK, Node 24 and a PostgreSQL server.
 
 ```sh
 # Server (http://localhost:5080). Orleans runs a single local silo; no Redis needed.
