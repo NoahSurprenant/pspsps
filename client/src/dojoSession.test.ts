@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import serverDuel from "../../src/Pspsps.Domain/Dojo/Duel.cs?raw";
 import serverCard from "../../src/Pspsps.Domain/Dojo/DuelCard.cs?raw";
 import { cardName, type DojoCalls, DojoSession, duelBeats, duelRules, revealFor } from "./dojoSession";
 import type { CardView, DojoScreen, DuelView } from "./types";
@@ -102,5 +103,13 @@ describe("the duel's rules, as the player is told them", () => {
     expect(duelRules.join(" ")).toMatch(/higher number/);
     expect(duelRules.join(" ")).toMatch(/three of one element, or one of each/i);
     expect(duelBeats).toBe("🔥 beats 🍃 · 🍃 beats 💧 · 💧 beats 🔥");
+  });
+
+  it("say that equal cards give the round to nobody, and that a power works only when its card wins", () => {
+    // Duel.cs: Compare gives 0 for the same element and number, and Use runs only for a round's winner.
+    expect(serverDuel).toMatch(/Compare\(a, b\) switch \{ > 0 => first, < 0 => second, _ => null \}/);
+    expect(serverDuel).toMatch(/if \(winner is not null\)\s*\{[^}]*Use\(card, winner, loser\);/);
+    expect(duelRules.join(" ")).toMatch(/equal numbers: nobody takes the round/i);
+    expect(duelRules.join(" ")).toMatch(/power[^.]*only when the card wins its round/i);
   });
 });

@@ -72,7 +72,8 @@ export function dojoPanel(calls: DojoCalls, make: HallMaker, store: Pick<Storage
   let dealt = "";
   const deal = () => {
     const view = session.view;
-    const cards = session.inDuel ? view?.hand ?? [] : [];
+    // No hand under the choice of the next duel: the choices need the room.
+    const cards = session.inDuel && menu.hidden ? view?.hand ?? [] : [];
     const now = JSON.stringify([cards.map((c) => [c.id, session.mayPlay(c)])]);
     if (now === dealt) return;
     dealt = now;
@@ -123,7 +124,8 @@ export function dojoPanel(calls: DojoCalls, make: HallMaker, store: Pick<Storage
       pile(mine, "You", duel?.won ?? []);
       pile(theirs, duel?.opponentName ?? "Opponent", duel?.theirWon ?? []);
     }
-    mine.hidden = theirs.hidden = beats.hidden = !session.inDuel;
+    mine.hidden = theirs.hidden = !session.inDuel;
+    beats.hidden = !session.inDuel || !menu.hidden;
     write(clock, duel?.state === "playing" && !session.revealing ? `${session.secondsLeft}s` : "");
     write(status, broken ? "The Dojo couldn't be drawn. Close it and try again." : session.status);
     write(belt, session.belt);

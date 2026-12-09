@@ -16,11 +16,15 @@ export interface DojoCalls {
 /** How long the two cards of a round are shown before the next is chosen. */
 export const revealFor = 2.5;
 
-/** The duel's rules as the player is told them before one: what beats what (Duel.cs), a tie of elements, and what wins. */
+/**
+ * The duel's rules as the player is told them before one: what beats what (Duel.cs), a tie of elements, equal cards, what
+ * wins, and when a card's power works.
+ */
 export const duelRules: readonly string[] = [
   "Fire beats leaf, leaf beats water, water beats fire.",
-  "The same element: the higher number wins.",
+  "The same element: the higher number wins. Equal numbers: nobody takes the round.",
   "The round's winner keeps their card. Three of one element, or one of each, in three colours, wins the duel.",
+  "A card's power works only when the card wins its round.",
 ];
 
 /** The three pairs in short, beside the hand while a duel is on. */
