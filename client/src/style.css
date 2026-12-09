@@ -1630,10 +1630,15 @@ button.danger {
     gap: 0.3rem;
   }
 
+  /* Small letters, and no heading: a phone's own font may be wider than ours, and all of it must still fit. */
   .dojo-rules {
-    padding: 0.4rem 0.7rem;
-    font-size: 0.8rem;
+    padding: 0.3rem 0.7rem 0.4rem;
+    font-size: 0.75rem;
     line-height: 1.3;
+  }
+
+  .dojo-rules strong {
+    display: none;
   }
 
   .dojo-rules p {
@@ -1641,8 +1646,12 @@ button.danger {
   }
 
   .sheet .dojo-choice {
-    padding: 0.15rem 1rem;
+    padding: 0.15rem 0.5rem;
     line-height: 1.25;
+  }
+
+  .dojo-choice span {
+    font-size: 0.8rem;
   }
 }
 
