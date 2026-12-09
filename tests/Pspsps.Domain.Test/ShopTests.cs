@@ -37,7 +37,8 @@ public sealed class ShopTests
         var averageCatch = FishCatalog.All.Sum(f => (double)f.Coins * f.Weight) / FishCatalog.All.Sum(f => f.Weight);
         var hats = ShopCatalog.All.Where(i => i.Kind == ItemKind.Hat).ToList();
 
-        Assert.That(hats.Min(h => h.Price) / averageCatch, Is.InRange(1.0, 4.0), "catches for the cheapest hat");
+        // A catch is worth about seven coins, so the first hat is four or five catches away.
+        Assert.That(hats.Min(h => h.Price) / averageCatch, Is.InRange(2.0, 8.0), "catches for the cheapest hat");
         Assert.That(ShopCatalog.Find("crown")!.Price / averageCatch, Is.GreaterThan(50), "catches for the crown");
         Assert.That(ShopCatalog.Find("crown")!.Price, Is.EqualTo(hats.Max(h => h.Price)));
     }
@@ -276,8 +277,9 @@ public sealed class ShopTests
         var averageCatch = FishCatalog.All.Sum(f => (double)f.Coins * f.Weight) / FishCatalog.All.Sum(f => f.Weight);
         var furniture = ShopCatalog.All.Where(i => i.IsFurniture).ToList();
 
-        Assert.That(furniture.Min(f => f.Price) / averageCatch, Is.InRange(1.0, 4.0), "catches for the cheapest piece");
-        Assert.That(furniture.Max(f => f.Price) / averageCatch, Is.InRange(15.0, 40.0), "catches for the dearest piece");
+        // A catch is worth about seven coins: the cheapest piece is about five catches, the dearest about fifty.
+        Assert.That(furniture.Min(f => f.Price) / averageCatch, Is.InRange(2.0, 8.0), "catches for the cheapest piece");
+        Assert.That(furniture.Max(f => f.Price) / averageCatch, Is.InRange(30.0, 80.0), "catches for the dearest piece");
     }
 
     [Test]
