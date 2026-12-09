@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CartBank } from "./cartRunSession";
-import { bestKey, PizzaSession } from "./pizzaSession";
+import { bestKey, PizzaSession, tapTime } from "./pizzaSession";
 import { pizzaSpot, stationAt, stationSpot } from "./pizzaSpots";
 import { ingredients } from "./pizza";
 
@@ -76,12 +76,49 @@ describe("a sitting at Pizza Rush", () => {
     expect(session.hud.wanted).toEqual(["Pizza sauce", "✓ Cheese"]);
   });
 
-  it("takes a key's portion straight onto the pizza, sells it, and says so", () => {
+  it("carries a key's portions to the pizza one after another, sells it, and says so", () => {
     const session = started();
     session.tap("sauce");
     session.tap("cheese");
+    // On their way: nothing is on the pizza yet, and the first is named.
+    expect([session.shift.pizza?.sauce, session.shift.made, session.hud.flash]).toEqual([undefined, 0, "Pizza sauce…"]);
+    wait(session, tapTime);
+    expect([session.shift.pizza?.sauce, session.shift.pizza?.cheese, session.hud.flash]).toEqual(["sauce", false, "Cheese…"]);
+    wait(session, tapTime);
     expect([session.shift.made, session.hud.flash, session.hud.score]).toEqual([1, "Perfect! +5", "Score 5"]);
     expect(session.sounding()).toEqual(["points"]);
+  });
+
+  // By the keys every portion landed at once: forty pizzas in a minute and a half, three times what the mouse earns.
+  it("makes a pizza by the keys no faster than its portions can be carried", () => {
+    const session = started();
+    const before = session.shift.elapsed;
+    session.tap("sauce");
+    session.tap("cheese");
+    for (let i = 0; i < 200 && session.shift.made === 0; i++) session.tick(0.02);
+    expect(session.shift.elapsed - before).toBeGreaterThanOrEqual(2 * tapTime - 0.03);
+  });
+
+  it("puts on the next pizza nothing that was on its way to the last", () => {
+    const session = started();
+    session.tap("sauce");
+    session.tap("cheese");
+    session.tap("cheese");
+    session.tap("cheese");
+    for (let i = 0; i < 200 && session.shift.made === 0; i++) session.tick(0.02);
+    expect(session.onTheWay).toEqual([]);
+    wait(session, 3);
+    expect([session.shift.pizza?.cheese, session.shift.pizza?.sauce]).toEqual([false, undefined]);
+  });
+
+  it("takes no more than four portions on their way, and none with no pizza on the belt", () => {
+    const session = started();
+    for (let i = 0; i < 9; i++) session.tap("cheese");
+    expect(session.onTheWay).toHaveLength(4);
+    const idle = new PizzaSession(bank(), store(), () => 1);
+    idle.act();
+    idle.tap("cheese");
+    expect(idle.onTheWay).toEqual([]);
   });
 
   it("is paid when over, keeps the best, and leaves once the result has been seen", async () => {
@@ -90,6 +127,7 @@ describe("a sitting at Pizza Rush", () => {
     const session = started(till, kept);
     session.tap("sauce");
     session.tap("cheese");
+    wait(session, 2 * tapTime);
     for (let i = 0; i < 4000 && session.state === "playing"; i++) session.tick(0.05);
     await new Promise((done) => setTimeout(done, 0));
     expect([session.state, till.finish.mock.calls[0]?.[0], kept.kept.get(bestKey)]).toEqual(["over", 5, "5"]);

@@ -194,7 +194,7 @@ describe("a run", () => {
     }
     expect([run.finished, run.carts, run.passed]).toEqual([true, 3, 8]);
     expect(run.score).toBe(8 * 110);
-    expect(run.coins).toBe(88);
+    expect(run.coins).toBe(35);
   });
 });
 

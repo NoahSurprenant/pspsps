@@ -593,7 +593,7 @@ public sealed partial class GameHub(
     }
 
     /// <summary>
-    /// Ends the ride started and pays for its score (<see cref="Domain.CartRun.CartRunPay"/>: ten points a coin, up to
+    /// Ends the ride started and pays for its score (<see cref="Domain.CartRun.CartRunPay"/>: twenty-five points a coin, up to
     /// what the time ridden allows); the coins paid and the player's coins after.
     /// </summary>
     public async Task<CartRunPaidView> FinishCartRun(int score)

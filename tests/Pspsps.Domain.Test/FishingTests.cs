@@ -92,6 +92,16 @@ public sealed class FishingTests
         Assert.That(line.Reel(line.BiteAt + TimeSpan.FromMilliseconds(500), 0).Outcome, Is.EqualTo(ReelOutcome.TooEarly));
     }
 
+    // What a minute of fishing pays against a minute of a game: about seven coins a catch on the whole.
+    [Test]
+    public void ACatch_IsWorthAboutSevenCoinsOnTheWhole()
+    {
+        var weight = FishCatalog.All.Sum(f => f.Weight);
+        var onTheWhole = FishCatalog.All.Sum(f => (double)f.Coins * f.Weight) / weight;
+
+        Assert.That(onTheWhole, Is.InRange(6.5, 8));
+    }
+
     [Test]
     public void ReelResult_PaysTheCatchsCoins_AndNothingOtherwise()
     {
@@ -100,7 +110,7 @@ public sealed class FishingTests
         Assert.Multiple(() =>
         {
             Assert.That(new ReelResult(ReelOutcome.Caught, koi).IsCatch, Is.True);
-            Assert.That(new ReelResult(ReelOutcome.Caught, koi).Coins, Is.EqualTo(100));
+            Assert.That(new ReelResult(ReelOutcome.Caught, koi).Coins, Is.EqualTo(50));
             Assert.That(new ReelResult(ReelOutcome.TooEarly, null).IsCatch, Is.False);
             Assert.That(new ReelResult(ReelOutcome.TooLate, null).Coins, Is.Zero);
         });

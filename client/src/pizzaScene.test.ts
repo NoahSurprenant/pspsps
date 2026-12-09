@@ -45,12 +45,16 @@ describe("the kitchen in 3D", () => {
     view.update(session);
     expect(parts()).toEqual(["dough"]);
     session.shift.order = { name: "Shrimp pizza", sauce: "sauce", toppings: [["shrimp", 2]] };
+    // A key's portions are carried to the pizza, one after another.
+    const carried = (portions: number) => { for (let t = 0; t < portions * 0.7 + 0.02; t += 0.02) session.tick(0.02); };
     session.tap("sauce");
     session.tap("shrimp");
+    carried(2);
     view.update(session);
     expect(parts()).toEqual(["dough", "sauce", "topping0"]);
     session.tap("cheese");
     session.tap("shrimp");
+    carried(2);
     view.update(session);
     expect(view.pizza.isEnabled()).toBe(false);
     expect(view.catAnimation).toBe("wave");

@@ -12,8 +12,11 @@ public static class CartRunPay
     /// <summary>The most that is paid for each second ridden.</summary>
     public const int ScorePerSecond = 60;
 
-    /// <summary>Ten points make a coin.</summary>
-    public const int PointsPerCoin = 10;
+    /// <summary>
+    /// Twenty-five points make a coin: a flip and a handstand on each straight is some fifty coins a minute, what a good
+    /// round of any game pays. (At ten points, it was over twice that.)
+    /// </summary>
+    public const int PointsPerCoin = 25;
 
     /// <summary>A ride claimed after this long is not paid: no ride lasts near it.</summary>
     public static TimeSpan Longest { get; } = TimeSpan.FromMinutes(5);
