@@ -212,12 +212,10 @@ export function drawIsland(engine: AbstractEngine, places: readonly MapPlaceView
     },
   };
 
-  const nodes = new Map<string, TransformNode>();
   for (const place of places) {
     const node = new TransformNode(place.id, scene);
     node.position.set(place.x, 0, place.z);
     (landmarks[place.landmark] ?? landmarks.plaza)?.(node);
-    nodes.set(place.id, node);
   }
 
   let dirty = true;

@@ -127,19 +127,20 @@ function placeNames(picture: HTMLElement, markers: HTMLElement[], zoom: HTMLElem
   const frame = picture.getBoundingClientRect();
   if (!frame.width) return;
   const pins = markers.map((marker) => {
-    const dot = marker.querySelector<HTMLElement>(".map-dot")!;
-    const name = marker.querySelector<HTMLElement>(".map-name")!;
+    const dot = marker.querySelector<HTMLElement>(".map-dot");
+    const name = marker.querySelector<HTMLElement>(".map-name");
     return {
       x: (parseFloat(marker.style.left) / 100) * picture.clientWidth,
       y: (parseFloat(marker.style.top) / 100) * picture.clientHeight,
-      dot: dot.offsetWidth,
-      width: name.offsetWidth,
-      height: name.offsetHeight,
+      dot: dot?.offsetWidth ?? 0,
+      width: name?.offsetWidth ?? 0,
+      height: name?.offsetHeight ?? 0,
     };
   });
   const bounds = { width: picture.clientWidth, height: picture.clientHeight };
   const buttons = { left: zoom.offsetLeft, top: zoom.offsetTop, right: zoom.offsetLeft + zoom.offsetWidth, bottom: zoom.offsetTop + zoom.offsetHeight };
-  labelSides(pins, bounds, [buttons]).forEach((side, index) => (markers[index]!.dataset.side = side));
+  const sides = labelSides(pins, bounds, [buttons]);
+  markers.forEach((marker, index) => (marker.dataset.side = sides[index]));
 }
 
 /** The 3D picture loads when the map opens, not with the game; without WebGL the buttons still work. */

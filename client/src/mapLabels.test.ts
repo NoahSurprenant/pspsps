@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { labelBox, labelSides, type Pin } from "./mapLabels";
+import { labelBox, labelSides, type Pin, type Side } from "./mapLabels";
 
 const bounds = { width: 200, height: 150 };
 const pin = (x: number, y: number, width = 40): Pin => ({ x, y, dot: 12, width, height: 10 });
@@ -13,7 +13,7 @@ describe("the names on the map", () => {
   it("take another side rather than cover a neighbour's pin or name", () => {
     const pins = [pin(100, 60), pin(100, 76), pin(118, 68)];
     const sides = labelSides(pins, bounds);
-    const names = pins.map((p, i) => labelBox(p, sides[i]!));
+    const names = pins.map((p, i) => labelBox(p, sides[i] as Side));
     names.forEach((name, i) => {
       names.slice(i + 1).forEach((other) => expect(touch(name, other)).toBe(false));
       pins.forEach((p, j) => {
@@ -25,7 +25,7 @@ describe("the names on the map", () => {
   it("stay inside the picture", () => {
     for (const p of [pin(100, 145), pin(5, 70), pin(196, 70)]) {
       const [side] = labelSides([p], bounds);
-      const box = labelBox(p, side!);
+      const box = labelBox(p, side as Side);
       expect(box.left).toBeGreaterThanOrEqual(0);
       expect(box.right).toBeLessThanOrEqual(bounds.width);
       expect(box.bottom).toBeLessThanOrEqual(bounds.height);

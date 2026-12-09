@@ -69,8 +69,11 @@ function optionsFor(pin: Pin, taken: readonly Box[], bounds: { width: number; he
 /** Whether <a> has less choice than <b>: fewer free sides, or as many and more to cover at best. */
 function tighter(a: Option[], b: Option[]): boolean {
   const free = (options: Option[]) => options.filter((option) => option.added === 0).length;
-  return free(a) < free(b) || (free(a) === free(b) && a[0]!.added > b[0]!.added);
+  return free(a) < free(b) || (free(a) === free(b) && leastOf(a) > leastOf(b));
 }
+
+/** What the best of <options> (the first) covers. */
+const leastOf = (options: Option[]): number => options[0]?.added ?? 0;
 
 /**
  * A side for each pin's name, covering as little as possible. A search: the name with the least choice is placed next,
@@ -84,18 +87,18 @@ export function labelSides(pins: readonly Pin[], bounds: { width: number; height
   let tries = 0;
   // The first way through always finishes, so there is an answer however crowded it is.
   const spent = () => tries >= mostTries && least < Number.POSITIVE_INFINITY;
-  const place = (waiting: number[], total: number): void => {
+  const place = (waiting: [number, Pin][], total: number): void => {
     if (waiting.length === 0) {
       least = total;
       chosen = [...trial];
       return;
     }
-    const open = waiting.map((index) => ({ index, options: optionsFor(pins[index]!, taken, bounds) }));
+    const open = waiting.map(([index, pin]) => ({ index, options: optionsFor(pin, taken, bounds) }));
     // What is left can only cover more as others are placed, so this much is certain.
-    const atLeast = open.reduce((sum, { options }) => sum + options[0]!.added, total);
+    const atLeast = open.reduce((sum, { options }) => sum + leastOf(options), total);
     if (atLeast >= least) return;
     const next = open.reduce((best, one) => (tighter(one.options, best.options) ? one : best));
-    const rest = waiting.filter((index) => index !== next.index);
+    const rest = waiting.filter(([index]) => index !== next.index);
     for (const { side, box, added } of next.options) {
       if (spent() || total + added >= least) return;
       tries++;
@@ -105,6 +108,6 @@ export function labelSides(pins: readonly Pin[], bounds: { width: number; height
       taken.pop();
     }
   };
-  place([...pins.keys()], 0);
+  place([...pins.entries()], 0);
   return chosen;
 }
