@@ -513,8 +513,11 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
     await expect(status).not.toContainText("Press space to start", { timeout: 1000 });
   }).toPass({ timeout: 30_000 });
   await expect(canvas).toBeVisible();
-  // Pictured a moment into the ride; then a flip. With no leaning, the carts are all gone by the third bend.
-  await page.waitForTimeout(1200);
+  // A flip at once, while the track is straight: the ride runs on the clock, and the first bend does not wait for the
+  // pictures. Then pictured a moment into the ride. With no leaning, the carts are all gone by the third bend.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(1300);
   const stage = dialog.locator(".cart-run-stage");
   await stage.screenshot({ path: "screenshots/cart-run.png" });
   // Held up leans forward, held down leans back.
@@ -524,8 +527,6 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
     await stage.screenshot({ path: `screenshots/cart-run-${name}.png` });
     await page.keyboard.up(key);
   }
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Space");
   // The first bend is not leaned into: the cat is thrown out.
   await expect(dialog.locator(".cart-run-flash")).toHaveText("You fell out!", { timeout: 20_000 });
   await page.waitForTimeout(350);
@@ -665,6 +666,29 @@ test("the conveyor in the Pizza Parlor opens Pizza Rush, where a pizza is made a
   await expect(dialog).toBeVisible();
   const status = dialog.locator(".cart-run-status");
   const stage = dialog.locator(".cart-run-stage");
+  // The start card says how the game pays. It has the longest lines of the four games' cards: on a small phone, upright
+  // and on its side, every line of it is on the picture, and it is pictured.
+  await expect(dialog.locator(".cart-run-banner")).toContainText("Pays 1 coin for every 4 points");
+  const desk = page.viewportSize()!;
+  for (const [name, width, height] of [["phone", 320, 568], ["landscape", 844, 390]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(400);
+    const frame = (await stage.boundingBox())!;
+    const lines = await dialog.locator(".cart-run-banner p").evaluateAll((all) => all.map((line) => {
+      const box = line.getBoundingClientRect();
+      return { text: line.textContent ?? "", top: box.top, bottom: box.bottom, left: box.left, right: box.right };
+    }));
+    expect(lines.length, `the card's lines at ${name}`).toBe(5);
+    for (const line of lines) {
+      expect(line.top, `"${line.text}" at ${name}`).toBeGreaterThanOrEqual(frame.y - 1);
+      expect(line.bottom, `"${line.text}" at ${name}`).toBeLessThanOrEqual(frame.y + frame.height + 1);
+      expect(line.left, `"${line.text}" at ${name}`).toBeGreaterThanOrEqual(frame.x - 1);
+      expect(line.right, `"${line.text}" at ${name}`).toBeLessThanOrEqual(frame.x + frame.width + 1);
+    }
+    await stage.screenshot({ path: `screenshots/pizza-start-${name}.png` });
+  }
+  await page.setViewportSize(desk);
+  await page.waitForTimeout(400);
   await expect(async () => {
     await page.keyboard.press("Space");
     await expect(status).toContainText("Order:", { timeout: 1000 });

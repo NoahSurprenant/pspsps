@@ -25,6 +25,17 @@ function started(till = bank(), kept = store()) {
 
 const onPizza = (session: PizzaSession) => pizzaSpot(session.shift.pizza?.progress ?? 0);
 
+describe("the kitchen's clock", () => {
+  // Each frame counted as one step of 0.05 s however long it took: at a low frame rate a pizza sat on the belt for half
+  // a minute.
+  it("runs on the clock, not on frames: four slow frames in a second are a second of the shift", () => {
+    const session = started();
+    const before = session.shift.elapsed;
+    for (let frame = 0; frame < 4; frame++) session.tick(0.25);
+    expect(session.shift.elapsed - before).toBeCloseTo(1);
+  });
+});
+
 describe("the kitchen's places", () => {
   it("find each ingredient at its station, and none out on the counter", () => {
     for (const kind of ingredients) expect(stationAt(stationSpot(kind))).toBe(kind);

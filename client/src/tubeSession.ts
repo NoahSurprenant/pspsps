@@ -3,10 +3,11 @@
 import type { Cue } from "./cartRunCues";
 import type { CartBank, Payment, SessionState } from "./cartRunSession";
 import { type Event, swing, TubeRide } from "./tube";
+import { paysLine } from "./gamePay";
+import { stepsOf } from "./gameTime";
 
 export const bestKey = "pspsps.tube.best";
 
-const longestStep = 0.05;
 const resultShownFor = 1.2;
 
 export interface Hud {
@@ -81,8 +82,11 @@ export class TubeSession {
     if (this.state === "over") this.overFor += seconds;
     if (this.state !== "playing") return;
     if (this.holding !== 0) this.ride.steer(this.holding * swing);
-    this.ride.step(Math.min(seconds, longestStep));
-    this.hear();
+    for (const step of stepsOf(seconds)) {
+      this.ride.step(step);
+      this.hear();
+      if (this.ride.over) break;
+    }
     if (this.ride.over) this.end();
   }
 
@@ -104,7 +108,7 @@ export class TubeSession {
   }
 
   get announcement(): string {
-    if (this.state === "ready") return "Tube Tow. Press space to start. Left and right swing the tube, space jumps.";
+    if (this.state === "ready") return `Tube Tow. Press space to start. Left and right swing the tube, space jumps. ${paysLine("tube")}.`;
     if (this.state === "playing") return this.hud.flash || "Riding.";
     return `Overboard! Score ${this.ride.score}. ${this.paymentWords} Press space to go back to the dock.`;
   }
@@ -121,7 +125,7 @@ export class TubeSession {
   private banner(): string[] {
     if (this.state === "playing") return [];
     if (this.state === "ready") {
-      return ["Tube Tow", "Move to swing behind the boat. Click or space to jump.", "Jumping scores 10, dodging 1. Buoys are too tall.", "Click or press space to start"];
+      return ["Tube Tow", "Move to swing behind the boat. Click or space to jump.", "Jumping scores 10, dodging 1. Buoys are too tall.", paysLine("tube"), "Click or press space to start"];
     }
     const best = this.newBest ? "(new best)" : `Best ${this.best}`;
     return ["Overboard!", `Score ${this.ride.score}   ${best}`, this.paymentWords, "Click or press space to go back"];

@@ -2,6 +2,8 @@
 // runs. Without a screen or keys: the dialog (cartRunDialog.ts) feeds it keys and time and draws what it holds.
 import { type CartKey, CartRun } from "./cartRun";
 import { keepBest, readBest } from "./cartRunControls";
+import { paysLine } from "./gamePay";
+import { stepsOf } from "./gameTime";
 
 export type SessionState = "ready" | "playing" | "over";
 
@@ -18,9 +20,6 @@ export type Payment = { state: "waiting" } | { state: "paid"; coins: number; tot
 
 /** How long the result is up before space leaves it, so a jump pressed as the last cart goes does not skip it. */
 const resultShownFor = 1.2;
-
-/** The longest a step of time counts for, so a tab that was in the background does not leap ahead. */
-const longestStep = 0.05;
 
 export class CartRunSession {
   state: SessionState = "ready";
@@ -64,13 +63,16 @@ export class CartRunSession {
   tick(seconds: number): void {
     if (this.state === "over") this.overFor += seconds;
     if (this.state !== "playing") return;
-    this.run.step(Math.min(seconds, longestStep));
+    for (const step of stepsOf(seconds)) {
+      this.run.step(step);
+      if (this.run.over) break;
+    }
     if (this.run.over) this.end();
   }
 
   /** What is said aloud to a screen reader as things change. */
   get announcement(): string {
-    if (this.state === "ready") return "Mine Cart Run. Press space to start. Lean left or right into each bend, and do tricks between them.";
+    if (this.state === "ready") return `Mine Cart Run. Press space to start. Lean left or right into each bend, and do tricks between them. ${paysLine("cartRun")}.`;
     if (this.state === "playing") {
       const next = this.run.nextBend;
       return next && next.inSeconds < 1.6 ? `Bend ${next.bend.side}!` : "Ride on";

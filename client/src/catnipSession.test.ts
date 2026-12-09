@@ -17,6 +17,19 @@ function wait(session: CatnipSession, seconds: number): void {
   for (let t = 0; t < seconds - 1e-9; t += 0.02) session.tick(0.02);
 }
 
+describe("the haul's clock", () => {
+  // Each frame counted as one step of 0.05 s however long it took: at a low frame rate the truck barely threw.
+  it("runs on the clock, not on frames: four slow frames in a second are a second of the haul", () => {
+    const session = new CatnipSession(bank(), store(), () => 1);
+    session.act();
+    wait(session, 1.2);
+    expect(session.state).toBe("playing");
+    const before = session.game.elapsed;
+    for (let frame = 0; frame < 4; frame++) session.tick(0.25);
+    expect(session.game.elapsed - before).toBeCloseTo(1);
+  });
+});
+
 /** Stands still under whatever falls until the lives are gone, having caught what came to it. */
 async function playOut(session: CatnipSession): Promise<void> {
   for (let t = 0; t < 20000 && session.state === "playing"; t++) {

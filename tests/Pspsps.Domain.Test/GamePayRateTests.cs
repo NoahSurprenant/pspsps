@@ -1,0 +1,25 @@
+using Pspsps.Domain.CartRun;
+using Pspsps.Domain.Catnip;
+using Pspsps.Domain.Pizza;
+using Pspsps.Domain.Tube;
+
+namespace Pspsps.Domain.Test;
+
+/// <summary>
+/// Each arcade game's start card says how many points a coin is paid for (client/src/gamePay.ts): the rates here are
+/// the ones written there.
+/// </summary>
+public sealed class GamePayRateTests
+{
+    [Test]
+    public void EachGame_PaysACoinForThePointsItsStartCardSays()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(CartRunPay.PointsPerCoin, Is.EqualTo(10), "Mine Cart Run");
+            Assert.That(TubePay.PointsPerCoin, Is.EqualTo(10), "Tube Tow");
+            Assert.That(CatnipPay.PointsPerCoin, Is.EqualTo(5), "Catnip Haul");
+            Assert.That(PizzaPay.PointsPerCoin, Is.EqualTo(4), "Pizza Rush");
+        });
+    }
+}

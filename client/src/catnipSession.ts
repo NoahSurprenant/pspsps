@@ -3,11 +3,11 @@
 import { CatnipHaul, leftmost, rightmost, truckTargets, type Happening } from "./catnip";
 import type { Cue, Sounding } from "./cartRunCues";
 import type { CartBank, Payment, SessionState } from "./cartRunSession";
+import { paysLine } from "./gamePay";
+import { stepsOf } from "./gameTime";
 
 export const bestKey = "pspsps.catnip.best";
 
-/** The longest a step of time counts for, so a tab that was in the background does not leap ahead. */
-const longestStep = 0.05;
 /** How long the result is up before a click leaves it. */
 const resultShownFor = 1.2;
 
@@ -83,8 +83,11 @@ export class CatnipSession {
     if (this.state === "over") this.overFor += seconds;
     if (this.state !== "playing") return;
     if (this.holding !== 0) this.game.moveTo(this.holding < 0 ? leftmost : rightmost);
-    this.game.step(Math.min(seconds, longestStep));
-    this.hear();
+    for (const step of stepsOf(seconds)) {
+      this.game.step(step);
+      this.hear();
+      if (this.game.over) break;
+    }
     if (this.game.over) this.end();
   }
 
@@ -109,7 +112,7 @@ export class CatnipSession {
 
   /** What is said aloud to a screen reader as things change. */
   get announcement(): string {
-    if (this.state === "ready") return "Catnip Haul. Press space to start. Left and right run, space at the platform stacks a sack.";
+    if (this.state === "ready") return `Catnip Haul. Press space to start. Left and right run, space at the platform stacks a sack. ${paysLine("catnip")}.`;
     if (this.state === "playing") return this.hud.flash || (this.game.atPlatform ? "At the platform" : "Catching");
     return `${this.game.finished ? "Every truck emptied." : "Out of lives."} Score ${this.game.score}. ${this.paymentWords} Press space to go back to the café.`;
   }
@@ -126,7 +129,7 @@ export class CatnipSession {
   private banner(): string[] {
     if (this.state === "playing") return [];
     if (this.state === "ready") {
-      return ["Catnip Haul", "Catch the sacks. Carry five at most.", "Click at the platform to stack them.", "Click or press space to start"];
+      return ["Catnip Haul", "Catch the sacks. Carry five at most.", "Click at the platform to stack them.", paysLine("catnip"), "Click or press space to start"];
     }
     const best = this.newBest ? "(new best)" : `Best ${this.best}`;
     return [this.game.finished ? "All five trucks!" : "Out of lives", `Score ${this.game.score}   ${best}`, this.paymentWords, "Click or press space to go back"];
