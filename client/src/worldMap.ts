@@ -1,6 +1,6 @@
 import { el } from "./dom";
 import { followSize } from "./followSize";
-import { MARKER_HEIGHT, isOpen, placeName, screenPoint, shouldTravel } from "./islandMap";
+import { MARKER_SOUTH, isOpen, placeName, screenPoint, shouldTravel } from "./islandMap";
 import { labelSides } from "./mapLabels";
 import type { IslandScene } from "./islandScene";
 import { WHOLE, ZOOM, panBy, project, zoomAt, type Frame } from "./mapZoom";
@@ -91,7 +91,7 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void): H
     marker.classList.toggle("map-closed", !isOpen(place));
     marker.setAttribute("aria-label", placeName(place, room.roomId));
     if (place.roomId === room.roomId) marker.setAttribute("aria-current", "location");
-    home.set(place.id, screenPoint(place.x, place.z, MARKER_HEIGHT));
+    home.set(place.id, screenPoint(place.x, place.z - MARKER_SOUTH));
     marker.addEventListener("click", (event) => {
       const touch = (event as PointerEvent).pointerType ?? "";
       const again = selected?.id === place.id;

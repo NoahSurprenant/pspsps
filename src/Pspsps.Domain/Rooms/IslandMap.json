@@ -10,7 +10,7 @@
   { "id": "ice-rink", "category": "games", "landmark": "rink", "x": -4, "z": 9, "room": "ice-rink", "blurb": "Skates in winter, a soccer pitch the rest of the year." },
   { "id": "mine", "category": "games", "landmark": "mine", "x": 31, "z": 3, "room": "mine", "blurb": "A little hut at the mouth of the old tunnels." },
   { "id": "harbour-dock", "category": "places", "landmark": "dock", "x": -27, "z": -22, "room": "dock", "blurb": "Boats bobbing at the end of a wooden pier." },
-  { "id": "peakside-village", "category": "places", "landmark": "homes", "x": -30, "z": 3, "room": "peakside-village", "blurb": "A few houses below the peaks, a path to the dock." },
-  { "id": "fort", "category": "places", "landmark": "market", "x": 7, "z": 1, "room": "fort", "blurb": "A stone yard between the plaza and the town, with the way to the rink." },
-  { "id": "forest", "category": "places", "landmark": "woods", "x": 31, "z": -20, "room": "forest", "blurb": "Tall trees between the town, the cove and the mine." }
+  { "id": "peakside-village", "category": "places", "landmark": "village", "x": -30, "z": 3, "room": "peakside-village", "blurb": "A few houses below the peaks, a path to the dock." },
+  { "id": "fort", "category": "places", "landmark": "fort", "x": 7, "z": 1, "room": "fort", "blurb": "A stone yard between the plaza and the town, with the way to the rink." },
+  { "id": "forest", "category": "places", "landmark": "forest", "x": 31, "z": -20, "room": "forest", "blurb": "Tall trees between the town, the cove and the mine." }
 ]
