@@ -9,10 +9,22 @@ import { stepsOf } from "./gameTime";
 
 export const bestKey = "pspsps.pizza.best";
 
-/** How long a portion tapped by the keyboard takes to reach the pizza, in seconds: about what dragging one takes. */
+/** The longest a portion tapped by the keyboard takes to reach the pizza, in seconds: about what dragging one takes. */
 export const tapTime = 0.7;
-/** How many tapped portions may be on their way at once. */
-const mostOnTheWay = 4;
+/**
+ * The share of a pizza's time on the belt that carrying its whole order takes at most: the rest is for reading the order
+ * and pressing the keys. A player with the keyboard alone must be able to make the biggest order on the fastest belt
+ * (ten portions in six seconds: at the longest carry it could not be done).
+ */
+export const carryShare = 0.55;
+/** How many tapped portions may be on their way at once: the biggest order, whole. */
+const mostOnTheWay = 10;
+
+/** How long a tapped portion takes to reach the pizza now: the longest, or less when the order is big and the belt fast. */
+export function carryTime(shift: Pick<PizzaShift, "order" | "crossing">): number {
+  const portions = 2 + shift.order.toppings.reduce((sum, [, count]) => sum + count, 0);
+  return Math.min(tapTime, (carryShare * shift.crossing) / portions);
+}
 
 const resultShownFor = 1.2;
 
@@ -110,7 +122,7 @@ export class PizzaSession {
       return;
     }
     this.carriedFor += seconds;
-    if (this.carriedFor < tapTime - 1e-9) return;
+    if (this.carriedFor < carryTime(this.shift) - 1e-9) return;
     this.carriedFor = 0;
     this.onTheWay.shift();
     this.land(next.kind);

@@ -720,7 +720,7 @@ test("a keyboard player goes through a door", async ({ page }) => {
 });
 
 test("a cat buys a party hat at the shop's catalogue, wears it from its own card, and another cat sees it", async ({ page: tom, browser, baseURL }) => {
-  // The fishing is real (3-9 s a bite), from the hub: about two catches, rarely more than six.
+  // The fishing is real (3-9 s a bite), from the hub: about five catches, rarely more than twelve.
   test.setTimeout(180_000);
   const base = baseURL ?? "http://localhost:8080";
   const fisher = await hubGuest(base);
@@ -791,7 +791,7 @@ test("a cat buys a party hat at the shop's catalogue, wears it from its own card
 });
 
 test("a cat tries an outfit on at the shop's mirror, buys what it hasn't and wears it all at once", async ({ page: tom, baseURL }) => {
-  // The fishing is real (3-9 s a bite), from the hub: about two catches, rarely more than six.
+  // The fishing is real (3-9 s a bite), from the hub: about five catches, rarely more than twelve.
   test.setTimeout(180_000);
   const base = baseURL ?? "http://localhost:8080";
   const fisher = await hubGuest(base);

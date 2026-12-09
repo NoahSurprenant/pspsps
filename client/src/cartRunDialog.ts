@@ -9,6 +9,7 @@ import { type CartBank, CartRunSession } from "./cartRunSession";
 import { type Hud, hudOf } from "./cartRunPose";
 import type { RideView } from "./cartRunScene";
 import { el } from "./dom";
+import { paysLine } from "./gamePay";
 
 export interface CartRunPanel {
   readonly element: HTMLElement;
@@ -56,7 +57,7 @@ export function cartRunPanel(
   const tricks = el("details", { className: "cart-run-tricks" },
     el("summary", { text: "Tricks" }),
     el("ul", {}, ...trickList.map(([name, keys]) => el("li", { text: `${name}: ${keys}` }))),
-    el("p", { text: "The same trick twice before a bend pays half. Ten points make a coin." }),
+    el("p", { text: `The same trick twice before a bend pays half. ${paysLine("cartRun")}.` }),
   );
   const hud = hudElements();
   const element = el("div", { className: "cart-run" },

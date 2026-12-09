@@ -184,7 +184,7 @@ describe("a run", () => {
     expect(run.elapsed).toBe(stopped);
   });
 
-  it("is finished by getting past all eight bends, and is worth a coin for every ten points", () => {
+  it("is finished by getting past all eight bends, and is worth a coin for every twenty-five points", () => {
     const run = new CartRun(5);
     while (!run.over) {
       keys(run, "down", "jump");

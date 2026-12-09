@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import type { CartBank } from "./cartRunSession";
-import { bestKey, PizzaSession, tapTime } from "./pizzaSession";
+import { bestKey, carryShare, carryTime, PizzaSession, tapTime } from "./pizzaSession";
 import { pizzaSpot, stationAt, stationSpot } from "./pizzaSpots";
-import { ingredients } from "./pizza";
+import { ingredients, fastest } from "./pizza";
 
 const store = () => {
   const kept = new Map<string, string>();
@@ -111,10 +111,32 @@ describe("a sitting at Pizza Rush", () => {
     expect([session.shift.pizza?.cheese, session.shift.pizza?.sauce]).toEqual([false, undefined]);
   });
 
-  it("takes no more than four portions on their way, and none with no pizza on the belt", () => {
+  // Review of #276: at 0.7 s a portion, the biggest order (ten portions) took 7 s of carrying on a belt that crosses in
+  // 6: a player with the keyboard alone could not make it, and four portions at most could be on their way.
+  it("lets the biggest order be made by the keys alone on the fastest belt, with time to read it", () => {
     const session = started();
-    for (let i = 0; i < 9; i++) session.tap("cheese");
-    expect(session.onTheWay).toHaveLength(4);
+    const shift = session.shift;
+    shift.crossing = fastest;
+    shift.order = { name: "Supreme pizza", sauce: "sauce", toppings: [["seaweed", 2], ["shrimp", 2], ["squid", 2], ["fish", 2]] };
+    expect(carryTime(shift) * 10).toBeLessThanOrEqual(fastest * carryShare + 1e-9);
+    // Two seconds to read the order, then every key at once.
+    wait(session, 2);
+    const made = shift.made;
+    for (const kind of ["sauce", "cheese", "seaweed", "seaweed", "shrimp", "shrimp", "squid", "squid", "fish", "fish"] as const) session.tap(kind);
+    expect(session.onTheWay).toHaveLength(10);
+    for (let i = 0; i < 400 && shift.made === made && shift.mistakes === 0; i++) session.tick(0.02);
+    expect([shift.made, shift.mistakes]).toEqual([made + 1, 0]);
+  });
+
+  it("carries a small order's portions for the longest time, however slow the belt", () => {
+    const session = started();
+    expect(carryTime(session.shift)).toBe(tapTime);
+  });
+
+  it("takes no more than ten portions on their way, and none with no pizza on the belt", () => {
+    const session = started();
+    for (let i = 0; i < 14; i++) session.tap("cheese");
+    expect(session.onTheWay).toHaveLength(10);
     const idle = new PizzaSession(bank(), store(), () => 1);
     idle.act();
     idle.tap("cheese");
