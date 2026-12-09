@@ -716,6 +716,20 @@ test("the conveyor in the Pizza Parlor opens Pizza Rush, where a pizza is made a
 
 // The card duels: two cats step onto the Dojo's mat, each sees only their own five cards, both choose and both see the
 // round; one leaves and the other wins. It reads the world the first test published.
+/** In the page: whether the Dojo's menu (the rules and the three choices) shows whole between the buttons and the foot. */
+function duelMenuFit(): string {
+  const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+  const menu = document.querySelector<HTMLElement>(".dojo-menu");
+  const choices = [...document.querySelectorAll(".dojo-choice")].map((choice) => choice.getBoundingClientRect());
+  const [rules, mute, foot] = [box(".dojo-rules"), box(".cart-run-mute"), box(".dojo-foot")];
+  if (!menu || !rules || !mute || !foot || choices.length !== 3) return "not drawn";
+  if (menu.scrollHeight > menu.clientHeight + 1) return "the menu scrolls";
+  const under = (one: DOMRect) => one.top < mute.bottom && one.right > mute.left;
+  if (under(rules) || choices.some(under)) return "the menu is under the buttons";
+  const covered = (one: DOMRect) => one.bottom > foot.top || one.left < 0 || one.right > innerWidth;
+  return choices.some(covered) || covered(rules) ? "the menu is covered" : "fits";
+}
+
 test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseURL }) => {
   test.setTimeout(180_000);
   const context = await browser.newContext({ baseURL: baseURL! });
@@ -739,23 +753,14 @@ test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseU
     await dialog.getByRole("button", { name: /Step onto the mat/ }).click();
     return dialog;
   };
-  // The rules and all three choices show whole on a small phone and on a phone on its side: under the two buttons, above
-  // the words at the foot, with nothing to scroll.
+  // The rules and all three choices show whole on a small phone, upright and on its side, and on a larger one on its
+  // side: under the two buttons, above the words at the foot, with nothing to scroll.
   const startCardFits = async (player: typeof page) => {
     const before = player.viewportSize();
-    for (const [name, width, height] of [["phone", 320, 568], ["landscape", 844, 390]] as const) {
+    for (const [name, width, height] of [["phone", 320, 568], ["small-landscape", 568, 320], ["landscape", 844, 390]] as const) {
       await player.setViewportSize({ width, height });
-      await expect.poll(() => player.evaluate(() => {
-        const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
-        const menu = document.querySelector<HTMLElement>(".dojo-menu");
-        const choices = [...document.querySelectorAll(".dojo-choice")].map((choice) => choice.getBoundingClientRect());
-        const [rules, mute, foot] = [box(".dojo-rules"), box(".cart-run-mute"), box(".dojo-foot")];
-        if (!menu || !rules || !mute || !foot || choices.length !== 3) return "not drawn";
-        if (menu.scrollHeight > menu.clientHeight + 1) return "the menu scrolls";
-        if (rules.top < mute.bottom) return "the rules are under the buttons";
-        if (choices.some((choice) => choice.bottom > foot.top || choice.left < 0 || choice.right > innerWidth)) return "a choice is covered";
-        return "fits";
-      }), { message: `the duel's start card on a ${name}` }).toBe("fits");
+      await expect.poll(() => player.evaluate(duelMenuFit), { message: `the duel's start card on a ${name}` }).toBe("fits");
+      await player.waitForTimeout(400);
       await player.screenshot({ path: `screenshots/dojo-start-${name}.png` });
     }
     if (before) await player.setViewportSize(before);
@@ -775,6 +780,11 @@ test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseU
   await first.locator(".cart-run").screenshot({ path: "screenshots/dojo.png" });
   await other.keyboard.press("Escape");
   await expect(first.locator(".paw-four-status")).toHaveText("You win the duel!", { timeout: 15_000 });
+  // The choice of the next duel comes back with no hand of cards under it.
+  await expect(first.locator(".dojo-menu")).toBeVisible({ timeout: 10_000 });
+  await expect(first.locator(".dojo-card")).toHaveCount(0);
+  await expect(first.locator(".dojo-beats")).toBeHidden();
+  expect(await page.evaluate(duelMenuFit)).toBe("fits");
   await expect(first.locator(".dojo-belt")).toContainText("1 wins");
 
   // The Dojo's own cats, each pictured across the mat: the student in its headband, the Sensei in his straw hat.
