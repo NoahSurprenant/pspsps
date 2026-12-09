@@ -14,13 +14,11 @@ import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
-import { VIEW, matches, type Filter } from "./islandMap";
+import { VIEW } from "./islandMap";
 import { cameraEdges, type Frame } from "./mapZoom";
 import type { MapPlaceView } from "./types";
 
 export interface IslandScene {
-  /** Shrinks the places that aren't in the tab, so the ones that are stand out. */
-  filter(filter: Filter): void;
   resize(): void;
   /** Shows only part of the island, zoomed in. */
   view(frame: Frame): void;
@@ -231,12 +229,6 @@ export function drawIsland(engine: AbstractEngine, places: readonly MapPlaceView
     }
   });
   return {
-    filter(filter) {
-      for (const place of places) {
-        nodes.get(place.id)?.scaling.setAll(matches(place, filter) ? 1 : 0.45);
-      }
-      dirty = true;
-    },
     resize() {
       engine.resize();
       dirty = true;

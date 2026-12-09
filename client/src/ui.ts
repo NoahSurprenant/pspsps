@@ -244,7 +244,7 @@ export class Overlay {
     const emotes = el("div", { className: "emote-bar" }, openEmotes, choices);
     // The room the cat arrived in, until it walks into another (setHere).
     this.here = undefined;
-    const map = button("", () => this.showMap({ ...room, ...this.here }, keys.travel), "map-toggle");
+    const map = button("", () => this.showMap(room, keys.travel), "map-toggle");
     map.setAttribute("aria-label", "World map");
     map.setAttribute("aria-haspopup", "dialog");
     this.replace(
@@ -870,7 +870,8 @@ export class Overlay {
   }
 
   showMap(room: RoomSnapshot, travel: (id: string) => void): void {
-    this.openDialog({ kind: "map" }, "map-sheet", el("h2", { text: "World map", id: "dialog-title" }), drawMap(room, travel));
+    // From the button or the town's map board: "you are here" is where the cat has walked to, not where it arrived.
+    this.openDialog({ kind: "map" }, "map-sheet", el("h2", { text: "World map", id: "dialog-title" }), drawMap({ ...room, ...this.here }, travel));
   }
 
   /** Opens Mine Cart Run over the room. */

@@ -1,12 +1,5 @@
 import type { MapPlaceView } from "./types";
 
-export const FILTERS = ["all", "places", "games", "shops", "pets"] as const;
-export type Filter = (typeof FILTERS)[number];
-
-export const filterLabel = (filter: Filter): string => (filter === "all" ? "All" : filter.charAt(0).toUpperCase() + filter.slice(1));
-
-export const matches = (place: MapPlaceView, filter: Filter): boolean => filter === "all" || place.category === filter;
-
 /** The island is drawn from a fixed camera: orthographic, from the south, this far above the horizon. */
 export const VIEW = { halfWidth: 52, halfHeight: 39, elevation: (52 * Math.PI) / 180 };
 

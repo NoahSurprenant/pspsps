@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FILTERS, MARKER_HEIGHT, VIEW, filterLabel, isOpen, matches, placeName, screenPoint, shouldTravel } from "./islandMap";
+import { MARKER_HEIGHT, VIEW, isOpen, placeName, screenPoint, shouldTravel } from "./islandMap";
 import type { MapPlaceView } from "./types";
 
 const place = (over: Partial<MapPlaceView> = {}): MapPlaceView => ({
@@ -7,13 +7,6 @@ const place = (over: Partial<MapPlaceView> = {}): MapPlaceView => ({
 });
 
 describe("the island map", () => {
-  it("keeps every place for All and only a category's own places for a tab", () => {
-    expect(FILTERS.map(filterLabel)).toEqual(["All", "Places", "Games", "Shops", "Pets"]);
-    expect(matches(place(), "all")).toBe(true);
-    expect(matches(place(), "games")).toBe(true);
-    expect(matches(place(), "shops")).toBe(false);
-  });
-
   it("puts the island's centre in the middle of the picture and north higher up", () => {
     expect(screenPoint(0, 0)).toEqual({ left: 50, top: 50 });
     expect(screenPoint(0, 20).top).toBeLessThan(50);

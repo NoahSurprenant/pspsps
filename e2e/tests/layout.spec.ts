@@ -114,6 +114,19 @@ async function mapLabelsFit(page: Page): Promise<string[]> {
         }
       }
     }
+    // Every name shows, on the island, and no name lies across another (a pixel or two of two edges meeting is allowed).
+    const names = dots.map((button) => ({ of: button.getAttribute("aria-label"), box: button.querySelector(".map-name")!.getBoundingClientRect() }));
+    for (const [index, { of, box }] of names.entries()) {
+      if (box.width === 0) problems.push(`${of} has no name on the map`);
+      if (box.left < picture.left - 1 || box.right > picture.right + 1 || box.top < picture.top - 1 || box.bottom > picture.bottom + 1) {
+        problems.push(`the name of ${of} extends past the island`);
+      }
+      for (const other of names.slice(index + 1)) {
+        const across = Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left);
+        const down = Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top);
+        if (across > 3 && down > 3) problems.push(`the names of ${of} and ${other.of} overlap`);
+      }
+    }
     return problems;
   });
 }
