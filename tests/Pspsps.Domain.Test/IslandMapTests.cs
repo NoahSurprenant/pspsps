@@ -16,7 +16,7 @@ public sealed class IslandMapTests
             {
                 Assert.That(IslandMap.Categories, Does.Contain(place.Category), place.Id);
                 // One list of names: a place with a room is called what the room is called, and has no name of its own.
-                Assert.That(place.Name, place.Room is null ? Is.Not.Null.And.Not.Empty : Is.Null, place.Id);
+                Assert.That(string.IsNullOrEmpty(place.Name), Is.EqualTo(place.Room is not null), place.Id);
             }
             foreach (var category in IslandMap.Categories)
             {
