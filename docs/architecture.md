@@ -123,7 +123,7 @@ held trick tips further the longer it is held and in the end goes right over, th
 remembered there), `cartRunControls.ts` maps keys, and `cartRunDialog.ts`
 ties them to the page.
 
-Ten points make a coin, but the browser's score is only a claim. The hub's `StartCartRun` (only from a room with a mine
+Twenty-five points make a coin, but the browser's score is only a claim. The hub's `StartCartRun` (only from a room with a mine
 cart) and `FinishCartRun` go through the player's `ICartRunGrain`, which remembers when the ride began, so one start
 is paid once on whichever pod, and `CartRunPay` pays no more than the time ridden allows (60 points a second, 2,500 a
 ride). The best score is kept in the browser's local storage.

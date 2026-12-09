@@ -3,7 +3,7 @@
 
 export type PaidGame = "cartRun" | "tube" | "catnip" | "pizza";
 
-export const pointsPerCoin: Readonly<Record<PaidGame, number>> = { cartRun: 10, tube: 10, catnip: 5, pizza: 4 };
+export const pointsPerCoin: Readonly<Record<PaidGame, number>> = { cartRun: 25, tube: 10, catnip: 5, pizza: 4 };
 
 /** What a game's start card says of its pay: a line a player reads once, before the first round. */
 export function paysLine(game: PaidGame): string {

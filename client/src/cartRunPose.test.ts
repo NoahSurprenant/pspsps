@@ -48,7 +48,7 @@ describe("what is written over the ride", () => {
     const hud = hudOf(session());
     expect([hud.score, hud.bend, hud.carts, hud.flash]).toEqual(["Score 0", "Bend 1 of 8", "Carts 3", ""]);
     // How it pays, said before the first round, then how to start.
-    expect(hud.banner.slice(2)).toEqual(["Pays 1 coin for every 10 points", "Press space or tap to start"]);
+    expect(hud.banner.slice(2)).toEqual(["Pays 1 coin for every 25 points", "Press space or tap to start"]);
   });
 
   it("flashes a trick paid, then a bend coming, then a crash", () => {

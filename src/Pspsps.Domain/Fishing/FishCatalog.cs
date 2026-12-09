@@ -6,11 +6,13 @@ public static class FishCatalog
     public static IReadOnlyList<Fish> All { get; } =
     [
         new("boot", "Old boot", Coins: 1, Weight: 10),
-        new("minnow", "Little minnow", Coins: 5, Weight: 35),
-        new("goldfish", "Goldfish", Coins: 10, Weight: 28),
-        new("trout", "Rainbow trout", Coins: 20, Weight: 16),
-        new("catfish", "Big catfish", Coins: 40, Weight: 8),
-        new("koi", "Golden koi", Coins: 100, Weight: 3),
+        // Seven coins a catch on the whole, and a bite every few seconds: some fifty coins a minute, what a good round of
+        // any game pays. (At twice these, fishing paid as well as the best play anywhere, for no skill.)
+        new("minnow", "Little minnow", Coins: 3, Weight: 35),
+        new("goldfish", "Goldfish", Coins: 5, Weight: 28),
+        new("trout", "Rainbow trout", Coins: 10, Weight: 16),
+        new("catfish", "Big catfish", Coins: 20, Weight: 8),
+        new("koi", "Golden koi", Coins: 50, Weight: 3),
     ];
 
     // After All: static initializers run in order.

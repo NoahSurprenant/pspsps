@@ -110,9 +110,9 @@ export class CartRun {
     this.bends = bendsOf(seed);
   }
 
-  /** What the run is worth in coins: one for every ten points (the server decides what is paid). */
+  /** What the run is worth in coins: one for every twenty-five points (the server decides what is paid). */
   get coins(): number {
-    return Math.floor(this.score / 10);
+    return Math.floor(this.score / 25);
   }
 
   /** Whether the run ended by getting past the last bend. */

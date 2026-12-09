@@ -16,7 +16,7 @@ public sealed class GamePayRateTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(CartRunPay.PointsPerCoin, Is.EqualTo(10), "Mine Cart Run");
+            Assert.That(CartRunPay.PointsPerCoin, Is.EqualTo(25), "Mine Cart Run");
             Assert.That(TubePay.PointsPerCoin, Is.EqualTo(10), "Tube Tow");
             Assert.That(CatnipPay.PointsPerCoin, Is.EqualTo(5), "Catnip Haul");
             Assert.That(PizzaPay.PointsPerCoin, Is.EqualTo(4), "Pizza Rush");
