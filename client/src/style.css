@@ -1290,6 +1290,25 @@ button.danger {
   }
 }
 
+/* A folded phone: the names alone, smaller; the dashed pin says a place isn't open yet. */
+@media (max-width: 18rem) {
+  .map-place {
+    font-size: 0.5rem;
+  }
+
+  .map-name {
+    max-width: 2.8rem;
+  }
+
+  .map-soon {
+    display: none;
+  }
+
+  .map-closed .map-name {
+    max-width: 2.8rem;
+  }
+}
+
 #debug-overlay {
   position: fixed;
   bottom: 4px;
