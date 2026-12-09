@@ -692,9 +692,9 @@ test("a cat walks through the café and the shop and back and travels to a room'
   await expect(map.locator(".map-place[data-place]")).toHaveCount(14);
   await expect(map.locator('[data-place="cafe"], [data-place="shop"]')).toHaveCount(0);
   await expect(map.getByRole("button", { name: "Beach, coming soon" })).toBeVisible();
-  await map.getByRole("button", { name: "Games", exact: true }).click();
-  await expect(map.locator('.map-place[data-category="shops"]').first()).toHaveClass(/map-dim/);
-  await expect(map.locator('.map-place[data-category="games"]').first()).not.toHaveClass(/map-dim/);
+  // Every place is named on the map itself, and the two that aren't built say so before they are touched.
+  await expect(map.locator(".map-name:visible")).toHaveCount(14);
+  await expect(map.locator('[data-place="whisker-woods"] .map-soon')).toHaveText("coming soon");
   await map.getByRole("button", { name: "Beach, coming soon" }).click();
   await expect(map.getByText("Coming soon.")).toBeVisible();
   await expect(page.getByRole("dialog", { name: "World map" })).toBeVisible();

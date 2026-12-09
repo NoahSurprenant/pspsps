@@ -180,16 +180,6 @@ button:disabled {
   gap: 0.5rem;
 }
 
-.map-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.map-tab[aria-pressed="true"] {
-  background: #ffcf91;
-}
-
 .map-picture {
   position: relative;
   aspect-ratio: 4 / 3;
@@ -227,15 +217,14 @@ button:disabled {
   height: 100%;
 }
 
+/* Centred on its spot by margins, not a transform, which would keep each name under the next pin's tap square. */
 .map-place {
   position: absolute;
-  transform: translate(-50%, -50%);
+  margin: -1.375rem 0 0 -1.375rem;
   display: grid;
-  justify-items: center;
-  gap: 0.1rem;
+  place-content: center;
   min-width: 2.75rem;
   min-height: 2.75rem;
-  align-content: center;
   padding: 0;
   border: 0;
   background: none;
@@ -280,32 +269,41 @@ button:disabled {
   background: var(--accent);
 }
 
-.map-place.map-dim .map-dot {
-  opacity: 0.4;
-}
-
-.map-place.map-dim:not(.selected, :hover, :focus-visible) .map-name {
-  display: none;
-}
-
+/* Under the pin, or on the side mapLabels.ts found free; 2px from the dot either way. */
 .map-name {
-  display: none;
+  position: absolute;
+  z-index: 1;
+  top: calc(50% + 0.75rem + 2px);
+  left: 50%;
+  width: max-content;
   padding: 0 0.3rem;
   border-radius: 0.5rem;
   background: rgb(255 250 242 / 90%);
-  white-space: nowrap;
+  transform: translateX(-50%);
 }
 
-.map-place.selected .map-name,
-.map-place:hover .map-name,
-.map-place:focus-visible .map-name {
+.map-place[data-side="above"] .map-name {
+  top: auto;
+  bottom: calc(50% + 0.75rem + 2px);
+}
+
+.map-place[data-side="right"] .map-name {
+  top: 50%;
+  left: calc(50% + 0.75rem + 2px);
+  transform: translateY(-50%);
+}
+
+.map-place[data-side="left"] .map-name {
+  top: 50%;
+  right: calc(50% + 0.75rem + 2px);
+  left: auto;
+  transform: translateY(-50%);
+}
+
+.map-soon {
   display: block;
-}
-
-@media (min-width: 40rem) {
-  .map-name {
-    display: block;
-  }
+  font-size: 0.85em;
+  font-style: italic;
 }
 
 .map-caption {
@@ -1219,21 +1217,95 @@ button.danger {
 }
 
 @media (max-width: 40rem) {
+  .sheet.map-sheet {
+    width: calc(100% - 0.5rem);
+    max-width: calc(100% - 0.5rem);
+    padding-inline: 0.2rem;
+  }
+
+  /* Side by side in the open sea at the foot, where they cover no place; still a finger wide. */
+  .map-zoom {
+    top: auto;
+    bottom: 0.3rem;
+    right: 0.3rem;
+    grid-auto-flow: column;
+  }
+
   .map-dot {
-    width: 0.8rem;
-    height: 0.8rem;
+    width: 0.65rem;
+    height: 0.65rem;
     border-width: 1.5px;
   }
 
   .map-dot::after {
     height: 0.45rem;
   }
+
+  /* A phone has room for every name only small, and a long one on two lines. */
+  .map-place {
+    font-size: 0.6rem;
+  }
+
+  .map-name {
+    max-width: 4.5rem;
+    padding: 0 0.1rem;
+    text-align: center;
+    line-height: 1.05;
+  }
+
+  .map-place .map-name {
+    border-radius: 0.3rem;
+  }
+
+  .map-place:not([data-side="above"], [data-side="right"], [data-side="left"]) .map-name {
+    top: calc(50% + 0.325rem + 2px);
+  }
+
+  .map-place[data-side="above"] .map-name {
+    bottom: calc(50% + 0.325rem + 2px);
+  }
+
+  .map-place[data-side="right"] .map-name {
+    left: calc(50% + 0.325rem + 2px);
+  }
+
+  .map-place[data-side="left"] .map-name {
+    right: calc(50% + 0.325rem + 2px);
+  }
 }
 
+/* The narrowest phones: smaller still, and any name of two words on two lines. */
 @media (max-width: 22rem) {
-  .map-dot {
-    width: 0.65rem;
-    height: 0.65rem;
+  .map-place {
+    font-size: 0.55rem;
+  }
+
+  .map-name {
+    max-width: 3.2rem;
+  }
+
+  /* But not the two with "coming soon" under them: three lines is more than their corner of the island has. */
+  .map-closed .map-name {
+    max-width: none;
+  }
+}
+
+/* A folded phone: the names alone, smaller; the dashed pin says a place isn't open yet. */
+@media (max-width: 18rem) {
+  .map-place {
+    font-size: 0.5rem;
+  }
+
+  .map-name {
+    max-width: 2.8rem;
+  }
+
+  .map-soon {
+    display: none;
+  }
+
+  .map-closed .map-name {
+    max-width: 2.8rem;
   }
 }
 

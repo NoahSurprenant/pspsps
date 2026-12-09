@@ -1,13 +1,14 @@
 import { el } from "./dom";
 import { followSize } from "./followSize";
-import { FILTERS, MARKER_HEIGHT, filterLabel, isOpen, matches, placeName, screenPoint, shouldTravel, type Filter } from "./islandMap";
+import { MARKER_HEIGHT, isOpen, placeName, screenPoint, shouldTravel } from "./islandMap";
+import { labelSides } from "./mapLabels";
 import type { IslandScene } from "./islandScene";
 import { WHOLE, ZOOM, panBy, project, zoomAt, type Frame } from "./mapZoom";
 import type { MapPlaceView, RoomSnapshot } from "./types";
 
 /**
- * The island: a 3D picture with a button on every place, a tab for each kind of place, and a line saying what the chosen
- * place is. A place that isn't built yet is on the map but can't be entered.
+ * The island: a 3D picture with a named button on every place, and a line saying what the chosen place is. A place that
+ * isn't built yet is on the map, marked "coming soon", but can't be entered.
  */
 export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void): HTMLElement {
   const places = room.worldMap?.places;
@@ -46,7 +47,6 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void): H
   go.type = "button";
   const info = el("div", { className: "map-info" }, caption, go);
   let selected: MapPlaceView | null = null;
-  let filter: Filter = "all";
   let island: IslandScene | undefined;
 
   const markers = new Map<string, HTMLButtonElement>();
@@ -61,6 +61,7 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void): H
     }
     zoomIn.disabled = frame.zoom >= ZOOM.max;
     zoomOut.disabled = frame.zoom <= ZOOM.min;
+    placeNames(picture, [...markers.values()], zoomControls);
     island?.view(frame);
   };
   const show = (place: MapPlaceView | null) => {
@@ -80,11 +81,13 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void): H
   go.addEventListener("click", () => selected?.roomId && travel(selected.roomId));
 
   for (const place of places) {
-    const marker = el("button", { className: "map-place" }, el("span", { className: "map-dot" }), el("span", { className: "map-name", text: place.name }));
+    const name = el("span", { className: "map-name", text: place.name });
+    // The same words as its label (placeName), so what is read aloud holds what is seen.
+    if (!isOpen(place)) name.append(" ", el("small", { className: "map-soon", text: "coming soon" }));
+    const marker = el("button", { className: "map-place" }, el("span", { className: "map-dot" }), name);
     marker.type = "button";
     marker.dataset.place = place.id;
     marker.dataset.room = place.roomId ?? "";
-    marker.dataset.category = place.category;
     marker.classList.toggle("map-closed", !isOpen(place));
     marker.setAttribute("aria-label", placeName(place, room.roomId));
     if (place.roomId === room.roomId) marker.setAttribute("aria-current", "location");
@@ -102,36 +105,39 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void): H
     picture.append(marker);
   }
 
-  const tabs = el("div", { className: "map-tabs" });
-  tabs.setAttribute("role", "group");
-  tabs.setAttribute("aria-label", "Kinds of place");
-  for (const kind of FILTERS) {
-    const tab = el("button", { className: "map-tab", text: filterLabel(kind) });
-    tab.type = "button";
-    tab.dataset.filter = kind;
-    tab.setAttribute("aria-pressed", String(kind === filter));
-    tab.addEventListener("click", () => {
-      filter = kind;
-      for (const other of tabs.querySelectorAll<HTMLButtonElement>(".map-tab")) {
-        other.setAttribute("aria-pressed", String(other.dataset.filter === kind));
-      }
-      for (const place of places) markers.get(place.id)?.classList.toggle("map-dim", !matches(place, kind));
-      island?.filter(kind);
-    });
-    tabs.append(tab);
-  }
-
   followGestures(picture, () => frame, setFrame);
   picture.append(zoomControls);
   setFrame(WHOLE);
   show(null);
-  wrap.append(tabs, picture, info);
+  wrap.append(picture, info);
+  // The names are placed once the picture has a size, and again whenever it changes.
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => setFrame(frame)).observe(picture);
   void startPicture(canvas, places).then((started) => {
     island = started;
-    island?.filter(filter);
     island?.view(frame);
   });
   return wrap;
+}
+
+/** Puts each name on a side of its pin where it covers nothing (mapLabels.ts). */
+function placeNames(picture: HTMLElement, markers: HTMLElement[], zoom: HTMLElement): void {
+  const frame = picture.getBoundingClientRect();
+  if (!frame.width) return;
+  const pins = markers.map((marker) => {
+    const dot = marker.querySelector<HTMLElement>(".map-dot");
+    const name = marker.querySelector<HTMLElement>(".map-name");
+    return {
+      x: (parseFloat(marker.style.left) / 100) * picture.clientWidth,
+      y: (parseFloat(marker.style.top) / 100) * picture.clientHeight,
+      dot: dot?.offsetWidth ?? 0,
+      width: name?.offsetWidth ?? 0,
+      height: name?.offsetHeight ?? 0,
+    };
+  });
+  const bounds = { width: picture.clientWidth, height: picture.clientHeight };
+  const buttons = { left: zoom.offsetLeft, top: zoom.offsetTop, right: zoom.offsetLeft + zoom.offsetWidth, bottom: zoom.offsetTop + zoom.offsetHeight };
+  const sides = labelSides(pins, bounds, [buttons]);
+  markers.forEach((marker, index) => (marker.dataset.side = sides[index]));
 }
 
 /** The 3D picture loads when the map opens, not with the game; without WebGL the buttons still work. */
