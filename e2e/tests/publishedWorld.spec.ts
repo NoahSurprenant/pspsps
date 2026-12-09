@@ -735,8 +735,30 @@ test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseU
     await player.keyboard.press("Enter");
     const dialog = player.getByRole("dialog", { name: "Dojo Duel" });
     await expect(dialog.locator(".paw-four-status")).toHaveText("Choose whom to duel.", { timeout: 20_000 });
+    if (player === page) await startCardFits(player);
     await dialog.getByRole("button", { name: /Step onto the mat/ }).click();
     return dialog;
+  };
+  // The rules and all three choices show whole on a small phone and on a phone on its side: under the two buttons, above
+  // the words at the foot, with nothing to scroll.
+  const startCardFits = async (player: typeof page) => {
+    const before = player.viewportSize();
+    for (const [name, width, height] of [["phone", 320, 568], ["landscape", 844, 390]] as const) {
+      await player.setViewportSize({ width, height });
+      await expect.poll(() => player.evaluate(() => {
+        const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
+        const menu = document.querySelector<HTMLElement>(".dojo-menu");
+        const choices = [...document.querySelectorAll(".dojo-choice")].map((choice) => choice.getBoundingClientRect());
+        const [rules, mute, foot] = [box(".dojo-rules"), box(".cart-run-mute"), box(".dojo-foot")];
+        if (!menu || !rules || !mute || !foot || choices.length !== 3) return "not drawn";
+        if (menu.scrollHeight > menu.clientHeight + 1) return "the menu scrolls";
+        if (rules.top < mute.bottom) return "the rules are under the buttons";
+        if (choices.some((choice) => choice.bottom > foot.top || choice.left < 0 || choice.right > innerWidth)) return "a choice is covered";
+        return "fits";
+      }), { message: `the duel's start card on a ${name}` }).toBe("fits");
+      await player.screenshot({ path: `screenshots/dojo-start-${name}.png` });
+    }
+    if (before) await player.setViewportSize(before);
   };
   const first = await enter(page);
   await expect(first.locator(".paw-four-status")).toHaveText("Waiting for another cat to step onto the mat.");
