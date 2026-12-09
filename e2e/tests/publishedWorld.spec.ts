@@ -714,8 +714,6 @@ test("the conveyor in the Pizza Parlor opens Pizza Rush, where a pizza is made a
   await expect(dialog).toBeHidden();
 });
 
-// The card duels: two cats step onto the Dojo's mat, each sees only their own five cards, both choose and both see the
-// round; one leaves and the other wins. It reads the world the first test published.
 /** In the page: whether the Dojo's menu (the rules and the three choices) shows whole between the buttons and the foot. */
 function duelMenuFit(): string {
   const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();
@@ -730,6 +728,8 @@ function duelMenuFit(): string {
   return choices.some(covered) || covered(rules) ? "the menu is covered" : "fits";
 }
 
+// The card duels: two cats step onto the Dojo's mat, each sees only their own five cards, both choose and both see the
+// round; one leaves and the other wins. It reads the world the first test published.
 test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseURL }) => {
   test.setTimeout(180_000);
   const context = await browser.newContext({ baseURL: baseURL! });
