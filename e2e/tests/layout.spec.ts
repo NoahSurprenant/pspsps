@@ -96,6 +96,8 @@ async function doorsReachable(page: Page, destinations: string[]): Promise<strin
 }
 
 async function mapLabelsFit(page: Page): Promise<string[]> {
+  // The names take their sides once the picture has its size.
+  await expect(page.locator(".world-map .map-place[data-side]").first()).toBeAttached();
   return page.locator(".world-map").evaluate((map) => {
     const problems: string[] = [];
     const picture = map.querySelector(".map-picture")?.getBoundingClientRect();

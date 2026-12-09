@@ -217,9 +217,10 @@ button:disabled {
   height: 100%;
 }
 
+/* Centred on its spot by margins, not a transform, which would keep each name under the next pin's tap square. */
 .map-place {
   position: absolute;
-  transform: translate(-50%, -50%);
+  margin: -1.375rem 0 0 -1.375rem;
   display: grid;
   place-content: center;
   min-width: 2.75rem;
@@ -271,6 +272,7 @@ button:disabled {
 /* Under the pin, or on the side mapLabels.ts found free; 2px from the dot either way. */
 .map-name {
   position: absolute;
+  z-index: 1;
   top: calc(50% + 0.75rem + 2px);
   left: 50%;
   width: max-content;
@@ -1221,11 +1223,12 @@ button.danger {
     padding-inline: 0.2rem;
   }
 
-  .map-zoom-button {
-    width: 1.9rem;
-    height: 1.9rem;
-    min-height: 0;
-    font-size: 1rem;
+  /* Side by side in the open sea at the foot, where they cover no place; still a finger wide. */
+  .map-zoom {
+    top: auto;
+    bottom: 0.3rem;
+    right: 0.3rem;
+    grid-auto-flow: column;
   }
 
   .map-dot {
@@ -1281,14 +1284,9 @@ button.danger {
     max-width: 3.2rem;
   }
 
-  /* But not the two with "soon" under them: three lines is more than their corner of the island has. */
+  /* But not the two with "coming soon" under them: three lines is more than their corner of the island has. */
   .map-closed .map-name {
     max-width: none;
-  }
-
-  .map-zoom-button {
-    width: 1.6rem;
-    height: 1.6rem;
   }
 }
 

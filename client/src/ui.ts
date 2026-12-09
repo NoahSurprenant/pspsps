@@ -871,7 +871,8 @@ export class Overlay {
 
   showMap(room: RoomSnapshot, travel: (id: string) => void): void {
     // From the button or the town's map board: "you are here" is where the cat has walked to, not where it arrived.
-    this.openDialog({ kind: "map" }, "map-sheet", el("h2", { text: "World map", id: "dialog-title" }), drawMap({ ...room, ...this.here }, travel));
+    // It opens on its heading: on the first pin, that pin would look like the chosen one.
+    this.openDialog({ kind: "map" }, "map-sheet", openingHeading("World map"), drawMap({ ...room, ...this.here }, travel));
   }
 
   /** Opens Mine Cart Run over the room. */

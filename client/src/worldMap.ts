@@ -8,7 +8,7 @@ import type { MapPlaceView, RoomSnapshot } from "./types";
 
 /**
  * The island: a 3D picture with a named button on every place, and a line saying what the chosen place is. A place that
- * isn't built yet is on the map, marked "soon", but can't be entered.
+ * isn't built yet is on the map, marked "coming soon", but can't be entered.
  */
 export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void): HTMLElement {
   const places = room.worldMap?.places;
@@ -82,18 +82,15 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void): H
 
   for (const place of places) {
     const name = el("span", { className: "map-name", text: place.name });
-    if (!isOpen(place)) name.append(el("small", { className: "map-soon", text: "soon" }));
+    // The same words as its label (placeName), so what is read aloud holds what is seen.
+    if (!isOpen(place)) name.append(" ", el("small", { className: "map-soon", text: "coming soon" }));
     const marker = el("button", { className: "map-place" }, el("span", { className: "map-dot" }), name);
     marker.type = "button";
     marker.dataset.place = place.id;
     marker.dataset.room = place.roomId ?? "";
     marker.classList.toggle("map-closed", !isOpen(place));
     marker.setAttribute("aria-label", placeName(place, room.roomId));
-    if (place.roomId === room.roomId) {
-      marker.setAttribute("aria-current", "location");
-      // The sheet opens with the keyboard on where the cat is.
-      marker.autofocus = true;
-    }
+    if (place.roomId === room.roomId) marker.setAttribute("aria-current", "location");
     home.set(place.id, screenPoint(place.x, place.z, MARKER_HEIGHT));
     marker.addEventListener("click", (event) => {
       const touch = (event as PointerEvent).pointerType ?? "";
