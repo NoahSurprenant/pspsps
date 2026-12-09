@@ -176,21 +176,17 @@ public sealed class RoomOverlayTests
             Has.Some.EqualTo($"{Square.Id}/winter: renames the room to nothing, or to more than {RoomOverlay.MaxRoomName} letters"));
 
     [Test]
-    public void APlaceOnTheMapNamedByItsRoom_IsCalledWhatTheRoomIsCalledNow_AndAnyOtherKeepsItsOwnName()
+    public void APlaceOnTheMap_IsCalledWhatItsRoomIsCalledNow_AndOneWithNoRoomKeepsItsOwnName()
     {
-        var rink = new MapPlace("ice-rink", "Soccer Pitch", "games", "rink", 0, 0, "ice-rink", "A pitch.") { NamedByRoom = true };
-        var point = new MapPlace("lighthouse", "Lighthouse Point", "places", "lighthouse", 0, 0, "beach", "A light.");
-        RoomDefinition[] rooms = [new("ice-rink", "Ice Rink", 10, 10, new Position(0, 0), 5), new("beach", "Beach", 10, 10, new Position(0, 0), 5)];
+        var rink = new MapPlace("ice-rink", null, "games", "rink", 0, 0, "ice-rink", "A pitch.");
+        var lane = new MapPlace("cat-homes", "Cat Homes Lane", "places", "homes", 0, 0, null, "A lane.");
+        var names = new Dictionary<string, string> { ["ice-rink"] = "Ice Rink" };
 
         Assert.Multiple(() =>
         {
-            Assert.That(rink.NameAmong(rooms), Is.EqualTo("Ice Rink"));
-            Assert.That(rink.NameAmong([]), Is.EqualTo("Soccer Pitch"), "its room is not open: its own name");
-            Assert.That(point.NameAmong(rooms), Is.EqualTo("Lighthouse Point"));
+            Assert.That(rink.NameBy(names.GetValueOrDefault), Is.EqualTo("Ice Rink"));
+            Assert.That(rink.NameBy(_ => null), Is.EqualTo("ice-rink"), "nobody knows its room: its id, never nothing");
+            Assert.That(lane.NameBy(names.GetValueOrDefault), Is.EqualTo("Cat Homes Lane"));
         });
     }
-
-    [Test]
-    public void TheIslandsRink_IsNamedByItsRoom_SoTheMapSaysWhatSeasonItIs() =>
-        Assert.That(IslandMap.Places.Single(place => place.Room == "ice-rink").NamedByRoom, Is.True);
 }

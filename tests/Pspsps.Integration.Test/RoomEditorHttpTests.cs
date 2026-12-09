@@ -873,15 +873,18 @@ public sealed class RoomEditorHttpTests
     }
 
     [Test]
-    public void TheWorldMap_CallsThePlaceNamedByItsRoom_WhatThatRoomIsCalledNow()
+    public void TheWorldMap_CallsEachPlace_WhatItsRoomIsCalledNow_OrInTheContentFile()
     {
         RoomDefinition[] frozen = [new("ice-rink", "Ice Rink", 24, 16, new Position(0, 0), 10)];
 
         Assert.Multiple(() =>
         {
             Assert.That(WorldMapView.From(frozen).Places.Single(place => place.Id == "ice-rink").Name, Is.EqualTo("Ice Rink"));
-            Assert.That(WorldMapView.From([]).Places.Single(place => place.Id == "ice-rink").Name, Is.EqualTo("Soccer Pitch"), "closed: its own name");
-            Assert.That(WorldMapView.From(frozen).Places.Single(place => place.Id == "lighthouse").Name, Is.EqualTo("Lighthouse Point"));
+            Assert.That(WorldMapView.From([]).Places.Single(place => place.Id == "ice-rink").Name, Is.EqualTo("Soccer Pitch"), "closed: what the content file calls its room");
+            Assert.That(WorldMapView.From([]).Places.Single(place => place.Id == "lighthouse").Name, Is.EqualTo("Beach"));
+            Assert.That(WorldMapView.From([]).Places.Single(place => place.Id == "cat-homes").Name, Is.EqualTo("Cat Homes Lane"), "no room: its own name");
+            Assert.That(WorldMapView.From([]).Places.Where(place => string.IsNullOrWhiteSpace(place.Name) || place.Name == place.Id), Is.Empty,
+                "every place's room has a name in the content file");
         });
     }
 

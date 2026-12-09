@@ -3,17 +3,17 @@ using System.Text.Json;
 
 namespace Pspsps.Domain.Rooms;
 
-/// <summary>A landmark on the island map. A place with no room yet is shown but cannot be entered.</summary>
-public sealed record MapPlace(string Id, string Name, string Category, string Landmark, double X, double Z, string? Room, string Blurb)
+/// <summary>
+/// A landmark on the island map. A place with no room yet is shown but cannot be entered, and only such a place has a
+/// <see cref="Name"/> of its own: a place with a room is called what the room is called, so there is one list of names.
+/// </summary>
+public sealed record MapPlace(string Id, string? Name, string Category, string Landmark, double X, double Z, string? Room, string Blurb)
 {
-    /// <summary>Whether the map calls the place what its room is called now (a room an overlay renames for a season), not <see cref="Name"/>.</summary>
-    public bool NamedByRoom { get; init; }
-
-    /// <summary>What the map calls the place, given the rooms that are open now: its room's name when it goes by that and the room is open, else its own.</summary>
-    public string NameAmong(IReadOnlyCollection<RoomDefinition> rooms)
+    /// <summary>What the map calls the place: what <paramref name="nameOfRoom"/> says its room is called, or its own name when it has no room.</summary>
+    public string NameBy(Func<string, string?> nameOfRoom)
     {
-        ArgumentNullException.ThrowIfNull(rooms);
-        return NamedByRoom && rooms.FirstOrDefault(room => room.Id == Room) is { } room ? room.Name : Name;
+        ArgumentNullException.ThrowIfNull(nameOfRoom);
+        return (Room is null ? null : nameOfRoom(Room)) ?? Name ?? Id;
     }
 }
 
