@@ -137,17 +137,17 @@ function scaled(part: Part, by: number): Part {
 }
 
 /**
- * Builds <parts> into one mesh with one flat material, each part outlined in ink (unless it says otherwise). A mesh that
- * <moves> (the pitch's ball) is drawn wherever it is put; any other is drawn for good where it was built.
+ * Builds <parts> into one mesh with one flat material, each part outlined in ink <edge> wide (unless it says otherwise).
+ * A mesh that <moves> (the pitch's ball) is drawn wherever it is put; any other is drawn for good where it was built.
  */
-export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false } = {}): Mesh | undefined {
+export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false, edge = outline } = {}): Mesh | undefined {
   const pieces: VertexData[] = [];
   for (const part of parts) {
     // A model this build doesn't have is left out: an empty piece would fail the merge, and with it the whole room.
     if (part.shape === "model" && !modelData(part.model)) continue;
     pieces.push(piece(part, 0, part.colour));
     if (part.outlined !== false) {
-      pieces.push(insideOut(piece(part, outline, ink)));
+      pieces.push(insideOut(piece(part, edge, ink)));
     }
   }
   const [first, ...rest] = pieces;

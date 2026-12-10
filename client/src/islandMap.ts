@@ -12,8 +12,8 @@ export function screenPoint(x: number, z: number, height = 0): { left: number; t
   };
 }
 
-/** Metres above the ground where a place's marker sits: over the top of its miniature, not on it. */
-export const MARKER_HEIGHT = 10;
+/** Map units south of a place where its marker stands: at the foot of its miniature, so the pin and name don't hide it. */
+export const MARKER_SOUTH = 5.5;
 
 export const isOpen = (place: MapPlaceView): boolean => place.roomId !== null;
 

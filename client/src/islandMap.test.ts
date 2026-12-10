@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARKER_HEIGHT, VIEW, isOpen, placeName, screenPoint, shouldTravel } from "./islandMap";
+import { MARKER_SOUTH, VIEW, isOpen, placeName, screenPoint, shouldTravel } from "./islandMap";
 import type { MapPlaceView } from "./types";
 
 const place = (over: Partial<MapPlaceView> = {}): MapPlaceView => ({
@@ -41,7 +41,7 @@ describe("the island map", () => {
 });
 
 describe("the map markers", () => {
-  it("sit above the miniature they name, so a finger-sized dot does not cover it", () => {
-    expect(screenPoint(0, 0, MARKER_HEIGHT).top).toBeLessThan(screenPoint(0, 0, 3).top);
+  it("stand at the foot of the miniature they name, so neither dot nor name hides it", () => {
+    expect(screenPoint(0, -MARKER_SOUTH).top).toBeGreaterThan(screenPoint(0, 0).top);
   });
 });
