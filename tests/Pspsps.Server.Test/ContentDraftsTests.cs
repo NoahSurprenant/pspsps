@@ -1077,6 +1077,23 @@ public sealed class ContentDraftsTests
         Assert.That(PropKinds.All.Where(kind => !designed.Contains(kind)), Is.Empty);
     }
 
+    // A database that already exists gets a design only from the file: PropDesigns.json seeds a new one and nothing
+    // after. A kind a room places that is in neither the file nor the first seeding draws as nothing in the live game.
+    private static readonly string[] SeededFromTheStart =
+    [
+        "armchair", "bench", "cafe-table", "cat-tree", "catalogue-stand", "floor-lamp", "flower-bed", "hat-shelf", "lamp",
+        "map-board", "mirror", "piano", "plant", "shop-counter", "tree",
+    ];
+
+    [Test]
+    public void EveryPropTheFilesRoomsPlace_HasItsDesignInTheFile_OrWasSeededFromTheStart()
+    {
+        var inTheFile = Content.PropDesignList.Select(d => d.Kind).ToHashSet();
+        var placed = Content.RoomList.SelectMany(room => room.Layout.Props.Select(prop => prop.Kind)).Distinct();
+
+        Assert.That(placed.Where(kind => !inTheFile.Contains(kind) && !SeededFromTheStart.Contains(kind)), Is.Empty);
+    }
+
     private static readonly string[] BookRoomKinds = ["book-stack", "globe", "yarn-nook", "window-seat"];
 
     [Test]
