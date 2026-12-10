@@ -103,6 +103,8 @@ async function mapLabelsFit(page: Page): Promise<string[]> {
     const picture = map.querySelector(".map-picture")?.getBoundingClientRect();
     const dots = [...map.querySelectorAll<HTMLElement>(".map-place")];
     if (!picture || dots.length === 0) return ["no island"];
+    // The whole island is on the screen when the map opens, a phone on its side included.
+    if (picture.top < 0 || picture.bottom > innerHeight) problems.push("the island runs off the screen");
     for (const [index, button] of dots.entries()) {
       const name = button.getAttribute("aria-label");
       const box = button.querySelector(".map-dot")!.getBoundingClientRect();

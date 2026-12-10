@@ -1309,6 +1309,51 @@ button.danger {
   }
 }
 
+/* A phone on its side: the island as tall as the screen, with the title and the rest beside it, so none is off screen. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .sheet.map-sheet[open] {
+    display: grid;
+    grid-template-columns: auto minmax(8rem, 13rem);
+    grid-template-rows: auto auto auto 1fr;
+    gap: 0.5rem 0.75rem;
+    width: fit-content;
+    max-width: calc(100% - 0.5rem);
+    padding: 0.5rem;
+  }
+
+  .map-sheet > .world-map {
+    display: contents;
+  }
+
+  .map-sheet .map-picture {
+    grid-area: 1 / 1 / span 4;
+    width: min(calc((100dvh - 2.5rem) * 4 / 3), calc(100vw - 11rem));
+  }
+
+  .sheet.map-sheet > h2 {
+    grid-area: 1 / 2;
+    font-size: 1.2rem;
+  }
+
+  .map-sheet .map-info {
+    grid-area: 2 / 2;
+    text-align: center;
+  }
+
+  .sheet.map-sheet .map-go {
+    justify-self: stretch;
+  }
+
+  .map-sheet > .dialog-message {
+    grid-area: 3 / 2;
+  }
+
+  .sheet.map-sheet > button {
+    grid-area: 4 / 2;
+    align-self: end;
+  }
+}
+
 #debug-overlay {
   position: fixed;
   bottom: 4px;
