@@ -108,13 +108,13 @@ public sealed class PropDesignTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(problems, Has.Some.Matches<string>(p => p.Contains("lower-case", StringComparison.Ordinal)));
-            Assert.That(problems, Has.Some.Matches<string>(p => p.Contains("size is not above nothing", StringComparison.Ordinal)));
-            Assert.That(problems, Has.Some.Matches<string>(p => p.Contains("part 1: its colour", StringComparison.Ordinal)));
-            Assert.That(problems, Has.Some.Matches<string>(p => p.Contains("part 2: 'pyramid' is not a shape", StringComparison.Ordinal)));
-            Assert.That(problems, Has.Some.Matches<string>(p => p.Contains("part 3: its place needs three numbers", StringComparison.Ordinal)));
-            Assert.That(problems, Has.Some.Matches<string>(p => p.Contains("part 3: a cylinder needs its sizes", StringComparison.Ordinal)));
-            Assert.That(problems, Has.Some.Matches<string>(p => p.Contains("part 4: a ball needs its sizes", StringComparison.Ordinal)));
+            Assert.That(problems, Has.Some.Matches<string>(p => p!.Contains("lower-case", StringComparison.Ordinal)));
+            Assert.That(problems, Has.Some.Matches<string>(p => p!.Contains("size is not above nothing", StringComparison.Ordinal)));
+            Assert.That(problems, Has.Some.Matches<string>(p => p!.Contains("part 1: its colour", StringComparison.Ordinal)));
+            Assert.That(problems, Has.Some.Matches<string>(p => p!.Contains("part 2: 'pyramid' is not a shape", StringComparison.Ordinal)));
+            Assert.That(problems, Has.Some.Matches<string>(p => p!.Contains("part 3: its place needs three numbers", StringComparison.Ordinal)));
+            Assert.That(problems, Has.Some.Matches<string>(p => p!.Contains("part 3: a cylinder needs its sizes", StringComparison.Ordinal)));
+            Assert.That(problems, Has.Some.Matches<string>(p => p!.Contains("part 4: a ball needs its sizes", StringComparison.Ordinal)));
             Assert.That(PropDesign.Problems("empty", 1, []), Has.Some.EqualTo("empty: has no parts."));
             Assert.That(() => PropDesign.Of("Bad", 1, [Box()], Now), Throws.TypeOf<DomainException>());
         });

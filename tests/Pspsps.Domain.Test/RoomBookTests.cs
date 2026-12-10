@@ -72,7 +72,7 @@ public sealed class RoomBookTests
         var shop = layouts["shop"];
         layouts["shop"] = shop with { Props = [.. shop.Props, new Prop(PropKinds.Tree, new Position(-8.1, 3.3), 1)] };
 
-        Assert.That(RoomBook.Problems(layouts, []), Has.Some.Matches<string>(p => p.StartsWith("shop: the tree at", StringComparison.Ordinal)));
+        Assert.That(RoomBook.Problems(layouts, []), Has.Some.Matches<string>(p => p!.StartsWith("shop: the tree at", StringComparison.Ordinal)));
     }
 
     [Test]
@@ -113,7 +113,7 @@ public sealed class RoomBookTests
         Assert.Multiple(() =>
         {
             Assert.That(problems, Has.Some.EqualTo("attic/party: is an overlay of a room that there is not."));
-            Assert.That(problems, Has.Some.Matches<string>(p => p.StartsWith("shop/crowd:", StringComparison.Ordinal)));
+            Assert.That(problems, Has.Some.Matches<string>(p => p!.StartsWith("shop/crowd:", StringComparison.Ordinal)));
         });
     }
 

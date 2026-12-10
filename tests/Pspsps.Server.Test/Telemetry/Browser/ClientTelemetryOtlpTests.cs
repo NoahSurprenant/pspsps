@@ -304,6 +304,6 @@ public sealed class ClientTelemetryOtlpTests
         await stop.CancelAsync();
 
         Assert.That(post.Path, Is.EqualTo("/v1/traces"));
-        Assert.CatchAsync<OperationCanceledException>(async () => await pump);
+        await Assert.CatchAsync<OperationCanceledException>(async () => await pump);
     }
 }

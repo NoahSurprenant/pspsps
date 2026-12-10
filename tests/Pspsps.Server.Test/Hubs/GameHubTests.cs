@@ -115,7 +115,7 @@ public sealed class GameHubTests
         _grains.GetGrain<IWorldGrain>(Arg.Any<string>(), null).Returns(_world);
 
         var others = (await hub.GetWorlds()).Select(world => world.Id).ToList();
-        var refused = Assert.ThrowsAsync<HubException>(async () => await hub.EnterWorld("preview"));
+        var refused = await Assert.ThrowsAsync<HubException>(async () => await hub.EnterWorld("preview"));
         _moderation.IsAdmin(Tom.Id).Returns(true);
         var admins = (await hub.GetWorlds()).Select(world => world.Id).ToList();
 
@@ -252,7 +252,7 @@ public sealed class GameHubTests
             .ThrowsAsync(new GameRuleException("Walk up to the door to go through it."));
         RenewalsFindEveryCat();
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.GoThroughDoor("cafe"));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GoThroughDoor("cafe"));
 
         Assert.That(refused!.Message, Is.EqualTo("Walk up to the door to go through it."));
         await _cafe.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
@@ -293,7 +293,7 @@ public sealed class GameHubTests
         _room.LeaveThrough(Tom.Id, Connection, "cafe").ThrowsAsync(new TimeoutException());
         RenewalsFindEveryCat();
 
-        Assert.ThrowsAsync<TimeoutException>(() => hub.GoThroughDoor("cafe"));
+        await Assert.ThrowsAsync<TimeoutException>(() => hub.GoThroughDoor("cafe"));
 
         // Renewed there: had the cat gone after all, the room says so and the tab walks back in.
         await _heartbeat.RenewAsync();
@@ -310,7 +310,7 @@ public sealed class GameHubTests
         _cafe.Join(default!, default!, default).ThrowsAsyncForAnyArgs(new GameRuleException("Cat Café is full."));
         RenewalsFindEveryCat();
 
-        var full = Assert.ThrowsAsync<HubException>(() => hub.GoThroughDoor("cafe"));
+        var full = await Assert.ThrowsAsync<HubException>(() => hub.GoThroughDoor("cafe"));
 
         Assert.That(full!.Message, Is.EqualTo("Cat Café is full."));
         await _room.Received(1).Join(Arg.Is<PlayerCard>(c => c.PlayerId == Tom.Id), Connection, "cafe");
@@ -376,7 +376,7 @@ public sealed class GameHubTests
         var room = Substitute.For<IGameClient>();
         _clients.Group("tabby/town-square").Returns(room);
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.Reel());
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.Reel());
 
         Assert.That(refused!.Message, Is.EqualTo(GameHub.CatchNotPaidMessage));
         await room.DidNotReceiveWithAnyArgs().CatFished(default!);
@@ -458,7 +458,7 @@ public sealed class GameHubTests
         var felixTabs = Substitute.For<IGameClient>();
         _clients.User(Felix.ToString()).Returns(felixTabs);
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.AcceptFriend(Felix));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.AcceptFriend(Felix));
 
         Assert.That(refused!.Message, Is.EqualTo("There's no request to you to answer."));
         await felixTabs.DidNotReceiveWithAnyArgs().FriendsChanged(default);
@@ -542,7 +542,7 @@ public sealed class GameHubTests
         var hub = Hub();
         await hub.EnterWorld("tabby");
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.GoToFriend(Felix));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GoToFriend(Felix));
 
         Assert.That(refused!.Message, Does.Contain("Calico is full"));
         await calicoCafe.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
@@ -559,7 +559,7 @@ public sealed class GameHubTests
         var hub = Hub();
         await hub.EnterWorld("tabby");
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.GoToFriend(Felix));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GoToFriend(Felix));
 
         Assert.That(refused!.Message, Is.EqualTo("Cat Café is full."));
         await calico.Received(1).Leave(Tom.Id, Connection);
@@ -594,7 +594,7 @@ public sealed class GameHubTests
         var hub = Hub();
         await hub.EnterWorld("tabby");
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.GoToFriend(Felix));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GoToFriend(Felix));
 
         Assert.That(refused!.Message, Is.EqualTo("You can only go to your friends."));
         await felixSession.DidNotReceive().Locate();
@@ -610,7 +610,7 @@ public sealed class GameHubTests
         var hub = Hub();
         await hub.EnterWorld("tabby");
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.GoToFriend(Felix));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GoToFriend(Felix));
 
         Assert.That(refused!.Message, Is.EqualTo("Felix isn't in a room right now."));
     }
@@ -702,7 +702,7 @@ public sealed class GameHubTests
         _shop.WearAsync(Tom.Id, "crown", Arg.Any<CancellationToken>())
             .ThrowsAsync(new DomainException("Buy the Crown first."));
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.Wear("crown"));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.Wear("crown"));
 
         Assert.That(refused!.Message, Is.EqualTo("Buy the Crown first."));
         await _room.DidNotReceiveWithAnyArgs().Dress(default!);
@@ -757,7 +757,7 @@ public sealed class GameHubTests
         var tomsTabs = Substitute.For<IGameClient>();
         _clients.User(Tom.Id.ToString()).Returns(tomsTabs);
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.Rename("Admin Tom"));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.Rename("Admin Tom"));
 
         Assert.That(refused!.Message, Is.EqualTo("Pick another name: that one sounds like an admin or moderator."));
         await _room.DidNotReceiveWithAnyArgs().Rename(default, default!);
@@ -801,20 +801,20 @@ public sealed class GameHubTests
         await hub.EnterWorld("tabby");
         _session.IsCurrent(Connection).Returns(false);
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.Buy("bow"));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.Buy("bow"));
 
         Assert.That(refused!.Message, Is.EqualTo(GameHub.ReplacedMessage));
         await _shop.DidNotReceiveWithAnyArgs().BuyAsync(default, default, default!, default);
     }
 
     [Test]
-    public void Buy_WithoutTheCoins_IsThePlayersMessage()
+    public async Task Buy_WithoutTheCoins_IsThePlayersMessage()
     {
         _shop.BuyAsync(Tom.Id, null, "crown", Arg.Any<CancellationToken>())
             .ThrowsAsync(new DomainException("The Crown costs 1000 coins. You have 15."));
         var hub = Hub();
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.Buy("crown"));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.Buy("crown"));
 
         Assert.That(refused!.Message, Is.EqualTo("The Crown costs 1000 coins. You have 15."));
     }
@@ -885,7 +885,7 @@ public sealed class GameHubTests
         var hub = Hub();
         await hub.EnterWorld("tabby");
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.VisitHome(Felix));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.VisitHome(Felix));
 
         Assert.That(refused!.Message, Is.EqualTo("Only friends can visit that home."));
         await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
@@ -893,9 +893,9 @@ public sealed class GameHubTests
     }
 
     [Test]
-    public void VisitHome_BeforePickingAWorld_IsRefused()
+    public async Task VisitHome_BeforePickingAWorld_IsRefused()
     {
-        var refused = Assert.ThrowsAsync<HubException>(() => Hub().GoHome());
+        var refused = await Assert.ThrowsAsync<HubException>(() => Hub().GoHome());
 
         Assert.That(refused!.Message, Is.EqualTo("Pick a world first."));
     }
@@ -955,7 +955,7 @@ public sealed class GameHubTests
     [TestCase("")]
     public async Task LetIntoHome_SomethingThatIsntAChoice_IsRefused(string visitors)
     {
-        var refused = Assert.ThrowsAsync<HubException>(() => Hub().LetIntoHome(visitors));
+        var refused = await Assert.ThrowsAsync<HubException>(() => Hub().LetIntoHome(visitors));
 
         Assert.That(refused!.Message, Is.EqualTo("That isn't a choice."));
         await _homes.DidNotReceiveWithAnyArgs().LetInAsync(default, default, default);
@@ -975,12 +975,12 @@ public sealed class GameHubTests
     }
 
     [Test]
-    public void PlaceFurniture_ThatTheHomeRefuses_IsThePlayersMessage()
+    public async Task PlaceFurniture_ThatTheHomeRefuses_IsThePlayersMessage()
     {
         _homes.PlaceAsync(Tom.Id, "sofa", null, null, 0, Arg.Any<CancellationToken>())
             .ThrowsAsync(new DomainException("Buy the Sofa first."));
 
-        var refused = Assert.ThrowsAsync<HubException>(() => Hub().PlaceFurniture("sofa", null, null, 0));
+        var refused = await Assert.ThrowsAsync<HubException>(() => Hub().PlaceFurniture("sofa", null, null, 0));
 
         Assert.That(refused!.Message, Is.EqualTo("Buy the Sofa first."));
     }
@@ -1099,7 +1099,7 @@ public sealed class GameHubTests
         await hub.EnterWorld("tabby");
         RenewalsFindEveryCat();
 
-        Assert.ThrowsAsync<TimeoutException>(() => hub.VisitHome(Felix));
+        await Assert.ThrowsAsync<TimeoutException>(() => hub.VisitHome(Felix));
 
         await _room.Received(2).Join(Arg.Is<PlayerCard>(c => c.PlayerId == Tom.Id), Connection, null);
         await _heartbeat.RenewAsync();
@@ -1140,7 +1140,7 @@ public sealed class GameHubTests
         _cafe.Join(default!, default!, default).ThrowsAsyncForAnyArgs(new TimeoutException());
         RenewalsFindEveryCat();
 
-        Assert.ThrowsAsync<TimeoutException>(() => hub.GoThroughDoor("cafe"));
+        await Assert.ThrowsAsync<TimeoutException>(() => hub.GoThroughDoor("cafe"));
 
         await _room.Received(1).Join(Arg.Is<PlayerCard>(c => c.PlayerId == Tom.Id), Connection, "cafe");
         await _heartbeat.RenewAsync();
@@ -1245,7 +1245,7 @@ public sealed class GameHubTests
         var hub = Hub();
         await hub.EnterWorld("tabby");
 
-        Assert.ThrowsAsync<InvalidOperationException>(() => hub.GoToRoom("cafe"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => hub.GoToRoom("cafe"));
 
         await _cafe.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
     }
@@ -1287,7 +1287,7 @@ public sealed class GameHubTests
         tomsHome.Join(default!, default!, default).ThrowsAsyncForAnyArgs(new TimeoutException());
         RenewalsFindEveryCat();
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.GoToRoom("town-square"));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GoToRoom("town-square"));
 
         Assert.That(refused!.Message, Is.EqualTo("Town Square is full."));
         await felixHome.Received(1).Join(Arg.Any<PlayerCard>(), Connection, null);
@@ -1346,7 +1346,7 @@ public sealed class GameHubTests
 
         var entering = hub.EnterWorld("tabby");
         time.Advance(TimeSpan.FromSeconds(10) + TimeSpan.FromMilliseconds(1));
-        var refused = Assert.ThrowsAsync<HubException>(async () => await entering);
+        var refused = await Assert.ThrowsAsync<HubException>(async () => await entering);
 
         Assert.That(refused!.Message, Is.EqualTo("Town Square is full."));
     }
@@ -1419,7 +1419,7 @@ public sealed class GameHubTests
         var hub = Hub();
         await hub.EnterWorld("tabby");
 
-        Assert.ThrowsAsync<TimeoutException>(() => hub.VisitHome(Felix));
+        await Assert.ThrowsAsync<TimeoutException>(() => hub.VisitHome(Felix));
 
         await felixHome.Received(1).Leave(Tom.Id, Connection);
         await _room.Received(2).Join(Arg.Is<PlayerCard>(c => c.PlayerId == Tom.Id), Connection, null);
@@ -1476,7 +1476,7 @@ public sealed class GameHubTests
         await hub.EnterWorld("tabby");
         RenewalsFindEveryCat();
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.VisitHome(Felix));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.VisitHome(Felix));
 
         Assert.That(refused!.Message, Is.EqualTo("Felix's home is full."));
         await _room.Received(2).Join(Arg.Is<PlayerCard>(c => c.PlayerId == Tom.Id), Connection, null);
@@ -1498,7 +1498,7 @@ public sealed class GameHubTests
         await hub.EnterWorld("tabby");
         RenewalsFindEveryCat();
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.VisitHome(Felix));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.VisitHome(Felix));
 
         Assert.That(refused!.Message, Is.EqualTo("That home isn't open to visitors right now."));
         await felixHome.Received(1).Leave(Tom.Id, Connection);
@@ -1582,7 +1582,7 @@ public sealed class GameHubTests
         var tomsTabs = Substitute.For<IGameClient>();
         _clients.User(Tom.Id.ToString()).Returns(tomsTabs);
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.Mute(Tom.Id));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.Mute(Tom.Id));
 
         Assert.That(refused!.Message, Is.EqualTo("You can't mute yourself."));
         await tomsTabs.DidNotReceiveWithAnyArgs().MutesChanged(default!);
@@ -1707,7 +1707,7 @@ public sealed class GameHubTests
         var hub = Hub();
         await hub.EnterWorld("tabby");
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.Report(Felix, reason, null, alsoMute: false));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.Report(Felix, reason, null, alsoMute: false));
 
         Assert.That(refused!.Message, Is.EqualTo("Pick a reason."));
         await _reports.DidNotReceiveWithAnyArgs().FileAsync(default, default, default, default, default!, default!, default!, default, default, default);
@@ -1718,14 +1718,14 @@ public sealed class GameHubTests
     {
         var hub = Hub();
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.Report(Felix, "Spam", null, alsoMute: false));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.Report(Felix, "Spam", null, alsoMute: false));
 
         Assert.That(refused!.Message, Is.EqualTo("You can only report a cat from a room."));
         await _reports.DidNotReceiveWithAnyArgs().FileAsync(default, default, default, default, default!, default!, default!, default, default, default);
     }
 
     [Test]
-    public void Report_ARuleBroken_IsThePlayersMessage()
+    public async Task Report_ARuleBroken_IsThePlayersMessage()
     {
         _room.RecentChat().Returns([]);
         _room.CatsHere().Returns([]);
@@ -1733,7 +1733,7 @@ public sealed class GameHubTests
             .ThrowsAsyncForAnyArgs(new DomainException("You can't report yourself."));
         var hub = Hub();
 
-        var refused = Assert.ThrowsAsync<HubException>(async () =>
+        var refused = await Assert.ThrowsAsync<HubException>(async () =>
         {
             await hub.EnterWorld("tabby");
             await hub.Report(Tom.Id, "Spam", null, alsoMute: false);
@@ -1750,7 +1750,7 @@ public sealed class GameHubTests
         var hub = Hub();
         await hub.EnterWorld("tabby");
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.Say("hello"));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.Say("hello"));
 
         Assert.That(refused!.Message, Is.EqualTo(mute.SaysMuted()));
         await _room.DidNotReceiveWithAnyArgs().Say(default, default!);
@@ -1768,26 +1768,26 @@ public sealed class GameHubTests
     }
 
     [Test]
-    public void Moderate_ByANonAdmin_IsRefused_AndNobodyIsTold()
+    public async Task Moderate_ByANonAdmin_IsRefused_AndNobodyIsTold()
     {
         _moderation.ModerateAsync(Tom.Id, Felix, Arg.Any<ModerationRequest>(), Arg.Any<CancellationToken>())
             .ThrowsAsync(new DomainException(Moderator.OnlyAdmins));
         var hub = Hub();
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.Moderate(Felix, "ban", "Spam", "permanent"));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.Moderate(Felix, "ban", "Spam", "permanent"));
 
         Assert.That(refused!.Message, Is.EqualTo(Moderator.OnlyAdmins));
         _ = _effects.DidNotReceiveWithAnyArgs().AppliedAsync(default, default, default!);
     }
 
     [Test]
-    public void Moderate_WithAnUnknownActionOrLength_IsRefused_BeforeAnythingIsSaved()
+    public async Task Moderate_WithAnUnknownActionOrLength_IsRefused_BeforeAnythingIsSaved()
     {
         var hub = Hub();
 
-        Assert.ThrowsAsync<HubException>(() => hub.Moderate(Felix, "banish", "Spam", null));
-        Assert.ThrowsAsync<HubException>(() => hub.Moderate(Felix, "mute", "Spam", "permanent"));
-        Assert.ThrowsAsync<HubException>(() => hub.Moderate(Felix, "ban", "Spam", "1h"));
+        await Assert.ThrowsAsync<HubException>(() => hub.Moderate(Felix, "banish", "Spam", null));
+        await Assert.ThrowsAsync<HubException>(() => hub.Moderate(Felix, "mute", "Spam", "permanent"));
+        await Assert.ThrowsAsync<HubException>(() => hub.Moderate(Felix, "ban", "Spam", "1h"));
 
         _ = _moderation.DidNotReceiveWithAnyArgs().ModerateAsync(default, default, default!, default);
     }
@@ -1864,11 +1864,11 @@ public sealed class GameHubTests
         _moderation.IsAdmin(Tom.Id).Returns(true);
         var key = new string('a', 64);
 
-        var off = Assert.ThrowsAsync<HubException>(() => Hub().BanNetworks(Felix, [key], "24h"));
+        var off = await Assert.ThrowsAsync<HubException>(() => Hub().BanNetworks(Felix, [key], "24h"));
         Assert.That(off!.Message, Does.Contain("off"));
 
         _addresses = ClientAddresses.WithKey(new string('k', ClientAddresses.MinKeyLength));
-        var forGood = Assert.ThrowsAsync<HubException>(() => Hub().BanNetworks(Felix, [key], "permanent"));
+        var forGood = await Assert.ThrowsAsync<HubException>(() => Hub().BanNetworks(Felix, [key], "permanent"));
         Assert.That(forGood!.Message, Does.Contain("a day or a week"));
         await _networks.DidNotReceiveWithAnyArgs().BanAsync(default, default, default!, default, default);
         await _effects.DidNotReceiveWithAnyArgs().NetworksBannedAsync(default!);
@@ -1923,14 +1923,14 @@ public sealed class GameHubTests
     }
 
     [Test]
-    public void SawWarning_ThatCantBeSaved_SaysWhy()
+    public async Task SawWarning_ThatCantBeSaved_SaysWhy()
     {
         var id = Guid.NewGuid();
         _moderation.SawWarningAsync(Tom.Id, id, Arg.Any<CancellationToken>())
             .ThrowsAsync(new DomainException("That changed just now. Try again."));
         var hub = Hub();
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.SawWarning(id));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.SawWarning(id));
 
         Assert.That(refused!.Message, Is.EqualTo("That changed just now. Try again."));
     }

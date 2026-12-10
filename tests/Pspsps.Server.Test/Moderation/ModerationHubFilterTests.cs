@@ -50,13 +50,13 @@ public sealed class ModerationHubFilterTests
     }
 
     [Test]
-    public void ABannedPlayersCalls_AreRefused_WithWhyAndUntilWhen()
+    public async Task ABannedPlayersCalls_AreRefused_WithWhyAndUntilWhen()
     {
         var caller = Caller("felix-tab");
         Ban(until: new DateTimeOffset(2026, 11, 19, 12, 0, 0, TimeSpan.Zero));
         var called = false;
 
-        var refused = Assert.ThrowsAsync<HubException>(async () => await _filter.InvokeMethodAsync(Invocation(caller), _ =>
+        var refused = await Assert.ThrowsAsync<HubException>(async () => await _filter.InvokeMethodAsync(Invocation(caller), _ =>
         {
             called = true;
             return ValueTask.FromResult<object?>(null);
@@ -69,13 +69,13 @@ public sealed class ModerationHubFilterTests
     }
 
     [Test]
-    public void ABannedPlayersConnection_IsRefusedAsItOpens_AndNotKept()
+    public async Task ABannedPlayersConnection_IsRefusedAsItOpens_AndNotKept()
     {
         Ban(until: null);
         var connection = Caller("felix-tab");
         var opened = false;
 
-        Assert.ThrowsAsync<HubException>(() => _filter.OnConnectedAsync(Lifetime(connection), _ =>
+        await Assert.ThrowsAsync<HubException>(() => _filter.OnConnectedAsync(Lifetime(connection), _ =>
         {
             opened = true;
             return Task.CompletedTask;

@@ -92,8 +92,8 @@ public sealed class SafetyTests
         await tomHub.InvokeAsync<RoomSnapshot>("EnterWorld", "siamese");
 
         await tomHub.InvokeAsync<ReportReceipt>("Report", felix.Id, "Spam", null, false);
-        var twice = Assert.ThrowsAsync<HubException>(() => tomHub.InvokeAsync<ReportReceipt>("Report", felix.Id, "Spam", null, false));
-        var self = Assert.ThrowsAsync<HubException>(() => tomHub.InvokeAsync<ReportReceipt>("Report", tom.Id, "Spam", null, false));
+        var twice = await Assert.ThrowsAsync<HubException>(() => tomHub.InvokeAsync<ReportReceipt>("Report", felix.Id, "Spam", null, false));
+        var self = await Assert.ThrowsAsync<HubException>(() => tomHub.InvokeAsync<ReportReceipt>("Report", tom.Id, "Spam", null, false));
 
         Assert.That(twice!.Message, Does.Contain("You've reported that cat already."));
         Assert.That(self!.Message, Does.Contain("You can't report yourself."));
@@ -123,7 +123,7 @@ public sealed class SafetyTests
         var tom = await NewPlayerAsync();
         var felix = await NewPlayerAsync();
 
-        var refused = Assert.ThrowsAsync<DomainException>(() => Game.Get<IReportService>().FileAsync(
+        var refused = await Assert.ThrowsAsync<DomainException>(() => Game.Get<IReportService>().FileAsync(
             tom, felix, ReportReason.Spam, new string('a', Report.MaxNoteLength + 1), "tabby", "tabby/town-square", [], false, true,
             CancellationToken.None));
 
@@ -213,15 +213,15 @@ public sealed class SafetyTests
             Assert.That(await later.InvokeAsync<List<MutedView>>("GetMutes"), Is.EqualTo(new[] { muted }));
         }
 
-        var twice = Assert.ThrowsAsync<HubException>(() => tab.InvokeAsync<List<MutedView>>("Mute", felix.Id));
+        var twice = await Assert.ThrowsAsync<HubException>(() => tab.InvokeAsync<List<MutedView>>("Mute", felix.Id));
         Assert.That(twice!.Message, Does.Contain("You've muted that cat already."));
-        var self = Assert.ThrowsAsync<HubException>(() => tab.InvokeAsync<List<MutedView>>("Mute", tom.Id));
+        var self = await Assert.ThrowsAsync<HubException>(() => tab.InvokeAsync<List<MutedView>>("Mute", tom.Id));
         Assert.That(self!.Message, Does.Contain("You can't mute yourself."));
 
         Assert.That(await tab.InvokeAsync<List<MutedView>>("Unmute", felix.Id), Is.Empty);
         Assert.That(await otherTabHears.Next<List<MutedView>>("MutesChanged", list => list.Count == 0), Is.Empty);
         Assert.That(await tab.InvokeAsync<List<MutedView>>("GetMutes"), Is.Empty);
-        var again = Assert.ThrowsAsync<HubException>(() => tab.InvokeAsync<List<MutedView>>("Unmute", felix.Id));
+        var again = await Assert.ThrowsAsync<HubException>(() => tab.InvokeAsync<List<MutedView>>("Unmute", felix.Id));
         Assert.That(again!.Message, Does.Contain("You haven't muted that cat."));
     }
 
@@ -230,7 +230,7 @@ public sealed class SafetyTests
     {
         var tom = await NewPlayerAsync();
 
-        var refused = Assert.ThrowsAsync<DomainException>(
+        var refused = await Assert.ThrowsAsync<DomainException>(
             () => Game.Get<IMuteService>().MuteAsync(tom, Guid.NewGuid(), CancellationToken.None));
 
         Assert.That(refused!.Message, Is.EqualTo("That cat doesn't exist."));

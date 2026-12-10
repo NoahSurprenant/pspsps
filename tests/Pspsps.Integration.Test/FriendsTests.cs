@@ -54,7 +54,7 @@ public sealed class FriendsTests
         await tomHub.StopAsync();
         // The server sees the connection close a moment after the client does.
         await AssertEventually(async () => (await felixHub.InvokeAsync<List<FriendView>>("GetFriends")).Single().Place is null);
-        var refused = Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("GoToFriend", tom.Id));
+        var refused = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("GoToFriend", tom.Id));
         Assert.That(refused!.Message, Does.Contain("isn't in a room right now"));
     }
 
@@ -109,7 +109,7 @@ public sealed class FriendsTests
         await tomHub.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
         await felixHub.InvokeAsync<RoomSnapshot>("EnterWorld", "calico");
 
-        var refused = Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("GoToFriend", tom.Id));
+        var refused = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("GoToFriend", tom.Id));
 
         Assert.That(refused!.Message, Does.Contain("You can only go to your friends."));
     }
@@ -124,9 +124,9 @@ public sealed class FriendsTests
         var card = await tomHub.InvokeAsync<PlayerCardView>("GetPlayerCard", felix.Id);
         Assert.That(card, Is.EqualTo(new PlayerCardView(felix.Id, felix.DisplayName, felix.FurColor.ToString(), "None")));
 
-        var self = Assert.ThrowsAsync<HubException>(() => tomHub.InvokeAsync<PlayerCardView>("AddFriend", tom.Id));
+        var self = await Assert.ThrowsAsync<HubException>(() => tomHub.InvokeAsync<PlayerCardView>("AddFriend", tom.Id));
         Assert.That(self!.Message, Does.Contain("You can't be friends with yourself."));
-        var nobody = Assert.ThrowsAsync<HubException>(() => tomHub.InvokeAsync<PlayerCardView>("GetPlayerCard", Guid.NewGuid()));
+        var nobody = await Assert.ThrowsAsync<HubException>(() => tomHub.InvokeAsync<PlayerCardView>("GetPlayerCard", Guid.NewGuid()));
         Assert.That(nobody!.Message, Does.Contain("That cat doesn't exist."));
     }
 
@@ -137,7 +137,7 @@ public sealed class FriendsTests
         var felix = await NewPlayerAsync();
 
         await Friends().RequestAsync(tom, felix, CancellationToken.None);
-        var twice = Assert.ThrowsAsync<DomainException>(() => Friends().RequestAsync(tom, felix, CancellationToken.None));
+        var twice = await Assert.ThrowsAsync<DomainException>(() => Friends().RequestAsync(tom, felix, CancellationToken.None));
         Assert.That(twice!.Message, Is.EqualTo("You've already asked. Wait for an answer."));
 
         var back = await Friends().RequestAsync(felix, tom, CancellationToken.None);
@@ -166,7 +166,7 @@ public sealed class FriendsTests
         var felix = await NewPlayerAsync();
         await Friends().RequestAsync(tom, felix, CancellationToken.None);
 
-        Assert.ThrowsAsync<DomainException>(() => Friends().DeclineAsync(tom, felix, CancellationToken.None),
+        await Assert.ThrowsAsync<DomainException>(() => Friends().DeclineAsync(tom, felix, CancellationToken.None),
             "only the one asked declines");
         var declined = await Friends().DeclineAsync(felix, tom, CancellationToken.None);
 
@@ -188,7 +188,7 @@ public sealed class FriendsTests
         await Friends().UnfriendAsync(felix, tom, CancellationToken.None);
 
         Assert.That(await Friends().ListAsync(tom, CancellationToken.None), Is.Empty);
-        Assert.ThrowsAsync<DomainException>(() => Friends().UnfriendAsync(tom, felix, CancellationToken.None));
+        await Assert.ThrowsAsync<DomainException>(() => Friends().UnfriendAsync(tom, felix, CancellationToken.None));
     }
 
     [Test]
@@ -221,7 +221,7 @@ public sealed class FriendsTests
             await Friends().RequestAsync(await NewPlayerAsync(), popular, CancellationToken.None);
         }
 
-        var refused = Assert.ThrowsAsync<DomainException>(async () =>
+        var refused = await Assert.ThrowsAsync<DomainException>(async () =>
             await Friends().RequestAsync(await NewPlayerAsync(), popular, CancellationToken.None));
 
         Assert.That(refused!.Message, Is.EqualTo("That cat has too many requests waiting. Try again later."));
@@ -236,7 +236,7 @@ public sealed class FriendsTests
 
         // Tom takes his request back from the pending friendship he loaded; Felix accepts it just before Tom's delete.
         Game.BeforeSaving.Once(tom, () => Friends().AcceptAsync(felix, tom, CancellationToken.None));
-        var refused = Assert.ThrowsAsync<DomainException>(() => Friends().CancelAsync(tom, felix, CancellationToken.None));
+        var refused = await Assert.ThrowsAsync<DomainException>(() => Friends().CancelAsync(tom, felix, CancellationToken.None));
 
         Assert.That(refused!.Message, Is.EqualTo("That changed just now. Look again."));
         Assert.That((await Friends().GetAsync(tom, felix, CancellationToken.None))!.State, Is.EqualTo(FriendState.Friends));

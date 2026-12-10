@@ -153,7 +153,7 @@ public sealed class StandingCacheTests
         var mute = new Sanction("Rude", _time.GetUtcNow(), _time.GetUtcNow().AddSeconds(2), Guid.NewGuid());
         _moderation.StandingAsync(Felix, Arg.Any<CancellationToken>()).Returns(new Standing(null, mute));
 
-        var refused = Assert.ThrowsAsync<DomainException>(() => _cache.EnsureMayChatAsync(Felix, default));
+        var refused = await Assert.ThrowsAsync<DomainException>(() => _cache.EnsureMayChatAsync(Felix, default));
         Assert.That(refused!.Message, Is.EqualTo(mute.SaysMuted()));
 
         // Over at its time, before the read is due again.

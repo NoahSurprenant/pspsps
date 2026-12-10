@@ -986,8 +986,8 @@ public sealed class RoomEditorHttpTests
             await editor.SavePainterAsync("import-test-ice", PaintSurfaces.Floor, steps, adminPlayer.Id, CancellationToken.None);
             await editor.SaveVariantAsync("import-test-frozen", new LookVariant("#cfe3f0", "#e8eef4", new LookPaint("import-test-ice")), adminPlayer.Id, CancellationToken.None);
 
-            var deleted = Assert.ThrowsAsync<Pspsps.Domain.DomainException>(() => editor.DeletePainterAsync("import-test-ice", adminPlayer.Id, CancellationToken.None));
-            var changed = Assert.ThrowsAsync<Pspsps.Domain.DomainException>(() => editor.SavePainterAsync("import-test-ice", PaintSurfaces.Wall, steps, adminPlayer.Id, CancellationToken.None));
+            var deleted = await Assert.ThrowsAsync<Pspsps.Domain.DomainException>(() => editor.DeletePainterAsync("import-test-ice", adminPlayer.Id, CancellationToken.None));
+            var changed = await Assert.ThrowsAsync<Pspsps.Domain.DomainException>(() => editor.SavePainterAsync("import-test-ice", PaintSurfaces.Wall, steps, adminPlayer.Id, CancellationToken.None));
             await editor.DeleteVariantAsync("import-test-frozen", adminPlayer.Id, CancellationToken.None);
             await editor.DeletePainterAsync("import-test-ice", adminPlayer.Id, CancellationToken.None);
 
@@ -1165,7 +1165,7 @@ public sealed class RoomEditorHttpTests
         Assert.Multiple(() =>
         {
             Assert.That(after!.GoLiveAt, Is.Null);
-            Assert.That(audit, Has.Some.Matches<AuditLine>(a => a.Action == "draft-look-saved" && a.Target == "cafe" && a.Detail.Contains("schedule was taken off")));
+            Assert.That(audit, Has.Some.Matches<AuditLine>(a => a!.Action == "draft-look-saved" && a.Target == "cafe" && a.Detail.Contains("schedule was taken off")));
         });
     });
 
@@ -1241,7 +1241,7 @@ public sealed class RoomEditorHttpTests
         await editor.SaveDraftAsync("cafe", before.Published!, admin, null, CancellationToken.None, look);
         await editor.ClearDraftLookAsync("cafe", admin, CancellationToken.None);
         var cleared = await editor.GetAsync("cafe", CancellationToken.None);
-        var again = Assert.ThrowsAsync<DomainException>(() => editor.ClearDraftLookAsync("cafe", admin, CancellationToken.None));
+        var again = await Assert.ThrowsAsync<DomainException>(() => editor.ClearDraftLookAsync("cafe", admin, CancellationToken.None));
 
         await editor.SaveLookAsync("cafe", look, admin, CancellationToken.None);
         var changed = before.Published! with { Name = "Café changed" };
@@ -1308,7 +1308,7 @@ public sealed class RoomEditorHttpTests
         try
         {
             await editor.SaveDraftAsync("cafe", before.Published!, admin, null, CancellationToken.None, look);
-            var refused = Assert.ThrowsAsync<DomainException>(() => editor.DeletePainterAsync("recipe-draft-floor", admin, CancellationToken.None));
+            var refused = await Assert.ThrowsAsync<DomainException>(() => editor.DeletePainterAsync("recipe-draft-floor", admin, CancellationToken.None));
             await editor.DiscardDraftAsync("cafe", admin, CancellationToken.None);
             await editor.DeletePainterAsync("recipe-draft-floor", admin, CancellationToken.None);
 

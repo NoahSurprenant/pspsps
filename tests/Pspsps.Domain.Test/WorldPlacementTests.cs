@@ -36,7 +36,7 @@ public sealed class WorldPlacementTests
         var layouts = Seed();
         layouts["cafe"] = layouts["cafe"] with { Width = layouts["cafe"].Width + 0.5, Place = new WorldPlace(100, 100) };
 
-        Assert.That(RoomBook.Problems(layouts, []), Has.Some.Matches<string>(p => p.StartsWith("cafe: a placed room's floor is whole", StringComparison.Ordinal)));
+        Assert.That(RoomBook.Problems(layouts, []), Has.Some.Matches<string>(p => p!.StartsWith("cafe: a placed room's floor is whole", StringComparison.Ordinal)));
     }
 
     [Test]

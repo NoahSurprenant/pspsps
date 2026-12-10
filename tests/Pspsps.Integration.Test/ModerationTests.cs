@@ -36,7 +36,7 @@ public sealed class ModerationTests
         await using var _ = tomHub;
         await using var __ = felixHub;
 
-        var refused = Assert.ThrowsAsync<HubException>(() =>
+        var refused = await Assert.ThrowsAsync<HubException>(() =>
             tomHub.InvokeAsync<PlayerCardView>("Moderate", felix.Id, "ban", "Spam", "permanent"));
 
         Assert.That(refused!.Message, Does.Contain(Moderator.OnlyAdmins));
@@ -55,7 +55,7 @@ public sealed class ModerationTests
         var card = await adminHub.InvokeAsync<PlayerCardView>("GetPlayerCard", felix.Id);
         Assert.That(card.Moderation, Is.EqualTo(new CardModerationView(false, null, null)));
 
-        var self = Assert.ThrowsAsync<HubException>(() =>
+        var self = await Assert.ThrowsAsync<HubException>(() =>
             adminHub.InvokeAsync<PlayerCardView>("Moderate", admin.Id, "mute", "Testing", "1h"));
         Assert.That(self!.Message, Does.Contain("yourself"));
     }
@@ -77,12 +77,12 @@ public sealed class ModerationTests
         using var asAdmin = ClientFor(AdminCookies[admin.Id]);
         var view = await asAdmin.GetFromJsonAsync<AdminOverviewView>(new Uri("/api/admin/overview", UriKind.Relative), JsonOptions.Web);
         Assert.That(view!.Recent, Has.Some.Matches<ModerationLogView>(line =>
-            line.PlayerId == felix.Id && line.Kind == "Renamed" && line.ById == admin.Id
+            line!.PlayerId == felix.Id && line.Kind == "Renamed" && line.ById == admin.Id
             && line.Reason == $"{felix.DisplayName} → Nicer Name"));
 
         // Not the 24-hour cooldown a player's own rename has, not on yourself.
         await adminHub.InvokeAsync<PlayerCardView>("Moderate", felix.Id, "rename", "Nicer Still", null);
-        var self = Assert.ThrowsAsync<HubException>(() =>
+        var self = await Assert.ThrowsAsync<HubException>(() =>
             adminHub.InvokeAsync<PlayerCardView>("Moderate", admin.Id, "rename", "Whatever", null));
         Assert.That(self!.Message, Does.Contain("yourself"));
     }
@@ -113,10 +113,10 @@ public sealed class ModerationTests
 
         // (A call on it before it closes is refused with why: ModerationHubFilterTests. Over long polling, as here, it closes
         // even sooner: each poll is a request the hub's not-banned policy refuses.)
-        Assert.DoesNotThrowAsync(() => closed.Task.WaitAsync(Wait), "the server closes the connection");
+        await Assert.DoesNotThrowAsync(() => closed.Task.WaitAsync(Wait), "the server closes the connection");
 
         // Coming back is refused at the door; the page is told why.
-        var again = Assert.ThrowsAsync<HttpRequestException>(() => Game.ConnectAsync(felixCookie));
+        var again = await Assert.ThrowsAsync<HttpRequestException>(() => Game.ConnectAsync(felixCookie));
         Assert.That(again!.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         var me = await MeAsync(felixCookie);
         Assert.That(me.Ban, Is.EqualTo(new SanctionView("Spamming the square", until)));
@@ -134,7 +134,7 @@ public sealed class ModerationTests
         var (felix, felixCookie) = await Game.SignInGuestAsync();
         await using var _ = adminHub;
         await adminHub.InvokeAsync<PlayerCardView>("Moderate", felix.Id, "ban", "Cooling off", "24h");
-        Assert.ThrowsAsync<HttpRequestException>(() => Game.ConnectAsync(felixCookie));
+        await Assert.ThrowsAsync<HttpRequestException>(() => Game.ConnectAsync(felixCookie));
 
         Game.ModerationTime.Advance(TimeSpan.FromHours(24));
 
@@ -159,7 +159,7 @@ public sealed class ModerationTests
         var told = await felixSees.Next<Recorder.MutedSaid>("Muted", any => true);
         Assert.That(told.Mute, Is.EqualTo(new SanctionView("Rude in chat", mutedAt.AddHours(1))));
         Assert.That((await MeAsync(felixCookie)).Mute, Is.EqualTo(told.Mute));
-        var refused = Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("Say", "hello?"));
+        var refused = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("Say", "hello?"));
         Assert.That(refused!.Message, Does.Contain("You're muted until").And.Contain("Rude in chat"));
         // Muted, not banned: the cat still walks.
         await felixHub.InvokeAsync("Move", 1.0, 1.0);
@@ -264,7 +264,7 @@ public sealed class ModerationTests
             .And.Property(nameof(AdminSanctionView.Until)).Null
             .And.Property(nameof(AdminSanctionView.ByName)).EqualTo(admin.DisplayName));
         Assert.That(view.Recent, Has.Some.Matches<ModerationLogView>(line =>
-            line.PlayerId == felix.Id && line.Kind == "Banned" && line.ById == admin.Id && line.Reason == "Spam"));
+            line!.PlayerId == felix.Id && line.Kind == "Banned" && line.ById == admin.Id && line.Reason == "Spam"));
     }
 
     [Test]
@@ -343,7 +343,7 @@ public sealed class ModerationTests
             Assert.That((report.ReportedName, report.Reason, report.Note), Is.EqualTo((felix.DisplayName, "MeanChat", "rude to me")));
             Assert.That(report.Place, Is.EqualTo("Town Square, Tabby"));
             Assert.That(report.Context, Has.Some.Matches<ReportLineView>(line =>
-                line.PlayerId == felix.Id && line.DisplayName == felix.DisplayName && line.Text == "your hat is silly"));
+                line!.PlayerId == felix.Id && line.DisplayName == felix.DisplayName && line.Text == "your hat is silly"));
         });
 
         using (var banned = await DecideAsync(asAdmin, report.Id, new { action = "ban", reason = "Mean in chat", length = "24h" }))

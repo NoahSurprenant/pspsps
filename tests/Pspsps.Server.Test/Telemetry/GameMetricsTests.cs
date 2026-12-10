@@ -120,9 +120,9 @@ public sealed class GameMetricsTests
         var filter = new HubCallMetricsFilter(new GameMetrics(_services.GetRequiredService<IMeterFactory>()));
 
         await filter.InvokeMethodAsync(Call("Move"), _ => ValueTask.FromResult<object?>(null));
-        Assert.ThrowsAsync<HubException>(async () =>
+        await Assert.ThrowsAsync<HubException>(async () =>
             await filter.InvokeMethodAsync(Call("Say"), _ => throw new HubException("Say something.")));
-        Assert.ThrowsAsync<InvalidOperationException>(async () =>
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await filter.InvokeMethodAsync(Call("GoToRoom"), _ => throw new InvalidOperationException()));
 
         Assert.That(_measurements.Select(m => (m.Instrument, m.Tags["method"], m.Tags["outcome"])), Is.EqualTo(new[]

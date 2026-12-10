@@ -57,7 +57,7 @@ public sealed class GameHubTests
         await felixHub.InvokeAsync("Say", "oh d4rn it");
         Assert.That((await tomSees.Next<ChatView>("ChatSaid", c => c.PlayerId == felix.Id)).Text, Is.EqualTo("oh **** it"));
 
-        var refused = Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("Say", "w o o f"));
+        var refused = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("Say", "w o o f"));
         Assert.That(refused!.Message, Does.Contain(ChatFilter.RefusedMessage));
 
         // The refused line was never said: Felix's next line is the next one Tom hears, and the room kept only those two.
@@ -73,11 +73,11 @@ public sealed class GameHubTests
         var (_, hub) = await Game.ConnectGuestAsync();
         await using var _ = hub;
 
-        var noWorld = Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<RoomSnapshot>("EnterWorld", "nowhere"));
+        var noWorld = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<RoomSnapshot>("EnterWorld", "nowhere"));
         Assert.That(noWorld!.Message, Does.Contain("That world doesn't exist."));
 
         await hub.InvokeAsync<RoomSnapshot>("EnterWorld", "calico");
-        var tooLong = Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync("Say", new string('a', 500)));
+        var tooLong = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync("Say", new string('a', 500)));
         Assert.That(tooLong!.Message, Does.Contain("at most 120 characters"));
     }
 
@@ -97,10 +97,10 @@ public sealed class GameHubTests
         Assert.That(wave.Emote, Is.EqualTo("wave"));
 
         // The grains' clock stands still until the test moves it: this meow is at the same instant as the wave.
-        var tooFast = Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("Emote", "meow"));
+        var tooFast = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("Emote", "meow"));
         Assert.That(tooFast!.Message, Does.Contain("one emote a second"));
 
-        var unknown = Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("Emote", "dance"));
+        var unknown = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("Emote", "dance"));
         Assert.That(unknown!.Message, Does.Contain("That isn't an emote."));
         Assert.That(await tomSees.Saw<EmoteView>("CatEmoted", e => e.PlayerId == felix.Id, TimeSpan.FromSeconds(1)), Is.False);
 
@@ -167,7 +167,7 @@ public sealed class GameHubTests
         Assert.That((toms[0].X, toms[0].Z), Is.EqualTo((3.0, 0.0)));
 
         // The old tab can't play any more; the new one can.
-        var refused = Assert.ThrowsAsync<HubException>(() => oldTab.InvokeAsync("Move", 1.0, 1.0));
+        var refused = await Assert.ThrowsAsync<HubException>(() => oldTab.InvokeAsync("Move", 1.0, 1.0));
         Assert.That(refused!.Message, Does.Contain(GameHub.ReplacedMessage));
         await newTab.InvokeAsync("Move", 2.0, 2.0);
         Assert.That(await felixSees.Next<(Guid, double, double)>("CatMoved", m => m.Item1 == tom.Id && m.Item2 == 2.0),
@@ -192,7 +192,7 @@ public sealed class GameHubTests
         Assert.That(door.ToRoomName, Is.EqualTo("Cat Café"));
 
         // From the spawn point, across the square: refused, and Felix is still there, walking.
-        var refused = Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("GoThroughDoor", door.Id));
+        var refused = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("GoThroughDoor", door.Id));
         Assert.That(refused!.Message, Does.Contain("Walk up to the door to go through it."));
         await felixHub.InvokeAsync("Move", door.X, door.Z);
         Assert.That(await tomSees.Next<(Guid, double, double)>("CatMoved", m => m.Item1 == felix.Id),
@@ -209,7 +209,7 @@ public sealed class GameHubTests
         Assert.That(cafe.Doors.Select(d => d.Id), Does.Contain(back.Id));
 
         // Arriving isn't standing on the door: going straight back is refused until Felix walks onto it.
-        Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("GoThroughDoor", back.Id));
+        await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("GoThroughDoor", back.Id));
         await felixHub.InvokeAsync("Move", back.Spot.X, back.Spot.Z);
         var again = await felixHub.InvokeAsync<RoomSnapshot>("GoThroughDoor", back.Id);
 
