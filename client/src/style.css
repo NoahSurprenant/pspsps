@@ -1216,7 +1216,8 @@ button.danger {
   background: #f3b3ad;
 }
 
-@media (max-width: 40rem) {
+/* Small names and dots wherever the picture is small: a narrow screen, or a short one on its side. */
+@media (max-width: 40rem), (orientation: landscape) and (min-width: 30rem) and (max-height: 32rem) {
   .sheet.map-sheet {
     width: calc(100% - 0.5rem);
     max-width: calc(100% - 0.5rem);
@@ -1306,6 +1307,48 @@ button.danger {
 
   .map-closed .map-name {
     max-width: 2.8rem;
+  }
+}
+
+/* A phone on its side: the island as tall as the screen, with the title and the rest beside it, so none is off screen. */
+@media (orientation: landscape) and (min-width: 30rem) and (max-height: 32rem) {
+  .sheet.map-sheet[open] {
+    display: grid;
+    grid-template-columns: auto minmax(8rem, 13rem);
+    grid-template-rows: auto auto auto 1fr;
+    gap: 0.5rem 0.75rem;
+    width: fit-content;
+    max-width: calc(100% - 0.5rem);
+    padding: 0.5rem;
+  }
+
+  .map-sheet > .world-map {
+    display: contents;
+  }
+
+  .map-sheet .map-picture {
+    grid-area: 1 / 1 / span 4;
+    /* What is left of the height after the sheet's margin, padding and borders. */
+    width: min(calc((100dvh - 2.75rem) * 4 / 3), calc(100vw - 11rem));
+  }
+
+  .sheet.map-sheet > h2 {
+    grid-area: 1 / 2;
+    font-size: 1.2rem;
+  }
+
+  .map-sheet .map-info {
+    grid-area: 2 / 2;
+    text-align: center;
+  }
+
+  .map-sheet > .dialog-message {
+    grid-area: 3 / 2;
+  }
+
+  .sheet.map-sheet > button {
+    grid-area: 4 / 2;
+    align-self: end;
   }
 }
 
