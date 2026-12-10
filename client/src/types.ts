@@ -58,6 +58,8 @@ export interface ShopItem {
   kind: ItemKind;
   price: number;
   furColor: FurColor | null;
+  /** Whether the catalogue where the player's cat is sells it (absent from an older server: everything is). */
+  soldHere?: boolean;
 }
 
 /**

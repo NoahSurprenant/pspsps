@@ -45,19 +45,31 @@ public static class ShopCatalog
         new("fur-brown", "Brown fur", ItemKind.Fur, FurPrice, FurColor.Brown),
         new("fur-calico", "Calico fur", ItemKind.Fur, PatternedFurPrice, FurColor.Calico),
         new("fur-tuxedo", "Tuxedo fur", ItemKind.Fur, PatternedFurPrice, FurColor.Tuxedo),
-        // Furniture: each ID is the prop it's drawn as, each radius the size that prop is drawn at.
-        new(PropKinds.Plant, "Potted plant", ItemKind.Furniture, 35, Radius: 0.5),
-        new(PropKinds.FloorLamp, "Floor lamp", ItemKind.Furniture, 60, Radius: 0.4),
+        // Furniture: each ID is the prop it's drawn as, each radius the size that prop is drawn at. What is for a home is
+        // sold at the Mall; the cat's own things (its bed, its tree) stay with the hats at the Cat Shop.
+        new(PropKinds.Plant, "Potted plant", ItemKind.Furniture, 35, Radius: 0.5, AtTheMall: true),
+        new(PropKinds.FloorLamp, "Floor lamp", ItemKind.Furniture, 60, Radius: 0.4, AtTheMall: true),
         new(PropKinds.CatBed, "Cat bed", ItemKind.Furniture, 70, Radius: 0.6),
-        new(PropKinds.Rug, "Rug", ItemKind.Furniture, 90, Radius: 1.3),
-        new(PropKinds.CafeTable, "Table and chairs", ItemKind.Furniture, 120, Radius: 1.2),
-        new(PropKinds.Armchair, "Armchair", ItemKind.Furniture, 150, Radius: 0.7),
-        new(PropKinds.Bookshelf, "Bookshelf", ItemKind.Furniture, 200, Radius: 0.9),
+        new(PropKinds.Rug, "Rug", ItemKind.Furniture, 90, Radius: 1.3, AtTheMall: true),
+        new(PropKinds.CafeTable, "Table and chairs", ItemKind.Furniture, 120, Radius: 1.2, AtTheMall: true),
+        new(PropKinds.Armchair, "Armchair", ItemKind.Furniture, 150, Radius: 0.7, AtTheMall: true),
+        new(PropKinds.Bookshelf, "Bookshelf", ItemKind.Furniture, 200, Radius: 0.9, AtTheMall: true),
         new(PropKinds.CatTree, "Cat tree", ItemKind.Furniture, 300, Radius: 0.8),
-        new(PropKinds.Sofa, "Sofa", ItemKind.Furniture, 350, Radius: 1.2),
+        new(PropKinds.Sofa, "Sofa", ItemKind.Furniture, 350, Radius: 1.2, AtTheMall: true),
     ];
 
     public static ShopItem? Find(string? id) => All.FirstOrDefault(item => item.Id == id);
+
+    /// <summary>
+    /// Whether the catalogue in the room <paramref name="roomId"/> sells <paramref name="item"/>: the Mall its own
+    /// things, any other catalogue the rest. While there is no Mall (<paramref name="mallOpen"/> false), the shop sells
+    /// everything, so nothing is out of reach.
+    /// </summary>
+    public static bool SoldIn(ShopItem item, string roomId, bool mallOpen)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return !mallOpen || item.AtTheMall == (roomId == RoomCatalog.MallId);
+    }
 
     /// <summary>
     /// The colours of the plain coats: what a new cat is born in. A two-coloured coat is bought, so a cat is never born

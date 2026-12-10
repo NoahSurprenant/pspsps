@@ -13,6 +13,9 @@ public sealed class ShopTests
     /// <summary>The shop, where its catalogue stands: the one place things are bought.</summary>
     private static readonly RoomDefinition InTheShop = RoomCatalog.Find(RoomCatalog.ShopId)!;
 
+    /// <summary>A Mall: another room with a catalogue, under the Mall's ID.</summary>
+    private static readonly RoomDefinition InTheMall = InTheShop with { Id = RoomCatalog.MallId };
+
     [Test]
     public void Catalogue_HasHatsCollarsAndEveryFur_WithUniqueIdsAndPositivePrices()
     {
@@ -28,6 +31,42 @@ public sealed class ShopTests
                 Is.EquivalentTo(Enum.GetValues<FurColor>().Cast<FurColor?>()));
             Assert.That(ShopCatalog.All.Where(i => i.Kind != ItemKind.Fur), Has.All.Property(nameof(ShopItem.Fur)).Null);
             Assert.That(ShopCatalog.All.Select(i => i.Id), Has.All.Length.LessThanOrEqualTo(32), "the database keeps 32 characters");
+        });
+    }
+
+    [Test]
+    public void TheMall_SellsTheFurnitureForAHome_AndTheCatShopEverythingForTheCat()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                ShopCatalog.All.Where(i => i.AtTheMall).Select(i => i.Id),
+                Is.EquivalentTo(new[] { PropKinds.Plant, PropKinds.FloorLamp, PropKinds.Rug, PropKinds.CafeTable, PropKinds.Armchair, PropKinds.Bookshelf, PropKinds.Sofa }));
+            foreach (var item in ShopCatalog.All)
+            {
+                Assert.That(ShopCatalog.SoldIn(item, RoomCatalog.MallId, mallOpen: true), Is.EqualTo(item.AtTheMall), $"{item.Id} at the Mall");
+                Assert.That(ShopCatalog.SoldIn(item, RoomCatalog.ShopId, mallOpen: true), Is.Not.EqualTo(item.AtTheMall), $"{item.Id} at the Cat Shop");
+                Assert.That(ShopCatalog.SoldIn(item, RoomCatalog.ShopId, mallOpen: false), Is.True, $"{item.Id} with no Mall: nothing is out of reach");
+            }
+        });
+    }
+
+    [Test]
+    public void Buy_AtTheWrongShop_IsRefused_AndSaysWhereItIsSold()
+    {
+        var player = Player.CreateGuest("Whiskers", FurColor.Calico, Now);
+        player.EarnCoins(1000);
+
+        var sofa = Assert.Throws<DomainException>(() => player.Buy(PropKinds.Sofa, InTheShop, Now, mallOpen: true));
+        var bed = Assert.Throws<DomainException>(() => player.Buy(PropKinds.CatTree, InTheMall, Now, mallOpen: true));
+        player.Buy(PropKinds.Sofa, InTheMall, Now, mallOpen: true);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sofa!.Message, Is.EqualTo("The Sofa is sold at the Mall."));
+            Assert.That(bed!.Message, Is.EqualTo("The Cat tree is sold at the Cat Shop, off Town Square."));
+            Assert.That(player.CountOf(PropKinds.Sofa), Is.EqualTo(1));
+            Assert.That(player.Coins, Is.EqualTo(650));
         });
     }
 
