@@ -1,3 +1,5 @@
+using Pspsps.Domain.Shop;
+
 namespace Pspsps.Application.Shop;
 
 /// <summary>
@@ -15,6 +17,11 @@ public interface IShopService
     /// decided again.
     /// </summary>
     Task<Wardrobe> BuyAsync(Guid playerId, string? roomId, string itemId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// What the catalogue in the room <paramref name="roomId"/> sells: nothing in a room without one (or in none).
+    /// </summary>
+    Func<ShopItem, bool> SoldIn(string? roomId);
 
     /// <summary>Puts on a hat, collar or fur the player has.</summary>
     Task<Wardrobe> WearAsync(Guid playerId, string itemId, CancellationToken cancellationToken);

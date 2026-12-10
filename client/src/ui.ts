@@ -26,7 +26,7 @@ import {
   maxNoteLength, mutedStatus, newReportDraft, reportReasons, safetyButtons, type ReportDraft, type SafetyAction,
 } from "./safety";
 import {
-  catalogueSections, catalogueSort, catalogueSorts, hasBoughtToWear, keepCatalogueSort, wardrobeSections, type CatalogueSort, type FurToChoose, wearingLine, type ShopAction, type ShopRow, type ShopSection,
+  catalogueBlurb, catalogueSections, catalogueSort, catalogueSorts, hasBoughtToWear, keepCatalogueSort, wardrobeSections, type CatalogueSort, type FurToChoose, wearingLine, type ShopAction, type ShopRow, type ShopSection,
 } from "./shop";
 import type { DressingChoice, DressingPart, DressingRoom } from "./dressing";
 import { maxDisplayNameLength, type OwnCardRename } from "./rename";
@@ -697,7 +697,7 @@ export class Overlay {
     const sort = catalogueSort(() => localStorage);
     this.openDialog({ kind: "catalogue" }, "catalogue",
       openingHeading("Catalogue"),
-      el("p", { className: "catalogue-blurb", text: "Hats, collars, furs and things for your home. Each thing to wear is pictured on your own cat." }),
+      el("p", { className: "catalogue-blurb", text: catalogueBlurb(shop) }),
       el("p", { className: "purse", text: `You have ${coinText(shop.coins)}` }),
       sortChoice(sort, (chosen) => {
         // Kept for next time, and the catalogue drawn again in that order (in place: the choice keeps the focus).

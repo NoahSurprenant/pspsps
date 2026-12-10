@@ -150,9 +150,10 @@ public sealed class Player
     /// Only from the shop's catalogue: <paramref name="room"/>, the room the player's cat is in (null when in none), must
     /// have it (<see cref="RoomDefinition.HasCatalogue"/>). Refused when they can't afford it, or have it already: one of
     /// anything a cat wears, and up to <see cref="ShopCatalog.MaxOfEachFurniture"/> of a piece of furniture. Buying
-    /// doesn't put it on, or out.
+    /// doesn't put it on, or out. While the Mall is open (<paramref name="mallOpen"/>), each thing is bought only from the
+    /// catalogue that sells it (<see cref="ShopCatalog.SoldIn"/>).
     /// </summary>
-    public ShopItem Buy(string itemId, RoomDefinition? room, DateTimeOffset now)
+    public ShopItem Buy(string itemId, RoomDefinition? room, DateTimeOffset now, bool mallOpen = false)
     {
         if (room is not { HasCatalogue: true })
         {
@@ -160,6 +161,12 @@ public sealed class Player
         }
 
         var item = ShopCatalog.Find(itemId) ?? throw new DomainException("That isn't in the shop.");
+        if (!ShopCatalog.SoldIn(item, room.Id, mallOpen))
+        {
+            // Worded so the name's number doesn't matter ("the Table and chairs").
+            throw new DomainException($"You can buy the {item.Name} at {(item.AtTheMall ? "the Mall" : "the Cat Shop, off Town Square")}.");
+        }
+
         var owned = _items.FirstOrDefault(i => i.ItemId == item.Id);
         if (!item.IsFurniture && Owns(item.Id))
         {

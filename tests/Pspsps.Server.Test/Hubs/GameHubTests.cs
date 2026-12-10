@@ -82,6 +82,7 @@ public sealed class GameHubTests
         _players = Substitute.For<IPlayerService>();
         _friends = Substitute.For<IFriendService>();
         _shop = Substitute.For<IShopService>();
+        _shop.SoldIn(Arg.Any<string?>()).Returns((Func<Pspsps.Domain.Shop.ShopItem, bool>)(_ => false));
         _homes = Substitute.For<IHomeService>();
         _mutes = Substitute.For<IMuteService>();
         _reports = Substitute.For<IReportService>();

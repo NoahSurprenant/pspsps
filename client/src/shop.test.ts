@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   catalogueSort, catalogueSortKey, catalogueSorts, keepCatalogueSort, sorted,
-  catalogueRow, catalogueSections, describeCat, fursToChoose, hasBoughtToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wornNames, wardrobeSections,
+  catalogueBlurb, catalogueRow, catalogueSections, describeCat, fursToChoose, hasBoughtToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wornNames, wardrobeSections,
   wearingLine,
 } from "./shop";
 import type { Shop, ShopItem } from "./types";
@@ -267,5 +267,31 @@ describe("sorting the catalogue", () => {
     expect(catalogueSort(blocked)).toBe("price-low");
     const refusing = { getItem: () => null, setItem: () => { throw new DOMException("Full.", "QuotaExceededError"); } };
     expect(() => keepCatalogueSort(() => refusing, "name")).not.toThrow();
+  });
+});
+
+describe("a catalogue's own stock", () => {
+  const sofa: ShopItem = { id: "sofa", name: "Sofa", kind: "Furniture", price: 350, furColor: null };
+  const stocked = (soldHere: (item: ShopItem) => boolean): Shop => ({ ...shop, items: [...items, sofa].map((item) => ({ ...item, soldHere: soldHere(item) })) });
+  const catShop = stocked((item) => item.kind !== "Furniture");
+  const mall = stocked((item) => item.kind === "Furniture");
+
+  it("lists only what is sold where the player is", () => {
+    expect(catalogueSections(catShop).map((s) => s.title)).toEqual(["Hats", "Collars", "Fur"]);
+    expect(catalogueSections(mall).map((s) => s.title)).toEqual(["Furniture"]);
+  });
+
+  it("lists everything for a server that doesn't say", () => {
+    expect(catalogueSections({ ...shop, items: [...items, sofa] }).map((s) => s.title)).toEqual(["Hats", "Collars", "Fur", "Furniture"]);
+  });
+
+  it("says so when nothing is sold here", () => {
+    expect(catalogueBlurb(stocked(() => false))).toBe("Nothing is sold here just now.");
+  });
+
+  it("says what it sells, and where the rest is", () => {
+    expect(catalogueBlurb(mall)).toMatch(/for your home.*Cat Shop/);
+    expect(catalogueBlurb(catShop)).toMatch(/^Hats, collars, furs.*at the Mall/);
+    expect(catalogueBlurb({ ...shop, items: [...items, sofa] })).not.toMatch(/Mall|Cat Shop/);
   });
 });

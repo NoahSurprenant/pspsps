@@ -136,7 +136,7 @@ async function makeStage(): Promise<RoomScene> {
     }
   });
   // The shop's catalogue stand: the cat walks up to it, and the catalogue opens.
-  made.onStandClicked(() => void readCatalogue());
+  made.onStandClicked((stand) => void readCatalogue(stand));
   scene = made;
   return made;
 }
@@ -1380,8 +1380,9 @@ function openDressingRoom(): Promise<void> {
 }
 
 /** Walks the player's cat up to the shop's catalogue stand, and opens the catalogue once it's there. */
-async function readCatalogue(): Promise<void> {
-  const stand = catalogueStand(room?.snapshot.props);
+/** Goes to the stand <tapped> (the Mall has two); asked for without one, to the room's first. */
+async function readCatalogue(tapped?: PropView): Promise<void> {
+  const stand = tapped ?? catalogueStand(room?.snapshot.props);
   const cat = me && room?.cats.get(me.id);
   const view = scene;
   if (!stand || !cat || !me || !view) {

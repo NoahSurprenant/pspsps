@@ -181,9 +181,21 @@ function sectionsOf(
     .filter((section) => section.rows.length > 0);
 }
 
-/** The catalogue: everything in the shop, in its parts. */
+const soldHere = (item: ShopItem): boolean => item.soldHere !== false;
+
+/** The catalogue: everything sold where the player is, in its parts. */
 export function catalogueSections(shop: Shop, sort: CatalogueSort = "shop"): ShopSection[] {
-  return sectionsOf(shop, () => true, catalogueRow, sort);
+  return sectionsOf(shop, soldHere, catalogueRow, sort);
+}
+
+/** What the catalogue says it sells: the Mall's has things for a home, the Cat Shop's things for the cat. */
+export function catalogueBlurb(shop: Shop): string {
+  const pictured = "Each thing to wear is pictured on your own cat.";
+  const elsewhere = shop.items.filter((item) => !soldHere(item));
+  if (elsewhere.length > 0 && elsewhere.length === shop.items.length) return "Nothing is sold here just now.";
+  if (elsewhere.length === 0) return `Hats, collars, furs and things for your home. ${pictured}`;
+  if (elsewhere.some((item) => item.kind === "Hat")) return "Furniture for your home. Hats, collars, furs and your cat's own things are at the Cat Shop.";
+  return `Hats, collars, furs and things for your cat. ${pictured} Furniture for your home is at the Mall.`;
 }
 
 /** The player's wardrobe: the hats, collars and furs they have (furniture goes in their home, not on their cat). */
