@@ -63,8 +63,8 @@ public sealed class ShopTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(sofa!.Message, Is.EqualTo("The Sofa is sold at the Mall."));
-            Assert.That(bed!.Message, Is.EqualTo("The Cat tree is sold at the Cat Shop, off Town Square."));
+            Assert.That(sofa!.Message, Is.EqualTo("You can buy the Sofa at the Mall."));
+            Assert.That(bed!.Message, Is.EqualTo("You can buy the Cat tree at the Cat Shop, off Town Square."));
             Assert.That(player.CountOf(PropKinds.Sofa), Is.EqualTo(1));
             Assert.That(player.Coins, Is.EqualTo(650));
         });

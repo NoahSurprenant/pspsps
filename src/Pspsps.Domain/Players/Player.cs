@@ -163,7 +163,8 @@ public sealed class Player
         var item = ShopCatalog.Find(itemId) ?? throw new DomainException("That isn't in the shop.");
         if (!ShopCatalog.SoldIn(item, room.Id, mallOpen))
         {
-            throw new DomainException($"The {item.Name} is sold at {(item.AtTheMall ? "the Mall" : "the Cat Shop, off Town Square")}.");
+            // Worded so the name's number doesn't matter ("the Table and chairs").
+            throw new DomainException($"You can buy the {item.Name} at {(item.AtTheMall ? "the Mall" : "the Cat Shop, off Town Square")}.");
         }
 
         var owned = _items.FirstOrDefault(i => i.ItemId == item.Id);

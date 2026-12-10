@@ -285,6 +285,10 @@ describe("a catalogue's own stock", () => {
     expect(catalogueSections({ ...shop, items: [...items, sofa] }).map((s) => s.title)).toEqual(["Hats", "Collars", "Fur", "Furniture"]);
   });
 
+  it("says so when nothing is sold here", () => {
+    expect(catalogueBlurb(stocked(() => false))).toBe("Nothing is sold here just now.");
+  });
+
   it("says what it sells, and where the rest is", () => {
     expect(catalogueBlurb(mall)).toMatch(/for your home.*Cat Shop/);
     expect(catalogueBlurb(catShop)).toMatch(/^Hats, collars, furs.*at the Mall/);

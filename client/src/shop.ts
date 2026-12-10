@@ -192,6 +192,7 @@ export function catalogueSections(shop: Shop, sort: CatalogueSort = "shop"): Sho
 export function catalogueBlurb(shop: Shop): string {
   const pictured = "Each thing to wear is pictured on your own cat.";
   const elsewhere = shop.items.filter((item) => !soldHere(item));
+  if (elsewhere.length > 0 && elsewhere.length === shop.items.length) return "Nothing is sold here just now.";
   if (elsewhere.length === 0) return `Hats, collars, furs and things for your home. ${pictured}`;
   if (elsewhere.some((item) => item.kind === "Hat")) return "Furniture for your home. Hats, collars, furs and your cat's own things are at the Cat Shop.";
   return `Hats, collars, furs and things for your cat. ${pictured} Furniture for your home is at the Mall.`;
