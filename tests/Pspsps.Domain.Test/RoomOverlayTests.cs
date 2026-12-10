@@ -91,7 +91,7 @@ public sealed class RoomOverlayTests
 
         var problems = RoomOverlays.Problems(Square, [onTheDoor]);
 
-        Assert.That(problems, Has.Some.Matches<string>(p => p.StartsWith("town-square/winter: town-square: the tree at", StringComparison.Ordinal) && p.Contains("is on the door")));
+        Assert.That(problems, Has.Some.Matches<string>(p => p!.StartsWith("town-square/winter: town-square: the tree at", StringComparison.Ordinal) && p.Contains("is on the door")));
     }
 
     [Test]
@@ -99,7 +99,7 @@ public sealed class RoomOverlayTests
     {
         var overlay = Overlay() with { Removes = [new Prop(PropKinds.Piano, new Position(1, 1), 1)] };
 
-        Assert.That(RoomOverlays.Problems(Square, [overlay]), Has.Some.Matches<string>(p => p.Contains("takes away a piano")));
+        Assert.That(RoomOverlays.Problems(Square, [overlay]), Has.Some.Matches<string>(p => p!.Contains("takes away a piano")));
     }
 
     [Test]
@@ -111,7 +111,7 @@ public sealed class RoomOverlayTests
 
         var problems = RoomOverlays.Problems(Square, [one, two]);
 
-        Assert.That(problems, Has.Some.Matches<string>(p => p.StartsWith("town-square, with all its overlays on:", StringComparison.Ordinal) && p.Contains("overlaps")));
+        Assert.That(problems, Has.Some.Matches<string>(p => p!.StartsWith("town-square, with all its overlays on:", StringComparison.Ordinal) && p.Contains("overlaps")));
         Assert.That(problems.Where(problem => problem.StartsWith("town-square/", StringComparison.Ordinal)), Is.Empty);
     }
 
@@ -129,8 +129,8 @@ public sealed class RoomOverlayTests
         {
             Assert.That(problems, Has.Some.EqualTo("town-square/backwards: ends before it starts"));
             Assert.That(problems, Has.Some.EqualTo("town-square/all-year: starts and ends on the same day of the year"));
-            Assert.That(problems, Has.Some.Matches<string>(p => p.Contains("is an overlay of cafe")));
-            Assert.That(problems, Has.Some.Matches<string>(p => p.Contains("is not the only overlay")));
+            Assert.That(problems, Has.Some.Matches<string>(p => p!.Contains("is an overlay of cafe")));
+            Assert.That(problems, Has.Some.Matches<string>(p => p!.Contains("is not the only overlay")));
         });
     }
 

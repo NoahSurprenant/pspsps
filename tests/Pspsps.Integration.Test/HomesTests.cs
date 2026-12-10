@@ -51,7 +51,7 @@ public sealed class HomesTests
     {
         var tom = await NewPlayerAsync();
 
-        var refused = Assert.ThrowsAsync<DomainException>(() =>
+        var refused = await Assert.ThrowsAsync<DomainException>(() =>
             Homes.PlaceAsync(tom, ShopCatalog.StarterFurniture, 2, null, 0, CancellationToken.None));
 
         Assert.That(refused!.Message, Is.EqualTo("Pick a spot on the floor."));
@@ -79,8 +79,8 @@ public sealed class HomesTests
 
         await Homes.PlaceAsync(tom, "plant", null, null, 0, CancellationToken.None);
         await Homes.PlaceAsync(tom, "plant", null, null, 0, CancellationToken.None);
-        var third = Assert.ThrowsAsync<DomainException>(() => Homes.PlaceAsync(tom, "plant", null, null, 0, CancellationToken.None));
-        var notOwned = Assert.ThrowsAsync<DomainException>(() => Homes.PlaceAsync(tom, "sofa", null, null, 0, CancellationToken.None));
+        var third = await Assert.ThrowsAsync<DomainException>(() => Homes.PlaceAsync(tom, "plant", null, null, 0, CancellationToken.None));
+        var notOwned = await Assert.ThrowsAsync<DomainException>(() => Homes.PlaceAsync(tom, "sofa", null, null, 0, CancellationToken.None));
 
         Assert.Multiple(() =>
         {
@@ -104,7 +104,7 @@ public sealed class HomesTests
         await Homes.PutAwayAsync(tom, (await Homes.GetAsync(tom, CancellationToken.None)).Furniture.Single().Id, CancellationToken.None);
         await using var db = RacingContext(ct => Homes.PlaceAsync(tom, "plant", 2, -1, 0, ct));
 
-        var refused = Assert.ThrowsAsync<DomainException>(() =>
+        var refused = await Assert.ThrowsAsync<DomainException>(() =>
             new HomeService(db, TimeProvider.System).PlaceAsync(tom, ShopCatalog.StarterFurniture, 2.2, -1, 0, CancellationToken.None));
         var saved = await Homes.GetAsync(tom, CancellationToken.None);
 
@@ -135,7 +135,7 @@ public sealed class HomesTests
         await tomHub.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
         await felixHub.InvokeAsync<RoomSnapshot>("EnterWorld", "calico");
 
-        var stranger = Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("VisitHome", tom.Id));
+        var stranger = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("VisitHome", tom.Id));
         Assert.That(stranger!.Message, Does.Contain("Only friends can visit that home."));
         Assert.That((await felixHub.InvokeAsync<PlayerCardView>("GetPlayerCard", tom.Id)).CanVisitHome, Is.False);
 
@@ -155,7 +155,7 @@ public sealed class HomesTests
 
         await felixHub.InvokeAsync<RoomSnapshot>("GoToRoom", "town-square");
         await tomHub.InvokeAsync<HomeView>("LetIntoHome", "Nobody");
-        var closed = Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("VisitHome", tom.Id));
+        var closed = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("VisitHome", tom.Id));
         Assert.That(closed!.Message, Does.Contain("That home isn't open to visitors right now."));
         var home = await tomHub.InvokeAsync<RoomSnapshot>("GoHome");
         Assert.That(home.Home?.Visitors, Is.EqualTo("Nobody"), "the owner always comes home");
@@ -299,7 +299,7 @@ public sealed class HomesTests
 
         await felixHub.InvokeAsync<RoomSnapshot>("GoToRoom", "town-square");
         await tomHub.InvokeAsync<HomeView>("LetIntoHome", "Nobody");
-        var refused = Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("GoToFriend", tom.Id));
+        var refused = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("GoToFriend", tom.Id));
         Assert.That(refused!.Message, Does.Contain("That home isn't open to visitors right now."));
     }
 

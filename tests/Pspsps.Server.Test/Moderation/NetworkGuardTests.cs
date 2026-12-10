@@ -145,7 +145,7 @@ public sealed class NetworkGuardTests
         var filter = new ModerationHubFilter(new StandingCache(Scopes, _time), new PlayerConnections(), _guard);
         var opened = false;
 
-        var refused = Assert.ThrowsAsync<HubException>(() => filter.OnConnectedAsync(Lifetime(Caller(Felix, Banned)), _ =>
+        var refused = await Assert.ThrowsAsync<HubException>(() => filter.OnConnectedAsync(Lifetime(Caller(Felix, Banned)), _ =>
         {
             opened = true;
             return Task.CompletedTask;
@@ -172,7 +172,7 @@ public sealed class NetworkGuardTests
 
         _networks.BanOfAsync(Hash(Elsewhere), Arg.Any<CancellationToken>()).Returns(_ban);
         _time.Advance(AddressBanCache.KeepFor);
-        var refused = Assert.ThrowsAsync<HubException>(async () => await filter.InvokeMethodAsync(
+        var refused = await Assert.ThrowsAsync<HubException>(async () => await filter.InvokeMethodAsync(
             new HubInvocationContext(caller, Substitute.For<IServiceProvider>(), lifetime.Hub,
                 typeof(GameHub).GetMethod(nameof(GameHub.Say))!, ["hello"]),
             _ => ValueTask.FromResult<object?>(null)));

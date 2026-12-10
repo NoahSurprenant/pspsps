@@ -72,9 +72,9 @@ public sealed class FishingTests
         await using var connection = hub;
         await hub.InvokeAsync<RoomSnapshot>("EnterWorld", WorldId);
 
-        var far = Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync("Cast"));
+        var far = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync("Cast"));
         Assert.That(far!.Message, Does.Contain("Walk up to the pond to fish."));
-        var noLine = Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<ReelView>("Reel"));
+        var noLine = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<ReelView>("Reel"));
         Assert.That(noLine!.Message, Does.Contain("Cast your line first."));
     }
 
@@ -137,7 +137,7 @@ public sealed class FishingTests
             Assert.That(oldBit.Task.IsCompleted, Is.False, "the replaced tab was told of a bite");
             Assert.That(newBit.Task.IsCompleted, Is.False, "the new tab was told of a bite for a line it never cast");
         });
-        var noLine = Assert.ThrowsAsync<HubException>(() => newTab.InvokeAsync<ReelView>("Reel"));
+        var noLine = await Assert.ThrowsAsync<HubException>(() => newTab.InvokeAsync<ReelView>("Reel"));
         Assert.That(noLine!.Message, Does.Contain("Cast your line first."));
     }
 
@@ -158,7 +158,7 @@ public sealed class FishingTests
         Game.GrainClock.Advance(FishingLine.BiteWindow + TimeSpan.FromSeconds(1));
 
         await gotAway.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        var noLine = Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<ReelView>("Reel"));
+        var noLine = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<ReelView>("Reel"));
         Assert.That(noLine!.Message, Does.Contain("Cast your line first."));
     }
 

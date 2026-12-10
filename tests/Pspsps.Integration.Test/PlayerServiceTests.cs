@@ -173,7 +173,7 @@ public sealed class PlayerServiceTests
         var found = await Game.Get<IPlayerService>().FindAsync(guest.Id, CancellationToken.None);
         Assert.That(found?.DisplayName, Is.EqualTo("Sir Fluff"), "persisted");
 
-        var refused = Assert.ThrowsAsync<DomainException>(() =>
+        var refused = await Assert.ThrowsAsync<DomainException>(() =>
             Game.Get<IPlayerService>().RenameAsync(guest.Id, "Lady Fluff", CancellationToken.None));
         Assert.That(refused!.Message, Does.Contain("once every"));
         Assert.That((await Game.Get<IPlayerService>().FindAsync(guest.Id, CancellationToken.None))?.DisplayName,
@@ -198,7 +198,7 @@ public sealed class PlayerServiceTests
     {
         var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
 
-        var refused = Assert.ThrowsAsync<DomainException>(() =>
+        var refused = await Assert.ThrowsAsync<DomainException>(() =>
             Game.Get<IPlayerService>().RenameAsync(guest.Id, "Admin Joe", CancellationToken.None));
 
         Assert.That(refused!.Message, Does.Contain("admin or moderator"));

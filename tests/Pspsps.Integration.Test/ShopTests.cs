@@ -80,9 +80,9 @@ public sealed class ShopTests
         await GiveCoinsAsync(guest.Id, 40);
         await Shop.BuyAsync(guest.Id, RoomCatalog.ShopId, "red-collar", CancellationToken.None);
 
-        var poor = Assert.ThrowsAsync<DomainException>(() => Shop.BuyAsync(guest.Id, RoomCatalog.ShopId, "beanie", CancellationToken.None));
-        var twice = Assert.ThrowsAsync<DomainException>(() => Shop.BuyAsync(guest.Id, RoomCatalog.ShopId, "red-collar", CancellationToken.None));
-        var unknown = Assert.ThrowsAsync<DomainException>(() => Shop.WearAsync(Guid.NewGuid(), "red-collar", CancellationToken.None));
+        var poor = await Assert.ThrowsAsync<DomainException>(() => Shop.BuyAsync(guest.Id, RoomCatalog.ShopId, "beanie", CancellationToken.None));
+        var twice = await Assert.ThrowsAsync<DomainException>(() => Shop.BuyAsync(guest.Id, RoomCatalog.ShopId, "red-collar", CancellationToken.None));
+        var unknown = await Assert.ThrowsAsync<DomainException>(() => Shop.WearAsync(Guid.NewGuid(), "red-collar", CancellationToken.None));
 
         var saved = await Shop.GetAsync(guest.Id, CancellationToken.None);
         Assert.Multiple(() =>
@@ -106,7 +106,7 @@ public sealed class ShopTests
         await GiveCoinsAsync(guest.Id, 100);
         await using var db = RacingContext(ct => Shop.BuyAsync(guest.Id, RoomCatalog.ShopId, "beanie", ct));
 
-        var refused = Assert.ThrowsAsync<DomainException>(() =>
+        var refused = await Assert.ThrowsAsync<DomainException>(() =>
             new ShopService(db, FixedRoomLibrary.Starting(), TimeProvider.System).BuyAsync(guest.Id, RoomCatalog.ShopId, "bow", CancellationToken.None));
         var saved = await Shop.GetAsync(guest.Id, CancellationToken.None);
 
@@ -125,7 +125,7 @@ public sealed class ShopTests
         await GiveCoinsAsync(guest.Id, 100);
         await using var db = RacingContext(ct => Shop.BuyAsync(guest.Id, RoomCatalog.ShopId, "bow", ct));
 
-        var refused = Assert.ThrowsAsync<DomainException>(() =>
+        var refused = await Assert.ThrowsAsync<DomainException>(() =>
             new ShopService(db, FixedRoomLibrary.Starting(), TimeProvider.System).BuyAsync(guest.Id, RoomCatalog.ShopId, "bow", CancellationToken.None));
         var saved = await Shop.GetAsync(guest.Id, CancellationToken.None);
 
@@ -226,7 +226,7 @@ public sealed class ShopTests
         var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
         var db = Game.Get<IApplicationDbContext>();
 
-        Assert.ThrowsAsync(Is.InstanceOf<Exception>(), () => db.Players
+        await Assert.ThrowsAsync(Is.InstanceOf<Exception>(), () => db.Players
             .Where(p => p.Id == guest.Id)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.Coins, -1)));
 
@@ -280,7 +280,7 @@ public sealed class ShopTests
         await hub.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
         await hub.InvokeAsync<RoomSnapshot>("GoToRoom", RoomCatalog.ShopId);
 
-        var refused = Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<ShopView>("Buy", "crown"));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<ShopView>("Buy", "crown"));
 
         Assert.That(refused!.Message, Does.Contain("The Crown costs 1000 coins. You have 0."));
         var shop = await hub.InvokeAsync<ShopView>("GetShop");
@@ -294,11 +294,11 @@ public sealed class ShopTests
         await GiveCoinsAsync(tom.Id, 100);
         await using var hub = await Game.ConnectAsync(cookie);
 
-        var nowhere = Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<ShopView>("Buy", "party-hat"));
+        var nowhere = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<ShopView>("Buy", "party-hat"));
         await hub.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
-        var inTheSquare = Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<ShopView>("Buy", "party-hat"));
+        var inTheSquare = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<ShopView>("Buy", "party-hat"));
         await hub.InvokeAsync<RoomSnapshot>("GoHome");
-        var atHome = Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<ShopView>("Buy", "plant"));
+        var atHome = await Assert.ThrowsAsync<HubException>(() => hub.InvokeAsync<ShopView>("Buy", "plant"));
         var shop = await hub.InvokeAsync<ShopView>("GetShop");
 
         Assert.Multiple(() =>

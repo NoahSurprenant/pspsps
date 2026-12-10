@@ -120,7 +120,7 @@ public sealed class RoomContentTests
         rival.Publish(DateTimeOffset.UtcNow);
         db.RoomVersions.Add(rival);
 
-        var refused = Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        var refused = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
 
         Assert.That(db.IsUniqueViolation(refused!), Is.True);
     }

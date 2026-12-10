@@ -81,8 +81,8 @@ public sealed class NetworkBanTests
 
         // Tom isn't banned, but his network is: told why, as a banned cat is, and closed.
         Assert.That((await tomSees.Next<SanctionView>("Banned", any => true)).Reason, Is.EqualTo("Spam"));
-        Assert.DoesNotThrowAsync(() => closed.Task.WaitAsync(Wait), "the server closes it");
-        var refused = Assert.ThrowsAsync<HttpRequestException>(() => Game.ConnectAsync(tomCookie, from: School));
+        await Assert.DoesNotThrowAsync(() => closed.Task.WaitAsync(Wait), "the server closes it");
+        var refused = await Assert.ThrowsAsync<HttpRequestException>(() => Game.ConnectAsync(tomCookie, from: School));
         Assert.That(refused!.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
         Assert.That((await MeAsync(tomCookie, from: School)).Ban?.Reason, Is.EqualTo("Spam"), "the page says why");
         Assert.That((await MeAsync(tomCookie, from: "198.51.100.20")).Ban, Is.Null, "his cat isn't banned elsewhere");
@@ -274,19 +274,19 @@ public sealed class NetworkBanTests
         await using var __ = felixHub;
         var key = (await adminHub.InvokeAsync<PlayerCardView>("GetPlayerCard", felix.Id)).Moderation!.Networks!.Single().Key;
 
-        var notBanned = Assert.ThrowsAsync<HubException>(() =>
+        var notBanned = await Assert.ThrowsAsync<HubException>(() =>
             adminHub.InvokeAsync<PlayerCardView>("BanNetworks", felix.Id, new[] { key }, "24h"));
         Assert.That(notBanned!.Message, Does.Contain("Ban the cat first"));
         await adminHub.InvokeAsync<PlayerCardView>("Moderate", felix.Id, "ban", "Spam", "permanent");
-        var forGood = Assert.ThrowsAsync<HubException>(() =>
+        var forGood = await Assert.ThrowsAsync<HubException>(() =>
             adminHub.InvokeAsync<PlayerCardView>("BanNetworks", felix.Id, new[] { key }, "permanent"));
         Assert.That(forGood!.Message, Does.Contain("a day or a week"));
-        var notTheirs = Assert.ThrowsAsync<HubException>(() => adminHub.InvokeAsync<PlayerCardView>(
+        var notTheirs = await Assert.ThrowsAsync<HubException>(() => adminHub.InvokeAsync<PlayerCardView>(
             "BanNetworks", felix.Id, new[] { Hashes.HashOf(IPAddress.Parse("203.0.113.91")) }, "24h"));
         Assert.That(notTheirs!.Message, Does.Contain("wasn't on that network"));
         var (tom, tomHub) = await Game.ConnectGuestAsync();
         await using var ___ = tomHub;
-        var notAdmin = Assert.ThrowsAsync<HubException>(() =>
+        var notAdmin = await Assert.ThrowsAsync<HubException>(() =>
             tomHub.InvokeAsync<PlayerCardView>("BanNetworks", felix.Id, new[] { key }, "24h"));
         Assert.That(notAdmin!.Message, Does.Contain(Moderator.OnlyAdmins));
         Assert.That((await tomHub.InvokeAsync<PlayerCardView>("GetPlayerCard", felix.Id)).Moderation, Is.Null,
