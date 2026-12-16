@@ -150,9 +150,36 @@ export function gradingTable(light: Daylight, size: number, layout: "slices" | "
  * player's own clock, to the minute.
  */
 export function hourFor(search: string, webdriver: boolean | undefined, now: Date): number {
+  return fixedHour(search, webdriver) ?? now.getHours() + now.getMinutes() / 60;
+}
+
+/** The hour the page sets, if it sets one: its ?hour=, or noon under automation (hourFor). */
+function fixedHour(search: string, webdriver: boolean | undefined): number | undefined {
   const asked = new URLSearchParams(search).get("hour");
   const hour = asked === null || asked.trim() === "" ? Number.NaN : Number(asked);
   if (hour >= 0 && hour <= 24) return hour % 24;
-  if (webdriver) return 12;
-  return now.getHours() + now.getMinutes() / 60;
+  return webdriver ? 12 : undefined;
+}
+
+/**
+ * The hour (hourFor) as a page reads it each frame, with nothing made anew in a frame: the page's ?hour= read once; the
+ * player's clock read as a date only when a new second may have begun (<now>: ms since 1970, <dateAt>: the date then).
+ */
+export function hourClock(
+  search: string, webdriver: boolean | undefined, now: () => number = Date.now, dateAt: (ms: number) => Date = (ms) => new Date(ms),
+): () => number {
+  const fixed = fixedHour(search, webdriver);
+  if (fixed !== undefined) return () => fixed;
+  // The hour read in the second now: read again once a new second begins (or the clock is set back).
+  let until = -Infinity;
+  let hour = 0;
+  return () => {
+    const ms = now();
+    if (ms >= until || ms < until - 1000) {
+      until = (Math.floor(ms / 1000) + 1) * 1000;
+      const date = dateAt(ms);
+      hour = date.getHours() + date.getMinutes() / 60;
+    }
+    return hour;
+  };
 }

@@ -39,7 +39,7 @@ import { stepInRoom } from "./walking";
 import { doorStand, exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop, wayTo, worldDoors } from "./overworld";
 import { Walker } from "./walker";
 import { goalLine } from "./pitch";
-import { hourFor } from "./daylight";
+import { hourClock } from "./daylight";
 import type {
   DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, WorldSummary,
   FurColor,
@@ -86,7 +86,7 @@ async function makeStage(): Promise<RoomScene> {
     const touch = matchMedia("(pointer: coarse)").matches;
     made = new RoomScene(engine, undefined, touch, () => maxFps(frameRate, touch));
     // Outdoors is lit by the hour of the player's own clock (?hour= to see another; noon under automation).
-    made.hourNow = () => hourFor(openedWith, navigator.webdriver, new Date());
+    made.hourNow = hourClock(openedWith, navigator.webdriver);
   } catch (error) {
     // Nothing left behind for the next try: it makes its own engine.
     engine.dispose();

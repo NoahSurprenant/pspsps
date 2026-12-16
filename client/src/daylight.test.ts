@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daylight, gradedColour, gradingTable, hourFor, isNeutral, keyframes, neutral, skyColour, type Daylight } from "./daylight";
+import { daylight, gradedColour, gradingTable, hourClock, hourFor, isNeutral, keyframes, neutral, skyColour, type Daylight } from "./daylight";
 
 // The light at a whole day's every minute.
 const minutes = Array.from({ length: 24 * 60 + 1 }, (_, minute) => minute / 60);
@@ -172,5 +172,40 @@ describe("which hour the world is lit for", () => {
     expect(hourFor("?hour=", true, evening)).toBe(12);
     expect(hourFor("?hour=25", false, evening)).toBe(19.75);
     expect(hourFor("?hour=-1", true, evening)).toBe(12);
+  });
+});
+
+describe("the clock a page reads each frame", () => {
+  /** A clock at <start> ms that the test moves on, and how many dates it was asked to make. */
+  function fakeTime(start: number) {
+    const time = { ms: start, dates: 0 };
+    return { time, now: () => time.ms, dateAt: (ms: number) => {
+      time.dates++;
+      return new Date(ms);
+    } };
+  }
+  const evening = new Date(2026, 11, 16, 19, 45, 10).getTime();
+
+  it("reads the player's clock, and makes a date at most once a second however often it is read", () => {
+    const { time, now, dateAt } = fakeTime(evening);
+    const hour = hourClock("", false, now, dateAt);
+
+    for (let frame = 0; frame < 60; frame++) {
+      expect(hour()).toBe(19.75);
+      time.ms += 10;
+    }
+    expect(time.dates).toBe(1);
+    time.ms = evening + 50_000;
+    expect(hour()).toBe(19 + 46 / 60);
+    expect(time.dates).toBe(2);
+  });
+
+  it("is the page's ?hour= or noon under automation, and then never reads the clock", () => {
+    const { time, now, dateAt } = fakeTime(evening);
+
+    expect(hourClock("?hour=23", false, now, dateAt)()).toBe(23);
+    const automated = hourClock("", true, now, dateAt);
+    expect([automated(), automated()]).toEqual([12, 12]);
+    expect(time.dates).toBe(0);
   });
 });

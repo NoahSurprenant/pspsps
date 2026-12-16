@@ -887,7 +887,8 @@ export class RoomScene {
     this.scene.clearColor = skyHere;
     this.outdoorLight = undefined;
     if (!inWorld && lookOf(arrival.roomId, arrival.look).ground === undefined) return;
-    const lamps = glowSpots(this.props.filter((prop) => !movingKinds.has(prop.kind)), (prop) => this.partsInPlace(prop));
+    const lamps = glowSpots(this.props.filter((prop) => !movingKinds.has(prop.kind)), (prop) => this.partsInPlace(prop),
+      (prop) => (this.chunks ? worldHeight(this.chunks, prop) : 0));
     this.outdoorLight = new OutdoorLight(this.scene, skyHere, lamps, pitch);
     this.outdoorLight.update(this.hourNow());
   }

@@ -24,16 +24,17 @@ const lights: ReadonlyMap<string, readonly string[]> = new Map([
   ["field-bonfire", ["#ffd34d"]],
 ]);
 
-/** A bulb: its middle in world metres, its size (metres across) and its colour. */
-export interface GlowSpot { x: number; y: number; z: number; size: number; colour: string }
+/** A bulb: its middle in world metres, its size (metres across), its colour and the height of the ground under it. */
+export interface GlowSpot { x: number; y: number; z: number; size: number; colour: string; floor?: number }
 
-/** The bulbs of <props> that give light, from their parts as drawn (<partsOf>: in world metres). */
-export function glowSpots(props: readonly PropView[], partsOf: (prop: PropView) => readonly Part[]): GlowSpot[] {
+/** The bulbs of <props> that give light, from their parts as drawn (<partsOf>: in world metres), on the ground at <floorOf>. */
+export function glowSpots(props: readonly PropView[], partsOf: (prop: PropView) => readonly Part[], floorOf: (prop: PropView) => number = () => 0): GlowSpot[] {
   return props.flatMap((prop) => {
     const bulbs = lights.get(prop.kind);
-    return bulbs ? partsOf(prop).filter((part) => bulbs.includes(part.colour.toLowerCase())) : [];
-  })
-    .map((part) => ({ x: part.at[0], y: part.at[1], z: part.at[2], size: sizeOf(part), colour: part.colour.toLowerCase() }));
+    const floor = floorOf(prop);
+    return (bulbs ? partsOf(prop).filter((part) => bulbs.includes(part.colour.toLowerCase())) : [])
+      .map((part) => ({ x: part.at[0], y: part.at[1], z: part.at[2], size: sizeOf(part), colour: part.colour.toLowerCase(), floor }));
+  });
 }
 
 function sizeOf(part: Part): number {
@@ -66,9 +67,7 @@ export function haloShape(spots: readonly GlowSpot[], pitch: number): HaloShape 
   const up = [0, Math.sin(pitch), Math.cos(pitch)];
   const shape: HaloShape = { positions: [], uvs: [], colors: [], indices: [] };
   spots.forEach((spot, index) => {
-    const r = haloRadius(spot.size);
-    const ahead = spot.size / 2 + 0.15;
-    const middle = [spot.x, spot.y + (toward[1] ?? 0) * ahead, spot.z + (toward[2] ?? 0) * ahead];
+    const { middle, r } = haloPlace(spot, toward, up);
     const colour = rgbOf(spot.colour);
     for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
       const [across, upward] = [(u * 2 - 1) * r, (v * 2 - 1) * r];
@@ -80,6 +79,25 @@ export function haloShape(spots: readonly GlowSpot[], pitch: number): HaloShape 
     shape.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
   });
   return shape;
+}
+
+/** How far up the screen a halo of a low lamp (a bonfire, a lantern on the ground) may stay small: still a glow round the flame. */
+const lowHalo = 1.4;
+
+/**
+ * Where a halo's middle is and how far it reaches: just in front of its bulb, as big as the bulb asks, but never down
+ * into the ground under it (which would cut it straight across): a low lamp's halo rises a little and shrinks to fit.
+ */
+function haloPlace(spot: GlowSpot, toward: readonly number[], up: readonly number[]): { middle: number[]; r: number } {
+  const ahead = spot.size / 2 + 0.15;
+  const floor = spot.floor ?? 0;
+  const drop = up[1] ?? 1;
+  const wanted = haloRadius(spot.size);
+  // Its lowest edge a little above the ground, clear of the ground's own depth.
+  const clear = floor + 0.02;
+  const height = Math.max(spot.y + (toward[1] ?? 0) * ahead, clear + drop * Math.min(wanted, lowHalo));
+  const r = drop > 0 ? Math.min(wanted, (height - clear) / drop) : wanted;
+  return { middle: [spot.x, height, spot.z + (toward[2] ?? 0) * ahead], r };
 }
 
 function rgbOf(hex: string): [number, number, number] {

@@ -38,7 +38,7 @@ describe("the lamps that glow at night", () => {
 describe("the halos round the lamps", () => {
   const spots: GlowSpot[] = [
     { x: 0, y: 3, z: 0, size: 0.3, colour: "#fff3c4" },
-    { x: 5, y: 1, z: 2, size: 1, colour: "#ffd34d" },
+    { x: 5, y: 4, z: 2, size: 1, colour: "#ffd34d" },
   ];
   const pitch = 0.9;
 
@@ -78,5 +78,42 @@ describe("the halos round the lamps", () => {
 
   it("is nothing for no lamps", () => {
     expect(haloShape([], pitch).indices).toEqual([]);
+  });
+});
+
+describe("a halo by the ground", () => {
+  const pitch = 0.9;
+  const lowest = (spot: GlowSpot) => Math.min(...haloShape([spot], pitch).positions.filter((_, i) => i % 3 === 1));
+
+  it("never reaches under the floor it stands on, so the ground never cuts it straight across", () => {
+    // A bonfire's flame and a lantern standing on the ground, one up on a terrace, and a lamp high on its post.
+    const spots: GlowSpot[] = [
+      { x: 0, y: 0.55, z: 0, size: 0.6, colour: "#ffd34d", floor: 0 },
+      { x: 0, y: 0.39, z: 0, size: 0.55, colour: "#ffe084", floor: 0 },
+      { x: 0, y: 2.39, z: 0, size: 0.55, colour: "#ffe084", floor: 2 },
+      { x: 0, y: 2.78, z: 0, size: 0.3, colour: "#fff3c4", floor: 0 },
+    ];
+    for (const spot of spots) {
+      expect(lowest(spot), `${spot.colour} at ${spot.y}`).toBeGreaterThanOrEqual(spot.floor ?? 0);
+    }
+  });
+
+  it("keeps a low lamp's halo a soft glow round the flame, not a speck", () => {
+    const { positions } = haloShape([{ x: 0, y: 0.55, z: 0, size: 0.6, colour: "#ffd34d", floor: 0 }], pitch);
+    const xs = positions.filter((_, i) => i % 3 === 0);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(1.8);
+  });
+
+  it("leaves a lamp high on its post as big as its bulb asks", () => {
+    const { positions } = haloShape([{ x: 0, y: 2.78, z: 0, size: 0.3, colour: "#fff3c4", floor: 0 }], pitch);
+    const xs = positions.filter((_, i) => i % 3 === 0);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(3.6);
+  });
+});
+
+describe("the floor under a bulb", () => {
+  it("is where its prop stands", () => {
+    const [spot] = glowSpots([prop("lamp", 4, -2)], partsOf, () => 1.5);
+    expect(spot?.floor).toBe(1.5);
   });
 });
