@@ -6,6 +6,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
+import { ungraded } from "./daylightScene";
 import { buildParts, type Part } from "./props";
 
 /** Seconds a colour stays before the next: slow enough to be no flashing light (well under three changes a second). */
@@ -91,6 +92,8 @@ function clock(scene: Scene, part: Part): ((seconds: number) => void)[] {
   // Sides of powers of two, for WebGL1.
   const texture = new DynamicTexture("clock", { width: 512, height: 256 }, scene, true);
   const material = new StandardMaterial("clock", scene);
+  // A lit face: as bright at night as by day.
+  ungraded(material);
   material.disableLighting = true;
   material.emissiveColor = Color3.White();
   material.diffuseTexture = texture;
@@ -144,6 +147,8 @@ function scoreboard(scene: Scene, part: Part, score: ScoreNow): ((seconds: numbe
   const face = scoreFace(part.width, part.height);
   const texture = new DynamicTexture("score", scoreTexture, scene, true);
   const material = new StandardMaterial("score", scene);
+  // A lit board: as bright at night as by day.
+  ungraded(material);
   material.disableLighting = true;
   material.emissiveColor = Color3.White();
   material.diffuseTexture = texture;

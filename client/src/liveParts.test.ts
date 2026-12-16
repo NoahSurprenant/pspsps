@@ -1,6 +1,6 @@
-import { NullEngine, Scene } from "@babylonjs/core";
+import { NullEngine, Scene, type StandardMaterial } from "@babylonjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clockText, cycleFrames, cycling, frameAt, isCycling, scoreFace } from "./liveParts";
+import { clockText, cycleFrames, cycling, frameAt, isCycling, liveParts, scoreFace } from "./liveParts";
 import type { Part } from "./props";
 
 const tile = (colour: string, cycle?: string[]): Part => ({ shape: "box", width: 1, height: 0.02, depth: 1, at: [0, 0.01, 0], colour, cycle });
@@ -79,5 +79,29 @@ describe("a scoreboard's face", () => {
     expect(face.red / face.width).toBeCloseTo(0.18);
     expect(face.blue / face.width).toBeCloseTo(0.82);
     expect(face.colon).toBeCloseTo(face.width / 2);
+  });
+});
+
+describe("lit faces at night", () => {
+  // A canvas Node lacks: its 2D context draws nothing.
+  class NoCanvas {
+    width = 1;
+    height = 1;
+    getContext(): unknown {
+      return new Proxy({}, { get: () => () => undefined });
+    }
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("are left out of the outdoor grade, so a clock and a scoreboard read as lit at any hour", () => {
+    vi.stubGlobal("OffscreenCanvas", NoCanvas);
+    const scene = new Scene(new NullEngine());
+    const face = (show: "time" | "score"): Part => ({ shape: "box", width: 2, height: 1, depth: 0.2, at: [0, 3, 0], colour: "#223344", show });
+
+    liveParts(scene, [face("time"), face("score")]);
+
+    const faces = scene.materials.filter((material) => material.name === "clock" || material.name === "score");
+    expect(faces.map((material) => material.name)).toEqual(["clock", "score"]);
+    expect(faces.every((material) => (material as StandardMaterial).imageProcessingConfiguration.isEnabled === false)).toBe(true);
   });
 });

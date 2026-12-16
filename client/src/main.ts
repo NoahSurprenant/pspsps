@@ -39,6 +39,7 @@ import { stepInRoom } from "./walking";
 import { doorStand, exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop, wayTo, worldDoors } from "./overworld";
 import { Walker } from "./walker";
 import { goalLine } from "./pitch";
+import { hourClock } from "./daylight";
 import type {
   DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, WorldSummary,
   FurColor,
@@ -54,6 +55,8 @@ overlay.onFriends = () => void openFriends();
 // sign-in screen and the world list stay light, and nothing draws until there is a room to draw.
 let scene: RoomScene | undefined;
 let frameRate: FrameRate = readFrameRate();
+// The page's address as it was opened, for its ?hour= (it changes as the player moves on).
+const openedWith = window.location.search;
 
 // A scene that failed to load (a dropped connection, a deploy that replaced the chunks) is tried again on the next room.
 const stage = lazily(async (): Promise<RoomScene> => {
@@ -82,6 +85,8 @@ async function makeStage(): Promise<RoomScene> {
   try {
     const touch = matchMedia("(pointer: coarse)").matches;
     made = new RoomScene(engine, undefined, touch, () => maxFps(frameRate, touch));
+    // Outdoors is lit by the hour of the player's own clock (?hour= to see another; noon under automation).
+    made.hourNow = hourClock(openedWith, navigator.webdriver);
   } catch (error) {
     // Nothing left behind for the next try: it makes its own engine.
     engine.dispose();

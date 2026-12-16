@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import { glowSpots, haloShape, type GlowSpot } from "./lampGlow";
+import type { Part } from "./props";
+import type { PropView } from "./types";
+
+const prop = (kind: string, x = 0, z = 0): PropView => ({ kind, x, z, radius: 0.35, facing: 0 });
+const box = (colour: string, at: [number, number, number], size = 0.3): Part => ({ shape: "box", width: size, height: size, depth: size, at, colour });
+
+// A lamp: an iron post with its bulb on top; a surfboard rack painted in the same yellow as the cove's lamp.
+const parts: Record<string, Part[]> = {
+  lamp: [box("#3b3442", [0, 1.3, 0], 0.1), box("#fff3c4", [0, 2.78, 0])],
+  "cove-lamp-post": [{ shape: "ball", diameter: 0.4, height: 0.44, at: [-0.22, 2.94, 0], colour: "#ffd34d" }],
+  "field-surfboards": [box("#ffd34d", [0, 1, 0], 1)],
+};
+const partsOf = (p: PropView): Part[] => (parts[p.kind] ?? []).map((part) => ({ ...part, at: [part.at[0] + p.x, part.at[1], part.at[2] + p.z] }));
+
+describe("the lamps that glow at night", () => {
+  it("are the bulbs of the props that give light, where they stand", () => {
+    const spots = glowSpots([prop("lamp", 4, -2), prop("field-surfboards"), prop("cove-lamp-post", 1, 1)], partsOf);
+
+    expect(spots.map(({ x, y, z, colour }) => ({ x, y, z, colour }))).toEqual([
+      { x: 4, y: 2.78, z: -2, colour: "#fff3c4" },
+      { x: 0.78, y: 2.94, z: 1, colour: "#ffd34d" },
+    ]);
+  });
+
+  it("are as big as their bulbs", () => {
+    const [small, big] = glowSpots([prop("lamp"), prop("cove-lamp-post")], partsOf);
+    expect(small?.size).toBeCloseTo(0.3);
+    expect(big?.size).toBeCloseTo(0.44);
+  });
+
+  it("are none where no prop gives light", () => {
+    expect(glowSpots([prop("field-surfboards"), prop("bench")], partsOf)).toEqual([]);
+  });
+});
+
+describe("the halos round the lamps", () => {
+  const spots: GlowSpot[] = [
+    { x: 0, y: 3, z: 0, size: 0.3, colour: "#fff3c4" },
+    { x: 5, y: 4, z: 2, size: 1, colour: "#ffd34d" },
+  ];
+  const pitch = 0.9;
+
+  it("are one shape of two triangles each", () => {
+    const shape = haloShape(spots, pitch);
+    expect(shape.indices).toHaveLength(2 * 2 * 3);
+    expect(shape.positions).toHaveLength(2 * 4 * 3);
+    expect(shape.uvs).toHaveLength(2 * 4 * 2);
+    expect(shape.colors).toHaveLength(2 * 4 * 4);
+  });
+
+  it("face the camera, a little in front of the bulb, bigger for a bigger bulb", () => {
+    const { positions } = haloShape(spots, pitch);
+    const corner = (i: number) => [positions[i * 3] ?? 0, positions[i * 3 + 1] ?? 0, positions[i * 3 + 2] ?? 0];
+    const middle = (first: number) => [0, 1, 2].map((k) => [0, 1, 2, 3].reduce((sum, i) => sum + (corner(first + i)[k] ?? 0), 0) / 4);
+    const towardCamera = [0, Math.cos(pitch), -Math.sin(pitch)];
+    const [cx, cy, cz] = middle(0);
+    // In front of the bulb, toward the camera.
+    expect(cx).toBeCloseTo(0);
+    expect(((cy ?? 0) - 3) / (towardCamera[1] ?? 1)).toBeGreaterThan(0.15);
+    expect(((cz ?? 0) - 0) / (towardCamera[2] ?? 1)).toBeGreaterThan(0.15);
+    // Every corner on a plane square to the camera's view.
+    for (let i = 0; i < 4; i++) {
+      const offset = corner(i).map((value, k) => value - ([cx, cy, cz][k] ?? 0));
+      expect(offset.reduce((sum, value, k) => sum + value * (towardCamera[k] ?? 0), 0)).toBeCloseTo(0);
+    }
+    const width = (first: number) => Math.max(...[0, 1, 2, 3].map((i) => corner(first + i)[0] ?? 0)) - Math.min(...[0, 1, 2, 3].map((i) => corner(first + i)[0] ?? 0));
+    expect(width(4)).toBeGreaterThan(width(0));
+    expect(width(0)).toBeGreaterThan(0.8);
+  });
+
+  it("are each in their lamp's colour", () => {
+    const { colors } = haloShape(spots, pitch);
+    expect(colors.slice(0, 4)).toEqual([1, 0xf3 / 255, 0xc4 / 255, 1]);
+    expect(colors.slice(16, 20)).toEqual([1, 0xd3 / 255, 0x4d / 255, 1]);
+  });
+
+  it("is nothing for no lamps", () => {
+    expect(haloShape([], pitch).indices).toEqual([]);
+  });
+});
+
+describe("a halo by the ground", () => {
+  const pitch = 0.9;
+  const lowest = (spot: GlowSpot) => Math.min(...haloShape([spot], pitch).positions.filter((_, i) => i % 3 === 1));
+
+  it("never reaches under the floor it stands on, so the ground never cuts it straight across", () => {
+    // A bonfire's flame and a lantern standing on the ground, one up on a terrace, and a lamp high on its post.
+    const spots: GlowSpot[] = [
+      { x: 0, y: 0.55, z: 0, size: 0.6, colour: "#ffd34d", floor: 0 },
+      { x: 0, y: 0.39, z: 0, size: 0.55, colour: "#ffe084", floor: 0 },
+      { x: 0, y: 2.39, z: 0, size: 0.55, colour: "#ffe084", floor: 2 },
+      { x: 0, y: 2.78, z: 0, size: 0.3, colour: "#fff3c4", floor: 0 },
+    ];
+    for (const spot of spots) {
+      expect(lowest(spot), `${spot.colour} at ${spot.y}`).toBeGreaterThanOrEqual(spot.floor ?? 0);
+    }
+  });
+
+  it("keeps a low lamp's halo a soft glow round the flame, not a speck", () => {
+    const { positions } = haloShape([{ x: 0, y: 0.55, z: 0, size: 0.6, colour: "#ffd34d", floor: 0 }], pitch);
+    const xs = positions.filter((_, i) => i % 3 === 0);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(1.8);
+  });
+
+  it("leaves a lamp high on its post as big as its bulb asks", () => {
+    const { positions } = haloShape([{ x: 0, y: 2.78, z: 0, size: 0.3, colour: "#fff3c4", floor: 0 }], pitch);
+    const xs = positions.filter((_, i) => i % 3 === 0);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(3.6);
+  });
+});
+
+describe("the floor under a bulb", () => {
+  it("is where its prop stands", () => {
+    const [spot] = glowSpots([prop("lamp", 4, -2)], partsOf, () => 1.5);
+    expect(spot?.floor).toBe(1.5);
+  });
+});
