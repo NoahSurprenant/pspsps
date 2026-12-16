@@ -190,6 +190,27 @@ export class RoomScene {
     });
   }
 
+  /**
+   * Settles once the room showing is drawn with everything in it ready (its materials compiled), or after <limit> ms
+   * without such a frame: a hidden tab draws none.
+   */
+  drawn(limit = 1000): Promise<void> {
+    const scene = this.scene;
+    return new Promise((resolve) => {
+      const done = (): void => {
+        clearTimeout(timer);
+        scene.onAfterRenderObservable.remove(observer);
+        resolve();
+      };
+      const timer = setTimeout(done, limit);
+      const observer = scene.onAfterRenderObservable.add(() => {
+        if (scene.isReady()) {
+          done();
+        }
+      });
+    });
+  }
+
   /** Draws one frame of whatever is showing. Until a room shows there is no camera: the canvas keeps its sky. */
   renderFrame(): void {
     if (this.scene.activeCamera) {

@@ -711,13 +711,76 @@ test("a cat walks through the café and the shop and back and travels to a room'
   await expect(map).not.toBeVisible();
 });
 
+/** Counts, in the page, each time the curtain over the room comes down (curtain.ts); read with curtainsDrawn. */
+async function countCurtains(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const curtain = document.getElementById("curtain");
+    if (!curtain) throw new Error("the page has no curtain");
+    const win = window as unknown as { curtainsDrawn: number };
+    win.curtainsDrawn = 0;
+    let drawn = curtain.classList.contains("drawn");
+    new MutationObserver(() => {
+      const now = curtain.classList.contains("drawn");
+      if (now && !drawn) win.curtainsDrawn++;
+      drawn = now;
+    }).observe(curtain, { attributes: true, attributeFilter: ["class"] });
+  });
+}
+
+function curtainsDrawn(page: Page): Promise<number> {
+  return page.evaluate(() => (window as unknown as { curtainsDrawn: number }).curtainsDrawn);
+}
+
 // The doors are drawn on the canvas, which the keyboard can't reach: each also has a button, shown once it has focus.
 test("a keyboard player goes through a door", async ({ page }) => {
   await enterWorld(page, "Tabby");
+  await countCurtains(page);
   await focusByTab(page, page.getByRole("button", { name: "Through the door to Cat Café" }));
   await page.keyboard.press("Enter");
 
   await expectRoom(page, "Cat Café");
+  // The square faded out at the mat and the café in: nothing is left over it.
+  await expect.poll(() => curtainsDrawn(page)).toBe(1);
+  await expect(page.locator("#curtain")).not.toHaveClass(/drawn/);
+});
+
+test("with reduced motion a door changes the room at once, with no curtain", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await enterWorld(page, "Tabby");
+  await countCurtains(page);
+  await goThroughDoor(page, "cafe", "Cat Café");
+
+  expect(await curtainsDrawn(page)).toBe(0);
+  await expect(page.locator("#curtain")).toBeHidden();
+});
+
+// A door the server won't let the cat through (here the call fails on its way): the room the cat is still in shows
+// again, uncovered, and says why; the keyboard is where it was.
+test("a door that doesn't open lifts the curtain again and keeps the cat in its room", async ({ page }) => {
+  // The hub's messages pass as they are, but GoThroughDoor, which is answered with a failure.
+  await page.routeWebSocket(/\/hubs\/game/, (socket) => {
+    const server = socket.connectToServer();
+    socket.onMessage((message) => {
+      const frames = String(message).split("\u001e").filter(Boolean).map((frame) => JSON.parse(frame) as { target?: string; invocationId?: string });
+      const door = frames.find((frame) => frame.target === "GoThroughDoor");
+      if (frames.length === 1 && door?.invocationId) {
+        socket.send(`${JSON.stringify({ type: 3, invocationId: door.invocationId, error: "HubException: The door is stuck." })}\u001e`);
+        return;
+      }
+      server.send(message);
+    });
+  });
+  await enterWorld(page, "Tabby");
+  await countCurtains(page);
+  const door = page.getByRole("button", { name: "Through the door to Cat Café" });
+  await focusByTab(page, door);
+  await page.keyboard.press("Enter");
+
+  await expect(page.locator("#toast")).toHaveText("The door is stuck.");
+  await expectRoom(page, "Town Square");
+  expect(await curtainsDrawn(page)).toBe(1);
+  await expect(page.locator("#curtain")).not.toHaveClass(/drawn/);
+  await expect(door).toBeFocused();
 });
 
 test("a cat buys a party hat at the shop's catalogue, wears it from its own card, and another cat sees it", async ({ page: tom, browser, baseURL }) => {

@@ -20,6 +20,37 @@ html, body {
   touch-action: none;
 }
 
+/* Going through a door: the room fades out at the mat and in on the next room (curtain.ts, which has the same times).
+   With reduced motion there is no curtain at all: the room changes at once, as it always did. */
+.door-curtain {
+  position: fixed;
+  inset: 0;
+  background: var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.door-curtain.drawn {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .door-curtain {
+    transition: opacity 200ms ease-out;
+  }
+
+  .door-curtain.drawn {
+    transition-duration: 160ms;
+    transition-timing-function: ease-in;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .door-curtain {
+    display: none;
+  }
+}
+
 #ui {
   position: fixed;
   inset: 0;

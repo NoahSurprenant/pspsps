@@ -67,6 +67,50 @@ describe("RoomScene", () => {
     expect(() => scene.renderFrame()).not.toThrow();
   });
 
+  // The curtain over a door lifts on the new room's first frame drawn whole: a frame drawn while the room's materials
+  // still compile would show it half built.
+  it("says when the room showing is first drawn ready", async () => {
+    const engine = new NullEngine();
+    const view = new RoomScene(engine);
+    view.show(room);
+    engine.stopRenderLoop();
+    const ready = vi.spyOn(Scene.prototype, "isReady").mockReturnValue(false);
+    try {
+      let drawn = false;
+      void view.drawn().then(() => (drawn = true));
+
+      view.renderFrame();
+      await Promise.resolve();
+      expect(drawn).toBe(false);
+
+      ready.mockReturnValue(true);
+      view.renderFrame();
+      await vi.waitFor(() => expect(drawn).toBe(true));
+    } finally {
+      ready.mockRestore();
+    }
+  });
+
+  // A hidden tab draws no frames, and a room can stay unready: the curtain still lifts.
+  it("stops waiting for the room to be drawn after a while", async () => {
+    vi.useFakeTimers();
+    try {
+      const engine = new NullEngine();
+      const view = new RoomScene(engine);
+      view.show(room);
+      engine.stopRenderLoop();
+      let drawn = false;
+      void view.drawn(1000).then(() => (drawn = true));
+
+      await vi.advanceTimersByTimeAsync(999);
+      expect(drawn).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(drawn).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // A door or another world picked while the first room's cat model loads: the old room's model arrives after its
   // scene is gone, and nothing else would ever free it.
   it("frees a cat model that finishes loading after its room was left", async () => {
