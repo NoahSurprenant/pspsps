@@ -1067,6 +1067,19 @@ public sealed class ContentDraftsTests
     public void TheCafeDraft_StillPlacesAPiano() =>
         Assert.That(Content.RoomList.Single(room => room.Id == "cafe").Layout.Props.Select(p => p.Kind), Does.Contain(PropKinds.Piano));
 
+    // A bare ring on the water is easy to miss, and the Fish button only shows beside it: a rod rack near every pond marks
+    // where to fish, and its keyboard button ("Take a fishing rod") walks the cat over and casts from anywhere in the room.
+    [Test]
+    public void EveryPondInTheFile_HasARodRackBesideIt()
+    {
+        var bare = Content.RoomList
+            .Where(room => room.Layout.Pond is { } pond && !room.Layout.Props.Any(prop =>
+                prop.Kind == PropKinds.RodRack && prop.Spot.DistanceTo(pond.Center) <= pond.Radius + Pond.Reach + 2.5))
+            .Select(room => room.Id);
+
+        Assert.That(bare, Is.Empty);
+    }
+
     // A kind must be in PropKinds.All for a room to place it (PropPlacement), so a new kind goes there together with its
     // design: in PropDesigns.json (a new database) and in ContentDrafts.json's propDesigns (a database that exists).
     [Test]

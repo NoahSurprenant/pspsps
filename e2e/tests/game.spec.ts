@@ -885,6 +885,23 @@ test("a keyboard player opens its own card, and the catalogue in the shop", asyn
   await expect(firstHat).toHaveText("Crown");
 });
 
+// The way home is on the player's own card as well as in the friends list; at home the card has none.
+test("a cat goes home from its own card", async ({ page }) => {
+  await enterWorld(page, "Tabby");
+  const name = await page.evaluate(async () => ((await (await fetch("/api/me")).json()) as { displayName: string }).displayName);
+  const card = page.getByRole("dialog", { name });
+  await focusByTab(page, page.getByRole("button", { name: "Your cat" }));
+  await page.keyboard.press("Enter");
+
+  await card.getByRole("button", { name: "Go home", exact: true }).click();
+
+  await expect(page).toHaveTitle(/'s home · pspsps$/);
+  await focusByTab(page, page.getByRole("button", { name: "Your cat" }));
+  await page.keyboard.press("Enter");
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("button", { name: "Go home" })).toHaveCount(0);
+});
+
 test("a cat buys a plant with its catch, puts it out at home, and a friend visits and sees it", async ({ page: tom, browser, baseURL }) => {
   // The fishing is real (3-9 s a bite), from the hub: about three catches.
   test.setTimeout(180_000);

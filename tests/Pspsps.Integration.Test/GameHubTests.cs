@@ -100,7 +100,7 @@ public sealed class GameHubTests
         var tooFast = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("Emote", "meow"));
         Assert.That(tooFast!.Message, Does.Contain("one emote a second"));
 
-        var unknown = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("Emote", "dance"));
+        var unknown = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("Emote", "jump"));
         Assert.That(unknown!.Message, Does.Contain("That isn't an emote."));
         Assert.That(await tomSees.Saw<EmoteView>("CatEmoted", e => e.PlayerId == felix.Id, TimeSpan.FromSeconds(1)), Is.False);
 

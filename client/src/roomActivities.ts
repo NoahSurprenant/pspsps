@@ -20,6 +20,18 @@ export function activityName(prop: PropView): string | undefined {
   return Object.hasOwn(actions, prop.kind) ? actions[prop.kind] : undefined;
 }
 
+const numbering: Record<string, string> = { "pear-tree": "from tree", "books2-game-table": "at table" };
+
+/** What the activity's keyboard button says: its action, with its number among the room's like props when there are several. */
+export function activityLabel(prop: PropView, props: readonly PropView[]): string | undefined {
+  const name = activityName(prop);
+  if (!name) return undefined;
+  const same = props.filter((p) => p.kind === prop.kind);
+  if (same.length < 2) return name;
+  const word = Object.hasOwn(numbering, prop.kind) ? numbering[prop.kind] : "no.";
+  return `${name} ${word} ${same.indexOf(prop) + 1}`;
+}
+
 /** The player's planting and harvest during this room visit. Neither activity spends or awards currency. */
 export class RoomActivities {
   private picked = new Set<PropView>();

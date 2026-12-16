@@ -9,12 +9,12 @@ function press(key: string, more: Partial<Parameters<typeof emoteForKey>[0]> = {
 }
 
 describe("emoteForKey", () => {
-  it("maps 1-4 to sit, meow, wave and sleep", () => {
-    expect(["1", "2", "3", "4"].map((key) => press(key))).toEqual(["sit", "meow", "wave", "sleep"]);
+  it("maps 1-5 to sit, meow, wave, sleep and dance", () => {
+    expect(["1", "2", "3", "4", "5"].map((key) => press(key))).toEqual(["sit", "meow", "wave", "sleep", "dance"]);
   });
 
   it("ignores other keys, modifiers and held keys", () => {
-    expect(press("5")).toBeUndefined();
+    expect(press("6")).toBeUndefined();
     expect(press("a")).toBeUndefined();
     expect(press("1", { ctrlKey: true })).toBeUndefined();
     expect(press("1", { altKey: true })).toBeUndefined();
@@ -40,14 +40,14 @@ describe("isTyping", () => {
 
 describe("isPose", () => {
   it("is true for the emotes a cat holds", () => {
-    expect(emoteBar.map((entry) => entry.emote).filter(isPose)).toEqual(["sit", "sleep"]);
-    expect([...poses].sort()).toEqual(["sit", "sleep"]);
+    expect(emoteBar.map((entry) => entry.emote).filter(isPose)).toEqual(["sit", "sleep", "dance"]);
+    expect([...poses].sort()).toEqual(["dance", "sit", "sleep"]);
   });
 });
 
 describe("emoteBar", () => {
   it("offers every emote once, each with its own key", () => {
-    expect(emoteBar.map((entry) => entry.emote)).toEqual(["sit", "meow", "wave", "sleep"]);
+    expect(emoteBar.map((entry) => entry.emote)).toEqual(["sit", "meow", "wave", "sleep", "dance"]);
     expect(new Set(emoteBar.map((entry) => entry.key)).size).toBe(emoteBar.length);
   });
 });

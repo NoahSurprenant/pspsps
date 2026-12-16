@@ -7,7 +7,7 @@
 //   per colour, named "<part>.<colour>" (coat, accent, eyes, pupils, dark), so the game can paint each cat's fur on
 //   them.
 // - Rounds the cube of the body off into a soft block, the ears and the face carried with its surface.
-// - Keeps the idle and walk clips, and adds sit, sleep, wave and meow, keyed on the same nodes.
+// - Keeps the idle and walk clips, and adds sit, sleep, wave, meow and dance, keyed on the same nodes.
 import { readFileSync, writeFileSync } from "node:fs";
 
 const [input, output] = process.argv.slice(2);
@@ -507,6 +507,31 @@ clip("meow", {
   "body.rotation": [[0, quat()], [0.15, quat(meowUp)], [0.6, quat(meowUp)], [0.8, quat()]],
   "mouth.scale": [[0, [1, 1, 1]], [0.15, [1.1, 2.4, 1]], [0.6, [1.1, 2.4, 1]], [0.8, [1, 1, 1]]],
   "tail.rotation": [[0, quat()], [0.15, quat(0.25)], [0.6, quat(0.25)], [0.8, quat()]],
+});
+
+// Dancing: two beats a second, a little hop on each; the left paw thrown up on the first beat and the right on the
+// second (each held up beside the head, as in the wave), the body swaying and twisting with them, the tail wagging.
+// Held, like a pose, until the cat walks.
+const leftUp = [0.7, 1.08, 0.3];
+const rightUp = [-0.7, 1.08, 0.3];
+const pawUp = [1.3, 1.6, 1.3];
+const leftRest = rest["leg-front-left"];
+const rightRest = rest["leg-front-right"];
+const leftHigh = quat(0, 0, Math.PI - 0.35);
+const rightHigh = quat(0, 0, -(Math.PI - 0.35));
+// Up on the first beat, down on the second; the other paw the other way round.
+const onFirstBeat = (up, down) => [[0, up], [0.15, up], [0.4, down], [0.6, down], [0.85, up], [1, up]];
+const onSecondBeat = (up, down) => [[0, down], [0.1, down], [0.35, up], [0.65, up], [0.9, down], [1, down]];
+clip("dance", {
+  "root.translation": [[0, [0, 0, 0]], [0.25, [0, 0.1, 0]], [0.5, [0, 0, 0]], [0.75, [0, 0.1, 0]], [1, [0, 0, 0]]],
+  "body.rotation": [[0, quat(-0.1, -0.2, -0.12)], [0.5, quat(-0.1, 0.2, 0.12)], [1, quat(-0.1, -0.2, -0.12)]],
+  "leg-front-left.translation": onFirstBeat(leftUp, leftRest.translation),
+  "leg-front-left.rotation": onFirstBeat(leftHigh, leftRest.rotation),
+  "leg-front-left.scale": onFirstBeat(pawUp, leftRest.scale),
+  "leg-front-right.translation": onSecondBeat(rightUp, rightRest.translation),
+  "leg-front-right.rotation": onSecondBeat(rightHigh, rightRest.rotation),
+  "leg-front-right.scale": onSecondBeat(pawUp, rightRest.scale),
+  "tail.rotation": [[0, quat(0, 0, 0.3)], [0.25, quat(0, 0, -0.3)], [0.5, quat(0, 0, 0.3)], [0.75, quat(0, 0, -0.3)], [1, quat(0, 0, 0.3)]],
 });
 
 const json = {

@@ -9,7 +9,7 @@ import seed from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
 import { lookOf, setLooks, type LooksData } from "./looks";
 import designs from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
 import { setPropDesigns, type PropDesign } from "./props";
-import { catPlayerIdOf, RoomScene } from "./scene";
+import { catPlayerIdOf, catReach, RoomScene } from "./scene";
 import { modelBytes } from "./testCatModel";
 import type { RoomSnapshot } from "./types";
 
@@ -320,9 +320,14 @@ describe("RoomScene", () => {
       const scene = (view as unknown as { scene: Scene }).scene;
       const hit = (name: string, x: number, y: number, z: number): PickingInfo =>
         ({ hit: true, pickedMesh: scene.getMeshByName(name), pickedPoint: new Vector3(x, y, z) }) as PickingInfo;
+      const ranked = (hits: PickingInfo[]) => hits.map((h, i) => Object.assign(h, { distance: i + 1 }));
       const tap = (...hits: PickingInfo[]) =>
-        (view as unknown as { tap(picks: PickingInfo[]): void }).tap(hits.map((h, i) => Object.assign(h, { distance: i + 1 })));
-      return { heard, hit, tap };
+        (view as unknown as { tap(picks: PickingInfo[]): void }).tap(ranked(hits));
+      // A tap that lands a fingertip from the cat <near>.
+      const nearMiss = (near: string, ...hits: PickingInfo[]) =>
+        (view as unknown as { tap(picks: PickingInfo[], outside: undefined, straight: boolean, near: string): void })
+          .tap(ranked(hits), undefined, false, near);
+      return { heard, hit, tap, nearMiss };
     }
 
     // A tree between the camera and the door: the door mat still shows round it, and a tap that reaches it goes through.
@@ -391,6 +396,65 @@ describe("RoomScene", () => {
 
       expect(heard).toEqual(["walk 2.00 -1.00", "pond"]);
     });
+
+    // A finger that just misses a cat: its card, not a walk. Only a tap that would have walked: a door, the pond or the
+    // catalogue stand hit square still take it.
+    it("that just misses a cat opens its card instead of walking, but a door, the pond or the stand still take theirs", () => {
+      const { heard, hit, nearMiss } = setUp();
+
+      nearMiss("felix", hit("floor", 1, 0, -1));
+      nearMiss("felix", hit("decor", 6.5, 3, 2), hit("floor", 6.5, 0, 4));
+      nearMiss("tom", hit("floor", 6.3, 0, 3.2));
+      nearMiss("felix", hit("door-cafe-mat", 6, 0.04, 5), hit("floor", 6, 0, 5));
+      nearMiss("felix", hit("pond", -5, 0.04, -2), hit("floor", -5, 0, -2));
+      nearMiss("felix", hit("floor", 2.7, 0, -3.3));
+
+      expect(heard).toEqual(["cat felix", "cat felix", "cat tom", "door cafe", "pond", "stand 3 -3"]);
+    });
+  });
+
+  // How near a tap must come to a cat on the screen: a fingertip's width round the middle of it, however far the camera
+  // stands back.
+  it("finds the cat a tap lands a fingertip from, the nearest of two, and none farther off", () => {
+    const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+    view.show({ ...room, cats: [
+      { playerId: "felix", displayName: "Felix", furColor: "Black", x: 2, z: 0, pose: null, hat: null, collar: null },
+      { playerId: "tom", displayName: "Tom", furColor: "Grey", x: 2.6, z: 0, pose: null, hat: null, collar: null },
+    ] });
+    const felix = view.screenPositionOf("felix");
+    const tom = view.screenPositionOf("tom");
+    if (!felix || !tom) throw new Error("no cats drawn");
+    const near = (x: number, y: number) => (view as unknown as { catNear(x: number, y: number): string | undefined }).catNear(x, y);
+
+    expect(near(felix.x - catReach + 2, felix.y)).toBe("felix");
+    expect(near(felix.x, felix.y + catReach - 2)).toBe("felix");
+    expect(near(tom.x + 3, tom.y)).toBe("tom");
+    expect(near(felix.x - catReach - 2, felix.y)).toBeUndefined();
+    expect(near(felix.x, felix.y - catReach * 2)).toBeUndefined();
+  });
+
+  // A tap beside the player's own cat is a short step, not a wish to see their own card; and a mouse is exact, so a
+  // click on the floor beside a friend walks up to them.
+  it("never counts a near miss of the player's own cat, nor any near miss by a mouse", () => {
+    const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+    view.playerId = "felix";
+    view.show({ ...room, cats: [
+      { playerId: "felix", displayName: "Felix", furColor: "Black", x: 2, z: 0, pose: null, hat: null, collar: null },
+      { playerId: "tom", displayName: "Tom", furColor: "Grey", x: -4, z: 0, pose: null, hat: null, collar: null },
+    ] });
+    const felix = view.screenPositionOf("felix");
+    const tom = view.screenPositionOf("tom");
+    if (!felix || !tom) throw new Error("no cats drawn");
+    const inner = view as unknown as { catNear(x: number, y: number): string | undefined; pickScreen(x: number, y: number, straight?: boolean): void };
+    const heard: string[] = [];
+    view.onCatClicked((id) => heard.push(id));
+
+    expect(inner.catNear(felix.x + 3, felix.y)).toBeUndefined();
+    inner.pickScreen(tom.x + 6, tom.y);
+    inner.pickScreen(tom.x + 6, tom.y, true);
+    expect(heard).toEqual([]);
+    view.tapScreen(tom.x + 6, tom.y);
+    expect(heard).toEqual(["tom"]);
   });
 
 

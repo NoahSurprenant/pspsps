@@ -2873,6 +2873,16 @@
             },
             "radius": 0.35,
             "facing": 0
+          },
+          {
+            "kind": "rod-rack",
+            "spot": {
+              "x": 0.2,
+              "z": -3.5
+            },
+            "radius": 0.8,
+            "facing": -0.4,
+            "block": 0.5
           }
         ],
         "doors": [],
@@ -12022,6 +12032,16 @@
             "radius": 0.9,
             "facing": 0,
             "block": 0.63
+          },
+          {
+            "kind": "rod-rack",
+            "spot": {
+              "x": -6.1,
+              "z": 0.8
+            },
+            "radius": 0.9,
+            "facing": 0,
+            "block": 0.5
           }
         ],
         "pond": {
@@ -151917,6 +151937,177 @@
             0.02
           ],
           "colour": "#8a6a3a"
+        }
+      ]
+    },
+    {
+      "kind": "rod-rack",
+      "size": 1.4,
+      "parts": [
+        {
+          "shape": "box",
+          "width": 1.7,
+          "height": 0.22,
+          "depth": 0.65,
+          "at": [
+            0,
+            0.11,
+            0
+          ],
+          "colour": "#7a5a44"
+        },
+        {
+          "shape": "box",
+          "width": 1.67,
+          "height": 0.18,
+          "depth": 0.15,
+          "at": [
+            0,
+            0.95,
+            0
+          ],
+          "colour": "#c98f5a"
+        },
+        {
+          "shape": "box",
+          "width": 0.12,
+          "height": 1.08,
+          "depth": 0.18,
+          "at": [
+            -0.7,
+            0.55,
+            0.05
+          ],
+          "colour": "#c98f5a"
+        },
+        {
+          "shape": "box",
+          "width": 0.12,
+          "height": 1.08,
+          "depth": 0.18,
+          "at": [
+            0.7,
+            0.55,
+            0.05
+          ],
+          "colour": "#c98f5a"
+        },
+        {
+          "shape": "cylinder",
+          "diameter": 0.09,
+          "height": 2.2,
+          "at": [
+            -0.53,
+            1.24,
+            -0.12
+          ],
+          "colour": "#e3cfa3",
+          "top": 0.04,
+          "turn": [
+            0,
+            0,
+            -0.11
+          ]
+        },
+        {
+          "shape": "box",
+          "width": 0.025,
+          "height": 0.72,
+          "depth": 0.025,
+          "at": [
+            -0.41000000000000003,
+            1.97,
+            -0.12
+          ],
+          "colour": "#3b3442"
+        },
+        {
+          "shape": "ball",
+          "diameter": 0.16,
+          "at": [
+            -0.41000000000000003,
+            1.55,
+            -0.12
+          ],
+          "colour": "#f2a7c3"
+        },
+        {
+          "shape": "cylinder",
+          "diameter": 0.09,
+          "height": 2.2,
+          "at": [
+            0,
+            1.24,
+            -0.12
+          ],
+          "colour": "#e3cfa3",
+          "top": 0.04,
+          "turn": [
+            0,
+            0,
+            -0.11
+          ]
+        },
+        {
+          "shape": "box",
+          "width": 0.025,
+          "height": 0.72,
+          "depth": 0.025,
+          "at": [
+            0.12,
+            1.97,
+            -0.12
+          ],
+          "colour": "#3b3442"
+        },
+        {
+          "shape": "ball",
+          "diameter": 0.16,
+          "at": [
+            0.12,
+            1.55,
+            -0.12
+          ],
+          "colour": "#f2a7c3"
+        },
+        {
+          "shape": "cylinder",
+          "diameter": 0.09,
+          "height": 2.2,
+          "at": [
+            0.53,
+            1.24,
+            -0.12
+          ],
+          "colour": "#e3cfa3",
+          "top": 0.04,
+          "turn": [
+            0,
+            0,
+            -0.11
+          ]
+        },
+        {
+          "shape": "box",
+          "width": 0.025,
+          "height": 0.72,
+          "depth": 0.025,
+          "at": [
+            0.65,
+            1.97,
+            -0.12
+          ],
+          "colour": "#3b3442"
+        },
+        {
+          "shape": "ball",
+          "diameter": 0.16,
+          "at": [
+            0.65,
+            1.55,
+            -0.12
+          ],
+          "colour": "#f2a7c3"
         }
       ]
     },

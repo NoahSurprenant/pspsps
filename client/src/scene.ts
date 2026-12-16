@@ -24,7 +24,7 @@ import "@babylonjs/core/Culling/ray";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
-import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, openView, roomPitch, startingZoom, zoomRadius } from "./view";
+import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, frontEdgeLift, openView, roomPitch, startingZoom, wallHeight, zoomRadius } from "./view";
 import { wildlife } from "./wildlife";
 import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
@@ -60,6 +60,8 @@ const climbSpeed = 8; // how fast a cat settles to the height of the ground it i
 const sky = Color4.FromHexString("#bfe3f2ff");
 // Where the name and bubbles hang: just over the tips of the ears.
 const anchorHeight = 1.4;
+/** How near a tap must land to the middle of a cat on screen, in CSS pixels, to count as on it: about a fingertip. */
+export const catReach = 28;
 /** A door's mat: its own red, which nothing else in a room is (the layout test looks for it). */
 export const doorMatColour = "#c8553d";
 /** The terracotta paving on outdoor paths, which the room layout tests look for. */
@@ -68,8 +70,6 @@ export const pathColour = "#d9a468";
 const selectionColour = "#f0a04b";
 /** How close (in metres) a cat drawn walking somewhere counts as there. */
 const there = 0.05;
-/** How tall a room's back wall is, in metres. */
-const wallHeight = 4;
 
 // The cat model's bytes: fetched once, on the way into the first room; every room reads them into its own scene. A
 // fetch that failed is tried again by the next room.
@@ -153,8 +153,10 @@ export class RoomScene {
    */
   editing = false;
   // What a tap does, given everything along its ray (multiPick): set for the room showing.
-  private tap: (picks: readonly PickingInfo[], outside?: () => { x: number; z: number } | undefined, straight?: boolean) => void = () => {};
-  private pickScreen: (x: number, y: number, straight?: boolean) => void = () => {};
+  private tap: (
+    picks: readonly PickingInfo[], outside?: () => { x: number; z: number } | undefined, straight?: boolean, near?: string,
+  ) => void = () => {};
+  private pickScreen: (x: number, y: number, straight?: boolean, finger?: boolean) => void = () => {};
   private changeZoom: (factor: number) => void = () => {};
   private zoom: number | undefined;
   /**
@@ -210,7 +212,8 @@ export class RoomScene {
   }
 
   tapScreen(x: number, y: number): void {
-    this.pickScreen(x, y);
+    // A finger, not a mouse: a near miss of a cat counts.
+    this.pickScreen(x, y, false, true);
   }
 
   zoomBy(factor: number): void {
@@ -345,14 +348,16 @@ export class RoomScene {
       if (camera.radius === fitted) {
         return;
       }
-      const focus = cameraFocus(room, cat, aspect, camera.radius, fitted);
+      // Its front edge just over the bars along the bottom, which stand as tall on any screen.
+      const lift = frontEdgeLift(this.engine.getRenderingCanvas()?.clientHeight);
+      const focus = cameraFocus(room, cat, aspect, camera.radius, fitted, lift);
       camera.target.set(focus.x, 0, focus.z);
     };
     const fit = () => {
       aspect = this.engine.getAspectRatio(camera);
       fitted = cameraRadius(aspect, view.width, view.depth);
       camera.beta = roomPitch(aspect);
-      camera.radius = zoomRadius(fitted, this.zoom ?? startingZoom(aspect, this.touch));
+      camera.radius = zoomRadius(fitted, this.zoom ?? startingZoom(aspect, this.touch, world ? undefined : room));
       camera.target.setAll(0);
       aim();
     };
@@ -396,8 +401,9 @@ export class RoomScene {
     // A tap goes to the first thing along its ray in this order, not to the nearest: another cat, a door, the pond, the
     // player's own cat, the catalogue stand, a prop (beside it), the floor or its edge. Props are tall and cats walk through them: a
     // cat among a table's chairs, or a door mat showing round a tree, still takes the tap; and the player's own cat
-    // stands in front of the door it walks to.
-    this.tap = (picks, outside, straight = false) => {
+    // stands in front of the door it walks to. A tap that would only walk, but lands a fingertip from a cat (<near>),
+    // opens that cat's card instead: cats are small to hit.
+    this.tap = (picks, outside, straight = false, near) => {
       const hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
       // The still furniture and its changing parts.
       const decor: (AbstractMesh | undefined)[] = [this.decor, ...(this.decorLights?.meshes ?? [])];
@@ -429,16 +435,16 @@ export class RoomScene {
         this.standClicked(pickedProp);
       } else if (pickedProp) {
         this.activityClicked(pickedProp);
-      } else if (beside) {
-        this.floorClicked(beside.x, beside.z, straight);
+      } else if (near !== undefined) {
+        this.catClicked(near);
       } else {
-        const point = ground ?? outside?.();
+        const point = beside ?? ground ?? outside?.();
         if (point) {
           this.floorClicked(point.x, point.z, straight);
         }
       }
     };
-    this.pickScreen = (x, y, straight) => {
+    this.pickScreen = (x, y, straight, finger = false) => {
       this.tap(this.scene.multiPick(x, y) ?? [], () => {
         const cat = this.playerId === undefined ? undefined : this.positionOf(this.playerId);
         if (cat) {
@@ -450,7 +456,7 @@ export class RoomScene {
           }
           return sceneryTarget(cat, ray, room);
         }
-      }, straight);
+      }, straight, finger ? this.catNear(x, y) : undefined);
     };
     // A hatch swings open while the pointer is over it.
     if (this.hatches.length > 0) {
@@ -867,6 +873,25 @@ export class RoomScene {
   screenPositionOf(playerId: string): { x: number; y: number } | undefined {
     const cat = this.cats.get(playerId);
     return cat && this.project(cat.root.position.add(new Vector3(0, 0.5, 0)));
+  }
+
+  /**
+   * Another player's cat drawn nearest a spot on the canvas (CSS pixels), if one is within a fingertip's reach of it.
+   * Never the player's own: a tap beside it is a step that way.
+   */
+  private catNear(x: number, y: number): string | undefined {
+    let nearest: string | undefined;
+    let best = catReach;
+    for (const playerId of this.cats.keys()) {
+      if (playerId === this.playerId) continue;
+      const spot = this.screenPositionOf(playerId);
+      const distance = spot ? Math.hypot(spot.x - x, spot.y - y) : Infinity;
+      if (distance <= best) {
+        nearest = playerId;
+        best = distance;
+      }
+    }
+    return nearest;
   }
 
   private project(spot: Vector3): { x: number; y: number } | undefined {
