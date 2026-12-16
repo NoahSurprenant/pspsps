@@ -125,6 +125,7 @@ describe("on a short, wide screen", () => {
     expect(aimFor(spanFor(2.16))).toBeGreaterThan(3.8);
     expect(aimFor(spanFor(4))).toBeCloseTo(3.9);
     const { picture } = await table();
+    picture.fit(1.5);
     const narrow = picture.camera.fov;
     picture.fit(2.16);
     expect(picture.camera.fov).toBeGreaterThan(narrow);
