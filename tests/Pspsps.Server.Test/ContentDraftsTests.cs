@@ -1207,6 +1207,82 @@ public sealed class ContentDraftsTests
         });
     }
 
+    [TestCase("town2-forecourt", "ellipse")]
+    [TestCase("plaza2-apron", "ellipse")]
+    [TestCase("field-forest-floor", "ellipse")]
+    [TestCase("pizza-wall", "ellipse")]
+    [TestCase("shore-village", "polygon")]
+    [TestCase("field-cove-floor", "polygon")]
+    [TestCase("shore-dock", "polygon")]
+    [TestCase("cafe2-wall", "polygon")]
+    public void RoundAndSlantedEdges_AreDrawnSmooth_NotAsStairsOfRects(string painter, string shape)
+    {
+        var steps = Content.PainterList.Single(p => p.Id == painter).Steps;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(StairRuns(steps).Concat(SteppedOvals(steps)), Is.Empty, $"{painter} draws an edge as a stair of rects");
+            Assert.That(steps.Select(step => step.Op), Does.Contain(shape));
+        });
+    }
+
+    private static bool PlainRect(PaintStep step) => step.Op == "rect" && step.Repeat is null && step.Outline is null && step.Line is null;
+
+    private static bool SameColour(PaintStep a, PaintStep b) => a.Colour == b.Colour && a.Shade == b.Shade;
+
+    private static (double Pos, double Size, double Along, double Length) AsRow(PaintStep s) => (s.Y ?? 0, s.Height ?? 0, s.X ?? 0, s.Width ?? 0);
+
+    private static (double Pos, double Size, double Along, double Length) AsColumn(PaintStep s) => (s.X ?? 0, s.Width ?? 0, s.Y ?? 0, s.Height ?? 0);
+
+    /// <summary>Rect b lies right against rect a (under it, as rows; beside it, as columns), across from it or as thick.</summary>
+    private static bool Stacked(PaintStep first, PaintStep second, Func<PaintStep, (double Pos, double Size, double Along, double Length)> axes)
+    {
+        var (a, b) = (axes(first), axes(second));
+        var touch = Math.Abs(b.Pos - (a.Pos + a.Size)) < 0.02 + 0.06 * a.Size || Math.Abs(a.Pos - (b.Pos + b.Size)) < 0.02 + 0.06 * b.Size;
+        var across = Math.Min(a.Along + a.Length, b.Along + b.Length) > Math.Max(a.Along, b.Along);
+        return touch && (across || Math.Abs(a.Size - b.Size) < 0.01);
+    }
+
+    /// <summary>Runs of three or more plain rects of one colour, stacked, whose ends move along: a curved or slanted edge drawn as steps.</summary>
+    private static IEnumerable<string> StairRuns(IReadOnlyList<PaintStep> steps)
+    {
+        foreach (var axes in new Func<PaintStep, (double Pos, double Size, double Along, double Length)>[] { AsRow, AsColumn })
+        {
+            for (var i = 0; i < steps.Count;)
+            {
+                var j = i + 1;
+                while (PlainRect(steps[i]) && j < steps.Count && PlainRect(steps[j]) && SameColour(steps[i], steps[j]) && Stacked(steps[j - 1], steps[j], axes))
+                {
+                    j++;
+                }
+
+                if (j - i >= 3 && steps.Skip(i).Take(j - i).Select(s => (axes(s).Along, axes(s).Length)).Distinct().Count() > 1)
+                {
+                    yield return $"steps {i + 1} to {j}";
+                }
+
+                i = j;
+            }
+        }
+    }
+
+    /// <summary>Two plain rects of one colour on one centre, one wider and the other taller: an oval in two steps.</summary>
+    private static IEnumerable<string> SteppedOvals(IReadOnlyList<PaintStep> steps)
+    {
+        static (double X, double Y) Centre(PaintStep s) => ((s.X ?? 0) + (s.Width ?? 0) / 2, (s.Y ?? 0) + (s.Height ?? 0) / 2);
+
+        for (var i = 0; i + 1 < steps.Count; i++)
+        {
+            var (a, b) = (steps[i], steps[i + 1]);
+            var (ca, cb) = (Centre(a), Centre(b));
+            if (PlainRect(a) && PlainRect(b) && SameColour(a, b) && ((a.Width ?? 0) - (b.Width ?? 0)) * ((a.Height ?? 0) - (b.Height ?? 0)) < 0
+                && Math.Abs(ca.X - cb.X) < 0.05 && Math.Abs(ca.Y - cb.Y) < 0.05)
+            {
+                yield return $"steps {i + 1} and {i + 2}";
+            }
+        }
+    }
+
     private static RoomLook OldTunnels => Content.AllLooks.Single(look => look.Id == "mine-tunnels").Look;
 
     [Test]
