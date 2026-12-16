@@ -7,8 +7,11 @@ namespace Pspsps.Domain.Rooms;
 /// <summary>The rooms a new database starts with, read from StartingRooms.json (the first is where cats arrive). Once seeded, the database is the truth.</summary>
 public static class RoomCatalog
 {
-    /// <summary>The shop's ID: the room whose catalogue stand sells everything (<see cref="RoomDefinition.HasCatalogue"/>).</summary>
+    /// <summary>The Cat Shop's ID: the room with the catalogue stand (<see cref="RoomDefinition.HasCatalogue"/>) every world starts with.</summary>
     public const string ShopId = "shop";
+
+    /// <summary>The Mall's ID: its catalogue sells the things for a home (<see cref="Shop.ShopCatalog.SoldIn"/>).</summary>
+    public const string MallId = "mall";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {

@@ -498,13 +498,16 @@ public sealed record PlayerCardView(
     Guid PlayerId, string DisplayName, string FurColor, string FriendState, string? HatName = null, string? CollarName = null,
     bool CanVisitHome = false, string? Hat = null, string? Collar = null, CardModerationView? Moderation = null);
 
-/// <summary>Something in the shop (Kind: "Hat", "Collar" or "Fur"; a fur's colour in FurColor).</summary>
-public sealed record ShopItemView(string Id, string Name, string Kind, int Price, string? FurColor)
+/// <summary>
+/// Something in the shop (Kind: "Hat", "Collar", "Fur" or "Furniture"; a fur's colour in FurColor). SoldHere: the
+/// catalogue in the room the cat is in sells it.
+/// </summary>
+public sealed record ShopItemView(string Id, string Name, string Kind, int Price, string? FurColor, bool SoldHere = false)
 {
-    public static ShopItemView From(ShopItem item)
+    public static ShopItemView From(ShopItem item, bool soldHere)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return new(item.Id, item.Name, item.Kind.ToString(), item.Price, item.Fur?.ToString());
+        return new(item.Id, item.Name, item.Kind.ToString(), item.Price, item.Fur?.ToString(), soldHere);
     }
 }
 
@@ -516,11 +519,12 @@ public sealed record ShopView(
     IReadOnlyList<ShopItemView> Items, int Coins, IReadOnlyList<string> Owned, string FurColor, string? Hat, string? Collar,
     IReadOnlyDictionary<string, int> Counts, int MaxOfEachFurniture)
 {
-    public static ShopView From(Wardrobe wardrobe)
+    public static ShopView From(Wardrobe wardrobe, Func<ShopItem, bool> soldHere)
     {
         ArgumentNullException.ThrowIfNull(wardrobe);
+        ArgumentNullException.ThrowIfNull(soldHere);
         return new(
-            [.. ShopCatalog.All.Select(ShopItemView.From)],
+            [.. ShopCatalog.All.Select(item => ShopItemView.From(item, soldHere(item)))],
             wardrobe.Coins,
             wardrobe.Owned,
             wardrobe.FurColor.ToString(),

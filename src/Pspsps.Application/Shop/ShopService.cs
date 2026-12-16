@@ -4,6 +4,7 @@ using Pspsps.Application.Rooms;
 using Pspsps.Domain;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
+using Pspsps.Domain.Shop;
 
 namespace Pspsps.Application.Shop;
 
@@ -24,8 +25,22 @@ internal sealed class ShopService(IApplicationDbContext db, IRoomLibrary rooms, 
     public Task<Wardrobe> BuyAsync(Guid playerId, string? roomId, string itemId, CancellationToken cancellationToken)
     {
         var room = roomId is null ? null : rooms.Find(roomId);
-        return ChangeAsync(playerId, player => player.Buy(itemId, room, time.GetUtcNow()), cancellationToken);
+        var mallOpen = MallOpen();
+        return ChangeAsync(playerId, player => player.Buy(itemId, room, time.GetUtcNow(), mallOpen), cancellationToken);
     }
+
+    public Func<ShopItem, bool> SoldIn(string? roomId)
+    {
+        if (roomId is null || rooms.Find(roomId) is not { HasCatalogue: true } room)
+        {
+            return _ => false;
+        }
+
+        var mallOpen = MallOpen();
+        return item => ShopCatalog.SoldIn(item, room.Id, mallOpen);
+    }
+
+    private bool MallOpen() => rooms.Find(RoomCatalog.MallId) is { HasCatalogue: true };
 
     public Task<Wardrobe> WearAsync(Guid playerId, string itemId, CancellationToken cancellationToken) =>
         ChangeAsync(playerId, player => player.Wear(itemId), cancellationToken);

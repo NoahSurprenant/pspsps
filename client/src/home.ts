@@ -77,7 +77,7 @@ export function decoratingHint(decorating: Decorating, left: readonly FurnitureL
     return `Tap the floor where the ${picked.item.name} goes, or find it a spot.`;
   }
   if (left.length === 0) {
-    return "You have no furniture yet. Buy some in the shop.";
+    return "You have no furniture yet. Buy some at the Mall or the Cat Shop.";
   }
   return home.furniture.length > 0
     ? "Pick something to put out, or tap a piece in the room to turn it or put it away."

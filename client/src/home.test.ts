@@ -75,8 +75,8 @@ describe("decoratingHint", () => {
     expect(decoratingHint({}, left, { ...home, furniture: [] })).toBe("Pick something to put out.");
   });
 
-  it("sends a player with no furniture to the shop", () => {
-    expect(decoratingHint({}, [], { ...home, furniture: [] })).toBe("You have no furniture yet. Buy some in the shop.");
+  it("sends a player with no furniture to where it is sold", () => {
+    expect(decoratingHint({}, [], { ...home, furniture: [] })).toBe("You have no furniture yet. Buy some at the Mall or the Cat Shop.");
   });
 });
 

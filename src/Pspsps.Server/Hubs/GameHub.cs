@@ -1050,7 +1050,7 @@ public sealed partial class GameHub(
 
     /// <summary>The shop: everything in it, and the player's coins, things and what their cat wears.</summary>
     public async Task<ShopView> GetShop() =>
-        ShopView.From(await PlayersRule(() => shop.GetAsync(PlayerId, Context.ConnectionAborted)));
+        await ShopHereAsync(await PlayersRule(() => shop.GetAsync(PlayerId, Context.ConnectionAborted)));
 
     /// <summary>
     /// Buys something with the player's coins (it isn't put on), from the catalogue of the room this tab's cat is in:
@@ -1065,10 +1065,18 @@ public sealed partial class GameHub(
             await EnsureCurrentTab();
         }
 
-        // Read after the wait. A home's room is its owner's ID, which is no room of the catalogue: it sells nothing.
-        var roomId = Here?.RoomKey is { } key ? await CurrentRoomIdAsync(key) : null;
-        return ShopView.From(await PlayersRule(() => shop.BuyAsync(PlayerId, roomId, itemId, Context.ConnectionAborted)));
+        // Read after the wait.
+        var roomId = await RoomIdHereAsync();
+        var wardrobe = await PlayersRule(() => shop.BuyAsync(PlayerId, roomId, itemId, Context.ConnectionAborted));
+        return ShopView.From(wardrobe, shop.SoldIn(roomId));
     }
+
+    // The room this tab's cat is in, if any. A home's room is its owner's ID, which is no room of the catalogue: it
+    // sells nothing.
+    private async Task<string?> RoomIdHereAsync() => Here?.RoomKey is { } key ? await CurrentRoomIdAsync(key) : null;
+
+    // The shop as the player sees it from where their cat is.
+    private async Task<ShopView> ShopHereAsync(Wardrobe wardrobe) => ShopView.From(wardrobe, shop.SoldIn(await RoomIdHereAsync()));
 
     /// <summary>Puts on a hat, collar or fur the player has: the room the cat is in sees it at once.</summary>
     public Task<ShopView> Wear(string itemId) => Dress(() => shop.WearAsync(PlayerId, itemId, Context.ConnectionAborted));
@@ -1391,7 +1399,7 @@ public sealed partial class GameHub(
             }
         }
 
-        return ShopView.From(wardrobe);
+        return await ShopHereAsync(wardrobe);
     }
 
     // The room this tab's cat is in: out in the open world, the one whose floor it stands on. Null when that can't be told.
