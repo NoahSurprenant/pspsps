@@ -6,6 +6,20 @@ import { bottomBars, cameraFocus, cameraPitch, cameraRadius, fieldOfView, frontE
 const frontEdgeWidth = (radius: number, aspect: number, roomDepth: number) =>
   2 * (radius - (roomDepth / 2) * Math.sin(roomPitch(aspect))) * Math.tan(fieldOfView / 2) * aspect;
 
+/** How far down the screen (0 top, 1 bottom) <camera> draws a spot of the room <shown> while it follows a cat. */
+function drawer(
+  camera: ArcRotateCamera, shown: { width: number; depth: number },
+  { aspect, radius, fitted, width, height }: { aspect: number; radius: number; fitted: number; width: number; height: number },
+) {
+  return (cat: { x: number; z: number }, spot: Vector3): number => {
+    const aim = cameraFocus(shown, cat, aspect, radius, fitted, frontEdgeLift(height));
+    camera.target.set(aim.x, 0, aim.z);
+    camera.getViewMatrix(true);
+    camera.getProjectionMatrix(true);
+    return Vector3.Project(spot, Matrix.Identity(), camera.getTransformationMatrix(), camera.viewport.toGlobal(width, height)).y / height;
+  };
+}
+
 describe("cameraRadius", () => {
   it("stands where it always has on a wide screen", () => {
     expect(cameraRadius(16 / 9, 24, 16)).toBeCloseTo(24 * 1.15);
@@ -91,13 +105,7 @@ describe("zooming the room", () => {
         const scene = new Scene(engine);
         const camera = new ArcRotateCamera("camera", -Math.PI / 2, roomPitch(aspect), radius, Vector3.Zero(), scene);
         camera.fov = fieldOfView;
-        const drawnAt = (cat: { x: number; z: number }, spot: Vector3) => {
-          const aim = cameraFocus(shown, cat, aspect, radius, fitted, frontEdgeLift(height));
-          camera.target.set(aim.x, 0, aim.z);
-          camera.getViewMatrix(true);
-          camera.getProjectionMatrix(true);
-          return Vector3.Project(spot, Matrix.Identity(), camera.getTransformationMatrix(), camera.viewport.toGlobal(width, height)).y / height;
-        };
+        const drawnAt = drawer(camera, shown, { aspect, radius, fitted, width, height });
         const label = `${width}x${height}, ${shown.width}x${shown.depth}`;
 
         for (const cat of [{ x: 0, z: 4 }, { x: -5, z: -4 }]) {
@@ -122,13 +130,7 @@ describe("zooming the room", () => {
       const engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
       const camera = new ArcRotateCamera("camera", -Math.PI / 2, roomPitch(aspect), radius, Vector3.Zero(), new Scene(engine));
       camera.fov = fieldOfView;
-      const drawnAt = (cat: { x: number; z: number }, spot: Vector3) => {
-        const aim = cameraFocus(shown, cat, aspect, radius, fitted, frontEdgeLift(height));
-        camera.target.set(aim.x, 0, aim.z);
-        camera.getViewMatrix(true);
-        camera.getProjectionMatrix(true);
-        return Vector3.Project(spot, Matrix.Identity(), camera.getTransformationMatrix(), camera.viewport.toGlobal(width, height)).y / height;
-      };
+      const drawnAt = drawer(camera, shown, { aspect, radius, fitted, width, height });
       const atFront = { x: 0, z: -shown.depth / 2 + 0.5 };
       const label = `${shown.width}x${shown.depth} at ${zoom ?? 1}`;
 
