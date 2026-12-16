@@ -499,6 +499,21 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
   const screen = page.viewportSize()!;
   const box = await dialog.boundingBox();
   expect([box?.x, box?.y, box?.width, box?.height]).toEqual([0, 0, screen.width, screen.height]);
+  // On a phone held sideways the cart, in the middle at the bottom, is not under the keys: the arrows go to the left
+  // and Jump to the right, all on the screen.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(400);
+  const keys = await dialog.locator(".cart-run-key").evaluateAll((all) => all.map((key) => {
+    const rect = key.getBoundingClientRect();
+    return { text: key.textContent ?? "", left: rect.left, right: rect.right };
+  }));
+  expect(keys).toHaveLength(5);
+  for (const key of keys) {
+    const clear = key.right <= 844 * 0.35 || key.left >= 844 * 0.65;
+    expect(clear && key.left >= 0 && key.right <= 844, `"${key.text}" clear of the cart`).toBe(true);
+  }
+  await page.setViewportSize(screen);
+  await page.waitForTimeout(400);
   // Sound can be turned off and on over the ride.
   await dialog.getByRole("button", { name: "Sound on" }).click();
   await dialog.getByRole("button", { name: "Sound off" }).click();
@@ -684,6 +699,25 @@ test("the conveyor in the Pizza Parlor opens Pizza Rush, where a pizza is made a
       expect(line.bottom, `"${line.text}" at ${name}`).toBeLessThanOrEqual(frame.y + frame.height + 1);
       expect(line.left, `"${line.text}" at ${name}`).toBeGreaterThanOrEqual(frame.x - 1);
       expect(line.right, `"${line.text}" at ${name}`).toBeLessThanOrEqual(frame.x + frame.width + 1);
+    }
+    // The card covers only the middle: the kitchen shows round it, not dimmed.
+    const card = (await dialog.locator(".cart-run-banner").boundingBox())!;
+    expect(card.height, `the card's height at ${name}`).toBeLessThan(frame.height * 0.8);
+    // The score line: each on a dark tag, big enough to read, clear of the two buttons.
+    const tags = await dialog.locator(".cart-run-top > *").evaluateAll((all) => all.map((tag) => {
+      const box = tag.getBoundingClientRect();
+      const style = getComputedStyle(tag);
+      return { text: tag.textContent ?? "", top: box.top, bottom: box.bottom, left: box.left, right: box.right, size: parseFloat(style.fontSize), back: style.backgroundColor };
+    }));
+    const buttons = [dialog.locator(".cart-run-mute"), dialog.getByRole("button", { name: "Close" })];
+    for (const tag of tags) {
+      expect(tag.size, `"${tag.text}" at ${name}`).toBeGreaterThanOrEqual(16);
+      expect(tag.back, `"${tag.text}" at ${name}`).not.toBe("rgba(0, 0, 0, 0)");
+      for (const button of buttons) {
+        const box = (await button.boundingBox())!;
+        const apart = tag.right <= box.x || tag.left >= box.x + box.width || tag.bottom <= box.y || tag.top >= box.y + box.height;
+        expect(apart, `"${tag.text}" clear of the buttons at ${name}`).toBe(true);
+      }
     }
     await stage.screenshot({ path: `screenshots/pizza-start-${name}.png` });
   }

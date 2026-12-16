@@ -1483,12 +1483,31 @@ button.danger {
   pointer-events: none;
 }
 
-/* Room on the right for the button that leaves. */
+/* The score, lives and progress, each on a dark tag of its own: readable over a bright sky as over a dark tunnel. Room on
+   the right for the buttons. */
 .cart-run-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
   align-self: stretch;
-  padding: 0.8rem 15rem 0.5rem 0.9rem;
+  padding: 0.55rem 15rem 0.5rem 0.75rem;
+}
+
+.cart-run-top > * {
+  padding: 0.2rem 0.8rem;
+  background: rgb(36 28 46 / 0.82);
+  border: 2px solid #fff3d8;
+  border-radius: 999px;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  text-shadow: none;
+}
+
+/* A line with nothing to say keeps its place but shows no empty tag. */
+.cart-run-top > :empty {
+  visibility: hidden;
 }
 
 .cart-run-flash {
@@ -1498,17 +1517,26 @@ button.danger {
   color: #ffd84a;
 }
 
+/* The start card and the end card: a card over the middle of the picture, the scene in full colour round it. */
 .cart-run-banner {
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 50%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
   gap: 0.4rem;
-  padding: 1rem;
-  background: rgb(20 24 48 / 0.66);
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  max-height: calc(100% - 1rem);
+  overflow: hidden;
+  padding: 1rem 1.6rem 1.1rem;
+  background: rgb(36 28 46 / 0.86);
+  border: 3px solid #fff3d8;
+  border-radius: 1rem;
   text-align: center;
+  text-shadow: none;
+  transform: translate(-50%, -50%);
 }
 
 .cart-run-banner[hidden] {
@@ -1557,19 +1585,33 @@ button.danger {
   font-weight: 700;
 }
 
-/* On a narrow screen the two buttons go under the score line. */
+/* On a narrow screen the score line goes under the two buttons, its tags smaller. */
 @media (max-width: 40rem) {
   .cart-run-top {
-    padding-right: 0.9rem;
+    gap: 0.25rem;
+    padding: 3.4rem 0.5rem 0.5rem;
+  }
+
+  .cart-run-top > * {
+    padding: 0.1rem 0.55rem;
+    font-size: 1rem;
   }
 
   .cart-run-mute {
-    top: 3.2rem;
     right: 6.5rem;
   }
 
-  .sheet.cart-run-sheet > button {
-    top: 3.2rem;
+  .cart-run-tricks {
+    top: 5.6rem;
+  }
+
+  /* Five keys across the smallest phone. */
+  .cart-run-pad {
+    gap: 0.35rem;
+  }
+
+  .cart-run-key {
+    min-width: 3rem;
   }
 }
 
@@ -1619,7 +1661,7 @@ button.danger {
 /* Pizza Rush: the order sign under the top line, and the ingredients along the bottom. */
 .pizza-order {
   align-self: flex-end;
-  margin: 3rem 0.75rem 0 0;
+  margin: 0.6rem 0.75rem 0 0;
   min-width: 12rem;
   padding: 0.5rem 0.9rem;
   background: #fff;
@@ -1653,7 +1695,7 @@ button.danger {
 
 @media (max-width: 40rem) {
   .pizza-order {
-    margin-top: 6rem;
+    margin-top: 0.3rem;
     font-size: 0.85rem;
   }
 }
@@ -1885,4 +1927,61 @@ button.danger {
   font-size: 0.9rem;
   font-weight: 700;
   text-shadow: 0 2px 0 var(--ink);
+}
+
+/*
+ * A phone on its side: the Dojo's cards smaller, so the cats and the middle of the mat show over them; Mine Cart Run's
+ * arrows to the left and Jump to the right, clear of the cart; Pizza Rush's order on one line, over the counter's edge
+ * rather than the belt.
+ */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .cart-run-pad:has(> .cart-run-key.left) {
+    right: 0.75rem;
+    left: 0.75rem;
+    transform: none;
+  }
+
+  .cart-run-pad > .cart-run-key.jump {
+    margin-left: auto;
+  }
+
+  .pizza-order {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.6rem;
+    align-items: baseline;
+    align-self: center;
+    min-width: 0;
+    margin: 0.3rem 0 0;
+    padding: 0.15rem 0.7rem;
+    font-size: 0.85rem;
+  }
+
+  .pizza-order ul {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dojo-foot {
+    gap: 0.2rem;
+  }
+
+  .sheet .dojo-card {
+    width: 4.4rem;
+    min-height: 0;
+    padding: 0.15rem;
+    border-width: 4px;
+    border-radius: 0.6rem;
+  }
+
+  .dojo-card .dojo-mark {
+    font-size: 1.05rem;
+  }
+
+  .dojo-card strong {
+    font-size: 1.2rem;
+  }
 }

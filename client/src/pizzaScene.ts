@@ -19,6 +19,8 @@ import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type Ingredient, ingredients, isSauce, type Pizza, type Sauce, type Topping } from "./pizza";
 import type { PizzaSession } from "./pizzaSession";
 import { circle, hitboxes, Outlines, rect, type Shape } from "./debugShapes";
+import { ball, block, buildSet, drum, furniture } from "./gameSet";
+import type { Part } from "./props";
 import { beltZ, dropWithin, halfWidth, pizzaRadius, pizzaSpot, type Spot, stationHalf, stationSpot } from "./pizzaSpots";
 
 const ink = "#241c2e";
@@ -27,6 +29,100 @@ const sauceColours: Readonly<Record<Sauce, string>> = { sauce: "#c8402f", hot: "
 const cameraFar = 15;
 /** The counter's surface, which things lie on and drops are judged at. */
 const surface = 0.5;
+
+const wall = "#dd8a4c";
+const trim = "#6b3f2a";
+const teal = "#8fb9b1";
+const cream = "#f2e8d8";
+const wood = "#c98f5a";
+const steel = "#b9c0c8";
+/** Where the kitchen's floor is, behind the belt, and its back wall. */
+const kitchenFloor = 0.2;
+const backWall = 7.8;
+
+/** The Pizza Parlor's kitchen round the belt: its counter, its range and oven, the dough and salad tables, the tiled wall. */
+export function kitchenParts(): Part[] {
+  return [...frontCounter(), ...belt(), ...backKitchen(), ...wallParts()];
+}
+
+function frontCounter(): Part[] {
+  return [
+    block(0, 0.1, -0.6, 22, 0.6, 9.4, "#d9a468"),
+    block(0, 0.1, -5.4, 22, 0.7, 0.4, "#a8763f"),
+    ...[-8, -4, 0, 4, 8].map((x) => block(x, 0.1, -5.62, 3.6, 0.45, 0.04, teal, { outlined: false })),
+    // The Parlor's floor on the player's side, seen on a tall screen.
+    block(0, -0.4, -11, 26, 0.2, 11, teal),
+    ...[-9, -6, -3, 0, 3, 6, 9].map((x) => block(x, -0.295, -11, 0.05, 0.01, 11, "#7aa49c", { outlined: false })),
+  ];
+}
+
+function belt(): Part[] {
+  return [
+    block(0, 0.4, beltZ, 21, 0.12, 3.9, "#4a4552"),
+    ...[-1, 1].map((side) => block(0, 0.55, beltZ + side * 2.1, 21, 0.36, 0.28, "#8f9ab0")),
+    // Its legs, seen under the far rail.
+    ...[-8, 0, 8].map((x) => block(x, 0.2, beltZ + 2.3, 0.3, 0.6, 0.3, "#6a6475")),
+  ];
+}
+
+/** Behind the cook: the floor, the range, the dough table, the salad bar and the tank oven, as the Parlor has them. */
+function backKitchen(): Part[] {
+  return [
+    block(0, kitchenFloor - 0.1, 5.9, 24, 0.2, 4, teal),
+    ...[-9, -6, -3, 0, 3, 6, 9].map((x) => block(x, kitchenFloor + 0.005, 5.9, 0.05, 0.01, 4, "#7aa49c", { outlined: false })),
+    ...furniture("pizza-kitchen-range", -6.2, 6.4, 1.8, 0, kitchenFloor),
+    ...furniture("dough-table", -2.6, 6.6, 1.25, 0, kitchenFloor),
+    ...furniture("pizza-salad-bar", 2.6, 6.7, 1, 0, kitchenFloor),
+    ...furniture("pizza-tank-oven", 6.4, 6.3, 1.5, 0, kitchenFloor),
+    // Boxes ready for the pizzas at the left, basil and shakers at the right.
+    ...[0, 1, 2, 3, 4].map((n) => block(-9.4 + (n % 2) * 0.06, kitchenFloor + 0.12 + n * 0.24, 4.9, 1.9, 0.22, 1.9, cream)),
+    drum(-9.4, kitchenFloor + 1.32, 4.9, 0.9, 0.02, "#d9534f", { outlined: false }),
+    drum(9.3, kitchenFloor + 0.4, 4.8, 1, 0.8, "#c8663d", { top: 1.2 }),
+    ...[[-0.25, 0], [0.25, 0.15], [0, -0.25], [0.05, 0.3]].map(([dx = 0, dz = 0]) => ball(9.3 + dx, kitchenFloor + 1.05, 4.8 + dz, 0.7, "#4f9e46")),
+  ];
+}
+
+function wallParts(): Part[] {
+  const z = backWall;
+  // The splashback: cream and teal tiles in a check.
+  const tiles = Array.from({ length: 30 }, (_, n) => {
+    const column = n % 15;
+    const row = Math.floor(n / 15);
+    return block(-10.5 + column * 1.5, kitchenFloor + 0.95 + row * 0.75, z - 0.2, 1.46, 0.71, 0.04, (column + row) % 2 === 0 ? cream : teal, { outlined: false });
+  });
+  // Pans on hooks and jars on a shelf, above the splashback.
+  const pans = [-1.4, -0.4, 0.8].map((x, n) => drum(x, 3.4 - n * 0.15, z - 0.25, 0.7 - n * 0.1, 0.06, "#5d6275", { turn: [Math.PI / 2, 0, 0] }));
+  const jars = [-4.4, -3.8, -3.2, 3.2, 3.8, 4.4].map((x, n) => drum(x, 3.25, z - 0.5, 0.45, 0.6, ["#ffd84a", "#d9534f", "#4f9e46"][n % 3] ?? cream));
+  return [
+    block(0, 7, z + 0.2, 26, 14, 0.4, wall),
+    // The menu over it all: a board with three pizzas on it.
+    block(0, 6.4, z - 0.1, 7, 2, 0.15, trim),
+    block(0, 6.4, z - 0.2, 6.6, 1.6, 0.04, "#3b3442", { outlined: false }),
+    ...[-2.2, 0, 2.2].flatMap((x, n) => [
+      drum(x, 6.45, z - 0.25, 1.1, 0.03, "#e8c48a", { turn: [Math.PI / 2, 0, 0] }),
+      drum(x, 6.45, z - 0.27, 0.85, 0.03, n === 1 ? "#ffe08a" : "#c8402f", { turn: [Math.PI / 2, 0, 0], outlined: false }),
+    ]),
+    ...tiles,
+    block(0, kitchenFloor + 2.15, z - 0.15, 26, 0.18, 0.3, trim),
+    block(-3.8, 2.92, z - 0.5, 2.2, 0.1, 0.7, wood),
+    block(3.8, 2.92, z - 0.5, 2.2, 0.1, 0.7, wood),
+    ...jars,
+    block(-0.3, 3.75, z - 0.2, 2.8, 0.08, 0.1, steel),
+    ...pans,
+    // The order rail, with tickets.
+    block(0, 4.5, z - 0.2, 5, 0.12, 0.12, steel),
+    ...[-1.8, -0.9, 0.2, 1.3].map((x, n) => block(x, 4.15, z - 0.25, 0.6, 0.7, 0.02, n === 2 ? "#ffd84a" : "#fffaf2")),
+  ];
+}
+
+/**
+ * Where along the counter the camera looks, on a screen <aspect> wide to its height. The width is kept on any screen,
+ * so a short, wide one (a phone on its side) shows less: it looks nearer there, lifting the bowls clear of the
+ * ingredient buttons along the bottom.
+ */
+export function aimFor(aspect: number): number {
+  return 1.2 - Math.min(1.8, Math.max(0, aspect - 1.8) * 4.5);
+}
 
 /** Debug mode's: where a drop lands on the pizza, and where each ingredient is picked up. */
 function kitchenShapes(session: PizzaSession): Shape[] {
@@ -39,6 +135,8 @@ function kitchenShapes(session: PizzaSession): Shape[] {
 
 export class PizzaScene {
   readonly camera: FreeCamera;
+  /** How far along the counter the camera looks. */
+  aim = 1.2;
   private readonly outlines: Outlines;
   /** The pizza on the belt, rebuilt as it changes. */
   readonly pizza: TransformNode;
@@ -51,10 +149,12 @@ export class PizzaScene {
   private readonly materials = new Map<string, StandardMaterial>();
 
   constructor(private readonly scene: Scene, model: AssetContainer, outfit: Outfit) {
-    scene.clearColor = Color4.FromHexString("#8c3b32ff");
+    scene.clearColor = Color4.FromHexString("#4a2f2aff");
     this.outlines = new Outlines(scene);
-    this.camera = new FreeCamera("kitchen", new Vector3(0, 13, -11), scene);
-    this.camera.setTarget(new Vector3(0, 0, 0.1));
+    // Low enough that the kitchen behind the cook shows over the belt.
+    this.camera = new FreeCamera("kitchen", new Vector3(0, 12.6, -12.2), scene);
+    this.aim = aimFor(scene.getEngine().getAspectRatio(this.camera));
+    this.camera.setTarget(new Vector3(0, 0, this.aim));
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
     // Far enough back that the bowls at the ends, nearest the camera, are whole.
     this.camera.fov = 2 * Math.atan(halfWidth / cameraFar);
@@ -89,6 +189,14 @@ export class PizzaScene {
     if (Math.abs(way.y) < 1e-6) return undefined;
     const t = (surface - near.y) / way.y;
     return t < 0 ? undefined : { x: near.x + way.x * t, z: near.z + way.z * t };
+  }
+
+  /** Looks where a screen of <aspect> needs. */
+  fit(aspect: number): void {
+    const aim = aimFor(aspect);
+    if (Math.abs(this.aim - aim) < 0.001) return;
+    this.aim = aim;
+    this.camera.setTarget(new Vector3(0, 0, aim));
   }
 
   update(session: PizzaSession): void {
@@ -232,17 +340,9 @@ export class PizzaScene {
   }
 
   private buildKitchen(): Mesh[] {
-    const room = new TransformNode("kitchen-room", this.scene);
-    this.box("counter", 22, 0.6, 9.4, "#d9a468", room).position.set(0, 0.1, -0.6);
-    this.box("front-lip", 22, 0.7, 0.4, "#a8763f", room).position.set(0, 0.1, -5.4);
-    this.box("belt", 21, 0.12, 3.9, "#4a4552", room).position.set(0, 0.4, beltZ);
-    for (const side of [-1, 1]) this.box("rail", 21, 0.36, 0.28, "#8f9ab0", room).position.set(0, 0.55, beltZ + side * 2.1);
-    this.box("wall", 24, 8, 0.4, "#b5524a", room).position.set(0, 3, 6.4);
-    for (let n = -6; n <= 6; n++) this.box("tile", 1.5, 1.5, 0.1, n % 2 === 0 ? "#f2e8d8" : "#e0cdb5", room).position.set(n * 1.65, 2.6, 6.15);
-    this.box("oven-mouth", 3.2, 2.4, 0.5, "#35303f", room).position.set(8, 1.8, 5.9);
-    this.box("oven-fire", 2.4, 0.6, 0.1, "#ff9a3c", room, false).position.set(8, 1.1, 5.6);
+    buildSet(this.scene, "kitchen-set", kitchenParts());
     return Array.from({ length: 18 }, (_, n) => {
-      const slat = this.box(`slat${n}`, 0.12, 0.04, 3.7, "#6a6475", room, false);
+      const slat = this.box(`slat${n}`, 0.12, 0.04, 3.7, "#6a6475", undefined, false);
       slat.position.set(-10.2 + n * 1.2, 0.47, beltZ);
       return slat;
     });
@@ -254,10 +354,10 @@ export class PizzaScene {
     return disc;
   }
 
-  private box(name: string, width: number, height: number, depth: number, colour: string, parent: TransformNode, outlined = true): Mesh {
+  private box(name: string, width: number, height: number, depth: number, colour: string, parent: TransformNode | undefined, outlined = true): Mesh {
     const mesh = CreateBox(name, { width, height, depth }, this.scene);
     this.paint(mesh, colour, outlined);
-    mesh.parent = parent;
+    if (parent) mesh.parent = parent;
     return mesh;
   }
 
@@ -310,6 +410,7 @@ export async function pizzaView(canvas: HTMLCanvasElement, outfit: Outfit, loadM
     const kitchen = new PizzaScene(scene, await loadModel(scene), outfit);
     return {
       draw: (session) => {
+        kitchen.fit(engine.getAspectRatio(kitchen.camera));
         kitchen.update(session);
         scene.render();
       },
