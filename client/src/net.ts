@@ -8,7 +8,7 @@ import type { ReportRequest } from "./safety";
 import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
-  CartRunPaidView, DojoScreen, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, WorldSummary,
+  CartRunPaidView, DojoScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, TrackView, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -19,6 +19,8 @@ export interface GameEvents {
   ballMoved(ball: BallView): void;
   chatSaid(line: ChatView): void;
   catEmoted(emote: EmoteView): void;
+  /** A cat at the room's DJ booth put on a track: the dance floor lights up in it. */
+  trackPlayed(track: TrackView): void;
   /** A cat in the room put on or took off a hat or collar, or changed its fur. */
   catDressed(outfit: OutfitView): void;
   /** A cat in the room was renamed. */
@@ -190,6 +192,7 @@ export class GameConnection {
     hub.on("CatMoved", (playerId: string, x: number, z: number) => events.catMoved(playerId, x, z));
     hub.on("ChatSaid", (line: ChatView) => events.chatSaid(line));
     hub.on("CatEmoted", (emote: EmoteView) => events.catEmoted(emote));
+    hub.on("TrackPlayed", (track: TrackView) => events.trackPlayed(track));
     hub.on("CatDressed", (outfit: OutfitView) => events.catDressed(outfit));
     hub.on("CatRenamed", (rename: RenameView) => events.catRenamed(rename));
     hub.on("HomeRenamed", (ownerName: string) => events.homeRenamed(ownerName));
@@ -391,6 +394,16 @@ export class GameConnection {
 
   reel(): Promise<ReelView> {
     return this.call<ReelView>("Reel");
+  }
+
+  /** Picks the mushroom patch the cat stands beside: what it paid, and when it grows back. */
+  pickMushrooms(): Promise<ForageView> {
+    return this.call<ForageView>("PickMushrooms");
+  }
+
+  /** Puts on <track> at the DJ booth the cat stands at, for the whole room. */
+  playTrack(track: string): Promise<void> {
+    return this.call("PlayTrack", track);
   }
 
   emote(emote: Emote): Promise<void> {

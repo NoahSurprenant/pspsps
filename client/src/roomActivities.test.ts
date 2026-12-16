@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityLabel, RoomActivities } from "./roomActivities";
+import { activityLabel, coinsAfterPick, forageMessage, MushroomPicks, RoomActivities } from "./roomActivities";
 import { propParts } from "./props";
 
 const tree = { kind: "pear-tree", x: 1, z: 1, radius: 1.4, facing: 0 };
@@ -32,6 +32,57 @@ describe("room activities", () => {
       expect(visit.stage(table)).toBe(stage);
       if (stage) expect(propParts(table, stage).length).toBeGreaterThan(propParts(table, stage - 1).length);
     }
+  });
+});
+
+describe("mushroom patches", () => {
+  const patch = { kind: "field-mushrooms", x: 3, z: -2, radius: 0.6, facing: 0 };
+  const other = { ...patch, x: 8 };
+
+  it("show bare stalks once picked, small caps halfway to grown, and full caps again once grown back", () => {
+    const picks = new MushroomPicks();
+    picks.picked(patch, 120, 1000);
+
+    expect([0, 59_000, 60_000, 119_999, 120_000].map((after) => picks.stage(patch, 1000 + after))).toEqual([1, 1, 2, 2, 0]);
+    expect(picks.stage(other, 1000)).toBe(0);
+  });
+
+  it("say when the next patch changes how it looks, for the room to draw it again then", () => {
+    const picks = new MushroomPicks();
+    expect(picks.nextChange(0)).toBeUndefined();
+    picks.picked(patch, 120, 0);
+    picks.picked(other, 120, 30_000);
+
+    expect(picks.nextChange(40_000)).toBe(20_000);
+    expect(picks.nextChange(65_000)).toBe(25_000);
+    expect(picks.nextChange(150_000)).toBeUndefined();
+  });
+
+  it("draw each stage of the patch differently, with fewer caps while it grows back", () => {
+    const parts = (stage: number) => JSON.stringify(propParts(patch, stage));
+
+    expect(new Set([parts(0), parts(1), parts(2)]).size).toBe(3);
+  });
+
+  it("tell the player what a pick paid", () => {
+    expect(forageMessage({ coins: 4, totalCoins: 40, growsBackIn: 120 })).toBe("You picked a handful of mushrooms! +4 coins");
+    expect(forageMessage({ coins: 1, totalCoins: 40, growsBackIn: 120 })).toBe("You picked a handful of mushrooms! +1 coin");
+  });
+
+  it("show the coins the server says the player has after a pick, or add the pick when it didn't say", () => {
+    expect(coinsAfterPick(10, { coins: 4, totalCoins: 44, growsBackIn: 120 })).toBe(44);
+    expect(coinsAfterPick(10, { coins: 4, totalCoins: null, growsBackIn: 120 })).toBe(14);
+  });
+
+  it("number several patches for the keyboard", () => {
+    expect(activityLabel(other, [patch, other])).toBe("Pick mushrooms from patch 2");
+    expect(activityLabel(patch, [patch])).toBe("Pick mushrooms");
+  });
+});
+
+describe("the DJ booth", () => {
+  it("has a keyboard button", () => {
+    expect(activityLabel({ kind: "club-dj-stage", x: 0, z: 0, radius: 2.6, facing: 0 }, [])).toBe("Play a track");
   });
 });
 

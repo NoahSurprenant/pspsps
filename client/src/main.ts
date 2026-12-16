@@ -11,7 +11,8 @@ import { lazily } from "./lazy";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
-import { playPiano } from "./roomActivities";
+import { coinsAfterPick, forageMessage, playPiano } from "./roomActivities";
+import { trackChoices, trackMessage } from "./djTracks";
 import { Room } from "./room";
 import { roomGestures } from "./roomGestures";
 import type { CatAnimation } from "./cat";
@@ -261,6 +262,13 @@ const connection = new GameConnection({
   catEmoted: (emote) => onRoom((here) => {
     here.emote(emote);
     scene?.emote(emote.playerId, emote.emote);
+  }),
+  // A cat at the DJ booth put on a track: the floor lights up in it, the room is told who, and an open booth shows it.
+  trackPlayed: (played) => onRoom((here) => {
+    if (!here.playTrack(played)) return;
+    scene?.playTrack(played.track);
+    overlay.toast(trackMessage(played.track, played.playerId === me?.id ? undefined : here.nameOf(played.playerId)));
+    if (overlay.openDialogFor?.kind === "dj-booth") openDjBooth(here);
   }),
   catDressed: (outfit) => {
     onRoom((here) => {
@@ -671,6 +679,32 @@ async function reel(): Promise<void> {
   }
 }
 
+/** The cat has walked up to <prop>: picks the mushroom patch, opens the DJ booth, or tends the garden. */
+async function arrivedAt(prop: PropView, view: RoomScene, here: Room): Promise<void> {
+  if (prop.kind === "field-mushrooms") return pickMushrooms(prop, view);
+  if (prop.kind === "club-dj-stage") return openDjBooth(here);
+  overlay.toast(view.tend(prop));
+}
+
+/** Picks the mushroom patch <prop> the cat stands beside: the server pays it and says when it grows back. */
+async function pickMushrooms(prop: PropView, view: RoomScene): Promise<void> {
+  const pick = await connection.pickMushrooms();
+  view.picked(prop, pick.growsBackIn);
+  overlay.toast(forageMessage(pick));
+  if (me) {
+    me = { ...me, coins: coinsAfterPick(me.coins, pick) };
+    overlay.setCoins(me.coins);
+  }
+}
+
+/** The DJ booth's sheet: a track picked goes on for the whole room (TrackPlayed tells everyone, this tab too). */
+function openDjBooth(here: Room): void {
+  overlay.showDjBooth(trackChoices(here.snapshot.track), (track) => {
+    overlay.closeDialog();
+    connection.playTrack(track).catch((error: unknown) => overlay.toast(messageOf(error)));
+  });
+}
+
 // The Dojo panel open, if one is: news of the mat goes to it.
 let dojo: DojoPanel | undefined;
 
@@ -857,7 +891,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     const id = me.id;
     if (await sendCat(spot.x, spot.z) && await view.reached(id, spot.x, spot.z) && room === shown && doorWalks.isGoing(walk)) {
       doorWalks.callOff();
-      overlay.toast(view.tend(prop));
+      await arrivedAt(prop, view, shown);
     }
   };
   const useActivity = (prop: PropView) => void activity(prop).catch((error: unknown) => overlay.toast(messageOf(error)));

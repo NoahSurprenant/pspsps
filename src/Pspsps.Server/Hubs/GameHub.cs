@@ -63,6 +63,9 @@ public sealed partial class GameHub(
     /// <summary>What a catch that couldn't be saved answers: nothing was paid or shown.</summary>
     public const string CatchNotPaidMessage = "Your catch couldn't be counted, so it got away. Cast again.";
 
+    /// <summary>What a player is told when a pick of mushrooms couldn't be paid.</summary>
+    public const string PickNotPaidMessage = "Your mushrooms couldn't be counted. Try another patch.";
+
     public async Task<IReadOnlyList<WorldSummary>> GetWorlds()
     {
         var summaries = new List<WorldSummary>();
@@ -584,6 +587,26 @@ public sealed partial class GameHub(
         await Clients.Group(key).CatFished(new CatchView(PlayerId, fishId, fishName, reel.Coins));
         return reel with { TotalCoins = paid.Coins };
     }
+
+    /// <summary>Picks the mushroom patch the cat stands beside, and pays it into the player's coins.</summary>
+    public async Task<ForageView> PickMushrooms()
+    {
+        var (_, _, pick) = await InRoom<ForageView>(room => room.PickMushrooms(PlayerId));
+        try
+        {
+            // Not the connection's token: a tab that closes right after picking must not cancel the payment.
+            var paid = await players.EarnCoinsAsync(PlayerId, pick.Coins, CancellationToken.None);
+            return pick with { TotalCoins = paid.Coins };
+        }
+        catch (Exception e)
+        {
+            LogPickNotPaid(logger, e, PlayerId, pick.Coins);
+            throw new HubException(PickNotPaidMessage);
+        }
+    }
+
+    /// <summary>Puts on a track at the DJ booth of the room this tab's cat is in, for everyone there.</summary>
+    public Task PlayTrack(string track) => InRoom(room => room.PlayTrack(PlayerId, track));
 
     /// <summary>Starts a ride in the mine cart of the room this tab's cat is in.</summary>
     public async Task StartCartRun()
@@ -1585,6 +1608,9 @@ public sealed partial class GameHub(
             throw new HubException(e.Message);
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't be paid {Coins} coins for picking mushrooms")]
+    private static partial void LogPickNotPaid(ILogger logger, Exception exception, Guid playerId, int coins);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't be paid {Coins} coins for a game")]
     private static partial void LogRideNotPaid(ILogger logger, Exception exception, Guid playerId, int coins);

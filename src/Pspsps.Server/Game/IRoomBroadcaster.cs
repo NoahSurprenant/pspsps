@@ -13,6 +13,9 @@ public interface IRoomBroadcaster
 
     Task CatEmoted(string roomKey, EmoteView emote);
 
+    /// <summary>A cat at the DJ booth put on a track: the dance floor's lights change for everyone in the room.</summary>
+    Task TrackPlayed(string roomKey, TrackView track);
+
     Task CatDressed(string roomKey, OutfitView outfit);
 
     Task CatRenamed(string roomKey, RenameView rename);

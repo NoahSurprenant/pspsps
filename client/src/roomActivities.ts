@@ -1,4 +1,4 @@
-import type { PropView } from "./types";
+import type { ForageView, PropView } from "./types";
 
 const actions: Record<string, string> = {
   "map-board": "Read the town map",
@@ -14,13 +14,15 @@ const actions: Record<string, string> = {
   "pizza-conveyor": "Make pizzas",
   "books2-game-table": "Play Paw Four",
   "cafe2-sack-trolley": "Unload the catnip truck",
+  "field-mushrooms": "Pick mushrooms",
+  "club-dj-stage": "Play a track",
 };
 
 export function activityName(prop: PropView): string | undefined {
   return Object.hasOwn(actions, prop.kind) ? actions[prop.kind] : undefined;
 }
 
-const numbering: Record<string, string> = { "pear-tree": "from tree", "books2-game-table": "at table" };
+const numbering: Record<string, string> = { "pear-tree": "from tree", "books2-game-table": "at table", "field-mushrooms": "from patch" };
 
 /** What the activity's keyboard button says: its action, with its number among the room's like props when there are several. */
 export function activityLabel(prop: PropView, props: readonly PropView[]): string | undefined {
@@ -74,6 +76,44 @@ export class RoomActivities {
     this.packed++;
     return this.packed === treeCount ? "The crate is full! Tap it to ship the harvest." : `Pears packed: ${this.packed} of ${treeCount}.`;
   }
+}
+
+/**
+ * The mushroom patches this tab's cat picked, and when each grows back (the server decides; this only draws them): a
+ * picked patch shows bare stalks (stage 1), small caps from halfway (stage 2), and full caps once grown back (stage 0).
+ * Kept by spot, across rooms, for as long as the page is open.
+ */
+export class MushroomPicks {
+  private readonly growing = new Map<string, { picked: number; back: number }>();
+
+  /** The patch <prop> was picked at <now> (page milliseconds), and grows back in <growsBackIn> seconds. */
+  picked(prop: PropView, growsBackIn: number, now: number): void {
+    this.growing.set(spotOf(prop), { picked: now, back: now + growsBackIn * 1000 });
+  }
+
+  stage(prop: PropView, now: number): number {
+    const growing = this.growing.get(spotOf(prop));
+    if (!growing || now >= growing.back) return 0;
+    return now >= (growing.picked + growing.back) / 2 ? 2 : 1;
+  }
+
+  /** Milliseconds from <now> until a picked patch next looks different; undefined when none will. */
+  nextChange(now: number): number | undefined {
+    const ahead = [...this.growing.values()].flatMap(({ picked, back }) => [(picked + back) / 2, back]).filter((at) => at > now);
+    return ahead.length > 0 ? Math.min(...ahead) - now : undefined;
+  }
+}
+
+const spotOf = (prop: PropView) => `${prop.x.toFixed(2)},${prop.z.toFixed(2)}`;
+
+/** What the player is told when a pick of mushrooms is paid. */
+export function forageMessage(pick: ForageView): string {
+  return `You picked a handful of mushrooms! +${pick.coins} ${pick.coins === 1 ? "coin" : "coins"}`;
+}
+
+/** The player's coins after a pick: the server's count, or (from a server that didn't say) <coins> and the pick. */
+export function coinsAfterPick(coins: number, pick: ForageView): number {
+  return pick.totalCoins ?? coins + pick.coins;
 }
 
 /** Play a short original phrase only when someone touches the piano. Release its audio device after the last note. */

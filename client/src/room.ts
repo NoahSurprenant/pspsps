@@ -1,6 +1,6 @@
 import { isPose } from "./emotes";
 import { newer, propsOf } from "./home";
-import type { CatView, ChatView, EmoteView, HomeView, OutfitView, RenameView, RoomSnapshot } from "./types";
+import type { CatView, ChatView, EmoteView, HomeView, OutfitView, RenameView, RoomSnapshot, TrackView } from "./types";
 
 /**
  * The room as this browser knows it. Every change is idempotent: the server may send a join for a cat already in the
@@ -129,6 +129,19 @@ export class Room {
     }
 
     this.snapshot = { ...this.snapshot, roomName: `${ownerName}'s home`, home: { ...home, ownerName } };
+    return true;
+  }
+
+  /**
+   * A cat at the DJ booth put on a track: false when it plays already, or the room has no booth (the track was put on in
+   * the room just left), and there is nothing to change or tell.
+   */
+  playTrack(played: TrackView): boolean {
+    const playing = this.snapshot.track ?? undefined;
+    if (playing === undefined || playing === played.track) {
+      return false;
+    }
+    this.snapshot = { ...this.snapshot, track: played.track };
     return true;
   }
 

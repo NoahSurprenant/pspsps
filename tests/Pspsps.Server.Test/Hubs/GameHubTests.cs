@@ -399,6 +399,58 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task PickMushrooms_PaysThePick_WithATokenTheTabClosingCannotCancel()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        hub.Context.ConnectionAborted.Returns(new CancellationToken(canceled: true));
+        _room.PickMushrooms(Tom.Id).Returns(new ForageView(4, TotalCoins: null, GrowsBackIn: 120));
+        _players.EarnCoinsAsync(Tom.Id, 4, Arg.Any<CancellationToken>()).Returns(Tom with { Coins = 44 });
+
+        var pick = await hub.PickMushrooms();
+
+        Assert.That(pick, Is.EqualTo(new ForageView(4, TotalCoins: 44, GrowsBackIn: 120)));
+        await _players.Received(1).EarnCoinsAsync(Tom.Id, 4, CancellationToken.None);
+    }
+
+    [Test]
+    public async Task PickMushrooms_ThatCannotBePaid_TellsThePlayer()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _room.PickMushrooms(Tom.Id).Returns(new ForageView(4, TotalCoins: null, GrowsBackIn: 120));
+        _players.EarnCoinsAsync(Tom.Id, 4, Arg.Any<CancellationToken>()).ThrowsAsync(new TimeoutException());
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.PickMushrooms());
+
+        Assert.That(refused!.Message, Is.EqualTo(GameHub.PickNotPaidMessage));
+    }
+
+    [Test]
+    public async Task PickMushrooms_RefusedByTheRoom_SaysWhy_AndPaysNothing()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _room.PickMushrooms(Tom.Id).ThrowsAsync(new GameRuleException("Walk up to the mushrooms to pick them."));
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.PickMushrooms());
+
+        Assert.That(refused!.Message, Is.EqualTo("Walk up to the mushrooms to pick them."));
+        await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
+    }
+
+    [Test]
+    public async Task PlayTrack_AsksTheRoomTheCatIsIn()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        await hub.PlayTrack("techno");
+
+        await _room.Received(1).PlayTrack(Tom.Id, "techno");
+    }
+
+    [Test]
     public async Task EnterWorld_RecordsWhereTheCatIs_ForFriendsToFind()
     {
         var hub = Hub();

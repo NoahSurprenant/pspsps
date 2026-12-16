@@ -144,6 +144,8 @@ export interface RoomSnapshot {
   blocked?: OutlineView[] | null;
   /** The pitch's ball (a puck on the ice) and where it is rolling, in world metres; missing when the world has none. */
   ball?: BallView | null;
+  /** The track the room's DJ booth plays (djTracks.ts); missing in a room without one, or from an older server. */
+  track?: string | null;
 }
 
 /** The ball (or puck) the cats kick about (Contracts.cs, BallView): world metres, and metres a second. */
@@ -268,6 +270,19 @@ export interface PondView {
   x: number;
   z: number;
   radius: number;
+}
+
+/** A pick of mushrooms (Contracts.cs, ForageView): the coins it paid, the player's coins after, and in how many seconds the patch grows back. */
+export interface ForageView {
+  coins: number;
+  totalCoins: number | null;
+  growsBackIn: number;
+}
+
+/** A cat at the DJ booth put on a track (one of djTracks.ts's) for the whole room. */
+export interface TrackView {
+  playerId: string;
+  track: string;
 }
 
 /** How a reel went (src/Pspsps.Server/Game/Contracts.cs, ReelView). */

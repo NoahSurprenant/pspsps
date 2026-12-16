@@ -140,6 +140,28 @@ grain IRoomGrain 6: Task<String> WhereIs(Guid playerId, String session)
 grain IRoomGrain 6: Task<IReadOnlyList<ChatView>> RecentChatHeardBy(Guid playerId)
 grain IRoomGrain 6: Task<RoomSnapshot> GoToCat(PlayerCard player, String session, Guid friendId)
 
+grain IRoomGrain 7: Task Cast(Guid playerId)
+grain IRoomGrain 7: Task Dress(OutfitView outfit)
+grain IRoomGrain 7: Task Emote(Guid playerId, String emote)
+grain IRoomGrain 7: Task Furnish(HomeView home)
+grain IRoomGrain 7: Task Leave(Guid playerId, String session)
+grain IRoomGrain 7: Task Move(Guid playerId, Double x, Double z)
+grain IRoomGrain 7: Task Rename(Guid playerId, String displayName)
+grain IRoomGrain 7: Task Say(Guid playerId, String text)
+grain IRoomGrain 7: Task SendOut(IReadOnlyList<Guid> playerIds, String message)
+grain IRoomGrain 7: Task<Boolean> Has(Guid playerId, String session)
+grain IRoomGrain 7: Task<DoorTarget> LeaveThrough(Guid playerId, String session, String doorId)
+grain IRoomGrain 7: Task<IReadOnlyList<ChatView>> RecentChat()
+grain IRoomGrain 7: Task<IReadOnlyList<Guid>> CatsHere()
+grain IRoomGrain 7: Task<IReadOnlyList<String>> Renew(IReadOnlyList<PlayerSession> sessions)
+grain IRoomGrain 7: Task<ReelView> Reel(Guid playerId)
+grain IRoomGrain 7: Task<RoomSnapshot> Join(PlayerCard player, String session, String throughDoor)
+grain IRoomGrain 7: Task<String> WhereIs(Guid playerId, String session)
+grain IRoomGrain 7: Task<IReadOnlyList<ChatView>> RecentChatHeardBy(Guid playerId)
+grain IRoomGrain 7: Task<RoomSnapshot> GoToCat(PlayerCard player, String session, Guid friendId)
+grain IRoomGrain 7: Task PlayTrack(Guid playerId, String track)
+grain IRoomGrain 7: Task<ForageView> PickMushrooms(Guid playerId)
+
 grain IWorldGrain 1: Task Leave(Guid playerId, String session)
 grain IWorldGrain 1: Task<Boolean> TryEnter(Guid playerId, String session)
 grain IWorldGrain 1: Task<IReadOnlyList<String>> Renew(IReadOnlyList<PlayerSession> sessions)
@@ -339,3 +361,9 @@ type PointView 1: Double Z
 type PropView 5: Double Block
 type BallView 5: Int32 WestGoals
 type BallView 6: Int32 EastGoals
+type RoomSnapshot 19: String Track
+type TrackView 0: Guid PlayerId
+type TrackView 1: String Track
+type ForageView 0: Int32 Coins
+type ForageView 1: Int32? TotalCoins
+type ForageView 2: Double GrowsBackIn

@@ -1,4 +1,5 @@
 using Pspsps.Domain.Fishing;
+using Pspsps.Domain.Foraging;
 using Pspsps.Domain.Players;
 
 namespace Pspsps.Domain.Rooms;
@@ -22,6 +23,7 @@ public sealed class OverworldState(WorldSpace space, int capacity)
     private readonly Dictionary<Guid, FishingLine> _lines = [];
     private readonly Dictionary<Guid, DateTimeOffset> _lastCasts = [];
     private readonly Dictionary<Guid, (double Metres, DateTimeOffset At)> _walks = [];
+    private readonly MushroomPatches _mushrooms = new();
 
     public WorldSpace Space { get; } = space;
 
@@ -319,6 +321,16 @@ public sealed class OverworldState(WorldSpace space, int capacity)
         _lines[playerId] = line;
         _lastCasts[playerId] = now;
         return line;
+    }
+
+    /// <summary>The cat picks the mushroom patch it stands beside, in whichever room the patch is (<see cref="MushroomPatches"/>).</summary>
+    public Forage PickMushrooms(Guid playerId, DateTimeOffset now)
+    {
+        var cat = Get(playerId);
+        var patches = Space.Rooms.SelectMany(room => room.Props
+            .Where(p => p.Kind == PropKinds.FieldMushrooms)
+            .Select(p => p with { Spot = Space.ToWorld(room.Id, p.Spot) }));
+        return _mushrooms.Pick(playerId, cat.Position, [.. patches], now);
     }
 
     /// <summary>The fish bites <paramref name="line"/>, if it is still the cat's line: returns the session to tell, or null.</summary>

@@ -93,6 +93,15 @@ each kind in the room's flat, outlined style, all of a room's props in one mesh,
 in code on the way into a room (`client/src/looks.ts`): no image files. One prop is more than decoration: the shop's
 catalogue stand (Shop, below).
 
+Some props are things to do, each with a keyboard button saying what (`client/src/roomActivities.ts`). Most are the
+browser's alone (the pear trees and the crate, the café piano); two go through the room's grain. A mushroom patch
+(`field-mushrooms`) is picked for a few coins (`MushroomPatches`, through `PickMushrooms`): each cat picks each patch
+for itself, and it grows back for that cat after two minutes, so a walk round the patches pays far below fishing or the
+mini games. The Night Club's DJ booth (`club-dj-stage`) opens a small sheet of tracks (`DjTracks`); the one a cat puts
+on (`PlayTrack`, at most once every ten seconds for the whole room) is the room's (`RoomState.Track`, in the snapshot
+for cats coming in), and `TrackPlayed` tells everyone there. Each track lights the dance floor, the look's changing
+floor tiles, in its own colours and pattern (`client/src/djTracks.ts`).
+
 The room bar shows the coins, Friends, a map icon where there are at least three public rooms, and Worlds. The room's name is the page's title
 ("Cat Café · pspsps"), which the tab and screen readers say. A tap on the room goes to the first of these along its
 ray, not the nearest: another cat (its card), a door, the pond, the player's own cat (their own card), the catalogue

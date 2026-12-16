@@ -87,6 +87,24 @@ public sealed record EmoteView([property: Id(0)] Guid PlayerId, [property: Id(1)
     public static EmoteView From(CatEmote emote) => new(emote.PlayerId, emote.Emote, emote.At);
 }
 
+/// <summary>A cat at the DJ booth put on a track (one of DjTracks.All) for the whole room.</summary>
+[GenerateSerializer, Immutable]
+public sealed record TrackView([property: Id(0)] Guid PlayerId, [property: Id(1)] string Track);
+
+/// <summary>
+/// A pick of mushrooms: the coins it paid, the player's coins after (filled in by the hub, which pays it), and in how many
+/// seconds the patch has grown back for this cat.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record ForageView([property: Id(0)] int Coins, [property: Id(1)] int? TotalCoins, [property: Id(2)] double GrowsBackIn)
+{
+    public static ForageView From(Pspsps.Domain.Foraging.Forage forage)
+    {
+        ArgumentNullException.ThrowIfNull(forage);
+        return new ForageView(forage.Coins, null, forage.GrowsBackIn.TotalSeconds);
+    }
+}
+
 /// <summary>
 /// A room as the browser draws it when the cat comes in. <see cref="Notice"/> says why the cat is here when it isn't where
 /// it was going (that room was full, say, and it landed in the next place on its way out).
@@ -111,7 +129,8 @@ public sealed record RoomSnapshot(
     [property: Id(15)] IReadOnlyList<ChunkView>? Chunks = null,
     [property: Id(16)] BallView? Ball = null,
     [property: Id(17)] IReadOnlyList<OutlineView>? Walkable = null,
-    [property: Id(18)] IReadOnlyList<OutlineView>? Blocked = null);
+    [property: Id(18)] IReadOnlyList<OutlineView>? Blocked = null,
+    [property: Id(19)] string? Track = null);
 
 /// <summary>
 /// One outdoor room of the open world, for drawing it in place: its middle in world metres (X, Z), its floor, and its

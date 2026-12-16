@@ -103,6 +103,22 @@ describe("Room", () => {
     room.move("tom", 3, 3);
     expect(room.cats.get("tom")?.pose).toBeNull();
   });
+
+  it("keeps the track the DJ booth plays, for the floor and the booth's sheet; the same track again changes nothing", () => {
+    const room = new Room({ ...snapshot([tom]), track: "disco" });
+
+    expect(room.playTrack({ playerId: "tom", track: "techno" })).toBe(true);
+    expect(room.snapshot.track).toBe("techno");
+    expect(room.playTrack({ playerId: "felix", track: "techno" })).toBe(false);
+    expect(room.snapshot.track).toBe("techno");
+  });
+
+  it("ignores a track in a room without a DJ booth (one put on in the room just left)", () => {
+    const room = new Room(snapshot([tom]));
+
+    expect(room.playTrack({ playerId: "tom", track: "techno" })).toBe(false);
+    expect(room.snapshot.track).toBeUndefined();
+  });
 });
 
 describe("a home's room", () => {

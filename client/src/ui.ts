@@ -881,6 +881,20 @@ export class Overlay {
     this.openDialog({ kind: "map" }, "map-sheet", openingHeading("World map"), drawMap({ ...room, ...this.here }, travel));
   }
 
+  /**
+   * The DJ booth: the tracks to put on for the whole room, the one playing marked. Shown again while open (another cat
+   * put a track on), it is brought up to date in place.
+   */
+  showDjBooth(choices: readonly { id: string; name: string; playing: boolean }[], play: (track: string) => void): void {
+    this.openDialog({ kind: "dj-booth" }, "dj-booth", openingHeading("DJ booth"),
+      el("p", { text: "Put on a track: the dance floor lights up to it for everyone here." }),
+      el("div", { className: "actions" }, ...choices.map((choice) => {
+        const pick = button(choice.name, () => play(choice.id), choice.playing ? "primary" : "");
+        pick.setAttribute("aria-pressed", String(choice.playing));
+        return pick;
+      })));
+  }
+
   /** Opens Mine Cart Run over the room. */
   showCartRun(bank: CartBank, ride: RideMaker): void {
     this.openDialog({ kind: "cart-run" }, "cart-run-sheet", cartRunPanel(bank, ride, () => this.closeDialog(true)).element);
@@ -1184,7 +1198,8 @@ export type OpenDialog =
   | { kind: "paw-four" }
   | { kind: "catalogue" }
   | { kind: "dressing" }
-  | { kind: "notice" };
+  | { kind: "notice" }
+  | { kind: "dj-booth" };
 
 /** The small control under the player's own name on their own card, to open the inline Rename box. */
 function renameButton(start: () => void): HTMLElement {
