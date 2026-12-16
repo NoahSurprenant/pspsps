@@ -250,6 +250,10 @@ export interface DoorView {
   toRoomName: string;
   /** The chosen side of the floor. Homes and older pods send no edge. */
   edge?: "north" | "east" | "south" | "west" | null;
+  /** A door drawn as a hatch in the floor or a ladder (hatches.ts): the prop design it is drawn as; none for a doorway or a path. */
+  hatch?: string | null;
+  /** Which way the hatch faces, in radians about the vertical. */
+  hatchFacing?: number;
 }
 
 /**

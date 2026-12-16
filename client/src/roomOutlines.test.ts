@@ -147,4 +147,14 @@ describe("groundProblems", () => {
       .toEqual(["The spawn is not on ground a cat can walk on."]);
     expect(groundProblems(setBlock({ ...room, spawn: { x: -3, z: 2.5 } }, 0, 1))).toEqual(["The spawn is not on ground a cat can walk on."]);
   });
+
+  it("lets a hatch stand under something cats can't walk into, as the server does: a cat stands beside it to go down", () => {
+    // A speaker over a hatch 3 m in from the north edge, at (0, 2): cats walk round it.
+    const speaker = [{ x: -0.5, z: 1.5 }, { x: 0.5, z: 1.5 }, { x: 0.5, z: 2.5 }, { x: -0.5, z: 2.5 }];
+    const down = { id: "down", edge: "North" as const, offset: 0, toRoom: "cellar", toDoor: "up", inset: 3, hatch: { kind: "club-speaker-hatch" } };
+    const club = { ...room, blocked: [speaker], doors: [down] };
+
+    expect(groundProblems(club)).toEqual([]);
+    expect(groundProblems({ ...club, doors: [{ ...down, hatch: null }] })).toEqual(["The door down is not on ground a cat can walk on."]);
+  });
 });

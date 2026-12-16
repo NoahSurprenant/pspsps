@@ -4,6 +4,7 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadCatModel } from "./cat";
 import { setCaves, setOpenLandscapes } from "./doors";
+import { hatchOpening } from "./hatches";
 import seed from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
 import { lookOf, setLooks, type LooksData } from "./looks";
 import designs from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
@@ -272,6 +273,42 @@ describe("RoomScene", () => {
       expect(pickedMesh?.isPickable).toBe(true);
       expect(heard).toEqual(["walk 1.40 0.00"]);
     } finally {
+      setPropDesigns(JSON.parse(designs) as PropDesign[]);
+    }
+  });
+
+  // A door drawn as a hatch: its design instead of a doorway and mat; the lid swings open while the pointer is over it,
+  // and its name shows only then; a tap on it goes through the door.
+  it("draws a hatch as its design, swings its lid open while it is pointed at, and goes through it when tapped", () => {
+    setPropDesigns([{ kind: "trapdoor", size: 1, parts: [
+      { shape: "box", width: 1, height: 0.02, depth: 0.8, at: [0, 0.01, 0], colour: "#111111" },
+    ], growth: [{ until: 1, parts: [{ shape: "box", width: 1.2, height: 1.9, depth: 0.9, at: [0, 0.95, 0], colour: "#222222" }] }] }]);
+    try {
+      const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+      const heard: string[] = [];
+      view.onDoorClicked((door) => heard.push(`door ${door.id}`));
+      const door = { id: "down", x: -4.8, z: 1.4, radius: 0.8, edge: "north" as const, toRoomId: "cellar", toRoomName: "Cellar", hatch: "trapdoor", hatchFacing: -0.4 };
+      view.show({ ...room, doors: [door] });
+      const scene = (view as unknown as { scene: Scene }).scene;
+      const hinge = scene.getTransformNodeByName("hatch-down-hinge");
+      const lid = scene.getMeshByName("hatch-down-lid");
+
+      expect(scene.getMeshByName("door-down-mat")).toBeNull();
+      expect(scene.getMeshByName("door-down-frame")).toBeNull();
+      expect(scene.getMeshByName("hatch-down-base")?.isPickable).toBe(true);
+      expect(hinge?.rotation.y).toBe(0);
+      hatchOpening.point("down");
+      (view as unknown as { frameSeconds: number }).frameSeconds = 1;
+      scene.onBeforeRenderObservable.notifyObservers(scene);
+      expect(Math.abs(hinge?.rotation.y ?? 0)).toBeGreaterThan(1);
+      hatchOpening.point(undefined);
+      scene.onBeforeRenderObservable.notifyObservers(scene);
+      expect(Math.abs(hinge?.rotation.y ?? 1)).toBe(0);
+
+      (view as unknown as { tap(picks: PickingInfo[]): void }).tap([{ hit: true, distance: 1, pickedMesh: lid, pickedPoint: new Vector3(-4.8, 1, 1.4) } as PickingInfo]);
+      expect(heard).toEqual(["door down"]);
+    } finally {
+      hatchOpening.reset();
       setPropDesigns(JSON.parse(designs) as PropDesign[]);
     }
   });
@@ -614,6 +651,27 @@ describe("RoomScene", () => {
     } finally {
       setCaves([]);
       setLooks(JSON.parse(seed) as LooksData);
+    }
+  });
+
+  it("draws a cave's side door as a mat in its opening, with no path or signpost", () => {
+    const door = { id: "pool", x: -7, z: 2.4, radius: 0.8, edge: "west" as const, toRoomId: "underground-pool", toRoomName: "Underground Pool" };
+    const chunk = { roomId: "hollow", name: "Hollow", x: 0, z: 0, width: 16, depth: 12, doors: [door], props: [], pond: null, look: null };
+    setCaves(["hollow"]);
+    try {
+      const engine = new NullEngine();
+      const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+      view.show({ ...room, roomId: "hollow", width: 16, depth: 12, doors: [door], chunks: [chunk] });
+
+      const meshes = engine.scenes.flatMap((scene) => scene.meshes);
+      const mat = meshes.find((mesh) => mesh.name === "door-pool-mat");
+      mat?.computeWorldMatrix(true);
+      expect(mat?.isPickable).toBe(true);
+      expect(mat?.getAbsolutePosition().x).toBeCloseTo(-7, 5);
+      expect(mat?.getAbsolutePosition().z).toBeCloseTo(2.4, 5);
+      expect(meshes.map((mesh) => mesh.name).filter((name) => name.startsWith("path-pool") || name === "door-pool-frame")).toEqual([]);
+    } finally {
+      setCaves([]);
     }
   });
 

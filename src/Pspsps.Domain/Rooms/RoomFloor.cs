@@ -267,7 +267,7 @@ public static class RoomFloor
         var musts = new List<(string Name, Position Spot)> { ("the spawn", room.Spawn) };
         foreach (var door in room.Doors)
         {
-            musts.Add(($"the door {door.Id}", door.Spot));
+            musts.Add(($"the door {door.Id}", StandSpot(room, door)));
             musts.Add(($"the way in by the door {door.Id}", door.Arrival));
         }
 
@@ -291,6 +291,39 @@ public static class RoomFloor
             yield return $"{room.Id}: a cat can't walk to within reach of the pond.";
         }
     }
+
+    /// <summary>
+    /// Where a cat stands to go through <paramref name="door"/>: on it, or, for a hatch under something cats can't walk
+    /// into (a speaker over a ladder down), the first ground round it still within reach of it. A door that is no hatch
+    /// is always stood on: a doorway with no ground on it is a fault in the room.
+    /// </summary>
+    public static Position StandSpot(RoomDefinition room, Door door)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(door);
+        if (door.Hatch is null || Walks(room, door.Spot))
+        {
+            return door.Spot;
+        }
+
+        var reach = door.Radius * StandReach;
+        for (var i = 0; i < StandBearings; i++)
+        {
+            var angle = 2 * Math.PI * i / StandBearings;
+            var spot = new Position(door.Spot.X + (reach * Math.Sin(angle)), door.Spot.Z - (reach * Math.Cos(angle)));
+            if (Walks(room, spot))
+            {
+                return spot;
+            }
+        }
+
+        return door.Spot;
+    }
+
+    /// <summary>How far from a blocked hatch's middle a cat stands beside it, as a share of the door's reach (the browser's doorStand).</summary>
+    public const double StandReach = 0.8;
+
+    private const int StandBearings = 16;
 
     /// <summary>The spot just inside the room's edge where a path leaves it.</summary>
     public static Position Mouth(RoomDefinition room, RoomPath path)

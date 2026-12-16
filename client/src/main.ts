@@ -36,7 +36,7 @@ import { WalkKeys } from "./walkKeys";
 import { Curtain, whenCovered } from "./curtain";
 import { FRAME_RATE_KEY, maxFps, savedFrameRate, type FrameRate } from "./frameLimit";
 import { stepInRoom } from "./walking";
-import { exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop, wayTo, worldDoors } from "./overworld";
+import { doorStand, exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop, wayTo, worldDoors } from "./overworld";
 import { Walker } from "./walker";
 import { goalLine } from "./pitch";
 import type {
@@ -107,7 +107,7 @@ async function makeStage(): Promise<RoomScene> {
     }
     // The mark goes where the cat will stop: on the tap when there is a way to it (round a rock, if need be), else short
     // of the water or the wall on the straight way there. The right button asks for the straight way alone.
-    // Walking onto a door goes through it.
+    // Walking onto a door goes through it; onto a hatch, only walks (a click on the hatch itself goes down).
     const door = doorAt(worldDoors(room.snapshot), x, z);
     if (door) {
       markWalk(x, z);
@@ -653,7 +653,10 @@ async function goThrough(door: DoorView): Promise<void> {
   // Walking off reels the line in, as any walk does.
   fishing.drop();
   try {
-    const there = await sendCat(door.x, door.z) && await view.reached(me.id, door.x, door.z);
+    // On the door, or beside a hatch the cat can't walk into, within reach of it.
+    const from = view.positionOf(me.id) ?? room.cats.get(me.id) ?? door;
+    const stand = doorStand(room.snapshot, door, from);
+    const there = await sendCat(stand.x, stand.z) && await view.reached(me.id, stand.x, stand.z);
     if (there && doorWalks.isGoing(walk)) {
       doorWalks.callOff();
       const here = room;

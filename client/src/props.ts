@@ -98,6 +98,11 @@ export async function loadPropDesigns(): Promise<void> {
   setPropDesigns((await response.json()) as PropDesign[]);
 }
 
+/** The design a kind of prop is drawn from; undefined for a kind without one. */
+export function designOf(kind: string): PropDesign | undefined {
+  return designs.get(kind);
+}
+
 /** The radius a kind of prop is designed to fit in; undefined for a kind without a design. */
 export function designSize(kind: string): number | undefined {
   return designs.get(kind)?.size;

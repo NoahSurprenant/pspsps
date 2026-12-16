@@ -15,6 +15,11 @@ describe("stackLevels", () => {
     expect(stackLevels([{ x: 0, y: 100, width: 90 }, { x: 40, y: 100, width: 90 }, { x: 80, y: 100, width: 90 }])).toEqual([0, 1, 2]);
   });
 
+  it("takes no room for a hidden name (a shut hatch's): the shown one beside it stays on the first line", () => {
+    expect(stackLevels([{ x: 0, y: 100, width: 90, hidden: true }, { x: 40, y: 100, width: 90 }])).toEqual([0, 0]);
+    expect(stackLevels([{ x: 0, y: 100, width: 90 }, { x: 40, y: 100, width: 90, hidden: true }, { x: 80, y: 100, width: 90 }])).toEqual([0, 0, 1]);
+  });
+
   it("doesn't stack names on different lines of the screen", () => {
     expect(stackLevels([{ x: 0, y: 100, width: 90 }, { x: 10, y: 200, width: 90 }])).toEqual([0, 0]);
   });

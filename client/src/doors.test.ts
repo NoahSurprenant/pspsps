@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DoorWalks, cave, doorAt, hasDoorway, pathEdge, setCaves } from "./doors";
+import { DoorWalks, cave, doorAt, exitAction, hasDoorway, pathEdge, setCaves } from "./doors";
 import type { DoorView } from "./types";
 
 const cafe: DoorView = { id: "cafe", x: 7, z: 7, radius: 0.8, toRoomId: "cafe", toRoomName: "Cat Café" };
@@ -11,6 +11,15 @@ describe("doorAt", () => {
     expect(doorAt([cafe], 7.6, 7.6)).toBeUndefined();
     expect(doorAt([cafe], 0, 4)).toBeUndefined();
     expect(doorAt([], 7, 7)).toBeUndefined();
+  });
+
+  it("never walks a cat into a hatch: stepping onto a manhole, or a tap on the paving beside it, only walks", () => {
+    const manhole: DoorView = { id: "underground-pool", x: -9.2, z: 5.4, radius: 0.8, toRoomId: "underground-pool", toRoomName: "Underground Pool", hatch: "plaza-manhole" };
+
+    // A keyboard step that lands on it, and a tap on the floor beside it: neither is a door to go through.
+    expect(doorAt([manhole, cafe], -9.2, 5.4)).toBeUndefined();
+    expect(doorAt([manhole, cafe], -8.7, 5.6)).toBeUndefined();
+    expect(doorAt([manhole, cafe], 7, 7)).toBe(cafe);
   });
 });
 
@@ -30,6 +39,27 @@ describe("caves", () => {
     } finally {
       setCaves([]);
     }
+  });
+});
+
+describe("exitAction", () => {
+  it("says how the keyboard's button for an exit goes: through a doorway, along a path, or on through a cave", () => {
+    setCaves(["hollow"]);
+    try {
+      expect(exitAction({ z: 6, edge: "north" }, 12, "hollow")).toBe("Through the door to");
+      expect(exitAction({ z: 2.4, edge: "west" }, 12, "hollow")).toBe("Through the cave to");
+      expect(exitAction({ z: 2.4, edge: "west" }, 12, "cafe")).toBe("Follow the path to");
+      expect(exitAction({ z: 5, edge: "north", hatch: "boiler-ladder" }, 12, "hollow")).toBe("Climb to");
+    } finally {
+      setCaves([]);
+    }
+  });
+});
+
+describe("hasDoorway", () => {
+  it("gives a hatch by the back wall no doorway in it", () => {
+    expect(hasDoorway({ z: 5, edge: "north" }, 12)).toBe(true);
+    expect(hasDoorway({ z: 5, edge: "north", hatch: "boiler-ladder" }, 12)).toBe(false);
   });
 });
 
