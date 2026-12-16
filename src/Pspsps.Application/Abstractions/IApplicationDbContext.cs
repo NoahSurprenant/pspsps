@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Pspsps.Domain.Foraging;
 using Pspsps.Domain.Friends;
 using Pspsps.Domain.Homes;
 using Pspsps.Domain.Moderation;
@@ -32,6 +33,9 @@ public interface IApplicationDbContext
     DbSet<Mute> Mutes { get; }
 
     DbSet<Report> Reports { get; }
+
+    /// <summary>The mushroom patches each player picked, while they grow back for them.</summary>
+    DbSet<MushroomPick> MushroomPicks { get; }
 
     /// <summary>Every version of every room: a room is what its published version says.</summary>
     DbSet<RoomVersion> RoomVersions { get; }

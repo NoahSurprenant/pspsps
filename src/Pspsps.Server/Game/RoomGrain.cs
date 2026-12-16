@@ -169,7 +169,8 @@ internal sealed partial class RoomGrain(
             WorldMap: _home is null ? WorldMapView.From(Library.All) : null,
             Look: _home is null ? _state.Room.Look : null,
             Walkable: OutlineView.From(_state.Room.Walkable),
-            Blocked: OutlineView.From(_state.Room.Blocked));
+            Blocked: OutlineView.From(_state.Room.Blocked),
+            Track: _state.Track);
     }
 
     public async Task Leave(Guid playerId, string session)
@@ -350,6 +351,23 @@ internal sealed partial class RoomGrain(
             : _state.Reel(playerId, time.GetUtcNow(), random.NextDouble()));
         Unschedule(playerId);
         return Task.FromResult(ReelView.From(result));
+    }
+
+    public Task<IReadOnlyList<PatchView>> MushroomsInReach(Guid playerId)
+    {
+        var patches = Rule(() => _world is { } world ? world.MushroomsInReach(playerId) : _state.MushroomsInReach(playerId));
+        return Task.FromResult<IReadOnlyList<PatchView>>([.. patches.Select(PatchView.From)]);
+    }
+
+    public async Task PlayTrack(Guid playerId, string track)
+    {
+        if (_world is not null)
+        {
+            throw new GameRuleException("There's no DJ booth here.");
+        }
+
+        var playing = Rule(() => _state.PlayTrack(playerId, track, time.GetUtcNow()));
+        await broadcaster.TrackPlayed(_key, new TrackView(playerId, playing));
     }
 
     public async Task Furnish(HomeView home)

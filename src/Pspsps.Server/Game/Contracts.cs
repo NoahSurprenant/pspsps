@@ -87,6 +87,38 @@ public sealed record EmoteView([property: Id(0)] Guid PlayerId, [property: Id(1)
     public static EmoteView From(CatEmote emote) => new(emote.PlayerId, emote.Emote, emote.At);
 }
 
+/// <summary>A cat at the DJ booth put on a track (one of DjTracks.All) for the whole room.</summary>
+[GenerateSerializer, Immutable]
+public sealed record TrackView([property: Id(0)] Guid PlayerId, [property: Id(1)] string Track);
+
+/// <summary>A mushroom patch within a cat's reach: its room, and its spot in that room's own frame (Domain.Foraging.MushroomPatch).</summary>
+[GenerateSerializer, Immutable]
+public sealed record PatchView([property: Id(0)] string RoomId, [property: Id(1)] double X, [property: Id(2)] double Z)
+{
+    public static PatchView From(Pspsps.Domain.Foraging.MushroomPatch patch)
+    {
+        ArgumentNullException.ThrowIfNull(patch);
+        return new PatchView(patch.RoomId, patch.Spot.X, patch.Spot.Z);
+    }
+
+    public Pspsps.Domain.Foraging.MushroomPatch ToPatch() => new(RoomId, new Pspsps.Domain.Rooms.Position(X, Z));
+}
+
+/// <summary>
+/// A patch the player picked, from the hub to the browser (no grain sends it): the coins the pick paid (none when the patch
+/// was still growing back, or for one listed by MushroomPicks), the player's coins after a pick that paid, in how many
+/// seconds it has grown back and how long a patch takes in all, and the patch: its room, and its spot in that room.
+/// </summary>
+public sealed record ForageView(int Coins, int? TotalCoins, double GrowsBackIn, double GrowBack, string RoomId, double X, double Z)
+{
+    public static ForageView From(Pspsps.Domain.Foraging.Forage forage, int? totalCoins)
+    {
+        ArgumentNullException.ThrowIfNull(forage);
+        return new ForageView(forage.Coins, totalCoins, forage.GrowsBackIn.TotalSeconds,
+            Pspsps.Domain.Foraging.MushroomPatches.GrowBack.TotalSeconds, forage.Patch.RoomId, forage.Patch.Spot.X, forage.Patch.Spot.Z);
+    }
+}
+
 /// <summary>
 /// A room as the browser draws it when the cat comes in. <see cref="Notice"/> says why the cat is here when it isn't where
 /// it was going (that room was full, say, and it landed in the next place on its way out).
@@ -111,7 +143,8 @@ public sealed record RoomSnapshot(
     [property: Id(15)] IReadOnlyList<ChunkView>? Chunks = null,
     [property: Id(16)] BallView? Ball = null,
     [property: Id(17)] IReadOnlyList<OutlineView>? Walkable = null,
-    [property: Id(18)] IReadOnlyList<OutlineView>? Blocked = null);
+    [property: Id(18)] IReadOnlyList<OutlineView>? Blocked = null,
+    [property: Id(19)] string? Track = null);
 
 /// <summary>
 /// One outdoor room of the open world, for drawing it in place: its middle in world metres (X, Z), its floor, and its
