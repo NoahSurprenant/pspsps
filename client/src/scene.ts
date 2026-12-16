@@ -50,6 +50,7 @@ import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
 import type { BallView, CatView, ChunkView, DoorView, Emote, OutfitView, PropView, RoomSnapshot, TerraceView } from "./types";
 import { frameClock, frameLimiter } from "./frameLimit";
+import { timed } from "./doorTally";
 
 const movingKinds = new Set(["pitch-ball", "puck"]); // drawn apart from the decor, moved by the server
 const walkSpeed = 4; // metres per second
@@ -376,7 +377,7 @@ export class RoomScene {
     const distant = new Set<string>();
     const baseGround = world ? groundChunkOf(chunks, arrival) : arrival;
     for (const chunk of chunks) {
-      this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
+      timed("chunk", () => this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined }));
     }
     performance.mark("show:chunks");
     this.walls = walls;
@@ -488,6 +489,7 @@ export class RoomScene {
     }
     aim();
     performance.mark("show:end");
+    this.scene.onBeforeRenderObservable.addOnce(() => performance.mark("show:frameStart"));
     this.scene.onAfterRenderObservable.addOnce(() => performance.mark("show:frame"));
   }
 
@@ -527,7 +529,7 @@ export class RoomScene {
     // The floor's dark edge: a little larger and just below it. Not renderOutline, whose pass, from far off (a narrow
     // screen backs the camera away), covered whatever lay flat on the floor, the pond.
     this.drawEdge(chunk, chunk === drawn.marked);
-    this.drawGrounds(chunk, look, world, drawn.baseGround);
+    timed("grounds", () => this.drawGrounds(chunk, look, world, drawn.baseGround));
     // The back wall, outlined like the props (and with them), its front painted: a plane just in front of it (the
     // doorways stand in front of that).
     const wallStands = !openLandscape(chunk.roomId) && !cave(chunk.roomId) && !onAnotherRoom(world, chunk, cx, cz + depth / 2 + 0.15) && !chunk.paths?.some((path) => path.z > depth / 2);
@@ -545,14 +547,14 @@ export class RoomScene {
       walls.push({ shape: "box", width, height: wallHeight, depth: 0.3, at: [cx, wallHeight / 2, cz + depth / 2 + 0.15], colour: look.wallColour });
     }
     // The backdrop is another mesh, which a tap never tests: it does nothing there.
-    const scenery = sceneryFor(world, chunk,
+    const scenery = timed("scenery", () => sceneryFor(world, chunk,
       look.backdrop(plan, wallHeight).map((part) => ({ ...part, at: [part.at[0] + cx, part.at[1], part.at[2] + cz] as [number, number, number] })),
-      drawn.distant);
+      drawn.distant));
     const backdrop = buildParts(this.scene, "backdrop", scenery.filter((part) => !isCycling(part)));
     if (backdrop) {
       backdrop.isPickable = false;
     }
-    animations.push(...liveParts(this.scene, scenery, () => scoreShown(this.score)));
+    animations.push(...timed("liveParts", () => liveParts(this.scene, scenery, () => scoreShown(this.score))));
 
     // The pond: a flat disc of water just above the floor. Clicking it fishes, rather than walking into it.
     if (chunk.pond) {
@@ -579,7 +581,7 @@ export class RoomScene {
         doors.set(part, placed);
       }
     });
-    const animate = wildlife(this.scene, chunk, look.wildlife);
+    const animate = timed("wildlife", () => wildlife(this.scene, chunk, look.wildlife));
     if (animate) {
       animations.push(animate);
     }
@@ -1408,6 +1410,11 @@ const paintings = new Map<string, ICanvas>();
  */
 function painted(scene: Scene, name: string, key: string, size: { width: number; height: number; scale: number },
   paint: (brush: Brush, scale: number) => void, repeat?: { u: number; v: number }): StandardMaterial {
+  return timed("painted", () => paintedNow(scene, name, key, size, paint, repeat));
+}
+
+function paintedNow(scene: Scene, name: string, key: string, size: { width: number; height: number; scale: number },
+  paint: (brush: Brush, scale: number) => void, repeat?: { u: number; v: number }): StandardMaterial {
   const sized = `${key}@${size.width}x${size.height}`;
   let canvas = paintings.get(sized);
   if (!canvas) {
@@ -1416,7 +1423,7 @@ function painted(scene: Scene, name: string, key: string, size: { width: number;
     canvas = scene.getEngine().createCanvas(width, height);
     const brush = canvas.getContext("2d") as unknown as Brush;
     brush.scale(width / size.width, height / size.height);
-    paint(brush, size.scale);
+    timed("paint", () => paint(brush, size.scale));
     paintings.set(sized, canvas);
   }
   // The texture draws from the kept canvas, and leaves it be when the room's scene is disposed.
@@ -1427,7 +1434,7 @@ function painted(scene: Scene, name: string, key: string, size: { width: number;
     texture.uScale = repeat.u;
     texture.vScale = repeat.v;
   }
-  texture.update();
+  timed("upload", () => texture.update());
   const material = new StandardMaterial(name, scene);
   material.disableLighting = true;
   material.emissiveColor = Color3.White();

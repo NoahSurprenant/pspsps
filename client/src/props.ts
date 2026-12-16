@@ -13,6 +13,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { modelData } from "./meshes";
+import { timed } from "./doorTally";
 import type { PropView } from "./types";
 
 /** The dark ink every outline in a room is drawn in. */
@@ -141,6 +142,10 @@ function scaled(part: Part, by: number): Part {
  * A mesh that <moves> (the pitch's ball) is drawn wherever it is put; any other is drawn for good where it was built.
  */
 export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false, edge = outline } = {}): Mesh | undefined {
+  return timed(`build:${name}`, () => buildPartsNow(scene, name, parts, moves, edge));
+}
+
+function buildPartsNow(scene: Scene, name: string, parts: readonly Part[], moves: boolean, edge: number): Mesh | undefined {
   const pieces: VertexData[] = [];
   for (const part of parts) {
     // A model this build doesn't have is left out: an empty piece would fail the merge, and with it the whole room.
@@ -154,7 +159,7 @@ export function buildParts(scene: Scene, name: string, parts: readonly Part[], {
   if (!first) {
     return undefined;
   }
-  const merged = first.merge(rest, true);
+  const merged = timed("merge", () => first.merge(rest, true));
   const mesh = new Mesh(name, scene);
   merged.applyToMesh(mesh);
   mesh.useVertexColors = true;
