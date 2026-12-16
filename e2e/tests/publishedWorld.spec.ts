@@ -807,8 +807,11 @@ test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseU
   await expect(first.locator(".paw-four-status")).toContainText("Choose a card.");
   await page.keyboard.press("1");
   await expect(first.locator(".paw-four-status")).toHaveText("Waiting for their card.");
-  await other.keyboard.press("1");
-  await expect(first.locator(".paw-four-status")).toContainText("against", { timeout: 10_000 });
+  // Pressed again until it counts: a key pressed while the second page is still taking in the first card does nothing.
+  await expect(async () => {
+    await other.keyboard.press("1");
+    await expect(first.locator(".paw-four-status")).toContainText("against", { timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
   await expect(second.locator(".paw-four-status")).toContainText("against");
   await page.waitForTimeout(900);
   await first.locator(".cart-run").screenshot({ path: "screenshots/dojo.png" });
