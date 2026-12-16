@@ -16,7 +16,9 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { columns, type PawFourSession, rows } from "./pawFourSession";
 import { hitboxes, Outlines, type Shape } from "./debugShapes";
-import { cellSpot, halfWidth, hangingHeight } from "./pawFourSpots";
+import { ball, block, buildSet, drum, furniture } from "./gameSet";
+import type { Part } from "./props";
+import { cellSpot, halfWidth, hangingHeight, spanFor } from "./pawFourSpots";
 
 const ink = "#241c2e";
 const pieces = { r: "#e0524a", y: "#ffd84a" } as const;
@@ -29,6 +31,90 @@ interface Sitter {
   root: TransformNode;
   id: string;
   cat: Cat;
+}
+
+const floor = -1.3;
+const wallFront = 5.6;
+const wood = "#a8763f";
+const darkWood = "#5d3a2c";
+const bookColours = ["#c8553d", "#4f7fb5", "#4f9e46", "#d9a468", "#8a5fa8"];
+/** The Book Room's furniture, drawn this much larger than in the room, to stand by cats drawn large. */
+const roomScale = 2.6;
+
+/** A run of books along a shelf from <from> to <to>, <y> its top. */
+function books(from: number, to: number, y: number, z: number): Part[] {
+  const count = Math.floor((to - from) / 0.72);
+  return Array.from({ length: count }, (_, n) => {
+    const height = 0.9 + ((n * 7 + Math.round(y)) % 5) * 0.16;
+    const colour = bookColours[(n * 3 + Math.round(y)) % 5] ?? ink;
+    return block(from + n * 0.72, y + 0.1 + height / 2, z, 0.34 + (n % 3) * 0.08, height, 0.4, colour);
+  });
+}
+
+/** The Book Room round the game table: its wall and shelves, bookcases, notice board and lamp, the table and stools. */
+export function roomParts(): Part[] {
+  return [...walls(), ...furnishing(), ...gameTable()];
+}
+
+function walls(): Part[] {
+  const z = wallFront + 0.15;
+  return [
+    block(0, 9, z, 34, 24, 0.3, "#a8744a", { outlined: false }),
+    block(0, floor + 0.8, wallFront - 0.05, 30, 1.6, 0.1, "#7a5032"),
+    block(0, floor + 1.65, wallFront - 0.1, 30, 0.12, 0.15, darkWood),
+    block(0, 7.6, wallFront - 0.1, 30, 0.14, 0.15, darkWood),
+    // The floor, its boards, and a rug under the table.
+    block(0, floor - 0.1, -4, 34, 0.2, 20, "#ead9b0"),
+    ...[-12, -9, -6, -3, 0, 3, 6, 9, 12].map((x) => block(x, floor + 0.005, -4, 0.05, 0.01, 20, "#cdb98f", { outlined: false })),
+    drum(0, floor + 0.02, 0, 11, 0.03, "#8a5fa8", { sides: 40 }),
+    drum(0, floor + 0.04, 0, 9.6, 0.03, "#b48ad0", { sides: 40, outlined: false }),
+    // A high shelf of books along the wall; above it, seen on a tall screen, a round window and two pictures.
+    block(0, 5.4, wallFront - 0.35, 30, 0.18, 0.7, darkWood),
+    ...books(-14, 14, 5.4, wallFront - 0.3),
+    drum(0, 10, wallFront - 0.1, 3, 0.2, darkWood, { turn: [Math.PI / 2, 0, 0], sides: 28 }),
+    drum(0, 10, wallFront - 0.2, 2.5, 0.06, "#2f3d6b", { turn: [Math.PI / 2, 0, 0], sides: 28, outlined: false }),
+    ball(0.5, 10.4, wallFront - 0.26, 0.5, "#fff3c4", 0.1),
+    ...[-5.5, 5.5].flatMap((x, n) => [
+      block(x, 9.6, wallFront - 0.1, 2.6, 2, 0.12, darkWood),
+      block(x, 9.6, wallFront - 0.18, 2.2, 1.6, 0.04, n === 0 ? "#8fb9a8" : "#f2a7c3", { outlined: false }),
+      ball(x - 0.3, 9.3, wallFront - 0.22, 0.9, n === 0 ? "#6fae5f" : "#ffd84a", 0.1),
+    ]),
+    block(0, 13.5, wallFront - 0.2, 34, 0.4, 0.4, darkWood),
+  ];
+}
+
+function furnishing(): Part[] {
+  const at = (kind: string, x: number, z: number, size: number) => furniture(kind, x, z, size * roomScale, 0, floor);
+  return [
+    ...at("books2-bookcase", -9.6, wallFront - 0.9, 1.1),
+    ...at("books2-bookcase", 9.6, wallFront - 0.9, 1.1),
+    ...at("books2-notice-board", -4.6, wallFront - 0.6, 0.8),
+    ...at("books2-filing-cabinet", 4.3, wallFront - 1.1, 0.65),
+    ...furniture("globe", 4.3, wallFront - 1.1, 0.6 * roomScale * 0.7, 0.4, floor + 1.44 * roomScale * 0.95),
+    ...at("floor-lamp", -6.9, wallFront - 1.4, 0.4),
+    ...at("plant", 6.9, wallFront - 1.3, 0.5),
+  ];
+}
+
+/** The table the board stands on, and the two stools, one each side, in the seats' colours. */
+function gameTable(): Part[] {
+  const legs = [-4.3, 4.3].flatMap((x) => [-1.3, 1.3].map((z) => block(x, floor / 2 - 0.2, z, 0.35, -floor - 0.4, 0.35, darkWood)));
+  const stools = ([[-1, "#c8553d"], [1, "#d9a42a"]] as const).flatMap(([side, colour]) => [
+    drum(side * catAt, 0.58, 0, 2.3, 0.34, colour, { sides: 24 }),
+    drum(side * catAt, 0.34, 0, 2.1, 0.16, wood, { sides: 24 }),
+    ...[-0.7, 0.7].map((dx) => block(side * catAt + dx, (floor + 0.26) / 2, -0.4, 0.2, 0.26 - floor, 0.2, darkWood)),
+  ]);
+  return [
+    block(0, -0.2, 0, 9.6, 0.4, 3.4, wood),
+    block(0, -0.55, -1.55, 9, 0.35, 0.1, "#8a5f34"),
+    ...legs,
+    ...stools,
+  ];
+}
+
+/** How high the camera looks when the picture shows <span> each side of the middle. */
+export function aimFor(span: number): number {
+  return 3.5 + Math.min(0.4, (span - halfWidth) * 0.15);
 }
 
 /** Debug mode's: the strip of the picture a click drops into each column from. */
@@ -56,15 +142,17 @@ export class PawFourScene {
   readonly hanging: Mesh;
   readonly sitters: { r?: Sitter; y?: Sitter } = {};
   private readonly materials = new Map<string, StandardMaterial>();
+  /** How high the camera looks. */
+  aim = aimFor(halfWidth);
 
   constructor(private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit) {
-    scene.clearColor = Color4.FromHexString("#7a4f3cff");
+    scene.clearColor = Color4.FromHexString("#3a2a22ff");
     this.outlines = new Outlines(scene);
     this.camera = new FreeCamera("table", new Vector3(0, 4.6, -cameraBack), scene);
-    this.camera.setTarget(new Vector3(0, 3.5, 0));
+    this.camera.setTarget(new Vector3(0, this.aim, 0));
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
-    this.camera.fov = 2 * Math.atan(halfWidth / cameraBack);
-    this.buildRoom();
+    this.fit(scene.getEngine().getAspectRatio(this.camera));
+    buildSet(scene, "book-room", roomParts());
     this.buildBoard();
     this.discs = Array.from({ length: columns * rows }, (_, cell) => {
       const disc = this.disc(`piece${cell}`, 0.82);
@@ -73,6 +161,20 @@ export class PawFourScene {
     });
     this.hanging = this.disc("hanging", 0.82);
     this.hanging.setEnabled(false);
+  }
+
+  /**
+   * Shows as much round the board as a screen <aspect> wide to its height needs (see spanFor). Showing more, it looks a
+   * little higher, so the piece waiting over the board hangs clear of the names along the top.
+   */
+  fit(aspect: number): void {
+    const span = spanFor(aspect);
+    const fov = 2 * Math.atan(span / cameraBack);
+    if (Math.abs(this.camera.fov - fov) > 0.0001) this.camera.fov = fov;
+    const aim = aimFor(span);
+    if (Math.abs(this.aim - aim) < 0.001) return;
+    this.aim = aim;
+    this.camera.setTarget(new Vector3(0, aim, 0));
   }
 
   catAnimation(seat: "r" | "y"): CatAnimation | undefined {
@@ -134,21 +236,6 @@ export class PawFourScene {
     const cat = new Cat(this.scene, this.model, root, `cat-${seat}`, outfit.fur);
     cat.dress(outfit);
     return { root, id, cat };
-  }
-
-  private buildRoom(): void {
-    const room = new TransformNode("reading-room", this.scene);
-    this.box("wall", 26, 14, 0.3, "#8a5a44", room, false).position.set(0, 5, 3);
-    for (const y of [2.2, 5.2, 8.2]) {
-      this.box("shelf", 26, 0.18, 0.7, "#5d3a2c", room).position.set(0, y, 2.6);
-      for (let n = 0; n < 34; n++) {
-        const height = 0.9 + ((n * 7 + Math.round(y)) % 5) * 0.16;
-        const colour = ["#c8553d", "#4f7fb5", "#4f9e46", "#d9a468", "#8a5fa8"][(n * 3 + Math.round(y)) % 5] ?? ink;
-        this.box("book", 0.34 + (n % 3) * 0.08, height, 0.4, colour, room).position.set(-12 + n * 0.72, y + 0.1 + height / 2, 2.7);
-      }
-    }
-    this.box("table-top", 15, 0.4, 3.4, "#a8763f", room).position.set(0, -0.2, 0);
-    for (const side of [-1, 1]) this.box("cushion", 2.6, 0.7, 2.2, side < 0 ? "#c8553d" : "#d9a42a", room).position.set(side * catAt, 0.4, 0);
   }
 
   private buildBoard(): void {
@@ -231,6 +318,7 @@ export async function pawFourView(
     const table = new PawFourScene(scene, await loadModel(scene), outfitOf);
     return {
       draw: (session) => {
+        table.fit(engine.getAspectRatio(table.camera));
         table.update(session);
         scene.render();
       },

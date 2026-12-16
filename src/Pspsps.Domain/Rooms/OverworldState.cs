@@ -1,4 +1,5 @@
 using Pspsps.Domain.Fishing;
+using Pspsps.Domain.Foraging;
 using Pspsps.Domain.Players;
 
 namespace Pspsps.Domain.Rooms;
@@ -319,6 +320,19 @@ public sealed class OverworldState(WorldSpace space, int capacity)
         _lines[playerId] = line;
         _lastCasts[playerId] = now;
         return line;
+    }
+
+    /// <summary>
+    /// The mushroom patches within the cat's reach, in whichever room each is, nearest first: each named by its room and
+    /// its spot there (<see cref="MushroomPatches.InReach"/>).
+    /// </summary>
+    public IReadOnlyList<MushroomPatch> MushroomsInReach(Guid playerId)
+    {
+        var cat = Get(playerId);
+        var patches = Space.Rooms.SelectMany(room => room.Props
+            .Where(p => p.Kind == PropKinds.FieldMushrooms)
+            .Select(p => (new MushroomPatch(room.Id, p.Spot), Space.ToWorld(room.Id, p.Spot), p.Radius)));
+        return MushroomPatches.InReach(cat.Position, [.. patches]);
     }
 
     /// <summary>The fish bites <paramref name="line"/>, if it is still the cat's line: returns the session to tell, or null.</summary>

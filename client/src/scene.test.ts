@@ -528,6 +528,66 @@ describe("RoomScene", () => {
     expect(steps.every((step) => step.isPickable)).toBe(true);
   });
 
+  // The DJ booth's track lights the dance floor (the backdrop's changing tiles) for everyone: as the room arrives, and
+  // again, in place, when a cat puts another on; the frames of the old track are freed.
+  it("lights the dance floor in the track the room plays, and again when another goes on", () => {
+    const tile = (x: number) => ({
+      shape: "box" as const, width: 1.45, height: 0.02, depth: 1.65, at: [x, 0.012, 0] as [number, number, number], colour: "#ff3fd0",
+      outlined: false, cycle: ["#ff3fd0", "#3fd0ff", "#ff2a2a"],
+    });
+    setLooks({ rooms: [{ id: "club", look: { sky: "#111111", floorColour: "#222222", wallColour: "#333333", backdrop: { parts: [tile(-0.8), tile(0.8)] } } }], variants: [] });
+    try {
+      const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+      view.show({ ...room, roomId: "club", width: 16, depth: 11, track: "techno" });
+      const scene = (view as unknown as { scene: Scene }).scene;
+      const frames = () => new Set(scene.meshes.filter((mesh) => mesh.name.startsWith("lights-")).map((mesh) => mesh.name)).size;
+      const colours = () => scene.meshes.filter((mesh) => mesh.name.startsWith("lights-")).length;
+
+      expect(frames()).toBe(4);
+      view.playTrack("lofi");
+      expect(frames()).toBe(8);
+      const lofi = colours();
+      view.playTrack("disco");
+      expect(frames()).toBe(3);
+      expect(colours()).toBeLessThan(lofi);
+      expect(view.playing).toBe("disco");
+    } finally {
+      setLooks(JSON.parse(seed) as LooksData);
+    }
+  });
+
+  // A picked mushroom patch is the player's own: bare at once, its caps back once the server's time is up; the server's
+  // list of what the player picked is drawn in place of what the page knew.
+  it("draws a patch the player picked bare, and grown again once it has grown back, as the server says", () => {
+    vi.useFakeTimers();
+    try {
+      const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+      const patch = { kind: "field-mushrooms", x: 2, z: -1, radius: 0.75, facing: 0 };
+      view.show({ ...room, props: [patch] });
+      const scene = (view as unknown as { scene: Scene }).scene;
+      const vertices = () => scene.getMeshByName("decor")?.getTotalVertices();
+      const full = vertices();
+
+      const pick = { coins: 4, totalCoins: 4, growsBackIn: 120, growBack: 120, roomId: "town-square", x: 2, z: -1 };
+      view.picked(pick);
+      const bare = vertices();
+      vi.advanceTimersByTime(121_000);
+
+      expect(bare).toBeLessThan(full ?? 0);
+      expect(vertices()).toBe(full);
+
+      // The server's list (picked in another world, say) is the truth, also for a patch this page saw grow back.
+      view.showPicks([{ ...pick, coins: 0, totalCoins: null, growsBackIn: 90 }]);
+      expect(vertices()).toBe(bare);
+      view.showPicks([]);
+      expect(vertices()).toBe(full);
+      view.showPicks([{ ...pick, roomId: "beach" }]);
+      expect(vertices()).toBe(full);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("draws a cave with no rim and no back wall, its north door a lit timber opening", () => {
     const door = { id: "shack", x: 0, z: 6, radius: 0.8, edge: "north" as const, toRoomId: "mine", toRoomName: "Mine Shack" };
     const chunk = { roomId: "hollow", name: "Hollow", x: 0, z: 0, width: 16, depth: 12, doors: [door], props: [], pond: null, look: null };

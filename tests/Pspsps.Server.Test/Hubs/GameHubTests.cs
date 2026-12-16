@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using Pspsps.Application.Foraging;
 using Pspsps.Application.Friends;
 using Pspsps.Application.Homes;
 using Pspsps.Application.Moderation;
@@ -15,6 +16,7 @@ using Pspsps.Application.Players;
 using Pspsps.Application.Safety;
 using Pspsps.Application.Shop;
 using Pspsps.Domain;
+using Pspsps.Domain.Foraging;
 using Pspsps.Domain.Friends;
 using Pspsps.Domain.Homes;
 using Pspsps.Domain.Moderation;
@@ -47,6 +49,7 @@ public sealed class GameHubTests
     private IHomeService _homes = null!;
     private IMuteService _mutes = null!;
     private IReportService _reports = null!;
+    private IForagingService _foraging = null!;
     private IModerationService _moderation = null!;
     private IAddressBanService _networks = null!;
     private ClientAddresses _addresses = null!;
@@ -86,6 +89,7 @@ public sealed class GameHubTests
         _homes = Substitute.For<IHomeService>();
         _mutes = Substitute.For<IMuteService>();
         _reports = Substitute.For<IReportService>();
+        _foraging = Substitute.For<IForagingService>();
         _moderation = Substitute.For<IModerationService>();
         _moderation.StandingAsync(default, default).ReturnsForAnyArgs(Standing.None);
         _effects = Substitute.For<IModerationEffects>();
@@ -396,6 +400,87 @@ public sealed class GameHubTests
         Assert.That(await hub.Reel(), Is.EqualTo(missed));
         await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
         await room.DidNotReceiveWithAnyArgs().CatFished(default!);
+    }
+
+    private static readonly MushroomPatch Patch = new("forest", new Position(5.2, -1.1));
+
+    [Test]
+    public async Task PickMushrooms_PicksAPatchTheRoomSaysIsInReach_AndPaysItForThePlayer_WithATokenTheTabClosingCannotCancel()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        hub.Context.ConnectionAborted.Returns(new CancellationToken(canceled: true));
+        _room.MushroomsInReach(Tom.Id).Returns([new PatchView("forest", 5.2, -1.1)]);
+        _foraging.PickAsync(Tom.Id, Arg.Is<IReadOnlyList<MushroomPatch>>(p => p.SequenceEqual(new[] { Patch })), Arg.Any<CancellationToken>())
+            .Returns(new ForageOutcome(new Forage(Patch, 4, TimeSpan.FromMinutes(2)), 44));
+
+        var pick = await hub.PickMushrooms();
+
+        Assert.That(pick, Is.EqualTo(new ForageView(4, 44, 120, 120, "forest", 5.2, -1.1)));
+        await _foraging.Received(1).PickAsync(Tom.Id, Arg.Any<IReadOnlyList<MushroomPatch>>(), CancellationToken.None);
+    }
+
+    [Test]
+    public async Task PickMushrooms_OfAPatchStillGrowingBack_PaysNothing_AndSaysWhenItIsBack()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _room.MushroomsInReach(Tom.Id).Returns([new PatchView("forest", 5.2, -1.1)]);
+        _foraging.PickAsync(Tom.Id, Arg.Any<IReadOnlyList<MushroomPatch>>(), Arg.Any<CancellationToken>())
+            .Returns(new ForageOutcome(new Forage(Patch, 0, TimeSpan.FromSeconds(30)), null));
+
+        var pick = await hub.PickMushrooms();
+
+        Assert.That(pick, Is.EqualTo(new ForageView(0, null, 30, 120, "forest", 5.2, -1.1)));
+    }
+
+    [Test]
+    public async Task PickMushrooms_ThatCannotBeSaved_TellsThePlayer()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _room.MushroomsInReach(Tom.Id).Returns([new PatchView("forest", 5.2, -1.1)]);
+        _foraging.PickAsync(Tom.Id, Arg.Any<IReadOnlyList<MushroomPatch>>(), Arg.Any<CancellationToken>()).ThrowsAsync(new TimeoutException());
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.PickMushrooms());
+
+        Assert.That(refused!.Message, Is.EqualTo(GameHub.PickNotPaidMessage));
+    }
+
+    [Test]
+    public async Task PickMushrooms_RefusedByTheRoom_SaysWhy_AndPicksNothing()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _room.MushroomsInReach(Tom.Id).ThrowsAsync(new GameRuleException("Walk up to the mushrooms to pick them."));
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.PickMushrooms());
+
+        Assert.That(refused!.Message, Is.EqualTo("Walk up to the mushrooms to pick them."));
+        await _foraging.DidNotReceiveWithAnyArgs().PickAsync(default, default!, default);
+    }
+
+    [Test]
+    public async Task MushroomPicks_AreThePatchesThePlayerPicked_WhereverPicked_WithHowLongEachHasLeft()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _foraging.GrowingAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns([new Forage(Patch, 0, TimeSpan.FromSeconds(30))]);
+
+        var picks = await hub.MushroomPicks();
+
+        Assert.That(picks, Is.EqualTo(new[] { new ForageView(0, null, 30, 120, "forest", 5.2, -1.1) }));
+    }
+
+    [Test]
+    public async Task PlayTrack_AsksTheRoomTheCatIsIn()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        await hub.PlayTrack("techno");
+
+        await _room.Received(1).PlayTrack(Tom.Id, "techno");
     }
 
     [Test]
@@ -1958,7 +2043,7 @@ public sealed class GameHubTests
         return new GameHub(
             _grains, _players, _friends, _shop, FixedRoomLibrary.Starting(), _homes, _moderation, _effects,
             new StandingCache(_services.GetRequiredService<IServiceScopeFactory>(), TimeProvider.System), _networks, _addresses,
-            _mutes, _reports,
+            _mutes, _reports, _foraging,
             _heartbeat, time ?? TimeProvider.System, metrics, logger ?? NullLogger<GameHub>.Instance)
         {
             Context = context,

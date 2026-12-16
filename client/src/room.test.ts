@@ -103,6 +103,38 @@ describe("Room", () => {
     room.move("tom", 3, 3);
     expect(room.cats.get("tom")?.pose).toBeNull();
   });
+
+  it("keeps the track the DJ booth plays, for the floor and the booth's sheet; the same track again changes nothing", () => {
+    const room = new Room({ ...snapshot([tom]), track: "disco" });
+
+    expect(room.playTrack({ playerId: "tom", track: "techno" })).toBe(true);
+    expect(room.snapshot.track).toBe("techno");
+    expect(room.playTrack({ playerId: "tom", track: "techno" })).toBe(false);
+    expect(room.snapshot.track).toBe("techno");
+  });
+
+  it("ignores a track in a room without a DJ booth (one put on in the room just left)", () => {
+    const room = new Room(snapshot([tom]));
+
+    expect(room.playTrack({ playerId: "tom", track: "techno" })).toBe(false);
+    expect(room.snapshot.track).toBeUndefined();
+  });
+
+  // Another Night Club (another world's, the one just left) has a booth too: only a cat here puts a track on here.
+  it("ignores a track put on by a cat that isn't in this room", () => {
+    const room = new Room({ ...snapshot([tom]), track: "disco" });
+
+    expect(room.playTrack({ playerId: "felix", track: "techno" })).toBe(false);
+    expect(room.snapshot.track).toBe("disco");
+  });
+
+  it("names a cat for the room to be told of, but not one the player muted or one not here", () => {
+    const room = new Room(snapshot([tom, felix]), (playerId) => playerId === "felix");
+
+    expect(room.heardName("tom")).toBe("Tom");
+    expect(room.heardName("felix")).toBeUndefined();
+    expect(room.heardName("garfield")).toBeUndefined();
+  });
 });
 
 describe("a home's room", () => {

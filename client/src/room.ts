@@ -1,6 +1,6 @@
 import { isPose } from "./emotes";
 import { newer, propsOf } from "./home";
-import type { CatView, ChatView, EmoteView, HomeView, OutfitView, RenameView, RoomSnapshot } from "./types";
+import type { CatView, ChatView, EmoteView, HomeView, OutfitView, RenameView, RoomSnapshot, TrackView } from "./types";
 
 /**
  * The room as this browser knows it. Every change is idempotent: the server may send a join for a cat already in the
@@ -130,6 +130,24 @@ export class Room {
 
     this.snapshot = { ...this.snapshot, roomName: `${ownerName}'s home`, home: { ...home, ownerName } };
     return true;
+  }
+
+  /**
+   * A cat at the DJ booth put on a track: false when it plays already, the room has no booth, or the cat isn't here (the
+   * track was put on in a room just left, or another world's), and there is nothing to change or tell.
+   */
+  playTrack(played: TrackView): boolean {
+    const playing = this.snapshot.track ?? undefined;
+    if (playing === undefined || playing === played.track || !this.cats.has(played.playerId)) {
+      return false;
+    }
+    this.snapshot = { ...this.snapshot, track: played.track };
+    return true;
+  }
+
+  /** The name of a cat here to tell the room about; none for a cat the player muted, or one not here. */
+  heardName(playerId: string): string | undefined {
+    return this.hides(playerId) ? undefined : this.cats.get(playerId)?.displayName;
   }
 
   nameOf(playerId: string): string {

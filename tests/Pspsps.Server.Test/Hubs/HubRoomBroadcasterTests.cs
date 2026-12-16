@@ -70,6 +70,19 @@ public sealed class HubRoomBroadcasterTests
     }
 
     [Test]
+    public async Task ATrackPutOnAtTheBooth_IsToldToTheWholeRoom()
+    {
+        var hub = Substitute.For<IHubContext<GameHub, IGameClient>>();
+        var room = Substitute.For<IGameClient>();
+        hub.Clients.Group("tabby/night-club").Returns(room);
+        var track = new TrackView(Guid.NewGuid(), "techno");
+
+        await new HubRoomBroadcaster(hub, new FakeTimeProvider()).TrackPlayed("tabby/night-club", track);
+
+        await room.Received(1).TrackPlayed(track);
+    }
+
+    [Test]
     public async Task ALostRoom_IsToldToTheTabsConnection()
     {
         var hub = Substitute.For<IHubContext<GameHub, IGameClient>>();
