@@ -3,7 +3,8 @@ import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import { loadCatModel } from "./cat";
-import { PizzaScene } from "./pizzaScene";
+import { aimFor, kitchenParts, PizzaScene } from "./pizzaScene";
+import { setPropDesigns } from "./props";
 import { PizzaSession } from "./pizzaSession";
 import { ingredients } from "./pizza";
 import { pizzaSpot, stationSpot } from "./pizzaSpots";
@@ -110,5 +111,30 @@ describe("hit boxes in the kitchen", () => {
     view.update(session);
     expect(names()).toEqual(["hitbox-door", "hitbox-tap"]);
     setHitboxes(false);
+  });
+});
+
+describe("the Pizza Parlor's kitchen round the belt", () => {
+  it("is built as one mesh, with the Parlor's range, tables and oven in it when the rooms' designs are loaded", async () => {
+    const kinds = ["pizza-kitchen-range", "dough-table", "pizza-salad-bar", "pizza-tank-oven"];
+    setPropDesigns(kinds.map((kind) => ({ kind, size: 1, parts: [{ shape: "box", width: 1, height: 1, depth: 1, at: [0, 0.5, 0], colour: "#c98f5a" }] })));
+    const furnished = kitchenParts().length;
+    setPropDesigns([]);
+    expect(furnished - kitchenParts().length).toBe(kinds.length);
+    const { scene } = await kitchen();
+    expect(scene.getMeshByName("kitchen-set")).not.toBeNull();
+  });
+
+  it("looks nearer on a short, wide screen, lifting the bowls clear of the buttons along the bottom", async () => {
+    expect(aimFor(1.6)).toBe(1.2);
+    expect(aimFor(16 / 9)).toBe(1.2);
+    expect(aimFor(2.16)).toBeLessThan(0);
+    expect(aimFor(4)).toBeCloseTo(-0.6);
+    const { view, scene } = await kitchen();
+    const before = shows(view, scene, 0, -2.9)[1];
+    view.fit(2.16);
+    expect(view.aim).toBeCloseTo(aimFor(2.16));
+    scene.render();
+    expect(shows(view, scene, 0, -2.9)[1]).toBeLessThan(before);
   });
 });
