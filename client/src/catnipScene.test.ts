@@ -2,9 +2,11 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import { loadCatModel } from "./cat";
-import { CatnipHaul, floorX, halfWidth, leftmost, rightmost } from "./catnip";
-import { CatnipScene, flightSpot } from "./catnipScene";
+import { CatnipHaul, floorX, halfWidth, leftmost, platformEdge, rightmost } from "./catnip";
+import { aimFor, bayParts, CatnipScene, flightSpot, truckParts } from "./catnipScene";
 import { setHitboxes } from "./debugShapes";
+import { extentOf } from "./gameSet";
+import { setPropDesigns } from "./props";
 import { modelBytes } from "./testCatModel";
 
 async function haul() {
@@ -68,17 +70,45 @@ describe("the haul in 3D", () => {
   });
 });
 
+describe("the camera on any screen", () => {
+  it("looks lower on a short, wide screen, keeping the floor under the cat clear of the button", async () => {
+    expect(aimFor(1.5)).toBe(2.5);
+    expect(aimFor(16 / 9)).toBe(2.5);
+    expect(aimFor(2.16)).toBeLessThan(1.8);
+    expect(aimFor(3)).toBeCloseTo(1.6);
+    const { view } = await haul();
+    view.fit(2.16);
+    expect(view.camera.getTarget().y).toBeCloseTo(aimFor(2.16));
+    view.fit(1.5);
+    expect(view.camera.getTarget().y).toBeCloseTo(2.5);
+  });
+});
+
 describe("the yard fills the picture", () => {
-  it("has floor right to the bottom edge, and enough of the truck in view to see sacks leave it", async () => {
+  it("has floor right to the bottom edge, and enough of the truck in view to see sacks leave it", () => {
+    expect(extentOf(bayParts()).minZ).toBeLessThanOrEqual(-8);
+    const truck = extentOf(truckParts());
+    expect(truck.minX).toBeGreaterThan(rightmost);
+    expect(truck.minX).toBeLessThanOrEqual(halfWidth - 2);
+    // Things leave from just outside its open back.
+    expect(flightSpot({ id: 1, kind: "sack", land: 0, thrownAt: 0, flight: 1 }, 0).x).toBeLessThan(truck.minX + 1);
+  });
+
+  it("is built as one mesh, with the café's furniture in it when the rooms' designs are loaded", async () => {
+    setPropDesigns([{ kind: "fish-barrel", size: 0.5, parts: [{ shape: "box", width: 0.8, height: 1, depth: 0.8, at: [0, 0.5, 0], colour: "#7a5a44" }] }]);
+    const withBarrel = bayParts().length;
+    setPropDesigns([]);
+    expect(withBarrel).toBeGreaterThan(bayParts().length);
     const { scene } = await haul();
-    const reach = (name: string) => {
-      const mesh = scene.getMeshByName(name);
-      mesh?.computeWorldMatrix(true);
-      return mesh?.getBoundingInfo().boundingBox;
-    };
-    expect(reach("ground")?.minimumWorld.z).toBeLessThanOrEqual(-8);
-    expect(reach("post")?.maximumWorld.x).toBeLessThanOrEqual(halfWidth - 2);
-    expect(reach("post")?.minimumWorld.x).toBeGreaterThan(rightmost);
+    expect(scene.getMeshByName("bay")).not.toBeNull();
+  });
+
+  it("stacks the sacks on the dock behind the line the cat runs along", async () => {
+    const { view, game } = await haul();
+    game.total = 12;
+    view.update(game);
+    const stacked = view.pile.filter((s) => s.isEnabled());
+    expect(stacked.every((sack) => sack.position.z > 0.8 && sack.position.x < platformEdge)).toBe(true);
   });
 });
 
