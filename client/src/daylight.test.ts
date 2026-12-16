@@ -196,7 +196,7 @@ describe("the clock a page reads each frame", () => {
     }
     expect(time.dates).toBe(1);
     time.ms = evening + 50_000;
-    expect(hour()).toBe(19 + 46 / 60);
+    expect(hour()).toBeCloseTo(19 + 46 / 60, 9);
     expect(time.dates).toBe(2);
   });
 
