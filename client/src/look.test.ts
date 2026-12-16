@@ -50,6 +50,20 @@ describe("CatLook", () => {
     expect(look.bubbleAt(t0 + 60_000)).toBeUndefined();
   });
 
+  it("dances until it walks, with music over it, and the music comes back after a chat line", () => {
+    const look = new CatLook();
+    look.emote("dance", t0);
+    expect(look.pose).toBe("dance");
+    expect(look.bubbleAt(t0)).toBe("♪ ♫");
+
+    look.say("nice moves", t0 + 1_000);
+    expect(look.bubbleAt(t0 + 2_000)).toBe("nice moves");
+    expect(look.bubbleAt(t0 + 1_000 + CatLook.bubbleMilliseconds + 1)).toBe("♪ ♫");
+
+    look.walk();
+    expect(look.bubbleAt(t0 + 60_000)).toBeUndefined();
+  });
+
   it("doesn't cut a chat line short with a meow: both show, then the line alone", () => {
     const look = new CatLook();
     look.say("come here", t0);

@@ -6,17 +6,18 @@ export const emoteBar: readonly { emote: Emote; label: string; key: string }[] =
   { emote: "meow", label: "Meow", key: "2" },
   { emote: "wave", label: "Wave", key: "3" },
   { emote: "sleep", label: "Sleep", key: "4" },
+  { emote: "dance", label: "Dance", key: "5" },
 ];
 
 /** The emotes a cat holds until it walks, each an animation of the cat (cat.ts). */
-export const poses: readonly Pose[] = ["sit", "sleep"];
+export const poses: readonly Pose[] = ["sit", "sleep", "dance"];
 
-/** Whether <emote> is one the cat holds until it walks (sit, sleep). */
+/** Whether <emote> is one the cat holds until it walks (sit, sleep, dance). */
 export function isPose(emote: Emote): emote is Pose {
   return (poses as readonly Emote[]).includes(emote);
 }
 
-/** The emote a key press asks for: 1-4 with no modifiers, and never while typing or in a sheet open over the room. */
+/** The emote a key press asks for: 1-5 with no modifiers, and never while typing or in a sheet open over the room. */
 export function emoteForKey(event: Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey" | "repeat" | "target">): Emote | undefined {
   if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || isTyping(event.target) || isInSheet(event.target)) {
     return undefined;

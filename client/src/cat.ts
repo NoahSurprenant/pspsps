@@ -17,7 +17,7 @@ import type { FurColor, Pose } from "./types";
 import { makeWearable } from "./wearables";
 
 /** The cat's clips (src/models/cat.glb, made by scripts/cat-model.mjs). */
-export const catAnimations = ["idle", "walk", "sit", "sleep", "wave", "meow"] as const;
+export const catAnimations = ["idle", "walk", "sit", "sleep", "wave", "meow", "dance"] as const;
 export type CatAnimation = (typeof catAnimations)[number];
 
 /** What a cat is doing, for {@link animationFor}. */

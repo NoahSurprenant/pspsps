@@ -1,6 +1,9 @@
 import { isPose } from "./emotes";
 import type { Emote, Pose } from "./types";
 
+/** What shows over a cat holding a pose, when nothing else does: snores asleep, music dancing. */
+const poseBubbles: Partial<Record<Pose, string>> = { sleep: "z z z", dance: "♪ ♫" };
+
 /**
  * What one cat looks like apart from where it stands: its held pose, the bubble over it, a wave and a meow. Plain state
  * with times passed in; the scene draws it every frame.
@@ -49,7 +52,7 @@ export class CatLook {
 
   /**
    * The bubble at <now>: the latest chat line while it lasts, with "meow!" under it for a moment after a meow; without
-   * either, "z z z" while asleep.
+   * either, "z z z" while asleep and "♪ ♫" while dancing.
    */
   bubbleAt(now: number): string | undefined {
     const lines = [
@@ -59,7 +62,7 @@ export class CatLook {
     if (lines.length > 0) {
       return lines.join("\n");
     }
-    return this.pose === "sleep" ? "z z z" : undefined;
+    return this.pose && poseBubbles[this.pose];
   }
 
   wavingAt(now: number): boolean {
