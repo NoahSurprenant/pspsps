@@ -33,6 +33,7 @@ import { Notices, doneMessage, inForce, mutedToast, type ModerationRequest, type
 import { Mutes, muteMessage, reportRequest, reportSentMessage, type ReportDraft, type SafetyAction } from "./safety";
 import { pageTitle } from "./title";
 import { WalkKeys } from "./walkKeys";
+import { Curtain, whenCovered } from "./curtain";
 import { FRAME_RATE_KEY, maxFps, savedFrameRate, type FrameRate } from "./frameLimit";
 import { stepInRoom } from "./walking";
 import { doorStand, exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop, wayTo, worldDoors } from "./overworld";
@@ -161,6 +162,9 @@ const walkKeys = new WalkKeys(
   () => !!room && !decorating && !overlay.openDialogFor && !picking && loads === 0,
   walkByKey,
 );
+// The dark cover over the room while the cat goes through a door; none with reduced motion.
+const curtain = new Curtain(document.getElementById("curtain") ?? document.createElement("div"),
+  () => matchMedia("(prefers-reduced-motion: reduce)").matches);
 // Room events that arrive while the next room loads, for it once its snapshot shows.
 const loading = new PendingEvents<(room: Room) => void>();
 // The pitch's ball as last told, to know a goal when the score changes.
@@ -655,12 +659,26 @@ async function goThrough(door: DoorView): Promise<void> {
     const there = await sendCat(stand.x, stand.z) && await view.reached(me.id, stand.x, stand.z);
     if (there && doorWalks.isGoing(walk)) {
       doorWalks.callOff();
-      // A door that refuses the cat (or a full room past it, which sends it back in) keeps it in this room.
       const here = room;
-      pick(() => load(() => connection.goThroughDoor(door.id), here));
+      pick(() => throughDoor(door, here, view));
     }
   } catch (error) {
     overlay.toast(messageOf(error));
+  }
+}
+
+/**
+ * Through <door> from <here>, under the curtain: it comes down as the server moves the cat, the next room is drawn once
+ * it covers the old one, and it lifts on the first frame of whichever room then shows. A door that refuses the cat (or
+ * a full room past it, which sends it back in) keeps it in this room, which the curtain lifts off again. The next pick
+ * waits only for the room, not for the curtain to lift.
+ */
+async function throughDoor(door: DoorView, here: Room | undefined, view: RoomScene): Promise<void> {
+  const { token, down } = curtain.close();
+  try {
+    await load(() => connection.goThroughDoor(door.id), here, down);
+  } finally {
+    void view.drawn().then(() => curtain.lift(token));
   }
 }
 
@@ -1042,8 +1060,9 @@ async function goTo(roomId: string, stay?: Room): Promise<void> {
  * send its own events in that same window (chat, another cat's moves): the snapshot's notice says the cat landed
  * somewhere else, so those are dropped rather than replayed onto the room that shows.
  * A load that fails leaves the page in `stay` (with what it said meanwhile) when the server kept the cat there.
+ * The next room is drawn only once <covered> (the curtain over the old one) has settled too.
  */
-async function load(request: () => Promise<RoomSnapshot>, stay?: Room): Promise<void> {
+async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?: Promise<void>): Promise<void> {
   walkKeys.stop();
   room = undefined;
   loads++;
@@ -1052,7 +1071,7 @@ async function load(request: () => Promise<RoomSnapshot>, stay?: Room): Promise<
     // room the page can't show.
     const shown = await loadRoom(loading, async () => {
       const view = await stage();
-      const snapshot = await request();
+      const snapshot = await whenCovered(request(), covered);
       // The admins' preview world draws rooms in their draft looks, any other world in the published ones: wherever the cat came from.
       await (await import("./looks")).syncLooks(snapshot.worldId);
       return show(snapshot, view);

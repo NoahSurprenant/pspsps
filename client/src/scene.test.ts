@@ -1,5 +1,5 @@
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
-import { NullEngine, Scene, StandardMaterial, TransformNode, Vector3, type PickingInfo } from "@babylonjs/core";
+import { NullEngine, Scene, StandardMaterial, TransformNode, Vector3, VertexData, type PickingInfo } from "@babylonjs/core";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadCatModel } from "./cat";
@@ -66,6 +66,50 @@ describe("RoomScene", () => {
     const scene = new RoomScene(new NullEngine());
 
     expect(() => scene.renderFrame()).not.toThrow();
+  });
+
+  // The curtain over a door lifts on the new room's first frame drawn whole: a frame drawn while the room's materials
+  // still compile would show it half built.
+  it("says when the room showing is first drawn ready", async () => {
+    const engine = new NullEngine();
+    const view = new RoomScene(engine);
+    view.show(room);
+    engine.stopRenderLoop();
+    const ready = vi.spyOn(Scene.prototype, "isReady").mockReturnValue(false);
+    try {
+      let drawn = false;
+      void view.drawn().then(() => (drawn = true));
+
+      view.renderFrame();
+      await Promise.resolve();
+      expect(drawn).toBe(false);
+
+      ready.mockReturnValue(true);
+      view.renderFrame();
+      await vi.waitFor(() => expect(drawn).toBe(true));
+    } finally {
+      ready.mockRestore();
+    }
+  });
+
+  // A hidden tab draws no frames, and a room can stay unready: the curtain still lifts.
+  it("stops waiting for the room to be drawn after a while", async () => {
+    vi.useFakeTimers();
+    try {
+      const engine = new NullEngine();
+      const view = new RoomScene(engine);
+      view.show(room);
+      engine.stopRenderLoop();
+      let drawn = false;
+      void view.drawn(1000).then(() => (drawn = true));
+
+      await vi.advanceTimersByTimeAsync(999);
+      expect(drawn).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(drawn).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   // A door or another world picked while the first room's cat model loads: the old room's model arrives after its
@@ -676,6 +720,40 @@ describe("RoomScene", () => {
       .map((step) => (step.material as StandardMaterial).emissiveColor.toHexString());
     expect(new Set(colours).size).toBe(3);
     expect(colours.at(-1)).not.toBe(colours.at(-2));
+  });
+
+  // Building the props and backdrops is most of the wait going through a door into the open world: a room seen again
+  // takes the shapes it built last time, and a room whose props changed is built anew.
+  it("builds a room's props and backdrop once, however often it shows, and anew when they change", () => {
+    setLooks({
+      rooms: [{ id: "built-once", look: { sky: "#c1e2ef", floorColour: "#9fd38a", wallColour: "#ac805b", backdrop: { parts: [
+        { shape: "box", width: 2, height: 3, depth: 1, at: [0, 1.5, 9], colour: "#336699" },
+      ] } } }],
+      variants: [],
+    });
+    const merges = vi.spyOn(VertexData.prototype, "merge");
+    try {
+      const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+      const bench = { kind: "bench", x: 6, z: -3, radius: 1, facing: 0 };
+      const tree = { kind: "tree", x: -8, z: 4, radius: 1.4, facing: 0 };
+      const square = { ...room, roomId: "built-once", props: [bench, tree] };
+      view.show(square);
+      view.show({ ...room, roomId: "elsewhere" });
+      merges.mockClear();
+
+      view.show(square);
+      const scene = (view as unknown as { scene: Scene }).scene;
+      expect(merges).not.toHaveBeenCalled();
+      expect(scene.getMeshByName("decor")?.getTotalVertices()).toBeGreaterThan(0);
+      expect(scene.getMeshByName("backdrop")?.getTotalVertices()).toBeGreaterThan(0);
+
+      // The bench moved (a home decorated, a room republished): built anew.
+      view.show({ ...square, props: [{ ...bench, x: 4 }, tree] });
+      expect(merges).toHaveBeenCalledOnce();
+    } finally {
+      merges.mockRestore();
+      setLooks(JSON.parse(seed) as LooksData);
+    }
   });
 
   // The paintings are the same every time (seeded), so a room seen again reuses them rather than painting them anew.

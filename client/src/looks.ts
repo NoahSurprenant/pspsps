@@ -130,7 +130,12 @@ function floorPainterOf(paint: FloorPaint | null | undefined): FloorPainter | un
 }
 
 function paintKeyOf(data: RoomLookData): string {
-  const text = JSON.stringify([data, data.floor && painterRecipe("floor", data.floor.painter), data.wall && painterRecipe("wall", data.wall.painter)]);
+  return keyOf([data, data.floor && painterRecipe("floor", data.floor.painter), data.wall && painterRecipe("wall", data.wall.painter)]);
+}
+
+/** A short key that changes whenever <what> does. */
+function keyOf(what: unknown): string {
+  const text = JSON.stringify(what);
   let hash = 5381;
   for (let i = 0; i < text.length; i += 1) {
     hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
@@ -231,7 +236,8 @@ export function lookOf(roomId: string, variant?: string | null): RoomLook {
     const colours = { colour: changes.floor.colour ?? base.floorColour, accent: changes.floor.accent };
     look.paintFloor = (brush, plan, scale) => floor(brush, plan, scale, colours);
     look.floorNeedsProps = changes.floor.painter === "pear-orchard";
-    look.floorVariant = variant ?? undefined;
+    // Its name and what it says: a variant changed under the same name is painted anew.
+    look.floorVariant = `${variant ?? ""}${keyOf([changes.floor, painterRecipe("floor", changes.floor.painter)])}`;
   }
 
   return look;

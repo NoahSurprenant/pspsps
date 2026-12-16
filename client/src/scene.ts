@@ -44,7 +44,7 @@ import { trackParts } from "./djTracks";
 import { hitboxes, Outlines, roomShapes } from "./debugShapes";
 import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
-import { besideProp, buildParts, designOf, ink, propAt, propParts, type Part } from "./props";
+import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, propAt, propParts, type Part } from "./props";
 import { hatchOpening, hatchParts, hatchSwing, partsFrom, swingTowards, watchHover } from "./hatches";
 import { CatLook } from "./look";
 import { followBall, onFloor, slide, type Ball } from "./iceWalk";
@@ -52,6 +52,7 @@ import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
 import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, OutfitView, PropView, RoomSnapshot, TerraceView } from "./types";
 import { frameClock, frameLimiter } from "./frameLimit";
+import { RecentRooms, shortKey } from "./recentRooms";
 
 const movingKinds = new Set(["pitch-ball", "puck"]); // drawn apart from the decor, moved by the server
 const walkSpeed = 4; // metres per second
@@ -202,6 +203,27 @@ export class RoomScene {
     });
   }
 
+  /**
+   * Settles once the room showing is drawn with everything in it ready (its materials compiled), or after <limit> ms
+   * without such a frame: a hidden tab draws none.
+   */
+  drawn(limit = 1000): Promise<void> {
+    const scene = this.scene;
+    return new Promise((resolve) => {
+      const done = (): void => {
+        clearTimeout(timer);
+        scene.onAfterRenderObservable.remove(observer);
+        resolve();
+      };
+      const timer = setTimeout(done, limit);
+      const observer = scene.onAfterRenderObservable.add(() => {
+        if (scene.isReady()) {
+          done();
+        }
+      });
+    });
+  }
+
   /** Draws one frame of whatever is showing. Until a room shows there is no camera: the canvas keeps its sky. */
   renderFrame(): void {
     if (this.scene.activeCamera) {
@@ -345,6 +367,8 @@ export class RoomScene {
     this.editing = false;
     this.selection = undefined;
     this.scene.dispose();
+    paintings.room(room.roomId);
+    shapes.room(room.roomId);
     this.scene = new Scene(this.engine);
     this.groundPatches = 0;
     this.doorLabels.length = 0;
@@ -451,7 +475,7 @@ export class RoomScene {
     this.ballMesh = undefined;
     this.ball = undefined;
     this.score = room.ball ?? undefined;
-    this.drawDecor();
+    this.drawDecor(true);
     this.growBack();
     if (room.ball) {
       this.moveBall(room.ball);
@@ -617,7 +641,7 @@ export class RoomScene {
     const scenery = sceneryFor(world, chunk,
       look.backdrop(plan, wallHeight).map((part) => ({ ...part, at: [part.at[0] + cx, part.at[1], part.at[2] + cz] as [number, number, number] })),
       drawn.distant);
-    const backdrop = buildParts(this.scene, "backdrop", scenery.filter((part) => !isCycling(part)));
+    const backdrop = buildKept(this.scene, "backdrop", scenery.filter((part) => !isCycling(part)));
     if (backdrop) {
       backdrop.isPickable = false;
     }
@@ -825,14 +849,19 @@ export class RoomScene {
     return drawn;
   }
 
-  private drawDecor(): void {
+  /**
+   * Draws the wall and the still props as one mesh, and their changing parts. <asShown>: the room as it shows on the way in,
+   * whose shape is kept for when it shows again; not once tended or decorated, which would keep a shape for every change.
+   */
+  private drawDecor(asShown = false): void {
     this.decor?.dispose(false, true);
     const parts = this.props.filter((prop) => !movingKinds.has(prop.kind)).flatMap(prop => {
       const lift = this.chunks ? worldHeight(this.chunks, prop) : 0;
       const stage = prop.kind === "field-mushrooms" ? this.mushrooms.stage(prop, Date.now()) : this.activities.stage(prop);
       return propParts(prop, stage).map((part) => lift === 0 ? part : { ...part, at: [part.at[0], part.at[1] + lift, part.at[2]] as [number, number, number] });
     });
-    this.decor = buildParts(this.scene, "decor", [...this.walls, ...parts.filter((part) => !isCycling(part))]);
+    const still = [...this.walls, ...parts.filter((part) => !isCycling(part))];
+    this.decor = asShown ? buildKept(this.scene, "decor", still) : buildParts(this.scene, "decor", still);
     this.decorLights?.dispose();
     this.decorLights = cycling(this.scene, "decor-lights", parts.filter(isCycling));
     this.decorLights?.step(this.decorSeconds);
@@ -1521,9 +1550,16 @@ function flat(scene: Scene, name: string, hex: string): StandardMaterial {
   return material;
 }
 
-// The rooms' paintings, by what they show (<key> and size): each painter is seeded, so a painting is the same every
-// time, and a room seen again reuses it rather than painting it anew. A few megabytes for the rooms there are.
-const paintings = new Map<string, ICanvas>();
+// The rooms' paintings, by what they show (<key> and size): those of the room showing and the three shown before it.
+const paintings = new RecentRooms<ICanvas>(4);
+// The shapes of the rooms' props and backdrops, by the parts they are built of, kept the same way; null for none.
+const shapes = new RecentRooms<VertexData | null>(4);
+
+/** buildParts, from the shape built for the same parts before if a recent room built it. */
+function buildKept(scene: Scene, name: string, parts: readonly Part[]): Mesh | undefined {
+  const shape = shapes.get(shortKey(`${name}:${JSON.stringify(parts)}`), () => mergeParts(parts) ?? null);
+  return meshOf(scene, name, shape ?? undefined);
+}
 
 /**
  * A flat material painted by <paint> onto a canvas <size.width> by <size.height> pixels (<size.scale> to the metre),
@@ -1532,17 +1568,15 @@ const paintings = new Map<string, ICanvas>();
  */
 function painted(scene: Scene, name: string, key: string, size: { width: number; height: number; scale: number },
   paint: (brush: Brush, scale: number) => void, repeat?: { u: number; v: number }): StandardMaterial {
-  const sized = `${key}@${size.width}x${size.height}`;
-  let canvas = paintings.get(sized);
-  if (!canvas) {
+  const canvas = paintings.get(`${key}@${size.width}x${size.height}`, () => {
     // Sides of powers of two (for WebGL1's mipmaps), painted stretched to fill them: the mesh shows it unstretched.
     const [width, height] = [powerOfTwo(size.width), powerOfTwo(size.height)];
-    canvas = scene.getEngine().createCanvas(width, height);
-    const brush = canvas.getContext("2d") as unknown as Brush;
+    const made = scene.getEngine().createCanvas(width, height);
+    const brush = made.getContext("2d") as unknown as Brush;
     brush.scale(width / size.width, height / size.height);
     paint(brush, size.scale);
-    paintings.set(sized, canvas);
-  }
+    return made;
+  });
   // The texture draws from the kept canvas, and leaves it be when the room's scene is disposed.
   const texture = new DynamicTexture(name, canvas, scene, true);
   if (repeat) {

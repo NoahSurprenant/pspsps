@@ -138,10 +138,22 @@ describe("looks as data", () => {
 
     expect(frozen.paintFloor).toBeDefined();
     expect(frozen.paintFloor).not.toBe(plain.paintFloor);
-    expect(frozen.floorVariant).toBe("frozen");
+    expect(frozen.floorVariant).toMatch(/^frozen#/);
     expect(dusk.paintFloor).toBe(plain.paintFloor);
     expect(plain.floorVariant).toBeUndefined();
     expect(dusk.floorVariant).toBeUndefined();
+  });
+
+  // Painted floors are kept by what they are painted from (scene.ts): a variant changed under the same name (the admins'
+  // preview, an edited overlay) is painted anew, not shown as it was.
+  it("tells a variant's floor apart from the same variant's floor as it was", () => {
+    const frozen = (colour: string) => {
+      setLooks({ rooms: [{ id: "loft", look: newRoom }], variants: [{ id: "frozen", sky: "#d8ecf7", wallColour: "#e8f0f5", floor: { painter: "tiles", colour } }] });
+      return lookOf("loft", "frozen").floorVariant;
+    };
+
+    expect(frozen("#cfe9f6")).not.toBe(frozen("#ffffff"));
+    expect(frozen("#cfe9f6")).toBe(frozen("#cfe9f6"));
   });
 
   it("keeps the room's floor, and says so, when a variant's floor painter is unknown", () => {
