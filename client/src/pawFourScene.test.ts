@@ -2,9 +2,11 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import { loadCatModel } from "./cat";
-import { PawFourScene, tableCatId } from "./pawFourScene";
+import { extentOf } from "./gameSet";
+import { aimFor, PawFourScene, roomParts, tableCatId } from "./pawFourScene";
 import { PawFourSession } from "./pawFourSession";
-import { cellSpot, columnAt, halfWidth } from "./pawFourSpots";
+import { cellSpot, columnAt, halfWidth, spanFor } from "./pawFourSpots";
+import { setPropDesigns } from "./props";
 import { setHitboxes } from "./debugShapes";
 import { modelBytes } from "./testCatModel";
 import type { PawFourView } from "./types";
@@ -102,5 +104,56 @@ describe("hit boxes at the table", () => {
     setHitboxes(false);
     picture.update(session);
     expect(scene.meshes.some((m) => m.name.startsWith("hitbox-"))).toBe(false);
+  });
+});
+
+describe("on a short, wide screen", () => {
+  // A phone held sideways showed too little height: the names covered the top row and the status the bottom one.
+  it("shows more round the board, and a pointer still finds the column it is over", () => {
+    expect(spanFor(1.5)).toBe(halfWidth);
+    expect(spanFor(16 / 9)).toBeLessThan(halfWidth + 1);
+    expect(spanFor(2.16)).toBeGreaterThan(halfWidth + 2);
+    for (const aspect of [1.5, 2.16, 3]) {
+      for (let column = 0; column < 7; column++) {
+        expect(columnAt((cellSpot(column).x / spanFor(aspect) + 1) / 2, aspect)).toBe(column);
+      }
+    }
+  });
+
+  it("widens the camera to match, looking a little higher so the waiting piece hangs clear of the names", async () => {
+    expect(aimFor(halfWidth)).toBe(3.5);
+    expect(aimFor(spanFor(2.16))).toBeGreaterThan(3.8);
+    expect(aimFor(spanFor(4))).toBeCloseTo(3.9);
+    const { picture } = await table();
+    const narrow = picture.camera.fov;
+    picture.fit(2.16);
+    expect(picture.camera.fov).toBeGreaterThan(narrow);
+    expect(picture.aim).toBeCloseTo(aimFor(spanFor(2.16)));
+    picture.fit(1.5);
+    expect(picture.camera.fov).toBeCloseTo(narrow);
+    expect(picture.aim).toBe(3.5);
+  });
+});
+
+describe("the Book Room behind the board", () => {
+  it("is built as one mesh, with the room's bookcases, notice board and cabinet when the rooms' designs are loaded", async () => {
+    const kinds = ["books2-bookcase", "books2-notice-board", "books2-filing-cabinet"];
+    setPropDesigns(kinds.map((kind) => ({ kind, size: 1, parts: [{ shape: "box", width: 1, height: 1, depth: 1, at: [0, 0.5, 0], colour: "#5d3a2c" }] })));
+    const furnished = roomParts().length;
+    setPropDesigns([]);
+    // Two bookcases, one each side.
+    expect(furnished - roomParts().length).toBe(kinds.length + 1);
+    const { scene } = await table();
+    expect(scene.getMeshByName("book-room")).not.toBeNull();
+  });
+
+  it("puts nothing in front of the board above the table top", () => {
+    setPropDesigns([{ kind: "books2-bookcase", size: 1, parts: [{ shape: "box", width: 1, height: 3, depth: 1, at: [0, 1.5, 0], colour: "#5d3a2c" }] }]);
+    const inFront = roomParts().filter((part) => {
+      const reach = extentOf([part]);
+      return reach.maxY > 0.05 && reach.minX < 4 && reach.maxX > -4 && reach.minZ < 0.2;
+    });
+    setPropDesigns([]);
+    expect(inFront).toEqual([]);
   });
 });
