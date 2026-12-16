@@ -1910,3 +1910,26 @@ button.danger {
   font-weight: 700;
   text-shadow: 0 2px 0 var(--ink);
 }
+
+/* A phone on its side: smaller cards, so the cats and the middle of the mat show over them. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .dojo-foot {
+    gap: 0.2rem;
+  }
+
+  .sheet .dojo-card {
+    width: 4.4rem;
+    min-height: 0;
+    padding: 0.15rem;
+    border-width: 4px;
+    border-radius: 0.6rem;
+  }
+
+  .dojo-card .dojo-mark {
+    font-size: 1.05rem;
+  }
+
+  .dojo-card strong {
+    font-size: 1.2rem;
+  }
+}
