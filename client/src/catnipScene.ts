@@ -300,12 +300,15 @@ export class CatnipScene {
   private readonly materials = new Map<string, StandardMaterial>();
   private lastX = 0;
   private facing = Math.PI;
+  /** How high the camera looks. */
+  aim = 2.5;
 
   constructor(private readonly scene: Scene, model: AssetContainer, outfit: Outfit) {
     scene.clearColor = Color4.FromHexString("#a9dcf3ff");
     this.outlines = new Outlines(scene);
     this.camera = new FreeCamera("haul", new Vector3(0, 4.2, -cameraBack), scene);
-    this.camera.setTarget(new Vector3(0, aimFor(scene.getEngine().getAspectRatio(this.camera)), 0));
+    this.aim = aimFor(scene.getEngine().getAspectRatio(this.camera));
+    this.camera.setTarget(new Vector3(0, this.aim, 0));
     // The width is what is kept: the platform and the truck stay in the picture on any screen.
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
     this.camera.fov = 2 * Math.atan(halfWidth / cameraBack);
@@ -333,7 +336,9 @@ export class CatnipScene {
   /** Looks as high as a screen of <aspect> needs. */
   fit(aspect: number): void {
     const aim = aimFor(aspect);
-    if (Math.abs(this.camera.getTarget().y - aim) > 0.001) this.camera.setTarget(new Vector3(0, aim, 0));
+    if (Math.abs(this.aim - aim) < 0.001) return;
+    this.aim = aim;
+    this.camera.setTarget(new Vector3(0, aim, 0));
   }
 
   update(game: CatnipHaul): void {

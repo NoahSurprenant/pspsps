@@ -78,9 +78,9 @@ describe("the camera on any screen", () => {
     expect(aimFor(3)).toBeCloseTo(1.6);
     const { view } = await haul();
     view.fit(2.16);
-    expect(view.camera.getTarget().y).toBeCloseTo(aimFor(2.16));
+    expect(view.aim).toBeCloseTo(aimFor(2.16));
     view.fit(1.5);
-    expect(view.camera.getTarget().y).toBeCloseTo(2.5);
+    expect(view.aim).toBe(2.5);
   });
 });
 
