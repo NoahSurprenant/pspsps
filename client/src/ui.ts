@@ -14,7 +14,7 @@ import type { DojoPanel } from "./dojoDialog";
 import { type KitchenMaker, pizzaPanel } from "./pizzaDialog";
 import type { PawFourPanel } from "./pawFourDialog";
 import type { CartBank } from "./cartRunSession";
-import { activityName } from "./roomActivities";
+import { activityLabel } from "./roomActivities";
 import { drawMap } from "./worldMap";
 import { exitsOf, type Exit } from "./overworld";
 import {
@@ -120,8 +120,12 @@ export class Overlay {
 
   constructor(private readonly root: HTMLElement) {}
 
+  /** The sign-in card, in front of the town with a cat sitting in it (a picture only: hidden from screen readers). */
   showSignIn(providers: string[], signIn: (provider: string) => void, guest: () => void, note?: Note): void {
+    const scene = el("div", { className: "sign-in-scene" });
+    scene.setAttribute("aria-hidden", "true");
     this.replace(
+      scene,
       panel(
         el("h1", { text: "pspsps" }),
         el("p", { text: "A town full of cats. Come hang out." }),
@@ -756,10 +760,11 @@ export class Overlay {
    * The player's own card, over the room (a tap on their own cat): their name with a small Rename control (`rename`,
    * which opens an inline text box with Save and Cancel), a picture of their cat as it looks now, what it wears, and
    * everything they have to wear, with Wear or Take off (a fur is changed, not taken off). `act` runs a button's change.
+   * `goHome`, set unless the player is already home, adds a "Go home" button under their cat's picture.
    */
   showOwnCard(
     name: string, shop: Shop, picture: CatPicture, act: (action: ShopAction, itemId: string) => void,
-    rename: OwnCardRename, playerId?: string,
+    rename: OwnCardRename, playerId?: string, goHome?: () => void,
   ): void {
     const wearing = wearingLine({
       hatName: shop.items.find((item) => item.id === shop.hat)?.name,
@@ -769,6 +774,7 @@ export class Overlay {
       openingHeading(name),
       rename.editing ? renameForm(name, rename) : renameButton(rename.start),
       portrait(picture),
+      ...(goHome ? [button("Go home", goHome)] : []),
       el("p", { className: "fur" }, swatchOf(shop.furColor), el("span", { text: `${shop.furColor} fur` })),
       el("p", { text: wearing ?? "Wearing nothing yet", className: "wearing" }),
       ...(hasBoughtToWear(shop)
@@ -1028,11 +1034,9 @@ function keyboardLinks(room: RoomSnapshot, throughDoor: (door: DoorView) => void
     button("Your cat", keys.yourCat),
     ...(keys.catalogue ? [button("Open the catalogue", keys.catalogue)] : []),
     nav,
-    ...(room.props ?? []).flatMap((prop, index, props) => {
-      const label = activityName(prop);
-      if (!label) return [];
-      const tree = prop.kind === "pear-tree" ? ` from tree ${props.slice(0, index + 1).filter(p => p.kind === prop.kind).length}` : "";
-      return [button(label + tree, () => keys.activity(prop))];
+    ...(room.props ?? []).flatMap((prop) => {
+      const label = activityLabel(prop, room.props ?? []);
+      return label ? [button(label, () => keys.activity(prop))] : [];
     }),
   );
 }

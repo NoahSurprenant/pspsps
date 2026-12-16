@@ -1261,11 +1261,7 @@ async function openFriends(refresh = false): Promise<void> {
         pick(() => load(() => connection.goToFriend(playerId), stay));
       },
       act: (action, playerId) => void changeFriendship(action, playerId),
-      goHome: () => {
-        overlay.closeDialog();
-        const stay = room;
-        pick(() => load(() => connection.goHome(), stay));
-      },
+      goHome,
       visitHome: (playerId) => {
         overlay.closeDialog();
         visitHome(playerId);
@@ -1469,7 +1465,14 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
   };
   overlay.showOwnCard(
     me?.displayName ?? "Your cat", shop, pictureOf(me?.displayName ?? "Your cat", outfit, nameOf(shop.hat), nameOf(shop.collar)),
-    act, rename, me?.id);
+    act, rename, me?.id, isOwnHome(room?.snapshot.home ?? undefined, me?.id) ? undefined : goHome);
+}
+
+/** Takes the cat home, from the friends list or its own card. */
+function goHome(): void {
+  overlay.closeDialog();
+  const stay = room;
+  pick(() => load(() => connection.goHome(), stay));
 }
 
 /** Buys, puts on or takes off an item, then shows the catalogue or card open as it is after, and says what happened. */

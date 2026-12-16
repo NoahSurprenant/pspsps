@@ -18,7 +18,7 @@ node scripts/cat-model.mjs "<Cube Pets>/Models/GLB format/animal-cat.glb" src/mo
 It drops the texture (the game paints flat colours: each cat's fur, `src/fur.ts`), rounds the cube of the body off
 into a soft block (the ears and the face carried with its surface), splits the model into one mesh per
 colour, named `<part>.<colour>` (`coat`, `accent`, `eyes`, `pupils`, `dark`), keeps Kenney's `idle` and `walk`
-clips, and adds `sit`, `sleep`, `wave` and `meow`. About 97 KB; it loads on the way into the first
+clips, and adds `sit`, `sleep`, `wave`, `meow` and `dance`. About 100 KB; it loads on the way into the first
 room, never on the sign-in screen or the world list.
 
 ## townSquareCoffee.json

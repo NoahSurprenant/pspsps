@@ -5,12 +5,13 @@ namespace Pspsps.Domain.Test;
 public sealed class EmotesTests
 {
     [Test]
-    public void All_AreTheFourEmotes() =>
-        Assert.That(Emotes.All, Is.EqualTo(new[] { "sit", "meow", "wave", "sleep" }));
+    public void All_AreTheFiveEmotes() =>
+        Assert.That(Emotes.All, Is.EqualTo(new[] { "sit", "meow", "wave", "sleep", "dance" }));
 
     [TestCase("sit", CatPose.Sitting)]
     [TestCase("sleep", CatPose.Sleeping)]
-    public void SitAndSleep_AreHeldPoses(string emote, CatPose pose)
+    [TestCase("dance", CatPose.Dancing)]
+    public void SitSleepAndDance_AreHeldPoses(string emote, CatPose pose)
     {
         Assert.That(Emotes.IsPose(emote), Is.True);
         Assert.That(Emotes.PoseOf(emote), Is.EqualTo(pose));
@@ -19,7 +20,7 @@ public sealed class EmotesTests
 
     [TestCase("meow")]
     [TestCase("wave")]
-    [TestCase("dance")]
+    [TestCase("jump")]
     public void OtherEmotes_AreNotPoses(string emote)
     {
         Assert.That(Emotes.IsPose(emote), Is.False);
@@ -31,9 +32,10 @@ public sealed class EmotesTests
 
     [TestCase("sit", true)]
     [TestCase("wave", true)]
+    [TestCase("dance", true)]
     [TestCase("Sit", false)]
     [TestCase("", false)]
     [TestCase(null, false)]
-    public void IsKnown_OnlyTheFourByTheirExactNames(string? emote, bool known) =>
+    public void IsKnown_OnlyTheFiveByTheirExactNames(string? emote, bool known) =>
         Assert.That(Emotes.IsKnown(emote), Is.EqualTo(known));
 }
