@@ -1,6 +1,5 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, holdDrawing, tapFloor, test } from "./game";
-import { reportTiming, startTiming } from "./doorTiming";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
 // published, a guest cat arrives in Town Square and walks to the seams between placed rooms, and the game's own page is
@@ -832,18 +831,4 @@ test("the speedboat at the Dock opens Tube Tow, which rides and jumps", async ({
   await dialog.locator(".cart-run-stage").screenshot({ path: "screenshots/tube.png" });
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
-});
-
-// Temporary: door timings in the open world and the rooms off it. It reads the world the first test published.
-test("door timings, open world", async ({ page }) => {
-  test.setTimeout(240_000);
-  await enterWorld(page, "Tabby");
-  await page.waitForTimeout(2000);
-  for (const name of ["Cat Café", "Book Room", "Cat Café", "Town Square", "Cat Café", "Town Square"]) {
-    await startTiming(page);
-    await page.getByRole("button", { name: new RegExp(`^(Through the door|Follow the path) to ${name}$`) }).focus();
-    await page.keyboard.press("Enter");
-    await expectRoom(page, name);
-    await reportTiming(page, `key to ${name}`);
-  }
 });

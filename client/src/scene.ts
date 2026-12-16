@@ -50,7 +50,6 @@ import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
 import type { BallView, CatView, ChunkView, DoorView, Emote, OutfitView, PropView, RoomSnapshot, TerraceView } from "./types";
 import { frameClock, frameLimiter } from "./frameLimit";
-import { timed } from "./doorTally";
 import { RecentRooms } from "./recentRooms";
 
 const movingKinds = new Set(["pitch-ball", "puck"]); // drawn apart from the decor, moved by the server
@@ -302,7 +301,6 @@ export class RoomScene {
 
   /** Replaces whatever room was showing. */
   show(room: RoomSnapshot): void {
-    performance.mark("show:start");
     for (const cat of this.cats.values()) {
       cat.arrival?.done(false);
     }
@@ -312,7 +310,6 @@ export class RoomScene {
     this.scene.dispose();
     paintings.room(room.roomId);
     shapes.room(room.roomId);
-    performance.mark("show:disposed");
     this.scene = new Scene(this.engine);
     this.groundPatches = 0;
     this.doorLabels.length = 0;
@@ -329,7 +326,6 @@ export class RoomScene {
           return undefined;
         }
         scene.onDisposeObservable.add(() => model.dispose());
-        performance.mark("show:model");
         return model;
       })
       .catch((error: unknown) => {
@@ -401,9 +397,8 @@ export class RoomScene {
     const distant = new Set<string>();
     const baseGround = world ? groundChunkOf(chunks, arrival) : arrival;
     for (const chunk of chunks) {
-      timed("chunk", () => this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined }));
+      this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
     }
-    performance.mark("show:chunks");
     this.walls = walls;
     this.activities = new RoomActivities();
     this.props = chunks.flatMap((chunk) => chunk.props);
@@ -415,7 +410,6 @@ export class RoomScene {
     this.ball = undefined;
     this.score = room.ball ?? undefined;
     this.drawDecor(true);
-    performance.mark("show:decor");
     if (room.ball) {
       this.moveBall(room.ball);
     }
@@ -512,9 +506,6 @@ export class RoomScene {
       this.place(cat);
     }
     aim();
-    performance.mark("show:end");
-    this.scene.onBeforeRenderObservable.addOnce(() => performance.mark("show:frameStart"));
-    this.scene.onAfterRenderObservable.addOnce(() => performance.mark("show:frame"));
   }
 
   private drawChunk(
@@ -553,7 +544,7 @@ export class RoomScene {
     // The floor's dark edge: a little larger and just below it. Not renderOutline, whose pass, from far off (a narrow
     // screen backs the camera away), covered whatever lay flat on the floor, the pond.
     this.drawEdge(chunk, chunk === drawn.marked);
-    timed("grounds", () => this.drawGrounds(chunk, look, world, drawn.baseGround));
+    this.drawGrounds(chunk, look, world, drawn.baseGround);
     // The back wall, outlined like the props (and with them), its front painted: a plane just in front of it (the
     // doorways stand in front of that).
     const wallStands = !openLandscape(chunk.roomId) && !cave(chunk.roomId) && !onAnotherRoom(world, chunk, cx, cz + depth / 2 + 0.15) && !chunk.paths?.some((path) => path.z > depth / 2);
@@ -571,14 +562,14 @@ export class RoomScene {
       walls.push({ shape: "box", width, height: wallHeight, depth: 0.3, at: [cx, wallHeight / 2, cz + depth / 2 + 0.15], colour: look.wallColour });
     }
     // The backdrop is another mesh, which a tap never tests: it does nothing there.
-    const scenery = timed("scenery", () => sceneryFor(world, chunk,
+    const scenery = sceneryFor(world, chunk,
       look.backdrop(plan, wallHeight).map((part) => ({ ...part, at: [part.at[0] + cx, part.at[1], part.at[2] + cz] as [number, number, number] })),
-      drawn.distant));
+      drawn.distant);
     const backdrop = buildKept(this.scene, "backdrop", scenery.filter((part) => !isCycling(part)));
     if (backdrop) {
       backdrop.isPickable = false;
     }
-    animations.push(...timed("liveParts", () => liveParts(this.scene, scenery, () => scoreShown(this.score))));
+    animations.push(...liveParts(this.scene, scenery, () => scoreShown(this.score)));
 
     // The pond: a flat disc of water just above the floor. Clicking it fishes, rather than walking into it.
     if (chunk.pond) {
@@ -605,7 +596,7 @@ export class RoomScene {
         doors.set(part, placed);
       }
     });
-    const animate = timed("wildlife", () => wildlife(this.scene, chunk, look.wildlife));
+    const animate = wildlife(this.scene, chunk, look.wildlife);
     if (animate) {
       animations.push(animate);
     }
@@ -722,10 +713,6 @@ export class RoomScene {
         try {
           shown.model = new Cat(scene, model, root, name, shown.outfit.fur);
           this.dressOnScreen(shown, shown.outfit);
-          if (cat.playerId === this.playerId) {
-            performance.mark("show:cat");
-            scene.onAfterRenderObservable.addOnce(() => performance.mark("show:catFrame"));
-          }
         } catch (error) {
           // That cat goes undrawn; its name and bubbles still show.
           console.error("A cat couldn't be drawn", error);
@@ -1435,8 +1422,7 @@ const shapes = new RecentRooms<VertexData | null>(4);
 
 /** buildParts, from the shape built for the same parts before if a recent room built it. */
 function buildKept(scene: Scene, name: string, parts: readonly Part[]): Mesh | undefined {
-  const key = timed("shapeKey", () => `${name}:${JSON.stringify(parts)}`);
-  const shape = shapes.get(key, () => timed(`build:${name}`, () => mergeParts(parts)) ?? null);
+  const shape = shapes.get(`${name}:${JSON.stringify(parts)}`, () => mergeParts(parts) ?? null);
   return meshOf(scene, name, shape ?? undefined);
 }
 
@@ -1447,18 +1433,13 @@ function buildKept(scene: Scene, name: string, parts: readonly Part[]): Mesh | u
  */
 function painted(scene: Scene, name: string, key: string, size: { width: number; height: number; scale: number },
   paint: (brush: Brush, scale: number) => void, repeat?: { u: number; v: number }): StandardMaterial {
-  return timed("painted", () => paintedNow(scene, name, key, size, paint, repeat));
-}
-
-function paintedNow(scene: Scene, name: string, key: string, size: { width: number; height: number; scale: number },
-  paint: (brush: Brush, scale: number) => void, repeat?: { u: number; v: number }): StandardMaterial {
   const canvas = paintings.get(`${key}@${size.width}x${size.height}`, () => {
     // Sides of powers of two (for WebGL1's mipmaps), painted stretched to fill them: the mesh shows it unstretched.
     const [width, height] = [powerOfTwo(size.width), powerOfTwo(size.height)];
     const made = scene.getEngine().createCanvas(width, height);
     const brush = made.getContext("2d") as unknown as Brush;
     brush.scale(width / size.width, height / size.height);
-    timed("paint", () => paint(brush, size.scale));
+    paint(brush, size.scale);
     return made;
   });
   // The texture draws from the kept canvas, and leaves it be when the room's scene is disposed.
@@ -1469,7 +1450,7 @@ function paintedNow(scene: Scene, name: string, key: string, size: { width: numb
     texture.uScale = repeat.u;
     texture.vScale = repeat.v;
   }
-  timed("upload", () => texture.update());
+  texture.update();
   const material = new StandardMaterial(name, scene);
   material.disableLighting = true;
   material.emissiveColor = Color3.White();

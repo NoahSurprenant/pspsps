@@ -13,7 +13,6 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { modelData } from "./meshes";
-import { timed } from "./doorTally";
 import type { PropView } from "./types";
 
 /** The dark ink every outline in a room is drawn in. */
@@ -142,7 +141,7 @@ function scaled(part: Part, by: number): Part {
  * A mesh that <moves> (the pitch's ball) is drawn wherever it is put; any other is drawn for good where it was built.
  */
 export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false, edge = outline } = {}): Mesh | undefined {
-  return meshOf(scene, name, timed(`build:${name}`, () => mergeParts(parts, edge)), moves);
+  return meshOf(scene, name, mergeParts(parts, edge), moves);
 }
 
 /** The shape buildParts makes of <parts>: their vertices, each outlined (unless it says otherwise), merged into one. */
@@ -157,7 +156,7 @@ export function mergeParts(parts: readonly Part[], edge = outline): VertexData |
     }
   }
   const [first, ...rest] = pieces;
-  return first && timed("merge", () => first.merge(rest, true));
+  return first?.merge(rest, true);
 }
 
 /**
