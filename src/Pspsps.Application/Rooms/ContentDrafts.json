@@ -42591,7 +42591,7 @@
               "x": 3.7,
               "z": 2.85
             },
-            "radius": 1.5,
+            "radius": 1.55,
             "facing": 0,
             "block": 1
           },
@@ -42631,7 +42631,7 @@
               "x": -5.6,
               "z": -0.7
             },
-            "radius": 1.35,
+            "radius": 1.4,
             "facing": -1.571,
             "block": 0.75
           },
@@ -42650,7 +42650,7 @@
               "x": -5.9,
               "z": -3.85
             },
-            "radius": 0.85,
+            "radius": 0.9,
             "facing": 0.2,
             "block": 0.55
           },
@@ -42660,7 +42660,7 @@
               "x": 5.9,
               "z": -3.9
             },
-            "radius": 0.7,
+            "radius": 0.75,
             "facing": 0,
             "block": 0.5
           },
@@ -42670,7 +42670,7 @@
               "x": 1.75,
               "z": 0.95
             },
-            "radius": 0.6,
+            "radius": 0.65,
             "facing": 0
           },
           {
@@ -44359,7 +44359,7 @@
               "x": 2.75,
               "z": -3.9
             },
-            "radius": 1,
+            "radius": 1.05,
             "facing": 1.571,
             "block": 0.55
           },
@@ -44369,7 +44369,7 @@
               "x": 2.6,
               "z": -0.4
             },
-            "radius": 0.55,
+            "radius": 0.6,
             "facing": 0,
             "block": 0.3
           },
@@ -44379,7 +44379,7 @@
               "x": -3.4,
               "z": -0.72
             },
-            "radius": 0.75,
+            "radius": 0.8,
             "facing": 0
           },
           {
@@ -44388,7 +44388,7 @@
               "x": -7.85,
               "z": -4.27
             },
-            "radius": 0.55,
+            "radius": 0.6,
             "facing": -1.571,
             "block": 0.3
           },
@@ -44398,7 +44398,7 @@
               "x": -7.85,
               "z": -2.8
             },
-            "radius": 0.55,
+            "radius": 0.6,
             "facing": -1.571,
             "block": 0.3
           },
@@ -44408,7 +44408,7 @@
               "x": -7.85,
               "z": -1.33
             },
-            "radius": 0.55,
+            "radius": 0.6,
             "facing": -1.571,
             "block": 0.3
           },
@@ -44418,7 +44418,7 @@
               "x": -4.9,
               "z": -2.8
             },
-            "radius": 0.8,
+            "radius": 0.85,
             "facing": 0.4
           },
           {
@@ -44436,7 +44436,7 @@
               "x": -8.1,
               "z": 2
             },
-            "radius": 0.85,
+            "radius": 0.9,
             "facing": -1.571,
             "block": 0.45
           },
@@ -44446,7 +44446,7 @@
               "x": 5.6,
               "z": -4.85
             },
-            "radius": 1.1,
+            "radius": 1.15,
             "facing": 0
           },
           {
@@ -44455,7 +44455,7 @@
               "x": 7.9,
               "z": -2.6
             },
-            "radius": 0.55,
+            "radius": 0.6,
             "facing": 0,
             "block": 0.3
           },
@@ -175827,7 +175827,7 @@
     },
     {
       "kind": "boiler-tank",
-      "size": 1.5,
+      "size": 1.55,
       "parts": [
         {
           "shape": "box",
@@ -176383,7 +176383,7 @@
     },
     {
       "kind": "boiler-pipes",
-      "size": 0.8,
+      "size": 0.85,
       "parts": [
         {
           "shape": "box",
@@ -176701,7 +176701,7 @@
     },
     {
       "kind": "boiler-cabinet",
-      "size": 0.75,
+      "size": 0.8,
       "parts": [
         {
           "shape": "box",
@@ -176936,7 +176936,7 @@
     },
     {
       "kind": "boiler-crates",
-      "size": 0.85,
+      "size": 0.9,
       "parts": [
         {
           "shape": "box",
@@ -177126,7 +177126,7 @@
     },
     {
       "kind": "boiler-workbench",
-      "size": 1.35,
+      "size": 1.4,
       "parts": [
         {
           "shape": "box",
@@ -177388,7 +177388,7 @@
     },
     {
       "kind": "boiler-cat-basket",
-      "size": 0.6,
+      "size": 0.65,
       "parts": [
         {
           "shape": "cylinder",
@@ -177488,7 +177488,7 @@
     },
     {
       "kind": "boiler-drums",
-      "size": 0.7,
+      "size": 0.75,
       "parts": [
         {
           "shape": "cylinder",
@@ -177603,7 +177603,7 @@
     },
     {
       "kind": "boiler-coal-bin",
-      "size": 0.75,
+      "size": 0.8,
       "parts": [
         {
           "shape": "cylinder",
@@ -177723,7 +177723,7 @@
     },
     {
       "kind": "pool-lifeguard-chair",
-      "size": 1,
+      "size": 1.05,
       "parts": [
         {
           "shape": "box",
@@ -178089,7 +178089,7 @@
     },
     {
       "kind": "pool-ring-stand",
-      "size": 0.55,
+      "size": 0.6,
       "parts": [
         {
           "shape": "cylinder",
@@ -178396,7 +178396,7 @@
     },
     {
       "kind": "pool-kickboards",
-      "size": 0.85,
+      "size": 0.9,
       "parts": [
         {
           "shape": "box",
@@ -178620,7 +178620,7 @@
     },
     {
       "kind": "pool-ladder",
-      "size": 0.75,
+      "size": 0.8,
       "parts": [
         {
           "shape": "box",
@@ -178754,7 +178754,7 @@
     },
     {
       "kind": "pool-start-block",
-      "size": 0.55,
+      "size": 0.6,
       "parts": [
         {
           "shape": "box",
@@ -178856,7 +178856,7 @@
     },
     {
       "kind": "pool-towel-bench",
-      "size": 1.1,
+      "size": 1.15,
       "parts": [
         {
           "shape": "box",
@@ -179028,7 +179028,7 @@
     },
     {
       "kind": "pool-float",
-      "size": 0.8,
+      "size": 0.85,
       "parts": [
         {
           "shape": "ball",
@@ -179111,7 +179111,7 @@
     },
     {
       "kind": "pool-rules-sign",
-      "size": 0.55,
+      "size": 0.6,
       "parts": [
         {
           "shape": "box",

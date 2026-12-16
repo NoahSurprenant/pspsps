@@ -63760,7 +63760,7 @@
   },
   {
     "kind": "boiler-tank",
-    "size": 1.5,
+    "size": 1.55,
     "parts": [
       {
         "shape": "box",
@@ -64316,7 +64316,7 @@
   },
   {
     "kind": "boiler-pipes",
-    "size": 0.8,
+    "size": 0.85,
     "parts": [
       {
         "shape": "box",
@@ -64634,7 +64634,7 @@
   },
   {
     "kind": "boiler-cabinet",
-    "size": 0.75,
+    "size": 0.8,
     "parts": [
       {
         "shape": "box",
@@ -64869,7 +64869,7 @@
   },
   {
     "kind": "boiler-crates",
-    "size": 0.85,
+    "size": 0.9,
     "parts": [
       {
         "shape": "box",
@@ -65059,7 +65059,7 @@
   },
   {
     "kind": "boiler-workbench",
-    "size": 1.35,
+    "size": 1.4,
     "parts": [
       {
         "shape": "box",
@@ -65321,7 +65321,7 @@
   },
   {
     "kind": "boiler-cat-basket",
-    "size": 0.6,
+    "size": 0.65,
     "parts": [
       {
         "shape": "cylinder",
@@ -65421,7 +65421,7 @@
   },
   {
     "kind": "boiler-drums",
-    "size": 0.7,
+    "size": 0.75,
     "parts": [
       {
         "shape": "cylinder",
@@ -65536,7 +65536,7 @@
   },
   {
     "kind": "boiler-coal-bin",
-    "size": 0.75,
+    "size": 0.8,
     "parts": [
       {
         "shape": "cylinder",
@@ -65656,7 +65656,7 @@
   },
   {
     "kind": "pool-lifeguard-chair",
-    "size": 1,
+    "size": 1.05,
     "parts": [
       {
         "shape": "box",
@@ -66022,7 +66022,7 @@
   },
   {
     "kind": "pool-ring-stand",
-    "size": 0.55,
+    "size": 0.6,
     "parts": [
       {
         "shape": "cylinder",
@@ -66329,7 +66329,7 @@
   },
   {
     "kind": "pool-kickboards",
-    "size": 0.85,
+    "size": 0.9,
     "parts": [
       {
         "shape": "box",
@@ -66553,7 +66553,7 @@
   },
   {
     "kind": "pool-ladder",
-    "size": 0.75,
+    "size": 0.8,
     "parts": [
       {
         "shape": "box",
@@ -66687,7 +66687,7 @@
   },
   {
     "kind": "pool-start-block",
-    "size": 0.55,
+    "size": 0.6,
     "parts": [
       {
         "shape": "box",
@@ -66789,7 +66789,7 @@
   },
   {
     "kind": "pool-towel-bench",
-    "size": 1.1,
+    "size": 1.15,
     "parts": [
       {
         "shape": "box",
@@ -66961,7 +66961,7 @@
   },
   {
     "kind": "pool-float",
-    "size": 0.8,
+    "size": 0.85,
     "parts": [
       {
         "shape": "ball",
@@ -67044,7 +67044,7 @@
   },
   {
     "kind": "pool-rules-sign",
-    "size": 0.55,
+    "size": 0.6,
     "parts": [
       {
         "shape": "box",
