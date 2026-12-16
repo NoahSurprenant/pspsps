@@ -1911,8 +1911,42 @@ button.danger {
   text-shadow: 0 2px 0 var(--ink);
 }
 
-/* A phone on its side: smaller cards, so the cats and the middle of the mat show over them. */
+/*
+ * A phone on its side: the Dojo's cards smaller, so the cats and the middle of the mat show over them; Mine Cart Run's
+ * arrows to the left and Jump to the right, clear of the cart; Pizza Rush's order on one line, over the counter's edge
+ * rather than the belt.
+ */
 @media (orientation: landscape) and (max-height: 32rem) {
+  .cart-run-pad:has(> .cart-run-key.left) {
+    right: 0.75rem;
+    left: 0.75rem;
+    transform: none;
+  }
+
+  .cart-run-pad > .cart-run-key.jump {
+    margin-left: auto;
+  }
+
+  .pizza-order {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.6rem;
+    align-items: baseline;
+    align-self: center;
+    min-width: 0;
+    margin: 0.3rem 0 0;
+    padding: 0.15rem 0.7rem;
+    font-size: 0.85rem;
+  }
+
+  .pizza-order ul {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
   .dojo-foot {
     gap: 0.2rem;
   }

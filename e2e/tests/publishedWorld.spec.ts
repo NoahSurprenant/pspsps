@@ -499,6 +499,22 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
   const screen = page.viewportSize()!;
   const box = await dialog.boundingBox();
   expect([box?.x, box?.y, box?.width, box?.height]).toEqual([0, 0, screen.width, screen.height]);
+  // On a phone held sideways the cart, in the middle at the bottom, is not under the keys: the arrows go to the left
+  // and Jump to the right, all on the screen.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForTimeout(400);
+  const keys = await dialog.locator(".cart-run-key").evaluateAll((all) => all.map((key) => {
+    const rect = key.getBoundingClientRect();
+    return { text: key.textContent ?? "", left: rect.left, right: rect.right };
+  }));
+  expect(keys).toHaveLength(5);
+  for (const key of keys) {
+    const clear = key.right <= 844 * 0.35 || key.left >= 844 * 0.65;
+    expect(clear && key.left >= 0 && key.right <= 844, `"${key.text}" clear of the cart`).toBe(true);
+  }
+  await dialog.locator(".cart-run-stage").screenshot({ path: "screenshots/cart-run-landscape.png" });
+  await page.setViewportSize(screen);
+  await page.waitForTimeout(400);
   // Sound can be turned off and on over the ride.
   await dialog.getByRole("button", { name: "Sound on" }).click();
   await dialog.getByRole("button", { name: "Sound off" }).click();
