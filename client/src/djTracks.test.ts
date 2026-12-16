@@ -9,7 +9,7 @@ const floor: Part[] = [0, 1, 2].flatMap((col) => [0, 1].flatMap((row): Part[] =>
   { shape: "box", width: 0.75, height: 0.012, depth: 0.95, at: [col * 1.6, 0.03, row * 1.8], colour: "#ff82e0", outlined: false, cycle: ["#ff82e0", "#82e0ff", "#ff7575"] },
 ]));
 const tile = (parts: readonly Part[], col: number, row: number, glow = false) =>
-  parts.filter((part) => part.at[0] === col * 1.6 && part.at[2] === row * 1.8)[glow ? 1 : 0];
+  parts.filter((part) => Math.abs(part.at[0] - col * 1.6) < 1e-9 && Math.abs(part.at[2] - row * 1.8) < 1e-9)[glow ? 1 : 0];
 const brightness = (colour: string) => [1, 3, 5].reduce((sum, at) => sum + Number.parseInt(colour.slice(at, at + 2), 16), 0);
 
 describe("the DJ booth's tracks", () => {
