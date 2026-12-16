@@ -1,6 +1,21 @@
 /** The camera's vertical field of view, in radians. */
 export const fieldOfView = 0.7;
 
+/** How tall a room's back wall stands, in metres. */
+export const wallHeight = 4;
+
+/** How much of a phone's height, held upright, a room alone (its floor and the wall behind it) starts out filling at most. */
+const portraitFill = 0.7;
+
+/** How much of a room's width a phone held upright starts out showing at least: across most of it (a shop's catalogue from its door). */
+const portraitWidth = 0.6;
+
+/**
+ * Where a room's front edge sits while its whole depth shows but not its whole width, as a share of the screen's height
+ * up from the bottom: just over the chat and emote bars, so no empty ground shows under the room.
+ */
+export const frontEdgeLift = 0.15;
+
 /** How far the camera tips from straight down, in radians. */
 export const cameraPitch = 0.95;
 
@@ -22,9 +37,26 @@ export function roomPitch(aspect: number): number {
   return cameraPitch - Math.min(0.22, Math.max(0, 0.8 - aspect));
 }
 
-/** Portrait touch screens start closer. The whole room is still one pinch away. */
-export function startingZoom(aspect: number, touch: boolean): number {
-  return touch && aspect < 0.8 ? 1.4 : 1;
+/**
+ * Portrait touch screens start closer. A room alone (<room>): as close as its floor and the wall behind it fill most of
+ * the screen's height, where the whole room is a thin strip, but still showing most of its width; the camera pans
+ * across with the cat. Between a phone held upright (an aspect of 0.6 or less) and a square screen it eases to the
+ * whole room. The open world, which has ground all round, a little closer. The whole room is still one pinch away.
+ */
+export function startingZoom(aspect: number, touch: boolean, room?: { width: number; depth: number }): number {
+  const upright = Math.min(1, Math.max(0, (0.8 - aspect) / 0.2));
+  if (!touch || upright === 0) {
+    return 1;
+  }
+  if (!room) {
+    return 1.4;
+  }
+  const pitch = roomPitch(aspect);
+  const tall = room.depth * Math.cos(pitch) + wallHeight * Math.sin(pitch);
+  const filling = tall / (2 * Math.tan(fieldOfView / 2) * portraitFill);
+  const showingWidth = (room.width * portraitWidth) / (2 * Math.tan(fieldOfView / 2) * aspect);
+  const fill = Math.max(1, cameraRadius(aspect, room.width, room.depth) / Math.max(filling, showingWidth));
+  return 1 + (fill - 1) * upright;
 }
 
 /** Keep the floor in front of the camera at the closest view, even in a deep room. */
@@ -32,7 +64,11 @@ export function zoomRadius(fitted: number, zoom: number): number {
   return Math.min(fitted, Math.max(9, fitted / zoom));
 }
 
-/** Aim at the cat until moving the camera farther would show more space outside the room. */
+/**
+ * Aim at the cat until moving the camera farther would show more space outside the room. While the room's whole depth
+ * shows, the camera keeps its front edge just over the bottom bars (frontEdgeLift), any space left over above the back
+ * wall rather than as empty ground under the room.
+ */
 export function cameraFocus(
   room: { width: number; depth: number },
   cat: { x: number; z: number } | undefined,
@@ -45,8 +81,16 @@ export function cameraFocus(
   }
   const halfView = radius * Math.tan(fieldOfView / 2);
   const limitX = Math.max(0, room.width / 2 - halfView * aspect);
-  const limitZ = Math.max(0, room.depth / 2 - halfView / Math.cos(roomPitch(aspect)));
-  return { x: Math.max(-limitX, Math.min(cat.x, limitX)), z: Math.max(-limitZ, Math.min(cat.z, limitZ)) };
+  const pitch = roomPitch(aspect);
+  const limitZ = Math.max(0, room.depth / 2 - halfView / Math.cos(pitch));
+  const x = Math.max(-limitX, Math.min(cat.x, limitX));
+  if (limitZ > 0) {
+    return { x, z: Math.max(-limitZ, Math.min(cat.z, limitZ)) };
+  }
+  // The floor this far in front of the aim is drawn the lift up from the screen's bottom: the front edge goes there.
+  const below = Math.tan(fieldOfView / 2) * (1 - 2 * frontEdgeLift);
+  const front = (below * radius) / (Math.cos(pitch) + below * Math.sin(pitch));
+  return { x, z: Math.max(0, front - room.depth / 2) };
 }
 
 /** How much floor the open world's camera fits at its furthest zoom, in metres: about one room, so a cat is as big on screen as in a room of its own. */
