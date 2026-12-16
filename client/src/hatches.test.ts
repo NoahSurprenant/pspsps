@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HatchOpening, hatchParts, openOnFocus, partsFrom, swingTowards } from "./hatches";
+import { HatchOpening, hatchParts, openOnFocus, partsFrom, swingTowards, watchHover } from "./hatches";
 import type { Part } from "./props";
 
 const hole: Part = { shape: "box", width: 1, height: 0.02, depth: 0.8, at: [0, 0.01, 0], colour: "#000000" };
@@ -86,5 +86,51 @@ describe("hatchParts", () => {
 describe("partsFrom", () => {
   it("moves parts to be measured from another middle", () => {
     expect(partsFrom([cone], { x: -0.6, z: 0.45 })[0]?.at).toEqual([0.6, 0.6, -0.95]);
+  });
+});
+
+describe("watchHover", () => {
+  const pointer = (type: string, pointerType: string): Event => Object.assign(new Event(type), { pointerType });
+
+  it("opens the hatch a mouse is over, and shuts it when the pointer leaves the canvas, goes out or is cancelled", () => {
+    const opening = new HatchOpening();
+    const canvas = new EventTarget();
+    let over: string | undefined = "down";
+    watchHover(canvas, () => over, opening);
+
+    canvas.dispatchEvent(pointer("pointermove", "mouse"));
+    expect(opening.isOpen("down")).toBe(true);
+    for (const type of ["pointerleave", "pointerout", "pointercancel"]) {
+      canvas.dispatchEvent(pointer("pointermove", "mouse"));
+      canvas.dispatchEvent(pointer(type, "mouse"));
+      expect(opening.isOpen("down"), type).toBe(false);
+    }
+    canvas.dispatchEvent(pointer("pointermove", "mouse"));
+    over = undefined;
+    canvas.dispatchEvent(pointer("pointermove", "mouse"));
+    expect(opening.isOpen("down")).toBe(false);
+  });
+
+  it("never leaves a hatch open after a finger: a pan or pinch over the manhole doesn't open it, and its end shuts it", () => {
+    const opening = new HatchOpening();
+    const canvas = new EventTarget();
+    watchHover(canvas, () => "down", opening);
+
+    canvas.dispatchEvent(pointer("pointermove", "touch"));
+    expect(opening.isOpen("down")).toBe(false);
+    canvas.dispatchEvent(pointer("pointermove", "mouse"));
+    canvas.dispatchEvent(pointer("pointerup", "touch"));
+    expect(opening.isOpen("down")).toBe(false);
+  });
+
+  it("stops watching when told", () => {
+    const opening = new HatchOpening();
+    const canvas = new EventTarget();
+    const stop = watchHover(canvas, () => "down", opening);
+
+    stop();
+    canvas.dispatchEvent(pointer("pointermove", "mouse"));
+
+    expect(opening.isOpen("down")).toBe(false);
   });
 });

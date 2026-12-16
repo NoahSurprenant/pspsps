@@ -12,6 +12,15 @@ describe("doorAt", () => {
     expect(doorAt([cafe], 0, 4)).toBeUndefined();
     expect(doorAt([], 7, 7)).toBeUndefined();
   });
+
+  it("never walks a cat into a hatch: stepping onto a manhole, or a tap on the paving beside it, only walks", () => {
+    const manhole: DoorView = { id: "underground-pool", x: -9.2, z: 5.4, radius: 0.8, toRoomId: "underground-pool", toRoomName: "Underground Pool", hatch: "plaza-manhole" };
+
+    // A keyboard step that lands on it, and a tap on the floor beside it: neither is a door to go through.
+    expect(doorAt([manhole, cafe], -9.2, 5.4)).toBeUndefined();
+    expect(doorAt([manhole, cafe], -8.7, 5.6)).toBeUndefined();
+    expect(doorAt([manhole, cafe], 7, 7)).toBe(cafe);
+  });
 });
 
 describe("caves", () => {

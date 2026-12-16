@@ -135,6 +135,9 @@ public sealed class UndergroundRoomsTests
             Assert.That(hatch.Spot.X, Is.LessThan(stage.Spot.X), "left of the stage");
             Assert.That(hatch.Spot.DistanceTo(stage.Spot), Is.LessThan(stage.Radius + 1.6), "beside it");
             Assert.That(club.Props.Count(prop => prop.Kind == PropKinds.ClubSpeaker), Is.EqualTo(1), "the other big speaker stays a speaker");
+            Assert.That(RoomFloor.Walks(club, hatch.Spot), Is.False, "cats walk round the speaker, as round the speaker it was");
+            Assert.That(hatch.InReach(RoomFloor.StandSpot(club, hatch)), Is.True, "a cat sent down it stands beside it, close enough");
+            Assert.That(RoomFloor.Walks(club, RoomFloor.StandSpot(club, hatch)), Is.True);
             Assert.That(club.Doors.Where(door => door.Hatch is null).Select(door => door.ToRoom), Is.EqualTo(new[] { "town-square" }), "no new door on a wall");
             Assert.That(Content.PropDesignList.Single(d => d.Kind == PropKinds.ClubSpeakerHatch).Growth?.Single().Until, Is.EqualTo(1), "a lid that swings open");
         });

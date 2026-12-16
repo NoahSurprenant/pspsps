@@ -46,6 +46,35 @@ export function openOnFocus(button: EventTarget, doorId: string, opening = hatch
   button.addEventListener("blur", () => opening.focus(undefined));
 }
 
+/**
+ * Opens the hatch a mouse or pen is over on <canvas> (<pick> says which, given where on it in CSS pixels: undefined, none), and shuts it again once the
+ * pointer leaves the canvas, goes out of it or is cancelled. A finger has no hover: a pan or pinch over a hatch never
+ * opens it, and lifting the finger shuts any left open. Returns what stops the watching.
+ */
+export function watchHover(canvas: EventTarget, pick: (x: number, y: number) => string | undefined, opening = hatchOpening): () => void {
+  const moved = (event: Event): void => {
+    const { offsetX = 0, offsetY = 0 } = event as Partial<PointerEvent>;
+    opening.point(isTouch(event) ? undefined : pick(offsetX, offsetY));
+  };
+  const gone = (): void => opening.point(undefined);
+  const lifted = (event: Event): void => {
+    if (isTouch(event)) gone();
+  };
+  const ends = ["pointerleave", "pointerout", "pointercancel"];
+  canvas.addEventListener("pointermove", moved);
+  canvas.addEventListener("pointerup", lifted);
+  for (const type of ends) canvas.addEventListener(type, gone);
+  return () => {
+    canvas.removeEventListener("pointermove", moved);
+    canvas.removeEventListener("pointerup", lifted);
+    for (const type of ends) canvas.removeEventListener(type, gone);
+  };
+}
+
+function isTouch(event: Event): boolean {
+  return (event as Partial<PointerEvent>).pointerType === "touch";
+}
+
 /** How open a lid is (0 shut, 1 open) after <seconds> more of swinging towards <open>. */
 export function swingTowards(openness: number, open: boolean, seconds: number): number {
   const step = Math.max(0, seconds) / swingTime;

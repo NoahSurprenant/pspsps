@@ -44,7 +44,7 @@ import { hitboxes, Outlines, roomShapes } from "./debugShapes";
 import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
 import { besideProp, buildParts, designOf, ink, propAt, propParts, type Part } from "./props";
-import { hatchOpening, hatchParts, hatchSwing, partsFrom, swingTowards } from "./hatches";
+import { hatchOpening, hatchParts, hatchSwing, partsFrom, swingTowards, watchHover } from "./hatches";
 import { CatLook } from "./look";
 import { followBall, onFloor, slide, type Ball } from "./iceWalk";
 import { scoreShown } from "./pitch";
@@ -129,6 +129,8 @@ export class RoomScene {
   // The doors drawn as hatches (hatches.ts): the hinge each lid swings on, how open it is, and the name shown once it is.
   private readonly hatches: { door: DoorView; hinge: TransformNode | undefined; openness: number; label: TextBlock }[] = [];
   private readonly hatchMeshes = new Map<AbstractMesh, string>();
+  // Stops the last room's watch of the pointer over its hatches.
+  private stopHover: (() => void) | undefined;
   private roomEntered: ((chunk: ChunkView) => void) | undefined;
   private decor: Mesh | undefined;
   // The props' parts that step through colours (a fountain's water), drawn apart from the decor, and how long the room
@@ -295,6 +297,8 @@ export class RoomScene {
     this.doorLabels.length = 0;
     this.hatches.length = 0;
     this.hatchMeshes.clear();
+    this.stopHover?.();
+    this.stopHover = undefined;
     hatchOpening.reset();
     this.gui = AdvancedDynamicTexture.CreateFullscreenUI("ui", true, this.scene);
     // Its names and bubbles take no focus: left on, it took Tab for itself whenever the canvas had the focus (after a tap
@@ -458,12 +462,13 @@ export class RoomScene {
         }
       }, straight, finger ? this.catNear(x, y) : undefined);
     };
-    // A hatch swings open while the pointer is over it.
-    if (this.hatches.length > 0) {
-      this.scene.onPointerMove = () => {
-        const over = this.scene.pick(this.scene.pointerX, this.scene.pointerY, (mesh) => this.hatchMeshes.has(mesh));
-        hatchOpening.point(over?.pickedMesh ? this.hatchMeshes.get(over.pickedMesh) : undefined);
-      };
+    // A hatch swings open while a mouse is over it, and shuts once it leaves (watchHover).
+    const canvas = this.engine.getRenderingCanvas();
+    if (this.hatches.length > 0 && canvas) {
+      this.stopHover = watchHover(canvas, (x, y) => {
+        const over = scene.pick(x, y, (mesh) => this.hatchMeshes.has(mesh));
+        return over?.pickedMesh ? this.hatchMeshes.get(over.pickedMesh) : undefined;
+      });
     }
     this.scene.onPointerDown = (event) => {
       // The left button walks round what is in the way; the right walks straight, and stops at it.
@@ -1217,7 +1222,8 @@ export class RoomScene {
       const width = door.length * labelCharWidth;
       const x = (at.x * canvasWidth) / pageWidth;
       const shift = canvasWidth > 0 ? keepOnScreen(x, width, canvasWidth) : 0;
-      return { door, shift, name: { x: x + shift, y: (at.y * canvasWidth) / pageWidth, width } };
+      // A shut hatch's hidden name takes no room.
+      return { door, shift, name: { x: x + shift, y: (at.y * canvasWidth) / pageWidth, width, hidden: !door.label.isVisible } };
     });
     const levels = stackLevels(kept.map(({ name }) => name));
     kept.forEach(({ door, shift }, index) => {
@@ -1356,10 +1362,10 @@ export function keepOnScreen(x: number, width: number, canvasWidth: number): num
 }
 
 /** How many lines up each name must sit to clear the names already placed to its left: names are centred on (x, y) and as wide as <width>. */
-export function stackLevels(names: { x: number; y: number; width: number }[]): number[] {
+export function stackLevels(names: { x: number; y: number; width: number; hidden?: boolean }[]): number[] {
   const levelOf = new Map<{ x: number; y: number; width: number }, number>();
   const placed: { x: number; y: number; width: number }[] = [];
-  for (const name of [...names].sort((a, b) => a.x - b.x)) {
+  for (const name of names.filter((n) => !n.hidden).sort((a, b) => a.x - b.x)) {
     let level = 0;
     while (placed.some((other) => levelOf.get(other) === level
       && Math.abs(other.x - name.x) < (other.width + name.width) / 2 && Math.abs(other.y - name.y) < labelLineHeight)) {

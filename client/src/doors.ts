@@ -1,8 +1,11 @@
 import type { DoorView } from "./types";
 
-/** The door a spot on the floor is on, if any: walking there goes through it. */
+/**
+ * The door a spot on the floor is on, if any: walking there goes through it. Never a hatch (a manhole out in the paving,
+ * a speaker over a ladder): a cat only goes down one it was sent through, by a click on it or its keyboard button.
+ */
 export function doorAt(doors: readonly DoorView[], x: number, z: number): DoorView | undefined {
-  return doors.find((door) => Math.hypot(x - door.x, z - door.z) <= door.radius);
+  return doors.find((door) => !door.hatch && Math.hypot(x - door.x, z - door.z) <= door.radius);
 }
 
 /**

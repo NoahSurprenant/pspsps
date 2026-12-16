@@ -82,4 +82,50 @@ public sealed class DoorHatchTests
 
         Assert.That(PropPlacement.Problems(hall), Does.Contain("hall: the bench at (-4.8, 2.2) is on the door down"));
     }
+
+    // A square of floor taken away round (-4.8, 1.4), where the speaker over the hatch stands: cats walk round it, not into it.
+    private static readonly IReadOnlyList<Position> UnderTheSpeaker =
+        [new(-5.3, 0.9), new(-4.3, 0.9), new(-4.3, 1.9), new(-5.3, 1.9)];
+
+    [Test]
+    public void AHatchUnderSomethingCatsCannotWalkInto_IsStoodBeside_WithinReach_AndTheRoomIsSound()
+    {
+        var hall = Hall(new DoorLayout("down", RoomEdge.North, -4.8, "cellar", "up") { Inset = 4.1, Hatch = Speaker }) with
+        {
+            Blocked = [UnderTheSpeaker],
+        };
+        var door = hall.GetDoor("down");
+
+        var stand = RoomFloor.StandSpot(hall, door);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Walks(hall, door.Spot), Is.False, "a cat can't walk into the speaker");
+            Assert.That(RoomFloor.Walks(hall, stand), Is.True);
+            Assert.That(door.InReach(stand), Is.True, "close enough to go down from");
+            Assert.That(RoomFloor.Problems(hall), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void AHatchOnOpenFloor_IsStoodOn()
+    {
+        var hall = Hall(new DoorLayout("down", RoomEdge.North, -4.8, "cellar", "up") { Inset = 4.1, Hatch = Speaker }) with
+        {
+            Blocked = [[new(6, -5), new(7, -5), new(7, -4)]],
+        };
+
+        Assert.That(RoomFloor.StandSpot(hall, hall.GetDoor("down")), Is.EqualTo(hall.GetDoor("down").Spot));
+    }
+
+    [Test]
+    public void AnOrdinaryDoorUnderSomethingCatsCannotWalkInto_IsStillAProblem()
+    {
+        var hall = Hall(new DoorLayout("down", RoomEdge.North, -4.8, "cellar", "up") { Inset = 4.1 }) with
+        {
+            Blocked = [UnderTheSpeaker],
+        };
+
+        Assert.That(RoomFloor.Problems(hall), Does.Contain("hall: the door down is not on ground a cat can walk on."));
+    }
 }
