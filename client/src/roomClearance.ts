@@ -11,19 +11,20 @@ const gap = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 interface Stop { label: string; spot: Spot; clear: number; on: string }
 
-/** Where a door really stands on the floor: one metre in from its edge (the canvas draws it on the edge). */
-export function doorFloorSpot(layout: Pick<CanvasLayout, "width" | "depth">, door: Pick<CanvasDoor, "edge" | "offset">): Spot {
+/** Where a door really stands on the floor: one metre in from its edge, or a hatch's inset (the canvas draws it on the edge). */
+export function doorFloorSpot(layout: Pick<CanvasLayout, "width" | "depth">, door: Pick<CanvasDoor, "edge" | "offset" | "inset">): Spot {
   const edge = doorSpot(layout, door);
+  const inset = door.inset ?? DOOR_INSET;
   switch (door.edge) {
-    case "North": return { x: edge.x, z: edge.z - DOOR_INSET };
-    case "South": return { x: edge.x, z: edge.z + DOOR_INSET };
-    case "East": return { x: edge.x - DOOR_INSET, z: edge.z };
-    default: return { x: edge.x + DOOR_INSET, z: edge.z };
+    case "North": return { x: edge.x, z: edge.z - inset };
+    case "South": return { x: edge.x, z: edge.z + inset };
+    case "East": return { x: edge.x - inset, z: edge.z };
+    default: return { x: edge.x + inset, z: edge.z };
   }
 }
 
 /** Where a cat lands when it comes in by a door: a step further in than the door stands. */
-export function arrival(layout: Pick<CanvasLayout, "width" | "depth">, door: Pick<CanvasDoor, "edge" | "offset">): Spot {
+export function arrival(layout: Pick<CanvasLayout, "width" | "depth">, door: Pick<CanvasDoor, "edge" | "offset" | "inset">): Spot {
   const spot = doorFloorSpot(layout, door);
   const inward = DOOR_RADIUS + STEP_IN;
   switch (door.edge) {

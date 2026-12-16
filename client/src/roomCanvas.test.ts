@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { History, addProp, backDoor, newDoor, setPond, setProp, doorAtEdge, doorSpot, fromPixel, isLayout, moveTo, newRoomTemplate, pick, removePicked, toPixel } from "./roomCanvas";
-import { propProblems, propsInTheWay } from "./roomClearance";
+import { arrival, doorFloorSpot, propProblems, propsInTheWay } from "./roomClearance";
 
 const room = {
   ...newRoomTemplate("Loft"),
@@ -136,6 +136,13 @@ describe("prop clearance, as the server judges it", () => {
     expect(propProblems(layout, 1)).toContain("is partly off the floor");
     expect(propProblems(layout, 2)).toContain("overlaps the pot");
     expect(propsInTheWay(layout)).toEqual([0, 1, 2, 3]);
+  });
+
+  it("puts a hatch as far in from its edge as its inset says, and the way in by it a step further", () => {
+    const hatch = { id: "down", edge: "North" as const, offset: -4.8, toRoom: "cellar", toDoor: "up", inset: 4.1 };
+
+    expect(doorFloorSpot({ width: 16, depth: 11 }, hatch)).toEqual({ x: -4.8, z: expect.closeTo(1.4, 9) });
+    expect(arrival({ width: 16, depth: 11 }, hatch).z).toBeCloseTo(1.4 - 1.55, 9);
   });
 
   it("keeps clear of a door, the way in by it, the pond and the walk between", () => {

@@ -13,6 +13,9 @@ public sealed record Door(string Id, Position Spot, double Radius, string ToRoom
     /// <summary>The floor edge this exit leads through, when the room is on the world map.</summary>
     public RoomEdge? Edge { get; init; }
 
+    /// <summary>What the door is drawn as when it is a hatch in the floor or a ladder (<see cref="DoorHatch"/>); null for a doorway or a path.</summary>
+    public DoorHatch? Hatch { get; init; }
+
     /// <summary>Whether a cat standing at <paramref name="cat"/> is on the door, and can go through it.</summary>
     public bool InReach(Position cat) => cat.DistanceTo(Spot) <= Radius;
 
@@ -50,3 +53,9 @@ public sealed record Door(string Id, Position Spot, double Radius, string ToRoom
         }
     }
 }
+
+/// <summary>
+/// A door drawn as a prop of its own instead of a doorway or a path: a hatch in the floor, a manhole cover, a ladder. Its
+/// design's parts drawn only at stage 0 (growth until stage 1) are its lid, which swings open when the door is pointed at.
+/// </summary>
+public sealed record DoorHatch(string Kind, double Facing = 0);

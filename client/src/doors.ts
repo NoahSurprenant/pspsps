@@ -1,8 +1,11 @@
 import type { DoorView } from "./types";
 
-/** The door a spot on the floor is on, if any: walking there goes through it. */
+/**
+ * The door a spot on the floor is on, if any: walking there goes through it. Never a hatch (a manhole out in the paving,
+ * a speaker over a ladder): a cat only goes down one it was sent through, by a click on it or its keyboard button.
+ */
 export function doorAt(doors: readonly DoorView[], x: number, z: number): DoorView | undefined {
-  return doors.find((door) => Math.hypot(x - door.x, z - door.z) <= door.radius);
+  return doors.find((door) => !door.hatch && Math.hypot(x - door.x, z - door.z) <= door.radius);
 }
 
 /**
@@ -59,10 +62,17 @@ export function cave(roomId: string): boolean {
   return caveRooms.has(roomId);
 }
 
-/** Whether <door> has a doorway in the back wall of a room <depth> deep (the wall is at +depth / 2). */
-export function hasDoorway(door: Pick<DoorView, "z" | "edge">, depth: number, roomId = ""): boolean {
-  if (openLandscape(roomId)) return false;
+/** Whether <door> has a doorway in the back wall of a room <depth> deep (the wall is at +depth / 2); a hatch has none. */
+export function hasDoorway(door: Pick<DoorView, "z" | "edge" | "hatch">, depth: number, roomId = ""): boolean {
+  if (openLandscape(roomId) || door.hatch) return false;
   return door.edge ? door.edge === "north" : depth / 2 - door.z <= doorwayReach;
+}
+
+/** How the keyboard's button for a door says it goes: through a doorway, up or down a hatch, on through a cave's opening, or along a path. */
+export function exitAction(door: Pick<DoorView, "z" | "edge" | "hatch">, depth: number, roomId = ""): string {
+  if (door.hatch) return "Climb to";
+  if (hasDoorway(door, depth, roomId)) return "Through the door to";
+  return cave(roomId) ? "Through the cave to" : "Follow the path to";
 }
 
 /** The edge an outdoor path exits through, continuing straight past its walkable entrance. */
