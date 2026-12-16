@@ -1,9 +1,12 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import { loadCatModel } from "./cat";
-import { computerOutfit, DojoScene } from "./dojoScene";
+import { computerOutfit, DojoScene, hallParts, sideColours } from "./dojoScene";
 import { type DojoCalls, DojoSession } from "./dojoSession";
+import { extentOf } from "./gameSet";
+import { type Part, setPropDesigns } from "./props";
 import { modelBytes } from "./testCatModel";
 import type { CardView, DojoScreen, DuelView } from "./types";
 
@@ -25,7 +28,7 @@ async function hall() {
     next = view;
     await session.news();
   };
-  return { picture: new DojoScene(scene, model, "me", () => ({ fur: "Orange", hat: null, collar: null })), session, show };
+  return { scene, picture: new DojoScene(scene, model, "me", () => ({ fur: "Orange", hat: null, collar: null })), session, show };
 }
 
 describe("the Dojo's own cats", () => {
@@ -84,5 +87,46 @@ describe("the duel in 3D", () => {
     await show(duel({ state: "over", result: -1 }));
     picture.update(session);
     expect([picture.catAnimation("me"), picture.catAnimation("them")]).toEqual(["sleep", "wave"]);
+  });
+});
+
+describe("the Dojo's hall round the mat", () => {
+  it("is built as one mesh, with the Dojo's gate, statues, lanterns, dummies, bonsai and incense when the rooms' designs are loaded", async () => {
+    const kinds = ["dojo-new-gate", "dojo-new-statue", "dojo-new-lantern", "dojo-new-dummy", "dojo-new-bonsai", "dojo-new-incense"];
+    setPropDesigns(kinds.map((kind) => ({ kind, size: 1, parts: [{ shape: "box", width: 1, height: 1, depth: 1, at: [0, 0.5, 0], colour: "#7a5a44" }] })));
+    const furnished = hallParts().length;
+    setPropDesigns([]);
+    expect(furnished - hallParts().length).toBeGreaterThanOrEqual(kinds.length);
+    const { scene } = await hall();
+    expect(scene.getMeshByName("dojo-hall")).not.toBeNull();
+  });
+
+  // Two players' cats dressed alike looked the same: nothing said which was which.
+  it("gives each side of the mat its own colour, a cushion under each cat and a banner behind it", () => {
+    expect(sideColours.me).not.toBe(sideColours.them);
+    const near = (part: Part, x: number) => Math.abs(part.at[0] - x) < 1.5;
+    for (const [x, colour] of [[-5.8, sideColours.me], [5.8, sideColours.them]] as const) {
+      const ofSide = hallParts().filter((part) => part.colour === colour && near(part, x));
+      const low = ofSide.filter((part) => extentOf([part]).maxY < 0.6);
+      const high = ofSide.filter((part) => extentOf([part]).minY > 2);
+      expect([low.length > 0, high.length > 0]).toEqual([true, true]);
+    }
+  });
+
+  it("puts nothing of the hall between the camera and the middle of the mat", () => {
+    const inFront = hallParts().filter((part) => {
+      const reach = extentOf([part]);
+      return reach.maxY > 0.5 && reach.minX < 2.6 && reach.maxX > -2.6 && reach.minZ < 1;
+    });
+    expect(inFront).toEqual([]);
+  });
+
+  it("shows the middle of the mat in the upper part of the picture, clear of the hand of cards along the bottom", async () => {
+    const { scene, picture } = await hall();
+    scene.render();
+    const width = 1000;
+    const height = width / scene.getEngine().getAspectRatio(picture.camera);
+    const at = Vector3.Project(new Vector3(0, 0.45, 0), Matrix.IdentityReadOnly, scene.getTransformMatrix(), picture.camera.viewport.toGlobal(width, height));
+    expect(at.y / height).toBeLessThan(0.62);
   });
 });

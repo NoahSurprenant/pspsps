@@ -33,7 +33,7 @@ export function pawFourPanel(
 
   const column = (event: PointerEvent) => {
     const box = stage.getBoundingClientRect();
-    return box.width > 0 ? columnAt((event.clientX - box.left) / box.width) : undefined;
+    return box.width > 0 && box.height > 0 ? columnAt((event.clientX - box.left) / box.width, box.width / box.height) : undefined;
   };
   stage.addEventListener("pointermove", (event) => {
     const over = column(event);

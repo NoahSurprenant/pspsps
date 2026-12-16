@@ -39,7 +39,8 @@ import { lookOf } from "./looks";
 import {
   floorPixelsPerMetre, paintTurf, powerOfTwo, seeded, streetTile, textureSize, wallPixelsPerMetre, type Brush, type Floorplan,
 } from "./paint";
-import { activityName, RoomActivities } from "./roomActivities";
+import { activityName, MushroomPicks, patchSpot, RoomActivities } from "./roomActivities";
+import { trackParts } from "./djTracks";
 import { hitboxes, Outlines, roomShapes } from "./debugShapes";
 import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
@@ -48,7 +49,7 @@ import { CatLook } from "./look";
 import { followBall, onFloor, slide, type Ball } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
-import type { BallView, CatView, ChunkView, DoorView, Emote, OutfitView, PropView, RoomSnapshot, TerraceView } from "./types";
+import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, OutfitView, PropView, RoomSnapshot, TerraceView } from "./types";
 import { frameClock, frameLimiter } from "./frameLimit";
 
 const movingKinds = new Set(["pitch-ball", "puck"]); // drawn apart from the decor, moved by the server
@@ -132,6 +133,12 @@ export class RoomScene {
   private decorLights: Cycling | undefined;
   private decorSeconds = 0;
   private activities = new RoomActivities();
+  // The mushroom patches the player picked (kept from room to room), and the timer that draws them again as they grow.
+  private readonly mushrooms = new MushroomPicks();
+  private regrowth: ReturnType<typeof setTimeout> | undefined;
+  // The track the room's DJ booth plays, and each room's dance-floor lights, built again in its colours when it changes.
+  private track: string | null = null;
+  private floorLights: { parts: Part[]; lights: Cycling | undefined }[] = [];
   private activityClicked: (prop: PropView) => void = () => {};
   private props: PropView[] = [];
   private outlines: Outlines | undefined;
@@ -254,6 +261,52 @@ export class RoomScene {
     return this.besideAt(prop.x, prop.z) ?? besideProp(this.props, room, prop.x, prop.z);
   }
 
+  /** The room's DJ booth plays <track> now: the dance floor lights up in its colours and pattern. */
+  playTrack(track: string): void {
+    if (track === this.track) return;
+    this.track = track;
+    for (const floor of this.floorLights) {
+      floor.lights?.dispose();
+      floor.lights = cycling(this.scene, "lights", trackParts(floor.parts, track));
+    }
+  }
+
+  /** The track the room's DJ booth plays now, if it has one. */
+  get playing(): string | null {
+    return this.track;
+  }
+
+  /** The server's answer to a pick: the patch it names (its room, its spot there) is picked, and grows back in its time. */
+  picked(pick: ForageView): void {
+    const spot = patchSpot(pick, this.chunks ?? []);
+    if (!spot) return;
+    this.mushrooms.picked(spot, pick.growsBackIn, Date.now(), pick.growBack);
+    this.drawDecor();
+    this.growBack();
+  }
+
+  /** Every patch the player picked (anywhere) that is growing back, as the server says: drawn so, in place of the rest. */
+  showPicks(picks: readonly ForageView[]): void {
+    const rooms = this.chunks ?? [];
+    this.mushrooms.replace(picks.flatMap((pick) => {
+      const spot = patchSpot(pick, rooms);
+      return spot ? [{ spot, growsBackIn: pick.growsBackIn, growBack: pick.growBack }] : [];
+    }), Date.now());
+    this.drawDecor();
+    this.growBack();
+  }
+
+  // Draws the picked patches again each time one of them changes as it grows back.
+  private growBack(): void {
+    clearTimeout(this.regrowth);
+    const wait = this.mushrooms.nextChange(Date.now());
+    if (wait === undefined) return;
+    this.regrowth = setTimeout(() => {
+      this.drawDecor();
+      this.growBack();
+    }, wait + 50);
+  }
+
   tend(prop: PropView): string {
     const before = this.activities.stage(prop);
     const message = this.activities.tend(prop, this.props.filter(p => p.kind === "pear-tree").length);
@@ -289,6 +342,8 @@ export class RoomScene {
     this.scene = new Scene(this.engine);
     this.groundPatches = 0;
     this.doorLabels.length = 0;
+    this.track = room.track ?? null;
+    this.floorLights = [];
     this.gui = AdvancedDynamicTexture.CreateFullscreenUI("ui", true, this.scene);
     // Its names and bubbles take no focus: left on, it took Tab for itself whenever the canvas had the focus (after a tap
     // on the room), and the keyboard could no longer reach the page's buttons.
@@ -386,6 +441,7 @@ export class RoomScene {
     this.ball = undefined;
     this.score = room.ball ?? undefined;
     this.drawDecor();
+    this.growBack();
     if (room.ball) {
       this.moveBall(room.ball);
     }
@@ -545,7 +601,10 @@ export class RoomScene {
     if (backdrop) {
       backdrop.isPickable = false;
     }
-    animations.push(...liveParts(this.scene, scenery, () => scoreShown(this.score)));
+    const dance: { parts: Part[]; lights: Cycling | undefined } = { parts: scenery.filter(isCycling), lights: undefined };
+    dance.lights = cycling(this.scene, "lights", trackParts(dance.parts, this.track));
+    this.floorLights.push(dance);
+    animations.push(...liveParts(this.scene, scenery.filter((part) => !isCycling(part)), () => scoreShown(this.score)), (seconds) => dance.lights?.step(seconds));
 
     // The pond: a flat disc of water just above the floor. Clicking it fishes, rather than walking into it.
     if (chunk.pond) {
@@ -749,7 +808,8 @@ export class RoomScene {
     this.decor?.dispose(false, true);
     const parts = this.props.filter((prop) => !movingKinds.has(prop.kind)).flatMap(prop => {
       const lift = this.chunks ? worldHeight(this.chunks, prop) : 0;
-      return propParts(prop, this.activities.stage(prop)).map((part) => lift === 0 ? part : { ...part, at: [part.at[0], part.at[1] + lift, part.at[2]] as [number, number, number] });
+      const stage = prop.kind === "field-mushrooms" ? this.mushrooms.stage(prop, Date.now()) : this.activities.stage(prop);
+      return propParts(prop, stage).map((part) => lift === 0 ? part : { ...part, at: [part.at[0], part.at[1] + lift, part.at[2]] as [number, number, number] });
     });
     this.decor = buildParts(this.scene, "decor", [...this.walls, ...parts.filter((part) => !isCycling(part))]);
     this.decorLights?.dispose();

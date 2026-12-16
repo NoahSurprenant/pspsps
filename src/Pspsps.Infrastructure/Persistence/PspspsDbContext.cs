@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Pspsps.Application.Abstractions;
+using Pspsps.Domain.Foraging;
 using Pspsps.Domain.Friends;
 using Pspsps.Domain.Homes;
 using Pspsps.Domain.Moderation;
@@ -31,6 +32,8 @@ public sealed class PspspsDbContext(DbContextOptions<PspspsDbContext> options)
     public DbSet<Mute> Mutes => Set<Mute>();
 
     public DbSet<Report> Reports => Set<Report>();
+
+    public DbSet<MushroomPick> MushroomPicks => Set<MushroomPick>();
 
     public DbSet<RoomVersion> RoomVersions => Set<RoomVersion>();
 
