@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Pspsps.Application.Rooms;
+using Pspsps.Domain.Fishing;
+using Pspsps.Domain.Foraging;
 using Pspsps.Domain.Rooms;
 
 namespace Pspsps.Server.Test;
@@ -313,6 +315,24 @@ public sealed class ContentDraftsTests
         {
             Assert.That(leanTo, Has.Count.GreaterThanOrEqualTo(2), "the lean-to's body and roof are there");
             Assert.That(leanTo.Where(part => part.At[1] + (part.Height.GetValueOrDefault() / 2) > 2 + 1e-6).Select(part => $"{part.Colour} at {part.At[0]}, {part.At[1]}, {part.At[2]}"), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void PickingEveryMushroomPatchInAWorld_AsSoonAsEachGrowsBack_PaysFarLessThanFishing()
+    {
+        // A world has every room of the file, and a cat's picks hold in every world (MushroomPick): the most picking can
+        // pay is every patch the file places, each once per GrowBack, with no walking at all. Fishing pays some fifty
+        // coins a minute (FishCatalog), the mini games 40-60 for good play: picking must stay under a quarter of fishing.
+        var patches = Content.RoomList.Sum(room => room.Layout.Props.Count(prop => prop.Kind == PropKinds.FieldMushrooms));
+        var bestPerMinute = patches * MushroomPatches.Coins / MushroomPatches.GrowBack.TotalMinutes;
+        var fishingPerMinute = FishCatalog.All.Sum(f => f.Coins * f.Weight) / (double)FishCatalog.All.Sum(f => f.Weight)
+            * 60 / ((FishingLine.ShortestWait + FishingLine.LongestWait).TotalSeconds / 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(patches, Is.GreaterThanOrEqualTo(4), "the Forest's patches, at least");
+            Assert.That(bestPerMinute, Is.LessThan(fishingPerMinute / 4));
         });
     }
 

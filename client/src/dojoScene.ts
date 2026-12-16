@@ -16,6 +16,8 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type DojoSession, revealFor } from "./dojoSession";
+import { block, buildSet, drum, furniture } from "./gameSet";
+import type { Part } from "./props";
 import type { CardView, DuelView, RoundView } from "./types";
 
 const ink = "#241c2e";
@@ -24,6 +26,110 @@ export const cardColours: Readonly<Record<CardView["colour"], string>> = {
 };
 const halfWidth = 8;
 const cameraBack = 15;
+
+/**
+ * Each side of the mat's colour: the cushion its cat sits on and the banner over it. Two players' cats may be dressed
+ * alike; their sides never are.
+ */
+export const sideColours = { me: "#d9453c", them: "#3f6fb5" } as const;
+
+const wallFront = 5.2;
+const darkWood = "#3f2620";
+const wood = "#7a5a44";
+const paper = "#efe3c8";
+const fighterAt = 5.8;
+
+/** The Dojo's hall round the mat: its floor and screens, pillars and lanterns, the room's statues, dummies and gate. */
+export function hallParts(): Part[] {
+  return [...floorParts(), ...wallParts(), ...sideParts(), ...furnishing()];
+}
+
+function floorParts(): Part[] {
+  const boards = Array.from({ length: 13 }, (_, n) => block(-18 + n * 3, 0.005, -4, 0.05, 0.01, 22, "#73482c", { outlined: false }));
+  // The tatami: four mats each side of the red middle, edged in dark cloth.
+  const tatami = [-1, 1].flatMap((way) => [0, 1].flatMap((n) => [-1, 1].map((row) =>
+    block(way * (4.2 + n * 2.3), 0.14, 0.4 + row * 1.4, 2.2, 0.06, 2.7, "#cfae6a", { outlined: false }))));
+  return [
+    block(0, -0.2, -5, 44, 0.4, 24, "#8a5a38", { outlined: false }),
+    ...boards,
+    block(0, 0.06, 0.4, 15, 0.12, 5.6, "#3a2a22"),
+    ...tatami,
+    block(0, 0.14, 0.4, 6.6, 0.08, 4.4, "#a8493c"),
+    block(0, 0.16, 0.4, 5.8, 0.06, 3.6, "#c25a48", { outlined: false }),
+  ];
+}
+
+function wallParts(): Part[] {
+  const z = wallFront;
+  const screens = Array.from({ length: 13 }, (_, n) => (n - 6) * 2.7).flatMap((x) => [
+    block(x, 3.1, z, 2.5, 4.4, 0.12, paper),
+    // The lattice of each screen.
+    ...[-0.6, 0, 0.6].map((dx) => block(x + dx, 3.1, z - 0.08, 0.06, 4.4, 0.05, wood, { outlined: false })),
+    ...[1.6, 2.6, 3.6, 4.6].map((y) => block(x, y, z - 0.08, 2.5, 0.06, 0.05, wood, { outlined: false })),
+    block(x - 1.25, 3.1, z - 0.1, 0.16, 4.6, 0.16, darkWood),
+  ]);
+  return [
+    block(0, 10, z + 0.3, 44, 24, 0.3, "#5d3a34", { outlined: false }),
+    // A low wooden skirting, the screens, and the beam over them.
+    block(0, 0.45, z - 0.1, 44, 0.9, 0.2, darkWood),
+    ...screens,
+    block(0, 5.6, z - 0.2, 44, 0.6, 0.6, darkWood),
+    // Above the beam, seen on a taller screen: plaster, a scroll of a paw, and the roof's beams.
+    block(0, 8.6, z + 0.1, 44, 5.4, 0.1, "#e8d6b0", { outlined: false }),
+    ...[-12, -6, 6, 12].map((x) => block(x, 8.6, z, 0.4, 5.4, 0.3, darkWood)),
+    block(0, 8.4, z - 0.05, 2.4, 4, 0.06, "#f6ecd2"),
+    block(0, 10.5, z - 0.1, 2.8, 0.2, 0.2, wood),
+    block(0, 6.3, z - 0.1, 2.8, 0.2, 0.2, wood),
+    disc(0, 8.9, z - 0.1, 1, "#241c2e"),
+    ...[-0.5, -0.17, 0.17, 0.5].map((dx, n) => disc(dx, 9.55 + (n === 1 || n === 2 ? 0.2 : 0), z - 0.1, 0.38, "#241c2e")),
+    block(0, 11.4, z - 0.4, 44, 0.7, 0.9, darkWood),
+    ...[-9, -3, 3, 9].map((x) => block(x, 12.2, 0, 0.7, 0.7, 12, darkWood)),
+  ];
+}
+
+/** A flat round facing the viewer, on a wall or a banner. */
+function disc(x: number, y: number, z: number, diameter: number, colour: string): Part {
+  return drum(x, y, z, diameter, 0.04, colour, { turn: [Math.PI / 2, 0, 0], sides: 20, outlined: false });
+}
+
+/** Each side's cushion and banner, in its colour; the red pillars and paper lanterns. */
+function sideParts(): Part[] {
+  return ([[-1, sideColours.me], [1, sideColours.them]] as const).flatMap(([way, colour]) => [
+    drum(way * fighterAt, 0.2, 0.6, 2.4, 0.24, colour, { sides: 8 }),
+    drum(way * fighterAt, 0.33, 0.6, 1.9, 0.04, "#fff3d8", { sides: 8, outlined: false }),
+    block(way * 7.6, 4.5, 3.4, 0.7, 9, 0.7, "#a8332c"),
+    block(way * 7.6, 0.15, 3.4, 0.95, 0.3, 0.95, darkWood),
+    // The side's banner, hung from the beam behind its cat.
+    block(way * fighterAt, 5.15, wallFront - 0.45, 1.9, 0.12, 0.12, darkWood),
+    block(way * fighterAt, 3.85, wallFront - 0.4, 1.6, 2.5, 0.05, colour),
+    disc(way * fighterAt, 4.05, wallFront - 0.44, 0.9, "#fff3d8"),
+    disc(way * fighterAt, 4.05, wallFront - 0.46, 0.45, colour),
+    // A paper lantern hung from the beam, either side of the scroll.
+    block(way * 3.4, 6.6, 3.6, 0.04, 1.4, 0.04, darkWood, { outlined: false }),
+    drum(way * 3.4, 5.55, 3.6, 0.8, 0.16, darkWood, { sides: 12 }),
+    drum(way * 3.4, 5.0, 3.6, 1, 1, "#ffb23c", { sides: 12 }),
+    drum(way * 3.4, 4.43, 3.6, 0.8, 0.16, darkWood, { sides: 12 }),
+  ]);
+}
+
+/** The Dojo's own furniture, from the room's designs, drawn at the cats' size. */
+function furnishing(): Part[] {
+  const at = (kind: string, x: number, z: number, size: number, facing = 0, lift = 0) => furniture(kind, x, z, size * 1.8, facing, lift);
+  return [
+    ...at("dojo-new-gate", 0, wallFront - 0.7, 1.4),
+    // A low altar under the scroll, with the bonsai and incense on it.
+    block(0, 0.5, wallFront - 0.7, 2.6, 0.16, 0.9, wood),
+    ...[-1.1, 1.1].map((x) => block(x, 0.21, wallFront - 0.7, 0.2, 0.42, 0.7, darkWood)),
+    ...at("dojo-new-bonsai", -0.6, wallFront - 0.7, 0.4, 0, 0.58),
+    ...at("dojo-new-incense", 0.6, wallFront - 0.7, 0.35, 0, 0.58),
+    ...at("dojo-new-statue", -2.6, wallFront - 0.8, 0.55),
+    ...at("dojo-new-statue", 2.6, wallFront - 0.8, 0.55),
+    ...at("dojo-new-lantern", -9.4, 3.2, 0.4),
+    ...at("dojo-new-lantern", 9.4, 3.2, 0.4),
+    ...at("dojo-new-dummy", -10.6, 1, 0.5, -0.5),
+    ...at("dojo-new-dummy", 10.6, 1, 0.5, 0.5),
+  ];
+}
 
 /** What lies in the middle for one side: a card face up, one face down, or nothing. */
 type Middle = CardView | "back" | undefined;
@@ -77,10 +183,10 @@ export class DojoScene {
   ) {
     scene.clearColor = Color4.FromHexString("#3a2a30ff");
     this.camera = new FreeCamera("duel", new Vector3(0, 5.4, -cameraBack), scene);
-    this.camera.setTarget(new Vector3(0, 2.3, 0));
+    this.camera.setTarget(new Vector3(0, 0.6, 0));
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
     this.camera.fov = 2 * Math.atan(halfWidth / cameraBack);
-    this.buildHall();
+    buildSet(scene, "dojo-hall", hallParts());
     this.cards = [new TransformNode("card-mine", scene), new TransformNode("card-theirs", scene)];
     this.burst = new TransformNode("burst", scene);
     for (const card of this.cards) card.setEnabled(false);
@@ -197,7 +303,7 @@ export class DojoScene {
     if (!id || fighter) return;
     const way = who === "me" ? -1 : 1;
     const root = new TransformNode(`fighter-${who}`, this.scene);
-    root.position.set(way * 5.8, 0.35, 0.6);
+    root.position.set(way * fighterAt, 0.35, 0.6);
     // Facing across the mat, turned a little to the viewer.
     root.rotation.y = way * -1.9;
     root.scaling.setAll(1.8);
@@ -205,24 +311,6 @@ export class DojoScene {
     const cat = new Cat(this.scene, this.model, root, `fighter-${who}-cat`, outfit.fur);
     cat.dress(outfit);
     this.fighters[who] = { root, id, cat };
-  }
-
-  private buildHall(): void {
-    const hall = new TransformNode("hall", this.scene);
-    this.box("floor", 26, 0.4, 12, "#8a5a38", hall, false).position.y = -0.2;
-    this.box("mat", 15, 0.12, 5.6, "#c9a05a", hall).position.set(0, 0.06, 0.4);
-    this.box("mat-middle", 6.6, 0.04, 4.4, "#a8493c", hall).position.set(0, 0.14, 0.4);
-    this.box("wall", 26, 12, 0.4, "#5d3a34", hall, false).position.set(0, 5.5, 5.4);
-    for (let n = -4; n <= 4; n++) {
-      this.box("screen", 2.2, 4.4, 0.12, "#efe3c8", hall).position.set(n * 2.7, 3.4, 5.1);
-      this.box("screen-bar", 2.2, 0.1, 0.06, "#7a5a44", hall, false).position.set(n * 2.7, 3.4, 5);
-      this.box("screen-post", 0.1, 4.4, 0.06, "#7a5a44", hall, false).position.set(n * 2.7, 3.4, 5);
-    }
-    this.box("beam", 26, 0.6, 0.6, "#3f2620", hall).position.set(0, 6.1, 4.9);
-    for (const way of [-1, 1]) {
-      this.box("pillar", 0.7, 9, 0.7, "#a8332c", hall).position.set(way * 7.6, 4.5, 3.4);
-      this.box("lantern", 0.8, 1.1, 0.8, "#ffb23c", hall).position.set(way * 4.2, 6.9, 3.6);
-    }
   }
 
   private box(name: string, width: number, height: number, depth: number, colour: string, parent: TransformNode, outlined = true): Mesh {

@@ -45,6 +45,35 @@ namespace Pspsps.Infrastructure.Migrations
                     b.ToTable("data_protection_keys", (string)null);
                 });
 
+            modelBuilder.Entity("Pspsps.Domain.Foraging.MushroomPick", b =>
+                {
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("player_id");
+
+                    b.Property<string>("RoomId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("room_id");
+
+                    b.Property<double>("SpotX")
+                        .HasColumnType("double precision")
+                        .HasColumnName("spot_x");
+
+                    b.Property<double>("SpotZ")
+                        .HasColumnType("double precision")
+                        .HasColumnName("spot_z");
+
+                    b.Property<DateTimeOffset>("GrowsBackAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("grows_back_at");
+
+                    b.HasKey("PlayerId", "RoomId", "SpotX", "SpotZ")
+                        .HasName("pk_mushroom_picks");
+
+                    b.ToTable("mushroom_picks", (string)null);
+                });
+
             modelBuilder.Entity("Pspsps.Domain.Friends.Friendship", b =>
                 {
                     b.Property<Guid>("FirstPlayerId")
@@ -821,6 +850,16 @@ namespace Pspsps.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("ck_reports_not_self", "reporter_id <> reported_id");
                         });
+                });
+
+            modelBuilder.Entity("Pspsps.Domain.Foraging.MushroomPick", b =>
+                {
+                    b.HasOne("Pspsps.Domain.Players.Player", null)
+                        .WithMany()
+                        .HasForeignKey("PlayerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_mushroom_picks_players_player_id");
                 });
 
             modelBuilder.Entity("Pspsps.Domain.Friends.Friendship", b =>

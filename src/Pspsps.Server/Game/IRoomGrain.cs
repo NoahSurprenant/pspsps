@@ -7,7 +7,7 @@ namespace Pspsps.Server.Game;
 /// Versioned: a change to it is add-only and bumps the version (docs/architecture.md, "Changing what pods say to each
 /// other"), which Pspsps.Server.Test's WireContractTests check against wire-contracts.txt.
 /// </remarks>
-[Version(6)] // RecentChatHeardBy and GoToCat: what a cat in the open world heard, and going to another cat there.
+[Version(7)] // MushroomsInReach and PlayTrack: picking a mushroom patch, and a track at the DJ booth.
 public interface IRoomGrain : IGrainWithStringKey
 {
     /// <summary>
@@ -97,4 +97,16 @@ public interface IRoomGrain : IGrainWithStringKey
     /// changes too (HomeRenamed), whether or not their cat is in it right now.
     /// </summary>
     Task Rename(Guid playerId, string displayName);
+
+    /// <summary>
+    /// The mushroom patches within the cat's reach, nearest first (Domain.Foraging.MushroomPatches): the hub picks one
+    /// through the player's own record of what they picked, which no room or world keeps.
+    /// </summary>
+    Task<IReadOnlyList<PatchView>> MushroomsInReach(Guid playerId);
+
+    /// <summary>
+    /// The cat, at the room's DJ booth, puts on <paramref name="track"/> for everyone here (TrackPlayed), and the room
+    /// plays it for cats coming in later (RoomSnapshot.Track). Refused away from the booth, or too soon after the last.
+    /// </summary>
+    Task PlayTrack(Guid playerId, string track);
 }

@@ -1,4 +1,5 @@
 using Pspsps.Domain.Fishing;
+using Pspsps.Domain.Foraging;
 using Pspsps.Domain.Players;
 
 namespace Pspsps.Domain.Rooms;
@@ -18,6 +19,12 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
     /// <summary>How long a cat waits after casting or reeling before casting again: one bite timer at a time, not a flood.</summary>
     public static TimeSpan CastCooldown { get; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>How long a room's track plays before another can be put on: the floor's lights never flicker between tracks.</summary>
+    public static TimeSpan TrackCooldown { get; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>How far from the DJ booth's edge a cat can stand and still reach the decks.</summary>
+    public const double BoothReach = 1.5;
+
     private readonly Dictionary<Guid, CatInRoom> _cats = [];
 
     // Which session (a browser tab's connection) controls each cat, and when it last renewed its lease: a player is one
@@ -34,7 +41,13 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
     // When each cat last cast or reeled, for the cast cooldown.
     private readonly Dictionary<Guid, DateTimeOffset> _lastCasts = [];
 
+    // When the track last changed, for the track cooldown.
+    private DateTimeOffset? _trackChangedAt;
+
     public RoomDefinition Room { get; } = room;
+
+    /// <summary>The track the room's DJ booth plays (one of <see cref="DjTracks.All"/>), for everyone here; null in a room without a booth.</summary>
+    public string? Track { get; private set; } = room.Props.Any(p => p.Kind == PropKinds.ClubDjStage) ? DjTracks.Default : null;
 
     /// <summary>Whose home the room is, or null for a world's room. However full the home, its owner gets in.</summary>
     public Guid? Owner { get; } = owner;
@@ -312,6 +325,46 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
 
         _lastCasts[playerId] = now;
         return line.Reel(now, roll);
+    }
+
+    /// <summary>The room's mushroom patches within the cat's reach, nearest first (<see cref="MushroomPatches.InReach"/>).</summary>
+    public IReadOnlyList<MushroomPatch> MushroomsInReach(Guid playerId) =>
+        MushroomPatches.InReach(Get(playerId).Position,
+            [.. Room.Props.Where(p => p.Kind == PropKinds.FieldMushrooms).Select(p => (new MushroomPatch(Room.Id, p.Spot), p.Spot, p.Radius))]);
+
+    /// <summary>
+    /// The cat, standing at the DJ booth, puts on <paramref name="track"/> (one of <see cref="DjTracks.All"/>) for the
+    /// whole room: the dance floor's lights change with it. A new track at most once per <see cref="TrackCooldown"/>, from
+    /// any cat, so the floor can't be flickered. Returns the track now playing.
+    /// </summary>
+    public string PlayTrack(Guid playerId, string track, DateTimeOffset now)
+    {
+        var cat = Get(playerId);
+        var booth = Room.Props.FirstOrDefault(p => p.Kind == PropKinds.ClubDjStage)
+            ?? throw new DomainException("There's no DJ booth here.");
+        if (cat.Position.DistanceTo(booth.Spot) > booth.Radius + BoothReach)
+        {
+            throw new DomainException("Step up to the DJ booth to pick a track.");
+        }
+
+        if (!DjTracks.IsKnown(track))
+        {
+            throw new DomainException("That isn't a track.");
+        }
+
+        if (track == Track)
+        {
+            throw new DomainException($"{DjTracks.NameOf(track)} is playing already.");
+        }
+
+        if (_trackChangedAt is { } last && now - last < TrackCooldown)
+        {
+            throw new DomainException("The record is still spinning: pick another track in a few seconds.");
+        }
+
+        Track = track;
+        _trackChangedAt = now;
+        return track;
     }
 
     /// <summary>

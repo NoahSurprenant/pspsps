@@ -20,6 +20,8 @@ internal sealed class HubRoomBroadcaster(IHubContext<GameHub, IGameClient> hub, 
 
     public Task CatEmoted(string roomKey, EmoteView emote) => hub.Clients.Group(roomKey).CatEmoted(emote);
 
+    public Task TrackPlayed(string roomKey, TrackView track) => hub.Clients.Group(roomKey).TrackPlayed(track);
+
     public Task CatDressed(string roomKey, OutfitView outfit) => hub.Clients.Group(roomKey).CatDressed(outfit);
 
     public Task CatRenamed(string roomKey, RenameView rename) => hub.Clients.Group(roomKey).CatRenamed(rename);
