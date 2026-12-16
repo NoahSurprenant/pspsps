@@ -616,8 +616,9 @@ describe("RoomScene", () => {
     const merges = vi.spyOn(VertexData.prototype, "merge");
     try {
       const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
-      const props = [{ kind: "bench", x: 6, z: -3, radius: 1, facing: 0 }, { kind: "tree", x: -8, z: 4, radius: 1.4, facing: 0 }];
-      const square = { ...room, roomId: "built-once", props };
+      const bench = { kind: "bench", x: 6, z: -3, radius: 1, facing: 0 };
+      const tree = { kind: "tree", x: -8, z: 4, radius: 1.4, facing: 0 };
+      const square = { ...room, roomId: "built-once", props: [bench, tree] };
       view.show(square);
       view.show({ ...room, roomId: "elsewhere" });
       merges.mockClear();
@@ -628,7 +629,8 @@ describe("RoomScene", () => {
       expect(scene.getMeshByName("decor")?.getTotalVertices()).toBeGreaterThan(0);
       expect(scene.getMeshByName("backdrop")?.getTotalVertices()).toBeGreaterThan(0);
 
-      view.show({ ...square, props: [...props, { kind: "statue", x: 0, z: -4, radius: 1, facing: 0 }] });
+      // The bench moved (a home decorated, a room republished): built anew.
+      view.show({ ...square, props: [{ ...bench, x: 4 }, tree] });
       expect(merges).toHaveBeenCalledOnce();
     } finally {
       merges.mockRestore();
