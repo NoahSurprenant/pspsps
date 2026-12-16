@@ -14317,10 +14317,10 @@
       {
         "shape": "ball",
         "diameter": 0.9,
-        "height": 0.1,
+        "height": 0.06,
         "at": [
           0,
-          0.02,
+          0.03,
           0
         ],
         "colour": "#6f9a52"
