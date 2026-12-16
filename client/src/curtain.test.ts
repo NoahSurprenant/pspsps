@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Curtain } from "./curtain";
+import { Curtain, whenCovered } from "./curtain";
 
 /** A stand-in for the curtain's element: only its classes matter. */
 function element(): { classList: Set<string> & { remove(name: string): void } } {
@@ -87,5 +87,40 @@ describe("Curtain", () => {
     vi.runAllTimers();
 
     expect(shown.classList.has("drawn")).toBe(false);
+  });
+});
+
+describe("whenCovered", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  // A door refused at once: the curtain finishes coming down before it lifts again, rather than blinking half dark.
+  it("passes a refusal on only once the curtain is down", async () => {
+    const curtain = new Curtain(element(), () => false, { closing: 160, longest: 4000 });
+    const { down } = curtain.close();
+    let refused: unknown;
+    void whenCovered(Promise.reject(new Error("The door is stuck.")), down).catch((error: unknown) => (refused = error));
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(refused).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(60);
+    expect(refused).toEqual(new Error("The door is stuck."));
+  });
+
+  // A door that lets the cat through waits for nothing more than before: the answer and the curtain, together.
+  it("answers once both the answer and the curtain are in", async () => {
+    const curtain = new Curtain(element(), () => false, { closing: 160, longest: 4000 });
+    const { down } = curtain.close();
+    let answer: string | undefined;
+    void whenCovered(new Promise<string>((resolve) => setTimeout(() => resolve("cafe"), 300)), down).then((room) => (answer = room));
+
+    await vi.advanceTimersByTimeAsync(299);
+    expect(answer).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(answer).toBe("cafe");
+  });
+
+  it("answers at once with no curtain", async () => {
+    await expect(whenCovered(Promise.resolve("cafe"))).resolves.toBe("cafe");
   });
 });

@@ -32,7 +32,7 @@ import { Notices, doneMessage, inForce, mutedToast, type ModerationRequest, type
 import { Mutes, muteMessage, reportRequest, reportSentMessage, type ReportDraft, type SafetyAction } from "./safety";
 import { pageTitle } from "./title";
 import { WalkKeys } from "./walkKeys";
-import { Curtain } from "./curtain";
+import { Curtain, whenCovered } from "./curtain";
 import { FRAME_RATE_KEY, maxFps, savedFrameRate, type FrameRate } from "./frameLimit";
 import { stepInRoom } from "./walking";
 import { exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop, wayTo, worldDoors } from "./overworld";
@@ -1018,7 +1018,7 @@ async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?:
     // room the page can't show.
     const shown = await loadRoom(loading, async () => {
       const view = await stage();
-      const [snapshot] = await Promise.all([request(), covered]);
+      const snapshot = await whenCovered(request(), covered);
       // The admins' preview world draws rooms in their draft looks, any other world in the published ones: wherever the cat came from.
       await (await import("./looks")).syncLooks(snapshot.worldId);
       return show(snapshot, view);

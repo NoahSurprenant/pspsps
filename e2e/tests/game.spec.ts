@@ -1356,4 +1356,3 @@ test("a player chooses how often the room is drawn, and the choice is kept", asy
   await expectRoom(page, "Town Square");
   expect(await page.evaluate(() => localStorage.getItem("pspsps.frameRate"))).toBe("60");
 });
-

@@ -47,3 +47,12 @@ export class Curtain {
     this.element.classList.remove("drawn");
   }
 }
+
+/**
+ * <answer>, once <covered> (the curtain coming down, if one is) has settled too, whether the answer is yes or no: a door
+ * refused at once lifts a curtain that came all the way down, rather than one caught half dark.
+ */
+export async function whenCovered<T>(answer: Promise<T>, covered?: Promise<void>): Promise<T> {
+  await Promise.allSettled([answer, covered]);
+  return answer;
+}
