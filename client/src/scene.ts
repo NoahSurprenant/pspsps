@@ -152,7 +152,7 @@ export class RoomScene {
   private tap: (
     picks: readonly PickingInfo[], outside?: () => { x: number; z: number } | undefined, straight?: boolean, near?: string,
   ) => void = () => {};
-  private pickScreen: (x: number, y: number, straight?: boolean) => void = () => {};
+  private pickScreen: (x: number, y: number, straight?: boolean, finger?: boolean) => void = () => {};
   private changeZoom: (factor: number) => void = () => {};
   private zoom: number | undefined;
   /**
@@ -208,7 +208,8 @@ export class RoomScene {
   }
 
   tapScreen(x: number, y: number): void {
-    this.pickScreen(x, y);
+    // A finger, not a mouse: a near miss of a cat counts.
+    this.pickScreen(x, y, false, true);
   }
 
   zoomBy(factor: number): void {
@@ -436,7 +437,7 @@ export class RoomScene {
         }
       }
     };
-    this.pickScreen = (x, y, straight) => {
+    this.pickScreen = (x, y, straight, finger = false) => {
       this.tap(this.scene.multiPick(x, y) ?? [], () => {
         const cat = this.playerId === undefined ? undefined : this.positionOf(this.playerId);
         if (cat) {
@@ -448,7 +449,7 @@ export class RoomScene {
           }
           return sceneryTarget(cat, ray, room);
         }
-      }, straight, this.catNear(x, y));
+      }, straight, finger ? this.catNear(x, y) : undefined);
     };
     this.scene.onPointerDown = (event) => {
       // The left button walks round what is in the way; the right walks straight, and stops at it.
@@ -858,11 +859,15 @@ export class RoomScene {
     return cat && this.project(cat.root.position.add(new Vector3(0, 0.5, 0)));
   }
 
-  /** The cat drawn nearest a spot on the canvas (CSS pixels), if one is within a fingertip's reach of it. */
+  /**
+   * Another player's cat drawn nearest a spot on the canvas (CSS pixels), if one is within a fingertip's reach of it.
+   * Never the player's own: a tap beside it is a step that way.
+   */
   private catNear(x: number, y: number): string | undefined {
     let nearest: string | undefined;
     let best = catReach;
     for (const playerId of this.cats.keys()) {
+      if (playerId === this.playerId) continue;
       const spot = this.screenPositionOf(playerId);
       const distance = spot ? Math.hypot(spot.x - x, spot.y - y) : Infinity;
       if (distance <= best) {

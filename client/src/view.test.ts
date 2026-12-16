@@ -111,6 +111,34 @@ describe("zooming the room", () => {
     }
   });
 
+  // A deep room, or one pinched closer, doesn't fit over the bars whole: then the camera leans towards the cat's end,
+  // and a cat at the front still has the floor's front edge over the bars.
+  it("brings the front edge over the bars for a cat at the front of a room too deep to show whole", () => {
+    const [width, height] = [320, 568];
+    const aspect = width / height;
+    for (const [shown, zoom] of [[{ width: 28, depth: 22 }, undefined], [{ width: 14, depth: 10 }, 1.6]] as const) {
+      const fitted = cameraRadius(aspect, shown.width, shown.depth);
+      const radius = zoomRadius(fitted, startingZoom(aspect, true, shown) * (zoom ?? 1));
+      const engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
+      const camera = new ArcRotateCamera("camera", -Math.PI / 2, roomPitch(aspect), radius, Vector3.Zero(), new Scene(engine));
+      camera.fov = fieldOfView;
+      const drawnAt = (cat: { x: number; z: number }, spot: Vector3) => {
+        const aim = cameraFocus(shown, cat, aspect, radius, fitted, frontEdgeLift(height));
+        camera.target.set(aim.x, 0, aim.z);
+        camera.getViewMatrix(true);
+        camera.getProjectionMatrix(true);
+        return Vector3.Project(spot, Matrix.Identity(), camera.getTransformationMatrix(), camera.viewport.toGlobal(width, height)).y / height;
+      };
+      const atFront = { x: 0, z: -shown.depth / 2 + 0.5 };
+      const label = `${shown.width}x${shown.depth} at ${zoom ?? 1}`;
+
+      expect(drawnAt(atFront, new Vector3(0, 0, -shown.depth / 2)), label).toBeLessThanOrEqual(1 - bottomBars / height + 0.005);
+      // At the back, the back wall's top is what shows.
+      expect(drawnAt({ x: 0, z: shown.depth / 2 - 0.5 }, new Vector3(0, wallHeight, shown.depth / 2)), label).toBeGreaterThan(0);
+      engine.dispose();
+    }
+  });
+
   it("lifts a room's front edge by the bottom bars' height, a bigger share of a smaller screen", () => {
     expect(frontEdgeLift(568)).toBeCloseTo(bottomBars / 568);
     expect(frontEdgeLift(844)).toBeCloseTo(bottomBars / 844);

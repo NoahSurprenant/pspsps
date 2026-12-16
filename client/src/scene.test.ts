@@ -396,6 +396,30 @@ describe("RoomScene", () => {
     expect(near(felix.x, felix.y - catReach * 2)).toBeUndefined();
   });
 
+  // A tap beside the player's own cat is a short step, not a wish to see their own card; and a mouse is exact, so a
+  // click on the floor beside a friend walks up to them.
+  it("never counts a near miss of the player's own cat, nor any near miss by a mouse", () => {
+    const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+    view.playerId = "felix";
+    view.show({ ...room, cats: [
+      { playerId: "felix", displayName: "Felix", furColor: "Black", x: 2, z: 0, pose: null, hat: null, collar: null },
+      { playerId: "tom", displayName: "Tom", furColor: "Grey", x: -4, z: 0, pose: null, hat: null, collar: null },
+    ] });
+    const felix = view.screenPositionOf("felix");
+    const tom = view.screenPositionOf("tom");
+    if (!felix || !tom) throw new Error("no cats drawn");
+    const inner = view as unknown as { catNear(x: number, y: number): string | undefined; pickScreen(x: number, y: number, straight?: boolean): void };
+    const heard: string[] = [];
+    view.onCatClicked((id) => heard.push(id));
+
+    expect(inner.catNear(felix.x + 3, felix.y)).toBeUndefined();
+    inner.pickScreen(tom.x + 6, tom.y);
+    inner.pickScreen(tom.x + 6, tom.y, true);
+    expect(heard).toEqual([]);
+    view.tapScreen(tom.x + 6, tom.y);
+    expect(heard).toEqual(["tom"]);
+  });
+
 
   // WebGL1 can't build mipmaps for a texture whose sides aren't powers of two (it samples black instead).
   it("paints every surface onto a canvas whose sides are powers of two", () => {

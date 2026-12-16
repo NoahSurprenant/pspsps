@@ -10,7 +10,10 @@ const portraitFill = 0.65;
 /** How much of a room's width a phone held upright starts out showing at least: across most of it (a shop's catalogue from its door). */
 const portraitWidth = 0.6;
 
-/** How tall the chat and emote bars along the bottom of the screen stand, with the gap under them, in CSS pixels. */
+/**
+ * How tall the chat and emote bars along the bottom of the screen stand, with the gap under them, in CSS pixels (as
+ * measured in the drawn page: the line a toast is said on, above them, is empty most of the time and left out).
+ */
 export const bottomBars = 120;
 
 /**
@@ -97,7 +100,10 @@ export function cameraFocus(
   // The floor this far in front of the aim is drawn the lift up from the screen's bottom: the front edge goes there.
   const below = Math.tan(fieldOfView / 2) * (1 - 2 * lift);
   const front = (below * radius) / (Math.cos(pitch) + below * Math.sin(pitch));
-  return { x, z: Math.max(0, front - room.depth / 2) };
+  const edgeOnTheLine = front - room.depth / 2;
+  // A room too deep to stand whole over the bars (or pinched closer): the camera leans towards the cat's end, as far
+  // forward as puts the front edge on the line.
+  return { x, z: edgeOnTheLine >= 0 ? edgeOnTheLine : Math.max(edgeOnTheLine, Math.min(cat.z, 0)) };
 }
 
 /** How much floor the open world's camera fits at its furthest zoom, in metres: about one room, so a cat is as big on screen as in a room of its own. */
