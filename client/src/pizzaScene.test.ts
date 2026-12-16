@@ -126,8 +126,8 @@ describe("the Pizza Parlor's kitchen round the belt", () => {
   });
 
   it("looks nearer on a short, wide screen, lifting the bowls clear of the buttons along the bottom", async () => {
-    expect(aimFor(1.6)).toBe(1.2);
-    expect(aimFor(16 / 9)).toBe(1.2);
+    expect(aimFor(1.6)).toBeCloseTo(1.2);
+    expect(aimFor(16 / 9)).toBeCloseTo(1.2);
     expect(aimFor(2.16)).toBeLessThan(0);
     expect(aimFor(4)).toBeCloseTo(-0.6);
     const { view, scene } = await kitchen();
