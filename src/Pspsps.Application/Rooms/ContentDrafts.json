@@ -43483,9 +43483,9 @@
             {
               "shape": "cylinder",
               "diameter": 0.24,
-              "height": 13.8,
+              "height": 1.15,
               "at": [
-                0,
+                -6.325,
                 3.8,
                 4.6
               ],
@@ -43499,9 +43499,9 @@
             {
               "shape": "cylinder",
               "diameter": 0.32,
-              "height": 13.8,
+              "height": 1.15,
               "at": [
-                0,
+                -6.325,
                 3.55,
                 4.3
               ],
@@ -43513,12 +43513,88 @@
               ]
             },
             {
+              "shape": "cylinder",
+              "diameter": 0.24,
+              "height": 11.15,
+              "at": [
+                1.325,
+                3.8,
+                4.6
+              ],
+              "colour": "#c87f4a",
+              "turn": [
+                0,
+                0,
+                1.571
+              ]
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.32,
+              "height": 11.15,
+              "at": [
+                1.325,
+                3.55,
+                4.3
+              ],
+              "colour": "#3b3442",
+              "turn": [
+                0,
+                0,
+                1.571
+              ]
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.24,
+              "height": 0.6,
+              "at": [
+                -5.75,
+                4.1,
+                4.6
+              ],
+              "colour": "#c87f4a"
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.32,
+              "height": 0.8,
+              "at": [
+                -5.75,
+                3.95,
+                4.3
+              ],
+              "colour": "#3b3442"
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.24,
+              "height": 0.6,
+              "at": [
+                -4.25,
+                4.1,
+                4.6
+              ],
+              "colour": "#c87f4a"
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.32,
+              "height": 0.8,
+              "at": [
+                -4.25,
+                3.95,
+                4.3
+              ],
+              "colour": "#3b3442"
+            },
+            {
               "shape": "box",
               "width": 0.08,
               "height": 0.35,
               "depth": 0.6,
               "at": [
-                -6,
+                -6.4,
                 3.9,
                 4.45
               ],
@@ -43529,7 +43605,7 @@
               "diameter": 0.3,
               "height": 0.08,
               "at": [
-                -5.4,
+                -5.8,
                 3.8,
                 4.6
               ],
@@ -44425,7 +44501,7 @@
             "kind": "bench",
             "spot": {
               "x": -2,
-              "z": 1.3
+              "z": 0.7
             },
             "radius": 1,
             "facing": 3.142
@@ -45008,7 +45084,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.707,
               "at": [
                 -8.58,
@@ -45021,7 +45097,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.607,
               "at": [
                 -7.644,
@@ -45034,7 +45110,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.791,
               "at": [
                 -6.892,
@@ -45047,7 +45123,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.41,
               "at": [
                 -6.043,
@@ -45060,7 +45136,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.436,
               "at": [
                 -5.293,
@@ -45073,7 +45149,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.706,
               "at": [
                 -4.364,
@@ -45086,7 +45162,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.764,
               "at": [
                 -3.64,
@@ -45099,7 +45175,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.421,
               "at": [
                 -2.691,
@@ -45112,7 +45188,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.535,
               "at": [
                 -1.902,
@@ -45125,7 +45201,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.37,
               "at": [
                 -1.06,
@@ -45138,7 +45214,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.774,
               "at": [
                 -0.3,
@@ -45151,7 +45227,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.357,
               "at": [
                 0.604,
@@ -45164,7 +45240,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.518,
               "at": [
                 1.392,
@@ -45177,7 +45253,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.359,
               "at": [
                 2.17,
@@ -45190,7 +45266,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.448,
               "at": [
                 3.005,
@@ -45203,7 +45279,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.576,
               "at": [
                 3.783,
@@ -45216,7 +45292,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.643,
               "at": [
                 4.69,
@@ -45229,7 +45305,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.462,
               "at": [
                 5.5,
@@ -45242,7 +45318,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.573,
               "at": [
                 6.293,
@@ -45255,7 +45331,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.773,
               "at": [
                 7.094,
@@ -45268,7 +45344,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.626,
               "at": [
                 7.941,
@@ -45281,7 +45357,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.484,
               "at": [
                 8.686,
@@ -47845,7 +47921,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.996,
               "at": [
                 -9.2,
@@ -47858,7 +47934,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.843,
               "at": [
                 -9.2,
@@ -47871,7 +47947,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.876,
               "at": [
                 -9.2,
@@ -47884,7 +47960,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.698,
               "at": [
                 -9.2,
@@ -47897,7 +47973,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.751,
               "at": [
                 -9.2,
@@ -47910,7 +47986,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.685,
               "at": [
                 -9.2,
@@ -48268,7 +48344,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.79,
               "at": [
                 9.2,
@@ -48281,7 +48357,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 1.03,
               "at": [
                 9.2,
@@ -48294,7 +48370,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.79,
               "at": [
                 9.2,
@@ -48307,7 +48383,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.589,
               "at": [
                 9.2,
@@ -48320,7 +48396,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.514,
               "at": [
                 9.2,
@@ -48333,7 +48409,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 0,
+              "diameter": 0.01,
               "height": 0.864,
               "at": [
                 9.2,
