@@ -659,15 +659,15 @@ async function goThrough(door: DoorView): Promise<void> {
 /**
  * Through <door> from <here>, under the curtain: it comes down as the server moves the cat, the next room is drawn once
  * it covers the old one, and it lifts on the first frame of whichever room then shows. A door that refuses the cat (or
- * a full room past it, which sends it back in) keeps it in this room, which the curtain lifts off again.
+ * a full room past it, which sends it back in) keeps it in this room, which the curtain lifts off again. The next pick
+ * waits only for the room, not for the curtain to lift.
  */
 async function throughDoor(door: DoorView, here: Room | undefined, view: RoomScene): Promise<void> {
   const { token, down } = curtain.close();
   try {
     await load(() => connection.goThroughDoor(door.id), here, down);
-    await view.drawn();
   } finally {
-    curtain.lift(token);
+    void view.drawn().then(() => curtain.lift(token));
   }
 }
 
