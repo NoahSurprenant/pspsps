@@ -94,6 +94,7 @@ describe("zooming the room", () => {
         const aim = cameraFocus(shown, cat, aspect, radius, fitted);
         camera.target.set(aim.x, 0, aim.z);
         camera.getViewMatrix(true);
+        camera.getProjectionMatrix(true);
         return Vector3.Project(spot, Matrix.Identity(), camera.getTransformationMatrix(), camera.viewport.toGlobal(width, height)).y / height;
       };
 
