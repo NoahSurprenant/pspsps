@@ -45,7 +45,8 @@ export const keyframes: readonly { hour: number; light: Daylight }[] = [
 
 /** The light at <hour> (fractional, any number: it wraps round the day). */
 export function daylight(hour: number): Daylight {
-  const h = ((hour % 24) + 24) % 24;
+  // Not (hour % 24 + 24) % 24, which moves an hour like 6.4 off its keyframe by a rounding.
+  const h = hour % 24 < 0 ? (hour % 24) + 24 : hour % 24;
   const index = keyframes.findLastIndex((key) => key.hour <= h);
   // Before the first keyframe: still the night that began at the last.
   const from = keyframes[index] ?? lastKey();
