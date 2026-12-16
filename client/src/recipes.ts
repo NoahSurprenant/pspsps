@@ -12,7 +12,7 @@ export interface PaintRepeat {
 }
 
 export interface PaintStep {
-  op: "fill" | "rect" | "checker" | "ellipse";
+  op: "fill" | "rect" | "checker" | "ellipse" | "polygon";
   colour?: string;
   shade?: number;
   accent?: string;
@@ -24,6 +24,8 @@ export interface PaintStep {
   line?: number;
   outline?: boolean;
   repeat?: PaintRepeat;
+  /** A polygon's corners, each [x, y] in metres. */
+  points?: [number, number][];
 }
 
 export interface PainterRecipe {
@@ -48,7 +50,7 @@ export interface WildlifeRecipe {
   motion: WildlifeMotion;
 }
 
-/** The most rectangles and ovals one painting draws, whatever the recipe asks for. */
+/** The most rectangles, ovals and polygons one painting draws, whatever the recipe asks for. */
 export const mostRects = 4000;
 
 const recipes = {
@@ -134,6 +136,21 @@ function paintEllipse(brush: Brush, drawn: Drawn, step: PaintStep, scale: number
   brush.fill();
 }
 
+/** A filled shape through <points>, in order; nothing for fewer than three. */
+function paintPolygon(brush: Brush, drawn: Drawn, points: readonly [number, number][], scale: number): void {
+  const [first, ...rest] = points;
+  if (!first || rest.length < 2 || drawn.count++ >= mostRects) {
+    return;
+  }
+  brush.beginPath();
+  brush.moveTo(first[0] * scale, first[1] * scale);
+  for (const [x, y] of rest) {
+    brush.lineTo(x * scale, y * scale);
+  }
+  brush.closePath();
+  brush.fill();
+}
+
 /** Draws a recipe's steps over a surface of <width> by <height> metres. */
 export function paintSteps(brush: Brush, steps: readonly PaintStep[], width: number, height: number, scale: number, colours: PaintColours): void {
   const drawn: Drawn = { count: 0 };
@@ -149,6 +166,8 @@ export function paintSteps(brush: Brush, steps: readonly PaintStep[], width: num
       paintRepeatedRects(brush, drawn, step, [width, height], scale);
     } else if (step.op === "ellipse") {
       paintEllipse(brush, drawn, step, scale);
+    } else if (step.op === "polygon") {
+      paintPolygon(brush, drawn, step.points ?? [], scale);
     }
   }
 }

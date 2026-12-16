@@ -73,6 +73,33 @@ describe("ellipse steps", () => {
   });
 });
 
+describe("polygon steps", () => {
+  const colours = { colour: "#808080", accent: "#ff0000" };
+
+  it("fills the shape through its points, in order, in the step's colour", () => {
+    const { brush, calls } = recorder();
+
+    paintSteps(brush, [{ op: "polygon", colour: "#5fb3d9", points: [[0, 0], [4, 0], [2, 3]] }], 5, 5, 10, colours);
+
+    expect(calls).toEqual(["beginPath:#5fb3d9:", "moveTo:#5fb3d9:0,0", "lineTo:#5fb3d9:40,0", "lineTo:#5fb3d9:20,30", "closePath:#5fb3d9:", "fill:#5fb3d9:"]);
+  });
+
+  it("draws nothing for fewer than three points, and counts each polygon towards the cap", () => {
+    const { brush, calls } = recorder();
+    const flood = recorder();
+
+    paintSteps(brush, [{ op: "polygon", colour: "main", points: [[0, 0], [1, 1]] }, { op: "polygon", colour: "main" }], 5, 5, 10, colours);
+    paintSteps(flood.brush, [
+      { op: "rect", colour: "main", width: 0.1, height: 0.1, repeat: { dx: 0.1, dy: 0.1 } },
+      { op: "polygon", colour: "main", points: [[0, 0], [1, 0], [0, 1]] },
+    ], 100, 100, 1, colours);
+
+    expect(calls).toEqual([]);
+    expect(flood.calls).toHaveLength(mostRects);
+    expect(flood.calls.some((call) => call.startsWith("moveTo"))).toBe(false);
+  });
+});
+
 describe("recipes in a look", () => {
   const room = (floor: string, wildlife?: string): LooksData["rooms"][number] => ({
     id: "loft",
