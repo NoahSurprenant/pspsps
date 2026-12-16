@@ -53,6 +53,8 @@ import catModelUrl from "./models/cat.glb?url";
 import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, OutfitView, PropView, RoomSnapshot, TerraceView } from "./types";
 import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
+import { OutdoorLight } from "./daylightScene";
+import { glowSpots } from "./lampGlow";
 
 const movingKinds = new Set(["pitch-ball", "puck"]); // drawn apart from the decor, moved by the server
 const walkSpeed = 4; // metres per second
@@ -177,6 +179,14 @@ export class RoomScene {
 
   /** The room editor's preview: the room being shown is edged in pink and named, so it can be found among its neighbours. */
   markArrival = false;
+
+  /**
+   * The hour (fractional, 0 to 24) the outdoors is lit for (daylight.ts), read each frame: noon, as painted, unless the
+   * page says otherwise (main.ts: the player's own clock). A room indoors is never lit by it.
+   */
+  hourNow: () => number = () => 12;
+  // The outdoor light of the room showing; none indoors.
+  private outdoorLight: OutdoorLight | undefined;
 
   /** Pictures of cats for their cards, taken off screen with this engine and the cat model. */
   readonly portraits: Portraits;
@@ -480,7 +490,7 @@ export class RoomScene {
     if (room.ball) {
       this.moveBall(room.ball);
     }
-    this.scene.clearColor = skies.get(arrival.roomId) ?? sky;
+    this.light(world !== undefined, arrival, skies.get(arrival.roomId) ?? sky, camera.beta);
 
     // A tap goes to the first thing along its ray in this order, not to the nearest: another cat, a door, the pond, the
     // player's own cat, the catalogue stand, a prop (beside it), the floor or its edge. Props are tall and cats walk through them: a
@@ -568,12 +578,13 @@ export class RoomScene {
       this.decorSeconds += seconds;
       this.decorLights?.step(seconds);
       aim();
+      this.outdoorLight?.update(this.hourNow());
       // The sky of the room the cat is in.
       const cat = world && this.playerId !== undefined ? this.positionOf(this.playerId) : undefined;
       const here = cat && chunkAt(chunks, cat);
       if (here && here.roomId !== skyOf) {
         skyOf = here.roomId;
-        this.scene.clearColor = skies.get(skyOf) ?? sky;
+        this.showSky(skies.get(skyOf) ?? sky);
         this.roomEntered?.(here);
       }
     });
@@ -856,9 +867,8 @@ export class RoomScene {
   private drawDecor(asShown = false): void {
     this.decor?.dispose(false, true);
     const parts = this.props.filter((prop) => !movingKinds.has(prop.kind)).flatMap(prop => {
-      const lift = this.chunks ? worldHeight(this.chunks, prop) : 0;
       const stage = prop.kind === "field-mushrooms" ? this.mushrooms.stage(prop, Date.now()) : this.activities.stage(prop);
-      return propParts(prop, stage).map((part) => lift === 0 ? part : { ...part, at: [part.at[0], part.at[1] + lift, part.at[2]] as [number, number, number] });
+      return this.partsInPlace(prop, stage);
     });
     const still = [...this.walls, ...parts.filter((part) => !isCycling(part))];
     this.decor = asShown ? buildKept(this.scene, "decor", still) : buildParts(this.scene, "decor", still);
@@ -867,6 +877,34 @@ export class RoomScene {
     this.decorLights?.step(this.decorSeconds);
     // A tap on moving water is a tap on its prop.
     this.decorLights?.meshes.forEach((mesh) => (mesh.isPickable = true));
+  }
+
+  /**
+   * The sky, and outdoors (the open world, or a room alone with ground round it) the hour's light, from the room's first
+   * frame: its grade, its sky and its lamps (seen by a camera pitched <pitch>). A room indoors keeps its own light.
+   */
+  private light(inWorld: boolean, arrival: PlacedChunk, skyHere: Color4, pitch: number): void {
+    this.scene.clearColor = skyHere;
+    this.outdoorLight = undefined;
+    if (!inWorld && lookOf(arrival.roomId, arrival.look).ground === undefined) return;
+    const lamps = glowSpots(this.props.filter((prop) => !movingKinds.has(prop.kind)), (prop) => this.partsInPlace(prop));
+    this.outdoorLight = new OutdoorLight(this.scene, skyHere, lamps, pitch);
+    this.outdoorLight.update(this.hourNow());
+  }
+
+  /** The sky of the room the cat is in, in the hour's light outdoors. */
+  private showSky(colour: Color4): void {
+    if (this.outdoorLight) {
+      this.outdoorLight.setSky(colour);
+    } else {
+      this.scene.clearColor = colour;
+    }
+  }
+
+  /** A prop's parts at <stage>, standing on the ground where it is (up on a terrace, a hill). */
+  private partsInPlace(prop: PropView, stage = 0): Part[] {
+    const lift = this.chunks ? worldHeight(this.chunks, prop) : 0;
+    return propParts(prop, stage).map((part) => lift === 0 ? part : { ...part, at: [part.at[0], part.at[1] + lift, part.at[2]] as [number, number, number] });
   }
 
   /** Where the pitch's ball is drawn in the world now (where its mesh really is, not where it was told to be). */

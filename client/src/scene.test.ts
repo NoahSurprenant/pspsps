@@ -807,6 +807,76 @@ describe("RoomScene dressing", () => {
   });
 });
 
+describe("RoomScene by the hour", () => {
+  beforeEach(() => vi.stubGlobal("OffscreenCanvas", NoCanvas));
+  afterEach(() => vi.unstubAllGlobals());
+
+  const lit = { ...room, props: [{ kind: "lamp", x: 3, z: 2, radius: 0.35, facing: 0 }] };
+  const showing = (view: RoomScene) => (view as unknown as { scene: Scene }).scene;
+  const sky = (hex: string) => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255);
+  const at = (hour: number, snapshot: RoomSnapshot = lit) => {
+    const view = new RoomScene(new NullEngine());
+    view.hourNow = () => hour;
+    view.show(snapshot);
+    return { view, scene: showing(view) };
+  };
+
+  it("draws an outdoor room at noon exactly as painted", () => {
+    const { scene } = at(12);
+    const grade = scene.imageProcessingConfiguration;
+
+    expect(grade.colorGradingEnabled).toBe(false);
+    const { r, g, b } = scene.clearColor;
+    expect([r, g, b]).toEqual(sky(lookOf("town-square").sky));
+  });
+
+  it("grades an outdoor room dim and blue at night, from its first frame, the sky with it", () => {
+    const { scene } = at(23);
+    const grade = scene.imageProcessingConfiguration;
+
+    expect(grade.colorGradingEnabled).toBe(true);
+    expect(grade.colorGradingTexture?.getSize()).toEqual({ width: 16 * 16, height: 16 });
+    const { r, g, b } = scene.clearColor;
+    const [dayR = 0, dayG = 0, dayB = 0] = sky(lookOf("town-square").sky);
+    expect(r + g + b).toBeLessThan(dayR + dayG + dayB);
+    expect(b).toBeGreaterThan(r);
+  });
+
+  it("never grades a room indoors, whatever the hour", () => {
+    const { scene } = at(23, { ...lit, roomId: "cafe", roomName: "Cat Café" });
+    const grade = scene.imageProcessingConfiguration;
+
+    expect(grade.colorGradingEnabled).toBe(false);
+    const { r, g, b } = scene.clearColor;
+    expect([r, g, b]).toEqual(sky(lookOf("cafe").sky));
+    expect(scene.getMeshByName("lamp-halos")).toBeNull();
+  });
+
+  it("lights the lamps at night, as one mesh the grade leaves alone, and puts them out by day", () => {
+    const night = at(23).scene.getMeshByName("lamp-halos");
+    expect(night?.isVisible).toBe(true);
+    expect(night?.material?.alpha).toBeGreaterThan(0.5);
+    expect((night?.material as StandardMaterial | undefined)?.imageProcessingConfiguration.isEnabled).toBe(false);
+
+    const day = at(12).scene.getMeshByName("lamp-halos");
+    expect(day?.isVisible ?? false).toBe(false);
+  });
+
+  it("follows the clock as it turns", () => {
+    let hour = 12;
+    const view = new RoomScene(new NullEngine());
+    view.hourNow = () => hour;
+    view.show(lit);
+    view.renderFrame();
+    expect(showing(view).imageProcessingConfiguration.colorGradingEnabled).toBe(false);
+
+    hour = 22;
+    view.renderFrame();
+    expect(showing(view).imageProcessingConfiguration.colorGradingEnabled).toBe(true);
+    expect(showing(view).getMeshByName("lamp-halos")?.isVisible).toBe(true);
+  });
+});
+
 describe("catPlayerIdOf", () => {
   it("finds the cat a picked mesh is part of, however deep, and nothing for other meshes", () => {
     const scene = new Scene(new NullEngine());

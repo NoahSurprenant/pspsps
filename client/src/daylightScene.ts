@@ -1,0 +1,147 @@
+// The hour's light (daylight.ts) on an outdoor room's scene: one grade over everything drawn (the scene's image
+// processing reading a small colour table of the hour's grade, which every material, all unlit and flat, runs in its own
+// shader: no extra pass), the sky in the same light, and the lamps' halos (lampGlow.ts), which the grade leaves alone so
+// they read as light. A room indoors gets none of it.
+import { Constants } from "@babylonjs/core/Engines/constants";
+import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import type { Scene } from "@babylonjs/core/scene";
+import { daylight, gradingTable, isNeutral, neutral, skyColour, type Daylight } from "./daylight";
+import { haloShape, type GlowSpot } from "./lampGlow";
+
+/** How bright a halo is with the lamps fully lit: soft, never a white blot. */
+const haloStrength = 0.85;
+const haloTexture = 64;
+const lamplight = "#ffc46b";
+/** How many colours a side the grade's table has: the grade is straight lines, which a small table holds exactly. */
+const tableSize = 16;
+
+/** Leaves <material> out of the scene's grade: drawn as it is at any hour (a lamp's halo, a lit clock face). */
+export function ungraded(material: StandardMaterial): void {
+  const own = new ImageProcessingConfiguration();
+  own.isEnabled = false;
+  material.imageProcessingConfiguration = own;
+}
+
+/** How much of a halo shows at <distance> from its middle (0 to 1, its edge at 1): a bright core fading softly to nothing. */
+export function haloAlpha(distance: number): number {
+  const out = Math.min(1, Math.max(0, distance));
+  return (1 - out) ** 2 * (0.55 + 0.45 * Math.max(0, 1 - out * 3));
+}
+
+/** The outdoor light of one room's scene: brought up to the clock's minute on each <update>. */
+export class OutdoorLight {
+  private minute = Number.NaN;
+  private light: Daylight = neutral;
+  private readonly halos: Mesh | undefined;
+  private table: RawTexture | undefined;
+
+  /** <sky>: the sky of the room the cat is in. <pitch>: the camera's, which the halos face. */
+  constructor(private readonly scene: Scene, private sky: Color4, spots: readonly GlowSpot[], pitch: number) {
+    this.halos = haloMesh(scene, spots, pitch);
+  }
+
+  /** The cat walked under another room's sky. */
+  setSky(sky: Color4): void {
+    this.sky = sky;
+    this.drawSky();
+  }
+
+  /** Lights the scene for <hour>: whenever its minute is another than the one lit. */
+  update(hour: number): void {
+    const minute = Math.floor(hour * 60);
+    if (minute === this.minute) return;
+    this.minute = minute;
+    this.light = daylight(minute / 60);
+    this.grade();
+    this.drawSky();
+    if (this.halos?.material) {
+      this.halos.material.alpha = this.light.glow * haloStrength;
+      this.halos.isVisible = this.light.glow > 0;
+    }
+  }
+
+  /** The scene's grade: none in the day's light, so every material draws exactly as before; else the hour's table. */
+  private grade(): void {
+    const config = this.scene.imageProcessingConfiguration;
+    if (isNeutral(this.light)) {
+      config.colorGradingEnabled = false;
+      return;
+    }
+    const table = gradingTable(this.light, tableSize);
+    if (this.table) {
+      this.table.update(table);
+    } else {
+      this.table = new RawTexture(table, tableSize * tableSize, tableSize, Constants.TEXTUREFORMAT_RGBA, this.scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE);
+      this.table.wrapU = this.table.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
+    }
+    // Squares side by side, one per step of blue, red across and green up (gradingTable), read as they are.
+    config.colorGradingWithGreenDepth = false;
+    config.colorGradingBGR = true;
+    config.colorGradingTexture = this.table;
+    config.colorGradingEnabled = true;
+  }
+
+  private drawSky(): void {
+    if (isNeutral(this.light)) {
+      this.scene.clearColor = this.sky;
+      return;
+    }
+    const [r, g, b] = skyColour(this.sky.toHexString(), this.light);
+    this.scene.clearColor = new Color4(r, g, b, this.sky.a);
+  }
+}
+
+/** The halos round <spots> as one mesh, added onto what is behind them, out of the grade; none for no lamps. */
+function haloMesh(scene: Scene, spots: readonly GlowSpot[], pitch: number): Mesh | undefined {
+  if (spots.length === 0) return undefined;
+  const shape = haloShape(spots, pitch);
+  const mesh = new Mesh("lamp-halos", scene);
+  const data = new VertexData();
+  data.positions = shape.positions;
+  data.uvs = shape.uvs;
+  data.colors = shape.colors;
+  data.indices = shape.indices;
+  data.applyToMesh(mesh);
+  mesh.useVertexColors = true;
+  mesh.isPickable = false;
+  mesh.isVisible = false;
+  const material = new StandardMaterial("lamp-halos", scene);
+  material.disableLighting = true;
+  // Lamplight: each bulb's own colour, warmed.
+  material.diffuseColor = Color3.Black();
+  material.emissiveColor = Color3.FromHexString(lamplight);
+  material.diffuseTexture = haloPainting(scene);
+  material.useAlphaFromDiffuseTexture = true;
+  material.alphaMode = Constants.ALPHA_ADD;
+  material.disableDepthWrite = true;
+  material.backFaceCulling = false;
+  material.alpha = 0;
+  ungraded(material);
+  mesh.material = material;
+  mesh.freezeWorldMatrix();
+  return mesh;
+}
+
+/** A white disc fading out from its middle, its fade in its alpha. */
+function haloPainting(scene: Scene): DynamicTexture {
+  const texture = new DynamicTexture("lamp-halo", { width: haloTexture, height: haloTexture }, scene, false);
+  const context = texture.getContext();
+  const pixels = context.getImageData(0, 0, haloTexture, haloTexture);
+  const middle = (haloTexture - 1) / 2;
+  for (let row = 0; row < haloTexture; row++) {
+    for (let column = 0; column < haloTexture; column++) {
+      const alpha = Math.round(255 * haloAlpha(Math.hypot(column - middle, row - middle) / middle));
+      pixels.data.set([255, 255, 255, alpha], (row * haloTexture + column) * 4);
+    }
+  }
+  context.putImageData(pixels, 0, 0);
+  texture.update(false);
+  texture.hasAlpha = true;
+  return texture;
+}
