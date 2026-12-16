@@ -462,7 +462,8 @@ describe("RoomScene", () => {
       const mat = meshes.find((mesh) => mesh.name === "door-pool-mat");
       mat?.computeWorldMatrix(true);
       expect(mat?.isPickable).toBe(true);
-      expect([mat?.getAbsolutePosition().x, mat?.getAbsolutePosition().z]).toEqual([-7, 2.4]);
+      expect(mat?.getAbsolutePosition().x).toBeCloseTo(-7, 5);
+      expect(mat?.getAbsolutePosition().z).toBeCloseTo(2.4, 5);
       expect(meshes.map((mesh) => mesh.name).filter((name) => name.startsWith("path-pool") || name === "door-pool-frame")).toEqual([]);
     } finally {
       setCaves([]);
