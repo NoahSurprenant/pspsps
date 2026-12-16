@@ -1,7 +1,7 @@
 import { whenSeen } from "./whenSeen";
 import { el } from "./dom";
 import { FRAME_RATES, type FrameRate } from "./frameLimit";
-import { hasDoorway } from "./doors";
+import { exitAction } from "./doors";
 import { emoteBar, emoteForKey, isTyping } from "./emotes";
 import type { Fishing } from "./fishing";
 import { canGoTo, friendButtons, friendStatus, sections, whereIs, type FriendAction, type Here } from "./friends";
@@ -1038,10 +1038,7 @@ function keyboardLinks(room: RoomSnapshot, throughDoor: (door: DoorView) => void
 }
 
 function exitButtons(exits: Exit[], throughDoor: (door: DoorView) => void): HTMLElement[] {
-  return exits.map(({ door, local, depth, roomId }) => {
-    const action = hasDoorway(local, depth, roomId) ? "Through the door to" : "Follow the path to";
-    return button(`${action} ${door.toRoomName}`, () => throughDoor(door));
-  });
+  return exits.map(({ door, local, depth, roomId }) => button(`${exitAction(local, depth, roomId)} ${door.toRoomName}`, () => throughDoor(door)));
 }
 
 /** A dialog's heading that has the focus when it opens: its top, not scrolled down to the first button far below. */

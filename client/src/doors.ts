@@ -65,6 +65,12 @@ export function hasDoorway(door: Pick<DoorView, "z" | "edge">, depth: number, ro
   return door.edge ? door.edge === "north" : depth / 2 - door.z <= doorwayReach;
 }
 
+/** How the keyboard's button for a door says it goes: through a doorway, on through a cave's opening, or along a path. */
+export function exitAction(door: Pick<DoorView, "z" | "edge">, depth: number, roomId = ""): string {
+  if (hasDoorway(door, depth, roomId)) return "Through the door to";
+  return cave(roomId) ? "Through the cave to" : "Follow the path to";
+}
+
 /** The edge an outdoor path exits through, continuing straight past its walkable entrance. */
 export function pathEdge(
   door: Pick<DoorView, "x" | "z" | "edge">, room: { width: number; depth: number },

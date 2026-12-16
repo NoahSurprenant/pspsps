@@ -137,6 +137,22 @@ public static class PropKinds
     public const string Tunnel2RockMass = "tunnel2-rock-mass";
     public const string Tunnel2Boulder = "tunnel2-boulder";
     public const string Tunnel2IceSpur = "tunnel2-ice-spur";
+    public const string BoilerTank = "boiler-tank";
+    public const string BoilerPipes = "boiler-pipes";
+    public const string BoilerCabinet = "boiler-cabinet";
+    public const string BoilerCrates = "boiler-crates";
+    public const string BoilerWorkbench = "boiler-workbench";
+    public const string BoilerCatBasket = "boiler-cat-basket";
+    public const string BoilerDrums = "boiler-drums";
+    public const string BoilerCoalBin = "boiler-coal-bin";
+    public const string PoolLifeguardChair = "pool-lifeguard-chair";
+    public const string PoolRingStand = "pool-ring-stand";
+    public const string PoolKickboards = "pool-kickboards";
+    public const string PoolLadder = "pool-ladder";
+    public const string PoolStartBlock = "pool-start-block";
+    public const string PoolTowelBench = "pool-towel-bench";
+    public const string PoolFloat = "pool-float";
+    public const string PoolRulesSign = "pool-rules-sign";
     public const string Mall3Fountain = "mall3-fountain";
     public const string Mall3FoodCounter = "mall3-food-counter";
     public const string Mall3PastryCase = "mall3-pastry-case";
@@ -369,6 +385,8 @@ public static class PropKinds
         PetShopBlueBed, PetShopPetHouse, PetShopEasel, PetShopToyBall, PetShopBowls, PetShopSurfboard, PetShopTray,
         CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock,
         TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster, Tunnel2RockMass, Tunnel2Boulder, Tunnel2IceSpur,
+        BoilerTank, BoilerPipes, BoilerCabinet, BoilerCrates, BoilerWorkbench, BoilerCatBasket, BoilerDrums, BoilerCoalBin,
+        PoolLifeguardChair, PoolRingStand, PoolKickboards, PoolLadder, PoolStartBlock, PoolTowelBench, PoolFloat, PoolRulesSign,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,

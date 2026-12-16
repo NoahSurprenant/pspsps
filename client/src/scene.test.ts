@@ -449,6 +449,26 @@ describe("RoomScene", () => {
     }
   });
 
+  it("draws a cave's side door as a mat in its opening, with no path or signpost", () => {
+    const door = { id: "pool", x: -7, z: 2.4, radius: 0.8, edge: "west" as const, toRoomId: "underground-pool", toRoomName: "Underground Pool" };
+    const chunk = { roomId: "hollow", name: "Hollow", x: 0, z: 0, width: 16, depth: 12, doors: [door], props: [], pond: null, look: null };
+    setCaves(["hollow"]);
+    try {
+      const engine = new NullEngine();
+      const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+      view.show({ ...room, roomId: "hollow", width: 16, depth: 12, doors: [door], chunks: [chunk] });
+
+      const meshes = engine.scenes.flatMap((scene) => scene.meshes);
+      const mat = meshes.find((mesh) => mesh.name === "door-pool-mat");
+      mat?.computeWorldMatrix(true);
+      expect(mat?.isPickable).toBe(true);
+      expect([mat?.getAbsolutePosition().x, mat?.getAbsolutePosition().z]).toEqual([-7, 2.4]);
+      expect(meshes.map((mesh) => mesh.name).filter((name) => name.startsWith("path-pool") || name === "door-pool-frame")).toEqual([]);
+    } finally {
+      setCaves([]);
+    }
+  });
+
   it("gives an outdoor door up on a terrace its mat on top of it, not a path buried in it or a doorway in a wall", () => {
     setOpenLandscapes(["town-square"]);
     try {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DoorWalks, cave, doorAt, hasDoorway, pathEdge, setCaves } from "./doors";
+import { DoorWalks, cave, doorAt, exitAction, hasDoorway, pathEdge, setCaves } from "./doors";
 import type { DoorView } from "./types";
 
 const cafe: DoorView = { id: "cafe", x: 7, z: 7, radius: 0.8, toRoomId: "cafe", toRoomName: "Cat Café" };
@@ -27,6 +27,19 @@ describe("caves", () => {
     setCaves(["hollow"]);
     try {
       expect(hasDoorway({ z: 6, edge: "north" }, 12, "hollow")).toBe(true);
+    } finally {
+      setCaves([]);
+    }
+  });
+});
+
+describe("exitAction", () => {
+  it("says how the keyboard's button for an exit goes: through a doorway, along a path, or on through a cave", () => {
+    setCaves(["hollow"]);
+    try {
+      expect(exitAction({ z: 6, edge: "north" }, 12, "hollow")).toBe("Through the door to");
+      expect(exitAction({ z: 2.4, edge: "west" }, 12, "hollow")).toBe("Through the cave to");
+      expect(exitAction({ z: 2.4, edge: "west" }, 12, "cafe")).toBe("Follow the path to");
     } finally {
       setCaves([]);
     }
