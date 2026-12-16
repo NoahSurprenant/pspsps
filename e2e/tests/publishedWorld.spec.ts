@@ -685,6 +685,25 @@ test("the conveyor in the Pizza Parlor opens Pizza Rush, where a pizza is made a
       expect(line.left, `"${line.text}" at ${name}`).toBeGreaterThanOrEqual(frame.x - 1);
       expect(line.right, `"${line.text}" at ${name}`).toBeLessThanOrEqual(frame.x + frame.width + 1);
     }
+    // The card covers only the middle: the kitchen shows round it, not dimmed.
+    const card = (await dialog.locator(".cart-run-banner").boundingBox())!;
+    expect(card.height, `the card's height at ${name}`).toBeLessThan(frame.height * 0.8);
+    // The score line: each on a dark tag, big enough to read, clear of the two buttons.
+    const tags = await dialog.locator(".cart-run-top > *").evaluateAll((all) => all.map((tag) => {
+      const box = tag.getBoundingClientRect();
+      const style = getComputedStyle(tag);
+      return { text: tag.textContent ?? "", top: box.top, bottom: box.bottom, left: box.left, right: box.right, size: parseFloat(style.fontSize), back: style.backgroundColor };
+    }));
+    const buttons = [dialog.locator(".cart-run-mute"), dialog.getByRole("button", { name: "Close" })];
+    for (const tag of tags) {
+      expect(tag.size, `"${tag.text}" at ${name}`).toBeGreaterThanOrEqual(16);
+      expect(tag.back, `"${tag.text}" at ${name}`).not.toBe("rgba(0, 0, 0, 0)");
+      for (const button of buttons) {
+        const box = (await button.boundingBox())!;
+        const apart = tag.right <= box.x || tag.left >= box.x + box.width || tag.bottom <= box.y || tag.top >= box.y + box.height;
+        expect(apart, `"${tag.text}" clear of the buttons at ${name}`).toBe(true);
+      }
+    }
     await stage.screenshot({ path: `screenshots/pizza-start-${name}.png` });
   }
   await page.setViewportSize(desk);
