@@ -11,8 +11,8 @@ import { lazily } from "./lazy";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
-import { coinsAfterPick, forageMessage, playPiano } from "./roomActivities";
-import { trackChoices, trackMessage } from "./djTracks";
+import { coinsAfterPick, forageMessage, hasMushrooms, playPiano } from "./roomActivities";
+import { TrackAnnouncements, trackChoices } from "./djTracks";
 import { Room } from "./room";
 import { roomGestures } from "./roomGestures";
 import type { CatAnimation } from "./cat";
@@ -263,11 +263,13 @@ const connection = new GameConnection({
     here.emote(emote);
     scene?.emote(emote.playerId, emote.emote);
   }),
-  // A cat at the DJ booth put on a track: the floor lights up in it, the room is told who, and an open booth shows it.
+  // A cat at the DJ booth put on a track: the floor lights up in it, and an open booth shows it, in place. The room is
+  // told who (TrackAnnouncements: never a muted cat, another cat at most once a minute), not over an open dialog's words.
   trackPlayed: (played) => onRoom((here) => {
     if (!here.playTrack(played)) return;
     scene?.playTrack(played.track);
-    overlay.toast(trackMessage(played.track, played.playerId === me?.id ? undefined : here.nameOf(played.playerId)));
+    const told = trackAnnouncements.message(played, me?.id, (id) => here.heardName(id), Date.now());
+    if (told) overlay.toast(told, false);
     if (overlay.openDialogFor?.kind === "dj-booth") openDjBooth(here);
   }),
   catDressed: (outfit) => {
@@ -679,17 +681,23 @@ async function reel(): Promise<void> {
   }
 }
 
+// What the player has been told of tracks put on, for telling another cat's at most once a minute.
+const trackAnnouncements = new TrackAnnouncements();
+
 /** The cat has walked up to <prop>: picks the mushroom patch, opens the DJ booth, or tends the garden. */
 async function arrivedAt(prop: PropView, view: RoomScene, here: Room): Promise<void> {
-  if (prop.kind === "field-mushrooms") return pickMushrooms(prop, view);
+  if (prop.kind === "field-mushrooms") return pickMushrooms(view);
   if (prop.kind === "club-dj-stage") return openDjBooth(here);
   overlay.toast(view.tend(prop));
 }
 
-/** Picks the mushroom patch <prop> the cat stands beside: the server pays it and says when it grows back. */
-async function pickMushrooms(prop: PropView, view: RoomScene): Promise<void> {
+/**
+ * Picks the mushroom patch the cat stands beside: the server says which patch, what it paid (nothing for one picked lately,
+ * in any world) and when it grows back.
+ */
+async function pickMushrooms(view: RoomScene): Promise<void> {
   const pick = await connection.pickMushrooms();
-  view.picked(prop, pick.growsBackIn);
+  view.picked(pick);
   overlay.toast(forageMessage(pick));
   if (me) {
     me = { ...me, coins: coinsAfterPick(me.coins, pick) };
@@ -772,6 +780,14 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
   const home = snapshot.home;
   view.playerId = me?.id;
   view.show(snapshot);
+  // The patches the player picked, wherever: the server's word, so a reload or another world draws them right.
+  if (hasMushrooms(snapshot)) {
+    connection.mushroomPicks()
+      .then((picks) => {
+        if (room === shown) view.showPicks(picks);
+      })
+      .catch((error: unknown) => appLog.warn("The mushroom patches picked couldn't be loaded", error));
+  }
   view.onRoomEntered((chunk) => {
     if (room === shown) {
       shown.enter(chunk.roomId, chunk.name);

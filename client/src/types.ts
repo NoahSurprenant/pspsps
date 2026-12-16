@@ -272,11 +272,19 @@ export interface PondView {
   radius: number;
 }
 
-/** A pick of mushrooms (Contracts.cs, ForageView): the coins it paid, the player's coins after, and in how many seconds the patch grows back. */
+/**
+ * A patch the player picked (Contracts.cs, ForageView): the coins the pick paid (none for one still growing back, or one
+ * listed by MushroomPicks), the player's coins after one that paid, in how many seconds it has grown back of how many in
+ * all, and the patch: its room, and its spot in that room's own frame.
+ */
 export interface ForageView {
   coins: number;
   totalCoins: number | null;
   growsBackIn: number;
+  growBack: number;
+  roomId: string;
+  x: number;
+  z: number;
 }
 
 /** A cat at the DJ booth put on a track (one of djTracks.ts's) for the whole room. */

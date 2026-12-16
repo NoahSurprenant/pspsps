@@ -1,6 +1,7 @@
 // The tracks a cat can put on at the DJ booth, and how each lights the dance floor. The list is the server's
 // (DjTracks.cs); the room's grain holds the one playing, so everyone in the room sees the same floor.
 import type { Part } from "./props";
+import type { TrackView } from "./types";
 
 export const tracks = [
   { id: "disco", name: "Disco" },
@@ -18,6 +19,27 @@ export function trackName(id: string): string {
 export function trackChoices(playing: string | null | undefined): { id: string; name: string; playing: boolean }[] {
   const current = playing ?? tracks[0].id;
   return tracks.map(({ id, name }) => ({ id, name, playing: id === current }));
+}
+
+/** How seldom another cat's track changes are told, by name: one cat can't fill everyone's screen with them. */
+const announceEvery = 60_000;
+
+/**
+ * What the player is told as tracks go on: their own each time; another cat's by name (<heard>: none for a cat muted or
+ * not here, which is never told) at most once a minute per cat. The floor's lights change every time regardless.
+ */
+export class TrackAnnouncements {
+  private readonly told = new Map<string, number>();
+
+  message(played: TrackView, self: string | undefined, heard: (playerId: string) => string | undefined, now: number): string | undefined {
+    if (played.playerId === self) return trackMessage(played.track, undefined);
+    const name = heard(played.playerId);
+    if (name === undefined) return undefined;
+    const last = this.told.get(played.playerId);
+    if (last !== undefined && now - last < announceEvery) return undefined;
+    this.told.set(played.playerId, now);
+    return trackMessage(played.track, name);
+  }
 }
 
 /** What the room is told when a track goes on: who (undefined for the player), and what. */

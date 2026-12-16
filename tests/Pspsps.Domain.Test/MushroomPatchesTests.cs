@@ -1,4 +1,3 @@
-using Pspsps.Domain.Fishing;
 using Pspsps.Domain.Foraging;
 using Pspsps.Domain.Rooms;
 
@@ -7,62 +6,27 @@ namespace Pspsps.Domain.Test;
 public sealed class MushroomPatchesTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
-    private static readonly Guid Tom = Guid.NewGuid();
-    private static readonly Guid Felix = Guid.NewGuid();
 
-    private static readonly Prop West = new(PropKinds.FieldMushrooms, new Position(-4, 0), 0.6);
-    private static readonly Prop East = new(PropKinds.FieldMushrooms, new Position(4, 0), 0.6);
-    private static readonly IReadOnlyList<Prop> Both = [West, East];
+    private static readonly MushroomPatch West = new("forest", new Position(-4, 0));
+    private static readonly MushroomPatch East = new("forest", new Position(4, 0));
 
-    // Where a browser stands a cat to pick: just beside the patch.
-    private static Position Beside(Prop patch) => new(patch.Spot.X, patch.Spot.Z - patch.Radius - 0.4);
+    private static (MushroomPatch Patch, Position Spot, double Radius) Placed(MushroomPatch patch) => (patch, patch.Spot, 0.6);
 
     [Test]
-    public void ACatBesideAPatch_PicksIt_ForTheCoinsAPatchPays_AndIsToldWhenItGrowsBack()
+    public void ThePatchesInReach_AreTheNearestFirst_EachWithItsRoomAndSpot()
     {
-        var patches = new MushroomPatches();
+        var close = new MushroomPatch("forest", new Position(-4, 1));
 
-        var pick = patches.Pick(Tom, Beside(West), Both, Now);
+        var near = MushroomPatches.InReach(new Position(-4, 1.8), [Placed(West), Placed(East), Placed(close)]);
 
-        Assert.That(pick, Is.EqualTo(new Forage(MushroomPatches.Coins, MushroomPatches.GrowBack)));
-    }
-
-    [Test]
-    public void APickedPatch_IsRefusedUntilItHasGrownBack_ThenPaysAgain()
-    {
-        var patches = new MushroomPatches();
-        patches.Pick(Tom, Beside(West), Both, Now);
-
-        var early = Assert.Throws<DomainException>(() => patches.Pick(Tom, Beside(West), Both, Now + MushroomPatches.GrowBack - TimeSpan.FromSeconds(30)));
-        var again = patches.Pick(Tom, Beside(West), Both, Now + MushroomPatches.GrowBack);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(early!.Message, Is.EqualTo("You picked these already. They grow back in 30 seconds."));
-            Assert.That(again.Coins, Is.EqualTo(MushroomPatches.Coins));
-        });
-    }
-
-    [Test]
-    public void EachCat_PicksEachPatchForItself_AndAnotherPatchIsStillThere()
-    {
-        var patches = new MushroomPatches();
-        patches.Pick(Tom, Beside(West), Both, Now);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(patches.Pick(Felix, Beside(West), Both, Now).Coins, Is.EqualTo(MushroomPatches.Coins), "Tom's pick leaves Felix's patch");
-            Assert.That(patches.Pick(Tom, Beside(East), Both, Now).Coins, Is.EqualTo(MushroomPatches.Coins), "the other patch");
-        });
+        Assert.That(near, Is.EqualTo(new[] { close, West }));
     }
 
     [Test]
     public void AwayFromEveryPatch_OrWhereThereAreNone_PickingIsRefusedWithWhy()
     {
-        var patches = new MushroomPatches();
-
-        var far = Assert.Throws<DomainException>(() => patches.Pick(Tom, new Position(0, 0), Both, Now));
-        var none = Assert.Throws<DomainException>(() => patches.Pick(Tom, new Position(0, 0), [], Now));
+        var far = Assert.Throws<DomainException>(() => MushroomPatches.InReach(new Position(0, 0), [Placed(West), Placed(East)]));
+        var none = Assert.Throws<DomainException>(() => MushroomPatches.InReach(new Position(0, 0), []));
 
         Assert.Multiple(() =>
         {
@@ -72,26 +36,50 @@ public sealed class MushroomPatchesTests
     }
 
     [Test]
-    public void AWalkRoundTheForest_PaysFarLessThanFishing()
+    public void APatchNotGrowing_IsPicked_ForTheCoinsAPatchPays_AndGrowsBackAfterItsTime()
     {
-        // Fishing pays some fifty coins a minute (FishCatalog); mini-games 40-60 for good play. Picking four patches
-        // as soon as each grows back, with no walking at all, must stay well under a quarter of that.
-        var bestPerMinute = 4 * MushroomPatches.Coins / MushroomPatches.GrowBack.TotalMinutes;
-        var fishingPerMinute = FishCatalog.All.Sum(f => f.Coins * f.Weight) / (double)FishCatalog.All.Sum(f => f.Weight)
-            * 60 / ((FishingLine.ShortestWait + FishingLine.LongestWait).TotalSeconds / 2);
+        var pick = MushroomPatches.Pick([West], new Dictionary<MushroomPatch, DateTimeOffset>(), Now);
 
-        Assert.That(bestPerMinute, Is.LessThan(fishingPerMinute / 4));
+        Assert.That(pick, Is.EqualTo(new Forage(West, MushroomPatches.Coins, MushroomPatches.GrowBack)));
     }
 
     [Test]
-    public void TwoPatchesInReach_ThePickTakesTheOneNotPickedYet()
+    public void APatchStillGrowingBack_PaysNothing_AndSaysHowLongItHasLeft()
     {
-        var close = new Prop(PropKinds.FieldMushrooms, new Position(-4, 0.9), 0.6);
-        var patches = new MushroomPatches();
-        IReadOnlyList<Prop> pair = [West, close];
-        patches.Pick(Tom, Beside(West), pair, Now);
+        var growing = new Dictionary<MushroomPatch, DateTimeOffset> { [West] = Now.AddSeconds(30) };
 
-        Assert.That(patches.Pick(Tom, Beside(West), pair, Now).Coins, Is.EqualTo(MushroomPatches.Coins));
-        Assert.That(() => patches.Pick(Tom, Beside(West), pair, Now), Throws.TypeOf<DomainException>());
+        var pick = MushroomPatches.Pick([West], growing, Now);
+
+        Assert.That(pick, Is.EqualTo(new Forage(West, 0, TimeSpan.FromSeconds(30))));
+    }
+
+    [Test]
+    public void TwoPatchesInReach_ThePickTakesTheOneNotGrowing_AndAGrownPatchIsPickedAgain()
+    {
+        var growing = new Dictionary<MushroomPatch, DateTimeOffset> { [West] = Now.AddSeconds(30), [East] = Now };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(MushroomPatches.Pick([West, East], growing, Now).Patch, Is.EqualTo(East));
+            Assert.That(MushroomPatches.Pick([West], growing, Now.AddSeconds(30)).Coins, Is.EqualTo(MushroomPatches.Coins));
+        });
+    }
+
+    [Test]
+    public void ARefusalWithSeveralGrowing_SaysTheSoonestBack()
+    {
+        var growing = new Dictionary<MushroomPatch, DateTimeOffset> { [West] = Now.AddSeconds(50), [East] = Now.AddSeconds(20) };
+
+        Assert.That(MushroomPatches.Pick([West, East], growing, Now), Is.EqualTo(new Forage(East, 0, TimeSpan.FromSeconds(20))));
+    }
+
+    [Test]
+    public void APatch_IsTheSameInEveryWorld_ByItsRoomAndSpot()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(new MushroomPatch("forest", new Position(-4, 0)), Is.EqualTo(West));
+            Assert.That(new MushroomPatch("beach", new Position(-4, 0)), Is.Not.EqualTo(West));
+        });
     }
 }

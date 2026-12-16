@@ -160,7 +160,7 @@ grain IRoomGrain 7: Task<String> WhereIs(Guid playerId, String session)
 grain IRoomGrain 7: Task<IReadOnlyList<ChatView>> RecentChatHeardBy(Guid playerId)
 grain IRoomGrain 7: Task<RoomSnapshot> GoToCat(PlayerCard player, String session, Guid friendId)
 grain IRoomGrain 7: Task PlayTrack(Guid playerId, String track)
-grain IRoomGrain 7: Task<ForageView> PickMushrooms(Guid playerId)
+grain IRoomGrain 7: Task<IReadOnlyList<PatchView>> MushroomsInReach(Guid playerId)
 
 grain IWorldGrain 1: Task Leave(Guid playerId, String session)
 grain IWorldGrain 1: Task<Boolean> TryEnter(Guid playerId, String session)
@@ -364,6 +364,6 @@ type BallView 6: Int32 EastGoals
 type RoomSnapshot 19: String Track
 type TrackView 0: Guid PlayerId
 type TrackView 1: String Track
-type ForageView 0: Int32 Coins
-type ForageView 1: Int32? TotalCoins
-type ForageView 2: Double GrowsBackIn
+type PatchView 0: String RoomId
+type PatchView 1: Double X
+type PatchView 2: Double Z

@@ -353,11 +353,10 @@ internal sealed partial class RoomGrain(
         return Task.FromResult(ReelView.From(result));
     }
 
-    public Task<ForageView> PickMushrooms(Guid playerId)
+    public Task<IReadOnlyList<PatchView>> MushroomsInReach(Guid playerId)
     {
-        var now = time.GetUtcNow();
-        var forage = Rule(() => _world is { } world ? world.PickMushrooms(playerId, now) : _state.PickMushrooms(playerId, now));
-        return Task.FromResult(ForageView.From(forage));
+        var patches = Rule(() => _world is { } world ? world.MushroomsInReach(playerId) : _state.MushroomsInReach(playerId));
+        return Task.FromResult<IReadOnlyList<PatchView>>([.. patches.Select(PatchView.From)]);
     }
 
     public async Task PlayTrack(Guid playerId, string track)

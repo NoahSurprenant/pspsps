@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cycleFrames } from "./liveParts";
 import type { Part } from "./props";
-import { trackChoices, trackMessage, trackName, trackParts, tracks } from "./djTracks";
+import { TrackAnnouncements, trackChoices, trackMessage, trackName, trackParts, tracks } from "./djTracks";
 
 // A dance floor three tiles across and two deep, each tile with a smaller glow on it, as the Night Club's backdrop has.
 const floor: Part[] = [0, 1, 2].flatMap((col) => [0, 1].flatMap((row): Part[] => [
@@ -32,6 +32,35 @@ describe("the DJ booth's tracks", () => {
   it("say who put a track on", () => {
     expect(trackMessage("techno", "Tom")).toBe("♪ Tom put on Techno ♪");
     expect(trackMessage("funk", undefined)).toBe("♪ You put on Funk ♪");
+  });
+
+  describe("told to the room", () => {
+    const names: Record<string, string> = { tom: "Tom", felix: "Felix" };
+    const heard = (playerId: string) => names[playerId];
+
+    it("say the player's own track as theirs, every time", () => {
+      const told = new TrackAnnouncements();
+
+      expect(told.message({ playerId: "me", track: "funk" }, "me", heard, 0)).toBe("♪ You put on Funk ♪");
+      expect(told.message({ playerId: "me", track: "lofi" }, "me", heard, 10_000)).toBe("♪ You put on Lo-fi ♪");
+    });
+
+    it("never name a cat the player muted, or one not in the room", () => {
+      const told = new TrackAnnouncements();
+
+      expect(told.message({ playerId: "garfield", track: "funk" }, "me", heard, 0)).toBeUndefined();
+    });
+
+    it("name another cat at most once a minute, however often it changes the track; another cat has its own minute", () => {
+      const told = new TrackAnnouncements();
+      const tom = (track: string, at: number) => told.message({ playerId: "tom", track }, "me", heard, at);
+
+      expect(tom("techno", 0)).toBe("♪ Tom put on Techno ♪");
+      expect(tom("funk", 10_000)).toBeUndefined();
+      expect(tom("lofi", 59_999)).toBeUndefined();
+      expect(told.message({ playerId: "felix", track: "disco" }, "me", heard, 20_000)).toBe("♪ Felix put on Disco ♪");
+      expect(tom("disco", 60_000)).toBe("♪ Tom put on Disco ♪");
+    });
   });
 
   it("leave the floor as the room has it for Disco, or when nothing was picked", () => {

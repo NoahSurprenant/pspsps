@@ -41,9 +41,6 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
     // When each cat last cast or reeled, for the cast cooldown.
     private readonly Dictionary<Guid, DateTimeOffset> _lastCasts = [];
 
-    // The mushroom patches each cat picked lately.
-    private readonly MushroomPatches _mushrooms = new();
-
     // When the track last changed, for the track cooldown.
     private DateTimeOffset? _trackChangedAt;
 
@@ -330,9 +327,10 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
         return line.Reel(now, roll);
     }
 
-    /// <summary>The cat picks the mushroom patch it stands beside (<see cref="MushroomPatches"/>).</summary>
-    public Forage PickMushrooms(Guid playerId, DateTimeOffset now) =>
-        _mushrooms.Pick(playerId, Get(playerId).Position, [.. Room.Props.Where(p => p.Kind == PropKinds.FieldMushrooms)], now);
+    /// <summary>The room's mushroom patches within the cat's reach, nearest first (<see cref="MushroomPatches.InReach"/>).</summary>
+    public IReadOnlyList<MushroomPatch> MushroomsInReach(Guid playerId) =>
+        MushroomPatches.InReach(Get(playerId).Position,
+            [.. Room.Props.Where(p => p.Kind == PropKinds.FieldMushrooms).Select(p => (new MushroomPatch(Room.Id, p.Spot), p.Spot, p.Radius))]);
 
     /// <summary>
     /// The cat, standing at the DJ booth, puts on <paramref name="track"/> (one of <see cref="DjTracks.All"/>) for the

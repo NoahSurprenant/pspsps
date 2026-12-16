@@ -95,9 +95,12 @@ catalogue stand (Shop, below).
 
 Some props are things to do, each with a keyboard button saying what (`client/src/roomActivities.ts`). Most are the
 browser's alone (the pear trees and the crate, the café piano); two go through the room's grain. A mushroom patch
-(`field-mushrooms`) is picked for a few coins (`MushroomPatches`, through `PickMushrooms`): each cat picks each patch
-for itself, and it grows back for that cat after two minutes, so a walk round the patches pays far below fishing or the
-mini games. The Night Club's DJ booth (`club-dj-stage`) opens a small sheet of tracks (`DjTracks`); the one a cat puts
+(`field-mushrooms`) is picked for a few coins (`MushroomPatches`): the room says which patches are in the cat's reach
+(`MushroomsInReach`), and the hub picks one through `IForagingService`, which keeps what each player picked in the
+database (`MushroomPick`, by room and spot, the same in every world) and pays it in the same transaction, so two tabs or
+worlds picking at once are paid once and no world or room forgetting makes a patch pickable again. Each cat picks each
+patch for itself, and it grows back for that cat after two minutes, so a walk round the patches pays far below fishing or
+the mini games; the browser draws the player's picks as the server lists them (`MushroomPicks`). The Night Club's DJ booth (`club-dj-stage`) opens a small sheet of tracks (`DjTracks`); the one a cat puts
 on (`PlayTrack`, at most once every ten seconds for the whole room) is the room's (`RoomState.Track`, in the snapshot
 for cats coming in), and `TrackPlayed` tells everyone there. Each track lights the dance floor, the look's changing
 floor tiles, in its own colours and pattern (`client/src/djTracks.ts`).

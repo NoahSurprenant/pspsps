@@ -512,8 +512,9 @@ describe("RoomScene", () => {
     }
   });
 
-  // A picked mushroom patch is the player's own: bare at once, its caps back once the server's time is up.
-  it("draws a patch the player picked bare, and grown again once it has grown back", () => {
+  // A picked mushroom patch is the player's own: bare at once, its caps back once the server's time is up; the server's
+  // list of what the player picked is drawn in place of what the page knew.
+  it("draws a patch the player picked bare, and grown again once it has grown back, as the server says", () => {
     vi.useFakeTimers();
     try {
       const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
@@ -523,11 +524,20 @@ describe("RoomScene", () => {
       const vertices = () => scene.getMeshByName("decor")?.getTotalVertices();
       const full = vertices();
 
-      view.picked(patch, 120);
+      const pick = { coins: 4, totalCoins: 4, growsBackIn: 120, growBack: 120, roomId: "town-square", x: 2, z: -1 };
+      view.picked(pick);
       const bare = vertices();
       vi.advanceTimersByTime(121_000);
 
       expect(bare).toBeLessThan(full ?? 0);
+      expect(vertices()).toBe(full);
+
+      // The server's list (picked in another world, say) is the truth, also for a patch this page saw grow back.
+      view.showPicks([{ ...pick, coins: 0, totalCoins: null, growsBackIn: 90 }]);
+      expect(vertices()).toBe(bare);
+      view.showPicks([]);
+      expect(vertices()).toBe(full);
+      view.showPicks([{ ...pick, roomId: "beach" }]);
       expect(vertices()).toBe(full);
     } finally {
       vi.useRealTimers();

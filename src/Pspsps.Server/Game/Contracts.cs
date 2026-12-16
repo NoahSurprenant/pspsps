@@ -91,17 +91,31 @@ public sealed record EmoteView([property: Id(0)] Guid PlayerId, [property: Id(1)
 [GenerateSerializer, Immutable]
 public sealed record TrackView([property: Id(0)] Guid PlayerId, [property: Id(1)] string Track);
 
-/// <summary>
-/// A pick of mushrooms: the coins it paid, the player's coins after (filled in by the hub, which pays it), and in how many
-/// seconds the patch has grown back for this cat.
-/// </summary>
+/// <summary>A mushroom patch within a cat's reach: its room, and its spot in that room's own frame (Domain.Foraging.MushroomPatch).</summary>
 [GenerateSerializer, Immutable]
-public sealed record ForageView([property: Id(0)] int Coins, [property: Id(1)] int? TotalCoins, [property: Id(2)] double GrowsBackIn)
+public sealed record PatchView([property: Id(0)] string RoomId, [property: Id(1)] double X, [property: Id(2)] double Z)
 {
-    public static ForageView From(Pspsps.Domain.Foraging.Forage forage)
+    public static PatchView From(Pspsps.Domain.Foraging.MushroomPatch patch)
+    {
+        ArgumentNullException.ThrowIfNull(patch);
+        return new PatchView(patch.RoomId, patch.Spot.X, patch.Spot.Z);
+    }
+
+    public Pspsps.Domain.Foraging.MushroomPatch ToPatch() => new(RoomId, new Pspsps.Domain.Rooms.Position(X, Z));
+}
+
+/// <summary>
+/// A patch the player picked, from the hub to the browser (no grain sends it): the coins the pick paid (none when the patch
+/// was still growing back, or for one listed by MushroomPicks), the player's coins after a pick that paid, in how many
+/// seconds it has grown back and how long a patch takes in all, and the patch: its room, and its spot in that room.
+/// </summary>
+public sealed record ForageView(int Coins, int? TotalCoins, double GrowsBackIn, double GrowBack, string RoomId, double X, double Z)
+{
+    public static ForageView From(Pspsps.Domain.Foraging.Forage forage, int? totalCoins)
     {
         ArgumentNullException.ThrowIfNull(forage);
-        return new ForageView(forage.Coins, null, forage.GrowsBackIn.TotalSeconds);
+        return new ForageView(forage.Coins, totalCoins, forage.GrowsBackIn.TotalSeconds,
+            Pspsps.Domain.Foraging.MushroomPatches.GrowBack.TotalSeconds, forage.Patch.RoomId, forage.Patch.Spot.X, forage.Patch.Spot.Z);
     }
 }
 

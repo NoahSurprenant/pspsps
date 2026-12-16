@@ -23,7 +23,6 @@ public sealed class OverworldState(WorldSpace space, int capacity)
     private readonly Dictionary<Guid, FishingLine> _lines = [];
     private readonly Dictionary<Guid, DateTimeOffset> _lastCasts = [];
     private readonly Dictionary<Guid, (double Metres, DateTimeOffset At)> _walks = [];
-    private readonly MushroomPatches _mushrooms = new();
 
     public WorldSpace Space { get; } = space;
 
@@ -323,14 +322,17 @@ public sealed class OverworldState(WorldSpace space, int capacity)
         return line;
     }
 
-    /// <summary>The cat picks the mushroom patch it stands beside, in whichever room the patch is (<see cref="MushroomPatches"/>).</summary>
-    public Forage PickMushrooms(Guid playerId, DateTimeOffset now)
+    /// <summary>
+    /// The mushroom patches within the cat's reach, in whichever room each is, nearest first: each named by its room and
+    /// its spot there (<see cref="MushroomPatches.InReach"/>).
+    /// </summary>
+    public IReadOnlyList<MushroomPatch> MushroomsInReach(Guid playerId)
     {
         var cat = Get(playerId);
         var patches = Space.Rooms.SelectMany(room => room.Props
             .Where(p => p.Kind == PropKinds.FieldMushrooms)
-            .Select(p => p with { Spot = Space.ToWorld(room.Id, p.Spot) }));
-        return _mushrooms.Pick(playerId, cat.Position, [.. patches], now);
+            .Select(p => (new MushroomPatch(room.Id, p.Spot), Space.ToWorld(room.Id, p.Spot), p.Radius)));
+        return MushroomPatches.InReach(cat.Position, [.. patches]);
     }
 
     /// <summary>The fish bites <paramref name="line"/>, if it is still the cat's line: returns the session to tell, or null.</summary>

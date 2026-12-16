@@ -78,21 +78,37 @@ export class RoomActivities {
   }
 }
 
+/** A spot on the floor, as the room draws it. */
+interface Spot {
+  x: number;
+  z: number;
+}
+
 /**
- * The mushroom patches this tab's cat picked, and when each grows back (the server decides; this only draws them): a
- * picked patch shows bare stalks (stage 1), small caps from halfway (stage 2), and full caps once grown back (stage 0).
- * Kept by spot, across rooms, for as long as the page is open.
+ * The mushroom patches the player picked, and when each grows back, by where the room draws them (the server decides;
+ * this only draws them): a picked patch shows bare stalks (stage 1), small caps from halfway (stage 2), and full caps once
+ * grown back (stage 0). The server's list (replace) is the truth: it holds what was picked in any world or tab.
  */
 export class MushroomPicks {
   private readonly growing = new Map<string, { picked: number; back: number }>();
 
-  /** The patch <prop> was picked at <now> (page milliseconds), and grows back in <growsBackIn> seconds. */
-  picked(prop: PropView, growsBackIn: number, now: number): void {
-    this.growing.set(spotOf(prop), { picked: now, back: now + growsBackIn * 1000 });
+  /**
+   * The patch at <spot> grows back in <growsBackIn> seconds from <now> (page milliseconds), of <growBack> in all (its
+   * pick was that much earlier).
+   */
+  picked(spot: Spot, growsBackIn: number, now: number, growBack = growsBackIn): void {
+    const back = now + growsBackIn * 1000;
+    this.growing.set(spotOf(spot), { picked: back - growBack * 1000, back });
   }
 
-  stage(prop: PropView, now: number): number {
-    const growing = this.growing.get(spotOf(prop));
+  /** Every patch growing back, as the server says at <now>: in place of what this page knew. */
+  replace(picks: readonly { spot: Spot; growsBackIn: number; growBack: number }[], now: number): void {
+    this.growing.clear();
+    for (const pick of picks) this.picked(pick.spot, pick.growsBackIn, now, pick.growBack);
+  }
+
+  stage(spot: Spot, now: number): number {
+    const growing = this.growing.get(spotOf(spot));
     if (!growing || now >= growing.back) return 0;
     return now >= (growing.picked + growing.back) / 2 ? 2 : 1;
   }
@@ -104,10 +120,25 @@ export class MushroomPicks {
   }
 }
 
-const spotOf = (prop: PropView) => `${prop.x.toFixed(2)},${prop.z.toFixed(2)}`;
+const spotOf = (spot: Spot) => `${spot.x.toFixed(2)},${spot.z.toFixed(2)}`;
 
-/** What the player is told when a pick of mushrooms is paid. */
+/**
+ * Where the room draws the patch the server names (its room, its spot in that room): that room's middle in the world
+ * (<rooms>: each room drawn, at its place) plus the spot; nowhere when the room isn't drawn here.
+ */
+export function patchSpot(patch: { roomId: string; x: number; z: number }, rooms: readonly { roomId: string; x: number; z: number }[]): Spot | undefined {
+  const room = rooms.find((r) => r.roomId === patch.roomId);
+  return room && { x: room.x + patch.x, z: room.z + patch.z };
+}
+
+/** Whether a room (alone, or the open world's rooms) has mushroom patches: then the player's picks are asked for. */
+export function hasMushrooms(room: { props?: readonly PropView[] | null; chunks?: readonly { props: readonly PropView[] }[] | null }): boolean {
+  return [...(room.props ?? []), ...(room.chunks ?? []).flatMap((chunk) => chunk.props)].some((prop) => prop.kind === "field-mushrooms");
+}
+
+/** What the player is told of a pick: what it paid, or, for a patch picked lately, when it grows back. */
 export function forageMessage(pick: ForageView): string {
+  if (pick.coins === 0) return `You picked these already. They grow back in ${Math.ceil(pick.growsBackIn)} seconds.`;
   return `You picked a handful of mushrooms! +${pick.coins} ${pick.coins === 1 ? "coin" : "coins"}`;
 }
 

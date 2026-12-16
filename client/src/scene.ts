@@ -39,7 +39,7 @@ import { lookOf } from "./looks";
 import {
   floorPixelsPerMetre, paintTurf, powerOfTwo, seeded, streetTile, textureSize, wallPixelsPerMetre, type Brush, type Floorplan,
 } from "./paint";
-import { activityName, MushroomPicks, RoomActivities } from "./roomActivities";
+import { activityName, MushroomPicks, patchSpot, RoomActivities } from "./roomActivities";
 import { trackParts } from "./djTracks";
 import { hitboxes, Outlines, roomShapes } from "./debugShapes";
 import { catalogueStandKind } from "./catalogue";
@@ -49,7 +49,7 @@ import { CatLook } from "./look";
 import { followBall, onFloor, slide, type Ball } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
-import type { BallView, CatView, ChunkView, DoorView, Emote, OutfitView, PropView, RoomSnapshot, TerraceView } from "./types";
+import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, OutfitView, PropView, RoomSnapshot, TerraceView } from "./types";
 import { frameClock, frameLimiter } from "./frameLimit";
 
 const movingKinds = new Set(["pitch-ball", "puck"]); // drawn apart from the decor, moved by the server
@@ -276,9 +276,22 @@ export class RoomScene {
     return this.track;
   }
 
-  /** The player picked the mushroom patch <prop>, which grows back in <growsBackIn> seconds. */
-  picked(prop: PropView, growsBackIn: number): void {
-    this.mushrooms.picked(prop, growsBackIn, Date.now());
+  /** The server's answer to a pick: the patch it names (its room, its spot there) is picked, and grows back in its time. */
+  picked(pick: ForageView): void {
+    const spot = patchSpot(pick, this.chunks ?? []);
+    if (!spot) return;
+    this.mushrooms.picked(spot, pick.growsBackIn, Date.now(), pick.growBack);
+    this.drawDecor();
+    this.growBack();
+  }
+
+  /** Every patch the player picked (anywhere) that is growing back, as the server says: drawn so, in place of the rest. */
+  showPicks(picks: readonly ForageView[]): void {
+    const rooms = this.chunks ?? [];
+    this.mushrooms.replace(picks.flatMap((pick) => {
+      const spot = patchSpot(pick, rooms);
+      return spot ? [{ spot, growsBackIn: pick.growsBackIn, growBack: pick.growBack }] : [];
+    }), Date.now());
     this.drawDecor();
     this.growBack();
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityLabel, coinsAfterPick, forageMessage, MushroomPicks, RoomActivities } from "./roomActivities";
+import { activityLabel, coinsAfterPick, forageMessage, hasMushrooms, MushroomPicks, patchSpot, RoomActivities } from "./roomActivities";
 import { propParts } from "./props";
 
 const tree = { kind: "pear-tree", x: 1, z: 1, radius: 1.4, facing: 0 };
@@ -64,14 +64,44 @@ describe("mushroom patches", () => {
     expect(new Set([parts(0), parts(1), parts(2)]).size).toBe(3);
   });
 
-  it("tell the player what a pick paid", () => {
-    expect(forageMessage({ coins: 4, totalCoins: 40, growsBackIn: 120 })).toBe("You picked a handful of mushrooms! +4 coins");
-    expect(forageMessage({ coins: 1, totalCoins: 40, growsBackIn: 120 })).toBe("You picked a handful of mushrooms! +1 coin");
+  const pick = { coins: 4, totalCoins: 40, growsBackIn: 120, growBack: 120, roomId: "forest", x: 3, z: -2 };
+
+  it("tell the player what a pick paid, or when a patch picked lately grows back", () => {
+    expect(forageMessage(pick)).toBe("You picked a handful of mushrooms! +4 coins");
+    expect(forageMessage({ ...pick, coins: 1 })).toBe("You picked a handful of mushrooms! +1 coin");
+    expect(forageMessage({ ...pick, coins: 0, totalCoins: null, growsBackIn: 29.2 })).toBe("You picked these already. They grow back in 30 seconds.");
   });
 
   it("show the coins the server says the player has after a pick, or add the pick when it didn't say", () => {
-    expect(coinsAfterPick(10, { coins: 4, totalCoins: 44, growsBackIn: 120 })).toBe(44);
-    expect(coinsAfterPick(10, { coins: 4, totalCoins: null, growsBackIn: 120 })).toBe(14);
+    expect(coinsAfterPick(10, { ...pick, totalCoins: 44 })).toBe(44);
+    expect(coinsAfterPick(10, { ...pick, totalCoins: null })).toBe(14);
+    expect(coinsAfterPick(10, { ...pick, coins: 0, totalCoins: null })).toBe(10);
+  });
+
+  // The server names a patch by its room and its spot in that room; the room draws it where that room lies in the world.
+  it("find the patch the server names where the room draws it, in a room alone or in the open world", () => {
+    expect(patchSpot(pick, [{ roomId: "forest", x: 0, z: 0 }])).toEqual({ x: 3, z: -2 });
+    expect(patchSpot(pick, [{ roomId: "beach", x: -40, z: 0 }, { roomId: "forest", x: 83, z: 0 }])).toEqual({ x: 86, z: -2 });
+    expect(patchSpot(pick, [{ roomId: "beach", x: -40, z: 0 }])).toBeUndefined();
+  });
+
+  // What the server says the player picked (wherever, in any world) is the truth: it replaces what this page drew.
+  it("take the server's list of picked patches as the truth, halfway grown ones included", () => {
+    const picks = new MushroomPicks();
+    picks.picked(other, 120, 0);
+
+    picks.replace([{ spot: patch, growsBackIn: 30, growBack: 120 }], 0);
+
+    expect(picks.stage(patch, 0)).toBe(2);
+    expect(picks.stage(patch, 30_000)).toBe(0);
+    expect(picks.stage(other, 0)).toBe(0);
+  });
+
+  it("know a room that has patches to ask the server about, alone or in the open world", () => {
+    const room = { props: [patch] as typeof patch[] | null, chunks: null as { props: typeof patch[] }[] | null };
+    expect(hasMushrooms(room)).toBe(true);
+    expect(hasMushrooms({ props: [], chunks: [{ props: [patch] }] })).toBe(true);
+    expect(hasMushrooms({ props: [tree], chunks: null })).toBe(false);
   });
 
   it("number several patches for the keyboard", () => {

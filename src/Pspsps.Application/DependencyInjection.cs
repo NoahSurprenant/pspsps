@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Pspsps.Application.Foraging;
 using Pspsps.Application.Friends;
 using Pspsps.Application.Homes;
 using Pspsps.Application.Moderation;
@@ -28,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IAddressBanService, AddressBanService>();
         services.AddScoped<IMuteService, MuteService>();
         services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<IForagingService, ForagingService>();
         return services;
     }
 }

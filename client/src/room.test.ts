@@ -109,7 +109,7 @@ describe("Room", () => {
 
     expect(room.playTrack({ playerId: "tom", track: "techno" })).toBe(true);
     expect(room.snapshot.track).toBe("techno");
-    expect(room.playTrack({ playerId: "felix", track: "techno" })).toBe(false);
+    expect(room.playTrack({ playerId: "tom", track: "techno" })).toBe(false);
     expect(room.snapshot.track).toBe("techno");
   });
 
@@ -118,6 +118,22 @@ describe("Room", () => {
 
     expect(room.playTrack({ playerId: "tom", track: "techno" })).toBe(false);
     expect(room.snapshot.track).toBeUndefined();
+  });
+
+  // Another Night Club (another world's, the one just left) has a booth too: only a cat here puts a track on here.
+  it("ignores a track put on by a cat that isn't in this room", () => {
+    const room = new Room({ ...snapshot([tom]), track: "disco" });
+
+    expect(room.playTrack({ playerId: "felix", track: "techno" })).toBe(false);
+    expect(room.snapshot.track).toBe("disco");
+  });
+
+  it("names a cat for the room to be told of, but not one the player muted or one not here", () => {
+    const room = new Room(snapshot([tom, felix]), (playerId) => playerId === "felix");
+
+    expect(room.heardName("tom")).toBe("Tom");
+    expect(room.heardName("felix")).toBeUndefined();
+    expect(room.heardName("garfield")).toBeUndefined();
   });
 });
 

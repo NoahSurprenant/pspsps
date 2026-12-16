@@ -401,6 +401,11 @@ export class GameConnection {
     return this.call<ForageView>("PickMushrooms");
   }
 
+  /** The patches the player picked, in any world, still growing back: the truth for drawing them. */
+  mushroomPicks(): Promise<ForageView[]> {
+    return this.call<ForageView[]>("MushroomPicks");
+  }
+
   /** Puts on <track> at the DJ booth the cat stands at, for the whole room. */
   playTrack(track: string): Promise<void> {
     return this.call("PlayTrack", track);

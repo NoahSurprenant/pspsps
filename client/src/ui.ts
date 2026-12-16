@@ -891,6 +891,8 @@ export class Overlay {
       el("div", { className: "actions" }, ...choices.map((choice) => {
         const pick = button(choice.name, () => play(choice.id), choice.playing ? "primary" : "");
         pick.setAttribute("aria-pressed", String(choice.playing));
+        // Brought up to date in place, the button that had the focus keeps it.
+        pick.dataset.focusKey = `track-${choice.id}`;
         return pick;
       })));
   }
@@ -925,11 +927,14 @@ export class Overlay {
     this.openDialog({ kind: "tube" }, "cart-run-sheet", tubePanel(bank, make, () => this.closeDialog(true)).element);
   }
 
-  toast(message: string): void {
-    // Said in the open card or list too: the toast is behind it.
-    const inDialog = this.dialog?.element.querySelector<HTMLElement>("#dialog-message");
-    if (inDialog) {
-      inDialog.textContent = message;
+  /**
+   * A short message over the room. <inDialog>: said in the open card or list too (the toast is behind it); not for news of
+   * the room (a track put on), which mustn't overwrite what the open dialog says.
+   */
+  toast(message: string, inDialog = true): void {
+    const line = inDialog ? this.dialog?.element.querySelector<HTMLElement>("#dialog-message") : null;
+    if (line) {
+      line.textContent = message;
     }
     const toast = this.root.querySelector<HTMLElement>("#toast");
     if (!toast) {

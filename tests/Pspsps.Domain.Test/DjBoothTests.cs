@@ -101,24 +101,23 @@ public sealed class DjBoothTests
     }
 
     [Test]
-    public void InARoom_ACatPicksMushroomsBesideAPatch()
+    public void InARoom_TheMushroomsInReach_AreTheRoomsPatchesBesideTheCat()
     {
         var patch = new Prop(PropKinds.FieldMushrooms, new Position(3, 1), 0.6);
         var state = WithCats(Club() with { Props = [patch] });
 
-        var far = Assert.Throws<DomainException>(() => state.PickMushrooms(Tom, Now));
+        var far = Assert.Throws<DomainException>(() => state.MushroomsInReach(Tom));
         state.Move(Tom, new Position(3, 0));
 
         Assert.Multiple(() =>
         {
             Assert.That(far!.Message, Does.Contain("Walk up"));
-            Assert.That(state.PickMushrooms(Tom, Now).Coins, Is.EqualTo(MushroomPatches.Coins));
-            Assert.That(() => state.PickMushrooms(Tom, Now), Throws.TypeOf<DomainException>().With.Message.Contains("grow back"));
+            Assert.That(state.MushroomsInReach(Tom), Is.EqualTo(new[] { new MushroomPatch("club", new Position(3, 1)) }));
         });
     }
 
     [Test]
-    public void InTheOpenWorld_ACatPicksMushroomsInWhicheverRoomThePatchIs()
+    public void InTheOpenWorld_TheMushroomsInReach_AreNamedByTheirRoomAndTheirSpotInIt()
     {
         // "wood" is the open world's room 10 m east of the origin: its middle is at world (30, 10).
         var wood = new RoomDefinition("wood", "Wood", 20, 20, new Position(0, 0), 100)
@@ -132,12 +131,8 @@ public sealed class DjBoothTests
 
         world.Move(Tom, new Position(32, 9), Now.AddMinutes(1));
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(world.PickMushrooms(Tom, Now.AddMinutes(1)).Coins, Is.EqualTo(MushroomPatches.Coins));
-            Assert.That(() => world.PickMushrooms(Tom, Now.AddMinutes(2)), Throws.TypeOf<DomainException>().With.Message.Contains("grow back"));
-        });
+        Assert.That(world.MushroomsInReach(Tom), Is.EqualTo(new[] { new MushroomPatch("wood", new Position(2, 0)) }));
         world.Move(Tom, new Position(12, 9), Now.AddMinutes(3));
-        Assert.That(() => world.PickMushrooms(Tom, Now.AddMinutes(9)), Throws.TypeOf<DomainException>().With.Message.Contains("Walk up"));
+        Assert.That(() => world.MushroomsInReach(Tom), Throws.TypeOf<DomainException>().With.Message.Contains("Walk up"));
     }
 }

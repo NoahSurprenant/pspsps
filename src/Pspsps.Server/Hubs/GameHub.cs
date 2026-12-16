@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Orleans.Runtime;
+using Pspsps.Application.Foraging;
 using Pspsps.Application.Friends;
 using Pspsps.Application.Homes;
 using Pspsps.Application.Moderation;
@@ -42,6 +43,7 @@ public sealed partial class GameHub(
     ClientAddresses addresses,
     IMuteService mutes,
     IReportService reports,
+    IForagingService foraging,
     SessionHeartbeat heartbeat,
     TimeProvider time,
     GameMetrics metrics,
@@ -588,21 +590,36 @@ public sealed partial class GameHub(
         return reel with { TotalCoins = paid.Coins };
     }
 
-    /// <summary>Picks the mushroom patch the cat stands beside, and pays it into the player's coins.</summary>
+    /// <summary>
+    /// Picks the mushroom patch the cat stands beside: the room says which are in reach, and the player's own record of
+    /// what they picked (kept with the player, the same in every world) decides, and pays it in the same save. A patch
+    /// still growing back pays nothing and says when it is back.
+    /// </summary>
     public async Task<ForageView> PickMushrooms()
     {
-        var (_, _, pick) = await InRoom<ForageView>(room => room.PickMushrooms(PlayerId));
+        var (_, _, inReach) = await InRoom<IReadOnlyList<PatchView>>(room => room.MushroomsInReach(PlayerId));
         try
         {
             // Not the connection's token: a tab that closes right after picking must not cancel the payment.
-            var paid = await players.EarnCoinsAsync(PlayerId, pick.Coins, CancellationToken.None);
-            return pick with { TotalCoins = paid.Coins };
+            var outcome = await foraging.PickAsync(PlayerId, [.. inReach.Select(p => p.ToPatch())], CancellationToken.None);
+            return ForageView.From(outcome.Forage, outcome.TotalCoins);
+        }
+        catch (DomainException e)
+        {
+            throw new HubException(e.Message);
         }
         catch (Exception e)
         {
-            LogPickNotPaid(logger, e, PlayerId, pick.Coins);
+            LogPickNotPaid(logger, e, PlayerId);
             throw new HubException(PickNotPaidMessage);
         }
+    }
+
+    /// <summary>The mushroom patches the player picked that are still growing back, wherever picked: what the browser draws bare.</summary>
+    public async Task<IReadOnlyList<ForageView>> MushroomPicks()
+    {
+        var growing = await foraging.GrowingAsync(PlayerId, Context.ConnectionAborted);
+        return [.. growing.Select(forage => ForageView.From(forage, null))];
     }
 
     /// <summary>Puts on a track at the DJ booth of the room this tab's cat is in, for everyone there.</summary>
@@ -1609,8 +1626,8 @@ public sealed partial class GameHub(
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't be paid {Coins} coins for picking mushrooms")]
-    private static partial void LogPickNotPaid(ILogger logger, Exception exception, Guid playerId, int coins);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s pick of mushrooms couldn't be saved")]
+    private static partial void LogPickNotPaid(ILogger logger, Exception exception, Guid playerId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't be paid {Coins} coins for a game")]
     private static partial void LogRideNotPaid(ILogger logger, Exception exception, Guid playerId, int coins);
