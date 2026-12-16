@@ -142,10 +142,11 @@ function scaled(part: Part, by: number): Part {
  * A mesh that <moves> (the pitch's ball) is drawn wherever it is put; any other is drawn for good where it was built.
  */
 export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false, edge = outline } = {}): Mesh | undefined {
-  return timed(`build:${name}`, () => buildPartsNow(scene, name, parts, moves, edge));
+  return meshOf(scene, name, timed(`build:${name}`, () => mergeParts(parts, edge)), moves);
 }
 
-function buildPartsNow(scene: Scene, name: string, parts: readonly Part[], moves: boolean, edge: number): Mesh | undefined {
+/** The shape buildParts makes of <parts>: their vertices, each outlined (unless it says otherwise), merged into one. */
+export function mergeParts(parts: readonly Part[], edge = outline): VertexData | undefined {
   const pieces: VertexData[] = [];
   for (const part of parts) {
     // A model this build doesn't have is left out: an empty piece would fail the merge, and with it the whole room.
@@ -156,12 +157,19 @@ function buildPartsNow(scene: Scene, name: string, parts: readonly Part[], moves
     }
   }
   const [first, ...rest] = pieces;
-  if (!first) {
+  return first && timed("merge", () => first.merge(rest, true));
+}
+
+/**
+ * A mesh of <shape> (mergeParts), in its own colours, unlit; none for no shape. The shape is only read, so one shape can
+ * make the meshes of several scenes.
+ */
+export function meshOf(scene: Scene, name: string, shape: VertexData | undefined, moves = false): Mesh | undefined {
+  if (!shape) {
     return undefined;
   }
-  const merged = timed("merge", () => first.merge(rest, true));
   const mesh = new Mesh(name, scene);
-  merged.applyToMesh(mesh);
+  shape.applyToMesh(mesh);
   mesh.useVertexColors = true;
   const material = new StandardMaterial(name, scene);
   // Unlit: each vertex's colour as it is.
