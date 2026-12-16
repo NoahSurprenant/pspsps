@@ -5,16 +5,22 @@ export const fieldOfView = 0.7;
 export const wallHeight = 4;
 
 /** How much of a phone's height, held upright, a room alone (its floor and the wall behind it) starts out filling at most. */
-const portraitFill = 0.7;
+const portraitFill = 0.65;
 
 /** How much of a room's width a phone held upright starts out showing at least: across most of it (a shop's catalogue from its door). */
 const portraitWidth = 0.6;
 
+/** How tall the chat and emote bars along the bottom of the screen stand, with the gap under them, in CSS pixels. */
+export const bottomBars = 120;
+
 /**
  * Where a room's front edge sits while its whole depth shows but not its whole width, as a share of the screen's height
- * up from the bottom: just over the chat and emote bars, so no empty ground shows under the room.
+ * (<height> CSS pixels) up from the bottom: just over the chat and emote bars, so no empty ground shows under the room
+ * and none of it is under them. A screen of no known height: about a phone's.
  */
-export const frontEdgeLift = 0.15;
+export function frontEdgeLift(height: number | undefined): number {
+  return height ? Math.min(0.3, bottomBars / height) : 0.15;
+}
 
 /** How far the camera tips from straight down, in radians. */
 export const cameraPitch = 0.95;
@@ -66,8 +72,8 @@ export function zoomRadius(fitted: number, zoom: number): number {
 
 /**
  * Aim at the cat until moving the camera farther would show more space outside the room. While the room's whole depth
- * shows, the camera keeps its front edge just over the bottom bars (frontEdgeLift), any space left over above the back
- * wall rather than as empty ground under the room.
+ * shows, the camera keeps its front edge <lift> up the screen (frontEdgeLift: just over the bottom bars), any space
+ * left over above the back wall rather than as empty ground under the room.
  */
 export function cameraFocus(
   room: { width: number; depth: number },
@@ -75,6 +81,7 @@ export function cameraFocus(
   aspect: number,
   radius: number,
   fitted: number,
+  lift = frontEdgeLift(undefined),
 ): { x: number; z: number } {
   if (!cat || radius >= fitted) {
     return { x: 0, z: 0 };
@@ -88,7 +95,7 @@ export function cameraFocus(
     return { x, z: Math.max(-limitZ, Math.min(cat.z, limitZ)) };
   }
   // The floor this far in front of the aim is drawn the lift up from the screen's bottom: the front edge goes there.
-  const below = Math.tan(fieldOfView / 2) * (1 - 2 * frontEdgeLift);
+  const below = Math.tan(fieldOfView / 2) * (1 - 2 * lift);
   const front = (below * radius) / (Math.cos(pitch) + below * Math.sin(pitch));
   return { x, z: Math.max(0, front - room.depth / 2) };
 }

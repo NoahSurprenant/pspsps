@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ArcRotateCamera, Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
-import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, frontEdgeLift, openView, roomPitch, startingZoom, wallHeight, zoomRadius } from "./view";
+import { bottomBars, cameraFocus, cameraPitch, cameraRadius, fieldOfView, frontEdgeLift, openView, roomPitch, startingZoom, wallHeight, zoomRadius } from "./view";
 
 /** The view's width at the floor's front edge, which is nearer the camera than the room's middle, so seen widest. */
 const frontEdgeWidth = (radius: number, aspect: number, roomDepth: number) =>
@@ -78,32 +78,45 @@ describe("zooming the room", () => {
     expect(zooms.at(-1)).toBe(1);
   });
 
-  // Drawn by the camera itself: with the whole depth showing, the floor's front edge is just over the bottom bars
-  // wherever the cat is, and the back wall's top still on screen.
+  // Drawn by the camera itself: with the whole depth showing, the floor's front edge is just over the bottom bars (a
+  // fixed height in CSS pixels, so a bigger share of a small phone) wherever the cat is, never under them, and the back
+  // wall's top still on screen.
   it("keeps the front edge of a room whose whole depth shows just over the bottom bars", () => {
-    for (const [width, height] of [[320, 568], [390, 844]] as const) {
-      const aspect = width / height;
-      const shown = { width: 14, depth: 10 };
-      const fitted = cameraRadius(aspect, shown.width, shown.depth);
-      const radius = zoomRadius(fitted, startingZoom(aspect, true, shown));
-      const engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
-      const scene = new Scene(engine);
-      const camera = new ArcRotateCamera("camera", -Math.PI / 2, roomPitch(aspect), radius, Vector3.Zero(), scene);
-      camera.fov = fieldOfView;
-      const drawnAt = (cat: { x: number; z: number }, spot: Vector3) => {
-        const aim = cameraFocus(shown, cat, aspect, radius, fitted);
-        camera.target.set(aim.x, 0, aim.z);
-        camera.getViewMatrix(true);
-        camera.getProjectionMatrix(true);
-        return Vector3.Project(spot, Matrix.Identity(), camera.getTransformationMatrix(), camera.viewport.toGlobal(width, height)).y / height;
-      };
+    for (const [width, height] of [[320, 568], [390, 844], [360, 800]] as const) {
+      for (const shown of [{ width: 14, depth: 10 }, room]) {
+        const aspect = width / height;
+        const fitted = cameraRadius(aspect, shown.width, shown.depth);
+        const radius = zoomRadius(fitted, startingZoom(aspect, true, shown));
+        const engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
+        const scene = new Scene(engine);
+        const camera = new ArcRotateCamera("camera", -Math.PI / 2, roomPitch(aspect), radius, Vector3.Zero(), scene);
+        camera.fov = fieldOfView;
+        const drawnAt = (cat: { x: number; z: number }, spot: Vector3) => {
+          const aim = cameraFocus(shown, cat, aspect, radius, fitted, frontEdgeLift(height));
+          camera.target.set(aim.x, 0, aim.z);
+          camera.getViewMatrix(true);
+          camera.getProjectionMatrix(true);
+          return Vector3.Project(spot, Matrix.Identity(), camera.getTransformationMatrix(), camera.viewport.toGlobal(width, height)).y / height;
+        };
+        const label = `${width}x${height}, ${shown.width}x${shown.depth}`;
 
-      for (const cat of [{ x: 0, z: 4 }, { x: -5, z: -4 }]) {
-        expect(drawnAt(cat, new Vector3(cat.x, 0, -shown.depth / 2)), `${width}x${height}`).toBeCloseTo(1 - frontEdgeLift, 2);
-        expect(drawnAt(cat, new Vector3(cat.x, wallHeight, shown.depth / 2)), `${width}x${height}`).toBeGreaterThan(0.05);
+        for (const cat of [{ x: 0, z: 4 }, { x: -5, z: -4 }]) {
+          const front = drawnAt(cat, new Vector3(cat.x, 0, -shown.depth / 2));
+          expect(front, label).toBeLessThanOrEqual(1 - bottomBars / height + 0.005);
+          expect(front, label).toBeGreaterThan(1 - bottomBars / height - 0.05);
+          expect(drawnAt(cat, new Vector3(cat.x, wallHeight, shown.depth / 2)), label).toBeGreaterThan(0.05);
+        }
+        engine.dispose();
       }
-      engine.dispose();
     }
+  });
+
+  it("lifts a room's front edge by the bottom bars' height, a bigger share of a smaller screen", () => {
+    expect(frontEdgeLift(568)).toBeCloseTo(bottomBars / 568);
+    expect(frontEdgeLift(844)).toBeCloseTo(bottomBars / 844);
+    expect(frontEdgeLift(568)).toBeGreaterThan(frontEdgeLift(844));
+    expect(frontEdgeLift(undefined)).toBeCloseTo(0.15);
+    expect(frontEdgeLift(0)).toBeCloseTo(0.15);
   });
 
   it("limits zoom both ways and keeps the whole-room view centred", () => {

@@ -24,7 +24,7 @@ import "@babylonjs/core/Culling/ray";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
-import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, openView, roomPitch, startingZoom, wallHeight, zoomRadius } from "./view";
+import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, frontEdgeLift, openView, roomPitch, startingZoom, wallHeight, zoomRadius } from "./view";
 import { wildlife } from "./wildlife";
 import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
@@ -340,7 +340,9 @@ export class RoomScene {
       if (camera.radius === fitted) {
         return;
       }
-      const focus = cameraFocus(room, cat, aspect, camera.radius, fitted);
+      // Its front edge just over the bars along the bottom, which stand as tall on any screen.
+      const lift = frontEdgeLift(this.engine.getRenderingCanvas()?.clientHeight);
+      const focus = cameraFocus(room, cat, aspect, camera.radius, fitted, lift);
       camera.target.set(focus.x, 0, focus.z);
     };
     const fit = () => {
