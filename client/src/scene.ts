@@ -50,7 +50,7 @@ import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
 import type { BallView, CatView, ChunkView, DoorView, Emote, OutfitView, PropView, RoomSnapshot, TerraceView } from "./types";
 import { frameClock, frameLimiter } from "./frameLimit";
-import { RecentRooms } from "./recentRooms";
+import { RecentRooms, shortKey } from "./recentRooms";
 
 const movingKinds = new Set(["pitch-ball", "puck"]); // drawn apart from the decor, moved by the server
 const walkSpeed = 4; // metres per second
@@ -1422,7 +1422,7 @@ const shapes = new RecentRooms<VertexData | null>(4);
 
 /** buildParts, from the shape built for the same parts before if a recent room built it. */
 function buildKept(scene: Scene, name: string, parts: readonly Part[]): Mesh | undefined {
-  const shape = shapes.get(`${name}:${JSON.stringify(parts)}`, () => mergeParts(parts) ?? null);
+  const shape = shapes.get(shortKey(`${name}:${JSON.stringify(parts)}`), () => mergeParts(parts) ?? null);
   return meshOf(scene, name, shape ?? undefined);
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { RecentRooms } from "./recentRooms";
+import { RecentRooms, shortKey } from "./recentRooms";
 
 /** Shows each room in turn, each making the things named after it and any of <shared>; how many things were made. */
 function walk(kept: RecentRooms<string>, rooms: string[], shared: string[] = []): number {
@@ -48,5 +48,57 @@ describe("RecentRooms", () => {
 
     expect(walk(kept, ["meadow", "square", "dock"], ["grass"])).toBe(4);
     expect(kept.size).toBe(3);
+  });
+
+  // A home decorated and entered again, an overlay starting: only the room's latest showing is kept, not every version.
+  it("keeps only what a room's latest showing used", () => {
+    const kept = new RecentRooms<string>(4);
+    kept.room("home");
+    kept.get("home/sofa-by-the-door", () => "old");
+    kept.room("home");
+    kept.get("home/sofa-by-the-window", () => "new");
+    kept.room("square");
+
+    expect(kept.size).toBe(1);
+    expect(kept.get("home/sofa-by-the-window", () => "made again")).toBe("new");
+  });
+
+  // Shown again, a room still finds what its last showing made, before it is let go.
+  it("lets a room shown again use what it made last time", () => {
+    const kept = new RecentRooms<string>(4);
+    const paint = vi.fn(() => "floor");
+    kept.room("cafe");
+    kept.get("cafe/floor", paint);
+    kept.room("cafe");
+    kept.get("cafe/floor", paint);
+    kept.room("square");
+
+    expect(paint).toHaveBeenCalledOnce();
+    expect(kept.size).toBe(1);
+  });
+});
+
+describe("shortKey", () => {
+  it("is the same for the same text and short however long the text", () => {
+    const text = JSON.stringify(Array.from({ length: 5000 }, (_, i) => ({ shape: "box", at: [i, 0, 1] })));
+
+    expect(shortKey(text)).toBe(shortKey(`${text}`));
+    expect(shortKey(text).length).toBeLessThan(40);
+  });
+
+  // Room shapes differ by a digit somewhere in a long list of parts: none of thousands of such texts share a key.
+  it("tells apart texts that differ by little", () => {
+    const base = JSON.stringify(Array.from({ length: 200 }, (_, i) => ({ shape: "box", at: [i, 0, 1] })));
+    const texts = new Set<string>();
+    for (let i = 0; i < 20000; i++) {
+      texts.add(base.replace(`[${i % 200},`, `[${i},`) + String(i));
+    }
+
+    expect(new Set([...texts].map(shortKey)).size).toBe(texts.size);
+  });
+
+  it("tells apart texts of different lengths and of the same letters in another order", () => {
+    expect(shortKey("ab")).not.toBe(shortKey("ba"));
+    expect(shortKey("a")).not.toBe(shortKey("a\u0000"));
   });
 });
