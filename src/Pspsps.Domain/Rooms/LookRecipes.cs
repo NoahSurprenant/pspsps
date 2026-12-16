@@ -11,7 +11,8 @@ public sealed record PaintRepeat(double Dx, double Dy, double? Shift = null, int
 /// <summary>
 /// One drawing step of a painter recipe, in metres from the surface's top left. Ops: "fill" (the whole surface in a colour), "rect"
 /// (a box at X, Y, Width by Height: filled, or only its outline when Outline; optionally repeated), "checker" (squares of Cell
-/// metres alternating Colour and Accent) and "ellipse" (a filled oval centred on X, Y, Width and Height being its full diameters; nothing else but Colour and Shade). A colour is "main", "accent" or a hex colour, made lighter (Shade above 0) or darker (below 0).
+/// metres alternating Colour and Accent), "ellipse" (a filled oval centred on X, Y, Width and Height being its full diameters; nothing else but Colour and Shade)
+/// and "polygon" (a filled shape through its Points, each an x and a y in metres, 3 to 64 of them; nothing else but Colour and Shade). A colour is "main", "accent" or a hex colour, made lighter (Shade above 0) or darker (below 0).
 /// </summary>
 public sealed record PaintStep(
     string Op,
@@ -25,7 +26,8 @@ public sealed record PaintStep(
     double? Cell = null,
     double? Line = null,
     bool? Outline = null,
-    PaintRepeat? Repeat = null);
+    PaintRepeat? Repeat = null,
+    IReadOnlyList<double[]>? Points = null);
 
 /// <summary>What a painter recipe paints: a floor or a back wall.</summary>
 public static class PaintSurfaces
@@ -58,10 +60,13 @@ public static partial class LookRecipes
 {
     public const int MostSteps = 64;
 
+    /// <summary>The most points a polygon step goes through.</summary>
+    public const int MostPoints = 64;
+
     /// <summary>The smallest repeat or cell, so a recipe cannot ask for more drawing than a browser can do.</summary>
     public const double SmallestStep = 0.1;
 
-    public static readonly IReadOnlyList<string> Ops = ["fill", "rect", "checker", "ellipse"];
+    public static readonly IReadOnlyList<string> Ops = ["fill", "rect", "checker", "ellipse", "polygon"];
 
     public static readonly IReadOnlyList<string> Motions = ["orbit", "shuttle", "wander"];
 
@@ -180,6 +185,11 @@ public static partial class LookRecipes
             }
         }
 
+        foreach (var problem in PointProblems(step))
+        {
+            yield return problem;
+        }
+
         if (step.Op is "rect" or "ellipse")
         {
             foreach (var problem in BoxProblems(step))
@@ -224,6 +234,39 @@ public static partial class LookRecipes
         else if (step.Op == "checker" && (step.Cell is not { } cell || !double.IsFinite(cell) || cell is < SmallestStep or > 1000))
         {
             yield return $"its cell is at least {SmallestStep} metres.";
+        }
+    }
+
+    /// <summary>Where a polygon goes, and that nothing else has points.</summary>
+    private static IEnumerable<string> PointProblems(PaintStep step)
+    {
+        if (step.Op != "polygon")
+        {
+            if (step.Points is not null)
+            {
+                yield return "only a polygon has points.";
+            }
+
+            yield break;
+        }
+
+        if (new object?[] { step.X, step.Y, step.Width, step.Height, step.Repeat, step.Outline, step.Line, step.Cell, step.Accent }.Any(value => value is not null))
+        {
+            yield return "a polygon takes no x, y, width, height, repeat, outline, line, cell or accent.";
+        }
+
+        if (step.Points is not { Count: >= 3 and <= MostPoints } points)
+        {
+            yield return $"a polygon has 3 to {MostPoints} points.";
+            yield break;
+        }
+
+        for (var i = 0; i < points.Count; i++)
+        {
+            if (points[i] is not { Length: 2 } point || !point.All(value => double.IsFinite(value) && Math.Abs(value) <= 1000))
+            {
+                yield return $"point {i + 1} is an x and a y in metres.";
+            }
         }
     }
 

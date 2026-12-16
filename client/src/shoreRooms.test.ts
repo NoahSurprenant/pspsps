@@ -10,6 +10,26 @@ const must = <T>(value: T | undefined, what = "value"): T => {
 };
 const shore = file.painters.filter((p) => p.id.startsWith("shore-"));
 
+/** A rect's corners, or a polygon's points: where a step paints. */
+function cornersOf(step: PaintStep): [number, number][] {
+  if (step.op === "polygon") return step.points ?? [];
+  const [x, y, width, height] = [step.x ?? 0, step.y ?? 0, step.width ?? 0, step.height ?? 0];
+  return [[x, y], [x + width, y], [x + width, y + height], [x, y + height]];
+}
+
+/** Where each rect or polygon of <colour> over <x> starts, from the north edge down. */
+function topsAt(steps: PaintStep[], colour: string, x: number): number[] {
+  return steps.filter((s) => s.colour === colour).flatMap((s) => {
+    if (s.op === "rect") return (s.x ?? 0) <= x && x < (s.x ?? 0) + (s.width ?? 0) ? [s.y ?? 0] : [];
+    const points = s.op === "polygon" ? s.points ?? [] : [];
+    const crossings = points.flatMap(([x1, y1], i) => {
+      const [x2, y2] = must(points[(i + 1) % points.length], "next point");
+      return x1 <= x === x2 <= x ? [] : [y1 + (y2 - y1) * (x - x1) / (x2 - x1)];
+    });
+    return crossings.length > 0 ? [Math.min(...crossings)] : [];
+  });
+}
+
 describe("the shore rooms' floors", () => {
   it("are four painters, each a floor recipe of at most 64 steps", () => {
     expect(shore.map((p) => p.id).sort()).toEqual(["shore-beach", "shore-dock", "shore-peaks", "shore-village"]);
@@ -31,11 +51,11 @@ describe("the shore rooms' floors", () => {
 
     expect(rects).toBeGreaterThanOrEqual(5);
     expect(rects).toBeLessThan(mostRects);
-    for (const step of painter.steps.filter((s) => s.op === "rect")) {
-      expect(step.x ?? 0).toBeGreaterThanOrEqual(-1e-9);
-      expect((step.x ?? 0) + (step.width ?? 0)).toBeLessThanOrEqual(floorWidth + 1e-9);
-      expect(step.y ?? 0).toBeGreaterThanOrEqual(-1e-9);
-      expect((step.y ?? 0) + (step.height ?? 0)).toBeLessThanOrEqual(floorDepth + 1e-9);
+    for (const [x, y] of painter.steps.filter((s) => s.op === "rect" || s.op === "polygon").flatMap(cornersOf)) {
+      expect(x).toBeGreaterThanOrEqual(-1e-9);
+      expect(x).toBeLessThanOrEqual(floorWidth + 1e-9);
+      expect(y).toBeGreaterThanOrEqual(-1e-9);
+      expect(y).toBeLessThanOrEqual(floorDepth + 1e-9);
     }
   });
 });
@@ -81,8 +101,8 @@ describe("the dock's size", () => {
   });
 
   it("keeps the bay out of the north half: the water starts at least 12 m from the north edge and the pier lies in the bay, not north of it", () => {
-    const water = must(file.painters.find((p) => p.id === "shore-dock"), "shore-dock").steps.filter((s) => s.op === "rect" && s.colour === "#4fb3d9");
-    const northmost = Math.min(...water.map((s) => s.y ?? 0));
+    const water = must(file.painters.find((p) => p.id === "shore-dock"), "shore-dock").steps.filter((s) => s.colour === "#4fb3d9");
+    const northmost = Math.min(...water.flatMap(cornersOf).map(([, y]) => y));
     expect(northmost).toBeGreaterThanOrEqual(12 - 1e-9);
     const room = JSON.parse(drafts) as { rooms: { id: string; layout: { depth: number; terraces: { z: number; depth: number }[] } }[] };
     const { depth, terraces } = must(room.rooms.find((r) => r.id === "dock"), "dock").layout;
@@ -90,17 +110,16 @@ describe("the dock's size", () => {
   });
 
   it("opens its west side to the sea, with a clear bottom band of water and rocks only on the south shore", () => {
-    const steps = must(file.painters.find((p) => p.id === "shore-dock"), "shore-dock").steps.filter((st) => st.op === "rect");
-    const water = steps.filter((st) => st.colour === "#4fb3d9");
-    const covers = (x: number) => water.filter((st) => (st.x ?? 0) <= x && x < (st.x ?? 0) + (st.width ?? 0)).map((st) => st.y ?? 0);
+    const steps = must(file.painters.find((p) => p.id === "shore-dock"), "shore-dock").steps;
+    const covers = (x: number) => topsAt(steps, "#4fb3d9", x);
     // every column has water, the west edge's from the middle of the room, the whole bottom at least 3 m deep
     for (let x = 0.5; x < 28; x += 1) expect(covers(x).length).toBeGreaterThan(0);
     expect(Math.min(...covers(0.5))).toBeGreaterThanOrEqual(12);
     expect(Math.max(...[...Array(28).keys()].map((x) => Math.min(...covers(x + 0.5))))).toBeLessThanOrEqual(21);
     // painted rocks only in the right half of the south shore
-    for (const rock of steps.filter((st) => st.colour === "#6f7178")) {
-      expect(rock.x ?? 0).toBeGreaterThanOrEqual(14);
-      expect(rock.y ?? 0).toBeGreaterThanOrEqual(17);
+    for (const [x, y] of steps.filter((st) => st.colour === "#6f7178").flatMap(cornersOf)) {
+      expect(x).toBeGreaterThanOrEqual(14);
+      expect(y).toBeGreaterThanOrEqual(17);
     }
   });
 

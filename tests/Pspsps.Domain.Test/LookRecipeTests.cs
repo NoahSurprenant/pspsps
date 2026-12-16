@@ -79,6 +79,54 @@ public sealed class LookRecipeTests
         Assert.That(LookRecipes.PainterProblems("pool", PaintSurfaces.Floor, [step]), Has.Some.Contains("step 1: an ellipse takes no"));
 
     [Test]
+    public void APolygon_IsFilledThroughItsPoints_ThreeTo64OfThem()
+    {
+        var triangle = new PaintStep("polygon", Colour: "#5fb3d9", Shade: 0.1, Points: [[0, 0], [4, 0], [2, 3]]);
+        var many = new PaintStep("polygon", Colour: "main", Points: [.. Enumerable.Range(0, 65).Select(i => new[] { i * 0.1, i % 2 })]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(LookRecipes.Ops, Does.Contain("polygon"));
+            Assert.That(LookRecipes.PainterProblems("shore", PaintSurfaces.Floor, [triangle]), Is.Empty);
+            Assert.That(LookRecipes.PainterProblems("shore", PaintSurfaces.Floor, [triangle with { Points = null }]), Has.Some.Contains("step 1: a polygon has 3 to 64 points"));
+            Assert.That(LookRecipes.PainterProblems("shore", PaintSurfaces.Floor, [triangle with { Points = [[0, 0], [1, 1]] }]), Has.Some.Contains("step 1: a polygon has 3 to 64 points"));
+            Assert.That(LookRecipes.PainterProblems("shore", PaintSurfaces.Floor, [many]), Has.Some.Contains("step 1: a polygon has 3 to 64 points"));
+            Assert.That(LookRecipes.PainterProblems("shore", PaintSurfaces.Floor, [triangle with { Points = [[0, 0], [4, 0, 1], [2, 3]] }]), Has.Some.Contains("step 1: point 2 is an x and a y in metres"));
+            Assert.That(LookRecipes.PainterProblems("shore", PaintSurfaces.Floor, [triangle with { Points = [[0, 0], [4, double.NaN], [2, 3]] }]), Has.Some.Contains("step 1: point 2 is an x and a y in metres"));
+            Assert.That(LookRecipes.PainterProblems("shore", PaintSurfaces.Floor, [triangle with { Points = [[0, 0], [4, 0], [2, 3000]] }]), Has.Some.Contains("step 1: point 3 is an x and a y in metres"));
+        });
+    }
+
+    private static IEnumerable<PaintStep> PolygonsWithMore()
+    {
+        var polygon = new PaintStep("polygon", Colour: "main", Points: [[0, 0], [4, 0], [2, 3]]);
+        yield return polygon with { X = 1 };
+        yield return polygon with { Y = 1 };
+        yield return polygon with { Width = 1 };
+        yield return polygon with { Height = 1 };
+        yield return polygon with { Repeat = new PaintRepeat(1, 1) };
+        yield return polygon with { Outline = true };
+        yield return polygon with { Line = 0.1 };
+        yield return polygon with { Cell = 1 };
+        yield return polygon with { Accent = "accent" };
+    }
+
+    [TestCaseSource(nameof(PolygonsWithMore))]
+    public void APolygon_TakesOnlyItsPoints(PaintStep step) =>
+        Assert.That(LookRecipes.PainterProblems("shore", PaintSurfaces.Floor, [step]), Has.Some.Contains("step 1: a polygon takes no x, y, width, height, repeat, outline, line, cell or accent"));
+
+    [TestCase("rect")]
+    [TestCase("ellipse")]
+    [TestCase("fill")]
+    [TestCase("checker")]
+    public void OnlyAPolygon_HasPoints(string op)
+    {
+        var step = new PaintStep(op, Colour: "main", X: 1, Y: 1, Width: 1, Height: 1, Cell: 1, Points: [[0, 0], [1, 0], [0, 1]]);
+
+        Assert.That(LookRecipes.PainterProblems("shore", PaintSurfaces.Floor, [step]), Has.Some.Contains("step 1: only a polygon has points"));
+    }
+
+    [Test]
     public void ARecipe_NeedsStepsButNotTooMany()
     {
         Assert.Multiple(() =>
