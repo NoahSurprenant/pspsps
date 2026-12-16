@@ -279,6 +279,7 @@ export class RoomScene {
 
   /** Replaces whatever room was showing. */
   show(room: RoomSnapshot): void {
+    performance.mark("show:start");
     for (const cat of this.cats.values()) {
       cat.arrival?.done(false);
     }
@@ -286,6 +287,7 @@ export class RoomScene {
     this.editing = false;
     this.selection = undefined;
     this.scene.dispose();
+    performance.mark("show:disposed");
     this.scene = new Scene(this.engine);
     this.groundPatches = 0;
     this.doorLabels.length = 0;
@@ -302,6 +304,7 @@ export class RoomScene {
           return undefined;
         }
         scene.onDisposeObservable.add(() => model.dispose());
+        performance.mark("show:model");
         return model;
       })
       .catch((error: unknown) => {
@@ -375,6 +378,7 @@ export class RoomScene {
     for (const chunk of chunks) {
       this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
     }
+    performance.mark("show:chunks");
     this.walls = walls;
     this.activities = new RoomActivities();
     this.props = chunks.flatMap((chunk) => chunk.props);
@@ -386,6 +390,7 @@ export class RoomScene {
     this.ball = undefined;
     this.score = room.ball ?? undefined;
     this.drawDecor();
+    performance.mark("show:decor");
     if (room.ball) {
       this.moveBall(room.ball);
     }
@@ -482,6 +487,8 @@ export class RoomScene {
       this.place(cat);
     }
     aim();
+    performance.mark("show:end");
+    this.scene.onAfterRenderObservable.addOnce(() => performance.mark("show:frame"));
   }
 
   private drawChunk(
@@ -689,6 +696,10 @@ export class RoomScene {
         try {
           shown.model = new Cat(scene, model, root, name, shown.outfit.fur);
           this.dressOnScreen(shown, shown.outfit);
+          if (cat.playerId === this.playerId) {
+            performance.mark("show:cat");
+            scene.onAfterRenderObservable.addOnce(() => performance.mark("show:catFrame"));
+          }
         } catch (error) {
           // That cat goes undrawn; its name and bubbles still show.
           console.error("A cat couldn't be drawn", error);

@@ -635,6 +635,7 @@ async function goThrough(door: DoorView): Promise<void> {
     return;
   }
   walkKeys.stop();
+  performance.mark("door:chosen");
   const walk = doorWalks.start();
   // Walking off reels the line in, as any walk does.
   fishing.drop();
@@ -642,6 +643,7 @@ async function goThrough(door: DoorView): Promise<void> {
     const there = await sendCat(door.x, door.z) && await view.reached(me.id, door.x, door.z);
     if (there && doorWalks.isGoing(walk)) {
       doorWalks.callOff();
+      performance.mark("door:mat");
       // A door that refuses the cat (or a full room past it, which sends it back in) keeps it in this room.
       const here = room;
       pick(() => load(() => connection.goThroughDoor(door.id), here));
@@ -1000,9 +1002,13 @@ async function load(request: () => Promise<RoomSnapshot>, stay?: Room): Promise<
     const shown = await loadRoom(loading, async () => {
       const view = await stage();
       const snapshot = await request();
+      performance.mark("door:answered");
       // The admins' preview world draws rooms in their draft looks, any other world in the published ones: wherever the cat came from.
       await (await import("./looks")).syncLooks(snapshot.worldId);
-      return show(snapshot, view);
+      performance.mark("door:looks");
+      const made = show(snapshot, view);
+      performance.mark("door:shown");
+      return made;
     }, stay, (room) => !room.snapshot.notice);
     // Not where it was going (that room was full): where it landed instead, and why.
     if (shown.snapshot.notice) {

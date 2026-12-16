@@ -5,6 +5,7 @@ import {
   pixelsNear, pondBlue, roomBarButtons, tapFloor, test, watchErrors, expectRoom, openCatalogue, partyHatPink, portrait, focusByTab,
   enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, pinchRoom, portraitShown, tapProp,
 } from "./game";
+import { reportTiming, startTiming } from "./doorTiming";
 
 test("read the square map", async ({ page }) => {
   await enterWorld(page, "Tabby");
@@ -1292,4 +1293,16 @@ test("a player chooses how often the room is drawn, and the choice is kept", asy
   await page.getByRole("button", { name: /^Tabby · / }).click();
   await expectRoom(page, "Town Square");
   expect(await page.evaluate(() => localStorage.getItem("pspsps.frameRate"))).toBe("60");
+});
+
+// Temporary: door timings in a world of rooms alone.
+test("door timings, rooms alone", async ({ page }) => {
+  test.setTimeout(180_000);
+  await enterWorld(page, "Tabby");
+  await page.waitForTimeout(2000);
+  for (const [id, name] of [["cafe", "Cat Café"], ["town-square", "Town Square"], ["shop", "Cat Shop"], ["town-square", "Town Square"], ["cafe", "Cat Café"], ["town-square", "Town Square"]] as const) {
+    await startTiming(page);
+    await goThroughDoor(page, id, name);
+    await reportTiming(page, `click to ${id}`);
+  }
 });
