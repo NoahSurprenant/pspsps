@@ -54,6 +54,18 @@ html, body {
   to { transform: translate(-50%, -50%) scale(1.35); opacity: 0; }
 }
 
+/* Behind the sign-in card: a row of the town's houses along the bottom, and a cat sitting in front of them. Two small
+   pictures, which the build inlines into this file: nothing more to download before signing in. */
+#ui > .sign-in-scene {
+  position: absolute;
+  inset: auto 0 0;
+  height: min(40%, 18rem);
+  pointer-events: none;
+  background:
+    url("./art/signInCat.svg") center bottom 5% / auto 45% no-repeat,
+    url("./art/signInTown.svg") center bottom / auto 100% repeat-x;
+}
+
 .panel {
   position: absolute;
   top: 50%;

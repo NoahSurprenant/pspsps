@@ -450,17 +450,29 @@ export async function goHome(page: Page): Promise<void> {
  * it is off the canvas or under a control.
  */
 export async function tapFloor(page: Page, x: number, z: number, button: "left" | "right" = "left"): Promise<void> {
-  const canvas = await page.locator("#game").boundingBox();
-  const at = await page.evaluate(([px, pz]) => window.pspsps?.screenPoint(px, pz), [x, z] as const);
-  if (!canvas || !at) throw new Error("no room drawn");
-  const point = { x: canvas.x + at.x, y: canvas.y + at.y };
-  const on = await page.evaluate(({ x: px, y: py }) => document.elementFromPoint(px, py)?.id, point);
-  if (on !== "game") throw new Error(`the floor at (${x}, ${z}) is under #${on ?? "nothing"}`);
-  if (await page.evaluate(() => matchMedia("(pointer: coarse)").matches)) {
+  const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+  let point = await floorOnScreen(page, x, z);
+  // A phone held upright starts close in, the room panning with the cat: a spot off screen is a pinch out away.
+  if (typeof point === "string" && touch) {
+    await pinchRoom(page, "out");
+    point = await floorOnScreen(page, x, z);
+  }
+  if (typeof point === "string") throw new Error(point);
+  if (touch) {
     await page.touchscreen.tap(point.x, point.y);
   } else {
     await page.mouse.click(point.x, point.y, { button });
   }
+}
+
+/** Where the floor at (x, z) is drawn, in page pixels, or why it can't be tapped there. */
+async function floorOnScreen(page: Page, x: number, z: number): Promise<{ x: number; y: number } | string> {
+  const canvas = await page.locator("#game").boundingBox();
+  const at = await page.evaluate(([px, pz]) => window.pspsps?.screenPoint(px, pz), [x, z] as const);
+  if (!canvas || !at) return "no room drawn";
+  const point = { x: canvas.x + at.x, y: canvas.y + at.y };
+  const on = await page.evaluate(({ x: px, y: py }) => document.elementFromPoint(px, py)?.id, point);
+  return on === "game" ? point : `the floor at (${x}, ${z}) is under #${on ?? "nothing"}`;
 }
 
 /** Taps (or clicks) the floor where the room's first prop of <kind> stands, as a player after what it does would. */
@@ -490,9 +502,15 @@ export async function catalogueStand(page: Page): Promise<{ x: number; y: number
  * catalogue opens. Resolves with the catalogue open.
  */
 export async function openCatalogue(page: Page): Promise<void> {
-  const stand = await catalogueStand(page);
+  const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+  let stand = await catalogueStand(page);
+  // Off screen on a phone held upright, which starts close in: a pinch out shows the whole shop.
+  if (typeof stand === "string" && touch) {
+    await pinchRoom(page, "out");
+    stand = await catalogueStand(page);
+  }
   if (typeof stand === "string") throw new Error(stand);
-  if (await page.evaluate(() => matchMedia("(pointer: coarse)").matches)) {
+  if (touch) {
     await page.touchscreen.tap(stand.x, stand.y);
   } else {
     await page.mouse.click(stand.x, stand.y);
