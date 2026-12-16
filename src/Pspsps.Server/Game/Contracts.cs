@@ -273,7 +273,8 @@ public sealed record BallView(
 
 /// <summary>
 /// A door out of the room: a round spot on the floor (X, Z, Radius) to walk onto, and the room it leads to, for drawing
-/// it and walking through it.
+/// it and walking through it. A hatch (a door drawn as a prop of its own, <see cref="DoorHatch"/>) names its design's
+/// kind (<see cref="Hatch"/>) and which way it faces (<see cref="HatchFacing"/>).
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record DoorView(
@@ -283,20 +284,22 @@ public sealed record DoorView(
     [property: Id(3)] double Radius,
     [property: Id(4)] string ToRoomId,
     [property: Id(5)] string ToRoomName,
-    [property: Id(6)] string? Edge = null)
+    [property: Id(6)] string? Edge = null,
+    [property: Id(7)] string? Hatch = null,
+    [property: Id(8)] double HatchFacing = 0)
 {
     public static DoorView From(Door door, RoomDefinition to)
     {
         ArgumentNullException.ThrowIfNull(door);
         ArgumentNullException.ThrowIfNull(to);
-        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant());
+        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0);
     }
 
     public static DoorView From(Door door, IRoomLibrary rooms)
     {
         ArgumentNullException.ThrowIfNull(door);
         var to = rooms.Find(door.ToRoom) ?? throw new InvalidOperationException($"No room '{door.ToRoom}'.");
-        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant());
+        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0);
     }
 }
 

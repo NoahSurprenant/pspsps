@@ -153,6 +153,18 @@ public static class PropKinds
     public const string PoolTowelBench = "pool-towel-bench";
     public const string PoolFloat = "pool-float";
     public const string PoolRulesSign = "pool-rules-sign";
+
+    /// <summary>The Night Club's speaker that swings open over the ladder down to the Boiler Room: a door's drawing (<see cref="DoorHatch"/>).</summary>
+    public const string ClubSpeakerHatch = "club-speaker-hatch";
+
+    /// <summary>The Plaza's manhole cover over the ladder down to the Underground Pool: a door's drawing.</summary>
+    public const string PlazaManhole = "plaza-manhole";
+
+    /// <summary>The ladder up from the Boiler Room to the Night Club: a door's drawing.</summary>
+    public const string BoilerLadder = "boiler-ladder";
+
+    /// <summary>The ladder up from the Underground Pool to the Plaza: a door's drawing.</summary>
+    public const string PoolLadderUp = "pool-ladder-up";
     public const string Mall3Fountain = "mall3-fountain";
     public const string Mall3FoodCounter = "mall3-food-counter";
     public const string Mall3PastryCase = "mall3-pastry-case";
@@ -387,6 +399,7 @@ public static class PropKinds
         TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster, Tunnel2RockMass, Tunnel2Boulder, Tunnel2IceSpur,
         BoilerTank, BoilerPipes, BoilerCabinet, BoilerCrates, BoilerWorkbench, BoilerCatBasket, BoilerDrums, BoilerCoalBin,
         PoolLifeguardChair, PoolRingStand, PoolKickboards, PoolLadder, PoolStartBlock, PoolTowelBench, PoolFloat, PoolRulesSign,
+        ClubSpeakerHatch, PlazaManhole, BoilerLadder, PoolLadderUp,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,

@@ -1,7 +1,17 @@
 namespace Pspsps.Domain.Rooms;
 
-/// <summary>A door as it is kept: on a floor edge, an offset across it from the edge's midpoint (<see cref="RoomDefinition.WithDoors"/>).</summary>
-public sealed record DoorLayout(string Id, RoomEdge Edge, double Offset, string ToRoom, string ToDoor);
+/// <summary>
+/// A door as it is kept: on a floor edge, an offset across it from the edge's midpoint (<see cref="RoomDefinition.WithDoors"/>).
+/// A hatch in the floor stands further in (<see cref="Inset"/>) and is drawn as a prop design of its own (<see cref="Hatch"/>).
+/// </summary>
+public sealed record DoorLayout(string Id, RoomEdge Edge, double Offset, string ToRoom, string ToDoor)
+{
+    /// <summary>How far in from its edge the door's spot is, in metres; null for the usual one metre.</summary>
+    public double? Inset { get; init; }
+
+    /// <summary>What the door is drawn as when it is a hatch or a ladder rather than a doorway or a path; null for those.</summary>
+    public DoorHatch? Hatch { get; init; }
+}
 
 /// <summary>
 /// A room as it is kept in the database and edited: everything of a <see cref="RoomDefinition"/> that is not worked out
@@ -69,7 +79,7 @@ public sealed record RoomLayout(string Name, double Width, double Depth, Positio
             Walkable = Walkable,
             Blocked = Blocked,
         };
-        return room.WithDoors([.. Doors.Select(door => (door.Id, door.Edge, door.Offset, door.ToRoom, door.ToDoor))]);
+        return room.WithDoorLayouts(Doors);
     }
 
     private static DoorLayout DoorOf(RoomDefinition room, Door door)
@@ -77,6 +87,17 @@ public sealed record RoomLayout(string Name, double Width, double Depth, Positio
         var edge = door.Edge ?? throw new ArgumentException($"The door {room.Id}/{door.Id} is on no floor edge.", nameof(room));
         var offset = edge is RoomEdge.North or RoomEdge.South ? door.Spot.X : door.Spot.Z;
         var toDoor = door.ToDoor ?? throw new ArgumentException($"The door {room.Id}/{door.Id} has no door to arrive by.", nameof(room));
-        return new DoorLayout(door.Id, edge, offset, door.ToRoom, toDoor);
+        var inset = edge switch
+        {
+            RoomEdge.North => (room.Depth / 2) - door.Spot.Z,
+            RoomEdge.South => door.Spot.Z + (room.Depth / 2),
+            RoomEdge.East => (room.Width / 2) - door.Spot.X,
+            _ => door.Spot.X + (room.Width / 2),
+        };
+        return new DoorLayout(door.Id, edge, offset, door.ToRoom, toDoor)
+        {
+            Inset = Math.Abs(inset - RoomDefinition.DoorInset) < 1e-9 ? null : inset,
+            Hatch = door.Hatch,
+        };
     }
 }

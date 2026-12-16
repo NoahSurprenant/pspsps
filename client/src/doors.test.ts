@@ -40,9 +40,17 @@ describe("exitAction", () => {
       expect(exitAction({ z: 6, edge: "north" }, 12, "hollow")).toBe("Through the door to");
       expect(exitAction({ z: 2.4, edge: "west" }, 12, "hollow")).toBe("Through the cave to");
       expect(exitAction({ z: 2.4, edge: "west" }, 12, "cafe")).toBe("Follow the path to");
+      expect(exitAction({ z: 5, edge: "north", hatch: "boiler-ladder" }, 12, "hollow")).toBe("Climb to");
     } finally {
       setCaves([]);
     }
+  });
+});
+
+describe("hasDoorway", () => {
+  it("gives a hatch by the back wall no doorway in it", () => {
+    expect(hasDoorway({ z: 5, edge: "north" }, 12)).toBe(true);
+    expect(hasDoorway({ z: 5, edge: "north", hatch: "boiler-ladder" }, 12)).toBe(false);
   });
 });
 

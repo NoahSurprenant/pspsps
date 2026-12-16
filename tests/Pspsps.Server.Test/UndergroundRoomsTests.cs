@@ -26,12 +26,17 @@ public sealed class UndergroundRoomsTests
         PropKinds.BoilerCatBasket, PropKinds.BoilerDrums, PropKinds.BoilerCoalBin,
         PropKinds.PoolLifeguardChair, PropKinds.PoolRingStand, PropKinds.PoolKickboards, PropKinds.PoolLadder, PropKinds.PoolStartBlock,
         PropKinds.PoolTowelBench, PropKinds.PoolFloat, PropKinds.PoolRulesSign,
+        PropKinds.ClubSpeakerHatch, PropKinds.PlazaManhole, PropKinds.BoilerLadder, PropKinds.PoolLadderUp,
     ];
 
     [TestCase("boiler-room", "underground-pool", "underground-pool", "boiler-room")]
     [TestCase("underground-pool", "boiler-room", "boiler-room", "underground-pool")]
     [TestCase("underground-pool", "mine-tunnels", "mine-tunnels", "underground-pool")]
     [TestCase("mine-tunnels", "underground-pool", "underground-pool", "mine-tunnels")]
+    [TestCase("night-club", "boiler-room", "boiler-room", "night-club")]
+    [TestCase("boiler-room", "night-club", "night-club", "boiler-room")]
+    [TestCase("plaza", "underground-pool", "underground-pool", "plaza")]
+    [TestCase("underground-pool", "plaza", "plaza", "underground-pool")]
     public void EachDoor_LeadsToADoorThatLeadsBack(string room, string door, string toRoom, string toDoor)
     {
         var there = Layout(room).Doors.Single(d => d.Id == door);
@@ -113,6 +118,56 @@ public sealed class UndergroundRoomsTests
         {
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.West));
             Assert.That(door.Offset, Is.EqualTo(opening.At[2]).Within(0.3));
+        });
+    }
+
+    [Test]
+    public void TheNightClubsWayDown_IsTheLeftSpeakerBesideTheStage_ThatOpensOverALadder_AndTheStageStaysPut()
+    {
+        var club = Room("night-club");
+        var hatch = club.GetDoor("boiler-room");
+        var stage = club.Props.Single(prop => prop.Kind == PropKinds.ClubDjStage);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hatch.Hatch?.Kind, Is.EqualTo(PropKinds.ClubSpeakerHatch));
+            Assert.That(stage.Spot, Is.EqualTo(new Position(-1, 2.75)), "the DJ stage does not move");
+            Assert.That(hatch.Spot.X, Is.LessThan(stage.Spot.X), "left of the stage");
+            Assert.That(hatch.Spot.DistanceTo(stage.Spot), Is.LessThan(stage.Radius + 1.6), "beside it");
+            Assert.That(club.Props.Count(prop => prop.Kind == PropKinds.ClubSpeaker), Is.EqualTo(1), "the other big speaker stays a speaker");
+            Assert.That(club.Doors.Where(door => door.Hatch is null).Select(door => door.ToRoom), Is.EqualTo(new[] { "town-square" }), "no new door on a wall");
+            Assert.That(Content.PropDesignList.Single(d => d.Kind == PropKinds.ClubSpeakerHatch).Growth?.Single().Until, Is.EqualTo(1), "a lid that swings open");
+        });
+    }
+
+    [Test]
+    public void ThePlazasManhole_IsInThePavingInFrontOfThePetShop_AndOpensOverALadder()
+    {
+        var plaza = Room("plaza");
+        var manhole = plaza.GetDoor("underground-pool");
+        var petShop = plaza.GetDoor("pet-shop");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(manhole.Hatch?.Kind, Is.EqualTo(PropKinds.PlazaManhole));
+            Assert.That(Math.Abs(manhole.Spot.X - petShop.Spot.X), Is.LessThan(1.5), "in front of the Pet Shop");
+            Assert.That(manhole.Spot.Z, Is.LessThan(petShop.Spot.Z - 3), "out in the paving, not at its door");
+            Assert.That(RoomFloor.Walks(plaza, manhole.Spot), Is.True);
+            Assert.That(Content.PropDesignList.Single(d => d.Kind == PropKinds.PlazaManhole).Growth?.Single().Until, Is.EqualTo(1), "a cover that swings open");
+        });
+    }
+
+    [TestCase("boiler-room", "night-club", PropKinds.BoilerLadder)]
+    [TestCase("underground-pool", "plaza", PropKinds.PoolLadderUp)]
+    public void TheWayUp_IsALadderByTheBackWall(string room, string door, string ladder)
+    {
+        var up = Room(room).GetDoor(door);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(up.Hatch?.Kind, Is.EqualTo(ladder));
+            Assert.That(up.Edge, Is.EqualTo(RoomEdge.North));
+            Assert.That(Layout(room).Doors.Single(d => d.Id == door).Inset, Is.Null, "one metre in, against the wall");
         });
     }
 

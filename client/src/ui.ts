@@ -2,6 +2,7 @@ import { whenSeen } from "./whenSeen";
 import { el } from "./dom";
 import { FRAME_RATES, type FrameRate } from "./frameLimit";
 import { exitAction } from "./doors";
+import { openOnFocus } from "./hatches";
 import { emoteBar, emoteForKey, isTyping } from "./emotes";
 import type { Fishing } from "./fishing";
 import { canGoTo, friendButtons, friendStatus, sections, whereIs, type FriendAction, type Here } from "./friends";
@@ -1038,7 +1039,12 @@ function keyboardLinks(room: RoomSnapshot, throughDoor: (door: DoorView) => void
 }
 
 function exitButtons(exits: Exit[], throughDoor: (door: DoorView) => void): HTMLElement[] {
-  return exits.map(({ door, local, depth, roomId }) => button(`${exitAction(local, depth, roomId)} ${door.toRoomName}`, () => throughDoor(door)));
+  return exits.map(({ door, local, depth, roomId }) => {
+    const go = button(`${exitAction(local, depth, roomId)} ${door.toRoomName}`, () => throughDoor(door));
+    // A hatch drawn in the room swings open while its button has the focus, as it does under the pointer.
+    if (door.hatch) openOnFocus(go, door.id);
+    return go;
+  });
 }
 
 /** A dialog's heading that has the focus when it opens: its top, not scrolled down to the first button far below. */
