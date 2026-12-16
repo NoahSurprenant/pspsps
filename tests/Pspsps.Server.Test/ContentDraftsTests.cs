@@ -654,7 +654,7 @@ public sealed class ContentDraftsTests
             Assert.That(cove.Pond!.Center.X, Is.GreaterThan(0));
             Assert.That(cove.Pond.Center.Z, Is.LessThan(0));
             Assert.That(water, Is.Not.Empty);
-            Assert.That(water.All(step => step.X > cove.Width / 4 && step.Y > cove.Depth / 6), Is.True, "no water in the top or left of the floor");
+            Assert.That(water.All(step => (step.Points ?? [[step.X ?? 0, step.Y ?? 0]]).All(point => point[0] > cove.Width / 4 && point[1] > cove.Depth / 6)), Is.True, "no water in the top or left of the floor");
         });
     }
 
