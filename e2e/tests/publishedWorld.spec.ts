@@ -807,11 +807,13 @@ test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseU
   await expect(first.locator(".paw-four-status")).toContainText("Choose a card.");
   await page.keyboard.press("1");
   await expect(first.locator(".paw-four-status")).toHaveText("Waiting for their card.");
-  // Pressed again until it counts: a key pressed while the second page is still taking in the first card does nothing.
+  // The second cat's page hears of the first card and looks again; a key pressed during that look is ignored (the hand is
+  // not playable just then), so the key is pressed once its card can be played, and again if it still fell in a look.
+  await expect(second.locator(".dojo-card").first()).toBeEnabled({ timeout: 10_000 });
   await expect(async () => {
-    await other.keyboard.press("1");
-    await expect(first.locator(".paw-four-status")).toContainText("against", { timeout: 2000 });
-  }).toPass({ timeout: 30_000 });
+    if (await second.locator(".dojo-card").first().isEnabled()) await other.keyboard.press("1");
+    await expect(first.locator(".paw-four-status")).toContainText("against", { timeout: 2_500 });
+  }).toPass({ timeout: 20_000 });
   await expect(second.locator(".paw-four-status")).toContainText("against");
   await page.waitForTimeout(900);
   await first.locator(".cart-run").screenshot({ path: "screenshots/dojo.png" });
