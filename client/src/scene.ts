@@ -44,7 +44,8 @@ import { trackParts } from "./djTracks";
 import { hitboxes, Outlines, roomShapes } from "./debugShapes";
 import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
-import { besideProp, buildParts, ink, propAt, propParts, type Part } from "./props";
+import { besideProp, buildParts, designOf, ink, propAt, propParts, type Part } from "./props";
+import { hatchOpening, hatchParts, hatchSwing, partsFrom, swingTowards, watchHover } from "./hatches";
 import { CatLook } from "./look";
 import { followBall, onFloor, slide, type Ball } from "./iceWalk";
 import { scoreShown } from "./pitch";
@@ -126,6 +127,11 @@ export class RoomScene {
   private chunks: PlacedChunk[] | undefined;
   private groundPatches = 0;
   private readonly doorLabels: { label: TextBlock; spot: Vector3; length: number }[] = [];
+  // The doors drawn as hatches (hatches.ts): the hinge each lid swings on, how open it is, and the name shown once it is.
+  private readonly hatches: { door: DoorView; hinge: TransformNode | undefined; openness: number; label: TextBlock }[] = [];
+  private readonly hatchMeshes = new Map<AbstractMesh, string>();
+  // Stops the last room's watch of the pointer over its hatches.
+  private stopHover: (() => void) | undefined;
   private roomEntered: ((chunk: ChunkView) => void) | undefined;
   private decor: Mesh | undefined;
   // The props' parts that step through colours (a fountain's water), drawn apart from the decor, and how long the room
@@ -342,6 +348,11 @@ export class RoomScene {
     this.scene = new Scene(this.engine);
     this.groundPatches = 0;
     this.doorLabels.length = 0;
+    this.hatches.length = 0;
+    this.hatchMeshes.clear();
+    this.stopHover?.();
+    this.stopHover = undefined;
+    hatchOpening.reset();
     this.track = room.track ?? null;
     this.floorLights = [];
     this.gui = AdvancedDynamicTexture.CreateFullscreenUI("ui", true, this.scene);
@@ -507,6 +518,14 @@ export class RoomScene {
         }
       }, straight, finger ? this.catNear(x, y) : undefined);
     };
+    // A hatch swings open while a mouse is over it, and shuts once it leaves (watchHover).
+    const canvas = this.engine.getRenderingCanvas();
+    if (this.hatches.length > 0 && canvas) {
+      this.stopHover = watchHover(canvas, (x, y) => {
+        const over = scene.pick(x, y, (mesh) => this.hatchMeshes.has(mesh));
+        return over?.pickedMesh ? this.hatchMeshes.get(over.pickedMesh) : undefined;
+      });
+    }
     this.scene.onPointerDown = (event) => {
       // The left button walks round what is in the way; the right walks straight, and stops at it.
       if (event.pointerType !== "touch" && (event.button === 0 || event.button === 2)) {
@@ -518,6 +537,7 @@ export class RoomScene {
       const seconds = this.frameSeconds;
       this.step(seconds);
       this.stackDoorLabels();
+      this.swingHatches(seconds);
       for (const animate of animations) {
         animate(seconds);
       }
@@ -627,7 +647,8 @@ export class RoomScene {
     roomDoors.forEach((door, index) => {
       const placed = chunk.doors[index] ?? door;
       const lift = this.chunks ? worldHeight(this.chunks, placed) : 0;
-      for (const part of this.under(at, () => this.drawDoor(door, chunk, lift))) {
+      const parts = door.hatch ? this.drawHatch(door, placed, lift, at) : this.under(at, () => this.drawDoor(door, chunk, lift));
+      for (const part of parts) {
         doors.set(part, placed);
       }
     });
@@ -1023,8 +1044,10 @@ export class RoomScene {
   private drawDoor(door: DoorView, room: Pick<RoomSnapshot, "roomId" | "width" | "depth">, lift: number): AbstractMesh[] {
     const name = `door-${door.id}`;
     const doorway = hasDoorway(door, room.depth, room.roomId);
-    // An outdoor door up on a terrace (a shop on a forecourt): a path to the edge would lie buried in it, so it has its mat.
-    const raised = !doorway && door.edge === "north" && lift > 0;
+    // An outdoor door up on a terrace (a shop on a forecourt): a path to the edge would lie buried in it, so it has its mat;
+    // so has a cave's side door, which leads on through an opening in the rock, not along a path.
+    const caveMouth = !doorway && cave(room.roomId);
+    const raised = !doorway && ((door.edge === "north" && lift > 0) || caveMouth);
     if (!doorway && !raised) {
       return this.drawPath(door, room);
     }
@@ -1038,7 +1061,7 @@ export class RoomScene {
     mat.position.set(door.x, lift + 0.03, door.z);
     mat.material = flat(this.scene, `${name}-mat`, doorMatColour);
     if (raised) {
-      this.labelDoor(name, door.toRoomName, door.x, lift + 0.5, door.z);
+      this.labelDoor(name, door.toRoomName, door.x, lift + (caveMouth ? 1.5 : 0.5), door.z);
       return [edge, mat];
     }
 
@@ -1181,7 +1204,7 @@ export class RoomScene {
     label.linkWithMesh(anchor);
   }
 
-  private labelDoor(name: string, title: string, x: number, y: number, z: number): void {
+  private labelDoor(name: string, title: string, x: number, y: number, z: number): TextBlock {
     const anchor = CreateBox(`${name}-anchor`, { size: 0.01 }, this.scene);
     anchor.position.set(x, y, z);
     anchor.isVisible = false;
@@ -1195,6 +1218,57 @@ export class RoomScene {
     this.gui?.addControl(label);
     label.linkWithMesh(anchor);
     this.doorLabels.push({ label, spot: new Vector3(x, y, z), length: title.length });
+    return label;
+  }
+
+  /**
+   * Draws a door that is a hatch or a ladder (hatches.ts) as its design, under <at> (the room's middle), facing its way:
+   * what stays put, and the lid on a hinge of its own, which <swingHatches> opens. A hatch with a lid is a secret until
+   * it opens: its name shows only then. Returns the meshes a tap can use to go through.
+   */
+  private drawHatch(door: DoorView, placed: DoorView, lift: number, at: TransformNode): AbstractMesh[] {
+    const design = door.hatch ? designOf(door.hatch) : undefined;
+    const name = `hatch-${door.id}`;
+    const root = new TransformNode(name, this.scene);
+    root.parent = at;
+    root.position.set(door.x, lift, door.z);
+    root.rotation.y = door.hatchFacing ?? 0;
+    const { fixed, lid, hinge } = hatchParts(design ?? { parts: [] });
+    const meshes: AbstractMesh[] = [];
+    const still = buildParts(this.scene, `${name}-base`, fixed, { moves: true });
+    if (still) {
+      still.parent = root;
+      meshes.push(still);
+    }
+    let hinged: TransformNode | undefined;
+    const cover = buildParts(this.scene, `${name}-lid`, partsFrom(lid, hinge), { moves: true });
+    if (cover) {
+      hinged = new TransformNode(`${name}-hinge`, this.scene);
+      hinged.parent = root;
+      hinged.position.set(hinge.x, 0, hinge.z);
+      cover.parent = hinged;
+      meshes.push(cover);
+    }
+    const top = Math.max(1.2, ...fixed.map((part) => part.at[1]));
+    const label = this.under(at, () => this.labelDoor(name, door.toRoomName, door.x, lift + Math.min(top, 2.2), door.z));
+    label.isVisible = !cover;
+    for (const mesh of meshes) {
+      this.hatchMeshes.set(mesh, placed.id);
+    }
+    this.hatches.push({ door: placed, hinge: hinged, openness: 0, label });
+    return meshes;
+  }
+
+  /** Swings each hatch's lid towards open or shut: open while pointed at, its button focused, or the player's cat on it. */
+  private swingHatches(seconds: number): void {
+    const cat = this.playerId === undefined ? undefined : this.positionOf(this.playerId);
+    for (const hatch of this.hatches) {
+      if (!hatch.hinge) continue;
+      const catOnIt = cat !== undefined && Math.hypot(cat.x - hatch.door.x, cat.z - hatch.door.z) <= hatch.door.radius + 0.3;
+      hatch.openness = swingTowards(hatch.openness, hatchOpening.isOpen(hatch.door.id, catOnIt), seconds);
+      hatch.hinge.rotation.y = hatch.openness * hatchSwing;
+      hatch.label.isVisible = hatch.openness > 0.5;
+    }
   }
 
   /** Door names that would draw over each other on screen are stacked, the left-most lowest. */
@@ -1208,7 +1282,8 @@ export class RoomScene {
       const width = door.length * labelCharWidth;
       const x = (at.x * canvasWidth) / pageWidth;
       const shift = canvasWidth > 0 ? keepOnScreen(x, width, canvasWidth) : 0;
-      return { door, shift, name: { x: x + shift, y: (at.y * canvasWidth) / pageWidth, width } };
+      // A shut hatch's hidden name takes no room.
+      return { door, shift, name: { x: x + shift, y: (at.y * canvasWidth) / pageWidth, width, hidden: !door.label.isVisible } };
     });
     const levels = stackLevels(kept.map(({ name }) => name));
     kept.forEach(({ door, shift }, index) => {
@@ -1347,10 +1422,10 @@ export function keepOnScreen(x: number, width: number, canvasWidth: number): num
 }
 
 /** How many lines up each name must sit to clear the names already placed to its left: names are centred on (x, y) and as wide as <width>. */
-export function stackLevels(names: { x: number; y: number; width: number }[]): number[] {
+export function stackLevels(names: { x: number; y: number; width: number; hidden?: boolean }[]): number[] {
   const levelOf = new Map<{ x: number; y: number; width: number }, number>();
   const placed: { x: number; y: number; width: number }[] = [];
-  for (const name of [...names].sort((a, b) => a.x - b.x)) {
+  for (const name of names.filter((n) => !n.hidden).sort((a, b) => a.x - b.x)) {
     let level = 0;
     while (placed.some((other) => levelOf.get(other) === level
       && Math.abs(other.x - name.x) < (other.width + name.width) / 2 && Math.abs(other.y - name.y) < labelLineHeight)) {

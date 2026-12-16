@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunkAt, clampToWorld, exitsOf, nearestPond, onWorldFloor, place, stepInWorld, legsFrom, walkStop, wayTo, worldBounds, worldDoors, worldHeight } from "./overworld";
+import { chunkAt, clampToWorld, doorStand, exitsOf, nearestPond, onWorldFloor, place, stepInWorld, legsFrom, walkStop, wayTo, worldBounds, worldDoors, worldHeight } from "./overworld";
 import type { ChunkView } from "./types";
 
 function chunk(roomId: string, x: number, z: number, width = 20, depth = 10): ChunkView {
@@ -179,6 +179,36 @@ describe("a chunk with outlines", () => {
     const slid = stepInWorld(beach, { x: -0.1, z: 0 }, 1, 1);
     expect(slid.x).toBeCloseTo(-0.1);
     expect(slid.z).toBeCloseTo(0.495);
+  });
+});
+
+describe("doorStand", () => {
+  const hatch = { id: "boiler-room", x: 0, z: 0, radius: 0.8, toRoomId: "boiler-room", toRoomName: "Boiler Room", hatch: "club-speaker-hatch" };
+
+  it("stands the cat on a door it can stand on (a manhole in the paving), and on any door of a room that is all floor", () => {
+    const plaza = { chunks: null, width: 20, depth: 10, props: [] };
+    expect(doorStand(plaza, hatch, { x: 5, z: 0 })).toEqual({ x: 0, z: 0 });
+    const den = { ...plaza, props: [{ kind: "bench", x: 4, z: 0, radius: 1, facing: 0, block: 0.5 }] };
+    expect(doorStand(den, hatch, { x: -5, z: 0 })).toEqual({ x: 0, z: 0 });
+  });
+
+  it("keeps a hatch among the room's exits, so the keyboard has a button that takes the cat down it", () => {
+    const plaza = { roomId: "plaza", depth: 10, doors: [hatch], chunks: null };
+    expect(exitsOf(plaza).map((exit) => exit.door)).toEqual([hatch]);
+  });
+
+  it("stands the cat beside a hatch whose speaker it can't walk into, within reach of it, on the side it comes from", () => {
+    // The speaker blocks the hatch's middle, as the speaker prop did; the cat comes from the east.
+    const club = { chunks: null, width: 20, depth: 10, props: [{ kind: "speaker", x: 0, z: 0, radius: 0.9, facing: 0, block: 0.55 }] };
+
+    const stand = doorStand(club, hatch, { x: 5, z: 0.5 });
+
+    expect(Math.hypot(stand.x, stand.z)).toBeGreaterThan(0.55);
+    expect(Math.hypot(stand.x, stand.z)).toBeLessThan(hatch.radius);
+    expect(stand.x).toBeGreaterThan(0.5);
+    // And the way there from the cat arrives: its last leg ends on that spot.
+    expect(wayTo(club, { x: 5, z: 0.5 }, stand).at(-1)).toEqual(stand);
+    expect(walkStop(club, { x: 5, z: 0.5 }, stand)).toEqual(stand);
   });
 });
 

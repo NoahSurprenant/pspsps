@@ -22,6 +22,14 @@ public static class PropPlacement
     {
         ArgumentNullException.ThrowIfNull(room);
         var problems = new List<string>();
+        foreach (var door in room.Doors)
+        {
+            if (door.Hatch is { } hatch && !PropKinds.All.Contains(hatch.Kind))
+            {
+                problems.Add($"{room.Id}: the door {door.Id} is drawn as {hatch.Kind}, which is no kind of prop the browser draws");
+            }
+        }
+
         var check = CheckerFor(room);
         for (var i = 0; i < room.Props.Count; i++)
         {

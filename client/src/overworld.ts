@@ -166,6 +166,26 @@ export function wayTo(room: Floored, from: Spot, to: Spot): Spot[] {
   return ground ? route(ground, from, to) : [to];
 }
 
+/** How far from a blocked hatch's middle a cat stands beside it, as a share of the door's reach (RoomFloor.StandReach). */
+const standReach = 0.8;
+
+/**
+ * Where a cat coming from <from> stands to go through <door>: on it, or, for a hatch under something cats can't walk
+ * into (a speaker over a ladder down), on the ground round it within reach, on the side nearest the cat. The server
+ * takes the cat through from anywhere within the door's reach.
+ */
+export function doorStand(room: Floored, door: DoorView, from: Spot): Spot {
+  const ground = groundOf(room);
+  const on = { x: door.x, z: door.z };
+  if (!door.hatch || !ground || ground(on)) return on;
+  const reach = door.radius * standReach;
+  const round = Array.from({ length: 16 }, (_, i) => (2 * Math.PI * i) / 16)
+    .map((angle) => ({ x: door.x + reach * Math.sin(angle), z: door.z - reach * Math.cos(angle) }))
+    .filter((spot) => ground(spot));
+  const nearest = round.sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))[0];
+  return nearest ?? on;
+}
+
 /** The pond of the chunks (in world metres) nearest a spot, or undefined when none has one. */
 export function nearestPond(chunks: readonly PlacedChunk[], spot: Spot): PondView | undefined {
   let best: PondView | undefined;

@@ -1186,7 +1186,7 @@ public sealed class ContentDraftsTests
     }
 
     [Test]
-    public void TheMineShack_IsReachedFromTheDojoCourtyard_AndTheOldTunnelsAreIndoorsBehindItsTunnelDoor()
+    public void TheMineShack_IsReachedFromTheDojoCourtyard_AndTheOldTunnelsAreIndoorsBehindItsTunnelDoor_WithTheirCaveOpeningOnToThePool()
     {
         var rooms = Content.RoomList.ToDictionary(room => room.Id, room => room.Layout);
         Assert.Multiple(() =>
@@ -1194,7 +1194,7 @@ public sealed class ContentDraftsTests
             Assert.That(rooms.Keys, Does.Contain("mine").And.Contain("mine-tunnels"));
             Assert.That(Borders(rooms, "dojo-courtyard", RoomEdge.South, "mine"), Is.True, "the courtyard is placed against the mine");
             Assert.That(rooms["mine"].Doors.Select(d => (d.Id, d.ToRoom, d.ToDoor)), Is.EqualTo(new[] { ("tunnels", "mine-tunnels", "shack") }));
-            Assert.That(rooms["mine-tunnels"].Doors.Select(d => (d.Id, d.ToRoom, d.ToDoor)), Is.EqualTo(new[] { ("shack", "mine", "tunnels") }));
+            Assert.That(rooms["mine-tunnels"].Doors.Select(d => (d.Id, d.ToRoom, d.ToDoor)), Is.EqualTo(new[] { ("shack", "mine", "tunnels"), ("underground-pool", "underground-pool", "mine-tunnels") }));
             Assert.That(IslandMap.Places.Select(p => p.Room), Does.Not.Contain("mine-tunnels"), "indoor rooms are not on the island map");
         });
     }
@@ -1321,9 +1321,9 @@ public sealed class ContentDraftsTests
         Assert.That(BackdropClearance.Problems(id, layout, parts), Is.Empty);
     }
 
-    /// <summary>The way in and out must be visible and open: nothing stands on a door's mat or where a cat arrives through it, and the old tunnels' north door and the shack's doorway on the north edge are there.</summary>
+    /// <summary>The way in and out must be visible and open: nothing stands on a door's mat or where a cat arrives through it, and the old tunnels' north door, their cave opening and the shack's doorway on the north edge are there.</summary>
     [TestCase("mine", "tunnels")]
-    [TestCase("mine-tunnels", "shack")]
+    [TestCase("mine-tunnels", "shack,underground-pool")]
     public void TheDoorsOfTheMineRooms_AndWhereCatsArriveThroughThem_AreClear(string id, string doorIds)
     {
         const double clearance = 0.4;
@@ -1347,12 +1347,17 @@ public sealed class ContentDraftsTests
                         continue;
                     }
 
-                    // Turned parts reach as far as their diagonal.
+                    // A part turned about the vertical reaches as far as its turned footprint; one tilted, as far as its diagonal.
                     var halfX = (part.Shape == "box" ? part.Width : part.Diameter).GetValueOrDefault() / 2;
                     var halfZ = (part.Shape == "box" ? part.Depth : part.Diameter).GetValueOrDefault() / 2;
-                    if (part.Turn is { Length: 3 } turn && (turn[0] != 0 || turn[1] != 0 || turn[2] != 0))
+                    if (part.Turn is { Length: 3 } turn && (turn[0] != 0 || turn[2] != 0))
                     {
                         halfX = halfZ = Math.Sqrt((halfX * halfX) + (halfZ * halfZ));
+                    }
+                    else if (part.Turn is { Length: 3 } yaw && yaw[1] != 0)
+                    {
+                        var (cos, sin) = (Math.Abs(Math.Cos(yaw[1])), Math.Abs(Math.Sin(yaw[1])));
+                        (halfX, halfZ) = ((cos * halfX) + (sin * halfZ), (sin * halfX) + (cos * halfZ));
                     }
 
                     var nearest = new Position(Math.Clamp(spot.X, part.At[0] - halfX, part.At[0] + halfX), Math.Clamp(spot.Z, part.At[2] - halfZ, part.At[2] + halfZ));
