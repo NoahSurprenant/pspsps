@@ -512,7 +512,6 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
     const clear = key.right <= 844 * 0.35 || key.left >= 844 * 0.65;
     expect(clear && key.left >= 0 && key.right <= 844, `"${key.text}" clear of the cart`).toBe(true);
   }
-  await dialog.locator(".cart-run-stage").screenshot({ path: "screenshots/cart-run-landscape.png" });
   await page.setViewportSize(screen);
   await page.waitForTimeout(400);
   // Sound can be turned off and on over the ride.
