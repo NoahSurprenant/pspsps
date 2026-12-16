@@ -75,7 +75,7 @@ export class OutdoorLight {
       return;
     }
     // A cube where WebGL 2 has three-dimensional textures: one lookup a pixel, half the work of the squares side by side.
-    const cube = this.scene.getEngine().webGLVersion >= 2;
+    const cube = this.scene.getEngine().version >= 2;
     const table = gradingTable(this.light, tableSize, cube ? "cube" : "slices");
     if (this.table) {
       this.table.update(table);
