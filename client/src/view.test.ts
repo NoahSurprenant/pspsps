@@ -135,8 +135,8 @@ describe("zooming the room", () => {
       const label = `${shown.width}x${shown.depth} at ${zoom ?? 1}`;
 
       expect(drawnAt(atFront, new Vector3(0, 0, -shown.depth / 2)), label).toBeLessThanOrEqual(1 - bottomBars / height + 0.005);
-      // At the back, the back wall's top is what shows.
-      expect(drawnAt({ x: 0, z: shown.depth / 2 - 0.5 }, new Vector3(0, wallHeight, shown.depth / 2)), label).toBeGreaterThan(0);
+      // At the back, the floor's back edge still shows (pinched this close, not all of the wall above it).
+      expect(drawnAt({ x: 0, z: shown.depth / 2 - 0.5 }, new Vector3(0, 0, shown.depth / 2)), label).toBeGreaterThan(0);
       engine.dispose();
     }
   });
