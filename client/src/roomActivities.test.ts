@@ -49,7 +49,7 @@ describe("keyboard labels", () => {
   });
 
   it("keeps the pear trees numbered", () => {
-    const trees = [tree, { ...tree, x: 5 }];
-    expect(activityLabel(trees[1], trees)).toBe("Pick a pear from tree 2");
+    const second = { ...tree, x: 5 };
+    expect(activityLabel(second, [tree, second])).toBe("Pick a pear from tree 2");
   });
 });
