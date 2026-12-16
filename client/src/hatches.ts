@@ -52,9 +52,18 @@ export function swingTowards(openness: number, open: boolean, seconds: number): 
   return open ? Math.min(1, openness + step) : Math.max(0, openness - step);
 }
 
+/** How wide and deep a part is, before it is turned. */
+function sizeOf(part: Part): [number, number] {
+  switch (part.shape) {
+    case "box": return [part.width, part.depth];
+    case "model": return [0, 0];
+    default: return [part.diameter, part.diameter];
+  }
+}
+
 /** How far a part reaches either way along x and z from its middle, turned about the vertical or not. */
 function footprint(part: Part): { x: number; z: number } {
-  const [width, depth] = part.shape === "box" ? [part.width, part.depth] : part.shape === "model" ? [0, 0] : [part.diameter, part.diameter];
+  const [width, depth] = sizeOf(part);
   const turn = part.turn?.[1] ?? 0;
   const [cos, sin] = [Math.abs(Math.cos(turn)), Math.abs(Math.sin(turn))];
   return { x: (cos * width + sin * depth) / 2, z: (sin * width + cos * depth) / 2 };

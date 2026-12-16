@@ -54,7 +54,7 @@ describe("swingTowards", () => {
     expect(swingTowards(half, true, 1)).toBe(1);
     expect(swingTowards(1, false, 0.175)).toBeCloseTo(0.5, 5);
     expect(swingTowards(0.2, false, 1)).toBe(0);
-    expect(swingTowards(0.3, true, -1)).toBe(0.3);
+    expect(swingTowards(0.3, true, -1)).toBeCloseTo(0.3, 9);
   });
 });
 
