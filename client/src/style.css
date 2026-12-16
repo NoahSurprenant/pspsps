@@ -394,6 +394,12 @@ button:disabled {
   left: 50%;
   transform: translateX(-50%);
   display: flex;
+  /* One row where it fits; on the narrowest phones a second, rather than running off the screen's edges. */
+  flex-wrap: wrap;
+  justify-content: center;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 1rem);
   gap: 0.4rem;
   padding: 0.4rem;
   background: var(--paper);

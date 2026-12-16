@@ -14,7 +14,7 @@ import type { DojoPanel } from "./dojoDialog";
 import { type KitchenMaker, pizzaPanel } from "./pizzaDialog";
 import type { PawFourPanel } from "./pawFourDialog";
 import type { CartBank } from "./cartRunSession";
-import { activityName } from "./roomActivities";
+import { activityLabel } from "./roomActivities";
 import { drawMap } from "./worldMap";
 import { exitsOf, type Exit } from "./overworld";
 import {
@@ -1028,11 +1028,9 @@ function keyboardLinks(room: RoomSnapshot, throughDoor: (door: DoorView) => void
     button("Your cat", keys.yourCat),
     ...(keys.catalogue ? [button("Open the catalogue", keys.catalogue)] : []),
     nav,
-    ...(room.props ?? []).flatMap((prop, index, props) => {
-      const label = activityName(prop);
-      if (!label) return [];
-      const tree = prop.kind === "pear-tree" ? ` from tree ${props.slice(0, index + 1).filter(p => p.kind === prop.kind).length}` : "";
-      return [button(label + tree, () => keys.activity(prop))];
+    ...(room.props ?? []).flatMap((prop) => {
+      const label = activityLabel(prop, room.props ?? []);
+      return label ? [button(label, () => keys.activity(prop))] : [];
     }),
   );
 }

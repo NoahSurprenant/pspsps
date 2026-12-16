@@ -19,6 +19,7 @@ describe("animationFor", () => {
   it("holds a pose, and walking beats it (a walk ends the pose)", () => {
     expect(animationFor({ ...standing, pose: "sit" })).toBe("sit");
     expect(animationFor({ ...standing, pose: "sleep" })).toBe("sleep");
+    expect(animationFor({ ...standing, pose: "dance" })).toBe("dance");
     expect(animationFor({ ...standing, pose: "sit", moving: true, waving: true, meowing: true })).toBe("walk");
   });
 

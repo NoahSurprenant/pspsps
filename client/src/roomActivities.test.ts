@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RoomActivities } from "./roomActivities";
+import { activityLabel, RoomActivities } from "./roomActivities";
 import { propParts } from "./props";
 
 const tree = { kind: "pear-tree", x: 1, z: 1, radius: 1.4, facing: 0 };
@@ -32,5 +32,24 @@ describe("room activities", () => {
       expect(visit.stage(table)).toBe(stage);
       if (stage) expect(propParts(table, stage).length).toBeGreaterThan(propParts(table, stage - 1).length);
     }
+  });
+});
+
+describe("keyboard labels", () => {
+  const spot = { kind: "books2-game-table", x: 1, z: 1, radius: 1, facing: 0 };
+
+  it("leaves a lone activity as it is", () => {
+    expect(activityLabel(spot, [spot])).toBe("Play Paw Four");
+    expect(activityLabel({ ...spot, kind: "prop" }, [spot])).toBeUndefined();
+  });
+
+  it("numbers each of several tables in the room, in order", () => {
+    const tables = [spot, { ...spot, x: 4 }, { ...spot, x: 7 }];
+    expect(tables.map((table) => activityLabel(table, tables))).toEqual(["Play Paw Four at table 1", "Play Paw Four at table 2", "Play Paw Four at table 3"]);
+  });
+
+  it("keeps the pear trees numbered", () => {
+    const second = { ...tree, x: 5 };
+    expect(activityLabel(second, [tree, second])).toBe("Pick a pear from tree 2");
   });
 });

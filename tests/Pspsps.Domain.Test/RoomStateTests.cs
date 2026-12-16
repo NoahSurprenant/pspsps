@@ -273,6 +273,7 @@ public sealed class RoomStateTests
     [TestCase("meow")]
     [TestCase("wave")]
     [TestCase("sleep")]
+    [TestCase("dance")]
     public void Emote_DoesAKnownEmote(string emote)
     {
         var state = new RoomState(Room);
@@ -281,7 +282,7 @@ public sealed class RoomStateTests
         Assert.That(state.Emote(Tom, emote, Now), Is.EqualTo(new CatEmote(Tom, emote, Now)));
     }
 
-    [TestCase("dance")]
+    [TestCase("jump")]
     [TestCase("Sit")]
     [TestCase("")]
     [TestCase(null)]
@@ -331,7 +332,8 @@ public sealed class RoomStateTests
 
     [TestCase("sit", CatPose.Sitting)]
     [TestCase("sleep", CatPose.Sleeping)]
-    public void Emote_SitAndSleep_AreHeldPoses(string emote, CatPose pose)
+    [TestCase("dance", CatPose.Dancing)]
+    public void Emote_SitSleepAndDance_AreHeldPoses(string emote, CatPose pose)
     {
         var state = new RoomState(Room);
         Assert.That(state.Join(Tom, "Tom", FurColor.Grey, TabA, Now).Pose, Is.EqualTo(CatPose.Standing));
