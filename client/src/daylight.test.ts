@@ -134,6 +134,15 @@ describe("the grade as a colour table", () => {
     }
   });
 
+  it("as a cube (a three-dimensional texture) holds each colour at its red, green and blue", () => {
+    const light = daylight(23);
+    const cube = gradingTable(light, size, "cube");
+    const at = (r: number, g: number, b: number) => Array.from(cube.slice((b * size * size + g * size + r) * 4, (b * size * size + g * size + r) * 4 + 3));
+    expect(at(0, 0, 0)).toEqual(gradedColour([0, 0, 0], light).map((c) => Math.round(c * 255)));
+    expect(at(15, 3, 9)).toEqual(gradedColour([1, 3 / 15, 9 / 15], light).map((c) => Math.round(c * 255)));
+    expect(at(2, 15, 0)).toEqual(gradedColour([2 / 15, 1, 0], light).map((c) => Math.round(c * 255)));
+  });
+
   it("holds a colour for every step of red, green and blue", () => {
     expect(gradingTable(daylight(23), size)).toHaveLength(size * size * size * 4);
   });

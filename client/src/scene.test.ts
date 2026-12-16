@@ -835,7 +835,7 @@ describe("RoomScene by the hour", () => {
     const grade = scene.imageProcessingConfiguration;
 
     expect(grade.colorGradingEnabled).toBe(true);
-    expect(grade.colorGradingTexture?.getSize()).toEqual({ width: 16 * 16, height: 16 });
+    expect(grade.colorGradingTexture?.getSize().height).toBe(16);
     const { r, g, b } = scene.clearColor;
     const [dayR = 0, dayG = 0, dayB = 0] = sky(lookOf("town-square").sky);
     expect(r + g + b).toBeLessThan(dayR + dayG + dayB);

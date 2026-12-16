@@ -124,18 +124,20 @@ function rgb(hex: string): [number, number, number] {
 }
 
 /**
- * <light> as a colour table <size> colours a side, laid out as Babylon's image processing reads a two-dimensional one
- * (colorGradingWithGreenDepth off): <size> squares side by side, one per step of blue, red across each and green up,
- * RGBA bytes from the bottom row up.
+ * <light> as a colour table <size> colours a side, RGBA bytes, laid out as Babylon's image processing reads it: as
+ * <slices> (a two-dimensional texture, colorGradingWithGreenDepth off), <size> squares side by side, one per step of
+ * blue, red across each and green up, from the bottom row; as a <cube> (a three-dimensional texture), red across, green
+ * up, blue deep.
  */
-export function gradingTable(light: Daylight, size: number): Uint8Array {
+export function gradingTable(light: Daylight, size: number, layout: "slices" | "cube" = "slices"): Uint8Array {
   const table = new Uint8Array(size * size * size * 4);
   const step = (i: number) => i / (size - 1);
   for (let g = 0; g < size; g++) {
     for (let b = 0; b < size; b++) {
       for (let r = 0; r < size; r++) {
         const graded = gradedColour([step(r), step(g), step(b)], light);
-        table.set([...graded.map((c) => Math.round(c * 255)), 255], (g * size * size + b * size + r) * 4);
+        const at = layout === "cube" ? (b * size + g) * size + r : (g * size + b) * size + r;
+        table.set([...graded.map((c) => Math.round(c * 255)), 255], at * 4);
       }
     }
   }

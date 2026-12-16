@@ -7,6 +7,7 @@ import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imagePro
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture";
+import { RawTexture3D } from "@babylonjs/core/Materials/Textures/rawTexture3D";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
@@ -39,7 +40,7 @@ export class OutdoorLight {
   private minute = Number.NaN;
   private light: Daylight = neutral;
   private readonly halos: Mesh | undefined;
-  private table: RawTexture | undefined;
+  private table: RawTexture | RawTexture3D | undefined;
 
   /** <sky>: the sky of the room the cat is in. <pitch>: the camera's, which the halos face. */
   constructor(private readonly scene: Scene, private sky: Color4, spots: readonly GlowSpot[], pitch: number) {
@@ -73,14 +74,18 @@ export class OutdoorLight {
       config.colorGradingEnabled = false;
       return;
     }
-    const table = gradingTable(this.light, tableSize);
+    // A cube where WebGL 2 has three-dimensional textures: one lookup a pixel, half the work of the squares side by side.
+    const cube = this.scene.getEngine().webGLVersion >= 2;
+    const table = gradingTable(this.light, tableSize, cube ? "cube" : "slices");
     if (this.table) {
       this.table.update(table);
     } else {
-      this.table = new RawTexture(table, tableSize * tableSize, tableSize, Constants.TEXTUREFORMAT_RGBA, this.scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE);
-      this.table.wrapU = this.table.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
+      this.table = cube
+        ? new RawTexture3D(table, tableSize, tableSize, tableSize, Constants.TEXTUREFORMAT_RGBA, this.scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE)
+        : new RawTexture(table, tableSize * tableSize, tableSize, Constants.TEXTUREFORMAT_RGBA, this.scene, false, false, Constants.TEXTURE_BILINEAR_SAMPLINGMODE);
+      this.table.wrapU = this.table.wrapV = this.table.wrapR = Constants.TEXTURE_CLAMP_ADDRESSMODE;
     }
-    // Squares side by side, one per step of blue, red across and green up (gradingTable), read as they are.
+    // Squares side by side: one per step of blue, red across and green up (gradingTable), read as they are.
     config.colorGradingWithGreenDepth = false;
     config.colorGradingBGR = true;
     config.colorGradingTexture = this.table;
