@@ -88,7 +88,10 @@ must face the footprint it leads to. The café and shop are turned on the map so
 
 A room's props (`Prop`: benches, trees, café tables) are in the catalogue too, and go to the browser with the room;
 they are decoration, which cats walk through. `PropPlacement` keeps them out of the way: on the floor, off the doors,
-the pond and where cats fish from, the spawn point, and the straight walks between all of these. The browser draws
+the pond and where cats fish from, the spawn point, and the straight walks between all of these (a walk that something
+cats can't walk into stands across, such as the Night Club's DJ stage, is walked round, so it is not kept clear). A
+door can be a hatch drawn as a prop of its own, or a flight of stairs the room draws itself (`Door.Stairs`: the Night
+Club's painted staircase up to the Dance Lounge), drawn as its mat alone. The browser draws
 each kind in the room's flat, outlined style, all of a room's props in one mesh, and paints the floors and back walls
 in code on the way into a room (`client/src/looks.ts`): no image files. One prop is more than decoration: the shop's
 catalogue stand (Shop, below).

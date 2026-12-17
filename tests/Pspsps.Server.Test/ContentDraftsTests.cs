@@ -124,7 +124,8 @@ public sealed class ContentDraftsTests
     }
 
     // Indoors, what is solid stands in a cat's way (a counter, a shelf, a fountain, a rock); what a cat sits or lies on
-    // is walked over, as is the stage it dances on.
+    // is walked over. The Night Club's DJ stage, its booth in the middle, is walked round: a cat crosses the club to its
+    // stairs up round the stage, not through the booth.
     [TestCase("cafe", "cafe2-service-bar", true)]
     [TestCase("cafe", "piano", true)]
     [TestCase("cafe", "cafe2-sofa", false)]
@@ -134,7 +135,7 @@ public sealed class ContentDraftsTests
     [TestCase("pizza-parlor", "pizza-counter", true)]
     [TestCase("pizza-parlor", "pizza-booth", false)]
     [TestCase("night-club", "club-speaker", true)]
-    [TestCase("night-club", "club-dj-stage", false)]
+    [TestCase("night-club", "club-dj-stage", true)]
     [TestCase("night-club", "club-sofa", false)]
     [TestCase("book-room", "books2-bookcase", true)]
     [TestCase("book-room", "books2-sofa", false)]
