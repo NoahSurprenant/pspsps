@@ -18,6 +18,8 @@ export interface CanvasDoor {
   id: string; edge: "North" | "East" | "South" | "West"; offset: number; toRoom: string; toDoor: string;
   /** A hatch out on the floor: how far in from its edge it stands (one metre when left out), and what it is drawn as. */
   inset?: number | null; hatch?: { kind: string; facing?: number } | null;
+  /** A flight of stairs (drawn by the room, or as its hatch); left out for any other door. */
+  stairs?: boolean | null;
 }
 export interface CanvasPond { center: Spot; radius: number }
 export interface CanvasLayout {

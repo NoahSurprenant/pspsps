@@ -906,7 +906,7 @@ public sealed class ContentDraftsTests
     [TestCase("dock", -2, -8, 1, 3)]
     [TestCase("dock", 6, -9, -12, -9)]
     [TestCase("beach", 0, -8, -3.5, 3.4)]
-    [TestCase("beach", -16, 10, -15.5, 7.5)]
+    [TestCase("beach", -16, 10, -17.9, 7.6)]
     [TestCase("beach", 0, 10, 4, 10)]
     [TestCase("scratching-peaks", 0, -9, -5.9, -9)]
     [TestCase("scratching-peaks", 16, 0, 0, 3.5)]

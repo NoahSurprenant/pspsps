@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DoorWalks, cave, doorAt, exitAction, exitSide, hasDoorway, pathEdge, setCaves } from "./doors";
+import { DoorWalks, cave, doorAt, exitAction, exitSide, hasDoorway, inBuilding, pathEdge, setCaves, setOpenLandscapes } from "./doors";
 import type { DoorView } from "./types";
 
 const cafe: DoorView = { id: "cafe", x: 7, z: 7, radius: 0.8, toRoomId: "cafe", toRoomName: "Cat Café" };
@@ -35,7 +35,7 @@ describe("caves", () => {
   it("keeps a north door's doorway in a cave", () => {
     setCaves(["hollow"]);
     try {
-      expect(hasDoorway({ z: 6, edge: "north" }, 12, "hollow")).toBe(true);
+      expect(hasDoorway({ x: 0, z: 6, edge: "north" }, { width: 16, depth: 12 }, "hollow")).toBe(true);
     } finally {
       setCaves([]);
     }
@@ -46,22 +46,22 @@ describe("exitAction", () => {
   it("says how the keyboard's button for an exit goes: through a doorway, along a path, or on through a cave", () => {
     setCaves(["hollow"]);
     try {
-      expect(exitAction({ z: 6, edge: "north" }, 12, "hollow")).toBe("Through the door to");
-      expect(exitAction({ z: 2.4, edge: "west" }, 12, "hollow")).toBe("Through the cave to");
-      expect(exitAction({ z: 2.4, edge: "west" }, 12, "cafe")).toBe("Follow the path to");
-      expect(exitAction({ z: 5, edge: "north", hatch: "boiler-ladder" }, 12, "hollow")).toBe("Climb to");
+      expect(exitAction({ x: 0, z: 6, edge: "north" }, { width: 16, depth: 12 }, "hollow")).toBe("Through the door to");
+      expect(exitAction({ x: -7, z: 2.4, edge: "west" }, { width: 16, depth: 12 }, "hollow")).toBe("Through the cave to");
+      expect(exitAction({ x: -7, z: 2.4, edge: "west" }, { width: 16, depth: 12 }, "cafe")).toBe("Follow the path to");
+      expect(exitAction({ x: 0, z: 5, edge: "north", hatch: "boiler-ladder" }, { width: 16, depth: 12 }, "hollow")).toBe("Climb to");
     } finally {
       setCaves([]);
     }
   });
 
   it("says a door that is a flight of stairs is taken, up or down, wherever it stands", () => {
-    expect(exitAction({ z: 4.5, edge: "north", stairs: true }, 11, "night-club")).toBe("Take the stairs to");
-    expect(exitAction({ z: -4, edge: "south", stairs: true }, 10, "dance-lounge")).toBe("Take the stairs to");
+    expect(exitAction({ x: 0, z: 4.5, edge: "north", stairs: true }, { width: 16, depth: 11 }, "night-club")).toBe("Take the stairs to");
+    expect(exitAction({ x: 0, z: -4, edge: "south", stairs: true }, { width: 16, depth: 10 }, "dance-lounge")).toBe("Take the stairs to");
   });
 
   it("says stairs drawn as a prop of their own (the Mall's escalators) are taken, not climbed like a ladder", () => {
-    expect(exitAction({ z: 0.35, edge: "north", hatch: "mall-escalator-up", stairs: true }, 14, "mall")).toBe("Take the stairs to");
+    expect(exitAction({ x: 0, z: 0.35, edge: "north", hatch: "mall-escalator-up", stairs: true }, { width: 16, depth: 14 }, "mall")).toBe("Take the stairs to");
   });
 });
 
@@ -92,12 +92,47 @@ describe("exitSide", () => {
 
 describe("hasDoorway", () => {
   it("gives a hatch by the back wall no doorway in it", () => {
-    expect(hasDoorway({ z: 5, edge: "north" }, 12)).toBe(true);
-    expect(hasDoorway({ z: 5, edge: "north", hatch: "boiler-ladder" }, 12)).toBe(false);
+    expect(hasDoorway({ x: 0, z: 5, edge: "north" }, { width: 16, depth: 12 })).toBe(true);
+    expect(hasDoorway({ x: 0, z: 5, edge: "north", hatch: "boiler-ladder" }, { width: 16, depth: 12 })).toBe(false);
   });
 
   it("gives stairs by the back wall no wooden doorway: the room paints its own staircase there", () => {
-    expect(hasDoorway({ z: 4.5, edge: "north", stairs: true }, 11)).toBe(false);
+    expect(hasDoorway({ x: 0, z: 4.5, edge: "north", stairs: true }, { width: 16, depth: 11 })).toBe(false);
+  });
+});
+
+describe("inBuilding", () => {
+  const beach = { width: 40, depth: 24 };
+  // The Beach's lighthouse door: on its north edge, 10 m in, at the foot of the lighthouse the beach draws.
+  const lighthouse = { x: -14.2, z: 2, edge: "north" } as const;
+
+  it("knows a door well in from its edge, at the foot of a building the room draws, from a door on the edge", () => {
+    expect(inBuilding(lighthouse, beach)).toBe(true);
+    expect(inBuilding({ x: 4, z: 11, edge: "north" }, beach)).toBe(false);
+    expect(inBuilding({ x: 19, z: 3, edge: "east" }, beach)).toBe(false);
+    expect(inBuilding({ x: 12, z: 3, edge: "east" }, beach)).toBe(true);
+    expect(inBuilding({ x: 0, z: 0, edge: null }, beach)).toBe(false);
+  });
+
+  it("leaves hatches and stairs, which stand in from their edges too, as they are", () => {
+    expect(inBuilding({ ...lighthouse, hatch: "plaza-manhole" }, beach)).toBe(false);
+    expect(inBuilding({ ...lighthouse, stairs: true }, beach)).toBe(false);
+  });
+
+  it("gives the keyboard a door's button for it in open country, where an edge's exit is a path, and no doorway in a wall", () => {
+    setOpenLandscapes(["beach"]);
+    try {
+      expect(exitAction(lighthouse, beach, "beach")).toBe("Through the door to");
+      expect(hasDoorway(lighthouse, beach, "beach")).toBe(false);
+      expect(exitAction({ x: 4, z: 11, edge: "north" }, beach, "beach")).toBe("Follow the path to");
+    } finally {
+      setOpenLandscapes([]);
+    }
+  });
+
+  it("draws no wooden door in the back wall of an indoor room for one", () => {
+    expect(hasDoorway({ x: 0, z: 1, edge: "north" }, { width: 16, depth: 12 })).toBe(false);
+    expect(exitAction({ x: 0, z: 1, edge: "north" }, { width: 16, depth: 12 })).toBe("Through the door to");
   });
 });
 
@@ -112,7 +147,7 @@ describe("pathEdge", () => {
   it("uses the declared side of an exit near a corner", () => {
     const exit = { x: -11, z: 7.2, edge: "west" } as const;
     expect(pathEdge(exit, square)).toEqual({ x: -12, z: 7.2 });
-    expect(hasDoorway(exit, square.depth)).toBe(false);
+    expect(hasDoorway(exit, square)).toBe(false);
   });
 });
 

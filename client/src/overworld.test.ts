@@ -31,20 +31,20 @@ describe("overworld", () => {
 
   it("lists the exits of the chunk the cat is in, at their spots in the world", () => {
     const chunks = [chunk("a", 100, 50), chunk("b", 200, 50, 20, 12)];
-    const here = { roomId: "a", depth: 10, doors: chunk("a", 100, 50).doors, chunks };
+    const here = { roomId: "a", width: 20, depth: 10, doors: chunk("a", 100, 50).doors, chunks };
 
     const [exit] = exitsOf(here, "b");
 
     expect(exit?.door).toMatchObject({ x: 204, z: 55 });
     expect(exit?.local).toMatchObject({ x: 4, z: 5 });
-    expect(exit).toMatchObject({ roomId: "b", depth: 12 });
+    expect(exit).toMatchObject({ roomId: "b", width: 20, depth: 12 });
     expect(exitsOf(here)[0]?.door).toMatchObject({ x: 104, z: 55 });
   });
 
   it("lists a room's own doors where there are no chunks", () => {
     const { doors } = chunk("a", 0, 0);
 
-    expect(exitsOf({ roomId: "cafe", depth: 9, doors })).toEqual([{ door: doors[0], local: doors[0], depth: 9, roomId: "cafe" }]);
+    expect(exitsOf({ roomId: "cafe", width: 12, depth: 9, doors })).toEqual([{ door: doors[0], local: doors[0], width: 12, depth: 9, roomId: "cafe" }]);
   });
 
   it("clamps to the nearest point of the nearest chunk", () => {
@@ -193,7 +193,7 @@ describe("doorStand", () => {
   });
 
   it("keeps a hatch among the room's exits, so the keyboard has a button that takes the cat down it", () => {
-    const plaza = { roomId: "plaza", depth: 10, doors: [hatch], chunks: null };
+    const plaza = { roomId: "plaza", width: 20, depth: 10, doors: [hatch], chunks: null };
     expect(exitsOf(plaza).map((exit) => exit.door)).toEqual([hatch]);
   });
 

@@ -15,8 +15,8 @@ const POND_REACH = 1.5;
 
 const gap = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** A place cats walk to; a hatch's walks end where a cat stands to use it (standSpot). */
-interface Stop { label: string; spot: Spot; clear: number; on: string; hatch?: boolean }
+/** A place cats walk to; a hatch's walks end where a cat stands to use it (standSpot); a building's door has the index of the prop drawing the building (buildingOf). */
+interface Stop { label: string; spot: Spot; clear: number; on: string; hatch?: boolean; building?: number }
 
 /** How far from a blocked hatch's middle a cat stands beside it (RoomFloor.StandReach of the door's reach), and on how many bearings it looks. */
 const STAND_REACH = 0.8;
@@ -58,10 +58,24 @@ export function arrival(layout: Pick<CanvasLayout, "width" | "depth">, door: Pic
   }
 }
 
+/**
+ * The index of the prop that draws the building <door> leads into (the Beach's lighthouse), which may stand over it
+ * (PropPlacement.BuildingOf): a door that is no hatch nor stairs and stands further in than an edge's doorway is that
+ * building's doorway, and the building is the prop whose circle holds it (the nearest, if more do).
+ */
+export function buildingOf(layout: CanvasLayout, door: CanvasDoor): number | undefined {
+  if (door.hatch || door.stairs || (door.inset ?? DOOR_INSET) <= DOOR_INSET + 1e-9) return undefined;
+  const spot = doorFloorSpot(layout, door);
+  const holding = layout.props.map((prop, i) => ({ i, near: gap(prop.spot, spot), radius: prop.radius }))
+    .filter((prop) => prop.near < prop.radius)
+    .sort((a, b) => a.near - b.near);
+  return holding[0]?.i;
+}
+
 function stopsOf(layout: CanvasLayout): Stop[] {
   const stops: Stop[] = [{ label: "the spawn point", spot: layout.spawn, clear: CAT_ROOM, on: "is on the spawn point" }];
   for (const door of layout.doors) {
-    stops.push({ label: `the door ${door.id}`, spot: doorFloorSpot(layout, door), clear: DOOR_RADIUS + CAT_ROOM, on: `is on the door ${door.id}`, hatch: Boolean(door.hatch) });
+    stops.push({ label: `the door ${door.id}`, spot: doorFloorSpot(layout, door), clear: DOOR_RADIUS + CAT_ROOM, on: `is on the door ${door.id}`, hatch: Boolean(door.hatch), building: buildingOf(layout, door) });
     const wayIn = `the way in by the door ${door.id}`;
     stops.push({ label: wayIn, spot: arrival(layout, door), clear: CAT_ROOM, on: `is on ${wayIn}` });
   }
@@ -78,7 +92,7 @@ function distanceToWalk(spot: Spot, from: Spot, to: Spot): number {
   return gap(spot, { x: from.x + along * dx, z: from.z + along * dz });
 }
 
-interface Walk { from: string; to: string; a: Spot; b: Spot }
+interface Walk { from: string; to: string; a: Spot; b: Spot; buildings: (number | undefined)[] }
 
 /** Whether a cat sent from <a> to <b> is led round what stands between them (route.ts): both are ground, and the line between them is not. */
 function ledRound(a: Spot, b: Spot, ground: Ground): boolean {
@@ -97,7 +111,7 @@ function straightWalks(stops: readonly Stop[], ground: Ground): Walk[] {
   stops.forEach((from, i) => {
     stops.forEach((to, j) => {
       const [a, b] = [ends[i], ends[j]];
-      if (j > i && a && b && !ledRound(a, b, ground)) walks.push({ from: from.label, to: to.label, a, b });
+      if (j > i && a && b && !ledRound(a, b, ground)) walks.push({ from: from.label, to: to.label, a, b, buildings: [from.building, to.building] });
     });
   });
   return walks;
@@ -110,10 +124,10 @@ function problemsOf(layout: CanvasLayout, index: number, stops: readonly Stop[],
   if (prop.radius <= 0) problems.push("has no size");
   if (Math.abs(prop.spot.x) + prop.radius > layout.width / 2 || Math.abs(prop.spot.z) + prop.radius > layout.depth / 2) problems.push("is partly off the floor");
   for (const stop of stops) {
-    if (gap(prop.spot, stop.spot) < prop.radius + stop.clear) problems.push(stop.on);
+    if (stop.building !== index && gap(prop.spot, stop.spot) < prop.radius + stop.clear) problems.push(stop.on);
   }
   for (const walk of walks) {
-    if (distanceToWalk(prop.spot, walk.a, walk.b) < prop.radius + CAT_ROOM) problems.push(`is on the walk from ${walk.from} to ${walk.to}`);
+    if (!walk.buildings.includes(index) && distanceToWalk(prop.spot, walk.a, walk.b) < prop.radius + CAT_ROOM) problems.push(`is on the walk from ${walk.from} to ${walk.to}`);
   }
   layout.props.forEach((other, i) => {
     if (i !== index && gap(prop.spot, other.spot) < prop.radius + other.radius) problems.push(`overlaps the ${other.kind}`);

@@ -314,6 +314,89 @@
       "problems": [
         "is on the walk from the way in by the door out to the pond"
       ]
+    },
+    {
+      "name": "A building over its own door, a doorway at its foot well in from the edge: it may stand there",
+      "layout": {
+        "name": "Case",
+        "width": 20,
+        "depth": 14,
+        "spawn": {
+          "x": 6,
+          "z": -4
+        },
+        "capacity": 10,
+        "doors": [
+          {
+            "id": "tower",
+            "edge": "North",
+            "offset": 0,
+            "toRoom": "tower-inside",
+            "toDoor": "out",
+            "inset": 6.2
+          }
+        ],
+        "props": [
+          {
+            "kind": "bench",
+            "spot": {
+              "x": 0,
+              "z": 3
+            },
+            "radius": 3,
+            "facing": 0
+          }
+        ]
+      },
+      "prop": 0,
+      "problems": []
+    },
+    {
+      "name": "Anything else by a building's door is still on the door",
+      "layout": {
+        "name": "Case",
+        "width": 20,
+        "depth": 14,
+        "spawn": {
+          "x": 6,
+          "z": -4
+        },
+        "capacity": 10,
+        "doors": [
+          {
+            "id": "tower",
+            "edge": "North",
+            "offset": 0,
+            "toRoom": "tower-inside",
+            "toDoor": "out",
+            "inset": 6.2
+          }
+        ],
+        "props": [
+          {
+            "kind": "bench",
+            "spot": {
+              "x": 0,
+              "z": 3
+            },
+            "radius": 3,
+            "facing": 0
+          },
+          {
+            "kind": "bench",
+            "spot": {
+              "x": -1,
+              "z": -0.3
+            },
+            "radius": 0.3,
+            "facing": 0
+          }
+        ]
+      },
+      "prop": 1,
+      "problems": [
+        "is on the door tower"
+      ]
     }
   ]
 }

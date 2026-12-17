@@ -55,8 +55,8 @@ export function wildlife(scene: Scene, room: Pick<RoomSnapshot, "pond" | "props"
   return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? undefined : pose;
 }
 
-/** Where an admin's creature is at a time, or nothing where the room has nothing for it to move by. */
-function motionOf(motion: WildlifeMotion, room: Pick<RoomSnapshot, "pond" | "props">): ((time: number) => [number, number, number]) | undefined {
+/** Where an admin's creature is at a time, or nothing where the room has nothing for it to move by (its mesh's middle; the parts stand round it). */
+export function motionOf(motion: WildlifeMotion, room: Pick<RoomSnapshot, "pond" | "props">): ((time: number) => [number, number, number]) | undefined {
   const { speed, height, bob = 0, sway = 0 } = motion;
   if (motion.kind === "orbit") {
     const pond = room.pond;
