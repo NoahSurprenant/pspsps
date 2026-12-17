@@ -149,7 +149,7 @@ public sealed class PropPlacementTests
         {
             Assert.That(PropPlacement.Problems(plain), Has.Some.Contains("is on the walk from the spawn point to the door out"));
             Assert.That(PropPlacement.Problems(walled), Has.None.Contains("from the spawn point to the door out"));
-            Assert.That(PropPlacement.Problems(walled), Has.Some.Contains("is on the walk from the way in by the door out to the pond"), "that walk is open, and still counts");
+            Assert.That(PropPlacement.Problems(RoomWith(Bench(-2.5, -1, radius: 0.3)) with { Blocked = [wall] }), Has.Some.Contains("is on the walk from the spawn point to the pond"), "that walk is open, and still counts");
         });
     }
 
