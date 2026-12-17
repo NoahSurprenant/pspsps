@@ -38,7 +38,7 @@ public sealed class Player
     /// <summary>Duels of cards won at the Dojo, which earn its belts (<see cref="Dojo.Belt"/>).</summary>
     public int DuelWins { get; private set; }
 
-    /// <summary>Whether the cat has beaten the Sensei.</summary>
+    /// <summary>Whether the cat has beaten the Sensei, which is the black belt (<see cref="Dojo.Belt"/>).</summary>
     public bool IsNinja { get; private set; }
 
     /// <summary>A guest has no login: the account lasts as long as the browser keeps its cookie.</summary>

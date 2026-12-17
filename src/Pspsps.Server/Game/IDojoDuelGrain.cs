@@ -10,7 +10,11 @@ namespace Pspsps.Server.Game;
 [Version(1)]
 public interface IDojoDuelGrain : IGrainWithStringKey
 {
-    /// <summary>Takes a place, starting a new duel if the last is over; <paramref name="kind"/> "mat", "practice" or "sensei".</summary>
+    /// <summary>
+    /// Takes a place, starting a new duel if the last is over; <paramref name="kind"/> "mat", "practice" or "sensei", the
+    /// last refused unless <paramref name="blackBelt"/>: whether the Sensei will duel the player (named when only black belts
+    /// could face him).
+    /// </summary>
     Task<DuelAnswer> Sit(Guid playerId, string name, string kind, bool blackBelt);
 
     /// <summary>The duel as <paramref name="playerId"/> may see it, choosing for anyone out of time.</summary>

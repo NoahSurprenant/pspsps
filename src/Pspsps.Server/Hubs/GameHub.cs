@@ -687,6 +687,9 @@ public sealed partial class GameHub(
     // The duel this tab is in, remembered so a closed tab leaves it.
     private const string DuelItem = "dojo-duel";
 
+    /// <summary>What the Sensei says to a cat below the brown belt.</summary>
+    private const string SenseiNotYet = "Come back when you are ready.";
+
     private sealed record InDuel(string GrainKey, string RoomKey, string Kind);
 
     /// <summary>The player's belts and wins at the Dojo, and no duel yet.</summary>
@@ -705,14 +708,21 @@ public sealed partial class GameHub(
             throw new HubException("That isn't a way to duel.");
         }
 
+        var record = await players.DojoRecordAsync(PlayerId, Context.ConnectionAborted);
+        var senseiOpen = Domain.Dojo.Belt.MayChallengeSensei(record.Wins, record.IsNinja);
+        if (kind == "sensei" && !senseiOpen)
+        {
+            throw new HubException(SenseiNotYet);
+        }
+
         await LeaveDuel();
+
         var roomKey = Here!.RoomKey!;
         var duel = new InDuel(kind == "mat" ? $"{roomKey}#mat" : $"{kind}:{PlayerId}", roomKey, kind);
         var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
             ?? throw new HubException("Your cat wasn't found. Sign in again.");
-        var record = await players.DojoRecordAsync(PlayerId, Context.ConnectionAborted);
         Context.Items[DuelItem] = duel;
-        return await AtDuel(duel, g => g.Sit(PlayerId, player.DisplayName, kind, Domain.Dojo.Belt.IsBlack(record.Wins)), changes: true);
+        return await AtDuel(duel, g => g.Sit(PlayerId, player.DisplayName, kind, senseiOpen), changes: true);
     }
 
     /// <summary>The duel this tab is in, choosing for anyone out of time.</summary>
@@ -764,8 +774,10 @@ public sealed partial class GameHub(
 
     private static DojoScreen Screen(DuelView view, DojoRecord record)
     {
-        var next = Domain.Dojo.Belt.Next(record.Wins);
-        return new DojoScreen(view, record.Wins, record.IsNinja, Domain.Dojo.Belt.Of(record.Wins), next?.Name, next?.Wins ?? 0);
+        var next = record.IsNinja ? null : Domain.Dojo.Belt.Next(record.Wins);
+        return new DojoScreen(
+            view, record.Wins, record.IsNinja, Domain.Dojo.Belt.Of(record.Wins, record.IsNinja), next?.Name, next?.Wins ?? 0,
+            Domain.Dojo.Belt.MayChallengeSensei(record.Wins, record.IsNinja));
     }
 
     // The table this tab sat at, remembered so a closed tab gets up from it.

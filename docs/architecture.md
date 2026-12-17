@@ -171,9 +171,12 @@ Dojo Duel is at the Dojo's gate ("Duel with cards"): both players hold five card
 sometimes a power) and choose in secret; fire beats leaf, leaf beats water, water beats fire, and the first with three
 won cards of three colours (one element, or one of each) wins. The rules and hands are the server's (`Duel`, held per
 mat or per player by `IDojoDuelGrain`; each player is told only their own cards, and the other is told to look again,
-`DojoMatChanged`). Duels are fought at the room's mat, against a practice student, or against the Sensei, who cannot be
-beaten without the black belt; beating them with it makes a ninja. Wins are saved on the player and earn the belts
-(`Belt`). No coins.
+`DojoMatChanged`). Duels are fought at the room's mat, against a practice student, or against the Sensei; the
+computer's choices are `DuelBrain`'s (the student slips one round in three, the Sensei sees the card coming in about one
+in three). A card chosen for a player out of time loses the round (a card sent within 1.5 s of the clock still counts), and a duel
+at the mat left before round 3, or won in under 25 s, counts for nobody; one left against the computer is its win.
+Wins are saved on the player and earn the belts from white to brown (`Belt`); the Sensei duels brown belts only, and
+beating him makes a ninja, which is the black belt. No coins.
 
 Tube Tow is at the Dock's speedboat ("Ride a tube behind the boat"): the cat swings on a rope behind the boat and
 jumps what floats by, 10 points for a jump and 1 for a dodge; buoys cannot be jumped; three lives, rings for more from

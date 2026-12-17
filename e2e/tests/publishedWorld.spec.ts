@@ -764,7 +764,8 @@ function duelMenuFit(): string {
 }
 
 // The card duels: two cats step onto the Dojo's mat, each sees only their own five cards, both choose and both see the
-// round; one leaves and the other wins. It reads the world the first test published.
+// round, twice; one leaves in the third round, past 25 seconds, and the other wins (before either, a duel left counts
+// for nobody). It reads the world the first test published.
 test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseURL }) => {
   test.setTimeout(180_000);
   const context = await browser.newContext({ baseURL: baseURL! });
@@ -805,19 +806,28 @@ test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseU
   const second = await holdDrawing([page], () => enter(other));
   await expect(first.locator(".dojo-card")).toHaveCount(5);
   await expect(second.locator(".dojo-card")).toHaveCount(5);
-  await expect(first.locator(".paw-four-status")).toContainText("Choose a card.");
-  await page.keyboard.press("1");
-  await expect(first.locator(".paw-four-status")).toHaveText("Waiting for their card.");
-  // The second cat's page hears of the first card and looks again; a key pressed during that look is ignored (the hand is
-  // not playable just then), so the key is pressed once its card can be played, and again if it still fell in a look.
-  await expect(second.locator(".dojo-card").first()).toBeEnabled({ timeout: 10_000 });
-  await expect(async () => {
-    if (await second.locator(".dojo-card").first().isEnabled()) await other.keyboard.press("1");
-    await expect(first.locator(".paw-four-status")).toContainText("against", { timeout: 2_500 });
-  }).toPass({ timeout: 20_000 });
-  await expect(second.locator(".paw-four-status")).toContainText("against");
-  await page.waitForTimeout(900);
-  await first.locator(".cart-run").screenshot({ path: "screenshots/dojo.png" });
+  const started = Date.now();
+  for (const round of [1, 2]) {
+    await expect(first.locator(".paw-four-status")).toContainText("Choose a card.", { timeout: 10_000 });
+    // A card that may be played: one of a blocked element may not.
+    await first.locator(".dojo-card:enabled").first().click();
+    await expect(first.locator(".paw-four-status")).toHaveText("Waiting for their card.");
+    // The second cat's page hears of the first card and looks again; a card chosen during that look is ignored (the hand
+    // is not playable just then), so it is chosen once one can be played, and again if it still fell in a look.
+    await expect(second.locator(".dojo-card:enabled").first()).toBeVisible({ timeout: 10_000 });
+    await expect(async () => {
+      const playable = second.locator(".dojo-card:enabled").first();
+      if (await playable.isVisible()) await playable.click({ timeout: 1000 });
+      await expect(first.locator(".paw-four-status")).toContainText("against", { timeout: 2_500 });
+    }).toPass({ timeout: 20_000 });
+    await expect(second.locator(".paw-four-status")).toContainText("against");
+    if (round === 1) {
+      await page.waitForTimeout(900);
+      await first.locator(".cart-run").screenshot({ path: "screenshots/dojo.png" });
+    }
+  }
+  // A win at the mat counts only once the duel has lasted 25 seconds (Duel.MatCountsAfter): two cats can't farm belts.
+  await page.waitForTimeout(Math.max(0, 27_000 - (Date.now() - started)));
   await other.keyboard.press("Escape");
   await expect(first.locator(".paw-four-status")).toHaveText("You win the duel!", { timeout: 15_000 });
   // The choice of the next duel comes back with no hand of cards under it.
@@ -827,8 +837,19 @@ test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseU
   expect(await page.evaluate(duelMenuFit)).toBe("fits");
   await expect(first.locator(".dojo-belt")).toContainText("1 wins");
 
-  // The Dojo's own cats, each pictured across the mat: the student in its headband, the Sensei in his straw hat.
-  for (const [whom, picture] of [[/Practice with a student/, "dojo-student"], [/Challenge the Sensei/, "dojo-sensei"]] as const) {
+  // The Sensei duels brown belts alone: a new cat is sent away, with no button to press.
+  await holdDrawing([page], async () => {
+    await other.getByRole("button", { name: "Duel with cards" }).focus();
+    await other.keyboard.press("Enter");
+    const duel = other.getByRole("dialog", { name: "Dojo Duel" });
+    await expect(duel.locator(".dojo-choice.sensei.locked")).toContainText("Come back when you are ready.", { timeout: 20_000 });
+    await expect(duel.getByRole("button", { name: /Challenge the Sensei/ })).toHaveCount(0);
+    await other.keyboard.press("Escape");
+    await expect(duel).toHaveCount(0);
+  });
+
+  // The Dojo's student, pictured across the mat in its headband.
+  for (const [whom, picture] of [[/Practice with a student/, "dojo-student"]] as const) {
     // The first cat's page holds its drawing meanwhile: two pages drawing in software on one runner are slow, and the
     // hall must be built and the cat seated before it is pictured.
     await holdDrawing([page], async () => {
