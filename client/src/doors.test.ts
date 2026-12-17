@@ -62,7 +62,6 @@ describe("exitAction", () => {
 
   it("says stairs drawn as a prop of their own (the Mall's escalators) are taken, not climbed like a ladder", () => {
     expect(exitAction({ z: 0.35, edge: "north", hatch: "mall-escalator-up", stairs: true }, 14, "mall")).toBe("Take the stairs to");
-    expect(exitAction({ z: -4, edge: "south", hatch: "mall-escalator-down", stairs: true }, 10, "mall-upper")).toBe("Take the stairs to");
   });
 });
 

@@ -23,7 +23,7 @@ public sealed class MallUpperTests
 
     private static readonly string[] NewKinds =
     [
-        PropKinds.MallEscalatorUp, PropKinds.MallEscalatorDown, PropKinds.MallTreeIsland, PropKinds.MallToyShelf, PropKinds.MallPetShelf,
+        PropKinds.MallEscalatorUp, PropKinds.MallTreeIsland, PropKinds.MallToyShelf, PropKinds.MallPetShelf,
         PropKinds.MallFlowerStand, PropKinds.MallTreatCart, PropKinds.MallDirectory,
     ];
 
@@ -175,6 +175,7 @@ public sealed class MallUpperTests
         });
     }
 
+    /// <summary>Up here the escalators' tops are scenery past the open front (as the Dance Lounge's stairs down are), each a stairs door on its landing.</summary>
     [Test]
     public void TheUpperLevelsEscalators_ComeUpAtItsOpenFront_WhereTheHallsGoUp()
     {
@@ -184,7 +185,8 @@ public sealed class MallUpperTests
         {
             Assert.That(downs.Select(door => door.ToRoom), Has.All.EqualTo(Hall));
             Assert.That(downs.Select(door => door.Spot.X), Is.EqualTo(new[] { -4.8, 4.8 }));
-            Assert.That(downs.Select(door => (door.Edge, door.Hatch?.Kind, door.Stairs)), Has.All.EqualTo(((RoomEdge?)RoomEdge.South, PropKinds.MallEscalatorDown, true)));
+            Assert.That(downs.Select(door => (door.Edge, door.Hatch, door.Stairs)), Has.All.EqualTo(((RoomEdge?)RoomEdge.South, (DoorHatch?)null, true)));
+            Assert.That(Look(Upper).Backdrop.Parts.Count(part => part.Colour == "#e8c84a" && part.At[1] < 0 && part.At[2] < -Layout(Upper).Depth / 2), Is.GreaterThanOrEqualTo(16), "the escalators' steps, running down to the hall");
         });
     }
 
