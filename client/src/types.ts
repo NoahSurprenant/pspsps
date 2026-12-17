@@ -430,6 +430,9 @@ export interface RoundView {
   theirElement: CardView["element"];
   theirValue: number;
   result: number;
+  /** Whether a card was chosen for this player, or the other, out of time: it takes no round. */
+  mineLate: boolean;
+  theirsLate: boolean;
 }
 
 /** A duel as this player may see it: their own hand only. */
@@ -451,9 +454,12 @@ export interface DuelView {
   lowWins: boolean;
   changed: boolean;
   version: number;
+  /** What this player's card, and the other's, count more (or less) this round. */
+  bonus: number;
+  theirBonus: number;
 }
 
-/** The Dojo: the duel, and this player's wins and belts. */
+/** The Dojo: the duel, this player's wins and belts, and whether the Sensei will duel them. */
 export interface DojoScreen {
   view: DuelView;
   wins: number;
@@ -461,4 +467,5 @@ export interface DojoScreen {
   belt: string | null;
   nextBelt: string | null;
   nextAt: number;
+  senseiOpen: boolean;
 }

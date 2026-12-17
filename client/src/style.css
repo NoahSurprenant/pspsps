@@ -1802,14 +1802,164 @@ button.danger {
   margin: 0.25rem 0 0;
 }
 
+.dojo-beats > span {
+  white-space: nowrap;
+}
+
 .sheet .dojo-beats {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0;
-  padding: 0.15rem 0.7rem;
+  padding: 0.15rem 0.2rem 0.15rem 0.7rem;
   background: var(--paper);
   color: var(--ink);
   border: 2px solid var(--ink);
   border-radius: 999px;
   font-size: 0.85rem;
+}
+
+/* The "?" for the powers: beside the three pairs it opens upwards over the mat; in the rules it opens in place. */
+.sheet .dojo-beats[hidden] {
+  display: none;
+}
+
+.sheet .dojo-powers {
+  padding: 0;
+  border: none;
+}
+
+.sheet .dojo-powers summary {
+  display: block;
+  min-height: 0;
+  font-weight: normal;
+  list-style: none;
+}
+
+.sheet .dojo-powers summary::before,
+.sheet .dojo-powers[open] > summary::before {
+  content: none;
+}
+
+.dojo-ask {
+  display: inline-block;
+  min-width: 1.5rem;
+  padding: 0 0.3rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.dojo-powers[open] .dojo-ask {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.dojo-powers > div {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.sheet .dojo-powers p {
+  margin: 0.2rem 0 0;
+  text-align: left;
+}
+
+.dojo-powers b {
+  font-weight: 800;
+}
+
+.dojo-powers.hand > div {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  z-index: 2;
+  width: min(24rem, calc(100vw - 1rem));
+  padding: 0.5rem 0.8rem;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 1rem;
+  transform: translateX(-50%);
+}
+
+.sheet .dojo-powers.rules {
+  margin-top: 0.25rem;
+}
+
+.dojo-powers.rules summary {
+  text-align: center;
+}
+
+/* A won card one short of a set. */
+.dojo-chip.near {
+  box-shadow: 0 0 0 3px #ffd84a, 0 0 12px 5px #ffd84a;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dojo-sensei {
+  display: contents;
+}
+
+.sheet .dojo-choice.locked {
+  margin: 0;
+  border-style: dashed;
+}
+
+.dojo-choice.locked span {
+  font-style: italic;
+}
+
+/* The first duel's few words, over the mat. */
+.dojo-tutorial {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  z-index: 2;
+  width: min(26rem, calc(100% - 2rem));
+  padding: 0.6rem 0.9rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 1rem;
+  font-size: 0.95rem;
+  text-shadow: none;
+  transform: translateX(-50%);
+}
+
+.dojo-tutorial[hidden] {
+  display: none;
+}
+
+.dojo-tutorial p {
+  margin: 0 0 0.4rem;
+}
+
+.dojo-tutorial div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.sheet .dojo-tutorial button {
+  min-height: 2rem;
+  padding: 0.15rem 0.8rem;
+  background: #fff3d8;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  font-weight: 700;
 }
 
 .sheet .dojo-choice {
@@ -1903,6 +2053,36 @@ button.danger {
 
   .sheet .dojo-choice.mat {
     margin-top: 3.2rem;
+  }
+
+  /* The Sensei sending a cat away keeps his words: they are why there is no button. */
+  .dojo-choice.locked strong {
+    display: none;
+  }
+
+  .dojo-choice.locked span {
+    display: inline;
+  }
+}
+
+/* A phone on its side: the first duel's words at the top left, over the empty pile, clear of the clock, the hand and the buttons; the powers scroll. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .dojo-tutorial {
+    top: 0.5rem;
+    left: 0.5rem;
+    width: min(22rem, calc(50% - 2.5rem));
+    padding: 0.3rem 0.7rem;
+    font-size: 0.85rem;
+    transform: none;
+  }
+
+  .dojo-tutorial p {
+    margin-bottom: 0.2rem;
+  }
+
+  .dojo-powers.hand > div {
+    max-height: calc(100dvh - 7rem);
+    overflow-y: auto;
   }
 }
 

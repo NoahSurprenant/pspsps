@@ -13,9 +13,9 @@ internal sealed class DojoDuelGrain([FromKeyedServices(TimeProviderNames.Grains)
     private static readonly TimeSpan Abandoned = TimeSpan.FromMinutes(1);
 
     private Duel? _duel;
-    private bool _unbeatable;
     private bool _counted;
 
+    // blackBelt: whether the Sensei will duel the player (named when he fought only black belts; see Belt.MayChallengeSensei).
     public Task<DuelAnswer> Sit(Guid playerId, string name, string kind, bool blackBelt) => Act(playerId, now =>
     {
         var wanted = kind switch
@@ -24,6 +24,11 @@ internal sealed class DojoDuelGrain([FromKeyedServices(TimeProviderNames.Grains)
             "sensei" => DuelKind.Sensei,
             _ => DuelKind.Mat,
         };
+        if (wanted == DuelKind.Sensei && !blackBelt)
+        {
+            throw new DomainException("Come back when you are ready.");
+        }
+
         if (_duel is null || _duel.Over || (_duel.Started && _duel.Player(playerId) is null && now > _duel.Deadline + Abandoned))
         {
             _duel = new Duel(wanted, System.Security.Cryptography.RandomNumberGenerator.GetInt32);
@@ -33,7 +38,6 @@ internal sealed class DojoDuelGrain([FromKeyedServices(TimeProviderNames.Grains)
         _duel.Join(playerId, name, now);
         if (wanted != DuelKind.Mat)
         {
-            _unbeatable = !blackBelt;
             _duel.Join(wanted == DuelKind.Sensei ? Sensei : Student, wanted == DuelKind.Sensei ? "Sensei" : "Student", now, computer: true);
         }
     });
@@ -48,18 +52,11 @@ internal sealed class DojoDuelGrain([FromKeyedServices(TimeProviderNames.Grains)
         }
 
         _duel.Hurry(now);
-        _duel.Pick(playerId, cardId, now, _unbeatable);
+        _duel.Pick(playerId, cardId, now);
     });
 
-    public Task<DuelAnswer> Leave(Guid playerId) => Act(playerId, _ =>
-    {
-        _duel?.Leave(playerId);
-        // A mat nobody holds, or a game against the computer walked away from, is cleared.
-        if (_duel is { Started: false, Players.Count: 0 } || (_duel is { Kind: not DuelKind.Mat }))
-        {
-            _unbeatable = false;
-        }
-    });
+    /// <summary>Leaving gives a duel going to the other, or calls it off before its third round (no win counted).</summary>
+    public Task<DuelAnswer> Leave(Guid playerId) => Act(playerId, _ => _duel?.Leave(playerId));
 
     private Task<DuelAnswer> Act(Guid playerId, Action<DateTimeOffset> act)
     {

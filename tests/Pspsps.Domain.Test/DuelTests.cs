@@ -86,18 +86,6 @@ public sealed class DuelTests
     }
 
     [Test]
-    public void WhenTimeIsUp_CardsAreChosenForWhoeverHasNot()
-    {
-        var duel = Seated();
-
-        duel.Hurry(Then.AddSeconds(19));
-        Assert.That(duel.LastRound, Is.Null);
-        duel.Hurry(Then.AddSeconds(20));
-
-        Assert.That(duel.Round, Is.EqualTo(2));
-    }
-
-    [Test]
     public void ASet_IsThreeColours_OfOneElement_OrOneOfEach()
     {
         DuelCard[] same = [Card(1, Element.Fire, 2, CardColour.Red), Card(2, Element.Fire, 3, CardColour.Blue), Card(3, Element.Fire, 4, CardColour.Green)];
@@ -131,6 +119,43 @@ public sealed class DuelTests
         });
     }
 
+
+    [Test]
+    public void WhenTimeIsUp_ACardIsChosenForWhoeverHasNot_AndALateCardTakesNoRound()
+    {
+        var duel = Seated();
+        duel.Pick(Ann, Give(duel, Ann, Card(500, Element.Leaf, 2)), Then);
+
+        duel.Hurry(Then.AddSeconds(19));
+        Assert.That(duel.LastRound, Is.Null);
+        duel.Hurry(Then.AddSeconds(20));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(duel.Round, Is.EqualTo(2));
+            Assert.That(duel.LastRound!.Winner, Is.EqualTo(Ann), "Bo's card came late: Ann's leaf 2 takes the round");
+            Assert.That((duel.LastRound.First.Late, duel.LastRound.Second.Late), Is.EqualTo((false, true)));
+        });
+
+        duel.Hurry(duel.Deadline);
+
+        Assert.That(duel.LastRound!.Winner, Is.Null, "both late: nobody takes it");
+    }
+
+    [Test]
+    public void TheSensei_IsNotBeaten_ByLettingTheClockRunOut()
+    {
+        var duel = Seated(DuelKind.Sensei, seed: 5);
+
+        for (var round = 0; round < 50 && !duel.Over; round++)
+        {
+            duel.Hurry(duel.Deadline);
+            Assert.That(duel.LastRound!.Winner, Is.EqualTo(Bo), $"round {round + 1}");
+        }
+
+        Assert.That(duel.Winner, Is.EqualTo(Bo));
+    }
+
     [Test]
     public void ARaiseAndALower_CountOnTheNextCard()
     {
@@ -145,47 +170,112 @@ public sealed class DuelTests
     }
 
     [Test]
-    public void LowWins_Change_AndBlock_RuleTheNextRoundOnly()
+    public void LowWins_GivesEqualElementsToTheLowerNumber_AndTheWinnersCardCountsTwoLower_ForOneRound()
     {
         var duel = Seated();
         Play(duel, Card(500, Element.Fire, 10, power: CardPower.LowWins), Card(501, Element.Fire, 2));
-        Play(duel, Card(502, Element.Water, 3), Card(503, Element.Water, 8));
+        Assert.That((duel.LowWins, duel.Player(Ann)!.Bonus), Is.EqualTo((true, -2)));
+
+        // Ann's water 5 counts 3, lower than Bo's 4.
+        Play(duel, Card(502, Element.Water, 5), Card(503, Element.Water, 4));
         Assert.That(duel.LastRound!.Winner, Is.EqualTo(Ann));
         Assert.That(duel.LowWins, Is.False);
 
-        Play(duel, Card(504, Element.Fire, 10, power: CardPower.Change), Card(505, Element.Fire, 2));
-        // Water turns to fire, fire to leaf: Ann's water now beats Bo's fire turned leaf.
-        Play(duel, Card(506, Element.Water, 3), Card(507, Element.Fire, 8));
-        Assert.That(duel.LastRound!.Winner, Is.EqualTo(Ann));
+        Play(duel, Card(504, Element.Water, 3), Card(505, Element.Water, 8));
+        Assert.That(duel.LastRound!.Winner, Is.EqualTo(Bo));
+    }
 
-        Play(duel, Card(508, Element.Fire, 10, power: CardPower.Block), Card(509, Element.Fire, 2));
-        Assert.That(duel.Player(Bo)!.Barred, Is.EqualTo(Element.Leaf));
-        var barred = Give(duel, Bo, Card(510, Element.Leaf, 4));
+    [Test]
+    public void Change_RunsTheCircleBackwards_AndTheWinnersCardCountsTwoHigher_ForOneRound()
+    {
+        var duel = Seated();
+        Play(duel, Card(500, Element.Fire, 10, power: CardPower.Change), Card(501, Element.Fire, 2));
+        Assert.That((duel.Changed, duel.Player(Ann)!.Bonus), Is.EqualTo((true, 2)));
+
+        // Backwards: fire beats water, water beats leaf, leaf beats fire.
+        Play(duel, Card(502, Element.Fire, 3), Card(503, Element.Water, 8));
+        Assert.That(duel.LastRound!.Winner, Is.EqualTo(Ann));
+        Assert.That(duel.LastRound.First.Element, Is.EqualTo(Element.Fire), "a card keeps its element");
+        Assert.That(duel.Changed, Is.False);
+
+        Play(duel, Card(504, Element.Fire, 3), Card(505, Element.Water, 8));
+        Assert.That(duel.LastRound!.Winner, Is.EqualTo(Bo));
+    }
+
+    [Test]
+    public void Block_BarsTheElementThatBeatsTheWinningCard_ForOneRound()
+    {
+        var duel = Seated();
+        Play(duel, Card(500, Element.Fire, 10, power: CardPower.Block), Card(501, Element.Fire, 2));
+
+        Assert.That(duel.Player(Bo)!.Barred, Is.EqualTo(Element.Water));
+        var barred = Give(duel, Bo, Card(502, Element.Water, 4));
         Assert.Throws<DomainException>(() => duel.Pick(Bo, barred, Then));
     }
 
     [Test]
-    public void DiscardAndWipe_ThrowAwayTheOpponentsWonCards()
+    public void Discard_ThrowsAwayTheWonCardThatBringsTheOpponentClosestToASet()
     {
         var duel = Seated();
-        Play(duel, Card(500, Element.Fire, 2), Card(501, Element.Water, 5, CardColour.Blue));
-        Play(duel, Card(502, Element.Water, 10, power: CardPower.Discard), Card(503, Element.Water, 2));
-        // Water beats fire: the discard takes a fire card from Bo, who holds none, and leaves the water one.
-        Assert.That(duel.Player(Bo)!.Won, Has.Count.EqualTo(1));
+        Play(duel, Card(500, Element.Leaf, 2), Card(501, Element.Fire, 9, CardColour.Red));
+        Play(duel, Card(502, Element.Leaf, 2), Card(503, Element.Fire, 9, CardColour.Blue));
+        Play(duel, Card(504, Element.Fire, 2), Card(505, Element.Water, 9, CardColour.Red));
 
-        Play(duel, Card(504, Element.Water, 10, CardColour.Blue, CardPower.Wipe), Card(505, Element.Water, 2));
+        // Red fire and blue fire want a fire of a third colour, blue fire and red water a leaf: without the blue fire, the
+        // two red cards can't be finished at all.
+        Play(duel, Card(506, Element.Water, 10, power: CardPower.Discard), Card(507, Element.Water, 2));
 
-        Assert.That(duel.Player(Bo)!.Won, Is.Empty);
+        Assert.That(duel.Player(Bo)!.Won.Select(c => c.Id), Is.EqualTo(new[] { 501, 505 }));
     }
 
     [Test]
-    public void LeavingADuelGoing_GivesItToTheOther()
+    public void Wipe_ThrowsAwayTheOpponentsWonCardsOfItsColour()
     {
         var duel = Seated();
+        Play(duel, Card(500, Element.Fire, 2), Card(501, Element.Water, 5, CardColour.Blue));
+        Play(duel, Card(502, Element.Leaf, 2), Card(503, Element.Fire, 5, CardColour.Red));
+
+        Play(duel, Card(504, Element.Water, 10, CardColour.Blue, CardPower.Wipe), Card(505, Element.Water, 2));
+
+        Assert.That(duel.Player(Bo)!.Won.Select(c => c.Id), Is.EqualTo(new[] { 503 }));
+    }
+
+    [Test]
+    public void LeavingADuelBeforeRoundThree_CallsItOff_WithNoWinner()
+    {
+        var duel = Seated();
+        Play(duel, Card(500, Element.Fire, 5), Card(501, Element.Fire, 5));
 
         duel.Leave(Ann);
 
-        Assert.That(duel.Winner, Is.EqualTo(Bo));
+        Assert.Multiple(() =>
+        {
+            Assert.That(duel.Over, Is.True);
+            Assert.That(duel.CalledOff, Is.True);
+            Assert.That(duel.Winner, Is.Null);
+        });
+    }
+
+    [Test]
+    public void LeavingADuelFromRoundThree_GivesItToTheOther()
+    {
+        var duel = Seated();
+        Play(duel, Card(500, Element.Fire, 5), Card(501, Element.Fire, 5));
+        Play(duel, Card(502, Element.Fire, 5), Card(503, Element.Fire, 5));
+
+        duel.Leave(Ann);
+
+        Assert.That((duel.Winner, duel.CalledOff), Is.EqualTo((Bo, false)));
+    }
+
+    [Test]
+    public void APracticeDuelsFirstRound_GivesTimeToReadTheFirstDuelsWords()
+    {
+        var duel = Seated(DuelKind.Practice);
+
+        Assert.That(duel.Deadline, Is.EqualTo(Then + Duel.FirstPracticePickWithin));
+        duel.Pick(Ann, duel.Player(Ann)!.Hand[0].Id, Then);
+        Assert.That(duel.Deadline, Is.EqualTo(Then + Duel.PickWithin));
     }
 
     [Test]
@@ -198,40 +288,61 @@ public sealed class DuelTests
         Assert.That(duel.Round, Is.EqualTo(2));
     }
 
-    [Test]
-    public void TheSensei_CannotBeBeaten_WithoutTheBlackBelt()
+    // How often a player wins against the Student and the Sensei, over many seeded duels: a player who plays sensibly
+    // (DuelBrain.Sensible, as the computer does) and one who plays any card they may.
+    [TestCase(DuelKind.Practice, true, 0.48, 0.60)]
+    [TestCase(DuelKind.Practice, false, 0.30, 0.42)]
+    [TestCase(DuelKind.Sensei, true, 0.20, 0.31)]
+    [TestCase(DuelKind.Sensei, false, 0.09, 0.18)]
+    public void TheComputer_IsBeatenAsOftenAsItShouldBe(DuelKind kind, bool sensible, double least, double most)
     {
-        var duel = Seated(DuelKind.Sensei, seed: 5);
-
-        for (var round = 0; round < 30 && !duel.Over; round++)
+        const int Duels = 2000;
+        var random = new Random(7);
+        var chooser = new Random(8);
+        var won = 0;
+        var rounds = 0;
+        for (var n = 0; n < Duels; n++)
         {
-            var ann = duel.Player(Ann)!;
-            duel.Pick(Ann, ann.Hand.First(ann.May).Id, Then, senseiUnbeatable: true);
-            Assert.That(duel.LastRound!.Winner, Is.Not.EqualTo(Ann), $"round {round + 1}");
+            var duel = new Duel(kind, random.Next);
+            duel.Join(Ann, "Ann", Then);
+            duel.Join(Bo, "Bo", Then, computer: true);
+            while (!duel.Over && duel.Round < 200)
+            {
+                var ann = duel.Player(Ann)!;
+                var may = ann.Hand.Where(ann.May).ToList();
+                var card = sensible ? DuelBrain.Sensible(duel, ann) : may[chooser.Next(may.Count)];
+                duel.Pick(Ann, card.Id, Then);
+            }
+
+            won += duel.Winner == Ann ? 1 : 0;
+            rounds += duel.Round - 1;
         }
 
-        Assert.That(duel.Winner, Is.EqualTo(Bo));
+        var share = won / (double)Duels;
+        Assert.That(share, Is.InRange(least, most), $"won {share:P1} in {rounds / (double)Duels:F1} rounds a duel");
     }
 
-    [TestCase(0, null, "White", 5)]
-    [TestCase(5, "White", "Yellow", 13)]
-    [TestCase(40, "Blue", "Red", 52)]
-    [TestCase(87, "Brown", "Black", 88)]
-    public void Belts_AreEarnedByWins(int wins, string? belt, string next, int at)
-    {
-        Assert.Multiple(() =>
-        {
-            Assert.That(Belt.Of(wins), Is.EqualTo(belt));
-            Assert.That(Belt.Next(wins), Is.EqualTo((next, at)));
-        });
-    }
+    [TestCase(0, null)]
+    [TestCase(5, "White")]
+    [TestCase(40, "Blue")]
+    [TestCase(76, "Brown")]
+    [TestCase(200, "Brown")]
+    public void Belts_UpToBrown_AreEarnedByWins(int wins, string? belt) => Assert.That(Belt.Of(wins, ninja: false), Is.EqualTo(belt));
+
+    [TestCase(0, "White", 5)]
+    [TestCase(5, "Yellow", 13)]
+    [TestCase(40, "Red", 52)]
+    [TestCase(75, "Brown", 76)]
+    public void TheNextBelt_IsTheNextByWins(int wins, string next, int at) => Assert.That(Belt.Next(wins), Is.EqualTo((next, at)));
 
     [Test]
-    public void TheBlackBelt_IsTheLast() =>
+    public void TheBlackBelt_IsTheSenseisToGive_AndHeTakesOnlyBrownBelts() =>
         Assert.Multiple(() =>
         {
-            Assert.That(Belt.Of(200), Is.EqualTo("Black"));
-            Assert.That(Belt.Next(88), Is.Null);
-            Assert.That(Belt.IsBlack(87), Is.False);
+            Assert.That(Belt.Next(76), Is.Null, "no number of wins earns black");
+            Assert.That(Belt.Of(3, ninja: true), Is.EqualTo(Belt.Black));
+            Assert.That(Belt.MayChallengeSensei(75, ninja: false), Is.False);
+            Assert.That(Belt.MayChallengeSensei(76, ninja: false), Is.True);
+            Assert.That(Belt.MayChallengeSensei(0, ninja: true), Is.True);
         });
 }

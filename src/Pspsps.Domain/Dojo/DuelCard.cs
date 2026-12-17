@@ -29,19 +29,22 @@ public enum CardPower
     /// <summary>The opponent's next card counts 2 lower.</summary>
     Lower,
 
-    /// <summary>In the next round, equal elements go to the lower number.</summary>
+    /// <summary>In the next round, equal elements go to the lower number, and the player's card counts 2 lower.</summary>
     LowWins,
 
-    /// <summary>One of the opponent's won cards of the element this card beats is thrown away.</summary>
+    /// <summary>The opponent's won card that brings them closest to a set is thrown away (<see cref="Duel.Discarding"/>).</summary>
     Discard,
 
     /// <summary>The opponent's won cards of this card's colour are thrown away.</summary>
     Wipe,
 
-    /// <summary>In the next round the elements change: fire becomes leaf, leaf becomes water, water becomes fire.</summary>
+    /// <summary>
+    /// In the next round the circle runs backwards (fire beats water, water beats leaf, leaf beats fire), and the player's
+    /// card counts 2 higher.
+    /// </summary>
     Change,
 
-    /// <summary>In the next round the opponent may not play the element this card beats.</summary>
+    /// <summary>In the next round the opponent may not play the element that beats this card.</summary>
     Block,
 }
 
@@ -55,4 +58,7 @@ public sealed record DuelCard(int Id, Element Element, int Value, CardColour Col
         Element.Leaf => Element.Water,
         _ => Element.Fire,
     };
+
+    /// <summary>The element that beats <paramref name="element"/>.</summary>
+    public static Element Beating(Element element) => BeatenBy(BeatenBy(element));
 }

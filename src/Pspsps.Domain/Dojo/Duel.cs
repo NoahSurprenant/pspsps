@@ -5,15 +5,15 @@ public enum DuelKind
     /// <summary>Two players at a mat.</summary>
     Mat,
 
-    /// <summary>A practice student who plays fairly.</summary>
+    /// <summary>A practice student: plays sensibly, but one round in three plays any card.</summary>
     Practice,
 
-    /// <summary>The Sensei, who cannot be beaten by anyone without the black belt.</summary>
+    /// <summary>The Sensei, the last test before the black belt: plays sensibly, and about one round in three sees the card coming.</summary>
     Sensei,
 }
 
-/// <summary>A card played, and what its number counted for.</summary>
-public sealed record Played(DuelCard Card, Element Element, int Value);
+/// <summary>A card played, what its number counted for, and whether it was chosen for a player out of time (it takes no round).</summary>
+public sealed record Played(DuelCard Card, Element Element, int Value, bool Late = false);
 
 /// <summary>A finished round: both cards, and who took it (null for neither).</summary>
 public sealed record DuelRound(int Number, Played First, Played Second, Guid? Winner);
@@ -42,6 +42,9 @@ public sealed class Duelist
 
     public DuelCard? Picked { get; internal set; }
 
+    /// <summary>Whether <see cref="Picked"/> was chosen for this player, out of time.</summary>
+    internal bool Late { get; set; }
+
     /// <summary>What waits for this player's next card: numbers added to it, and an element barred from it.</summary>
     public int Bonus { get; internal set; }
 
@@ -59,6 +62,7 @@ public sealed class Duelist
 /// A duel of cards: each player holds five, both choose one in secret, and the cards are turned over together. Fire beats
 /// leaf, leaf beats water, water beats fire; the same element goes to the higher number. The winner keeps their card, and
 /// the first to hold three that make a set, in three different colours, wins: three of one element, or one of each.
+/// A card chosen for a player out of time takes no round, and a duel left before its third round counts for nobody.
 /// </summary>
 public sealed class Duel
 {
@@ -67,8 +71,24 @@ public sealed class Duel
     /// <summary>How long a round waits for a card before one is chosen for the player.</summary>
     public static TimeSpan PickWithin { get; } = TimeSpan.FromSeconds(20);
 
+    /// <summary>The first round with the practice student waits longer: a first duel's words are read over it.</summary>
+    public static TimeSpan FirstPracticePickWithin { get; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>A duel left before this round is called off: nobody wins it.</summary>
+    public const int CountsFromRound = 3;
+
     /// <summary>The chance that a card drawn carries a power.</summary>
-    private const int PowerInHundred = 15;
+    internal const int PowerInHundred = 15;
+
+    /// <summary>The numbers a card drawn may have: plain ones, and those of a card with a power.</summary>
+    internal const int Lowest = 2;
+    internal const int Highest = 10;
+    internal const int PowerLowest = 9;
+    internal const int PowerHighest = 12;
+
+    /// <summary>How often the Student plays any card, and the Sensei sees the card coming.</summary>
+    private const int StudentSlipsInHundred = 33;
+    private const int SenseiSeesInHundred = 35;
 
     private readonly Func<int, int> _random;
     private readonly List<Duelist> _players = [];
@@ -100,9 +120,12 @@ public sealed class Duel
 
     public bool Started => _players.Count == 2;
 
-    public bool Over => Winner is not null;
+    /// <summary>Whether the duel ended with nobody winning: someone left before <see cref="CountsFromRound"/>.</summary>
+    public bool CalledOff { get; private set; }
 
-    /// <summary>The rules waiting for this round: equal elements to the lower number, and the elements changed.</summary>
+    public bool Over => Winner is not null || CalledOff;
+
+    /// <summary>The rules waiting for this round: equal elements to the lower number, and the circle run backwards.</summary>
     public bool LowWins => _lowWins;
 
     public bool Changed => _change;
@@ -132,14 +155,11 @@ public sealed class Duel
             Refill(each);
         }
 
-        Deadline = now + PickWithin;
+        Deadline = now + (Kind == DuelKind.Practice ? FirstPracticePickWithin : PickWithin);
     }
 
-    /// <summary>
-    /// Chooses the card with <paramref name="cardId"/>; when both have chosen, the round is played.
-    /// <paramref name="senseiUnbeatable"/> has a computer opponent that is the Sensei answer with a card that wins.
-    /// </summary>
-    public void Pick(Guid id, int cardId, DateTimeOffset now, bool senseiUnbeatable = false)
+    /// <summary>Chooses the card with <paramref name="cardId"/>; when both have chosen, the round is played.</summary>
+    public void Pick(Guid id, int cardId, DateTimeOffset now)
     {
         if (!Started || Over)
         {
@@ -163,13 +183,16 @@ public sealed class Duel
         var other = _players.First(p => p.Id != id);
         if (other.Computer && other.Picked is null)
         {
-            other.Picked = Kind == DuelKind.Sensei && senseiUnbeatable ? Answer(other, player, card) : AnyCard(other);
+            other.Picked = ComputerCard(other, card);
         }
 
         Resolve(now);
     }
 
-    /// <summary>Chooses for whoever has not, once the round's time is up.</summary>
+    /// <summary>
+    /// Chooses for whoever has not, once the round's time is up: any card they may play, which takes no round (the computer
+    /// is never late).
+    /// </summary>
     public void Hurry(DateTimeOffset now)
     {
         if (!Started || Over || now < Deadline)
@@ -179,14 +202,15 @@ public sealed class Duel
 
         foreach (var player in _players.Where(p => p.Picked is null))
         {
-            player.Picked = AnyCard(player);
+            player.Late = !player.Computer;
+            player.Picked = player.Computer ? ComputerCard(player, null) : AnyCard(player);
         }
 
         Version++;
         Resolve(now);
     }
 
-    /// <summary>Leaving a duel going gives it to the other.</summary>
+    /// <summary>Leaving a duel going gives it to the other, or calls it off before <see cref="CountsFromRound"/>.</summary>
     public void Leave(Guid id)
     {
         if (!Started)
@@ -198,7 +222,15 @@ public sealed class Duel
 
         if (!Over && Player(id) is not null)
         {
-            Winner = _players.First(p => p.Id != id).Id;
+            if (Round < CountsFromRound)
+            {
+                CalledOff = true;
+            }
+            else
+            {
+                Winner = _players.First(p => p.Id != id).Id;
+            }
+
             Version++;
         }
     }
@@ -225,25 +257,73 @@ public sealed class Duel
         return [];
     }
 
+    /// <summary>
+    /// The won card of <paramref name="pile"/> whose loss leaves the fewest cards that would finish a set (the latest of
+    /// equals), or -1 for none.
+    /// </summary>
+    public static int Discarding(IReadOnlyList<DuelCard> pile)
+    {
+        var found = -1;
+        var fewest = int.MaxValue;
+        for (var i = 0; i < pile.Count; i++)
+        {
+            var left = pile.Where((_, j) => j != i).ToList();
+            var finishing = Finishers(left);
+            if (finishing <= fewest)
+            {
+                (found, fewest) = (i, finishing);
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>How many of the eighteen kinds of card (an element in a colour) would finish a set with <paramref name="pile"/>.</summary>
+    public static int Finishers(IReadOnlyList<DuelCard> pile) =>
+        Enum.GetValues<Element>()
+            .SelectMany(e => Enum.GetValues<CardColour>().Select(c => new DuelCard(-1, e, 0, c)))
+            .Count(card => SetIn([.. pile, card]).Count > 0);
+
+    /// <summary>Whether element <paramref name="a"/> beats <paramref name="b"/> this round, the circle backwards after a change.</summary>
+    public bool Beats(Element a, Element b) => _change ? DuelCard.BeatenBy(b) == a : DuelCard.BeatenBy(a) == b;
+
+    /// <summary>Which of two cards takes the round as it stands: above 0 the first, below the second, 0 neither.</summary>
+    internal int Compare(Played a, Played b)
+    {
+        if (a.Late || b.Late)
+        {
+            return b.Late.CompareTo(a.Late);
+        }
+
+        if (a.Element != b.Element)
+        {
+            return Beats(a.Element, b.Element) ? 1 : -1;
+        }
+
+        return _lowWins ? b.Value.CompareTo(a.Value) : a.Value.CompareTo(b.Value);
+    }
+
     private DuelCard AnyCard(Duelist player)
     {
         var may = player.Hand.Where(player.May).ToList();
         return may[_random(may.Count)];
     }
 
-    // The Sensei sees the card coming: the strongest of his that beats it, or the best he has.
-    private DuelCard Answer(Duelist sensei, Duelist challenger, DuelCard card)
+    // The Student slips now and then; the Sensei now and then sees the card coming (none when the player is out of time).
+    private DuelCard ComputerCard(Duelist computer, DuelCard? coming)
     {
-        var winning = _cards++;
-        var element = Enum.GetValues<Element>().First(e => DuelCard.BeatenBy(e) == Turned(card.Element));
-        var played = _change ? Enum.GetValues<Element>().First(e => Turned(e) == element) : element;
-        var answer = new DuelCard(
-            1000 + winning, played, Math.Min(12, card.Value + challenger.Bonus + 2), (CardColour)(sensei.Won.Count % 6));
-        sensei.Cards[0] = answer;
-        return answer;
-    }
+        if (Kind == DuelKind.Sensei && coming is not null && _random(100) < SenseiSeesInHundred)
+        {
+            return DuelBrain.Answer(this, computer, coming);
+        }
 
-    private Element Turned(Element element) => _change ? DuelCard.BeatenBy(element) : element;
+        if (Kind == DuelKind.Practice && _random(100) < StudentSlipsInHundred)
+        {
+            return AnyCard(computer);
+        }
+
+        return DuelBrain.Sensible(this, computer);
+    }
 
     private void Resolve(DateTimeOffset now)
     {
@@ -253,8 +333,8 @@ public sealed class Duel
         }
 
         var (first, second) = (_players[0], _players[1]);
-        var a = new Played(first.Picked!, Turned(first.Picked!.Element), first.Picked!.Value + first.Bonus);
-        var b = new Played(second.Picked!, Turned(second.Picked!.Element), second.Picked!.Value + second.Bonus);
+        var a = PlayedBy(first);
+        var b = PlayedBy(second);
         var winner = Compare(a, b) switch { > 0 => first, < 0 => second, _ => null };
         LastRound = new DuelRound(Round, a, b, winner?.Id);
 
@@ -264,6 +344,7 @@ public sealed class Duel
         {
             player.Bonus = 0;
             player.Barred = null;
+            player.Late = false;
             player.Cards.Remove(player.Picked!);
             player.Picked = null;
         }
@@ -292,14 +373,10 @@ public sealed class Duel
         Version++;
     }
 
-    private int Compare(Played a, Played b)
+    private static Played PlayedBy(Duelist player)
     {
-        if (a.Element != b.Element)
-        {
-            return DuelCard.BeatenBy(a.Element) == b.Element ? 1 : -1;
-        }
-
-        return _lowWins ? b.Value.CompareTo(a.Value) : a.Value.CompareTo(b.Value);
+        var card = player.Picked!;
+        return new Played(card, card.Element, card.Value + player.Bonus, player.Late);
     }
 
     private void Use(DuelCard card, Duelist winner, Duelist loser)
@@ -314,15 +391,17 @@ public sealed class Duel
                 break;
             case CardPower.LowWins:
                 _lowWins = true;
+                winner.Bonus = -2;
                 break;
             case CardPower.Change:
                 _change = true;
+                winner.Bonus = 2;
                 break;
             case CardPower.Block:
-                loser.Barred = DuelCard.BeatenBy(card.Element);
+                loser.Barred = DuelCard.Beating(card.Element);
                 break;
             case CardPower.Discard:
-                var found = loser.Pile.FindIndex(c => c.Element == DuelCard.BeatenBy(card.Element));
+                var found = Discarding(loser.Won);
                 if (found >= 0)
                 {
                     loser.Pile.RemoveAt(found);
@@ -350,7 +429,7 @@ public sealed class Duel
         var element = (Element)_random(3);
         var colour = (CardColour)_random(6);
         return _random(100) < PowerInHundred
-            ? new DuelCard(_cards++, element, 9 + _random(4), colour, (CardPower)(1 + _random(7)))
-            : new DuelCard(_cards++, element, 2 + _random(9), colour);
+            ? new DuelCard(_cards++, element, PowerLowest + _random(PowerHighest - PowerLowest + 1), colour, (CardPower)(1 + _random(7)))
+            : new DuelCard(_cards++, element, Lowest + _random(Highest - Lowest + 1), colour);
     }
 }

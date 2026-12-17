@@ -13,14 +13,14 @@ import type { CardView, DojoScreen, DuelView } from "./types";
 const card = (id: number, element: CardView["element"]): CardView => ({ id, element, value: 5, colour: "blue", power: "" });
 const duel = (more: Partial<DuelView> = {}): DuelView => ({
   state: "playing", kind: "mat", opponentId: "bo", opponentName: "Bo", hand: [card(1, "fire")], won: [], theirWon: [], picked: false,
-  theyPicked: false, round: 1, secondsLeft: 20, last: null, result: 0, barred: "", lowWins: false, changed: false, version: 1, ...more,
+  theyPicked: false, round: 1, secondsLeft: 20, last: null, result: 0, barred: "", lowWins: false, changed: false, version: 1, bonus: 0, theirBonus: 0, ...more,
 });
 
 async function hall() {
   const scene = new Scene(new NullEngine());
   const model = await loadCatModel(scene, modelBytes());
   let next = duel();
-  const screen = (): DojoScreen => ({ view: next, wins: 0, isNinja: false, belt: null, nextBelt: "White", nextAt: 5 });
+  const screen = (): DojoScreen => ({ view: next, wins: 0, isNinja: false, belt: null, nextBelt: "White", nextAt: 5, senseiOpen: false });
   const calls: DojoCalls = { open: async () => screen(), sit: async () => screen(), look: async () => screen(), play: async () => screen(), leave: async () => undefined };
   const session = new DojoSession(calls);
   await session.sit("mat");
@@ -70,7 +70,7 @@ describe("the duel in 3D", () => {
 
   it("turns up both cards after a round, bursts the winning element and has the winner cheer", async () => {
     const { picture, session, show } = await hall();
-    await show(duel({ round: 2, last: { number: 1, mine: card(1, "fire"), mineElement: "fire", mineValue: 5, theirs: card(2, "leaf"), theirElement: "leaf", theirValue: 9, result: 1 } }));
+    await show(duel({ round: 2, last: { number: 1, mine: card(1, "fire"), mineElement: "fire", mineValue: 5, theirs: card(2, "leaf"), theirElement: "leaf", theirValue: 9, result: 1, mineLate: false, theirsLate: false } }));
     session.tick(1);
     picture.update(session);
     expect(picture.cards.map((c) => c.isEnabled())).toEqual([true, true]);
