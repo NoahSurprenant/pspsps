@@ -35,7 +35,7 @@ public sealed class BlackBeltMigrationTests
         var late = Guid.NewGuid();
         await db.Database.ExecuteSqlAsync($"""
             INSERT INTO players (id, display_name, fur_color, coins, is_guest, created_at, outfit_version, duel_wins, is_ninja)
-            VALUES ({late}, Late, Grey, 0, true, now(), 0, 90, false)
+            VALUES ({late}, 'Late', 'Grey', 0, true, now(), 0, 90, false)
             """);
         await migrator.MigrateAsync();
         var ninjas = await db.Players.Where(p => p.IsNinja).Select(p => p.Id).ToListAsync();
