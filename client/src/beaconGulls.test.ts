@@ -3,7 +3,7 @@ import drafts from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
 import type { WildlifeMotion } from "./recipes";
 import { motionOf } from "./wildlife";
 
-type Part = { shape: string; at: number[]; height?: number; diameter?: number; width?: number; depth?: number };
+type Part = { shape: string; at: [number, number, number]; height?: number; diameter?: number; width?: number; depth?: number };
 type Draft = {
   rooms: { id: string; layout: { props: { kind: string; spot: { x: number; z: number }; radius: number }[] }; look: { wildlife?: string } }[];
   wildlife: { id: string; parts: Part[]; motion: WildlifeMotion }[];
