@@ -29,7 +29,7 @@ public sealed class LighthouseTests
     [
         PropKinds.LighthouseStage, PropKinds.LighthouseChairs, PropKinds.LighthouseShipsWheel, PropKinds.LighthouseBottleCrate,
         PropKinds.LighthouseSaleCrate, PropKinds.HarbourBuoyGreen, PropKinds.HarbourBuoyRed, PropKinds.LighthouseChartTable,
-        PropKinds.LighthouseRopeCoil, PropKinds.LighthouseSpiralStairs,
+        PropKinds.LighthouseRopeCoil, PropKinds.LighthouseCoatStand, PropKinds.LighthouseSpiralStairs,
         PropKinds.BeaconLanternRoom, PropKinds.BeaconTelescope, PropKinds.BeaconControlPanel, PropKinds.BeaconDeckHatch,
         PropKinds.BeaconSwitchPlate, PropKinds.BeaconFogHorn, PropKinds.BeaconBulbCrate, PropKinds.BeaconOilCans,
         PropKinds.BeaconAnemometer, PropKinds.BeaconStairwell,
@@ -135,7 +135,7 @@ public sealed class LighthouseTests
             }));
             Assert.That(stage.Block, Is.GreaterThan(0), "cats walk round the stage");
             Assert.That(kinds.Count(kind => kind == PropKinds.SpeakerStack), Is.EqualTo(2), "a speaker either side of the stage");
-            Assert.That(props.Where(prop => prop.Kind == PropKinds.LighthouseChairs).Select(chairs => Math.Abs(Bearing(chairs.Spot, stage.Spot) - chairs.Facing - Math.PI) % (2 * Math.PI)), Has.All.LessThan(0.8).Or.GreaterThan((2 * Math.PI) - 0.8), "the chairs face the stage");
+            Assert.That(props.Where(prop => prop.Kind == PropKinds.LighthouseChairs).Select(chairs => Apart(chairs.Facing, Bearing(chairs.Spot, stage.Spot) + Math.PI)), Has.All.LessThan(0.8), "the chairs face the stage");
             Assert.That(Look(Hall).OpenLandscape, Is.Not.True, "indoors, with its back wall");
             Assert.That(Content.PainterList.Any(p => p.Id == Look(Hall).Wall?.Painter && p.Surface == PaintSurfaces.Wall), Is.True, "its wall has a painter of its own in the file");
         });
@@ -213,6 +213,13 @@ public sealed class LighthouseTests
 
     /// <summary>The bearing from <paramref name="from"/> to <paramref name="to"/> as a prop's facing counts it (0 faces the front, -z).</summary>
     private static double Bearing(Position from, Position to) => Math.Atan2(to.X - from.X, to.Z - from.Z);
+
+    /// <summary>How far apart two headings are, the short way round, in radians (0 to pi).</summary>
+    private static double Apart(double a, double b)
+    {
+        var turn = Math.IEEERemainder(a - b, 2 * Math.PI);
+        return Math.Abs(turn);
+    }
 
     private static double ReachOf(PropPart part)
     {
