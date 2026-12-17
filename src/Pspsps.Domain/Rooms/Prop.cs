@@ -362,6 +362,22 @@ public static class PropKinds
     public const string DojoNewStatue = "dojo-new-statue";
     public const string DojoNewLantern = "dojo-new-lantern";
     public const string DojoNewDummy = "dojo-new-dummy";
+    public const string DojoFireClosed = "dojo-fire-closed";
+    public const string DojoWaterClosed = "dojo-water-closed";
+    public const string CourtyardSnowBridge = "courtyard-snow-bridge";
+    public const string SnowFortsTable = "snow-forts-table";
+    public const string SnowFortWall = "snow-fort-wall";
+    public const string SnowBannerFire = "snow-banner-fire";
+    public const string SnowBannerWater = "snow-banner-water";
+    public const string SnowBannerLeaf = "snow-banner-leaf";
+    public const string SnowRefereeStage = "snow-referee-stage";
+    public const string SnowBallStack = "snow-ball-stack";
+    public const string SnowSled = "snow-sled";
+    public const string SnowPine = "snow-pine";
+    public const string SnowSwordRack = "snow-sword-rack";
+    public const string SnowIceCat = "snow-ice-cat";
+    public const string SnowIceCrystals = "snow-ice-crystals";
+    public const string SnowLantern = "snow-lantern";
     public const string MallEscalator = "mall-escalator";
     public const string MallFountain = "mall-fountain";
     public const string MallColumn = "mall-column";
@@ -451,6 +467,8 @@ public static class PropKinds
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
+        DojoFireClosed, DojoWaterClosed, CourtyardSnowBridge,
+        SnowFortsTable, SnowFortWall, SnowBannerFire, SnowBannerWater, SnowBannerLeaf, SnowRefereeStage, SnowBallStack, SnowSled, SnowPine, SnowSwordRack, SnowIceCat, SnowIceCrystals, SnowLantern,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,

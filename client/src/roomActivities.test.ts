@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityLabel, coinsAfterPick, forageMessage, hasMushrooms, MushroomPicks, patchSpot, RoomActivities } from "./roomActivities";
+import { activityLabel, coinsAfterPick, forageMessage, hasMushrooms, MushroomPicks, notOpenYet, patchSpot, RoomActivities } from "./roomActivities";
 import { propParts } from "./props";
 
 const tree = { kind: "pear-tree", x: 1, z: 1, radius: 1.4, facing: 0 };
@@ -132,5 +132,23 @@ describe("keyboard labels", () => {
   it("keeps the pear trees numbered", () => {
     const second = { ...tree, x: 5 };
     expect(activityLabel(second, [tree, second])).toBe("Pick a pear from tree 2");
+  });
+});
+
+describe("what is not open yet", () => {
+  const prop = (kind: string) => ({ kind, x: 0, z: 0, radius: 1, facing: 0 });
+
+  it("names the Dojo's shut fire and water doors and the Snow Forts table, so the keyboard reaches them", () => {
+    expect(activityLabel(prop("dojo-fire-closed"), [])).toBe("Try the Fire Dojo's door");
+    expect(activityLabel(prop("dojo-water-closed"), [])).toBe("Try the Water Dojo's door");
+    expect(activityLabel(prop("snow-forts-table"), [])).toBe("Play Snow Forts");
+  });
+
+  it("says plainly that each opens soon, to every cat, and nothing of anything else", () => {
+    expect(notOpenYet("dojo-fire-closed")).toBe("The Fire Dojo opens soon.");
+    expect(notOpenYet("dojo-water-closed")).toBe("The Water Dojo opens soon.");
+    expect(notOpenYet("snow-forts-table")).toBe("Snow Forts opens soon.");
+    expect(notOpenYet("piano")).toBeUndefined();
+    expect(notOpenYet("toString")).toBeUndefined();
   });
 });

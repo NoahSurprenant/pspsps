@@ -96,7 +96,14 @@ escalators up to its upper level, each a door at its foot in the hall; their top
 Lighthouse's spiral stairs up to the Beacon); a staircase's keyboard button says "Take the stairs to". A door further in from its
 edge than a doorway, neither hatch nor stairs, is the door of a building the room draws as one of its props (the Beach's
 lighthouse): that prop may stand over it (`PropPlacement.BuildingOf`), and the browser draws it as its mat, with a
-"Through the door to" button. The browser draws
+"Through the door to" button. A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
+ice door and the Dojo Courtyard's footbridge over its pond (a hatch drawn as the bridge, "Cross the bridge to") lead to the
+Frost Pavilion, the snow dojo, and let only ninjas through (`DoorGates`). The hub refuses anyone else at the door, before
+the room lets the cat out, and the room behind a sealed door asks the same of a cat coming in by any other way (the map, a
+friend's "Go to", a stale call, a way out: `JoinRoom`), so every door into it must be sealed alike, and it can be neither
+the starting room nor on the world map. The browser draws such a door sealed to a player who is no ninja (a red rope across
+its mat or foot, "(sealed)" in its name; a sealed hatch stays shut), from `/api/me`'s `isNinja` and the Dojo's answers once
+the Sensei is beaten. The Dojo's fire and water doors are shut, a rope before each that says its dojo opens soon. The browser draws
 each kind in the room's flat, outlined style, all of a room's props in one mesh, and paints the floors and back walls
 in code on the way into a room (`client/src/looks.ts`): no image files. One prop is more than decoration: the shop's
 catalogue stand (Shop, below).

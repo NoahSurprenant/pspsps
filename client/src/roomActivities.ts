@@ -16,7 +16,22 @@ const actions: Record<string, string> = {
   "cafe2-sack-trolley": "Unload the catnip truck",
   "field-mushrooms": "Pick mushrooms",
   "club-dj-stage": "Play a track",
+  "dojo-fire-closed": "Try the Fire Dojo's door",
+  "dojo-water-closed": "Try the Water Dojo's door",
+  "snow-forts-table": "Play Snow Forts",
 };
+
+// The things there that are not open yet, and what a cat that tries one is told: the same for every cat.
+const comingSoon: Record<string, string> = {
+  "dojo-fire-closed": "The Fire Dojo opens soon.",
+  "dojo-water-closed": "The Water Dojo opens soon.",
+  "snow-forts-table": "Snow Forts opens soon.",
+};
+
+/** What a cat that tries <kind> is told when it is not open yet (the Dojo's shut fire and water doors, the Snow Forts table); none for anything else. */
+export function notOpenYet(kind: string): string | undefined {
+  return Object.hasOwn(comingSoon, kind) ? comingSoon[kind] : undefined;
+}
 
 export function activityName(prop: PropView): string | undefined {
   return Object.hasOwn(actions, prop.kind) ? actions[prop.kind] : undefined;

@@ -1,0 +1,241 @@
+using System.Text.Json;
+using Pspsps.Application.Rooms;
+using Pspsps.Domain.Rooms;
+
+namespace Pspsps.Server.Test;
+
+/// <summary>
+/// The Dojo's element dojos, first the snow one: the Frost Pavilion, an open-air terrace beside the Dojo with three snow fort
+/// lanes and the Snow Forts table. Only ninjas get in: through the Dojo's ice door, or over the Dojo Courtyard's footbridge
+/// across its pond, both sealed to every other cat. The Dojo's fire and water doors are shut until their dojos open.
+/// </summary>
+public sealed class FrostPavilionTests
+{
+    private static readonly ContentFile Content = ContentFile.Embedded();
+
+    private const string Pavilion = "snow-dojo";
+    private const string Dojo = "dojo";
+    private const string Courtyard = "dojo-courtyard";
+
+    private static RoomLayout Layout(string id) => Content.RoomList.Single(room => room.Id == id).Layout;
+
+    private static RoomLook Look(string id) => Content.AllLooks.Single(look => look.Id == id).Look;
+
+    private static RoomDefinition Room(string id) => Layout(id).ToDefinition(id);
+
+    private static readonly string[] NewKinds =
+    [
+        PropKinds.DojoFireClosed, PropKinds.DojoWaterClosed, PropKinds.CourtyardSnowBridge,
+        PropKinds.SnowFortsTable, PropKinds.SnowFortWall, PropKinds.SnowBannerFire, PropKinds.SnowBannerWater, PropKinds.SnowBannerLeaf,
+        PropKinds.SnowRefereeStage, PropKinds.SnowBallStack, PropKinds.SnowSled, PropKinds.SnowPine, PropKinds.SnowSwordRack,
+        PropKinds.SnowIceCat, PropKinds.SnowIceCrystals, PropKinds.SnowLantern,
+    ];
+
+    [TestCase(Dojo, Pavilion, Pavilion, Dojo)]
+    [TestCase(Pavilion, Dojo, Dojo, Pavilion)]
+    [TestCase(Courtyard, Pavilion, Pavilion, Courtyard)]
+    [TestCase(Pavilion, Courtyard, Courtyard, Pavilion)]
+    public void EachDoor_LeadsToADoorThatLeadsBack(string room, string door, string toRoom, string toDoor)
+    {
+        var there = Layout(room).Doors.Single(d => d.Id == door);
+        var back = Layout(toRoom).Doors.Single(d => d.Id == toDoor);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((there.ToRoom, there.ToDoor), Is.EqualTo((toRoom, toDoor)));
+            Assert.That((back.ToRoom, back.ToDoor), Is.EqualTo((room, door)));
+        });
+    }
+
+    /// <summary>Both ways in are sealed to all but ninjas, so the Pavilion is; both ways out are open to every cat.</summary>
+    [Test]
+    public void TheWaysIn_AreSealedToAllButNinjas_AndTheWaysOutAreOpen()
+    {
+        var rooms = Content.RoomList.Select(room => room.Layout.ToDefinition(room.Id)).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Room(Dojo).GetDoor(Pavilion).Requires, Is.EqualTo(DoorRequirement.Ninja));
+            Assert.That(Room(Courtyard).GetDoor(Pavilion).Requires, Is.EqualTo(DoorRequirement.Ninja));
+            Assert.That(Room(Pavilion).Doors.Select(door => door.Requires), Has.All.Null);
+            Assert.That(DoorGates.ToEnter(rooms, Pavilion), Is.EqualTo(DoorRequirement.Ninja));
+            Assert.That(DoorGates.ToEnter(rooms, Dojo), Is.Null);
+            Assert.That(DoorGates.ToEnter(rooms, Courtyard), Is.Null);
+            Assert.That(DoorGates.Problems(rooms), Is.Empty);
+        });
+    }
+
+    /// <summary>The file is read and written as the editor and the content import do: a sealed door stays sealed.</summary>
+    [Test]
+    public void ASealedDoor_IsKeptSealed_WhenTheLayoutIsWrittenAndReadBack()
+    {
+        var text = JsonSerializer.Serialize(Layout(Dojo), ContentFile.Json);
+        var read = JsonSerializer.Deserialize<RoomLayout>(text, ContentFile.Json)!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(text, Does.Contain("\"requires\":\"Ninja\""));
+            Assert.That(read.Doors.Single(d => d.Id == Pavilion).Requires, Is.EqualTo(DoorRequirement.Ninja));
+            Assert.That(read.Doors.Single(d => d.Id == Courtyard).Requires, Is.Null);
+            Assert.That(read.ToDefinition(Dojo).SameAs(Room(Dojo)), Is.True);
+        });
+    }
+
+    [Test]
+    public void ThePavilion_IsARoomOfItsOwn_OpenAir_NotOnTheIslandMap() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(Layout(Pavilion).Name, Is.EqualTo("Frost Pavilion"));
+            Assert.That(Layout(Pavilion).Place, Is.Null, "reached only by its doors: a sealed room can't be in the open world");
+            Assert.That(IslandMap.Places.Select(place => place.Room), Does.Not.Contain(Pavilion));
+            Assert.That(Look(Pavilion).OpenLandscape, Is.True, "an open terrace under the sky");
+            Assert.That(Look(Pavilion).Ground, Is.Not.Null, "snow all round it");
+        });
+
+    [TestCase(Pavilion)]
+    [TestCase(Dojo)]
+    [TestCase(Courtyard)]
+    public void ACat_CanWalkFromTheSpawnToEveryDoorAndBack(string id) =>
+        Assert.That(RoomFloor.Problems(Room(id)), Is.Empty);
+
+    [TestCase(Pavilion)]
+    [TestCase(Dojo)]
+    [TestCase(Courtyard)]
+    public void TheProps_KeepThePlacementRules(string id) =>
+        Assert.That(PropPlacement.Problems(Room(id)), Is.Empty);
+
+    [Test]
+    public void ThePavilionsBackdrop_KeepsClearOfTheWalksAndTheProps_AndOffTheFloorBelowCatsHeads() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(BackdropClearance.Problems(Pavilion, Layout(Pavilion), Look(Pavilion).Backdrop.Parts), Is.Empty);
+            Assert.That(BackdropClearance.InsideProps(Pavilion, Layout(Pavilion), Look(Pavilion).Backdrop.Parts), Is.Empty);
+            Assert.That(BackdropClearance.LowPartsOverTheFloor(Pavilion, Layout(Pavilion), Look(Pavilion).Backdrop.Parts), Is.Empty);
+        });
+
+    [Test]
+    public void ThePavilion_IsRichlyDecorated_LikeTheRoomsRoundIt() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(Look(Pavilion).Backdrop.Parts, Has.Count.GreaterThanOrEqualTo(100), "its scenery is thin");
+            Assert.That(Layout(Pavilion).Props, Has.Count.GreaterThanOrEqualTo(20), "it has little in it");
+            Assert.That(Content.PainterList.Any(p => p.Id == Look(Pavilion).Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its floor has a painter of its own in the file");
+        });
+
+    /// <summary>Three lanes side by side, each with a snow wall at either end and its element's banner; the referee's stage at the back; the table in front.</summary>
+    [Test]
+    public void ThePavilion_HasThreeFortLanes_TheRefereesStage_AndTheSnowFortsTable()
+    {
+        var props = Layout(Pavilion).Props;
+        var kinds = props.Select(prop => prop.Kind).ToList();
+        var walls = props.Where(prop => prop.Kind == PropKinds.SnowFortWall).ToList();
+        var stage = props.Single(prop => prop.Kind == PropKinds.SnowRefereeStage);
+        var table = props.Single(prop => prop.Kind == PropKinds.SnowFortsTable);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(walls, Has.Count.EqualTo(6), "a wall at each end of three lanes");
+            Assert.That(walls.Select(wall => Math.Round(wall.Spot.X, 2)).Distinct().Count(), Is.EqualTo(3), "three lanes side by side");
+            foreach (var banner in new[] { PropKinds.SnowBannerFire, PropKinds.SnowBannerWater, PropKinds.SnowBannerLeaf })
+            {
+                Assert.That(kinds.Count(kind => kind == banner), Is.EqualTo(1), banner);
+            }
+
+            Assert.That(stage.Spot.Z, Is.GreaterThan(walls.Max(wall => wall.Spot.Z)), "the stage is at the back, behind the lanes");
+            Assert.That(stage.Block, Is.GreaterThan(0), "cats walk round the stage");
+            Assert.That(table.Spot.Z, Is.LessThan(walls.Min(wall => wall.Spot.Z)), "the table is in front of the lanes");
+            Assert.That(kinds, Is.SupersetOf(new[]
+            {
+                PropKinds.SnowBallStack, PropKinds.SnowSled, PropKinds.SnowPine, PropKinds.SnowSwordRack, PropKinds.SnowIceCat,
+                PropKinds.SnowIceCrystals, PropKinds.SnowLantern,
+            }));
+        });
+    }
+
+    /// <summary>
+    /// The Dojo's ice panel (its right wall) is now the door to the Pavilion, its mat in front of it; the fire (left wall) and
+    /// water (back wall) panels are shut doors with a rope before each, and no door.
+    /// </summary>
+    [Test]
+    public void TheDojosIceDoor_LeadsToThePavilion_AndItsFireAndWaterDoorsAreShut()
+    {
+        var dojo = Room(Dojo);
+        var ice = dojo.GetDoor(Pavilion);
+        var fire = dojo.Props.Single(prop => prop.Kind == PropKinds.DojoFireClosed);
+        var water = dojo.Props.Single(prop => prop.Kind == PropKinds.DojoWaterClosed);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Layout(Dojo).Doors.Select(d => d.ToRoom), Is.EquivalentTo(new[] { Courtyard, Pavilion }), "no door behind the fire or water panels");
+            Assert.That(ice.Edge, Is.EqualTo(RoomEdge.East));
+            Assert.That(ice.Hatch, Is.Null, "walked onto, its mat in front of the painted door");
+            Assert.That(ice.Spot.Z, Is.EqualTo(0.5).Within(0.3), "in front of the ice panel");
+            Assert.That(fire.Spot.X, Is.LessThan(-5.5), "before the fire panel on the left wall");
+            Assert.That(water.Spot.Z, Is.GreaterThan(3.5), "before the water panel on the back wall");
+            Assert.That(dojo.HasDuelGate, Is.True, "the duels are where they were");
+        });
+    }
+
+    /// <summary>The Courtyard's footbridge crosses its pond from the east bank; the pond, its fishing and the rod rack are as they were.</summary>
+    [Test]
+    public void TheCourtyardsFootbridge_CrossesItsPond_ToTheSealedDoor_AndThePondAndRodRackStay()
+    {
+        var courtyard = Room(Courtyard);
+        var bridge = courtyard.GetDoor(Pavilion);
+        var pond = courtyard.Pond!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Layout(Courtyard).Place, Is.Not.Null, "the courtyard is still part of the open world");
+            Assert.That(bridge.Hatch?.Kind, Is.EqualTo(PropKinds.CourtyardSnowBridge), "drawn as the footbridge, crossed by a tap on it or its button");
+            Assert.That(bridge.Spot.DistanceTo(pond.Center), Is.InRange(pond.Radius, pond.Radius + 0.8), "at the foot of the bridge, on the bank");
+            Assert.That(RoomFloor.Walks(courtyard, RoomFloor.StandSpot(courtyard, bridge)), Is.True);
+            Assert.That((pond.Center, pond.Radius), Is.EqualTo((new Position(-7.5, -4), 1.5)));
+            Assert.That(courtyard.Props.Count(prop => prop.Kind == PropKinds.RodRack), Is.EqualTo(1));
+            Assert.That(Layout(Courtyard).Doors.Select(d => d.ToRoom), Is.EquivalentTo(new[] { Dojo, Pavilion }));
+        });
+    }
+
+    /// <summary>A kind goes in both files, drawn the same, and inside the circle placement keeps clear.</summary>
+    [Test]
+    public void TheNewDesigns_AreInBothFiles_AndDrawInsideTheirSize()
+    {
+        var starting = PropDesignSeeder.Starting().ToDictionary(d => d.Kind);
+        static string Text<T>(T value) => JsonSerializer.Serialize(value, ContentFile.Json);
+
+        Assert.Multiple(() =>
+        {
+            foreach (var kind in NewKinds)
+            {
+                var drafted = Content.PropDesignList.SingleOrDefault(d => d.Kind == kind);
+                Assert.That(drafted, Is.Not.Null, kind);
+                Assert.That(starting.ContainsKey(kind), Is.True, kind);
+                if (drafted is null || !starting.ContainsKey(kind))
+                {
+                    continue;
+                }
+
+                Assert.That(drafted.Size, Is.EqualTo(starting[kind].Size), kind);
+                Assert.That(Text(drafted.Parts), Is.EqualTo(Text(starting[kind].Parts)), kind);
+                Assert.That(drafted.Parts.Select(ReachOf), Has.All.LessThanOrEqualTo(drafted.Size + 1e-6), kind);
+            }
+        });
+    }
+
+    private static double ReachOf(PropPart part)
+    {
+        var tilted = part.Turn is { Length: > 0 } turn && (turn[0] != 0 || (turn.Length > 2 && turn[2] != 0));
+        var width = part.Width ?? 0;
+        var height = part.Height ?? 0;
+        var depth = part.Depth ?? 0;
+        var diameter = part.Diameter ?? 0;
+        var reach = part.Shape switch
+        {
+            "box" => tilted ? Math.Sqrt((width * width) + (height * height) + (depth * depth)) / 2 : Math.Sqrt((width * width) + (depth * depth)) / 2,
+            "cylinder" => tilted ? Math.Sqrt((diameter * diameter) + (height * height)) / 2 : diameter / 2,
+            _ => diameter / 2,
+        };
+        var outline = part.Outlined == false ? 0 : 0.05;
+        return Math.Sqrt((part.At[0] * part.At[0]) + (part.At[2] * part.At[2])) + reach + outline;
+    }
+}
