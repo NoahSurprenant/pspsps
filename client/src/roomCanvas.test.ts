@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { History, addProp, backDoor, newDoor, setPond, setProp, doorAtEdge, doorSpot, fromPixel, isLayout, moveTo, newRoomTemplate, pick, removePicked, toPixel } from "./roomCanvas";
 import { arrival, doorFloorSpot, propProblems, propsInTheWay } from "./roomClearance";
+import { isGround } from "./roomOutlines";
 
 const room = {
   ...newRoomTemplate("Loft"),
@@ -152,5 +153,18 @@ describe("prop clearance, as the server judges it", () => {
     expect(propProblems(withDoor, 0)).toContain("is on the door garden");
     expect(propProblems(withPond, 0)).toContain("is in the pond or where cats fish from");
     expect(propProblems({ ...props({ kind: "tree", x: 2, z: 0, radius: 0.5 }), doors: room.doors }, 0)).toContain("is on the walk from the spawn point to the door garden");
+  });
+
+  it("leaves a prop cats walk round alone on the walks it stands across, which a cat is led round (PropPlacement.StraightWalks)", () => {
+    const walkedOver = { ...props({ kind: "club-dj-stage", x: 1.8, z: 0.36, radius: 0.5 }), doors: room.doors };
+    const walkedRound = { ...walkedOver, props: walkedOver.props.map((prop) => ({ ...prop, block: 0.5 })) };
+    const ground = (layout: typeof walkedOver) => (spot: { x: number; z: number }) => isGround(layout, spot);
+
+    expect(propProblems(walkedOver, 0, ground(walkedOver))).toEqual([
+      "is on the walk from the spawn point to the door garden",
+      "is on the walk from the spawn point to the way in by the door garden",
+    ]);
+    expect(propProblems(walkedRound, 0, ground(walkedRound))).toEqual([]);
+    expect(propsInTheWay(walkedRound, ground(walkedRound))).toEqual([]);
   });
 });

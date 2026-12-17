@@ -7,7 +7,9 @@ namespace Pspsps.Domain.Rooms;
 /// player walks to: on the floor, off the doors and the spots just inside them, off the pond and the ring round it a cat
 /// fishes from, off the spawn point, off the straight walks between all of these (a cat walks straight to where it is
 /// sent), and off each other. The same rules hold for the rooms' own props and for the furniture in players' homes
-/// (<see cref="Homes.Home"/>).
+/// (<see cref="Homes.Home"/>). A walk that something cats can't walk into stands across (a blocked outline, a prop with a
+/// block: <see cref="RoomFloor"/>) is not walked straight, since the browser leads a cat round it, so props need not keep
+/// off its line.
 /// </summary>
 public static class PropPlacement
 {
@@ -57,10 +59,11 @@ public static class PropPlacement
     {
         ArgumentNullException.ThrowIfNull(room);
         var stops = Stops(room);
-        return (prop, others) => ProblemsOf(room, stops, prop, others);
+        var walks = StraightWalks(room, stops);
+        return (prop, others) => ProblemsOf(room, stops, walks, prop, others);
     }
 
-    private static List<PropProblem> ProblemsOf(RoomDefinition room, List<Stop> stops, Prop prop, IEnumerable<Prop> others)
+    private static List<PropProblem> ProblemsOf(RoomDefinition room, List<Stop> stops, List<(Stop From, Stop To)> walks, Prop prop, IEnumerable<Prop> others)
     {
         ArgumentNullException.ThrowIfNull(prop);
         ArgumentNullException.ThrowIfNull(others);
@@ -99,14 +102,11 @@ public static class PropPlacement
             }
         }
 
-        for (var a = 0; a < stops.Count; a++)
+        foreach (var (from, to) in walks)
         {
-            for (var b = a + 1; b < stops.Count; b++)
+            if (DistanceToWalk(prop.Spot, from.Spot, to.Spot) < prop.Radius + CatRoom)
             {
-                if (DistanceToWalk(prop.Spot, stops[a].Spot, stops[b].Spot) < prop.Radius + CatRoom)
-                {
-                    problems.Add(new(PropProblemKind.InTheWay, $"is on the walk from {stops[a].Label} to {stops[b].Label}"));
-                }
+                problems.Add(new(PropProblemKind.InTheWay, $"is on the walk from {from.Label} to {to.Label}"));
             }
         }
 
@@ -144,6 +144,29 @@ public static class PropPlacement
         }
 
         return stops;
+    }
+
+    /// <summary>
+    /// The walks between each two stops that a cat takes in a straight line: all of them on a plain floor, and on a shaped
+    /// one those it lets a cat walk whole (<see cref="RoomFloor.WalkToward"/>). Where a blocked outline or a prop with a
+    /// block stands across one, the browser leads the cat round it instead (route.ts).
+    /// </summary>
+    private static List<(Stop From, Stop To)> StraightWalks(RoomDefinition room, List<Stop> stops)
+    {
+        var shaped = RoomFloor.IsShaped(room);
+        var walks = new List<(Stop From, Stop To)>();
+        for (var a = 0; a < stops.Count; a++)
+        {
+            for (var b = a + 1; b < stops.Count; b++)
+            {
+                if (!shaped || RoomFloor.WalkToward(spot => RoomFloor.Walks(room, spot), stops[a].Spot, stops[b].Spot) == stops[b].Spot)
+                {
+                    walks.Add((stops[a], stops[b]));
+                }
+            }
+        }
+
+        return walks;
     }
 
     /// <summary>How far <paramref name="spot"/> is from the straight walk between <paramref name="from"/> and <paramref name="to"/>.</summary>
