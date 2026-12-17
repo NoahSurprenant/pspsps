@@ -2062,6 +2062,8 @@ button.danger {
 
   .dojo-choice.locked span {
     display: inline;
+    font-size: 0.7rem;
+    line-height: 1.1;
   }
 }
 
