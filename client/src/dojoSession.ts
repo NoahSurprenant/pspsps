@@ -31,10 +31,13 @@ export const duelRules: readonly string[] = [
 ];
 
 /** Said as the clock runs low: what happens to a player out of time (Duel.cs, Hurry). */
-export const lateRule = "Out of time, a card is played for you, and it takes no round.";
+export const lateRule = "Out of time, a card is played for you, and it loses the round.";
 
 /** From how many seconds left the clock's warning is said. */
 const warnFrom = 5;
+
+/** How often to ask again while the clock shows 0: the server waits a moment past it for a card on its way. */
+const askAgainAfter = 1;
 
 /** What each power does when its card wins (Duel.cs, Use), for the "?" beside the hand and the rules. */
 export const powerRules: readonly (readonly [Exclude<CardView["power"], "">, string])[] = [
@@ -120,9 +123,22 @@ export class DuelTutorial {
     const view = screen?.view;
     if (this.step !== undefined && view?.state !== "playing") this.step = undefined;
     if (this.step !== undefined || view?.kind !== "practice" || view.state !== "playing" || view.round !== 1) return;
-    if (screen?.wins !== 0 || this.store.getItem(taughtKey) !== null) return;
-    this.store.setItem(taughtKey, "1");
+    if (screen?.wins !== 0 || this.taught()) return;
+    try {
+      this.store.setItem(taughtKey, "1");
+    } catch {
+      // Storage refused (private mode, full): the words show this once all the same.
+    }
     this.step = 0;
+  }
+
+  // Storage that can't be read counts as taught: better no words than the same words every duel.
+  private taught(): boolean {
+    try {
+      return this.store.getItem(taughtKey) !== null;
+    } catch {
+      return true;
+    }
   }
 
   next(): void {
@@ -149,7 +165,8 @@ export class DojoSession {
 
   private seenAt = 0;
   private busy = false;
-  private asked = false;
+  /** When this round's time-up was last asked about. */
+  private askedAt: number | undefined;
   private cues: Cue[] = [];
 
   constructor(private readonly calls: DojoCalls) {}
@@ -203,9 +220,10 @@ export class DojoSession {
 
   tick(seconds: number): void {
     this.elapsed += seconds;
-    // Time up: ask once, which has the server choose for whoever has not.
-    if (this.view?.state === "playing" && this.secondsLeft === 0 && !this.asked) {
-      this.asked = true;
+    // Time up: ask, which has the server choose for whoever has not once its grace is over; again a second later until then.
+    if (this.view?.state !== "playing" || this.secondsLeft !== 0) return;
+    if (this.askedAt === undefined || this.elapsed - this.askedAt >= askAgainAfter) {
+      this.askedAt = this.elapsed;
       void this.news();
     }
   }
@@ -251,7 +269,7 @@ export class DojoSession {
     this.message = "";
     const view = screen.view;
     this.seenAt = this.elapsed;
-    if (view.round !== before?.round) this.asked = false;
+    if (view.round !== before?.round) this.askedAt = undefined;
     if (view.last && view.last.number !== this.revealed?.round && before !== undefined && before.state !== "none") {
       this.revealed = { round: view.last.number, at: this.elapsed };
       this.cues.push(view.last.result > 0 ? "points" : "whoosh");

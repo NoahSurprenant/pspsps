@@ -51,12 +51,11 @@ internal sealed class DojoDuelGrain([FromKeyedServices(TimeProviderNames.Grains)
             throw new DomainException("There's no duel here.");
         }
 
-        _duel.Hurry(now);
-        _duel.Pick(playerId, cardId, now);
+        _duel.PickInTime(playerId, cardId, now);
     });
 
-    /// <summary>Leaving gives a duel going to the other, or calls it off before its third round (no win counted).</summary>
-    public Task<DuelAnswer> Leave(Guid playerId) => Act(playerId, _ => _duel?.Leave(playerId));
+    /// <summary>Leaving gives a duel going to the other, or calls one at the mat off before its third round (no win counted).</summary>
+    public Task<DuelAnswer> Leave(Guid playerId) => Act(playerId, now => _duel?.Leave(playerId, now));
 
     private Task<DuelAnswer> Act(Guid playerId, Action<DateTimeOffset> act)
     {
@@ -70,13 +69,13 @@ internal sealed class DojoDuelGrain([FromKeyedServices(TimeProviderNames.Grains)
             throw new GameRuleException(e.Message);
         }
 
-        // A win is handed out to be counted once, whichever call saw the duel end.
+        // A win is handed out to be counted once, whichever call saw the duel end; a quick one at the mat isn't (Duel.Counts).
         Guid? won = null;
         var overSensei = false;
         if (_duel is { Winner: { } winner } && !_counted)
         {
             _counted = true;
-            if (winner != Student && winner != Sensei)
+            if (winner != Student && winner != Sensei && _duel.Counts)
             {
                 won = winner;
                 overSensei = _duel.Kind == DuelKind.Sensei;

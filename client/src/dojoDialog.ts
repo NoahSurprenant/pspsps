@@ -89,12 +89,16 @@ export function dojoPanel(calls: DojoCalls, make: HallMaker, store: Pick<Storage
     const now = JSON.stringify([dojo?.senseiOpen, dojo?.isNinja]);
     if (now === seenSensei) return;
     seenSensei = now;
-    // An old server says nothing of it: he takes anyone then.
-    if (dojo?.senseiOpen === false) {
+    // Nothing until the Dojo has answered; an old server says nothing of it, and he takes anyone then.
+    if (!dojo) {
+      sensei.replaceChildren();
+      return;
+    }
+    if (dojo.senseiOpen === false) {
       sensei.replaceChildren(el("p", { className: "dojo-choice sensei locked" }, el("strong", { text: "The Sensei" }), el("span", { text: notYet })));
       return;
     }
-    const note = dojo?.isNinja ? "Duel him again" : "Beat him for the black belt";
+    const note = dojo.isNinja ? "Duel him again" : "Beat him for the black belt";
     sensei.replaceChildren(button(el("button", { className: "dojo-choice sensei" }, el("strong", { text: "Challenge the Sensei" }), el("span", { text: note })), () => sit("sensei")));
   };
 

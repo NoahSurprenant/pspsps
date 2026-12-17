@@ -65,7 +65,7 @@ describe("at the Dojo", () => {
     expect(session.status).toBe(`Choose a card. ${lateRule}`);
   });
 
-  it("asks the server once when time is up", async () => {
+  it("asks the server when time is up, and again each second while it waits out its grace", async () => {
     const { session, calls } = dojo();
     vi.mocked(calls.look).mockResolvedValue(screen(duel({ secondsLeft: 0 })));
     await session.sit("practice");
@@ -73,8 +73,11 @@ describe("at the Dojo", () => {
     expect(session.secondsLeft).toBe(1);
     session.tick(2);
     await Promise.resolve();
-    session.tick(1);
+    session.tick(0.5);
     expect(calls.look).toHaveBeenCalledTimes(1);
+    await Promise.resolve();
+    session.tick(0.6);
+    expect(calls.look).toHaveBeenCalledTimes(2);
   });
 
   it("looks again on news only while in a duel", async () => {
@@ -194,9 +197,9 @@ describe("the powers, as the player is told them", () => {
     expect(told.get("wipe")).toMatch(/in this card's colour/);
   });
 
-  it("and a card played out of time takes no round", () => {
+  it("and a card played out of time loses the round", () => {
     expect(serverDuel).toMatch(/if \(a\.Late \|\| b\.Late\)\s*\{\s*return b\.Late\.CompareTo\(a\.Late\);/);
-    expect(lateRule).toMatch(/out of time, a card is played for you, and it takes no round/i);
+    expect(lateRule).toMatch(/out of time, a card is played for you, and it loses the round/i);
   });
 });
 
@@ -233,6 +236,17 @@ describe("the first duel's words", () => {
     const again = new DuelTutorial(kept);
     again.update(screen(duel()));
     expect(again.line).toBeUndefined();
+  });
+
+  it("keep away when storage can't be read, and show once when it can't be written", () => {
+    const broken = { getItem: () => { throw new Error("denied"); }, setItem: () => undefined };
+    const unread = new DuelTutorial(broken);
+    unread.update(screen(duel()));
+    expect(unread.line).toBeUndefined();
+    const full = { getItem: () => null, setItem: () => { throw new Error("full"); } };
+    const unwritten = new DuelTutorial(full);
+    unwritten.update(screen(duel()));
+    expect(unwritten.line).toBe(tutorialLines[0]);
   });
 
   it("can be skipped, and stop when the duel does", () => {

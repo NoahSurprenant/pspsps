@@ -173,7 +173,8 @@ won cards of three colours (one element, or one of each) wins. The rules and han
 mat or per player by `IDojoDuelGrain`; each player is told only their own cards, and the other is told to look again,
 `DojoMatChanged`). Duels are fought at the room's mat, against a practice student, or against the Sensei; the
 computer's choices are `DuelBrain`'s (the student slips one round in three, the Sensei sees the card coming in about one
-in three). A card chosen for a player out of time takes no round, and a duel left before round 3 counts for nobody.
+in three). A card chosen for a player out of time loses the round (a card sent within 1.5 s of the clock still counts), and a duel
+at the mat left before round 3, or won in under 25 s, counts for nobody; one left against the computer is its win.
 Wins are saved on the player and earn the belts from white to brown (`Belt`); the Sensei duels brown belts only, and
 beating him makes a ninja, which is the black belt. No coins.
 

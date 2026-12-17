@@ -430,7 +430,7 @@ export interface RoundView {
   theirElement: CardView["element"];
   theirValue: number;
   result: number;
-  /** Whether a card was chosen for this player, or the other, out of time: it takes no round. */
+  /** Whether a card was chosen for this player, or the other, out of time: it loses the round. */
   mineLate: boolean;
   theirsLate: boolean;
 }

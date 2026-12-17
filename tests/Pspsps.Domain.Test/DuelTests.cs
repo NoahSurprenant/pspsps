@@ -119,16 +119,15 @@ public sealed class DuelTests
         });
     }
 
-
     [Test]
-    public void WhenTimeIsUp_ACardIsChosenForWhoeverHasNot_AndALateCardTakesNoRound()
+    public void WhenTimeIsUp_ACardIsChosenForWhoeverHasNot_AndALateCardLosesTheRound()
     {
         var duel = Seated();
         duel.Pick(Ann, Give(duel, Ann, Card(500, Element.Leaf, 2)), Then);
 
         duel.Hurry(Then.AddSeconds(19));
         Assert.That(duel.LastRound, Is.Null);
-        duel.Hurry(Then.AddSeconds(20));
+        duel.Hurry(Then + Duel.PickWithin + Duel.Grace);
 
         Assert.Multiple(() =>
         {
@@ -137,7 +136,7 @@ public sealed class DuelTests
             Assert.That((duel.LastRound.First.Late, duel.LastRound.Second.Late), Is.EqualTo((false, true)));
         });
 
-        duel.Hurry(duel.Deadline);
+        duel.Hurry(duel.Deadline + Duel.Grace);
 
         Assert.That(duel.LastRound!.Winner, Is.Null, "both late: nobody takes it");
     }
@@ -149,11 +148,42 @@ public sealed class DuelTests
 
         for (var round = 0; round < 50 && !duel.Over; round++)
         {
-            duel.Hurry(duel.Deadline);
+            duel.Hurry(duel.Deadline + Duel.Grace);
             Assert.That(duel.LastRound!.Winner, Is.EqualTo(Bo), $"round {round + 1}");
         }
 
         Assert.That(duel.Winner, Is.EqualTo(Bo));
+    }
+
+    [Test]
+    public void ACardChosenJustAfterTheClock_WithinTheGrace_IsPlayedInItsRound()
+    {
+        var duel = Seated(DuelKind.Practice);
+        var late = duel.Deadline + TimeSpan.FromSeconds(1);
+        var card = duel.Player(Ann)!.Hand[0].Id;
+
+        duel.Hurry(late);
+        Assert.That(duel.LastRound, Is.Null, "the clock waits out the grace");
+        duel.PickInTime(Ann, card, late);
+
+        Assert.That((duel.Round, duel.LastRound!.First.Card.Id, duel.LastRound.First.Late), Is.EqualTo((2, card, false)));
+    }
+
+    [Test]
+    public void ACardChosenAfterTheGrace_IsNotPlayedInTheNextRound()
+    {
+        var duel = Seated(DuelKind.Practice);
+        var late = duel.Deadline + Duel.Grace + TimeSpan.FromSeconds(1);
+        var card = duel.Player(Ann)!.Hand[0].Id;
+
+        duel.PickInTime(Ann, card, late);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(duel.Round, Is.EqualTo(2), "one round, played out of time, and no more");
+            Assert.That(duel.LastRound!.First.Late, Is.True);
+            Assert.That(duel.Player(Ann)!.Picked, Is.Null);
+        });
     }
 
     [Test]
@@ -241,12 +271,12 @@ public sealed class DuelTests
     }
 
     [Test]
-    public void LeavingADuelBeforeRoundThree_CallsItOff_WithNoWinner()
+    public void LeavingAMatDuelBeforeRoundThree_CallsItOff_WithNoWinner()
     {
         var duel = Seated();
         Play(duel, Card(500, Element.Fire, 5), Card(501, Element.Fire, 5));
 
-        duel.Leave(Ann);
+        duel.Leave(Ann, Then);
 
         Assert.Multiple(() =>
         {
@@ -263,9 +293,56 @@ public sealed class DuelTests
         Play(duel, Card(500, Element.Fire, 5), Card(501, Element.Fire, 5));
         Play(duel, Card(502, Element.Fire, 5), Card(503, Element.Fire, 5));
 
-        duel.Leave(Ann);
+        duel.Leave(Ann, Then);
 
         Assert.That((duel.Winner, duel.CalledOff), Is.EqualTo((Bo, false)));
+    }
+
+    [TestCase(DuelKind.Practice)]
+    [TestCase(DuelKind.Sensei)]
+    public void LeavingADuelWithTheComputer_AtOnce_GivesItToTheComputer(DuelKind kind)
+    {
+        var duel = Seated(kind);
+
+        duel.Leave(Ann, Then);
+
+        Assert.That((duel.Winner, duel.CalledOff, duel.Counts), Is.EqualTo((Bo, false, true)));
+    }
+
+    [Test]
+    public void AMatDuelWon_CountsOnlyWhenItLastedLongEnough()
+    {
+        // Three rounds Ann wins with red, blue and green fire, the last at the time given.
+        static Duel WonAt(DateTimeOffset end)
+        {
+            var duel = Seated();
+            Play(duel, Card(500, Element.Fire, 9, CardColour.Red), Card(501, Element.Fire, 2));
+            Play(duel, Card(502, Element.Fire, 9, CardColour.Blue), Card(503, Element.Fire, 2));
+            duel.Pick(Ann, Give(duel, Ann, Card(504, Element.Fire, 9, CardColour.Green)), end);
+            duel.Pick(Bo, Give(duel, Bo, Card(505, Element.Fire, 2)), end);
+            return duel;
+        }
+
+        var quick = WonAt(Then + Duel.MatCountsAfter - TimeSpan.FromSeconds(1));
+        var lasting = WonAt(Then + Duel.MatCountsAfter);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((quick.Winner, quick.Counts), Is.EqualTo((Ann, false)));
+            Assert.That((lasting.Winner, lasting.Counts), Is.EqualTo((Ann, true)));
+        });
+    }
+
+    [Test]
+    public void AMatDuelLeftFromRoundThree_CountsOnlyWhenItLastedLongEnough()
+    {
+        var duel = Seated();
+        Play(duel, Card(500, Element.Fire, 5), Card(501, Element.Fire, 5));
+        Play(duel, Card(502, Element.Fire, 5), Card(503, Element.Fire, 5));
+
+        duel.Leave(Ann, Then + TimeSpan.FromSeconds(10));
+
+        Assert.That((duel.Winner, duel.Counts), Is.EqualTo((Bo, false)));
     }
 
     [Test]

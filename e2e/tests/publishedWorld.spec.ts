@@ -764,8 +764,8 @@ function duelMenuFit(): string {
 }
 
 // The card duels: two cats step onto the Dojo's mat, each sees only their own five cards, both choose and both see the
-// round, twice; one leaves in the third round and the other wins (before it, a duel left counts for nobody). It reads
-// the world the first test published.
+// round, twice; one leaves in the third round, past 25 seconds, and the other wins (before either, a duel left counts
+// for nobody). It reads the world the first test published.
 test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseURL }) => {
   test.setTimeout(180_000);
   const context = await browser.newContext({ baseURL: baseURL! });
@@ -806,6 +806,7 @@ test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseU
   const second = await holdDrawing([page], () => enter(other));
   await expect(first.locator(".dojo-card")).toHaveCount(5);
   await expect(second.locator(".dojo-card")).toHaveCount(5);
+  const started = Date.now();
   for (const round of [1, 2]) {
     await expect(first.locator(".paw-four-status")).toContainText("Choose a card.", { timeout: 10_000 });
     // A card that may be played: one of a blocked element may not.
@@ -825,6 +826,8 @@ test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseU
       await first.locator(".cart-run").screenshot({ path: "screenshots/dojo.png" });
     }
   }
+  // A win at the mat counts only once the duel has lasted 25 seconds (Duel.MatCountsAfter): two cats can't farm belts.
+  await page.waitForTimeout(Math.max(0, 27_000 - (Date.now() - started)));
   await other.keyboard.press("Escape");
   await expect(first.locator(".paw-four-status")).toHaveText("You win the duel!", { timeout: 15_000 });
   // The choice of the next duel comes back with no hand of cards under it.

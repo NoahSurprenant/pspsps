@@ -30,10 +30,17 @@ public sealed class BlackBeltMigrationTests
                    ({ninja}, 'Ninja', 'Grey', 0, true, now(), 0, 95, true)
             """);
 
+        await migrator.MigrateAsync("20261217100000_BlackBeltsAreNinjas");
+        // A cat who reached 88 wins on a pod of the old rules while the new ones rolled out: the second pass makes it a ninja.
+        var late = Guid.NewGuid();
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO players (id, display_name, fur_color, coins, is_guest, created_at, outfit_version, duel_wins, is_ninja)
+            VALUES ({late}, Late, Grey, 0, true, now(), 0, 90, false)
+            """);
         await migrator.MigrateAsync();
         var ninjas = await db.Players.Where(p => p.IsNinja).Select(p => p.Id).ToListAsync();
 
-        Assert.That(ninjas, Is.EquivalentTo(new[] { black, ninja }));
+        Assert.That(ninjas, Is.EquivalentTo(new[] { black, ninja, late }));
         await db.Database.EnsureDeletedAsync();
     }
 }

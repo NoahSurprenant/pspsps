@@ -12,7 +12,7 @@ public enum DuelKind
     Sensei,
 }
 
-/// <summary>A card played, what its number counted for, and whether it was chosen for a player out of time (it takes no round).</summary>
+/// <summary>A card played, what its number counted for, and whether it was chosen for a player out of time (it loses the round).</summary>
 public sealed record Played(DuelCard Card, Element Element, int Value, bool Late = false);
 
 /// <summary>A finished round: both cards, and who took it (null for neither).</summary>
@@ -62,7 +62,8 @@ public sealed class Duelist
 /// A duel of cards: each player holds five, both choose one in secret, and the cards are turned over together. Fire beats
 /// leaf, leaf beats water, water beats fire; the same element goes to the higher number. The winner keeps their card, and
 /// the first to hold three that make a set, in three different colours, wins: three of one element, or one of each.
-/// A card chosen for a player out of time takes no round, and a duel left before its third round counts for nobody.
+/// A card chosen for a player out of time loses the round, and a duel at the mat left before its third round, or won in
+/// less than <see cref="MatCountsAfter"/>, counts for nobody.
 /// </summary>
 public sealed class Duel
 {
@@ -74,8 +75,14 @@ public sealed class Duel
     /// <summary>The first round with the practice student waits longer: a first duel's words are read over it.</summary>
     public static TimeSpan FirstPracticePickWithin { get; } = TimeSpan.FromSeconds(60);
 
-    /// <summary>A duel left before this round is called off: nobody wins it.</summary>
+    /// <summary>A duel at the mat left before this round is called off: nobody wins it.</summary>
     public const int CountsFromRound = 3;
+
+    /// <summary>How long a round waits past its time for a card already on its way (the clock shows whole seconds).</summary>
+    public static TimeSpan Grace { get; } = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>A duel at the mat won sooner than this after it started counts for nobody: two cats can't farm belts.</summary>
+    public static TimeSpan MatCountsAfter { get; } = TimeSpan.FromSeconds(25);
 
     /// <summary>The chance that a card drawn carries a power.</summary>
     internal const int PowerInHundred = 15;
@@ -114,6 +121,14 @@ public sealed class Duel
     public DuelRound? LastRound { get; private set; }
 
     public Guid? Winner { get; private set; }
+
+    /// <summary>When the duel started (its second player sat), and when it was won.</summary>
+    public DateTimeOffset StartedAt { get; private set; }
+
+    public DateTimeOffset? WonAt { get; private set; }
+
+    /// <summary>Whether the win counts toward belts: at the mat only after <see cref="MatCountsAfter"/>.</summary>
+    public bool Counts => WonAt is { } won && (Kind != DuelKind.Mat || won - StartedAt >= MatCountsAfter);
 
     /// <summary>The three cards that won.</summary>
     public IReadOnlyList<DuelCard> WinningSet { get; private set; } = [];
@@ -155,6 +170,7 @@ public sealed class Duel
             Refill(each);
         }
 
+        StartedAt = now;
         Deadline = now + (Kind == DuelKind.Practice ? FirstPracticePickWithin : PickWithin);
     }
 
@@ -190,14 +206,26 @@ public sealed class Duel
     }
 
     /// <summary>
-    /// Chooses for whoever has not, once the round's time is up: any card they may play, which takes no round (the computer
-    /// is never late).
+    /// Chooses the card as <see cref="Pick"/> does, unless the round's time and its grace ran out first: then the round is
+    /// played without it (<see cref="Hurry"/>), and the card is not carried into the next.
     /// </summary>
-    public void Hurry(DateTimeOffset now)
+    public void PickInTime(Guid id, int cardId, DateTimeOffset now)
     {
-        if (!Started || Over || now < Deadline)
+        if (!Hurry(now))
         {
-            return;
+            Pick(id, cardId, now);
+        }
+    }
+
+    /// <summary>
+    /// Chooses for whoever has not, once the round's time and its <see cref="Grace"/> are up: any card they may play, which
+    /// loses the round (the computer is never late). Whether it played the round.
+    /// </summary>
+    public bool Hurry(DateTimeOffset now)
+    {
+        if (!Started || Over || now < Deadline + Grace)
+        {
+            return false;
         }
 
         foreach (var player in _players.Where(p => p.Picked is null))
@@ -208,10 +236,14 @@ public sealed class Duel
 
         Version++;
         Resolve(now);
+        return true;
     }
 
-    /// <summary>Leaving a duel going gives it to the other, or calls it off before <see cref="CountsFromRound"/>.</summary>
-    public void Leave(Guid id)
+    /// <summary>
+    /// Leaving a duel going gives it to the other (the computer too), or calls a duel at the mat off before
+    /// <see cref="CountsFromRound"/>.
+    /// </summary>
+    public void Leave(Guid id, DateTimeOffset now)
     {
         if (!Started)
         {
@@ -222,13 +254,14 @@ public sealed class Duel
 
         if (!Over && Player(id) is not null)
         {
-            if (Round < CountsFromRound)
+            if (Kind == DuelKind.Mat && Round < CountsFromRound)
             {
                 CalledOff = true;
             }
             else
             {
                 Winner = _players.First(p => p.Id != id).Id;
+                WonAt = now;
             }
 
             Version++;
@@ -359,6 +392,7 @@ public sealed class Duel
             if (set.Count > 0)
             {
                 Winner = winner.Id;
+                WonAt = now;
                 WinningSet = set;
             }
         }
