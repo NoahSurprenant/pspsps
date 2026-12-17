@@ -175,7 +175,8 @@ test("the open world with every draft published looks right where rooms meet, an
         const name = await page.evaluate((id) => window.pspsps?.room()?.snapshot.rooms.find((r) => r.id === id)?.name, next);
         if (!name) throw new Error(`no room called ${next} here`);
         // The room's keyboard exit, not a click on the mat: a door can be off screen or behind the cat in so wide a world.
-        await page.getByRole("button", { name: new RegExp(`^(Through the door|Follow the path|Through the cave|Climb|Take the stairs) to ${name}$`) }).focus({ timeout: 10_000 });
+        // Two doors to one room (the Mall's escalators up) say which side each is on: either will do.
+        await page.getByRole("button", { name: new RegExp(`^(Through the door|Follow the path|Through the cave|Climb|Take the stairs) to ${name}(, on the (left|right)|, in the middle)?$`) }).first().focus({ timeout: 10_000 });
         await page.keyboard.press("Enter");
         await expect(page).toHaveTitle(`${name} · pspsps`, { timeout: 30_000 });
         await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, next, { timeout: 20_000 });

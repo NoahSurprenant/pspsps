@@ -82,6 +82,18 @@ export function exitAction(door: Pick<DoorView, "z" | "edge" | "hatch" | "stairs
   return cave(roomId) ? "Through the cave to" : "Follow the path to";
 }
 
+/**
+ * What tells the keyboard's button for <door> from the buttons of other doors among <doors> to the same room (the Mall's
+ * two escalators up), by the side it is on as the room is seen: ", on the left", ", on the right" or ", in the middle";
+ * nothing for the only door to its room.
+ */
+export function exitSide(door: Pick<DoorView, "x" | "toRoomName">, doors: readonly Pick<DoorView, "x" | "toRoomName">[]): string {
+  const across = doors.filter((other) => other.toRoomName === door.toRoomName).map((other) => other.x);
+  if (across.length < 2) return "";
+  if (door.x <= Math.min(...across)) return ", on the left";
+  return door.x >= Math.max(...across) ? ", on the right" : ", in the middle";
+}
+
 /** The edge an outdoor path exits through, continuing straight past its walkable entrance. */
 export function pathEdge(
   door: Pick<DoorView, "x" | "z" | "edge">, room: { width: number; depth: number },
