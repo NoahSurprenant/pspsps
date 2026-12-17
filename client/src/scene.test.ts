@@ -737,7 +737,7 @@ describe("RoomScene", () => {
 
       hatchOpening.point("snow-dojo");
       frame();
-      expect(hinge?.rotation.y).toBe(0);
+      expect(Math.abs(hinge?.rotation.y ?? 1)).toBe(0);
       expect(hatches[0]?.label.isVisible).toBe(true);
       expect(hatches[0]?.label.text).toBe("Frost Pavilion (sealed)");
 
