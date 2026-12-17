@@ -701,7 +701,6 @@ public sealed class GameHubTests
         Assert.That(refused!.Message, Is.EqualTo("Felix isn't in a room right now."));
     }
 
-    // Felix is Tom's friend, in Calico's café; returns Calico's world and café grains.
     /// <summary>The starting rooms with the door from Town Square into the café sealed: only ninjas pass.</summary>
     private static FixedRoomLibrary SealedCafe()
     {
@@ -774,6 +773,54 @@ public sealed class GameHubTests
         Assert.That(refused!.Message, Is.EqualTo(DoorGates.SealedMessage));
         await _cafe.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
         Assert.That(_heartbeat.PlaceOf(Connection), Is.EqualTo(new ConnectionPlace(Tom.Id, "tabby", "tabby/town-square")));
+        // Never taken out of the square and put back at its spawn: the room saw no leaving and no second arrival.
+        await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
+        await _room.ReceivedWithAnyArgs(1).Join(default!, default!, default);
+        await hub.Groups.DidNotReceive().RemoveFromGroupAsync(Connection, "tabby/town-square");
+    }
+
+    /// <summary>The starting rooms with Town Square in the open world (on the world map) and its door into the café sealed: an open-world door only ninjas pass, as the Dojo Courtyard's footbridge.</summary>
+    private FixedRoomLibrary SealedCafeOffTheOpenWorld()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with
+        {
+            Place = new WorldPlace(0, 0),
+            Doors = [.. square.Doors.Select(door => door.Id == "cafe" ? door with { Requires = DoorRequirement.Ninja } : door)],
+        };
+        _grains.GetGrain<IRoomGrain>(RoomKey.ForOverworld("tabby"), null).Returns(_room);
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    [Test]
+    public async Task GoThroughASealedDoorOfTheOpenWorld_AsACatThatIsNoNinja_IsRefusedWhereItStands()
+    {
+        var hub = Hub(SealedCafeOffTheOpenWorld());
+        await hub.EnterWorld("tabby");
+        RenewalsFindEveryCat();
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GoThroughDoor("cafe"));
+
+        Assert.That(refused!.Message, Is.EqualTo(DoorGates.SealedMessage));
+        await _room.DidNotReceiveWithAnyArgs().LeaveThrough(default, default!, default!);
+        await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
+        await _cafe.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
+        Assert.That(_heartbeat.PlaceOf(Connection), Is.EqualTo(new ConnectionPlace(Tom.Id, "tabby", RoomKey.ForOverworld("tabby"))));
+    }
+
+    [Test]
+    public async Task GoThroughASealedDoorOfTheOpenWorld_AsANinja_GoesIn()
+    {
+        TomIsANinja();
+        var hub = Hub(SealedCafeOffTheOpenWorld());
+        await hub.EnterWorld("tabby");
+        _room.LeaveThrough(Tom.Id, Connection, "cafe").Returns(new DoorTarget("cafe", "town-square"));
+
+        var snapshot = await hub.GoThroughDoor("cafe");
+
+        Assert.That(snapshot.RoomId, Is.EqualTo("cafe"));
+        await _cafe.Received(1).Join(Arg.Is<PlayerCard>(c => c.PlayerId == Tom.Id), Connection, "town-square");
     }
 
     [Test]
@@ -801,6 +848,8 @@ public sealed class GameHubTests
 
         Assert.That(refused!.Message, Is.EqualTo(DoorGates.SealedMessage));
         await _cafe.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
+        await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
+        Assert.That(_heartbeat.PlaceOf(Connection), Is.EqualTo(new ConnectionPlace(Tom.Id, "tabby", "tabby/town-square")));
     }
 
     [Test]
@@ -818,6 +867,7 @@ public sealed class GameHubTests
         Assert.That(_heartbeat.PlaceOf(Connection), Is.EqualTo(new ConnectionPlace(Tom.Id, "tabby", "tabby/town-square")));
     }
 
+    // Felix is Tom's friend, in Calico's café; returns Calico's world and café grains.
     private (IWorldGrain World, IRoomGrain Cafe) FriendInCalicoCafe()
     {
         _friends.VisitAsync(Tom.Id, Felix, Arg.Any<CancellationToken>())
