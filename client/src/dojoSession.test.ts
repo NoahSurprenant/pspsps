@@ -161,7 +161,9 @@ describe("the duel's rules, as the player is told them", () => {
 });
 
 describe("the powers, as the player is told them", () => {
-  const powers = [...(/enum CardPower\s*\{([^}]*)\}/.exec(serverCard)?.[1] ?? "").matchAll(/^\s*(\w+),/gm)].map(([, name]) => name ?? "").filter((name) => name !== "None");
+  // The enum's members: its lines that are a name and a comma.
+  const body = serverCard.slice(serverCard.indexOf("enum CardPower"), serverCard.indexOf("}", serverCard.indexOf("enum CardPower")));
+  const powers = body.split("\n").map((line) => line.trim()).filter((line) => /^\w+,$/.test(line)).map((line) => line.slice(0, -1)).filter((name) => name !== "None");
   const told = new Map<string, string>(powerRules);
 
   it("cover every power the server has, each in short on its card", () => {
