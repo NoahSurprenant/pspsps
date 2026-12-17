@@ -1912,7 +1912,9 @@ button.danger {
   display: contents;
 }
 
+/* Sized as the buttons beside it are. */
 .sheet .dojo-choice.locked {
+  box-sizing: border-box;
   margin: 0;
   border-style: dashed;
 }
