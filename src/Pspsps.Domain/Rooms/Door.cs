@@ -16,6 +16,12 @@ public sealed record Door(string Id, Position Spot, double Radius, string ToRoom
     /// <summary>What the door is drawn as when it is a hatch in the floor or a ladder (<see cref="DoorHatch"/>); null for a doorway or a path.</summary>
     public DoorHatch? Hatch { get; init; }
 
+    /// <summary>
+    /// Whether the door is a flight of stairs the room draws itself (painted on its back wall, or going down past its edge):
+    /// the browser draws it as its mat alone, with no wooden door over the stairs and no path out.
+    /// </summary>
+    public bool Stairs { get; init; }
+
     /// <summary>Whether a cat standing at <paramref name="cat"/> is on the door, and can go through it.</summary>
     public bool InReach(Position cat) => cat.DistanceTo(Spot) <= Radius;
 

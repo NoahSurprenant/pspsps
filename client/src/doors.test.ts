@@ -54,12 +54,21 @@ describe("exitAction", () => {
       setCaves([]);
     }
   });
+
+  it("says a door that is a flight of stairs is taken, up or down, wherever it stands", () => {
+    expect(exitAction({ z: 4.5, edge: "north", stairs: true }, 11, "night-club")).toBe("Take the stairs to");
+    expect(exitAction({ z: -4, edge: "south", stairs: true }, 10, "dance-lounge")).toBe("Take the stairs to");
+  });
 });
 
 describe("hasDoorway", () => {
   it("gives a hatch by the back wall no doorway in it", () => {
     expect(hasDoorway({ z: 5, edge: "north" }, 12)).toBe(true);
     expect(hasDoorway({ z: 5, edge: "north", hatch: "boiler-ladder" }, 12)).toBe(false);
+  });
+
+  it("gives stairs by the back wall no wooden doorway: the room paints its own staircase there", () => {
+    expect(hasDoorway({ z: 4.5, edge: "north", stairs: true }, 11)).toBe(false);
   });
 });
 
