@@ -20,6 +20,8 @@ export interface CanvasDoor {
   inset?: number | null; hatch?: { kind: string; facing?: number } | null;
   /** A flight of stairs (drawn by the room, or as its hatch); left out for any other door. */
   stairs?: boolean | null;
+  /** What the door asks of a cat before it lets it through ("Ninja": only those who beat the Sensei); left out for any other door. */
+  requires?: string | null;
 }
 export interface CanvasPond { center: Spot; radius: number }
 export interface CanvasLayout {

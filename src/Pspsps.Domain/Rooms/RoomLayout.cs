@@ -14,6 +14,9 @@ public sealed record DoorLayout(string Id, RoomEdge Edge, double Offset, string 
 
     /// <summary>True when the door is a flight of stairs, drawn by the room or as its hatch (<see cref="Door.Stairs"/>); null for any other door.</summary>
     public bool? Stairs { get; init; }
+
+    /// <summary>What the door asks of a cat before it lets it through (<see cref="DoorGates"/>); null for a door anyone may take.</summary>
+    public DoorRequirement? Requires { get; init; }
 }
 
 /// <summary>
@@ -102,6 +105,7 @@ public sealed record RoomLayout(string Name, double Width, double Depth, Positio
             Inset = Math.Abs(inset - RoomDefinition.DoorInset) < 1e-9 ? null : inset,
             Hatch = door.Hatch,
             Stairs = door.Stairs ? true : null,
+            Requires = door.Requires,
         };
     }
 }

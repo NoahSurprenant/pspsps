@@ -689,6 +689,68 @@ describe("RoomScene", () => {
     expect(names.filter((name) => /^door-(lounge|club)-(frame|panel)$/.test(name) || name.startsWith("path-"))).toEqual([]);
   });
 
+  it("draws a door only ninjas pass sealed to a cat that is no ninja, a rope across its mat and its name saying so, and opens it once the cat is a ninja", () => {
+    const engine = new NullEngine();
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    const door = { id: "snow-dojo", x: 5.7, z: 0.5, radius: 0.8, edge: "east" as const, requires: "ninja", toRoomId: "snow-dojo", toRoomName: "Frost Pavilion" };
+    const names = () => engine.scenes.flatMap((scene) => scene.meshes).filter((mesh) => !mesh.isDisposed()).map((mesh) => mesh.name);
+    const title = () => (view as unknown as { doorLabels: { label: { text: string } }[] }).doorLabels.map((door) => door.label.text);
+
+    view.show({ ...room, roomId: "dojo", width: 14, depth: 10, doors: [door] });
+
+    expect(names()).toEqual(expect.arrayContaining(["door-snow-dojo-mat", "door-snow-dojo-rope"]));
+    expect(title()).toEqual(["Frost Pavilion (sealed)"]);
+
+    view.setNinja(true);
+
+    expect(names().filter((name) => name.startsWith("door-snow-dojo-rope") || name.startsWith("door-snow-dojo-post"))).toEqual([]);
+    expect(names()).toContain("door-snow-dojo-mat");
+    expect(title()).toEqual(["Frost Pavilion"]);
+  });
+
+  it("draws a door only ninjas pass open to a ninja from the start, and every other door as before", () => {
+    const engine = new NullEngine();
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    view.setNinja(true);
+    const door = { id: "snow-dojo", x: 5.7, z: 0.5, radius: 0.8, edge: "east" as const, requires: "ninja", toRoomId: "snow-dojo", toRoomName: "Frost Pavilion" };
+
+    view.show({ ...room, roomId: "dojo", width: 14, depth: 10, doors: [door] });
+
+    expect(engine.scenes.flatMap((scene) => scene.meshes).map((mesh) => mesh.name).filter((name) => name.includes("rope"))).toEqual([]);
+  });
+
+  it("keeps a sealed hatch shut while it is pointed at, saying it is sealed, and lets it swing once the cat is a ninja", () => {
+    setPropDesigns([{ kind: "gate", size: 1, parts: [
+      { shape: "box", width: 1, height: 0.02, depth: 0.8, at: [0, 0.01, 0], colour: "#111111" },
+    ], growth: [{ until: 1, parts: [{ shape: "box", width: 1.2, height: 1.9, depth: 0.1, at: [0, 0.95, 0], colour: "#222222" }] }] }]);
+    try {
+      const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+      const door = { id: "snow-dojo", x: -6.3, z: -4, radius: 0.8, edge: "west" as const, toRoomId: "snow-dojo", toRoomName: "Frost Pavilion", hatch: "gate", requires: "ninja" };
+      view.show({ ...room, doors: [door] });
+      const scene = (view as unknown as { scene: Scene }).scene;
+      const hinge = scene.getTransformNodeByName("hatch-snow-dojo-hinge");
+      const hatches = (view as unknown as { hatches: { label: { text: string; isVisible: boolean } }[] }).hatches;
+      const frame = () => {
+        (view as unknown as { frameSeconds: number }).frameSeconds = 1;
+        scene.onBeforeRenderObservable.notifyObservers(scene);
+      };
+
+      hatchOpening.point("snow-dojo");
+      frame();
+      expect(hinge?.rotation.y).toBe(0);
+      expect(hatches[0]?.label.isVisible).toBe(true);
+      expect(hatches[0]?.label.text).toBe("Frost Pavilion (sealed)");
+
+      view.setNinja(true);
+      frame();
+      expect(Math.abs(hinge?.rotation.y ?? 0)).toBeGreaterThan(1);
+      expect(hatches[0]?.label.text).toBe("Frost Pavilion");
+    } finally {
+      hatchOpening.reset();
+      setPropDesigns(JSON.parse(designs) as PropDesign[]);
+    }
+  });
+
   it("draws a door at the foot of a building out on open ground (the Beach's lighthouse) as its mat and name: no path to the edge, no signpost, no wooden door", () => {
     setOpenLandscapes(["beach"]);
     try {

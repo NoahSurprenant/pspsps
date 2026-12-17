@@ -70,6 +70,9 @@ const edgeInset = 1;
 
 type DoorPlace = Pick<DoorView, "x" | "z" | "edge" | "hatch" | "stairs">;
 
+/** The doors drawn as a prop of their own that a cat crosses rather than climbs: the Dojo Courtyard's footbridge over its pond. */
+const crossed = new Map([["courtyard-snow-bridge", "Cross the bridge to"]]);
+
 /**
  * Whether <door> is the doorway of a building the room draws as one of its props (the Beach's lighthouse): no hatch nor
  * stairs, and further in from its edge than a door on the edge stands (PropPlacement.BuildingOf). It is drawn as its
@@ -102,7 +105,7 @@ export function hasDoorway(door: DoorPlace, floor: FloorSize, roomId = ""): bool
  */
 export function exitAction(door: DoorPlace, floor: FloorSize, roomId = ""): string {
   if (door.stairs) return "Take the stairs to";
-  if (door.hatch) return "Climb to";
+  if (door.hatch) return crossed.get(door.hatch) ?? "Climb to";
   if (hasDoorway(door, floor, roomId) || inBuilding(door, floor)) return "Through the door to";
   return cave(roomId) ? "Through the cave to" : "Follow the path to";
 }
@@ -133,4 +136,17 @@ export function pathEdge(
   return halfWidth - Math.abs(door.x) < halfDepth - Math.abs(door.z)
     ? { x: Math.sign(door.x) * halfWidth, z: door.z }
     : { x: door.x, z: Math.sign(door.z) * halfDepth };
+}
+
+/**
+ * Whether <door> is sealed to this player: it lets in only ninjas (cats that beat the Sensei) and the player is none. The
+ * server is the judge (DoorGates); this only draws it so, and says so over it.
+ */
+export function sealedTo(door: Pick<DoorView, "requires">, ninja: boolean): boolean {
+  return door.requires === "ninja" && !ninja;
+}
+
+/** The name over a door: where it leads, and that it is sealed when it is sealed to this player. */
+export function doorTitle(door: Pick<DoorView, "requires" | "toRoomName">, ninja: boolean): string {
+  return sealedTo(door, ninja) ? `${door.toRoomName} (sealed)` : door.toRoomName;
 }

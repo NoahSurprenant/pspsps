@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DoorWalks, cave, doorAt, exitAction, exitSide, hasDoorway, inBuilding, pathEdge, setCaves, setOpenLandscapes } from "./doors";
+import { DoorWalks, cave, doorAt, doorTitle, exitAction, exitSide, hasDoorway, inBuilding, pathEdge, sealedTo, setCaves, setOpenLandscapes } from "./doors";
 import type { DoorView } from "./types";
 
 const cafe: DoorView = { id: "cafe", x: 7, z: 7, radius: 0.8, toRoomId: "cafe", toRoomName: "Cat Café" };
@@ -168,5 +168,34 @@ describe("DoorWalks", () => {
     walks.callOff();
 
     expect(walks.isGoing(walk)).toBe(false);
+  });
+});
+
+describe("sealed doors", () => {
+  const pavilion: DoorView = { id: "snow-dojo", x: 5.7, z: 0.5, radius: 0.8, toRoomId: "snow-dojo", toRoomName: "Frost Pavilion", edge: "east", requires: "ninja" };
+
+  it("are sealed to a cat that is no ninja, and open to a ninja", () => {
+    expect(sealedTo(pavilion, false)).toBe(true);
+    expect(sealedTo(pavilion, true)).toBe(false);
+  });
+
+  it("leaves a door that asks nothing open to every cat", () => {
+    expect(sealedTo(cafe, false)).toBe(false);
+    expect(sealedTo({ ...cafe, requires: null }, false)).toBe(false);
+  });
+
+  it("says over a sealed door that it is sealed, and over an open one only where it leads", () => {
+    expect(doorTitle(pavilion, false)).toBe("Frost Pavilion (sealed)");
+    expect(doorTitle(pavilion, true)).toBe("Frost Pavilion");
+    expect(doorTitle(cafe, false)).toBe("Cat Café");
+  });
+});
+
+describe("a footbridge drawn as a door", () => {
+  it("is crossed, not climbed like a ladder", () => {
+    const bridge = { x: -6.3, z: -4, edge: "west" as const, hatch: "courtyard-snow-bridge" };
+
+    expect(exitAction(bridge, { width: 20, depth: 14 }, "dojo-courtyard")).toBe("Cross the bridge to");
+    expect(exitAction({ ...bridge, hatch: "plaza-manhole" }, { width: 20, depth: 14 })).toBe("Climb to");
   });
 });

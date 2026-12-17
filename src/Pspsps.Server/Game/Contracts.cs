@@ -308,7 +308,8 @@ public sealed record BallView(
 /// A door out of the room: a round spot on the floor (X, Z, Radius) to walk onto, and the room it leads to, for drawing
 /// it and walking through it. A hatch (a door drawn as a prop of its own, <see cref="DoorHatch"/>) names its design's
 /// kind (<see cref="Hatch"/>) and which way it faces (<see cref="HatchFacing"/>). A door up or down stairs the room draws
-/// itself (<see cref="Door.Stairs"/>) is drawn as its mat alone (<see cref="Stairs"/>).
+/// itself (<see cref="Door.Stairs"/>) is drawn as its mat alone (<see cref="Stairs"/>). A door only some cats pass says what
+/// it asks (<see cref="Requires"/>: "ninja"), so the browser draws it sealed to the others.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record DoorView(
@@ -321,21 +322,25 @@ public sealed record DoorView(
     [property: Id(6)] string? Edge = null,
     [property: Id(7)] string? Hatch = null,
     [property: Id(8)] double HatchFacing = 0,
-    [property: Id(9)] bool Stairs = false)
+    [property: Id(9)] bool Stairs = false,
+    [property: Id(10)] string? Requires = null)
 {
     public static DoorView From(Door door, RoomDefinition to)
     {
         ArgumentNullException.ThrowIfNull(door);
         ArgumentNullException.ThrowIfNull(to);
-        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs);
+        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs, RequiresOf(door));
     }
 
     public static DoorView From(Door door, IRoomLibrary rooms)
     {
         ArgumentNullException.ThrowIfNull(door);
         var to = rooms.Find(door.ToRoom) ?? throw new InvalidOperationException($"No room '{door.ToRoom}'.");
-        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs);
+        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs, RequiresOf(door));
     }
+
+    // What the door asks of a cat, as the browser names it ("ninja"); null for a door anyone may take.
+    private static string? RequiresOf(Door door) => door.Requires?.ToString().ToLowerInvariant();
 }
 
 /// <summary>
@@ -647,18 +652,19 @@ public sealed record BannedView(string Message, SanctionView Ban)
 
 /// <summary>
 /// The signed-in player (/api/me): who they are, whether they are an admin, and the ban and mute they're under now (the
-/// browser shows a banned player why, and a muted one why their chat is off).
+/// browser shows a banned player why, and a muted one why their chat is off), and whether they are a ninja: the browser draws
+/// the doors only ninjas pass as sealed to everyone else.
 /// </summary>
 public sealed record MeView(
     Guid Id, string DisplayName, string FurColor, int Coins, bool IsGuest, string? Hat, string? Collar, int OutfitVersion,
-    bool IsAdmin, SanctionView? Ban, SanctionView? Mute)
+    bool IsAdmin, SanctionView? Ban, SanctionView? Mute, bool IsNinja = false)
 {
     public static MeView From(PlayerProfile player, bool isAdmin, Standing standing)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(standing);
         return new(player.Id, player.DisplayName, player.FurColor.ToString(), player.Coins, player.IsGuest, player.Hat,
-            player.Collar, player.OutfitVersion, isAdmin, SanctionView.From(standing.Ban), SanctionView.From(standing.Mute));
+            player.Collar, player.OutfitVersion, isAdmin, SanctionView.From(standing.Ban), SanctionView.From(standing.Mute), player.IsNinja);
     }
 }
 

@@ -217,7 +217,7 @@ internal sealed class PlayerService(
 
     // A player as shown, read on its own: loading the whole aggregate would read every login and item it has as well.
     private static readonly Expression<Func<Player, PlayerProfile>> Profile = p => new PlayerProfile(
-        p.Id, p.DisplayName, p.FurColor, p.Coins, p.IsGuest, p.Hat, p.Collar, p.OutfitVersion);
+        p.Id, p.DisplayName, p.FurColor, p.Coins, p.IsGuest, p.Hat, p.Collar, p.OutfitVersion, p.IsNinja);
 
     private Task<Guid?> OwnerIdAsync(LoginProvider provider, string providerKey, CancellationToken cancellationToken) =>
         Owning(provider, providerKey).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(cancellationToken);
