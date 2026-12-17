@@ -15,13 +15,15 @@ public sealed class MallRoomTests
     [Test]
     public void TheCentralBlock_IsBig_AndSitsWellForwardOfTheBackWall()
     {
-        var escalators = Layout.Props.Where(prop => prop.Kind == PropKinds.Mall2Escalator).ToList();
+        // The escalators are the doors up to the upper level now, each drawn as the escalator at its foot (MallUpperTests).
+        var escalators = Layout.ToDefinition("mall").Doors.Where(door => door.Hatch?.Kind == PropKinds.MallEscalatorUp).ToList();
+        var drawn = Content.PropDesignList.Single(d => d.Kind == PropKinds.MallEscalatorUp);
         var fountain = Layout.Props.Single(prop => prop.Kind == PropKinds.Mall3Fountain);
 
         Assert.Multiple(() =>
         {
             Assert.That(escalators, Has.Count.EqualTo(2));
-            Assert.That(escalators.Select(e => e.Radius), Has.All.GreaterThanOrEqualTo(2.25));
+            Assert.That(drawn.Parts.Max(part => part.At[2]) - drawn.Parts.Min(part => part.At[2]), Is.GreaterThanOrEqualTo(3.5), "long escalators");
             Assert.That(fountain.Radius, Is.GreaterThanOrEqualTo(1.95));
             Assert.That(escalators.Select(e => e.Spot.Z), Has.All.LessThanOrEqualTo(3));
             Assert.That(fountain.Spot.Z, Is.LessThanOrEqualTo(3.5));

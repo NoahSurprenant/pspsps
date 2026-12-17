@@ -23,6 +23,22 @@ public sealed class DoorStairsTests
     }
 
     [Test]
+    public void AStaircaseDrawnAsAPropOfItsOwn_KeepsBoth_WhenTheRoomIsKeptAndReadBack()
+    {
+        var hall = Hall(new DoorLayout("up", RoomEdge.North, 2, "gallery", "down") { Inset = 5, Hatch = new DoorHatch("mall-escalator-up"), Stairs = true });
+
+        var kept = RoomLayout.Of(hall).Doors.Single();
+        var door = RoomLayout.Of(hall).ToDefinition("hall").GetDoor("up");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((kept.Stairs, kept.Hatch?.Kind), Is.EqualTo(((bool?)true, "mall-escalator-up")));
+            Assert.That((door.Stairs, door.Hatch?.Kind), Is.EqualTo((true, "mall-escalator-up")));
+            Assert.That(door.Spot, Is.EqualTo(new Position(2, 0.5)));
+        });
+    }
+
+    [Test]
     public void AnOrdinaryDoor_IsNoStaircase() =>
         Assert.That(Hall(new DoorLayout("out", RoomEdge.West, 2, "yard", "in")).GetDoor("out").Stairs, Is.False);
 

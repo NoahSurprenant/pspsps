@@ -182,6 +182,18 @@ public static class PropKinds
     public const string Mall3FoodCounter = "mall3-food-counter";
     public const string Mall3PastryCase = "mall3-pastry-case";
     public const string Mall3Carousel = "mall3-carousel";
+
+    /// <summary>The Mall's escalator up to its upper level, drawn as the door at its foot in the hall.</summary>
+    public const string MallEscalatorUp = "mall-escalator-up";
+
+    /// <summary>The top of the same escalator, drawn as the door on the upper level's landing, its steps running down to the hall.</summary>
+    public const string MallEscalatorDown = "mall-escalator-down";
+    public const string MallTreeIsland = "mall-tree-island";
+    public const string MallToyShelf = "mall-toy-shelf";
+    public const string MallPetShelf = "mall-pet-shelf";
+    public const string MallFlowerStand = "mall-flower-stand";
+    public const string MallTreatCart = "mall-treat-cart";
+    public const string MallDirectory = "mall-directory";
     public const string Plaza2Fence = "plaza2-fence";
     public const string Plaza2StoneBench = "plaza2-stone-bench";
     public const string Plaza2PetStatue = "plaza2-pet-statue";
@@ -390,6 +402,7 @@ public static class PropKinds
         FieldWaterfall, FieldBigTree, FieldFootbridge, FieldArrowSign, FieldBigRock, FieldBrickDais, FieldVolleyballNet, FieldGoldFish, FieldPicnic,
         Peaks2Outcrop, Peaks2Ledge, Peaks2Boulder, Peaks2Scree, Peaks2TrackFlag,
         Mall3Fountain, Mall3FoodCounter, Mall3PastryCase, Mall3Carousel,
+        MallEscalatorUp, MallEscalatorDown, MallTreeIsland, MallToyShelf, MallPetShelf, MallFlowerStand, MallTreatCart, MallDirectory,
         Plaza2Fence, Plaza2StoneBench, Plaza2PetStatue,
         Mine2HallPorch, Mine2ShackPorch, Mine2FishStatue, Mine2Lantern,
         Mall2Escalator, Mall2Fountain, Mall2Column, Mall2Tree, Mall2FoodCounter, Mall2PastryCase,

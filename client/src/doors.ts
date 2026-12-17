@@ -71,10 +71,13 @@ export function hasDoorway(door: Pick<DoorView, "z" | "edge" | "hatch" | "stairs
   return door.edge ? door.edge === "north" : depth / 2 - door.z <= doorwayReach;
 }
 
-/** How the keyboard's button for a door says it goes: through a doorway, up or down a hatch or stairs, on through a cave's opening, or along a path. */
+/**
+ * How the keyboard's button for a door says it goes: up or down stairs (painted, or drawn as a prop of their own like the
+ * Mall's escalators), up or down a hatch, through a doorway, on through a cave's opening, or along a path.
+ */
 export function exitAction(door: Pick<DoorView, "z" | "edge" | "hatch" | "stairs">, depth: number, roomId = ""): string {
-  if (door.hatch) return "Climb to";
   if (door.stairs) return "Take the stairs to";
+  if (door.hatch) return "Climb to";
   if (hasDoorway(door, depth, roomId)) return "Through the door to";
   return cave(roomId) ? "Through the cave to" : "Follow the path to";
 }
