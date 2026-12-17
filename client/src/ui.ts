@@ -1063,8 +1063,8 @@ function keyboardLinks(room: RoomSnapshot, throughDoor: (door: DoorView) => void
 
 function exitButtons(exits: Exit[], throughDoor: (door: DoorView) => void): HTMLElement[] {
   const locals = exits.map((exit) => exit.local);
-  return exits.map(({ door, local, depth, roomId }) => {
-    const go = button(`${exitAction(local, depth, roomId)} ${door.toRoomName}${exitSide(local, locals)}`, () => throughDoor(door));
+  return exits.map(({ door, local, width, depth, roomId }) => {
+    const go = button(`${exitAction(local, { width, depth }, roomId)} ${door.toRoomName}${exitSide(local, locals)}`, () => throughDoor(door));
     // A hatch drawn in the room swings open while its button has the focus, as it does under the pointer.
     if (door.hatch) openOnFocus(go, door.id);
     return go;

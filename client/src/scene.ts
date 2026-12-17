@@ -29,7 +29,7 @@ import { wildlife } from "./wildlife";
 import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit } from "./cat";
-import { cave, hasDoorway, openLandscape, pathEdge } from "./doors";
+import { cave, hasDoorway, inBuilding, openLandscape, pathEdge } from "./doors";
 import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
 import { rampMesh, rampParts, slabs, type Slab } from "./terraces";
@@ -639,7 +639,7 @@ export class RoomScene {
       const front = CreatePlane("back-wall-front", { width, height: wallHeight }, this.scene);
       front.position.set(cx, wallHeight / 2, cz + depth / 2 - 0.01);
       // Painted round the doorways in it (the doors by the wall: the ones drawDoor draws a doorway for).
-      const doorways = roomDoors.filter((door) => hasDoorway(door, depth, chunk.roomId));
+      const doorways = roomDoors.filter((door) => hasDoorway(door, { width, depth }, chunk.roomId));
       front.material = painted(this.scene, "back-wall-front",
         `${chunk.roomId}/wall${look.paintKey ?? ""}/${width}/${JSON.stringify(doorways)}`, textureSize(width, wallHeight, wallPixelsPerMetre),
         (brush, scale) => look.paintWall?.(brush, width, wallHeight, scale, doorways));
@@ -1111,12 +1111,14 @@ export class RoomScene {
    */
   private drawDoor(door: DoorView, room: Pick<RoomSnapshot, "roomId" | "width" | "depth">, lift: number): AbstractMesh[] {
     const name = `door-${door.id}`;
-    const doorway = hasDoorway(door, room.depth, room.roomId);
+    const doorway = hasDoorway(door, room, room.roomId);
     // An outdoor door up on a terrace (a shop on a forecourt): a path to the edge would lie buried in it, so it has its mat;
     // so has a cave's side door, which leads on through an opening in the rock, not along a path.
     const caveMouth = !doorway && cave(room.roomId);
-    // So has a flight of stairs the room draws itself: painted on the back wall, or going down past the floor's edge.
-    const raised = !doorway && ((door.edge === "north" && lift > 0) || caveMouth || door.stairs === true);
+    // So has a flight of stairs the room draws itself (painted on the back wall, or going down past the floor's edge), and
+    // a building's door out on the floor, in front of the building's own drawn door (the Beach's lighthouse).
+    const building = inBuilding(door, room);
+    const raised = !doorway && ((door.edge === "north" && lift > 0) || caveMouth || door.stairs === true || building);
     if (!doorway && !raised) {
       return this.drawPath(door, room);
     }
@@ -1130,7 +1132,7 @@ export class RoomScene {
     mat.position.set(door.x, lift + 0.03, door.z);
     mat.material = flat(this.scene, `${name}-mat`, doorMatColour);
     if (raised) {
-      this.labelDoor(name, door.toRoomName, door.x, lift + (caveMouth || door.stairs ? 1.5 : 0.5), door.z);
+      this.labelDoor(name, door.toRoomName, door.x, lift + (caveMouth || door.stairs || building ? 1.5 : 0.5), door.z);
       return [edge, mat];
     }
 

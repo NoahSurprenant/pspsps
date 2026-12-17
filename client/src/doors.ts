@@ -62,23 +62,48 @@ export function cave(roomId: string): boolean {
   return caveRooms.has(roomId);
 }
 
+/** A room's floor: how wide and how deep it is, in metres. */
+export interface FloorSize { width: number; depth: number }
+
+/** How far in from its edge a door on the edge stands (RoomDefinition.DoorInset): a doorway, or a path's end. */
+const edgeInset = 1;
+
+type DoorPlace = Pick<DoorView, "x" | "z" | "edge" | "hatch" | "stairs">;
+
 /**
- * Whether <door> has a doorway in the back wall of a room <depth> deep (the wall is at +depth / 2); a hatch has none, nor
- * has a flight of stairs, which the room paints itself.
+ * Whether <door> is the doorway of a building the room draws as one of its props (the Beach's lighthouse): no hatch nor
+ * stairs, and further in from its edge than a door on the edge stands (PropPlacement.BuildingOf). It is drawn as its
+ * mat, in front of the building's own door.
  */
-export function hasDoorway(door: Pick<DoorView, "z" | "edge" | "hatch" | "stairs">, depth: number, roomId = ""): boolean {
-  if (openLandscape(roomId) || door.hatch || door.stairs) return false;
-  return door.edge ? door.edge === "north" : depth / 2 - door.z <= doorwayReach;
+export function inBuilding(door: DoorPlace, floor: FloorSize): boolean {
+  if (door.hatch || door.stairs || !door.edge) return false;
+  const inset = {
+    north: floor.depth / 2 - door.z,
+    south: floor.depth / 2 + door.z,
+    east: floor.width / 2 - door.x,
+    west: floor.width / 2 + door.x,
+  }[door.edge];
+  return inset > edgeInset + 1e-6;
+}
+
+/**
+ * Whether <door> has a doorway in the back wall of a room with a floor of <floor> (the wall is at +depth / 2); a hatch
+ * has none, nor has a flight of stairs, which the room paints itself, nor a building's door out on the floor.
+ */
+export function hasDoorway(door: DoorPlace, floor: FloorSize, roomId = ""): boolean {
+  if (openLandscape(roomId) || door.hatch || door.stairs || inBuilding(door, floor)) return false;
+  return door.edge ? door.edge === "north" : floor.depth / 2 - door.z <= doorwayReach;
 }
 
 /**
  * How the keyboard's button for a door says it goes: up or down stairs (painted, or drawn as a prop of their own like the
- * Mall's escalators), up or down a hatch, through a doorway, on through a cave's opening, or along a path.
+ * Mall's escalators), up or down a hatch, through a doorway (in the back wall, or a building's out on the floor), on
+ * through a cave's opening, or along a path.
  */
-export function exitAction(door: Pick<DoorView, "z" | "edge" | "hatch" | "stairs">, depth: number, roomId = ""): string {
+export function exitAction(door: DoorPlace, floor: FloorSize, roomId = ""): string {
   if (door.stairs) return "Take the stairs to";
   if (door.hatch) return "Climb to";
-  if (hasDoorway(door, depth, roomId)) return "Through the door to";
+  if (hasDoorway(door, floor, roomId) || inBuilding(door, floor)) return "Through the door to";
   return cave(roomId) ? "Through the cave to" : "Follow the path to";
 }
 

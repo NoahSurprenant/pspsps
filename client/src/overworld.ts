@@ -83,15 +83,15 @@ export function worldDoors(room: Pick<RoomSnapshot, "doors" | "chunks">): DoorVi
 }
 
 /** A door out of a room: where to walk to, and the door as its room has it (what says whether it is a doorway or a path). */
-export interface Exit { door: DoorView; local: DoorView; depth: number; roomId: string }
+export interface Exit { door: DoorView; local: DoorView; width: number; depth: number; roomId: string }
 
 /** The exits of a room: in the open world, of the chunk asked for, in world metres; else the room's own. */
-export function exitsOf(room: Pick<RoomSnapshot, "roomId" | "depth" | "doors" | "chunks">, roomId = room.roomId): Exit[] {
+export function exitsOf(room: Pick<RoomSnapshot, "roomId" | "width" | "depth" | "doors" | "chunks">, roomId = room.roomId): Exit[] {
   const chunk = room.chunks?.find((c) => c.roomId === roomId);
   if (chunk) {
-    return place(chunk).doors.map((door, index) => ({ door, local: chunk.doors[index] ?? door, depth: chunk.depth, roomId }));
+    return place(chunk).doors.map((door, index) => ({ door, local: chunk.doors[index] ?? door, width: chunk.width, depth: chunk.depth, roomId }));
   }
-  return room.doors.map((door) => ({ door, local: door, depth: room.depth, roomId: room.roomId }));
+  return room.doors.map((door) => ({ door, local: door, width: room.width, depth: room.depth, roomId: room.roomId }));
 }
 
 /** Whether a cat may stand at a spot of the world: on a chunk's ground (its outlines say which), or on a path. */

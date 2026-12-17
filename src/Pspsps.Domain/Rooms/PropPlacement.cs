@@ -11,7 +11,8 @@ namespace Pspsps.Domain.Rooms;
 /// across (a blocked outline, a prop with a block: <see cref="RoomFloor"/>) is not walked straight, since the browser
 /// leads a cat round it, so props need not keep off its line. A walk to a spot that is not ground (a pond's middle) is
 /// walked straight, as far as the ground goes, so it is kept clear; and a walk to a hatch under something cats can't walk
-/// into ends where a cat stands to use it (<see cref="RoomFloor.StandSpot"/>).
+/// into ends where a cat stands to use it (<see cref="RoomFloor.StandSpot"/>). The one prop let over a door is the
+/// building it leads into (<see cref="BuildingOf"/>).
 /// </summary>
 public static class PropPlacement
 {
@@ -98,7 +99,7 @@ public static class PropPlacement
 
         foreach (var stop in stops)
         {
-            if (prop.Spot.DistanceTo(stop.Spot) < prop.Radius + stop.Clear)
+            if (stop.Building != prop && prop.Spot.DistanceTo(stop.Spot) < prop.Radius + stop.Clear)
             {
                 problems.Add(new(PropProblemKind.InTheWay, stop.On));
             }
@@ -106,7 +107,7 @@ public static class PropPlacement
 
         foreach (var (from, to) in walks)
         {
-            if (DistanceToWalk(prop.Spot, from.WalkEnd, to.WalkEnd) < prop.Radius + CatRoom)
+            if (from.Building != prop && to.Building != prop && DistanceToWalk(prop.Spot, from.WalkEnd, to.WalkEnd) < prop.Radius + CatRoom)
             {
                 problems.Add(new(PropProblemKind.InTheWay, $"is on the walk from {from.Label} to {to.Label}"));
             }
@@ -131,6 +132,36 @@ public static class PropPlacement
     {
         /// <summary>Where a walk to it ends: its spot, or for a hatch under something, where a cat stands beside it.</summary>
         public Position WalkEnd { get; init; } = Spot;
+
+        /// <summary>For a building's door, the prop that draws the building, which stands over it and the walks from it.</summary>
+        public Prop? Building { get; init; }
+    }
+
+    /// <summary>
+    /// The prop that draws the building <paramref name="door"/> leads into (the Beach's lighthouse), which may stand over
+    /// it: a door that is no hatch nor stairs and stands further in from its edge than an edge's doorway does is that
+    /// building's doorway, and the building is the prop whose circle holds it (the nearest, if more do). Null for any
+    /// other door, or one no prop stands over. The building still keeps off the spot a cat comes out at.
+    /// </summary>
+    public static Prop? BuildingOf(RoomDefinition room, Door door)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(door);
+        if (door.Hatch is not null || door.Stairs || door.Edge is not { } edge)
+        {
+            return null;
+        }
+
+        var inset = edge switch
+        {
+            RoomEdge.North => (room.Depth / 2) - door.Spot.Z,
+            RoomEdge.South => (room.Depth / 2) + door.Spot.Z,
+            RoomEdge.East => (room.Width / 2) - door.Spot.X,
+            _ => (room.Width / 2) + door.Spot.X,
+        };
+        return inset <= RoomDefinition.DoorInset + 1e-9
+            ? null
+            : room.Props.Where(prop => prop.Spot.DistanceTo(door.Spot) < prop.Radius).MinBy(prop => prop.Spot.DistanceTo(door.Spot));
     }
 
     /// <summary>The places cats walk between: the spawn point, each door and the spot just inside it, and the pond.</summary>
@@ -139,7 +170,7 @@ public static class PropPlacement
         var stops = new List<Stop> { new("the spawn point", room.Spawn, CatRoom, "is on the spawn point") };
         foreach (var door in room.Doors)
         {
-            stops.Add(new($"the door {door.Id}", door.Spot, door.Radius + CatRoom, $"is on the door {door.Id}") { WalkEnd = RoomFloor.StandSpot(room, door) });
+            stops.Add(new($"the door {door.Id}", door.Spot, door.Radius + CatRoom, $"is on the door {door.Id}") { WalkEnd = RoomFloor.StandSpot(room, door), Building = BuildingOf(room, door) });
             var wayIn = $"the way in by the door {door.Id}";
             stops.Add(new(wayIn, door.Arrival, CatRoom, $"is on {wayIn}"));
         }

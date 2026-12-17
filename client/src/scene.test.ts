@@ -689,6 +689,28 @@ describe("RoomScene", () => {
     expect(names.filter((name) => /^door-(lounge|club)-(frame|panel)$/.test(name) || name.startsWith("path-"))).toEqual([]);
   });
 
+  it("draws a door at the foot of a building out on open ground (the Beach's lighthouse) as its mat and name: no path to the edge, no signpost, no wooden door", () => {
+    setOpenLandscapes(["beach"]);
+    try {
+      const engine = new NullEngine();
+      const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+      const door = { id: "lighthouse-inside", x: -14.2, z: 2, radius: 0.8, edge: "north" as const, toRoomId: "lighthouse-inside", toRoomName: "Lighthouse" };
+      const chunk = { roomId: "beach", name: "Beach", x: 0, z: 0, width: 40, depth: 24, doors: [door], props: [], pond: null, look: null };
+
+      view.show({ ...room, roomId: "beach", width: 40, depth: 24, doors: [door], chunks: [chunk] });
+
+      const meshes = engine.scenes.flatMap((scene) => scene.meshes);
+      const mat = meshes.find((mesh) => mesh.name === "door-lighthouse-inside-mat");
+      mat?.computeWorldMatrix(true);
+      expect(mat?.isPickable).toBe(true);
+      expect(mat?.getAbsolutePosition().x).toBeCloseTo(-14.2, 5);
+      expect(mat?.getAbsolutePosition().z).toBeCloseTo(2, 5);
+      expect(meshes.map((mesh) => mesh.name).filter((name) => name.startsWith("path-lighthouse") || /^door-lighthouse-inside-(frame|panel)$/.test(name))).toEqual([]);
+    } finally {
+      setOpenLandscapes([]);
+    }
+  });
+
   it("gives an outdoor door up on a terrace its mat on top of it, not a path buried in it or a doorway in a wall", () => {
     setOpenLandscapes(["town-square"]);
     try {

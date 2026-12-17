@@ -92,8 +92,11 @@ the pond and where cats fish from, the spawn point, and the straight walks betwe
 cats can't walk into stands across, such as the Night Club's DJ stage, is walked round, so it is not kept clear). A
 door can be a hatch drawn as a prop of its own, or a flight of stairs (`Door.Stairs`) the room draws itself (the Night
 Club's painted staircase up to the Dance Lounge), drawn as its mat alone, or stairs that are a hatch's prop (the Mall's two
-escalators up to its upper level, each a door at its foot in the hall; their tops are the upper level's own scenery); a staircase's
-keyboard button says "Take the stairs to". The browser draws
+escalators up to its upper level, each a door at its foot in the hall; their tops are the upper level's own scenery, and the
+Lighthouse's spiral stairs up to the Beacon); a staircase's keyboard button says "Take the stairs to". A door further in from its
+edge than a doorway, neither hatch nor stairs, is the door of a building the room draws as one of its props (the Beach's
+lighthouse): that prop may stand over it (`PropPlacement.BuildingOf`), and the browser draws it as its mat, with a
+"Through the door to" button. The browser draws
 each kind in the room's flat, outlined style, all of a room's props in one mesh, and paints the floors and back walls
 in code on the way into a room (`client/src/looks.ts`): no image files. One prop is more than decoration: the shop's
 catalogue stand (Shop, below).
