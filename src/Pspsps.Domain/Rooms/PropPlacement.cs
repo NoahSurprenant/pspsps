@@ -7,9 +7,11 @@ namespace Pspsps.Domain.Rooms;
 /// player walks to: on the floor, off the doors and the spots just inside them, off the pond and the ring round it a cat
 /// fishes from, off the spawn point, off the straight walks between all of these (a cat walks straight to where it is
 /// sent), and off each other. The same rules hold for the rooms' own props and for the furniture in players' homes
-/// (<see cref="Homes.Home"/>). A walk that something cats can't walk into stands across (a blocked outline, a prop with a
-/// block: <see cref="RoomFloor"/>) is not walked straight, since the browser leads a cat round it, so props need not keep
-/// off its line.
+/// (<see cref="Homes.Home"/>). A walk between two spots a cat can stand on that something it can't walk into stands
+/// across (a blocked outline, a prop with a block: <see cref="RoomFloor"/>) is not walked straight, since the browser
+/// leads a cat round it, so props need not keep off its line. A walk to a spot that is not ground (a pond's middle) is
+/// walked straight, as far as the ground goes, so it is kept clear; and a walk to a hatch under something cats can't walk
+/// into ends where a cat stands to use it (<see cref="RoomFloor.StandSpot"/>).
 /// </summary>
 public static class PropPlacement
 {
@@ -104,7 +106,7 @@ public static class PropPlacement
 
         foreach (var (from, to) in walks)
         {
-            if (DistanceToWalk(prop.Spot, from.Spot, to.Spot) < prop.Radius + CatRoom)
+            if (DistanceToWalk(prop.Spot, from.WalkEnd, to.WalkEnd) < prop.Radius + CatRoom)
             {
                 problems.Add(new(PropProblemKind.InTheWay, $"is on the walk from {from.Label} to {to.Label}"));
             }
@@ -125,7 +127,11 @@ public static class PropPlacement
     /// A place cats walk to (its <c>Label</c> in a walk's name), how far from its middle a prop must keep beyond its own
     /// size (<c>Clear</c>), and what a prop nearer is (<c>On</c>).
     /// </summary>
-    private readonly record struct Stop(string Label, Position Spot, double Clear, string On);
+    private readonly record struct Stop(string Label, Position Spot, double Clear, string On)
+    {
+        /// <summary>Where a walk to it ends: its spot, or for a hatch under something, where a cat stands beside it.</summary>
+        public Position WalkEnd { get; init; } = Spot;
+    }
 
     /// <summary>The places cats walk between: the spawn point, each door and the spot just inside it, and the pond.</summary>
     private static List<Stop> Stops(RoomDefinition room)
@@ -133,7 +139,7 @@ public static class PropPlacement
         var stops = new List<Stop> { new("the spawn point", room.Spawn, CatRoom, "is on the spawn point") };
         foreach (var door in room.Doors)
         {
-            stops.Add(new($"the door {door.Id}", door.Spot, door.Radius + CatRoom, $"is on the door {door.Id}"));
+            stops.Add(new($"the door {door.Id}", door.Spot, door.Radius + CatRoom, $"is on the door {door.Id}") { WalkEnd = RoomFloor.StandSpot(room, door) });
             var wayIn = $"the way in by the door {door.Id}";
             stops.Add(new(wayIn, door.Arrival, CatRoom, $"is on {wayIn}"));
         }
@@ -148,8 +154,9 @@ public static class PropPlacement
 
     /// <summary>
     /// The walks between each two stops that a cat takes in a straight line: all of them on a plain floor, and on a shaped
-    /// one those it lets a cat walk whole (<see cref="RoomFloor.WalkToward"/>). Where a blocked outline or a prop with a
-    /// block stands across one, the browser leads the cat round it instead (route.ts).
+    /// one all but those between two spots of ground that it does not let a cat walk whole (<see cref="RoomFloor.WalkToward"/>):
+    /// where a blocked outline or a prop with a block stands across one of those, the browser leads the cat round it
+    /// (route.ts). A walk to a spot that is not ground the browser sends straight, so it stays.
     /// </summary>
     private static List<(Stop From, Stop To)> StraightWalks(RoomDefinition room, List<Stop> stops)
     {
@@ -159,7 +166,7 @@ public static class PropPlacement
         {
             for (var b = a + 1; b < stops.Count; b++)
             {
-                if (!shaped || RoomFloor.WalkToward(spot => RoomFloor.Walks(room, spot), stops[a].Spot, stops[b].Spot) == stops[b].Spot)
+                if (!shaped || !LedRound(room, stops[a].WalkEnd, stops[b].WalkEnd))
                 {
                     walks.Add((stops[a], stops[b]));
                 }
@@ -168,6 +175,11 @@ public static class PropPlacement
 
         return walks;
     }
+
+    /// <summary>Whether a cat sent from <paramref name="from"/> to <paramref name="to"/> is led round what stands between them: both are ground, and the line between them is not.</summary>
+    private static bool LedRound(RoomDefinition room, Position from, Position to) =>
+        RoomFloor.Walks(room, from) && RoomFloor.Walks(room, to)
+        && RoomFloor.WalkToward(spot => RoomFloor.Walks(room, spot), from, to) != to;
 
     /// <summary>How far <paramref name="spot"/> is from the straight walk between <paramref name="from"/> and <paramref name="to"/>.</summary>
     private static double DistanceToWalk(Position spot, Position from, Position to)

@@ -145,6 +145,43 @@ public sealed class DanceLoungeTests
         });
     }
 
+    /// <summary>
+    /// Props need not keep off a walk the browser leads a cat round (the stage between the club's door and its stairs), but
+    /// a walk to a spot that is not ground is walked straight, so it still counts: the cove's walk from its spawn point to
+    /// the middle of its pond.
+    /// </summary>
+    [Test]
+    public void ASofaOnTheCovesWalkFromItsSpawnToItsPond_IsStillRefused()
+    {
+        var cove = Layout("cove");
+        var pond = cove.Pond ?? throw new AssertionException("the cove has a pond");
+        var halfway = new Position((cove.Spawn.X + pond.Center.X) / 2, (cove.Spawn.Z + pond.Center.Z) / 2);
+        var room = (cove with { Props = [.. cove.Props, new Prop(PropKinds.ClubSofa, halfway, 1.2)] }).ToDefinition("cove");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Walks(room, pond.Center), Is.False, "the pond's middle is no ground");
+            Assert.That(PropPlacement.Problems(room), Has.Some.Contains("is on the walk from the spawn point to the pond"));
+        });
+    }
+
+    /// <summary>The club's way down is a hatch under its speaker, which cats can't stand in: its walks run from where a cat stands beside it, and still count.</summary>
+    [Test]
+    public void APropOnTheWalkFromTheClubsSpeakerHatch_IsStillRefused()
+    {
+        var club = Layout("night-club");
+        var hatch = Room("night-club").GetDoor("boiler-room");
+        var stand = RoomFloor.StandSpot(Room("night-club"), hatch);
+        var onTheWayIn = new Prop(PropKinds.ClubTable, new Position(stand.X + 0.3, (stand.Z + hatch.Arrival.Z) / 2), 0.3);
+        var room = (club with { Props = [.. club.Props, onTheWayIn] }).ToDefinition("night-club");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.Walks(Room("night-club"), hatch.Spot), Is.False, "the hatch is under the speaker");
+            Assert.That(PropPlacement.Problems(room), Has.Some.Contains("is on the walk from the door boiler-room to the way in by the door boiler-room"));
+        });
+    }
+
     [Test]
     public void TheLoungesWayDown_IsStairsAtTheRightOfItsOpenFront()
     {

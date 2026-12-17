@@ -3,7 +3,7 @@
 // floor.ts is its mirror, used here to say what a change would break before it is saved.
 import { walks } from "./floor";
 import type { CanvasDoor, CanvasLayout, Spot } from "./roomCanvas";
-import { arrival, doorFloorSpot } from "./roomClearance";
+import { arrival, doorFloorSpot, standSpot as standAt } from "./roomClearance";
 
 /** Which outlines: the ground a cat walks on, or what stands in its way. */
 export type OutlineList = "walkable" | "blocked";
@@ -162,15 +162,7 @@ export function groundProblems(layout: CanvasLayout): string[] {
   return musts.filter(([, spot]) => !isGround(layout, spot)).map(([name]) => `${name} is not on ground a cat can walk on.`);
 }
 
-/**
- * Where a cat stands to go through a door: on it, or, for a hatch under something cats can't walk into, the first ground
- * round it within reach (RoomFloor.StandSpot, in the same order).
- */
+/** Where a cat stands to go through a door (roomClearance.ts, standSpot), over the layout's ground. */
 function standSpot(layout: CanvasLayout, door: CanvasDoor): Spot {
-  const on = doorFloorSpot(layout, door);
-  if (!door.hatch || isGround(layout, on)) return on;
-  const reach = 0.8 * 0.8;
-  const round = Array.from({ length: 16 }, (_, i) => (2 * Math.PI * i) / 16)
-    .map((angle) => ({ x: on.x + reach * Math.sin(angle), z: on.z - reach * Math.cos(angle) }));
-  return round.find((spot) => isGround(layout, spot)) ?? on;
+  return standAt(doorFloorSpot(layout, door), Boolean(door.hatch), (spot) => isGround(layout, spot));
 }

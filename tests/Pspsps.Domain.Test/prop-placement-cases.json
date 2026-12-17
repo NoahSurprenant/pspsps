@@ -1,0 +1,319 @@
+{
+  "about": "Where props may stand (PropPlacement, and the room editor's copy in client/src/roomClearance.ts): each case is a room layout, the prop checked (its index), and what is wrong with where it stands, in the editor's words. Both test suites read this file.",
+  "cases": [
+    {
+      "name": "On a plain floor, a bench on the walk from the spawn point to the door",
+      "layout": {
+        "name": "Case",
+        "width": 20,
+        "depth": 12,
+        "spawn": {
+          "x": 0,
+          "z": -3
+        },
+        "capacity": 10,
+        "doors": [
+          {
+            "id": "out",
+            "edge": "North",
+            "offset": 6,
+            "toRoom": "elsewhere",
+            "toDoor": "in"
+          }
+        ],
+        "props": [
+          {
+            "kind": "bench",
+            "spot": {
+              "x": 3,
+              "z": 0.5
+            },
+            "radius": 0.5,
+            "facing": 0
+          }
+        ]
+      },
+      "prop": 0,
+      "problems": [
+        "is on the walk from the spawn point to the door out",
+        "is on the walk from the spawn point to the way in by the door out"
+      ]
+    },
+    {
+      "name": "A stage cats walk over, across that walk",
+      "layout": {
+        "name": "Case",
+        "width": 20,
+        "depth": 12,
+        "spawn": {
+          "x": 0,
+          "z": -3
+        },
+        "capacity": 10,
+        "doors": [
+          {
+            "id": "out",
+            "edge": "North",
+            "offset": 6,
+            "toRoom": "elsewhere",
+            "toDoor": "in"
+          }
+        ],
+        "props": [
+          {
+            "kind": "club-dj-stage",
+            "spot": {
+              "x": 3,
+              "z": 0.6
+            },
+            "radius": 1,
+            "facing": 0
+          }
+        ]
+      },
+      "prop": 0,
+      "problems": [
+        "is on the walk from the spawn point to the door out",
+        "is on the walk from the spawn point to the way in by the door out"
+      ]
+    },
+    {
+      "name": "A stage cats walk round, across that walk: a cat is led round it, so the walk is not kept clear",
+      "layout": {
+        "name": "Case",
+        "width": 20,
+        "depth": 12,
+        "spawn": {
+          "x": 0,
+          "z": -3
+        },
+        "capacity": 10,
+        "doors": [
+          {
+            "id": "out",
+            "edge": "North",
+            "offset": 6,
+            "toRoom": "elsewhere",
+            "toDoor": "in"
+          }
+        ],
+        "props": [
+          {
+            "kind": "club-dj-stage",
+            "spot": {
+              "x": 3,
+              "z": 0.6
+            },
+            "radius": 1,
+            "facing": 0,
+            "block": 0.9
+          }
+        ]
+      },
+      "prop": 0,
+      "problems": []
+    },
+    {
+      "name": "Behind a stage cats walk round, a bench on the walk to a pond whose middle is no ground: that walk is walked straight, so it is kept clear",
+      "layout": {
+        "name": "Case",
+        "width": 20,
+        "depth": 12,
+        "spawn": {
+          "x": -7,
+          "z": 0
+        },
+        "capacity": 10,
+        "doors": [],
+        "props": [
+          {
+            "kind": "club-dj-stage",
+            "spot": {
+              "x": -4,
+              "z": 0
+            },
+            "radius": 1,
+            "facing": 0,
+            "block": 0.9
+          },
+          {
+            "kind": "bench",
+            "spot": {
+              "x": 0,
+              "z": 0.2
+            },
+            "radius": 0.4,
+            "facing": 0
+          }
+        ],
+        "pond": {
+          "center": {
+            "x": 6,
+            "z": 0
+          },
+          "radius": 1.5
+        },
+        "walkable": [
+          [
+            {
+              "x": -10,
+              "z": -6
+            },
+            {
+              "x": 4,
+              "z": -6
+            },
+            {
+              "x": 4,
+              "z": 6
+            },
+            {
+              "x": -10,
+              "z": 6
+            }
+          ]
+        ]
+      },
+      "prop": 1,
+      "problems": [
+        "is on the walk from the spawn point to the pond"
+      ]
+    },
+    {
+      "name": "A hatch under a blocked outline: its walks run from where a cat stands beside it, and are kept clear",
+      "layout": {
+        "name": "Case",
+        "width": 20,
+        "depth": 12,
+        "spawn": {
+          "x": 0,
+          "z": -3
+        },
+        "capacity": 10,
+        "doors": [
+          {
+            "id": "down",
+            "edge": "North",
+            "offset": -4,
+            "toRoom": "cellar",
+            "toDoor": "up",
+            "inset": 4,
+            "hatch": {
+              "kind": "club-speaker-hatch",
+              "facing": 0
+            }
+          }
+        ],
+        "props": [
+          {
+            "kind": "club-table",
+            "spot": {
+              "x": -2.6,
+              "z": -0.9
+            },
+            "radius": 0.3,
+            "facing": 0
+          }
+        ],
+        "blocked": [
+          [
+            {
+              "x": -4.5,
+              "z": 1.5
+            },
+            {
+              "x": -3.5,
+              "z": 1.5
+            },
+            {
+              "x": -3.5,
+              "z": 2.5
+            },
+            {
+              "x": -4.5,
+              "z": 2.5
+            }
+          ]
+        ]
+      },
+      "prop": 0,
+      "problems": [
+        "is on the walk from the spawn point to the door down",
+        "is on the walk from the spawn point to the way in by the door down"
+      ]
+    },
+    {
+      "name": "A wall across the walk from the spawn point to the door: walked round, while the open walk to the pond still counts",
+      "layout": {
+        "name": "Case",
+        "width": 20,
+        "depth": 12,
+        "spawn": {
+          "x": 0,
+          "z": -3
+        },
+        "capacity": 10,
+        "doors": [
+          {
+            "id": "out",
+            "edge": "North",
+            "offset": 6,
+            "toRoom": "elsewhere",
+            "toDoor": "in"
+          }
+        ],
+        "props": [
+          {
+            "kind": "bench",
+            "spot": {
+              "x": 4.5,
+              "z": 2.3
+            },
+            "radius": 0.3,
+            "facing": 0
+          },
+          {
+            "kind": "bench",
+            "spot": {
+              "x": -2.5,
+              "z": -1
+            },
+            "radius": 0.3,
+            "facing": 0
+          }
+        ],
+        "pond": {
+          "center": {
+            "x": -5,
+            "z": 1
+          },
+          "radius": 1.5
+        },
+        "blocked": [
+          [
+            {
+              "x": 2,
+              "z": -0.4
+            },
+            {
+              "x": 4,
+              "z": -0.4
+            },
+            {
+              "x": 4,
+              "z": 0.8
+            },
+            {
+              "x": 2,
+              "z": 0.8
+            }
+          ]
+        ]
+      },
+      "prop": 0,
+      "problems": [
+        "is on the walk from the way in by the door out to the pond"
+      ]
+    }
+  ]
+}
