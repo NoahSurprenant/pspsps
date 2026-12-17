@@ -154,6 +154,19 @@ public static class PropKinds
     public const string PoolFloat = "pool-float";
     public const string PoolRulesSign = "pool-rules-sign";
 
+    /// <summary>The Dance Lounge's arcade cabinets: decoration for now, each its own kind so one can open a game of its own later.</summary>
+    public const string ArcadeCabinetYarnDash = "arcade-cabinet-yarn-dash";
+
+    /// <summary>The Dance Lounge's second arcade cabinet (see <see cref="ArcadeCabinetYarnDash"/>).</summary>
+    public const string ArcadeCabinetKoiCatcher = "arcade-cabinet-koi-catcher";
+    public const string LoungeFloorLamp = "lounge-floor-lamp";
+    public const string LoungeBigPlant = "lounge-big-plant";
+    public const string LoungeRoundTable = "lounge-round-table";
+    public const string LoungeSnackBar = "lounge-snack-bar";
+    public const string LoungeDrinksCart = "lounge-drinks-cart";
+    public const string LoungeStageStep = "lounge-stage-step";
+    public const string LoungeFloorCushions = "lounge-floor-cushions";
+
     /// <summary>The Night Club's speaker that swings open over the ladder down to the Boiler Room: a door's drawing (<see cref="DoorHatch"/>).</summary>
     public const string ClubSpeakerHatch = "club-speaker-hatch";
 
@@ -399,6 +412,7 @@ public static class PropKinds
         TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster, Tunnel2RockMass, Tunnel2Boulder, Tunnel2IceSpur,
         BoilerTank, BoilerPipes, BoilerCabinet, BoilerCrates, BoilerWorkbench, BoilerCatBasket, BoilerDrums, BoilerCoalBin,
         PoolLifeguardChair, PoolRingStand, PoolKickboards, PoolLadder, PoolStartBlock, PoolTowelBench, PoolFloat, PoolRulesSign,
+        ArcadeCabinetYarnDash, ArcadeCabinetKoiCatcher, LoungeFloorLamp, LoungeBigPlant, LoungeRoundTable, LoungeSnackBar, LoungeDrinksCart, LoungeStageStep, LoungeFloorCushions,
         ClubSpeakerHatch, PlazaManhole, BoilerLadder, PoolLadderUp,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,

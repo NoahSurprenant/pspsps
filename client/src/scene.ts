@@ -1115,7 +1115,8 @@ export class RoomScene {
     // An outdoor door up on a terrace (a shop on a forecourt): a path to the edge would lie buried in it, so it has its mat;
     // so has a cave's side door, which leads on through an opening in the rock, not along a path.
     const caveMouth = !doorway && cave(room.roomId);
-    const raised = !doorway && ((door.edge === "north" && lift > 0) || caveMouth);
+    // So has a flight of stairs the room draws itself: painted on the back wall, or going down past the floor's edge.
+    const raised = !doorway && ((door.edge === "north" && lift > 0) || caveMouth || door.stairs === true);
     if (!doorway && !raised) {
       return this.drawPath(door, room);
     }
@@ -1129,7 +1130,7 @@ export class RoomScene {
     mat.position.set(door.x, lift + 0.03, door.z);
     mat.material = flat(this.scene, `${name}-mat`, doorMatColour);
     if (raised) {
-      this.labelDoor(name, door.toRoomName, door.x, lift + (caveMouth ? 1.5 : 0.5), door.z);
+      this.labelDoor(name, door.toRoomName, door.x, lift + (caveMouth || door.stairs ? 1.5 : 0.5), door.z);
       return [edge, mat];
     }
 

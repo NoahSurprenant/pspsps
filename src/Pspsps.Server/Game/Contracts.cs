@@ -307,7 +307,8 @@ public sealed record BallView(
 /// <summary>
 /// A door out of the room: a round spot on the floor (X, Z, Radius) to walk onto, and the room it leads to, for drawing
 /// it and walking through it. A hatch (a door drawn as a prop of its own, <see cref="DoorHatch"/>) names its design's
-/// kind (<see cref="Hatch"/>) and which way it faces (<see cref="HatchFacing"/>).
+/// kind (<see cref="Hatch"/>) and which way it faces (<see cref="HatchFacing"/>). A door up or down stairs the room draws
+/// itself (<see cref="Door.Stairs"/>) is drawn as its mat alone (<see cref="Stairs"/>).
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record DoorView(
@@ -319,20 +320,21 @@ public sealed record DoorView(
     [property: Id(5)] string ToRoomName,
     [property: Id(6)] string? Edge = null,
     [property: Id(7)] string? Hatch = null,
-    [property: Id(8)] double HatchFacing = 0)
+    [property: Id(8)] double HatchFacing = 0,
+    [property: Id(9)] bool Stairs = false)
 {
     public static DoorView From(Door door, RoomDefinition to)
     {
         ArgumentNullException.ThrowIfNull(door);
         ArgumentNullException.ThrowIfNull(to);
-        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0);
+        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs);
     }
 
     public static DoorView From(Door door, IRoomLibrary rooms)
     {
         ArgumentNullException.ThrowIfNull(door);
         var to = rooms.Find(door.ToRoom) ?? throw new InvalidOperationException($"No room '{door.ToRoom}'.");
-        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0);
+        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs);
     }
 }
 

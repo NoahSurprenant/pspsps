@@ -11,7 +11,8 @@ public sealed class DjBoothTests
     private static readonly Guid Tom = Guid.NewGuid();
     private static readonly Guid Felix = Guid.NewGuid();
 
-    private static readonly Prop Stage = new(PropKinds.ClubDjStage, new Position(-1, 2.75), 2.6);
+    // As the Night Club has it: cats walk round the stage (its block), not through the booth on it.
+    private static readonly Prop Stage = new(PropKinds.ClubDjStage, new Position(-1, 2.75), 2.6, Block: 2.5);
 
     private static RoomDefinition Club() =>
         new("club", "Night Club", Width: 16, Depth: 11, Spawn: new Position(-6.2, 1.2), Capacity: 10) { Props = [Stage] };
@@ -57,6 +58,28 @@ public sealed class DjBoothTests
         {
             Assert.That(played, Is.EqualTo("techno"));
             Assert.That(state.Track, Is.EqualTo("techno"));
+        });
+    }
+
+    /// <summary>
+    /// Cats walk round the stage, so a cat sent to the booth stops beside it: where the browser walks it up to (besideProp,
+    /// 0.4 m past the stage's circle, in front), and anywhere out to the edge of the booth's reach, it still plays a track.
+    /// </summary>
+    [TestCase(-1, 2.75 - 2.6 - 0.4, "the spot a cat is walked up to, in front")]
+    [TestCase(-1, 2.75 - 2.6 - RoomState.BoothReach + 0.05, "at the edge of the booth's reach")]
+    [TestCase(-1 + 2.6 + 0.4, 2.75, "walked up to its side, round the front of the stage")]
+    public void ACatBesideTheStage_ItCannotWalkOnto_StillPlaysATrack(double x, double z, string where)
+    {
+        var state = WithCats(Club());
+        // Round the front of the stage first, as the browser leads a cat (route.ts), then to the spot.
+        state.Move(Tom, new Position(2, -0.5));
+        var there = state.Move(Tom, new Position(x, z));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(there, Is.EqualTo(new Position(x, z)), $"{where}: the cat gets there");
+            Assert.That(RoomFloor.Walks(Club(), new Position(-1, 2.75 - 2.4)), Is.False, "the stage is not walked onto");
+            Assert.That(state.PlayTrack(Tom, "techno", Now), Is.EqualTo("techno"), where);
         });
     }
 

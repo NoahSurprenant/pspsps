@@ -1,7 +1,7 @@
 import { el } from "./dom";
 import { propProblems, propsInTheWay } from "./roomClearance";
 import {
-  addOutline, groundProblems, insertCorner, moveCorner, outlinesOf, pickCorner, pickEdge, removeCorner, removeOutline, setBlock,
+  addOutline, groundProblems, insertCorner, isGround, moveCorner, outlinesOf, pickCorner, pickEdge, removeCorner, removeOutline, setBlock,
   type OutlineList, type PickedCorner,
 } from "./roomOutlines";
 
@@ -287,7 +287,7 @@ export function roomCanvas(
     const context = canvas.getContext("2d");
     if (!context) return;
     const scale = geometry();
-    const blocked = new Set(propsInTheWay(layout));
+    const blocked = new Set(propsInTheWay(layout, (spot) => isGround(layout, spot)));
     context.clearRect(0, 0, canvas.width, canvas.height);
     // The floor: darker where a room with outlines of its ground has none.
     context.fillStyle = outlinesOf(layout, "walkable").length > 0 ? "#cfc4ac" : "#efe6d2";
@@ -411,7 +411,7 @@ export function roomCanvas(
           number("Radius", prop.radius, 0.1, (radius) => change(setProp(layout, index, { radius }))),
           number("Facing (turns)", prop.facing ?? 0, 0.05, (facing) => change(setProp(layout, index, { facing }))),
           number("Blocks (m, 0 to walk through)", prop.block ?? 0, 0.05, (block) => change(setBlock(layout, index, block))));
-        warnings.replaceChildren(...propProblems(layout, index).map((text) => el("li", { className: "quiet", text: `The ${prop.kind} ${text}.` })));
+        warnings.replaceChildren(...propProblems(layout, index, (spot) => isGround(layout, spot)).map((text) => el("li", { className: "quiet", text: `The ${prop.kind} ${text}.` })));
       }
     } else {
       warnings.replaceChildren();

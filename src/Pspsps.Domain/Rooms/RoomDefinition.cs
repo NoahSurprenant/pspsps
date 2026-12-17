@@ -99,7 +99,7 @@ public sealed record RoomDefinition(
                 throw new ArgumentException($"Exit {exit.Id} overlaps another exit in {Id}.", nameof(exits));
             }
 
-            var door = new Door(exit.Id, spot, radius, exit.ToRoom, exit.ToDoor) { Edge = exit.Edge, Hatch = exit.Hatch };
+            var door = new Door(exit.Id, spot, radius, exit.ToRoom, exit.ToDoor) { Edge = exit.Edge, Hatch = exit.Hatch, Stairs = exit.Stairs == true };
             if (Clamp(door.Arrival) != door.Arrival)
             {
                 throw new ArgumentOutOfRangeException(nameof(exits), $"No landing inside {Id}/{exit.Id}.");

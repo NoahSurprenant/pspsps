@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Pspsps.Domain/Pspsps.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="prop-placement-cases.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

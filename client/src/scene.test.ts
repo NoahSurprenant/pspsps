@@ -675,6 +675,20 @@ describe("RoomScene", () => {
     }
   });
 
+  it("draws a staircase door as its mat and name alone, by the back wall or at the front edge: no wooden door over the painted stairs, no path", () => {
+    const up = { id: "lounge", x: 5, z: 4.5, radius: 0.8, edge: "north" as const, stairs: true, toRoomId: "dance-lounge", toRoomName: "Dance Lounge" };
+    const down = { id: "club", x: 6.6, z: -4, radius: 0.8, edge: "south" as const, stairs: true, toRoomId: "night-club", toRoomName: "Night Club" };
+    const engine = new NullEngine();
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    view.show({ ...room, roomId: "club", width: 16, depth: 11, doors: [up, down] });
+
+    const meshes = engine.scenes.flatMap((scene) => scene.meshes);
+    const names = meshes.map((mesh) => mesh.name);
+    expect(names).toEqual(expect.arrayContaining(["door-lounge-mat", "door-club-mat"]));
+    expect(meshes.find((mesh) => mesh.name === "door-club-mat")?.isPickable).toBe(true);
+    expect(names.filter((name) => /^door-(lounge|club)-(frame|panel)$/.test(name) || name.startsWith("path-"))).toEqual([]);
+  });
+
   it("gives an outdoor door up on a terrace its mat on top of it, not a path buried in it or a doorway in a wall", () => {
     setOpenLandscapes(["town-square"]);
     try {

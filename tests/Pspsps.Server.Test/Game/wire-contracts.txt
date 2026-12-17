@@ -193,6 +193,7 @@ type DoorView 5: String ToRoomName
 type DoorView 6: String Edge
 type DoorView 7: String Hatch
 type DoorView 8: Double HatchFacing
+type DoorView 9: Boolean Stairs
 type EmoteView 0: Guid PlayerId
 type EmoteView 1: String Emote
 type EmoteView 2: DateTimeOffset At

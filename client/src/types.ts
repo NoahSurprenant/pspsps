@@ -254,6 +254,8 @@ export interface DoorView {
   hatch?: string | null;
   /** Which way the hatch faces, in radians about the vertical. */
   hatchFacing?: number;
+  /** A flight of stairs the room draws itself (painted on its wall, or going down past its edge): drawn as its mat alone. */
+  stairs?: boolean;
 }
 
 /**

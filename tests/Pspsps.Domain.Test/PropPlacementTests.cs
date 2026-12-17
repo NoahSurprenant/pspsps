@@ -115,6 +115,44 @@ public sealed class PropPlacementTests
         }));
     }
 
+    /// <summary>
+    /// A stage cats can't walk onto, across the walk from the spawn point to the door: no cat walks that line straight (the
+    /// browser leads it round the stage), so the stage needn't keep off it. One cats walk over still must.
+    /// </summary>
+    [Test]
+    public void APropCatsWalkRound_AcrossTheWalkFromTheSpawnPointToTheDoor_IsNoProblem_ButOneTheyWalkOverIs()
+    {
+        var walkedOver = new Prop(PropKinds.ClubDjStage, new Position(3, 0.2), Radius: 1);
+        var walkedRound = walkedOver with { Block = 0.9 };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ProblemsWith(walkedOver), Is.EqualTo(new[]
+            {
+                "is on the walk from the spawn point to the door out",
+                "is on the walk from the spawn point to the way in by the door out",
+            }));
+            Assert.That(ProblemsWith(walkedRound), Is.Empty);
+            Assert.That(RoomFloor.Problems(RoomWith(walkedRound)), Is.Empty, "a cat still gets round it to the door");
+        });
+    }
+
+    /// <summary>The walks a blocked outline stands across are walked round too, and a prop on such a walk's line is left alone; the walks it doesn't cut still count.</summary>
+    [Test]
+    public void AWalkABlockedOutlineCuts_IsWalkedRound_SoAPropOnItsLineIsNoProblem()
+    {
+        Position[] wall = [new(2, -0.4), new(4, -0.4), new(4, 0.8), new(2, 0.8)];
+        var plain = RoomWith(Bench(4.5, 2, radius: 0.3));
+        var walled = plain with { Blocked = [wall] };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PropPlacement.Problems(plain), Has.Some.Contains("is on the walk from the spawn point to the door out"));
+            Assert.That(PropPlacement.Problems(walled), Has.None.Contains("from the spawn point to the door out"));
+            Assert.That(PropPlacement.Problems(RoomWith(Bench(-2.5, -1, radius: 0.3)) with { Blocked = [wall] }), Has.Some.Contains("is on the walk from the spawn point to the pond"), "that walk is open, and still counts");
+        });
+    }
+
     [Test]
     public void APropOnTheWalkFromTheSpawnPointToThePond_IsAProblem()
     {
