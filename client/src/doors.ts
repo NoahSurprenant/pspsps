@@ -71,12 +71,27 @@ export function hasDoorway(door: Pick<DoorView, "z" | "edge" | "hatch" | "stairs
   return door.edge ? door.edge === "north" : depth / 2 - door.z <= doorwayReach;
 }
 
-/** How the keyboard's button for a door says it goes: through a doorway, up or down a hatch or stairs, on through a cave's opening, or along a path. */
+/**
+ * How the keyboard's button for a door says it goes: up or down stairs (painted, or drawn as a prop of their own like the
+ * Mall's escalators), up or down a hatch, through a doorway, on through a cave's opening, or along a path.
+ */
 export function exitAction(door: Pick<DoorView, "z" | "edge" | "hatch" | "stairs">, depth: number, roomId = ""): string {
-  if (door.hatch) return "Climb to";
   if (door.stairs) return "Take the stairs to";
+  if (door.hatch) return "Climb to";
   if (hasDoorway(door, depth, roomId)) return "Through the door to";
   return cave(roomId) ? "Through the cave to" : "Follow the path to";
+}
+
+/**
+ * What tells the keyboard's button for <door> from the buttons of other doors among <doors> to the same room (the Mall's
+ * two escalators up), by the side it is on as the room is seen: ", on the left", ", on the right" or ", in the middle";
+ * nothing for the only door to its room.
+ */
+export function exitSide(door: Pick<DoorView, "x" | "toRoomName">, doors: readonly Pick<DoorView, "x" | "toRoomName">[]): string {
+  const across = doors.filter((other) => other.toRoomName === door.toRoomName).map((other) => other.x);
+  if (across.length < 2) return "";
+  if (door.x <= Math.min(...across)) return ", on the left";
+  return door.x >= Math.max(...across) ? ", on the right" : ", in the middle";
 }
 
 /** The edge an outdoor path exits through, continuing straight past its walkable entrance. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DoorWalks, cave, doorAt, exitAction, hasDoorway, pathEdge, setCaves } from "./doors";
+import { DoorWalks, cave, doorAt, exitAction, exitSide, hasDoorway, pathEdge, setCaves } from "./doors";
 import type { DoorView } from "./types";
 
 const cafe: DoorView = { id: "cafe", x: 7, z: 7, radius: 0.8, toRoomId: "cafe", toRoomName: "Cat Café" };
@@ -58,6 +58,35 @@ describe("exitAction", () => {
   it("says a door that is a flight of stairs is taken, up or down, wherever it stands", () => {
     expect(exitAction({ z: 4.5, edge: "north", stairs: true }, 11, "night-club")).toBe("Take the stairs to");
     expect(exitAction({ z: -4, edge: "south", stairs: true }, 10, "dance-lounge")).toBe("Take the stairs to");
+  });
+
+  it("says stairs drawn as a prop of their own (the Mall's escalators) are taken, not climbed like a ladder", () => {
+    expect(exitAction({ z: 0.35, edge: "north", hatch: "mall-escalator-up", stairs: true }, 14, "mall")).toBe("Take the stairs to");
+  });
+});
+
+describe("exitSide", () => {
+  const up = (id: string, x: number, toRoomName = "Mall, upper level") => ({ id, x, toRoomName });
+
+  it("tells two doors to the same room apart by the side they are on (the Mall's two escalators up)", () => {
+    const [plaza, east, west] = [up("plaza", -8.6, "Plaza"), up("east", 4.8), up("west", -4.8)];
+    const doors = [plaza, east, west];
+
+    expect(exitSide(west, doors)).toBe(", on the left");
+    expect(exitSide(east, doors)).toBe(", on the right");
+  });
+
+  it("adds nothing to a door that is the only one to its room", () => {
+    const [plaza, west] = [up("plaza", -8.6, "Plaza"), up("west", -4.8)];
+
+    expect(exitSide(plaza, [plaza, west])).toBe("");
+    expect(exitSide(west, [plaza, west])).toBe("");
+  });
+
+  it("calls a third door between the other two the middle one", () => {
+    const doors = [up("a", -3), up("b", 0), up("c", 3)];
+
+    expect(doors.map((door) => exitSide(door, doors))).toEqual([", on the left", ", in the middle", ", on the right"]);
   });
 });
 

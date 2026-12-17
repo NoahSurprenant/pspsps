@@ -17,8 +17,9 @@ public sealed record Door(string Id, Position Spot, double Radius, string ToRoom
     public DoorHatch? Hatch { get; init; }
 
     /// <summary>
-    /// Whether the door is a flight of stairs the room draws itself (painted on its back wall, or going down past its edge):
-    /// the browser draws it as its mat alone, with no wooden door over the stairs and no path out.
+    /// Whether the door is a flight of stairs, which a cat takes rather than climbs: one the room draws itself (painted on
+    /// its back wall, or going down past its edge), which the browser draws as its mat alone, with no wooden door over the
+    /// stairs and no path out; or, with a <see cref="Hatch"/>, stairs drawn as a prop of their own (the Mall's escalators).
     /// </summary>
     public bool Stairs { get; init; }
 
