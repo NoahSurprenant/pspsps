@@ -156,6 +156,17 @@ describe("planning a turn of Summit Siege", () => {
     expect(calls.look).toHaveBeenCalledTimes(2);
   });
 
+  it("shows the server's plan once it differs from the one sent, as when a teammate aimed at leaves", async () => {
+    const { session, answer } = sitting();
+    await session.sit("water");
+    await session.tap({ x: 1, y: 2 });
+    answer(table({ yourPlan: { x: 1, y: 2, action: "none", targetX: 0, targetY: 0, ready: false } }));
+    await session.tap({ x: 2, y: 2 });
+    answer(table({ yourPlan: { x: 1, y: 2, action: "none", targetX: 0, targetY: 0, ready: false }, version: 2 }));
+    await session.news();
+    expect(session.plan).toEqual({ x: 1, y: 2, action: "none", targetX: 0, targetY: 0 });
+  });
+
   it("forgets the plan being made when the turn plays out", async () => {
     const { session, answer } = sitting();
     await session.sit("water");

@@ -146,6 +146,10 @@ const askAgainAfter = 1;
 
 const same = (a: Tile, b: Tile) => a.x === b.x && a.y === b.y;
 
+function samePlan(a: SnowDraft, b: SnowDraft): boolean {
+  return same(a, b) && a.action === b.action && a.targetX === b.targetX && a.targetY === b.targetY;
+}
+
 export class SnowSession {
   screen: SnowScreen | undefined;
   message = "";
@@ -358,6 +362,9 @@ export class SnowSession {
       this.draft = undefined;
       this.carding = false;
     }
+    // The server's plan is the truth once it has one that differs (a teammate aimed at left, say).
+    const server = view.yourPlan;
+    if (server && this.draft && !samePlan(server, this.draft)) this.draft = undefined;
     if (view.state === "playing" && before !== undefined && (before.state !== "playing" || before.turns !== view.turns)) {
       this.turnSeen = { turns: view.turns, at: this.elapsed };
       this.cues.push(...turnCues(view.last, view.yourRole));

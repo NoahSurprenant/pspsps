@@ -733,7 +733,9 @@ public sealed class SummitSiege
             return;
         }
 
-        if (!ninja.Helping && ninja.AtNinja is { } role && Ninja(role) is { Standing: true } mate)
+        // The teammate may have moved: a heal reaches it only where it is now.
+        if (!ninja.Helping && ninja.AtNinja is { } role && Ninja(role) is { Standing: true } mate
+            && Distance(ninja.X, ninja.Y, mate.X, mate.Y) <= ninja.Stats.Range)
         {
             _steps.Add(new SummitStep(SummitStepKind.Throw, ninja.Role, -1, mate.X, mate.Y, 0));
             Fill(ninja);

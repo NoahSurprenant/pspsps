@@ -216,6 +216,17 @@ public sealed class SummitSiegeTests
         });
     }
 
+    /// <summary>The heal goes after the moves: a teammate that moved out of the snow ninja's reach isn't healed.</summary>
+    [Test]
+    public void AHeal_MissesATeammateThatMovedOutOfReach()
+    {
+        var game = Arena((3, 1), (3, 2), (3, 3), Brute(4, 2));
+        Turn(game, At(1));
+        Turn(game, At(2), (Bo, new SummitPlan(1, 2, SummitAction.None, 0, 0)), (Cy, new SummitPlan(3, 4, SummitAction.Target, 3, 2)));
+
+        Assert.That(game.LastTurn.Where(s => s.Kind == SummitStepKind.Heal), Is.Empty);
+    }
+
     /// <summary>The lobber goes where its ball takes in two ninjas side by side: 8 on the one it aims at, 4 on the other.</summary>
     [Test]
     public void ALobbersBall_BurstsOnTheTilesRoundWhereItLands()
