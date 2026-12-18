@@ -165,6 +165,14 @@ describe("at Snow Forts", () => {
     expect(session.laneLabel(2)).toBe("Leaf fort (E), you 0, them 10. Your cards: none. Theirs: Leaf 6, counts 10.");
   });
 
+  it("says how long the fort takes to rebuild after a game left, as the server counts it", async () => {
+    const { session, calls } = forts();
+    vi.mocked(calls.sit).mockRejectedValue(new Error("The fort is being rebuilt, please wait 13 s."));
+    await session.open();
+    await session.sit();
+    expect([session.status, session.onStartCard]).toEqual(["The fort is being rebuilt, please wait 13 s.", true]);
+  });
+
   it("tells a refusal, such as the seal on a cat that is no ninja", async () => {
     const { session, calls } = forts();
     vi.mocked(calls.sit).mockRejectedValue(new Error("Sealed. Only those who have beaten the Sensei pass."));

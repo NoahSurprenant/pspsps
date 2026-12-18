@@ -3,7 +3,7 @@ import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import { loadCatModel } from "./cat";
-import { clipFor, computerOutfit, FortsScene, laneX, terraceParts } from "./fortsScene";
+import { clipFor, computerOutfit, FortsScene, framing, halfWidth, laneX, terraceParts } from "./fortsScene";
 import { type FortsCalls, FortsSession } from "./fortsSession";
 import { setPropDesigns } from "./props";
 import { modelBytes } from "./testCatModel";
@@ -48,6 +48,16 @@ describe("the computer's cat", () => {
 });
 
 describe("the terrace", () => {
+  it("stands back on a short wide screen, so the banners and cats show between the buttons and the forts", () => {
+    expect(framing(0.46)).toEqual({ halfWidth, target: [0, 0.2, 0.5] });
+    expect(framing(1)).toEqual(framing(0.46));
+    for (const aspect of [568 / 320, 844 / 390]) {
+      const wide = framing(aspect);
+      expect(wide.halfWidth).toBeGreaterThan(halfWidth * 2);
+      expect(wide.target[1]).toBeLessThan(0);
+    }
+  });
+
   it("lays the three lanes a third of the width apart, as the board's columns are", () => {
     expect(laneX.map((x) => Math.round(x * 100) / 100)).toEqual([-5.33, 0, 5.33]);
   });

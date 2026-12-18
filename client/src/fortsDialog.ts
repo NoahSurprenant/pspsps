@@ -88,23 +88,33 @@ export function fortsPanel(
   };
   document.addEventListener("keydown", onKey);
 
-  let dealt = "";
+  // The hand's buttons stay as they are while its cards do (choosing one changes only what they say), so the focus stays on
+  // the card it was on; when a card leaves the hand, the focus goes to the card that took its place.
+  let dealt: number[] = [];
+  let cardButtons: HTMLButtonElement[] = [];
   const deal = () => {
     const view = session.view;
     const cards = session.inGame && !session.onStartCard ? view?.hand ?? [] : [];
-    const now = JSON.stringify([cards.map((c) => c.id), session.chosen, session.mayPlace]);
-    if (now === dealt) return;
-    dealt = now;
-    hand.replaceChildren(...cards.map((card, index) => {
-      const made = button(cardFace(card), () => {
+    const ids = cards.map((c) => c.id);
+    if (ids.join() !== dealt.join()) {
+      const focused = cardButtons.findIndex((made) => made === document.activeElement);
+      const refocus = keepFocus(dealt, focused >= 0 ? dealt[focused] : undefined, ids);
+      dealt = ids;
+      cardButtons = cards.map((card, index) => button(cardFace(card), () => {
         sounds.wake();
         session.choose(index);
-      });
-      made.disabled = !session.mayPlace;
+      }));
+      hand.replaceChildren(...cardButtons);
+      if (refocus !== undefined) cardButtons[refocus]?.focus();
+    }
+    cards.forEach((card, index) => {
+      const made = cardButtons[index];
+      if (!made) return;
+      // Not disabled while it can't be chosen (a reveal): a disabled button loses the focus.
+      made.setAttribute("aria-disabled", String(!session.mayPlace));
       made.setAttribute("aria-pressed", String(session.chosen === card.id));
       made.setAttribute("aria-label", `${index + 1}: ${cardName(card)}`);
-      return made;
-    }));
+    });
   };
 
   let drawn = "";
@@ -172,6 +182,17 @@ export function fortsPanel(
   });
   void session.open();
   return { element, session };
+}
+
+/**
+ * Where the focus goes when the hand changes from <before> to <now> while it was on the card <focused> (an ID): that card
+ * if still held, else the card now in its place (or the last); none when it wasn't on the hand or the hand is empty.
+ */
+export function keepFocus(before: readonly number[], focused: number | undefined, now: readonly number[]): number | undefined {
+  if (focused === undefined || now.length === 0) return undefined;
+  const still = now.indexOf(focused);
+  if (still >= 0) return still;
+  return Math.min(Math.max(0, before.indexOf(focused)), now.length - 1);
 }
 
 /** Who the player faces, and at which level. */

@@ -2204,10 +2204,6 @@ button.danger {
 /* Snow Forts: the three forts side by side over the terrace, each a third of the width as its lane is in the picture, above
    the line, the hand and the wins at the foot. */
 .forts-board {
-  position: absolute;
-  right: 0.4rem;
-  bottom: 11.2rem;
-  left: 0.4rem;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.35rem;
@@ -2347,6 +2343,10 @@ button.danger {
   font-size: 0.7rem;
 }
 
+.sheet .forts-card[aria-disabled="true"] {
+  opacity: 0.6;
+}
+
 /* The card chosen to place stands up out of the hand. */
 .sheet .forts-card[aria-pressed="true"] {
   transform: translateY(-0.5rem);
@@ -2373,15 +2373,8 @@ button.danger {
   opacity: 0.85;
 }
 
-/* A phone on its side: the forts lower and wider apart, the hand and the line beside each other below them. */
+/* A phone on its side: each fort's banner on one line. */
 @media (orientation: landscape) and (max-height: 32rem) {
-  .forts-board {
-    top: 3.2rem;
-    bottom: auto;
-    right: 0.75rem;
-    left: 0.75rem;
-  }
-
   .forts-banner {
     flex-direction: row;
     justify-content: center;
@@ -2420,8 +2413,7 @@ button.danger {
 }
 
 /* The forts across the whole width, over the line and the hand. */
-.forts-foot .forts-board {
-  position: static;
+.forts-board {
   width: min(calc(100vw - 0.8rem), 46rem);
 }
 
@@ -2434,4 +2426,44 @@ button.danger {
   align-items: center;
   min-width: 12rem;
   font-weight: 800;
+}
+
+/* The smallest phones on their side: everything at the foot closer set and smaller, so the forts clear the name and the
+   clock under the buttons. */
+@media (orientation: landscape) and (max-height: 22rem) {
+  .forts-foot {
+    gap: 0.2rem;
+  }
+
+  .forts-banner small {
+    display: none;
+  }
+
+  .sheet .forts-lane {
+    gap: 0.1rem;
+    padding: 0.1rem 0.3rem 0.2rem;
+  }
+
+  .forts-side {
+    min-height: 1.4rem;
+    padding: 0 0.2rem;
+  }
+
+  .sheet .forts-foot .paw-four-status {
+    padding: 0.15rem 0.8rem;
+    font-size: 0.85rem;
+  }
+
+  .sheet .forts-card {
+    min-height: 3.3rem;
+    padding: 0.1rem;
+  }
+
+  .sheet .forts-card small {
+    display: none;
+  }
+
+  .forts .dojo-belt {
+    font-size: 0.75rem;
+  }
 }

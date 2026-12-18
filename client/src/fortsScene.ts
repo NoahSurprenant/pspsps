@@ -19,6 +19,16 @@ import type { Part } from "./props";
 export const halfWidth = 8;
 const cameraBack = 13;
 
+/**
+ * How the camera frames the terrace on a picture <aspect> wide to its height: on a tall or square screen the lanes fill
+ * the width; on a short wide one (a phone on its side) it stands back, so the banners and the cats at the far end show
+ * between the buttons at the top and the forts over the lower half.
+ */
+export function framing(aspect: number): { halfWidth: number; target: [number, number, number] } {
+  if (aspect < 1.6) return { halfWidth, target: [0, 0.2, 0.5] };
+  return { halfWidth: halfWidth * 2.2, target: [0, -3.6, 0.5] };
+}
+
 /** The middle of each lane across, left to right: a third of the width each, as the board's columns are. */
 export const laneX: readonly number[] = [-halfWidth * (2 / 3), 0, halfWidth * (2 / 3)];
 
@@ -88,10 +98,21 @@ export class FortsScene {
   ) {
     scene.clearColor = Color4.FromHexString("#cfe3f3ff");
     this.camera = new FreeCamera("forts", new Vector3(0, 6.5, -cameraBack), scene);
-    this.camera.setTarget(new Vector3(0, 0.2, 0.5));
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
-    this.camera.fov = 2 * Math.atan(halfWidth / cameraBack);
+    this.frame();
     buildSet(scene, "frost-terrace", terraceParts());
+  }
+
+  private framed = "";
+
+  /** Frames the terrace for the picture's shape, again whenever it changes. */
+  frame(): void {
+    const { halfWidth: across, target } = framing(this.scene.getEngine().getAspectRatio(this.camera));
+    const now = `${across} ${target.join(" ")}`;
+    if (now === this.framed) return;
+    this.framed = now;
+    this.camera.setTarget(new Vector3(...target));
+    this.camera.fov = 2 * Math.atan(across / cameraBack);
   }
 
   catAnimation(who: "me" | "them"): CatAnimation | undefined {
@@ -99,6 +120,7 @@ export class FortsScene {
   }
 
   update(session: FortsSession): void {
+    this.frame();
     const view = session.view;
     const playing = session.inGame;
     this.seat("me", playing ? this.me : undefined, () => this.outfitOf(this.me));
