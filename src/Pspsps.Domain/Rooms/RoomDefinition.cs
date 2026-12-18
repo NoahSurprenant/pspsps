@@ -135,6 +135,9 @@ public sealed record RoomDefinition(
     /// <summary>Whether the Dojo's gate to its card duels stands here (a <see cref="PropKinds.DojoNewGate"/> among the props).</summary>
     public bool HasDuelGate => Props.Any(p => p.Kind == PropKinds.DojoNewGate);
 
+    /// <summary>Whether the Snow Forts table stands here (a <see cref="PropKinds.SnowFortsTable"/> among the props).</summary>
+    public bool HasSnowFortsTable => Props.Any(p => p.Kind == PropKinds.SnowFortsTable);
+
     /// <summary>Whether a speedboat to ride behind is moored here (a <see cref="PropKinds.Dock2Speedboat"/> among the props).</summary>
     public bool HasSpeedboat => Props.Any(p => p.Kind == PropKinds.Dock2Speedboat);
 

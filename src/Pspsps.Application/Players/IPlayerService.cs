@@ -29,6 +29,15 @@ public interface IPlayerService
     /// <summary>Counts a duel the player won; <paramref name="overSensei"/> makes them a ninja. Their record after.</summary>
     Task<DojoRecord> WinDuelAsync(Guid playerId, bool overSensei, CancellationToken cancellationToken);
 
+    /// <summary>The player's games won at Snow Forts, whether they are a ninja (only ninjas play), and their coins.</summary>
+    Task<SnowFortsRecord> SnowFortsRecordAsync(Guid playerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Counts a game of Snow Forts that ended: a win if <paramref name="won"/>, and the <paramref name="coins"/> it paid
+    /// (none, or more), together. The record after.
+    /// </summary>
+    Task<SnowFortsRecord> FinishSnowFortsAsync(Guid playerId, bool won, int coins, CancellationToken cancellationToken);
+
     /// <summary>Pays the player <paramref name="coins"/> (a catch, a game's prize); the player as saved after.</summary>
     Task<PlayerProfile> EarnCoinsAsync(Guid playerId, int coins, CancellationToken cancellationToken);
 

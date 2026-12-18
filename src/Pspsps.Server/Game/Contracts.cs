@@ -437,6 +437,100 @@ public sealed record DuelAnswer([property: Id(0)] DuelView View, [property: Id(1
 /// <summary>The Dojo as the browser draws it: the duel, the player's wins and belts, and whether the Sensei will duel them.</summary>
 public sealed record DojoScreen(DuelView View, int Wins, bool IsNinja, string? Belt, string? NextBelt, int NextAt, bool SenseiOpen);
 
+/// <summary>A card in a fort lane as a player sees it: the card, what it counts there, and whether the clock placed it (it counts nothing).</summary>
+[GenerateSerializer, Immutable]
+public sealed record FortCardView([property: Id(0)] CardView Card, [property: Id(1)] int Worth, [property: Id(2)] bool Late)
+{
+    public static FortCardView From(Domain.Dojo.FortCard placed) =>
+        new(CardView.From(placed.Card), Domain.Dojo.SnowForts.Worth(placed.Card, placed.Lane, placed.Late), placed.Late);
+}
+
+/// <summary>
+/// A fort lane as one player sees it: its banner, the cards revealed there on each side, each side's strength, and who
+/// holds it as it stands (1 this player, -1 the other, 0 neither).
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record FortLaneView(
+    [property: Id(0)] string Banner,
+    [property: Id(1)] IReadOnlyList<FortCardView> Mine,
+    [property: Id(2)] IReadOnlyList<FortCardView> Theirs,
+    [property: Id(3)] int Strength,
+    [property: Id(4)] int TheirStrength,
+    [property: Id(5)] int Holding);
+
+/// <summary>The round last revealed as one player sees it: each card, and the lane (0 to 2) it went to.</summary>
+[GenerateSerializer, Immutable]
+public sealed record FortsRoundView(
+    [property: Id(0)] int Number, [property: Id(1)] FortCardView Mine, [property: Id(2)] int MineLane, [property: Id(3)] FortCardView Theirs,
+    [property: Id(4)] int TheirLane);
+
+/// <summary>
+/// A game of Snow Forts as one player may see it ("none", "playing" or "over"): their hand, the lanes, the card they
+/// placed this round and where (never the other's: only whether they have), the last round revealed, and once over the
+/// result (1 won, -1 lost, 0 a draw), whether it was a forfeit, and the coins it paid.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record FortsView(
+    [property: Id(0)] string State,
+    [property: Id(1)] string? OpponentName,
+    [property: Id(2)] IReadOnlyList<CardView> Hand,
+    [property: Id(3)] IReadOnlyList<FortLaneView> Lanes,
+    [property: Id(4)] CardView? Placed,
+    [property: Id(5)] int PlacedLane,
+    [property: Id(6)] bool TheyPlaced,
+    [property: Id(7)] int Round,
+    [property: Id(8)] int SecondsLeft,
+    [property: Id(9)] FortsRoundView? Last,
+    [property: Id(10)] int Result,
+    [property: Id(11)] bool Forfeited,
+    [property: Id(12)] int Level,
+    [property: Id(13)] int Coins,
+    [property: Id(14)] int Version)
+{
+    public static FortsView From(Domain.Dojo.SnowForts? game, Guid playerId, DateTimeOffset now, int coins)
+    {
+        var me = game?.Player(playerId);
+        if (game is null || me is null || !game.Started)
+        {
+            return new FortsView("none", null, [], [], null, -1, false, 0, 0, null, 0, false, game?.Level ?? 0, 0, game?.Version ?? 0);
+        }
+
+        var them = game.Opponent(playerId);
+        var lanes = Enumerable.Range(0, Domain.Dojo.SnowForts.Lanes).Select(lane => new FortLaneView(
+            CardView.Word(Domain.Dojo.SnowForts.Banners[lane]), [.. me.In(lane).Select(FortCardView.From)],
+            [.. them.In(lane).Select(FortCardView.From)], me.Strength(lane), them.Strength(lane),
+            me.Strength(lane).CompareTo(them.Strength(lane)))).ToList();
+        FortsRoundView? last = null;
+        if (game.LastRound is { } round)
+        {
+            var (mine, theirs) = game.Players[0].Id == playerId ? (round.First, round.Second) : (round.Second, round.First);
+            last = new FortsRoundView(round.Number, FortCardView.From(mine), mine.Lane, FortCardView.From(theirs), theirs.Lane);
+        }
+
+        var result = game.OutcomeFor(playerId) switch
+        {
+            Domain.Dojo.FortsOutcome.Won => 1,
+            Domain.Dojo.FortsOutcome.Lost => -1,
+            _ => 0,
+        };
+        return new FortsView(
+            game.Over ? "over" : "playing", them.Name, [.. me.Hand.Select(CardView.From)], lanes,
+            me.Choice is { } placed ? CardView.From(placed.Card) : null, me.Choice?.Lane ?? -1, them.Choice is not null, game.Round,
+            game.Over ? 0 : Math.Max(0, (int)Math.Ceiling((game.Deadline - now).TotalSeconds)), last, result, game.Forfeited, game.Level,
+            game.Over ? coins : 0, game.Version);
+    }
+}
+
+/// <summary>A game of Snow Forts's answer to its player: what they see, and once it ends (handed out once) its coins and whether it was won.</summary>
+[GenerateSerializer, Immutable]
+public sealed record FortsAnswer([property: Id(0)] FortsView View, [property: Id(1)] int Coins, [property: Id(2)] bool Won, [property: Id(3)] bool Ended);
+
+/// <summary>
+/// Snow Forts as the browser draws it: the game, the player's wins there, the computer's level they earn, the wins that
+/// bring the next (none at the last), and the player's coins.
+/// </summary>
+public sealed record SnowFortsScreen(FortsView View, int Wins, int Level, int? NextLevelAt, int TotalCoins);
+
 /// <summary>A coin payment a finished game of Paw Four owes.</summary>
 [GenerateSerializer, Immutable]
 public sealed record PawFourPayView([property: Id(0)] Guid PlayerId, [property: Id(1)] int Coins);

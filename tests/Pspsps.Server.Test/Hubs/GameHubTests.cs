@@ -713,6 +713,109 @@ public sealed class GameHubTests
         return new FixedRoomLibrary(RoomBook.Create(layouts, []));
     }
 
+    /// <summary>The starting rooms with the Snow Forts table standing in Town Square, in place of its last prop.</summary>
+    private static FixedRoomLibrary FortsInTheSquare()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with { Props = [.. square.Props.SkipLast(1), square.Props[^1] with { Kind = PropKinds.SnowFortsTable }] };
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    private static readonly FortsView NoForts = new("none", null, [], [], null, -1, false, 0, 0, null, 0, false, 0, 0, 0);
+
+    private ISnowFortsGrain FortsOf(SnowFortsRecord record)
+    {
+        _players.SnowFortsRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(record);
+        var forts = Substitute.For<ISnowFortsGrain>();
+        _grains.GetGrain<ISnowFortsGrain>($"solo:{Tom.Id}", null).Returns(forts);
+        return forts;
+    }
+
+    [Test]
+    public async Task SitAtSnowForts_AsACatThatIsNoNinja_IsRefused_AndNoGameStarts()
+    {
+        var forts = FortsOf(new SnowFortsRecord(0, IsNinja: false, 0));
+        var hub = Hub(FortsInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtSnowForts());
+
+        Assert.That(refused!.Message, Is.EqualTo(DoorGates.SealedMessage));
+        await forts.DidNotReceiveWithAnyArgs().Sit(default, default!, default, default);
+    }
+
+    [Test]
+    public async Task SitAtSnowForts_AwayFromItsTable_IsRefused()
+    {
+        var forts = FortsOf(new SnowFortsRecord(0, IsNinja: true, 0));
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtSnowForts());
+
+        Assert.That(refused!.Message, Does.Contain("Frost Pavilion"));
+        await forts.DidNotReceiveWithAnyArgs().Sit(default, default!, default, default);
+    }
+
+    [Test]
+    public async Task SitAtSnowForts_AsANinja_PlaysTheComputerAtTheLevelItsWinsEarn()
+    {
+        TomIsANinja();
+        var forts = FortsOf(new SnowFortsRecord(12, IsNinja: true, 300));
+        forts.Sit(Tom.Id, "Tom", 12, true).Returns(new FortsAnswer(NoForts, 0, false, false));
+        var hub = Hub(FortsInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.SitAtSnowForts();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(screen.Wins, Is.EqualTo(12));
+            Assert.That(screen.Level, Is.EqualTo(2));
+            Assert.That(screen.NextLevelAt, Is.EqualTo(25));
+            Assert.That(screen.TotalCoins, Is.EqualTo(300));
+        });
+        await forts.Received(1).Sit(Tom.Id, "Tom", 12, true);
+    }
+
+    [Test]
+    public async Task AGameOfSnowFortsThatEnds_CountsItsWinWithItsCoins_WithATokenTheTabClosingCannotCancel()
+    {
+        var forts = FortsOf(new SnowFortsRecord(3, IsNinja: true, 100));
+        forts.Place(Tom.Id, 4, 2).Returns(new FortsAnswer(NoForts, 45, true, true));
+        _players.FinishSnowFortsAsync(Tom.Id, true, 45, CancellationToken.None).Returns(new SnowFortsRecord(4, true, 145));
+        var hub = Hub(FortsInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.PlaceSnowFort(4, 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(screen.Wins, Is.EqualTo(4));
+            Assert.That(screen.TotalCoins, Is.EqualTo(145));
+        });
+        await _players.Received(1).FinishSnowFortsAsync(Tom.Id, true, 45, CancellationToken.None);
+    }
+
+    [Test]
+    public async Task LeavingSnowForts_IsAForfeit_ThatCountsNothing()
+    {
+        TomIsANinja();
+        var forts = FortsOf(new SnowFortsRecord(3, IsNinja: true, 100));
+        forts.Sit(Tom.Id, "Tom", 3, true).Returns(new FortsAnswer(NoForts, 0, false, false));
+        forts.Leave(Tom.Id).Returns(new FortsAnswer(NoForts, 0, false, true));
+        var hub = Hub(FortsInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtSnowForts();
+
+        await hub.LeaveSnowForts();
+        await hub.LeaveSnowForts();
+
+        await forts.Received(1).Leave(Tom.Id);
+        await _players.DidNotReceiveWithAnyArgs().FinishSnowFortsAsync(default, default, default, default);
+    }
+
     private void TomIsANinja() => _players.FindAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(Tom with { IsNinja = true });
 
     [Test]

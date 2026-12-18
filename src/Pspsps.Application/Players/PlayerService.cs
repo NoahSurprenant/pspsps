@@ -156,6 +156,24 @@ internal sealed class PlayerService(
         return await DojoRecordAsync(playerId, cancellationToken);
     }
 
+    public async Task<SnowFortsRecord> SnowFortsRecordAsync(Guid playerId, CancellationToken cancellationToken) =>
+        await db.Players.Where(p => p.Id == playerId).Select(p => new SnowFortsRecord(p.SnowFortWins, p.IsNinja, p.Coins))
+            .FirstOrDefaultAsync(cancellationToken)
+        ?? throw new DomainException("Your cat wasn't found. Sign in again.");
+
+    // One statement, as an earning is: the win and its coins count together, and two games ended at once both count.
+    public async Task<SnowFortsRecord> FinishSnowFortsAsync(Guid playerId, bool won, int coins, CancellationToken cancellationToken)
+    {
+        var win = won ? 1 : 0;
+        var earning = coins == 0 ? 0 : Player.Earning(coins);
+        await db.Players
+            .Where(p => p.Id == playerId)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(p => p.SnowFortWins, p => p.SnowFortWins + win).SetProperty(p => p.Coins, p => p.Coins + earning),
+                cancellationToken);
+        return await SnowFortsRecordAsync(playerId, cancellationToken);
+    }
+
     // One statement adds the earning (coins = coins + n): two earnings at once (a tab replaced while its reel is paid, a
     // new tab on another pod) both count, and other saves of the player (a link, a rename) aren't refused because of it.
     public async Task<PlayerProfile> EarnCoinsAsync(Guid playerId, int coins, CancellationToken cancellationToken)

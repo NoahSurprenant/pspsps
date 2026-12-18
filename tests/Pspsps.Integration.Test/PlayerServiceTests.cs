@@ -318,6 +318,25 @@ public sealed class PlayerServiceTests
     }
 
     [Test]
+    public async Task FinishSnowForts_CountsTheWinWithItsCoins_AndTwoGamesEndedAtOnceBothCount()
+    {
+        // Another tab's game ends just before this one's is counted.
+        var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
+        await using var db = RacingContext(async ct =>
+            await Game.Get<IPlayerService>().FinishSnowFortsAsync(guest.Id, won: true, 45, ct));
+
+        var record = await new PlayerService(db, TimeProvider.System, Random.Shared, Game.Get<IAdmins>(), Game.Get<IChatFilterProvider>())
+            .FinishSnowFortsAsync(guest.Id, won: false, 10, CancellationToken.None);
+        var forfeit = await Game.Get<IPlayerService>().FinishSnowFortsAsync(guest.Id, won: false, 0, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(record, Is.EqualTo(new SnowFortsRecord(1, false, 55)));
+            Assert.That(forfeit, Is.EqualTo(record), "a game that paid nothing and wasn't won changes nothing");
+        });
+    }
+
+    [Test]
     public async Task LinkLogin_AndAPaymentAtTheSameMoment_BothSucceed()
     {
         // A catch is paid while the guest saves their cat: the link mustn't fail, nor undo the coins.

@@ -836,6 +836,94 @@ public sealed partial class GameHub(
             Domain.Dojo.Belt.MayChallengeSensei(record.Wins, record.IsNinja));
     }
 
+    // Whether this tab sat down to Snow Forts, remembered so a closed tab leaves its game.
+    private const string FortsItem = "snow-forts";
+
+    private const string FortsElsewhere = "Snow Forts is played in the Frost Pavilion.";
+
+    /// <summary>The player's wins at Snow Forts and the computer's level, and no game yet.</summary>
+    public async Task<SnowFortsScreen> OpenSnowForts()
+    {
+        await EnsureInRoomWith(room => room.HasSnowFortsTable, FortsElsewhere);
+        return FortsScreen(FortsView.From(null, PlayerId, DateTimeOffset.UnixEpoch, 0), await players.SnowFortsRecordAsync(PlayerId, Context.ConnectionAborted));
+    }
+
+    /// <summary>
+    /// Sits down to a game of Snow Forts against the computer, at the level the player's wins there earn; only ninjas
+    /// play, as only they pass into the Frost Pavilion.
+    /// </summary>
+    public async Task<SnowFortsScreen> SitAtSnowForts()
+    {
+        await EnsureInRoomWith(room => room.HasSnowFortsTable, FortsElsewhere);
+        var record = await players.SnowFortsRecordAsync(PlayerId, Context.ConnectionAborted);
+        if (!record.IsNinja)
+        {
+            throw new HubException(DoorGates.SealedMessage);
+        }
+
+        var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
+            ?? throw new HubException("Your cat wasn't found. Sign in again.");
+        Context.Items[FortsItem] = true;
+        return await AtForts(g => g.Sit(PlayerId, player.DisplayName, record.Wins, record.IsNinja));
+    }
+
+    /// <summary>The game this player has, the clock placing for anyone out of time.</summary>
+    public async Task<SnowFortsScreen> LookAtSnowForts() => await AtForts(g => g.Look(PlayerId));
+
+    /// <summary>Places a card from the hand in a fort lane (0 fire, 1 water, 2 leaf), in secret until the round is revealed.</summary>
+    public async Task<SnowFortsScreen> PlaceSnowFort(int cardId, int lane)
+    {
+        await EnsureCurrentTab();
+        return await AtForts(g => g.Place(PlayerId, cardId, lane));
+    }
+
+    /// <summary>Leaves the game this tab sat down to, if any: one going is a forfeit, paid nothing.</summary>
+    public async Task LeaveSnowForts()
+    {
+        if (Context.Items.Remove(FortsItem))
+        {
+            await AtForts(g => g.Leave(PlayerId));
+        }
+    }
+
+    // A game that ended is counted once: its win and its coins, together (FortsPay; a forfeit pays nothing).
+    private async Task<SnowFortsScreen> AtForts(Func<ISnowFortsGrain, Task<FortsAnswer>> act)
+    {
+        FortsAnswer answer;
+        try
+        {
+            answer = await act(grains.GetGrain<ISnowFortsGrain>($"solo:{PlayerId}"));
+        }
+        catch (GameRuleException e)
+        {
+            throw new HubException(e.Message);
+        }
+
+        SnowFortsRecord record;
+        if (answer.Ended && (answer.Won || answer.Coins > 0))
+        {
+            try
+            {
+                // Not the connection's token: a tab that closes right after a game must not cancel the payment.
+                record = await players.FinishSnowFortsAsync(PlayerId, answer.Won, answer.Coins, CancellationToken.None);
+            }
+            catch (Exception e)
+            {
+                LogRideNotPaid(logger, e, PlayerId, answer.Coins);
+                throw new HubException("Your coins couldn't be saved.");
+            }
+        }
+        else
+        {
+            record = await players.SnowFortsRecordAsync(PlayerId, CancellationToken.None);
+        }
+
+        return FortsScreen(answer.View, record);
+    }
+
+    private static SnowFortsScreen FortsScreen(FortsView view, SnowFortsRecord record) =>
+        new(view, record.Wins, Domain.Dojo.SnowForts.LevelFor(record.Wins), Domain.Dojo.SnowForts.NextLevelAt(record.Wins), record.Coins);
+
     // The table this tab sat at, remembered so a closed tab gets up from it.
     private const string TableItem = "paw-four-table";
 
@@ -888,6 +976,7 @@ public sealed partial class GameHub(
         {
             await GetUp();
             await LeaveDuel();
+            await LeaveSnowForts();
         }
         catch (Exception e)
         {

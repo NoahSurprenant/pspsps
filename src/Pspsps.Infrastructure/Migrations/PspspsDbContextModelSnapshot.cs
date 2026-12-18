@@ -384,6 +384,10 @@ namespace Pspsps.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("renamed_at");
 
+                    b.Property<int>("SnowFortWins")
+                        .HasColumnType("integer")
+                        .HasColumnName("snow_fort_wins");
+
                     b.HasKey("Id")
                         .HasName("pk_players");
 

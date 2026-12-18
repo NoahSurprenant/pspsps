@@ -16,6 +16,11 @@ grain IDojoDuelGrain 1: Task<DuelAnswer> Look(Guid playerId)
 grain IDojoDuelGrain 1: Task<DuelAnswer> Play(Guid playerId, Int32 cardId)
 grain IDojoDuelGrain 1: Task<DuelAnswer> Sit(Guid playerId, String name, String kind, Boolean blackBelt)
 
+grain ISnowFortsGrain 1: Task<FortsAnswer> Leave(Guid playerId)
+grain ISnowFortsGrain 1: Task<FortsAnswer> Look(Guid playerId)
+grain ISnowFortsGrain 1: Task<FortsAnswer> Place(Guid playerId, Int32 cardId, Int32 lane)
+grain ISnowFortsGrain 1: Task<FortsAnswer> Sit(Guid playerId, String name, Int32 wins, Boolean ninja)
+
 grain ITubeRideGrain 1: Task Start()
 grain ITubeRideGrain 1: Task<Int32> Finish(Int32 score)
 
@@ -348,6 +353,39 @@ type DuelView 15: Boolean Changed
 type DuelView 16: Int32 Version
 type DuelView 17: Int32 Bonus
 type DuelView 18: Int32 TheirBonus
+type FortCardView 0: CardView Card
+type FortCardView 1: Int32 Worth
+type FortCardView 2: Boolean Late
+type FortLaneView 0: String Banner
+type FortLaneView 1: IReadOnlyList<FortCardView> Mine
+type FortLaneView 2: IReadOnlyList<FortCardView> Theirs
+type FortLaneView 3: Int32 Strength
+type FortLaneView 4: Int32 TheirStrength
+type FortLaneView 5: Int32 Holding
+type FortsAnswer 0: FortsView View
+type FortsAnswer 1: Int32 Coins
+type FortsAnswer 2: Boolean Won
+type FortsAnswer 3: Boolean Ended
+type FortsRoundView 0: Int32 Number
+type FortsRoundView 1: FortCardView Mine
+type FortsRoundView 2: Int32 MineLane
+type FortsRoundView 3: FortCardView Theirs
+type FortsRoundView 4: Int32 TheirLane
+type FortsView 0: String State
+type FortsView 1: String OpponentName
+type FortsView 2: IReadOnlyList<CardView> Hand
+type FortsView 3: IReadOnlyList<FortLaneView> Lanes
+type FortsView 4: CardView Placed
+type FortsView 5: Int32 PlacedLane
+type FortsView 6: Boolean TheyPlaced
+type FortsView 7: Int32 Round
+type FortsView 8: Int32 SecondsLeft
+type FortsView 9: FortsRoundView Last
+type FortsView 10: Int32 Result
+type FortsView 11: Boolean Forfeited
+type FortsView 12: Int32 Level
+type FortsView 13: Int32 Coins
+type FortsView 14: Int32 Version
 type RoundView 0: Int32 Number
 type RoundView 1: CardView Mine
 type RoundView 2: String MineElement
