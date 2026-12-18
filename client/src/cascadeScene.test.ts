@@ -114,8 +114,9 @@ describe("the river of Cascade Run", () => {
     picture.update(session);
     const engine = picture.camera.getEngine();
     const viewport = picture.camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight());
+    const transform = picture.camera.getViewMatrix(true).multiply(picture.camera.getProjectionMatrix(true));
     const at = (row: number, column: number) =>
-      Vector3.Project(new Vector3(columnX(column), 0.34, rowZ(row, picture.scroll)), Matrix.Identity(), picture.camera.getTransformationMatrix(), viewport);
+      Vector3.Project(new Vector3(columnX(column), 0.34, rowZ(row, picture.scroll)), Matrix.Identity(), transform, viewport);
 
     const stone = at(3, 5);
     const between = at(3.5, 5.5);
