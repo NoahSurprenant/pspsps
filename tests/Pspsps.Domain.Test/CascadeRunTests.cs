@@ -267,6 +267,23 @@ public sealed class CascadeRunTests
     }
 
     [Test]
+    public void AMoveMadeWithinTheFallsGrace_SavesACatOnTheBackRow()
+    {
+        var game = Seated(2, (row, column) => row == 1 ? CascadeStone.Clear : Small(Element.Snow));
+        var late = Then + CascadeRun.FirstFallAfter + CascadeRun.Grace - TimeSpan.FromMilliseconds(1);
+
+        game.Move(Ann, 1, 2, late);
+        game.Flow(late + TimeSpan.FromMilliseconds(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(game.Back, Is.EqualTo(1), "the row fell");
+            Assert.That(game.Cats[0].Swept, Is.False, "Ann stepped off it in time");
+            Assert.That(game.Cats[1].Swept, Is.True);
+        });
+    }
+
+    [Test]
     public void ACatCantMoveOntoAFallenRow()
     {
         var game = Seated(3, (row, column) => row <= 2 && column <= 2 ? CascadeStone.Clear : Small(Element.Snow));
@@ -441,6 +458,68 @@ public sealed class CascadeRunTests
             Assert.That(game.Winner is null || game.Cats.Any(c => c.Id == game.Winner && !c.Out), Is.True, "the winner is in");
             Assert.That(game.Cats.Select(c => c.Row), Has.All.InRange(0, CascadeRun.GongRow));
         });
+    }
+
+    /// <summary>
+    /// Seeded races where each cat plays as well as it simply can, every half second: it steps forward onto a clear stone if it
+    /// can, else throws the first card that clears a stone ahead of it. The gong is reachable: every race is won there, by a cat
+    /// still in, after a minute, before the waterfall sweeps the course.
+    /// </summary>
+    [Test]
+    public void SeededRaces_PlayedWell_AreWonAtTheGong([Range(1, 30)] int seed)
+    {
+        var seats = CascadeRun.MinSeats + (seed % 3);
+        var game = new CascadeRun(seats, new Random(seed).Next);
+        foreach (var cat in Everyone.Take(seats))
+        {
+            game.Join(cat, "Cat", Then);
+        }
+
+        var now = Then;
+        while (game.State == CascadeRunState.Playing && now < Then + TimeSpan.FromMinutes(3))
+        {
+            now += TimeSpan.FromSeconds(0.5);
+            game.Flow(now);
+            foreach (var cat in game.Cats.Where(c => !c.Out).ToList())
+            {
+                Clever(game, cat, now);
+            }
+        }
+
+        var winner = game.Cats.SingleOrDefault(c => c.Id == game.Winner);
+        Assert.Multiple(() =>
+        {
+            Assert.That(winner?.Row, Is.EqualTo(CascadeRun.GongRow), "won at the gong");
+            Assert.That(winner?.Out, Is.False);
+            Assert.That(game.Counts, Is.True, "after a minute");
+        });
+    }
+
+    private static void Clever(CascadeRun game, CascadeCat cat, DateTimeOffset now)
+    {
+        if (game.State != CascadeRunState.Playing)
+        {
+            return;
+        }
+
+        var ahead = game.Around(cat.Row, cat.Column).Where(s => s.Row > cat.Row).ToList();
+        var free = ahead.Where(s => game.StoneAt(s.Row, s.Column)!.IsClear && !game.Cats.Any(c => !c.Out && c.Row == s.Row && c.Column == s.Column)).ToList();
+        if (free.Count > 0)
+        {
+            game.Move(cat.Id, free[0].Row, free[0].Column, now);
+            return;
+        }
+
+        foreach (var (card, _, _) in game.StreamOf(cat.Id, now))
+        {
+            var target = ahead.FirstOrDefault(s => game.StoneAt(s.Row, s.Column) is { IsClear: false } stone
+                && DuelCard.BeatenBy(card.Element) == stone.Element && card.Value >= CascadeRun.Needs(stone.Size));
+            if (card.Power || ahead.Contains(target))
+            {
+                game.Throw(cat.Id, card.Id, target.Row, target.Column, now);
+                return;
+            }
+        }
     }
 
     private static void Step(CascadeRun game, CascadeCat cat, DateTimeOffset now, Random random)

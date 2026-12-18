@@ -13,13 +13,18 @@ internal sealed class CascadeTable(int table, TimeProvider time, Func<int, Casca
     private CascadeRun? _game;
     private bool _counted;
 
+    /// <summary>A win the race ended in, set aside to be handed out with the call that saw it end.</summary>
+    private Guid? _owed;
+
     /// <summary>Which of its room's tables a grain key ("{room}#water{n}") is.</summary>
     public static int NumberOf(string key) =>
         int.Parse(key[(key.LastIndexOf("#water", StringComparison.Ordinal) + 6)..], CultureInfo.InvariantCulture);
 
     public WaterAnswer Sit(Guid playerId, string name, int seats) => Act(playerId, now =>
     {
+        // The waterfall may end the race now, unseen till this call: its win is set aside before a new race replaces it.
         _game?.Flow(now);
+        Settle();
         if (_game is null || _game.State == CascadeRunState.Over || _game.Seats != seats)
         {
             _game = newRace(seats);
@@ -43,15 +48,19 @@ internal sealed class CascadeTable(int table, TimeProvider time, Func<int, Casca
     {
         var now = time.GetUtcNow();
         act(now);
+        Settle();
+        var won = _owed;
+        _owed = null;
+        return new WaterAnswer(WaterView.From(table, _game, playerId, now), won);
+    }
 
-        // A win is handed out to be counted once, whichever call saw the race end; a race won within a minute isn't (CascadeRun.Counts).
-        Guid? won = null;
+    // A win is handed out to be counted once, whichever call saw the race end; a race won within a minute isn't (CascadeRun.Counts).
+    private void Settle()
+    {
         if (_game is { State: CascadeRunState.Over } over && !_counted)
         {
             _counted = true;
-            won = over.Counts ? over.Winner : null;
+            _owed = over.Counts ? over.Winner : null;
         }
-
-        return new WaterAnswer(WaterView.From(table, _game, playerId, now), won);
     }
 }

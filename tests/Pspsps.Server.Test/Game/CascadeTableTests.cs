@@ -132,6 +132,55 @@ public sealed class CascadeTableTests
         });
     }
 
+    /// <summary>
+    /// Bo stops at row 8 and is swept off at the fall after a minute; nobody looks, so the first call after it is a new cat
+    /// sitting down. The race it ends is still Ann's win to count, handed out with that call, before the new race replaces it.
+    /// </summary>
+    [Test]
+    public void ARaceThatEndedUnseen_StillHandsOutItsWin_WhenANewCatSitsDown()
+    {
+        var table = new CascadeTable(0, _clock, seats => new CascadeRun(seats, new Random(1).Next, (_, _) => CascadeStone.Clear));
+        var start = _clock.GetUtcNow();
+        table.Sit(Ann, "Ann", 2);
+        var front = table.Sit(Bo, "Bo", 2).View.Front;
+        var (ann, bo) = (0, 0);
+        while (_clock.GetUtcNow() - start < TimeSpan.FromSeconds(62))
+        {
+            for (; ann < front; ann++)
+            {
+                table.Move(Ann, ann + 1, 2);
+            }
+
+            for (; bo < Math.Min(front, 8); bo++)
+            {
+                table.Move(Bo, bo + 1, 4);
+            }
+
+            _clock.Advance(TimeSpan.FromSeconds(1));
+            front = table.Look(Ann).View.Front;
+        }
+
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        var cy = table.Sit(Cy, "Cy", 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cy.WonBy, Is.EqualTo(Ann), "the unseen race's win");
+            Assert.That(cy.View.State, Is.EqualTo("waiting"), "and a new race for Cy");
+            Assert.That(table.Look(Cy).WonBy, Is.Null, "handed out once");
+        });
+    }
+
+    [Test]
+    public void APowerCard_IsSentWithNoElement()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(WaterCardView.From(new CascadeCard(3, Element.Water, 0, Power: true)), Is.EqualTo(new WaterCardView(3, "", 0, true)));
+            Assert.That(WaterCardView.From(new CascadeCard(4, Element.Snow, 7, Power: false)), Is.EqualTo(new WaterCardView(4, "snow", 7, false)));
+        });
+    }
+
     [Test]
     public void AfterARaceIsOver_SittingDownStartsANewOne()
     {
