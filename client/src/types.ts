@@ -439,9 +439,12 @@ export interface RoundView {
   theirsLate: boolean;
 }
 
+/** How a table's game stands: none yet, waiting for its seats to fill, being played, or over. */
+export type TableState = "none" | "waiting" | "playing" | "over";
+
 /** A duel as this player may see it: their own hand only. */
 export interface DuelView {
-  state: "none" | "waiting" | "playing" | "over";
+  state: TableState;
   kind: "mat" | "practice" | "sensei";
   opponentId: string | null;
   opponentName: string | null;
@@ -495,7 +498,7 @@ export interface FireBattleView {
 export interface FireView {
   table: number;
   seats: number;
-  state: "none" | "waiting" | "playing" | "over";
+  state: TableState;
   phase: "" | "move" | "battle";
   cats: FireCatView[];
   turn: number;
@@ -514,6 +517,67 @@ export interface FireView {
   version: number;
   /** The ring, a letter a stone: q quiet, f fire, w water, s snow. */
   stones: string;
+}
+
+/** A cat in a race of Cascade Run (Contracts.cs, WaterCatView): its stone, and whether it is out, and swept off. */
+export interface WaterCatView {
+  playerId: string;
+  name: string;
+  row: number;
+  column: number;
+  out: boolean;
+  swept: boolean;
+}
+
+/** A card of Cascade Run: an element and a number, or a power card (no element). */
+export interface WaterCardView {
+  id: number;
+  element: "" | CardView["element"];
+  value: number;
+  power: boolean;
+}
+
+/** A card of the player's stream: milliseconds until it floats in (0 once it has), and until it is gone. */
+export interface WaterFloatView {
+  card: WaterCardView;
+  msIn: number;
+  msLeft: number;
+}
+
+/** The last card thrown: by which seat, at which stone, and what it did. */
+export interface WaterThrowView {
+  number: number;
+  seat: number;
+  card: WaterCardView;
+  row: number;
+  column: number;
+  outcome: "cleared" | "grew" | "tooSmall" | "washed" | "power";
+}
+
+/** A table of Cascade Run as this player may see it (Contracts.cs, WaterView): their own stream only. */
+export interface WaterView {
+  table: number;
+  seats: number;
+  state: TableState;
+  cats: WaterCatView[];
+  /** The rows in sight, from the back one (the next to fall) to the front: two letters a stone, f/w/s or - then the size 0 to 3. */
+  back: number;
+  front: number;
+  rows: string[];
+  msToFall: number;
+  /** This player's seat, -1 watching. */
+  yourSeat: number;
+  stream: WaterFloatView[];
+  last: WaterThrowView | null;
+  winnerId: string | null;
+  version: number;
+}
+
+/** The water dojo's table: the race, and this player's wins at it. */
+export interface WaterScreen {
+  view: WaterView;
+  wins: number;
+  isNinja: boolean;
 }
 
 /** The fire dojo's table: the game, and this player's wins at it. */

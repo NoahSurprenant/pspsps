@@ -2266,6 +2266,160 @@ button.danger {
   margin: 0.2rem 0 0;
 }
 
+/* Cascade Run: the stream of cards floating past along the bottom, and the pad of the eight stones round the cat beside it. */
+.cascade-hands {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  width: min(44rem, calc(100vw - 1rem));
+}
+
+.cascade-stream {
+  --card: 4.6rem;
+  position: relative;
+  flex: 1;
+  height: 6.4rem;
+  overflow: hidden;
+  background: linear-gradient(#2f6fae00, #2f6faecc 35%);
+  border-bottom: 4px solid #eaf6ff;
+  border-radius: 0.8rem;
+}
+
+.cascade-stream[hidden],
+.cascade-pad[hidden] {
+  display: none;
+}
+
+.sheet .dojo-card.cascade-card {
+  position: absolute;
+  bottom: 0.35rem;
+  width: var(--card);
+  min-height: 0;
+  padding: 0.2rem;
+  border-width: 4px;
+  transition: transform 0.12s;
+}
+
+/* The key that chooses the card, in its corner. */
+.dojo-card .cascade-key {
+  position: absolute;
+  bottom: 0.1rem;
+  left: 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.dojo-card.cascade-card.fire {
+  border-color: #e0524a;
+}
+
+.dojo-card.cascade-card.water {
+  border-color: #3f8fd0;
+}
+
+.dojo-card.cascade-card.snow {
+  border-color: #8fc8ea;
+}
+
+.sheet .dojo-card.cascade-card.power {
+  background: #ffe9a0;
+  border-color: #c98a12;
+}
+
+.sheet .dojo-card.cascade-card.chosen {
+  box-shadow: 0 0 0 4px #ffd54a;
+  transform: translateY(-0.5rem);
+}
+
+.dojo-card.cascade-card.going {
+  opacity: 0.6;
+}
+
+.cascade-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 2.6rem);
+  gap: 0.2rem;
+}
+
+.sheet .cascade-cell,
+.cascade-you {
+  display: grid;
+  place-items: center;
+  height: 2.6rem;
+  padding: 0;
+  background: #fff3d8;
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cascade-you {
+  background: var(--ink);
+  color: #fff3d8;
+  font-size: 0.75rem;
+}
+
+.sheet .cascade-cell.move {
+  background: #b8f0b0;
+}
+
+.sheet .cascade-cell.cleared {
+  background: #ffe27a;
+}
+
+.sheet .cascade-cell.grew {
+  background: #ffb3a8;
+}
+
+.sheet .cascade-cell:disabled {
+  opacity: 0.35;
+}
+
+/* Under the stream and the pad, what is happening: the river's near rows show over the foot. */
+.cascade-foot > .paw-four-status {
+  order: 1;
+}
+
+.cascade-foot > .fire-again,
+.cascade-foot > .fire-under {
+  order: 2;
+}
+
+/* A narrow phone: smaller cards (sign and number) and a smaller pad beside them, the line under them smaller. */
+@media (max-width: 30rem) {
+  .cascade-hands {
+    gap: 0.35rem;
+  }
+
+  .cascade-stream {
+    --card: 2.9rem;
+    height: 4.3rem;
+  }
+
+  .sheet .dojo-card.cascade-card span:last-child {
+    display: none;
+  }
+
+  .cascade-pad {
+    grid-template-columns: repeat(3, 1.95rem);
+  }
+
+  .sheet .cascade-cell,
+  .cascade-you {
+    height: 1.95rem;
+    font-size: 0.72rem;
+  }
+
+  .cascade-foot > .paw-four-status {
+    padding: 0.25rem 0.7rem;
+    font-size: 0.85rem;
+  }
+}
+
 /*
  * A phone on its side: the Dojo's cards smaller, so the cats and the middle of the mat show over them; Mine Cart Run's
  * arrows to the left and Jump to the right, clear of the cart; Pizza Rush's order on one line, over the counter's edge
@@ -2308,6 +2462,20 @@ button.danger {
 
   .fire-under {
     display: none;
+  }
+
+  .cascade-stream {
+    --card: 3.6rem;
+    height: 4.6rem;
+  }
+
+  .sheet .cascade-cell,
+  .cascade-you {
+    height: 2.1rem;
+  }
+
+  .cascade-pad {
+    grid-template-columns: repeat(3, 2.3rem);
   }
 
   .sheet .fire-move,

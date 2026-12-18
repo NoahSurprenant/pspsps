@@ -465,9 +465,10 @@ public sealed class ContentDraftsTests
             Assert.That(layouts["ice-rink"].Doors, Is.Empty, "the rink has no door at all");
             Assert.That(Borders(layouts, "ice-rink", RoomEdge.North, "dojo-courtyard"), Is.False, "and does not border the courtyard");
             // The Dojo's ice door and the Courtyard's footbridge lead to the Frost Pavilion, the snow dojo (FrostPavilionTests); its
-            // fire door to the Ember Hall, the fire dojo (EmberHallTests).
+            // fire door to the Ember Hall, the fire dojo (EmberHallTests), and its water door to the Cascade Hall, the water dojo
+            // (CascadeHallTests).
             Assert.That(layouts["dojo-courtyard"].Doors.Select(d => d.ToRoom), Is.EqualTo(new[] { "dojo", "snow-dojo" }));
-            Assert.That(layouts["dojo"].Doors.Select(d => d.ToRoom), Is.EqualTo(new[] { "dojo-courtyard", "snow-dojo", "fire-dojo" }));
+            Assert.That(layouts["dojo"].Doors.Select(d => d.ToRoom), Is.EqualTo(new[] { "dojo-courtyard", "snow-dojo", "fire-dojo", "water-dojo" }));
             Assert.That(layouts["snow-dojo"].Doors.Select(d => d.ToRoom), Is.EquivalentTo(new[] { "dojo", "dojo-courtyard" }));
             foreach (var room in new[] { "dojo-courtyard", "dojo", "snow-dojo" })
             {

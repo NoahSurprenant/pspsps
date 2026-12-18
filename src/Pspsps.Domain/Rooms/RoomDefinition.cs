@@ -150,6 +150,21 @@ public sealed record RoomDefinition(
         _ => 0,
     };
 
+    /// <summary>
+    /// The tables of Cascade Run here, in the order the room lists them: how many cats each seats (the
+    /// <see cref="PropKinds.CascadeTable2"/>, <see cref="PropKinds.CascadeTable3"/> and <see cref="PropKinds.CascadeTable4"/> props).
+    /// </summary>
+    public IReadOnlyList<int> WaterTables => [.. Props.Select(p => WaterTableSeats(p.Kind)).Where(seats => seats > 0)];
+
+    /// <summary>How many cats a table of Cascade Run of <paramref name="kind"/> seats, or 0 for a kind that is none.</summary>
+    public static int WaterTableSeats(string kind) => kind switch
+    {
+        PropKinds.CascadeTable2 => 2,
+        PropKinds.CascadeTable3 => 3,
+        PropKinds.CascadeTable4 => 4,
+        _ => 0,
+    };
+
     /// <summary>Whether a speedboat to ride behind is moored here (a <see cref="PropKinds.Dock2Speedboat"/> among the props).</summary>
     public bool HasSpeedboat => Props.Any(p => p.Kind == PropKinds.Dock2Speedboat);
 

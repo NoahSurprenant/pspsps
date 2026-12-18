@@ -170,6 +170,20 @@ internal sealed class PlayerService(
         return await FireRecordAsync(playerId, cancellationToken);
     }
 
+    public async Task<WaterRecord> WaterRecordAsync(Guid playerId, CancellationToken cancellationToken) =>
+        await db.Players.Where(p => p.Id == playerId).Select(p => new WaterRecord(p.WaterWins, p.IsNinja))
+            .FirstOrDefaultAsync(cancellationToken)
+        ?? throw new DomainException("Your cat wasn't found. Sign in again.");
+
+    // One statement, as a duel's win is: two races won at once both count.
+    public async Task<WaterRecord> WinWaterAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        await db.Players
+            .Where(p => p.Id == playerId)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.WaterWins, p => p.WaterWins + 1), cancellationToken);
+        return await WaterRecordAsync(playerId, cancellationToken);
+    }
+
     // One statement adds the earning (coins = coins + n): two earnings at once (a tab replaced while its reel is paid, a
     // new tab on another pod) both count, and other saves of the player (a link, a rename) aren't refused because of it.
     public async Task<PlayerProfile> EarnCoinsAsync(Guid playerId, int coins, CancellationToken cancellationToken)

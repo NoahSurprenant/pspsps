@@ -398,6 +398,20 @@ public static class PropKinds
     public const string FireScoreBoard = "fire-score-board";
     public const string FireLantern = "fire-lantern";
     public const string FireWoodPile = "fire-wood-pile";
+    public const string CascadeTable2 = "cascade-table-2";
+    public const string CascadeTable3 = "cascade-table-3";
+    public const string CascadeTable4 = "cascade-table-4";
+    public const string WaterSenseiDais = "water-sensei-dais";
+    public const string WaterGong = "water-gong";
+    public const string WaterLantern = "water-lantern";
+    public const string WaterReeds = "water-reeds";
+    public const string WaterFountain = "water-fountain";
+    public const string WaterRocks = "water-rocks";
+    public const string WaterBanner = "water-banner";
+    public const string WaterCatStatue = "water-cat-statue";
+    public const string WaterScoreBoard = "water-score-board";
+    public const string WaterUmbrella = "water-umbrella";
+    public const string DojoWaterBasin = "dojo-water-basin";
     public const string MallEscalator = "mall-escalator";
     public const string MallFountain = "mall-fountain";
     public const string MallColumn = "mall-column";
@@ -491,6 +505,8 @@ public static class PropKinds
         SnowFortsTable, SnowFortWall, SnowBannerFire, SnowBannerWater, SnowBannerSnow, SnowBannerLeaf, SnowRefereeStage, SnowBallStack, SnowSled, SnowPine, SnowSwordRack, SnowIceCat, SnowIceCrystals, SnowLantern,
         FireStonesTable2, FireStonesTable3, FireStonesTable4, FireBrazier, FireLavaRocks, FireBanner, FireGong, FireSenseiDais, FireKettle,
         FireCatStatue, FireScoreBoard, FireLantern, FireWoodPile,
+        CascadeTable2, CascadeTable3, CascadeTable4, WaterSenseiDais, WaterGong, WaterLantern, WaterReeds, WaterFountain, WaterRocks,
+        WaterBanner, WaterCatStatue, WaterScoreBoard, WaterUmbrella, DojoWaterBasin,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,

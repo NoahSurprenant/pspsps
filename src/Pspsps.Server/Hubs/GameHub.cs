@@ -943,6 +943,113 @@ public sealed partial class GameHub(
         return new FireScreen(answer.View, record.Wins, record.IsNinja);
     }
 
+    // The table of Cascade Run this tab sat at (or watches), remembered so a closed tab gets up from it.
+    private const string WaterItem = "water-table";
+
+    private sealed record AtWater(string GrainKey, string RoomKey, int Table);
+
+    /// <summary>
+    /// Sits at table <paramref name="table"/> of the water dojo's tables of Cascade Run (in the room's order): a seat while one
+    /// is free, else watching. Only ninjas race, as only ninjas get into the water dojo.
+    /// </summary>
+    public async Task<WaterScreen> SitAtWater(int table)
+    {
+        var (grainKey, roomKey, seats) = await WaterTableHere(table);
+        var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
+            ?? throw new HubException("Your cat wasn't found. Sign in again.");
+        if (!player.IsNinja)
+        {
+            throw new HubException(DoorGates.SealedMessage);
+        }
+
+        // Another table this tab sat at is left first.
+        if (Context.Items.TryGetValue(WaterItem, out var value) && value is AtWater before && before.GrainKey != grainKey)
+        {
+            await LeaveWater();
+        }
+
+        var at = new AtWater(grainKey, roomKey, table);
+        Context.Items[WaterItem] = at;
+        return await AtWaterTable(at, g => g.Sit(PlayerId, player.DisplayName, seats), changes: true);
+    }
+
+    /// <summary>The table this tab sits at, once the waterfall has taken every row whose time came.</summary>
+    public async Task<WaterScreen> LookAtWater() => await AtWaterTable(TheWater(), g => g.Look(PlayerId), changes: false);
+
+    /// <summary>Moves this player's cat onto the clear stone at <paramref name="row"/>, <paramref name="column"/> next to it.</summary>
+    public async Task<WaterScreen> MoveOnWater(int row, int column)
+    {
+        await EnsureCurrentTab();
+        return await AtWaterTable(TheWater(), g => g.Move(PlayerId, row, column), changes: true);
+    }
+
+    /// <summary>Throws a card of this player's stream at the stone at <paramref name="row"/>, <paramref name="column"/> next to its cat.</summary>
+    public async Task<WaterScreen> ThrowWaterCard(int cardId, int row, int column)
+    {
+        await EnsureCurrentTab();
+        return await AtWaterTable(TheWater(), g => g.Play(PlayerId, cardId, row, column), changes: true);
+    }
+
+    /// <summary>Gets up from the table of Cascade Run this tab sits at, if any: a cat leaving a race going is out of it.</summary>
+    public async Task LeaveWater()
+    {
+        if (Context.Items.Remove(WaterItem, out var value) && value is AtWater at)
+        {
+            await AtWaterTable(at, g => g.Leave(PlayerId), changes: true);
+        }
+    }
+
+    private AtWater TheWater() =>
+        Context.Items.TryGetValue(WaterItem, out var value) && value is AtWater at ? at : throw new HubException("You aren't at a table of Cascade Run.");
+
+    private async Task<(string GrainKey, string RoomKey, int Seats)> WaterTableHere(int table)
+    {
+        var place = Here ?? throw new HubException("You aren't in a room.");
+        var key = place.RoomKey ?? throw new HubException("You aren't in a room.");
+        await EnsureCurrentTab();
+        var roomId = await CurrentRoomIdAsync(key);
+        if (roomId is null || rooms.OfWorld(place.WorldId).Find(roomId) is not { } room || table < 0 || table >= room.WaterTables.Count)
+        {
+            throw new HubException("The tables of Cascade Run are in the water dojo.");
+        }
+
+        return ($"{key}#water{table}", key, room.WaterTables[table]);
+    }
+
+    // Makes a change at a table of Cascade Run, counts a win it ended in, and tells the others in the room to look again.
+    private async Task<WaterScreen> AtWaterTable(AtWater at, Func<ICascadeRunGrain, Task<WaterAnswer>> act, bool changes)
+    {
+        WaterAnswer answer;
+        try
+        {
+            answer = await act(grains.GetGrain<ICascadeRunGrain>(at.GrainKey));
+        }
+        catch (GameRuleException e)
+        {
+            throw new HubException(e.Message);
+        }
+
+        if (answer.WonBy is { } winner)
+        {
+            try
+            {
+                await players.WinWaterAsync(winner, CancellationToken.None);
+            }
+            catch (Exception e)
+            {
+                LogWaterWinNotCounted(logger, e, winner);
+            }
+        }
+
+        if (changes || answer.WonBy is not null)
+        {
+            await Clients.OthersInGroup(at.RoomKey).WaterTableChanged(at.Table);
+        }
+
+        var record = await players.WaterRecordAsync(PlayerId, CancellationToken.None);
+        return new WaterScreen(answer.View, record.Wins, record.IsNinja);
+    }
+
     // The table this tab sat at, remembered so a closed tab gets up from it.
     private const string TableItem = "paw-four-table";
 
@@ -996,6 +1103,7 @@ public sealed partial class GameHub(
             await GetUp();
             await LeaveDuel();
             await LeaveFire();
+            await LeaveWater();
         }
         catch (Exception e)
         {
@@ -1819,6 +1927,9 @@ public sealed partial class GameHub(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s win at Fire Stones couldn't be counted")]
     private static partial void LogFireWinNotCounted(ILogger logger, Exception exception, Guid playerId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s win at Cascade Run couldn't be counted")]
+    private static partial void LogWaterWinNotCounted(ILogger logger, Exception exception, Guid playerId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't leave {RoomKey} on the way to another room; the lease there runs out instead")]
     private static partial void LogLeaveRoomFailed(ILogger logger, Exception exception, Guid playerId, string roomKey);

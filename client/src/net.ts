@@ -8,7 +8,7 @@ import type { ReportRequest } from "./safety";
 import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
-  CartRunPaidView, DojoScreen, FireScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, TrackView, WorldSummary,
+  CartRunPaidView, DojoScreen, FireScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, TrackView, WaterScreen, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -40,6 +40,8 @@ export interface GameEvents {
   dojoMatChanged(): void;
   /** A cat did something at the room's table of Fire Stones numbered <table>. */
   fireTableChanged(table: number): void;
+  /** A cat did something at the room's table of Cascade Run numbered <table>. */
+  waterTableChanged(table: number): void;
   /** The connection came back after a drop; the server forgot where we were, so the game re-enters. */
   reconnected(): void;
   /** The room lost our cat (its lease ran out, or the room restarted); the game walks back in. */
@@ -205,6 +207,7 @@ export class GameConnection {
     hub.on("PawFourChanged", (table: PawFourView) => events.pawFourChanged(table));
     hub.on("DojoMatChanged", () => events.dojoMatChanged());
     hub.on("FireTableChanged", (table: number) => events.fireTableChanged(table));
+    hub.on("WaterTableChanged", (table: number) => events.waterTableChanged(table));
     hub.onreconnected(() => {
       appLog.info("The hub connection is back");
       events.reconnected();
@@ -405,6 +408,26 @@ export class GameConnection {
 
   leaveFire(): Promise<void> {
     return this.call("LeaveFire");
+  }
+
+  sitAtWater(table: number): Promise<WaterScreen> {
+    return this.call<WaterScreen>("SitAtWater", table);
+  }
+
+  lookAtWater(): Promise<WaterScreen> {
+    return this.call<WaterScreen>("LookAtWater");
+  }
+
+  moveOnWater(row: number, column: number): Promise<WaterScreen> {
+    return this.call<WaterScreen>("MoveOnWater", row, column);
+  }
+
+  throwWaterCard(cardId: number, row: number, column: number): Promise<WaterScreen> {
+    return this.call<WaterScreen>("ThrowWaterCard", cardId, row, column);
+  }
+
+  leaveWater(): Promise<void> {
+    return this.call("LeaveWater");
   }
 
   startTubeRide(): Promise<void> {

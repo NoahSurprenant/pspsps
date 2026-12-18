@@ -837,6 +837,165 @@ public sealed class GameHubTests
         await table.Received(1).Leave(Tom.Id);
     }
 
+    /// <summary>The starting rooms with a table of Cascade Run for four standing in Town Square, in place of its last prop.</summary>
+    private static FixedRoomLibrary WaterInTheSquare()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with { Props = [.. square.Props.SkipLast(1), square.Props[^1] with { Kind = PropKinds.CascadeTable4 }] };
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    private const string WaterTable = "tabby/town-square#water0";
+
+    private static WaterAnswer Water(Guid? wonBy = null) =>
+        new(new WaterView(0, 4, "waiting", [], 0, 0, [], 0, 0, [], null, null, 1), wonBy);
+
+    private ICascadeRunGrain WaterGrain()
+    {
+        var table = Substitute.For<ICascadeRunGrain>();
+        _grains.GetGrain<ICascadeRunGrain>(WaterTable, null).Returns(table);
+        _players.WaterRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new WaterRecord(3, IsNinja: true));
+        return table;
+    }
+
+    [Test]
+    public async Task SitAtWater_AsACatThatIsNoNinja_IsRefused_AndSitsNowhere()
+    {
+        var table = WaterGrain();
+        var hub = Hub(WaterInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtWater(0));
+
+        Assert.That(refused!.Message, Is.EqualTo(DoorGates.SealedMessage));
+        await table.DidNotReceiveWithAnyArgs().Sit(default, default!, default);
+    }
+
+    [Test]
+    public async Task SitAtWater_AwayFromItsTables_OrAtATableThatIsNotThere_IsRefused()
+    {
+        TomIsANinja();
+        var table = WaterGrain();
+        var away = Hub(FireInTheSquare());
+        await away.EnterWorld("tabby");
+        var there = Hub(WaterInTheSquare());
+        await there.EnterWorld("tabby");
+
+        var notHere = await Assert.ThrowsAsync<HubException>(() => away.SitAtWater(0));
+        var noSuchTable = await Assert.ThrowsAsync<HubException>(() => there.SitAtWater(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(notHere!.Message, Does.Contain("water dojo"), "a table of Fire Stones is no table of Cascade Run");
+            Assert.That(noSuchTable!.Message, Does.Contain("water dojo"));
+        });
+        await table.DidNotReceiveWithAnyArgs().Sit(default, default!, default);
+    }
+
+    [Test]
+    public async Task SitAtWater_AsANinja_TakesASeatAtATableForAsManyAsItsKindSeats_AndTellsTheRoom()
+    {
+        TomIsANinja();
+        var table = WaterGrain();
+        table.Sit(Tom.Id, "Tom", 4).Returns(Water());
+        var hub = Hub(WaterInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.SitAtWater(0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(screen.Wins, Is.EqualTo(3));
+            Assert.That(screen.View.Seats, Is.EqualTo(4));
+        });
+        await table.Received(1).Sit(Tom.Id, "Tom", 4);
+        await _clients.OthersInGroup("tabby/town-square").Received(1).WaterTableChanged(0);
+    }
+
+    [Test]
+    public async Task MovingAndThrowing_GoToTheTable_AndTellTheRoom()
+    {
+        TomIsANinja();
+        var table = WaterGrain();
+        table.Sit(Tom.Id, "Tom", 4).Returns(Water());
+        table.Move(Tom.Id, 1, 2).Returns(Water());
+        table.Play(Tom.Id, 9, 2, 3).Returns(Water());
+        var hub = Hub(WaterInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtWater(0);
+
+        await hub.ThrowWaterCard(9, 2, 3);
+        await hub.MoveOnWater(1, 2);
+
+        await table.Received(1).Play(Tom.Id, 9, 2, 3);
+        await table.Received(1).Move(Tom.Id, 1, 2);
+        await _clients.OthersInGroup("tabby/town-square").Received(3).WaterTableChanged(0);
+    }
+
+    [Test]
+    public async Task ARaceOfCascadeRunThatEnds_CountsItsWinnersWin_AndOnlyLookingTellsNobody()
+    {
+        TomIsANinja();
+        var table = WaterGrain();
+        table.Sit(Tom.Id, "Tom", 4).Returns(Water());
+        table.Look(Tom.Id).Returns(Water(), Water(Felix));
+        var hub = Hub(WaterInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtWater(0);
+
+        await hub.LookAtWater();
+        await _players.DidNotReceiveWithAnyArgs().WinWaterAsync(default, default);
+        await hub.LookAtWater();
+
+        await _players.Received(1).WinWaterAsync(Felix, CancellationToken.None);
+        await _players.DidNotReceiveWithAnyArgs().WinFireAsync(default, default);
+        await _clients.OthersInGroup("tabby/town-square").Received(2).WaterTableChanged(0);
+    }
+
+    [Test]
+    public async Task AMoveTheRaceRefuses_IsTheCatsMessage()
+    {
+        TomIsANinja();
+        var table = WaterGrain();
+        table.Sit(Tom.Id, "Tom", 4).Returns(Water());
+        table.Move(Tom.Id, 5, 5).ThrowsAsync(new GameRuleException("Move to a stone next to you."));
+        var hub = Hub(WaterInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtWater(0);
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.MoveOnWater(5, 5));
+
+        Assert.That(refused!.Message, Is.EqualTo("Move to a stone next to you."));
+    }
+
+    [Test]
+    public async Task LookingAtCascadeRun_WithoutSittingAtATable_IsRefused()
+    {
+        var hub = Hub(WaterInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.LookAtWater());
+
+        Assert.That(refused!.Message, Does.Contain("Cascade Run"));
+    }
+
+    [Test]
+    public async Task ATabThatCloses_GetsUpFromItsTableOfCascadeRun()
+    {
+        TomIsANinja();
+        var table = WaterGrain();
+        table.Sit(Tom.Id, "Tom", 4).Returns(Water());
+        table.Leave(Tom.Id).Returns(Water());
+        var hub = Hub(WaterInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtWater(0);
+
+        await hub.OnDisconnectedAsync(null);
+
+        await table.Received(1).Leave(Tom.Id);
+    }
+
     [Test]
     public async Task GoThroughASealedDoor_AsACatThatIsNoNinja_IsRefusedWhereItStands()
     {

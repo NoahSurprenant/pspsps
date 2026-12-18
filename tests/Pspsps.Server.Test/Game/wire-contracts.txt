@@ -16,6 +16,12 @@ grain IDojoDuelGrain 1: Task<DuelAnswer> Look(Guid playerId)
 grain IDojoDuelGrain 1: Task<DuelAnswer> Play(Guid playerId, Int32 cardId)
 grain IDojoDuelGrain 1: Task<DuelAnswer> Sit(Guid playerId, String name, String kind, Boolean blackBelt)
 
+grain ICascadeRunGrain 1: Task<WaterAnswer> Leave(Guid playerId)
+grain ICascadeRunGrain 1: Task<WaterAnswer> Look(Guid playerId)
+grain ICascadeRunGrain 1: Task<WaterAnswer> Move(Guid playerId, Int32 row, Int32 column)
+grain ICascadeRunGrain 1: Task<WaterAnswer> Play(Guid playerId, Int32 cardId, Int32 row, Int32 column)
+grain ICascadeRunGrain 1: Task<WaterAnswer> Sit(Guid playerId, String name, Int32 seats)
+
 grain IFireStonesGrain 1: Task<FireAnswer> Leave(Guid playerId)
 grain IFireStonesGrain 1: Task<FireAnswer> Look(Guid playerId)
 grain IFireStonesGrain 1: Task<FireAnswer> Move(Guid playerId, Int32 stone)
@@ -293,6 +299,40 @@ type RoomSnapshot 12: String Notice
 type RoomSnapshot 13: WorldMapView WorldMap
 type RoomSnapshot 14: String Look
 
+type WaterAnswer 0: WaterView View
+type WaterAnswer 1: Guid? WonBy
+type WaterCardView 0: Int32 Id
+type WaterCardView 1: String Element
+type WaterCardView 2: Int32 Value
+type WaterCardView 3: Boolean Power
+type WaterCatView 0: Guid PlayerId
+type WaterCatView 1: String Name
+type WaterCatView 2: Int32 Row
+type WaterCatView 3: Int32 Column
+type WaterCatView 4: Boolean Out
+type WaterCatView 5: Boolean Swept
+type WaterFloatView 0: WaterCardView Card
+type WaterFloatView 1: Int32 MsIn
+type WaterFloatView 2: Int32 MsLeft
+type WaterThrowView 0: Int32 Number
+type WaterThrowView 1: Int32 Seat
+type WaterThrowView 2: WaterCardView Card
+type WaterThrowView 3: Int32 Row
+type WaterThrowView 4: Int32 Column
+type WaterThrowView 5: String Outcome
+type WaterView 0: Int32 Table
+type WaterView 1: Int32 Seats
+type WaterView 2: String State
+type WaterView 3: IReadOnlyList<WaterCatView> Cats
+type WaterView 4: Int32 Back
+type WaterView 5: Int32 Front
+type WaterView 6: IReadOnlyList<String> Rows
+type WaterView 7: Int32 MsToFall
+type WaterView 8: Int32 YourSeat
+type WaterView 9: IReadOnlyList<WaterFloatView> Stream
+type WaterView 10: WaterThrowView Last
+type WaterView 11: Guid? WinnerId
+type WaterView 12: Int32 Version
 type WorldMapView 0: IReadOnlyList<MapPlaceView> Places
 type RoomSnapshot 15: IReadOnlyList<ChunkView> Chunks
 
