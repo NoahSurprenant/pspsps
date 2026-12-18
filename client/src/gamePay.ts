@@ -9,3 +9,9 @@ export const pointsPerCoin: Readonly<Record<PaidGame, number>> = { cartRun: 25, 
 export function paysLine(game: PaidGame): string {
   return `Pays 1 coin for every ${pointsPerCoin[game]} points`;
 }
+
+/** What a game of Snow Forts pays, as the server pays it (FortsPay in src/Pspsps.Domain/Dojo; its tests hold these to those). */
+export const fortsPay = { win: 45, draw: 20, loss: 10 } as const;
+
+/** Snow Forts's pay, as its start card says it. */
+export const fortsPayLine = `Pays ${fortsPay.win} coins for a win, ${fortsPay.draw} for a draw, ${fortsPay.loss} for a loss.`;

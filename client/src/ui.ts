@@ -12,6 +12,7 @@ import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import { catnipPanel, type HaulMaker } from "./catnipDialog";
 import { tubePanel, type WakeMaker } from "./tubeDialog";
 import type { DojoPanel } from "./dojoDialog";
+import type { FortsPanel } from "./fortsDialog";
 import { type KitchenMaker, pizzaPanel } from "./pizzaDialog";
 import type { PawFourPanel } from "./pawFourDialog";
 import type { CartBank } from "./cartRunSession";
@@ -923,6 +924,11 @@ export class Overlay {
     this.openDialog({ kind: "dojo" }, "cart-run-sheet", panel.element);
   }
 
+  /** Opens Snow Forts over the whole screen. */
+  showForts(panel: FortsPanel): void {
+    this.openDialog({ kind: "forts" }, "cart-run-sheet", panel.element);
+  }
+
   /** Opens Tube Tow over the whole screen. */
   showTube(bank: CartBank, make: WakeMaker): void {
     this.openDialog({ kind: "tube" }, "cart-run-sheet", tubePanel(bank, make, () => this.closeDialog(true)).element);
@@ -1203,6 +1209,7 @@ export type OpenDialog =
   | { kind: "catnip" }
   | { kind: "tube" }
   | { kind: "dojo" }
+  | { kind: "forts" }
   | { kind: "pizza" }
   | { kind: "paw-four" }
   | { kind: "catalogue" }

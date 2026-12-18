@@ -25,10 +25,9 @@ const actions: Record<string, string> = {
 const comingSoon: Record<string, string> = {
   "dojo-fire-closed": "The Fire Dojo opens soon.",
   "dojo-water-closed": "The Water Dojo opens soon.",
-  "snow-forts-table": "Snow Forts opens soon.",
 };
 
-/** What a cat that tries <kind> is told when it is not open yet (the Dojo's shut fire and water doors, the Snow Forts table); none for anything else. */
+/** What a cat that tries <kind> is told when it is not open yet (the Dojo's shut fire and water doors); none for anything else. */
 export function notOpenYet(kind: string): string | undefined {
   return Object.hasOwn(comingSoon, kind) ? comingSoon[kind] : undefined;
 }

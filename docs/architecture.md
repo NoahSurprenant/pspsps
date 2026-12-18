@@ -185,6 +185,18 @@ at the mat left before round 3, or won in under 25 s, counts for nobody; one lef
 Wins are saved on the player and earn the belts from white to brown (`Belt`); the Sensei duels brown belts only, and
 beating him makes a ninja, which is the black belt. No coins.
 
+Snow Forts is at the Frost Pavilion's table ("Play Snow Forts"), for ninjas only: three forts fly the banners of fire,
+water and leaf, each player holds six Duel cards (no powers) and no more come, and in each of six rounds both place one
+card in a fort in secret, then both are turned over. A fort's strength is its numbers plus 4 for each card of its banner
+(three of a player's cards at most); two forts win, else the bigger total, else a draw. The rules and hands are the
+server's (`SnowForts`, held per player by `ISnowFortsGrain`, keyed `solo:{playerId}`); the computer
+(`FortsBrain`) chooses at the start of each round from what is on the table, before the player's card, and plays at
+level 1, 2 or 3 from 0, 10 and 25 wins there (`players.snow_fort_wins`). Out of time (20 s, and 1.5 s of grace), the
+clock places the player's best card, which counts nothing. `FortsPay` pays 45 for a win, 20 for a draw, 10 for a loss,
+nothing for a game left or one the clock played three or more cards of, and a game shorter than 45 s pays its share: never
+more than a coin a second. The browser's `fortsSession.ts`, `fortsScene.ts` (the terrace in 3D) and `fortsDialog.ts`
+show it; 1 to 6 choose a card, Q, W, E (or the arrows and Enter) place it.
+
 Tube Tow is at the Dock's speedboat ("Ride a tube behind the boat"): the cat swings on a rope behind the boat and
 jumps what floats by, 10 points for a jump and 1 for a dodge; buoys cannot be jumped; three lives, rings for more from
 the second level, and each level faster (`tube.ts`, `tubeSession.ts`, `tubeScene.ts`, `tubeDialog.ts`). Ten points

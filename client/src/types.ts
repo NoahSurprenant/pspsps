@@ -463,6 +463,63 @@ export interface DuelView {
   theirBonus: number;
 }
 
+/** A card in a fort lane: the card, what it counts there, and whether the clock placed it (it counts nothing). */
+export interface FortCardView {
+  card: CardView;
+  worth: number;
+  late: boolean;
+}
+
+/** A fort lane: its banner, the cards revealed on each side, each side's strength, and who holds it (1 this player, -1 the other, 0 neither). */
+export interface FortLaneView {
+  banner: CardView["element"];
+  mine: FortCardView[];
+  theirs: FortCardView[];
+  strength: number;
+  theirStrength: number;
+  holding: number;
+}
+
+/** The round last revealed: each card, and the lane (0 fire, 1 water, 2 leaf) it went to. */
+export interface FortsRoundView {
+  number: number;
+  mine: FortCardView;
+  mineLane: number;
+  theirs: FortCardView;
+  theirLane: number;
+}
+
+/** A game of Snow Forts as this player may see it: their own hand, and of this round only their own card. */
+export interface FortsView {
+  state: "none" | "playing" | "over";
+  opponentName: string | null;
+  hand: CardView[];
+  lanes: FortLaneView[];
+  /** This player's card placed this round, not yet revealed, and its lane (-1 for none). */
+  placed: CardView | null;
+  placedLane: number;
+  theyPlaced: boolean;
+  round: number;
+  secondsLeft: number;
+  last: FortsRoundView | null;
+  /** Once over: 1 won, -1 lost, 0 a draw. */
+  result: number;
+  forfeited: boolean;
+  level: number;
+  /** What the game paid, once over. */
+  coins: number;
+  version: number;
+}
+
+/** Snow Forts: the game, this player's wins there, the computer's level, the wins for the next (none at the last), and their coins. */
+export interface SnowFortsScreen {
+  view: FortsView;
+  wins: number;
+  level: number;
+  nextLevelAt: number | null;
+  totalCoins: number;
+}
+
 /** The Dojo: the duel, this player's wins and belts, and whether the Sensei will duel them. */
 export interface DojoScreen {
   view: DuelView;

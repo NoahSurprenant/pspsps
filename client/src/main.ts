@@ -780,6 +780,34 @@ function openDojo(view: RoomScene): void {
   }).catch((error: unknown) => overlay.toast(messageOf(error)));
 }
 
+/** Opens Snow Forts over the screen, with the player's cat dressed as it is in the room; the coins a game paid show at once. */
+function openForts(view: RoomScene): void {
+  if (!me) return;
+  const id = me.id;
+  const outfitOf = (cat: string): Outfit => {
+    const worn = view.wearingOf(cat);
+    return { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+  };
+  void import("./fortsDialog").then(({ fortsPanel }) => {
+    const panel = fortsPanel({
+      open: () => connection.openSnowForts(),
+      sit: () => connection.sitAtSnowForts(),
+      look: () => connection.lookAtSnowForts(),
+      place: (card, lane) => connection.placeSnowFort(card, lane),
+      leave: () => connection.leaveSnowForts(),
+    }, async (canvas) => {
+      const [{ fortsView }, { catModelFor }] = await Promise.all([import("./fortsScene"), import("./scene")]);
+      return fortsView(canvas, id, outfitOf, catModelFor);
+    }, (coins) => {
+      if (me) {
+        me = { ...me, coins };
+        overlay.setCoins(coins);
+      }
+    });
+    overlay.showForts(panel);
+  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+}
+
 // The Paw Four table open, if one is: news of the room's tables goes to it.
 let pawFour: PawFourPanel | undefined;
 
@@ -852,6 +880,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "mirror") return openDressingRoom();
     if (prop.kind === "rod-rack") return fish();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
+    if (prop.kind === "snow-forts-table") return openForts(view);
     if (prop.kind === "books2-game-table") {
       const tables = (shown.snapshot.props ?? []).filter((p) => p.kind === prop.kind);
       return playPawFour(Math.max(0, tables.findIndex((p) => p.x === prop.x && p.z === prop.z)), view);

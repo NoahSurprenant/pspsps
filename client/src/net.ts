@@ -8,7 +8,7 @@ import type { ReportRequest } from "./safety";
 import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
-  CartRunPaidView, DojoScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, TrackView, WorldSummary,
+  CartRunPaidView, DojoScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, SnowFortsScreen, TrackView, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -382,6 +382,26 @@ export class GameConnection {
 
   leaveDuel(): Promise<void> {
     return this.call("LeaveDuel");
+  }
+
+  openSnowForts(): Promise<SnowFortsScreen> {
+    return this.call<SnowFortsScreen>("OpenSnowForts");
+  }
+
+  sitAtSnowForts(): Promise<SnowFortsScreen> {
+    return this.call<SnowFortsScreen>("SitAtSnowForts");
+  }
+
+  lookAtSnowForts(): Promise<SnowFortsScreen> {
+    return this.call<SnowFortsScreen>("LookAtSnowForts");
+  }
+
+  placeSnowFort(cardId: number, lane: number): Promise<SnowFortsScreen> {
+    return this.call<SnowFortsScreen>("PlaceSnowFort", cardId, lane);
+  }
+
+  leaveSnowForts(): Promise<void> {
+    return this.call("LeaveSnowForts");
   }
 
   startTubeRide(): Promise<void> {
