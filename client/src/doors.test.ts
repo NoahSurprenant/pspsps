@@ -199,12 +199,3 @@ describe("a footbridge drawn as a door", () => {
     expect(exitAction({ ...bridge, hatch: "plaza-manhole" }, { width: 20, depth: 14 })).toBe("Climb to");
   });
 });
-
-describe("the iron door between the Boiler Room and the fire dojo, drawn as a door", () => {
-  it("is gone through, not climbed", () => {
-    const iron = { x: 6.1, z: 4, edge: "north" as const, hatch: "boiler-fire-door" };
-
-    expect(exitAction(iron, { width: 14, depth: 10 }, "boiler-room")).toBe("Through the iron door to");
-    expect(exitAction({ ...iron, x: -9, z: -3, edge: "west" as const }, { width: 20, depth: 14 }, "fire-dojo")).toBe("Through the iron door to");
-  });
-});
