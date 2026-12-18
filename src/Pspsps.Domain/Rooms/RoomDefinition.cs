@@ -135,6 +135,21 @@ public sealed record RoomDefinition(
     /// <summary>Whether the Dojo's gate to its card duels stands here (a <see cref="PropKinds.DojoNewGate"/> among the props).</summary>
     public bool HasDuelGate => Props.Any(p => p.Kind == PropKinds.DojoNewGate);
 
+    /// <summary>
+    /// The tables of Fire Stones here, in the order the room lists them: how many cats each seats (the
+    /// <see cref="PropKinds.FireStonesTable2"/>, <see cref="PropKinds.FireStonesTable3"/> and <see cref="PropKinds.FireStonesTable4"/> props).
+    /// </summary>
+    public IReadOnlyList<int> FireTables => [.. Props.Select(p => FireTableSeats(p.Kind)).Where(seats => seats > 0)];
+
+    /// <summary>How many cats a table of Fire Stones of <paramref name="kind"/> seats, or 0 for a kind that is none.</summary>
+    public static int FireTableSeats(string kind) => kind switch
+    {
+        PropKinds.FireStonesTable2 => 2,
+        PropKinds.FireStonesTable3 => 3,
+        PropKinds.FireStonesTable4 => 4,
+        _ => 0,
+    };
+
     /// <summary>Whether a speedboat to ride behind is moored here (a <see cref="PropKinds.Dock2Speedboat"/> among the props).</summary>
     public bool HasSpeedboat => Props.Any(p => p.Kind == PropKinds.Dock2Speedboat);
 

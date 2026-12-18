@@ -16,6 +16,12 @@ grain IDojoDuelGrain 1: Task<DuelAnswer> Look(Guid playerId)
 grain IDojoDuelGrain 1: Task<DuelAnswer> Play(Guid playerId, Int32 cardId)
 grain IDojoDuelGrain 1: Task<DuelAnswer> Sit(Guid playerId, String name, String kind, Boolean blackBelt)
 
+grain IFireStonesGrain 1: Task<FireAnswer> Leave(Guid playerId)
+grain IFireStonesGrain 1: Task<FireAnswer> Look(Guid playerId)
+grain IFireStonesGrain 1: Task<FireAnswer> Move(Guid playerId, Int32 stone)
+grain IFireStonesGrain 1: Task<FireAnswer> Play(Guid playerId, Int32 cardId)
+grain IFireStonesGrain 1: Task<FireAnswer> Sit(Guid playerId, String name, Int32 seats)
+
 grain ITubeRideGrain 1: Task Start()
 grain ITubeRideGrain 1: Task<Int32> Finish(Int32 score)
 
@@ -348,6 +354,42 @@ type DuelView 15: Boolean Changed
 type DuelView 16: Int32 Version
 type DuelView 17: Int32 Bonus
 type DuelView 18: Int32 TheirBonus
+type FireAnswer 0: FireView View
+type FireAnswer 1: Guid? WonBy
+type FireBattleView 0: Int32 Number
+type FireBattleView 1: String Kind
+type FireBattleView 2: String Element
+type FireBattleView 3: Int32 Stone
+type FireBattleView 4: IReadOnlyList<FirePlayView> Plays
+type FireCatView 0: Guid PlayerId
+type FireCatView 1: String Name
+type FireCatView 2: Int32 Energy
+type FireCatView 3: Int32 Stone
+type FireCatView 4: Boolean Out
+type FireCatView 5: Boolean Fighting
+type FireCatView 6: Boolean Picked
+type FirePlayView 0: Int32 Seat
+type FirePlayView 1: CardView Card
+type FirePlayView 2: Boolean Late
+type FirePlayView 3: Int32 Change
+type FireView 0: Int32 Table
+type FireView 1: Int32 Seats
+type FireView 2: String State
+type FireView 3: String Phase
+type FireView 4: IReadOnlyList<FireCatView> Cats
+type FireView 5: Int32 Turn
+type FireView 6: Int32 Spin
+type FireView 7: IReadOnlyList<Int32> Choices
+type FireView 8: Int32 SecondsLeft
+type FireView 9: Int32 YourSeat
+type FireView 10: IReadOnlyList<CardView> Hand
+type FireView 11: String Battle
+type FireView 12: String BattleElement
+type FireView 13: FireBattleView Last
+type FireView 14: Guid? WinnerId
+type FireView 15: Int32 TurnsLeft
+type FireView 16: Int32 Version
+type FireView 17: String Stones
 type RoundView 0: Int32 Number
 type RoundView 1: CardView Mine
 type RoundView 2: String MineElement

@@ -385,6 +385,20 @@ public static class PropKinds
     public const string SnowIceCat = "snow-ice-cat";
     public const string SnowIceCrystals = "snow-ice-crystals";
     public const string SnowLantern = "snow-lantern";
+    public const string BoilerFireDoor = "boiler-fire-door";
+    public const string FireStonesTable2 = "fire-stones-table-2";
+    public const string FireStonesTable3 = "fire-stones-table-3";
+    public const string FireStonesTable4 = "fire-stones-table-4";
+    public const string FireBrazier = "fire-brazier";
+    public const string FireLavaRocks = "fire-lava-rocks";
+    public const string FireBanner = "fire-banner";
+    public const string FireGong = "fire-gong";
+    public const string FireSenseiDais = "fire-sensei-dais";
+    public const string FireKettle = "fire-kettle";
+    public const string FireCatStatue = "fire-cat-statue";
+    public const string FireScoreBoard = "fire-score-board";
+    public const string FireLantern = "fire-lantern";
+    public const string FireWoodPile = "fire-wood-pile";
     public const string MallEscalator = "mall-escalator";
     public const string MallFountain = "mall-fountain";
     public const string MallColumn = "mall-column";
@@ -476,6 +490,8 @@ public static class PropKinds
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         DojoFireClosed, DojoWaterClosed, CourtyardSnowBridge,
         SnowFortsTable, SnowFortWall, SnowBannerFire, SnowBannerWater, SnowBannerSnow, SnowBannerLeaf, SnowRefereeStage, SnowBallStack, SnowSled, SnowPine, SnowSwordRack, SnowIceCat, SnowIceCrystals, SnowLantern,
+        BoilerFireDoor, FireStonesTable2, FireStonesTable3, FireStonesTable4, FireBrazier, FireLavaRocks, FireBanner, FireGong, FireSenseiDais, FireKettle,
+        FireCatStatue, FireScoreBoard, FireLantern, FireWoodPile,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,

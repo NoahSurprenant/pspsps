@@ -29,6 +29,12 @@ public interface IPlayerService
     /// <summary>Counts a duel the player won; <paramref name="overSensei"/> makes them a ninja. Their record after.</summary>
     Task<DojoRecord> WinDuelAsync(Guid playerId, bool overSensei, CancellationToken cancellationToken);
 
+    /// <summary>The player's games of Fire Stones won, and whether they are a ninja (only ninjas play).</summary>
+    Task<FireRecord> FireRecordAsync(Guid playerId, CancellationToken cancellationToken);
+
+    /// <summary>Counts a game of Fire Stones the player won. Their record after.</summary>
+    Task<FireRecord> WinFireAsync(Guid playerId, CancellationToken cancellationToken);
+
     /// <summary>Pays the player <paramref name="coins"/> (a catch, a game's prize); the player as saved after.</summary>
     Task<PlayerProfile> EarnCoinsAsync(Guid playerId, int coins, CancellationToken cancellationToken);
 

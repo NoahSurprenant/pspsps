@@ -463,6 +463,66 @@ export interface DuelView {
   theirBonus: number;
 }
 
+/** A cat at a table of Fire Stones (Contracts.cs, FireCatView): never its cards. */
+export interface FireCatView {
+  playerId: string;
+  name: string;
+  energy: number;
+  stone: number;
+  out: boolean;
+  /** In the battle going, and whether it has chosen its card. */
+  fighting: boolean;
+  picked: boolean;
+}
+
+/** A card played in a finished battle: by which seat, played for them out of time, and the energy it won or lost (1, -1, 0). */
+export interface FirePlayView {
+  seat: number;
+  card: CardView;
+  late: boolean;
+  change: number;
+}
+
+export interface FireBattleView {
+  number: number;
+  kind: "duel" | "element";
+  element: "" | CardView["element"];
+  stone: number;
+  plays: FirePlayView[];
+}
+
+/** A table of Fire Stones as this player may see it (Contracts.cs, FireView): their own hand only. */
+export interface FireView {
+  table: number;
+  seats: number;
+  state: "none" | "waiting" | "playing" | "over";
+  phase: "" | "move" | "battle";
+  cats: FireCatView[];
+  turn: number;
+  spin: number;
+  /** The two stones the cat whose turn it is may move to: on round the ring, and back. */
+  choices: number[];
+  secondsLeft: number;
+  /** This player's seat, -1 watching. */
+  yourSeat: number;
+  hand: CardView[];
+  battle: "" | "duel" | "element";
+  battleElement: "" | CardView["element"];
+  last: FireBattleView | null;
+  winnerId: string | null;
+  turnsLeft: number;
+  version: number;
+  /** The ring, a letter a stone: q quiet, f fire, w water, s snow. */
+  stones: string;
+}
+
+/** The fire dojo's table: the game, and this player's wins at it. */
+export interface FireScreen {
+  view: FireView;
+  wins: number;
+  isNinja: boolean;
+}
+
 /** The Dojo: the duel, this player's wins and belts, and whether the Sensei will duel them. */
 export interface DojoScreen {
   view: DuelView;

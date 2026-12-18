@@ -8,7 +8,7 @@ import type { ReportRequest } from "./safety";
 import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
-  CartRunPaidView, DojoScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, TrackView, WorldSummary,
+  CartRunPaidView, DojoScreen, FireScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, TrackView, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -38,6 +38,8 @@ export interface GameEvents {
   pawFourChanged(table: PawFourView): void;
   /** The duel at the room's mat changed. */
   dojoMatChanged(): void;
+  /** A cat did something at the room's table of Fire Stones numbered <table>. */
+  fireTableChanged(table: number): void;
   /** The connection came back after a drop; the server forgot where we were, so the game re-enters. */
   reconnected(): void;
   /** The room lost our cat (its lease ran out, or the room restarted); the game walks back in. */
@@ -202,6 +204,7 @@ export class GameConnection {
     hub.on("CatFished", (caught: CatchView) => events.catFished(caught));
     hub.on("PawFourChanged", (table: PawFourView) => events.pawFourChanged(table));
     hub.on("DojoMatChanged", () => events.dojoMatChanged());
+    hub.on("FireTableChanged", (table: number) => events.fireTableChanged(table));
     hub.onreconnected(() => {
       appLog.info("The hub connection is back");
       events.reconnected();
@@ -382,6 +385,26 @@ export class GameConnection {
 
   leaveDuel(): Promise<void> {
     return this.call("LeaveDuel");
+  }
+
+  sitAtFire(table: number): Promise<FireScreen> {
+    return this.call<FireScreen>("SitAtFire", table);
+  }
+
+  lookAtFire(): Promise<FireScreen> {
+    return this.call<FireScreen>("LookAtFire");
+  }
+
+  moveOnFire(stone: number): Promise<FireScreen> {
+    return this.call<FireScreen>("MoveOnFire", stone);
+  }
+
+  playFireCard(cardId: number): Promise<FireScreen> {
+    return this.call<FireScreen>("PlayFireCard", cardId);
+  }
+
+  leaveFire(): Promise<void> {
+    return this.call("LeaveFire");
   }
 
   startTubeRide(): Promise<void> {

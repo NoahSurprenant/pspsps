@@ -62,6 +62,9 @@ public interface IGameClient
     /// <summary>The duel at the room's mat changed: whoever sits there looks again (each is shown only their own cards).</summary>
     Task DojoMatChanged();
 
+    /// <summary>A cat did something at table <paramref name="table"/> of the room's tables of Fire Stones: whoever shows it looks again.</summary>
+    Task FireTableChanged(int table);
+
     /// <summary>The player opened the game in another tab, which is the one playing now.</summary>
     Task SessionReplaced();
 

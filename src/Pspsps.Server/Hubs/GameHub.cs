@@ -836,6 +836,113 @@ public sealed partial class GameHub(
             Domain.Dojo.Belt.MayChallengeSensei(record.Wins, record.IsNinja));
     }
 
+    // The table of Fire Stones this tab sat at (or watches), remembered so a closed tab gets up from it.
+    private const string FireItem = "fire-table";
+
+    private sealed record AtFire(string GrainKey, string RoomKey, int Table);
+
+    /// <summary>
+    /// Sits at table <paramref name="table"/> of the fire dojo's tables of Fire Stones (in the room's order): a seat while one is
+    /// free, else watching. Only ninjas play, as only ninjas get into the fire dojo.
+    /// </summary>
+    public async Task<FireScreen> SitAtFire(int table)
+    {
+        var (grainKey, roomKey, seats) = await FireTableHere(table);
+        var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
+            ?? throw new HubException("Your cat wasn't found. Sign in again.");
+        if (!player.IsNinja)
+        {
+            throw new HubException(DoorGates.SealedMessage);
+        }
+
+        // Another table this tab sat at is left first.
+        if (Context.Items.TryGetValue(FireItem, out var value) && value is AtFire before && before.GrainKey != grainKey)
+        {
+            await LeaveFire();
+        }
+
+        var at = new AtFire(grainKey, roomKey, table);
+        Context.Items[FireItem] = at;
+        return await AtFireTable(at, g => g.Sit(PlayerId, player.DisplayName, seats), changes: true);
+    }
+
+    /// <summary>The table this tab sits at, moving or choosing for anyone out of time.</summary>
+    public async Task<FireScreen> LookAtFire() => await AtFireTable(TheFire(), g => g.Look(PlayerId), changes: false);
+
+    /// <summary>Moves this player's cat to <paramref name="stone"/> on its turn, one of the two its spin reaches.</summary>
+    public async Task<FireScreen> MoveOnFire(int stone)
+    {
+        await EnsureCurrentTab();
+        return await AtFireTable(TheFire(), g => g.Move(PlayerId, stone), changes: true);
+    }
+
+    /// <summary>Chooses a card for the battle going.</summary>
+    public async Task<FireScreen> PlayFireCard(int cardId)
+    {
+        await EnsureCurrentTab();
+        return await AtFireTable(TheFire(), g => g.Play(PlayerId, cardId), changes: true);
+    }
+
+    /// <summary>Gets up from the table of Fire Stones this tab sits at, if any: a cat leaving a game going is out of it.</summary>
+    public async Task LeaveFire()
+    {
+        if (Context.Items.Remove(FireItem, out var value) && value is AtFire at)
+        {
+            await AtFireTable(at, g => g.Leave(PlayerId), changes: true);
+        }
+    }
+
+    private AtFire TheFire() =>
+        Context.Items.TryGetValue(FireItem, out var value) && value is AtFire at ? at : throw new HubException("You aren't at a table of Fire Stones.");
+
+    private async Task<(string GrainKey, string RoomKey, int Seats)> FireTableHere(int table)
+    {
+        var place = Here ?? throw new HubException("You aren't in a room.");
+        var key = place.RoomKey ?? throw new HubException("You aren't in a room.");
+        await EnsureCurrentTab();
+        var roomId = await CurrentRoomIdAsync(key);
+        if (roomId is null || rooms.OfWorld(place.WorldId).Find(roomId) is not { } room || table < 0 || table >= room.FireTables.Count)
+        {
+            throw new HubException("The tables of Fire Stones are in the fire dojo.");
+        }
+
+        return ($"{key}#fire{table}", key, room.FireTables[table]);
+    }
+
+    // Makes a change at a table of Fire Stones, counts a win it ended in, and tells the others in the room to look again.
+    private async Task<FireScreen> AtFireTable(AtFire at, Func<IFireStonesGrain, Task<FireAnswer>> act, bool changes)
+    {
+        FireAnswer answer;
+        try
+        {
+            answer = await act(grains.GetGrain<IFireStonesGrain>(at.GrainKey));
+        }
+        catch (GameRuleException e)
+        {
+            throw new HubException(e.Message);
+        }
+
+        if (answer.WonBy is { } winner)
+        {
+            try
+            {
+                await players.WinFireAsync(winner, CancellationToken.None);
+            }
+            catch (Exception e)
+            {
+                LogFireWinNotCounted(logger, e, winner);
+            }
+        }
+
+        if (changes || answer.WonBy is not null)
+        {
+            await Clients.OthersInGroup(at.RoomKey).FireTableChanged(at.Table);
+        }
+
+        var record = await players.FireRecordAsync(PlayerId, CancellationToken.None);
+        return new FireScreen(answer.View, record.Wins, record.IsNinja);
+    }
+
     // The table this tab sat at, remembered so a closed tab gets up from it.
     private const string TableItem = "paw-four-table";
 
@@ -888,6 +995,7 @@ public sealed partial class GameHub(
         {
             await GetUp();
             await LeaveDuel();
+            await LeaveFire();
         }
         catch (Exception e)
         {
@@ -1708,6 +1816,9 @@ public sealed partial class GameHub(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't get up from a game table; it frees itself later")]
     private static partial void LogTableNotLeft(ILogger logger, Exception exception, Guid playerId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s win at Fire Stones couldn't be counted")]
+    private static partial void LogFireWinNotCounted(ILogger logger, Exception exception, Guid playerId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't leave {RoomKey} on the way to another room; the lease there runs out instead")]
     private static partial void LogLeaveRoomFailed(ILogger logger, Exception exception, Guid playerId, string roomKey);

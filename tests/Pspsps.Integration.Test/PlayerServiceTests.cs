@@ -318,6 +318,30 @@ public sealed class PlayerServiceTests
     }
 
     [Test]
+    public async Task WinFire_TwoGamesWonAtOnce_BothCount_ApartFromTheDuels()
+    {
+        // Another tab's game ends just before this one's win is counted.
+        var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
+        await using var db = RacingContext(async ct => await Game.Get<IPlayerService>().WinFireAsync(guest.Id, ct));
+
+        var record = await new PlayerService(db, TimeProvider.System, Random.Shared, Game.Get<IAdmins>(), Game.Get<IChatFilterProvider>())
+            .WinFireAsync(guest.Id, CancellationToken.None);
+        var duels = await Game.Get<IPlayerService>().DojoRecordAsync(guest.Id, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(record, Is.EqualTo(new FireRecord(2, IsNinja: false)));
+            Assert.That(duels.Wins, Is.Zero, "the fire dojo keeps its own count");
+        });
+    }
+
+    [Test]
+    public void FireRecord_OfACatThatIsNotThere_IsAnError() =>
+        Assert.That(
+            async () => await Game.Get<IPlayerService>().FireRecordAsync(Guid.NewGuid(), CancellationToken.None),
+            Throws.TypeOf<DomainException>());
+
+    [Test]
     public async Task LinkLogin_AndAPaymentAtTheSameMoment_BothSucceed()
     {
         // A catch is paid while the guest saves their cat: the link mustn't fail, nor undo the coins.

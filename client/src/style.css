@@ -2144,6 +2144,128 @@ button.danger {
   text-shadow: 0 2px 0 var(--ink);
 }
 
+/* Fire Stones: each cat's name and energy across the top in its seat's colour, the moves and the hand under the ring,
+   and the cards of the battle just played over the middle of it. */
+.fire-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  max-width: calc(100% - 4rem);
+}
+
+.cart-run-top > .fire-cats {
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.fire-cat {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.1rem 0.6rem;
+  background: rgb(36 28 46 / 0.82);
+  border: 3px solid var(--seat);
+  border-radius: 999px;
+  font-size: 0.95rem;
+}
+
+.fire-cat.turn {
+  background: var(--seat);
+}
+
+.fire-cat.out {
+  opacity: 0.5;
+}
+
+.fire-energy {
+  font-size: 0.75rem;
+  letter-spacing: -0.05em;
+}
+
+.fire-moves {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.sheet .fire-move,
+.sheet .fire-again {
+  min-height: 2.8rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.sheet .fire-again[hidden] {
+  display: none;
+}
+
+.fire-shown {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  gap: 0.5rem;
+  transform: translate(-50%, -60%);
+  pointer-events: none;
+}
+
+.fire-shown[hidden] {
+  display: none;
+}
+
+.fire-played {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+.fire-played.won .dojo-card {
+  box-shadow: 0 0 0 4px #ffe066;
+}
+
+.fire-played.lost .dojo-card {
+  opacity: 0.75;
+}
+
+.sheet .fire-played .dojo-card:disabled {
+  opacity: 1;
+}
+
+.sheet .dojo-card.fire-dim {
+  filter: grayscale(0.8);
+}
+
+.fire-under {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+}
+
+.sheet .fire-rules {
+  color: #fff;
+  font-size: 0.85rem;
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+.fire-rules summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.sheet .fire-rules p {
+  max-width: 26rem;
+  margin: 0.2rem 0 0;
+}
+
 /*
  * A phone on its side: the Dojo's cards smaller, so the cats and the middle of the mat show over them; Mine Cart Run's
  * arrows to the left and Jump to the right, clear of the cart; Pizza Rush's order on one line, over the counter's edge

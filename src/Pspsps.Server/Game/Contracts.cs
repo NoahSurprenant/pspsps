@@ -437,6 +437,104 @@ public sealed record DuelAnswer([property: Id(0)] DuelView View, [property: Id(1
 /// <summary>The Dojo as the browser draws it: the duel, the player's wins and belts, and whether the Sensei will duel them.</summary>
 public sealed record DojoScreen(DuelView View, int Wins, bool IsNinja, string? Belt, string? NextBelt, int NextAt, bool SenseiOpen);
 
+/// <summary>
+/// A cat at a table of Fire Stones as every cat at it may see it: its name, energy and stone, whether it is out, and in the
+/// battle going whether it is in it and has chosen its card (never which).
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record FireCatView(
+    [property: Id(0)] Guid PlayerId, [property: Id(1)] string Name, [property: Id(2)] int Energy, [property: Id(3)] int Stone,
+    [property: Id(4)] bool Out, [property: Id(5)] bool Fighting, [property: Id(6)] bool Picked);
+
+/// <summary>A card played in a finished battle: by which seat, whether it was played for them out of time, and the energy it won or lost (1, -1, 0).</summary>
+[GenerateSerializer, Immutable]
+public sealed record FirePlayView([property: Id(0)] int Seat, [property: Id(1)] CardView Card, [property: Id(2)] bool Late, [property: Id(3)] int Change);
+
+/// <summary>A finished battle: "duel" or "element" (and which), on which stone, and every card played in it.</summary>
+[GenerateSerializer, Immutable]
+public sealed record FireBattleView(
+    [property: Id(0)] int Number, [property: Id(1)] string Kind, [property: Id(2)] string Element, [property: Id(3)] int Stone,
+    [property: Id(4)] IReadOnlyList<FirePlayView> Plays);
+
+/// <summary>
+/// A table of Fire Stones as one cat may see it: the seats, the ring (<see cref="Stones"/>, a letter a stone: q quiet, f
+/// fire, w water, s snow), whose turn it is and its spin, the two stones it reaches, the battle going ("duel" or "element",
+/// and its element) and the last one, the time left, this cat's seat (-1 watching) and hand (none for another), and how it
+/// stands ("none", "waiting", "playing" or "over", the winner none for a tie).
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record FireView(
+    [property: Id(0)] int Table,
+    [property: Id(1)] int Seats,
+    [property: Id(2)] string State,
+    [property: Id(3)] string Phase,
+    [property: Id(4)] IReadOnlyList<FireCatView> Cats,
+    [property: Id(5)] int Turn,
+    [property: Id(6)] int Spin,
+    [property: Id(7)] IReadOnlyList<int> Choices,
+    [property: Id(8)] int SecondsLeft,
+    [property: Id(9)] int YourSeat,
+    [property: Id(10)] IReadOnlyList<CardView> Hand,
+    [property: Id(11)] string Battle,
+    [property: Id(12)] string BattleElement,
+    [property: Id(13)] FireBattleView? Last,
+    [property: Id(14)] Guid? WinnerId,
+    [property: Id(15)] int TurnsLeft,
+    [property: Id(16)] int Version,
+    [property: Id(17)] string Stones)
+{
+    /// <summary>The ring, a letter a stone.</summary>
+    public static string Ring { get; } = string.Concat(Enumerable.Range(0, Domain.Dojo.FireStones.StoneCount).Select(stone =>
+        Domain.Dojo.FireStones.KindOf(stone) switch
+        {
+            Domain.Dojo.FireStone.Fire => "f",
+            Domain.Dojo.FireStone.Water => "w",
+            Domain.Dojo.FireStone.Snow => "s",
+            _ => "q",
+        }));
+
+    public static FireView From(int table, Domain.Dojo.FireStones? game, Guid playerId, DateTimeOffset now)
+    {
+        if (game is null)
+        {
+            return new FireView(table, 0, "none", "", [], -1, 0, [], 0, -1, [], "", "", null, null, 0, 0, Ring);
+        }
+
+        var playing = game.State == Domain.Dojo.FireStonesState.Playing;
+        var started = game.State != Domain.Dojo.FireStonesState.Waiting;
+        var seat = game.SeatOf(playerId);
+        var cats = game.Cats.Select((cat, at) => new FireCatView(
+            cat.Id, cat.Name, cat.Energy, cat.Stone, started && cat.Out, game.Fighting.Contains(at), cat.Picked is not null)).ToList();
+        List<CardView> hand = seat >= 0 && started && !game.Cats[seat].Out ? [.. game.Cats[seat].Hand.Select(CardView.From)] : [];
+        return new FireView(
+            table, game.Seats, CardView.Word(game.State), playing ? CardView.Word(game.Phase) : "", cats,
+            playing ? game.Turn : -1, playing ? game.Spin : 0, [.. game.Choices],
+            playing ? Math.Max(0, (int)Math.Ceiling((game.Deadline - now).TotalSeconds)) : 0, seat, hand,
+            game.Battle is { } kind ? CardView.Word(kind) : "", game.BattleElement is { } fought ? CardView.Word(fought) : "", LastOf(game),
+            game.State == Domain.Dojo.FireStonesState.Over ? game.Winner : null, game.TurnsLeft, game.Version, Ring);
+    }
+
+    private static FireBattleView? LastOf(Domain.Dojo.FireStones game)
+    {
+        if (game.LastBattle is not { } battle)
+        {
+            return null;
+        }
+
+        var element = battle.Element is { } fought ? CardView.Word(fought) : "";
+        return new FireBattleView(
+            battle.Number, CardView.Word(battle.Kind), element, battle.Stone,
+            [.. battle.Plays.Select(play => new FirePlayView(play.Seat, CardView.From(play.Card), play.Late, play.Change))]);
+    }
+}
+
+/// <summary>A table of Fire Stones' answer to one cat: what they see, and a win to be counted, handed out once.</summary>
+[GenerateSerializer, Immutable]
+public sealed record FireAnswer([property: Id(0)] FireView View, [property: Id(1)] Guid? WonBy);
+
+/// <summary>The fire dojo's table as the browser draws it: the game, and the player's wins there.</summary>
+public sealed record FireScreen(FireView View, int Wins, bool IsNinja);
+
 /// <summary>A coin payment a finished game of Paw Four owes.</summary>
 [GenerateSerializer, Immutable]
 public sealed record PawFourPayView([property: Id(0)] Guid PlayerId, [property: Id(1)] int Coins);

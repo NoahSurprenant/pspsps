@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityLabel, coinsAfterPick, forageMessage, hasMushrooms, MushroomPicks, notOpenYet, patchSpot, RoomActivities } from "./roomActivities";
+import { activityLabel, coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, MushroomPicks, notOpenYet, patchSpot, RoomActivities } from "./roomActivities";
 import { propParts } from "./props";
 
 const tree = { kind: "pear-tree", x: 1, z: 1, radius: 1.4, facing: 0 };
@@ -150,5 +150,23 @@ describe("what is not open yet", () => {
     expect(notOpenYet("snow-forts-table")).toBe("Snow Forts opens soon.");
     expect(notOpenYet("piano")).toBeUndefined();
     expect(notOpenYet("toString")).toBeUndefined();
+  });
+});
+
+describe("the fire dojo's tables", () => {
+  const two = { kind: "fire-stones-table-2", x: -5, z: 1, radius: 2, facing: 0 };
+  const three = { ...two, kind: "fire-stones-table-3", x: 0 };
+  const four = { ...two, kind: "fire-stones-table-4", x: 5 };
+  const brazier = { ...two, kind: "fire-brazier", x: 2 };
+
+  it("says how many cats each seats", () => {
+    expect([two, three, four].map((table) => activityLabel(table, [two, three, four]))).toEqual([
+      "Play Fire Stones for two", "Play Fire Stones for three", "Play Fire Stones for four",
+    ]);
+  });
+
+  it("numbers them as the server does: among the tables of any size, in the room's order", () => {
+    const props = [brazier, four, two, three];
+    expect([two, three, four, brazier].map((prop) => fireTableOf(prop, props))).toEqual([1, 2, 0, undefined]);
   });
 });
