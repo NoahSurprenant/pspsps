@@ -23,6 +23,9 @@ public sealed record Door(string Id, Position Spot, double Radius, string ToRoom
     /// </summary>
     public bool Stairs { get; init; }
 
+    /// <summary>What the door asks of a cat before it lets it through (<see cref="DoorGates"/>); null for a door anyone may take.</summary>
+    public DoorRequirement? Requires { get; init; }
+
     /// <summary>Whether a cat standing at <paramref name="cat"/> is on the door, and can go through it.</summary>
     public bool InReach(Position cat) => cat.DistanceTo(Spot) <= Radius;
 

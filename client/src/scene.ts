@@ -29,7 +29,7 @@ import { wildlife } from "./wildlife";
 import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit } from "./cat";
-import { cave, hasDoorway, inBuilding, openLandscape, pathEdge } from "./doors";
+import { cave, doorTitle, hasDoorway, inBuilding, openLandscape, pathEdge, sealedTo } from "./doors";
 import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
 import { rampMesh, rampParts, slabs, type Slab } from "./terraces";
@@ -131,7 +131,11 @@ export class RoomScene {
   private groundPatches = 0;
   private readonly doorLabels: { label: TextBlock; spot: Vector3; length: number }[] = [];
   // The doors drawn as hatches (hatches.ts): the hinge each lid swings on, how open it is, and the name shown once it is.
-  private readonly hatches: { door: DoorView; hinge: TransformNode | undefined; openness: number; label: TextBlock }[] = [];
+  private readonly hatches: { door: DoorView; hinge: TransformNode | undefined; openness: number; label: TextBlock; sealed: boolean }[] = [];
+  // Whether the player is a ninja, and the doors drawn sealed to them (DoorView.requires): what shows they are sealed, and
+  // the name to give each when they open to the player.
+  private ninja = false;
+  private readonly sealedDoors: { door: DoorView; rope: AbstractMesh[]; label: TextBlock }[] = [];
   private readonly hatchMeshes = new Map<AbstractMesh, string>();
   // Stops the last room's watch of the pointer over its hatches.
   private stopHover: (() => void) | undefined;
@@ -383,6 +387,7 @@ export class RoomScene {
     this.groundPatches = 0;
     this.doorLabels.length = 0;
     this.hatches.length = 0;
+    this.sealedDoors.length = 0;
     this.hatchMeshes.clear();
     this.stopHover?.();
     this.stopHover = undefined;
@@ -1132,7 +1137,8 @@ export class RoomScene {
     mat.position.set(door.x, lift + 0.03, door.z);
     mat.material = flat(this.scene, `${name}-mat`, doorMatColour);
     if (raised) {
-      this.labelDoor(name, door.toRoomName, door.x, lift + (caveMouth || door.stairs || building ? 1.5 : 0.5), door.z);
+      const label = this.labelDoor(name, doorTitle(door, this.ninja), door.x, lift + (caveMouth || door.stairs || building ? 1.5 : 0.5), door.z);
+      this.sealIfSealed(door, label, () => this.drawRope(name, door, lift));
       return [edge, mat];
     }
 
@@ -1148,8 +1154,58 @@ export class RoomScene {
     panel.material = flat(this.scene, `${name}-panel`, lit ? "#f0c56e" : "#8a5a3c");
 
     // Within the doorway so the sign stays below the room bar on short screens.
-    this.labelDoor(name, door.toRoomName, door.x, 2.15, wall - 0.16);
+    const label = this.labelDoor(name, doorTitle(door, this.ninja), door.x, 2.15, wall - 0.16);
+    this.sealIfSealed(door, label, () => this.drawRope(name, door, 0));
     return [mat, frame, panel];
+  }
+
+  /**
+   * Whether the player is a ninja (they beat the Sensei): the doors only ninjas pass are drawn sealed to everyone else, a
+   * rope across the mat and "(sealed)" in the name. Becoming one opens those of the room showing at once.
+   */
+  setNinja(ninja: boolean): void {
+    this.ninja = ninja;
+    if (!ninja) return;
+    for (const sealed of this.sealedDoors) {
+      for (const mesh of sealed.rope) mesh.dispose();
+      sealed.label.text = sealed.door.toRoomName;
+    }
+    this.sealedDoors.length = 0;
+    for (const hatch of this.hatches) {
+      hatch.sealed = false;
+      hatch.label.text = hatch.door.toRoomName;
+    }
+  }
+
+  // Keeps what shows <door> sealed (<draw> it), and its name, to open it when the player becomes a ninja.
+  private sealIfSealed(door: DoorView, label: TextBlock, draw: () => AbstractMesh[]): void {
+    if (sealedTo(door, this.ninja)) this.sealedDoors.push({ door, rope: draw(), label });
+  }
+
+  /**
+   * A red rope across a sealed door's mat (across the way through it: along the edge it is on) between two short posts, a
+   * paper seal hanging from its middle. None take taps.
+   */
+  private drawRope(name: string, door: DoorView, lift: number): AbstractMesh[] {
+    const half = door.radius;
+    const along = door.edge === "east" || door.edge === "west" ? { x: 0, z: 1 } : { x: 1, z: 0 };
+    const parts: AbstractMesh[] = [];
+    for (const side of [-1, 1]) {
+      const post = CreateBox(`${name}-post`, { width: 0.1, height: 0.62, depth: 0.1 }, this.scene);
+      post.position.set(door.x + side * half * along.x, lift + 0.31, door.z + side * half * along.z);
+      post.material = flat(this.scene, `${name}-post`, "#5a3a22");
+      parts.push(post);
+    }
+    const rope = CreateBox(`${name}-rope`, { width: 0.07 + (half * 2 - 0.07) * along.x, height: 0.07, depth: 0.07 + (half * 2 - 0.07) * along.z }, this.scene);
+    rope.position.set(door.x, lift + 0.5, door.z);
+    rope.material = flat(this.scene, `${name}-rope`, "#c0392b");
+    parts.push(rope);
+    const seal = CreateBox(`${name}-rope-seal`, { width: 0.2, height: 0.3, depth: 0.03 }, this.scene);
+    seal.position.set(door.x, lift + 0.3, door.z);
+    seal.material = flat(this.scene, `${name}-rope-seal`, "#f4ead2");
+    parts.push(seal);
+    for (const part of parts) part.isPickable = false;
+    return parts;
   }
 
   private drawPath(door: DoorView, room: Pick<RoomSnapshot, "width" | "depth">): AbstractMesh[] {
@@ -1172,7 +1228,8 @@ export class RoomScene {
     const board = CreateBox(`${name}-board`, { width: 1.75, height: 0.46, depth: 0.12 }, this.scene);
     board.position.set(x, 1.44, z);
     board.material = flat(this.scene, `${name}-board`, "#e8cf9f");
-    this.labelDoor(name, door.toRoomName, x, 1.76, z);
+    const label = this.labelDoor(name, doorTitle(door, this.ninja), x, 1.76, z);
+    this.sealIfSealed(door, label, () => this.drawRope(`door-${door.id}`, door, 0));
     return [path, post, board];
   }
 
@@ -1321,12 +1378,14 @@ export class RoomScene {
       meshes.push(cover);
     }
     const top = Math.max(1.2, ...fixed.map((part) => part.at[1]));
-    const label = this.under(at, () => this.labelDoor(name, door.toRoomName, door.x, lift + Math.min(top, 2.2), door.z));
+    const label = this.under(at, () => this.labelDoor(name, doorTitle(door, this.ninja), door.x, lift + Math.min(top, 2.2), door.z));
     label.isVisible = !cover;
     for (const mesh of meshes) {
       this.hatchMeshes.set(mesh, placed.id);
     }
-    this.hatches.push({ door: placed, hinge: hinged, openness: 0, label });
+    this.hatches.push({ door: placed, hinge: hinged, openness: 0, label, sealed: sealedTo(door, this.ninja) });
+    // Its rope across its foot, where a cat stands to go through.
+    this.sealIfSealed(door, label, () => this.under(at, () => this.drawRope(name, door, lift)));
     return meshes;
   }
 
@@ -1336,9 +1395,11 @@ export class RoomScene {
     for (const hatch of this.hatches) {
       if (!hatch.hinge) continue;
       const catOnIt = cat !== undefined && Math.hypot(cat.x - hatch.door.x, cat.z - hatch.door.z) <= hatch.door.radius + 0.3;
-      hatch.openness = swingTowards(hatch.openness, hatchOpening.isOpen(hatch.door.id, catOnIt), seconds);
+      const open = hatchOpening.isOpen(hatch.door.id, catOnIt);
+      // A sealed one stays shut; pointed at, its name says it is sealed.
+      hatch.openness = swingTowards(hatch.openness, open && !hatch.sealed, seconds);
       hatch.hinge.rotation.y = hatch.openness * hatchSwing;
-      hatch.label.isVisible = hatch.openness > 0.5;
+      hatch.label.isVisible = hatch.sealed ? open : hatch.openness > 0.5;
     }
   }
 

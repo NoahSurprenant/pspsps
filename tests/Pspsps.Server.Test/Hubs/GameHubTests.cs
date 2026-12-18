@@ -701,6 +701,172 @@ public sealed class GameHubTests
         Assert.That(refused!.Message, Is.EqualTo("Felix isn't in a room right now."));
     }
 
+    /// <summary>The starting rooms with the door from Town Square into the café sealed: only ninjas pass.</summary>
+    private static FixedRoomLibrary SealedCafe()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with
+        {
+            Doors = [.. square.Doors.Select(door => door.Id == "cafe" ? door with { Requires = DoorRequirement.Ninja } : door)],
+        };
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    private void TomIsANinja() => _players.FindAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(Tom with { IsNinja = true });
+
+    [Test]
+    public async Task GoThroughASealedDoor_AsACatThatIsNoNinja_IsRefusedWhereItStands()
+    {
+        var hub = Hub(SealedCafe());
+        await hub.EnterWorld("tabby");
+        _room.LeaveThrough(Tom.Id, Connection, "cafe").Returns(new DoorTarget("cafe", "town-square"));
+        RenewalsFindEveryCat();
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GoThroughDoor("cafe"));
+
+        Assert.That(refused!.Message, Is.EqualTo(DoorGates.SealedMessage));
+        // Never let out: the cat stays on the door, in the square and its group.
+        await _room.DidNotReceiveWithAnyArgs().LeaveThrough(default, default!, default!);
+        await _cafe.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
+        await hub.Groups.DidNotReceive().RemoveFromGroupAsync(Connection, "tabby/town-square");
+        await _heartbeat.RenewAsync();
+        await _room.ReceivedWithAnyArgs(1).Renew(default!);
+    }
+
+    [Test]
+    public async Task GoThroughASealedDoor_AsANinja_GoesIn()
+    {
+        TomIsANinja();
+        var hub = Hub(SealedCafe());
+        await hub.EnterWorld("tabby");
+        _room.LeaveThrough(Tom.Id, Connection, "cafe").Returns(new DoorTarget("cafe", "town-square"));
+
+        var snapshot = await hub.GoThroughDoor("cafe");
+
+        Assert.That(snapshot.RoomId, Is.EqualTo("cafe"));
+        await _cafe.Received(1).Join(Arg.Is<PlayerCard>(c => c.PlayerId == Tom.Id), Connection, "town-square");
+    }
+
+    [Test]
+    public async Task AnOpenDoor_AsksNothing_OfACatThatIsNoNinja()
+    {
+        var hub = Hub(SealedCafe());
+        await hub.EnterWorld("tabby");
+        _room.LeaveThrough(Tom.Id, Connection, "shop").Returns(new DoorTarget("shop", "town-square"));
+
+        var snapshot = await hub.GoThroughDoor("shop");
+
+        Assert.That(snapshot.RoomId, Is.EqualTo("shop"));
+    }
+
+    /// <summary>The map's places, a stale page and a reconnect all go by GoToRoom: the room behind a sealed door asks the same there.</summary>
+    [Test]
+    public async Task GoToTheRoomBehindASealedDoor_AsACatThatIsNoNinja_IsRefused_AndItStaysWhereItWas()
+    {
+        var hub = Hub(SealedCafe());
+        await hub.EnterWorld("tabby");
+        RenewalsFindEveryCat();
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GoToRoom("cafe"));
+
+        Assert.That(refused!.Message, Is.EqualTo(DoorGates.SealedMessage));
+        await _cafe.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
+        Assert.That(_heartbeat.PlaceOf(Connection), Is.EqualTo(new ConnectionPlace(Tom.Id, "tabby", "tabby/town-square")));
+        // Never taken out of the square and put back at its spawn: the room saw no leaving and no second arrival.
+        await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
+        await _room.ReceivedWithAnyArgs(1).Join(default!, default!, default);
+        await hub.Groups.DidNotReceive().RemoveFromGroupAsync(Connection, "tabby/town-square");
+    }
+
+    /// <summary>The starting rooms with Town Square in the open world (on the world map) and its door into the café sealed: an open-world door only ninjas pass, as the Dojo Courtyard's footbridge.</summary>
+    private FixedRoomLibrary SealedCafeOffTheOpenWorld()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with
+        {
+            Place = new WorldPlace(0, 0),
+            Doors = [.. square.Doors.Select(door => door.Id == "cafe" ? door with { Requires = DoorRequirement.Ninja } : door)],
+        };
+        _grains.GetGrain<IRoomGrain>(RoomKey.ForOverworld("tabby"), null).Returns(_room);
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    [Test]
+    public async Task GoThroughASealedDoorOfTheOpenWorld_AsACatThatIsNoNinja_IsRefusedWhereItStands()
+    {
+        var hub = Hub(SealedCafeOffTheOpenWorld());
+        await hub.EnterWorld("tabby");
+        RenewalsFindEveryCat();
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GoThroughDoor("cafe"));
+
+        Assert.That(refused!.Message, Is.EqualTo(DoorGates.SealedMessage));
+        await _room.DidNotReceiveWithAnyArgs().LeaveThrough(default, default!, default!);
+        await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
+        await _cafe.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
+        Assert.That(_heartbeat.PlaceOf(Connection), Is.EqualTo(new ConnectionPlace(Tom.Id, "tabby", RoomKey.ForOverworld("tabby"))));
+    }
+
+    [Test]
+    public async Task GoThroughASealedDoorOfTheOpenWorld_AsANinja_GoesIn()
+    {
+        TomIsANinja();
+        var hub = Hub(SealedCafeOffTheOpenWorld());
+        await hub.EnterWorld("tabby");
+        _room.LeaveThrough(Tom.Id, Connection, "cafe").Returns(new DoorTarget("cafe", "town-square"));
+
+        var snapshot = await hub.GoThroughDoor("cafe");
+
+        Assert.That(snapshot.RoomId, Is.EqualTo("cafe"));
+        await _cafe.Received(1).Join(Arg.Is<PlayerCard>(c => c.PlayerId == Tom.Id), Connection, "town-square");
+    }
+
+    [Test]
+    public async Task GoToTheRoomBehindASealedDoor_AsANinja_GoesIn()
+    {
+        TomIsANinja();
+        var hub = Hub(SealedCafe());
+        await hub.EnterWorld("tabby");
+
+        var snapshot = await hub.GoToRoom("cafe");
+
+        Assert.That(snapshot.RoomId, Is.EqualTo("cafe"));
+    }
+
+    [Test]
+    public async Task GoToAFriendBehindASealedDoor_AsACatThatIsNoNinja_IsRefused()
+    {
+        _friends.VisitAsync(Tom.Id, Felix, Arg.Any<CancellationToken>())
+            .Returns(new PlayerRelation(Felix, "Felix", FurColor.Black, FriendState.Friends));
+        Session(Felix).Locate().Returns(new PlayerPlace("tabby", "cafe"));
+        var hub = Hub(SealedCafe());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GoToFriend(Felix));
+
+        Assert.That(refused!.Message, Is.EqualTo(DoorGates.SealedMessage));
+        await _cafe.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
+        await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
+        Assert.That(_heartbeat.PlaceOf(Connection), Is.EqualTo(new ConnectionPlace(Tom.Id, "tabby", "tabby/town-square")));
+    }
+
+    [Test]
+    public async Task GoToAFriendBehindASealedDoorInAnotherWorld_AsACatThatIsNoNinja_IsRefused_AndGivesBackItsPlaceThere()
+    {
+        var (calico, calicoCafe) = FriendInCalicoCafe();
+        var hub = Hub(SealedCafe());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GoToFriend(Felix));
+
+        Assert.That(refused!.Message, Is.EqualTo(DoorGates.SealedMessage));
+        await calicoCafe.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
+        await calico.Received(1).Leave(Tom.Id, Connection);
+        Assert.That(_heartbeat.PlaceOf(Connection), Is.EqualTo(new ConnectionPlace(Tom.Id, "tabby", "tabby/town-square")));
+    }
+
     // Felix is Tom's friend, in Calico's café; returns Calico's world and café grains.
     private (IWorldGrain World, IRoomGrain Cafe) FriendInCalicoCafe()
     {
@@ -2032,7 +2198,9 @@ public sealed class GameHubTests
         Assert.That(await hub.GetWarnings(), Is.EqualTo(new[] { new WarningView(id, "Be nice.") }));
     }
 
-    private GameHub Hub(TimeProvider? time = null, ILogger<GameHub>? logger = null)
+    private GameHub Hub(TimeProvider? time = null, ILogger<GameHub>? logger = null) => Hub(FixedRoomLibrary.Starting(), time, logger);
+
+    private GameHub Hub(IRoomLibrary rooms, TimeProvider? time = null, ILogger<GameHub>? logger = null)
     {
         var context = Substitute.For<HubCallerContext>();
         context.ConnectionId.Returns(Connection);
@@ -2041,7 +2209,7 @@ public sealed class GameHubTests
         context.ConnectionAborted.Returns(CancellationToken.None);
         var metrics = new GameMetrics(_services.GetRequiredService<IMeterFactory>());
         return new GameHub(
-            _grains, _players, _friends, _shop, FixedRoomLibrary.Starting(), _homes, _moderation, _effects,
+            _grains, _players, _friends, _shop, rooms, _homes, _moderation, _effects,
             new StandingCache(_services.GetRequiredService<IServiceScopeFactory>(), TimeProvider.System), _networks, _addresses,
             _mutes, _reports, _foraging,
             _heartbeat, time ?? TimeProvider.System, metrics, logger ?? NullLogger<GameHub>.Instance)

@@ -44,6 +44,14 @@ describe("room canvas editing", () => {
     expect(room.props[0]?.spot).toEqual({ x: 2, z: 1 });
   });
 
+  it("keeps what a door asks of a cat (a sealed door: only ninjas pass) when the door is dragged along its edge", () => {
+    const sealed = { ...room, doors: [{ ...door0, id: "garden", toRoom: "garden", toDoor: "loft", requires: "Ninja" }] };
+
+    const moved = moveTo(sealed, { kind: "door", index: 0 }, { x: 6, z: -2 });
+
+    expect(moved.doors[0]).toMatchObject({ edge: "East", offset: -2, requires: "Ninja" });
+  });
+
   it("adds and removes props, and keeps the rest of the layout", () => {
     const more = addProp({ ...room, look: "winter" }, "tree", { x: 1.234, z: 2 });
 

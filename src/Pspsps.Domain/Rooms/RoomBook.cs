@@ -128,6 +128,8 @@ public sealed class RoomBook
             }
         }
 
+        problems.AddRange(DoorGates.Problems(defined.Values));
+
         if (problems.Count > 0)
         {
             return problems;

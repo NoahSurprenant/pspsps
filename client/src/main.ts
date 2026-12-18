@@ -11,7 +11,7 @@ import { lazily } from "./lazy";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
-import { coinsAfterPick, forageMessage, hasMushrooms, playPiano } from "./roomActivities";
+import { coinsAfterPick, forageMessage, hasMushrooms, notOpenYet, playPiano } from "./roomActivities";
 import { TrackAnnouncements, trackChoices } from "./djTracks";
 import { Room } from "./room";
 import { roomGestures } from "./roomGestures";
@@ -41,7 +41,7 @@ import { Walker } from "./walker";
 import { goalLine } from "./pitch";
 import { hourClock } from "./daylight";
 import type {
-  DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, WorldSummary,
+  DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, WorldSummary,
   FurColor,
   BallView,
 } from "./types";
@@ -712,6 +712,11 @@ const trackAnnouncements = new TrackAnnouncements();
 
 /** The cat has walked up to <prop>: picks the mushroom patch, opens the DJ booth, or tends the garden. */
 async function arrivedAt(prop: PropView, view: RoomScene, here: Room): Promise<void> {
+  const soon = notOpenYet(prop.kind);
+  if (soon) {
+    overlay.toast(soon);
+    return;
+  }
   if (prop.kind === "field-mushrooms") return pickMushrooms(view);
   if (prop.kind === "club-dj-stage") return openDjBooth(here);
   overlay.toast(view.tend(prop));
@@ -752,11 +757,20 @@ function openDojo(view: RoomScene): void {
   void import("./dojoDialog").then(({ dojoPanel }) => {
     if (!me) return;
     const id = me.id;
+    // Beating the Sensei makes the player a ninja: the doors only ninjas pass open at once.
+    const noted = async (asked: Promise<DojoScreen>): Promise<DojoScreen> => {
+      const screen = await asked;
+      if (screen.isNinja && me && !me.isNinja) {
+        me = { ...me, isNinja: true };
+        view.setNinja(true);
+      }
+      return screen;
+    };
     dojo = dojoPanel({
-      open: () => connection.openDojo(),
-      sit: (kind) => connection.sitAtDuel(kind),
-      look: () => connection.lookAtDuel(),
-      play: (card) => connection.playDuelCard(card),
+      open: () => noted(connection.openDojo()),
+      sit: (kind) => noted(connection.sitAtDuel(kind)),
+      look: () => noted(connection.lookAtDuel()),
+      play: (card) => noted(connection.playDuelCard(card)),
       leave: () => connection.leaveDuel(),
     }, async (canvas) => {
       const [{ dojoView }, { catModelFor }] = await Promise.all([import("./dojoScene"), import("./scene")]);
@@ -805,6 +819,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
   decoratingShop = undefined;
   const home = snapshot.home;
   view.playerId = me?.id;
+  view.setNinja(me?.isNinja === true);
   view.show(snapshot);
   // The patches the player picked, wherever: the server's word, so a reload or another world draws them right.
   if (hasMushrooms(snapshot)) {

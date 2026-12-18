@@ -15,6 +15,8 @@ export interface Player {
   collar: string | null;
   /** Whether the player is an admin (listed by player ID in the server's settings; missing from an older server). */
   isAdmin?: boolean;
+  /** Whether the player is a ninja (they beat the Sensei): the doors only ninjas pass are open to them (missing from an older server). */
+  isNinja?: boolean;
   /** The ban the player is under now, if any: the page shows why, not the game. */
   ban?: Sanction | null;
   /** The mute the player is under now, if any: their chat is off until then. */
@@ -256,6 +258,8 @@ export interface DoorView {
   hatchFacing?: number;
   /** A flight of stairs (painted on the room's wall or going down past its edge, drawn as its mat alone; or, with a hatch, drawn as that prop, like the Mall's escalators). */
   stairs?: boolean;
+  /** What the door asks of a cat before the server lets it through: "ninja" for the doors only ninjas pass; none for any other (or from an older server). */
+  requires?: string | null;
 }
 
 /**

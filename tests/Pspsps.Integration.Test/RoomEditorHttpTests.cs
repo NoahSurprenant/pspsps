@@ -288,7 +288,7 @@ public sealed class RoomEditorHttpTests
         var shopNumber = shop["versions"]!.AsArray().Single(v => v!["state"]!.GetValue<string>() == "Published")!["number"]!.GetValue<int>();
         var shopDraft = shop["published"]!.DeepClone();
         shopDraft["props"] = new JsonArray();
-        shopDraft["doors"]!.AsArray().Add(JsonNode.Parse("""{"id":"loft","edge":"West","offset":0,"toRoom":"loft","toDoor":"shop"}"""));
+        shopDraft["doors"]!.AsArray().Add(JsonNode.Parse("""{"id":"loft","edge":"West","offset":0,"toRoom":"loft","toDoor":"shop","requires":"Ninja"}"""));
         var loft = JsonNode.Parse("""
             {"name":"The Loft","width":10,"depth":8,"spawn":{"x":0,"z":0},"capacity":12,"props":[],
              "doors":[{"id":"shop","edge":"East","offset":0,"toRoom":"shop","toDoor":"loft"}]}
@@ -327,6 +327,8 @@ public sealed class RoomEditorHttpTests
                 Assert.That(looks["rooms"]!.AsArray().Any(r => r!["id"]!.GetValue<string>() == "loft"), Is.True, "the browser is served the new room's look");
                 Assert.That(library.Find("loft")?.Name, Is.EqualTo("The Loft"), "the pod that published knows the room at once");
                 Assert.That(library.Find("shop")!.Doors.Any(d => d.Id == "loft"), Is.True);
+                Assert.That(library.Find("shop")!.Doors.Single(d => d.Id == "loft").Requires, Is.EqualTo(DoorRequirement.Ninja), "a sealed door is kept sealed by the editor and the publish");
+                Assert.That(library.Find("loft")!.Doors.Single().Requires, Is.Null, "the way back out asks nothing");
             });
         }
         finally

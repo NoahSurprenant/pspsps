@@ -6,7 +6,7 @@ import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom,
 // pictured at each (screenshots/published-world.png, which CI links on the PR). It publishes and never rolls back: this
 // suite runs on its own runner with its own database, never beside the tests that need the original world.
 
-interface Draft { id: string; layout: { name: string; width: number; depth: number; place?: { x: number; z: number } | null; paths?: { edge: string; offset: number; length: number }[]; doors: { toRoom: string }[] } }
+interface Draft { id: string; layout: { name: string; width: number; depth: number; place?: { x: number; z: number } | null; paths?: { edge: string; offset: number; length: number }[]; doors: { toRoom: string; requires?: string | null }[] } }
 interface Rect { id: string; name: string; x0: number; z0: number; x1: number; z1: number }
 
 async function admin(baseUrl: string, path: string): Promise<Response> {
@@ -40,6 +40,11 @@ function seams(rooms: Rect[], from: { x: number; z: number }, paths: { x: number
     at = next;
   }
   return tour;
+}
+
+/** The rooms behind a door only ninjas pass: the touring guest is none, so the editor's preview pictures them instead. */
+function sealedRooms(drafts: Draft[]): Set<string> {
+  return new Set(drafts.flatMap((d) => d.layout.doors.filter((door) => door.requires).map((door) => door.toRoom)));
 }
 
 /** For each room off the map, the doors to walk through to reach it from a placed room: [placed room, ..., that room]. */
@@ -157,9 +162,11 @@ test("the open world with every draft published looks right where rooms meet, an
       skipped.push(`map ${place.id}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
     }
   }
-  // The rooms off the map, as a cat first sees them: by the map to the room outside, then through the doors.
+  // The rooms off the map, as a cat first sees them: by the map to the room outside, then through the doors. Those
+  // behind a sealed door are the preview's, below.
+  const sealed = sealedRooms(drafts);
   const ways = waysIn(drafts);
-  for (const way of ways) {
+  for (const way of ways.filter((w) => !w.some((id) => sealed.has(id)))) {
     const target = way.at(-1)!;
     try {
       // A card or a map left open by a way that failed would cover the map button.
@@ -193,6 +200,7 @@ test("the open world with every draft published looks right where rooms meet, an
     { url: "ice-rink", name: "Preview of the Soccer Pitch in summer (the grass pitch)" },
     { url: "beach", name: "Preview of the Beach, edged in pink" },
     { url: "scratching-peaks", name: "Preview of Scratching Peaks, edged in pink" },
+    ...[...sealed].map((id) => ({ url: id, name: `Preview of ${drafts.find((d) => d.id === id)?.layout.name ?? id}, sealed to the touring guest (no ninja)` })),
   ];
   for (const preview of previews) {
     try {
@@ -217,7 +225,7 @@ test("the open world with every draft published looks right where rooms meet, an
   expect(pictures.length, `the arrival and at least two seams were pictured (skipped: ${skipped.join("; ")})`).toBeGreaterThanOrEqual(3);
 
   const missing = [...drafts.filter((d) => d.layout.place).map((d) => d.id), ...ways.map((way) => way.at(-1)!)]
-    .filter((id) => !pictures.some((p) => p.room === id && (p.kind === "map" || p.kind === "door")));
+    .filter((id) => !pictures.some((p) => p.room === id && (p.kind === "map" || p.kind === "door" || (p.kind === "preview" && sealed.has(id)))));
 
   await mkdir("screenshots", { recursive: true });
   const sheet = await browser.newPage({ viewport: { width: 3940, height: 900 } });

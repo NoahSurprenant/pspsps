@@ -149,6 +149,9 @@ public sealed partial class GameHub(
         // Read after the wait: the heartbeat may have moved it meanwhile (a lost room or world).
         var place = Here ?? throw new HubException("Pick a world first.");
         var room = rooms.OfWorld(place.WorldId).Find(roomId) ?? throw new HubException("That room doesn't exist.");
+        // A room behind a sealed door refuses the cat before it leaves where it is, so it stays just as it was
+        // (JoinRoom asks again, the last word).
+        await EnsureMayEnter(place.WorldId, room.Id);
         return await MoveInto(place, RoomKey.For(place.WorldId, room.Id));
     }
 
@@ -472,6 +475,8 @@ public sealed partial class GameHub(
         // Read after the wait: the heartbeat may have moved it meanwhile (a lost room or world).
         var place = Here ?? throw new HubException("You aren't in a room.");
         var key = place.RoomKey ?? throw new HubException("You aren't in a room.");
+        // A sealed door refuses the cat where it stands, before the room lets it out (the room past it would refuse it too).
+        await EnsureMayGoThrough(place.WorldId, key, doorId);
 
         // Out of the room, and its group, before the room lets the cat go, as in GoToRoom: no renewal meanwhile finds the
         // cat gone, and nothing the room says from here (the cat leaving included) reaches the tab loading the next room.
@@ -518,6 +523,57 @@ public sealed partial class GameHub(
 
             throw;
         }
+    }
+
+    // Refuses a cat that may not come into the room <roomId> of <worldId>: one behind a sealed door (DoorGates).
+    private async Task EnsureMayEnter(string worldId, string roomId)
+    {
+        if (DoorGates.ToEnter(rooms.OfWorld(worldId).All, roomId) is { } asks)
+        {
+            await EnsureMayPass(asks);
+        }
+    }
+
+    // Refuses a cat that does not meet <asks> with the sealed doors' words.
+    private async Task EnsureMayPass(DoorRequirement asks)
+    {
+        var profile = await players.FindAsync(PlayerId, Context.ConnectionAborted)
+            ?? throw new HubException("Your cat wasn't found. Sign in again.");
+        if (!DoorGates.MayPass(asks, profile.IsNinja))
+        {
+            throw new HubException(DoorGates.SealedMessage);
+        }
+    }
+
+    // Refuses a cat that may not pass the door <doorId> of the room <key> (a sealed door: DoorGates). In the open world the
+    // door may be any outdoor room's; a home's door out is sealed to nobody.
+    private async Task EnsureMayGoThrough(string worldId, string key, string doorId)
+    {
+        var library = rooms.OfWorld(worldId);
+        var asks = RoomsWithDoorsOf(library, key).SelectMany(room => room.Doors).Where(door => door.Id == doorId)
+            .Select(door => DoorGates.ToEnter(library.All, door.ToRoom)).FirstOrDefault(requirement => requirement is not null);
+        if (asks is { } requirement)
+        {
+            await EnsureMayPass(requirement);
+        }
+    }
+
+    // The rooms whose doors a cat in the grain <key> may go through: the room; in the open world, every outdoor room; none
+    // for a home (its door out is no room's).
+    private static IEnumerable<RoomDefinition> RoomsWithDoorsOf(IRoomLibrary library, string key)
+    {
+        if (RoomKey.HomeOwner(key) is not null)
+        {
+            return [];
+        }
+
+        if (RoomKey.IsOverworld(key))
+        {
+            return library.All.Where(room => room.Place is not null);
+        }
+
+        var room = library.Find(RoomKey.Parse(key).RoomId);
+        return room is null ? [] : [room];
     }
 
     // Puts the connection back in the room it was leaving, which kept its cat. Had the tab closed meanwhile, its
@@ -1320,6 +1376,12 @@ public sealed partial class GameHub(
 
         var profile = await players.FindAsync(PlayerId, Context.ConnectionAborted)
             ?? throw new HubException("Your cat wasn't found. Sign in again.");
+        // The room behind a sealed door asks the same of a cat coming in by any way: the door, the map, a friend, a way out.
+        if (!DoorGates.MayPass(DoorGates.ToEnter(rooms.OfWorld(worldId).All, roomId), profile.IsNinja))
+        {
+            throw new HubException(DoorGates.SealedMessage);
+        }
+
         var room = grains.GetGrain<IRoomGrain>(key);
 
         // In the group before joining, so nothing said in between is missed; the browser treats repeats as updates.
