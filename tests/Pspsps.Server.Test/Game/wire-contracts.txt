@@ -30,7 +30,7 @@ grain IFireStonesGrain 1: Task<FireAnswer> Sit(Guid playerId, String name, Int32
 
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Leave(Guid playerId)
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Look(Guid playerId)
-grain ISummitSiegeGrain 1: Task<SnowAnswer> Plan(Guid playerId, Int32 x, Int32 y, String action, Int32 targetX, Int32 targetY, Boolean ready)
+grain ISummitSiegeGrain 1: Task<SnowAnswer> Plan(Guid playerId, Int32 x, Int32 y, String action, Int32 targetX, Int32 targetY, Boolean ready, Int32 turn)
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Sit(Guid playerId, String name, String role)
 
 grain ITubeRideGrain 1: Task Start()

@@ -14,8 +14,8 @@ internal sealed class SummitSiegeGrain([FromKeyedServices(TimeProviderNames.Grai
 
     public Task<SnowAnswer> Look(Guid playerId) => Answer(() => Table.Look(playerId));
 
-    public Task<SnowAnswer> Plan(Guid playerId, int x, int y, string action, int targetX, int targetY, bool ready) =>
-        Answer(() => Table.Plan(playerId, x, y, action, targetX, targetY, ready));
+    public Task<SnowAnswer> Plan(Guid playerId, int x, int y, string action, int targetX, int targetY, bool ready, int turn) =>
+        Answer(() => Table.Plan(playerId, x, y, action, targetX, targetY, ready, turn));
 
     public Task<SnowAnswer> Leave(Guid playerId) => Answer(() => Table.Leave(playerId));
 

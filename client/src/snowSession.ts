@@ -11,7 +11,8 @@ export type SnowDraft = Omit<SnowPlanView, "ready">;
 export interface SnowCalls {
   sit(role: string): Promise<SnowScreen>;
   look(): Promise<SnowScreen>;
-  plan(plan: SnowDraft, ready: boolean): Promise<SnowScreen>;
+  /** <turn>: the turns played before the one planned, as the table showed it. */
+  plan(plan: SnowDraft, ready: boolean, turn: number): Promise<SnowScreen>;
   leave(): Promise<void>;
 }
 
@@ -232,9 +233,10 @@ export class SnowSession {
     return this.planning && this.carding && me && plan ? cardTilesFrom(me, plan) : [];
   }
 
-  /** Whether the player may sit down: before a game, or after one. */
+  /** Whether the player may sit down: before a game, after one, or back in its own role in a game it left. */
   get choosingRole(): boolean {
     const state = this.view?.state;
+    if (state === "playing") return this.me?.left ?? false;
     return state === "none" || state === "over" || (state === "waiting" && (this.view?.freeRoles.length ?? 0) > 0);
   }
 
@@ -330,7 +332,7 @@ export class SnowSession {
   private planWords(view: SnowView): string {
     const me = this.me;
     if (!me) return `Watching round ${view.round}.`;
-    if (me.left) return "You left this game.";
+    if (me.left) return "You left this game: take your role again to play on.";
     if (view.yourPlan?.ready) return "Ready. Waiting for your team.";
     if (me.stuck) return me.reviveCard ? "You're stuck in the snow: play your revive card, or wait for a teammate." : "You're stuck in the snow: a teammate next to you can help you up.";
     const hurry = this.secondsLeft <= warnFrom ? " Hurry: your plan plays as it stands." : "";
@@ -348,7 +350,8 @@ export class SnowSession {
 
   private send(plan: SnowDraft, ready: boolean): Promise<void> {
     this.draft = plan;
-    return this.ask(() => this.calls.plan(plan, ready));
+    const turn = this.view?.turns ?? 0;
+    return this.ask(() => this.calls.plan(plan, ready, turn));
   }
 
   private show(screen: SnowScreen): void {

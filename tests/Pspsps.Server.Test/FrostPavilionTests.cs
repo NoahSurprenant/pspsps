@@ -186,6 +186,25 @@ public sealed class FrostPavilionTests
         });
     }
 
+    /// <summary>
+    /// The content import replaces a painter at once, but a room's look goes live only when the room is published: the new floor is
+    /// a painter of its own, named only by the draft's look, and the live room's painter is left as it was (its fort lanes), so
+    /// the live Pavilion looks as it did until the one publish that puts the whole new room live.
+    /// </summary>
+    [Test]
+    public void TheNewFloor_IsAPainterOfItsOwn_AndTheLiveRoomsPainterIsLeftAsItWas()
+    {
+        var old = Content.PainterList.Single(p => p.Id == "snow-dojo-floor");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Look(Pavilion).Floor?.Painter, Is.EqualTo("snow-dojo-ledge-floor"));
+            Assert.That(old.Steps.Count(step => step is { Op: "rect", Width: 4.5, Height: 5.6 }), Is.EqualTo(3), "the live room's lanes, untouched");
+            Assert.That(old.Steps.Any(step => step.Op == "polygon"), Is.False, "no snowflake on the live floor before the publish");
+            Assert.That(Content.AllLooks.Where(look => look.Look.Floor?.Painter == "snow-dojo-floor"), Is.Empty, "the file's looks all moved off it");
+        });
+    }
+
     [Test]
     public void OnlyThePavilion_HasTablesOfSummitSiege() =>
         Assert.That(

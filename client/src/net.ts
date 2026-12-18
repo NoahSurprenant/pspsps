@@ -443,8 +443,9 @@ export class GameConnection {
     return this.call<SnowScreen>("LookAtSnow");
   }
 
-  planOnSnow(plan: Omit<SnowPlanView, "ready">, ready: boolean): Promise<SnowScreen> {
-    return this.call<SnowScreen>("PlanOnSnow", plan.x, plan.y, plan.action, plan.targetX, plan.targetY, ready);
+  /** Plans the turn after <turn> turns played (as the table showed it): a plan for a turn already played is refused. */
+  planOnSnow(plan: Omit<SnowPlanView, "ready">, ready: boolean, turn: number): Promise<SnowScreen> {
+    return this.call<SnowScreen>("PlanOnSnow", plan.x, plan.y, plan.action, plan.targetX, plan.targetY, ready, turn);
   }
 
   leaveSnow(): Promise<void> {

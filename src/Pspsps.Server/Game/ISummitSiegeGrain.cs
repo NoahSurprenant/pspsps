@@ -20,10 +20,11 @@ public interface ISummitSiegeGrain : IGrainWithStringKey
     Task<SnowAnswer> Look(Guid playerId);
 
     /// <summary>
-    /// Plans the player's turn: the tile it moves to (its own to stay), its action ("none", "target", "card" or "revive") and
-    /// the tile aimed at, and whether the plan is ready.
+    /// Plans the player's turn <paramref name="turn"/> (the turns played before it, as the view said): the tile it moves to (its
+    /// own to stay), its action ("none", "target", "card" or "revive") and the tile aimed at, and whether the plan is ready. A plan
+    /// for a turn already played is refused.
     /// </summary>
-    Task<SnowAnswer> Plan(Guid playerId, int x, int y, string action, int targetX, int targetY, bool ready);
+    Task<SnowAnswer> Plan(Guid playerId, int x, int y, string action, int targetX, int targetY, bool ready, int turn);
 
     /// <summary>Gets up: a role before the game is free again; a ninja leaving a game going leaves the mountain.</summary>
     Task<SnowAnswer> Leave(Guid playerId);

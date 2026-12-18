@@ -14,6 +14,12 @@ internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege
     /// <summary>A game left alone this long past its clock is cleared for a newcomer to sit.</summary>
     internal static TimeSpan Abandoned { get; } = TimeSpan.FromMinutes(1);
 
+    /// <summary>A table waiting this long since a cat last sat down at it is cleared for a newcomer.</summary>
+    internal static TimeSpan WaitingAbandoned { get; } = TimeSpan.FromMinutes(10);
+
+    /// <summary>When a cat last took a role at the game waiting.</summary>
+    private DateTimeOffset _seatedAt;
+
     private SummitSiege? _game;
     private bool _counted;
 
@@ -36,14 +42,11 @@ internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege
     public SnowAnswer Sit(Guid playerId, string name, string role) => Act(playerId, now =>
     {
         var wanted = RoleOf(role);
-        var abandoned = wanted is not null && _game is { State: SummitState.Playing } going && going.Ninja(playerId) is null
-            && now > going.Deadline + Abandoned;
-        if (!abandoned)
-        {
-            // A turn may be due now, unseen till this call: a win it ends in is set aside before a new game replaces it.
-            _game?.Hurry(now);
-        }
-
+        // Left alone, judged before the overdue turn plays (which moves the clock on).
+        var abandoned = wanted is not null && IsAbandoned(playerId, now);
+        // A turn may be due now, unseen till this call: it plays out first, and a win it ends in is set aside before a new game
+        // replaces it.
+        _game?.Hurry(now);
         Settle();
         if (wanted is not { } taking)
         {
@@ -61,12 +64,26 @@ internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege
             _game.Leave(playerId, now);
         }
 
+        var version = _game.Version;
         _game.Join(playerId, name, taking, now);
+        if (_game.Version != version)
+        {
+            _seatedAt = now;
+        }
     });
+
+    // A game going, its clock run out a while ago, or a table waiting with nobody sitting down for long, that this cat isn't at:
+    // its cats are gone (their pod with them), and a newcomer may start afresh.
+    private bool IsAbandoned(Guid playerId, DateTimeOffset now) => _game switch
+    {
+        { State: SummitState.Playing } going => going.Ninja(playerId) is null && now > going.Deadline + Abandoned,
+        { State: SummitState.Waiting } waiting => waiting.Ninja(playerId) is null && now > _seatedAt + WaitingAbandoned,
+        _ => false,
+    };
 
     public SnowAnswer Look(Guid playerId) => Act(playerId, now => _game?.Hurry(now));
 
-    public SnowAnswer Plan(Guid playerId, int x, int y, string action, int targetX, int targetY, bool ready) => Act(playerId, now =>
+    public SnowAnswer Plan(Guid playerId, int x, int y, string action, int targetX, int targetY, bool ready, int turn) => Act(playerId, now =>
     {
         var what = action switch
         {
@@ -76,7 +93,7 @@ internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege
             "none" => SummitAction.None,
             _ => throw new DomainException("There's no such action."),
         };
-        Going.PlanInTime(playerId, new SummitPlan(x, y, what, targetX, targetY), ready, now);
+        Going.PlanInTime(playerId, new SummitPlan(x, y, what, targetX, targetY), ready, turn, now);
     });
 
     public SnowAnswer Leave(Guid playerId) => Act(playerId, now =>

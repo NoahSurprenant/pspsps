@@ -1074,17 +1074,17 @@ public sealed class GameHubTests
         TomIsANinja();
         var table = SnowGrain();
         table.Sit(Tom.Id, "Tom", "").Returns(Snow());
-        table.Plan(Tom.Id, 1, 2, "target", 2, 2, true).Returns(Snow());
-        table.Plan(Tom.Id, 8, 8, "none", 0, 0, false).ThrowsAsync(new GameRuleException("Move to a lit tile."));
+        table.Plan(Tom.Id, 1, 2, "target", 2, 2, true, 3).Returns(Snow());
+        table.Plan(Tom.Id, 8, 8, "none", 0, 0, false, 3).ThrowsAsync(new GameRuleException("Move to a lit tile."));
         var hub = Hub(SnowInTheSquare());
         await hub.EnterWorld("tabby");
         await hub.SitAtSnow(0, "");
 
-        await hub.PlanOnSnow(1, 2, "target", 2, 2, true);
-        var refused = await Assert.ThrowsAsync<HubException>(() => hub.PlanOnSnow(8, 8, "none", 0, 0, false));
+        await hub.PlanOnSnow(1, 2, "target", 2, 2, true, 3);
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.PlanOnSnow(8, 8, "none", 0, 0, false, 3));
 
         Assert.That(refused!.Message, Is.EqualTo("Move to a lit tile."));
-        await table.Received(1).Plan(Tom.Id, 1, 2, "target", 2, 2, true);
+        await table.Received(1).Plan(Tom.Id, 1, 2, "target", 2, 2, true, 3);
         await _clients.OthersInGroup("tabby/town-square").Received(2).SnowTableChanged(0);
     }
 

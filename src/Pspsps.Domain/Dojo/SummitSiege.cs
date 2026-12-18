@@ -349,11 +349,18 @@ public sealed class SummitSiege
         _ninjas.Exists(n => !n.Left && n.X == x && n.Y == y) || _snowmen.Exists(s => s.X == x && s.Y == y);
 
     /// <summary>
-    /// Takes the role <paramref name="role"/> while nobody has it; the last role taken starts the game. A cat seated already, at a
+    /// Takes the role <paramref name="role"/> while nobody has it; the last role taken starts the game. A cat that left a game
+    /// going (its connection dropped, say) takes its own role back, where it stood, and plays on. A cat seated already, at a
     /// role taken, or at a game going, is left as it is.
     /// </summary>
     public void Join(Guid id, string name, Element role, DateTimeOffset now)
     {
+        if (State == SummitState.Playing && Ninja(id) is { Left: true } back && back.Role == role)
+        {
+            Return(back);
+            return;
+        }
+
         if (State != SummitState.Waiting || Ninja(id) is not null || Ninja(role) is not null)
         {
             return;
@@ -392,13 +399,24 @@ public sealed class SummitSiege
         }
     }
 
-    /// <summary>Plans as <see cref="Plan"/> does, unless the time and its grace ran out first: then the turn played without it.</summary>
-    public void PlanInTime(Guid id, SummitPlan plan, bool ready, DateTimeOffset now)
+    /// <summary>
+    /// Plans as <see cref="Plan"/> does, for the turn <paramref name="turn"/> (<see cref="Turns"/> played before it), unless the
+    /// time and its grace ran out first: then the turn played without it. A plan for a turn already played is refused, so a late
+    /// Ready never lands on the next turn.
+    /// </summary>
+    public void PlanInTime(Guid id, SummitPlan plan, bool ready, int turn, DateTimeOffset now)
     {
-        if (!Hurry(now))
+        if (Hurry(now))
         {
-            Plan(id, plan, ready, now);
+            return;
         }
+
+        if (turn != Turns)
+        {
+            throw new DomainException("That turn has been played: plan this one.");
+        }
+
+        Plan(id, plan, ready, now);
     }
 
     /// <summary>Once the time to plan and its <see cref="Grace"/> are up, plays the turn out with the plans made. Whether it did.</summary>
@@ -466,6 +484,22 @@ public sealed class SummitSiege
                 }
             }
         }
+    }
+
+    // Back from leaving: on its tile if that is still free, else the free tile nearest it; ready for nothing yet.
+    private void Return(SummitNinja ninja)
+    {
+        // Still left, it isn't on the board: a teammate or snowman may stand where it stood.
+        if (Taken(ninja.X, ninja.Y))
+        {
+            (ninja.X, ninja.Y) = Enumerable.Range(0, Columns * Rows).Select(n => (X: n % Columns, Y: n / Columns))
+                .Where(t => !Taken(t.X, t.Y)).MinBy(t => Distance(t.X, t.Y, ninja.X, ninja.Y));
+        }
+
+        ninja.Left = false;
+        ninja.Ready = ninja.Stuck && !ninja.HasReviveCard;
+        ninja.Plan = null;
+        Version++;
     }
 
     // An empty tile nobody else plans to move to.

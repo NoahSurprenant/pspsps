@@ -1085,13 +1085,13 @@ public sealed partial class GameHub(
     public async Task<SnowScreen> LookAtSnow() => await AtSnowTable(TheSnow(), g => g.Look(PlayerId), changes: false);
 
     /// <summary>
-    /// Plans this player's turn: the tile its ninja moves to (its own to stay), its action ("none", "target", "card" or
-    /// "revive") and the tile aimed at, and whether the plan is ready.
+    /// Plans this player's turn <paramref name="turn"/> (the turns played before it, as the view said): the tile its ninja moves
+    /// to (its own to stay), its action ("none", "target", "card" or "revive") and the tile aimed at, and whether the plan is ready.
     /// </summary>
-    public async Task<SnowScreen> PlanOnSnow(int x, int y, string action, int targetX, int targetY, bool ready)
+    public async Task<SnowScreen> PlanOnSnow(int x, int y, string action, int targetX, int targetY, bool ready, int turn)
     {
         await EnsureCurrentTab();
-        return await AtSnowTable(TheSnow(), g => g.Plan(PlayerId, x, y, action, targetX, targetY, ready), changes: true);
+        return await AtSnowTable(TheSnow(), g => g.Plan(PlayerId, x, y, action, targetX, targetY, ready, turn), changes: true);
     }
 
     /// <summary>Gets up from the table of Summit Siege this tab sits at, if any: a ninja leaving a game going leaves the mountain.</summary>

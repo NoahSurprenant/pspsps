@@ -484,7 +484,7 @@ public sealed class SummitSiegeTests
         var due = game.Deadline + SummitSiege.Grace;
         game.Plan(Ann, new SummitPlan(1, 0, SummitAction.None, 0, 0), ready: false, At(1));
         var early = game.Hurry(due - TimeSpan.FromMilliseconds(1));
-        game.PlanInTime(Bo, new SummitPlan(1, 2, SummitAction.None, 0, 0), ready: true, due);
+        game.PlanInTime(Bo, new SummitPlan(1, 2, SummitAction.None, 0, 0), ready: true, turn: 0, due);
 
         Assert.Multiple(() =>
         {
@@ -494,6 +494,48 @@ public sealed class SummitSiegeTests
             Assert.That(Water(game).X, Is.Zero, "water's came too late");
             Assert.That(Water(game).Plan, Is.Null, "and isn't kept for the next turn");
         });
+    }
+
+    [Test]
+    public void APlanForATurnAlreadyPlayed_IsRefused_AndNotLandedOnTheNextTurn()
+    {
+        var game = Arena((0, 0), (0, 2), (0, 4), Brute(8, 2));
+        Turn(game, At(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => game.PlanInTime(Ann, new SummitPlan(1, 0, SummitAction.None, 0, 0), ready: true, turn: 0, At(2)),
+                Throws.TypeOf<DomainException>().With.Message.EqualTo("That turn has been played: plan this one."));
+            Assert.That((Fire(game).Plan, Fire(game).Ready), Is.EqualTo(((SummitPlan?)null, false)), "nothing planned for turn 1");
+        });
+        game.PlanInTime(Ann, new SummitPlan(1, 0, SummitAction.None, 0, 0), ready: true, turn: 1, At(2));
+        Assert.That(Fire(game).Ready, Is.True, "a plan for the turn going is taken");
+    }
+
+    /// <summary>A cat whose connection dropped leaves; coming back, it takes its own role again (and no other), beside where it stood if that is taken.</summary>
+    [Test]
+    public void ACatThatLeft_TakesItsOwnRoleBack_AndPlaysOn()
+    {
+        var game = Arena((0, 0), (0, 2), (0, 4), Brute(8, 2));
+        game.Leave(Bo, At(1));
+        var dan = Guid.NewGuid();
+        game.Join(dan, "Dan", Element.Water, At(1));
+        Turn(game, At(2), (Ann, new SummitPlan(0, 2, SummitAction.None, 0, 0)));
+        game.Join(Bo, "Bo", Element.Snow, At(3));
+        var otherRole = Water(game).Left;
+        game.Join(Bo, "Bo", Element.Water, At(3));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(game.Ninja(dan), Is.Null, "nobody else takes the role");
+            Assert.That(otherRole, Is.True, "only its own role");
+            Assert.That(Water(game).Left, Is.False);
+            Assert.That((Water(game).X, Water(game).Y), Is.EqualTo((0, 1)), "fire stands where it stood: the free tile nearest");
+            Assert.That(Water(game).Health, Is.EqualTo(40));
+            Assert.That(game.Turns, Is.EqualTo(1));
+        });
+        Turn(game, At(4));
+        Assert.That(game.Turns, Is.EqualTo(2), "its plan counts again");
     }
 
     [Test]
@@ -526,7 +568,7 @@ public sealed class SummitSiegeTests
         Assert.Multiple(() =>
         {
             Assert.That(games.Select(g => g.State), Has.All.EqualTo(SummitState.Over));
-            Assert.That(won, Is.GreaterThan(0));
+            Assert.That(won, Is.InRange(25, 39), "won often, but not always");
         });
     }
 

@@ -854,7 +854,7 @@ function playSnow(table: number, view: RoomScene): void {
     snow = snowPanel(table, {
       sit: (role) => connection.sitAtSnow(table, role),
       look: () => connection.lookAtSnow(),
-      plan: (plan, ready) => connection.planOnSnow(plan, ready),
+      plan: (plan, ready, turn) => connection.planOnSnow(plan, ready, turn),
       leave: () => connection.leaveSnow(),
     }, async (canvas) => {
       const [{ summitView }, { catModelFor }] = await Promise.all([import("./snowScene"), import("./scene")]);

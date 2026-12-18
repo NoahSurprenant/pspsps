@@ -33,12 +33,12 @@ public sealed class SummitTableTests
     /// Every cat at the table plans to stay where it is, ready: the last plays the turn out (or the first, its time up, and
     /// the game ends).
     /// </summary>
-    private static SnowAnswer Stay(SummitTable table)
+    private static SnowAnswer Stay(SummitTable table, int turn)
     {
         SnowAnswer last = null!;
         foreach (var (cat, row) in new[] { (Ann, 0), (Bo, 2), (Cy, 4) })
         {
-            last = table.Plan(cat, 0, row, "none", 0, 0, ready: true);
+            last = table.Plan(cat, 0, row, "none", 0, 0, ready: true, turn);
             if (last.View.State != "playing")
             {
                 break;
@@ -107,9 +107,9 @@ public sealed class SummitTableTests
     public void APlan_IsShownOnlyToItsCat_TheOthersSeeOnlyWhetherItIsReady()
     {
         var table = Full(Table());
-        var ann = table.Plan(Ann, 1, 0, "none", 0, 0, ready: false).View;
+        var ann = table.Plan(Ann, 1, 0, "none", 0, 0, ready: false, turn: 0).View;
         var bo = table.Look(Bo).View;
-        var readied = table.Plan(Ann, 1, 1, "none", 0, 0, ready: true).View;
+        var readied = table.Plan(Ann, 1, 1, "none", 0, 0, ready: true, turn: 0).View;
 
         Assert.Multiple(() =>
         {
@@ -118,7 +118,7 @@ public sealed class SummitTableTests
             Assert.That(bo.Ninjas[0].Ready, Is.False);
             Assert.That(readied.YourPlan, Is.EqualTo(new SnowPlanView(1, 1, "none", 0, 0, true)), "changed, and ready");
             Assert.That(table.Look(Bo).View.Ninjas[0].Ready, Is.True);
-            Assert.That(() => table.Plan(Bo, 0, 2, "dance", 0, 0, ready: true), Throws.TypeOf<DomainException>());
+            Assert.That(() => table.Plan(Bo, 0, 2, "dance", 0, 0, ready: true, turn: 0), Throws.TypeOf<DomainException>());
         });
     }
 
@@ -126,7 +126,7 @@ public sealed class SummitTableTests
     public void ATurnsTimeUp_PlaysItOut_WhenACatLooks()
     {
         var table = Full(Table());
-        table.Plan(Ann, 1, 0, "none", 0, 0, ready: false);
+        table.Plan(Ann, 1, 0, "none", 0, 0, ready: false, turn: 0);
 
         _clock.Advance(SummitSiege.ShowFor + SummitSiege.PlanWithin + SummitSiege.Grace);
         var view = table.Look(Cy).View;
@@ -143,10 +143,10 @@ public sealed class SummitTableTests
     public void AGameWon_HandsItsWinOutOnce_ForEveryCatOfTheTeam()
     {
         var table = Full(EmptyRounds());
-        Stay(table);
-        Stay(table);
+        Stay(table, 0);
+        Stay(table, 1);
         _clock.Advance(SummitSiege.CountsAfter);
-        var won = Stay(table);
+        var won = Stay(table, 2);
         var after = table.Look(Ann);
 
         Assert.Multiple(() =>
@@ -161,9 +161,9 @@ public sealed class SummitTableTests
     public void AGameWonWithinAMinute_HandsOutNoWin()
     {
         var table = Full(EmptyRounds());
-        Stay(table);
-        Stay(table);
-        var won = Stay(table);
+        Stay(table, 0);
+        Stay(table, 1);
+        var won = Stay(table, 2);
 
         Assert.Multiple(() =>
         {
@@ -176,8 +176,8 @@ public sealed class SummitTableTests
     public void AGameThatEndsUnseen_StillHandsOutItsWin_WhenANewCatSitsDown()
     {
         var table = Full(EmptyRounds());
-        Stay(table);
-        Stay(table);
+        Stay(table, 0);
+        Stay(table, 1);
         _clock.Advance(SummitSiege.CountsAfter);
         var dan = table.Sit(Dan, "Dan", "fire");
 
@@ -201,6 +201,66 @@ public sealed class SummitTableTests
         {
             Assert.That(dan.State, Is.EqualTo("waiting"));
             Assert.That(dan.Ninjas.Select(n => n.Name), Is.EqualTo(new[] { "Dan" }));
+        });
+    }
+
+    /// <summary>A game left alone whose overdue turn wins it: the turn plays out first, and its win is handed out before the newcomer's game.</summary>
+    [Test]
+    public void AGameLeftAlone_PlaysItsOverdueTurnFirst_AndHandsOutTheWinItEndsIn()
+    {
+        var table = Full(EmptyRounds());
+        Stay(table, 0);
+        Stay(table, 1);
+
+        _clock.Advance(SummitSiege.ShowFor + SummitSiege.PlanWithin + SummitTable.Abandoned + TimeSpan.FromSeconds(1));
+        var dan = table.Sit(Dan, "Dan", "fire");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(dan.WonBy, Is.EquivalentTo(new[] { Ann, Bo, Cy }));
+            Assert.That((dan.View.State, dan.View.YourRole), Is.EqualTo(("waiting", "fire")));
+        });
+    }
+
+    [Test]
+    public void ATableWaitingLong_WithNobodySittingDown_IsClearedForANewcomer()
+    {
+        var table = Table();
+        table.Sit(Ann, "Ann", "fire");
+        _clock.Advance(SummitTable.WaitingAbandoned - TimeSpan.FromSeconds(1));
+        var early = table.Sit(Bo, "Bo", "water").View;
+        _clock.Advance(SummitTable.WaitingAbandoned + TimeSpan.FromSeconds(1));
+        var late = table.Sit(Cy, "Cy", "snow").View;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early.Ninjas.Select(n => n.Name), Is.EqualTo(new[] { "Ann", "Bo" }), "a cat sitting down keeps the table going");
+            Assert.That(late.Ninjas.Select(n => n.Name), Is.EqualTo(new[] { "Cy" }));
+        });
+    }
+
+    [Test]
+    public void APlanForATurnAlreadyPlayed_IsRefused()
+    {
+        var table = Full(Table());
+        Stay(table, 0);
+
+        Assert.That(() => table.Plan(Ann, 1, 0, "none", 0, 0, ready: true, turn: 0), Throws.TypeOf<DomainException>());
+    }
+
+    /// <summary>A tab whose connection dropped got up; the cat comes back to the table and takes its role again.</summary>
+    [Test]
+    public void ACatThatLeftAGameGoing_SitsBackDownInItsRole()
+    {
+        var table = Full(Table());
+        table.Leave(Bo);
+        var back = table.Sit(Bo, "Bo", "water").View;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(back.State, Is.EqualTo("playing"));
+            Assert.That(back.YourRole, Is.EqualTo("water"));
+            Assert.That(back.Ninjas[1].Left, Is.False);
         });
     }
 

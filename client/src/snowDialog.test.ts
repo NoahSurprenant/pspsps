@@ -4,14 +4,23 @@ import type { SnowNinjaView } from "./types";
 
 describe("snowKey", () => {
   it("takes the arrows as cursor steps, Enter and space as a tap, and C, V and R as the card, revive and Ready buttons", () => {
-    expect(["ArrowLeft", "ArrowDown"].map(snowKey)).toEqual([{ step: { x: -1, y: 0 } }, { step: { x: 0, y: 1 } }]);
-    expect(["Enter", " ", "c", "V", "r"].map(snowKey)).toEqual([
+    expect(["ArrowLeft", "ArrowDown"].map((key) => snowKey(key))).toEqual([{ step: { x: -1, y: 0 } }, { step: { x: 0, y: 1 } }]);
+    expect(["Enter", " ", "c", "V", "r"].map((key) => snowKey(key))).toEqual([
       { press: "tap" }, { press: "tap" }, { press: "card" }, { press: "revive" }, { press: "ready" },
     ]);
   });
 
+  it("leaves every key to a button, summary or field that has the focus, so Enter and space press it", () => {
+    const on = (matches: boolean) => ({ closest: (selector: string) => (matches && selector.includes("button") ? {} : null) });
+    expect(snowKey("Enter", on(true))).toBeUndefined();
+    expect(snowKey(" ", on(true))).toBeUndefined();
+    expect(snowKey("ArrowLeft", on(true))).toBeUndefined();
+    expect(snowKey("Enter", on(false))).toEqual({ press: "tap" });
+    expect(snowKey("r", null)).toEqual({ press: "ready" });
+  });
+
   it("ignores other keys", () => {
-    expect(["1", "q", "Escape", "toString"].map(snowKey)).toEqual([undefined, undefined, undefined, undefined]);
+    expect(["1", "q", "Escape", "toString"].map((key) => snowKey(key))).toEqual([undefined, undefined, undefined, undefined]);
   });
 });
 

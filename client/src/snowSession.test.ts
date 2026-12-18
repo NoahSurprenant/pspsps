@@ -78,8 +78,8 @@ describe("planning a turn of Summit Siege", () => {
     await session.sit("water");
     await session.tap({ x: 1, y: 2 });
     await session.tap({ x: 2, y: 2 });
-    expect(calls.plan).toHaveBeenNthCalledWith(1, { x: 1, y: 2, action: "none", targetX: 0, targetY: 0 }, false);
-    expect(calls.plan).toHaveBeenNthCalledWith(2, { x: 1, y: 2, action: "target", targetX: 2, targetY: 2 }, false);
+    expect(calls.plan).toHaveBeenNthCalledWith(1, { x: 1, y: 2, action: "none", targetX: 0, targetY: 0 }, false, 0);
+    expect(calls.plan).toHaveBeenNthCalledWith(2, { x: 1, y: 2, action: "target", targetX: 2, targetY: 2 }, false, 0);
     expect(session.plan).toEqual({ x: 1, y: 2, action: "target", targetX: 2, targetY: 2 });
     expect(session.status).toBe("Planned. Press Ready, or change it.");
   });
@@ -96,7 +96,7 @@ describe("planning a turn of Summit Siege", () => {
     const { calls, session } = sitting();
     await session.sit("water");
     await session.ready();
-    expect(calls.plan).toHaveBeenCalledWith({ x: 0, y: 2, action: "none", targetX: 0, targetY: 0 }, true);
+    expect(calls.plan).toHaveBeenCalledWith({ x: 0, y: 2, action: "none", targetX: 0, targetY: 0 }, true, 0);
   });
 
   it("plays a power card on a lit tile once chosen, and only with a card held", async () => {
@@ -106,7 +106,7 @@ describe("planning a turn of Summit Siege", () => {
     expect(session.cardTiles).toHaveLength(4);
     expect(session.moves).toEqual([]);
     await session.tap({ x: 1, y: 2 });
-    expect(calls.plan).toHaveBeenCalledWith({ x: 0, y: 2, action: "card", targetX: 1, targetY: 2 }, false);
+    expect(calls.plan).toHaveBeenCalledWith({ x: 0, y: 2, action: "card", targetX: 1, targetY: 2 }, false, 0);
     expect(session.carding).toBe(false);
 
     const without = sitting().session;
@@ -123,7 +123,7 @@ describe("planning a turn of Summit Siege", () => {
     await session.tap({ x: 1, y: 2 });
     await session.revive();
     expect(calls.plan).toHaveBeenCalledTimes(1);
-    expect(calls.plan).toHaveBeenCalledWith({ x: 0, y: 2, action: "revive", targetX: 0, targetY: 0 }, true);
+    expect(calls.plan).toHaveBeenCalledWith({ x: 0, y: 2, action: "revive", targetX: 0, targetY: 0 }, true, 0);
 
     const spent = sitting(table({ ninjas: [ninja("fire", 0, 0), ninja("water", 0, 2, { stuck: true, health: 0, reviveCard: false }), ninja("snow", 0, 4)] })).session;
     await spent.sit("water");
@@ -175,6 +175,30 @@ describe("planning a turn of Summit Siege", () => {
     await session.news();
     expect(session.plan).toEqual({ x: 1, y: 2, action: "none", targetX: 0, targetY: 0 });
     expect(session.turnSeen?.turns).toBe(1);
+  });
+});
+
+describe("a cat that left a game going", () => {
+  it("is offered its own role back, and told so", async () => {
+    const { session } = sitting(table({ ninjas: [ninja("fire", 0, 0), ninja("water", 0, 2, { left: true }), ninja("snow", 0, 4)] }));
+    await session.sit("");
+    expect([session.choosingRole, session.planning]).toEqual([true, false]);
+    expect(session.status).toBe("You left this game: take your role again to play on.");
+  });
+
+  it("is not offered a role in a game going that it is playing in or only watching", async () => {
+    const playing = sitting().session;
+    await playing.sit("water");
+    const watching = sitting(table({ yourRole: "" })).session;
+    await watching.sit("");
+    expect([playing.choosingRole, watching.choosingRole]).toEqual([false, false]);
+  });
+
+  it("sends the turn it plans with each plan", async () => {
+    const { calls, session } = sitting(table({ turns: 7 }));
+    await session.sit("water");
+    await session.ready();
+    expect(calls.plan).toHaveBeenCalledWith({ x: 0, y: 2, action: "none", targetX: 0, targetY: 0 }, true, 7);
   });
 });
 

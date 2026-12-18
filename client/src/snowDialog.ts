@@ -25,8 +25,20 @@ const arrows: Readonly<Record<string, Tile>> = {
   ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 }, ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 },
 };
 
-/** What a key does at the table: an arrow moves the cursor, Enter or space taps it, C a power card, V the revive card, R Ready. */
-export function snowKey(key: string): { step: Tile } | { press: "tap" | "card" | "revive" | "ready" } | undefined {
+/** Where a key was pressed: an element that may be inside a control. */
+export interface KeyTarget {
+  closest(selector: string): unknown;
+}
+
+/** The controls that take their own keys: a key pressed on one is theirs (Enter and space press a button). */
+const controls = "button, summary, input, select, textarea";
+
+/**
+ * What a key does at the table: an arrow moves the cursor, Enter or space taps it, C a power card, V the revive card, R Ready.
+ * Nothing, pressed on a control (<target> inside a button, summary or field).
+ */
+export function snowKey(key: string, target?: KeyTarget | null): { step: Tile } | { press: "tap" | "card" | "revive" | "ready" } | undefined {
+  if (target?.closest(controls)) return undefined;
   if (Object.hasOwn(arrows, key)) return { step: arrows[key] as Tile };
   if (key === "Enter" || key === " ") return { press: "tap" };
   const letter = key.toLowerCase();
@@ -105,7 +117,7 @@ export function snowPanel(table: number, calls: SnowCalls, make: SummitMaker, st
   let cursor: Tile = { x: 0, y: 2 };
   const onKey = (event: KeyboardEvent) => {
     if (!element.isConnected || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
-    const pressed = snowKey(event.key);
+    const pressed = snowKey(event.key, event.target instanceof Element ? event.target : null);
     if (!pressed) return;
     event.preventDefault();
     sounds.wake();
@@ -157,7 +169,9 @@ export function snowPanel(table: number, calls: SnowCalls, make: SummitMaker, st
     const over = table?.state === "over" || table?.state === "none";
     rolesRow.hidden = !session.choosingRole;
     for (const [role, made] of roleButtons) {
-      made.hidden = !over && !free.has(role);
+      // In a game it left (a dropped connection), only its own role, to take back.
+      const back = table?.state === "playing" && session.me?.left === true && table.yourRole === role;
+      made.hidden = !back && !over && !free.has(role);
       made.classList.toggle("mine", table?.yourRole === role && table.state === "waiting");
     }
     const me = session.me;
