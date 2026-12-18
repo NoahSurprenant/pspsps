@@ -535,6 +535,85 @@ public sealed record FireAnswer([property: Id(0)] FireView View, [property: Id(1
 /// <summary>The fire dojo's table as the browser draws it: the game, and the player's wins there.</summary>
 public sealed record FireScreen(FireView View, int Wins, bool IsNinja);
 
+/// <summary>A cat in a race of Cascade Run as every cat at the table may see it: its name, its stone (row and column), and whether it is out, and swept off.</summary>
+[GenerateSerializer, Immutable]
+public sealed record WaterCatView(
+    [property: Id(0)] Guid PlayerId, [property: Id(1)] string Name, [property: Id(2)] int Row, [property: Id(3)] int Column,
+    [property: Id(4)] bool Out, [property: Id(5)] bool Swept);
+
+/// <summary>A card of Cascade Run: its element ("fire", "water" or "snow") and number, or a power card.</summary>
+[GenerateSerializer, Immutable]
+public sealed record WaterCardView([property: Id(0)] int Id, [property: Id(1)] string Element, [property: Id(2)] int Value, [property: Id(3)] bool Power)
+{
+    public static WaterCardView From(Domain.Dojo.CascadeCard card) => new(card.Id, CardView.Word(card.Element), card.Value, card.Power);
+}
+
+/// <summary>A card on the player's stream: milliseconds until it floats in (0 once it has), and until it is gone.</summary>
+[GenerateSerializer, Immutable]
+public sealed record WaterFloatView([property: Id(0)] WaterCardView Card, [property: Id(1)] int MsIn, [property: Id(2)] int MsLeft);
+
+/// <summary>The last card thrown: by which seat, at which stone, and what it did ("cleared", "grew", "tooSmall", "washed" or "power").</summary>
+[GenerateSerializer, Immutable]
+public sealed record WaterThrowView(
+    [property: Id(0)] int Number, [property: Id(1)] int Seat, [property: Id(2)] WaterCardView Card, [property: Id(3)] int Row,
+    [property: Id(4)] int Column, [property: Id(5)] string Outcome);
+
+/// <summary>
+/// A table of Cascade Run as one cat may see it: the seats; the rows of the river in sight, from <see cref="Back"/> (the next
+/// to fall) to <see cref="Front"/>, a row a string of two letters a stone (the element f, w or s, or - for clear, then the size
+/// 0 to 3); milliseconds until the back row falls; this cat's seat (-1 watching) and its stream of cards (none for another); the
+/// last card thrown; and how it stands ("none", "waiting", "playing" or "over", the winner none for a tie).
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record WaterView(
+    [property: Id(0)] int Table,
+    [property: Id(1)] int Seats,
+    [property: Id(2)] string State,
+    [property: Id(3)] IReadOnlyList<WaterCatView> Cats,
+    [property: Id(4)] int Back,
+    [property: Id(5)] int Front,
+    [property: Id(6)] IReadOnlyList<string> Rows,
+    [property: Id(7)] int MsToFall,
+    [property: Id(8)] int YourSeat,
+    [property: Id(9)] IReadOnlyList<WaterFloatView> Stream,
+    [property: Id(10)] WaterThrowView? Last,
+    [property: Id(11)] Guid? WinnerId,
+    [property: Id(12)] int Version)
+{
+    public static WaterView From(int table, Domain.Dojo.CascadeRun? game, Guid playerId, DateTimeOffset now)
+    {
+        if (game is null)
+        {
+            return new WaterView(table, 0, "none", [], 0, 0, [], 0, -1, [], null, null, 0);
+        }
+
+        var started = game.State != Domain.Dojo.CascadeRunState.Waiting;
+        var playing = game.State == Domain.Dojo.CascadeRunState.Playing;
+        var cats = game.Cats.Select(cat => new WaterCatView(cat.Id, cat.Name, cat.Row, cat.Column, started && cat.Out, cat.Swept)).ToList();
+        List<string> rows = started ? [.. Enumerable.Range(game.Back, Math.Max(0, game.Front - game.Back + 1)).Select(row => RowOf(game, row))] : [];
+        var stream = game.StreamOf(playerId, now, Domain.Dojo.CascadeRun.CardFor).Select(floating => new WaterFloatView(
+            WaterCardView.From(floating.Card), Ms(floating.Arrives - now), Ms(floating.Gone - now))).ToList();
+        var last = game.LastThrow is { } thrown
+            ? new WaterThrowView(thrown.Number, thrown.Seat, WaterCardView.From(thrown.Card), thrown.Row, thrown.Column, CardView.Word(thrown.Outcome))
+            : null;
+        return new WaterView(
+            table, game.Seats, CardView.Word(game.State), cats, game.Back, game.Front, rows, playing ? Ms(game.NextFall - now) : 0,
+            game.SeatOf(playerId), stream, last, game.State == Domain.Dojo.CascadeRunState.Over ? game.Winner : null, game.Version);
+    }
+
+    private static int Ms(TimeSpan span) => Math.Max(0, (int)Math.Ceiling(span.TotalMilliseconds));
+
+    private static string RowOf(Domain.Dojo.CascadeRun game, int row) => string.Concat(Enumerable.Range(0, Domain.Dojo.CascadeRun.Columns).Select(column =>
+        game.StoneAt(row, column) is { IsClear: false, Element: { } element } stone ? $"{CardView.Word(element)[0]}{stone.Size}" : "-0"));
+}
+
+/// <summary>A table of Cascade Run's answer to one cat: what they see, and a win to be counted, handed out once.</summary>
+[GenerateSerializer, Immutable]
+public sealed record WaterAnswer([property: Id(0)] WaterView View, [property: Id(1)] Guid? WonBy);
+
+/// <summary>The water dojo's table as the browser draws it: the race, and the player's wins there.</summary>
+public sealed record WaterScreen(WaterView View, int Wins, bool IsNinja);
+
 /// <summary>A coin payment a finished game of Paw Four owes.</summary>
 [GenerateSerializer, Immutable]
 public sealed record PawFourPayView([property: Id(0)] Guid PlayerId, [property: Id(1)] int Coins);

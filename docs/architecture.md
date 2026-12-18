@@ -98,7 +98,8 @@ edge than a doorway, neither hatch nor stairs, is the door of a building the roo
 lighthouse): that prop may stand over it (`PropPlacement.BuildingOf`), and the browser draws it as its mat, with a
 "Through the door to" button. A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
 ice door and the Dojo Courtyard's footbridge over its pond (a hatch drawn as the bridge, "Cross the bridge to") lead to the
-Frost Pavilion, the snow dojo; the Dojo's fire door leads to the Ember Hall, the fire dojo, and is its only way in; all of them
+Frost Pavilion, the snow dojo; the Dojo's fire door leads to the Ember Hall, the fire dojo, and its water door to the Cascade
+Hall, the water dojo, each its only way in; all of them
 let only ninjas through (`DoorGates`). The hub refuses anyone else at the door, before
 the room lets the cat out, and the room behind a sealed door asks the same of a cat coming in by any other way (the map, a
 friend's "Go to", a stale call, a way out: `JoinRoom`), so every door into it must be sealed alike, and it can be neither
@@ -197,6 +198,21 @@ hands are the server's (`FireStones`, held per table by `IFireStonesGrain`; each
 room's other cats to look again, `FireTableChanged`). A move or card out of time (15 and 20 s, and the duel's grace) is
 made for the cat: the move on round the ring, any card, which loses; a cat that leaves a game is out of it. A game won in
 under a minute counts for nobody; wins are kept on the player apart from the duels' (`FireWins`), and nothing pays coins.
+
+Cascade Run is at the Cascade Hall's three tables, for two, three and four cats ("Race Cascade Run for two"), only ninjas
+again: a race across a river of stepping stones, seven across, to the gong on the far bank. Only seven rows are in sight:
+10 s after the start and every 7 s after, the back row falls down the waterfall, a cat still on it is swept off and out, and
+the next row of the course comes into sight in front, until the far bank does (row 15). Every stone of the river carries an
+obstacle of fire, water or snow, small, medium or large. Each cat has its own stream of cards floating past, a new one every
+1.5 s, each there 7.5 s (an element and a number from 2 to 12, or now and then a power card). A card thrown at one of the up
+to eight stones round the cat clears it if its element beats the obstacle's and its number is at least 2, 6 or 10 for its
+size; the same element makes the obstacle a size bigger (to block a rival); anything else does nothing, and the card is
+gone either way. A power card clears every stone round the cat. A cat steps one stone at a time onto any clear stone round
+it that no other cat stands on. The first onto the far bank rings the gong and wins; a cat whose rivals are all out first
+wins too, and if the last are swept off together nobody does. The rules, the river and the streams are the server's
+(`CascadeRun`, held per table by `ICascadeRunGrain`; each cat is told only its own stream, a few cards ahead so it can float
+them in; the waterfall takes the rows whose time came, and its 0.75 s grace, on any call, so the browser asks when one is due).
+A race won in under a minute counts for nobody; wins are kept on the player apart (`WaterWins`), and nothing pays coins.
 
 Tube Tow is at the Dock's speedboat ("Ride a tube behind the boat"): the cat swings on a rope behind the boat and
 jumps what floats by, 10 points for a jump and 1 for a dodge; buoys cannot be jumped; three lives, rings for more from

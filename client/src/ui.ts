@@ -13,6 +13,7 @@ import { catnipPanel, type HaulMaker } from "./catnipDialog";
 import { tubePanel, type WakeMaker } from "./tubeDialog";
 import type { DojoPanel } from "./dojoDialog";
 import type { FirePanel } from "./fireDialog";
+import type { WaterPanel } from "./cascadeDialog";
 import { type KitchenMaker, pizzaPanel } from "./pizzaDialog";
 import type { PawFourPanel } from "./pawFourDialog";
 import type { CartBank } from "./cartRunSession";
@@ -929,6 +930,11 @@ export class Overlay {
     this.openDialog({ kind: "fire" }, "cart-run-sheet", panel.element);
   }
 
+  /** Opens a table of Cascade Run over the whole screen. */
+  showWater(panel: WaterPanel): void {
+    this.openDialog({ kind: "water" }, "cart-run-sheet", panel.element);
+  }
+
   /** Opens Tube Tow over the whole screen. */
   showTube(bank: CartBank, make: WakeMaker): void {
     this.openDialog({ kind: "tube" }, "cart-run-sheet", tubePanel(bank, make, () => this.closeDialog(true)).element);
@@ -1210,6 +1216,7 @@ export type OpenDialog =
   | { kind: "tube" }
   | { kind: "dojo" }
   | { kind: "fire" }
+  | { kind: "water" }
   | { kind: "pizza" }
   | { kind: "paw-four" }
   | { kind: "catalogue" }

@@ -22,6 +22,9 @@ const actions: Record<string, string> = {
   "fire-stones-table-2": "Play Fire Stones for two",
   "fire-stones-table-3": "Play Fire Stones for three",
   "fire-stones-table-4": "Play Fire Stones for four",
+  "cascade-table-2": "Race Cascade Run for two",
+  "cascade-table-3": "Race Cascade Run for three",
+  "cascade-table-4": "Race Cascade Run for four",
 };
 
 /** The kinds of the fire dojo's tables of Fire Stones, for two, three and four cats (RoomDefinition.FireTableSeats). */
@@ -34,6 +37,16 @@ const fireTables = new Set(["fire-stones-table-2", "fire-stones-table-3", "fire-
 export function fireTableOf(prop: PropView, props: readonly PropView[]): number | undefined {
   if (!fireTables.has(prop.kind)) return undefined;
   const index = props.filter((p) => fireTables.has(p.kind)).findIndex((p) => p.x === prop.x && p.z === prop.z);
+  return Math.max(0, index);
+}
+
+/** The kinds of the water dojo's tables of Cascade Run, for two, three and four cats (RoomDefinition.WaterTableSeats). */
+const waterTables = new Set(["cascade-table-2", "cascade-table-3", "cascade-table-4"]);
+
+/** Which of the room's tables of Cascade Run <prop> is, as the server numbers them (RoomDefinition.WaterTables). Undefined for anything else. */
+export function waterTableOf(prop: PropView, props: readonly PropView[]): number | undefined {
+  if (!waterTables.has(prop.kind)) return undefined;
+  const index = props.filter((p) => waterTables.has(p.kind)).findIndex((p) => p.x === prop.x && p.z === prop.z);
   return Math.max(0, index);
 }
 

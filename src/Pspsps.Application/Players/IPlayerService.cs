@@ -35,6 +35,12 @@ public interface IPlayerService
     /// <summary>Counts a game of Fire Stones the player won. Their record after.</summary>
     Task<FireRecord> WinFireAsync(Guid playerId, CancellationToken cancellationToken);
 
+    /// <summary>The player's races of Cascade Run won, and whether they are a ninja (only ninjas play).</summary>
+    Task<WaterRecord> WaterRecordAsync(Guid playerId, CancellationToken cancellationToken);
+
+    /// <summary>Counts a race of Cascade Run the player won. Their record after.</summary>
+    Task<WaterRecord> WinWaterAsync(Guid playerId, CancellationToken cancellationToken);
+
     /// <summary>Pays the player <paramref name="coins"/> (a catch, a game's prize); the player as saved after.</summary>
     Task<PlayerProfile> EarnCoinsAsync(Guid playerId, int coins, CancellationToken cancellationToken);
 

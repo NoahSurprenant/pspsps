@@ -336,6 +336,32 @@ public sealed class PlayerServiceTests
     }
 
     [Test]
+    public async Task WinWater_TwoRacesWonAtOnce_BothCount_ApartFromTheDuelsAndFireStones()
+    {
+        // Another tab's race ends just before this one's win is counted.
+        var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
+        await using var db = RacingContext(async ct => await Game.Get<IPlayerService>().WinWaterAsync(guest.Id, ct));
+
+        var record = await new PlayerService(db, TimeProvider.System, Random.Shared, Game.Get<IAdmins>(), Game.Get<IChatFilterProvider>())
+            .WinWaterAsync(guest.Id, CancellationToken.None);
+        var duels = await Game.Get<IPlayerService>().DojoRecordAsync(guest.Id, CancellationToken.None);
+        var fire = await Game.Get<IPlayerService>().FireRecordAsync(guest.Id, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(record, Is.EqualTo(new WaterRecord(2, IsNinja: false)));
+            Assert.That(duels.Wins, Is.Zero, "the water dojo keeps its own count");
+            Assert.That(fire.Wins, Is.Zero);
+        });
+    }
+
+    [Test]
+    public void WaterRecord_OfACatThatIsNotThere_IsAnError() =>
+        Assert.That(
+            async () => await Game.Get<IPlayerService>().WaterRecordAsync(Guid.NewGuid(), CancellationToken.None),
+            Throws.TypeOf<DomainException>());
+
+    [Test]
     public void FireRecord_OfACatThatIsNotThere_IsAnError() =>
         Assert.That(
             async () => await Game.Get<IPlayerService>().FireRecordAsync(Guid.NewGuid(), CancellationToken.None),
