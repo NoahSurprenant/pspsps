@@ -44,6 +44,16 @@ describe("at a table of Fire Stones", () => {
     expect([session.playing, session.myTurn, session.moves]).toEqual([false, false, []]);
   });
 
+  it("offers a seat at a new game started after the player's ended, and another game after one", async () => {
+    const after = sitting(table({ state: "waiting", phase: "", cats: [cat("Bo", 0)], turn: -1, choices: [], hand: [], yourSeat: -1 })).session;
+    const over = sitting(table({ state: "over", phase: "", winnerId: "bo", turn: -1, choices: [] })).session;
+    const playing = sitting().session;
+    for (const session of [after, over, playing]) await session.sit();
+
+    expect(after.status).toBe("A new game is waiting for 2 more cats (1 of 3). Sit down to play.");
+    expect([after.maySit, over.maySit, playing.maySit]).toEqual([true, true, false]);
+  });
+
   it("on the player's turn offers the two stones the spin reaches, naming a cat to duel there", async () => {
     const { session, calls } = sitting();
     await session.sit();

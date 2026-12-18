@@ -176,7 +176,8 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
     offerMoves();
     deal();
     showBattle();
-    again.hidden = table?.state !== "over" || session.revealing;
+    again.hidden = !session.maySit;
+    write(again, table?.state === "waiting" ? "Sit down" : "Play again");
     const timed = table?.state === "playing" && !session.revealing;
     write(clock, timed ? `${session.secondsLeft}s` : "");
     write(status, broken ? "The table couldn't be drawn. Close it and try again." : session.status);

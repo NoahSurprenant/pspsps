@@ -134,6 +134,12 @@ export class FireSession {
     });
   }
 
+  /** Whether the player may sit down for a game: after one, or at a new game waiting that they aren't at. */
+  get maySit(): boolean {
+    const state = this.view?.state;
+    return !this.revealing && (state === "over" || (state === "waiting" && this.seat < 0));
+  }
+
   /** The cards the player may choose from now: their hand while they have a card to choose, else none. */
   get playable(): CardView[] {
     return this.choosing && !this.busy ? this.view?.hand ?? [] : [];
@@ -257,11 +263,13 @@ export class FireSession {
   }
 }
 
+// A table waiting for cats always has a seat free: one the player isn't at is a new game started after theirs ended.
 function waitingWords(view: FireView, seat: number): string {
   const missing = view.seats - view.cats.length;
   const cats = missing === 1 ? "1 more cat" : `${missing} more cats`;
-  const sitting = seat < 0 ? "Every seat is taken. " : "";
-  return `${sitting}Waiting for ${cats} to sit down (${view.cats.length} of ${view.seats}).`;
+  const counted = `(${view.cats.length} of ${view.seats})`;
+  if (seat < 0) return `A new game is waiting for ${cats} ${counted}. Sit down to play.`;
+  return `Waiting for ${cats} to sit down ${counted}.`;
 }
 
 function overWords(view: FireView, seat: number): string {
