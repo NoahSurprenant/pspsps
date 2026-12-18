@@ -5,8 +5,8 @@ using Pspsps.Domain.Rooms;
 namespace Pspsps.Server.Test;
 
 /// <summary>
-/// The Dojo's element dojos, first the snow one: the Frost Pavilion, an open-air terrace beside the Dojo with three snow fort
-/// lanes and the Snow Forts table. Only ninjas get in: through the Dojo's ice door, or over the Dojo Courtyard's footbridge
+/// The Dojo's element dojos, first the snow one: the Frost Pavilion, an open-air ledge beside the Dojo with a frozen pool in
+/// its middle and two tables of Summit Siege, the snow dojo's game. Only ninjas get in: through the Dojo's ice door, or over the Dojo Courtyard's footbridge
 /// across its pond, both sealed to every other cat. The Dojo's fire door leads to the Ember Hall (EmberHallTests), its water
 /// door to the Cascade Hall (CascadeHallTests).
 /// </summary>
@@ -29,7 +29,8 @@ public sealed class FrostPavilionTests
         PropKinds.DojoFireClosed, PropKinds.DojoWaterClosed, PropKinds.CourtyardSnowBridge,
         PropKinds.SnowFortsTable, PropKinds.SnowFortWall, PropKinds.SnowBannerFire, PropKinds.SnowBannerWater, PropKinds.SnowBannerSnow,
         PropKinds.SnowRefereeStage, PropKinds.SnowBallStack, PropKinds.SnowSled, PropKinds.SnowPine, PropKinds.SnowSwordRack,
-        PropKinds.SnowIceCat, PropKinds.SnowIceCrystals, PropKinds.SnowLantern,
+        PropKinds.SnowIceCat, PropKinds.SnowIceCrystals, PropKinds.SnowLantern, PropKinds.SummitTable,
+        PropKinds.SnowNinjaStatueOpen, PropKinds.SnowNinjaStatueCrossed,
     ];
 
     [TestCase(Dojo, Pavilion, Pavilion, Dojo)]
@@ -123,73 +124,92 @@ public sealed class FrostPavilionTests
             Assert.That(Content.PainterList.Any(p => p.Id == Look(Pavilion).Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its floor has a painter of its own in the file");
         });
 
-    /// <summary>Three lanes side by side, each with a snow wall at either end and its element's banner; the referee's stage at the back; the table in front.</summary>
+    /// <summary>The kinds the Pavilion placed for Snow Forts, a game that never opened: gone from the room.</summary>
+    private static readonly string[] SnowFortsKinds =
+    [
+        PropKinds.SnowFortsTable, PropKinds.SnowFortWall, PropKinds.SnowBannerFire, PropKinds.SnowBannerWater, PropKinds.SnowBannerSnow,
+        PropKinds.SnowRefereeStage, PropKinds.SnowBallStack,
+    ];
+
+    /// <summary>
+    /// A snowy ledge high on a peak: a frozen round pool with a great snowflake in the middle of the floor, the two tables of
+    /// Summit Siege either side of it, two ice statues of ninjas at the back, and snow-capped lanterns and ice crystals round
+    /// the edges. Nothing of the fort lanes is left.
+    /// </summary>
     [Test]
-    public void ThePavilion_HasThreeFortLanes_TheRefereesStage_AndTheSnowFortsTable()
+    public void ThePavilion_HasAFrozenPoolInTheMiddle_TheTablesEitherSide_AndTwoIceNinjasAtTheBack()
     {
         var props = Layout(Pavilion).Props;
         var kinds = props.Select(prop => prop.Kind).ToList();
-        var walls = props.Where(prop => prop.Kind == PropKinds.SnowFortWall).ToList();
-        var stage = props.Single(prop => prop.Kind == PropKinds.SnowRefereeStage);
-        var table = props.Single(prop => prop.Kind == PropKinds.SnowFortsTable);
+        var tables = props.Where(prop => prop.Kind == PropKinds.SummitTable).ToList();
+        var statues = props.Where(prop => prop.Kind is PropKinds.SnowNinjaStatueOpen or PropKinds.SnowNinjaStatueCrossed).ToList();
+        var floor = Content.PainterList.Single(p => p.Id == Look(Pavilion).Floor?.Painter);
+        // The pool: the floor's biggest oval, near the middle (the painter's metres run from the floor's back left corner).
+        var pool = floor.Steps.Where(step => step.Op == "ellipse").MaxBy(step => (step.Width ?? 0) * (step.Height ?? 0))!;
+        var (poolX, poolZ) = ((pool.X ?? 0) - (Layout(Pavilion).Width / 2), (Layout(Pavilion).Depth / 2) - (pool.Y ?? 0));
 
         Assert.Multiple(() =>
         {
-            Assert.That(walls, Has.Count.EqualTo(6), "a wall at each end of three lanes");
-            Assert.That(walls.Select(wall => Math.Round(wall.Spot.X, 2)).Distinct().Count(), Is.EqualTo(3), "three lanes side by side");
-            foreach (var banner in new[] { PropKinds.SnowBannerFire, PropKinds.SnowBannerWater, PropKinds.SnowBannerSnow })
-            {
-                Assert.That(kinds.Count(kind => kind == banner), Is.EqualTo(1), banner);
-            }
+            Assert.That(kinds.Intersect(SnowFortsKinds), Is.Empty, "the fort lanes, banners, snowball stacks, stage and table are gone");
+            Assert.That(floor.Steps.Where(step => step is { Op: "rect", Width: 4.5, Height: 5.6 }), Is.Empty, "no lanes on the floor");
+            Assert.That(pool.Width, Is.GreaterThanOrEqualTo(4), "a big round pool");
+            Assert.That(Math.Abs(poolX), Is.LessThan(3), "in the middle");
+            Assert.That(Math.Abs(poolZ), Is.LessThan(2));
+            Assert.That(floor.Steps.Count(step => step.Op == "polygon"), Is.GreaterThanOrEqualTo(6), "a snowflake's arms and branches");
+            Assert.That(tables, Has.Count.EqualTo(2));
+            Assert.That(Room(Pavilion).SnowTables, Is.EqualTo(2));
+            Assert.That(tables.Select(table => Math.Sign(table.Spot.X - poolX)).Distinct().Count(), Is.EqualTo(2), "one table either side of the pool");
+            Assert.That(tables.Select(table => Math.Abs(table.Spot.Z - poolZ)), Has.All.LessThan(1.5));
+            Assert.That(statues.Select(statue => statue.Kind).Distinct().Count(), Is.EqualTo(2), "an ice ninja with arms spread, one with arms crossed");
+            Assert.That(statues.Select(statue => statue.Spot.Z), Has.All.GreaterThan(4), "at the back");
+            Assert.That(statues.Select(statue => statue.Block), Has.All.GreaterThan(0), "cats walk round them");
+            Assert.That(kinds.Count(kind => kind == PropKinds.SnowLantern), Is.GreaterThanOrEqualTo(6));
+            Assert.That(kinds.Count(kind => kind == PropKinds.SnowIceCrystals), Is.GreaterThanOrEqualTo(4));
+        });
+    }
 
-            Assert.That(stage.Spot.Z, Is.GreaterThan(walls.Max(wall => wall.Spot.Z)), "the stage is at the back, behind the lanes");
-            Assert.That(stage.Block, Is.GreaterThan(0), "cats walk round the stage");
-            Assert.That(table.Spot.Z, Is.LessThan(walls.Min(wall => wall.Spot.Z)), "the table is in front of the lanes");
-            Assert.That(kinds, Is.SupersetOf(new[]
+    /// <summary>The live Pavilion places them until it is published with this layout: each stays drawable, though no room in the file places it.</summary>
+    [Test]
+    public void TheSnowFortsKinds_StayDrawable_ForTheLiveRoom_ButNoRoomInTheFilePlacesThem()
+    {
+        var placed = Content.RoomList.SelectMany(room => room.Layout.Props).Select(prop => prop.Kind).ToHashSet();
+        var designed = Content.PropDesignList.Select(d => d.Kind).ToHashSet();
+
+        Assert.Multiple(() =>
+        {
+            foreach (var kind in SnowFortsKinds)
             {
-                PropKinds.SnowBallStack, PropKinds.SnowSled, PropKinds.SnowPine, PropKinds.SnowSwordRack, PropKinds.SnowIceCat,
-                PropKinds.SnowIceCrystals, PropKinds.SnowLantern,
-            }));
+                Assert.That(PropKinds.All, Does.Contain(kind), kind);
+                Assert.That(designed, Does.Contain(kind), kind);
+                Assert.That(placed, Does.Not.Contain(kind), kind);
+            }
         });
     }
 
     /// <summary>
-    /// The lanes are the duel's three elements, fire, water and snow from left to right (DuelCard.cs): each banner over its
-    /// lane, and each lane's floor (and its little copy on the Snow Forts table) tinted for it, the snow lane's icy (bluish
-    /// white), never green, and not the water lane's blue.
+    /// The content import replaces a painter at once, but a room's look goes live only when the room is published: the new floor is
+    /// a painter of its own, named only by the draft's look, and the live room's painter is left as it was (its fort lanes), so
+    /// the live Pavilion looks as it did until the one publish that puts the whole new room live.
     /// </summary>
     [Test]
-    public void TheLanes_AreFireWaterAndSnow_TheirBannersAndFloorTintsInOrder()
+    public void TheNewFloor_IsAPainterOfItsOwn_AndTheLiveRoomsPainterIsLeftAsItWas()
     {
-        var props = Layout(Pavilion).Props;
-        var banners = new[] { PropKinds.SnowBannerFire, PropKinds.SnowBannerWater, PropKinds.SnowBannerSnow }
-            .Select(kind => props.Single(prop => prop.Kind == kind).Spot.X).ToList();
-        var floor = Content.PainterList.Single(p => p.Id == Look(Pavilion).Floor?.Painter);
-        var lanes = floor.Steps.Where(step => step is { Op: "rect", Width: 4.5, Height: 5.6 }).OrderBy(step => step.X).ToList();
-        static (int R, int G, int B) Rgb(string hex) =>
-            (Convert.ToInt32(hex[1..3], 16), Convert.ToInt32(hex[3..5], 16), Convert.ToInt32(hex[5..7], 16));
+        var old = Content.PainterList.Single(p => p.Id == "snow-dojo-floor");
 
-        // The Snow Forts table shows the same three lanes in little, on its top.
-        var table = Content.PropDesignList.Single(d => d.Kind == PropKinds.SnowFortsTable).Parts
-            .Where(part => part is { Width: 0.36, Depth: 0.7 }).OrderBy(part => part.At[0]).ToList();
-
-        Assert.That(lanes, Has.Count.EqualTo(3));
-        Assert.That(table, Has.Count.EqualTo(3));
-        var (fire, water, snow) = (Rgb(lanes[0].Colour!), Rgb(lanes[1].Colour!), Rgb(lanes[2].Colour!));
-        var (tableFire, tableWater, tableSnow) = (Rgb(table[0].Colour!), Rgb(table[1].Colour!), Rgb(table[2].Colour!));
         Assert.Multiple(() =>
         {
-            Assert.That(tableFire.R, Is.GreaterThan(tableFire.B), "the table's fire lane is warm");
-            Assert.That(tableWater.B, Is.GreaterThan(tableWater.R), "the table's water lane is blue");
-            Assert.That(tableSnow.B, Is.GreaterThanOrEqualTo(tableSnow.G).And.GreaterThanOrEqualTo(tableSnow.R), "the table's snow lane is icy, not green");
-            Assert.That(Math.Min(tableSnow.R, Math.Min(tableSnow.G, tableSnow.B)), Is.GreaterThan(Math.Min(tableWater.R, Math.Min(tableWater.G, tableWater.B))), "the table's snow lane is whiter than its water lane");
-            Assert.That(banners, Is.Ordered.Ascending, "fire, water, snow from left to right");
-            Assert.That(fire.R, Is.GreaterThan(fire.B), "the fire lane is warm");
-            Assert.That(water.B, Is.GreaterThan(water.R), "the water lane is blue");
-            Assert.That(snow.B, Is.GreaterThanOrEqualTo(snow.G).And.GreaterThanOrEqualTo(snow.R), "the snow lane is icy, not green");
-            Assert.That(Math.Min(snow.R, Math.Min(snow.G, snow.B)), Is.GreaterThan(Math.Min(water.R, Math.Min(water.G, water.B))), "the snow lane is whiter than the water lane");
+            Assert.That(Look(Pavilion).Floor?.Painter, Is.EqualTo("snow-dojo-ledge-floor"));
+            Assert.That(old.Steps.Count(step => step is { Op: "rect", Width: 4.5, Height: 5.6 }), Is.EqualTo(3), "the live room's lanes, untouched");
+            Assert.That(old.Steps.Any(step => step.Op == "polygon"), Is.False, "no snowflake on the live floor before the publish");
+            Assert.That(Content.AllLooks.Where(look => look.Look.Floor?.Painter == "snow-dojo-floor"), Is.Empty, "the file's looks all moved off it");
         });
     }
+
+    [Test]
+    public void OnlyThePavilion_HasTablesOfSummitSiege() =>
+        Assert.That(
+            Content.RoomList.Where(room => room.Layout.ToDefinition(room.Id).SnowTables > 0).Select(room => room.Id),
+            Is.EqualTo(new[] { Pavilion }));
 
     /// <summary>
     /// The live Pavilion placed a leaf banner before the duel's third element became snow: its kind stays drawable until that

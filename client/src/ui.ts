@@ -14,6 +14,7 @@ import { tubePanel, type WakeMaker } from "./tubeDialog";
 import type { DojoPanel } from "./dojoDialog";
 import type { FirePanel } from "./fireDialog";
 import type { WaterPanel } from "./cascadeDialog";
+import type { SnowPanel } from "./snowDialog";
 import { type KitchenMaker, pizzaPanel } from "./pizzaDialog";
 import type { PawFourPanel } from "./pawFourDialog";
 import type { CartBank } from "./cartRunSession";
@@ -935,6 +936,11 @@ export class Overlay {
     this.openDialog({ kind: "water" }, "cart-run-sheet", panel.element);
   }
 
+  /** Opens a table of Summit Siege over the whole screen. */
+  showSnow(panel: SnowPanel): void {
+    this.openDialog({ kind: "snow" }, "cart-run-sheet", panel.element);
+  }
+
   /** Opens Tube Tow over the whole screen. */
   showTube(bank: CartBank, make: WakeMaker): void {
     this.openDialog({ kind: "tube" }, "cart-run-sheet", tubePanel(bank, make, () => this.closeDialog(true)).element);
@@ -1217,6 +1223,7 @@ export type OpenDialog =
   | { kind: "dojo" }
   | { kind: "fire" }
   | { kind: "water" }
+  | { kind: "snow" }
   | { kind: "pizza" }
   | { kind: "paw-four" }
   | { kind: "catalogue" }

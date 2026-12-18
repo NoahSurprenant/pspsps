@@ -2389,6 +2389,79 @@ button.danger {
   order: 2;
 }
 
+/* Summit Siege: each ninja's chip with its health, cards and power meter; the roles to choose; the card, revive and Ready buttons. */
+.snow-chip {
+  flex-wrap: wrap;
+  row-gap: 0.1rem;
+}
+
+.snow-meter {
+  position: relative;
+  width: 2.2rem;
+  height: 0.45rem;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.25);
+  border-radius: 999px;
+}
+
+.snow-meter::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--filled);
+  background: #ffd54a;
+  content: "";
+}
+
+.snow-roles,
+.snow-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.snow-roles[hidden],
+.snow-acts[hidden],
+.sheet .snow-role[hidden],
+.sheet .snow-act[hidden] {
+  display: none;
+}
+
+.sheet .snow-role {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 2.8rem;
+  padding: 0.25rem 0.9rem;
+  border-radius: 1rem;
+  line-height: 1.2;
+}
+
+.snow-role span {
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.sheet .snow-role.mine {
+  box-shadow: 0 0 0 4px #ffd54a;
+}
+
+.sheet .snow-act {
+  min-height: 2.8rem;
+  padding: 0.3rem 1rem;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.sheet .snow-act.ready {
+  background: #b8f0b0;
+}
+
+.sheet .snow-act.card.on {
+  background: #ffc57a;
+  box-shadow: 0 0 0 4px #ffd54a;
+}
+
 /* A narrow phone: smaller cards (sign and number) and a smaller pad beside them, the line under them smaller. */
 @media (max-width: 30rem) {
   .cascade-hands {
@@ -2483,6 +2556,17 @@ button.danger {
     min-height: 2.2rem;
     padding: 0.15rem 0.7rem;
     font-size: 0.85rem;
+  }
+
+  .sheet .snow-act,
+  .sheet .snow-role {
+    min-height: 2.2rem;
+    padding: 0.15rem 0.7rem;
+    font-size: 0.85rem;
+  }
+
+  .snow-role span {
+    display: none;
   }
 
   .sheet .dojo-card {

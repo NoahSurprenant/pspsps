@@ -165,6 +165,12 @@ public sealed record RoomDefinition(
         _ => 0,
     };
 
+    /// <summary>
+    /// How many tables of Summit Siege are here (the <see cref="PropKinds.SummitTable"/> props), numbered in the order the room
+    /// lists them: each seats a team of three, a fire, a water and a snow ninja.
+    /// </summary>
+    public int SnowTables => Props.Count(p => p.Kind == PropKinds.SummitTable);
+
     /// <summary>Whether a speedboat to ride behind is moored here (a <see cref="PropKinds.Dock2Speedboat"/> among the props).</summary>
     public bool HasSpeedboat => Props.Any(p => p.Kind == PropKinds.Dock2Speedboat);
 

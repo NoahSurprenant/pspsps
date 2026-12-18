@@ -614,6 +614,97 @@ public sealed record WaterAnswer([property: Id(0)] WaterView View, [property: Id
 /// <summary>The water dojo's table as the browser draws it: the race, and the player's wins there.</summary>
 public sealed record WaterScreen(WaterView View, int Wins, bool IsNinja);
 
+/// <summary>
+/// A ninja at a table of Summit Siege as every cat at it may see it: its role ("fire", "water" or "snow"), tile, health,
+/// power meter and cards held, whether its revive card is unplayed, its shield and rage, whether it is stuck in the snow or
+/// left, and whether its plan for the turn is ready (never what it is).
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record SnowNinjaView(
+    [property: Id(0)] Guid PlayerId, [property: Id(1)] string Name, [property: Id(2)] string Role, [property: Id(3)] int X,
+    [property: Id(4)] int Y, [property: Id(5)] int Health, [property: Id(6)] int MaxHealth, [property: Id(7)] int Meter,
+    [property: Id(8)] int Cards, [property: Id(9)] bool ReviveCard, [property: Id(10)] bool Shield, [property: Id(11)] bool Rage,
+    [property: Id(12)] bool Stuck, [property: Id(13)] bool Left, [property: Id(14)] bool Ready);
+
+/// <summary>A snowman of Summit Siege: its ID, kind ("slinger", "lobber" or "brute"), tile and health, whether it is stunned, and the turns it still burns.</summary>
+[GenerateSerializer, Immutable]
+public sealed record SnowmanView(
+    [property: Id(0)] int Id, [property: Id(1)] string Kind, [property: Id(2)] int X, [property: Id(3)] int Y,
+    [property: Id(4)] int Health, [property: Id(5)] int MaxHealth, [property: Id(6)] bool Stunned, [property: Id(7)] int Burning);
+
+/// <summary>
+/// A step of the last turn: its kind ("move", "throw", "card", "hit", "shielded", "heal", "revive", "stuck", "melted",
+/// "round" or "spawn"), the ninja it is about (its role, else "") or the snowman (its ID, else -1), a tile and an amount.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record SnowStepView(
+    [property: Id(0)] string Kind, [property: Id(1)] string Ninja, [property: Id(2)] int Snowman, [property: Id(3)] int X,
+    [property: Id(4)] int Y, [property: Id(5)] int Amount);
+
+/// <summary>This cat's plan for the turn: the tile it moves to, its action ("none", "target", "card" or "revive") and the tile aimed at, and whether it is ready.</summary>
+[GenerateSerializer, Immutable]
+public sealed record SnowPlanView(
+    [property: Id(0)] int X, [property: Id(1)] int Y, [property: Id(2)] string Action, [property: Id(3)] int TargetX,
+    [property: Id(4)] int TargetY, [property: Id(5)] bool Ready);
+
+/// <summary>
+/// A table of Summit Siege as one cat may see it: how it stands ("none", "waiting", "playing" or "over", and whether the team
+/// won), the round and turns played, the ninjas (fire, water, snow, as far as taken) and the roles still free, the snowmen,
+/// milliseconds left to plan (counting the time the last turn is shown), this cat's role ("" watching) and its plan, and the
+/// steps of the last turn.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record SnowView(
+    [property: Id(0)] int Table,
+    [property: Id(1)] string State,
+    [property: Id(2)] int Round,
+    [property: Id(3)] int Turns,
+    [property: Id(4)] IReadOnlyList<SnowNinjaView> Ninjas,
+    [property: Id(5)] IReadOnlyList<string> FreeRoles,
+    [property: Id(6)] IReadOnlyList<SnowmanView> Snowmen,
+    [property: Id(7)] int MsLeft,
+    [property: Id(8)] string YourRole,
+    [property: Id(9)] SnowPlanView? YourPlan,
+    [property: Id(10)] IReadOnlyList<SnowStepView> Last,
+    [property: Id(11)] bool Won,
+    [property: Id(12)] int Version)
+{
+    private static readonly IReadOnlyList<string> AllRoles = ["fire", "water", "snow"];
+
+    public static SnowView From(int table, Domain.Dojo.SummitSiege? game, Guid playerId, DateTimeOffset now)
+    {
+        if (game is null)
+        {
+            return new SnowView(table, "none", 0, 0, [], AllRoles, [], 0, "", null, [], false, 0);
+        }
+
+        var started = game.State != Domain.Dojo.SummitState.Waiting;
+        var playing = game.State == Domain.Dojo.SummitState.Playing;
+        var ninjas = game.Ninjas.Select(n => new SnowNinjaView(
+            n.Id, n.Name, CardView.Word(n.Role), n.X, n.Y, n.Health, n.Stats.Health, n.Meter, n.Cards, n.HasReviveCard, n.Shield,
+            n.Rage, started && n.Stuck, n.Left, n.Ready)).ToList();
+        var snowmen = game.Snowmen.Select(s => new SnowmanView(
+            s.Id, CardView.Word(s.Kind), s.X, s.Y, s.Health, s.Stats.Health, s.Stunned, s.Burning)).ToList();
+        var mine = game.Ninja(playerId);
+        var plan = playing && mine?.Plan is { } p
+            ? new SnowPlanView(p.X, p.Y, CardView.Word(p.Action), p.TargetX, p.TargetY, mine.Ready)
+            : null;
+        var steps = game.LastTurn.Select(step => new SnowStepView(
+            CardView.Word(step.Kind), step.Ninja is { } role ? CardView.Word(role) : "", step.Snowman, step.X, step.Y, step.Amount)).ToList();
+        return new SnowView(
+            table, CardView.Word(game.State), game.Round, game.Turns, ninjas, [.. game.FreeRoles.Select(role => CardView.Word(role))], snowmen,
+            playing ? Math.Max(0, (int)Math.Ceiling((game.Deadline - now).TotalMilliseconds)) : 0,
+            mine is null ? "" : CardView.Word(mine.Role), plan, steps, game.Won, game.Version);
+    }
+}
+
+/// <summary>A table of Summit Siege's answer to one cat: what they see, and the cats a team's win is to be counted for, handed out once.</summary>
+[GenerateSerializer, Immutable]
+public sealed record SnowAnswer([property: Id(0)] SnowView View, [property: Id(1)] IReadOnlyList<Guid> WonBy);
+
+/// <summary>The snow dojo's table as the browser draws it: the game, and the player's wins there.</summary>
+public sealed record SnowScreen(SnowView View, int Wins, bool IsNinja);
+
 /// <summary>A coin payment a finished game of Paw Four owes.</summary>
 [GenerateSerializer, Immutable]
 public sealed record PawFourPayView([property: Id(0)] Guid PlayerId, [property: Id(1)] int Coins);

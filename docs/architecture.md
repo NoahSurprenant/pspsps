@@ -214,6 +214,24 @@ wins too, and if the last are swept off together nobody does. The rules, the riv
 them in; the waterfall takes the rows whose time came, and its 0.75 s grace, on any call, so the browser asks when one is due).
 A race won in under a minute counts for nobody; wins are kept on the player apart (`WaterWins`), and nothing pays coins.
 
+Summit Siege is at the Frost Pavilion's two tables ("Play Summit Siege at table 1"), only ninjas again, a team of three
+against the snowmen: each cat takes a role, the fire, water or snow ninja, and the game starts when all three are taken
+(no computer players). The mountain top is 9 tiles by 5; the ninjas start on its left edge, and each round's 1 to 3
+snowmen (a slinger, a lobber or a brute) come up on its two right-hand columns. Every ninja plans its turn at once
+(`PlanOnSnow`, changed freely until it is ready, 10 s after the last turn's 4 s on screen; each plan names the turn it is for, and one for a turn already played is refused): a move to an empty tile within
+its reach (across plus up or down), and from there a strike at a snowman in range, the snow ninja's heal of a teammate,
+help for a stuck teammate on a tile next to it, or a power card on a tile in range, which covers the tiles round it.
+Then the turn plays out: the ninjas move, strike and heal, the power cards go off (two in a turn are a combo: snow
+shields everyone, water gives rage, fire burns), revive cards are played; each snowman moves and strikes where it does
+most harm (equals drawn by lot), or walks towards the nearest ninja; then the teammates helped get up with 1 health. A
+ninja with no health is stuck in the snow until revived (a teammate's help, or its own revive card, once a game, to full
+health). Moves, strikes, heals and hits fill a ninja's power meter: full at 10, it gives a card of its element (4 held at
+most). Three rounds beaten win the game, for every cat still at the table; every ninja stuck loses it (checked first, so a turn that both melts the last snowman and sticks the last ninja is lost, revive cards unplayed or not). A cat that leaves a game going (a closed tab, a dropped connection) may take its own role back until the game ends; one still gone at the end gets no win. The rules are
+the server's (`SummitSiege`, held per table by `ISummitSiegeGrain`; each cat is told only its own plan, the others only
+whether it is ready, and `SnowTableChanged` tells the room's cats to look again); the time-up plays the turn out on any
+call, so the browser asks when it is due. A game won in under a minute counts for nobody; wins are kept on the player
+apart (`SnowWins`), and nothing pays coins.
+
 Tube Tow is at the Dock's speedboat ("Ride a tube behind the boat"): the cat swings on a rope behind the boat and
 jumps what floats by, 10 points for a jump and 1 for a dodge; buoys cannot be jumped; three lives, rings for more from
 the second level, and each level faster (`tube.ts`, `tubeSession.ts`, `tubeScene.ts`, `tubeDialog.ts`). Ten points
