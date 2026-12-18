@@ -530,7 +530,8 @@ export async function riverView(
         river.update(session);
         scene.render();
       },
-      pick: (x, y) => river.pick(x / engine.getHardwareScalingLevel(), y / engine.getHardwareScalingLevel()),
+      // In the canvas's own pixels: Babylon scales them to the screen's.
+      pick: (x, y) => river.pick(x, y),
       dispose,
     };
   } catch (error) {

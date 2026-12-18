@@ -1,4 +1,5 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import serverGame from "../../src/Pspsps.Domain/Dojo/CascadeRun.cs?raw";
@@ -106,6 +107,21 @@ describe("the river of Cascade Run", () => {
     picture.update(session);
     expect([...picture.rows.keys()].sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(picture.scroll).toBeCloseTo(1, 1);
+  });
+
+  it("finds the stone under a tap on the picture", async () => {
+    const { picture, session } = await river(table());
+    picture.update(session);
+    const engine = picture.camera.getEngine();
+    const viewport = picture.camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight());
+    const at = (row: number, column: number) =>
+      Vector3.Project(new Vector3(columnX(column), 0.34, rowZ(row, picture.scroll)), Matrix.Identity(), picture.camera.getTransformationMatrix(), viewport);
+
+    const stone = at(3, 5);
+    const between = at(3.5, 5.5);
+
+    expect(picture.pick(stone.x, stone.y)).toEqual({ row: 3, column: 5 });
+    expect(picture.pick(between.x, between.y)).toBeUndefined();
   });
 
   it("puts a new cat in place of one that got up", async () => {
