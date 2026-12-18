@@ -47,6 +47,9 @@ public sealed class Player
     /// <summary>Races of Cascade Run won at the water dojo (<see cref="Dojo.CascadeRun"/>): its own count, apart from the duels.</summary>
     public int WaterWins { get; private set; }
 
+    /// <summary>Games of Summit Siege won at the snow dojo (<see cref="Dojo.SummitSiege"/>), with its team: its own count, apart from the duels.</summary>
+    public int SnowWins { get; private set; }
+
     /// <summary>A guest has no login: the account lasts as long as the browser keeps its cookie.</summary>
     public bool IsGuest { get; private set; }
 

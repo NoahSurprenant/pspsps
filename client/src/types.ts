@@ -597,3 +597,84 @@ export interface DojoScreen {
   nextAt: number;
   senseiOpen: boolean;
 }
+
+/** A ninja's role at Summit Siege: its element. */
+export type SnowRole = "fire" | "water" | "snow";
+
+/** A ninja at a table of Summit Siege (Contracts.cs, SnowNinjaView): never its plan, only whether it is ready. */
+export interface SnowNinjaView {
+  playerId: string;
+  name: string;
+  role: SnowRole;
+  x: number;
+  y: number;
+  health: number;
+  maxHealth: number;
+  /** The power meter, 0 to 10: full, it gives a power card. */
+  meter: number;
+  cards: number;
+  reviveCard: boolean;
+  shield: boolean;
+  rage: boolean;
+  stuck: boolean;
+  left: boolean;
+  ready: boolean;
+}
+
+/** A snowman of Summit Siege (Contracts.cs, SnowmanView). */
+export interface SnowmanView {
+  id: number;
+  kind: "slinger" | "lobber" | "brute";
+  x: number;
+  y: number;
+  health: number;
+  maxHealth: number;
+  stunned: boolean;
+  burning: number;
+}
+
+/** A step of the last turn (Contracts.cs, SnowStepView): about a ninja (its role) or a snowman (its ID, else -1). */
+export interface SnowStepView {
+  kind: "move" | "throw" | "card" | "hit" | "shielded" | "heal" | "revive" | "stuck" | "melted" | "round" | "spawn";
+  ninja: "" | SnowRole;
+  snowman: number;
+  x: number;
+  y: number;
+  amount: number;
+}
+
+/** This player's plan for the turn (Contracts.cs, SnowPlanView). */
+export interface SnowPlanView {
+  x: number;
+  y: number;
+  action: "none" | "target" | "card" | "revive";
+  targetX: number;
+  targetY: number;
+  ready: boolean;
+}
+
+/** A table of Summit Siege as this player may see it (Contracts.cs, SnowView): their own plan only. */
+export interface SnowView {
+  table: number;
+  state: TableState;
+  round: number;
+  turns: number;
+  ninjas: SnowNinjaView[];
+  freeRoles: SnowRole[];
+  snowmen: SnowmanView[];
+  /** Milliseconds until the turn plays out, counting the time the last turn is shown first. */
+  msLeft: number;
+  /** This player's role, "" watching. */
+  yourRole: "" | SnowRole;
+  yourPlan: SnowPlanView | null;
+  last: SnowStepView[];
+  won: boolean;
+  version: number;
+}
+
+/** The snow dojo's table: the game, and this player's wins at it. */
+export interface SnowScreen {
+  view: SnowView;
+  wins: number;
+  isNinja: boolean;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityLabel, coinsAfterPick, fireTableOf, waterTableOf, forageMessage, hasMushrooms, MushroomPicks, notOpenYet, patchSpot, RoomActivities } from "./roomActivities";
+import { activityLabel, coinsAfterPick, fireTableOf, snowTableOf, waterTableOf, forageMessage, hasMushrooms, MushroomPicks, notOpenYet, patchSpot, RoomActivities } from "./roomActivities";
 import { propParts } from "./props";
 
 const tree = { kind: "pear-tree", x: 1, z: 1, radius: 1.4, facing: 0 };
@@ -168,6 +168,24 @@ describe("the fire dojo's tables", () => {
   it("numbers them as the server does: among the tables of any size, in the room's order", () => {
     const props = [brazier, four, two, three];
     expect([two, three, four, brazier].map((prop) => fireTableOf(prop, props))).toEqual([1, 2, 0, undefined]);
+  });
+});
+
+describe("the snow dojo's tables of Summit Siege", () => {
+  const first = { kind: "summit-table", x: -1, z: -4, radius: 1.5, facing: 0 };
+  const second = { ...first, x: 4 };
+  const water = { ...first, kind: "cascade-table-3", x: 0 };
+
+  it("say what they play, and which table each is when there are two", () => {
+    expect(activityLabel(first, [first])).toBe("Play Summit Siege");
+    expect([first, second].map((table) => activityLabel(table, [first, second]))).toEqual([
+      "Play Summit Siege at table 1", "Play Summit Siege at table 2",
+    ]);
+  });
+
+  it("are numbered as the server does, in the room's order, not counting other games' tables", () => {
+    const props = [water, second, first];
+    expect([first, second, water].map((prop) => snowTableOf(prop, props))).toEqual([1, 0, undefined]);
   });
 });
 

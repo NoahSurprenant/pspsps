@@ -11,7 +11,7 @@ import { lazily } from "./lazy";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
-import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, playPiano, waterTableOf } from "./roomActivities";
+import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, playPiano, snowTableOf, waterTableOf } from "./roomActivities";
 import { TrackAnnouncements, trackChoices } from "./djTracks";
 import { Room } from "./room";
 import { roomGestures } from "./roomGestures";
@@ -21,6 +21,7 @@ import { Overlay, type CatPicture, type DecorateActions, type Note } from "./ui"
 import type { PawFourPanel } from "./pawFourDialog";
 import type { FirePanel } from "./fireDialog";
 import type { WaterPanel } from "./cascadeDialog";
+import type { SnowPanel } from "./snowDialog";
 import type { DojoPanel } from "./dojoDialog";
 import { catalogueStand, goRead } from "./catalogue";
 import type { Outfit } from "./cat";
@@ -330,6 +331,9 @@ const connection = new GameConnection({
   },
   waterTableChanged: (table) => {
     if (water?.table === table && water.element.isConnected) void water.session.news();
+  },
+  snowTableChanged: (table) => {
+    if (snow?.table === table && snow.element.isConnected) void snow.session.news();
   },
   dojoMatChanged: () => void dojo?.session.news(),
   replaced: () => {
@@ -818,7 +822,7 @@ function playPawFour(table: number, view: RoomScene): void {
   }).catch((error: unknown) => overlay.toast(messageOf(error)));
 }
 
-/** Sits at an element dojo's table if <prop> is one (Fire Stones, Cascade Run); whether it was. */
+/** Sits at an element dojo's table if <prop> is one (Fire Stones, Cascade Run, Summit Siege); whether it was. */
 function playElementTable(prop: PropView, props: readonly PropView[], view: RoomScene): boolean {
   const fireTable = fireTableOf(prop, props);
   if (fireTable !== undefined) {
@@ -826,9 +830,38 @@ function playElementTable(prop: PropView, props: readonly PropView[], view: Room
     return true;
   }
   const waterTable = waterTableOf(prop, props);
-  if (waterTable === undefined) return false;
-  playWater(waterTable, view);
+  if (waterTable !== undefined) {
+    playWater(waterTable, view);
+    return true;
+  }
+  const snowTable = snowTableOf(prop, props);
+  if (snowTable === undefined) return false;
+  playSnow(snowTable, view);
   return true;
+}
+
+// The table of Summit Siege open, if one is: news of that table goes to it.
+let snow: SnowPanel | undefined;
+
+/** Opens the room's table of Summit Siege <table>, over the screen, with each cat at it dressed as it is in the room. */
+function playSnow(table: number, view: RoomScene): void {
+  if (!me) return;
+  const outfitOf = (id: string): Outfit => {
+    const worn = view.wearingOf(id);
+    return { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+  };
+  void import("./snowDialog").then(({ snowPanel }) => {
+    snow = snowPanel(table, {
+      sit: (role) => connection.sitAtSnow(table, role),
+      look: () => connection.lookAtSnow(),
+      plan: (plan, ready) => connection.planOnSnow(plan, ready),
+      leave: () => connection.leaveSnow(),
+    }, async (canvas) => {
+      const [{ summitView }, { catModelFor }] = await Promise.all([import("./snowScene"), import("./scene")]);
+      return summitView(canvas, outfitOf, catModelFor);
+    });
+    overlay.showSnow(snow);
+  }).catch((error: unknown) => overlay.toast(messageOf(error)));
 }
 
 // The table of Cascade Run open, if one is: news of that table goes to it.

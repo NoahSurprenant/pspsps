@@ -8,7 +8,8 @@ import type { ReportRequest } from "./safety";
 import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
-  CartRunPaidView, DojoScreen, FireScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, TrackView, WaterScreen, WorldSummary,
+  CartRunPaidView, DojoScreen, FireScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, SnowPlanView, SnowScreen,
+  TrackView, WaterScreen, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -42,6 +43,8 @@ export interface GameEvents {
   fireTableChanged(table: number): void;
   /** A cat did something at the room's table of Cascade Run numbered <table>. */
   waterTableChanged(table: number): void;
+  /** A cat did something at the room's table of Summit Siege numbered <table>. */
+  snowTableChanged(table: number): void;
   /** The connection came back after a drop; the server forgot where we were, so the game re-enters. */
   reconnected(): void;
   /** The room lost our cat (its lease ran out, or the room restarted); the game walks back in. */
@@ -208,6 +211,7 @@ export class GameConnection {
     hub.on("DojoMatChanged", () => events.dojoMatChanged());
     hub.on("FireTableChanged", (table: number) => events.fireTableChanged(table));
     hub.on("WaterTableChanged", (table: number) => events.waterTableChanged(table));
+    hub.on("SnowTableChanged", (table: number) => events.snowTableChanged(table));
     hub.onreconnected(() => {
       appLog.info("The hub connection is back");
       events.reconnected();
@@ -428,6 +432,23 @@ export class GameConnection {
 
   leaveWater(): Promise<void> {
     return this.call("LeaveWater");
+  }
+
+  /** Opens a table of Summit Siege, taking the role named while it is free; with none, only watching. */
+  sitAtSnow(table: number, role: string): Promise<SnowScreen> {
+    return this.call<SnowScreen>("SitAtSnow", table, role);
+  }
+
+  lookAtSnow(): Promise<SnowScreen> {
+    return this.call<SnowScreen>("LookAtSnow");
+  }
+
+  planOnSnow(plan: Omit<SnowPlanView, "ready">, ready: boolean): Promise<SnowScreen> {
+    return this.call<SnowScreen>("PlanOnSnow", plan.x, plan.y, plan.action, plan.targetX, plan.targetY, ready);
+  }
+
+  leaveSnow(): Promise<void> {
+    return this.call("LeaveSnow");
   }
 
   startTubeRide(): Promise<void> {

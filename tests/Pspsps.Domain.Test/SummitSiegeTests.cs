@@ -1,0 +1,593 @@
+using Pspsps.Domain.Dojo;
+
+namespace Pspsps.Domain.Test;
+
+public sealed class SummitSiegeTests
+{
+    private static readonly Guid Ann = Guid.NewGuid();
+    private static readonly Guid Bo = Guid.NewGuid();
+    private static readonly Guid Cy = Guid.NewGuid();
+    private static readonly DateTimeOffset Then = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+
+    private static DateTimeOffset At(double seconds) => Then + TimeSpan.FromSeconds(seconds);
+
+    /// <summary>A snowman's choice between equals always falls on the first (tiles left to right, each top to bottom; ninjas fire, water, snow).</summary>
+    private static readonly Func<int, int> First = _ => 0;
+
+    /// <summary>
+    /// A game with Ann as fire, Bo as water and Cy as snow, started at <see cref="Then"/>: the ninjas on the tiles given, every
+    /// round's snowmen as <paramref name="spawns"/> lays them.
+    /// </summary>
+    private static SummitSiege Arena((int X, int Y) fire, (int X, int Y) water, (int X, int Y) snow, params SummitSpawn[] spawns)
+    {
+        var game = new SummitSiege(First, _ => spawns, role => role switch
+        {
+            Element.Fire => fire,
+            Element.Water => water,
+            _ => snow,
+        });
+        game.Join(Ann, "Ann", Element.Fire, Then);
+        game.Join(Bo, "Bo", Element.Water, Then);
+        game.Join(Cy, "Cy", Element.Snow, Then);
+        return game;
+    }
+
+    private static SummitNinja Fire(SummitSiege game) => game.Ninja(Element.Fire)!;
+
+    private static SummitNinja Water(SummitSiege game) => game.Ninja(Element.Water)!;
+
+    private static SummitNinja Snow(SummitSiege game) => game.Ninja(Element.Snow)!;
+
+    private static SummitPlan Stay(SummitNinja ninja) => new(ninja.X, ninja.Y, SummitAction.None, 0, 0);
+
+    /// <summary>Every ninja still in plans to stay where it is and do nothing, but those planned for: the last plan plays the turn out.</summary>
+    private static void Turn(SummitSiege game, DateTimeOffset now, params (Guid Cat, SummitPlan Plan)[] plans)
+    {
+        foreach (var ninja in game.Ninjas.Where(n => !n.Left && !plans.Any(p => p.Cat == n.Id)))
+        {
+            game.Plan(ninja.Id, Stay(ninja), ready: true, now);
+        }
+
+        foreach (var (cat, plan) in plans)
+        {
+            game.Plan(cat, plan, ready: true, now);
+        }
+    }
+
+    /// <summary>Five turns of each ninja stepping off its tile on the left edge and back: a full power meter, and a card, each.</summary>
+    private static void WarmUp(SummitSiege game)
+    {
+        for (var turn = 0; turn < 5; turn++)
+        {
+            var plans = game.Ninjas.Select(n => (n.Id, new SummitPlan(1 - n.X, n.Y, SummitAction.None, 0, 0))).ToArray();
+            Turn(game, At(turn), plans);
+        }
+    }
+
+    private static SummitSpawn Brute(int x, int y) => new(SnowmanKind.Brute, x, y);
+
+    private static IEnumerable<SummitStepKind> Kinds(SummitSiege game) => game.LastTurn.Select(step => step.Kind);
+
+    [Test]
+    public void AGame_StartsWhenEveryRoleIsTaken_TheNinjasOnTheLeftEdge_TheSnowmenOnTheRight()
+    {
+        var game = new SummitSiege(new Random(3).Next);
+        game.Join(Ann, "Ann", Element.Snow, Then);
+        game.Join(Bo, "Bo", Element.Fire, Then);
+        var waited = game.State;
+        var free = game.FreeRoles.ToList();
+        game.Join(Cy, "Cy", Element.Water, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(waited, Is.EqualTo(SummitState.Waiting));
+            Assert.That(free, Is.EqualTo(new[] { Element.Water }));
+            Assert.That(game.State, Is.EqualTo(SummitState.Playing));
+            Assert.That(game.Ninjas.Select(n => n.Role), Is.EqualTo(new[] { Element.Fire, Element.Water, Element.Snow }), "fire, water and snow, in that order");
+            Assert.That(game.Ninjas.Select(n => n.X), Has.All.EqualTo(0));
+            Assert.That(game.Ninjas.Select(n => n.Y), Is.EquivalentTo(new[] { 0, 2, 4 }));
+            Assert.That(game.Ninjas.Select(n => n.Health), Is.EqualTo(new[] { 30, 40, 25 }));
+            Assert.That(game.Round, Is.EqualTo(1));
+            Assert.That(game.Snowmen, Has.Count.InRange(1, SummitSiege.MostSnowmen));
+            Assert.That(game.Snowmen.Select(s => s.X), Has.All.InRange(SummitSiege.SpawnFrom, SummitSiege.Columns - 1));
+            Assert.That(game.Snowmen.Select(s => (s.X, s.Y)).Distinct().Count(), Is.EqualTo(game.Snowmen.Count), "one snowman a tile");
+            Assert.That(game.Deadline, Is.EqualTo(Then + SummitSiege.ShowFor + SummitSiege.PlanWithin));
+            Assert.That(Kinds(game).First(), Is.EqualTo(SummitStepKind.Round));
+        });
+    }
+
+    [Test]
+    public void ARoleTaken_OrACatSeatedAlready_IsLeftAsItIs()
+    {
+        var game = new SummitSiege(new Random(1).Next);
+        game.Join(Ann, "Ann", Element.Fire, Then);
+        game.Join(Bo, "Bo", Element.Fire, Then);
+        game.Join(Ann, "Ann", Element.Water, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(game.Ninjas.Select(n => (n.Id, n.Role)), Is.EqualTo(new[] { (Ann, Element.Fire) }));
+            Assert.That(game.FreeRoles, Is.EqualTo(new[] { Element.Water, Element.Snow }));
+        });
+    }
+
+    [TestCase(Element.Fire, 30, 8, 2, 2)]
+    [TestCase(Element.Water, 40, 10, 1, 2)]
+    [TestCase(Element.Snow, 25, 6, 3, 3)]
+    public void EachRole_HasItsNumbers(Element role, int health, int attack, int range, int move) =>
+        Assert.That(SummitSiege.StatsOf(role), Is.EqualTo(new SummitStats(health, attack, range, move)));
+
+    [TestCase(SnowmanKind.Slinger, 30, 3, 3, 3)]
+    [TestCase(SnowmanKind.Lobber, 45, 8, 2, 2)]
+    [TestCase(SnowmanKind.Brute, 60, 10, 1, 1)]
+    public void EachSnowman_HasItsNumbers(SnowmanKind kind, int health, int attack, int range, int move) =>
+        Assert.That(SummitSiege.StatsOf(kind), Is.EqualTo(new SummitStats(health, attack, range, move)));
+
+    [TestCase(1, 3)]
+    [TestCase(2, 4)]
+    [TestCase(3, 5)]
+    public void ASlingersThrow_HitsHarderFromAfar(int distance, int damage) =>
+        Assert.That(SummitSiege.SlingerDamage(distance), Is.EqualTo(damage));
+
+    [Test]
+    public void AMove_GoesOnlyToAnEmptyTileWithinReach_ThatNoTeammatePlannedFirst()
+    {
+        var game = Arena((0, 0), (0, 2), (0, 4), Brute(8, 2));
+        game.Plan(Ann, new SummitPlan(1, 1, SummitAction.None, 0, 0), ready: false, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => game.Plan(Ann, new SummitPlan(3, 0, SummitAction.None, 0, 0), false, Then), Throws.TypeOf<DomainException>(), "fire moves 2");
+            Assert.That(() => game.Plan(Bo, new SummitPlan(1, 1, SummitAction.None, 0, 0), false, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("Move to a lit tile."), "fire is going there");
+            Assert.That(() => game.Plan(Cy, new SummitPlan(0, 2, SummitAction.None, 0, 0), false, Then), Throws.TypeOf<DomainException>(), "water stands there");
+            Assert.That(game.Moves(Snow(game)), Does.Contain((3, 4)).And.Contain((0, 4)).And.Not.Contain((1, 1)), "snow moves 3, or stays");
+            Assert.That(game.Turns, Is.Zero, "nobody is ready yet");
+        });
+    }
+
+    [Test]
+    public void APlan_ThatCantBeDone_IsRefused()
+    {
+        var game = Arena((0, 0), (0, 2), (0, 4), Brute(2, 2));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => game.Plan(Bo, new SummitPlan(0, 2, SummitAction.Target, 2, 2), false, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("That snowman is out of your reach."));
+            Assert.That(() => game.Plan(Bo, new SummitPlan(0, 2, SummitAction.Card, 1, 2), false, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("You hold no power card."));
+            Assert.That(() => game.Plan(Bo, new SummitPlan(0, 2, SummitAction.Revive, 0, 0), false, Then), Throws.TypeOf<DomainException>());
+            Assert.That(() => game.Plan(Bo, new SummitPlan(0, 2, SummitAction.Target, 4, 4), false, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("There's nothing there to aim at."));
+            Assert.That(() => game.Plan(Ann, new SummitPlan(0, 1, SummitAction.Target, 0, 2), false, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("Only the snow ninja heals."));
+            Assert.That(() => game.Plan(Cy, new SummitPlan(0, 3, SummitAction.Target, 0, 2), false, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("That teammate has full health."));
+            Assert.That(() => game.Plan(Guid.NewGuid(), new SummitPlan(0, 0, SummitAction.None, 0, 0), false, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("You're not in this game."));
+            Assert.That(() => new SummitSiege(First).Plan(Ann, new SummitPlan(0, 0, SummitAction.None, 0, 0), false, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("The game isn't on."));
+        });
+    }
+
+    /// <summary>Water steps up to the brute and strikes it for 10; the brute, with only water in reach, strikes back for 10.</summary>
+    [Test]
+    public void TheTurn_PlaysOutWhenEveryPlanIsReady_NinjasFirstThenSnowmen()
+    {
+        var game = Arena((0, 0), (0, 2), (0, 4), Brute(2, 2));
+        Turn(game, At(5), (Bo, new SummitPlan(1, 2, SummitAction.Target, 2, 2)));
+        var brute = game.Snowmen.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(game.Turns, Is.EqualTo(1));
+            Assert.That((Water(game).X, Water(game).Y), Is.EqualTo((1, 2)));
+            Assert.That((brute.X, brute.Y, brute.Health), Is.EqualTo((2, 2, 50)));
+            Assert.That(Water(game).Health, Is.EqualTo(30));
+            Assert.That(Water(game).Meter, Is.EqualTo(6), "a move, a strike and a hit taken");
+            Assert.That(Fire(game).Meter, Is.Zero, "it did nothing");
+            Assert.That(Kinds(game), Is.EqualTo(new[] { SummitStepKind.Move, SummitStepKind.Throw, SummitStepKind.Hit, SummitStepKind.Throw, SummitStepKind.Hit }));
+            Assert.That(game.LastTurn[2], Is.EqualTo(new SummitStep(SummitStepKind.Hit, null, brute.Id, 2, 2, 10)));
+            Assert.That(game.LastTurn[4], Is.EqualTo(new SummitStep(SummitStepKind.Hit, Element.Water, -1, 1, 2, 10)));
+            Assert.That(game.Deadline, Is.EqualTo(At(5) + SummitSiege.ShowFor + SummitSiege.PlanWithin), "the next turn's time to plan");
+            Assert.That(game.Ninjas.Select(n => n.Ready), Has.All.False);
+        });
+    }
+
+    /// <summary>The brute strikes where it hurts most: water in the middle, and its swipe takes fire and snow either side for 5.</summary>
+    [Test]
+    public void ABrutesSwipe_HitsTheTilesEitherSideOfItsTarget()
+    {
+        var game = Arena((3, 1), (3, 2), (3, 3), Brute(4, 2));
+        Turn(game, At(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(game.Ninjas.Select(n => n.Health), Is.EqualTo(new[] { 25, 30, 20 }));
+            Assert.That((game.Snowmen[0].X, game.Snowmen[0].Y), Is.EqualTo((4, 2)));
+        });
+    }
+
+    /// <summary>Snow heals water for 6 from a tile away; the brute strikes again after.</summary>
+    [Test]
+    public void TheSnowNinja_HealsATeammateInReach()
+    {
+        var game = Arena((3, 1), (3, 2), (3, 3), Brute(4, 2));
+        Turn(game, At(1));
+        Turn(game, At(2), (Cy, new SummitPlan(3, 3, SummitAction.Target, 3, 2)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(game.LastTurn, Does.Contain(new SummitStep(SummitStepKind.Heal, Element.Water, -1, 3, 2, 6)));
+            Assert.That(Water(game).Health, Is.EqualTo(30 + 6 - 10));
+        });
+    }
+
+    /// <summary>The lobber goes where its ball takes in two ninjas side by side: 8 on the one it aims at, 4 on the other.</summary>
+    [Test]
+    public void ALobbersBall_BurstsOnTheTilesRoundWhereItLands()
+    {
+        var game = Arena((3, 0), (3, 1), (0, 4), new SummitSpawn(SnowmanKind.Lobber, 6, 1));
+        Turn(game, At(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((game.Snowmen[0].X, game.Snowmen[0].Y), Is.EqualTo((4, 1)));
+            Assert.That(game.Ninjas.Select(n => n.Health), Is.EqualTo(new[] { 22, 36, 25 }));
+        });
+    }
+
+    [Test]
+    public void ASlinger_ThrowsFromAsFarAsItCan()
+    {
+        var game = Arena((0, 0), (4, 2), (0, 4), new SummitSpawn(SnowmanKind.Slinger, 8, 2));
+        Turn(game, At(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((game.Snowmen[0].X, game.Snowmen[0].Y), Is.EqualTo((6, 1)), "3 tiles from water");
+            Assert.That(Water(game).Health, Is.EqualTo(35));
+        });
+    }
+
+    [Test]
+    public void ASnowmanWithNoNinjaInReach_WalksTowardsTheNearest()
+    {
+        var game = Arena((0, 0), (0, 2), (0, 4), new SummitSpawn(SnowmanKind.Slinger, 8, 2));
+        Turn(game, At(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((game.Snowmen[0].X, game.Snowmen[0].Y), Is.EqualTo((5, 2)));
+            Assert.That(game.Ninjas.Select(n => n.Health), Is.EqualTo(new[] { 30, 40, 25 }));
+        });
+    }
+
+    [Test]
+    public void AFullPowerMeter_GivesAPowerCard()
+    {
+        var game = Arena((0, 0), (0, 2), (0, 4), Brute(8, 2));
+        WarmUp(game);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(game.Ninjas.Select(n => (n.Cards, n.Meter)), Has.All.EqualTo((1, 0)));
+            Assert.That((game.Snowmen[0].X, game.Snowmen[0].Y), Is.EqualTo((3, 2)), "the brute walked one tile a turn");
+            Assert.That(game.Ninjas.Select(n => n.Health), Is.EqualTo(new[] { 30, 40, 25 }));
+        });
+    }
+
+    /// <summary>
+    /// Water's card (20, twice its value) and snow's (10) in one turn are a combo: every ninja gets a shield and rage. The shield
+    /// takes the brute's next hit; then fire, water and snow strike half as hard again (12, 15, 9) and melt it, and round 2 comes.
+    /// </summary>
+    [Test]
+    public void TwoCardsInATurn_AreACombo_SnowShieldsAndWaterRages()
+    {
+        var game = Arena((0, 0), (0, 2), (0, 4), Brute(8, 2));
+        WarmUp(game);
+        Turn(game, At(6), (Bo, new SummitPlan(1, 2, SummitAction.Card, 2, 2)), (Cy, new SummitPlan(1, 4, SummitAction.Card, 2, 3)));
+        var brute = game.Snowmen.Single();
+        var afterCards = (brute.X, brute.Y, brute.Health, Water(game).Health, Water(game).Shield, Fire(game).Shield, Snow(game).Shield);
+        var raged = game.Ninjas.Select(n => n.Rage).ToList();
+        var shielded = Kinds(game).Contains(SummitStepKind.Shielded);
+
+        Turn(
+            game, At(7),
+            (Ann, new SummitPlan(1, 1, SummitAction.Target, 2, 2)), (Bo, new SummitPlan(1, 2, SummitAction.Target, 2, 2)),
+            (Cy, new SummitPlan(1, 4, SummitAction.Target, 2, 2)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(afterCards, Is.EqualTo((2, 2, 30, 40, false, true, true)), "the brute stepped up to water, and its shield took the hit");
+            Assert.That(raged, Has.All.True);
+            Assert.That(shielded, Is.True);
+            Assert.That(game.Ninjas.Select(n => n.Cards), Is.EqualTo(new[] { 1, 0, 0 }));
+            Assert.That(game.LastTurn.Where(s => s.Kind == SummitStepKind.Hit).Select(s => s.Amount), Is.EqualTo(new[] { 12, 15, 3 }), "the snow ninja's 9 only needed 3");
+            Assert.That(game.Ninjas.Select(n => n.Rage), Has.All.False, "each used its rage");
+            Assert.That(Kinds(game), Does.Contain(SummitStepKind.Melted));
+            Assert.That(game.Round, Is.EqualTo(2));
+            Assert.That(game.Snowmen.Select(s => (s.Kind, s.X, s.Y, s.Id)), Is.EqualTo(new[] { (SnowmanKind.Brute, 8, 2, 1) }));
+            Assert.That(game.LastTurn.Select(s => s.Kind).TakeLast(2), Is.EqualTo(new[] { SummitStepKind.Round, SummitStepKind.Spawn }));
+        });
+    }
+
+    /// <summary>A fire card stuns the snowmen it covers for their next turn; in a combo its flames burn them 3 a turn for three turns.</summary>
+    [Test]
+    public void AFireCard_Stuns_AndInAComboBurns()
+    {
+        var game = Arena((0, 0), (0, 2), (0, 4), Brute(8, 2));
+        WarmUp(game);
+        Turn(game, At(6), (Ann, new SummitPlan(1, 1, SummitAction.Card, 3, 1)), (Bo, new SummitPlan(1, 2, SummitAction.Card, 2, 2)));
+        var brute = game.Snowmen.Single();
+        var after = (brute.X, brute.Y, brute.Health, brute.Stunned, brute.Burning);
+        var ninjas = game.Ninjas.Select(n => n.Health).ToList();
+        Turn(game, At(7));
+        Turn(game, At(8));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(after, Is.EqualTo((3, 2, 60 - 10 - 20 - 3, false, 2)), "it stood still, stunned");
+            Assert.That(ninjas, Is.EqualTo(new[] { 30, 40, 25 }));
+            Assert.That((brute.Health, brute.Burning), Is.EqualTo((27 - 3 - 3, 0)));
+        });
+    }
+
+    [Test]
+    public void ANinjaWithNoHealthLeft_IsStuckInTheSnow_UntilItPlaysItsReviveCard_OnceAGame()
+    {
+        var game = Arena((0, 0), (0, 2), (4, 4), Brute(5, 4));
+        Turn(game, At(1));
+        Turn(game, At(2));
+        Turn(game, At(3));
+        var stuck = (Snow(game).Stuck, Kinds(game).Contains(SummitStepKind.Stuck));
+
+        Assert.That(() => game.Plan(Cy, new SummitPlan(4, 4, SummitAction.Target, 5, 4), false, At(4)), Throws.TypeOf<DomainException>());
+        Turn(game, At(4), (Cy, new SummitPlan(4, 4, SummitAction.Revive, 0, 0)));
+        var revived = (Snow(game).Health, Snow(game).HasReviveCard, game.LastTurn.Any(s => s is { Kind: SummitStepKind.Revive, Amount: 25 }));
+        Turn(game, At(5));
+        Turn(game, At(6));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stuck, Is.EqualTo((true, true)));
+            Assert.That(revived, Is.EqualTo((15, false, true)), "back up with full health, then struck again");
+            Assert.That(Snow(game).Stuck, Is.True);
+            Assert.That(Snow(game).Ready, Is.True, "with no revive card left, a stuck ninja has nothing to plan");
+            Assert.That(() => game.Plan(Cy, new SummitPlan(4, 4, SummitAction.Revive, 0, 0), false, At(7)), Throws.TypeOf<DomainException>().With.Message.EqualTo("You've played your revive card."));
+            Assert.That(game.State, Is.EqualTo(SummitState.Playing), "the others still stand");
+        });
+    }
+
+    [Test]
+    public void ATeammateNextToAStuckNinja_HelpsItUp_AtTheEndOfTheTurn()
+    {
+        var game = Arena((0, 0), (2, 4), (4, 4), Brute(5, 4));
+        Turn(game, At(1));
+        Turn(game, At(2));
+        Turn(game, At(3));
+
+        Assert.That(() => game.Plan(Bo, new SummitPlan(2, 4, SummitAction.Target, 4, 4), false, At(4)), Throws.TypeOf<DomainException>().With.Message.EqualTo("Stand next to a stuck teammate to help them up."));
+        Turn(game, At(4), (Bo, new SummitPlan(3, 4, SummitAction.Target, 4, 4)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Snow(game).Standing, Is.True);
+            Assert.That(Snow(game).Health, Is.EqualTo(SummitSiege.HelpedUpWith));
+            Assert.That(Snow(game).HasReviveCard, Is.True);
+            Assert.That(game.LastTurn[^1], Is.EqualTo(new SummitStep(SummitStepKind.Revive, Element.Snow, -1, 4, 4, 1)));
+            Assert.That((game.Snowmen[0].X, game.Snowmen[0].Y), Is.EqualTo((5, 3)), "with nobody standing in reach, the brute walked");
+        });
+    }
+
+    [Test]
+    public void TheGameIsLost_WhenEveryNinjaIsStuck()
+    {
+        var game = Arena((0, 0), (0, 2), (4, 4), Brute(5, 4));
+        game.Leave(Ann, At(1));
+        game.Leave(Bo, At(1));
+        Turn(game, At(2));
+        Turn(game, At(3));
+        Turn(game, At(70));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(game.State, Is.EqualTo(SummitState.Over));
+            Assert.That(game.Won, Is.False);
+            Assert.That(game.Counts, Is.False);
+            Assert.That(game.Winners, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void TheGameIsWon_WhenTheThirdRoundsLastSnowmanMelts_CountingOnlyAfterAMinute()
+    {
+        var quick = Arena((0, 0), (0, 2), (0, 4), new SummitSpawn(SnowmanKind.Slinger, 6, 2));
+        var slow = Arena((0, 0), (0, 2), (0, 4), new SummitSpawn(SnowmanKind.Slinger, 6, 2));
+        PlayOut(quick, TimeSpan.FromSeconds(1));
+        PlayOut(slow, TimeSpan.FromSeconds(11));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(quick.State, Is.EqualTo(SummitState.Over));
+            Assert.That(quick.Won, Is.True);
+            Assert.That(quick.Round, Is.EqualTo(SummitSiege.Rounds));
+            Assert.That(quick.Turns, Is.GreaterThanOrEqualTo(6), "at least two turns a round");
+            Assert.That(quick.Counts, Is.False, "won within a minute");
+            Assert.That(quick.Winners, Is.EquivalentTo(new[] { Ann, Bo, Cy }));
+            Assert.That(slow.Won, Is.True);
+            Assert.That(slow.Counts, Is.True);
+        });
+    }
+
+    [Test]
+    public void ACatThatLeft_IsOffTheMountain_AndGetsNoWin()
+    {
+        var game = Arena((0, 0), (0, 2), (0, 4), new SummitSpawn(SnowmanKind.Slinger, 6, 2));
+        game.Leave(Bo, Then);
+        var free = !game.Taken(0, 2);
+        PlayOut(game, TimeSpan.FromSeconds(11));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(free, Is.True);
+            Assert.That(Water(game).Left, Is.True);
+            Assert.That(game.Won, Is.True, "two ninjas beat a slinger a round");
+            Assert.That(game.Winners, Is.EquivalentTo(new[] { Ann, Cy }));
+        });
+    }
+
+    [Test]
+    public void LeavingBeforeTheStart_FreesTheRole_AndEveryoneLeaving_EndsTheGame()
+    {
+        var waiting = new SummitSiege(First);
+        waiting.Join(Ann, "Ann", Element.Fire, Then);
+        waiting.Leave(Ann, Then);
+        waiting.Join(Bo, "Bo", Element.Fire, Then);
+
+        var game = Arena((0, 0), (0, 2), (0, 4), Brute(8, 2));
+        game.Leave(Ann, At(1));
+        game.Leave(Bo, At(1));
+        game.Leave(Cy, At(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(waiting.Ninjas.Select(n => n.Id), Is.EqualTo(new[] { Bo }));
+            Assert.That(game.State, Is.EqualTo(SummitState.Over));
+            Assert.That(game.Won, Is.False);
+        });
+    }
+
+    [Test]
+    public void ACatLeaving_PlaysTheTurnOut_WhenEveryOtherPlanIsReady()
+    {
+        var game = Arena((0, 0), (0, 2), (0, 4), Brute(8, 2));
+        game.Plan(Ann, new SummitPlan(1, 0, SummitAction.None, 0, 0), ready: true, At(1));
+        game.Plan(Cy, Stay(Snow(game)), ready: true, At(1));
+        game.Leave(Bo, At(2));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(game.Turns, Is.EqualTo(1));
+            Assert.That(Fire(game).X, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void OutOfTime_TheTurnPlaysOutWithThePlansMade_ReadyOrNot()
+    {
+        var game = Arena((0, 0), (0, 2), (0, 4), Brute(8, 2));
+        var due = game.Deadline + SummitSiege.Grace;
+        game.Plan(Ann, new SummitPlan(1, 0, SummitAction.None, 0, 0), ready: false, At(1));
+        var early = game.Hurry(due - TimeSpan.FromMilliseconds(1));
+        game.PlanInTime(Bo, new SummitPlan(1, 2, SummitAction.None, 0, 0), ready: true, due);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early, Is.False);
+            Assert.That(game.Turns, Is.EqualTo(1));
+            Assert.That(Fire(game).X, Is.EqualTo(1), "fire's plan, not yet ready, played out");
+            Assert.That(Water(game).X, Is.Zero, "water's came too late");
+            Assert.That(Water(game).Plan, Is.Null, "and isn't kept for the next turn");
+        });
+    }
+
+    [Test]
+    public void ASeed_PlaysTheSameGame()
+    {
+        var a = Seeded(11);
+        var b = Seeded(11);
+        PlayOut(a, TimeSpan.FromSeconds(5));
+        PlayOut(b, TimeSpan.FromSeconds(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((a.Turns, a.Won, a.Round), Is.EqualTo((b.Turns, b.Won, b.Round)));
+            Assert.That(a.Ninjas.Select(n => (n.X, n.Y, n.Health)), Is.EqualTo(b.Ninjas.Select(n => (n.X, n.Y, n.Health))));
+        });
+    }
+
+    [Test]
+    public void SeededGames_PlayedWell_AlwaysEnd_AndAreWonOftenButNotAlways()
+    {
+        var games = Enumerable.Range(1, 40).Select(seed =>
+        {
+            var game = Seeded(seed);
+            PlayOut(game, TimeSpan.FromSeconds(5));
+            return game;
+        }).ToList();
+        var won = games.Count(g => g.Won);
+        TestContext.Out.WriteLine($"Won {won} of {games.Count}; turns {games.Min(g => g.Turns)} to {games.Max(g => g.Turns)}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(games.Select(g => g.State), Has.All.EqualTo(SummitState.Over));
+            Assert.That(won, Is.GreaterThan(0));
+        });
+    }
+
+    private static SummitSiege Seeded(int seed)
+    {
+        var game = new SummitSiege(new Random(seed).Next);
+        game.Join(Ann, "Ann", Element.Fire, Then);
+        game.Join(Bo, "Bo", Element.Water, Then);
+        game.Join(Cy, "Cy", Element.Snow, Then);
+        return game;
+    }
+
+    /// <summary>Plays turns as a team that plays well (<see cref="Choose"/>) would, <paramref name="each"/> apart, until the game ends (or 300 turns).</summary>
+    private static void PlayOut(SummitSiege game, TimeSpan each)
+    {
+        var now = Then;
+        for (var turn = 0; turn < 300 && game.State == SummitState.Playing; turn++)
+        {
+            now += each;
+            var played = game.Turns;
+            foreach (var ninja in game.Ninjas.Where(n => !n.Left).ToList())
+            {
+                if (game.State != SummitState.Playing || game.Turns != played)
+                {
+                    break;
+                }
+
+                game.Plan(ninja.Id, Choose(game, ninja), ready: true, now);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A plan that plays well enough: stuck, the revive card; else help a stuck teammate up; the snow ninja heals a teammate
+    /// below half; a card on a snowman in reach; a strike from as near where it stands as can be; else a step towards the
+    /// nearest snowman.
+    /// </summary>
+    private static SummitPlan Choose(SummitSiege game, SummitNinja ninja)
+    {
+        if (ninja.Stuck)
+        {
+            return new SummitPlan(ninja.X, ninja.Y, ninja.HasReviveCard ? SummitAction.Revive : SummitAction.None, 0, 0);
+        }
+
+        var moves = game.Moves(ninja).OrderBy(t => SummitSiege.Distance(t.X, t.Y, ninja.X, ninja.Y)).ToList();
+        foreach (var mate in game.Ninjas.Where(m => m.Stuck))
+        {
+            foreach (var (x, y) in moves.Where(t => Math.Abs(t.X - mate.X) <= 1 && Math.Abs(t.Y - mate.Y) <= 1))
+            {
+                return new SummitPlan(x, y, SummitAction.Target, mate.X, mate.Y);
+            }
+        }
+
+        var reach = ninja.Stats.Range;
+        if (ninja.Role == Element.Snow && game.Ninjas.FirstOrDefault(m => m != ninja && m.Standing && m.Health * 2 < m.Stats.Health) is { } hurt)
+        {
+            foreach (var (x, y) in moves.Where(t => SummitSiege.Distance(t.X, t.Y, hurt.X, hurt.Y) <= reach))
+            {
+                return new SummitPlan(x, y, SummitAction.Target, hurt.X, hurt.Y);
+            }
+        }
+
+        var action = ninja.Cards > 0 ? SummitAction.Card : SummitAction.Target;
+        foreach (var (x, y) in moves)
+        {
+            if (game.Snowmen.FirstOrDefault(s => SummitSiege.Distance(x, y, s.X, s.Y) <= reach) is { } snowman)
+            {
+                return new SummitPlan(x, y, action, snowman.X, snowman.Y);
+            }
+        }
+
+        var (bx, by) = moves.MinBy(t => game.Snowmen.Min(s => SummitSiege.Distance(t.X, t.Y, s.X, s.Y)));
+        return new SummitPlan(bx, by, SummitAction.None, 0, 0);
+    }
+}

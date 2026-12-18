@@ -68,6 +68,9 @@ public interface IGameClient
     /// <summary>A cat did something at table <paramref name="table"/> of the room's tables of Cascade Run: whoever shows it looks again.</summary>
     Task WaterTableChanged(int table);
 
+    /// <summary>A cat did something at table <paramref name="table"/> of the room's tables of Summit Siege: whoever shows it looks again.</summary>
+    Task SnowTableChanged(int table);
+
     /// <summary>The player opened the game in another tab, which is the one playing now.</summary>
     Task SessionReplaced();
 

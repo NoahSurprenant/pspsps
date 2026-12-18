@@ -25,6 +25,7 @@ const actions: Record<string, string> = {
   "cascade-table-2": "Race Cascade Run for two",
   "cascade-table-3": "Race Cascade Run for three",
   "cascade-table-4": "Race Cascade Run for four",
+  "summit-table": "Play Summit Siege",
 };
 
 /** The kinds of the fire dojo's tables of Fire Stones, for two, three and four cats (RoomDefinition.FireTableSeats). */
@@ -50,6 +51,13 @@ export function waterTableOf(prop: PropView, props: readonly PropView[]): number
   return Math.max(0, index);
 }
 
+/** Which of the room's tables of Summit Siege <prop> is, as the server numbers them (RoomDefinition.SnowTables). Undefined for anything else. */
+export function snowTableOf(prop: PropView, props: readonly PropView[]): number | undefined {
+  if (prop.kind !== "summit-table") return undefined;
+  const index = props.filter((p) => p.kind === "summit-table").findIndex((p) => p.x === prop.x && p.z === prop.z);
+  return Math.max(0, index);
+}
+
 // The things there that are not open yet, and what a cat that tries one is told: the same for every cat.
 const comingSoon: Record<string, string> = {
   "dojo-fire-closed": "The Fire Dojo opens soon.",
@@ -66,7 +74,9 @@ export function activityName(prop: PropView): string | undefined {
   return Object.hasOwn(actions, prop.kind) ? actions[prop.kind] : undefined;
 }
 
-const numbering: Record<string, string> = { "pear-tree": "from tree", "books2-game-table": "at table", "field-mushrooms": "from patch" };
+const numbering: Record<string, string> = {
+  "pear-tree": "from tree", "books2-game-table": "at table", "field-mushrooms": "from patch", "summit-table": "at table",
+};
 
 /** What the activity's keyboard button says: its action, with its number among the room's like props when there are several. */
 export function activityLabel(prop: PropView, props: readonly PropView[]): string | undefined {

@@ -996,6 +996,146 @@ public sealed class GameHubTests
         await table.Received(1).Leave(Tom.Id);
     }
 
+    /// <summary>The starting rooms with a table of Summit Siege standing in Town Square, in place of its last prop.</summary>
+    private static FixedRoomLibrary SnowInTheSquare()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with { Props = [.. square.Props.SkipLast(1), square.Props[^1] with { Kind = PropKinds.SummitTable }] };
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    private const string SnowTable = "tabby/town-square#snow0";
+
+    private static SnowAnswer Snow(params Guid[] wonBy) =>
+        new(new SnowView(0, "waiting", 0, 0, [], ["fire", "water", "snow"], [], 0, "", null, [], false, 1), wonBy);
+
+    private ISummitSiegeGrain SnowGrain()
+    {
+        var table = Substitute.For<ISummitSiegeGrain>();
+        _grains.GetGrain<ISummitSiegeGrain>(SnowTable, null).Returns(table);
+        _players.SnowRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new SnowRecord(2, IsNinja: true));
+        return table;
+    }
+
+    [Test]
+    public async Task SitAtSnow_AsACatThatIsNoNinja_IsRefused_AndSitsNowhere()
+    {
+        var table = SnowGrain();
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtSnow(0, "fire"));
+
+        Assert.That(refused!.Message, Is.EqualTo(DoorGates.SealedMessage));
+        await table.DidNotReceiveWithAnyArgs().Sit(default, default!, default!);
+    }
+
+    [Test]
+    public async Task SitAtSnow_AwayFromItsTables_OrAtATableThatIsNotThere_IsRefused()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        var away = Hub(WaterInTheSquare());
+        await away.EnterWorld("tabby");
+        var there = Hub(SnowInTheSquare());
+        await there.EnterWorld("tabby");
+
+        var notHere = await Assert.ThrowsAsync<HubException>(() => away.SitAtSnow(0, "fire"));
+        var noSuchTable = await Assert.ThrowsAsync<HubException>(() => there.SitAtSnow(1, "fire"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(notHere!.Message, Does.Contain("snow dojo"), "a table of Cascade Run is no table of Summit Siege");
+            Assert.That(noSuchTable!.Message, Does.Contain("snow dojo"));
+        });
+        await table.DidNotReceiveWithAnyArgs().Sit(default, default!, default!);
+    }
+
+    [Test]
+    public async Task SitAtSnow_AsANinja_TakesTheRoleAsked_AndTellsTheRoom()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "snow").Returns(Snow());
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.SitAtSnow(0, "snow");
+
+        Assert.That(screen.Wins, Is.EqualTo(2));
+        await table.Received(1).Sit(Tom.Id, "Tom", "snow");
+        await _clients.OthersInGroup("tabby/town-square").Received(1).SnowTableChanged(0);
+    }
+
+    [Test]
+    public async Task APlan_GoesToTheTable_AndTellsTheRoom_AndARefusalIsTheCatsMessage()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "").Returns(Snow());
+        table.Plan(Tom.Id, 1, 2, "target", 2, 2, true).Returns(Snow());
+        table.Plan(Tom.Id, 8, 8, "none", 0, 0, false).ThrowsAsync(new GameRuleException("Move to a lit tile."));
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtSnow(0, "");
+
+        await hub.PlanOnSnow(1, 2, "target", 2, 2, true);
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.PlanOnSnow(8, 8, "none", 0, 0, false));
+
+        Assert.That(refused!.Message, Is.EqualTo("Move to a lit tile."));
+        await table.Received(1).Plan(Tom.Id, 1, 2, "target", 2, 2, true);
+        await _clients.OthersInGroup("tabby/town-square").Received(2).SnowTableChanged(0);
+    }
+
+    [Test]
+    public async Task AGameOfSummitSiegeThatIsWon_CountsTheWinForEveryCatOfTheTeam_AndOnlyLookingTellsNobody()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(Snow());
+        table.Look(Tom.Id).Returns(Snow(), Snow(Tom.Id, Felix));
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtSnow(0, "fire");
+
+        await hub.LookAtSnow();
+        await _players.DidNotReceiveWithAnyArgs().WinSnowAsync(default, default);
+        await hub.LookAtSnow();
+
+        await _players.Received(1).WinSnowAsync(Tom.Id, CancellationToken.None);
+        await _players.Received(1).WinSnowAsync(Felix, CancellationToken.None);
+        await _players.DidNotReceiveWithAnyArgs().WinWaterAsync(default, default);
+        await _clients.OthersInGroup("tabby/town-square").Received(2).SnowTableChanged(0);
+    }
+
+    [Test]
+    public async Task LookingAtSummitSiege_WithoutSittingAtATable_IsRefused()
+    {
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.LookAtSnow());
+
+        Assert.That(refused!.Message, Does.Contain("Summit Siege"));
+    }
+
+    [Test]
+    public async Task ATabThatCloses_GetsUpFromItsTableOfSummitSiege()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "water").Returns(Snow());
+        table.Leave(Tom.Id).Returns(Snow());
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtSnow(0, "water");
+
+        await hub.OnDisconnectedAsync(null);
+
+        await table.Received(1).Leave(Tom.Id);
+    }
+
     [Test]
     public async Task GoThroughASealedDoor_AsACatThatIsNoNinja_IsRefusedWhereItStands()
     {

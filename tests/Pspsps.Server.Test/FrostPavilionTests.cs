@@ -6,7 +6,7 @@ namespace Pspsps.Server.Test;
 
 /// <summary>
 /// The Dojo's element dojos, first the snow one: the Frost Pavilion, an open-air terrace beside the Dojo with three snow fort
-/// lanes and the Snow Forts table. Only ninjas get in: through the Dojo's ice door, or over the Dojo Courtyard's footbridge
+/// lanes and two tables of Summit Siege, the snow dojo's game. Only ninjas get in: through the Dojo's ice door, or over the Dojo Courtyard's footbridge
 /// across its pond, both sealed to every other cat. The Dojo's fire door leads to the Ember Hall (EmberHallTests), its water
 /// door to the Cascade Hall (CascadeHallTests).
 /// </summary>
@@ -29,7 +29,7 @@ public sealed class FrostPavilionTests
         PropKinds.DojoFireClosed, PropKinds.DojoWaterClosed, PropKinds.CourtyardSnowBridge,
         PropKinds.SnowFortsTable, PropKinds.SnowFortWall, PropKinds.SnowBannerFire, PropKinds.SnowBannerWater, PropKinds.SnowBannerSnow,
         PropKinds.SnowRefereeStage, PropKinds.SnowBallStack, PropKinds.SnowSled, PropKinds.SnowPine, PropKinds.SnowSwordRack,
-        PropKinds.SnowIceCat, PropKinds.SnowIceCrystals, PropKinds.SnowLantern,
+        PropKinds.SnowIceCat, PropKinds.SnowIceCrystals, PropKinds.SnowLantern, PropKinds.SummitTable,
     ];
 
     [TestCase(Dojo, Pavilion, Pavilion, Dojo)]
@@ -123,15 +123,15 @@ public sealed class FrostPavilionTests
             Assert.That(Content.PainterList.Any(p => p.Id == Look(Pavilion).Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its floor has a painter of its own in the file");
         });
 
-    /// <summary>Three lanes side by side, each with a snow wall at either end and its element's banner; the referee's stage at the back; the table in front.</summary>
+    /// <summary>Three lanes side by side, each with a snow wall at either end and its element's banner; the referee's stage at the back; the tables in front.</summary>
     [Test]
-    public void ThePavilion_HasThreeFortLanes_TheRefereesStage_AndTheSnowFortsTable()
+    public void ThePavilion_HasThreeFortLanes_TheRefereesStage_AndTwoTablesOfSummitSiege()
     {
         var props = Layout(Pavilion).Props;
         var kinds = props.Select(prop => prop.Kind).ToList();
         var walls = props.Where(prop => prop.Kind == PropKinds.SnowFortWall).ToList();
         var stage = props.Single(prop => prop.Kind == PropKinds.SnowRefereeStage);
-        var table = props.Single(prop => prop.Kind == PropKinds.SnowFortsTable);
+        var tables = props.Where(prop => prop.Kind == PropKinds.SummitTable).ToList();
 
         Assert.Multiple(() =>
         {
@@ -144,7 +144,10 @@ public sealed class FrostPavilionTests
 
             Assert.That(stage.Spot.Z, Is.GreaterThan(walls.Max(wall => wall.Spot.Z)), "the stage is at the back, behind the lanes");
             Assert.That(stage.Block, Is.GreaterThan(0), "cats walk round the stage");
-            Assert.That(table.Spot.Z, Is.LessThan(walls.Min(wall => wall.Spot.Z)), "the table is in front of the lanes");
+            Assert.That(tables, Has.Count.EqualTo(2));
+            Assert.That(Room(Pavilion).SnowTables, Is.EqualTo(2));
+            Assert.That(tables.Select(table => table.Spot.Z), Has.All.LessThan(walls.Min(wall => wall.Spot.Z)), "the tables are in front of the lanes");
+            Assert.That(kinds, Does.Not.Contain(PropKinds.SnowFortsTable), "the Snow Forts table's place is the first table's");
             Assert.That(kinds, Is.SupersetOf(new[]
             {
                 PropKinds.SnowBallStack, PropKinds.SnowSled, PropKinds.SnowPine, PropKinds.SnowSwordRack, PropKinds.SnowIceCat,
@@ -188,6 +191,27 @@ public sealed class FrostPavilionTests
             Assert.That(water.B, Is.GreaterThan(water.R), "the water lane is blue");
             Assert.That(snow.B, Is.GreaterThanOrEqualTo(snow.G).And.GreaterThanOrEqualTo(snow.R), "the snow lane is icy, not green");
             Assert.That(Math.Min(snow.R, Math.Min(snow.G, snow.B)), Is.GreaterThan(Math.Min(water.R, Math.Min(water.G, water.B))), "the snow lane is whiter than the water lane");
+        });
+    }
+
+    [Test]
+    public void OnlyThePavilion_HasTablesOfSummitSiege() =>
+        Assert.That(
+            Content.RoomList.Where(room => room.Layout.ToDefinition(room.Id).SnowTables > 0).Select(room => room.Id),
+            Is.EqualTo(new[] { Pavilion }));
+
+    /// <summary>
+    /// The live Pavilion placed the Snow Forts table, a game never opened: its kind stays drawable (and its "opens soon")
+    /// until the room is published with the tables of Summit Siege in its place.
+    /// </summary>
+    [Test]
+    public void TheOldSnowFortsTable_StaysDrawable_ForTheLiveRoom_ButNoRoomInTheFilePlacesIt()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(PropKinds.All, Does.Contain(PropKinds.SnowFortsTable));
+            Assert.That(Content.PropDesignList.Select(d => d.Kind), Does.Contain(PropKinds.SnowFortsTable));
+            Assert.That(Content.RoomList.SelectMany(room => room.Layout.Props).Select(prop => prop.Kind), Has.None.EqualTo(PropKinds.SnowFortsTable));
         });
     }
 

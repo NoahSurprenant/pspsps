@@ -1050,6 +1050,111 @@ public sealed partial class GameHub(
         return new WaterScreen(answer.View, record.Wins, record.IsNinja);
     }
 
+    // The table of Summit Siege this tab sat at (or watches), remembered so a closed tab gets up from it.
+    private const string SnowItem = "snow-table";
+
+    private sealed record AtSnow(string GrainKey, string RoomKey, int Table);
+
+    /// <summary>
+    /// Opens table <paramref name="table"/> of the snow dojo's tables of Summit Siege (in the room's order): takes the role
+    /// <paramref name="role"/> ("fire", "water" or "snow") while it is free, or with none only watches. Only ninjas play, as
+    /// only ninjas get into the snow dojo.
+    /// </summary>
+    public async Task<SnowScreen> SitAtSnow(int table, string role)
+    {
+        var (grainKey, roomKey) = await SnowTableHere(table);
+        var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
+            ?? throw new HubException("Your cat wasn't found. Sign in again.");
+        if (!player.IsNinja)
+        {
+            throw new HubException(DoorGates.SealedMessage);
+        }
+
+        // Another table this tab sat at is left first.
+        if (Context.Items.TryGetValue(SnowItem, out var value) && value is AtSnow before && before.GrainKey != grainKey)
+        {
+            await LeaveSnow();
+        }
+
+        var at = new AtSnow(grainKey, roomKey, table);
+        Context.Items[SnowItem] = at;
+        return await AtSnowTable(at, g => g.Sit(PlayerId, player.DisplayName, role), changes: true);
+    }
+
+    /// <summary>The table this tab sits at, playing the turn out once its time is up.</summary>
+    public async Task<SnowScreen> LookAtSnow() => await AtSnowTable(TheSnow(), g => g.Look(PlayerId), changes: false);
+
+    /// <summary>
+    /// Plans this player's turn: the tile its ninja moves to (its own to stay), its action ("none", "target", "card" or
+    /// "revive") and the tile aimed at, and whether the plan is ready.
+    /// </summary>
+    public async Task<SnowScreen> PlanOnSnow(int x, int y, string action, int targetX, int targetY, bool ready)
+    {
+        await EnsureCurrentTab();
+        return await AtSnowTable(TheSnow(), g => g.Plan(PlayerId, x, y, action, targetX, targetY, ready), changes: true);
+    }
+
+    /// <summary>Gets up from the table of Summit Siege this tab sits at, if any: a ninja leaving a game going leaves the mountain.</summary>
+    public async Task LeaveSnow()
+    {
+        if (Context.Items.Remove(SnowItem, out var value) && value is AtSnow at)
+        {
+            await AtSnowTable(at, g => g.Leave(PlayerId), changes: true);
+        }
+    }
+
+    private AtSnow TheSnow() =>
+        Context.Items.TryGetValue(SnowItem, out var value) && value is AtSnow at ? at : throw new HubException("You aren't at a table of Summit Siege.");
+
+    private async Task<(string GrainKey, string RoomKey)> SnowTableHere(int table)
+    {
+        var place = Here ?? throw new HubException("You aren't in a room.");
+        var key = place.RoomKey ?? throw new HubException("You aren't in a room.");
+        await EnsureCurrentTab();
+        var roomId = await CurrentRoomIdAsync(key);
+        if (roomId is null || rooms.OfWorld(place.WorldId).Find(roomId) is not { } room || table < 0 || table >= room.SnowTables)
+        {
+            throw new HubException("The tables of Summit Siege are in the snow dojo.");
+        }
+
+        return ($"{key}#snow{table}", key);
+    }
+
+    // Makes a change at a table of Summit Siege, counts a team's win it ended in for each of its cats, and tells the others in
+    // the room to look again.
+    private async Task<SnowScreen> AtSnowTable(AtSnow at, Func<ISummitSiegeGrain, Task<SnowAnswer>> act, bool changes)
+    {
+        SnowAnswer answer;
+        try
+        {
+            answer = await act(grains.GetGrain<ISummitSiegeGrain>(at.GrainKey));
+        }
+        catch (GameRuleException e)
+        {
+            throw new HubException(e.Message);
+        }
+
+        foreach (var winner in answer.WonBy)
+        {
+            try
+            {
+                await players.WinSnowAsync(winner, CancellationToken.None);
+            }
+            catch (Exception e)
+            {
+                LogSnowWinNotCounted(logger, e, winner);
+            }
+        }
+
+        if (changes || answer.WonBy.Count > 0)
+        {
+            await Clients.OthersInGroup(at.RoomKey).SnowTableChanged(at.Table);
+        }
+
+        var record = await players.SnowRecordAsync(PlayerId, CancellationToken.None);
+        return new SnowScreen(answer.View, record.Wins, record.IsNinja);
+    }
+
     // The table this tab sat at, remembered so a closed tab gets up from it.
     private const string TableItem = "paw-four-table";
 
@@ -1104,6 +1209,7 @@ public sealed partial class GameHub(
             await LeaveDuel();
             await LeaveFire();
             await LeaveWater();
+            await LeaveSnow();
         }
         catch (Exception e)
         {
@@ -1930,6 +2036,9 @@ public sealed partial class GameHub(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s win at Cascade Run couldn't be counted")]
     private static partial void LogWaterWinNotCounted(ILogger logger, Exception exception, Guid playerId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s win at Summit Siege couldn't be counted")]
+    private static partial void LogSnowWinNotCounted(ILogger logger, Exception exception, Guid playerId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't leave {RoomKey} on the way to another room; the lease there runs out instead")]
     private static partial void LogLeaveRoomFailed(ILogger logger, Exception exception, Guid playerId, string roomKey);

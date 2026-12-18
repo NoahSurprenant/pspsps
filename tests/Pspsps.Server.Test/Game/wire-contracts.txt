@@ -28,6 +28,11 @@ grain IFireStonesGrain 1: Task<FireAnswer> Move(Guid playerId, Int32 stone)
 grain IFireStonesGrain 1: Task<FireAnswer> Play(Guid playerId, Int32 cardId)
 grain IFireStonesGrain 1: Task<FireAnswer> Sit(Guid playerId, String name, Int32 seats)
 
+grain ISummitSiegeGrain 1: Task<SnowAnswer> Leave(Guid playerId)
+grain ISummitSiegeGrain 1: Task<SnowAnswer> Look(Guid playerId)
+grain ISummitSiegeGrain 1: Task<SnowAnswer> Plan(Guid playerId, Int32 x, Int32 y, String action, Int32 targetX, Int32 targetY, Boolean ready)
+grain ISummitSiegeGrain 1: Task<SnowAnswer> Sit(Guid playerId, String name, String role)
+
 grain ITubeRideGrain 1: Task Start()
 grain ITubeRideGrain 1: Task<Int32> Finish(Int32 score)
 
@@ -299,6 +304,56 @@ type RoomSnapshot 12: String Notice
 type RoomSnapshot 13: WorldMapView WorldMap
 type RoomSnapshot 14: String Look
 
+type SnowAnswer 0: SnowView View
+type SnowAnswer 1: IReadOnlyList<Guid> WonBy
+type SnowNinjaView 0: Guid PlayerId
+type SnowNinjaView 1: String Name
+type SnowNinjaView 2: String Role
+type SnowNinjaView 3: Int32 X
+type SnowNinjaView 4: Int32 Y
+type SnowNinjaView 5: Int32 Health
+type SnowNinjaView 6: Int32 MaxHealth
+type SnowNinjaView 7: Int32 Meter
+type SnowNinjaView 8: Int32 Cards
+type SnowNinjaView 9: Boolean ReviveCard
+type SnowNinjaView 10: Boolean Shield
+type SnowNinjaView 11: Boolean Rage
+type SnowNinjaView 12: Boolean Stuck
+type SnowNinjaView 13: Boolean Left
+type SnowNinjaView 14: Boolean Ready
+type SnowPlanView 0: Int32 X
+type SnowPlanView 1: Int32 Y
+type SnowPlanView 2: String Action
+type SnowPlanView 3: Int32 TargetX
+type SnowPlanView 4: Int32 TargetY
+type SnowPlanView 5: Boolean Ready
+type SnowStepView 0: String Kind
+type SnowStepView 1: String Ninja
+type SnowStepView 2: Int32 Snowman
+type SnowStepView 3: Int32 X
+type SnowStepView 4: Int32 Y
+type SnowStepView 5: Int32 Amount
+type SnowView 0: Int32 Table
+type SnowView 1: String State
+type SnowView 2: Int32 Round
+type SnowView 3: Int32 Turns
+type SnowView 4: IReadOnlyList<SnowNinjaView> Ninjas
+type SnowView 5: IReadOnlyList<String> FreeRoles
+type SnowView 6: IReadOnlyList<SnowmanView> Snowmen
+type SnowView 7: Int32 MsLeft
+type SnowView 8: String YourRole
+type SnowView 9: SnowPlanView YourPlan
+type SnowView 10: IReadOnlyList<SnowStepView> Last
+type SnowView 11: Boolean Won
+type SnowView 12: Int32 Version
+type SnowmanView 0: Int32 Id
+type SnowmanView 1: String Kind
+type SnowmanView 2: Int32 X
+type SnowmanView 3: Int32 Y
+type SnowmanView 4: Int32 Health
+type SnowmanView 5: Int32 MaxHealth
+type SnowmanView 6: Boolean Stunned
+type SnowmanView 7: Int32 Burning
 type WaterAnswer 0: WaterView View
 type WaterAnswer 1: Guid? WonBy
 type WaterCardView 0: Int32 Id
