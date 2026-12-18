@@ -529,10 +529,10 @@ export interface WaterCatView {
   swept: boolean;
 }
 
-/** A card of Cascade Run: an element and a number, or a power card. */
+/** A card of Cascade Run: an element and a number, or a power card (no element). */
 export interface WaterCardView {
   id: number;
-  element: CardView["element"];
+  element: "" | CardView["element"];
   value: number;
   power: boolean;
 }

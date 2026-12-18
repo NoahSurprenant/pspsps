@@ -27,6 +27,12 @@ export function cascadeKey(key: string): { card: number } | { pad: string } | un
   return padKeys.has(pad) ? { pad } : undefined;
 }
 
+/** The key that chooses the card <index> places from the one leaving soonest (1 to 5, none past those), shown on it and said. */
+export function cardKey(card: WaterCardView, index: number): { key: string; label: string } {
+  const key = index < 5 ? String(index + 1) : "";
+  return { key, label: key ? `${key}: ${cardName(card)}` : cardName(card) };
+}
+
 /** What a stone next to the cat shows on its pad button: its obstacle (sign and size), or clear, or the cat on it. */
 export function padLabel(neighbour: Neighbour | undefined): { text: string; name: string } {
   if (!neighbour?.stone) return { text: "", name: "No stone" };
@@ -110,17 +116,20 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
       made.remove();
       cards.delete(id);
     }
-    for (const { card, along } of floating) {
+    for (const [index, { card, along }] of floating.entries()) {
       let made = cards.get(card.id);
       if (!made) {
         made = button(cardFace(card), () => {
           sounds.wake();
           void session.choose(card.id);
         });
-        made.setAttribute("aria-label", cardName(card));
         cards.set(card.id, made);
         stream.append(made);
       }
+      const { key, label } = cardKey(card, index);
+      const shown = made.querySelector(".cascade-key");
+      if (shown && shown.textContent !== key) shown.textContent = key;
+      if (made.getAttribute("aria-label") !== label) made.setAttribute("aria-label", label);
       // In from the right, out at the left.
       made.style.left = `calc((100% - var(--card)) * ${(1 - along).toFixed(4)})`;
       made.classList.toggle("chosen", card.id === session.chosen);
@@ -221,10 +230,11 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
 
 /** A card as it floats past: its element's sign and number, edged in its element's colour; a power card all its own. */
 function cardFace(card: WaterCardView): HTMLButtonElement {
-  if (card.power) {
-    return el("button", { className: "dojo-card cascade-card power" }, el("span", { className: "dojo-mark", text: "✨" }), el("strong", { text: "★" }), el("span", { text: "Power" }));
+  const key = el("small", { className: "cascade-key" });
+  if (card.power || card.element === "") {
+    return el("button", { className: "dojo-card cascade-card power" }, key, el("span", { className: "dojo-mark", text: "✨" }), el("strong", { text: "★" }), el("span", { text: "Power" }));
   }
-  return el("button", { className: `dojo-card cascade-card ${card.element}` },
+  return el("button", { className: `dojo-card cascade-card ${card.element}` }, key,
     el("span", { className: "dojo-mark", text: elementMarks[card.element] }),
     el("strong", { text: `${card.value}` }),
     el("span", { text: elementNames[card.element] }),

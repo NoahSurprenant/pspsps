@@ -541,11 +541,11 @@ public sealed record WaterCatView(
     [property: Id(0)] Guid PlayerId, [property: Id(1)] string Name, [property: Id(2)] int Row, [property: Id(3)] int Column,
     [property: Id(4)] bool Out, [property: Id(5)] bool Swept);
 
-/// <summary>A card of Cascade Run: its element ("fire", "water" or "snow") and number, or a power card.</summary>
+/// <summary>A card of Cascade Run: its element ("fire", "water" or "snow") and number, or a power card (no element: "").</summary>
 [GenerateSerializer, Immutable]
 public sealed record WaterCardView([property: Id(0)] int Id, [property: Id(1)] string Element, [property: Id(2)] int Value, [property: Id(3)] bool Power)
 {
-    public static WaterCardView From(Domain.Dojo.CascadeCard card) => new(card.Id, CardView.Word(card.Element), card.Value, card.Power);
+    public static WaterCardView From(Domain.Dojo.CascadeCard card) => new(card.Id, card.Power ? "" : CardView.Word(card.Element), card.Value, card.Power);
 }
 
 /// <summary>A card on the player's stream: milliseconds until it floats in (0 once it has), and until it is gone.</summary>

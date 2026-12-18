@@ -64,14 +64,14 @@ export function stoneOf(row: string, column: number): Stone | undefined {
 
 /** What a card thrown at <stone> would do (CascadeRun.Throw). */
 export function outcomeOf(card: WaterCardView, stone: Stone): WaterThrowView["outcome"] {
-  if (card.power) return "power";
+  if (card.power || card.element === "") return "power";
   if (!stone.element) return "washed";
   if (beatsOf[card.element] === stone.element) return card.value >= (needs[stone.size] ?? 99) ? "cleared" : "tooSmall";
   return card.element === stone.element ? "grew" : "washed";
 }
 
 export function cardName(card: WaterCardView): string {
-  return card.power ? "Power card" : `${elementNames[card.element]} ${card.value}`;
+  return card.power || card.element === "" ? "Power card" : `${elementNames[card.element]} ${card.value}`;
 }
 
 /** A stone next to the player's cat, as the pad and the river show it. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cascadeKey, padLabel } from "./cascadeDialog";
+import { cardKey, cascadeKey, padLabel } from "./cascadeDialog";
 
 describe("cascadeKey", () => {
   it("takes 1 to 5 as the cards of the stream, and Q W E, A D, Z X C as the stones round the cat", () => {
@@ -24,6 +24,16 @@ describe("the pad", () => {
     ]).toEqual([
       { text: "❄️••", name: "medium snow" }, { text: "🔥•••", name: "large fire: your card clears it" },
       { text: "↑", name: "Clear: step onto it" }, { text: "🐱", name: "Bo stands there" }, { text: "", name: "No stone" },
+    ]);
+  });
+});
+
+describe("the stream's cards", () => {
+  it("each show the key that chooses them, counted from the one leaving soonest, and say it", () => {
+    const fire = { id: 1, element: "fire" as const, value: 9, power: false };
+    const power = { id: 2, element: "" as const, value: 0, power: true };
+    expect([cardKey(fire, 0), cardKey(power, 4), cardKey(fire, 5)]).toEqual([
+      { key: "1", label: "1: Fire 9" }, { key: "5", label: "5: Power card" }, { key: "", label: "Fire 9" },
     ]);
   });
 });

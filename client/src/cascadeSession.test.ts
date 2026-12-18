@@ -13,7 +13,7 @@ const bank = "-0".repeat(columns);
 const river = ["w2s1-0f3f1s2-0", "w1w1w1w1w1w1w1", "s3s3s3s3s3s3s3", "f1f1f1f1f1f1f1", "w2w2w2w2w2w2w2", "s1s1s1s1s1s1s1"];
 const table = (more: Partial<WaterView> = {}): WaterView => ({
   table: 0, seats: 2, state: "playing", cats: [cat("Ann", 0, 2), cat("Bo", 0, 4)], back: 0, front: 6, rows: [bank, ...river], msToFall: 10000,
-  yourSeat: 0, stream: [floating(card(1, "fire", 12)), floating(card(2, "water", 3), 0, 6000), floating(card(3, "snow", 9, true), 0, 7000), floating(card(4), 1500, 9000)],
+  yourSeat: 0, stream: [floating(card(1, "fire", 12)), floating(card(2, "water", 3), 0, 6000), floating({ id: 3, element: "", value: 0, power: true }, 0, 7000), floating(card(4), 1500, 9000)],
   last: null, winnerId: null, version: 1, ...more,
 });
 const screen = (view: WaterView, wins = 2): WaterScreen => ({ view, wins, isNinja: true });
@@ -51,7 +51,7 @@ describe("a race of Cascade Run", () => {
     const medium = { element: "snow", size: 2 } as const;
     expect([
       outcomeOf(card(1, "fire", 6), medium), outcomeOf(card(1, "fire", 5), medium), outcomeOf(card(1, "snow", 2), medium),
-      outcomeOf(card(1, "water", 12), medium), outcomeOf(card(1, "water", 0, true), medium),
+      outcomeOf(card(1, "water", 12), medium), outcomeOf({ id: 1, element: "", value: 0, power: true }, medium),
     ]).toEqual(["cleared", "tooSmall", "grew", "washed", "power"]);
     expect([outcomeOf(card(1, "water", 2), { element: "fire", size: 1 }), outcomeOf(card(1, "snow", 10), { element: "water", size: 3 })]).toEqual(["cleared", "cleared"]);
   });
