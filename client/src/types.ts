@@ -439,9 +439,12 @@ export interface RoundView {
   theirsLate: boolean;
 }
 
+/** How a table's game stands: none yet, waiting for its seats to fill, being played, or over. */
+export type TableState = "none" | "waiting" | "playing" | "over";
+
 /** A duel as this player may see it: their own hand only. */
 export interface DuelView {
-  state: "none" | "waiting" | "playing" | "over";
+  state: TableState;
   kind: "mat" | "practice" | "sensei";
   opponentId: string | null;
   opponentName: string | null;
@@ -495,7 +498,7 @@ export interface FireBattleView {
 export interface FireView {
   table: number;
   seats: number;
-  state: "none" | "waiting" | "playing" | "over";
+  state: TableState;
   phase: "" | "move" | "battle";
   cats: FireCatView[];
   turn: number;
@@ -555,7 +558,7 @@ export interface WaterThrowView {
 export interface WaterView {
   table: number;
   seats: number;
-  state: "none" | "waiting" | "playing" | "over";
+  state: TableState;
   cats: WaterCatView[];
   /** The rows in sight, from the back one (the next to fall) to the front: two letters a stone, f/w/s or - then the size 0 to 3. */
   back: number;

@@ -19,8 +19,8 @@ grain IDojoDuelGrain 1: Task<DuelAnswer> Sit(Guid playerId, String name, String 
 grain ICascadeRunGrain 1: Task<WaterAnswer> Leave(Guid playerId)
 grain ICascadeRunGrain 1: Task<WaterAnswer> Look(Guid playerId)
 grain ICascadeRunGrain 1: Task<WaterAnswer> Move(Guid playerId, Int32 row, Int32 column)
+grain ICascadeRunGrain 1: Task<WaterAnswer> Play(Guid playerId, Int32 cardId, Int32 row, Int32 column)
 grain ICascadeRunGrain 1: Task<WaterAnswer> Sit(Guid playerId, String name, Int32 seats)
-grain ICascadeRunGrain 1: Task<WaterAnswer> Throw(Guid playerId, Int32 cardId, Int32 row, Int32 column)
 
 grain IFireStonesGrain 1: Task<FireAnswer> Leave(Guid playerId)
 grain IFireStonesGrain 1: Task<FireAnswer> Look(Guid playerId)

@@ -818,6 +818,19 @@ function playPawFour(table: number, view: RoomScene): void {
   }).catch((error: unknown) => overlay.toast(messageOf(error)));
 }
 
+/** Sits at an element dojo's table if <prop> is one (Fire Stones, Cascade Run); whether it was. */
+function playElementTable(prop: PropView, props: readonly PropView[], view: RoomScene): boolean {
+  const fireTable = fireTableOf(prop, props);
+  if (fireTable !== undefined) {
+    playFire(fireTable, view);
+    return true;
+  }
+  const waterTable = waterTableOf(prop, props);
+  if (waterTable === undefined) return false;
+  playWater(waterTable, view);
+  return true;
+}
+
 // The table of Cascade Run open, if one is: news of that table goes to it.
 let water: WaterPanel | undefined;
 
@@ -910,10 +923,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "mirror") return openDressingRoom();
     if (prop.kind === "rod-rack") return fish();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
-    const fireTable = fireTableOf(prop, shown.snapshot.props ?? []);
-    if (fireTable !== undefined) return playFire(fireTable, view);
-    const waterTable = waterTableOf(prop, shown.snapshot.props ?? []);
-    if (waterTable !== undefined) return playWater(waterTable, view);
+    if (playElementTable(prop, shown.snapshot.props ?? [], view)) return;
     if (prop.kind === "books2-game-table") {
       const tables = (shown.snapshot.props ?? []).filter((p) => p.kind === prop.kind);
       return playPawFour(Math.max(0, tables.findIndex((p) => p.x === prop.x && p.z === prop.z)), view);

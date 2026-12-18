@@ -24,7 +24,7 @@ public interface ICascadeRunGrain : IGrainWithStringKey
     Task<WaterAnswer> Move(Guid playerId, int row, int column);
 
     /// <summary>Throws a card of the player's stream at the stone at <paramref name="row"/>, <paramref name="column"/> next to its cat.</summary>
-    Task<WaterAnswer> Throw(Guid playerId, int cardId, int row, int column);
+    Task<WaterAnswer> Play(Guid playerId, int cardId, int row, int column);
 
     /// <summary>Gets up: a seat before the race is free again; a cat leaving a race going is out of it.</summary>
     Task<WaterAnswer> Leave(Guid playerId);

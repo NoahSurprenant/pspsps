@@ -16,7 +16,7 @@ internal sealed class CascadeRunGrain([FromKeyedServices(TimeProviderNames.Grain
 
     public Task<WaterAnswer> Move(Guid playerId, int row, int column) => Answer(() => Table.Move(playerId, row, column));
 
-    public Task<WaterAnswer> Throw(Guid playerId, int cardId, int row, int column) => Answer(() => Table.Throw(playerId, cardId, row, column));
+    public Task<WaterAnswer> Play(Guid playerId, int cardId, int row, int column) => Answer(() => Table.Throw(playerId, cardId, row, column));
 
     public Task<WaterAnswer> Leave(Guid playerId) => Answer(() => Table.Leave(playerId));
 

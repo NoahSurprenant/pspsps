@@ -987,7 +987,7 @@ public sealed partial class GameHub(
     public async Task<WaterScreen> ThrowWaterCard(int cardId, int row, int column)
     {
         await EnsureCurrentTab();
-        return await AtWaterTable(TheWater(), g => g.Throw(PlayerId, cardId, row, column), changes: true);
+        return await AtWaterTable(TheWater(), g => g.Play(PlayerId, cardId, row, column), changes: true);
     }
 
     /// <summary>Gets up from the table of Cascade Run this tab sits at, if any: a cat leaving a race going is out of it.</summary>

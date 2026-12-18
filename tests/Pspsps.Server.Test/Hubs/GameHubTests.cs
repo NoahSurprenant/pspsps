@@ -920,7 +920,7 @@ public sealed class GameHubTests
         var table = WaterGrain();
         table.Sit(Tom.Id, "Tom", 4).Returns(Water());
         table.Move(Tom.Id, 1, 2).Returns(Water());
-        table.Throw(Tom.Id, 9, 2, 3).Returns(Water());
+        table.Play(Tom.Id, 9, 2, 3).Returns(Water());
         var hub = Hub(WaterInTheSquare());
         await hub.EnterWorld("tabby");
         await hub.SitAtWater(0);
@@ -928,7 +928,7 @@ public sealed class GameHubTests
         await hub.ThrowWaterCard(9, 2, 3);
         await hub.MoveOnWater(1, 2);
 
-        await table.Received(1).Throw(Tom.Id, 9, 2, 3);
+        await table.Received(1).Play(Tom.Id, 9, 2, 3);
         await table.Received(1).Move(Tom.Id, 1, 2);
         await _clients.OthersInGroup("tabby/town-square").Received(3).WaterTableChanged(0);
     }
