@@ -5,8 +5,8 @@ using Pspsps.Domain.Rooms;
 namespace Pspsps.Server.Test;
 
 /// <summary>
-/// The water dojo: the Cascade Hall, an open terrace on a ledge before a great waterfall, north of the Dojo, with three tables
-/// of Cascade Run (for two, three and four cats) on their mats. Only ninjas get in, and only through the Dojo's water door, the
+/// The water dojo: the Cascade Hall, a cavern behind a waterfall, north of the Dojo, entered over a rope bridge, with three tables
+/// of Cascade Run (for two, three and four cats) on stone slabs round a water emblem, and the Sensei's dais up steps at the back. Only ninjas get in, and only through the Dojo's water door, the
 /// painted panel on its back wall, sealed to every other cat.
 /// </summary>
 public sealed class CascadeHallTests
@@ -27,6 +27,8 @@ public sealed class CascadeHallTests
         PropKinds.CascadeTable2, PropKinds.CascadeTable3, PropKinds.CascadeTable4, PropKinds.WaterSenseiDais, PropKinds.WaterGong,
         PropKinds.WaterLantern, PropKinds.WaterReeds, PropKinds.WaterFountain, PropKinds.WaterRocks, PropKinds.WaterBanner,
         PropKinds.WaterCatStatue, PropKinds.WaterScoreBoard, PropKinds.WaterUmbrella, PropKinds.DojoWaterBasin,
+        PropKinds.WaterCaveDais, PropKinds.WaterDiverStatue, PropKinds.WaterNinjaStatue, PropKinds.WaterCaveLantern,
+        PropKinds.WaterLegendTablet, PropKinds.WaterRulesTablet, PropKinds.WaterCrystals,
     ];
 
     [TestCase(Dojo, Hall, Hall, Dojo)]
@@ -62,15 +64,33 @@ public sealed class CascadeHallTests
     }
 
     [Test]
-    public void TheHall_IsARoomOfItsOwn_OpenAir_NotOnTheIslandMap() =>
+    public void TheHall_IsACavernOfItsOwn_NotOnTheIslandMap() =>
         Assert.Multiple(() =>
         {
             Assert.That(Layout(Hall).Name, Is.EqualTo("Cascade Hall"));
             Assert.That(Layout(Hall).Place, Is.Null, "reached only by its door: a sealed room can't be in the open world");
             Assert.That(IslandMap.Places.Select(place => place.Room), Does.Not.Contain(Hall));
-            Assert.That(Look(Hall).OpenLandscape, Is.True, "an open terrace before the falls");
-            Assert.That(Look(Hall).Ground, Is.Not.Null, "the ground all round it");
+            Assert.That(Look(Hall).Cave, Is.True, "a cavern behind the falls");
+            Assert.That(Look(Hall).OpenLandscape, Is.Not.True);
         });
+
+    /// <summary>
+    /// A live room's painter that keeps its id is replaced at import, while the room's look changes only when it is published:
+    /// the cavern's floor has a painter of its own, which no other look uses, and the terrace's floor painter stays as it was for
+    /// the live room until then.
+    /// </summary>
+    [Test]
+    public void TheCavernsFloor_HasANewPainterOfItsOwn_AndTheTerracesStays()
+    {
+        var painter = Look(Hall).Floor?.Painter;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(painter, Is.EqualTo("cascade-cave-floor"));
+            Assert.That(Content.AllLooks.Where(look => look.Look.Floor?.Painter == painter || look.Look.Wall?.Painter == painter).Select(look => look.Id), Is.EqualTo(new[] { Hall }));
+            Assert.That(Content.PainterList.Select(p => p.Id), Does.Contain("cascade-floor"), "the live terrace's floor");
+        });
+    }
 
     [TestCase(Hall)]
     [TestCase(Dojo)]
@@ -101,15 +121,22 @@ public sealed class CascadeHallTests
         });
 
     /// <summary>
-    /// A table each for two, three and four cats, in that order across the terrace (the server numbers them so: RoomDefinition.WaterTables),
-    /// each solid where its slate table stands so cats walk round it; the Sensei's dais at the back, nobody on it yet.
+    /// A table each for two, three and four cats, left, front and right of the emblem in that order (the server numbers them so:
+    /// RoomDefinition.WaterTables), each solid where its table stands so cats walk round it; the Sensei's dais at the back under its
+    /// gate, nobody on it yet, a bronze statue either side of it (the diver left, the ninja right), a glowing lantern each side of
+    /// its steps, and a tablet on each side wall.
     /// </summary>
     [Test]
     public void TheHall_HasATableOfCascadeRunForTwoThreeAndFour_AndTheSenseisDaisAtTheBack()
     {
         var hall = Room(Hall);
         var tables = hall.Props.Where(prop => RoomDefinition.WaterTableSeats(prop.Kind) > 0).ToList();
-        var dais = hall.Props.Single(prop => prop.Kind == PropKinds.WaterSenseiDais);
+        var dais = hall.Props.Single(prop => prop.Kind == PropKinds.WaterCaveDais);
+        var diver = hall.Props.Single(prop => prop.Kind == PropKinds.WaterDiverStatue);
+        var ninja = hall.Props.Single(prop => prop.Kind == PropKinds.WaterNinjaStatue);
+        var lanterns = hall.Props.Where(prop => prop.Kind == PropKinds.WaterCaveLantern).ToList();
+        var legend = hall.Props.Single(prop => prop.Kind == PropKinds.WaterLegendTablet);
+        var rules = hall.Props.Single(prop => prop.Kind == PropKinds.WaterRulesTablet);
 
         Assert.Multiple(() =>
         {
@@ -118,11 +145,13 @@ public sealed class CascadeHallTests
             Assert.That(tables.Select(table => table.Spot.X), Is.Ordered.Ascending, "left to right");
             Assert.That(tables.Select(table => table.Block), Has.All.GreaterThan(0.5));
             Assert.That(dais.Spot.Z, Is.GreaterThan(tables.Max(table => table.Spot.Z) + 3), "behind the tables");
-            Assert.That(hall.Props.Select(prop => prop.Kind), Is.SupersetOf(new[]
-            {
-                PropKinds.WaterGong, PropKinds.WaterLantern, PropKinds.WaterReeds, PropKinds.WaterFountain, PropKinds.WaterRocks,
-                PropKinds.WaterBanner, PropKinds.WaterCatStatue, PropKinds.WaterScoreBoard, PropKinds.WaterUmbrella,
-            }));
+            Assert.That(dais.Block, Is.GreaterThan(1), "cats walk round the dais");
+            Assert.That((diver.Spot.X < 0, ninja.Spot.X > 0), Is.EqualTo((true, true)), "the diver left, the ninja right");
+            Assert.That(new[] { diver, ninja }.Select(statue => Math.Abs(statue.Spot.Z - dais.Spot.Z)), Has.All.LessThan(1.5), "beside the dais");
+            Assert.That(lanterns.Select(lantern => Math.Sign(lantern.Spot.X)), Is.EquivalentTo(new[] { -1, 1 }));
+            Assert.That(lanterns.Select(lantern => lantern.Spot.Z), Has.All.LessThan(dais.Spot.Z), "on its steps, in front of it");
+            Assert.That((legend.Spot.X < -7.5, rules.Spot.X > 7.5), Is.EqualTo((true, true)), "a tablet on each side wall");
+            Assert.That(hall.Props.Select(prop => prop.Kind), Has.None.EqualTo(PropKinds.WaterSenseiDais), "the terrace's dais is gone");
         });
     }
 
@@ -153,6 +182,18 @@ public sealed class CascadeHallTests
             Assert.That(basin.Spot.Z, Is.InRange(gate.Spot.Z, door.Spot.Z), "between the gate and the door");
         });
     }
+
+    /// <summary>The live terrace placed these: their kinds stay drawable until the cavern is published.</summary>
+    [Test]
+    public void TheTerracesKinds_StayDrawable_ForTheLiveHall() =>
+        Assert.Multiple(() =>
+        {
+            foreach (var kind in new[] { PropKinds.WaterSenseiDais, PropKinds.WaterGong, PropKinds.WaterBanner, PropKinds.WaterUmbrella, PropKinds.WaterScoreBoard, PropKinds.WaterCatStatue, PropKinds.WaterFountain })
+            {
+                Assert.That(PropKinds.All, Does.Contain(kind), kind);
+                Assert.That(Content.PropDesignList.Select(d => d.Kind), Does.Contain(kind), kind);
+            }
+        });
 
     /// <summary>The live Dojo placed this before the water door opened: its kind stays drawable until that room is published again.</summary>
     [Test]

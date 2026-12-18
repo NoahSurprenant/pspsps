@@ -412,6 +412,13 @@ public static class PropKinds
     public const string WaterScoreBoard = "water-score-board";
     public const string WaterUmbrella = "water-umbrella";
     public const string DojoWaterBasin = "dojo-water-basin";
+    public const string WaterCaveDais = "water-cave-dais";
+    public const string WaterDiverStatue = "water-diver-statue";
+    public const string WaterNinjaStatue = "water-ninja-statue";
+    public const string WaterCaveLantern = "water-cave-lantern";
+    public const string WaterLegendTablet = "water-legend-tablet";
+    public const string WaterRulesTablet = "water-rules-tablet";
+    public const string WaterCrystals = "water-crystals";
     public const string SummitTable = "summit-table";
     public const string SnowNinjaStatueOpen = "snow-ninja-statue-open";
     public const string SnowNinjaStatueCrossed = "snow-ninja-statue-crossed";
@@ -509,7 +516,8 @@ public static class PropKinds
         FireStonesTable2, FireStonesTable3, FireStonesTable4, FireBrazier, FireLavaRocks, FireBanner, FireGong, FireSenseiDais, FireKettle,
         FireCatStatue, FireScoreBoard, FireLantern, FireWoodPile,
         CascadeTable2, CascadeTable3, CascadeTable4, WaterSenseiDais, WaterGong, WaterLantern, WaterReeds, WaterFountain, WaterRocks,
-        WaterBanner, WaterCatStatue, WaterScoreBoard, WaterUmbrella, DojoWaterBasin, SummitTable, SnowNinjaStatueOpen, SnowNinjaStatueCrossed,
+        WaterBanner, WaterCatStatue, WaterScoreBoard, WaterUmbrella, DojoWaterBasin,
+        WaterCaveDais, WaterDiverStatue, WaterNinjaStatue, WaterCaveLantern, WaterLegendTablet, WaterRulesTablet, WaterCrystals, SummitTable, SnowNinjaStatueOpen, SnowNinjaStatueCrossed,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
