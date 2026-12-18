@@ -194,7 +194,6 @@ public sealed class ContentDraftsTests
     [TestCase("dojo", "box", "#e8742a", 2, "the fire door's two sliding leaves")]
     [TestCase("dojo", "box", "#dbeaf4", 2, "the ice door's two sliding leaves")]
     [TestCase("dojo", "box", "#3f8a94", 2, "the water door's two sliding leaves")]
-    [TestCase("dojo", "box", "#5a3a22", 1, "the bar across the shut fire door")]
     [TestCase("dojo", "cylinder", "#a8322a", 2, "the red pillars")]
     [TestCase("dojo", "box", "#2f5fa8", 4, "the blue sparring mats")]
     [TestCase("dojo", "ball", "#3b7a46", 1, "the bonsai")]
@@ -456,7 +455,7 @@ public sealed class ContentDraftsTests
     }
 
     [Test]
-    public void TheDojoCourtyard_IsReachedThroughTheMine_AndTheDojoThroughTheCourtyard_AndTheFrostPavilionFromEither()
+    public void TheDojoCourtyard_IsReachedThroughTheMine_AndTheDojoThroughTheCourtyard_AndTheFrostPavilionFromEither_AndTheEmberHallFromTheDojo()
     {
         var layouts = LayoutsWithTheDrafts();
 
@@ -465,9 +464,10 @@ public sealed class ContentDraftsTests
             Assert.That(Borders(layouts, "mine", RoomEdge.North, "dojo-courtyard"), Is.True, "the courtyard is north of the mine, with no door between");
             Assert.That(layouts["ice-rink"].Doors, Is.Empty, "the rink has no door at all");
             Assert.That(Borders(layouts, "ice-rink", RoomEdge.North, "dojo-courtyard"), Is.False, "and does not border the courtyard");
-            // The Dojo's ice door and the Courtyard's footbridge lead to the Frost Pavilion, the snow dojo (FrostPavilionTests).
+            // The Dojo's ice door and the Courtyard's footbridge lead to the Frost Pavilion, the snow dojo (FrostPavilionTests); its
+            // fire door to the Ember Hall, the fire dojo (EmberHallTests).
             Assert.That(layouts["dojo-courtyard"].Doors.Select(d => d.ToRoom), Is.EqualTo(new[] { "dojo", "snow-dojo" }));
-            Assert.That(layouts["dojo"].Doors.Select(d => d.ToRoom), Is.EqualTo(new[] { "dojo-courtyard", "snow-dojo" }));
+            Assert.That(layouts["dojo"].Doors.Select(d => d.ToRoom), Is.EqualTo(new[] { "dojo-courtyard", "snow-dojo", "fire-dojo" }));
             Assert.That(layouts["snow-dojo"].Doors.Select(d => d.ToRoom), Is.EquivalentTo(new[] { "dojo", "dojo-courtyard" }));
             foreach (var room in new[] { "dojo-courtyard", "dojo", "snow-dojo" })
             {

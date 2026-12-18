@@ -71,7 +71,8 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
     if (!pressed) return;
     event.preventDefault();
     sounds.wake();
-    void ("move" in pressed ? session.move(pressed.move) : session.play(pressed.card));
+    if ("move" in pressed) void session.move(pressed.move);
+    else void session.play(pressed.card);
   };
   document.addEventListener("keydown", onKey);
 
@@ -135,7 +136,7 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
     shown.hidden = !last;
     shown.replaceChildren(...(last?.plays ?? []).map((play) => {
       const who = play.seat === session.seat ? "You" : session.view?.cats[play.seat]?.name ?? "";
-      const change = play.change === 0 ? "" : `${play.change > 0 ? "+" : "−"}1`;
+      const change = changeWords(play.change);
       const counts = last?.kind === "duel" || play.card.element === last?.element;
       const face = cardFace(play.card, counts && !play.late);
       face.disabled = true;
@@ -189,6 +190,12 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
   });
   void session.sit();
   return { element, session, table };
+}
+
+/** What a battle won or cost a cat: +1, −1, or nothing. */
+function changeWords(change: number): string {
+  if (change === 0) return "";
+  return change > 0 ? "+1" : "−1";
 }
 
 /** A card as it is held: its element and number, edged in its colour; one that counts nothing in this battle is faded. */

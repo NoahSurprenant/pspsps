@@ -2306,6 +2306,17 @@ button.danger {
     gap: 0.2rem;
   }
 
+  .fire-under {
+    display: none;
+  }
+
+  .sheet .fire-move,
+  .sheet .fire-again {
+    min-height: 2.2rem;
+    padding: 0.15rem 0.7rem;
+    font-size: 0.85rem;
+  }
+
   .sheet .dojo-card {
     width: 4.4rem;
     min-height: 0;

@@ -24,17 +24,38 @@ const ink = "#241c2e";
 export const stoneCount = 16;
 /** How far the ring's stones stand from the middle. */
 export const ringRadius = 6.2;
-/** How far the cats that are out sit, off the ring. */
-const benchRadius = 8.6;
+/** Where the cats that are out sit, in a row behind the ring, in seat order. */
+export function benchSpot(seat: number): { x: number; z: number } {
+  return { x: (seat - 1.5) * 2.1, z: ringRadius + 2.3 };
+}
+
+/** The stone a cat stands on as drawn: its own, or before the game starts the one its seat starts on (FireStones.StartOf). */
+export function standingStone(view: { state: string; seats: number }, seat: number, stone: number): number {
+  return view.state === "waiting" ? Math.floor((seat * stoneCount) / Math.max(1, view.seats)) : stone;
+}
 const stoneAcross = 1.75;
 const stoneTop = 0.34;
 /** Where a cat on a stone stands: on the stone's top, which stands on the ring's rim. */
 const standY = 0.17 + stoneTop + 0.03;
 /** How long a cat takes to walk from one stone to the next. */
 export const stepTime = 0.22;
-/** How much of the screen's width round the ring the camera shows, each side of the middle. */
-const halfWidth = 9.6;
-const cameraBack = 15;
+/** How much round the ring the camera shows at least, each side of the middle across, and above and below it. */
+const halfWidth = 9.4;
+const halfHeight = 9.6;
+/** Where the camera stands, high over the front of the ring, and the spot it looks at: a little in front of the middle, so the ring sits above the hand. */
+const cameraAt = new Vector3(0, 16, -13);
+const aimAt = new Vector3(0, 0, -2.2);
+
+/** The camera's field of view across, for a screen <aspect> wide to its height: the ring and a margin round it fit either way. */
+export function fovFor(aspect: number): number {
+  const distance = Vector3.Distance(cameraAt, aimAt);
+  return 2 * Math.atan(Math.max(halfWidth, halfHeight * aspect) / distance);
+}
+
+/** How much further in front the camera looks on a wide, short screen (a phone on its side): the ring sits higher, over the moves and cards. */
+export function aimShiftFor(aspect: number): number {
+  return Math.min(2.4, Math.max(0, (aspect - 1.7) * 3));
+}
 
 export const stoneColours: Readonly<Record<StoneKind, { top: string; side: string }>> = {
   q: { top: "#6f6670", side: "#4a424c" },
@@ -198,21 +219,36 @@ export class FireScene {
   private readonly battleRings: Mesh[];
   private readonly flames: Mesh[];
   private readonly turnMark: Mesh;
+  /** How far in front the camera looks, for the screen's shape (aimShiftFor). */
+  private shift = 0;
 
   constructor(private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit) {
     scene.clearColor = Color4.FromHexString("#1c1416ff");
-    this.camera = new FreeCamera("fire-table", new Vector3(0, 13.5, -cameraBack), scene);
-    this.camera.setTarget(new Vector3(0, 0, 1.2));
+    this.camera = new FreeCamera("fire-table", cameraAt.clone(), scene);
+    this.camera.setTarget(aimAt);
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
-    this.camera.fov = 2 * Math.atan(halfWidth / cameraBack);
+    this.fit(scene.getEngine().getAspectRatio(this.camera));
     buildSet(scene, "fire-hall", hallParts());
     for (let stone = 0; stone < stoneCount; stone++) this.stones.push({ mesh: this.stone(stone), kind: "" });
     this.glows = [0, 1].map((n) => this.ring(`choice${n}`, stoneAcross + 0.5, "#ffe066"));
-    this.battleRings = [0, 1, 2, 3].map((n) => this.ring(`battle${n}`, 1.3, "#ff4a2a"));
+    this.battleRings = [0, 1, 2, 3].map((n) => this.ring(`battle${n}`, 1.9, "#ff4a2a"));
     this.flames = [
-      this.flame("flame0", 1.5, 2.2, "#ff6a1a"), this.flame("flame1", 1.1, 1.8, "#ffa52e"), this.flame("flame2", 0.6, 1.3, "#fff1b8"),
+      this.flame("flame0", 0, 0, 1.2, 1.9, "#ff5a1a", true), this.flame("flame1", -0.45, 0.1, 0.8, 1.3, "#ff7a1c", true),
+      this.flame("flame2", 0.45, -0.05, 0.85, 1.4, "#ff7a1c", true), this.flame("flame3", 0.1, -0.35, 0.7, 1.2, "#ffb02e", false),
+      this.flame("flame4", -0.15, -0.3, 0.45, 0.85, "#ffe066", false), this.flame("flame5", 0.2, -0.45, 0.3, 0.6, "#fff6c8", false),
     ];
     this.turnMark = this.cone("turn", 0.5, 0.7, "#ffe066");
+  }
+
+  /** Fits the ring to a screen <aspect> wide to its height. */
+  fit(aspect: number): void {
+    const fov = fovFor(aspect);
+    if (Math.abs(this.camera.fov - fov) > 0.0001) this.camera.fov = fov;
+    const shift = aimShiftFor(aspect);
+    if (Math.abs(this.shift - shift) < 0.001) return;
+    this.shift = shift;
+    this.camera.position.set(cameraAt.x, cameraAt.y, cameraAt.z - shift);
+    this.camera.setTarget(new Vector3(aimAt.x, aimAt.y, aimAt.z - shift));
   }
 
   update(session: FireSession): void {
@@ -235,7 +271,8 @@ export class FireScene {
       stone.mesh.material = this.colour(colours.side);
       const top = this.disc(`stone${n}-top`, stoneAcross - 0.16, 0.06, colours.top, true);
       top.parent = stone.mesh;
-      top.position.y = stoneTop / 2;
+      // Clear of the stone's outline, which would hide a top laid on it.
+      top.position.y = stoneTop / 2 + 0.05;
       this.sign(kind, `stone${n}-sign`, stone.mesh);
     });
   }
@@ -244,7 +281,7 @@ export class FireScene {
   private sign(kind: StoneKind, name: string, parent: Mesh): void {
     const at = (mesh: Mesh, y: number) => {
       mesh.parent = parent;
-      mesh.position.y = stoneTop / 2 + y;
+      mesh.position.y = stoneTop / 2 + 0.05 + y;
     };
     if (kind === "f") {
       at(this.cone(`${name}-flame`, 0.5, 0.55, "#ffd04a"), 0.3);
@@ -297,10 +334,11 @@ export class FireScene {
         sitter = this.sitters[seat] = undefined;
       }
       if (!cat) continue;
-      sitter ??= this.sitters[seat] = this.sitter(seat, cat.playerId, cat.stone);
-      if (cat.stone !== sitter.stone && !cat.out) {
-        sitter.walk = { path: walkPath(sitter.stone, cat.stone), from: sitter.stone, at: session.elapsed };
-        sitter.stone = cat.stone;
+      const stone = view ? standingStone(view, seat, cat.stone) : cat.stone;
+      sitter ??= this.sitters[seat] = this.sitter(seat, cat.playerId, stone);
+      if (stone !== sitter.stone && !cat.out) {
+        sitter.walk = { path: walkPath(sitter.stone, stone), from: sitter.stone, at: session.elapsed };
+        sitter.stone = stone;
       }
     }
     const sharing = this.sharing(session);
@@ -323,9 +361,11 @@ export class FireScene {
   // Which cats stand on each stone, in seat order, once their walks are done.
   private sharing(session: FireSession): Map<number, number[]> {
     const stones = new Map<number, number[]>();
-    (session.view?.cats ?? []).forEach((cat, seat) => {
-      if (cat.out) return;
-      stones.set(cat.stone, [...(stones.get(cat.stone) ?? []), seat]);
+    const view = session.view;
+    (view?.cats ?? []).forEach((cat, seat) => {
+      if (cat.out || !view) return;
+      const stone = standingStone(view, seat, cat.stone);
+      stones.set(stone, [...(stones.get(stone) ?? []), seat]);
     });
     return stones;
   }
@@ -333,9 +373,9 @@ export class FireScene {
   // Puts the cat where it stands now, partway along its walk if it is walking; whether it is.
   private place(sitter: Sitter, seat: number, out: boolean, sharing: Map<number, number[]>, elapsed: number): boolean {
     if (out) {
-      const bench = stoneSpot((seat * stoneCount) / Math.max(1, this.sitters.length), benchRadius);
+      const bench = benchSpot(seat);
       sitter.root.position.set(bench.x, 0.05, bench.z);
-      sitter.root.rotation.y = Math.atan2(-bench.x, -bench.z);
+      sitter.root.rotation.y = Math.PI;
       sitter.cushion.setEnabled(false);
       return false;
     }
@@ -409,9 +449,10 @@ export class FireScene {
     return ring;
   }
 
-  private flame(name: string, across: number, height: number, colour: string): Mesh {
+  private flame(name: string, x: number, z: number, across: number, height: number, colour: string, outlined: boolean): Mesh {
     const flame = this.cone(name, across, height, colour);
-    flame.position.y = 1.15 + height / 2;
+    if (!outlined) flame.renderOutline = false;
+    flame.position.set(x, 1.15 + height / 2, z);
     flame.setPivotPoint(new Vector3(0, -height / 2, 0));
     return flame;
   }
@@ -472,6 +513,7 @@ export async function fireView(
     const table = new FireScene(scene, await loadModel(scene), outfitOf);
     return {
       draw: (session) => {
+        table.fit(engine.getAspectRatio(table.camera));
         table.update(session);
         scene.render();
       },

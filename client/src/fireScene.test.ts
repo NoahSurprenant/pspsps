@@ -3,7 +3,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import serverGame from "../../src/Pspsps.Domain/Dojo/FireStones.cs?raw";
 import { loadCatModel } from "./cat";
-import { clipFor, FireScene, kindAt, ringRadius, shareOffset, stepTime, stoneCount, stoneSpot, walkPath } from "./fireScene";
+import { aimShiftFor, benchSpot, clipFor, FireScene, fovFor, kindAt, ringRadius, shareOffset, standingStone, stepTime, stoneCount, stoneSpot, walkPath } from "./fireScene";
 import { type FireCalls, FireSession } from "./fireSession";
 import { modelBytes } from "./testCatModel";
 import type { FireCatView, FireScreen, FireView } from "./types";
@@ -56,6 +56,25 @@ describe("the ring of Fire Stones", () => {
     const [a, b] = [shareOffset(0, 0, 2), shareOffset(0, 1, 2)];
     expect(Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.z ?? 0) - (b?.z ?? 0))).toBeCloseTo(0.62);
     expect(Math.abs(a?.x ?? 0)).toBeLessThan(0.75);
+  });
+
+  it("stands each cat on its own start stone before the game, as the server will, and on its stone after", () => {
+    const waiting = { state: "waiting", seats: 3 };
+    expect([0, 1, 2].map((seat) => standingStone(waiting, seat, 0))).toEqual([0, 5, 10]);
+    expect(serverGame).toContain("public int StartOf(int seat) => seat * StoneCount / Seats;");
+    expect(standingStone({ state: "playing", seats: 3 }, 1, 7)).toBe(7);
+  });
+
+  it("sits the cats that are out in a row behind the ring, clear of the hand along the bottom", () => {
+    const row = [0, 1, 2, 3].map(benchSpot);
+    expect(row.map((spot) => spot.z)).toEqual(row.map(() => ringRadius + 2.3));
+    expect(new Set(row.map((spot) => spot.x)).size).toBe(4);
+  });
+
+  it("shows the whole ring on any screen, looking further in front on a phone on its side", () => {
+    expect(fovFor(390 / 844)).toBeCloseTo(fovFor(320 / 568), 5);
+    expect(fovFor(1280 / 800)).toBeGreaterThan(fovFor(1));
+    expect([aimShiftFor(390 / 844), aimShiftFor(1280 / 800), aimShiftFor(844 / 390)]).toEqual([0, 0, expect.closeTo(1.39, 1)]);
   });
 
   it("reads an unknown stone as quiet", () => {

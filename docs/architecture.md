@@ -98,12 +98,13 @@ edge than a doorway, neither hatch nor stairs, is the door of a building the roo
 lighthouse): that prop may stand over it (`PropPlacement.BuildingOf`), and the browser draws it as its mat, with a
 "Through the door to" button. A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
 ice door and the Dojo Courtyard's footbridge over its pond (a hatch drawn as the bridge, "Cross the bridge to") lead to the
-Frost Pavilion, the snow dojo, and let only ninjas through (`DoorGates`). The hub refuses anyone else at the door, before
+Frost Pavilion, the snow dojo; the Dojo's fire door and the iron door behind the Boiler Room's boiler (a hatch, "Through the
+iron door to") lead to the Ember Hall, the fire dojo; all of them let only ninjas through (`DoorGates`). The hub refuses anyone else at the door, before
 the room lets the cat out, and the room behind a sealed door asks the same of a cat coming in by any other way (the map, a
 friend's "Go to", a stale call, a way out: `JoinRoom`), so every door into it must be sealed alike, and it can be neither
 the starting room nor on the world map. The browser draws such a door sealed to a player who is no ninja (a red rope across
 its mat or foot, "(sealed)" in its name; a sealed hatch stays shut), from `/api/me`'s `isNinja` and the Dojo's answers once
-the Sensei is beaten. The Dojo's fire and water doors are shut, a rope before each that says its dojo opens soon. The browser draws
+the Sensei is beaten. The Dojo's water door is shut, a rope before it that says its dojo opens soon. The browser draws
 each kind in the room's flat, outlined style, all of a room's props in one mesh, and paints the floors and back walls
 in code on the way into a room (`client/src/looks.ts`): no image files. One prop is more than decoration: the shop's
 catalogue stand (Shop, below).
@@ -184,6 +185,18 @@ in three). A card chosen for a player out of time loses the round (a card sent w
 at the mat left before round 3, or won in under 25 s, counts for nobody; one left against the computer is its win.
 Wins are saved on the player and earn the belts from white to brown (`Belt`); the Sensei duels brown belts only, and
 beating him makes a ninja, which is the black belt. No coins.
+
+Fire Stones is at the Ember Hall's three tables, for two, three and four cats ("Play Fire Stones for two"), and only
+ninjas sit at them (the hub asks, as the doors do): a ring of sixteen stones, every fourth quiet and the three between fire,
+water and snow. Each cat starts on its own stone with 6 energy and five cards (an element and a number, the duel's without
+powers); on its turn it is given a spin of 1 to 6 and moves that many stones on round the ring or back. Landing on another
+cat, the two duel by the duel's rules; landing on an element's stone, every cat still in plays a card, only that element
+counts, and the highest wins. A battle's winner gains a point of energy (never above 6) and every loser loses one; a cat with
+none is out, and the last one in wins, or after eight turns each the one with the most (a tie wins nobody). The rules and
+hands are the server's (`FireStones`, held per table by `IFireStonesGrain`; each cat is told only its own cards, and the
+room's other cats to look again, `FireTableChanged`). A move or card out of time (15 and 20 s, and the duel's grace) is
+made for the cat: the move on round the ring, any card, which loses; a cat that leaves a game is out of it. A game won in
+under a minute counts for nobody; wins are kept on the player apart from the duels' (`FireWins`), and nothing pays coins.
 
 Tube Tow is at the Dock's speedboat ("Ride a tube behind the boat"): the cat swings on a rope behind the boat and
 jumps what floats by, 10 points for a jump and 1 for a dodge; buoys cannot be jumped; three lives, rings for more from
