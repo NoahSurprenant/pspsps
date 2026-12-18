@@ -208,7 +208,7 @@ function showLane(made: Lane, index: number, view: FortsView | undefined, sessio
   made.strength.classList.toggle("ahead", (fort?.holding ?? 0) > 0);
   made.theirStrength.classList.toggle("ahead", (fort?.holding ?? 0) < 0);
   made.button.classList.toggle("aimed", session.chosen !== undefined && session.cursor === index);
-  made.button.classList.toggle("full", !session.hasRoom(index));
+  made.button.classList.toggle("full", view?.state === "playing" && !session.hasRoom(index));
   made.button.setAttribute("aria-label", session.laneLabel(index));
   made.button.setAttribute("aria-disabled", String(!session.mayPlace || !session.hasRoom(index)));
 }
