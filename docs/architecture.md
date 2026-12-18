@@ -98,8 +98,8 @@ edge than a doorway, neither hatch nor stairs, is the door of a building the roo
 lighthouse): that prop may stand over it (`PropPlacement.BuildingOf`), and the browser draws it as its mat, with a
 "Through the door to" button. A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
 ice door and the Dojo Courtyard's footbridge over its pond (a hatch drawn as the bridge, "Cross the bridge to") lead to the
-Frost Pavilion, the snow dojo; the Dojo's fire door and the iron door behind the Boiler Room's boiler (a hatch, "Through the
-iron door to") lead to the Ember Hall, the fire dojo; all of them let only ninjas through (`DoorGates`). The hub refuses anyone else at the door, before
+Frost Pavilion, the snow dojo; the Dojo's fire door leads to the Ember Hall, the fire dojo, and is its only way in; all of them
+let only ninjas through (`DoorGates`). The hub refuses anyone else at the door, before
 the room lets the cat out, and the room behind a sealed door asks the same of a cat coming in by any other way (the map, a
 friend's "Go to", a stale call, a way out: `JoinRoom`), so every door into it must be sealed alike, and it can be neither
 the starting room nor on the world map. The browser draws such a door sealed to a player who is no ninja (a red rope across

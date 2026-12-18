@@ -6,8 +6,8 @@ namespace Pspsps.Server.Test;
 
 /// <summary>
 /// The fire dojo: the Ember Hall, an open terrace in a volcano's crater beside the Dojo, with three tables of Fire Stones
-/// (for two, three and four cats) on their mats. Only ninjas get in: through the Dojo's fire door, or through the iron door
-/// hidden behind the Boiler Room's boiler, both sealed to every other cat.
+/// (for two, three and four cats) on their mats. Only ninjas get in, and only through the Dojo's fire door, sealed to every
+/// other cat. The Boiler Room has no way to it.
 /// </summary>
 public sealed class EmberHallTests
 {
@@ -25,15 +25,13 @@ public sealed class EmberHallTests
 
     private static readonly string[] NewKinds =
     [
-        PropKinds.BoilerFireDoor, PropKinds.FireStonesTable2, PropKinds.FireStonesTable3, PropKinds.FireStonesTable4, PropKinds.FireBrazier,
+        PropKinds.FireStonesTable2, PropKinds.FireStonesTable3, PropKinds.FireStonesTable4, PropKinds.FireBrazier,
         PropKinds.FireLavaRocks, PropKinds.FireBanner, PropKinds.FireGong, PropKinds.FireSenseiDais, PropKinds.FireKettle, PropKinds.FireCatStatue,
         PropKinds.FireScoreBoard, PropKinds.FireLantern, PropKinds.FireWoodPile,
     ];
 
     [TestCase(Dojo, Hall, Hall, Dojo)]
     [TestCase(Hall, Dojo, Dojo, Hall)]
-    [TestCase(Boiler, Hall, Hall, Boiler)]
-    [TestCase(Hall, Boiler, Boiler, Hall)]
     public void EachDoor_LeadsToADoorThatLeadsBack(string room, string door, string toRoom, string toDoor)
     {
         var there = Layout(room).Doors.Single(d => d.Id == door);
@@ -46,16 +44,17 @@ public sealed class EmberHallTests
         });
     }
 
-    /// <summary>Both ways in are sealed to all but ninjas, so the hall is; both ways out are open to every cat.</summary>
+    /// <summary>The one way in, the Dojo's fire door, is sealed to all but ninjas, so the hall is; its way back is open to every cat.</summary>
     [Test]
-    public void TheWaysIn_AreSealedToAllButNinjas_AndTheWaysOutAreOpen()
+    public void TheOnlyWayIn_IsTheDojosFireDoor_SealedToAllButNinjas_AndTheWayOutIsOpen()
     {
         var rooms = Content.RoomList.Select(room => room.Layout.ToDefinition(room.Id)).ToList();
 
         Assert.Multiple(() =>
         {
+            Assert.That(rooms.Where(room => room.Doors.Any(door => door.ToRoom == Hall)).Select(room => room.Id), Is.EqualTo(new[] { Dojo }));
+            Assert.That(Layout(Hall).Doors.Select(door => door.ToRoom), Is.EqualTo(new[] { Dojo }));
             Assert.That(Room(Dojo).GetDoor(Hall).Requires, Is.EqualTo(DoorRequirement.Ninja));
-            Assert.That(Room(Boiler).GetDoor(Hall).Requires, Is.EqualTo(DoorRequirement.Ninja));
             Assert.That(Room(Hall).Doors.Select(door => door.Requires), Has.All.Null);
             Assert.That(DoorGates.ToEnter(rooms, Hall), Is.EqualTo(DoorRequirement.Ninja));
             Assert.That(DoorGates.ToEnter(rooms, Boiler), Is.Null);
@@ -149,37 +148,31 @@ public sealed class EmberHallTests
         });
     }
 
-    /// <summary>
-    /// The Boiler Room's way in is an iron door in the back wall's corner behind the boiler, drawn as the door it is; the
-    /// boiler stands a little forward and is walked round whole, and its room keeps the boiler, its crates, cabinets and board.
-    /// </summary>
+    /// <summary>The Boiler Room is as it was before the fire dojo opened: no door to it, the boiler, its pipes and gauges where they stood.</summary>
     [Test]
-    public void TheBoilerRoomsIronDoor_IsInTheBackWall_BehindTheBoiler()
+    public void TheBoilerRoom_HasNoDoorToTheHall_AndItsBoilerAndPipesStandWhereTheyWere()
     {
         var boiler = Room(Boiler);
-        var door = boiler.GetDoor(Hall);
         var tank = boiler.Props.Single(prop => prop.Kind == PropKinds.BoilerTank);
+        var pipes = boiler.Props.Single(prop => prop.Kind == PropKinds.BoilerPipes);
+        var gauges = Look(Boiler).Backdrop.Parts.Count(part => part is { Shape: "cylinder", Colour: "#d9a521" } && part.At[2] > 4.8);
 
         Assert.Multiple(() =>
         {
-            Assert.That(door.Edge, Is.EqualTo(RoomEdge.North), "in the back wall");
-            Assert.That(door.Hatch?.Kind, Is.EqualTo(PropKinds.BoilerFireDoor));
-            Assert.That(door.Spot.X, Is.GreaterThan(tank.Spot.X), "behind the boiler, to its right as the camera looks");
-            Assert.That(door.Spot.DistanceTo(tank.Spot), Is.LessThan(tank.Radius + 1.6), "close behind it");
-            Assert.That(tank.Block, Is.GreaterThan(1.2), "cats walk round the whole boiler");
-            Assert.That(RoomFloor.Walks(boiler, RoomFloor.StandSpot(boiler, door)), Is.True);
-            Assert.That(Layout(Boiler).Doors.Select(d => d.ToRoom), Is.EquivalentTo(new[] { "underground-pool", "night-club", Hall }));
+            Assert.That(Layout(Boiler).Doors.Select(d => d.ToRoom), Is.EquivalentTo(new[] { "underground-pool", "night-club" }));
+            Assert.That((tank.Spot, tank.Block), Is.EqualTo((new Position(3.7, 2.85), 1.0)));
+            Assert.That(pipes.Spot, Is.EqualTo(new Position(6.2, 4.15)));
+            Assert.That(gauges, Is.EqualTo(2), "the two gauges on the back wall");
         });
     }
 
-    /// <summary>The live rooms placed these before the fire door opened: their kinds stay drawable until those rooms are published again.</summary>
+    /// <summary>The live Dojo placed this before the fire door opened: its kind stays drawable until that room is published again.</summary>
     [Test]
-    public void TheShutFireDoorAndTheBoilersPipes_StayDrawable_ForTheLiveRooms() =>
+    public void TheShutFireDoor_StaysDrawable_ForTheLiveDojo() =>
         Assert.Multiple(() =>
         {
             Assert.That(PropKinds.All, Does.Contain(PropKinds.DojoFireClosed));
-            Assert.That(PropKinds.All, Does.Contain(PropKinds.BoilerPipes));
-            Assert.That(Content.PropDesignList.Select(d => d.Kind), Is.SupersetOf(new[] { PropKinds.DojoFireClosed, PropKinds.BoilerPipes }));
+            Assert.That(Content.PropDesignList.Select(d => d.Kind), Does.Contain(PropKinds.DojoFireClosed));
         });
 
     /// <summary>A kind goes in both files, drawn the same, and inside the circle placement keeps clear.</summary>

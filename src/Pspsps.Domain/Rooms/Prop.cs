@@ -385,7 +385,6 @@ public static class PropKinds
     public const string SnowIceCat = "snow-ice-cat";
     public const string SnowIceCrystals = "snow-ice-crystals";
     public const string SnowLantern = "snow-lantern";
-    public const string BoilerFireDoor = "boiler-fire-door";
     public const string FireStonesTable2 = "fire-stones-table-2";
     public const string FireStonesTable3 = "fire-stones-table-3";
     public const string FireStonesTable4 = "fire-stones-table-4";
@@ -490,7 +489,7 @@ public static class PropKinds
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         DojoFireClosed, DojoWaterClosed, CourtyardSnowBridge,
         SnowFortsTable, SnowFortWall, SnowBannerFire, SnowBannerWater, SnowBannerSnow, SnowBannerLeaf, SnowRefereeStage, SnowBallStack, SnowSled, SnowPine, SnowSwordRack, SnowIceCat, SnowIceCrystals, SnowLantern,
-        BoilerFireDoor, FireStonesTable2, FireStonesTable3, FireStonesTable4, FireBrazier, FireLavaRocks, FireBanner, FireGong, FireSenseiDais, FireKettle,
+        FireStonesTable2, FireStonesTable3, FireStonesTable4, FireBrazier, FireLavaRocks, FireBanner, FireGong, FireSenseiDais, FireKettle,
         FireCatStatue, FireScoreBoard, FireLantern, FireWoodPile,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
