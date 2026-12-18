@@ -155,6 +155,25 @@ public sealed class CascadeHallTests
         });
     }
 
+    /// <summary>
+    /// The way out is the rope bridge in the middle of the cavern's front, over the falling water, as in the old water dojo: the
+    /// one door, back to the Dojo's water door. The walk in from it runs between the tables, none of them in front of it.
+    /// </summary>
+    [Test]
+    public void TheDoorToTheDojo_IsTheRopeBridgeInTheMiddleOfTheFront()
+    {
+        var door = Room(Hall).GetDoor(Dojo);
+        var tables = Room(Hall).Props.Where(prop => RoomDefinition.WaterTableSeats(prop.Kind) > 0).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(door.Edge, Is.EqualTo(RoomEdge.South));
+            Assert.That(door.Spot.X, Is.EqualTo(0).Within(0.01));
+            Assert.That((door.ToRoom, door.ToDoor), Is.EqualTo((Dojo, Hall)));
+            Assert.That(tables.Select(table => Math.Abs(table.Spot.X)), Has.All.GreaterThan(2.5), "no table in the middle, in the way in");
+        });
+    }
+
     [Test]
     public void OnlyTheCascadeHall_HasTablesOfCascadeRun() =>
         Assert.That(Content.RoomList.Where(room => room.Layout.ToDefinition(room.Id).WaterTables.Count > 0).Select(room => room.Id), Is.EqualTo(new[] { Hall }));
