@@ -511,11 +511,6 @@ public sealed class SummitSiegeTests
         }).ToList();
         var won = games.Count(g => g.Won);
         TestContext.Out.WriteLine($"Won {won} of {games.Count}; turns {games.Min(g => g.Turns)} to {games.Max(g => g.Turns)}");
-        foreach (var game in games.Where(g => g.State != SummitState.Over))
-        {
-            TestContext.Out.WriteLine($"Going: round {game.Round}; " + string.Join(", ", game.Ninjas.Select(n => $"{n.Role} {n.X},{n.Y} {n.Health} stuck={n.Stuck} revive={n.HasReviveCard}"))
-                + "; " + string.Join(", ", game.Snowmen.Select(m => $"{m.Kind} {m.X},{m.Y} {m.Health}")));
-        }
 
         Assert.Multiple(() =>
         {
