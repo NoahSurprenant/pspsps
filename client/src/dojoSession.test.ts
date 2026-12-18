@@ -6,13 +6,13 @@ import type { CardView, DojoScreen, DuelView } from "./types";
 
 const card = (id: number, element: CardView["element"] = "fire", more: Partial<CardView> = {}): CardView => ({ id, element, value: 5, colour: "red", power: "", ...more });
 const duel = (more: Partial<DuelView> = {}): DuelView => ({
-  state: "playing", kind: "practice", opponentId: "s", opponentName: "Student", hand: [card(1), card(2, "water"), card(3, "leaf")], won: [],
+  state: "playing", kind: "practice", opponentId: "s", opponentName: "Student", hand: [card(1), card(2, "water"), card(3, "snow")], won: [],
   theirWon: [], picked: false, theyPicked: false, round: 1, secondsLeft: 20, last: null, result: 0, barred: "", lowWins: false,
   changed: false, version: 1, bonus: 0, theirBonus: 0, ...more,
 });
 const screen = (view: DuelView, wins = 0, more: Partial<DojoScreen> = {}): DojoScreen => ({ view, wins, isNinja: false, belt: null, nextBelt: "White", nextAt: 5, senseiOpen: false, ...more });
 const round = (more: Partial<NonNullable<DuelView["last"]>> = {}): NonNullable<DuelView["last"]> => ({
-  number: 1, mine: card(1), mineElement: "fire", mineValue: 5, theirs: card(9, "leaf"), theirElement: "leaf", theirValue: 8, result: 1,
+  number: 1, mine: card(1), mineElement: "fire", mineValue: 5, theirs: card(9, "snow"), theirElement: "snow", theirValue: 8, result: 1,
   mineLate: false, theirsLate: false, ...more,
 });
 const none = duel({ state: "none", hand: [] });
@@ -40,7 +40,7 @@ describe("at the Dojo", () => {
     expect(session.status).toBe("Choose a card.");
     await session.play(0);
     expect(calls.play).toHaveBeenCalledWith(1);
-    expect(session.status).toBe("Fire 5 against leaf 8. You take it!");
+    expect(session.status).toBe("Fire 5 against snow 8. You take it!");
     expect(session.mayPlay(card(1))).toBe(false);
     session.tick(revealFor + 0.1);
     expect([session.status, session.mayPlay(card(1))]).toEqual(["Choose a card.", true]);
@@ -101,7 +101,7 @@ describe("at the Dojo", () => {
     const { session, calls } = dojo();
     vi.mocked(calls.sit).mockResolvedValue(screen(duel({ changed: true, bonus: 2, theirBonus: -2 })));
     await session.sit("practice");
-    expect(session.status).toBe("Choose a card. The circle runs backwards: fire beats water, water beats leaf, leaf beats fire. Your card counts 2 higher. Theirs counts 2 lower.");
+    expect(session.status).toBe("Choose a card. The circle runs backwards: fire beats water, water beats snow, snow beats fire. Your card counts 2 higher. Theirs counts 2 lower.");
     expect(session.beats).toBe(duelBeatsBackwards);
   });
 
@@ -110,7 +110,7 @@ describe("at the Dojo", () => {
     await session.sit("practice");
     vi.mocked(calls.look).mockResolvedValue(screen(duel({ round: 2, last: round({ result: -1, mineLate: true }) })));
     await session.news();
-    expect(session.status).toBe("Fire 5 against leaf 8. Out of time: yours was played for you. They take it.");
+    expect(session.status).toBe("Fire 5 against snow 8. Out of time: yours was played for you. They take it.");
   });
 
   it("says a duel left before round 3 doesn't count", async () => {
@@ -136,10 +136,10 @@ describe("at the Dojo", () => {
 });
 
 describe("the duel's rules, as the player is told them", () => {
-  // DuelCard.BeatenBy: "Element.Fire => Element.Leaf" is fire beating leaf; the last arm ("_") is water's.
+  // DuelCard.BeatenBy: "Element.Fire => Element.Snow" is fire beating snow; the last arm ("_") is water's.
   const arms = [...serverCard.matchAll(/Element\.(\w+) => Element\.(\w+)/g)].map(([, winner, loser]) => [winner ?? "", loser ?? ""]);
   const last = /_ => Element\.(\w+)/.exec(serverCard)?.[1] ?? "";
-  const beats = [...arms, [["Fire", "Leaf", "Water"].find((name) => !arms.some(([winner]) => winner === name)) ?? "", last]];
+  const beats = [...arms, [["Fire", "Snow", "Water"].find((name) => !arms.some(([winner]) => winner === name)) ?? "", last]];
 
   it("say which element beats which, as the server rules it", () => {
     expect(beats).toHaveLength(3);
@@ -151,7 +151,13 @@ describe("the duel's rules, as the player is told them", () => {
   it("say what a tie of elements goes by and what wins the duel, and the short line shows the three pairs", () => {
     expect(duelRules.join(" ")).toMatch(/higher number/);
     expect(duelRules.join(" ")).toMatch(/three of one element, or one of each/i);
-    expect(duelBeats).toBe("🔥 beats 🍃 · 🍃 beats 💧 · 💧 beats 🔥");
+    expect(duelBeats).toBe("🔥 beats ❄️ · ❄️ beats 💧 · 💧 beats 🔥");
+    expect(duelBeatsBackwards).toBe("🔥 beats 💧 · 💧 beats ❄️ · ❄️ beats 🔥");
+  });
+
+  it("are told the same way in the first duel's few words, by the names the cards carry", () => {
+    expect(tutorialLines[1]).toContain(duelRules[0] ?? "the first rule");
+    expect([cardName(card(1, "snow")), cardName(card(2, "water")), cardName(card(3, "fire"))]).toEqual(["Snow 5, red", "Water 5, red", "Fire 5, red"]);
   });
 
   it("say that equal cards give the round to nobody, and that a power works only when its card wins", () => {
@@ -188,7 +194,7 @@ describe("the powers, as the player is told them", () => {
     expect(told.get("lowWins")).toMatch(/same element goes to the lower number, and your card counts 2 lower/);
     expect(does("Change")).toMatch(/_change = true;\s*winner\.Bonus = 2;/);
     expect(serverDuel).toMatch(/_change \? DuelCard\.BeatenBy\(b\) == a : DuelCard\.BeatenBy\(a\) == b/);
-    expect(told.get("change")).toMatch(/backwards \(fire beats water, water beats leaf, leaf beats fire\), and your card counts 2 higher/);
+    expect(told.get("change")).toMatch(/backwards \(fire beats water, water beats snow, snow beats fire\), and your card counts 2 higher/);
     expect(does("Block")).toMatch(/loser\.Barred = DuelCard\.Beating\(card\.Element\);/);
     expect(told.get("block")).toMatch(/may not play the element that beats this card/);
     expect(does("Discard")).toMatch(/Discarding\(loser\.Won\)/);
@@ -203,13 +209,30 @@ describe("the powers, as the player is told them", () => {
   });
 });
 
+// A server from before the third element was snow calls it leaf: the same element, in the same place in the circle.
+describe("a duel from a server that still says leaf", () => {
+  const leafy = (view: DuelView): DojoScreen => JSON.parse(JSON.stringify(screen(view)).replaceAll('"snow"', '"leaf"')) as DojoScreen;
+
+  it("is shown as snow everywhere: hand, won cards, the round and what is blocked", async () => {
+    const { session, calls } = dojo();
+    const view = duel({ won: [card(4, "snow")], theirWon: [card(5, "snow")], barred: "snow" });
+    vi.mocked(calls.sit).mockResolvedValue(leafy(view));
+    vi.mocked(calls.play).mockResolvedValue(leafy({ ...view, round: 2, last: round() }));
+    await session.sit("practice");
+    expect(session.status).toBe("Choose a card. Snow is blocked.");
+    await session.play(0);
+    expect(session.view).toEqual({ ...view, round: 2, last: round() });
+    expect(session.status).toBe("Fire 5 against snow 8. You take it!");
+  });
+});
+
 describe("won cards one short of a set", () => {
   it("are any two of different colours, wanting their element, or the one neither is", () => {
     const won = [card(1, "fire", { colour: "red" }), card(2, "fire", { colour: "blue" }), card(3, "water", { colour: "red" })];
     const near = nearSet(won);
     expect([...near.ids].sort()).toEqual([1, 2, 3]);
-    expect([...near.wanted].sort()).toEqual(["fire", "leaf"]);
-    expect(nearSet([card(1, "fire", { colour: "red" }), card(2, "leaf", { colour: "red" })]).ids.size).toBe(0);
+    expect([...near.wanted].sort()).toEqual(["fire", "snow"]);
+    expect(nearSet([card(1, "fire", { colour: "red" }), card(2, "snow", { colour: "red" })]).ids.size).toBe(0);
   });
 });
 

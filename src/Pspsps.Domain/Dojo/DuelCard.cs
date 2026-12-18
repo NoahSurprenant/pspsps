@@ -1,11 +1,14 @@
 namespace Pspsps.Domain.Dojo;
 
-/// <summary>Fire beats leaf, leaf beats water, water beats fire.</summary>
+/// <summary>
+/// Fire beats snow, snow beats water, water beats fire. Numbered as they are dealt (Duel's Draw): snow keeps the 2 that
+/// leaf had, so a seed deals the same cards.
+/// </summary>
 public enum Element
 {
     Fire,
     Water,
-    Leaf,
+    Snow,
 }
 
 public enum CardColour
@@ -39,7 +42,7 @@ public enum CardPower
     Wipe,
 
     /// <summary>
-    /// In the next round the circle runs backwards (fire beats water, water beats leaf, leaf beats fire), and the player's
+    /// In the next round the circle runs backwards (fire beats water, water beats snow, snow beats fire), and the player's
     /// card counts 2 higher.
     /// </summary>
     Change,
@@ -54,8 +57,8 @@ public sealed record DuelCard(int Id, Element Element, int Value, CardColour Col
     /// <summary>The element <paramref name="element"/> beats.</summary>
     public static Element BeatenBy(Element element) => element switch
     {
-        Element.Fire => Element.Leaf,
-        Element.Leaf => Element.Water,
+        Element.Fire => Element.Snow,
+        Element.Snow => Element.Water,
         _ => Element.Fire,
     };
 

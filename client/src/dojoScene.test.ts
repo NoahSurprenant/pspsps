@@ -1,9 +1,10 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import { loadCatModel } from "./cat";
-import { computerOutfit, DojoScene, hallParts, sideColours } from "./dojoScene";
+import { computerOutfit, DojoScene, hallParts, sideColours, signColours } from "./dojoScene";
 import { type DojoCalls, DojoSession } from "./dojoSession";
 import { extentOf } from "./gameSet";
 import { type Part, setPropDesigns } from "./props";
@@ -70,7 +71,7 @@ describe("the duel in 3D", () => {
 
   it("turns up both cards after a round, bursts the winning element and has the winner cheer", async () => {
     const { picture, session, show } = await hall();
-    await show(duel({ round: 2, last: { number: 1, mine: card(1, "fire"), mineElement: "fire", mineValue: 5, theirs: card(2, "leaf"), theirElement: "leaf", theirValue: 9, result: 1, mineLate: false, theirsLate: false } }));
+    await show(duel({ round: 2, last: { number: 1, mine: card(1, "fire"), mineElement: "fire", mineValue: 5, theirs: card(2, "snow"), theirElement: "snow", theirValue: 9, result: 1, mineLate: false, theirsLate: false } }));
     session.tick(1);
     picture.update(session);
     expect(picture.cards.map((c) => c.isEnabled())).toEqual([true, true]);
@@ -80,6 +81,21 @@ describe("the duel in 3D", () => {
     session.tick(3);
     picture.update(session);
     expect(picture.cards.map((c) => c.isEnabled())).toEqual([false, false]);
+  });
+
+  // The third element was a leaf, drawn green; it is snow: a white snowflake, never the water drop's blue.
+  it("draws snow as a pale snowflake on its card and in its burst, far lighter than the water drop", async () => {
+    const { picture, session, show, scene } = await hall();
+    await show(duel({ round: 2, last: { number: 1, mine: card(1, "snow"), mineElement: "snow", mineValue: 5, theirs: card(2, "water"), theirElement: "water", theirValue: 9, result: 1, mineLate: false, theirsLate: false } }));
+    session.tick(1);
+    picture.update(session);
+    const flakes = scene.meshes.filter((mesh) => mesh.name.endsWith("-flake"));
+    expect(flakes.length).toBeGreaterThanOrEqual(10 * 15);
+    expect(scene.meshes.filter((mesh) => mesh.name.endsWith("-drop"))).toHaveLength(1);
+    expect(scene.meshes.some((mesh) => /blade|rib/.test(mesh.name))).toBe(false);
+    const light = (hex: string) => Color3.FromHexString(hex).toLuminance();
+    expect(light(signColours.snow) - light(signColours.water)).toBeGreaterThan(0.3);
+    expect(Color3.FromHexString(signColours.snow).toHSV().g).toBeLessThan(0.1);
   });
 
   it("has the loser of a duel lie down", async () => {

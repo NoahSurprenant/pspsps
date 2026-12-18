@@ -60,7 +60,7 @@ public sealed class Duelist
 
 /// <summary>
 /// A duel of cards: each player holds five, both choose one in secret, and the cards are turned over together. Fire beats
-/// leaf, leaf beats water, water beats fire; the same element goes to the higher number. The winner keeps their card, and
+/// snow, snow beats water, water beats fire; the same element goes to the higher number. The winner keeps their card, and
 /// the first to hold three that make a set, in three different colours, wins: three of one element, or one of each.
 /// A card chosen for a player out of time loses the round, and a duel at the mat left before its third round, or won in
 /// less than <see cref="MatCountsAfter"/>, counts for nobody.
