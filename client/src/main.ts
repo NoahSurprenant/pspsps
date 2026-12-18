@@ -11,7 +11,7 @@ import { lazily } from "./lazy";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
-import { coinsAfterPick, forageMessage, hasMushrooms, notOpenYet, playPiano } from "./roomActivities";
+import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, playPiano } from "./roomActivities";
 import { TrackAnnouncements, trackChoices } from "./djTracks";
 import { Room } from "./room";
 import { roomGestures } from "./roomGestures";
@@ -19,6 +19,7 @@ import type { CatAnimation } from "./cat";
 import type { RoomScene } from "./scene";
 import { Overlay, type CatPicture, type DecorateActions, type Note } from "./ui";
 import type { PawFourPanel } from "./pawFourDialog";
+import type { FirePanel } from "./fireDialog";
 import type { DojoPanel } from "./dojoDialog";
 import { catalogueStand, goRead } from "./catalogue";
 import type { Outfit } from "./cat";
@@ -323,6 +324,9 @@ const connection = new GameConnection({
   },
   catFished: (caught) => onRoom(() => scene?.speak(caught.playerId, catchBubble(caught.fishName))),
   pawFourChanged: (table) => pawFour?.session.show(table),
+  fireTableChanged: (table) => {
+    if (fire?.table === table && fire.element.isConnected) void fire.session.news();
+  },
   dojoMatChanged: () => void dojo?.session.news(),
   replaced: () => {
     loading.cancel();
@@ -810,6 +814,31 @@ function playPawFour(table: number, view: RoomScene): void {
   }).catch((error: unknown) => overlay.toast(messageOf(error)));
 }
 
+// The table of Fire Stones open, if one is: news of that table goes to it.
+let fire: FirePanel | undefined;
+
+/** Sits at the room's table of Fire Stones <table>, over the screen, with each cat at it dressed as it is in the room. */
+function playFire(table: number, view: RoomScene): void {
+  if (!me) return;
+  const outfitOf = (id: string): Outfit => {
+    const worn = view.wearingOf(id);
+    return { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+  };
+  void import("./fireDialog").then(({ firePanel }) => {
+    fire = firePanel(table, {
+      sit: () => connection.sitAtFire(table),
+      look: () => connection.lookAtFire(),
+      move: (stone) => connection.moveOnFire(stone),
+      play: (card) => connection.playFireCard(card),
+      leave: () => connection.leaveFire(),
+    }, async (canvas) => {
+      const [{ fireView }, { catModelFor }] = await Promise.all([import("./fireScene"), import("./scene")]);
+      return fireView(canvas, outfitOf, catModelFor);
+    });
+    overlay.showFire(fire);
+  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+}
+
 function show(snapshot: RoomSnapshot, view: RoomScene): Room {
   const shown = new Room(snapshot, (playerId) => mutes.has(playerId));
   room = shown;
@@ -852,6 +881,8 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "mirror") return openDressingRoom();
     if (prop.kind === "rod-rack") return fish();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
+    const fireTable = fireTableOf(prop, shown.snapshot.props ?? []);
+    if (fireTable !== undefined) return playFire(fireTable, view);
     if (prop.kind === "books2-game-table") {
       const tables = (shown.snapshot.props ?? []).filter((p) => p.kind === prop.kind);
       return playPawFour(Math.max(0, tables.findIndex((p) => p.x === prop.x && p.z === prop.z)), view);

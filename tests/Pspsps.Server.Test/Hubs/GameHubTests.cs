@@ -715,6 +715,128 @@ public sealed class GameHubTests
 
     private void TomIsANinja() => _players.FindAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(Tom with { IsNinja = true });
 
+    /// <summary>The starting rooms with a table of Fire Stones for three standing in Town Square, in place of its last prop.</summary>
+    private static FixedRoomLibrary FireInTheSquare()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with { Props = [.. square.Props.SkipLast(1), square.Props[^1] with { Kind = PropKinds.FireStonesTable3 }] };
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    private const string FireTable = "tabby/town-square#fire0";
+
+    private static FireAnswer Fire(Guid? wonBy = null) =>
+        new(new FireView(0, 3, "waiting", "", [], -1, 0, [], 0, 0, [], "", "", null, null, 0, 1, FireView.Ring), wonBy);
+
+    private IFireStonesGrain FireGrain()
+    {
+        var table = Substitute.For<IFireStonesGrain>();
+        _grains.GetGrain<IFireStonesGrain>(FireTable, null).Returns(table);
+        _players.FireRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new FireRecord(4, IsNinja: true));
+        return table;
+    }
+
+    [Test]
+    public async Task SitAtFire_AsACatThatIsNoNinja_IsRefused_AndSitsNowhere()
+    {
+        var table = FireGrain();
+        var hub = Hub(FireInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtFire(0));
+
+        Assert.That(refused!.Message, Is.EqualTo(DoorGates.SealedMessage));
+        await table.DidNotReceiveWithAnyArgs().Sit(default, default!, default);
+    }
+
+    [Test]
+    public async Task SitAtFire_AwayFromItsTables_OrAtATableThatIsNotThere_IsRefused()
+    {
+        TomIsANinja();
+        var table = FireGrain();
+        var away = Hub();
+        await away.EnterWorld("tabby");
+        var there = Hub(FireInTheSquare());
+        await there.EnterWorld("tabby");
+
+        var notHere = await Assert.ThrowsAsync<HubException>(() => away.SitAtFire(0));
+        var noSuchTable = await Assert.ThrowsAsync<HubException>(() => there.SitAtFire(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(notHere!.Message, Does.Contain("fire dojo"));
+            Assert.That(noSuchTable!.Message, Does.Contain("fire dojo"));
+        });
+        await table.DidNotReceiveWithAnyArgs().Sit(default, default!, default);
+    }
+
+    [Test]
+    public async Task SitAtFire_AsANinja_TakesASeatAtATableForAsManyAsItsKindSeats_AndTellsTheRoom()
+    {
+        TomIsANinja();
+        var table = FireGrain();
+        table.Sit(Tom.Id, "Tom", 3).Returns(Fire());
+        var hub = Hub(FireInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.SitAtFire(0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(screen.Wins, Is.EqualTo(4));
+            Assert.That(screen.View.Seats, Is.EqualTo(3));
+        });
+        await table.Received(1).Sit(Tom.Id, "Tom", 3);
+        await _clients.OthersInGroup("tabby/town-square").Received(1).FireTableChanged(0);
+    }
+
+    [Test]
+    public async Task AGameOfFireStonesThatEnds_CountsItsWinnersWin_AndOnlyLookingTellsNobody()
+    {
+        TomIsANinja();
+        var table = FireGrain();
+        table.Sit(Tom.Id, "Tom", 3).Returns(Fire());
+        table.Look(Tom.Id).Returns(Fire(), Fire(Felix));
+        var hub = Hub(FireInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtFire(0);
+
+        await hub.LookAtFire();
+        await _players.DidNotReceiveWithAnyArgs().WinFireAsync(default, default);
+        await hub.LookAtFire();
+
+        await _players.Received(1).WinFireAsync(Felix, CancellationToken.None);
+        await _clients.OthersInGroup("tabby/town-square").Received(2).FireTableChanged(0);
+    }
+
+    [Test]
+    public async Task LookingAtFireStones_WithoutSittingAtATable_IsRefused()
+    {
+        var hub = Hub(FireInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.LookAtFire());
+
+        Assert.That(refused!.Message, Does.Contain("Fire Stones"));
+    }
+
+    [Test]
+    public async Task ATabThatCloses_GetsUpFromItsTableOfFireStones()
+    {
+        TomIsANinja();
+        var table = FireGrain();
+        table.Sit(Tom.Id, "Tom", 3).Returns(Fire());
+        table.Leave(Tom.Id).Returns(Fire());
+        var hub = Hub(FireInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtFire(0);
+
+        await hub.OnDisconnectedAsync(null);
+
+        await table.Received(1).Leave(Tom.Id);
+    }
+
     [Test]
     public async Task GoThroughASealedDoor_AsACatThatIsNoNinja_IsRefusedWhereItStands()
     {

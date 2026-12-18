@@ -19,7 +19,23 @@ const actions: Record<string, string> = {
   "dojo-fire-closed": "Try the Fire Dojo's door",
   "dojo-water-closed": "Try the Water Dojo's door",
   "snow-forts-table": "Play Snow Forts",
+  "fire-stones-table-2": "Play Fire Stones for two",
+  "fire-stones-table-3": "Play Fire Stones for three",
+  "fire-stones-table-4": "Play Fire Stones for four",
 };
+
+/** The kinds of the fire dojo's tables of Fire Stones, for two, three and four cats (RoomDefinition.FireTableSeats). */
+const fireTables = new Set(["fire-stones-table-2", "fire-stones-table-3", "fire-stones-table-4"]);
+
+/**
+ * Which of the room's tables of Fire Stones <prop> is, as the server numbers them (RoomDefinition.FireTables): its place
+ * among the room's tables of any size, in the room's order. Undefined for anything else.
+ */
+export function fireTableOf(prop: PropView, props: readonly PropView[]): number | undefined {
+  if (!fireTables.has(prop.kind)) return undefined;
+  const index = props.filter((p) => fireTables.has(p.kind)).findIndex((p) => p.x === prop.x && p.z === prop.z);
+  return Math.max(0, index);
+}
 
 // The things there that are not open yet, and what a cat that tries one is told: the same for every cat.
 const comingSoon: Record<string, string> = {

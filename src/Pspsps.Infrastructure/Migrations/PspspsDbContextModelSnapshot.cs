@@ -356,6 +356,10 @@ namespace Pspsps.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("duel_wins");
 
+                    b.Property<int>("FireWins")
+                        .HasColumnType("integer")
+                        .HasColumnName("fire_wins");
+
                     b.Property<string>("FurColor")
                         .IsRequired()
                         .HasMaxLength(16)

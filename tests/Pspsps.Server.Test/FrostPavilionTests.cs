@@ -7,7 +7,8 @@ namespace Pspsps.Server.Test;
 /// <summary>
 /// The Dojo's element dojos, first the snow one: the Frost Pavilion, an open-air terrace beside the Dojo with three snow fort
 /// lanes and the Snow Forts table. Only ninjas get in: through the Dojo's ice door, or over the Dojo Courtyard's footbridge
-/// across its pond, both sealed to every other cat. The Dojo's fire and water doors are shut until their dojos open.
+/// across its pond, both sealed to every other cat. The Dojo's water door is shut until its dojo opens; its fire door leads to
+/// the Ember Hall (EmberHallTests).
 /// </summary>
 public sealed class FrostPavilionTests
 {
@@ -206,24 +207,22 @@ public sealed class FrostPavilionTests
     }
 
     /// <summary>
-    /// The Dojo's ice panel (its right wall) is now the door to the Pavilion, its mat in front of it; the fire (left wall) and
-    /// water (back wall) panels are shut doors with a rope before each, and no door.
+    /// The Dojo's ice panel (its right wall) is now the door to the Pavilion, its mat in front of it; the water panel (back
+    /// wall) is a shut door with a rope before it, and no door. The fire panel (left wall) is the Ember Hall's door.
     /// </summary>
     [Test]
-    public void TheDojosIceDoor_LeadsToThePavilion_AndItsFireAndWaterDoorsAreShut()
+    public void TheDojosIceDoor_LeadsToThePavilion_AndItsWaterDoorIsShut()
     {
         var dojo = Room(Dojo);
         var ice = dojo.GetDoor(Pavilion);
-        var fire = dojo.Props.Single(prop => prop.Kind == PropKinds.DojoFireClosed);
         var water = dojo.Props.Single(prop => prop.Kind == PropKinds.DojoWaterClosed);
 
         Assert.Multiple(() =>
         {
-            Assert.That(Layout(Dojo).Doors.Select(d => d.ToRoom), Is.EquivalentTo(new[] { Courtyard, Pavilion }), "no door behind the fire or water panels");
+            Assert.That(Layout(Dojo).Doors.Select(d => d.ToRoom), Is.EquivalentTo(new[] { Courtyard, Pavilion, "fire-dojo" }), "no door behind the water panel");
             Assert.That(ice.Edge, Is.EqualTo(RoomEdge.East));
             Assert.That(ice.Hatch, Is.Null, "walked onto, its mat in front of the painted door");
             Assert.That(ice.Spot.Z, Is.EqualTo(0.5).Within(0.3), "in front of the ice panel");
-            Assert.That(fire.Spot.X, Is.LessThan(-5.5), "before the fire panel on the left wall");
             Assert.That(water.Spot.Z, Is.GreaterThan(3.5), "before the water panel on the back wall");
             Assert.That(dojo.HasDuelGate, Is.True, "the duels are where they were");
         });
