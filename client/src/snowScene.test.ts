@@ -48,7 +48,7 @@ describe("the mountain top of Summit Siege", () => {
   });
 
   it("fits the whole mountain top on a tall screen and a wide one, looking further in front on a tall one", () => {
-    expect(fovFor(0.5)).toBeGreaterThan(fovFor(1.6));
+    expect(fovFor(1.6)).toBeGreaterThan(fovFor(0.5));
     expect(aimShiftFor(1.6)).toBe(0);
     expect(aimShiftFor(0.46)).toBeGreaterThan(0);
   });

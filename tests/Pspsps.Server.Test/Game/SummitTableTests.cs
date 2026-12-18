@@ -29,13 +29,20 @@ public sealed class SummitTableTests
         return table;
     }
 
-    /// <summary>Every cat at the table plans to stay where it is, ready: the last plays the turn out.</summary>
+    /// <summary>
+    /// Every cat at the table plans to stay where it is, ready: the last plays the turn out (or the first, its time up, and
+    /// the game ends).
+    /// </summary>
     private static SnowAnswer Stay(SummitTable table)
     {
         SnowAnswer last = null!;
         foreach (var (cat, row) in new[] { (Ann, 0), (Bo, 2), (Cy, 4) })
         {
             last = table.Plan(cat, 0, row, "none", 0, 0, ready: true);
+            if (last.View.State != "playing")
+            {
+                break;
+            }
         }
 
         return last;

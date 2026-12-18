@@ -138,7 +138,7 @@ public sealed class SummitSiegeTests
         Assert.Multiple(() =>
         {
             Assert.That(() => game.Plan(Ann, new SummitPlan(3, 0, SummitAction.None, 0, 0), false, Then), Throws.TypeOf<DomainException>(), "fire moves 2");
-            Assert.That(() => game.Plan(Bo, new SummitPlan(1, 1, SummitAction.None, 0, 0), false, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("Move to a lit tile."), "fire is going there");
+            Assert.That(() => game.Plan(Bo, new SummitPlan(1, 1, SummitAction.None, 0, 0), false, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("A teammate is moving there."), "fire is going there");
             Assert.That(() => game.Plan(Cy, new SummitPlan(0, 2, SummitAction.None, 0, 0), false, Then), Throws.TypeOf<DomainException>(), "water stands there");
             Assert.That(game.Moves(Snow(game)), Does.Contain((3, 4)).And.Contain((0, 4)).And.Not.Contain((1, 1)), "snow moves 3, or stays");
             Assert.That(game.Turns, Is.Zero, "nobody is ready yet");
@@ -511,6 +511,11 @@ public sealed class SummitSiegeTests
         }).ToList();
         var won = games.Count(g => g.Won);
         TestContext.Out.WriteLine($"Won {won} of {games.Count}; turns {games.Min(g => g.Turns)} to {games.Max(g => g.Turns)}");
+        foreach (var game in games.Where(g => g.State != SummitState.Over))
+        {
+            TestContext.Out.WriteLine($"Going: round {game.Round}; " + string.Join(", ", game.Ninjas.Select(n => $"{n.Role} {n.X},{n.Y} {n.Health} stuck={n.Stuck} revive={n.HasReviveCard}"))
+                + "; " + string.Join(", ", game.Snowmen.Select(m => $"{m.Kind} {m.X},{m.Y} {m.Health}")));
+        }
 
         Assert.Multiple(() =>
         {
@@ -549,8 +554,8 @@ public sealed class SummitSiegeTests
     }
 
     /// <summary>
-    /// A plan that plays well enough: stuck, the revive card; else help a stuck teammate up; the snow ninja heals a teammate
-    /// below half; a card on a snowman in reach; a strike from as near where it stands as can be; else a step towards the
+    /// A plan that plays well enough: stuck, the revive card; the snow ninja heals a teammate below half; a card on a snowman
+    /// in reach; a strike from as near where it stands as can be; else help a stuck teammate up; else a step towards the
     /// nearest snowman.
     /// </summary>
     private static SummitPlan Choose(SummitSiege game, SummitNinja ninja)
@@ -561,14 +566,6 @@ public sealed class SummitSiegeTests
         }
 
         var moves = game.Moves(ninja).OrderBy(t => SummitSiege.Distance(t.X, t.Y, ninja.X, ninja.Y)).ToList();
-        foreach (var mate in game.Ninjas.Where(m => m.Stuck))
-        {
-            foreach (var (x, y) in moves.Where(t => Math.Abs(t.X - mate.X) <= 1 && Math.Abs(t.Y - mate.Y) <= 1))
-            {
-                return new SummitPlan(x, y, SummitAction.Target, mate.X, mate.Y);
-            }
-        }
-
         var reach = ninja.Stats.Range;
         if (ninja.Role == Element.Snow && game.Ninjas.FirstOrDefault(m => m != ninja && m.Standing && m.Health * 2 < m.Stats.Health) is { } hurt)
         {
@@ -584,6 +581,14 @@ public sealed class SummitSiegeTests
             if (game.Snowmen.FirstOrDefault(s => SummitSiege.Distance(x, y, s.X, s.Y) <= reach) is { } snowman)
             {
                 return new SummitPlan(x, y, action, snowman.X, snowman.Y);
+            }
+        }
+
+        foreach (var mate in game.Ninjas.Where(m => m.Stuck))
+        {
+            foreach (var (x, y) in moves.Where(t => Math.Abs(t.X - mate.X) <= 1 && Math.Abs(t.Y - mate.Y) <= 1))
+            {
+                return new SummitPlan(x, y, SummitAction.Target, mate.X, mate.Y);
             }
         }
 

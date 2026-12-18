@@ -4,6 +4,7 @@
 // orange; the tile planned is ringed. The last turn plays out again for the eye: cats and snowmen walk to their new tiles,
 // snowballs fly, and a burst shows each hit and heal. A picture of a session at one moment: the rules are the server's.
 import "@babylonjs/core/Rendering/outlineRenderer";
+import "@babylonjs/core/Culling/ray";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";

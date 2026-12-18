@@ -167,7 +167,8 @@ export function snowPanel(table: number, calls: SnowCalls, make: SummitMaker, st
     card.classList.toggle("on", session.carding);
     write(card, `Power card (${me?.cards ?? 0})`);
     revive.hidden = !me?.stuck;
-    ready.hidden = me?.stuck ?? false;
+    // Stuck, Ready says the cat waits for help this turn, so the turn needn't wait for its clock.
+    write(ready, me?.stuck ? "Wait for help" : "Ready");
   };
 
   let broken = false;

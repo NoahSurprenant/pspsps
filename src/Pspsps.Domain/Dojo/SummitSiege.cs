@@ -508,7 +508,9 @@ public sealed class SummitSiege
     {
         if (!Moves(ninja).Contains((plan.X, plan.Y)))
         {
-            throw new DomainException("Move to a lit tile.");
+            // The browser can't light a teammate's plan (it isn't shown), so that case is said.
+            var planned = _ninjas.Exists(n => n != ninja && !n.Left && n.Plan is { } p && (p.X, p.Y) == (plan.X, plan.Y));
+            throw new DomainException(planned ? "A teammate is moving there." : "Move to a lit tile.");
         }
 
         // Every check before any change: a plan refused leaves the one made before as it was.
