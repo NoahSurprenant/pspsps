@@ -32,7 +32,7 @@ public static class FortsBrain
     }
 
     /// <summary>For each level (1 to 3): how often in a hundred it slips, what it heeds, and how often in a hundred it bluffs.</summary>
-    private static readonly (int Slips, Sight Sight, int Bluffs)[] Levels = [(25, Sight.Own, 0), (12, Sight.Lanes, 10), (8, Sight.Full, 25)];
+    private static readonly (int Slips, Sight Sight, int Bluffs)[] Levels = [(25, Sight.Own, 0), (12, Sight.Lanes, 10), (16, Sight.Full, 25)];
 
     /// <summary>The card and lane a sensible player chooses, seeing all that is on the table: the computer's best, without slips or bluffs.</summary>
     public static (DuelCard Card, int Lane) Sensible(SnowForts game, FortsSide me) => Plan(game, me, Sight.Full, bluff: false);

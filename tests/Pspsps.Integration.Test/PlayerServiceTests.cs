@@ -337,6 +337,14 @@ public sealed class PlayerServiceTests
     }
 
     [Test]
+    public void FinishSnowForts_ForACatThatIsNotThere_IsAnError()
+    {
+        Assert.That(
+            async () => await Game.Get<IPlayerService>().FinishSnowFortsAsync(Guid.NewGuid(), won: true, 45, CancellationToken.None),
+            Throws.TypeOf<DomainException>());
+    }
+
+    [Test]
     public async Task LinkLogin_AndAPaymentAtTheSameMoment_BothSucceed()
     {
         // A catch is paid while the guest saves their cat: the link mustn't fail, nor undo the coins.

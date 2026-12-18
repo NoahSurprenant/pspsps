@@ -521,9 +521,13 @@ public sealed record FortsView(
     }
 }
 
-/// <summary>A game of Snow Forts's answer to its player: what they see, and once it ends (handed out once) its coins and whether it was won.</summary>
+/// <summary>
+/// A game of Snow Forts's answer to its player: what they see, and once it ends (<paramref name="Ended"/>, handed out once
+/// until settled) its coins and whether it was won; <paramref name="Game"/> numbers the game for settling its payment.
+/// </summary>
 [GenerateSerializer, Immutable]
-public sealed record FortsAnswer([property: Id(0)] FortsView View, [property: Id(1)] int Coins, [property: Id(2)] bool Won, [property: Id(3)] bool Ended);
+public sealed record FortsAnswer(
+    [property: Id(0)] FortsView View, [property: Id(1)] int Coins, [property: Id(2)] bool Won, [property: Id(3)] bool Ended, [property: Id(4)] int Game);
 
 /// <summary>
 /// Snow Forts as the browser draws it: the game, the player's wins there, the computer's level they earn, the wins that

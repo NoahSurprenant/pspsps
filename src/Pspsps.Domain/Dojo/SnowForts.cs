@@ -97,6 +97,12 @@ public sealed class SnowForts
     /// <summary>How long a round waits for a card before the clock places one.</summary>
     public static TimeSpan PickWithin { get; } = TimeSpan.FromSeconds(20);
 
+    /// <summary>The least time between two games started: a page can't start games as fast as it can ask.</summary>
+    public static TimeSpan StartsEvery { get; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>How long after leaving a game before its end the player waits for the next: the fort is being rebuilt.</summary>
+    public static TimeSpan RebuildFor { get; } = TimeSpan.FromSeconds(20);
+
     /// <summary>How long a round waits past its time for a card already on its way (the clock shows whole seconds).</summary>
     public static TimeSpan Grace { get; } = TimeSpan.FromSeconds(1.5);
 

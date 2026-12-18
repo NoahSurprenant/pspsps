@@ -192,7 +192,11 @@ card in a fort in secret, then both are turned over. A fort's strength is its nu
 server's (`SnowForts`, held per player by `ISnowFortsGrain`, keyed `solo:{playerId}`); the computer
 (`FortsBrain`) chooses at the start of each round from what is on the table, before the player's card, and plays at
 level 1, 2 or 3 from 0, 10 and 25 wins there (`players.snow_fort_wins`). Out of time (20 s, and 1.5 s of grace), the
-clock places the player's best card, which counts nothing. `FortsPay` pays 45 for a win, 20 for a draw, 10 for a loss,
+clock places the player's best card, which counts nothing. A closed tab or a dropped connection leaves nothing: the game finishes by the clock, and another
+tab (or the reloaded page) sitting down takes it over. Only the tab playing it can leave it (closing the panel, or a call
+from outside the Frost Pavilion): a forfeit, and the fort is rebuilt for 20 s before the next game. A game's win and coins
+are handed out once and saved together; a write that fails is tried once more, and if it fails again the grain hands it
+out again later (`SnowFortsTable`, settled by `ISnowFortsGrain.Settle`). `FortsPay` pays 45 for a win, 20 for a draw, 10 for a loss,
 nothing for a game left or one the clock played three or more cards of, and a game shorter than 45 s pays its share: never
 more than a coin a second. The browser's `fortsSession.ts`, `fortsScene.ts` (the terrace in 3D) and `fortsDialog.ts`
 show it; 1 to 6 choose a card, Q, W, E (or the arrows and Enter) place it.

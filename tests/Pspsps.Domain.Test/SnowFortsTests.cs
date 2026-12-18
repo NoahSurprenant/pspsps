@@ -371,8 +371,8 @@ public sealed class SnowFortsTests
     [TestCase(1, false, 0.23, 0.37)]
     [TestCase(2, true, 0.58, 0.72)]
     [TestCase(2, false, 0.13, 0.27)]
-    [TestCase(3, true, 0.48, 0.62)]
-    [TestCase(3, false, 0.08, 0.21)]
+    [TestCase(3, true, 0.54, 0.68)]
+    [TestCase(3, false, 0.11, 0.25)]
     public void TheComputer_IsBeatenAsOftenAsItShouldBe(int level, bool sensible, double least, double most)
     {
         var (won, drawn) = Results(level, sensible, games: 3000);

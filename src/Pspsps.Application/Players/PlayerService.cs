@@ -166,11 +166,16 @@ internal sealed class PlayerService(
     {
         var win = won ? 1 : 0;
         var earning = coins == 0 ? 0 : Player.Earning(coins);
-        await db.Players
+        var saved = await db.Players
             .Where(p => p.Id == playerId)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(p => p.SnowFortWins, p => p.SnowFortWins + win).SetProperty(p => p.Coins, p => p.Coins + earning),
                 cancellationToken);
+        if (saved == 0)
+        {
+            throw new DomainException("Your cat wasn't found. Sign in again.");
+        }
+
         return await SnowFortsRecordAsync(playerId, cancellationToken);
     }
 

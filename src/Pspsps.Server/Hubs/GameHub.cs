@@ -836,9 +836,6 @@ public sealed partial class GameHub(
             Domain.Dojo.Belt.MayChallengeSensei(record.Wins, record.IsNinja));
     }
 
-    // Whether this tab sat down to Snow Forts, remembered so a closed tab leaves its game.
-    private const string FortsItem = "snow-forts";
-
     private const string FortsElsewhere = "Snow Forts is played in the Frost Pavilion.";
 
     /// <summary>The player's wins at Snow Forts and the computer's level, and no game yet.</summary>
@@ -849,8 +846,8 @@ public sealed partial class GameHub(
     }
 
     /// <summary>
-    /// Sits down to a game of Snow Forts against the computer, at the level the player's wins there earn; only ninjas
-    /// play, as only they pass into the Frost Pavilion.
+    /// Sits down to Snow Forts against the computer, at the level the player's wins there earn, or back to the game going
+    /// (this tab then plays it); only ninjas play, as only they pass into the Frost Pavilion.
     /// </summary>
     public async Task<SnowFortsScreen> SitAtSnowForts()
     {
@@ -863,62 +860,81 @@ public sealed partial class GameHub(
 
         var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
             ?? throw new HubException("Your cat wasn't found. Sign in again.");
-        Context.Items[FortsItem] = true;
-        return await AtForts(g => g.Sit(PlayerId, player.DisplayName, record.Wins, record.IsNinja));
+        return await AtForts(g => g.Sit(PlayerId, player.DisplayName, record.Wins, record.IsNinja, Context.ConnectionId));
     }
 
-    /// <summary>The game this player has, the clock placing for anyone out of time.</summary>
-    public async Task<SnowFortsScreen> LookAtSnowForts() => await AtForts(g => g.Look(PlayerId));
+    /// <summary>The game this player has, the clock placing for anyone out of time; from outside the Frost Pavilion, leaving it.</summary>
+    public async Task<SnowFortsScreen> LookAtSnowForts() =>
+        await InThePavilion() ? await AtForts(g => g.Look(PlayerId)) : await LeftThePavilion();
 
-    /// <summary>Places a card from the hand in a fort lane (0 fire, 1 water, 2 leaf), in secret until the round is revealed.</summary>
+    /// <summary>
+    /// Places a card from the hand in a fort lane (0 fire, 1 water, 2 leaf), in secret until the round is revealed; from
+    /// outside the Frost Pavilion, leaves the game instead.
+    /// </summary>
     public async Task<SnowFortsScreen> PlaceSnowFort(int cardId, int lane)
     {
         await EnsureCurrentTab();
-        return await AtForts(g => g.Place(PlayerId, cardId, lane));
+        return await InThePavilion() ? await AtForts(g => g.Place(PlayerId, cardId, lane)) : await LeftThePavilion();
     }
 
-    /// <summary>Leaves the game this tab sat down to, if any: one going is a forfeit, paid nothing.</summary>
-    public async Task LeaveSnowForts()
+    /// <summary>
+    /// Leaves the game going, if this tab is the one playing it: a forfeit, paid nothing. A tab that closes leaves nothing:
+    /// its game finishes by the clock.
+    /// </summary>
+    public async Task LeaveSnowForts() => await AtForts(g => g.Leave(PlayerId, Context.ConnectionId));
+
+    // A cat that walked out of the Frost Pavilion has left its game there.
+    private async Task<SnowFortsScreen> LeftThePavilion() => await AtForts(g => g.Leave(PlayerId, Context.ConnectionId));
+
+    private async Task<bool> InThePavilion()
     {
-        if (Context.Items.Remove(FortsItem))
+        if (Here is not { RoomKey: { } key } place)
         {
-            await AtForts(g => g.Leave(PlayerId));
+            return false;
         }
+
+        var roomId = await CurrentRoomIdAsync(key);
+        return roomId is not null && rooms.OfWorld(place.WorldId).Find(roomId) is { HasSnowFortsTable: true };
     }
 
-    // A game that ended is counted once: its win and its coins, together (FortsPay; a forfeit pays nothing).
+    // A game that ended is counted once: its win and its coins, together (FortsPay; a forfeit pays nothing). The grain
+    // hands the payment out until it is settled: a write that failed twice is owed again, and handed out with a later answer.
     private async Task<SnowFortsScreen> AtForts(Func<ISnowFortsGrain, Task<FortsAnswer>> act)
     {
+        var grain = grains.GetGrain<ISnowFortsGrain>($"solo:{PlayerId}");
         FortsAnswer answer;
         try
         {
-            answer = await act(grains.GetGrain<ISnowFortsGrain>($"solo:{PlayerId}"));
+            answer = await act(grain);
         }
         catch (GameRuleException e)
         {
             throw new HubException(e.Message);
         }
 
-        SnowFortsRecord record;
-        if (answer.Ended && (answer.Won || answer.Coins > 0))
+        if (!answer.Ended || (!answer.Won && answer.Coins == 0))
         {
-            try
-            {
-                // Not the connection's token: a tab that closes right after a game must not cancel the payment.
-                record = await players.FinishSnowFortsAsync(PlayerId, answer.Won, answer.Coins, CancellationToken.None);
-            }
-            catch (Exception e)
-            {
-                LogRideNotPaid(logger, e, PlayerId, answer.Coins);
-                throw new HubException("Your coins couldn't be saved.");
-            }
-        }
-        else
-        {
-            record = await players.SnowFortsRecordAsync(PlayerId, CancellationToken.None);
+            return FortsScreen(answer.View, await players.SnowFortsRecordAsync(PlayerId, CancellationToken.None));
         }
 
-        return FortsScreen(answer.View, record);
+        var record = await FinishSnowForts(answer) ?? await FinishSnowForts(answer);
+        await grain.Settle(PlayerId, answer.Game, record is not null);
+        return record is null ? throw new HubException("Your coins couldn't be saved. They will be paid when you next look.") : FortsScreen(answer.View, record);
+    }
+
+    // Saves a game's win and coins; null when it couldn't be.
+    private async Task<SnowFortsRecord?> FinishSnowForts(FortsAnswer answer)
+    {
+        try
+        {
+            // Not the connection's token: a tab that closes right after a game must not cancel the payment.
+            return await players.FinishSnowFortsAsync(PlayerId, answer.Won, answer.Coins, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            LogRideNotPaid(logger, e, PlayerId, answer.Coins);
+            return null;
+        }
     }
 
     private static SnowFortsScreen FortsScreen(FortsView view, SnowFortsRecord record) =>
@@ -976,7 +992,6 @@ public sealed partial class GameHub(
         {
             await GetUp();
             await LeaveDuel();
-            await LeaveSnowForts();
         }
         catch (Exception e)
         {

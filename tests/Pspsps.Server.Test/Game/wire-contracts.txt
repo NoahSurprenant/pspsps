@@ -16,10 +16,11 @@ grain IDojoDuelGrain 1: Task<DuelAnswer> Look(Guid playerId)
 grain IDojoDuelGrain 1: Task<DuelAnswer> Play(Guid playerId, Int32 cardId)
 grain IDojoDuelGrain 1: Task<DuelAnswer> Sit(Guid playerId, String name, String kind, Boolean blackBelt)
 
-grain ISnowFortsGrain 1: Task<FortsAnswer> Leave(Guid playerId)
+grain ISnowFortsGrain 1: Task<FortsAnswer> Leave(Guid playerId, String seat)
 grain ISnowFortsGrain 1: Task<FortsAnswer> Look(Guid playerId)
 grain ISnowFortsGrain 1: Task<FortsAnswer> Place(Guid playerId, Int32 cardId, Int32 lane)
-grain ISnowFortsGrain 1: Task<FortsAnswer> Sit(Guid playerId, String name, Int32 wins, Boolean ninja)
+grain ISnowFortsGrain 1: Task Settle(Guid playerId, Int32 game, Boolean paid)
+grain ISnowFortsGrain 1: Task<FortsAnswer> Sit(Guid playerId, String name, Int32 wins, Boolean ninja, String seat)
 
 grain ITubeRideGrain 1: Task Start()
 grain ITubeRideGrain 1: Task<Int32> Finish(Int32 score)
@@ -366,6 +367,7 @@ type FortsAnswer 0: FortsView View
 type FortsAnswer 1: Int32 Coins
 type FortsAnswer 2: Boolean Won
 type FortsAnswer 3: Boolean Ended
+type FortsAnswer 4: Int32 Game
 type FortsRoundView 0: Int32 Number
 type FortsRoundView 1: FortCardView Mine
 type FortsRoundView 2: Int32 MineLane

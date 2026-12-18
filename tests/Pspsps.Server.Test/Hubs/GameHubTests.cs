@@ -732,6 +732,8 @@ public sealed class GameHubTests
         return forts;
     }
 
+    private static FortsAnswer Forts(int coins = 0, bool won = false, bool ended = false) => new(NoForts, coins, won, ended, 1);
+
     [Test]
     public async Task SitAtSnowForts_AsACatThatIsNoNinja_IsRefused_AndNoGameStarts()
     {
@@ -742,7 +744,7 @@ public sealed class GameHubTests
         var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtSnowForts());
 
         Assert.That(refused!.Message, Is.EqualTo(DoorGates.SealedMessage));
-        await forts.DidNotReceiveWithAnyArgs().Sit(default, default!, default, default);
+        await forts.DidNotReceiveWithAnyArgs().Sit(default, default!, default, default, default!);
     }
 
     [Test]
@@ -755,15 +757,15 @@ public sealed class GameHubTests
         var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtSnowForts());
 
         Assert.That(refused!.Message, Does.Contain("Frost Pavilion"));
-        await forts.DidNotReceiveWithAnyArgs().Sit(default, default!, default, default);
+        await forts.DidNotReceiveWithAnyArgs().Sit(default, default!, default, default, default!);
     }
 
     [Test]
-    public async Task SitAtSnowForts_AsANinja_PlaysTheComputerAtTheLevelItsWinsEarn()
+    public async Task SitAtSnowForts_AsANinja_PlaysTheComputerAtTheLevelItsWinsEarn_FromThisTab()
     {
         TomIsANinja();
         var forts = FortsOf(new SnowFortsRecord(12, IsNinja: true, 300));
-        forts.Sit(Tom.Id, "Tom", 12, true).Returns(new FortsAnswer(NoForts, 0, false, false));
+        forts.Sit(Tom.Id, "Tom", 12, true, Connection).Returns(Forts());
         var hub = Hub(FortsInTheSquare());
         await hub.EnterWorld("tabby");
 
@@ -776,14 +778,14 @@ public sealed class GameHubTests
             Assert.That(screen.NextLevelAt, Is.EqualTo(25));
             Assert.That(screen.TotalCoins, Is.EqualTo(300));
         });
-        await forts.Received(1).Sit(Tom.Id, "Tom", 12, true);
+        await forts.Received(1).Sit(Tom.Id, "Tom", 12, true, Connection);
     }
 
     [Test]
-    public async Task AGameOfSnowFortsThatEnds_CountsItsWinWithItsCoins_WithATokenTheTabClosingCannotCancel()
+    public async Task AGameOfSnowFortsThatEnds_CountsItsWinWithItsCoins_WithATokenTheTabClosingCannotCancel_AndSettlesIt()
     {
         var forts = FortsOf(new SnowFortsRecord(3, IsNinja: true, 100));
-        forts.Place(Tom.Id, 4, 2).Returns(new FortsAnswer(NoForts, 45, true, true));
+        forts.Place(Tom.Id, 4, 2).Returns(Forts(45, won: true, ended: true));
         _players.FinishSnowFortsAsync(Tom.Id, true, 45, CancellationToken.None).Returns(new SnowFortsRecord(4, true, 145));
         var hub = Hub(FortsInTheSquare());
         await hub.EnterWorld("tabby");
@@ -796,23 +798,86 @@ public sealed class GameHubTests
             Assert.That(screen.TotalCoins, Is.EqualTo(145));
         });
         await _players.Received(1).FinishSnowFortsAsync(Tom.Id, true, 45, CancellationToken.None);
+        await forts.Received(1).Settle(Tom.Id, 1, true);
     }
 
     [Test]
-    public async Task LeavingSnowForts_IsAForfeit_ThatCountsNothing()
+    public async Task ASnowFortsPaymentThatFails_IsTriedAgainOnce_AndSettledWhenItGoesThrough()
+    {
+        var forts = FortsOf(new SnowFortsRecord(3, IsNinja: true, 100));
+        forts.Place(Tom.Id, 4, 2).Returns(Forts(45, won: true, ended: true));
+        _players.FinishSnowFortsAsync(Tom.Id, true, 45, CancellationToken.None)
+            .Returns(_ => throw new InvalidOperationException("the database is down"), _ => Task.FromResult(new SnowFortsRecord(4, true, 145)));
+        var hub = Hub(FortsInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.PlaceSnowFort(4, 2);
+
+        Assert.That(screen.TotalCoins, Is.EqualTo(145));
+        await _players.Received(2).FinishSnowFortsAsync(Tom.Id, true, 45, CancellationToken.None);
+        await forts.Received(1).Settle(Tom.Id, 1, true);
+        await forts.DidNotReceive().Settle(Tom.Id, 1, false);
+    }
+
+    [Test]
+    public async Task ASnowFortsPaymentThatFailsTwice_IsOwedAgain_AndThePlayerIsTold()
+    {
+        var forts = FortsOf(new SnowFortsRecord(3, IsNinja: true, 100));
+        forts.Place(Tom.Id, 4, 2).Returns(Forts(45, won: true, ended: true));
+        _players.FinishSnowFortsAsync(Tom.Id, true, 45, CancellationToken.None).ThrowsAsync(new InvalidOperationException("the database is down"));
+        var hub = Hub(FortsInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.PlaceSnowFort(4, 2));
+
+        Assert.That(refused!.Message, Does.Contain("couldn't be saved"));
+        await _players.Received(2).FinishSnowFortsAsync(Tom.Id, true, 45, CancellationToken.None);
+        await forts.Received(1).Settle(Tom.Id, 1, false);
+    }
+
+    [Test]
+    public async Task LeavingSnowForts_AsksTheGameToLetThisTabLeave_AndAForfeitCountsNothing()
+    {
+        var forts = FortsOf(new SnowFortsRecord(3, IsNinja: true, 100));
+        forts.Leave(Tom.Id, Connection).Returns(Forts(ended: true));
+        var hub = Hub(FortsInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        await hub.LeaveSnowForts();
+
+        await forts.Received(1).Leave(Tom.Id, Connection);
+        await _players.DidNotReceiveWithAnyArgs().FinishSnowFortsAsync(default, default, default, default);
+    }
+
+    [Test]
+    public async Task ATabThatCloses_LeavesItsSnowFortsGameToTheClock()
     {
         TomIsANinja();
         var forts = FortsOf(new SnowFortsRecord(3, IsNinja: true, 100));
-        forts.Sit(Tom.Id, "Tom", 3, true).Returns(new FortsAnswer(NoForts, 0, false, false));
-        forts.Leave(Tom.Id).Returns(new FortsAnswer(NoForts, 0, false, true));
+        forts.Sit(Tom.Id, "Tom", 3, true, Connection).Returns(Forts());
         var hub = Hub(FortsInTheSquare());
         await hub.EnterWorld("tabby");
         await hub.SitAtSnowForts();
 
-        await hub.LeaveSnowForts();
-        await hub.LeaveSnowForts();
+        await hub.OnDisconnectedAsync(null);
 
-        await forts.Received(1).Leave(Tom.Id);
+        await forts.DidNotReceiveWithAnyArgs().Leave(default, default!);
+    }
+
+    [Test]
+    public async Task PlacingOrLookingAtSnowForts_OutsideTheFrostPavilion_LeavesTheGameInstead()
+    {
+        var forts = FortsOf(new SnowFortsRecord(3, IsNinja: true, 100));
+        forts.Leave(Tom.Id, Connection).Returns(Forts(ended: true));
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        await hub.PlaceSnowFort(4, 2);
+        await hub.LookAtSnowForts();
+
+        await forts.DidNotReceiveWithAnyArgs().Place(default, default, default);
+        await forts.DidNotReceiveWithAnyArgs().Look(default);
+        await forts.Received(2).Leave(Tom.Id, Connection);
         await _players.DidNotReceiveWithAnyArgs().FinishSnowFortsAsync(default, default, default, default);
     }
 
