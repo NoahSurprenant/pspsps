@@ -23709,7 +23709,7 @@
               "x": -0.6,
               "z": 0
             },
-            "radius": 2.2,
+            "radius": 2.25,
             "facing": 0,
             "block": 0.8
           },
@@ -23719,7 +23719,7 @@
               "x": 4.1,
               "z": 0.1
             },
-            "radius": 2.35,
+            "radius": 2.4,
             "facing": 0,
             "block": 0.85
           },
@@ -173962,7 +173962,7 @@
     },
     {
       "kind": "boiler-fire-door",
-      "size": 1.9,
+      "size": 1.95,
       "parts": [
         {
           "shape": "box",
@@ -174858,7 +174858,7 @@
     },
     {
       "kind": "fire-stones-table-3",
-      "size": 2.2,
+      "size": 2.25,
       "parts": [
         {
           "shape": "box",
@@ -175338,7 +175338,7 @@
     },
     {
       "kind": "fire-stones-table-4",
-      "size": 2.35,
+      "size": 2.4,
       "parts": [
         {
           "shape": "box",
@@ -177041,7 +177041,7 @@
           "height": 0.14,
           "at": [
             0,
-            0.12,
+            0.17,
             -0.24
           ],
           "colour": "#ff7a1c",
@@ -177057,7 +177057,7 @@
           "diameter": 0.16,
           "at": [
             0,
-            0.12,
+            0.17,
             -0.25
           ],
           "colour": "#ffe066",
