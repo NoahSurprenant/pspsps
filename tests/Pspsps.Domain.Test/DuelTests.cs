@@ -49,8 +49,8 @@ public sealed class DuelTests
         });
     }
 
-    [TestCase(Element.Fire, Element.Leaf)]
-    [TestCase(Element.Leaf, Element.Water)]
+    [TestCase(Element.Fire, Element.Snow)]
+    [TestCase(Element.Snow, Element.Water)]
     [TestCase(Element.Water, Element.Fire)]
     public void TheElements_BeatEachOtherInACircle_WhateverTheNumbers(Element winner, Element loser)
     {
@@ -61,6 +61,14 @@ public sealed class DuelTests
         Assert.That(duel.LastRound!.Winner, Is.EqualTo(Ann));
         Assert.That(duel.Player(Ann)!.Won.Select(c => c.Id), Is.EqualTo(new[] { 500 }));
         Assert.That(duel.Player(Ann)!.Hand, Has.Count.EqualTo(5));
+    }
+
+    // A card's element is drawn as a number from 0 to 2 (Duel's Draw): snow took leaf's place, so a seed deals the same cards.
+    [Test]
+    public void TheElements_KeepTheirNumbers_SoASeedDealsAsItDid()
+    {
+        Assert.That(Enum.GetValues<Element>().Select(e => (int)e), Is.EqualTo(new[] { 0, 1, 2 }));
+        Assert.That(Enum.GetValues<Element>(), Is.EqualTo(new[] { Element.Fire, Element.Water, Element.Snow }));
     }
 
     [Test]
@@ -89,8 +97,8 @@ public sealed class DuelTests
     public void ASet_IsThreeColours_OfOneElement_OrOneOfEach()
     {
         DuelCard[] same = [Card(1, Element.Fire, 2, CardColour.Red), Card(2, Element.Fire, 3, CardColour.Blue), Card(3, Element.Fire, 4, CardColour.Green)];
-        DuelCard[] each = [Card(1, Element.Fire, 2, CardColour.Red), Card(2, Element.Water, 3, CardColour.Blue), Card(3, Element.Leaf, 4, CardColour.Green)];
-        DuelCard[] colourTwice = [each[0], each[1], Card(3, Element.Leaf, 4, CardColour.Red)];
+        DuelCard[] each = [Card(1, Element.Fire, 2, CardColour.Red), Card(2, Element.Water, 3, CardColour.Blue), Card(3, Element.Snow, 4, CardColour.Green)];
+        DuelCard[] colourTwice = [each[0], each[1], Card(3, Element.Snow, 4, CardColour.Red)];
         DuelCard[] twoElements = [same[0], same[1], each[1] with { Colour = CardColour.Green }];
 
         Assert.Multiple(() =>
@@ -123,7 +131,7 @@ public sealed class DuelTests
     public void WhenTimeIsUp_ACardIsChosenForWhoeverHasNot_AndALateCardLosesTheRound()
     {
         var duel = Seated();
-        duel.Pick(Ann, Give(duel, Ann, Card(500, Element.Leaf, 2)), Then);
+        duel.Pick(Ann, Give(duel, Ann, Card(500, Element.Snow, 2)), Then);
 
         duel.Hurry(Then.AddSeconds(19));
         Assert.That(duel.LastRound, Is.Null);
@@ -132,7 +140,7 @@ public sealed class DuelTests
         Assert.Multiple(() =>
         {
             Assert.That(duel.Round, Is.EqualTo(2));
-            Assert.That(duel.LastRound!.Winner, Is.EqualTo(Ann), "Bo's card came late: Ann's leaf 2 takes the round");
+            Assert.That(duel.LastRound!.Winner, Is.EqualTo(Ann), "Bo's card came late: Ann's snow 2 takes the round");
             Assert.That((duel.LastRound.First.Late, duel.LastRound.Second.Late), Is.EqualTo((false, true)));
         });
 
@@ -222,7 +230,7 @@ public sealed class DuelTests
         Play(duel, Card(500, Element.Fire, 10, power: CardPower.Change), Card(501, Element.Fire, 2));
         Assert.That((duel.Changed, duel.Player(Ann)!.Bonus), Is.EqualTo((true, 2)));
 
-        // Backwards: fire beats water, water beats leaf, leaf beats fire.
+        // Backwards: fire beats water, water beats snow, snow beats fire.
         Play(duel, Card(502, Element.Fire, 3), Card(503, Element.Water, 8));
         Assert.That(duel.LastRound!.Winner, Is.EqualTo(Ann));
         Assert.That(duel.LastRound.First.Element, Is.EqualTo(Element.Fire), "a card keeps its element");
@@ -247,11 +255,11 @@ public sealed class DuelTests
     public void Discard_ThrowsAwayTheWonCardThatBringsTheOpponentClosestToASet()
     {
         var duel = Seated();
-        Play(duel, Card(500, Element.Leaf, 2), Card(501, Element.Fire, 9, CardColour.Red));
-        Play(duel, Card(502, Element.Leaf, 2), Card(503, Element.Fire, 9, CardColour.Blue));
+        Play(duel, Card(500, Element.Snow, 2), Card(501, Element.Fire, 9, CardColour.Red));
+        Play(duel, Card(502, Element.Snow, 2), Card(503, Element.Fire, 9, CardColour.Blue));
         Play(duel, Card(504, Element.Fire, 2), Card(505, Element.Water, 9, CardColour.Red));
 
-        // Red fire and blue fire want a fire of a third colour, blue fire and red water a leaf: without the blue fire, the
+        // Red fire and blue fire want a fire of a third colour, blue fire and red water a snow: without the blue fire, the
         // two red cards can't be finished at all.
         Play(duel, Card(506, Element.Water, 10, power: CardPower.Discard), Card(507, Element.Water, 2));
 
@@ -263,7 +271,7 @@ public sealed class DuelTests
     {
         var duel = Seated();
         Play(duel, Card(500, Element.Fire, 2), Card(501, Element.Water, 5, CardColour.Blue));
-        Play(duel, Card(502, Element.Leaf, 2), Card(503, Element.Fire, 5, CardColour.Red));
+        Play(duel, Card(502, Element.Snow, 2), Card(503, Element.Fire, 5, CardColour.Red));
 
         Play(duel, Card(504, Element.Water, 10, CardColour.Blue, CardPower.Wipe), Card(505, Element.Water, 2));
 

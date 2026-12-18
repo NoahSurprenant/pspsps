@@ -33,6 +33,13 @@ const cameraBack = 15;
  */
 export const sideColours = { me: "#d9453c", them: "#3f6fb5" } as const;
 
+/**
+ * The colours of the elements' signs on a card and in the burst over a won round: the drop's blue, and the snowflake's ice
+ * white round a pale ice-blue heart, both far paler than the drop so the two never read as one (the shapes and the cards'
+ * marks tell them apart as well).
+ */
+export const signColours = { water: "#3f9fe0", snow: "#f2faff", snowHeart: "#9fd6f5" } as const;
+
 const wallFront = 5.2;
 const darkWood = "#3f2620";
 const wood = "#7a5a44";
@@ -241,7 +248,7 @@ export class DojoScene {
     sign.position.z = -0.2;
   }
 
-  /** An element's sign: a flame, a drop or a leaf. */
+  /** An element's sign: a flame, a drop or a snowflake. */
   private element(element: CardView["element"], name: string): TransformNode {
     const node = new TransformNode(name, this.scene);
     if (element === "fire") {
@@ -253,22 +260,45 @@ export class DojoScene {
       }
     } else if (element === "water") {
       const drop = CreateSphere(`${name}-drop`, { diameter: 0.95, segments: 10 }, this.scene);
-      this.paint(drop, "#3f9fe0", true);
+      this.paint(drop, signColours.water, true);
       drop.parent = node;
       drop.position.y = -0.2;
       const tip = CreateCylinder(`${name}-tip`, { diameterTop: 0, diameterBottom: 0.82, height: 0.75, tessellation: 12 }, this.scene);
-      this.paint(tip, "#3f9fe0", false);
+      this.paint(tip, signColours.water, false);
       tip.parent = node;
       tip.position.y = 0.42;
     } else {
-      const blade = CreateSphere(`${name}-blade`, { diameterX: 0.85, diameterY: 1.35, diameterZ: 0.18, segments: 8 }, this.scene);
-      this.paint(blade, "#4faa54", true);
-      blade.parent = node;
-      blade.rotation.z = -0.6;
-      const rib = this.box(`${name}-rib`, 0.07, 1.5, 0.22, "#2f7a38", node, false);
-      rib.rotation.z = -0.6;
+      this.snowflake(node, name);
     }
     return node;
+  }
+
+  /**
+   * A snowflake: three crossed white arms, inked, each of its six points branching in a little ice-blue V, round an
+   * ice-blue hexagon.
+   */
+  private snowflake(node: TransformNode, name: string): void {
+    const twig = 0.28;
+    const spread = 0.75;
+    for (const turn of [0, Math.PI / 3, (2 * Math.PI) / 3]) {
+      const arm = new TransformNode(`${name}-arm`, this.scene);
+      arm.parent = node;
+      arm.rotation.z = turn;
+      this.box(`${name}-flake`, 0.11, 1.4, 0.08, signColours.snow, arm);
+      // Each V starts on the arm and leans out towards the point.
+      for (const way of [1, -1]) {
+        for (const side of [-1, 1]) {
+          const branch = this.box(`${name}-flake`, 0.07, twig, 0.06, signColours.snowHeart, arm, false);
+          branch.position.set(side * Math.sin(spread) * twig / 2, way * (0.36 + Math.cos(spread) * twig / 2), -0.03);
+          branch.rotation.z = -side * way * spread;
+        }
+      }
+    }
+    const heart = CreateCylinder(`${name}-heart`, { diameter: 0.36, height: 0.1, tessellation: 6 }, this.scene);
+    this.paint(heart, signColours.snowHeart, true);
+    heart.parent = node;
+    heart.rotation.x = Math.PI / 2;
+    heart.position.z = -0.03;
   }
 
   private showBurst(session: DojoSession, element: CardView["element"] | undefined): void {

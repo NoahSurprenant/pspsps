@@ -26,7 +26,7 @@ public sealed class FrostPavilionTests
     private static readonly string[] NewKinds =
     [
         PropKinds.DojoFireClosed, PropKinds.DojoWaterClosed, PropKinds.CourtyardSnowBridge,
-        PropKinds.SnowFortsTable, PropKinds.SnowFortWall, PropKinds.SnowBannerFire, PropKinds.SnowBannerWater, PropKinds.SnowBannerLeaf,
+        PropKinds.SnowFortsTable, PropKinds.SnowFortWall, PropKinds.SnowBannerFire, PropKinds.SnowBannerWater, PropKinds.SnowBannerSnow,
         PropKinds.SnowRefereeStage, PropKinds.SnowBallStack, PropKinds.SnowSled, PropKinds.SnowPine, PropKinds.SnowSwordRack,
         PropKinds.SnowIceCat, PropKinds.SnowIceCrystals, PropKinds.SnowLantern,
     ];
@@ -136,7 +136,7 @@ public sealed class FrostPavilionTests
         {
             Assert.That(walls, Has.Count.EqualTo(6), "a wall at each end of three lanes");
             Assert.That(walls.Select(wall => Math.Round(wall.Spot.X, 2)).Distinct().Count(), Is.EqualTo(3), "three lanes side by side");
-            foreach (var banner in new[] { PropKinds.SnowBannerFire, PropKinds.SnowBannerWater, PropKinds.SnowBannerLeaf })
+            foreach (var banner in new[] { PropKinds.SnowBannerFire, PropKinds.SnowBannerWater, PropKinds.SnowBannerSnow })
             {
                 Assert.That(kinds.Count(kind => kind == banner), Is.EqualTo(1), banner);
             }
@@ -149,6 +149,59 @@ public sealed class FrostPavilionTests
                 PropKinds.SnowBallStack, PropKinds.SnowSled, PropKinds.SnowPine, PropKinds.SnowSwordRack, PropKinds.SnowIceCat,
                 PropKinds.SnowIceCrystals, PropKinds.SnowLantern,
             }));
+        });
+    }
+
+    /// <summary>
+    /// The lanes are the duel's three elements, fire, water and snow from left to right (DuelCard.cs): each banner over its
+    /// lane, and each lane's floor (and its little copy on the Snow Forts table) tinted for it, the snow lane's icy (bluish
+    /// white), never green, and not the water lane's blue.
+    /// </summary>
+    [Test]
+    public void TheLanes_AreFireWaterAndSnow_TheirBannersAndFloorTintsInOrder()
+    {
+        var props = Layout(Pavilion).Props;
+        var banners = new[] { PropKinds.SnowBannerFire, PropKinds.SnowBannerWater, PropKinds.SnowBannerSnow }
+            .Select(kind => props.Single(prop => prop.Kind == kind).Spot.X).ToList();
+        var floor = Content.PainterList.Single(p => p.Id == Look(Pavilion).Floor?.Painter);
+        var lanes = floor.Steps.Where(step => step is { Op: "rect", Width: 4.5, Height: 5.6 }).OrderBy(step => step.X).ToList();
+        static (int R, int G, int B) Rgb(string hex) =>
+            (Convert.ToInt32(hex[1..3], 16), Convert.ToInt32(hex[3..5], 16), Convert.ToInt32(hex[5..7], 16));
+
+        // The Snow Forts table shows the same three lanes in little, on its top.
+        var table = Content.PropDesignList.Single(d => d.Kind == PropKinds.SnowFortsTable).Parts
+            .Where(part => part is { Width: 0.36, Depth: 0.7 }).OrderBy(part => part.At[0]).ToList();
+
+        Assert.That(lanes, Has.Count.EqualTo(3));
+        Assert.That(table, Has.Count.EqualTo(3));
+        var (fire, water, snow) = (Rgb(lanes[0].Colour!), Rgb(lanes[1].Colour!), Rgb(lanes[2].Colour!));
+        var (tableFire, tableWater, tableSnow) = (Rgb(table[0].Colour!), Rgb(table[1].Colour!), Rgb(table[2].Colour!));
+        Assert.Multiple(() =>
+        {
+            Assert.That(tableFire.R, Is.GreaterThan(tableFire.B), "the table's fire lane is warm");
+            Assert.That(tableWater.B, Is.GreaterThan(tableWater.R), "the table's water lane is blue");
+            Assert.That(tableSnow.B, Is.GreaterThanOrEqualTo(tableSnow.G).And.GreaterThanOrEqualTo(tableSnow.R), "the table's snow lane is icy, not green");
+            Assert.That(Math.Min(tableSnow.R, Math.Min(tableSnow.G, tableSnow.B)), Is.GreaterThan(Math.Min(tableWater.R, Math.Min(tableWater.G, tableWater.B))), "the table's snow lane is whiter than its water lane");
+            Assert.That(banners, Is.Ordered.Ascending, "fire, water, snow from left to right");
+            Assert.That(fire.R, Is.GreaterThan(fire.B), "the fire lane is warm");
+            Assert.That(water.B, Is.GreaterThan(water.R), "the water lane is blue");
+            Assert.That(snow.B, Is.GreaterThanOrEqualTo(snow.G).And.GreaterThanOrEqualTo(snow.R), "the snow lane is icy, not green");
+            Assert.That(Math.Min(snow.R, Math.Min(snow.G, snow.B)), Is.GreaterThan(Math.Min(water.R, Math.Min(water.G, water.B))), "the snow lane is whiter than the water lane");
+        });
+    }
+
+    /// <summary>
+    /// The live Pavilion placed a leaf banner before the duel's third element became snow: its kind stays drawable until that
+    /// room is published again with the snow banner, as every publish checks the whole live book's props.
+    /// </summary>
+    [Test]
+    public void TheOldLeafBanner_StaysDrawable_ForTheLiveRoom_ButNoRoomInTheFilePlacesIt()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(PropKinds.All, Does.Contain(PropKinds.SnowBannerLeaf));
+            Assert.That(Content.PropDesignList.Select(d => d.Kind), Does.Contain(PropKinds.SnowBannerLeaf));
+            Assert.That(Content.RoomList.SelectMany(room => room.Layout.Props).Select(prop => prop.Kind), Has.None.EqualTo(PropKinds.SnowBannerLeaf));
         });
     }
 

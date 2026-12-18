@@ -17,7 +17,7 @@ export interface DojoPanel {
   readonly session: DojoSession;
 }
 
-const marks: Readonly<Record<CardView["element"], string>> = { fire: "🔥", water: "💧", leaf: "🍃" };
+const marks: Readonly<Record<CardView["element"], string>> = { fire: "🔥", water: "💧", snow: "❄️" };
 
 const choices: readonly (readonly [Kind, string, string])[] = [
   ["mat", "Step onto the mat", "Duel another cat"],

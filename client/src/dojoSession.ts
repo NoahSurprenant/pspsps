@@ -24,7 +24,7 @@ export const powerRule = "A card's power works only when the card wins its round
  * wins (colours and elements), and when a card's power works.
  */
 export const duelRules: readonly string[] = [
-  "Fire beats leaf, leaf beats water, water beats fire.",
+  "Fire beats snow, snow beats water, water beats fire.",
   "The same element: the higher number wins. Equal numbers: nobody takes the round.",
   "The round's winner keeps their card. Three of one element, or one of each, in three colours, wins the duel.",
   powerRule,
@@ -44,19 +44,19 @@ export const powerRules: readonly (readonly [Exclude<CardView["power"], "">, str
   ["raise", "Your next card counts 2 higher."],
   ["lower", "Their next card counts 2 lower."],
   ["lowWins", "Next round the same element goes to the lower number, and your card counts 2 lower."],
-  ["change", "Next round the circle runs backwards (fire beats water, water beats leaf, leaf beats fire), and your card counts 2 higher."],
+  ["change", "Next round the circle runs backwards (fire beats water, water beats snow, snow beats fire), and your card counts 2 higher."],
   ["block", "Next round they may not play the element that beats this card, unless it is all they hold."],
   ["discard", "Throws away the card they won that brings them closest to a set."],
   ["wipe", "Throws away every card they won in this card's colour."],
 ];
 
 /** The three pairs in short, beside the hand while a duel is on. */
-export const duelBeats = "🔥 beats 🍃 · 🍃 beats 💧 · 💧 beats 🔥";
+export const duelBeats = "🔥 beats ❄️ · ❄️ beats 💧 · 💧 beats 🔥";
 
 /** The same, for a round after a change: the circle backwards. */
-export const duelBeatsBackwards = "🔥 beats 💧 · 💧 beats 🍃 · 🍃 beats 🔥";
+export const duelBeatsBackwards = "🔥 beats 💧 · 💧 beats ❄️ · ❄️ beats 🔥";
 
-export const elementNames: Readonly<Record<CardView["element"], string>> = { fire: "Fire", water: "Water", leaf: "Leaf" };
+export const elementNames: Readonly<Record<CardView["element"], string>> = { fire: "Fire", water: "Water", snow: "Snow" };
 
 /** A power in short, as its card shows it. */
 export const powerWords: Readonly<Record<CardView["power"], string>> = {
@@ -94,13 +94,13 @@ export function nearSet(won: readonly CardView[]): { ids: Set<number>; wanted: S
 }
 
 function third(a: CardView["element"], b: CardView["element"]): CardView["element"] {
-  return (["fire", "water", "leaf"] as const).find((e) => e !== a && e !== b) ?? a;
+  return (["fire", "water", "snow"] as const).find((e) => e !== a && e !== b) ?? a;
 }
 
 /** The first Student duel's few words, one at a time over the mat. */
 export const tutorialLines: readonly string[] = [
   "Choose a card from your hand. The Student chooses one too, in secret.",
-  "Fire beats leaf, leaf beats water, water beats fire. The same element: the higher number wins.",
+  "Fire beats snow, snow beats water, water beats fire. The same element: the higher number wins.",
   "Win a round to keep your card. Three of one element, or one of each, in three colours, wins the duel.",
   "Won cards that glow are one card from a set. Have fun!",
 ];
@@ -263,8 +263,9 @@ export class DojoSession {
     return `Choose a card.${warnings(view)}${late}`;
   }
 
-  private show(screen: DojoScreen): void {
+  private show(sent: DojoScreen): void {
     const before = this.view;
+    const screen = snowNotLeaf(sent);
     this.screen = screen;
     this.message = "";
     const view = screen.view;
@@ -291,6 +292,24 @@ export class DojoSession {
   }
 }
 
+/**
+ * The game from before the third element was snow calls it "leaf", and a page may meet it for a while after the change:
+ * the same element in the same place in the circle, so it is read as snow.
+ */
+function snowNotLeaf(screen: DojoScreen): DojoScreen {
+  const named = <T extends string>(element: T): T | "snow" => ((element as string) === "leaf" ? "snow" : element);
+  const card = (one: CardView): CardView => ({ ...one, element: named(one.element) });
+  const view = screen.view;
+  const last = view.last && {
+    ...view.last, mine: card(view.last.mine), theirs: card(view.last.theirs),
+    mineElement: named(view.last.mineElement), theirElement: named(view.last.theirElement),
+  };
+  return {
+    ...screen,
+    view: { ...view, hand: view.hand.map(card), won: view.won.map(card), theirWon: view.theirWon.map(card), last, barred: named(view.barred) },
+  };
+}
+
 function overWords(view: DuelView): string {
   if (view.result > 0) return "You win the duel!";
   if (view.result < 0) return `${view.opponentName ?? "Your opponent"} wins the duel.`;
@@ -314,7 +333,7 @@ function warnings(view: DuelView): string {
   const said: string[] = [];
   if (view.barred) said.push(`${elementNames[view.barred]} is blocked.`);
   if (view.lowWins) said.push("The same element goes to the lower number.");
-  if (view.changed) said.push("The circle runs backwards: fire beats water, water beats leaf, leaf beats fire.");
+  if (view.changed) said.push("The circle runs backwards: fire beats water, water beats snow, snow beats fire.");
   if (view.bonus) said.push(`Your card counts ${Math.abs(view.bonus)} ${view.bonus > 0 ? "higher" : "lower"}.`);
   if (view.theirBonus) said.push(`Theirs counts ${Math.abs(view.theirBonus)} ${view.theirBonus > 0 ? "higher" : "lower"}.`);
   return said.length > 0 ? ` ${said.join(" ")}` : "";

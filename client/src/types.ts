@@ -418,7 +418,7 @@ export interface PawFourView {
 /** A card of a duel: an element, a number, a colour, and a power ("" for none). */
 export interface CardView {
   id: number;
-  element: "fire" | "water" | "leaf";
+  element: "fire" | "water" | "snow";
   value: number;
   colour: "red" | "orange" | "yellow" | "green" | "blue" | "purple";
   power: "" | "raise" | "lower" | "lowWins" | "discard" | "wipe" | "change" | "block";

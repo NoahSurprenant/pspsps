@@ -369,6 +369,13 @@ public static class PropKinds
     public const string SnowFortWall = "snow-fort-wall";
     public const string SnowBannerFire = "snow-banner-fire";
     public const string SnowBannerWater = "snow-banner-water";
+    public const string SnowBannerSnow = "snow-banner-snow";
+
+    /// <summary>
+    /// The Pavilion's third banner from before the duel's third element was snow: the live room places it until that room
+    /// is published again with <see cref="SnowBannerSnow"/>, and every publish checks the whole live book, so it stays
+    /// drawable until then.
+    /// </summary>
     public const string SnowBannerLeaf = "snow-banner-leaf";
     public const string SnowRefereeStage = "snow-referee-stage";
     public const string SnowBallStack = "snow-ball-stack";
@@ -468,7 +475,7 @@ public static class PropKinds
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         DojoFireClosed, DojoWaterClosed, CourtyardSnowBridge,
-        SnowFortsTable, SnowFortWall, SnowBannerFire, SnowBannerWater, SnowBannerLeaf, SnowRefereeStage, SnowBallStack, SnowSled, SnowPine, SnowSwordRack, SnowIceCat, SnowIceCrystals, SnowLantern,
+        SnowFortsTable, SnowFortWall, SnowBannerFire, SnowBannerWater, SnowBannerSnow, SnowBannerLeaf, SnowRefereeStage, SnowBallStack, SnowSled, SnowPine, SnowSwordRack, SnowIceCat, SnowIceCrystals, SnowLantern,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
