@@ -1,4 +1,6 @@
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
@@ -277,6 +279,45 @@ describe("what a cat wears, on the model", () => {
     // The sash and the clasp are on its front, out over it.
     for (const part of ["sash", "clasp"]) {
       expect(Math.max(...worn("garment", part).map((v) => v.z)), part).toBeGreaterThan(Math.max(...robe.map((v) => v.z)));
+    }
+  });
+
+  it("closes the Fire robe's sash with a round gold clasp on its front, facing forward and drawn, ring and all, over the sash", () => {
+    cat.dress({ fur: "Grey", hat: null, collar: null, body: "fire-robe" });
+    const garment = scene.getTransformNodeByName("fit-garment");
+    const mesh = garment?.getChildMeshes(false).find((child) => child.renderOutline);
+    type Placed = { name: string; start: number; count: number };
+    const parts = (mesh?.metadata as { parts?: Placed[] } | null)?.parts ?? [];
+    const placed = (part: string) => parts.find((each) => each.name.endsWith(`-${part}`));
+    const clasp = placed("clasp");
+    expect(mesh).toBeDefined();
+    expect(clasp).toBeDefined();
+    if (!mesh || !clasp) return;
+
+    // Gold, every vertex of it.
+    const gold = Color3.FromHexString("#f2c230");
+    const colours = mesh.getVerticesData(VertexBuffer.ColorKind) ?? [];
+    for (let i = clasp.start; i < clasp.start + clasp.count; i++) {
+      expect(colours[i * 4], `vertex ${i}`).toBeCloseTo(gold.r, 3);
+      expect(colours[i * 4 + 1], `vertex ${i}`).toBeCloseTo(gold.g, 3);
+      expect(colours[i * 4 + 2], `vertex ${i}`).toBeCloseTo(gold.b, 3);
+    }
+    // A disc whose face looks forward (within 45 degrees), out on the front of the robe.
+    const points = worn("garment", "clasp");
+    const centre = points.reduce((sum, v) => sum.add(v), Vector3.Zero()).scale(1 / points.length);
+    const rim = points.reduce((far, v) => (Vector3.Distance(v, centre) > Vector3.Distance(far, centre) ? v : far));
+    const across = (v: Vector3) => Vector3.Cross(rim.subtract(centre), v.subtract(centre)).length();
+    const other = points.reduce((best, v) => (across(v) > across(best) ? v : best));
+    const facing = Vector3.Cross(rim.subtract(centre), other.subtract(centre)).normalize();
+    expect(Math.abs(facing.z)).toBeGreaterThan(Math.SQRT1_2);
+    expect(Vector3.Distance(rim, centre)).toBeGreaterThan(0.07);
+    expect(centre.z).toBeGreaterThan(0.5);
+    // Drawn after the sash and the robe under it, in a later submesh, so its outline lies over them.
+    const drawnIn = (part: Placed | undefined) =>
+      mesh.subMeshes.findIndex((sub) => part !== undefined && part.start >= sub.verticesStart && part.start < sub.verticesStart + sub.verticesCount);
+    for (const under of ["sash", "robe"]) {
+      expect(drawnIn(placed(under)), under).toBeGreaterThanOrEqual(0);
+      expect(drawnIn(clasp), under).toBeGreaterThan(drawnIn(placed(under)));
     }
   });
 

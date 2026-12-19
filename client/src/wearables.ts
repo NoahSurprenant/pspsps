@@ -51,7 +51,12 @@ const hoodRed = "#8a3432";
  * anchor), its tag at the origin.
  * wearables.fit.test.ts measures them against the model.
  */
-type Maker = (part: (mesh: Mesh, colour: string) => Mesh, scene: Scene, name: string) => void;
+/**
+ * Adds a mesh to the thing being made, in a colour; <layer> is the order it is drawn in among the thing's parts (each
+ * layer drawn, outline first, over the ones before it: see mergeParts), by default its own, after every part before it.
+ */
+type Part = (mesh: Mesh, colour: string, layer?: number) => Mesh;
+type Maker = (part: Part, scene: Scene, name: string) => void;
 
 const hats: Record<(typeof hatIds)[number], Maker> = {
   "party-hat": (part, scene, name) => {
@@ -104,16 +109,16 @@ const hats: Record<(typeof hatIds)[number], Maker> = {
   // face, off the top of the head).
   "fire-helmet": (part, scene, name) => {
     const back = -0.1;
-    const cap = part(CreateSphere(`${name}-cap`, { diameter: 0.6, segments: 6, slice: 0.5 }, scene), maroon);
+    const cap = part(CreateSphere(`${name}-cap`, { diameter: 0.6, segments: 6, slice: 0.5 }, scene), maroon, 0);
     cap.scaling.y = 0.75;
     cap.position.set(0, 0.06, back);
-    part(CreateCylinder(`${name}-band`, { height: 0.1, diameter: 0.62, tessellation: 12 }, scene), darkMaroon).position.set(0, 0.05, back);
+    part(CreateCylinder(`${name}-band`, { height: 0.1, diameter: 0.62, tessellation: 12 }, scene), darkMaroon, 1).position.set(0, 0.05, back);
     // The gold frame of flames round the face: across the brow, and down both sides of the face past the cheeks.
     helmetFrame(part, scene, name);
-    part(CreateBox(`${name}-knot`, { width: 0.14, height: 0.12, depth: 0.1 }, scene), tieRed).position.set(0, 0.07, back - 0.3);
+    part(CreateBox(`${name}-knot`, { width: 0.14, height: 0.12, depth: 0.1 }, scene), tieRed, 2).position.set(0, 0.07, back - 0.3);
     // The ties hang over the back of the head, just clear of it.
     for (const side of [-1, 1]) {
-      const tie = part(CreateBox(`${name}-tie-${side}`, { width: 0.11, height: 0.46, depth: 0.03 }, scene), tieRed);
+      const tie = part(CreateBox(`${name}-tie-${side}`, { width: 0.11, height: 0.46, depth: 0.03 }, scene), tieRed, 3);
       tie.position.set(side * 0.14, -0.16, back - 0.6);
       tie.rotation.set(0.15, 0, side * 0.3);
     }
@@ -276,10 +281,10 @@ function tongueMesh(scene: Scene, name: string, tall: number, wide: number, curl
  * along +z: only the outer one is outlined, so the inner two read as its colours.
  */
 function flameOf(
-  part: (mesh: Mesh, colour: string) => Mesh, scene: Scene, name: string, tall: number, wide: number, curl: number,
-  tones: readonly [string, string, string] = [flameRed, fireOrange, flameYellow],
+  part: Part, scene: Scene, name: string, tall: number, wide: number, curl: number,
+  tones: readonly [string, string, string] = [flameRed, fireOrange, flameYellow], layer?: number,
 ): Mesh {
-  const outer = part(tongueMesh(scene, name, tall, wide, curl), tones[0]);
+  const outer = part(tongueMesh(scene, name, tall, wide, curl), tones[0], layer);
   for (const [k, colour, size] of [[1, tones[1], 0.68], [2, tones[2], 0.4]] as const) {
     const inner = part(tongueMesh(scene, `${name}-in${k}`, tall * size, wide * size, curl * size), colour);
     inner.renderOutline = false;
@@ -291,13 +296,13 @@ function flameOf(
 
 /** A three-toned flame laid against the body at a height and turn, <out> off it, looking out. */
 function flameAgainst(
-  part: (mesh: Mesh, colour: string) => Mesh, scene: Scene, name: string,
+  part: Part, scene: Scene, name: string,
   at: {
     height: number; turn: number; out: number; tall: number; wide: number; curl: number; floor?: number;
-    tones?: readonly [string, string, string]; shift?: Vector3; lean?: number;
+    tones?: readonly [string, string, string]; shift?: Vector3; lean?: number; layer?: number;
   },
 ): Mesh {
-  const flame = flameOf(part, scene, name, at.tall, at.wide, at.curl, at.tones);
+  const flame = flameOf(part, scene, name, at.tall, at.wide, at.curl, at.tones, at.layer);
   const shift = at.shift ?? Vector3.Zero();
   // Standing straight up, so as far out as the body is anywhere along it, never into it.
   const widest = Math.min(bodyHalf, Math.max(at.height + at.tall, at.floor ?? 0));
@@ -389,14 +394,14 @@ const feet: Record<(typeof feetIds)[number], Maker> = {
     // A rounded maroon dome over the paw, on a flat maroon base round its foot (unoutlined, so from below the tan sole
     // shows through, not the dome's outline), and a small tan sole under the middle: seen from below or the front, a
     // lifted paw is a maroon slipper with a tan sole, never a box.
-    part(softBlock(scene, `${name}-slipper`, new Vector3(0.235, 0.155, 0.255), new Vector3(0, 0.205, 0.015)), slipperMaroon);
-    const base = part(softBlock(scene, `${name}-base`, new Vector3(0.232, 0.045, 0.248), new Vector3(0, 0.04, 0.012)), slipperMaroon);
+    part(softBlock(scene, `${name}-slipper`, new Vector3(0.235, 0.155, 0.255), new Vector3(0, 0.205, 0.015)), slipperMaroon, 0);
+    const base = part(softBlock(scene, `${name}-base`, new Vector3(0.232, 0.045, 0.248), new Vector3(0, 0.04, 0.012)), slipperMaroon, 0);
     base.renderOutline = false;
     // A hair below the paw's own sole, which is drawn at y = 0 (the two would flicker).
-    part(softBlock(scene, `${name}-sole`, new Vector3(0.16, 0.012, 0.17), new Vector3(0, 0.002, 0.012)), tan);
+    part(softBlock(scene, `${name}-sole`, new Vector3(0.16, 0.012, 0.17), new Vector3(0, 0.002, 0.012)), tan, 0);
     // The branch: a stem up the toe, a sprig either side of it, and two lying back over the top.
     const sprig = (key: string, tall: number, at: Vector3, turn: Vector3) => {
-      const flame = part(tongueMesh(scene, `${name}-branch-${key}`, tall, tall * 0.55, 0.015), gold);
+      const flame = part(tongueMesh(scene, `${name}-branch-${key}`, tall, tall * 0.55, 0.015), gold, 1);
       flame.position.copyFrom(at);
       flame.rotation.copyFrom(turn);
     };
@@ -404,7 +409,7 @@ const feet: Record<(typeof feetIds)[number], Maker> = {
     sprig("stem", 0.2, new Vector3(0, 0.08, 0.31), Vector3.Zero());
     for (const side of [-1, 1]) {
       sprig(`side-${side}`, 0.15, new Vector3(side * 0.02, 0.13, 0.307), new Vector3(0, 0, -side * 0.9));
-      const over = part(tongueMesh(scene, `${name}-branch-top-${side}`, 0.17, 0.09, side * 0.02), gold);
+      const over = part(tongueMesh(scene, `${name}-branch-top-${side}`, 0.17, 0.09, side * 0.02), gold, 1);
       over.position.set(side * 0.07, 0.36, 0.15);
       over.rotation.set(-Math.PI / 2 + 0.25, 0, side * 0.4);
     }
@@ -425,32 +430,32 @@ const bodies: Record<(typeof bodyIds)[number], Maker> = {
   // showing between them, an orange hem, maroon sleeves on the front legs, a cream wrap at its collar, and an orange sash
   // across to a round fire clasp at one side, hanging from it to the hem.
   "fire-robe": (part, scene, name) => {
-    part(shellRound(scene, `${name}-robe`, robeEdges, robeClear, robeThick, Vector3.Zero(), robeHip), coatMaroon);
+    part(shellRound(scene, `${name}-robe`, robeEdges, robeClear, robeThick, Vector3.Zero(), robeHip), coatMaroon, 0);
     const over = robeClear + robeThick + 0.035;
     // The hem, then the flames standing on it, each as tall as half the coat is there.
-    part(shellRound(scene, `${name}-hem`, () => [robeFrom, robeFrom + 0.06], over, 0.025, Vector3.Zero(), robeHip), fireOrange);
+    part(shellRound(scene, `${name}-hem`, () => [robeFrom, robeFrom + 0.06], over, 0.025, Vector3.Zero(), robeHip), fireOrange, 1);
     for (let i = 0; i < 16; i++) {
       const turn = front + ((i + 0.5) / 16) * Math.PI * 2;
       // Half the coat's height, and never small: the front is short (it stays under the mouth).
       const tall = Math.max(0.15, 0.5 * (robeEdges(turn)[1] - robeFrom));
       flameAgainst(part, scene, `${name}-flame-${i}`, {
         height: robeFrom + 0.04, turn, out: over + (i % 2) * 0.008, tall, wide: 0.3, curl: (i % 2 === 0 ? 1 : -1) * 0.04,
-        floor: robeHip, tones: coatFlame,
+        floor: robeHip, tones: coatFlame, layer: 2 + (i % 2),
       });
     }
     // The cream wrap round the collar.
-    part(shellRound(scene, `${name}-collar`, (turn) => [robeEdges(turn)[1] - 0.05, robeEdges(turn)[1] + 0.01], robeClear + robeThick + 0.035, 0.02, Vector3.Zero(), robeHip), cream);
+    part(shellRound(scene, `${name}-collar`, (turn) => [robeEdges(turn)[1] - 0.05, robeEdges(turn)[1] + 0.01], robeClear + robeThick + 0.035, 0.02, Vector3.Zero(), robeHip), cream, 4);
     // The sash: from the shoulder across to the clasp at the side, then straight down to the hem.
     const claspTurn = front - 0.6;
     const claspAt = 0.18;
     const top = robeEdges(front + 0.9)[1] - 0.04;
-    part(stripOver(scene, `${name}-sash`, line([top, front + 0.9], [claspAt, claspTurn]), 0.12, over + 0.09, 0.025, Vector3.Zero(), robeHip), fireOrange);
-    part(coatPanel(scene, `${name}-sash-down`, [claspTurn - 0.07, claspTurn + 0.07], () => [robeFrom, claspAt], over + 0.09), fireOrange);
-    const clasp = part(CreateCylinder(`${name}-clasp`, { height: 0.03, diameter: 0.18, tessellation: 16 }, scene), gold);
+    part(stripOver(scene, `${name}-sash`, line([top, front + 0.9], [claspAt, claspTurn]), 0.12, over + 0.09, 0.025, Vector3.Zero(), robeHip), fireOrange, 5);
+    part(coatPanel(scene, `${name}-sash-down`, [claspTurn - 0.07, claspTurn + 0.07], () => [robeFrom, claspAt], over + 0.09), fireOrange, 5);
+    const clasp = part(CreateCylinder(`${name}-clasp`, { height: 0.03, diameter: 0.18, tessellation: 16 }, scene), gold, 6);
     clasp.rotation.set(Math.PI / 2, Math.PI / 2 - claspTurn, 0);
     clasp.position.copyFrom(onBody(Math.max(claspAt, robeHip), claspTurn, over + 0.14));
     clasp.position.y = claspAt;
-    const fire = flameOf(part, scene, `${name}-clasp-fire`, 0.1, 0.09, 0.01);
+    const fire = flameOf(part, scene, `${name}-clasp-fire`, 0.1, 0.09, 0.01, undefined, 7);
     fire.position.copyFrom(onBody(Math.max(claspAt, robeHip), claspTurn, over + 0.17));
     fire.position.y = claspAt - 0.05;
     fire.rotation.y = Math.PI / 2 - claspTurn;
@@ -462,8 +467,8 @@ const sleeves: Partial<Record<(typeof bodyIds)[number], Maker>> = {
   // A maroon sleeve round the top of the leg, out from under the coat's hem, with a cream cuff: cloth, never a colour a
   // cat's fur could be.
   "fire-robe": (part, scene, name) => {
-    part(CreateBox(`${name}-sleeve`, { width: 0.43, height: 0.13, depth: 0.43 }, scene), coatMaroon).position.set(0, -0.065, 0);
-    part(CreateBox(`${name}-cuff`, { width: 0.44, height: 0.035, depth: 0.44 }, scene), cream).position.set(0, -0.13, 0);
+    part(CreateBox(`${name}-sleeve`, { width: 0.43, height: 0.13, depth: 0.43 }, scene), coatMaroon, 0).position.set(0, -0.065, 0);
+    part(CreateBox(`${name}-cuff`, { width: 0.44, height: 0.035, depth: 0.44 }, scene), cream, 1).position.set(0, -0.13, 0);
   },
 };
 
@@ -510,22 +515,22 @@ const faces: Record<(typeof faceIds)[number], Maker> = {
   // and muzzle, with an opening for the eyes; a band of yellow-and-orange flames across the brow, and maroon ties trailing
   // from a knot at the back.
   "fire-mask": (part, scene, name) => {
-    part(clothOver(scene, `${name}-cloth`, hoodEdges, hoodClear, 0.03, faceAt), hoodRed);
-    part(clothOver(scene, `${name}-cloth-face`, veilEdges, hoodClear, 0.03, faceAt, [front - 0.95, front + 0.95]), hoodRed);
+    part(clothOver(scene, `${name}-cloth`, hoodEdges, hoodClear, 0.03, faceAt), hoodRed, 0);
+    part(clothOver(scene, `${name}-cloth-face`, veilEdges, hoodClear, 0.03, faceAt, [front - 0.95, front + 0.95]), hoodRed, 0);
     const brow = hoodClear + 0.03 + 0.035;
-    part(clothOver(scene, `${name}-brow`, () => [eyesTo, eyesTo + 0.05], brow, 0.02, faceAt, [front - 1.05, front + 1.05]), fireOrange);
+    part(clothOver(scene, `${name}-brow`, () => [eyesTo, eyesTo + 0.05], brow, 0.02, faceAt, [front - 1.05, front + 1.05]), fireOrange, 1);
     for (let i = 0; i < 9; i++) {
       const turn = front + (i - 4) * 0.24;
       flameAgainst(part, scene, `${name}-flame-${i}`, {
         height: eyesTo + 0.02, turn, out: brow + 0.03, tall: i % 2 === 0 ? 0.24 : 0.18, wide: 0.24, curl: (i % 2 === 0 ? 1 : -1) * 0.03,
-        tones: [flameYellow, fireOrange, flameLight], shift: faceAt,
+        tones: [flameYellow, fireOrange, flameLight], shift: faceAt, layer: 2 + (i % 2),
       });
     }
     const back = offBody(1.0, -front, hoodClear + 0.06, faceAt);
-    part(CreateBox(`${name}-knot`, { width: 0.16, height: 0.13, depth: 0.1 }, scene), slipperMaroon).position.copyFrom(back);
+    part(CreateBox(`${name}-knot`, { width: 0.16, height: 0.13, depth: 0.1 }, scene), slipperMaroon, 1).position.copyFrom(back);
     // The ties trail out behind, to one side.
     for (const [k, lean] of [[0, 0.5], [1, 0.9]] as const) {
-      const tie = part(CreateBox(`${name}-tie-${k}`, { width: 0.08, height: 0.45, depth: 0.03 }, scene), slipperMaroon);
+      const tie = part(CreateBox(`${name}-tie-${k}`, { width: 0.08, height: 0.45, depth: 0.03 }, scene), slipperMaroon, 2);
       tie.position.set(back.x + 0.12 + k * 0.05, back.y - 0.08 - k * 0.08, back.z - 0.08);
       tie.rotation.set(-0.5, 0.3, lean);
     }
@@ -548,22 +553,22 @@ function frameEdges(turn: number): readonly [number, number] {
 }
 
 /** The helmet's gold frame of flames round the face, on a hat's root (see hatAt). */
-function helmetFrame(part: (mesh: Mesh, colour: string) => Mesh, scene: Scene, name: string): void {
-  part(clothOver(scene, `${name}-frame`, frameEdges, frameClear, 0.03, hatAt, [front - frameSides, front + frameSides]), gold);
+function helmetFrame(part: Part, scene: Scene, name: string): void {
+  part(clothOver(scene, `${name}-frame`, frameEdges, frameClear, 0.03, hatAt, [front - frameSides, front + frameSides]), gold, 1);
   const out = frameClear + 0.03 + 0.03;
   const inner = frameSides - 0.2;
   // A darker line along the frame's inner edge: under the brow bar, and down the inside of each side bar.
-  part(clothOver(scene, `${name}-frame-line`, () => [eyesTo + 0.055, eyesTo + 0.08], out - 0.03, 0.015, hatAt, [front - inner, front + inner]), frameLine);
+  part(clothOver(scene, `${name}-frame-line`, () => [eyesTo + 0.055, eyesTo + 0.08], out - 0.03, 0.015, hatAt, [front - inner, front + inner]), frameLine, 2);
   for (const side of [-1, 1]) {
     const span: readonly [number, number] = side > 0 ? [front + inner, front + inner + 0.03] : [front - inner - 0.03, front - inner];
-    part(clothOver(scene, `${name}-frame-line-${side}`, () => [frameLow + 0.04, eyesTo + 0.08], out - 0.03, 0.015, hatAt, span), frameLine);
+    part(clothOver(scene, `${name}-frame-line-${side}`, () => [frameLow + 0.04, eyesTo + 0.08], out - 0.03, 0.015, hatAt, span), frameLine, 2);
   }
   const tones: readonly [string, string, string] = [gold, fireOrange, flameYellow];
   // Flames up from the brow bar.
   for (let i = 0; i < 7; i++) {
     const turn = front + (i - 3) * 0.24;
     flameAgainst(part, scene, `${name}-frame-flame-${i}`, {
-      height: eyesTo + 0.11, turn, out, tall: i % 2 === 0 ? 0.28 : 0.2, wide: 0.24, curl: (i % 2 === 0 ? 1 : -1) * 0.03, tones, shift: hatAt,
+      height: eyesTo + 0.11, turn, out, tall: i % 2 === 0 ? 0.28 : 0.2, wide: 0.24, curl: (i % 2 === 0 ? 1 : -1) * 0.03, tones, shift: hatAt, layer: 3 + (i % 2),
     });
   }
   // The side bars' outer edges are flames, licking outward and up all the way down, and each ends in a point.
@@ -571,12 +576,12 @@ function helmetFrame(part: (mesh: Mesh, colour: string) => Mesh, scene: Scene, n
     for (let k = 0; k < 6; k++) {
       flameAgainst(part, scene, `${name}-frame-side-${side}-${k}`, {
         height: frameLow + 0.02 + k * 0.085, turn: front + side * (frameSides - 0.02), out, tall: 0.25 - k * 0.015, wide: 0.21, curl: 0.03,
-        tones, shift: hatAt, lean: side * 1.05,
+        tones, shift: hatAt, lean: side * 1.05, layer: 3 + (k % 2),
       });
     }
     flameAgainst(part, scene, `${name}-frame-point-${side}`, {
       height: frameLow + 0.04, turn: front + side * (frameSides - 0.07), out, tall: 0.16, wide: 0.12, curl: 0.02, tones, shift: hatAt,
-      lean: Math.PI - side * 0.2,
+      lean: Math.PI - side * 0.2, layer: 5,
     });
   }
 }
@@ -630,10 +635,13 @@ export function makeWearable(
   // Made at the origin, unparented, so its parts merge in its own space; then hung on <parent>.
   const root = new TransformNode(name, scene);
   const parts: Mesh[] = [];
-  const part = (mesh: Mesh, colour: string): Mesh => {
+  const layers = new Map<Mesh, number>();
+  const part: Part = (mesh, colour, layer) => {
     paint(mesh, colour);
     mesh.parent = root;
     mesh.renderOutline = true;
+    // By default each part is drawn on its own, after every part before it.
+    layers.set(mesh, layer ?? 1000 + parts.length);
     parts.push(mesh);
     return mesh;
   };
@@ -644,7 +652,9 @@ export function makeWearable(
     mesh.setParent(root);
   }
   for (const [kind, outlined] of [["outlined", true], ["flat", false]] as const) {
-    const merged = mergeParts(parts.filter((mesh) => mesh.renderOutline === outlined), `${name}-${kind}`);
+    // Parts with no outline have nothing to be drawn over, so they are all drawn at once.
+    const layerOf = (mesh: Mesh): number => (outlined ? layers.get(mesh) ?? 0 : 0);
+    const merged = mergeParts(parts.filter((mesh) => mesh.renderOutline === outlined), `${name}-${kind}`, layerOf);
     if (!merged) continue;
     merged.parent = root;
     merged.material = sharedPaint(scene);
@@ -669,24 +679,36 @@ function paint(mesh: Mesh, colour: string): void {
 }
 
 /**
- * The parts of something worn, merged into one mesh named <name> (none for no parts), its parts' names and where each
- * one's vertices are in it kept in its metadata (`parts`): what the fit tests measure.
+ * The parts of something worn, merged into one mesh named <name> (none for no parts), its parts' names, where each
+ * one's vertices are in it and the layer it is drawn in kept in its metadata (`parts`): what the fit tests measure.
+ *
+ * A mesh's outline is drawn before the mesh, and not into the depth buffer, so anything of the same mesh drawn after
+ * it covers it: a clasp's ring would vanish under the sash behind it. So the parts are drawn in layers (<layerOf>; each
+ * layer a submesh, outlined and drawn in turn, in order): what lies on something else is in a later layer, so its
+ * outline lies over what is behind it, as when each part was a mesh of its own.
  */
-function mergeParts(meshes: Mesh[], name: string): Mesh | undefined {
+function mergeParts(meshes: Mesh[], name: string, layerOf: (mesh: Mesh) => number): Mesh | undefined {
   if (meshes.length === 0) return undefined;
-  const parts: { name: string; start: number; count: number }[] = [];
+  const keys = [...new Set(meshes.map(layerOf))].sort((a, b) => a - b);
+  const layers = keys.map((key) => meshes.filter((mesh) => layerOf(mesh) === key));
+  const parts: { name: string; start: number; count: number; layer: number }[] = [];
   let start = 0;
-  for (const mesh of meshes) {
-    const count = mesh.getTotalVertices();
-    parts.push({ name: mesh.name, start, count });
-    start += count;
-  }
-  const merged = Mesh.MergeMeshes(meshes, true, true);
+  layers.forEach((layer, index) => {
+    for (const mesh of layer) {
+      const count = mesh.getTotalVertices();
+      parts.push({ name: mesh.name, start, count, layer: index });
+      start += count;
+    }
+  });
+  const merged = layers.length === 1
+    ? Mesh.MergeMeshes(layers[0] ?? [], true, true)
+    : Mesh.MergeMeshes(layers.map((layer) => Mesh.MergeMeshes(layer, true, true)).filter((mesh): mesh is Mesh => mesh !== null), true, true, undefined, true);
   if (!merged) return undefined;
   merged.name = name;
   merged.metadata = { parts };
   return merged;
 }
+
 
 // The one material everything worn in a scene is drawn with: the vertices' own colours, unlit.
 const paints = new WeakMap<Scene, StandardMaterial>();
