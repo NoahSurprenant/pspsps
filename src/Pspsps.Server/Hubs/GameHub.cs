@@ -865,7 +865,7 @@ public sealed partial class GameHub(
         // A win over him whose gem couldn't be saved then is saved now.
         if (record.SuitComplete && !record.HasFireGem)
         {
-            var game = await grains.GetGrain<IFireStonesGrain>(FireStonesGrain.SenseiKeyOf(PlayerId)).Look(PlayerId);
+            var game = await grains.GetGrain<IFireStonesGrain>(FireStonesGrain.SenseiKeyOf(PlayerId, Context.ConnectionId)).Look(PlayerId);
             record = await EarnFireGemIfWon(game.View, record);
         }
 
@@ -888,7 +888,7 @@ public sealed partial class GameHub(
         }
 
         var record = await players.FireRecordAsync(PlayerId, Context.ConnectionAborted);
-        var grainKey = FireStonesGrain.SenseiKeyOf(PlayerId);
+        var grainKey = FireStonesGrain.SenseiKeyOf(PlayerId, Context.ConnectionId);
         // A table this tab sat at is left first.
         if (Context.Items.TryGetValue(FireItem, out var value) && value is AtFire before && before.GrainKey != grainKey)
         {
@@ -1003,9 +1003,10 @@ public sealed partial class GameHub(
         }
 
         var record = await players.FireRecordAsync(PlayerId, CancellationToken.None);
+        string? notice = null;
         if (at.Sensei)
         {
-            record = await EarnFireGemIfWon(answer.View, record);
+            (record, notice) = await TryEarnFireGem(answer.View, record);
         }
         else if (answer.WonBy is { } placed)
         {
@@ -1022,7 +1023,23 @@ public sealed partial class GameHub(
             await Clients.OthersInGroup(at.RoomKey).FireTableChanged(at.Table);
         }
 
-        return new FireScreen(answer.View, record.Wins, record.IsNinja, FireSuitView.Of(record.SuitPoints), record.HasFireGem, at.Sensei);
+        return new FireScreen(answer.View, record.Wins, record.IsNinja, FireSuitView.Of(record.SuitPoints), record.HasFireGem, at.Sensei, notice);
+    }
+
+    /// <summary>What a player whose fire gem couldn't be saved is told: opening the Sensei's menu tries again.</summary>
+    private const string GemNotSaved = "You beat the Sensei, but the fire gem couldn't be saved just now. Talk to him again for it.";
+
+    // As EarnFireGemIfWon, but a gem that can't be saved is said (a notice beside the game, which shows as it ended), not thrown.
+    private async Task<(FireRecord Record, string? Notice)> TryEarnFireGem(FireView view, FireRecord record)
+    {
+        try
+        {
+            return (await EarnFireGemIfWon(view, record), null);
+        }
+        catch (HubException)
+        {
+            return (record, GemNotSaved);
+        }
     }
 
     // Whenever the player's game against the Sensei shows him beaten (on every look, not only the call that ended it, so a
@@ -1042,7 +1059,7 @@ public sealed partial class GameHub(
         catch (Exception e)
         {
             LogFireGemNotSaved(logger, e, PlayerId);
-            throw new HubException("You beat the Sensei, but the fire gem couldn't be saved just now. Talk to him again for it.");
+            throw new HubException(GemNotSaved);
         }
 
         return await players.FireRecordAsync(PlayerId, CancellationToken.None);

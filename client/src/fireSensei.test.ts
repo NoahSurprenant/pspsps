@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computerOutfit } from "./dojoScene";
-import { fireSenseiId, hasFireGem, ninjaLine, senseiOutfit, senseiSeat, senseiWords } from "./fireSensei";
-import type { FireSenseiScreen, FireSuitView } from "./types";
+import { fireSenseiId, hasFireGem, nearestTable, ninjaLine, pointAt, sayingNotice, senseiOutfit, senseiSeat, senseiWords } from "./fireSensei";
+import type { FireSenseiScreen, FireSuitView, PropView } from "./types";
 
 const pieces = ["fire-sandals", "fire-robe", "fire-mask", "fire-helmet"];
 const suit = (earned: number): FireSuitView => ({
@@ -51,5 +51,42 @@ describe("the fire dojo's Sensei", () => {
     expect(hasFireGem("")).toBe(false);
     expect(ninjaLine("fire")).toContain("Fire Ninja");
     expect(ninjaLine(undefined)).toBeUndefined();
+  });
+});
+
+describe("pointing to the tables, and what the game says beside it", () => {
+  const table = (x: number, z: number) => ({ kind: "fire-stones-board-2", x, z, radius: 2, facing: 0 });
+
+  it("rings the table nearest the cat, without changing the room's list", () => {
+    const tables = [table(-6, 0), table(4, 0), table(0, 0)];
+    expect(nearestTable(tables, { x: 3, z: 1 })).toBe(tables[1]);
+    expect(nearestTable(tables, undefined)).toBe(tables[0]);
+    expect(nearestTable([], { x: 0, z: 0 })).toBeUndefined();
+    expect(tables.map((t) => t.x)).toEqual([-6, 4, 0]);
+  });
+
+  it("takes its ring off after the moment, but never a ring put on something else since", () => {
+    const view = { ringed: undefined as PropView | undefined, ring(prop: PropView | undefined) { view.ringed = prop; } };
+    const later: (() => void)[] = [];
+    const first = table(1, 1);
+    const picked = table(2, 2);
+
+    pointAt(view, first, (clear) => later.push(clear));
+    expect(view.ringed).toBe(first);
+    later[0]?.();
+    expect(view.ringed).toBeUndefined();
+
+    pointAt(view, first, (clear) => later.push(clear));
+    view.ring(picked);
+    later[1]?.();
+    expect(view.ringed).toBe(picked);
+  });
+
+  it("says a screen's notice, once a screen has one, and passes the screen on", async () => {
+    const said: string[] = [];
+    const screen = await sayingNotice(Promise.resolve({ notice: "You beat the Sensei, but…" }), (notice) => said.push(notice));
+    await sayingNotice(Promise.resolve({ notice: null }), (notice) => said.push(notice));
+    expect(screen.notice).toBe("You beat the Sensei, but…");
+    expect(said).toEqual(["You beat the Sensei, but…"]);
   });
 });

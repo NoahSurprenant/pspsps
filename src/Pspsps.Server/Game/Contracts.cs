@@ -572,9 +572,11 @@ public sealed record FireAnswer(
 
 /// <summary>
 /// The fire dojo's table as the browser draws it: the game, the player's wins there, how far they are toward the fire
-/// suit, whether they have the fire gem, and whether the game is theirs against the Sensei.
+/// suit, whether they have the fire gem, and whether the game is theirs against the Sensei; and something to tell the player
+/// beside the game (the fire gem won but not saved), if anything.
 /// </summary>
-public sealed record FireScreen(FireView View, int Wins, bool IsNinja, FireSuitView? Suit = null, bool HasFireGem = false, bool Sensei = false);
+public sealed record FireScreen(
+    FireView View, int Wins, bool IsNinja, FireSuitView? Suit = null, bool HasFireGem = false, bool Sensei = false, string? Notice = null);
 
 /// <summary>
 /// The fire dojo's Sensei's menu: whether he gave the cat its amulet just now (the first time it came), whether it owns the

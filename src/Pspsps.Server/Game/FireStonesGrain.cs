@@ -9,8 +9,19 @@ internal sealed class FireStonesGrain([FromKeyedServices(TimeProviderNames.Grain
     /// <summary>The Sensei's ID at the table: no cat has it.</summary>
     internal static readonly Guid Sensei = new("00000000-0000-0000-0000-00000000f002");
 
-    /// <summary>The key of a player's own game against the Sensei, beside the tables' "{room}#fire{n}".</summary>
-    internal static string SenseiKeyOf(Guid playerId) => $"fire-sensei:{playerId}";
+    /// <summary>
+    /// The key of a player's own game against the Sensei, from one tab (<paramref name="session"/>, its connection), beside
+    /// the tables' "{room}#fire{n}": another tab of the player's, closing or sitting elsewhere, never ends it.
+    /// </summary>
+    internal static string SenseiKeyOf(Guid playerId, string session) => $"fire-sensei:{playerId}/{session}";
+
+    /// <summary>Which of its room's tables the game keyed <paramref name="key"/> is: the n of "{room}#fire{n}", or -1 for a game against the Sensei.</summary>
+    internal static int TableOf(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        var at = key.LastIndexOf("#fire", StringComparison.Ordinal);
+        return at >= 0 ? int.Parse(key[(at + 5)..], CultureInfo.InvariantCulture) : -1;
+    }
 
     /// <summary>A game left alone this long past its clock is cleared for a newcomer to sit.</summary>
     internal static TimeSpan Abandoned { get; } = TimeSpan.FromMinutes(1);
@@ -86,10 +97,7 @@ internal sealed class FireStonesGrain([FromKeyedServices(TimeProviderNames.Grain
         // Against the Sensei, only a win over him, however quick, and nobody second.
         Guid? won = null;
         IReadOnlyList<Guid> seconds = [];
-        var key = this.GetPrimaryKeyString();
-        var table = key.LastIndexOf("#fire", StringComparison.Ordinal) is var at and >= 0
-            ? int.Parse(key[(at + 5)..], CultureInfo.InvariantCulture)
-            : -1;
+        var table = TableOf(this.GetPrimaryKeyString());
         if (_game is { State: FireStonesState.Over } over && !_counted)
         {
             _counted = true;

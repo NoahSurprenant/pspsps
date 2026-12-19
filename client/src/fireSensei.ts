@@ -1,7 +1,7 @@
 // The fire dojo's Sensei: where he sits (on the green cushion of his dais, under its torii), how he looks, what his menu
 // says, and the fire gem on a player's card. No Babylon here: scene.ts draws him, ui.ts shows the menu.
 import type { Outfit } from "./outfit";
-import type { FireSenseiScreen, FireSuitView } from "./types";
+import type { FireSenseiScreen, FireSuitView, PropView } from "./types";
 
 /** The prop he sits on (PropKinds.FireSenseiDais): a tap on it, or on him, opens his menu. */
 export const senseiDais = "fire-sensei-dais";
@@ -77,6 +77,37 @@ function challengeLine(screen: FireSenseiScreen): string {
   if (screen.hasFireGem) return "Play him again";
   if (screen.suitComplete) return "Beat him for the fire gem";
   return `He can't be beaten until you own the whole fire suit (${piecesOf(screen.suit)})`;
+}
+
+/** Something that rings a prop of the room (RoomScene.ring), and says which it rings now. */
+export interface Ringer {
+  ring(prop: PropView | undefined): void;
+  readonly ringed: PropView | undefined;
+}
+
+/** Of <tables>, the nearest to <at> (the first when it isn't known). */
+export function nearestTable(tables: readonly PropView[], at: { x: number; z: number } | undefined): PropView | undefined {
+  if (!at) return tables[0];
+  const away = (prop: PropView) => Math.hypot(prop.x - at.x, prop.z - at.z);
+  return [...tables].sort((a, b) => away(a) - away(b))[0];
+}
+
+/**
+ * Rings <prop> for a moment (<later> runs the clearing when the moment is over), then takes the ring off: only if it is
+ * still this one, never a ring put on something else since.
+ */
+export function pointAt(view: Ringer, prop: PropView | undefined, later: (clear: () => void) => void): void {
+  view.ring(prop);
+  later(() => {
+    if (prop && view.ringed === prop) view.ring(undefined);
+  });
+}
+
+/** Has <say> tell what a screen of the game says beside it (its notice), and passes the screen on. */
+export async function sayingNotice<T extends { notice?: string | null }>(asked: Promise<T>, say: (notice: string) => void): Promise<T> {
+  const screen = await asked;
+  if (screen.notice) say(screen.notice);
+  return screen;
 }
 
 /** What is said for a few seconds after the game that wins the fire gem. */

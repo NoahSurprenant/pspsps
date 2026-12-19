@@ -12,7 +12,7 @@ import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
 import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, playPiano, snowTableOf, waterTableOf } from "./roomActivities";
-import { fireSenseiId, playOthersLine, senseiDais, senseiOutfit } from "./fireSensei";
+import { fireSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
 import { TrackAnnouncements, trackChoices } from "./djTracks";
 import { Room } from "./room";
 import { roomGestures } from "./roomGestures";
@@ -910,14 +910,8 @@ function openFireSensei(view: RoomScene): void {
         overlay.closeDialog();
         overlay.toast(playOthersLine);
         const props = room?.snapshot.props ?? [];
-        const at = me ? view.positionOf(me.id) : undefined;
         const tables = props.filter((prop) => fireTableOf(prop, props) !== undefined);
-        const nearest = at && tables.toSorted((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0];
-        view.ring(nearest ?? tables[0]);
-        const pointedIn = room;
-        setTimeout(() => {
-          if (room === pointedIn) view.ring(undefined);
-        }, pointedFor);
+        pointAt(view, nearestTable(tables, me ? view.positionOf(me.id) : undefined), (clear) => setTimeout(clear, pointedFor));
       },
     });
   }).catch((error: unknown) => overlay.toast(messageOf(error)));
@@ -932,15 +926,17 @@ function playFire(table: number, view: RoomScene): void {
   const outfitOf = (id: string): Outfit => {
     return id === fireSenseiId ? senseiOutfit : outfitOfDrawn(view.wearingOf(id), "Orange");
   };
+  // What the server says beside the game (a fire gem won but not saved yet) is a toast, over the game as it ended.
+  const told = <T extends { notice?: string | null }>(asked: Promise<T>) => sayingNotice(asked, (notice) => overlay.toast(notice));
   void import("./fireDialog").then(({ firePanel }) => {
     fire = firePanel(table, {
-      sit: () => (table < 0 ? connection.challengeFireSensei() : connection.sitAtFire(table)),
-      look: () => connection.lookAtFire(),
-      move: (stone) => connection.moveOnFire(stone),
-      pickStone: (stone) => connection.pickFireStone(stone),
-      chooseElement: (element) => connection.chooseFireElement(element),
-      chooseOpponent: (seat) => connection.chooseFireOpponent(seat),
-      play: (card) => connection.playFireCard(card),
+      sit: () => told(table < 0 ? connection.challengeFireSensei() : connection.sitAtFire(table)),
+      look: () => told(connection.lookAtFire()),
+      move: (stone) => told(connection.moveOnFire(stone)),
+      pickStone: (stone) => told(connection.pickFireStone(stone)),
+      chooseElement: (element) => told(connection.chooseFireElement(element)),
+      chooseOpponent: (seat) => told(connection.chooseFireOpponent(seat)),
+      play: (card) => told(connection.playFireCard(card)),
       leave: () => connection.leaveFire(),
     }, async (canvas) => {
       const [{ fireView }, { catModelFor }] = await Promise.all([import("./fireScene"), import("./scene")]);

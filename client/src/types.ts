@@ -639,6 +639,8 @@ export interface FireScreen {
   hasFireGem?: boolean;
   /** Whether the game is the player's own against the Sensei. */
   sensei?: boolean;
+  /** Something to tell the player beside the game (the fire gem won, but not saved yet), if anything. */
+  notice?: string | null;
 }
 
 /**

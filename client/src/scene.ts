@@ -158,6 +158,7 @@ export class RoomScene {
   private props: PropView[] = [];
   private outlines: Outlines | undefined;
   private selection: Mesh | undefined;
+  private ringedProp: PropView | undefined;
   // The pitch's ball (or puck): drawn apart from the still decor, moved as the server says; and the room whose floor is ice.
   private ballMesh: Mesh | undefined;
   private ballKind = "";
@@ -987,9 +988,15 @@ export class RoomScene {
   }
 
   /** Rings the piece of furniture selected while decorating, on the floor round it; none, no ring. */
+  /** The prop ringed now (ring), if any. */
+  get ringed(): PropView | undefined {
+    return this.selection ? this.ringedProp : undefined;
+  }
+
   ring(prop: PropView | undefined): void {
     this.selection?.dispose(false, true);
     this.selection = undefined;
+    this.ringedProp = prop;
     if (!prop) {
       return;
     }

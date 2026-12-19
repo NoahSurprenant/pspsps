@@ -150,6 +150,66 @@ public sealed class FireSenseiTests
         });
     }
 
+    [Test]
+    public void Rigged_ACardPlayedForTheCatOutOfTime_StillLosesToHis()
+    {
+        var game = Against(rigged: true, new Random(21).Next);
+        game.PickStone(Ann, 0, Then);
+        game.Move(Ann, game.Choices[0], Then);
+        // On the all-elements stone, the element is chosen for her first.
+        if (game.Phase == FirePhase.Element)
+        {
+            game.Hurry(game.Deadline + FireStones.Grace);
+        }
+
+        var hurried = game.Hurry(game.Deadline + FireStones.Grace);
+
+        var plays = game.LastBattle!.Plays;
+        Assert.Multiple(() =>
+        {
+            Assert.That(hurried, Is.True);
+            Assert.That(plays.Single(p => p.Seat == 0), Has.Property(nameof(FirePlay.Late)).True.And.Property(nameof(FirePlay.Change)).EqualTo(-1));
+            Assert.That(plays.Single(p => p.Seat == 1).Change, Is.EqualTo(1), "he answers the card played for her, and wins");
+        });
+    }
+
+    [Test]
+    public void Fair_AndAtTheTables_A12IsDealt_AndHeNeverChangesACardInHisHand()
+    {
+        var random = new Random(31);
+        var chooser = new Random(32);
+        var dealt = new List<DuelCard>();
+        var swapped = 0;
+        for (var n = 0; n < 100; n++)
+        {
+            var game = Against(rigged: false, random.Next);
+            var sensei = game.Cat(Sensei)!;
+            var held = new HashSet<int>(sensei.Hand.Select(c => c.Id));
+            PlayOut(game, chooser, sensible: true, battle =>
+            {
+                var his = battle.Plays.Single(p => p.Seat == 1).Card;
+                swapped += held.Contains(his.Id) ? 0 : 1;
+                dealt.AddRange(battle.Plays.Select(p => p.Card));
+            }, after: () => held = [.. sensei.Hand.Select(c => c.Id)]);
+        }
+
+        // At a table of two cats (no computer), the hands dealt.
+        var tableValues = Enumerable.Range(0, 400).SelectMany(_ =>
+        {
+            var deal = new FireStones(2, random.Next);
+            deal.Join(Ann, "Ann", Then);
+            deal.Join(Sensei, "Bo", Then);
+            return deal.Cats.SelectMany(c => c.Hand).Select(c => c.Value);
+        }).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(swapped, Is.Zero, "every card he played was in his hand as dealt");
+            Assert.That(dealt.Select(c => c.Value), Does.Contain(12), "a 12 in a fair game against him");
+            Assert.That(tableValues, Does.Contain(12), "a 12 at the tables");
+        });
+    }
+
     // How often a cat beats the Sensei at Fire Stones when he plays fair (the cat owns the whole fire suit), over many
     // seeded games: a cat that plays sensibly (its highest card of the element, its highest in a duel, moves where its cards
     // count most), and one that plays any card it may and moves either way. A tie after the turns wins nobody.
@@ -261,7 +321,7 @@ public sealed class FireSenseiTests
     }
 
     // The cat plays the game out against the Sensei, who is waited for; <battled> sees each battle finished.
-    private static void PlayOut(FireStones game, Random chooser, bool sensible, Action<FireBattle> battled)
+    private static void PlayOut(FireStones game, Random chooser, bool sensible, Action<FireBattle> battled, Action? after = null)
     {
         var now = Then;
         var seen = 0;
@@ -282,6 +342,8 @@ public sealed class FireSenseiTests
                 seen = battle.Number;
                 battled(battle);
             }
+
+            after?.Invoke();
         }
 
         Assert.That(game.State, Is.EqualTo(FireStonesState.Over));
