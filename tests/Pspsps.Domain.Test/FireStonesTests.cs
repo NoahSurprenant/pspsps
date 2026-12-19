@@ -231,10 +231,13 @@ public sealed class FireStonesTests
     [Test]
     public void TheShuffle_FromAFixedSeed_IsAlwaysTheSame()
     {
+        var again = new Random(7);
+
         Assert.Multiple(() =>
         {
             Assert.That(FireStones.Shuffle(new Random(7).Next), Is.EqualTo(new[] { 2, 4, 1, 6, 5, 3 }));
-            Assert.That(FireStones.Shuffle(new Random(7).Next), Is.EqualTo(FireStones.Shuffle(new Random(7).Next)));
+            Assert.That(FireStones.Shuffle(again.Next), Is.EqualTo(new[] { 2, 4, 1, 6, 5, 3 }));
+            Assert.That(FireStones.Shuffle(again.Next), Is.EqualTo(new[] { 6, 2, 3, 4, 1, 5 }), "the next turn's, from the same seed");
         });
     }
 
