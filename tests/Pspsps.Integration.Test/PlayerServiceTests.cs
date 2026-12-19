@@ -369,6 +369,40 @@ public sealed class PlayerServiceTests
     }
 
     [Test]
+    public async Task TheSensei_GivesTheAmuletOnce_AndTheFireGemOnlyForTheWholeSuit_SavedForGood()
+    {
+        var players = Game.Get<IPlayerService>();
+        var shop = Game.Get<IShopService>();
+        var guest = await players.CreateGuestAsync(CancellationToken.None);
+
+        var (first, given) = await shop.ReceiveAmuletAsync(guest.Id, CancellationToken.None);
+        var (_, givenAgain) = await shop.ReceiveAmuletAsync(guest.Id, CancellationToken.None);
+        var refused = await Assert.ThrowsAsync<DomainException>(() => shop.EarnFireGemAsync(guest.Id, CancellationToken.None));
+        for (var game = 0; game < 80; game++)
+        {
+            await players.WinFireAsync(guest.Id, CancellationToken.None);
+        }
+
+        var (gemmed, earned) = await shop.EarnFireGemAsync(guest.Id, CancellationToken.None);
+        var (_, earnedAgain) = await shop.EarnFireGemAsync(guest.Id, CancellationToken.None);
+        await shop.WearAsync(guest.Id, ShopCatalog.AmuletId, CancellationToken.None);
+        var profile = await players.FindAsync(guest.Id, CancellationToken.None);
+        var record = await players.FireRecordAsync(guest.Id, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((given, givenAgain), Is.EqualTo((true, false)));
+            Assert.That(first.Owned, Does.Contain(ShopCatalog.AmuletId));
+            Assert.That(first.Gems, Is.Null, "an empty socket");
+            Assert.That(refused?.Message, Does.Contain("whole fire suit"));
+            Assert.That((earned, earnedAgain), Is.EqualTo((true, false)));
+            Assert.That(gemmed.Gems, Is.EqualTo(Player.FireGem));
+            Assert.That((profile?.Collar, profile?.Gems), Is.EqualTo((ShopCatalog.AmuletId, Player.FireGem)));
+            Assert.That(record, Is.EqualTo(new FireRecord(80, IsNinja: false, SuitPoints: 400, HasFireGem: true)), "no win counted for the Sensei");
+        });
+    }
+
+    [Test]
     public async Task WinWater_TwoRacesWonAtOnce_BothCount_ApartFromTheDuelsAndFireStones()
     {
         // Another tab's race ends just before this one's win is counted.

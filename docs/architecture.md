@@ -209,6 +209,22 @@ the end, the most energy; else the cats knocked out last, in one battle; never a
 rest by nothing, and what goes past a full bar goes on to the next piece (`FireSuitPoints`, one number on the player).
 A cat wears a piece in its own slot, beside the hat and collar: the feet (on each paw), the body and the face.
 
+The Sensei sits on the green cushion of his dais under the Ember Hall's torii (`fire-sensei-dais`; the browser draws him there,
+a grey cat in a straw hat, `client/src/fireSensei.ts`); a tap on him or the dais ("Talk to the Sensei") opens his menu
+(`OpenFireSensei`): how to play, the tables for games against other cats, and Challenge the Sensei. The first time a cat
+comes to him he gives it its amulet (`ShopCatalog.AmuletId`, a collar never sold, `Player.ReceiveAmulet`), with a socket
+for each element's gem. A challenge (`ChallengeFireSensei`) is a game of Fire Stones for the cat alone against him, on the
+same board and rules, played with the tables' calls (`IFireStonesGrain.SitWithSensei`, keyed `fire-sensei:{player}/{tab}`, each tab its
+own, so another tab never ends it; the room is told nothing). The Sensei is the computer (`FireCat.Computer`): he waits a moment before each choice so the browser
+shows the last (`FireStones.ComputerPicksAfter` and after), picks an inner stone at random, and otherwise plays by fixed rules
+(`FireSenseiBrain`): his snow cards low, his fire and water cards high, moves where the card he would play counts most,
+chooses that element, and in a duel plays an element he holds, chosen at random. Until the cat owns the whole fire suit he
+is rigged (`FireStones.Rigged`): he plays after the cat's card is in, a card that beats it (the cat's cards stop at 11, his
+go to 12), so he wins every battle. Beating him with the suit earns the fire gem, once (`Player.EarnFireGem`, `has_fire_gem`):
+it shows in the amulet (`Player.Gems`, carried with what the cat wears) and as "Fire Ninja" on its card. Nothing else: no
+coins, no win at Fire Stones, nothing toward the suit, and losing costs nothing. A gem that couldn't be saved is said beside
+the finished game (`FireScreen.Notice`), and saved when the cat next opens his menu.
+
 Cascade Run is at the Cascade Hall's three tables, for two, three and four cats ("Race Cascade Run for two"), only ninjas
 again: a race across a river of stepping stones, seven across, to the gong on the far bank. Only seven rows are in sight:
 10 s after the start and every 7 s after, the back row falls down the waterfall, a cat still on it is swept off and out, and

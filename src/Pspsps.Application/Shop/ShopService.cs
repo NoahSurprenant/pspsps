@@ -48,6 +48,21 @@ internal sealed class ShopService(IApplicationDbContext db, IRoomLibrary rooms, 
     public Task<Wardrobe> TakeOffAsync(Guid playerId, string itemId, CancellationToken cancellationToken) =>
         ChangeAsync(playerId, player => player.TakeOff(itemId), cancellationToken);
 
+    public async Task<(Wardrobe Wardrobe, bool Given)> ReceiveAmuletAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        // Decided again with the change, if it is: the last time is the one saved.
+        var given = false;
+        var wardrobe = await ChangeAsync(playerId, player => { given = player.ReceiveAmulet(time.GetUtcNow()); }, cancellationToken);
+        return (wardrobe, given);
+    }
+
+    public async Task<(Wardrobe Wardrobe, bool Earned)> EarnFireGemAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        var earned = false;
+        var wardrobe = await ChangeAsync(playerId, player => { earned = player.EarnFireGem(time.GetUtcNow()); }, cancellationToken);
+        return (wardrobe, earned);
+    }
+
     // Reads the player, applies the change, saves. Coins are a concurrency token: when they changed between the read and
     // the save (a catch, a purchase in another tab), the save is refused and the change decided again on the player as
     // they are now, so a purchase never spends coins that are gone, nor saves over coins just earned. The same item

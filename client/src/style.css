@@ -2406,6 +2406,33 @@ button.danger {
   margin: 0.2rem 0 0;
 }
 
+/* The fire dojo's Sensei's menu: his words, how to play (folded), the tables and his challenge, and whether he can be beaten. */
+.fire-sensei .sensei-says {
+  font-style: italic;
+}
+
+.fire-sensei .sensei-rules summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.fire-sensei .sensei-rules p {
+  max-width: 26rem;
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+}
+
+.fire-sensei .sensei-note {
+  margin: 0.3rem 0 0;
+  font-size: 0.85rem;
+}
+
+/* A cat card's rank from its amulet's gems: a Fire Ninja. */
+.ninja-rank {
+  font-weight: 700;
+  color: #a8321f;
+}
+
 /* Cascade Run: the stream of cards floating past along the bottom, and the pad of the eight stones round the cat beside it. */
 .cascade-hands {
   display: flex;

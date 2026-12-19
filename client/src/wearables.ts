@@ -19,8 +19,8 @@ import type { Scene } from "@babylonjs/core/scene";
  * earned): each is drawn by its maker below.
  */
 export const hatIds = ["party-hat", "bow", "beanie", "top-hat", "crown", "fire-helmet"] as const;
-/** The collars there are. */
-export const collarIds = ["red-collar", "blue-collar", "green-collar", "bell-collar"] as const;
+/** The collars there are: the shop's, and the amulet the fire dojo's Sensei gives (drawn with its gems: amuletOf). */
+export const collarIds = ["red-collar", "blue-collar", "green-collar", "bell-collar", "amulet"] as const;
 /** What there is for the feet (one drawn on each paw), the body and the face: the fire suit's pieces. */
 export const feetIds = ["fire-sandals"] as const;
 export const bodyIds = ["fire-robe"] as const;
@@ -183,7 +183,74 @@ function collar(colour: string, bell: boolean): Maker {
   };
 }
 
-const collars: Record<(typeof collarIds)[number], Maker> = {
+/** The elements whose gems the amulet holds, in their sockets' order: fire at the top, water and snow below it. */
+export const gemElements = ["fire", "water", "snow"] as const;
+
+// Each gem's colour, and where its socket is on the amulet's face (from its middle: across, up).
+const gems: Record<(typeof gemElements)[number], { colour: string; at: readonly [number, number] }> = {
+  fire: { colour: "#ff3b2a", at: [0, 0.065] },
+  water: { colour: "#3a8ee6", at: [-0.062, -0.04] },
+  snow: { colour: "#e6f6ff", at: [0.062, -0.04] },
+};
+
+// The amulet: a dark cord round the neck, and a round gold medallion hanging from it on the chest, below the mouth.
+const amuletCord = "#4a2c22";
+const amuletGold = "#e3a93a";
+const amuletFace = "#b9792a";
+const socketDark = "#3a2f3a";
+const medallion = { down: -0.22, out: 0.1, size: 0.34, lean: 0.3 };
+
+/**
+ * The amulet, with the gems of <held> (element names) in their sockets and the others' sockets empty: a cord round the
+ * neck (the collar's band, thinner), a gold bail, and a round gold medallion hanging on the chest under the mouth, its face
+ * a darker gold with three sockets, fire at the top.
+ */
+function amulet(held: readonly string[]): Maker {
+  return (part, scene, name) => {
+    part(bandRound(scene, `${name}-band`, 0, -0.63, 0.365, 0.04), amuletCord, 0);
+    const bail = part(CreateBox(`${name}-bail`, { width: 0.06, height: 0.1, depth: 0.05 }, scene), amuletGold, 1);
+    bail.position.set(0, -0.06, medallion.out + 0.03);
+    // A disc standing up, its face forward, leaning back towards the chest at the bottom as it hangs.
+    const hung = (mesh: Mesh, forward: number) => {
+      mesh.rotation.x = Math.PI / 2 - medallion.lean;
+      mesh.position.set(0, medallion.down, medallion.out + forward);
+      return mesh;
+    };
+    hung(part(CreateCylinder(`${name}-medallion`, { height: 0.04, diameter: medallion.size, tessellation: 18 }, scene), amuletGold, 2), 0);
+    // Its face, the sockets and the gems are too small for the outline, which would ink them over: drawn without it. The
+    // medallion's outline is drawn pulled towards the camera, so what lies on its face stands well out from it: a raised
+    // face, the sockets on it and the gems in them.
+    hung(part(CreateCylinder(`${name}-face`, { height: 0.05, diameter: medallion.size * 0.78, tessellation: 18 }, scene), amuletFace, 3), 0.045).renderOutline = false;
+    // The sockets and gems on its face: points on the leaning disc, its up tipped back by the lean.
+    const onFace = (across: number, up: number, forward: number) =>
+      new Vector3(across, medallion.down + up * Math.cos(medallion.lean), medallion.out + forward - up * Math.sin(medallion.lean));
+    for (const element of gemElements) {
+      const { colour, at } = gems[element];
+      const socket = part(CreateCylinder(`${name}-socket-${element}`, { height: 0.012, diameter: 0.095, tessellation: 12 }, scene), socketDark, 4);
+      socket.renderOutline = false;
+      socket.rotation.x = Math.PI / 2 - medallion.lean;
+      socket.position.copyFrom(onFace(at[0], at[1], 0.08));
+      if (!held.includes(element)) continue;
+      const gem = part(CreateSphere(`${name}-gem-${element}`, { diameter: 0.11, segments: 2 }, scene), colour, 5);
+      gem.renderOutline = false;
+      gem.scaling.z = 0.6;
+      gem.rotation.x = -medallion.lean;
+      gem.position.copyFrom(onFace(at[0], at[1], 0.095));
+    }
+  };
+}
+
+/**
+ * The maker of the collar drawn as <id>: the shop's, or the amulet, "amulet" or "amulet:<gems>" (outfit.ts, collarDrawn:
+ * the gems it holds, by element, "fire" or "fire,water"); undefined for any other.
+ */
+function collarOf(id: string): Maker | undefined {
+  const [kind, held] = id.split(":");
+  if (kind === "amulet") return amulet((held ?? "").split(",").filter(Boolean));
+  return held === undefined && Object.hasOwn(collars, id) ? collars[id as keyof typeof collars] : undefined;
+}
+
+const collars: Record<Exclude<(typeof collarIds)[number], "amulet">, Maker> = {
   "red-collar": collar("#d64545", false),
   "blue-collar": collar("#3f7fd6", false),
   "green-collar": collar("#4caf62", false),
@@ -628,7 +695,7 @@ export function makeWearable(
 ): TransformNode | undefined {
   const maker = piece === "sleeve"
     ? sleeveOf(id)
-    : [hats, collars, feet, bodies, faces, costumes].map((makers) => (makers as Record<string, Maker>)[id]).find((made) => made !== undefined);
+    : collarOf(id) ?? [hats, feet, bodies, faces, costumes].map((makers) => (makers as Record<string, Maker>)[id]).find((made) => made !== undefined);
   if (!maker) {
     return undefined;
   }

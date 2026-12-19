@@ -385,6 +385,10 @@ namespace Pspsps.Infrastructure.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("fur_color");
 
+                    b.Property<bool>("HasFireGem")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_fire_gem");
+
                     b.Property<string>("Hat")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")

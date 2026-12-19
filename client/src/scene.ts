@@ -33,6 +33,7 @@ import { outfitOf as outfitFrom } from "./outfit";
 import { cave, doorTitle, hasDoorway, inBuilding, openLandscape, pathEdge, sealedTo } from "./doors";
 import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
+import { senseiDais, senseiOutfit, senseiSeat } from "./fireSensei";
 import { rampMesh, rampParts, slabs, type Slab } from "./terraces";
 import { lazily } from "./lazy";
 import { appLog } from "./telemetry";
@@ -157,6 +158,7 @@ export class RoomScene {
   private props: PropView[] = [];
   private outlines: Outlines | undefined;
   private selection: Mesh | undefined;
+  private ringedProp: PropView | undefined;
   // The pitch's ball (or puck): drawn apart from the still decor, moved as the server says; and the room whose floor is ice.
   private ballMesh: Mesh | undefined;
   private ballKind = "";
@@ -492,6 +494,7 @@ export class RoomScene {
     this.ball = undefined;
     this.score = room.ball ?? undefined;
     this.drawDecor(true);
+    this.seatSensei();
     this.growBack();
     if (room.ball) {
       this.moveBall(room.ball);
@@ -788,15 +791,7 @@ export class RoomScene {
     anchor.isVisible = false;
     anchor.isPickable = false;
 
-    const label = new TextBlock(`name-${cat.playerId}`, cat.displayName);
-    label.color = ink;
-    label.fontSize = 14;
-    label.fontWeight = "bold";
-    label.outlineColor = "white";
-    label.outlineWidth = 3;
-    this.gui?.addControl(label);
-    label.linkWithMesh(anchor);
-    label.linkOffsetY = -6;
+    this.nameAbove(`name-${cat.playerId}`, cat.displayName, anchor);
 
     const look = new CatLook(cat.pose);
     const shown: CatOnScreen = {
@@ -814,6 +809,57 @@ export class RoomScene {
           // That cat goes undrawn; its name and bubbles still show.
           console.error("A cat couldn't be drawn", error);
         }
+      }
+    });
+  }
+
+  /** A cat's name, written over <anchor>. */
+  private nameAbove(name: string, text: string, anchor: AbstractMesh): void {
+    const label = new TextBlock(name, text);
+    label.color = ink;
+    label.fontSize = 14;
+    label.fontWeight = "bold";
+    label.outlineColor = "white";
+    label.outlineWidth = 3;
+    this.gui?.addControl(label);
+    label.linkWithMesh(anchor);
+    label.linkOffsetY = -6;
+  }
+
+  /**
+   * The fire dojo's Sensei, sitting on his dais's cushion (fireSensei.ts) wherever one stands: no player's cat, so nothing
+   * of him takes a tap, which goes to the dais under him (his menu). Named, as the cats are.
+   */
+  private seatSensei(): void {
+    const dais = this.props.find((prop) => prop.kind === senseiDais);
+    if (!dais) {
+      return;
+    }
+    const seat = senseiSeat(dais, this.chunks ? worldHeight(this.chunks, dais) : 0);
+    const scene = this.scene;
+    const root = new TransformNode("fire-sensei", scene);
+    root.position.set(seat.x, seat.y, seat.z);
+    root.rotation.y = seat.turn;
+    const anchor = CreateBox("fire-sensei-anchor", { size: 0.01 }, scene);
+    anchor.parent = root;
+    anchor.position.y = anchorHeight;
+    anchor.isVisible = false;
+    anchor.isPickable = false;
+    this.nameAbove("name-fire-sensei", "Sensei", anchor);
+    void this.model.then((model) => {
+      if (!model || scene.isDisposed || root.isDisposed()) {
+        return;
+      }
+      try {
+        const sensei = new Cat(scene, model, root, "fire-sensei", senseiOutfit.fur);
+        sensei.dress(senseiOutfit);
+        sensei.play("sit");
+        for (const mesh of root.getChildMeshes(false)) {
+          mesh.isPickable = false;
+        }
+      } catch (error) {
+        // The dais stays, and his menu with it.
+        console.error("The Sensei couldn't be drawn", error);
       }
     });
   }
@@ -942,9 +988,15 @@ export class RoomScene {
   }
 
   /** Rings the piece of furniture selected while decorating, on the floor round it; none, no ring. */
+  /** The prop ringed now (ring), if any. */
+  get ringed(): PropView | undefined {
+    return this.selection ? this.ringedProp : undefined;
+  }
+
   ring(prop: PropView | undefined): void {
     this.selection?.dispose(false, true);
     this.selection = undefined;
+    this.ringedProp = prop;
     if (!prop) {
       return;
     }

@@ -54,15 +54,19 @@ public sealed class FireCat
 {
     private readonly List<DuelCard> _hand = [];
 
-    internal FireCat(Guid id, string name)
+    internal FireCat(Guid id, string name, bool computer)
     {
         Id = id;
         Name = name;
+        Computer = computer;
     }
 
     public Guid Id { get; }
 
     public string Name { get; }
+
+    /// <summary>Whether the computer plays it (the Sensei): its choices are <see cref="FireSenseiBrain"/>'s, made on its own.</summary>
+    public bool Computer { get; }
 
     public int Energy { get; internal set; }
 
@@ -108,7 +112,8 @@ public sealed record FireDraw(int Number, int Seat, int Stone, IReadOnlyList<int
 public sealed record FireBattle(int Number, FireBattleKind Kind, Element? Element, int Stone, IReadOnlyList<FirePlay> Plays);
 
 /// <summary>
-/// Fire Stones, the fire dojo's game for two to four cats (no computer players): an outer ring of <see cref="StoneCount"/>
+/// Fire Stones, the fire dojo's game for two to four cats (at the tables, no computer players; the Sensei plays one cat
+/// alone, <see cref="Rigged"/> until it wears the whole fire suit): an outer ring of <see cref="StoneCount"/>
 /// stones (<see cref="KindOf"/>: four each of fire, water and snow, two of all three elements and two card duels) round an
 /// inner ring of <see cref="InnerStones"/> stones. Each cat starts on its own stone with <see cref="StartEnergy"/> energy and a
 /// hand of <see cref="HandSize"/> cards (an element and a number, as at the Dojo's duels, without powers). Each turn the
@@ -153,6 +158,18 @@ public sealed class FireStones
     /// <summary>How long past its time a move or card already on its way still counts (the clock shows whole seconds).</summary>
     public static TimeSpan Grace { get; } = TimeSpan.FromSeconds(1.5);
 
+    /// <summary>
+    /// How long the computer waits before picking its inner stone, once its turn begins: the battle before it is shown in
+    /// the browser meanwhile (fireSession.ts, revealFor).
+    /// </summary>
+    public static TimeSpan ComputerPicksAfter { get; } = TimeSpan.FromSeconds(4);
+
+    /// <summary>How long the computer waits before moving, once its stone is picked: the six numbers are shown turned up meanwhile.</summary>
+    public static TimeSpan ComputerMovesAfter { get; } = TimeSpan.FromSeconds(2.5);
+
+    /// <summary>How long the computer waits before choosing an element or a cat to duel.</summary>
+    public static TimeSpan ComputerChoosesAfter { get; } = TimeSpan.FromSeconds(1.5);
+
     /// <summary>A game won sooner than this after it started counts for nobody: cats can't farm wins.</summary>
     public static TimeSpan CountsAfter { get; } = TimeSpan.FromSeconds(60);
 
@@ -178,7 +195,8 @@ public sealed class FireStones
     /// Each turn's numbers under the inner stones, in the stones' order: <see cref="LowestSpin"/> to <see cref="HighestSpin"/>,
     /// each once; by default shuffled with <paramref name="random"/> (<see cref="Shuffle"/>).
     /// </param>
-    public FireStones(int seats, Func<int, int> random, Func<IReadOnlyList<int>>? shuffles = null)
+    /// <param name="rigged">Whether the computer always holds the winning card (<see cref="Rigged"/>).</param>
+    public FireStones(int seats, Func<int, int> random, Func<IReadOnlyList<int>>? shuffles = null, bool rigged = false)
     {
         if (seats is < MinSeats or > MaxSeats)
         {
@@ -186,11 +204,19 @@ public sealed class FireStones
         }
 
         Seats = seats;
+        Rigged = rigged;
         _random = random;
         _shuffle = shuffles ?? (() => Shuffle(random));
     }
 
     public int Seats { get; }
+
+    /// <summary>
+    /// Whether the computer always holds the winning card: it plays after the others' cards are in, a card that beats them
+    /// all (<see cref="FireSenseiBrain.Winning"/>), and the other cats' cards go up to <see cref="Highest"/> less one, so
+    /// one always does. So the Sensei wins every battle against a cat without the whole fire suit.
+    /// </summary>
+    public bool Rigged { get; }
 
     /// <summary>The cats at the table, in their seats' order.</summary>
     public IReadOnlyList<FireCat> Cats => _cats;
@@ -236,6 +262,24 @@ public sealed class FireStones
 
     /// <summary>Whether the win counts toward the cat's wins: only a game that lasted <see cref="CountsAfter"/>.</summary>
     public bool Counts => Winner is not null && EndedAt is { } ended && ended - StartedAt >= CountsAfter;
+
+    /// <summary>The cats second in a game over whose places are counted: in a game that <see cref="Counts"/>, never against the computer.</summary>
+    public IReadOnlyList<Guid> SecondsToCount => Counts && !_cats.Exists(cat => cat.Computer) ? Seconds : [];
+
+    /// <summary>
+    /// The cat whose win in a game over is to be counted: the winner of a game that <see cref="Counts"/>, or of one against
+    /// the computer however quick (nobody farms the Sensei); never the computer's own. None when nobody won.
+    /// </summary>
+    public Guid? WinToCount
+    {
+        get
+        {
+            var againstComputer = _cats.Exists(cat => cat.Computer);
+            return State == FireStonesState.Over && Winner is { } winner && Cat(winner) is { Computer: false } && (Counts || againstComputer)
+                ? winner
+                : null;
+        }
+    }
 
     /// <summary>
     /// The cats second in a game over that a cat won (<see cref="SecondsOf"/>); none while it goes on, or when nobody won.
@@ -305,15 +349,18 @@ public sealed class FireStones
             ? [Round(_cats[Turn].Stone + Spin), Round(_cats[Turn].Stone - Spin)]
             : [];
 
-    /// <summary>Takes a seat while one is free; the last seat taken starts the game. A cat seated already, or at a full table, is left as it is.</summary>
-    public void Join(Guid id, string name, DateTimeOffset now)
+    /// <summary>
+    /// Takes a seat while one is free, for a cat or the <paramref name="computer"/>; the last seat taken starts the game. A
+    /// cat seated already, or at a full table, is left as it is.
+    /// </summary>
+    public void Join(Guid id, string name, DateTimeOffset now, bool computer = false)
     {
         if (State != FireStonesState.Waiting || Cat(id) is not null)
         {
             return;
         }
 
-        _cats.Add(new FireCat(id, name));
+        _cats.Add(new FireCat(id, name, computer));
         Version++;
         if (_cats.Count == Seats)
         {
@@ -440,6 +487,7 @@ public sealed class FireStones
 
         cat.Picked = card;
         Version++;
+        AnswerIfRigged();
         Resolve(now);
     }
 
@@ -459,9 +507,17 @@ public sealed class FireStones
     /// </summary>
     public bool Hurry(DateTimeOffset now)
     {
-        if (State != FireStonesState.Playing || now < Deadline + Grace)
+        // The computer's choices are its own, made once its wait is over (no grace: nothing of its is on the way).
+        var computerTurn = State == FireStonesState.Playing && Phase != FirePhase.Battle && _cats[Turn].Computer;
+        if (State != FireStonesState.Playing || now < Deadline + (computerTurn ? TimeSpan.Zero : Grace))
         {
             return false;
+        }
+
+        if (computerTurn)
+        {
+            ComputerTurn(now);
+            return true;
         }
 
         if (Phase != FirePhase.Battle)
@@ -470,13 +526,14 @@ public sealed class FireStones
             return true;
         }
 
-        foreach (var cat in _fighting.Select(seat => _cats[seat]).Where(c => c.Picked is null))
+        foreach (var cat in _fighting.Select(seat => _cats[seat]).Where(c => c.Picked is null && !c.Computer))
         {
             cat.Late = true;
             cat.Picked = cat.Hand[_random(cat.Hand.Count)];
         }
 
         Version++;
+        AnswerIfRigged();
         Resolve(now);
         return true;
     }
@@ -579,13 +636,38 @@ public sealed class FireStones
         }
     }
 
+    // The computer's choice of the turn, its wait over: an inner stone at random (they are face down), then its way round
+    // the ring, the element or the cat to duel as FireSenseiBrain decides.
+    private void ComputerTurn(DateTimeOffset now)
+    {
+        var me = _cats[Turn];
+        switch (Phase)
+        {
+            case FirePhase.Stone:
+                Reveal(_random(InnerStones), now);
+                break;
+            case FirePhase.Move:
+                Land(FireSenseiBrain.Way(this, me), now);
+                break;
+            case FirePhase.Element:
+                Fight(FireBattleKind.Element, FireSenseiBrain.ElementFor(this, me), OthersIn(withMover: true), now);
+                break;
+            default:
+                Fight(FireBattleKind.Duel, null, [Turn, FireSenseiBrain.Opponent(this)], now);
+                break;
+        }
+    }
+
+    // How long the cat whose turn it is has for a choice: a cat <human>, the computer its wait.
+    private TimeSpan ToChoose(TimeSpan human, TimeSpan computer) => _cats[Turn].Computer ? computer : human;
+
     // The cat whose turn it is picked inner stone <stone>: every number is turned up, and it has the turn's time again to choose its way.
     private void Reveal(int stone, DateTimeOffset now)
     {
         Spin = _inner[stone];
         LastDraw = new FireDraw(++_draws, Turn, stone, _inner);
         Phase = FirePhase.Move;
-        Deadline = now + MoveWithin;
+        Deadline = now + ToChoose(MoveWithin, ComputerMovesAfter);
         Version++;
     }
 
@@ -619,7 +701,7 @@ public sealed class FireStones
         }
 
         _inner = numbers;
-        Deadline = now + MoveWithin;
+        Deadline = now + ToChoose(MoveWithin, ComputerPicksAfter);
         Version++;
     }
 
@@ -676,7 +758,7 @@ public sealed class FireStones
     private void Choose(FirePhase phase, DateTimeOffset now)
     {
         Phase = phase;
-        Deadline = now + MoveWithin;
+        Deadline = now + ToChoose(MoveWithin, ComputerChoosesAfter);
         Version++;
     }
 
@@ -689,6 +771,31 @@ public sealed class FireStones
         _fighting.AddRange(seats);
         Deadline = now + PickWithin;
         Version++;
+
+        // The computer chooses its card at once, not knowing the others', unless it is rigged: then it waits for theirs.
+        foreach (var computer in _fighting.Select(seat => _cats[seat]).Where(c => c.Computer && !Rigged))
+        {
+            computer.Picked = FireSenseiBrain.Card(this, computer, _random);
+        }
+    }
+
+    // Rigged, once every other card of the battle is in: the computer plays a card that beats them all, which takes the
+    // place of the lowest in its hand (its hand is never shown).
+    private void AnswerIfRigged()
+    {
+        if (!Rigged || _fighting.Exists(seat => !_cats[seat].Computer && _cats[seat].Picked is null))
+        {
+            return;
+        }
+
+        foreach (var computer in _fighting.Select(seat => _cats[seat]).Where(c => c.Computer && c.Picked is null))
+        {
+            var (element, value) = FireSenseiBrain.Winning(this, computer, _random);
+            var lowest = computer.Cards.IndexOf(computer.Cards.MinBy(c => c.Value) ?? computer.Cards[0]);
+            var card = new DuelCard(_cards++, element, value, (CardColour)_random(6));
+            computer.Cards[lowest] = card;
+            computer.Picked = card;
+        }
     }
 
     private void CallOffBattle()
@@ -836,14 +943,16 @@ public sealed class FireStones
     {
         while (cat.Cards.Count < HandSize)
         {
-            cat.Cards.Add(Draw());
+            cat.Cards.Add(Draw(cat));
         }
     }
 
-    private DuelCard Draw()
+    // Rigged, the other cats' cards stop one short of the highest, so the computer always has one that beats them.
+    private DuelCard Draw(FireCat cat)
     {
+        var highest = Rigged && !cat.Computer ? Highest - 1 : Highest;
         var element = (Element)_random(3);
-        var value = Lowest + _random(Highest - Lowest + 1);
+        var value = Lowest + _random(highest - Lowest + 1);
         var colour = (CardColour)_random(6);
         return new DuelCard(_cards++, element, value, colour);
     }

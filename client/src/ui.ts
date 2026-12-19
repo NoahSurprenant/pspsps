@@ -13,6 +13,8 @@ import { catnipPanel, type HaulMaker } from "./catnipDialog";
 import { tubePanel, type WakeMaker } from "./tubeDialog";
 import type { DojoPanel } from "./dojoDialog";
 import type { FirePanel } from "./fireDialog";
+import { ninjaLine, senseiWords } from "./fireSensei";
+import { fireRules } from "./fireSession";
 import type { WaterPanel } from "./cascadeDialog";
 import type { SnowPanel } from "./snowDialog";
 import { type KitchenMaker, pizzaPanel } from "./pizzaDialog";
@@ -36,7 +38,7 @@ import type { DressingChoice, DressingPart, DressingRoom } from "./dressing";
 import { maxDisplayNameLength, type OwnCardRename } from "./rename";
 import { pageTitle } from "./title";
 import type {
-  DoorView, PropView, Emote, FurColor, Friend, FurnitureView, HomeVisitors, MutedView, Player, PlayerCard, RoomSnapshot, Shop,
+  DoorView, PropView, Emote, FireSenseiScreen, FurColor, Friend, FurnitureView, HomeVisitors, MutedView, Player, PlayerCard, RoomSnapshot, Shop,
   WorldSummary, ShopItem,
 } from "./types";
 
@@ -548,6 +550,7 @@ export class Overlay {
       portrait(picture),
       el("p", { className: "fur" }, swatch, el("span", { text: `${card.furColor} fur` })),
       ...(wearing ? [el("p", { text: wearing, className: "wearing" })] : []),
+      ...ninjaRank(card.gems),
       ...(status ? [el("p", { text: status, className: "friend-status" })] : []),
       el("div", { className: "actions" },
         ...friendButtons(card.friendState).map((b) => button(b.label, () => act(b.action), b.primary ? "primary" : "")),
@@ -783,6 +786,7 @@ export class Overlay {
       ...(goHome ? [button("Go home", goHome)] : []),
       el("p", { className: "fur" }, swatchOf(shop.furColor), el("span", { text: `${shop.furColor} fur` })),
       el("p", { text: wearing ?? "Wearing nothing yet", className: "wearing" }),
+      ...ninjaRank(shop.gems),
       ...(hasBoughtToWear(shop)
         ? []
         : [el("p", { className: "wardrobe-hint", text: "Hats and collars are sold from the catalogue in the Cat Shop, off Town Square." })]),
@@ -926,6 +930,22 @@ export class Overlay {
   /** Opens the Dojo's card duels over the whole screen. */
   showDojo(panel: DojoPanel): void {
     this.openDialog({ kind: "dojo" }, "cart-run-sheet", panel.element);
+  }
+
+  /**
+   * The fire dojo's Sensei's menu: what he says (the amulet given, the suit, the fire gem), how to play, the tables for games
+   * against other cats, and Challenge the Sensei, with whether he can be beaten yet.
+   */
+  showFireSensei(screen: FireSenseiScreen, actions: { challenge: () => void; playOthers: () => void }): void {
+    const words = senseiWords(screen);
+    const challenge = button("Challenge the Sensei", actions.challenge, "primary");
+    challenge.setAttribute("aria-describedby", "sensei-challenge");
+    this.openDialog({ kind: "fire-sensei" }, "fire-sensei",
+      openingHeading("Sensei"),
+      el("p", { className: "sensei-says", text: words.says }),
+      el("details", { className: "sensei-rules" }, el("summary", { text: "How to play" }), ...fireRules.map((text) => el("p", { text }))),
+      el("div", { className: "actions" }, button("Play other cats", actions.playOthers), challenge),
+      el("p", { className: "sensei-note", id: "sensei-challenge", text: words.challenge }));
   }
 
   /** Opens a table of Fire Stones over the whole screen. */
@@ -1141,6 +1161,12 @@ function dressingChoice(part: DressingChoice, choose: (value: string) => void): 
   return el("p", { className: "dressing-part" }, label, select);
 }
 
+/** A cat card's line for its gems: "Fire Ninja" with the fire gem; nothing without. */
+function ninjaRank(gems: string | null | undefined): HTMLElement[] {
+  const line = ninjaLine(gems);
+  return line ? [el("p", { text: line, className: "ninja-rank" })] : [];
+}
+
 /** The parts of the catalogue or the wardrobe: each one's title, and its items. */
 function sectionsOf(
   sections: ShopSection[], act: (action: ShopAction, itemId: string) => void, picture?: (item: ShopItem) => CatPicture | undefined,
@@ -1224,6 +1250,7 @@ export type OpenDialog =
   | { kind: "tube" }
   | { kind: "dojo" }
   | { kind: "fire" }
+  | { kind: "fire-sensei" }
   | { kind: "water" }
   | { kind: "snow" }
   | { kind: "pizza" }

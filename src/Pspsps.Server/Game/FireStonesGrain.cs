@@ -6,6 +6,23 @@ namespace Pspsps.Server.Game;
 
 internal sealed class FireStonesGrain([FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time) : Grain, IFireStonesGrain
 {
+    /// <summary>The Sensei's ID at the table: no cat has it.</summary>
+    internal static readonly Guid Sensei = new("00000000-0000-0000-0000-00000000f002");
+
+    /// <summary>
+    /// The key of a player's own game against the Sensei, from one tab (<paramref name="session"/>, its connection), beside
+    /// the tables' "{room}#fire{n}": another tab of the player's, closing or sitting elsewhere, never ends it.
+    /// </summary>
+    internal static string SenseiKeyOf(Guid playerId, string session) => $"fire-sensei:{playerId}/{session}";
+
+    /// <summary>Which of its room's tables the game keyed <paramref name="key"/> is: the n of "{room}#fire{n}", or -1 for a game against the Sensei.</summary>
+    internal static int TableOf(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        var at = key.LastIndexOf("#fire", StringComparison.Ordinal);
+        return at >= 0 ? int.Parse(key[(at + 5)..], CultureInfo.InvariantCulture) : -1;
+    }
+
     /// <summary>A game left alone this long past its clock is cleared for a newcomer to sit.</summary>
     internal static TimeSpan Abandoned { get; } = TimeSpan.FromMinutes(1);
 
@@ -22,6 +39,19 @@ internal sealed class FireStonesGrain([FromKeyedServices(TimeProviderNames.Grain
         }
 
         _game.Join(playerId, name, now);
+    });
+
+    // Wins against him count however quick (nobody farms the Sensei), and he wins nothing that is counted.
+    public Task<FireAnswer> SitWithSensei(Guid playerId, string name, bool suitComplete) => Act(playerId, now =>
+    {
+        // A game going is the cat's to go on with, unless the suit was completed (or lost) since it began.
+        if (_game is null || _game.State == FireStonesState.Over || _game.Cat(playerId) is null || _game.Rigged == suitComplete)
+        {
+            _game = new FireStones(2, System.Security.Cryptography.RandomNumberGenerator.GetInt32, rigged: !suitComplete);
+            _counted = false;
+            _game.Join(playerId, name, now);
+            _game.Join(Sensei, "Sensei", now, computer: true);
+        }
     });
 
     public Task<FireAnswer> Look(Guid playerId) => Act(playerId, now => _game?.Hurry(now));
@@ -64,17 +94,17 @@ internal sealed class FireStonesGrain([FromKeyedServices(TimeProviderNames.Grain
 
         // A win, and the cats second to it, are handed out to be counted once, whichever call saw the game end; a game won
         // within a minute isn't (FireStones.Counts).
+        // Against the Sensei, only a win over him, however quick, and nobody second.
         Guid? won = null;
         IReadOnlyList<Guid> seconds = [];
+        var table = TableOf(this.GetPrimaryKeyString());
         if (_game is { State: FireStonesState.Over } over && !_counted)
         {
             _counted = true;
-            won = over.Counts ? over.Winner : null;
-            seconds = over.Counts ? over.Seconds : [];
+            won = over.WinToCount;
+            seconds = over.SecondsToCount;
         }
 
-        var key = this.GetPrimaryKeyString();
-        var table = int.Parse(key[(key.LastIndexOf("#fire", StringComparison.Ordinal) + 5)..], CultureInfo.InvariantCulture);
         return Task.FromResult(new FireAnswer(FireView.From(table, _game, playerId, now), won, seconds));
     }
 }

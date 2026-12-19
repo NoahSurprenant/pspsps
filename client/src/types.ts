@@ -17,6 +17,8 @@ export interface Player {
   feet?: string | null;
   body?: string | null;
   face?: string | null;
+  /** The gems in its amulet ("fire" once it beat the fire dojo's Sensei), drawn on it when worn; none from an older server. */
+  gems?: string | null;
   /** Whether the player is an admin (listed by player ID in the server's settings; missing from an older server). */
   isAdmin?: boolean;
   /** Whether the player is a ninja (they beat the Sensei): the doors only ninjas pass are open to them (missing from an older server). */
@@ -42,6 +44,8 @@ export interface CatView {
   feet?: string | null;
   body?: string | null;
   face?: string | null;
+  /** The gems in its amulet ("fire" once it beat the fire dojo's Sensei), drawn on it when worn; none from an older server. */
+  gems?: string | null;
 }
 
 /** What a cat wears, sent when it changes (Contracts.cs, OutfitView). */
@@ -54,6 +58,8 @@ export interface OutfitView {
   feet?: string | null;
   body?: string | null;
   face?: string | null;
+  /** The gems in its amulet ("fire" once it beat the fire dojo's Sensei), drawn on it when worn; none from an older server. */
+  gems?: string | null;
 }
 
 /** A cat's new name, sent when it's renamed (Contracts.cs, RenameView). */
@@ -94,6 +100,8 @@ export interface Shop {
   feet?: string | null;
   body?: string | null;
   face?: string | null;
+  /** The gems in its amulet ("fire" once it beat the fire dojo's Sensei), drawn on it when worn; none from an older server. */
+  gems?: string | null;
   /** How many of each item the player has (furniture can be had more than once). */
   counts: Record<string, number>;
   /** How many of one piece of furniture a player can have. */
@@ -381,6 +389,8 @@ export interface PlayerCard {
   face?: string | null;
   /** The names of what it wears on its feet, body and face, in that order (none sent when it wears none). */
   clothesNames?: string[] | null;
+  /** The gems in its amulet ("fire" once it beat the fire dojo's Sensei), drawn on it when worn; none from an older server. */
+  gems?: string | null;
   /** For an admin only: the cat's ban and mute, and whether it is an admin too. */
   moderation?: CardModeration | null;
 }
@@ -625,6 +635,23 @@ export interface FireScreen {
   isNinja: boolean;
   /** Missing from an older server. */
   suit?: FireSuitView | null;
+  /** Whether the player has the fire gem: they beat the Sensei (missing from an older server). */
+  hasFireGem?: boolean;
+  /** Whether the game is the player's own against the Sensei. */
+  sensei?: boolean;
+  /** Something to tell the player beside the game (the fire gem won, but not saved yet), if anything. */
+  notice?: string | null;
+}
+
+/**
+ * The fire dojo's Sensei's menu (Contracts.cs, FireSenseiScreen): whether he gave the cat its amulet just now, whether it
+ * owns the whole fire suit (only then can it beat him), whether it has the fire gem, and its progress toward the suit.
+ */
+export interface FireSenseiScreen {
+  amuletGiven: boolean;
+  suitComplete: boolean;
+  hasFireGem: boolean;
+  suit: FireSuitView;
 }
 
 /**

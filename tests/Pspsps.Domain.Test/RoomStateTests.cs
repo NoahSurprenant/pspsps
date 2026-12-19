@@ -127,6 +127,21 @@ public sealed class RoomStateTests
     }
 
     [Test]
+    public void TheAmuletsGems_ShowOnTheCat_AndAnOutfitWithoutThem_FromAnOlderPod_KeepsThem()
+    {
+        var state = new RoomState(Room);
+        var cat = state.Join(Tom, "Tom", FurColor.Grey, TabA, Now, collar: "amulet", clothes: new Clothes(Gems: "fire"));
+
+        var older = state.Dress(Tom, FurColor.Grey, null, "amulet", version: 1, new Clothes(Body: "fire-robe"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((cat.Collar, cat.Gems), Is.EqualTo(("amulet", "fire")));
+            Assert.That((older!.Body, older.Gems), Is.EqualTo(("fire-robe", "fire")), "gems are never lost");
+        });
+    }
+
+    [Test]
     public void Join_FromAnotherTab_WithAnOlderOutfit_KeepsTheNewerOne()
     {
         // The other tab read the player before the crown went on; the room has had the crown since.

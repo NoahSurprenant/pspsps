@@ -848,6 +848,172 @@ public sealed class GameHubTests
         Assert.That(screen.Wins, Is.EqualTo(4));
     }
 
+    /// <summary>The starting rooms with the fire dojo's Sensei on his dais in Town Square, in place of its last prop.</summary>
+    private static FixedRoomLibrary SenseiInTheSquare()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with { Props = [.. square.Props.SkipLast(1), square.Props[^1] with { Kind = PropKinds.FireSenseiDais }] };
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    private IFireStonesGrain SenseiGrain(int suitPoints, bool gem = false, string tab = Connection)
+    {
+        var game = Substitute.For<IFireStonesGrain>();
+        _grains.GetGrain<IFireStonesGrain>($"fire-sensei:{Tom.Id}/{tab}", null).Returns(game);
+        _players.FireRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new FireRecord(4, IsNinja: true, SuitPoints: suitPoints, HasFireGem: gem));
+        return game;
+    }
+
+    [Test]
+    public async Task OpenFireSensei_GivesTheAmulet_AndSaysWhetherTheCatCanBeatHim()
+    {
+        TomIsANinja();
+        SenseiGrain(suitPoints: 400).Look(Tom.Id).Returns(Fire());
+        _shop.ReceiveAmuletAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns((Dressed(null, null), true));
+        var hub = Hub(SenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.OpenFireSensei();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((screen.AmuletGiven, screen.SuitComplete, screen.HasFireGem), Is.EqualTo((true, true, false)));
+            Assert.That(screen.Suit.Complete, Is.True);
+        });
+        await _shop.Received(1).ReceiveAmuletAsync(Tom.Id, CancellationToken.None);
+        await _shop.DidNotReceiveWithAnyArgs().EarnFireGemAsync(default, default);
+    }
+
+    /// <summary>A game over the Sensei won, as the player's game against him shows it.</summary>
+    private static FireAnswer BeatenBy(Guid cat) => Fire(cat) with { View = Fire().View with { State = "over", WinnerId = cat } };
+
+    [Test]
+    public async Task AWinOverTheSensei_WhoseGemCouldntBeSaved_ShowsTheGameAsItEnded_SaysSoBeside_AndOpeningHisMenuSavesIt()
+    {
+        TomIsANinja();
+        var game = SenseiGrain(suitPoints: 400);
+        game.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
+        game.Look(Tom.Id).Returns(BeatenBy(Tom.Id));
+        _shop.ReceiveAmuletAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns((Dressed(null, null), false));
+        _shop.EarnFireGemAsync(Tom.Id, Arg.Any<CancellationToken>())
+            .Returns<(Wardrobe, bool)>(_ => throw new InvalidOperationException("down"), _ => (Dressed(null, ShopCatalog.AmuletId) with { Gems = "fire" }, true));
+        var hub = Hub(SenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.ChallengeFireSensei();
+
+        var ended = await hub.LookAtFire();
+        await hub.OpenFireSensei();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((ended.View.State, ended.View.WinnerId), Is.EqualTo(("over", (Guid?)Tom.Id)), "the final board");
+            Assert.That(ended.Notice, Does.Contain("fire gem"));
+            Assert.That(ended.HasFireGem, Is.False);
+        });
+        await _shop.Received(2).EarnFireGemAsync(Tom.Id, CancellationToken.None);
+        await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, ShopCatalog.AmuletId, Gems: "fire"));
+    }
+
+    [Test]
+    public async Task OpenFireSensei_AwayFromHim_OrAsNoNinja_IsRefused_AndGivesNothing()
+    {
+        var away = Hub();
+        await away.EnterWorld("tabby");
+        var there = Hub(SenseiInTheSquare());
+        await there.EnterWorld("tabby");
+
+        var notHere = await Assert.ThrowsAsync<HubException>(() => away.OpenFireSensei());
+        var noNinja = await Assert.ThrowsAsync<HubException>(() => there.OpenFireSensei());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(notHere!.Message, Does.Contain("fire dojo"));
+            Assert.That(noNinja!.Message, Is.EqualTo(DoorGates.SealedMessage));
+        });
+        await _shop.DidNotReceiveWithAnyArgs().ReceiveAmuletAsync(default, default);
+    }
+
+    [TestCase(399, false)]
+    [TestCase(400, true)]
+    public async Task ChallengeFireSensei_IsRiggedUnlessTheCatOwnsTheWholeSuit_AndTellsNobody(int suitPoints, bool fair)
+    {
+        TomIsANinja();
+        var game = SenseiGrain(suitPoints);
+        game.SitWithSensei(Tom.Id, "Tom", fair).Returns(Fire());
+        var hub = Hub(SenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.ChallengeFireSensei();
+
+        Assert.That(screen.Sensei, Is.True);
+        await game.Received(1).SitWithSensei(Tom.Id, "Tom", fair);
+        await _clients.OthersInGroup("tabby/town-square").DidNotReceiveWithAnyArgs().FireTableChanged(default);
+    }
+
+    [Test]
+    public async Task ChallengeFireSensei_FromATabThatIsNoLongerTheCurrentOne_IsRefused()
+    {
+        TomIsANinja();
+        var game = SenseiGrain(suitPoints: 400);
+        var hub = Hub(SenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+        _session.IsCurrent(Connection).Returns(false);
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.ChallengeFireSensei());
+
+        Assert.That(refused!.Message, Is.EqualTo(GameHub.ReplacedMessage));
+        await game.DidNotReceiveWithAnyArgs().SitWithSensei(default, default!, default);
+    }
+
+    [Test]
+    public async Task ASecondTab_LeavingSittingAgainOrClosing_NeverEndsTheFirstTabsGameAgainstTheSensei()
+    {
+        TomIsANinja();
+        var first = SenseiGrain(suitPoints: 400);
+        var second = SenseiGrain(suitPoints: 400, tab: "tom-tab-2");
+        first.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
+        second.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
+        second.Leave(Tom.Id).Returns(Fire());
+        _session.IsCurrent("tom-tab-2").Returns(true);
+        _session.Claim("tom-tab-2").Returns((string?)null);
+        _world.TryEnter(Tom.Id, "tom-tab-2").Returns(true);
+        var tabA = Hub(SenseiInTheSquare());
+        await tabA.EnterWorld("tabby");
+        await tabA.ChallengeFireSensei();
+        var tabB = Hub(SenseiInTheSquare(), connection: "tom-tab-2");
+        await tabB.EnterWorld("tabby");
+
+        await tabB.ChallengeFireSensei();
+        await tabB.LeaveFire();
+        await tabB.ChallengeFireSensei();
+        await tabB.OnDisconnectedAsync(null);
+
+        await first.DidNotReceiveWithAnyArgs().Leave(default);
+        await second.Received(2).Leave(Tom.Id);
+    }
+
+    [Test]
+    public async Task BeatingTheSensei_EarnsTheFireGem_ShownInTheRoom_AndNoWinNorSuitAtFireStones()
+    {
+        TomIsANinja();
+        var game = SenseiGrain(suitPoints: 400);
+        game.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
+        game.Look(Tom.Id).Returns(BeatenBy(Tom.Id));
+        _shop.EarnFireGemAsync(Tom.Id, Arg.Any<CancellationToken>())
+            .Returns((Dressed(null, ShopCatalog.AmuletId) with { Gems = "fire", OutfitVersion = 2 }, true));
+        var hub = Hub(SenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.ChallengeFireSensei();
+
+        await hub.LookAtFire();
+
+        await _shop.Received(1).EarnFireGemAsync(Tom.Id, CancellationToken.None);
+        await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, ShopCatalog.AmuletId, 2, Gems: "fire"));
+        await _players.DidNotReceiveWithAnyArgs().WinFireAsync(default, default);
+        await _players.DidNotReceiveWithAnyArgs().SecondInFireAsync(default, default);
+    }
+
     [Test]
     public async Task LookingAtFireStones_WithoutSittingAtATable_IsRefused()
     {
@@ -2754,10 +2920,10 @@ public sealed class GameHubTests
 
     private GameHub Hub(TimeProvider? time = null, ILogger<GameHub>? logger = null) => Hub(FixedRoomLibrary.Starting(), time, logger);
 
-    private GameHub Hub(IRoomLibrary rooms, TimeProvider? time = null, ILogger<GameHub>? logger = null)
+    private GameHub Hub(IRoomLibrary rooms, TimeProvider? time = null, ILogger<GameHub>? logger = null, string connection = Connection)
     {
         var context = Substitute.For<HubCallerContext>();
-        context.ConnectionId.Returns(Connection);
+        context.ConnectionId.Returns(connection);
         context.User.Returns(PlayerClaims.For(Tom));
         context.Items.Returns(new ConnectionItems());
         context.ConnectionAborted.Returns(CancellationToken.None);

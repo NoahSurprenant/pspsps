@@ -59,8 +59,14 @@ public static class ShopCatalog
     ];
 
     /// <summary>
+    /// The amulet, worn as a collar: the fire dojo's Sensei gives every cat one, the first time it comes to him
+    /// (<see cref="Players.Player.ReceiveAmulet"/>), with sockets for the elements' gems (<see cref="Players.Player.Gems"/>).
+    /// </summary>
+    public const string AmuletId = "amulet";
+
+    /// <summary>
     /// What a cat wears that the shop never sells, earned instead (<see cref="ShopItem.Earned"/>, costing nothing): the
-    /// fire suit's pieces, in the order they are earned (<see cref="Dojo.FireSuit"/>).
+    /// fire suit's pieces, in the order they are earned (<see cref="Dojo.FireSuit"/>), and the amulet the Sensei gives.
     /// </summary>
     public static IReadOnlyList<ShopItem> Earned { get; } =
     [
@@ -68,7 +74,11 @@ public static class ShopCatalog
         new("fire-robe", "Fire robe", ItemKind.Body, 0, Earned: true),
         new("fire-mask", "Fire mask", ItemKind.Face, 0, Earned: true),
         new("fire-helmet", "Fire helmet", ItemKind.Hat, 0, Earned: true),
+        new(AmuletId, "Amulet", ItemKind.Collar, 0, Earned: true),
     ];
+
+    /// <summary>What a player asking to buy the amulet, or to wear it before having it, is told.</summary>
+    public const string AmuletFromTheSensei = "The Sensei of the fire dojo gives every cat its Amulet: go and see him.";
 
     /// <summary>Everything a cat can have, sold (<see cref="All"/>) or earned (<see cref="Earned"/>), in that order.</summary>
     public static IReadOnlyList<ShopItem> Everything { get; } = [.. All, .. Earned];

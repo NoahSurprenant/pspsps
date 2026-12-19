@@ -204,6 +204,28 @@ describe("at a table of Fire Stones", () => {
     expect(session.earnedMoment).toBe("You earned the Fire helmet! Put it on from your cat's card. The fire suit is complete.");
   });
 
+  it("marks the moment the Sensei is beaten for the fire gem, but not a gem the player had on sitting down", async () => {
+    const { session, calls } = sitting();
+    vi.mocked(calls.sit).mockResolvedValueOnce({ ...screen(table()), suit: suit(4, 100), hasFireGem: false, sensei: true });
+    await session.sit();
+    const before = session.earnedMoment;
+    session.sounding();
+    vi.mocked(calls.look).mockResolvedValueOnce({ ...screen(table({ state: "over", winnerId: "ann" })), suit: suit(4, 100), hasFireGem: true, sensei: true });
+
+    await session.news();
+
+    expect(before).toBeUndefined();
+    expect(session.earnedMoment).toContain("fire gem");
+    expect(session.sounding()).toContain("coins");
+    session.tick(7);
+    expect(session.earnedMoment).toBeUndefined();
+
+    const again = sitting();
+    vi.mocked(again.calls.sit).mockResolvedValueOnce({ ...screen(table()), hasFireGem: true, sensei: true });
+    await again.session.sit();
+    expect(again.session.earnedMoment).toBeUndefined();
+  });
+
   it("on the player's turn offers the six inner stones face down, and picks the one asked", async () => {
     const picking = table({ phase: "stone", spin: 0, choices: [] });
     const { session, calls } = sitting(picking);

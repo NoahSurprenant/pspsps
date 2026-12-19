@@ -18,7 +18,7 @@ public sealed class FireSuitTests
         {
             Assert.That(pieces.Select(p => p.Kind), Is.EqualTo(new[] { ItemKind.Feet, ItemKind.Body, ItemKind.Face, ItemKind.Hat }));
             Assert.That(pieces, Has.All.Property(nameof(ShopItem.Earned)).True);
-            Assert.That(ShopCatalog.Earned.Select(i => i.Id), Is.EqualTo(FireSuit.Pieces));
+            Assert.That(ShopCatalog.Earned.Select(i => i.Id), Is.EqualTo(FireSuit.Pieces.Append(ShopCatalog.AmuletId)), "the suit, and the amulet the Sensei gives");
             Assert.That(ShopCatalog.All.Select(i => i.Id).Intersect(FireSuit.Pieces), Is.Empty, "the shop sells none of them");
             Assert.That(ShopCatalog.Everything.Select(i => i.Name), Is.Unique);
             Assert.That(FireSuit.Full, Is.EqualTo(400));

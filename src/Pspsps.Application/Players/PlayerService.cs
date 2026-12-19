@@ -158,7 +158,7 @@ internal sealed class PlayerService(
     }
 
     public async Task<FireRecord> FireRecordAsync(Guid playerId, CancellationToken cancellationToken) =>
-        await db.Players.Where(p => p.Id == playerId).Select(p => new FireRecord(p.FireWins, p.IsNinja, p.FireSuitPoints))
+        await db.Players.Where(p => p.Id == playerId).Select(p => new FireRecord(p.FireWins, p.IsNinja, p.FireSuitPoints, p.HasFireGem))
             .FirstOrDefaultAsync(cancellationToken)
         ?? throw new DomainException("Your cat wasn't found. Sign in again.");
 
@@ -282,7 +282,8 @@ internal sealed class PlayerService(
 
     // A player as shown, read on its own: loading the whole aggregate would read every login and item it has as well.
     private static readonly Expression<Func<Player, PlayerProfile>> Profile = p => new PlayerProfile(
-        p.Id, p.DisplayName, p.FurColor, p.Coins, p.IsGuest, p.Hat, p.Collar, p.OutfitVersion, p.IsNinja, p.Feet, p.Body, p.Face);
+        p.Id, p.DisplayName, p.FurColor, p.Coins, p.IsGuest, p.Hat, p.Collar, p.OutfitVersion, p.IsNinja, p.Feet, p.Body, p.Face,
+        p.HasFireGem ? Player.FireGem : null);
 
     private Task<Guid?> OwnerIdAsync(LoginProvider provider, string providerKey, CancellationToken cancellationToken) =>
         Owning(provider, providerKey).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(cancellationToken);
