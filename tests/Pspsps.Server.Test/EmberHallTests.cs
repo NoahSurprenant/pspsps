@@ -153,6 +153,17 @@ public sealed class EmberHallTests
                 Assert.That(ring[1].At[0], Is.GreaterThan(0), $"{kind}: then clockwise as seen from above");
             }
 
+            foreach (var kind in kinds)
+            {
+                var parts = Content.PropDesignList.Single(d => d.Kind == kind).Parts;
+                var outer = parts.Where(part => part is { Shape: "cylinder", Height: 0.03 } && part.At[1] > 0.5).ToList();
+                var inner = parts.Where(part => part is { Shape: "cylinder", Sides: 7 }).ToList();
+                var ringRadius = Math.Abs(outer[0].At[2]);
+                Assert.That(inner, Has.Count.EqualTo(6), $"{kind}: six inner stones");
+                Assert.That(inner.Select(part => Math.Sqrt((part.At[0] * part.At[0]) + (part.At[2] * part.At[2]))), Has.All.LessThan(ringRadius - 0.15), $"{kind}: inside the outer ring");
+                Assert.That((inner[0].At[0], inner[0].At[2] > 0, inner[1].At[0] > 0), Is.EqualTo((0.0, true, true)), $"{kind}: the first at the back, then clockwise");
+            }
+
             Assert.That(new[] { PropKinds.FireStonesTable2, PropKinds.FireStonesTable3, PropKinds.FireStonesTable4 }.Select(RoomDefinition.FireTableSeats), Is.EqualTo(new[] { 2, 3, 4 }));
             Assert.That(PropKinds.All, Is.SupersetOf(new[] { PropKinds.FireStonesTable2, PropKinds.FireStonesTable3, PropKinds.FireStonesTable4 }));
         });
