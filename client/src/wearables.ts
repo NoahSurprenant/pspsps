@@ -250,7 +250,7 @@ const feet: Record<(typeof feetIds)[number], Maker> = {
 /** What goes on the body (on the body anchor: the middle of its bottom, heights as the body's own). */
 const bodies: Record<(typeof bodyIds)[number], Maker> = {
   // The fire suit's: a dark maroon robe round the lower body, an orange sash at its top with a round gold clasp holding a
-  // flame at the front, and yellow and orange flames standing round its hem.
+  // flame at the front, to one side, and yellow and orange flames standing round its hem.
   "fire-robe": (part, scene, name) => {
     part(skirtRound(scene, `${name}-robe`, robeFrom, robeTo, robeClear, robeThick, robeFlare), maroon);
     // Out past the robe's outline (drawn pulled towards the camera, it hides anything closer).
@@ -272,8 +272,8 @@ const bodies: Record<(typeof bodyIds)[number], Maker> = {
 
 /** What goes on the face (on the face anchor: the front of the face at the mouth; the body's middle 0.63 behind it). */
 const faces: Record<(typeof faceIds)[number], Maker> = {
-  // The fire suit's: a maroon cloth round the lower face, a gold band along its top edge, knotted at the back with two
-  // ties hanging.
+  // The fire suit's: a maroon cloth round the lower face, hanging to a point over the chin with a gold flame on it, knotted
+  // at the back with two ties hanging.
   "fire-mask": (part, scene, name) => {
     // Round the head over the mouth, above where a collar goes (0.415 up the body), up to the eyes.
     part(bandRound(scene, `${name}-cloth`, 0.0075, -0.63, 0.4575, 0.085), maroon);
