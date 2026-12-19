@@ -2,6 +2,7 @@
 // reveal after each battle, the stone, move, element, cat and card it may choose, and what is written and heard. The rules and the hands are the server's (FireStones.cs). Without a screen:
 // fireDialog.ts shows it.
 import type { Cue } from "./cartRunCues";
+import { gemMoment } from "./fireSensei";
 import type { CardView, FireBattleView, FireCatView, FireScreen, FireSuitView, FireView } from "./types";
 
 export interface FireCalls {
@@ -120,6 +121,8 @@ export class FireSession {
 
   /** The piece of the fire suit earned last while at the table, and when it was seen, for its moment on screen. */
   private earnedPiece: { name: string; complete: boolean; at: number } | undefined;
+  /** When the fire gem was won at the table (beating the Sensei), for its moment on screen. */
+  private gemAt: number | undefined;
   private seenAt = 0;
   private busy = false;
   /** When the time-up of this turn or battle was last asked about. */
@@ -328,8 +331,14 @@ export class FireSession {
     };
   }
 
-  /** What is said for a few seconds once a game earns a piece of the fire suit; nothing otherwise. */
+  /** Whether the game is the player's own against the Sensei (not a table of the room's). */
+  get sensei(): boolean {
+    return this.screen?.sensei === true;
+  }
+
+  /** What is said for a few seconds once a game earns a piece of the fire suit, or the fire gem; nothing otherwise. */
   get earnedMoment(): string | undefined {
+    if (this.gemAt !== undefined && this.elapsed - this.gemAt <= earnedFor) return gemMoment;
     const piece = this.earnedPiece;
     if (!piece || this.elapsed - piece.at > earnedFor) return undefined;
     const wear = `You earned the ${piece.name}! Put it on from your cat's card.`;
@@ -405,6 +414,11 @@ export class FireSession {
   private show(screen: FireScreen): void {
     const before = this.view;
     this.seeEarned(this.screen?.suit, screen.suit);
+    // The fire gem won since the last answer (never one the player had on sitting down).
+    if (this.screen && this.screen.hasFireGem !== true && screen.hasFireGem === true) {
+      this.gemAt = this.elapsed;
+      this.cues.push("coins");
+    }
     this.screen = screen;
     this.message = "";
     const view = screen.view;

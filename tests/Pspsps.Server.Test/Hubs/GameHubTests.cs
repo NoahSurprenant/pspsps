@@ -848,6 +848,99 @@ public sealed class GameHubTests
         Assert.That(screen.Wins, Is.EqualTo(4));
     }
 
+    /// <summary>The starting rooms with the fire dojo's Sensei on his dais in Town Square, in place of its last prop.</summary>
+    private static FixedRoomLibrary SenseiInTheSquare()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with { Props = [.. square.Props.SkipLast(1), square.Props[^1] with { Kind = PropKinds.FireSenseiDais }] };
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    private IFireStonesGrain SenseiGrain(int suitPoints, bool gem = false)
+    {
+        var game = Substitute.For<IFireStonesGrain>();
+        _grains.GetGrain<IFireStonesGrain>($"fire-sensei:{Tom.Id}", null).Returns(game);
+        _players.FireRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new FireRecord(4, IsNinja: true, SuitPoints: suitPoints, HasFireGem: gem));
+        return game;
+    }
+
+    [Test]
+    public async Task OpenFireSensei_GivesTheAmulet_AndSaysWhetherTheCatCanBeatHim()
+    {
+        TomIsANinja();
+        SenseiGrain(suitPoints: 400);
+        _shop.ReceiveAmuletAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns((Dressed(null, null), true));
+        var hub = Hub(SenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.OpenFireSensei();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((screen.AmuletGiven, screen.SuitComplete, screen.HasFireGem), Is.EqualTo((true, true, false)));
+            Assert.That(screen.Suit.Complete, Is.True);
+        });
+        await _shop.Received(1).ReceiveAmuletAsync(Tom.Id, CancellationToken.None);
+    }
+
+    [Test]
+    public async Task OpenFireSensei_AwayFromHim_OrAsNoNinja_IsRefused_AndGivesNothing()
+    {
+        var away = Hub();
+        await away.EnterWorld("tabby");
+        var there = Hub(SenseiInTheSquare());
+        await there.EnterWorld("tabby");
+
+        var notHere = await Assert.ThrowsAsync<HubException>(() => away.OpenFireSensei());
+        var noNinja = await Assert.ThrowsAsync<HubException>(() => there.OpenFireSensei());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(notHere!.Message, Does.Contain("fire dojo"));
+            Assert.That(noNinja!.Message, Is.EqualTo(DoorGates.SealedMessage));
+        });
+        await _shop.DidNotReceiveWithAnyArgs().ReceiveAmuletAsync(default, default);
+    }
+
+    [TestCase(399, false)]
+    [TestCase(400, true)]
+    public async Task ChallengeFireSensei_IsRiggedUnlessTheCatOwnsTheWholeSuit_AndTellsNobody(int suitPoints, bool fair)
+    {
+        TomIsANinja();
+        var game = SenseiGrain(suitPoints);
+        game.SitWithSensei(Tom.Id, "Tom", fair).Returns(Fire());
+        var hub = Hub(SenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.ChallengeFireSensei();
+
+        Assert.That(screen.Sensei, Is.True);
+        await game.Received(1).SitWithSensei(Tom.Id, "Tom", fair);
+        await _clients.OthersInGroup("tabby/town-square").DidNotReceiveWithAnyArgs().FireTableChanged(default);
+    }
+
+    [Test]
+    public async Task BeatingTheSensei_EarnsTheFireGem_ShownInTheRoom_AndNoWinNorSuitAtFireStones()
+    {
+        TomIsANinja();
+        var game = SenseiGrain(suitPoints: 400);
+        game.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
+        game.Look(Tom.Id).Returns(Fire(Tom.Id));
+        _shop.EarnFireGemAsync(Tom.Id, Arg.Any<CancellationToken>())
+            .Returns((Dressed(null, ShopCatalog.AmuletId) with { Gems = "fire", OutfitVersion = 2 }, true));
+        var hub = Hub(SenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.ChallengeFireSensei();
+
+        await hub.LookAtFire();
+
+        await _shop.Received(1).EarnFireGemAsync(Tom.Id, CancellationToken.None);
+        await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, ShopCatalog.AmuletId, 2, Gems: "fire"));
+        await _players.DidNotReceiveWithAnyArgs().WinFireAsync(default, default);
+        await _players.DidNotReceiveWithAnyArgs().SecondInFireAsync(default, default);
+    }
+
     [Test]
     public async Task LookingAtFireStones_WithoutSittingAtATable_IsRefused()
     {

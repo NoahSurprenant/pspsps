@@ -51,6 +51,18 @@ public sealed class Player
     /// </summary>
     public int FireSuitPoints { get; private set; }
 
+    /// <summary>
+    /// Whether the cat beat the Sensei at Fire Stones, owning the whole fire suit: it has the fire gem, set in its amulet
+    /// (<see cref="Gems"/>), and is a fire ninja. Once, for good.
+    /// </summary>
+    public bool HasFireGem { get; private set; }
+
+    /// <summary>The gems in the cat's amulet, drawn on it when it is worn: "fire" once it has the fire gem, else none.</summary>
+    public string? Gems => HasFireGem ? FireGem : null;
+
+    /// <summary>The fire gem, as <see cref="Gems"/> names it.</summary>
+    public const string FireGem = "fire";
+
     /// <summary>Races of Cascade Run won at the water dojo (<see cref="Dojo.CascadeRun"/>): its own count, apart from the duels.</summary>
     public int WaterWins { get; private set; }
 
@@ -193,7 +205,9 @@ public sealed class Player
         var item = ShopCatalog.Find(itemId) ?? throw new DomainException("That isn't in the shop.");
         if (item.Earned)
         {
-            throw new DomainException($"The {item.Name} isn't sold: it's earned at Fire Stones, in the fire dojo.");
+            throw new DomainException(item.Id == ShopCatalog.AmuletId
+                ? ShopCatalog.AmuletFromTheSensei
+                : $"The {item.Name} isn't sold: it's earned at Fire Stones, in the fire dojo.");
         }
 
         if (!ShopCatalog.SoldIn(item, room.Id, mallOpen))
@@ -241,7 +255,7 @@ public sealed class Player
         var item = ShopCatalog.Find(itemId) ?? throw new DomainException("That isn't in the shop.");
         if (!Owns(item.Id))
         {
-            throw new DomainException(item.Earned ? $"Earn the {item.Name} at Fire Stones first." : $"Buy the {item.Name} first.");
+            throw new DomainException(item.Earned ? NotYetEarned(item) : $"Buy the {item.Name} first.");
         }
 
         switch (item.Kind)
@@ -273,6 +287,9 @@ public sealed class Player
         OutfitVersion++;
         return item;
     }
+
+    private static string NotYetEarned(ShopItem item) =>
+        item.Id == ShopCatalog.AmuletId ? ShopCatalog.AmuletFromTheSensei : $"Earn the {item.Name} at Fire Stones first.";
 
     /// <summary>
     /// Takes off the hat, collar or what is on the feet, body or face, <paramref name="itemId"/>. A cat always wears a fur:
@@ -335,6 +352,44 @@ public sealed class Player
         }
 
         FireSuitPoints = FireSuit.Add(FireSuitPoints, FireSuit.PointsFor(place));
+    }
+
+    /// <summary>
+    /// The fire dojo's Sensei gives the cat its amulet (<see cref="ShopCatalog.AmuletId"/>), the first time it comes to him:
+    /// whether it was given now (false for a cat that has it).
+    /// </summary>
+    public bool ReceiveAmulet(DateTimeOffset now)
+    {
+        if (_items.Exists(owned => owned.ItemId == ShopCatalog.AmuletId))
+        {
+            return false;
+        }
+
+        _items.Add(new OwnedItem(ShopCatalog.AmuletId, now));
+        return true;
+    }
+
+    /// <summary>
+    /// The cat beat the Sensei at Fire Stones: the fire gem, set in its amulet (given too, if it had none), once. Only a cat
+    /// that owns the whole fire suit can: against any other the Sensei always holds the winning card. Whether the gem was
+    /// earned now (false for a cat that had it). A new look for its amulet, so <see cref="OutfitVersion"/> counts it.
+    /// </summary>
+    public bool EarnFireGem(DateTimeOffset now)
+    {
+        if (!FireSuit.Of(FireSuitPoints).Complete)
+        {
+            throw new DomainException("Only a cat with the whole fire suit can win the fire gem.");
+        }
+
+        ReceiveAmulet(now);
+        if (HasFireGem)
+        {
+            return false;
+        }
+
+        HasFireGem = true;
+        OutfitVersion++;
+        return true;
     }
 
     public void EarnCoins(int amount) => Coins = checked(Coins + Earning(amount));

@@ -20,14 +20,35 @@ export type WearSlot = "hat" | "collar" | "feet" | "body" | "face";
 /** What a cat is drawn wearing: its fur, and each slot's item (undefined for none, or one the client can't draw). */
 export type Wearing = { fur: FurColor } & Record<WearSlot, string | undefined>;
 
-/** What a cat wears, from what the server says of it (a CatView, an OutfitView, a player card), any part missing as none. */
+/** The amulet the fire dojo's Sensei gives (ShopCatalog.AmuletId), worn as a collar. */
+export const amuletId = "amulet";
+
+/**
+ * The collar as it is drawn: the amulet with the gems in it is "amulet:<gems>" ("amulet:fire"), drawn with them in their
+ * sockets; any other collar, or the amulet without gems, as it is.
+ */
+export function collarDrawn(collar: string | null | undefined, gems: string | null | undefined): string | null {
+  if (!collar) return null;
+  return collar === amuletId && gems ? `${amuletId}:${gems}` : collar;
+}
+
+/**
+ * What a cat wears, from what the server says of it (a CatView, an OutfitView, a player card, the shop), any part missing
+ * as none; the amulet with its gems (collarDrawn).
+ */
 export function outfitOf(worn: {
   furColor: FurColor; hat?: string | null; collar?: string | null; feet?: string | null; body?: string | null; face?: string | null;
+  gems?: string | null;
 }): Outfit {
   return {
-    fur: worn.furColor, hat: worn.hat ?? null, collar: worn.collar ?? null,
+    fur: worn.furColor, hat: worn.hat ?? null, collar: collarDrawn(worn.collar, worn.gems),
     feet: worn.feet ?? null, body: worn.body ?? null, face: worn.face ?? null,
   };
+}
+
+/** <outfit> as it is drawn on a cat with <gems> in its amulet: the shop's item IDs, the amulet with its gems (collarDrawn). */
+export function withGems(outfit: Outfit, gems: string | null | undefined): Outfit {
+  return { ...outfit, collar: collarDrawn(outfit.collar, gems) };
 }
 
 /** The outfit of a cat drawn wearing <worn> (Cat.wearing), or of a cat not drawn yet: <fur>, and nothing on. */

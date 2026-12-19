@@ -35,6 +35,15 @@ grain IFireStonesGrain 2: Task<FireAnswer> Move(Guid playerId, Int32 stone)
 grain IFireStonesGrain 2: Task<FireAnswer> PickStone(Guid playerId, Int32 stone)
 grain IFireStonesGrain 2: Task<FireAnswer> Play(Guid playerId, Int32 cardId)
 grain IFireStonesGrain 2: Task<FireAnswer> Sit(Guid playerId, String name, Int32 seats)
+grain IFireStonesGrain 3: Task<FireAnswer> ChooseElement(Guid playerId, String element)
+grain IFireStonesGrain 3: Task<FireAnswer> ChooseOpponent(Guid playerId, Int32 seat)
+grain IFireStonesGrain 3: Task<FireAnswer> Leave(Guid playerId)
+grain IFireStonesGrain 3: Task<FireAnswer> Look(Guid playerId)
+grain IFireStonesGrain 3: Task<FireAnswer> Move(Guid playerId, Int32 stone)
+grain IFireStonesGrain 3: Task<FireAnswer> PickStone(Guid playerId, Int32 stone)
+grain IFireStonesGrain 3: Task<FireAnswer> Play(Guid playerId, Int32 cardId)
+grain IFireStonesGrain 3: Task<FireAnswer> Sit(Guid playerId, String name, Int32 seats)
+grain IFireStonesGrain 3: Task<FireAnswer> SitWithSensei(Guid playerId, String name, Boolean suitComplete)
 
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Leave(Guid playerId)
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Look(Guid playerId)
@@ -203,6 +212,7 @@ type CatView 7: String Collar
 type CatView 8: String Feet
 type CatView 9: String Body
 type CatView 10: String Face
+type CatView 11: String Gems
 type CatchView 0: Guid PlayerId
 type CatchView 1: String FishId
 type CatchView 2: String FishName
@@ -254,6 +264,7 @@ type OutfitView 4: Int32 Version
 type OutfitView 5: String Feet
 type OutfitView 6: String Body
 type OutfitView 7: String Face
+type OutfitView 8: String Gems
 type PathView 0: Double X
 type PathView 1: Double Z
 type PathView 2: Double Width
@@ -284,6 +295,7 @@ type PlayerCard 5: Int32 OutfitVersion
 type PlayerCard 6: String Feet
 type PlayerCard 7: String Body
 type PlayerCard 8: String Face
+type PlayerCard 9: String Gems
 type PlayerPlace 0: String WorldId
 type PlayerPlace 1: String RoomId
 type PlayerSession 0: Guid PlayerId

@@ -31,6 +31,10 @@ public sealed class EmberHallTests
         PropKinds.FireScoreBoard, PropKinds.FireLantern, PropKinds.FireWoodPile,
     ];
 
+    [Test]
+    public void TheSensei_SitsOnHisDais_InTheHall() =>
+        Assert.That((Room(Hall).HasFireSensei, Room(Dojo).HasFireSensei), Is.EqualTo((true, false)));
+
     [TestCase(Dojo, Hall, Hall, Dojo)]
     [TestCase(Hall, Dojo, Dojo, Hall)]
     public void EachDoor_LeadsToADoorThatLeadsBack(string room, string door, string toRoom, string toDoor)

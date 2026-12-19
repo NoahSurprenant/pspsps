@@ -15,7 +15,7 @@ export type TableMaker = (canvas: HTMLCanvasElement) => Promise<FireTableView>;
 export interface FirePanel {
   readonly element: HTMLElement;
   readonly session: FireSession;
-  /** Which of the room's tables it shows. */
+  /** Which of the room's tables it shows; -1 for the player's own game against the Sensei. */
   readonly table: number;
 }
 
@@ -123,7 +123,7 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
   };
   label();
   const element = el("div", { className: "cart-run fire" },
-    el("h2", { text: "Fire Stones", id: "dialog-title" }),
+    el("h2", { text: table < 0 ? "Fire Stones with the Sensei" : "Fire Stones", id: "dialog-title" }),
     stage, el("div", { className: "cart-run-pad dojo-foot" }, earned, status, inner, moves, hand, again, el("div", { className: "fire-under" }, wins, suit, rules)), mute,
   );
 

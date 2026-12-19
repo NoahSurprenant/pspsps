@@ -8,7 +8,7 @@ import type { ReportRequest } from "./safety";
 import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
-  CartRunPaidView, DojoScreen, FireScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, SnowPlanView, SnowScreen,
+  CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, SnowPlanView, SnowScreen,
   TrackView, WaterScreen, WorldSummary,
 } from "./types";
 
@@ -424,6 +424,16 @@ export class GameConnection {
 
   leaveFire(): Promise<void> {
     return this.call("LeaveFire");
+  }
+
+  /** Opens the fire dojo's Sensei's menu: he gives the cat its amulet the first time. */
+  openFireSensei(): Promise<FireSenseiScreen> {
+    return this.call<FireSenseiScreen>("OpenFireSensei");
+  }
+
+  /** Sits down to Fire Stones against the Sensei; the game goes on with the tables' calls (lookAtFire, pickFireStone...). */
+  challengeFireSensei(): Promise<FireScreen> {
+    return this.call<FireScreen>("ChallengeFireSensei");
   }
 
   sitAtWater(table: number): Promise<WaterScreen> {

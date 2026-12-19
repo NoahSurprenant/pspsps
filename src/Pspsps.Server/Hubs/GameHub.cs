@@ -839,7 +839,59 @@ public sealed partial class GameHub(
     // The table of Fire Stones this tab sat at (or watches), remembered so a closed tab gets up from it.
     private const string FireItem = "fire-table";
 
-    private sealed record AtFire(string GrainKey, string RoomKey, int Table);
+    // Sensei: the player's own game against the Sensei (no table of the room's: Table -1).
+    private sealed record AtFire(string GrainKey, string RoomKey, int Table, bool Sensei = false);
+
+    /// <summary>What a cat that isn't in the fire dojo is told when it asks for its Sensei.</summary>
+    private const string NoFireSensei = "The Sensei sits in the fire dojo.";
+
+    /// <summary>
+    /// Opens the fire dojo's Sensei's menu: he gives the cat its amulet the first time (with an empty socket for each
+    /// element's gem), and says whether it owns the whole fire suit (only then can it beat him) and has the fire gem.
+    /// </summary>
+    public async Task<FireSenseiScreen> OpenFireSensei()
+    {
+        await EnsureInRoomWith(room => room.HasFireSensei, NoFireSensei);
+        var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
+            ?? throw new HubException("Your cat wasn't found. Sign in again.");
+        if (!player.IsNinja)
+        {
+            throw new HubException(DoorGates.SealedMessage);
+        }
+
+        // Not the connection's token: an amulet given must be saved even if the tab closes meanwhile.
+        var (_, given) = await PlayersRule(() => shop.ReceiveAmuletAsync(PlayerId, CancellationToken.None));
+        var record = await players.FireRecordAsync(PlayerId, CancellationToken.None);
+        return new FireSenseiScreen(given, record.SuitComplete, record.HasFireGem, FireSuitView.Of(record.SuitPoints));
+    }
+
+    /// <summary>
+    /// Sits down to Fire Stones against the Sensei, one cat alone with him: a game of its own, played with the tables'
+    /// calls (LookAtFire, PickFireStone, MoveOnFire...). He always holds the winning card unless the cat owns the whole fire
+    /// suit; beating him earns the fire gem. No coins, no win at Fire Stones, nothing toward the suit; losing costs nothing.
+    /// </summary>
+    public async Task<FireScreen> ChallengeFireSensei()
+    {
+        await EnsureInRoomWith(room => room.HasFireSensei, NoFireSensei);
+        var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
+            ?? throw new HubException("Your cat wasn't found. Sign in again.");
+        if (!player.IsNinja)
+        {
+            throw new HubException(DoorGates.SealedMessage);
+        }
+
+        var record = await players.FireRecordAsync(PlayerId, Context.ConnectionAborted);
+        var grainKey = FireStonesGrain.SenseiKeyOf(PlayerId);
+        // A table this tab sat at is left first.
+        if (Context.Items.TryGetValue(FireItem, out var value) && value is AtFire before && before.GrainKey != grainKey)
+        {
+            await LeaveFire();
+        }
+
+        var at = new AtFire(grainKey, Here!.RoomKey!, -1, Sensei: true);
+        Context.Items[FireItem] = at;
+        return await AtFireTable(at, g => g.SitWithSensei(PlayerId, player.DisplayName, record.SuitComplete), changes: true);
+    }
 
     /// <summary>
     /// Sits at table <paramref name="table"/> of the fire dojo's tables of Fire Stones (in the room's order): a seat while one is
@@ -943,22 +995,46 @@ public sealed partial class GameHub(
             throw new HubException(e.Message);
         }
 
-        if (answer.WonBy is { } winner)
+        if (answer.WonBy is { } winner && at.Sensei)
         {
-            await CountFirePlace(winner, players.WinFireAsync);
+            await EarnFireGem(winner);
+        }
+        else if (answer.WonBy is { } placed)
+        {
+            await CountFirePlace(placed, players.WinFireAsync);
             foreach (var second in answer.Seconds ?? [])
             {
                 await CountFirePlace(second, players.SecondInFireAsync);
             }
         }
 
-        if (changes || answer.WonBy is not null)
+        // A game against the Sensei is the player's alone: nobody else looks at it.
+        if (!at.Sensei && (changes || answer.WonBy is not null))
         {
             await Clients.OthersInGroup(at.RoomKey).FireTableChanged(at.Table);
         }
 
         var record = await players.FireRecordAsync(PlayerId, CancellationToken.None);
-        return new FireScreen(answer.View, record.Wins, record.IsNinja, FireSuitView.Of(record.SuitPoints));
+        return new FireScreen(answer.View, record.Wins, record.IsNinja, FireSuitView.Of(record.SuitPoints), record.HasFireGem, at.Sensei);
+    }
+
+    // The cat beat the Sensei: the fire gem, set in its amulet, shown in the room the cat is in. One that can't be saved is
+    // logged: the game is over either way.
+    private async Task EarnFireGem(Guid cat)
+    {
+        if (cat != PlayerId)
+        {
+            return;
+        }
+
+        try
+        {
+            await Dress(async () => (await shop.EarnFireGemAsync(cat, CancellationToken.None)).Wardrobe);
+        }
+        catch (Exception e)
+        {
+            LogFireGemNotSaved(logger, e, cat);
+        }
     }
 
     // Counts a cat's place in a game of Fire Stones that ended (a win, or second place's points toward the fire suit): one
@@ -1663,7 +1739,7 @@ public sealed partial class GameHub(
     // Who the player is, as a room needs to know them: their name and what their cat wears.
     private static PlayerCard CardOf(PlayerProfile profile) => new(
         profile.Id, profile.DisplayName, profile.FurColor.ToString(), profile.Hat, profile.Collar, profile.OutfitVersion,
-        profile.Feet, profile.Body, profile.Face);
+        profile.Feet, profile.Body, profile.Face, profile.Gems);
 
     // The cat goes beside the cat of friendId in the open world it is in; null when it is beside it already.
     private async Task<RoomSnapshot?> GoToCatInWorld(string key, Guid friendId)
@@ -1828,7 +1904,8 @@ public sealed partial class GameHub(
             .Select(id => ShopCatalog.Find(id)?.Name).OfType<string>()];
         return new(relation.PlayerId, relation.DisplayName, relation.FurColor.ToString(), relation.State.ToString(),
             ShopCatalog.Find(relation.Hat)?.Name, ShopCatalog.Find(relation.Collar)?.Name, open.Contains(relation.PlayerId),
-            relation.Hat, relation.Collar, standing, relation.Feet, relation.Body, relation.Face, clothes.Count > 0 ? clothes : null);
+            relation.Hat, relation.Collar, standing, relation.Feet, relation.Body, relation.Face, clothes.Count > 0 ? clothes : null,
+            relation.Gems);
     }
 
     // Network bans are off without the server's key: nothing to ban networks with.
@@ -2071,6 +2148,9 @@ public sealed partial class GameHub(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s place at Fire Stones couldn't be counted")]
     private static partial void LogFireWinNotCounted(ILogger logger, Exception exception, Guid playerId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s fire gem couldn't be saved")]
+    private static partial void LogFireGemNotSaved(ILogger logger, Exception exception, Guid playerId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s win at Cascade Run couldn't be counted")]
     private static partial void LogWaterWinNotCounted(ILogger logger, Exception exception, Guid playerId);

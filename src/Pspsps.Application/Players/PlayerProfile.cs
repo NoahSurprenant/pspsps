@@ -4,7 +4,8 @@ namespace Pspsps.Application.Players;
 
 /// <summary>
 /// A player as the game shows them: who they are, their coins, and what their cat wears (shop item IDs, as of
-/// OutfitVersion; the hat, collar, feet, body and face), and whether they are a ninja (they beat the Sensei), which the doors to the element dojos ask.
+/// OutfitVersion; the hat, collar, feet, body and face), and whether they are a ninja (they beat the Sensei), which the doors to the element dojos ask;
+/// the gems in its amulet (<see cref="Player.Gems"/>), if any.
 /// </summary>
 public sealed record PlayerProfile(
     Guid Id,
@@ -18,13 +19,14 @@ public sealed record PlayerProfile(
     bool IsNinja = false,
     string? Feet = null,
     string? Body = null,
-    string? Face = null)
+    string? Face = null,
+    string? Gems = null)
 {
     public static PlayerProfile From(Player player)
     {
         ArgumentNullException.ThrowIfNull(player);
         return new(
             player.Id, player.DisplayName, player.FurColor, player.Coins, player.IsGuest, player.Hat, player.Collar,
-            player.OutfitVersion, player.IsNinja, player.Feet, player.Body, player.Face);
+            player.OutfitVersion, player.IsNinja, player.Feet, player.Body, player.Face, player.Gems);
     }
 }

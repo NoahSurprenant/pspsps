@@ -12,6 +12,7 @@ import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
 import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, playPiano, snowTableOf, waterTableOf } from "./roomActivities";
+import { fireSenseiId, playOthersLine, senseiDais, senseiOutfit } from "./fireSensei";
 import { TrackAnnouncements, trackChoices } from "./djTracks";
 import { Room } from "./room";
 import { roomGestures } from "./roomGestures";
@@ -24,7 +25,7 @@ import type { WaterPanel } from "./cascadeDialog";
 import type { SnowPanel } from "./snowDialog";
 import type { DojoPanel } from "./dojoDialog";
 import { catalogueStand, goRead } from "./catalogue";
-import { outfitOf as outfitFrom, outfitOfDrawn, type Outfit, type Wearing } from "./outfit";
+import { outfitOf as outfitFrom, outfitOfDrawn, withGems, type Outfit, type Wearing } from "./outfit";
 import {
   canVisitFromCard, decoratingHint, furnitureLeft, isOwnHome, pieceAt, propOf, propsOf, visitorsMessage, type Decorating,
 } from "./home";
@@ -887,15 +888,46 @@ function playWater(table: number, view: RoomScene): void {
 // The table of Fire Stones open, if one is: news of that table goes to it.
 let fire: FirePanel | undefined;
 
-/** Sits at the room's table of Fire Stones <table>, over the screen, with each cat at it dressed as it is in the room. */
+/** How long a table of Fire Stones is ringed after the Sensei points to the tables. */
+const pointedFor = 4000;
+
+/**
+ * The fire dojo's Sensei's menu (he gives the cat its amulet the first time): how to play, the tables for games against
+ * other cats (the nearest is ringed a moment), and his challenge.
+ */
+function openFireSensei(view: RoomScene): void {
+  connection.openFireSensei().then((screen) => {
+    overlay.showFireSensei(screen, {
+      challenge: () => playFire(-1, view),
+      playOthers: () => {
+        overlay.closeDialog();
+        overlay.toast(playOthersLine);
+        const props = room?.snapshot.props ?? [];
+        const at = me ? view.positionOf(me.id) : undefined;
+        const tables = props.filter((prop) => fireTableOf(prop, props) !== undefined);
+        const nearest = at && tables.toSorted((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0];
+        view.ring(nearest ?? tables[0]);
+        const pointedIn = room;
+        setTimeout(() => {
+          if (room === pointedIn) view.ring(undefined);
+        }, pointedFor);
+      },
+    });
+  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+}
+
+/**
+ * Sits at the room's table of Fire Stones <table>, or with <table> -1 down to a game against the fire dojo's Sensei, over
+ * the screen, with each cat at it dressed as it is in the room (the Sensei as he sits on his dais).
+ */
 function playFire(table: number, view: RoomScene): void {
   if (!me) return;
   const outfitOf = (id: string): Outfit => {
-    return outfitOfDrawn(view.wearingOf(id), "Orange");
+    return id === fireSenseiId ? senseiOutfit : outfitOfDrawn(view.wearingOf(id), "Orange");
   };
   void import("./fireDialog").then(({ firePanel }) => {
     fire = firePanel(table, {
-      sit: () => connection.sitAtFire(table),
+      sit: () => (table < 0 ? connection.challengeFireSensei() : connection.sitAtFire(table)),
       look: () => connection.lookAtFire(),
       move: (stone) => connection.moveOnFire(stone),
       pickStone: (stone) => connection.pickFireStone(stone),
@@ -953,6 +985,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "mirror") return openDressingRoom();
     if (prop.kind === "rod-rack") return fish();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
+    if (prop.kind === senseiDais) return openFireSensei(view);
     if (playElementTable(prop, shown.snapshot.props ?? [], view)) return;
     if (prop.kind === "books2-game-table") {
       const tables = (shown.snapshot.props ?? []).filter((p) => p.kind === prop.kind);
@@ -1637,7 +1670,7 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
     const picked = dressingPick ?? wornNow(shop);
     const worn = wornNames(shop, picked);
     overlay.showDressingRoom(
-      dressingRoom(shop, picked), shop.coins, pictureOf(name, picked, worn.hat, worn.collar, ...worn.clothes),
+      dressingRoom(shop, picked), shop.coins, pictureOf(name, withGems(picked, shop.gems), worn.hat, worn.collar, ...worn.clothes),
       (part, value) => {
         dressingPick = pickOutfit(shop, picked, part, value);
         showShopSheet("dressing", shop);
@@ -1654,7 +1687,7 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
     save: (name) => void saveRename(name),
   };
   overlay.showOwnCard(
-    me?.displayName ?? "Your cat", shop, pictureOf(me?.displayName ?? "Your cat", outfit, worn.hat, worn.collar, ...worn.clothes),
+    me?.displayName ?? "Your cat", shop, pictureOf(me?.displayName ?? "Your cat", withGems(outfit, shop.gems), worn.hat, worn.collar, ...worn.clothes),
     act, rename, me?.id, isOwnHome(room?.snapshot.home ?? undefined, me?.id) ? undefined : goHome);
 }
 

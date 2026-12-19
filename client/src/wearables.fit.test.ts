@@ -197,7 +197,39 @@ describe("what a cat wears, on the model", () => {
     }
   });
 
-  it.each(collarIds)("hangs the %s's tag or bell in front of its band, at the front", (collar) => {
+  it("hangs the amulet's gold medallion on the chest under the mouth, three sockets on its face, a gem only where the cat has one", () => {
+    cat.dress({ fur: "Grey", hat: null, collar: "amulet" });
+    const medallion = worn("collar", "medallion");
+    const mouth = named("fit-mouth.dark");
+    const chest = coat().filter((v) => v.y > lowest(medallion) && v.y < highest(medallion));
+    const empty = ["fire", "water", "snow"].map((element) => worn("collar", `gem-${element}`).length);
+    const sockets = ["fire", "water", "snow"].map((element) => worn("collar", `socket-${element}`));
+    const middle = medallion.reduce((sum, v) => sum + v.z, 0) / medallion.length;
+
+    expect(highest(medallion)).toBeLessThan(lowest(mouth));
+    expect(Math.min(...medallion.map((v) => v.z))).toBeGreaterThan(Math.max(...chest.map((v) => v.z)) + outline);
+    expect(Math.abs(Math.max(...medallion.map((v) => v.x)) + Math.min(...medallion.map((v) => v.x)))).toBeLessThan(0.01);
+    expect(Math.max(...medallion.map((v) => v.x)) - Math.min(...medallion.map((v) => v.x))).toBeGreaterThan(0.3);
+    expect(empty).toEqual([0, 0, 0]);
+    for (const socket of sockets) {
+      expect(socket.length).toBeGreaterThan(0);
+      // Out on its face, standing off the medallion's front (0.02 before its middle) by more than half its outline.
+      expect(Math.min(...socket.map((v) => v.z))).toBeGreaterThan(middle + 0.02 + outline / 2);
+    }
+    // The fire socket is the top one.
+    expect(lowest(sockets[0] ?? [])).toBeGreaterThan(highest(sockets[1] ?? []));
+
+    cat.dress({ fur: "Grey", hat: null, collar: "amulet:fire" });
+    const gem = worn("collar", "gem-fire");
+    const fireSocket = worn("collar", "socket-fire");
+    expect(gem.length).toBeGreaterThan(0);
+    expect(worn("collar", "gem-water")).toEqual([]);
+    expect(worn("collar", "gem-snow")).toEqual([]);
+    expect(Math.max(...gem.map((v) => v.z))).toBeGreaterThan(Math.max(...fireSocket.map((v) => v.z)));
+    expect(cat.wearing.collar).toBe("amulet:fire");
+  });
+
+  it.each(collarIds.filter((collar) => collar !== "amulet"))("hangs the %s's tag or bell in front of its band, at the front", (collar) => {
     cat.dress({ fur: "Grey", hat: null, collar });
     const band = worn("collar", "band");
     const charm = worn("collar", collar === "bell-collar" ? "bell" : "tag");

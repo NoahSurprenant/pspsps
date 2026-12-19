@@ -4,11 +4,12 @@ namespace Pspsps.Server.Game;
 
 /// <summary>
 /// One table of Fire Stones in the fire dojo, keyed by its room's key and which of the room's tables it is
-/// ("{room}#fire{n}"): the seats and the game, the same for cats on any pod. The hands stay here, and each cat is told only
-/// its own. A table forgotten (its pod gone) is empty again.
+/// ("{room}#fire{n}"), or a player's own game against the Sensei ("fire-sensei:{player}"): the seats and the game, the same
+/// for cats on any pod. The hands stay here, and each cat is told only its own. A table forgotten (its pod gone) is empty
+/// again.
 /// </summary>
 /// <remarks>Versioned: a change to it is add-only and bumps the version (docs/architecture.md).</remarks>
-[Version(2)] // PickStone, ChooseElement and ChooseOpponent: the inner ring's stones, the all-elements and card-duel stones.
+[Version(3)] // 2: PickStone, ChooseElement and ChooseOpponent; 3: SitWithSensei.
 public interface IFireStonesGrain : IGrainWithStringKey
 {
     /// <summary>
@@ -36,4 +37,10 @@ public interface IFireStonesGrain : IGrainWithStringKey
 
     /// <summary>Gets up: a seat before the game is free again; a cat leaving a game going is out of it.</summary>
     Task<FireAnswer> Leave(Guid playerId);
+
+    /// <summary>
+    /// Sits down to a game against the Sensei, the player's own: a new one unless theirs is going. Rigged (he always holds
+    /// the winning card) unless the player owns the whole fire suit, <paramref name="suitComplete"/>.
+    /// </summary>
+    Task<FireAnswer> SitWithSensei(Guid playerId, string name, bool suitComplete);
 }

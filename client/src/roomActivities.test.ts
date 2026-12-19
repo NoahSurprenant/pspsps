@@ -212,3 +212,11 @@ describe("the water dojo's tables", () => {
     expect([two, three, four, fire].map((prop) => waterTableOf(prop, props))).toEqual([1, 2, 0, undefined]);
   });
 });
+
+describe("the fire dojo's Sensei", () => {
+  it("is talked to from his dais, by tap or by its button", () => {
+    const dais = { kind: "fire-sensei-dais", x: 0, z: 4.8, radius: 2.15, facing: 0 };
+    expect(activityLabel(dais, [dais])).toBe("Talk to the Sensei");
+    expect(fireTableOf(dais, [dais])).toBeUndefined();
+  });
+});

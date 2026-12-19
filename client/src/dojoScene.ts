@@ -16,6 +16,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type DojoSession, revealFor } from "./dojoSession";
+import { senseiOutfit } from "./fireSensei";
 import { block, buildSet, drum, furniture } from "./gameSet";
 import type { Part } from "./props";
 import type { CardView, DuelView, RoundView } from "./types";
@@ -169,7 +170,7 @@ interface Fighter {
 export function computerOutfit(kind: DuelView["kind"]): Outfit | undefined {
   switch (kind) {
     case "practice": return { fur: "Cream", hat: "dojo-headband", collar: null };
-    case "sensei": return { fur: "Grey", hat: "dojo-straw-hat", collar: null };
+    case "sensei": return { ...senseiOutfit };
     default: return undefined;
   }
 }

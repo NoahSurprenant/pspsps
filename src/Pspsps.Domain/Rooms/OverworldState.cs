@@ -78,7 +78,7 @@ public sealed class OverworldState(WorldSpace space, int capacity)
         var local = throughDoor is null ? room.Spawn : room.GetDoor(throughDoor).Arrival;
         var cat = new CatInRoom(
             playerId, displayName, furColor, Space.ToWorld(roomId, local), Hat: hat, Collar: collar, OutfitVersion: outfitVersion,
-            Feet: clothes?.Feet, Body: clothes?.Body, Face: clothes?.Face);
+            Feet: clothes?.Feet, Body: clothes?.Body, Face: clothes?.Face, Gems: clothes?.Gems);
         Put(cat);
         _leases[playerId] = SessionLease.Start(session, now);
         _walks[playerId] = (WalkBurst, now);
@@ -188,7 +188,7 @@ public sealed class OverworldState(WorldSpace space, int capacity)
 
         var dressed = cat with
         {
-            FurColor = furColor, Hat = hat, Collar = collar, OutfitVersion = version, Feet = clothes?.Feet, Body = clothes?.Body, Face = clothes?.Face,
+            FurColor = furColor, Hat = hat, Collar = collar, OutfitVersion = version, Feet = clothes?.Feet, Body = clothes?.Body, Face = clothes?.Face, Gems = clothes?.Gems,
         };
         _cats[playerId] = dressed;
         return dressed;

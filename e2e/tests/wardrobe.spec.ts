@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { differing, enterWorld, expect, pictureOf, test } from "./game";
 
-// Every hat and collar, and everything for the feet, body and face (the fire suit's pieces, and the whole suit), worn by cats of several coats, as the player cards picture them: each must show (a picture that
+// Every hat and collar (the Sensei's amulet too, with and without the fire gem), and everything for the feet, body and face (the fire suit's pieces, and the whole suit), worn by cats of several coats, as the player cards picture them: each must show (a picture that
 // differs from the same cat wearing nothing), and they are put side by side on a contact sheet
 // (screenshots/wardrobe.png), which CI links on the PR, so a change to how they sit is seen up close.
 
@@ -21,6 +21,8 @@ test("every hat, collar and piece of the fire suit shows on every coat, and the 
     ...bodies.map((id) => ({ label: id, worn: { body: id } })),
     ...faces.map((id) => ({ label: id, worn: { face: id } })),
     { label: "fire suit", worn: { hat: "fire-helmet", feet: "fire-sandals", body: "fire-robe", face: "fire-mask" } },
+    // The Sensei's amulet as a cat that beat him wears it, the fire gem in its socket (outfit.ts, collarDrawn).
+    { label: "amulet, fire gem", worn: { collar: "amulet:fire" } },
   ];
 
   const rows: { fur: string; cells: { label: string; png: Buffer }[] }[] = [];
