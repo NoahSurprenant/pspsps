@@ -375,7 +375,10 @@ describe("Cat", () => {
     expect([0, 1, 2, 3].map((i) => scene.getTransformNodeByName(`cat-a-feet-${i}`)?.parent)).toEqual(cat.anchors.paws);
     expect(scene.getTransformNodeByName("cat-a-garment")?.parent).toBe(cat.anchors.body);
     expect(scene.getTransformNodeByName("cat-a-face")?.parent).toBe(cat.anchors.face);
-    expect(scene.getTransformNodeByName("cat-a-face")?.getChildMeshes(false).every((mesh) => mesh.renderOutline)).toBe(true);
+    // Outlined like the cat (a flame's inner tongues are its colours, not outlined of their own).
+    const face = scene.getTransformNodeByName("cat-a-face")?.getChildMeshes(false) ?? [];
+    expect(face.filter((mesh) => !/-in\d$/.test(mesh.name)).every((mesh) => mesh.renderOutline)).toBe(true);
+    expect(face.some((mesh) => mesh.name === "cat-a-face-cloth" && mesh.renderOutline)).toBe(true);
 
     cat.dress({ fur: "Grey", hat: "fire-helmet", collar: null, feet: null, body: "fire-robe" });
     expect(cat.wearing).toEqual({ fur: "Grey", hat: "fire-helmet", collar: undefined, feet: undefined, body: "fire-robe", face: undefined });
