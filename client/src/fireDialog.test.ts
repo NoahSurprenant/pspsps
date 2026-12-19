@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireKey, fireKeyAction } from "./fireDialog";
+import { fireKey, fireKeyAction, layStoneButtons, type StoneButton } from "./fireDialog";
 import { type FireCalls, FireSession } from "./fireSession";
 import type { FireScreen, FireView } from "./types";
 
@@ -26,6 +26,14 @@ describe("fireKey", () => {
   it("reads the arrows, Enter and the number keys 1 to 6", () => {
     expect(["ArrowRight", "ArrowLeft", "Enter"].map(fireKey)).toEqual([{ arrow: 1 }, { arrow: -1 }, { enter: true }]);
     expect(["1", "6"].map(fireKey)).toEqual([{ number: 0 }, { number: 5 }]);
+  });
+
+  it("leaves a key pressed on a button, summary or field to it", () => {
+    const on = (selector: string | null) => ({ closest: (controls: string) => (selector && controls.split(", ").includes(selector) ? {} : null) });
+
+    expect(["Enter", "ArrowLeft", "3"].map((key) => fireKey(key, on("button")))).toEqual([undefined, undefined, undefined]);
+    expect([fireKey("1", on("summary")), fireKey("1", on("input")), fireKey("1", on("textarea"))]).toEqual([undefined, undefined, undefined]);
+    expect([fireKey("Enter", on(null)), fireKey("2", null)]).toEqual([{ enter: true }, { number: 1 }]);
   });
 
   it("ignores other keys", () => {
@@ -74,5 +82,46 @@ describe("fireKeyAction", () => {
 
     expect([fireKeyAction(session, { number: 0 }), fireKeyAction(session, { arrow: 1 })]).toEqual([false, false]);
     expect(calls.pickStone).not.toHaveBeenCalled();
+  });
+});
+
+describe("layStoneButtons", () => {
+  const fake = (): StoneButton => {
+    const attributes = new Map<string, string>();
+    return {
+      button: { className: "", disabled: false, getAttribute: (name) => attributes.get(name) ?? null, setAttribute: (name, value) => attributes.set(name, value) },
+      face: { textContent: "" },
+    };
+  };
+
+  it("makes the six buttons once, then changes them in place as the aim moves and the stones turn over", async () => {
+    const { session } = await at(table());
+    const buttons: StoneButton[] = [];
+    const make = vi.fn(fake);
+
+    layStoneButtons(buttons, session.inner, session.picking, 0, make);
+    const first = [...buttons];
+    layStoneButtons(buttons, session.inner, session.picking, 2, make);
+    const aimed = buttons.map((made) => made.button.className);
+    const up = session.inner.map((stone) => ({ ...stone, number: stone.index + 1, picked: stone.index === 2, label: `Stone ${stone.index + 1} of 6: ${stone.index + 1}` }));
+    layStoneButtons(buttons, up, false, 2, make);
+
+    expect(make).toHaveBeenCalledTimes(6);
+    expect(buttons.every((made, n) => made === first[n])).toBe(true);
+    expect([aimed[0], aimed[2]]).toEqual(["fire-stone", "fire-stone aimed"]);
+    expect(buttons[2]?.button.className).toBe("fire-stone up picked");
+    expect(buttons.map((made) => made.face.textContent)).toEqual(["1", "2", "3", "4", "5", "6"]);
+    expect(buttons.map((made) => made.button.disabled)).toEqual([true, true, true, true, true, true]);
+    expect(buttons[0]?.button.getAttribute("aria-label")).toBe("Stone 1 of 6: 1");
+  });
+
+  it("labels face-down stones for a screen reader, and lets them be picked on the player's turn", async () => {
+    const { session } = await at(table());
+    const buttons: StoneButton[] = [];
+
+    layStoneButtons(buttons, session.inner, session.picking, 0, fake);
+
+    expect(buttons.map((made) => made.button.getAttribute("aria-label"))).toEqual([1, 2, 3, 4, 5, 6].map((n) => `Stone ${n} of 6, face down`));
+    expect(buttons.map((made) => made.button.disabled)).toEqual([false, false, false, false, false, false]);
   });
 });

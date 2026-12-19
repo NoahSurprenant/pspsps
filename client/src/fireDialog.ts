@@ -7,7 +7,7 @@
 import { cartSounds } from "./cartRunSound";
 import { el } from "./dom";
 import type { FireTableView } from "./fireScene";
-import { cardName, elementMarks, elementNames, elements, type FireCalls, fireRules, FireSession, fullEnergy, innerStones, seatColours } from "./fireSession";
+import { cardName, elementMarks, elementNames, elements, type FireCalls, fireRules, FireSession, fullEnergy, type InnerStone, innerStones, seatColours } from "./fireSession";
 import type { CardView, FireView } from "./types";
 
 export type TableMaker = (canvas: HTMLCanvasElement) => Promise<FireTableView>;
@@ -24,7 +24,17 @@ export type FireKey = { arrow: 1 | -1 } | { enter: true } | { number: number };
 
 const arrows = new Map<string, 1 | -1>([["ArrowRight", 1], ["ArrowLeft", -1]]);
 
-export function fireKey(key: string): FireKey | undefined {
+/** Where a key was pressed: an element that may be inside a control. */
+export interface KeyTarget {
+  closest(selector: string): unknown;
+}
+
+/** The controls that take their own keys: a key pressed on one is theirs (Enter and space press a button, a field takes its arrows). */
+const controls = "button, summary, input, select, textarea";
+
+/** What <key> is at the table; nothing pressed on a control (<target> inside a button, summary or field). */
+export function fireKey(key: string, target?: KeyTarget | null): FireKey | undefined {
+  if (target?.closest(controls)) return undefined;
   const arrow = arrows.get(key);
   if (arrow !== undefined) return { arrow };
   if (key === "Enter") return { enter: true };
@@ -109,10 +119,8 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
 
   const onKey = (event: KeyboardEvent) => {
     if (!element.isConnected || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
-    const pressed = fireKey(event.key);
-    // Enter on a button presses that button.
-    if (!pressed || ("enter" in pressed && event.target instanceof HTMLButtonElement)) return;
-    if (!fireKeyAction(session, pressed)) return;
+    const pressed = fireKey(event.key, event.target instanceof Element ? event.target : null);
+    if (!pressed || !fireKeyAction(session, pressed)) return;
     event.preventDefault();
     sounds.wake();
   };
@@ -151,29 +159,22 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
   };
 
   // The six inner stones: while the player picks, and turned up for everyone once one is picked, until the battle it led
-  // to (the 3D stones stay turned up), unless it was picked a moment ago.
-  let laid = "";
+  // to (the 3D stones stay turned up), unless it was picked a moment ago. Made once and changed in place, so a stone
+  // focused with Tab keeps the focus as the arrows aim and the stones turn over.
+  const stoneButtons: StoneButton[] = [];
+  const makeStone = (index: number): StoneButton => {
+    const face = el("span", { className: "fire-stone-face" });
+    const made = button(el("button", { className: "fire-stone" }, face), () => {
+      sounds.wake();
+      void session.pickStone(index);
+    });
+    inner.append(made);
+    return { button: made, face };
+  };
   const layStones = () => {
     const shown = session.picking || (session.faceUp && (session.view?.phase !== "battle" || session.justFlipped));
-    const stones = shown ? session.inner : [];
-    const now = JSON.stringify([stones, session.picking, session.aim]);
-    if (now === laid) return;
-    laid = now;
     inner.hidden = !shown;
-    inner.replaceChildren(...stones.map((stone) => {
-      const up = stone.number !== undefined;
-      const made = button(
-        el("button", { className: `fire-stone${up ? " up" : ""}${stone.picked ? " picked" : ""}${session.picking && session.aim === stone.index ? " aimed" : ""}` },
-          el("span", { className: "fire-stone-face", text: up ? String(stone.number) : "" })),
-        () => {
-          sounds.wake();
-          void session.pickStone(stone.index);
-        },
-      );
-      made.disabled = !session.picking;
-      made.setAttribute("aria-label", stone.label);
-      return made;
-    }));
+    if (shown) layStoneButtons(stoneButtons, session.inner, session.picking, session.aim, makeStone);
   };
 
   let dealt = "";
@@ -287,6 +288,31 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
   });
   void session.sit();
   return { element, session, table };
+}
+
+/** One of the six stone buttons, and the face on it the number is written on. */
+export interface StoneButton {
+  button: { className: string; disabled: boolean; getAttribute(name: string): string | null; setAttribute(name: string, value: string): void };
+  face: { textContent: string | null };
+}
+
+/**
+ * Sets each stone button to its stone: turned up or not, picked, aimed at, pickable now, and its label. A button is made
+ * (<make>) only the first time; after that it is changed in place, never replaced.
+ */
+export function layStoneButtons(buttons: StoneButton[], stones: readonly InnerStone[], picking: boolean, aim: number, make: (index: number) => StoneButton): void {
+  for (const stone of stones) {
+    const made = buttons[stone.index] ?? make(stone.index);
+    buttons[stone.index] = made;
+    const up = stone.number !== undefined;
+    const classes = ["fire-stone", up ? "up" : "", stone.picked ? "picked" : "", picking && aim === stone.index ? "aimed" : ""];
+    const className = classes.filter(Boolean).join(" ");
+    if (made.button.className !== className) made.button.className = className;
+    const text = up ? String(stone.number) : "";
+    if (made.face.textContent !== text) made.face.textContent = text;
+    made.button.disabled = !picking;
+    if (made.button.getAttribute("aria-label") !== stone.label) made.button.setAttribute("aria-label", stone.label);
+  }
 }
 
 /** What a battle won or cost a cat: +1, −1, or nothing. */

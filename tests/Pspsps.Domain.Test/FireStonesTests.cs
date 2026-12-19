@@ -259,6 +259,28 @@ public sealed class FireStonesTests
         Assert.That(counts.Cast<int>(), Has.All.InRange(9_500, 10_500));
     }
 
+    /// <summary>
+    /// Every one of the 720 orders is as likely, not only each number under each stone (a shuffle that only turned the six
+    /// round would pass that): 144,000 shuffles from a fixed seed, each order 200 times, give or take 40%.
+    /// </summary>
+    [Test]
+    public void TheShuffle_DealsEveryOrderOfTheSixNumbers_AsOftenAsAnyOther()
+    {
+        var random = new Random(1);
+        var counts = new Dictionary<string, int>();
+        for (var n = 0; n < 144_000; n++)
+        {
+            var order = string.Concat(FireStones.Shuffle(random.Next));
+            counts[order] = counts.GetValueOrDefault(order) + 1;
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(counts, Has.Count.EqualTo(720), "every order dealt");
+            Assert.That(counts.Values, Has.All.InRange(120, 280));
+        });
+    }
+
     [Test]
     public void NumbersThatAreNotOneToSixEachOnce_AreNoShuffle()
     {
@@ -518,6 +540,44 @@ public sealed class FireStonesTests
             Assert.That(game.LastDraw, Is.EqualTo(new FireDraw(1, 0, 4, game.LastDraw!.Numbers)), "not the stone sent too late");
             Assert.That(game.Cat(Ann)!.Stone, Is.EqualTo(5), "on 5, to a fire stone");
             Assert.That((game.Phase, game.BattleElement), Is.EqualTo((FirePhase.Battle, (Element?)Element.Fire)));
+        });
+    }
+
+    [Test]
+    public void APickWithinItsGrace_StillPicksTheStoneSent()
+    {
+        var game = SeatedWith(2, new[] { 3, 1, 6, 2, 5, 4 });
+
+        game.PickStoneInTime(Ann, 1, Then + FireStones.MoveWithin + TimeSpan.FromSeconds(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((game.LastDraw!.Stone, game.Spin, game.Phase), Is.EqualTo((1, 1, FirePhase.Move)));
+            Assert.That(game.Cat(Ann)!.Stone, Is.Zero, "not moved yet: the cat chooses the way");
+        });
+    }
+
+    /// <summary>Choosing whom to duel, the cats to choose from are those still in: one leaving leaves the other; the last leaving ends the game.</summary>
+    [Test]
+    public void ACatLeavingWhileAnotherChoosesWhomToDuel_IsNoLongerOffered_AndTheLastLeavingEndsTheGame()
+    {
+        // Ann to 2 (fire, a battle of all three); Bo from 5 to the card-duel stone 8: Ann or Cy.
+        var game = Seated(3, 2, 3);
+        Go(game, Ann, 2);
+        Play(game, (Ann, Element.Fire, 5), (Bo, Element.Fire, 5), (Cy, Element.Fire, 5));
+        Go(game, Bo, 8);
+
+        game.Leave(Cy, Then);
+        var (phase, left) = (game.Phase, game.Opponents.ToList());
+        Assert.That(() => game.ChooseOpponent(Bo, 2, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("Choose a cat still in the game."));
+        game.Leave(Ann, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(phase, Is.EqualTo(FirePhase.Opponent));
+            Assert.That(left, Is.EqualTo(new[] { 0 }), "only Ann is left to duel");
+            Assert.That((game.State, game.Winner), Is.EqualTo((FireStonesState.Over, (Guid?)Bo)));
+            Assert.That(game.Opponents, Is.Empty);
         });
     }
 

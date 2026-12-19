@@ -470,6 +470,10 @@ Orleans can't check that a new version really is compatible; these rules make it
 - **A method stays for a release after it's replaced.** Mark it `[Obsolete]` in the version that replaces it, keep it
   working (old pods still call it), and remove it in a later version, once no pod on the old code can be running.
 - **A method's meaning doesn't change** under the same signature, except to fix a bug: a new behaviour is a new method.
+  One exception so far: Fire Stones' rules changed under `IFireStonesGrain` version 2 (a stone is picked before
+  `Move`, `Play` refuses a card of another element to a cat holding the battle's), because its games are in memory
+  only and nothing of a game is kept: a tab on the old code during the update is moved for and refused cards until it
+  reloads, and a game going may end with the pod it was on.
 - **A `[GenerateSerializer]` type changes only by adding members**, each with a new `[Id]`. An Id is never reused, even
   after its member is removed. A pod on the old code sending the type leaves a new member at its default (null, 0,
   false), not the C# default parameter value: the code reading it must treat that as "not sent". A member's type never
