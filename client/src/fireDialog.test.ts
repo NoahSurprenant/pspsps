@@ -24,8 +24,8 @@ async function at(view: FireView) {
 
 describe("fireKey", () => {
   it("reads the arrows, Enter and the number keys 1 to 6", () => {
-    expect(["ArrowRight", "ArrowLeft", "Enter"].map(fireKey)).toEqual([{ arrow: 1 }, { arrow: -1 }, { enter: true }]);
-    expect(["1", "6"].map(fireKey)).toEqual([{ number: 0 }, { number: 5 }]);
+    expect(["ArrowRight", "ArrowLeft", "Enter"].map((key) => fireKey(key))).toEqual([{ arrow: 1 }, { arrow: -1 }, { enter: true }]);
+    expect(["1", "6"].map((key) => fireKey(key))).toEqual([{ number: 0 }, { number: 5 }]);
   });
 
   it("leaves a key pressed on a button, summary or field to it", () => {
@@ -37,7 +37,7 @@ describe("fireKey", () => {
   });
 
   it("ignores other keys", () => {
-    expect(["7", "0", "q", "ArrowUp", "Escape"].map(fireKey)).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    expect(["7", "0", "q", "ArrowUp", "Escape"].map((key) => fireKey(key))).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
 });
 
