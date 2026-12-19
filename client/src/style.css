@@ -2345,11 +2345,25 @@ button.danger {
   background: linear-gradient(90deg, #f2792e, #ffc53d);
 }
 
-/* The moment a game earns a piece of the fire suit, over what is said under the table: clear of the cats on the dais. */
+/*
+ * The moment a game earns a piece of the fire suit: laid over the foot of the table, just above what is said under it
+ * (clear of the cats on the dais, and moving nothing when it comes and goes). Always there, for screen readers to hear
+ * its words change; drawn only while it has some.
+ */
+.sheet .fire.cart-run .dojo-foot {
+  position: relative;
+}
+
 .sheet .fire-earned {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  z-index: 1;
+  width: max-content;
   max-width: 90%;
-  margin: 0 auto;
+  margin: 0;
   padding: 0.35rem 0.8rem;
+  transform: translateX(-50%);
   border: 3px solid var(--ink);
   border-radius: 0.8rem;
   background: #ffe066;
@@ -2357,22 +2371,25 @@ button.danger {
   font-weight: 800;
   text-align: center;
   pointer-events: none;
-  animation: fire-earned-in 0.4s ease-out;
 }
 
-.sheet .fire-earned[hidden] {
-  display: none;
+.sheet .fire-earned:empty {
+  visibility: hidden;
+}
+
+.sheet .fire-earned:not(:empty) {
+  animation: fire-earned-in 0.4s ease-out;
 }
 
 @keyframes fire-earned-in {
   from {
-    transform: scale(0.6);
+    transform: translateX(-50%) scale(0.6);
     opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet .fire-earned {
+  .sheet .fire-earned:not(:empty) {
     animation: none;
   }
 }

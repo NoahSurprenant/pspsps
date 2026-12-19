@@ -131,7 +131,7 @@ describe("showSuit", () => {
     const attributes = new Map<string, string>();
     return {
       attributes,
-      suit: { hidden: false }, text: { textContent: "" }, fill: { style: { width: "" } }, earned: { hidden: true, textContent: "" },
+      suit: { hidden: false }, text: { textContent: "" }, fill: { style: { width: "" } }, earned: { textContent: "" },
       bar: { getAttribute: (name) => attributes.get(name) ?? null, setAttribute: (name, value) => void attributes.set(name, value) },
     };
   }
@@ -143,7 +143,7 @@ describe("showSuit", () => {
 
     expect([into.suit.hidden, into.text.textContent, into.fill.style.width]).toEqual([false, "Fire suit: 1 of 4 pieces · Fire robe 15%", "15%"]);
     expect([into.attributes.get("aria-valuenow"), into.attributes.get("aria-label")]).toEqual(["15", "Fire robe: 15% earned"]);
-    expect(into.earned.hidden).toBe(true);
+    expect(into.earned.textContent).toBe("");
   });
 
   it("hides the line without a suit (an older server), and shows a piece's moment while it lasts", () => {
@@ -152,6 +152,11 @@ describe("showSuit", () => {
     showSuit({ suit: undefined, earnedMoment: "You earned the Fire robe! Put it on from your cat's card." }, into);
 
     expect(into.suit.hidden).toBe(true);
-    expect([into.earned.hidden, into.earned.textContent]).toEqual([false, "You earned the Fire robe! Put it on from your cat's card."]);
+    expect(into.earned.textContent).toBe("You earned the Fire robe! Put it on from your cat's card.");
+    // Never taken out of the page or hidden: a live region that appears with its words already in is not heard.
+    expect(into.earned).not.toHaveProperty("hidden");
+
+    showSuit({ suit: undefined, earnedMoment: undefined }, into);
+    expect(into.earned.textContent).toBe("");
   });
 });

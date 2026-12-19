@@ -1,8 +1,11 @@
 // What cats wear from the shop, made in code in the game's flat style: a few low-poly shapes each, flat unlit colours
-// and the dark outline the cat has. Nothing to download: a handful of Babylon's mesh builders.
+// and the dark outline the cat has. Nothing to download: a handful of Babylon's mesh builders. Each thing worn is drawn
+// as one mesh with its colours in its vertices (and a second, unoutlined, for what has no outline of its own), on one
+// material every cat in the scene shares: a cat in a whole suit is a handful of draws, not hundreds.
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreateRibbon } from "@babylonjs/core/Meshes/Builders/ribbonBuilder";
@@ -624,33 +627,78 @@ export function makeWearable(
   if (!maker) {
     return undefined;
   }
+  // Made at the origin, unparented, so its parts merge in its own space; then hung on <parent>.
   const root = new TransformNode(name, scene);
+  const parts: Mesh[] = [];
+  const part = (mesh: Mesh, colour: string): Mesh => {
+    paint(mesh, colour);
+    mesh.parent = root;
+    mesh.renderOutline = true;
+    parts.push(mesh);
+    return mesh;
+  };
+  maker(part, scene, name);
+  // Some parts hang off others (a flame's inner tongues): all straight off the root, where they are, so merging one
+  // group never takes a part of the other with it.
+  for (const mesh of parts) {
+    mesh.setParent(root);
+  }
+  for (const [kind, outlined] of [["outlined", true], ["flat", false]] as const) {
+    const merged = mergeParts(parts.filter((mesh) => mesh.renderOutline === outlined), `${name}-${kind}`);
+    if (!merged) continue;
+    merged.parent = root;
+    merged.material = sharedPaint(scene);
+    merged.renderOutline = outlined;
+    merged.outlineWidth = outline;
+    merged.outlineColor = Color3.FromHexString(ink);
+  }
   root.parent = parent;
   if (id in hats) {
     // A hat sits a little behind where it was modelled: the ears are broader at the foot on the rounded head, and the
     // hats were fitted close behind them.
     root.position.z = hatBack;
   }
-  // Its materials go with it, however it goes: taken off, or with the cat (a node disposes its children, not their
-  // materials).
-  const materials: StandardMaterial[] = [];
-  root.onDisposeObservable.add(() => {
-    for (const material of materials) {
-      material.dispose();
-    }
-  });
-  const part = (mesh: Mesh, colour: string): Mesh => {
-    const material = new StandardMaterial(`${mesh.name}-material`, scene);
-    materials.push(material);
-    material.disableLighting = true;
-    material.emissiveColor = Color3.FromHexString(colour);
-    mesh.material = material;
-    mesh.parent = root;
-    mesh.renderOutline = true;
-    mesh.outlineWidth = outline;
-    mesh.outlineColor = Color3.FromHexString(ink);
-    return mesh;
-  };
-  maker(part, scene, name);
   return root;
 }
+
+/** A part's own colour, in its vertices: what the shared material draws. */
+function paint(mesh: Mesh, colour: string): void {
+  const { r, g, b } = Color3.FromHexString(colour);
+  const colours = Array.from({ length: mesh.getTotalVertices() }, () => [r, g, b, 1]).flat();
+  mesh.setVerticesData(VertexBuffer.ColorKind, colours);
+}
+
+/**
+ * The parts of something worn, merged into one mesh named <name> (none for no parts), its parts' names and where each
+ * one's vertices are in it kept in its metadata (`parts`): what the fit tests measure.
+ */
+function mergeParts(meshes: Mesh[], name: string): Mesh | undefined {
+  if (meshes.length === 0) return undefined;
+  const parts: { name: string; start: number; count: number }[] = [];
+  let start = 0;
+  for (const mesh of meshes) {
+    const count = mesh.getTotalVertices();
+    parts.push({ name: mesh.name, start, count });
+    start += count;
+  }
+  const merged = Mesh.MergeMeshes(meshes, true, true);
+  if (!merged) return undefined;
+  merged.name = name;
+  merged.metadata = { parts };
+  return merged;
+}
+
+// The one material everything worn in a scene is drawn with: the vertices' own colours, unlit.
+const paints = new WeakMap<Scene, StandardMaterial>();
+
+function sharedPaint(scene: Scene): StandardMaterial {
+  const known = paints.get(scene);
+  if (known && scene.materials.includes(known)) return known;
+  const material = new StandardMaterial("wearables-paint", scene);
+  material.disableLighting = true;
+  material.diffuseColor = Color3.Black();
+  material.emissiveColor = Color3.White();
+  paints.set(scene, material);
+  return material;
+}
+

@@ -280,6 +280,12 @@ public sealed class Player
     /// </summary>
     public void TakeOff(string itemId)
     {
+        // Nothing named is nothing worn: an empty slot (null) must never be taken for it.
+        if (string.IsNullOrWhiteSpace(itemId))
+        {
+            throw new DomainException("You aren't wearing that.");
+        }
+
         if (Hat == itemId)
         {
             Hat = null;

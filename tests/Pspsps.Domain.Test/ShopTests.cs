@@ -244,6 +244,20 @@ public sealed class ShopTests
         Assert.That(player.OutfitVersion, Is.EqualTo(3), "a refused change counts nothing");
     }
 
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("   ")]
+    public void TakeOff_NothingNamed_IsRefused_AndCountsNothing_EvenWithEverySlotEmpty(string? itemId)
+    {
+        // A cat wearing nothing: every slot is null, which a null item must never match.
+        var player = Player.CreateGuest("Whiskers", FurColor.Grey, Now);
+
+        var refused = Assert.Throws<DomainException>(() => player.TakeOff(itemId!));
+
+        Assert.That(refused?.Message, Is.EqualTo("You aren't wearing that."));
+        Assert.That(player.OutfitVersion, Is.Zero);
+    }
+
     [Test]
     public void TakeOff_RefusesWhatIsntWorn_AndTheFur()
     {

@@ -50,20 +50,28 @@ describe("what a cat wears, on the model", () => {
     });
   }
 
+  // The vertices of the parts of the thing worn on <node> whose names <match> says (each thing is merged into a mesh or
+  // two, which keep their parts' names and vertex ranges in their metadata), in the body's units or <space>'s.
+  function partsOf(node: TransformNode | null | undefined, match: (name: string) => boolean = () => true, space: Matrix = toBody): Vector3[] {
+    return (node?.getChildMeshes(false) ?? []).flatMap((mesh) => {
+      const all = vertices([mesh], space);
+      const parts = (mesh.metadata as { parts?: { name: string; start: number; count: number }[] } | null)?.parts;
+      if (!parts) return match(mesh.name) ? all : [];
+      return parts.filter((part) => match(part.name)).flatMap((part) => all.slice(part.start, part.start + part.count));
+    });
+  }
+
   function coat(): Vector3[] {
     return vertices(scene.meshes.filter((mesh) => mesh.name === "fit-body.coat"));
   }
 
   function worn(slot: "hat" | "collar" | "garment" | "face" | `feet-${number}`, part?: string): Vector3[] {
-    const node = scene.getTransformNodeByName(`fit-${slot}`);
-    const meshes = node?.getChildMeshes(false) ?? [];
-    return vertices(part ? meshes.filter((mesh) => mesh.name.endsWith(`-${part}`)) : meshes);
+    return partsOf(scene.getTransformNodeByName(`fit-${slot}`), (name) => !part || name.endsWith(`-${part}`));
   }
 
   // What a hat has on the head: all of it but ties, which hang down behind it, and a frame round the face.
   function onTheHead(): Vector3[] {
-    const meshes = scene.getTransformNodeByName("fit-hat")?.getChildMeshes(false) ?? [];
-    return vertices(meshes.filter((mesh) => !/-tie-|-frame/.test(mesh.name)));
+    return partsOf(scene.getTransformNodeByName("fit-hat"), (name) => !/-tie-|-frame/.test(name));
   }
 
   function named(name: string): Vector3[] {
@@ -212,14 +220,14 @@ describe("what a cat wears, on the model", () => {
     legs.forEach((leg, i) => {
       const toLeg = legSpace(leg);
       const paw = vertices(scene.meshes.filter((mesh) => mesh.name === `fit-leg-${leg}.accent`), toLeg);
-      const meshes = scene.getTransformNodeByName(`fit-feet-${i}`)?.getChildMeshes(false) ?? [];
-      const part = (end: string) => vertices(meshes.filter((mesh) => mesh.name.endsWith(`-${end}`)), toLeg);
+      const node = scene.getTransformNodeByName(`fit-feet-${i}`);
+      const part = (end: string) => partsOf(node, (name) => name.endsWith(`-${end}`), toLeg);
       const slipper = [...part("slipper"), ...part("base")];
       expect(scene.getTransformNodeByName(`fit-feet-${i}`)?.parent, leg).toBe(cat.anchors.paws[i]);
       // On the floor, where the paw stands, a hair under its sole (the two would flicker), never further.
       const sole = lowest(paw);
-      expect(lowest(vertices(meshes, toLeg)), leg).toBeLessThan(sole);
-      expect(lowest(vertices(meshes, toLeg)), leg).toBeGreaterThan(sole - 0.012);
+      expect(lowest(partsOf(node, undefined, toLeg)), leg).toBeLessThan(sole);
+      expect(lowest(partsOf(node, undefined, toLeg)), leg).toBeGreaterThan(sole - 0.012);
       // Round the whole paw, up past its top (under the body), on every side.
       expect(highest(slipper), leg).toBeGreaterThan(highest(paw));
       for (const axis of ["x", "z"] as const) {
@@ -320,7 +328,7 @@ describe("what a cat wears, on the model", () => {
 
   it("frames the face with the Fire helmet's gold: a bar across the brow over the eyes, and bars down both sides past the cheeks", () => {
     cat.dress({ fur: "Grey", hat: "fire-helmet", collar: null });
-    const frame = vertices(scene.meshes.filter((mesh) => mesh.name === "fit-hat-frame"));
+    const frame = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => name === "fit-hat-frame");
     const eyes = named("fit-body.eyes");
     const mouth = named("fit-mouth.dark");
 
@@ -332,5 +340,52 @@ describe("what a cat wears, on the model", () => {
     }
     // In front of the face, out past a hood.
     expect(Math.max(...frame.map((v) => v.z))).toBeGreaterThan(0.625 + 0.1);
+  });
+
+  // Every node's world matrix again, parents first (a clip moved them).
+  function refresh(): void {
+    for (let depth = 0; depth < 8; depth++) {
+      for (const node of [...scene.transformNodes, ...scene.meshes]) node.computeWorldMatrix(true);
+    }
+  }
+
+  // The robe's outer surface at a height and turn, as wearables.ts makes it: hanging straight below its hip (0.16), its
+  // cloth 0.04 off the body and 0.03 thick.
+  const robeOuter = (height: number, turn: number) => bodyOutAt(Math.max(height, 0.16), turn) + 0.07;
+
+  it.each(["walk", "sit", "sleep"] as const)("keeps the robe on the cat as it moves (%s): sleeves on the shoulders, the mouth clear, the legs inside", (clip) => {
+    cat.dress({ fur: "Grey", hat: null, collar: null, body: "fire-robe" });
+    cat.play(clip, true);
+    const group = scene.animationGroups.find((playing) => playing.name === `fit-${clip}`);
+    if (!group) throw new Error(`no ${clip}`);
+
+    for (const at of [0, 0.25, 0.5, 0.75]) {
+      group.pause();
+      group.goToFrame(group.from + (group.to - group.from) * at);
+      refresh();
+      const space = scene.getTransformNodeByName("fit-body")?.computeWorldMatrix(true).clone().invert() ?? Matrix.Identity();
+      const frame = `${clip} at ${at}`;
+      // The sleeves stay round the tops of the front legs.
+      for (const [i, leg] of ["front-left", "front-right"].entries()) {
+        const toLeg = legSpace(leg);
+        const paw = vertices(scene.meshes.filter((mesh) => mesh.name === `fit-leg-${leg}.accent`), toLeg);
+        const node = scene.getTransformNodeByName(`fit-garment-sleeve-${i}`);
+        const sleeve = partsOf(node, undefined, toLeg);
+        expect(node?.parent, frame).toBe(cat.anchors.shoulders[i]);
+        expect(Math.max(...sleeve.map((v) => v.x)), frame).toBeGreaterThan(Math.max(...paw.map((v) => v.x)));
+        expect(Math.min(...sleeve.map((v) => v.x)), frame).toBeLessThan(Math.min(...paw.map((v) => v.x)));
+      }
+      // Fur between the robe (all of it, sash and clasp too) and the mouth in front.
+      const mouth = vertices(scene.meshes.filter((mesh) => mesh.name === "fit-mouth.dark"), space);
+      const front = partsOf(scene.getTransformNodeByName("fit-garment"), undefined, space).filter((v) => v.z > 0.5 && Math.abs(v.x) < 0.15);
+      expect(lowest(mouth) - highest(front), frame).toBeGreaterThan(0.03);
+      // The legs stay inside the robe where it hangs, but for a paw stretched out asleep (by less than a tenth of the body).
+      const legs = vertices(scene.meshes.filter((mesh) => /^fit-leg-.*\.accent$/.test(mesh.name)), space);
+      const poking = legs.filter((v) => v.y > 0.03 && v.y < 0.6 - 0.34 * Math.max(0, Math.sin(Math.atan2(v.z, v.x))) ** 3)
+        .map((v) => Math.hypot(v.x, v.z) - robeOuter(v.y, Math.atan2(v.z, v.x)));
+      expect(Math.max(-1, ...poking), frame).toBeLessThan(0.1);
+    }
+    group.stop();
+    cat.play("idle", true);
   });
 });

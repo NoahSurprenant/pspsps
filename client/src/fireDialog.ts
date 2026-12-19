@@ -307,7 +307,8 @@ export interface SuitShown {
   text: { textContent: string | null };
   bar: { getAttribute(name: string): string | null; setAttribute(name: string, value: string): void };
   fill: { style: { width: string } };
-  earned: Pick<HTMLElement, "hidden" | "textContent">;
+  /** Always in the page (a live region heard as its words change), only its words changed: empty when there is no moment. */
+  earned: Pick<HTMLElement, "textContent">;
 }
 
 /** Writes the player's progress toward the fire suit (FireSession.suit), and its moment (earnedMoment), changing only what changed. */
@@ -322,7 +323,6 @@ export function showSuit(session: Pick<FireSession, "suit" | "earnedMoment">, sh
     if (shown.bar.getAttribute("aria-label") !== suit.label) shown.bar.setAttribute("aria-label", suit.label);
   }
   const moment = session.earnedMoment ?? "";
-  shown.earned.hidden = moment === "";
   if (shown.earned.textContent !== moment) shown.earned.textContent = moment;
 }
 
