@@ -91,7 +91,10 @@ export class Room {
     if (!cat) {
       return false;
     }
-    this.cats.set(outfit.playerId, { ...cat, furColor: outfit.furColor, hat: outfit.hat, collar: outfit.collar });
+    this.cats.set(outfit.playerId, {
+      ...cat, furColor: outfit.furColor, hat: outfit.hat, collar: outfit.collar,
+      feet: outfit.feet ?? null, body: outfit.body ?? null, face: outfit.face ?? null,
+    });
     return true;
   }
 

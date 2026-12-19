@@ -55,7 +55,8 @@ public sealed class OverworldState(WorldSpace space, int capacity)
         string? throughDoor = null,
         string? hat = null,
         string? collar = null,
-        int outfitVersion = 0)
+        int outfitVersion = 0,
+        Clothes? clothes = null)
     {
         if (_cats.TryGetValue(playerId, out var existing))
         {
@@ -65,7 +66,7 @@ public sealed class OverworldState(WorldSpace space, int capacity)
             }
 
             _leases[playerId] = SessionLease.Start(session, now);
-            return Dress(playerId, furColor, hat, collar, outfitVersion) ?? existing;
+            return Dress(playerId, furColor, hat, collar, outfitVersion, clothes) ?? existing;
         }
 
         if (_cats.Count >= Capacity)
@@ -76,7 +77,8 @@ public sealed class OverworldState(WorldSpace space, int capacity)
         var room = Space.Rooms.FirstOrDefault(r => r.Id == roomId) ?? throw new DomainException($"{roomId} isn't on the world map.");
         var local = throughDoor is null ? room.Spawn : room.GetDoor(throughDoor).Arrival;
         var cat = new CatInRoom(
-            playerId, displayName, furColor, Space.ToWorld(roomId, local), Hat: hat, Collar: collar, OutfitVersion: outfitVersion);
+            playerId, displayName, furColor, Space.ToWorld(roomId, local), Hat: hat, Collar: collar, OutfitVersion: outfitVersion,
+            Feet: clothes?.Feet, Body: clothes?.Body, Face: clothes?.Face);
         Put(cat);
         _leases[playerId] = SessionLease.Start(session, now);
         _walks[playerId] = (WalkBurst, now);
@@ -177,14 +179,17 @@ public sealed class OverworldState(WorldSpace space, int capacity)
         return position;
     }
 
-    public CatInRoom? Dress(Guid playerId, FurColor furColor, string? hat, string? collar, int version)
+    public CatInRoom? Dress(Guid playerId, FurColor furColor, string? hat, string? collar, int version, Clothes? clothes = null)
     {
         if (!_cats.TryGetValue(playerId, out var cat) || version < cat.OutfitVersion)
         {
             return null;
         }
 
-        var dressed = cat with { FurColor = furColor, Hat = hat, Collar = collar, OutfitVersion = version };
+        var dressed = cat with
+        {
+            FurColor = furColor, Hat = hat, Collar = collar, OutfitVersion = version, Feet = clothes?.Feet, Body = clothes?.Body, Face = clothes?.Face,
+        };
         _cats[playerId] = dressed;
         return dressed;
     }

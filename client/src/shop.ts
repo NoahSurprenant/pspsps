@@ -1,3 +1,4 @@
+import type { Outfit } from "./outfit";
 import { countOf } from "./home";
 import type { FurColor, ItemKind, OutfitView, PlayerCard, Shop, ShopItem } from "./types";
 
@@ -33,32 +34,52 @@ export interface ShopSection {
  * The player's cat as it would look with <item> on: the catalogue's picture of a hat, a collar or a fur, which is also
  * how a cat tries one on before buying. Furniture is not worn: no picture of a cat.
  */
-export function tryOn(shop: Shop, item: ShopItem): { fur: FurColor; hat: string | null; collar: string | null } | undefined {
-  const worn = { fur: shop.furColor, hat: shop.hat, collar: shop.collar };
+export function tryOn(shop: Shop, item: ShopItem): Outfit | undefined {
+  const worn = wornOutfit(shop);
   switch (item.kind) {
     case "Hat": return { ...worn, hat: item.id };
     case "Collar": return { ...worn, collar: item.id };
+    case "Feet": return { ...worn, feet: item.id };
+    case "Body": return { ...worn, body: item.id };
+    case "Face": return { ...worn, face: item.id };
     case "Fur": return item.furColor ? { ...worn, fur: item.furColor } : undefined;
     default: return undefined;
   }
 }
 
-/** What the shop calls the hat and the collar of an outfit: the words that go with a picture of a cat in it. */
-export function wornNames(shop: Shop, outfit: { hat: string | null; collar: string | null }): { hat: string | undefined; collar: string | undefined } {
-  const named = (id: string | null) => (id === null ? undefined : shop.items.find((item) => item.id === id)?.name);
-  return { hat: named(outfit.hat), collar: named(outfit.collar) };
+/** What the player's cat has on, as the shop says. */
+export function wornOutfit(shop: Shop): Outfit {
+  return { fur: shop.furColor, hat: shop.hat, collar: shop.collar, feet: shop.feet ?? null, body: shop.body ?? null, face: shop.face ?? null };
 }
 
-/** The parts, in this order. */
-const sectionTitles: Record<ItemKind, string> = { Hat: "Hats", Collar: "Collars", Fur: "Fur", Furniture: "Furniture" };
+/**
+ * What the shop calls the hat and the collar of an outfit, and what is on its feet, body and face (in that order): the
+ * words that go with a picture of a cat in it.
+ */
+export function wornNames(shop: Shop, outfit: Outfit): { hat: string | undefined; collar: string | undefined; clothes: string[] } {
+  const named = (id: string | null | undefined) => (id ? shop.items.find((item) => item.id === id)?.name : undefined);
+  const clothes = [outfit.feet, outfit.body, outfit.face].map(named).filter((name): name is string => name !== undefined);
+  return { hat: named(outfit.hat), collar: named(outfit.collar), clothes };
+}
 
-/** Whether the player's cat has <item> on: the hat, the collar, or the coat. Furniture is never worn. */
+/** The parts, in this order: what goes on the cat from head to toe, its fur, then furniture. */
+const sectionTitles: Record<ItemKind, string> = {
+  Hat: "Hats", Face: "For the face", Collar: "Collars", Body: "For the body", Feet: "For the feet", Fur: "Fur", Furniture: "Furniture",
+};
+
+/** Whether the player's cat has <item> on: the hat, the collar, the feet, body or face, or the coat. Furniture is never worn. */
 export function isWorn(shop: Shop, item: ShopItem): boolean {
   switch (item.kind) {
     case "Hat":
       return shop.hat === item.id;
     case "Collar":
       return shop.collar === item.id;
+    case "Feet":
+      return shop.feet === item.id;
+    case "Body":
+      return shop.body === item.id;
+    case "Face":
+      return shop.face === item.id;
     case "Fur":
       return shop.furColor === item.furColor;
     case "Furniture":
@@ -117,7 +138,8 @@ function buyRow(shop: Shop, item: ShopItem, label: string, ariaLabel: string, st
 
 /** Whether <shop> already shows the player's cat dressed as <outfit>: nothing to fetch again. */
 export function showsOutfit(shop: Shop, outfit: OutfitView): boolean {
-  return shop.furColor === outfit.furColor && shop.hat === outfit.hat && shop.collar === outfit.collar;
+  return shop.furColor === outfit.furColor && shop.hat === outfit.hat && shop.collar === outfit.collar
+    && (shop.feet ?? null) === (outfit.feet ?? null) && (shop.body ?? null) === (outfit.body ?? null) && (shop.face ?? null) === (outfit.face ?? null);
 }
 
 /** How the catalogue's things are ordered within each part: as the shop lists them, by price either way, or by name. */
@@ -181,7 +203,7 @@ function sectionsOf(
     .filter((section) => section.rows.length > 0);
 }
 
-const soldHere = (item: ShopItem): boolean => item.soldHere !== false;
+const soldHere = (item: ShopItem): boolean => item.soldHere !== false && !item.earned;
 
 /** The catalogue: everything sold where the player is, in its parts. */
 export function catalogueSections(shop: Shop, sort: CatalogueSort = "shop"): ShopSection[] {
@@ -191,24 +213,30 @@ export function catalogueSections(shop: Shop, sort: CatalogueSort = "shop"): Sho
 /** What the catalogue says it sells: the Mall's has things for a home, the Cat Shop's things for the cat. */
 export function catalogueBlurb(shop: Shop): string {
   const pictured = "Each thing to wear is pictured on your own cat.";
-  const elsewhere = shop.items.filter((item) => !soldHere(item));
-  if (elsewhere.length > 0 && elsewhere.length === shop.items.length) return "Nothing is sold here just now.";
+  // What is earned (the fire suit) is sold nowhere: it says nothing of where this catalogue is.
+  const sold = shop.items.filter((item) => !item.earned);
+  const elsewhere = sold.filter((item) => !soldHere(item));
+  if (elsewhere.length > 0 && elsewhere.length === sold.length) return "Nothing is sold here just now.";
   if (elsewhere.length === 0) return `Hats, collars, furs and things for your home. ${pictured}`;
   if (elsewhere.some((item) => item.kind === "Hat")) return "Furniture for your home. Hats, collars, furs and your cat's own things are at the Cat Shop.";
   return `Hats, collars, furs and things for your cat. ${pictured} Furniture for your home is at the Mall.`;
 }
 
-/** The player's wardrobe: the hats, collars and furs they have (furniture goes in their home, not on their cat). */
+/**
+ * The player's wardrobe: the hats, collars and furs they have, and what they have for the feet, body and face (furniture
+ * goes in their home, not on their cat).
+ */
 export function wardrobeSections(shop: Shop): ShopSection[] {
   return sectionsOf(shop, (item) => item.kind !== "Furniture" && shop.owned.includes(item.id), wardrobeRow);
 }
 
 /**
- * Whether the player has a hat or a collar. Every cat has the plain furs to change between, so furs alone say nothing
- * of having been to the shop: until there is a hat or a collar, the card says where they are sold.
+ * Whether the player has something to wear besides a fur: a hat, a collar, or something for the feet, body or face. Every
+ * cat has the plain furs to change between, so furs alone say nothing of having been to the shop: until there is
+ * something else, the card says where hats and collars are sold.
  */
 export function hasBoughtToWear(shop: Shop): boolean {
-  return shop.items.some((item) => (item.kind === "Hat" || item.kind === "Collar") && shop.owned.includes(item.id));
+  return shop.items.some((item) => item.kind !== "Fur" && item.kind !== "Furniture" && shop.owned.includes(item.id));
 }
 
 /** One fur a cat can change to, on the world list: the shop's item to put on, its colour, and whether the cat has it on. */
@@ -247,25 +275,31 @@ export function shopMessage(action: ShopAction, item: ShopItem | undefined): str
   }
 }
 
-/** What a player card says the cat wears; nothing when it wears neither a hat nor a collar. */
-export function wearingLine(card: Pick<PlayerCard, "hatName" | "collarName">): string | undefined {
-  const worn = [card.hatName, card.collarName].filter((name): name is string => !!name);
+/** What a player card says the cat wears; nothing when it wears nothing but its fur. */
+export function wearingLine(card: Pick<PlayerCard, "hatName" | "collarName" | "clothesNames">): string | undefined {
+  const worn = [card.hatName, card.collarName, ...(card.clothesNames ?? [])].filter((name): name is string => !!name);
   return worn.length > 0 ? `Wearing: ${worn.join(", ")}` : undefined;
 }
 
-/** A thing's name in a sentence: "a party hat", "an orange collar". */
+/** A thing's name in a sentence: "a party hat", "an orange collar"; a pair as it is, "fire sandals". */
 function aOrAn(name: string): string {
   const lower = name.toLowerCase();
+  if (/[^s]s$/.test(lower)) return lower;
   return `${/^[aeiou]/.test(lower) ? "an" : "a"} ${lower}`;
 }
 
 /**
  * What a picture of a cat shows, for a screen reader: "Kitty 1234: a calico cat wearing a party hat and a red collar",
- * or "Kitty 1234: a grey cat".
+ * or "Kitty 1234: a grey cat". What it wears is named in the order given (the hat, the collar, then anything else).
  */
-export function describeCat(name: string, fur: string, hatName?: string | null, collarName?: string | null): string {
-  const worn = [hatName, collarName].filter((worn): worn is string => !!worn).map(aOrAn);
+export function describeCat(name: string, fur: string, ...names: (string | null | undefined)[]): string {
+  const worn = names.filter((worn): worn is string => !!worn).map(aOrAn);
   const furCat = aOrAn(`${fur} cat`);
-  const wearing = worn.length > 0 ? ` wearing ${worn.join(" and ")}` : "";
+  const wearing = worn.length > 0 ? ` wearing ${listed(worn)}` : "";
   return `${name}: ${furCat}${wearing}`;
+}
+
+/** "a", "a and b", "a, b and c". */
+function listed(things: string[]): string {
+  return things.length > 1 ? `${things.slice(0, -1).join(", ")} and ${things[things.length - 1]}` : things.join("");
 }

@@ -2311,6 +2311,85 @@ button.danger {
   gap: 0.2rem 0.8rem;
 }
 
+/* The fire suit under the table: the pieces earned and the bar of the one being earned. */
+.sheet .fire-suit {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+.sheet .fire-suit[hidden] {
+  display: none;
+}
+
+.fire-suit-bar {
+  display: inline-block;
+  width: 5rem;
+  height: 0.6rem;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 0.4rem;
+  background: #5a1520;
+}
+
+.fire-suit-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f2792e, #ffc53d);
+}
+
+/*
+ * The moment a game earns a piece of the fire suit: laid over the table just above its foot (the foot is placed on its
+ * own, so this moves nothing when it comes and goes; clear of the cats on the dais). Always there, for screen readers to hear
+ * its words change; drawn only while it has some.
+ */
+.sheet .fire-earned {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  z-index: 1;
+  width: max-content;
+  max-width: min(90vw, 36rem);
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  transform: translateX(-50%);
+  border: 3px solid var(--ink);
+  border-radius: 0.8rem;
+  background: #ffe066;
+  color: var(--ink);
+  font-weight: 800;
+  text-align: center;
+  pointer-events: none;
+}
+
+.sheet .fire-earned:empty {
+  visibility: hidden;
+}
+
+.sheet .fire-earned:not(:empty) {
+  animation: fire-earned-in 0.4s ease-out;
+}
+
+@keyframes fire-earned-in {
+  from {
+    transform: translateX(-50%) scale(0.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet .fire-earned:not(:empty) {
+    animation: none;
+  }
+}
+
 .sheet .fire-rules {
   color: #fff;
   font-size: 0.85rem;

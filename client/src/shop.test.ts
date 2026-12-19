@@ -23,6 +23,49 @@ const shop: Shop = {
   counts: { "fur-grey": 1, "red-collar": 1 }, maxOfEachFurniture: 5,
 };
 
+const suitItems: ShopItem[] = [
+  { id: "fire-sandals", name: "Fire sandals", kind: "Feet", price: 0, furColor: null, soldHere: false, earned: true },
+  { id: "fire-robe", name: "Fire robe", kind: "Body", price: 0, furColor: null, soldHere: false, earned: true },
+  { id: "fire-mask", name: "Fire mask", kind: "Face", price: 0, furColor: null, soldHere: false, earned: true },
+  { id: "fire-helmet", name: "Fire helmet", kind: "Hat", price: 0, furColor: null, soldHere: false, earned: true },
+];
+
+describe("the fire suit, earned not sold", () => {
+  const suited: Shop = { ...shop, items: [...items, ...suitItems], owned: [...shop.owned, "fire-sandals", "fire-robe"], body: "fire-robe" };
+
+  it("is never in the catalogue, and says nothing of where the catalogue is", () => {
+    expect(catalogueSections(suited).flatMap((s) => s.rows.map((r) => r.item.id))).toEqual(["party-hat", "crown", "red-collar", "fur-grey", "fur-black"]);
+    expect(catalogueBlurb(suited)).toBe(catalogueBlurb(shop));
+  });
+
+  it("is in the wardrobe once earned, each piece in its part, to put on or take off", () => {
+    const sections = wardrobeSections(suited);
+
+    expect(sections.map((s) => [s.title, s.rows.map((r) => r.item.id)])).toEqual([
+      ["Collars", ["red-collar"]], ["For the body", ["fire-robe"]], ["For the feet", ["fire-sandals"]], ["Fur", ["fur-grey"]],
+    ]);
+    expect(sections.flatMap((s) => s.rows).filter((r) => r.item.earned).map((r) => r.button?.action)).toEqual(["takeOff", "wear"]);
+    expect(hasBoughtToWear({ ...suited, owned: ["fur-grey", "fire-sandals"] })).toBe(true);
+  });
+
+  it("is worn in its own slot", () => {
+    const dressed: Shop = { ...suited, feet: "fire-sandals", face: "fire-mask" };
+    expect(suitItems.filter((i) => isWorn(dressed, i)).map((i) => i.id)).toEqual(["fire-sandals", "fire-robe", "fire-mask"]);
+  });
+
+  it("shows on a card and in a picture's words", () => {
+    expect(wearingLine({ hatName: "Fire helmet", collarName: null, clothesNames: ["Fire sandals", "Fire robe"] })).toBe("Wearing: Fire helmet, Fire sandals, Fire robe");
+    expect(describeCat("Tom", "Orange", "Fire helmet", null, "Fire sandals", "Fire robe"))
+      .toBe("Tom: an orange cat wearing a fire helmet, fire sandals and a fire robe");
+  });
+
+  it("is told apart when a piece changes", () => {
+    expect(showsOutfit(suited, { playerId: "tom", furColor: "Grey", hat: null, collar: null, body: "fire-robe" })).toBe(true);
+    expect(showsOutfit(suited, { playerId: "tom", furColor: "Grey", hat: null, collar: null })).toBe(false);
+    expect(showsOutfit(shop, { playerId: "tom", furColor: "Grey", hat: null, collar: null, feet: null })).toBe(true);
+  });
+});
+
 describe("fursToChoose", () => {
   it("is every fur the player has, in the shop's order, with the one the cat has on", () => {
     const has = { ...shop, owned: ["fur-black", "fur-grey", "red-collar"], furColor: "Black" as const };
@@ -185,13 +228,24 @@ describe("furniture in the shop", () => {
 describe("tryOn", () => {
   const dressed: Shop = { ...shop, hat: "party-hat", collar: "red-collar" };
 
+  const bare = { feet: null, body: null, face: null };
+
   it("puts a hat or a collar on the player's cat, over what it wears of the other kind", () => {
-    expect(tryOn(dressed, item("crown"))).toEqual({ fur: "Grey", hat: "crown", collar: "red-collar" });
-    expect(tryOn(shop, item("red-collar"))).toEqual({ fur: "Grey", hat: null, collar: "red-collar" });
+    expect(tryOn(dressed, item("crown"))).toEqual({ fur: "Grey", hat: "crown", collar: "red-collar", ...bare });
+    expect(tryOn(shop, item("red-collar"))).toEqual({ fur: "Grey", hat: null, collar: "red-collar", ...bare });
   });
 
   it("changes the cat's fur, keeping what it wears", () => {
-    expect(tryOn(dressed, item("fur-black"))).toEqual({ fur: "Black", hat: "party-hat", collar: "red-collar" });
+    expect(tryOn(dressed, item("fur-black"))).toEqual({ fur: "Black", hat: "party-hat", collar: "red-collar", ...bare });
+  });
+
+  it("puts something for the feet, body or face on the player's cat, keeping the rest", () => {
+    const robed: Shop = { ...dressed, body: "fire-robe" };
+    const piece = (id: string, kind: ShopItem["kind"]): ShopItem => ({ id, name: id, kind, price: 0, furColor: null, earned: true });
+
+    expect(tryOn(robed, piece("fire-sandals", "Feet"))).toEqual({ fur: "Grey", hat: "party-hat", collar: "red-collar", feet: "fire-sandals", body: "fire-robe", face: null });
+    expect(tryOn(robed, piece("fire-mask", "Face"))?.face).toBe("fire-mask");
+    expect(tryOn(shop, piece("fire-robe", "Body"))?.body).toBe("fire-robe");
   });
 
   it("has no picture of a cat for furniture", () => {
@@ -201,9 +255,15 @@ describe("tryOn", () => {
 
 describe("wornNames", () => {
   it("names the hat and the collar of an outfit as the shop calls them, for a picture's words", () => {
-    expect(wornNames(shop, { hat: "crown", collar: "red-collar" })).toEqual({ hat: "Crown", collar: "Red collar" });
-    expect(wornNames(shop, { hat: null, collar: null })).toEqual({ hat: undefined, collar: undefined });
-    expect(wornNames(shop, { hat: "no-such-hat", collar: null })).toEqual({ hat: undefined, collar: undefined });
+    expect(wornNames(shop, { fur: "Grey", hat: "crown", collar: "red-collar" })).toEqual({ hat: "Crown", collar: "Red collar", clothes: [] });
+    expect(wornNames(shop, { fur: "Grey", hat: null, collar: null })).toEqual({ hat: undefined, collar: undefined, clothes: [] });
+    expect(wornNames(shop, { fur: "Grey", hat: "no-such-hat", collar: null })).toEqual({ hat: undefined, collar: undefined, clothes: [] });
+  });
+
+  it("names what is on the feet, body and face, in that order", () => {
+    const suited: Shop = { ...shop, items: [...items, ...suitItems] };
+    expect(wornNames(suited, { fur: "Grey", hat: "fire-helmet", collar: null, feet: "fire-sandals", body: null, face: "fire-mask" }))
+      .toEqual({ hat: "Fire helmet", collar: undefined, clothes: ["Fire sandals", "Fire mask"] });
   });
 });
 

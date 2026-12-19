@@ -64,7 +64,7 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
     /// <summary>
     /// Puts a cat at the room's spawn point, or just inside the door <paramref name="throughDoor"/> when it comes in
     /// through one, controlled by <paramref name="session"/>, whose lease starts <paramref name="now"/>, wearing
-    /// <paramref name="hat"/> and <paramref name="collar"/> (as of <paramref name="outfitVersion"/>). A cat already here
+    /// <paramref name="hat"/>, <paramref name="collar"/> and <paramref name="clothes"/> (as of <paramref name="outfitVersion"/>). A cat already here
     /// (the player's other tab) keeps its spot and passes to the new session, in the newer of its outfit and this one; a
     /// line the other tab cast is reeled in, with nothing on it (the new tab never cast it).
     /// </summary>
@@ -77,7 +77,8 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
         string? throughDoor = null,
         string? hat = null,
         string? collar = null,
-        int outfitVersion = 0)
+        int outfitVersion = 0,
+        Clothes? clothes = null)
     {
         if (_cats.TryGetValue(playerId, out var existing))
         {
@@ -87,7 +88,7 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
             }
 
             _leases[playerId] = SessionLease.Start(session, now);
-            return Dress(playerId, furColor, hat, collar, outfitVersion) ?? existing;
+            return Dress(playerId, furColor, hat, collar, outfitVersion, clothes) ?? existing;
         }
 
         if (IsFull && playerId != Owner)
@@ -96,7 +97,8 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
         }
 
         var arrival = throughDoor is null ? Room.Spawn : Room.GetDoor(throughDoor).Arrival;
-        var cat = new CatInRoom(playerId, displayName, furColor, arrival, Hat: hat, Collar: collar, OutfitVersion: outfitVersion);
+        var cat = new CatInRoom(playerId, displayName, furColor, arrival, Hat: hat, Collar: collar, OutfitVersion: outfitVersion,
+            Feet: clothes?.Feet, Body: clothes?.Body, Face: clothes?.Face);
         _cats.Add(playerId, cat);
         _leases[playerId] = SessionLease.Start(session, now);
         return cat;
@@ -217,14 +219,17 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
     /// it from now on, and shows it to cats arriving later. Null when the cat isn't in this room, or already wears a newer
     /// outfit than <paramref name="version"/> (the changes arrived out of order).
     /// </summary>
-    public CatInRoom? Dress(Guid playerId, FurColor furColor, string? hat, string? collar, int version)
+    public CatInRoom? Dress(Guid playerId, FurColor furColor, string? hat, string? collar, int version, Clothes? clothes = null)
     {
         if (!_cats.TryGetValue(playerId, out var cat) || version < cat.OutfitVersion)
         {
             return null;
         }
 
-        var dressed = cat with { FurColor = furColor, Hat = hat, Collar = collar, OutfitVersion = version };
+        var dressed = cat with
+        {
+            FurColor = furColor, Hat = hat, Collar = collar, OutfitVersion = version, Feet = clothes?.Feet, Body = clothes?.Body, Face = clothes?.Face,
+        };
         _cats[playerId] = dressed;
         return dressed;
     }

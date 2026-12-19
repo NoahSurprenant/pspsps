@@ -4,7 +4,7 @@ namespace Pspsps.Domain.Rooms;
 
 /// <summary>
 /// A cat in a room right now: where it stands, whether it's sitting or asleep there, and what it wears (its fur, and the
-/// hat and collar it has on, as shop item IDs, as of the player's <see cref="Players.Player.OutfitVersion"/>).
+/// hat, collar and what is on its feet, body and face, as item IDs, as of the player's <see cref="Players.Player.OutfitVersion"/>).
 /// </summary>
 public sealed record CatInRoom(
     Guid PlayerId,
@@ -14,4 +14,7 @@ public sealed record CatInRoom(
     CatPose Pose = CatPose.Standing,
     string? Hat = null,
     string? Collar = null,
-    int OutfitVersion = 0);
+    int OutfitVersion = 0,
+    string? Feet = null,
+    string? Body = null,
+    string? Face = null);

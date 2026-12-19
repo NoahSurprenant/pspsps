@@ -203,6 +203,11 @@ room's other cats to look again, `FireTableChanged`). A choice or card out of ti
 card, and the duel's grace) is made for the cat: an inner stone, an element or a cat to duel at random, the move on round the
 ring, any card, which loses; a cat that leaves a game is out of it. A game won in
 under a minute counts for nobody; wins are kept on the player apart from the duels' (`FireWins`), and nothing pays coins.
+Each counted game also earns the fire suit, four pieces never sold (fire sandals, robe, mask and helmet, in that order:
+`FireSuit`): the winner's bar fills by 5% of a piece and the second's by 2% (`FireStones.Seconds`: of the cats still in at
+the end, the most energy; else the cats knocked out last, in one battle; never a cat that left the game still in it), the
+rest by nothing, and what goes past a full bar goes on to the next piece (`FireSuitPoints`, one number on the player).
+A cat wears a piece in its own slot, beside the hat and collar: the feet (on each paw), the body and the face.
 
 Cascade Run is at the Cascade Hall's three tables, for two, three and four cats ("Race Cascade Run for two"), only ninjas
 again: a race across a river of stepping stones, seven across, to the gong on the far bank. Only seven rows are in sight:

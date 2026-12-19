@@ -20,6 +20,9 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
         builder.Property(p => p.Coins).IsConcurrencyToken();
         builder.Property(p => p.Hat).HasMaxLength(ItemIdLength);
         builder.Property(p => p.Collar).HasMaxLength(ItemIdLength);
+        builder.Property(p => p.Feet).HasMaxLength(ItemIdLength);
+        builder.Property(p => p.Body).HasMaxLength(ItemIdLength);
+        builder.Property(p => p.Face).HasMaxLength(ItemIdLength);
         // A concurrency token too: two changes of outfit at once are counted one after the other, never both as the same
         // version (a room keeps the newer of two by it).
         builder.Property(p => p.OutfitVersion).IsConcurrencyToken();

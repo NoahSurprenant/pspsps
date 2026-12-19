@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Pspsps.Application.Abstractions;
 using Pspsps.Application.Moderation;
 using Pspsps.Application.Players;
+using Pspsps.Application.Shop;
 using Pspsps.Domain;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Shop;
@@ -330,8 +331,40 @@ public sealed class PlayerServiceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(record, Is.EqualTo(new FireRecord(2, IsNinja: false)));
+            Assert.That(record, Is.EqualTo(new FireRecord(2, IsNinja: false, SuitPoints: 10)), "each win is 5% of a piece of the fire suit");
             Assert.That(duels.Wins, Is.Zero, "the fire dojo keeps its own count");
+        });
+    }
+
+    [Test]
+    public async Task SecondInFire_TwoAtOnce_BothCount_AsSecondPlacesNotWins()
+    {
+        var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
+        await using var db = RacingContext(async ct => await Game.Get<IPlayerService>().SecondInFireAsync(guest.Id, ct));
+
+        var record = await new PlayerService(db, TimeProvider.System, Random.Shared, Game.Get<IAdmins>(), Game.Get<IChatFilterProvider>())
+            .SecondInFireAsync(guest.Id, CancellationToken.None);
+
+        Assert.That(record, Is.EqualTo(new FireRecord(0, IsNinja: false, SuitPoints: 4)));
+    }
+
+    [Test]
+    public async Task TheFireSuitsPoints_StopAtTheWholeSuit_AndItsPiecesAreTheCatsToWear()
+    {
+        var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
+        for (var game = 0; game < 81; game++)
+        {
+            await Game.Get<IPlayerService>().WinFireAsync(guest.Id, CancellationToken.None);
+        }
+
+        var record = await Game.Get<IPlayerService>().SecondInFireAsync(guest.Id, CancellationToken.None);
+        var shop = await Game.Get<IShopService>().WearAsync(guest.Id, "fire-helmet", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(record, Is.EqualTo(new FireRecord(81, IsNinja: false, SuitPoints: 400)));
+            Assert.That(shop.Hat, Is.EqualTo("fire-helmet"));
+            Assert.That(shop.Owned, Is.SupersetOf(new[] { "fire-sandals", "fire-robe", "fire-mask", "fire-helmet" }));
         });
     }
 

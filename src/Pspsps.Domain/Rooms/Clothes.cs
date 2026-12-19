@@ -1,0 +1,7 @@
+namespace Pspsps.Domain.Rooms;
+
+/// <summary>
+/// What a cat wears on its feet, body and face (item IDs), beside its hat and collar: none of each when not given, or from
+/// an older pod that knew of none.
+/// </summary>
+public sealed record Clothes(string? Feet = null, string? Body = null, string? Face = null);

@@ -13,8 +13,11 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 import { coatOf, type Coat } from "./fur";
+import type { Outfit, WearSlot, Wearing } from "./outfit";
 import type { FurColor, Pose } from "./types";
-import { makeWearable } from "./wearables";
+import { hasSleeves, makeWearable } from "./wearables";
+
+export type { Outfit, WearSlot, Wearing } from "./outfit";
 
 /** The cat's clips (src/models/cat.glb, made by scripts/cat-model.mjs). */
 export const catAnimations = ["idle", "walk", "sit", "sleep", "wave", "meow", "dance"] as const;
@@ -127,27 +130,24 @@ const modelScale = 0.75;
 // The dark outline round the coat and what the cat wears, in the model's units.
 export const outlineWidth = 0.025 / modelScale;
 
-/** What a cat wears: its fur, and the hat and collar it has on (the shop's item IDs), if any. */
-export interface Outfit {
-  fur: FurColor;
-  hat: string | null;
-  collar: string | null;
-}
-
 /**
  * A modelled cat (a cube cat) in flat, unlit colours with dark outlines, for the hand-drawn look, that walks, idles,
  * sits, sleeps, waves and meows.
  *
  * Attachment points, for what a cat wears: `anchors.headTop` sits on the flat top of the head (at its middle, a little
  * forward: just behind the ears, which stand up from its front corners) for hats, and `anchors.neck` on the front of
- * the chest just under the mouth, where the body is upright, at collar height (collars). Both hang off the model's
- * body, so whatever is parented to them follows the animations (it leans back when the cat sits, lies down when it
- * sleeps), and both face the way the cat faces: +y up, +z forward, in the model's units (before the cat's scale).
- * Parent a hat with `hat.parent = cat.anchors.headTop`, modelled with its brim at y = 0; a collar to `neck`, with its
- * buckle at the origin.
+ * the chest just under the mouth, where the body is upright, at collar height (collars). `anchors.face` is on the
+ * front of the face at the mouth (masks), and `anchors.body` the middle of the body's bottom (robes). Those hang off the
+ * model's body, so whatever is parented to them follows the animations (it leans back when the cat sits, lies down when
+ * it sleeps); `anchors.paws` are the soles of the four legs (front left, front right, back left, back right), on the
+ * legs, which step as the cat walks (sandals), and `anchors.shoulders` the tops of the two front legs (a robe's
+ * sleeves). All face the way the cat faces: +y up, +z forward, in the model's units (before the cat's scale). Parent a hat with `hat.parent = cat.anchors.headTop`, modelled with its brim at y = 0; a
+ * collar to `neck`, with its buckle at the origin.
  */
 export class Cat {
-  readonly anchors: { headTop: TransformNode; neck: TransformNode };
+  readonly anchors: {
+    headTop: TransformNode; neck: TransformNode; face: TransformNode; body: TransformNode; paws: TransformNode[]; shoulders: TransformNode[];
+  };
   private readonly groups: Map<CatAnimation, AnimationGroup>;
   private readonly materials: ReadonlyMap<CatColour, StandardMaterial>;
   // The meshes drawn with an outline (the coat and its accents): the outline is in the coat's ink.
@@ -155,8 +155,8 @@ export class Cat {
   private coat: Coat;
   private fur: FurColor;
   private playing: CatAnimation | undefined;
-  // What it has on, and the node drawing each.
-  private readonly worn: { hat?: { id: string; node: TransformNode }; collar?: { id: string; node: TransformNode } } = {};
+  // What it has on, and the nodes drawing each (one for each of the four paws).
+  private readonly worn: Partial<Record<WearSlot, { id: string; nodes: TransformNode[] }>> = {};
 
   /** Hangs a new cat of <fur>, made from <model>, off <parent> (which places and turns it). */
   constructor(
@@ -204,9 +204,22 @@ export class Cat {
       }
     });
 
+    const legs = ["front-left", "front-right", "back-left", "back-right"].map((leg) => {
+      const node = top.getChildTransformNodes(false).find((child) => child.name === `${name}-leg-${leg}`);
+      if (!node) {
+        made.dispose();
+        throw new Error(`The cat model has no ${leg} leg`);
+      }
+      return node;
+    });
     this.anchors = {
       headTop: anchor(scene, `${name}-head-top`, body, 0, 1.25, 0.1),
       neck: anchor(scene, `${name}-neck`, body, 0, 0.365, 0.63),
+      face: anchor(scene, `${name}-face-front`, body, 0, 0.45, 0.63),
+      body: anchor(scene, `${name}-body-middle`, body, 0, 0, 0),
+      // Each leg is a block whose sole is 0.3 below its node.
+      paws: legs.map((leg, i) => anchor(scene, `${name}-paw-${i}`, leg, 0, -0.3, 0)),
+      shoulders: legs.slice(0, 2).map((leg, i) => anchor(scene, `${name}-shoulder-${i}`, leg, 0, 0, 0)),
     };
 
     this.groups = new Map(made.animationGroups.flatMap((group) => {
@@ -221,20 +234,29 @@ export class Cat {
     return this.playing;
   }
 
-  /** What the cat wears now, as drawn: a hat or collar the client can't draw counts as not worn. */
-  get wearing(): { fur: FurColor; hat: string | undefined; collar: string | undefined } {
-    return { fur: this.fur, hat: this.worn.hat?.id, collar: this.worn.collar?.id };
+  /** What the cat wears now, as drawn: anything the client can't draw counts as not worn. */
+  get wearing(): Wearing {
+    return {
+      fur: this.fur, hat: this.worn.hat?.id, collar: this.worn.collar?.id,
+      feet: this.worn.feet?.id, body: this.worn.body?.id, face: this.worn.face?.id,
+    };
   }
 
-  /** Changes what the cat wears: its coat, and the hat on its head and the collar round its neck (or none). */
+  /**
+   * Changes what the cat wears: its coat, the hat on its head, the collar round its neck, and what is on its paws, body
+   * and face (or none).
+   */
   dress(outfit: Outfit): void {
     if (outfit.fur !== this.fur) {
       this.fur = outfit.fur;
       this.coat = coatOf(outfit.fur);
       this.paint();
     }
-    this.put("hat", outfit.hat, this.anchors.headTop);
-    this.put("collar", outfit.collar, this.anchors.neck);
+    this.put("hat", outfit.hat, [this.anchors.headTop]);
+    this.put("collar", outfit.collar, [this.anchors.neck]);
+    this.put("feet", outfit.feet ?? null, this.anchors.paws);
+    this.put("body", outfit.body ?? null, [this.anchors.body]);
+    this.put("face", outfit.face ?? null, [this.anchors.face]);
   }
 
   /** Plays <animation> from its start, unless it is playing already and not to <restart>. */
@@ -261,16 +283,32 @@ export class Cat {
     }
   }
 
-  // Puts <id> on in <slot> (taking off what was there), or nothing when null.
-  private put(slot: "hat" | "collar", id: string | null, anchor: TransformNode): void {
+  // Puts <id> on in <slot> (taking off what was there), one on each of its <anchors>, or nothing when null.
+  private put(slot: WearSlot, id: string | null, anchors: readonly TransformNode[]): void {
     if (this.worn[slot]?.id === (id ?? undefined)) {
       return;
     }
-    this.worn[slot]?.node.dispose();
+    for (const node of this.worn[slot]?.nodes ?? []) {
+      node.dispose();
+    }
     this.worn[slot] = undefined;
-    const node = id === null ? undefined : makeWearable(this.scene, id, `${this.name}-${slot}`, anchor, outlineWidth);
-    if (id !== null && node) {
-      this.worn[slot] = { id, node };
+    if (id === null) {
+      return;
+    }
+    // The body's is a garment: the model's own body is "<name>-body".
+    const named = `${this.name}-${slot === "body" ? "garment" : slot}`;
+    const nodes: (TransformNode | undefined)[] = anchors.map((at, i) => makeWearable(this.scene, id, anchors.length > 1 ? `${named}-${i}` : named, at, outlineWidth));
+    // A robe's sleeves, on the front legs, go and come with it.
+    if (slot === "body" && hasSleeves(id) && !nodes.includes(undefined)) {
+      nodes.push(...this.anchors.shoulders.map((at, i) => makeWearable(this.scene, id, `${named}-sleeve-${i}`, at, outlineWidth, "sleeve")));
+    }
+    const drawn = nodes.filter((node): node is TransformNode => node !== undefined);
+    if (drawn.length === nodes.length) {
+      this.worn[slot] = { id, nodes: drawn };
+    } else {
+      for (const node of drawn) {
+        node.dispose();
+      }
     }
   }
 }

@@ -184,12 +184,13 @@ internal sealed class FriendService(IApplicationDbContext db, TimeProvider time)
     // Other cats as a card shows them, read on their own: loading whole players would read every login and item they
     // have as well (for every friend in a list). Filter the players first: the projection can't be.
     private static IQueryable<Cat> Cats(IQueryable<Player> players) =>
-        players.Select(p => new Cat(p.Id, p.DisplayName, p.FurColor, p.Hat, p.Collar));
+        players.Select(p => new Cat(p.Id, p.DisplayName, p.FurColor, p.Hat, p.Collar, p.Feet, p.Body, p.Face));
 
     private static PlayerRelation Relation(Cat other, FriendState state) =>
-        new(other.Id, other.DisplayName, other.FurColor, state, other.Hat, other.Collar);
+        new(other.Id, other.DisplayName, other.FurColor, state, other.Hat, other.Collar, other.Feet, other.Body, other.Face);
 
-    private sealed record Cat(Guid Id, string DisplayName, FurColor FurColor, string? Hat, string? Collar);
+    private sealed record Cat(
+        Guid Id, string DisplayName, FurColor FurColor, string? Hat, string? Collar, string? Feet, string? Body, string? Face);
 
     private static int ListOrder(FriendState state) => state switch
     {

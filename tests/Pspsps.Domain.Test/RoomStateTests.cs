@@ -110,6 +110,23 @@ public sealed class RoomStateTests
     }
 
     [Test]
+    public void TheFeetBodyAndFace_AreWornLikeTheHat_OnJoiningAndDressing()
+    {
+        var state = new RoomState(Room);
+        var cat = state.Join(Tom, "Tom", FurColor.Grey, TabA, Now, clothes: new Clothes("fire-sandals", "fire-robe"));
+
+        var dressed = state.Dress(Tom, FurColor.Grey, "fire-helmet", null, version: 1, new Clothes(Body: "fire-robe", Face: "fire-mask"));
+        var undressed = state.Dress(Tom, FurColor.Grey, null, null, version: 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((cat.Feet, cat.Body, cat.Face), Is.EqualTo(("fire-sandals", "fire-robe", (string?)null)));
+            Assert.That((dressed!.Feet, dressed.Body, dressed.Face, dressed.Hat), Is.EqualTo(((string?)null, "fire-robe", "fire-mask", "fire-helmet")));
+            Assert.That((undressed!.Feet, undressed.Body, undressed.Face), Is.EqualTo(((string?)null, (string?)null, (string?)null)));
+        });
+    }
+
+    [Test]
     public void Join_FromAnotherTab_WithAnOlderOutfit_KeepsTheNewerOne()
     {
         // The other tab read the player before the crown went on; the room has had the crown since.

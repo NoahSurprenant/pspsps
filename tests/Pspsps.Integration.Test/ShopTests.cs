@@ -284,7 +284,7 @@ public sealed class ShopTests
 
         Assert.That(refused!.Message, Does.Contain("The Crown costs 1000 coins. You have 0."));
         var shop = await hub.InvokeAsync<ShopView>("GetShop");
-        Assert.That(shop.Items, Has.Count.EqualTo(ShopCatalog.All.Count));
+        Assert.That(shop.Items, Has.Count.EqualTo(ShopCatalog.Everything.Count));
     }
 
     [Test]

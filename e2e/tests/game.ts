@@ -289,14 +289,14 @@ declare global {
       catDrawnAt(playerId: string): { x: number; z: number } | undefined;
       ballDrawnAt(): { x: number; z: number } | undefined;
       catOnScreen(playerId: string): { x: number; y: number } | undefined;
-      wearing(playerId: string): { fur: string; hat: string | undefined; collar: string | undefined } | undefined;
+      wearing(playerId: string): { fur: string; hat: string | undefined; collar: string | undefined; feet?: string; body?: string; face?: string } | undefined;
       home(): { ownerId: string; visitors: string; furniture: { id: string; itemId: string; x: number; z: number }[] } | undefined;
       drawnProps(): readonly { kind: string; x: number; z: number }[];
       decorating(): { picked?: string; selected?: string } | undefined;
       mutes(): string[];
       bubble(playerId: string): string | undefined;
-      portrait(outfit: { fur: string; hat: string | null; collar: string | null }): Promise<string> | undefined;
-      wardrobe(): Promise<{ hats: readonly string[]; collars: readonly string[] }>;
+      portrait(outfit: Outfit): Promise<string> | undefined;
+      wardrobe(): Promise<Wardrobe>;
     };
   }
 }
@@ -609,11 +609,23 @@ export async function moderate(
   expect(status, `moderating ${playerId}`).toBe(200);
 }
 
-/** What window.pspsps.portrait pictures: a cat in a fur, with a hat and a collar (or none). */
+/** What window.pspsps.portrait pictures: a cat in a fur, with a hat and a collar (or none), and things on its feet, body and face. */
 export interface Outfit {
   fur: string;
   hat: string | null;
   collar: string | null;
+  feet?: string | null;
+  body?: string | null;
+  face?: string | null;
+}
+
+/** What a cat can wear in each slot, as window.pspsps.wardrobe lists it. */
+export interface Wardrobe {
+  hats: readonly string[];
+  collars: readonly string[];
+  feet: readonly string[];
+  bodies: readonly string[];
+  faces: readonly string[];
 }
 
 /** A picture of a cat dressed in <outfit>, as the player cards picture it, as a PNG. */

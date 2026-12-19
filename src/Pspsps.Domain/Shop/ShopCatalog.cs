@@ -58,7 +58,23 @@ public static class ShopCatalog
         new(PropKinds.Sofa, "Sofa", ItemKind.Furniture, 350, Radius: 1.2, AtTheMall: true),
     ];
 
-    public static ShopItem? Find(string? id) => All.FirstOrDefault(item => item.Id == id);
+    /// <summary>
+    /// What a cat wears that the shop never sells, earned instead (<see cref="ShopItem.Earned"/>, costing nothing): the
+    /// fire suit's pieces, in the order they are earned (<see cref="Dojo.FireSuit"/>).
+    /// </summary>
+    public static IReadOnlyList<ShopItem> Earned { get; } =
+    [
+        new("fire-sandals", "Fire sandals", ItemKind.Feet, 0, Earned: true),
+        new("fire-robe", "Fire robe", ItemKind.Body, 0, Earned: true),
+        new("fire-mask", "Fire mask", ItemKind.Face, 0, Earned: true),
+        new("fire-helmet", "Fire helmet", ItemKind.Hat, 0, Earned: true),
+    ];
+
+    /// <summary>Everything a cat can have, sold (<see cref="All"/>) or earned (<see cref="Earned"/>), in that order.</summary>
+    public static IReadOnlyList<ShopItem> Everything { get; } = [.. All, .. Earned];
+
+    /// <summary>The item <paramref name="id"/>, sold or earned; null for none.</summary>
+    public static ShopItem? Find(string? id) => Everything.FirstOrDefault(item => item.Id == id);
 
     /// <summary>
     /// Whether the catalogue in the room <paramref name="roomId"/> sells <paramref name="item"/>: the Mall its own

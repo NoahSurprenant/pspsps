@@ -321,13 +321,31 @@ describe("Cat", () => {
     expect(hat?.parent).toBe(cat.anchors.headTop);
     expect(scene.getTransformNodeByName("cat-a-collar")?.parent).toBe(cat.anchors.neck);
     expect(hat?.getChildMeshes(false).length).toBeGreaterThan(0);
-    expect(hat?.getChildMeshes(false).every((mesh) => mesh.renderOutline)).toBe(true);
+    expect(hat?.getChildMeshes(false).some((mesh) => mesh.renderOutline)).toBe(true);
 
     cat.dress({ fur: "Grey", hat: "crown", collar: "bell-collar" });
     expect(cat.wearing.hat).toBe("crown");
     expect(scene.meshes.filter((mesh) => mesh.name.startsWith("cat-a-hat-cone"))).toEqual([]);
     expect(scene.materials.filter((material) => material.name.startsWith("cat-a-hat-cone"))).toEqual([]);
-    expect(scene.meshes.filter((mesh) => mesh.name.startsWith("cat-a-hat-point"))).toHaveLength(5);
+    const parts = scene.getTransformNodeByName("cat-a-hat")?.getChildMeshes(false)
+      .flatMap((mesh) => (mesh.metadata as { parts: { name: string }[] }).parts) ?? [];
+    expect(parts.filter((part) => part.name.startsWith("cat-a-hat-point"))).toHaveLength(5);
+  });
+
+  it("draws a whole suit as a handful of meshes, each thing worn on one material every cat shares", async () => {
+    const { cat } = await makeCat("cat-a", "Grey");
+    const { cat: other } = await makeCat("cat-b", "Black");
+    const suit = { hat: "fire-helmet", collar: "bell-collar", feet: "fire-sandals", body: "fire-robe", face: "fire-mask" };
+    const materialsBefore = scene.materials.length;
+
+    cat.dress({ fur: "Grey", ...suit });
+    other.dress({ fur: "Black", ...suit });
+
+    const worn = (name: string) => scene.meshes.filter((mesh) => /-(hat|collar|garment|face|feet)/.test(mesh.name) && mesh.name.startsWith(`${name}-`));
+    // Two meshes at most for each thing (its outlined parts and the rest), for the head, neck, body, face, two sleeves and four paws.
+    expect(worn("cat-a").length).toBeLessThanOrEqual(18);
+    expect(new Set([...worn("cat-a"), ...worn("cat-b")].map((mesh) => mesh.material))).toEqual(new Set([worn("cat-a")[0]?.material]));
+    expect(scene.materials.length - materialsBefore).toBeLessThanOrEqual(1);
   });
 
   it("takes things off, and leaves off what it can't draw", async () => {
@@ -338,6 +356,63 @@ describe("Cat", () => {
 
     expect(cat.wearing).toEqual({ fur: "Grey", hat: undefined, collar: undefined });
     expect(scene.meshes.filter((mesh) => mesh.name.startsWith("cat-a-hat") || mesh.name.startsWith("cat-a-collar"))).toEqual([]);
+  });
+
+  it("has paws, a body and a face to hang sandals, robes and masks on: the paws on the legs, which step as it walks", async () => {
+    const { cat } = await makeCat("cat-a", "Grey");
+    const { paws, body, face } = cat.anchors;
+
+    expect(paws.map((paw) => paw.parent?.name)).toEqual(
+      ["cat-a-leg-front-left", "cat-a-leg-front-right", "cat-a-leg-back-left", "cat-a-leg-back-right"]);
+    expect(body.parent?.name).toBe("cat-a-body");
+    expect(face.parent?.name).toBe("cat-a-body");
+    // The face is above the neck, at the front.
+    expect(face.position.y).toBeGreaterThan(cat.anchors.neck.position.y);
+    expect(face.position.z).toBeGreaterThan(0.5);
+    // And shoulders, the tops of the front legs, for a robe's sleeves.
+    expect(cat.anchors.shoulders.map((shoulder) => shoulder.parent?.name)).toEqual(["cat-a-leg-front-left", "cat-a-leg-front-right"]);
+  });
+
+  it("puts a robe's sleeves on the front legs, and takes them off with it", async () => {
+    const { cat } = await makeCat("cat-a", "Grey");
+
+    cat.dress({ fur: "Grey", hat: null, collar: null, body: "fire-robe" });
+    const sleeves = [0, 1].map((i) => scene.getTransformNodeByName(`cat-a-garment-sleeve-${i}`)?.parent);
+    cat.dress({ fur: "Grey", hat: null, collar: null });
+
+    expect(sleeves).toEqual(cat.anchors.shoulders);
+    expect(scene.transformNodes.filter((node) => node.name.startsWith("cat-a-garment"))).toEqual([]);
+    expect(scene.meshes.filter((mesh) => mesh.name.startsWith("cat-a-garment"))).toEqual([]);
+  });
+
+  it("wears something in each slot: on all four paws, on its body and on its face, and takes each off", async () => {
+    const { cat } = await makeCat("cat-a", "Grey");
+
+    cat.dress({ fur: "Grey", hat: "fire-helmet", collar: null, feet: "fire-sandals", body: "fire-robe", face: "fire-mask" });
+    expect(cat.wearing).toEqual({ fur: "Grey", hat: "fire-helmet", collar: undefined, feet: "fire-sandals", body: "fire-robe", face: "fire-mask" });
+    expect([0, 1, 2, 3].map((i) => scene.getTransformNodeByName(`cat-a-feet-${i}`)?.parent)).toEqual(cat.anchors.paws);
+    expect(scene.getTransformNodeByName("cat-a-garment")?.parent).toBe(cat.anchors.body);
+    expect(scene.getTransformNodeByName("cat-a-face")?.parent).toBe(cat.anchors.face);
+    // Outlined like the cat (a flame's inner tongues, its colours, are drawn apart, without an outline of their own).
+    const face = scene.getTransformNodeByName("cat-a-face")?.getChildMeshes(false) ?? [];
+    const outlined = face.find((mesh) => mesh.renderOutline);
+    expect((outlined?.metadata as { parts: { name: string }[] }).parts.map((part) => part.name)).toContain("cat-a-face-cloth");
+    expect(face.filter((mesh) => !mesh.renderOutline).flatMap((mesh) => (mesh.metadata as { parts: { name: string }[] }).parts)
+      .every((part) => /-in\d$/.test(part.name))).toBe(true);
+
+    cat.dress({ fur: "Grey", hat: "fire-helmet", collar: null, feet: null, body: "fire-robe" });
+    expect(cat.wearing).toEqual({ fur: "Grey", hat: "fire-helmet", collar: undefined, feet: undefined, body: "fire-robe", face: undefined });
+    expect(scene.meshes.filter((mesh) => mesh.name.startsWith("cat-a-feet") || mesh.name.startsWith("cat-a-face"))).toEqual([]);
+    expect(scene.materials.filter((material) => material.name.startsWith("cat-a-feet"))).toEqual([]);
+  });
+
+  it("leaves off a thing for the paws, body or face it can't draw", async () => {
+    const { cat } = await makeCat("cat-a", "Grey");
+
+    cat.dress({ fur: "Grey", hat: null, collar: null, feet: "boots-from-the-future", body: "a-hat-not-a-robe" });
+
+    expect(cat.wearing).toEqual({ fur: "Grey", hat: undefined, collar: undefined, feet: undefined, body: undefined, face: undefined });
+    expect(scene.transformNodes.filter((node) => node.name.startsWith("cat-a-feet"))).toEqual([]);
   });
 
   it("changes its coat, and still shuts its eyes asleep in the new one", async () => {
