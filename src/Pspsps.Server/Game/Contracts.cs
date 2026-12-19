@@ -457,10 +457,19 @@ public sealed record FireBattleView(
     [property: Id(4)] IReadOnlyList<FirePlayView> Plays);
 
 /// <summary>
-/// A table of Fire Stones as one cat may see it: the seats, the ring (<see cref="Stones"/>, a letter a stone: q quiet, f
-/// fire, w water, s snow), whose turn it is and its spin, the two stones it reaches, the battle going ("duel" or "element",
-/// and its element) and the last one, the time left, this cat's seat (-1 watching) and hand (none for another), and how it
-/// stands ("none", "waiting", "playing" or "over", the winner none for a tie).
+/// The last stone of the inner ring picked: the how-manyth pick, by which seat, which stone (0 to 5), and the numbers under
+/// all six, turned up. The numbers of a turn whose stone isn't picked yet are never sent.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record FireDrawView([property: Id(0)] int Number, [property: Id(1)] int Seat, [property: Id(2)] int Stone, [property: Id(3)] IReadOnlyList<int> Numbers);
+
+/// <summary>
+/// A table of Fire Stones as one cat may see it: the seats, the outer ring (<see cref="Stones"/>, a letter a stone: f fire,
+/// w water, s snow, a all elements, d card duel), whose turn it is, what it is choosing (<see cref="Phase"/>: "stone",
+/// "move", "element", "opponent" or "battle") and the number under its inner stone, the two stones it reaches, the inner
+/// stone last picked (<see cref="Drawn"/>), the cats it may choose to duel on a card-duel stone (<see cref="Opponents"/>),
+/// the battle going ("duel" or "element", and its element) and the last one, the time left, this cat's seat (-1 watching)
+/// and hand (none for another), and how it stands ("none", "waiting", "playing" or "over", the winner none for a tie).
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record FireView(
@@ -481,23 +490,26 @@ public sealed record FireView(
     [property: Id(14)] Guid? WinnerId,
     [property: Id(15)] int TurnsLeft,
     [property: Id(16)] int Version,
-    [property: Id(17)] string Stones)
+    [property: Id(17)] string Stones,
+    [property: Id(18)] FireDrawView? Drawn,
+    [property: Id(19)] IReadOnlyList<int> Opponents)
 {
-    /// <summary>The ring, a letter a stone.</summary>
+    /// <summary>The outer ring, a letter a stone.</summary>
     public static string Ring { get; } = string.Concat(Enumerable.Range(0, Domain.Dojo.FireStones.StoneCount).Select(stone =>
         Domain.Dojo.FireStones.KindOf(stone) switch
         {
             Domain.Dojo.FireStone.Fire => "f",
             Domain.Dojo.FireStone.Water => "w",
             Domain.Dojo.FireStone.Snow => "s",
-            _ => "q",
+            Domain.Dojo.FireStone.All => "a",
+            _ => "d",
         }));
 
     public static FireView From(int table, Domain.Dojo.FireStones? game, Guid playerId, DateTimeOffset now)
     {
         if (game is null)
         {
-            return new FireView(table, 0, "none", "", [], -1, 0, [], 0, -1, [], "", "", null, null, 0, 0, Ring);
+            return new FireView(table, 0, "none", "", [], -1, 0, [], 0, -1, [], "", "", null, null, 0, 0, Ring, null, []);
         }
 
         var playing = game.State == Domain.Dojo.FireStonesState.Playing;
@@ -511,7 +523,8 @@ public sealed record FireView(
             playing ? game.Turn : -1, playing ? game.Spin : 0, [.. game.Choices],
             playing ? Math.Max(0, (int)Math.Ceiling((game.Deadline - now).TotalSeconds)) : 0, seat, hand,
             game.Battle is { } kind ? CardView.Word(kind) : "", game.BattleElement is { } fought ? CardView.Word(fought) : "", LastOf(game),
-            game.State == Domain.Dojo.FireStonesState.Over ? game.Winner : null, game.TurnsLeft, game.Version, Ring);
+            game.State == Domain.Dojo.FireStonesState.Over ? game.Winner : null, game.TurnsLeft, game.Version, Ring,
+            game.LastDraw is { } drawn ? new FireDrawView(drawn.Number, drawn.Seat, drawn.Stone, [.. drawn.Numbers]) : null, [.. game.Opponents]);
     }
 
     private static FireBattleView? LastOf(Domain.Dojo.FireStones game)

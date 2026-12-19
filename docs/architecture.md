@@ -188,15 +188,20 @@ Wins are saved on the player and earn the belts from white to brown (`Belt`); th
 beating him makes a ninja, which is the black belt. No coins.
 
 Fire Stones is at the Ember Hall's three tables, for two, three and four cats ("Play Fire Stones for two"), and only
-ninjas sit at them (the hub asks, as the doors do): a ring of sixteen stones, every fourth quiet and the three between fire,
-water and snow. Each cat starts on its own stone with 6 energy and five cards (an element and a number, the duel's without
-powers); on its turn it is given a spin of 1 to 6 and moves that many stones on round the ring or back. Landing on another
-cat, the two duel by the duel's rules; landing on an element's stone, every cat still in plays a card, only that element
-counts, and the highest wins. A battle's winner gains a point of energy (never above 6) and every loser loses one; a cat with
+ninjas sit at them (the hub asks, as the doors do): an outer ring of sixteen stones (clockwise from the back: card duel,
+water, fire, snow, all elements, fire, water, snow, card duel, fire, snow, water, all elements, fire, water, snow) round an
+inner ring of six. Each cat starts on its own stone with 6 energy and five cards (an element and a number, the duel's without
+powers). On its turn the numbers 1 to 6 lie shuffled face down under the six inner stones (the server's, sent to nobody);
+the cat picks one, all six are turned up for every cat, and it moves its stone's number on round the ring or back. Landing on
+another cat, the two duel by the duel's rules; on a card-duel stone it chooses which cat still in to duel (the only one, if
+one); on an element's stone every cat still in plays a card, one of that element if it holds one, and the highest of that
+element wins, while a cat holding none plays any card and loses a point whatever it plays; on an all-elements stone the cat
+first chooses the element. A battle's winner gains a point of energy (never above 6) and every loser loses one; a cat with
 none is out, and the last one in wins, or after eight turns each the one with the most (a tie wins nobody). The rules and
 hands are the server's (`FireStones`, held per table by `IFireStonesGrain`; each cat is told only its own cards, and the
-room's other cats to look again, `FireTableChanged`). A move or card out of time (15 and 20 s, and the duel's grace) is
-made for the cat: the move on round the ring, any card, which loses; a cat that leaves a game is out of it. A game won in
+room's other cats to look again, `FireTableChanged`). A choice or card out of time (15 s each choice of the turn, 20 s a
+card, and the duel's grace) is made for the cat: an inner stone, an element or a cat to duel at random, the move on round the
+ring, any card, which loses; a cat that leaves a game is out of it. A game won in
 under a minute counts for nobody; wins are kept on the player apart from the duels' (`FireWins`), and nothing pays coins.
 
 Cascade Run is at the Cascade Hall's three tables, for two, three and four cats ("Race Cascade Run for two"), only ninjas

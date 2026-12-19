@@ -27,6 +27,14 @@ grain IFireStonesGrain 1: Task<FireAnswer> Look(Guid playerId)
 grain IFireStonesGrain 1: Task<FireAnswer> Move(Guid playerId, Int32 stone)
 grain IFireStonesGrain 1: Task<FireAnswer> Play(Guid playerId, Int32 cardId)
 grain IFireStonesGrain 1: Task<FireAnswer> Sit(Guid playerId, String name, Int32 seats)
+grain IFireStonesGrain 2: Task<FireAnswer> ChooseElement(Guid playerId, String element)
+grain IFireStonesGrain 2: Task<FireAnswer> ChooseOpponent(Guid playerId, Int32 seat)
+grain IFireStonesGrain 2: Task<FireAnswer> Leave(Guid playerId)
+grain IFireStonesGrain 2: Task<FireAnswer> Look(Guid playerId)
+grain IFireStonesGrain 2: Task<FireAnswer> Move(Guid playerId, Int32 stone)
+grain IFireStonesGrain 2: Task<FireAnswer> PickStone(Guid playerId, Int32 stone)
+grain IFireStonesGrain 2: Task<FireAnswer> Play(Guid playerId, Int32 cardId)
+grain IFireStonesGrain 2: Task<FireAnswer> Sit(Guid playerId, String name, Int32 seats)
 
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Leave(Guid playerId)
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Look(Guid playerId)
@@ -463,6 +471,10 @@ type FireCatView 3: Int32 Stone
 type FireCatView 4: Boolean Out
 type FireCatView 5: Boolean Fighting
 type FireCatView 6: Boolean Picked
+type FireDrawView 0: Int32 Number
+type FireDrawView 1: Int32 Seat
+type FireDrawView 2: Int32 Stone
+type FireDrawView 3: IReadOnlyList<Int32> Numbers
 type FirePlayView 0: Int32 Seat
 type FirePlayView 1: CardView Card
 type FirePlayView 2: Boolean Late
@@ -485,6 +497,8 @@ type FireView 14: Guid? WinnerId
 type FireView 15: Int32 TurnsLeft
 type FireView 16: Int32 Version
 type FireView 17: String Stones
+type FireView 18: FireDrawView Drawn
+type FireView 19: IReadOnlyList<Int32> Opponents
 type RoundView 0: Int32 Number
 type RoundView 1: CardView Mine
 type RoundView 2: String MineElement

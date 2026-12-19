@@ -406,6 +406,18 @@ export class GameConnection {
     return this.call<FireScreen>("MoveOnFire", stone);
   }
 
+  pickFireStone(stone: number): Promise<FireScreen> {
+    return this.call<FireScreen>("PickFireStone", stone);
+  }
+
+  chooseFireElement(element: string): Promise<FireScreen> {
+    return this.call<FireScreen>("ChooseFireElement", element);
+  }
+
+  chooseFireOpponent(seat: number): Promise<FireScreen> {
+    return this.call<FireScreen>("ChooseFireOpponent", seat);
+  }
+
   playFireCard(cardId: number): Promise<FireScreen> {
     return this.call<FireScreen>("PlayFireCard", cardId);
   }

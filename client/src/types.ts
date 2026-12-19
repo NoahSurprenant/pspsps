@@ -486,6 +486,14 @@ export interface FirePlayView {
   change: number;
 }
 
+/** The last inner stone picked (Contracts.cs, FireDrawView): the how-manyth pick, by which seat, which stone (0 to 5), and the numbers under all six. */
+export interface FireDrawView {
+  number: number;
+  seat: number;
+  stone: number;
+  numbers: number[];
+}
+
 export interface FireBattleView {
   number: number;
   kind: "duel" | "element";
@@ -499,9 +507,11 @@ export interface FireView {
   table: number;
   seats: number;
   state: TableState;
-  phase: "" | "move" | "battle";
+  /** What the cat whose turn it is chooses: an inner stone, the way round, the element (all-elements stone), the cat to duel (card-duel stone); or a battle. */
+  phase: "" | "stone" | "move" | "element" | "opponent" | "battle";
   cats: FireCatView[];
   turn: number;
+  /** How far the cat whose turn it is moves: the number under its inner stone, 0 before it picks. */
   spin: number;
   /** The two stones the cat whose turn it is may move to: on round the ring, and back. */
   choices: number[];
@@ -515,8 +525,12 @@ export interface FireView {
   winnerId: string | null;
   turnsLeft: number;
   version: number;
-  /** The ring, a letter a stone: q quiet, f fire, w water, s snow. */
+  /** The outer ring, a letter a stone: f fire, w water, s snow, a all elements, d card duel. */
   stones: string;
+  /** The last inner stone picked, with every number turned up; null before the first. */
+  drawn: FireDrawView | null;
+  /** The seats the cat whose turn it is may duel, on a card-duel stone. */
+  opponents: number[];
 }
 
 /** A cat in a race of Cascade Run (Contracts.cs, WaterCatView): its stone, and whether it is out, and swept off. */

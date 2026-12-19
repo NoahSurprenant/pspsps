@@ -169,6 +169,12 @@ describe("the fire dojo's tables", () => {
     const props = [brazier, four, two, three];
     expect([two, three, four, brazier].map((prop) => fireTableOf(prop, props))).toEqual([1, 2, 0, undefined]);
   });
+
+  it("plays the same at the boards with the game's outer ring as at the older tables", () => {
+    const boards = [two, three, four].map((table) => ({ ...table, kind: table.kind.replace("table", "board") }));
+    expect(boards.map((board) => activityLabel(board, boards))).toEqual(["Play Fire Stones for two", "Play Fire Stones for three", "Play Fire Stones for four"]);
+    expect(boards.map((board) => fireTableOf(board, [brazier, ...boards]))).toEqual([0, 1, 2]);
+  });
 });
 
 describe("the snow dojo's tables of Summit Siege", () => {

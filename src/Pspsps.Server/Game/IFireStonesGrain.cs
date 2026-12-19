@@ -8,7 +8,7 @@ namespace Pspsps.Server.Game;
 /// its own. A table forgotten (its pod gone) is empty again.
 /// </summary>
 /// <remarks>Versioned: a change to it is add-only and bumps the version (docs/architecture.md).</remarks>
-[Version(1)]
+[Version(2)] // PickStone, ChooseElement and ChooseOpponent: the inner ring's stones, the all-elements and card-duel stones.
 public interface IFireStonesGrain : IGrainWithStringKey
 {
     /// <summary>
@@ -24,6 +24,15 @@ public interface IFireStonesGrain : IGrainWithStringKey
     Task<FireAnswer> Move(Guid playerId, int stone);
 
     Task<FireAnswer> Play(Guid playerId, int cardId);
+
+    /// <summary>The cat whose turn it is picks inner stone <paramref name="stone"/> (0 to 5): all six numbers are turned up.</summary>
+    Task<FireAnswer> PickStone(Guid playerId, int stone);
+
+    /// <summary>The cat whose turn it is, on the all-elements stone, chooses the battle's <paramref name="element"/> ("fire", "water" or "snow").</summary>
+    Task<FireAnswer> ChooseElement(Guid playerId, string element);
+
+    /// <summary>The cat whose turn it is, on a card-duel stone, chooses the cat in <paramref name="seat"/> to duel.</summary>
+    Task<FireAnswer> ChooseOpponent(Guid playerId, int seat);
 
     /// <summary>Gets up: a seat before the game is free again; a cat leaving a game going is out of it.</summary>
     Task<FireAnswer> Leave(Guid playerId);

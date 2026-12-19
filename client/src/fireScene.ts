@@ -1,21 +1,28 @@
-// A table of Fire Stones in 3D: the ring of sixteen stones (quiet basalt, and fire, water and snow, each with its sign), the
-// inner ring of embers round the fire bowl in the middle, and the cats standing on their stones, walking round when they
-// move. The two stones the spin reaches glow; the cats in a battle stand on a red ring, and cheer or droop as it ends. A
-// picture of a session at one moment: the rules are the server's.
+// A table of Fire Stones in 3D: the outer ring of sixteen stones (fire, water and snow, each with its sign, the all-elements
+// stones with all three, and the card-duel stones with a card), the six inner stones round the fire bowl in the middle, and
+// the cats standing on their stones, walking round when they move. The inner stones glow while the player picks one, and
+// turn over to show their numbers once one is picked, the picked one ringed; the two stones its number reaches glow; the
+// cats in a battle stand on a red ring, and cheer or droop as it ends. A picture of a session at one moment: the rules are
+// the server's.
 import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { Engine } from "@babylonjs/core/Engines/engine";
+import type { Material } from "@babylonjs/core/Materials/material";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
+import { CreateDisc } from "@babylonjs/core/Meshes/Builders/discBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
-import { type FireSession, seatColours, type StoneKind } from "./fireSession";
+import { type FireSession, innerStones, kindAt, seatColours, type StoneKind } from "./fireSession";
 import { ball, block, buildSet, drum, furniture } from "./gameSet";
 import type { Part } from "./props";
 
@@ -58,16 +65,27 @@ export function aimShiftFor(aspect: number): number {
 }
 
 export const stoneColours: Readonly<Record<StoneKind, { top: string; side: string }>> = {
-  q: { top: "#6f6670", side: "#4a424c" },
   f: { top: "#f08c32", side: "#b8441e" },
   w: { top: "#4f9fe0", side: "#2f5f9a" },
   s: { top: "#eaf5fc", side: "#a9c4d8" },
+  a: { top: "#6f6670", side: "#4a424c" },
+  d: { top: "#6f6670", side: "#4a424c" },
 };
 
-/** The kind of stone <stone> of <ring> (FireView.Stones), quiet for a letter it doesn't know. */
-export function kindAt(ring: string, stone: number): StoneKind {
-  const letter = ring[stone] ?? "q";
-  return letter === "f" || letter === "w" || letter === "s" ? letter : "q";
+/** How far the inner stones stand from the middle, round the fire bowl. */
+export const innerRadius = 3.25;
+const innerAcross = 1.5;
+const innerTop = 0.36;
+
+/** Where inner stone <stone> (0 to 5) stands: the first at the back, the rest round clockwise as seen from above, as the outer ring goes. */
+export function innerSpot(stone: number): { x: number; z: number } {
+  const turn = Math.PI / 2 - (stone * Math.PI * 2) / innerStones;
+  return { x: Math.cos(turn) * innerRadius, z: Math.sin(turn) * innerRadius };
+}
+
+/** How far over an inner stone is turned, from <flip> 0 (face down) to 1 (face up): half a turn about its own axis across. */
+export function innerTurn(flip: number): number {
+  return Math.min(1, Math.max(0, flip)) * Math.PI;
 }
 
 /** Where stone <stone> stands: stone 0 at the back of the ring, the rest round it clockwise as seen from above. */
@@ -106,9 +124,9 @@ export function clipFor(state: { walking: boolean; change: number; out: boolean;
   return state.change < 0 ? "sit" : "idle";
 }
 
-/** The hall round the ring: the volcanic floor with its glowing cracks, the stone rim, the inner ring of embers and the fire bowl. */
+/** The hall round the ring: the volcanic floor with its glowing cracks, the stone rim, the sockets of the inner stones and the fire bowl. */
 export function hallParts(): Part[] {
-  return [...floorParts(), ...ringBase(), ...innerRing(), ...fireBowl(), ...wallParts(), ...furnishing()];
+  return [...floorParts(), ...ringBase(), ...innerSockets(), ...fireBowl(), ...wallParts(), ...furnishing()];
 }
 
 function floorParts(): Part[] {
@@ -136,18 +154,12 @@ function ringBase(): Part[] {
   ];
 }
 
-/** The inner ring: eight ember stones round the fire bowl, glowing. */
-function innerRing(): Part[] {
-  return Array.from({ length: 8 }, (_, n) => {
-    const turn = (n / 8) * Math.PI * 2 + Math.PI / 8;
-    const x = Math.cos(turn) * 3.3;
-    const z = Math.sin(turn) * 3.3;
-    return [
-      drum(x, 0.26, z, 0.95, 0.18, "#5a4448", { sides: 10 }),
-      drum(x, 0.36, z, 0.6, 0.04, n % 2 ? "#ff8a2a" : "#ffb94a", { sides: 10, outlined: false }),
-      ball(x, 0.4, z, 0.26, "#fff1b8", 0.1),
-    ];
-  }).flat();
+/** The six sockets of lava the inner stones lie in. */
+function innerSockets(): Part[] {
+  return Array.from({ length: innerStones }, (_, n) => {
+    const spot = innerSpot(n);
+    return drum(spot.x, 0.19, spot.z, innerAcross + 0.3, 0.04, "#ff7a1c", { sides: 24, outlined: false });
+  });
 }
 
 /** The fire bowl in the middle: a stone bowl on three feet, full of coals. */
@@ -200,6 +212,40 @@ function furnishing(): Part[] {
   ];
 }
 
+/** One of the six inner stones: its base, the slab on it that turns over (dark on top, its number underneath), and the glow round it. */
+interface InnerStoneMesh {
+  base: Mesh;
+  slab: TransformNode;
+  numeral: Mesh;
+  number: number | undefined;
+  glow: Mesh;
+}
+
+/** A face for the number <n>: the digit, dark on a pale stone. */
+export type Numerals = (scene: Scene, n: number) => Material;
+
+/** The numbers drawn on a canvas texture, once each. */
+export function drawnNumerals(): Numerals {
+  const made = new Map<number, Material>();
+  return (scene, n) => {
+    let material = made.get(n);
+    if (!material) {
+      const texture = new DynamicTexture(`fire-number-${n}`, { width: 128, height: 128 }, scene, true);
+      texture.drawText(String(n), null, 104, "bold 104px sans-serif", "#241c2e", "#fff1d6", true);
+      // The disc lies face up seen from its back as drawn: read the right way round.
+      texture.wrapV = Texture.WRAP_ADDRESSMODE;
+      texture.vScale = -1;
+      const face = new StandardMaterial(`fire-number-${n}`, scene);
+      face.disableLighting = true;
+      face.emissiveColor = Color3.White();
+      face.diffuseTexture = texture;
+      made.set(n, face);
+      material = face;
+    }
+    return material;
+  };
+}
+
 interface Sitter {
   root: TransformNode;
   id: string;
@@ -219,10 +265,14 @@ export class FireScene {
   private readonly battleRings: Mesh[];
   private readonly flames: Mesh[];
   private readonly turnMark: Mesh;
+  private readonly inner: InnerStoneMesh[];
   /** How far in front the camera looks, for the screen's shape (aimShiftFor). */
   private shift = 0;
 
-  constructor(private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit) {
+  constructor(
+    private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit,
+    private readonly numerals: Numerals = drawnNumerals(),
+  ) {
     scene.clearColor = Color4.FromHexString("#1c1416ff");
     this.camera = new FreeCamera("fire-table", cameraAt.clone(), scene);
     this.camera.setTarget(aimAt);
@@ -238,6 +288,14 @@ export class FireScene {
       this.flame("flame4", -0.15, -0.3, 0.45, 0.85, "#ffe066", false), this.flame("flame5", 0.2, -0.45, 0.3, 0.6, "#fff6c8", false),
     ];
     this.turnMark = this.cone("turn", 0.5, 0.7, "#ffe066");
+    this.inner = Array.from({ length: innerStones }, (_, n) => this.innerStone(n));
+  }
+
+  /** Which inner stone is under the point (<x>, <y>) of the canvas, if one is. */
+  innerStoneAt(x: number, y: number): number | undefined {
+    const hit = this.scene.pick(x, y, (mesh) => this.inner.some((stone) => stone.base === mesh));
+    const found = this.inner.findIndex((stone) => stone.base === hit.pickedMesh);
+    return found < 0 ? undefined : found;
   }
 
   /** Fits the ring to a screen <aspect> wide to its height. */
@@ -256,6 +314,7 @@ export class FireScene {
     this.paintStones(view?.stones ?? "");
     this.flicker(session.elapsed);
     this.showChoices(session);
+    this.showInner(session);
     this.seatCats(session);
     this.showBattle(session);
   }
@@ -290,14 +349,37 @@ export class FireScene {
       at(this.disc(`${name}-drop`, 0.5, 0.1, "#dff2ff", true), 0.08);
       at(this.cone(`${name}-tip`, 0.32, 0.36, "#dff2ff"), 0.28);
     } else if (kind === "s") {
-      for (const turn of [0, Math.PI / 3, (Math.PI * 2) / 3]) {
-        const arm = this.disc(`${name}-arm`, 0.08, 0.06, "#7fb3d6", false);
-        arm.scaling.x = 8;
-        arm.rotation.y = turn;
-        at(arm, 0.06);
-      }
+      this.snowflake(name, 8, (arm) => at(arm, 0.06));
+    } else if (kind === "a") {
+      this.allSigns(name, parent);
     } else {
-      at(this.disc(`${name}-pebble`, 0.4, 0.08, "#857b86", true), 0.06);
+      // A card face up: pale, with a red mark, edged in ink by a card a little bigger under it (an outline would hide so
+      // thin a card seen from above).
+      at(this.card(`${name}-edge`, 0.7, 0.04, 0.94, ink), 0.04);
+      at(this.card(`${name}-card`, 0.6, 0.04, 0.84, "#f4ead2"), 0.07);
+      at(this.disc(`${name}-mark`, 0.26, 0.04, "#d9453c", false), 0.1);
+    }
+  }
+
+  // The all-elements stone's three signs side by side: a small flame, drop and snowflake.
+  private allSigns(name: string, parent: Mesh): void {
+    const top = stoneTop / 2 + 0.05;
+    const place = (mesh: Mesh, x: number, z: number, y: number) => {
+      mesh.parent = parent;
+      mesh.position.set(x, top + y, z);
+    };
+    place(this.cone(`${name}-flame`, 0.32, 0.36, "#f08c32"), -0.42, -0.08, 0.2);
+    place(this.disc(`${name}-drop`, 0.34, 0.08, "#4f9fe0", true), 0.42, -0.08, 0.06);
+    this.snowflake(name, 5, (arm) => place(arm, 0, 0.36, 0.06));
+  }
+
+  // A snowflake's three crossed arms, each <length> times its width.
+  private snowflake(name: string, length: number, put: (arm: Mesh) => void): void {
+    for (const turn of [0, Math.PI / 3, (Math.PI * 2) / 3]) {
+      const arm = this.disc(`${name}-arm`, 0.08, 0.06, "#7fb3d6", false);
+      arm.scaling.x = length;
+      arm.rotation.y = turn;
+      put(arm);
     }
   }
 
@@ -320,6 +402,34 @@ export class FireScene {
       glow.position.set(spot.x, 0.2, spot.z);
       const pulse = session.myTurn ? 1 + Math.sin(session.elapsed * 6) * 0.08 : 0.85;
       glow.scaling.set(pulse, 1, pulse);
+    });
+  }
+
+  // The six inner stones: glowing face down while the player picks (the one the arrows aim at brightest), faint on another
+  // cat's pick; turning over once one is picked, every number up for every cat, the picked one ringed.
+  private showInner(session: FireSession): void {
+    const view = session.view;
+    const picking = view?.state === "playing" && view.phase === "stone" && !session.revealing;
+    const stones = session.inner;
+    const turn = innerTurn(session.flip);
+    this.inner.forEach((mesh, n) => {
+      const stone = stones[n];
+      if (stone?.number !== undefined && stone.number !== mesh.number) {
+        mesh.number = stone.number;
+        mesh.numeral.material = this.numerals(this.scene, stone.number);
+      }
+      mesh.numeral.setEnabled(stone?.number !== undefined);
+      mesh.slab.rotation.x = turn;
+      const ringed = session.faceUp && stone?.picked === true;
+      mesh.glow.setEnabled(picking || ringed);
+      if (ringed) {
+        mesh.glow.material = this.colour("#ffe066");
+        mesh.glow.scaling.setAll(1.08);
+        return;
+      }
+      mesh.glow.material = this.colour(session.picking && session.aim === n ? "#ffe066" : "#ff8a2a");
+      const pulse = session.picking ? 1 + Math.sin(session.elapsed * 5 + n) * 0.05 : 0.92;
+      mesh.glow.scaling.set(pulse, 1, pulse);
     });
   }
 
@@ -441,6 +551,34 @@ export class FireScene {
     return mesh;
   }
 
+  private innerStone(n: number): InnerStoneMesh {
+    const spot = innerSpot(n);
+    const glow = this.ring(`inner${n}-glow`, innerAcross + 0.5, "#ff8a2a");
+    glow.position.set(spot.x, 0.22, spot.z);
+    const base = CreateCylinder(`inner${n}`, { diameter: innerAcross, diameterTop: innerAcross - 0.12, height: innerTop, tessellation: 7 }, this.scene);
+    base.material = this.colour("#4a3c40");
+    base.position.set(spot.x, 0.19 + innerTop / 2, spot.z);
+    this.outline(base);
+    // The slab on top turns over about its own axis across the ring's line of sight: dark on top, its number underneath.
+    const slab = new TransformNode(`inner${n}-slab`, this.scene);
+    slab.parent = base;
+    slab.position.y = innerTop / 2 + 0.07;
+    const back = this.disc(`inner${n}-back`, innerAcross - 0.3, 0.08, "#6e5a5e", true);
+    back.parent = slab;
+    const ember = this.disc(`inner${n}-ember`, 0.42, 0.1, "#c9301e", false);
+    ember.parent = slab;
+    // Clear of the slab's outline, which would hide anything laid closer on it (as on the outer stones).
+    ember.position.y = 0.06;
+    const numeral = CreateDisc(`inner${n}-number`, { radius: (innerAcross - 0.34) / 2, tessellation: 24 }, this.scene);
+    numeral.parent = slab;
+    // Facing down under the slab, its top towards the camera's side once turned: face up and upright after half a turn.
+    numeral.position.y = -0.1;
+    numeral.rotation.x = -Math.PI / 2;
+    numeral.isPickable = false;
+    numeral.setEnabled(false);
+    return { base, slab, numeral, number: undefined, glow };
+  }
+
   private ring(name: string, across: number, colour: string): Mesh {
     const ring = CreateCylinder(name, { diameter: across, height: 0.04, tessellation: 28 }, this.scene);
     ring.material = this.colour(colour);
@@ -455,6 +593,13 @@ export class FireScene {
     flame.position.set(x, 1.15 + height / 2, z);
     flame.setPivotPoint(new Vector3(0, -height / 2, 0));
     return flame;
+  }
+
+  private card(name: string, width: number, height: number, depth: number, colour: string): Mesh {
+    const card = CreateBox(name, { width, height, depth }, this.scene);
+    card.material = this.colour(colour);
+    card.isPickable = false;
+    return card;
   }
 
   private cone(name: string, across: number, height: number, colour: string): Mesh {
@@ -494,6 +639,8 @@ export class FireScene {
 /** The table on a canvas of its own: an engine and scene that draw a session when asked, until disposed. */
 export interface FireTableView {
   draw(session: FireSession): void;
+  /** Which inner stone is under the point (<x>, <y>) of the canvas, in CSS pixels from its top left, if one is. */
+  innerStoneAt(x: number, y: number): number | undefined;
   dispose(): void;
 }
 
@@ -517,6 +664,7 @@ export async function fireView(
         table.update(session);
         scene.render();
       },
+      innerStoneAt: (x, y) => table.innerStoneAt(x, y),
       dispose,
     };
   } catch (error) {

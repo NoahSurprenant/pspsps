@@ -137,16 +137,17 @@ public sealed record RoomDefinition(
 
     /// <summary>
     /// The tables of Fire Stones here, in the order the room lists them: how many cats each seats (the
-    /// <see cref="PropKinds.FireStonesTable2"/>, <see cref="PropKinds.FireStonesTable3"/> and <see cref="PropKinds.FireStonesTable4"/> props).
+    /// <see cref="PropKinds.FireStonesBoard2"/>, <see cref="PropKinds.FireStonesBoard3"/> and <see cref="PropKinds.FireStonesBoard4"/> props, and the
+    /// older <see cref="PropKinds.FireStonesTable2"/>, <see cref="PropKinds.FireStonesTable3"/> and <see cref="PropKinds.FireStonesTable4"/>).
     /// </summary>
     public IReadOnlyList<int> FireTables => [.. Props.Select(p => FireTableSeats(p.Kind)).Where(seats => seats > 0)];
 
     /// <summary>How many cats a table of Fire Stones of <paramref name="kind"/> seats, or 0 for a kind that is none.</summary>
     public static int FireTableSeats(string kind) => kind switch
     {
-        PropKinds.FireStonesTable2 => 2,
-        PropKinds.FireStonesTable3 => 3,
-        PropKinds.FireStonesTable4 => 4,
+        PropKinds.FireStonesTable2 or PropKinds.FireStonesBoard2 => 2,
+        PropKinds.FireStonesTable3 or PropKinds.FireStonesBoard3 => 3,
+        PropKinds.FireStonesTable4 or PropKinds.FireStonesBoard4 => 4,
         _ => 0,
     };
 

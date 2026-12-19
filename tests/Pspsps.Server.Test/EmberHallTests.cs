@@ -25,7 +25,8 @@ public sealed class EmberHallTests
 
     private static readonly string[] NewKinds =
     [
-        PropKinds.FireStonesTable2, PropKinds.FireStonesTable3, PropKinds.FireStonesTable4, PropKinds.FireBrazier,
+        PropKinds.FireStonesTable2, PropKinds.FireStonesTable3, PropKinds.FireStonesTable4, PropKinds.FireStonesBoard2, PropKinds.FireStonesBoard3,
+        PropKinds.FireStonesBoard4, PropKinds.FireBrazier,
         PropKinds.FireLavaRocks, PropKinds.FireBanner, PropKinds.FireGong, PropKinds.FireSenseiDais, PropKinds.FireKettle, PropKinds.FireCatStatue,
         PropKinds.FireScoreBoard, PropKinds.FireLantern, PropKinds.FireWoodPile,
     ];
@@ -125,6 +126,35 @@ public sealed class EmberHallTests
                 PropKinds.FireBrazier, PropKinds.FireLavaRocks, PropKinds.FireBanner, PropKinds.FireGong, PropKinds.FireKettle,
                 PropKinds.FireCatStatue, PropKinds.FireScoreBoard, PropKinds.FireLantern, PropKinds.FireWoodPile,
             }));
+        });
+    }
+
+    /// <summary>
+    /// The hall's tables are the boards whose outer ring is the game's (FireStones.KindOf), clockwise from the back: each stone in its
+    /// element's colour, the all-elements and card-duel stones basalt with their marks. The older tables, which the live hall
+    /// placed, still seat their cats and stay drawable until it is published again.
+    /// </summary>
+    [Test]
+    public void TheHallsTables_ShowTheGamesOuterRing_AndTheOlderTablesStillSeatTheirCats()
+    {
+        var colours = new Dictionary<char, string> { ['f'] = "#f08c32", ['w'] = "#4f9fe0", ['s'] = "#eaf5fc", ['a'] = "#6f6670", ['d'] = "#6f6670" };
+        var kinds = Room(Hall).Props.Select(prop => prop.Kind).Where(kind => RoomDefinition.FireTableSeats(kind) > 0).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(kinds, Is.EqualTo(new[] { PropKinds.FireStonesBoard2, PropKinds.FireStonesBoard3, PropKinds.FireStonesBoard4 }));
+            foreach (var kind in kinds)
+            {
+                var ring = Content.PropDesignList.Single(d => d.Kind == kind).Parts
+                    .Where(part => part is { Shape: "cylinder", Height: 0.03 } && part.At[1] > 0.5).ToList();
+                Assert.That(ring.Select(part => part.Colour), Is.EqualTo(Pspsps.Server.Game.FireView.Ring.Select(letter => colours[letter])), kind);
+                var first = ring[0].At;
+                Assert.That((first[0], first[2] > 0), Is.EqualTo((0.0, true)), $"{kind}: the first stone at the back");
+                Assert.That(ring[1].At[0], Is.GreaterThan(0), $"{kind}: then clockwise as seen from above");
+            }
+
+            Assert.That(new[] { PropKinds.FireStonesTable2, PropKinds.FireStonesTable3, PropKinds.FireStonesTable4 }.Select(RoomDefinition.FireTableSeats), Is.EqualTo(new[] { 2, 3, 4 }));
+            Assert.That(PropKinds.All, Is.SupersetOf(new[] { PropKinds.FireStonesTable2, PropKinds.FireStonesTable3, PropKinds.FireStonesTable4 }));
         });
     }
 

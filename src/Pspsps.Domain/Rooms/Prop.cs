@@ -388,6 +388,11 @@ public static class PropKinds
     public const string FireStonesTable2 = "fire-stones-table-2";
     public const string FireStonesTable3 = "fire-stones-table-3";
     public const string FireStonesTable4 = "fire-stones-table-4";
+
+    /// <summary>The tables of Fire Stones with the outer ring as the game has it (card duels and all-elements stones); the tables above stay drawable for the live room.</summary>
+    public const string FireStonesBoard2 = "fire-stones-board-2";
+    public const string FireStonesBoard3 = "fire-stones-board-3";
+    public const string FireStonesBoard4 = "fire-stones-board-4";
     public const string FireBrazier = "fire-brazier";
     public const string FireLavaRocks = "fire-lava-rocks";
     public const string FireBanner = "fire-banner";
@@ -513,7 +518,7 @@ public static class PropKinds
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         DojoFireClosed, DojoWaterClosed, CourtyardSnowBridge,
         SnowFortsTable, SnowFortWall, SnowBannerFire, SnowBannerWater, SnowBannerSnow, SnowBannerLeaf, SnowRefereeStage, SnowBallStack, SnowSled, SnowPine, SnowSwordRack, SnowIceCat, SnowIceCrystals, SnowLantern,
-        FireStonesTable2, FireStonesTable3, FireStonesTable4, FireBrazier, FireLavaRocks, FireBanner, FireGong, FireSenseiDais, FireKettle,
+        FireStonesTable2, FireStonesTable3, FireStonesTable4, FireStonesBoard2, FireStonesBoard3, FireStonesBoard4, FireBrazier, FireLavaRocks, FireBanner, FireGong, FireSenseiDais, FireKettle,
         FireCatStatue, FireScoreBoard, FireLantern, FireWoodPile,
         CascadeTable2, CascadeTable3, CascadeTable4, WaterSenseiDais, WaterGong, WaterLantern, WaterReeds, WaterFountain, WaterRocks,
         WaterBanner, WaterCatStatue, WaterScoreBoard, WaterUmbrella, DojoWaterBasin,
