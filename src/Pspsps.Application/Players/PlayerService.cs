@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Pspsps.Application.Abstractions;
 using Pspsps.Application.Moderation;
 using Pspsps.Domain;
+using Pspsps.Domain.Dojo;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Shop;
 
@@ -157,17 +158,39 @@ internal sealed class PlayerService(
     }
 
     public async Task<FireRecord> FireRecordAsync(Guid playerId, CancellationToken cancellationToken) =>
-        await db.Players.Where(p => p.Id == playerId).Select(p => new FireRecord(p.FireWins, p.IsNinja))
+        await db.Players.Where(p => p.Id == playerId).Select(p => new FireRecord(p.FireWins, p.IsNinja, p.FireSuitPoints))
             .FirstOrDefaultAsync(cancellationToken)
         ?? throw new DomainException("Your cat wasn't found. Sign in again.");
 
-    // One statement, as a duel's win is: two games won at once both count.
+    // One statement, as a duel's win is: two games won at once both count. As Player.PlaceAtFireStones counts it: a win and
+    // the winner's points toward the fire suit, never past a whole suit.
     public async Task<FireRecord> WinFireAsync(Guid playerId, CancellationToken cancellationToken)
     {
         await db.Players
             .Where(p => p.Id == playerId)
-            .ExecuteUpdateAsync(s => s.SetProperty(p => p.FireWins, p => p.FireWins + 1), cancellationToken);
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(p => p.FireWins, p => p.FireWins + 1)
+                    .SetProperty(p => p.FireSuitPoints, SuitPointsPlus(FireSuit.FirstPlace)),
+                cancellationToken);
         return await FireRecordAsync(playerId, cancellationToken);
+    }
+
+    // One statement too: second place's points toward the fire suit (Player.PlaceAtFireStones), no win.
+    public async Task<FireRecord> SecondInFireAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        await db.Players
+            .Where(p => p.Id == playerId)
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(p => p.FireSuitPoints, SuitPointsPlus(FireSuit.SecondPlace)),
+                cancellationToken);
+        return await FireRecordAsync(playerId, cancellationToken);
+    }
+
+    // The fire suit's points plus <points>, as the database adds them (FireSuit.Add): never past the whole suit.
+    private static Expression<Func<Player, int>> SuitPointsPlus(int points)
+    {
+        var full = FireSuit.Full;
+        return p => p.FireSuitPoints + points > full ? full : p.FireSuitPoints + points;
     }
 
     public async Task<WaterRecord> WaterRecordAsync(Guid playerId, CancellationToken cancellationToken) =>
@@ -259,7 +282,7 @@ internal sealed class PlayerService(
 
     // A player as shown, read on its own: loading the whole aggregate would read every login and item it has as well.
     private static readonly Expression<Func<Player, PlayerProfile>> Profile = p => new PlayerProfile(
-        p.Id, p.DisplayName, p.FurColor, p.Coins, p.IsGuest, p.Hat, p.Collar, p.OutfitVersion, p.IsNinja);
+        p.Id, p.DisplayName, p.FurColor, p.Coins, p.IsGuest, p.Hat, p.Collar, p.OutfitVersion, p.IsNinja, p.Feet, p.Body, p.Face);
 
     private Task<Guid?> OwnerIdAsync(LoginProvider provider, string providerKey, CancellationToken cancellationToken) =>
         Owning(provider, providerKey).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(cancellationToken);

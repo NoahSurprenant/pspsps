@@ -32,8 +32,11 @@ public interface IPlayerService
     /// <summary>The player's games of Fire Stones won, and whether they are a ninja (only ninjas play).</summary>
     Task<FireRecord> FireRecordAsync(Guid playerId, CancellationToken cancellationToken);
 
-    /// <summary>Counts a game of Fire Stones the player won. Their record after.</summary>
+    /// <summary>Counts a game of Fire Stones the player won, with the winner's points toward the fire suit. Their record after.</summary>
     Task<FireRecord> WinFireAsync(Guid playerId, CancellationToken cancellationToken);
+
+    /// <summary>Counts a game of Fire Stones the player came second in: second place's points toward the fire suit. Their record after.</summary>
+    Task<FireRecord> SecondInFireAsync(Guid playerId, CancellationToken cancellationToken);
 
     /// <summary>The player's races of Cascade Run won, and whether they are a ninja (only ninjas play).</summary>
     Task<WaterRecord> WaterRecordAsync(Guid playerId, CancellationToken cancellationToken);

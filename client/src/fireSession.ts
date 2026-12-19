@@ -2,7 +2,7 @@
 // reveal after each battle, the stone, move, element, cat and card it may choose, and what is written and heard. The rules and the hands are the server's (FireStones.cs). Without a screen:
 // fireDialog.ts shows it.
 import type { Cue } from "./cartRunCues";
-import type { CardView, FireBattleView, FireCatView, FireScreen, FireView } from "./types";
+import type { CardView, FireBattleView, FireCatView, FireScreen, FireSuitView, FireView } from "./types";
 
 export interface FireCalls {
   sit(): Promise<FireScreen>;
@@ -49,6 +49,9 @@ export const turnLateRule = "Out of time, it is chosen for you.";
 
 /** From how many seconds left the clock's warning is said. */
 const warnFrom = 5;
+
+/** How long the moment a piece of the fire suit is earned stays on screen, in seconds. */
+const earnedFor = 6;
 
 /** How often to ask again while the clock shows 0: the server waits a moment past it for a move or card on its way. */
 const askAgainAfter = 1;
@@ -115,6 +118,8 @@ export class FireSession {
   /** The inner stone the arrow keys point at while the player picks (Enter picks it). */
   aim = 0;
 
+  /** The piece of the fire suit earned last while at the table, and when it was seen, for its moment on screen. */
+  private earnedPiece: { name: string; complete: boolean; at: number } | undefined;
   private seenAt = 0;
   private busy = false;
   /** When the time-up of this turn or battle was last asked about. */
@@ -307,6 +312,30 @@ export class FireSession {
     return cues;
   }
 
+  /**
+   * The player's progress toward the fire suit, under the table: the pieces earned of all, the piece being earned and its
+   * bar (percent); undefined before the table answered, or from an older server.
+   */
+  get suit(): { line: string; percent: number; label: string } | undefined {
+    const suit = this.screen?.suit;
+    if (!suit) return undefined;
+    const earned = `${suit.earned.length} of ${suit.pieces.length} pieces`;
+    if (suit.complete) return { line: `Fire suit complete: ${earned}`, percent: 100, label: "The fire suit is complete" };
+    const working = suit.names[suit.pieces.indexOf(suit.working ?? "")] ?? "the next piece";
+    return {
+      line: `Fire suit: ${earned} · ${working} ${suit.percent}%`, percent: suit.percent,
+      label: `${working}: ${suit.percent}% earned`,
+    };
+  }
+
+  /** What is said for a few seconds once a game earns a piece of the fire suit; nothing otherwise. */
+  get earnedMoment(): string | undefined {
+    const piece = this.earnedPiece;
+    if (!piece || this.elapsed - piece.at > earnedFor) return undefined;
+    const wear = `You earned the ${piece.name}! Put it on from your cat's card.`;
+    return piece.complete ? `${wear} The fire suit is complete.` : wear;
+  }
+
   /** The player's wins at Fire Stones, under the table. */
   get wins(): string {
     const wins = this.screen?.wins;
@@ -375,6 +404,7 @@ export class FireSession {
 
   private show(screen: FireScreen): void {
     const before = this.view;
+    this.seeEarned(this.screen?.suit, screen.suit);
     this.screen = screen;
     this.message = "";
     const view = screen.view;
@@ -389,6 +419,14 @@ export class FireSession {
     }
     if (view.state === "over" && before?.state === "playing") this.cues.push(view.winnerId === this.me?.playerId ? "coins" : "crash");
     if (view.state === "playing" && before?.state !== "playing") this.cues.push("bend");
+  }
+
+  // A piece of the fire suit earned since the last answer (never one the player had on sitting down): its moment.
+  private seeEarned(before: FireSuitView | null | undefined, now: FireSuitView | null | undefined): void {
+    if (!before || !now || now.earned.length <= before.earned.length) return;
+    const id = now.earned[now.earned.length - 1] ?? "";
+    this.earnedPiece = { name: now.names[now.pieces.indexOf(id)] ?? "piece", complete: now.complete, at: this.elapsed };
+    this.cues.push("coins");
   }
 
   // A new pick of an inner stone: seen on sitting down, it is shown turned up already; seen as it happens, the stones turn over.

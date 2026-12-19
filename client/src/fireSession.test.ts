@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import serverGame from "../../src/Pspsps.Domain/Dojo/FireStones.cs?raw";
 import { battleWords, type FireCalls, FireSession, flipFor, flipTime, fullEnergy, innerStones, kindAt, lateRule, revealFor, stoneElement, stoneName, turnLateRule } from "./fireSession";
-import type { CardView, FireBattleView, FireCatView, FireScreen, FireView } from "./types";
+import type { CardView, FireBattleView, FireCatView, FireScreen, FireSuitView, FireView } from "./types";
 
 const ring = "dwfsafwsdfswafws";
 const card = (id: number, element: CardView["element"] = "fire", value = 5): CardView => ({ id, element, value, colour: "red", power: "" });
@@ -18,6 +18,12 @@ const battle = (more: Partial<FireBattleView> = {}): FireBattleView => ({
   number: 1, kind: "element", element: "water", stone: 2,
   plays: [{ seat: 0, card: card(1, "water", 9), late: false, change: 1 }, { seat: 1, card: card(7, "fire", 12), late: false, change: -1 }, { seat: 2, card: card(8, "water", 3), late: true, change: -1 }],
   ...more,
+});
+
+const pieces = ["fire-sandals", "fire-robe", "fire-mask", "fire-helmet"];
+const suit = (earned: number, percent: number): FireSuitView => ({
+  earned: pieces.slice(0, earned), working: earned < 4 ? pieces[earned] ?? null : null, percent, pieces,
+  names: ["Fire sandals", "Fire robe", "Fire mask", "Fire helmet"], complete: earned >= 4,
 });
 
 function sitting(first: FireView = table()) {
@@ -150,6 +156,52 @@ describe("at a table of Fire Stones", () => {
       "You win Fire Stones!", "Bo wins Fire Stones.", "The game is over: a tie, so nobody wins.", "You're out of energy: watch the rest, or leave. Bo picked a 5.",
     ]);
     expect(won.wins).toBe("Fire Stones: 2 wins");
+  });
+
+  it("shows how far the player is toward the fire suit: the pieces earned, and the bar of the one being earned", async () => {
+    const { session, calls } = sitting();
+    vi.mocked(calls.sit).mockResolvedValueOnce({ ...screen(table()), suit: suit(1, 15) });
+    await session.sit();
+
+    expect(session.suit).toEqual({ line: "Fire suit: 1 of 4 pieces · Fire robe 15%", percent: 15, label: "Fire robe: 15% earned" });
+    vi.mocked(calls.look).mockResolvedValueOnce({ ...screen(table()), suit: suit(4, 100) });
+    await session.news();
+    expect(session.suit).toEqual({ line: "Fire suit complete: 4 of 4 pieces", percent: 100, label: "The fire suit is complete" });
+  });
+
+  it("says nothing of the suit to an older server's table", async () => {
+    const { session } = sitting();
+    await session.sit();
+
+    expect(session.suit).toBeUndefined();
+    expect(session.earnedMoment).toBeUndefined();
+  });
+
+  it("marks the moment a game earns a piece, for a few seconds, but not the pieces the player had on sitting down", async () => {
+    const { session, calls } = sitting();
+    vi.mocked(calls.sit).mockResolvedValueOnce({ ...screen(table()), suit: suit(2, 98) });
+    await session.sit();
+    expect(session.earnedMoment).toBeUndefined();
+    session.sounding();
+
+    vi.mocked(calls.look).mockResolvedValueOnce({ ...screen(table({ state: "over" })), suit: suit(3, 3) });
+    await session.news();
+
+    expect(session.earnedMoment).toBe("You earned the Fire mask! Put it on from your cat's card.");
+    expect(session.sounding()).toContain("coins");
+    session.tick(7);
+    expect(session.earnedMoment).toBeUndefined();
+  });
+
+  it("says the suit is complete when the last piece is earned", async () => {
+    const { session, calls } = sitting();
+    vi.mocked(calls.sit).mockResolvedValueOnce({ ...screen(table()), suit: suit(3, 97) });
+    await session.sit();
+    vi.mocked(calls.look).mockResolvedValueOnce({ ...screen(table()), suit: suit(4, 100) });
+
+    await session.news();
+
+    expect(session.earnedMoment).toBe("You earned the Fire helmet! Put it on from your cat's card. The fire suit is complete.");
   });
 
   it("on the player's turn offers the six inner stones face down, and picks the one asked", async () => {

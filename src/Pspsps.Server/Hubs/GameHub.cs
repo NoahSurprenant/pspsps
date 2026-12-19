@@ -945,13 +945,10 @@ public sealed partial class GameHub(
 
         if (answer.WonBy is { } winner)
         {
-            try
+            await CountFirePlace(winner, players.WinFireAsync);
+            foreach (var second in answer.Seconds ?? [])
             {
-                await players.WinFireAsync(winner, CancellationToken.None);
-            }
-            catch (Exception e)
-            {
-                LogFireWinNotCounted(logger, e, winner);
+                await CountFirePlace(second, players.SecondInFireAsync);
             }
         }
 
@@ -961,7 +958,21 @@ public sealed partial class GameHub(
         }
 
         var record = await players.FireRecordAsync(PlayerId, CancellationToken.None);
-        return new FireScreen(answer.View, record.Wins, record.IsNinja);
+        return new FireScreen(answer.View, record.Wins, record.IsNinja, FireSuitView.Of(record.SuitPoints));
+    }
+
+    // Counts a cat's place in a game of Fire Stones that ended (a win, or second place's points toward the fire suit): one
+    // that can't be counted is logged, and the game goes on for the others.
+    private async Task CountFirePlace(Guid cat, Func<Guid, CancellationToken, Task<FireRecord>> count)
+    {
+        try
+        {
+            await count(cat, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            LogFireWinNotCounted(logger, e, cat);
+        }
     }
 
     // The table of Cascade Run this tab sat at (or watches), remembered so a closed tab gets up from it.
@@ -1529,10 +1540,10 @@ public sealed partial class GameHub(
     // The shop as the player sees it from where their cat is.
     private async Task<ShopView> ShopHereAsync(Wardrobe wardrobe) => ShopView.From(wardrobe, shop.SoldIn(await RoomIdHereAsync()));
 
-    /// <summary>Puts on a hat, collar or fur the player has: the room the cat is in sees it at once.</summary>
+    /// <summary>Puts on a hat, collar, fur or what goes on the feet, body or face, that the player has: the room the cat is in sees it at once.</summary>
     public Task<ShopView> Wear(string itemId) => Dress(() => shop.WearAsync(PlayerId, itemId, Context.ConnectionAborted));
 
-    /// <summary>Takes off the hat or collar the cat wears: the room the cat is in sees it at once.</summary>
+    /// <summary>Takes off the hat, collar or what is on the feet, body or face of the cat: the room the cat is in sees it at once.</summary>
     public Task<ShopView> TakeOff(string itemId) =>
         Dress(() => shop.TakeOffAsync(PlayerId, itemId, Context.ConnectionAborted));
 
@@ -1649,13 +1660,17 @@ public sealed partial class GameHub(
         return snapshot;
     }
 
+    // Who the player is, as a room needs to know them: their name and what their cat wears.
+    private static PlayerCard CardOf(PlayerProfile profile) => new(
+        profile.Id, profile.DisplayName, profile.FurColor.ToString(), profile.Hat, profile.Collar, profile.OutfitVersion,
+        profile.Feet, profile.Body, profile.Face);
+
     // The cat goes beside the cat of friendId in the open world it is in; null when it is beside it already.
     private async Task<RoomSnapshot?> GoToCatInWorld(string key, Guid friendId)
     {
         var profile = await players.FindAsync(PlayerId, Context.ConnectionAborted)
             ?? throw new HubException("Your cat wasn't found. Sign in again.");
-        var card = new PlayerCard(
-            profile.Id, profile.DisplayName, profile.FurColor.ToString(), profile.Hat, profile.Collar, profile.OutfitVersion);
+        var card = CardOf(profile);
         try
         {
             return await grains.GetGrain<IRoomGrain>(key).GoToCat(card, Context.ConnectionId, friendId);
@@ -1732,8 +1747,7 @@ public sealed partial class GameHub(
         RoomSnapshot snapshot;
         try
         {
-            var card = new PlayerCard(
-                profile.Id, profile.DisplayName, profile.FurColor.ToString(), profile.Hat, profile.Collar, profile.OutfitVersion);
+            var card = CardOf(profile);
             snapshot = await room.Join(card, Context.ConnectionId, throughDoor);
         }
         catch (GameRuleException e)
@@ -1809,9 +1823,12 @@ public sealed partial class GameHub(
                 moderation.IsAdmin(relation.PlayerId), SanctionView.From(now.Ban), SanctionView.From(now.Mute), seenOn);
         }
 
+        // The names of what it wears on its feet, body and face, in that order: none sent when it wears none.
+        List<string> clothes = [.. new[] { relation.Feet, relation.Body, relation.Face }
+            .Select(id => ShopCatalog.Find(id)?.Name).OfType<string>()];
         return new(relation.PlayerId, relation.DisplayName, relation.FurColor.ToString(), relation.State.ToString(),
             ShopCatalog.Find(relation.Hat)?.Name, ShopCatalog.Find(relation.Collar)?.Name, open.Contains(relation.PlayerId),
-            relation.Hat, relation.Collar, standing);
+            relation.Hat, relation.Collar, standing, relation.Feet, relation.Body, relation.Face, clothes.Count > 0 ? clothes : null);
     }
 
     // Network bans are off without the server's key: nothing to ban networks with.
@@ -2052,7 +2069,7 @@ public sealed partial class GameHub(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't get up from a game table; it frees itself later")]
     private static partial void LogTableNotLeft(ILogger logger, Exception exception, Guid playerId);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s win at Fire Stones couldn't be counted")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s place at Fire Stones couldn't be counted")]
     private static partial void LogFireWinNotCounted(ILogger logger, Exception exception, Guid playerId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s win at Cascade Run couldn't be counted")]

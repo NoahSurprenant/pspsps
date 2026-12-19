@@ -332,6 +332,11 @@ namespace Pspsps.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("Body")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("body");
+
                     b.Property<int>("Coins")
                         .IsConcurrencyToken()
                         .HasColumnType("integer")
@@ -355,6 +360,20 @@ namespace Pspsps.Infrastructure.Migrations
                     b.Property<int>("DuelWins")
                         .HasColumnType("integer")
                         .HasColumnName("duel_wins");
+
+                    b.Property<string>("Face")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("face");
+
+                    b.Property<string>("Feet")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("feet");
+
+                    b.Property<int>("FireSuitPoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("fire_suit_points");
 
                     b.Property<int>("FireWins")
                         .HasColumnType("integer")

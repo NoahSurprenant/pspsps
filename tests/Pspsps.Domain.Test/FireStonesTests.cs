@@ -728,6 +728,137 @@ public sealed class FireStonesTests
         });
     }
 
+    /// <summary>
+    /// Plays a game out: the cat whose turn it is picks the first inner stone and moves on, chooses fire on an all-elements
+    /// stone and the first cat it may on a card-duel stone, and every cat in a battle plays a card of the battle's element (fire
+    /// in a duel) numbered as <paramref name="value"/> says for it then.
+    /// </summary>
+    private static void PlayOut(FireStones game, Func<Guid, int> value, DateTimeOffset at)
+    {
+        for (var steps = 0; game.State == FireStonesState.Playing && steps < 500; steps++)
+        {
+            var mover = game.Cats[game.Turn].Id;
+            switch (game.Phase)
+            {
+                case FirePhase.Stone:
+                    game.PickStone(mover, 0, at);
+                    break;
+                case FirePhase.Move:
+                    game.Move(mover, game.Choices[0], at);
+                    break;
+                case FirePhase.Element:
+                    game.ChooseElement(mover, Element.Fire, at);
+                    break;
+                case FirePhase.Opponent:
+                    game.ChooseOpponent(mover, game.Opponents[0], at);
+                    break;
+                default:
+                    PlayBattle(game, value, at);
+                    break;
+            }
+        }
+    }
+
+    private static void PlayBattle(FireStones game, Func<Guid, int> value, DateTimeOffset at)
+    {
+        var element = game.BattleElement ?? Element.Fire;
+        foreach (var seat in game.Fighting.ToList())
+        {
+            var cat = game.Cats[seat].Id;
+            game.Pick(cat, Give(game, cat, element, value(cat)), at);
+        }
+    }
+
+    [Test]
+    public void TheWinnerIsFirst_AndSecondIsTheLastCatKnockedOutBeforeIt()
+    {
+        // Cy loses every battle she is in while Bo ties Ann's cards; once Cy is out, Bo loses every battle: Cy is out first, Bo last.
+        var game = Seated(3);
+
+        PlayOut(game, cat => cat == Ann || (cat == Bo && !game.Cat(Cy)!.Out) ? 12 : 2, Then + FireStones.CountsAfter);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((game.State, game.Winner), Is.EqualTo((FireStonesState.Over, (Guid?)Ann)));
+            Assert.That(game.Cat(Cy)!.KnockedOutIn, Is.Positive.And.LessThan(game.Cat(Bo)!.KnockedOutIn));
+            Assert.That(game.Cat(Ann)!.KnockedOutIn, Is.Zero);
+            Assert.That(game.Seconds, Is.EqualTo(new[] { Bo }));
+        });
+    }
+
+    [Test]
+    public void AKnockedOutCatThatGetsUpAfter_IsStillSecond_ButACatThatLeavesAGameStillIn_IsNot()
+    {
+        var knockedOut = Seated(3);
+        PlayOut(knockedOut, cat => cat == Ann || (cat == Bo && !knockedOut.Cat(Cy)!.Out) ? 12 : 2, Then + FireStones.CountsAfter);
+        var quit = Seated(2);
+        quit.Leave(Bo, Then + FireStones.CountsAfter);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(knockedOut.Seconds, Is.EqualTo(new[] { Bo }));
+            Assert.That((quit.Winner, quit.Counts), Is.EqualTo(((Guid?)Ann, true)));
+            Assert.That(quit.Seconds, Is.Empty, "Bo left a game going");
+        });
+    }
+
+    [Test]
+    public void AfterEightTurnsEach_TheOtherCatStillIn_IsSecond()
+    {
+        // Every battle is played with equal cards, which changes nothing, but for the last: Ann wins it.
+        var game = Seated(2);
+
+        PlayOut(game, cat => cat == Ann && game.TurnsLeft == 1 ? 12 : 5, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((game.Winner, game.TurnsLeft), Is.EqualTo(((Guid?)Ann, 0)));
+            Assert.That(game.Seconds, Is.EqualTo(new[] { Bo }));
+        });
+    }
+
+    [Test]
+    public void AGameWonByNobody_OrNotOver_HasNoSecond()
+    {
+        var playing = Seated(3);
+        var tied = Seated(2);
+        PlayOut(tied, _ => 5, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(playing.Seconds, Is.Empty);
+            Assert.That((tied.State, tied.Winner), Is.EqualTo((FireStonesState.Over, (Guid?)null)));
+            Assert.That(tied.Seconds, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void Seconds_AreTheCatsStillInWithTheMostEnergy_EqualsAllSecond_BeforeAnyKnockedOut()
+    {
+        FireStanding[] cats = [new(Ann, 6, false, 0), new(Bo, 3, false, 0), new(Cy, 3, false, 0), new(Di, 0, false, 9)];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(FireStones.SecondsOf(Ann, cats), Is.EqualTo(new[] { Bo, Cy }));
+            Assert.That(FireStones.SecondsOf(Ann, [cats[0], cats[1], cats[3]]), Is.EqualTo(new[] { Bo }));
+        });
+    }
+
+    [Test]
+    public void Seconds_WithEveryOtherCatKnockedOut_AreTheOnesKnockedOutLast_LeavingOutCatsThatQuit()
+    {
+        FireStanding[] cats = [new(Ann, 0, false, 4), new(Bo, 5, false, 0), new(Cy, 0, false, 7), new(Di, 2, true, 0)];
+        FireStanding[] together = [new(Ann, 0, false, 7), new(Bo, 5, false, 0), new(Cy, 0, false, 7), new(Di, 0, false, 2)];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(FireStones.SecondsOf(Bo, cats), Is.EqualTo(new[] { Cy }), "Di quit, still in: no place");
+            Assert.That(FireStones.SecondsOf(Bo, together), Is.EqualTo(new[] { Ann, Cy }), "out in the same battle: both second");
+            Assert.That(FireStones.SecondsOf(Bo, [cats[1], cats[3]]), Is.Empty, "the only other cat quit");
+            Assert.That(FireStones.SecondsOf(null, cats), Is.Empty, "nobody won");
+        });
+    }
+
     [Test]
     public void LeavingBeforeTheStart_FreesTheSeat()
     {

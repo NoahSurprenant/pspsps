@@ -24,14 +24,14 @@ import type { WaterPanel } from "./cascadeDialog";
 import type { SnowPanel } from "./snowDialog";
 import type { DojoPanel } from "./dojoDialog";
 import { catalogueStand, goRead } from "./catalogue";
-import type { Outfit } from "./cat";
+import { outfitOf as outfitFrom, outfitOfDrawn, type Outfit, type Wearing } from "./outfit";
 import {
   canVisitFromCard, decoratingHint, furnitureLeft, isOwnHome, pieceAt, propOf, propsOf, visitorsMessage, type Decorating,
 } from "./home";
 import type { FriendAction } from "./friends";
 import type { OwnCardRename } from "./rename";
 import { dressingRoom, pick as pickOutfit, putOn, wornNow, type Dressing } from "./dressing";
-import { describeCat, fursToChoose, shopMessage, showsOutfit, tryOn, wornNames, type ShopAction } from "./shop";
+import { describeCat, fursToChoose, shopMessage, showsOutfit, tryOn, wornNames, wornOutfit, type ShopAction } from "./shop";
 import { Notices, doneMessage, inForce, mutedToast, type ModerationRequest, type Sanction } from "./moderation";
 import { Mutes, muteMessage, reportRequest, reportSentMessage, type ReportDraft, type SafetyAction } from "./safety";
 import { pageTitle } from "./title";
@@ -45,7 +45,6 @@ import { goalLine } from "./pitch";
 import { hourClock } from "./daylight";
 import type {
   DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, WorldSummary,
-  FurColor,
   BallView,
 } from "./types";
 
@@ -198,7 +197,7 @@ declare global {
       /** Where a cat in the room is on the page, to click it. */
       catOnScreen(playerId: string): { x: number; y: number } | undefined;
       /** What a cat in the room is drawn wearing (its fur, hat and collar), once the cat is drawn. */
-      wearing(playerId: string): { fur: string; hat: string | undefined; collar: string | undefined } | undefined;
+      wearing(playerId: string): Wearing | undefined;
       /** The home the room is, as it is now (its furniture and who may visit); undefined in a world's room. */
       home(): HomeView | undefined;
       /** The props the room is drawn with now: a home's furniture, once drawn. */
@@ -211,8 +210,8 @@ declare global {
       bubble(playerId: string): string | undefined;
       /** A picture of a cat dressed in <outfit>, as the player cards show it, once a room has loaded the model. */
       portrait(outfit: Outfit): Promise<string> | undefined;
-      /** The hat and collar IDs the shop catalogue draws (wearables.ts), for the wardrobe's contact sheet. */
-      wardrobe(): Promise<{ hats: readonly string[]; collars: readonly string[] }>;
+      /** The IDs of what a cat can wear in each slot (wearables.ts), for the wardrobe's contact sheet. */
+      wardrobe(): Promise<{ hats: readonly string[]; collars: readonly string[]; feet: readonly string[]; bodies: readonly string[]; faces: readonly string[] }>;
     };
   }
 }
@@ -235,8 +234,8 @@ window.pspsps = {
   // A dynamic import, not a top-level one: wearables.ts pulls in Babylon's mesh builders, which the sign-in screen must
   // not load before there is a room to draw.
   wardrobe: async () => {
-    const { hatIds, collarIds } = await import("./wearables");
-    return { hats: hatIds, collars: collarIds };
+    const { hatIds, collarIds, feetIds, bodyIds, faceIds } = await import("./wearables");
+    return { hats: hatIds, collars: collarIds, feet: feetIds, bodies: bodyIds, faces: faceIds };
   },
 };
 
@@ -763,8 +762,7 @@ let dojo: DojoPanel | undefined;
 function openDojo(view: RoomScene): void {
   if (!me) return;
   const outfitOf = (id: string): Outfit => {
-    const worn = view.wearingOf(id);
-    return { fur: (worn?.fur ?? "Black") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+    return outfitOfDrawn(view.wearingOf(id), "Black");
   };
   void import("./dojoDialog").then(({ dojoPanel }) => {
     if (!me) return;
@@ -799,8 +797,7 @@ let pawFour: PawFourPanel | undefined;
 function playPawFour(table: number, view: RoomScene): void {
   if (!me) return;
   const outfitOf = (id: string): Outfit => {
-    const worn = view.wearingOf(id);
-    return { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+    return outfitOfDrawn(view.wearingOf(id), "Orange");
   };
   void import("./pawFourDialog").then(({ pawFourPanel }) => {
     if (!me) return;
@@ -847,8 +844,7 @@ let snow: SnowPanel | undefined;
 function playSnow(table: number, view: RoomScene): void {
   if (!me) return;
   const outfitOf = (id: string): Outfit => {
-    const worn = view.wearingOf(id);
-    return { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+    return outfitOfDrawn(view.wearingOf(id), "Orange");
   };
   void import("./snowDialog").then(({ snowPanel }) => {
     snow = snowPanel(table, {
@@ -871,8 +867,7 @@ let water: WaterPanel | undefined;
 function playWater(table: number, view: RoomScene): void {
   if (!me) return;
   const outfitOf = (id: string): Outfit => {
-    const worn = view.wearingOf(id);
-    return { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+    return outfitOfDrawn(view.wearingOf(id), "Orange");
   };
   void import("./cascadeDialog").then(({ waterPanel }) => {
     water = waterPanel(table, {
@@ -896,8 +891,7 @@ let fire: FirePanel | undefined;
 function playFire(table: number, view: RoomScene): void {
   if (!me) return;
   const outfitOf = (id: string): Outfit => {
-    const worn = view.wearingOf(id);
-    return { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+    return outfitOfDrawn(view.wearingOf(id), "Orange");
   };
   void import("./fireDialog").then(({ firePanel }) => {
     fire = firePanel(table, {
@@ -965,8 +959,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       return playPawFour(Math.max(0, tables.findIndex((p) => p.x === prop.x && p.z === prop.z)), view);
     }
     if (prop.kind === "pizza-conveyor") {
-      const worn = view.wearingOf(me.id);
-      const outfit = { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+      const outfit = outfitOfDrawn(view.wearingOf(me.id), "Orange");
       const make = async (canvas: HTMLCanvasElement) => {
         const [{ pizzaView }, { catModelFor }] = await Promise.all([import("./pizzaScene"), import("./scene")]);
         return pizzaView(canvas, outfit, catModelFor);
@@ -985,8 +978,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       }, make);
     }
     if (prop.kind === "dock2-speedboat") {
-      const worn = view.wearingOf(me.id);
-      const outfit = { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+      const outfit = outfitOfDrawn(view.wearingOf(me.id), "Orange");
       const make = async (canvas: HTMLCanvasElement) => {
         const [{ tubeView }, { catModelFor }] = await Promise.all([import("./tubeScene"), import("./scene")]);
         return tubeView(canvas, outfit, catModelFor);
@@ -1005,8 +997,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       }, make);
     }
     if (prop.kind === "cafe2-sack-trolley") {
-      const worn = view.wearingOf(me.id);
-      const outfit = { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+      const outfit = outfitOfDrawn(view.wearingOf(me.id), "Orange");
       const make = async (canvas: HTMLCanvasElement) => {
         const [{ haulView }, { catModelFor }] = await Promise.all([import("./catnipScene"), import("./scene")]);
         return haulView(canvas, outfit, catModelFor);
@@ -1025,8 +1016,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       }, make);
     }
     if (prop.kind === "tunnel-cart") {
-      const worn = view.wearingOf(me.id);
-      const outfit = { fur: (worn?.fur ?? "Orange") as FurColor, hat: worn?.hat ?? null, collar: worn?.collar ?? null };
+      const outfit = outfitOfDrawn(view.wearingOf(me.id), "Orange");
       const ride = async (canvas: HTMLCanvasElement) => {
         const [{ rideView }, { catModelFor }] = await Promise.all([import("./cartRunScene"), import("./scene")]);
         return rideView(canvas, outfit, catModelFor);
@@ -1342,8 +1332,8 @@ function showCard(card: PlayerCard): void {
     overlay.closeDialog();
     visitHome(card.playerId);
   } : undefined;
-  const outfit: Outfit = { fur: card.furColor, hat: card.hat ?? null, collar: card.collar ?? null };
-  overlay.showPlayerCard(card, pictureOf(card.displayName, outfit, card.hatName, card.collarName),
+  const outfit = outfitFrom(card);
+  overlay.showPlayerCard(card, pictureOf(card.displayName, outfit, card.hatName, card.collarName, ...(card.clothesNames ?? [])),
     (action) => void changeFriendship(action, card.playerId), visit, mutes.has(card.playerId),
     (action) => safety(action, card),
     // An admin moderates from the card (the server sends its standing only to admins).
@@ -1432,10 +1422,10 @@ async function sendReport(card: PlayerCard, draft: ReportDraft): Promise<void> {
  * A picture of a cat dressed in <outfit> for its card, described for a screen reader: the one taken already, or one
  * being taken (the room's scene takes them; none before a room has shown).
  */
-function pictureOf(name: string, outfit: Outfit, hatName?: string | null, collarName?: string | null): CatPicture {
+function pictureOf(name: string, outfit: Outfit, ...names: (string | null | undefined)[]): CatPicture {
   const portraits = scene?.portraits;
   return {
-    description: describeCat(name, outfit.fur, hatName, collarName),
+    description: describeCat(name, outfit.fur, ...names),
     src: portraits ? portraits.cached(outfit) ?? portraits.picture(outfit) : undefined,
   };
 }
@@ -1637,7 +1627,7 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
       // Said as it is drawn: everything the cat has on, not only the item. Taken when its row is scrolled to: a
       // picture queued for a row never looked at would hold up the ones that are.
       const worn = wornNames(shop, outfit);
-      return { description: describeCat(name, outfit.fur, worn.hat, worn.collar), src: () => pictureOf(name, outfit).src as string | Promise<string> | undefined };
+      return { description: describeCat(name, outfit.fur, worn.hat, worn.collar, ...worn.clothes), src: () => pictureOf(name, outfit).src as string | Promise<string> | undefined };
     });
     return;
   }
@@ -1647,7 +1637,7 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
     const picked = dressingPick ?? wornNow(shop);
     const worn = wornNames(shop, picked);
     overlay.showDressingRoom(
-      dressingRoom(shop, picked), shop.coins, pictureOf(name, picked, worn.hat, worn.collar),
+      dressingRoom(shop, picked), shop.coins, pictureOf(name, picked, worn.hat, worn.collar, ...worn.clothes),
       (part, value) => {
         dressingPick = pickOutfit(shop, picked, part, value);
         showShopSheet("dressing", shop);
@@ -1655,8 +1645,8 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
       () => void dress(shop, picked));
     return;
   }
-  const outfit: Outfit = { fur: shop.furColor, hat: shop.hat, collar: shop.collar };
-  const nameOf = (id: string | null) => shop.items.find((item) => item.id === id)?.name;
+  const outfit = wornOutfit(shop);
+  const worn = wornNames(shop, outfit);
   const rename: OwnCardRename = {
     editing: renamingOwnCard,
     start: startRename,
@@ -1664,7 +1654,7 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
     save: (name) => void saveRename(name),
   };
   overlay.showOwnCard(
-    me?.displayName ?? "Your cat", shop, pictureOf(me?.displayName ?? "Your cat", outfit, nameOf(shop.hat), nameOf(shop.collar)),
+    me?.displayName ?? "Your cat", shop, pictureOf(me?.displayName ?? "Your cat", outfit, worn.hat, worn.collar, ...worn.clothes),
     act, rename, me?.id, isOwnHome(room?.snapshot.home ?? undefined, me?.id) ? undefined : goHome);
 }
 

@@ -7,4 +7,5 @@ namespace Pspsps.Application.Friends;
 /// Another player as one player sees them: who they are, what their cat wears (shop item IDs), and where the two stand.
 /// </summary>
 public sealed record PlayerRelation(
-    Guid PlayerId, string DisplayName, FurColor FurColor, FriendState State, string? Hat = null, string? Collar = null);
+    Guid PlayerId, string DisplayName, FurColor FurColor, FriendState State, string? Hat = null, string? Collar = null,
+    string? Feet = null, string? Body = null, string? Face = null);

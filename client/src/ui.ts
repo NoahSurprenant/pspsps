@@ -770,9 +770,11 @@ export class Overlay {
     name: string, shop: Shop, picture: CatPicture, act: (action: ShopAction, itemId: string) => void,
     rename: OwnCardRename, playerId?: string, goHome?: () => void,
   ): void {
+    const nameOf = (id: string | null | undefined) => (id ? shop.items.find((item) => item.id === id)?.name : undefined);
     const wearing = wearingLine({
-      hatName: shop.items.find((item) => item.id === shop.hat)?.name,
-      collarName: shop.items.find((item) => item.id === shop.collar)?.name,
+      hatName: nameOf(shop.hat),
+      collarName: nameOf(shop.collar),
+      clothesNames: [shop.feet, shop.body, shop.face].map(nameOf).filter((name): name is string => name !== undefined),
     });
     this.openDialog({ kind: "own-card" }, "player-card own-card",
       openingHeading(name),

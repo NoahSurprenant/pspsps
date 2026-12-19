@@ -27,7 +27,9 @@ export type Snap = (scene: Scene, camera: ArcRotateCamera, size: number, sitter?
 
 /** An outfit as a key: the same outfit, the same picture. */
 export function outfitKey(outfit: Outfit): string {
-  return `${outfit.fur}/${outfit.hat ?? ""}/${outfit.collar ?? ""}`;
+  const key = `${outfit.fur}/${outfit.hat ?? ""}/${outfit.collar ?? ""}`;
+  const clothes = [outfit.feet, outfit.body, outfit.face];
+  return clothes.some((id) => id) ? `${key}/${clothes.map((id) => id ?? "").join("/")}` : key;
 }
 
 /** The pictures of cats, by outfit, taken one at a time. */

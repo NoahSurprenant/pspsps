@@ -200,6 +200,9 @@ type CatView 4: Double Z
 type CatView 5: String Pose
 type CatView 6: String Hat
 type CatView 7: String Collar
+type CatView 8: String Feet
+type CatView 9: String Body
+type CatView 10: String Face
 type CatchView 0: Guid PlayerId
 type CatchView 1: String FishId
 type CatchView 2: String FishName
@@ -248,6 +251,9 @@ type OutfitView 1: String FurColor
 type OutfitView 2: String Hat
 type OutfitView 3: String Collar
 type OutfitView 4: Int32 Version
+type OutfitView 5: String Feet
+type OutfitView 6: String Body
+type OutfitView 7: String Face
 type PathView 0: Double X
 type PathView 1: Double Z
 type PathView 2: Double Width
@@ -275,6 +281,9 @@ type PlayerCard 2: String FurColor
 type PlayerCard 3: String Hat
 type PlayerCard 4: String Collar
 type PlayerCard 5: Int32 OutfitVersion
+type PlayerCard 6: String Feet
+type PlayerCard 7: String Body
+type PlayerCard 8: String Face
 type PlayerPlace 0: String WorldId
 type PlayerPlace 1: String RoomId
 type PlayerSession 0: Guid PlayerId
@@ -459,6 +468,7 @@ type DuelView 17: Int32 Bonus
 type DuelView 18: Int32 TheirBonus
 type FireAnswer 0: FireView View
 type FireAnswer 1: Guid? WonBy
+type FireAnswer 2: IReadOnlyList<Guid> Seconds
 type FireBattleView 0: Int32 Number
 type FireBattleView 1: String Kind
 type FireBattleView 2: String Element

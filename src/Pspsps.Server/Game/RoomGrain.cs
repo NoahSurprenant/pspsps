@@ -139,7 +139,7 @@ internal sealed partial class RoomGrain(
         var fur = Enum.Parse<FurColor>(player.FurColor);
         var cat = Rule(() => _state.Join(
             player.PlayerId, player.DisplayName, fur, session, time.GetUtcNow(), throughDoor, player.Hat, player.Collar,
-            player.OutfitVersion));
+            player.OutfitVersion, player.Clothes));
         if (!_counted)
         {
             _counted = true;
@@ -306,7 +306,7 @@ internal sealed partial class RoomGrain(
         }
 
         var fur = Enum.Parse<FurColor>(outfit.FurColor);
-        if (_state.Dress(outfit.PlayerId, fur, outfit.Hat, outfit.Collar, outfit.Version) is { } cat)
+        if (_state.Dress(outfit.PlayerId, fur, outfit.Hat, outfit.Collar, outfit.Version, outfit.Clothes) is { } cat)
         {
             await broadcaster.CatDressed(_key, OutfitView.From(cat));
         }

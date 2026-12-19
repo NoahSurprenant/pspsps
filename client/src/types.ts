@@ -13,6 +13,10 @@ export interface Player {
   /** The hat and collar the cat wears (shop item IDs), if any. */
   hat: string | null;
   collar: string | null;
+  /** What it wears on its feet, body and face (item IDs), if anything (missing from an older server: nothing). */
+  feet?: string | null;
+  body?: string | null;
+  face?: string | null;
   /** Whether the player is an admin (listed by player ID in the server's settings; missing from an older server). */
   isAdmin?: boolean;
   /** Whether the player is a ninja (they beat the Sensei): the doors only ninjas pass are open to them (missing from an older server). */
@@ -34,6 +38,10 @@ export interface CatView {
   /** The hat and collar it wears (shop item IDs), if any. */
   hat: string | null;
   collar: string | null;
+  /** What it wears on its feet, body and face (item IDs), if anything (missing from an older server: nothing). */
+  feet?: string | null;
+  body?: string | null;
+  face?: string | null;
 }
 
 /** What a cat wears, sent when it changes (Contracts.cs, OutfitView). */
@@ -42,6 +50,10 @@ export interface OutfitView {
   furColor: FurColor;
   hat: string | null;
   collar: string | null;
+  /** What it wears on its feet, body and face (item IDs), if anything (missing from an older server: nothing). */
+  feet?: string | null;
+  body?: string | null;
+  face?: string | null;
 }
 
 /** A cat's new name, sent when it's renamed (Contracts.cs, RenameView). */
@@ -50,8 +62,8 @@ export interface RenameView {
   displayName: string;
 }
 
-/** Where a shop item goes: on the head, round the neck, or the coat itself. */
-export type ItemKind = "Hat" | "Collar" | "Fur" | "Furniture";
+/** Where a shop item goes: on the head, round the neck, on the paws, the body or the face, or the coat itself; or in a home. */
+export type ItemKind = "Hat" | "Collar" | "Feet" | "Body" | "Face" | "Fur" | "Furniture";
 
 /** Something in the shop (Contracts.cs, ShopItemView); a fur item has its colour. */
 export interface ShopItem {
@@ -62,6 +74,8 @@ export interface ShopItem {
   furColor: FurColor | null;
   /** Whether the catalogue where the player's cat is sells it (absent from an older server: everything is). */
   soldHere?: boolean;
+  /** Never sold, earned instead (the fire suit's pieces, at Fire Stones). */
+  earned?: boolean;
 }
 
 /**
@@ -76,6 +90,10 @@ export interface Shop {
   furColor: FurColor;
   hat: string | null;
   collar: string | null;
+  /** What it wears on its feet, body and face (item IDs), if anything (missing from an older server: nothing). */
+  feet?: string | null;
+  body?: string | null;
+  face?: string | null;
   /** How many of each item the player has (furniture can be had more than once). */
   counts: Record<string, number>;
   /** How many of one piece of furniture a player can have. */
@@ -357,6 +375,12 @@ export interface PlayerCard {
   /** The hat and collar it wears (shop item IDs), for its picture (missing from an older server). */
   hat?: string | null;
   collar?: string | null;
+  /** What it wears on its feet, body and face (item IDs), if anything (missing from an older server: nothing). */
+  feet?: string | null;
+  body?: string | null;
+  face?: string | null;
+  /** The names of what it wears on its feet, body and face, in that order (none sent when it wears none). */
+  clothesNames?: string[] | null;
   /** For an admin only: the cat's ban and mute, and whether it is an admin too. */
   moderation?: CardModeration | null;
 }
@@ -594,11 +618,26 @@ export interface WaterScreen {
   isNinja: boolean;
 }
 
-/** The fire dojo's table: the game, and this player's wins at it. */
+/** The fire dojo's table: the game, this player's wins at it, and how far they are toward the fire suit. */
 export interface FireScreen {
   view: FireView;
   wins: number;
   isNinja: boolean;
+  /** Missing from an older server. */
+  suit?: FireSuitView | null;
+}
+
+/**
+ * A player's progress toward the fire suit (Contracts.cs, FireSuitView): the pieces earned (item IDs, in order), the one
+ * being earned (null once complete) and its bar in percent, every piece in order with its name, and whether it is complete.
+ */
+export interface FireSuitView {
+  earned: string[];
+  working: string | null;
+  percent: number;
+  pieces: string[];
+  names: string[];
+  complete: boolean;
 }
 
 /** The Dojo: the duel, this player's wins and belts, and whether the Sensei will duel them. */

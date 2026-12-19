@@ -6,9 +6,12 @@ namespace Pspsps.Domain.Shop;
 /// Something in the shop: a hat, a collar, a fur colour or a piece of furniture, and what it costs. A fur item
 /// (<see cref="Fur"/>) changes the cat's coat when worn. A piece of furniture's ID is the kind of prop it is drawn as
 /// (<see cref="Rooms.PropKinds"/>), and <see cref="Radius"/> is the circle it takes up on a home's floor. What is
-/// <see cref="AtTheMall"/> is sold there; the rest, everything for the cat itself, at the Cat Shop.
+/// <see cref="AtTheMall"/> is sold there; the rest, everything for the cat itself, at the Cat Shop. What is
+/// <see cref="Earned"/> is never sold (it costs nothing, <see cref="ShopCatalog.Earned"/>): a cat earns it, as the fire
+/// suit is earned at Fire Stones (<see cref="Dojo.FireSuit"/>).
 /// </summary>
-public sealed record ShopItem(string Id, string Name, ItemKind Kind, int Price, FurColor? Fur = null, double Radius = 0, bool AtTheMall = false)
+public sealed record ShopItem(
+    string Id, string Name, ItemKind Kind, int Price, FurColor? Fur = null, double Radius = 0, bool AtTheMall = false, bool Earned = false)
 {
     public bool IsFurniture => Kind == ItemKind.Furniture;
 }

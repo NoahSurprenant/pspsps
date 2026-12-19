@@ -1,3 +1,4 @@
+using Pspsps.Domain.Dojo;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Shop;
 
@@ -44,6 +45,12 @@ public sealed class Player
     /// <summary>Games of Fire Stones won at the fire dojo (<see cref="Dojo.FireStones"/>): its own count, apart from the duels.</summary>
     public int FireWins { get; private set; }
 
+    /// <summary>
+    /// The points earned toward the fire suit at Fire Stones (<see cref="FireSuit"/>): its pieces are the player's as the
+    /// points reach them, never bought.
+    /// </summary>
+    public int FireSuitPoints { get; private set; }
+
     /// <summary>Races of Cascade Run won at the water dojo (<see cref="Dojo.CascadeRun"/>): its own count, apart from the duels.</summary>
     public int WaterWins { get; private set; }
 
@@ -67,13 +74,25 @@ public sealed class Player
     /// <summary>The collar the cat wears (a <see cref="ShopCatalog"/> item ID), if any.</summary>
     public string? Collar { get; private set; }
 
+    /// <summary>What the cat wears on its feet (an item ID), if anything.</summary>
+    public string? Feet { get; private set; }
+
+    /// <summary>What the cat wears on its body (an item ID), if anything.</summary>
+    public string? Body { get; private set; }
+
+    /// <summary>What the cat wears on its face (an item ID), if anything.</summary>
+    public string? Face { get; private set; }
+
     /// <summary>
-    /// Counts every change to what the cat wears (fur, hat, collar), so a room told of two changes out of order (or told
+    /// Counts every change to what the cat wears (fur, hat, collar, feet, body, face), so a room told of two changes out of order (or told
     /// one by a tab that read the player before the other) keeps the newer.
     /// </summary>
     public int OutfitVersion { get; private set; }
 
-    /// <summary>What the player has from the shop: what they bought, and the coat they were born with.</summary>
+    /// <summary>
+    /// What the player has from the shop: what they bought, and the coat they were born with (the plain coats, and the
+    /// fire suit's pieces earned, are theirs without being listed here: <see cref="Owns"/>).
+    /// </summary>
     public IReadOnlyCollection<OwnedItem> Items => _items.AsReadOnly();
 
     public static Player CreateGuest(string displayName, FurColor furColor, DateTimeOffset now) =>
@@ -146,10 +165,12 @@ public sealed class Player
     }
 
     /// <summary>Whether the player has the shop item <paramref name="itemId"/>.</summary>
-    public bool Owns(string itemId) => _items.Any(i => i.ItemId == itemId) || ShopCatalog.IsPlainFur(itemId);
+    public bool Owns(string itemId) =>
+        _items.Any(i => i.ItemId == itemId) || ShopCatalog.IsPlainFur(itemId) || FireSuit.Owns(FireSuitPoints, itemId);
 
     /// <summary>How many of the shop item <paramref name="itemId"/> the player has (0 when none).</summary>
-    public int CountOf(string itemId) => _items.FirstOrDefault(i => i.ItemId == itemId)?.Count ?? (ShopCatalog.IsPlainFur(itemId) ? 1 : 0);
+    public int CountOf(string itemId) =>
+        _items.FirstOrDefault(i => i.ItemId == itemId)?.Count ?? (ShopCatalog.IsPlainFur(itemId) || FireSuit.Owns(FireSuitPoints, itemId) ? 1 : 0);
 
     /// <summary>What a purchase from anywhere but the shop is told.</summary>
     public const string BuyInTheShop = "Things are bought from the catalogue in the Cat Shop, off Town Square.";
@@ -170,6 +191,11 @@ public sealed class Player
         }
 
         var item = ShopCatalog.Find(itemId) ?? throw new DomainException("That isn't in the shop.");
+        if (item.Earned)
+        {
+            throw new DomainException($"The {item.Name} isn't sold: it's earned at Fire Stones, in the fire dojo.");
+        }
+
         if (!ShopCatalog.SoldIn(item, room.Id, mallOpen))
         {
             // Worded so the name's number doesn't matter ("the Table and chairs").
@@ -207,15 +233,15 @@ public sealed class Player
     }
 
     /// <summary>
-    /// Puts on an item the player has: a hat in place of the one worn, a collar in place of the collar, a fur in place of
-    /// the coat.
+    /// Puts on an item the player has: a hat in place of the one worn, a collar in place of the collar, and so on for the
+    /// feet, body and face, a fur in place of the coat.
     /// </summary>
     public ShopItem Wear(string itemId)
     {
         var item = ShopCatalog.Find(itemId) ?? throw new DomainException("That isn't in the shop.");
         if (!Owns(item.Id))
         {
-            throw new DomainException($"Buy the {item.Name} first.");
+            throw new DomainException(item.Earned ? $"Earn the {item.Name} at Fire Stones first." : $"Buy the {item.Name} first.");
         }
 
         switch (item.Kind)
@@ -229,6 +255,15 @@ public sealed class Player
             case ItemKind.Fur:
                 FurColor = item.Fur ?? throw new InvalidOperationException($"Fur item '{item.Id}' has no fur.");
                 break;
+            case ItemKind.Feet:
+                Feet = item.Id;
+                break;
+            case ItemKind.Body:
+                Body = item.Id;
+                break;
+            case ItemKind.Face:
+                Face = item.Id;
+                break;
             case ItemKind.Furniture:
                 throw new DomainException($"The {item.Name} goes in your home, not on your cat.");
             default:
@@ -239,17 +274,35 @@ public sealed class Player
         return item;
     }
 
-    /// <summary>Takes off the hat or collar <paramref name="itemId"/>. A cat always wears a fur: that is changed, not taken off.</summary>
+    /// <summary>
+    /// Takes off the hat, collar or what is on the feet, body or face, <paramref name="itemId"/>. A cat always wears a fur:
+    /// that is changed, not taken off.
+    /// </summary>
     public void TakeOff(string itemId)
     {
-        if (Hat is not null && Hat == itemId)
+        if (Hat == itemId)
         {
             Hat = null;
             OutfitVersion++;
         }
-        else if (Collar is not null && Collar == itemId)
+        else if (Collar == itemId)
         {
             Collar = null;
+            OutfitVersion++;
+        }
+        else if (Feet == itemId)
+        {
+            Feet = null;
+            OutfitVersion++;
+        }
+        else if (Body == itemId)
+        {
+            Body = null;
+            OutfitVersion++;
+        }
+        else if (Face == itemId)
+        {
+            Face = null;
             OutfitVersion++;
         }
         else if (ShopCatalog.Find(itemId) is { Kind: ItemKind.Fur })
@@ -260,6 +313,22 @@ public sealed class Player
         {
             throw new DomainException("You aren't wearing that.");
         }
+    }
+
+    /// <summary>
+    /// Counts a game of Fire Stones that counted (<see cref="FireStones.Counts"/>), which the cat finished in
+    /// <paramref name="place"/> (1 the winner, 2 second): a win for the winner, and the fire suit's points for its place
+    /// (<see cref="FireSuit.PointsFor"/>). The database adds the same in one statement (PlayerService), so two games ending
+    /// at once both count.
+    /// </summary>
+    public void PlaceAtFireStones(int place)
+    {
+        if (place == 1)
+        {
+            FireWins++;
+        }
+
+        FireSuitPoints = FireSuit.Add(FireSuitPoints, FireSuit.PointsFor(place));
     }
 
     public void EarnCoins(int amount) => Coins = checked(Coins + Earning(amount));

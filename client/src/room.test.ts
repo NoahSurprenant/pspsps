@@ -32,7 +32,18 @@ describe("Room", () => {
     expect(room.dress({ playerId: "tom", furColor: "Calico", hat: "crown", collar: null })).toBe(true);
     expect(room.dress({ playerId: "felix", furColor: "Grey", hat: "bow", collar: null })).toBe(false);
 
-    expect([...room.cats.values()]).toEqual([{ ...tom, furColor: "Calico", hat: "crown", collar: null }]);
+    expect([...room.cats.values()]).toEqual([{ ...tom, furColor: "Calico", hat: "crown", collar: null, feet: null, body: null, face: null }]);
+  });
+
+  it("dresses a cat in what it wears on its feet, body and face, and takes them off", () => {
+    const room = new Room(snapshot([tom]));
+
+    room.dress({ playerId: "tom", furColor: "Grey", hat: "fire-helmet", collar: null, feet: "fire-sandals", body: "fire-robe", face: "fire-mask" });
+    const suited = room.cats.get("tom");
+    room.dress({ playerId: "tom", furColor: "Grey", hat: null, collar: null });
+
+    expect([suited?.feet, suited?.body, suited?.face]).toEqual(["fire-sandals", "fire-robe", "fire-mask"]);
+    expect([room.cats.get("tom")?.feet, room.cats.get("tom")?.body, room.cats.get("tom")?.face]).toEqual([null, null, null]);
   });
 
   it("renames a cat that's here, keeping where it stands, and ignores one that isn't", () => {
