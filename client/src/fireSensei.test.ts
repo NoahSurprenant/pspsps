@@ -49,7 +49,7 @@ describe("the fire dojo's Sensei", () => {
     expect(hasFireGem("water,fire")).toBe(true);
     expect(hasFireGem(null)).toBe(false);
     expect(hasFireGem("")).toBe(false);
-    expect(ninjaLine("fire")).toContain("Fire Ninja");
+    expect(ninjaLine("fire")).toBe("Fire Ninja: beat the Sensei and earned the fire gem");
     expect(ninjaLine(undefined)).toBeUndefined();
   });
 });

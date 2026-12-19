@@ -42,7 +42,7 @@ export function hasFireGem(gems: string | null | undefined): boolean {
 
 /** What a cat's card says of its gems: "Fire Ninja" for the fire gem; nothing without it. */
 export function ninjaLine(gems: string | null | undefined): string | undefined {
-  return hasFireGem(gems) ? "Fire Ninja: has the fire gem" : undefined;
+  return hasFireGem(gems) ? "Fire Ninja: beat the Sensei and earned the fire gem" : undefined;
 }
 
 /** What his menu says: his words to the cat, and the line under Challenge the Sensei. */
