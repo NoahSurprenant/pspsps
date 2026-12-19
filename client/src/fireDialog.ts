@@ -304,15 +304,19 @@ export function layStoneButtons(buttons: StoneButton[], stones: readonly InnerSt
   for (const stone of stones) {
     const made = buttons[stone.index] ?? make(stone.index);
     buttons[stone.index] = made;
-    const up = stone.number !== undefined;
-    const classes = ["fire-stone", up ? "up" : "", stone.picked ? "picked" : "", picking && aim === stone.index ? "aimed" : ""];
-    const className = classes.filter(Boolean).join(" ");
+    const className = stoneClass(stone, picking && aim === stone.index);
     if (made.button.className !== className) made.button.className = className;
-    const text = up ? String(stone.number) : "";
+    const text = stone.number === undefined ? "" : String(stone.number);
     if (made.face.textContent !== text) made.face.textContent = text;
     made.button.disabled = !picking;
     if (made.button.getAttribute("aria-label") !== stone.label) made.button.setAttribute("aria-label", stone.label);
   }
+}
+
+/** A stone button's classes: turned up, picked, aimed at by the arrows. */
+function stoneClass(stone: InnerStone, aimed: boolean): string {
+  const classes = ["fire-stone", stone.number === undefined ? "" : "up", stone.picked ? "picked" : "", aimed ? "aimed" : ""];
+  return classes.filter(Boolean).join(" ");
 }
 
 /** What a battle won or cost a cat: +1, −1, or nothing. */
