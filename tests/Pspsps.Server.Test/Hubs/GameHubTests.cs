@@ -975,6 +975,8 @@ public sealed class GameHubTests
         first.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
         second.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
         _session.IsCurrent("tom-tab-2").Returns(true);
+        _session.Claim("tom-tab-2").Returns((string?)null);
+        _world.TryEnter(Tom.Id, "tom-tab-2").Returns(true);
         var tabA = Hub(SenseiInTheSquare());
         await tabA.EnterWorld("tabby");
         await tabA.ChallengeFireSensei();
