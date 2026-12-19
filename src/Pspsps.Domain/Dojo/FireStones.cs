@@ -161,7 +161,7 @@ public sealed class FireStones
     private int _cards;
     private int _battles;
     private int _draws;
-    private IReadOnlyList<int> _inner = [];
+    private int[] _inner = [];
 
     /// <param name="seats">How many cats the table seats: the game starts when all are taken.</param>
     /// <param name="random">A number from 0 up to but not including its argument: the cards drawn, the numbers shuffled, and the choices made for a cat out of time.</param>

@@ -122,7 +122,7 @@ describe("at a table of Fire Stones", () => {
     const shared = battle({ plays: [{ seat: 0, card: card(1, "water", 9), late: false, change: 1 }, { seat: 1, card: card(2, "water", 9), late: false, change: 1 }, { seat: 2, card: card(3, "snow", 2), late: false, change: -1 }] });
 
     expect(battleWords(even, cats, 0)).toBe("Duel. Bo: fire 6, Cy: fire 6. Nobody wins it.");
-    expect(battleWords(shared, cats, 2)).toBe("Water battle. Ann: water 9, Bo: water 9, You: snow 2. Ann and Bo +1. You −1.");
+    expect(battleWords(shared, cats, 2)).toBe("Water battle. Ann: water 9, Bo: water 9, You: snow 2 (no water card). Ann and Bo +1. You −1.");
   });
 
   it("warns as the player's clock runs low, and asks the server once it shows 0", async () => {
