@@ -33,14 +33,14 @@ describe("wornNow", () => {
 
 describe("pick", () => {
   it("changes one part of the outfit and keeps the others", () => {
-    expect(pick(shop, worn, "hat", "party-hat")).toEqual({ fur: "Grey", hat: "party-hat", collar: "red-collar" });
-    expect(pick(shop, worn, "collar", "bell-collar")).toEqual({ fur: "Grey", hat: null, collar: "bell-collar" });
-    expect(pick(shop, worn, "fur", "fur-calico")).toEqual({ fur: "Calico", hat: null, collar: "red-collar" });
+    expect(pick(shop, worn, "hat", "party-hat")).toEqual({ ...worn, hat: "party-hat" });
+    expect(pick(shop, worn, "collar", "bell-collar")).toEqual({ ...worn, collar: "bell-collar" });
+    expect(pick(shop, worn, "fur", "fur-calico")).toEqual({ ...worn, fur: "Calico" });
   });
 
   it("takes a hat or a collar off with the empty choice", () => {
     expect(pick(shop, { ...worn, hat: "crown" }, "hat", "")).toEqual(worn);
-    expect(pick(shop, worn, "collar", "")).toEqual({ fur: "Grey", hat: null, collar: null });
+    expect(pick(shop, worn, "collar", "")).toEqual({ ...worn, collar: null });
   });
 
   it("leaves the outfit as it was for a thing the shop hasn't, or one of another kind: a cat is never without a fur", () => {

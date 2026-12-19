@@ -37,11 +37,11 @@ describe("what a cat wears, on the model", () => {
     engine.dispose();
   });
 
-  // The vertices of <meshes>, in the body's units.
-  function vertices(meshes: AbstractMesh[]): Vector3[] {
+  // The vertices of <meshes>, in the body's units (or those of <space>, a world-to-node matrix).
+  function vertices(meshes: AbstractMesh[], space: Matrix = toBody): Vector3[] {
     return meshes.flatMap((mesh) => {
       const positions = mesh.getVerticesData("position") ?? [];
-      const toHere = mesh.computeWorldMatrix(true).multiply(toBody);
+      const toHere = mesh.computeWorldMatrix(true).multiply(space);
       const points: Vector3[] = [];
       for (let i = 0; i < positions.length; i += 3) {
         points.push(Vector3.TransformCoordinates(new Vector3(positions[i], positions[i + 1], positions[i + 2]), toHere));
@@ -54,7 +54,7 @@ describe("what a cat wears, on the model", () => {
     return vertices(scene.meshes.filter((mesh) => mesh.name === "fit-body.coat"));
   }
 
-  function worn(slot: "hat" | "collar" | "garment" | "face" | `feet-${number}`, part?: string): Vector3[] {
+  function worn(slot: "hat" | "collar" | "garment" | "face", part?: string): Vector3[] {
     const node = scene.getTransformNodeByName(`fit-${slot}`);
     const meshes = node?.getChildMeshes(false) ?? [];
     return vertices(part ? meshes.filter((mesh) => mesh.name.endsWith(`-${part}`)) : meshes);
@@ -177,11 +177,17 @@ describe("what a cat wears, on the model", () => {
 
   it.each(feetIds)("puts the %s on each of the four paws, its sole on the floor under the paw and round it", (feet) => {
     cat.dress({ fur: "Grey", hat: null, collar: null, feet });
-    const paws = ["front-left", "front-right", "back-left", "back-right"].map((leg) =>
-      vertices(scene.meshes.filter((mesh) => mesh.name === `fit-leg-${leg}.accent`)));
+    // Each measured in its own leg's units: the legs swing as the cat walks, and the sandal with them.
+    const legs = ["front-left", "front-right", "back-left", "back-right"].map((leg) => {
+      const node = scene.getTransformNodeByName(`fit-leg-${leg}`);
+      if (!node) throw new Error(`no ${leg} leg`);
+      return node;
+    });
 
-    paws.forEach((paw, i) => {
-      const sandal = worn(`feet-${i}`);
+    legs.forEach((leg, i) => {
+      const toLeg = leg.computeWorldMatrix(true).clone().invert();
+      const paw = vertices(scene.meshes.filter((mesh) => mesh.name === `${leg.name}.accent`), toLeg);
+      const sandal = vertices(scene.getTransformNodeByName(`fit-feet-${i}`)?.getChildMeshes(false) ?? [], toLeg);
       const sole = lowest(paw);
       expect(sandal.length, `paw ${i}`).toBeGreaterThan(0);
       expect(scene.getTransformNodeByName(`fit-feet-${i}`)?.parent, `paw ${i}`).toBe(cat.anchors.paws[i]);

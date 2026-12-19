@@ -2314,6 +2314,8 @@ button.danger {
 /* The fire suit under the table: the pieces earned and the bar of the one being earned. */
 .sheet .fire-suit {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 0.4rem;
   margin: 0;
