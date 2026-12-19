@@ -621,7 +621,7 @@ public sealed class FireStonesTests
     [Test]
     public void AGameWonWithinAMinute_CountsForNobody()
     {
-        var game = Seated(2, 8);
+        var game = Seated(2);
 
         game.Leave(Bo, Then + TimeSpan.FromSeconds(59));
 
@@ -645,9 +645,10 @@ public sealed class FireStonesTests
                 var mover = game.Cats[game.Turn];
                 GoWay(game, mover.Stone % 2 == 0 ? 0 : 1, Then);
 
-                // Ann wins the first battle of the one game; every other battle is played with equal cards, which changes nothing.
+                // Ann wins the last battle of the one game (a duel on the card-duel stone 8); every other battle is played with
+                // equal cards, which changes nothing (both win, and nobody has more than 6).
                 var element = game.BattleElement ?? Element.Water;
-                if (game == won && turn == 0)
+                if (game == won && turn == (FireStones.Rounds * 2) - 1)
                 {
                     Play(game, (Ann, element, 9), (Bo, element, 2));
                 }
