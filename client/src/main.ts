@@ -820,8 +820,15 @@ function playPawFour(table: number, view: RoomScene): void {
   }).catch((error: unknown) => overlay.toast(messageOf(error)));
 }
 
-/** Sits at an element dojo's table if <prop> is one (Fire Stones, Cascade Run, Summit Siege); whether it was. */
+/**
+ * Sits at an element dojo's table if <prop> is one (Fire Stones, Cascade Run, Summit Siege), or opens the fire dojo's
+ * Sensei's menu from his dais; whether it was.
+ */
 function playElementTable(prop: PropView, props: readonly PropView[], view: RoomScene): boolean {
+  if (prop.kind === senseiDais) {
+    openFireSensei(view);
+    return true;
+  }
   const fireTable = fireTableOf(prop, props);
   if (fireTable !== undefined) {
     playFire(fireTable, view);
@@ -985,7 +992,6 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "mirror") return openDressingRoom();
     if (prop.kind === "rod-rack") return fish();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
-    if (prop.kind === senseiDais) return openFireSensei(view);
     if (playElementTable(prop, shown.snapshot.props ?? [], view)) return;
     if (prop.kind === "books2-game-table") {
       const tables = (shown.snapshot.props ?? []).filter((p) => p.kind === prop.kind);

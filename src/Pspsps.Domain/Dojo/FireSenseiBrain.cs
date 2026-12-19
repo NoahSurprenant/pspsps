@@ -9,10 +9,10 @@ namespace Pspsps.Domain.Dojo;
 public static class FireSenseiBrain
 {
     /// <summary>What a duel, on a card-duel stone or another cat's, is worth to him: about an even chance.</summary>
-    internal const int DuelWorth = 6;
+    public const int DuelWorth = 6;
 
     /// <summary>What a battle of an element he holds none of is worth to him: a point lost whatever he plays.</summary>
-    internal const int LackingWorth = -5;
+    public const int LackingWorth = -5;
 
     /// <summary>The lowest number of the high cards he plays of fire and water, rigged.</summary>
     private const int HighFrom = 8;
