@@ -2346,21 +2346,17 @@ button.danger {
 }
 
 /*
- * The moment a game earns a piece of the fire suit: laid over the foot of the table, just above what is said under it
- * (clear of the cats on the dais, and moving nothing when it comes and goes). Always there, for screen readers to hear
+ * The moment a game earns a piece of the fire suit: laid over the table just above its foot (the foot is placed on its
+ * own, so this moves nothing when it comes and goes; clear of the cats on the dais). Always there, for screen readers to hear
  * its words change; drawn only while it has some.
  */
-.sheet .fire.cart-run .dojo-foot {
-  position: relative;
-}
-
 .sheet .fire-earned {
   position: absolute;
   bottom: calc(100% + 0.4rem);
   left: 50%;
   z-index: 1;
   width: max-content;
-  max-width: 90%;
+  max-width: min(90vw, 36rem);
   margin: 0;
   padding: 0.35rem 0.8rem;
   transform: translateX(-50%);
