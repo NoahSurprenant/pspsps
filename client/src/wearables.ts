@@ -7,7 +7,7 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreateRibbon } from "@babylonjs/core/Meshes/Builders/ribbonBuilder";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
-import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 
@@ -31,6 +31,14 @@ const darkMaroon = "#5a1520";
 const fireOrange = "#f2792e";
 const flameYellow = "#ffc53d";
 const tieRed = "#d23a2e";
+const flameRed = "#e2552b";
+const flameLight = "#ffe28a";
+// The coat's darker maroon above its flames, the cream of its wrap, the slippers' tan soles and the hood's red-brown cloth.
+const coatMaroon = "#5c1e22";
+const cream = "#f1d9a6";
+const tan = "#d9a05b";
+const slipperMaroon = "#6a2229";
+const hoodRed = "#8a3432";
 
 /**
  * The shapes, in the cat model's units (before the cat's scale). The cat is a soft block 1.25 across, deep and high (a
@@ -88,24 +96,17 @@ const hats: Record<(typeof hatIds)[number], Maker> = {
     }
     part(CreateSphere(`${name}-gem`, { diameter: 0.09, segments: 3 }, scene), "#d6304a").position.set(0, 0.09, back + 0.26);
   },
-  // The fire suit's: a maroon cap snug between and behind the ears, a gold crest of flames at its front, and two red ties
-  // trailing from a knot at its back (named "-tie": they hang down behind the head, off it).
+  // The fire suit's: a maroon cap snug between and behind the ears, a gold frame of flames round the face, and two red
+  // ties trailing from a knot at its back (named "-tie": they hang down behind the head, off it; and "-frame", round the
+  // face, off the top of the head).
   "fire-helmet": (part, scene, name) => {
     const back = -0.1;
     const cap = part(CreateSphere(`${name}-cap`, { diameter: 0.6, segments: 6, slice: 0.5 }, scene), maroon);
     cap.scaling.y = 0.75;
     cap.position.set(0, 0.06, back);
     part(CreateCylinder(`${name}-band`, { height: 0.1, diameter: 0.62, tessellation: 12 }, scene), darkMaroon).position.set(0, 0.05, back);
-    // The crest: three flames standing on the band's front, the middle one tallest.
-    // A gold visor along the band's front, and on it a crest of three flames, the middle one tallest.
-    const visor = part(CreateBox(`${name}-visor`, { width: 0.26, height: 0.08, depth: 0.05 }, scene), gold);
-    visor.position.set(0, 0.07, back + 0.3);
-    // Narrow enough to stand between the ears.
-    for (const [x, tall, lean] of [[-0.065, 0.24, 0.2], [0, 0.36, 0], [0.065, 0.24, -0.2]] as const) {
-      const flame = part(flameMesh(scene, `${name}-crest-${x}`, tall, 0.13), gold);
-      flame.position.set(x, 0.09, back + 0.3);
-      flame.rotation.z = lean;
-    }
+    // The gold frame of flames round the face: across the brow, and down both sides of the face past the cheeks.
+    helmetFrame(part, scene, name);
     part(CreateBox(`${name}-knot`, { width: 0.14, height: 0.12, depth: 0.1 }, scene), tieRed).position.set(0, 0.07, back - 0.3);
     // The ties hang over the back of the head, just clear of it.
     for (const side of [-1, 1]) {
@@ -115,17 +116,6 @@ const hats: Record<(typeof hatIds)[number], Maker> = {
     }
   },
 };
-
-/**
- * A flame: a flat point standing up from its foot (at the origin), <tall> high and <wide> across at its widest, thin from
- * front to back, its flat face looking along +z.
- */
-function flameMesh(scene: Scene, name: string, tall: number, wide: number): Mesh {
-  const flame = CreateCylinder(name, { height: tall, diameterTop: 0, diameterBottom: wide, tessellation: 6 }, scene);
-  // Flattened, and its foot at the origin: the cylinder is built round its middle.
-  flame.bakeTransformIntoVertices(Matrix.Scaling(1, 1, 0.35).multiply(Matrix.Translation(0, tall / 2, 0)));
-  return flame;
-}
 
 // The cat's body, as scripts/cat-model.mjs rounds it off: a soft block 1.25 across, deep and high, standing on y = 0 of
 // the body's own space; every point of its surface has |x|^4 + |y|^4 + |z|^4 = 1 once measured from its middle in
@@ -199,19 +189,23 @@ function onBody(height: number, turn: number, out: number, shift = Vector3.Zero(
 }
 
 /**
- * A shell over the body, <clear> off it (or as far as <clear>(up, turn) says, up from 0 at its lower edge to 1 at its upper) and <thick> thick, from <edges>(turn)[0] up to [1] all round (heights in the body's
- * own space), following its shape: below <floor> it hangs straight instead of rounding in. Closed (its outline is drawn
- * from its outer faces); its points less <shift>, for an anchor elsewhere on the body than the middle of its bottom.
+ * A shell over the body, <clear> off it (or as far as <clear>(up, turn) says, <up> from 0 at its lower edge to 1 at its
+ * upper) and <thick> thick, from <edges>(turn)[0] up to [1] all round (heights in the body's own space), following its
+ * shape: below <floor> it hangs straight instead of rounding in. Closed (its outline is drawn from its outer faces); its
+ * points less <shift>, for an anchor elsewhere on the body than the middle of its bottom. Only between the turns <span>
+ * when given (a panel), else all round.
  */
 function shellRound(
-  scene: Scene, name: string, edges: (turn: number) => readonly [number, number], clear: number | ((up: number, turn: number) => number), thick: number,
-  shift = Vector3.Zero(), floor = 0,
+  scene: Scene, name: string, edges: (turn: number) => readonly [number, number],
+  clear: number | ((up: number, turn: number) => number), thick: number, shift = Vector3.Zero(), floor = 0,
+  span?: readonly [number, number],
 ): Mesh {
   const clearAt = typeof clear === "number" ? () => clear : clear;
-  const turns = 48;
+  const turns = span ? 16 : 48;
   const steps = 8;
-  const ring = (k: number, out: number): Vector3[] => Array.from({ length: turns }, (_, i) => {
-    const turn = (i / turns) * Math.PI * 2;
+  const [from, to] = span ?? [0, Math.PI * 2];
+  const ring = (k: number, out: number): Vector3[] => Array.from({ length: span ? turns + 1 : turns }, (_, i) => {
+    const turn = from + ((to - from) * i) / turns;
     const [low, high] = edges(turn);
     const height = low + ((high - low) * k) / steps;
     const far = bodyOutAt(Math.max(height, floor), turn) + clearAt(k / steps, turn) + out;
@@ -220,7 +214,7 @@ function shellRound(
   const ks = Array.from({ length: steps + 1 }, (_, k) => k);
   const inside = ks.map((k) => ring(k, 0));
   const outside = [...ks].reverse().map((k) => ring(k, thick));
-  return CreateRibbon(name, { pathArray: [...inside, ...outside], closeArray: true, closePath: true }, scene);
+  return CreateRibbon(name, { pathArray: [...inside, ...outside], closeArray: true, closePath: !span }, scene);
 }
 
 /**
@@ -249,117 +243,340 @@ function line(from: readonly [number, number], to: readonly [number, number], co
   });
 }
 
-/** A flame laid against the body at a height and turn, <out> off it, its flat face looking out; pointing down when <down>. */
-function flameOn(
-  part: (mesh: Mesh, colour: string) => Mesh, scene: Scene, name: string, colour: string,
-  at: { height: number; turn: number; out: number; tall: number; wide: number; down?: boolean; shift?: Vector3; floor?: number },
-): Mesh {
-  const flame = part(flameMesh(scene, name, at.tall, at.wide), colour);
-  flame.position.copyFrom(onBody(Math.max(at.height, at.floor ?? 0), at.turn, at.out, at.shift));
-  flame.position.y = at.height - (at.shift?.y ?? 0);
-  flame.rotation.set(0, Math.PI / 2 - at.turn, at.down ? Math.PI : 0);
-  return flame;
-}
-
-// The robe: from just above the floor to under the neck, a little off the body, hanging straight below the hip.
-const robeFrom = 0.03;
-const robeTo = 0.33;
-const robeClear = 0.04;
-const robeThick = 0.03;
-const robeHip = 0.16;
-const front = Math.PI / 2;
-
-/** What goes on a paw (drawn on each of the four, at its sole: y = 0 is the floor, the paw a block 0.375 across above it). */
-const feet: Record<(typeof feetIds)[number], Maker> = {
-  // The fire suit's: a dark maroon sole under the paw, just wider than it (so the four stay apart), a maroon strap over
-  // the paw with a gold edge, and a small gold flame on the strap at the toe.
-  "fire-sandals": (part, scene, name) => {
-    part(CreateBox(`${name}-sole`, { width: 0.42, height: 0.06, depth: 0.45 }, scene), darkMaroon).position.set(0, 0.03, 0.015);
-    // The strap over the front of the paw only: the paw shows behind it.
-    part(CreateBox(`${name}-strap`, { width: 0.42, height: 0.07, depth: 0.2 }, scene), maroon).position.set(0, 0.12, 0.12);
-    const flame = part(flameMesh(scene, `${name}-flame`, 0.15, 0.12), gold);
-    flame.position.set(0, 0.08, 0.235);
-  },
-};
-
-/** What goes on the body (on the body anchor: the middle of its bottom, heights as the body's own). */
-const bodies: Record<(typeof bodyIds)[number], Maker> = {
-  // The fire suit's: a dark maroon robe over the body from the floor to under the neck, two orange lapels crossing over
-  // the front from the shoulders, the round gold clasp where they cross, and big yellow and orange flames along the hem.
-  "fire-robe": (part, scene, name) => {
-    part(shellRound(scene, `${name}-robe`, () => [robeFrom, robeTo], robeClear, robeThick, Vector3.Zero(), robeHip), maroon);
-    // Past the robe's outline (drawn pulled towards the camera, it hides anything closer).
-    const over = robeClear + robeThick + 0.035;
-    part(stripOver(scene, `${name}-lapel-under`, line([robeTo - 0.06, front - 0.7], [0.15, front]), 0.08, over, 0.025, Vector3.Zero(), robeHip), fireOrange);
-    part(stripOver(scene, `${name}-lapel`, line([robeTo - 0.06, front + 0.7], [0.05, front - 0.55]), 0.09, over + 0.03, 0.025, Vector3.Zero(), robeHip), fireOrange);
-    const clasp = part(CreateCylinder(`${name}-clasp`, { height: 0.035, diameter: 0.19, tessellation: 14 }, scene), gold);
-    clasp.rotation.x = Math.PI / 2;
-    clasp.position.copyFrom(onBody(0.15, front, over + 0.08));
-    const emblem = part(flameMesh(scene, `${name}-emblem`, 0.12, 0.09), tieRed);
-    emblem.position.copyFrom(onBody(0.105, front, over + 0.12));
-    // Shoulder pieces on either side, at the top of the robe: dark caps with a gold rim.
-    // Shoulder pieces: orange domes on each side, at the top towards the front.
-    for (const side of [-1, 1]) {
-      const turn = side > 0 ? 0.65 : Math.PI - 0.65;
-      const rotation = new Vector3(0, side > 0 ? -turn : Math.PI - turn, -side * Math.PI / 2);
-      const cap = part(CreateSphere(`${name}-shoulder-${side}`, { diameter: 0.24, segments: 6, slice: 0.5 }, scene), fireOrange);
-      cap.scaling.set(1, 0.45, 1);
-      cap.rotation.copyFrom(rotation);
-      cap.position.copyFrom(onBody(robeTo - 0.08, turn, robeClear + robeThick + 0.01));
+/**
+ * A flame tongue: a flat licking shape standing up from its foot at the origin, <tall> high and <wide> across at its
+ * widest, its tip curling to one side by <curl>, thin from front to back, its flat face looking along +z.
+ */
+function tongueMesh(scene: Scene, name: string, tall: number, wide: number, curl: number): Mesh {
+  const steps = 10;
+  const at = (k: number) => {
+    const t = k / steps;
+    // Round at the foot, widest a third of the way up, to a point.
+    const half = (wide / 2) * Math.sin(Math.PI * (0.18 + 0.82 * t) ** 0.8) * (1 - t) ** 0.35;
+    const across = curl * Math.sin(t * Math.PI * 0.9) * t;
+    return { y: t * tall, x: across, half, deep: 0.012 * (1 - t) + 0.002 };
+  };
+  const ring = (side: "left" | "front" | "right" | "back") => Array.from({ length: steps + 1 }, (_, k) => {
+    const p = at(k);
+    switch (side) {
+      case "left": return new Vector3(p.x - p.half, p.y, 0);
+      case "right": return new Vector3(p.x + p.half, p.y, 0);
+      case "front": return new Vector3(p.x, p.y, p.deep);
+      default: return new Vector3(p.x, p.y, -p.deep);
     }
-    // The hem's flames, standing up the robe from its bottom edge, every other one smaller.
-    for (let i = 0; i < 12; i++) {
-      const big = i % 2 === 0;
-      flameOn(part, scene, `${name}-flame-${i}`, big ? flameYellow : fireOrange, {
-        height: robeFrom + 0.005, turn: front + ((i + 0.5) / 12) * Math.PI * 2, out: over, tall: big ? 0.2 : 0.14, wide: big ? 0.17 : 0.13, floor: robeHip,
-      });
-    }
-  },
-};
-
-// The face anchor, in the body's own space.
-const faceAt = new Vector3(0, 0.45, 0.63);
-
-/** Where a mask covers, at a turn round the head: the lower face at the front (the nose showing over it), a band behind. */
-function maskEdges(turn: number): readonly [number, number] {
-  const facing = Math.max(0, Math.sin(turn));
-  // A dip at the top in the middle of the front, under the nose.
-  const nose = Math.max(0, 1 - Math.abs(turn - front) / 0.3) * 0.03;
-  return [0.44 - 0.22 * facing ** 2, 0.49 + 0.025 * facing - nose];
+  });
+  return CreateRibbon(name, { pathArray: [ring("left"), ring("front"), ring("right"), ring("back")], closeArray: true }, scene);
 }
 
 /**
- * How far a mask stands off the face, from its lower edge (0) to its upper (1), at a turn: hugging the head under the
- * eyes and all round, hanging looser over the chin at the front (and over a robe's neck).
+ * A flame of three tongues, red-orange round orange round yellow, standing up from its foot at the origin and looking
+ * along +z: only the outer one is outlined, so the inner two read as its colours.
  */
-function maskClear(up: number, turn: number): number {
-  return 0.04 + 0.07 * (1 - up) * Math.max(0, Math.sin(turn)) ** 2;
+function flameOf(
+  part: (mesh: Mesh, colour: string) => Mesh, scene: Scene, name: string, tall: number, wide: number, curl: number,
+  tones: readonly [string, string, string] = [flameRed, fireOrange, flameYellow],
+): Mesh {
+  const outer = part(tongueMesh(scene, name, tall, wide, curl), tones[0]);
+  for (const [k, colour, size] of [[1, tones[1], 0.68], [2, tones[2], 0.4]] as const) {
+    const inner = part(tongueMesh(scene, `${name}-in${k}`, tall * size, wide * size, curl * size), colour);
+    inner.renderOutline = false;
+    inner.parent = outer;
+    inner.position.set(0, 0.005, 0.014 * k);
+  }
+  return outer;
 }
 
-/** What goes on the face (on the face anchor: the front of the face at the mouth; the body's middle 0.63 behind it). */
-const faces: Record<(typeof faceIds)[number], Maker> = {
-  // The fire suit's: a maroon cloth over the lower face, the muzzle and mouth, wrapping round the cheeks to a band at the
-  // back, knotted there with two ties trailing; gold flames along its lower edge at the front.
-  "fire-mask": (part, scene, name) => {
-    part(shellRound(scene, `${name}-cloth`, maskEdges, maskClear, 0.03, faceAt), maroon);
-    // A gold edge along its top across the front, out past the cloth's outline.
-    const top = line([0, front - 0.8], [0, front + 0.8], 20).map(([, turn]) => [maskEdges(turn)[1] - 0.012, turn] as const);
-    part(stripOver(scene, `${name}-trim`, top, 0.024, maskClear(1, front) + 0.03 + 0.02, 0.02, faceAt), gold);
-    // Flames rising from its lower edge across the front.
-    for (const [k, turn] of [-0.7, -0.35, 0, 0.35, 0.7].entries()) {
-      flameOn(part, scene, `${name}-flame-${k}`, k % 2 === 0 ? gold : fireOrange, {
-        height: maskEdges(front + turn)[0] + 0.005, turn: front + turn, out: maskClear(0, front + turn) + 0.065, tall: k === 2 ? 0.11 : 0.09, wide: 0.1, shift: faceAt,
-      });
-    }
-    const back = onBody(0.45, -front, 0.1, faceAt);
-    part(CreateBox(`${name}-knot`, { width: 0.14, height: 0.12, depth: 0.08 }, scene), darkMaroon).position.copyFrom(back);
+/** A three-toned flame laid against the body at a height and turn, <out> off it, looking out. */
+function flameAgainst(
+  part: (mesh: Mesh, colour: string) => Mesh, scene: Scene, name: string,
+  at: {
+    height: number; turn: number; out: number; tall: number; wide: number; curl: number; floor?: number;
+    tones?: readonly [string, string, string]; shift?: Vector3; lean?: number;
+  },
+): Mesh {
+  const flame = flameOf(part, scene, name, at.tall, at.wide, at.curl, at.tones);
+  const shift = at.shift ?? Vector3.Zero();
+  // Standing straight up, so as far out as the body is anywhere along it, never into it.
+  const widest = Math.min(bodyHalf, Math.max(at.height + at.tall, at.floor ?? 0));
+  const out = at.out + Math.max(0, bodyOutAt(widest, at.turn) - bodyOutAt(Math.max(at.height, at.floor ?? 0), at.turn));
+  flame.position.copyFrom(onBody(Math.max(at.height, at.floor ?? 0), at.turn, out, shift));
+  flame.position.y = at.height - shift.y;
+  flame.rotation.set(0, Math.PI / 2 - at.turn, at.lean ?? 0);
+  return flame;
+}
+
+/** The point of the body's surface at a height and turn (body space), pushed <out> along the surface's normal, less <shift>. */
+function offBody(height: number, turn: number, out: number, shift = Vector3.Zero()): Vector3 {
+  const point = onBody(height, turn, 0);
+  // The soft block's normal: the gradient of |x|^4 + |y|^4 + |z|^4 about its middle.
+  const [x, y, z] = [point.x, point.y - bodyHalf, point.z];
+  const normal = new Vector3(Math.sign(x) * Math.abs(x) ** 3, Math.sign(y) * Math.abs(y) ** 3, Math.sign(z) * Math.abs(z) ** 3);
+  return point.add(normal.normalize().scale(out)).subtract(shift);
+}
+
+/**
+ * A cloth over the body (the head, a hood) between <edges>(turn), <clear> off the surface along its normal and <thick>
+ * thick, so it closes over the rounded top; only between the turns <span> when given (a panel), else all round. Its
+ * points less <shift>.
+ */
+function clothOver(
+  scene: Scene, name: string, edges: (turn: number) => readonly [number, number], clear: number, thick: number,
+  shift = Vector3.Zero(), span?: readonly [number, number],
+): Mesh {
+  const turns = span ? 24 : 56;
+  const rows = 14;
+  const [from, to] = span ?? [0, Math.PI * 2];
+  const ring = (k: number, out: number): Vector3[] => Array.from({ length: span ? turns + 1 : turns }, (_, i) => {
+    const turn = from + ((to - from) * i) / turns;
+    const [low, high] = edges(turn);
+    // Closer together towards the top, where the block rounds over.
+    const height = low + (high - low) * Math.sin((k / rows) * (Math.PI / 2));
+    return offBody(height, turn, clear + out, shift);
+  });
+  const ks = Array.from({ length: rows + 1 }, (_, k) => k);
+  const pathArray = [...ks.map((k) => ring(k, 0)), ...[...ks].reverse().map((k) => ring(k, thick))];
+  return CreateRibbon(name, { pathArray, closeArray: true, closePath: !span }, scene);
+}
+
+/** A soft block (|x|^4 + |y|^4 + |z|^4 = 1 in halves of its size), <half> its half sizes, about <middle>. */
+function softBlock(scene: Scene, name: string, half: Vector3, middle: Vector3): Mesh {
+  const block = CreateSphere(name, { diameter: 2, segments: 12 }, scene);
+  const points = block.getVerticesData("position") ?? [];
+  for (let i = 0; i < points.length; i += 3) {
+    const [x, y, z] = [points[i] ?? 0, points[i + 1] ?? 0, points[i + 2] ?? 0];
+    const norm = (Math.abs(x) ** 4 + Math.abs(y) ** 4 + Math.abs(z) ** 4) ** 0.25 || 1;
+    points[i] = (x / norm) * half.x + middle.x;
+    points[i + 1] = (y / norm) * half.y + middle.y;
+    points[i + 2] = (z / norm) * half.z + middle.z;
+  }
+  block.setVerticesData("position", points);
+  block.createNormals(true);
+  block.refreshBoundingInfo({});
+  return block;
+}
+
+/** How far a turn is from the front, either way round (0 to pi). */
+function offFront(turn: number): number {
+  return Math.abs(Math.atan2(Math.sin(turn - front), Math.cos(turn - front)));
+}
+
+const front = Math.PI / 2;
+// The robe: from just above the floor up the whole lower half of the block, under the mouth at the front and up the
+// cheeks and the back; hanging straight below the hip.
+const robeFrom = 0.03;
+const robeHip = 0.16;
+const robeClear = 0.04;
+const robeThick = 0.03;
+
+/**
+ * How high the robe comes at a turn: well under the mouth in front (a strip of fur between, the mouth always showing), up
+ * the sides and back to half the block's height.
+ */
+function robeEdges(turn: number): readonly [number, number] {
+  const facing = Math.max(0, Math.sin(turn));
+  return [robeFrom, 0.6 - 0.34 * facing ** 3];
+}
+
+/** What goes on a paw (drawn on each of the four, at its sole: y = 0 is the floor, the paw a block 0.375 across above it). */
+const feet: Record<(typeof feetIds)[number], Maker> = {
+  // The fire suit's: a chunky, rounded dark maroon slipper over the whole paw, on a tan sole that shows round its foot,
+  // with a gold flame branch across its toe and top. Rounded all over, so a paw lifted or turned to the camera shows the
+  // slipper's tan sole and round edge, never a dark block.
+  "fire-sandals": (part, scene, name) => {
+    // A rounded maroon dome over the paw, on a flat maroon base round its foot (unoutlined, so from below the tan sole
+    // shows through, not the dome's outline), and a small tan sole under the middle: seen from below or the front, a
+    // lifted paw is a maroon slipper with a tan sole, never a box.
+    part(softBlock(scene, `${name}-slipper`, new Vector3(0.235, 0.155, 0.255), new Vector3(0, 0.205, 0.015)), slipperMaroon);
+    const base = part(softBlock(scene, `${name}-base`, new Vector3(0.232, 0.045, 0.248), new Vector3(0, 0.04, 0.012)), slipperMaroon);
+    base.renderOutline = false;
+    // A hair below the paw's own sole, which is drawn at y = 0 (the two would flicker).
+    part(softBlock(scene, `${name}-sole`, new Vector3(0.16, 0.012, 0.17), new Vector3(0, 0.002, 0.012)), tan);
+    // The branch: a stem up the toe, a sprig either side of it, and two lying back over the top.
+    const sprig = (key: string, tall: number, at: Vector3, turn: Vector3) => {
+      const flame = part(tongueMesh(scene, `${name}-branch-${key}`, tall, tall * 0.55, 0.015), gold);
+      flame.position.copyFrom(at);
+      flame.rotation.copyFrom(turn);
+    };
+    // Out past the slipper's outline, which would hide them.
+    sprig("stem", 0.2, new Vector3(0, 0.08, 0.31), Vector3.Zero());
     for (const side of [-1, 1]) {
-      const tie = part(CreateBox(`${name}-tie-${side}`, { width: 0.08, height: 0.32, depth: 0.03 }, scene), maroon);
-      tie.position.set(side * 0.07, back.y - 0.17, back.z - 0.02);
-      tie.rotation.set(-0.15, 0, side * 0.3);
+      sprig(`side-${side}`, 0.15, new Vector3(side * 0.02, 0.13, 0.307), new Vector3(0, 0, -side * 0.9));
+      const over = part(tongueMesh(scene, `${name}-branch-top-${side}`, 0.17, 0.09, side * 0.02), gold);
+      over.position.set(side * 0.07, 0.36, 0.15);
+      over.rotation.set(-Math.PI / 2 + 0.25, 0, side * 0.4);
     }
   },
 };
+
+/** The coat's flames: yellow tongues round an orange body, light at the heart, as big as half the coat. */
+const coatFlame: readonly [string, string, string] = [flameYellow, fireOrange, flameLight];
+
+/** A panel of the coat over <span> (turns, body space) between <low> and <high>, <out> off the body. */
+function coatPanel(scene: Scene, name: string, span: readonly [number, number], edges: (turn: number) => readonly [number, number], out: number): Mesh {
+  return shellRound(scene, name, edges, out, 0.025, Vector3.Zero(), robeHip, span);
+}
+
+/** What goes on the body (on the body anchor: the middle of its bottom, heights as the body's own). */
+const bodies: Record<(typeof bodyIds)[number], Maker> = {
+  // The fire suit's coat: dark maroon all the way round, big yellow-and-orange flames over its lower half with the maroon
+  // showing between them, an orange hem, maroon sleeves on the front legs, a cream wrap at its collar, and an orange sash
+  // across to a round fire clasp at one side, hanging from it to the hem.
+  "fire-robe": (part, scene, name) => {
+    part(shellRound(scene, `${name}-robe`, robeEdges, robeClear, robeThick, Vector3.Zero(), robeHip), coatMaroon);
+    const over = robeClear + robeThick + 0.035;
+    // The hem, then the flames standing on it, each as tall as half the coat is there.
+    part(shellRound(scene, `${name}-hem`, () => [robeFrom, robeFrom + 0.06], over, 0.025, Vector3.Zero(), robeHip), fireOrange);
+    for (let i = 0; i < 16; i++) {
+      const turn = front + ((i + 0.5) / 16) * Math.PI * 2;
+      // Half the coat's height, and never small: the front is short (it stays under the mouth).
+      const tall = Math.max(0.15, 0.5 * (robeEdges(turn)[1] - robeFrom));
+      flameAgainst(part, scene, `${name}-flame-${i}`, {
+        height: robeFrom + 0.04, turn, out: over + (i % 2) * 0.008, tall, wide: 0.3, curl: (i % 2 === 0 ? 1 : -1) * 0.04,
+        floor: robeHip, tones: coatFlame,
+      });
+    }
+    // The cream wrap round the collar.
+    part(shellRound(scene, `${name}-collar`, (turn) => [robeEdges(turn)[1] - 0.05, robeEdges(turn)[1] + 0.01], robeClear + robeThick + 0.035, 0.02, Vector3.Zero(), robeHip), cream);
+    // The sash: from the shoulder across to the clasp at the side, then straight down to the hem.
+    const claspTurn = front - 0.6;
+    const claspAt = 0.18;
+    const top = robeEdges(front + 0.9)[1] - 0.04;
+    part(stripOver(scene, `${name}-sash`, line([top, front + 0.9], [claspAt, claspTurn]), 0.12, over + 0.09, 0.025, Vector3.Zero(), robeHip), fireOrange);
+    part(coatPanel(scene, `${name}-sash-down`, [claspTurn - 0.07, claspTurn + 0.07], () => [robeFrom, claspAt], over + 0.09), fireOrange);
+    const clasp = part(CreateCylinder(`${name}-clasp`, { height: 0.03, diameter: 0.18, tessellation: 16 }, scene), gold);
+    clasp.rotation.set(Math.PI / 2, Math.PI / 2 - claspTurn, 0);
+    clasp.position.copyFrom(onBody(Math.max(claspAt, robeHip), claspTurn, over + 0.14));
+    clasp.position.y = claspAt;
+    const fire = flameOf(part, scene, `${name}-clasp-fire`, 0.1, 0.09, 0.01);
+    fire.position.copyFrom(onBody(Math.max(claspAt, robeHip), claspTurn, over + 0.17));
+    fire.position.y = claspAt - 0.05;
+    fire.rotation.y = Math.PI / 2 - claspTurn;
+  },
+};
+
+/** What goes with a robe on the front legs: sleeves (on each, at the top of the leg, which they move with). */
+const sleeves: Partial<Record<(typeof bodyIds)[number], Maker>> = {
+  // A maroon sleeve round the top of the leg, out from under the coat's hem, with a cream cuff: cloth, never a colour a
+  // cat's fur could be.
+  "fire-robe": (part, scene, name) => {
+    part(CreateBox(`${name}-sleeve`, { width: 0.43, height: 0.13, depth: 0.43 }, scene), coatMaroon).position.set(0, -0.065, 0);
+    part(CreateBox(`${name}-cuff`, { width: 0.44, height: 0.035, depth: 0.44 }, scene), cream).position.set(0, -0.13, 0);
+  },
+};
+
+/** Whether the thing for the body <id> has sleeves, drawn on the front legs. */
+export function hasSleeves(id: string): boolean {
+  return Object.hasOwn(sleeves, id);
+}
+
+/** The maker of the sleeves of the thing for the body <id>, if it has any. */
+function sleeveOf(id: string): Maker | undefined {
+  return hasSleeves(id) ? sleeves[id as keyof typeof sleeves] : undefined;
+}
+
+// The face anchor, in the body's own space.
+const faceAt = new Vector3(0, 0.45, 0.63);
+// The hood's opening for the eyes: across the face to past their outer corners, from under them to over them.
+const eyesFrom = 0.53;
+const eyesTo = 0.93;
+const openingWide = 0.7;
+
+/**
+ * Where the hood covers at a turn, above its opening: the whole head from the opening's top over the crown at the front,
+ * and from just above a coat round the sides and back.
+ */
+function hoodEdges(turn: number): readonly [number, number] {
+  const off = offFront(turn);
+  if (off < openingWide) return [eyesTo, 1.25];
+  if (off < 0.95) return [eyesFrom - 0.03, 1.25];
+  return [Math.max(eyesFrom - 0.03, robeEdges(turn)[1] + 0.04), 1.25];
+}
+
+/** Where the hood's face cloth covers at a turn (across the front only): the muzzle and mouth, up to under the eyes. */
+function veilEdges(turn: number): readonly [number, number] {
+  const off = offFront(turn);
+  const nose = Math.max(0, 1 - off / 0.3) * 0.03;
+  return [0.3 + 0.2 * (off / 0.95) ** 2, eyesFrom - nose];
+}
+
+const hoodClear = 0.05;
+
+/** What goes on the face (on the face anchor: the front of the face at the mouth; the body's middle 0.63 behind it). */
+const faces: Record<(typeof faceIds)[number], Maker> = {
+  // The fire suit's: a red-brown cloth hood over the whole head (the ears through it) and over the lower face, the mouth
+  // and muzzle, with an opening for the eyes; a band of yellow-and-orange flames across the brow, and maroon ties trailing
+  // from a knot at the back.
+  "fire-mask": (part, scene, name) => {
+    part(clothOver(scene, `${name}-cloth`, hoodEdges, hoodClear, 0.03, faceAt), hoodRed);
+    part(clothOver(scene, `${name}-cloth-face`, veilEdges, hoodClear, 0.03, faceAt, [front - 0.95, front + 0.95]), hoodRed);
+    const brow = hoodClear + 0.03 + 0.035;
+    part(clothOver(scene, `${name}-brow`, () => [eyesTo, eyesTo + 0.05], brow, 0.02, faceAt, [front - 1.05, front + 1.05]), fireOrange);
+    for (let i = 0; i < 9; i++) {
+      const turn = front + (i - 4) * 0.24;
+      flameAgainst(part, scene, `${name}-flame-${i}`, {
+        height: eyesTo + 0.02, turn, out: brow + 0.03, tall: i % 2 === 0 ? 0.24 : 0.18, wide: 0.24, curl: (i % 2 === 0 ? 1 : -1) * 0.03,
+        tones: [flameYellow, fireOrange, flameLight], shift: faceAt,
+      });
+    }
+    const back = offBody(1.0, -front, hoodClear + 0.06, faceAt);
+    part(CreateBox(`${name}-knot`, { width: 0.16, height: 0.13, depth: 0.1 }, scene), slipperMaroon).position.copyFrom(back);
+    // The ties trail out behind, to one side.
+    for (const [k, lean] of [[0, 0.5], [1, 0.9]] as const) {
+      const tie = part(CreateBox(`${name}-tie-${k}`, { width: 0.08, height: 0.45, depth: 0.03 }, scene), slipperMaroon);
+      tie.position.set(back.x + 0.12 + k * 0.05, back.y - 0.08 - k * 0.08, back.z - 0.08);
+      tie.rotation.set(-0.5, 0.3, lean);
+    }
+  },
+};
+
+// Where a hat is made from (the head-top anchor, less a hat's step back), in the body's own space.
+const hatAt = new Vector3(0, 1.25, 0.03);
+// The helmet's frame: how far it stands off the head (out past a hood), and where it runs round the face.
+const frameClear = 0.125;
+const frameSides = 0.95;
+
+// How far down the face the frame's side bars come (past the cheeks), and the darker gold of its inner line.
+const frameLow = 0.5;
+const frameLine = "#d98a1c";
+
+/** Where the helmet's frame is at a turn (across the front): a narrow bar across the brow, and bars down both sides. */
+function frameEdges(turn: number): readonly [number, number] {
+  return offFront(turn) < frameSides - 0.2 ? [eyesTo + 0.05, eyesTo + 0.14] : [frameLow, eyesTo + 0.14];
+}
+
+/** The helmet's gold frame of flames round the face, on a hat's root (see hatAt). */
+function helmetFrame(part: (mesh: Mesh, colour: string) => Mesh, scene: Scene, name: string): void {
+  part(clothOver(scene, `${name}-frame`, frameEdges, frameClear, 0.03, hatAt, [front - frameSides, front + frameSides]), gold);
+  const out = frameClear + 0.03 + 0.03;
+  const inner = frameSides - 0.2;
+  // A darker line along the frame's inner edge: under the brow bar, and down the inside of each side bar.
+  part(clothOver(scene, `${name}-frame-line`, () => [eyesTo + 0.055, eyesTo + 0.08], out - 0.03, 0.015, hatAt, [front - inner, front + inner]), frameLine);
+  for (const side of [-1, 1]) {
+    const span: readonly [number, number] = side > 0 ? [front + inner, front + inner + 0.03] : [front - inner - 0.03, front - inner];
+    part(clothOver(scene, `${name}-frame-line-${side}`, () => [frameLow + 0.04, eyesTo + 0.08], out - 0.03, 0.015, hatAt, span), frameLine);
+  }
+  const tones: readonly [string, string, string] = [gold, fireOrange, flameYellow];
+  // Flames up from the brow bar.
+  for (let i = 0; i < 7; i++) {
+    const turn = front + (i - 3) * 0.24;
+    flameAgainst(part, scene, `${name}-frame-flame-${i}`, {
+      height: eyesTo + 0.11, turn, out, tall: i % 2 === 0 ? 0.28 : 0.2, wide: 0.24, curl: (i % 2 === 0 ? 1 : -1) * 0.03, tones, shift: hatAt,
+    });
+  }
+  // The side bars' outer edges are flames, licking outward and up all the way down, and each ends in a point.
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 6; k++) {
+      flameAgainst(part, scene, `${name}-frame-side-${side}-${k}`, {
+        height: frameLow + 0.02 + k * 0.085, turn: front + side * (frameSides - 0.02), out, tall: 0.25 - k * 0.015, wide: 0.21, curl: 0.03,
+        tones, shift: hatAt, lean: side * 1.05,
+      });
+    }
+    flameAgainst(part, scene, `${name}-frame-point-${side}`, {
+      height: frameLow + 0.04, turn: front + side * (frameSides - 0.07), out, tall: 0.16, wide: 0.12, curl: 0.02, tones, shift: hatAt,
+      lean: Math.PI - side * 0.2,
+    });
+  }
+}
 
 /** What the game's own cats wear on their heads (the Dojo's, the game tables'): not sold, so no player's cat looks like them. */
 export const costumeIds = ["dojo-headband", "dojo-straw-hat", "table-visor"] as const;
@@ -395,11 +612,15 @@ const costumes: Record<(typeof costumeIds)[number], Maker> = {
 
 /**
  * Makes the hat, collar or thing for the paws, body or face <id> under <parent> (a cat's anchor), outlined like the cat
- * (<outline>, in the anchor's units). Undefined for an ID the client doesn't know. Disposing the node (or the cat) disposes its meshes and
- * materials.
+ * (<outline>, in the anchor's units); with <piece> "sleeve", the sleeve the robe <id> has on a front leg. Undefined for
+ * an ID the client doesn't know. Disposing the node (or the cat) disposes its meshes and materials.
  */
-export function makeWearable(scene: Scene, id: string, name: string, parent: TransformNode, outline: number): TransformNode | undefined {
-  const maker = [hats, collars, feet, bodies, faces, costumes].map((makers) => (makers as Record<string, Maker>)[id]).find((made) => made !== undefined);
+export function makeWearable(
+  scene: Scene, id: string, name: string, parent: TransformNode, outline: number, piece: "whole" | "sleeve" = "whole",
+): TransformNode | undefined {
+  const maker = piece === "sleeve"
+    ? sleeveOf(id)
+    : [hats, collars, feet, bodies, faces, costumes].map((makers) => (makers as Record<string, Maker>)[id]).find((made) => made !== undefined);
   if (!maker) {
     return undefined;
   }

@@ -351,6 +351,20 @@ describe("Cat", () => {
     // The face is above the neck, at the front.
     expect(face.position.y).toBeGreaterThan(cat.anchors.neck.position.y);
     expect(face.position.z).toBeGreaterThan(0.5);
+    // And shoulders, the tops of the front legs, for a robe's sleeves.
+    expect(cat.anchors.shoulders.map((shoulder) => shoulder.parent?.name)).toEqual(["cat-a-leg-front-left", "cat-a-leg-front-right"]);
+  });
+
+  it("puts a robe's sleeves on the front legs, and takes them off with it", async () => {
+    const { cat } = await makeCat("cat-a", "Grey");
+
+    cat.dress({ fur: "Grey", hat: null, collar: null, body: "fire-robe" });
+    const sleeves = [0, 1].map((i) => scene.getTransformNodeByName(`cat-a-garment-sleeve-${i}`)?.parent);
+    cat.dress({ fur: "Grey", hat: null, collar: null });
+
+    expect(sleeves).toEqual(cat.anchors.shoulders);
+    expect(scene.transformNodes.filter((node) => node.name.startsWith("cat-a-garment"))).toEqual([]);
+    expect(scene.meshes.filter((mesh) => mesh.name.startsWith("cat-a-garment"))).toEqual([]);
   });
 
   it("wears something in each slot: on all four paws, on its body and on its face, and takes each off", async () => {

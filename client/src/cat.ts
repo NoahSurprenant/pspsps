@@ -15,7 +15,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { coatOf, type Coat } from "./fur";
 import type { Outfit, WearSlot, Wearing } from "./outfit";
 import type { FurColor, Pose } from "./types";
-import { makeWearable } from "./wearables";
+import { hasSleeves, makeWearable } from "./wearables";
 
 export type { Outfit, WearSlot, Wearing } from "./outfit";
 
@@ -140,12 +140,14 @@ export const outlineWidth = 0.025 / modelScale;
  * front of the face at the mouth (masks), and `anchors.body` the middle of the body's bottom (robes). Those hang off the
  * model's body, so whatever is parented to them follows the animations (it leans back when the cat sits, lies down when
  * it sleeps); `anchors.paws` are the soles of the four legs (front left, front right, back left, back right), on the
- * legs, which step as the cat walks (sandals). All face the way the cat faces: +y up, +z forward, in the model's units
- * (before the cat's scale). Parent a hat with `hat.parent = cat.anchors.headTop`, modelled with its brim at y = 0; a
+ * legs, which step as the cat walks (sandals), and `anchors.shoulders` the tops of the two front legs (a robe's
+ * sleeves). All face the way the cat faces: +y up, +z forward, in the model's units (before the cat's scale). Parent a hat with `hat.parent = cat.anchors.headTop`, modelled with its brim at y = 0; a
  * collar to `neck`, with its buckle at the origin.
  */
 export class Cat {
-  readonly anchors: { headTop: TransformNode; neck: TransformNode; face: TransformNode; body: TransformNode; paws: TransformNode[] };
+  readonly anchors: {
+    headTop: TransformNode; neck: TransformNode; face: TransformNode; body: TransformNode; paws: TransformNode[]; shoulders: TransformNode[];
+  };
   private readonly groups: Map<CatAnimation, AnimationGroup>;
   private readonly materials: ReadonlyMap<CatColour, StandardMaterial>;
   // The meshes drawn with an outline (the coat and its accents): the outline is in the coat's ink.
@@ -217,6 +219,7 @@ export class Cat {
       body: anchor(scene, `${name}-body-middle`, body, 0, 0, 0),
       // Each leg is a block whose sole is 0.3 below its node.
       paws: legs.map((leg, i) => anchor(scene, `${name}-paw-${i}`, leg, 0, -0.3, 0)),
+      shoulders: legs.slice(0, 2).map((leg, i) => anchor(scene, `${name}-shoulder-${i}`, leg, 0, 0, 0)),
     };
 
     this.groups = new Map(made.animationGroups.flatMap((group) => {
@@ -294,9 +297,13 @@ export class Cat {
     }
     // The body's is a garment: the model's own body is "<name>-body".
     const named = `${this.name}-${slot === "body" ? "garment" : slot}`;
-    const nodes = anchors.map((at, i) => makeWearable(this.scene, id, anchors.length > 1 ? `${named}-${i}` : named, at, outlineWidth));
+    const nodes: (TransformNode | undefined)[] = anchors.map((at, i) => makeWearable(this.scene, id, anchors.length > 1 ? `${named}-${i}` : named, at, outlineWidth));
+    // A robe's sleeves, on the front legs, go and come with it.
+    if (slot === "body" && hasSleeves(id) && !nodes.includes(undefined)) {
+      nodes.push(...this.anchors.shoulders.map((at, i) => makeWearable(this.scene, id, `${named}-sleeve-${i}`, at, outlineWidth, "sleeve")));
+    }
     const drawn = nodes.filter((node): node is TransformNode => node !== undefined);
-    if (drawn.length === anchors.length) {
+    if (drawn.length === nodes.length) {
       this.worn[slot] = { id, nodes: drawn };
     } else {
       for (const node of drawn) {
