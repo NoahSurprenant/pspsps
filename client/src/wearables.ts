@@ -192,105 +192,171 @@ const collars: Record<(typeof collarIds)[number], Maker> = {
   "bell-collar": collar("#d64545", true),
 };
 
+/** A point <out> off the body's surface at a height and turn (in the body's own space), less <shift>. */
+function onBody(height: number, turn: number, out: number, shift = Vector3.Zero()): Vector3 {
+  const far = bodyOutAt(height, turn) + out;
+  return new Vector3(Math.cos(turn) * far, height, Math.sin(turn) * far).subtract(shift);
+}
+
 /**
- * A shell round the body from <from> up to <to> (heights in the body's own space, as on the body anchor), <thick> thick,
- * standing <clear> off the body at <to> and hanging straight down from there, flaring out by <flare> more at <from>: a
- * robe's skirt, closed all round (its outline is drawn from its outer faces).
+ * A shell over the body, <clear> off it (or as far as <clear>(up, turn) says, up from 0 at its lower edge to 1 at its upper) and <thick> thick, from <edges>(turn)[0] up to [1] all round (heights in the body's
+ * own space), following its shape: below <floor> it hangs straight instead of rounding in. Closed (its outline is drawn
+ * from its outer faces); its points less <shift>, for an anchor elsewhere on the body than the middle of its bottom.
  */
-function skirtRound(scene: Scene, name: string, from: number, to: number, clear: number, thick: number, flare: number): Mesh {
-  const turns = 32;
-  const steps = 6;
-  const ring = (height: number, out: number): Vector3[] => Array.from({ length: turns }, (_, i) => {
+function shellRound(
+  scene: Scene, name: string, edges: (turn: number) => readonly [number, number], clear: number | ((up: number, turn: number) => number), thick: number,
+  shift = Vector3.Zero(), floor = 0,
+): Mesh {
+  const clearAt = typeof clear === "number" ? () => clear : clear;
+  const turns = 48;
+  const steps = 8;
+  const ring = (k: number, out: number): Vector3[] => Array.from({ length: turns }, (_, i) => {
     const turn = (i / turns) * Math.PI * 2;
-    // Never in where the body rounds off towards its feet: a robe hangs from its widest.
-    const flared = flare * (to - height) / (to - from);
-    const far = Math.max(bodyOutAt(height, turn), bodyOutAt(to, turn)) + clear + flared + out;
-    return new Vector3(Math.cos(turn) * far, height, Math.sin(turn) * far);
+    const [low, high] = edges(turn);
+    const height = low + ((high - low) * k) / steps;
+    const far = bodyOutAt(Math.max(height, floor), turn) + clearAt(k / steps, turn) + out;
+    return new Vector3(Math.cos(turn) * far, height, Math.sin(turn) * far).subtract(shift);
   });
-  const heights = Array.from({ length: steps + 1 }, (_, k) => from + ((to - from) * k) / steps);
-  const inside = heights.map((height) => ring(height, 0));
-  const outside = [...heights].reverse().map((height) => ring(height, thick));
+  const ks = Array.from({ length: steps + 1 }, (_, k) => k);
+  const inside = ks.map((k) => ring(k, 0));
+  const outside = [...ks].reverse().map((k) => ring(k, thick));
   return CreateRibbon(name, { pathArray: [...inside, ...outside], closeArray: true, closePath: true }, scene);
 }
 
-/** Flames standing round a ring of <count> at <height>, <far> out from the body's middle (as <reach> says at a turn), facing out. */
-function flamesRound(
-  part: (mesh: Mesh, colour: string) => Mesh, scene: Scene, name: string, count: number, height: number, reach: (turn: number) => number,
-): void {
-  for (let i = 0; i < count; i++) {
-    const turn = (i / count) * Math.PI * 2;
-    const big = i % 2 === 0;
-    const flame = part(flameMesh(scene, `${name}-flame-${i}`, big ? 0.17 : 0.12, big ? 0.15 : 0.12), big ? flameYellow : fireOrange);
-    const far = reach(turn);
-    flame.position.set(Math.cos(turn) * far, height, Math.sin(turn) * far);
-    // Its flat face looks out from the body.
-    flame.rotation.y = Math.PI / 2 - turn;
-  }
+/**
+ * A strip laid over the body along <path> (height and turn, body space), <wide> across (up and down), <out> off the
+ * body and <thick> thick: a lapel, a trim. Its points less <shift>.
+ */
+function stripOver(
+  scene: Scene, name: string, path: readonly (readonly [number, number])[], wide: number, out: number, thick: number,
+  shift = Vector3.Zero(), floor = 0,
+): Mesh {
+  const along = (up: number, more: number) =>
+    path.map(([height, turn]) => {
+      const at = height + up;
+      const far = bodyOutAt(Math.max(at, floor), turn) + out + more;
+      return new Vector3(Math.cos(turn) * far, at, Math.sin(turn) * far).subtract(shift);
+    });
+  const [low, high] = [-wide / 2, wide / 2];
+  return CreateRibbon(name, { pathArray: [along(low, 0), along(high, 0), along(high, thick), along(low, thick), along(low, 0)] }, scene);
 }
 
+/** <count> points evenly from <from> to <to> (heights and turns), for a strip's path. */
+function line(from: readonly [number, number], to: readonly [number, number], count = 14): (readonly [number, number])[] {
+  return Array.from({ length: count }, (_, i) => {
+    const t = i / (count - 1);
+    return [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t] as const;
+  });
+}
+
+/** A flame laid against the body at a height and turn, <out> off it, its flat face looking out; pointing down when <down>. */
+function flameOn(
+  part: (mesh: Mesh, colour: string) => Mesh, scene: Scene, name: string, colour: string,
+  at: { height: number; turn: number; out: number; tall: number; wide: number; down?: boolean; shift?: Vector3; floor?: number },
+): Mesh {
+  const flame = part(flameMesh(scene, name, at.tall, at.wide), colour);
+  flame.position.copyFrom(onBody(Math.max(at.height, at.floor ?? 0), at.turn, at.out, at.shift));
+  flame.position.y = at.height - (at.shift?.y ?? 0);
+  flame.rotation.set(0, Math.PI / 2 - at.turn, at.down ? Math.PI : 0);
+  return flame;
+}
+
+// The robe: from just above the floor to under the neck, a little off the body, hanging straight below the hip.
 const robeFrom = 0.03;
-const robeTo = 0.3;
-const robeClear = 0.05;
-const robeThick = 0.04;
-const robeFlare = 0.06;
+const robeTo = 0.33;
+const robeClear = 0.04;
+const robeThick = 0.03;
+const robeHip = 0.16;
+const front = Math.PI / 2;
 
 /** What goes on a paw (drawn on each of the four, at its sole: y = 0 is the floor, the paw a block 0.375 across above it). */
 const feet: Record<(typeof feetIds)[number], Maker> = {
-  // The fire suit's: a dark maroon sole round the bottom of the paw, a maroon strap across it, and gold flames at its toe.
+  // The fire suit's: a dark maroon sole under the paw, just wider than it (so the four stay apart), a maroon strap over
+  // the paw with a gold edge, and a small gold flame on the strap at the toe.
   "fire-sandals": (part, scene, name) => {
-    part(CreateBox(`${name}-sole`, { width: 0.5, height: 0.06, depth: 0.52 }, scene), darkMaroon).position.set(0, 0.03, 0.01);
-    part(CreateBox(`${name}-strap`, { width: 0.44, height: 0.07, depth: 0.44 }, scene), maroon).position.set(0, 0.15, 0);
-    for (const x of [-0.12, 0, 0.12]) {
-      const flame = part(flameMesh(scene, `${name}-flame-${x}`, x === 0 ? 0.14 : 0.1, 0.11), gold);
-      flame.position.set(x, 0.05, 0.27);
-    }
+    part(CreateBox(`${name}-sole`, { width: 0.42, height: 0.06, depth: 0.45 }, scene), darkMaroon).position.set(0, 0.03, 0.015);
+    // The strap over the front of the paw only: the paw shows behind it.
+    part(CreateBox(`${name}-strap`, { width: 0.42, height: 0.07, depth: 0.2 }, scene), maroon).position.set(0, 0.12, 0.12);
+    const flame = part(flameMesh(scene, `${name}-flame`, 0.15, 0.12), gold);
+    flame.position.set(0, 0.08, 0.235);
   },
 };
 
 /** What goes on the body (on the body anchor: the middle of its bottom, heights as the body's own). */
 const bodies: Record<(typeof bodyIds)[number], Maker> = {
-  // The fire suit's: a dark maroon robe round the lower body, an orange sash at its top with a round gold clasp holding a
-  // flame at the front, to one side, and yellow and orange flames standing round its hem.
+  // The fire suit's: a dark maroon robe over the body from the floor to under the neck, two orange lapels crossing over
+  // the front from the shoulders, the round gold clasp where they cross, and big yellow and orange flames along the hem.
   "fire-robe": (part, scene, name) => {
-    part(skirtRound(scene, `${name}-robe`, robeFrom, robeTo, robeClear, robeThick, robeFlare), maroon);
-    // Out past the robe's outline (drawn pulled towards the camera, it hides anything closer).
-    part(skirtRound(scene, `${name}-sash`, robeTo - 0.08, robeTo + 0.01, robeClear + robeThick + 0.035, 0.03, 0), fireOrange);
-    flamesRound(part, scene, name, 14, robeFrom + 0.005, (turn) =>
-      Math.max(bodyOutAt(robeFrom, turn), bodyOutAt(robeTo, turn)) + robeClear + robeFlare + robeThick + 0.04);
-    const clasp = part(CreateCylinder(`${name}-clasp`, { height: 0.03, diameter: 0.17, tessellation: 12 }, scene), gold);
+    part(shellRound(scene, `${name}-robe`, () => [robeFrom, robeTo], robeClear, robeThick, Vector3.Zero(), robeHip), maroon);
+    // Past the robe's outline (drawn pulled towards the camera, it hides anything closer).
+    const over = robeClear + robeThick + 0.035;
+    part(stripOver(scene, `${name}-lapel-under`, line([robeTo - 0.06, front - 0.7], [0.15, front]), 0.08, over, 0.025, Vector3.Zero(), robeHip), fireOrange);
+    part(stripOver(scene, `${name}-lapel`, line([robeTo - 0.06, front + 0.7], [0.05, front - 0.55]), 0.09, over + 0.03, 0.025, Vector3.Zero(), robeHip), fireOrange);
+    const clasp = part(CreateCylinder(`${name}-clasp`, { height: 0.035, diameter: 0.19, tessellation: 14 }, scene), gold);
     clasp.rotation.x = Math.PI / 2;
-    // Fastened at the front, to one side, as a wrapped robe is.
-    const turn = Math.PI / 2 - 0.45;
-    const reach = bodyOutAt(robeTo, turn) + robeClear + robeThick + 0.1;
-    clasp.position.set(Math.cos(turn) * reach, robeTo - 0.035, Math.sin(turn) * reach);
-    clasp.rotation.y = Math.PI / 2 - turn;
-    const emblem = part(flameMesh(scene, `${name}-emblem`, 0.1, 0.08), tieRed);
-    emblem.position.set(Math.cos(turn) * (reach + 0.04), robeTo - 0.085, Math.sin(turn) * (reach + 0.04));
-    emblem.rotation.y = Math.PI / 2 - turn;
+    clasp.position.copyFrom(onBody(0.15, front, over + 0.08));
+    const emblem = part(flameMesh(scene, `${name}-emblem`, 0.12, 0.09), tieRed);
+    emblem.position.copyFrom(onBody(0.105, front, over + 0.12));
+    // Shoulder pieces on either side, at the top of the robe: dark caps with a gold rim.
+    // Shoulder pieces: orange domes on each side, at the top towards the front.
+    for (const side of [-1, 1]) {
+      const turn = side > 0 ? 0.65 : Math.PI - 0.65;
+      const rotation = new Vector3(0, side > 0 ? -turn : Math.PI - turn, -side * Math.PI / 2);
+      const cap = part(CreateSphere(`${name}-shoulder-${side}`, { diameter: 0.24, segments: 6, slice: 0.5 }, scene), fireOrange);
+      cap.scaling.set(1, 0.45, 1);
+      cap.rotation.copyFrom(rotation);
+      cap.position.copyFrom(onBody(robeTo - 0.08, turn, robeClear + robeThick + 0.01));
+    }
+    // The hem's flames, standing up the robe from its bottom edge, every other one smaller.
+    for (let i = 0; i < 12; i++) {
+      const big = i % 2 === 0;
+      flameOn(part, scene, `${name}-flame-${i}`, big ? flameYellow : fireOrange, {
+        height: robeFrom + 0.005, turn: front + ((i + 0.5) / 12) * Math.PI * 2, out: over, tall: big ? 0.2 : 0.14, wide: big ? 0.17 : 0.13, floor: robeHip,
+      });
+    }
   },
 };
 
+// The face anchor, in the body's own space.
+const faceAt = new Vector3(0, 0.45, 0.63);
+
+/** Where a mask covers, at a turn round the head: the lower face at the front (the nose showing over it), a band behind. */
+function maskEdges(turn: number): readonly [number, number] {
+  const facing = Math.max(0, Math.sin(turn));
+  // A dip at the top in the middle of the front, under the nose.
+  const nose = Math.max(0, 1 - Math.abs(turn - front) / 0.3) * 0.03;
+  return [0.44 - 0.22 * facing ** 2, 0.49 + 0.025 * facing - nose];
+}
+
+/**
+ * How far a mask stands off the face, from its lower edge (0) to its upper (1), at a turn: hugging the head under the
+ * eyes and all round, hanging looser over the chin at the front (and over a robe's neck).
+ */
+function maskClear(up: number, turn: number): number {
+  return 0.04 + 0.07 * (1 - up) * Math.max(0, Math.sin(turn)) ** 2;
+}
+
 /** What goes on the face (on the face anchor: the front of the face at the mouth; the body's middle 0.63 behind it). */
 const faces: Record<(typeof faceIds)[number], Maker> = {
-  // The fire suit's: a maroon cloth round the lower face, hanging to a point over the chin with a gold flame on it, knotted
-  // at the back with two ties hanging.
+  // The fire suit's: a maroon cloth over the lower face, the muzzle and mouth, wrapping round the cheeks to a band at the
+  // back, knotted there with two ties trailing; gold flames along its lower edge at the front.
   "fire-mask": (part, scene, name) => {
-    // Round the head over the mouth, above where a collar goes (0.415 up the body), up to the eyes.
-    part(bandRound(scene, `${name}-cloth`, 0.0075, -0.63, 0.4575, 0.085), maroon);
-    // At the front the cloth hangs down to a point over the chin, out past a collar, its tip leaning back in, with a gold
-    // flame on it.
-    const flap = part(CreateCylinder(`${name}-flap`, { height: 0.2, diameterTop: 0.62, diameterBottom: 0, tessellation: 4 }, scene), maroon);
-    flap.bakeTransformIntoVertices(Matrix.RotationY(Math.PI / 4).multiply(Matrix.Scaling(1, 1, 0.08)).multiply(Matrix.Translation(0, -0.1, 0)));
-    flap.position.set(0, -0.035, 0.14);
-    flap.rotation.x = -0.25;
-    const flame = part(flameMesh(scene, `${name}-flame`, 0.12, 0.1), gold);
-    flame.parent = flap;
-    flame.position.set(0, -0.16, 0.055);
-    part(CreateBox(`${name}-knot`, { width: 0.14, height: 0.12, depth: 0.08 }, scene), darkMaroon).position.set(0, 0, -1.34);
+    part(shellRound(scene, `${name}-cloth`, maskEdges, maskClear, 0.03, faceAt), maroon);
+    // A gold edge along its top across the front, out past the cloth's outline.
+    const top = line([0, front - 0.8], [0, front + 0.8], 20).map(([, turn]) => [maskEdges(turn)[1] - 0.012, turn] as const);
+    part(stripOver(scene, `${name}-trim`, top, 0.024, maskClear(1, front) + 0.03 + 0.02, 0.02, faceAt), gold);
+    // Flames rising from its lower edge across the front.
+    for (const [k, turn] of [-0.7, -0.35, 0, 0.35, 0.7].entries()) {
+      flameOn(part, scene, `${name}-flame-${k}`, k % 2 === 0 ? gold : fireOrange, {
+        height: maskEdges(front + turn)[0] + 0.005, turn: front + turn, out: maskClear(0, front + turn) + 0.065, tall: k === 2 ? 0.11 : 0.09, wide: 0.1, shift: faceAt,
+      });
+    }
+    const back = onBody(0.45, -front, 0.1, faceAt);
+    part(CreateBox(`${name}-knot`, { width: 0.14, height: 0.12, depth: 0.08 }, scene), darkMaroon).position.copyFrom(back);
     for (const side of [-1, 1]) {
-      const tie = part(CreateBox(`${name}-tie-${side}`, { width: 0.08, height: 0.3, depth: 0.03 }, scene), maroon);
-      tie.position.set(side * 0.06, -0.15, -1.36);
-      tie.rotation.z = side * 0.25;
+      const tie = part(CreateBox(`${name}-tie-${side}`, { width: 0.08, height: 0.32, depth: 0.03 }, scene), maroon);
+      tie.position.set(side * 0.07, back.y - 0.17, back.z - 0.02);
+      tie.rotation.set(-0.15, 0, side * 0.3);
     }
   },
 };
@@ -328,8 +394,8 @@ const costumes: Record<(typeof costumeIds)[number], Maker> = {
 };
 
 /**
- * Makes the hat, collar or thing for the paws, body or face <id> under <parent> (a cat's anchor), outlined like the cat (<outline>, in the anchor's
- * units). Undefined for an ID the client doesn't know. Disposing the node (or the cat) disposes its meshes and
+ * Makes the hat, collar or thing for the paws, body or face <id> under <parent> (a cat's anchor), outlined like the cat
+ * (<outline>, in the anchor's units). Undefined for an ID the client doesn't know. Disposing the node (or the cat) disposes its meshes and
  * materials.
  */
 export function makeWearable(scene: Scene, id: string, name: string, parent: TransformNode, outline: number): TransformNode | undefined {

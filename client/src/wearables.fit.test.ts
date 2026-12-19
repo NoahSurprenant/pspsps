@@ -54,7 +54,7 @@ describe("what a cat wears, on the model", () => {
     return vertices(scene.meshes.filter((mesh) => mesh.name === "fit-body.coat"));
   }
 
-  function worn(slot: "hat" | "collar" | "garment" | "face", part?: string): Vector3[] {
+  function worn(slot: "hat" | "collar" | "garment" | "face" | `feet-${number}`, part?: string): Vector3[] {
     const node = scene.getTransformNodeByName(`fit-${slot}`);
     const meshes = node?.getChildMeshes(false) ?? [];
     return vertices(part ? meshes.filter((mesh) => mesh.name.endsWith(`-${part}`)) : meshes);
@@ -175,7 +175,7 @@ describe("what a cat wears, on the model", () => {
     expect(Math.abs(Math.max(...charm.map((v) => v.x)) + Math.min(...charm.map((v) => v.x)))).toBeLessThan(0.01);
   });
 
-  it.each(feetIds)("puts the %s on each of the four paws, its sole on the floor under the paw and round it", (feet) => {
+  it.each(feetIds)("puts the %s on each of the four paws, its sole on the floor under the paw, a little wider, each apart", (feet) => {
     cat.dress({ fur: "Grey", hat: null, collar: null, feet });
     // Each measured in its own leg's units: the legs swing as the cat walks, and the sandal with them.
     const legs = ["front-left", "front-right", "back-left", "back-right"].map((leg) => {
@@ -193,17 +193,20 @@ describe("what a cat wears, on the model", () => {
       expect(scene.getTransformNodeByName(`fit-feet-${i}`)?.parent, `paw ${i}`).toBe(cat.anchors.paws[i]);
       // On the floor, where the paw stands: never under it, which would sink into a room's floor.
       expect(lowest(sandal), `paw ${i}`).toBeCloseTo(sole, 2);
-      // Round the paw, past its outline, on both sides.
+      // A sole under the paw, showing round it on every side.
       for (const axis of ["x", "z"] as const) {
         const [pawLow, pawHigh] = [Math.min(...paw.map((v) => v[axis])), Math.max(...paw.map((v) => v[axis]))];
-        expect(Math.min(...sandal.map((v) => v[axis])), `paw ${i} ${axis}`).toBeLessThan(pawLow - outline);
-        expect(Math.max(...sandal.map((v) => v[axis])), `paw ${i} ${axis}`).toBeGreaterThan(pawHigh + outline);
+        expect(Math.min(...sandal.map((v) => v[axis])), `paw ${i} ${axis}`).toBeLessThan(pawLow - 0.01);
+        expect(Math.max(...sandal.map((v) => v[axis])), `paw ${i} ${axis}`).toBeGreaterThan(pawHigh + 0.01);
       }
     });
+    // Four sandals, not one plinth: the two front ones (left at +x, right at -x) stand apart, outlines and all.
+    const across = (i: number) => worn(`feet-${i}`).map((v) => v.x);
+    expect(Math.min(...across(0)) - Math.max(...across(1))).toBeGreaterThan(outline);
     expect(cat.wearing.feet).toBe(feet);
   });
 
-  it.each(bodyIds)("hangs the %s round the lower body, clear of the coat's outline all round, below where a collar goes", (body) => {
+  it.each(bodyIds)("covers the body with the %s, front, sides and back, from the floor to under the mouth, clear of the coat's outline", (body) => {
     cat.dress({ fur: "Grey", hat: null, collar: null, body });
     const robe = worn("garment", "robe");
     const coatPoints = coat();
@@ -213,12 +216,19 @@ describe("what a cat wears, on the model", () => {
       const reach = (points: Vector3[]) => Math.max(...points.map((v) => Vector3.Dot(v, side)));
       const top = Math.max(...robe.map((v) => v.y));
       const gap = reach(robe) - reach(coatPoints.filter((v) => v.y < top + 0.05));
-      expect(gap, `side ${k}`).toBeGreaterThan(outline + 0.03);
-      expect(gap, `side ${k}`).toBeLessThan(0.25);
+      expect(gap, `side ${k}`).toBeGreaterThan(outline + 0.02);
+      expect(gap, `side ${k}`).toBeLessThan(0.15);
     }
-    // A collar's band starts 0.315 up the body: the robe and its sash stay under it.
-    expect(Math.max(...[...robe, ...worn("garment", "sash")].map((v) => v.y))).toBeLessThanOrEqual(0.315);
+    const mouth = vertices(scene.meshes.filter((mesh) => mesh.name === "fit-mouth.dark"));
+    const top = Math.max(...robe.map((v) => v.y));
+    expect(top).toBeGreaterThan(0.3);
+    expect(top).toBeLessThan(lowest(mouth));
     expect(lowest(robe)).toBeGreaterThan(0);
+    expect(lowest(robe)).toBeLessThan(0.05);
+    // The lapels and clasp are on its front.
+    for (const part of ["lapel", "clasp"]) {
+      expect(Math.max(...worn("garment", part).map((v) => v.z)), part).toBeGreaterThan(Math.max(...robe.map((v) => v.z)));
+    }
   });
 
   it.each(faceIds)("ties the %s over the mouth, under the eyes and above a collar", (face) => {
@@ -231,10 +241,17 @@ describe("what a cat wears, on the model", () => {
     // Over the mouth: from below it to its middle or higher (the nose may show above a mask).
     expect(low).toBeLessThan(lowest(mouth));
     expect(high).toBeGreaterThan((lowest(mouth) + Math.max(...mouth.map((v) => v.y))) / 2);
-    // Under the eyes, and above a collar's band (0.415 up the body at its top).
+    // Under the eyes.
     expect(high).toBeLessThan(lowest(eyes));
-    expect(low).toBeGreaterThan(0.41);
-    // Round the head, clear of the coat in front.
+    // Across the front of the face, wider than the mouth, and clear of the coat there.
+    const front = cloth.filter((v) => v.z > 0.55);
+    expect(Math.min(...front.map((v) => v.x))).toBeLessThan(Math.min(...mouth.map((v) => v.x)) - 0.15);
+    expect(Math.max(...front.map((v) => v.x))).toBeGreaterThan(Math.max(...mouth.map((v) => v.x)) + 0.15);
     expect(Math.max(...cloth.map((v) => v.z))).toBeGreaterThan(0.625 + outline);
+    // Deep over the chin at the front, only a band round the back of the head: not a collar.
+    const back = cloth.filter((v) => v.z < -0.5);
+    const tall = (points: Vector3[]) => Math.max(...points.map((v) => v.y)) - lowest(points);
+    expect(tall(back)).toBeLessThan(0.08);
+    expect(tall(front)).toBeGreaterThan(2 * tall(back));
   });
 });

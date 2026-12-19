@@ -111,7 +111,7 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
   const rules = el("details", { className: "fire-rules" },
     el("summary", { text: "How to play" }), ...fireRules.map((text) => el("p", { text })));
   const hud = el("div", { className: "cart-run-hud" }, el("div", { className: "cart-run-top" }, cats, clock));
-  const stage = el("div", { className: "cart-run-stage" }, canvas, hud, shown, earned);
+  const stage = el("div", { className: "cart-run-stage" }, canvas, hud, shown);
   const mute = button(el("button", { className: "cart-run-mute" }), () => {
     sounds.wake();
     sounds.toggle();
@@ -124,7 +124,7 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
   label();
   const element = el("div", { className: "cart-run fire" },
     el("h2", { text: "Fire Stones", id: "dialog-title" }),
-    stage, el("div", { className: "cart-run-pad dojo-foot" }, status, inner, moves, hand, again, el("div", { className: "fire-under" }, wins, suit, rules)), mute,
+    stage, el("div", { className: "cart-run-pad dojo-foot" }, earned, status, inner, moves, hand, again, el("div", { className: "fire-under" }, wins, suit, rules)), mute,
   );
 
   const onKey = (event: KeyboardEvent) => {

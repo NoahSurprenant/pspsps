@@ -2345,15 +2345,11 @@ button.danger {
   background: linear-gradient(90deg, #f2792e, #ffc53d);
 }
 
-/* The moment a game earns a piece of the fire suit, over the top of the table. */
+/* The moment a game earns a piece of the fire suit, over what is said under the table: clear of the cats on the dais. */
 .sheet .fire-earned {
-  position: absolute;
-  top: 3.2rem;
-  left: 50%;
   max-width: 90%;
-  margin: 0;
+  margin: 0 auto;
   padding: 0.35rem 0.8rem;
-  transform: translateX(-50%);
   border: 3px solid var(--ink);
   border-radius: 0.8rem;
   background: #ffe066;
@@ -2370,7 +2366,7 @@ button.danger {
 
 @keyframes fire-earned-in {
   from {
-    transform: translateX(-50%) scale(0.6);
+    transform: scale(0.6);
     opacity: 0;
   }
 }
