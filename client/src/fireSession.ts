@@ -187,9 +187,9 @@ export class FireSession {
     return Array.from({ length: innerStones }, (_, index) => {
       const number = drawn?.numbers[index];
       const picked = drawn?.stone === index;
-      const label = number === undefined
-        ? `Stone ${index + 1} of ${innerStones}, face down`
-        : `Stone ${index + 1} of ${innerStones}: ${number}${picked ? ", picked" : ""}`;
+      const stone = `Stone ${index + 1} of ${innerStones}`;
+      const shown = picked ? `${number}, picked` : String(number);
+      const label = number === undefined ? `${stone}, face down` : `${stone}: ${shown}`;
       return { index, number, picked, label };
     });
   }
@@ -380,13 +380,7 @@ export class FireSession {
     const view = screen.view;
     this.seenAt = this.elapsed;
     if (before?.turn !== view.turn || before.phase !== view.phase) this.askedAt = undefined;
-    const drawn = view.drawn;
-    if (drawn && drawn.number !== before?.drawn?.number) {
-      // Seen on sitting down, the pick is shown turned up already; seen as it happens, the stones turn over.
-      const seenBefore = before === undefined || before.state === "none";
-      this.flipped = { number: drawn.number, at: seenBefore ? -Infinity : this.elapsed };
-      if (!seenBefore) this.cues.push("whoosh");
-    }
+    this.seeDrawn(before, view);
     const last = view.last;
     if (last && last.number !== before?.last?.number && before !== undefined && before.state !== "none") {
       this.revealed = { number: last.number, at: this.elapsed };
@@ -395,6 +389,15 @@ export class FireSession {
     }
     if (view.state === "over" && before?.state === "playing") this.cues.push(view.winnerId === this.me?.playerId ? "coins" : "crash");
     if (view.state === "playing" && before?.state !== "playing") this.cues.push("bend");
+  }
+
+  // A new pick of an inner stone: seen on sitting down, it is shown turned up already; seen as it happens, the stones turn over.
+  private seeDrawn(before: FireView | undefined, view: FireView): void {
+    const drawn = view.drawn;
+    if (!drawn || drawn.number === before?.drawn?.number) return;
+    const seenBefore = before === undefined || before.state === "none";
+    this.flipped = { number: drawn.number, at: seenBefore ? -Infinity : this.elapsed };
+    if (!seenBefore) this.cues.push("whoosh");
   }
 
   private async ask(call: () => Promise<FireScreen>, quiet = false): Promise<void> {
