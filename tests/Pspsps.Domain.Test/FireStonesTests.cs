@@ -11,11 +11,20 @@ public sealed class FireStonesTests
     private static readonly Guid[] Everyone = [Ann, Bo, Cy, Di];
     private static readonly DateTimeOffset Then = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
 
-    /// <summary>A table of <paramref name="seats"/> with every seat taken, its cards dealt from a fixed seed and its spins as given (then 1s).</summary>
-    private static FireStones Seated(int seats, params int[] spins)
+    /// <summary>
+    /// A table of <paramref name="seats"/> with every seat taken, its cards dealt from a fixed seed, and each turn's spin as
+    /// given (then 1s) the number under the first inner stone.
+    /// </summary>
+    private static FireStones Seated(int seats, params int[] spins) =>
+        SeatedWith(seats, [.. spins.Select(spin => new[] { spin }.Concat(Enumerable.Range(1, 6).Where(n => n != spin)).ToArray())]);
+
+    /// <summary>A table of <paramref name="seats"/> with every seat taken, and each turn's numbers under the inner stones as given (then 1 to 6 in order).</summary>
+    private static FireStones SeatedWith(int seats, params int[][] shuffles) => SeatedWith(seats, new Random(7).Next, shuffles);
+
+    private static FireStones SeatedWith(int seats, Func<int, int> random, params int[][] shuffles)
     {
-        var queue = new Queue<int>(spins);
-        var game = new FireStones(seats, new Random(7).Next, () => queue.Count > 0 ? queue.Dequeue() : 1);
+        var queue = new Queue<int[]>(shuffles);
+        var game = new FireStones(seats, random, () => queue.Count > 0 ? queue.Dequeue() : [1, 2, 3, 4, 5, 6]);
         foreach (var cat in Everyone.Take(seats))
         {
             game.Join(cat, Name(cat), Then);
@@ -28,37 +37,57 @@ public sealed class FireStonesTests
 
     private static string Name(Guid cat) => Names[cat];
 
-    /// <summary>Puts <paramref name="card"/> in the cat's hand in place of its first, and returns its ID.</summary>
-    private static int Give(FireStones game, Guid cat, DuelCard card)
+    /// <summary>The cat picks the first inner stone, then moves to <paramref name="stone"/>.</summary>
+    private static void Go(FireStones game, Guid cat, int stone, DateTimeOffset? at = null)
+    {
+        game.PickStone(cat, 0, at ?? Then);
+        game.Move(cat, stone, at ?? Then);
+    }
+
+    /// <summary>The cat whose turn it is picks the first inner stone and moves on (0) or back (1).</summary>
+    private static void GoWay(FireStones game, int way, DateTimeOffset at)
+    {
+        var cat = game.Cats[game.Turn].Id;
+        game.PickStone(cat, 0, at);
+        game.Move(cat, game.Choices[way], at);
+    }
+
+    /// <summary>Gives the cat a hand of five cards, all of <paramref name="element"/>, the first of them <paramref name="value"/>, and returns that one's ID.</summary>
+    private static int Give(FireStones game, Guid cat, Element element, int value)
     {
         var hand = (List<DuelCard>)game.Cat(cat)!.Hand;
-        hand[0] = card;
-        return card.Id;
+        hand.Clear();
+        hand.Add(Card(Interlocked.Increment(ref _ids), element, value));
+        for (var n = 1; n < FireStones.HandSize; n++)
+        {
+            hand.Add(Card(Interlocked.Increment(ref _ids), element, 2));
+        }
+
+        return hand[0].Id;
     }
 
     private static DuelCard Card(int id, Element element, int value) => new(id, element, value, CardColour.Red);
 
     private static int _ids = 1000;
 
-    /// <summary>Each cat in the battle going plays the card given for it.</summary>
+    /// <summary>
+    /// Each cat in the battle going plays the card given for it, from a hand all of that card's element: a cat playing
+    /// another element than the battle's holds none of it.
+    /// </summary>
     private static void Play(FireStones game, params (Guid Cat, Element Element, int Value)[] cards)
     {
         foreach (var (cat, element, value) in cards)
         {
-            var id = Give(game, cat, Card(Interlocked.Increment(ref _ids), element, value));
-            game.Pick(cat, id, Then);
+            game.Pick(cat, Give(game, cat, element, value), Then);
         }
     }
-
-    private static int Energy(FireStones game, Guid cat) => game.Cat(cat)!.Energy;
 
     [TestCase(2, new[] { 0, 8 })]
     [TestCase(3, new[] { 0, 5, 10 })]
     [TestCase(4, new[] { 0, 4, 8, 12 })]
     public void AGame_StartsWhenEverySeatIsTaken_EachCatOnItsOwnStone_With6EnergyAndFiveCards(int seats, int[] stones)
     {
-        var queue = new Queue<int>([3]);
-        var game = new FireStones(seats, new Random(1).Next, queue.Dequeue);
+        var game = new FireStones(seats, new Random(1).Next);
         foreach (var cat in Everyone.Take(seats - 1))
         {
             game.Join(cat, Name(cat), Then);
@@ -75,7 +104,9 @@ public sealed class FireStonesTests
             Assert.That(game.Cats.Select(c => c.Energy), Has.All.EqualTo(FireStones.StartEnergy));
             Assert.That(game.Cats.Select(c => c.Hand.Count), Has.All.EqualTo(FireStones.HandSize));
             Assert.That(game.Cats.SelectMany(c => c.Hand).Select(c => c.Power), Has.All.EqualTo(CardPower.None), "no powers in Fire Stones");
-            Assert.That((game.Turn, game.Phase, game.Spin), Is.EqualTo((0, FirePhase.Move, 3)));
+            Assert.That((game.Turn, game.Phase, game.Spin), Is.EqualTo((0, FirePhase.Stone, 0)), "the first cat picks an inner stone");
+            Assert.That(game.Choices, Is.Empty);
+            Assert.That(game.LastDraw, Is.Null, "no numbers shown before a stone is picked");
             Assert.That(game.Deadline, Is.EqualTo(Then + FireStones.MoveWithin));
             Assert.That(game.TurnsLeft, Is.EqualTo(FireStones.Rounds * seats));
         });
@@ -102,49 +133,170 @@ public sealed class FireStonesTests
     public void ATable_SeatsTwoToFour(int seats) =>
         Assert.That(() => new FireStones(seats, new Random(1).Next), Throws.TypeOf<DomainException>());
 
+    /// <summary>The outer ring, clockwise from the back: four each of fire, water and snow, and two each of all elements and card duels, opposite each other; no quiet stone.</summary>
     [Test]
-    public void TheRing_IsAQuietStoneThenFireWaterAndSnow_RoundAndRound() =>
-        Assert.That(Enumerable.Range(0, 8).Select(FireStones.KindOf), Is.EqualTo(new[]
+    public void TheOuterRing_IsSixteenStones_FireWaterAndSnow_TwoAllElements_AndTwoCardDuels()
+    {
+        var ring = Enumerable.Range(0, FireStones.StoneCount).Select(FireStones.KindOf).ToList();
+
+        Assert.Multiple(() =>
         {
-            FireStone.Quiet, FireStone.Fire, FireStone.Water, FireStone.Snow, FireStone.Quiet, FireStone.Fire, FireStone.Water, FireStone.Snow,
-        }));
+            Assert.That(ring, Is.EqualTo(new[]
+            {
+                FireStone.Duel, FireStone.Water, FireStone.Fire, FireStone.Snow, FireStone.All, FireStone.Fire, FireStone.Water, FireStone.Snow,
+                FireStone.Duel, FireStone.Fire, FireStone.Snow, FireStone.Water, FireStone.All, FireStone.Fire, FireStone.Water, FireStone.Snow,
+            }));
+            Assert.That(ring.Count(k => k == FireStone.Fire), Is.EqualTo(4));
+            Assert.That(ring.Count(k => k == FireStone.Water), Is.EqualTo(4));
+            Assert.That(ring.Count(k => k == FireStone.Snow), Is.EqualTo(4));
+            Assert.That(FireStones.KindOf(16), Is.EqualTo(FireStone.Duel), "round and round");
+            Assert.That(FireStones.KindOf(-4), Is.EqualTo(FireStone.All));
+        });
+    }
 
     [Test]
-    public void TheCatWhoseTurnItIs_MovesItsSpinEitherWayRound_AndNoOtherStone()
+    public void BeforeItPicksAStone_TheCatWhoseTurnItIs_HasNoNumberAndCannotMove()
     {
         var game = Seated(2, 3);
 
         Assert.Multiple(() =>
         {
-            Assert.That(game.Choices, Is.EqualTo(new[] { 3, 13 }), "on from stone 0, or back round past it");
+            Assert.That((game.Phase, game.Spin, game.Choices.Count), Is.EqualTo((FirePhase.Stone, 0, 0)));
+            Assert.That(() => game.Move(Ann, 3, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("Pick one of the six stones first."));
+        });
+    }
+
+    [Test]
+    public void PickingAnInnerStone_TurnsAllSixUp_AndTheNumberUnderItIsHowFarTheCatMoves()
+    {
+        var game = SeatedWith(2, new[] { 3, 1, 6, 2, 5, 4 });
+        var at = Then + TimeSpan.FromSeconds(5);
+
+        game.PickStone(Ann, 2, at);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((game.Phase, game.Spin), Is.EqualTo((FirePhase.Move, 6)));
+            Assert.That(game.LastDraw, Is.EqualTo(new FireDraw(1, 0, 2, game.LastDraw!.Numbers)));
+            Assert.That(game.LastDraw.Numbers, Is.EqualTo(new[] { 3, 1, 6, 2, 5, 4 }), "every number shown, in the stones' order");
+            Assert.That(game.Choices, Is.EqualTo(new[] { 6, 10 }), "6 on round the ring, or back round past stone 0");
+            Assert.That(game.Deadline, Is.EqualTo(at + FireStones.MoveWithin), "the turn's time again to choose the way");
+        });
+    }
+
+    [Test]
+    public void PickingAStone_OffTurn_OutsideTheSix_OrTwice_IsRefused()
+    {
+        var game = Seated(2, 3);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => game.PickStone(Bo, 0, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("It's not your turn."));
+            Assert.That(() => game.PickStone(Ann, -1, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("Pick one of the six stones."));
+            Assert.That(() => game.PickStone(Ann, 6, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("Pick one of the six stones."));
+        });
+
+        game.PickStone(Ann, 0, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => game.PickStone(Ann, 1, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("You've picked your stone this turn."));
+            Assert.That(game.LastDraw!.Number, Is.EqualTo(1));
             Assert.That(() => game.Move(Bo, 3, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("It's not your turn."));
             Assert.That(() => game.Move(Ann, 4, Then), Throws.TypeOf<DomainException>());
         });
     }
 
+    /// <summary>The numbers go face down again for the next turn, shuffled anew; the last pick stays shown until the next.</summary>
     [Test]
-    public void LandingOnAQuietStone_PassesTheTurn_WithANewSpin()
+    public void EachTurn_TheNumbersAreShuffledAgain_UnderTheSixStones()
     {
-        var game = Seated(2, 4, 5);
+        var game = SeatedWith(2, new[] { 1, 2, 3, 4, 5, 6 }, new[] { 6, 5, 4, 3, 2, 1 });
+        game.PickStone(Ann, 5, Then);
+        game.Move(Ann, 6, Then);
+        Play(game, (Ann, Element.Water, 5), (Bo, Element.Water, 5));
+        var (phase, spin, shown) = (game.Phase, game.Spin, game.LastDraw!.Number);
 
-        game.Move(Ann, 4, Then);
+        game.PickStone(Bo, 5, Then);
 
         Assert.Multiple(() =>
         {
-            Assert.That(game.Cat(Ann)!.Stone, Is.EqualTo(4));
-            Assert.That((game.Turn, game.Phase, game.Spin), Is.EqualTo((1, FirePhase.Move, 5)));
-            Assert.That(game.Choices, Is.EqualTo(new[] { 13, 3 }));
-            Assert.That(game.Cats.Select(c => c.Energy), Has.All.EqualTo(6));
+            Assert.That((game.Turn, phase, spin, shown), Is.EqualTo((1, FirePhase.Stone, 0, 1)));
+            Assert.That(game.LastDraw, Is.EqualTo(new FireDraw(2, 1, 5, game.LastDraw!.Numbers)));
+            Assert.That(game.LastDraw.Numbers, Is.EqualTo(new[] { 6, 5, 4, 3, 2, 1 }));
+            Assert.That(game.Spin, Is.EqualTo(1));
         });
+    }
+
+    [Test]
+    public void TheShuffle_FromAFixedSeed_IsAlwaysTheSame()
+    {
+        var again = new Random(7);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(FireStones.Shuffle(new Random(7).Next), Is.EqualTo(new[] { 2, 4, 1, 6, 5, 3 }));
+            Assert.That(FireStones.Shuffle(again.Next), Is.EqualTo(new[] { 2, 4, 1, 6, 5, 3 }));
+            Assert.That(FireStones.Shuffle(again.Next), Is.EqualTo(new[] { 6, 2, 3, 4, 1, 5 }), "the next turn's, from the same seed");
+        });
+    }
+
+    /// <summary>Every number is as likely under every stone: 60,000 shuffles from a fixed seed, each number 10,000 times under each stone, give or take 5%.</summary>
+    [Test]
+    public void TheShuffle_PutsEachNumberUnderEachStone_AsOftenAsAnyOther()
+    {
+        var random = new Random(1);
+        var counts = new int[FireStones.InnerStones, FireStones.InnerStones];
+        for (var n = 0; n < 60_000; n++)
+        {
+            var numbers = FireStones.Shuffle(random.Next);
+            for (var stone = 0; stone < FireStones.InnerStones; stone++)
+            {
+                counts[stone, numbers[stone] - 1]++;
+            }
+        }
+
+        Assert.That(counts.Cast<int>(), Has.All.InRange(9_500, 10_500));
+    }
+
+    /// <summary>
+    /// Every one of the 720 orders is as likely, not only each number under each stone (a shuffle that only turned the six
+    /// round would pass that): 144,000 shuffles from a fixed seed, each order 200 times, give or take 40%.
+    /// </summary>
+    [Test]
+    public void TheShuffle_DealsEveryOrderOfTheSixNumbers_AsOftenAsAnyOther()
+    {
+        var random = new Random(1);
+        var counts = new Dictionary<string, int>();
+        for (var n = 0; n < 144_000; n++)
+        {
+            var order = string.Concat(FireStones.Shuffle(random.Next));
+            counts[order] = counts.GetValueOrDefault(order) + 1;
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(counts, Has.Count.EqualTo(720), "every order dealt");
+            Assert.That(counts.Values, Has.All.InRange(120, 280));
+        });
+    }
+
+    [Test]
+    public void NumbersThatAreNotOneToSixEachOnce_AreNoShuffle()
+    {
+        var game = new FireStones(2, new Random(1).Next, () => [1, 1, 2, 3, 4, 5]);
+        game.Join(Ann, "Ann", Then);
+
+        Assert.That(() => game.Join(Bo, "Bo", Then), Throws.TypeOf<InvalidOperationException>());
     }
 
     /// <summary>A fire stone: every cat plays, only fire counts, the highest fire wins a point (none above 6) and every other cat loses one.</summary>
     [Test]
     public void LandingOnAnElementsStone_EveryCatPlays_AndOnlyThatElementCounts()
     {
-        var game = Seated(3, 1);
+        var game = Seated(3, 2);
 
-        game.Move(Ann, 1, Then);
+        Go(game, Ann, 2);
         var (phase, kind, element, fighting) = (game.Phase, game.Battle, game.BattleElement, game.Fighting.ToList());
         Play(game, (Ann, Element.Fire, 4), (Bo, Element.Water, 12), (Cy, Element.Fire, 7));
 
@@ -158,19 +310,19 @@ public sealed class FireStonesTests
             Assert.That(game.LastBattle!.Plays.Select(p => (p.Seat, p.Card.Value, p.Change)), Is.EqualTo(new[] { (0, 4, -1), (1, 12, -1), (2, 7, 1) }));
             Assert.That(game.LastBattle.Element, Is.EqualTo(Element.Fire));
             Assert.That(game.Cats.Select(c => c.Hand.Count), Has.All.EqualTo(5), "each draws a card for the one played");
-            Assert.That((game.Turn, game.Phase), Is.EqualTo((1, FirePhase.Move)));
+            Assert.That((game.Turn, game.Phase), Is.EqualTo((1, FirePhase.Stone)));
         });
     }
 
     [Test]
-    public void AnElementsBattle_WonByTwoEqualCards_GoesToBoth_AndOneNobodyHoldsTheElementFor_CostsNothing()
+    public void AnElementsBattle_WonByTwoEqualCards_GoesToBoth_AndACatHoldingNoneOfTheElementLoses()
     {
-        var game = Seated(3, 2, 4);
+        var game = Seated(3, 1, 4);
 
-        game.Move(Ann, 2, Then);
+        Go(game, Ann, 1);
         Play(game, (Ann, Element.Water, 9), (Bo, Element.Water, 9), (Cy, Element.Water, 3));
         var tied = game.Cats.Select(c => c.Energy).ToList();
-        game.Move(Bo, 9, Then);
+        Go(game, Bo, 9);
         Play(game, (Ann, Element.Fire, 9), (Bo, Element.Water, 9), (Cy, Element.Snow, 2));
 
         Assert.Multiple(() =>
@@ -181,16 +333,40 @@ public sealed class FireStonesTests
         });
     }
 
+    /// <summary>A cat holding no card of the element plays any card, and loses a point whatever it plays: even when nobody holds the element.</summary>
     [Test]
-    public void AnElementsBattle_NobodyPlaysTheElementIn_ChangesNoEnergy()
+    public void ACatHoldingNoCardOfTheElement_PlaysAnyCard_AndLosesAPointWhateverItPlays()
     {
-        var game = Seated(2, 3);
+        var nobody = Seated(2, 2);
+        var one = Seated(2, 2);
 
-        game.Move(Ann, 3, Then);
-        Play(game, (Ann, Element.Fire, 12), (Bo, Element.Water, 2));
+        Go(nobody, Ann, 2);
+        Play(nobody, (Ann, Element.Water, 12), (Bo, Element.Snow, 2));
+        Go(one, Ann, 2);
+        Play(one, (Ann, Element.Fire, 3), (Bo, Element.Water, 12));
 
-        Assert.That(game.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 6, 6 }));
-        Assert.That(game.LastBattle!.Plays.Select(p => p.Change), Has.All.EqualTo(0));
+        Assert.Multiple(() =>
+        {
+            Assert.That(nobody.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 5, 5 }));
+            Assert.That(nobody.LastBattle!.Plays.Select(p => p.Change), Has.All.EqualTo(-1));
+            Assert.That(one.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 6, 5 }), "Ann's fire 3 wins; Bo's water 12 counts nothing");
+        });
+    }
+
+    [Test]
+    public void ACatHoldingACardOfTheElement_MustPlayOneOfThem()
+    {
+        var game = Seated(2, 2);
+        Go(game, Ann, 2);
+        Give(game, Ann, Element.Water, 9);
+        var hand = (List<DuelCard>)game.Cat(Ann)!.Hand;
+        hand[4] = Card(Interlocked.Increment(ref _ids), Element.Fire, 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => game.Pick(Ann, hand[0].Id, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("You hold a fire card: play one of those."));
+            Assert.That(() => game.Pick(Ann, hand[4].Id, Then), Throws.Nothing);
+        });
     }
 
     [TestCase(Element.Fire, Element.Snow)]
@@ -201,7 +377,7 @@ public sealed class FireStonesTests
         // Ann from 0 lands on Bo at 5 (a fire stone: the cat there matters, not the stone).
         var game = Seated(3, 5);
 
-        game.Move(Ann, 5, Then);
+        Go(game, Ann, 5);
         var fighting = game.Fighting.ToList();
         Play(game, (Ann, loser, 12), (Bo, winner, 2));
 
@@ -213,38 +389,105 @@ public sealed class FireStonesTests
         });
     }
 
+    /// <summary>On a card-duel stone the cat chooses whom to duel from every cat still in, a cat standing there or not.</summary>
     [Test]
-    public void ADuelOfTheSameElement_GoesToTheHigherNumber_AndEqualCardsToNeither()
+    public void ADuelOfTheSameElement_GoesToTheHigherNumber_AndOnACardDuelStoneTheCatChoosesWhom()
     {
-        // Ann (0) lands on Bo (4); then Bo lands on Cy (8).
+        // Ann (0) lands on Bo (4, an all-elements stone: the cat there matters); then Bo lands on the card-duel stone 8, where Cy stands.
         var game = Seated(4, 4, 4);
 
-        game.Move(Ann, 4, Then);
+        Go(game, Ann, 4);
         Play(game, (Ann, Element.Snow, 10), (Bo, Element.Snow, 4));
         var higher = game.Cats.Select(c => c.Energy).ToList();
-        game.Move(Bo, 8, Then);
+        Go(game, Bo, 8);
+        var (phase, opponents) = (game.Phase, game.Opponents.ToList());
+        game.ChooseOpponent(Bo, 2, Then);
+        var fighting = game.Fighting.ToList();
         Play(game, (Bo, Element.Fire, 6), (Cy, Element.Fire, 6));
 
         Assert.Multiple(() =>
         {
             Assert.That(higher, Is.EqualTo(new[] { 6, 5, 6, 6 }));
-            Assert.That(game.LastBattle!.Plays.Select(p => p.Change), Has.All.EqualTo(0));
+            Assert.That(phase, Is.EqualTo(FirePhase.Opponent));
+            Assert.That(opponents, Is.EqualTo(new[] { 0, 2, 3 }), "Ann, Cy (standing there) and Di");
+            Assert.That(fighting, Is.EqualTo(new[] { 1, 2 }));
+            Assert.That(game.LastBattle!.Kind, Is.EqualTo(FireBattleKind.Duel));
+            Assert.That(game.LastBattle.Plays.Select(p => p.Change), Has.All.EqualTo(0));
             Assert.That(game.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 6, 5, 6, 6 }));
         });
     }
 
+    [Test]
+    public void ChoosingWhomToDuel_IsRefused_ForItself_ACatThatIsOut_OrOffTurn()
+    {
+        // Ann to 2 (fire, a battle of all three); Bo from 5 to the card-duel stone 8.
+        var game = Seated(3, 2, 3);
+        Go(game, Ann, 2);
+        Play(game, (Ann, Element.Fire, 5), (Bo, Element.Fire, 5), (Cy, Element.Fire, 5));
+        Go(game, Bo, 8);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(game.Opponents, Is.EqualTo(new[] { 0, 2 }));
+            Assert.That(() => game.ChooseOpponent(Bo, 1, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("Choose a cat still in the game."));
+            Assert.That(() => game.ChooseOpponent(Bo, 3, Then), Throws.TypeOf<DomainException>());
+            Assert.That(() => game.ChooseOpponent(Ann, 2, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("It's not your turn."));
+            Assert.That(() => game.ChooseElement(Bo, Element.Fire, Then), Throws.TypeOf<DomainException>());
+        });
+    }
+
+    [Test]
+    public void OnACardDuelStone_WithOnlyOneOtherCatIn_TheDuelIsWithIt()
+    {
+        // Ann to 2 and Bo to 9 (fire, each a battle nobody wins); Ann back 2 to the card-duel stone 0.
+        var game = Seated(2, 2, 1, 2);
+        Go(game, Ann, 2);
+        Play(game, (Ann, Element.Fire, 5), (Bo, Element.Fire, 5));
+        Go(game, Bo, 9);
+        Play(game, (Ann, Element.Fire, 5), (Bo, Element.Fire, 5));
+
+        Go(game, Ann, 0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((game.Phase, game.Battle), Is.EqualTo((FirePhase.Battle, (FireBattleKind?)FireBattleKind.Duel)));
+            Assert.That(game.Fighting, Is.EqualTo(new[] { 0, 1 }));
+        });
+    }
+
+    [TestCase(Element.Fire)]
+    [TestCase(Element.Water)]
+    [TestCase(Element.Snow)]
+    public void OnTheAllElementsStone_TheCatChoosesTheElement_AndEveryCatPlaysItsBattle(Element chosen)
+    {
+        var game = Seated(3, 4);
+        Go(game, Ann, 4);
+        var phase = game.Phase;
+
+        Assert.That(() => game.ChooseElement(Bo, chosen, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("It's not your turn."));
+        game.ChooseElement(Ann, chosen, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(phase, Is.EqualTo(FirePhase.Element));
+            Assert.That((game.Phase, game.Battle, game.BattleElement), Is.EqualTo((FirePhase.Battle, (FireBattleKind?)FireBattleKind.Element, (Element?)chosen)));
+            Assert.That(game.Fighting, Is.EqualTo(new[] { 0, 1, 2 }));
+            Assert.That(() => game.ChooseElement(Ann, chosen, Then), Throws.TypeOf<DomainException>());
+        });
+    }
+
     /// <summary>
-    /// Ann moves onto a water stone (nobody plays water); Bo lands on her; Cy moves away; Di lands where both stand and duels
-    /// the one with more energy, or the first seated of two equals.
+    /// Ann moves onto a fire stone (a battle all tie); Bo lands on her; Cy moves to a snow stone (nobody holds snow: each
+    /// loses a point); Di lands where both stand and duels the one with more energy, or the first seated of two equals.
     /// </summary>
     [TestCase(true, 1)]
     [TestCase(false, 0)]
     public void ACatLandingWhereTwoStand_DuelsTheStrongest_TheFirstSeatedOfEquals(bool annLoses, int duelled)
     {
-        var game = Seated(4, 2, 2, 4, 6);
-        game.Move(Ann, 2, Then);
+        var game = Seated(4, 2, 2, 2, 6);
+        Go(game, Ann, 2);
         Play(game, (Ann, Element.Fire, 3), (Bo, Element.Fire, 3), (Cy, Element.Fire, 3), (Di, Element.Fire, 3));
-        game.Move(Bo, 2, Then);
+        Go(game, Bo, 2);
         if (annLoses)
         {
             Play(game, (Ann, Element.Snow, 2), (Bo, Element.Fire, 2));
@@ -254,8 +497,9 @@ public sealed class FireStonesTests
             Play(game, (Ann, Element.Fire, 5), (Bo, Element.Fire, 5));
         }
 
-        game.Move(Cy, 4, Then);
-        game.Move(Di, 2, Then);
+        Go(game, Cy, 10);
+        Play(game, (Ann, Element.Water, 3), (Bo, Element.Water, 3), (Cy, Element.Water, 3), (Di, Element.Water, 3));
+        Go(game, Di, 2);
 
         Assert.That(game.Fighting, Is.EqualTo(new[] { 3, duelled }));
     }
@@ -264,21 +508,100 @@ public sealed class FireStonesTests
     public void OutOfTime_TheCatIsMovedOnForIt_AndACardPlayedForAnyCatInABattle_Loses()
     {
         var game = Seated(2, 1);
+        game.PickStone(Ann, 0, Then);
         var hurriedEarly = game.Hurry(Then + FireStones.MoveWithin);
 
         var moved = game.Hurry(Then + FireStones.MoveWithin + FireStones.Grace);
         var battle = game.Phase;
-        Give(game, Ann, Card(900, Element.Fire, 2));
-        game.Pick(Ann, 900, Then + TimeSpan.FromSeconds(20));
+        game.Pick(Ann, Give(game, Ann, Element.Water, 2), Then + TimeSpan.FromSeconds(20));
         game.Hurry(Then + FireStones.MoveWithin + FireStones.Grace + FireStones.PickWithin + FireStones.Grace);
 
         Assert.Multiple(() =>
         {
             Assert.That(hurriedEarly, Is.False, "the clock shows 0, but a move on its way still counts");
             Assert.That(moved, Is.True);
-            Assert.That(battle, Is.EqualTo(FirePhase.Battle), "moved on to stone 1, fire");
+            Assert.That(battle, Is.EqualTo(FirePhase.Battle), "moved on to stone 1, water");
             Assert.That(game.LastBattle!.Plays.Single(p => p.Seat == 1).Late, Is.True);
-            Assert.That(game.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 6, 5 }), "Bo's late card counts nothing, so Ann's fire 2 wins");
+            Assert.That(game.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 6, 5 }), "Bo's late card counts nothing, so Ann's water 2 wins");
+        });
+    }
+
+    /// <summary>Out of time before picking, a stone is picked for the cat at random, and it moves on round the ring by its number.</summary>
+    [Test]
+    public void OutOfTime_BeforePickingAStone_OneIsPickedAtRandom_AndTheCatMovesOn()
+    {
+        // Every random choice is 0 but the stone's, which is the fifth (number 5); every card is a fire 2.
+        var game = SeatedWith(2, n => n == FireStones.InnerStones ? 4 : 0, new[] { 1, 2, 3, 4, 5, 6 });
+
+        game.PickStoneInTime(Ann, 0, Then + FireStones.MoveWithin + FireStones.Grace);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(game.LastDraw, Is.EqualTo(new FireDraw(1, 0, 4, game.LastDraw!.Numbers)), "not the stone sent too late");
+            Assert.That(game.Cat(Ann)!.Stone, Is.EqualTo(5), "on 5, to a fire stone");
+            Assert.That((game.Phase, game.BattleElement), Is.EqualTo((FirePhase.Battle, (Element?)Element.Fire)));
+        });
+    }
+
+    [Test]
+    public void APickWithinItsGrace_StillPicksTheStoneSent()
+    {
+        var game = SeatedWith(2, new[] { 3, 1, 6, 2, 5, 4 });
+
+        game.PickStoneInTime(Ann, 1, Then + FireStones.MoveWithin + TimeSpan.FromSeconds(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((game.LastDraw!.Stone, game.Spin, game.Phase), Is.EqualTo((1, 1, FirePhase.Move)));
+            Assert.That(game.Cat(Ann)!.Stone, Is.Zero, "not moved yet: the cat chooses the way");
+        });
+    }
+
+    /// <summary>Choosing whom to duel, the cats to choose from are those still in: one leaving leaves the other; the last leaving ends the game.</summary>
+    [Test]
+    public void ACatLeavingWhileAnotherChoosesWhomToDuel_IsNoLongerOffered_AndTheLastLeavingEndsTheGame()
+    {
+        // Ann to 2 (fire, a battle of all three); Bo from 5 to the card-duel stone 8: Ann or Cy.
+        var game = Seated(3, 2, 3);
+        Go(game, Ann, 2);
+        Play(game, (Ann, Element.Fire, 5), (Bo, Element.Fire, 5), (Cy, Element.Fire, 5));
+        Go(game, Bo, 8);
+
+        game.Leave(Cy, Then);
+        var (phase, left) = (game.Phase, game.Opponents.ToList());
+        Assert.That(() => game.ChooseOpponent(Bo, 2, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("Choose a cat still in the game."));
+        game.Leave(Ann, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(phase, Is.EqualTo(FirePhase.Opponent));
+            Assert.That(left, Is.EqualTo(new[] { 0 }), "only Ann is left to duel");
+            Assert.That((game.State, game.Winner), Is.EqualTo((FireStonesState.Over, (Guid?)Bo)));
+            Assert.That(game.Opponents, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void OutOfTime_ChoosingAnElementOrACatToDuel_OneIsChosenAtRandom()
+    {
+        var element = Seated(2, 4);
+        Go(element, Ann, 4);
+        var dueller = Seated(3, 2, 3);
+        Go(dueller, Ann, 2);
+        Play(dueller, (Ann, Element.Fire, 5), (Bo, Element.Fire, 5), (Cy, Element.Fire, 5));
+        Go(dueller, Bo, 8);
+        var late = Then + FireStones.MoveWithin + FireStones.Grace;
+
+        element.ChooseElementInTime(Ann, Element.Snow, late);
+        dueller.ChooseOpponentInTime(Bo, 0, late);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((element.Phase, element.Battle), Is.EqualTo((FirePhase.Battle, (FireBattleKind?)FireBattleKind.Element)));
+            Assert.That(element.BattleElement, Is.Not.Null);
+            Assert.That((dueller.Phase, dueller.Battle), Is.EqualTo((FirePhase.Battle, (FireBattleKind?)FireBattleKind.Duel)));
+            Assert.That(dueller.Fighting[0], Is.EqualTo(1));
+            Assert.That(dueller.Fighting[1], Is.AnyOf(0, 2));
         });
     }
 
@@ -286,6 +609,7 @@ public sealed class FireStonesTests
     public void AMoveOrCardAfterTheTimeAndItsGrace_IsTooLate_AndTheTurnIsPlayedWithoutIt()
     {
         var game = Seated(2, 4);
+        game.PickStone(Ann, 0, Then);
 
         game.MoveInTime(Ann, 12, Then + FireStones.MoveWithin + FireStones.Grace);
 
@@ -296,6 +620,7 @@ public sealed class FireStonesTests
     public void AMoveWithinItsGrace_StillCounts()
     {
         var game = Seated(2, 4);
+        game.PickStone(Ann, 0, Then);
 
         game.MoveInTime(Ann, 12, Then + FireStones.MoveWithin + TimeSpan.FromSeconds(1));
 
@@ -306,7 +631,7 @@ public sealed class FireStonesTests
     public void ChoosingTwice_OrOutOfTheBattle_OrNotInIt_IsRefused()
     {
         var game = Seated(3, 5);
-        game.Move(Ann, 5, Then);
+        Go(game, Ann, 5);
         var card = game.Cat(Ann)!.Hand[0].Id;
         game.Pick(Ann, card, Then);
 
@@ -316,6 +641,7 @@ public sealed class FireStonesTests
             Assert.That(() => game.Pick(Cy, game.Cat(Cy)!.Hand[0].Id, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("You're not in this battle."));
             Assert.That(() => game.Pick(Bo, 99999, Then), Throws.TypeOf<DomainException>().With.Message.EqualTo("That card isn't in your hand."));
             Assert.That(() => game.Move(Bo, 6, Then), Throws.TypeOf<DomainException>());
+            Assert.That(() => game.PickStone(Bo, 0, Then), Throws.TypeOf<DomainException>());
         });
     }
 
@@ -323,19 +649,20 @@ public sealed class FireStonesTests
     [Test]
     public void ACatWithNoEnergyLeft_IsOut_AndTheLastCatInWins()
     {
-        // Both step on round the ring a stone a turn, eight apart: every battle is of a stone's element, and Ann wins each.
+        // Both step on round the ring a stone a turn, eight apart: every stone is a battle (choosing fire on all elements), and Ann wins each.
         var game = Seated(2);
         var late = Then + FireStones.CountsAfter;
         for (var turn = 0; turn < 40 && game.State == FireStonesState.Playing; turn++)
         {
-            game.Move(game.Cats[game.Turn].Id, game.Choices[0], late);
-            if (game.Phase == FirePhase.Battle && game.BattleElement is { } element)
+            GoWay(game, 0, late);
+            if (game.Phase == FirePhase.Element)
             {
-                var ann = Give(game, Ann, Card(Interlocked.Increment(ref _ids), element, 12));
-                var bo = Give(game, Bo, Card(Interlocked.Increment(ref _ids), element, 2));
-                game.Pick(Ann, ann, late);
-                game.Pick(Bo, bo, late);
+                game.ChooseElement(game.Cats[game.Turn].Id, Element.Fire, late);
             }
+
+            var element = game.BattleElement ?? Element.Fire;
+            game.Pick(Ann, Give(game, Ann, element, 12), late);
+            game.Pick(Bo, Give(game, Bo, element, 2), late);
         }
 
         Assert.Multiple(() =>
@@ -347,13 +674,14 @@ public sealed class FireStonesTests
             Assert.That(game.Winner, Is.EqualTo(Ann));
             Assert.That(game.Counts, Is.True);
             Assert.That(() => game.Move(Ann, 0, late), Throws.TypeOf<DomainException>());
+            Assert.That(() => game.PickStone(Ann, 0, late), Throws.TypeOf<DomainException>());
         });
     }
 
     [Test]
     public void AGameWonWithinAMinute_CountsForNobody()
     {
-        var game = Seated(2, 8);
+        var game = Seated(2);
 
         game.Leave(Bo, Then + TimeSpan.FromSeconds(59));
 
@@ -373,20 +701,20 @@ public sealed class FireStonesTests
         {
             for (var turn = 0; turn < FireStones.Rounds * 2; turn++)
             {
-                // A spin of 1, from stone 0 or 8 to 1 or 9 (fire) and back: a battle every other turn.
+                // A 1, from stone 0 or 8 (card duels) to 1 (water) or 9 (fire) and back: a battle every turn.
                 var mover = game.Cats[game.Turn];
-                game.Move(mover.Id, game.Choices[mover.Stone % 2 == 0 ? 0 : 1], Then);
-                if (game.Phase == FirePhase.Battle)
+                GoWay(game, mover.Stone % 2 == 0 ? 0 : 1, Then);
+
+                // Ann wins the last battle of the one game (a duel on the card-duel stone 8); every other battle is played with
+                // equal cards, which changes nothing (both win, and nobody has more than 6).
+                var element = game.BattleElement ?? Element.Water;
+                if (game == won && turn == (FireStones.Rounds * 2) - 1)
                 {
-                    // Ann wins the first battle of the one game; every other battle nobody plays fire, which changes nothing.
-                    if (game == won && turn == 0)
-                    {
-                        Play(game, (Ann, Element.Fire, 9), (Bo, Element.Fire, 2));
-                    }
-                    else
-                    {
-                        Play(game, (Ann, Element.Water, 5), (Bo, Element.Water, 5));
-                    }
+                    Play(game, (Ann, element, 9), (Bo, element, 2));
+                }
+                else
+                {
+                    Play(game, (Ann, element, 5), (Bo, element, 5));
                 }
             }
         }
@@ -421,7 +749,7 @@ public sealed class FireStonesTests
     public void LeavingADuel_CallsItOff_AndTheTurnPasses()
     {
         var game = Seated(3, 5);
-        game.Move(Ann, 5, Then);
+        Go(game, Ann, 5);
         game.Pick(Ann, game.Cat(Ann)!.Hand[0].Id, Then);
 
         game.Leave(Bo, Then);
@@ -432,7 +760,7 @@ public sealed class FireStonesTests
             Assert.That(game.Cat(Ann)!.Energy, Is.EqualTo(6));
             Assert.That(game.Cat(Ann)!.Hand, Has.Count.EqualTo(5), "Ann's card goes back in her hand");
             Assert.That(game.Cat(Ann)!.Picked, Is.Null);
-            Assert.That((game.Turn, game.Phase), Is.EqualTo((2, FirePhase.Move)), "Cy's turn: Bo is out");
+            Assert.That((game.Turn, game.Phase), Is.EqualTo((2, FirePhase.Stone)), "Cy's turn: Bo is out");
             Assert.That(game.State, Is.EqualTo(FireStonesState.Playing));
         });
     }
@@ -441,8 +769,8 @@ public sealed class FireStonesTests
     public void LeavingAnElementsBattle_PlaysItOutWithoutTheCat()
     {
         var game = Seated(3, 1);
-        game.Move(Ann, 1, Then);
-        Play(game, (Ann, Element.Fire, 3), (Bo, Element.Fire, 4));
+        Go(game, Ann, 1);
+        Play(game, (Ann, Element.Water, 3), (Bo, Element.Water, 4));
 
         game.Leave(Cy, Then);
 
@@ -461,13 +789,24 @@ public sealed class FireStonesTests
         var game = Seated(3, 4, 4);
 
         game.Leave(Ann, Then);
-        game.Move(Bo, 9, Then);
+        Go(game, Bo, 9);
         Play(game, (Bo, Element.Fire, 3), (Cy, Element.Fire, 2));
 
         Assert.That(game.Turn, Is.EqualTo(2), "Bo, then Cy, never Ann");
-        game.Move(Cy, 11, Then);
+        Go(game, Cy, 11);
         Play(game, (Bo, Element.Water, 2), (Cy, Element.Water, 2));
         Assert.That(game.Turn, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void LeavingWhileChoosingAnElement_PassesTheTurn()
+    {
+        var game = Seated(3, 4);
+        Go(game, Ann, 4);
+
+        game.Leave(Ann, Then);
+
+        Assert.That((game.Turn, game.Phase), Is.EqualTo((1, FirePhase.Stone)));
     }
 
     [Test]
@@ -515,10 +854,21 @@ public sealed class FireStonesTests
 
     private static void Step(FireStones game, Random random)
     {
-        if (game.Phase == FirePhase.Move)
+        var mover = game.Cats[game.Turn].Id;
+        switch (game.Phase)
         {
-            game.Move(game.Cats[game.Turn].Id, game.Choices[random.Next(2)], Then);
-            return;
+            case FirePhase.Stone:
+                game.PickStone(mover, random.Next(FireStones.InnerStones), Then);
+                return;
+            case FirePhase.Move:
+                game.Move(mover, game.Choices[random.Next(2)], Then);
+                return;
+            case FirePhase.Element:
+                game.ChooseElement(mover, (Element)random.Next(3), Then);
+                return;
+            case FirePhase.Opponent:
+                game.ChooseOpponent(mover, game.Opponents[random.Next(game.Opponents.Count)], Then);
+                return;
         }
 
         foreach (var seat in game.Fighting.ToList())
@@ -526,7 +876,11 @@ public sealed class FireStonesTests
             var cat = game.Cats[seat];
             if (game.State == FireStonesState.Playing && game.Phase == FirePhase.Battle && cat.Picked is null)
             {
-                game.Pick(cat.Id, cat.Hand[random.Next(cat.Hand.Count)].Id, Then);
+                // A card of the battle's element if the cat holds one, as it must.
+                var element = game.BattleElement;
+                var allowed = cat.Hand.Where(c => element is null || c.Element == element).ToList();
+                var from = allowed.Count > 0 ? allowed : [.. cat.Hand];
+                game.Pick(cat.Id, from[random.Next(from.Count)].Id, Then);
             }
         }
     }

@@ -727,7 +727,7 @@ public sealed class GameHubTests
     private const string FireTable = "tabby/town-square#fire0";
 
     private static FireAnswer Fire(Guid? wonBy = null) =>
-        new(new FireView(0, 3, "waiting", "", [], -1, 0, [], 0, 0, [], "", "", null, null, 0, 1, FireView.Ring), wonBy);
+        new(new FireView(0, 3, "waiting", "", [], -1, 0, [], 0, 0, [], "", "", null, null, 0, 1, FireView.Ring, null, []), wonBy);
 
     private IFireStonesGrain FireGrain()
     {
@@ -817,6 +817,56 @@ public sealed class GameHubTests
         await hub.EnterWorld("tabby");
 
         var refused = await Assert.ThrowsAsync<HubException>(() => hub.LookAtFire());
+
+        Assert.That(refused!.Message, Does.Contain("Fire Stones"));
+    }
+
+    [Test]
+    public async Task PickingAStone_ChoosingAnElement_OrACatToDuel_GoesToTheTable_AndTellsTheRoom()
+    {
+        TomIsANinja();
+        var table = FireGrain();
+        table.Sit(Tom.Id, "Tom", 3).Returns(Fire());
+        table.PickStone(Tom.Id, 4).Returns(Fire());
+        table.ChooseElement(Tom.Id, "snow").Returns(Fire());
+        table.ChooseOpponent(Tom.Id, 2).Returns(Fire());
+        var hub = Hub(FireInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtFire(0);
+
+        await hub.PickFireStone(4);
+        await hub.ChooseFireElement("snow");
+        await hub.ChooseFireOpponent(2);
+
+        await table.Received(1).PickStone(Tom.Id, 4);
+        await table.Received(1).ChooseElement(Tom.Id, "snow");
+        await table.Received(1).ChooseOpponent(Tom.Id, 2);
+        await _clients.OthersInGroup("tabby/town-square").Received(4).FireTableChanged(0);
+    }
+
+    [Test]
+    public async Task APickTheTableRefuses_IsSaidAsTheTableSaidIt()
+    {
+        TomIsANinja();
+        var table = FireGrain();
+        table.Sit(Tom.Id, "Tom", 3).Returns(Fire());
+        table.PickStone(Tom.Id, 6).ThrowsAsync(new GameRuleException("Pick one of the six stones."));
+        var hub = Hub(FireInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtFire(0);
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.PickFireStone(6));
+
+        Assert.That(refused!.Message, Is.EqualTo("Pick one of the six stones."));
+    }
+
+    [Test]
+    public async Task PickingAStone_WithoutSittingAtATable_IsRefused()
+    {
+        var hub = Hub(FireInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.PickFireStone(0));
 
         Assert.That(refused!.Message, Does.Contain("Fire Stones"));
     }

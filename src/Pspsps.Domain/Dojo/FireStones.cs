@@ -1,13 +1,17 @@
 namespace Pspsps.Domain.Dojo;
 
-/// <summary>What a stone of the ring is: a quiet stone, or one of the duel's three elements.</summary>
+/// <summary>What a stone of the ring is: one of the duel's three elements, all three, or a card duel.</summary>
 public enum FireStone
 {
-    /// <summary>Nothing happens on it, unless another cat stands there.</summary>
-    Quiet,
     Fire,
     Water,
     Snow,
+
+    /// <summary>All three elements: the cat that lands on it chooses which one's battle is played.</summary>
+    All,
+
+    /// <summary>A card duel: the cat that lands on it chooses a cat still in the game to duel.</summary>
+    Duel,
 }
 
 public enum FireStonesState
@@ -20,8 +24,17 @@ public enum FireStonesState
 
 public enum FirePhase
 {
-    /// <summary>The cat whose turn it is chooses which of the two stones its spin reaches to move to.</summary>
+    /// <summary>The cat whose turn it is picks one of the inner ring's six stones, face down.</summary>
+    Stone,
+
+    /// <summary>The cat whose turn it is chooses which of the two stones its number reaches to move to.</summary>
     Move,
+
+    /// <summary>The cat whose turn it is landed on the all-elements stone and chooses the element of the battle.</summary>
+    Element,
+
+    /// <summary>The cat whose turn it is landed on a card-duel stone and chooses which cat to duel.</summary>
+    Opponent,
 
     /// <summary>The cats in a battle each choose a card in secret.</summary>
     Battle,
@@ -76,18 +89,28 @@ public sealed class FireCat
 /// <summary>A card played in a battle: by whom (their seat), whether it was played for them out of time, and the energy it won or lost them.</summary>
 public sealed record FirePlay(int Seat, DuelCard Card, bool Late, int Change);
 
+/// <summary>
+/// A stone of the inner ring picked: the how-manyth pick of the game, by which seat, which of the six stones, and the
+/// numbers that were under all six (in the stones' order), turned up for every cat to see.
+/// </summary>
+public sealed record FireDraw(int Number, int Seat, int Stone, IReadOnlyList<int> Numbers);
+
 /// <summary>A finished battle: what started it, on which stone, the cards played and what each won or lost.</summary>
 public sealed record FireBattle(int Number, FireBattleKind Kind, Element? Element, int Stone, IReadOnlyList<FirePlay> Plays);
 
 /// <summary>
-/// Fire Stones, the fire dojo's game for two to four cats (no computer players): a ring of <see cref="StoneCount"/> stones,
-/// every fourth one quiet and the three between them fire, water and snow. Each cat starts on its own stone with
-/// <see cref="StartEnergy"/> energy and a hand of <see cref="HandSize"/> cards (an element and a number, as at the Dojo's
-/// duels, without powers). On its turn a cat is given a spin from 1 to 6 and moves that many stones either way round. Landing on
-/// another cat, the two duel: fire beats snow, snow beats water, water beats fire, the same element goes to the higher number.
-/// Landing on an element's stone, every cat still in plays a card in secret, only cards of that element count, and the highest
-/// wins. A battle's winner gains a point of energy (never above the start), every loser loses one, and a cat with none left is
-/// out. The last cat with energy wins; after <see cref="Rounds"/> turns each, the one with the most (a tie wins nobody).
+/// Fire Stones, the fire dojo's game for two to four cats (no computer players): an outer ring of <see cref="StoneCount"/>
+/// stones (<see cref="KindOf"/>: four each of fire, water and snow, two of all three elements and two card duels) round an
+/// inner ring of <see cref="InnerStones"/> stones. Each cat starts on its own stone with <see cref="StartEnergy"/> energy and a
+/// hand of <see cref="HandSize"/> cards (an element and a number, as at the Dojo's duels, without powers). Each turn the
+/// numbers 1 to 6 are shuffled face down over the inner stones; the cat whose turn it is picks one, all six are turned up, and
+/// it moves the number under its stone either way round the outer ring. Landing on another cat, or on a card-duel stone (where
+/// it chooses whom), the two duel: fire beats snow, snow beats water, water beats fire, the same element goes to the higher
+/// number. Landing on an element's stone (or the all-elements stone, choosing the element), every cat still in plays a card in
+/// secret, one of that element if it holds one, and the highest of the element wins; a cat holding none plays any card and
+/// loses a point whatever it plays. A battle's winner gains a point of energy (never above the start), every loser loses one,
+/// and a cat with none left is out. The last cat with energy wins; after <see cref="Rounds"/> turns each, the one with the
+/// most (a tie wins nobody).
 /// </summary>
 public sealed class FireStones
 {
@@ -96,6 +119,9 @@ public sealed class FireStones
     public const int HandSize = 5;
     public const int LowestSpin = 1;
     public const int HighestSpin = 6;
+
+    /// <summary>How many stones the inner ring has: one for each number from <see cref="LowestSpin"/> to <see cref="HighestSpin"/>.</summary>
+    public const int InnerStones = HighestSpin - LowestSpin + 1;
     public const int MinSeats = 2;
     public const int MaxSeats = 4;
 
@@ -106,7 +132,10 @@ public sealed class FireStones
     internal const int Lowest = 2;
     internal const int Highest = 12;
 
-    /// <summary>How long a turn waits for its move before the cat is moved forward for it.</summary>
+    /// <summary>
+    /// How long a turn waits for each of its choices (the inner stone, the way round, the element or the cat to duel) before
+    /// it is made for the cat: a stone and an element or cat at random, the way on round the ring.
+    /// </summary>
     public static TimeSpan MoveWithin { get; } = TimeSpan.FromSeconds(15);
 
     /// <summary>How long a battle waits for cards before one is played for each cat out of time (which loses).</summary>
@@ -118,17 +147,29 @@ public sealed class FireStones
     /// <summary>A game won sooner than this after it started counts for nobody: cats can't farm wins.</summary>
     public static TimeSpan CountsAfter { get; } = TimeSpan.FromSeconds(60);
 
+    // The outer ring, clockwise from the back (KindOf).
+    private static readonly FireStone[] Layout =
+    [
+        FireStone.Duel, FireStone.Water, FireStone.Fire, FireStone.Snow, FireStone.All, FireStone.Fire, FireStone.Water, FireStone.Snow,
+        FireStone.Duel, FireStone.Fire, FireStone.Snow, FireStone.Water, FireStone.All, FireStone.Fire, FireStone.Water, FireStone.Snow,
+    ];
+
     private readonly Func<int, int> _random;
-    private readonly Func<int> _spin;
+    private readonly Func<IReadOnlyList<int>> _shuffle;
     private readonly List<FireCat> _cats = [];
     private readonly List<int> _fighting = [];
     private int _cards;
     private int _battles;
+    private int _draws;
+    private int[] _inner = [];
 
     /// <param name="seats">How many cats the table seats: the game starts when all are taken.</param>
-    /// <param name="random">A number from 0 up to but not including its argument: the cards drawn, and those played for a cat out of time.</param>
-    /// <param name="spins">Each turn's spin, from <see cref="LowestSpin"/> to <see cref="HighestSpin"/>; by default drawn with <paramref name="random"/>.</param>
-    public FireStones(int seats, Func<int, int> random, Func<int>? spins = null)
+    /// <param name="random">A number from 0 up to but not including its argument: the cards drawn, the numbers shuffled, and the choices made for a cat out of time.</param>
+    /// <param name="shuffles">
+    /// Each turn's numbers under the inner stones, in the stones' order: <see cref="LowestSpin"/> to <see cref="HighestSpin"/>,
+    /// each once; by default shuffled with <paramref name="random"/> (<see cref="Shuffle"/>).
+    /// </param>
+    public FireStones(int seats, Func<int, int> random, Func<IReadOnlyList<int>>? shuffles = null)
     {
         if (seats is < MinSeats or > MaxSeats)
         {
@@ -137,7 +178,7 @@ public sealed class FireStones
 
         Seats = seats;
         _random = random;
-        _spin = spins ?? (() => LowestSpin + random(HighestSpin - LowestSpin + 1));
+        _shuffle = shuffles ?? (() => Shuffle(random));
     }
 
     public int Seats { get; }
@@ -152,8 +193,15 @@ public sealed class FireStones
     /// <summary>The seat whose turn it is.</summary>
     public int Turn { get; private set; }
 
-    /// <summary>How many stones the cat whose turn it is moves, either way round.</summary>
+    /// <summary>How many stones the cat whose turn it is moves, either way round: the number under the inner stone it picked, 0 before.</summary>
     public int Spin { get; private set; }
+
+    /// <summary>The last inner stone picked, and the numbers turned up with it, until the next is picked. The numbers of a turn not picked yet are never shown.</summary>
+    public FireDraw? LastDraw { get; private set; }
+
+    /// <summary>The seats the cat whose turn it is may choose to duel, on a card-duel stone: every other cat still in.</summary>
+    public IReadOnlyList<int> Opponents =>
+        State == FireStonesState.Playing && Phase == FirePhase.Opponent ? OthersIn() : [];
 
     /// <summary>The battle going: what started it, and the seats of the cats in it.</summary>
     public FireBattleKind? Battle { get; private set; }
@@ -187,13 +235,30 @@ public sealed class FireStones
 
     public int SeatOf(Guid id) => _cats.FindIndex(c => c.Id == id);
 
-    /// <summary>What the stone numbered <paramref name="stone"/> is: quiet, then fire, water and snow, round and round.</summary>
-    public static FireStone KindOf(int stone) => (FireStone)(((stone % StoneCount) + StoneCount) % StoneCount % 4);
+    /// <summary>
+    /// What the stone numbered <paramref name="stone"/> is, clockwise from the back (12 o'clock): card duel, water, fire, snow,
+    /// all elements (3 o'clock), fire, water, snow, card duel (6 o'clock), fire, snow, water, all elements (9 o'clock), fire,
+    /// water, snow.
+    /// </summary>
+    public static FireStone KindOf(int stone) => Layout[Round(stone)];
+
+    /// <summary>The numbers <see cref="LowestSpin"/> to <see cref="HighestSpin"/> in an order shuffled with <paramref name="random"/>, each order as likely (Fisher-Yates).</summary>
+    public static IReadOnlyList<int> Shuffle(Func<int, int> random)
+    {
+        var numbers = Enumerable.Range(LowestSpin, InnerStones).ToArray();
+        for (var last = numbers.Length - 1; last > 0; last--)
+        {
+            var other = random(last + 1);
+            (numbers[last], numbers[other]) = (numbers[other], numbers[last]);
+        }
+
+        return numbers;
+    }
 
     /// <summary>The stone the cat in <paramref name="seat"/> starts on: the seats spread evenly round the ring.</summary>
     public int StartOf(int seat) => seat * StoneCount / Seats;
 
-    /// <summary>The two stones the cat whose turn it is may move to: <see cref="Spin"/> stones on round the ring, and as many back.</summary>
+    /// <summary>The two stones the cat whose turn it is may move to, once it has picked its inner stone: <see cref="Spin"/> stones on round the ring, and as many back.</summary>
     public IReadOnlyList<int> Choices =>
         State == FireStonesState.Playing && Phase == FirePhase.Move
             ? [Round(_cats[Turn].Stone + Spin), Round(_cats[Turn].Stone - Spin)]
@@ -215,22 +280,38 @@ public sealed class FireStones
         }
     }
 
-    /// <summary>Moves the cat whose turn it is to <paramref name="stone"/>, one of the two its spin reaches (<see cref="Choices"/>), and plays out where it lands.</summary>
-    public void Move(Guid id, int stone, DateTimeOffset now)
+    /// <summary>
+    /// The cat whose turn it is picks inner stone <paramref name="stone"/> (0 to 5): all six numbers are turned up
+    /// (<see cref="LastDraw"/>), and the one under its stone is how far it moves.
+    /// </summary>
+    public void PickStone(Guid id, int stone, DateTimeOffset now)
     {
-        if (State != FireStonesState.Playing || Phase != FirePhase.Move)
+        MyTurn(id, FirePhase.Stone, "You've picked your stone this turn.");
+        if (stone is < 0 or >= InnerStones)
         {
-            throw new DomainException("It's no time to move.");
+            throw new DomainException("Pick one of the six stones.");
         }
 
-        if (SeatOf(id) != Turn)
+        Reveal(stone, now);
+    }
+
+    /// <summary>Picks as <see cref="PickStone"/> does, unless the turn's time and its grace ran out first: then a stone was picked for the cat, and it moved on.</summary>
+    public void PickStoneInTime(Guid id, int stone, DateTimeOffset now)
+    {
+        if (!Hurry(now))
         {
-            throw new DomainException("It's not your turn.");
+            PickStone(id, stone, now);
         }
+    }
+
+    /// <summary>Moves the cat whose turn it is to <paramref name="stone"/>, one of the two its number reaches (<see cref="Choices"/>), and plays out where it lands.</summary>
+    public void Move(Guid id, int stone, DateTimeOffset now)
+    {
+        MyTurn(id, FirePhase.Move, "It's no time to move.");
 
         if (!Choices.Contains(stone))
         {
-            throw new DomainException($"Your spin of {Spin} doesn't reach that stone.");
+            throw new DomainException($"Your {Spin} doesn't reach that stone.");
         }
 
         Land(stone, now);
@@ -245,7 +326,52 @@ public sealed class FireStones
         }
     }
 
-    /// <summary>Chooses the card with <paramref name="cardId"/> for the battle going; the last card in plays the battle out.</summary>
+    /// <summary>The cat whose turn it is, on the all-elements stone, chooses <paramref name="element"/>: every cat still in plays a battle of it.</summary>
+    public void ChooseElement(Guid id, Element element, DateTimeOffset now)
+    {
+        MyTurn(id, FirePhase.Element, "It's no time to choose an element.");
+        if (!Enum.IsDefined(element))
+        {
+            throw new DomainException("Choose fire, water or snow.");
+        }
+
+        Fight(FireBattleKind.Element, element, OthersIn(withMover: true), now);
+    }
+
+    /// <summary>Chooses as <see cref="ChooseElement"/> does, unless the time and its grace ran out first: then one was chosen for the cat.</summary>
+    public void ChooseElementInTime(Guid id, Element element, DateTimeOffset now)
+    {
+        if (!Hurry(now))
+        {
+            ChooseElement(id, element, now);
+        }
+    }
+
+    /// <summary>The cat whose turn it is, on a card-duel stone, chooses the cat in <paramref name="seat"/> (one of <see cref="Opponents"/>) to duel.</summary>
+    public void ChooseOpponent(Guid id, int seat, DateTimeOffset now)
+    {
+        MyTurn(id, FirePhase.Opponent, "It's no time to choose a cat to duel.");
+        if (!Opponents.Contains(seat))
+        {
+            throw new DomainException("Choose a cat still in the game.");
+        }
+
+        Fight(FireBattleKind.Duel, null, [Turn, seat], now);
+    }
+
+    /// <summary>Chooses as <see cref="ChooseOpponent"/> does, unless the time and its grace ran out first: then one was chosen for the cat.</summary>
+    public void ChooseOpponentInTime(Guid id, int seat, DateTimeOffset now)
+    {
+        if (!Hurry(now))
+        {
+            ChooseOpponent(id, seat, now);
+        }
+    }
+
+    /// <summary>
+    /// Chooses the card with <paramref name="cardId"/> for the battle going; the last card in plays the battle out. In an
+    /// element's battle a cat holding a card of the element plays one of them.
+    /// </summary>
     public void Pick(Guid id, int cardId, DateTimeOffset now)
     {
         if (State != FireStonesState.Playing || Phase != FirePhase.Battle)
@@ -265,7 +391,13 @@ public sealed class FireStones
             throw new DomainException("You've chosen your card for this battle.");
         }
 
-        cat.Picked = cat.Hand.FirstOrDefault(c => c.Id == cardId) ?? throw new DomainException("That card isn't in your hand.");
+        var card = cat.Hand.FirstOrDefault(c => c.Id == cardId) ?? throw new DomainException("That card isn't in your hand.");
+        if (Battle == FireBattleKind.Element && BattleElement is { } element && card.Element != element && Holds(cat, element))
+        {
+            throw new DomainException($"You hold a {element.ToString().ToLowerInvariant()} card: play one of those.");
+        }
+
+        cat.Picked = card;
         Version++;
         Resolve(now);
     }
@@ -280,7 +412,8 @@ public sealed class FireStones
     }
 
     /// <summary>
-    /// Once the time and its <see cref="Grace"/> are up: moves the cat whose turn it is forward round the ring, or plays any
+    /// Once the time and its <see cref="Grace"/> are up: makes the choice the cat whose turn it is has not made (an inner stone
+    /// at random and the way on round the ring, the way on, an element at random or a cat to duel at random), or plays any
     /// card for each cat in the battle that has not chosen, which loses. Whether it did.
     /// </summary>
     public bool Hurry(DateTimeOffset now)
@@ -290,9 +423,9 @@ public sealed class FireStones
             return false;
         }
 
-        if (Phase == FirePhase.Move)
+        if (Phase != FirePhase.Battle)
         {
-            Land(Choices[0], now);
+            HurryTurn(now);
             return true;
         }
 
@@ -342,7 +475,7 @@ public sealed class FireStones
             return;
         }
 
-        if (Phase == FirePhase.Move && seat == Turn)
+        if (Phase != FirePhase.Battle && seat == Turn)
         {
             NextTurn(now);
             return;
@@ -352,6 +485,68 @@ public sealed class FireStones
     }
 
     private static int Round(int stone) => ((stone % StoneCount) + StoneCount) % StoneCount;
+
+    private static bool Holds(FireCat cat, Element element) => cat.Hand.Any(c => c.Element == element);
+
+    // Refuses a choice that isn't the turn's: not playing, not this phase, or another cat's turn.
+    private void MyTurn(Guid id, FirePhase phase, string notNow)
+    {
+        if (State != FireStonesState.Playing)
+        {
+            throw new DomainException(notNow);
+        }
+
+        if (Phase == FirePhase.Battle)
+        {
+            throw new DomainException("There's a battle to play first.");
+        }
+
+        if (SeatOf(id) != Turn)
+        {
+            throw new DomainException("It's not your turn.");
+        }
+
+        if (Phase == phase)
+        {
+            return;
+        }
+
+        throw new DomainException(Phase == FirePhase.Stone ? "Pick one of the six stones first." : notNow);
+    }
+
+    // The seats of the other cats still in (with the cat whose turn it is, for a battle of every cat), in seat order.
+    private List<int> OthersIn(bool withMover = false) =>
+        [.. Enumerable.Range(0, _cats.Count).Where(seat => !_cats[seat].Out && (withMover || seat != Turn))];
+
+    private void HurryTurn(DateTimeOffset now)
+    {
+        switch (Phase)
+        {
+            case FirePhase.Stone:
+                Reveal(_random(InnerStones), now);
+                Land(Choices[0], now);
+                break;
+            case FirePhase.Move:
+                Land(Choices[0], now);
+                break;
+            case FirePhase.Element:
+                Fight(FireBattleKind.Element, (Element)_random(3), OthersIn(withMover: true), now);
+                break;
+            default:
+                Fight(FireBattleKind.Duel, null, [Turn, Opponents[_random(Opponents.Count)]], now);
+                break;
+        }
+    }
+
+    // The cat whose turn it is picked inner stone <stone>: every number is turned up, and it has the turn's time again to choose its way.
+    private void Reveal(int stone, DateTimeOffset now)
+    {
+        Spin = _inner[stone];
+        LastDraw = new FireDraw(++_draws, Turn, stone, _inner);
+        Phase = FirePhase.Move;
+        Deadline = now + MoveWithin;
+        Version++;
+    }
 
     private void Start(DateTimeOffset now)
     {
@@ -371,22 +566,44 @@ public sealed class FireStones
 
     private void BeginTurn(DateTimeOffset now)
     {
-        Phase = FirePhase.Move;
+        Phase = FirePhase.Stone;
         Battle = null;
         BattleElement = null;
         _fighting.Clear();
-        Spin = Math.Clamp(_spin(), LowestSpin, HighestSpin);
+        Spin = 0;
+        var numbers = _shuffle().ToArray();
+        if (!numbers.Order().SequenceEqual(Enumerable.Range(LowestSpin, InnerStones)))
+        {
+            throw new InvalidOperationException("The inner stones hide the numbers 1 to 6, each once.");
+        }
+
+        _inner = numbers;
         Deadline = now + MoveWithin;
         Version++;
     }
 
-    // The cat whose turn it is lands on <stone>: a duel with a cat there (the one with the most energy, the first seated of
-    // equals), else a battle of the stone's element for every cat still in, else nothing and the turn passes.
+    // The cat whose turn it is lands on <stone>. A card-duel stone: it chooses a cat still in to duel (the only one, chosen
+    // for it), whoever stands there. Else a duel with a cat there (the one with the most energy, the first seated of equals),
+    // else on the all-elements stone it chooses the element, else a battle of the stone's element for every cat still in.
     private void Land(int stone, DateTimeOffset now)
     {
         var mover = _cats[Turn];
         mover.Stone = stone;
         Version++;
+        var kind = KindOf(stone);
+        if (kind == FireStone.Duel)
+        {
+            var others = OthersIn();
+            if (others.Count == 1)
+            {
+                Fight(FireBattleKind.Duel, null, [Turn, others[0]], now);
+                return;
+            }
+
+            Choose(FirePhase.Opponent, now);
+            return;
+        }
+
         var met = _cats
             .Select((cat, seat) => (cat, seat))
             .Where(c => c.seat != Turn && !c.cat.Out && c.cat.Stone == stone)
@@ -400,20 +617,26 @@ public sealed class FireStones
             return;
         }
 
-        var kind = KindOf(stone);
-        if (kind != FireStone.Quiet)
+        if (kind == FireStone.All)
         {
-            var element = kind switch
-            {
-                FireStone.Fire => Element.Fire,
-                FireStone.Water => Element.Water,
-                _ => Element.Snow,
-            };
-            Fight(FireBattleKind.Element, element, [.. Enumerable.Range(0, _cats.Count).Where(seat => !_cats[seat].Out)], now);
+            Choose(FirePhase.Element, now);
             return;
         }
 
-        NextTurn(now);
+        var element = kind switch
+        {
+            FireStone.Fire => Element.Fire,
+            FireStone.Water => Element.Water,
+            _ => Element.Snow,
+        };
+        Fight(FireBattleKind.Element, element, OthersIn(withMover: true), now);
+    }
+
+    private void Choose(FirePhase phase, DateTimeOffset now)
+    {
+        Phase = phase;
+        Deadline = now + MoveWithin;
+        Version++;
     }
 
     private void Fight(FireBattleKind kind, Element? element, IReadOnlyList<int> seats, DateTimeOffset now)
@@ -450,7 +673,8 @@ public sealed class FireStones
         foreach (var seat in _fighting)
         {
             var cat = _cats[seat];
-            var change = ChangeFor(seat, winners);
+            // A cat holding no card of the element's battle loses a point whatever it played.
+            var change = Battle == FireBattleKind.Element && BattleElement is { } element && !Holds(cat, element) ? -1 : ChangeFor(seat, winners);
             cat.Energy = Math.Clamp(cat.Energy + change, 0, StartEnergy);
             plays.Add(new FirePlay(seat, cat.Picked!, cat.Late, change));
             cat.Cards.Remove(cat.Picked!);
@@ -467,7 +691,7 @@ public sealed class FireStones
         NextTurn(now);
     }
 
-    // A battle with nobody winning (equal cards, nobody holding the element) costs nobody anything.
+    // A battle with nobody winning (equal cards, nobody playing the element in time) costs nobody anything (but a cat holding none of it).
     private static int ChangeFor(int seat, List<int> winners)
     {
         if (winners.Count == 0)

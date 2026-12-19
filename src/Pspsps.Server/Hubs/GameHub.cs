@@ -876,6 +876,27 @@ public sealed partial class GameHub(
         return await AtFireTable(TheFire(), g => g.Move(PlayerId, stone), changes: true);
     }
 
+    /// <summary>Picks stone <paramref name="stone"/> (0 to 5) of the inner ring on this player's turn: every number is turned up.</summary>
+    public async Task<FireScreen> PickFireStone(int stone)
+    {
+        await EnsureCurrentTab();
+        return await AtFireTable(TheFire(), g => g.PickStone(PlayerId, stone), changes: true);
+    }
+
+    /// <summary>Chooses the element of the battle ("fire", "water" or "snow") on the all-elements stone, on this player's turn.</summary>
+    public async Task<FireScreen> ChooseFireElement(string element)
+    {
+        await EnsureCurrentTab();
+        return await AtFireTable(TheFire(), g => g.ChooseElement(PlayerId, element), changes: true);
+    }
+
+    /// <summary>Chooses the cat in <paramref name="seat"/> to duel on a card-duel stone, on this player's turn.</summary>
+    public async Task<FireScreen> ChooseFireOpponent(int seat)
+    {
+        await EnsureCurrentTab();
+        return await AtFireTable(TheFire(), g => g.ChooseOpponent(PlayerId, seat), changes: true);
+    }
+
     /// <summary>Chooses a card for the battle going.</summary>
     public async Task<FireScreen> PlayFireCard(int cardId)
     {

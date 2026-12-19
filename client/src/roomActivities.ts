@@ -22,14 +22,19 @@ const actions: Record<string, string> = {
   "fire-stones-table-2": "Play Fire Stones for two",
   "fire-stones-table-3": "Play Fire Stones for three",
   "fire-stones-table-4": "Play Fire Stones for four",
+  "fire-stones-board-2": "Play Fire Stones for two",
+  "fire-stones-board-3": "Play Fire Stones for three",
+  "fire-stones-board-4": "Play Fire Stones for four",
   "cascade-table-2": "Race Cascade Run for two",
   "cascade-table-3": "Race Cascade Run for three",
   "cascade-table-4": "Race Cascade Run for four",
   "summit-table": "Play Summit Siege",
 };
 
-/** The kinds of the fire dojo's tables of Fire Stones, for two, three and four cats (RoomDefinition.FireTableSeats). */
-const fireTables = new Set(["fire-stones-table-2", "fire-stones-table-3", "fire-stones-table-4"]);
+/** The kinds of the fire dojo's tables of Fire Stones, for two, three and four cats, and the older tables (RoomDefinition.FireTableSeats). */
+const fireTables = new Set([
+  "fire-stones-board-2", "fire-stones-board-3", "fire-stones-board-4", "fire-stones-table-2", "fire-stones-table-3", "fire-stones-table-4",
+]);
 
 /**
  * Which of the room's tables of Fire Stones <prop> is, as the server numbers them (RoomDefinition.FireTables): its place

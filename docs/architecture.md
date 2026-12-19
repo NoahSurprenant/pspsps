@@ -188,15 +188,20 @@ Wins are saved on the player and earn the belts from white to brown (`Belt`); th
 beating him makes a ninja, which is the black belt. No coins.
 
 Fire Stones is at the Ember Hall's three tables, for two, three and four cats ("Play Fire Stones for two"), and only
-ninjas sit at them (the hub asks, as the doors do): a ring of sixteen stones, every fourth quiet and the three between fire,
-water and snow. Each cat starts on its own stone with 6 energy and five cards (an element and a number, the duel's without
-powers); on its turn it is given a spin of 1 to 6 and moves that many stones on round the ring or back. Landing on another
-cat, the two duel by the duel's rules; landing on an element's stone, every cat still in plays a card, only that element
-counts, and the highest wins. A battle's winner gains a point of energy (never above 6) and every loser loses one; a cat with
+ninjas sit at them (the hub asks, as the doors do): an outer ring of sixteen stones (clockwise from the back: card duel,
+water, fire, snow, all elements, fire, water, snow, card duel, fire, snow, water, all elements, fire, water, snow) round an
+inner ring of six. Each cat starts on its own stone with 6 energy and five cards (an element and a number, the duel's without
+powers). On its turn the numbers 1 to 6 lie shuffled face down under the six inner stones (the server's, sent to nobody);
+the cat picks one, all six are turned up for every cat, and it moves its stone's number on round the ring or back. Landing on
+another cat, the two duel by the duel's rules; on a card-duel stone it chooses which cat still in to duel (the only one, if
+one); on an element's stone every cat still in plays a card, one of that element if it holds one, and the highest of that
+element wins, while a cat holding none plays any card and loses a point whatever it plays; on an all-elements stone the cat
+first chooses the element. A battle's winner gains a point of energy (never above 6) and every loser loses one; a cat with
 none is out, and the last one in wins, or after eight turns each the one with the most (a tie wins nobody). The rules and
 hands are the server's (`FireStones`, held per table by `IFireStonesGrain`; each cat is told only its own cards, and the
-room's other cats to look again, `FireTableChanged`). A move or card out of time (15 and 20 s, and the duel's grace) is
-made for the cat: the move on round the ring, any card, which loses; a cat that leaves a game is out of it. A game won in
+room's other cats to look again, `FireTableChanged`). A choice or card out of time (15 s each choice of the turn, 20 s a
+card, and the duel's grace) is made for the cat: an inner stone, an element or a cat to duel at random, the move on round the
+ring, any card, which loses; a cat that leaves a game is out of it. A game won in
 under a minute counts for nobody; wins are kept on the player apart from the duels' (`FireWins`), and nothing pays coins.
 
 Cascade Run is at the Cascade Hall's three tables, for two, three and four cats ("Race Cascade Run for two"), only ninjas
@@ -465,6 +470,10 @@ Orleans can't check that a new version really is compatible; these rules make it
 - **A method stays for a release after it's replaced.** Mark it `[Obsolete]` in the version that replaces it, keep it
   working (old pods still call it), and remove it in a later version, once no pod on the old code can be running.
 - **A method's meaning doesn't change** under the same signature, except to fix a bug: a new behaviour is a new method.
+  One exception so far: Fire Stones' rules changed under `IFireStonesGrain` version 2 (a stone is picked before
+  `Move`, `Play` refuses a card of another element to a cat holding the battle's), because its games are in memory
+  only and nothing of a game is kept: a tab on the old code during the update is moved for and refused cards until it
+  reloads, and a game going may end with the pod it was on.
 - **A `[GenerateSerializer]` type changes only by adding members**, each with a new `[Id]`. An Id is never reused, even
   after its member is removed. A pod on the old code sending the type leaves a new member at its default (null, 0,
   false), not the C# default parameter value: the code reading it must treat that as "not sent". A member's type never

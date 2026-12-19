@@ -1,5 +1,5 @@
-// One cat at a table of Fire Stones: the game as the server shows it, the reveal after each battle, the move and card it
-// may make, and what is written and heard. The rules and the hands are the server's (FireStones.cs). Without a screen:
+// One cat at a table of Fire Stones: the game as the server shows it, the six inner stones turned up after each pick, the
+// reveal after each battle, the stone, move, element, cat and card it may choose, and what is written and heard. The rules and the hands are the server's (FireStones.cs). Without a screen:
 // fireDialog.ts shows it.
 import type { Cue } from "./cartRunCues";
 import type { CardView, FireBattleView, FireCatView, FireScreen, FireView } from "./types";
@@ -8,6 +8,9 @@ export interface FireCalls {
   sit(): Promise<FireScreen>;
   look(): Promise<FireScreen>;
   move(stone: number): Promise<FireScreen>;
+  pickStone(stone: number): Promise<FireScreen>;
+  chooseElement(element: CardView["element"]): Promise<FireScreen>;
+  chooseOpponent(seat: number): Promise<FireScreen>;
   play(cardId: number): Promise<FireScreen>;
   leave(): Promise<void>;
 }
@@ -15,19 +18,34 @@ export interface FireCalls {
 /** How long a battle's cards are shown before play goes on. */
 export const revealFor = 3;
 
+/** How many stones the inner ring has, one for each number from 1 to 6 (FireStones.InnerStones). */
+export const innerStones = 6;
+
+/** How long the six numbers stay turned up after a pick at least (they stay up while its cat moves and battles). */
+export const flipFor = 2.5;
+
+/** How long the inner stones take to turn over. */
+export const flipTime = 0.45;
+
+/** The elements, in the order they are offered on the all-elements stone. */
+export const elements: readonly CardView["element"][] = ["fire", "water", "snow"];
+
 /** The energy a cat starts with, and the most it can have (FireStones.StartEnergy). */
 export const fullEnergy = 6;
 
 /** How the game goes, as the player is told before one (FireStones.cs). */
 export const fireRules: readonly string[] = [
-  "On your turn you spin, then move that many stones on round the ring, or back.",
-  "Land on another cat and you two duel: fire beats snow, snow beats water, water beats fire; the same element goes to the higher number.",
-  "Land on a fire, water or snow stone and every cat plays a card: only that element counts, and the highest wins.",
+  "On your turn, pick one of the six stones in the middle: the numbers 1 to 6 are hidden under them, shuffled each turn. All six turn over, and you move your stone's number on round the ring, or back.",
+  "Land on another cat and you two duel: fire beats snow, snow beats water, water beats fire; the same element goes to the higher number. On a card-duel stone, choose any cat still in to duel.",
+  "Land on a fire, water or snow stone, or on the all-elements stone and choose one, and every cat plays a card of that element: the highest wins. A cat with none of it plays any card and loses a point.",
   "A battle's winner gains a point of energy and every loser loses one. The last cat with energy wins.",
 ];
 
-/** Said as the clock runs low: what happens to a cat out of time. */
+/** Said as the clock runs low in a battle: what happens to a cat out of time. */
 export const lateRule = "Out of time, a card is played for you, and it loses.";
+
+/** Said as the clock runs low on the player's turn. */
+export const turnLateRule = "Out of time, it is chosen for you.";
 
 /** From how many seconds left the clock's warning is said. */
 const warnFrom = 5;
@@ -40,20 +58,36 @@ export const elementNames: Readonly<Record<CardView["element"], string>> = { fir
 /** Each element's sign, on cards and stones. */
 export const elementMarks: Readonly<Record<CardView["element"], string>> = { fire: "🔥", water: "💧", snow: "❄️" };
 
-/** What a stone of the ring is, by its letter (FireView.Stones). */
-export type StoneKind = "q" | "f" | "w" | "s";
+/** What a stone of the outer ring is, by its letter (FireView.Stones): fire, water, snow, all elements, card duel. */
+export type StoneKind = "f" | "w" | "s" | "a" | "d";
 
-const stoneElements: Readonly<Record<StoneKind, CardView["element"] | undefined>> = { q: undefined, f: "fire", w: "water", s: "snow" };
+const stoneElements: Readonly<Record<StoneKind, CardView["element"] | undefined>> = { f: "fire", w: "water", s: "snow", a: undefined, d: undefined };
 
-/** The element of stone <stone> of <ring>, if it has one (a quiet stone has none). */
-export function stoneElement(ring: string, stone: number): CardView["element"] | undefined {
-  return stoneElements[(ring[stone] ?? "q") as StoneKind];
+/** The kind of stone <stone> of <ring>, a card duel for a letter it doesn't know. */
+export function kindAt(ring: string, stone: number): StoneKind {
+  const letter = ring[stone] ?? "d";
+  return letter in stoneElements ? (letter as StoneKind) : "d";
 }
 
-/** A stone as a button names it: its element, or quiet. */
+/** The element of stone <stone> of <ring>, if it has one (the all-elements and card-duel stones have none of their own). */
+export function stoneElement(ring: string, stone: number): CardView["element"] | undefined {
+  return stoneElements[kindAt(ring, stone)];
+}
+
+/** A stone as a button names it. */
 export function stoneName(ring: string, stone: number): string {
-  const element = stoneElement(ring, stone);
-  return element ? `the ${element} stone` : "a quiet stone";
+  const kind = kindAt(ring, stone);
+  if (kind === "a") return "the all-elements stone";
+  if (kind === "d") return "a card-duel stone";
+  return `the ${stoneElements[kind] ?? ""} stone`;
+}
+
+/** One of the six inner stones as the player sees it: face down, or turned up with its number (and whether it is the one picked). */
+export interface InnerStone {
+  index: number;
+  number: number | undefined;
+  picked: boolean;
+  label: string;
 }
 
 export function cardName(card: CardView): string {
@@ -76,6 +110,10 @@ export class FireSession {
   elapsed = 0;
   /** The latest battle shown, and when it was first seen, for its reveal. */
   revealed: { number: number; at: number } | undefined;
+  /** The latest pick of an inner stone, and when it was first seen, for the stones turning over (never for one seen on sitting down). */
+  flipped: { number: number; at: number } | undefined;
+  /** The inner stone the arrow keys point at while the player picks (Enter picks it). */
+  aim = 0;
 
   private seenAt = 0;
   private busy = false;
@@ -105,6 +143,69 @@ export class FireSession {
   get myTurn(): boolean {
     const view = this.view;
     return this.playing && view?.phase === "move" && view.turn === this.seat && !this.revealing;
+  }
+
+  /** Whether it is the player's turn to pick an inner stone. */
+  get picking(): boolean {
+    return this.myChoice("stone");
+  }
+
+  /** Whether the player landed on the all-elements stone and chooses the element. */
+  get choosingElement(): boolean {
+    return this.myChoice("element");
+  }
+
+  /** Whether the player landed on a card-duel stone and chooses whom to duel. */
+  get choosingOpponent(): boolean {
+    return this.myChoice("opponent");
+  }
+
+  /** Whether the six numbers show: from a pick while its turn goes on, and for a moment after one however fast the turn went. */
+  get faceUp(): boolean {
+    const view = this.view;
+    if (!view?.drawn || !this.playing) return false;
+    return view.phase !== "stone" || this.justFlipped;
+  }
+
+  /** Whether a pick was made a moment ago, as it happened: its numbers are shown wherever the turn went on to. */
+  get justFlipped(): boolean {
+    const drawn = this.view?.drawn;
+    return drawn !== null && drawn !== undefined && this.flipped?.number === drawn.number && this.elapsed - this.flipped.at < flipFor;
+  }
+
+  /** How far the inner stones have turned over, from 0 (face down) to 1 (turned up). */
+  get flip(): number {
+    if (!this.faceUp) return 0;
+    const flipped = this.flipped;
+    if (!flipped || flipped.number !== this.view?.drawn?.number) return 1;
+    return Math.min(1, Math.max(0, (this.elapsed - flipped.at) / flipTime));
+  }
+
+  /** The six inner stones, face down or turned up. */
+  get inner(): InnerStone[] {
+    const drawn = this.faceUp ? this.view?.drawn : undefined;
+    return Array.from({ length: innerStones }, (_, index) => {
+      const number = drawn?.numbers[index];
+      const picked = drawn?.stone === index;
+      const stone = `Stone ${index + 1} of ${innerStones}`;
+      const shown = picked ? `${number}, picked` : String(number);
+      const label = number === undefined ? `${stone}, face down` : `${stone}: ${shown}`;
+      return { index, number, picked, label };
+    });
+  }
+
+  /** The cats the player may duel from a card-duel stone, by seat and name. */
+  get opponentChoices(): { seat: number; name: string }[] {
+    const view = this.view;
+    if (!view || !this.choosingOpponent) return [];
+    return view.opponents.map((seat) => ({ seat, name: view.cats[seat]?.name ?? "A cat" }));
+  }
+
+  /** Whether the player is in an element's battle holding no card of it: any card may be played, and it loses a point. */
+  get lacking(): boolean {
+    const view = this.view;
+    if (view?.battle !== "element" || !this.me?.fighting) return false;
+    return !view.hand.some((card) => card.element === view.battleElement);
   }
 
   /** Whether this player is in the battle going and still has a card to choose. */
@@ -140,9 +241,12 @@ export class FireSession {
     return !this.revealing && (state === "over" || (state === "waiting" && this.seat < 0));
   }
 
-  /** The cards the player may choose from now: their hand while they have a card to choose, else none. */
+  /** The cards the player may choose from now: their hand while they have a card to choose (of the battle's element, if they hold one), else none. */
   get playable(): CardView[] {
-    return this.choosing && !this.busy ? this.view?.hand ?? [] : [];
+    const view = this.view;
+    if (!view || !this.choosing || this.busy) return [];
+    if (view.battle !== "element" || this.lacking) return view.hand;
+    return view.hand.filter((card) => card.element === view.battleElement);
   }
 
   sit(): Promise<void> {
@@ -156,9 +260,26 @@ export class FireSession {
     return move && !this.busy ? this.ask(() => this.calls.move(move.stone)) : Promise.resolve();
   }
 
+  /** Picks inner stone <index> (0 to 5) on the player's turn. */
+  pickStone(index: number): Promise<void> {
+    if (!this.picking || this.busy || index < 0 || index >= innerStones) return Promise.resolve();
+    return this.ask(() => this.calls.pickStone(index));
+  }
+
+  chooseElement(element: CardView["element"]): Promise<void> {
+    return this.choosingElement && !this.busy ? this.ask(() => this.calls.chooseElement(element)) : Promise.resolve();
+  }
+
+  /** Duels the <index>th of {@link opponentChoices}. */
+  chooseOpponent(index: number): Promise<void> {
+    const choice = this.opponentChoices[index];
+    return choice && !this.busy ? this.ask(() => this.calls.chooseOpponent(choice.seat)) : Promise.resolve();
+  }
+
+  /** Plays the card of the hand numbered <index> (as the hand is shown), if it may be played now. */
   play(index: number): Promise<void> {
-    const card = this.playable[index];
-    return card ? this.ask(() => this.calls.play(card.id)) : Promise.resolve();
+    const card = this.view?.hand[index];
+    return card && this.playable.includes(card) ? this.ask(() => this.calls.play(card.id)) : Promise.resolve();
   }
 
   /** Another cat did something at the table: look again. */
@@ -203,19 +324,37 @@ export class FireSession {
     if (view.state === "over") return overWords(view, this.seat);
     const watching = this.seat < 0 ? "Watching. " : "";
     const out = this.me?.out ? "You're out of energy: watch the rest, or leave. " : "";
-    const going = view.phase === "move" ? this.moveWords(view) : this.battleGoing(view);
+    const going = view.phase === "battle" ? this.battleGoing(view) : this.turnWords(view);
     return `${watching}${out}${going}${this.lateWarning}`;
+  }
+
+  private myChoice(phase: FireView["phase"]): boolean {
+    const view = this.view;
+    return this.playing && view?.phase === phase && view.turn === this.seat && !this.revealing;
   }
 
   /** The warning of what being out of time does, as the player's clock runs low. */
   private get lateWarning(): string {
-    if (!this.myTurn && !this.choosing) return "";
-    return this.secondsLeft > 0 && this.secondsLeft <= warnFrom ? ` ${lateRule}` : "";
+    const mine = this.myTurn || this.picking || this.choosingElement || this.choosingOpponent;
+    if (!mine && !this.choosing) return "";
+    if (this.secondsLeft <= 0 || this.secondsLeft > warnFrom) return "";
+    return ` ${mine ? turnLateRule : lateRule}`;
   }
 
-  private moveWords(view: FireView): string {
-    if (this.myTurn) return `Your spin: ${view.spin}. Move ${view.spin} on round the ring, or back.`;
-    return `${view.cats[view.turn]?.name ?? "A cat"} spins ${view.spin}.`;
+  // What the cat whose turn it is is choosing, as the player is told it.
+  private turnWords(view: FireView): string {
+    const mine = view.turn === this.seat && !this.revealing;
+    const name = view.cats[view.turn]?.name ?? "A cat";
+    switch (view.phase) {
+      case "stone":
+        return mine ? "Your turn: pick one of the six stones in the middle." : `${name} picks a stone.`;
+      case "element":
+        return mine ? "The all-elements stone! Choose fire, water or snow." : `${name} chooses the element.`;
+      case "opponent":
+        return mine ? "A card-duel stone! Choose a cat to duel." : `${name} chooses a cat to duel.`;
+      default:
+        return mine ? `You picked a ${view.spin}. Move ${view.spin} on round the ring, or back.` : `${name} picked a ${view.spin}.`;
+    }
   }
 
   private battleGoing(view: FireView): string {
@@ -226,6 +365,7 @@ export class FireSession {
         const other = fighting.find((cat) => cat.playerId !== this.me?.playerId)?.name ?? "a cat";
         return `A duel with ${other}! Choose a card.`;
       }
+      if (this.lacking) return `A ${element} battle! You hold no ${element} card: play any, and lose a point.`;
       return `A ${element} battle! Only ${element} cards count. Choose a card.`;
     }
     if (this.me?.fighting) return "Waiting for the other cards.";
@@ -240,6 +380,7 @@ export class FireSession {
     const view = screen.view;
     this.seenAt = this.elapsed;
     if (before?.turn !== view.turn || before.phase !== view.phase) this.askedAt = undefined;
+    this.seeDrawn(before, view);
     const last = view.last;
     if (last && last.number !== before?.last?.number && before !== undefined && before.state !== "none") {
       this.revealed = { number: last.number, at: this.elapsed };
@@ -248,6 +389,15 @@ export class FireSession {
     }
     if (view.state === "over" && before?.state === "playing") this.cues.push(view.winnerId === this.me?.playerId ? "coins" : "crash");
     if (view.state === "playing" && before?.state !== "playing") this.cues.push("bend");
+  }
+
+  // A new pick of an inner stone: seen on sitting down, it is shown turned up already; seen as it happens, the stones turn over.
+  private seeDrawn(before: FireView | undefined, view: FireView): void {
+    const drawn = view.drawn;
+    if (!drawn || drawn.number === before?.drawn?.number) return;
+    const seenBefore = before === undefined || before.state === "none";
+    this.flipped = { number: drawn.number, at: seenBefore ? -Infinity : this.elapsed };
+    if (!seenBefore) this.cues.push("whoosh");
   }
 
   private async ask(call: () => Promise<FireScreen>, quiet = false): Promise<void> {
@@ -282,7 +432,8 @@ function overWords(view: FireView, seat: number): string {
 export function battleWords(last: FireBattleView, cats: readonly FireCatView[], seat: number): string {
   const who = (at: number) => (at === seat ? "you" : cats[at]?.name ?? "a cat");
   const played = last.plays.map((play) => {
-    const late = play.late ? " (out of time)" : "";
+    const none = last.kind === "element" && play.card.element !== last.element && !play.late ? ` (no ${last.element} card)` : "";
+    const late = play.late ? " (out of time)" : none;
     return `${capital(who(play.seat))}: ${cardName(play.card).toLowerCase()}${late}`;
   }).join(", ");
   const kind = last.kind === "duel" ? "Duel" : `${elementNames[last.element || "fire"]} battle`;

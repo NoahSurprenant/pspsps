@@ -30,7 +30,23 @@ internal sealed class FireStonesGrain([FromKeyedServices(TimeProviderNames.Grain
 
     public Task<FireAnswer> Play(Guid playerId, int cardId) => Act(playerId, now => Going.PickInTime(playerId, cardId, now));
 
+    public Task<FireAnswer> PickStone(Guid playerId, int stone) => Act(playerId, now => Going.PickStoneInTime(playerId, stone, now));
+
+    public Task<FireAnswer> ChooseElement(Guid playerId, string element) =>
+        Act(playerId, now => Going.ChooseElementInTime(playerId, ElementNamed(element), now));
+
+    public Task<FireAnswer> ChooseOpponent(Guid playerId, int seat) => Act(playerId, now => Going.ChooseOpponentInTime(playerId, seat, now));
+
     public Task<FireAnswer> Leave(Guid playerId) => Act(playerId, now => _game?.Leave(playerId, now));
+
+    // "fire", "water" or "snow", as the browser names them (CardView.Word).
+    private static Element ElementNamed(string name) => name switch
+    {
+        "fire" => Element.Fire,
+        "water" => Element.Water,
+        "snow" => Element.Snow,
+        _ => throw new DomainException("Choose fire, water or snow."),
+    };
 
     private FireStones Going => _game ?? throw new DomainException("There's no game at this table.");
 

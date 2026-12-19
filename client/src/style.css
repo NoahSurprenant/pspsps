@@ -2202,6 +2202,67 @@ button.danger {
   display: none;
 }
 
+/* The six inner stones: face down they glow on the player's turn; picked, they turn over to show their numbers, the
+   picked one ringed. */
+.fire-inner {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+  perspective: 30rem;
+}
+
+.fire-inner[hidden] {
+  display: none;
+}
+
+.sheet .fire-stone {
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  color: var(--ink);
+  background: radial-gradient(circle at 50% 40%, #6e5a5e, #3a2c30);
+  border: 3px solid var(--ink);
+  border-radius: 40% 40% 46% 46%;
+  font-size: 1.4rem;
+  font-weight: 800;
+  transition: transform 0.45s ease, background-color 0.45s;
+}
+
+.sheet .fire-stone:disabled {
+  opacity: 1;
+}
+
+.sheet .fire-stone:not(:disabled) {
+  box-shadow: 0 0 0.6rem 0.15rem #ff8a2a;
+  cursor: pointer;
+}
+
+.sheet .fire-stone.aimed {
+  box-shadow: 0 0 0 3px #ffe066, 0 0 0.8rem 0.3rem #ffb02e;
+}
+
+.sheet .fire-stone.up {
+  background: #fff1d6;
+  transform: rotateY(180deg);
+}
+
+.fire-stone-face {
+  display: inline-block;
+}
+
+.fire-stone.up .fire-stone-face {
+  transform: rotateY(180deg);
+}
+
+.sheet .fire-stone.picked {
+  background: #ffe066;
+  box-shadow: 0 0 0 3px #ff6a1a;
+}
+
+.sheet .fire-opponent {
+  border: 3px solid var(--seat);
+}
+
 .fire-shown {
   position: absolute;
   top: 50%;
@@ -2549,6 +2610,12 @@ button.danger {
 
   .cascade-pad {
     grid-template-columns: repeat(3, 2.3rem);
+  }
+
+  .sheet .fire-stone {
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 1.15rem;
   }
 
   .sheet .fire-move,

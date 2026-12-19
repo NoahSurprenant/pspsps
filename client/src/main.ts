@@ -904,6 +904,9 @@ function playFire(table: number, view: RoomScene): void {
       sit: () => connection.sitAtFire(table),
       look: () => connection.lookAtFire(),
       move: (stone) => connection.moveOnFire(stone),
+      pickStone: (stone) => connection.pickFireStone(stone),
+      chooseElement: (element) => connection.chooseFireElement(element),
+      chooseOpponent: (seat) => connection.chooseFireOpponent(seat),
       play: (card) => connection.playFireCard(card),
       leave: () => connection.leaveFire(),
     }, async (canvas) => {
