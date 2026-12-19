@@ -869,7 +869,7 @@ public sealed class GameHubTests
     public async Task OpenFireSensei_GivesTheAmulet_AndSaysWhetherTheCatCanBeatHim()
     {
         TomIsANinja();
-        SenseiGrain(suitPoints: 400);
+        SenseiGrain(suitPoints: 400).Look(Tom.Id).Returns(Fire());
         _shop.ReceiveAmuletAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns((Dressed(null, null), true));
         var hub = Hub(SenseiInTheSquare());
         await hub.EnterWorld("tabby");
@@ -882,6 +882,32 @@ public sealed class GameHubTests
             Assert.That(screen.Suit.Complete, Is.True);
         });
         await _shop.Received(1).ReceiveAmuletAsync(Tom.Id, CancellationToken.None);
+        await _shop.DidNotReceiveWithAnyArgs().EarnFireGemAsync(default, default);
+    }
+
+    /// <summary>A game over the Sensei won, as the player's game against him shows it.</summary>
+    private static FireAnswer BeatenBy(Guid cat) => Fire(cat) with { View = Fire().View with { State = "over", WinnerId = cat } };
+
+    [Test]
+    public async Task AWinOverTheSensei_WhoseGemCouldntBeSaved_SaysSo_AndOpeningHisMenuSavesIt()
+    {
+        TomIsANinja();
+        var game = SenseiGrain(suitPoints: 400);
+        game.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
+        game.Look(Tom.Id).Returns(BeatenBy(Tom.Id));
+        _shop.ReceiveAmuletAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns((Dressed(null, null), false));
+        _shop.EarnFireGemAsync(Tom.Id, Arg.Any<CancellationToken>())
+            .Returns<(Wardrobe, bool)>(_ => throw new InvalidOperationException("down"), _ => (Dressed(null, ShopCatalog.AmuletId) with { Gems = "fire" }, true));
+        var hub = Hub(SenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.ChallengeFireSensei();
+
+        var failed = await Assert.ThrowsAsync<HubException>(() => hub.LookAtFire());
+        await hub.OpenFireSensei();
+
+        Assert.That(failed!.Message, Does.Contain("fire gem"));
+        await _shop.Received(2).EarnFireGemAsync(Tom.Id, CancellationToken.None);
+        await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, ShopCatalog.AmuletId, Gems: "fire"));
     }
 
     [Test]
@@ -926,7 +952,7 @@ public sealed class GameHubTests
         TomIsANinja();
         var game = SenseiGrain(suitPoints: 400);
         game.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
-        game.Look(Tom.Id).Returns(Fire(Tom.Id));
+        game.Look(Tom.Id).Returns(BeatenBy(Tom.Id));
         _shop.EarnFireGemAsync(Tom.Id, Arg.Any<CancellationToken>())
             .Returns((Dressed(null, ShopCatalog.AmuletId) with { Gems = "fire", OutfitVersion = 2 }, true));
         var hub = Hub(SenseiInTheSquare());

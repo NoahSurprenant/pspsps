@@ -862,6 +862,13 @@ public sealed partial class GameHub(
         // Not the connection's token: an amulet given must be saved even if the tab closes meanwhile.
         var (_, given) = await PlayersRule(() => shop.ReceiveAmuletAsync(PlayerId, CancellationToken.None));
         var record = await players.FireRecordAsync(PlayerId, CancellationToken.None);
+        // A win over him whose gem couldn't be saved then is saved now.
+        if (record.SuitComplete && !record.HasFireGem)
+        {
+            var game = await grains.GetGrain<IFireStonesGrain>(FireStonesGrain.SenseiKeyOf(PlayerId)).Look(PlayerId);
+            record = await EarnFireGemIfWon(game.View, record);
+        }
+
         return new FireSenseiScreen(given, record.SuitComplete, record.HasFireGem, FireSuitView.Of(record.SuitPoints));
     }
 
@@ -995,9 +1002,10 @@ public sealed partial class GameHub(
             throw new HubException(e.Message);
         }
 
-        if (answer.WonBy is { } winner && at.Sensei)
+        var record = await players.FireRecordAsync(PlayerId, CancellationToken.None);
+        if (at.Sensei)
         {
-            await EarnFireGem(winner);
+            record = await EarnFireGemIfWon(answer.View, record);
         }
         else if (answer.WonBy is { } placed)
         {
@@ -1014,27 +1022,30 @@ public sealed partial class GameHub(
             await Clients.OthersInGroup(at.RoomKey).FireTableChanged(at.Table);
         }
 
-        var record = await players.FireRecordAsync(PlayerId, CancellationToken.None);
         return new FireScreen(answer.View, record.Wins, record.IsNinja, FireSuitView.Of(record.SuitPoints), record.HasFireGem, at.Sensei);
     }
 
-    // The cat beat the Sensei: the fire gem, set in its amulet, shown in the room the cat is in. One that can't be saved is
-    // logged: the game is over either way.
-    private async Task EarnFireGem(Guid cat)
+    // Whenever the player's game against the Sensei shows him beaten (on every look, not only the call that ended it, so a
+    // gem that couldn't be saved is saved on the next: opening his menu looks again), and the cat has no fire gem yet: the
+    // fire gem, set in its amulet and shown in the room the cat is in; the record as it is then.
+    private async Task<FireRecord> EarnFireGemIfWon(FireView view, FireRecord record)
     {
-        if (cat != PlayerId)
+        if (view.State != "over" || view.WinnerId != PlayerId || record.HasFireGem || !record.SuitComplete)
         {
-            return;
+            return record;
         }
 
         try
         {
-            await Dress(async () => (await shop.EarnFireGemAsync(cat, CancellationToken.None)).Wardrobe);
+            await Dress(async () => (await shop.EarnFireGemAsync(PlayerId, CancellationToken.None)).Wardrobe);
         }
         catch (Exception e)
         {
-            LogFireGemNotSaved(logger, e, cat);
+            LogFireGemNotSaved(logger, e, PlayerId);
+            throw new HubException("You beat the Sensei, but the fire gem couldn't be saved just now. Talk to him again for it.");
         }
+
+        return await players.FireRecordAsync(PlayerId, CancellationToken.None);
     }
 
     // Counts a cat's place in a game of Fire Stones that ended (a win, or second place's points toward the fire suit): one

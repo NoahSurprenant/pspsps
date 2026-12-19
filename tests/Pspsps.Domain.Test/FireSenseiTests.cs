@@ -183,6 +183,7 @@ public sealed class FireSenseiTests
         {
             Assert.That((game.State, game.Winner), Is.EqualTo((FireStonesState.Over, (Guid?)Sensei)));
             Assert.That(game.WinToCount, Is.Null);
+            Assert.That(game.SecondsToCount, Is.Empty, "nobody is second to him");
         });
     }
 

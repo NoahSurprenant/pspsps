@@ -331,11 +331,6 @@ export class FireSession {
     };
   }
 
-  /** Whether the game is the player's own against the Sensei (not a table of the room's). */
-  get sensei(): boolean {
-    return this.screen?.sensei === true;
-  }
-
   /** What is said for a few seconds once a game earns a piece of the fire suit, or the fire gem; nothing otherwise. */
   get earnedMoment(): string | undefined {
     if (this.gemAt !== undefined && this.elapsed - this.gemAt <= earnedFor) return gemMoment;

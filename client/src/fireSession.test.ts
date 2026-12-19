@@ -215,7 +215,6 @@ describe("at a table of Fire Stones", () => {
     await session.news();
 
     expect(before).toBeUndefined();
-    expect(session.sensei).toBe(true);
     expect(session.earnedMoment).toContain("fire gem");
     expect(session.sounding()).toContain("coins");
     session.tick(7);

@@ -228,7 +228,9 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
 
         var dressed = cat with
         {
-            FurColor = furColor, Hat = hat, Collar = collar, OutfitVersion = version, Feet = clothes?.Feet, Body = clothes?.Body, Face = clothes?.Face, Gems = clothes?.Gems,
+            FurColor = furColor, Hat = hat, Collar = collar, OutfitVersion = version, Feet = clothes?.Feet, Body = clothes?.Body, Face = clothes?.Face,
+            // Gems are only ever won, never lost: none sent (an older pod's outfit) keeps those the cat has.
+            Gems = clothes?.Gems ?? cat.Gems,
         };
         _cats[playerId] = dressed;
         return dressed;

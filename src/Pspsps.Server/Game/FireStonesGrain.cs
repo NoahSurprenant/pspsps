@@ -33,7 +33,8 @@ internal sealed class FireStonesGrain([FromKeyedServices(TimeProviderNames.Grain
     // Wins against him count however quick (nobody farms the Sensei), and he wins nothing that is counted.
     public Task<FireAnswer> SitWithSensei(Guid playerId, string name, bool suitComplete) => Act(playerId, now =>
     {
-        if (_game is null || _game.State == FireStonesState.Over || _game.Cat(playerId) is null)
+        // A game going is the cat's to go on with, unless the suit was completed (or lost) since it began.
+        if (_game is null || _game.State == FireStonesState.Over || _game.Cat(playerId) is null || _game.Rigged == suitComplete)
         {
             _game = new FireStones(2, System.Security.Cryptography.RandomNumberGenerator.GetInt32, rigged: !suitComplete);
             _counted = false;
@@ -93,7 +94,7 @@ internal sealed class FireStonesGrain([FromKeyedServices(TimeProviderNames.Grain
         {
             _counted = true;
             won = over.WinToCount;
-            seconds = over.Counts && over.Cat(Sensei) is null ? over.Seconds : [];
+            seconds = over.SecondsToCount;
         }
 
         return Task.FromResult(new FireAnswer(FireView.From(table, _game, playerId, now), won, seconds));

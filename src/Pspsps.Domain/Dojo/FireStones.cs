@@ -263,6 +263,9 @@ public sealed class FireStones
     /// <summary>Whether the win counts toward the cat's wins: only a game that lasted <see cref="CountsAfter"/>.</summary>
     public bool Counts => Winner is not null && EndedAt is { } ended && ended - StartedAt >= CountsAfter;
 
+    /// <summary>The cats second in a game over whose places are counted: in a game that <see cref="Counts"/>, never against the computer.</summary>
+    public IReadOnlyList<Guid> SecondsToCount => Counts && !_cats.Exists(cat => cat.Computer) ? Seconds : [];
+
     /// <summary>
     /// The cat whose win in a game over is to be counted: the winner of a game that <see cref="Counts"/>, or of one against
     /// the computer however quick (nobody farms the Sensei); never the computer's own. None when nobody won.
