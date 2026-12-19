@@ -974,6 +974,7 @@ public sealed class GameHubTests
         var second = SenseiGrain(suitPoints: 400, tab: "tom-tab-2");
         first.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
         second.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
+        second.Leave(Tom.Id).Returns(Fire());
         _session.IsCurrent("tom-tab-2").Returns(true);
         _session.Claim("tom-tab-2").Returns((string?)null);
         _world.TryEnter(Tom.Id, "tom-tab-2").Returns(true);
