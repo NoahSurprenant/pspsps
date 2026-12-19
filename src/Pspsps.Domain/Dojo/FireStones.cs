@@ -147,13 +147,15 @@ public sealed class FireStones
     /// <summary>A game won sooner than this after it started counts for nobody: cats can't farm wins.</summary>
     public static TimeSpan CountsAfter { get; } = TimeSpan.FromSeconds(60);
 
-    private readonly Func<int, int> _random;
-    private readonly Func<IReadOnlyList<int>> _shuffle;
+    // The outer ring, clockwise from the back (KindOf).
     private static readonly FireStone[] Layout =
     [
         FireStone.Duel, FireStone.Water, FireStone.Fire, FireStone.Snow, FireStone.All, FireStone.Fire, FireStone.Water, FireStone.Snow,
         FireStone.Duel, FireStone.Fire, FireStone.Snow, FireStone.Water, FireStone.All, FireStone.Fire, FireStone.Water, FireStone.Snow,
     ];
+
+    private readonly Func<int, int> _random;
+    private readonly Func<IReadOnlyList<int>> _shuffle;
     private readonly List<FireCat> _cats = [];
     private readonly List<int> _fighting = [];
     private int _cards;
@@ -489,9 +491,14 @@ public sealed class FireStones
     // Refuses a choice that isn't the turn's: not playing, not this phase, or another cat's turn.
     private void MyTurn(Guid id, FirePhase phase, string notNow)
     {
-        if (State != FireStonesState.Playing || Phase == FirePhase.Battle)
+        if (State != FireStonesState.Playing)
         {
             throw new DomainException(notNow);
+        }
+
+        if (Phase == FirePhase.Battle)
+        {
+            throw new DomainException("There's a battle to play first.");
         }
 
         if (SeatOf(id) != Turn)
