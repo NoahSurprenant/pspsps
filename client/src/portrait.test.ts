@@ -61,6 +61,8 @@ describe("Portraits", () => {
   it("keys an outfit by its fur, hat and collar", () => {
     expect(outfitKey({ fur: "Grey", hat: null, collar: null })).toBe("Grey//");
     expect(outfitKey({ fur: "Grey", hat: "bow", collar: "red-collar" })).toBe("Grey/bow/red-collar");
+    expect(outfitKey({ fur: "Grey", hat: "bow", collar: null, feet: null, body: null, face: null })).toBe("Grey/bow/");
+    expect(outfitKey({ fur: "Grey", hat: null, collar: null, feet: "fire-sandals", body: null, face: "fire-mask" })).toBe("Grey///fire-sandals//fire-mask");
   });
 });
 

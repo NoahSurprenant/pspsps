@@ -62,16 +62,19 @@ internal sealed class FireStonesGrain([FromKeyedServices(TimeProviderNames.Grain
             throw new GameRuleException(e.Message);
         }
 
-        // A win is handed out to be counted once, whichever call saw the game end; a game won within a minute isn't (FireStones.Counts).
+        // A win, and the cats second to it, are handed out to be counted once, whichever call saw the game end; a game won
+        // within a minute isn't (FireStones.Counts).
         Guid? won = null;
+        IReadOnlyList<Guid> seconds = [];
         if (_game is { State: FireStonesState.Over } over && !_counted)
         {
             _counted = true;
             won = over.Counts ? over.Winner : null;
+            seconds = over.Counts ? over.Seconds : [];
         }
 
         var key = this.GetPrimaryKeyString();
         var table = int.Parse(key[(key.LastIndexOf("#fire", StringComparison.Ordinal) + 5)..], CultureInfo.InvariantCulture);
-        return Task.FromResult(new FireAnswer(FireView.From(table, _game, playerId, now), won));
+        return Task.FromResult(new FireAnswer(FireView.From(table, _game, playerId, now), won, seconds));
     }
 }

@@ -2311,6 +2311,74 @@ button.danger {
   gap: 0.2rem 0.8rem;
 }
 
+/* The fire suit under the table: the pieces earned and the bar of the one being earned. */
+.sheet .fire-suit {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+.sheet .fire-suit[hidden] {
+  display: none;
+}
+
+.fire-suit-bar {
+  display: inline-block;
+  width: 5rem;
+  height: 0.6rem;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 0.4rem;
+  background: #5a1520;
+}
+
+.fire-suit-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f2792e, #ffc53d);
+}
+
+/* The moment a game earns a piece of the fire suit, over the top of the table. */
+.sheet .fire-earned {
+  position: absolute;
+  top: 3.2rem;
+  left: 50%;
+  max-width: 90%;
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  transform: translateX(-50%);
+  border: 3px solid var(--ink);
+  border-radius: 0.8rem;
+  background: #ffe066;
+  color: var(--ink);
+  font-weight: 800;
+  text-align: center;
+  pointer-events: none;
+  animation: fire-earned-in 0.4s ease-out;
+}
+
+.sheet .fire-earned[hidden] {
+  display: none;
+}
+
+@keyframes fire-earned-in {
+  from {
+    transform: translateX(-50%) scale(0.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet .fire-earned {
+    animation: none;
+  }
+}
+
 .sheet .fire-rules {
   color: #fff;
   font-size: 0.85rem;

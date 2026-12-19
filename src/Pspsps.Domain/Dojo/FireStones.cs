@@ -83,8 +83,17 @@ public sealed class FireCat
     /// <summary>Out of the game: no energy left, or gone.</summary>
     public bool Out => Left || Energy <= 0;
 
+    /// <summary>The number of the battle (<see cref="FireBattle.Number"/>) that took its last energy; 0 while it has some.</summary>
+    public int KnockedOutIn { get; internal set; }
+
     internal List<DuelCard> Cards => _hand;
 }
+
+/// <summary>
+/// How one cat ended a game of Fire Stones, as its placing is decided (<see cref="FireStones.SecondsOf"/>): its energy, whether
+/// it left the game while still in it, and the number of the battle that knocked it out (0 when none did).
+/// </summary>
+public sealed record FireStanding(Guid Id, int Energy, bool Quit, int KnockedOutIn);
 
 /// <summary>A card played in a battle: by whom (their seat), whether it was played for them out of time, and the energy it won or lost them.</summary>
 public sealed record FirePlay(int Seat, DuelCard Card, bool Late, int Change);
@@ -227,6 +236,38 @@ public sealed class FireStones
 
     /// <summary>Whether the win counts toward the cat's wins: only a game that lasted <see cref="CountsAfter"/>.</summary>
     public bool Counts => Winner is not null && EndedAt is { } ended && ended - StartedAt >= CountsAfter;
+
+    /// <summary>
+    /// The cats second in a game over that a cat won (<see cref="SecondsOf"/>); none while it goes on, or when nobody won.
+    /// </summary>
+    public IReadOnlyList<Guid> Seconds => State == FireStonesState.Over
+        ? SecondsOf(Winner, [.. _cats.Select(c => new FireStanding(c.Id, c.Out ? 0 : c.Energy, c.Left && c.KnockedOutIn == 0, c.KnockedOutIn))])
+        : [];
+
+    /// <summary>
+    /// Who came second to <paramref name="winner"/>, the first: of the other cats, leaving out any that left the game while
+    /// still in it, the ones still in at the end (a game ended after its turns) with the most energy; when none is still in,
+    /// the ones knocked out last, in the same battle. Cats equal for second are all second. None when nobody won.
+    /// </summary>
+    public static IReadOnlyList<Guid> SecondsOf(Guid? winner, IReadOnlyList<FireStanding> cats)
+    {
+        ArgumentNullException.ThrowIfNull(cats);
+        if (winner is null)
+        {
+            return [];
+        }
+
+        var rest = cats.Where(c => c.Id != winner && !c.Quit).ToList();
+        var stillIn = rest.Where(c => c.KnockedOutIn == 0 && c.Energy > 0).ToList();
+        if (stillIn.Count > 0)
+        {
+            var most = stillIn.Max(c => c.Energy);
+            return [.. stillIn.Where(c => c.Energy == most).Select(c => c.Id)];
+        }
+
+        var last = rest.Select(c => c.KnockedOutIn).DefaultIfEmpty(0).Max();
+        return last == 0 ? [] : [.. rest.Where(c => c.KnockedOutIn == last).Select(c => c.Id)];
+    }
 
     /// <summary>Grows with every change.</summary>
     public int Version { get; private set; }
@@ -670,19 +711,25 @@ public sealed class FireStones
         var best = scores.Values.Max();
         List<int> winners = Battle == FireBattleKind.Duel ? DuelWinners() : [.. scores.Where(s => s.Value == best && best > 0).Select(s => s.Key)];
         var plays = new List<FirePlay>();
+        var number = ++_battles;
         foreach (var seat in _fighting)
         {
             var cat = _cats[seat];
             // A cat holding no card of the element's battle loses a point whatever it played.
             var change = Battle == FireBattleKind.Element && BattleElement is { } element && !Holds(cat, element) ? -1 : ChangeFor(seat, winners);
             cat.Energy = Math.Clamp(cat.Energy + change, 0, StartEnergy);
+            if (cat.Energy == 0)
+            {
+                cat.KnockedOutIn = number;
+            }
+
             plays.Add(new FirePlay(seat, cat.Picked!, cat.Late, change));
             cat.Cards.Remove(cat.Picked!);
             cat.Picked = null;
             cat.Late = false;
         }
 
-        LastBattle = new FireBattle(++_battles, Battle ?? FireBattleKind.Element, BattleElement, _cats[Turn].Stone, plays);
+        LastBattle = new FireBattle(number, Battle ?? FireBattleKind.Element, BattleElement, _cats[Turn].Stone, plays);
         foreach (var cat in _cats.Where(c => !c.Out))
         {
             Refill(cat);

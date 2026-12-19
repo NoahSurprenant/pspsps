@@ -27,7 +27,7 @@ function at<T>(list: readonly T[], index: number): T {
 
 describe("wornNow", () => {
   it("is what the cat has on: the mirror starts from it", () => {
-    expect(worn).toEqual({ fur: "Grey", hat: null, collar: "red-collar" });
+    expect(worn).toEqual({ fur: "Grey", hat: null, collar: "red-collar", feet: null, body: null, face: null });
   });
 });
 
@@ -152,6 +152,44 @@ describe("dressingRoom", () => {
     expect(at(room.parts, 2).value).toBe("");
     expect(at(at(room.parts, 2).groups, 0)).toEqual({ options: [{ value: "", text: "Tuxedo fur" }] });
     expect(room.changed).toBe(false);
+  });
+});
+
+describe("the fire suit in the mirror", () => {
+  const suitItems: ShopItem[] = [
+    ...items,
+    { id: "fire-sandals", name: "Fire sandals", kind: "Feet", price: 0, furColor: null, earned: true },
+    { id: "fire-robe", name: "Fire robe", kind: "Body", price: 0, furColor: null, earned: true },
+    { id: "fire-mask", name: "Fire mask", kind: "Face", price: 0, furColor: null, earned: true },
+    { id: "fire-helmet", name: "Fire helmet", kind: "Hat", price: 0, furColor: null, earned: true },
+  ];
+  const earned: Shop = { ...shop, items: suitItems, owned: [...shop.owned, "fire-sandals", "fire-robe"], body: "fire-robe" };
+
+  it("offers the feet, body and face only once the player has something for them, never what is earned and not theirs", () => {
+    const none = dressingRoom({ ...shop, items: suitItems }, wornNow({ ...shop, items: suitItems }));
+    const some = dressingRoom(earned, wornNow(earned));
+
+    expect(none.parts.map((part) => part.part)).toEqual(["hat", "collar", "fur"]);
+    expect(at(none.parts, 0).groups.flatMap((group) => group.options.map((option) => option.value))).toEqual(["", "party-hat", "crown"]);
+    expect(some.parts.map((part) => [part.part, part.label, part.value])).toEqual([
+      ["hat", "Hat", ""], ["collar", "Collar", "red-collar"], ["body", "Body", "fire-robe"], ["feet", "Feet", ""], ["fur", "Fur", "fur-grey"],
+    ]);
+    expect(at(some.parts, 3).groups).toEqual([
+      { options: [{ value: "", text: "Nothing on the feet" }] },
+      { label: "Yours", options: [{ value: "fire-sandals", text: "Fire sandals" }] },
+    ]);
+  });
+
+  it("puts on and takes off the pieces the player has, with nothing to buy", () => {
+    const outfit = pick(earned, pick(earned, wornNow(earned), "feet", "fire-sandals"), "body", "");
+
+    expect(outfit).toEqual({ ...wornNow(earned), feet: "fire-sandals", body: null });
+    expect(toBuy(earned, outfit)).toEqual([]);
+    expect(dressingSteps(earned, outfit)).toEqual([
+      { action: "takeOff", itemId: "fire-robe" },
+      { action: "wear", itemId: "fire-sandals" },
+    ]);
+    expect(dressingRoom(earned, outfit).summary).toBe("All of this is yours.");
   });
 });
 

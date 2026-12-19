@@ -726,14 +726,14 @@ public sealed class GameHubTests
 
     private const string FireTable = "tabby/town-square#fire0";
 
-    private static FireAnswer Fire(Guid? wonBy = null) =>
-        new(new FireView(0, 3, "waiting", "", [], -1, 0, [], 0, 0, [], "", "", null, null, 0, 1, FireView.Ring, null, []), wonBy);
+    private static FireAnswer Fire(Guid? wonBy = null, params Guid[] seconds) =>
+        new(new FireView(0, 3, "waiting", "", [], -1, 0, [], 0, 0, [], "", "", null, null, 0, 1, FireView.Ring, null, []), wonBy, seconds);
 
     private IFireStonesGrain FireGrain()
     {
         var table = Substitute.For<IFireStonesGrain>();
         _grains.GetGrain<IFireStonesGrain>(FireTable, null).Returns(table);
-        _players.FireRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new FireRecord(4, IsNinja: true));
+        _players.FireRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new FireRecord(4, IsNinja: true, SuitPoints: 120));
         return table;
     }
 
@@ -786,6 +786,10 @@ public sealed class GameHubTests
         {
             Assert.That(screen.Wins, Is.EqualTo(4));
             Assert.That(screen.View.Seats, Is.EqualTo(3));
+            Assert.That(screen.Suit!.Earned, Is.EqualTo(new[] { "fire-sandals" }), "120 points: the sandals, and 20% of the robe");
+            Assert.That((screen.Suit.Working, screen.Suit.Percent, screen.Suit.Complete), Is.EqualTo(("fire-robe", 20, false)));
+            Assert.That(screen.Suit.Pieces, Is.EqualTo(new[] { "fire-sandals", "fire-robe", "fire-mask", "fire-helmet" }));
+            Assert.That(screen.Suit.Names, Is.EqualTo(new[] { "Fire sandals", "Fire robe", "Fire mask", "Fire helmet" }));
         });
         await table.Received(1).Sit(Tom.Id, "Tom", 3);
         await _clients.OthersInGroup("tabby/town-square").Received(1).FireTableChanged(0);
@@ -808,6 +812,40 @@ public sealed class GameHubTests
 
         await _players.Received(1).WinFireAsync(Felix, CancellationToken.None);
         await _clients.OthersInGroup("tabby/town-square").Received(2).FireTableChanged(0);
+    }
+
+    [Test]
+    public async Task AGameOfFireStonesThatEnds_CountsItsSecondsPlaces_AsWellAsTheWin()
+    {
+        TomIsANinja();
+        var table = FireGrain();
+        table.Sit(Tom.Id, "Tom", 3).Returns(Fire());
+        table.Look(Tom.Id).Returns(Fire(Felix, Tom.Id));
+        var hub = Hub(FireInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtFire(0);
+
+        await hub.LookAtFire();
+
+        await _players.Received(1).WinFireAsync(Felix, CancellationToken.None);
+        await _players.Received(1).SecondInFireAsync(Tom.Id, CancellationToken.None);
+    }
+
+    [Test]
+    public async Task ASecondPlaceThatCantBeCounted_StillLetsTheGameAnswer()
+    {
+        TomIsANinja();
+        var table = FireGrain();
+        table.Sit(Tom.Id, "Tom", 3).Returns(Fire());
+        table.Look(Tom.Id).Returns(Fire(Felix, Tom.Id));
+        _players.SecondInFireAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns<FireRecord>(_ => throw new InvalidOperationException("down"));
+        var hub = Hub(FireInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtFire(0);
+
+        var screen = await hub.LookAtFire();
+
+        Assert.That(screen.Wins, Is.EqualTo(4));
     }
 
     [Test]
@@ -1382,6 +1420,33 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task EnterWorld_TheRoomIsToldWhatTheCatWearsOnItsFeetBodyAndFace()
+    {
+        _players.FindAsync(Tom.Id, Arg.Any<CancellationToken>())
+            .Returns(Tom with { Hat = "fire-helmet", Feet = "fire-sandals", Body = "fire-robe", Face = "fire-mask" });
+        var hub = Hub();
+
+        await hub.EnterWorld("tabby");
+
+        await _room.Received(1).Join(
+            new PlayerCard(Tom.Id, "Tom", "Grey", "fire-helmet", null, 0, "fire-sandals", "fire-robe", "fire-mask"), Connection, null);
+    }
+
+    [Test]
+    public async Task Wear_ARobe_ShowsTheRoomTheCatInIt()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _shop.WearAsync(Tom.Id, "fire-robe", Arg.Any<CancellationToken>())
+            .Returns(Dressed(null, null) with { Body = "fire-robe", OutfitVersion = 3 });
+
+        var shop = await hub.Wear("fire-robe");
+
+        await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, null, 3, Body: "fire-robe"));
+        Assert.That((shop.Feet, shop.Body, shop.Face), Is.EqualTo(((string?)null, "fire-robe", (string?)null)));
+    }
+
+    [Test]
     public async Task Wear_SavesIt_ThenShowsTheRoomTheCatIsIn()
     {
         var hub = Hub();
@@ -1397,7 +1462,9 @@ public sealed class GameHubTests
             Assert.That(shop.Coins, Is.EqualTo(15));
             Assert.That(shop.Owned, Is.EqualTo(new[] { "fur-grey", "bow" }));
             Assert.That(shop.MaxOfEachFurniture, Is.EqualTo(ShopCatalog.MaxOfEachFurniture), "the client keeps the server's limit");
-            Assert.That(shop.Items.Select(i => i.Id), Is.EqualTo(ShopCatalog.All.Select(i => i.Id)), "the whole catalogue, in order");
+            Assert.That(shop.Items.Select(i => i.Id), Is.EqualTo(ShopCatalog.Everything.Select(i => i.Id)), "the whole catalogue, in order, then what is earned");
+            Assert.That(shop.Items.Where(i => i.Earned).Select(i => i.Id), Is.EqualTo(ShopCatalog.Earned.Select(i => i.Id)));
+            Assert.That(shop.Items.Where(i => i.Earned), Has.None.Property(nameof(ShopItemView.SoldHere)).True, "never sold anywhere");
             Assert.That(shop.Items.Single(i => i.Id == "fur-calico"), Is.EqualTo(
                 new ShopItemView("fur-calico", "Calico fur", "Fur", ShopCatalog.PatternedFurPrice, "Calico")));
         });
@@ -1552,6 +1619,22 @@ public sealed class GameHubTests
         var card = await hub.GetPlayerCard(Felix);
 
         Assert.That(card, Is.EqualTo(new PlayerCardView(Felix, "Felix", "Black", "None", "Top hat", "Bell collar", Hat: "top-hat", Collar: "bell-collar")));
+    }
+
+    [Test]
+    public async Task GetPlayerCard_SaysWhatTheCatWearsOnItsFeetBodyAndFace_ByName()
+    {
+        _friends.GetAsync(Tom.Id, Felix, Arg.Any<CancellationToken>())
+            .Returns(new PlayerRelation(Felix, "Felix", FurColor.Black, FriendState.None, "fire-helmet", Feet: "fire-sandals", Face: "fire-mask"));
+        var hub = Hub();
+
+        var card = await hub.GetPlayerCard(Felix);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((card.HatName, card.Feet, card.Body, card.Face), Is.EqualTo(("Fire helmet", "fire-sandals", (string?)null, "fire-mask")));
+            Assert.That(card.ClothesNames, Is.EqualTo(new[] { "Fire sandals", "Fire mask" }));
+        });
     }
 
     [Test]

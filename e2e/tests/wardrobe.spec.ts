@@ -1,20 +1,27 @@
 import { mkdir } from "node:fs/promises";
 import { differing, enterWorld, expect, pictureOf, test } from "./game";
 
-// Every hat and collar, worn by cats of several coats, as the player cards picture them: each must show (a picture that
+// Every hat and collar, and everything for the feet, body and face (the fire suit's pieces, and the whole suit), worn by cats of several coats, as the player cards picture them: each must show (a picture that
 // differs from the same cat wearing nothing), and they are put side by side on a contact sheet
 // (screenshots/wardrobe.png), which CI links on the PR, so a change to how they sit is seen up close.
 
 // Dark and light coats, plain and patched: a hat's outline must read on black, and its colour on white.
 const furs = ["Tuxedo", "Black", "White", "Calico", "Orange"];
 
-test("every hat and collar shows on every coat, and the wardrobe's contact sheet is made", async ({ page, browser }) => {
-  test.setTimeout(180_000);
+test("every hat, collar and piece of the fire suit shows on every coat, and the wardrobe's contact sheet is made", async ({ page, browser }) => {
+  test.setTimeout(240_000);
   await enterWorld(page, "Siamese");
   // From the shop catalogue (wearables.ts), not copied here: a hat added there always shows up on this sheet too.
   const wardrobe = await page.evaluate(() => window.pspsps?.wardrobe());
   expect(wardrobe, "window.pspsps.wardrobe()").toBeDefined();
-  const { hats, collars } = wardrobe!;
+  const { hats, collars, feet, bodies, faces } = wardrobe!;
+  // Each thing for the feet, body or face, alone; then the whole fire suit.
+  const clothes = [
+    ...feet.map((id) => ({ label: id, worn: { feet: id } })),
+    ...bodies.map((id) => ({ label: id, worn: { body: id } })),
+    ...faces.map((id) => ({ label: id, worn: { face: id } })),
+    { label: "fire suit", worn: { hat: "fire-helmet", feet: "fire-sandals", body: "fire-robe", face: "fire-mask" } },
+  ];
 
   const rows: { fur: string; cells: { label: string; png: Buffer }[] }[] = [];
   for (const fur of furs) {
@@ -29,6 +36,11 @@ test("every hat and collar shows on every coat, and the wardrobe's contact sheet
       const png = await pictureOf(page, { fur, hat: null, collar });
       expect(differing(png, bare), `${collar} on ${fur}`).toBeGreaterThan(200);
       cells.push({ label: collar, png });
+    }
+    for (const { label, worn } of clothes) {
+      const png = await pictureOf(page, { fur, hat: null, collar: null, ...worn });
+      expect(differing(png, bare), `${label} on ${fur}`).toBeGreaterThan(200);
+      cells.push({ label, png });
     }
     rows.push({ fur, cells });
   }

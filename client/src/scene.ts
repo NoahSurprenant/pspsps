@@ -28,7 +28,8 @@ import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, frontEdgeLift, ope
 import { wildlife } from "./wildlife";
 import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
-import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit } from "./cat";
+import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
+import { outfitOf as outfitFrom } from "./outfit";
 import { cave, doorTitle, hasDoorway, inBuilding, openLandscape, pathEdge, sealedTo } from "./doors";
 import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
@@ -821,7 +822,7 @@ export class RoomScene {
   dress(outfit: OutfitView): void {
     const cat = this.cats.get(outfit.playerId);
     if (cat) {
-      this.dressOnScreen(cat, { fur: outfit.furColor, hat: outfit.hat, collar: outfit.collar });
+      this.dressOnScreen(cat, outfitFrom(outfit));
     }
   }
 
@@ -960,7 +961,7 @@ export class RoomScene {
   }
 
   /** What a cat is drawn wearing (for the end-to-end tests), if it is in the room and drawn. */
-  wearingOf(playerId: string): { fur: string; hat: string | undefined; collar: string | undefined } | undefined {
+  wearingOf(playerId: string): Wearing | undefined {
     return this.cats.get(playerId)?.model?.wearing;
   }
 
@@ -1507,7 +1508,7 @@ export class RoomScene {
 
 /** What a cat in a room wears. */
 function outfitOf(cat: CatView): Outfit {
-  return { fur: cat.furColor, hat: cat.hat, collar: cat.collar };
+  return outfitFrom(cat);
 }
 
 /** The player whose cat a picked mesh is part of (a cat's root carries the ID), if any. */

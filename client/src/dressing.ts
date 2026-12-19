@@ -1,19 +1,26 @@
 import { messageOf } from "./net";
-import type { ShopAction } from "./shop";
+import { wornOutfit, type ShopAction } from "./shop";
 import type { FurColor, Shop, ShopItem } from "./types";
 
-// The shop's mirror: a cat tries a whole outfit on (a hat, a collar and a fur, its own or the shop's) before buying
-// any of it, then buys what is missing and puts it all on at once.
+// The shop's mirror: a cat tries a whole outfit on (a hat, a collar and a fur, its own or the shop's, and what it has
+// for its feet, body and face) before buying any of it, then buys what is missing and puts it all on at once.
 
-/** An outfit: the fur, and the hat and collar (shop item IDs), if any. */
+/** An outfit: the fur, and the hat and collar (shop item IDs), if any; and the feet, body and face (none when left out). */
 export interface Dressing {
   fur: FurColor;
   hat: string | null;
   collar: string | null;
+  feet?: string | null;
+  body?: string | null;
+  face?: string | null;
 }
 
 /** The parts of an outfit, as the mirror offers them. */
-export type DressingPart = "hat" | "collar" | "fur";
+export type DressingPart = "hat" | "collar" | "feet" | "body" | "face" | "fur";
+
+/** The parts that are put on and taken off (all but the fur, which is changed), head to toe. */
+const wornParts = ["hat", "face", "collar", "body", "feet"] as const;
+type WornPart = (typeof wornParts)[number];
 
 /** One thing to pick for a part; the empty value is "none" (no hat, no collar). */
 export interface DressingOption {
@@ -44,11 +51,23 @@ export interface DressingStep {
   itemId: string;
 }
 
-const kinds = { hat: "Hat", collar: "Collar", fur: "Fur" } as const;
+const kinds = { hat: "Hat", collar: "Collar", feet: "Feet", body: "Body", face: "Face", fur: "Fur" } as const;
+
+const labels: Record<WornPart, string> = { hat: "Hat", face: "Face", collar: "Collar", body: "Body", feet: "Feet" };
+
+/** Each part's empty choice. */
+const nothingIn: Record<WornPart, string> = {
+  hat: "No hat", face: "Nothing on the face", collar: "No collar", body: "Nothing on the body", feet: "Nothing on the feet",
+};
+
+/** What <outfit> has in <part>: null for nothing (a part left out included). */
+function inPart(outfit: Pick<Dressing, WornPart>, part: WornPart): string | null {
+  return outfit[part] ?? null;
+}
 
 /** What the cat has on. */
 export function wornNow(shop: Shop): Dressing {
-  return { fur: shop.furColor, hat: shop.hat, collar: shop.collar };
+  return wornOutfit(shop);
 }
 
 /**
@@ -74,10 +93,10 @@ function furItem(shop: Shop, outfit: Dressing): ShopItem | undefined {
   return shop.items.find((item) => item.kind === "Fur" && item.furColor === outfit.fur);
 }
 
-/** The things of <outfit>, hat first. */
+/** The things of <outfit>, hat first, then from head to toe, and the fur. */
 function thingsOf(shop: Shop, outfit: Dressing): ShopItem[] {
-  const worn = (id: string | null, kind: "Hat" | "Collar") => shop.items.find((item) => item.id === id && item.kind === kind);
-  return [worn(outfit.hat, "Hat"), worn(outfit.collar, "Collar"), furItem(shop, outfit)].filter((item): item is ShopItem => !!item);
+  const worn = (part: WornPart) => shop.items.find((item) => item.id === inPart(outfit, part) && item.kind === kinds[part]);
+  return [...wornParts.map(worn), furItem(shop, outfit)].filter((item): item is ShopItem => !!item);
 }
 
 /** What of <outfit> the player hasn't yet, hat first. */
@@ -91,8 +110,8 @@ export function toBuy(shop: Shop, outfit: Dressing): ShopItem[] {
  */
 export function dressingSteps(shop: Shop, outfit: Dressing): DressingStep[] {
   const steps: DressingStep[] = toBuy(shop, outfit).map((item) => ({ action: "buy", itemId: item.id }));
-  for (const part of ["hat", "collar"] as const) {
-    const [now, wanted] = [shop[part], outfit[part]];
+  for (const part of wornParts) {
+    const [now, wanted] = [inPart(shop, part), inPart(outfit, part)];
     if (wanted === now) continue;
     if (wanted !== null) {
       steps.push({ action: "wear", itemId: wanted });
@@ -112,15 +131,18 @@ function listed(things: string[]): string {
   return things.length > 1 ? `${things.slice(0, -1).join(", ")} and ${things[things.length - 1]}` : things.join("");
 }
 
-/** A part's choices: none (not for a fur), then the player's own, then the shop's with their prices. */
+/**
+ * A part's choices: none (not for a fur), then the player's own, then the shop's with their prices (never what is earned,
+ * not sold: the fire suit's pieces show once they are the player's).
+ */
 function choiceOf(shop: Shop, outfit: Dressing, part: DressingPart, label: string): DressingChoice {
   const things = shop.items.filter((item) => item.kind === kinds[part]);
   const own = things.filter((item) => shop.owned.includes(item.id));
-  const sold = things.filter((item) => !shop.owned.includes(item.id));
-  const picked = part === "fur" ? furItem(shop, outfit)?.id ?? "" : outfit[part] ?? "";
+  const sold = things.filter((item) => !shop.owned.includes(item.id) && !item.earned);
+  const picked = part === "fur" ? furItem(shop, outfit)?.id ?? "" : inPart(outfit, part) ?? "";
   const groups: DressingChoice["groups"] = [];
   if (part !== "fur") {
-    groups.push({ options: [{ value: "", text: `No ${part}` }] });
+    groups.push({ options: [{ value: "", text: nothingIn[part] }] });
   } else if (picked === "") {
     // A fur the shop doesn't list (one from before it was sold): still the cat's own, and shown as picked.
     groups.push({ options: [{ value: "", text: `${outfit.fur} fur` }] });
@@ -134,10 +156,17 @@ function choiceOf(shop: Shop, outfit: Dressing, part: DressingPart, label: strin
   return { part, label, value: picked, groups };
 }
 
-/** The mirror for <outfit>: every hat, collar and fur to pick from, what is to buy and for how much, and its button. */
+/**
+ * The mirror for <outfit>: every hat, collar and fur to pick from (and the feet, body and face, once the player has
+ * something for them: the shop sells none), what is to buy and for how much, and its button.
+ */
 export function dressingRoom(shop: Shop, outfit: Dressing): DressingRoom {
-  const parts = [choiceOf(shop, outfit, "hat", "Hat"), choiceOf(shop, outfit, "collar", "Collar"), choiceOf(shop, outfit, "fur", "Fur")];
-  const changed = outfit.fur !== shop.furColor || outfit.hat !== shop.hat || outfit.collar !== shop.collar;
+  const parts = [
+    ...wornParts.map((part) => choiceOf(shop, outfit, part, labels[part]))
+      .filter((choice) => choice.groups.length > 1 || choice.part === "hat" || choice.part === "collar"),
+    choiceOf(shop, outfit, "fur", "Fur"),
+  ];
+  const changed = outfit.fur !== shop.furColor || wornParts.some((part) => inPart(outfit, part) !== inPart(shop, part));
   if (!changed) {
     return { parts, summary: "This is what your cat has on.", changed };
   }
