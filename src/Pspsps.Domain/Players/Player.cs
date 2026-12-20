@@ -46,8 +46,8 @@ public sealed class Player
     public int FireWins { get; private set; }
 
     /// <summary>
-    /// The points earned toward the fire suit at Fire Stones (<see cref="FireSuit"/>): its pieces are the player's as the
-    /// points reach them, never bought.
+    /// The experience earned toward the fire suit at Fire Stones (<see cref="FireSuit"/>): its pieces are the player's as it
+    /// reaches their thresholds, never bought.
     /// </summary>
     public int FireSuitPoints { get; private set; }
 
@@ -88,8 +88,8 @@ public sealed class Player
     public int WaterWins { get; private set; }
 
     /// <summary>
-    /// The points earned toward the water suit at Cascade Run (<see cref="WaterSuit"/>): its pieces are the player's as the
-    /// points earn them, without being bought.
+    /// The experience earned toward the water suit at Cascade Run (<see cref="WaterSuit"/>): its pieces are the player's as
+    /// it reaches their thresholds, without being bought.
     /// </summary>
     public int WaterSuitPoints { get; private set; }
 
@@ -375,35 +375,36 @@ public sealed class Player
     }
 
     /// <summary>
-    /// Counts a game of Fire Stones that counted (<see cref="FireStones.Counts"/>), which the cat finished in
-    /// <paramref name="place"/> (1 the winner, 2 second): a win for the winner, and the fire suit's points for its place
-    /// (<see cref="FireSuit.PointsFor"/>). The database adds the same in one statement (PlayerService), so two games ending
-    /// at once both count.
+    /// Counts a game of Fire Stones that counted (<see cref="FireStones.Counts"/>), at a table that started with
+    /// <paramref name="cats"/>, which the cat finished in <paramref name="place"/> (1 the winner, 2 second): a win for the
+    /// winner, and the fire suit's experience for its place (<see cref="FireSuit.PointsFor"/>). The database adds the same in
+    /// one statement (PlayerService), so two games ending at once both count.
     /// </summary>
-    public void PlaceAtFireStones(int place)
+    public void PlaceAtFireStones(int place, int cats)
     {
         if (place == 1)
         {
             FireWins++;
         }
 
-        FireSuitPoints = FireSuit.Add(FireSuitPoints, FireSuit.PointsFor(place));
+        FireSuitPoints = FireSuit.Add(FireSuitPoints, FireSuit.PointsFor(cats, place));
     }
 
     /// <summary>
-    /// Counts a race of Cascade Run that counted (<see cref="CascadeRun.Counts"/>), which the cat finished in
-    /// <paramref name="place"/> (1 the winner, <see cref="CascadeRun.PlacesOf"/>): a win for the winner, and the water suit's
-    /// points for its place (<see cref="WaterSuit.PointsFor"/>). The database adds the same in one statement (PlayerService),
-    /// so two races ending at once both count.
+    /// Counts a race of Cascade Run that counted (<see cref="CascadeRun.Counts"/>), which started with <paramref name="cats"/>,
+    /// and which the cat finished in <paramref name="place"/> (1 the winner, <see cref="CascadeRun.PlacesOf"/>), swept off by
+    /// the waterfall or not (<paramref name="swept"/>): a win for the winner, and the water suit's experience for its place
+    /// (<see cref="WaterSuit.PointsFor"/>). The database adds the same in one statement (PlayerService), so two races ending
+    /// at once both count.
     /// </summary>
-    public void PlaceAtCascadeRun(int place)
+    public void PlaceAtCascadeRun(int place, int cats, bool swept = false)
     {
         if (place == 1)
         {
             WaterWins++;
         }
 
-        WaterSuitPoints = WaterSuit.AtLeastForWins(WaterSuit.Add(WaterSuitPoints, WaterSuit.PointsFor(place)), WaterWins);
+        WaterSuitPoints = WaterSuit.AtLeastForWins(WaterSuit.Add(WaterSuitPoints, WaterSuit.PointsFor(cats, place, swept)), WaterWins);
     }
 
     /// <summary>

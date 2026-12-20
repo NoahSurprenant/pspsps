@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
+using Pspsps.Domain.Dojo;
 using Pspsps.Infrastructure.Persistence;
 
 namespace Pspsps.Integration.Test;
@@ -35,7 +36,7 @@ public sealed class WaterGemMigrationTests
         {
             Assert.That(player.HasWaterGem, Is.False);
             Assert.That(player.Gems, Is.EqualTo("fire"));
-            Assert.That((player.WaterSuitPoints, player.FireSuitPoints, player.Collar, player.OutfitVersion), Is.EqualTo((400, 400, "amulet", 3)));
+            Assert.That((player.WaterSuitPoints, player.FireSuitPoints, player.Collar, player.OutfitVersion), Is.EqualTo((WaterSuit.Full, FireSuit.Full, "amulet", 3)), "both whole suits, as experience since SuitExperience");
         });
         await db.Database.EnsureDeletedAsync();
     }

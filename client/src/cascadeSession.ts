@@ -33,7 +33,7 @@ export const cascadeRules: readonly string[] = [
   "Cards float past along the bottom. Choose one, then a stone next to you to throw it at: fire beats snow, snow beats water, water beats fire.",
   "The number must be big enough for the obstacle: any for a small one, 6 for a medium one, 10 for a large one. The same element makes it bigger, which can block a rival.",
   "Step onto any clear stone next to you, sideways or back too. A power card clears every stone round you.",
-  "A race that lasts a minute fills the bar of your next piece of the water suit: 5% for the winner, 2% for second, 1% for third. After the winner, cats are placed by how close they got to the gong.",
+  "A race that lasts a minute counts toward your next piece of the water suit: more for a better place in a bigger race, less if swept off. After the winner, cats are placed by how close they got to the gong.",
 ];
 
 /** How a race against the Sensei goes: the same river and rules (without the tables' suit bar), and what beating him earns. */

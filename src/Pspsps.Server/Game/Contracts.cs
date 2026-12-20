@@ -564,11 +564,16 @@ public sealed record FireView(
 
 /// <summary>
 /// A table of Fire Stones' answer to one cat: what they see, and a win to be counted, with the cats second to it
-/// (FireStones.Seconds; null from a pod before them), handed out once.
+/// (FireStones.Seconds; null from a pod before them) and how many cats the game started with (0 from a pod before that),
+/// handed out once.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record FireAnswer(
-    [property: Id(0)] FireView View, [property: Id(1)] Guid? WonBy, [property: Id(2)] IReadOnlyList<Guid>? Seconds = null);
+    [property: Id(0)] FireView View, [property: Id(1)] Guid? WonBy, [property: Id(2)] IReadOnlyList<Guid>? Seconds = null, [property: Id(3)] int Cats = 0)
+{
+    /// <summary>How many cats the game started with: from an older pod's answer, which has no count, the fewest it can be.</summary>
+    public int CatsCounted => Cats > 0 ? Cats : Math.Max(2, 1 + (Seconds?.Count ?? 0));
+}
 
 /// <summary>
 /// The fire dojo's table as the browser draws it: the game, the player's wins there, how far they are toward the fire
@@ -689,12 +694,21 @@ public sealed record WaterView(
 
 /// <summary>
 /// A table of Cascade Run's answer to one cat: what they see, and a race's win and places to be counted (the cats in the
-/// order they finished, the winner first: Domain.Dojo.CascadeRun.PlacesToCount), handed out once. Places is missing from an
-/// older pod's answer: its win alone is counted then.
+/// order they finished, the winner first: Domain.Dojo.CascadeRun.PlacesToCount), with how many cats the race started with
+/// and which of the placed cats the waterfall swept off, handed out once. Places is missing from an older pod's answer: its
+/// win alone is counted then; so are Cats (0) and Swept.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record WaterAnswer(
-    [property: Id(0)] WaterView View, [property: Id(1)] Guid? WonBy, [property: Id(2)] IReadOnlyList<Guid>? Places = null);
+    [property: Id(0)] WaterView View,
+    [property: Id(1)] Guid? WonBy,
+    [property: Id(2)] IReadOnlyList<Guid>? Places = null,
+    [property: Id(3)] int Cats = 0,
+    [property: Id(4)] IReadOnlyList<Guid>? Swept = null)
+{
+    /// <summary>How many cats the race started with: from an older pod's answer, which has no count, the fewest it can be.</summary>
+    public int CatsCounted => Cats > 0 ? Cats : Math.Max(2, Places?.Count ?? 0);
+}
 
 /// <summary>
 /// The water dojo's table as the browser draws it: the race, the player's wins there, how far they are toward the water

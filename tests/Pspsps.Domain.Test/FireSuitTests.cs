@@ -21,70 +21,101 @@ public sealed class FireSuitTests
             Assert.That(ShopCatalog.Earned.Select(i => i.Id), Is.EqualTo(FireSuit.Pieces.Append(ShopCatalog.AmuletId).Concat(WaterSuit.Pieces)), "the fire suit, the amulet the Sensei gives, and the water suit");
             Assert.That(ShopCatalog.All.Select(i => i.Id).Intersect(FireSuit.Pieces), Is.Empty, "the shop sells none of them");
             Assert.That(ShopCatalog.Everything.Select(i => i.Name), Is.Unique);
-            Assert.That(FireSuit.Full, Is.EqualTo(400));
+            Assert.That(FireSuit.Thresholds, Is.EqualTo(new[] { 25, 75, 175, 325 }), "each piece takes more than the last");
+            Assert.That(FireSuit.Full, Is.EqualTo(325));
         });
     }
 
-    [TestCase(1, 5)]
-    [TestCase(2, 2)]
-    [TestCase(3, 0)]
-    [TestCase(4, 0)]
-    public void APlace_AddsItsPercentOfAPiece(int place, int points) =>
-        Assert.That(FireSuit.PointsFor(place), Is.EqualTo(points));
+    [TestCase(2, 1, 9)]
+    [TestCase(2, 2, 3)]
+    [TestCase(2, 3, 0)]
+    [TestCase(3, 1, 12)]
+    [TestCase(3, 2, 6)]
+    [TestCase(3, 3, 3)]
+    [TestCase(4, 1, 15)]
+    [TestCase(4, 2, 9)]
+    [TestCase(4, 3, 6)]
+    [TestCase(4, 4, 3)]
+    [TestCase(4, 5, 0)]
+    [TestCase(4, 0, 0)]
+    public void APlace_AddsItsExperience_ByHowManyCatsTheTableStartedWith(int cats, int place, int points) =>
+        Assert.That(FireSuit.PointsFor(cats, place), Is.EqualTo(points));
+
+    [TestCase(0, 1, 9)]
+    [TestCase(1, 2, 3)]
+    [TestCase(5, 1, 15)]
+    public void ATableSizeOutsideTwoToFour_CountsAsTheNearest(int cats, int place, int points) =>
+        Assert.That(FireSuit.PointsFor(cats, place), Is.EqualTo(points));
 
     [Test]
-    public void Progress_FillsOnePieceAfterAnother_InOrder()
+    public void Progress_FillsOnePieceAfterAnother_InOrder_EachBarFromItsThresholdToTheNext()
     {
         Assert.Multiple(() =>
         {
             Assert.That(Progress(0), Is.EqualTo(("", "fire-sandals", 0, false)));
-            Assert.That(Progress(99), Is.EqualTo(("", "fire-sandals", 99, false)));
-            Assert.That(Progress(100), Is.EqualTo(("fire-sandals", "fire-robe", 0, false)));
-            Assert.That(Progress(257), Is.EqualTo(("fire-sandals fire-robe", "fire-mask", 57, false)));
-            Assert.That(Progress(399), Is.EqualTo(("fire-sandals fire-robe fire-mask", "fire-helmet", 99, false)));
-            Assert.That(Progress(400), Is.EqualTo(("fire-sandals fire-robe fire-mask fire-helmet", (string?)null, 100, true)));
-            Assert.That(Progress(5000), Is.EqualTo(Progress(400)));
+            Assert.That(Progress(24), Is.EqualTo(("", "fire-sandals", 96, false)));
+            Assert.That(Progress(25), Is.EqualTo(("fire-sandals", "fire-robe", 0, false)));
+            Assert.That(Progress(50), Is.EqualTo(("fire-sandals", "fire-robe", 50, false)), "25 of the robe's 50");
+            Assert.That(Progress(74), Is.EqualTo(("fire-sandals", "fire-robe", 98, false)));
+            Assert.That(Progress(75), Is.EqualTo(("fire-sandals fire-robe", "fire-mask", 0, false)));
+            Assert.That(Progress(174), Is.EqualTo(("fire-sandals fire-robe", "fire-mask", 99, false)));
+            Assert.That(Progress(250), Is.EqualTo(("fire-sandals fire-robe fire-mask", "fire-helmet", 50, false)), "75 of the helmet's 150");
+            Assert.That(Progress(324), Is.EqualTo(("fire-sandals fire-robe fire-mask", "fire-helmet", 99, false)));
+            Assert.That(Progress(325), Is.EqualTo(("fire-sandals fire-robe fire-mask fire-helmet", (string?)null, 100, true)));
+            Assert.That(Progress(5000), Is.EqualTo(Progress(325)));
             Assert.That(Progress(-3), Is.EqualTo(Progress(0)));
         });
     }
 
     [Test]
-    public void WhatAGamePutsPastAFullBar_GoesOnToTheNextPiece_AndNothingPastTheLast()
+    public void APieceIsOwned_OnceTheExperienceReachesItsThreshold()
     {
         Assert.Multiple(() =>
         {
-            Assert.That(Progress(FireSuit.Add(98, FireSuit.FirstPlace)), Is.EqualTo(("fire-sandals", "fire-robe", 3, false)));
-            Assert.That(Progress(FireSuit.Add(299, FireSuit.SecondPlace)), Is.EqualTo(("fire-sandals fire-robe fire-mask", "fire-helmet", 1, false)));
-            Assert.That(FireSuit.Add(398, FireSuit.FirstPlace), Is.EqualTo(400));
-            Assert.That(FireSuit.Add(400, FireSuit.FirstPlace), Is.EqualTo(400));
+            Assert.That(FireSuit.Owns(24, "fire-sandals"), Is.False);
+            Assert.That(FireSuit.Owns(25, "fire-sandals"), Is.True);
+            Assert.That(FireSuit.Owns(174, "fire-mask"), Is.False);
+            Assert.That(FireSuit.Owns(175, "fire-mask") && !FireSuit.Owns(175, "fire-helmet"), Is.True);
+            Assert.That(FireSuit.Owns(325, "fire-helmet"), Is.True);
+            Assert.That(FireSuit.Owns(325, null), Is.False);
         });
     }
 
     [Test]
-    public void TwentyWins_EarnThePiece_AndFiftySeconds()
+    public void WhatAGamePutsPastAThreshold_GoesOnToTheNextPiece_AndNothingPastTheLast()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(Progress(FireSuit.Add(20, 9)), Is.EqualTo(("fire-sandals", "fire-robe", 8, false)), "29: 4 of the robe's 50");
+            Assert.That(FireSuit.Add(320, 15), Is.EqualTo(325));
+            Assert.That(FireSuit.Add(325, 15), Is.EqualTo(325), "once the suit is complete, games add nothing");
+        });
+    }
+
+    [Test]
+    public void ThreeWinsOfTwoCats_EarnTheSandals_AsDoThreeSecondsOfFour_AndThirdOrFourthAtFourAddTheirShare()
     {
         var wins = Player.CreateGuest("Ember", FurColor.Grey, Now);
         var seconds = Player.CreateGuest("Ash", FurColor.Grey, Now);
-        for (var game = 0; game < 20; game++)
+        wins.PlaceAtFireStones(1, cats: 2);
+        wins.PlaceAtFireStones(1, cats: 2);
+        var almost = wins.Owns("fire-sandals");
+        wins.PlaceAtFireStones(1, cats: 2);
+        for (var game = 0; game < 3; game++)
         {
-            wins.PlaceAtFireStones(1);
+            seconds.PlaceAtFireStones(2, cats: 4);
         }
 
-        for (var game = 0; game < 49; game++)
-        {
-            seconds.PlaceAtFireStones(2);
-        }
-
-        var almost = seconds.Owns("fire-sandals");
-        seconds.PlaceAtFireStones(2);
-        seconds.PlaceAtFireStones(3);
-        seconds.PlaceAtFireStones(4);
+        var afterSeconds = seconds.FireSuitPoints;
+        seconds.PlaceAtFireStones(3, cats: 4);
+        seconds.PlaceAtFireStones(4, cats: 4);
 
         Assert.Multiple(() =>
         {
-            Assert.That((wins.FireWins, wins.FireSuitPoints), Is.EqualTo((20, 100)));
-            Assert.That((seconds.FireWins, seconds.FireSuitPoints), Is.EqualTo((0, 100)), "only the winner's game is a win; third and fourth add nothing");
-            Assert.That(almost, Is.False);
+            Assert.That(almost, Is.False, "18 of 25");
+            Assert.That((wins.FireWins, wins.FireSuitPoints), Is.EqualTo((3, 27)));
+            Assert.That(afterSeconds, Is.EqualTo(27));
+            Assert.That((seconds.FireWins, seconds.FireSuitPoints), Is.EqualTo((0, 36)), "only the winner's game is a win; third adds 6, fourth 3");
             Assert.That(wins.Owns("fire-sandals") && seconds.Owns("fire-sandals"), Is.True);
             Assert.That(wins.Owns("fire-robe"), Is.False);
         });
@@ -99,9 +130,9 @@ public sealed class FireSuitTests
 
         var notYet = Assert.Throws<DomainException>(() => player.Wear("fire-sandals"));
         var bought = Assert.Throws<DomainException>(() => player.Buy("fire-sandals", shop, Now));
-        for (var game = 0; game < 80; game++)
+        for (var game = 0; game < 37; game++)
         {
-            player.PlaceAtFireStones(1);
+            player.PlaceAtFireStones(1, cats: 2);
         }
 
         player.Wear("fire-sandals");

@@ -733,7 +733,7 @@ public sealed class GameHubTests
     {
         var table = Substitute.For<IFireStonesGrain>();
         _grains.GetGrain<IFireStonesGrain>(FireTable, null).Returns(table);
-        _players.FireRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new FireRecord(4, IsNinja: true, SuitPoints: 120));
+        _players.FireRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new FireRecord(4, IsNinja: true, SuitPoints: 50));
         return table;
     }
 
@@ -786,8 +786,8 @@ public sealed class GameHubTests
         {
             Assert.That(screen.Wins, Is.EqualTo(4));
             Assert.That(screen.View.Seats, Is.EqualTo(3));
-            Assert.That(screen.Suit!.Earned, Is.EqualTo(new[] { "fire-sandals" }), "120 points: the sandals, and 20% of the robe");
-            Assert.That((screen.Suit.Working, screen.Suit.Percent, screen.Suit.Complete), Is.EqualTo(("fire-robe", 20, false)));
+            Assert.That(screen.Suit!.Earned, Is.EqualTo(new[] { "fire-sandals" }), "50 experience: the sandals (25), and half the robe (25 of its 50)");
+            Assert.That((screen.Suit.Working, screen.Suit.Percent, screen.Suit.Complete), Is.EqualTo(("fire-robe", 50, false)));
             Assert.That(screen.Suit.Pieces, Is.EqualTo(new[] { "fire-sandals", "fire-robe", "fire-mask", "fire-helmet" }));
             Assert.That(screen.Suit.Names, Is.EqualTo(new[] { "Fire sandals", "Fire robe", "Fire mask", "Fire helmet" }));
         });
@@ -807,28 +807,28 @@ public sealed class GameHubTests
         await hub.SitAtFire(0);
 
         await hub.LookAtFire();
-        await _players.DidNotReceiveWithAnyArgs().WinFireAsync(default, default);
+        await _players.DidNotReceiveWithAnyArgs().WinFireAsync(default, default, default);
         await hub.LookAtFire();
 
-        await _players.Received(1).WinFireAsync(Felix, CancellationToken.None);
+        await _players.Received(1).WinFireAsync(Felix, 2, CancellationToken.None);
         await _clients.OthersInGroup("tabby/town-square").Received(2).FireTableChanged(0);
     }
 
     [Test]
-    public async Task AGameOfFireStonesThatEnds_CountsItsSecondsPlaces_AsWellAsTheWin()
+    public async Task AGameOfFireStonesThatEnds_CountsItsSecondsPlaces_AsWellAsTheWin_ByHowManyCatsItStartedWith()
     {
         TomIsANinja();
         var table = FireGrain();
         table.Sit(Tom.Id, "Tom", 3).Returns(Fire());
-        table.Look(Tom.Id).Returns(Fire(Felix, Tom.Id));
+        table.Look(Tom.Id).Returns(Fire(Felix, Tom.Id) with { Cats = 3 });
         var hub = Hub(FireInTheSquare());
         await hub.EnterWorld("tabby");
         await hub.SitAtFire(0);
 
         await hub.LookAtFire();
 
-        await _players.Received(1).WinFireAsync(Felix, CancellationToken.None);
-        await _players.Received(1).SecondInFireAsync(Tom.Id, CancellationToken.None);
+        await _players.Received(1).WinFireAsync(Felix, 3, CancellationToken.None);
+        await _players.Received(1).SecondInFireAsync(Tom.Id, 3, CancellationToken.None);
     }
 
     [Test]
@@ -838,7 +838,7 @@ public sealed class GameHubTests
         var table = FireGrain();
         table.Sit(Tom.Id, "Tom", 3).Returns(Fire());
         table.Look(Tom.Id).Returns(Fire(Felix, Tom.Id));
-        _players.SecondInFireAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns<FireRecord>(_ => throw new InvalidOperationException("down"));
+        _players.SecondInFireAsync(Tom.Id, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns<FireRecord>(_ => throw new InvalidOperationException("down"));
         var hub = Hub(FireInTheSquare());
         await hub.EnterWorld("tabby");
         await hub.SitAtFire(0);
@@ -911,8 +911,8 @@ public sealed class GameHubTests
         await _shop.DidNotReceiveWithAnyArgs().ReceiveAmuletAsync(default, default);
     }
 
-    [TestCase(399, false)]
-    [TestCase(400, true)]
+    [TestCase(3583, false)]
+    [TestCase(3584, true)]
     public async Task ChallengeWaterSensei_IsRiggedUnlessTheCatOwnsTheWholeSuit_AndTellsNobody(int suitPoints, bool fair)
     {
         TomIsANinja();
@@ -988,7 +988,7 @@ public sealed class GameHubTests
 
         await _shop.Received(1).EarnWaterGemAsync(Tom.Id, CancellationToken.None);
         await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, ShopCatalog.AmuletId, 3, Gems: "fire,water"));
-        await _players.DidNotReceiveWithAnyArgs().PlaceInWaterAsync(default, default, default);
+        await _players.DidNotReceiveWithAnyArgs().PlaceInWaterAsync(default, default, default, default, default);
     }
 
     [Test]
@@ -1080,7 +1080,7 @@ public sealed class GameHubTests
             Assert.That(lost.HasWaterGem, Is.False);
         });
         await _shop.DidNotReceiveWithAnyArgs().EarnWaterGemAsync(default, default);
-        await _players.DidNotReceiveWithAnyArgs().PlaceInWaterAsync(default, default, default);
+        await _players.DidNotReceiveWithAnyArgs().PlaceInWaterAsync(default, default, default, default, default);
     }
 
     private IFireStonesGrain SenseiGrain(int suitPoints, bool gem = false, string tab = Connection)
@@ -1161,8 +1161,8 @@ public sealed class GameHubTests
         await _shop.DidNotReceiveWithAnyArgs().ReceiveAmuletAsync(default, default);
     }
 
-    [TestCase(399, false)]
-    [TestCase(400, true)]
+    [TestCase(324, false)]
+    [TestCase(325, true)]
     public async Task ChallengeFireSensei_IsRiggedUnlessTheCatOwnsTheWholeSuit_AndTellsNobody(int suitPoints, bool fair)
     {
         TomIsANinja();
@@ -1237,8 +1237,8 @@ public sealed class GameHubTests
 
         await _shop.Received(1).EarnFireGemAsync(Tom.Id, CancellationToken.None);
         await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, ShopCatalog.AmuletId, 2, Gems: "fire"));
-        await _players.DidNotReceiveWithAnyArgs().WinFireAsync(default, default);
-        await _players.DidNotReceiveWithAnyArgs().SecondInFireAsync(default, default);
+        await _players.DidNotReceiveWithAnyArgs().WinFireAsync(default, default, default);
+        await _players.DidNotReceiveWithAnyArgs().SecondInFireAsync(default, default, default);
     }
 
     [Test]
@@ -1426,33 +1426,33 @@ public sealed class GameHubTests
         await hub.SitAtWater(0);
 
         await hub.LookAtWater();
-        await _players.DidNotReceiveWithAnyArgs().PlaceInWaterAsync(default, default, default);
+        await _players.DidNotReceiveWithAnyArgs().PlaceInWaterAsync(default, default, default, default, default);
         await hub.LookAtWater();
 
-        await _players.Received(1).PlaceInWaterAsync(Felix, 1, CancellationToken.None);
-        await _players.ReceivedWithAnyArgs(1).PlaceInWaterAsync(default, default, default);
-        await _players.DidNotReceiveWithAnyArgs().WinFireAsync(default, default);
+        await _players.Received(1).PlaceInWaterAsync(Felix, 1, 2, false, CancellationToken.None);
+        await _players.ReceivedWithAnyArgs(1).PlaceInWaterAsync(default, default, default, default, default);
+        await _players.DidNotReceiveWithAnyArgs().WinFireAsync(default, default, default);
         await _clients.OthersInGroup("tabby/town-square").Received(2).WaterTableChanged(0);
     }
 
     [Test]
-    public async Task ARaceOfCascadeRunThatEnds_CountsEachPlace_FirstSecondAndThird_ButNoCallForFourth()
+    public async Task ARaceOfCascadeRunThatEnds_CountsEachPlace_FirstSecondAndThird_ByTheRacesSize_AndSweptOff_ButNoCallForFourth()
     {
         TomIsANinja();
         var (third, fourth) = (Guid.NewGuid(), Guid.NewGuid());
         var table = WaterGrain();
         table.Sit(Tom.Id, "Tom", 4).Returns(Water());
-        table.Look(Tom.Id).Returns(Water(Felix, [Felix, Tom.Id, third, fourth]));
+        table.Look(Tom.Id).Returns(Water(Felix, [Felix, Tom.Id, third, fourth]) with { Cats = 4, Swept = [third, fourth] });
         var hub = Hub(WaterInTheSquare());
         await hub.EnterWorld("tabby");
         await hub.SitAtWater(0);
 
         await hub.LookAtWater();
 
-        await _players.Received(1).PlaceInWaterAsync(Felix, 1, CancellationToken.None);
-        await _players.Received(1).PlaceInWaterAsync(Tom.Id, 2, CancellationToken.None);
-        await _players.Received(1).PlaceInWaterAsync(third, 3, CancellationToken.None);
-        await _players.DidNotReceive().PlaceInWaterAsync(fourth, Arg.Any<int>(), Arg.Any<CancellationToken>());
+        await _players.Received(1).PlaceInWaterAsync(Felix, 1, 4, false, CancellationToken.None);
+        await _players.Received(1).PlaceInWaterAsync(Tom.Id, 2, 4, false, CancellationToken.None);
+        await _players.Received(1).PlaceInWaterAsync(third, 3, 4, true, CancellationToken.None);
+        await _players.DidNotReceive().PlaceInWaterAsync(fourth, Arg.Any<int>(), Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -1462,14 +1462,14 @@ public sealed class GameHubTests
         var table = WaterGrain();
         table.Sit(Tom.Id, "Tom", 4).Returns(Water());
         table.Look(Tom.Id).Returns(Water(Felix, [Felix, Tom.Id]));
-        _players.PlaceInWaterAsync(Felix, 1, Arg.Any<CancellationToken>()).Returns<WaterRecord>(_ => throw new InvalidOperationException("down"));
+        _players.PlaceInWaterAsync(Felix, 1, Arg.Any<int>(), Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns<WaterRecord>(_ => throw new InvalidOperationException("down"));
         var hub = Hub(WaterInTheSquare());
         await hub.EnterWorld("tabby");
         await hub.SitAtWater(0);
 
         var screen = await hub.LookAtWater();
 
-        await _players.Received(1).PlaceInWaterAsync(Tom.Id, 2, CancellationToken.None);
+        await _players.Received(1).PlaceInWaterAsync(Tom.Id, 2, 2, false, CancellationToken.None);
         Assert.That(screen.Wins, Is.EqualTo(3));
     }
 
@@ -1478,7 +1478,7 @@ public sealed class GameHubTests
     {
         TomIsANinja();
         var table = WaterGrain();
-        _players.WaterRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new WaterRecord(21, IsNinja: true, SuitPoints: 105));
+        _players.WaterRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new WaterRecord(21, IsNinja: true, SuitPoints: 148));
         table.Sit(Tom.Id, "Tom", 4).Returns(Water());
         var hub = Hub(WaterInTheSquare());
         await hub.EnterWorld("tabby");
@@ -1645,7 +1645,7 @@ public sealed class GameHubTests
 
         await _players.Received(1).WinSnowAsync(Tom.Id, CancellationToken.None);
         await _players.Received(1).WinSnowAsync(Felix, CancellationToken.None);
-        await _players.DidNotReceiveWithAnyArgs().PlaceInWaterAsync(default, default, default);
+        await _players.DidNotReceiveWithAnyArgs().PlaceInWaterAsync(default, default, default, default, default);
         await _clients.OthersInGroup("tabby/town-square").Received(2).SnowTableChanged(0);
     }
 

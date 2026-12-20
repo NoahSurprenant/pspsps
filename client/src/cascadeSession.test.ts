@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import serverGame from "../../src/Pspsps.Domain/Dojo/CascadeRun.cs?raw";
-import { cardFor, CascadeSession, columns, gongRow, needs, outcomeOf, stoneOf, throwWords, type WaterCalls } from "./cascadeSession";
+import { cardFor, cascadeRules, CascadeSession, columns, gongRow, needs, outcomeOf, stoneOf, throwWords, type WaterCalls } from "./cascadeSession";
 import type { SuitView, WaterCardView, WaterCatView, WaterFloatView, WaterScreen, WaterThrowView, WaterView } from "./types";
 
 const card = (id: number, element: WaterCardView["element"] = "fire", value = 8, power = false): WaterCardView => ({ id, element, value, power });
@@ -317,5 +317,14 @@ describe("a race of Cascade Run", () => {
 
     expect(session.earnedMoment).toBeUndefined();
     expect(session.sounding()).not.toContain("coins");
+  });
+});
+
+describe("the rules a race is told with", () => {
+  it("say what a counted race adds toward the water suit without fixed percents: that depends on the race's size", () => {
+    const suit = cascadeRules.at(-1) ?? "";
+    expect(suit).toContain("water suit");
+    expect(suit).toContain("swept off");
+    expect(cascadeRules.join(" ")).not.toMatch(/\d+%/);
   });
 });

@@ -56,7 +56,7 @@ describe("the water dojo's Sensei", () => {
 describe("how a game against a Sensei is played", () => {
   it("is told without the tables' suit bar, and says what beating him earns, for both Senseis", () => {
     for (const rules of [waterSenseiRules, fireSenseiRules]) {
-      expect(rules.join(" ")).not.toMatch(/5%|fills the bar/);
+      expect(rules.join(" ")).not.toMatch(/lasts a minute|fills the bar|\d+%/);
       expect(rules.at(-1)).toContain("can't be beaten until you own the whole");
     }
     expect(waterSenseiRules.join(" ")).toContain("water gem");

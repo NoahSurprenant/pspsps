@@ -1025,10 +1025,11 @@ public sealed partial class GameHub(
         }
         else if (answer.WonBy is { } placed)
         {
-            await CountFirePlace(placed, players.WinFireAsync);
+            var cats = answer.CatsCounted;
+            await CountFirePlace(placed, (cat, ct) => players.WinFireAsync(cat, cats, ct));
             foreach (var second in answer.Seconds ?? [])
             {
-                await CountFirePlace(second, players.SecondInFireAsync);
+                await CountFirePlace(second, (cat, ct) => players.SecondInFireAsync(cat, cats, ct));
             }
         }
 
@@ -1269,12 +1270,17 @@ public sealed partial class GameHub(
             places = [won];
         }
 
+        var cats = answer.CatsCounted;
+        var swept = answer.Swept ?? [];
         for (var place = 1; place <= places.Count; place++)
         {
-            // Fourth adds nothing: no call for it.
-            if (place == 1 || Domain.Dojo.WaterSuit.PointsFor(place) > 0)
+            var cat = places[place - 1];
+            var off = swept.Contains(cat);
+
+            // Fourth of four adds nothing: no call for it.
+            if (place == 1 || Domain.Dojo.WaterSuit.PointsFor(cats, place, off) > 0)
             {
-                await CountWaterPlace(places[place - 1], place);
+                await CountWaterPlace(cat, place, cats, off);
             }
         }
     }
@@ -1303,11 +1309,11 @@ public sealed partial class GameHub(
             : record;
 
     // Counts a cat's place in a race of Cascade Run that ended: one that can't be counted is logged, never lost to the others.
-    private async Task CountWaterPlace(Guid cat, int place)
+    private async Task CountWaterPlace(Guid cat, int place, int cats, bool swept)
     {
         try
         {
-            await players.PlaceInWaterAsync(cat, place, CancellationToken.None);
+            await players.PlaceInWaterAsync(cat, place, cats, swept, CancellationToken.None);
         }
         catch (Exception e)
         {

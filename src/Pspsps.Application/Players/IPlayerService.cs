@@ -32,20 +32,27 @@ public interface IPlayerService
     /// <summary>The player's games of Fire Stones won, and whether they are a ninja (only ninjas play).</summary>
     Task<FireRecord> FireRecordAsync(Guid playerId, CancellationToken cancellationToken);
 
-    /// <summary>Counts a game of Fire Stones the player won, with the winner's points toward the fire suit. Their record after.</summary>
-    Task<FireRecord> WinFireAsync(Guid playerId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Counts a game of Fire Stones the player won, at a table that started with <paramref name="cats"/>: a win, and the
+    /// winner's experience toward the fire suit. Their record after.
+    /// </summary>
+    Task<FireRecord> WinFireAsync(Guid playerId, int cats, CancellationToken cancellationToken);
 
-    /// <summary>Counts a game of Fire Stones the player came second in: second place's points toward the fire suit. Their record after.</summary>
-    Task<FireRecord> SecondInFireAsync(Guid playerId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Counts a game of Fire Stones the player came second in, at a table that started with <paramref name="cats"/>: second
+    /// place's experience toward the fire suit. Their record after.
+    /// </summary>
+    Task<FireRecord> SecondInFireAsync(Guid playerId, int cats, CancellationToken cancellationToken);
 
-    /// <summary>The player's races of Cascade Run won, whether they are a ninja (only ninjas play), and their points toward the water suit.</summary>
+    /// <summary>The player's races of Cascade Run won, whether they are a ninja (only ninjas play), and their experience toward the water suit.</summary>
     Task<WaterRecord> WaterRecordAsync(Guid playerId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Counts a race of Cascade Run the player finished in <paramref name="place"/> (1 the winner): a win for the winner, and
-    /// the place's points toward the water suit. Their record after.
+    /// Counts a race of Cascade Run that started with <paramref name="cats"/>, which the player finished in
+    /// <paramref name="place"/> (1 the winner), swept off by the waterfall or not (<paramref name="swept"/>): a win for the
+    /// winner, and the place's experience toward the water suit. Their record after.
     /// </summary>
-    Task<WaterRecord> PlaceInWaterAsync(Guid playerId, int place, CancellationToken cancellationToken);
+    Task<WaterRecord> PlaceInWaterAsync(Guid playerId, int place, int cats, bool swept, CancellationToken cancellationToken);
 
     /// <summary>The player's games of Summit Siege won, and whether they are a ninja (only ninjas play).</summary>
     Task<SnowRecord> SnowRecordAsync(Guid playerId, CancellationToken cancellationToken);

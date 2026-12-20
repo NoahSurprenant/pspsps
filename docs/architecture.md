@@ -204,9 +204,12 @@ card, and the duel's grace) is made for the cat: an inner stone, an element or a
 ring, any card, which loses; a cat that leaves a game is out of it. A game won in
 under a minute counts for nobody; wins are kept on the player apart from the duels' (`FireWins`), and nothing pays coins.
 Each counted game also earns the fire suit, four pieces never sold (fire sandals, robe, mask and helmet, in that order:
-`FireSuit`): the winner's bar fills by 5% of a piece and the second's by 2% (`FireStones.Seconds`: of the cats still in at
-the end, the most energy; else the cats knocked out last, in one battle; never a cat that left the game still in it), the
-rest by nothing, and what goes past a full bar goes on to the next piece (`FireSuitPoints`, one number on the player).
+`FireSuit`). Progress is experience (`FireSuitPoints`, one number on the player): a piece is the cat's once it reaches the
+piece's threshold, 25, 75, 175 and 325 in all, and the bar shows the way from one threshold to the next. A game adds by
+the cats it started with and the place: two cats 9 for the winner and 3 for second, three 12 and 6, four 15 and 9
+(`FireSuit.PointsFor`; second is `FireStones.Seconds`: of the cats still in at the end, the most energy; else the cats
+knocked out last, in one battle; never a cat that left the game still in it). Only the winner and the seconds are placed,
+so the table's later places (3 and 6, 3) add nothing yet; nothing is added past the whole suit. Games against the Sensei add nothing.
 A cat wears a piece in its own slot, beside the hat and collar: the feet (on each paw), the body and the face.
 
 The Sensei sits on the green cushion of his dais under the Ember Hall's torii (`fire-sensei-dais`; the browser draws him there,
@@ -240,11 +243,13 @@ wins too, and if the last are swept off together nobody does. The rules, the riv
 them in; the waterfall takes the rows whose time came, and its 0.75 s grace, on any call, so the browser asks when one is due).
 A race won in under a minute counts for nobody; wins are kept on the player apart (`WaterWins`), and nothing pays coins.
 Each counted race also earns the water suit, four pieces never sold (water sandals, coat, mask and helmet, in that order:
-`WaterSuit`), as the fire suit is earned: the winner's bar fills by 5% of a piece, the second's by 2%, the third's by 1%,
-the fourth's by nothing (`CascadeRun.PlacesOf`: after the winner, the cats by the row they stood on when the race ended, a
-cat swept off by the row it was swept from, two on one row the further left first; never a cat that left the race still
-in it), and what goes past a full bar goes on to the next piece (`WaterSuitPoints`). A cat wearing anything on its feet
-has its paws hidden: the slippers enclose them.
+`WaterSuit`), as the fire suit is earned, with thresholds of 128, 512, 1536 and 3584 (`WaterSuitPoints`). A race adds by
+the cats it started with and the place: two cats 48 and 16, three 56, 40 and 16, four 64, 48, 40 and nothing; a cat the
+waterfall swept off gets five eighths of its place's, rounded down (`WaterSuit.PointsFor`, `CascadeRun.SweptPlaces`). A
+win is never worth less than 48 (`WaterSuit.AtLeastForWins`). Places come from `CascadeRun.PlacesOf`: after the winner,
+the cats by the row they stood on when the race ended, a cat swept off by the row it was swept from, two on one row the
+further left first; never a cat that left the race still in it. A cat wearing anything on its feet has its paws hidden:
+the slippers enclose them.
 
 The Sensei of the water dojo, the same grey cat in a straw hat as the fire dojo's, sits on the green cushion of the Cascade
 Hall's dais under its red torii (`water-cave-dais`, `RoomDefinition.HasWaterSensei`; `client/src/waterSensei.ts`, what both

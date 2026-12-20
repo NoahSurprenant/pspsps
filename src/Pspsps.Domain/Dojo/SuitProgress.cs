@@ -11,28 +11,45 @@ public sealed record SuitProgress(IReadOnlyList<string> Earned, string? Working,
 }
 
 /// <summary>
-/// The bars of a suit earned piece by piece, the same for every suit: each piece takes a full bar (<see cref="PerPiece"/>),
-/// earned one after another in the suit's order; what is added past a full bar goes on to the next piece; a player's
-/// progress is one number, the points earned in all, never more than the whole suit.
+/// The bars of a suit earned piece by piece, the same for every suit: a player's progress is one number, the experience
+/// earned in all, never more than the whole suit; each piece is earned once the experience reaches its threshold (the
+/// suit's thresholds, one per piece in the suit's order, each higher than the last: later pieces take more), and the bar
+/// shows how far the experience is from the last piece's threshold to the next one's.
 /// </summary>
 internal static class SuitBars
 {
-    /// <summary>A full bar: what each piece takes, in percent.</summary>
-    public const int PerPiece = 100;
+    /// <summary>A full bar, in percent.</summary>
+    public const int FullBar = 100;
 
-    /// <summary>The points that earn every piece of <paramref name="pieces"/>.</summary>
-    public static int Full(IReadOnlyList<string> pieces) => PerPiece * pieces.Count;
+    /// <summary>The experience that earns every piece: the last threshold.</summary>
+    public static int Full(IReadOnlyList<int> thresholds) => thresholds[^1];
 
-    /// <summary>The points after <paramref name="more"/> are added to <paramref name="points"/>: never past the whole suit.</summary>
-    public static int Add(IReadOnlyList<string> pieces, int points, int more) => Math.Min(Full(pieces), Math.Max(0, points) + Math.Max(0, more));
+    /// <summary>The experience after <paramref name="more"/> is added to <paramref name="points"/>: never past the whole suit.</summary>
+    public static int Add(IReadOnlyList<int> thresholds, int points, int more) =>
+        Math.Min(Full(thresholds), Math.Max(0, points) + Math.Max(0, more));
 
-    /// <summary>Where <paramref name="points"/> stand toward <paramref name="pieces"/>.</summary>
-    public static SuitProgress Of(IReadOnlyList<string> pieces, int points)
+    /// <summary>
+    /// What a finished game adds for the cat in <paramref name="place"/> (1 the winner) at a table of <paramref name="cats"/>,
+    /// from <paramref name="table"/> (a row per table size, from two cats up, each a column per place): nothing for a place
+    /// past the table's; a table smaller or bigger than the rows have counts as the nearest.
+    /// </summary>
+    public static int PointsFor(int[][] table, int cats, int place)
     {
-        var clamped = Math.Clamp(points, 0, Full(pieces));
-        var earned = clamped / PerPiece;
-        return earned >= pieces.Count
-            ? new SuitProgress([.. pieces], null, PerPiece)
-            : new SuitProgress([.. pieces.Take(earned)], pieces[earned], clamped % PerPiece);
+        var row = table[Math.Clamp(cats, 2, table.Length + 1) - 2];
+        return place >= 1 && place <= row.Length ? row[place - 1] : 0;
+    }
+
+    /// <summary>Where <paramref name="points"/> stand toward <paramref name="pieces"/>, each earned at its threshold in <paramref name="thresholds"/>.</summary>
+    public static SuitProgress Of(IReadOnlyList<string> pieces, IReadOnlyList<int> thresholds, int points)
+    {
+        var clamped = Math.Clamp(points, 0, Full(thresholds));
+        var earned = thresholds.Count(threshold => clamped >= threshold);
+        if (earned >= pieces.Count)
+        {
+            return new SuitProgress([.. pieces], null, FullBar);
+        }
+
+        var from = earned == 0 ? 0 : thresholds[earned - 1];
+        return new SuitProgress([.. pieces.Take(earned)], pieces[earned], (clamped - from) * FullBar / (thresholds[earned] - from));
     }
 }

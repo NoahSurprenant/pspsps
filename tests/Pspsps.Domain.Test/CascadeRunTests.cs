@@ -436,6 +436,8 @@ public sealed class CascadeRunTests
             Assert.That((swept.Cats[1].Swept, swept.Cats[1].Left), Is.EqualTo((true, false)));
             Assert.That(swept.Places, Is.EqualTo(new[] { Ann, Bo, Cy }), "both swept from the near bank: Bo is further left");
             Assert.That(left.Places, Is.EqualTo(new[] { Ann }));
+            Assert.That(swept.SweptPlaces, Is.EqualTo(new[] { Bo, Cy }), "both swept off, for five eighths of their places");
+            Assert.That(left.SweptPlaces, Is.Empty, "Ann won; the others left, with no place");
         });
     }
 

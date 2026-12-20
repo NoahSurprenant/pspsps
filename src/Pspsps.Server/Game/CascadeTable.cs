@@ -21,6 +21,12 @@ internal sealed class CascadeTable(int table, TimeProvider time, Func<int, Casca
     /// <summary>The places a race ended in (the winner first), set aside to be handed out with the call that saw it end.</summary>
     private IReadOnlyList<Guid> _owed = [];
 
+    /// <summary>Of <see cref="_owed"/>, the cats the waterfall swept off (CascadeRun.SweptPlaces).</summary>
+    private IReadOnlyList<Guid> _owedSwept = [];
+
+    /// <summary>How many cats the race <see cref="_owed"/> is from started with.</summary>
+    private int _owedCats;
+
     /// <summary>Which of its room's tables a grain key ("{room}#water{n}") is; -1 for a player's own race against the Sensei.</summary>
     public static int NumberOf(string key)
     {
@@ -75,9 +81,11 @@ internal sealed class CascadeTable(int table, TimeProvider time, Func<int, Casca
         var now = time.GetUtcNow();
         act(now);
         Settle();
-        var places = _owed;
+        var (places, swept, cats) = (_owed, _owedSwept, _owedCats);
         _owed = [];
-        return new WaterAnswer(WaterView.From(table, _game, playerId, now), places.Count > 0 ? places[0] : null, places);
+        _owedSwept = [];
+        _owedCats = 0;
+        return new WaterAnswer(WaterView.From(table, _game, playerId, now), places.Count > 0 ? places[0] : null, places, cats, swept);
     }
 
     // A race's places (its win first) are handed out to be counted once, whichever call saw the race end; a race won within
@@ -88,6 +96,8 @@ internal sealed class CascadeTable(int table, TimeProvider time, Func<int, Casca
         {
             _counted = true;
             _owed = over.PlacesToCount;
+            _owedSwept = _owed.Count > 0 ? over.SweptPlaces : [];
+            _owedCats = _owed.Count > 0 ? over.Cats.Count : 0;
         }
     }
 }
