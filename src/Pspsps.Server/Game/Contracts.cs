@@ -564,16 +564,29 @@ public sealed record FireView(
 
 /// <summary>
 /// A table of Fire Stones' answer to one cat: what they see, and a win to be counted, with the cats second to it
-/// (FireStones.Seconds; null from a pod before them) and how many cats the game started with (0 from a pod before that),
-/// handed out once.
+/// (FireStones.Seconds; null from a pod before them), how many cats the game started with (0 from a pod before that), and
+/// every cat's place (FireStones.PlacesToCount, the winner first; null from a pod before them), handed out once.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record FireAnswer(
-    [property: Id(0)] FireView View, [property: Id(1)] Guid? WonBy, [property: Id(2)] IReadOnlyList<Guid>? Seconds = null, [property: Id(3)] int Cats = 0)
+    [property: Id(0)] FireView View,
+    [property: Id(1)] Guid? WonBy,
+    [property: Id(2)] IReadOnlyList<Guid>? Seconds = null,
+    [property: Id(3)] int Cats = 0,
+    [property: Id(4)] IReadOnlyList<FirePlaced>? Places = null)
 {
     /// <summary>How many cats the game started with: from an older pod's answer, which has no count, the fewest it can be.</summary>
-    public int CatsCounted => Cats > 0 ? Cats : Math.Max(2, 1 + (Seconds?.Count ?? 0));
+    public int CatsCounted => Cats > 0 ? Cats : Math.Max(2, Places?.Count ?? (1 + (Seconds?.Count ?? 0)));
+
+    /// <summary>The cats placed after the winner, with their places: from an older pod's answer, which has none, its seconds.</summary>
+    public IEnumerable<FirePlaced> OthersPlaced => Places is { } places
+        ? places.Where(p => p.Place > 1)
+        : (Seconds ?? []).Select(id => new FirePlaced(id, 2));
 }
+
+/// <summary>A cat's place in a game of Fire Stones that ended (Domain.Dojo.FirePlace): 1 the winner.</summary>
+[GenerateSerializer, Immutable]
+public sealed record FirePlaced([property: Id(0)] Guid Id, [property: Id(1)] int Place);
 
 /// <summary>
 /// The fire dojo's table as the browser draws it: the game, the player's wins there, how far they are toward the fire

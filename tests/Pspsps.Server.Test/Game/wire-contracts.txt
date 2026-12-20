@@ -491,6 +491,9 @@ type FireAnswer 0: FireView View
 type FireAnswer 1: Guid? WonBy
 type FireAnswer 2: IReadOnlyList<Guid> Seconds
 type FireAnswer 3: Int32 Cats
+type FireAnswer 4: IReadOnlyList<FirePlaced> Places
+type FirePlaced 0: Guid Id
+type FirePlaced 1: Int32 Place
 type FireBattleView 0: Int32 Number
 type FireBattleView 1: String Kind
 type FireBattleView 2: String Element

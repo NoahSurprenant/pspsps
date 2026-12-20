@@ -206,10 +206,10 @@ under a minute counts for nobody; wins are kept on the player apart from the due
 Each counted game also earns the fire suit, four pieces never sold (fire sandals, robe, mask and helmet, in that order:
 `FireSuit`). Progress is experience (`FireSuitPoints`, one number on the player): a piece is the cat's once it reaches the
 piece's threshold, 25, 75, 175 and 325 in all, and the bar shows the way from one threshold to the next. A game adds by
-the cats it started with and the place: two cats 9 for the winner and 3 for second, three 12 and 6, four 15 and 9
-(`FireSuit.PointsFor`; second is `FireStones.Seconds`: of the cats still in at the end, the most energy; else the cats
-knocked out last, in one battle; never a cat that left the game still in it). Only the winner and the seconds are placed,
-so the table's later places (3 and 6, 3) add nothing yet; nothing is added past the whole suit. Games against the Sensei add nothing.
+the cats it started with and the place: two cats 9 and 3, three 12, 6 and 3, four 15, 9, 6 and 3 (`FireSuit.PointsFor`).
+Places are `FireStones.PlacesOf`: the winner first, then the cats still in at the end (a game ended after its turns) by
+energy, then the cats knocked out, the later battle first; equals share the better place (two second, the next fourth);
+a cat that left the game still in it has none. Nothing is added past the whole suit. Games against the Sensei add nothing.
 A cat wears a piece in its own slot, beside the hat and collar: the feet (on each paw), the body and the face.
 
 The Sensei sits on the green cushion of his dais under the Ember Hall's torii (`fire-sensei-dais`; the browser draws him there,

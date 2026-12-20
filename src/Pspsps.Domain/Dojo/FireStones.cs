@@ -94,10 +94,13 @@ public sealed class FireCat
 }
 
 /// <summary>
-/// How one cat ended a game of Fire Stones, as its placing is decided (<see cref="FireStones.SecondsOf"/>): its energy, whether
+/// How one cat ended a game of Fire Stones, as its place is decided (<see cref="FireStones.PlacesOf"/>): its energy, whether
 /// it left the game while still in it, and the number of the battle that knocked it out (0 when none did).
 /// </summary>
 public sealed record FireStanding(Guid Id, int Energy, bool Quit, int KnockedOutIn);
+
+/// <summary>The place a cat finished a game of Fire Stones in (<see cref="FireStones.PlacesOf"/>): 1 the winner.</summary>
+public sealed record FirePlace(Guid Id, int Place);
 
 /// <summary>A card played in a battle: by whom (their seat), whether it was played for them out of time, and the energy it won or lost them.</summary>
 public sealed record FirePlay(int Seat, DuelCard Card, bool Late, int Change);
@@ -174,6 +177,9 @@ public sealed class FireStones
     public static TimeSpan CountsAfter { get; } = TimeSpan.FromSeconds(60);
 
     // The outer ring, clockwise from the back (KindOf).
+    // Above any battle's number, so a cat still in ranks ahead of every cat knocked out.
+    private const int StillInScore = 1_000_000;
+
     private static readonly FireStone[] Layout =
     [
         FireStone.Duel, FireStone.Water, FireStone.Fire, FireStone.Snow, FireStone.All, FireStone.Fire, FireStone.Water, FireStone.Snow,
@@ -284,34 +290,52 @@ public sealed class FireStones
     /// <summary>
     /// The cats second in a game over that a cat won (<see cref="SecondsOf"/>); none while it goes on, or when nobody won.
     /// </summary>
-    public IReadOnlyList<Guid> Seconds => State == FireStonesState.Over
-        ? SecondsOf(Winner, [.. _cats.Select(c => new FireStanding(c.Id, c.Out ? 0 : c.Energy, c.Left && c.KnockedOutIn == 0, c.KnockedOutIn))])
-        : [];
+    public IReadOnlyList<Guid> Seconds => State == FireStonesState.Over ? SecondsOf(Winner, Standings()) : [];
 
     /// <summary>
-    /// Who came second to <paramref name="winner"/>, the first: of the other cats, leaving out any that left the game while
-    /// still in it, the ones still in at the end (a game ended after its turns) with the most energy; when none is still in,
-    /// the ones knocked out last, in the same battle. Cats equal for second are all second. None when nobody won.
+    /// Every cat's place in a game over that a cat won (<see cref="PlacesOf"/>), the winner first; none while it goes on, or
+    /// when nobody won.
     /// </summary>
-    public static IReadOnlyList<Guid> SecondsOf(Guid? winner, IReadOnlyList<FireStanding> cats)
+    public IReadOnlyList<FirePlace> Places => State == FireStonesState.Over ? PlacesOf(Winner, Standings()) : [];
+
+    /// <summary>The places of a game over whose places are counted toward the fire suit: in a game that <see cref="Counts"/>, never against the computer.</summary>
+    public IReadOnlyList<FirePlace> PlacesToCount => Counts && !_cats.Exists(cat => cat.Computer) ? Places : [];
+
+    /// <summary>
+    /// Who came second to <paramref name="winner"/>, the first: the cats second in <see cref="PlacesOf"/> (the ones still in
+    /// at the end with the most energy; when none is still in, the ones knocked out last, in the same battle). Cats equal
+    /// for second are all second. None when nobody won.
+    /// </summary>
+    public static IReadOnlyList<Guid> SecondsOf(Guid? winner, IReadOnlyList<FireStanding> cats) =>
+        [.. PlacesOf(winner, cats).Where(p => p.Place == 2).Select(p => p.Id)];
+
+    /// <summary>
+    /// The place each cat finished in a game <paramref name="winner"/> won: the winner first; then, leaving out any cat that
+    /// left the game while still in it, the cats still in at the end (a game ended after its turns) by their energy, the
+    /// most first, then the cats knocked out, the later battle first. Cats equal share the better place, and the places
+    /// after them go on as if they had not (two second, the next fourth). In place order, equals in seat order. None when
+    /// nobody won.
+    /// </summary>
+    public static IReadOnlyList<FirePlace> PlacesOf(Guid? winner, IReadOnlyList<FireStanding> cats)
     {
         ArgumentNullException.ThrowIfNull(cats);
-        if (winner is null)
+        if (winner is not { } first)
         {
             return [];
         }
 
-        var rest = cats.Where(c => c.Id != winner && !c.Quit).ToList();
-        var stillIn = rest.Where(c => c.KnockedOutIn == 0 && c.Energy > 0).ToList();
-        if (stillIn.Count > 0)
-        {
-            var most = stillIn.Max(c => c.Energy);
-            return [.. stillIn.Where(c => c.Energy == most).Select(c => c.Id)];
-        }
-
-        var last = rest.Select(c => c.KnockedOutIn).DefaultIfEmpty(0).Max();
-        return last == 0 ? [] : [.. rest.Where(c => c.KnockedOutIn == last).Select(c => c.Id)];
+        // Higher is better: any cat still in is ahead of every cat knocked out.
+        var ranked = cats
+            .Where(c => c.Id != first && !c.Quit && (c.KnockedOutIn > 0 || c.Energy > 0))
+            .Select(c => (c.Id, Score: c.KnockedOutIn == 0 ? StillInScore + c.Energy : c.KnockedOutIn))
+            .ToList();
+        var places = ranked.Select(c => new FirePlace(c.Id, 2 + ranked.Count(other => other.Score > c.Score)));
+        return [new FirePlace(first, 1), .. places.OrderBy(p => p.Place)];
     }
+
+    // How each cat stands at the end, for its place: a cat that left while still in has quit.
+    private List<FireStanding> Standings() =>
+        [.. _cats.Select(c => new FireStanding(c.Id, c.Out ? 0 : c.Energy, c.Left && c.KnockedOutIn == 0, c.KnockedOutIn))];
 
     /// <summary>Grows with every change.</summary>
     public int Version { get; private set; }

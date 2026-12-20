@@ -340,12 +340,28 @@ public sealed class PlayerServiceTests
     public async Task SecondInFire_TwoAtOnce_BothCount_AsSecondPlacesNotWins()
     {
         var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
-        await using var db = RacingContext(async ct => await Game.Get<IPlayerService>().SecondInFireAsync(guest.Id, 3, ct));
+        await using var db = RacingContext(async ct => await Game.Get<IPlayerService>().PlaceInFireAsync(guest.Id, 2, 3, ct));
 
         var record = await new PlayerService(db, TimeProvider.System, Random.Shared, Game.Get<IAdmins>(), Game.Get<IChatFilterProvider>())
-            .SecondInFireAsync(guest.Id, 3, CancellationToken.None);
+            .PlaceInFireAsync(guest.Id, 2, 3, CancellationToken.None);
 
         Assert.That(record, Is.EqualTo(new FireRecord(0, IsNinja: false, SuitPoints: 12)), "second at a table of three is 6");
+    }
+
+    [Test]
+    public async Task PlaceInFire_ThirdAndFourth_AddTheirPointsButNoWin()
+    {
+        var players = Game.Get<IPlayerService>();
+        var guest = await players.CreateGuestAsync(CancellationToken.None);
+
+        var third = await players.PlaceInFireAsync(guest.Id, 3, 4, CancellationToken.None);
+        var fourth = await players.PlaceInFireAsync(guest.Id, 4, 4, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(third, Is.EqualTo(new FireRecord(0, IsNinja: false, SuitPoints: 6)), "third at a table of four");
+            Assert.That(fourth, Is.EqualTo(new FireRecord(0, IsNinja: false, SuitPoints: 9)), "and 3 for fourth");
+        });
     }
 
     [Test]
@@ -357,7 +373,7 @@ public sealed class PlayerServiceTests
             await Game.Get<IPlayerService>().WinFireAsync(guest.Id, 4, CancellationToken.None);
         }
 
-        var record = await Game.Get<IPlayerService>().SecondInFireAsync(guest.Id, 4, CancellationToken.None);
+        var record = await Game.Get<IPlayerService>().PlaceInFireAsync(guest.Id, 2, 4, CancellationToken.None);
         var shop = await Game.Get<IShopService>().WearAsync(guest.Id, "fire-helmet", CancellationToken.None);
 
         Assert.Multiple(() =>

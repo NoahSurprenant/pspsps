@@ -376,7 +376,7 @@ public sealed class Player
 
     /// <summary>
     /// Counts a game of Fire Stones that counted (<see cref="FireStones.Counts"/>), at a table that started with
-    /// <paramref name="cats"/>, which the cat finished in <paramref name="place"/> (1 the winner, 2 second): a win for the
+    /// <paramref name="cats"/>, which the cat finished in <paramref name="place"/> (1 the winner, <see cref="FireStones.PlacesOf"/>): a win for the
     /// winner, and the fire suit's experience for its place (<see cref="FireSuit.PointsFor"/>). The database adds the same in
     /// one statement (PlayerService), so two games ending at once both count.
     /// </summary>

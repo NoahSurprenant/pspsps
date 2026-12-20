@@ -39,10 +39,10 @@ public interface IPlayerService
     Task<FireRecord> WinFireAsync(Guid playerId, int cats, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Counts a game of Fire Stones the player came second in, at a table that started with <paramref name="cats"/>: second
-    /// place's experience toward the fire suit. Their record after.
+    /// Counts a game of Fire Stones the player finished in <paramref name="place"/> behind the winner (2 second), at a table
+    /// that started with <paramref name="cats"/>: the place's experience toward the fire suit, no win. Their record after.
     /// </summary>
-    Task<FireRecord> SecondInFireAsync(Guid playerId, int cats, CancellationToken cancellationToken);
+    Task<FireRecord> PlaceInFireAsync(Guid playerId, int place, int cats, CancellationToken cancellationToken);
 
     /// <summary>The player's races of Cascade Run won, whether they are a ninja (only ninjas play), and their experience toward the water suit.</summary>
     Task<WaterRecord> WaterRecordAsync(Guid playerId, CancellationToken cancellationToken);

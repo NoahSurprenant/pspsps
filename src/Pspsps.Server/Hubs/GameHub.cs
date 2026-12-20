@@ -1027,9 +1027,13 @@ public sealed partial class GameHub(
         {
             var cats = answer.CatsCounted;
             await CountFirePlace(placed, (cat, ct) => players.WinFireAsync(cat, cats, ct));
-            foreach (var second in answer.Seconds ?? [])
+            foreach (var other in answer.OthersPlaced)
             {
-                await CountFirePlace(second, (cat, ct) => players.SecondInFireAsync(cat, cats, ct));
+                // A place that adds nothing: no call for it.
+                if (Domain.Dojo.FireSuit.PointsFor(cats, other.Place) > 0)
+                {
+                    await CountFirePlace(other.Id, (cat, ct) => players.PlaceInFireAsync(cat, other.Place, cats, ct));
+                }
             }
         }
 

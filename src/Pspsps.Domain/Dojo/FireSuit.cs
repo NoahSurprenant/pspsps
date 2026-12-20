@@ -6,7 +6,7 @@ namespace Pspsps.Domain.Dojo;
 /// The fire suit, earned at Fire Stones (never sold): four pieces, earned one after another in <see cref="Pieces"/>' order,
 /// each once the player's experience reaches its threshold (<see cref="Thresholds"/>: each piece takes more than the last).
 /// Each counted game (<see cref="FireStones.Counts"/>) adds experience for the place the cat finished in, by how many cats
-/// the table started with (<see cref="PointsFor"/>): its winner and the cats second (<see cref="FireStones.Seconds"/>). A
+/// the table started with (<see cref="PointsFor"/>), every placed cat (<see cref="FireStones.PlacesOf"/>). A
 /// player's progress is one number, the experience earned in all (<see cref="Players.Player.FireSuitPoints"/>), never more
 /// than <see cref="Full"/>: once the suit is complete, games add nothing.
 /// </summary>
@@ -25,7 +25,7 @@ public static class FireSuit
     public static int Full => SuitBars.Full(Thresholds);
 
     /// <summary>
-    /// What a counted game adds for the cat that finished in <paramref name="place"/> (1 the winner, 2 second) at a table that
+    /// What a counted game adds for the cat that finished in <paramref name="place"/> (1 the winner) at a table that
     /// started with <paramref name="cats"/>: two cats 9 and 3, three 12, 6 and 3, four 15, 9, 6 and 3.
     /// </summary>
     public static int PointsFor(int cats, int place) => SuitBars.PointsFor(Table, cats, place);

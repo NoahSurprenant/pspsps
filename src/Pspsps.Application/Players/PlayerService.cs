@@ -175,13 +175,13 @@ internal sealed class PlayerService(
         return await FireRecordAsync(playerId, cancellationToken);
     }
 
-    // One statement too: second place's experience toward the fire suit for a table of <cats> (Player.PlaceAtFireStones), no win.
-    public async Task<FireRecord> SecondInFireAsync(Guid playerId, int cats, CancellationToken cancellationToken)
+    // One statement too: a place's experience toward the fire suit for a table of <cats> (Player.PlaceAtFireStones), no win.
+    public async Task<FireRecord> PlaceInFireAsync(Guid playerId, int place, int cats, CancellationToken cancellationToken)
     {
         await db.Players
             .Where(p => p.Id == playerId)
             .ExecuteUpdateAsync(
-                s => s.SetProperty(p => p.FireSuitPoints, SuitPointsPlus(FireSuit.PointsFor(cats, 2))),
+                s => s.SetProperty(p => p.FireSuitPoints, SuitPointsPlus(FireSuit.PointsFor(cats, place))),
                 cancellationToken);
         return await FireRecordAsync(playerId, cancellationToken);
     }

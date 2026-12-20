@@ -828,7 +828,28 @@ public sealed class GameHubTests
         await hub.LookAtFire();
 
         await _players.Received(1).WinFireAsync(Felix, 3, CancellationToken.None);
-        await _players.Received(1).SecondInFireAsync(Tom.Id, 3, CancellationToken.None);
+        await _players.Received(1).PlaceInFireAsync(Tom.Id, 2, 3, CancellationToken.None);
+    }
+
+    [Test]
+    public async Task AGameOfFireStonesThatEnds_CountsEveryPlace_ThirdAndFourthToo()
+    {
+        TomIsANinja();
+        var (third, fourth) = (Guid.NewGuid(), Guid.NewGuid());
+        var table = FireGrain();
+        table.Sit(Tom.Id, "Tom", 3).Returns(Fire());
+        table.Look(Tom.Id).Returns(Fire(Felix, Tom.Id) with { Cats = 4, Places = [new(Felix, 1), new(Tom.Id, 2), new(third, 3), new(fourth, 4)] });
+        var hub = Hub(FireInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtFire(0);
+
+        await hub.LookAtFire();
+
+        await _players.Received(1).WinFireAsync(Felix, 4, CancellationToken.None);
+        await _players.Received(1).PlaceInFireAsync(Tom.Id, 2, 4, CancellationToken.None);
+        await _players.Received(1).PlaceInFireAsync(third, 3, 4, CancellationToken.None);
+        await _players.Received(1).PlaceInFireAsync(fourth, 4, 4, CancellationToken.None);
+        await _players.DidNotReceive().PlaceInFireAsync(Felix, Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -838,7 +859,7 @@ public sealed class GameHubTests
         var table = FireGrain();
         table.Sit(Tom.Id, "Tom", 3).Returns(Fire());
         table.Look(Tom.Id).Returns(Fire(Felix, Tom.Id));
-        _players.SecondInFireAsync(Tom.Id, Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns<FireRecord>(_ => throw new InvalidOperationException("down"));
+        _players.PlaceInFireAsync(Tom.Id, Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>()).Returns<FireRecord>(_ => throw new InvalidOperationException("down"));
         var hub = Hub(FireInTheSquare());
         await hub.EnterWorld("tabby");
         await hub.SitAtFire(0);
@@ -1238,7 +1259,7 @@ public sealed class GameHubTests
         await _shop.Received(1).EarnFireGemAsync(Tom.Id, CancellationToken.None);
         await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, ShopCatalog.AmuletId, 2, Gems: "fire"));
         await _players.DidNotReceiveWithAnyArgs().WinFireAsync(default, default, default);
-        await _players.DidNotReceiveWithAnyArgs().SecondInFireAsync(default, default, default);
+        await _players.DidNotReceiveWithAnyArgs().PlaceInFireAsync(default, default, default, default);
     }
 
     [Test]
