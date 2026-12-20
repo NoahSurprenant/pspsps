@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import serverGame from "../../src/Pspsps.Domain/Dojo/CascadeRun.cs?raw";
 import { cardFor, CascadeSession, columns, gongRow, needs, outcomeOf, stoneOf, throwWords, type WaterCalls } from "./cascadeSession";
-import type { WaterCardView, WaterCatView, WaterFloatView, WaterScreen, WaterThrowView, WaterView } from "./types";
+import type { SuitView, WaterCardView, WaterCatView, WaterFloatView, WaterScreen, WaterThrowView, WaterView } from "./types";
 
 const card = (id: number, element: WaterCardView["element"] = "fire", value = 8, power = false): WaterCardView => ({ id, element, value, power });
 const floating = (made: WaterCardView, msIn = 0, msLeft = 4000): WaterFloatView => ({ card: made, msIn, msLeft });
@@ -213,5 +213,44 @@ describe("a race of Cascade Run", () => {
     await session.sit();
 
     expect(session.status).toBe("Sealed. Only those who have beaten the Sensei pass.");
+  });
+
+  /** The water suit with <earned> pieces earned and the next one at <percent>. */
+  function suit(earned: number, percent: number): SuitView {
+    const pieces = ["water-sandals", "water-coat", "water-mask", "water-helmet"];
+    const complete = earned >= pieces.length;
+    return {
+      earned: pieces.slice(0, earned), working: complete ? null : pieces[earned] ?? null, percent, pieces, complete,
+      names: ["Water sandals", "Water coat", "Water mask", "Water helmet"],
+    };
+  }
+
+  it("shows how far the player is toward the water suit, and nothing of it to an older server's table", async () => {
+    const { session, calls } = sitting();
+    await session.sit();
+    const older = session.suit;
+    vi.mocked(calls.look).mockResolvedValueOnce({ ...screen(table()), suit: suit(1, 15) });
+
+    await session.news();
+
+    expect(older).toBeUndefined();
+    expect(session.suit).toEqual({ line: "Water suit: 1 of 4 pieces · Water coat 15%", percent: 15, label: "Water coat: 15% earned" });
+  });
+
+  it("marks the moment a race earns a piece, for a few seconds, with a sound, but not the pieces had on sitting down", async () => {
+    const { session, calls } = sitting();
+    vi.mocked(calls.sit).mockResolvedValueOnce({ ...screen(table()), suit: suit(1, 99) });
+    await session.sit();
+    const sittingDown = session.earnedMoment;
+    session.sounding();
+    vi.mocked(calls.look).mockResolvedValueOnce({ ...screen(table({ state: "over" })), suit: suit(2, 4) });
+
+    await session.news();
+
+    expect(sittingDown).toBeUndefined();
+    expect(session.earnedMoment).toBe("You earned the Water coat! Put it on from your cat's card.");
+    expect(session.sounding()).toContain("coins");
+    session.tick(7);
+    expect(session.earnedMoment).toBeUndefined();
   });
 });

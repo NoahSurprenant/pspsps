@@ -194,16 +194,29 @@ internal sealed class PlayerService(
     }
 
     public async Task<WaterRecord> WaterRecordAsync(Guid playerId, CancellationToken cancellationToken) =>
-        await db.Players.Where(p => p.Id == playerId).Select(p => new WaterRecord(p.WaterWins, p.IsNinja))
+        await db.Players.Where(p => p.Id == playerId).Select(p => new WaterRecord(p.WaterWins, p.IsNinja, p.WaterSuitPoints))
             .FirstOrDefaultAsync(cancellationToken)
         ?? throw new DomainException("Your cat wasn't found. Sign in again.");
 
-    // One statement, as a duel's win is: two races won at once both count.
-    public async Task<WaterRecord> WinWaterAsync(Guid playerId, CancellationToken cancellationToken)
+    // One statement, as a duel's win is: two races ending at once both count. As Player.PlaceAtCascadeRun counts it: a win
+    // for the winner, and the place's points toward the water suit, never past a whole suit, and never less than the wins
+    // are worth (WaterSuit.AtLeastForWins: a win a server from before the suit counted without points is made up here).
+    public async Task<WaterRecord> PlaceInWaterAsync(Guid playerId, int place, CancellationToken cancellationToken)
     {
+        var won = place == 1 ? 1 : 0;
+        var points = WaterSuit.PointsFor(place);
+        var full = WaterSuit.Full;
         await db.Players
             .Where(p => p.Id == playerId)
-            .ExecuteUpdateAsync(s => s.SetProperty(p => p.WaterWins, p => p.WaterWins + 1), cancellationToken);
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(p => p.WaterWins, p => p.WaterWins + won)
+                    .SetProperty(
+                        p => p.WaterSuitPoints,
+                        p => (p.WaterSuitPoints + points > full ? full : p.WaterSuitPoints + points)
+                            > ((p.WaterWins + won) * WaterSuit.FirstPlace > full ? full : (p.WaterWins + won) * WaterSuit.FirstPlace)
+                            ? (p.WaterSuitPoints + points > full ? full : p.WaterSuitPoints + points)
+                            : ((p.WaterWins + won) * WaterSuit.FirstPlace > full ? full : (p.WaterWins + won) * WaterSuit.FirstPlace)),
+                cancellationToken);
         return await WaterRecordAsync(playerId, cancellationToken);
     }
 

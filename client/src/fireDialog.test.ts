@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireKey, fireKeyAction, layStoneButtons, showSuit, type StoneButton, type SuitShown } from "./fireDialog";
+import { fireKey, fireKeyAction, layStoneButtons, type StoneButton } from "./fireDialog";
 import { type FireCalls, FireSession } from "./fireSession";
 import type { FireScreen, FireView } from "./types";
 
@@ -123,40 +123,5 @@ describe("layStoneButtons", () => {
 
     expect(buttons.map((made) => made.button.getAttribute("aria-label"))).toEqual([1, 2, 3, 4, 5, 6].map((n) => `Stone ${n} of 6, face down`));
     expect(buttons.map((made) => made.button.disabled)).toEqual([false, false, false, false, false, false]);
-  });
-});
-
-describe("showSuit", () => {
-  function shown(): SuitShown & { attributes: Map<string, string> } {
-    const attributes = new Map<string, string>();
-    return {
-      attributes,
-      suit: { hidden: false }, text: { textContent: "" }, fill: { style: { width: "" } }, earned: { textContent: "" },
-      bar: { getAttribute: (name) => attributes.get(name) ?? null, setAttribute: (name, value) => void attributes.set(name, value) },
-    };
-  }
-
-  it("writes the line and fills the bar to the piece's percent, for screen readers too", () => {
-    const into = shown();
-
-    showSuit({ suit: { line: "Fire suit: 1 of 4 pieces · Fire robe 15%", percent: 15, label: "Fire robe: 15% earned" }, earnedMoment: undefined }, into);
-
-    expect([into.suit.hidden, into.text.textContent, into.fill.style.width]).toEqual([false, "Fire suit: 1 of 4 pieces · Fire robe 15%", "15%"]);
-    expect([into.attributes.get("aria-valuenow"), into.attributes.get("aria-label")]).toEqual(["15", "Fire robe: 15% earned"]);
-    expect(into.earned.textContent).toBe("");
-  });
-
-  it("hides the line without a suit (an older server), and shows a piece's moment while it lasts", () => {
-    const into = shown();
-
-    showSuit({ suit: undefined, earnedMoment: "You earned the Fire robe! Put it on from your cat's card." }, into);
-
-    expect(into.suit.hidden).toBe(true);
-    expect(into.earned.textContent).toBe("You earned the Fire robe! Put it on from your cat's card.");
-    // Never taken out of the page or hidden: a live region that appears with its words already in is not heard.
-    expect(into.earned).not.toHaveProperty("hidden");
-
-    showSuit({ suit: undefined, earnedMoment: undefined }, into);
-    expect(into.earned.textContent).toBe("");
   });
 });

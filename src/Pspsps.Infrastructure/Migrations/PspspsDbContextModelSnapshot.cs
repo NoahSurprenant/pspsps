@@ -415,6 +415,10 @@ namespace Pspsps.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("snow_wins");
 
+                    b.Property<int>("WaterSuitPoints")
+                        .HasColumnType("integer")
+                        .HasColumnName("water_suit_points");
+
                     b.Property<int>("WaterWins")
                         .HasColumnType("integer")
                         .HasColumnName("water_wins");

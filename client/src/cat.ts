@@ -293,6 +293,9 @@ export class Cat {
     }
     this.worn[slot] = undefined;
     if (id === null) {
+      if (slot === "feet") {
+        this.showPaws(true);
+      }
       return;
     }
     // The body's is a garment: the model's own body is "<name>-body".
@@ -308,6 +311,19 @@ export class Cat {
     } else {
       for (const node of drawn) {
         node.dispose();
+      }
+    }
+    if (slot === "feet") {
+      this.showPaws(this.worn.feet === undefined);
+    }
+  }
+
+  // Shows or hides the paws themselves: a slipper encloses the whole paw, whose sole would otherwise show through the
+  // slipper's own a hair under it (the paw's edge, where a paw is turned to the camera, as a sitting cat's are).
+  private showPaws(shown: boolean): void {
+    for (const paw of this.anchors.paws) {
+      for (const mesh of paw.parent instanceof TransformNode ? paw.parent.getChildMeshes(true) : []) {
+        mesh.isVisible = shown;
       }
     }
   }

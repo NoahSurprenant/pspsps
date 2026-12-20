@@ -66,6 +66,12 @@ public sealed class Player
     /// <summary>Races of Cascade Run won at the water dojo (<see cref="Dojo.CascadeRun"/>): its own count, apart from the duels.</summary>
     public int WaterWins { get; private set; }
 
+    /// <summary>
+    /// The points earned toward the water suit at Cascade Run (<see cref="WaterSuit"/>): its pieces are the player's as the
+    /// points earn them, without being bought.
+    /// </summary>
+    public int WaterSuitPoints { get; private set; }
+
     /// <summary>Games of Summit Siege won at the snow dojo (<see cref="Dojo.SummitSiege"/>), with its team: its own count, apart from the duels.</summary>
     public int SnowWins { get; private set; }
 
@@ -177,12 +183,14 @@ public sealed class Player
     }
 
     /// <summary>Whether the player has the shop item <paramref name="itemId"/>.</summary>
-    public bool Owns(string itemId) =>
-        _items.Any(i => i.ItemId == itemId) || ShopCatalog.IsPlainFur(itemId) || FireSuit.Owns(FireSuitPoints, itemId);
+    public bool Owns(string itemId) => _items.Any(i => i.ItemId == itemId) || HasWithoutBuying(itemId);
 
     /// <summary>How many of the shop item <paramref name="itemId"/> the player has (0 when none).</summary>
-    public int CountOf(string itemId) =>
-        _items.FirstOrDefault(i => i.ItemId == itemId)?.Count ?? (ShopCatalog.IsPlainFur(itemId) || FireSuit.Owns(FireSuitPoints, itemId) ? 1 : 0);
+    public int CountOf(string itemId) => _items.FirstOrDefault(i => i.ItemId == itemId)?.Count ?? (HasWithoutBuying(itemId) ? 1 : 0);
+
+    // What every cat has (the plain furs), and the suits' pieces it earned.
+    private bool HasWithoutBuying(string itemId) =>
+        ShopCatalog.IsPlainFur(itemId) || FireSuit.Owns(FireSuitPoints, itemId) || WaterSuit.Owns(WaterSuitPoints, itemId);
 
     /// <summary>What a purchase from anywhere but the shop is told.</summary>
     public const string BuyInTheShop = "Things are bought from the catalogue in the Cat Shop, off Town Square.";
@@ -207,7 +215,7 @@ public sealed class Player
         {
             throw new DomainException(item.Id == ShopCatalog.AmuletId
                 ? ShopCatalog.AmuletFromTheSensei
-                : $"The {item.Name} isn't sold: it's earned at Fire Stones, in the fire dojo.");
+                : $"The {item.Name} isn't sold: it's earned at {EarnedAt(item)}.");
         }
 
         if (!ShopCatalog.SoldIn(item, room.Id, mallOpen))
@@ -289,7 +297,14 @@ public sealed class Player
     }
 
     private static string NotYetEarned(ShopItem item) =>
-        item.Id == ShopCatalog.AmuletId ? ShopCatalog.AmuletFromTheSensei : $"Earn the {item.Name} at Fire Stones first.";
+        item.Id == ShopCatalog.AmuletId ? ShopCatalog.AmuletFromTheSensei : $"Earn the {item.Name} at {GameOf(item)} first.";
+
+    // The dojo game a suit's piece is earned at.
+    private static string GameOf(ShopItem item) => WaterSuit.Pieces.Contains(item.Id) ? "Cascade Run" : "Fire Stones";
+
+    // Where a suit's piece is earned: its game, in its dojo.
+    private static string EarnedAt(ShopItem item) =>
+        WaterSuit.Pieces.Contains(item.Id) ? "Cascade Run, in the water dojo" : "Fire Stones, in the fire dojo";
 
     /// <summary>
     /// Takes off the hat, collar or what is on the feet, body or face, <paramref name="itemId"/>. A cat always wears a fur:
@@ -352,6 +367,22 @@ public sealed class Player
         }
 
         FireSuitPoints = FireSuit.Add(FireSuitPoints, FireSuit.PointsFor(place));
+    }
+
+    /// <summary>
+    /// Counts a race of Cascade Run that counted (<see cref="CascadeRun.Counts"/>), which the cat finished in
+    /// <paramref name="place"/> (1 the winner, <see cref="CascadeRun.PlacesOf"/>): a win for the winner, and the water suit's
+    /// points for its place (<see cref="WaterSuit.PointsFor"/>). The database adds the same in one statement (PlayerService),
+    /// so two races ending at once both count.
+    /// </summary>
+    public void PlaceAtCascadeRun(int place)
+    {
+        if (place == 1)
+        {
+            WaterWins++;
+        }
+
+        WaterSuitPoints = WaterSuit.AtLeastForWins(WaterSuit.Add(WaterSuitPoints, WaterSuit.PointsFor(place)), WaterWins);
     }
 
     /// <summary>

@@ -97,6 +97,7 @@ public sealed class CascadeTableTests
         {
             Assert.That((left.View.State, left.View.WinnerId), Is.EqualTo(("over", (Guid?)Ann)));
             Assert.That(left.WonBy, Is.Null);
+            Assert.That(left.Places, Is.Empty);
         });
     }
 
@@ -128,7 +129,9 @@ public sealed class CascadeTableTests
         {
             Assert.That(won.View.State, Is.EqualTo("over"));
             Assert.That(won.WonBy, Is.EqualTo(Ann));
+            Assert.That(won.Places, Is.EqualTo(new[] { Ann }), "Bo got up: no place");
             Assert.That(again.WonBy, Is.Null, "handed out once");
+            Assert.That(again.Places, Is.Empty);
         });
     }
 
@@ -166,6 +169,7 @@ public sealed class CascadeTableTests
         Assert.Multiple(() =>
         {
             Assert.That(cy.WonBy, Is.EqualTo(Ann), "the unseen race's win");
+            Assert.That(cy.Places, Is.EqualTo(new[] { Ann, Bo }), "and Bo second, swept off");
             Assert.That(cy.View.State, Is.EqualTo("waiting"), "and a new race for Cy");
             Assert.That(table.Look(Cy).WonBy, Is.Null, "handed out once");
         });

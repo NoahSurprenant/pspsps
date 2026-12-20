@@ -1102,8 +1102,8 @@ public sealed class GameHubTests
 
     private const string WaterTable = "tabby/town-square#water0";
 
-    private static WaterAnswer Water(Guid? wonBy = null) =>
-        new(new WaterView(0, 4, "waiting", [], 0, 0, [], 0, 0, [], null, null, 1), wonBy);
+    private static WaterAnswer Water(Guid? wonBy = null, IReadOnlyList<Guid>? places = null) =>
+        new(new WaterView(0, 4, "waiting", [], 0, 0, [], 0, 0, [], null, null, 1), wonBy, places);
 
     private ICascadeRunGrain WaterGrain()
     {
@@ -1188,7 +1188,7 @@ public sealed class GameHubTests
     }
 
     [Test]
-    public async Task ARaceOfCascadeRunThatEnds_CountsItsWinnersWin_AndOnlyLookingTellsNobody()
+    public async Task ARaceOfCascadeRunThatEnds_FromAnOlderPod_CountsItsWinnersWin_AndOnlyLookingTellsNobody()
     {
         TomIsANinja();
         var table = WaterGrain();
@@ -1199,12 +1199,71 @@ public sealed class GameHubTests
         await hub.SitAtWater(0);
 
         await hub.LookAtWater();
-        await _players.DidNotReceiveWithAnyArgs().WinWaterAsync(default, default);
+        await _players.DidNotReceiveWithAnyArgs().PlaceInWaterAsync(default, default, default);
         await hub.LookAtWater();
 
-        await _players.Received(1).WinWaterAsync(Felix, CancellationToken.None);
+        await _players.Received(1).PlaceInWaterAsync(Felix, 1, CancellationToken.None);
+        await _players.ReceivedWithAnyArgs(1).PlaceInWaterAsync(default, default, default);
         await _players.DidNotReceiveWithAnyArgs().WinFireAsync(default, default);
         await _clients.OthersInGroup("tabby/town-square").Received(2).WaterTableChanged(0);
+    }
+
+    [Test]
+    public async Task ARaceOfCascadeRunThatEnds_CountsEachPlace_FirstSecondAndThird_ButNoCallForFourth()
+    {
+        TomIsANinja();
+        var (third, fourth) = (Guid.NewGuid(), Guid.NewGuid());
+        var table = WaterGrain();
+        table.Sit(Tom.Id, "Tom", 4).Returns(Water());
+        table.Look(Tom.Id).Returns(Water(Felix, [Felix, Tom.Id, third, fourth]));
+        var hub = Hub(WaterInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtWater(0);
+
+        await hub.LookAtWater();
+
+        await _players.Received(1).PlaceInWaterAsync(Felix, 1, CancellationToken.None);
+        await _players.Received(1).PlaceInWaterAsync(Tom.Id, 2, CancellationToken.None);
+        await _players.Received(1).PlaceInWaterAsync(third, 3, CancellationToken.None);
+        await _players.DidNotReceive().PlaceInWaterAsync(fourth, Arg.Any<int>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task APlaceThatCantBeCounted_IsLogged_AndTheOthersStillCount()
+    {
+        TomIsANinja();
+        var table = WaterGrain();
+        table.Sit(Tom.Id, "Tom", 4).Returns(Water());
+        table.Look(Tom.Id).Returns(Water(Felix, [Felix, Tom.Id]));
+        _players.PlaceInWaterAsync(Felix, 1, Arg.Any<CancellationToken>()).Returns<WaterRecord>(_ => throw new InvalidOperationException("down"));
+        var hub = Hub(WaterInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtWater(0);
+
+        var screen = await hub.LookAtWater();
+
+        await _players.Received(1).PlaceInWaterAsync(Tom.Id, 2, CancellationToken.None);
+        Assert.That(screen.Wins, Is.EqualTo(3));
+    }
+
+    [Test]
+    public async Task TheWaterTable_ShowsThePlayersProgressTowardTheWaterSuit()
+    {
+        TomIsANinja();
+        var table = WaterGrain();
+        _players.WaterRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new WaterRecord(21, IsNinja: true, SuitPoints: 105));
+        table.Sit(Tom.Id, "Tom", 4).Returns(Water());
+        var hub = Hub(WaterInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.SitAtWater(0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(screen.Suit!.Earned, Is.EqualTo(new[] { "water-sandals" }));
+            Assert.That((screen.Suit.Working, screen.Suit.Percent, screen.Suit.Complete), Is.EqualTo(("water-coat", 5, false)));
+            Assert.That(screen.Suit.Names, Is.EqualTo(new[] { "Water sandals", "Water coat", "Water mask", "Water helmet" }));
+        });
     }
 
     [Test]
@@ -1359,7 +1418,7 @@ public sealed class GameHubTests
 
         await _players.Received(1).WinSnowAsync(Tom.Id, CancellationToken.None);
         await _players.Received(1).WinSnowAsync(Felix, CancellationToken.None);
-        await _players.DidNotReceiveWithAnyArgs().WinWaterAsync(default, default);
+        await _players.DidNotReceiveWithAnyArgs().PlaceInWaterAsync(default, default, default);
         await _clients.OthersInGroup("tabby/town-square").Received(2).SnowTableChanged(0);
     }
 

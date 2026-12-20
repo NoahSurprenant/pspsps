@@ -38,11 +38,14 @@ public interface IPlayerService
     /// <summary>Counts a game of Fire Stones the player came second in: second place's points toward the fire suit. Their record after.</summary>
     Task<FireRecord> SecondInFireAsync(Guid playerId, CancellationToken cancellationToken);
 
-    /// <summary>The player's races of Cascade Run won, and whether they are a ninja (only ninjas play).</summary>
+    /// <summary>The player's races of Cascade Run won, whether they are a ninja (only ninjas play), and their points toward the water suit.</summary>
     Task<WaterRecord> WaterRecordAsync(Guid playerId, CancellationToken cancellationToken);
 
-    /// <summary>Counts a race of Cascade Run the player won. Their record after.</summary>
-    Task<WaterRecord> WinWaterAsync(Guid playerId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Counts a race of Cascade Run the player finished in <paramref name="place"/> (1 the winner): a win for the winner, and
+    /// the place's points toward the water suit. Their record after.
+    /// </summary>
+    Task<WaterRecord> PlaceInWaterAsync(Guid playerId, int place, CancellationToken cancellationToken);
 
     /// <summary>The player's games of Summit Siege won, and whether they are a ninja (only ninjas play).</summary>
     Task<SnowRecord> SnowRecordAsync(Guid playerId, CancellationToken cancellationToken);

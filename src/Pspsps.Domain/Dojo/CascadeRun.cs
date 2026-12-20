@@ -44,6 +44,12 @@ public sealed record CascadeStone(Element? Element, int Size)
 /// <summary>A card thrown: by which seat, at which stone, and what it did.</summary>
 public sealed record CascadeThrow(int Number, int Seat, CascadeCard Card, int Row, int Column, CascadeOutcome Outcome);
 
+/// <summary>
+/// How one cat ended a race of Cascade Run, as its place is decided (<see cref="CascadeRun.PlacesOf"/>): the stone it stood on
+/// last (row and column: a cat swept off keeps the row it was swept from), and whether it left the race while still in it.
+/// </summary>
+public sealed record CascadeStanding(Guid Id, int Row, int Column, bool Quit);
+
 /// <summary>One cat on the river: its seat, the stone it stands on (row and column), and whether it is out.</summary>
 public sealed class CascadeCat
 {
@@ -181,6 +187,33 @@ public sealed class CascadeRun
 
     /// <summary>Whether the win counts toward the cat's wins: only a game that lasted <see cref="CountsAfter"/>.</summary>
     public bool Counts => Winner is not null && EndedAt is { } ended && ended - StartedAt >= CountsAfter;
+
+    /// <summary>The cats in the places they finished a race over in (<see cref="PlacesOf"/>); none while it goes on.</summary>
+    public IReadOnlyList<Guid> Places => State == CascadeRunState.Over
+        ? PlacesOf(Winner, [.. _cats.Select(c => new CascadeStanding(c.Id, c.Row, c.Column, c.Left))])
+        : [];
+
+    /// <summary>The places of a race that <see cref="Counts"/>, to be counted toward the water suit; none for any other.</summary>
+    public IReadOnlyList<Guid> PlacesToCount => Counts ? Places : [];
+
+    /// <summary>
+    /// The cats in the order they finished a race <paramref name="winner"/> won: first the winner (the first onto the far bank,
+    /// or the last cat in), then the others by how close each was to the gong when the race ended (the row it stood on, the
+    /// far bank's the closest), a cat swept off by how far it had got when it was swept (the row it was swept from, which is
+    /// behind any cat still in); two on the same row by which is further left (the lower column). A cat that left the race
+    /// while still in it has no place. None when nobody won.
+    /// </summary>
+    public static IReadOnlyList<Guid> PlacesOf(Guid? winner, IReadOnlyList<CascadeStanding> cats)
+    {
+        ArgumentNullException.ThrowIfNull(cats);
+        if (winner is not { } first)
+        {
+            return [];
+        }
+
+        var rest = cats.Where(c => c.Id != first && !c.Quit).OrderByDescending(c => c.Row).ThenBy(c => c.Column).Select(c => c.Id);
+        return [first, .. rest];
+    }
 
     public CascadeThrow? LastThrow { get; private set; }
 
@@ -358,8 +391,8 @@ public sealed class CascadeRun
     }
 
     /// <summary>
-    /// Gets up from the table. Before the game starts, the seat is free again; during one, the cat is out of it. After one,
-    /// nothing changes.
+    /// Gets up from the table. Before the game starts, the seat is free again; during one, the cat is out of it (one swept off
+    /// already stays swept off, keeping its place). After one, nothing changes.
     /// </summary>
     public void Leave(Guid id, DateTimeOffset now)
     {
@@ -377,8 +410,11 @@ public sealed class CascadeRun
             return;
         }
 
-        _cats[seat].Left = true;
-        EndIfOneLeft(now);
+        if (!_cats[seat].Out)
+        {
+            _cats[seat].Left = true;
+            EndIfOneLeft(now);
+        }
     }
 
     /// <summary>The stones round <paramref name="row"/>, <paramref name="column"/> that are in sight, up to eight.</summary>

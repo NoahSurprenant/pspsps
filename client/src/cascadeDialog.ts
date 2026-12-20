@@ -9,6 +9,8 @@ import {
   cardName, cascadeRules, CascadeSession, elementMarks, elementNames, type Floating, type Neighbour, padKeys, seatColours, sizeNames,
   type WaterCalls,
 } from "./cascadeSession";
+import { showSuit } from "./suitProgress";
+import { suitParts } from "./suitPanel";
 import type { WaterCardView, WaterView } from "./types";
 
 export type RiverMaker = (canvas: HTMLCanvasElement) => Promise<RiverTableView>;
@@ -62,6 +64,8 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
   stream.setAttribute("aria-label", "Your cards, floating past");
   const pad = el("div", { className: "cascade-pad" });
   const wins = el("p", { className: "dojo-belt" });
+  // The water suit: the pieces earned, and the bar of the one being earned; and the moment a race earns one.
+  const suit = suitParts();
   const again = button(el("button", { className: "fire-again", text: "Race again" }), () => {
     sounds.wake();
     void session.sit();
@@ -83,8 +87,8 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
   const element = el("div", { className: "cart-run cascade" },
     el("h2", { text: "Cascade Run", id: "dialog-title" }),
     stage,
-    el("div", { className: "cart-run-pad dojo-foot cascade-foot" }, status, el("div", { className: "cascade-hands" }, stream, pad), again,
-      el("div", { className: "fire-under" }, wins, rules)),
+    el("div", { className: "cart-run-pad dojo-foot cascade-foot" }, suit.moment, status, el("div", { className: "cascade-hands" }, stream, pad), again,
+      el("div", { className: "fire-under" }, wins, suit.line, rules)),
     mute,
   );
 
@@ -217,6 +221,7 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
     write(clock, session.playing ? `Falls in ${Math.ceil(session.secondsToFall)}s` : "");
     write(status, broken ? "The river couldn't be drawn. Close it and try again." : session.status);
     write(wins, session.wins);
+    showSuit(session, suit.shown);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame((now) => {
