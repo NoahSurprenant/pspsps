@@ -851,24 +851,9 @@ public sealed partial class GameHub(
     /// </summary>
     public async Task<FireSenseiScreen> OpenFireSensei()
     {
-        await EnsureInRoomWith(room => room.HasFireSensei, NoFireSensei);
-        var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
-            ?? throw new HubException("Your cat wasn't found. Sign in again.");
-        if (!player.IsNinja)
-        {
-            throw new HubException(DoorGates.SealedMessage);
-        }
-
-        // Not the connection's token: an amulet given must be saved even if the tab closes meanwhile.
-        var (_, given) = await PlayersRule(() => shop.ReceiveAmuletAsync(PlayerId, CancellationToken.None));
-        var record = await players.FireRecordAsync(PlayerId, CancellationToken.None);
-        // A win over him whose gem couldn't be saved then is saved now.
-        if (record.SuitComplete && !record.HasFireGem)
-        {
-            var game = await grains.GetGrain<IFireStonesGrain>(FireStonesGrain.SenseiKeyOf(PlayerId, Context.ConnectionId)).Look(PlayerId);
-            record = await EarnFireGemIfWon(game.View, record);
-        }
-
+        await BeforeSensei(room => room.HasFireSensei, NoFireSensei);
+        var given = await AmuletFromSensei();
+        var record = await FireGemSaved(await players.FireRecordAsync(PlayerId, CancellationToken.None));
         return new FireSenseiScreen(given, record.SuitComplete, record.HasFireGem, FireSuitView.Of(record.SuitPoints));
     }
 
@@ -879,15 +864,9 @@ public sealed partial class GameHub(
     /// </summary>
     public async Task<FireScreen> ChallengeFireSensei()
     {
-        await EnsureInRoomWith(room => room.HasFireSensei, NoFireSensei);
-        var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
-            ?? throw new HubException("Your cat wasn't found. Sign in again.");
-        if (!player.IsNinja)
-        {
-            throw new HubException(DoorGates.SealedMessage);
-        }
-
-        var record = await players.FireRecordAsync(PlayerId, Context.ConnectionAborted);
+        var player = await BeforeSensei(room => room.HasFireSensei, NoFireSensei);
+        // A game he lost whose gem isn't saved yet is saved before a new one replaces it (else the cat is told, and it stays).
+        var record = await FireGemSaved(await players.FireRecordAsync(PlayerId, CancellationToken.None));
         var grainKey = FireStonesGrain.SenseiKeyOf(PlayerId, Context.ConnectionId);
         // A table this tab sat at is left first.
         if (Context.Items.TryGetValue(FireItem, out var value) && value is AtFire before && before.GrainKey != grainKey)
@@ -898,6 +877,42 @@ public sealed partial class GameHub(
         var at = new AtFire(grainKey, Here!.RoomKey!, -1, Sensei: true);
         Context.Items[FireItem] = at;
         return await AtFireTable(at, g => g.SitWithSensei(PlayerId, player.DisplayName, record.SuitComplete), changes: true);
+    }
+
+    // A win over the fire dojo's Sensei, in this tab's game against him, whose gem couldn't be saved then: saved now (its
+    // record as it is then), or the reason it can't be, thrown.
+    private async Task<FireRecord> FireGemSaved(FireRecord record) =>
+        await GemSaved(
+            record.SuitComplete && !record.HasFireGem,
+            async () => (await grains.GetGrain<IFireStonesGrain>(FireStonesGrain.SenseiKeyOf(PlayerId, Context.ConnectionId)).Look(PlayerId)).View,
+            view => EarnFireGemIfWon(view, record),
+            record);
+
+    // When <owed> (the cat has the whole suit but not his gem): the cat's game against him as it is now (<look>), its gem
+    // saved if he lost it (<earn>, which throws what can't be saved); else <record> as it is.
+    private static async Task<TRecord> GemSaved<TView, TRecord>(bool owed, Func<Task<TView>> look, Func<TView, Task<TRecord>> earn, TRecord record) =>
+        owed ? await earn(await look()) : record;
+
+    // The cat before an element dojo's Sensei: in the room he sits in (else it is told <notHere>), and a ninja.
+    private async Task<PlayerProfile> BeforeSensei(Func<Domain.Rooms.RoomDefinition, bool> hasHim, string notHere)
+    {
+        await EnsureInRoomWith(hasHim, notHere);
+        var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
+            ?? throw new HubException("Your cat wasn't found. Sign in again.");
+        if (!player.IsNinja)
+        {
+            throw new HubException(DoorGates.SealedMessage);
+        }
+
+        return player;
+    }
+
+    // An element dojo's Sensei gives the cat its amulet, the first time it comes to either: whether he did now. Not the
+    // connection's token: an amulet given must be saved even if the tab closes meanwhile.
+    private async Task<bool> AmuletFromSensei()
+    {
+        var (_, given) = await PlayersRule(() => shop.ReceiveAmuletAsync(PlayerId, CancellationToken.None));
+        return given;
     }
 
     /// <summary>
@@ -1026,8 +1041,9 @@ public sealed partial class GameHub(
         return new FireScreen(answer.View, record.Wins, record.IsNinja, FireSuitView.Of(record.SuitPoints), record.HasFireGem, at.Sensei, notice);
     }
 
-    /// <summary>What a player whose fire gem couldn't be saved is told: opening the Sensei's menu tries again.</summary>
-    private const string GemNotSaved = "You beat the Sensei, but the fire gem couldn't be saved just now. Talk to him again for it.";
+    /// <summary>What a player whose gem of <paramref name="element"/> couldn't be saved is told: opening the Sensei's menu tries again.</summary>
+    private static string GemNotSaved(string element) =>
+        $"You beat the Sensei, but the {element} gem couldn't be saved just now. Talk to him again for it.";
 
     // As EarnFireGemIfWon, but a gem that can't be saved is said (a notice beside the game, which shows as it ended), not thrown.
     private async Task<(FireRecord Record, string? Notice)> TryEarnFireGem(FireView view, FireRecord record)
@@ -1036,33 +1052,42 @@ public sealed partial class GameHub(
         {
             return (await EarnFireGemIfWon(view, record), null);
         }
-        catch (HubException)
+        catch (HubException e)
         {
-            return (record, GemNotSaved);
+            return (record, e.Message);
         }
     }
 
     // Whenever the player's game against the Sensei shows him beaten (on every look, not only the call that ended it, so a
     // gem that couldn't be saved is saved on the next: opening his menu looks again), and the cat has no fire gem yet: the
     // fire gem, set in its amulet and shown in the room the cat is in; the record as it is then.
-    private async Task<FireRecord> EarnFireGemIfWon(FireView view, FireRecord record)
+    private async Task<FireRecord> EarnFireGemIfWon(FireView view, FireRecord record) =>
+        await EarnGemIfWon(
+            view.State == "over" && view.WinnerId == PlayerId && !record.HasFireGem && record.SuitComplete,
+            () => shop.EarnFireGemAsync(PlayerId, CancellationToken.None), e => LogFireGemNotSaved(logger, e, PlayerId), Domain.Players.Player.FireGem)
+            ? await players.FireRecordAsync(PlayerId, CancellationToken.None)
+            : record;
+
+    // When <due> (a Sensei beaten by a cat with the whole suit and no gem of his yet): the gem <earn> sets in its amulet,
+    // shown in the room the cat is in; one that can't be saved is <logged> and thrown, saying so. Whether it was earned.
+    private async Task<bool> EarnGemIfWon(bool due, Func<Task<(Wardrobe Wardrobe, bool Earned)>> earn, Action<Exception> logged, string element)
     {
-        if (view.State != "over" || view.WinnerId != PlayerId || record.HasFireGem || !record.SuitComplete)
+        if (!due)
         {
-            return record;
+            return false;
         }
 
         try
         {
-            await Dress(async () => (await shop.EarnFireGemAsync(PlayerId, CancellationToken.None)).Wardrobe);
+            await Dress(async () => (await earn()).Wardrobe);
         }
         catch (Exception e)
         {
-            LogFireGemNotSaved(logger, e, PlayerId);
-            throw new HubException(GemNotSaved);
+            logged(e);
+            throw new HubException(GemNotSaved(element));
         }
 
-        return await players.FireRecordAsync(PlayerId, CancellationToken.None);
+        return true;
     }
 
     // Counts a cat's place in a game of Fire Stones that ended (a win, or second place's points toward the fire suit): one
@@ -1082,7 +1107,54 @@ public sealed partial class GameHub(
     // The table of Cascade Run this tab sat at (or watches), remembered so a closed tab gets up from it.
     private const string WaterItem = "water-table";
 
-    private sealed record AtWater(string GrainKey, string RoomKey, int Table);
+    // Sensei: the player's own race against the Sensei (no table of the room's: Table -1).
+    private sealed record AtWater(string GrainKey, string RoomKey, int Table, bool Sensei = false);
+
+    /// <summary>What a cat that isn't in the water dojo is told when it asks for its Sensei.</summary>
+    private const string NoWaterSensei = "The Sensei sits in the water dojo.";
+
+    /// <summary>
+    /// Opens the water dojo's Sensei's menu: he gives the cat its amulet the first time it comes to either Sensei (with an
+    /// empty socket for each element's gem), and says whether it owns the whole water suit (only then can it beat him) and
+    /// has the water gem.
+    /// </summary>
+    public async Task<WaterSenseiScreen> OpenWaterSensei()
+    {
+        await BeforeSensei(room => room.HasWaterSensei, NoWaterSensei);
+        var given = await AmuletFromSensei();
+        var record = await WaterGemSaved(await players.WaterRecordAsync(PlayerId, CancellationToken.None));
+        return new WaterSenseiScreen(given, record.SuitComplete, record.HasWaterGem, SuitView.OfWater(record.SuitPoints));
+    }
+
+    /// <summary>
+    /// Sits down to Cascade Run against the Sensei, one cat alone with him: a race of its own, played with the tables' calls
+    /// (LookAtWater, MoveOnWater, ThrowWaterCard). He always gets to the gong first unless the cat owns the whole water suit;
+    /// beating him earns the water gem. No coins, no win at Cascade Run, nothing toward the suit; losing costs nothing.
+    /// </summary>
+    public async Task<WaterScreen> ChallengeWaterSensei()
+    {
+        var player = await BeforeSensei(room => room.HasWaterSensei, NoWaterSensei);
+        // A race he lost whose gem isn't saved yet is saved before a new one replaces it (else the cat is told, and it stays).
+        var record = await WaterGemSaved(await players.WaterRecordAsync(PlayerId, CancellationToken.None));
+        var grainKey = CascadeRunGrain.SenseiKeyOf(PlayerId, Context.ConnectionId);
+        // A table this tab sat at is left first.
+        if (Context.Items.TryGetValue(WaterItem, out var value) && value is AtWater before && before.GrainKey != grainKey)
+        {
+            await LeaveWater();
+        }
+
+        var at = new AtWater(grainKey, Here!.RoomKey!, -1, Sensei: true);
+        Context.Items[WaterItem] = at;
+        return await AtWaterTable(at, g => g.SitWithSensei(PlayerId, player.DisplayName, record.SuitComplete), changes: true);
+    }
+
+    // As FireGemSaved, for this tab's race against the water dojo's Sensei.
+    private async Task<WaterRecord> WaterGemSaved(WaterRecord record) =>
+        await GemSaved(
+            record.SuitComplete && !record.HasWaterGem,
+            async () => (await grains.GetGrain<ICascadeRunGrain>(CascadeRunGrain.SenseiKeyOf(PlayerId, Context.ConnectionId)).Look(PlayerId)).View,
+            view => EarnWaterGemIfWon(view, record),
+            record);
 
     /// <summary>
     /// Sits at table <paramref name="table"/> of the water dojo's tables of Cascade Run (in the room's order): a seat while one
@@ -1166,6 +1238,26 @@ public sealed partial class GameHub(
             throw new HubException(e.Message);
         }
 
+        if (at.Sensei)
+        {
+            // A race against the Sensei counts nothing but his gem, and nobody else looks at it.
+            var (mine, notice) = await TryEarnWaterGem(answer.View, await players.WaterRecordAsync(PlayerId, CancellationToken.None));
+            return new WaterScreen(answer.View, mine.Wins, mine.IsNinja, SuitView.OfWater(mine.SuitPoints), mine.HasWaterGem, Sensei: true, notice);
+        }
+
+        await CountWaterPlaces(answer);
+        if (changes || answer.WonBy is not null)
+        {
+            await Clients.OthersInGroup(at.RoomKey).WaterTableChanged(at.Table);
+        }
+
+        var record = await players.WaterRecordAsync(PlayerId, CancellationToken.None);
+        return new WaterScreen(answer.View, record.Wins, record.IsNinja, SuitView.OfWater(record.SuitPoints), record.HasWaterGem);
+    }
+
+    // Counts the places a race at a table ended in (its win first), each handed out once.
+    private async Task CountWaterPlaces(WaterAnswer answer)
+    {
         // An older pod's answer has the win alone.
         IReadOnlyList<Guid> places = [];
         if (answer.Places is { } placed)
@@ -1185,15 +1277,30 @@ public sealed partial class GameHub(
                 await CountWaterPlace(places[place - 1], place);
             }
         }
-
-        if (changes || answer.WonBy is not null)
-        {
-            await Clients.OthersInGroup(at.RoomKey).WaterTableChanged(at.Table);
-        }
-
-        var record = await players.WaterRecordAsync(PlayerId, CancellationToken.None);
-        return new WaterScreen(answer.View, record.Wins, record.IsNinja, SuitView.OfWater(record.SuitPoints));
     }
+
+    // As EarnWaterGemIfWon, but a gem that can't be saved is said (a notice beside the race, which shows as it ended), not thrown.
+    private async Task<(WaterRecord Record, string? Notice)> TryEarnWaterGem(WaterView view, WaterRecord record)
+    {
+        try
+        {
+            return (await EarnWaterGemIfWon(view, record), null);
+        }
+        catch (HubException e)
+        {
+            return (record, e.Message);
+        }
+    }
+
+    // Whenever the player's race against the Sensei shows him beaten (on every look, so a gem that couldn't be saved is saved
+    // on the next: opening his menu looks again), and the cat has no water gem yet: the water gem, set in its amulet and
+    // shown in the room the cat is in; the record as it is then.
+    private async Task<WaterRecord> EarnWaterGemIfWon(WaterView view, WaterRecord record) =>
+        await EarnGemIfWon(
+            view.State == "over" && view.WinnerId == PlayerId && !record.HasWaterGem && record.SuitComplete,
+            () => shop.EarnWaterGemAsync(PlayerId, CancellationToken.None), e => LogWaterGemNotSaved(logger, e, PlayerId), Domain.Players.Player.WaterGem)
+            ? await players.WaterRecordAsync(PlayerId, CancellationToken.None)
+            : record;
 
     // Counts a cat's place in a race of Cascade Run that ended: one that can't be counted is logged, never lost to the others.
     private async Task CountWaterPlace(Guid cat, int place)
@@ -2201,6 +2308,9 @@ public sealed partial class GameHub(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s fire gem couldn't be saved")]
     private static partial void LogFireGemNotSaved(ILogger logger, Exception exception, Guid playerId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s water gem couldn't be saved")]
+    private static partial void LogWaterGemNotSaved(ILogger logger, Exception exception, Guid playerId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s place at Cascade Run couldn't be counted")]
     private static partial void LogWaterPlaceNotCounted(ILogger logger, Exception exception, Guid playerId);

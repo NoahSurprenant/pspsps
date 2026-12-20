@@ -53,15 +53,19 @@ public sealed record CascadeStanding(Guid Id, int Row, int Column, bool Quit);
 /// <summary>One cat on the river: its seat, the stone it stands on (row and column), and whether it is out.</summary>
 public sealed class CascadeCat
 {
-    internal CascadeCat(Guid id, string name)
+    internal CascadeCat(Guid id, string name, bool computer)
     {
         Id = id;
         Name = name;
+        Computer = computer;
     }
 
     public Guid Id { get; }
 
     public string Name { get; }
+
+    /// <summary>Whether the computer races it (the Sensei): its steps are <see cref="CascadeSenseiBrain"/>'s, taken on their own.</summary>
+    public bool Computer { get; }
 
     /// <summary>The row of the course it stands on: 0 the near bank, <see cref="CascadeRun.GongRow"/> the far one.</summary>
     public int Row { get; internal set; }
@@ -84,7 +88,8 @@ public sealed class CascadeCat
 }
 
 /// <summary>
-/// Cascade Run, the water dojo's game for two to four cats (no computer players): a race across a river of stones to the
+/// Cascade Run, the water dojo's game for two to four cats (at the tables, no computer players; the Sensei races one cat
+/// alone, <see cref="Rigged"/> until it owns the whole water suit): a race across a river of stones to the
 /// gong on the far bank, ahead of a waterfall. The course is <see cref="GongRow"/> + 1 rows of <see cref="Columns"/> stones:
 /// the near bank (row 0) where the cats start, the river's stones, each with an obstacle of fire, water or snow, small,
 /// medium or large, and the far bank with the gong. Only <see cref="WindowRows"/> rows are above the waterfall: every
@@ -138,6 +143,30 @@ public sealed class CascadeRun
     /// <summary>A game won sooner than this after it started counts for nobody: cats can't farm wins.</summary>
     public static TimeSpan CountsAfter { get; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>When the computer takes its first step, after the start: the river is shown in the browser meanwhile.</summary>
+    public static TimeSpan ComputerStartsAfter { get; } = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>
+    /// The least time between the computer's steps, playing fair: to it is added up to <see cref="ComputerTakesUpTo"/> more,
+    /// at random, so it is about as quick as a cat that plays sensibly, and the browser shows each step.
+    /// </summary>
+    public static TimeSpan ComputerStepsAfter { get; } = TimeSpan.FromSeconds(0.8);
+
+    /// <summary>The most added at random to <see cref="ComputerStepsAfter"/>, playing fair.</summary>
+    public static TimeSpan ComputerTakesUpTo { get; } = TimeSpan.FromSeconds(0.8);
+
+    /// <summary>The time between the computer's steps when it is <see cref="Rigged"/>.</summary>
+    public static TimeSpan RiggedStepsEvery { get; } = TimeSpan.FromSeconds(1.2);
+
+    /// <summary>
+    /// Rigged, the least time after a row comes into sight before the computer steps, as a cat that saw it would: up to
+    /// <see cref="ComputerTakesUpTo"/> more is added at random, each row.
+    /// </summary>
+    public static TimeSpan RiggedSeesAfter { get; } = TimeSpan.FromSeconds(0.6);
+
+    /// <summary>Rigged, the highest number another cat's card has: one short of what a large obstacle needs.</summary>
+    public const int RiggedCatsHighest = 9;
+
     private readonly Func<int, int> _random;
     private readonly Func<int, int, CascadeStone>? _course;
     private readonly Func<int, int, CascadeCard>? _deal;
@@ -146,11 +175,16 @@ public sealed class CascadeRun
     private int _cards;
     private int _throws;
 
+    /// <summary>When the computer takes its next step.</summary>
+    private DateTimeOffset _nextStep;
+
     /// <param name="seats">How many cats the table seats: the game starts when all are taken.</param>
     /// <param name="random">A number from 0 up to but not including its argument: the river's obstacles and the cards dealt.</param>
     /// <param name="course">The obstacle on the river's stone at a row and column; by default drawn with <paramref name="random"/>.</param>
     /// <param name="deal">Card n of the stream of the cat in a seat (its ID is given it); by default drawn with <paramref name="random"/>.</param>
-    public CascadeRun(int seats, Func<int, int> random, Func<int, int, CascadeStone>? course = null, Func<int, int, CascadeCard>? deal = null)
+    /// <param name="rigged">Whether the computer always gets to the gong first (<see cref="Rigged"/>).</param>
+    public CascadeRun(
+        int seats, Func<int, int> random, Func<int, int, CascadeStone>? course = null, Func<int, int, CascadeCard>? deal = null, bool rigged = false)
     {
         if (seats is < MinSeats or > MaxSeats)
         {
@@ -158,12 +192,23 @@ public sealed class CascadeRun
         }
 
         Seats = seats;
+        Rigged = rigged;
         _random = random;
         _course = course;
         _deal = deal;
     }
 
     public int Seats { get; }
+
+    /// <summary>
+    /// Whether the computer always gets to the gong first. It steps every <see cref="RiggedStepsEvery"/>, and a moment after
+    /// each row comes into sight (<see cref="RiggedSeesAfter"/>); it only ever steps ahead, always has the card that clears
+    /// the stone ahead of it (the soonest gone of its stream is swapped for it; its stream is never shown), and steps onto a
+    /// stone the moment it clears it, so no cat takes it first. The other cats' cards stop at <see cref="RiggedCatsHighest"/>,
+    /// with no power cards, and the river's last row is all large obstacles: no other cat ever stands on that row, so none
+    /// can step onto the far bank, while the computer waits there for it to come into sight.
+    /// </summary>
+    public bool Rigged { get; }
 
     /// <summary>The cats at the table, in their seats' order.</summary>
     public IReadOnlyList<CascadeCat> Cats => _cats;
@@ -193,8 +238,11 @@ public sealed class CascadeRun
         ? PlacesOf(Winner, [.. _cats.Select(c => new CascadeStanding(c.Id, c.Row, c.Column, c.Left))])
         : [];
 
-    /// <summary>The places of a race that <see cref="Counts"/>, to be counted toward the water suit; none for any other.</summary>
-    public IReadOnlyList<Guid> PlacesToCount => Counts ? Places : [];
+    /// <summary>
+    /// The places of a race that <see cref="Counts"/>, to be counted toward the water suit; none for any other, nor for a race
+    /// against the computer (beating the Sensei earns nothing but his gem).
+    /// </summary>
+    public IReadOnlyList<Guid> PlacesToCount => Counts && !_cats.Exists(cat => cat.Computer) ? Places : [];
 
     /// <summary>
     /// The cats in the order they finished a race <paramref name="winner"/> won: first the winner (the first onto the far bank,
@@ -274,15 +322,18 @@ public sealed class CascadeRun
         return stream;
     }
 
-    /// <summary>Takes a seat while one is free; the last seat taken starts the game. A cat seated already, or at a full table, is left as it is.</summary>
-    public void Join(Guid id, string name, DateTimeOffset now)
+    /// <summary>
+    /// Takes a seat while one is free, for a cat or the <paramref name="computer"/>; the last seat taken starts the game. A cat
+    /// seated already, or at a full table, is left as it is.
+    /// </summary>
+    public void Join(Guid id, string name, DateTimeOffset now, bool computer = false)
     {
         if (State != CascadeRunState.Waiting || Cat(id) is not null)
         {
             return;
         }
 
-        _cats.Add(new CascadeCat(id, name));
+        _cats.Add(new CascadeCat(id, name, computer));
         Version++;
         if (_cats.Count == Seats)
         {
@@ -291,36 +342,115 @@ public sealed class CascadeRun
     }
 
     /// <summary>
-    /// Lets the waterfall take every row whose time came (and its <see cref="Grace"/> went): a cat on one is swept off. Whether
-    /// any fell.
+    /// Lets the waterfall take every row whose time came (and its <see cref="Grace"/> went): a cat on one is swept off; and
+    /// the computer take every step whose time came, each in its turn with the falls. Whether any row fell.
     /// </summary>
     public bool Flow(DateTimeOffset now)
     {
         var fell = false;
-        while (State == CascadeRunState.Playing && now >= NextFall + Grace)
+        while (State == CascadeRunState.Playing)
         {
-            var at = NextFall;
-            Back++;
-            NextFall += FallEvery;
-            fell = true;
-            Version++;
-            foreach (var cat in _cats.Where(c => !c.Out && c.Row < Back))
+            var computer = _cats.Find(c => c.Computer && !c.Out);
+            var falls = NextFall + Grace;
+            if (now >= falls && (computer is null || falls <= _nextStep))
             {
-                cat.Swept = true;
+                Fall();
+                fell = true;
+                // Rigged, the computer steps a moment after each row comes into sight, as a cat that saw it would.
+                if (Rigged && computer is not null)
+                {
+                    _nextStep = falls + RiggedSeesAfter + TimeSpan.FromMilliseconds(_random((int)ComputerTakesUpTo.TotalMilliseconds + 1));
+                }
             }
-
-            Reveal();
-            EndIfOneLeft(at);
+            else if (computer is not null && now >= _nextStep)
+            {
+                var at = _nextStep;
+                Step(computer, at);
+                _nextStep = at + StepWait();
+            }
+            else
+            {
+                break;
+            }
         }
 
         return fell;
+    }
+
+    // How long the computer waits before its next step: rigged, always as long; playing fair, a little longer or shorter.
+    private TimeSpan StepWait() =>
+        Rigged ? RiggedStepsEvery : ComputerStepsAfter + TimeSpan.FromMilliseconds(_random((int)ComputerTakesUpTo.TotalMilliseconds + 1));
+
+    // The back row falls: a cat on it is swept off, and the next row of the course comes into sight.
+    private void Fall()
+    {
+        var at = NextFall;
+        Back++;
+        NextFall += FallEvery;
+        Version++;
+        foreach (var cat in _cats.Where(c => !c.Out && c.Row < Back))
+        {
+            cat.Swept = true;
+        }
+
+        Reveal();
+        EndIfOneLeft(at);
+    }
+
+    // The computer's step at <at>: a move or a throw as CascadeSenseiBrain chooses, or nothing. Rigged, only ever ahead:
+    // when it has no card that clears a stone ahead, the soonest gone of its stream becomes one that does.
+    private void Step(CascadeCat me, DateTimeOffset at)
+    {
+        // Rigged, he never steps aside: the way ahead is cleared for him.
+        var choice = CascadeSenseiBrain.Choose(this, me, at, aside: !Rigged);
+        if (choice is null && Rigged && CascadeSenseiBrain.Blocking(this, me) is { } stone)
+        {
+            choice = Dealt(me, stone, at);
+        }
+
+        if (choice is { CardId: { } card })
+        {
+            // Rigged, onto the stone it cleared at once: no cat takes it first.
+            if (ThrowNow(me, card, choice.Row, choice.Column, at) == CascadeOutcome.Cleared && Rigged)
+            {
+                MoveNow(me, choice.Row, choice.Column, at);
+            }
+        }
+        else if (choice is not null)
+        {
+            MoveNow(me, choice.Row, choice.Column, at);
+        }
+    }
+
+    // Rigged: the soonest gone card of the computer's stream becomes one that clears <stone> (a card of the element that
+    // beats its obstacle, its number high enough, most often high): the throw of it, or none when no card floats past.
+    private CascadeChoice? Dealt(CascadeCat me, (int Row, int Column) stone, DateTimeOffset at)
+    {
+        var floating = StreamOf(me.Id, at);
+        if (floating.Count == 0 || StoneAt(stone.Row, stone.Column) is not { Element: { } element } obstacle)
+        {
+            return null;
+        }
+
+        var n = me.Stream.IndexOf(floating[0].Card);
+        var value = Math.Max(Needs(obstacle.Size), CascadeSenseiBrain.HighFrom + _random(Highest - CascadeSenseiBrain.HighFrom + 1));
+        var card = new CascadeCard(_cards++, DuelCard.Beating(element), value, Power: false);
+        me.Stream[n] = card;
+        return new CascadeChoice(stone.Row, stone.Column, card.Id);
     }
 
     /// <summary>Throws the card with <paramref name="cardId"/> from the cat's stream at the stone at <paramref name="row"/>, <paramref name="column"/> next to it (a power card at none).</summary>
     public CascadeOutcome Throw(Guid id, int cardId, int row, int column, DateTimeOffset now)
     {
         Flow(now);
-        var (seat, cat) = Running(id);
+        var (_, cat) = Running(id);
+        return ThrowNow(cat, cardId, row, column, now);
+    }
+
+    // Throws the card with <cardId> of the cat's stream, the race's rows and the computer's steps up to <now> taken.
+    private CascadeOutcome ThrowNow(CascadeCat cat, int cardId, int row, int column, DateTimeOffset now)
+    {
+        var seat = _cats.IndexOf(cat);
         var card = Floating(cat, cardId, now);
         if (card.Power)
         {
@@ -366,6 +496,12 @@ public sealed class CascadeRun
     {
         Flow(now);
         var (_, cat) = Running(id);
+        MoveNow(cat, row, column, now);
+    }
+
+    // Moves the cat, the race's rows and the computer's steps up to <now> taken.
+    private void MoveNow(CascadeCat cat, int row, int column, DateTimeOffset now)
+    {
         if (!IsNext(cat, row, column) || StoneAt(row, column) is not { } stone)
         {
             throw new DomainException("Move to a stone next to you.");
@@ -502,6 +638,7 @@ public sealed class CascadeRun
         }
 
         Deal(now);
+        _nextStep = now + ComputerStartsAfter;
         Version++;
     }
 
@@ -518,11 +655,14 @@ public sealed class CascadeRun
     // An obstacle: any element; small 9 in 20, medium 7 in 20, large 4 in 20.
     private CascadeStone Obstacle(int row, int column)
     {
-        if (_course is not null)
-        {
-            return _course(row, column);
-        }
+        var stone = _course?.Invoke(row, column) ?? Drawn();
+        // Rigged, the last row of the river is all large obstacles: no other cat's card clears one (RiggedCatsHighest).
+        return Rigged && row == GongRow - 1 ? new CascadeStone(stone.Element ?? (Element)_random(3), 3) : stone;
+    }
 
+    // An obstacle drawn at random.
+    private CascadeStone Drawn()
+    {
         var element = (Element)_random(3);
         var roll = _random(20);
         var size = roll switch
@@ -555,11 +695,12 @@ public sealed class CascadeRun
     private CascadeCard Draw(int seat, int n)
     {
         var id = _cards++;
-        if (_deal is not null)
-        {
-            return _deal(seat, n) with { Id = id };
-        }
+        var card = _deal is not null ? _deal(seat, n) with { Id = id } : Drawn(id);
+        return Rigged && !_cats[seat].Computer ? Tamed(card) : card;
+    }
 
+    private CascadeCard Drawn(int id)
+    {
         if (_random(PowerOneIn) == 0)
         {
             return new CascadeCard(id, Element.Water, 0, Power: true);
@@ -569,6 +710,11 @@ public sealed class CascadeRun
         var value = Lowest + _random(Highest - Lowest + 1);
         return new CascadeCard(id, element, value, Power: false);
     }
+
+    // Rigged, another cat's card: never a power card (one becomes a card of its element), never above RiggedCatsHighest.
+    private CascadeCard Tamed(CascadeCard card) => card.Power
+        ? card with { Power = false, Value = Lowest + _random(RiggedCatsHighest - Lowest + 1) }
+        : card with { Value = Math.Min(card.Value, RiggedCatsHighest) };
 
     // The game ends once one cat at most is still in: it wins.
     private void EndIfOneLeft(DateTimeOffset now)

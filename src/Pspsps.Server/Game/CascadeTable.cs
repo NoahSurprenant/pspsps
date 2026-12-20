@@ -6,19 +6,28 @@ namespace Pspsps.Server.Game;
 
 /// <summary>
 /// What a table of Cascade Run (<see cref="CascadeRunGrain"/>) keeps between calls: the race going or last run, on its clock,
-/// and whether its win and places were handed out to be counted. A new race for so many seats comes from <c>newRace</c>. Each call lets the waterfall take the rows whose time came first.
+/// and whether its win and places were handed out to be counted. A new race for so many seats comes from <c>newRace</c>; a
+/// player's own race against the Sensei, rigged or not, from <c>senseiRace</c> (table -1). Each call lets the waterfall take
+/// the rows whose time came first (and the Sensei his steps).
 /// </summary>
-internal sealed class CascadeTable(int table, TimeProvider time, Func<int, CascadeRun> newRace)
+internal sealed class CascadeTable(int table, TimeProvider time, Func<int, CascadeRun> newRace, Func<bool, CascadeRun>? senseiRace = null)
 {
+    /// <summary>The Sensei's ID in the race: no cat has it.</summary>
+    internal static readonly Guid Sensei = new("00000000-0000-0000-0000-00000000a002");
+
     private CascadeRun? _game;
     private bool _counted;
 
     /// <summary>The places a race ended in (the winner first), set aside to be handed out with the call that saw it end.</summary>
     private IReadOnlyList<Guid> _owed = [];
 
-    /// <summary>Which of its room's tables a grain key ("{room}#water{n}") is.</summary>
-    public static int NumberOf(string key) =>
-        int.Parse(key[(key.LastIndexOf("#water", StringComparison.Ordinal) + 6)..], CultureInfo.InvariantCulture);
+    /// <summary>Which of its room's tables a grain key ("{room}#water{n}") is; -1 for a player's own race against the Sensei.</summary>
+    public static int NumberOf(string key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        var at = key.LastIndexOf("#water", StringComparison.Ordinal);
+        return at >= 0 ? int.Parse(key[(at + 6)..], CultureInfo.InvariantCulture) : -1;
+    }
 
     public WaterAnswer Sit(Guid playerId, string name, int seats) => Act(playerId, now =>
     {
@@ -32,6 +41,23 @@ internal sealed class CascadeTable(int table, TimeProvider time, Func<int, Casca
         }
 
         _game.Join(playerId, name, now);
+    });
+
+    /// <summary>
+    /// Sits down to a race against the Sensei, the player's own: a new one unless theirs is going, rigged (he always gets to
+    /// the gong first) unless the player owns the whole water suit, <paramref name="suitComplete"/>. A race going is a new
+    /// one once the suit is completed (or lost) since it began.
+    /// </summary>
+    public WaterAnswer SitWithSensei(Guid playerId, string name, bool suitComplete) => Act(playerId, now =>
+    {
+        _game?.Flow(now);
+        if (_game is null || _game.State == CascadeRunState.Over || _game.Cat(playerId) is null || _game.Rigged == suitComplete)
+        {
+            _game = (senseiRace ?? throw new InvalidOperationException("This table has no Sensei."))(!suitComplete);
+            _counted = false;
+            _game.Join(playerId, name, now);
+            _game.Join(Sensei, "Sensei", now, computer: true);
+        }
     });
 
     public WaterAnswer Look(Guid playerId) => Act(playerId, now => _game?.Flow(now));

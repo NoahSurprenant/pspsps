@@ -14,7 +14,10 @@ import { tubePanel, type WakeMaker } from "./tubeDialog";
 import type { DojoPanel } from "./dojoDialog";
 import type { FirePanel } from "./fireDialog";
 import { ninjaLine, senseiWords } from "./fireSensei";
-import { fireRules } from "./fireSession";
+import { fireSenseiRules } from "./fireSession";
+import { waterNinjaLine, waterSenseiWords } from "./waterSensei";
+import { waterSenseiRules } from "./cascadeSession";
+import type { SenseiWords } from "./sensei";
 import type { WaterPanel } from "./cascadeDialog";
 import type { SnowPanel } from "./snowDialog";
 import { type KitchenMaker, pizzaPanel } from "./pizzaDialog";
@@ -38,7 +41,7 @@ import type { DressingChoice, DressingPart, DressingRoom } from "./dressing";
 import { maxDisplayNameLength, type OwnCardRename } from "./rename";
 import { pageTitle } from "./title";
 import type {
-  DoorView, PropView, Emote, FireSenseiScreen, FurColor, Friend, FurnitureView, HomeVisitors, MutedView, Player, PlayerCard, RoomSnapshot, Shop,
+  DoorView, PropView, Emote, FireSenseiScreen, WaterSenseiScreen, FurColor, Friend, FurnitureView, HomeVisitors, MutedView, Player, PlayerCard, RoomSnapshot, Shop,
   WorldSummary, ShopItem,
 } from "./types";
 
@@ -937,14 +940,28 @@ export class Overlay {
    * against other cats, and Challenge the Sensei, with whether he can be beaten yet.
    */
   showFireSensei(screen: FireSenseiScreen, actions: { challenge: () => void; playOthers: () => void }): void {
-    const words = senseiWords(screen);
-    const challenge = button("Challenge the Sensei", actions.challenge, "primary");
+    this.showSensei("fire-sensei", senseiWords(screen), fireSenseiRules, actions.challenge, button("Play other cats", actions.playOthers));
+  }
+
+  /**
+   * The water dojo's Sensei's menu, as the fire dojo's: what he says (the amulet given, the suit, the water gem), how to
+   * race, the tables for races against other cats, and Challenge the Sensei, with whether he can be beaten yet.
+   */
+  showWaterSensei(screen: WaterSenseiScreen, actions: { challenge: () => void; raceOthers: () => void }): void {
+    this.showSensei("water-sensei", waterSenseiWords(screen), waterSenseiRules, actions.challenge, button("Race other cats", actions.raceOthers));
+  }
+
+  /** An element dojo's Sensei's menu: his <words>, how to play (<rules>, folded), <others> (the tables) and his challenge. */
+  private showSensei(
+    kind: "fire-sensei" | "water-sensei", words: SenseiWords, rules: readonly string[], challenged: () => void, others: HTMLButtonElement,
+  ): void {
+    const challenge = button("Challenge the Sensei", challenged, "primary");
     challenge.setAttribute("aria-describedby", "sensei-challenge");
-    this.openDialog({ kind: "fire-sensei" }, "fire-sensei",
+    this.openDialog({ kind }, `sensei ${kind}`,
       openingHeading("Sensei"),
       el("p", { className: "sensei-says", text: words.says }),
-      el("details", { className: "sensei-rules" }, el("summary", { text: "How to play" }), ...fireRules.map((text) => el("p", { text }))),
-      el("div", { className: "actions" }, button("Play other cats", actions.playOthers), challenge),
+      el("details", { className: "sensei-rules" }, el("summary", { text: "How to play" }), ...rules.map((text) => el("p", { text }))),
+      el("div", { className: "actions" }, others, challenge),
       el("p", { className: "sensei-note", id: "sensei-challenge", text: words.challenge }));
   }
 
@@ -1161,10 +1178,10 @@ function dressingChoice(part: DressingChoice, choose: (value: string) => void): 
   return el("p", { className: "dressing-part" }, label, select);
 }
 
-/** A cat card's line for its gems: "Fire Ninja" with the fire gem; nothing without. */
+/** A cat card's lines for its gems: "Fire Ninja" with the fire gem, "Water Ninja" with the water gem; nothing without. */
 function ninjaRank(gems: string | null | undefined): HTMLElement[] {
-  const line = ninjaLine(gems);
-  return line ? [el("p", { text: line, className: "ninja-rank" })] : [];
+  const ranks = [{ line: ninjaLine(gems), element: "fire" }, { line: waterNinjaLine(gems), element: "water" }];
+  return ranks.flatMap(({ line, element }) => (line ? [el("p", { text: line, className: `ninja-rank ${element}` })] : []));
 }
 
 /** The parts of the catalogue or the wardrobe: each one's title, and its items. */
@@ -1251,6 +1268,7 @@ export type OpenDialog =
   | { kind: "dojo" }
   | { kind: "fire" }
   | { kind: "fire-sensei" }
+  | { kind: "water-sensei" }
   | { kind: "water" }
   | { kind: "snow" }
   | { kind: "pizza" }

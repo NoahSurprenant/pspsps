@@ -696,8 +696,20 @@ public sealed record WaterView(
 public sealed record WaterAnswer(
     [property: Id(0)] WaterView View, [property: Id(1)] Guid? WonBy, [property: Id(2)] IReadOnlyList<Guid>? Places = null);
 
-/// <summary>The water dojo's table as the browser draws it: the race, the player's wins there, and how far they are toward the water suit.</summary>
-public sealed record WaterScreen(WaterView View, int Wins, bool IsNinja, SuitView? Suit = null);
+/// <summary>
+/// The water dojo's table as the browser draws it: the race, the player's wins there, how far they are toward the water
+/// suit, whether they have the water gem, and whether the race is theirs against the Sensei; and something to tell the
+/// player beside the race (the water gem won but not saved), if anything.
+/// </summary>
+public sealed record WaterScreen(
+    WaterView View, int Wins, bool IsNinja, SuitView? Suit = null, bool HasWaterGem = false, bool Sensei = false, string? Notice = null);
+
+/// <summary>
+/// The water dojo's Sensei's menu: whether he gave the cat its amulet just now (the first time it came to either Sensei),
+/// whether it owns the whole water suit (only then can it beat him), whether it has the water gem, and its progress toward
+/// the suit.
+/// </summary>
+public sealed record WaterSenseiScreen(bool AmuletGiven, bool SuitComplete, bool HasWaterGem, SuitView Suit);
 
 /// <summary>
 /// A ninja at a table of Summit Siege as every cat at it may see it: its role ("fire", "water" or "snow"), tile, health,
@@ -897,7 +909,7 @@ public sealed record PlayerPlace([property: Id(0)] string WorldId, [property: Id
 /// player looking in now, and the hat and collar themselves (shop item IDs), for the card's picture of the cat. An admin
 /// looking also gets the cat's standing (<see cref="CardModerationView"/>); anyone else, null. What it wears on its feet,
 /// body and face comes the same way: the items (Feet, Body, Face) and their names (ClothesNames, in that order). Gems: the
-/// gems in its amulet (Player.Gems: "fire" for a fire ninja, who beat the Sensei), if any.
+/// gems in its amulet (Player.Gems: "fire" for a fire ninja, "water" for a water ninja, who beat that dojo's Sensei, or both: "fire,water"), if any.
 /// </summary>
 public sealed record PlayerCardView(
     Guid PlayerId, string DisplayName, string FurColor, string FriendState, string? HatName = null, string? CollarName = null,

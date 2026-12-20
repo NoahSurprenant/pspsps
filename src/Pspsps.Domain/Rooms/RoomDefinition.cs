@@ -138,6 +138,9 @@ public sealed record RoomDefinition(
     /// <summary>Whether the fire dojo's Sensei sits here, on his dais (a <see cref="PropKinds.FireSenseiDais"/> among the props).</summary>
     public bool HasFireSensei => Props.Any(p => p.Kind == PropKinds.FireSenseiDais);
 
+    /// <summary>Whether the water dojo's Sensei sits here, on the cushion of its dais under the torii (a <see cref="PropKinds.WaterCaveDais"/> among the props).</summary>
+    public bool HasWaterSensei => Props.Any(p => p.Kind == PropKinds.WaterCaveDais);
+
     /// <summary>
     /// The tables of Fire Stones here, in the order the room lists them: how many cats each seats (the
     /// <see cref="PropKinds.FireStonesBoard2"/>, <see cref="PropKinds.FireStonesBoard3"/> and <see cref="PropKinds.FireStonesBoard4"/> props, and the

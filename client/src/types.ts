@@ -17,7 +17,7 @@ export interface Player {
   feet?: string | null;
   body?: string | null;
   face?: string | null;
-  /** The gems in its amulet ("fire" once it beat the fire dojo's Sensei), drawn on it when worn; none from an older server. */
+  /** The gems in its amulet ("fire", "water" or "fire,water": the Senseis it beat), drawn on it when worn; none from an older server. */
   gems?: string | null;
   /** Whether the player is an admin (listed by player ID in the server's settings; missing from an older server). */
   isAdmin?: boolean;
@@ -44,7 +44,7 @@ export interface CatView {
   feet?: string | null;
   body?: string | null;
   face?: string | null;
-  /** The gems in its amulet ("fire" once it beat the fire dojo's Sensei), drawn on it when worn; none from an older server. */
+  /** The gems in its amulet ("fire", "water" or "fire,water": the Senseis it beat), drawn on it when worn; none from an older server. */
   gems?: string | null;
 }
 
@@ -58,7 +58,7 @@ export interface OutfitView {
   feet?: string | null;
   body?: string | null;
   face?: string | null;
-  /** The gems in its amulet ("fire" once it beat the fire dojo's Sensei), drawn on it when worn; none from an older server. */
+  /** The gems in its amulet ("fire", "water" or "fire,water": the Senseis it beat), drawn on it when worn; none from an older server. */
   gems?: string | null;
 }
 
@@ -100,7 +100,7 @@ export interface Shop {
   feet?: string | null;
   body?: string | null;
   face?: string | null;
-  /** The gems in its amulet ("fire" once it beat the fire dojo's Sensei), drawn on it when worn; none from an older server. */
+  /** The gems in its amulet ("fire", "water" or "fire,water": the Senseis it beat), drawn on it when worn; none from an older server. */
   gems?: string | null;
   /** How many of each item the player has (furniture can be had more than once). */
   counts: Record<string, number>;
@@ -389,7 +389,7 @@ export interface PlayerCard {
   face?: string | null;
   /** The names of what it wears on its feet, body and face, in that order (none sent when it wears none). */
   clothesNames?: string[] | null;
-  /** The gems in its amulet ("fire" once it beat the fire dojo's Sensei), drawn on it when worn; none from an older server. */
+  /** The gems in its amulet ("fire", "water" or "fire,water": the Senseis it beat), drawn on it when worn; none from an older server. */
   gems?: string | null;
   /** For an admin only: the cat's ban and mute, and whether it is an admin too. */
   moderation?: CardModeration | null;
@@ -628,6 +628,23 @@ export interface WaterScreen {
   isNinja: boolean;
   /** How far the player is toward the water suit: missing from an older server. */
   suit?: SuitView | null;
+  /** Whether the player has the water gem: they beat the Sensei at Cascade Run (missing from an older server). */
+  hasWaterGem?: boolean;
+  /** Whether the race is the player's own against the Sensei. */
+  sensei?: boolean;
+  /** Something to tell the player beside the race (the water gem won, but not saved yet), if anything. */
+  notice?: string | null;
+}
+
+/**
+ * The water dojo's Sensei's menu (Contracts.cs, WaterSenseiScreen): whether he gave the cat its amulet just now, whether it
+ * owns the whole water suit (only then can it beat him), whether it has the water gem, and its progress toward the suit.
+ */
+export interface WaterSenseiScreen {
+  amuletGiven: boolean;
+  suitComplete: boolean;
+  hasWaterGem: boolean;
+  suit: SuitView;
 }
 
 /** The fire dojo's table: the game, this player's wins at it, and how far they are toward the fire suit. */

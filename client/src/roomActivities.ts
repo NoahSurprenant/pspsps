@@ -30,6 +30,7 @@ const actions: Record<string, string> = {
   "cascade-table-4": "Race Cascade Run for four",
   "summit-table": "Play Summit Siege",
   "fire-sensei-dais": "Talk to the Sensei",
+  "water-cave-dais": "Talk to the Sensei",
 };
 
 /** The kinds of the fire dojo's tables of Fire Stones, for two, three and four cats, and the older tables (RoomDefinition.FireTableSeats). */

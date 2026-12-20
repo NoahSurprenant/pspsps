@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { differing, enterWorld, expect, pictureOf, test } from "./game";
 
-// Every hat and collar (the Sensei's amulet too, with and without the fire gem), and everything for the feet, body and face (the fire and water suits' pieces, and each whole suit), worn by cats of several coats, as the player cards picture them: each must show (a picture that
+// Every hat and collar (the Senseis' amulet too, without gems, with the fire gem, and with the fire and water gems), and everything for the feet, body and face (the fire and water suits' pieces, and each whole suit), worn by cats of several coats, as the player cards picture them: each must show (a picture that
 // differs from the same cat wearing nothing), and they are put side by side on a contact sheet
 // (screenshots/wardrobe.png), which CI links on the PR, so a change to how they sit is seen up close.
 
@@ -24,6 +24,8 @@ test("every hat, collar and piece of the fire and water suits shows on every coa
     { label: "water suit", worn: { hat: "water-helmet", feet: "water-sandals", body: "water-coat", face: "water-mask" } },
     // The Sensei's amulet as a cat that beat him wears it, the fire gem in its socket (outfit.ts, collarDrawn).
     { label: "amulet, fire gem", worn: { collar: "amulet:fire" } },
+    // And as a cat that beat both Senseis wears it, the water gem beside the fire gem.
+    { label: "amulet, fire and water gems", worn: { collar: "amulet:fire,water" } },
   ];
 
   const rows: { fur: string; cells: { label: string; png: Buffer }[] }[] = [];

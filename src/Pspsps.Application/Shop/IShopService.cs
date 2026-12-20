@@ -29,9 +29,12 @@ public interface IShopService
     /// <summary>Takes off the hat or collar the player's cat wears.</summary>
     Task<Wardrobe> TakeOffAsync(Guid playerId, string itemId, CancellationToken cancellationToken);
 
-    /// <summary>The fire dojo's Sensei gives the player's cat its amulet, if it has none (<see cref="Domain.Players.Player.ReceiveAmulet"/>): whether he did now.</summary>
+    /// <summary>An element dojo's Sensei gives the player's cat its amulet, if it has none (<see cref="Domain.Players.Player.ReceiveAmulet"/>): whether he did now.</summary>
     Task<(Wardrobe Wardrobe, bool Given)> ReceiveAmuletAsync(Guid playerId, CancellationToken cancellationToken);
 
     /// <summary>The player's cat beat the Sensei at Fire Stones: the fire gem, once (<see cref="Domain.Players.Player.EarnFireGem"/>), and whether it was earned now.</summary>
     Task<(Wardrobe Wardrobe, bool Earned)> EarnFireGemAsync(Guid playerId, CancellationToken cancellationToken);
+
+    /// <summary>The player's cat beat the Sensei at Cascade Run: the water gem, once (<see cref="Domain.Players.Player.EarnWaterGem"/>), and whether it was earned now.</summary>
+    Task<(Wardrobe Wardrobe, bool Earned)> EarnWaterGemAsync(Guid playerId, CancellationToken cancellationToken);
 }

@@ -212,7 +212,7 @@ A cat wears a piece in its own slot, beside the hat and collar: the feet (on eac
 The Sensei sits on the green cushion of his dais under the Ember Hall's torii (`fire-sensei-dais`; the browser draws him there,
 a grey cat in a straw hat, `client/src/fireSensei.ts`); a tap on him or the dais ("Talk to the Sensei") opens his menu
 (`OpenFireSensei`): how to play, the tables for games against other cats, and Challenge the Sensei. The first time a cat
-comes to him he gives it its amulet (`ShopCatalog.AmuletId`, a collar never sold, `Player.ReceiveAmulet`), with a socket
+comes to him (or to the water dojo's Sensei) it gets its amulet (`ShopCatalog.AmuletId`, a collar never sold, `Player.ReceiveAmulet`), with a socket
 for each element's gem. A challenge (`ChallengeFireSensei`) is a game of Fire Stones for the cat alone against him, on the
 same board and rules, played with the tables' calls (`IFireStonesGrain.SitWithSensei`, keyed `fire-sensei:{player}/{tab}`, each tab its
 own, so another tab never ends it; the room is told nothing). The Sensei is the computer (`FireCat.Computer`): he waits a moment before each choice so the browser
@@ -245,6 +245,28 @@ the fourth's by nothing (`CascadeRun.PlacesOf`: after the winner, the cats by th
 cat swept off by the row it was swept from, two on one row the further left first; never a cat that left the race still
 in it), and what goes past a full bar goes on to the next piece (`WaterSuitPoints`). A cat wearing anything on its feet
 has its paws hidden: the slippers enclose them.
+
+The Sensei of the water dojo, the same grey cat in a straw hat as the fire dojo's, sits on the green cushion of the Cascade
+Hall's dais under its red torii (`water-cave-dais`, `RoomDefinition.HasWaterSensei`; `client/src/waterSensei.ts`, what both
+Senseis share in `client/src/sensei.ts`). A tap on him or the dais ("Talk to the Sensei") opens his menu (`OpenWaterSensei`):
+how to race, the tables for races against other cats, and Challenge the Sensei. A cat without the amulet gets it from
+whichever Sensei it comes to first (`Player.ReceiveAmulet`). A challenge (`ChallengeWaterSensei`) is a race of Cascade Run for
+the cat alone against him, on the same river and rules, played with the tables' calls (`ICascadeRunGrain.SitWithSensei`,
+keyed `water-sensei:{player}/{tab}`, table -1; the room is told nothing). The Sensei is the computer (`CascadeCat.Computer`):
+he takes a step at a time on his own clock (the first 1.5 s after the start, then every 0.8 to 1.6 s, taken in turn with
+the falls by `CascadeRun.Flow` on any call; the browser looks every second in his race so each step is seen; his race's How to play is its own, without the suit bar), by fixed rules
+(`CascadeSenseiBrain`): onto a clear stone ahead (straight ahead, then nearer the middle), else the card soonest gone that
+clears a stone ahead, else a power card, else a step sideways to a way on; he never throws a card that only grows a stone.
+Until the cat owns the whole water suit he is rigged
+(`CascadeRun.Rigged`): he steps every 1.2 s and 0.6 to 1.4 s after each row comes into sight, only ever ahead; when no
+card of his clears a stone ahead, the soonest gone becomes one that does (his stream is never shown), and he steps onto a
+stone the moment he clears it, so no cat takes it first. The cat's cards stop at 9, with no power cards, and the river's
+last row is all large obstacles: the cat never stands on it, so it can't reach the far bank, while he waits there for it to
+come into sight. The browser asks again right after each row's fall, so the far bank is seen before he steps onto it.
+Beating him with the suit earns the water gem, once (`Player.EarnWaterGem`, `has_water_gem`): it shows in the amulet beside
+the fire gem (`Player.Gems`: "fire", "water" or "fire,water") and as "Water Ninja" on its card. Nothing else: no coins, no
+win at Cascade Run, nothing toward the suit (`CascadeRun.PlacesToCount` is empty against him), and losing costs nothing. A
+gem that couldn't be saved is said beside the finished race (`WaterScreen.Notice`), and saved when the cat next opens his menu.
 
 Summit Siege is at the Frost Pavilion's two tables ("Play Summit Siege at table 1"), only ninjas again, a team of three
 against the snowmen: each cat takes a role, the fire, water or snow ninja, and the game starts when all three are taken

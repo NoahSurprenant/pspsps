@@ -403,6 +403,43 @@ public sealed class PlayerServiceTests
     }
 
     [Test]
+    public async Task TheWaterSensei_GivesTheWaterGemOnlyForTheWholeWaterSuit_BesideTheFireGem_SavedForGood()
+    {
+        var players = Game.Get<IPlayerService>();
+        var shop = Game.Get<IShopService>();
+        var guest = await players.CreateGuestAsync(CancellationToken.None);
+
+        var refused = await Assert.ThrowsAsync<DomainException>(() => shop.EarnWaterGemAsync(guest.Id, CancellationToken.None));
+        for (var race = 0; race < 80; race++)
+        {
+            await players.PlaceInWaterAsync(guest.Id, 1, CancellationToken.None);
+        }
+
+        var (gemmed, earned) = await shop.EarnWaterGemAsync(guest.Id, CancellationToken.None);
+        var (_, earnedAgain) = await shop.EarnWaterGemAsync(guest.Id, CancellationToken.None);
+        for (var game = 0; game < 80; game++)
+        {
+            await players.WinFireAsync(guest.Id, CancellationToken.None);
+        }
+
+        // A shop of its own, as each call of the game's has: the first one's cat is as it was before the fire wins.
+        var later = Game.Get<IShopService>();
+        await later.EarnFireGemAsync(guest.Id, CancellationToken.None);
+        await later.WearAsync(guest.Id, ShopCatalog.AmuletId, CancellationToken.None);
+        var profile = await players.FindAsync(guest.Id, CancellationToken.None);
+        var record = await players.WaterRecordAsync(guest.Id, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused?.Message, Does.Contain("whole water suit"));
+            Assert.That((earned, earnedAgain), Is.EqualTo((true, false)));
+            Assert.That((gemmed.Gems, gemmed.Owned.Contains(ShopCatalog.AmuletId)), Is.EqualTo((Player.WaterGem, true)), "the amulet with it");
+            Assert.That((profile?.Collar, profile?.Gems), Is.EqualTo((ShopCatalog.AmuletId, "fire,water")));
+            Assert.That(record, Is.EqualTo(new WaterRecord(80, IsNinja: false, SuitPoints: 400, HasWaterGem: true)), "no race counted for the Sensei");
+        });
+    }
+
+    [Test]
     public async Task PlaceInWater_TwoRacesWonAtOnce_BothCount_ApartFromTheDuelsAndFireStones()
     {
         // Another tab's race ends just before this one's win is counted.

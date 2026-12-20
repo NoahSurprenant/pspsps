@@ -150,16 +150,35 @@ describe("a race of Cascade Run", () => {
     expect(session.status).toBe("Bo made a stone next to you bigger!");
   });
 
-  it("counts down to the fall, warns a cat on the back row, and asks the server when it is due", async () => {
-    const { session, calls } = sitting(table({ msToFall: 2500 }));
+  it("counts down to the fall, warns a cat on the back row, and asks the server just after the row has fallen", async () => {
+    const { session, calls } = sitting(table({ msToFall: 1500 }));
     await session.sit();
 
     expect(session.status).toBe("Move! Your row is about to fall.");
     session.tick(1);
-    expect(session.secondsToFall).toBeCloseTo(1.5);
+    expect(session.secondsToFall).toBeCloseTo(0.5);
+    session.tick(0.5);
+    expect(session.secondsToFall).toBe(0);
+    session.tick(0.7);
     expect(calls.look).not.toHaveBeenCalled();
-    session.tick(1.5);
+    session.tick(0.15);
     expect(calls.look).toHaveBeenCalledTimes(1);
+    expect(serverGame).toContain("public static TimeSpan Grace { get; } = TimeSpan.FromSeconds(0.75);");
+  });
+
+  it("asks about a fall right after it even just after another look, and only once", () => {
+    const { session, calls } = sitting(table({ msToFall: 900 }));
+    vi.mocked(calls.sit).mockResolvedValueOnce({ ...screen(table({ msToFall: 900 })), sensei: true });
+    return session.sit().then(() => {
+      session.tick(1.05);
+      expect(calls.look).toHaveBeenCalledTimes(1);
+      session.tick(0.6);
+      expect(calls.look).toHaveBeenCalledTimes(1);
+      session.tick(0.1);
+      expect(calls.look).toHaveBeenCalledTimes(2);
+      session.tick(0.1);
+      expect(calls.look).toHaveBeenCalledTimes(2);
+    });
   });
 
   it("looks again every few seconds while racing, for the cards coming", async () => {
@@ -252,5 +271,51 @@ describe("a race of Cascade Run", () => {
     expect(session.sounding()).toContain("coins");
     session.tick(7);
     expect(session.earnedMoment).toBeUndefined();
+  });
+
+  it("looks again every second in a race against the Sensei, so each of his steps is seen", async () => {
+    const { session, calls } = sitting();
+    vi.mocked(calls.sit).mockResolvedValueOnce({ ...screen(table()), sensei: true });
+    await session.sit();
+
+    session.tick(0.9);
+    expect(calls.look).not.toHaveBeenCalled();
+    session.tick(0.2);
+    expect(calls.look).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks the moment the Sensei is beaten for the water gem, but not a gem the player had on sitting down", async () => {
+    const { session, calls } = sitting();
+    vi.mocked(calls.sit).mockResolvedValueOnce({ ...screen(table()), hasWaterGem: false, sensei: true });
+    await session.sit();
+    const before = session.earnedMoment;
+    session.sounding();
+    vi.mocked(calls.look).mockResolvedValueOnce({ ...screen(table({ state: "over", winnerId: "ann" })), hasWaterGem: true, sensei: true });
+
+    await session.news();
+
+    expect(before).toBeUndefined();
+    expect(session.earnedMoment).toBe("You beat the Sensei! The water gem is set in your amulet: you are a Water Ninja.");
+    expect(session.sounding()).toContain("coins");
+    session.tick(7);
+    expect(session.earnedMoment).toBeUndefined();
+
+    const again = sitting();
+    vi.mocked(again.calls.sit).mockResolvedValueOnce({ ...screen(table()), hasWaterGem: true, sensei: true });
+    await again.session.sit();
+    expect(again.session.earnedMoment).toBeUndefined();
+  });
+
+  it("never marks the water gem at a table race, as when it was won in another tab", async () => {
+    const { session, calls } = sitting();
+    vi.mocked(calls.sit).mockResolvedValueOnce({ ...screen(table()), hasWaterGem: false });
+    await session.sit();
+    session.sounding();
+    vi.mocked(calls.look).mockResolvedValueOnce({ ...screen(table()), hasWaterGem: true });
+
+    await session.news();
+
+    expect(session.earnedMoment).toBeUndefined();
+    expect(session.sounding()).not.toContain("coins");
   });
 });

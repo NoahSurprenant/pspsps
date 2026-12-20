@@ -31,6 +31,10 @@ public sealed class CascadeHallTests
         PropKinds.WaterLegendTablet, PropKinds.WaterRulesTablet, PropKinds.WaterCrystals,
     ];
 
+    [Test]
+    public void TheSensei_SitsOnTheDaisUnderTheTorii_InTheHall() =>
+        Assert.That((Room(Hall).HasWaterSensei, Room(Dojo).HasWaterSensei, Room(Hall).HasFireSensei), Is.EqualTo((true, false, false)));
+
     [TestCase(Dojo, Hall, Hall, Dojo)]
     [TestCase(Hall, Dojo, Dojo, Hall)]
     public void EachDoor_LeadsToADoorThatLeadsBack(string room, string door, string toRoom, string toDoor)

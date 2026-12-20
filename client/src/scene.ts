@@ -33,7 +33,9 @@ import { outfitOf as outfitFrom } from "./outfit";
 import { cave, doorTitle, hasDoorway, inBuilding, openLandscape, pathEdge, sealedTo } from "./doors";
 import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
-import { senseiDais, senseiOutfit, senseiSeat } from "./fireSensei";
+import { fireDais, senseiDais } from "./fireSensei";
+import { seatOn, senseiOutfit, type DaisDesign } from "./sensei";
+import { waterDais, waterSenseiDais } from "./waterSensei";
 import { rampMesh, rampParts, slabs, type Slab } from "./terraces";
 import { lazily } from "./lazy";
 import { appLog } from "./telemetry";
@@ -109,6 +111,12 @@ interface CatOnScreen {
   // How fast it is sliding, on ice (metres a second).
   slide?: { x: number; z: number };
 }
+
+/** The daises a Sensei sits on, by kind: their designs' cushions, and what his meshes are named (the fire dojo's Sensei, the water dojo's). */
+const senseiDaises: ReadonlyMap<string, { design: DaisDesign; name: string }> = new Map([
+  [senseiDais, { design: fireDais, name: "fire-sensei" }],
+  [waterSenseiDais, { design: waterDais, name: "water-sensei" }],
+]);
 
 /** Draws one room at a time and walks the cats in it. Knows nothing about the network. */
 export class RoomScene {
@@ -827,31 +835,33 @@ export class RoomScene {
   }
 
   /**
-   * The fire dojo's Sensei, sitting on his dais's cushion (fireSensei.ts) wherever one stands: no player's cat, so nothing
-   * of him takes a tap, which goes to the dais under him (his menu). Named, as the cats are.
+   * The element dojos' Sensei, sitting on his dais's cushion (sensei.ts) wherever one stands, the fire dojo's or the water
+   * dojo's: no player's cat, so nothing of him takes a tap, which goes to the dais under him (his menu). Named, as the cats are.
    */
   private seatSensei(): void {
-    const dais = this.props.find((prop) => prop.kind === senseiDais);
-    if (!dais) {
+    const dais = this.props.find((prop) => senseiDaises.has(prop.kind));
+    const sits = dais ? senseiDaises.get(dais.kind) : undefined;
+    if (!dais || !sits) {
       return;
     }
-    const seat = senseiSeat(dais, this.chunks ? worldHeight(this.chunks, dais) : 0);
+    const { design, name } = sits;
+    const seat = seatOn(dais, design, this.chunks ? worldHeight(this.chunks, dais) : 0);
     const scene = this.scene;
-    const root = new TransformNode("fire-sensei", scene);
+    const root = new TransformNode(name, scene);
     root.position.set(seat.x, seat.y, seat.z);
     root.rotation.y = seat.turn;
-    const anchor = CreateBox("fire-sensei-anchor", { size: 0.01 }, scene);
+    const anchor = CreateBox(`${name}-anchor`, { size: 0.01 }, scene);
     anchor.parent = root;
     anchor.position.y = anchorHeight;
     anchor.isVisible = false;
     anchor.isPickable = false;
-    this.nameAbove("name-fire-sensei", "Sensei", anchor);
+    this.nameAbove(`name-${name}`, "Sensei", anchor);
     void this.model.then((model) => {
       if (!model || scene.isDisposed || root.isDisposed()) {
         return;
       }
       try {
-        const sensei = new Cat(scene, model, root, "fire-sensei", senseiOutfit.fur);
+        const sensei = new Cat(scene, model, root, name, senseiOutfit.fur);
         sensei.dress(senseiOutfit);
         sensei.play("sit");
         for (const mesh of root.getChildMeshes(false)) {

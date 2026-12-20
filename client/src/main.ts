@@ -13,6 +13,7 @@ import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
 import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, playPiano, snowTableOf, waterTableOf } from "./roomActivities";
 import { fireSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
+import { raceOthersLine, waterSenseiDais, waterSenseiId } from "./waterSensei";
 import { TrackAnnouncements, trackChoices } from "./djTracks";
 import { Room } from "./room";
 import { roomGestures } from "./roomGestures";
@@ -821,12 +822,16 @@ function playPawFour(table: number, view: RoomScene): void {
 }
 
 /**
- * Sits at an element dojo's table if <prop> is one (Fire Stones, Cascade Run, Summit Siege), or opens the fire dojo's
- * Sensei's menu from his dais; whether it was.
+ * Sits at an element dojo's table if <prop> is one (Fire Stones, Cascade Run, Summit Siege), or opens the fire or water
+ * dojo's Sensei's menu from his dais; whether it was.
  */
 function playElementTable(prop: PropView, props: readonly PropView[], view: RoomScene): boolean {
   if (prop.kind === senseiDais) {
     openFireSensei(view);
+    return true;
+  }
+  if (prop.kind === waterSenseiDais) {
+    openWaterSensei(view);
     return true;
   }
   const fireTable = fireTableOf(prop, props);
@@ -875,14 +880,16 @@ let water: WaterPanel | undefined;
 function playWater(table: number, view: RoomScene): void {
   if (!me) return;
   const outfitOf = (id: string): Outfit => {
-    return outfitOfDrawn(view.wearingOf(id), "Orange");
+    return id === waterSenseiId ? senseiOutfit : outfitOfDrawn(view.wearingOf(id), "Orange");
   };
+  // What the server says beside the race (a water gem won but not saved yet) is a toast, over the race as it ended.
+  const told = <T extends { notice?: string | null }>(asked: Promise<T>) => sayingNotice(asked, (notice) => overlay.toast(notice));
   void import("./cascadeDialog").then(({ waterPanel }) => {
     water = waterPanel(table, {
-      sit: () => connection.sitAtWater(table),
-      look: () => connection.lookAtWater(),
-      move: (row, column) => connection.moveOnWater(row, column),
-      throwCard: (card, row, column) => connection.throwWaterCard(card, row, column),
+      sit: () => told(table < 0 ? connection.challengeWaterSensei() : connection.sitAtWater(table)),
+      look: () => told(connection.lookAtWater()),
+      move: (row, column) => told(connection.moveOnWater(row, column)),
+      throwCard: (card, row, column) => told(connection.throwWaterCard(card, row, column)),
       leave: () => connection.leaveWater(),
     }, async (canvas) => {
       const [{ riverView }, { catModelFor }] = await Promise.all([import("./cascadeScene"), import("./scene")]);
@@ -906,15 +913,31 @@ function openFireSensei(view: RoomScene): void {
   connection.openFireSensei().then((screen) => {
     overlay.showFireSensei(screen, {
       challenge: () => playFire(-1, view),
-      playOthers: () => {
-        overlay.closeDialog();
-        overlay.toast(playOthersLine);
-        const props = room?.snapshot.props ?? [];
-        const tables = props.filter((prop) => fireTableOf(prop, props) !== undefined);
-        pointAt(view, nearestTable(tables, me ? view.positionOf(me.id) : undefined), (clear) => setTimeout(clear, pointedFor));
-      },
+      playOthers: () => pointToTables(view, playOthersLine, fireTableOf),
     });
   }).catch((error: unknown) => overlay.toast(messageOf(error)));
+}
+
+/**
+ * The water dojo's Sensei's menu (he gives the cat its amulet the first time it comes to either Sensei): how to race, the
+ * tables for races against other cats (the nearest is ringed a moment), and his challenge.
+ */
+function openWaterSensei(view: RoomScene): void {
+  connection.openWaterSensei().then((screen) => {
+    overlay.showWaterSensei(screen, {
+      challenge: () => playWater(-1, view),
+      raceOthers: () => pointToTables(view, raceOthersLine, waterTableOf),
+    });
+  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+}
+
+/** A Sensei points to his dojo's tables (those <tableOf> knows): his menu closes, <said> is said, the nearest is ringed a moment. */
+function pointToTables(view: RoomScene, said: string, tableOf: (prop: PropView, props: readonly PropView[]) => number | undefined): void {
+  overlay.closeDialog();
+  overlay.toast(said);
+  const props = room?.snapshot.props ?? [];
+  const tables = props.filter((prop) => tableOf(prop, props) !== undefined);
+  pointAt(view, nearestTable(tables, me ? view.positionOf(me.id) : undefined), (clear) => setTimeout(clear, pointedFor));
 }
 
 /**

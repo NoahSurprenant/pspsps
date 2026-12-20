@@ -848,19 +848,246 @@ public sealed class GameHubTests
         Assert.That(screen.Wins, Is.EqualTo(4));
     }
 
-    /// <summary>The starting rooms with the fire dojo's Sensei on his dais in Town Square, in place of its last prop.</summary>
-    private static FixedRoomLibrary SenseiInTheSquare()
+    /// <summary>The starting rooms with an element dojo's Sensei (by default the fire dojo's) on his dais in Town Square, in place of its last prop.</summary>
+    private static FixedRoomLibrary SenseiInTheSquare(string dais = PropKinds.FireSenseiDais)
     {
         var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
         var square = layouts["town-square"];
-        layouts["town-square"] = square with { Props = [.. square.Props.SkipLast(1), square.Props[^1] with { Kind = PropKinds.FireSenseiDais }] };
+        layouts["town-square"] = square with { Props = [.. square.Props.SkipLast(1), square.Props[^1] with { Kind = dais }] };
         return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    private static FixedRoomLibrary WaterSenseiInTheSquare() => SenseiInTheSquare(PropKinds.WaterCaveDais);
+
+    private ICascadeRunGrain WaterSenseiGrain(int suitPoints, bool gem = false, string tab = Connection)
+    {
+        var race = Substitute.For<ICascadeRunGrain>();
+        _grains.GetGrain<ICascadeRunGrain>($"water-sensei:{Tom.Id}/{tab}", null).Returns(race);
+        race.Look(Tom.Id).Returns(Water());
+        _players.WaterRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new WaterRecord(4, IsNinja: true, SuitPoints: suitPoints, HasWaterGem: gem));
+        return race;
+    }
+
+    /// <summary>A race the Sensei lost to <paramref name="cat"/>, as the player's race against him shows it.</summary>
+    private static WaterAnswer OutracedBy(Guid cat) => Water() with { View = Water().View with { State = "over", WinnerId = cat } };
+
+    [Test]
+    public async Task OpenWaterSensei_GivesTheAmulet_AndSaysWhetherTheCatCanBeatHim()
+    {
+        TomIsANinja();
+        WaterSenseiGrain(suitPoints: 400).Look(Tom.Id).Returns(Water());
+        _shop.ReceiveAmuletAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns((Dressed(null, null), true));
+        var hub = Hub(WaterSenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.OpenWaterSensei();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((screen.AmuletGiven, screen.SuitComplete, screen.HasWaterGem), Is.EqualTo((true, true, false)));
+            Assert.That(screen.Suit.Complete, Is.True);
+            Assert.That(screen.Suit.Pieces, Is.EqualTo(Pspsps.Domain.Dojo.WaterSuit.Pieces));
+        });
+        await _shop.Received(1).ReceiveAmuletAsync(Tom.Id, CancellationToken.None);
+        await _shop.DidNotReceiveWithAnyArgs().EarnWaterGemAsync(default, default);
+    }
+
+    [Test]
+    public async Task OpenWaterSensei_AwayFromHim_InTheFireDojo_OrAsNoNinja_IsRefused_AndGivesNothing()
+    {
+        var away = Hub(SenseiInTheSquare());
+        await away.EnterWorld("tabby");
+        var there = Hub(WaterSenseiInTheSquare());
+        await there.EnterWorld("tabby");
+
+        var notHere = await Assert.ThrowsAsync<HubException>(() => away.OpenWaterSensei());
+        var noNinja = await Assert.ThrowsAsync<HubException>(() => there.OpenWaterSensei());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(notHere!.Message, Does.Contain("water dojo"));
+            Assert.That(noNinja!.Message, Is.EqualTo(DoorGates.SealedMessage));
+        });
+        await _shop.DidNotReceiveWithAnyArgs().ReceiveAmuletAsync(default, default);
+    }
+
+    [TestCase(399, false)]
+    [TestCase(400, true)]
+    public async Task ChallengeWaterSensei_IsRiggedUnlessTheCatOwnsTheWholeSuit_AndTellsNobody(int suitPoints, bool fair)
+    {
+        TomIsANinja();
+        var race = WaterSenseiGrain(suitPoints);
+        race.SitWithSensei(Tom.Id, "Tom", fair).Returns(Water());
+        var hub = Hub(WaterSenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.ChallengeWaterSensei();
+
+        Assert.That(screen.Sensei, Is.True);
+        await race.Received(1).SitWithSensei(Tom.Id, "Tom", fair);
+        await _clients.OthersInGroup("tabby/town-square").DidNotReceiveWithAnyArgs().WaterTableChanged(default);
+    }
+
+    [Test]
+    public async Task ChallengeWaterSensei_FromATabThatIsNoLongerTheCurrentOne_IsRefused()
+    {
+        TomIsANinja();
+        var race = WaterSenseiGrain(suitPoints: 400);
+        var hub = Hub(WaterSenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+        _session.IsCurrent(Connection).Returns(false);
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.ChallengeWaterSensei());
+
+        Assert.That(refused!.Message, Is.EqualTo(GameHub.ReplacedMessage));
+        await race.DidNotReceiveWithAnyArgs().SitWithSensei(default, default!, default);
+    }
+
+    [Test]
+    public async Task ASecondTab_LeavingSittingAgainOrClosing_NeverEndsTheFirstTabsRaceAgainstTheSensei()
+    {
+        TomIsANinja();
+        var first = WaterSenseiGrain(suitPoints: 400);
+        var second = WaterSenseiGrain(suitPoints: 400, tab: "tom-tab-2");
+        first.SitWithSensei(Tom.Id, "Tom", true).Returns(Water());
+        second.SitWithSensei(Tom.Id, "Tom", true).Returns(Water());
+        second.Leave(Tom.Id).Returns(Water());
+        _session.IsCurrent("tom-tab-2").Returns(true);
+        _session.Claim("tom-tab-2").Returns((string?)null);
+        _world.TryEnter(Tom.Id, "tom-tab-2").Returns(true);
+        var tabA = Hub(WaterSenseiInTheSquare());
+        await tabA.EnterWorld("tabby");
+        await tabA.ChallengeWaterSensei();
+        var tabB = Hub(WaterSenseiInTheSquare(), connection: "tom-tab-2");
+        await tabB.EnterWorld("tabby");
+
+        await tabB.ChallengeWaterSensei();
+        await tabB.LeaveWater();
+        await tabB.ChallengeWaterSensei();
+        await tabB.OnDisconnectedAsync(null);
+
+        await first.DidNotReceiveWithAnyArgs().Leave(default);
+        await second.Received(2).Leave(Tom.Id);
+    }
+
+    [Test]
+    public async Task BeatingTheSensei_EarnsTheWaterGem_ShownInTheRoom_AndNoPlaceNorSuitAtCascadeRun()
+    {
+        TomIsANinja();
+        var race = WaterSenseiGrain(suitPoints: 400);
+        race.SitWithSensei(Tom.Id, "Tom", true).Returns(Water());
+        // Even an answer handing out places (an older pod's) counts none for a race against him.
+        race.Look(Tom.Id).Returns(Water(), OutracedBy(Tom.Id) with { WonBy = Tom.Id, Places = [Tom.Id] });
+        _shop.EarnWaterGemAsync(Tom.Id, Arg.Any<CancellationToken>())
+            .Returns((Dressed(null, ShopCatalog.AmuletId) with { Gems = "fire,water", OutfitVersion = 3 }, true));
+        var hub = Hub(WaterSenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.ChallengeWaterSensei();
+
+        await hub.LookAtWater();
+
+        await _shop.Received(1).EarnWaterGemAsync(Tom.Id, CancellationToken.None);
+        await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, ShopCatalog.AmuletId, 3, Gems: "fire,water"));
+        await _players.DidNotReceiveWithAnyArgs().PlaceInWaterAsync(default, default, default);
+    }
+
+    [Test]
+    public async Task AWinOverTheWaterSensei_WhoseGemCouldntBeSaved_ShowsTheRaceAsItEnded_SaysSoBeside_AndOpeningHisMenuSavesIt()
+    {
+        TomIsANinja();
+        var race = WaterSenseiGrain(suitPoints: 400);
+        race.SitWithSensei(Tom.Id, "Tom", true).Returns(Water());
+        race.Look(Tom.Id).Returns(Water(), OutracedBy(Tom.Id));
+        _shop.ReceiveAmuletAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns((Dressed(null, null), false));
+        _shop.EarnWaterGemAsync(Tom.Id, Arg.Any<CancellationToken>())
+            .Returns<(Wardrobe, bool)>(_ => throw new InvalidOperationException("down"), _ => (Dressed(null, ShopCatalog.AmuletId) with { Gems = "water" }, true));
+        var hub = Hub(WaterSenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.ChallengeWaterSensei();
+
+        var ended = await hub.LookAtWater();
+        await hub.OpenWaterSensei();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((ended.View.State, ended.View.WinnerId), Is.EqualTo(("over", (Guid?)Tom.Id)), "the final river");
+            Assert.That(ended.Notice, Does.Contain("water gem"));
+            Assert.That(ended.HasWaterGem, Is.False);
+        });
+        await _shop.Received(2).EarnWaterGemAsync(Tom.Id, CancellationToken.None);
+        await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, ShopCatalog.AmuletId, Gems: "water"));
+    }
+
+    [Test]
+    public async Task RacingTheWaterSensei_AgainAfterAWinWhoseGemWasntSaved_SavesItFirst_OrKeepsTheWonRace()
+    {
+        TomIsANinja();
+        var race = WaterSenseiGrain(suitPoints: 400);
+        race.Look(Tom.Id).Returns(OutracedBy(Tom.Id));
+        race.SitWithSensei(Tom.Id, "Tom", true).Returns(Water());
+        _shop.EarnWaterGemAsync(Tom.Id, Arg.Any<CancellationToken>())
+            .Returns<(Wardrobe, bool)>(_ => throw new InvalidOperationException("down"), _ => (Dressed(null, ShopCatalog.AmuletId) with { Gems = "water" }, true));
+        var hub = Hub(WaterSenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.ChallengeWaterSensei());
+        await race.DidNotReceiveWithAnyArgs().SitWithSensei(default, default!, default);
+        await hub.ChallengeWaterSensei();
+
+        Assert.That(refused!.Message, Does.Contain("water gem"), "the won race stays, its gem to be saved");
+        await _shop.Received(2).EarnWaterGemAsync(Tom.Id, CancellationToken.None);
+        await race.Received(1).SitWithSensei(Tom.Id, "Tom", true);
+    }
+
+    [Test]
+    public async Task PlayingTheFireSensei_AgainAfterAWinWhoseGemWasntSaved_SavesItFirst_OrKeepsTheWonGame()
+    {
+        TomIsANinja();
+        var game = SenseiGrain(suitPoints: 400);
+        game.Look(Tom.Id).Returns(BeatenBy(Tom.Id));
+        game.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
+        _shop.EarnFireGemAsync(Tom.Id, Arg.Any<CancellationToken>())
+            .Returns<(Wardrobe, bool)>(_ => throw new InvalidOperationException("down"), _ => (Dressed(null, ShopCatalog.AmuletId) with { Gems = "fire" }, true));
+        var hub = Hub(SenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.ChallengeFireSensei());
+        await game.DidNotReceiveWithAnyArgs().SitWithSensei(default, default!, default);
+        await hub.ChallengeFireSensei();
+
+        Assert.That(refused!.Message, Does.Contain("fire gem"), "the won game stays, its gem to be saved");
+        await _shop.Received(2).EarnFireGemAsync(Tom.Id, CancellationToken.None);
+        await game.Received(1).SitWithSensei(Tom.Id, "Tom", true);
+    }
+
+    [Test]
+    public async Task LosingToTheWaterSensei_OrBeatingHimWithoutTheWholeSuit_EarnsNothing()
+    {
+        TomIsANinja();
+        var race = WaterSenseiGrain(suitPoints: 399);
+        race.SitWithSensei(Tom.Id, "Tom", false).Returns(Water());
+        race.Look(Tom.Id).Returns(OutracedBy(Tom.Id), OutracedBy(CascadeTable.Sensei));
+        var hub = Hub(WaterSenseiInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.ChallengeWaterSensei();
+
+        var won = await hub.LookAtWater();
+        var lost = await hub.LookAtWater();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((won.Notice, lost.Notice), Is.EqualTo(((string?)null, (string?)null)));
+            Assert.That(lost.HasWaterGem, Is.False);
+        });
+        await _shop.DidNotReceiveWithAnyArgs().EarnWaterGemAsync(default, default);
+        await _players.DidNotReceiveWithAnyArgs().PlaceInWaterAsync(default, default, default);
     }
 
     private IFireStonesGrain SenseiGrain(int suitPoints, bool gem = false, string tab = Connection)
     {
         var game = Substitute.For<IFireStonesGrain>();
         _grains.GetGrain<IFireStonesGrain>($"fire-sensei:{Tom.Id}/{tab}", null).Returns(game);
+        game.Look(Tom.Id).Returns(Fire());
         _players.FireRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new FireRecord(4, IsNinja: true, SuitPoints: suitPoints, HasFireGem: gem));
         return game;
     }
@@ -894,7 +1121,7 @@ public sealed class GameHubTests
         TomIsANinja();
         var game = SenseiGrain(suitPoints: 400);
         game.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
-        game.Look(Tom.Id).Returns(BeatenBy(Tom.Id));
+        game.Look(Tom.Id).Returns(Fire(), BeatenBy(Tom.Id));
         _shop.ReceiveAmuletAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns((Dressed(null, null), false));
         _shop.EarnFireGemAsync(Tom.Id, Arg.Any<CancellationToken>())
             .Returns<(Wardrobe, bool)>(_ => throw new InvalidOperationException("down"), _ => (Dressed(null, ShopCatalog.AmuletId) with { Gems = "fire" }, true));
@@ -999,7 +1226,7 @@ public sealed class GameHubTests
         TomIsANinja();
         var game = SenseiGrain(suitPoints: 400);
         game.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
-        game.Look(Tom.Id).Returns(BeatenBy(Tom.Id));
+        game.Look(Tom.Id).Returns(Fire(), BeatenBy(Tom.Id));
         _shop.EarnFireGemAsync(Tom.Id, Arg.Any<CancellationToken>())
             .Returns((Dressed(null, ShopCatalog.AmuletId) with { Gems = "fire", OutfitVersion = 2 }, true));
         var hub = Hub(SenseiInTheSquare());
