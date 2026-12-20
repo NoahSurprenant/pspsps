@@ -624,16 +624,35 @@ Eight migrations from December 2026 were written by hand with ids dated after th
 to `20261225120000_SnowTrack`), so a migration made by the tool sorted before them. They now carry the UTC time their
 files were first committed, with the same names and in the same order, and Designer files made by the tool. Databases
 that applied them still have the old ids in `"__EFMigrationsHistory"`, which would make EF run them again, so
-`MigrationIdRenames` (Infrastructure/Persistence) adds a row with the new id beside each old one at startup, before
-migrating: one `INSERT`, only when the history table exists, adding nothing once the new rows are there (or when another
-server added them at the same moment). The server logs a warning with the number of rows it added. The old rows stay, so a
-server from before the rename (a rollback, or an old pod restarting during a rollout) still finds its migrations applied;
-EF ignores applied ids it doesn't know.
+`MigrationIdRenames` (Infrastructure/Persistence) renames those rows at startup, before migrating: one `UPDATE`, only
+when the history table exists, renaming nothing once the rows carry the new ids (or when another server renamed them at
+the same moment). The server logs a warning with the number of rows it renamed.
 
-Remove it in a later change, once no database and no backup that may be restored has only the old ids: a database
-restored from a backup taken before the rename, started on a server without `MigrationIdRenames`, would run the eight
-migrations again and fail. That change deletes the old rows, removes the class and its call in `Program.cs`, and empties
-the check's `--renames` file.
+A server from before the rename sees the old ids as pending, tries to run FireWins again, fails on its first
+`ADD COLUMN` (the migration's transaction rolls back, so no data changes) and doesn't start. During the rollout that
+brings the rename, an old pod that restarts can crash-loop like that until the rollout completes. To roll a database back
+to an image from before the rename, stop the servers and run this first (`MigrationIdRenames.RollbackSql`, which a test
+checks against this text):
+
+```sql
+UPDATE "__EFMigrationsHistory" AS h
+SET migration_id = r.old_id
+FROM (VALUES
+    ('20261218060216_FireWins', '20261218120000_FireWins'),
+    ('20261218093558_WaterWins', '20261219120000_WaterWins'),
+    ('20261218180003_SnowWins', '20261220120000_SnowWins'),
+    ('20261219042624_ClothesAndFireSuit', '20261221120000_ClothesAndFireSuit'),
+    ('20261219201513_FireGem', '20261222120000_FireGem'),
+    ('20261220011331_WaterSuit', '20261223120000_WaterSuit'),
+    ('20261220023002_WaterGem', '20261224120000_WaterGem'),
+    ('20261220053429_SnowTrack', '20261225120000_SnowTrack')
+) AS r(new_id, old_id)
+WHERE h.migration_id = r.new_id;
+```
+
+Remove `MigrationIdRenames` in a later change, once no database and no backup that may be restored has the old ids: a
+database restored from a backup taken before the rename, started on a server without it, would run the eight migrations
+again and fail. That change removes the class and its call in `Program.cs`, and empties the check's `--renames` file.
 
 ### The migrations check
 

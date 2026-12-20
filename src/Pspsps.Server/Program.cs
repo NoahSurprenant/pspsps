@@ -108,7 +108,7 @@ try
         var renamed = await MigrationIdRenames.ApplyAsync(db, CancellationToken.None);
         if (renamed > 0)
         {
-            Log.Warning("Added {Count} renamed migration ids to the migrations history, beside their old ids", renamed);
+            Log.Warning("Renamed {Count} migration ids in the migrations history (docs/architecture.md, Renamed migration ids)", renamed);
         }
         // EF Core takes a database lock while migrating, so pods starting together don't race.
         await db.Database.MigrateAsync();
