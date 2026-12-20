@@ -3,11 +3,15 @@
 //   - each has its <id>.Designer.cs, with the [Migration("<id>")] attribute and BuildTargetModel (the target model);
 //   - its id is a yyyyMMddHHmmss UTC timestamp no later than the commit that added the file (plus an hour of clock skew);
 //   - it sorts after every migration that already existed, and new ones sort in the order they were committed.
-// Migrations that existed before are left alone: they are applied already and their ids can't change.
+// Migrations that existed before are left alone: they are applied already and their ids can't change. One that is gone
+// (renamed or deleted) no longer counts as existing; its new file is checked as a new one.
 //
-//   node scripts/check-migrations.mjs --base <ref>   CI: migrations added since the merge base of <ref> and HEAD
-//   node scripts/check-migrations.mjs --staged       pre-commit hook: migrations added in the index, committed now
-// Options: --dir <path> (default src/Pspsps.Infrastructure/Migrations).
+//   node check-migrations.mjs --dir <migrations folder> --base <ref>   CI: migrations added since the merge base of <ref>
+//                                                                      and HEAD, timed by the commits that added them
+//   node check-migrations.mjs --dir <migrations folder> --staged       pre-commit hook: migrations added in the index,
+//                                                                      timed now
+// Run it from inside the repository. It needs only node and git, so any repository using EF Core can copy this file and
+// check-migrations.test.mjs (node --test check-migrations.test.mjs).
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -29,7 +33,7 @@ export function idTime(migration) {
 }
 
 const iso = (seconds) => new Date(seconds * 1000).toISOString().replace('.000Z', 'Z');
-const regenerate = 'delete it and run `dotnet ef migrations add` again (see docs/architecture.md, Database changes)';
+const regenerate = 'delete it and make it again with `dotnet ef migrations add`';
 
 function designerProblem({ migration, designer }) {
   if (designer === null) {
@@ -88,9 +92,10 @@ function migrationsIn(paths) {
 
 function fromBase(ref, dir) {
   const base = git('merge-base', ref, 'HEAD').trim();
-  const existing = migrationsIn(lines(git('ls-tree', '-r', '--name-only', base, '--', dir)));
-  const known = new Set(existing);
   const head = migrationsIn(lines(git('ls-tree', '-r', '--name-only', 'HEAD', '--', dir)));
+  const kept = new Set(head);
+  const existing = migrationsIn(lines(git('ls-tree', '-r', '--name-only', base, '--', dir))).filter((m) => kept.has(m));
+  const known = new Set(existing);
   const added = head.filter((m) => !known.has(m)).map((migration) => {
     const path = `${dir}/${migration}.cs`;
     // -m: a file can come in with a merge. The earliest commit counts: a pull request's merge commit is made much later.
@@ -102,15 +107,17 @@ function fromBase(ref, dir) {
 }
 
 function fromIndex(dir) {
+  const index = migrationsIn(lines(git('ls-files', '--', dir)));
+  const kept = new Set(index);
   let existing = [];
   try {
-    existing = migrationsIn(lines(git('ls-tree', '-r', '--name-only', 'HEAD', '--', dir)));
+    existing = migrationsIn(lines(git('ls-tree', '-r', '--name-only', 'HEAD', '--', dir))).filter((m) => kept.has(m));
   } catch {
     // No commit yet.
   }
   const known = new Set(existing);
   const committedAt = Math.floor(Date.now() / 1000);
-  const added = migrationsIn(lines(git('ls-files', '--', dir)))
+  const added = index
     .filter((m) => !known.has(m))
     .map((migration) => ({ migration, committedAt, designer: show(`:${dir}/${migration}.Designer.cs`) }));
   return { existing, added };
@@ -129,10 +136,10 @@ function main(argv) {
     const i = argv.indexOf(name);
     return i >= 0 ? argv[i + 1] : undefined;
   };
-  const dir = option('--dir') ?? 'src/Pspsps.Infrastructure/Migrations';
+  const dir = option('--dir')?.replace(/\/+$/, '');
   const ref = option('--base');
-  if (ref === undefined && !argv.includes('--staged')) {
-    console.error('usage: check-migrations.mjs --base <ref> | --staged [--dir <path>]');
+  if (dir === undefined || (ref === undefined) === !argv.includes('--staged')) {
+    console.error('usage: check-migrations.mjs --dir <migrations folder> (--base <ref> | --staged)');
     return 2;
   }
   const found = ref === undefined ? fromIndex(dir) : fromBase(ref, dir);

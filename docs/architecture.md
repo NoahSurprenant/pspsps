@@ -610,12 +610,23 @@ made-up id can run before migrations that were written earlier, and can never be
 it. The Designer file holds the migration's target model, which EF needs to generate some SQL and to undo the migration
 with `dotnet ef migrations remove`.
 
-To redo a migration (a mistake, or master got a newer one first): delete its two files, restore the snapshot with
-`git checkout origin/master -- src/Pspsps.Infrastructure/Migrations/PspspsDbContextModelSnapshot.cs`, and add it again.
-Don't use `dotnet ef migrations remove` for this: the migrations from before the check have no Designer file, and it
-rebuilds the snapshot from the previous migration's target model, which would leave the snapshot empty.
+To redo a migration that isn't on master yet (a mistake, or master got a newer one first), undo it with
+`dotnet ef migrations remove --project src/Pspsps.Infrastructure` (it restores the snapshot from the previous
+migration's target model) and add it again.
 
 Never edit a migration that is already on master; add a new one. The server applies migrations on startup.
+`MigrationTargetModelTests` checks that each migration's target model is the schema the migrations up to it make, and
+that the last one is the snapshot and the model.
+
+### Renamed migration ids
+
+Eight migrations from December 2026 were written by hand with ids dated after their commits (`20261218120000_FireWins`
+to `20261225120000_SnowTrack`), so a migration made by the tool sorted before them. They now carry the UTC time their
+files were first committed, with the same names and in the same order, and Designer files made by the tool. Databases
+that applied them still have the old ids in `"__EFMigrationsHistory"`, which would make EF run them again, so
+`MigrationIdRenames` (Infrastructure/Persistence) rewrites those rows at startup, before migrating: one `UPDATE`, only
+when the history table exists, doing nothing once the rows carry the new ids. Remove the class and its call in
+`Program.cs` once every database has started on a server that has it.
 
 ### The migrations check
 
@@ -626,7 +637,8 @@ merge base with master, and fails the pull request when one:
 - has an id that isn't a `yyyyMMddHHmmss` time, or is dated more than an hour (clock skew) after the commit that added it;
 - sorts before a migration that was there already, or before a new one committed earlier.
 
-Migrations that were on master before the check are not checked: they are applied, and their ids can't change. The same
+Migrations that were on master before the check are not checked: they are applied, and their ids can't change. A renamed
+one counts as new, and its old id no longer counts. The same
 check runs before each commit if you turn on the repository's hooks, once per clone:
 
 ```sh
@@ -634,4 +646,5 @@ git config core.hooksPath .githooks
 ```
 
 The hook checks the migrations being added against the current time and leaves merge commits to CI. Its tests run with
-`node --test scripts/check-migrations.test.mjs`.
+`node --test scripts/check-migrations.test.mjs`. The script needs only node and git and takes the migrations folder
+(`--dir`), so other repositories can copy it with its tests.

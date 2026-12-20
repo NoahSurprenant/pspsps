@@ -111,9 +111,9 @@ test('new migrations must sort in the order they were committed', () => {
 
 const dir = 'src/Pspsps.Infrastructure/Migrations';
 
-function repo() {
+function repo(folder = dir) {
   const root = mkdtempSync(join(tmpdir(), 'check-migrations-'));
-  mkdirSync(join(root, dir), { recursive: true });
+  mkdirSync(join(root, folder), { recursive: true });
   git(root, '2026-12-01T00:00:00Z', 'init', '-q', '-b', 'master');
   git(root, '2026-12-01T00:00:00Z', 'config', 'user.name', 'Test');
   git(root, '2026-12-01T00:00:00Z', 'config', 'user.email', 'test@example.com');
@@ -129,11 +129,11 @@ function git(root, date, ...args) {
   });
 }
 
-function addMigration(root, migration, { designer = true } = {}) {
-  const files = [`${dir}/${migration}.cs`];
+function addMigration(root, migration, { designer = true, folder = dir } = {}) {
+  const files = [`${folder}/${migration}.cs`];
   writeFileSync(join(root, files[0]), `class M {}\n`);
   if (designer) {
-    files.push(`${dir}/${migration}.Designer.cs`);
+    files.push(`${folder}/${migration}.Designer.cs`);
     writeFileSync(join(root, files[1]), designerFor(migration));
   }
   git(root, '2026-12-01T00:00:00Z', 'add', ...files);
@@ -160,17 +160,40 @@ test('--base checks only the migrations added since the merge base', () => {
     git(root, '2026-12-20T06:00:00Z', 'checkout', '-q', '-b', 'feature');
     addMigration(root, '20261226093000_Ok');
     commit(root, '2026-12-26T09:31:00Z', 'ok');
-    assert.deepEqual(run(root, '--base', 'master'), { code: 0, out: 'check-migrations: 1 new migration(s), all fine\n' });
+    assert.deepEqual(run(root, '--dir', dir, '--base', 'master'), { code: 0, out: 'check-migrations: 1 new migration(s), all fine\n' });
 
     addMigration(root, '20261226100000_Handwritten', { designer: false });
     commit(root, '2026-12-26T09:40:00Z', 'hand-written');
-    const failed = run(root, '--base', 'master');
+    const failed = run(root, '--dir', dir, '--base', 'master');
     assert.equal(failed.code, 1);
     assert.match(failed.out, /20261226100000_Handwritten has no 20261226100000_Handwritten\.Designer\.cs/);
     assert.doesNotMatch(failed.out, /SnowTrack/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('--base checks a renamed migration as a new one, and its old id no longer counts', () => {
+  const root = repo();
+  try {
+    addMigration(root, '20261201000000_Initial');
+    commit(root, '2026-12-01T00:00:00Z', 'initial');
+    addMigration(root, '20261225120000_SnowTrack', { designer: false });
+    commit(root, '2026-12-20T05:34:29Z', 'snow track, dated ahead');
+    git(root, '2026-12-20T06:00:00Z', 'checkout', '-q', '-b', 'rename');
+    git(root, '2026-12-20T06:00:00Z', 'rm', '-q', `${dir}/20261225120000_SnowTrack.cs`);
+    addMigration(root, '20261220053429_SnowTrack');
+    commit(root, '2026-12-20T08:00:00Z', 'rename');
+    assert.deepEqual(run(root, '--dir', dir, '--base', 'master'), { code: 0, out: 'check-migrations: 1 new migration(s), all fine\n' });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the command line needs the folder and one of --base and --staged', () => {
+  assert.equal(run(tmpdir(), '--base', 'master').code, 2);
+  assert.equal(run(tmpdir(), '--dir', dir).code, 2);
+  assert.equal(run(tmpdir(), '--dir', dir, '--staged', '--base', 'master').code, 2);
 });
 
 test('--base takes the time of the commit that first added the file, through merges', () => {
@@ -184,7 +207,7 @@ test('--base takes the time of the commit that first added the file, through mer
     git(root, '2026-12-01T00:00:00Z', 'checkout', '-q', 'master');
     // A pull request's merge commit is made when CI runs, long after; it must not count as the commit time.
     git(root, '2026-12-20T00:00:00Z', 'merge', '-q', '--no-ff', '--no-verify', '-m', 'merge', 'feature');
-    const failed = run(root, '--base', 'HEAD^1');
+    const failed = run(root, '--dir', dir, '--base', 'HEAD^1');
     assert.equal(failed.code, 1);
     assert.match(failed.out, /20261210120000_Late is dated 2026-12-10T12:00:00Z, after its commit at 2026-12-10T09:00:00Z/);
   } finally {
@@ -201,10 +224,10 @@ test('--staged checks the migrations about to be committed against the clock', (
     const pad = (n) => String(n).padStart(2, '0');
     const id = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}`;
     addMigration(root, `${id}_Now`);
-    assert.equal(run(root, '--staged').code, 0);
+    assert.equal(run(root, '--dir', dir, '--staged').code, 0);
 
     addMigration(root, '29991231235959_Future');
-    const failed = run(root, '--staged');
+    const failed = run(root, '--dir', dir, '--staged');
     assert.equal(failed.code, 1);
     assert.match(failed.out, /29991231235959_Future is dated 2999-12-31T23:59:59Z, after its commit/);
   } finally {
@@ -212,17 +235,20 @@ test('--staged checks the migrations about to be committed against the clock', (
   }
 });
 
-test('the pre-commit hook runs the staged check', () => {
-  const hook = fileURLToPath(new URL('../.githooks/pre-commit', import.meta.url));
-  assert.ok(existsSync(hook));
-  const root = repo();
+// The repository's hook, if it has one at .githooks/pre-commit beside this folder; its --dir is the migrations folder.
+const hook = fileURLToPath(new URL('../.githooks/pre-commit', import.meta.url));
+
+test('the pre-commit hook runs the staged check', { skip: !existsSync(hook) && 'no .githooks/pre-commit' }, () => {
+  const hookDir = /--dir (\S+)/.exec(execFileSync('cat', [hook], { encoding: 'utf8' }))?.[1];
+  assert.ok(hookDir, 'the hook names the migrations folder');
+  const root = repo(hookDir);
   try {
     mkdirSync(join(root, 'scripts'));
     mkdirSync(join(root, '.githooks'));
     writeFileSync(join(root, 'scripts/check-migrations.mjs'), execFileSync('cat', [script], { encoding: 'utf8' }));
     writeFileSync(join(root, '.githooks/pre-commit'), execFileSync('cat', [hook], { encoding: 'utf8' }), { mode: 0o755 });
     git(root, '2026-12-01T00:00:00Z', 'config', 'core.hooksPath', '.githooks');
-    addMigration(root, '29991231235959_Future', { designer: false });
+    addMigration(root, '29991231235959_Future', { designer: false, folder: hookDir });
     assert.throws(() => git(root, '2026-12-01T00:00:00Z', 'commit', '-q', '-m', 'future'), /29991231235959_Future/);
   } finally {
     rmSync(root, { recursive: true, force: true });
