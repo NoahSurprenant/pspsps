@@ -52,7 +52,6 @@ export const turnLateRule = "Out of time, it is chosen for you.";
 /** From how many seconds left the clock's warning is said. */
 const warnFrom = 5;
 
-
 /** How often to ask again while the clock shows 0: the server waits a moment past it for a move or card on its way. */
 const askAgainAfter = 1;
 

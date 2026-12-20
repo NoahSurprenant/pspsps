@@ -72,9 +72,10 @@ describe("what a cat wears, on the model", () => {
   }
 
   // What a hat has on the head: all of it but ties, which hang down behind it, a frame round the face, and a cloth crown
-  // over the head with the ears through it (as a hood has), which is measured on its own.
+  // over the head with the ears through it as through a hood (the water helmet's "-hood-crown"), measured on its own.
+  const hoodCrown = /-hood-crown/;
   function onTheHead(): Vector3[] {
-    return partsOf(scene.getTransformNodeByName("fit-hat"), (name) => !/-tie-|-frame|-crown/.test(name));
+    return partsOf(scene.getTransformNodeByName("fit-hat"), (name) => !/-tie-|-frame/.test(name) && !hoodCrown.test(name));
   }
 
   function named(name: string): Vector3[] {
@@ -123,6 +124,14 @@ describe("what a cat wears, on the model", () => {
     expect(bottom).toBeLessThan(headTop() + 0.03);
   });
 
+  it("measures every part of a hat but a hood's crown, a frame and ties: the top hat's crown among them", () => {
+    cat.dress({ fur: "Grey", hat: "top-hat", collar: null });
+    const crown = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => name.endsWith("-crown"));
+
+    expect(crown.length).toBeGreaterThan(0);
+    expect(onTheHead()).toHaveLength(partsOf(scene.getTransformNodeByName("fit-hat")).length);
+  });
+
   it.each(hatIds)("keeps the %s out of the ears", (hat) => {
     cat.dress({ fur: "Grey", hat, collar: null });
     const top = headTop();
@@ -133,7 +142,7 @@ describe("what a cat wears, on the model", () => {
     const earTip = Math.max(...ear.map((v) => v.y));
 
     // All of it but a cloth crown, which the ears come through as they do a hood.
-    const hatParts = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => !/-crown/.test(name));
+    const hatParts = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => !hoodCrown.test(name));
     const inEar = hatParts.filter((v) => v.y < earTip && Math.abs(v.x) > left - outline && Math.abs(v.x) < right + outline
       && v.z > back - outline && v.z < front + outline);
     expect(inEar).toEqual([]);
@@ -424,7 +433,7 @@ describe("what a cat wears, on the model", () => {
 
   it("covers the top of the head with the Water helmet's cloth crown, just clear of it, and nothing of it over the eyes", () => {
     cat.dress({ fur: "Grey", hat: "water-helmet", collar: null });
-    const crown = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => /-crown/.test(name));
+    const crown = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => hoodCrown.test(name));
     const eyes = named("fit-body.eyes");
 
     expect(crown.length).toBeGreaterThan(0);

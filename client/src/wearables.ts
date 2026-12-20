@@ -1054,10 +1054,10 @@ function waterHelmet(part: Part, scene: Scene, name: string): void {
   cap.scaling.y = 0.75;
   cap.position.set(0, 0.06, back);
   part(CreateCylinder(`${name}-band`, { height: 0.1, diameter: 0.62, tessellation: 12 }, scene), helmShade, 1).position.set(0, 0.05, back);
-  // Mid blue cloth over the top of the head above the brow all round, the ears through it, a darker band round its
-  // foot. Above a mask's brow band, which it would otherwise cut through.
-  part(clothOver(scene, `${name}-crown`, () => [eyesTo + 0.2, 1.25], frameClear - 0.01, 0.02, hatAt), helmBlue, 0);
-  part(clothOver(scene, `${name}-crown-foot`, () => [eyesTo + 0.14, eyesTo + 0.2], frameClear - 0.01, 0.02, hatAt), helmShade, 0);
+  // Mid blue cloth over the top of the head above the brow all round, the ears through it as through a hood (named
+  // "-hood-crown", measured on its own), a darker band round its foot. Above a mask's brow band, which it would otherwise cut through.
+  part(clothOver(scene, `${name}-hood-crown`, () => [eyesTo + 0.2, 1.25], frameClear - 0.01, 0.02, hatAt), helmBlue, 0);
+  part(clothOver(scene, `${name}-hood-crown-foot`, () => [eyesTo + 0.14, eyesTo + 0.2], frameClear - 0.01, 0.02, hatAt), helmShade, 0);
   // The pale silvery frame round the face: a bar across the brow with a darker line under it, and a bar of water down
   // each side past the cheeks, smooth and glossy, a big curl at the top of each rolling in towards the crest.
   const inner = frameSides - 0.2;
