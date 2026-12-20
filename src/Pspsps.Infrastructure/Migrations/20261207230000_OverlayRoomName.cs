@@ -1,14 +1,10 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Pspsps.Infrastructure.Persistence;
 
 #nullable disable
 
 namespace Pspsps.Infrastructure.Migrations
 {
     /// <summary>An overlay may rename its room while it is on: a pitch that is the Ice Rink while it is frozen.</summary>
-    [DbContext(typeof(PspspsDbContext))]
-    [Migration("20261207230000_OverlayRoomName")]
     public partial class OverlayRoomName : Migration
     {
         /// <inheritdoc />

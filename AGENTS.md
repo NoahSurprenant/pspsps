@@ -14,7 +14,9 @@ Read [docs/architecture.md](docs/architecture.md) first.
 Rules:
 
 - Every change comes with tests.
-- Entity Framework Core for all database access. A model change needs a new migration; never edit one on master.
+- Entity Framework Core for all database access. A model change needs a new migration, made only with
+  `dotnet ef migrations add <Name> --project src/Pspsps.Infrastructure` and committed with its Designer file and the
+  snapshot; never hand-write one, and never edit one on master (docs/architecture.md, Database changes).
 - Keep this repository free of anything about where it is deployed (hosts, addresses, private repositories).
 - Several pods run at once, old and new code side by side during an update (docs/cluster.md). Grain interfaces and
   `[GenerateSerializer]` types change only by adding: a new method raises the interface's `[Version]`, an old one stays

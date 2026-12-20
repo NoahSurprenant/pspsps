@@ -1,14 +1,10 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Pspsps.Infrastructure.Persistence;
 
 #nullable disable
 
 namespace Pspsps.Infrastructure.Migrations
 {
     /// <summary>Each saved draft keeps the room as it left it, so a room's history can show every change and put one back.</summary>
-    [DbContext(typeof(PspspsDbContext))]
-    [Migration("20261123100000_RoomAuditContent")]
     public partial class RoomAuditContent : Migration
     {
         /// <inheritdoc />

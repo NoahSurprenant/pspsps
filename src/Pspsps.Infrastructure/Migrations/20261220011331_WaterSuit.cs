@@ -1,6 +1,4 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Pspsps.Infrastructure.Persistence;
 
 #nullable disable
 
@@ -10,8 +8,6 @@ namespace Pspsps.Infrastructure.Migrations
     /// A cat's points toward the water suit, earned at Cascade Run: every race a cat won there before counts as a first
     /// place, so nobody loses what they played for.
     /// </summary>
-    [DbContext(typeof(PspspsDbContext))]
-    [Migration("20261223120000_WaterSuit")]
     public partial class WaterSuit : Migration
     {
         /// <inheritdoc />

@@ -21,7 +21,7 @@ public sealed class FireGemMigrationTests
             .UseSnakeCaseNamingConvention()
             .Options);
         var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync("20261221120000_ClothesAndFireSuit");
+        await migrator.MigrateAsync("20261219042624_ClothesAndFireSuit");
         var suited = Guid.NewGuid();
         await db.Database.ExecuteSqlAsync($"""
             INSERT INTO players (id, display_name, fur_color, coins, is_guest, created_at, outfit_version, duel_wins, is_ninja, fire_wins, fire_suit_points, collar)

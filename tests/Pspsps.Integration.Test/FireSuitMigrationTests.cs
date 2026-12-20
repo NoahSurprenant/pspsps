@@ -21,7 +21,7 @@ public sealed class FireSuitMigrationTests
             .UseSnakeCaseNamingConvention()
             .Options);
         var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync("20261220120000_SnowWins");
+        await migrator.MigrateAsync("20261218180003_SnowWins");
         var (none, some, many) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         await db.Database.ExecuteSqlAsync($"""
             INSERT INTO players (id, display_name, fur_color, coins, is_guest, created_at, outfit_version, duel_wins, is_ninja, fire_wins, hat)
