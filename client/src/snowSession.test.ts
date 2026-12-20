@@ -255,6 +255,47 @@ describe("what the table says", () => {
     expect(session.earnedMoment).toBeUndefined();
   });
 
+  it("says a game over within a minute pays nothing, won or lost, never the rounds it cleared", async () => {
+    const won = sitting(table({ state: "over", won: true, pays: false })).session;
+    await won.sit("");
+    const lost = sitting(table({ state: "over", won: false, round: 3, pays: false })).session;
+    await lost.sit("");
+    const paid = sitting(table({ state: "over", won: false, round: 2, pays: true })).session;
+    await paid.sit("");
+
+    expect(won.status).toBe("The snowmen are melted: your team wins Summit Siege! A game under a minute pays nothing.");
+    expect(lost.status).toBe("Every ninja is stuck: the snowmen win this time. A game under a minute pays nothing.");
+    expect(paid.status).toBe("Every ninja is stuck: the snowmen win this time. Your team cleared 1 round.");
+  });
+
+  it("tells the counter the player's coins whenever an answer shows them changed", async () => {
+    let next: SnowScreen = { ...screen(table()), coins: 40 };
+    const calls: SnowCalls = {
+      sit: vi.fn(async () => next), look: vi.fn(async () => next), plan: vi.fn(async () => next), leave: vi.fn(async () => undefined),
+    };
+    const told: number[] = [];
+    const session = new SnowSession(calls, (coins) => told.push(coins));
+    await session.sit("water");
+    await session.news();
+    next = { ...screen(table({ state: "over", won: true, turns: 9 })), coins: 340 };
+    await session.news();
+    next = screen(table({ state: "over", won: true, turns: 9 }));
+    await session.news();
+
+    expect(told).toEqual([40, 340]);
+  });
+
+  it("says the snow gem when one that couldn't be saved at its level is saved later", async () => {
+    const { session, calls } = sitting();
+    await session.sit("water");
+    session.screen = { ...screen(table()), hasSnowGem: false, notice: "The gem couldn't be saved just now." };
+    vi.mocked(calls.look).mockResolvedValueOnce({ ...screen(table()), hasSnowGem: true });
+    await session.news();
+
+    expect(session.earnedMoment).toBe("You earned the snow gem: it's set in your amulet.");
+    expect(session.sounding()).toContain("coins");
+  });
+
   it("says a snow gem that couldn't be saved beside the table, and shows no track from an older server", async () => {
     const { session } = sitting();
     await session.sit("water");

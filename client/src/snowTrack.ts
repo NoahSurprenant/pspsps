@@ -35,6 +35,12 @@ export class ReachedLevels {
     return true;
   }
 
+  /** Notes the snow gem set at <at> seconds, saved after its level was reached (the save failed then): always true. */
+  gem(at: number): boolean {
+    this.reached = { words: "You earned the snow gem: it's set in your amulet.", at };
+    return true;
+  }
+
   /** What is said for a few seconds after a level is reached, at <at> seconds; nothing otherwise. */
   moment(at: number): string | undefined {
     const reached = this.reached;

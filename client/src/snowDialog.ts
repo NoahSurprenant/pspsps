@@ -65,8 +65,12 @@ export function chipLabel(ninja: SnowNinjaView, mine: boolean): string {
   return `${name}, ${roleNames[ninja.role].toLowerCase()}: ${ninja.health} of ${ninja.maxHealth} health, ${cards}${state}`;
 }
 
-export function snowPanel(table: number, calls: SnowCalls, make: SummitMaker, store: Pick<Storage, "getItem" | "setItem"> = localStorage): SnowPanel {
-  const session = new SnowSession(calls);
+/** <coins>: told the player's coins as the table's answers show them changed, for the counter on screen. */
+export function snowPanel(
+  table: number, calls: SnowCalls, make: SummitMaker, coins: (total: number) => void = () => undefined,
+  store: Pick<Storage, "getItem" | "setItem"> = localStorage,
+): SnowPanel {
+  const session = new SnowSession(calls, coins);
   const sounds = cartSounds(store);
   const canvas = el("canvas", { className: "cart-run-canvas" });
   canvas.tabIndex = 0;

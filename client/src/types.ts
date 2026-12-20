@@ -772,6 +772,8 @@ export interface SnowView {
   last: SnowStepView[];
   won: boolean;
   version: number;
+  /** Once over, whether the game pays its cats: it lasted a minute, with a round cleared (missing from an older server). */
+  pays?: boolean;
 }
 
 /**
@@ -808,4 +810,6 @@ export interface SnowScreen {
   hasSnowGem?: boolean;
   /** Something to tell the player beside the table (the snow gem reached, but not saved yet), if anything. */
   notice?: string | null;
+  /** The player's coins (a game pays them, often in another cat's call), missing from an older server. */
+  coins?: number | null;
 }

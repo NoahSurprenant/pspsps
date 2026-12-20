@@ -173,7 +173,10 @@ export class SnowSession {
   /** The levels of the snow track reached while at the table, for the moment each is. */
   private readonly reached = new ReachedLevels();
 
-  constructor(private readonly calls: SnowCalls) {}
+  private coinsSeen: number | undefined;
+
+  /** <coins>: told the player's coins whenever an answer shows them changed (a game's pay), for the counter on screen. */
+  constructor(private readonly calls: SnowCalls, private readonly coins: (total: number) => void = () => undefined) {}
 
   get view(): SnowView | undefined {
     return this.screen?.view;
@@ -342,7 +345,7 @@ export class SnowSession {
     const view = this.view;
     if (!view || view.state === "none") return "Choose your ninja: fire, water or snow.";
     if (view.state === "waiting") return waitingWords(view);
-    if (view.state === "over") return view.won ? "The snowmen are melted: your team wins Summit Siege!" : lostWords(view);
+    if (view.state === "over") return overWords(view);
     if (this.showing) return turnWords(view, view.last);
     return this.planWords(view);
   }
@@ -374,7 +377,13 @@ export class SnowSession {
 
   private show(screen: SnowScreen): void {
     const before = this.view;
-    if (this.reached.see(this.screen?.track, screen.track, this.elapsed)) this.cues.push("coins");
+    // A level reached; else a gem that couldn't be saved as its level was reached, saved since: its moment then.
+    const gemSaved = this.screen?.hasSnowGem === false && screen.hasSnowGem === true;
+    if (this.reached.see(this.screen?.track, screen.track, this.elapsed) || (gemSaved && this.reached.gem(this.elapsed))) this.cues.push("coins");
+    if (typeof screen.coins === "number" && screen.coins !== this.coinsSeen) {
+      this.coinsSeen = screen.coins;
+      this.coins(screen.coins);
+    }
     this.screen = screen;
     this.message = "";
     this.seenAt = this.elapsed;
@@ -418,11 +427,17 @@ function turnCues(steps: readonly SnowStepView[], role: string): Cue[] {
   return cues;
 }
 
-/** A game lost, and the rounds the team cleared before it was (each paid). */
-function lostWords(view: SnowView): string {
+/**
+ * A game over: won or lost, and for a lost one the rounds the team cleared before it was; a game that ended within a minute
+ * pays nothing, which is said.
+ */
+function overWords(view: SnowView): string {
+  const quick = view.pays === false ? " A game under a minute pays nothing." : "";
+  if (view.won) return `The snowmen are melted: your team wins Summit Siege!${quick}`;
   const lost = "Every ninja is stuck: the snowmen win this time.";
   const cleared = Math.max(0, view.round - 1);
   if (cleared === 0) return lost;
+  if (quick) return lost + quick;
   return `${lost} Your team cleared ${cleared} ${cleared === 1 ? "round" : "rounds"}.`;
 }
 
