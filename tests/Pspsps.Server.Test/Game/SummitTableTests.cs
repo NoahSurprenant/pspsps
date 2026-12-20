@@ -168,9 +168,9 @@ public sealed class SummitTableTests
         table.Leave(Ann);
         table.Plan(Bo, 0, 2, "none", 0, 0, ready: true, 1);
         table.Plan(Cy, 0, 4, "none", 0, 0, ready: true, 1);
+        // A minute on, the last turn's time is up: the first call plays it out, and the game is won.
         _clock.Advance(SummitSiege.CountsAfter);
-        table.Plan(Bo, 0, 2, "none", 0, 0, ready: true, 2);
-        var won = table.Plan(Cy, 0, 4, "none", 0, 0, ready: true, 2);
+        var won = table.Plan(Bo, 0, 2, "none", 0, 0, ready: true, 2);
         var bo = table.Look(Bo);
 
         Assert.Multiple(() =>
