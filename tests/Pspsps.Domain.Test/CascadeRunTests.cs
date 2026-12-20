@@ -357,6 +357,89 @@ public sealed class CascadeRunTests
     }
 
     [Test]
+    public void ThePlaces_AreTheWinnerFirst_ThenTheOthersByHowCloseEachIsToTheGong_TheLeftmostFirstOnARow()
+    {
+        var places = CascadeRun.PlacesOf(Ann, [new(Bo, 9, 4, false), new(Ann, CascadeRun.GongRow, 2, false), new(Cy, 11, 6, false), new(Di, 11, 1, false)]);
+
+        Assert.That(places, Is.EqualTo(new[] { Ann, Di, Cy, Bo }));
+    }
+
+    [Test]
+    public void ACatSweptOff_IsPlacedByTheRowItWasSweptFrom_BehindEveryCatStillIn()
+    {
+        // Bo swept from row 3, Cy from row 5; Di still in on row 7: Ann won as the last cat in, or at the gong.
+        var places = CascadeRun.PlacesOf(Ann, [new(Ann, 8, 3, false), new(Bo, 3, 1, false), new(Cy, 5, 0, false), new(Di, 7, 6, false)]);
+
+        Assert.That(places, Is.EqualTo(new[] { Ann, Di, Cy, Bo }));
+    }
+
+    [Test]
+    public void ACatThatLeftTheRace_HasNoPlace_AndARaceNobodyWonHasNone()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(CascadeRun.PlacesOf(Ann, [new(Ann, 4, 3, false), new(Bo, 6, 1, true), new(Cy, 2, 0, false)]), Is.EqualTo(new[] { Ann, Cy }));
+            Assert.That(CascadeRun.PlacesOf(null, [new(Ann, 0, 3, false), new(Bo, 0, 1, false)]), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void ARaceWonAtTheGongAfterAMinute_CountsItsPlaces_AndAQuickOneOnlyShowsThem()
+    {
+        var slow = Seated(2, (_, column) => column is 2 or 4 ? CascadeStone.Clear : Small(Element.Snow));
+        var now = Then;
+        for (var row = 1; row <= CascadeRun.GongRow; row++)
+        {
+            while (slow.Front < row)
+            {
+                now = slow.NextFall + CascadeRun.Grace;
+                slow.Flow(now);
+            }
+
+            if (row < CascadeRun.GongRow)
+            {
+                slow.Move(Bo, row, 4, now);
+            }
+
+            slow.Move(Ann, row, 2, now);
+        }
+
+        var quick = Seated(2, (row, column) => row == 1 && column == 2 ? CascadeStone.Clear : Small(Element.Snow));
+        var going = quick.Places;
+        quick.Move(Ann, 1, 2, Then);
+        quick.Flow(At(11));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(going, Is.Empty, "no places while the race goes on");
+            Assert.That(slow.Places, Is.EqualTo(new[] { Ann, Bo }));
+            Assert.That(slow.PlacesToCount, Is.EqualTo(new[] { Ann, Bo }));
+            Assert.That(quick.Places, Is.EqualTo(new[] { Ann, Bo }));
+            Assert.That(quick.PlacesToCount, Is.Empty, "won within a minute: nothing counts");
+        });
+    }
+
+    [Test]
+    public void ACatSweptOff_ThatThenGetsUp_KeepsItsPlace_ButOneLeavingARaceGoing_HasNone()
+    {
+        var swept = Seated(3, (row, column) => row == 1 && column == 2 ? CascadeStone.Clear : Small(Element.Snow));
+        swept.Move(Ann, 1, 2, Then);
+        swept.Flow(At(11));
+        swept.Leave(Bo, At(12));
+
+        var left = Seated(3);
+        left.Leave(Cy, Then);
+        left.Leave(Bo, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((swept.Cats[1].Swept, swept.Cats[1].Left), Is.EqualTo((true, false)));
+            Assert.That(swept.Places, Is.EqualTo(new[] { Ann, Bo, Cy }), "both swept from the near bank: Bo is further left");
+            Assert.That(left.Places, Is.EqualTo(new[] { Ann }));
+        });
+    }
+
+    [Test]
     public void LeavingBeforeTheStart_FreesTheSeat_AndDuringTheRace_PutsTheCatOut()
     {
         var waiting = new CascadeRun(3, new Random(2).Next);

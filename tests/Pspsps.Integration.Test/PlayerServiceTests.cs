@@ -403,22 +403,62 @@ public sealed class PlayerServiceTests
     }
 
     [Test]
-    public async Task WinWater_TwoRacesWonAtOnce_BothCount_ApartFromTheDuelsAndFireStones()
+    public async Task PlaceInWater_TwoRacesWonAtOnce_BothCount_ApartFromTheDuelsAndFireStones()
     {
         // Another tab's race ends just before this one's win is counted.
         var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
-        await using var db = RacingContext(async ct => await Game.Get<IPlayerService>().WinWaterAsync(guest.Id, ct));
+        await using var db = RacingContext(async ct => await Game.Get<IPlayerService>().PlaceInWaterAsync(guest.Id, 1, ct));
 
         var record = await new PlayerService(db, TimeProvider.System, Random.Shared, Game.Get<IAdmins>(), Game.Get<IChatFilterProvider>())
-            .WinWaterAsync(guest.Id, CancellationToken.None);
+            .PlaceInWaterAsync(guest.Id, 1, CancellationToken.None);
         var duels = await Game.Get<IPlayerService>().DojoRecordAsync(guest.Id, CancellationToken.None);
         var fire = await Game.Get<IPlayerService>().FireRecordAsync(guest.Id, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
-            Assert.That(record, Is.EqualTo(new WaterRecord(2, IsNinja: false)));
+            Assert.That(record, Is.EqualTo(new WaterRecord(2, IsNinja: false, SuitPoints: 10)), "each win is 5% of a piece of the water suit");
             Assert.That(duels.Wins, Is.Zero, "the water dojo keeps its own count");
-            Assert.That(fire.Wins, Is.Zero);
+            Assert.That((fire.Wins, fire.SuitPoints), Is.EqualTo((0, 0)));
+        });
+    }
+
+    [Test]
+    public async Task PlaceInWater_SecondAndThird_AddTheirPointsButNoWin_AndFourthNothing()
+    {
+        var players = Game.Get<IPlayerService>();
+        var guest = await players.CreateGuestAsync(CancellationToken.None);
+
+        var second = await players.PlaceInWaterAsync(guest.Id, 2, CancellationToken.None);
+        var third = await players.PlaceInWaterAsync(guest.Id, 3, CancellationToken.None);
+        var fourth = await players.PlaceInWaterAsync(guest.Id, 4, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(second, Is.EqualTo(new WaterRecord(0, IsNinja: false, SuitPoints: 2)));
+            Assert.That(third, Is.EqualTo(new WaterRecord(0, IsNinja: false, SuitPoints: 3)));
+            Assert.That(fourth, Is.EqualTo(third));
+        });
+    }
+
+    [Test]
+    public async Task TheWaterSuitsPoints_StopAtTheWholeSuit_AndItsPiecesAreTheCatsToWear()
+    {
+        var players = Game.Get<IPlayerService>();
+        var guest = await players.CreateGuestAsync(CancellationToken.None);
+        for (var race = 0; race < 81; race++)
+        {
+            await players.PlaceInWaterAsync(guest.Id, 1, CancellationToken.None);
+        }
+
+        var record = await players.PlaceInWaterAsync(guest.Id, 3, CancellationToken.None);
+        var shop = await Game.Get<IShopService>().WearAsync(guest.Id, "water-coat", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(record, Is.EqualTo(new WaterRecord(81, IsNinja: false, SuitPoints: 400)));
+            Assert.That(shop.Body, Is.EqualTo("water-coat"));
+            Assert.That(shop.Owned, Is.SupersetOf(new[] { "water-sandals", "water-coat", "water-mask", "water-helmet" }));
+            Assert.That(shop.Owned, Has.No.Member("fire-sandals"));
         });
     }
 

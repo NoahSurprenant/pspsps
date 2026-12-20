@@ -239,6 +239,12 @@ wins too, and if the last are swept off together nobody does. The rules, the riv
 (`CascadeRun`, held per table by `ICascadeRunGrain`; each cat is told only its own stream, a few cards ahead so it can float
 them in; the waterfall takes the rows whose time came, and its 0.75 s grace, on any call, so the browser asks when one is due).
 A race won in under a minute counts for nobody; wins are kept on the player apart (`WaterWins`), and nothing pays coins.
+Each counted race also earns the water suit, four pieces never sold (water sandals, coat, mask and helmet, in that order:
+`WaterSuit`), as the fire suit is earned: the winner's bar fills by 5% of a piece, the second's by 2%, the third's by 1%,
+the fourth's by nothing (`CascadeRun.PlacesOf`: after the winner, the cats by the row they stood on when the race ended, a
+cat swept off by the row it was swept from, two on one row the further left first; never a cat that left the race still
+in it), and what goes past a full bar goes on to the next piece (`WaterSuitPoints`). A cat wearing anything on its feet
+has its paws hidden: the slippers enclose them.
 
 Summit Siege is at the Frost Pavilion's two tables ("Play Summit Siege at table 1"), only ninjas again, a team of three
 against the snowmen: each cat takes a role, the fire, water or snow ninja, and the game starts when all three are taken

@@ -19,13 +19,13 @@ public static class FireSuit
     public const int SecondPlace = 2;
 
     /// <summary>A full bar: what each piece takes, in percent.</summary>
-    public const int PerPiece = 100;
+    public const int PerPiece = SuitBars.PerPiece;
 
     /// <summary>The pieces (shop item IDs, in <see cref="ShopCatalog.Earned"/>), in the order they are earned: feet, body, face, head.</summary>
     public static IReadOnlyList<string> Pieces { get; } = ["fire-sandals", "fire-robe", "fire-mask", "fire-helmet"];
 
     /// <summary>The points that earn the whole suit.</summary>
-    public static int Full => PerPiece * Pieces.Count;
+    public static int Full => SuitBars.Full(Pieces);
 
     /// <summary>What a counted game adds for the cat that finished in <paramref name="place"/> (1 the winner, 2 second): third and after add nothing.</summary>
     public static int PointsFor(int place) => place switch
@@ -36,28 +36,11 @@ public static class FireSuit
     };
 
     /// <summary>The points after <paramref name="more"/> are added to <paramref name="points"/>: never past <see cref="Full"/>.</summary>
-    public static int Add(int points, int more) => Math.Min(Full, Math.Max(0, points) + Math.Max(0, more));
+    public static int Add(int points, int more) => SuitBars.Add(Pieces, points, more);
 
     /// <summary>Whether <paramref name="points"/> have earned the piece <paramref name="itemId"/>.</summary>
     public static bool Owns(int points, string? itemId) => itemId is not null && Of(points).Earned.Contains(itemId);
 
     /// <summary>Where <paramref name="points"/> stand: the pieces earned, the one being earned and how full its bar is.</summary>
-    public static FireSuitProgress Of(int points)
-    {
-        var clamped = Math.Clamp(points, 0, Full);
-        var earned = clamped / PerPiece;
-        return earned >= Pieces.Count
-            ? new FireSuitProgress([.. Pieces], null, PerPiece)
-            : new FireSuitProgress([.. Pieces.Take(earned)], Pieces[earned], clamped % PerPiece);
-    }
-}
-
-/// <summary>
-/// A player's progress to the fire suit: the pieces earned (item IDs, in order), the piece being earned now (null once
-/// all are) and how full its bar is, in percent.
-/// </summary>
-public sealed record FireSuitProgress(IReadOnlyList<string> Earned, string? Working, int Percent)
-{
-    /// <summary>Every piece earned: the suit is complete.</summary>
-    public bool Complete => Working is null;
+    public static SuitProgress Of(int points) => SuitBars.Of(Pieces, points);
 }

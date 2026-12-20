@@ -594,11 +594,25 @@ public sealed record FireSuitView(
 {
     public static FireSuitView Of(int points)
     {
-        var progress = Domain.Dojo.FireSuit.Of(points);
-        return new(
-            [.. progress.Earned], progress.Working, progress.Percent, [.. Domain.Dojo.FireSuit.Pieces], progress.Complete,
-            [.. Domain.Dojo.FireSuit.Pieces.Select(id => ShopCatalog.Find(id)?.Name ?? id)]);
+        var suit = SuitView.Of(Domain.Dojo.FireSuit.Of(points), Domain.Dojo.FireSuit.Pieces);
+        return new(suit.Earned, suit.Working, suit.Percent, suit.Pieces, suit.Complete, suit.Names);
     }
+}
+
+/// <summary>
+/// A player's progress toward a suit earned piece by piece (the water suit's, Domain.Dojo.WaterSuit), as FireSuitView says
+/// the fire suit's: the pieces earned (item IDs, in order), the piece being earned (none once the suit is complete) and its
+/// bar in percent, every piece in order with its name (Names, in the same order), and whether the suit is complete.
+/// </summary>
+public sealed record SuitView(
+    IReadOnlyList<string> Earned, string? Working, int Percent, IReadOnlyList<string> Pieces, bool Complete, IReadOnlyList<string> Names)
+{
+    /// <summary>The water suit's progress for <paramref name="points"/>.</summary>
+    public static SuitView OfWater(int points) => Of(Domain.Dojo.WaterSuit.Of(points), Domain.Dojo.WaterSuit.Pieces);
+
+    /// <summary><paramref name="progress"/> toward a suit of <paramref name="pieces"/>, with their names.</summary>
+    public static SuitView Of(Domain.Dojo.SuitProgress progress, IReadOnlyList<string> pieces) =>
+        new([.. progress.Earned], progress.Working, progress.Percent, [.. pieces], progress.Complete, [.. pieces.Select(id => ShopCatalog.Find(id)?.Name ?? id)]);
 }
 
 /// <summary>A cat in a race of Cascade Run as every cat at the table may see it: its name, its stone (row and column), and whether it is out, and swept off.</summary>
@@ -673,12 +687,17 @@ public sealed record WaterView(
         game.StoneAt(row, column) is { IsClear: false, Element: { } element } stone ? $"{CardView.Word(element)[0]}{stone.Size}" : "-0"));
 }
 
-/// <summary>A table of Cascade Run's answer to one cat: what they see, and a win to be counted, handed out once.</summary>
+/// <summary>
+/// A table of Cascade Run's answer to one cat: what they see, and a race's win and places to be counted (the cats in the
+/// order they finished, the winner first: Domain.Dojo.CascadeRun.PlacesToCount), handed out once. Places is missing from an
+/// older pod's answer: its win alone is counted then.
+/// </summary>
 [GenerateSerializer, Immutable]
-public sealed record WaterAnswer([property: Id(0)] WaterView View, [property: Id(1)] Guid? WonBy);
+public sealed record WaterAnswer(
+    [property: Id(0)] WaterView View, [property: Id(1)] Guid? WonBy, [property: Id(2)] IReadOnlyList<Guid>? Places = null);
 
-/// <summary>The water dojo's table as the browser draws it: the race, and the player's wins there.</summary>
-public sealed record WaterScreen(WaterView View, int Wins, bool IsNinja);
+/// <summary>The water dojo's table as the browser draws it: the race, the player's wins there, and how far they are toward the water suit.</summary>
+public sealed record WaterScreen(WaterView View, int Wins, bool IsNinja, SuitView? Suit = null);
 
 /// <summary>
 /// A ninja at a table of Summit Siege as every cat at it may see it: its role ("fire", "water" or "snow"), tile, health,

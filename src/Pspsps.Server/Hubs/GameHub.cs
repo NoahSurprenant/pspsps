@@ -1152,7 +1152,8 @@ public sealed partial class GameHub(
         return ($"{key}#water{table}", key, room.WaterTables[table]);
     }
 
-    // Makes a change at a table of Cascade Run, counts a win it ended in, and tells the others in the room to look again.
+    // Makes a change at a table of Cascade Run, counts the places a race ended in (a win, and the places' points toward the
+    // water suit), and tells the others in the room to look again.
     private async Task<WaterScreen> AtWaterTable(AtWater at, Func<ICascadeRunGrain, Task<WaterAnswer>> act, bool changes)
     {
         WaterAnswer answer;
@@ -1165,15 +1166,23 @@ public sealed partial class GameHub(
             throw new HubException(e.Message);
         }
 
-        if (answer.WonBy is { } winner)
+        // An older pod's answer has the win alone.
+        IReadOnlyList<Guid> places = [];
+        if (answer.Places is { } placed)
         {
-            try
+            places = placed;
+        }
+        else if (answer.WonBy is { } won)
+        {
+            places = [won];
+        }
+
+        for (var place = 1; place <= places.Count; place++)
+        {
+            // Fourth adds nothing: no call for it.
+            if (place == 1 || Domain.Dojo.WaterSuit.PointsFor(place) > 0)
             {
-                await players.WinWaterAsync(winner, CancellationToken.None);
-            }
-            catch (Exception e)
-            {
-                LogWaterWinNotCounted(logger, e, winner);
+                await CountWaterPlace(places[place - 1], place);
             }
         }
 
@@ -1183,7 +1192,20 @@ public sealed partial class GameHub(
         }
 
         var record = await players.WaterRecordAsync(PlayerId, CancellationToken.None);
-        return new WaterScreen(answer.View, record.Wins, record.IsNinja);
+        return new WaterScreen(answer.View, record.Wins, record.IsNinja, SuitView.OfWater(record.SuitPoints));
+    }
+
+    // Counts a cat's place in a race of Cascade Run that ended: one that can't be counted is logged, never lost to the others.
+    private async Task CountWaterPlace(Guid cat, int place)
+    {
+        try
+        {
+            await players.PlaceInWaterAsync(cat, place, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            LogWaterPlaceNotCounted(logger, e, cat);
+        }
     }
 
     // The table of Summit Siege this tab sat at (or watches), remembered so a closed tab gets up from it.
@@ -2180,8 +2202,8 @@ public sealed partial class GameHub(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s fire gem couldn't be saved")]
     private static partial void LogFireGemNotSaved(ILogger logger, Exception exception, Guid playerId);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s win at Cascade Run couldn't be counted")]
-    private static partial void LogWaterWinNotCounted(ILogger logger, Exception exception, Guid playerId);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s place at Cascade Run couldn't be counted")]
+    private static partial void LogWaterPlaceNotCounted(ILogger logger, Exception exception, Guid playerId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s win at Summit Siege couldn't be counted")]
     private static partial void LogSnowWinNotCounted(ILogger logger, Exception exception, Guid playerId);
