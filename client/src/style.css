@@ -2303,12 +2303,22 @@ button.danger {
   filter: grayscale(0.8);
 }
 
+/*
+ * The line under a dojo table (the wins, the suit's bar, how to play): white on a dark pill of its own, so it reads over
+ * whatever is behind it (sky, ice, river), on every screen.
+ */
 .fire-under {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: baseline;
   gap: 0.2rem 0.8rem;
+}
+
+.sheet .fire-under {
+  padding: 0.25rem 0.8rem;
+  border-radius: 0.8rem;
+  background: rgba(42, 34, 48, 0.82);
 }
 
 /* A suit under its dojo's table (the fire suit, the water suit): the pieces earned and the bar of the one being earned. */
