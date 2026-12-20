@@ -9,7 +9,7 @@ import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
   CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, SnowPlanView, SnowScreen,
-  TrackView, WaterScreen, WorldSummary,
+  TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -434,6 +434,16 @@ export class GameConnection {
   /** Sits down to Fire Stones against the Sensei; the game goes on with the tables' calls (lookAtFire, pickFireStone...). */
   challengeFireSensei(): Promise<FireScreen> {
     return this.call<FireScreen>("ChallengeFireSensei");
+  }
+
+  /** Opens the water dojo's Sensei's menu: he gives the cat its amulet the first time it comes to either Sensei. */
+  openWaterSensei(): Promise<WaterSenseiScreen> {
+    return this.call<WaterSenseiScreen>("OpenWaterSensei");
+  }
+
+  /** Sits down to Cascade Run against the Sensei; the race goes on with the tables' calls (lookAtWater, moveOnWater...). */
+  challengeWaterSensei(): Promise<WaterScreen> {
+    return this.call<WaterScreen>("ChallengeWaterSensei");
   }
 
   sitAtWater(table: number): Promise<WaterScreen> {

@@ -220,3 +220,11 @@ describe("the fire dojo's Sensei", () => {
     expect(fireTableOf(dais, [dais])).toBeUndefined();
   });
 });
+
+describe("the water dojo's Sensei", () => {
+  it("is talked to from the Cascade Hall's dais, by tap or by its button, which is no table", () => {
+    const dais = { kind: "water-cave-dais", x: 0, z: 4.1, radius: 2.85, facing: 0 };
+    expect(activityLabel(dais, [dais])).toBe("Talk to the Sensei");
+    expect(waterTableOf(dais, [dais])).toBeUndefined();
+  });
+});

@@ -18,6 +18,7 @@ public sealed class CascadeTableTests
 
     [TestCase("tabby/water-dojo#water0", 0)]
     [TestCase("tabby/water-dojo#water12", 12)]
+    [TestCase("water-sensei:00000000-0000-0000-0000-000000000001/tab", -1)]
     public void ATablesNumber_IsTheEndOfItsGrainsKey(string key, int number) =>
         Assert.That(CascadeTable.NumberOf(key), Is.EqualTo(number));
 
@@ -253,5 +254,63 @@ public sealed class CascadeTableTests
         var view = WaterView.From(0, game, Ann, _clock.GetUtcNow());
 
         Assert.That(view.Rows[1], Is.EqualTo("f1w2s3-0-0-0-0"));
+    }
+
+    // A player's own race against the Sensei, as CascadeRunGrain keeps it: rigged or not, as the cat's suit says.
+    private CascadeTable SenseiTable() => new(-1, _clock, seats => new CascadeRun(seats, new Random(5).Next), rigged => new CascadeRun(2, new Random(6).Next, rigged: rigged));
+
+    [Test]
+    public void SittingDownWithTheSensei_StartsARaceForTwo_TheCatFirst_OnTableMinusOne()
+    {
+        var answer = SenseiTable().SitWithSensei(Ann, "Ann", suitComplete: false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((answer.View.Table, answer.View.Seats, answer.View.State), Is.EqualTo((-1, 2, "playing")));
+            Assert.That(answer.View.Cats.Select(c => (c.PlayerId, c.Name)), Is.EqualTo(new[] { (Ann, "Ann"), (CascadeTable.Sensei, "Sensei") }));
+            Assert.That(answer.View.YourSeat, Is.EqualTo(0));
+            Assert.That(answer.WonBy, Is.Null);
+        });
+    }
+
+    [Test]
+    public void ARaceWithTheSensei_IsGoneOnWith_UntilTheSuitIsComplete_ThenAFairOneBegins()
+    {
+        var table = SenseiTable();
+        table.SitWithSensei(Ann, "Ann", suitComplete: false);
+        _clock.Advance(TimeSpan.FromSeconds(3));
+        var going = table.Look(Ann).View;
+
+        var again = table.SitWithSensei(Ann, "Ann", suitComplete: false).View;
+        var fair = table.SitWithSensei(Ann, "Ann", suitComplete: true).View;
+        var still = table.SitWithSensei(Ann, "Ann", suitComplete: true).View;
+
+        // The clock to the first fall says how long a race has gone on.
+        var first = (int)CascadeRun.FirstFallAfter.TotalMilliseconds;
+        Assert.Multiple(() =>
+        {
+            Assert.That((going.MsToFall, again.MsToFall), Is.EqualTo((first - 3000, first - 3000)), "the same race");
+            Assert.That(again.Version, Is.EqualTo(going.Version));
+            Assert.That(fair.MsToFall, Is.EqualTo(first), "a new race");
+            Assert.That((still.MsToFall, still.Version), Is.EqualTo((first, fair.Version)), "the fair race goes on");
+        });
+    }
+
+    [Test]
+    public void ARaceWithTheSensei_HandsOutNoPlaces_AndANewOneFollowsTheLast()
+    {
+        var table = SenseiTable();
+        table.SitWithSensei(Ann, "Ann", suitComplete: true);
+
+        var left = table.Leave(Ann);
+        var next = table.SitWithSensei(Ann, "Ann", suitComplete: true);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((left.View.State, left.View.WinnerId), Is.EqualTo(("over", (Guid?)CascadeTable.Sensei)));
+            Assert.That(left.WonBy, Is.Null, "the Sensei's win counts for nobody");
+            Assert.That(left.Places, Is.Empty);
+            Assert.That((next.View.State, next.View.Cats.Count), Is.EqualTo(("playing", 2)));
+        });
     }
 }

@@ -59,7 +59,7 @@ public static class ShopCatalog
     ];
 
     /// <summary>
-    /// The amulet, worn as a collar: the fire dojo's Sensei gives every cat one, the first time it comes to him
+    /// The amulet, worn as a collar: the Sensei of the fire dojo or of the water dojo gives every cat one, the first time it comes to either
     /// (<see cref="Players.Player.ReceiveAmulet"/>), with sockets for the elements' gems (<see cref="Players.Player.Gems"/>).
     /// </summary>
     public const string AmuletId = "amulet";
@@ -83,7 +83,7 @@ public static class ShopCatalog
     ];
 
     /// <summary>What a player asking to buy the amulet, or to wear it before having it, is told.</summary>
-    public const string AmuletFromTheSensei = "The Sensei of the fire dojo gives every cat its Amulet: go and see him.";
+    public const string AmuletFromTheSensei = "The Sensei of the fire dojo, or of the water dojo, gives every cat its Amulet: go and see him.";
 
     /// <summary>Everything a cat can have, sold (<see cref="All"/>) or earned (<see cref="Earned"/>), in that order.</summary>
     public static IReadOnlyList<ShopItem> Everything { get; } = [.. All, .. Earned];

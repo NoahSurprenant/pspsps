@@ -18,7 +18,7 @@ export type RiverMaker = (canvas: HTMLCanvasElement) => Promise<RiverTableView>;
 export interface WaterPanel {
   readonly element: HTMLElement;
   readonly session: CascadeSession;
-  /** Which of the room's tables it shows. */
+  /** Which of the room's tables it shows; -1 for the player's own race against the Sensei. */
   readonly table: number;
 }
 
@@ -85,7 +85,7 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
   };
   label();
   const element = el("div", { className: "cart-run cascade" },
-    el("h2", { text: "Cascade Run", id: "dialog-title" }),
+    el("h2", { text: table < 0 ? "Cascade Run with the Sensei" : "Cascade Run", id: "dialog-title" }),
     stage,
     el("div", { className: "cart-run-pad dojo-foot cascade-foot" }, suit.moment, status, el("div", { className: "cascade-hands" }, stream, pad), again,
       el("div", { className: "fire-under" }, wins, suit.line, rules)),

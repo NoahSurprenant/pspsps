@@ -2,7 +2,9 @@
 // what a tap on a stone does (throw the chosen card at it, or step onto it), and what is written and heard. The rules, the
 // river and the cards are the server's (CascadeRun.cs). Without a screen: cascadeDialog.ts shows it.
 import type { Cue } from "./cartRunCues";
+import { GemWon } from "./sensei";
 import { EarnedPieces, suitLine, type SuitLine } from "./suitProgress";
+import { waterGemMoment } from "./waterSensei";
 import type { CardView, WaterCardView, WaterCatView, WaterFloatView, WaterScreen, WaterThrowView, WaterView } from "./types";
 
 export interface WaterCalls {
@@ -108,6 +110,9 @@ const warnFrom = 3;
 /** How often to look again while racing: the stream the server sent runs out after a card's time. */
 const lookEvery = 3;
 
+/** How often to look again in a race against the Sensei: nobody tells the table when he steps, and each of his steps is shown. */
+const senseiLookEvery = 1;
+
 /** How long what a card did stays written. */
 const saidFor = 2.5;
 
@@ -127,6 +132,8 @@ export class CascadeSession {
   private cues: Cue[] = [];
   /** The pieces of the water suit earned while at the table, for the moment each is. */
   private readonly earned = new EarnedPieces();
+  /** The water gem won at the table (beating the Sensei), for its moment. */
+  private readonly gem = new GemWon();
 
   constructor(private readonly calls: WaterCalls) {}
 
@@ -259,7 +266,7 @@ export class CascadeSession {
     if (this.chosen !== undefined && !this.chosenCard) this.chosen = undefined;
     if (!this.playing) return;
     // The row's time is up (the server takes it a moment later), or the stream sent is running out: ask again.
-    const due = this.secondsToFall === 0 || this.elapsed - this.seenAt >= lookEvery;
+    const due = this.secondsToFall === 0 || this.elapsed - this.seenAt >= (this.screen?.sensei ? senseiLookEvery : lookEvery);
     if (due && (this.askedAt === undefined || this.elapsed - this.askedAt >= 1)) {
       this.askedAt = this.elapsed;
       void this.news();
@@ -287,9 +294,9 @@ export class CascadeSession {
     return suitLine(this.screen?.suit, "water");
   }
 
-  /** What is said for a few seconds once a race earns a piece of the water suit; nothing otherwise. */
+  /** What is said for a few seconds once a race earns a piece of the water suit, or the water gem; nothing otherwise. */
   get earnedMoment(): string | undefined {
-    return this.earned.moment(this.elapsed, "water");
+    return this.gem.moment(this.elapsed, waterGemMoment) ?? this.earned.moment(this.elapsed, "water");
   }
 
   /** The line written under the river and said aloud. */
@@ -317,6 +324,8 @@ export class CascadeSession {
   private show(screen: WaterScreen): void {
     const before = this.view;
     if (this.earned.see(this.screen?.suit, screen.suit, this.elapsed)) this.cues.push("coins");
+    // The water gem won since the last answer (never one the player had on sitting down).
+    if (this.gem.see(this.screen ? this.screen.hasWaterGem === true : undefined, screen.hasWaterGem, this.elapsed)) this.cues.push("coins");
     this.screen = screen;
     this.message = "";
     this.seenAt = this.elapsed;

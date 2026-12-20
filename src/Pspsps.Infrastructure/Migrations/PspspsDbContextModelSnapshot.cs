@@ -389,6 +389,10 @@ namespace Pspsps.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("has_fire_gem");
 
+                    b.Property<bool>("HasWaterGem")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_water_gem");
+
                     b.Property<string>("Hat")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")

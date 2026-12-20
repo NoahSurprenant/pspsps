@@ -4,11 +4,12 @@ namespace Pspsps.Server.Game;
 
 /// <summary>
 /// One table of Cascade Run in the water dojo, keyed by its room's key and which of the room's tables it is
-/// ("{room}#water{n}"): the seats and the race, the same for cats on any pod. The streams of cards stay here, and each cat is
+/// ("{room}#water{n}"), or a player's own race against the Sensei ("water-sensei:{player}/{tab}"): the seats and the race,
+/// the same for cats on any pod. The streams of cards stay here, and each cat is
 /// told only its own. A table forgotten (its pod gone) is empty again.
 /// </summary>
 /// <remarks>Versioned: a change to it is add-only and bumps the version (docs/architecture.md).</remarks>
-[Version(1)]
+[Version(2)] // 2: SitWithSensei.
 public interface ICascadeRunGrain : IGrainWithStringKey
 {
     /// <summary>
@@ -28,4 +29,10 @@ public interface ICascadeRunGrain : IGrainWithStringKey
 
     /// <summary>Gets up: a seat before the race is free again; a cat leaving a race going is out of it.</summary>
     Task<WaterAnswer> Leave(Guid playerId);
+
+    /// <summary>
+    /// Sits down to a race against the Sensei, the player's own: a new one unless theirs is going. Rigged (he always gets to
+    /// the gong first) unless the player owns the whole water suit, <paramref name="suitComplete"/>.
+    /// </summary>
+    Task<WaterAnswer> SitWithSensei(Guid playerId, string name, bool suitComplete);
 }

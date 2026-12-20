@@ -33,7 +33,9 @@ import { outfitOf as outfitFrom } from "./outfit";
 import { cave, doorTitle, hasDoorway, inBuilding, openLandscape, pathEdge, sealedTo } from "./doors";
 import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
-import { senseiDais, senseiOutfit, senseiSeat } from "./fireSensei";
+import { fireDais, senseiDais } from "./fireSensei";
+import { seatOn, senseiOutfit, type DaisDesign } from "./sensei";
+import { waterDais, waterSenseiDais } from "./waterSensei";
 import { rampMesh, rampParts, slabs, type Slab } from "./terraces";
 import { lazily } from "./lazy";
 import { appLog } from "./telemetry";
@@ -111,6 +113,9 @@ interface CatOnScreen {
 }
 
 /** Draws one room at a time and walks the cats in it. Knows nothing about the network. */
+/** The daises a Sensei sits on (the fire dojo's, the water dojo's), by kind, with their designs' cushions. */
+const senseiDaises: ReadonlyMap<string, DaisDesign> = new Map([[senseiDais, fireDais], [waterSenseiDais, waterDais]]);
+
 export class RoomScene {
   private scene: Scene;
   private gui: AdvancedDynamicTexture | undefined;
@@ -827,15 +832,16 @@ export class RoomScene {
   }
 
   /**
-   * The fire dojo's Sensei, sitting on his dais's cushion (fireSensei.ts) wherever one stands: no player's cat, so nothing
-   * of him takes a tap, which goes to the dais under him (his menu). Named, as the cats are.
+   * The element dojos' Sensei, sitting on his dais's cushion (sensei.ts) wherever one stands, the fire dojo's or the water
+   * dojo's: no player's cat, so nothing of him takes a tap, which goes to the dais under him (his menu). Named, as the cats are.
    */
   private seatSensei(): void {
-    const dais = this.props.find((prop) => prop.kind === senseiDais);
-    if (!dais) {
+    const dais = this.props.find((prop) => senseiDaises.has(prop.kind));
+    const design = dais ? senseiDaises.get(dais.kind) : undefined;
+    if (!dais || !design) {
       return;
     }
-    const seat = senseiSeat(dais, this.chunks ? worldHeight(this.chunks, dais) : 0);
+    const seat = seatOn(dais, design, this.chunks ? worldHeight(this.chunks, dais) : 0);
     const scene = this.scene;
     const root = new TransformNode("fire-sensei", scene);
     root.position.set(seat.x, seat.y, seat.z);
