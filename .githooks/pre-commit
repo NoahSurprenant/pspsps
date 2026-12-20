@@ -11,4 +11,5 @@ if ! command -v node >/dev/null 2>&1; then
   echo "pre-commit: node is not installed, so new migrations were not checked (CI still checks them)" >&2
   exit 0
 fi
-exec node "$root/scripts/check-migrations.mjs" --dir src/Pspsps.Infrastructure/Migrations --staged
+exec node "$root/scripts/check-migrations.mjs" --dir src/Pspsps.Infrastructure/Migrations \
+  --renames src/Pspsps.Infrastructure/Persistence/MigrationIdRenames.cs --staged

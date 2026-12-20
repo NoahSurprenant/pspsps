@@ -105,7 +105,11 @@ try
         }
 
         // Migrations whose ids changed keep counting as applied (MigrationIdRenames says why, and when to remove this).
-        await MigrationIdRenames.ApplyAsync(db, CancellationToken.None);
+        var renamed = await MigrationIdRenames.ApplyAsync(db, CancellationToken.None);
+        if (renamed > 0)
+        {
+            Log.Warning("Added {Count} renamed migration ids to the migrations history, beside their old ids", renamed);
+        }
         // EF Core takes a database lock while migrating, so pods starting together don't race.
         await db.Database.MigrateAsync();
         if (await Pspsps.Application.Rooms.RoomSeeder.SeedAsync(db, time, CancellationToken.None))

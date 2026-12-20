@@ -8,7 +8,7 @@ namespace Pspsps.Integration.Test;
 
 /// <summary>
 /// The renamed migration ids (<see cref="MigrationIdRenames"/>), on a database of its own that applied them under their
-/// old ids, the way every database did before the rename.
+/// old ids, the way every database did before the rename. Servers from before and after the rename must both start on it.
 /// </summary>
 public sealed class MigrationIdRenameTests
 {
@@ -47,7 +47,7 @@ public sealed class MigrationIdRenameTests
     }
 
     [Test]
-    public async Task ADatabaseMigratedUnderTheOldIds_RunsNoMigrationAgain_AndKeepsItsData()
+    public async Task ADatabaseMigratedUnderTheOldIds_GetsTheNewIdsBesideThem_SoOldAndNewServersBothStart_AndKeepsItsData()
     {
         await using var db = NewDatabase("migration_id_rename");
         await db.Database.MigrateAsync();
@@ -61,23 +61,35 @@ public sealed class MigrationIdRenameTests
         {
             await db.Database.ExecuteSqlAsync($"""UPDATE "__EFMigrationsHistory" SET migration_id = {oldId} WHERE migration_id = {newId}""");
         }
+        var oldHistory = await HistoryAsync(db);
         Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.EquivalentTo(MigrationIdRenames.Renamed.Values),
-            "without the rename, EF would run these again");
+            "without the rewrite, EF would run these again");
 
-        await MigrationIdRenames.ApplyAsync(db, CancellationToken.None);
+        // Two servers starting at once.
+        await using var other = NewDatabase("unused");
+        other.Database.SetConnectionString(db.Database.GetConnectionString());
+        var added = await Task.WhenAll(
+            MigrationIdRenames.ApplyAsync(db, CancellationToken.None), MigrationIdRenames.ApplyAsync(other, CancellationToken.None));
         var pending = await db.Database.GetPendingMigrationsAsync();
         // Throws if a migration ran again: its columns are there already.
         await db.Database.MigrateAsync();
         var history = await HistoryAsync(db);
-        await MigrationIdRenames.ApplyAsync(db, CancellationToken.None);
+        var addedAgain = await MigrationIdRenames.ApplyAsync(db, CancellationToken.None);
         var again = await HistoryAsync(db);
         var player = await db.Players.AsNoTracking().SingleAsync(p => p.Id == cat);
+        var newIds = db.GetService<IMigrationsAssembly>().Migrations.Keys.ToList();
+        // What a server from before the rename knows: the same migrations under their old ids.
+        var reversed = MigrationIdRenames.Renamed.ToDictionary(r => r.Value, r => r.Key);
+        var oldServerIds = newIds.Select(id => reversed.GetValueOrDefault(id, id));
 
         Assert.Multiple(() =>
         {
-            Assert.That(pending, Is.Empty);
-            Assert.That(history, Is.EqualTo(db.GetService<IMigrationsAssembly>().Migrations.Keys.Order(StringComparer.Ordinal)));
-            Assert.That(again, Is.EqualTo(history), "a second run changes nothing");
+            Assert.That(added.Sum(), Is.EqualTo(MigrationIdRenames.Renamed.Count), "each new id added once");
+            Assert.That(pending, Is.Empty, "nothing pending for this server");
+            Assert.That(oldServerIds.Except(history), Is.Empty, "nothing pending for a server from before the rename");
+            Assert.That(history, Is.EquivalentTo(oldHistory.Concat(MigrationIdRenames.Renamed.Values)), "the old ids stay beside the new");
+            Assert.That(addedAgain, Is.Zero, "a later run adds nothing");
+            Assert.That(again, Is.EqualTo(history), "a later run changes nothing");
             Assert.That((player.SnowXp, player.SnowRank, player.SnowWins), Is.EqualTo((12345, 9, 2)));
             Assert.That((player.FireWins, player.FireSuitPoints, player.HasFireGem), Is.EqualTo((3, 41, true)));
             Assert.That((player.WaterWins, player.WaterSuitPoints, player.Coins), Is.EqualTo((2, 17, 7)));
@@ -90,9 +102,10 @@ public sealed class MigrationIdRenameTests
     {
         await using var db = NewDatabase("migration_id_rename_new");
 
-        await MigrationIdRenames.ApplyAsync(db, CancellationToken.None);
+        var added = await MigrationIdRenames.ApplyAsync(db, CancellationToken.None);
         await db.Database.MigrateAsync();
 
+        Assert.That(added, Is.Zero);
         Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.Empty);
         await db.Database.EnsureDeletedAsync();
     }

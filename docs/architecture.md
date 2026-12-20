@@ -624,18 +624,29 @@ Eight migrations from December 2026 were written by hand with ids dated after th
 to `20261225120000_SnowTrack`), so a migration made by the tool sorted before them. They now carry the UTC time their
 files were first committed, with the same names and in the same order, and Designer files made by the tool. Databases
 that applied them still have the old ids in `"__EFMigrationsHistory"`, which would make EF run them again, so
-`MigrationIdRenames` (Infrastructure/Persistence) rewrites those rows at startup, before migrating: one `UPDATE`, only
-when the history table exists, doing nothing once the rows carry the new ids. Remove the class and its call in
-`Program.cs` once every database has started on a server that has it.
+`MigrationIdRenames` (Infrastructure/Persistence) adds a row with the new id beside each old one at startup, before
+migrating: one `INSERT`, only when the history table exists, adding nothing once the new rows are there (or when another
+server added them at the same moment). The server logs a warning with the number of rows it added. The old rows stay, so a
+server from before the rename (a rollback, or an old pod restarting during a rollout) still finds its migrations applied;
+EF ignores applied ids it doesn't know.
+
+Remove it in a later change, once no database and no backup that may be restored has only the old ids: a database
+restored from a backup taken before the rename, started on a server without `MigrationIdRenames`, would run the eight
+migrations again and fail. That change deletes the old rows, removes the class and its call in `Program.cs`, and empties
+the check's `--renames` file.
 
 ### The migrations check
 
 CI (the "Migrations made by the EF tool" job) runs `scripts/check-migrations.mjs` on every migration added since the
 merge base with master, and fails the pull request when one:
 
-- has no `.Designer.cs`, or one without its `[Migration("<id>")]` attribute and `BuildTargetModel`;
+- has no `.Designer.cs`, or one without its `[Migration("<id>")]` attribute or a `BuildTargetModel` that builds the model
+  (in code, not in comments);
 - has an id that isn't a `yyyyMMddHHmmss` time, or is dated more than an hour (clock skew) after the commit that added it;
 - sorts before a migration that was there already, or before a new one committed earlier.
+
+It also fails when a migration that was there is gone, unless `MigrationIdRenames` renames it to one that is there
+(`--renames`): renaming an applied migration needs the history rewrite.
 
 Migrations that were on master before the check are not checked: they are applied, and their ids can't change. A renamed
 one counts as new, and its old id no longer counts. The same

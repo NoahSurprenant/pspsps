@@ -40,8 +40,11 @@ jobs:
         with:
           node-version: 26
       - run: node --test scripts/check-migrations.test.mjs
-      # Migrations new since the merge base: a Designer file, an id not after its commit, sorting after the rest.
-      - run: node scripts/check-migrations.mjs --dir src/Pspsps.Infrastructure/Migrations --base "$BASE"
+      # Migrations new since the merge base: a Designer file, an id not after its commit, sorting after the rest; none
+      # gone unless the history rewrite renames it. A push without a "before" (a new branch) checks HEAD's own commit.
+      - run: >-
+          node scripts/check-migrations.mjs --dir src/Pspsps.Infrastructure/Migrations
+          --renames src/Pspsps.Infrastructure/Persistence/MigrationIdRenames.cs --base "$BASE"
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
 

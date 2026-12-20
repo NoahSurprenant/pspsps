@@ -8,12 +8,15 @@ namespace Pspsps.Infrastructure.Persistence;
 /// Migrations whose ids changed after databases had applied them: their first ids were written by hand and dated after the
 /// commits that added them, so a migration made by the tool sorted before them. Each now carries the time its file was
 /// first committed (same name, same order). EF Core knows an applied migration only by the id in
-/// <c>"__EFMigrationsHistory"</c>, so <see cref="ApplyAsync"/> renames the rows before migrating; otherwise EF would see
-/// the new ids as pending and run those migrations a second time.
+/// <c>"__EFMigrationsHistory"</c>, so <see cref="ApplyAsync"/> adds a row with the new id beside each old one before
+/// migrating; otherwise EF would see the new ids as pending and run those migrations a second time. The old rows stay: a
+/// server from before the rename (a rollback, or an old pod restarting during a rollout) still finds its ids applied, and
+/// EF ignores applied ids it doesn't know.
 /// </summary>
 /// <remarks>
-/// Remove this class and its call once every database has started on a server that has it (its rows then carry the new
-/// ids and the rename does nothing).
+/// Keep this while any database, or any backup that may be restored, can still have only the old ids: after it is removed,
+/// such a database would run the eight migrations again and fail. Then delete the old rows and remove this class and its
+/// call (docs/architecture.md, Renamed migration ids).
 /// </remarks>
 public static class MigrationIdRenames
 {
@@ -31,27 +34,29 @@ public static class MigrationIdRenames
     };
 
     /// <summary>
-    /// Renames the old ids in the migrations history to the new ones, in one statement (so all or none), when the history
-    /// table exists (a new database has none yet). Running it again changes nothing.
+    /// Adds the new id of every old id in the migrations history, in one statement (so all or none), when the history table
+    /// exists (a new database has none yet). Running it again, or on two servers at once, adds nothing more.
     /// </summary>
-    public static Task ApplyAsync(DbContext db, CancellationToken cancellationToken) =>
+    /// <returns>How many rows it added.</returns>
+    public static Task<int> ApplyAsync(DbContext db, CancellationToken cancellationToken) =>
         // Retried on transient failures like the migration after it.
         db.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
             if (!await db.GetService<IHistoryRepository>().ExistsAsync(ct))
             {
-                return;
+                return 0;
             }
 
             var oldIds = Renamed.Keys.ToArray();
             var newIds = oldIds.Select(id => Renamed[id]).ToArray();
             // The snake case naming convention names the history's id column migration_id, as everywhere else.
-            await db.Database.ExecuteSqlAsync($"""
-                UPDATE "__EFMigrationsHistory" AS h
-                SET migration_id = r.new_id
+            // ON CONFLICT: a server starting at the same moment added the row first.
+            return await db.Database.ExecuteSqlAsync($"""
+                INSERT INTO "__EFMigrationsHistory" (migration_id, product_version)
+                SELECT r.new_id, h.product_version
                 FROM unnest({oldIds}, {newIds}) AS r(old_id, new_id)
-                WHERE h.migration_id = r.old_id
-                  AND NOT EXISTS (SELECT 1 FROM "__EFMigrationsHistory" WHERE migration_id = r.new_id)
+                JOIN "__EFMigrationsHistory" AS h ON h.migration_id = r.old_id
+                ON CONFLICT (migration_id) DO NOTHING
                 """, ct);
         }, cancellationToken);
 }
