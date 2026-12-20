@@ -15,16 +15,16 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 
 /**
- * The hats there are (the shop's IDs, src/Pspsps.Domain/Shop/ShopCatalog.cs, the fire suit's helmet among them, which is
- * earned): each is drawn by its maker below.
+ * The hats there are (the shop's IDs, src/Pspsps.Domain/Shop/ShopCatalog.cs, the fire and water suits' helmets among them,
+ * which are earned): each is drawn by its maker below.
  */
-export const hatIds = ["party-hat", "bow", "beanie", "top-hat", "crown", "fire-helmet"] as const;
+export const hatIds = ["party-hat", "bow", "beanie", "top-hat", "crown", "fire-helmet", "water-helmet"] as const;
 /** The collars there are: the shop's, and the amulet the fire dojo's Sensei gives (drawn with its gems: amuletOf). */
 export const collarIds = ["red-collar", "blue-collar", "green-collar", "bell-collar", "amulet"] as const;
-/** What there is for the feet (one drawn on each paw), the body and the face: the fire suit's pieces. */
-export const feetIds = ["fire-sandals"] as const;
-export const bodyIds = ["fire-robe"] as const;
-export const faceIds = ["fire-mask"] as const;
+/** What there is for the feet (one drawn on each paw), the body and the face: the fire and water suits' pieces. */
+export const feetIds = ["fire-sandals", "water-sandals"] as const;
+export const bodyIds = ["fire-robe", "water-coat"] as const;
+export const faceIds = ["fire-mask", "water-mask"] as const;
 
 const ink = "#2a2230";
 const gold = "#f2c230";
@@ -123,6 +123,9 @@ const hats: Record<(typeof hatIds)[number], Maker> = {
       tie.rotation.set(0.15, 0, side * 0.3);
     }
   },
+  // The water suit's: a mid blue cap and crown under a big curling wave crest, a silvery frame round the face (a bar
+  // across the brow, smooth bars of water down both sides past the cheeks), and light blue ties trailing from its back.
+  "water-helmet": waterHelmet,
 };
 
 // The cat's body, as scripts/cat-model.mjs rounds it off: a soft block 1.25 across, deep and high, standing on y = 0 of
@@ -369,7 +372,13 @@ function flameAgainst(
     tones?: readonly [string, string, string]; shift?: Vector3; lean?: number; layer?: number;
   },
 ): Mesh {
-  const flame = flameOf(part, scene, name, at.tall, at.wide, at.curl, at.tones, at.layer);
+  return standAgainst(flameOf(part, scene, name, at.tall, at.wide, at.curl, at.tones, at.layer), at);
+}
+
+/** Stands <flame> (a flat thing looking along +z, its foot at its origin) against the body at a height and turn, <out> off it, looking out. */
+function standAgainst<T extends TransformNode>(
+  flame: T, at: { height: number; turn: number; out: number; tall: number; floor?: number; shift?: Vector3; lean?: number },
+): T {
   const shift = at.shift ?? Vector3.Zero();
   // Standing straight up, so as far out as the body is anywhere along it, never into it.
   const widest = Math.min(bodyHalf, Math.max(at.height + at.tall, at.floor ?? 0));
@@ -390,14 +399,16 @@ function offBody(height: number, turn: number, out: number, shift = Vector3.Zero
 }
 
 /**
- * A cloth over the body (the head, a hood) between <edges>(turn), <clear> off the surface along its normal and <thick>
+ * A cloth over the body (the head, a hood) between <edges>(turn), <clear> off the surface along its normal (or as far as
+ * <clear>(height, turn) says) and <thick>
  * thick, so it closes over the rounded top; only between the turns <span> when given (a panel), else all round. Its
  * points less <shift>.
  */
 function clothOver(
-  scene: Scene, name: string, edges: (turn: number) => readonly [number, number], clear: number, thick: number,
-  shift = Vector3.Zero(), span?: readonly [number, number],
+  scene: Scene, name: string, edges: (turn: number) => readonly [number, number],
+  clear: number | ((height: number, turn: number) => number), thick: number, shift = Vector3.Zero(), span?: readonly [number, number],
 ): Mesh {
+  const clearAt = typeof clear === "number" ? () => clear : clear;
   const turns = span ? 24 : 56;
   const rows = 14;
   const [from, to] = span ?? [0, Math.PI * 2];
@@ -406,20 +417,20 @@ function clothOver(
     const [low, high] = edges(turn);
     // Closer together towards the top, where the block rounds over.
     const height = low + (high - low) * Math.sin((k / rows) * (Math.PI / 2));
-    return offBody(height, turn, clear + out, shift);
+    return offBody(height, turn, clearAt(height, turn) + out, shift);
   });
   const ks = Array.from({ length: rows + 1 }, (_, k) => k);
   const pathArray = [...ks.map((k) => ring(k, 0)), ...[...ks].reverse().map((k) => ring(k, thick))];
   return CreateRibbon(name, { pathArray, closeArray: true, closePath: !span }, scene);
 }
 
-/** A soft block (|x|^4 + |y|^4 + |z|^4 = 1 in halves of its size), <half> its half sizes, about <middle>. */
-function softBlock(scene: Scene, name: string, half: Vector3, middle: Vector3): Mesh {
+/** A soft block (|x|^p + |y|^p + |z|^p = 1 in halves of its size, p = <power>: 2 is a ball, 4 a rounded block), <half> its half sizes, about <middle>. */
+function softBlock(scene: Scene, name: string, half: Vector3, middle: Vector3, power = 4): Mesh {
   const block = CreateSphere(name, { diameter: 2, segments: 12 }, scene);
   const points = block.getVerticesData("position") ?? [];
   for (let i = 0; i < points.length; i += 3) {
     const [x, y, z] = [points[i] ?? 0, points[i + 1] ?? 0, points[i + 2] ?? 0];
-    const norm = (Math.abs(x) ** 4 + Math.abs(y) ** 4 + Math.abs(z) ** 4) ** 0.25 || 1;
+    const norm = (Math.abs(x) ** power + Math.abs(y) ** power + Math.abs(z) ** power) ** (1 / power) || 1;
     points[i] = (x / norm) * half.x + middle.x;
     points[i + 1] = (y / norm) * half.y + middle.y;
     points[i + 2] = (z / norm) * half.z + middle.z;
@@ -428,6 +439,28 @@ function softBlock(scene: Scene, name: string, half: Vector3, middle: Vector3): 
   block.createNormals(true);
   block.refreshBoundingInfo({});
   return block;
+}
+
+/**
+ * A flat-bottomed puck from <bottom> to <top>, round in plan (|x|^2.6 + |z|^2.6 = 1 in its half sizes <halfX>, <halfZ>),
+ * its middle <forward> along z.
+ */
+function roundPuck(scene: Scene, name: string, halfX: number, halfZ: number, bottom: number, top: number, forward: number): Mesh {
+  const puck = CreateCylinder(name, { diameter: 2, height: top - bottom, tessellation: 28 }, scene);
+  const points = puck.getVerticesData("position") ?? [];
+  for (let i = 0; i < points.length; i += 3) {
+    const [x, y, z] = [points[i] ?? 0, points[i + 1] ?? 0, points[i + 2] ?? 0];
+    const norm = (Math.abs(x) ** 2.6 + Math.abs(z) ** 2.6) ** (1 / 2.6);
+    const reach = Math.hypot(x, z);
+    const scale = norm > 0 ? reach / norm : 0;
+    points[i] = x * scale * halfX;
+    points[i + 1] = y + (top + bottom) / 2;
+    points[i + 2] = z * scale * halfZ + forward;
+  }
+  puck.setVerticesData("position", points);
+  puck.createNormals(true);
+  puck.refreshBoundingInfo({});
+  return puck;
 }
 
 /** How far a turn is from the front, either way round (0 to pi). */
@@ -481,6 +514,9 @@ const feet: Record<(typeof feetIds)[number], Maker> = {
       over.rotation.set(-Math.PI / 2 + 0.25, 0, side * 0.4);
     }
   },
+  // The water suit's: a chunky, rounded navy slipper over the whole paw on a light blue sole, a pale wave rolling over
+  // its toe and top, and a round medallion on each side.
+  "water-sandals": waterSandals,
 };
 
 /** The coat's flames: yellow tongues round an orange body, light at the heart, as big as half the coat. */
@@ -527,6 +563,9 @@ const bodies: Record<(typeof bodyIds)[number], Maker> = {
     fire.position.y = claspAt - 0.05;
     fire.rotation.y = Math.PI / 2 - claspTurn;
   },
+  // The water suit's coat: royal blue all the way round, a pale blue wave breaking round its lower half with white foam
+  // and curls, a light blue hem and wrap crossing to a round wave clasp at one side, light blue sleeves.
+  "water-coat": waterCoat,
 };
 
 /** What goes with a robe on the front legs: sleeves (on each, at the top of the leg, which they move with). */
@@ -537,6 +576,7 @@ const sleeves: Partial<Record<(typeof bodyIds)[number], Maker>> = {
     part(CreateBox(`${name}-sleeve`, { width: 0.43, height: 0.13, depth: 0.43 }, scene), coatMaroon, 0).position.set(0, -0.065, 0);
     part(CreateBox(`${name}-cuff`, { width: 0.44, height: 0.035, depth: 0.44 }, scene), cream, 1).position.set(0, -0.13, 0);
   },
+  "water-coat": waterSleeve,
 };
 
 /** Whether the thing for the body <id> has sleeves, drawn on the front legs. */
@@ -602,6 +642,9 @@ const faces: Record<(typeof faceIds)[number], Maker> = {
       tie.rotation.set(-0.5, 0.3, lean);
     }
   },
+  // The water suit's: a light blue cloth hood over the head and the lower face, the eyes showing, a darker band of small
+  // waves across the brow and dark blue ties trailing from a knot at the back.
+  "water-mask": waterMask,
 };
 
 // Where a hat is made from (the head-top anchor, less a hat's step back), in the body's own space.
@@ -650,6 +693,406 @@ function helmetFrame(part: Part, scene: Scene, name: string): void {
       height: frameLow + 0.04, turn: front + side * (frameSides - 0.07), out, tall: 0.16, wide: 0.12, curl: 0.02, tones, shift: hatAt,
       lean: Math.PI - side * 0.2, layer: 5,
     });
+  }
+}
+
+// The water suit's colours: the slippers' navy, the coat's royal blue and its deeper edges, the light blue of its trims
+// and the hood, the pale blue of its waves, their white foam, and the helmet's silvery frame.
+const navy = "#1f2c6e";
+const royal = "#2a56b8";
+const deepBlue = "#1c3a8c";
+const lightBlue = "#6ea8e2";
+const paleBlue = "#b3d6f4";
+const foam = "#f1f8ff";
+const hoodBlue = "#7fb4e8";
+const silver = "#d3e4f2";
+const silverLine = "#7d9fc4";
+// The helmet's mid blue, and its darker shade.
+const helmBlue = "#4f8ad8";
+const helmShade = "#3567b8";
+
+/**
+ * A breaking wave's curl: a flat stroke rising from its foot at the origin, sweeping up and over to the right and
+ * rolling in on itself, <tall> high, thick at its body and thin at its tip, thin from front to back, its flat face
+ * looking along +z. <mirror> -1 rolls it to the left; <full>, it keeps its thickness nearly to the tip.
+ */
+function curlMesh(scene: Scene, name: string, tall: number, thick: number, mirror = 1, full = false): Mesh {
+  const radius = tall / 2;
+  const tail = 28;
+  const roll = 34;
+  // The sweep up: from low on the left to the left of the roll's middle, going straight up there.
+  const sweep = Array.from({ length: tail }, (_, i) => {
+    const t = i / tail;
+    const [ax, ay] = [-radius * 1.3, 0];
+    const [cx, cy] = [0, 0];
+    const [bx, by] = [0, radius];
+    return [(1 - t) ** 2 * ax + 2 * (1 - t) * t * cx + t * t * bx, (1 - t) ** 2 * ay + 2 * (1 - t) * t * cy + t * t * by] as const;
+  });
+  // Then over the top and round, the roll tightening as it goes.
+  const curl = Array.from({ length: roll + 1 }, (_, i) => {
+    const t = i / roll;
+    const turn = Math.PI - t * Math.PI * 1.75;
+    const r = radius * (1 - 0.62 * t);
+    return [radius + Math.cos(turn) * r, radius + Math.sin(turn) * r] as const;
+  });
+  const points = [...sweep, ...curl];
+  const count = points.length;
+  const at = (k: number) => {
+    const [x, y] = points[k] ?? [0, 0];
+    const [px, py] = points[Math.max(0, k - 1)] ?? [0, 0];
+    const [nx, ny] = points[Math.min(count - 1, k + 1)] ?? [0, 0];
+    const [dx, dy] = [nx - px, ny - py];
+    const length = Math.hypot(dx, dy) || 1;
+    const t = k / (count - 1);
+    // Thin at the foot, thickest as it rises into the roll, to a fine tip.
+    // A full one (a wave's whole body) stays thick nearly to its tip.
+    const half = (thick / 2) * Math.min(1, (full ? 0.6 : 0.35) + 2.2 * t) * (1 - t) ** (full ? 0.4 : 0.8) + 0.004;
+    return { x: mirror * x, y, ax: (mirror * -dy) / length, ay: dx / length, half, deep: 0.01 * (1 - t) + 0.003 };
+  };
+  const ring = (side: number, forward: number) => Array.from({ length: count }, (_, k) => {
+    const p = at(k);
+    return new Vector3(p.x + p.ax * p.half * side, p.y + p.ay * p.half * side, p.deep * forward);
+  });
+  // Wound so its faces look outwards for either way of rolling.
+  const sides = mirror > 0 ? [ring(-1, 0), ring(0, 1), ring(1, 0), ring(0, -1)] : [ring(1, 0), ring(0, 1), ring(-1, 0), ring(0, -1)];
+  return CreateRibbon(name, { pathArray: sides, closeArray: true }, scene);
+}
+
+/** A curl laid against the body at a height and turn, <out> off it, looking out: an outlined one, and a paler heart. */
+function curlAgainst(
+  part: Part, scene: Scene, name: string,
+  at: {
+    height: number; turn: number; out: number; tall: number; thick: number; mirror?: number; floor?: number;
+    tones?: readonly [string, string]; shift?: Vector3; lean?: number; layer?: number; full?: boolean;
+  },
+): Mesh {
+  const [outer, heart] = at.tones ?? [foam, paleBlue];
+  const curl = part(curlMesh(scene, name, at.tall, at.thick, at.mirror, at.full), outer, at.layer);
+  if (at.thick > 0.05) {
+    const inner = part(curlMesh(scene, `${name}-in`, at.tall * 0.98, at.thick * (at.full ? 0.62 : 0.4), at.mirror, at.full), heart);
+    inner.renderOutline = false;
+    inner.parent = curl;
+    inner.position.set(0, 0.004, 0.016);
+  }
+  return standAgainst(curl, at);
+}
+
+/** A strip along <path> (a tie, a ribbon), <wide> across along <across> and <thick> through along <through>. */
+function stripAlong(scene: Scene, name: string, path: Vector3[], across: Vector3, wide: number, through: Vector3, thick: number): Mesh {
+  const off = (a: number, b: number) => path.map((p) => p.add(across.scale(a * wide / 2)).add(through.scale(b * thick)));
+  return CreateRibbon(name, { pathArray: [off(-1, 0), off(1, 0), off(1, 1), off(-1, 1)], closeArray: true }, scene);
+}
+
+/** A ribbon tie trailing from <from>: out along <out> (and down by <fall>), fluttering up and down as it goes. */
+function trailingTie(scene: Scene, name: string, from: Vector3, out: Vector3, fall: number, wide: number): Mesh {
+  const path = Array.from({ length: 14 }, (_, i) => {
+    const t = i / 13;
+    return from.add(out.scale(t)).add(new Vector3(0, -fall * t + 0.07 * Math.sin(t * Math.PI * 2.2), 0));
+  });
+  // Its flat faces look sideways from the way it trails, its width up and down.
+  const through = new Vector3(-out.z, 0, out.x).normalize();
+  return stripAlong(scene, name, path, new Vector3(0, 1, 0), wide, through, 0.025);
+}
+
+// The coat's wave: one big swell rising round the coat to a crest at the front-left (the wearer's right, a little round
+// from the front), as high there as half the coat, breaking and falling sharply past it; smaller swells round the back.
+const waveCrestTurn = Math.PI / 2 + 0.55;
+const waveBase = 0.2;
+const waveBig = 0.3;
+const waveSmall = 0.07;
+
+/** A turn's way round from the big crest, in (-pi, pi]: negative before it (where the swell rises), positive after. */
+function fromCrest(turn: number): number {
+  return Math.atan2(Math.sin(turn - waveCrestTurn), Math.cos(turn - waveCrestTurn));
+}
+
+/** The top of the coat's wave at a turn, in the body's own space: always under the collar. */
+function waveTop(turn: number): number {
+  const d = fromCrest(turn);
+  // The big swell rises all the way round to the crest and falls over 0.35 after it.
+  let big = 0;
+  if (d <= 0) big = (1 + d / Math.PI) ** 1.2;
+  else if (d > 0 && d < 0.35) big = 1 - d / 0.35;
+  // Three small swells round the rest, each rising slowly and breaking.
+  const u = ((((d + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2)) * 3 + 0.2) % 1;
+  const small = u < 0.8 ? u / 0.8 : 1 - (u - 0.8) / 0.2;
+  const top = robeFrom + waveBase + Math.max(waveBig * big, waveSmall * small);
+  // Lower under the front, so the coat's deep blue shows above it there too.
+  return Math.min(robeEdges(turn)[1] - 0.06 - 0.09 * Math.max(0, Math.sin(turn)) ** 2, top);
+}
+
+/** The water suit's slippers (see feet). */
+function waterSandals(part: Part, scene: Scene, name: string): void {
+  // Rounder than a block all over, so a paw lifted or turned to the camera (sitting, waving) shows a navy slipper with a
+  // small light blue sole under its middle, never a box. No wider than the fire slippers, the medallions included: the
+  // front paws' two must not touch. (The paw itself is hidden while it is worn: Cat.)
+  part(softBlock(scene, `${name}-slipper`, new Vector3(0.2, 0.17, 0.28), new Vector3(0, 0.22, 0.015), 2.6), navy, 0);
+  // Its foot: flat underneath, on the floor, and round in plan.
+  const base = part(roundPuck(scene, `${name}-base`, 0.2, 0.27, -0.004, 0.17, 0.012), navy, 0);
+  base.renderOutline = false;
+  // A hair under the foot (the two would flicker), and small: navy shows all round it.
+  part(softBlock(scene, `${name}-sole`, new Vector3(0.1, 0.004, 0.11), new Vector3(0, -0.006, 0.012), 2.4), lightBlue, 0).renderOutline = false;
+  // The wave over the top: two pale curls rolling apart from the middle, lying back over the top, and two up the toe.
+  for (const side of [-1, 1]) {
+    const curl = part(curlMesh(scene, `${name}-wave-${side}`, 0.2, 0.085, side), paleBlue, 2);
+    curl.position.set(side * 0.02, 0.395, 0.02);
+    curl.rotation.set(-Math.PI / 2 + 0.35, 0, 0);
+    const toe = part(curlMesh(scene, `${name}-toe-${side}`, 0.17, 0.075, side), paleBlue, 2);
+    toe.position.set(side * 0.02, 0.14, 0.32);
+    toe.rotation.x = -0.25;
+  }
+  // A round patterned medallion on each side: a light blue ring, a navy middle and a pale dot.
+  for (const side of [-1, 1]) {
+    for (const [key, colour, size, out] of [["ring", lightBlue, 0.13, 0.034], ["middle", navy, 0.085, 0.036], ["dot", paleBlue, 0.035, 0.038]] as const) {
+      const disc = part(CreateCylinder(`${name}-medal-${key}-${side}`, { height: 0.005, diameter: size, tessellation: 14 }, scene), colour, 3);
+      disc.renderOutline = false;
+      disc.rotation.z = Math.PI / 2;
+      disc.position.set(side * (0.2 + out), 0.2, -0.02);
+    }
+  }
+}
+
+/**
+ * A flat slab <thick> thick in the shape of <outline> (points round it, in order, each seen from <middle> in a
+ * different direction), looking along +z: a filled shape that keeps an outline round its edge.
+ */
+function slabOf(scene: Scene, name: string, outline: readonly (readonly [number, number])[], middle: readonly [number, number], thick: number): Mesh {
+  const at = (points: readonly (readonly [number, number])[], z: number) => [...points, points[0] ?? [0, 0]].map(([x, y]) => new Vector3(x, y, z));
+  const centre = outline.map(() => middle);
+  return CreateRibbon(name, { pathArray: [at(centre, thick / 2), at(outline, thick / 2), at(outline, -thick / 2), at(centre, -thick / 2)] }, scene);
+}
+
+/**
+ * A strip <thick> thick between the line <along> and the same line pulled in towards <middle> by <wide>(u), u from 0
+ * to 1 along it, looking along +z: the coat crest's foam.
+ */
+function rimOf(
+  scene: Scene, name: string, along: readonly (readonly [number, number])[], middle: readonly [number, number],
+  wide: (u: number) => number, thick: number,
+): Mesh {
+  const inner = along.map(([x, y], i) => {
+    const [dx, dy] = [middle[0] - x, middle[1] - y];
+    const length = Math.hypot(dx, dy) || 1;
+    const w = wide(i / Math.max(1, along.length - 1));
+    return [x + (dx / length) * w, y + (dy / length) * w] as const;
+  });
+  const at = (points: readonly (readonly [number, number])[], z: number) => points.map(([x, y]) => new Vector3(x, y, z));
+  return CreateRibbon(name, { pathArray: [at(along, thick / 2), at(inner, thick / 2), at(inner, -thick / 2), at(along, -thick / 2), at(along, thick / 2)] }, scene);
+}
+
+// The coat's crest, in its own units (multiplied by its size), seen from the front: the wave's back rising from the
+// right, over its top and rolling forward to a lip at the left that points down over a hollow; its foot on y = 0.
+const crestBack: readonly (readonly [number, number])[] = [[0.36, 0], [0.35, 0.08], [0.31, 0.17], [0.23, 0.25], [0.13, 0.31]];
+const crestTop: readonly (readonly [number, number])[] = [[0.13, 0.31], [0.03, 0.34], [-0.07, 0.33], [-0.15, 0.28], [-0.2, 0.21], [-0.21, 0.13]];
+const crestFront: readonly (readonly [number, number])[] = [[-0.21, 0.13], [-0.16, 0.09], [-0.12, 0.05], [-0.13, 0]];
+const crestMiddle: readonly [number, number] = [0.06, 0.13];
+
+/**
+ * The coat's big crest (see waterCoat): a broad light blue wave mass rolling to the left, white foam in fingers along its
+ * top edge down to its lip, and a deep blue hollow under the lip. Made at the
+ * origin looking along +z, <size> its height over 0.34.
+ */
+function crestOf(part: Part, scene: Scene, name: string, size: number, layer: number): Mesh[] {
+  const scaled = (points: readonly (readonly [number, number])[]) => points.map(([x, y]) => [x * size, y * size] as const);
+  const middle = [crestMiddle[0] * size, crestMiddle[1] * size] as const;
+  const mass = part(slabOf(scene, `${name}-mass`, scaled([...crestBack, ...crestTop.slice(1), ...crestFront.slice(1)]), middle, 0.03), lightBlue, layer);
+  // The foam along the top: from the back of the wave over the crest to its lip, widening as it rolls over, in fingers.
+  const ridge = scaled([...crestBack.slice(2), ...crestTop.slice(1)]);
+  const foamRim = part(rimOf(scene, `${name}-foam`, ridge, middle, (u) => size * (0.05 + 0.05 * u + 0.045 * Math.abs(Math.sin(u * Math.PI * 5))), 0.025), foam, layer + 1);
+  foamRim.position.z = 0.045;
+  // The hollow under the lip.
+  const hollow = part(CreateCylinder(`${name}-hollow`, { height: 0.02, diameter: size * 0.13, tessellation: 18 }, scene), deepBlue, layer + 1);
+  hollow.rotation.x = Math.PI / 2;
+  hollow.position.set(-0.1 * size, 0.15 * size, 0.055);
+  return [mass, foamRim, hollow];
+}
+
+/** The water suit's coat (see bodies). */
+function waterCoat(part: Part, scene: Scene, name: string): void {
+  part(shellRound(scene, `${name}-robe`, robeEdges, robeClear, robeThick, Vector3.Zero(), robeHip), royal, 0);
+  const over = robeClear + robeThick + 0.035;
+  // Side by side, all one step off the coat (anything closer is lost under the coat's outline): the light blue hem, the
+  // wave's pale body above it, white foam along its top, and a second line of foam inside the big swell.
+  const hem = robeFrom + 0.05;
+  const shell = (key: string, edges: (turn: number) => readonly [number, number], colour: string, span?: readonly [number, number]) =>
+    part(shellRound(scene, `${name}-${key}`, edges, over, 0.025, Vector3.Zero(), robeHip, span), colour, 1);
+  shell("hem", () => [robeFrom, hem], lightBlue);
+  // Inside the big swell (from where it is high enough) the body is split by a line of foam following its top.
+  const inner = (turn: number) => waveTop(turn) - 0.14;
+  const swell: readonly [number, number] = [waveCrestTurn - 1.5, waveCrestTurn + 0.08];
+  const inSwell = (turn: number) => turn > swell[0] && turn < swell[1];
+  const crestFoam = 0.06;
+  shell("wave", (turn) => [hem, inSwell(turn) ? inner(turn) : waveTop(turn) - crestFoam], paleBlue);
+  shell("wave-line", (turn) => [inner(turn), inner(turn) + 0.04], foam, swell);
+  shell("wave-upper", (turn) => [inner(turn) + 0.04, waveTop(turn) - crestFoam], paleBlue, swell);
+  shell("foam", (turn) => [waveTop(turn) - crestFoam, waveTop(turn)], foam);
+  // The big crest: a broad pale wave mass swelling up at the front left and rolling over, its foam along the top, on
+  // the front of the coat (flat there) beside the wrap. Its parts hang off one root, stood against the coat.
+  const crestRoot = new TransformNode(`${name}-crest-root`, scene);
+  for (const mesh of crestOf(part, scene, `${name}-crest`, 1.15, 3)) {
+    mesh.parent = crestRoot;
+  }
+  standAgainst(crestRoot, { height: robeFrom + 0.04, turn: front + 0.6, out: over + 0.06, tall: 0.39, floor: robeHip });
+  // Two smaller crests round the back.
+  for (const [k, d] of [[0, 2.2], [1, -2.2]] as const) {
+    const turn = waveCrestTurn + d;
+    curlAgainst(part, scene, `${name}-small-${k}`, {
+      height: waveTop(turn + 0.2) - 0.2, turn, out: over + 0.06, tall: 0.24, thick: 0.1, mirror: -1, floor: robeHip, layer: 2,
+    });
+  }
+  // The light blue wrap round the collar.
+  part(shellRound(scene, `${name}-collar`, (turn) => [robeEdges(turn)[1] - 0.06, robeEdges(turn)[1] + 0.01], over, 0.02, Vector3.Zero(), robeHip), lightBlue, 4);
+  // The wrap's front: from the collar under the chin across to the clasp at the side (clear of the crest), then
+  // straight down to the hem.
+  const claspTurn = front - 0.6;
+  const claspAt = 0.27;
+  const top = robeEdges(front - 0.05)[1] - 0.04;
+  part(stripOver(scene, `${name}-sash`, line([top, front - 0.05], [claspAt, claspTurn]), 0.09, over + 0.12, 0.025, Vector3.Zero(), robeHip), lightBlue, 5);
+  part(coatPanel(scene, `${name}-sash-down`, [claspTurn - 0.07, claspTurn + 0.07], () => [robeFrom, claspAt], over + 0.09), lightBlue, 5);
+  // The clasp: a round deep blue disc in a pale rim, a small white wave across it.
+  const clasp = part(CreateCylinder(`${name}-clasp`, { height: 0.03, diameter: 0.2, tessellation: 18 }, scene), paleBlue, 7);
+  clasp.rotation.set(Math.PI / 2, Math.PI / 2 - claspTurn, 0);
+  clasp.position.copyFrom(onBody(Math.max(claspAt, robeHip), claspTurn, over + 0.14));
+  clasp.position.y = claspAt;
+  const disc = part(CreateCylinder(`${name}-clasp-face`, { height: 0.02, diameter: 0.15, tessellation: 18 }, scene), deepBlue, 8);
+  disc.renderOutline = false;
+  disc.rotation.copyFrom(clasp.rotation);
+  disc.position.copyFrom(onBody(Math.max(claspAt, robeHip), claspTurn, over + 0.165));
+  disc.position.y = claspAt;
+  for (const [k, lift] of [[0, -0.02], [1, 0.02]] as const) {
+    const wave = part(CreateBox(`${name}-clasp-wave-${k}`, { width: 0.12, height: 0.018, depth: 0.01 }, scene), k === 0 ? foam : lightBlue, 8);
+    wave.renderOutline = false;
+    wave.rotation.y = Math.PI / 2 - claspTurn;
+    wave.position.copyFrom(onBody(Math.max(claspAt, robeHip), claspTurn, over + 0.185));
+    wave.position.y = claspAt + lift;
+  }
+}
+
+/** The water suit's sleeves (see sleeves): wide light blue sleeves, a pale cuff. */
+function waterSleeve(part: Part, scene: Scene, name: string): void {
+  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), lightBlue, 0).position.set(0, -0.075, 0);
+  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.04, depth: 0.47 }, scene), paleBlue, 1).position.set(0, -0.15, 0);
+}
+
+/** How far the mask's face cloth bulges out over the muzzle at a height and turn: most in the middle, none at its edges. */
+function veilBulge(height: number, turn: number): number {
+  const [low, high] = veilEdges(turn);
+  const across = Math.cos(Math.min(1, offFront(turn) / 0.95) * (Math.PI / 2));
+  const up = Math.sin(Math.PI * Math.min(1, Math.max(0, (height - low) / (high - low))));
+  return 0.06 * across * up ** 0.7;
+}
+
+/** Where the face cloth's fold runs at a turn: a curve sagging under the nose, highest at the cheeks. */
+function veilFold(turn: number): number {
+  return 0.4 + 0.1 * Math.min(1, offFront(turn) / 0.6) ** 2;
+}
+
+/** The water suit's mask (see faces). */
+function waterMask(part: Part, scene: Scene, name: string): void {
+  part(clothOver(scene, `${name}-cloth`, hoodEdges, hoodClear, 0.03, faceAt), hoodBlue, 0);
+  // The face cloth draped over the muzzle and mouth, bulging over the muzzle: in two, the upper hanging over the lower
+  // along a fold that sags under the nose.
+  const span: readonly [number, number] = [front - 0.95, front + 0.95];
+  const draped = (height: number, turn: number) => hoodClear + veilBulge(height, turn);
+  // Its foot rounds under the chin, lowest in the middle.
+  const chin = (turn: number) => 0.27 + 0.2 * Math.min(1, offFront(turn) / 0.8) ** 2;
+  part(clothOver(scene, `${name}-cloth-face`, (turn) => [chin(turn), veilFold(turn)], draped, 0.03, faceAt, span), hoodBlue, 0);
+  part(clothOver(scene, `${name}-cloth-drape`, (turn) => [veilFold(turn), veilEdges(turn)[1]], (h, t) => draped(h, t) + 0.012, 0.03, faceAt, span), hoodBlue, 1);
+  // The darker band across the brow, round to the back, small pale waves along it.
+  const brow = hoodClear + 0.03 + 0.035;
+  part(clothOver(scene, `${name}-brow`, () => [eyesTo + 0.01, eyesTo + 0.13], brow, 0.02, faceAt), deepBlue, 1);
+  for (let i = 0; i < 9; i++) {
+    const turn = front + (i - 4) * 0.2;
+    const wave = curlMesh(scene, `${name}-brow-wave-${i}`, 0.08, 0.032, 1);
+    part(wave, paleBlue, 2).renderOutline = false;
+    standAgainst(wave, { height: eyesTo + 0.03, turn, out: brow + 0.06, tall: 0.08, shift: faceAt });
+  }
+  const back = offBody(1.04, -front, hoodClear + 0.07, faceAt);
+  part(CreateBox(`${name}-knot`, { width: 0.16, height: 0.13, depth: 0.1 }, scene), deepBlue, 2).position.copyFrom(back);
+  // Two ties trailing out behind, to one side.
+  for (const [k, fall] of [[0, 0.2], [1, 0.4]] as const) {
+    part(trailingTie(scene, `${name}-tie-${k}`, back, new Vector3(0.42 + k * 0.1, 0, -0.2), fall, 0.11), deepBlue, 3);
+  }
+}
+
+// The helmet's side bars: from this far down the face (past the cheeks) up to the brow bar's top.
+const barLow = frameLow - 0.1;
+const barHigh = eyesTo + 0.14;
+
+/**
+ * Where a side bar is <t> of the way up it (0 at its foot): its inner edge, as far round from the front, and how far it
+ * reaches out from there. Over the edge of the face, wide at the top, its edge rising and falling gently, and
+ * narrowing down to a point that turns outward past the cheek.
+ */
+function barAt(t: number): readonly [number, number] {
+  const wide = 0.05 + 0.24 * t ** 0.7 + 0.02 * (0.5 - 0.5 * Math.cos(Math.PI * 2 * 2 * t)) * t ** 0.5;
+  return [0.6 + 0.14 * (1 - t), wide];
+}
+
+/**
+ * A side bar of the helmet's frame, on side <side> of the face: a smooth band of water running down past the cheek,
+ * wide at the top and tapering to a point at the bottom, its outer edge rising and falling in waves.
+ */
+function waveBar(
+  scene: Scene, name: string, side: number, clear: number, thick: number, shape: (t: number) => readonly [number, number] = barAt,
+): Mesh {
+  const steps = 26;
+  const edge = (outer: boolean, out: number) => Array.from({ length: steps + 1 }, (_, k) => {
+    const t = k / steps;
+    const height = barLow + (barHigh - barLow) * t;
+    const [from, wide] = shape(t);
+    return offBody(height, front + side * (outer ? from + wide : from), clear + out, hatAt);
+  });
+  const sides = [edge(false, 0), edge(true, 0), edge(true, thick), edge(false, thick)];
+  return CreateRibbon(name, { pathArray: side < 0 ? sides : [...sides].reverse(), closeArray: true }, scene);
+}
+
+/** The water suit's helmet (see hats). */
+function waterHelmet(part: Part, scene: Scene, name: string): void {
+  const back = -0.1;
+  const cap = part(CreateSphere(`${name}-cap`, { diameter: 0.6, segments: 6, slice: 0.5 }, scene), helmBlue, 0);
+  cap.scaling.y = 0.75;
+  cap.position.set(0, 0.06, back);
+  part(CreateCylinder(`${name}-band`, { height: 0.1, diameter: 0.62, tessellation: 12 }, scene), helmShade, 1).position.set(0, 0.05, back);
+  // Mid blue cloth over the top of the head above the brow all round, the ears through it, a darker band round its
+  // foot. Above a mask's brow band, which it would otherwise cut through.
+  part(clothOver(scene, `${name}-crown`, () => [eyesTo + 0.2, 1.25], frameClear - 0.01, 0.02, hatAt), helmBlue, 0);
+  part(clothOver(scene, `${name}-crown-foot`, () => [eyesTo + 0.14, eyesTo + 0.2], frameClear - 0.01, 0.02, hatAt), helmShade, 0);
+  // The pale silvery frame round the face: a bar across the brow with a darker line under it, and a bar of water down
+  // each side past the cheeks, smooth and glossy, a big curl at the top of each rolling in towards the crest.
+  const inner = frameSides - 0.2;
+  part(clothOver(scene, `${name}-frame`, () => [eyesTo + 0.05, barHigh], frameClear, 0.03, hatAt, [front - inner - 0.06, front + inner + 0.06]), silver, 1);
+  const out = frameClear + 0.03 + 0.03;
+  part(clothOver(scene, `${name}-frame-line`, () => [eyesTo + 0.055, eyesTo + 0.08], out - 0.03, 0.015, hatAt, [front - inner, front + inner]), silverLine, 2);
+  for (const side of [-1, 1]) {
+    part(waveBar(scene, `${name}-frame-side-${side}`, side, frameClear, 0.03), silver, 1);
+    curlAgainst(part, scene, `${name}-frame-curl-${side}`, {
+      height: eyesTo - 0.02, turn: front + side * 0.8, out, tall: 0.3, thick: 0.13, mirror: side,
+      tones: [silver, paleBlue], shift: hatAt, layer: 3,
+    });
+    // A white highlight down the middle of the bar, its gloss.
+    const gloss = (t: number): readonly [number, number] => {
+      const [from, wide] = barAt(t);
+      return [from + wide * 0.3, wide * 0.22];
+    };
+    part(waveBar(scene, `${name}-frame-gloss-${side}`, side, frameClear + 0.065, 0.01, gloss), foam, 2).renderOutline = false;
+  }
+  // The big wave crest rolling over the cap's front, pale with a white heart, a darker swell behind it: the frame's, rising
+  // from its brow bar (named "-frame-", off the top of the head, as its bars are).
+  curlAgainst(part, scene, `${name}-frame-crest-back`, {
+    height: eyesTo + 0.1, turn: front - 0.25, out: out - 0.005, tall: 0.3, thick: 0.13, mirror: -1,
+    tones: [helmShade, lightBlue], shift: hatAt, layer: 4,
+  });
+  curlAgainst(part, scene, `${name}-frame-crest`, {
+    height: eyesTo + 0.1, turn: front + 0.08, out: out + 0.01, tall: 0.42, thick: 0.17, mirror: 1,
+    tones: [paleBlue, foam], shift: hatAt, layer: 5,
+  });
+  // A knot on the back of the crown, and two light blue ties trailing from it, out behind and to one side (named "-tie-":
+  // they hang behind the head, off its top).
+  const knot = offBody(1.0, -front, frameClear + 0.05, hatAt);
+  part(CreateBox(`${name}-tie-knot`, { width: 0.16, height: 0.13, depth: 0.1 }, scene), lightBlue, 2).position.copyFrom(knot);
+  for (const [k, fall] of [[0, 0.05], [1, 0.28]] as const) {
+    part(trailingTie(scene, `${name}-tie-${k}`, knot.add(new Vector3(0.04, 0, -0.02)), new Vector3(0.45 + k * 0.08, 0, -0.18), fall, 0.11), lightBlue, 6);
   }
 }
 

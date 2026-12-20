@@ -1,26 +1,27 @@
 import { mkdir } from "node:fs/promises";
 import { differing, enterWorld, expect, pictureOf, test } from "./game";
 
-// Every hat and collar (the Sensei's amulet too, with and without the fire gem), and everything for the feet, body and face (the fire suit's pieces, and the whole suit), worn by cats of several coats, as the player cards picture them: each must show (a picture that
+// Every hat and collar (the Sensei's amulet too, with and without the fire gem), and everything for the feet, body and face (the fire and water suits' pieces, and each whole suit), worn by cats of several coats, as the player cards picture them: each must show (a picture that
 // differs from the same cat wearing nothing), and they are put side by side on a contact sheet
 // (screenshots/wardrobe.png), which CI links on the PR, so a change to how they sit is seen up close.
 
 // Dark and light coats, plain and patched: a hat's outline must read on black, and its colour on white.
 const furs = ["Tuxedo", "Black", "White", "Calico", "Orange"];
 
-test("every hat, collar and piece of the fire suit shows on every coat, and the wardrobe's contact sheet is made", async ({ page, browser }) => {
-  test.setTimeout(240_000);
+test("every hat, collar and piece of the fire and water suits shows on every coat, and the wardrobe's contact sheet is made", async ({ page, browser }) => {
+  test.setTimeout(300_000);
   await enterWorld(page, "Siamese");
   // From the shop catalogue (wearables.ts), not copied here: a hat added there always shows up on this sheet too.
   const wardrobe = await page.evaluate(() => window.pspsps?.wardrobe());
   expect(wardrobe, "window.pspsps.wardrobe()").toBeDefined();
   const { hats, collars, feet, bodies, faces } = wardrobe!;
-  // Each thing for the feet, body or face, alone; then the whole fire suit.
+  // Each thing for the feet, body or face, alone; then each whole suit.
   const clothes = [
     ...feet.map((id) => ({ label: id, worn: { feet: id } })),
     ...bodies.map((id) => ({ label: id, worn: { body: id } })),
     ...faces.map((id) => ({ label: id, worn: { face: id } })),
     { label: "fire suit", worn: { hat: "fire-helmet", feet: "fire-sandals", body: "fire-robe", face: "fire-mask" } },
+    { label: "water suit", worn: { hat: "water-helmet", feet: "water-sandals", body: "water-coat", face: "water-mask" } },
     // The Sensei's amulet as a cat that beat him wears it, the fire gem in its socket (outfit.ts, collarDrawn).
     { label: "amulet, fire gem", worn: { collar: "amulet:fire" } },
   ];

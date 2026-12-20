@@ -71,9 +71,10 @@ describe("what a cat wears, on the model", () => {
     return partsOf(scene.getTransformNodeByName(`fit-${slot}`), (name) => !part || name.endsWith(`-${part}`));
   }
 
-  // What a hat has on the head: all of it but ties, which hang down behind it, and a frame round the face.
+  // What a hat has on the head: all of it but ties, which hang down behind it, a frame round the face, and a cloth crown
+  // over the head with the ears through it (as a hood has), which is measured on its own.
   function onTheHead(): Vector3[] {
-    return partsOf(scene.getTransformNodeByName("fit-hat"), (name) => !/-tie-|-frame/.test(name));
+    return partsOf(scene.getTransformNodeByName("fit-hat"), (name) => !/-tie-|-frame|-crown/.test(name));
   }
 
   function named(name: string): Vector3[] {
@@ -131,7 +132,9 @@ describe("what a cat wears, on the model", () => {
     const [back, front] = [Math.min(...ear.map((v) => v.z)), Math.max(...ear.map((v) => v.z))];
     const earTip = Math.max(...ear.map((v) => v.y));
 
-    const inEar = worn("hat").filter((v) => v.y < earTip && Math.abs(v.x) > left - outline && Math.abs(v.x) < right + outline
+    // All of it but a cloth crown, which the ears come through as they do a hood.
+    const hatParts = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => !/-crown/.test(name));
+    const inEar = hatParts.filter((v) => v.y < earTip && Math.abs(v.x) > left - outline && Math.abs(v.x) < right + outline
       && v.z > back - outline && v.z < front + outline);
     expect(inEar).toEqual([]);
   });
@@ -391,6 +394,7 @@ describe("what a cat wears, on the model", () => {
       ...hatIds.map((hat) => ({ hat, collar: null })),
       ...collarIds.map((collar) => ({ hat: null, collar })),
       { hat: "fire-helmet", collar: "red-collar", feet: "fire-sandals", body: "fire-robe" },
+      { hat: "water-helmet", collar: "amulet:fire", feet: "water-sandals", body: "water-coat" },
     ];
 
     for (const outfit of outfits) {
@@ -399,9 +403,12 @@ describe("what a cat wears, on the model", () => {
     }
   });
 
-  it("frames the face with the Fire helmet's gold: a bar across the brow over the eyes, and bars down both sides past the cheeks", () => {
-    cat.dress({ fur: "Grey", hat: "fire-helmet", collar: null });
-    const frame = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => name === "fit-hat-frame");
+  it.each([
+    { hat: "fire-helmet", frame: /^fit-hat-frame$/ },
+    { hat: "water-helmet", frame: /^fit-hat-frame(-side--?1)?$/ },
+  ])("frames the face with the $hat's frame: a bar across the brow over the eyes, and bars down both sides past the cheeks", ({ hat, frame: parts }) => {
+    cat.dress({ fur: "Grey", hat, collar: null });
+    const frame = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => parts.test(name));
     const eyes = named("fit-body.eyes");
     const mouth = named("fit-mouth.dark");
 
@@ -415,6 +422,25 @@ describe("what a cat wears, on the model", () => {
     expect(Math.max(...frame.map((v) => v.z))).toBeGreaterThan(0.625 + 0.1);
   });
 
+  it("covers the top of the head with the Water helmet's cloth crown, just clear of it, and nothing of it over the eyes", () => {
+    cat.dress({ fur: "Grey", hat: "water-helmet", collar: null });
+    const crown = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => /-crown/.test(name));
+    const eyes = named("fit-body.eyes");
+
+    expect(crown.length).toBeGreaterThan(0);
+    expect(highest(crown)).toBeGreaterThan(headTop() + outline);
+    expect(highest(crown)).toBeLessThan(headTop() + 0.2);
+    expect(lowest(crown)).toBeGreaterThan(highest(eyes));
+    // Round the head, standing off the coat by more than its outline wherever it is.
+    for (let k = 0; k < 8; k++) {
+      const side = new Vector3(Math.sin((k * Math.PI) / 4), 0, Math.cos((k * Math.PI) / 4));
+      const reach = (points: Vector3[]) => Math.max(...points.map((v) => Vector3.Dot(v, side)));
+      const gap = reach(crown) - reach(coat().filter((v) => v.y > lowest(crown) && v.y < headTop()));
+      expect(gap, `side ${k}`).toBeGreaterThan(outline);
+      expect(gap, `side ${k}`).toBeLessThan(0.2);
+    }
+  });
+
   // Every node's world matrix again, parents first (a clip moved them).
   function refresh(): void {
     for (let depth = 0; depth < 8; depth++) {
@@ -426,8 +452,9 @@ describe("what a cat wears, on the model", () => {
   // cloth 0.04 off the body and 0.03 thick.
   const robeOuter = (height: number, turn: number) => bodyOutAt(Math.max(height, 0.16), turn) + 0.07;
 
-  it.each(["walk", "sit", "sleep"] as const)("keeps the robe on the cat as it moves (%s): sleeves on the shoulders, the mouth clear, the legs inside", (clip) => {
-    cat.dress({ fur: "Grey", hat: null, collar: null, body: "fire-robe" });
+  it.each(bodyIds.flatMap((body) => (["walk", "sit", "sleep"] as const).map((clip) => [body, clip] as const)))(
+    "keeps the %s on the cat as it moves (%s): sleeves on the shoulders, the mouth clear, the legs inside", (body, clip) => {
+    cat.dress({ fur: "Grey", hat: null, collar: null, body });
     cat.play(clip, true);
     const group = scene.animationGroups.find((playing) => playing.name === `fit-${clip}`);
     if (!group) throw new Error(`no ${clip}`);

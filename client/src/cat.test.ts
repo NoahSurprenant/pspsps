@@ -332,10 +332,12 @@ describe("Cat", () => {
     expect(parts.filter((part) => part.name.startsWith("cat-a-hat-point"))).toHaveLength(5);
   });
 
-  it("draws a whole suit as a handful of meshes, each thing worn on one material every cat shares", async () => {
+  it.each([
+    { hat: "fire-helmet", collar: "bell-collar", feet: "fire-sandals", body: "fire-robe", face: "fire-mask" },
+    { hat: "water-helmet", collar: "amulet", feet: "water-sandals", body: "water-coat", face: "water-mask" },
+  ])("draws a whole suit as a handful of meshes, each thing worn on one material every cat shares ($body)", async (suit) => {
     const { cat } = await makeCat("cat-a", "Grey");
     const { cat: other } = await makeCat("cat-b", "Black");
-    const suit = { hat: "fire-helmet", collar: "bell-collar", feet: "fire-sandals", body: "fire-robe", face: "fire-mask" };
     const materialsBefore = scene.materials.length;
 
     cat.dress({ fur: "Grey", ...suit });
@@ -404,6 +406,25 @@ describe("Cat", () => {
     expect(cat.wearing).toEqual({ fur: "Grey", hat: "fire-helmet", collar: undefined, feet: undefined, body: "fire-robe", face: undefined });
     expect(scene.meshes.filter((mesh) => mesh.name.startsWith("cat-a-feet") || mesh.name.startsWith("cat-a-face"))).toEqual([]);
     expect(scene.materials.filter((material) => material.name.startsWith("cat-a-feet"))).toEqual([]);
+  });
+
+  it.each(["fire-sandals", "water-sandals"])("hides the paws in %s, which enclose them, and shows them again when they come off", async (feet) => {
+    const { cat } = await makeCat("cat-a", "Grey");
+    const paws = () => scene.meshes.filter((mesh) => /^cat-a-leg-/.test(mesh.name));
+    const shown = () => paws().map((mesh) => mesh.isVisible);
+
+    const before = shown();
+    cat.dress({ fur: "Grey", hat: null, collar: null, feet });
+    const inSlippers = shown();
+    cat.dress({ fur: "Grey", hat: null, collar: null, feet: null, body: "fire-robe" });
+    const after = shown();
+    cat.dress({ fur: "Grey", hat: null, collar: null, feet: "slippers-from-the-future" });
+
+    expect(paws()).toHaveLength(8);
+    expect(before.every(Boolean)).toBe(true);
+    expect(inSlippers.some(Boolean)).toBe(false);
+    expect(after.every(Boolean)).toBe(true);
+    expect(shown().every(Boolean)).toBe(true);
   });
 
   it("leaves off a thing for the paws, body or face it can't draw", async () => {
