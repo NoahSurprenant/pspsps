@@ -209,7 +209,9 @@ piece's threshold, 25, 75, 175 and 325 in all, and the bar shows the way from on
 the cats it started with and the place: two cats 9 and 3, three 12, 6 and 3, four 15, 9, 6 and 3 (`FireSuit.PointsFor`).
 Places are `FireStones.PlacesOf`: the winner first, then the cats still in at the end (a game ended after its turns) by
 energy, then the cats knocked out, the later battle first; of equals (one battle, or the same energy) the later seat is
-placed ahead, so every place is one cat's; a cat that left the game still in it has none. Nothing is added past the whole suit. Games against the Sensei add nothing.
+placed ahead, so every place is one cat's; a cat that leaves the game still in it takes the place it left at (below any cat out after it) but earns nothing.
+Nothing is added past the whole suit. Experience is kept in `fire_suit_xp` and `water_suit_xp` (`SuitExperience`); the
+older `fire_suit_points` and `water_suit_points`, on the old scale, are left for servers from before it and are to be dropped. Games against the Sensei add nothing.
 A cat wears a piece in its own slot, beside the hat and collar: the feet (on each paw), the body and the face.
 
 The Sensei sits on the green cushion of his dais under the Ember Hall's torii (`fire-sensei-dais`; the browser draws him there,
@@ -287,8 +289,16 @@ health). Moves, strikes, heals and hits fill a ninja's power meter: full at 10, 
 most). Three rounds beaten win the game, for every cat still at the table; every ninja stuck loses it (checked first, so a turn that both melts the last snowman and sticks the last ninja is lost, revive cards unplayed or not). A cat that leaves a game going (a closed tab, a dropped connection) may take its own role back until the game ends; one still gone at the end gets no win. The rules are
 the server's (`SummitSiege`, held per table by `ISummitSiegeGrain`; each cat is told only its own plan, the others only
 whether it is ready, and `SnowTableChanged` tells the room's cats to look again); the time-up plays the turn out on any
-call, so the browser asks when it is due. A game won in under a minute counts for nobody; wins are kept on the player
-apart (`SnowWins`), and nothing pays coins.
+call, so the browser asks when it is due. A game that ends in under a minute counts for nobody; wins are kept on the
+player apart (`SnowWins`). Every other game pays each cat still at the table for the rounds its team cleared, won or
+lost (`SummitSiege.Paid`, `RoundsCleared`): 100, 200 and 300 experience on the snow track and 60, 120 and 120 coins
+(`SnowSuit`; there is no bonus round yet). The track has 24 levels, each needing a set amount more (600 up to 3000,
+`SnowSuit.NeededFor`), what a game adds past a level going on to the next; the experience in all is kept with the level
+it reaches (`SnowXp`, `SnowRank`, added in one statement so two games ending at once both count). Level 2 brings the
+snow sandals, 5 the coat, 8 the mask and 11 the helmet (never sold); 13 the snow gem, set in the amulet on the cat's
+next look at a table (`HasSnowGem`); the other levels bring nothing yet. Wins counted before the track count as games
+with every round cleared. Under the table, the player's level, the bar to the next and the next reward; a level reached
+is said over the table for a few seconds.
 
 Tube Tow is at the Dock's speedboat ("Ride a tube behind the boat"): the cat swings on a rope behind the boat and
 jumps what floats by, 10 points for a jump and 1 for a dodge; buoys cannot be jumped; three lives, rings for more from

@@ -54,11 +54,18 @@ public interface IPlayerService
     /// </summary>
     Task<WaterRecord> PlaceInWaterAsync(Guid playerId, int place, int cats, bool swept, CancellationToken cancellationToken);
 
-    /// <summary>The player's games of Summit Siege won, and whether they are a ninja (only ninjas play).</summary>
+    /// <summary>
+    /// The player's games of Summit Siege won, whether they are a ninja (only ninjas play), their way along the snow track, and
+    /// whether they have the snow gem.
+    /// </summary>
     Task<SnowRecord> SnowRecordAsync(Guid playerId, CancellationToken cancellationToken);
 
-    /// <summary>Counts a game of Summit Siege the player's team won. Their record after.</summary>
-    Task<SnowRecord> WinSnowAsync(Guid playerId, CancellationToken cancellationToken);
+    /// <summary>
+    /// Counts a game of Summit Siege that paid the player (<see cref="Domain.Dojo.SummitSiege.Pays"/>), whose team cleared
+    /// <paramref name="rounds"/> rounds: a win when <paramref name="won"/>, and the snow track's experience for the rounds, the
+    /// level kept in step (<see cref="Domain.Players.Player.PlayAtSummitSiege"/>). Their record after. The coins are paid apart.
+    /// </summary>
+    Task<SnowRecord> PlaySnowAsync(Guid playerId, int rounds, bool won, CancellationToken cancellationToken);
 
     /// <summary>Pays the player <paramref name="coins"/> (a catch, a game's prize); the player as saved after.</summary>
     Task<PlayerProfile> EarnCoinsAsync(Guid playerId, int coins, CancellationToken cancellationToken);

@@ -1649,25 +1649,238 @@ public sealed class GameHubTests
         await _clients.OthersInGroup("tabby/town-square").Received(2).SnowTableChanged(0);
     }
 
+    private static SnowAnswer SnowPaid(int rounds, Guid[] wonBy, params Guid[] paid) => Snow(wonBy) with { Paid = paid, Rounds = rounds };
+
     [Test]
-    public async Task AGameOfSummitSiegeThatIsWon_CountsTheWinForEveryCatOfTheTeam_AndOnlyLookingTellsNobody()
+    public async Task AGameOfSummitSiegeThatIsWon_PaysEveryCatOfTheTeam_ItsRoundsAndCoins_AndOnlyLookingTellsNobody()
     {
         TomIsANinja();
         var table = SnowGrain();
         table.Sit(Tom.Id, "Tom", "fire").Returns(Snow());
-        table.Look(Tom.Id).Returns(Snow(), Snow(Tom.Id, Felix));
+        table.Look(Tom.Id).Returns(Snow(), SnowPaid(3, [Tom.Id, Felix], Tom.Id, Felix));
         var hub = Hub(SnowInTheSquare());
         await hub.EnterWorld("tabby");
         await hub.SitAtSnow(0, "fire");
 
         await hub.LookAtSnow();
-        await _players.DidNotReceiveWithAnyArgs().WinSnowAsync(default, default);
+        await _players.DidNotReceiveWithAnyArgs().PlaySnowAsync(default, default, default, default);
         await hub.LookAtSnow();
 
-        await _players.Received(1).WinSnowAsync(Tom.Id, CancellationToken.None);
-        await _players.Received(1).WinSnowAsync(Felix, CancellationToken.None);
+        await _players.Received(1).PlaySnowAsync(Tom.Id, 3, true, CancellationToken.None);
+        await _players.Received(1).PlaySnowAsync(Felix, 3, true, CancellationToken.None);
+        await _players.Received(1).EarnCoinsAsync(Tom.Id, 300, CancellationToken.None);
+        await _players.Received(1).EarnCoinsAsync(Felix, 300, CancellationToken.None);
         await _players.DidNotReceiveWithAnyArgs().PlaceInWaterAsync(default, default, default, default, default);
         await _clients.OthersInGroup("tabby/town-square").Received(2).SnowTableChanged(0);
+    }
+
+    [Test]
+    public async Task AGameOfSummitSiegeThatIsLost_PaysTheCatsStillAtTheTable_TheRoundsTheyCleared_WithoutAWin()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(SnowPaid(2, [], Tom.Id));
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        await hub.SitAtSnow(0, "fire");
+
+        await _players.Received(1).PlaySnowAsync(Tom.Id, 2, false, CancellationToken.None);
+        await _players.Received(1).EarnCoinsAsync(Tom.Id, 180, CancellationToken.None);
+    }
+
+    [Test]
+    public async Task AWinHandedOutByAPodFromBeforeTheTrack_CountsAsAGameWithEveryRoundCleared()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(Snow(Tom.Id));
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        await hub.SitAtSnow(0, "fire");
+
+        await _players.Received(1).PlaySnowAsync(Tom.Id, 3, true, CancellationToken.None);
+        await _players.Received(1).EarnCoinsAsync(Tom.Id, 300, CancellationToken.None);
+    }
+
+    [Test]
+    public async Task APaymentThatCantBeSaved_IsLogged_AndTheOtherCatsAreStillPaid()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(SnowPaid(1, [], Felix, Tom.Id));
+        _players.PlaySnowAsync(Felix, 1, false, Arg.Any<CancellationToken>()).ThrowsAsync(new TimeoutException());
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        await hub.SitAtSnow(0, "fire");
+
+        await _players.Received(1).EarnCoinsAsync(Felix, 60, CancellationToken.None);
+        await _players.Received(1).PlaySnowAsync(Tom.Id, 1, false, CancellationToken.None);
+        await _players.Received(1).EarnCoinsAsync(Tom.Id, 60, CancellationToken.None);
+    }
+
+    [Test]
+    public async Task TheScreen_ShowsTheTrack_AndAPlayerPastTheGemsLevel_GetsTheSnowGem_ShownInTheRoom()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(Snow());
+        var gemLevel = Pspsps.Domain.Dojo.SnowSuit.ExperienceAt(13);
+        _players.SnowRecordAsync(Tom.Id, Arg.Any<CancellationToken>())
+            .Returns(new SnowRecord(40, IsNinja: true, gemLevel, 13), new SnowRecord(40, IsNinja: true, gemLevel, 13, HasSnowGem: true));
+        _shop.EarnSnowGemAsync(Tom.Id, Arg.Any<CancellationToken>())
+            .Returns((Dressed(null, ShopCatalog.AmuletId) with { Gems = "snow", OutfitVersion = 3 }, true));
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.SitAtSnow(0, "fire");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(screen.HasSnowGem, Is.True);
+            Assert.That(screen.Notice, Is.Null);
+            Assert.That((screen.Track?.Level, screen.Track?.TopLevel, screen.Track?.Earned.Count), Is.EqualTo((13, 24, 4)));
+            Assert.That((screen.Track?.NextReward, screen.Track?.NextRewardLevel), Is.EqualTo(((string?)null, 0)), "nothing more to earn yet");
+        });
+        await _shop.Received(1).EarnSnowGemAsync(Tom.Id, CancellationToken.None);
+        await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, ShopCatalog.AmuletId, 3, Gems: "snow"));
+    }
+
+    [Test]
+    public async Task ASnowGemThatCantBeSaved_IsSaidBesideTheTable_AndTriedAgainOnTheNextLook()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(Snow());
+        table.Look(Tom.Id).Returns(Snow());
+        var gemLevel = Pspsps.Domain.Dojo.SnowSuit.ExperienceAt(13);
+        _players.SnowRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new SnowRecord(40, IsNinja: true, gemLevel, 13));
+        _shop.EarnSnowGemAsync(Tom.Id, Arg.Any<CancellationToken>()).ThrowsAsync(new TimeoutException());
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.SitAtSnow(0, "fire");
+        await hub.LookAtSnow();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(screen.HasSnowGem, Is.False);
+            Assert.That(screen.Notice, Does.Contain("snow gem"));
+        });
+        await _shop.Received(2).EarnSnowGemAsync(Tom.Id, CancellationToken.None);
+    }
+
+    [Test]
+    public async Task ASnowScreen_BelowTheGemsLevel_SetsNoGem_AndNamesTheNextReward()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(Snow());
+        _players.SnowRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new SnowRecord(1, IsNinja: true, 700, 1));
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.SitAtSnow(0, "fire");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((screen.Track?.Level, screen.Track?.Percent, screen.Track?.NextRewardName, screen.Track?.NextRewardLevel), Is.EqualTo((1, 16, "Snow sandals", 2)));
+            Assert.That(screen.HasSnowGem, Is.False);
+        });
+        await _shop.DidNotReceiveWithAnyArgs().EarnSnowGemAsync(default, default);
+    }
+
+    [Test]
+    public async Task AGameThatPaysNothing_UnderAMinute_PaysNobody()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(SnowPaid(0, [], []));
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        await hub.SitAtSnow(0, "fire");
+
+        await _players.DidNotReceiveWithAnyArgs().PlaySnowAsync(default, default, default, default);
+        await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
+    }
+
+    [Test]
+    public async Task TheSnowScreen_CarriesThePlayersCoins_SoTheCounterCatchesUpWithAPayout()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(SnowPaid(3, [Tom.Id], Tom.Id));
+        _players.SnowRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new SnowRecord(3, IsNinja: true, 1800, 2, Coins: 345));
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.SitAtSnow(0, "fire");
+
+        Assert.That(screen.Coins, Is.EqualTo(345));
+    }
+
+    private static FixedRoomLibrary TwoSnowTablesInTheSquare()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with
+        {
+            Props = [.. square.Props.SkipLast(2), square.Props[^2] with { Kind = PropKinds.SummitTable }, square.Props[^1] with { Kind = PropKinds.SummitTable }],
+        };
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    [Test]
+    public async Task ACatSeatedAtOneTableOfSummitSiege_IsRefusedASeatAtTheOther_ButMayWatchIt()
+    {
+        TomIsANinja();
+        var first = SnowGrain();
+        var second = Substitute.For<ISummitSiegeGrain>();
+        _grains.GetGrain<ISummitSiegeGrain>("tabby/town-square#snow1", null).Returns(second);
+        var seated = Snow() with
+        {
+            View = Snow().View with
+            {
+                State = "playing", YourRole = "fire",
+                Ninjas = [new SnowNinjaView(Tom.Id, "Tom", "fire", 0, 0, 30, 30, 0, 0, true, false, false, false, false, false)],
+            },
+        };
+        first.Look(Tom.Id).Returns(seated);
+        second.Sit(Tom.Id, "Tom", "").Returns(Snow());
+        var hub = Hub(TwoSnowTablesInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtSnow(1, "water"));
+        var watching = await hub.SitAtSnow(1, "");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused!.Message, Does.Contain("other table"));
+            Assert.That(watching.View.YourRole, Is.Empty);
+        });
+        await second.DidNotReceive().Sit(Tom.Id, "Tom", "water");
+    }
+
+    [Test]
+    public async Task ATabReplacedByAnother_GetsUpFromItsTableOfSummitSiege_WhenItLooksAgain()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(Snow());
+        table.Leave(Tom.Id).Returns(Snow());
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtSnow(0, "fire");
+        _session.IsCurrent(Connection).Returns(false);
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.LookAtSnow());
+
+        Assert.That(refused!.Message, Is.EqualTo(GameHub.ReplacedMessage));
+        await table.Received(1).Leave(Tom.Id);
+        await table.DidNotReceive().Look(Tom.Id);
     }
 
     [Test]

@@ -3,6 +3,8 @@
 // The rules are the server's (SummitSiege.cs); the tiles lit here are what it accepts. Without a screen: snowDialog.ts
 // shows it.
 import type { Cue } from "./cartRunCues";
+import { ReachedLevels, trackLine } from "./snowTrack";
+import type { SuitLine } from "./suitProgress";
 import type { SnowNinjaView, SnowPlanView, SnowRole, SnowScreen, SnowStepView, SnowView } from "./types";
 
 /** A plan as it is sent: the tile moved to, the action and the tile aimed at. */
@@ -58,6 +60,7 @@ export const snowRules: readonly string[] = [
   "Moving, striking, healing and being hit fill your power meter. Full, it gives a power card: play it on a tile, and it hits the tiles round it too.",
   "Two power cards in one turn are a combo: snow shields everyone, water gives rage (the next strike half as hard again), fire sets the snowmen burning.",
   "Melt every snowman of all three rounds to win. If every ninja is stuck, the snowmen win.",
+  "A game that lasts a minute pays every ninja still at the table for each round the team cleared, won or lost: 60 coins for the first, 120 for the second and third, and experience on the snow track. Its levels bring the snow suit, piece by piece, then the snow gem.",
 ];
 
 /** A tile: its column (x) and row (y). */
@@ -167,8 +170,13 @@ export class SnowSession {
   private busy = false;
   private askedAt: number | undefined;
   private cues: Cue[] = [];
+  /** The levels of the snow track reached while at the table, for the moment each is. */
+  private readonly reached = new ReachedLevels();
 
-  constructor(private readonly calls: SnowCalls) {}
+  private coinsSeen: number | undefined;
+
+  /** <coins>: told the player's coins whenever an answer shows them changed (a game's pay), for the counter on screen. */
+  constructor(private readonly calls: SnowCalls, private readonly coins: (total: number) => void = () => undefined) {}
 
   get view(): SnowView | undefined {
     return this.screen?.view;
@@ -318,13 +326,26 @@ export class SnowSession {
     return `Summit Siege: ${wins} ${wins === 1 ? "win" : "wins"}`;
   }
 
+  /**
+   * The player's way along the snow track, under the table: the level, the next reward and the bar to the next level;
+   * undefined before the table answered, or from an older server.
+   */
+  get suit(): SuitLine | undefined {
+    return trackLine(this.screen?.track);
+  }
+
+  /** What is said for a few seconds once a game reaches a level of the snow track (or a gem not saved yet); nothing otherwise. */
+  get earnedMoment(): string | undefined {
+    return this.screen?.notice ?? this.reached.moment(this.elapsed);
+  }
+
   /** The line written over the table and said aloud. */
   get status(): string {
     if (this.message) return this.message;
     const view = this.view;
     if (!view || view.state === "none") return "Choose your ninja: fire, water or snow.";
     if (view.state === "waiting") return waitingWords(view);
-    if (view.state === "over") return view.won ? "The snowmen are melted: your team wins Summit Siege!" : "Every ninja is stuck: the snowmen win this time.";
+    if (view.state === "over") return overWords(view);
     if (this.showing) return turnWords(view, view.last);
     return this.planWords(view);
   }
@@ -356,6 +377,13 @@ export class SnowSession {
 
   private show(screen: SnowScreen): void {
     const before = this.view;
+    // A level reached; else a gem that couldn't be saved as its level was reached, saved since: its moment then.
+    const gemSaved = this.screen?.hasSnowGem === false && screen.hasSnowGem === true;
+    if (this.reached.see(this.screen?.track, screen.track, this.elapsed) || (gemSaved && this.reached.gem(this.elapsed))) this.cues.push("coins");
+    if (typeof screen.coins === "number" && screen.coins !== this.coinsSeen) {
+      this.coinsSeen = screen.coins;
+      this.coins(screen.coins);
+    }
     this.screen = screen;
     this.message = "";
     this.seenAt = this.elapsed;
@@ -397,6 +425,20 @@ function turnCues(steps: readonly SnowStepView[], role: string): Cue[] {
   if (steps.some((s) => s.kind === "stuck" && s.ninja === role)) cues.push("crash");
   else if (steps.some((s) => s.kind === "hit" && s.ninja === role)) cues.push("whoosh");
   return cues;
+}
+
+/**
+ * A game over: won or lost, and for a lost one the rounds the team cleared before it was; a game that ended within a minute
+ * pays nothing, which is said.
+ */
+function overWords(view: SnowView): string {
+  const quick = view.pays === false ? " A game under a minute pays nothing." : "";
+  if (view.won) return `The snowmen are melted: your team wins Summit Siege!${quick}`;
+  const lost = "Every ninja is stuck: the snowmen win this time.";
+  const cleared = Math.max(0, view.round - 1);
+  if (cleared === 0) return lost;
+  if (quick) return lost + quick;
+  return `${lost} Your team cleared ${cleared} ${cleared === 1 ? "round" : "rounds"}.`;
 }
 
 function waitingWords(view: SnowView): string {

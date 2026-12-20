@@ -389,6 +389,10 @@ namespace Pspsps.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("has_fire_gem");
 
+                    b.Property<bool>("HasSnowGem")
+                        .HasColumnType("boolean")
+                        .HasColumnName("has_snow_gem");
+
                     b.Property<bool>("HasWaterGem")
                         .HasColumnType("boolean")
                         .HasColumnName("has_water_gem");
@@ -415,9 +419,17 @@ namespace Pspsps.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("renamed_at");
 
+                    b.Property<int>("SnowRank")
+                        .HasColumnType("integer")
+                        .HasColumnName("snow_rank");
+
                     b.Property<int>("SnowWins")
                         .HasColumnType("integer")
                         .HasColumnName("snow_wins");
+
+                    b.Property<int>("SnowXp")
+                        .HasColumnType("integer")
+                        .HasColumnName("snow_xp");
 
                     b.Property<int>("WaterSuitXp")
                         .HasColumnType("integer")

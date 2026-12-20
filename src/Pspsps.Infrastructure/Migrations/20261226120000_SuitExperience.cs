@@ -16,7 +16,7 @@ namespace Pspsps.Infrastructure.Migrations
     /// once no pod from before this runs.
     /// </summary>
     [DbContext(typeof(PspspsDbContext))]
-    [Migration("20261225120000_SuitExperience")]
+    [Migration("20261226120000_SuitExperience")]
     public partial class SuitExperience : Migration
     {
         // The thresholds as they are now (the suits' own may change later; this migration's never do).

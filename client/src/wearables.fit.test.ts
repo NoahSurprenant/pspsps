@@ -72,7 +72,7 @@ describe("what a cat wears, on the model", () => {
   }
 
   // What a hat has on the head: all of it but ties, which hang down behind it, a frame round the face, and a cloth crown
-  // over the head with the ears through it as through a hood (the water helmet's "-hood-crown"), measured on its own.
+  // over the head with the ears through it as through a hood (the water and snow helmets' "-hood-crown"), measured on its own.
   const hoodCrown = /-hood-crown/;
   function onTheHead(): Vector3[] {
     return partsOf(scene.getTransformNodeByName("fit-hat"), (name) => !/-tie-|-frame/.test(name) && !hoodCrown.test(name));
@@ -404,6 +404,7 @@ describe("what a cat wears, on the model", () => {
       ...collarIds.map((collar) => ({ hat: null, collar })),
       { hat: "fire-helmet", collar: "red-collar", feet: "fire-sandals", body: "fire-robe" },
       { hat: "water-helmet", collar: "amulet:fire", feet: "water-sandals", body: "water-coat" },
+      { hat: "snow-helmet", collar: "amulet:fire,water", feet: "snow-sandals", body: "snow-coat" },
     ];
 
     for (const outfit of outfits) {
@@ -415,6 +416,7 @@ describe("what a cat wears, on the model", () => {
   it.each([
     { hat: "fire-helmet", frame: /^fit-hat-frame$/ },
     { hat: "water-helmet", frame: /^fit-hat-frame(-side--?1)?$/ },
+    { hat: "snow-helmet", frame: /^fit-hat-frame(-side--?1)?$/ },
   ])("frames the face with the $hat's frame: a bar across the brow over the eyes, and bars down both sides past the cheeks", ({ hat, frame: parts }) => {
     cat.dress({ fur: "Grey", hat, collar: null });
     const frame = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => parts.test(name));
@@ -431,8 +433,8 @@ describe("what a cat wears, on the model", () => {
     expect(Math.max(...frame.map((v) => v.z))).toBeGreaterThan(0.625 + 0.1);
   });
 
-  it("covers the top of the head with the Water helmet's cloth crown, just clear of it, and nothing of it over the eyes", () => {
-    cat.dress({ fur: "Grey", hat: "water-helmet", collar: null });
+  it.each(["water-helmet", "snow-helmet"])("covers the top of the head with the %s's cloth crown, just clear of it, and nothing of it over the eyes", (hat) => {
+    cat.dress({ fur: "Grey", hat, collar: null });
     const crown = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => hoodCrown.test(name));
     const eyes = named("fit-body.eyes");
 

@@ -63,8 +63,14 @@ public sealed class Player
     /// </summary>
     public bool HasWaterGem { get; private set; }
 
+    /// <summary>
+    /// Whether the cat reached the snow track's gem level at Summit Siege (<see cref="SnowSuit.GemLevel"/>): it has the snow gem,
+    /// set in its amulet (<see cref="Gems"/>). Once, for good.
+    /// </summary>
+    public bool HasSnowGem { get; private set; }
+
     /// <summary>The gems in the cat's amulet, drawn on it when it is worn (<see cref="GemsOf"/>).</summary>
-    public string? Gems => GemsOf(HasFireGem, HasWaterGem);
+    public string? Gems => GemsOf(HasFireGem, HasWaterGem, HasSnowGem);
 
     /// <summary>The fire gem, as <see cref="Gems"/> names it.</summary>
     public const string FireGem = "fire";
@@ -72,17 +78,18 @@ public sealed class Player
     /// <summary>The water gem, as <see cref="Gems"/> names it.</summary>
     public const string WaterGem = "water";
 
+    /// <summary>The snow gem, as <see cref="Gems"/> names it.</summary>
+    public const string SnowGem = "snow";
+
     /// <summary>
-    /// The gems in an amulet, as the browser draws them: the elements' names, fire first, joined by commas ("fire",
-    /// "water", "fire,water"); none for an amulet without any.
+    /// The gems in an amulet, as the browser draws them: the elements' names, fire then water then snow, joined by commas
+    /// ("fire", "water", "fire,water", "fire,water,snow"); none for an amulet without any.
     /// </summary>
-    public static string? GemsOf(bool fire, bool water) => (fire, water) switch
+    public static string? GemsOf(bool fire, bool water, bool snow)
     {
-        (true, true) => $"{FireGem},{WaterGem}",
-        (true, false) => FireGem,
-        (false, true) => WaterGem,
-        _ => null,
-    };
+        string[] held = [.. new[] { (fire, FireGem), (water, WaterGem), (snow, SnowGem) }.Where(g => g.Item1).Select(g => g.Item2)];
+        return held.Length == 0 ? null : string.Join(',', held);
+    }
 
     /// <summary>Races of Cascade Run won at the water dojo (<see cref="Dojo.CascadeRun"/>): its own count, apart from the duels.</summary>
     public int WaterWins { get; private set; }
@@ -95,6 +102,15 @@ public sealed class Player
 
     /// <summary>Games of Summit Siege won at the snow dojo (<see cref="Dojo.SummitSiege"/>), with its team: its own count, apart from the duels.</summary>
     public int SnowWins { get; private set; }
+
+    /// <summary>
+    /// The experience earned on the snow track at Summit Siege, in all (<see cref="SnowSuit"/>): its pieces are the player's as
+    /// the levels it reaches bring them, without being bought. Never more than <see cref="SnowSuit.Full"/>.
+    /// </summary>
+    public int SnowXp { get; private set; }
+
+    /// <summary>The level <see cref="SnowXp"/> reaches on the snow track (0 to <see cref="SnowSuit.TopLevel"/>), kept beside it.</summary>
+    public int SnowRank { get; private set; }
 
     /// <summary>A guest has no login: the account lasts as long as the browser keeps its cookie.</summary>
     public bool IsGuest { get; private set; }
@@ -211,7 +227,8 @@ public sealed class Player
 
     // What every cat has (the plain furs), and the suits' pieces it earned.
     private bool HasWithoutBuying(string itemId) =>
-        ShopCatalog.IsPlainFur(itemId) || FireSuit.Owns(FireSuitXp, itemId) || WaterSuit.Owns(WaterSuitXp, itemId);
+        ShopCatalog.IsPlainFur(itemId) || FireSuit.Owns(FireSuitXp, itemId) || WaterSuit.Owns(WaterSuitXp, itemId)
+        || SnowSuit.Owns(SnowXp, itemId);
 
     /// <summary>What a purchase from anywhere but the shop is told.</summary>
     public const string BuyInTheShop = "Things are bought from the catalogue in the Cat Shop, off Town Square.";
@@ -321,11 +338,20 @@ public sealed class Player
         item.Id == ShopCatalog.AmuletId ? ShopCatalog.AmuletFromTheSensei : $"Earn the {item.Name} at {GameOf(item)} first.";
 
     // The dojo game a suit's piece is earned at.
-    private static string GameOf(ShopItem item) => WaterSuit.Pieces.Contains(item.Id) ? "Cascade Run" : "Fire Stones";
+    private static string GameOf(ShopItem item) => DojoOf(item).Game;
 
     // Where a suit's piece is earned: its game, in its dojo.
-    private static string EarnedAt(ShopItem item) =>
-        WaterSuit.Pieces.Contains(item.Id) ? "Cascade Run, in the water dojo" : "Fire Stones, in the fire dojo";
+    private static string EarnedAt(ShopItem item) => $"{DojoOf(item).Game}, in the {DojoOf(item).Dojo}";
+
+    private static (string Game, string Dojo) DojoOf(ShopItem item)
+    {
+        if (WaterSuit.Pieces.Contains(item.Id))
+        {
+            return ("Cascade Run", "water dojo");
+        }
+
+        return SnowSuit.Pieces.Contains(item.Id) ? ("Summit Siege", "snow dojo") : ("Fire Stones", "fire dojo");
+    }
 
     /// <summary>
     /// Takes off the hat, collar or what is on the feet, body or face, <paramref name="itemId"/>. A cat always wears a fur:
@@ -408,6 +434,23 @@ public sealed class Player
     }
 
     /// <summary>
+    /// Counts a game of Summit Siege that paid (<see cref="SummitSiege.Pays"/>), whose team cleared <paramref name="rounds"/>
+    /// rounds, for a cat still at the table: a win when <paramref name="won"/>, and the snow track's experience for the rounds
+    /// (<see cref="SnowSuit.ExperienceFor"/>), its level kept in step. The database adds the same in one statement
+    /// (PlayerService), so two games ending at once both count. The coins are paid apart (<see cref="EarnCoins"/>).
+    /// </summary>
+    public void PlayAtSummitSiege(int rounds, bool won)
+    {
+        if (won)
+        {
+            SnowWins++;
+        }
+
+        SnowXp = SnowSuit.AtLeastForWins(SnowSuit.Add(SnowXp, SnowSuit.ExperienceFor(rounds)), SnowWins);
+        SnowRank = SnowSuit.LevelOf(SnowXp);
+    }
+
+    /// <summary>
     /// An element dojo's Sensei (the fire dojo's or the water dojo's) gives the cat its amulet (<see cref="ShopCatalog.AmuletId"/>),
     /// the first time it comes to either: whether it was given now (false for a cat that has it).
     /// </summary>
@@ -444,6 +487,29 @@ public sealed class Player
         var earned = EarnGem(WaterSuit.Of(WaterSuitXp).Complete, HasWaterGem, "water", now);
         HasWaterGem = true;
         return earned;
+    }
+
+    /// <summary>
+    /// The cat reached the snow track's gem level (<see cref="SnowSuit.GemLevel"/>): the snow gem, set in its amulet (given too,
+    /// if it had none), once. Refused before the level. Whether the gem was earned now (false for a cat that had it). A new look
+    /// for its amulet, so <see cref="OutfitVersion"/> counts it.
+    /// </summary>
+    public bool EarnSnowGem(DateTimeOffset now)
+    {
+        if (SnowRank < SnowSuit.GemLevel)
+        {
+            throw new DomainException($"The snow gem comes at level {SnowSuit.GemLevel} of Summit Siege.");
+        }
+
+        ReceiveAmulet(now);
+        if (HasSnowGem)
+        {
+            return false;
+        }
+
+        HasSnowGem = true;
+        OutfitVersion++;
+        return true;
     }
 
     // An element's gem won from its Sensei, by a cat whose <suitComplete> (else refused): the amulet with it, if the cat had

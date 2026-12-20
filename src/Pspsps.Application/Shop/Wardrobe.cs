@@ -27,6 +27,7 @@ public sealed record Wardrobe(
                 .Union(ShopCatalog.All.Where(item => ShopCatalog.IsPlainFur(item.Id)).Select(item => item.Id))
                 .Union(FireSuit.Of(player.FireSuitXp).Earned)
                 .Union(WaterSuit.Of(player.WaterSuitXp).Earned)
+                .Union(SnowSuit.Of(player.SnowXp).Earned)
                 .ToDictionary(id => id, player.CountOf),
             player.FurColor,
             player.Hat,

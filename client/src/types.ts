@@ -772,11 +772,44 @@ export interface SnowView {
   last: SnowStepView[];
   won: boolean;
   version: number;
+  /** Once over, whether the game pays its cats: it lasted a minute, with a round cleared (missing from an older server). */
+  pays?: boolean;
 }
 
-/** The snow dojo's table: the game, and this player's wins at it. */
+/**
+ * A player's way along the snow track (Contracts.cs, SnowTrackView): the level reached of the top, the bar toward the next
+ * (percent, the experience into it and what it needs), the suit's pieces earned and every piece with its name and level, the
+ * next reward on the way ("snow-gem" for the gem) with its name and level (null and 0 when nothing is left to earn yet), the
+ * gem's level, and whether the top is reached.
+ */
+export interface SnowTrackView {
+  level: number;
+  topLevel: number;
+  percent: number;
+  into: number;
+  needed: number;
+  earned: string[];
+  pieces: string[];
+  names: string[];
+  pieceLevels: number[];
+  nextReward: string | null;
+  nextRewardName: string | null;
+  nextRewardLevel: number;
+  gemLevel: number;
+  top: boolean;
+}
+
+/** The snow dojo's table: the game, this player's wins at it, and their way along the snow track. */
 export interface SnowScreen {
   view: SnowView;
   wins: number;
   isNinja: boolean;
+  /** Missing from an older server. */
+  track?: SnowTrackView | null;
+  /** Whether the player has the snow gem (missing from an older server). */
+  hasSnowGem?: boolean;
+  /** Something to tell the player beside the table (the snow gem reached, but not saved yet), if anything. */
+  notice?: string | null;
+  /** The player's coins (a game pays them, often in another cat's call), missing from an older server. */
+  coins?: number | null;
 }
