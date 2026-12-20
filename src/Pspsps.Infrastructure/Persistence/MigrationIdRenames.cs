@@ -45,12 +45,13 @@ public static class MigrationIdRenames
 
             var oldIds = Renamed.Keys.ToArray();
             var newIds = oldIds.Select(id => Renamed[id]).ToArray();
+            // The snake case naming convention names the history's id column migration_id, as everywhere else.
             await db.Database.ExecuteSqlAsync($"""
                 UPDATE "__EFMigrationsHistory" AS h
-                SET "MigrationId" = r.new_id
+                SET migration_id = r.new_id
                 FROM unnest({oldIds}, {newIds}) AS r(old_id, new_id)
-                WHERE h."MigrationId" = r.old_id
-                  AND NOT EXISTS (SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = r.new_id)
+                WHERE h.migration_id = r.old_id
+                  AND NOT EXISTS (SELECT 1 FROM "__EFMigrationsHistory" WHERE migration_id = r.new_id)
                 """, ct);
         }, cancellationToken);
 }

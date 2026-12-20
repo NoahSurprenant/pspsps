@@ -25,7 +25,7 @@ public sealed class MigrationIdRenameTests
     }
 
     private static async Task<List<string>> HistoryAsync(PspspsDbContext db) =>
-        await db.Database.SqlQuery<string>($"""SELECT "MigrationId" AS "Value" FROM "__EFMigrationsHistory" ORDER BY 1""")
+        await db.Database.SqlQuery<string>($"""SELECT migration_id AS "Value" FROM "__EFMigrationsHistory" ORDER BY 1""")
             .ToListAsync();
 
     [Test]
@@ -59,7 +59,7 @@ public sealed class MigrationIdRenameTests
             """);
         foreach (var (oldId, newId) in MigrationIdRenames.Renamed)
         {
-            await db.Database.ExecuteSqlAsync($"""UPDATE "__EFMigrationsHistory" SET "MigrationId" = {oldId} WHERE "MigrationId" = {newId}""");
+            await db.Database.ExecuteSqlAsync($"""UPDATE "__EFMigrationsHistory" SET migration_id = {oldId} WHERE migration_id = {newId}""");
         }
         Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.EquivalentTo(MigrationIdRenames.Renamed.Values),
             "without the rename, EF would run these again");
