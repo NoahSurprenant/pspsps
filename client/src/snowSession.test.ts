@@ -3,7 +3,7 @@ import serverGame from "../../src/Pspsps.Domain/Dojo/SummitSiege.cs?raw";
 import {
   cardArea, cardTilesFrom, columns, movesOf, planWithin, roleStats, rows, showFor, type SnowCalls, SnowSession, targetsFrom, turnWords,
 } from "./snowSession";
-import type { SnowNinjaView, SnowScreen, SnowStepView, SnowView } from "./types";
+import type { SnowNinjaView, SnowScreen, SnowStepView, SnowTrackView, SnowView } from "./types";
 
 const ninja = (role: SnowNinjaView["role"], x: number, y: number, more: Partial<SnowNinjaView> = {}): SnowNinjaView => ({
   playerId: role, name: { fire: "Ann", water: "Bo", snow: "Cy" }[role], role, x, y, health: roleStats[role].health, maxHealth: roleStats[role].health,
@@ -226,6 +226,41 @@ describe("what the table says", () => {
     const lost = sitting(table({ state: "over", won: false })).session;
     await lost.sit("");
     expect(lost.status).toBe("Every ninja is stuck: the snowmen win this time.");
+    const later = sitting(table({ state: "over", won: false, round: 3 })).session;
+    await later.sit("");
+    expect(later.status).toBe("Every ninja is stuck: the snowmen win this time. Your team cleared 2 rounds.");
+  });
+
+  it("shows the snow track under the table, and says a level reached while there with a sound, never one had on sitting down", async () => {
+    const track = (level: number, earned: string[], percent: number): SnowTrackView => ({
+      level, topLevel: 24, percent, into: 0, needed: 600, earned, pieces: ["snow-sandals", "snow-coat", "snow-mask", "snow-helmet"],
+      names: ["Snow sandals", "Snow coat", "Snow mask", "Snow helmet"], pieceLevels: [2, 5, 8, 11], nextReward: "snow-coat",
+      nextRewardName: "Snow coat", nextRewardLevel: 5, gemLevel: 13, top: false,
+    });
+    let next: SnowScreen = { ...screen(table()), track: track(1, [], 90) };
+    const calls: SnowCalls = {
+      sit: vi.fn(async () => next), look: vi.fn(async () => next), plan: vi.fn(async () => next), leave: vi.fn(async () => undefined),
+    };
+    const session = new SnowSession(calls);
+    await session.sit("water");
+    const sat = session.earnedMoment;
+    next = { ...screen(table({ state: "over", won: true, turns: 9 })), track: track(2, ["snow-sandals"], 10) };
+    await session.news();
+
+    expect(sat).toBeUndefined();
+    expect(session.suit?.line).toBe("Snow track: level 2 of 24 · Snow coat at level 5 · 10%");
+    expect(session.earnedMoment).toBe("Level 2! You earned the Snow sandals! Put it on from your cat's card.");
+    expect(session.sounding()).toContain("coins");
+    session.tick(10);
+    expect(session.earnedMoment).toBeUndefined();
+  });
+
+  it("says a snow gem that couldn't be saved beside the table, and shows no track from an older server", async () => {
+    const { session } = sitting();
+    await session.sit("water");
+    expect(session.suit).toBeUndefined();
+    session.screen = { ...screen(table()), notice: "The gem couldn't be saved just now." };
+    expect(session.earnedMoment).toBe("The gem couldn't be saved just now.");
   });
 
   it("sounds the end of a game the player saw", async () => {

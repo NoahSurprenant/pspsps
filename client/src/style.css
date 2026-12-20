@@ -2321,7 +2321,10 @@ button.danger {
   background: rgba(42, 34, 48, 0.82);
 }
 
-/* A suit under its dojo's table (the fire suit, the water suit): the pieces earned and the bar of the one being earned. */
+/*
+ * A suit under its dojo's table (the fire suit, the water suit: the pieces earned and the bar of the one being earned; the
+ * snow track: the level, the next reward and the bar to the next level).
+ */
 .sheet .suit-line {
   display: flex;
   flex-wrap: wrap;
@@ -2362,6 +2365,15 @@ button.danger {
 
 .cascade .suit-fill {
   background: linear-gradient(90deg, #6ea8e2, #f1f8ff);
+}
+
+/* The snow track's bar, in ice and slate. */
+.snow .suit-bar {
+  background: #3f5168;
+}
+
+.snow .suit-fill {
+  background: linear-gradient(90deg, #a7cbe6, #f4f9fd);
 }
 
 /*
