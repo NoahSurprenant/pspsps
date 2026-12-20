@@ -996,8 +996,8 @@ function waterMask(part: Part, scene: Scene, name: string): void {
   const draped = (height: number, turn: number) => hoodClear + veilBulge(height, turn);
   // Its foot rounds under the chin, lowest in the middle.
   const chin = (turn: number) => 0.27 + 0.2 * Math.min(1, offFront(turn) / 0.8) ** 2;
-  part(clothOver(scene, `${name}-cloth-face`, (turn) => [chin(turn), veilFold(turn)], draped, 0.03, faceAt, span), hoodBlue, 0);
-  part(clothOver(scene, `${name}-cloth-drape`, (turn) => [veilFold(turn), veilEdges(turn)[1]], (h, t) => draped(h, t) + 0.012, 0.03, faceAt, span), hoodBlue, 1);
+  part(clothOver(scene, `${name}-cloth-chin`, (turn) => [chin(turn), veilFold(turn)], draped, 0.03, faceAt, span), hoodBlue, 0);
+  part(clothOver(scene, `${name}-cloth-face`, (turn) => [veilFold(turn), veilEdges(turn)[1]], (h, t) => draped(h, t) + 0.012, 0.03, faceAt, span), hoodBlue, 1);
   // The darker band across the brow, round to the back, small pale waves along it.
   const brow = hoodClear + 0.03 + 0.035;
   part(clothOver(scene, `${name}-brow`, () => [eyesTo + 0.01, eyesTo + 0.13], brow, 0.02, faceAt), deepBlue, 1);
