@@ -335,6 +335,7 @@ describe("Cat", () => {
   it.each([
     { hat: "fire-helmet", collar: "bell-collar", feet: "fire-sandals", body: "fire-robe", face: "fire-mask" },
     { hat: "water-helmet", collar: "amulet", feet: "water-sandals", body: "water-coat", face: "water-mask" },
+    { hat: "snow-helmet", collar: "amulet:fire,water,snow", feet: "snow-sandals", body: "snow-coat", face: "snow-mask" },
   ])("draws a whole suit as a handful of meshes, each thing worn on one material every cat shares ($body)", async (suit) => {
     const { cat } = await makeCat("cat-a", "Grey");
     const { cat: other } = await makeCat("cat-b", "Black");
@@ -408,7 +409,7 @@ describe("Cat", () => {
     expect(scene.materials.filter((material) => material.name.startsWith("cat-a-feet"))).toEqual([]);
   });
 
-  it.each(["fire-sandals", "water-sandals"])("hides the paws in %s, which enclose them, and shows them again when they come off", async (feet) => {
+  it.each(["fire-sandals", "water-sandals", "snow-sandals"])("hides the paws in %s, which enclose them, and shows them again when they come off", async (feet) => {
     const { cat } = await makeCat("cat-a", "Grey");
     const paws = () => scene.meshes.filter((mesh) => /^cat-a-leg-/.test(mesh.name));
     const shown = () => paws().map((mesh) => mesh.isVisible);
