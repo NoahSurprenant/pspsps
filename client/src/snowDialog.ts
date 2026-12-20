@@ -7,6 +7,8 @@ import { cartSounds } from "./cartRunSound";
 import { el } from "./dom";
 import { roleColours, type SummitTableView } from "./snowScene";
 import { columns, roleNames, roles, roleTraits, rows, type SnowCalls, snowRules, SnowSession, type Tile } from "./snowSession";
+import { suitParts } from "./suitPanel";
+import { showSuit } from "./suitProgress";
 import type { SnowNinjaView, SnowRole, SnowView } from "./types";
 
 export type SummitMaker = (canvas: HTMLCanvasElement) => Promise<SummitTableView>;
@@ -63,8 +65,12 @@ export function chipLabel(ninja: SnowNinjaView, mine: boolean): string {
   return `${name}, ${roleNames[ninja.role].toLowerCase()}: ${ninja.health} of ${ninja.maxHealth} health, ${cards}${state}`;
 }
 
-export function snowPanel(table: number, calls: SnowCalls, make: SummitMaker, store: Pick<Storage, "getItem" | "setItem"> = localStorage): SnowPanel {
-  const session = new SnowSession(calls);
+/** <coins>: told the player's coins as the table's answers show them changed, for the counter on screen. */
+export function snowPanel(
+  table: number, calls: SnowCalls, make: SummitMaker, coins: (total: number) => void = () => undefined,
+  store: Pick<Storage, "getItem" | "setItem"> = localStorage,
+): SnowPanel {
+  const session = new SnowSession(calls, coins);
   const sounds = cartSounds(store);
   const canvas = el("canvas", { className: "cart-run-canvas" });
   canvas.tabIndex = 0;
@@ -75,6 +81,8 @@ export function snowPanel(table: number, calls: SnowCalls, make: SummitMaker, st
   const status = el("p", { className: "paw-four-status" });
   status.setAttribute("aria-live", "polite");
   const wins = el("p", { className: "dojo-belt" });
+  // The snow track: the level, the next reward and the bar to the next level; and the moment a game reaches one.
+  const suit = suitParts();
   const pick = (role: SnowRole) => button(el("button", { className: `snow-role ${role}` },
     el("b", { text: `${roleMarks[role]} ${roleNames[role]}` }), el("span", { text: roleTraits[role] })), () => {
     sounds.wake();
@@ -111,7 +119,8 @@ export function snowPanel(table: number, calls: SnowCalls, make: SummitMaker, st
   label();
   const element = el("div", { className: "cart-run snow" },
     el("h2", { text: "Summit Siege", id: "dialog-title" }),
-    stage, el("div", { className: "cart-run-pad dojo-foot snow-foot" }, status, rolesRow, acts, el("div", { className: "fire-under" }, wins, rules)), mute,
+    stage, el("div", { className: "cart-run-pad dojo-foot snow-foot" }, suit.moment, status, rolesRow, acts, el("div", { className: "fire-under" }, wins, suit.line, rules)),
+    mute,
   );
 
   let cursor: Tile = { x: 0, y: 2 };
@@ -212,6 +221,7 @@ export function snowPanel(table: number, calls: SnowCalls, make: SummitMaker, st
     write(clock, session.planning || (session.playing && !session.showing) ? `${Math.ceil(session.secondsLeft)}s` : "");
     write(status, broken ? "The mountain couldn't be drawn. Close it and try again." : session.status);
     write(wins, session.wins);
+    showSuit(session, suit.shown);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame((now) => {

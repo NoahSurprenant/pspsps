@@ -37,4 +37,7 @@ public interface IShopService
 
     /// <summary>The player's cat beat the Sensei at Cascade Run: the water gem, once (<see cref="Domain.Players.Player.EarnWaterGem"/>), and whether it was earned now.</summary>
     Task<(Wardrobe Wardrobe, bool Earned)> EarnWaterGemAsync(Guid playerId, CancellationToken cancellationToken);
+
+    /// <summary>The player's cat reached the snow track's gem level at Summit Siege: the snow gem, once (<see cref="Domain.Players.Player.EarnSnowGem"/>), and whether it was earned now.</summary>
+    Task<(Wardrobe Wardrobe, bool Earned)> EarnSnowGemAsync(Guid playerId, CancellationToken cancellationToken);
 }

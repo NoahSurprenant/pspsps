@@ -275,12 +275,15 @@ public sealed class WaterSenseiTests
         });
     }
 
-    [TestCase(false, false, null)]
-    [TestCase(true, false, "fire")]
-    [TestCase(false, true, "water")]
-    [TestCase(true, true, "fire,water")]
-    public void TheGemsInAnAmulet_AreNamedFireFirst(bool fire, bool water, string? gems) =>
-        Assert.That(Player.GemsOf(fire, water), Is.EqualTo(gems));
+    [TestCase(false, false, false, null)]
+    [TestCase(true, false, false, "fire")]
+    [TestCase(false, true, false, "water")]
+    [TestCase(true, true, false, "fire,water")]
+    [TestCase(false, false, true, "snow")]
+    [TestCase(true, false, true, "fire,snow")]
+    [TestCase(true, true, true, "fire,water,snow")]
+    public void TheGemsInAnAmulet_AreNamedFireThenWaterThenSnow(bool fire, bool water, bool snow, string? gems) =>
+        Assert.That(Player.GemsOf(fire, water, snow), Is.EqualTo(gems));
 
     // The cat races the race out on its own clock (<choose> its step, if any, at a time; <wait> until its next), the Sensei
     // stepping on his; until it is over, or past the last row's fall.

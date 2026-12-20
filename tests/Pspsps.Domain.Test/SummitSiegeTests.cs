@@ -425,6 +425,84 @@ public sealed class SummitSiegeTests
     }
 
     [Test]
+    public void AGameWon_ClearedEveryRound_AndPaysEveryCatAtTheTable_OnlyAfterAMinute()
+    {
+        var quick = Arena((0, 0), (0, 2), (0, 4), new SummitSpawn(SnowmanKind.Slinger, 6, 2));
+        var slow = Arena((0, 0), (0, 2), (0, 4), new SummitSpawn(SnowmanKind.Slinger, 6, 2));
+        var going = (slow.RoundsCleared, slow.Pays);
+        PlayOut(quick, TimeSpan.FromSeconds(1));
+        PlayOut(slow, TimeSpan.FromSeconds(11));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(going, Is.EqualTo((0, false)), "nothing while it goes on");
+            Assert.That((quick.RoundsCleared, quick.Pays, quick.Paid.Count), Is.EqualTo((SummitSiege.Rounds, false, 0)), "won within a minute");
+            Assert.That((slow.RoundsCleared, slow.Pays), Is.EqualTo((SummitSiege.Rounds, true)));
+            Assert.That(slow.Paid, Is.EquivalentTo(new[] { Ann, Bo, Cy }));
+        });
+    }
+
+    [TestCase(11, true)]
+    [TestCase(0.25, false)]
+    public void AGameLost_KeepsTheRoundsCleared_AndPaysTheCatsStillAtTheTable_OnlyAfterAMinute(double each, bool pays)
+    {
+        // Round 1, one slinger; round 2, three lobbers the last ninja on the mountain can't beat alone.
+        var game = new SummitSiege(First, round => round == 1
+            ? [new SummitSpawn(SnowmanKind.Slinger, 6, 2)]
+            : [new SummitSpawn(SnowmanKind.Lobber, 7, 0), new SummitSpawn(SnowmanKind.Lobber, 7, 2), new SummitSpawn(SnowmanKind.Lobber, 7, 4)],
+            role => role switch { Element.Fire => (0, 0), Element.Water => (0, 2), _ => (0, 4) });
+        game.Join(Ann, "Ann", Element.Fire, Then);
+        game.Join(Bo, "Bo", Element.Water, Then);
+        game.Join(Cy, "Cy", Element.Snow, Then);
+        var now = Then;
+        for (var turn = 0; turn < 100 && game.Round < 2 && game.State == SummitState.Playing; turn++)
+        {
+            now += TimeSpan.FromSeconds(each);
+            var played = game.Turns;
+            foreach (var ninja in game.Ninjas.Where(n => !n.Left).ToList().TakeWhile(_ => game.Turns == played))
+            {
+                game.Plan(ninja.Id, Choose(game, ninja), ready: true, now);
+            }
+        }
+
+        var inRoundTwo = (game.Round, game.State);
+        game.Leave(Ann, now);
+        game.Leave(Bo, now);
+        for (var turn = 0; turn < 100 && game.State == SummitState.Playing; turn++)
+        {
+            now += TimeSpan.FromSeconds(each);
+            Turn(game, now);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(inRoundTwo, Is.EqualTo((2, SummitState.Playing)));
+            Assert.That((game.State, game.Won), Is.EqualTo((SummitState.Over, false)));
+            Assert.That(game.RoundsCleared, Is.EqualTo(1));
+            Assert.That(game.Pays, Is.EqualTo(pays), "a game over within a minute pays nothing");
+            Assert.That(game.Paid, Is.EqualTo(pays ? new[] { Cy } : Array.Empty<Guid>()), "the cats that left get nothing");
+        });
+    }
+
+    [Test]
+    public void AGameLostInTheFirstRound_ClearedNone_AndPaysNothing()
+    {
+        var game = Arena((0, 0), (0, 2), (4, 4), Brute(5, 4));
+        game.Leave(Ann, At(1));
+        game.Leave(Bo, At(1));
+        for (var turn = 0; turn < 50 && game.State == SummitState.Playing; turn++)
+        {
+            Turn(game, At(70 + turn));
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((game.State, game.Won, game.RoundsCleared), Is.EqualTo((SummitState.Over, false, 0)));
+            Assert.That((game.Pays, game.Paid.Count), Is.EqualTo((false, 0)));
+        });
+    }
+
+    [Test]
     public void ACatThatLeft_IsOffTheMountain_AndGetsNoWin()
     {
         var game = Arena((0, 0), (0, 2), (0, 4), new SummitSpawn(SnowmanKind.Slinger, 6, 2));

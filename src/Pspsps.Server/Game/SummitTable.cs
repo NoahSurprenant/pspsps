@@ -6,7 +6,7 @@ namespace Pspsps.Server.Game;
 
 /// <summary>
 /// What a table of Summit Siege (<see cref="SummitSiegeGrain"/>) keeps between calls: the game going or last played, on its
-/// clock, and whether its win was handed out to be counted. A new game comes from <c>newGame</c>. Each call plays the turn out
+/// clock, and whether its win and pay were handed out to be counted. A new game comes from <c>newGame</c>. Each call plays the turn out
 /// first if its time and grace are up.
 /// </summary>
 internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege> newGame)
@@ -25,6 +25,9 @@ internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege
 
     /// <summary>A win the game ended in, set aside to be handed out with the call that saw it end.</summary>
     private IReadOnlyList<Guid> _owed = [];
+
+    /// <summary>The cats a game that ended pays, and the rounds their team cleared, set aside as its win is.</summary>
+    private (IReadOnlyList<Guid> Cats, int Rounds) _pay = ([], 0);
 
     /// <summary>Which of its room's tables a grain key ("{room}#snow{n}") is.</summary>
     public static int NumberOf(string key) =>
@@ -110,17 +113,21 @@ internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege
         act(now);
         Settle();
         var won = _owed;
+        var pay = _pay;
         _owed = [];
-        return new SnowAnswer(SnowView.From(table, _game, playerId, now), won);
+        _pay = ([], 0);
+        return new SnowAnswer(SnowView.From(table, _game, playerId, now), won, pay.Cats, pay.Rounds);
     }
 
-    // A win is handed out to be counted once, whichever call saw the game end; a game won within a minute isn't (SummitSiege.Counts).
+    // A win and the pay are handed out to be counted once, whichever call saw the game end; a game that ended within a minute
+    // counts for nothing (SummitSiege.Counts, SummitSiege.Pays).
     private void Settle()
     {
         if (_game is { State: SummitState.Over } over && !_counted)
         {
             _counted = true;
             _owed = over.Counts ? over.Winners : [];
+            _pay = (over.Paid, over.Pays ? over.RoundsCleared : 0);
         }
     }
 }

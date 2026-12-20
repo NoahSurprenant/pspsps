@@ -153,7 +153,32 @@ public sealed class SummitTableTests
         {
             Assert.That((won.View.State, won.View.Won), Is.EqualTo(("over", true)));
             Assert.That(won.WonBy, Is.EquivalentTo(new[] { Ann, Bo, Cy }));
+            Assert.That(won.Paid, Is.EquivalentTo(new[] { Ann, Bo, Cy }), "paid to the team");
+            Assert.That(won.Rounds, Is.EqualTo(SummitSiege.Rounds), "every round cleared");
             Assert.That(after.WonBy, Is.Empty);
+            Assert.That((after.Paid?.Count, after.Rounds), Is.EqualTo((0, 0)), "handed out once");
+        });
+    }
+
+    [Test]
+    public void ACatThatLeftMidGame_IsLeftOutOfThePay_AndThePayIsHandedOutOnce()
+    {
+        var table = Full(EmptyRounds());
+        Stay(table, 0);
+        table.Leave(Ann);
+        table.Plan(Bo, 0, 2, "none", 0, 0, ready: true, 1);
+        table.Plan(Cy, 0, 4, "none", 0, 0, ready: true, 1);
+        // A minute on, the last turn's time is up: the first call plays it out, and the game is won.
+        _clock.Advance(SummitSiege.CountsAfter);
+        var won = table.Plan(Bo, 0, 2, "none", 0, 0, ready: true, 2);
+        var bo = table.Look(Bo);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((won.View.State, won.View.Won, won.View.Pays), Is.EqualTo(("over", true, true)));
+            Assert.That(won.Paid, Is.EquivalentTo(new[] { Bo, Cy }), "Ann left before the end");
+            Assert.That(won.Rounds, Is.EqualTo(SummitSiege.Rounds));
+            Assert.That((bo.Paid?.Count, bo.Rounds, bo.WonBy.Count), Is.EqualTo((0, 0, 0)), "handed out once, to the call that saw it end");
         });
     }
 
@@ -169,6 +194,7 @@ public sealed class SummitTableTests
         {
             Assert.That(won.View.Won, Is.True);
             Assert.That(won.WonBy, Is.Empty);
+            Assert.That((won.Paid?.Count, won.Rounds), Is.EqualTo((0, 0)), "nor any pay");
         });
     }
 

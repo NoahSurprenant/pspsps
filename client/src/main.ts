@@ -868,6 +868,12 @@ function playSnow(table: number, view: RoomScene): void {
     }, async (canvas) => {
       const [{ summitView }, { catModelFor }] = await Promise.all([import("./snowScene"), import("./scene")]);
       return summitView(canvas, outfitOf, catModelFor);
+    }, (coins) => {
+      // A game pays at the table: the counter shows the coins the server has.
+      if (me) {
+        me = { ...me, coins };
+        overlay.setCoins(coins);
+      }
     });
     overlay.showSnow(snow);
   }).catch((error: unknown) => overlay.toast(messageOf(error)));

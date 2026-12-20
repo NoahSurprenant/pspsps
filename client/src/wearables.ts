@@ -18,13 +18,13 @@ import type { Scene } from "@babylonjs/core/scene";
  * The hats there are (the shop's IDs, src/Pspsps.Domain/Shop/ShopCatalog.cs, the fire and water suits' helmets among them,
  * which are earned): each is drawn by its maker below.
  */
-export const hatIds = ["party-hat", "bow", "beanie", "top-hat", "crown", "fire-helmet", "water-helmet"] as const;
+export const hatIds = ["party-hat", "bow", "beanie", "top-hat", "crown", "fire-helmet", "water-helmet", "snow-helmet"] as const;
 /** The collars there are: the shop's, and the amulet the fire dojo's Sensei gives (drawn with its gems: amuletOf). */
 export const collarIds = ["red-collar", "blue-collar", "green-collar", "bell-collar", "amulet"] as const;
-/** What there is for the feet (one drawn on each paw), the body and the face: the fire and water suits' pieces. */
-export const feetIds = ["fire-sandals", "water-sandals"] as const;
-export const bodyIds = ["fire-robe", "water-coat"] as const;
-export const faceIds = ["fire-mask", "water-mask"] as const;
+/** What there is for the feet (one drawn on each paw), the body and the face: the fire, water and snow suits' pieces. */
+export const feetIds = ["fire-sandals", "water-sandals", "snow-sandals"] as const;
+export const bodyIds = ["fire-robe", "water-coat", "snow-coat"] as const;
+export const faceIds = ["fire-mask", "water-mask", "snow-mask"] as const;
 
 const ink = "#2a2230";
 const gold = "#f2c230";
@@ -126,6 +126,8 @@ const hats: Record<(typeof hatIds)[number], Maker> = {
   // The water suit's: a mid blue cap and crown under a big curling wave crest, a silvery frame round the face (a bar
   // across the brow, smooth bars of water down both sides past the cheeks), and light blue ties trailing from its back.
   "water-helmet": waterHelmet,
+  // The snow suit's: a dark slate cap, a frame of ice crystals round the face, pale ties trailing from its back.
+  "snow-helmet": snowHelmet,
 };
 
 // The cat's body, as scripts/cat-model.mjs rounds it off: a soft block 1.25 across, deep and high, standing on y = 0 of
@@ -271,15 +273,15 @@ function onBody(height: number, turn: number, out: number, shift = Vector3.Zero(
  * upper) and <thick> thick, from <edges>(turn)[0] up to [1] all round (heights in the body's own space), following its
  * shape: below <floor> it hangs straight instead of rounding in. Closed (its outline is drawn from its outer faces); its
  * points less <shift>, for an anchor elsewhere on the body than the middle of its bottom. Only between the turns <span>
- * when given (a panel), else all round.
+ * when given (a panel), else all round; in <count> steps round when given (a jagged edge needs more).
  */
 function shellRound(
   scene: Scene, name: string, edges: (turn: number) => readonly [number, number],
   clear: number | ((up: number, turn: number) => number), thick: number, shift = Vector3.Zero(), floor = 0,
-  span?: readonly [number, number],
+  span?: readonly [number, number], count?: number,
 ): Mesh {
   const clearAt = typeof clear === "number" ? () => clear : clear;
-  const turns = span ? 16 : 48;
+  const turns = count ?? (span ? 16 : 48);
   const steps = 8;
   const [from, to] = span ?? [0, Math.PI * 2];
   const ring = (k: number, out: number): Vector3[] => Array.from({ length: span ? turns + 1 : turns }, (_, i) => {
@@ -401,15 +403,16 @@ function offBody(height: number, turn: number, out: number, shift = Vector3.Zero
 /**
  * A cloth over the body (the head, a hood) between <edges>(turn), <clear> off the surface along its normal (or as far as
  * <clear>(height, turn) says) and <thick>
- * thick, so it closes over the rounded top; only between the turns <span> when given (a panel), else all round. Its
- * points less <shift>.
+ * thick, so it closes over the rounded top; only between the turns <span> when given (a panel), else all round, in
+ * <count> steps round when given. Its points less <shift>.
  */
 function clothOver(
   scene: Scene, name: string, edges: (turn: number) => readonly [number, number],
   clear: number | ((height: number, turn: number) => number), thick: number, shift = Vector3.Zero(), span?: readonly [number, number],
+  count?: number,
 ): Mesh {
   const clearAt = typeof clear === "number" ? () => clear : clear;
-  const turns = span ? 24 : 56;
+  const turns = count ?? (span ? 24 : 56);
   const rows = 14;
   const [from, to] = span ?? [0, Math.PI * 2];
   const ring = (k: number, out: number): Vector3[] => Array.from({ length: span ? turns + 1 : turns }, (_, i) => {
@@ -517,6 +520,8 @@ const feet: Record<(typeof feetIds)[number], Maker> = {
   // The water suit's: a chunky, rounded navy slipper over the whole paw on a light blue sole, a pale wave rolling over
   // its toe and top, and a round medallion on each side.
   "water-sandals": waterSandals,
+  // The snow suit's: chunky pale ice-blue slippers, ice crystals standing up round their tops, a pale sole.
+  "snow-sandals": snowSandals,
 };
 
 /** The coat's flames: yellow tongues round an orange body, light at the heart, as big as half the coat. */
@@ -566,6 +571,9 @@ const bodies: Record<(typeof bodyIds)[number], Maker> = {
   // The water suit's coat: royal blue all the way round, a pale blue wave breaking round its lower half with white foam
   // and curls, a light blue hem and wrap crossing to a round wave clasp at one side, light blue sleeves.
   "water-coat": waterCoat,
+  // The snow suit's coat: frost white, a range of icy peaks round its lower half, slate shoulders, a pale wrap crossing
+  // to a round snowflake clasp.
+  "snow-coat": snowCoat,
 };
 
 /** What goes with a robe on the front legs: sleeves (on each, at the top of the leg, which they move with). */
@@ -577,6 +585,7 @@ const sleeves: Partial<Record<(typeof bodyIds)[number], Maker>> = {
     part(CreateBox(`${name}-cuff`, { width: 0.44, height: 0.035, depth: 0.44 }, scene), cream, 1).position.set(0, -0.13, 0);
   },
   "water-coat": waterSleeve,
+  "snow-coat": snowSleeve,
 };
 
 /** Whether the thing for the body <id> has sleeves, drawn on the front legs. */
@@ -645,6 +654,9 @@ const faces: Record<(typeof faceIds)[number], Maker> = {
   // The water suit's: a light blue cloth hood over the head and the lower face, the eyes showing, a darker band of small
   // waves across the brow and dark blue ties trailing from a knot at the back.
   "water-mask": waterMask,
+  // The snow suit's: a frost white hood over the head and the lower face, the eyes showing, a dark grey band across the
+  // brow and dark grey ties trailing from a knot at the back.
+  "snow-mask": snowMask,
 };
 
 // Where a hat is made from (the head-top anchor, less a hat's step back), in the body's own space.
@@ -1035,8 +1047,8 @@ function barAt(t: number): readonly [number, number] {
  */
 function waveBar(
   scene: Scene, name: string, side: number, clear: number, thick: number, shape: (t: number) => readonly [number, number] = barAt,
+  steps = 26,
 ): Mesh {
-  const steps = 26;
   const edge = (outer: boolean, out: number) => Array.from({ length: steps + 1 }, (_, k) => {
     const t = k / steps;
     const height = barLow + (barHigh - barLow) * t;
@@ -1093,6 +1105,180 @@ function waterHelmet(part: Part, scene: Scene, name: string): void {
   part(CreateBox(`${name}-tie-knot`, { width: 0.16, height: 0.13, depth: 0.1 }, scene), lightBlue, 2).position.copyFrom(knot);
   for (const [k, fall] of [[0, 0.05], [1, 0.28]] as const) {
     part(trailingTie(scene, `${name}-tie-${k}`, knot.add(new Vector3(0.04, 0, -0.02)), new Vector3(0.45 + k * 0.08, 0, -0.18), fall, 0.11), lightBlue, 6);
+  }
+}
+
+// The snow suit's colours: the coat's frost white, the pale ice blue of the slippers and the frame, the white of the ice
+// crystals, the slate blue of the shoulders, sleeves and the peaks' shade, the helmet's dark slate cap, and the hood's
+// dark grey band and ties.
+const frost = "#e6eff6";
+const iceBlue = "#a7cbe6";
+const iceWhite = "#f4f9fd";
+const icePale = "#d5e7f4";
+const iceRange = "#a9c0d4";
+const slate = "#6d8399";
+const shoulderSlate = "#8299b0";
+const deepSlate = "#3f5168";
+const capSlate = "#4a5e78";
+const bandGrey = "#4b5058";
+const hoodFrost = "#dde8f1";
+
+/**
+ * An ice crystal: a flat pointed shard standing up from its foot at the origin, <tall> high and <wide> across at its
+ * shoulders, its faces looking along +z, and a paler facet down its middle (unoutlined: it reads as the crystal's
+ * colours). The outer shard is outlined; its <layer> as a part's.
+ */
+function crystalOf(part: Part, scene: Scene, name: string, tall: number, wide: number, layer?: number, tone = icePale): Mesh {
+  const shape = (h: number, w: number) => [[0, h], [w / 2, h * 0.32], [w * 0.28, 0], [-w * 0.28, 0], [-w / 2, h * 0.32]] as const;
+  const shard = part(slabOf(scene, name, shape(tall, wide), [0, tall * 0.3], 0.03), tone, layer);
+  const facet = part(slabOf(scene, `${name}-in`, shape(tall * 0.7, wide * 0.38), [0, tall * 0.2], 0.01), iceWhite);
+  facet.renderOutline = false;
+  facet.parent = shard;
+  facet.position.set(0, tall * 0.08, 0.022);
+  return shard;
+}
+
+/** The snow suit's slippers (see feet). */
+function snowSandals(part: Part, scene: Scene, name: string): void {
+  // As round as the water slippers (never a box, sitting or waving), pale ice blue, on a flat round foot.
+  part(softBlock(scene, `${name}-slipper`, new Vector3(0.2, 0.16, 0.265), new Vector3(0, 0.21, 0.015), 2.6), iceBlue, 0);
+  // Its flat sole, the slipper's own pale blue, outlined: a raised or seated paw shows a pale sole with a thin dark edge,
+  // never a dark disc nor a pale tube.
+  part(roundPuck(scene, `${name}-base`, 0.19, 0.25, -0.004, 0.06, 0.012), iceBlue, 0);
+  // A small slate tread under its middle.
+  part(softBlock(scene, `${name}-sole`, new Vector3(0.07, 0.004, 0.09), new Vector3(0, -0.006, 0.012), 2.4), slate, 0).renderOutline = false;
+  // Its top, seen when the cat sits or waves: the dark opening round the ankle, ringed by white crystals lying back
+  // from the toe and out to the sides.
+  part(softBlock(scene, `${name}-opening`, new Vector3(0.12, 0.03, 0.15), new Vector3(0, 0.355, -0.03), 2.4), deepSlate, 1);
+  for (const [k, across, forward, tall, fan] of [[0, 0, 0.13, 0.17, 0], [1, -0.1, 0.1, 0.13, 0.7], [2, 0.1, 0.1, 0.13, -0.7], [3, -0.13, -0.08, 0.1, 1.5], [4, 0.13, -0.08, 0.1, -1.5]] as const) {
+    const shard = crystalOf(part, scene, `${name}-top-${k}`, tall, 0.1, 2, iceWhite);
+    shard.position.set(across, 0.35, forward);
+    shard.rotation.set(Math.PI / 2 - 0.35, fan, 0);
+  }
+  // Ice crystals standing up out of the toe, low, where it shows under the body: a tall one in the middle, a shorter one
+  // leaning out either side.
+  for (const [k, across, tall, lean] of [[0, 0, 0.14, 0], [1, -0.1, 0.1, 0.45], [2, 0.1, 0.1, -0.45]] as const) {
+    const shard = crystalOf(part, scene, `${name}-crystal-${k}`, tall, 0.1, k === 0 ? 3 : 2, iceWhite);
+    shard.position.set(across, 0.05, 0.3 + (k === 0 ? 0.012 : 0));
+    shard.rotation.set(0.3, 0, lean);
+  }
+}
+
+// The coat's range of peaks round its lower half: this many peaks round, each a sharp point, their heights varied.
+const peakCount = 13;
+const peakHeights = [1, 0.55, 0.85, 0.4, 0.95, 0.6, 0.8, 0.45, 1, 0.65, 0.5, 0.9, 0.7];
+
+/** The top of the coat's peaks at a turn (body space): sharp points over a jagged range, always under the collar. */
+function peakTop(turn: number): number {
+  const along = ((((turn / (Math.PI * 2)) * peakCount) % peakCount) + peakCount) % peakCount;
+  const k = Math.floor(along);
+  const t = along - k;
+  const tip = 1 - Math.abs(2 * t - 1);
+  const top = robeFrom + 0.08 + 0.17 * (peakHeights[k] ?? 1) * tip;
+  return Math.min(robeEdges(turn)[1] - 0.07, top);
+}
+
+/** The snow suit's coat (see bodies). */
+function snowCoat(part: Part, scene: Scene, name: string): void {
+  part(shellRound(scene, `${name}-robe`, robeEdges, robeClear, robeThick, Vector3.Zero(), robeHip), frost, 0);
+  const over = robeClear + robeThick + 0.035;
+  const steps = peakCount * 12;
+  // The range: blue-grey ice up to the peaks, its outline inking every ridge.
+  part(shellRound(scene, `${name}-peaks`, (turn) => [robeFrom, peakTop(turn)], over, 0.025, Vector3.Zero(), robeHip, undefined, steps), iceRange, 1);
+  // Slate shoulders on both sides, down from the top of the coat.
+  for (const side of [0, Math.PI]) {
+    part(coatPanel(scene, `${name}-shoulder-${side === 0 ? 1 : -1}`, [side - 0.8, side + 0.8], (turn) => [0.32, robeEdges(turn)[1]], over), shoulderSlate, 1);
+  }
+  // The pale wrap round the collar, and its front from under the chin across to the clasp at the side, then down.
+  part(shellRound(scene, `${name}-collar`, (turn) => [robeEdges(turn)[1] - 0.06, robeEdges(turn)[1] + 0.01], over + 0.035, 0.02, Vector3.Zero(), robeHip), icePale, 4);
+  const claspTurn = front - 0.6;
+  const claspAt = 0.27;
+  const top = robeEdges(front + 0.3)[1] - 0.07;
+  part(stripOver(scene, `${name}-sash`, line([top, front + 0.3], [claspAt, claspTurn]), 0.09, over + 0.12, 0.025, Vector3.Zero(), robeHip), icePale, 5);
+  part(coatPanel(scene, `${name}-sash-down`, [claspTurn - 0.07, claspTurn + 0.07], () => [robeFrom, claspAt], over + 0.11), icePale, 5);
+  // The clasp: a round silvery disc, a slate snowflake on it.
+  const clasp = part(CreateCylinder(`${name}-clasp`, { height: 0.03, diameter: 0.2, tessellation: 18 }, scene), iceWhite, 7);
+  clasp.rotation.set(Math.PI / 2, Math.PI / 2 - claspTurn, 0);
+  clasp.position.copyFrom(onBody(Math.max(claspAt, robeHip), claspTurn, over + 0.16));
+  clasp.position.y = claspAt;
+  for (let k = 0; k < 3; k++) {
+    const arm = part(CreateBox(`${name}-clasp-flake-${k}`, { width: 0.14, height: 0.018, depth: 0.01 }, scene), deepSlate, 8);
+    arm.renderOutline = false;
+    arm.rotation.set(0, Math.PI / 2 - claspTurn, (k * Math.PI) / 3 + Math.PI / 2);
+    arm.position.copyFrom(onBody(Math.max(claspAt, robeHip), claspTurn, over + 0.185));
+    arm.position.y = claspAt;
+  }
+}
+
+/** The snow suit's sleeves (see sleeves): slate sleeves, a pale cuff. */
+function snowSleeve(part: Part, scene: Scene, name: string): void {
+  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), slate, 0).position.set(0, -0.075, 0);
+  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.04, depth: 0.47 }, scene), icePale, 1).position.set(0, -0.15, 0);
+}
+
+/** The snow suit's mask (see faces). */
+function snowMask(part: Part, scene: Scene, name: string): void {
+  part(clothOver(scene, `${name}-cloth`, hoodEdges, hoodClear, 0.03, faceAt), hoodFrost, 0);
+  const span: readonly [number, number] = [front - 0.95, front + 0.95];
+  const draped = (height: number, turn: number) => hoodClear + veilBulge(height, turn);
+  const chin = (turn: number) => 0.27 + 0.2 * Math.min(1, offFront(turn) / 0.8) ** 2;
+  part(clothOver(scene, `${name}-cloth-chin`, (turn) => [chin(turn), veilFold(turn)], draped, 0.03, faceAt, span), hoodFrost, 0);
+  part(clothOver(scene, `${name}-cloth-face`, (turn) => [veilFold(turn), veilEdges(turn)[1]], (h, t) => draped(h, t) + 0.012, 0.03, faceAt, span), hoodFrost, 1);
+  // The dark grey band across the brow, round to the back.
+  const brow = hoodClear + 0.03 + 0.035;
+  part(clothOver(scene, `${name}-brow`, () => [eyesTo + 0.03, eyesTo + 0.13], brow, 0.02, faceAt), bandGrey, 1);
+  const back = offBody(1.04, -front, hoodClear + 0.07, faceAt);
+  part(CreateBox(`${name}-knot`, { width: 0.16, height: 0.13, depth: 0.1 }, scene), bandGrey, 2).position.copyFrom(back);
+  for (const [k, fall] of [[0, 0.2], [1, 0.4]] as const) {
+    part(trailingTie(scene, `${name}-tie-${k}`, back, new Vector3(0.42 + k * 0.1, 0, -0.2), fall, 0.1), bandGrey, 3);
+  }
+}
+
+/**
+ * Where a side bar of the snow helmet's frame is <t> of the way up it: as barAt, its outer edge in sharp teeth of ice, and
+ * narrower, so it stays on the front of the face (seen from the side or behind, nothing of it sticks out past the head).
+ */
+function iceBarAt(t: number): readonly [number, number] {
+  const tooth = (t * 3) % 1;
+  const wide = 0.04 + 0.1 * t ** 0.7 + 0.07 * (1 - Math.abs(2 * tooth - 1)) * Math.min(1, t * 2.5);
+  return [0.6 + 0.1 * (1 - t), wide];
+}
+
+/** The snow suit's helmet (see hats). */
+function snowHelmet(part: Part, scene: Scene, name: string): void {
+  const back = -0.1;
+  const cap = part(CreateSphere(`${name}-cap`, { diameter: 0.6, segments: 6, slice: 0.5 }, scene), capSlate, 0);
+  cap.scaling.y = 0.75;
+  cap.position.set(0, 0.06, back);
+  part(CreateCylinder(`${name}-band`, { height: 0.1, diameter: 0.62, tessellation: 12 }, scene), deepSlate, 1).position.set(0, 0.05, back);
+  part(clothOver(scene, `${name}-hood-crown`, () => [eyesTo + 0.2, 1.25], frameClear - 0.01, 0.02, hatAt), capSlate, 0);
+  part(clothOver(scene, `${name}-hood-crown-foot`, () => [eyesTo + 0.14, eyesTo + 0.2], frameClear - 0.01, 0.02, hatAt), deepSlate, 0);
+  // The frame of ice round the face: a bar across the brow whose top edge rises in sharp crystal points (out
+  // past the cap's cloth), and a bar down each side past the cheeks, its outer edge in teeth of ice, ending in a point; three tall
+  // crystals stand out of the brow.
+  const inner = frameSides - 0.2;
+  const browSpan: readonly [number, number] = [front - inner - 0.06, front + inner + 0.06];
+  const browTeeth = 9;
+  const browTop = (turn: number) => {
+    const t = ((turn - browSpan[0]) / (browSpan[1] - browSpan[0])) * browTeeth;
+    const tooth = 1 - Math.abs(2 * (t % 1) - 1);
+    return barHigh + 0.11 * tooth * (0.6 + 0.4 * Math.cos(((t - browTeeth / 2) / browTeeth) * Math.PI));
+  };
+  part(clothOver(scene, `${name}-frame`, (turn) => [eyesTo + 0.05, browTop(turn)], frameClear + 0.045, 0.03, hatAt, browSpan, browTeeth * 6), icePale, 1);
+  const out = frameClear + 0.045 + 0.03 + 0.03;
+  for (const side of [-1, 1]) {
+    part(waveBar(scene, `${name}-frame-side-${side}`, side, frameClear, 0.03, iceBarAt, 36), icePale, 1);
+  }
+  for (const [i, d, tall] of [[0, -1, 0.24], [1, 0, 0.34], [2, 1, 0.24]] as const) {
+    standAgainst(crystalOf(part, scene, `${name}-frame-crystal-${i}`, tall, 0.17, 3 + (i % 2)), {
+      height: eyesTo + 0.12, turn: front + d * 0.22, out: out + (i % 2) * 0.01, tall, shift: hatAt, lean: -d * 0.25,
+    });
+  }
+  // A knot on the back of the cap's cloth, and two short pale ties falling from it over the cloth, never onto the fur.
+  const knot = offBody(1.16, -front, frameClear + 0.03, hatAt);
+  part(CreateBox(`${name}-tie-knot`, { width: 0.16, height: 0.13, depth: 0.1 }, scene), icePale, 2).position.copyFrom(knot);
+  for (const [k, fall] of [[0, 0.02], [1, 0.1]] as const) {
+    part(trailingTie(scene, `${name}-tie-${k}`, knot.add(new Vector3(0.04, 0, -0.02)), new Vector3(0.3 + k * 0.06, 0, -0.14), fall, 0.09), icePale, 6);
   }
 }
 
