@@ -382,7 +382,7 @@ public sealed class Player
             WaterWins++;
         }
 
-        WaterSuitPoints = WaterSuit.Add(WaterSuitPoints, WaterSuit.PointsFor(place));
+        WaterSuitPoints = WaterSuit.AtLeastForWins(WaterSuit.Add(WaterSuitPoints, WaterSuit.PointsFor(place)), WaterWins);
     }
 
     /// <summary>

@@ -42,6 +42,13 @@ public static class WaterSuit
     /// <summary>The points after <paramref name="more"/> are added to <paramref name="points"/>: never past <see cref="Full"/>.</summary>
     public static int Add(int points, int more) => SuitBars.Add(Pieces, points, more);
 
+    /// <summary>
+    /// <paramref name="points"/>, but never less than <paramref name="wins"/> first places are worth (up to <see cref="Full"/>):
+    /// every win adds a first place's points, so a win counted without them (by a server from before the suit, still running
+    /// while a new one starts) is made up the next time the player's points change.
+    /// </summary>
+    public static int AtLeastForWins(int points, int wins) => Math.Max(points, Math.Min(Full, Math.Max(0, wins) * FirstPlace));
+
     /// <summary>Whether <paramref name="points"/> have earned the piece <paramref name="itemId"/>.</summary>
     public static bool Owns(int points, string? itemId) => itemId is not null && Of(points).Earned.Contains(itemId);
 

@@ -199,7 +199,8 @@ internal sealed class PlayerService(
         ?? throw new DomainException("Your cat wasn't found. Sign in again.");
 
     // One statement, as a duel's win is: two races ending at once both count. As Player.PlaceAtCascadeRun counts it: a win
-    // for the winner, and the place's points toward the water suit, never past a whole suit.
+    // for the winner, and the place's points toward the water suit, never past a whole suit, and never less than the wins
+    // are worth (WaterSuit.AtLeastForWins: a win a server from before the suit counted without points is made up here).
     public async Task<WaterRecord> PlaceInWaterAsync(Guid playerId, int place, CancellationToken cancellationToken)
     {
         var won = place == 1 ? 1 : 0;
@@ -209,7 +210,12 @@ internal sealed class PlayerService(
             .Where(p => p.Id == playerId)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(p => p.WaterWins, p => p.WaterWins + won)
-                    .SetProperty(p => p.WaterSuitPoints, p => p.WaterSuitPoints + points > full ? full : p.WaterSuitPoints + points),
+                    .SetProperty(
+                        p => p.WaterSuitPoints,
+                        p => (p.WaterSuitPoints + points > full ? full : p.WaterSuitPoints + points)
+                            > ((p.WaterWins + won) * WaterSuit.FirstPlace > full ? full : (p.WaterWins + won) * WaterSuit.FirstPlace)
+                            ? (p.WaterSuitPoints + points > full ? full : p.WaterSuitPoints + points)
+                            : ((p.WaterWins + won) * WaterSuit.FirstPlace > full ? full : (p.WaterWins + won) * WaterSuit.FirstPlace)),
                 cancellationToken);
         return await WaterRecordAsync(playerId, cancellationToken);
     }

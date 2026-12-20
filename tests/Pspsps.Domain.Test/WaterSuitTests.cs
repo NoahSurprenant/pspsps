@@ -133,6 +133,34 @@ public sealed class WaterSuitTests
         });
     }
 
+    [Test]
+    public void ACatWithThreePieces_CanWearTheMask_ButNotYetTheHelmet()
+    {
+        var player = Player.CreateGuest("Brook", FurColor.Grey, Now);
+        for (var race = 0; race < 60; race++)
+        {
+            player.PlaceAtCascadeRun(1);
+        }
+
+        player.Wear("water-mask");
+        var helmet = Assert.Throws<DomainException>(() => player.Wear("water-helmet"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(player.WaterSuitPoints, Is.EqualTo(300));
+            Assert.That(player.Face, Is.EqualTo("water-mask"));
+            Assert.That(helmet?.Message, Is.EqualTo("Earn the Water helmet at Cascade Run first."));
+            Assert.That(player.Hat, Is.Null);
+        });
+    }
+
+    [TestCase(0, 0, 0)]
+    [TestCase(12, 3, 15)]
+    [TestCase(40, 3, 40)]
+    [TestCase(0, 500, 400)]
+    public void Points_AreNeverLessThanTheWinsAreWorth_UpToTheWholeSuit(int points, int wins, int atLeast) =>
+        Assert.That(WaterSuit.AtLeastForWins(points, wins), Is.EqualTo(atLeast));
+
     private static (string Earned, string? Working, int Percent, bool Complete) Progress(int points)
     {
         var progress = WaterSuit.Of(points);

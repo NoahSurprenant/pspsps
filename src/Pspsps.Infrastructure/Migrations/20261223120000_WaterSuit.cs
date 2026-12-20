@@ -24,8 +24,10 @@ namespace Pspsps.Infrastructure.Migrations
                 nullable: false,
                 defaultValue: 0);
 
-            // A win was a first place: 5 points of a piece each (Domain.Dojo.WaterSuit.FirstPlace), up to the whole suit (400).
-            migrationBuilder.Sql("UPDATE players SET water_suit_points = LEAST(water_wins * 5, 400) WHERE water_wins > 0;");
+            // A win was a first place: 5 points of a piece each (Domain.Dojo.WaterSuit.FirstPlace), up to the whole suit (400),
+            // never lowering points already there. A win a pod from before this counts while the new ones start (they migrate
+            // on starting, the old still serving) is made up the next time that cat places (WaterSuit.AtLeastForWins).
+            migrationBuilder.Sql("UPDATE players SET water_suit_points = GREATEST(water_suit_points, LEAST(water_wins * 5, 400)) WHERE water_wins > 0;");
         }
 
         /// <inheritdoc />

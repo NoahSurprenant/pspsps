@@ -441,6 +441,26 @@ public sealed class PlayerServiceTests
     }
 
     [Test]
+    public async Task PlaceInWater_MakesUpWinsAnOlderServerCountedWithoutPoints()
+    {
+        // Three wins counted as a server from before the suit counts them (a rolling update): no points with them.
+        var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
+        await using (var db = RacingContext(_ => Task.CompletedTask))
+        {
+            await db.Players.Where(p => p.Id == guest.Id).ExecuteUpdateAsync(s => s.SetProperty(p => p.WaterWins, 3));
+        }
+
+        var second = await Game.Get<IPlayerService>().PlaceInWaterAsync(guest.Id, 2, CancellationToken.None);
+        var won = await Game.Get<IPlayerService>().PlaceInWaterAsync(guest.Id, 1, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(second, Is.EqualTo(new WaterRecord(3, IsNinja: false, SuitPoints: 15)), "the three wins' points, which beat second place's 2");
+            Assert.That(won, Is.EqualTo(new WaterRecord(4, IsNinja: false, SuitPoints: 20)));
+        });
+    }
+
+    [Test]
     public async Task TheWaterSuitsPoints_StopAtTheWholeSuit_AndItsPiecesAreTheCatsToWear()
     {
         var players = Game.Get<IPlayerService>();
