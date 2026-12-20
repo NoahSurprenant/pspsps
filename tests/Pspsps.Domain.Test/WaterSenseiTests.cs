@@ -105,6 +105,7 @@ public sealed class WaterSenseiTests
         {
             Assert.That(CascadeSenseiBrain.Choose(game, Him(game), Then), Is.EqualTo(new CascadeChoice(0, 5)));
             Assert.That(CascadeSenseiBrain.Choose(walled, Him(walled), Then), Is.Null, "nothing to do: he waits");
+            Assert.That(CascadeSenseiBrain.Choose(game, Him(game), Then, aside: false), Is.Null, "rigged, he never steps aside: his way ahead is cleared");
         });
     }
 

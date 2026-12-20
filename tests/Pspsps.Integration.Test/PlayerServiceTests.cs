@@ -422,8 +422,10 @@ public sealed class PlayerServiceTests
             await players.WinFireAsync(guest.Id, CancellationToken.None);
         }
 
-        await shop.EarnFireGemAsync(guest.Id, CancellationToken.None);
-        await shop.WearAsync(guest.Id, ShopCatalog.AmuletId, CancellationToken.None);
+        // A shop of its own, as each call of the game's has: the first one's cat is as it was before the fire wins.
+        var later = Game.Get<IShopService>();
+        await later.EarnFireGemAsync(guest.Id, CancellationToken.None);
+        await later.WearAsync(guest.Id, ShopCatalog.AmuletId, CancellationToken.None);
         var profile = await players.FindAsync(guest.Id, CancellationToken.None);
         var record = await players.WaterRecordAsync(guest.Id, CancellationToken.None);
 

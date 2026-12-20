@@ -386,11 +386,12 @@ public sealed class CascadeRun
         EndIfOneLeft(at);
     }
 
-    // The computer's step at <at>: a move or a throw as CascadeSenseiBrain chooses, or nothing. Rigged, when it has no card
-    // that clears a stone ahead, the soonest gone of its stream becomes one that does.
+    // The computer's step at <at>: a move or a throw as CascadeSenseiBrain chooses, or nothing. Rigged, only ever ahead:
+    // when it has no card that clears a stone ahead, the soonest gone of its stream becomes one that does.
     private void Step(CascadeCat me, DateTimeOffset at)
     {
-        var choice = CascadeSenseiBrain.Choose(this, me, at);
+        // Rigged, he never steps aside: the way ahead is cleared for him.
+        var choice = CascadeSenseiBrain.Choose(this, me, at, aside: !Rigged);
         if (choice is null && Rigged && CascadeSenseiBrain.Blocking(this, me) is { } stone)
         {
             choice = Dealt(me, stone, at);

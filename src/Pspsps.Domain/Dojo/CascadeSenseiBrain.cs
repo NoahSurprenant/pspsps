@@ -9,7 +9,8 @@ public sealed record CascadeChoice(int Row, int Column, int? CardId = null);
 /// clear stone ahead of him if there is one (straight ahead, else the one nearer the middle of the river, else the other);
 /// else a card that clears a stone ahead, in that order, the one soonest gone that does; else a power card, when a stone
 /// ahead is blocked; else a step sideways, onto a clear stone with a way on from it; else he waits. He never throws a card
-/// that would only grow a stone, nor steps back. Rigged (<see cref="CascadeRun.Rigged"/>), he always has the card he needs.
+/// that would only grow a stone, nor steps back. Rigged (<see cref="CascadeRun.Rigged"/>), he always has the card he needs,
+/// and only ever steps ahead.
 /// </summary>
 public static class CascadeSenseiBrain
 {
@@ -57,8 +58,11 @@ public static class CascadeSenseiBrain
         return null;
     }
 
-    /// <summary>His next step at <paramref name="now"/>, by his rules (see the class); none when he waits.</summary>
-    public static CascadeChoice? Choose(CascadeRun game, CascadeCat me, DateTimeOffset now)
+    /// <summary>
+    /// His next step at <paramref name="now"/>, by his rules (see the class); none when he waits. Without
+    /// <paramref name="aside"/>, never a step sideways (rigged, he clears the way ahead instead) nor a power card.
+    /// </summary>
+    public static CascadeChoice? Choose(CascadeRun game, CascadeCat me, DateTimeOffset now, bool aside = true)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(me);
@@ -78,6 +82,11 @@ public static class CascadeSenseiBrain
             {
                 return new CascadeChoice(row, column, card.Id);
             }
+        }
+
+        if (!aside)
+        {
+            return null;
         }
 
         if (cards.Find(card => card.Power) is { } power && Blocking(game, me) is not null)
