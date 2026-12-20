@@ -165,21 +165,31 @@ public sealed class WaterSenseiTests
                 smallOnTheLastRow |= Enumerable.Range(0, CascadeRun.Columns).Any(c => game.StoneAt(CascadeRun.GongRow - 1, c) is { IsClear: false, Size: < 3 });
                 return Quickest(game, now);
             }, _ => TimeSpan.FromMilliseconds(100));
-            ended.Add(game.EndedAt ?? Then);
-
+            var swept = game.Cat(Ann)!.Swept;
             Assert.Multiple(() =>
             {
                 Assert.That(game.Winner, Is.EqualTo(Sensei), $"race {n}");
-                Assert.That(Him(game).Row, Is.EqualTo(CascadeRun.GongRow));
                 Assert.That(furthest, Is.LessThan(CascadeRun.GongRow - 1), $"race {n}: she never stood on the last row");
                 Assert.That(smallOnTheLastRow, Is.False, $"race {n}: the last row is all large obstacles");
+            });
+
+            // A race she was swept out of ended there; every other he ends at the gong.
+            if (swept)
+            {
+                continue;
+            }
+
+            ended.Add(game.EndedAt ?? Then);
+            Assert.Multiple(() =>
+            {
+                Assert.That(Him(game).Row, Is.EqualTo(CascadeRun.GongRow), $"race {n}");
                 Assert.That(
                     game.EndedAt, Is.InRange(GongInSight + CascadeRun.RiggedSeesAfter, GongInSight + CascadeRun.RiggedSeesAfter + CascadeRun.ComputerTakesUpTo),
                     $"race {n}: a moment after the far bank came into sight");
             });
         }
 
-        Assert.That(ended, Has.Count.GreaterThan(20), "a different moment race by race");
+        Assert.That(ended, Has.Count.GreaterThan(20), "races to the gong, each ending a different moment");
     }
 
     // How often a cat beats the Sensei at Cascade Run when he races fair (the cat owns the whole water suit), over many
