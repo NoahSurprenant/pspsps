@@ -99,7 +99,8 @@ function fromBase(ref, dir) {
   const added = head.filter((m) => !known.has(m)).map((migration) => {
     const path = `${dir}/${migration}.cs`;
     // -m: a file can come in with a merge. The earliest commit counts: a pull request's merge commit is made much later.
-    const times = lines(git('log', '-m', '--diff-filter=A', '--format=%ct', `${base}..HEAD`, '--', path)).map(Number);
+    // --no-renames: a renamed or look-alike migration is still an added file.
+    const times = lines(git('log', '-m', '--no-renames', '--diff-filter=A', '--format=%ct', `${base}..HEAD`, '--', path)).map(Number);
     const committedAt = times.length > 0 ? Math.min(...times) : Number(git('log', '-1', '--format=%ct', 'HEAD').trim());
     return { migration, committedAt, designer: show(`HEAD:${dir}/${migration}.Designer.cs`) };
   });

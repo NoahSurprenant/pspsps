@@ -190,6 +190,31 @@ test('--base checks a renamed migration as a new one, and its old id no longer c
   }
 });
 
+test('--base times a renamed file by the commit that renamed it, not a later one', () => {
+  const root = repo();
+  try {
+    addMigration(root, '20261201000000_Initial');
+    commit(root, '2026-12-01T00:00:00Z', 'initial');
+    git(root, '2026-12-20T06:00:00Z', 'checkout', '-q', '-b', 'rename');
+    addMigration(root, '20261220000000_Snow');
+    commit(root, '2026-12-20T00:00:00Z', 'snow');
+    // git sees this as a rename of the same content; it is still a file added on the branch.
+    git(root, '2026-12-20T08:00:00Z', 'mv', `${dir}/20261220000000_Snow.cs`, `${dir}/20261220120000_Snow.cs`);
+    git(root, '2026-12-20T08:00:00Z', 'mv', `${dir}/20261220000000_Snow.Designer.cs`, `${dir}/20261220120000_Snow.Designer.cs`);
+    writeFileSync(join(root, dir, '20261220120000_Snow.Designer.cs'), designerFor('20261220120000_Snow'));
+    git(root, '2026-12-20T08:00:00Z', 'add', dir);
+    commit(root, '2026-12-20T08:00:00Z', 'dated four hours ahead');
+    writeFileSync(join(root, 'later.txt'), 'later');
+    git(root, '2026-12-20T13:00:00Z', 'add', 'later.txt');
+    commit(root, '2026-12-20T13:00:00Z', 'a later commit');
+    const failed = run(root, '--dir', dir, '--base', 'master');
+    assert.equal(failed.code, 1);
+    assert.match(failed.out, /20261220120000_Snow is dated 2026-12-20T12:00:00Z, after its commit at 2026-12-20T08:00:00Z/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('the command line needs the folder and one of --base and --staged', () => {
   assert.equal(run(tmpdir(), '--base', 'master').code, 2);
   assert.equal(run(tmpdir(), '--dir', dir).code, 2);
