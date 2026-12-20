@@ -1,6 +1,4 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Pspsps.Infrastructure.Persistence;
 
 #nullable disable
 
@@ -10,8 +8,6 @@ namespace Pspsps.Infrastructure.Migrations
     /// What a cat wears on its feet, body and face (new columns, nothing for everyone), and its points toward the fire suit,
     /// earned at Fire Stones: every game a cat won there before counts as a first place, so nobody loses what they played for.
     /// </summary>
-    [DbContext(typeof(PspspsDbContext))]
-    [Migration("20261221120000_ClothesAndFireSuit")]
     public partial class ClothesAndFireSuit : Migration
     {
         /// <inheritdoc />

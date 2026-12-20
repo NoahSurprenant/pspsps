@@ -1,6 +1,4 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Pspsps.Infrastructure.Persistence;
 
 #nullable disable
 
@@ -11,8 +9,6 @@ namespace Pspsps.Infrastructure.Migrations
     /// the snow gem. Every game a cat won there before counts as one with every round cleared, so nobody loses what they played
     /// for; nobody has the gem yet (it is set the next time a cat past its level looks at a table).
     /// </summary>
-    [DbContext(typeof(PspspsDbContext))]
-    [Migration("20261225120000_SnowTrack")]
     public partial class SnowTrack : Migration
     {
         /// <inheritdoc />

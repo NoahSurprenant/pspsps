@@ -1,14 +1,10 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Pspsps.Infrastructure.Persistence;
 
 #nullable disable
 
 namespace Pspsps.Infrastructure.Migrations
 {
     /// <summary>A seasonal look may carry a floor of its own (a frozen rink), so its painter and colours are kept beside its sky.</summary>
-    [DbContext(typeof(PspspsDbContext))]
-    [Migration("20261121100000_VariantFloors")]
     public partial class VariantFloors : Migration
     {
         /// <inheritdoc />

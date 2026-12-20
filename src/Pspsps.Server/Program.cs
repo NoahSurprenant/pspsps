@@ -104,6 +104,8 @@ try
             Log.Warning("The database didn't answer within {Seconds}s; migrating anyway", wait.Budget.TotalSeconds);
         }
 
+        // Migrations whose ids changed keep counting as applied (MigrationIdRenames says why, and when to remove this).
+        await MigrationIdRenames.ApplyAsync(db, CancellationToken.None);
         // EF Core takes a database lock while migrating, so pods starting together don't race.
         await db.Database.MigrateAsync();
         if (await Pspsps.Application.Rooms.RoomSeeder.SeedAsync(db, time, CancellationToken.None))

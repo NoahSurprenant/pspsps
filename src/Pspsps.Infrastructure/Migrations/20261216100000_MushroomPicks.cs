@@ -1,15 +1,11 @@
 using System;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Pspsps.Infrastructure.Persistence;
 
 #nullable disable
 
 namespace Pspsps.Infrastructure.Migrations
 {
     /// <summary>The mushroom patches each player picked, while they grow back for them: one row per player and patch.</summary>
-    [DbContext(typeof(PspspsDbContext))]
-    [Migration("20261216100000_MushroomPicks")]
     public partial class MushroomPicks : Migration
     {
         /// <inheritdoc />
