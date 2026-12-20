@@ -297,26 +297,26 @@ public sealed class FireSenseiTests
     public void TheFireGem_IsOnlyForACatWithTheWholeSuit_AndEarnedOnce()
     {
         var player = Player.CreateGuest("Ember", FurColor.Grey, Then);
-        for (var game = 0; game < 79; game++)
+        for (var game = 0; game < 36; game++)
         {
-            player.PlaceAtFireStones(1);
+            player.PlaceAtFireStones(1, cats: 2);
         }
 
         var short1 = Assert.Throws<DomainException>(() => player.EarnFireGem(Then));
-        player.PlaceAtFireStones(1);
+        player.PlaceAtFireStones(1, cats: 2);
         var outfit = player.OutfitVersion;
         var first = player.EarnFireGem(Then);
         var again = player.EarnFireGem(Then);
 
         Assert.Multiple(() =>
         {
-            Assert.That(short1, Is.Not.Null, "three pieces and 95% of the helmet");
+            Assert.That(short1, Is.Not.Null, "36 wins of two cats: three pieces and 99% of the helmet");
             Assert.That((first, again), Is.EqualTo((true, false)));
             Assert.That(player.HasFireGem, Is.True);
             Assert.That(player.Gems, Is.EqualTo(Player.FireGem));
             Assert.That(player.Owns(ShopCatalog.AmuletId), Is.True, "the amulet comes with it for a cat that had none");
             Assert.That(player.OutfitVersion, Is.EqualTo(outfit + 1), "the amulet looks different: once");
-            Assert.That((player.FireWins, player.FireSuitPoints), Is.EqualTo((80, FireSuit.Full)), "no fire win nor suit points for it");
+            Assert.That((player.FireWins, player.FireSuitXp), Is.EqualTo((37, FireSuit.Full)), "no fire win nor suit points for it");
         });
     }
 

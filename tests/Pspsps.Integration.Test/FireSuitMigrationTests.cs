@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
+using Pspsps.Domain.Dojo;
 using Pspsps.Infrastructure.Persistence;
 
 namespace Pspsps.Integration.Test;
@@ -35,10 +36,10 @@ public sealed class FireSuitMigrationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(players[none].FireSuitPoints, Is.Zero);
-            Assert.That(players[some].FireSuitPoints, Is.EqualTo(115), "23 wins: the sandals, and 15% of the robe");
+            Assert.That(players[none].FireSuitXp, Is.Zero);
+            Assert.That(players[some].FireSuitXp, Is.EqualTo(33), "23 wins: the sandals, and 15% of the robe, as experience (SuitExperience) 25 and 8 of the robe's 50");
             Assert.That(players[some].Owns("fire-sandals") && !players[some].Owns("fire-robe"), Is.True);
-            Assert.That(players[many].FireSuitPoints, Is.EqualTo(400), "the whole suit, no further");
+            Assert.That(players[many].FireSuitXp, Is.EqualTo(FireSuit.Full), "the whole suit, no further");
             Assert.That(players[some].FireWins, Is.EqualTo(23), "the wins stay as they were");
             Assert.That(players[none].Hat, Is.EqualTo("crown"));
             Assert.That(players.Values.Select(p => (p.Feet, p.Body, p.Face)), Has.All.EqualTo(((string?)null, (string?)null, (string?)null)));

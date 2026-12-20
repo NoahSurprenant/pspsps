@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
+using Pspsps.Domain.Dojo;
 using Pspsps.Infrastructure.Persistence;
 
 namespace Pspsps.Integration.Test;
@@ -35,7 +36,7 @@ public sealed class FireGemMigrationTests
         {
             Assert.That(player.HasFireGem, Is.False);
             Assert.That(player.Gems, Is.Null);
-            Assert.That((player.FireSuitPoints, player.Collar, player.OutfitVersion), Is.EqualTo((400, "red-collar", 3)));
+            Assert.That((player.FireSuitXp, player.Collar, player.OutfitVersion), Is.EqualTo((FireSuit.Full, "red-collar", 3)), "the whole suit, as experience since SuitExperience");
         });
         await db.Database.EnsureDeletedAsync();
     }

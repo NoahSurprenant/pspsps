@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
+using Pspsps.Domain.Dojo;
 using Pspsps.Infrastructure.Persistence;
 
 namespace Pspsps.Integration.Test;
@@ -35,12 +36,12 @@ public sealed class WaterSuitMigrationTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(players[none].WaterSuitPoints, Is.Zero);
-            Assert.That(players[some].WaterSuitPoints, Is.EqualTo(115), "23 wins: the sandals, and 15% of the coat");
+            Assert.That(players[none].WaterSuitXp, Is.Zero);
+            Assert.That(players[some].WaterSuitXp, Is.EqualTo(186), "23 wins: 115 points, the sandals and 15% of the coat, as experience (SuitExperience) 128 and 58 of the coat's 384");
             Assert.That(players[some].Owns("water-sandals") && !players[some].Owns("water-coat"), Is.True);
-            Assert.That(players[many].WaterSuitPoints, Is.EqualTo(400), "the whole suit, no further");
+            Assert.That(players[many].WaterSuitXp, Is.EqualTo(WaterSuit.Full), "the whole suit, no further");
             Assert.That(players[some].WaterWins, Is.EqualTo(23), "the wins stay as they were");
-            Assert.That((players[none].FireSuitPoints, players[none].Feet), Is.EqualTo((15, "fire-sandals")), "the fire suit stays as it was");
+            Assert.That((players[none].FireSuitXp, players[none].Feet), Is.EqualTo((4, "fire-sandals")), "the fire suit as it was: 15% of the sandals, 4 of their 25 (SuitExperience)");
         });
         await db.Database.EnsureDeletedAsync();
     }

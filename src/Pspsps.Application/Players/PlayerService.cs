@@ -158,64 +158,61 @@ internal sealed class PlayerService(
     }
 
     public async Task<FireRecord> FireRecordAsync(Guid playerId, CancellationToken cancellationToken) =>
-        await db.Players.Where(p => p.Id == playerId).Select(p => new FireRecord(p.FireWins, p.IsNinja, p.FireSuitPoints, p.HasFireGem))
+        await db.Players.Where(p => p.Id == playerId).Select(p => new FireRecord(p.FireWins, p.IsNinja, p.FireSuitXp, p.HasFireGem))
             .FirstOrDefaultAsync(cancellationToken)
         ?? throw new DomainException("Your cat wasn't found. Sign in again.");
 
     // One statement, as a duel's win is: two games won at once both count. As Player.PlaceAtFireStones counts it: a win and
-    // the winner's points toward the fire suit, never past a whole suit.
-    public async Task<FireRecord> WinFireAsync(Guid playerId, CancellationToken cancellationToken)
+    // the winner's experience toward the fire suit for a table of <cats>, never past a whole suit.
+    public async Task<FireRecord> WinFireAsync(Guid playerId, int cats, CancellationToken cancellationToken)
     {
         await db.Players
             .Where(p => p.Id == playerId)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(p => p.FireWins, p => p.FireWins + 1)
-                    .SetProperty(p => p.FireSuitPoints, SuitPointsPlus(FireSuit.FirstPlace)),
+                    .SetProperty(p => p.FireSuitXp, SuitPointsPlus(FireSuit.PointsFor(cats, 1))),
                 cancellationToken);
         return await FireRecordAsync(playerId, cancellationToken);
     }
 
-    // One statement too: second place's points toward the fire suit (Player.PlaceAtFireStones), no win.
-    public async Task<FireRecord> SecondInFireAsync(Guid playerId, CancellationToken cancellationToken)
+    // One statement too: a place's experience toward the fire suit for a table of <cats> (Player.PlaceAtFireStones), no win.
+    public async Task<FireRecord> PlaceInFireAsync(Guid playerId, int place, int cats, CancellationToken cancellationToken)
     {
         await db.Players
             .Where(p => p.Id == playerId)
             .ExecuteUpdateAsync(
-                s => s.SetProperty(p => p.FireSuitPoints, SuitPointsPlus(FireSuit.SecondPlace)),
+                s => s.SetProperty(p => p.FireSuitXp, SuitPointsPlus(FireSuit.PointsFor(cats, place))),
                 cancellationToken);
         return await FireRecordAsync(playerId, cancellationToken);
     }
 
-    // The fire suit's points plus <points>, as the database adds them (FireSuit.Add): never past the whole suit.
+    // The fire suit's experience plus <points>, as the database adds them (FireSuit.Add): never past the whole suit.
     private static Expression<Func<Player, int>> SuitPointsPlus(int points)
     {
         var full = FireSuit.Full;
-        return p => p.FireSuitPoints + points > full ? full : p.FireSuitPoints + points;
+        return p => p.FireSuitXp + points > full ? full : p.FireSuitXp + points;
     }
 
     public async Task<WaterRecord> WaterRecordAsync(Guid playerId, CancellationToken cancellationToken) =>
-        await db.Players.Where(p => p.Id == playerId).Select(p => new WaterRecord(p.WaterWins, p.IsNinja, p.WaterSuitPoints, p.HasWaterGem))
+        await db.Players.Where(p => p.Id == playerId).Select(p => new WaterRecord(p.WaterWins, p.IsNinja, p.WaterSuitXp, p.HasWaterGem))
             .FirstOrDefaultAsync(cancellationToken)
         ?? throw new DomainException("Your cat wasn't found. Sign in again.");
 
     // One statement, as a duel's win is: two races ending at once both count. As Player.PlaceAtCascadeRun counts it: a win
-    // for the winner, and the place's points toward the water suit, never past a whole suit, and never less than the wins
-    // are worth (WaterSuit.AtLeastForWins: a win a server from before the suit counted without points is made up here).
-    public async Task<WaterRecord> PlaceInWaterAsync(Guid playerId, int place, CancellationToken cancellationToken)
+    // for the winner, and the place's experience toward the water suit (by the race's size, five eighths for a cat swept
+    // off), never past a whole suit.
+    public async Task<WaterRecord> PlaceInWaterAsync(Guid playerId, int place, int cats, bool swept, CancellationToken cancellationToken)
     {
         var won = place == 1 ? 1 : 0;
-        var points = WaterSuit.PointsFor(place);
+        var points = WaterSuit.PointsFor(cats, place, swept);
         var full = WaterSuit.Full;
         await db.Players
             .Where(p => p.Id == playerId)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(p => p.WaterWins, p => p.WaterWins + won)
                     .SetProperty(
-                        p => p.WaterSuitPoints,
-                        p => (p.WaterSuitPoints + points > full ? full : p.WaterSuitPoints + points)
-                            > ((p.WaterWins + won) * WaterSuit.FirstPlace > full ? full : (p.WaterWins + won) * WaterSuit.FirstPlace)
-                            ? (p.WaterSuitPoints + points > full ? full : p.WaterSuitPoints + points)
-                            : ((p.WaterWins + won) * WaterSuit.FirstPlace > full ? full : (p.WaterWins + won) * WaterSuit.FirstPlace)),
+                        p => p.WaterSuitXp,
+                        p => p.WaterSuitXp + points > full ? full : p.WaterSuitXp + points),
                 cancellationToken);
         return await WaterRecordAsync(playerId, cancellationToken);
     }

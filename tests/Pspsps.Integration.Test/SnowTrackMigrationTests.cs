@@ -46,7 +46,7 @@ public sealed class SnowTrackMigrationTests
             Assert.That((players[most].SnowXp, players[most].SnowRank), Is.EqualTo((SnowSuit.Full, SnowSuit.TopLevel)), "the top, no further");
             Assert.That(players.Values.Select(p => p.SnowRank), Is.EqualTo(players.Values.Select(p => SnowSuit.LevelOf(p.SnowXp))), "the level the domain gives");
             Assert.That(players[two].SnowWins, Is.EqualTo(2), "the wins stay as they were");
-            Assert.That((players[none].WaterWins, players[none].WaterSuitPoints), Is.EqualTo((7, 35)), "the water suit stays as it was");
+            Assert.That((players[none].WaterWins, players[none].WaterSuitXp), Is.EqualTo((7, 45)), "the water suit as it was: 35% of the sandals, 45 of their 128 (SuitExperience)");
         });
         await db.Database.EnsureDeletedAsync();
     }

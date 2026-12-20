@@ -245,6 +245,12 @@ public sealed class CascadeRun
     public IReadOnlyList<Guid> PlacesToCount => Counts && !_cats.Exists(cat => cat.Computer) ? Places : [];
 
     /// <summary>
+    /// Of the cats in <see cref="Places"/>, the ones the waterfall swept off: their places count for less toward the water
+    /// suit (<see cref="WaterSuit.PointsFor"/>).
+    /// </summary>
+    public IReadOnlyList<Guid> SweptPlaces => [.. Places.Where(id => Cat(id) is { Swept: true })];
+
+    /// <summary>
     /// The cats in the order they finished a race <paramref name="winner"/> won: first the winner (the first onto the far bank,
     /// or the last cat in), then the others by how close each was to the gong when the race ended (the row it stood on, the
     /// far bank's the closest), a cat swept off by how far it had got when it was swept (the row it was swept from, which is

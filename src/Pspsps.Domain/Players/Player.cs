@@ -46,10 +46,10 @@ public sealed class Player
     public int FireWins { get; private set; }
 
     /// <summary>
-    /// The points earned toward the fire suit at Fire Stones (<see cref="FireSuit"/>): its pieces are the player's as the
-    /// points reach them, never bought.
+    /// The experience earned toward the fire suit at Fire Stones (<see cref="FireSuit"/>): its pieces are the player's as it
+    /// reaches their thresholds, never bought.
     /// </summary>
-    public int FireSuitPoints { get; private set; }
+    public int FireSuitXp { get; private set; }
 
     /// <summary>
     /// Whether the cat beat the Sensei at Fire Stones, owning the whole fire suit: it has the fire gem, set in its amulet
@@ -95,10 +95,10 @@ public sealed class Player
     public int WaterWins { get; private set; }
 
     /// <summary>
-    /// The points earned toward the water suit at Cascade Run (<see cref="WaterSuit"/>): its pieces are the player's as the
-    /// points earn them, without being bought.
+    /// The experience earned toward the water suit at Cascade Run (<see cref="WaterSuit"/>): its pieces are the player's as
+    /// it reaches their thresholds, without being bought.
     /// </summary>
-    public int WaterSuitPoints { get; private set; }
+    public int WaterSuitXp { get; private set; }
 
     /// <summary>Games of Summit Siege won at the snow dojo (<see cref="Dojo.SummitSiege"/>), with its team: its own count, apart from the duels.</summary>
     public int SnowWins { get; private set; }
@@ -227,7 +227,7 @@ public sealed class Player
 
     // What every cat has (the plain furs), and the suits' pieces it earned.
     private bool HasWithoutBuying(string itemId) =>
-        ShopCatalog.IsPlainFur(itemId) || FireSuit.Owns(FireSuitPoints, itemId) || WaterSuit.Owns(WaterSuitPoints, itemId)
+        ShopCatalog.IsPlainFur(itemId) || FireSuit.Owns(FireSuitXp, itemId) || WaterSuit.Owns(WaterSuitXp, itemId)
         || SnowSuit.Owns(SnowXp, itemId);
 
     /// <summary>What a purchase from anywhere but the shop is told.</summary>
@@ -401,35 +401,36 @@ public sealed class Player
     }
 
     /// <summary>
-    /// Counts a game of Fire Stones that counted (<see cref="FireStones.Counts"/>), which the cat finished in
-    /// <paramref name="place"/> (1 the winner, 2 second): a win for the winner, and the fire suit's points for its place
-    /// (<see cref="FireSuit.PointsFor"/>). The database adds the same in one statement (PlayerService), so two games ending
-    /// at once both count.
+    /// Counts a game of Fire Stones that counted (<see cref="FireStones.Counts"/>), at a table that started with
+    /// <paramref name="cats"/>, which the cat finished in <paramref name="place"/> (1 the winner, <see cref="FireStones.PlacesOf"/>): a win for the
+    /// winner, and the fire suit's experience for its place (<see cref="FireSuit.PointsFor"/>). The database adds the same in
+    /// one statement (PlayerService), so two games ending at once both count.
     /// </summary>
-    public void PlaceAtFireStones(int place)
+    public void PlaceAtFireStones(int place, int cats)
     {
         if (place == 1)
         {
             FireWins++;
         }
 
-        FireSuitPoints = FireSuit.Add(FireSuitPoints, FireSuit.PointsFor(place));
+        FireSuitXp = FireSuit.Add(FireSuitXp, FireSuit.PointsFor(cats, place));
     }
 
     /// <summary>
-    /// Counts a race of Cascade Run that counted (<see cref="CascadeRun.Counts"/>), which the cat finished in
-    /// <paramref name="place"/> (1 the winner, <see cref="CascadeRun.PlacesOf"/>): a win for the winner, and the water suit's
-    /// points for its place (<see cref="WaterSuit.PointsFor"/>). The database adds the same in one statement (PlayerService),
-    /// so two races ending at once both count.
+    /// Counts a race of Cascade Run that counted (<see cref="CascadeRun.Counts"/>), which started with <paramref name="cats"/>,
+    /// and which the cat finished in <paramref name="place"/> (1 the winner, <see cref="CascadeRun.PlacesOf"/>), swept off by
+    /// the waterfall or not (<paramref name="swept"/>): a win for the winner, and the water suit's experience for its place
+    /// (<see cref="WaterSuit.PointsFor"/>). The database adds the same in one statement (PlayerService), so two races ending
+    /// at once both count.
     /// </summary>
-    public void PlaceAtCascadeRun(int place)
+    public void PlaceAtCascadeRun(int place, int cats, bool swept = false)
     {
         if (place == 1)
         {
             WaterWins++;
         }
 
-        WaterSuitPoints = WaterSuit.AtLeastForWins(WaterSuit.Add(WaterSuitPoints, WaterSuit.PointsFor(place)), WaterWins);
+        WaterSuitXp = WaterSuit.Add(WaterSuitXp, WaterSuit.PointsFor(cats, place, swept));
     }
 
     /// <summary>
@@ -471,7 +472,7 @@ public sealed class Player
     /// </summary>
     public bool EarnFireGem(DateTimeOffset now)
     {
-        var earned = EarnGem(FireSuit.Of(FireSuitPoints).Complete, HasFireGem, "fire", now);
+        var earned = EarnGem(FireSuit.Of(FireSuitXp).Complete, HasFireGem, "fire", now);
         HasFireGem = true;
         return earned;
     }
@@ -483,7 +484,7 @@ public sealed class Player
     /// </summary>
     public bool EarnWaterGem(DateTimeOffset now)
     {
-        var earned = EarnGem(WaterSuit.Of(WaterSuitPoints).Complete, HasWaterGem, "water", now);
+        var earned = EarnGem(WaterSuit.Of(WaterSuitXp).Complete, HasWaterGem, "water", now);
         HasWaterGem = true;
         return earned;
     }

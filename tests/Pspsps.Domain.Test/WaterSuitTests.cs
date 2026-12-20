@@ -21,81 +21,106 @@ public sealed class WaterSuitTests
             Assert.That(pieces, Has.All.Property(nameof(ShopItem.Earned)).True);
             Assert.That(ShopCatalog.All.Select(i => i.Id).Intersect(WaterSuit.Pieces), Is.Empty, "the shop sells none of them");
             Assert.That(ShopCatalog.Everything.Select(i => i.Name), Is.Unique);
-            Assert.That(WaterSuit.Full, Is.EqualTo(400));
+            Assert.That(WaterSuit.Thresholds, Is.EqualTo(new[] { 128, 512, 1536, 3584 }), "each piece takes more than the last");
+            Assert.That(WaterSuit.Full, Is.EqualTo(3584));
         });
     }
 
-    [TestCase(1, 5)]
-    [TestCase(2, 2)]
-    [TestCase(3, 1)]
-    [TestCase(4, 0)]
-    [TestCase(5, 0)]
-    public void APlace_AddsItsPercentOfAPiece(int place, int points) =>
-        Assert.That(WaterSuit.PointsFor(place), Is.EqualTo(points));
+    [TestCase(2, 1, false, 48)]
+    [TestCase(2, 2, false, 16)]
+    [TestCase(2, 3, false, 0)]
+    [TestCase(3, 1, false, 56)]
+    [TestCase(3, 2, false, 40)]
+    [TestCase(3, 3, false, 16)]
+    [TestCase(4, 1, false, 64)]
+    [TestCase(4, 2, false, 48)]
+    [TestCase(4, 3, false, 40)]
+    [TestCase(4, 4, false, 0)]
+    [TestCase(4, 5, false, 0)]
+    [TestCase(2, 2, true, 10)]
+    [TestCase(3, 2, true, 25)]
+    [TestCase(3, 3, true, 10)]
+    [TestCase(4, 2, true, 30)]
+    [TestCase(4, 3, true, 25)]
+    [TestCase(4, 4, true, 0)]
+    public void APlace_AddsItsExperience_ByHowManyCatsTheRaceStartedWith_AndFiveEighthsOfItWhenSweptOff(int cats, int place, bool swept, int points) =>
+        Assert.That(WaterSuit.PointsFor(cats, place, swept), Is.EqualTo(points));
 
     [Test]
-    public void Progress_FillsOnePieceAfterAnother_InOrder()
+    public void Progress_FillsOnePieceAfterAnother_InOrder_EachBarFromItsThresholdToTheNext()
     {
         Assert.Multiple(() =>
         {
             Assert.That(Progress(0), Is.EqualTo(("", "water-sandals", 0, false)));
-            Assert.That(Progress(99), Is.EqualTo(("", "water-sandals", 99, false)));
-            Assert.That(Progress(100), Is.EqualTo(("water-sandals", "water-coat", 0, false)));
-            Assert.That(Progress(257), Is.EqualTo(("water-sandals water-coat", "water-mask", 57, false)));
-            Assert.That(Progress(399), Is.EqualTo(("water-sandals water-coat water-mask", "water-helmet", 99, false)));
-            Assert.That(Progress(400), Is.EqualTo(("water-sandals water-coat water-mask water-helmet", (string?)null, 100, true)));
-            Assert.That(Progress(5000), Is.EqualTo(Progress(400)));
+            Assert.That(Progress(127), Is.EqualTo(("", "water-sandals", 99, false)));
+            Assert.That(Progress(128), Is.EqualTo(("water-sandals", "water-coat", 0, false)));
+            Assert.That(Progress(320), Is.EqualTo(("water-sandals", "water-coat", 50, false)), "192 of the coat's 384");
+            Assert.That(Progress(511), Is.EqualTo(("water-sandals", "water-coat", 99, false)));
+            Assert.That(Progress(512), Is.EqualTo(("water-sandals water-coat", "water-mask", 0, false)));
+            Assert.That(Progress(1024), Is.EqualTo(("water-sandals water-coat", "water-mask", 50, false)));
+            Assert.That(Progress(1536), Is.EqualTo(("water-sandals water-coat water-mask", "water-helmet", 0, false)));
+            Assert.That(Progress(2560), Is.EqualTo(("water-sandals water-coat water-mask", "water-helmet", 50, false)));
+            Assert.That(Progress(3583), Is.EqualTo(("water-sandals water-coat water-mask", "water-helmet", 99, false)));
+            Assert.That(Progress(3584), Is.EqualTo(("water-sandals water-coat water-mask water-helmet", (string?)null, 100, true)));
+            Assert.That(Progress(50000), Is.EqualTo(Progress(3584)));
             Assert.That(Progress(-3), Is.EqualTo(Progress(0)));
         });
     }
 
     [Test]
-    public void WhatARacePutsPastAFullBar_GoesOnToTheNextPiece_AndNothingPastTheLast()
+    public void APieceIsOwned_OnceTheExperienceReachesItsThreshold()
     {
         Assert.Multiple(() =>
         {
-            Assert.That(Progress(WaterSuit.Add(98, WaterSuit.FirstPlace)), Is.EqualTo(("water-sandals", "water-coat", 3, false)));
-            Assert.That(Progress(WaterSuit.Add(199, WaterSuit.SecondPlace)), Is.EqualTo(("water-sandals water-coat", "water-mask", 1, false)));
-            Assert.That(Progress(WaterSuit.Add(99, WaterSuit.ThirdPlace)), Is.EqualTo(("water-sandals", "water-coat", 0, false)));
-            Assert.That(WaterSuit.Add(398, WaterSuit.FirstPlace), Is.EqualTo(400));
-            Assert.That(WaterSuit.Add(400, WaterSuit.FirstPlace), Is.EqualTo(400));
+            Assert.That(WaterSuit.Owns(127, "water-sandals"), Is.False);
+            Assert.That(WaterSuit.Owns(128, "water-sandals"), Is.True);
+            Assert.That(WaterSuit.Owns(1535, "water-mask"), Is.False);
+            Assert.That(WaterSuit.Owns(1536, "water-mask") && !WaterSuit.Owns(1536, "water-helmet"), Is.True);
+            Assert.That(WaterSuit.Owns(3584, "water-helmet"), Is.True);
         });
     }
 
     [Test]
-    public void TwentyWins_EarnThePiece_AsDoFiftySeconds_AndAHundredThirds()
+    public void WhatARacePutsPastAThreshold_GoesOnToTheNextPiece_AndNothingPastTheLast()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(Progress(WaterSuit.Add(100, 48)), Is.EqualTo(("water-sandals", "water-coat", 5, false)), "148: 20 of the coat's 384");
+            Assert.That(WaterSuit.Add(3560, 64), Is.EqualTo(3584));
+            Assert.That(WaterSuit.Add(3584, 48), Is.EqualTo(3584), "once the suit is complete, races add nothing");
+        });
+    }
+
+    [Test]
+    public void ThreeWinsOfTwo_EarnTheSandals_AsDoFourSecondsOfThree_AndASweptThirdAddsFiveEighths()
     {
         var wins = Player.CreateGuest("Brook", FurColor.Grey, Now);
         var seconds = Player.CreateGuest("Rill", FurColor.Grey, Now);
-        var thirds = Player.CreateGuest("Eddy", FurColor.Grey, Now);
-        for (var race = 0; race < 20; race++)
+        var swept = Player.CreateGuest("Eddy", FurColor.Grey, Now);
+        for (var race = 0; race < 3; race++)
         {
-            wins.PlaceAtCascadeRun(1);
+            wins.PlaceAtCascadeRun(1, cats: 2);
         }
 
-        for (var race = 0; race < 50; race++)
+        for (var race = 0; race < 3; race++)
         {
-            seconds.PlaceAtCascadeRun(2);
+            seconds.PlaceAtCascadeRun(2, cats: 3);
         }
 
-        for (var race = 0; race < 99; race++)
-        {
-            thirds.PlaceAtCascadeRun(3);
-        }
-
-        var almost = thirds.Owns("water-sandals");
-        thirds.PlaceAtCascadeRun(3);
-        thirds.PlaceAtCascadeRun(4);
+        var almost = seconds.Owns("water-sandals");
+        seconds.PlaceAtCascadeRun(2, cats: 3);
+        swept.PlaceAtCascadeRun(3, cats: 3, swept: true);
+        swept.PlaceAtCascadeRun(4, cats: 4);
 
         Assert.Multiple(() =>
         {
-            Assert.That((wins.WaterWins, wins.WaterSuitPoints), Is.EqualTo((20, 100)));
-            Assert.That((seconds.WaterWins, seconds.WaterSuitPoints), Is.EqualTo((0, 100)), "only the winner's race is a win");
-            Assert.That((thirds.WaterWins, thirds.WaterSuitPoints), Is.EqualTo((0, 100)), "fourth adds nothing");
-            Assert.That(almost, Is.False);
-            Assert.That(wins.Owns("water-sandals") && seconds.Owns("water-sandals") && thirds.Owns("water-sandals"), Is.True);
+            Assert.That((wins.WaterWins, wins.WaterSuitXp), Is.EqualTo((3, 144)));
+            Assert.That(almost, Is.False, "120 of 128");
+            Assert.That((seconds.WaterWins, seconds.WaterSuitXp), Is.EqualTo((0, 160)), "only the winner's race is a win");
+            Assert.That((swept.WaterWins, swept.WaterSuitXp), Is.EqualTo((0, 10)), "five eighths of third's 16; fourth of four adds nothing");
+            Assert.That(wins.Owns("water-sandals") && seconds.Owns("water-sandals"), Is.True);
             Assert.That(wins.Owns("water-coat"), Is.False);
-            Assert.That(wins.FireSuitPoints, Is.Zero, "the fire suit is apart");
+            Assert.That(wins.FireSuitXp, Is.Zero, "the fire suit is apart");
         });
     }
 
@@ -108,9 +133,9 @@ public sealed class WaterSuitTests
 
         var notYet = Assert.Throws<DomainException>(() => player.Wear("water-sandals"));
         var bought = Assert.Throws<DomainException>(() => player.Buy("water-coat", shop, Now));
-        for (var race = 0; race < 80; race++)
+        for (var race = 0; race < 75; race++)
         {
-            player.PlaceAtCascadeRun(1);
+            player.PlaceAtCascadeRun(1, cats: 2);
         }
 
         player.Wear("water-sandals");
@@ -137,9 +162,9 @@ public sealed class WaterSuitTests
     public void ACatWithThreePieces_CanWearTheMask_ButNotYetTheHelmet()
     {
         var player = Player.CreateGuest("Brook", FurColor.Grey, Now);
-        for (var race = 0; race < 60; race++)
+        for (var race = 0; race < 40; race++)
         {
-            player.PlaceAtCascadeRun(1);
+            player.PlaceAtCascadeRun(1, cats: 2);
         }
 
         player.Wear("water-mask");
@@ -147,19 +172,22 @@ public sealed class WaterSuitTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(player.WaterSuitPoints, Is.EqualTo(300));
+            Assert.That(player.WaterSuitXp, Is.EqualTo(1920), "40 wins of two: the mask is 1536, the helmet 3584");
             Assert.That(player.Face, Is.EqualTo("water-mask"));
             Assert.That(helmet?.Message, Is.EqualTo("Earn the Water helmet at Cascade Run first."));
             Assert.That(player.Hat, Is.Null);
         });
     }
 
-    [TestCase(0, 0, 0)]
-    [TestCase(12, 3, 15)]
-    [TestCase(40, 3, 40)]
-    [TestCase(0, 500, 400)]
-    public void Points_AreNeverLessThanTheWinsAreWorth_UpToTheWholeSuit(int points, int wins, int atLeast) =>
-        Assert.That(WaterSuit.AtLeastForWins(points, wins), Is.EqualTo(atLeast));
+    [Test]
+    public void Wins_AddOnlyTheirPlacesExperience_NeverMoreForWinsCountedBefore()
+    {
+        var player = Player.CreateGuest("Brook", FurColor.Grey, Now);
+        player.PlaceAtCascadeRun(2, cats: 2);
+        player.PlaceAtCascadeRun(1, cats: 2);
+
+        Assert.That((player.WaterWins, player.WaterSuitXp), Is.EqualTo((1, 64)), "16 for second, 48 for the win");
+    }
 
     private static (string Earned, string? Working, int Percent, bool Complete) Progress(int points)
     {

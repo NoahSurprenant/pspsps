@@ -97,14 +97,18 @@ internal sealed class FireStonesGrain([FromKeyedServices(TimeProviderNames.Grain
         // Against the Sensei, only a win over him, however quick, and nobody second.
         Guid? won = null;
         IReadOnlyList<Guid> seconds = [];
+        var cats = 0;
+        IReadOnlyList<FirePlaced> places = [];
         var table = TableOf(this.GetPrimaryKeyString());
         if (_game is { State: FireStonesState.Over } over && !_counted)
         {
             _counted = true;
             won = over.WinToCount;
             seconds = over.SecondsToCount;
+            cats = over.Cats.Count;
+            places = [.. over.PlacesToCount.Select(p => new FirePlaced(p.Id, p.Place))];
         }
 
-        return Task.FromResult(new FireAnswer(FireView.From(table, _game, playerId, now), won, seconds));
+        return Task.FromResult(new FireAnswer(FireView.From(table, _game, playerId, now), won, seconds, cats, places));
     }
 }

@@ -243,27 +243,27 @@ public sealed class WaterSenseiTests
     public void TheWaterGem_IsOnlyForACatWithTheWholeWaterSuit_AndEarnedOnce_BesideTheFireGem()
     {
         var player = Player.CreateGuest("Brook", FurColor.Grey, Then);
-        for (var race = 0; race < 79; race++)
+        for (var race = 0; race < 74; race++)
         {
-            player.PlaceAtCascadeRun(1);
+            player.PlaceAtCascadeRun(1, cats: 2);
         }
 
         var short1 = Assert.Throws<DomainException>(() => player.EarnWaterGem(Then));
-        player.PlaceAtCascadeRun(1);
+        player.PlaceAtCascadeRun(1, cats: 2);
         var outfit = player.OutfitVersion;
         var first = player.EarnWaterGem(Then);
         var again = player.EarnWaterGem(Then);
         var waterOnly = player.Gems;
-        for (var game = 0; game < 80; game++)
+        for (var game = 0; game < 37; game++)
         {
-            player.PlaceAtFireStones(1);
+            player.PlaceAtFireStones(1, cats: 2);
         }
 
         player.EarnFireGem(Then);
 
         Assert.Multiple(() =>
         {
-            Assert.That(short1?.Message, Does.Contain("whole water suit"), "three pieces and 95% of the helmet");
+            Assert.That(short1?.Message, Does.Contain("whole water suit"), "74 wins of two: three pieces and 98% of the helmet");
             Assert.That((first, again), Is.EqualTo((true, false)));
             Assert.That(player.HasWaterGem, Is.True);
             Assert.That(waterOnly, Is.EqualTo(Player.WaterGem));
@@ -271,7 +271,7 @@ public sealed class WaterSenseiTests
             Assert.That(player.Owns(ShopCatalog.AmuletId), Is.True, "the amulet comes with it for a cat that had none");
             Assert.That(player.Items.Count(i => i.ItemId == ShopCatalog.AmuletId), Is.EqualTo(1));
             Assert.That(player.OutfitVersion, Is.EqualTo(outfit + 2), "the amulet looks different: once for each gem");
-            Assert.That((player.WaterWins, player.WaterSuitPoints), Is.EqualTo((80, WaterSuit.Full)), "no water win nor suit points for it");
+            Assert.That((player.WaterWins, player.WaterSuitXp), Is.EqualTo((75, WaterSuit.Full)), "no water win nor suit points for it");
         });
     }
 
