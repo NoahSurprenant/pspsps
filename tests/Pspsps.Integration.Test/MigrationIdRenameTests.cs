@@ -78,6 +78,10 @@ public sealed class MigrationIdRenameTests
         var renamedAgain = await MigrationIdRenames.ApplyAsync(db, CancellationToken.None);
         var again = await HistoryAsync(db);
         var player = await db.Players.AsNoTracking().SingleAsync(p => p.Id == cat);
+        // The suits' points on their old scale, kept for servers from before the experience columns (SuitExperience).
+        var oldSuits = await db.Players.Where(p => p.Id == cat)
+            .Select(p => new { Fire = EF.Property<int>(p, "FireSuitPoints"), Water = EF.Property<int>(p, "WaterSuitPoints") })
+            .SingleAsync();
 
         Assert.Multiple(() =>
         {
@@ -88,8 +92,8 @@ public sealed class MigrationIdRenameTests
             Assert.That(renamedAgain, Is.Zero, "a later run renames nothing");
             Assert.That(again, Is.EqualTo(history), "a later run changes nothing");
             Assert.That((player.SnowXp, player.SnowRank, player.SnowWins), Is.EqualTo((12345, 9, 2)));
-            Assert.That((player.FireWins, player.FireSuitPoints, player.HasFireGem), Is.EqualTo((3, 41, true)));
-            Assert.That((player.WaterWins, player.WaterSuitPoints, player.Coins), Is.EqualTo((2, 17, 7)));
+            Assert.That((player.FireWins, oldSuits.Fire, player.HasFireGem), Is.EqualTo((3, 41, true)));
+            Assert.That((player.WaterWins, oldSuits.Water, player.Coins), Is.EqualTo((2, 17, 7)));
         });
         await db.Database.EnsureDeletedAsync();
     }
