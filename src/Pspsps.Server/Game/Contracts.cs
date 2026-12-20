@@ -748,7 +748,7 @@ public sealed record SnowPlanView(
 /// A table of Summit Siege as one cat may see it: how it stands ("none", "waiting", "playing" or "over", and whether the team
 /// won), the round and turns played, the ninjas (fire, water, snow, as far as taken) and the roles still free, the snowmen,
 /// milliseconds left to plan (counting the time the last turn is shown), this cat's role ("" watching) and its plan, and the
-/// steps of the last turn.
+/// steps of the last turn; once over, whether it pays its cats (it lasted a minute, a round cleared: SummitSiege.Pays).
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record SnowView(
@@ -764,7 +764,8 @@ public sealed record SnowView(
     [property: Id(9)] SnowPlanView? YourPlan,
     [property: Id(10)] IReadOnlyList<SnowStepView> Last,
     [property: Id(11)] bool Won,
-    [property: Id(12)] int Version)
+    [property: Id(12)] int Version,
+    [property: Id(13)] bool Pays = false)
 {
     private static readonly IReadOnlyList<string> AllRoles = ["fire", "water", "snow"];
 
@@ -791,7 +792,7 @@ public sealed record SnowView(
         return new SnowView(
             table, CardView.Word(game.State), game.Round, game.Turns, ninjas, [.. game.FreeRoles.Select(role => CardView.Word(role))], snowmen,
             playing ? Math.Max(0, (int)Math.Ceiling((game.Deadline - now).TotalMilliseconds)) : 0,
-            mine is null ? "" : CardView.Word(mine.Role), plan, steps, game.Won, game.Version);
+            mine is null ? "" : CardView.Word(mine.Role), plan, steps, game.Won, game.Version, game.Pays);
     }
 }
 
@@ -806,9 +807,11 @@ public sealed record SnowAnswer(
 
 /// <summary>
 /// The snow dojo's table as the browser draws it: the game, the player's wins there, their way along the snow track, whether
-/// they have the snow gem, and what couldn't be saved for them (a gem), said beside the table.
+/// they have the snow gem, what couldn't be saved for them (a gem), said beside the table, and their coins (a game pays them,
+/// often in another cat's call: the counter on screen catches up with each answer).
 /// </summary>
-public sealed record SnowScreen(SnowView View, int Wins, bool IsNinja, SnowTrackView? Track = null, bool HasSnowGem = false, string? Notice = null);
+public sealed record SnowScreen(
+    SnowView View, int Wins, bool IsNinja, SnowTrackView? Track = null, bool HasSnowGem = false, string? Notice = null, int? Coins = null);
 
 /// <summary>
 /// A player's way along the snow track (Domain.Dojo.SnowSuit): the level reached of the top level, how far toward the next in

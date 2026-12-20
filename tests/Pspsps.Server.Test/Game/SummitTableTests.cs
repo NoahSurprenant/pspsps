@@ -161,6 +161,28 @@ public sealed class SummitTableTests
     }
 
     [Test]
+    public void ACatThatLeftMidGame_IsLeftOutOfThePay_AndThePayIsHandedOutOnce()
+    {
+        var table = Full(EmptyRounds());
+        Stay(table, 0);
+        table.Leave(Ann);
+        table.Plan(Bo, 0, 2, "none", 0, 0, ready: true, 1);
+        table.Plan(Cy, 0, 4, "none", 0, 0, ready: true, 1);
+        _clock.Advance(SummitSiege.CountsAfter);
+        table.Plan(Bo, 0, 2, "none", 0, 0, ready: true, 2);
+        var won = table.Plan(Cy, 0, 4, "none", 0, 0, ready: true, 2);
+        var bo = table.Look(Bo);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((won.View.State, won.View.Won, won.View.Pays), Is.EqualTo(("over", true, true)));
+            Assert.That(won.Paid, Is.EquivalentTo(new[] { Bo, Cy }), "Ann left before the end");
+            Assert.That(won.Rounds, Is.EqualTo(SummitSiege.Rounds));
+            Assert.That((bo.Paid?.Count, bo.Rounds, bo.WonBy.Count), Is.EqualTo((0, 0, 0)), "handed out once, to the call that saw it end");
+        });
+    }
+
+    [Test]
     public void AGameWonWithinAMinute_HandsOutNoWin()
     {
         var table = Full(EmptyRounds());

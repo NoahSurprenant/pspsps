@@ -534,7 +534,8 @@ public sealed class PlayerServiceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(record, Is.EqualTo(new SnowRecord(1, IsNinja: false, Xp: 900, Rank: 1)), "600 and 300, level 1");
+            Assert.That(record with { Coins = 0 }, Is.EqualTo(new SnowRecord(1, IsNinja: false, Xp: 900, Rank: 1)), "600 and 300, level 1");
+            Assert.That(record.Coins, Is.EqualTo(guest.Coins), "the coins are paid apart");
             Assert.That(water.Wins, Is.Zero, "the snow dojo keeps its own count");
             Assert.That(fire.Wins, Is.Zero);
         });

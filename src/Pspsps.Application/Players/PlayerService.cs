@@ -221,7 +221,7 @@ internal sealed class PlayerService(
     }
 
     public async Task<SnowRecord> SnowRecordAsync(Guid playerId, CancellationToken cancellationToken) =>
-        await db.Players.Where(p => p.Id == playerId).Select(p => new SnowRecord(p.SnowWins, p.IsNinja, p.SnowXp, p.SnowRank, p.HasSnowGem))
+        await db.Players.Where(p => p.Id == playerId).Select(p => new SnowRecord(p.SnowWins, p.IsNinja, p.SnowXp, p.SnowRank, p.HasSnowGem, p.Coins))
             .FirstOrDefaultAsync(cancellationToken)
         ?? throw new DomainException("Your cat wasn't found. Sign in again.");
 

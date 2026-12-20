@@ -383,6 +383,7 @@ type SnowView 9: SnowPlanView YourPlan
 type SnowView 10: IReadOnlyList<SnowStepView> Last
 type SnowView 11: Boolean Won
 type SnowView 12: Int32 Version
+type SnowView 13: Boolean Pays
 type SnowmanView 0: Int32 Id
 type SnowmanView 1: String Kind
 type SnowmanView 2: Int32 X

@@ -442,8 +442,9 @@ public sealed class SummitSiegeTests
         });
     }
 
-    [Test]
-    public void AGameLost_KeepsTheRoundsCleared_AndPaysTheCatsStillAtTheTable()
+    [TestCase(11, true)]
+    [TestCase(0.25, false)]
+    public void AGameLost_KeepsTheRoundsCleared_AndPaysTheCatsStillAtTheTable_OnlyAfterAMinute(double each, bool pays)
     {
         // Round 1, one slinger; round 2, three lobbers the last ninja on the mountain can't beat alone.
         var game = new SummitSiege(First, round => round == 1
@@ -456,7 +457,7 @@ public sealed class SummitSiegeTests
         var now = Then;
         for (var turn = 0; turn < 100 && game.Round < 2 && game.State == SummitState.Playing; turn++)
         {
-            now += TimeSpan.FromSeconds(11);
+            now += TimeSpan.FromSeconds(each);
             var played = game.Turns;
             foreach (var ninja in game.Ninjas.Where(n => !n.Left).ToList().TakeWhile(_ => game.Turns == played))
             {
@@ -469,7 +470,7 @@ public sealed class SummitSiegeTests
         game.Leave(Bo, now);
         for (var turn = 0; turn < 100 && game.State == SummitState.Playing; turn++)
         {
-            now += TimeSpan.FromSeconds(11);
+            now += TimeSpan.FromSeconds(each);
             Turn(game, now);
         }
 
@@ -478,8 +479,8 @@ public sealed class SummitSiegeTests
             Assert.That(inRoundTwo, Is.EqualTo((2, SummitState.Playing)));
             Assert.That((game.State, game.Won), Is.EqualTo((SummitState.Over, false)));
             Assert.That(game.RoundsCleared, Is.EqualTo(1));
-            Assert.That(game.Pays, Is.True);
-            Assert.That(game.Paid, Is.EqualTo(new[] { Cy }), "the cats that left get nothing");
+            Assert.That(game.Pays, Is.EqualTo(pays), "a game over within a minute pays nothing");
+            Assert.That(game.Paid, Is.EqualTo(pays ? new[] { Cy } : Array.Empty<Guid>()), "the cats that left get nothing");
         });
     }
 

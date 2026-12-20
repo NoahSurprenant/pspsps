@@ -1327,7 +1327,7 @@ public sealed partial class GameHub(
     /// </summary>
     public async Task<SnowScreen> SitAtSnow(int table, string role)
     {
-        var (grainKey, roomKey) = await SnowTableHere(table);
+        var (grainKey, roomKey, tables) = await SnowTableHere(table);
         var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
             ?? throw new HubException("Your cat wasn't found. Sign in again.");
         if (!player.IsNinja)
@@ -1341,13 +1341,50 @@ public sealed partial class GameHub(
             await LeaveSnow();
         }
 
+        // A cat plays at one table at a time: one still seated at another of the room's (from another tab) is refused here.
+        if (role.Length > 0)
+        {
+            await RefuseSecondSnowSeat(roomKey, table, tables);
+        }
+
         var at = new AtSnow(grainKey, roomKey, table);
         Context.Items[SnowItem] = at;
         return await AtSnowTable(at, g => g.Sit(PlayerId, player.DisplayName, role), changes: true);
     }
 
     /// <summary>The table this tab sits at, playing the turn out once its time is up.</summary>
-    public async Task<SnowScreen> LookAtSnow() => await AtSnowTable(TheSnow(), g => g.Look(PlayerId), changes: false);
+    public async Task<SnowScreen> LookAtSnow()
+    {
+        var at = TheSnow();
+        // A tab another has replaced (one that ignored being told) gets up from its table rather than keep a seat there.
+        if (!await Session.IsCurrent(Context.ConnectionId))
+        {
+            await LeaveSnow();
+            throw new HubException(ReplacedMessage);
+        }
+
+        return await AtSnowTable(at, g => g.Look(PlayerId), changes: false);
+    }
+
+    // Refuses a seat while the player has one in a game waiting or going at another of the room's <tables> tables. Each is
+    // looked at as any cat looks (a game it ended in is paid as ever).
+    private async Task RefuseSecondSnowSeat(string roomKey, int table, int tables)
+    {
+        for (var other = 0; other < tables; other++)
+        {
+            if (other == table)
+            {
+                continue;
+            }
+
+            var view = (await ActAtSnow(new AtSnow($"{roomKey}#snow{other}", roomKey, other), g => g.Look(PlayerId), changes: false)).View;
+            var seated = view.State is "waiting" or "playing" && view.Ninjas.Any(n => n.PlayerId == PlayerId && !n.Left);
+            if (seated)
+            {
+                throw new HubException("You're playing at the other table of Summit Siege. Leave it first.");
+            }
+        }
+    }
 
     /// <summary>
     /// Plans this player's turn <paramref name="turn"/> (the turns played before it, as the view said): the tile its ninja moves
@@ -1371,7 +1408,7 @@ public sealed partial class GameHub(
     private AtSnow TheSnow() =>
         Context.Items.TryGetValue(SnowItem, out var value) && value is AtSnow at ? at : throw new HubException("You aren't at a table of Summit Siege.");
 
-    private async Task<(string GrainKey, string RoomKey)> SnowTableHere(int table)
+    private async Task<(string GrainKey, string RoomKey, int Tables)> SnowTableHere(int table)
     {
         var place = Here ?? throw new HubException("You aren't in a room.");
         var key = place.RoomKey ?? throw new HubException("You aren't in a room.");
@@ -1382,13 +1419,21 @@ public sealed partial class GameHub(
             throw new HubException("The tables of Summit Siege are in the snow dojo.");
         }
 
-        return ($"{key}#snow{table}", key);
+        return ($"{key}#snow{table}", key, room.SnowTables);
     }
 
     // Makes a change at a table of Summit Siege, pays each cat a game it ended in pays (the snow track's experience and coins
     // for the rounds its team cleared, and a win if it won), sets the snow gem of a player past its level, and tells the others
     // in the room to look again.
     private async Task<SnowScreen> AtSnowTable(AtSnow at, Func<ISummitSiegeGrain, Task<SnowAnswer>> act, bool changes)
+    {
+        var answer = await ActAtSnow(at, act, changes);
+        var (record, notice) = await TryEarnSnowGem(await players.SnowRecordAsync(PlayerId, CancellationToken.None));
+        return new SnowScreen(answer.View, record.Wins, record.IsNinja, SnowTrackView.Of(record.Xp), record.HasSnowGem, notice, record.Coins);
+    }
+
+    // The change at the table, its pay handed out to the cats it is owed to, and the room told.
+    private async Task<SnowAnswer> ActAtSnow(AtSnow at, Func<ISummitSiegeGrain, Task<SnowAnswer>> act, bool changes)
     {
         SnowAnswer answer;
         try
@@ -1413,8 +1458,7 @@ public sealed partial class GameHub(
             await Clients.OthersInGroup(at.RoomKey).SnowTableChanged(at.Table);
         }
 
-        var (record, notice) = await TryEarnSnowGem(await players.SnowRecordAsync(PlayerId, CancellationToken.None));
-        return new SnowScreen(answer.View, record.Wins, record.IsNinja, SnowTrackView.Of(record.Xp), record.HasSnowGem, notice);
+        return answer;
     }
 
     // Pays a cat for a game of Summit Siege its team cleared <rounds> rounds of: the track's experience (and the win), then the

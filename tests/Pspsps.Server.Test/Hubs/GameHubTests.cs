@@ -1772,6 +1772,97 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task AGameThatPaysNothing_UnderAMinute_PaysNobody()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(SnowPaid(0, [], []));
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        await hub.SitAtSnow(0, "fire");
+
+        await _players.DidNotReceiveWithAnyArgs().PlaySnowAsync(default, default, default, default);
+        await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
+    }
+
+    [Test]
+    public async Task TheSnowScreen_CarriesThePlayersCoins_SoTheCounterCatchesUpWithAPayout()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(SnowPaid(3, [Tom.Id], Tom.Id));
+        _players.SnowRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new SnowRecord(3, IsNinja: true, 1800, 2, Coins: 345));
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var screen = await hub.SitAtSnow(0, "fire");
+
+        Assert.That(screen.Coins, Is.EqualTo(345));
+    }
+
+    private static FixedRoomLibrary TwoSnowTablesInTheSquare()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with
+        {
+            Props = [.. square.Props.SkipLast(2), square.Props[^2] with { Kind = PropKinds.SummitTable }, square.Props[^1] with { Kind = PropKinds.SummitTable }],
+        };
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    [Test]
+    public async Task ACatSeatedAtOneTableOfSummitSiege_IsRefusedASeatAtTheOther_ButMayWatchIt()
+    {
+        TomIsANinja();
+        var first = SnowGrain();
+        var second = Substitute.For<ISummitSiegeGrain>();
+        _grains.GetGrain<ISummitSiegeGrain>("tabby/town-square#snow1", null).Returns(second);
+        var seated = Snow() with
+        {
+            View = Snow().View with
+            {
+                State = "playing", YourRole = "fire",
+                Ninjas = [new SnowNinjaView(Tom.Id, "Tom", "fire", 0, 0, 30, 30, 0, 0, true, false, false, false, false, false)],
+            },
+        };
+        first.Look(Tom.Id).Returns(seated);
+        second.Sit(Tom.Id, "Tom", "").Returns(Snow());
+        var hub = Hub(TwoSnowTablesInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtSnow(1, "water"));
+        var watching = await hub.SitAtSnow(1, "");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused!.Message, Does.Contain("other table"));
+            Assert.That(watching.View.YourRole, Is.Empty);
+        });
+        await second.DidNotReceive().Sit(Tom.Id, "Tom", "water");
+    }
+
+    [Test]
+    public async Task ATabReplacedByAnother_GetsUpFromItsTableOfSummitSiege_WhenItLooksAgain()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(Snow());
+        table.Leave(Tom.Id).Returns(Snow());
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtSnow(0, "fire");
+        _session.IsCurrent(Connection).Returns(false);
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.LookAtSnow());
+
+        Assert.That(refused!.Message, Is.EqualTo(GameHub.ReplacedMessage));
+        await table.Received(1).Leave(Tom.Id);
+        await table.DidNotReceive().Look(Tom.Id);
+    }
+
+    [Test]
     public async Task LookingAtSummitSiege_WithoutSittingAtATable_IsRefused()
     {
         var hub = Hub(SnowInTheSquare());
