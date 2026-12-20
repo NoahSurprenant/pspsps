@@ -325,6 +325,6 @@ describe("the rules a race is told with", () => {
     const suit = cascadeRules.at(-1) ?? "";
     expect(suit).toContain("water suit");
     expect(suit).toContain("swept off");
-    expect(cascadeRules.join(" ")).not.toMatch(/\d+%/);
+    expect(cascadeRules.join(" ")).not.toContain("%");
   });
 });

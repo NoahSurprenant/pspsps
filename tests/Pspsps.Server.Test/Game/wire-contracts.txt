@@ -392,6 +392,8 @@ type SnowmanView 7: Int32 Burning
 type WaterAnswer 0: WaterView View
 type WaterAnswer 1: Guid? WonBy
 type WaterAnswer 2: IReadOnlyList<Guid> Places
+type WaterAnswer 3: Int32 Cats
+type WaterAnswer 4: IReadOnlyList<Guid> Swept
 type WaterCardView 0: Int32 Id
 type WaterCardView 1: String Element
 type WaterCardView 2: Int32 Value
@@ -488,6 +490,7 @@ type DuelView 18: Int32 TheirBonus
 type FireAnswer 0: FireView View
 type FireAnswer 1: Guid? WonBy
 type FireAnswer 2: IReadOnlyList<Guid> Seconds
+type FireAnswer 3: Int32 Cats
 type FireBattleView 0: Int32 Number
 type FireBattleView 1: String Kind
 type FireBattleView 2: String Element

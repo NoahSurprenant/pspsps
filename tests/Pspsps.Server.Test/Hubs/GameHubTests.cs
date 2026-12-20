@@ -875,7 +875,7 @@ public sealed class GameHubTests
     public async Task OpenWaterSensei_GivesTheAmulet_AndSaysWhetherTheCatCanBeatHim()
     {
         TomIsANinja();
-        WaterSenseiGrain(suitPoints: 400).Look(Tom.Id).Returns(Water());
+        WaterSenseiGrain(suitPoints: Pspsps.Domain.Dojo.WaterSuit.Full).Look(Tom.Id).Returns(Water());
         _shop.ReceiveAmuletAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns((Dressed(null, null), true));
         var hub = Hub(WaterSenseiInTheSquare());
         await hub.EnterWorld("tabby");
@@ -932,7 +932,7 @@ public sealed class GameHubTests
     public async Task ChallengeWaterSensei_FromATabThatIsNoLongerTheCurrentOne_IsRefused()
     {
         TomIsANinja();
-        var race = WaterSenseiGrain(suitPoints: 400);
+        var race = WaterSenseiGrain(suitPoints: Pspsps.Domain.Dojo.WaterSuit.Full);
         var hub = Hub(WaterSenseiInTheSquare());
         await hub.EnterWorld("tabby");
         _session.IsCurrent(Connection).Returns(false);
@@ -947,8 +947,8 @@ public sealed class GameHubTests
     public async Task ASecondTab_LeavingSittingAgainOrClosing_NeverEndsTheFirstTabsRaceAgainstTheSensei()
     {
         TomIsANinja();
-        var first = WaterSenseiGrain(suitPoints: 400);
-        var second = WaterSenseiGrain(suitPoints: 400, tab: "tom-tab-2");
+        var first = WaterSenseiGrain(suitPoints: Pspsps.Domain.Dojo.WaterSuit.Full);
+        var second = WaterSenseiGrain(suitPoints: Pspsps.Domain.Dojo.WaterSuit.Full, tab: "tom-tab-2");
         first.SitWithSensei(Tom.Id, "Tom", true).Returns(Water());
         second.SitWithSensei(Tom.Id, "Tom", true).Returns(Water());
         second.Leave(Tom.Id).Returns(Water());
@@ -974,7 +974,7 @@ public sealed class GameHubTests
     public async Task BeatingTheSensei_EarnsTheWaterGem_ShownInTheRoom_AndNoPlaceNorSuitAtCascadeRun()
     {
         TomIsANinja();
-        var race = WaterSenseiGrain(suitPoints: 400);
+        var race = WaterSenseiGrain(suitPoints: Pspsps.Domain.Dojo.WaterSuit.Full);
         race.SitWithSensei(Tom.Id, "Tom", true).Returns(Water());
         // Even an answer handing out places (an older pod's) counts none for a race against him.
         race.Look(Tom.Id).Returns(Water(), OutracedBy(Tom.Id) with { WonBy = Tom.Id, Places = [Tom.Id] });
@@ -995,7 +995,7 @@ public sealed class GameHubTests
     public async Task AWinOverTheWaterSensei_WhoseGemCouldntBeSaved_ShowsTheRaceAsItEnded_SaysSoBeside_AndOpeningHisMenuSavesIt()
     {
         TomIsANinja();
-        var race = WaterSenseiGrain(suitPoints: 400);
+        var race = WaterSenseiGrain(suitPoints: Pspsps.Domain.Dojo.WaterSuit.Full);
         race.SitWithSensei(Tom.Id, "Tom", true).Returns(Water());
         race.Look(Tom.Id).Returns(Water(), OutracedBy(Tom.Id));
         _shop.ReceiveAmuletAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns((Dressed(null, null), false));
@@ -1022,7 +1022,7 @@ public sealed class GameHubTests
     public async Task RacingTheWaterSensei_AgainAfterAWinWhoseGemWasntSaved_SavesItFirst_OrKeepsTheWonRace()
     {
         TomIsANinja();
-        var race = WaterSenseiGrain(suitPoints: 400);
+        var race = WaterSenseiGrain(suitPoints: Pspsps.Domain.Dojo.WaterSuit.Full);
         race.Look(Tom.Id).Returns(OutracedBy(Tom.Id));
         race.SitWithSensei(Tom.Id, "Tom", true).Returns(Water());
         _shop.EarnWaterGemAsync(Tom.Id, Arg.Any<CancellationToken>())
@@ -1043,7 +1043,7 @@ public sealed class GameHubTests
     public async Task PlayingTheFireSensei_AgainAfterAWinWhoseGemWasntSaved_SavesItFirst_OrKeepsTheWonGame()
     {
         TomIsANinja();
-        var game = SenseiGrain(suitPoints: 400);
+        var game = SenseiGrain(suitPoints: Pspsps.Domain.Dojo.FireSuit.Full);
         game.Look(Tom.Id).Returns(BeatenBy(Tom.Id));
         game.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
         _shop.EarnFireGemAsync(Tom.Id, Arg.Any<CancellationToken>())
@@ -1064,7 +1064,7 @@ public sealed class GameHubTests
     public async Task LosingToTheWaterSensei_OrBeatingHimWithoutTheWholeSuit_EarnsNothing()
     {
         TomIsANinja();
-        var race = WaterSenseiGrain(suitPoints: 399);
+        var race = WaterSenseiGrain(suitPoints: Pspsps.Domain.Dojo.WaterSuit.Full - 1);
         race.SitWithSensei(Tom.Id, "Tom", false).Returns(Water());
         race.Look(Tom.Id).Returns(OutracedBy(Tom.Id), OutracedBy(CascadeTable.Sensei));
         var hub = Hub(WaterSenseiInTheSquare());
@@ -1096,7 +1096,7 @@ public sealed class GameHubTests
     public async Task OpenFireSensei_GivesTheAmulet_AndSaysWhetherTheCatCanBeatHim()
     {
         TomIsANinja();
-        SenseiGrain(suitPoints: 400).Look(Tom.Id).Returns(Fire());
+        SenseiGrain(suitPoints: Pspsps.Domain.Dojo.FireSuit.Full).Look(Tom.Id).Returns(Fire());
         _shop.ReceiveAmuletAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns((Dressed(null, null), true));
         var hub = Hub(SenseiInTheSquare());
         await hub.EnterWorld("tabby");
@@ -1119,7 +1119,7 @@ public sealed class GameHubTests
     public async Task AWinOverTheSensei_WhoseGemCouldntBeSaved_ShowsTheGameAsItEnded_SaysSoBeside_AndOpeningHisMenuSavesIt()
     {
         TomIsANinja();
-        var game = SenseiGrain(suitPoints: 400);
+        var game = SenseiGrain(suitPoints: Pspsps.Domain.Dojo.FireSuit.Full);
         game.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
         game.Look(Tom.Id).Returns(Fire(), BeatenBy(Tom.Id));
         _shop.ReceiveAmuletAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns((Dressed(null, null), false));
@@ -1182,7 +1182,7 @@ public sealed class GameHubTests
     public async Task ChallengeFireSensei_FromATabThatIsNoLongerTheCurrentOne_IsRefused()
     {
         TomIsANinja();
-        var game = SenseiGrain(suitPoints: 400);
+        var game = SenseiGrain(suitPoints: Pspsps.Domain.Dojo.FireSuit.Full);
         var hub = Hub(SenseiInTheSquare());
         await hub.EnterWorld("tabby");
         _session.IsCurrent(Connection).Returns(false);
@@ -1197,8 +1197,8 @@ public sealed class GameHubTests
     public async Task ASecondTab_LeavingSittingAgainOrClosing_NeverEndsTheFirstTabsGameAgainstTheSensei()
     {
         TomIsANinja();
-        var first = SenseiGrain(suitPoints: 400);
-        var second = SenseiGrain(suitPoints: 400, tab: "tom-tab-2");
+        var first = SenseiGrain(suitPoints: Pspsps.Domain.Dojo.FireSuit.Full);
+        var second = SenseiGrain(suitPoints: Pspsps.Domain.Dojo.FireSuit.Full, tab: "tom-tab-2");
         first.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
         second.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
         second.Leave(Tom.Id).Returns(Fire());
@@ -1224,7 +1224,7 @@ public sealed class GameHubTests
     public async Task BeatingTheSensei_EarnsTheFireGem_ShownInTheRoom_AndNoWinNorSuitAtFireStones()
     {
         TomIsANinja();
-        var game = SenseiGrain(suitPoints: 400);
+        var game = SenseiGrain(suitPoints: Pspsps.Domain.Dojo.FireSuit.Full);
         game.SitWithSensei(Tom.Id, "Tom", true).Returns(Fire());
         game.Look(Tom.Id).Returns(Fire(), BeatenBy(Tom.Id));
         _shop.EarnFireGemAsync(Tom.Id, Arg.Any<CancellationToken>())
