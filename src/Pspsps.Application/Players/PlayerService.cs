@@ -221,17 +221,49 @@ internal sealed class PlayerService(
     }
 
     public async Task<SnowRecord> SnowRecordAsync(Guid playerId, CancellationToken cancellationToken) =>
-        await db.Players.Where(p => p.Id == playerId).Select(p => new SnowRecord(p.SnowWins, p.IsNinja))
+        await db.Players.Where(p => p.Id == playerId).Select(p => new SnowRecord(p.SnowWins, p.IsNinja, p.SnowXp, p.SnowRank, p.HasSnowGem))
             .FirstOrDefaultAsync(cancellationToken)
         ?? throw new DomainException("Your cat wasn't found. Sign in again.");
 
-    // One statement, as a duel's win is: two games won at once both count.
-    public async Task<SnowRecord> WinSnowAsync(Guid playerId, CancellationToken cancellationToken)
+    // One statement, as a duel's win is: two games ending at once both count. As Player.PlayAtSummitSiege counts it: a win when
+    // won, the rounds' experience on the snow track, never past the top, never less than the wins are worth
+    // (SnowSuit.AtLeastForWins: a win a server from before the track counted without experience is made up here), and the
+    // level that reaches, worked out in the same statement from the same sum (every SET reads the row as it was).
+    public async Task<SnowRecord> PlaySnowAsync(Guid playerId, int rounds, bool won, CancellationToken cancellationToken)
     {
+        var wins = won ? 1 : 0;
+        var xp = SnowXpAfter(SnowSuit.ExperienceFor(rounds), wins);
         await db.Players
             .Where(p => p.Id == playerId)
-            .ExecuteUpdateAsync(s => s.SetProperty(p => p.SnowWins, p => p.SnowWins + 1), cancellationToken);
+            .ExecuteUpdateAsync(
+                s => s.SetProperty(p => p.SnowWins, p => p.SnowWins + wins)
+                    .SetProperty(p => p.SnowXp, xp)
+                    .SetProperty(p => p.SnowRank, LevelReachedBy(xp)),
+                cancellationToken);
         return await SnowRecordAsync(playerId, cancellationToken);
+    }
+
+    // The snow track's experience plus <more> and <wins> more wins, as the database works it out (SnowSuit.Add, then
+    // SnowSuit.AtLeastForWins).
+    private static Expression<Func<Player, int>> SnowXpAfter(int more, int wins)
+    {
+        var full = SnowSuit.Full;
+        var perWin = SnowSuit.ExperienceFor(SummitSiege.Rounds);
+        return p => (p.SnowXp + more > full ? full : p.SnowXp + more) > ((p.SnowWins + wins) * perWin > full ? full : (p.SnowWins + wins) * perWin)
+            ? (p.SnowXp + more > full ? full : p.SnowXp + more)
+            : ((p.SnowWins + wins) * perWin > full ? full : (p.SnowWins + wins) * perWin);
+    }
+
+    // The level <xp> reaches (SnowSuit.LevelOf), as the database works it out: the highest whose experience it reaches.
+    private static Expression<Func<Player, int>> LevelReachedBy(Expression<Func<Player, int>> xp)
+    {
+        Expression level = Expression.Constant(0);
+        for (var each = 1; each <= SnowSuit.TopLevel; each++)
+        {
+            level = Expression.Condition(Expression.GreaterThanOrEqual(xp.Body, Expression.Constant(SnowSuit.ExperienceAt(each))), Expression.Constant(each), level);
+        }
+
+        return Expression.Lambda<Func<Player, int>>(level, xp.Parameters);
     }
 
     // One statement adds the earning (coins = coins + n): two earnings at once (a tab replaced while its reel is paid, a
@@ -296,7 +328,7 @@ internal sealed class PlayerService(
     // A player as shown, read on its own: loading the whole aggregate would read every login and item it has as well.
     private static readonly Expression<Func<Player, PlayerProfile>> Profile = p => new PlayerProfile(
         p.Id, p.DisplayName, p.FurColor, p.Coins, p.IsGuest, p.Hat, p.Collar, p.OutfitVersion, p.IsNinja, p.Feet, p.Body, p.Face,
-        Player.GemsOf(p.HasFireGem, p.HasWaterGem));
+        Player.GemsOf(p.HasFireGem, p.HasWaterGem, p.HasSnowGem));
 
     private Task<Guid?> OwnerIdAsync(LoginProvider provider, string providerKey, CancellationToken cancellationToken) =>
         Owning(provider, providerKey).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(cancellationToken);

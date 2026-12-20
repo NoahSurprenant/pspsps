@@ -66,8 +66,8 @@ public static class ShopCatalog
 
     /// <summary>
     /// What a cat wears that the shop never sells, earned instead (<see cref="ShopItem.Earned"/>, costing nothing): the
-    /// fire suit's pieces, in the order they are earned (<see cref="Dojo.FireSuit"/>), the amulet the Sensei gives, and the
-    /// water suit's pieces in their order (<see cref="Dojo.WaterSuit"/>).
+    /// fire suit's pieces, in the order they are earned (<see cref="Dojo.FireSuit"/>), the amulet the Sensei gives, the
+    /// water suit's pieces in their order (<see cref="Dojo.WaterSuit"/>), and the snow suit's in theirs (<see cref="Dojo.SnowSuit"/>).
     /// </summary>
     public static IReadOnlyList<ShopItem> Earned { get; } =
     [
@@ -80,6 +80,10 @@ public static class ShopCatalog
         new("water-coat", "Water coat", ItemKind.Body, 0, Earned: true),
         new("water-mask", "Water mask", ItemKind.Face, 0, Earned: true),
         new("water-helmet", "Water helmet", ItemKind.Hat, 0, Earned: true),
+        new("snow-sandals", "Snow sandals", ItemKind.Feet, 0, Earned: true),
+        new("snow-coat", "Snow coat", ItemKind.Body, 0, Earned: true),
+        new("snow-mask", "Snow mask", ItemKind.Face, 0, Earned: true),
+        new("snow-helmet", "Snow helmet", ItemKind.Hat, 0, Earned: true),
     ];
 
     /// <summary>What a player asking to buy the amulet, or to wear it before having it, is told.</summary>

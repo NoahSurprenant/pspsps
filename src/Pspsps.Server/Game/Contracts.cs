@@ -795,12 +795,53 @@ public sealed record SnowView(
     }
 }
 
-/// <summary>A table of Summit Siege's answer to one cat: what they see, and the cats a team's win is to be counted for, handed out once.</summary>
+/// <summary>
+/// A table of Summit Siege's answer to one cat: what they see, the cats a team's win is to be counted for, and the cats a game
+/// pays with the rounds their team cleared (SummitSiege.Paid, RoundsCleared), all handed out once.
+/// </summary>
 [GenerateSerializer, Immutable]
-public sealed record SnowAnswer([property: Id(0)] SnowView View, [property: Id(1)] IReadOnlyList<Guid> WonBy);
+public sealed record SnowAnswer(
+    [property: Id(0)] SnowView View, [property: Id(1)] IReadOnlyList<Guid> WonBy, [property: Id(2)] IReadOnlyList<Guid>? Paid = null,
+    [property: Id(3)] int Rounds = 0);
 
-/// <summary>The snow dojo's table as the browser draws it: the game, and the player's wins there.</summary>
-public sealed record SnowScreen(SnowView View, int Wins, bool IsNinja);
+/// <summary>
+/// The snow dojo's table as the browser draws it: the game, the player's wins there, their way along the snow track, whether
+/// they have the snow gem, and what couldn't be saved for them (a gem), said beside the table.
+/// </summary>
+public sealed record SnowScreen(SnowView View, int Wins, bool IsNinja, SnowTrackView? Track = null, bool HasSnowGem = false, string? Notice = null);
+
+/// <summary>
+/// A player's way along the snow track (Domain.Dojo.SnowSuit): the level reached of the top level, how far toward the next in
+/// percent (with the experience into it and what it needs), the suit's pieces earned (item IDs, in order), every piece with
+/// its name and level (Pieces, Names, PieceLevels, in the same order), the next reward on the way (a piece's item ID, or
+/// "snow-gem"), its name and level (none, and 0, when nothing is left to earn yet), the gem's level, and whether the top is reached.
+/// </summary>
+public sealed record SnowTrackView(
+    int Level, int TopLevel, int Percent, int Into, int Needed, IReadOnlyList<string> Earned, IReadOnlyList<string> Pieces,
+    IReadOnlyList<string> Names, IReadOnlyList<int> PieceLevels, string? NextReward, string? NextRewardName, int NextRewardLevel,
+    int GemLevel, bool Top)
+{
+    /// <summary>The snow track's progress for <paramref name="xp"/>, the experience earned in all.</summary>
+    public static SnowTrackView Of(int xp)
+    {
+        var progress = Domain.Dojo.SnowSuit.Of(xp);
+        var pieces = Domain.Dojo.SnowSuit.Pieces;
+        return new(
+            progress.Level, Domain.Dojo.SnowSuit.TopLevel, progress.Percent, progress.Into, progress.Needed, [.. progress.Earned], [.. pieces],
+            [.. pieces.Select(id => ShopCatalog.Find(id)?.Name ?? id)], [.. Domain.Dojo.SnowSuit.PieceLevels], progress.NextReward,
+            NameOf(progress.NextReward), progress.NextRewardLevel, Domain.Dojo.SnowSuit.GemLevel, progress.Top);
+    }
+
+    private static string? NameOf(string? reward)
+    {
+        if (reward == Domain.Dojo.SnowSuit.Gem)
+        {
+            return "Snow gem";
+        }
+
+        return reward is null ? null : ShopCatalog.Find(reward)?.Name ?? reward;
+    }
+}
 
 /// <summary>A coin payment a finished game of Paw Four owes.</summary>
 [GenerateSerializer, Immutable]

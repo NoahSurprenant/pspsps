@@ -6,6 +6,7 @@ using Pspsps.Application.Moderation;
 using Pspsps.Application.Players;
 using Pspsps.Application.Shop;
 using Pspsps.Domain;
+using Pspsps.Domain.Dojo;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Shop;
 using Pspsps.Infrastructure.Persistence;
@@ -520,22 +521,73 @@ public sealed class PlayerServiceTests
     }
 
     [Test]
-    public async Task WinSnow_TwoGamesWonAtOnce_BothCount_ApartFromTheOtherDojos()
+    public async Task PlaySnow_TwoGamesEndingAtOnce_BothCount_TheLevelInStep_ApartFromTheOtherDojos()
     {
-        // Another tab's game ends just before this one's win is counted.
+        // Another tab's game (won, every round cleared) ends just before this one (lost after two rounds) is counted.
         var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
-        await using var db = RacingContext(async ct => await Game.Get<IPlayerService>().WinSnowAsync(guest.Id, ct));
+        await using var db = RacingContext(async ct => await Game.Get<IPlayerService>().PlaySnowAsync(guest.Id, 3, true, ct));
 
         var record = await new PlayerService(db, TimeProvider.System, Random.Shared, Game.Get<IAdmins>(), Game.Get<IChatFilterProvider>())
-            .WinSnowAsync(guest.Id, CancellationToken.None);
+            .PlaySnowAsync(guest.Id, 2, false, CancellationToken.None);
         var water = await Game.Get<IPlayerService>().WaterRecordAsync(guest.Id, CancellationToken.None);
         var fire = await Game.Get<IPlayerService>().FireRecordAsync(guest.Id, CancellationToken.None);
 
         Assert.Multiple(() =>
         {
-            Assert.That(record, Is.EqualTo(new SnowRecord(2, IsNinja: false)));
+            Assert.That(record, Is.EqualTo(new SnowRecord(1, IsNinja: false, Xp: 900, Rank: 1)), "600 and 300, level 1");
             Assert.That(water.Wins, Is.Zero, "the snow dojo keeps its own count");
             Assert.That(fire.Wins, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task PlaySnow_LevelsRollOver_AsTheDomainCountsThem_AndStopAtTheTop()
+    {
+        var players = Game.Get<IPlayerService>();
+        var guest = await players.CreateGuestAsync(CancellationToken.None);
+        var domain = Player.CreateGuest("Same", FurColor.Grey, DateTimeOffset.UtcNow);
+        var seen = new List<(int Xp, int Rank)>();
+        for (var game = 0; game < 120; game++)
+        {
+            var (rounds, won) = (game % 4 == 3 ? 1 : 3, game % 4 != 3);
+            var record = await players.PlaySnowAsync(guest.Id, rounds, won, CancellationToken.None);
+            domain.PlayAtSummitSiege(rounds, won);
+            seen.Add((record.Xp, record.Rank));
+            Assert.That((record.Xp, record.Rank, record.Wins), Is.EqualTo((domain.SnowXp, domain.SnowRank, domain.SnowWins)), $"game {game}");
+        }
+
+        var shop = await Game.Get<IShopService>().WearAsync(guest.Id, "snow-helmet", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(seen[^1], Is.EqualTo((SnowSuit.Full, SnowSuit.TopLevel)), "the top, no further");
+            Assert.That(shop.Hat, Is.EqualTo("snow-helmet"));
+            Assert.That(shop.Owned, Is.SupersetOf(SnowSuit.Pieces));
+        });
+    }
+
+    [Test]
+    public async Task TheSnowGem_IsSetOnceItsLevelIsReached_WithTheAmulet()
+    {
+        var players = Game.Get<IPlayerService>();
+        var guest = await players.CreateGuestAsync(CancellationToken.None);
+        var early = Assert.ThrowsAsync<DomainException>(async () => await Game.Get<IShopService>().EarnSnowGemAsync(guest.Id, CancellationToken.None));
+        SnowRecord record;
+        do
+        {
+            record = await players.PlaySnowAsync(guest.Id, 3, false, CancellationToken.None);
+        }
+        while (record.Rank < SnowSuit.GemLevel);
+
+        var (gemmed, earned) = await Game.Get<IShopService>().EarnSnowGemAsync(guest.Id, CancellationToken.None);
+        var after = await players.SnowRecordAsync(guest.Id, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early!.Message, Does.Contain("level 13"));
+            Assert.That(record.GemDue, Is.True);
+            Assert.That((earned, gemmed.Gems, gemmed.Owned.Contains(ShopCatalog.AmuletId)), Is.EqualTo((true, Player.SnowGem, true)));
+            Assert.That((after.HasSnowGem, after.GemDue), Is.EqualTo((true, false)));
         });
     }
 

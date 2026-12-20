@@ -291,6 +291,32 @@ public sealed class SummitSiege
     /// <summary>The cats a win is counted for: those still at the table, stuck or not.</summary>
     public IReadOnlyList<Guid> Winners => Won ? [.. _ninjas.Where(n => !n.Left).Select(n => n.Id)] : [];
 
+    /// <summary>
+    /// The rounds the team cleared, once the game is over: every round, won; else the rounds before the one it was lost in (or
+    /// left in). None while it goes on.
+    /// </summary>
+    public int RoundsCleared
+    {
+        get
+        {
+            if (State != SummitState.Over)
+            {
+                return 0;
+            }
+
+            return Won ? Rounds : Math.Max(0, Round - 1);
+        }
+    }
+
+    /// <summary>
+    /// Whether the game pays its cats (experience on the snow track, and coins, for the rounds cleared: <see cref="SnowSuit"/>),
+    /// won or lost: only a game over that lasted <see cref="CountsAfter"/>, with a round cleared.
+    /// </summary>
+    public bool Pays => State == SummitState.Over && RoundsCleared > 0 && EndedAt is { } ended && ended - StartedAt >= CountsAfter;
+
+    /// <summary>The cats a game that <see cref="Pays"/> pays: every one still at the table when it ended; none for any other.</summary>
+    public IReadOnlyList<Guid> Paid => Pays ? [.. _ninjas.Where(n => !n.Left).Select(n => n.Id)] : [];
+
     /// <summary>Grows with every change.</summary>
     public int Version { get; private set; }
 

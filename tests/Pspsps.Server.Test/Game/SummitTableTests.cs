@@ -153,7 +153,10 @@ public sealed class SummitTableTests
         {
             Assert.That((won.View.State, won.View.Won), Is.EqualTo(("over", true)));
             Assert.That(won.WonBy, Is.EquivalentTo(new[] { Ann, Bo, Cy }));
+            Assert.That(won.Paid, Is.EquivalentTo(new[] { Ann, Bo, Cy }), "paid to the team");
+            Assert.That(won.Rounds, Is.EqualTo(SummitSiege.Rounds), "every round cleared");
             Assert.That(after.WonBy, Is.Empty);
+            Assert.That((after.Paid?.Count, after.Rounds), Is.EqualTo((0, 0)), "handed out once");
         });
     }
 
@@ -169,6 +172,7 @@ public sealed class SummitTableTests
         {
             Assert.That(won.View.Won, Is.True);
             Assert.That(won.WonBy, Is.Empty);
+            Assert.That((won.Paid?.Count, won.Rounds), Is.EqualTo((0, 0)), "nor any pay");
         });
     }
 

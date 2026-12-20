@@ -1385,8 +1385,9 @@ public sealed partial class GameHub(
         return ($"{key}#snow{table}", key);
     }
 
-    // Makes a change at a table of Summit Siege, counts a team's win it ended in for each of its cats, and tells the others in
-    // the room to look again.
+    // Makes a change at a table of Summit Siege, pays each cat a game it ended in pays (the snow track's experience and coins
+    // for the rounds its team cleared, and a win if it won), sets the snow gem of a player past its level, and tells the others
+    // in the room to look again.
     private async Task<SnowScreen> AtSnowTable(AtSnow at, Func<ISummitSiegeGrain, Task<SnowAnswer>> act, bool changes)
     {
         SnowAnswer answer;
@@ -1399,25 +1400,73 @@ public sealed partial class GameHub(
             throw new HubException(e.Message);
         }
 
-        foreach (var winner in answer.WonBy)
+        // A pod from before the track hands out only its wins: each a game with every round cleared.
+        var paid = answer.Paid ?? answer.WonBy;
+        var rounds = answer.Paid is null ? Domain.Dojo.SummitSiege.Rounds : answer.Rounds;
+        foreach (var cat in paid)
         {
-            try
-            {
-                await players.WinSnowAsync(winner, CancellationToken.None);
-            }
-            catch (Exception e)
-            {
-                LogSnowWinNotCounted(logger, e, winner);
-            }
+            await PaySnow(cat, rounds, answer.WonBy.Contains(cat));
         }
 
-        if (changes || answer.WonBy.Count > 0)
+        if (changes || answer.WonBy.Count > 0 || paid.Count > 0)
         {
             await Clients.OthersInGroup(at.RoomKey).SnowTableChanged(at.Table);
         }
 
-        var record = await players.SnowRecordAsync(PlayerId, CancellationToken.None);
-        return new SnowScreen(answer.View, record.Wins, record.IsNinja);
+        var (record, notice) = await TryEarnSnowGem(await players.SnowRecordAsync(PlayerId, CancellationToken.None));
+        return new SnowScreen(answer.View, record.Wins, record.IsNinja, SnowTrackView.Of(record.Xp), record.HasSnowGem, notice);
+    }
+
+    // Pays a cat for a game of Summit Siege its team cleared <rounds> rounds of: the track's experience (and the win), then the
+    // coins. Either that can't be saved is logged, never lost to the others nor to the other.
+    private async Task PaySnow(Guid cat, int rounds, bool won)
+    {
+        try
+        {
+            await players.PlaySnowAsync(cat, rounds, won, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            LogSnowWinNotCounted(logger, e, cat);
+        }
+
+        var coins = Domain.Dojo.SnowSuit.CoinsFor(rounds);
+        if (coins <= 0)
+        {
+            return;
+        }
+
+        try
+        {
+            await players.EarnCoinsAsync(cat, coins, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            LogRideNotPaid(logger, e, cat, coins);
+        }
+    }
+
+    // On every look at a table, a player whose level has reached the snow gem's and has no gem yet gets it, set in the amulet
+    // and shown in the room the cat is in (so a gem that couldn't be saved is saved on the next look); the record as it is then.
+    // One that can't be saved is said beside the table, not thrown.
+    private async Task<(SnowRecord Record, string? Notice)> TryEarnSnowGem(SnowRecord record)
+    {
+        if (!record.GemDue)
+        {
+            return (record, null);
+        }
+
+        try
+        {
+            await Dress(async () => (await shop.EarnSnowGemAsync(PlayerId, CancellationToken.None)).Wardrobe);
+        }
+        catch (Exception e)
+        {
+            LogSnowGemNotSaved(logger, e, PlayerId);
+            return (record, "You reached the snow gem's level, but the gem couldn't be saved just now. Look again in a moment.");
+        }
+
+        return (await players.SnowRecordAsync(PlayerId, CancellationToken.None), null);
     }
 
     // The table this tab sat at, remembered so a closed tab gets up from it.
@@ -2315,8 +2364,11 @@ public sealed partial class GameHub(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s place at Cascade Run couldn't be counted")]
     private static partial void LogWaterPlaceNotCounted(ILogger logger, Exception exception, Guid playerId);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s win at Summit Siege couldn't be counted")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s game of Summit Siege couldn't be counted")]
     private static partial void LogSnowWinNotCounted(ILogger logger, Exception exception, Guid playerId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s snow gem couldn't be saved")]
+    private static partial void LogSnowGemNotSaved(ILogger logger, Exception exception, Guid playerId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't leave {RoomKey} on the way to another room; the lease there runs out instead")]
     private static partial void LogLeaveRoomFailed(ILogger logger, Exception exception, Guid playerId, string roomKey);

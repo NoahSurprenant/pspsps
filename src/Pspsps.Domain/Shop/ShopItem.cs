@@ -8,7 +8,8 @@ namespace Pspsps.Domain.Shop;
 /// (<see cref="Rooms.PropKinds"/>), and <see cref="Radius"/> is the circle it takes up on a home's floor. What is
 /// <see cref="AtTheMall"/> is sold there; the rest, everything for the cat itself, at the Cat Shop. What is
 /// <see cref="Earned"/> is never sold (it costs nothing, <see cref="ShopCatalog.Earned"/>): a cat earns it, as the fire
-/// suit is earned at Fire Stones (<see cref="Dojo.FireSuit"/>) and the water suit at Cascade Run (<see cref="Dojo.WaterSuit"/>).
+/// suit is earned at Fire Stones (<see cref="Dojo.FireSuit"/>), the water suit at Cascade Run (<see cref="Dojo.WaterSuit"/>) and the
+/// snow suit at Summit Siege (<see cref="Dojo.SnowSuit"/>).
 /// </summary>
 public sealed record ShopItem(
     string Id, string Name, ItemKind Kind, int Price, FurColor? Fur = null, double Radius = 0, bool AtTheMall = false, bool Earned = false)
