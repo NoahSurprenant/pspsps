@@ -40,9 +40,12 @@ public sealed class MigrationIdRenameTests
             Assert.That(ids, Is.SupersetOf(renamed.Values), "every new id is a migration");
             Assert.That(ids, Has.None.AnyOf(renamed.Keys.ToArray()), "no old id is left");
             Assert.That(renamed.Values.Select(id => id[15..]), Is.EqualTo(renamed.Keys.Select(id => id[15..])), "same names");
-            // Each migration keeps its place among all of them: put the old ids back and sort, and the names come out the same.
-            var before = ids.Select(id => renamed.FirstOrDefault(r => r.Value == id).Key ?? id).Order(StringComparer.Ordinal);
-            Assert.That(before.Select(id => id[15..]), Is.EqualTo(ids.Select(id => id[15..])));
+            // Each migration from before the rename keeps its place among them: put the old ids back and sort, and the names
+            // come out the same. Migrations added after the rename (ids after the last renamed one) were never under old ids.
+            var last = renamed.Values.Max(StringComparer.Ordinal) ?? "";
+            var fromThen = ids.Where(id => string.CompareOrdinal(id, last) <= 0).Order(StringComparer.Ordinal).ToList();
+            var before = fromThen.Select(id => renamed.FirstOrDefault(r => r.Value == id).Key ?? id).Order(StringComparer.Ordinal);
+            Assert.That(before.Select(id => id[15..]), Is.EqualTo(fromThen.Select(id => id[15..])));
         });
     }
 
