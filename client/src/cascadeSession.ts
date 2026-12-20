@@ -2,6 +2,7 @@
 // what a tap on a stone does (throw the chosen card at it, or step onto it), and what is written and heard. The rules, the
 // river and the cards are the server's (CascadeRun.cs). Without a screen: cascadeDialog.ts shows it.
 import type { Cue } from "./cartRunCues";
+import { EarnedPieces, suitLine, type SuitLine } from "./suitProgress";
 import type { CardView, WaterCardView, WaterCatView, WaterFloatView, WaterScreen, WaterThrowView, WaterView } from "./types";
 
 export interface WaterCalls {
@@ -30,6 +31,7 @@ export const cascadeRules: readonly string[] = [
   "Cards float past along the bottom. Choose one, then a stone next to you to throw it at: fire beats snow, snow beats water, water beats fire.",
   "The number must be big enough for the obstacle: any for a small one, 6 for a medium one, 10 for a large one. The same element makes it bigger, which can block a rival.",
   "Step onto any clear stone next to you, sideways or back too. A power card clears every stone round you.",
+  "A race that lasts a minute fills the bar of your next piece of the water suit: 5% for the winner, 2% for second, 1% for third. After the winner, cats are placed by how close they got to the gong.",
 ];
 
 export const elementNames: Readonly<Record<CardView["element"], string>> = { fire: "Fire", water: "Water", snow: "Snow" };
@@ -123,6 +125,8 @@ export class CascadeSession {
   /** What the player's last throw did, and when, to say it. */
   private said: { text: string; at: number } | undefined;
   private cues: Cue[] = [];
+  /** The pieces of the water suit earned while at the table, for the moment each is. */
+  private readonly earned = new EarnedPieces();
 
   constructor(private readonly calls: WaterCalls) {}
 
@@ -275,6 +279,19 @@ export class CascadeSession {
     return `Cascade Run: ${wins} ${wins === 1 ? "win" : "wins"}`;
   }
 
+  /**
+   * The player's progress toward the water suit, under the river: the pieces earned of all, the piece being earned and its
+   * bar (percent); undefined before the table answered, or from an older server.
+   */
+  get suit(): SuitLine | undefined {
+    return suitLine(this.screen?.suit, "water");
+  }
+
+  /** What is said for a few seconds once a race earns a piece of the water suit; nothing otherwise. */
+  get earnedMoment(): string | undefined {
+    return this.earned.moment(this.elapsed, "water");
+  }
+
   /** The line written under the river and said aloud. */
   get status(): string {
     if (this.message) return this.message;
@@ -299,6 +316,7 @@ export class CascadeSession {
 
   private show(screen: WaterScreen): void {
     const before = this.view;
+    if (this.earned.see(this.screen?.suit, screen.suit, this.elapsed)) this.cues.push("coins");
     this.screen = screen;
     this.message = "";
     this.seenAt = this.elapsed;

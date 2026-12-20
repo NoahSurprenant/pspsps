@@ -2311,8 +2311,8 @@ button.danger {
   gap: 0.2rem 0.8rem;
 }
 
-/* The fire suit under the table: the pieces earned and the bar of the one being earned. */
-.sheet .fire-suit {
+/* A suit under its dojo's table (the fire suit, the water suit): the pieces earned and the bar of the one being earned. */
+.sheet .suit-line {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -2325,11 +2325,11 @@ button.danger {
   text-shadow: 0 2px 0 var(--ink);
 }
 
-.sheet .fire-suit[hidden] {
+.sheet .suit-line[hidden] {
   display: none;
 }
 
-.fire-suit-bar {
+.suit-bar {
   display: inline-block;
   width: 5rem;
   height: 0.6rem;
@@ -2339,18 +2339,27 @@ button.danger {
   background: #5a1520;
 }
 
-.fire-suit-fill {
+.suit-fill {
   display: block;
   height: 100%;
   background: linear-gradient(90deg, #f2792e, #ffc53d);
 }
 
+/* The water suit's bar, in its blues. */
+.cascade .suit-bar {
+  background: #1f2c6e;
+}
+
+.cascade .suit-fill {
+  background: linear-gradient(90deg, #6ea8e2, #f1f8ff);
+}
+
 /*
- * The moment a game earns a piece of the fire suit: laid over the table just above its foot (the foot is placed on its
+ * The moment a game earns a piece of a suit: laid over the table just above its foot (the foot is placed on its
  * own, so this moves nothing when it comes and goes; clear of the cats on the dais). Always there, for screen readers to hear
  * its words change; drawn only while it has some.
  */
-.sheet .fire-earned {
+.sheet .suit-earned {
   position: absolute;
   bottom: calc(100% + 0.4rem);
   left: 50%;
@@ -2369,15 +2378,15 @@ button.danger {
   pointer-events: none;
 }
 
-.sheet .fire-earned:empty {
+.sheet .suit-earned:empty {
   visibility: hidden;
 }
 
-.sheet .fire-earned:not(:empty) {
-  animation: fire-earned-in 0.4s ease-out;
+.sheet .suit-earned:not(:empty) {
+  animation: suit-earned-in 0.4s ease-out;
 }
 
-@keyframes fire-earned-in {
+@keyframes suit-earned-in {
   from {
     transform: translateX(-50%) scale(0.6);
     opacity: 0;
@@ -2385,7 +2394,7 @@ button.danger {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sheet .fire-earned:not(:empty) {
+  .sheet .suit-earned:not(:empty) {
     animation: none;
   }
 }

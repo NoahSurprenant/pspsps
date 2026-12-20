@@ -626,6 +626,8 @@ export interface WaterScreen {
   view: WaterView;
   wins: number;
   isNinja: boolean;
+  /** How far the player is toward the water suit: missing from an older server. */
+  suit?: SuitView | null;
 }
 
 /** The fire dojo's table: the game, this player's wins at it, and how far they are toward the fire suit. */
@@ -666,6 +668,9 @@ export interface FireSuitView {
   names: string[];
   complete: boolean;
 }
+
+/** A player's progress toward a suit earned piece by piece (Contracts.cs, SuitView: the water suit's), as FireSuitView. */
+export type SuitView = FireSuitView;
 
 /** The Dojo: the duel, this player's wins and belts, and whether the Sensei will duel them. */
 export interface DojoScreen {

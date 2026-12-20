@@ -3,6 +3,7 @@
 // fireDialog.ts shows it.
 import type { Cue } from "./cartRunCues";
 import { gemMoment } from "./fireSensei";
+import { EarnedPieces, earnedFor, suitLine, type SuitLine } from "./suitProgress";
 import type { CardView, FireBattleView, FireCatView, FireScreen, FireSuitView, FireView } from "./types";
 
 export interface FireCalls {
@@ -51,8 +52,6 @@ export const turnLateRule = "Out of time, it is chosen for you.";
 /** From how many seconds left the clock's warning is said. */
 const warnFrom = 5;
 
-/** How long the moment a piece of the fire suit is earned stays on screen, in seconds. */
-const earnedFor = 6;
 
 /** How often to ask again while the clock shows 0: the server waits a moment past it for a move or card on its way. */
 const askAgainAfter = 1;
@@ -120,7 +119,7 @@ export class FireSession {
   aim = 0;
 
   /** The piece of the fire suit earned last while at the table, and when it was seen, for its moment on screen. */
-  private earnedPiece: { name: string; complete: boolean; at: number } | undefined;
+  private readonly earned = new EarnedPieces();
   /** When the fire gem was won at the table (beating the Sensei), for its moment on screen. */
   private gemAt: number | undefined;
   private seenAt = 0;
@@ -319,25 +318,14 @@ export class FireSession {
    * The player's progress toward the fire suit, under the table: the pieces earned of all, the piece being earned and its
    * bar (percent); undefined before the table answered, or from an older server.
    */
-  get suit(): { line: string; percent: number; label: string } | undefined {
-    const suit = this.screen?.suit;
-    if (!suit) return undefined;
-    const earned = `${suit.earned.length} of ${suit.pieces.length} pieces`;
-    if (suit.complete) return { line: `Fire suit complete: ${earned}`, percent: 100, label: "The fire suit is complete" };
-    const working = suit.names[suit.pieces.indexOf(suit.working ?? "")] ?? "the next piece";
-    return {
-      line: `Fire suit: ${earned} · ${working} ${suit.percent}%`, percent: suit.percent,
-      label: `${working}: ${suit.percent}% earned`,
-    };
+  get suit(): SuitLine | undefined {
+    return suitLine(this.screen?.suit, "fire");
   }
 
   /** What is said for a few seconds once a game earns a piece of the fire suit, or the fire gem; nothing otherwise. */
   get earnedMoment(): string | undefined {
     if (this.gemAt !== undefined && this.elapsed - this.gemAt <= earnedFor) return gemMoment;
-    const piece = this.earnedPiece;
-    if (!piece || this.elapsed - piece.at > earnedFor) return undefined;
-    const wear = `You earned the ${piece.name}! Put it on from your cat's card.`;
-    return piece.complete ? `${wear} The fire suit is complete.` : wear;
+    return this.earned.moment(this.elapsed, "fire");
   }
 
   /** The player's wins at Fire Stones, under the table. */
@@ -432,10 +420,7 @@ export class FireSession {
 
   // A piece of the fire suit earned since the last answer (never one the player had on sitting down): its moment.
   private seeEarned(before: FireSuitView | null | undefined, now: FireSuitView | null | undefined): void {
-    if (!before || !now || now.earned.length <= before.earned.length) return;
-    const id = now.earned[now.earned.length - 1] ?? "";
-    this.earnedPiece = { name: now.names[now.pieces.indexOf(id)] ?? "piece", complete: now.complete, at: this.elapsed };
-    this.cues.push("coins");
+    if (this.earned.see(before, now, this.elapsed)) this.cues.push("coins");
   }
 
   // A new pick of an inner stone: seen on sitting down, it is shown turned up already; seen as it happens, the stones turn over.

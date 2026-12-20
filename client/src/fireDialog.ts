@@ -6,6 +6,8 @@
 // 3 choose fire, water or snow, 1 to 4 a cat to duel, and 1 to 5 a card. Closing it gets up from the table.
 import { cartSounds } from "./cartRunSound";
 import { el } from "./dom";
+import { showSuit } from "./suitProgress";
+import { suitParts } from "./suitPanel";
 import type { FireTableView } from "./fireScene";
 import { cardName, elementMarks, elementNames, elements, type FireCalls, fireRules, FireSession, fullEnergy, type InnerStone, innerStones, seatColours } from "./fireSession";
 import type { CardView, FireView } from "./types";
@@ -95,15 +97,7 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
   const shown = el("div", { className: "fire-shown" });
   const wins = el("p", { className: "dojo-belt" });
   // The fire suit: the pieces earned, and the bar of the one being earned; and the moment a game earns one.
-  const suitText = el("span", { className: "fire-suit-text" });
-  const suitFill = el("span", { className: "fire-suit-fill" });
-  const suitBar = el("span", { className: "fire-suit-bar" }, suitFill);
-  suitBar.setAttribute("role", "progressbar");
-  suitBar.setAttribute("aria-valuemin", "0");
-  suitBar.setAttribute("aria-valuemax", "100");
-  const suit = el("p", { className: "fire-suit" }, suitText, suitBar);
-  const earned = el("p", { className: "fire-earned" });
-  earned.setAttribute("aria-live", "polite");
+  const suit = suitParts();
   const again = button(el("button", { className: "fire-again", text: "Play again" }), () => {
     sounds.wake();
     void session.sit();
@@ -124,7 +118,7 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
   label();
   const element = el("div", { className: "cart-run fire" },
     el("h2", { text: table < 0 ? "Fire Stones with the Sensei" : "Fire Stones", id: "dialog-title" }),
-    stage, el("div", { className: "cart-run-pad dojo-foot" }, earned, status, inner, moves, hand, again, el("div", { className: "fire-under" }, wins, suit, rules)), mute,
+    stage, el("div", { className: "cart-run-pad dojo-foot" }, suit.moment, status, inner, moves, hand, again, el("div", { className: "fire-under" }, wins, suit.line, rules)), mute,
   );
 
   const onKey = (event: KeyboardEvent) => {
@@ -289,7 +283,7 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
     write(clock, timed ? `${session.secondsLeft}s` : "");
     write(status, broken ? "The table couldn't be drawn. Close it and try again." : session.status);
     write(wins, session.wins);
-    showSuit(session, { suit, text: suitText, bar: suitBar, fill: suitFill, earned });
+    showSuit(session, suit.shown);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame((now) => {
@@ -299,31 +293,6 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
   });
   void session.sit();
   return { element, session, table };
-}
-
-/** The fire suit's line and bar under the table, and the moment a piece is earned over it. */
-export interface SuitShown {
-  suit: Pick<HTMLElement, "hidden">;
-  text: { textContent: string | null };
-  bar: { getAttribute(name: string): string | null; setAttribute(name: string, value: string): void };
-  fill: { style: { width: string } };
-  /** Always in the page (a live region heard as its words change), only its words changed: empty when there is no moment. */
-  earned: Pick<HTMLElement, "textContent">;
-}
-
-/** Writes the player's progress toward the fire suit (FireSession.suit), and its moment (earnedMoment), changing only what changed. */
-export function showSuit(session: Pick<FireSession, "suit" | "earnedMoment">, shown: SuitShown): void {
-  const suit = session.suit;
-  shown.suit.hidden = !suit;
-  if (suit) {
-    if (shown.text.textContent !== suit.line) shown.text.textContent = suit.line;
-    const width = `${suit.percent}%`;
-    if (shown.fill.style.width !== width) shown.fill.style.width = width;
-    if (shown.bar.getAttribute("aria-valuenow") !== String(suit.percent)) shown.bar.setAttribute("aria-valuenow", String(suit.percent));
-    if (shown.bar.getAttribute("aria-label") !== suit.label) shown.bar.setAttribute("aria-label", suit.label);
-  }
-  const moment = session.earnedMoment ?? "";
-  if (shown.earned.textContent !== moment) shown.earned.textContent = moment;
 }
 
 /** One of the six stone buttons, and the face on it the number is written on. */
