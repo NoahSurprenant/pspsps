@@ -1,0 +1,230 @@
+// Tests for check-migrations.mjs. Run with: node --test scripts/
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { findProblems, idTime } from './check-migrations.mjs';
+
+const script = fileURLToPath(new URL('./check-migrations.mjs', import.meta.url));
+const at = (iso) => Date.parse(iso) / 1000;
+const generated = (migration) => ({ migration, committedAt: at('2026-12-20T10:00:00Z'), designer: designerFor(migration) });
+
+function designerFor(migration) {
+  return `[Migration("${migration}")]\npartial class X { protected override void BuildTargetModel(ModelBuilder modelBuilder) { } }`;
+}
+
+test('idTime reads the UTC timestamp of an id and rejects ids that are not one', () => {
+  assert.equal(idTime('20261220093000_Snow'), at('2026-12-20T09:30:00Z'));
+  assert.equal(idTime('20261220120000'), at('2026-12-20T12:00:00Z'));
+  assert.equal(idTime('2026122009300_Snow'), null);
+  assert.equal(idTime('20261320093000_Snow'), null);
+  assert.equal(idTime('20261231250000_Snow'), null);
+  assert.equal(idTime('Snow'), null);
+});
+
+test('a migration made by the tool passes', () => {
+  const problems = findProblems({
+    existing: ['20261219100000_Fire'],
+    added: [generated('20261220095512_Snow')],
+  });
+  assert.deepEqual(problems, []);
+});
+
+test('a migration without a Designer file fails', () => {
+  const problems = findProblems({
+    existing: [],
+    added: [{ migration: '20261220095512_Snow', committedAt: at('2026-12-20T10:00:00Z'), designer: null }],
+  });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /20261220095512_Snow has no 20261220095512_Snow\.Designer\.cs/);
+});
+
+test('a Designer file without the target model or with another id fails', () => {
+  const empty = findProblems({
+    existing: [],
+    added: [{ migration: '20261220095512_Snow', committedAt: at('2026-12-20T10:00:00Z'), designer: '[Migration("20261220095512_Snow")]' }],
+  });
+  assert.equal(empty.length, 1);
+  assert.match(empty[0], /BuildTargetModel/);
+
+  const other = findProblems({
+    existing: [],
+    added: [{ migration: '20261220095512_Snow', committedAt: at('2026-12-20T10:00:00Z'), designer: designerFor('20261220095500_Snow') }],
+  });
+  assert.equal(other.length, 1);
+  assert.match(other[0], /\[Migration\("20261220095512_Snow"\)\]/);
+});
+
+test('an id that is not a timestamp fails', () => {
+  const problems = findProblems({ existing: [], added: [generated('2026122009551_Snow')] });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /not a yyyyMMddHHmmss UTC timestamp/);
+});
+
+test('an id dated after its commit fails, within the hour of clock skew it passes', () => {
+  const future = findProblems({
+    existing: [],
+    added: [{ ...generated('20261225120000_SnowTrack'), committedAt: at('2026-12-20T05:34:29Z') }],
+  });
+  assert.equal(future.length, 1);
+  assert.match(future[0], /dated 2026-12-25T12:00:00Z, after its commit at 2026-12-20T05:34:29Z/);
+
+  const skewed = findProblems({
+    existing: [],
+    added: [{ ...generated('20261220105900_Snow'), committedAt: at('2026-12-20T10:00:00Z') }],
+  });
+  assert.deepEqual(skewed, []);
+
+  const justOver = findProblems({
+    existing: [],
+    added: [{ ...generated('20261220110001_Snow'), committedAt: at('2026-12-20T10:00:00Z') }],
+  });
+  assert.equal(justOver.length, 1);
+});
+
+test('a new migration that sorts before an existing one fails', () => {
+  const problems = findProblems({
+    existing: ['20261216100000_MushroomPicks', '20261225120000_SnowTrack'],
+    added: [generated('20261220095512_Snow')],
+  });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /20261220095512_Snow sorts before 20261225120000_SnowTrack/);
+});
+
+test('new migrations must sort in the order they were committed', () => {
+  const problems = findProblems({
+    existing: [],
+    added: [
+      { ...generated('20261220090000_Second'), committedAt: at('2026-12-20T09:30:00Z') },
+      { ...generated('20261220080000_First'), committedAt: at('2026-12-20T09:00:00Z') },
+      { ...generated('20261220085000_Third'), committedAt: at('2026-12-20T10:00:00Z') },
+    ],
+  });
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /20261220085000_Third was committed after 20261220090000_Second but sorts before it/);
+});
+
+// The command line against a real git repository, the way CI and the pre-commit hook run it.
+
+const dir = 'src/Pspsps.Infrastructure/Migrations';
+
+function repo() {
+  const root = mkdtempSync(join(tmpdir(), 'check-migrations-'));
+  mkdirSync(join(root, dir), { recursive: true });
+  git(root, '2026-12-01T00:00:00Z', 'init', '-q', '-b', 'master');
+  git(root, '2026-12-01T00:00:00Z', 'config', 'user.name', 'Test');
+  git(root, '2026-12-01T00:00:00Z', 'config', 'user.email', 'test@example.com');
+  git(root, '2026-12-01T00:00:00Z', 'config', 'commit.gpgsign', 'false');
+  return root;
+}
+
+function git(root, date, ...args) {
+  return execFileSync('git', args, {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
+  });
+}
+
+function addMigration(root, migration, { designer = true } = {}) {
+  const files = [`${dir}/${migration}.cs`];
+  writeFileSync(join(root, files[0]), `class M {}\n`);
+  if (designer) {
+    files.push(`${dir}/${migration}.Designer.cs`);
+    writeFileSync(join(root, files[1]), designerFor(migration));
+  }
+  git(root, '2026-12-01T00:00:00Z', 'add', ...files);
+}
+
+function commit(root, date, message) {
+  git(root, date, 'commit', '-q', '--no-verify', '-m', message);
+}
+
+function run(root, ...args) {
+  try {
+    return { code: 0, out: execFileSync('node', [script, ...args], { cwd: root, encoding: 'utf8', stdio: 'pipe' }) };
+  } catch (e) {
+    return { code: e.status, out: `${e.stdout}${e.stderr}` };
+  }
+}
+
+test('--base checks only the migrations added since the merge base', () => {
+  const root = repo();
+  try {
+    // Grandfathered: on master already, hand-written and dated ahead of its commit.
+    addMigration(root, '20261225120000_SnowTrack', { designer: false });
+    commit(root, '2026-12-20T05:34:29Z', 'snow track');
+    git(root, '2026-12-20T06:00:00Z', 'checkout', '-q', '-b', 'feature');
+    addMigration(root, '20261226093000_Ok');
+    commit(root, '2026-12-26T09:31:00Z', 'ok');
+    assert.deepEqual(run(root, '--base', 'master'), { code: 0, out: 'check-migrations: 1 new migration(s), all fine\n' });
+
+    addMigration(root, '20261226100000_Handwritten', { designer: false });
+    commit(root, '2026-12-26T09:40:00Z', 'hand-written');
+    const failed = run(root, '--base', 'master');
+    assert.equal(failed.code, 1);
+    assert.match(failed.out, /20261226100000_Handwritten has no 20261226100000_Handwritten\.Designer\.cs/);
+    assert.doesNotMatch(failed.out, /SnowTrack/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('--base takes the time of the commit that first added the file, through merges', () => {
+  const root = repo();
+  try {
+    addMigration(root, '20261201000000_Initial');
+    commit(root, '2026-12-01T00:00:00Z', 'initial');
+    git(root, '2026-12-01T00:00:00Z', 'checkout', '-q', '-b', 'feature');
+    addMigration(root, '20261210120000_Late');
+    commit(root, '2026-12-10T09:00:00Z', 'dated three hours ahead');
+    git(root, '2026-12-01T00:00:00Z', 'checkout', '-q', 'master');
+    // A pull request's merge commit is made when CI runs, long after; it must not count as the commit time.
+    git(root, '2026-12-20T00:00:00Z', 'merge', '-q', '--no-ff', '--no-verify', '-m', 'merge', 'feature');
+    const failed = run(root, '--base', 'HEAD^1');
+    assert.equal(failed.code, 1);
+    assert.match(failed.out, /20261210120000_Late is dated 2026-12-10T12:00:00Z, after its commit at 2026-12-10T09:00:00Z/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('--staged checks the migrations about to be committed against the clock', () => {
+  const root = repo();
+  try {
+    addMigration(root, '20261201000000_Initial');
+    commit(root, '2026-12-01T00:00:00Z', 'initial');
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const id = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}`;
+    addMigration(root, `${id}_Now`);
+    assert.equal(run(root, '--staged').code, 0);
+
+    addMigration(root, '29991231235959_Future');
+    const failed = run(root, '--staged');
+    assert.equal(failed.code, 1);
+    assert.match(failed.out, /29991231235959_Future is dated 2999-12-31T23:59:59Z, after its commit/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the pre-commit hook runs the staged check', () => {
+  const hook = fileURLToPath(new URL('../.githooks/pre-commit', import.meta.url));
+  assert.ok(existsSync(hook));
+  const root = repo();
+  try {
+    mkdirSync(join(root, 'scripts'));
+    mkdirSync(join(root, '.githooks'));
+    writeFileSync(join(root, 'scripts/check-migrations.mjs'), execFileSync('cat', [script], { encoding: 'utf8' }));
+    writeFileSync(join(root, '.githooks/pre-commit'), execFileSync('cat', [hook], { encoding: 'utf8' }), { mode: 0o755 });
+    git(root, '2026-12-01T00:00:00Z', 'config', 'core.hooksPath', '.githooks');
+    addMigration(root, '29991231235959_Future', { designer: false });
+    assert.throws(() => git(root, '2026-12-01T00:00:00Z', 'commit', '-q', '-m', 'future'), /29991231235959_Future/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

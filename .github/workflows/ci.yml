@@ -27,6 +27,24 @@ jobs:
       # The integration tests start PostgreSQL with Testcontainers on the runner's Docker.
       - run: dotnet test Pspsps.slnx --no-build -c Release
 
+  migrations:
+    name: Migrations made by the EF tool
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The check reads when each migration was committed, and the merge base with the target branch.
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - run: node --test scripts/check-migrations.test.mjs
+      # Migrations new since the merge base: a Designer file, an id not after its commit, sorting after the rest.
+      - run: node scripts/check-migrations.mjs --base "$BASE"
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+
   client:
     name: Client lint, tests and build
     runs-on: ubuntu-latest

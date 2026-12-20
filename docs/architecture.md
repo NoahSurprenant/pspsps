@@ -594,11 +594,44 @@ hub span (and the grain calls under it) continues the browser's trace. The brows
 
 ## Database changes
 
-Change the model in the Domain and its mapping in `Infrastructure/Persistence/Configurations`, then add a migration:
+Change the model in the Domain and its mapping in `Infrastructure/Persistence/Configurations`, then add a migration
+with the EF tool, from the repository root:
 
 ```sh
 dotnet tool install --global dotnet-ef
-cd src/Pspsps.Infrastructure && dotnet ef migrations add <Name> --output-dir Migrations
+dotnet ef migrations add <Name> --project src/Pspsps.Infrastructure
 ```
 
+Commit all three files it writes: `Migrations/<id>_<Name>.cs`, `Migrations/<id>_<Name>.Designer.cs` and the updated
+`Migrations/PspspsDbContextModelSnapshot.cs`. You may edit the generated `Up` and `Down` bodies (data fixes with
+`migrationBuilder.Sql`, say), but never write a migration file, its Designer file or its id by hand. The id is the
+UTC time the tool ran; EF applies migrations in id order and remembers each applied id in `"__EFMigrationsHistory"`, so a
+made-up id can run before migrations that were written earlier, and can never be changed once a database has applied
+it. The Designer file holds the migration's target model, which EF needs to generate some SQL and to undo the migration
+with `dotnet ef migrations remove`.
+
+To redo a migration (a mistake, or master got a newer one first): delete its two files, restore the snapshot with
+`git checkout origin/master -- src/Pspsps.Infrastructure/Migrations/PspspsDbContextModelSnapshot.cs`, and add it again.
+Don't use `dotnet ef migrations remove` for this: the migrations from before the check have no Designer file, and it
+rebuilds the snapshot from the previous migration's target model, which would leave the snapshot empty.
+
 Never edit a migration that is already on master; add a new one. The server applies migrations on startup.
+
+### The migrations check
+
+CI (the "Migrations made by the EF tool" job) runs `scripts/check-migrations.mjs` on every migration added since the
+merge base with master, and fails the pull request when one:
+
+- has no `.Designer.cs`, or one without its `[Migration("<id>")]` attribute and `BuildTargetModel`;
+- has an id that isn't a `yyyyMMddHHmmss` time, or is dated more than an hour (clock skew) after the commit that added it;
+- sorts before a migration that was there already, or before a new one committed earlier.
+
+Migrations that were on master before the check are not checked: they are applied, and their ids can't change. The same
+check runs before each commit if you turn on the repository's hooks, once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The hook checks the migrations being added against the current time and leaves merge commits to CI. Its tests run with
+`node --test scripts/check-migrations.test.mjs`.
