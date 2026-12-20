@@ -26,6 +26,11 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
         // A concurrency token too: two changes of outfit at once are counted one after the other, never both as the same
         // version (a room keeps the newer of two by it).
         builder.Property(p => p.OutfitVersion).IsConcurrencyToken();
+        // The fire and water suits' points on their old scale (100 a piece), kept for servers from before the experience
+        // columns while they still run (the SuitExperience migration): no code reads or writes them. Drop them, and these
+        // lines, once none runs.
+        builder.Property<int>("FireSuitPoints");
+        builder.Property<int>("WaterSuitPoints");
         // Whatever the code above does, coins never go below zero.
         builder.ToTable(t => t.HasCheckConstraint("ck_players_coins_not_negative", "coins >= 0"));
 

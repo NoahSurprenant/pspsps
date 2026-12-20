@@ -13,7 +13,7 @@ namespace Pspsps.Integration.Test;
 /// </summary>
 public sealed class SuitExperienceMigrationTests
 {
-    private const string Before = "20261224120000_WaterGem";
+    private const string Before = "20261220053429_SnowTrack";
 
     // Old points (out of 400) and wins at Cascade Run, and the experience each suit has after.
     private static readonly (int Old, int WaterWins, int Fire, int Water)[] Cases =
