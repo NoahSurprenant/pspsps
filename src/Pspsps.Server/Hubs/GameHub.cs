@@ -853,14 +853,7 @@ public sealed partial class GameHub(
     {
         await BeforeSensei(room => room.HasFireSensei, NoFireSensei);
         var given = await AmuletFromSensei();
-        var record = await players.FireRecordAsync(PlayerId, CancellationToken.None);
-        // A win over him whose gem couldn't be saved then is saved now.
-        if (record.SuitComplete && !record.HasFireGem)
-        {
-            var game = await grains.GetGrain<IFireStonesGrain>(FireStonesGrain.SenseiKeyOf(PlayerId, Context.ConnectionId)).Look(PlayerId);
-            record = await EarnFireGemIfWon(game.View, record);
-        }
-
+        var record = await FireGemSaved(await players.FireRecordAsync(PlayerId, CancellationToken.None));
         return new FireSenseiScreen(given, record.SuitComplete, record.HasFireGem, FireSuitView.Of(record.SuitPoints));
     }
 
@@ -872,7 +865,8 @@ public sealed partial class GameHub(
     public async Task<FireScreen> ChallengeFireSensei()
     {
         var player = await BeforeSensei(room => room.HasFireSensei, NoFireSensei);
-        var record = await players.FireRecordAsync(PlayerId, Context.ConnectionAborted);
+        // A game he lost whose gem isn't saved yet is saved before a new one replaces it (else the cat is told, and it stays).
+        var record = await FireGemSaved(await players.FireRecordAsync(PlayerId, CancellationToken.None));
         var grainKey = FireStonesGrain.SenseiKeyOf(PlayerId, Context.ConnectionId);
         // A table this tab sat at is left first.
         if (Context.Items.TryGetValue(FireItem, out var value) && value is AtFire before && before.GrainKey != grainKey)
@@ -884,6 +878,20 @@ public sealed partial class GameHub(
         Context.Items[FireItem] = at;
         return await AtFireTable(at, g => g.SitWithSensei(PlayerId, player.DisplayName, record.SuitComplete), changes: true);
     }
+
+    // A win over the fire dojo's Sensei, in this tab's game against him, whose gem couldn't be saved then: saved now (its
+    // record as it is then), or the reason it can't be, thrown.
+    private async Task<FireRecord> FireGemSaved(FireRecord record) =>
+        await GemSaved(
+            record.SuitComplete && !record.HasFireGem,
+            async () => (await grains.GetGrain<IFireStonesGrain>(FireStonesGrain.SenseiKeyOf(PlayerId, Context.ConnectionId)).Look(PlayerId)).View,
+            view => EarnFireGemIfWon(view, record),
+            record);
+
+    // When <owed> (the cat has the whole suit but not his gem): the cat's game against him as it is now (<look>), its gem
+    // saved if he lost it (<earn>, which throws what can't be saved); else <record> as it is.
+    private static async Task<TRecord> GemSaved<TView, TRecord>(bool owed, Func<Task<TView>> look, Func<TView, Task<TRecord>> earn, TRecord record) =>
+        owed ? await earn(await look()) : record;
 
     // The cat before an element dojo's Sensei: in the room he sits in (else it is told <notHere>), and a ninja.
     private async Task<PlayerProfile> BeforeSensei(Func<Domain.Rooms.RoomDefinition, bool> hasHim, string notHere)
@@ -1114,14 +1122,7 @@ public sealed partial class GameHub(
     {
         await BeforeSensei(room => room.HasWaterSensei, NoWaterSensei);
         var given = await AmuletFromSensei();
-        var record = await players.WaterRecordAsync(PlayerId, CancellationToken.None);
-        // A win over him whose gem couldn't be saved then is saved now.
-        if (record.SuitComplete && !record.HasWaterGem)
-        {
-            var race = await grains.GetGrain<ICascadeRunGrain>(CascadeRunGrain.SenseiKeyOf(PlayerId, Context.ConnectionId)).Look(PlayerId);
-            record = await EarnWaterGemIfWon(race.View, record);
-        }
-
+        var record = await WaterGemSaved(await players.WaterRecordAsync(PlayerId, CancellationToken.None));
         return new WaterSenseiScreen(given, record.SuitComplete, record.HasWaterGem, SuitView.OfWater(record.SuitPoints));
     }
 
@@ -1133,7 +1134,8 @@ public sealed partial class GameHub(
     public async Task<WaterScreen> ChallengeWaterSensei()
     {
         var player = await BeforeSensei(room => room.HasWaterSensei, NoWaterSensei);
-        var record = await players.WaterRecordAsync(PlayerId, Context.ConnectionAborted);
+        // A race he lost whose gem isn't saved yet is saved before a new one replaces it (else the cat is told, and it stays).
+        var record = await WaterGemSaved(await players.WaterRecordAsync(PlayerId, CancellationToken.None));
         var grainKey = CascadeRunGrain.SenseiKeyOf(PlayerId, Context.ConnectionId);
         // A table this tab sat at is left first.
         if (Context.Items.TryGetValue(WaterItem, out var value) && value is AtWater before && before.GrainKey != grainKey)
@@ -1145,6 +1147,14 @@ public sealed partial class GameHub(
         Context.Items[WaterItem] = at;
         return await AtWaterTable(at, g => g.SitWithSensei(PlayerId, player.DisplayName, record.SuitComplete), changes: true);
     }
+
+    // As FireGemSaved, for this tab's race against the water dojo's Sensei.
+    private async Task<WaterRecord> WaterGemSaved(WaterRecord record) =>
+        await GemSaved(
+            record.SuitComplete && !record.HasWaterGem,
+            async () => (await grains.GetGrain<ICascadeRunGrain>(CascadeRunGrain.SenseiKeyOf(PlayerId, Context.ConnectionId)).Look(PlayerId)).View,
+            view => EarnWaterGemIfWon(view, record),
+            record);
 
     /// <summary>
     /// Sits at table <paramref name="table"/> of the water dojo's tables of Cascade Run (in the room's order): a seat while one

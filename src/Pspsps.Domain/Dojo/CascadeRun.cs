@@ -155,8 +155,17 @@ public sealed class CascadeRun
     /// <summary>The most added at random to <see cref="ComputerStepsAfter"/>, playing fair.</summary>
     public static TimeSpan ComputerTakesUpTo { get; } = TimeSpan.FromSeconds(0.8);
 
-    /// <summary>The time between the computer's steps when it is <see cref="Rigged"/>: it also steps the moment a new row comes into sight.</summary>
+    /// <summary>The time between the computer's steps when it is <see cref="Rigged"/>.</summary>
     public static TimeSpan RiggedStepsEvery { get; } = TimeSpan.FromSeconds(1.2);
+
+    /// <summary>
+    /// Rigged, the least time after a row comes into sight before the computer steps, as a cat that saw it would: up to
+    /// <see cref="ComputerTakesUpTo"/> more is added at random, each row.
+    /// </summary>
+    public static TimeSpan RiggedSeesAfter { get; } = TimeSpan.FromSeconds(0.6);
+
+    /// <summary>Rigged, the highest number another cat's card has: one short of what a large obstacle needs.</summary>
+    public const int RiggedCatsHighest = 9;
 
     private readonly Func<int, int> _random;
     private readonly Func<int, int, CascadeStone>? _course;
@@ -192,10 +201,12 @@ public sealed class CascadeRun
     public int Seats { get; }
 
     /// <summary>
-    /// Whether the computer always gets to the gong first: it steps every <see cref="RiggedStepsEvery"/> and the moment each
-    /// row comes into sight, and always has the card that clears the stone ahead of it (the soonest gone of its stream is
-    /// swapped for it; its stream is never shown). So it waits on the front row in sight for the next, and steps onto the
-    /// far bank the moment it comes into sight, before any cat can.
+    /// Whether the computer always gets to the gong first. It steps every <see cref="RiggedStepsEvery"/>, and a moment after
+    /// each row comes into sight (<see cref="RiggedSeesAfter"/>); it only ever steps ahead, always has the card that clears
+    /// the stone ahead of it (the soonest gone of its stream is swapped for it; its stream is never shown), and steps onto a
+    /// stone the moment it clears it, so no cat takes it first. The other cats' cards stop at <see cref="RiggedCatsHighest"/>,
+    /// with no power cards, and the river's last row is all large obstacles: no other cat ever stands on that row, so none
+    /// can step onto the far bank, while the computer waits there for it to come into sight.
     /// </summary>
     public bool Rigged { get; }
 
@@ -345,10 +356,10 @@ public sealed class CascadeRun
             {
                 Fall();
                 fell = true;
-                // Rigged, the computer is quickest to every row that comes into sight.
-                if (Rigged && computer is { Out: false } && State == CascadeRunState.Playing)
+                // Rigged, the computer steps a moment after each row comes into sight, as a cat that saw it would.
+                if (Rigged && computer is not null)
                 {
-                    Step(computer, falls);
+                    _nextStep = falls + RiggedSeesAfter + TimeSpan.FromMilliseconds(_random((int)ComputerTakesUpTo.TotalMilliseconds + 1));
                 }
             }
             else if (computer is not null && now >= _nextStep)
@@ -399,7 +410,11 @@ public sealed class CascadeRun
 
         if (choice is { CardId: { } card })
         {
-            ThrowNow(me, card, choice.Row, choice.Column, at);
+            // Rigged, onto the stone it cleared at once: no cat takes it first.
+            if (ThrowNow(me, card, choice.Row, choice.Column, at) == CascadeOutcome.Cleared && Rigged)
+            {
+                MoveNow(me, choice.Row, choice.Column, at);
+            }
         }
         else if (choice is not null)
         {
@@ -640,11 +655,14 @@ public sealed class CascadeRun
     // An obstacle: any element; small 9 in 20, medium 7 in 20, large 4 in 20.
     private CascadeStone Obstacle(int row, int column)
     {
-        if (_course is not null)
-        {
-            return _course(row, column);
-        }
+        var stone = _course?.Invoke(row, column) ?? Drawn();
+        // Rigged, the last row of the river is all large obstacles: no other cat's card clears one (RiggedCatsHighest).
+        return Rigged && row == GongRow - 1 ? new CascadeStone(stone.Element ?? (Element)_random(3), 3) : stone;
+    }
 
+    // An obstacle drawn at random.
+    private CascadeStone Drawn()
+    {
         var element = (Element)_random(3);
         var roll = _random(20);
         var size = roll switch
@@ -677,11 +695,12 @@ public sealed class CascadeRun
     private CascadeCard Draw(int seat, int n)
     {
         var id = _cards++;
-        if (_deal is not null)
-        {
-            return _deal(seat, n) with { Id = id };
-        }
+        var card = _deal is not null ? _deal(seat, n) with { Id = id } : Drawn(id);
+        return Rigged && !_cats[seat].Computer ? Tamed(card) : card;
+    }
 
+    private CascadeCard Drawn(int id)
+    {
         if (_random(PowerOneIn) == 0)
         {
             return new CascadeCard(id, Element.Water, 0, Power: true);
@@ -691,6 +710,11 @@ public sealed class CascadeRun
         var value = Lowest + _random(Highest - Lowest + 1);
         return new CascadeCard(id, element, value, Power: false);
     }
+
+    // Rigged, another cat's card: never a power card (one becomes a card of its element), never above RiggedCatsHighest.
+    private CascadeCard Tamed(CascadeCard card) => card.Power
+        ? card with { Power = false, Value = Lowest + _random(RiggedCatsHighest - Lowest + 1) }
+        : card with { Value = Math.Min(card.Value, RiggedCatsHighest) };
 
     // The game ends once one cat at most is still in: it wins.
     private void EndIfOneLeft(DateTimeOffset now)

@@ -9,7 +9,7 @@ import { el } from "./dom";
 import { showSuit } from "./suitProgress";
 import { suitParts } from "./suitPanel";
 import type { FireTableView } from "./fireScene";
-import { cardName, elementMarks, elementNames, elements, type FireCalls, fireRules, FireSession, fullEnergy, type InnerStone, innerStones, seatColours } from "./fireSession";
+import { cardName, elementMarks, elementNames, elements, type FireCalls, fireRules, fireSenseiRules, FireSession, fullEnergy, type InnerStone, innerStones, seatColours } from "./fireSession";
 import type { CardView, FireView } from "./types";
 
 export type TableMaker = (canvas: HTMLCanvasElement) => Promise<FireTableView>;
@@ -103,7 +103,7 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
     void session.sit();
   });
   const rules = el("details", { className: "fire-rules" },
-    el("summary", { text: "How to play" }), ...fireRules.map((text) => el("p", { text })));
+    el("summary", { text: "How to play" }), ...(table < 0 ? fireSenseiRules : fireRules).map((text) => el("p", { text })));
   const hud = el("div", { className: "cart-run-hud" }, el("div", { className: "cart-run-top" }, cats, clock));
   const stage = el("div", { className: "cart-run-stage" }, canvas, hud, shown);
   const mute = button(el("button", { className: "cart-run-mute" }), () => {

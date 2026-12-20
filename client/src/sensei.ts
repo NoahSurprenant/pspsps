@@ -63,6 +63,11 @@ export interface SenseiLines {
   again: string;
 }
 
+/** What a game against <element>'s Sensei is, last in its How to play: what beating him takes and earns, and nothing else. */
+export function senseiRule(element: string): string {
+  return `Against the Sensei it is you and him alone. He can't be beaten until you own the whole ${element} suit; beating him then earns the ${element} gem. His games pay no coins, count no wins and earn nothing toward the suit, and losing costs nothing.`;
+}
+
 /** What either says, giving the cat its amulet. */
 export const amuletWords = "“Welcome, ninja. Take this amulet: it has a place for the gem of each element. Wear it from your cat's card.”";
 

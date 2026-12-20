@@ -7,7 +7,7 @@ import { el } from "./dom";
 import type { RiverTableView } from "./cascadeScene";
 import {
   cardName, cascadeRules, CascadeSession, elementMarks, elementNames, type Floating, type Neighbour, padKeys, seatColours, sizeNames,
-  type WaterCalls,
+  type WaterCalls, waterSenseiRules,
 } from "./cascadeSession";
 import { showSuit } from "./suitProgress";
 import { suitParts } from "./suitPanel";
@@ -71,7 +71,7 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
     void session.sit();
   });
   const rules = el("details", { className: "fire-rules" },
-    el("summary", { text: "How to play" }), ...cascadeRules.map((text) => el("p", { text })));
+    el("summary", { text: "How to play" }), ...(table < 0 ? waterSenseiRules : cascadeRules).map((text) => el("p", { text })));
   const hud = el("div", { className: "cart-run-hud" }, el("div", { className: "cart-run-top" }, cats, clock));
   const stage = el("div", { className: "cart-run-stage" }, canvas, hud);
   const mute = button(el("button", { className: "cart-run-mute" }), () => {

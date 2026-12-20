@@ -110,14 +110,13 @@ public sealed class WaterSenseiTests
     }
 
     [Test]
-    public void Rigged_HeAlwaysHasTheCardThatClears_AndStepsTheMomentEachRowComesIntoSight()
+    public void Rigged_HeAlwaysHasTheCardThatClears_AndStepsOntoTheStoneHeClearsAtOnce()
     {
         // Every stone a large fire obstacle, and his stream only snow 2s, which clear nothing.
         var game = Against(rigged: true, new Random(2).Next, (_, _) => Stone(Element.Fire, 3), (_, _) => Card(Element.Snow, 2));
 
         game.Flow(Then + CascadeRun.ComputerStartsAfter);
         var first = game.LastThrow;
-        game.Flow(Then + CascadeRun.ComputerStartsAfter + CascadeRun.RiggedStepsEvery);
         var stepped = (Him(game).Row, Him(game).Column);
 
         Assert.Multiple(() =>
@@ -125,28 +124,62 @@ public sealed class WaterSenseiTests
             Assert.That(first, Is.Not.Null);
             Assert.That((first!.Card.Element, first.Outcome), Is.EqualTo((Element.Water, CascadeOutcome.Cleared)));
             Assert.That(first.Card.Value, Is.InRange(10, 12), "high enough for a large obstacle");
-            Assert.That(stepped, Is.EqualTo((1, 4)));
+            Assert.That(stepped, Is.EqualTo((1, 4)), "onto it in the same step: no cat takes it first");
             Assert.That(game.StreamOf(Ann, Then).Select(f => f.Card.Value), Has.All.EqualTo(2), "only his stream changes");
         });
     }
 
-    // A cat as quick as can be against him rigged: a power card every time (every stone round it cleared), a step every tenth
-    // of a second, onto any clear stone in front of him it can reach first. He still rings the gong, the moment it is in sight.
     [Test]
-    public void Rigged_HeRingsTheGongFirst_EvenAgainstTheQuickestCat()
+    public void Rigged_OtherCatsCardsStopShortOfALargeObstacle_WithoutPowerCards()
     {
+        // Ann is dealt power cards and 12s; the course is clear everywhere.
+        var game = Against(rigged: true, new Random(3).Next, (_, _) => CascadeStone.Clear, (seat, n) => seat == 0 && n % 2 == 0 ? Power() : Card(Element.Fire, 12));
+        var fair = Against(rigged: false, new Random(3).Next, (_, _) => CascadeStone.Clear, (seat, n) => seat == 0 && n % 2 == 0 ? Power() : Card(Element.Fire, 12));
+        var hers = game.StreamOf(Ann, Then).Select(f => f.Card).ToList();
+        var his = game.StreamOf(Sensei, Then).Select(f => f.Card).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hers.Select(card => (card.Power, card.Value <= CascadeRun.RiggedCatsHighest)), Has.All.EqualTo((false, true)));
+            Assert.That(his.Select(card => card.Value), Has.All.EqualTo(12), "his own are as dealt");
+            Assert.That(fair.StreamOf(Ann, Then).Count(f => f.Card.Power), Is.GreaterThan(0), "fair, as dealt");
+        });
+    }
+
+    // A cat as quick as can be against him rigged: its best card for the stone every time, a step every tenth of a second,
+    // onto any clear stone in front of him it can reach. It never stands on the river's last row, so he still rings the gong,
+    // a moment after it comes into sight (each race a different moment).
+    [Test]
+    public void Rigged_HeRingsTheGongFirst_EvenAgainstTheQuickestCat_AMomentAfterItComesIntoSight()
+    {
+        var ended = new HashSet<DateTimeOffset>();
         for (var n = 0; n < 100; n++)
         {
-            var game = Against(rigged: true, new Random(100 + n).Next, deal: (seat, _) => seat == 0 ? Power() : Card(Element.Snow, 2));
-            PlayOut(game, now => Quickest(game, now), _ => TimeSpan.FromMilliseconds(100));
+            var elements = new[] { Element.Fire, Element.Water, Element.Snow };
+            var game = Against(rigged: true, new Random(100 + n).Next, deal: (seat, k) => seat == 0 ? Card(elements[k % 3], 12) : Card(Element.Snow, 2));
+            var furthest = 0;
+            var smallOnTheLastRow = false;
+            PlayOut(game, now =>
+            {
+                furthest = Math.Max(furthest, game.Cat(Ann)!.Row);
+                smallOnTheLastRow |= Enumerable.Range(0, CascadeRun.Columns).Any(c => game.StoneAt(CascadeRun.GongRow - 1, c) is { IsClear: false, Size: < 3 });
+                return Quickest(game, now);
+            }, _ => TimeSpan.FromMilliseconds(100));
+            ended.Add(game.EndedAt ?? Then);
 
             Assert.Multiple(() =>
             {
                 Assert.That(game.Winner, Is.EqualTo(Sensei), $"race {n}");
-                Assert.That(game.EndedAt, Is.EqualTo(GongInSight), $"race {n}: the moment the far bank came into sight");
                 Assert.That(Him(game).Row, Is.EqualTo(CascadeRun.GongRow));
+                Assert.That(furthest, Is.LessThan(CascadeRun.GongRow - 1), $"race {n}: she never stood on the last row");
+                Assert.That(smallOnTheLastRow, Is.False, $"race {n}: the last row is all large obstacles");
+                Assert.That(
+                    game.EndedAt, Is.InRange(GongInSight + CascadeRun.RiggedSeesAfter, GongInSight + CascadeRun.RiggedSeesAfter + CascadeRun.ComputerTakesUpTo),
+                    $"race {n}: a moment after the far bank came into sight");
             });
         }
+
+        Assert.That(ended, Has.Count.GreaterThan(20), "a different moment race by race");
     }
 
     // How often a cat beats the Sensei at Cascade Run when he races fair (the cat owns the whole water suit), over many

@@ -3,7 +3,7 @@
 // fireDialog.ts shows it.
 import type { Cue } from "./cartRunCues";
 import { gemMoment } from "./fireSensei";
-import { GemWon } from "./sensei";
+import { GemWon, senseiRule } from "./sensei";
 import { EarnedPieces, suitLine, type SuitLine } from "./suitProgress";
 import type { CardView, FireBattleView, FireCatView, FireScreen, FireSuitView, FireView } from "./types";
 
@@ -43,6 +43,9 @@ export const fireRules: readonly string[] = [
   "Land on a fire, water or snow stone, or on the all-elements stone and choose one, and every cat plays a card of that element: the highest wins. A cat with none of it plays any card and loses a point.",
   "A battle's winner gains a point of energy and every loser loses one. The last cat with energy wins.",
 ];
+
+/** How a game against the Sensei goes: the same board and rules, him alone, and what beating him earns. */
+export const fireSenseiRules: readonly string[] = [...fireRules, senseiRule("fire")];
 
 /** Said as the clock runs low in a battle: what happens to a cat out of time. */
 export const lateRule = "Out of time, a card is played for you, and it loses.";
@@ -397,7 +400,9 @@ export class FireSession {
     const before = this.view;
     this.seeEarned(this.screen?.suit, screen.suit);
     // The fire gem won since the last answer (never one the player had on sitting down).
-    if (this.gem.see(this.screen ? this.screen.hasFireGem === true : undefined, screen.hasFireGem, this.elapsed)) this.cues.push("coins");
+    // Only in the Sensei's own game: never a gem won in another tab while playing at a table.
+    const had = this.screen ? this.screen.hasFireGem === true : undefined;
+    if (screen.sensei === true && this.gem.see(had, screen.hasFireGem, this.elapsed)) this.cues.push("coins");
     this.screen = screen;
     this.message = "";
     const view = screen.view;

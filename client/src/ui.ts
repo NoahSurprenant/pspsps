@@ -14,9 +14,9 @@ import { tubePanel, type WakeMaker } from "./tubeDialog";
 import type { DojoPanel } from "./dojoDialog";
 import type { FirePanel } from "./fireDialog";
 import { ninjaLine, senseiWords } from "./fireSensei";
-import { fireRules } from "./fireSession";
+import { fireSenseiRules } from "./fireSession";
 import { waterNinjaLine, waterSenseiWords } from "./waterSensei";
-import { cascadeRules } from "./cascadeSession";
+import { waterSenseiRules } from "./cascadeSession";
 import type { SenseiWords } from "./sensei";
 import type { WaterPanel } from "./cascadeDialog";
 import type { SnowPanel } from "./snowDialog";
@@ -940,7 +940,7 @@ export class Overlay {
    * against other cats, and Challenge the Sensei, with whether he can be beaten yet.
    */
   showFireSensei(screen: FireSenseiScreen, actions: { challenge: () => void; playOthers: () => void }): void {
-    this.showSensei("fire-sensei", senseiWords(screen), fireRules, actions.challenge, button("Play other cats", actions.playOthers));
+    this.showSensei("fire-sensei", senseiWords(screen), fireSenseiRules, actions.challenge, button("Play other cats", actions.playOthers));
   }
 
   /**
@@ -948,7 +948,7 @@ export class Overlay {
    * race, the tables for races against other cats, and Challenge the Sensei, with whether he can be beaten yet.
    */
   showWaterSensei(screen: WaterSenseiScreen, actions: { challenge: () => void; raceOthers: () => void }): void {
-    this.showSensei("water-sensei", waterSenseiWords(screen), cascadeRules, actions.challenge, button("Race other cats", actions.raceOthers));
+    this.showSensei("water-sensei", waterSenseiWords(screen), waterSenseiRules, actions.challenge, button("Race other cats", actions.raceOthers));
   }
 
   /** An element dojo's Sensei's menu: his <words>, how to play (<rules>, folded), <others> (the tables) and his challenge. */

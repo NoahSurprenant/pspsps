@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import serverTable from "../../src/Pspsps.Server/Game/CascadeTable.cs?raw";
+import { cascadeRules, waterSenseiRules } from "./cascadeSession";
 import { senseiWords } from "./fireSensei";
+import { fireRules, fireSenseiRules } from "./fireSession";
 import { GemWon, hasGem, senseiOutfit } from "./sensei";
 import {
   hasWaterGem, waterGemMoment, waterNinjaLine, waterSenseiDais, waterSenseiId, waterSenseiSeat, waterSenseiWords,
@@ -48,6 +50,19 @@ describe("the water dojo's Sensei", () => {
     expect(hasGem("fire,water", "fire")).toBe(true);
     expect(waterNinjaLine("fire,water")).toBe("Water Ninja: beat the Sensei and earned the water gem");
     expect(waterNinjaLine("fire")).toBeUndefined();
+  });
+});
+
+describe("how a game against a Sensei is played", () => {
+  it("is told without the tables' suit bar, and says what beating him earns, for both Senseis", () => {
+    for (const rules of [waterSenseiRules, fireSenseiRules]) {
+      expect(rules.join(" ")).not.toMatch(/5%|fills the bar/);
+      expect(rules.at(-1)).toContain("can't be beaten until you own the whole");
+    }
+    expect(waterSenseiRules.join(" ")).toContain("water gem");
+    expect(fireSenseiRules.join(" ")).toContain("fire gem");
+    expect(fireSenseiRules.slice(0, fireRules.length)).toEqual(fireRules);
+    expect(waterSenseiRules.slice(1, 4)).toEqual(cascadeRules.slice(1, 4));
   });
 });
 

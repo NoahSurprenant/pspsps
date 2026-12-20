@@ -2,7 +2,7 @@
 // what a tap on a stone does (throw the chosen card at it, or step onto it), and what is written and heard. The rules, the
 // river and the cards are the server's (CascadeRun.cs). Without a screen: cascadeDialog.ts shows it.
 import type { Cue } from "./cartRunCues";
-import { GemWon } from "./sensei";
+import { GemWon, senseiRule } from "./sensei";
 import { EarnedPieces, suitLine, type SuitLine } from "./suitProgress";
 import { waterGemMoment } from "./waterSensei";
 import type { CardView, WaterCardView, WaterCatView, WaterFloatView, WaterScreen, WaterThrowView, WaterView } from "./types";
@@ -34,6 +34,13 @@ export const cascadeRules: readonly string[] = [
   "The number must be big enough for the obstacle: any for a small one, 6 for a medium one, 10 for a large one. The same element makes it bigger, which can block a rival.",
   "Step onto any clear stone next to you, sideways or back too. A power card clears every stone round you.",
   "A race that lasts a minute fills the bar of your next piece of the water suit: 5% for the winner, 2% for second, 1% for third. After the winner, cats are placed by how close they got to the gong.",
+];
+
+/** How a race against the Sensei goes: the same river and rules (without the tables' suit bar), and what beating him earns. */
+export const waterSenseiRules: readonly string[] = [
+  "Race the Sensei across the river to the gong on the far bank. Every few seconds the back row falls down the waterfall: a cat still on it is swept off.",
+  ...cascadeRules.slice(1, 4),
+  senseiRule("water"),
 ];
 
 export const elementNames: Readonly<Record<CardView["element"], string>> = { fire: "Fire", water: "Water", snow: "Snow" };
@@ -107,6 +114,9 @@ export const padKeys: ReadonlyMap<string, { row: number; column: number }> = new
 /** From how many seconds before a fall the clock's warning is said, to a cat on the back row. */
 const warnFrom = 3;
 
+/** How long after a row's time it has fallen: the server's grace (CascadeRun.Grace), and a little. */
+const fallenAfter = 0.8;
+
 /** How often to look again while racing: the stream the server sent runs out after a card's time. */
 const lookEvery = 3;
 
@@ -125,8 +135,10 @@ export class CascadeSession {
 
   private seenAt = 0;
   private busy = false;
-  /** When the fall due was last asked about. */
+  /** When the server was last asked again. */
   private askedAt: number | undefined;
+  /** The back row whose fall was asked about once it was due. */
+  private fallAskedAt: number | undefined;
   /** What the player's last throw did, and when, to say it. */
   private said: { text: string; at: number } | undefined;
   private cues: Cue[] = [];
@@ -265,8 +277,16 @@ export class CascadeSession {
     this.elapsed += seconds;
     if (this.chosen !== undefined && !this.chosenCard) this.chosen = undefined;
     if (!this.playing) return;
-    // The row's time is up (the server takes it a moment later), or the stream sent is running out: ask again.
-    const due = this.secondsToFall === 0 || this.elapsed - this.seenAt >= (this.screen?.sensei ? senseiLookEvery : lookEvery);
+    // The row has fallen (the server takes it its grace after its time): ask once at once, to see the row come into sight.
+    const back = this.view?.back;
+    if (this.fallAskedAt !== back && this.elapsed - this.seenAt >= (this.view?.msToFall ?? 0) / 1000 + fallenAfter) {
+      this.fallAskedAt = back;
+      this.askedAt = this.elapsed;
+      void this.news();
+      return;
+    }
+    // The stream sent is running out: ask again.
+    const due = this.elapsed - this.seenAt >= (this.screen?.sensei ? senseiLookEvery : lookEvery);
     if (due && (this.askedAt === undefined || this.elapsed - this.askedAt >= 1)) {
       this.askedAt = this.elapsed;
       void this.news();
@@ -323,9 +343,9 @@ export class CascadeSession {
 
   private show(screen: WaterScreen): void {
     const before = this.view;
-    if (this.earned.see(this.screen?.suit, screen.suit, this.elapsed)) this.cues.push("coins");
-    // The water gem won since the last answer (never one the player had on sitting down).
-    if (this.gem.see(this.screen ? this.screen.hasWaterGem === true : undefined, screen.hasWaterGem, this.elapsed)) this.cues.push("coins");
+    // Both seen, a piece and the gem: each keeps its moment.
+    const piece = this.earned.see(this.screen?.suit, screen.suit, this.elapsed);
+    if (this.wonGem(screen) || piece) this.cues.push("coins");
     this.screen = screen;
     this.message = "";
     this.seenAt = this.elapsed;
@@ -337,6 +357,13 @@ export class CascadeSession {
     if (view.state === "over" && before?.state === "playing") this.cues.push(view.winnerId === this.me?.playerId ? "coins" : "crash");
     if (view.state === "playing" && before?.state !== "playing") this.cues.push("bend");
     if (view.state !== "playing") this.chosen = undefined;
+  }
+
+  // Whether the water gem was won since the last answer, in the Sensei's own race (never one the player had on sitting
+  // down, nor one won in another tab while racing at a table).
+  private wonGem(screen: WaterScreen): boolean {
+    const had = this.screen ? this.screen.hasWaterGem === true : undefined;
+    return screen.sensei === true && this.gem.see(had, screen.hasWaterGem, this.elapsed);
   }
 
   // A throw seen for the first time: the player's own is said and heard; another cat's that grew a stone by the player, said.

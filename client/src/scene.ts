@@ -112,10 +112,13 @@ interface CatOnScreen {
   slide?: { x: number; z: number };
 }
 
-/** Draws one room at a time and walks the cats in it. Knows nothing about the network. */
-/** The daises a Sensei sits on (the fire dojo's, the water dojo's), by kind, with their designs' cushions. */
-const senseiDaises: ReadonlyMap<string, DaisDesign> = new Map([[senseiDais, fireDais], [waterSenseiDais, waterDais]]);
+/** The daises a Sensei sits on, by kind: their designs' cushions, and what his meshes are named (the fire dojo's Sensei, the water dojo's). */
+const senseiDaises: ReadonlyMap<string, { design: DaisDesign; name: string }> = new Map([
+  [senseiDais, { design: fireDais, name: "fire-sensei" }],
+  [waterSenseiDais, { design: waterDais, name: "water-sensei" }],
+]);
 
+/** Draws one room at a time and walks the cats in it. Knows nothing about the network. */
 export class RoomScene {
   private scene: Scene;
   private gui: AdvancedDynamicTexture | undefined;
@@ -837,27 +840,28 @@ export class RoomScene {
    */
   private seatSensei(): void {
     const dais = this.props.find((prop) => senseiDaises.has(prop.kind));
-    const design = dais ? senseiDaises.get(dais.kind) : undefined;
-    if (!dais || !design) {
+    const sits = dais ? senseiDaises.get(dais.kind) : undefined;
+    if (!dais || !sits) {
       return;
     }
+    const { design, name } = sits;
     const seat = seatOn(dais, design, this.chunks ? worldHeight(this.chunks, dais) : 0);
     const scene = this.scene;
-    const root = new TransformNode("fire-sensei", scene);
+    const root = new TransformNode(name, scene);
     root.position.set(seat.x, seat.y, seat.z);
     root.rotation.y = seat.turn;
-    const anchor = CreateBox("fire-sensei-anchor", { size: 0.01 }, scene);
+    const anchor = CreateBox(`${name}-anchor`, { size: 0.01 }, scene);
     anchor.parent = root;
     anchor.position.y = anchorHeight;
     anchor.isVisible = false;
     anchor.isPickable = false;
-    this.nameAbove("name-fire-sensei", "Sensei", anchor);
+    this.nameAbove(`name-${name}`, "Sensei", anchor);
     void this.model.then((model) => {
       if (!model || scene.isDisposed || root.isDisposed()) {
         return;
       }
       try {
-        const sensei = new Cat(scene, model, root, "fire-sensei", senseiOutfit.fur);
+        const sensei = new Cat(scene, model, root, name, senseiOutfit.fur);
         sensei.dress(senseiOutfit);
         sensei.play("sit");
         for (const mesh of root.getChildMeshes(false)) {

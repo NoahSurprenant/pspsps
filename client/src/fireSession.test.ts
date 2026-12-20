@@ -353,4 +353,17 @@ describe("at a table of Fire Stones", () => {
 
     await expect(session.leave()).resolves.toBeUndefined();
   });
+
+  it("never marks the fire gem at a table, as when it was won in another tab", async () => {
+    const { session, calls } = sitting();
+    vi.mocked(calls.sit).mockResolvedValueOnce({ ...screen(table()), hasFireGem: false });
+    await session.sit();
+    session.sounding();
+    vi.mocked(calls.look).mockResolvedValueOnce({ ...screen(table()), hasFireGem: true });
+
+    await session.news();
+
+    expect(session.earnedMoment).toBeUndefined();
+    expect(session.sounding()).not.toContain("coins");
+  });
 });
