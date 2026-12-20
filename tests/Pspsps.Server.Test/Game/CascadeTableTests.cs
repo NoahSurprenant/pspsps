@@ -131,7 +131,8 @@ public sealed class CascadeTableTests
             Assert.That(won.View.State, Is.EqualTo("over"));
             Assert.That(won.WonBy, Is.EqualTo(Ann));
             Assert.That(won.Places, Is.EqualTo(new[] { Ann }), "Bo got up: no place");
-            Assert.That((won.Cats, won.Swept), Is.EqualTo((2, Array.Empty<Guid>())), "a race of two, nobody swept off");
+            Assert.That(won.Cats, Is.EqualTo(2), "a race of two");
+            Assert.That(won.Swept, Is.Empty, "nobody swept off");
             Assert.That(again.WonBy, Is.Null, "handed out once");
             Assert.That(again.Places, Is.Empty);
             Assert.That(again.Cats, Is.Zero);
