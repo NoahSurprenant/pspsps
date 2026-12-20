@@ -1142,10 +1142,11 @@ function crystalOf(part: Part, scene: Scene, name: string, tall: number, wide: n
 function snowSandals(part: Part, scene: Scene, name: string): void {
   // As round as the water slippers (never a box, sitting or waving), pale ice blue, on a flat round foot.
   part(softBlock(scene, `${name}-slipper`, new Vector3(0.2, 0.16, 0.265), new Vector3(0, 0.21, 0.015), 2.6), iceBlue, 0);
-  // Its flat slate sole, outlined: under a raised paw it is the sandal's sole, never a pale blob.
-  part(roundPuck(scene, `${name}-base`, 0.19, 0.25, -0.004, 0.06, 0.012), slate, 0);
-  // A darker tread under its middle.
-  part(softBlock(scene, `${name}-sole`, new Vector3(0.1, 0.004, 0.13), new Vector3(0, -0.006, 0.012), 2.4), deepSlate, 0).renderOutline = false;
+  // Its flat sole, the slipper's own pale blue, outlined: a raised or seated paw shows a pale sole with a thin dark edge,
+  // never a dark disc nor a pale tube.
+  part(roundPuck(scene, `${name}-base`, 0.19, 0.25, -0.004, 0.06, 0.012), iceBlue, 0);
+  // A small slate tread under its middle.
+  part(softBlock(scene, `${name}-sole`, new Vector3(0.07, 0.004, 0.09), new Vector3(0, -0.006, 0.012), 2.4), slate, 0).renderOutline = false;
   // Its top, seen when the cat sits or waves: the dark opening round the ankle, ringed by white crystals lying back
   // from the toe and out to the sides.
   part(softBlock(scene, `${name}-opening`, new Vector3(0.12, 0.03, 0.15), new Vector3(0, 0.355, -0.03), 2.4), deepSlate, 1);
@@ -1234,12 +1235,13 @@ function snowMask(part: Part, scene: Scene, name: string): void {
 }
 
 /**
- * Where a side bar of the snow helmet's frame is <t> of the way up it: as barAt, its outer edge in sharp teeth of ice.
+ * Where a side bar of the snow helmet's frame is <t> of the way up it: as barAt, its outer edge in sharp teeth of ice, and
+ * narrower, so it stays on the front of the face (seen from the side or behind, nothing of it sticks out past the head).
  */
 function iceBarAt(t: number): readonly [number, number] {
   const tooth = (t * 3) % 1;
-  const wide = 0.05 + 0.17 * t ** 0.7 + 0.09 * (1 - Math.abs(2 * tooth - 1)) * Math.min(1, t * 2.5);
-  return [0.6 + 0.14 * (1 - t), wide];
+  const wide = 0.04 + 0.1 * t ** 0.7 + 0.07 * (1 - Math.abs(2 * tooth - 1)) * Math.min(1, t * 2.5);
+  return [0.6 + 0.1 * (1 - t), wide];
 }
 
 /** The snow suit's helmet (see hats). */
@@ -1272,10 +1274,11 @@ function snowHelmet(part: Part, scene: Scene, name: string): void {
       height: eyesTo + 0.12, turn: front + d * 0.22, out: out + (i % 2) * 0.01, tall, shift: hatAt, lean: -d * 0.25,
     });
   }
-  const knot = offBody(1.0, -front, frameClear + 0.05, hatAt);
+  // A knot on the back of the cap's cloth, and two short pale ties falling from it over the cloth, never onto the fur.
+  const knot = offBody(1.16, -front, frameClear + 0.03, hatAt);
   part(CreateBox(`${name}-tie-knot`, { width: 0.16, height: 0.13, depth: 0.1 }, scene), icePale, 2).position.copyFrom(knot);
-  for (const [k, fall] of [[0, 0.05], [1, 0.28]] as const) {
-    part(trailingTie(scene, `${name}-tie-${k}`, knot.add(new Vector3(0.04, 0, -0.02)), new Vector3(0.45 + k * 0.08, 0, -0.18), fall, 0.1), icePale, 6);
+  for (const [k, fall] of [[0, 0.02], [1, 0.1]] as const) {
+    part(trailingTie(scene, `${name}-tie-${k}`, knot.add(new Vector3(0.04, 0, -0.02)), new Vector3(0.3 + k * 0.06, 0, -0.14), fall, 0.09), icePale, 6);
   }
 }
 
