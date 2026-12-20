@@ -571,7 +571,7 @@ public sealed class PlayerServiceTests
     {
         var players = Game.Get<IPlayerService>();
         var guest = await players.CreateGuestAsync(CancellationToken.None);
-        var early = Assert.ThrowsAsync<DomainException>(async () => await Game.Get<IShopService>().EarnSnowGemAsync(guest.Id, CancellationToken.None));
+        var early = await Assert.ThrowsAsync<DomainException>(async () => await Game.Get<IShopService>().EarnSnowGemAsync(guest.Id, CancellationToken.None));
         SnowRecord record;
         do
         {
