@@ -30,11 +30,12 @@ public sealed class MigrationTargetModelTests
     private static IRelationalModel Relational(DbContext db, IModel model) =>
         db.GetService<IModelRuntimeInitializer>().Initialize(model).GetRelationalModel();
 
-    private static List<Migration> Migrations(DbContext db)
+    /// <summary>The migrations by id, in the order EF applies them.</summary>
+    private static List<(string Id, Migration Migration)> Migrations(DbContext db)
     {
         var assembly = db.GetService<IMigrationsAssembly>();
         return assembly.Migrations.Keys.Order(StringComparer.Ordinal)
-            .Select(id => assembly.CreateMigration(assembly.Migrations[id], db.Database.ProviderName ?? ""))
+            .Select(id => (id, assembly.CreateMigration(assembly.Migrations[id], db.Database.ProviderName ?? "")))
             .ToList();
     }
 
@@ -43,7 +44,7 @@ public sealed class MigrationTargetModelTests
     {
         using var db = NewDatabase("target_model");
         var differ = db.GetService<IMigrationsModelDiffer>();
-        var last = Relational(db, Migrations(db)[^1].TargetModel);
+        var last = Relational(db, Migrations(db)[^1].Migration.TargetModel);
         var snapshot = db.GetService<IMigrationsAssembly>().ModelSnapshot?.Model
             ?? throw new InvalidOperationException("There is no model snapshot.");
 
@@ -60,7 +61,7 @@ public sealed class MigrationTargetModelTests
     {
         using var db = NewDatabase("target_model");
 
-        var empty = Migrations(db).Where(m => !m.TargetModel.GetEntityTypes().Any()).Select(m => m.GetId());
+        var empty = Migrations(db).Where(m => !m.Migration.TargetModel.GetEntityTypes().Any()).Select(m => m.Id);
 
         Assert.That(empty, Is.Empty, "a migration without a Designer file has an empty target model");
     }
@@ -71,22 +72,22 @@ public sealed class MigrationTargetModelTests
         await using var migrated = NewDatabase("target_model_migrated");
         var migrator = migrated.GetService<IMigrator>();
         var mismatches = new List<string>();
-        foreach (var migration in Migrations(migrated))
+        foreach (var (id, migration) in Migrations(migrated))
         {
-            await migrator.MigrateAsync(migration.GetId());
+            await migrator.MigrateAsync(id);
             await using var created = NewDatabase("target_model_created");
             await CreateFromModelAsync(created, migration.TargetModel);
 
             var (have, want) = (await SchemaAsync(migrated), await SchemaAsync(created));
             if (!have.SetEquals(want))
             {
-                mismatches.Add($"{migration.GetId()}: migrations make but its model lacks [{string.Join("; ", have.Except(want))}], "
+                mismatches.Add($"{id}: migrations make but its model lacks [{string.Join("; ", have.Except(want))}], "
                     + $"its model has but migrations don't make [{string.Join("; ", want.Except(have))}]");
             }
             await created.Database.EnsureDeletedAsync();
         }
         // Undoing every migration needs each one's previous target model to write its SQL.
-        var down = migrator.GenerateScript(Migrations(migrated)[^1].GetId(), Migration.InitialDatabase);
+        var down = migrator.GenerateScript(Migrations(migrated)[^1].Id, Migration.InitialDatabase);
         await migrated.Database.EnsureDeletedAsync();
 
         Assert.Multiple(() =>

@@ -34,21 +34,23 @@ public static class MigrationIdRenames
     /// Renames the old ids in the migrations history to the new ones, in one statement (so all or none), when the history
     /// table exists (a new database has none yet). Running it again changes nothing.
     /// </summary>
-    public static async Task ApplyAsync(DbContext db, CancellationToken cancellationToken)
-    {
-        if (!await db.GetService<IHistoryRepository>().ExistsAsync(cancellationToken))
+    public static Task ApplyAsync(DbContext db, CancellationToken cancellationToken) =>
+        // Retried on transient failures like the migration after it.
+        db.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
-            return;
-        }
+            if (!await db.GetService<IHistoryRepository>().ExistsAsync(ct))
+            {
+                return;
+            }
 
-        var oldIds = Renamed.Keys.ToArray();
-        var newIds = oldIds.Select(id => Renamed[id]).ToArray();
-        await db.Database.ExecuteSqlAsync($"""
-            UPDATE "__EFMigrationsHistory" AS h
-            SET "MigrationId" = r.new_id
-            FROM unnest({oldIds}, {newIds}) AS r(old_id, new_id)
-            WHERE h."MigrationId" = r.old_id
-              AND NOT EXISTS (SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = r.new_id)
-            """, cancellationToken);
-    }
+            var oldIds = Renamed.Keys.ToArray();
+            var newIds = oldIds.Select(id => Renamed[id]).ToArray();
+            await db.Database.ExecuteSqlAsync($"""
+                UPDATE "__EFMigrationsHistory" AS h
+                SET "MigrationId" = r.new_id
+                FROM unnest({oldIds}, {newIds}) AS r(old_id, new_id)
+                WHERE h."MigrationId" = r.old_id
+                  AND NOT EXISTS (SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = r.new_id)
+                """, ct);
+        }, cancellationToken);
 }
