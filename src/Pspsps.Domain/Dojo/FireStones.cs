@@ -302,9 +302,9 @@ public sealed class FireStones
     public IReadOnlyList<FirePlace> PlacesToCount => Counts && !_cats.Exists(cat => cat.Computer) ? Places : [];
 
     /// <summary>
-    /// Who came second to <paramref name="winner"/>, the first: the cats second in <see cref="PlacesOf"/> (the ones still in
-    /// at the end with the most energy; when none is still in, the ones knocked out last, in the same battle). Cats equal
-    /// for second are all second. None when nobody won.
+    /// Who came second to <paramref name="winner"/>, the first: the cat second in <see cref="PlacesOf"/> (the one still in at
+    /// the end with the most energy; when none is still in, the one knocked out last). None when nobody won, or nobody else
+    /// has a place.
     /// </summary>
     public static IReadOnlyList<Guid> SecondsOf(Guid? winner, IReadOnlyList<FireStanding> cats) =>
         [.. PlacesOf(winner, cats).Where(p => p.Place == 2).Select(p => p.Id)];
@@ -312,9 +312,8 @@ public sealed class FireStones
     /// <summary>
     /// The place each cat finished in a game <paramref name="winner"/> won: the winner first; then, leaving out any cat that
     /// left the game while still in it, the cats still in at the end (a game ended after its turns) by their energy, the
-    /// most first, then the cats knocked out, the later battle first. Cats equal share the better place, and the places
-    /// after them go on as if they had not (two second, the next fourth). In place order, equals in seat order. None when
-    /// nobody won.
+    /// most first, then the cats knocked out, the later battle first. Every place is one cat's: of cats equal (knocked out in
+    /// one battle, or with the same energy), the one in the later seat is placed ahead. In place order. None when nobody won.
     /// </summary>
     public static IReadOnlyList<FirePlace> PlacesOf(Guid? winner, IReadOnlyList<FireStanding> cats)
     {
@@ -324,13 +323,14 @@ public sealed class FireStones
             return [];
         }
 
-        // Higher is better: any cat still in is ahead of every cat knocked out.
+        // Higher is better: any cat still in is ahead of every cat knocked out; equals by the later seat (cats is in seat order).
         var ranked = cats
-            .Where(c => c.Id != first && !c.Quit && (c.KnockedOutIn > 0 || c.Energy > 0))
-            .Select(c => (c.Id, Score: c.KnockedOutIn == 0 ? StillInScore + c.Energy : c.KnockedOutIn))
-            .ToList();
-        var places = ranked.Select(c => new FirePlace(c.Id, 2 + ranked.Count(other => other.Score > c.Score)));
-        return [new FirePlace(first, 1), .. places.OrderBy(p => p.Place)];
+            .Select((c, seat) => (Cat: c, Seat: seat))
+            .Where(c => c.Cat.Id != first && !c.Cat.Quit && (c.Cat.KnockedOutIn > 0 || c.Cat.Energy > 0))
+            .OrderByDescending(c => c.Cat.KnockedOutIn == 0 ? StillInScore + c.Cat.Energy : c.Cat.KnockedOutIn)
+            .ThenByDescending(c => c.Seat)
+            .Select((c, i) => new FirePlace(c.Cat.Id, i + 2));
+        return [new FirePlace(first, 1), .. ranked];
     }
 
     // How each cat stands at the end, for its place: a cat that left while still in has quit.

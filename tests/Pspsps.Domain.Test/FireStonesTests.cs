@@ -836,19 +836,19 @@ public sealed class FireStonesTests
     }
 
     [Test]
-    public void Seconds_AreTheCatsStillInWithTheMostEnergy_EqualsAllSecond_BeforeAnyKnockedOut()
+    public void Second_IsTheCatStillInWithTheMostEnergy_OfEqualsTheLaterSeat_BeforeAnyKnockedOut()
     {
         FireStanding[] cats = [new(Ann, 6, false, 0), new(Bo, 3, false, 0), new(Cy, 3, false, 0), new(Di, 0, false, 9)];
 
         Assert.Multiple(() =>
         {
-            Assert.That(FireStones.SecondsOf(Ann, cats), Is.EqualTo(new[] { Bo, Cy }));
+            Assert.That(FireStones.SecondsOf(Ann, cats), Is.EqualTo(new[] { Cy }), "Bo and Cy equal: Cy sits later");
             Assert.That(FireStones.SecondsOf(Ann, [cats[0], cats[1], cats[3]]), Is.EqualTo(new[] { Bo }));
         });
     }
 
     [Test]
-    public void Seconds_WithEveryOtherCatKnockedOut_AreTheOnesKnockedOutLast_LeavingOutCatsThatQuit()
+    public void Second_WithEveryOtherCatKnockedOut_IsTheOneKnockedOutLast_LeavingOutCatsThatQuit()
     {
         FireStanding[] cats = [new(Ann, 0, false, 4), new(Bo, 5, false, 0), new(Cy, 0, false, 7), new(Di, 2, true, 0)];
         FireStanding[] together = [new(Ann, 0, false, 7), new(Bo, 5, false, 0), new(Cy, 0, false, 7), new(Di, 0, false, 2)];
@@ -856,21 +856,21 @@ public sealed class FireStonesTests
         Assert.Multiple(() =>
         {
             Assert.That(FireStones.SecondsOf(Bo, cats), Is.EqualTo(new[] { Cy }), "Di quit, still in: no place");
-            Assert.That(FireStones.SecondsOf(Bo, together), Is.EqualTo(new[] { Ann, Cy }), "out in the same battle: both second");
+            Assert.That(FireStones.SecondsOf(Bo, together), Is.EqualTo(new[] { Cy }), "out in the same battle: the later seat is second");
             Assert.That(FireStones.SecondsOf(Bo, [cats[1], cats[3]]), Is.Empty, "the only other cat quit");
             Assert.That(FireStones.SecondsOf(null, cats), Is.Empty, "nobody won");
         });
     }
 
     [Test]
-    public void Places_AreTheWinnerFirst_ThenTheCatsKnockedOutLatest_EqualsSharingTheBetterPlace()
+    public void Places_AreTheWinnerFirst_ThenTheCatsKnockedOutLatest_OneBattlesByLaterSeatFirst_EachPlaceOnce()
     {
         FireStanding[] knockedOut = [new(Ann, 4, false, 0), new(Bo, 0, false, 9), new(Cy, 0, false, 5), new(Di, 0, false, 5)];
         FireStanding[] inOrder = [new(Ann, 4, false, 0), new(Bo, 0, false, 3), new(Cy, 0, false, 8), new(Di, 0, false, 5)];
 
         Assert.Multiple(() =>
         {
-            Assert.That(FireStones.PlacesOf(Ann, knockedOut), Is.EqualTo(new FirePlace[] { new(Ann, 1), new(Bo, 2), new(Cy, 3), new(Di, 3) }), "Cy and Di out in one battle: both third");
+            Assert.That(FireStones.PlacesOf(Ann, knockedOut), Is.EqualTo(new FirePlace[] { new(Ann, 1), new(Bo, 2), new(Di, 3), new(Cy, 4) }), "Cy and Di out in one battle: Di sits later");
             Assert.That(FireStones.PlacesOf(Ann, inOrder), Is.EqualTo(new FirePlace[] { new(Ann, 1), new(Cy, 2), new(Di, 3), new(Bo, 4) }));
             Assert.That(FireStones.PlacesOf(null, inOrder), Is.Empty, "nobody won");
         });
@@ -884,7 +884,7 @@ public sealed class FireStonesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(FireStones.PlacesOf(Ann, cats), Is.EqualTo(new FirePlace[] { new(Ann, 1), new(Bo, 2), new(Cy, 2), new(Di, 4) }), "Bo and Cy equal: both second, Di fourth");
+            Assert.That(FireStones.PlacesOf(Ann, cats), Is.EqualTo(new FirePlace[] { new(Ann, 1), new(Cy, 2), new(Bo, 3), new(Di, 4) }), "Bo and Cy equal: Cy sits later");
             Assert.That(FireStones.PlacesOf(Ann, quit), Is.EqualTo(new FirePlace[] { new(Ann, 1), new(Bo, 2), new(Di, 3) }), "Cy quit still in: no place");
         });
     }
