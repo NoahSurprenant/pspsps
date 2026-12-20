@@ -1,6 +1,4 @@
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using Pspsps.Infrastructure.Persistence;
 
 #nullable disable
 
@@ -10,8 +8,6 @@ namespace Pspsps.Infrastructure.Migrations
     /// The black belt is now the Sensei's to give, and beating him (being a ninja) is the black belt: cats who earned it by
     /// 88 wins keep it, as ninjas.
     /// </summary>
-    [DbContext(typeof(PspspsDbContext))]
-    [Migration("20261217100000_BlackBeltsAreNinjas")]
     public partial class BlackBeltsAreNinjas : Migration
     {
         /// <inheritdoc />

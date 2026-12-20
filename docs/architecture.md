@@ -600,11 +600,87 @@ hub span (and the grain calls under it) continues the browser's trace. The brows
 
 ## Database changes
 
-Change the model in the Domain and its mapping in `Infrastructure/Persistence/Configurations`, then add a migration:
+Change the model in the Domain and its mapping in `Infrastructure/Persistence/Configurations`, then add a migration
+with the EF tool, from the repository root:
 
 ```sh
 dotnet tool install --global dotnet-ef
-cd src/Pspsps.Infrastructure && dotnet ef migrations add <Name> --output-dir Migrations
+dotnet ef migrations add <Name> --project src/Pspsps.Infrastructure
 ```
 
+Commit all three files it writes: `Migrations/<id>_<Name>.cs`, `Migrations/<id>_<Name>.Designer.cs` and the updated
+`Migrations/PspspsDbContextModelSnapshot.cs`. You may edit the generated `Up` and `Down` bodies (data fixes with
+`migrationBuilder.Sql`, say), but never write a migration file, its Designer file or its id by hand. The id is the
+UTC time the tool ran; EF applies migrations in id order and remembers each applied id in `"__EFMigrationsHistory"`, so a
+made-up id can run before migrations that were written earlier, and can never be changed once a database has applied
+it. The Designer file holds the migration's target model, which EF needs to generate some SQL and to undo the migration
+with `dotnet ef migrations remove`.
+
+To redo a migration that isn't on master yet (a mistake, or master got a newer one first), undo it with
+`dotnet ef migrations remove --project src/Pspsps.Infrastructure` (it restores the snapshot from the previous
+migration's target model) and add it again.
+
 Never edit a migration that is already on master; add a new one. The server applies migrations on startup.
+`MigrationTargetModelTests` checks that each migration's target model is the schema the migrations up to it make, and
+that the last one is the snapshot and the model.
+
+### Renamed migration ids
+
+Eight migrations from December 2026 were written by hand with ids dated after their commits (`20261218120000_FireWins`
+to `20261225120000_SnowTrack`), so a migration made by the tool sorted before them. They now carry the UTC time their
+files were first committed, with the same names and in the same order, and Designer files made by the tool. Databases
+that applied them still have the old ids in `"__EFMigrationsHistory"`, which would make EF run them again, so
+`MigrationIdRenames` (Infrastructure/Persistence) renames those rows at startup, before migrating: one `UPDATE`, only
+when the history table exists, renaming nothing once the rows carry the new ids (or when another server renamed them at
+the same moment). The server logs a warning with the number of rows it renamed.
+
+A server from before the rename sees the old ids as pending, tries to run FireWins again, fails on its first
+`ADD COLUMN` (the migration's transaction rolls back, so no data changes) and doesn't start. During the rollout that
+brings the rename, an old pod that restarts can crash-loop like that until the rollout completes. To roll a database back
+to an image from before the rename, stop the servers and run this first (`MigrationIdRenames.RollbackSql`, which a test
+checks against this text):
+
+```sql
+UPDATE "__EFMigrationsHistory" AS h
+SET migration_id = r.old_id
+FROM (VALUES
+    ('20261218060216_FireWins', '20261218120000_FireWins'),
+    ('20261218093558_WaterWins', '20261219120000_WaterWins'),
+    ('20261218180003_SnowWins', '20261220120000_SnowWins'),
+    ('20261219042624_ClothesAndFireSuit', '20261221120000_ClothesAndFireSuit'),
+    ('20261219201513_FireGem', '20261222120000_FireGem'),
+    ('20261220011331_WaterSuit', '20261223120000_WaterSuit'),
+    ('20261220023002_WaterGem', '20261224120000_WaterGem'),
+    ('20261220053429_SnowTrack', '20261225120000_SnowTrack')
+) AS r(new_id, old_id)
+WHERE h.migration_id = r.new_id;
+```
+
+Remove `MigrationIdRenames` in a later change, once no database and no backup that may be restored has the old ids: a
+database restored from a backup taken before the rename, started on a server without it, would run the eight migrations
+again and fail. That change removes the class and its call in `Program.cs`, and empties the check's `--renames` file.
+
+### The migrations check
+
+CI (the "Migrations made by the EF tool" job) runs `scripts/check-migrations.mjs` on every migration added since the
+merge base with master, and fails the pull request when one:
+
+- has no `.Designer.cs`, or one without its `[Migration("<id>")]` attribute or a `BuildTargetModel` that builds the model
+  (in code, not in comments);
+- has an id that isn't a `yyyyMMddHHmmss` time, or is dated more than an hour (clock skew) after the commit that added it;
+- sorts before a migration that was there already, or before a new one committed earlier.
+
+It also fails when a migration that was there is gone, unless `MigrationIdRenames` renames it to one that is there
+(`--renames`): renaming an applied migration needs the history rewrite.
+
+Migrations that were on master before the check are not checked: they are applied, and their ids can't change. A renamed
+one counts as new, and its old id no longer counts. The same
+check runs before each commit if you turn on the repository's hooks, once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The hook checks the migrations being added against the current time and leaves merge commits to CI. Its tests run with
+`node --test scripts/check-migrations.test.mjs`. The script needs only node and git and takes the migrations folder
+(`--dir`), so other repositories can copy it with its tests.
