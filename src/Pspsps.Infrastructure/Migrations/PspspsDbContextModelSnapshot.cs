@@ -371,9 +371,9 @@ namespace Pspsps.Infrastructure.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("feet");
 
-                    b.Property<int>("FireSuitPoints")
+                    b.Property<int>("FireSuitXp")
                         .HasColumnType("integer")
-                        .HasColumnName("fire_suit_points");
+                        .HasColumnName("fire_suit_xp");
 
                     b.Property<int>("FireWins")
                         .HasColumnType("integer")
@@ -419,9 +419,9 @@ namespace Pspsps.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("snow_wins");
 
-                    b.Property<int>("WaterSuitPoints")
+                    b.Property<int>("WaterSuitXp")
                         .HasColumnType("integer")
-                        .HasColumnName("water_suit_points");
+                        .HasColumnName("water_suit_xp");
 
                     b.Property<int>("WaterWins")
                         .HasColumnType("integer")

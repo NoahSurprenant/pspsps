@@ -494,9 +494,9 @@ public sealed class PlayerServiceTests
     }
 
     [Test]
-    public async Task PlaceInWater_MakesUpWinsAnOlderServerCountedWithoutPoints()
+    public async Task PlaceInWater_AddsOnlyThePlacesExperience_WhateverWinsWereCountedBefore()
     {
-        // Three wins counted as a server from before the suit counts them (a rolling update): no points with them.
+        // Three wins counted without experience (as a server from before the suit counted them): they add nothing now.
         var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
         await using (var db = RacingContext(_ => Task.CompletedTask))
         {
@@ -508,8 +508,8 @@ public sealed class PlayerServiceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(second, Is.EqualTo(new WaterRecord(3, IsNinja: false, SuitPoints: 144)), "the three wins at 48 each, which beat second place's 16");
-            Assert.That(won, Is.EqualTo(new WaterRecord(4, IsNinja: false, SuitPoints: 192)));
+            Assert.That(second, Is.EqualTo(new WaterRecord(3, IsNinja: false, SuitPoints: 16)), "second place's 16 alone");
+            Assert.That(won, Is.EqualTo(new WaterRecord(4, IsNinja: false, SuitPoints: 64)));
         });
     }
 

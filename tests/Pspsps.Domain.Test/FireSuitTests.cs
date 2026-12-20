@@ -106,16 +106,16 @@ public sealed class FireSuitTests
             seconds.PlaceAtFireStones(2, cats: 4);
         }
 
-        var afterSeconds = seconds.FireSuitPoints;
+        var afterSeconds = seconds.FireSuitXp;
         seconds.PlaceAtFireStones(3, cats: 4);
         seconds.PlaceAtFireStones(4, cats: 4);
 
         Assert.Multiple(() =>
         {
             Assert.That(almost, Is.False, "18 of 25");
-            Assert.That((wins.FireWins, wins.FireSuitPoints), Is.EqualTo((3, 27)));
+            Assert.That((wins.FireWins, wins.FireSuitXp), Is.EqualTo((3, 27)));
             Assert.That(afterSeconds, Is.EqualTo(27));
-            Assert.That((seconds.FireWins, seconds.FireSuitPoints), Is.EqualTo((0, 36)), "only the winner's game is a win; third adds 6, fourth 3");
+            Assert.That((seconds.FireWins, seconds.FireSuitXp), Is.EqualTo((0, 36)), "only the winner's game is a win; third adds 6, fourth 3");
             Assert.That(wins.Owns("fire-sandals") && seconds.Owns("fire-sandals"), Is.True);
             Assert.That(wins.Owns("fire-robe"), Is.False);
         });

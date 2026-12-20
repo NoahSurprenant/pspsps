@@ -90,14 +90,25 @@ public sealed class FireCat
     /// <summary>The number of the battle (<see cref="FireBattle.Number"/>) that took its last energy; 0 while it has some.</summary>
     public int KnockedOutIn { get; internal set; }
 
+    /// <summary>For a cat that left the game while still in it: how many battles had been fought then; 0 otherwise.</summary>
+    public int LeftAfter { get; internal set; }
+
+    /// <summary>
+    /// When it went out of the game, counted across the game (1 the first out): knocked out (cats out in one battle in seat
+    /// order) or leaving while still in; 0 while it is in.
+    /// </summary>
+    public int OutOrder { get; internal set; }
+
     internal List<DuelCard> Cards => _hand;
 }
 
 /// <summary>
 /// How one cat ended a game of Fire Stones, as its place is decided (<see cref="FireStones.PlacesOf"/>): its energy, whether
-/// it left the game while still in it, and the number of the battle that knocked it out (0 when none did).
+/// it left the game while still in it, the number of the battle that knocked it out (0 when none did), how many battles had
+/// been fought when it left (for a cat that quit), and when it went out of the game (<see cref="FireCat.OutOrder"/>; 0 when
+/// unknown or still in).
 /// </summary>
-public sealed record FireStanding(Guid Id, int Energy, bool Quit, int KnockedOutIn);
+public sealed record FireStanding(Guid Id, int Energy, bool Quit, int KnockedOutIn, int LeftAfter = 0, int OutOrder = 0);
 
 /// <summary>The place a cat finished a game of Fire Stones in (<see cref="FireStones.PlacesOf"/>): 1 the winner.</summary>
 public sealed record FirePlace(Guid Id, int Place);
@@ -176,10 +187,10 @@ public sealed class FireStones
     /// <summary>A game won sooner than this after it started counts for nobody: cats can't farm wins.</summary>
     public static TimeSpan CountsAfter { get; } = TimeSpan.FromSeconds(60);
 
-    // The outer ring, clockwise from the back (KindOf).
-    // Above any battle's number, so a cat still in ranks ahead of every cat knocked out.
+    // Above any cat's time out of the game (PlacesOf), so a cat still in ranks ahead of every cat out.
     private const int StillInScore = 1_000_000;
 
+    // The outer ring, clockwise from the back (KindOf).
     private static readonly FireStone[] Layout =
     [
         FireStone.Duel, FireStone.Water, FireStone.Fire, FireStone.Snow, FireStone.All, FireStone.Fire, FireStone.Water, FireStone.Snow,
@@ -192,6 +203,7 @@ public sealed class FireStones
     private readonly List<int> _fighting = [];
     private int _cards;
     private int _battles;
+    private int _outs;
     private int _draws;
     private int[] _inner = [];
 
@@ -310,10 +322,12 @@ public sealed class FireStones
         [.. PlacesOf(winner, cats).Where(p => p.Place == 2).Select(p => p.Id)];
 
     /// <summary>
-    /// The place each cat finished in a game <paramref name="winner"/> won: the winner first; then, leaving out any cat that
-    /// left the game while still in it, the cats still in at the end (a game ended after its turns) by their energy, the
-    /// most first, then the cats knocked out, the later battle first. Every place is one cat's: of cats equal (knocked out in
-    /// one battle, or with the same energy), the one in the later seat is placed ahead. In place order. None when nobody won.
+    /// The place each cat finished in a game <paramref name="winner"/> won: the winner first; then the cats still in at the
+    /// end (a game ended after its turns) by their energy, the most first; then the cats out of the game, the later out
+    /// first: knocked out in a battle, or leaving while still in (after the battles fought by then, before the next). Every
+    /// place is one cat's: of cats equal (out in one battle, or with the same energy), the one in the later seat is placed
+    /// ahead. A cat that left while still in takes its place but is not listed (it earns nothing). In place order. None when
+    /// nobody won.
     /// </summary>
     public static IReadOnlyList<FirePlace> PlacesOf(Guid? winner, IReadOnlyList<FireStanding> cats)
     {
@@ -323,19 +337,33 @@ public sealed class FireStones
             return [];
         }
 
-        // Higher is better: any cat still in is ahead of every cat knocked out; equals by the later seat (cats is in seat order).
+        // Higher is better: any cat still in is ahead of every cat out; a cat knocked out in battle n is out at 2n, one that
+        // left after n battles at 2n + 1 (before battle n + 1); then the later out, then the later seat (cats is in seat order).
         var ranked = cats
             .Select((c, seat) => (Cat: c, Seat: seat))
-            .Where(c => c.Cat.Id != first && !c.Cat.Quit && (c.Cat.KnockedOutIn > 0 || c.Cat.Energy > 0))
-            .OrderByDescending(c => c.Cat.KnockedOutIn == 0 ? StillInScore + c.Cat.Energy : c.Cat.KnockedOutIn)
+            .Where(c => c.Cat.Id != first && (c.Cat.Quit || c.Cat.KnockedOutIn > 0 || c.Cat.Energy > 0))
+            .OrderByDescending(c => OutAt(c.Cat))
+            .ThenByDescending(c => c.Cat.OutOrder)
             .ThenByDescending(c => c.Seat)
-            .Select((c, i) => new FirePlace(c.Cat.Id, i + 2));
+            .Select((c, i) => (c.Cat, Place: i + 2))
+            .Where(c => !c.Cat.Quit)
+            .Select(c => new FirePlace(c.Cat.Id, c.Place));
         return [new FirePlace(first, 1), .. ranked];
+    }
+
+    private static int OutAt(FireStanding cat)
+    {
+        if (cat.Quit)
+        {
+            return (2 * cat.LeftAfter) + 1;
+        }
+
+        return cat.KnockedOutIn > 0 ? 2 * cat.KnockedOutIn : StillInScore + cat.Energy;
     }
 
     // How each cat stands at the end, for its place: a cat that left while still in has quit.
     private List<FireStanding> Standings() =>
-        [.. _cats.Select(c => new FireStanding(c.Id, c.Out ? 0 : c.Energy, c.Left && c.KnockedOutIn == 0, c.KnockedOutIn))];
+        [.. _cats.Select(c => new FireStanding(c.Id, c.Out ? 0 : c.Energy, c.Left && c.KnockedOutIn == 0, c.KnockedOutIn, c.LeftAfter, c.OutOrder))];
 
     /// <summary>Grows with every change.</summary>
     public int Version { get; private set; }
@@ -582,6 +610,13 @@ public sealed class FireStones
         }
 
         var cat = _cats[seat];
+        if (!cat.Out)
+        {
+            // It goes out now, after the battles fought so far: its place is taken, below any cat still in.
+            cat.LeftAfter = _battles;
+            cat.OutOrder = ++_outs;
+        }
+
         cat.Left = true;
         cat.Picked = null;
         if (Phase == FirePhase.Battle && _fighting.Remove(seat))
@@ -858,6 +893,12 @@ public sealed class FireStones
             cat.Cards.Remove(cat.Picked!);
             cat.Picked = null;
             cat.Late = false;
+        }
+
+        // Cats out in this battle go out in seat order (the later seat placed ahead).
+        foreach (var cat in _cats.Where(c => c.KnockedOutIn == number))
+        {
+            cat.OutOrder = ++_outs;
         }
 
         LastBattle = new FireBattle(number, Battle ?? FireBattleKind.Element, BattleElement, _cats[Turn].Stone, plays);

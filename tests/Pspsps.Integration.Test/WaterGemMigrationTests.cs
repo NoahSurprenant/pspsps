@@ -36,7 +36,7 @@ public sealed class WaterGemMigrationTests
         {
             Assert.That(player.HasWaterGem, Is.False);
             Assert.That(player.Gems, Is.EqualTo("fire"));
-            Assert.That((player.WaterSuitPoints, player.FireSuitPoints, player.Collar, player.OutfitVersion), Is.EqualTo((WaterSuit.Full, FireSuit.Full, "amulet", 3)), "both whole suits, as experience since SuitExperience");
+            Assert.That((player.WaterSuitXp, player.FireSuitXp, player.Collar, player.OutfitVersion), Is.EqualTo((WaterSuit.Full, FireSuit.Full, "amulet", 3)), "both whole suits, as experience since SuitExperience");
         });
         await db.Database.EnsureDeletedAsync();
     }

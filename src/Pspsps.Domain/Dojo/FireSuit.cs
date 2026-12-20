@@ -7,7 +7,7 @@ namespace Pspsps.Domain.Dojo;
 /// each once the player's experience reaches its threshold (<see cref="Thresholds"/>: each piece takes more than the last).
 /// Each counted game (<see cref="FireStones.Counts"/>) adds experience for the place the cat finished in, by how many cats
 /// the table started with (<see cref="PointsFor"/>), every placed cat (<see cref="FireStones.PlacesOf"/>). A
-/// player's progress is one number, the experience earned in all (<see cref="Players.Player.FireSuitPoints"/>), never more
+/// player's progress is one number, the experience earned in all (<see cref="Players.Player.FireSuitXp"/>), never more
 /// than <see cref="Full"/>: once the suit is complete, games add nothing.
 /// </summary>
 public static class FireSuit

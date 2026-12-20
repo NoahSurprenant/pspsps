@@ -25,8 +25,8 @@ public sealed record Wardrobe(
             // What the cat has of its own, the plain coats every cat has, and the suits' pieces it earned.
             player.Items.Select(owned => owned.ItemId)
                 .Union(ShopCatalog.All.Where(item => ShopCatalog.IsPlainFur(item.Id)).Select(item => item.Id))
-                .Union(FireSuit.Of(player.FireSuitPoints).Earned)
-                .Union(WaterSuit.Of(player.WaterSuitPoints).Earned)
+                .Union(FireSuit.Of(player.FireSuitXp).Earned)
+                .Union(WaterSuit.Of(player.WaterSuitXp).Earned)
                 .ToDictionary(id => id, player.CountOf),
             player.FurColor,
             player.Hat,

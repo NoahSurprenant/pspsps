@@ -49,7 +49,7 @@ public sealed class Player
     /// The experience earned toward the fire suit at Fire Stones (<see cref="FireSuit"/>): its pieces are the player's as it
     /// reaches their thresholds, never bought.
     /// </summary>
-    public int FireSuitPoints { get; private set; }
+    public int FireSuitXp { get; private set; }
 
     /// <summary>
     /// Whether the cat beat the Sensei at Fire Stones, owning the whole fire suit: it has the fire gem, set in its amulet
@@ -91,7 +91,7 @@ public sealed class Player
     /// The experience earned toward the water suit at Cascade Run (<see cref="WaterSuit"/>): its pieces are the player's as
     /// it reaches their thresholds, without being bought.
     /// </summary>
-    public int WaterSuitPoints { get; private set; }
+    public int WaterSuitXp { get; private set; }
 
     /// <summary>Games of Summit Siege won at the snow dojo (<see cref="Dojo.SummitSiege"/>), with its team: its own count, apart from the duels.</summary>
     public int SnowWins { get; private set; }
@@ -211,7 +211,7 @@ public sealed class Player
 
     // What every cat has (the plain furs), and the suits' pieces it earned.
     private bool HasWithoutBuying(string itemId) =>
-        ShopCatalog.IsPlainFur(itemId) || FireSuit.Owns(FireSuitPoints, itemId) || WaterSuit.Owns(WaterSuitPoints, itemId);
+        ShopCatalog.IsPlainFur(itemId) || FireSuit.Owns(FireSuitXp, itemId) || WaterSuit.Owns(WaterSuitXp, itemId);
 
     /// <summary>What a purchase from anywhere but the shop is told.</summary>
     public const string BuyInTheShop = "Things are bought from the catalogue in the Cat Shop, off Town Square.";
@@ -387,7 +387,7 @@ public sealed class Player
             FireWins++;
         }
 
-        FireSuitPoints = FireSuit.Add(FireSuitPoints, FireSuit.PointsFor(cats, place));
+        FireSuitXp = FireSuit.Add(FireSuitXp, FireSuit.PointsFor(cats, place));
     }
 
     /// <summary>
@@ -404,7 +404,7 @@ public sealed class Player
             WaterWins++;
         }
 
-        WaterSuitPoints = WaterSuit.AtLeastForWins(WaterSuit.Add(WaterSuitPoints, WaterSuit.PointsFor(cats, place, swept)), WaterWins);
+        WaterSuitXp = WaterSuit.Add(WaterSuitXp, WaterSuit.PointsFor(cats, place, swept));
     }
 
     /// <summary>
@@ -429,7 +429,7 @@ public sealed class Player
     /// </summary>
     public bool EarnFireGem(DateTimeOffset now)
     {
-        var earned = EarnGem(FireSuit.Of(FireSuitPoints).Complete, HasFireGem, "fire", now);
+        var earned = EarnGem(FireSuit.Of(FireSuitXp).Complete, HasFireGem, "fire", now);
         HasFireGem = true;
         return earned;
     }
@@ -441,7 +441,7 @@ public sealed class Player
     /// </summary>
     public bool EarnWaterGem(DateTimeOffset now)
     {
-        var earned = EarnGem(WaterSuit.Of(WaterSuitPoints).Complete, HasWaterGem, "water", now);
+        var earned = EarnGem(WaterSuit.Of(WaterSuitXp).Complete, HasWaterGem, "water", now);
         HasWaterGem = true;
         return earned;
     }

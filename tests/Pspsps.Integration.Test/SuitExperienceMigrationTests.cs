@@ -8,11 +8,13 @@ using Pspsps.Infrastructure.Persistence;
 namespace Pspsps.Integration.Test;
 
 /// <summary>
-/// The migration from suit points out of 400 (100 a piece) to experience with a threshold per piece, on a database of its
-/// own with cats part way along both suits.
+/// The migration from suit points out of 400 (100 a piece) to experience with a threshold per piece, in new columns, on a
+/// database of its own with cats part way along both suits.
 /// </summary>
 public sealed class SuitExperienceMigrationTests
 {
+    private const string Before = "20261224120000_WaterGem";
+
     // Old points (out of 400) and wins at Cascade Run, and the experience each suit has after.
     private static readonly (int Old, int WaterWins, int Fire, int Water)[] Cases =
     [
@@ -24,24 +26,16 @@ public sealed class SuitExperienceMigrationTests
         (250, 0, 125, 1024),
         (399, 0, 324, 3564),
         (400, 0, 325, 3584),
-        (115, 2, 33, 186),
-        (115, 23, 33, 1104),
+        (115, 23, 33, 186),
         (400, 95, 325, 3584),
     ];
 
     [Test]
-    public async Task EveryCatKeepsItsPieces_AndAtLeastItsShareOfTheNextPiecesBar_AndTheWaterSuitWhatItsWinsAreWorth()
+    public async Task EveryCatKeepsItsPieces_AndAtLeastItsShareOfTheNextPiecesBar_WhateverItsWins()
     {
-        var connection = new NpgsqlConnectionStringBuilder(PostgresFixture.ConnectionString)
-        {
-            Database = "suit_experience_migration_" + Guid.NewGuid().ToString("N"),
-        }.ConnectionString;
-        await using var db = new PspspsDbContext(new DbContextOptionsBuilder<PspspsDbContext>()
-            .UseNpgsql(connection)
-            .UseSnakeCaseNamingConvention()
-            .Options);
+        await using var db = Database("suit_experience_cases_");
         var migrator = db.GetService<IMigrator>();
-        await migrator.MigrateAsync("20261224120000_WaterGem");
+        await migrator.MigrateAsync(Before);
         var ids = Cases.Select(_ => Guid.NewGuid()).ToList();
         for (var i = 0; i < Cases.Length; i++)
         {
@@ -54,6 +48,7 @@ public sealed class SuitExperienceMigrationTests
 
         await migrator.MigrateAsync();
         var players = await db.Players.ToDictionaryAsync(p => p.Id);
+        var oldColumns = await OldPoints(db);
 
         Assert.Multiple(() =>
         {
@@ -61,17 +56,95 @@ public sealed class SuitExperienceMigrationTests
             {
                 var (old, wins, fire, water) = Cases[i];
                 var player = players[ids[i]];
-                Assert.That((player.FireSuitPoints, player.WaterSuitPoints), Is.EqualTo((fire, water)), $"{old} points, {wins} wins");
-                Assert.That(FireSuit.Of(player.FireSuitPoints).Earned, Has.Count.EqualTo(old / 100), $"{old}: the fire pieces it had");
-                Assert.That(FireSuit.Of(player.FireSuitPoints).Percent, Is.GreaterThanOrEqualTo(old % 100 - 3), $"{old}: about the fire bar it had");
+                Assert.That((player.FireSuitXp, player.WaterSuitXp), Is.EqualTo((fire, water)), $"{old} points, {wins} wins");
                 Assert.That(player.WaterWins, Is.EqualTo(wins), "the wins stay as they were");
-                Assert.That(WaterSuit.Of(player.WaterSuitPoints).Earned, Has.Count.AtLeast(old / 100), $"{old}: at least the water pieces it had");
+                Assert.That(oldColumns[ids[i]], Is.EqualTo((old, old)), "the old columns stay as they were, for pods from before");
             }
 
-            Assert.That(WaterSuit.Of(players[ids[2]].WaterSuitPoints).Percent, Is.EqualTo(99), "99% of the water sandals' bar stays 99%");
-            Assert.That(FireSuit.Of(players[ids[2]].FireSuitPoints).Percent, Is.EqualTo(96), "the fire sandals' bar is 25 long: 24 is as near as it gets");
-            Assert.That(WaterSuit.Of(players[ids[9]].WaterSuitPoints).Earned, Has.Count.EqualTo(2), "23 wins at 48: the sandals and the coat");
+            Assert.That(WaterSuit.Of(players[ids[2]].WaterSuitXp).Percent, Is.EqualTo(99), "99% of the water sandals' bar stays 99%");
+            Assert.That(FireSuit.Of(players[ids[2]].FireSuitXp).Percent, Is.EqualTo(96), "the fire sandals' bar is 25 long: 24 is as near as it gets");
         });
         await db.Database.EnsureDeletedAsync();
     }
+
+    [Test]
+    public async Task ForEveryOldValue_NoCatGainsOrLosesAPiece_NorMoreThanABitOfItsBar()
+    {
+        await using var db = Database("suit_experience_every_");
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(Before);
+
+        // One cat for each old value 0 to 400, its value kept in its coins to compare after.
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO players (id, display_name, fur_color, coins, is_guest, created_at, outfit_version, duel_wins, is_ninja, fire_wins, fire_suit_points, water_wins, water_suit_points)
+            SELECT gen_random_uuid(), 'Cat', 'Grey', old, true, now(), 0, 0, true, 0, old, old, old FROM generate_series(0, 400) AS old
+            """);
+
+        await migrator.MigrateAsync();
+        var players = await db.Players.Select(p => new { Old = p.Coins, Fire = p.FireSuitXp, Water = p.WaterSuitXp }).ToListAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(players, Has.Count.EqualTo(401));
+            foreach (var cat in players)
+            {
+                var (pieces, bar) = (Math.Min(4, cat.Old / 100), cat.Old >= 400 ? 100 : cat.Old % 100);
+                var (fire, water) = (FireSuit.Of(cat.Fire), WaterSuit.Of(cat.Water));
+                Assert.That((fire.Earned.Count, water.Earned.Count), Is.EqualTo((pieces, pieces)), $"{cat.Old}: the same pieces, none gained");
+                Assert.That(water.Percent, Is.GreaterThanOrEqualTo(bar), $"{cat.Old}: no less of the water bar");
+                Assert.That(fire.Percent, Is.InRange(bar - 3, bar + 4), $"{cat.Old}: about the fire bar (its pieces are 25 to 150 long)");
+            }
+        });
+        await db.Database.EnsureDeletedAsync();
+    }
+
+    [Test]
+    public async Task Down_DropsTheExperience_AndLeavesTheOldPointsAsTheyWere()
+    {
+        await using var db = Database("suit_experience_down_");
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync(Before);
+        var cat = Guid.NewGuid();
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO players (id, display_name, fur_color, coins, is_guest, created_at, outfit_version, duel_wins, is_ninja, fire_wins, fire_suit_points, water_wins, water_suit_points)
+            VALUES ({cat}, 'Cat', 'Grey', 0, true, now(), 0, 0, true, 3, 115, 7, 250)
+            """);
+
+        await migrator.MigrateAsync();
+        await migrator.MigrateAsync(Before);
+        var columns = await db.Database
+            .SqlQuery<string>($"SELECT column_name AS \"Value\" FROM information_schema.columns WHERE table_name = 'players' AND column_name LIKE '%suit%'")
+            .ToListAsync();
+        var old = await OldPoints(db);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(columns, Is.EquivalentTo(new[] { "fire_suit_points", "water_suit_points" }), "the experience columns are gone");
+            Assert.That(old[cat], Is.EqualTo((115, 250)));
+        });
+        await db.Database.EnsureDeletedAsync();
+    }
+
+    private static PspspsDbContext Database(string prefix)
+    {
+        var connection = new NpgsqlConnectionStringBuilder(PostgresFixture.ConnectionString)
+        {
+            Database = prefix + Guid.NewGuid().ToString("N"),
+        }.ConnectionString;
+        return new PspspsDbContext(new DbContextOptionsBuilder<PspspsDbContext>()
+            .UseNpgsql(connection)
+            .UseSnakeCaseNamingConvention()
+            .Options);
+    }
+
+    // The old columns, which only pods from before the migration read.
+    private static async Task<Dictionary<Guid, (int Fire, int Water)>> OldPoints(PspspsDbContext db)
+    {
+        var rows = await db.Database
+            .SqlQuery<OldRow>($"SELECT id AS \"Id\", fire_suit_points AS \"Fire\", water_suit_points AS \"Water\" FROM players")
+            .ToListAsync();
+        return rows.ToDictionary(r => r.Id, r => (r.Fire, r.Water));
+    }
+
+    private sealed record OldRow(Guid Id, int Fire, int Water);
 }

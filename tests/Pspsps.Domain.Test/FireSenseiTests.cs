@@ -316,7 +316,7 @@ public sealed class FireSenseiTests
             Assert.That(player.Gems, Is.EqualTo(Player.FireGem));
             Assert.That(player.Owns(ShopCatalog.AmuletId), Is.True, "the amulet comes with it for a cat that had none");
             Assert.That(player.OutfitVersion, Is.EqualTo(outfit + 1), "the amulet looks different: once");
-            Assert.That((player.FireWins, player.FireSuitPoints), Is.EqualTo((37, FireSuit.Full)), "no fire win nor suit points for it");
+            Assert.That((player.FireWins, player.FireSuitXp), Is.EqualTo((37, FireSuit.Full)), "no fire win nor suit points for it");
         });
     }
 

@@ -204,7 +204,7 @@ card, and the duel's grace) is made for the cat: an inner stone, an element or a
 ring, any card, which loses; a cat that leaves a game is out of it. A game won in
 under a minute counts for nobody; wins are kept on the player apart from the duels' (`FireWins`), and nothing pays coins.
 Each counted game also earns the fire suit, four pieces never sold (fire sandals, robe, mask and helmet, in that order:
-`FireSuit`). Progress is experience (`FireSuitPoints`, one number on the player): a piece is the cat's once it reaches the
+`FireSuit`). Progress is experience (`FireSuitXp`, one number on the player): a piece is the cat's once it reaches the
 piece's threshold, 25, 75, 175 and 325 in all, and the bar shows the way from one threshold to the next. A game adds by
 the cats it started with and the place: two cats 9 and 3, three 12, 6 and 3, four 15, 9, 6 and 3 (`FireSuit.PointsFor`).
 Places are `FireStones.PlacesOf`: the winner first, then the cats still in at the end (a game ended after its turns) by
@@ -243,10 +243,9 @@ wins too, and if the last are swept off together nobody does. The rules, the riv
 them in; the waterfall takes the rows whose time came, and its 0.75 s grace, on any call, so the browser asks when one is due).
 A race won in under a minute counts for nobody; wins are kept on the player apart (`WaterWins`), and nothing pays coins.
 Each counted race also earns the water suit, four pieces never sold (water sandals, coat, mask and helmet, in that order:
-`WaterSuit`), as the fire suit is earned, with thresholds of 128, 512, 1536 and 3584 (`WaterSuitPoints`). A race adds by
+`WaterSuit`), as the fire suit is earned, with thresholds of 128, 512, 1536 and 3584 (`WaterSuitXp`). A race adds by
 the cats it started with and the place: two cats 48 and 16, three 56, 40 and 16, four 64, 48, 40 and nothing; a cat the
-waterfall swept off gets five eighths of its place's, rounded down (`WaterSuit.PointsFor`, `CascadeRun.SweptPlaces`). A
-win is never worth less than 48 (`WaterSuit.AtLeastForWins`). Places come from `CascadeRun.PlacesOf`: after the winner,
+waterfall swept off gets five eighths of its place's, rounded down (`WaterSuit.PointsFor`, `CascadeRun.SweptPlaces`). Places come from `CascadeRun.PlacesOf`: after the winner,
 the cats by the row they stood on when the race ended, a cat swept off by the row it was swept from, two on one row the
 further left first; never a cat that left the race still in it. A cat wearing anything on its feet has its paws hidden:
 the slippers enclose them.

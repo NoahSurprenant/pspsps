@@ -271,7 +271,7 @@ public sealed class WaterSenseiTests
             Assert.That(player.Owns(ShopCatalog.AmuletId), Is.True, "the amulet comes with it for a cat that had none");
             Assert.That(player.Items.Count(i => i.ItemId == ShopCatalog.AmuletId), Is.EqualTo(1));
             Assert.That(player.OutfitVersion, Is.EqualTo(outfit + 2), "the amulet looks different: once for each gem");
-            Assert.That((player.WaterWins, player.WaterSuitPoints), Is.EqualTo((75, WaterSuit.Full)), "no water win nor suit points for it");
+            Assert.That((player.WaterWins, player.WaterSuitXp), Is.EqualTo((75, WaterSuit.Full)), "no water win nor suit points for it");
         });
     }
 

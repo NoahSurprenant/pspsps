@@ -47,9 +47,6 @@ public sealed class WaterSuitTests
         Assert.That(WaterSuit.PointsFor(cats, place, swept), Is.EqualTo(points));
 
     [Test]
-    public void AWin_IsWorthAtLeastFirstPlaceInARaceOfTwo() => Assert.That(WaterSuit.PerWin, Is.EqualTo(48));
-
-    [Test]
     public void Progress_FillsOnePieceAfterAnother_InOrder_EachBarFromItsThresholdToTheNext()
     {
         Assert.Multiple(() =>
@@ -117,13 +114,13 @@ public sealed class WaterSuitTests
 
         Assert.Multiple(() =>
         {
-            Assert.That((wins.WaterWins, wins.WaterSuitPoints), Is.EqualTo((3, 144)));
+            Assert.That((wins.WaterWins, wins.WaterSuitXp), Is.EqualTo((3, 144)));
             Assert.That(almost, Is.False, "120 of 128");
-            Assert.That((seconds.WaterWins, seconds.WaterSuitPoints), Is.EqualTo((0, 160)), "only the winner's race is a win");
-            Assert.That((swept.WaterWins, swept.WaterSuitPoints), Is.EqualTo((0, 10)), "five eighths of third's 16; fourth of four adds nothing");
+            Assert.That((seconds.WaterWins, seconds.WaterSuitXp), Is.EqualTo((0, 160)), "only the winner's race is a win");
+            Assert.That((swept.WaterWins, swept.WaterSuitXp), Is.EqualTo((0, 10)), "five eighths of third's 16; fourth of four adds nothing");
             Assert.That(wins.Owns("water-sandals") && seconds.Owns("water-sandals"), Is.True);
             Assert.That(wins.Owns("water-coat"), Is.False);
-            Assert.That(wins.FireSuitPoints, Is.Zero, "the fire suit is apart");
+            Assert.That(wins.FireSuitXp, Is.Zero, "the fire suit is apart");
         });
     }
 
@@ -175,19 +172,22 @@ public sealed class WaterSuitTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(player.WaterSuitPoints, Is.EqualTo(1920), "40 wins of two: the mask is 1536, the helmet 3584");
+            Assert.That(player.WaterSuitXp, Is.EqualTo(1920), "40 wins of two: the mask is 1536, the helmet 3584");
             Assert.That(player.Face, Is.EqualTo("water-mask"));
             Assert.That(helmet?.Message, Is.EqualTo("Earn the Water helmet at Cascade Run first."));
             Assert.That(player.Hat, Is.Null);
         });
     }
 
-    [TestCase(0, 0, 0)]
-    [TestCase(12, 3, 144)]
-    [TestCase(200, 3, 200)]
-    [TestCase(0, 500, 3584)]
-    public void Points_AreNeverLessThanTheWinsAreWorth_UpToTheWholeSuit(int points, int wins, int atLeast) =>
-        Assert.That(WaterSuit.AtLeastForWins(points, wins), Is.EqualTo(atLeast));
+    [Test]
+    public void Wins_AddOnlyTheirPlacesExperience_NeverMoreForWinsCountedBefore()
+    {
+        var player = Player.CreateGuest("Brook", FurColor.Grey, Now);
+        player.PlaceAtCascadeRun(2, cats: 2);
+        player.PlaceAtCascadeRun(1, cats: 2);
+
+        Assert.That((player.WaterWins, player.WaterSuitXp), Is.EqualTo((1, 64)), "16 for second, 48 for the win");
+    }
 
     private static (string Earned, string? Working, int Percent, bool Complete) Progress(int points)
     {

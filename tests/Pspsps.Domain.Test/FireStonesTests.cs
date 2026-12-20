@@ -890,6 +890,41 @@ public sealed class FireStonesTests
     }
 
     [Test]
+    public void ACatThatLeavesStillIn_TakesThePlaceItLeftAt_AndIsNotListed_SoTheCatOutBeforeItIsBelow()
+    {
+        // Four cats: Ann knocked out in battle 3, then Bo leaves, then Cy beats Di (out in battle 5).
+        FireStanding[] four = [new(Ann, 0, false, 3), new(Bo, 0, true, 0, LeftAfter: 3), new(Cy, 4, false, 0), new(Di, 0, false, 5)];
+        // Three cats: Ann knocked out in battle 3, then Bo leaves: Cy is the last one in.
+        FireStanding[] three = [new(Ann, 0, false, 3), new(Bo, 0, true, 0, LeftAfter: 3), new(Cy, 4, false, 0)];
+        // Bo leaves before any battle: out before Ann, knocked out in battle 1.
+        FireStanding[] early = [new(Ann, 0, false, 1), new(Bo, 0, true, 0, LeftAfter: 0), new(Cy, 4, false, 0)];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(FireStones.PlacesOf(Cy, four), Is.EqualTo(new FirePlace[] { new(Cy, 1), new(Di, 2), new(Ann, 4) }), "Bo took third, Ann is fourth");
+            Assert.That(FireSuit.PointsFor(4, 4), Is.EqualTo(3), "fourth of four");
+            Assert.That(FireStones.PlacesOf(Cy, three), Is.EqualTo(new FirePlace[] { new(Cy, 1), new(Ann, 3) }), "Bo took second, Ann is third");
+            Assert.That(FireStones.PlacesOf(Cy, early), Is.EqualTo(new FirePlace[] { new(Cy, 1), new(Ann, 2) }), "Bo left first: third, unlisted");
+            Assert.That(FireStones.SecondsOf(Cy, three), Is.Empty, "the cat second left: nobody is paid second");
+        });
+    }
+
+    [Test]
+    public void LeavingStillIn_RecordsWhenTheCatWentOut_ButLeavingKnockedOutChangesNothing()
+    {
+        var game = Seated(4);
+        game.Leave(Cy, Then);
+        game.Leave(Bo, Then);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((game.Cat(Cy)!.LeftAfter, game.Cat(Cy)!.OutOrder), Is.EqualTo((0, 1)));
+            Assert.That((game.Cat(Bo)!.LeftAfter, game.Cat(Bo)!.OutOrder), Is.EqualTo((0, 2)), "out after Cy: placed ahead of her");
+            Assert.That(game.Cat(Ann)!.OutOrder, Is.Zero, "still in");
+        });
+    }
+
+    [Test]
     public void Seconds_AreThePlacesSecond()
     {
         FireStanding[] cats = [new(Ann, 0, false, 7), new(Bo, 5, false, 0), new(Cy, 0, false, 7), new(Di, 0, false, 2)];
