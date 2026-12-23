@@ -226,10 +226,17 @@ internal sealed class PlayerService(
     // won, the rounds' experience on the snow track, never past the top, never less than the wins are worth
     // (SnowSuit.AtLeastForWins: a win a server from before the track counted without experience is made up here), and the
     // level that reaches, worked out in the same statement from the same sum (every SET reads the row as it was).
-    public async Task<SnowRecord> PlaySnowAsync(Guid playerId, int rounds, bool won, CancellationToken cancellationToken)
+    public Task<SnowRecord> PlaySnowAsync(Guid playerId, int rounds, bool won, CancellationToken cancellationToken) =>
+        GainSnowAsync(playerId, SnowSuit.ExperienceFor(rounds), won, cancellationToken);
+
+    // As PlaySnowAsync, for a fight against Tusk: its experience (Player.FightTusk).
+    public Task<SnowRecord> PlayTuskAsync(Guid playerId, int experience, bool won, CancellationToken cancellationToken) =>
+        GainSnowAsync(playerId, Math.Max(0, experience), won, cancellationToken);
+
+    private async Task<SnowRecord> GainSnowAsync(Guid playerId, int experience, bool won, CancellationToken cancellationToken)
     {
         var wins = won ? 1 : 0;
-        var xp = SnowXpAfter(SnowSuit.ExperienceFor(rounds), wins);
+        var xp = SnowXpAfter(experience, wins);
         await db.Players
             .Where(p => p.Id == playerId)
             .ExecuteUpdateAsync(

@@ -40,4 +40,7 @@ public interface IShopService
 
     /// <summary>The player's cat reached the snow track's gem level at Summit Siege: the snow gem, once (<see cref="Domain.Players.Player.EarnSnowGem"/>), and whether it was earned now.</summary>
     Task<(Wardrobe Wardrobe, bool Earned)> EarnSnowGemAsync(Guid playerId, CancellationToken cancellationToken);
+
+    /// <summary>The player's team beat Tusk: his cloak, once (<see cref="Domain.Players.Player.EarnTuskCloak"/>), and whether it was given now.</summary>
+    Task<(Wardrobe Wardrobe, bool Earned)> EarnTuskCloakAsync(Guid playerId, CancellationToken cancellationToken);
 }

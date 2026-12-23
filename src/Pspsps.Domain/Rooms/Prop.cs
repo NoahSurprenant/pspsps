@@ -427,6 +427,18 @@ public static class PropKinds
     public const string SummitTable = "summit-table";
     public const string SnowNinjaStatueOpen = "snow-ninja-statue-open";
     public const string SnowNinjaStatueCrossed = "snow-ninja-statue-crossed";
+
+    /// <summary>The icy rock cave mouth at the Frost Pavilion's left: the way into Tusk's cave, open only to cats holding the snow gem.</summary>
+    public const string SnowCaveMouth = "snow-cave-mouth";
+
+    /// <summary>The ice dais in Tusk's cave where the fight against him starts (<see cref="RoomDefinition.TuskTables"/>).</summary>
+    public const string TuskTable = "tusk-table";
+
+    /// <summary>A tall pillar of ice in Tusk's cave, floor to roof.</summary>
+    public const string TuskIcePillar = "tusk-ice-pillar";
+
+    /// <summary>Two great tusks of ice crossed over the way to Tusk's lair.</summary>
+    public const string TuskArch = "tusk-arch";
     public const string MallEscalator = "mall-escalator";
     public const string MallFountain = "mall-fountain";
     public const string MallColumn = "mall-column";
@@ -523,6 +535,7 @@ public static class PropKinds
         CascadeTable2, CascadeTable3, CascadeTable4, WaterSenseiDais, WaterGong, WaterLantern, WaterReeds, WaterFountain, WaterRocks,
         WaterBanner, WaterCatStatue, WaterScoreBoard, WaterUmbrella, DojoWaterBasin,
         WaterCaveDais, WaterDiverStatue, WaterNinjaStatue, WaterCaveLantern, WaterLegendTablet, WaterRulesTablet, WaterCrystals, SummitTable, SnowNinjaStatueOpen, SnowNinjaStatueCrossed,
+        SnowCaveMouth, TuskTable, TuskIcePillar, TuskArch,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,

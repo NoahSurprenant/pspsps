@@ -178,6 +178,9 @@ public sealed record RoomDefinition(
     /// </summary>
     public int SnowTables => Props.Count(p => p.Kind == PropKinds.SummitTable);
 
+    /// <summary>How many places to start the fight against Tusk are here (the <see cref="PropKinds.TuskTable"/> props), numbered as <see cref="SnowTables"/> are.</summary>
+    public int TuskTables => Props.Count(p => p.Kind == PropKinds.TuskTable);
+
     /// <summary>Whether a speedboat to ride behind is moored here (a <see cref="PropKinds.Dock2Speedboat"/> among the props).</summary>
     public bool HasSpeedboat => Props.Any(p => p.Kind == PropKinds.Dock2Speedboat);
 

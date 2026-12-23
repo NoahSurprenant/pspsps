@@ -65,9 +65,16 @@ public static class ShopCatalog
     public const string AmuletId = "amulet";
 
     /// <summary>
+    /// Tusk's cloak, worn round the neck as a collar is: the team that beats Tusk in his ice cave each get one
+    /// (<see cref="Players.Player.EarnTuskCloak"/>).
+    /// </summary>
+    public const string TuskCloakId = "tusk-cloak";
+
+    /// <summary>
     /// What a cat wears that the shop never sells, earned instead (<see cref="ShopItem.Earned"/>, costing nothing): the
     /// fire suit's pieces, in the order they are earned (<see cref="Dojo.FireSuit"/>), the amulet the Sensei gives, the
-    /// water suit's pieces in their order (<see cref="Dojo.WaterSuit"/>), and the snow suit's in theirs (<see cref="Dojo.SnowSuit"/>).
+    /// water suit's pieces in their order (<see cref="Dojo.WaterSuit"/>), the snow suit's in theirs (<see cref="Dojo.SnowSuit"/>),
+    /// and Tusk's cloak.
     /// </summary>
     public static IReadOnlyList<ShopItem> Earned { get; } =
     [
@@ -84,6 +91,7 @@ public static class ShopCatalog
         new("snow-coat", "Snow coat", ItemKind.Body, 0, Earned: true),
         new("snow-mask", "Snow mask", ItemKind.Face, 0, Earned: true),
         new("snow-helmet", "Snow helmet", ItemKind.Hat, 0, Earned: true),
+        new(TuskCloakId, "Tusk's Cloak", ItemKind.Collar, 0, Earned: true),
     ];
 
     /// <summary>What a player asking to buy the amulet, or to wear it before having it, is told.</summary>

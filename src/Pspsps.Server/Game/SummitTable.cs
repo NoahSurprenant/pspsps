@@ -26,12 +26,22 @@ internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege
     /// <summary>A win the game ended in, set aside to be handed out with the call that saw it end.</summary>
     private IReadOnlyList<Guid> _owed = [];
 
-    /// <summary>The cats a game that ended pays, and the rounds their team cleared, set aside as its win is.</summary>
-    private (IReadOnlyList<Guid> Cats, int Rounds) _pay = ([], 0);
+    /// <summary>
+    /// The cats a game that ended pays, the rounds their team cleared, and against Tusk the experience and coins each gets
+    /// (SummitSiege.TuskPay), set aside as its win is.
+    /// </summary>
+    private (IReadOnlyList<Guid> Cats, int Rounds, int Experience, int Coins) _pay = ([], 0, 0, 0);
 
-    /// <summary>Which of its room's tables a grain key ("{room}#snow{n}") is.</summary>
-    public static int NumberOf(string key) =>
-        int.Parse(key[(key.LastIndexOf("#snow", StringComparison.Ordinal) + 5)..], CultureInfo.InvariantCulture);
+    /// <summary>Which of its room's tables a grain key ("{room}#snow{n}", or "{room}#tusk{n}" for Tusk's) is.</summary>
+    public static int NumberOf(string key)
+    {
+        var at = key.LastIndexOf('#');
+        var digits = key.AsSpan(at + 1).IndexOfAnyInRange('0', '9');
+        return int.Parse(key.AsSpan(at + 1 + digits), CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Whether a grain key is a table of the fight against Tusk ("{room}#tusk{n}"), not of Summit Siege.</summary>
+    public static bool IsTusk(string key) => key.AsSpan(key.LastIndexOf('#')).StartsWith("#tusk", StringComparison.Ordinal);
 
     /// <summary>The role a word names ("fire", "water" or "snow"), or none.</summary>
     public static Element? RoleOf(string role) => role switch
@@ -99,6 +109,13 @@ internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege
         Going.PlanInTime(playerId, new SummitPlan(x, y, what, targetX, targetY), ready, turn, now);
     });
 
+    /// <summary>Starts the fight against Tusk waiting, short of three ninjas, at the ask of a cat seated at it.</summary>
+    public SnowAnswer Begin(Guid playerId) => Act(playerId, now =>
+    {
+        _game?.Hurry(now);
+        Going.Begin(playerId, now);
+    });
+
     public SnowAnswer Leave(Guid playerId) => Act(playerId, now =>
     {
         _game?.Hurry(now);
@@ -115,8 +132,8 @@ internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege
         var won = _owed;
         var pay = _pay;
         _owed = [];
-        _pay = ([], 0);
-        return new SnowAnswer(SnowView.From(table, _game, playerId, now), won, pay.Cats, pay.Rounds);
+        _pay = ([], 0, 0, 0);
+        return new SnowAnswer(SnowView.From(table, _game, playerId, now), won, pay.Cats, pay.Rounds, pay.Experience, pay.Coins, _game?.Boss == true);
     }
 
     // A win and the pay are handed out to be counted once, whichever call saw the game end; a game that ended within a minute
@@ -127,7 +144,8 @@ internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege
         {
             _counted = true;
             _owed = over.Counts ? over.Winners : [];
-            _pay = (over.Paid, over.Pays ? over.RoundsCleared : 0);
+            var (experience, coins) = over.Pays ? over.TuskPay : (0, 0);
+            _pay = (over.Paid, over.Pays ? over.RoundsCleared : 0, experience, coins);
         }
     }
 }

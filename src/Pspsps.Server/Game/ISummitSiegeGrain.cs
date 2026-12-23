@@ -4,10 +4,11 @@ namespace Pspsps.Server.Game;
 
 /// <summary>
 /// One table of Summit Siege in the snow dojo, keyed by its room's key and which of the room's tables it is
-/// ("{room}#snow{n}"): the roles and the game, the same for cats on any pod. A table forgotten (its pod gone) is empty again.
+/// ("{room}#snow{n}"), or of the fight against Tusk in his cave ("{room}#tusk{n}"): the roles and the game, the same for cats
+/// on any pod. A table forgotten (its pod gone) is empty again.
 /// </summary>
 /// <remarks>Versioned: a change to it is add-only and bumps the version (docs/architecture.md).</remarks>
-[Version(1)]
+[Version(2)]
 public interface ISummitSiegeGrain : IGrainWithStringKey
 {
     /// <summary>
@@ -25,6 +26,9 @@ public interface ISummitSiegeGrain : IGrainWithStringKey
     /// for a turn already played is refused.
     /// </summary>
     Task<SnowAnswer> Plan(Guid playerId, int x, int y, string action, int targetX, int targetY, bool ready, int turn);
+
+    /// <summary>Starts the fight against Tusk waiting with the ninjas seated, fewer than three, at the ask of one of them.</summary>
+    Task<SnowAnswer> Begin(Guid playerId);
 
     /// <summary>Gets up: a role before the game is free again; a ninja leaving a game going leaves the mountain.</summary>
     Task<SnowAnswer> Leave(Guid playerId);
