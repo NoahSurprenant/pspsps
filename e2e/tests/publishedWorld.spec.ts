@@ -1,4 +1,6 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { WorldGrid, crossing, type Spot } from "../../client/src/worldWay";
+import { pathMiddles, worldGround, type GroundDraft } from "./worldGround";
 import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, holdDrawing, tapFloor, test } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
@@ -6,7 +8,11 @@ import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom,
 // pictured at each (screenshots/published-world.png, which CI links on the PR). It publishes and never rolls back: this
 // suite runs on its own runner with its own database, never beside the tests that need the original world.
 
-interface Draft { id: string; layout: { name: string; width: number; depth: number; place?: { x: number; z: number } | null; paths?: { edge: string; offset: number; length: number }[]; doors: { toRoom: string; requires?: string | null }[] } }
+interface Draft extends GroundDraft { id: string; layout: GroundDraft["layout"] & { name: string; doors: { toRoom: string; requires?: string | null }[] } }
+/** Where two rooms meet and a cat might cross: <along> the shared edge from its <middle>, half of it <half> long on each side. */
+interface Seam { x: number; z: number; between: string; edge?: { along: Spot; half: number } }
+/** Seams no cat can cross: no ground on either side of the shared edge, so the picture is taken from beside it. */
+const WALLS = new Set(["Dock and Scratching Peaks", "Peakside Village and Scratching Peaks"]);
 interface Rect { id: string; name: string; x0: number; z0: number; x1: number; z1: number }
 
 async function admin(baseUrl: string, path: string): Promise<Response> {
@@ -16,30 +22,23 @@ async function admin(baseUrl: string, path: string): Promise<Response> {
   return response;
 }
 
-/** The middle of each edge two placed rooms share and of each path out of a room, nearest the arrival first, one after another. */
-function seams(rooms: Rect[], from: { x: number; z: number }, paths: { x: number; z: number; between: string }[]): { x: number; z: number; between: string }[] {
-  const found: { x: number; z: number; between: string }[] = [...paths];
+/** The middle of each edge two placed rooms share and of each path out of a room. */
+function seams(rooms: Rect[], paths: Seam[]): Seam[] {
+  const found: Seam[] = [...paths];
   for (const a of rooms) {
     for (const b of rooms) {
       if (a.id >= b.id) continue;
       const overlapZ = [Math.max(a.z0, b.z0), Math.min(a.z1, b.z1)] as const;
       const overlapX = [Math.max(a.x0, b.x0), Math.min(a.x1, b.x1)] as const;
+      const between = `${a.name} and ${b.name}`;
       if ((a.x1 === b.x0 || b.x1 === a.x0) && overlapZ[1] > overlapZ[0]) {
-        found.push({ x: a.x1 === b.x0 ? a.x1 : a.x0, z: (overlapZ[0] + overlapZ[1]) / 2, between: `${a.name} and ${b.name}` });
+        found.push({ x: a.x1 === b.x0 ? a.x1 : a.x0, z: (overlapZ[0] + overlapZ[1]) / 2, between, edge: { along: { x: 0, z: 1 }, half: (overlapZ[1] - overlapZ[0]) / 2 } });
       } else if ((a.z1 === b.z0 || b.z1 === a.z0) && overlapX[1] > overlapX[0]) {
-        found.push({ x: (overlapX[0] + overlapX[1]) / 2, z: a.z1 === b.z0 ? a.z1 : a.z0, between: `${a.name} and ${b.name}` });
+        found.push({ x: (overlapX[0] + overlapX[1]) / 2, z: a.z1 === b.z0 ? a.z1 : a.z0, between, edge: { along: { x: 1, z: 0 }, half: (overlapX[1] - overlapX[0]) / 2 } });
       }
     }
   }
-  const tour: typeof found = [];
-  let at = from;
-  while (found.length > 0 && tour.length < 20) {
-    found.sort((p, q) => Math.hypot(p.x - at.x, p.z - at.z) - Math.hypot(q.x - at.x, q.z - at.z));
-    const next = found.shift()!;
-    tour.push(next);
-    at = next;
-  }
-  return tour;
+  return found;
 }
 
 /** The rooms behind a door only ninjas pass: the touring guest is none, so the editor's preview pictures them instead. */
@@ -64,8 +63,11 @@ function waysIn(drafts: Draft[]): string[][] {
 }
 
 test("the open world with every draft published looks right where rooms meet, and every room is pictured", async ({ page, browser, baseURL }) => {
-  // It tours and pictures every room; about 11 seam hops it cannot make each wait out a 10 s poll first (issue #326), so it is given twelve minutes.
-  test.setTimeout(720_000);
+  // It tours and pictures every room.
+  // The tour of the seams takes about three minutes of it, a cat crossing the world at its own pace; the rest is the map, the doors and the previews.
+  test.setTimeout(900_000);
+  const began = Date.now();
+  const took = (what: string): void => console.log(`published-world: ${what} at ${Math.round((Date.now() - began) / 1000)} s`);
   const base = baseURL!;
   const file = JSON.parse(await readFile("../src/Pspsps.Application/Rooms/ContentDrafts.json", "utf8")) as { rooms?: Draft[] };
   const drafts = file.rooms ?? [];
@@ -79,16 +81,6 @@ test("the open world with every draft published looks right where rooms meet, an
   const rooms: Rect[] = drafts.filter((d) => d.layout.place).map((d) => {
     const { x, z } = d.layout.place!;
     return { id: d.id, name: d.layout.name, x0: x * 2, z0: z * 2, x1: x * 2 + d.layout.width, z1: z * 2 + d.layout.depth };
-  });
-
-  const middles = drafts.filter((d) => d.layout.place).flatMap((d) => {
-    const { x, z } = d.layout.place!;
-    const [cx, cz] = [x * 2 + d.layout.width / 2, z * 2 + d.layout.depth / 2];
-    return (d.layout.paths ?? []).map((p) => ({
-      x: p.edge === "East" ? cx + d.layout.width / 2 + p.length / 2 : p.edge === "West" ? cx - d.layout.width / 2 - p.length / 2 : cx + p.offset,
-      z: p.edge === "North" ? cz + d.layout.depth / 2 + p.length / 2 : p.edge === "South" ? cz - d.layout.depth / 2 - p.length / 2 : cz + p.offset,
-      between: `a path out of ${d.layout.name}`,
-    }));
   });
 
   const me = await enterWorld(page, "Tabby");
@@ -114,25 +106,52 @@ test("the open world with every draft published looks right where rooms meet, an
     await page.keyboard.press("F3");
   };
 
+  // A straight walk to a spot, as the right button walks, in hops under fifty metres (the server lets a cat burst sixty).
+  // Not by a tap: one lands on a tree drawn in front of the floor there, or on the cat's own card, and walks somewhere else.
+  const walkStraight = async (to: Spot): Promise<void> => {
+    for (let hop = 0; hop < 10; hop++) {
+      const cat = await where();
+      const left = Math.hypot(to.x - cat.x, to.z - cat.z);
+      if (left < 0.3) return;
+      const step = Math.min(left, 45);
+      const target = { x: cat.x + ((to.x - cat.x) / left) * step, z: cat.z + ((to.z - cat.z) / left) * step };
+      await page.evaluate(([x, z]) => window.pspsps?.walk(x ?? 0, z ?? 0), [target.x, target.z]);
+      await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), {
+        message: `the cat walks from (${cat.x.toFixed(1)}, ${cat.z.toFixed(1)}) to (${target.x.toFixed(1)}, ${target.z.toFixed(1)}), on the way to (${to.x}, ${to.z})`, timeout: 20_000, intervals: [100],
+      }).toBeLessThan(1.5);
+      // The server lets a cat cross only about as fast as it walks (OverworldState.MaxWalkSpeed, with a burst in hand):
+      // a hop made before the cat is drawn at the last one's end would be cut short, so wait for it to be drawn there.
+      await expect.poll(async () => {
+        const drawn = await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
+        return drawn ? Math.hypot(target.x - drawn.x, target.z - drawn.z) : Infinity;
+      }, { message: "the cat is drawn at the end of the hop", timeout: 30_000, intervals: [100] }).toBeLessThan(0.6);
+    }
+    throw new Error(`the cat did not get to (${to.x}, ${to.z}) in ten hops`);
+  };
+
   await shoot(`Arriving in ${await roomNow()}`, "arrival");
   const skipped: string[] = [];
-  for (const seam of seams(rooms, await where(), middles)) {
-    try {
-      // Hops of a few metres: the camera follows the cat, so the next spot is always on screen. Each is a straight walk
-      // (the right button): the tour goes along the seams, not round by wherever a way can be found.
-      for (let hop = 0; hop < 30; hop++) {
-        const cat = await where();
-        const left = Math.hypot(seam.x - cat.x, seam.z - cat.z);
-        if (left < 2) break;
-        const step = Math.min(left, 10);
-        const target = { x: cat.x + ((seam.x - cat.x) / left) * step, z: cat.z + ((seam.z - cat.z) / left) * step };
-        await tapFloor(page, target.x, target.z, "right");
-        await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), { timeout: 10_000 }).toBeLessThan(1.5);
-      }
-      await shoot(`At the seam of ${seam.between}, in ${await roomNow()}`, "seam");
-    } catch (error) {
-      skipped.push(`${seam.between}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
-    }
+  // The tour turns the corners a straight walk can't cut (issue #326): the straight line between seams runs over walls,
+  // water and the grass between rooms, where a cat stops short. Each seam is aimed at a spot of its edge a cat can cross,
+  // and the nearest by walking goes next. A seam the cat cannot get to fails the test, unless it is a named wall.
+  const start = await where();
+  const ground = worldGround(drafts);
+  const grid = new WorldGrid(ground, start);
+  const aimed = seams(rooms, pathMiddles(drafts)).map((seam): Seam & { wall: boolean } => {
+    const crossable = seam.edge && crossing(ground, seam, seam.edge.along, seam.edge.half);
+    expect(!seam.edge || (crossable === undefined) === WALLS.has(seam.between), `${seam.between} is a wall exactly when it is listed as one`).toBe(true);
+    return { ...seam, ...(crossable ?? {}), wall: seam.edge !== undefined && crossable === undefined };
+  });
+  for (let left = aimed; left.length > 0;) {
+    const reach = grid.from(await where());
+    const seam = left.reduce((best, next) => (reach.lengthTo(next) < reach.lengthTo(best) ? next : best));
+    left = left.filter((other) => other !== seam);
+    const way = reach.wayTo(seam);
+    expect(way.short < 1.5 || seam.wall, `a cat can walk to ${seam.between} (it ends ${way.short.toFixed(1)} m short)`).toBe(true);
+    for (const corner of way.legs) await walkStraight(corner);
+    const caption = seam.wall ? `At the wall between ${seam.between}, pictured from beside it, in ${await roomNow()}` : `At the seam of ${seam.between}, in ${await roomNow()}`;
+    await shoot(caption, "seam");
+    took(`seam ${seam.between}`);
   }
   // Every place on the world map, arrived at by the map: each outdoor room as a cat first sees it.
   const openMap = page.getByRole("button", { name: "World map" });
@@ -158,6 +177,7 @@ test("the open world with every draft published looks right where rooms meet, an
         }
       }
       await shoot(`Arriving by the map in ${await roomNow()}`, "map");
+      took(`map ${place.id}`);
       await shootFloor();
     } catch (error) {
       skipped.push(`map ${place.id}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
@@ -191,6 +211,7 @@ test("the open world with every draft published looks right where rooms meet, an
         await page.waitForTimeout(1200);
       }
       await shoot(`Inside ${await roomNow()}`, "door");
+      took(`door ${target}`);
     } catch (error) {
       skipped.push(`door to ${target}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
     }
@@ -221,6 +242,7 @@ test("the open world with every draft published looks right where rooms meet, an
       skipped.push(`preview ${preview.url}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
     }
   }
+  took("every room is pictured");
   console.log(`published-world: ${pictures.length} pictures; skipped: ${skipped.join(" | ") || "none"}`);
   test.info().annotations.push(...skipped.map((description) => ({ type: "seam not reached", description })));
   expect(pictures.length, `the arrival and at least two seams were pictured (skipped: ${skipped.join("; ")})`).toBeGreaterThanOrEqual(3);
@@ -228,12 +250,13 @@ test("the open world with every draft published looks right where rooms meet, an
   const missing = [...drafts.filter((d) => d.layout.place).map((d) => d.id), ...ways.map((way) => way.at(-1)!)]
     .filter((id) => !pictures.some((p) => p.room === id && (p.kind === "map" || p.kind === "door" || (p.kind === "preview" && sealed.has(id)))));
 
+  took("the previews");
   await mkdir("screenshots", { recursive: true });
-  const sheet = await browser.newPage({ viewport: { width: 3940, height: 900 } });
+  const sheet = await browser.newPage({ viewport: { width: 4920, height: 900 } });
   try {
-    // Four across: a screenshot repeats from the top past 8192 px, which two across reached.
+    // Five across: a screenshot repeats from the top past 8192 px, which two across reached, and then four with the seams all pictured.
     await sheet.setContent(`<!doctype html><html><head><style>
-      body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 3904px; }
+      body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 4884px; }
       h1 { margin: 0 0 12px; font-size: 20px; }
       .row { display: flex; flex-wrap: wrap; gap: 16px; }
       figure { margin: 0; }
