@@ -116,7 +116,7 @@ test("the open world with every draft published looks right where rooms meet, an
   };
 
   // A straight walk (the right button) to a spot, in hops of a few metres: the camera follows the cat, so the next spot is
-  // always on screen. A tap that lands on a sign or a board walks to that instead, or on a control's edge, and no hop
+  // always on screen. A tap that lands on a prop or on the cat itself does something else, or on a control, and no hop
   // is made: the next try is a different distance along the same line.
   const tried: string[] = [];
   const walkStraight = async (to: Spot): Promise<void> => {
@@ -131,6 +131,8 @@ test("the open world with every draft published looks right where rooms meet, an
         await tapFloor(page, target.x, target.z, "right");
         await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), { timeout: 4000 }).toBeLessThan(1.5);
       } catch (error) {
+        // A tap on the cat itself opens its card, which covers the floor: close it.
+        await page.keyboard.press("Escape");
         const why = error instanceof Error ? error.message.split("\n")[0] : String(error);
         tried.push(`(${cat.x.toFixed(1)}, ${cat.z.toFixed(1)}) to (${target.x.toFixed(1)}, ${target.z.toFixed(1)}): ${why}`);
       }
