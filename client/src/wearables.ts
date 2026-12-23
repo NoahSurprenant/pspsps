@@ -1610,7 +1610,6 @@ const fishGreen = "#8fc98a";
 // A front paw, in its own space: a block 0.375 across on the floor (y = 0), showing 0.18 high under the body, whose
 // bottom is there; the body's middle is 0.25 in from the paw (towards -x on the left paw), its front 0.375 ahead of it.
 const pawHalf = 0.1875;
-const pawShows = 0.18;
 const pawToMiddle = 0.25;
 const bodyFrontFromPaw = 0.375;
 // Out past the side of the body (0.625 from its middle): where what a paw holds stands, clear of it.
