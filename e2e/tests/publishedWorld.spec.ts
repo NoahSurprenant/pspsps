@@ -115,28 +115,27 @@ test("the open world with every draft published looks right where rooms meet, an
     await page.keyboard.press("F3");
   };
 
-  // A straight walk (the right button) to a spot, in hops of a few metres: the camera follows the cat, so the next spot is always on screen.
+  // A straight walk (the right button) to a spot, in hops of a few metres: the camera follows the cat, so the next spot is
+  // always on screen. A tap that lands on a sign or a board walks to that instead, or on a control's edge, and no hop
+  // is made: the next try is a different distance along the same line.
+  const tried: string[] = [];
   const walkStraight = async (to: Spot): Promise<void> => {
-    for (let hop = 0; hop < 30; hop++) {
+    const reaches = [6, 3, 4.5, 2, 1];
+    for (let hop = 0; hop < 40; hop++) {
       const cat = await where();
       const left = Math.hypot(to.x - cat.x, to.z - cat.z);
       if (left < 0.3) return;
-      // Six metres on is on screen from the middle of it; a wide room's edge may still be under a control: then half that.
-      let target = { x: 0, z: 0 };
-      for (const reach of [6, 3]) {
-        const step = Math.min(left, reach);
-        target = { x: cat.x + ((to.x - cat.x) / left) * step, z: cat.z + ((to.z - cat.z) / left) * step };
-        try {
-          await tapFloor(page, target.x, target.z, "right");
-          break;
-        } catch (error) {
-          if (reach === 3) throw error;
-        }
+      const step = Math.min(left, reaches[hop % reaches.length] ?? 6);
+      const target = { x: cat.x + ((to.x - cat.x) / left) * step, z: cat.z + ((to.z - cat.z) / left) * step };
+      try {
+        await tapFloor(page, target.x, target.z, "right");
+        await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), { timeout: 4000 }).toBeLessThan(1.5);
+      } catch (error) {
+        const why = error instanceof Error ? error.message.split("\n")[0] : String(error);
+        tried.push(`(${cat.x.toFixed(1)}, ${cat.z.toFixed(1)}) to (${target.x.toFixed(1)}, ${target.z.toFixed(1)}): ${why}`);
       }
-      await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), {
-        message: `the cat walks from (${cat.x.toFixed(1)}, ${cat.z.toFixed(1)}) to (${target.x.toFixed(1)}, ${target.z.toFixed(1)}), on the way to (${to.x}, ${to.z})`, timeout: 10_000,
-      }).toBeLessThan(1.5);
     }
+    throw new Error(`the cat never got to (${to.x}, ${to.z}); it stopped short on these hops: ${tried.slice(-5).join("; ")}`);
   };
 
   await shoot(`Arriving in ${await roomNow()}`, "arrival");
