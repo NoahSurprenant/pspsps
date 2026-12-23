@@ -328,6 +328,48 @@ public sealed class OverworldTests
     }
 
     [Test]
+    public void ACatOffTheFloor_IsPutOnTheFloorNearestIt_NotOnTheFloorNearItsTarget()
+    {
+        // From the grass between "east" (ends at x 40) and "far" (starts at x 50), nearer east.
+        var space = WithAGap().Space;
+
+        var stopped = space.WalkToward(new Position(42, 10), new Position(55, 10));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stopped.X, Is.EqualTo(40).Within(0.01), "back on east's edge, not across the grass in far");
+            Assert.That(stopped.Z, Is.EqualTo(10).Within(0.01));
+            Assert.That(space.RoomAt(stopped)?.Id, Is.EqualTo("east"));
+        });
+    }
+
+    // One 20 m room with a wall across it from edge to edge (local x -1..1), and its spawn inside the wall, nearer its east face (world x 11).
+    private static OverworldState Walled() =>
+        new(new WorldSpace([new RoomDefinition("walled", "Walled", 20, 20, new Position(0.8, 0), 100)
+        {
+            Place = new WorldPlace(0, 0),
+            Blocked = [[new(-1, -10), new(1, -10), new(1, 10), new(-1, 10)]],
+        }]), 300);
+
+    [Test]
+    public void ACatOffTheFloor_CannotCrossAWallToWhereItClicks_ButWalksOnFromTheFloorNearestIt()
+    {
+        var world = Walled();
+        var id = Guid.NewGuid();
+        world.Join(id, "Cat", FurColor.Orange, "s", Now, "walled");
+
+        var across = Walk(world, id, new Position(5, 10));
+        var along = Walk(world, id, new Position(15, 12));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(across.X, Is.EqualTo(11).Within(0.3), "stays on the wall's east side, where it stood");
+            Assert.That(world.Space.Contains(across), Is.True);
+            Assert.That(along, Is.EqualTo(new Position(15, 12)), "then walks on like any cat");
+        });
+    }
+
+    [Test]
     public void ACatAtThePond_CanCastAndReel_ButNotFromAfarOrWithALineOutOrOnceItWalkedOff()
     {
         var world = Long();
