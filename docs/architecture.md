@@ -300,6 +300,18 @@ next look at a table (`HasSnowGem`); the other levels bring nothing yet. Wins co
 with every round cleared. Under the table, the player's level, the bar to the next and the next reward; a level reached
 is said over the table for a few seconds.
 
+Tusk waits in the Ice Cave (`tusk-cave`), through a cave mouth at the Frost Pavilion's left that asks for the snow gem
+(`DoorRequirement.SnowGem`; the way back asks what every way into the Pavilion asks). At its ice dais ("Fight Tusk",
+`SitAtTusk`) up to three ninjas fight him on Summit Siege's field with its planning, cards and revives
+(`SummitSiege.AgainstTusk`, in `SummitSiege.Tusk.cs`; the same grain on a "#tusk{n}" key). The fight waits for three; a
+cat seated may start it with fewer (`StartTusk`), and his health is 300, 500 or 800 for one, two or three ninjas. He
+never moves and fills the tiles round him; each turn he pushes every ninja left with a wave of rock, drops icicles on
+tiles drawn by lot, or drops them along two rows, in a set order with a push likelier the nearer the ninja he aims at.
+The Sensei stands with the ninjas; every third turn his beam lands on three tiles of the middle row, snow, then fire,
+then water, counting in a combo. A fight that lasts a minute pays every ninja still in it by the share of Tusk's health
+taken (`SummitSiege.TuskPayFor`: 2100 experience and 660 coins for beating him, down to 90 and 60), a win counts as a
+snow dojo win and gives Tusk's Cloak (`tusk-cloak`, worn round the neck, owned once).
+
 Tube Tow is at the Dock's speedboat ("Ride a tube behind the boat"): the cat swings on a rope behind the boat and
 jumps what floats by, 10 points for a jump and 1 for a dodge; buoys cannot be jumped; three lives, rings for more from
 the second level, and each level faster (`tube.ts`, `tubeSession.ts`, `tubeScene.ts`, `tubeDialog.ts`). Ten points
