@@ -128,14 +128,14 @@ test("the open world with every draft published looks right where rooms meet, an
       const target = { x: cat.x + ((to.x - cat.x) / left) * step, z: cat.z + ((to.z - cat.z) / left) * step };
       await page.evaluate(([x, z]) => window.pspsps?.walk(x ?? 0, z ?? 0), [target.x, target.z]);
       await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), {
-        message: `the cat walks from (${cat.x.toFixed(1)}, ${cat.z.toFixed(1)}) to (${target.x.toFixed(1)}, ${target.z.toFixed(1)}), on the way to (${to.x}, ${to.z})`, timeout: 10_000,
+        message: `the cat walks from (${cat.x.toFixed(1)}, ${cat.z.toFixed(1)}) to (${target.x.toFixed(1)}, ${target.z.toFixed(1)}), on the way to (${to.x}, ${to.z})`, timeout: 10_000, intervals: [100],
       }).toBeLessThan(1.5);
       // The server lets a cat cross only about as fast as it walks (OverworldState.MaxWalkSpeed, with a burst in hand):
       // a hop made before the cat is drawn at the last one's end would be cut short, so wait for it to be drawn there.
       await expect.poll(async () => {
         const drawn = await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
         return drawn ? Math.hypot(target.x - drawn.x, target.z - drawn.z) : Infinity;
-      }, { message: "the cat is drawn at the end of the hop", timeout: 15_000 }).toBeLessThan(0.6);
+      }, { message: "the cat is drawn at the end of the hop", timeout: 15_000, intervals: [100] }).toBeLessThan(0.6);
     }
   };
 
@@ -247,11 +247,11 @@ test("the open world with every draft published looks right where rooms meet, an
 
   took("the previews");
   await mkdir("screenshots", { recursive: true });
-  const sheet = await browser.newPage({ viewport: { width: 3940, height: 900 } });
+  const sheet = await browser.newPage({ viewport: { width: 4920, height: 900 } });
   try {
-    // Four across: a screenshot repeats from the top past 8192 px, which two across reached.
+    // Five across: a screenshot repeats from the top past 8192 px, which two across reached, and then four with the seams all pictured.
     await sheet.setContent(`<!doctype html><html><head><style>
-      body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 3904px; }
+      body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 4884px; }
       h1 { margin: 0 0 12px; font-size: 20px; }
       .row { display: flex; flex-wrap: wrap; gap: 16px; }
       figure { margin: 0; }
