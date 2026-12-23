@@ -86,16 +86,13 @@ public sealed class WorldSpace
     /// Where a cat that sets out from <paramref name="from"/> straight towards <paramref name="target"/> ends up: at the
     /// target when the whole line is on the world's floor, else at the last spot of the floor on that line (the cat
     /// walks up to the edge and stops, never across the grass or buildings between rooms, nor over water or through
-    /// a wall inside one: <see cref="RoomFloor"/>).
+    /// a wall inside one: <see cref="RoomFloor"/>). A cat that stands off the floor sets out from the spot of the floor
+    /// nearest it, never one nearer its target.
     /// </summary>
     public Position WalkToward(Position from, Position target)
     {
-        if (!Contains(from))
-        {
-            return Clamp(target);
-        }
-
-        return RoomFloor.WalkToward(Contains, from, target);
+        var start = Contains(from) ? from : Clamp(from);
+        return RoomFloor.WalkToward(Contains, start, target);
     }
 
     /// <summary>The door <paramref name="doorId"/> of the room <paramref name="roomId"/>, where it is in the world.</summary>
