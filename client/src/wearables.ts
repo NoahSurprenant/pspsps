@@ -1633,7 +1633,7 @@ const hands: Record<(typeof handIds)[number], HandMaker> = {
       stud.position.set(-0.08, 0.105, front + 0.05);
     } else {
       for (const [k, lean] of [[0, 0.7], [1, -0.5]] as const) {
-        const strap = part(CreateBox(`${name}-cuff-strap-${k}`, { width: 0.05, height: 0.2, depth: 0.012 }, scene), cuffDark, 3);
+        const strap = part(CreateBox(`${name}-cuff-strap-${k}`, { width: 0.05, height: 0.15, depth: 0.012 }, scene), cuffDark, 3);
         strap.rotation.z = lean;
         strap.position.set(0.03 - k * 0.07, 0.11, front + 0.05);
       }
