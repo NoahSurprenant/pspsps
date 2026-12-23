@@ -66,7 +66,7 @@ describe("ReachedLevels", () => {
     top.see(track(23), track(24), 0);
 
     expect(gem.moment(1)).toBe("Level 13! You earned the snow gem: it's set in your amulet.");
-    expect(top.moment(1)).toBe("Level 24 of 24 reached! The snow track is complete.");
+    expect(top.moment(1)).toBe("Level 24! You earned the Tide hammer! Put it on from your cat's card. The snow track is complete.");
   });
 
   it("says a thing to wear past the gem with its level, as a piece of the suit is said", () => {
