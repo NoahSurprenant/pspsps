@@ -28,10 +28,11 @@ public sealed record PlayerCard(
     [property: Id(6)] string? Feet = null,
     [property: Id(7)] string? Body = null,
     [property: Id(8)] string? Face = null,
-    [property: Id(9)] string? Gems = null)
+    [property: Id(9)] string? Gems = null,
+    [property: Id(10)] string? Hand = null)
 {
-    /// <summary>What it wears on its feet, body and face, and the gems in its amulet, as a room takes it.</summary>
-    public Clothes Clothes => new(Feet, Body, Face, Gems);
+    /// <summary>What it wears on its feet, body, face and front paws, and the gems in its amulet, as a room takes it.</summary>
+    public Clothes Clothes => new(Feet, Body, Face, Gems, Hand);
 }
 
 /// <summary>
@@ -48,15 +49,16 @@ public sealed record OutfitView(
     [property: Id(5)] string? Feet = null,
     [property: Id(6)] string? Body = null,
     [property: Id(7)] string? Face = null,
-    [property: Id(8)] string? Gems = null)
+    [property: Id(8)] string? Gems = null,
+    [property: Id(9)] string? Hand = null)
 {
-    /// <summary>What it wears on its feet, body and face, and the gems in its amulet, as a room takes it.</summary>
-    public Clothes Clothes => new(Feet, Body, Face, Gems);
+    /// <summary>What it wears on its feet, body, face and front paws, and the gems in its amulet, as a room takes it.</summary>
+    public Clothes Clothes => new(Feet, Body, Face, Gems, Hand);
 
     public static OutfitView From(CatInRoom cat)
     {
         ArgumentNullException.ThrowIfNull(cat);
-        return new(cat.PlayerId, cat.FurColor.ToString(), cat.Hat, cat.Collar, cat.OutfitVersion, cat.Feet, cat.Body, cat.Face, cat.Gems);
+        return new(cat.PlayerId, cat.FurColor.ToString(), cat.Hat, cat.Collar, cat.OutfitVersion, cat.Feet, cat.Body, cat.Face, cat.Gems, cat.Hand);
     }
 
     public static OutfitView From(Wardrobe wardrobe)
@@ -64,7 +66,7 @@ public sealed record OutfitView(
         ArgumentNullException.ThrowIfNull(wardrobe);
         return new(
             wardrobe.PlayerId, wardrobe.FurColor.ToString(), wardrobe.Hat, wardrobe.Collar, wardrobe.OutfitVersion,
-            wardrobe.Feet, wardrobe.Body, wardrobe.Face, wardrobe.Gems);
+            wardrobe.Feet, wardrobe.Body, wardrobe.Face, wardrobe.Gems, wardrobe.Hand);
     }
 }
 
@@ -81,11 +83,12 @@ public sealed record CatView(
     [property: Id(8)] string? Feet = null,
     [property: Id(9)] string? Body = null,
     [property: Id(10)] string? Face = null,
-    [property: Id(11)] string? Gems = null)
+    [property: Id(11)] string? Gems = null,
+    [property: Id(12)] string? Hand = null)
 {
     public static CatView From(CatInRoom cat) =>
         new(cat.PlayerId, cat.DisplayName, cat.FurColor.ToString(), cat.Position.X, cat.Position.Z, Emotes.NameOf(cat.Pose),
-            cat.Hat, cat.Collar, cat.Feet, cat.Body, cat.Face, cat.Gems);
+            cat.Hat, cat.Collar, cat.Feet, cat.Body, cat.Face, cat.Gems, cat.Hand);
 }
 
 [GenerateSerializer, Immutable]
@@ -860,8 +863,8 @@ public sealed record SnowScreen(
 
 /// <summary>
 /// A player's way along the snow track (Domain.Dojo.SnowSuit): the level reached of the top level, how far toward the next in
-/// percent (with the experience into it and what it needs), the suit's pieces earned (item IDs, in order), every piece with
-/// its name and level (Pieces, Names, PieceLevels, in the same order), the next reward on the way (a piece's item ID, or
+/// percent (with the experience into it and what it needs), the things to wear earned (item IDs, in order), every thing to wear
+/// the track brings, the suit first, with its name and level (Pieces, Names, PieceLevels, in the same order: SnowSuit.Items), the next reward on the way (a piece's item ID, or
 /// "snow-gem"), its name and level (none, and 0, when nothing is left to earn yet), the gem's level, and whether the top is reached.
 /// </summary>
 public sealed record SnowTrackView(
@@ -873,10 +876,10 @@ public sealed record SnowTrackView(
     public static SnowTrackView Of(int xp)
     {
         var progress = Domain.Dojo.SnowSuit.Of(xp);
-        var pieces = Domain.Dojo.SnowSuit.Pieces;
+        var pieces = Domain.Dojo.SnowSuit.Items;
         return new(
             progress.Level, Domain.Dojo.SnowSuit.TopLevel, progress.Percent, progress.Into, progress.Needed, [.. progress.Earned], [.. pieces],
-            [.. pieces.Select(id => ShopCatalog.Find(id)?.Name ?? id)], [.. Domain.Dojo.SnowSuit.PieceLevels], progress.NextReward,
+            [.. pieces.Select(id => ShopCatalog.Find(id)?.Name ?? id)], [.. Domain.Dojo.SnowSuit.ItemLevels], progress.NextReward,
             NameOf(progress.NextReward), progress.NextRewardLevel, Domain.Dojo.SnowSuit.GemLevel, progress.Top);
     }
 
@@ -997,16 +1000,16 @@ public sealed record PlayerPlace([property: Id(0)] string WorldId, [property: Id
 /// "RequestReceived" or "Friends"), the names of the hat and collar it wears, if any, whether its home would let the
 /// player looking in now, and the hat and collar themselves (shop item IDs), for the card's picture of the cat. An admin
 /// looking also gets the cat's standing (<see cref="CardModerationView"/>); anyone else, null. What it wears on its feet,
-/// body and face comes the same way: the items (Feet, Body, Face) and their names (ClothesNames, in that order). Gems: the
+/// body, face and front paws comes the same way: the items (Feet, Body, Face, Hand) and their names (ClothesNames, in that order). Gems: the
 /// gems in its amulet (Player.Gems: "fire" for a fire ninja, "water" for a water ninja, who beat that dojo's Sensei, or both: "fire,water"), if any.
 /// </summary>
 public sealed record PlayerCardView(
     Guid PlayerId, string DisplayName, string FurColor, string FriendState, string? HatName = null, string? CollarName = null,
     bool CanVisitHome = false, string? Hat = null, string? Collar = null, CardModerationView? Moderation = null,
-    string? Feet = null, string? Body = null, string? Face = null, IReadOnlyList<string>? ClothesNames = null, string? Gems = null);
+    string? Feet = null, string? Body = null, string? Face = null, IReadOnlyList<string>? ClothesNames = null, string? Gems = null, string? Hand = null);
 
 /// <summary>
-/// Something in the shop (Kind: "Hat", "Collar", "Feet", "Body", "Face", "Fur" or "Furniture"; a fur's colour in
+/// Something in the shop (Kind: "Hat", "Collar", "Feet", "Body", "Face", "Hand", "Fur" or "Furniture"; a fur's colour in
 /// FurColor). SoldHere: the catalogue in the room the cat is in sells it. Earned: never sold, earned instead (the fire
 /// suit's pieces), so never SoldHere.
 /// </summary>
@@ -1027,7 +1030,7 @@ public sealed record ShopItemView(string Id, string Name, string Kind, int Price
 public sealed record ShopView(
     IReadOnlyList<ShopItemView> Items, int Coins, IReadOnlyList<string> Owned, string FurColor, string? Hat, string? Collar,
     IReadOnlyDictionary<string, int> Counts, int MaxOfEachFurniture, string? Feet = null, string? Body = null, string? Face = null,
-    string? Gems = null)
+    string? Gems = null, string? Hand = null)
 {
     public static ShopView From(Wardrobe wardrobe, Func<ShopItem, bool> soldHere)
     {
@@ -1045,7 +1048,8 @@ public sealed record ShopView(
             wardrobe.Feet,
             wardrobe.Body,
             wardrobe.Face,
-            wardrobe.Gems);
+            wardrobe.Gems,
+            wardrobe.Hand);
     }
 }
 
@@ -1122,7 +1126,7 @@ public sealed record BannedView(string Message, SanctionView Ban)
 public sealed record MeView(
     Guid Id, string DisplayName, string FurColor, int Coins, bool IsGuest, string? Hat, string? Collar, int OutfitVersion,
     bool IsAdmin, SanctionView? Ban, SanctionView? Mute, bool IsNinja = false, string? Feet = null, string? Body = null,
-    string? Face = null, string? Gems = null)
+    string? Face = null, string? Gems = null, string? Hand = null)
 {
     public static MeView From(PlayerProfile player, bool isAdmin, Standing standing)
     {
@@ -1130,7 +1134,7 @@ public sealed record MeView(
         ArgumentNullException.ThrowIfNull(standing);
         return new(player.Id, player.DisplayName, player.FurColor.ToString(), player.Coins, player.IsGuest, player.Hat,
             player.Collar, player.OutfitVersion, isAdmin, SanctionView.From(standing.Ban), SanctionView.From(standing.Mute), player.IsNinja,
-            player.Feet, player.Body, player.Face, player.Gems);
+            player.Feet, player.Body, player.Face, player.Gems, player.Hand);
     }
 }
 

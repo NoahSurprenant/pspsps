@@ -73,7 +73,7 @@ public static class ShopCatalog
     /// <summary>
     /// What a cat wears that the shop never sells, earned instead (<see cref="ShopItem.Earned"/>, costing nothing): the
     /// fire suit's pieces, in the order they are earned (<see cref="Dojo.FireSuit"/>), the amulet the Sensei gives, the
-    /// water suit's pieces in their order (<see cref="Dojo.WaterSuit"/>), the snow suit's in theirs (<see cref="Dojo.SnowSuit"/>),
+    /// water suit's pieces in their order (<see cref="Dojo.WaterSuit"/>), the snow track's things in theirs, its suit first (<see cref="Dojo.SnowSuit.Items"/>),
     /// and Tusk's cloak.
     /// </summary>
     public static IReadOnlyList<ShopItem> Earned { get; } =
@@ -91,6 +91,17 @@ public static class ShopCatalog
         new("snow-coat", "Snow coat", ItemKind.Body, 0, Earned: true),
         new("snow-mask", "Snow mask", ItemKind.Face, 0, Earned: true),
         new("snow-helmet", "Snow helmet", ItemKind.Hat, 0, Earned: true),
+        new("snowflake-headband", "Snowflake headband", ItemKind.Hat, 0, Earned: true),
+        new("glacier-guard", "Glacier guard", ItemKind.Body, 0, Earned: true),
+        new("floe-cuffs", "Floe cuffs", ItemKind.Hand, 0, Earned: true),
+        new("frost-plates", "Frost training plates", ItemKind.Body, 0, Earned: true),
+        new("squall-hair", "Squall hair", ItemKind.Hat, 0, Earned: true),
+        new("frostbite-sandals", "Frostbite sandals", ItemKind.Feet, 0, Earned: true),
+        new("blizzard-gi", "Blizzard gi", ItemKind.Body, 0, Earned: true),
+        new("thundercloud-bracers", "Thundercloud bracers", ItemKind.Hand, 0, Earned: true),
+        new("ice-shuriken", "Ice shuriken", ItemKind.Hand, 0, Earned: true),
+        new("flame-nunchaku", "Flame nunchaku", ItemKind.Hand, 0, Earned: true),
+        new("tide-hammer", "Tide hammer", ItemKind.Hand, 0, Earned: true),
         new(TuskCloakId, "Tusk's Cloak", ItemKind.Collar, 0, Earned: true),
     ];
 

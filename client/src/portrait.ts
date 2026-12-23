@@ -28,8 +28,10 @@ export type Snap = (scene: Scene, camera: ArcRotateCamera, size: number, sitter?
 /** An outfit as a key: the same outfit, the same picture. */
 export function outfitKey(outfit: Outfit): string {
   const key = `${outfit.fur}/${outfit.hat ?? ""}/${outfit.collar ?? ""}`;
-  const clothes = [outfit.feet, outfit.body, outfit.face];
-  return clothes.some((id) => id) ? `${key}/${clothes.map((id) => id ?? "").join("/")}` : key;
+  // What is on the feet, body, face and front paws, up to the last thing worn: an outfit without the later ones keyed as before.
+  const clothes = [outfit.feet, outfit.body, outfit.face, outfit.hand];
+  const worn = clothes.slice(0, clothes.findLastIndex((id) => id) + 1);
+  return worn.length > 0 ? `${key}/${worn.map((id) => id ?? "").join("/")}` : key;
 }
 
 /** The pictures of cats, by outfit, taken one at a time. */

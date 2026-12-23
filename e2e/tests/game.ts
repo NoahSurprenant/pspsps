@@ -289,7 +289,7 @@ declare global {
       catDrawnAt(playerId: string): { x: number; z: number } | undefined;
       ballDrawnAt(): { x: number; z: number } | undefined;
       catOnScreen(playerId: string): { x: number; y: number } | undefined;
-      wearing(playerId: string): { fur: string; hat: string | undefined; collar: string | undefined; feet?: string; body?: string; face?: string } | undefined;
+      wearing(playerId: string): { fur: string; hat: string | undefined; collar: string | undefined; feet?: string; body?: string; face?: string; hand?: string } | undefined;
       home(): { ownerId: string; visitors: string; furniture: { id: string; itemId: string; x: number; z: number }[] } | undefined;
       drawnProps(): readonly { kind: string; x: number; z: number }[];
       decorating(): { picked?: string; selected?: string } | undefined;
@@ -609,7 +609,7 @@ export async function moderate(
   expect(status, `moderating ${playerId}`).toBe(200);
 }
 
-/** What window.pspsps.portrait pictures: a cat in a fur, with a hat and a collar (or none), and things on its feet, body and face. */
+/** What window.pspsps.portrait pictures: a cat in a fur, with a hat and a collar (or none), and things on its feet, body, face and front paws. */
 export interface Outfit {
   fur: string;
   hat: string | null;
@@ -617,6 +617,7 @@ export interface Outfit {
   feet?: string | null;
   body?: string | null;
   face?: string | null;
+  hand?: string | null;
 }
 
 /** What a cat can wear in each slot, as window.pspsps.wardrobe lists it. */
@@ -626,6 +627,7 @@ export interface Wardrobe {
   feet: readonly string[];
   bodies: readonly string[];
   faces: readonly string[];
+  hands: readonly string[];
 }
 
 /** A picture of a cat dressed in <outfit>, as the player cards picture it, as a PNG. */

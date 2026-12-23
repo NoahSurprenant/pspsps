@@ -225,6 +225,7 @@ type CatView 8: String Feet
 type CatView 9: String Body
 type CatView 10: String Face
 type CatView 11: String Gems
+type CatView 12: String Hand
 type CatchView 0: Guid PlayerId
 type CatchView 1: String FishId
 type CatchView 2: String FishName
@@ -277,6 +278,7 @@ type OutfitView 5: String Feet
 type OutfitView 6: String Body
 type OutfitView 7: String Face
 type OutfitView 8: String Gems
+type OutfitView 9: String Hand
 type PathView 0: Double X
 type PathView 1: Double Z
 type PathView 2: Double Width
@@ -308,6 +310,7 @@ type PlayerCard 6: String Feet
 type PlayerCard 7: String Body
 type PlayerCard 8: String Face
 type PlayerCard 9: String Gems
+type PlayerCard 10: String Hand
 type PlayerPlace 0: String WorldId
 type PlayerPlace 1: String RoomId
 type PlayerSession 0: Guid PlayerId

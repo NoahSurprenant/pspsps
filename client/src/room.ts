@@ -93,7 +93,7 @@ export class Room {
     }
     this.cats.set(outfit.playerId, {
       ...cat, furColor: outfit.furColor, hat: outfit.hat, collar: outfit.collar,
-      feet: outfit.feet ?? null, body: outfit.body ?? null, face: outfit.face ?? null,
+      feet: outfit.feet ?? null, body: outfit.body ?? null, face: outfit.face ?? null, hand: outfit.hand ?? null,
     });
     return true;
   }

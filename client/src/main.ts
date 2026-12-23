@@ -213,7 +213,7 @@ declare global {
       /** A picture of a cat dressed in <outfit>, as the player cards show it, once a room has loaded the model. */
       portrait(outfit: Outfit): Promise<string> | undefined;
       /** The IDs of what a cat can wear in each slot (wearables.ts), for the wardrobe's contact sheet. */
-      wardrobe(): Promise<{ hats: readonly string[]; collars: readonly string[]; feet: readonly string[]; bodies: readonly string[]; faces: readonly string[] }>;
+      wardrobe(): Promise<{ hats: readonly string[]; collars: readonly string[]; feet: readonly string[]; bodies: readonly string[]; faces: readonly string[]; hands: readonly string[] }>;
     };
   }
 }
@@ -236,8 +236,8 @@ window.pspsps = {
   // A dynamic import, not a top-level one: wearables.ts pulls in Babylon's mesh builders, which the sign-in screen must
   // not load before there is a room to draw.
   wardrobe: async () => {
-    const { hatIds, collarIds, feetIds, bodyIds, faceIds } = await import("./wearables");
-    return { hats: hatIds, collars: collarIds, feet: feetIds, bodies: bodyIds, faces: faceIds };
+    const { hatIds, collarIds, feetIds, bodyIds, faceIds, handIds } = await import("./wearables");
+    return { hats: hatIds, collars: collarIds, feet: feetIds, bodies: bodyIds, faces: faceIds, hands: handIds };
   },
 };
 

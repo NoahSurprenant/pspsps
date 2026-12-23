@@ -6,9 +6,9 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Cat, loadCatModel, outlineWidth as outline } from "./cat";
+import { Cat, catAnimations, loadCatModel, outlineWidth as outline } from "./cat";
 import { modelBytes } from "./testCatModel";
-import { bodyIds, collarIds, faceIds, feetIds, hatIds, bodyOutAt } from "./wearables";
+import { bodyIds, collarIds, faceIds, feetIds, handIds, hatIds, bodyOutAt } from "./wearables";
 
 // How what a cat wears sits on the model, measured against the model itself (in the body's units: +y up, +z forward),
 // so a hat rests on the head instead of sinking into it or floating, keeps out of the ears, and a collar hugs the body.
@@ -71,12 +71,18 @@ describe("what a cat wears, on the model", () => {
     return partsOf(scene.getTransformNodeByName(`fit-${slot}`), (name) => !part || name.endsWith(`-${part}`));
   }
 
-  // What a hat has on the head: all of it but ties, which hang down behind it, a frame round the face, and a cloth crown
-  // over the head with the ears through it as through a hood (the water and snow helmets' "-hood-crown"), measured on its own.
-  const hoodCrown = /-hood-crown/;
+  // What a hat has on the head: all of it but ties, which hang down behind it, a frame round the face, a band round the
+  // brow and a fringe over it (the snow track's headbands, measured on their own), and a crown over the head with the ears
+  // through it as through a hood (the water and snow helmets' cloth "-hood-crown", the squall hair's "-hair-crown").
+  const hoodCrown = /-hood-crown|-hair-crown/;
   function onTheHead(): Vector3[] {
-    return partsOf(scene.getTransformNodeByName("fit-hat"), (name) => !/-tie-|-frame/.test(name) && !hoodCrown.test(name));
+    return partsOf(scene.getTransformNodeByName("fit-hat"), (name) => !/-tie-|-frame|-brow|-fringe/.test(name) && !hoodCrown.test(name));
   }
+
+  // The hats worn round the brow rather than on the head: nothing of them rests on it.
+  const browOnly = new Set<string>(["snowflake-headband"]);
+  // The hats tied round the brow (the band, measured by browBands below).
+  const browBands = ["snowflake-headband", "squall-hair"] as const;
 
   function named(name: string): Vector3[] {
     return vertices(scene.meshes.filter((mesh) => mesh.name === name));
@@ -96,7 +102,7 @@ describe("what a cat wears, on the model", () => {
 
   // Everything a cat wears, in the body's units: every slot's nodes, the paws' and a robe's sleeves included.
   function everythingWorn(): Vector3[] {
-    const nodes = scene.transformNodes.filter((node) => /^fit-(hat|collar|garment|face|feet)/.test(node.name));
+    const nodes = scene.transformNodes.filter((node) => /^fit-(hat|collar|garment|face|feet|hand)/.test(node.name));
     return vertices(nodes.flatMap((node) => node.getChildMeshes(true)));
   }
 
@@ -116,7 +122,7 @@ describe("what a cat wears, on the model", () => {
     expect(Math.abs(anchor.x)).toBeLessThan(0.01);
   });
 
-  it.each(hatIds)("rests the %s on the head: it neither sinks into it nor floats", (hat) => {
+  it.each(hatIds.filter((hat) => !browOnly.has(hat)))("rests the %s on the head: it neither sinks into it nor floats", (hat) => {
     cat.dress({ fur: "Grey", hat, collar: null });
 
     const bottom = lowest(onTheHead());
@@ -260,7 +266,10 @@ describe("what a cat wears, on the model", () => {
 
   const legs = ["front-left", "front-right", "back-left", "back-right"];
 
-  it.each(feetIds)("puts the %s on each of the four paws, a slipper round the whole paw on a small tan sole under it", (feet) => {
+  // The slippers, round the whole paw; the frostbite sandals are a thick sole under it and straps over it (below).
+  const slippers = feetIds.filter((feet) => feet !== "frostbite-sandals");
+
+  it.each(slippers)("puts the %s on each of the four paws, a slipper round the whole paw on a small tan sole under it", (feet) => {
     cat.dress({ fur: "Grey", hat: null, collar: null, feet });
 
     legs.forEach((leg, i) => {
@@ -295,6 +304,37 @@ describe("what a cat wears, on the model", () => {
     expect(cat.wearing.feet).toBe(feet);
   });
 
+  it("puts the frostbite sandals on each of the four paws: a thick dark sole round the foot of the paw, the paw showing over it, silver straps across its front", () => {
+    cat.dress({ fur: "Grey", hat: null, collar: null, feet: "frostbite-sandals" });
+
+    legs.forEach((leg, i) => {
+      const toLeg = legSpace(leg);
+      const paw = vertices(scene.meshes.filter((mesh) => mesh.name === `fit-leg-${leg}.accent`), toLeg);
+      const node = scene.getTransformNodeByName(`fit-feet-${i}`);
+      const part = (end: RegExp) => partsOf(node, (name) => end.test(name), toLeg);
+      const sole = [...part(/-base$/), ...part(/-sole$/)];
+      const straps = part(/-strap-\d$/);
+      expect(node?.parent, leg).toBe(cat.anchors.paws[i]);
+      // On the floor, a hair under the paw's own sole, never further.
+      expect(lowest(partsOf(node, undefined, toLeg)), leg).toBeLessThan(lowest(paw));
+      expect(lowest(partsOf(node, undefined, toLeg)), leg).toBeGreaterThan(lowest(paw) - 0.012);
+      // Round the foot of the paw on every side, and low: the paw shows over it.
+      for (const axis of ["x", "z"] as const) {
+        expect(Math.min(...sole.map((v) => v[axis])), `${leg} ${axis}`).toBeLessThan(Math.min(...paw.map((v) => v[axis])));
+        expect(Math.max(...sole.map((v) => v[axis])), `${leg} ${axis}`).toBeGreaterThan(Math.max(...paw.map((v) => v[axis])));
+      }
+      expect(highest(sole), leg).toBeLessThan(lowest(paw) + 0.13);
+      // The straps lie over the front of the paw, above the sole.
+      expect(straps.length, leg).toBeGreaterThan(0);
+      expect(Math.max(...straps.map((v) => v.z)), leg).toBeGreaterThan(Math.max(...paw.map((v) => v.z)));
+      expect(highest(straps), leg).toBeGreaterThan(highest(sole) + 0.08);
+    });
+    expect(cat.wearing.feet).toBe("frostbite-sandals");
+  });
+
+  // What closes each thing for the body over its front, out over it: a sash and its clasp (a gi's belt and knot), or plates.
+  const closedWith = (body: string) => ({ "glacier-guard": ["plate"], "frost-plates": ["plate-0"] } as Record<string, string[]>)[body] ?? ["sash", "clasp"];
+
   it.each(bodyIds)("covers the body with the %s all the way round, from the floor up to well under the mouth in front", (body) => {
     cat.dress({ fur: "Grey", hat: null, collar: null, body });
     const robe = worn("garment", "robe");
@@ -320,8 +360,8 @@ describe("what a cat wears, on the model", () => {
     expect(highest(front)).toBeLessThan(lowest(mouth) - 0.1);
     expect(highest(back)).toBeGreaterThan(0.55);
     expect(lowest(robe)).toBeGreaterThan(0);
-    // The sash and the clasp are on its front, out over it.
-    for (const part of ["sash", "clasp"]) {
+    // The sash and the clasp (or the plates) are on its front, out over it.
+    for (const part of closedWith(body)) {
       expect(Math.max(...worn("garment", part).map((v) => v.z)), part).toBeGreaterThan(Math.max(...robe.map((v) => v.z)));
     }
   });
@@ -405,6 +445,9 @@ describe("what a cat wears, on the model", () => {
       { hat: "fire-helmet", collar: "red-collar", feet: "fire-sandals", body: "fire-robe" },
       { hat: "water-helmet", collar: "amulet:fire", feet: "water-sandals", body: "water-coat" },
       { hat: "snow-helmet", collar: "amulet:fire,water", feet: "snow-sandals", body: "snow-coat" },
+      { hat: "snowflake-headband", collar: "amulet:fire,water,snow", feet: "frostbite-sandals", body: "glacier-guard" },
+      { hat: "squall-hair", collar: null, feet: "frostbite-sandals", body: "frost-plates" },
+      { hat: "squall-hair", collar: "tusk-cloak", feet: "snow-sandals", body: "blizzard-gi" },
     ];
 
     for (const outfit of outfits) {
@@ -450,6 +493,113 @@ describe("what a cat wears, on the model", () => {
       expect(gap, `side ${k}`).toBeGreaterThan(outline);
       expect(gap, `side ${k}`).toBeLessThan(0.2);
     }
+  });
+
+  it.each(browBands)("ties the %s's band round the brow: over the eyes, under the top of the head, clear of the coat all round", (hat) => {
+    cat.dress({ fur: "Grey", hat, collar: null });
+    // The band, and a plate set in it.
+    const band = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => /-brow(-plate)?$/.test(name));
+    const eyes = named("fit-body.eyes");
+    const eyesInside = eyes.filter((v) => v.y > lowest(eyes) + 0.01 && v.y < highest(eyes) - 0.01);
+
+    expect(band.length).toBeGreaterThan(0);
+    expect(lowest(band)).toBeGreaterThan(highest(eyes));
+    expect(highest(band)).toBeLessThan(headTop());
+    for (let k = 0; k < 8; k++) {
+      const side = new Vector3(Math.sin((k * Math.PI) / 4), 0, Math.cos((k * Math.PI) / 4));
+      const reach = (points: Vector3[]) => Math.max(...points.map((v) => Vector3.Dot(v, side)));
+      const gap = reach(band) - reach(coat().filter((v) => v.y > lowest(band) && v.y < highest(band)));
+      expect(gap, `side ${k}`).toBeGreaterThan(outline);
+      expect(gap, `side ${k}`).toBeLessThan(0.15);
+    }
+    // Nothing of the hat in front of the eyes.
+    expect(inFrontOf(everythingWorn(), eyesInside)).toEqual([]);
+  });
+
+  it("puts the snowflake headband's silver plate on the front of the band, out over it, and its knot's ties behind", () => {
+    cat.dress({ fur: "Grey", hat: "snowflake-headband", collar: null });
+    const hat = scene.getTransformNodeByName("fit-hat");
+    const band = partsOf(hat, (name) => name.endsWith("-brow"));
+    const plate = partsOf(hat, (name) => name.endsWith("-brow-plate"));
+    const ties = partsOf(hat, (name) => /-tie-\d$/.test(name));
+
+    expect(Math.max(...plate.map((v) => v.z))).toBeGreaterThan(Math.max(...band.map((v) => v.z)));
+    expect(Math.max(...plate.map((v) => Math.abs(v.x)))).toBeLessThan(0.45);
+    expect(ties.length).toBeGreaterThan(0);
+    expect(Math.max(...ties.map((v) => v.z))).toBeLessThan(0);
+  });
+
+  it("covers the top of the head with the squall hair, the ears through it, spikes standing up and a fringe over the brow", () => {
+    cat.dress({ fur: "Grey", hat: "squall-hair", collar: null });
+    const hat = scene.getTransformNodeByName("fit-hat");
+    const crown = partsOf(hat, (name) => hoodCrown.test(name));
+    const spikes = partsOf(hat, (name) => /-spike-\d+$/.test(name));
+    const fringe = partsOf(hat, (name) => /-fringe-\d+$/.test(name));
+    const eyes = named("fit-body.eyes");
+
+    expect(highest(crown)).toBeGreaterThan(headTop() + outline);
+    expect(lowest(crown)).toBeGreaterThan(highest(eyes));
+    expect(highest(spikes)).toBeGreaterThan(headTop() + 0.25);
+    expect(fringe.length).toBeGreaterThan(0);
+    expect(lowest(fringe)).toBeGreaterThan(highest(eyes));
+    expect(Math.max(...fringe.map((v) => v.z))).toBeGreaterThan(0.625);
+  });
+
+  it.each(["floe-cuffs", "thundercloud-bracers"])("wears the %s round each front paw, under the body", (hand) => {
+    cat.dress({ fur: "Grey", hat: null, collar: null, hand });
+
+    for (const [i, paw] of cat.anchors.paws.slice(0, 2).entries()) {
+      // In the paw's own space: its sole on y = 0, the paw a block 0.375 across above it, under the body from 0.18 up.
+      const toPaw = paw.computeWorldMatrix(true).clone().invert();
+      const node = scene.getTransformNodeByName(`fit-hand-${i}`);
+      const band = vertices(node?.getChildMeshes(false) ?? [], toPaw);
+      expect(node?.parent, `paw ${i}`).toBe(paw);
+      for (const axis of ["x", "z"] as const) {
+        expect(Math.min(...band.map((v) => v[axis])), `paw ${i} ${axis}`).toBeLessThan(-0.1875 - 0.01);
+        expect(Math.max(...band.map((v) => v[axis])), `paw ${i} ${axis}`).toBeGreaterThan(0.1875 + 0.01);
+      }
+      expect(lowest(band), `paw ${i}`).toBeGreaterThan(0);
+      expect(highest(band), `paw ${i}`).toBeLessThan(0.2);
+    }
+  });
+
+  // The clips that raise a front paw beside the head (waving, dancing) or stretch the front paws out before it
+  // (sleeping): what a paw holds is put away while they play.
+  const pawRaised = new Set<string>(["wave", "dance", "sleep"]);
+
+  it.each(handIds.flatMap((hand) => catAnimations.map((clip) => [hand, clip] as const)))(
+    "keeps the %s off the face and out of the body (%s)", (hand, clip) => {
+    const worn = new Set<string>(["floe-cuffs", "thundercloud-bracers"]);
+    cat.dress({ fur: "Grey", hat: null, collar: null, hand });
+    cat.play(clip, true);
+    const group = scene.animationGroups.find((playing) => playing.name === `fit-${clip}`);
+    if (!group) throw new Error(`no ${clip}`);
+
+    for (const at of [0, 0.25, 0.5, 0.75]) {
+      group.pause();
+      group.goToFrame(group.from + (group.to - group.from) * at);
+      refresh();
+      const space = scene.getTransformNodeByName("fit-body")?.computeWorldMatrix(true).clone().invert() ?? Matrix.Identity();
+      const frame = `${clip} at ${at}`;
+      const nodes = scene.transformNodes.filter((node) => node.name.startsWith("fit-hand"));
+      if (pawRaised.has(clip) && !worn.has(hand)) {
+        // Put away while a paw is up beside the head or out before it: shown, it would be turned over the face with the paw.
+        expect(nodes.length, frame).toBeGreaterThan(0);
+        expect(nodes.filter((node) => node.isEnabled()), frame).toEqual([]);
+        continue;
+      }
+      const held = nodes.filter((node) => node.isEnabled()).flatMap((node) => partsOf(node, undefined, space));
+      const face = [...vertices(scene.meshes.filter((mesh) => mesh.name === "fit-mouth.dark"), space),
+        ...vertices(scene.meshes.filter((mesh) => mesh.name === "fit-body.eyes"), space)];
+      expect(held.length, frame).toBeGreaterThan(0);
+      expect(inFrontOf(held, face, 0.03), frame).toEqual([]);
+      // Nothing held goes into the body; cuffs and bracers go round the legs, and up into it with them as they step.
+      const inside = held.filter((v) => !worn.has(hand) && v.y > 0.03 && v.y < 1.2)
+        .map((v) => bodyOutAt(v.y, Math.atan2(v.z, v.x)) - Math.hypot(v.x, v.z));
+      expect(Math.max(-1, ...inside), frame).toBeLessThan(0.02);
+    }
+    group.stop();
+    cat.play("idle", true);
   });
 
   // Every node's world matrix again, parents first (a clip moved them).

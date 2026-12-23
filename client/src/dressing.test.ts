@@ -27,7 +27,7 @@ function at<T>(list: readonly T[], index: number): T {
 
 describe("wornNow", () => {
   it("is what the cat has on: the mirror starts from it", () => {
-    expect(worn).toEqual({ fur: "Grey", hat: null, collar: "red-collar", feet: null, body: null, face: null });
+    expect(worn).toEqual({ fur: "Grey", hat: null, collar: "red-collar", feet: null, body: null, face: null, hand: null });
   });
 });
 
@@ -190,6 +190,21 @@ describe("the fire suit in the mirror", () => {
       { action: "wear", itemId: "fire-sandals" },
     ]);
     expect(dressingRoom(earned, outfit).summary).toBe("All of this is yours.");
+  });
+});
+
+describe("the hand slot in the mirror", () => {
+  it("offers what is worn on or held in the front paws as the hands, beside the feet, once the player has one", () => {
+    const withCuffs: Shop = {
+      ...shop, items: [...items, { id: "floe-cuffs", name: "Floe cuffs", kind: "Hand", price: 0, furColor: null, earned: true }],
+      owned: [...shop.owned, "floe-cuffs"], hand: "floe-cuffs",
+    };
+    const room = dressingRoom(withCuffs, wornNow(withCuffs));
+
+    expect(room.parts.map((part) => [part.part, part.label, part.value])).toEqual([
+      ["hat", "Hat", ""], ["collar", "Collar", "red-collar"], ["hand", "Hands", "floe-cuffs"], ["fur", "Fur", "fur-grey"],
+    ]);
+    expect(at(room.parts, 2).groups[0]).toEqual({ options: [{ value: "", text: "Nothing in the hands" }] });
   });
 });
 

@@ -83,14 +83,46 @@ public sealed class SnowSuitTests
     }
 
     [Test]
-    public void TheRewards_AreTheSuitAtLevels2_5_8_11_TheGemAt13_AndNothingElseYet()
+    public void TheRewards_AreTheSuit_TheGemAt13_AndAThingToWearAtEveryLevelFrom14To24()
     {
         var rewards = Enumerable.Range(1, SnowSuit.TopLevel).Select(level => (level, SnowSuit.RewardAt(level))).Where(r => r.Item2 is not null).ToList();
 
-        Assert.That(rewards, Is.EqualTo(new (int, string?)[]
+        Assert.Multiple(() =>
         {
-            (2, "snow-sandals"), (5, "snow-coat"), (8, "snow-mask"), (11, "snow-helmet"), (13, SnowSuit.Gem),
-        }));
+            Assert.That(rewards, Is.EqualTo(new (int, string?)[]
+            {
+                (2, "snow-sandals"), (5, "snow-coat"), (8, "snow-mask"), (11, "snow-helmet"), (13, SnowSuit.Gem),
+                (14, "snowflake-headband"), (15, "glacier-guard"), (16, "floe-cuffs"), (17, "frost-plates"), (18, "squall-hair"),
+                (19, "frostbite-sandals"), (20, "blizzard-gi"), (21, "thundercloud-bracers"), (22, "ice-shuriken"), (23, "flame-nunchaku"),
+                (24, "tide-hammer"),
+            }));
+            Assert.That(SnowSuit.Rewards.Select(r => (r.Level, (string?)r.Reward)), Is.EqualTo(rewards), "one table, in level order");
+            Assert.That(SnowSuit.Items, Is.EqualTo(rewards.Select(r => r.Item2).Where(r => r != SnowSuit.Gem)));
+            Assert.That(SnowSuit.ItemLevels, Is.EqualTo(rewards.Where(r => r.Item2 != SnowSuit.Gem).Select(r => r.level)));
+        });
+    }
+
+    [Test]
+    public void TheThingsToWearPastTheGem_AreForTheHeadBodyHandsAndFeet_EarnedNotSold()
+    {
+        var later = SnowSuit.Items.Skip(SnowSuit.Pieces.Count).Select(id => ShopCatalog.Find(id)!).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(SnowSuit.Items.Take(SnowSuit.Pieces.Count), Is.EqualTo(SnowSuit.Pieces), "the suit first");
+            Assert.That(later.Select(p => p.Kind), Is.EqualTo(new[]
+            {
+                ItemKind.Hat, ItemKind.Body, ItemKind.Hand, ItemKind.Body, ItemKind.Hat, ItemKind.Feet, ItemKind.Body, ItemKind.Hand, ItemKind.Hand,
+                ItemKind.Hand, ItemKind.Hand,
+            }));
+            Assert.That(later.Select(p => p.Name), Is.EqualTo(new[]
+            {
+                "Snowflake headband", "Glacier guard", "Floe cuffs", "Frost training plates", "Squall hair", "Frostbite sandals", "Blizzard gi",
+                "Thundercloud bracers", "Ice shuriken", "Flame nunchaku", "Tide hammer",
+            }));
+            Assert.That(later, Has.All.Property(nameof(ShopItem.Earned)).True);
+            Assert.That(ShopCatalog.All.Select(i => i.Id).Intersect(SnowSuit.Items), Is.Empty, "the shop sells none of them");
+        });
     }
 
     [Test]
@@ -100,6 +132,8 @@ public sealed class SnowSuitTests
         var two = SnowSuit.Of(SnowSuit.ExperienceAt(2));
         var twelve = SnowSuit.Of(SnowSuit.ExperienceAt(12));
         var thirteen = SnowSuit.Of(SnowSuit.ExperienceAt(13));
+        var fifteen = SnowSuit.Of(SnowSuit.ExperienceAt(15));
+        var twenty = SnowSuit.Of(SnowSuit.ExperienceAt(20));
 
         Assert.Multiple(() =>
         {
@@ -107,7 +141,10 @@ public sealed class SnowSuitTests
             Assert.That(start.Earned, Is.Empty);
             Assert.That((two.Earned.Single(), two.NextReward, two.NextRewardLevel), Is.EqualTo(("snow-sandals", "snow-coat", 5)));
             Assert.That((twelve.Earned.Count, twelve.NextReward, twelve.NextRewardLevel), Is.EqualTo((4, SnowSuit.Gem, 13)));
-            Assert.That((thirteen.NextReward, thirteen.NextRewardLevel), Is.EqualTo(((string?)null, 0)), "levels 14 to 24 bring nothing yet");
+            Assert.That((thirteen.NextReward, thirteen.NextRewardLevel), Is.EqualTo(("snowflake-headband", 14)));
+            Assert.That((fifteen.Earned.Count, fifteen.NextReward, fifteen.NextRewardLevel), Is.EqualTo((6, "floe-cuffs", 16)));
+            Assert.That((twenty.Earned.Count, twenty.NextReward, twenty.NextRewardLevel), Is.EqualTo((11, "thundercloud-bracers", 21)));
+            Assert.That(SnowSuit.Of(SnowSuit.Full).Earned, Is.EqualTo(SnowSuit.Items), "everything at the top");
         });
     }
 
@@ -120,6 +157,13 @@ public sealed class SnowSuitTests
             Assert.That(SnowSuit.Owns(SnowSuit.ExperienceAt(2), "snow-sandals"), Is.True);
             Assert.That(SnowSuit.Owns(SnowSuit.ExperienceAt(10), "snow-helmet"), Is.False);
             Assert.That(SnowSuit.Owns(SnowSuit.ExperienceAt(11), "snow-helmet"), Is.True);
+            Assert.That(SnowSuit.Owns(SnowSuit.ExperienceAt(14) - 1, "snowflake-headband"), Is.False);
+            Assert.That(SnowSuit.Owns(SnowSuit.ExperienceAt(14), "snowflake-headband"), Is.True);
+            Assert.That(SnowSuit.Owns(SnowSuit.ExperienceAt(19), "blizzard-gi"), Is.False);
+            Assert.That(SnowSuit.Owns(SnowSuit.ExperienceAt(20), "blizzard-gi"), Is.True);
+            Assert.That(SnowSuit.Owns(SnowSuit.ExperienceAt(23), "tide-hammer"), Is.False);
+            Assert.That(SnowSuit.Owns(SnowSuit.Full, "tide-hammer"), Is.True);
+            Assert.That(SnowSuit.Owns(SnowSuit.Full, SnowSuit.Gem), Is.False, "the gem is set in the amulet, not worn");
             Assert.That(SnowSuit.Owns(SnowSuit.Full, "water-coat"), Is.False);
             Assert.That(SnowSuit.Owns(SnowSuit.Full, null), Is.False);
         });
@@ -157,6 +201,69 @@ public sealed class SnowSuitTests
         {
             Assert.That(worn!.Message, Is.EqualTo("Earn the Snow coat at Summit Siege first."));
             Assert.That(bought!.Message, Is.EqualTo("The Snow coat isn't sold: it's earned at Summit Siege, in the snow dojo."));
+        });
+    }
+
+    [Test]
+    public void ACatAlreadyPastTheLevels_HasTheirThings_AsSoonAsItsExperienceIsRead_AndWearsThem()
+    {
+        // A cat that reached level 20 before these levels brought anything: its experience is all that is kept, so the
+        // things come with it, without a game more, and once each however often its progress is read.
+        var player = Player.CreateGuest("Frost", FurColor.Grey, Now);
+        while (player.SnowRank < 20)
+        {
+            player.PlayAtSummitSiege(rounds: 3, won: false);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(SnowSuit.Items.Where(player.Owns), Is.EqualTo(UpTo(20)));
+            Assert.That(UpTo(20).Select(player.CountOf), Has.All.EqualTo(1));
+            Assert.That(player.Owns("thundercloud-bracers"), Is.False, "level 21 not reached");
+            Assert.That(() => player.Wear("blizzard-gi"), Throws.Nothing);
+            Assert.That(() => player.Wear("squall-hair"), Throws.Nothing);
+            Assert.That(() => player.Wear("frostbite-sandals"), Throws.Nothing);
+            Assert.That((player.Body, player.Hat, player.Feet), Is.EqualTo(("blizzard-gi", "squall-hair", "frostbite-sandals")));
+        });
+    }
+
+    [Test]
+    public void AThingForTheHand_IsHeldOneAtATime_InItsOwnPlace_AndPutDown()
+    {
+        var player = Player.CreateGuest("Frost", FurColor.Grey, Now);
+        while (player.SnowRank < SnowSuit.TopLevel)
+        {
+            player.PlayAtSummitSiege(rounds: 3, won: false);
+        }
+
+        player.Wear("glacier-guard");
+        player.Wear("floe-cuffs");
+        var cuffs = (player.Hand, player.Body);
+        var version = player.OutfitVersion;
+        player.Wear("tide-hammer");
+        var hammer = (player.Hand, player.OutfitVersion);
+        player.TakeOff("tide-hammer");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cuffs, Is.EqualTo(("floe-cuffs", "glacier-guard")), "beside what is on the body");
+            Assert.That(hammer, Is.EqualTo(("tide-hammer", version + 1)), "in place of the cuffs");
+            Assert.That((player.Hand, player.Body), Is.EqualTo(((string?)null, "glacier-guard")));
+            Assert.That(() => player.TakeOff("tide-hammer"), Throws.InstanceOf<DomainException>());
+        });
+    }
+
+    [Test]
+    public void ALaterThing_NotYetEarned_SaysItIsEarnedAtSummitSiege()
+    {
+        var player = Player.CreateGuest("Frost", FurColor.Grey, Now);
+        var worn = Assert.Throws<DomainException>(() => player.Wear("glacier-guard"));
+        var bought = Assert.Throws<DomainException>(() => player.Buy("glacier-guard", Rooms.RoomCatalog.Find(Rooms.RoomCatalog.ShopId), Now));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(worn!.Message, Is.EqualTo("Earn the Glacier guard at Summit Siege first."));
+            Assert.That(bought!.Message, Is.EqualTo("The Glacier guard isn't sold: it's earned at Summit Siege, in the snow dojo."));
         });
     }
 
@@ -199,6 +306,9 @@ public sealed class SnowSuitTests
             Assert.That(player.OutfitVersion, Is.EqualTo(outfit + 1));
         });
     }
+
+    // The things to wear the track brings up to <level>.
+    private static IEnumerable<string> UpTo(int level) => SnowSuit.Items.Where((_, i) => SnowSuit.ItemLevels[i] <= level);
 
     private static bool Same(SnowProgress a, SnowProgress b) =>
         (a.Level, a.Into, a.Needed, a.Percent, a.NextReward, a.NextRewardLevel) == (b.Level, b.Into, b.Needed, b.Percent, b.NextReward, b.NextRewardLevel)

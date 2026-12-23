@@ -127,6 +127,23 @@ public sealed class RoomStateTests
     }
 
     [Test]
+    public void WhatIsInTheFrontPaws_IsWornLikeTheRest_OnJoiningAndDressing()
+    {
+        var state = new RoomState(Room);
+        var cat = state.Join(Tom, "Tom", FurColor.Grey, TabA, Now, clothes: new Clothes(Hand: "tide-hammer"));
+
+        var dressed = state.Dress(Tom, FurColor.Grey, null, null, version: 1, new Clothes(Body: "blizzard-gi", Hand: "floe-cuffs"));
+        var undressed = state.Dress(Tom, FurColor.Grey, null, null, version: 2, new Clothes(Body: "blizzard-gi"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cat.Hand, Is.EqualTo("tide-hammer"));
+            Assert.That((dressed!.Body, dressed.Hand), Is.EqualTo(("blizzard-gi", "floe-cuffs")));
+            Assert.That(undressed!.Hand, Is.Null);
+        });
+    }
+
+    [Test]
     public void TheAmuletsGems_ShowOnTheCat_AndAnOutfitWithoutThem_FromAnOlderPod_KeepsThem()
     {
         var state = new RoomState(Room);

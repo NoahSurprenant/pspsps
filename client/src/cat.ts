@@ -15,7 +15,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { coatOf, type Coat } from "./fur";
 import type { Outfit, WearSlot, Wearing } from "./outfit";
 import type { FurColor, Pose } from "./types";
-import { hasSleeves, makeWearable } from "./wearables";
+import { enclosesPaw, handPaws, hasSleeves, isHeld, makeWearable } from "./wearables";
 
 export type { Outfit, WearSlot, Wearing } from "./outfit";
 
@@ -140,7 +140,7 @@ export const outlineWidth = 0.025 / modelScale;
  * front of the face at the mouth (masks), and `anchors.body` the middle of the body's bottom (robes). Those hang off the
  * model's body, so whatever is parented to them follows the animations (it leans back when the cat sits, lies down when
  * it sleeps); `anchors.paws` are the soles of the four legs (front left, front right, back left, back right), on the
- * legs, which step as the cat walks (sandals), and `anchors.shoulders` the tops of the two front legs (a robe's
+ * legs, which step as the cat walks (sandals; the front two also take the hand slot), and `anchors.shoulders` the tops of the two front legs (a robe's
  * sleeves). All face the way the cat faces: +y up, +z forward, in the model's units (before the cat's scale). Parent a hat with `hat.parent = cat.anchors.headTop`, modelled with its brim at y = 0; a
  * collar to `neck`, with its buckle at the origin.
  */
@@ -238,13 +238,13 @@ export class Cat {
   get wearing(): Wearing {
     return {
       fur: this.fur, hat: this.worn.hat?.id, collar: this.worn.collar?.id,
-      feet: this.worn.feet?.id, body: this.worn.body?.id, face: this.worn.face?.id,
+      feet: this.worn.feet?.id, body: this.worn.body?.id, face: this.worn.face?.id, hand: this.worn.hand?.id,
     };
   }
 
   /**
    * Changes what the cat wears: its coat, the hat on its head, the collar round its neck, and what is on its paws, body
-   * and face (or none).
+   * and face, and on or in its front paws (or none).
    */
   dress(outfit: Outfit): void {
     if (outfit.fur !== this.fur) {
@@ -257,6 +257,9 @@ export class Cat {
     this.put("feet", outfit.feet ?? null, this.anchors.paws);
     this.put("body", outfit.body ?? null, [this.anchors.body]);
     this.put("face", outfit.face ?? null, [this.anchors.face]);
+    // What is on or in the front paws: on both, or held in the left alone.
+    const hand = outfit.hand ?? null;
+    this.put("hand", hand, this.anchors.paws.slice(0, hand === null ? 2 : handPaws(hand)));
   }
 
   /** Plays <animation> from its start, unless it is playing already and not to <restart>. */
@@ -270,6 +273,18 @@ export class Cat {
     this.groups.get(animation)?.start(loops(animation));
     this.playing = animation;
     this.paint();
+    this.showHeld();
+  }
+
+  // Puts away what the front paws hold while a clip raises one beside the head (waving, dancing) or stretches them out
+  // in front of it (sleeping), and takes it up again after: turned with the paw, it would be over the face. What is worn
+  // round the paws stays on.
+  private showHeld(): void {
+    const hand = this.worn.hand;
+    const away = hand !== undefined && isHeld(hand.id) && (this.playing === "wave" || this.playing === "dance" || this.playing === "sleep");
+    for (const node of hand?.nodes ?? []) {
+      node.setEnabled(!away);
+    }
   }
 
   // The model's colours, for its coat, and its eyes shut while it sleeps.
@@ -300,7 +315,8 @@ export class Cat {
     }
     // The body's is a garment: the model's own body is "<name>-body".
     const named = `${this.name}-${slot === "body" ? "garment" : slot}`;
-    const nodes: (TransformNode | undefined)[] = anchors.map((at, i) => makeWearable(this.scene, id, anchors.length > 1 ? `${named}-${i}` : named, at, outlineWidth));
+    const nodes: (TransformNode | undefined)[] = anchors.map((at, i) =>
+      makeWearable(this.scene, id, anchors.length > 1 ? `${named}-${i}` : named, at, outlineWidth, "whole", i === 0 ? 1 : -1));
     // A robe's sleeves, on the front legs, go and come with it.
     if (slot === "body" && hasSleeves(id) && !nodes.includes(undefined)) {
       nodes.push(...this.anchors.shoulders.map((at, i) => makeWearable(this.scene, id, `${named}-sleeve-${i}`, at, outlineWidth, "sleeve")));
@@ -313,8 +329,12 @@ export class Cat {
         node.dispose();
       }
     }
+    if (slot === "hand") {
+      this.showHeld();
+    }
     if (slot === "feet") {
-      this.showPaws(this.worn.feet === undefined);
+      const worn = this.worn.feet;
+      this.showPaws(worn === undefined || !enclosesPaw(worn.id));
     }
   }
 

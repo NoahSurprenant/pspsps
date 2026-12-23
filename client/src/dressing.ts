@@ -3,9 +3,9 @@ import { wornOutfit, type ShopAction } from "./shop";
 import type { FurColor, Shop, ShopItem } from "./types";
 
 // The shop's mirror: a cat tries a whole outfit on (a hat, a collar and a fur, its own or the shop's, and what it has
-// for its feet, body and face) before buying any of it, then buys what is missing and puts it all on at once.
+// for its feet, body, face and front paws) before buying any of it, then buys what is missing and puts it all on at once.
 
-/** An outfit: the fur, and the hat and collar (shop item IDs), if any; and the feet, body and face (none when left out). */
+/** An outfit: the fur, and the hat and collar (shop item IDs), if any; and the feet, body, face and hand (none when left out). */
 export interface Dressing {
   fur: FurColor;
   hat: string | null;
@@ -13,13 +13,14 @@ export interface Dressing {
   feet?: string | null;
   body?: string | null;
   face?: string | null;
+  hand?: string | null;
 }
 
 /** The parts of an outfit, as the mirror offers them. */
-export type DressingPart = "hat" | "collar" | "feet" | "body" | "face" | "fur";
+export type DressingPart = "hat" | "collar" | "feet" | "body" | "face" | "hand" | "fur";
 
 /** The parts that are put on and taken off (all but the fur, which is changed), head to toe. */
-const wornParts = ["hat", "face", "collar", "body", "feet"] as const;
+const wornParts = ["hat", "face", "collar", "body", "hand", "feet"] as const;
 type WornPart = (typeof wornParts)[number];
 
 /** One thing to pick for a part; the empty value is "none" (no hat, no collar). */
@@ -51,13 +52,14 @@ export interface DressingStep {
   itemId: string;
 }
 
-const kinds = { hat: "Hat", collar: "Collar", feet: "Feet", body: "Body", face: "Face", fur: "Fur" } as const;
+const kinds = { hat: "Hat", collar: "Collar", feet: "Feet", body: "Body", face: "Face", hand: "Hand", fur: "Fur" } as const;
 
-const labels: Record<WornPart, string> = { hat: "Hat", face: "Face", collar: "Collar", body: "Body", feet: "Feet" };
+const labels: Record<WornPart, string> = { hat: "Hat", face: "Face", collar: "Collar", body: "Body", hand: "Hands", feet: "Feet" };
 
 /** Each part's empty choice. */
 const nothingIn: Record<WornPart, string> = {
-  hat: "No hat", face: "Nothing on the face", collar: "No collar", body: "Nothing on the body", feet: "Nothing on the feet",
+  hat: "No hat", face: "Nothing on the face", collar: "No collar", body: "Nothing on the body", hand: "Nothing in the hands",
+  feet: "Nothing on the feet",
 };
 
 /** What <outfit> has in <part>: null for nothing (a part left out included). */
@@ -157,7 +159,7 @@ function choiceOf(shop: Shop, outfit: Dressing, part: DressingPart, label: strin
 }
 
 /**
- * The mirror for <outfit>: every hat, collar and fur to pick from (and the feet, body and face, once the player has
+ * The mirror for <outfit>: every hat, collar and fur to pick from (and the feet, body, face and hand, once the player has
  * something for them: the shop sells none), what is to buy and for how much, and its button.
  */
 export function dressingRoom(shop: Shop, outfit: Dressing): DressingRoom {

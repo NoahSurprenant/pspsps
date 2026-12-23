@@ -138,8 +138,11 @@ public sealed class Player
     /// <summary>What the cat wears on its face (an item ID), if anything.</summary>
     public string? Face { get; private set; }
 
+    /// <summary>What the cat wears on or holds in its front paws (an item ID), if anything: one thing at a time.</summary>
+    public string? Hand { get; private set; }
+
     /// <summary>
-    /// Counts every change to what the cat wears (fur, hat, collar, feet, body, face), so a room told of two changes out of order (or told
+    /// Counts every change to what the cat wears (fur, hat, collar, feet, body, face, hand), so a room told of two changes out of order (or told
     /// one by a tab that read the player before the other) keeps the newer.
     /// </summary>
     public int OutfitVersion { get; private set; }
@@ -294,7 +297,7 @@ public sealed class Player
 
     /// <summary>
     /// Puts on an item the player has: a hat in place of the one worn, a collar in place of the collar, and so on for the
-    /// feet, body and face, a fur in place of the coat.
+    /// feet, body, face and front paws, a fur in place of the coat.
     /// </summary>
     public ShopItem Wear(string itemId)
     {
@@ -323,6 +326,9 @@ public sealed class Player
                 break;
             case ItemKind.Face:
                 Face = item.Id;
+                break;
+            case ItemKind.Hand:
+                Hand = item.Id;
                 break;
             case ItemKind.Furniture:
                 throw new DomainException($"The {item.Name} goes in your home, not on your cat.");
@@ -355,11 +361,11 @@ public sealed class Player
             return ("Cascade Run", "water dojo");
         }
 
-        return SnowSuit.Pieces.Contains(item.Id) ? ("Summit Siege", "snow dojo") : ("Fire Stones", "fire dojo");
+        return SnowSuit.Items.Contains(item.Id) ? ("Summit Siege", "snow dojo") : ("Fire Stones", "fire dojo");
     }
 
     /// <summary>
-    /// Takes off the hat, collar or what is on the feet, body or face, <paramref name="itemId"/>. A cat always wears a fur:
+    /// Takes off the hat, collar or what is on the feet, body, face or front paws, <paramref name="itemId"/>. A cat always wears a fur:
     /// that is changed, not taken off.
     /// </summary>
     public void TakeOff(string itemId)
@@ -393,6 +399,11 @@ public sealed class Player
         else if (Face == itemId)
         {
             Face = null;
+            OutfitVersion++;
+        }
+        else if (Hand == itemId)
+        {
+            Hand = null;
             OutfitVersion++;
         }
         else if (ShopCatalog.Find(itemId) is { Kind: ItemKind.Fur })

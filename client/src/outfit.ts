@@ -3,7 +3,7 @@ import type { FurColor } from "./types";
 
 /**
  * What a cat wears: its fur, and the hat and collar it has on (the shop's item IDs), if any; and what is on its feet,
- * body and face (item IDs; none when left out).
+ * body and face, and what is on or in its front paws (item IDs; none when left out).
  */
 export interface Outfit {
   fur: FurColor;
@@ -12,10 +12,11 @@ export interface Outfit {
   feet?: string | null;
   body?: string | null;
   face?: string | null;
+  hand?: string | null;
 }
 
-/** The places a cat wears things: the head, the neck, the four paws, the body and the face. */
-export type WearSlot = "hat" | "collar" | "feet" | "body" | "face";
+/** The places a cat wears things: the head, the neck, the four paws, the body, the face and the front paws (the hand). */
+export type WearSlot = "hat" | "collar" | "feet" | "body" | "face" | "hand";
 
 /** What a cat is drawn wearing: its fur, and each slot's item (undefined for none, or one the client can't draw). */
 export type Wearing = { fur: FurColor } & Record<WearSlot, string | undefined>;
@@ -38,11 +39,11 @@ export function collarDrawn(collar: string | null | undefined, gems: string | nu
  */
 export function outfitOf(worn: {
   furColor: FurColor; hat?: string | null; collar?: string | null; feet?: string | null; body?: string | null; face?: string | null;
-  gems?: string | null;
+  gems?: string | null; hand?: string | null;
 }): Outfit {
   return {
     fur: worn.furColor, hat: worn.hat ?? null, collar: collarDrawn(worn.collar, worn.gems),
-    feet: worn.feet ?? null, body: worn.body ?? null, face: worn.face ?? null,
+    feet: worn.feet ?? null, body: worn.body ?? null, face: worn.face ?? null, hand: worn.hand ?? null,
   };
 }
 
@@ -55,6 +56,6 @@ export function withGems(outfit: Outfit, gems: string | null | undefined): Outfi
 export function outfitOfDrawn(worn: Wearing | undefined, fur: FurColor): Outfit {
   return {
     fur: worn?.fur ?? fur, hat: worn?.hat ?? null, collar: worn?.collar ?? null,
-    feet: worn?.feet ?? null, body: worn?.body ?? null, face: worn?.face ?? null,
+    feet: worn?.feet ?? null, body: worn?.body ?? null, face: worn?.face ?? null, hand: worn?.hand ?? null,
   };
 }

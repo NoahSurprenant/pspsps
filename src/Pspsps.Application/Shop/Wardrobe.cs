@@ -6,12 +6,12 @@ namespace Pspsps.Application.Shop;
 
 /// <summary>
 /// A player's side of the shop: their coins, what they have (shop item IDs) and how many of each (furniture can be had
-/// more than once), and what their cat wears (as of OutfitVersion): its fur, hat, collar, and what is on its feet, body and face;
+/// more than once), and what their cat wears (as of OutfitVersion): its fur, hat, collar, and what is on its feet, body, face and front paws;
 /// and the gems in its amulet (<see cref="Player.Gems"/>), if any.
 /// </summary>
 public sealed record Wardrobe(
     Guid PlayerId, int Coins, IReadOnlyDictionary<string, int> Counts, FurColor FurColor, string? Hat, string? Collar,
-    int OutfitVersion = 0, string? Feet = null, string? Body = null, string? Face = null, string? Gems = null)
+    int OutfitVersion = 0, string? Feet = null, string? Body = null, string? Face = null, string? Gems = null, string? Hand = null)
 {
     /// <summary>The item IDs the player has.</summary>
     public IReadOnlyList<string> Owned => [.. Counts.Keys];
@@ -22,7 +22,7 @@ public sealed record Wardrobe(
         return new Wardrobe(
             player.Id,
             player.Coins,
-            // What the cat has of its own, the plain coats every cat has, and the suits' pieces it earned.
+            // What the cat has of its own, the plain coats every cat has, and the suits' pieces (and the snow track's other things) it earned.
             player.Items.Select(owned => owned.ItemId)
                 .Union(ShopCatalog.All.Where(item => ShopCatalog.IsPlainFur(item.Id)).Select(item => item.Id))
                 .Union(FireSuit.Of(player.FireSuitXp).Earned)
@@ -36,6 +36,7 @@ public sealed record Wardrobe(
             player.Feet,
             player.Body,
             player.Face,
-            player.Gems);
+            player.Gems,
+            player.Hand);
     }
 }

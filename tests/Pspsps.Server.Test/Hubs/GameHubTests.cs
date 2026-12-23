@@ -1847,7 +1847,7 @@ public sealed class GameHubTests
             Assert.That(screen.HasSnowGem, Is.True);
             Assert.That(screen.Notice, Is.Null);
             Assert.That((screen.Track?.Level, screen.Track?.TopLevel, screen.Track?.Earned.Count), Is.EqualTo((13, 24, 4)));
-            Assert.That((screen.Track?.NextReward, screen.Track?.NextRewardLevel), Is.EqualTo(((string?)null, 0)), "nothing more to earn yet");
+            Assert.That((screen.Track?.NextReward, screen.Track?.NextRewardLevel), Is.EqualTo(("snowflake-headband", 14)), "the next thing to wear");
         });
         await _shop.Received(1).EarnSnowGemAsync(Tom.Id, CancellationToken.None);
         await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, ShopCatalog.AmuletId, 3, Gems: "snow"));
