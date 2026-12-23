@@ -2,7 +2,9 @@
 // at the table, each on a cushion of its role's colour) on the left and the snowmen coming up on the right. The tiles the
 // player may move to glow pale gold, what it may aim at red (a snowman) or green (a teammate), and a power card's tiles
 // orange; the tile planned is ringed. The last turn plays out again for the eye: cats and snowmen walk to their new tiles,
-// snowballs fly, and a burst shows each hit and heal. A picture of a session at one moment: the rules are the server's.
+// snowballs fly, and a burst shows each hit and heal. Against Tusk the same tiles lie in his ice cave: Tusk, a great walrus
+// of the ice, fills the right-hand end, the Sensei stands among the ninjas on the left, and the turn shows Tusk's wave of
+// rock and his icicles, and the Sensei's beam. A picture of a session at one moment: the rules are the server's.
 import "@babylonjs/core/Rendering/outlineRenderer";
 import "@babylonjs/core/Culling/ray";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
@@ -21,8 +23,8 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { ball, block, buildSet, drum, furniture } from "./gameSet";
 import type { Part } from "./props";
-import { cardArea, columns, rows, type SnowSession, type Tile } from "./snowSession";
-import type { SnowmanView, SnowNinjaView, SnowRole, SnowStepView } from "./types";
+import { blocked, cardArea, columns, rows, senseiTile, type SnowSession, type Tile } from "./snowSession";
+import type { SnowmanView, SnowNinjaView, SnowRole, SnowStepView, SnowView } from "./types";
 
 const ink = "#241c2e";
 /** How wide a tile of the mountain top is. */
@@ -89,6 +91,13 @@ export function lightsFor(session: SnowSession): Map<string, TileLight> {
   return lights;
 }
 
+/** A tile's own colour: the mountain's snow in a checker; in Tusk's cave paler ice, darker under his bulk and the Sensei. */
+export function tileBase(view: SnowView | undefined, tile: Tile): string {
+  if (view?.boss && blocked(view, tile)) return "#9db6cc";
+  if (view?.boss) return (tile.x + tile.y) % 2 === 0 ? "#e8f2fa" : "#cfe1ef";
+  return (tile.x + tile.y) % 2 === 0 ? "#f3f8fc" : "#dbe8f2";
+}
+
 /** What a ninja is doing: stuck in the snow asleep, walking, cheering a win or sitting a loss, else standing ready. */
 export function clipFor(state: { stuck: boolean; walking: boolean; over: boolean; won: boolean }): CatAnimation {
   if (state.over) return state.won ? "dance" : "sit";
@@ -129,8 +138,71 @@ export function summitParts(): Part[] {
   ];
 }
 
+/** Tusk's ice cave round the tiles: walls of icy rock with icicles along their tops, pillars of ice, crystals and drifts. */
+export function caveParts(): Part[] {
+  const width = columns * tileSize;
+  const depth = rows * tileSize;
+  const back = depth / 2 + 1.4;
+  const walls: Part[] = [];
+  for (let n = 0; n < 11; n++) {
+    const x = -width / 2 - 3 + n * 2.2;
+    const high = 3.4 + (n % 3) * 0.7;
+    walls.push(block(x, high / 2, back + (n % 2) * 0.4, 2.6, high, 1.2, n % 2 ? "#3d4f6d" : "#33435e", { turn: [0, ((n % 3) - 1) * 0.1, 0] }));
+    walls.push(ball(x, high, back - 0.3, 2, "#f4f8fb", 0.4));
+    for (let k = 0; k < 3; k++) {
+      walls.push(drum(x - 0.7 + k * 0.7, high - 0.35 - (k % 2) * 0.2, back - 0.55, 0.16, 0.7 + (k % 2) * 0.4, k % 2 ? "#bfe3f2" : "#e8f4fb", { top: 0, sides: 6, turn: [Math.PI, 0, 0] }));
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (let n = 0; n < 4; n++) {
+      const z = -depth / 2 - 1 + n * 2.6;
+      walls.push(block(side * (width / 2 + 2.4), 1.6, z, 1.4, 3.2 + (n % 2) * 0.8, 2.8, n % 2 ? "#3d4f6d" : "#2c3a52"));
+      walls.push(ball(side * (width / 2 + 2.2), 3.3 + (n % 2) * 0.8, z, 1.6, "#f4f8fb", 0.35));
+    }
+  }
+  // The floor of packed snow and ice, falling away in front to the dark.
+  const front = -depth / 2 - 0.5;
+  return [
+    block(0, -0.2, front + 14, 48, 0.4, 28, "#b9cfe2", { outlined: false }),
+    block(0, 0.02, 0, width + 1, 0.04, depth + 1, "#9fbcd4"),
+    block(0, -1.6, front - 0.4, 30, 3.2, 0.8, "#25324a"),
+    block(0, 0.02, front - 0.05, 30, 0.08, 0.5, "#dbe8f3"),
+    ...walls,
+    ...furniture("tusk-ice-pillar", -width / 2 - 1.6, 2.4, 0.9),
+    ...furniture("tusk-ice-pillar", width / 2 + 1.5, 2.8, 1),
+    ...furniture("tusk-ice-pillar", -width / 2 - 1.7, -2.6, 0.7, 1),
+    ...furniture("snow-ice-crystals", width / 2 + 1.6, -2.4, 0.9, 0.6),
+    ...furniture("snow-ice-crystals", -width / 2 - 1.3, -0.2, 0.7, 1.4),
+    ...furniture("tunnel2-rock-mass", width / 2 + 2, 0.4, 1.2, 0.8),
+    ...furniture("snow-lantern", -width / 2 - 1.2, -4.2, 0.8),
+    ...furniture("snow-lantern", width / 2 + 1.2, -4.2, 0.8),
+  ];
+}
+
+/** Tusk's colours: his hide, his paler belly and muzzle, his tusks, his brows and eyes, and the frost on his back. */
+export const tuskColours = { hide: "#6f8299", belly: "#a7b8cb", muzzle: "#e6edf3", tusk: "#f4ecd8", dark: "#241c2e", frost: "#bfe3f2", nose: "#3b3346" } as const;
+
+/** What a ninja of each element's beam looks like from the Sensei: the role's colour (snow a paler blue to show on the ice). */
+export const beamColours: Readonly<Record<SnowRole, string>> = { fire: "#ff6a3a", water: "#3f8fe6", snow: "#9fe6ff" };
+
+/**
+ * When each step of the last turn starts to be shown, in seconds after the turn came: one after another, but the icicles of
+ * one attack and the landings of one beam close together, as they fall or strike at once.
+ */
+export function stepTimes(steps: readonly SnowStepView[]): number[] {
+  const times: number[] = [];
+  let at = 0;
+  steps.forEach((step, n) => {
+    const before = steps[n - 1];
+    if (before && before.kind === step.kind && (step.kind === "icicle" || step.kind === "beam")) at += step.kind === "icicle" ? 0.04 : 0.12;
+    else if (n > 0) at += stepGap;
+    times.push(at);
+  });
+  return times;
+}
+
 /** A snowman's shape: the balls of its body from the bottom up, and its scarf's colour. */
-export const snowmanShapes: Readonly<Record<SnowmanView["kind"], { balls: readonly number[]; scarf: string }>> = {
+export const snowmanShapes: Readonly<Record<Exclude<SnowmanView["kind"], "tusk">, { balls: readonly number[]; scarf: string }>> = {
   slinger: { balls: [0.62, 0.46, 0.36], scarf: "#4f9e46" },
   lobber: { balls: [0.86, 0.66, 0.46], scarf: "#7b4fb0" },
   brute: { balls: [1.18, 0.92, 0.56], scarf: "#c0392b" },
@@ -161,6 +233,13 @@ interface Snowman extends Piece {
   melting: number | undefined;
 }
 
+/** The Sensei against Tusk: a cat in his robes on his tile, and the glow of his gathered power round his feet. */
+interface Sensei {
+  root: TransformNode;
+  cat: Cat;
+  aura: Mesh;
+}
+
 export class SnowScene {
   readonly camera: FreeCamera;
   private readonly materials = new Map<string, StandardMaterial>();
@@ -173,6 +252,13 @@ export class SnowScene {
   private shift = 0;
   private readonly bursts: Mesh[];
   private readonly balls: Mesh[];
+  /** Tusk's icicles, his wave of rock (a rock a row) and the Sensei's beam (a bolt a landing), drawn as the last turn plays again. */
+  private readonly icicles: Mesh[];
+  private readonly rocks: Mesh[];
+  private readonly bolts: Mesh[];
+  /** The set round the tiles: the mountain top of Summit Siege, or Tusk's cave. */
+  private set: { kind: "summit" | "cave"; mesh: Mesh | undefined } | undefined;
+  private sensei: Sensei | undefined;
 
   constructor(private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit) {
     scene.clearColor = Color4.FromHexString("#5b7fa6ff");
@@ -180,7 +266,6 @@ export class SnowScene {
     this.camera.setTarget(aimAt);
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
     this.fit(scene.getEngine().getAspectRatio(this.camera));
-    buildSet(scene, "summit", summitParts());
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < columns; x++) this.tiles.push(this.tile({ x, y }));
     }
@@ -195,6 +280,18 @@ export class SnowScene {
       made.setEnabled(false);
       return made;
     });
+    this.icicles = Array.from({ length: 24 }, (_, n) => this.hidden(CreateCylinder(`icicle${n}`, { diameterTop: 0.34, diameterBottom: 0, height: 1.1, tessellation: 6 }, scene), "#d6eef8"));
+    this.rocks = Array.from({ length: rows }, (_, n) => this.hidden(CreateCylinder(`wave${n}`, { diameterTop: 0.3, diameterBottom: 1.1, height: 0.9, tessellation: 5 }, scene), "#6b7a92"));
+    this.bolts = Array.from({ length: 3 }, (_, n) => this.hidden(CreateSphere(`bolt${n}`, { diameter: 0.6, segments: 8 }, scene), "#9fe6ff"));
+  }
+
+  // A mesh drawn only while a turn plays again: outlined, untouchable, hidden for now.
+  private hidden(made: Mesh, colour: string): Mesh {
+    made.material = this.colour(colour);
+    this.outline(made);
+    made.isPickable = false;
+    made.setEnabled(false);
+    return made;
   }
 
   /** Fits the mountain top to a screen <aspect> wide to its height. */
@@ -209,10 +306,68 @@ export class SnowScene {
   }
 
   update(session: SnowSession): void {
+    this.dress(session.view);
     this.light(session);
     this.placeNinjas(session);
     this.placeSnowmen(session);
+    this.placeSensei(session);
     this.replay(session);
+  }
+
+  /** Which set stands round the tiles, once the table has said which game it is. */
+  get setKind(): "summit" | "cave" | undefined {
+    return this.set?.kind;
+  }
+
+  // The set for the game at the table: the mountain top, or Tusk's cave. Built again only when the game changes.
+  private dress(view: SnowView | undefined): void {
+    if (!view) return;
+    const kind = view.boss ? "cave" : "summit";
+    if (this.set?.kind === kind) return;
+    this.set?.mesh?.dispose();
+    this.set = { kind, mesh: buildSet(this.scene, kind, kind === "cave" ? caveParts() : summitParts()) };
+    this.scene.clearColor = Color4.FromHexString(kind === "cave" ? "#0f1a30ff" : "#5b7fa6ff");
+    if (kind === "summit") {
+      this.sensei?.root.dispose();
+      this.sensei = undefined;
+    }
+  }
+
+  // The Sensei against Tusk: on his tile, his power's glow under him when it is gathered, cheering a win or sitting a loss.
+  private placeSensei(session: SnowSession): void {
+    const view = session.view;
+    if (!view?.boss) return;
+    this.sensei ??= this.makeSensei();
+    const charged = view.senseiPower === 2 && view.state === "playing";
+    this.sensei.aura.setEnabled(charged);
+    if (charged) {
+      this.sensei.aura.material = this.colour(beamColours[view.senseiElement || "snow"]);
+      const pulse = 1 + Math.sin(session.elapsed * 6) * 0.08;
+      this.sensei.aura.scaling.set(pulse, 1, pulse);
+    }
+    let clip: CatAnimation = "idle";
+    if (view.state === "over") clip = view.won ? "dance" : "sit";
+    this.sensei.cat.play(clip);
+  }
+
+  private makeSensei(): Sensei {
+    const root = new TransformNode("snow-sensei", this.scene);
+    const spot = tileSpot(senseiTile);
+    root.position.set(spot.x, tileTop, spot.z);
+    const body = new TransformNode("snow-sensei-body", this.scene);
+    body.parent = root;
+    body.rotation.y = ninjaFacing;
+    body.scaling.setAll(1.3);
+    const outfit = this.outfitOf("sensei");
+    const cat = new Cat(this.scene, this.model, body, "snow-sensei-cat", outfit.fur);
+    cat.dress(outfit);
+    const mat = this.disc("snow-sensei-mat", 1.15, 0.08, "#f2d7a0");
+    mat.parent = root;
+    mat.position.y = 0.02;
+    const aura = this.ringMesh("snow-sensei-aura", 1.5, "#9fe6ff");
+    aura.parent = root;
+    aura.position.y = 0.06;
+    return { root, cat, aura };
   }
 
   /** The tile at a point of the picture (a tap), if one is there. */
@@ -229,12 +384,15 @@ export class SnowScene {
     const lights = lightsFor(session);
     const plan = session.planning || session.view?.yourPlan ? session.plan : undefined;
     if (plan?.action === "card") for (const tile of cardArea({ x: plan.targetX, y: plan.targetY })) lights.set(`${tile.x},${tile.y}`, "card");
+    // Against Tusk the tiles under his bulk and the Sensei's are darker: nobody moves there.
     for (const tile of this.tiles) {
       const spot = tile.mesh.metadata as Tile;
       const light = lights.get(`${spot.x},${spot.y}`) ?? "";
-      if (light === tile.light) continue;
+      const base = tileBase(session.view, spot);
+      if (light === tile.light && base === tile.base) continue;
       tile.light = light;
-      tile.mesh.material = this.colour(light ? tileLights[light] : tile.base);
+      tile.base = base;
+      tile.mesh.material = this.colour(light ? tileLights[light] : base);
     }
     const cursor = session.planning ? session.cursor : undefined;
     this.cursor.setEnabled(cursor !== undefined);
@@ -286,7 +444,7 @@ export class SnowScene {
     const view = session.view;
     const here = new Set((view?.snowmen ?? []).map((s) => s.id));
     for (const snowman of view?.snowmen ?? []) {
-      const piece = this.snowmen.get(snowman.id) ?? this.snowman(snowman);
+      const piece = this.snowmen.get(snowman.id) ?? (snowman.kind === "tusk" ? this.tusk(snowman) : this.snowman(snowman));
       this.snowmen.set(snowman.id, piece);
       this.walkTo(piece, snowman, session.elapsed);
       this.stand(piece, session.elapsed, Math.sin(session.elapsed * 3 + snowman.id) * 0.04);
@@ -352,16 +510,76 @@ export class SnowScene {
     const seen = session.turnSeen;
     const steps = seen ? session.view?.last ?? [] : [];
     const since = seen ? session.elapsed - seen.at : Infinity;
-    let burst = 0;
-    let thrown = 0;
+    const times = stepTimes(steps);
+    const used = { burst: 0, thrown: 0, icicle: 0, bolt: 0, wave: false };
     steps.forEach((step, n) => {
-      const t = (since - n * stepGap) / 0.5;
+      const t = (since - (times[n] ?? 0)) / (step.kind === "push" ? 1.2 : 0.5);
       if (t < 0 || t >= 1) return;
-      if (step.kind === "throw" || step.kind === "card") thrown = this.fly(step, t, thrown);
-      else burst = this.flash(step, t, burst);
+      this.show(step, t, used);
     });
-    this.balls.slice(thrown).forEach((made) => made.setEnabled(false));
-    this.bursts.slice(burst).forEach((made) => made.setEnabled(false));
+    this.balls.slice(used.thrown).forEach((made) => made.setEnabled(false));
+    this.bursts.slice(used.burst).forEach((made) => made.setEnabled(false));
+    this.icicles.slice(used.icicle).forEach((made) => made.setEnabled(false));
+    this.bolts.slice(used.bolt).forEach((made) => made.setEnabled(false));
+    if (!used.wave) this.rocks.forEach((made) => made.setEnabled(false));
+  }
+
+  // One step of the last turn, <t> of the way through: a snowball or card flying, an icicle falling, Tusk's wave of rock
+  // rolling left, a bolt of the Sensei's beam, or a burst on its tile.
+  private show(step: SnowStepView, t: number, used: { burst: number; thrown: number; icicle: number; bolt: number; wave: boolean }): void {
+    switch (step.kind) {
+      case "throw":
+      case "card":
+        used.thrown = this.fly(step, t, used.thrown);
+        break;
+      case "icicle":
+        used.icicle = this.drop(step, t, used.icicle);
+        break;
+      case "beam":
+        used.bolt = this.bolt(step, t, used.bolt);
+        break;
+      case "push":
+        this.wave(t);
+        used.wave = true;
+        break;
+      default:
+        used.burst = this.flash(step, t, used.burst);
+    }
+  }
+
+  // An icicle falling from high over its tile onto it.
+  private drop(step: SnowStepView, t: number, used: number): number {
+    const made = this.icicles[used];
+    if (!made) return used;
+    const spot = tileSpot(step);
+    made.setEnabled(true);
+    made.position.set(spot.x, tileTop + 0.55 + (1 - t * t) * 5, spot.z);
+    return used + 1;
+  }
+
+  // Tusk's wave of rock: a rock rolling down each row from his end of the field to the left edge.
+  private wave(t: number): void {
+    const from = tileSpot({ x: columns - 2, y: 0 }).x;
+    const to = tileSpot({ x: 0, y: 0 }).x;
+    this.rocks.forEach((made, row) => {
+      const spot = tileSpot({ x: 0, y: row });
+      made.setEnabled(true);
+      made.position.set(from + (to - from) * t, tileTop + 0.45 + Math.abs(Math.sin(t * Math.PI * 4 + row)) * 0.25, spot.z);
+      made.rotation.y = t * 6 + row;
+    });
+  }
+
+  // A bolt of the Sensei's beam from him to a tile it lands on, in his element's colour.
+  private bolt(step: SnowStepView, t: number, used: number): number {
+    const made = this.bolts[used];
+    if (!made) return used;
+    const from = tileSpot(senseiTile);
+    const to = tileSpot(step);
+    made.setEnabled(true);
+    made.material = this.colour(beamColours[step.ninja || "snow"]);
+    made.position.set(from.x + (to.x - from.x) * t, 1.6 + Math.sin(t * Math.PI) * 1.2, from.z + (to.z - from.z) * t);
+    made.scaling.setAll(t > 0.8 ? 1 + (t - 0.8) * 6 : 1);
+    return used + 1;
   }
 
   private fly(step: SnowStepView, t: number, used: number): number {
@@ -421,7 +639,7 @@ export class SnowScene {
 
   private snowman(snowman: SnowmanView): Snowman {
     const root = new TransformNode(`snowman-${snowman.id}`, this.scene);
-    const shape = snowmanShapes[snowman.kind];
+    const shape = snowman.kind === "tusk" ? snowmanShapes.brute : snowmanShapes[snowman.kind];
     const height = shape.balls.reduce((sum, across) => sum + across * 0.8, 0);
     const piece = this.piece(root, snowman, height + 0.5, -ninjaFacing);
     const body = piece.body;
@@ -459,6 +677,64 @@ export class SnowScene {
       eye.material = this.colour("#2a2230");
     }
     if (snowman.kind !== "slinger") this.arms(body, snowman, y * 0.55, shape.balls[0] ?? 1);
+    return { ...piece, id: snowman.id, melting: undefined };
+  }
+
+  /**
+   * Tusk: a great walrus of the ice over the right-hand end of the field, his bulk across his tile and the column on its
+   * left: a heavy body and a round head, a pale muzzle, two long tusks down to the floor, a scowl, flippers, and frost on his
+   * back. He faces the ninjas.
+   */
+  private tusk(snowman: SnowmanView): Snowman {
+    const root = new TransformNode(`tusk-${snowman.id}`, this.scene);
+    const piece = this.piece(root, snowman, 4.3, -ninjaFacing);
+    // Across his own tile and the one on its left.
+    piece.body.position.x = -tileSize / 2;
+    piece.bar.position.x = -tileSize / 2;
+    piece.bar.scaling.x = 2.6;
+    piece.ring.position.x = -tileSize / 2;
+    piece.ring.scaling.setAll(2.6);
+    const c = tuskColours;
+    const part = (mesh: Mesh, colour: string, outlined = true): Mesh => {
+      mesh.parent = piece.body;
+      mesh.material = this.colour(colour);
+      if (outlined) this.outline(mesh);
+      mesh.isPickable = false;
+      return mesh;
+    };
+    const name = `tusk-${snowman.id}`;
+    // Facing +z in his own space (the body is turned to face the ninjas on the left).
+    const body = part(CreateSphere(`${name}-body`, { diameter: 1, segments: 16 }, this.scene), c.hide);
+    body.scaling.set(3.4, 2.3, 3.0);
+    body.position.set(0, 1.15, -0.4);
+    const belly = part(CreateSphere(`${name}-belly`, { diameter: 1, segments: 14 }, this.scene), c.belly);
+    belly.scaling.set(2.5, 1.8, 1.4);
+    belly.position.set(0, 1.0, 0.55);
+    const head = part(CreateSphere(`${name}-head`, { diameter: 1.9, segments: 16 }, this.scene), c.hide);
+    head.position.set(0, 2.55, 0.75);
+    for (const side of [-1, 1]) {
+      const cheek = part(CreateSphere(`${name}-muzzle${side}`, { diameter: 0.85, segments: 12 }, this.scene), c.muzzle);
+      cheek.position.set(side * 0.33, 2.15, 1.5);
+      const tusk = part(CreateCylinder(`${name}-tusk${side}`, { diameterTop: 0.26, diameterBottom: 0.04, height: 1.9, tessellation: 10 }, this.scene), c.tusk);
+      tusk.position.set(side * 0.42, 1.25, 1.75);
+      tusk.rotation.set(0.12, 0, side * -0.08);
+      const eye = part(CreateSphere(`${name}-eye${side}`, { diameter: 0.24, segments: 8 }, this.scene), c.dark, false);
+      eye.position.set(side * 0.42, 2.9, 1.55);
+      const brow = part(CreateBox(`${name}-brow${side}`, { width: 0.5, height: 0.12, depth: 0.12 }, this.scene), c.dark, false);
+      brow.position.set(side * 0.42, 3.12, 1.55);
+      brow.rotation.z = side * -0.35;
+      const flipper = part(CreateSphere(`${name}-flipper${side}`, { diameter: 1, segments: 10 }, this.scene), c.hide);
+      flipper.scaling.set(0.55, 0.25, 1.1);
+      flipper.position.set(side * 1.45, 0.25, 0.9);
+      flipper.rotation.y = side * 0.4;
+    }
+    const nose = part(CreateSphere(`${name}-nose`, { diameter: 0.4, segments: 8 }, this.scene), c.nose);
+    nose.position.set(0, 2.5, 1.65);
+    for (let n = 0; n < 5; n++) {
+      const spike = part(CreateCylinder(`${name}-frost${n}`, { diameterTop: 0, diameterBottom: 0.36, height: 0.75, tessellation: 6 }, this.scene), c.frost);
+      spike.position.set(-0.9 + n * 0.45, 2.35 - Math.abs(n - 2) * 0.18, -0.95);
+      spike.rotation.x = -0.35;
+    }
     return { ...piece, id: snowman.id, melting: undefined };
   }
 
@@ -503,7 +779,8 @@ export class SnowScene {
     mesh.position.set(spot.x, tileTop - 0.05, spot.z);
     mesh.metadata = tile;
     mesh.isPickable = false;
-    const base = (tile.x + tile.y) % 2 === 0 ? "#f3f8fc" : "#dbe8f2";
+    // Summit Siege's until the table says which game it is (dress).
+    const base = tileBase(undefined, tile);
     mesh.material = this.colour(base);
     this.outline(mesh);
     return { mesh, light: "", base };

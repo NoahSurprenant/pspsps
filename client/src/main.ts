@@ -2,7 +2,7 @@ import { appLog, startTelemetry, telemetry } from "./telemetry";
 import { FpsSampler, watchBabylonLog, watchWebGlContext } from "./telemetry/performance";
 import { DebugOverlay } from "./debugOverlay";
 import { setHitboxes } from "./debugFlags";
-import { DoorWalks, doorAt } from "./doors";
+import { DoorWalks, doorAt, holdsSnowGem } from "./doors";
 import { addressNote, linkUrl, loginUrl } from "./link";
 import {
   GameConnection, NetworkBannedError, fetchMe, fetchNetworkBan, fetchProviders, messageOf, playAsGuest, signOut,
@@ -11,8 +11,8 @@ import { lazily } from "./lazy";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
-import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, playPiano, snowTableOf, waterTableOf } from "./roomActivities";
-import { fireSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
+import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, playPiano, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
+import { fireSenseiId, snowSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
 import { raceOthersLine, waterSenseiDais, waterSenseiId } from "./waterSensei";
 import { TrackAnnouncements, trackChoices } from "./djTracks";
 import { Room } from "./room";
@@ -46,7 +46,7 @@ import { Walker } from "./walker";
 import { goalLine } from "./pitch";
 import { hourClock } from "./daylight";
 import type {
-  DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, WorldSummary,
+  DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, SnowScreen, WorldSummary,
   BallView,
 } from "./types";
 
@@ -844,6 +844,11 @@ function playElementTable(prop: PropView, props: readonly PropView[], view: Room
     playWater(waterTable, view);
     return true;
   }
+  const tuskTable = tuskTableOf(prop, props);
+  if (tuskTable !== undefined) {
+    playSnow(tuskTable, view, true);
+    return true;
+  }
   const snowTable = snowTableOf(prop, props);
   if (snowTable === undefined) return false;
   playSnow(snowTable, view);
@@ -853,17 +858,30 @@ function playElementTable(prop: PropView, props: readonly PropView[], view: Room
 // The table of Summit Siege open, if one is: news of that table goes to it.
 let snow: SnowPanel | undefined;
 
-/** Opens the room's table of Summit Siege <table>, over the screen, with each cat at it dressed as it is in the room. */
-function playSnow(table: number, view: RoomScene): void {
+/**
+ * Opens the room's table of Summit Siege <table> (or, <tusk>, its place to fight Tusk), over the screen, with each cat at it
+ * dressed as it is in the room, and the Sensei in his robes.
+ */
+function playSnow(table: number, view: RoomScene, tusk = false): void {
   if (!me) return;
   const outfitOf = (id: string): Outfit => {
-    return outfitOfDrawn(view.wearingOf(id), "Orange");
+    return id === snowSenseiId ? senseiOutfit : outfitOfDrawn(view.wearingOf(id), "Orange");
+  };
+  // Reaching the snow gem's level at the table opens the way into Tusk's cave at once.
+  const noted = async (asked: Promise<SnowScreen>): Promise<SnowScreen> => {
+    const screen = await asked;
+    if (screen.hasSnowGem === true && me && !holdsSnowGem(me.gems)) {
+      me = { ...me, gems: [me.gems, "snow"].filter(Boolean).join(",") };
+      view.setSnowGem(true);
+    }
+    return screen;
   };
   void import("./snowDialog").then(({ snowPanel }) => {
     snow = snowPanel(table, {
-      sit: (role) => connection.sitAtSnow(table, role),
-      look: () => connection.lookAtSnow(),
-      plan: (plan, ready, turn) => connection.planOnSnow(plan, ready, turn),
+      sit: (role) => noted(tusk ? connection.sitAtTusk(table, role) : connection.sitAtSnow(table, role)),
+      start: () => noted(connection.startTusk()),
+      look: () => noted(connection.lookAtSnow()),
+      plan: (plan, ready, turn) => noted(connection.planOnSnow(plan, ready, turn)),
       leave: () => connection.leaveSnow(),
     }, async (canvas) => {
       const [{ summitView }, { catModelFor }] = await Promise.all([import("./snowScene"), import("./scene")]);
@@ -985,6 +1003,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
   const home = snapshot.home;
   view.playerId = me?.id;
   view.setNinja(me?.isNinja === true);
+  view.setSnowGem(holdsSnowGem(me?.gems));
   view.show(snapshot);
   // The patches the player picked, wherever: the server's word, so a reload or another world draws them right.
   if (hasMushrooms(snapshot)) {

@@ -19,8 +19,11 @@ import type { Scene } from "@babylonjs/core/scene";
  * which are earned): each is drawn by its maker below.
  */
 export const hatIds = ["party-hat", "bow", "beanie", "top-hat", "crown", "fire-helmet", "water-helmet", "snow-helmet"] as const;
-/** The collars there are: the shop's, and the amulet the fire dojo's Sensei gives (drawn with its gems: amuletOf). */
-export const collarIds = ["red-collar", "blue-collar", "green-collar", "bell-collar", "amulet"] as const;
+/**
+ * The collars there are: the shop's, the amulet the fire dojo's Sensei gives (drawn with its gems: amuletOf), and Tusk's
+ * cloak, won by beating Tusk (worn round the neck).
+ */
+export const collarIds = ["red-collar", "blue-collar", "green-collar", "bell-collar", "amulet", "tusk-cloak"] as const;
 /** What there is for the feet (one drawn on each paw), the body and the face: the fire, water and snow suits' pieces. */
 export const feetIds = ["fire-sandals", "water-sandals", "snow-sandals"] as const;
 export const bodyIds = ["fire-robe", "water-coat", "snow-coat"] as const;
@@ -260,6 +263,8 @@ const collars: Record<Exclude<(typeof collarIds)[number], "amulet">, Maker> = {
   "blue-collar": collar("#3f7fd6", false),
   "green-collar": collar("#4caf62", false),
   "bell-collar": collar("#d64545", true),
+  // A PLACEHOLDER for Tusk's cloak: a plain slate band and tag until its real look is drawn from the picture it is to follow.
+  "tusk-cloak": collar("#6f7f92", false),
 };
 
 /** A point <out> off the body's surface at a height and turn (in the body's own space), less <shift>. */

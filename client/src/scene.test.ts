@@ -708,6 +708,23 @@ describe("RoomScene", () => {
     expect(title()).toEqual(["Frost Pavilion"]);
   });
 
+  it("draws the way into Tusk's cave sealed to a ninja without the snow gem, and opens it once the cat holds the gem", () => {
+    const engine = new NullEngine();
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    view.setNinja(true);
+    const door = { id: "tusk-cave", x: -9, z: -4.4, radius: 0.8, edge: "west" as const, requires: "snowgem", toRoomId: "tusk-cave", toRoomName: "Ice Cave" };
+    const names = () => engine.scenes.flatMap((scene) => scene.meshes).filter((mesh) => !mesh.isDisposed()).map((mesh) => mesh.name);
+    const title = () => (view as unknown as { doorLabels: { label: { text: string } }[] }).doorLabels.map((door) => door.label.text);
+
+    view.show({ ...room, roomId: "snow-dojo", width: 20, depth: 14, doors: [door] });
+    const sealed = { rope: names().filter((name) => name.includes("rope")).length, title: title() };
+    view.setSnowGem(true);
+
+    expect(sealed).toEqual({ rope: 2, title: ["Ice Cave (sealed)"] });
+    expect(names().filter((name) => name.includes("rope"))).toEqual([]);
+    expect(title()).toEqual(["Ice Cave"]);
+  });
+
   it("draws a door only ninjas pass open to a ninja from the start, and every other door as before", () => {
     const engine = new NullEngine();
     const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));

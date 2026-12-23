@@ -6,7 +6,7 @@
 import { cartSounds } from "./cartRunSound";
 import { el } from "./dom";
 import { roleColours, type SummitTableView } from "./snowScene";
-import { columns, roleNames, roles, roleTraits, rows, type SnowCalls, snowRules, SnowSession, type Tile } from "./snowSession";
+import { columns, roleNames, roles, roleTraits, rows, type SnowCalls, snowRules, SnowSession, type Tile, tuskRules } from "./snowSession";
 import { suitParts } from "./suitPanel";
 import { showSuit } from "./suitProgress";
 import type { SnowNinjaView, SnowRole, SnowView } from "./types";
@@ -76,6 +76,7 @@ export function snowPanel(
   canvas.tabIndex = 0;
   canvas.setAttribute("role", "img");
   canvas.setAttribute("aria-label", "Summit Siege: a snowy mountain top of tiles, the ninjas on the left and the snowmen on the right");
+  const title = el("h2", { text: "Summit Siege", id: "dialog-title" });
   const chips = el("div", { className: "fire-cats" });
   const clock = el("span", { className: "cart-run-bend" });
   const status = el("p", { className: "paw-four-status" });
@@ -103,8 +104,27 @@ export function snowPanel(
     void session.ready();
   });
   const acts = el("div", { className: "snow-acts" }, card, revive, ready);
-  const rules = el("details", { className: "fire-rules" },
-    el("summary", { text: "How to play" }), ...snowRules.map((text) => el("p", { text })));
+  // Against Tusk, a cat seated may start the fight short of three.
+  const start = button(el("button", { className: "snow-act ready", text: "Start now" }), () => {
+    sounds.wake();
+    void session.start();
+  });
+  start.hidden = true;
+  rolesRow.append(start);
+  const rulesText = el("div");
+  const rules = el("details", { className: "fire-rules" }, el("summary", { text: "How to play" }), rulesText);
+  let ruled: boolean | undefined;
+  // The rules of the game at the table: Summit Siege's, or the fight against Tusk's.
+  const showRules = () => {
+    const boss = session.boss;
+    if (ruled === boss) return;
+    ruled = boss;
+    rulesText.replaceChildren(...(boss ? tuskRules : snowRules).map((text) => el("p", { text })));
+    write(title, boss ? "Tusk" : "Summit Siege");
+    canvas.setAttribute("aria-label", boss
+      ? "The fight against Tusk: an icy cave floor of tiles, the ninjas and the Sensei on the left and Tusk on the right"
+      : "Summit Siege: a snowy mountain top of tiles, the ninjas on the left and the snowmen on the right");
+  };
   const hud = el("div", { className: "cart-run-hud" }, el("div", { className: "cart-run-top" }, chips, clock));
   const stage = el("div", { className: "cart-run-stage" }, canvas, hud);
   const mute = button(el("button", { className: "cart-run-mute" }), () => {
@@ -118,7 +138,7 @@ export function snowPanel(
   };
   label();
   const element = el("div", { className: "cart-run snow" },
-    el("h2", { text: "Summit Siege", id: "dialog-title" }),
+    title,
     stage, el("div", { className: "cart-run-pad dojo-foot snow-foot" }, suit.moment, status, rolesRow, acts, el("div", { className: "fire-under" }, wins, suit.line, rules)),
     mute,
   );
@@ -176,7 +196,8 @@ export function snowPanel(
     const table = session.view;
     const free = new Set(table?.freeRoles ?? []);
     const over = table?.state === "over" || table?.state === "none";
-    rolesRow.hidden = !session.choosingRole;
+    rolesRow.hidden = !session.choosingRole && !session.canStart;
+    start.hidden = !session.canStart;
     for (const [role, made] of roleButtons) {
       // In a game it left (a dropped connection), only its own role, to take back.
       const back = table?.state === "playing" && session.me?.left === true && table.yourRole === role;
@@ -222,6 +243,7 @@ export function snowPanel(
     write(status, broken ? "The mountain couldn't be drawn. Close it and try again." : session.status);
     write(wins, session.wins);
     showSuit(session, suit.shown);
+    showRules();
     requestAnimationFrame(frame);
   };
   requestAnimationFrame((now) => {

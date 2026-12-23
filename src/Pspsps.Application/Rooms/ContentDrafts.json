@@ -20923,16 +20923,6 @@
             "block": 0.3
           },
           {
-            "kind": "snow-pine",
-            "spot": {
-              "x": -6.6,
-              "z": -6
-            },
-            "radius": 0.95,
-            "facing": 0.2,
-            "block": 0.3
-          },
-          {
             "kind": "snow-ice-cat",
             "spot": {
               "x": 7.9,
@@ -138805,18 +138795,18 @@
           {
             "kind": "tusk-arch",
             "spot": {
-              "x": 1.2,
-              "z": 5.6
+              "x": 1.6,
+              "z": 5.2
             },
-            "radius": 1.8,
+            "radius": 1.7,
             "facing": 0,
             "block": 1.1
           },
           {
             "kind": "tusk-ice-pillar",
             "spot": {
-              "x": -7.6,
-              "z": 4.6
+              "x": -7.2,
+              "z": 4.3
             },
             "radius": 0.7,
             "facing": 0.3,
@@ -138865,8 +138855,8 @@
           {
             "kind": "tunnel2-rock-mass",
             "spot": {
-              "x": -8.9,
-              "z": 6
+              "x": -8.8,
+              "z": 5.8
             },
             "radius": 1.1,
             "facing": -0.95,
@@ -138875,7 +138865,7 @@
           {
             "kind": "tunnel2-rock-mass",
             "spot": {
-              "x": 9,
+              "x": 8.8,
               "z": 5.8
             },
             "radius": 1.1,
@@ -138885,7 +138875,7 @@
           {
             "kind": "tunnel2-rock-mass",
             "spot": {
-              "x": -9.3,
+              "x": -9.1,
               "z": -5.7
             },
             "radius": 0.8,
@@ -138965,10 +138955,10 @@
           {
             "kind": "snow-ice-crystals",
             "spot": {
-              "x": -3.2,
-              "z": 5.6
+              "x": -2.6,
+              "z": 5.9
             },
-            "radius": 0.9,
+            "radius": 0.8,
             "facing": 0.3,
             "block": 0.4
           },
@@ -139075,10 +139065,10 @@
           {
             "kind": "tunnel-crystal-cluster",
             "spot": {
-              "x": -1.6,
+              "x": -1,
               "z": 6.2
             },
-            "radius": 0.7,
+            "radius": 0.6,
             "facing": 0.5,
             "block": 0.4
           },
@@ -140207,7 +140197,7 @@
               "height": 3,
               "depth": 2.7,
               "at": [
-                -10.4,
+                -10.75,
                 1.5,
                 -5.8
               ],
@@ -140283,7 +140273,7 @@
               "height": 4.2,
               "depth": 2.7,
               "at": [
-                -10.6,
+                -10.95,
                 2.1,
                 -3.4
               ],
@@ -140359,7 +140349,7 @@
               "height": 3.8,
               "depth": 2.7,
               "at": [
-                -10.4,
+                -10.75,
                 1.9,
                 -1
               ],
@@ -140435,7 +140425,7 @@
               "height": 3.4,
               "depth": 2.7,
               "at": [
-                -10.6,
+                -10.95,
                 1.7,
                 1.4
               ],
@@ -140511,7 +140501,7 @@
               "height": 3,
               "depth": 2.7,
               "at": [
-                -10.4,
+                -10.75,
                 1.5,
                 3.8
               ],
@@ -140587,7 +140577,7 @@
               "height": 4.2,
               "depth": 2.7,
               "at": [
-                -10.6,
+                -10.95,
                 2.1,
                 6.2
               ],
@@ -140663,7 +140653,7 @@
               "height": 3,
               "depth": 2.7,
               "at": [
-                10.4,
+                10.75,
                 1.5,
                 -5.8
               ],
@@ -140739,7 +140729,7 @@
               "height": 4.2,
               "depth": 2.7,
               "at": [
-                10.6,
+                10.95,
                 2.1,
                 -3.4
               ],
@@ -140815,7 +140805,7 @@
               "height": 3.8,
               "depth": 2.7,
               "at": [
-                10.4,
+                10.75,
                 1.9,
                 -1
               ],
@@ -140891,7 +140881,7 @@
               "height": 3.4,
               "depth": 2.7,
               "at": [
-                10.6,
+                10.95,
                 1.7,
                 1.4
               ],
@@ -140967,7 +140957,7 @@
               "height": 3,
               "depth": 2.7,
               "at": [
-                10.4,
+                10.75,
                 1.5,
                 3.8
               ],
@@ -141043,7 +141033,7 @@
               "height": 4.2,
               "depth": 2.7,
               "at": [
-                10.6,
+                10.95,
                 2.1,
                 6.2
               ],
@@ -141114,107 +141104,127 @@
               "height": 0.46
             },
             {
-              "shape": "cylinder",
-              "diameter": 1.5,
-              "height": 0.75,
+              "shape": "box",
+              "width": 1.7,
+              "height": 0.72,
+              "depth": 0.14,
               "at": [
-                -5.9,
-                0.4,
-                7.25
-              ],
-              "colour": "#8fc6e0",
-              "sides": 8,
-              "top": 1.45
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 1.42,
-              "height": 0.75,
-              "at": [
-                -5.9,
-                1.12,
-                7.21
-              ],
-              "colour": "#bfe3f2",
-              "sides": 8,
-              "top": 1.37
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 1.34,
-              "height": 0.75,
-              "at": [
-                -5.9,
-                1.84,
-                7.17
-              ],
-              "colour": "#8fc6e0",
-              "sides": 8,
-              "top": 1.29
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 1.26,
-              "height": 0.75,
-              "at": [
-                -5.9,
-                2.56,
-                7.13
-              ],
-              "colour": "#bfe3f2",
-              "sides": 8,
-              "top": 1.21
-            },
-            {
-              "shape": "cylinder",
-              "diameter": 1.18,
-              "height": 0.75,
-              "at": [
-                -5.9,
-                3.28,
+                -5.98,
+                0.38,
                 7.09
               ],
-              "colour": "#8fc6e0",
-              "sides": 8,
-              "top": 1.13
+              "colour": "#8fc6e0"
             },
             {
-              "shape": "cylinder",
-              "diameter": 1.1,
-              "height": 0.75,
+              "shape": "box",
+              "width": 1.78,
+              "height": 0.72,
+              "depth": 0.14,
               "at": [
                 -5.9,
-                4,
-                7.05
+                1.08,
+                7.11
               ],
-              "colour": "#bfe3f2",
-              "sides": 8,
-              "top": 1.05
+              "colour": "#bfe3f2"
+            },
+            {
+              "shape": "box",
+              "width": 1.46,
+              "height": 0.72,
+              "depth": 0.14,
+              "at": [
+                -5.82,
+                1.78,
+                7.09
+              ],
+              "colour": "#8fc6e0"
+            },
+            {
+              "shape": "box",
+              "width": 1.54,
+              "height": 0.72,
+              "depth": 0.14,
+              "at": [
+                -5.98,
+                2.48,
+                7.11
+              ],
+              "colour": "#bfe3f2"
+            },
+            {
+              "shape": "box",
+              "width": 1.22,
+              "height": 0.72,
+              "depth": 0.14,
+              "at": [
+                -5.9,
+                3.18,
+                7.09
+              ],
+              "colour": "#8fc6e0"
+            },
+            {
+              "shape": "box",
+              "width": 1.3,
+              "height": 0.72,
+              "depth": 0.14,
+              "at": [
+                -5.82,
+                3.88,
+                7.11
+              ],
+              "colour": "#bfe3f2"
             },
             {
               "shape": "box",
               "width": 0.06,
-              "height": 4,
-              "depth": 0.06,
+              "height": 3.6,
+              "depth": 0.03,
               "at": [
-                -6.1,
-                2.1,
-                6.5
+                -6.45,
+                1.85,
+                7.03
               ],
               "colour": "#ffffff",
               "outlined": false
             },
             {
               "shape": "box",
-              "width": 0.05,
-              "height": 3.2,
-              "depth": 0.05,
+              "width": 0.06,
+              "height": 4.1,
+              "depth": 0.03,
               "at": [
-                -5.6,
-                1.9,
-                6.52
+                -6,
+                2.1,
+                7.03
               ],
               "colour": "#a8f0ff",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 0.06,
+              "height": 3.3,
+              "depth": 0.03,
+              "at": [
+                -5.55,
+                1.7,
+                7.03
+              ],
+              "colour": "#e8f4fb",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 0.06,
+              "height": 2.6,
+              "depth": 0.03,
+              "at": [
+                -5.25,
+                1.35,
+                7.03
+              ],
+              "colour": "#ffffff",
               "outlined": false
             },
             {

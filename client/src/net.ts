@@ -471,6 +471,16 @@ export class GameConnection {
     return this.call<SnowScreen>("SitAtSnow", table, role);
   }
 
+  /** Opens the fight against Tusk at his cave's dais <table>, taking the role named while it is free; with none, only watching. */
+  sitAtTusk(table: number, role: string): Promise<SnowScreen> {
+    return this.call<SnowScreen>("SitAtTusk", table, role);
+  }
+
+  /** Starts the fight against Tusk this player sits at with the ninjas there, fewer than three. */
+  startTusk(): Promise<SnowScreen> {
+    return this.call<SnowScreen>("StartTusk");
+  }
+
   lookAtSnow(): Promise<SnowScreen> {
     return this.call<SnowScreen>("LookAtSnow");
   }

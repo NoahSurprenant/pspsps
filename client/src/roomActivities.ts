@@ -29,6 +29,7 @@ const actions: Record<string, string> = {
   "cascade-table-3": "Race Cascade Run for three",
   "cascade-table-4": "Race Cascade Run for four",
   "summit-table": "Play Summit Siege",
+  "tusk-table": "Fight Tusk",
   "fire-sensei-dais": "Talk to the Sensei",
   "water-cave-dais": "Talk to the Sensei",
 };
@@ -62,6 +63,13 @@ export function waterTableOf(prop: PropView, props: readonly PropView[]): number
 export function snowTableOf(prop: PropView, props: readonly PropView[]): number | undefined {
   if (prop.kind !== "summit-table") return undefined;
   const index = props.filter((p) => p.kind === "summit-table").findIndex((p) => p.x === prop.x && p.z === prop.z);
+  return Math.max(0, index);
+}
+
+/** Which of the room's places to fight Tusk <prop> is, as the server numbers them (RoomDefinition.TuskTables). Undefined for anything else. */
+export function tuskTableOf(prop: PropView, props: readonly PropView[]): number | undefined {
+  if (prop.kind !== "tusk-table") return undefined;
+  const index = props.filter((p) => p.kind === "tusk-table").findIndex((p) => p.x === prop.x && p.z === prop.z);
   return Math.max(0, index);
 }
 

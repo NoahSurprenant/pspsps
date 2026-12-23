@@ -11,6 +11,9 @@ export const senseiDais = "fire-sensei-dais";
 /** His ID at the table (FireStonesGrain.Sensei): no cat has it. */
 export const fireSenseiId = "00000000-0000-0000-0000-00000000f002";
 
+/** The Sensei on the team against Tusk, as the fight's scene asks for his look (snowScene.ts): dressed as the fire dojo's. */
+export const snowSenseiId = "sensei";
+
 /** The fire gem, as the server names it in a cat's gems (Player.FireGem). */
 export const fireGem = "fire";
 

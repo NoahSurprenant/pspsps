@@ -12,6 +12,8 @@ export type SnowDraft = Omit<SnowPlanView, "ready">;
 
 export interface SnowCalls {
   sit(role: string): Promise<SnowScreen>;
+  /** Starts the fight against Tusk with the ninjas seated, fewer than three (none for Summit Siege). */
+  start?(): Promise<SnowScreen>;
   look(): Promise<SnowScreen>;
   /** <turn>: the turns played before the one planned, as the table showed it. */
   plan(plan: SnowDraft, ready: boolean, turn: number): Promise<SnowScreen>;
@@ -63,6 +65,19 @@ export const snowRules: readonly string[] = [
   "A game that lasts a minute pays every ninja still at the table for each round the team cleared, won or lost: 60 coins for the first, 120 for the second and third, and experience on the snow track. Its levels bring the snow suit, piece by piece, then the snow gem.",
 ];
 
+/** How the fight against Tusk goes, as the player is told before one (SummitSiege.Tusk.cs). */
+export const tuskRules: readonly string[] = [
+  "Up to three ninjas, fire, water and snow, with the Sensei on your side, against Tusk. Every ninja plans at once, then the turn plays out.",
+  "Tap a lit tile to move there, then Tusk to strike him when he is in your reach. Moving, striking and healing work as at Summit Siege.",
+  "Tusk never moves. Each turn he stamps a wave of rock that pushes everyone left, or brings icicles down on tiles here and there, or along two rows.",
+  "Every third turn the Sensei's beam strikes along the middle row: snow heals, fire stuns Tusk, water hits him twice as hard. A power card that turn is a combo with it.",
+  "Tusk has 300 health against one ninja, 500 against two, 800 against three. The fight waits for three; a ninja seated may start it with fewer.",
+  "A fight that lasts a minute pays every ninja still in it by how much of Tusk's health the team took, win or lose. Beat him, and each wins Tusk's Cloak.",
+];
+
+/** Where the Sensei stands against Tusk (SummitSiege.SenseiTile). */
+export const senseiTile: Readonly<Tile> = { x: 0, y: 2 };
+
 /** A tile: its column (x) and row (y). */
 export interface Tile {
   x: number;
@@ -95,9 +110,16 @@ export function cardArea(tile: Tile): Tile[] {
   return area;
 }
 
+/** Whether, against Tusk, the tile is the Sensei's or under Tusk's bulk: the tiles round his on his left and above and below (SummitSiege.Blocked). */
+export function blocked(view: SnowView, tile: Tile): boolean {
+  if (!view.boss) return false;
+  if (tile.x === senseiTile.x && tile.y === senseiTile.y) return true;
+  return view.snowmen.some((s) => s.kind === "tusk" && tile.x >= s.x - 1 && tile.x <= s.x && Math.abs(tile.y - s.y) <= 1);
+}
+
 function taken(view: SnowView, tile: Tile, except?: SnowNinjaView): boolean {
   return view.ninjas.some((n) => n !== except && !n.left && n.x === tile.x && n.y === tile.y)
-    || view.snowmen.some((s) => s.x === tile.x && s.y === tile.y);
+    || view.snowmen.some((s) => s.x === tile.x && s.y === tile.y) || blocked(view, tile);
 }
 
 /** The tiles <me> may move to: its own, and every empty tile within its move (SummitSiege.Moves). */
@@ -241,6 +263,23 @@ export class SnowSession {
     return this.planning && this.carding && me && plan ? cardTilesFrom(me, plan) : [];
   }
 
+  /** Whether this is the fight against Tusk. */
+  get boss(): boolean {
+    return this.view?.boss === true;
+  }
+
+  /** Whether the player may start the fight against Tusk short of three: seated at it while it waits. */
+  get canStart(): boolean {
+    return this.boss && this.view?.state === "waiting" && this.me !== undefined && this.calls.start !== undefined;
+  }
+
+  /** Starts the fight against Tusk with the ninjas seated. */
+  start(): Promise<void> {
+    const start = this.calls.start;
+    if (!this.canStart || !start) return Promise.resolve();
+    return this.ask(() => start());
+  }
+
   /** Whether the player may sit down: before a game, after one, or back in its own role in a game it left. */
   get choosingRole(): boolean {
     const state = this.view?.state;
@@ -319,11 +358,11 @@ export class SnowSession {
     return cues;
   }
 
-  /** The player's wins at Summit Siege, under the table. */
+  /** The player's wins at Summit Siege (and against Tusk, which count with them), under the table. */
   get wins(): string {
     const wins = this.screen?.wins;
     if (wins === undefined) return "";
-    return `Summit Siege: ${wins} ${wins === 1 ? "win" : "wins"}`;
+    return `${this.boss ? "Snow dojo" : "Summit Siege"}: ${wins} ${wins === 1 ? "win" : "wins"}`;
   }
 
   /**
@@ -343,16 +382,16 @@ export class SnowSession {
   get status(): string {
     if (this.message) return this.message;
     const view = this.view;
-    if (!view || view.state === "none") return "Choose your ninja: fire, water or snow.";
+    if (!view || view.state === "none") return view?.boss ? "Choose your ninja to fight Tusk: fire, water or snow." : "Choose your ninja: fire, water or snow.";
     if (view.state === "waiting") return waitingWords(view);
-    if (view.state === "over") return overWords(view);
+    if (view.state === "over") return view.boss ? tuskOverWords(view) : overWords(view);
     if (this.showing) return turnWords(view, view.last);
     return this.planWords(view);
   }
 
   private planWords(view: SnowView): string {
     const me = this.me;
-    if (!me) return `Watching round ${view.round}.`;
+    if (!me) return view.boss ? "Watching the fight against Tusk." : `Watching round ${view.round}.`;
     if (me.left) return "You left this game: take your role again to play on.";
     if (view.yourPlan?.ready) return "Ready. Waiting for your team.";
     if (me.stuck) return me.reviveCard ? "You're stuck in the snow: play your revive card, or wait for a teammate." : "You're stuck in the snow: a teammate next to you can help you up.";
@@ -361,6 +400,7 @@ export class SnowSession {
     const plan = this.plan;
     if (plan?.action === "target" || plan?.action === "card") return `Planned. Press Ready, or change it.${hurry}`;
     const heal = me.role === "snow" ? ", or a hurt teammate to heal" : "";
+    if (view.boss) return `Tap a lit tile to move, then Tusk to strike${heal}.${hurry}`;
     return `Round ${view.round}: tap a lit tile to move, then a snowman to strike${heal}.${hurry}`;
   }
 
@@ -420,7 +460,7 @@ export class SnowSession {
 /** The sounds a turn makes: a new round's gong, a snowman melting, the player stuck. */
 function turnCues(steps: readonly SnowStepView[], role: string): Cue[] {
   const cues: Cue[] = [];
-  if (steps.some((s) => s.kind === "round")) cues.push("bend");
+  if (steps.some((s) => s.kind === "round" || s.kind === "push")) cues.push("bend");
   if (steps.some((s) => s.kind === "melted")) cues.push("points");
   if (steps.some((s) => s.kind === "stuck" && s.ninja === role)) cues.push("crash");
   else if (steps.some((s) => s.kind === "hit" && s.ninja === role)) cues.push("whoosh");
@@ -445,11 +485,28 @@ function waitingWords(view: SnowView): string {
   const free = view.freeRoles.map((role) => roleNames[role].toLowerCase());
   const seated = 3 - free.length;
   const mine = view.yourRole ? `You're the ${roleNames[view.yourRole].toLowerCase()}. ` : "";
-  return `${mine}Waiting for the ${list(free)} (${seated} of 3).`;
+  const short = view.boss && view.yourRole ? ", or start now" : "";
+  return `${mine}Waiting for the ${list(free)} (${seated} of 3)${short}.`;
+}
+
+/**
+ * The fight against Tusk over: won (with the cloak) or lost, and what it paid each ninja; a fight that ended within a minute
+ * pays nothing, which is said.
+ */
+export function tuskOverWords(view: SnowView): string {
+  const paid = `${view.experience ?? 0} experience and ${view.coins ?? 0} coins`;
+  if (view.won) {
+    if (view.pays === false) return "Tusk is beaten! A fight under a minute pays nothing.";
+    return `Tusk is beaten! Each ninja wins Tusk's Cloak, ${paid}.`;
+  }
+  const lost = "Every ninja is stuck: Tusk wins this time.";
+  if (view.pays === false && (view.experience ?? 0) > 0) return `${lost} A fight under a minute pays nothing.`;
+  return view.pays ? `${lost} For the health you took from him: ${paid} each.` : lost;
 }
 
 /** What the last turn did, in a few words: a new round, snowmen melted, ninjas stuck or back up. */
 export function turnWords(view: SnowView, steps: readonly SnowStepView[]): string {
+  if (view.boss) return tuskTurnWords(view, steps);
   const round = steps.find((s) => s.kind === "round");
   const melted = steps.filter((s) => s.kind === "melted").length;
   const stuck = steps.filter((s) => s.kind === "stuck").map((s) => nameOf(view, s.ninja));
@@ -459,6 +516,23 @@ export function turnWords(view: SnowView, steps: readonly SnowStepView[]): strin
   if (stuck.length > 0) said.push(`${list(stuck)} ${be(stuck)} stuck in the snow.`);
   if (up.length > 0) said.push(`${list(up)} ${be(up)} back up.`);
   if (round) said.push(`Round ${round.amount}: ${snowmenWords(view)} ${view.snowmen.length === 1 ? "comes" : "come"} up the mountain.`);
+  return said.length > 0 ? said.join(" ") : "The turn plays out.";
+}
+
+/** What a turn against Tusk did, in a few words: the Sensei's beam, Tusk's attack, ninjas stuck or back up, Tusk beaten. */
+export function tuskTurnWords(view: SnowView, steps: readonly SnowStepView[]): string {
+  const said: string[] = [];
+  const beam = steps.find((s) => s.kind === "beam");
+  if (beam) said.push(`The Sensei's ${beam.ninja || "snow"} beam strikes.`);
+  else if (steps.some((s) => s.kind === "charge")) said.push("The Sensei gathers his power.");
+  if (steps.some((s) => s.kind === "push")) said.push("Tusk stamps: a wave of rock pushes everyone left.");
+  else if (steps.some((s) => s.kind === "icicle")) said.push("Icicles fall.");
+  const stuck = steps.filter((s) => s.kind === "stuck").map((s) => nameOf(view, s.ninja));
+  const up = steps.filter((s) => s.kind === "revive").map((s) => nameOf(view, s.ninja));
+  if (stuck.length > 0) said.push(`${list(stuck)} ${be(stuck)} stuck in the snow.`);
+  if (up.length > 0) said.push(`${list(up)} ${be(up)} back up.`);
+  if (steps.some((s) => s.kind === "melted")) said.push("Tusk is beaten!");
+  if (steps.some((s) => s.kind === "spawn")) said.push("Tusk rises in his cave.");
   return said.length > 0 ? said.join(" ") : "The turn plays out.";
 }
 

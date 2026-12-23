@@ -145,6 +145,8 @@ export class RoomScene {
   // Whether the player is a ninja, and the doors drawn sealed to them (DoorView.requires): what shows they are sealed, and
   // the name to give each when they open to the player.
   private ninja = false;
+  /** Whether the player holds the snow gem: the way into Tusk's cave is sealed to everyone else. */
+  private snowGem = false;
   private readonly sealedDoors: { door: DoorView; rope: AbstractMesh[]; label: TextBlock }[] = [];
   private readonly hatchMeshes = new Map<AbstractMesh, string>();
   // Stops the last room's watch of the pointer over its hatches.
@@ -1200,7 +1202,7 @@ export class RoomScene {
     mat.position.set(door.x, lift + 0.03, door.z);
     mat.material = flat(this.scene, `${name}-mat`, doorMatColour);
     if (raised) {
-      const label = this.labelDoor(name, doorTitle(door, this.ninja), door.x, lift + (caveMouth || door.stairs || building ? 1.5 : 0.5), door.z);
+      const label = this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, lift + (caveMouth || door.stairs || building ? 1.5 : 0.5), door.z);
       this.sealIfSealed(door, label, () => this.drawRope(name, door, lift));
       return [edge, mat];
     }
@@ -1217,7 +1219,7 @@ export class RoomScene {
     panel.material = flat(this.scene, `${name}-panel`, lit ? "#f0c56e" : "#8a5a3c");
 
     // Within the doorway so the sign stays below the room bar on short screens.
-    const label = this.labelDoor(name, doorTitle(door, this.ninja), door.x, 2.15, wall - 0.16);
+    const label = this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, 2.15, wall - 0.16);
     this.sealIfSealed(door, label, () => this.drawRope(name, door, 0));
     return [mat, frame, panel];
   }
@@ -1228,13 +1230,23 @@ export class RoomScene {
    */
   setNinja(ninja: boolean): void {
     this.ninja = ninja;
-    if (!ninja) return;
-    for (const sealed of this.sealedDoors) {
+    this.unseal();
+  }
+
+  /** Whether the player holds the snow gem: the way into Tusk's cave is drawn sealed to everyone else, and opens once they do. */
+  setSnowGem(snowGem: boolean): void {
+    this.snowGem = snowGem;
+    this.unseal();
+  }
+
+  // Opens the doors of the room showing that are no longer sealed to the player.
+  private unseal(): void {
+    for (const sealed of this.sealedDoors.filter((each) => !sealedTo(each.door, this.ninja, this.snowGem))) {
       for (const mesh of sealed.rope) mesh.dispose();
       sealed.label.text = sealed.door.toRoomName;
+      this.sealedDoors.splice(this.sealedDoors.indexOf(sealed), 1);
     }
-    this.sealedDoors.length = 0;
-    for (const hatch of this.hatches) {
+    for (const hatch of this.hatches.filter((each) => each.sealed && !sealedTo(each.door, this.ninja, this.snowGem))) {
       hatch.sealed = false;
       hatch.label.text = hatch.door.toRoomName;
     }
@@ -1242,7 +1254,7 @@ export class RoomScene {
 
   // Keeps what shows <door> sealed (<draw> it), and its name, to open it when the player becomes a ninja.
   private sealIfSealed(door: DoorView, label: TextBlock, draw: () => AbstractMesh[]): void {
-    if (sealedTo(door, this.ninja)) this.sealedDoors.push({ door, rope: draw(), label });
+    if (sealedTo(door, this.ninja, this.snowGem)) this.sealedDoors.push({ door, rope: draw(), label });
   }
 
   /**
@@ -1291,7 +1303,7 @@ export class RoomScene {
     const board = CreateBox(`${name}-board`, { width: 1.75, height: 0.46, depth: 0.12 }, this.scene);
     board.position.set(x, 1.44, z);
     board.material = flat(this.scene, `${name}-board`, "#e8cf9f");
-    const label = this.labelDoor(name, doorTitle(door, this.ninja), x, 1.76, z);
+    const label = this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), x, 1.76, z);
     this.sealIfSealed(door, label, () => this.drawRope(`door-${door.id}`, door, 0));
     return [path, post, board];
   }
@@ -1441,12 +1453,12 @@ export class RoomScene {
       meshes.push(cover);
     }
     const top = Math.max(1.2, ...fixed.map((part) => part.at[1]));
-    const label = this.under(at, () => this.labelDoor(name, doorTitle(door, this.ninja), door.x, lift + Math.min(top, 2.2), door.z));
+    const label = this.under(at, () => this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, lift + Math.min(top, 2.2), door.z));
     label.isVisible = !cover;
     for (const mesh of meshes) {
       this.hatchMeshes.set(mesh, placed.id);
     }
-    this.hatches.push({ door: placed, hinge: hinged, openness: 0, label, sealed: sealedTo(door, this.ninja) });
+    this.hatches.push({ door: placed, hinge: hinged, openness: 0, label, sealed: sealedTo(door, this.ninja, this.snowGem) });
     // Its rope across its foot, where a cat stands to go through.
     this.sealIfSealed(door, label, () => this.under(at, () => this.drawRope(name, door, lift)));
     return meshes;
