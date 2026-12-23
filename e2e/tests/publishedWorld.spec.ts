@@ -121,23 +121,26 @@ test("the open world with every draft published looks right where rooms meet, an
   const tried: string[] = [];
   const walkStraight = async (to: Spot): Promise<void> => {
     const reaches = [6, 3, 4.5, 2, 1];
-    for (let hop = 0; hop < 40; hop++) {
+    let failed = 0;
+    for (let hop = 0; hop < 40 && failed < reaches.length; hop++) {
       const cat = await where();
       const left = Math.hypot(to.x - cat.x, to.z - cat.z);
       if (left < 0.3) return;
-      const step = Math.min(left, reaches[hop % reaches.length] ?? 6);
+      const step = Math.min(left, reaches[failed] ?? 6);
       const target = { x: cat.x + ((to.x - cat.x) / left) * step, z: cat.z + ((to.z - cat.z) / left) * step };
       try {
         await tapFloor(page, target.x, target.z, "right");
         await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), { timeout: 4000 }).toBeLessThan(1.5);
+        failed = 0;
       } catch (error) {
         // A tap on the cat itself opens its card, which covers the floor: close it.
         await page.keyboard.press("Escape");
+        failed++;
         const why = error instanceof Error ? error.message.split("\n")[0] : String(error);
         tried.push(`(${cat.x.toFixed(1)}, ${cat.z.toFixed(1)}) to (${target.x.toFixed(1)}, ${target.z.toFixed(1)}): ${why}`);
       }
     }
-    throw new Error(`the cat never got to (${to.x}, ${to.z}); it stopped short on these hops: ${tried.slice(-5).join("; ")}`);
+    throw new Error(`the cat never got to (${to.x}, ${to.z}); it stopped short on these hops, first ${tried[0] ?? "none"}, last: ${tried.slice(-3).join("; ")}`);
   };
 
   await shoot(`Arriving in ${await roomNow()}`, "arrival");
@@ -147,7 +150,15 @@ test("the open world with every draft published looks right where rooms meet, an
   const start = await where();
   const grid = new WorldGrid(worldGround(drafts), start);
   for (const seam of seams(rooms, start, middles)) {
-    for (const corner of grid.way(await where(), seam)) await walkStraight(corner);
+    // A hop that goes astray (a tap on a prop) leaves the cat off the way found: find the way again from where it is.
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      try {
+        for (const corner of grid.way(await where(), seam)) await walkStraight(corner);
+        break;
+      } catch (error) {
+        if (attempt === 4) throw error;
+      }
+    }
     await shoot(`At the seam of ${seam.between}, in ${await roomNow()}`, "seam");
   }
   // Every place on the world map, arrived at by the map: each outdoor room as a cat first sees it.
