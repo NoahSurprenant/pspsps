@@ -1686,7 +1686,7 @@ const hands: Record<(typeof handIds)[number], HandMaker> = {
     // Half the cord, from the top of the stick down beside the body, then in front of the paws, under the body (which a
     // stepping leg would swing it into higher up), to its middle, where the other half meets it.
     const middleX = -side * pawToMiddle;
-    const front = pawHalf + 0.1;
+    const front = pawHalf + 0.22;
     const path = Array.from({ length: 20 }, (_, i) => {
       const t = i / 19;
       const down = Math.min(1, t * 3);

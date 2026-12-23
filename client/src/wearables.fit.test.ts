@@ -548,18 +548,18 @@ describe("what a cat wears, on the model", () => {
   it.each(["floe-cuffs", "thundercloud-bracers"])("wears the %s round each front paw, under the body", (hand) => {
     cat.dress({ fur: "Grey", hat: null, collar: null, hand });
 
-    for (const [i, leg] of ["front-left", "front-right"].entries()) {
-      const toLeg = legSpace(leg);
-      const paw = vertices(scene.meshes.filter((mesh) => mesh.name === `fit-leg-${leg}.accent`), toLeg);
+    for (const [i, paw] of cat.anchors.paws.slice(0, 2).entries()) {
+      // In the paw's own space: its sole on y = 0, the paw a block 0.375 across above it, under the body from 0.18 up.
+      const toPaw = paw.computeWorldMatrix(true).clone().invert();
       const node = scene.getTransformNodeByName(`fit-hand-${i}`);
-      const band = vertices(node?.getChildMeshes(false) ?? [], toLeg);
-      expect(node?.parent, leg).toBe(cat.anchors.paws[i]);
+      const band = vertices(node?.getChildMeshes(false) ?? [], toPaw);
+      expect(node?.parent, `paw ${i}`).toBe(paw);
       for (const axis of ["x", "z"] as const) {
-        expect(Math.min(...band.map((v) => v[axis])), `${leg} ${axis}`).toBeLessThan(Math.min(...paw.map((v) => v[axis])));
-        expect(Math.max(...band.map((v) => v[axis])), `${leg} ${axis}`).toBeGreaterThan(Math.max(...paw.map((v) => v[axis])));
+        expect(Math.min(...band.map((v) => v[axis])), `paw ${i} ${axis}`).toBeLessThan(-0.1875 - 0.01);
+        expect(Math.max(...band.map((v) => v[axis])), `paw ${i} ${axis}`).toBeGreaterThan(0.1875 + 0.01);
       }
-      expect(lowest(band), leg).toBeGreaterThan(lowest(paw));
-      expect(highest(band), leg).toBeLessThan(lowest(paw) + 0.2);
+      expect(lowest(band), `paw ${i}`).toBeGreaterThan(0);
+      expect(highest(band), `paw ${i}`).toBeLessThan(0.2);
     }
   });
 
