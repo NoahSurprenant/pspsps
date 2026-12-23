@@ -231,6 +231,8 @@ interface Ninja extends Piece {
 interface Snowman extends Piece {
   id: number;
   melting: number | undefined;
+  /** Tusk, whose bulk stands over two columns: a hit on him bursts over his body, where it shows. */
+  tusk: boolean;
 }
 
 /** The Sensei against Tusk: a cat in his robes on his tile, and the glow of his gathered power round his feet. */
@@ -604,8 +606,15 @@ export class SnowScene {
     made.setEnabled(true);
     made.material = this.colour(colour);
     const grow = 0.5 + t * 0.9;
-    made.position.set(spot.x, tileTop + 0.05 + t * 0.4, spot.z);
-    made.scaling.set(grow, 1, grow);
+    // A hit on Tusk bursts over his body, the middle of his bulk, where it shows.
+    const tusk = step.ninja === "" && this.snowmen.get(step.snowman)?.tusk === true;
+    if (tusk) {
+      made.position.set(spot.x - tileSize / 2, 2.6 + t * 0.6, spot.z);
+      made.scaling.set(grow * 2, 1, grow * 2);
+    } else {
+      made.position.set(spot.x, tileTop + 0.05 + t * 0.4, spot.z);
+      made.scaling.set(grow, 1, grow);
+    }
     return used + 1;
   }
 
@@ -677,7 +686,7 @@ export class SnowScene {
       eye.material = this.colour("#2a2230");
     }
     if (snowman.kind !== "slinger") this.arms(body, snowman, y * 0.55, shape.balls[0] ?? 1);
-    return { ...piece, id: snowman.id, melting: undefined };
+    return { ...piece, id: snowman.id, melting: undefined, tusk: false };
   }
 
   /**
@@ -735,7 +744,7 @@ export class SnowScene {
       spike.position.set(-0.9 + n * 0.45, 2.35 - Math.abs(n - 2) * 0.18, -0.95);
       spike.rotation.x = -0.35;
     }
-    return { ...piece, id: snowman.id, melting: undefined };
+    return { ...piece, id: snowman.id, melting: undefined, tusk: true };
   }
 
   // Two stick arms, the brute's raised.

@@ -41,7 +41,11 @@ internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege
     }
 
     /// <summary>Whether a grain key is a table of the fight against Tusk ("{room}#tusk{n}"), not of Summit Siege.</summary>
-    public static bool IsTusk(string key) => key.AsSpan(key.LastIndexOf('#')).StartsWith("#tusk", StringComparison.Ordinal);
+    public static bool IsTusk(string key)
+    {
+        var at = key.LastIndexOf('#');
+        return at >= 0 && key.AsSpan(at).StartsWith("#tusk", StringComparison.Ordinal);
+    }
 
     /// <summary>The role a word names ("fire", "water" or "snow"), or none.</summary>
     public static Element? RoleOf(string role) => role switch

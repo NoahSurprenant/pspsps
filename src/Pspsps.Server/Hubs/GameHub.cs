@@ -1486,7 +1486,7 @@ public sealed partial class GameHub(
     // Makes a change at a table of Summit Siege, pays each cat a game it ended in pays (the snow track's experience and coins
     // for the rounds its team cleared, and a win if it won), sets the snow gem of a player past its level, and tells the others
     // in the room to look again.
-    private async Task<SnowScreen> AtSnowTable(AtSnow at, Func<ISummitSiegeGrain, Task<SnowAnswer>> act, bool changes)
+    private async Task<SnowScreen> AtSnowTable(AtSnow at, Func<ISnowTableCalls, Task<SnowAnswer>> act, bool changes)
     {
         var answer = await ActAtSnow(at, act, changes);
         var (record, notice) = await TryEarnSnowGem(await players.SnowRecordAsync(PlayerId, CancellationToken.None));
@@ -1494,12 +1494,12 @@ public sealed partial class GameHub(
     }
 
     // The change at the table, its pay handed out to the cats it is owed to, and the room told.
-    private async Task<SnowAnswer> ActAtSnow(AtSnow at, Func<ISummitSiegeGrain, Task<SnowAnswer>> act, bool changes)
+    private async Task<SnowAnswer> ActAtSnow(AtSnow at, Func<ISnowTableCalls, Task<SnowAnswer>> act, bool changes)
     {
         SnowAnswer answer;
         try
         {
-            answer = await act(grains.GetGrain<ISummitSiegeGrain>(at.GrainKey));
+            answer = await act(SnowTableCalls.Of(grains, at.GrainKey));
         }
         catch (GameRuleException e)
         {

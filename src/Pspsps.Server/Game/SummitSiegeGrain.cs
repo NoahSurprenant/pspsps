@@ -3,7 +3,7 @@ using Pspsps.Domain.Dojo;
 
 namespace Pspsps.Server.Game;
 
-internal sealed class SummitSiegeGrain([FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time) : Grain, ISummitSiegeGrain
+internal sealed class SummitSiegeGrain([FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time) : Grain, ISummitSiegeGrain, ITuskGrain
 {
     private SummitTable? _table;
 

@@ -155,6 +155,19 @@ describe("Tusk's cave", () => {
     expect(tileBase(table(), { x: 7, y: 1 })).not.toBe(tileBase(view, { x: 7, y: 1 }));
   });
 
+  it("bursts a hit on Tusk over his body, where his bulk would hide one on the floor", async () => {
+    const { picture, session, show } = await summit(fight());
+    picture.update(session);
+    await show(fight({ turns: 1, last: [{ kind: "hit", ninja: "", snowman: 0, x: 8, y: 2, amount: 10 }] }));
+    session.tick(0.2);
+    picture.update(session);
+    const burst = picture.camera.getScene().getMeshByName("burst0");
+
+    expect(burst?.isEnabled()).toBe(true);
+    expect(burst?.position.y).toBeGreaterThan(2);
+    expect(burst?.position.x).toBeCloseTo(tileSpot({ x: 8, y: 2 }).x - tileSize / 2);
+  });
+
   it("shows a turn's icicles falling close together, and its other steps one after another", () => {
     expect(stepTimes([step("push"), step("icicle"), step("icicle"), step("hit")]).map((t) => Number(t.toFixed(2))))
       .toEqual([0, stepGap, Number((stepGap + 0.04).toFixed(2)), Number((2 * stepGap + 0.04).toFixed(2))]);

@@ -638,9 +638,9 @@ public sealed partial class SummitSiege
     private Aimed Aim(SummitNinja ninja, SummitPlan plan)
     {
         var reach = Distance(plan.X, plan.Y, plan.TargetX, plan.TargetY);
-        if (_snowmen.Find(s => (s.X, s.Y) == (plan.TargetX, plan.TargetY)) is { } snowman)
+        if (SnowmanAt(plan.TargetX, plan.TargetY) is { } snowman)
         {
-            return reach <= ninja.Stats.Range ? new Aimed(snowman.Id, null, false) : throw new DomainException("That snowman is out of your reach.");
+            return ReachTo(plan.X, plan.Y, snowman) <= ninja.Stats.Range ? new Aimed(snowman.Id, null, false) : throw new DomainException("That snowman is out of your reach.");
         }
 
         var mate = _ninjas.Find(n => n != ninja && !n.Left && (n.X, n.Y) == (plan.TargetX, plan.TargetY))

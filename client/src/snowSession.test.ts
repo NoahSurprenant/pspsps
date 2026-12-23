@@ -324,6 +324,7 @@ describe("the fight against Tusk, as the browser shows it", () => {
   it("keeps the server's Sensei tile and Tusk's bulk", () => {
     expect(serverTusk).toContain("SenseiTile { get; } = (0, Rows / 2);");
     expect(serverTusk).toContain("x >= tx - 1 && x <= tx && Math.Abs(y - ty) <= 1");
+    expect(serverTusk).toContain("CardArea(tusk.X, tusk.Y)");
   });
 
   it("lights no move onto the Sensei's tile nor under Tusk's bulk, and lights Tusk to strike from within reach", () => {
@@ -335,7 +336,16 @@ describe("the fight against Tusk, as the browser shows it", () => {
     expect(moves).not.toContain("7,1");
     expect(moves).toContain("6,0");
     expect(movesOf(view, view.ninjas[0] as SnowNinjaView).map((t) => `${t.x},${t.y}`)).not.toContain("0,2");
-    expect(targetsFrom(view, { ...water, role: "fire" }, { x: 6, y: 2 })).toEqual([{ x: 8, y: 2, aim: "strike" }]);
+    expect(targetsFrom(view, { ...water, role: "fire" }, { x: 6, y: 2 }).map((t) => `${t.x},${t.y}`)).toContain("8,2");
+  });
+
+  it("lights every tile of Tusk's bulk to strike from within reach of any of them, as the water ninja beside it", () => {
+    const view = fight();
+    const water = view.ninjas[1] as SnowNinjaView;
+
+    expect(targetsFrom(view, water, { x: 6, y: 2 }).filter((t) => t.aim === "strike").map((t) => `${t.x},${t.y}`).sort())
+      .toEqual(["7,1", "7,2", "7,3", "8,1", "8,2", "8,3"]);
+    expect(targetsFrom(view, water, { x: 5, y: 2 }).filter((t) => t.aim === "strike")).toEqual([]);
   });
 
   it("lets a cat seated while the fight waits start it short of three, and nobody else", async () => {

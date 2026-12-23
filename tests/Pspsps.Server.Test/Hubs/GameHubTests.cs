@@ -1660,10 +1660,10 @@ public sealed class GameHubTests
         return new FixedRoomLibrary(RoomBook.Create(layouts, []));
     }
 
-    private ISummitSiegeGrain TuskGrain()
+    private ITuskGrain TuskGrain()
     {
-        var table = Substitute.For<ISummitSiegeGrain>();
-        _grains.GetGrain<ISummitSiegeGrain>("tabby/town-square#tusk0", null).Returns(table);
+        var table = Substitute.For<ITuskGrain>();
+        _grains.GetGrain<ITuskGrain>("tabby/town-square#tusk0", null).Returns(table);
         _players.SnowRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new SnowRecord(2, IsNinja: true, HasSnowGem: true));
         return table;
     }
@@ -2150,6 +2150,83 @@ public sealed class GameHubTests
         await _cafe.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
         await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
         Assert.That(_heartbeat.PlaceOf(Connection), Is.EqualTo(new ConnectionPlace(Tom.Id, "tabby", "tabby/town-square")));
+    }
+
+    /// <summary>The starting rooms with the café standing in for Tusk's cave: its door asks for the snow gem.</summary>
+    private static FixedRoomLibrary CafeAskingTheSnowGem()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with
+        {
+            Doors = [.. square.Doors.Select(door => door.Id == "cafe" ? door with { Requires = DoorRequirement.SnowGem } : door)],
+        };
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    private void FelixIsInTheCafe()
+    {
+        _friends.VisitAsync(Tom.Id, Felix, Arg.Any<CancellationToken>())
+            .Returns(new PlayerRelation(Felix, "Felix", FurColor.Black, FriendState.Friends));
+        Session(Felix).Locate().Returns(new PlayerPlace("tabby", "cafe"));
+    }
+
+    [Test]
+    public async Task TheWayIntoTusksCave_RefusesANinjaWithoutTheSnowGem_ByItsDoor_TheMap_OrAFriend()
+    {
+        TomIsANinja();
+        FelixIsInTheCafe();
+        var hub = Hub(CafeAskingTheSnowGem());
+        await hub.EnterWorld("tabby");
+        _room.LeaveThrough(Tom.Id, Connection, "cafe").Returns(new DoorTarget("cafe", "town-square"));
+        RenewalsFindEveryCat();
+
+        var door = await Assert.ThrowsAsync<HubException>(() => hub.GoThroughDoor("cafe"));
+        var map = await Assert.ThrowsAsync<HubException>(() => hub.GoToRoom("cafe"));
+        var friend = await Assert.ThrowsAsync<HubException>(() => hub.GoToFriend(Felix));
+
+        Assert.That(new[] { door, map, friend }.Select(e => e!.Message), Has.All.EqualTo(DoorGates.SnowGemSealedMessage));
+        await _cafe.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
+        Assert.That(_heartbeat.PlaceOf(Connection), Is.EqualTo(new ConnectionPlace(Tom.Id, "tabby", "tabby/town-square")));
+    }
+
+    [Test]
+    public async Task TheWayIntoTusksCave_LetsACatHoldingTheSnowGemThrough_ItsDoor()
+    {
+        TomHoldsTheSnowGem();
+        var hub = Hub(CafeAskingTheSnowGem());
+        await hub.EnterWorld("tabby");
+        _room.LeaveThrough(Tom.Id, Connection, "cafe").Returns(new DoorTarget("cafe", "town-square"));
+
+        var snapshot = await hub.GoThroughDoor("cafe");
+
+        Assert.That(snapshot.RoomId, Is.EqualTo("cafe"));
+        await _cafe.Received(1).Join(Arg.Is<PlayerCard>(c => c.PlayerId == Tom.Id), Connection, "town-square");
+    }
+
+    [Test]
+    public async Task TheWayIntoTusksCave_LetsACatHoldingTheSnowGemIn_ByTheMap()
+    {
+        TomHoldsTheSnowGem();
+        var hub = Hub(CafeAskingTheSnowGem());
+        await hub.EnterWorld("tabby");
+
+        var snapshot = await hub.GoToRoom("cafe");
+
+        Assert.That(snapshot.RoomId, Is.EqualTo("cafe"));
+    }
+
+    [Test]
+    public async Task TheWayIntoTusksCave_LetsACatHoldingTheSnowGemIn_ToAFriend()
+    {
+        TomHoldsTheSnowGem();
+        FelixIsInTheCafe();
+        var hub = Hub(CafeAskingTheSnowGem());
+        await hub.EnterWorld("tabby");
+
+        var snapshot = await hub.GoToFriend(Felix);
+
+        Assert.That(snapshot.RoomId, Is.EqualTo("cafe"));
     }
 
     [Test]

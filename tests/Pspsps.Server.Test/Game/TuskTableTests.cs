@@ -45,6 +45,12 @@ public sealed class TuskTableTests
     public void ATablesNumber_AndWhetherItIsTusks_AreTheEndOfItsGrainsKey(string key, int number, bool tusk) =>
         Assert.That((SummitTable.NumberOf(key), SummitTable.IsTusk(key)), Is.EqualTo((number, tusk)));
 
+    [TestCase("tabby/tusk-cave")]
+    [TestCase("")]
+    [TestCase("tusk0")]
+    public void AKeyWithNoTablePart_IsNoTableOfTusks(string key) =>
+        Assert.That(SummitTable.IsTusk(key), Is.False);
+
     [Test]
     public void ATuskKey_SetsUpTheFightAgainstTusk_AndASnowKey_SummitSiege()
     {

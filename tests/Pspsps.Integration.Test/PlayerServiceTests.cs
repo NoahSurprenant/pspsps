@@ -609,6 +609,53 @@ public sealed class PlayerServiceTests
     }
 
     [Test]
+    public async Task PlayTusk_AddsTheFightsExperience_AndAWinWhenWon_AsTheDomainCounts()
+    {
+        var players = Game.Get<IPlayerService>();
+        var guest = await players.CreateGuestAsync(CancellationToken.None);
+        var domain = Player.CreateGuest("Same", FurColor.Grey, DateTimeOffset.UtcNow);
+
+        var won = await players.PlayTuskAsync(guest.Id, 2100, true, CancellationToken.None);
+        domain.FightTusk(2100, true);
+        var wonDomain = (domain.SnowXp, domain.SnowRank, domain.SnowWins);
+        var lost = await players.PlayTuskAsync(guest.Id, 340, false, CancellationToken.None);
+        domain.FightTusk(340, false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((won.Xp, won.Rank, won.Wins), Is.EqualTo(wonDomain));
+            Assert.That((lost.Xp, lost.Rank, lost.Wins), Is.EqualTo((domain.SnowXp, domain.SnowRank, domain.SnowWins)));
+            Assert.That(lost.Coins, Is.EqualTo(guest.Coins), "the coins are paid apart");
+        });
+    }
+
+    [Test]
+    public async Task TusksCloak_IsGivenOnce_AndOnlyToACatHoldingTheSnowGem()
+    {
+        var players = Game.Get<IPlayerService>();
+        var shop = Game.Get<IShopService>();
+        var guest = await players.CreateGuestAsync(CancellationToken.None);
+        var early = await Assert.ThrowsAsync<DomainException>(async () => await shop.EarnTuskCloakAsync(guest.Id, CancellationToken.None));
+        SnowRecord record;
+        do
+        {
+            record = await players.PlaySnowAsync(guest.Id, 3, false, CancellationToken.None);
+        }
+        while (record.Rank < SnowSuit.GemLevel);
+
+        await shop.EarnSnowGemAsync(guest.Id, CancellationToken.None);
+        var (cloaked, first) = await shop.EarnTuskCloakAsync(guest.Id, CancellationToken.None);
+        var (_, again) = await shop.EarnTuskCloakAsync(guest.Id, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early!.Message, Does.Contain("snow gem"));
+            Assert.That((first, again), Is.EqualTo((true, false)));
+            Assert.That(cloaked.Owned, Does.Contain(ShopCatalog.TuskCloakId));
+        });
+    }
+
+    [Test]
     public void SnowRecord_OfACatThatIsNotThere_IsAnError() =>
         Assert.That(
             async () => await Game.Get<IPlayerService>().SnowRecordAsync(Guid.NewGuid(), CancellationToken.None),

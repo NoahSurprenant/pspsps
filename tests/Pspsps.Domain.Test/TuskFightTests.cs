@@ -294,18 +294,29 @@ public sealed class TuskFightTests
     }
 
     [Test]
-    public void ANinja_StrikesTusk_OnHisOwnTile_InItsReach()
+    public void ANinja_StrikesTusk_FromWithinItsReachOfAnyTileOfHisBulk()
     {
-        var game = Fight(Script(1, 0, 0, High), team: 1, fire: (6, 2));
-        var bulk = Assert.Throws<DomainException>(() => game.Plan(Ann, new SummitPlan(6, 2, SummitAction.Target, 7, 2), ready: false, At(1)));
-        Turn(game, At(1), (Ann, new SummitPlan(6, 2, SummitAction.Target, 8, 2)));
+        // Bo, the water ninja (reach 1), beside his bulk: (7,2) is one of its tiles.
+        var game = Alone(Script(1, 0, 0, High), water: (6, 2));
+        Turn(game, At(1), (Bo, new SummitPlan(6, 2, SummitAction.Target, 8, 2)));
+        var onHim = game.Tusk!.Health;
+        Turn(game, At(2), (Bo, new SummitPlan(6, 2, SummitAction.Target, 7, 2)));
 
         Assert.Multiple(() =>
         {
-            Assert.That(bulk?.Message, Is.EqualTo("There's nothing there to aim at."));
-            Assert.That(game.Tusk!.Health, Is.EqualTo(300 - 8));
+            Assert.That(onHim, Is.EqualTo(300 - 10), "aimed at his own tile");
+            Assert.That(game.Tusk!.Health, Is.EqualTo(300 - 20), "aimed at a tile of his bulk");
             Assert.That(game.TuskPay, Is.EqualTo((90, 60)), "hurt at all");
         });
+    }
+
+    [Test]
+    public void ANinja_OutOfReachOfEveryTileOfHisBulk_CantStrikeTusk()
+    {
+        var game = Alone(Script(1, 0, 0, High), water: (5, 2));
+        var far = Assert.Throws<DomainException>(() => game.Plan(Bo, new SummitPlan(5, 2, SummitAction.Target, 8, 2), ready: false, At(1)));
+
+        Assert.That(far?.Message, Is.EqualTo("That snowman is out of your reach."));
     }
 
     [Test]

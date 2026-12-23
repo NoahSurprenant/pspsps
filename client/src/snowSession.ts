@@ -5,7 +5,7 @@
 import type { Cue } from "./cartRunCues";
 import { ReachedLevels, trackLine } from "./snowTrack";
 import type { SuitLine } from "./suitProgress";
-import type { SnowNinjaView, SnowPlanView, SnowRole, SnowScreen, SnowStepView, SnowView } from "./types";
+import type { SnowmanView, SnowNinjaView, SnowPlanView, SnowRole, SnowScreen, SnowStepView, SnowView } from "./types";
 
 /** A plan as it is sent: the tile moved to, the action and the tile aimed at. */
 export type SnowDraft = Omit<SnowPlanView, "ready">;
@@ -137,10 +137,20 @@ export function movesOf(view: SnowView, me: SnowNinjaView): Tile[] {
   return tiles;
 }
 
+/** The tiles a snowman is struck on: its own; Tusk's whole bulk, his tile and those round it (SummitSiege.ReachTo). */
+export function strikeTiles(snowman: SnowmanView): Tile[] {
+  return snowman.kind === "tusk" ? cardArea(snowman) : [{ x: snowman.x, y: snowman.y }];
+}
+
+/** How far <from> is from the nearest tile a snowman is struck on. */
+export function reachTo(from: Tile, snowman: SnowmanView): number {
+  return Math.min(...strikeTiles(snowman).map((t) => distance(from, t)));
+}
+
 /** What <me> may aim at from <from>: snowmen in reach, a hurt teammate in reach (the snow ninja), a stuck teammate next to it (SummitSiege.Aim). */
 export function targetsFrom(view: SnowView, me: SnowNinjaView, from: Tile): Target[] {
   const range = roleStats[me.role].range;
-  const targets: Target[] = view.snowmen.filter((s) => distance(from, s) <= range).map((s) => ({ x: s.x, y: s.y, aim: "strike" }));
+  const targets: Target[] = view.snowmen.flatMap((s) => (reachTo(from, s) <= range ? strikeTiles(s).map((t) => ({ ...t, aim: "strike" as const })) : []));
   for (const mate of view.ninjas) {
     if (mate === me || mate.left) continue;
     if (mate.stuck) {

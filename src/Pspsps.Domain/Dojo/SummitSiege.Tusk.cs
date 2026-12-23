@@ -170,6 +170,27 @@ public sealed partial class SummitSiege
         return (x, y) != (tx, ty) && x >= tx - 1 && x <= tx && Math.Abs(y - ty) <= 1;
     }
 
+    /// <summary>
+    /// How far a tile is from where a snowman can be struck: its own tile; for Tusk, the nearest tile of his bulk (his tile
+    /// and those round it, on the field), any of which a ninja may aim at.
+    /// </summary>
+    public static int ReachTo(int x, int y, Snowman snowman)
+    {
+        ArgumentNullException.ThrowIfNull(snowman);
+        return snowman.Kind != SnowmanKind.Tusk
+            ? Distance(x, y, snowman.X, snowman.Y)
+            : BulkOf(snowman).Min(t => Distance(x, y, t.X, t.Y));
+    }
+
+    // Tusk's bulk: his tile and the tiles round it, on the field.
+    private static IEnumerable<(int X, int Y)> BulkOf(Snowman tusk) =>
+        CardArea(tusk.X, tusk.Y);
+
+    // The snowman a tile aimed at is: the one on it, or Tusk when it is a tile of his bulk.
+    private Snowman? SnowmanAt(int x, int y) =>
+        _snowmen.Find(s => (s.X, s.Y) == (x, y))
+        ?? _snowmen.Find(s => s.Kind == SnowmanKind.Tusk && BulkOf(s).Contains((x, y)));
+
     // Against Tusk: the ninjas round the Sensei, on the start tiles shuffled.
     private void PlaceAgainstTusk()
     {
