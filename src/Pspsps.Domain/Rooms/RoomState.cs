@@ -98,7 +98,7 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
 
         var arrival = throughDoor is null ? Room.Spawn : Room.GetDoor(throughDoor).Arrival;
         var cat = new CatInRoom(playerId, displayName, furColor, arrival, Hat: hat, Collar: collar, OutfitVersion: outfitVersion,
-            Feet: clothes?.Feet, Body: clothes?.Body, Face: clothes?.Face, Gems: clothes?.Gems);
+            Feet: clothes?.Feet, Body: clothes?.Body, Face: clothes?.Face, Gems: clothes?.Gems, Hand: clothes?.Hand);
         _cats.Add(playerId, cat);
         _leases[playerId] = SessionLease.Start(session, now);
         return cat;
@@ -231,6 +231,7 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
             FurColor = furColor, Hat = hat, Collar = collar, OutfitVersion = version, Feet = clothes?.Feet, Body = clothes?.Body, Face = clothes?.Face,
             // Gems are only ever won, never lost: none sent (an older pod's outfit) keeps those the cat has.
             Gems = clothes?.Gems ?? cat.Gems,
+            Hand = clothes?.Hand,
         };
         _cats[playerId] = dressed;
         return dressed;

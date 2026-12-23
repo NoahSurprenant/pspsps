@@ -27,7 +27,7 @@ function at<T>(list: readonly T[], index: number): T {
 
 describe("wornNow", () => {
   it("is what the cat has on: the mirror starts from it", () => {
-    expect(worn).toEqual({ fur: "Grey", hat: null, collar: "red-collar", feet: null, body: null, face: null });
+    expect(worn).toEqual({ fur: "Grey", hat: null, collar: "red-collar", feet: null, body: null, face: null, hand: null });
   });
 });
 

@@ -10,6 +10,7 @@ import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreateRibbon } from "@babylonjs/core/Meshes/Builders/ribbonBuilder";
 import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
+import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
@@ -615,6 +616,11 @@ const sleeves: Partial<Record<(typeof bodyIds)[number], Maker>> = {
   "frost-plates": frostPlatesSleeve,
   "blizzard-gi": blizzardSleeve,
 };
+
+/** Whether the thing for the feet <id> encloses the whole paw (a slipper), so the paw itself is hidden in it: not a sandal. */
+export function enclosesPaw(id: string): boolean {
+  return id !== "frostbite-sandals";
+}
 
 /** Whether the thing for the body <id> has sleeves, drawn on the front legs. */
 export function hasSleeves(id: string): boolean {
@@ -1416,7 +1422,7 @@ function squallHair(part: Part, scene: Scene, name: string): void {
   const fringeOut = bodyHalf + browClear + 0.1;
   for (const [k, x, tall, lean] of [[0, -0.36, 0.26, 0.3], [1, -0.13, 0.3, 0.1], [2, 0.1, 0.28, -0.08], [3, 0.33, 0.24, -0.3]] as const) {
     const lock = lockOf(part, scene, `${name}-fringe-${k}`, tall, 0.2, 6 + (k % 2));
-    lock.position.copyFrom(new Vector3(x, 1.17, fringeOut).subtract(hatAt));
+    lock.position.copyFrom(new Vector3(x, 1.2, fringeOut).subtract(hatAt));
     lock.rotation.set(-0.12, 0, Math.PI + lean);
   }
 }
@@ -1561,6 +1567,162 @@ function blizzardSleeve(part: Part, scene: Scene, name: string): void {
   part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.035, depth: 0.47 }, scene), giBlack, 1).position.set(0, -0.12, 0);
 }
 
+/**
+ * What a cat wears on or holds in its front paws (the hand slot): the snow track's cuffs and bracers, worn round both,
+ * and what it holds: shuriken and nunchaku in both, the hammer in one (heldInOnePaw).
+ */
+export const handIds = ["floe-cuffs", "thundercloud-bracers", "ice-shuriken", "flame-nunchaku", "tide-hammer"] as const;
+
+/** The things for the hand held in one front paw, the left: drawn on that paw alone. */
+const heldInOnePaw = new Set<string>(["tide-hammer"]);
+
+/** On how many front paws the thing for the hand <id> is drawn: one (the left) or both. */
+export function handPaws(id: string): 1 | 2 {
+  return heldInOnePaw.has(id) ? 1 : 2;
+}
+
+/** Makes a thing for the hand on a front paw: <side> 1 on the left paw (at +x), -1 on the right; outward is +x times it. */
+type HandMaker = (part: Part, scene: Scene, name: string, side: 1 | -1) => void;
+
+// The hand slot's colours: the cuffs' teals; the bracers' black frames and their grey cloud panels; the shuriken's
+// periwinkle ice; the nunchaku's reds, gold and their yellow cord; the hammer's glass, water, slate frame and wood.
+const cuffTeal = "#3fa6b2";
+const cuffLight = "#93dbe1";
+const cuffDark = "#24646c";
+const studGrey = "#4a4a4e";
+const bracerBlack = "#2c2d31";
+const cloudGrey = "#b9bbc6";
+const cloudLine = "#868899";
+const shurikenBlue = "#8a90f2";
+const shurikenPale = "#c7cbff";
+const shurikenDeep = "#5f69ee";
+const nunchakuRed = "#e3241c";
+const nunchakuDark = "#a3110e";
+const nunchakuGold = "#ffc21a";
+const cordYellow = "#fff27a";
+const glassCyan = "#8ae8f4";
+const waterCyan = "#33c9e2";
+const hammerSlate = "#2c3e4a";
+const poleBrown = "#6b4433";
+const poleGreen = "#5f8f73";
+const fishGreen = "#8fc98a";
+
+// A front paw, in its own space: a block 0.375 across on the floor (y = 0), showing 0.18 high under the body, whose
+// bottom is there; the body's middle is 0.25 in from the paw (towards -x on the left paw), its front 0.375 ahead of it.
+const pawHalf = 0.1875;
+const pawShows = 0.18;
+const pawToMiddle = 0.25;
+const bodyFrontFromPaw = 0.375;
+// Out past the side of the body (0.625 from its middle): where what a paw holds stands, clear of it.
+const besideBody = bodyHalf - pawToMiddle + 0.12;
+
+/** A band round the paw from <low> to <high>, <out> off it all round: a cuff. */
+function pawBand(scene: Scene, name: string, low: number, high: number, out: number): Mesh {
+  return softBlock(scene, name, new Vector3(pawHalf + out, (high - low) / 2, pawHalf + out), new Vector3(0, (low + high) / 2, 0), 6);
+}
+
+const hands: Record<(typeof handIds)[number], HandMaker> = {
+  // The cuffs: teal bands round the paws under the body, a pale shine across the front; on the left a round dark stud,
+  // on the right a strap wound across it.
+  "floe-cuffs": (part, scene, name, side) => {
+    part(pawBand(scene, `${name}-cuff`, 0.05, 0.17, 0.03), cuffTeal, 0);
+    part(pawBand(scene, `${name}-cuff-edge`, 0.035, 0.06, 0.04), cuffDark, 1);
+    const front = pawHalf + 0.03;
+    part(CreateBox(`${name}-cuff-shine`, { width: 0.26, height: 0.03, depth: 0.01 }, scene), cuffLight, 2).position.set(0, 0.135, front + 0.045);
+    if (side > 0) {
+      const stud = part(CreateCylinder(`${name}-cuff-stud`, { height: 0.02, diameter: 0.07, tessellation: 12 }, scene), studGrey, 3);
+      stud.rotation.x = Math.PI / 2;
+      stud.position.set(-0.08, 0.105, front + 0.05);
+    } else {
+      for (const [k, lean] of [[0, 0.7], [1, -0.5]] as const) {
+        const strap = part(CreateBox(`${name}-cuff-strap-${k}`, { width: 0.05, height: 0.2, depth: 0.012 }, scene), cuffDark, 3);
+        strap.rotation.z = lean;
+        strap.position.set(0.03 - k * 0.07, 0.11, front + 0.05);
+      }
+    }
+  },
+  // The bracers: black frames round the paws, a long grey panel of curling clouds on the front and a smaller one on the
+  // outer side, strapped on.
+  "thundercloud-bracers": (part, scene, name, side) => {
+    part(pawBand(scene, `${name}-bracer`, 0.02, 0.18, 0.035), bracerBlack, 0);
+    const front = pawHalf + 0.035;
+    part(CreateBox(`${name}-bracer-panel`, { width: 0.3, height: 0.1, depth: 0.02 }, scene), cloudGrey, 1).position.set(0, 0.1, front + 0.045);
+    const outer = part(CreateBox(`${name}-bracer-panel-side`, { width: 0.02, height: 0.09, depth: 0.16 }, scene), cloudGrey, 1);
+    outer.position.set(side * (front + 0.045), 0.1, 0.03);
+    // Curls of cloud on the front panel.
+    for (const [k, x, y] of [[0, -0.08, 0.11], [1, 0.03, 0.09], [2, 0.1, 0.115]] as const) {
+      // Fine lines, unoutlined (an outline would make them black rings), out past the panel's outline.
+      const curl = part(CreateTorus(`${name}-bracer-curl-${k}`, { diameter: 0.05, thickness: 0.009, tessellation: 14 }, scene), cloudLine);
+      curl.renderOutline = false;
+      curl.rotation.x = Math.PI / 2;
+      curl.position.set(x, y, front + 0.1);
+    }
+  },
+  // The shuriken: a spinning ring of pale periwinkle ice beside each paw, out past the body, with small discs flying
+  // round it.
+  "ice-shuriken": (part, scene, name, side) => {
+    const at = new Vector3(side * besideBody, 0.3, 0.12);
+    const ring = part(CreateTorus(`${name}-ring`, { diameter: 0.34, thickness: 0.09, tessellation: 24 }, scene), shurikenBlue, 0);
+    ring.rotation.set(0, 0.5 * side, Math.PI / 2);
+    ring.position.copyFrom(at);
+    const hub = part(CreateCylinder(`${name}-hub`, { height: 0.05, diameter: 0.12, tessellation: 16 }, scene), shurikenPale, 1);
+    hub.rotation.set(0, 0.5 * side, Math.PI / 2);
+    hub.position.copyFrom(at);
+    for (let k = 0; k < 5; k++) {
+      const turn = (k / 5) * Math.PI * 2 + 0.4;
+      const disc = part(CreateCylinder(`${name}-disc-${k}`, { height: 0.025, diameter: 0.09, tessellation: 12 }, scene), k % 2 === 0 ? shurikenPale : shurikenDeep, 2);
+      disc.rotation.set(0, 0.5 * side, Math.PI / 2);
+      disc.position.copyFrom(at.add(new Vector3(0, Math.sin(turn) * 0.28, Math.cos(turn) * 0.28)));
+    }
+  },
+  // The nunchaku: a red stick held upright beside each paw, out past the body, a gold cap and red tip on top and a
+  // flame on its front; a yellow cord from each top sags across the front of the body to the other.
+  "flame-nunchaku": (part, scene, name, side) => {
+    const x = side * besideBody;
+    part(CreateCylinder(`${name}-stick`, { height: 0.34, diameter: 0.15, tessellation: 16 }, scene), nunchakuRed, 0).position.set(x, 0.2, 0.12);
+    part(CreateCylinder(`${name}-cap`, { height: 0.04, diameter: 0.155, tessellation: 16 }, scene), nunchakuGold, 1).position.set(x, 0.39, 0.12);
+    part(CreateCylinder(`${name}-tip`, { height: 0.07, diameterTop: 0.04, diameterBottom: 0.06, tessellation: 10 }, scene), nunchakuRed, 2).position.set(x, 0.44, 0.12);
+    part(CreateCylinder(`${name}-foot`, { height: 0.03, diameter: 0.15, tessellation: 16 }, scene), nunchakuDark, 1).position.set(x, 0.045, 0.12);
+    const fire = flameOf(part, scene, `${name}-flame`, 0.13, 0.1, 0.01, [nunchakuGold, flameYellow, flameLight], 3);
+    fire.position.set(x, 0.12, 0.12 + 0.075 + 0.04);
+    // Half the cord, from the top of the stick in, over the front of the body, to its middle, where the other half meets it.
+    const middleX = -side * pawToMiddle;
+    const front = bodyFrontFromPaw + 0.06;
+    const path = Array.from({ length: 16 }, (_, i) => {
+      const t = i / 15;
+      return new Vector3(x + (middleX - x) * t, 0.47 - 0.17 * Math.sin(t * Math.PI * 0.5) + 0.025 * Math.sin(t * Math.PI * 4), 0.12 + (front - 0.12) * Math.min(1, t * 2.5));
+    });
+    part(stripAlong(scene, `${name}-cord`, path, new Vector3(0, 1, 0), 0.03, new Vector3(0, 0, 1), 0.015), cordYellow, 4);
+  },
+  // The hammer: a long wooden pole held upright in the left paw, beside the body, a green line along it; on top, high
+  // beside the head, a glass box of water with a slate frame, a little green fish swimming in it.
+  "tide-hammer": (part, scene, name) => {
+    const foot = new Vector3(besideBody, 0, 0.1);
+    const top = new Vector3(besideBody + 0.12, 1.5, 0.05);
+    const pole = part(CreateCylinder(`${name}-pole`, { height: Vector3.Distance(foot, top), diameter: 0.06, tessellation: 10 }, scene), poleBrown, 0);
+    pole.position.copyFrom(Vector3.Center(foot, top));
+    pole.rotation.z = -Math.atan2(top.x - foot.x, top.y - foot.y);
+    const line = part(CreateBox(`${name}-pole-line`, { width: 0.012, height: Vector3.Distance(foot, top) * 0.9, depth: 0.01 }, scene), poleGreen);
+    line.renderOutline = false;
+    line.position.copyFrom(Vector3.Center(foot, top).add(new Vector3(0, 0, 0.036)));
+    line.rotation.z = pole.rotation.z;
+    // The head: a frame round a glass box, water in its lower part, a fish in the water.
+    const head = top.add(new Vector3(0.04, 0.24, 0));
+    part(CreateBox(`${name}-frame`, { width: 0.6, height: 0.06, depth: 0.44 }, scene), hammerSlate, 1).position.copyFrom(head.add(new Vector3(0, 0.25, 0)));
+    // The glass above the water, the water below it: one box in two, the ink line between them the water's surface.
+    part(CreateBox(`${name}-glass`, { width: 0.5, height: 0.2, depth: 0.38 }, scene), glassCyan, 2).position.copyFrom(head.add(new Vector3(0, 0.12, 0)));
+    part(CreateBox(`${name}-water`, { width: 0.5, height: 0.26, depth: 0.38 }, scene), waterCyan, 2).position.copyFrom(head.add(new Vector3(0, -0.11, 0)));
+    const fishShape = [[0.07, 0], [0.02, 0.03], [-0.04, 0.02], [-0.07, 0.04], [-0.06, 0], [-0.07, -0.04], [-0.04, -0.02], [0.02, -0.03]] as const;
+    part(slabOf(scene, `${name}-fish`, fishShape, [0, 0], 0.01), fishGreen, 4).position.copyFrom(head.add(new Vector3(-0.08, -0.12, 0.19 + 0.04)));
+  },
+};
+
+/** The maker of the thing for the hand <id>, on the paw at <side>, if it is one. */
+function handOf(id: string, side: 1 | -1): Maker | undefined {
+  const maker = Object.hasOwn(hands, id) ? hands[id as keyof typeof hands] : undefined;
+  return maker ? (part, scene, name) => maker(part, scene, name, side) : undefined;
+}
+
 /** What the game's own cats wear on their heads (the Dojo's, the game tables'): not sold, so no player's cat looks like them. */
 export const costumeIds = ["dojo-headband", "dojo-straw-hat", "table-visor"] as const;
 
@@ -1594,16 +1756,17 @@ const costumes: Record<(typeof costumeIds)[number], Maker> = {
 };
 
 /**
- * Makes the hat, collar or thing for the paws, body or face <id> under <parent> (a cat's anchor), outlined like the cat
- * (<outline>, in the anchor's units); with <piece> "sleeve", the sleeve the robe <id> has on a front leg. Undefined for
+ * Makes the hat, collar or thing for the paws, body, face or hand <id> under <parent> (a cat's anchor), outlined like the
+ * cat (<outline>, in the anchor's units); with <piece> "sleeve", the sleeve the robe <id> has on a front leg. A thing for
+ * the hand is made for the front paw at <side> (1 the left, -1 the right). Undefined for
  * an ID the client doesn't know. Disposing the node (or the cat) disposes its meshes and materials.
  */
 export function makeWearable(
-  scene: Scene, id: string, name: string, parent: TransformNode, outline: number, piece: "whole" | "sleeve" = "whole",
+  scene: Scene, id: string, name: string, parent: TransformNode, outline: number, piece: "whole" | "sleeve" = "whole", side: 1 | -1 = 1,
 ): TransformNode | undefined {
   const maker = piece === "sleeve"
     ? sleeveOf(id)
-    : collarOf(id) ?? [hats, feet, bodies, faces, costumes].map((makers) => (makers as Record<string, Maker>)[id]).find((made) => made !== undefined);
+    : collarOf(id) ?? handOf(id, side) ?? [hats, feet, bodies, faces, costumes].map((makers) => (makers as Record<string, Maker>)[id]).find((made) => made !== undefined);
   if (!maker) {
     return undefined;
   }

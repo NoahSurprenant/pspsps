@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   catalogueSort, catalogueSortKey, catalogueSorts, keepCatalogueSort, sorted,
   catalogueBlurb, catalogueRow, catalogueSections, describeCat, fursToChoose, hasBoughtToWear, isWorn, shopMessage, showsOutfit, tryOn, wardrobeRow, wornNames, wardrobeSections,
-  wearingLine,
+  wearingLine, wornOutfit,
 } from "./shop";
 import type { Shop, ShopItem } from "./types";
 
@@ -228,7 +228,7 @@ describe("furniture in the shop", () => {
 describe("tryOn", () => {
   const dressed: Shop = { ...shop, hat: "party-hat", collar: "red-collar" };
 
-  const bare = { feet: null, body: null, face: null };
+  const bare = { feet: null, body: null, face: null, hand: null };
 
   it("puts a hat or a collar on the player's cat, over what it wears of the other kind", () => {
     expect(tryOn(dressed, item("crown"))).toEqual({ fur: "Grey", hat: "crown", collar: "red-collar", ...bare });
@@ -243,9 +243,19 @@ describe("tryOn", () => {
     const robed: Shop = { ...dressed, body: "fire-robe" };
     const piece = (id: string, kind: ShopItem["kind"]): ShopItem => ({ id, name: id, kind, price: 0, furColor: null, earned: true });
 
-    expect(tryOn(robed, piece("fire-sandals", "Feet"))).toEqual({ fur: "Grey", hat: "party-hat", collar: "red-collar", feet: "fire-sandals", body: "fire-robe", face: null });
+    expect(tryOn(robed, piece("fire-sandals", "Feet"))).toEqual({ fur: "Grey", hat: "party-hat", collar: "red-collar", feet: "fire-sandals", body: "fire-robe", face: null, hand: null });
     expect(tryOn(robed, piece("fire-mask", "Face"))?.face).toBe("fire-mask");
     expect(tryOn(shop, piece("fire-robe", "Body"))?.body).toBe("fire-robe");
+  });
+
+  it("puts a thing for the front paws on the player's cat, in its own slot, worn and named like the rest", () => {
+    const cuffs: ShopItem = { id: "floe-cuffs", name: "Floe cuffs", kind: "Hand", price: 0, furColor: null, earned: true };
+    const holding: Shop = { ...dressed, items: [...items, cuffs], owned: [...dressed.owned, "floe-cuffs"], hand: "floe-cuffs" };
+
+    expect(tryOn(dressed, cuffs)).toEqual({ fur: "Grey", hat: "party-hat", collar: "red-collar", ...bare, hand: "floe-cuffs" });
+    expect(isWorn(holding, cuffs)).toBe(true);
+    expect(wornNames(holding, wornOutfit(holding)).clothes).toEqual(["Floe cuffs"]);
+    expect(wardrobeSections(holding).map((s) => s.title)).toContain("For the paws");
   });
 
   it("has no picture of a cat for furniture", () => {

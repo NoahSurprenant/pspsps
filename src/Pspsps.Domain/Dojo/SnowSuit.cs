@@ -48,10 +48,15 @@ public static class SnowSuit
         new(GemLevel, Gem),
         new(14, "snowflake-headband"),
         new(15, "glacier-guard"),
+        new(16, "floe-cuffs"),
         new(17, "frost-plates"),
         new(18, "squall-hair"),
         new(19, "frostbite-sandals"),
         new(20, "blizzard-gi"),
+        new(21, "thundercloud-bracers"),
+        new(22, "ice-shuriken"),
+        new(23, "flame-nunchaku"),
+        new(24, "tide-hammer"),
     ];
 
     /// <summary>The snow suit: the first four things to wear, in the order they are earned: feet, body, face, head.</summary>

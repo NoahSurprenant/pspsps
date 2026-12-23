@@ -14,12 +14,13 @@ test("every hat, collar and piece of the fire, water and snow suits shows on eve
   // From the shop catalogue (wearables.ts), not copied here: a hat added there always shows up on this sheet too.
   const wardrobe = await page.evaluate(() => window.pspsps?.wardrobe());
   expect(wardrobe, "window.pspsps.wardrobe()").toBeDefined();
-  const { hats, collars, feet, bodies, faces } = wardrobe!;
+  const { hats, collars, feet, bodies, faces, hands } = wardrobe!;
   // Each thing for the feet, body or face, alone; then each whole suit.
   const clothes = [
     ...feet.map((id) => ({ label: id, worn: { feet: id } })),
     ...bodies.map((id) => ({ label: id, worn: { body: id } })),
     ...faces.map((id) => ({ label: id, worn: { face: id } })),
+    ...hands.map((id) => ({ label: id, worn: { hand: id } })),
     { label: "fire suit", worn: { hat: "fire-helmet", feet: "fire-sandals", body: "fire-robe", face: "fire-mask" } },
     { label: "water suit", worn: { hat: "water-helmet", feet: "water-sandals", body: "water-coat", face: "water-mask" } },
     { label: "snow suit", worn: { hat: "snow-helmet", feet: "snow-sandals", body: "snow-coat", face: "snow-mask" } },

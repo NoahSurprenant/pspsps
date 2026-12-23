@@ -28,7 +28,7 @@ export type Snap = (scene: Scene, camera: ArcRotateCamera, size: number, sitter?
 /** An outfit as a key: the same outfit, the same picture. */
 export function outfitKey(outfit: Outfit): string {
   const key = `${outfit.fur}/${outfit.hat ?? ""}/${outfit.collar ?? ""}`;
-  const clothes = [outfit.feet, outfit.body, outfit.face];
+  const clothes = [outfit.feet, outfit.body, outfit.face, outfit.hand];
   return clothes.some((id) => id) ? `${key}/${clothes.map((id) => id ?? "").join("/")}` : key;
 }
 

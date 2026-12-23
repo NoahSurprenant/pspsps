@@ -584,6 +584,29 @@ public sealed class PlayerServiceTests
     }
 
     [Test]
+    public async Task AThingForTheFrontPaws_IsKeptOnTheCat_AndPutDown()
+    {
+        var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
+        var full = SnowSuit.Full;
+        await using (var db = RacingContext(_ => Task.CompletedTask))
+        {
+            await db.Players.Where(p => p.Id == guest.Id).ExecuteUpdateAsync(s => s.SetProperty(p => p.SnowXp, full).SetProperty(p => p.SnowRank, SnowSuit.TopLevel));
+        }
+
+        var shop = Game.Get<IShopService>();
+        await shop.WearAsync(guest.Id, "tide-hammer", CancellationToken.None);
+        var held = await shop.GetAsync(guest.Id, CancellationToken.None);
+        await shop.TakeOffAsync(guest.Id, "tide-hammer", CancellationToken.None);
+        var down = await shop.GetAsync(guest.Id, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held.Hand, Is.EqualTo("tide-hammer"));
+            Assert.That(down.Hand, Is.Null);
+        });
+    }
+
+    [Test]
     public async Task ACatPastLevel20_BeforeItBroughtAnything_HasTheLaterThingsOnItsNextLoad_OnceEach_AndWearsThem()
     {
         // Saved at level 20 by a server whose levels past the gem brought nothing: no game more is needed.

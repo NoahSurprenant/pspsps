@@ -9,4 +9,4 @@ namespace Pspsps.Application.Friends;
 /// </summary>
 public sealed record PlayerRelation(
     Guid PlayerId, string DisplayName, FurColor FurColor, FriendState State, string? Hat = null, string? Collar = null,
-    string? Feet = null, string? Body = null, string? Face = null, string? Gems = null);
+    string? Feet = null, string? Body = null, string? Face = null, string? Gems = null, string? Hand = null);

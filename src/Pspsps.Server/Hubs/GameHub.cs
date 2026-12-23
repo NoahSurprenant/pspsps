@@ -2097,7 +2097,7 @@ public sealed partial class GameHub(
     // Who the player is, as a room needs to know them: their name and what their cat wears.
     private static PlayerCard CardOf(PlayerProfile profile) => new(
         profile.Id, profile.DisplayName, profile.FurColor.ToString(), profile.Hat, profile.Collar, profile.OutfitVersion,
-        profile.Feet, profile.Body, profile.Face, profile.Gems);
+        profile.Feet, profile.Body, profile.Face, profile.Gems, profile.Hand);
 
     // The cat goes beside the cat of friendId in the open world it is in; null when it is beside it already.
     private async Task<RoomSnapshot?> GoToCatInWorld(string key, Guid friendId)
@@ -2258,13 +2258,13 @@ public sealed partial class GameHub(
                 moderation.IsAdmin(relation.PlayerId), SanctionView.From(now.Ban), SanctionView.From(now.Mute), seenOn);
         }
 
-        // The names of what it wears on its feet, body and face, in that order: none sent when it wears none.
-        List<string> clothes = [.. new[] { relation.Feet, relation.Body, relation.Face }
+        // The names of what it wears on its feet, body, face and front paws, in that order: none sent when it wears none.
+        List<string> clothes = [.. new[] { relation.Feet, relation.Body, relation.Face, relation.Hand }
             .Select(id => ShopCatalog.Find(id)?.Name).OfType<string>()];
         return new(relation.PlayerId, relation.DisplayName, relation.FurColor.ToString(), relation.State.ToString(),
             ShopCatalog.Find(relation.Hat)?.Name, ShopCatalog.Find(relation.Collar)?.Name, open.Contains(relation.PlayerId),
             relation.Hat, relation.Collar, standing, relation.Feet, relation.Body, relation.Face, clothes.Count > 0 ? clothes : null,
-            relation.Gems);
+            relation.Gems, relation.Hand);
     }
 
     // Network bans are off without the server's key: nothing to ban networks with.

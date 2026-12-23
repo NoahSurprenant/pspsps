@@ -19,6 +19,8 @@ export interface Player {
   face?: string | null;
   /** The gems in its amulet ("fire", "water" or "fire,water": the Senseis it beat), drawn on it when worn; none from an older server. */
   gems?: string | null;
+  /** What it wears on or holds in its front paws (an item ID), if anything (missing from an older server: nothing). */
+  hand?: string | null;
   /** Whether the player is an admin (listed by player ID in the server's settings; missing from an older server). */
   isAdmin?: boolean;
   /** Whether the player is a ninja (they beat the Sensei): the doors only ninjas pass are open to them (missing from an older server). */
@@ -46,6 +48,8 @@ export interface CatView {
   face?: string | null;
   /** The gems in its amulet ("fire", "water" or "fire,water": the Senseis it beat), drawn on it when worn; none from an older server. */
   gems?: string | null;
+  /** What it wears on or holds in its front paws (an item ID), if anything (missing from an older server: nothing). */
+  hand?: string | null;
 }
 
 /** What a cat wears, sent when it changes (Contracts.cs, OutfitView). */
@@ -60,6 +64,8 @@ export interface OutfitView {
   face?: string | null;
   /** The gems in its amulet ("fire", "water" or "fire,water": the Senseis it beat), drawn on it when worn; none from an older server. */
   gems?: string | null;
+  /** What it wears on or holds in its front paws (an item ID), if anything (missing from an older server: nothing). */
+  hand?: string | null;
 }
 
 /** A cat's new name, sent when it's renamed (Contracts.cs, RenameView). */
@@ -68,8 +74,8 @@ export interface RenameView {
   displayName: string;
 }
 
-/** Where a shop item goes: on the head, round the neck, on the paws, the body or the face, or the coat itself; or in a home. */
-export type ItemKind = "Hat" | "Collar" | "Feet" | "Body" | "Face" | "Fur" | "Furniture";
+/** Where a shop item goes: on the head, round the neck, on the paws, the body, the face or the front paws, or the coat itself; or in a home. */
+export type ItemKind = "Hat" | "Collar" | "Feet" | "Body" | "Face" | "Hand" | "Fur" | "Furniture";
 
 /** Something in the shop (Contracts.cs, ShopItemView); a fur item has its colour. */
 export interface ShopItem {
@@ -102,6 +108,8 @@ export interface Shop {
   face?: string | null;
   /** The gems in its amulet ("fire", "water" or "fire,water": the Senseis it beat), drawn on it when worn; none from an older server. */
   gems?: string | null;
+  /** What it wears on or holds in its front paws (an item ID), if anything (missing from an older server: nothing). */
+  hand?: string | null;
   /** How many of each item the player has (furniture can be had more than once). */
   counts: Record<string, number>;
   /** How many of one piece of furniture a player can have. */
@@ -387,10 +395,12 @@ export interface PlayerCard {
   feet?: string | null;
   body?: string | null;
   face?: string | null;
-  /** The names of what it wears on its feet, body and face, in that order (none sent when it wears none). */
+  /** The names of what it wears on its feet, body, face and front paws, in that order (none sent when it wears none). */
   clothesNames?: string[] | null;
   /** The gems in its amulet ("fire", "water" or "fire,water": the Senseis it beat), drawn on it when worn; none from an older server. */
   gems?: string | null;
+  /** What it wears on or holds in its front paws (an item ID), if anything (missing from an older server: nothing). */
+  hand?: string | null;
   /** For an admin only: the cat's ban and mute, and whether it is an admin too. */
   moderation?: CardModeration | null;
 }

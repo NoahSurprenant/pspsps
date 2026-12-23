@@ -16,7 +16,7 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220100206_SuitExperience";
+    public override string LastMigrationId => "20261223190544_HandSlot";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -393,6 +393,11 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(16)
                     .HasColumnType("character varying(16)")
                     .HasColumnName("fur_color");
+
+                b.Property<string>("Hand")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("hand");
 
                 b.Property<bool>("HasFireGem")
                     .HasColumnType("boolean")

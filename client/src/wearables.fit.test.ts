@@ -8,7 +8,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Cat, loadCatModel, outlineWidth as outline } from "./cat";
 import { modelBytes } from "./testCatModel";
-import { bodyIds, collarIds, faceIds, feetIds, hatIds, bodyOutAt } from "./wearables";
+import { bodyIds, collarIds, faceIds, feetIds, handIds, hatIds, bodyOutAt } from "./wearables";
 
 // How what a cat wears sits on the model, measured against the model itself (in the body's units: +y up, +z forward),
 // so a hat rests on the head instead of sinking into it or floating, keeps out of the ears, and a collar hugs the body.
@@ -102,7 +102,7 @@ describe("what a cat wears, on the model", () => {
 
   // Everything a cat wears, in the body's units: every slot's nodes, the paws' and a robe's sleeves included.
   function everythingWorn(): Vector3[] {
-    const nodes = scene.transformNodes.filter((node) => /^fit-(hat|collar|garment|face|feet)/.test(node.name));
+    const nodes = scene.transformNodes.filter((node) => /^fit-(hat|collar|garment|face|feet|hand)/.test(node.name));
     return vertices(nodes.flatMap((node) => node.getChildMeshes(true)));
   }
 
@@ -333,7 +333,7 @@ describe("what a cat wears, on the model", () => {
   });
 
   // What closes each thing for the body over its front, out over it: a sash and its clasp (a gi's belt and knot), or plates.
-  const closedWith = (body: string) => (["glacier-guard", "frost-plates"].includes(body) ? ["plate"] : ["sash", "clasp"]);
+  const closedWith = (body: string) => ({ "glacier-guard": ["plate"], "frost-plates": ["plate-0"] } as Record<string, string[]>)[body] ?? ["sash", "clasp"];
 
   it.each(bodyIds)("covers the body with the %s all the way round, from the floor up to well under the mouth in front", (body) => {
     cat.dress({ fur: "Grey", hat: null, collar: null, body });
@@ -543,6 +543,51 @@ describe("what a cat wears, on the model", () => {
     expect(fringe.length).toBeGreaterThan(0);
     expect(lowest(fringe)).toBeGreaterThan(highest(eyes));
     expect(Math.max(...fringe.map((v) => v.z))).toBeGreaterThan(0.625);
+  });
+
+  it.each(["floe-cuffs", "thundercloud-bracers"])("wears the %s round each front paw, under the body", (hand) => {
+    cat.dress({ fur: "Grey", hat: null, collar: null, hand });
+
+    for (const [i, leg] of ["front-left", "front-right"].entries()) {
+      const toLeg = legSpace(leg);
+      const paw = vertices(scene.meshes.filter((mesh) => mesh.name === `fit-leg-${leg}.accent`), toLeg);
+      const node = scene.getTransformNodeByName(`fit-hand-${i}`);
+      const band = partsOf(node, undefined, toLeg);
+      expect(node?.parent, leg).toBe(cat.anchors.paws[i]);
+      for (const axis of ["x", "z"] as const) {
+        expect(Math.min(...band.map((v) => v[axis])), `${leg} ${axis}`).toBeLessThan(Math.min(...paw.map((v) => v[axis])));
+        expect(Math.max(...band.map((v) => v[axis])), `${leg} ${axis}`).toBeGreaterThan(Math.max(...paw.map((v) => v[axis])));
+      }
+      expect(lowest(band), leg).toBeGreaterThan(lowest(paw));
+      expect(highest(band), leg).toBeLessThan(lowest(paw) + 0.2);
+    }
+  });
+
+  it.each(handIds.flatMap((hand) => (["idle", "walk", "sit"] as const).map((clip) => [hand, clip] as const)))(
+    "keeps the %s off the face and out of the body (%s)", (hand, clip) => {
+    cat.dress({ fur: "Grey", hat: null, collar: null, hand });
+    cat.play(clip, true);
+    const group = scene.animationGroups.find((playing) => playing.name === `fit-${clip}`);
+    if (!group) throw new Error(`no ${clip}`);
+
+    for (const at of [0, 0.25, 0.5, 0.75]) {
+      group.pause();
+      group.goToFrame(group.from + (group.to - group.from) * at);
+      refresh();
+      const space = scene.getTransformNodeByName("fit-body")?.computeWorldMatrix(true).clone().invert() ?? Matrix.Identity();
+      const frame = `${clip} at ${at}`;
+      const held = scene.transformNodes.filter((node) => node.name.startsWith("fit-hand")).flatMap((node) => partsOf(node, undefined, space));
+      const face = [...vertices(scene.meshes.filter((mesh) => mesh.name === "fit-mouth.dark"), space),
+        ...vertices(scene.meshes.filter((mesh) => mesh.name === "fit-body.eyes"), space)];
+      expect(held.length, frame).toBeGreaterThan(0);
+      expect(inFrontOf(held, face, 0.03), frame).toEqual([]);
+      // Nothing held goes into the body (but for the cuffs round the legs under it).
+      const inside = held.filter((v) => v.y > 0.03 && v.y < 1.2)
+        .map((v) => bodyOutAt(v.y, Math.atan2(v.z, v.x)) - Math.hypot(v.x, v.z));
+      expect(Math.max(-1, ...inside), frame).toBeLessThan(0.02);
+    }
+    group.stop();
+    cat.play("idle", true);
   });
 
   // Every node's world matrix again, parents first (a clip moved them).

@@ -93,10 +93,15 @@ public static class ShopCatalog
         new("snow-helmet", "Snow helmet", ItemKind.Hat, 0, Earned: true),
         new("snowflake-headband", "Snowflake headband", ItemKind.Hat, 0, Earned: true),
         new("glacier-guard", "Glacier guard", ItemKind.Body, 0, Earned: true),
+        new("floe-cuffs", "Floe cuffs", ItemKind.Hand, 0, Earned: true),
         new("frost-plates", "Frost training plates", ItemKind.Body, 0, Earned: true),
         new("squall-hair", "Squall hair", ItemKind.Hat, 0, Earned: true),
         new("frostbite-sandals", "Frostbite sandals", ItemKind.Feet, 0, Earned: true),
         new("blizzard-gi", "Blizzard gi", ItemKind.Body, 0, Earned: true),
+        new("thundercloud-bracers", "Thundercloud bracers", ItemKind.Hand, 0, Earned: true),
+        new("ice-shuriken", "Ice shuriken", ItemKind.Hand, 0, Earned: true),
+        new("flame-nunchaku", "Flame nunchaku", ItemKind.Hand, 0, Earned: true),
+        new("tide-hammer", "Tide hammer", ItemKind.Hand, 0, Earned: true),
         new(TuskCloakId, "Tusk's Cloak", ItemKind.Collar, 0, Earned: true),
     ];
 
