@@ -355,7 +355,7 @@ public sealed class Player
             return ("Cascade Run", "water dojo");
         }
 
-        return SnowSuit.Pieces.Contains(item.Id) ? ("Summit Siege", "snow dojo") : ("Fire Stones", "fire dojo");
+        return SnowSuit.Items.Contains(item.Id) ? ("Summit Siege", "snow dojo") : ("Fire Stones", "fire dojo");
     }
 
     /// <summary>

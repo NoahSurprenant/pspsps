@@ -860,8 +860,8 @@ public sealed record SnowScreen(
 
 /// <summary>
 /// A player's way along the snow track (Domain.Dojo.SnowSuit): the level reached of the top level, how far toward the next in
-/// percent (with the experience into it and what it needs), the suit's pieces earned (item IDs, in order), every piece with
-/// its name and level (Pieces, Names, PieceLevels, in the same order), the next reward on the way (a piece's item ID, or
+/// percent (with the experience into it and what it needs), the things to wear earned (item IDs, in order), every thing to wear
+/// the track brings, the suit first, with its name and level (Pieces, Names, PieceLevels, in the same order: SnowSuit.Items), the next reward on the way (a piece's item ID, or
 /// "snow-gem"), its name and level (none, and 0, when nothing is left to earn yet), the gem's level, and whether the top is reached.
 /// </summary>
 public sealed record SnowTrackView(
@@ -873,10 +873,10 @@ public sealed record SnowTrackView(
     public static SnowTrackView Of(int xp)
     {
         var progress = Domain.Dojo.SnowSuit.Of(xp);
-        var pieces = Domain.Dojo.SnowSuit.Pieces;
+        var pieces = Domain.Dojo.SnowSuit.Items;
         return new(
             progress.Level, Domain.Dojo.SnowSuit.TopLevel, progress.Percent, progress.Into, progress.Needed, [.. progress.Earned], [.. pieces],
-            [.. pieces.Select(id => ShopCatalog.Find(id)?.Name ?? id)], [.. Domain.Dojo.SnowSuit.PieceLevels], progress.NextReward,
+            [.. pieces.Select(id => ShopCatalog.Find(id)?.Name ?? id)], [.. Domain.Dojo.SnowSuit.ItemLevels], progress.NextReward,
             NameOf(progress.NextReward), progress.NextRewardLevel, Domain.Dojo.SnowSuit.GemLevel, progress.Top);
     }
 

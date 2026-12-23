@@ -22,7 +22,7 @@ public sealed record Wardrobe(
         return new Wardrobe(
             player.Id,
             player.Coins,
-            // What the cat has of its own, the plain coats every cat has, and the suits' pieces it earned.
+            // What the cat has of its own, the plain coats every cat has, and the suits' pieces (and the snow track's other things) it earned.
             player.Items.Select(owned => owned.ItemId)
                 .Union(ShopCatalog.All.Where(item => ShopCatalog.IsPlainFur(item.Id)).Select(item => item.Id))
                 .Union(FireSuit.Of(player.FireSuitXp).Earned)

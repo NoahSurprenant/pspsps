@@ -2,15 +2,16 @@ import { describe, expect, it } from "vitest";
 import { ReachedLevels, trackLine } from "./snowTrack";
 import type { SnowTrackView } from "./types";
 
-const pieces = ["snow-sandals", "snow-coat", "snow-mask", "snow-helmet"];
-const names = ["Snow sandals", "Snow coat", "Snow mask", "Snow helmet"];
-const pieceLevels = [2, 5, 8, 11];
+// Every thing to wear the track brings, the suit first (SnowSuit.Items), with its name and level.
+const pieces = ["snow-sandals", "snow-coat", "snow-mask", "snow-helmet", "snowflake-headband", "glacier-guard", "frost-plates", "squall-hair", "frostbite-sandals", "blizzard-gi"];
+const names = ["Snow sandals", "Snow coat", "Snow mask", "Snow helmet", "Snowflake headband", "Glacier guard", "Frost training plates", "Squall hair", "Frostbite sandals", "Blizzard gi"];
+const pieceLevels = [2, 5, 8, 11, 14, 15, 17, 18, 19, 20];
 
 /** The snow track at <level>, <percent> of the way to the next, as the server says it (SnowSuit.Of). */
 function track(level: number, percent = 0): SnowTrackView {
   const earned = pieces.filter((_, i) => level >= (pieceLevels[i] ?? 99));
   const rewards = [...pieceLevels.map((at, i) => ({ at, id: pieces[i] ?? "", name: names[i] ?? "" })), { at: 13, id: "snow-gem", name: "Snow gem" }];
-  const next = rewards.find((reward) => reward.at > level);
+  const next = rewards.sort((a, b) => a.at - b.at).find((reward) => reward.at > level);
   return {
     level, topLevel: 24, percent: level >= 24 ? 100 : percent, into: 0, needed: 600, earned, pieces, names, pieceLevels,
     nextReward: next?.id ?? null, nextRewardName: next?.name ?? null, nextRewardLevel: next?.at ?? 0, gemLevel: 13, top: level >= 24,
@@ -23,8 +24,10 @@ describe("trackLine", () => {
     expect(trackLine(track(12, 40))?.line).toBe("Snow track: level 12 of 24 · Snow gem at level 13 · 40%");
   });
 
-  it("names no reward past the gem, where nothing is left to earn yet, and says the top", () => {
-    expect(trackLine(track(14, 5))?.line).toBe("Snow track: level 14 of 24 · 5%");
+  it("names the things to wear past the gem, then no reward past level 20, where nothing is left to earn yet, and says the top", () => {
+    expect(trackLine(track(13, 30))?.line).toBe("Snow track: level 13 of 24 · Snowflake headband at level 14 · 30%");
+    expect(trackLine(track(15, 5))?.line).toBe("Snow track: level 15 of 24 · Frost training plates at level 17 · 5%");
+    expect(trackLine(track(20, 5))?.line).toBe("Snow track: level 20 of 24 · 5%");
     expect(trackLine(track(24))).toEqual({ line: "Snow track complete: level 24 of 24", percent: 100, label: "The snow track is complete" });
     expect(trackLine(undefined)).toBeUndefined();
   });
@@ -57,5 +60,12 @@ describe("ReachedLevels", () => {
 
     expect(gem.moment(1)).toBe("Level 13! You earned the snow gem: it's set in your amulet.");
     expect(top.moment(1)).toBe("Level 24 of 24 reached! The snow track is complete.");
+  });
+
+  it("says a thing to wear past the gem with its level, as a piece of the suit is said", () => {
+    const reached = new ReachedLevels();
+    reached.see(track(19, 90), track(20, 4), 0);
+
+    expect(reached.moment(1)).toBe("Level 20! You earned the Blizzard gi! Put it on from your cat's card.");
   });
 });

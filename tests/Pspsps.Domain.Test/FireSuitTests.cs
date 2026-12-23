@@ -18,7 +18,7 @@ public sealed class FireSuitTests
         {
             Assert.That(pieces.Select(p => p.Kind), Is.EqualTo(new[] { ItemKind.Feet, ItemKind.Body, ItemKind.Face, ItemKind.Hat }));
             Assert.That(pieces, Has.All.Property(nameof(ShopItem.Earned)).True);
-            Assert.That(ShopCatalog.Earned.Select(i => i.Id), Is.EqualTo(FireSuit.Pieces.Append(ShopCatalog.AmuletId).Concat(WaterSuit.Pieces).Concat(SnowSuit.Pieces).Append(ShopCatalog.TuskCloakId)), "the fire suit, the amulet the Sensei gives, the water suit, the snow suit and Tusk's cloak");
+            Assert.That(ShopCatalog.Earned.Select(i => i.Id), Is.EqualTo(FireSuit.Pieces.Append(ShopCatalog.AmuletId).Concat(WaterSuit.Pieces).Concat(SnowSuit.Items).Append(ShopCatalog.TuskCloakId)), "the fire suit, the amulet the Sensei gives, the water suit, the snow track's things (its suit first) and Tusk's cloak");
             Assert.That(ShopCatalog.All.Select(i => i.Id).Intersect(FireSuit.Pieces), Is.Empty, "the shop sells none of them");
             Assert.That(ShopCatalog.Everything.Select(i => i.Name), Is.Unique);
             Assert.That(FireSuit.Thresholds, Is.EqualTo(new[] { 25, 75, 175, 325 }), "each piece takes more than the last");

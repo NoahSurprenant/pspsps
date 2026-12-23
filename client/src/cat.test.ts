@@ -336,6 +336,9 @@ describe("Cat", () => {
     { hat: "fire-helmet", collar: "bell-collar", feet: "fire-sandals", body: "fire-robe", face: "fire-mask" },
     { hat: "water-helmet", collar: "amulet", feet: "water-sandals", body: "water-coat", face: "water-mask" },
     { hat: "snow-helmet", collar: "amulet:fire,water,snow", feet: "snow-sandals", body: "snow-coat", face: "snow-mask" },
+    { hat: "snowflake-headband", collar: "amulet:fire,water,snow", feet: "frostbite-sandals", body: "glacier-guard", face: "snow-mask" },
+    { hat: "squall-hair", collar: "tusk-cloak", feet: "frostbite-sandals", body: "frost-plates", face: "snow-mask" },
+    { hat: "squall-hair", collar: "amulet", feet: "snow-sandals", body: "blizzard-gi", face: "water-mask" },
   ])("draws a whole suit as a handful of meshes, each thing worn on one material every cat shares ($body)", async (suit) => {
     const { cat } = await makeCat("cat-a", "Grey");
     const { cat: other } = await makeCat("cat-b", "Black");

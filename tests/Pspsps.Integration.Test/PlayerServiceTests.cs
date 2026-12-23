@@ -579,7 +579,31 @@ public sealed class PlayerServiceTests
         {
             Assert.That(seen[^1], Is.EqualTo((SnowSuit.Full, SnowSuit.TopLevel)), "the top, no further");
             Assert.That(shop.Hat, Is.EqualTo("snow-helmet"));
-            Assert.That(shop.Owned, Is.SupersetOf(SnowSuit.Pieces));
+            Assert.That(shop.Owned, Is.SupersetOf(SnowSuit.Items));
+        });
+    }
+
+    [Test]
+    public async Task ACatPastLevel20_BeforeItBroughtAnything_HasTheLaterThingsOnItsNextLoad_OnceEach_AndWearsThem()
+    {
+        // Saved at level 20 by a server whose levels past the gem brought nothing: no game more is needed.
+        var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
+        var xp = SnowSuit.ExperienceAt(20);
+        await using (var db = RacingContext(_ => Task.CompletedTask))
+        {
+            await db.Players.Where(p => p.Id == guest.Id).ExecuteUpdateAsync(s => s.SetProperty(p => p.SnowXp, xp).SetProperty(p => p.SnowRank, 20));
+        }
+
+        var shop = Game.Get<IShopService>();
+        var loaded = await shop.GetAsync(guest.Id, CancellationToken.None);
+        var again = await shop.GetAsync(guest.Id, CancellationToken.None);
+        var worn = await shop.WearAsync(guest.Id, "blizzard-gi", CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(loaded.Owned, Is.SupersetOf(SnowSuit.Items));
+            Assert.That(SnowSuit.Items.Select(id => again.Counts[id]), Has.All.EqualTo(1));
+            Assert.That(worn.Body, Is.EqualTo("blizzard-gi"));
         });
     }
 

@@ -15,18 +15,23 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 
 /**
- * The hats there are (the shop's IDs, src/Pspsps.Domain/Shop/ShopCatalog.cs, the fire and water suits' helmets among them,
- * which are earned): each is drawn by its maker below.
+ * The hats there are (the shop's IDs, src/Pspsps.Domain/Shop/ShopCatalog.cs, the suits' helmets among them, and the
+ * snow track's headband and hair, which are earned): each is drawn by its maker below.
  */
-export const hatIds = ["party-hat", "bow", "beanie", "top-hat", "crown", "fire-helmet", "water-helmet", "snow-helmet"] as const;
+export const hatIds = [
+  "party-hat", "bow", "beanie", "top-hat", "crown", "fire-helmet", "water-helmet", "snow-helmet", "snowflake-headband", "squall-hair",
+] as const;
 /**
  * The collars there are: the shop's, the amulet the fire dojo's Sensei gives (drawn with its gems: amuletOf), and Tusk's
  * cloak, won by beating Tusk (worn round the neck).
  */
 export const collarIds = ["red-collar", "blue-collar", "green-collar", "bell-collar", "amulet", "tusk-cloak"] as const;
-/** What there is for the feet (one drawn on each paw), the body and the face: the fire, water and snow suits' pieces. */
-export const feetIds = ["fire-sandals", "water-sandals", "snow-sandals"] as const;
-export const bodyIds = ["fire-robe", "water-coat", "snow-coat"] as const;
+/**
+ * What there is for the feet (one drawn on each paw), the body and the face: the fire, water and snow suits' pieces, and
+ * what the snow track brings past its suit.
+ */
+export const feetIds = ["fire-sandals", "water-sandals", "snow-sandals", "frostbite-sandals"] as const;
+export const bodyIds = ["fire-robe", "water-coat", "snow-coat", "glacier-guard", "frost-plates", "blizzard-gi"] as const;
 export const faceIds = ["fire-mask", "water-mask", "snow-mask"] as const;
 
 const ink = "#2a2230";
@@ -131,6 +136,11 @@ const hats: Record<(typeof hatIds)[number], Maker> = {
   "water-helmet": waterHelmet,
   // The snow suit's: a dark slate cap, a frame of ice crystals round the face, pale ties trailing from its back.
   "snow-helmet": snowHelmet,
+  // The snow track's: a dark grey cloth band wrapped round the brow, a silver plate on its front with a snowflake on it,
+  // knotted at the back with its two ends hanging.
+  "snowflake-headband": snowflakeHeadband,
+  // The snow track's: spiky grey hair swept up and back over the head, a fringe over the brow, a teal band tied round it.
+  "squall-hair": squallHair,
 };
 
 // The cat's body, as scripts/cat-model.mjs rounds it off: a soft block 1.25 across, deep and high, standing on y = 0 of
@@ -527,6 +537,9 @@ const feet: Record<(typeof feetIds)[number], Maker> = {
   "water-sandals": waterSandals,
   // The snow suit's: chunky pale ice-blue slippers, ice crystals standing up round their tops, a pale sole.
   "snow-sandals": snowSandals,
+  // The snow track's: a thick dark two-layer sole round the foot of the paw, the paw showing over it, and silver straps in
+  // a V across its front.
+  "frostbite-sandals": frostbiteSandals,
 };
 
 /** The coat's flames: yellow tongues round an orange body, light at the heart, as big as half the coat. */
@@ -579,6 +592,13 @@ const bodies: Record<(typeof bodyIds)[number], Maker> = {
   // The snow suit's coat: frost white, a range of icy peaks round its lower half, slate shoulders, a pale wrap crossing
   // to a round snowflake clasp.
   "snow-coat": snowCoat,
+  // The snow track's armour: glossy black, a big chest plate over a belt, a plate under it, rounded shoulder plates rimmed
+  // in silver, silver bars along its neck.
+  "glacier-guard": glacierGuard,
+  // The snow track's training plates: black wooden planks across a pale grey gi, lashed on with dark cords.
+  "frost-plates": frostPlates,
+  // The snow track's gi: black, grey lapels crossing to a grey belt knotted at the front, grey trousers below it.
+  "blizzard-gi": blizzardGi,
 };
 
 /** What goes with a robe on the front legs: sleeves (on each, at the top of the leg, which they move with). */
@@ -591,6 +611,9 @@ const sleeves: Partial<Record<(typeof bodyIds)[number], Maker>> = {
   },
   "water-coat": waterSleeve,
   "snow-coat": snowSleeve,
+  "glacier-guard": glacierSleeve,
+  "frost-plates": frostPlatesSleeve,
+  "blizzard-gi": blizzardSleeve,
 };
 
 /** Whether the thing for the body <id> has sleeves, drawn on the front legs. */
@@ -1285,6 +1308,257 @@ function snowHelmet(part: Part, scene: Scene, name: string): void {
   for (const [k, fall] of [[0, 0.02], [1, 0.1]] as const) {
     part(trailingTie(scene, `${name}-tie-${k}`, knot.add(new Vector3(0.04, 0, -0.02)), new Vector3(0.3 + k * 0.06, 0, -0.14), fall, 0.09), icePale, 6);
   }
+}
+
+// The snow track's colours past its suit: the headband's dark grey cloth, its darker wraps and its silver plate; the
+// hair's greys and the teal of its band; the sandals' dark soles and silver straps; the armour's glossy black, its shine
+// and silver; the training plates' black wood and grain, the cords and the pale grey gi under them; the gi's black and grey.
+const bandCloth = "#5b5d62";
+const bandWrap = "#3e4045";
+const plateSilver = "#c6cad1";
+const plateLine = "#8a9098";
+const plateLight = "#eef0f3";
+const hairGrey = "#8e9298";
+const hairLight = "#c3c6cb";
+const hairDark = "#64686e";
+const hairBand = "#3f8a8c";
+const hairBandDark = "#2d6a6c";
+const soleDark = "#2b2c30";
+const soleMid = "#45474c";
+const strapSilver = "#c9ced6";
+const armourBlack = "#383a40";
+const armourGloss = "#16171a";
+const armourShine = "#a4aab3";
+const plankBlack = "#36383d";
+const plankGrain = "#55585e";
+const cord = "#1e1f22";
+const giPale = "#c1c4ca";
+const giBlack = "#2b2c30";
+const giGrey = "#b3b6bd";
+
+// The band round the brow: its heights on the body, how far off the head it stands and its thickness.
+const browLow = eyesTo + 0.03;
+const browHigh = eyesTo + 0.19;
+const browClear = 0.06;
+const browThick = 0.035;
+
+/** The snow track's headband (see hats). */
+function snowflakeHeadband(part: Part, scene: Scene, name: string): void {
+  // The band round the head, and flush in it at the front the silver plate (each outlined: an ink line between them).
+  const plateSpan: readonly [number, number] = [front - 0.42, front + 0.42];
+  part(clothOver(scene, `${name}-brow`, () => [browLow, browHigh], browClear, browThick, hatAt, [plateSpan[1], plateSpan[0] + Math.PI * 2], 48), bandCloth, 0);
+  part(clothOver(scene, `${name}-brow-plate`, () => [browLow + 0.008, browHigh - 0.004], browClear + 0.004, browThick, hatAt, plateSpan), plateSilver, 1);
+  const over = browClear + browThick + 0.004;
+  const middle = (browLow + browHigh) / 2;
+  // A round boss in its middle with a snowflake on it, and a rivet at each corner (each drawn over the plate, outlined).
+  const boss = part(CreateCylinder(`${name}-brow-emblem`, { height: 0.01, diameter: 0.12, tessellation: 18 }, scene), plateLight, 2);
+  boss.rotation.x = Math.PI / 2;
+  boss.position.copyFrom(offBody(middle, front, over + 0.04, hatAt));
+  for (let k = 0; k < 3; k++) {
+    const arm = part(CreateBox(`${name}-brow-flake-${k}`, { width: 0.085, height: 0.006, depth: 0.004 }, scene), plateLine, 3);
+    arm.rotation.z = (k * Math.PI) / 3 + Math.PI / 2;
+    arm.position.copyFrom(offBody(middle, front, over + 0.08, hatAt));
+  }
+  for (const [k, turn, height] of [[0, -1, 1], [1, 1, 1], [2, -1, -1], [3, 1, -1]] as const) {
+    const rivet = part(CreateCylinder(`${name}-brow-rivet-${k}`, { height: 0.008, diameter: 0.02, tessellation: 8 }, scene), plateLight, 2);
+    rivet.rotation.x = Math.PI / 2;
+    rivet.rotation.y = -turn * 0.33;
+    rivet.position.copyFrom(offBody(middle + height * 0.045, front + turn * 0.33, over + 0.038, hatAt));
+  }
+  // The knot at the back, to one side, and its two ends hanging down behind.
+  const knot = offBody(browLow + 0.05, front + Math.PI + 0.55, over + 0.03, hatAt);
+  part(softBlock(scene, `${name}-tie-knot`, new Vector3(0.07, 0.065, 0.06), knot), bandWrap, 4);
+  for (const [k, fall, wide] of [[0, 0.32, 0.1], [1, 0.42, 0.085]] as const) {
+    part(trailingTie(scene, `${name}-tie-${k}`, knot, new Vector3(-0.12 - k * 0.08, 0, -0.16 - k * 0.04), fall, wide), bandCloth, 3);
+  }
+}
+
+/** A lock of hair: a flat pointed shard from its root at the origin, <tall> long and <wide> at the root, a light streak along it. */
+function lockOf(part: Part, scene: Scene, name: string, tall: number, wide: number, layer?: number, tone = hairGrey): Mesh {
+  const shape = (h: number, w: number) => [[0, h], [w * 0.32, h * 0.45], [w / 2, 0], [-w / 2, 0], [-w * 0.22, h * 0.5]] as const;
+  const lock = part(slabOf(scene, name, shape(tall, wide), [0, tall * 0.25], 0.03), tone, layer);
+  const streak = part(slabOf(scene, `${name}-in`, shape(tall * 0.62, wide * 0.3), [0, tall * 0.18], 0.01), hairLight);
+  streak.renderOutline = false;
+  streak.parent = lock;
+  streak.position.set(wide * 0.06, tall * 0.08, 0.022);
+  return lock;
+}
+
+/** The snow track's hair (see hats). */
+function squallHair(part: Part, scene: Scene, name: string): void {
+  // The mop over the top of the head, the ears through it.
+  part(clothOver(scene, `${name}-hair-crown`, () => [browLow + 0.085, 1.25], browClear + 0.02, 0.04, hatAt), hairGrey, 0);
+  // The teal band round the brow, its knot at one side and two short ends.
+  part(clothOver(scene, `${name}-brow`, () => [browLow, browLow + 0.085], browClear, 0.03, hatAt), hairBand, 1);
+  const knot = offBody(browLow + 0.04, Math.PI - 0.35, browClear + 0.05, hatAt);
+  part(softBlock(scene, `${name}-tie-knot`, new Vector3(0.05, 0.06, 0.06), knot), hairBandDark, 2);
+  for (const [k, fall] of [[0, -0.02], [1, 0.12]] as const) {
+    part(trailingTie(scene, `${name}-tie-${k}`, knot, new Vector3(-0.22, 0, -0.1 - k * 0.1), fall, 0.07), hairBand, 3);
+  }
+  // Spikes standing up from the top of the head, swept back and to one side: between the ears and behind them, never
+  // in them (the ears stand up at the front corners of the head). Each looks forward, a little turned.
+  const spikes = [
+    [0, 0, 0.0, 0.5, 0.2, -0.3, 0.3, 0],
+    [1, -0.1, -0.12, 0.42, 0.19, -0.45, 0.6, 0.3],
+    [2, 0.1, -0.12, 0.44, 0.19, -0.4, -0.15, -0.3],
+    [3, 0, -0.3, 0.4, 0.2, -0.7, 0.35, 0],
+    [4, -0.3, -0.36, 0.32, 0.18, -0.75, 0.85, 0.6],
+    [5, 0.3, -0.38, 0.3, 0.18, -0.8, -0.55, -0.6],
+    [6, 0.06, -0.48, 0.3, 0.2, -1.05, 0.15, 0],
+  ] as const;
+  for (const [k, x, z, tall, wide, tilt, lean, turn] of spikes) {
+    const spike = lockOf(part, scene, `${name}-spike-${k}`, tall, wide, 4 + (k % 2), k % 3 === 0 ? hairDark : hairGrey);
+    // Lifted so its root's corners, turned with it, stay on the head (in the crown), never under it.
+    spike.position.set(x, 0.005 + (wide / 2) * Math.abs(Math.sin(lean)), z);
+    spike.rotation.set(tilt, turn, lean);
+  }
+  // The fringe: locks hanging from the top of the head down over the band in front of the face, ending over the eyes.
+  const fringeOut = bodyHalf + browClear + 0.1;
+  for (const [k, x, tall, lean] of [[0, -0.36, 0.26, 0.3], [1, -0.13, 0.3, 0.1], [2, 0.1, 0.28, -0.08], [3, 0.33, 0.24, -0.3]] as const) {
+    const lock = lockOf(part, scene, `${name}-fringe-${k}`, tall, 0.2, 6 + (k % 2));
+    lock.position.copyFrom(new Vector3(x, 1.17, fringeOut).subtract(hatAt));
+    lock.rotation.set(-0.12, 0, Math.PI + lean);
+  }
+}
+
+/** The snow track's sandals (see feet). */
+function frostbiteSandals(part: Part, scene: Scene, name: string): void {
+  // Two dark layers round the foot of the paw: a deep sole on the floor and a plate over it, the paw standing in them.
+  part(softBlock(scene, `${name}-sole`, new Vector3(0.215, 0.027, 0.235), new Vector3(0, 0.021, 0.012), 6), soleMid, 0);
+  part(softBlock(scene, `${name}-base`, new Vector3(0.228, 0.018, 0.248), new Vector3(0, 0.064, 0.012), 6), soleDark, 1);
+  // The straps: from a post at the toe, up and back over the front corners of the paw in a V.
+  const toe = new Vector3(0, 0.085, 0.23);
+  for (const side of [-1, 1]) {
+    const path = [toe, new Vector3(side * 0.08, 0.17, 0.232), new Vector3(side * 0.15, 0.24, 0.23), new Vector3(side * 0.21, 0.29, 0.215)];
+    part(stripAlong(scene, `${name}-strap-${side < 0 ? 0 : 1}`, path, new Vector3(-side * 0.6, 0.8, 0).normalize(), 0.05, new Vector3(0, 0, 1), 0.02), strapSilver, 2);
+  }
+  part(softBlock(scene, `${name}-strap-post`, new Vector3(0.03, 0.03, 0.02), toe.add(new Vector3(0, 0.01, 0.012))), strapSilver, 3);
+}
+
+// The armour's front: the belt round it, and the heights of the chest plate over it and the plate under it.
+const beltLow = 0.12;
+const beltHigh = 0.155;
+
+/** The snow track's armour (see bodies). */
+function glacierGuard(part: Part, scene: Scene, name: string): void {
+  part(shellRound(scene, `${name}-robe`, robeEdges, robeClear, robeThick, Vector3.Zero(), robeHip), armourBlack, 0);
+  const over = robeClear + robeThick + 0.035;
+  // A pale grey layer showing under its hem, as the legs of a suit under armour.
+  part(shellRound(scene, `${name}-hem`, () => [robeFrom, robeFrom + 0.05], over, 0.02, Vector3.Zero(), robeHip), giPale, 1);
+  part(shellRound(scene, `${name}-belt`, () => [beltLow, beltHigh], over, 0.025, Vector3.Zero(), robeHip), armourGloss, 1);
+  // The glossy plates on the front: a big one over the belt up the chest, a wider low one under it; each with a shine
+  // down its side and along its top.
+  const plates = [
+    ["plate", [front - 0.42, front + 0.42], beltLow - 0.01, robeEdges(front)[1] - 0.005],
+    ["low-plate", [front - 0.55, front + 0.55], robeFrom + 0.02, beltLow - 0.015],
+  ] as const;
+  for (const [key, span, low, high] of plates) {
+    part(coatPanel(scene, `${name}-${key}`, span, () => [low, high], over + 0.065), armourGloss, 2);
+    // The shine, unoutlined, out past the plate's outline.
+    part(coatPanel(scene, `${name}-${key}-shine`, [span[1] - 0.13, span[1] - 0.07], () => [low + 0.025, high - 0.025], over + 0.13), armourShine, 3).renderOutline = false;
+    part(coatPanel(scene, `${name}-${key}-shine-top`, [span[0] + 0.12, span[1] - 0.16], () => [high - 0.032, high - 0.02], over + 0.13), armourShine, 3).renderOutline = false;
+  }
+  // Silver bars along the top of the armour either side of the neck.
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 4; k++) {
+      const turn = front + side * (0.62 + k * 0.16);
+      const top = robeEdges(turn)[1];
+      part(coatPanel(scene, `${name}-bar-${side < 0 ? 0 : 1}-${k}`, [turn - 0.045, turn + 0.045], () => [top - 0.09, top - 0.02], over + 0.01), plateSilver, 2);
+    }
+  }
+  // The shoulder plates: big glossy black pads on both sides, a silver rim along their front edge.
+  for (const side of [0, Math.PI]) {
+    const at = onBody(0.52, side, over + 0.04);
+    part(softBlock(scene, `${name}-shoulder-${side === 0 ? 1 : -1}`, new Vector3(0.09, 0.12, 0.2), at, 3), armourGloss, 4);
+    const rim = onBody(0.52, side, over + 0.1);
+    part(softBlock(scene, `${name}-shoulder-rim-${side === 0 ? 1 : -1}`, new Vector3(0.03, 0.12, 0.035), rim.add(new Vector3(0, 0.01, 0.17)), 3), plateSilver, 5);
+  }
+}
+
+/** The armour's sleeves (see sleeves): black, a silver cuff. */
+function glacierSleeve(part: Part, scene: Scene, name: string): void {
+  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), armourBlack, 0).position.set(0, -0.075, 0);
+  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.04, depth: 0.47 }, scene), plateSilver, 1).position.set(0, -0.15, 0);
+}
+
+/** Lashing marks on a plank at a height and turn, <out> off the body: an X, or two bars. */
+function lashing(part: Part, scene: Scene, name: string, at: { height: number; turn: number; out: number; cross: boolean }): void {
+  const angles = at.cross ? [0.75, -0.75] : [0, 0];
+  angles.forEach((angle, k) => {
+    const mark = part(CreateBox(`${name}-${k}`, { width: 0.016, height: 0.1, depth: 0.014 }, scene), cord, 4);
+    mark.rotation.set(0, Math.PI / 2 - at.turn, angle);
+    mark.position.copyFrom(onBody(Math.max(at.height, robeHip), at.turn + (at.cross ? 0 : (k - 0.5) * 0.07), at.out));
+    mark.position.y = at.height;
+  });
+}
+
+/** The snow track's training plates (see bodies). */
+function frostPlates(part: Part, scene: Scene, name: string): void {
+  part(shellRound(scene, `${name}-robe`, robeEdges, robeClear, robeThick, Vector3.Zero(), robeHip), giPale, 0);
+  const over = robeClear + robeThick + 0.035;
+  // The gi's black lapels crossing at the neck.
+  const top = robeEdges(front + 0.35)[1] - 0.02;
+  for (const side of [-1, 1]) {
+    part(stripOver(scene, `${name}-lapel-${side < 0 ? 0 : 1}`, line([top + 0.1, front + side * 0.9], [robeEdges(front)[1] - 0.03, front - side * 0.12]), 0.05, over, 0.02, Vector3.Zero(), robeHip), giBlack, 1);
+  }
+  // The planks: three rows across the front and round the sides, the lowest in two, each with grain and lashings.
+  const rows = [
+    ["plate-0", [front - 1.25, front + 1.25], 0.165, 0.245],
+    ["plate-1", [front - 1.4, front + 1.4], 0.09, 0.16],
+    ["plate-2", [front - 1.3, front - 0.04], robeFrom + 0.01, 0.085],
+    ["plate-3", [front + 0.04, front + 1.3], robeFrom + 0.01, 0.085],
+  ] as const;
+  for (const [key, span, low, high] of rows) {
+    part(coatPanel(scene, `${name}-${key}`, span, () => [low, high], over + 0.02), plankBlack, 2);
+    part(coatPanel(scene, `${name}-${key}-grain`, [span[0] + 0.08, span[1] - 0.08], () => [(low + high) / 2 - 0.005, (low + high) / 2 + 0.005], over + 0.085), plankGrain, 3).renderOutline = false;
+  }
+  for (const [k, height, turn, cross] of [
+    [0, 0.205, front - 0.75, true], [1, 0.205, front - 0.25, false], [2, 0.205, front + 0.25, false], [3, 0.205, front + 0.75, true],
+    [4, 0.125, front - 0.55, false], [5, 0.125, front + 0.55, false], [6, 0.05, front - 0.5, true], [7, 0.05, front + 0.5, true],
+  ] as const) {
+    lashing(part, scene, `${name}-cord-${k}`, { height, turn, out: over + 0.095, cross });
+  }
+  // Planks over the shoulders, lashed on.
+  for (const side of [0, Math.PI]) {
+    const key = side === 0 ? 1 : -1;
+    part(coatPanel(scene, `${name}-shoulder-${key}`, [side - 0.55, side + 0.55], () => [0.38, 0.56], over + 0.02), plankBlack, 2);
+    lashing(part, scene, `${name}-shoulder-cord-${key}`, { height: 0.47, turn: side, out: over + 0.095, cross: true });
+  }
+}
+
+/** The training plates' sleeves (see sleeves): the gi's pale grey, a black plank strapped round. */
+function frostPlatesSleeve(part: Part, scene: Scene, name: string): void {
+  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), giPale, 0).position.set(0, -0.075, 0);
+  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.05, depth: 0.47 }, scene), plankBlack, 1).position.set(0, -0.12, 0);
+}
+
+/** The snow track's gi (see bodies). */
+function blizzardGi(part: Part, scene: Scene, name: string): void {
+  // Grey trousers below the belt, the black jacket over the rest.
+  part(shellRound(scene, `${name}-robe`, robeEdges, robeClear, robeThick, Vector3.Zero(), robeHip), giGrey, 0);
+  const over = robeClear + robeThick + 0.035;
+  part(shellRound(scene, `${name}-jacket`, (turn) => [0.1, robeEdges(turn)[1]], over, 0.025, Vector3.Zero(), robeHip), giBlack, 1);
+  // The grey lapels crossing from the shoulders down to the belt.
+  const top = robeEdges(front + 0.35)[1] - 0.02;
+  for (const side of [-1, 1]) {
+    part(stripOver(scene, `${name}-lapel-${side < 0 ? 0 : 1}`, line([top + 0.12, front + side * 0.95], [0.16, front - side * 0.18]), 0.065, over + 0.06, 0.02, Vector3.Zero(), robeHip), giGrey, 2 + (side < 0 ? 0 : 1));
+  }
+  // The belt round it, knotted at the front, its two ends hanging.
+  part(shellRound(scene, `${name}-sash`, () => [0.115, 0.165], over + 0.06, 0.025, Vector3.Zero(), robeHip), giGrey, 4);
+  const knot = onBody(robeHip, front, over + 0.13);
+  knot.y = 0.14;
+  part(softBlock(scene, `${name}-clasp`, new Vector3(0.055, 0.04, 0.035), knot), giGrey, 5);
+  for (const [k, lean] of [[0, 0.18], [1, -0.12]] as const) {
+    const end = part(CreateBox(`${name}-sash-end-${k}`, { width: 0.045, height: 0.11, depth: 0.02 }, scene), giGrey, 5);
+    end.position.copyFrom(knot.add(new Vector3((k - 0.5) * 0.05, -0.075, 0.01)));
+    end.rotation.z = lean;
+  }
+}
+
+/** The gi's sleeves (see sleeves): grey, a black band. */
+function blizzardSleeve(part: Part, scene: Scene, name: string): void {
+  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), giGrey, 0).position.set(0, -0.075, 0);
+  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.035, depth: 0.47 }, scene), giBlack, 1).position.set(0, -0.12, 0);
 }
 
 /** What the game's own cats wear on their heads (the Dojo's, the game tables'): not sold, so no player's cat looks like them. */

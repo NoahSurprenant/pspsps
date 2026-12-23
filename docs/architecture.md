@@ -296,7 +296,10 @@ lost (`SummitSiege.Paid`, `RoundsCleared`): 100, 200 and 300 experience on the s
 `SnowSuit.NeededFor`), what a game adds past a level going on to the next; the experience in all is kept with the level
 it reaches (`SnowXp`, `SnowRank`, added in one statement so two games ending at once both count). Level 2 brings the
 snow sandals, 5 the coat, 8 the mask and 11 the helmet (never sold); 13 the snow gem, set in the amulet on the cat's
-next look at a table (`HasSnowGem`); the other levels bring nothing yet. Wins counted before the track count as games
+next look at a table (`HasSnowGem`); 14 a snowflake headband, 15 the glacier guard, 17 frost training plates, 18 squall
+hair, 19 frostbite sandals and 20 a blizzard gi; the other levels bring nothing yet. What the levels bring is one table
+(`SnowSuit.Rewards`): a thing to wear is the player's once the experience kept reaches its level, nothing else saved, so a
+cat already past a level when its reward is added has it on its next load. Wins counted before the track count as games
 with every round cleared. Under the table, the player's level, the bar to the next and the next reward; a level reached
 is said over the table for a few seconds.
 
