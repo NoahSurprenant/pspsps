@@ -370,6 +370,41 @@ public sealed class OverworldTests
     }
 
     [Test]
+    public void ACatFarOffTheFloor_IsPutBackWithoutSpendingItsPace_AndThenWalksTheWayItClicks()
+    {
+        // Its spawn is 120 m east of the room's middle: 110 m off the floor, whose nearest spot is world (20, 10).
+        var world = new OverworldState(new WorldSpace([new RoomDefinition("small", "Small", 20, 20, new Position(120, 0), 100) { Place = new WorldPlace(0, 0) }]), 300);
+        var id = Guid.NewGuid();
+        world.Join(id, "Cat", FurColor.Orange, "s", Now, "small");
+
+        var back = world.Move(id, new Position(10, 10), Now);
+        var stay = world.Move(id, back, Now);
+        var on = world.Move(id, new Position(5, 10), Now.AddSeconds(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(back, Is.EqualTo(new Position(10, 10)), "put back on the floor, then the 10 m walk it clicked");
+            Assert.That(stay, Is.EqualTo(back), "a click on its own spot leaves it there");
+            Assert.That(on, Is.EqualTo(new Position(5, 10)), "and it walks on the way it clicks");
+        });
+    }
+
+    [Test]
+    public void ACatInARoomWithNoFloorAtAll_StaysAtTheRoomsSpawn()
+    {
+        // Every spot of the room is blocked, so the floor nearest any spot is the spawn's fallback, itself off the floor.
+        var space = new WorldSpace([new RoomDefinition("solid", "Solid", 4, 4, new Position(1, 1), 10)
+        {
+            Place = new WorldPlace(0, 0),
+            Blocked = [[new(-2, -2), new(2, -2), new(2, 2), new(-2, 2)]],
+        }]);
+
+        var stopped = space.WalkToward(new Position(10, 10), new Position(0.5, 0.5));
+
+        Assert.That(stopped, Is.EqualTo(new Position(3, 3)));
+    }
+
+    [Test]
     public void ACatAtThePond_CanCastAndReel_ButNotFromAfarOrWithALineOutOrOnceItWalkedOff()
     {
         var world = Long();
