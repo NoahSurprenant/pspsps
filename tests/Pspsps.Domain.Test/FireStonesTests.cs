@@ -290,7 +290,7 @@ public sealed class FireStonesTests
         Assert.That(() => game.Join(Bo, "Bo", Then), Throws.TypeOf<InvalidOperationException>());
     }
 
-    /// <summary>A fire stone: every cat plays, only fire counts, the highest fire wins a point (none above 6) and every other cat loses one.</summary>
+    /// <summary>A fire stone: every cat plays, only fire counts, the highest fire keeps its energy and every other cat loses a point.</summary>
     [Test]
     public void LandingOnAnElementsStone_EveryCatPlays_AndOnlyThatElementCounts()
     {
@@ -307,15 +307,36 @@ public sealed class FireStonesTests
             Assert.That(element, Is.EqualTo(Element.Fire));
             Assert.That(fighting, Is.EqualTo(new[] { 0, 1, 2 }), "every cat still in");
             Assert.That(game.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 5, 5, 6 }), "Cy's fire 7 beats Ann's fire 4; Bo's water 12 counts nothing");
-            Assert.That(game.LastBattle!.Plays.Select(p => (p.Seat, p.Card.Value, p.Change)), Is.EqualTo(new[] { (0, 4, -1), (1, 12, -1), (2, 7, 1) }));
+            Assert.That(game.LastBattle!.Plays.Select(p => (p.Seat, p.Card.Value, p.Change)), Is.EqualTo(new[] { (0, 4, -1), (1, 12, -1), (2, 7, 0) }));
             Assert.That(game.LastBattle.Element, Is.EqualTo(Element.Fire));
             Assert.That(game.Cats.Select(c => c.Hand.Count), Has.All.EqualTo(5), "each draws a card for the one played");
             Assert.That((game.Turn, game.Phase), Is.EqualTo((1, FirePhase.Stone)));
         });
     }
 
+    /// <summary>The winner of an element's battle gains nothing: it keeps its energy, below the start too, while every other cat loses a point.</summary>
     [Test]
-    public void AnElementsBattle_WonByTwoEqualCards_GoesToBoth_AndACatHoldingNoneOfTheElementLoses()
+    public void AnElementsBattlesWinner_KeepsItsEnergy_EvenBelowTheStart()
+    {
+        var game = Seated(2, 2, 1);
+
+        Go(game, Ann, 2);
+        Play(game, (Ann, Element.Fire, 3), (Bo, Element.Fire, 9));
+        var first = game.Cats.Select(c => c.Energy).ToList();
+        Go(game, Bo, 9);
+        Play(game, (Ann, Element.Fire, 12), (Bo, Element.Fire, 2));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo(new[] { 5, 6 }), "Bo's fire 9 wins and keeps 6; Ann's fire 3 loses a point");
+            Assert.That(FireStones.KindOf(9), Is.EqualTo(FireStone.Fire));
+            Assert.That(game.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 5, 5 }), "Ann's fire 12 wins: she keeps her 5, Bo loses one");
+            Assert.That(game.LastBattle!.Plays.Select(p => p.Change), Is.EqualTo(new[] { 0, -1 }));
+        });
+    }
+
+    [Test]
+    public void AnElementsBattle_WonByTwoEqualCards_BothKeepTheirEnergy_AndACatHoldingNoneOfTheElementLoses()
     {
         var game = Seated(3, 1, 4);
 
@@ -327,9 +348,9 @@ public sealed class FireStonesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(tied, Is.EqualTo(new[] { 6, 6, 5 }), "both 9s win (no more than 6), the 3 loses");
+            Assert.That(tied, Is.EqualTo(new[] { 6, 6, 5 }), "both 9s keep their energy, the 3 loses");
             Assert.That(FireStones.KindOf(9), Is.EqualTo(FireStone.Fire));
-            Assert.That(game.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 6, 5, 4 }), "only Ann held fire: she gains (no more than 6), the others lose");
+            Assert.That(game.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 6, 5, 4 }), "only Ann held fire: she keeps hers, the others lose");
         });
     }
 
@@ -350,6 +371,7 @@ public sealed class FireStonesTests
             Assert.That(nobody.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 5, 5 }));
             Assert.That(nobody.LastBattle!.Plays.Select(p => p.Change), Has.All.EqualTo(-1));
             Assert.That(one.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 6, 5 }), "Ann's fire 3 wins; Bo's water 12 counts nothing");
+            Assert.That(one.LastBattle!.Plays.Select(p => p.Change), Is.EqualTo(new[] { 0, -1 }));
         });
     }
 
@@ -706,7 +728,7 @@ public sealed class FireStonesTests
                 GoWay(game, mover.Stone % 2 == 0 ? 0 : 1, Then);
 
                 // Ann wins the last battle of the one game (a duel on the card-duel stone 8); every other battle is played with
-                // equal cards, which changes nothing (both win, and nobody has more than 6).
+                // equal cards, which changes nothing (both keep their energy).
                 var element = game.BattleElement ?? Element.Water;
                 if (game == won && turn == (FireStones.Rounds * 2) - 1)
                 {

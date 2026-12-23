@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import serverGame from "../../src/Pspsps.Domain/Dojo/FireStones.cs?raw";
-import { battleWords, type FireCalls, FireSession, flipFor, flipTime, fullEnergy, innerStones, kindAt, lateRule, revealFor, stoneElement, stoneName, turnLateRule } from "./fireSession";
+import { battleWords, type FireCalls, fireRules, FireSession, flipFor, flipTime, fullEnergy, innerStones, kindAt, lateRule, revealFor, stoneElement, stoneName, turnLateRule } from "./fireSession";
 import type { CardView, FireBattleView, FireCatView, FireScreen, FireSuitView, FireView } from "./types";
 
 const ring = "dwfsafwsdfswafws";
@@ -43,6 +43,13 @@ describe("at a table of Fire Stones", () => {
     expect([stoneElement(ring, 0), stoneElement(ring, 1), stoneElement(ring, 2), stoneElement(ring, 3), stoneElement(ring, 4)]).toEqual([undefined, "water", "fire", "snow", undefined]);
     expect([stoneName(ring, 0), stoneName(ring, 4), stoneName(ring, 9)]).toEqual(["a card-duel stone", "the all-elements stone", "the fire stone"]);
     expect([kindAt(ring, 12), kindAt(ring, 8), kindAt("dx", 1), kindAt(ring, 99)]).toEqual(["a", "d", "d", "d"]);
+  });
+
+  it("tells the player a duel's winner gains a point and an element's battle's winner only keeps its energy", () => {
+    const rules = fireRules.join(" ");
+    expect(rules).toContain("A duel's winner gains a point of energy and its loser loses one.");
+    expect(rules).toContain("In an element's battle the winner keeps its energy and every other cat loses a point.");
+    expect(rules).not.toContain("A battle's winner gains");
   });
 
   it("waits for the seats to fill, saying how many more", async () => {
