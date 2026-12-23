@@ -54,11 +54,11 @@ export interface DressingStep {
 
 const kinds = { hat: "Hat", collar: "Collar", feet: "Feet", body: "Body", face: "Face", hand: "Hand", fur: "Fur" } as const;
 
-const labels: Record<WornPart, string> = { hat: "Hat", face: "Face", collar: "Collar", body: "Body", hand: "Paws", feet: "Feet" };
+const labels: Record<WornPart, string> = { hat: "Hat", face: "Face", collar: "Collar", body: "Body", hand: "Hands", feet: "Feet" };
 
 /** Each part's empty choice. */
 const nothingIn: Record<WornPart, string> = {
-  hat: "No hat", face: "Nothing on the face", collar: "No collar", body: "Nothing on the body", hand: "Nothing in the paws",
+  hat: "No hat", face: "Nothing on the face", collar: "No collar", body: "Nothing on the body", hand: "Nothing in the hands",
   feet: "Nothing on the feet",
 };
 

@@ -255,7 +255,7 @@ describe("tryOn", () => {
     expect(tryOn(dressed, cuffs)).toEqual({ fur: "Grey", hat: "party-hat", collar: "red-collar", ...bare, hand: "floe-cuffs" });
     expect(isWorn(holding, cuffs)).toBe(true);
     expect(wornNames(holding, wornOutfit(holding)).clothes).toEqual(["Floe cuffs"]);
-    expect(wardrobeSections(holding).map((s) => s.title)).toContain("For the paws");
+    expect(wardrobeSections(holding).map((s) => s.title)).toContain("For the hands");
   });
 
   it("has no picture of a cat for furniture", () => {

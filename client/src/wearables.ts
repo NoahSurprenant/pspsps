@@ -1576,6 +1576,14 @@ export const handIds = ["floe-cuffs", "thundercloud-bracers", "ice-shuriken", "f
 /** The things for the hand held in one front paw, the left: drawn on that paw alone. */
 const heldInOnePaw = new Set<string>(["tide-hammer"]);
 
+/** The things for the hand held in the paws, not worn round them: put away while a paw is raised (Cat). */
+const heldIds = new Set<string>(["ice-shuriken", "flame-nunchaku", "tide-hammer"]);
+
+/** Whether the thing for the hand <id> is held in the paws (the shuriken, nunchaku and hammer), not worn round them. */
+export function isHeld(id: string): boolean {
+  return heldIds.has(id);
+}
+
 /** On how many front paws the thing for the hand <id> is drawn: one (the left) or both. */
 export function handPaws(id: string): 1 | 2 {
   return heldInOnePaw.has(id) ? 1 : 2;
@@ -1642,18 +1650,18 @@ const hands: Record<(typeof handIds)[number], HandMaker> = {
   // The bracers: black frames round the paws, a long grey panel of curling clouds on the front and a smaller one on the
   // outer side, strapped on.
   "thundercloud-bracers": (part, scene, name, side) => {
-    part(pawBand(scene, `${name}-bracer`, 0.02, 0.18, 0.035), bracerBlack, 0);
-    const front = pawHalf + 0.035;
-    part(CreateBox(`${name}-bracer-panel`, { width: 0.3, height: 0.1, depth: 0.02 }, scene), cloudGrey, 1).position.set(0, 0.1, front + 0.045);
-    const outer = part(CreateBox(`${name}-bracer-panel-side`, { width: 0.02, height: 0.09, depth: 0.16 }, scene), cloudGrey, 1);
+    part(pawBand(scene, `${name}-bracer`, 0.05, 0.17, 0.03), bracerBlack, 0);
+    const front = pawHalf + 0.03;
+    part(CreateBox(`${name}-bracer-panel`, { width: 0.28, height: 0.09, depth: 0.01 }, scene), cloudGrey, 1).position.set(0, 0.1, front + 0.045);
+    const outer = part(CreateBox(`${name}-bracer-panel-side`, { width: 0.01, height: 0.08, depth: 0.15 }, scene), cloudGrey, 1);
     outer.position.set(side * (front + 0.045), 0.1, 0.03);
-    // Curls of cloud on the front panel.
-    for (const [k, x, y] of [[0, -0.08, 0.11], [1, 0.03, 0.09], [2, 0.1, 0.115]] as const) {
-      // Fine lines, unoutlined (an outline would make them black rings), out past the panel's outline.
+    // Curls of cloud on the outer panel: fine lines, unoutlined (an outline would make them black rings), out past the
+    // panel's outline; on the side, so a paw stretched out in front of the face (asleep) has nothing standing up off it.
+    for (const [k, z, y] of [[0, -0.03, 0.11], [1, 0.05, 0.09]] as const) {
       const curl = part(CreateTorus(`${name}-bracer-curl-${k}`, { diameter: 0.05, thickness: 0.009, tessellation: 14 }, scene), cloudLine);
       curl.renderOutline = false;
-      curl.rotation.x = Math.PI / 2;
-      curl.position.set(x, y, front + 0.1);
+      curl.rotation.z = Math.PI / 2;
+      curl.position.set(side * (front + 0.09), y, z);
     }
   },
   // The shuriken: a spinning ring of pale periwinkle ice beside each paw, out past the body, with small discs flying

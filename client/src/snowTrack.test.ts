@@ -3,9 +3,15 @@ import { ReachedLevels, trackLine } from "./snowTrack";
 import type { SnowTrackView } from "./types";
 
 // Every thing to wear the track brings, the suit first (SnowSuit.Items), with its name and level.
-const pieces = ["snow-sandals", "snow-coat", "snow-mask", "snow-helmet", "snowflake-headband", "glacier-guard", "frost-plates", "squall-hair", "frostbite-sandals", "blizzard-gi"];
-const names = ["Snow sandals", "Snow coat", "Snow mask", "Snow helmet", "Snowflake headband", "Glacier guard", "Frost training plates", "Squall hair", "Frostbite sandals", "Blizzard gi"];
-const pieceLevels = [2, 5, 8, 11, 14, 15, 17, 18, 19, 20];
+const pieces = [
+  "snow-sandals", "snow-coat", "snow-mask", "snow-helmet", "snowflake-headband", "glacier-guard", "floe-cuffs", "frost-plates", "squall-hair",
+  "frostbite-sandals", "blizzard-gi", "thundercloud-bracers", "ice-shuriken", "flame-nunchaku", "tide-hammer",
+];
+const names = [
+  "Snow sandals", "Snow coat", "Snow mask", "Snow helmet", "Snowflake headband", "Glacier guard", "Floe cuffs", "Frost training plates", "Squall hair",
+  "Frostbite sandals", "Blizzard gi", "Thundercloud bracers", "Ice shuriken", "Flame nunchaku", "Tide hammer",
+];
+const pieceLevels = [2, 5, 8, 11, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
 
 /** The snow track at <level>, <percent> of the way to the next, as the server says it (SnowSuit.Of). */
 function track(level: number, percent = 0): SnowTrackView {
@@ -24,10 +30,11 @@ describe("trackLine", () => {
     expect(trackLine(track(12, 40))?.line).toBe("Snow track: level 12 of 24 · Snow gem at level 13 · 40%");
   });
 
-  it("names the things to wear past the gem, then no reward past level 20, where nothing is left to earn yet, and says the top", () => {
+  it("names the things to wear past the gem, one a level to the top, and says the top", () => {
     expect(trackLine(track(13, 30))?.line).toBe("Snow track: level 13 of 24 · Snowflake headband at level 14 · 30%");
-    expect(trackLine(track(15, 5))?.line).toBe("Snow track: level 15 of 24 · Frost training plates at level 17 · 5%");
-    expect(trackLine(track(20, 5))?.line).toBe("Snow track: level 20 of 24 · 5%");
+    expect(trackLine(track(15, 5))?.line).toBe("Snow track: level 15 of 24 · Floe cuffs at level 16 · 5%");
+    expect(trackLine(track(20, 5))?.line).toBe("Snow track: level 20 of 24 · Thundercloud bracers at level 21 · 5%");
+    expect(trackLine(track(23, 5))?.line).toBe("Snow track: level 23 of 24 · Tide hammer at level 24 · 5%");
     expect(trackLine(track(24))).toEqual({ line: "Snow track complete: level 24 of 24", percent: 100, label: "The snow track is complete" });
     expect(trackLine(undefined)).toBeUndefined();
   });

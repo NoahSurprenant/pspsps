@@ -451,6 +451,33 @@ describe("Cat", () => {
     expect([0, 1].map((i) => scene.getTransformNodeByName(`cat-a-hand-${i}`)?.parent)).toEqual(cat.anchors.paws.slice(0, 2));
   });
 
+  it.each(["ice-shuriken", "flame-nunchaku", "tide-hammer"])("puts the %s away while a paw is raised to wave or dance, or the cat sleeps, and takes it up again", async (hand) => {
+    const { cat } = await makeCat("cat-a", "Grey");
+    const shown = () => scene.transformNodes.filter((node) => node.name.startsWith("cat-a-hand")).map((node) => node.isEnabled());
+
+    cat.dress({ fur: "Grey", hat: null, collar: null, hand });
+    const idle = shown();
+    cat.play("wave");
+    const waving = shown();
+    cat.play("dance");
+    const dancing = shown();
+    cat.play("sleep");
+    const sleeping = shown();
+    cat.play("walk");
+    const walking = shown();
+    cat.play("wave");
+    cat.dress({ fur: "Grey", hat: null, collar: null, hand: "floe-cuffs" });
+    const cuffs = shown();
+
+    expect(idle.length).toBeGreaterThan(0);
+    expect(idle.every(Boolean)).toBe(true);
+    expect(waving.some(Boolean)).toBe(false);
+    expect(dancing.some(Boolean)).toBe(false);
+    expect(sleeping.some(Boolean)).toBe(false);
+    expect(walking.every(Boolean)).toBe(true);
+    expect(cuffs.every(Boolean)).toBe(true);
+  });
+
   it("holds the hammer in the left front paw alone, one thing at a time, and puts it down", async () => {
     const { cat } = await makeCat("cat-a", "Grey");
     const held = () => scene.transformNodes.filter((node) => node.name.startsWith("cat-a-hand"));

@@ -68,7 +68,7 @@ export function wornNames(shop: Shop, outfit: Outfit): { hat: string | undefined
 
 /** The parts, in this order: what goes on the cat from head to toe, its fur, then furniture. */
 const sectionTitles: Record<ItemKind, string> = {
-  Hat: "Hats", Face: "For the face", Collar: "Collars", Body: "For the body", Hand: "For the paws", Feet: "For the feet", Fur: "Fur",
+  Hat: "Hats", Face: "For the face", Collar: "Collars", Body: "For the body", Hand: "For the hands", Feet: "For the feet", Fur: "Fur",
   Furniture: "Furniture",
 };
 

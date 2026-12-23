@@ -6,7 +6,7 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { Cat, loadCatModel, outlineWidth as outline } from "./cat";
+import { Cat, catAnimations, loadCatModel, outlineWidth as outline } from "./cat";
 import { modelBytes } from "./testCatModel";
 import { bodyIds, collarIds, faceIds, feetIds, handIds, hatIds, bodyOutAt } from "./wearables";
 
@@ -563,7 +563,11 @@ describe("what a cat wears, on the model", () => {
     }
   });
 
-  it.each(handIds.flatMap((hand) => (["idle", "walk", "sit"] as const).map((clip) => [hand, clip] as const)))(
+  // The clips that raise a front paw beside the head (waving, dancing) or stretch the front paws out before it
+  // (sleeping): what a paw holds is put away while they play.
+  const pawRaised = new Set<string>(["wave", "dance", "sleep"]);
+
+  it.each(handIds.flatMap((hand) => catAnimations.map((clip) => [hand, clip] as const)))(
     "keeps the %s off the face and out of the body (%s)", (hand, clip) => {
     const worn = new Set<string>(["floe-cuffs", "thundercloud-bracers"]);
     cat.dress({ fur: "Grey", hat: null, collar: null, hand });
@@ -577,7 +581,14 @@ describe("what a cat wears, on the model", () => {
       refresh();
       const space = scene.getTransformNodeByName("fit-body")?.computeWorldMatrix(true).clone().invert() ?? Matrix.Identity();
       const frame = `${clip} at ${at}`;
-      const held = scene.transformNodes.filter((node) => node.name.startsWith("fit-hand")).flatMap((node) => partsOf(node, undefined, space));
+      const nodes = scene.transformNodes.filter((node) => node.name.startsWith("fit-hand"));
+      if (pawRaised.has(clip) && !worn.has(hand)) {
+        // Put away while a paw is up beside the head or out before it: shown, it would be turned over the face with the paw.
+        expect(nodes.length, frame).toBeGreaterThan(0);
+        expect(nodes.filter((node) => node.isEnabled()), frame).toEqual([]);
+        continue;
+      }
+      const held = nodes.filter((node) => node.isEnabled()).flatMap((node) => partsOf(node, undefined, space));
       const face = [...vertices(scene.meshes.filter((mesh) => mesh.name === "fit-mouth.dark"), space),
         ...vertices(scene.meshes.filter((mesh) => mesh.name === "fit-body.eyes"), space)];
       expect(held.length, frame).toBeGreaterThan(0);

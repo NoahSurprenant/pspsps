@@ -15,7 +15,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { coatOf, type Coat } from "./fur";
 import type { Outfit, WearSlot, Wearing } from "./outfit";
 import type { FurColor, Pose } from "./types";
-import { enclosesPaw, handPaws, hasSleeves, makeWearable } from "./wearables";
+import { enclosesPaw, handPaws, hasSleeves, isHeld, makeWearable } from "./wearables";
 
 export type { Outfit, WearSlot, Wearing } from "./outfit";
 
@@ -273,6 +273,18 @@ export class Cat {
     this.groups.get(animation)?.start(loops(animation));
     this.playing = animation;
     this.paint();
+    this.showHeld();
+  }
+
+  // Puts away what the front paws hold while a clip raises one beside the head (waving, dancing) or stretches them out
+  // in front of it (sleeping), and takes it up again after: turned with the paw, it would be over the face. What is worn
+  // round the paws stays on.
+  private showHeld(): void {
+    const hand = this.worn.hand;
+    const away = hand !== undefined && isHeld(hand.id) && (this.playing === "wave" || this.playing === "dance" || this.playing === "sleep");
+    for (const node of hand?.nodes ?? []) {
+      node.setEnabled(!away);
+    }
   }
 
   // The model's colours, for its coat, and its eyes shut while it sleeps.
@@ -316,6 +328,9 @@ export class Cat {
       for (const node of drawn) {
         node.dispose();
       }
+    }
+    if (slot === "hand") {
+      this.showHeld();
     }
     if (slot === "feet") {
       const worn = this.worn.feet;
