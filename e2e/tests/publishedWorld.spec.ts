@@ -1,4 +1,5 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { WorldGrid, worldGround, type GroundDraft, type Spot } from "./worldWay";
 import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, holdDrawing, tapFloor, test } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
@@ -6,7 +7,7 @@ import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom,
 // pictured at each (screenshots/published-world.png, which CI links on the PR). It publishes and never rolls back: this
 // suite runs on its own runner with its own database, never beside the tests that need the original world.
 
-interface Draft { id: string; layout: { name: string; width: number; depth: number; place?: { x: number; z: number } | null; paths?: { edge: string; offset: number; length: number }[]; doors: { toRoom: string; requires?: string | null }[] } }
+interface Draft extends GroundDraft { id: string; layout: GroundDraft["layout"] & { name: string; doors: { toRoom: string; requires?: string | null }[] } }
 interface Rect { id: string; name: string; x0: number; z0: number; x1: number; z1: number }
 
 async function admin(baseUrl: string, path: string): Promise<Response> {
@@ -64,7 +65,7 @@ function waysIn(drafts: Draft[]): string[][] {
 }
 
 test("the open world with every draft published looks right where rooms meet, and every room is pictured", async ({ page, browser, baseURL }) => {
-  // It tours and pictures every room; about 11 seam hops it cannot make each wait out a 10 s poll first (issue #326), so it is given twelve minutes.
+  // It tours and pictures every room.
   test.setTimeout(720_000);
   const base = baseURL!;
   const file = JSON.parse(await readFile("../src/Pspsps.Application/Rooms/ContentDrafts.json", "utf8")) as { rooms?: Draft[] };
@@ -114,25 +115,39 @@ test("the open world with every draft published looks right where rooms meet, an
     await page.keyboard.press("F3");
   };
 
+  // A straight walk (the right button) to a spot, in hops of a few metres: the camera follows the cat, so the next spot is always on screen.
+  const walkStraight = async (to: Spot): Promise<void> => {
+    for (let hop = 0; hop < 30; hop++) {
+      const cat = await where();
+      const left = Math.hypot(to.x - cat.x, to.z - cat.z);
+      if (left < 0.3) return;
+      // Six metres on is on screen from the middle of it; a wide room's edge may still be under a control: then half that.
+      let target = { x: 0, z: 0 };
+      for (const reach of [6, 3]) {
+        const step = Math.min(left, reach);
+        target = { x: cat.x + ((to.x - cat.x) / left) * step, z: cat.z + ((to.z - cat.z) / left) * step };
+        try {
+          await tapFloor(page, target.x, target.z, "right");
+          break;
+        } catch (error) {
+          if (reach === 3) throw error;
+        }
+      }
+      await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), {
+        message: `the cat walks from (${cat.x.toFixed(1)}, ${cat.z.toFixed(1)}) to (${target.x.toFixed(1)}, ${target.z.toFixed(1)}), on the way to (${to.x}, ${to.z})`, timeout: 10_000,
+      }).toBeLessThan(1.5);
+    }
+  };
+
   await shoot(`Arriving in ${await roomNow()}`, "arrival");
   const skipped: string[] = [];
-  for (const seam of seams(rooms, await where(), middles)) {
-    try {
-      // Hops of a few metres: the camera follows the cat, so the next spot is always on screen. Each is a straight walk
-      // (the right button): the tour goes along the seams, not round by wherever a way can be found.
-      for (let hop = 0; hop < 30; hop++) {
-        const cat = await where();
-        const left = Math.hypot(seam.x - cat.x, seam.z - cat.z);
-        if (left < 2) break;
-        const step = Math.min(left, 10);
-        const target = { x: cat.x + ((seam.x - cat.x) / left) * step, z: cat.z + ((seam.z - cat.z) / left) * step };
-        await tapFloor(page, target.x, target.z, "right");
-        await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), { timeout: 10_000 }).toBeLessThan(1.5);
-      }
-      await shoot(`At the seam of ${seam.between}, in ${await roomNow()}`, "seam");
-    } catch (error) {
-      skipped.push(`${seam.between}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
-    }
+  // The tour turns the corners a straight walk can't cut (issue #326): the straight line between seams runs over walls,
+  // water and the grass between rooms, where a cat stops short. Each leg is walked in hops short enough to stay on screen.
+  const start = await where();
+  const grid = new WorldGrid(worldGround(drafts), start);
+  for (const seam of seams(rooms, start, middles)) {
+    for (const corner of grid.way(await where(), seam)) await walkStraight(corner);
+    await shoot(`At the seam of ${seam.between}, in ${await roomNow()}`, "seam");
   }
   // Every place on the world map, arrived at by the map: each outdoor room as a cat first sees it.
   const openMap = page.getByRole("button", { name: "World map" });
