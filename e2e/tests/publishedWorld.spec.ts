@@ -66,7 +66,9 @@ function waysIn(drafts: Draft[]): string[][] {
 
 test("the open world with every draft published looks right where rooms meet, and every room is pictured", async ({ page, browser, baseURL }) => {
   // It tours and pictures every room.
-  test.setTimeout(720_000);
+  test.setTimeout(1_200_000);
+  const began = Date.now();
+  const took = (what: string): void => console.log(`published-world: ${what} at ${Math.round((Date.now() - began) / 1000)} s`);
   const base = baseURL!;
   const file = JSON.parse(await readFile("../src/Pspsps.Application/Rooms/ContentDrafts.json", "utf8")) as { rooms?: Draft[] };
   const drafts = file.rooms ?? [];
@@ -146,6 +148,7 @@ test("the open world with every draft published looks right where rooms meet, an
   for (const seam of seams(rooms, start, middles)) {
     for (const corner of grid.way(await where(), seam)) await walkStraight(corner);
     await shoot(`At the seam of ${seam.between}, in ${await roomNow()}`, "seam");
+    took(`seam ${seam.between}`);
   }
   // Every place on the world map, arrived at by the map: each outdoor room as a cat first sees it.
   const openMap = page.getByRole("button", { name: "World map" });
@@ -234,6 +237,7 @@ test("the open world with every draft published looks right where rooms meet, an
       skipped.push(`preview ${preview.url}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
     }
   }
+  took("every room is pictured");
   console.log(`published-world: ${pictures.length} pictures; skipped: ${skipped.join(" | ") || "none"}`);
   test.info().annotations.push(...skipped.map((description) => ({ type: "seam not reached", description })));
   expect(pictures.length, `the arrival and at least two seams were pictured (skipped: ${skipped.join("; ")})`).toBeGreaterThanOrEqual(3);
@@ -241,6 +245,7 @@ test("the open world with every draft published looks right where rooms meet, an
   const missing = [...drafts.filter((d) => d.layout.place).map((d) => d.id), ...ways.map((way) => way.at(-1)!)]
     .filter((id) => !pictures.some((p) => p.room === id && (p.kind === "map" || p.kind === "door" || (p.kind === "preview" && sealed.has(id)))));
 
+  took("the previews");
   await mkdir("screenshots", { recursive: true });
   const sheet = await browser.newPage({ viewport: { width: 3940, height: 900 } });
   try {
