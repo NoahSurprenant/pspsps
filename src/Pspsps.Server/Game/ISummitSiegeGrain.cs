@@ -5,6 +5,7 @@ namespace Pspsps.Server.Game;
 /// <summary>
 /// One table of Summit Siege in the snow dojo, keyed by its room's key and which of the room's tables it is
 /// ("{room}#snow{n}"): the roles and the game, the same for cats on any pod. A table forgotten (its pod gone) is empty again.
+/// The fight against Tusk is the same grain class under another interface (<see cref="ITuskGrain"/>).
 /// </summary>
 /// <remarks>Versioned: a change to it is add-only and bumps the version (docs/architecture.md).</remarks>
 [Version(1)]

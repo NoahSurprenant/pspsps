@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import serverGame from "../../src/Pspsps.Domain/Dojo/SummitSiege.cs?raw";
+import serverTusk from "../../src/Pspsps.Domain/Dojo/SummitSiege.Tusk.cs?raw";
 import {
-  cardArea, cardTilesFrom, columns, movesOf, planWithin, roleStats, rows, showFor, type SnowCalls, SnowSession, targetsFrom, turnWords,
+  cardArea, cardTilesFrom, columns, movesOf, planWithin, roleStats, rows, showFor, type SnowCalls, SnowSession, targetsFrom, tuskOverWords,
+  tuskTurnWords, turnWords,
 } from "./snowSession";
 import type { SnowNinjaView, SnowScreen, SnowStepView, SnowTrackView, SnowView } from "./types";
 
@@ -310,5 +312,85 @@ describe("what the table says", () => {
     answer(table({ state: "over", won: true, turns: 9 }));
     await session.news();
     expect(session.sounding()).toContain("coins");
+  });
+});
+
+describe("the fight against Tusk, as the browser shows it", () => {
+  const tusk = { id: 0, kind: "tusk" as const, x: 8, y: 2, health: 800, maxHealth: 800, stunned: false, burning: 0 };
+  const fight = (more: Partial<SnowView> = {}): SnowView => table({
+    boss: true, ninjas: [ninja("fire", 0, 1), ninja("water", 6, 2), ninja("snow", 0, 3)], snowmen: [tusk], senseiElement: "snow", senseiPower: 1, team: 3, ...more,
+  });
+
+  it("keeps the server's Sensei tile and Tusk's bulk", () => {
+    expect(serverTusk).toContain("SenseiTile { get; } = (0, Rows / 2);");
+    expect(serverTusk).toContain("x >= tx - 1 && x <= tx && Math.Abs(y - ty) <= 1");
+    expect(serverTusk).toContain("CardArea(tusk.X, tusk.Y)");
+  });
+
+  it("lights no move onto the Sensei's tile nor under Tusk's bulk, and lights Tusk to strike from within reach", () => {
+    const view = fight();
+    const water = view.ninjas[1] as SnowNinjaView;
+    const moves = movesOf(view, water).map((t) => `${t.x},${t.y}`);
+
+    expect(moves).not.toContain("7,2");
+    expect(moves).not.toContain("7,1");
+    expect(moves).toContain("6,0");
+    expect(movesOf(view, view.ninjas[0] as SnowNinjaView).map((t) => `${t.x},${t.y}`)).not.toContain("0,2");
+    expect(targetsFrom(view, { ...water, role: "fire" }, { x: 6, y: 2 }).map((t) => `${t.x},${t.y}`)).toContain("8,2");
+  });
+
+  it("lights every tile of Tusk's bulk to strike from within reach of any of them, as the water ninja beside it", () => {
+    const view = fight();
+    const water = view.ninjas[1] as SnowNinjaView;
+
+    expect(targetsFrom(view, water, { x: 6, y: 2 }).filter((t) => t.aim === "strike").map((t) => `${t.x},${t.y}`).sort())
+      .toEqual(["7,1", "7,2", "7,3", "8,1", "8,2", "8,3"]);
+    expect(targetsFrom(view, water, { x: 5, y: 2 }).filter((t) => t.aim === "strike")).toEqual([]);
+  });
+
+  it("lets a cat seated while the fight waits start it short of three, and nobody else", async () => {
+    const waiting = fight({ state: "waiting", ninjas: [ninja("water", 0, 0)], freeRoles: ["fire", "snow"], snowmen: [] });
+    const { calls, session } = sitting(waiting);
+    const start = vi.fn(async () => screen(fight()));
+    const withStart = new SnowSession({ ...calls, start });
+    await withStart.sit("water");
+    await session.sit("water");
+
+    expect(withStart.canStart).toBe(true);
+    expect(withStart.status).toBe("You're the water ninja. Waiting for the fire ninja and snow ninja (1 of 3), or start now.");
+    await withStart.start();
+    expect(start).toHaveBeenCalledOnce();
+    expect(withStart.view?.state).toBe("playing");
+    expect(session.canStart).toBe(false);
+  });
+
+  it("says what the fight paid, the cloak with a win, and nothing for one under a minute", () => {
+    const won = fight({ state: "over", won: true, pays: true, experience: 2100, coins: 660, snowmen: [] });
+    const lost = fight({ state: "over", won: false, pays: true, experience: 340, coins: 180 });
+    const quick = fight({ state: "over", won: false, pays: false, experience: 90, coins: 60 });
+    const untouched = fight({ state: "over", won: false, pays: false, experience: 0, coins: 0 });
+
+    expect(tuskOverWords(won)).toBe("Tusk is beaten! Each ninja wins Tusk's Cloak, 2100 experience and 660 coins.");
+    expect(tuskOverWords(lost)).toBe("Every ninja is stuck: Tusk wins this time. For the health you took from him: 340 experience and 180 coins each.");
+    expect(tuskOverWords(quick)).toBe("Every ninja is stuck: Tusk wins this time. A fight under a minute pays nothing.");
+    expect(tuskOverWords(untouched)).toBe("Every ninja is stuck: Tusk wins this time.");
+  });
+
+  it("says what a turn did: the Sensei's beam, Tusk's wave of rock or icicles, ninjas stuck, Tusk beaten", () => {
+    const view = fight();
+
+    expect(turnWords(view, [step("beam", { ninja: "fire" }), step("push"), step("stuck", { ninja: "fire" })]))
+      .toBe("The Sensei's fire beam strikes. Tusk stamps: a wave of rock pushes everyone left. Ann is stuck in the snow.");
+    expect(turnWords(view, [step("charge", { ninja: "water" }), step("icicle"), step("icicle")])).toBe("The Sensei gathers his power. Icicles fall.");
+    expect(turnWords(view, [step("melted", { snowman: 0 })])).toBe("Tusk is beaten!");
+    expect(tuskTurnWords(view, [])).toBe("The turn plays out.");
+  });
+
+  it("tells the cat to strike Tusk while planning", async () => {
+    const { session } = sitting(fight());
+    await session.sit("water");
+
+    expect(session.status).toBe("Tap a lit tile to move, then Tusk to strike.");
+    expect(session.wins).toBe("Snow dojo: 1 win");
   });
 });

@@ -750,7 +750,7 @@ public sealed record SnowNinjaView(
     [property: Id(8)] int Cards, [property: Id(9)] bool ReviveCard, [property: Id(10)] bool Shield, [property: Id(11)] bool Rage,
     [property: Id(12)] bool Stuck, [property: Id(13)] bool Left, [property: Id(14)] bool Ready);
 
-/// <summary>A snowman of Summit Siege: its ID, kind ("slinger", "lobber" or "brute"), tile and health, whether it is stunned, and the turns it still burns.</summary>
+/// <summary>A snowman of Summit Siege: its ID, kind ("slinger", "lobber" or "brute", or "tusk" in his cave), tile and health, whether it is stunned, and the turns it still burns.</summary>
 [GenerateSerializer, Immutable]
 public sealed record SnowmanView(
     [property: Id(0)] int Id, [property: Id(1)] string Kind, [property: Id(2)] int X, [property: Id(3)] int Y,
@@ -758,7 +758,8 @@ public sealed record SnowmanView(
 
 /// <summary>
 /// A step of the last turn: its kind ("move", "throw", "card", "hit", "shielded", "heal", "revive", "stuck", "melted",
-/// "round" or "spawn"), the ninja it is about (its role, else "") or the snowman (its ID, else -1), a tile and an amount.
+/// "round" or "spawn"; against Tusk also "charge" and "beam", the Sensei's, with the element as its ninja, "push" and
+/// "icicle"), the ninja it is about (its role, else "") or the snowman (its ID, else -1), a tile and an amount.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record SnowStepView(
@@ -776,6 +777,8 @@ public sealed record SnowPlanView(
 /// won), the round and turns played, the ninjas (fire, water, snow, as far as taken) and the roles still free, the snowmen,
 /// milliseconds left to plan (counting the time the last turn is shown), this cat's role ("" watching) and its plan, and the
 /// steps of the last turn; once over, whether it pays its cats (it lasted a minute, a round cleared: SummitSiege.Pays).
+/// Against Tusk (Boss): the Sensei's element and power (SummitSiege.SenseiElement, SenseiPower), how many ninjas started, and
+/// the experience and coins the fight pays each ninja as it stands (SummitSiege.TuskPay).
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record SnowView(
@@ -792,7 +795,13 @@ public sealed record SnowView(
     [property: Id(10)] IReadOnlyList<SnowStepView> Last,
     [property: Id(11)] bool Won,
     [property: Id(12)] int Version,
-    [property: Id(13)] bool Pays = false)
+    [property: Id(13)] bool Pays = false,
+    [property: Id(14)] bool Boss = false,
+    [property: Id(15)] string SenseiElement = "",
+    [property: Id(16)] int SenseiPower = 0,
+    [property: Id(17)] int Team = 0,
+    [property: Id(18)] int Experience = 0,
+    [property: Id(19)] int Coins = 0)
 {
     private static readonly IReadOnlyList<string> AllRoles = ["fire", "water", "snow"];
 
@@ -809,7 +818,7 @@ public sealed record SnowView(
             n.Id, n.Name, CardView.Word(n.Role), n.X, n.Y, n.Health, n.Stats.Health, n.Meter, n.Cards, n.HasReviveCard, n.Shield,
             n.Rage, started && n.Stuck, n.Left, n.Ready)).ToList();
         var snowmen = game.Snowmen.Select(s => new SnowmanView(
-            s.Id, CardView.Word(s.Kind), s.X, s.Y, s.Health, s.Stats.Health, s.Stunned, s.Burning)).ToList();
+            s.Id, CardView.Word(s.Kind), s.X, s.Y, s.Health, s.MaxHealth, s.Stunned, s.Burning)).ToList();
         var mine = game.Ninja(playerId);
         var plan = playing && mine?.Plan is { } p
             ? new SnowPlanView(p.X, p.Y, CardView.Word(p.Action), p.TargetX, p.TargetY, mine.Ready)
@@ -819,18 +828,27 @@ public sealed record SnowView(
         return new SnowView(
             table, CardView.Word(game.State), game.Round, game.Turns, ninjas, [.. game.FreeRoles.Select(role => CardView.Word(role))], snowmen,
             playing ? Math.Max(0, (int)Math.Ceiling((game.Deadline - now).TotalMilliseconds)) : 0,
-            mine is null ? "" : CardView.Word(mine.Role), plan, steps, game.Won, game.Version, game.Pays);
+            mine is null ? "" : CardView.Word(mine.Role), plan, steps, game.Won, game.Version, game.Pays)
+        {
+            Boss = game.Boss,
+            SenseiElement = game.Boss ? CardView.Word(game.SenseiElement) : "",
+            SenseiPower = game.SenseiPower,
+            Team = game.Team,
+            Experience = game.TuskPay.Experience,
+            Coins = game.TuskPay.Coins,
+        };
     }
 }
 
 /// <summary>
 /// A table of Summit Siege's answer to one cat: what they see, the cats a team's win is to be counted for, and the cats a game
-/// pays with the rounds their team cleared (SummitSiege.Paid, RoundsCleared), all handed out once.
+/// pays with the rounds their team cleared (SummitSiege.Paid, RoundsCleared), all handed out once. Against Tusk (Boss), the
+/// experience and coins it pays each instead (SummitSiege.TuskPay), and a win brings Tusk's cloak.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record SnowAnswer(
     [property: Id(0)] SnowView View, [property: Id(1)] IReadOnlyList<Guid> WonBy, [property: Id(2)] IReadOnlyList<Guid>? Paid = null,
-    [property: Id(3)] int Rounds = 0);
+    [property: Id(3)] int Rounds = 0, [property: Id(4)] int Experience = 0, [property: Id(5)] int Coins = 0, [property: Id(6)] bool Boss = false);
 
 /// <summary>
 /// The snow dojo's table as the browser draws it: the game, the player's wins there, their way along the snow track, whether

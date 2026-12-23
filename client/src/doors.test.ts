@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DoorWalks, cave, doorAt, doorTitle, exitAction, exitSide, hasDoorway, inBuilding, pathEdge, sealedTo, setCaves, setOpenLandscapes } from "./doors";
+import { DoorWalks, cave, doorAt, doorTitle, exitAction, exitSide, hasDoorway, holdsSnowGem, inBuilding, pathEdge, sealedTo, setCaves, setOpenLandscapes } from "./doors";
 import type { DoorView } from "./types";
 
 const cafe: DoorView = { id: "cafe", x: 7, z: 7, radius: 0.8, toRoomId: "cafe", toRoomName: "Cat Café" };
@@ -182,6 +182,23 @@ describe("sealed doors", () => {
   it("leaves a door that asks nothing open to every cat", () => {
     expect(sealedTo(cafe, false)).toBe(false);
     expect(sealedTo({ ...cafe, requires: null }, false)).toBe(false);
+  });
+
+  it("seals the way into Tusk's cave to a cat without the snow gem, ninja or not, and opens it to one holding it", () => {
+    const cave: DoorView = { id: "tusk-cave", x: -9, z: -4.4, radius: 0.8, toRoomId: "tusk-cave", toRoomName: "Ice Cave", edge: "west", requires: "snowgem", hatch: "snow-cave-mouth" };
+
+    expect(sealedTo(cave, true)).toBe(true);
+    expect(sealedTo(cave, false, true)).toBe(false);
+    expect(doorTitle(cave, true, false)).toBe("Ice Cave (sealed)");
+    expect(sealedTo(pavilion, false, true)).toBe(true);
+    expect(exitAction(cave, { width: 20, depth: 14 })).toBe("Into the cave to");
+  });
+
+  it("finds the snow gem among the amulet's gems", () => {
+    expect(holdsSnowGem("fire,water,snow")).toBe(true);
+    expect(holdsSnowGem("snow")).toBe(true);
+    expect(holdsSnowGem("fire,water")).toBe(false);
+    expect(holdsSnowGem(null)).toBe(false);
   });
 
   it("says over a sealed door that it is sealed, and over an open one only where it leads", () => {

@@ -67,6 +67,14 @@ public interface IPlayerService
     /// </summary>
     Task<SnowRecord> PlaySnowAsync(Guid playerId, int rounds, bool won, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Counts a fight against Tusk that paid the player (<see cref="Domain.Dojo.SummitSiege.Pays"/>): a win when
+    /// <paramref name="won"/>, and <paramref name="experience"/> on the snow track (<see cref="Domain.Dojo.SummitSiege.TuskPay"/>),
+    /// the level kept in step (<see cref="Domain.Players.Player.FightTusk"/>). Their record after. The coins and the cloak are
+    /// given apart.
+    /// </summary>
+    Task<SnowRecord> PlayTuskAsync(Guid playerId, int experience, bool won, CancellationToken cancellationToken);
+
     /// <summary>Pays the player <paramref name="coins"/> (a catch, a game's prize); the player as saved after.</summary>
     Task<PlayerProfile> EarnCoinsAsync(Guid playerId, int coins, CancellationToken cancellationToken);
 

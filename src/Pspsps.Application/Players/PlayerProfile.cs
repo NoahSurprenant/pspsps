@@ -22,6 +22,9 @@ public sealed record PlayerProfile(
     string? Face = null,
     string? Gems = null)
 {
+    /// <summary>Whether the snow gem is in its amulet (<see cref="Player.SnowGem"/> among <see cref="Gems"/>): the door to Tusk's cave asks it.</summary>
+    public bool HasSnowGem => Gems?.Split(',').Contains(Player.SnowGem) == true;
+
     public static PlayerProfile From(Player player)
     {
         ArgumentNullException.ThrowIfNull(player);

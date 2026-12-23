@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityLabel, coinsAfterPick, fireTableOf, snowTableOf, waterTableOf, forageMessage, hasMushrooms, MushroomPicks, notOpenYet, patchSpot, RoomActivities } from "./roomActivities";
+import { activityLabel, coinsAfterPick, fireTableOf, snowTableOf, tuskTableOf, waterTableOf, forageMessage, hasMushrooms, MushroomPicks, notOpenYet, patchSpot, RoomActivities } from "./roomActivities";
 import { propParts } from "./props";
 
 const tree = { kind: "pear-tree", x: 1, z: 1, radius: 1.4, facing: 0 };
@@ -192,6 +192,18 @@ describe("the snow dojo's tables of Summit Siege", () => {
   it("are numbered as the server does, in the room's order, not counting other games' tables", () => {
     const props = [water, second, first];
     expect([first, second, water].map((prop) => snowTableOf(prop, props))).toEqual([1, 0, undefined]);
+  });
+});
+
+describe("Tusk's ice dais", () => {
+  const dais = { kind: "tusk-table", x: -0.5, z: 0.4, radius: 1.7, facing: 0 };
+  const summit = { ...dais, kind: "summit-table", x: 4 };
+
+  it("is the place to fight Tusk, numbered among its room's daises, and nothing else is", () => {
+    expect(tuskTableOf(dais, [summit, dais])).toBe(0);
+    expect(tuskTableOf(summit, [summit, dais])).toBeUndefined();
+    expect(snowTableOf(dais, [summit, dais])).toBeUndefined();
+    expect(activityLabel(dais, [dais])).toBe("Fight Tusk");
   });
 });
 

@@ -19,6 +19,9 @@ public enum SnowmanKind
 
     /// <summary>Big and slow: swipes at the tile next to it and the tiles either side of that one.</summary>
     Brute,
+
+    /// <summary>Tusk, the boss of the ice cave (<see cref="SummitSiege.AgainstTusk"/>): huge, never moves, and attacks the whole field.</summary>
+    Tusk,
 }
 
 /// <summary>What a ninja plans to do on its turn, besides moving.</summary>
@@ -72,6 +75,18 @@ public enum SummitStepKind
 
     /// <summary>A snowman of the new round came up at the tile.</summary>
     Spawn,
+
+    /// <summary>The Sensei gathers his power (against Tusk): his beam comes next turn. <see cref="SummitStep.Ninja"/> is its element.</summary>
+    Charge,
+
+    /// <summary>The Sensei's beam lands on the tile, a power card of <see cref="SummitStep.Ninja"/>'s element.</summary>
+    Beam,
+
+    /// <summary>Tusk stamps: a wave of rock pushes every ninja left (each push a <see cref="Move"/>) and hurts each standing one.</summary>
+    Push,
+
+    /// <summary>One of Tusk's icicles falls on the tile.</summary>
+    Icicle,
 }
 
 /// <summary>One step of a turn: its kind, the ninja (by role) or the snowman (by ID, else -1) it is about, a tile and an amount.</summary>
@@ -159,6 +174,7 @@ public sealed class Snowman
         X = x;
         Y = y;
         Health = SummitSiege.StatsOf(kind).Health;
+        MaxHealth = Health;
     }
 
     public int Id { get; }
@@ -172,6 +188,9 @@ public sealed class Snowman
     public int Y { get; internal set; }
 
     public int Health { get; internal set; }
+
+    /// <summary>The health it came up with: its kind's (<see cref="Stats"/>), but Tusk's by the size of the team (<see cref="SummitSiege.TuskHealthFor"/>).</summary>
+    public int MaxHealth { get; internal set; }
 
     /// <summary>Stunned by a fire card: it does nothing in the snowmen's next turn.</summary>
     public bool Stunned { get; internal set; }
@@ -192,7 +211,7 @@ public sealed class Snowman
 /// element (<see cref="MaxCards"/> held at most). Three rounds of snowmen: the team wins when the third round's last snowman
 /// melts, and loses when every ninja is stuck.
 /// </summary>
-public sealed class SummitSiege
+public sealed partial class SummitSiege
 {
     public const int Columns = 9;
     public const int Rows = 5;
@@ -258,6 +277,16 @@ public sealed class SummitSiege
         _starts = starts;
     }
 
+    private SummitSiege(Func<int, int> random, Func<Element, (int X, int Y)>? starts, bool boss)
+        : this(random, null, starts)
+    {
+        Boss = boss;
+        if (boss)
+        {
+            _nextAttack = random(2) == 0 ? TuskAttack.Push : TuskAttack.IcicleRandom;
+        }
+    }
+
     /// <summary>The ninjas at the table, fire, water and snow in that order, as far as their roles are taken.</summary>
     public IReadOnlyList<SummitNinja> Ninjas => _ninjas;
 
@@ -299,7 +328,7 @@ public sealed class SummitSiege
     {
         get
         {
-            if (State != SummitState.Over)
+            if (State != SummitState.Over || Boss)
             {
                 return 0;
             }
@@ -312,7 +341,7 @@ public sealed class SummitSiege
     /// Whether the game pays its cats (experience on the snow track, and coins, for the rounds cleared: <see cref="SnowSuit"/>),
     /// won or lost: only a game over that lasted <see cref="CountsAfter"/>, with a round cleared.
     /// </summary>
-    public bool Pays => State == SummitState.Over && RoundsCleared > 0 && EndedAt is { } ended && ended - StartedAt >= CountsAfter;
+    public bool Pays => State == SummitState.Over && (Boss ? TuskPay.Experience > 0 : RoundsCleared > 0) && EndedAt is { } ended && ended - StartedAt >= CountsAfter;
 
     /// <summary>The cats a game that <see cref="Pays"/> pays: every one still at the table when it ended; none for any other.</summary>
     public IReadOnlyList<Guid> Paid => Pays ? [.. _ninjas.Where(n => !n.Left).Select(n => n.Id)] : [];
@@ -347,6 +376,7 @@ public sealed class SummitSiege
     {
         SnowmanKind.Slinger => new SummitStats(30, 3, 3, 3),
         SnowmanKind.Lobber => new SummitStats(45, 8, 2, 2),
+        SnowmanKind.Tusk => new SummitStats(TuskHealthFor(3), TuskAttackDamage, TuskReach, 0),
         _ => new SummitStats(60, 10, 1, 1),
     };
 
@@ -372,7 +402,7 @@ public sealed class SummitSiege
 
     /// <summary>Whether a ninja (not one that left) or a snowman stands on the tile.</summary>
     public bool Taken(int x, int y) =>
-        _ninjas.Exists(n => !n.Left && n.X == x && n.Y == y) || _snowmen.Exists(s => s.X == x && s.Y == y);
+        _ninjas.Exists(n => !n.Left && n.X == x && n.Y == y) || _snowmen.Exists(s => s.X == x && s.Y == y) || Blocked(x, y);
 
     /// <summary>
     /// Takes the role <paramref name="role"/> while nobody has it; the last role taken starts the game. A cat that left a game
@@ -608,9 +638,9 @@ public sealed class SummitSiege
     private Aimed Aim(SummitNinja ninja, SummitPlan plan)
     {
         var reach = Distance(plan.X, plan.Y, plan.TargetX, plan.TargetY);
-        if (_snowmen.Find(s => (s.X, s.Y) == (plan.TargetX, plan.TargetY)) is { } snowman)
+        if (SnowmanAt(plan.TargetX, plan.TargetY) is { } snowman)
         {
-            return reach <= ninja.Stats.Range ? new Aimed(snowman.Id, null, false) : throw new DomainException("That snowman is out of your reach.");
+            return ReachTo(plan.X, plan.Y, snowman) <= ninja.Stats.Range ? new Aimed(snowman.Id, null, false) : throw new DomainException("That snowman is out of your reach.");
         }
 
         var mate = _ninjas.Find(n => n != ninja && !n.Left && (n.X, n.Y) == (plan.TargetX, plan.TargetY))
@@ -636,6 +666,25 @@ public sealed class SummitSiege
 
     private void Start(DateTimeOffset now)
     {
+        if (Boss)
+        {
+            PlaceAgainstTusk();
+        }
+        else
+        {
+            PlaceOnLeftEdge();
+        }
+
+        State = SummitState.Playing;
+        StartedAt = now;
+        _steps.Clear();
+        NextRound();
+        BeginTurn(now);
+    }
+
+    // The left edge's rows 0, 2 and 4, shuffled (or the tiles the game was given).
+    private void PlaceOnLeftEdge()
+    {
         var rows = new List<int> { 0, 2, 4 };
         foreach (var ninja in _ninjas)
         {
@@ -649,12 +698,6 @@ public sealed class SummitSiege
             rows.Remove(row);
             (ninja.X, ninja.Y) = (0, row);
         }
-
-        State = SummitState.Playing;
-        StartedAt = now;
-        _steps.Clear();
-        NextRound();
-        BeginTurn(now);
     }
 
     private void BeginTurn(DateTimeOffset now)
@@ -678,6 +721,12 @@ public sealed class SummitSiege
         Round++;
         _snowmen.Clear();
         _steps.Add(new SummitStep(SummitStepKind.Round, null, -1, 0, 0, Round));
+        if (Boss)
+        {
+            SpawnTusk();
+            return;
+        }
+
         foreach (var spawn in _rounds?.Invoke(Round) ?? DrawRound())
         {
             // A tile taken (a ninja standing where a round's snowman comes up) gives way to the first free one on the right.
@@ -747,9 +796,16 @@ public sealed class SummitSiege
         }
 
         var cards = standing.Where(n => n.Plan?.Action == SummitAction.Card && n.Cards > 0).ToList();
+        // Against Tusk the Sensei's beam, the turn it lands, counts in a combo, and goes off before the ninjas' cards.
+        var combo = cards.Count + (Boss && SenseiPower == SenseiCharged ? 1 : 0) > 1;
+        if (Boss)
+        {
+            SenseiTurn(anyCard: cards.Count > 0);
+        }
+
         foreach (var ninja in cards)
         {
-            PlayCard(ninja, combo: cards.Count > 1);
+            PlayCard(ninja, combo);
         }
 
         foreach (var ninja in _ninjas.Where(n => n.Stuck && n.HasReviveCard && n.Plan?.Action == SummitAction.Revive))
@@ -761,7 +817,14 @@ public sealed class SummitSiege
 
         foreach (var snowman in _snowmen.ToList())
         {
-            SnowmanTurn(snowman);
+            if (snowman.Kind == SnowmanKind.Tusk)
+            {
+                TuskTurn(snowman);
+            }
+            else
+            {
+                SnowmanTurn(snowman);
+            }
         }
 
         HelpUp();
@@ -824,19 +887,25 @@ public sealed class SummitSiege
         var plan = ninja.Plan ?? throw new InvalidOperationException("A card is played by plan.");
         ninja.Cards--;
         _steps.Add(new SummitStep(SummitStepKind.Card, ninja.Role, -1, plan.TargetX, plan.TargetY, combo ? 1 : 0));
-        var area = CardArea(plan.TargetX, plan.TargetY).ToHashSet();
-        foreach (var snowman in _snowmen.Where(s => area.Contains((s.X, s.Y))).ToList())
+        CardGoesOff(ninja.Role, plan.TargetX, plan.TargetY, combo);
+    }
+
+    // A card of <element> on <x>, <y> (a ninja's, or a landing of the Sensei's beam): as PlayCard says.
+    private void CardGoesOff(Element element, int x, int y, bool combo)
+    {
+        var area = CardArea(x, y).ToHashSet();
+        foreach (var snowman in _snowmen.Where(s => Covers(area, s)).ToList())
         {
-            snowman.Stunned |= ninja.Role == Element.Fire;
-            if (combo && ninja.Role == Element.Fire && snowman.Burning == 0)
+            snowman.Stunned |= element == Element.Fire;
+            if (combo && element == Element.Fire && snowman.Burning == 0)
             {
                 snowman.Burning = FlameTurns;
             }
 
-            Harm(snowman, ninja.Role == Element.Water ? CardValue * 2 : CardValue);
+            Harm(snowman, element == Element.Water ? CardValue * 2 : CardValue);
         }
 
-        if (ninja.Role == Element.Snow)
+        if (element == Element.Snow)
         {
             foreach (var mate in _ninjas.Where(n => n.Standing && area.Contains((n.X, n.Y))))
             {
@@ -844,14 +913,14 @@ public sealed class SummitSiege
             }
         }
 
-        if (!combo || ninja.Role == Element.Fire)
+        if (!combo || element == Element.Fire)
         {
             return;
         }
 
         foreach (var mate in _ninjas.Where(n => n.Standing))
         {
-            if (ninja.Role == Element.Snow)
+            if (element == Element.Snow)
             {
                 mate.Shield = true;
             }
@@ -861,6 +930,11 @@ public sealed class SummitSiege
             }
         }
     }
+
+    // Whether a card's tiles reach a snowman: its tile among them; Tusk's, any of them on or next to his (he fills them).
+    private static bool Covers(HashSet<(int X, int Y)> area, Snowman snowman) =>
+        area.Contains((snowman.X, snowman.Y))
+        || (snowman.Kind == SnowmanKind.Tusk && area.Any(t => Math.Abs(t.X - snowman.X) <= 1 && Math.Abs(t.Y - snowman.Y) <= 1));
 
     // A snowman's turn, unless stunned: the move and target where it does the most harm, the first of equals drawn by lot;
     // with no ninja in reach from anywhere it can go, it walks towards the nearest.
@@ -1084,7 +1158,7 @@ public sealed class SummitSiege
 
         if (_snowmen.Count == 0)
         {
-            if (Round >= Rounds)
+            if (Boss || Round >= Rounds)
             {
                 End(won: true, now);
                 return;

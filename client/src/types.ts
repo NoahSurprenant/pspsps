@@ -723,10 +723,10 @@ export interface SnowNinjaView {
   ready: boolean;
 }
 
-/** A snowman of Summit Siege (Contracts.cs, SnowmanView). */
+/** A snowman of Summit Siege, or Tusk in his cave (Contracts.cs, SnowmanView). */
 export interface SnowmanView {
   id: number;
-  kind: "slinger" | "lobber" | "brute";
+  kind: "slinger" | "lobber" | "brute" | "tusk";
   x: number;
   y: number;
   health: number;
@@ -737,7 +737,8 @@ export interface SnowmanView {
 
 /** A step of the last turn (Contracts.cs, SnowStepView): about a ninja (its role) or a snowman (its ID, else -1). */
 export interface SnowStepView {
-  kind: "move" | "throw" | "card" | "hit" | "shielded" | "heal" | "revive" | "stuck" | "melted" | "round" | "spawn";
+  /** Against Tusk also: the Sensei's "charge" and "beam" (its element as the ninja), Tusk's "push" and each "icicle". */
+  kind: "move" | "throw" | "card" | "hit" | "shielded" | "heal" | "revive" | "stuck" | "melted" | "round" | "spawn" | "charge" | "beam" | "push" | "icicle";
   ninja: "" | SnowRole;
   snowman: number;
   x: number;
@@ -774,6 +775,16 @@ export interface SnowView {
   version: number;
   /** Once over, whether the game pays its cats: it lasted a minute, with a round cleared (missing from an older server). */
   pays?: boolean;
+  /** Whether this is the fight against Tusk in his cave (missing from an older server: Summit Siege). */
+  boss?: boolean;
+  /** Against Tusk: the Sensei's element (his beam's) and his power, 1 to 3 (3 the turn his beam lands; 0 before the first turn). */
+  senseiElement?: "" | SnowRole;
+  senseiPower?: number;
+  /** Against Tusk: how many ninjas started the fight (Tusk's health is by it). */
+  team?: number;
+  /** Against Tusk: the experience and coins the fight pays each ninja as it stands (by the share of his health taken). */
+  experience?: number;
+  coins?: number;
 }
 
 /**

@@ -8,8 +8,15 @@ namespace Pspsps.Domain.Rooms;
 /// </summary>
 public static class DoorGates
 {
-    /// <summary>What a cat that may not pass is told.</summary>
+    /// <summary>What a cat that may not pass a ninja's door is told.</summary>
     public const string SealedMessage = "Sealed. Only those who have beaten the Sensei pass.";
+
+    /// <summary>What a cat without the snow gem is told at a door that asks for it.</summary>
+    public const string SnowGemSealedMessage = "Sealed. Only those who hold the snow gem pass.";
+
+    /// <summary>What a cat that may not pass a door asking <paramref name="requirement"/> is told.</summary>
+    public static string SealedMessageFor(DoorRequirement? requirement) =>
+        requirement == DoorRequirement.SnowGem ? SnowGemSealedMessage : SealedMessage;
 
     /// <summary>What a cat must be to come into <paramref name="roomId"/>, as the doors into it say; null when anyone may.</summary>
     public static DoorRequirement? ToEnter(IEnumerable<RoomDefinition> rooms, string roomId)
@@ -19,11 +26,15 @@ public static class DoorGates
             .FirstOrDefault(requirement => requirement is not null);
     }
 
-    /// <summary>Whether a cat (a ninja or not) may pass a door, or come into a room, that asks <paramref name="requirement"/>.</summary>
-    public static bool MayPass(DoorRequirement? requirement, bool ninja) => requirement switch
+    /// <summary>
+    /// Whether a cat (a ninja or not, holding the snow gem or not) may pass a door, or come into a room, that asks
+    /// <paramref name="requirement"/>.
+    /// </summary>
+    public static bool MayPass(DoorRequirement? requirement, bool ninja, bool snowGem = false) => requirement switch
     {
         null => true,
         DoorRequirement.Ninja => ninja,
+        DoorRequirement.SnowGem => snowGem,
         _ => false,
     };
 

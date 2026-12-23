@@ -345,6 +345,11 @@ public sealed class Player
 
     private static (string Game, string Dojo) DojoOf(ShopItem item)
     {
+        if (item.Id == ShopCatalog.TuskCloakId)
+        {
+            return ("the fight against Tusk", "ice cave");
+        }
+
         if (WaterSuit.Pieces.Contains(item.Id))
         {
             return ("Cascade Run", "water dojo");
@@ -439,15 +444,44 @@ public sealed class Player
     /// (<see cref="SnowSuit.ExperienceFor"/>), its level kept in step. The database adds the same in one statement
     /// (PlayerService), so two games ending at once both count. The coins are paid apart (<see cref="EarnCoins"/>).
     /// </summary>
-    public void PlayAtSummitSiege(int rounds, bool won)
+    public void PlayAtSummitSiege(int rounds, bool won) => GainSnow(SnowSuit.ExperienceFor(rounds), won);
+
+    /// <summary>
+    /// Counts a fight against Tusk that paid (<see cref="SummitSiege.Pays"/>) for a cat still at it: a win when
+    /// <paramref name="won"/>, and <paramref name="experience"/> on the snow track (<see cref="SummitSiege.TuskPay"/>), its
+    /// level kept in step, as <see cref="PlayAtSummitSiege"/> counts a game. The coins and the cloak are given apart.
+    /// </summary>
+    public void FightTusk(int experience, bool won) => GainSnow(experience, won);
+
+    private void GainSnow(int experience, bool won)
     {
         if (won)
         {
             SnowWins++;
         }
 
-        SnowXp = SnowSuit.AtLeastForWins(SnowSuit.Add(SnowXp, SnowSuit.ExperienceFor(rounds)), SnowWins);
+        SnowXp = SnowSuit.AtLeastForWins(SnowSuit.Add(SnowXp, experience), SnowWins);
         SnowRank = SnowSuit.LevelOf(SnowXp);
+    }
+
+    /// <summary>
+    /// The cat's team beat Tusk (<see cref="SummitSiege.AgainstTusk"/>): Tusk's cloak (<see cref="ShopCatalog.TuskCloakId"/>), once.
+    /// Only a cat holding the snow gem fights him. Whether it was given now (false for a cat that has it).
+    /// </summary>
+    public bool EarnTuskCloak(DateTimeOffset now)
+    {
+        if (!HasSnowGem)
+        {
+            throw new DomainException("Only a cat holding the snow gem fights Tusk.");
+        }
+
+        if (_items.Exists(owned => owned.ItemId == ShopCatalog.TuskCloakId))
+        {
+            return false;
+        }
+
+        _items.Add(new OwnedItem(ShopCatalog.TuskCloakId, now));
+        return true;
     }
 
     /// <summary>

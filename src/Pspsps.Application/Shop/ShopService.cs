@@ -65,7 +65,10 @@ internal sealed class ShopService(IApplicationDbContext db, IRoomLibrary rooms, 
     public Task<(Wardrobe Wardrobe, bool Earned)> EarnSnowGemAsync(Guid playerId, CancellationToken cancellationToken) =>
         EarnGemAsync(playerId, player => player.EarnSnowGem(time.GetUtcNow()), cancellationToken);
 
-    // An element's gem, earned by <earn> (whether it is new), decided again with the change if it is.
+    public Task<(Wardrobe Wardrobe, bool Earned)> EarnTuskCloakAsync(Guid playerId, CancellationToken cancellationToken) =>
+        EarnGemAsync(playerId, player => player.EarnTuskCloak(time.GetUtcNow()), cancellationToken);
+
+    // An element's gem (or Tusk's cloak), earned by <earn> (whether it is new), decided again with the change if it is.
     private async Task<(Wardrobe Wardrobe, bool Earned)> EarnGemAsync(Guid playerId, Func<Player, bool> earn, CancellationToken cancellationToken)
     {
         var earned = false;

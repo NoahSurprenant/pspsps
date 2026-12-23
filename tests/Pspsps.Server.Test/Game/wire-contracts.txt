@@ -56,6 +56,12 @@ grain ISummitSiegeGrain 1: Task<SnowAnswer> Look(Guid playerId)
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Plan(Guid playerId, Int32 x, Int32 y, String action, Int32 targetX, Int32 targetY, Boolean ready, Int32 turn)
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Sit(Guid playerId, String name, String role)
 
+grain ITuskGrain 1: Task<SnowAnswer> Begin(Guid playerId)
+grain ITuskGrain 1: Task<SnowAnswer> Leave(Guid playerId)
+grain ITuskGrain 1: Task<SnowAnswer> Look(Guid playerId)
+grain ITuskGrain 1: Task<SnowAnswer> Plan(Guid playerId, Int32 x, Int32 y, String action, Int32 targetX, Int32 targetY, Boolean ready, Int32 turn)
+grain ITuskGrain 1: Task<SnowAnswer> Sit(Guid playerId, String name, String role)
+
 grain ITubeRideGrain 1: Task Start()
 grain ITubeRideGrain 1: Task<Int32> Finish(Int32 score)
 
@@ -343,6 +349,9 @@ type SnowAnswer 0: SnowView View
 type SnowAnswer 1: IReadOnlyList<Guid> WonBy
 type SnowAnswer 2: IReadOnlyList<Guid> Paid
 type SnowAnswer 3: Int32 Rounds
+type SnowAnswer 4: Int32 Experience
+type SnowAnswer 5: Int32 Coins
+type SnowAnswer 6: Boolean Boss
 type SnowNinjaView 0: Guid PlayerId
 type SnowNinjaView 1: String Name
 type SnowNinjaView 2: String Role
@@ -384,6 +393,12 @@ type SnowView 10: IReadOnlyList<SnowStepView> Last
 type SnowView 11: Boolean Won
 type SnowView 12: Int32 Version
 type SnowView 13: Boolean Pays
+type SnowView 14: Boolean Boss
+type SnowView 15: String SenseiElement
+type SnowView 16: Int32 SenseiPower
+type SnowView 17: Int32 Team
+type SnowView 18: Int32 Experience
+type SnowView 19: Int32 Coins
 type SnowmanView 0: Int32 Id
 type SnowmanView 1: String Kind
 type SnowmanView 2: Int32 X

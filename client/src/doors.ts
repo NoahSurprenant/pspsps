@@ -71,7 +71,7 @@ const edgeInset = 1;
 type DoorPlace = Pick<DoorView, "x" | "z" | "edge" | "hatch" | "stairs">;
 
 /** The doors drawn as a prop of their own that a cat crosses rather than climbs: the Dojo Courtyard's footbridge over its pond. */
-const crossed = new Map([["courtyard-snow-bridge", "Cross the bridge to"]]);
+const crossed = new Map([["courtyard-snow-bridge", "Cross the bridge to"], ["snow-cave-mouth", "Into the cave to"]]);
 
 /**
  * Whether <door> is the doorway of a building the room draws as one of its props (the Beach's lighthouse): no hatch nor
@@ -139,14 +139,21 @@ export function pathEdge(
 }
 
 /**
- * Whether <door> is sealed to this player: it lets in only ninjas (cats that beat the Sensei) and the player is none. The
- * server is the judge (DoorGates); this only draws it so, and says so over it.
+ * Whether <door> is sealed to this player: it lets in only ninjas (cats that beat the Sensei) and the player is none, or
+ * only cats holding the snow gem (the way into Tusk's cave) and the player holds none. The server is the judge
+ * (DoorGates); this only draws it so, and says so over it.
  */
-export function sealedTo(door: Pick<DoorView, "requires">, ninja: boolean): boolean {
-  return door.requires === "ninja" && !ninja;
+export function sealedTo(door: Pick<DoorView, "requires">, ninja: boolean, snowGem = false): boolean {
+  if (door.requires === "ninja") return !ninja;
+  return door.requires === "snowgem" && !snowGem;
 }
 
 /** The name over a door: where it leads, and that it is sealed when it is sealed to this player. */
-export function doorTitle(door: Pick<DoorView, "requires" | "toRoomName">, ninja: boolean): string {
-  return sealedTo(door, ninja) ? `${door.toRoomName} (sealed)` : door.toRoomName;
+export function doorTitle(door: Pick<DoorView, "requires" | "toRoomName">, ninja: boolean, snowGem = false): string {
+  return sealedTo(door, ninja, snowGem) ? `${door.toRoomName} (sealed)` : door.toRoomName;
+}
+
+/** Whether a player's amulet holds the snow gem (PlayerView.gems, "fire,water,snow" and the like). */
+export function holdsSnowGem(gems: string | null | undefined): boolean {
+  return (gems ?? "").split(",").includes("snow");
 }

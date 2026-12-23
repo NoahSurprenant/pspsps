@@ -59,7 +59,7 @@ public sealed class FrostPavilionTests
         {
             Assert.That(Room(Dojo).GetDoor(Pavilion).Requires, Is.EqualTo(DoorRequirement.Ninja));
             Assert.That(Room(Courtyard).GetDoor(Pavilion).Requires, Is.EqualTo(DoorRequirement.Ninja));
-            Assert.That(Room(Pavilion).Doors.Select(door => door.Requires), Has.All.Null);
+            Assert.That(Room(Pavilion).Doors.Where(door => door.ToRoom != "tusk-cave").Select(door => door.Requires), Has.All.Null, "the ways out (the way into Tusk's cave asks the snow gem: TuskCaveTests)");
             Assert.That(DoorGates.ToEnter(rooms, Pavilion), Is.EqualTo(DoorRequirement.Ninja));
             Assert.That(DoorGates.ToEnter(rooms, Dojo), Is.Null);
             Assert.That(DoorGates.ToEnter(rooms, Courtyard), Is.Null);

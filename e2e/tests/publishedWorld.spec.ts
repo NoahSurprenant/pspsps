@@ -64,7 +64,8 @@ function waysIn(drafts: Draft[]): string[][] {
 }
 
 test("the open world with every draft published looks right where rooms meet, and every room is pictured", async ({ page, browser, baseURL }) => {
-  test.setTimeout(600_000);
+  // It tours and pictures every room; about 11 seam hops it cannot make each wait out a 10 s poll first (issue #326), so it is given twelve minutes.
+  test.setTimeout(720_000);
   const base = baseURL!;
   const file = JSON.parse(await readFile("../src/Pspsps.Application/Rooms/ContentDrafts.json", "utf8")) as { rooms?: Draft[] };
   const drafts = file.rooms ?? [];

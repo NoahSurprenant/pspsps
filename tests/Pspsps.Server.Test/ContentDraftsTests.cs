@@ -469,7 +469,7 @@ public sealed class ContentDraftsTests
             // (CascadeHallTests).
             Assert.That(layouts["dojo-courtyard"].Doors.Select(d => d.ToRoom), Is.EqualTo(new[] { "dojo", "snow-dojo" }));
             Assert.That(layouts["dojo"].Doors.Select(d => d.ToRoom), Is.EqualTo(new[] { "dojo-courtyard", "snow-dojo", "fire-dojo", "water-dojo" }));
-            Assert.That(layouts["snow-dojo"].Doors.Select(d => d.ToRoom), Is.EquivalentTo(new[] { "dojo", "dojo-courtyard" }));
+            Assert.That(layouts["snow-dojo"].Doors.Select(d => d.ToRoom), Is.EquivalentTo(new[] { "dojo", "dojo-courtyard", "tusk-cave" }), "and Tusk's cave (TuskCaveTests)");
             foreach (var room in new[] { "dojo-courtyard", "dojo", "snow-dojo" })
             {
                 foreach (var door in layouts[room].Doors.Where(d => d.ToRoom is "dojo-courtyard" or "dojo" or "snow-dojo"))

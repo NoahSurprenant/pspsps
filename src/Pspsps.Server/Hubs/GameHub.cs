@@ -539,9 +539,9 @@ public sealed partial class GameHub(
     {
         var profile = await players.FindAsync(PlayerId, Context.ConnectionAborted)
             ?? throw new HubException("Your cat wasn't found. Sign in again.");
-        if (!DoorGates.MayPass(asks, profile.IsNinja))
+        if (!DoorGates.MayPass(asks, profile.IsNinja, profile.HasSnowGem))
         {
-            throw new HubException(DoorGates.SealedMessage);
+            throw new HubException(DoorGates.SealedMessageFor(asks));
         }
     }
 
@@ -1354,12 +1354,49 @@ public sealed partial class GameHub(
         // A cat plays at one table at a time: one still seated at another of the room's (from another tab) is refused here.
         if (role.Length > 0)
         {
-            await RefuseSecondSnowSeat(roomKey, table, tables);
+            await RefuseSecondSnowSeat(roomKey, table, tables, "#snow");
         }
 
         var at = new AtSnow(grainKey, roomKey, table);
         Context.Items[SnowItem] = at;
         return await AtSnowTable(at, g => g.Sit(PlayerId, player.DisplayName, role), changes: true);
+    }
+
+    /// <summary>
+    /// Opens table <paramref name="table"/> of the fight against Tusk in his cave (in the room's order), as
+    /// <see cref="SitAtSnow"/> opens one of Summit Siege: the role <paramref name="role"/> while it is free, or with none only
+    /// watches. Only cats holding the snow gem fight him, as only they get into his cave. The same calls look, plan and leave.
+    /// </summary>
+    public async Task<SnowScreen> SitAtTusk(int table, string role)
+    {
+        var (grainKey, roomKey, tables) = await TuskTableHere(table);
+        var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
+            ?? throw new HubException("Your cat wasn't found. Sign in again.");
+        if (!player.HasSnowGem)
+        {
+            throw new HubException(DoorGates.SnowGemSealedMessage);
+        }
+
+        if (Context.Items.TryGetValue(SnowItem, out var value) && value is AtSnow before && before.GrainKey != grainKey)
+        {
+            await LeaveSnow();
+        }
+
+        if (role.Length > 0)
+        {
+            await RefuseSecondSnowSeat(roomKey, table, tables, "#tusk");
+        }
+
+        var at = new AtSnow(grainKey, roomKey, table);
+        Context.Items[SnowItem] = at;
+        return await AtSnowTable(at, g => g.Sit(PlayerId, player.DisplayName, role), changes: true);
+    }
+
+    /// <summary>Starts the fight against Tusk this tab sits at with the ninjas there, fewer than three.</summary>
+    public async Task<SnowScreen> StartTusk()
+    {
+        await EnsureCurrentTab();
+        return await AtSnowTable(TheSnow(), g => g.Begin(PlayerId), changes: true);
     }
 
     /// <summary>The table this tab sits at, playing the turn out once its time is up.</summary>
@@ -1378,7 +1415,7 @@ public sealed partial class GameHub(
 
     // Refuses a seat while the player has one in a game waiting or going at another of the room's <tables> tables. Each is
     // looked at as any cat looks (a game it ended in is paid as ever).
-    private async Task RefuseSecondSnowSeat(string roomKey, int table, int tables)
+    private async Task RefuseSecondSnowSeat(string roomKey, int table, int tables, string kind)
     {
         for (var other = 0; other < tables; other++)
         {
@@ -1387,11 +1424,11 @@ public sealed partial class GameHub(
                 continue;
             }
 
-            var view = (await ActAtSnow(new AtSnow($"{roomKey}#snow{other}", roomKey, other), g => g.Look(PlayerId), changes: false)).View;
+            var view = (await ActAtSnow(new AtSnow($"{roomKey}{kind}{other}", roomKey, other), g => g.Look(PlayerId), changes: false)).View;
             var seated = view.State is "waiting" or "playing" && view.Ninjas.Any(n => n.PlayerId == PlayerId && !n.Left);
             if (seated)
             {
-                throw new HubException("You're playing at the other table of Summit Siege. Leave it first.");
+                throw new HubException(view.Boss ? "You're fighting Tusk at the other table. Leave it first." : "You're playing at the other table of Summit Siege. Leave it first.");
             }
         }
     }
@@ -1432,10 +1469,24 @@ public sealed partial class GameHub(
         return ($"{key}#snow{table}", key, room.SnowTables);
     }
 
+    private async Task<(string GrainKey, string RoomKey, int Tables)> TuskTableHere(int table)
+    {
+        var place = Here ?? throw new HubException("You aren't in a room.");
+        var key = place.RoomKey ?? throw new HubException("You aren't in a room.");
+        await EnsureCurrentTab();
+        var roomId = await CurrentRoomIdAsync(key);
+        if (roomId is null || rooms.OfWorld(place.WorldId).Find(roomId) is not { } room || table < 0 || table >= room.TuskTables)
+        {
+            throw new HubException("Tusk is fought in his ice cave.");
+        }
+
+        return ($"{key}#tusk{table}", key, room.TuskTables);
+    }
+
     // Makes a change at a table of Summit Siege, pays each cat a game it ended in pays (the snow track's experience and coins
     // for the rounds its team cleared, and a win if it won), sets the snow gem of a player past its level, and tells the others
     // in the room to look again.
-    private async Task<SnowScreen> AtSnowTable(AtSnow at, Func<ISummitSiegeGrain, Task<SnowAnswer>> act, bool changes)
+    private async Task<SnowScreen> AtSnowTable(AtSnow at, Func<ISnowTableCalls, Task<SnowAnswer>> act, bool changes)
     {
         var answer = await ActAtSnow(at, act, changes);
         var (record, notice) = await TryEarnSnowGem(await players.SnowRecordAsync(PlayerId, CancellationToken.None));
@@ -1443,12 +1494,12 @@ public sealed partial class GameHub(
     }
 
     // The change at the table, its pay handed out to the cats it is owed to, and the room told.
-    private async Task<SnowAnswer> ActAtSnow(AtSnow at, Func<ISummitSiegeGrain, Task<SnowAnswer>> act, bool changes)
+    private async Task<SnowAnswer> ActAtSnow(AtSnow at, Func<ISnowTableCalls, Task<SnowAnswer>> act, bool changes)
     {
         SnowAnswer answer;
         try
         {
-            answer = await act(grains.GetGrain<ISummitSiegeGrain>(at.GrainKey));
+            answer = await act(SnowTableCalls.Of(grains, at.GrainKey));
         }
         catch (GameRuleException e)
         {
@@ -1460,7 +1511,14 @@ public sealed partial class GameHub(
         var rounds = answer.Paid is null ? Domain.Dojo.SummitSiege.Rounds : answer.Rounds;
         foreach (var cat in paid)
         {
-            await PaySnow(cat, rounds, answer.WonBy.Contains(cat));
+            if (answer.Boss)
+            {
+                await PayTusk(cat, answer.Experience, answer.Coins, answer.WonBy.Contains(cat));
+            }
+            else
+            {
+                await PaySnow(cat, rounds, answer.WonBy.Contains(cat));
+            }
         }
 
         if (changes || answer.WonBy.Count > 0 || paid.Count > 0)
@@ -1497,6 +1555,46 @@ public sealed partial class GameHub(
         catch (Exception e)
         {
             LogRideNotPaid(logger, e, cat, coins);
+        }
+    }
+
+    // Pays a cat for a fight against Tusk: the snow track's experience (and the win), the coins, and for a win his cloak. Each
+    // that can't be saved is logged, never lost to the others.
+    private async Task PayTusk(Guid cat, int experience, int coins, bool won)
+    {
+        try
+        {
+            await players.PlayTuskAsync(cat, experience, won, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            LogSnowWinNotCounted(logger, e, cat);
+        }
+
+        if (coins > 0)
+        {
+            try
+            {
+                await players.EarnCoinsAsync(cat, coins, CancellationToken.None);
+            }
+            catch (Exception e)
+            {
+                LogRideNotPaid(logger, e, cat, coins);
+            }
+        }
+
+        if (!won)
+        {
+            return;
+        }
+
+        try
+        {
+            await shop.EarnTuskCloakAsync(cat, CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            LogTuskCloakNotGiven(logger, e, cat);
         }
     }
 
@@ -2071,9 +2169,10 @@ public sealed partial class GameHub(
         var profile = await players.FindAsync(PlayerId, Context.ConnectionAborted)
             ?? throw new HubException("Your cat wasn't found. Sign in again.");
         // The room behind a sealed door asks the same of a cat coming in by any way: the door, the map, a friend, a way out.
-        if (!DoorGates.MayPass(DoorGates.ToEnter(rooms.OfWorld(worldId).All, roomId), profile.IsNinja))
+        var asks = DoorGates.ToEnter(rooms.OfWorld(worldId).All, roomId);
+        if (!DoorGates.MayPass(asks, profile.IsNinja, profile.HasSnowGem))
         {
-            throw new HubException(DoorGates.SealedMessage);
+            throw new HubException(DoorGates.SealedMessageFor(asks));
         }
 
         var room = grains.GetGrain<IRoomGrain>(key);
@@ -2423,6 +2522,9 @@ public sealed partial class GameHub(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s snow gem couldn't be saved")]
     private static partial void LogSnowGemNotSaved(ILogger logger, Exception exception, Guid playerId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s cloak from Tusk couldn't be given")]
+    private static partial void LogTuskCloakNotGiven(ILogger logger, Exception exception, Guid playerId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't leave {RoomKey} on the way to another room; the lease there runs out instead")]
     private static partial void LogLeaveRoomFailed(ILogger logger, Exception exception, Guid playerId, string roomKey);

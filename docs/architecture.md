@@ -300,6 +300,23 @@ next look at a table (`HasSnowGem`); the other levels bring nothing yet. Wins co
 with every round cleared. Under the table, the player's level, the bar to the next and the next reward; a level reached
 is said over the table for a few seconds.
 
+Tusk waits in the Ice Cave (`tusk-cave`), through a cave mouth at the Frost Pavilion's left that asks for the snow gem
+(`DoorRequirement.SnowGem`; the way back asks what every way into the Pavilion asks). At its ice dais ("Fight Tusk",
+`SitAtTusk`) up to three ninjas fight him on Summit Siege's field with its planning, cards and revives
+(`SummitSiege.AgainstTusk`, in `SummitSiege.Tusk.cs`; the same grain class on a "#tusk{n}" key, called through `ITuskGrain`
+so that no new call reaches a Summit Siege table on a pod from before it). The fight waits for three; a
+cat seated may start it with fewer (`StartTusk`), and his health is 300, 500 or 800 for one, two or three ninjas. He
+never moves and fills the tiles round him; each turn he pushes every ninja left with a wave of rock, drops icicles on
+tiles drawn by lot, or drops them along two rows, in a set order with a push likelier the nearer the ninja he aims at.
+The Sensei stands with the ninjas; every third turn his beam lands on three tiles of the middle row, snow, then fire,
+then water, counting in a combo. A fight that lasts a minute pays every ninja still in it by the share of Tusk's health
+taken (`SummitSiege.TuskPayFor`: 2100 experience and 660 coins for beating him, down to 90 and 60; the share left is
+rounded to a whole percent, a half to the even one, so a fight lost with him at 0.5% or less pays the full 2100 and 660,
+though without the win or the cloak), a win counts as a
+snow dojo win and gives Tusk's Cloak (`tusk-cloak`, worn round the neck, owned once). A cat strikes him from within its
+reach of any tile of his bulk (his tile and those round it), and may aim at any of them. Once the cave is published, an
+image from before it can't read the cave door's `SnowGem` requirement: rolling back past it breaks loading the rooms.
+
 Tube Tow is at the Dock's speedboat ("Ride a tube behind the boat"): the cat swings on a rope behind the boat and
 jumps what floats by, 10 points for a jump and 1 for a dodge; buoys cannot be jumped; three lives, rings for more from
 the second level, and each level faster (`tube.ts`, `tubeSession.ts`, `tubeScene.ts`, `tubeDialog.ts`). Ten points
@@ -521,7 +538,8 @@ the refusals are tested through the hosted server in the integration tests, each
 
 During a rolling update old and new pods run side by side ([cluster.md](cluster.md)): a grain call made by a pod on the
 old code can run on an activation on the new code, and a Redis message one pod publishes, the other reads. Grain
-interfaces are versioned (`[Version]` on `IRoomGrain`, `IWorldGrain`, `IPlayerSessionGrain`) with Orleans' rolling
+interfaces are versioned (`[Version]` on `IRoomGrain`, `IWorldGrain`, `IPlayerSessionGrain`, and the games' grains such as
+`ISummitSiegeGrain` and `ITuskGrain`) with Orleans' rolling
 upgrade settings (`OrleansSetup.ConfigureVersioning`: `BackwardCompatible`, `AllCompatibleVersions`; see Orleans'
 [grain interface versioning](https://learn.microsoft.com/dotnet/orleans/grains/grain-versioning/grain-versioning) and
 [backward compatibility guidelines](https://learn.microsoft.com/dotnet/orleans/grains/grain-versioning/backward-compatibility-guidelines)).

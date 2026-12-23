@@ -3,10 +3,10 @@ import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import { loadCatModel } from "./cat";
-import { aimShiftFor, clipFor, fovFor, lightsFor, SnowScene, tileAt, tileSize, tileSpot, walkTime } from "./snowScene";
+import { aimShiftFor, clipFor, fovFor, lightsFor, SnowScene, stepGap, stepTimes, tileAt, tileBase, tileSize, tileSpot, walkTime } from "./snowScene";
 import { planWithin, roleStats, type SnowCalls, SnowSession } from "./snowSession";
 import { modelBytes } from "./testCatModel";
-import type { SnowmanView, SnowNinjaView, SnowScreen, SnowView } from "./types";
+import type { SnowmanView, SnowNinjaView, SnowScreen, SnowStepView, SnowView } from "./types";
 
 const ninja = (role: SnowNinjaView["role"], x: number, y: number, more: Partial<SnowNinjaView> = {}): SnowNinjaView => ({
   playerId: role, name: role, role, x, y, health: roleStats[role].health, maxHealth: roleStats[role].health, meter: 0, cards: 0,
@@ -118,5 +118,58 @@ describe("the mountain top of Summit Siege", () => {
     const spot = tileSpot({ x: 6, y: 1 });
     const at = Vector3.Project(new Vector3(spot.x, 0.12, spot.z), Matrix.Identity(), transform, viewport);
     expect(picture.pick(at.x, at.y)).toEqual({ x: 6, y: 1 });
+  });
+});
+
+describe("Tusk's cave", () => {
+  const tusk: SnowmanView = { id: 0, kind: "tusk", x: 8, y: 2, health: 800, maxHealth: 800, stunned: false, burning: 0 };
+  const fight = (more: Partial<SnowView> = {}): SnowView => table({
+    boss: true, ninjas: [ninja("fire", 0, 1), ninja("water", 1, 2), ninja("snow", 0, 3)], snowmen: [tusk], senseiElement: "snow", senseiPower: 2, team: 3, ...more,
+  });
+  const step = (kind: SnowStepView["kind"]): SnowStepView => ({ kind, ninja: "", snowman: 0, x: 3, y: 1, amount: 0 });
+
+  it("stands the tiles in Tusk's ice cave, Tusk over his end of the field, and the Sensei among the ninjas", async () => {
+    const { picture, session } = await summit(fight());
+    picture.update(session);
+    const scene = picture.camera.getScene();
+
+    expect(picture.setKind).toBe("cave");
+    expect(scene.getMeshByName("tusk-0-tusk1")).not.toBeNull();
+    expect(scene.getTransformNodeByName("snow-sensei")?.position.x).toBeCloseTo(tileSpot({ x: 0, y: 2 }).x);
+    expect(scene.getMeshByName("snow-sensei-aura")?.isEnabled()).toBe(true);
+  });
+
+  it("stands Summit Siege on the mountain top, with no Sensei", async () => {
+    const { picture, session } = await summit(table());
+    picture.update(session);
+
+    expect(picture.setKind).toBe("summit");
+    expect(picture.camera.getScene().getTransformNodeByName("snow-sensei")).toBeNull();
+  });
+
+  it("darkens the tiles under Tusk's bulk and the Sensei's, and only in his cave", () => {
+    const view = fight();
+
+    expect(tileBase(view, { x: 7, y: 1 })).toBe(tileBase(view, { x: 0, y: 2 }));
+    expect(tileBase(view, { x: 6, y: 1 })).not.toBe(tileBase(view, { x: 7, y: 1 }));
+    expect(tileBase(table(), { x: 7, y: 1 })).not.toBe(tileBase(view, { x: 7, y: 1 }));
+  });
+
+  it("bursts a hit on Tusk over his body, where his bulk would hide one on the floor", async () => {
+    const { picture, session, show } = await summit(fight());
+    picture.update(session);
+    await show(fight({ turns: 1, last: [{ kind: "hit", ninja: "", snowman: 0, x: 8, y: 2, amount: 10 }] }));
+    session.tick(0.2);
+    picture.update(session);
+    const burst = picture.camera.getScene().getMeshByName("burst0");
+
+    expect(burst?.isEnabled()).toBe(true);
+    expect(burst?.position.y).toBeGreaterThan(2);
+    expect(burst?.position.x).toBeCloseTo(tileSpot({ x: 8, y: 2 }).x - tileSize / 2);
+  });
+
+  it("shows a turn's icicles falling close together, and its other steps one after another", () => {
+    expect(stepTimes([step("push"), step("icicle"), step("icicle"), step("hit")]).map((t) => Number(t.toFixed(2))))
+      .toEqual([0, stepGap, Number((stepGap + 0.04).toFixed(2)), Number((2 * stepGap + 0.04).toFixed(2))]);
   });
 });

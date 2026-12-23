@@ -61,6 +61,23 @@ public sealed class DoorGateTests
     public void OnlyANinja_PassesANinjasDoor(DoorRequirement? requirement, bool ninja, bool passes) =>
         Assert.That(DoorGates.MayPass(requirement, ninja), Is.EqualTo(passes));
 
+    [TestCase(true, false, false)]
+    [TestCase(false, true, true)]
+    [TestCase(true, true, true)]
+    public void OnlyACatHoldingTheSnowGem_PassesTheDoorToTusksCave(bool ninja, bool snowGem, bool passes) =>
+        Assert.That(DoorGates.MayPass(DoorRequirement.SnowGem, ninja, snowGem), Is.EqualTo(passes));
+
+    [Test]
+    public void ASealedDoor_SaysWhatItAsks()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(DoorGates.SealedMessageFor(DoorRequirement.Ninja), Is.EqualTo(DoorGates.SealedMessage));
+            Assert.That(DoorGates.SealedMessageFor(DoorRequirement.SnowGem), Does.Contain("snow gem"));
+            Assert.That(DoorGates.MayPass(DoorRequirement.Ninja, ninja: false, snowGem: true), Is.False, "the gem is no ninja's pass");
+        });
+    }
+
     [Test]
     public void ABookWithASealedRoom_IsSound_WhenEveryDoorIntoItIsSealed()
     {
