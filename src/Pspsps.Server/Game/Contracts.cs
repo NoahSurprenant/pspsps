@@ -470,9 +470,14 @@ public sealed record FireCatView(
     [property: Id(0)] Guid PlayerId, [property: Id(1)] string Name, [property: Id(2)] int Energy, [property: Id(3)] int Stone,
     [property: Id(4)] bool Out, [property: Id(5)] bool Fighting, [property: Id(6)] bool Picked);
 
-/// <summary>A card played in a finished battle: by which seat, whether it was played for them out of time, and the energy it won or lost (1, -1, 0).</summary>
+/// <summary>
+/// A card played in a finished battle: by which seat, whether it was played for them out of time, the energy it won or lost
+/// (1, -1, 0), and whether it won the battle (false from a pod before it was sent).
+/// </summary>
 [GenerateSerializer, Immutable]
-public sealed record FirePlayView([property: Id(0)] int Seat, [property: Id(1)] CardView Card, [property: Id(2)] bool Late, [property: Id(3)] int Change);
+public sealed record FirePlayView(
+    [property: Id(0)] int Seat, [property: Id(1)] CardView Card, [property: Id(2)] bool Late, [property: Id(3)] int Change,
+    [property: Id(4)] bool Won);
 
 /// <summary>A finished battle: "duel" or "element" (and which), on which stone, and every card played in it.</summary>
 [GenerateSerializer, Immutable]
@@ -561,7 +566,7 @@ public sealed record FireView(
         var element = battle.Element is { } fought ? CardView.Word(fought) : "";
         return new FireBattleView(
             battle.Number, CardView.Word(battle.Kind), element, battle.Stone,
-            [.. battle.Plays.Select(play => new FirePlayView(play.Seat, CardView.From(play.Card), play.Late, play.Change))]);
+            [.. battle.Plays.Select(play => new FirePlayView(play.Seat, CardView.From(play.Card), play.Late, play.Change, play.Won))]);
     }
 }
 

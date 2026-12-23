@@ -535,6 +535,7 @@ type FirePlayView 0: Int32 Seat
 type FirePlayView 1: CardView Card
 type FirePlayView 2: Boolean Late
 type FirePlayView 3: Int32 Change
+type FirePlayView 4: Boolean Won
 type FireView 0: Int32 Table
 type FireView 1: Int32 Seats
 type FireView 2: String State

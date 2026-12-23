@@ -522,12 +522,13 @@ export interface FireCatView {
   picked: boolean;
 }
 
-/** A card played in a finished battle: by which seat, played for them out of time, and the energy it won or lost (1, -1, 0). */
+/** A card played in a finished battle: by which seat, played for them out of time, the energy it won or lost (1, -1, 0), and whether it won the battle. */
 export interface FirePlayView {
   seat: number;
   card: CardView;
   late: boolean;
   change: number;
+  won: boolean;
 }
 
 /** The last inner stone picked (Contracts.cs, FireDrawView): the how-manyth pick, by which seat, which stone (0 to 5), and the numbers under all six. */

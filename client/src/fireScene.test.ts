@@ -119,11 +119,12 @@ describe("the ring of Fire Stones", () => {
   });
 
   it("has a cat cheer a battle won, droop at one lost, walk, sleep once out, and dance for the game", () => {
-    const base = { walking: false, change: 0, out: false, over: false, won: false };
+    const base = { walking: false, change: 0, wonBattle: false, out: false, over: false, won: false };
     expect([
-      clipFor(base), clipFor({ ...base, change: 1 }), clipFor({ ...base, change: -1 }), clipFor({ ...base, walking: true }),
+      clipFor(base), clipFor({ ...base, change: 1, wonBattle: true }), clipFor({ ...base, change: -1 }), clipFor({ ...base, walking: true }),
       clipFor({ ...base, out: true }), clipFor({ ...base, over: true, won: true }), clipFor({ ...base, over: true }),
     ]).toEqual(["idle", "wave", "sit", "walk", "sleep", "dance", "sit"]);
+    expect(clipFor({ ...base, wonBattle: true }), "an element's battle won at no gain").toBe("wave");
   });
 
   it("stands each cat on its stone, then walks one that moved over the stones between", async () => {

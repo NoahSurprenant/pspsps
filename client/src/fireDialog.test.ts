@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireKey, fireKeyAction, layStoneButtons, type StoneButton } from "./fireDialog";
+import { fireKey, fireKeyAction, layStoneButtons, playedClass, type StoneButton } from "./fireDialog";
 import { type FireCalls, FireSession } from "./fireSession";
-import type { FireScreen, FireView } from "./types";
+import type { CardView, FireScreen, FireView } from "./types";
 
 const table = (more: Partial<FireView> = {}): FireView => ({
   table: 0, seats: 2, state: "playing", phase: "stone", cats: [
@@ -21,6 +21,18 @@ async function at(view: FireView) {
   await session.sit();
   return { session, calls };
 }
+
+describe("playedClass", () => {
+  it("marks a card that won its battle, even at no gain, and one that lost", () => {
+    const card: CardView = { id: 1, element: "fire", value: 5, colour: "red", power: "" };
+    expect([
+      playedClass({ seat: 0, card, late: false, change: 0, won: true }),
+      playedClass({ seat: 0, card, late: false, change: 1, won: true }),
+      playedClass({ seat: 0, card, late: false, change: -1, won: false }),
+      playedClass({ seat: 0, card, late: false, change: 0, won: false }),
+    ]).toEqual(["fire-played won", "fire-played won", "fire-played lost", "fire-played"]);
+  });
+});
 
 describe("fireKey", () => {
   it("reads the arrows, Enter and the number keys 1 to 6", () => {

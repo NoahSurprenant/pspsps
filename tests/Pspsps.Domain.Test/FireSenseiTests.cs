@@ -22,6 +22,9 @@ public sealed class FireSenseiTests
 
     private static DuelCard Card(int id, Element element, int value) => new(id, element, value, CardColour.Red);
 
+    /// <summary>What winning the battle earns: a point in a duel; in an element's battle the winner only keeps its energy.</summary>
+    private static int WinnersGain(FireBattle battle) => battle.Kind == FireBattleKind.Duel ? 1 : 0;
+
     private static void Hold(FireCat cat, params DuelCard[] cards)
     {
         var hand = (List<DuelCard>)cat.Hand;
@@ -120,7 +123,7 @@ public sealed class FireSenseiTests
                 var his = battle.Plays.Single(p => p.Seat == 1);
                 cardsSeen.Add(his.Card);
                 hers.Add(herPlay.Card);
-                Assert.That((herPlay.Change, his.Change), Is.EqualTo((-1, 1)), $"battle {battle.Number}: he wins it");
+                Assert.That((herPlay.Change, his.Change), Is.EqualTo((-1, WinnersGain(battle))), $"battle {battle.Number}: he wins it");
             });
 
             Assert.That(game.Winner, Is.EqualTo(Sensei), $"game {n}");
@@ -169,7 +172,7 @@ public sealed class FireSenseiTests
         {
             Assert.That(hurried, Is.True);
             Assert.That(plays.Single(p => p.Seat == 0), Has.Property(nameof(FirePlay.Late)).True.And.Property(nameof(FirePlay.Change)).EqualTo(-1));
-            Assert.That(plays.Single(p => p.Seat == 1).Change, Is.EqualTo(1), "he answers the card played for her, and wins");
+            Assert.That(plays.Single(p => p.Seat == 1).Change, Is.EqualTo(WinnersGain(game.LastBattle!)), "he answers the card played for her, and wins");
         });
     }
 

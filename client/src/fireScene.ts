@@ -116,11 +116,11 @@ export function shareOffset(stone: number, index: number, count: number): { x: n
  * What a cat at the table is doing: cheering a battle it won while the cards show, drooping at one it lost, walking while
  * it moves, asleep once out of energy; the winner dances when the game is over.
  */
-export function clipFor(state: { walking: boolean; change: number; out: boolean; over: boolean; won: boolean }): CatAnimation {
+export function clipFor(state: { walking: boolean; change: number; wonBattle: boolean; out: boolean; over: boolean; won: boolean }): CatAnimation {
   if (state.over) return state.won ? "dance" : "sit";
   if (state.out) return "sleep";
   if (state.walking) return "walk";
-  if (state.change > 0) return "wave";
+  if (state.wonBattle) return "wave";
   return state.change < 0 ? "sit" : "idle";
 }
 
@@ -458,7 +458,7 @@ export class FireScene {
       const walking = this.place(sitter, seat, cat.out, sharing, session.elapsed);
       const play = session.revealing ? view?.last?.plays.find((p) => p.seat === seat) : undefined;
       const over = view?.state === "over";
-      sitter.cat.play(clipFor({ walking, change: play?.change ?? 0, out: cat.out, over, won: over && view?.winnerId === cat.playerId }));
+      sitter.cat.play(clipFor({ walking, change: play?.change ?? 0, wonBattle: play?.won === true, out: cat.out, over, won: over && view?.winnerId === cat.playerId }));
     });
     const turn = view?.state === "playing" ? this.sitters[view.turn] : undefined;
     this.turnMark.setEnabled(turn !== undefined);

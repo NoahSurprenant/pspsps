@@ -41,7 +41,7 @@ export const fireRules: readonly string[] = [
   "On your turn, pick one of the six stones in the middle: the numbers 1 to 6 are hidden under them, shuffled each turn. All six turn over, and you move your stone's number on round the ring, or back.",
   "Land on another cat and you two duel: fire beats snow, snow beats water, water beats fire; the same element goes to the higher number. On a card-duel stone, choose any cat still in to duel.",
   "Land on a fire, water or snow stone, or on the all-elements stone and choose one, and every cat plays a card of that element: the highest wins. A cat with none of it plays any card and loses a point.",
-  "A battle's winner gains a point of energy and every loser loses one. The last cat with energy wins.",
+  "A duel's winner gains a point of energy and its loser loses one. In an element's battle the highest card keeps its energy (all of them, if equal) and every other cat loses a point. The last cat with energy wins.",
 ];
 
 /** How a game against the Sensei goes: the same board and rules, him alone, and what beating him earns. */
@@ -413,7 +413,7 @@ export class FireSession {
     if (last && last.number !== before?.last?.number && before !== undefined && before.state !== "none") {
       this.revealed = { number: last.number, at: this.elapsed };
       const mine = last.plays.find((play) => play.seat === this.seat);
-      this.cues.push(mine && mine.change > 0 ? "points" : "whoosh");
+      this.cues.push(mine?.won ? "points" : "whoosh");
     }
     if (view.state === "over" && before?.state === "playing") this.cues.push(view.winnerId === this.me?.playerId ? "coins" : "crash");
     if (view.state === "playing" && before?.state !== "playing") this.cues.push("bend");
@@ -470,12 +470,19 @@ export function battleWords(last: FireBattleView, cats: readonly FireCatView[], 
     return `${capital(who(play.seat))}: ${cardName(play.card).toLowerCase()}${late}`;
   }).join(", ");
   const kind = last.kind === "duel" ? "Duel" : `${elementNames[last.element || "fire"]} battle`;
-  const gained = last.plays.filter((play) => play.change > 0).map((play) => who(play.seat));
+  const won = last.plays.filter((play) => play.won);
   const lost = last.plays.filter((play) => play.change < 0).map((play) => who(play.seat));
-  if (gained.length === 0 && lost.length === 0) return `${kind}. ${played}. Nobody wins it.`;
-  const gain = gained.length > 0 ? ` ${capital(list(gained))} +1.` : "";
+  if (won.length === 0 && lost.length === 0) return `${kind}. ${played}. Nobody wins it.`;
   const loss = lost.length > 0 ? ` ${capital(list(lost))} −1.` : "";
-  return `${kind}. ${played}.${gain}${loss}`;
+  return `${kind}. ${played}.${winWords(won.map((play) => play.seat), won.some((play) => play.change > 0), seat, who)}${loss}`;
+}
+
+/** Who won a battle, and the point a duel's winner gains (an element's battle's winner gains none): " Ann wins it, +1." */
+function winWords(seats: readonly number[], gained: boolean, seat: number, who: (at: number) => string): string {
+  if (seats.length === 0) return "";
+  const verb = seats.length === 1 && seats[0] !== seat ? "wins" : "win";
+  const gain = gained ? ", +1" : "";
+  return ` ${capital(list(seats.map(who)))} ${verb} it${gain}.`;
 }
 
 function list(names: readonly string[]): string {

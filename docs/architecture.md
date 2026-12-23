@@ -196,12 +196,13 @@ the cat picks one, all six are turned up for every cat, and it moves its stone's
 another cat, the two duel by the duel's rules; on a card-duel stone it chooses which cat still in to duel (the only one, if
 one); on an element's stone every cat still in plays a card, one of that element if it holds one, and the highest of that
 element wins, while a cat holding none plays any card and loses a point whatever it plays; on an all-elements stone the cat
-first chooses the element. A battle's winner gains a point of energy (never above 6) and every loser loses one; a cat with
-none is out, and the last one in wins, or after eight turns each the one with the most (a tie wins nobody). The rules and
-hands are the server's (`FireStones`, held per table by `IFireStonesGrain`; each cat is told only its own cards, and the
-room's other cats to look again, `FireTableChanged`). A choice or card out of time (15 s each choice of the turn, 20 s a
-card, and the duel's grace) is made for the cat: an inner stone, an element or a cat to duel at random, the move on round the
-ring, any card, which loses; a cat that leaves a game is out of it. A game won in
+first chooses the element. A duel's winner gains a point of energy (never above 6) and its loser loses one; an element's
+battle's winner keeps its energy and every other cat loses one; a cat with none is out, and the last one in wins, or after
+eight turns each the one with the most (a tie wins nobody). The rules and hands are the server's (`FireStones`, held per
+table by `IFireStonesGrain`; each cat is told only its own cards, and the room's other cats to look again,
+`FireTableChanged`). A choice or card out of time (15 s each choice of the turn, 20 s a card, and the duel's grace) is made
+for the cat: an inner stone, an element or a cat to duel at random, the move on round the ring, any card, which loses; a cat
+that leaves a game is out of it. A game won in
 under a minute counts for nobody; wins are kept on the player apart from the duels' (`FireWins`), and nothing pays coins.
 Each counted game also earns the fire suit, four pieces never sold (fire sandals, robe, mask and helmet, in that order:
 `FireSuit`). Progress is experience (`FireSuitXp`, one number on the player): a piece is the cat's once it reaches the
