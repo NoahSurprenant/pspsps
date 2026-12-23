@@ -91,9 +91,15 @@ public sealed class WorldSpace
     /// </summary>
     public Position WalkToward(Position from, Position target)
     {
-        var start = Contains(from) ? from : Clamp(from);
-        return RoomFloor.WalkToward(Contains, start, target);
+        var start = Footing(from);
+        return Contains(start) ? RoomFloor.WalkToward(Contains, start, target) : start;
     }
+
+    /// <summary>
+    /// Where a cat at <paramref name="world"/> sets out from: there when it is on the floor, else the floor's spot nearest it
+    /// (<see cref="Clamp"/>; for a room with no ground at all, its spawn).
+    /// </summary>
+    public Position Footing(Position world) => Contains(world) ? world : Clamp(world);
 
     /// <summary>The door <paramref name="doorId"/> of the room <paramref name="roomId"/>, where it is in the world.</summary>
     public Position DoorSpot(string roomId, string doorId) => ToWorld(roomId, Find(roomId).GetDoor(doorId).Spot);
