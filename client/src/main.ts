@@ -110,14 +110,14 @@ async function makeStage(): Promise<RoomScene> {
       debug.stats.frame(performance.now());
     }
   });
-  const floorTapped = (x: number, z: number, straight: boolean): void => {
+  const floorTapped = (x: number, z: number, straight: boolean, doors = true): void => {
     if (!room) {
       return;
     }
     // The mark goes where the cat will stop: on the tap when there is a way to it (round a rock, if need be), else short
     // of the water or the wall on the straight way there. The right button asks for the straight way alone.
     // Walking onto a door goes through it; onto a hatch, only walks (a click on the hatch itself goes down).
-    const door = doorAt(worldDoors(room.snapshot), x, z);
+    const door = doors ? doorAt(worldDoors(room.snapshot), x, z) : undefined;
     if (door) {
       markWalk(x, z);
       void goThrough(door);
@@ -130,7 +130,7 @@ async function makeStage(): Promise<RoomScene> {
     void moveCat(x, z, cat ? way : undefined, straight);
   };
   made.onFloorClicked(floorTapped);
-  walkHook = (x, z) => floorTapped(x, z, true);
+  walkHook = (x, z) => floorTapped(x, z, true, false);
   made.onPondClicked(() => void fish());
   made.onDoorClicked((door) => {
     markWalk(door.x, door.z);
@@ -183,11 +183,11 @@ let lastBall: BallView | undefined;
 // Whom the player has muted: their chat lines and bubbles never show here.
 const mutes = new Mutes();
 
-// The straight walk a tap of the right button makes, without the tap: for the end-to-end tests, whose tap may land on a
-// tree or a control drawn over the floor there.
+// The straight walk a tap of the right button makes, without the tap and without going through a door the spot is on:
+// for the end-to-end tests, whose tap may land on a tree or a control drawn over the floor there.
 let walkHook: ((x: number, z: number) => void) | undefined;
 
-// Read-only: the end-to-end tests (e2e/) read the room here, since the cats and chat are drawn on a canvas.
+// The end-to-end tests (e2e/) read the room here, since the cats and chat are drawn on a canvas, and walk the cat (walk).
 declare global {
   interface Window {
     pspsps?: {
