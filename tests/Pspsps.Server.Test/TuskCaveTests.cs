@@ -36,14 +36,14 @@ public sealed class TuskCaveTests
     }
 
     [Test]
-    public void OnlyCatsHoldingTheSnowGem_GetIn_AndTheWayOutIsOpen()
+    public void OnlyCatsHoldingTheSnowGem_GetIn_AndTheWayBackAsksWhatThePavilionAsks()
     {
         var rooms = Content.RoomList.Select(room => room.Layout.ToDefinition(room.Id)).ToList();
 
         Assert.Multiple(() =>
         {
             Assert.That(Room(Pavilion).GetDoor(Cave).Requires, Is.EqualTo(DoorRequirement.SnowGem));
-            Assert.That(Room(Cave).Doors.Select(door => door.Requires), Has.All.Null);
+            Assert.That(Room(Cave).Doors.Select(door => door.Requires), Has.All.EqualTo(DoorRequirement.Ninja), "the Pavilion is sealed to all but ninjas at every door into it; every cat holding the gem is one");
             Assert.That(DoorGates.ToEnter(rooms, Cave), Is.EqualTo(DoorRequirement.SnowGem));
             Assert.That(DoorGates.Problems(rooms), Is.Empty);
             Assert.That(Layout(Cave).Place, Is.Null, "reached only by its door");

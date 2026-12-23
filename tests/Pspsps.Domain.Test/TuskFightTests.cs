@@ -331,15 +331,17 @@ public sealed class TuskFightTests
         });
     }
 
+    // 241 of 800 is 30.1%, 30 in whole percent; 4 of 800 is a half percent, which goes to the even 0: paid as beaten.
     [TestCase(800, 800, 0, 0)]
     [TestCase(799, 800, 90, 60)]
-    [TestCase(241, 800, 90, 60)]
+    [TestCase(248, 800, 90, 60)]
+    [TestCase(241, 800, 340, 180)]
     [TestCase(240, 800, 340, 180)]
     [TestCase(160, 800, 1050, 300)]
     [TestCase(80, 800, 1290, 420)]
     [TestCase(20, 800, 1290, 420)]
-    [TestCase(4, 800, 1290, 420)]
-    [TestCase(3, 800, 2100, 660)]
+    [TestCase(5, 800, 1290, 420)]
+    [TestCase(4, 800, 2100, 660)]
     [TestCase(0, 300, 2100, 660)]
     public void TheFightPays_ByTheShareOfTusksHealthLeft(int health, int max, int experience, int coins) =>
         Assert.That(SummitSiege.TuskPayFor(health, max), Is.EqualTo((experience, coins)));
