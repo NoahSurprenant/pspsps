@@ -41,7 +41,7 @@ export const fireRules: readonly string[] = [
   "On your turn, pick one of the six stones in the middle: the numbers 1 to 6 are hidden under them, shuffled each turn. All six turn over, and you move your stone's number on round the ring, or back.",
   "Land on another cat and you two duel: fire beats snow, snow beats water, water beats fire; the same element goes to the higher number. On a card-duel stone, choose any cat still in to duel.",
   "Land on a fire, water or snow stone, or on the all-elements stone and choose one, and every cat plays a card of that element: the highest wins. A cat with none of it plays any card and loses a point.",
-  "A battle's winner gains a point of energy and every loser loses one. The last cat with energy wins.",
+  "A duel's winner gains a point of energy and its loser loses one. In an element's battle the winner keeps its energy and every other cat loses a point. The last cat with energy wins.",
 ];
 
 /** How a game against the Sensei goes: the same board and rules, him alone, and what beating him earns. */

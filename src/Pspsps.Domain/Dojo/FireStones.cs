@@ -136,9 +136,9 @@ public sealed record FireBattle(int Number, FireBattleKind Kind, Element? Elemen
 /// it chooses whom), the two duel: fire beats snow, snow beats water, water beats fire, the same element goes to the higher
 /// number. Landing on an element's stone (or the all-elements stone, choosing the element), every cat still in plays a card in
 /// secret, one of that element if it holds one, and the highest of the element wins; a cat holding none plays any card and
-/// loses a point whatever it plays. A battle's winner gains a point of energy (never above the start), every loser loses one,
-/// and a cat with none left is out. The last cat with energy wins; after <see cref="Rounds"/> turns each, the one with the
-/// most (a tie wins nobody).
+/// loses a point whatever it plays. A duel's winner gains a point of energy (never above the start) and its loser loses one;
+/// an element's battle's winner keeps its energy and every other cat loses one. A cat with none left is out. The last cat
+/// with energy wins; after <see cref="Rounds"/> turns each, the one with the most (a tie wins nobody).
 /// </summary>
 public sealed class FireStones
 {
@@ -881,8 +881,7 @@ public sealed class FireStones
         foreach (var seat in _fighting)
         {
             var cat = _cats[seat];
-            // A cat holding no card of the element's battle loses a point whatever it played.
-            var change = Battle == FireBattleKind.Element && BattleElement is { } element && !Holds(cat, element) ? -1 : ChangeFor(seat, winners);
+            var change = Battle == FireBattleKind.Element ? ElementChangeFor(cat, seat, winners) : ChangeFor(seat, winners);
             cat.Energy = Math.Clamp(cat.Energy + change, 0, StartEnergy);
             if (cat.Energy == 0)
             {
@@ -910,7 +909,7 @@ public sealed class FireStones
         NextTurn(now);
     }
 
-    // A battle with nobody winning (equal cards, nobody playing the element in time) costs nobody anything (but a cat holding none of it).
+    // A duel: its winner gains a point and its loser loses one; equal cards change nothing.
     private static int ChangeFor(int seat, List<int> winners)
     {
         if (winners.Count == 0)
@@ -919,6 +918,19 @@ public sealed class FireStones
         }
 
         return winners.Contains(seat) ? 1 : -1;
+    }
+
+    // An element's battle: nobody gains. The highest card of the element (or each of equal highest) keeps its energy and every
+    // other cat loses a point, as does a cat holding no card of the element, whatever it played. With nobody winning (nobody
+    // playing the element in time) a cat holding the element loses nothing.
+    private int ElementChangeFor(FireCat cat, int seat, List<int> winners)
+    {
+        if (BattleElement is { } element && !Holds(cat, element))
+        {
+            return -1;
+        }
+
+        return winners.Count == 0 || winners.Contains(seat) ? 0 : -1;
     }
 
     // What a card counts for in an element's battle: its number if it is that element and played in time, else nothing.
