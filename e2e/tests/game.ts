@@ -286,6 +286,7 @@ declare global {
       fishing(): "idle" | "casting" | "waiting" | "bite" | "reeling";
       animation(playerId: string): string | undefined;
       screenPoint(x: number, z: number): { x: number; y: number } | undefined;
+      walk(x: number, z: number): void;
       catDrawnAt(playerId: string): { x: number; z: number } | undefined;
       ballDrawnAt(): { x: number; z: number } | undefined;
       catOnScreen(playerId: string): { x: number; y: number } | undefined;

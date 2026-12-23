@@ -115,50 +115,30 @@ test("the open world with every draft published looks right where rooms meet, an
     await page.keyboard.press("F3");
   };
 
-  // A straight walk (the right button) to a spot, in hops of a few metres: the camera follows the cat, so the next spot is
-  // always on screen. A tap that lands on a prop or on the cat itself does something else, or on a control, and no hop
-  // is made: the next try is a different distance along the same line.
-  const tried: string[] = [];
+  // A straight walk to a spot, as the right button walks, in hops of ten metres. Not by a tap: one lands on a tree drawn
+  // in front of the floor there, or on the cat's own card, and walks somewhere else.
   const walkStraight = async (to: Spot): Promise<void> => {
-    const reaches = [6, 3, 4.5, 2, 1];
-    let failed = 0;
-    for (let hop = 0; hop < 40 && failed < reaches.length; hop++) {
+    for (let hop = 0; hop < 30; hop++) {
       const cat = await where();
       const left = Math.hypot(to.x - cat.x, to.z - cat.z);
       if (left < 0.3) return;
-      const step = Math.min(left, reaches[failed] ?? 6);
+      const step = Math.min(left, 10);
       const target = { x: cat.x + ((to.x - cat.x) / left) * step, z: cat.z + ((to.z - cat.z) / left) * step };
-      try {
-        await tapFloor(page, target.x, target.z, "right");
-        await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), { timeout: 4000 }).toBeLessThan(1.5);
-        failed = 0;
-      } catch (error) {
-        // A tap on the cat itself opens its card, which covers the floor: close it.
-        await page.keyboard.press("Escape");
-        failed++;
-        const why = error instanceof Error ? error.message.split("\n")[0] : String(error);
-        tried.push(`(${cat.x.toFixed(1)}, ${cat.z.toFixed(1)}) to (${target.x.toFixed(1)}, ${target.z.toFixed(1)}): ${why}`);
-      }
+      await page.evaluate(([x, z]) => window.pspsps?.walk(x ?? 0, z ?? 0), [target.x, target.z]);
+      await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), {
+        message: `the cat walks from (${cat.x.toFixed(1)}, ${cat.z.toFixed(1)}) to (${target.x.toFixed(1)}, ${target.z.toFixed(1)}), on the way to (${to.x}, ${to.z})`, timeout: 10_000,
+      }).toBeLessThan(1.5);
     }
-    throw new Error(`the cat never got to (${to.x}, ${to.z}); it stopped short on these hops, first ${tried[0] ?? "none"}, last: ${tried.slice(-3).join("; ")}`);
   };
 
   await shoot(`Arriving in ${await roomNow()}`, "arrival");
   const skipped: string[] = [];
   // The tour turns the corners a straight walk can't cut (issue #326): the straight line between seams runs over walls,
-  // water and the grass between rooms, where a cat stops short. Each leg is walked in hops short enough to stay on screen.
+  // water and the grass between rooms, where a cat stops short. Each leg is walked in hops.
   const start = await where();
   const grid = new WorldGrid(worldGround(drafts), start);
   for (const seam of seams(rooms, start, middles)) {
-    // A hop that goes astray (a tap on a prop) leaves the cat off the way found: find the way again from where it is.
-    for (let attempt = 1; attempt <= 4; attempt++) {
-      try {
-        for (const corner of grid.way(await where(), seam)) await walkStraight(corner);
-        break;
-      } catch (error) {
-        if (attempt === 4) throw error;
-      }
-    }
+    for (const corner of grid.way(await where(), seam)) await walkStraight(corner);
     await shoot(`At the seam of ${seam.between}, in ${await roomNow()}`, "seam");
   }
   // Every place on the world map, arrived at by the map: each outdoor room as a cat first sees it.
