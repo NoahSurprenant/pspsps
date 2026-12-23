@@ -128,6 +128,12 @@ test("the open world with every draft published looks right where rooms meet, an
       await expect.poll(async () => Math.hypot(target.x - (await where()).x, target.z - (await where()).z), {
         message: `the cat walks from (${cat.x.toFixed(1)}, ${cat.z.toFixed(1)}) to (${target.x.toFixed(1)}, ${target.z.toFixed(1)}), on the way to (${to.x}, ${to.z})`, timeout: 10_000,
       }).toBeLessThan(1.5);
+      // The server lets a cat cross only about as fast as it walks (OverworldState.MaxWalkSpeed, with a burst in hand):
+      // a hop made before the cat is drawn at the last one's end would be cut short, so wait for it to be drawn there.
+      await expect.poll(async () => {
+        const drawn = await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
+        return drawn ? Math.hypot(target.x - drawn.x, target.z - drawn.z) : Infinity;
+      }, { message: "the cat is drawn at the end of the hop", timeout: 15_000 }).toBeLessThan(0.6);
     }
   };
 
