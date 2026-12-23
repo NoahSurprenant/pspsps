@@ -323,7 +323,7 @@ describe("the fight against Tusk, as the browser shows it", () => {
 
   it("keeps the server's Sensei tile and Tusk's bulk", () => {
     expect(serverTusk).toContain("SenseiTile { get; } = (0, Rows / 2);");
-    expect(serverTusk).toContain("x >= tx - 1 && x <= tx && Math.abs(y - ty) <= 1");
+    expect(serverTusk).toContain("x >= tx - 1 && x <= tx && Math.Abs(y - ty) <= 1");
   });
 
   it("lights no move onto the Sensei's tile nor under Tusk's bulk, and lights Tusk to strike from within reach", () => {

@@ -1651,6 +1651,111 @@ public sealed class GameHubTests
 
     private static SnowAnswer SnowPaid(int rounds, Guid[] wonBy, params Guid[] paid) => Snow(wonBy) with { Paid = paid, Rounds = rounds };
 
+    /// <summary>The starting rooms with Tusk's ice dais standing in Town Square, in place of its last prop.</summary>
+    private static FixedRoomLibrary TuskInTheSquare()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with { Props = [.. square.Props.SkipLast(1), square.Props[^1] with { Kind = PropKinds.TuskTable }] };
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    private ISummitSiegeGrain TuskGrain()
+    {
+        var table = Substitute.For<ISummitSiegeGrain>();
+        _grains.GetGrain<ISummitSiegeGrain>("tabby/town-square#tusk0", null).Returns(table);
+        _players.SnowRecordAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new SnowRecord(2, IsNinja: true, HasSnowGem: true));
+        return table;
+    }
+
+    private void TomHoldsTheSnowGem() =>
+        _players.FindAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(Tom with { IsNinja = true, Gems = "fire,snow" });
+
+    private static SnowAnswer TuskPaid(int experience, int coins, Guid[] wonBy, params Guid[] paid) =>
+        Snow(wonBy) with { Paid = paid, Experience = experience, Coins = coins, Boss = true };
+
+    [Test]
+    public async Task SitAtTusk_AsANinjaWithoutTheSnowGem_IsRefused_AndSitsNowhere()
+    {
+        TomIsANinja();
+        var table = TuskGrain();
+        var hub = Hub(TuskInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtTusk(0, "fire"));
+
+        Assert.That(refused!.Message, Is.EqualTo(DoorGates.SnowGemSealedMessage));
+        await table.DidNotReceiveWithAnyArgs().Sit(default, default!, default!);
+    }
+
+    [Test]
+    public async Task SitAtTusk_AwayFromHisDais_IsRefused()
+    {
+        TomHoldsTheSnowGem();
+        var table = TuskGrain();
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtTusk(0, "fire"));
+
+        Assert.That(refused!.Message, Does.Contain("ice cave"));
+        await table.DidNotReceiveWithAnyArgs().Sit(default, default!, default!);
+    }
+
+    [Test]
+    public async Task SitAtTusk_HoldingTheSnowGem_TakesTheRole_AndACatSeatedStartsTheFightShort()
+    {
+        TomHoldsTheSnowGem();
+        var table = TuskGrain();
+        table.Sit(Tom.Id, "Tom", "water").Returns(Snow());
+        table.Begin(Tom.Id).Returns(Snow());
+        var hub = Hub(TuskInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        await hub.SitAtTusk(0, "water");
+        await hub.StartTusk();
+
+        await table.Received(1).Sit(Tom.Id, "Tom", "water");
+        await table.Received(1).Begin(Tom.Id);
+        await _clients.OthersInGroup("tabby/town-square").Received(2).SnowTableChanged(0);
+    }
+
+    [Test]
+    public async Task AFightAgainstTuskThatIsWon_PaysEachCatItsExperienceAndCoins_AndTusksCloak()
+    {
+        TomHoldsTheSnowGem();
+        var table = TuskGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(TuskPaid(2100, 660, [Tom.Id, Felix], Tom.Id, Felix));
+        var hub = Hub(TuskInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        await hub.SitAtTusk(0, "fire");
+
+        await _players.Received(1).PlayTuskAsync(Tom.Id, 2100, true, CancellationToken.None);
+        await _players.Received(1).PlayTuskAsync(Felix, 2100, true, CancellationToken.None);
+        await _players.Received(1).EarnCoinsAsync(Tom.Id, 660, CancellationToken.None);
+        await _players.Received(1).EarnCoinsAsync(Felix, 660, CancellationToken.None);
+        await _shop.Received(1).EarnTuskCloakAsync(Tom.Id, CancellationToken.None);
+        await _shop.Received(1).EarnTuskCloakAsync(Felix, CancellationToken.None);
+        await _players.DidNotReceiveWithAnyArgs().PlaySnowAsync(default, default, default, default);
+    }
+
+    [Test]
+    public async Task AFightAgainstTuskThatIsLost_PaysForTheHealthTaken_WithoutTheCloak()
+    {
+        TomHoldsTheSnowGem();
+        var table = TuskGrain();
+        table.Sit(Tom.Id, "Tom", "fire").Returns(TuskPaid(340, 180, [], Tom.Id));
+        var hub = Hub(TuskInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        await hub.SitAtTusk(0, "fire");
+
+        await _players.Received(1).PlayTuskAsync(Tom.Id, 340, false, CancellationToken.None);
+        await _players.Received(1).EarnCoinsAsync(Tom.Id, 180, CancellationToken.None);
+        await _shop.DidNotReceiveWithAnyArgs().EarnTuskCloakAsync(default, default);
+    }
+
     [Test]
     public async Task AGameOfSummitSiegeThatIsWon_PaysEveryCatOfTheTeam_ItsRoundsAndCoins_AndOnlyLookingTellsNobody()
     {
