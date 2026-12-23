@@ -113,8 +113,11 @@ public sealed record FireStanding(Guid Id, int Energy, bool Quit, int KnockedOut
 /// <summary>The place a cat finished a game of Fire Stones in (<see cref="FireStones.PlacesOf"/>): 1 the winner.</summary>
 public sealed record FirePlace(Guid Id, int Place);
 
-/// <summary>A card played in a battle: by whom (their seat), whether it was played for them out of time, and the energy it won or lost them.</summary>
-public sealed record FirePlay(int Seat, DuelCard Card, bool Late, int Change);
+/// <summary>
+/// A card played in a battle: by whom (their seat), whether it was played for them out of time, the energy it won or lost
+/// them, and whether it won the battle (an element's battle's winner gains nothing, so the change alone can't say).
+/// </summary>
+public sealed record FirePlay(int Seat, DuelCard Card, bool Late, int Change, bool Won);
 
 /// <summary>
 /// A stone of the inner ring picked: the how-manyth pick of the game, by which seat, which of the six stones, and the
@@ -888,7 +891,7 @@ public sealed class FireStones
                 cat.KnockedOutIn = number;
             }
 
-            plays.Add(new FirePlay(seat, cat.Picked!, cat.Late, change));
+            plays.Add(new FirePlay(seat, cat.Picked!, cat.Late, change, winners.Contains(seat)));
             cat.Cards.Remove(cat.Picked!);
             cat.Picked = null;
             cat.Late = false;

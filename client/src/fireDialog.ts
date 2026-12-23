@@ -10,7 +10,7 @@ import { showSuit } from "./suitProgress";
 import { suitParts } from "./suitPanel";
 import type { FireTableView } from "./fireScene";
 import { cardName, elementMarks, elementNames, elements, type FireCalls, fireRules, fireSenseiRules, FireSession, fullEnergy, type InnerStone, innerStones, seatColours } from "./fireSession";
-import type { CardView, FireView } from "./types";
+import type { CardView, FirePlayView, FireView } from "./types";
 
 export type TableMaker = (canvas: HTMLCanvasElement) => Promise<FireTableView>;
 
@@ -231,7 +231,7 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
       const counts = last?.kind === "duel" || play.card.element === last?.element;
       const face = cardFace(play.card, counts && !play.late);
       face.disabled = true;
-      return el("div", { className: `fire-played${play.change > 0 ? " won" : ""}${play.change < 0 ? " lost" : ""}` },
+      return el("div", { className: playedClass(play) },
         el("b", { text: who }), face, el("span", { text: play.late ? `${change} (late)`.trim() : change }));
     }));
   };
@@ -322,6 +322,12 @@ export function layStoneButtons(buttons: StoneButton[], stones: readonly InnerSt
 function stoneClass(stone: InnerStone, aimed: boolean): string {
   const classes = ["fire-stone", stone.number === undefined ? "" : "up", stone.picked ? "picked" : "", aimed ? "aimed" : ""];
   return classes.filter(Boolean).join(" ");
+}
+
+/** A card shown from the last battle: marked won if it won the battle (at no gain too, in an element's battle), lost if it cost energy. */
+export function playedClass(play: FirePlayView): string {
+  if (play.won) return "fire-played won";
+  return play.change < 0 ? "fire-played lost" : "fire-played";
 }
 
 /** What a battle won or cost a cat: +1, −1, or nothing. */
