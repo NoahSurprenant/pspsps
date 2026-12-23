@@ -1608,10 +1608,9 @@ const poleGreen = "#5f8f73";
 const fishGreen = "#8fc98a";
 
 // A front paw, in its own space: a block 0.375 across on the floor (y = 0), showing 0.18 high under the body, whose
-// bottom is there; the body's middle is 0.25 in from the paw (towards -x on the left paw), its front 0.375 ahead of it.
+// bottom is there; the body's middle is 0.25 in from the paw (towards -x on the left paw).
 const pawHalf = 0.1875;
 const pawToMiddle = 0.25;
-const bodyFrontFromPaw = 0.375;
 // Out past the side of the body (0.625 from its middle): where what a paw holds stands, clear of it.
 const besideBody = bodyHalf - pawToMiddle + 0.12;
 
@@ -1684,12 +1683,15 @@ const hands: Record<(typeof handIds)[number], HandMaker> = {
     part(CreateCylinder(`${name}-foot`, { height: 0.03, diameter: 0.15, tessellation: 16 }, scene), nunchakuDark, 1).position.set(x, 0.045, 0.12);
     const fire = flameOf(part, scene, `${name}-flame`, 0.13, 0.1, 0.01, [nunchakuGold, flameYellow, flameLight], 3);
     fire.position.set(x, 0.12, 0.12 + 0.075 + 0.04);
-    // Half the cord, from the top of the stick in, over the front of the body, to its middle, where the other half meets it.
+    // Half the cord, from the top of the stick down beside the body, then in front of the paws, under the body (which a
+    // stepping leg would swing it into higher up), to its middle, where the other half meets it.
     const middleX = -side * pawToMiddle;
-    const front = bodyFrontFromPaw + 0.06;
-    const path = Array.from({ length: 16 }, (_, i) => {
-      const t = i / 15;
-      return new Vector3(x + (middleX - x) * t, 0.47 - 0.17 * Math.sin(t * Math.PI * 0.5) + 0.025 * Math.sin(t * Math.PI * 4), 0.12 + (front - 0.12) * Math.min(1, t * 2.5));
+    const front = pawHalf + 0.1;
+    const path = Array.from({ length: 20 }, (_, i) => {
+      const t = i / 19;
+      const down = Math.min(1, t * 3);
+      const across = Math.max(0, (t - 0.25) / 0.75);
+      return new Vector3(x + (middleX - x) * across, 0.47 - 0.37 * Math.sin(down * Math.PI * 0.5) + 0.02 * Math.sin(across * Math.PI * 3), 0.12 + (front - 0.12) * down);
     });
     part(stripAlong(scene, `${name}-cord`, path, new Vector3(0, 1, 0), 0.03, new Vector3(0, 0, 1), 0.015), cordYellow, 4);
   },

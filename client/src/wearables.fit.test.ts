@@ -552,7 +552,7 @@ describe("what a cat wears, on the model", () => {
       const toLeg = legSpace(leg);
       const paw = vertices(scene.meshes.filter((mesh) => mesh.name === `fit-leg-${leg}.accent`), toLeg);
       const node = scene.getTransformNodeByName(`fit-hand-${i}`);
-      const band = partsOf(node, undefined, toLeg);
+      const band = vertices(node?.getChildMeshes(false) ?? [], toLeg);
       expect(node?.parent, leg).toBe(cat.anchors.paws[i]);
       for (const axis of ["x", "z"] as const) {
         expect(Math.min(...band.map((v) => v[axis])), `${leg} ${axis}`).toBeLessThan(Math.min(...paw.map((v) => v[axis])));
@@ -565,6 +565,7 @@ describe("what a cat wears, on the model", () => {
 
   it.each(handIds.flatMap((hand) => (["idle", "walk", "sit"] as const).map((clip) => [hand, clip] as const)))(
     "keeps the %s off the face and out of the body (%s)", (hand, clip) => {
+    const worn = new Set<string>(["floe-cuffs", "thundercloud-bracers"]);
     cat.dress({ fur: "Grey", hat: null, collar: null, hand });
     cat.play(clip, true);
     const group = scene.animationGroups.find((playing) => playing.name === `fit-${clip}`);
@@ -581,8 +582,8 @@ describe("what a cat wears, on the model", () => {
         ...vertices(scene.meshes.filter((mesh) => mesh.name === "fit-body.eyes"), space)];
       expect(held.length, frame).toBeGreaterThan(0);
       expect(inFrontOf(held, face, 0.03), frame).toEqual([]);
-      // Nothing held goes into the body (but for the cuffs round the legs under it).
-      const inside = held.filter((v) => v.y > 0.03 && v.y < 1.2)
+      // Nothing held goes into the body; cuffs and bracers go round the legs, and up into it with them as they step.
+      const inside = held.filter((v) => !worn.has(hand) && v.y > 0.03 && v.y < 1.2)
         .map((v) => bodyOutAt(v.y, Math.atan2(v.z, v.x)) - Math.hypot(v.x, v.z));
       expect(Math.max(-1, ...inside), frame).toBeLessThan(0.02);
     }

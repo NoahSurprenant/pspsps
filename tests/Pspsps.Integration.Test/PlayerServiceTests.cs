@@ -617,6 +617,7 @@ public sealed class PlayerServiceTests
             await db.Players.Where(p => p.Id == guest.Id).ExecuteUpdateAsync(s => s.SetProperty(p => p.SnowXp, xp).SetProperty(p => p.SnowRank, 20));
         }
 
+        var upTo20 = SnowSuit.Items.Where((_, i) => SnowSuit.ItemLevels[i] <= 20).ToList();
         var shop = Game.Get<IShopService>();
         var loaded = await shop.GetAsync(guest.Id, CancellationToken.None);
         var again = await shop.GetAsync(guest.Id, CancellationToken.None);
@@ -624,8 +625,9 @@ public sealed class PlayerServiceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(loaded.Owned, Is.SupersetOf(SnowSuit.Items));
-            Assert.That(SnowSuit.Items.Select(id => again.Counts[id]), Has.All.EqualTo(1));
+            Assert.That(loaded.Owned, Is.SupersetOf(upTo20));
+            Assert.That(upTo20.Select(id => again.Counts[id]), Has.All.EqualTo(1));
+            Assert.That(loaded.Owned, Does.Not.Contain("thundercloud-bracers"), "level 21 not reached");
             Assert.That(worn.Body, Is.EqualTo("blizzard-gi"));
         });
     }

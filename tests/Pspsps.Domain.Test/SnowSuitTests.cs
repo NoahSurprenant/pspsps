@@ -217,8 +217,9 @@ public sealed class SnowSuitTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(SnowSuit.Items.Where(player.Owns), Is.EqualTo(SnowSuit.Items));
-            Assert.That(SnowSuit.Items.Select(player.CountOf), Has.All.EqualTo(1));
+            Assert.That(SnowSuit.Items.Where(player.Owns), Is.EqualTo(UpTo(20)));
+            Assert.That(UpTo(20).Select(player.CountOf), Has.All.EqualTo(1));
+            Assert.That(player.Owns("thundercloud-bracers"), Is.False, "level 21 not reached");
             Assert.That(() => player.Wear("blizzard-gi"), Throws.Nothing);
             Assert.That(() => player.Wear("squall-hair"), Throws.Nothing);
             Assert.That(() => player.Wear("frostbite-sandals"), Throws.Nothing);
@@ -305,6 +306,9 @@ public sealed class SnowSuitTests
             Assert.That(player.OutfitVersion, Is.EqualTo(outfit + 1));
         });
     }
+
+    // The things to wear the track brings up to <level>.
+    private static IEnumerable<string> UpTo(int level) => SnowSuit.Items.Where((_, i) => SnowSuit.ItemLevels[i] <= level);
 
     private static bool Same(SnowProgress a, SnowProgress b) =>
         (a.Level, a.Into, a.Needed, a.Percent, a.NextReward, a.NextRewardLevel) == (b.Level, b.Into, b.Needed, b.Percent, b.NextReward, b.NextRewardLevel)
