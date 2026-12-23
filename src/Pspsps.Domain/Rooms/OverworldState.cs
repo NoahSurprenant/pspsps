@@ -163,17 +163,18 @@ public sealed class OverworldState(WorldSpace space, int capacity)
 
         var (metres, at) = _walks.GetValueOrDefault(playerId, (WalkBurst, now));
         metres = Math.Min(WalkBurst, metres + (Math.Max(0, (now - at).TotalSeconds) * MaxWalkSpeed));
-        var reach = cat.Position.DistanceTo(target);
+        // A cat off the floor is put back on it first, for free: only the walk from there spends its pace.
+        var from = Space.Footing(cat.Position);
+        var reach = from.DistanceTo(target);
         if (reach > metres)
         {
-            var fraction = metres / reach;
-            target = new Position(
-                cat.Position.X + ((target.X - cat.Position.X) * fraction), cat.Position.Z + ((target.Z - cat.Position.Z) * fraction));
+            var fraction = metres > 0 ? metres / reach : 0;
+            target = new Position(from.X + ((target.X - from.X) * fraction), from.Z + ((target.Z - from.Z) * fraction));
         }
 
-        var position = Space.WalkToward(cat.Position, target);
-        var distance = position.DistanceTo(cat.Position);
-        _walks[playerId] = (metres - distance, now);
+        var position = Space.WalkToward(from, target);
+        var distance = position.DistanceTo(from);
+        _walks[playerId] = (Math.Max(0, metres - distance), now);
         Put(cat with { Position = position, Pose = CatPose.Standing });
         _lines.Remove(playerId);
         return position;
