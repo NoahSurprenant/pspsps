@@ -66,7 +66,8 @@ function waysIn(drafts: Draft[]): string[][] {
 
 test("the open world with every draft published looks right where rooms meet, and every room is pictured", async ({ page, browser, baseURL }) => {
   // It tours and pictures every room.
-  test.setTimeout(1_200_000);
+  // The tour of the seams takes about three minutes of it, a cat crossing the world at its own pace; the rest is the map, the doors and the previews.
+  test.setTimeout(900_000);
   const began = Date.now();
   const took = (what: string): void => console.log(`published-world: ${what} at ${Math.round((Date.now() - began) / 1000)} s`);
   const base = baseURL!;
@@ -174,6 +175,7 @@ test("the open world with every draft published looks right where rooms meet, an
         }
       }
       await shoot(`Arriving by the map in ${await roomNow()}`, "map");
+      took(`map ${place.id}`);
       await shootFloor();
     } catch (error) {
       skipped.push(`map ${place.id}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
@@ -207,6 +209,7 @@ test("the open world with every draft published looks right where rooms meet, an
         await page.waitForTimeout(1200);
       }
       await shoot(`Inside ${await roomNow()}`, "door");
+      took(`door ${target}`);
     } catch (error) {
       skipped.push(`door to ${target}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
     }
