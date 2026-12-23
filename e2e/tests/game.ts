@@ -471,8 +471,11 @@ async function floorOnScreen(page: Page, x: number, z: number): Promise<{ x: num
   const at = await page.evaluate(([px, pz]) => window.pspsps?.screenPoint(px, pz), [x, z] as const);
   if (!canvas || !at) return "no room drawn";
   const point = { x: canvas.x + at.x, y: canvas.y + at.y };
-  const on = await page.evaluate(({ x: px, y: py }) => document.elementFromPoint(px, py)?.id, point);
-  return on === "game" ? point : `the floor at (${x}, ${z}) is under #${on ?? "nothing"}`;
+  const on = await page.evaluate(({ x: px, y: py }) => {
+    const element = document.elementFromPoint(px, py);
+    return { id: element?.id, what: element ? `${element.tagName.toLowerCase()}.${String(element.getAttribute("class")).replaceAll(" ", ".")}` : undefined };
+  }, point);
+  return on.id === "game" ? point : `the floor at (${x}, ${z}) is under #${on.id ?? "nothing"} (${on.what ?? "no element"})`;
 }
 
 /** Taps (or clicks) the floor where the room's first prop of <kind> stands, as a player after what it does would. */
