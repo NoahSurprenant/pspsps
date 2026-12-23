@@ -307,7 +307,7 @@ public sealed class FireStonesTests
             Assert.That(element, Is.EqualTo(Element.Fire));
             Assert.That(fighting, Is.EqualTo(new[] { 0, 1, 2 }), "every cat still in");
             Assert.That(game.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 5, 5, 6 }), "Cy's fire 7 beats Ann's fire 4; Bo's water 12 counts nothing");
-            Assert.That(game.LastBattle!.Plays.Select(p => (p.Seat, p.Card.Value, p.Change)), Is.EqualTo(new[] { (0, 4, -1), (1, 12, -1), (2, 7, 0) }));
+            Assert.That(game.LastBattle!.Plays.Select(p => (p.Seat, p.Card.Value, p.Change, p.Won)), Is.EqualTo(new[] { (0, 4, -1, false), (1, 12, -1, false), (2, 7, 0, true) }), "Cy won it, at no gain");
             Assert.That(game.LastBattle.Element, Is.EqualTo(Element.Fire));
             Assert.That(game.Cats.Select(c => c.Hand.Count), Has.All.EqualTo(5), "each draws a card for the one played");
             Assert.That((game.Turn, game.Phase), Is.EqualTo((1, FirePhase.Stone)));
@@ -331,7 +331,30 @@ public sealed class FireStonesTests
             Assert.That(first, Is.EqualTo(new[] { 5, 6 }), "Bo's fire 9 wins and keeps 6; Ann's fire 3 loses a point");
             Assert.That(FireStones.KindOf(9), Is.EqualTo(FireStone.Fire));
             Assert.That(game.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 5, 5 }), "Ann's fire 12 wins: she keeps her 5, Bo loses one");
-            Assert.That(game.LastBattle!.Plays.Select(p => p.Change), Is.EqualTo(new[] { 0, -1 }));
+            Assert.That(game.LastBattle!.Plays.Select(p => (p.Change, p.Won)), Is.EqualTo(new[] { (0, true), (-1, false) }));
+        });
+    }
+
+    /// <summary>
+    /// Cats holding the element but playing none of it in time (their cards played for them) win nothing and lose nothing:
+    /// nobody wins the battle. A cat holding none of the element still loses a point.
+    /// </summary>
+    [Test]
+    public void AnElementsBattle_TheHoldersAllOutOfTime_NobodyWins_AndOnlyTheCatHoldingNoneLoses()
+    {
+        var game = Seated(3, 2);
+        Go(game, Ann, 2);
+        Give(game, Ann, Element.Fire, 9);
+        Give(game, Bo, Element.Fire, 7);
+        game.Pick(Cy, Give(game, Cy, Element.Water, 12), Then);
+
+        var hurried = game.Hurry(Then + FireStones.PickWithin + FireStones.Grace);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hurried, Is.True);
+            Assert.That(game.LastBattle!.Plays.Select(p => (p.Seat, p.Late, p.Change, p.Won)), Is.EqualTo(new[] { (0, true, 0, false), (1, true, 0, false), (2, false, -1, false) }));
+            Assert.That(game.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 6, 6, 5 }));
         });
     }
 
@@ -351,6 +374,7 @@ public sealed class FireStonesTests
             Assert.That(tied, Is.EqualTo(new[] { 6, 6, 5 }), "both 9s keep their energy, the 3 loses");
             Assert.That(FireStones.KindOf(9), Is.EqualTo(FireStone.Fire));
             Assert.That(game.Cats.Select(c => c.Energy), Is.EqualTo(new[] { 6, 5, 4 }), "only Ann held fire: she keeps hers, the others lose");
+            Assert.That(game.LastBattle!.Plays.Select(p => p.Won), Is.EqualTo(new[] { true, false, false }));
         });
     }
 

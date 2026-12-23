@@ -52,6 +52,26 @@ public sealed class FireViewTests
         });
     }
 
+    /// <summary>Each card of the last battle is sent with whether it won: an element's battle's winner gains nothing, so its change alone can't say.</summary>
+    [Test]
+    public void TheLastBattlesCards_AreSentWithTheirChange_AndWhetherTheyWon()
+    {
+        var game = Game(2, new[] { 2, 1, 3, 4, 5, 6 });
+        game.PickStone(Ann, 0, Then);
+        game.Move(Ann, 2, Then);
+        foreach (var cat in game.Cats)
+        {
+            var element = cat.Hand.FirstOrDefault(c => c.Element == Element.Fire) ?? cat.Hand[0];
+            game.Pick(cat.Id, element.Id, Then);
+        }
+
+        var view = FireView.From(0, game, Ann, Then);
+
+        Assert.That(
+            view.Last!.Plays.Select(p => (p.Seat, p.Card.Id, p.Late, p.Change, p.Won)),
+            Is.EqualTo(game.LastBattle!.Plays.Select(p => (p.Seat, p.Card.Id, p.Late, p.Change, p.Won))));
+    }
+
     [Test]
     public void OnACardDuelStone_TheCatsToChooseFrom_AreSent()
     {

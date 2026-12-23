@@ -16,7 +16,7 @@ const table = (more: Partial<FireView> = {}): FireView => ({
 const screen = (view: FireView, wins = 2): FireScreen => ({ view, wins, isNinja: true });
 const battle = (more: Partial<FireBattleView> = {}): FireBattleView => ({
   number: 1, kind: "element", element: "water", stone: 2,
-  plays: [{ seat: 0, card: card(1, "water", 9), late: false, change: 1 }, { seat: 1, card: card(7, "fire", 12), late: false, change: -1 }, { seat: 2, card: card(8, "water", 3), late: true, change: -1 }],
+  plays: [{ seat: 0, card: card(1, "water", 9), late: false, change: 0, won: true }, { seat: 1, card: card(7, "fire", 12), late: false, change: -1, won: false }, { seat: 2, card: card(8, "water", 3), late: true, change: -1, won: false }],
   ...more,
 });
 
@@ -48,7 +48,7 @@ describe("at a table of Fire Stones", () => {
   it("tells the player a duel's winner gains a point and an element's battle's winner only keeps its energy", () => {
     const rules = fireRules.join(" ");
     expect(rules).toContain("A duel's winner gains a point of energy and its loser loses one.");
-    expect(rules).toContain("In an element's battle the winner keeps its energy and every other cat loses a point.");
+    expect(rules).toContain("In an element's battle the highest card keeps its energy (all of them, if equal) and every other cat loses a point.");
     expect(rules).not.toContain("A battle's winner gains");
   });
 
@@ -123,19 +123,22 @@ describe("at a table of Fire Stones", () => {
 
     await session.news();
 
-    expect(session.status).toBe("Water battle. You: water 9, Bo: fire 12 (no water card), Cy: water 3 (out of time). You +1. Bo and Cy −1.");
-    expect(session.sounding()).toContain("points");
+    expect(session.status).toBe("Water battle. You: water 9, Bo: fire 12 (no water card), Cy: water 3 (out of time). You win it. Bo and Cy −1.");
+    expect(session.sounding()).toContain("points"); // won at no gain: still the winner's sound
     session.tick(revealFor + 0.1);
     expect(session.status).toBe("Bo picked a 5.");
   });
 
-  it("says a duel nobody won so, and a battle won by two names both", () => {
+  it("says a duel nobody won so, and names the winners of a battle, at no gain in an element's battle", () => {
     const cats = [cat("Ann", 0), cat("Bo", 0), cat("Cy", 0)];
-    const even = battle({ kind: "duel", element: "", plays: [{ seat: 1, card: card(1, "fire", 6), late: false, change: 0 }, { seat: 2, card: card(2, "fire", 6), late: false, change: 0 }] });
-    const shared = battle({ plays: [{ seat: 0, card: card(1, "water", 9), late: false, change: 1 }, { seat: 1, card: card(2, "water", 9), late: false, change: 1 }, { seat: 2, card: card(3, "snow", 2), late: false, change: -1 }] });
+    const even = battle({ kind: "duel", element: "", plays: [{ seat: 1, card: card(1, "fire", 6), late: false, change: 0, won: false }, { seat: 2, card: card(2, "fire", 6), late: false, change: 0, won: false }] });
+    const shared = battle({ plays: [{ seat: 0, card: card(1, "water", 9), late: false, change: 0, won: true }, { seat: 1, card: card(2, "water", 9), late: false, change: 0, won: true }, { seat: 2, card: card(3, "snow", 2), late: false, change: -1, won: false }] });
+    const duel = battle({ kind: "duel", element: "", plays: [{ seat: 0, card: card(1, "fire", 3), late: false, change: 1, won: true }, { seat: 1, card: card(2, "snow", 11), late: false, change: -1, won: false }] });
 
     expect(battleWords(even, cats, 0)).toBe("Duel. Bo: fire 6, Cy: fire 6. Nobody wins it.");
-    expect(battleWords(shared, cats, 2)).toBe("Water battle. Ann: water 9, Bo: water 9, You: snow 2 (no water card). Ann and Bo +1. You −1.");
+    expect(battleWords(shared, cats, 2)).toBe("Water battle. Ann: water 9, Bo: water 9, You: snow 2 (no water card). Ann and Bo win it. You −1.");
+    expect(battleWords(shared, cats, 0)).toBe("Water battle. You: water 9, Bo: water 9, Cy: snow 2 (no water card). You and Bo win it. Cy −1.");
+    expect(battleWords(duel, cats, 1)).toBe("Duel. Ann: fire 3, You: snow 11. Ann wins it, +1. You −1.");
   });
 
   it("warns as the player's clock runs low, and asks the server once it shows 0", async () => {
@@ -342,7 +345,7 @@ describe("at a table of Fire Stones", () => {
 
   it("says which cards were played by a cat holding none of the battle's element", () => {
     const cats = [cat("Ann", 0), cat("Bo", 0), cat("Cy", 0)];
-    expect(battleWords(battle(), cats, 0)).toBe("Water battle. You: water 9, Bo: fire 12 (no water card), Cy: water 3 (out of time). You +1. Bo and Cy −1.");
+    expect(battleWords(battle(), cats, 0)).toBe("Water battle. You: water 9, Bo: fire 12 (no water card), Cy: water 3 (out of time). You win it. Bo and Cy −1.");
   });
 
   it("says what the table said when it refuses", async () => {
