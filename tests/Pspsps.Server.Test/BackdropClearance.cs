@@ -117,6 +117,13 @@ internal static class BackdropClearance
             .SelectMany(p => layout.Props.Where(prop => p.solid.DistanceToBox(prop.Spot) < Math.Min(prop.Radius, 1) * PropCoreShare)
                 .Select(prop => $"{id}: backdrop part {p.i + 1} ({parts[p.i].Shape} at {parts[p.i].At[0]}, {parts[p.i].At[2]}) sits inside the {prop.Kind} at ({prop.Spot.X}, {prop.Spot.Z})"));
 
+    /// <summary>The box that holds a part once turned, in the space it is drawn in: (x0, x1, y0, y1, z0, z1).</summary>
+    public static (double X0, double X1, double Y0, double Y1, double Z0, double Z1) Box(PropPart part)
+    {
+        var solid = Solid.Of(part);
+        return (solid.X0, solid.X1, solid.Y0, solid.Y1, solid.Z0, solid.Z1);
+    }
+
     private static IEnumerable<string> Describe(string id, IReadOnlyList<PropPart> parts, Func<Solid, bool> test, string what) =>
         parts.Select(Solid.Of).Select((solid, i) => (solid, i)).Where(p => test(p.solid))
             .Select(p => $"{id}: backdrop part {p.i + 1} ({parts[p.i].Shape} at {parts[p.i].At[0]}, {parts[p.i].At[1]}, {parts[p.i].At[2]}) {what}");

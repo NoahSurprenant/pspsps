@@ -1691,7 +1691,7 @@ public sealed partial class GameHub(
         var roomId = await CurrentRoomIdAsync(key);
         if (roomId is null || rooms.OfWorld(place.WorldId).Find(roomId) is not { } room || table < 0 || table >= room.GameTables)
         {
-            throw new HubException("The game tables are in the Book Room.");
+            throw new HubException("There's no such game table here.");
         }
 
         return ($"{key}#{table}", key);

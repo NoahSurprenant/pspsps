@@ -750,6 +750,22 @@ public sealed class GameHubTests
         await table.DidNotReceiveWithAnyArgs().Sit(default, default!, default);
     }
 
+    /// <summary>Paw Four's tables stand in several rooms now (the Book Room, the Peakside Lodge, the Lodge Loft): the refusal names none of them.</summary>
+    [Test]
+    public async Task SitAtPawFour_WhereThereIsNoSuchTable_IsRefused_WithoutSendingTheCatToTheBookRoom()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtPawFour(0));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused!.Message, Is.EqualTo("There's no such game table here."));
+            Assert.That(refused.Message, Does.Not.Contain("Book Room"));
+        });
+    }
+
     [Test]
     public async Task SitAtFire_AwayFromItsTables_OrAtATableThatIsNotThere_IsRefused()
     {

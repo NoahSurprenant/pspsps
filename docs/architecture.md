@@ -93,9 +93,9 @@ cats can't walk into stands across, such as the Night Club's DJ stage, is walked
 door can be a hatch drawn as a prop of its own, or a flight of stairs (`Door.Stairs`) the room draws itself (the Night
 Club's painted staircase up to the Dance Lounge), drawn as its mat alone, or stairs that are a hatch's prop (the Mall's two
 escalators up to its upper level, each a door at its foot in the hall; their tops are the upper level's own scenery, and the
-Lighthouse's spiral stairs up to the Beacon); a staircase's keyboard button says "Take the stairs to". A door further in from its
+Lighthouse's spiral stairs up to the Beacon, and the Peakside Lodge's stairs up to the Lodge Loft); a staircase's keyboard button says "Take the stairs to". A door further in from its
 edge than a doorway, neither hatch nor stairs, is the door of a building the room draws as one of its props (the Beach's
-lighthouse): that prop may stand over it (`PropPlacement.BuildingOf`), and the browser draws it as its mat, with a
+lighthouse; Peakside Village's Lodge, whose porch steps are the prop): that prop may stand over it (`PropPlacement.BuildingOf`), and the browser draws it as its mat, with a
 "Through the door to" button. A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
 ice door and the Dojo Courtyard's footbridge over its pond (a hatch drawn as the bridge, "Cross the bridge to") lead to the
 Frost Pavilion, the snow dojo; the Dojo's fire door leads to the Ember Hall, the fire dojo, and its water door to the Cascade

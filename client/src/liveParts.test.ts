@@ -1,6 +1,6 @@
 import { NullEngine, Scene, type StandardMaterial } from "@babylonjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clockText, cycleFrames, cycling, frameAt, isCycling, liveParts, scoreFace } from "./liveParts";
+import { clockFace, clockText, cycleFrames, cycling, frameAt, isCycling, liveParts, scoreFace } from "./liveParts";
 import type { Part } from "./props";
 
 const tile = (colour: string, cycle?: string[]): Part => ({ shape: "box", width: 1, height: 0.02, depth: 1, at: [0, 0.01, 0], colour, cycle });
@@ -103,5 +103,35 @@ describe("lit faces at night", () => {
     const faces = scene.materials.filter((material) => material.name === "clock" || material.name === "score");
     expect(faces.map((material) => material.name)).toEqual(["clock", "score"]);
     expect(faces.every((material) => (material as StandardMaterial).imageProcessingConfiguration.isEnabled === false)).toBe(true);
+  });
+});
+
+describe("a clock face", () => {
+  const board = (width: number, depth: number, x: number): Part & { shape: "box" } => ({ shape: "box", width, height: 0.3, depth, at: [x, 2.5, 4], colour: "#f6efdc", show: "time" });
+
+  it("faces the front, on the board's front, for a board on the back wall", () => {
+    expect(clockFace(board(0.6, 0.04, 0))).toEqual({ width: 0.6, height: 0.3, at: [0, 2.5, 4 - 0.02 - 0.02], turn: 0 });
+  });
+
+  it("faces into the room, as wide as the board is long, for a board on a side wall: not a sliver seen edge on", () => {
+    const left = clockFace(board(0.02, 0.4, -10));
+    const right = clockFace(board(0.02, 0.4, 10));
+    expect(left).toEqual({ width: 0.4, height: 0.3, at: [-10 + 0.01 + 0.02, 2.5, 4], turn: -Math.PI / 2 });
+    expect(right).toEqual({ width: 0.4, height: 0.3, at: [10 - 0.01 - 0.02, 2.5, 4], turn: Math.PI / 2 });
+  });
+
+  it("is drawn turned as it says, at its size", () => {
+    vi.stubGlobal("OffscreenCanvas", class { getContext(): unknown { return new Proxy({}, { get: () => () => undefined }); } });
+    try {
+      const scene = new Scene(new NullEngine());
+      liveParts(scene, [board(0.02, 0.4, -10)]);
+      const plane = scene.getMeshByName("clock");
+      expect(plane?.rotation.y).toBeCloseTo(-Math.PI / 2);
+      expect(plane?.position.x).toBeCloseTo(-9.97);
+      const extent = plane?.getBoundingInfo().boundingBox.extendSize;
+      expect([extent?.x, extent?.y].map((v) => Math.round((v ?? 0) * 100) / 100)).toEqual([0.2, 0.15]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
