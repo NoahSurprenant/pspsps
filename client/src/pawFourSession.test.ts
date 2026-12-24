@@ -65,9 +65,9 @@ describe("a cat at a Paw Four table", () => {
 
   it("shows why the table refused", async () => {
     const { session, calls } = sitting();
-    vi.mocked(calls.sit).mockRejectedValueOnce(new Error("The game tables are in the Book Room."));
+    vi.mocked(calls.sit).mockRejectedValueOnce(new Error("There's no such game table here."));
     await session.join();
-    expect(session.status).toBe("The game tables are in the Book Room.");
+    expect(session.status).toBe("There's no such game table here.");
   });
 
   it("moves the hanging piece round the columns", () => {
