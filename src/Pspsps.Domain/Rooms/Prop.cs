@@ -295,6 +295,12 @@ public static class PropKinds
     public const string AgentsMissionTerminal = "agents-mission-terminal";
     public const string AgentsConsole = "agents-console";
     public const string AgentsShelf = "agents-shelf";
+    /// <summary>The landing inside the Peakside Phones' doors, its green steps down into the room: the door's mat lies at their foot.</summary>
+    public const string PhonesLanding = "phones-landing";
+    public const string PhonesCoffeeTable = "phones-coffee-table";
+    public const string AgentsSpeakerTower = "agents-speaker-tower";
+    public const string AgentsFilesDesk = "agents-files-desk";
+    public const string AgentsGearRack = "agents-gear-rack";
     public const string Cafe2Sofa = "cafe2-sofa";
     public const string Cafe2Armchair = "cafe2-armchair";
     public const string Cafe2CoffeeTable = "cafe2-coffee-table";
@@ -552,6 +558,7 @@ public static class PropKinds
         LodgeFireplace, LoftChimney,
         PhonesBooth, PhonesReception, PhonesDeskBlock, PhonesCoffeeMachine, PhonesWaterCooler, PhonesArmchair, PhonesSideDesk, PhonesPotPlant, PhonesSofa, PhonesWaitingChairs,
         AgentsBriefingTable, AgentsTube, AgentsCell, AgentsOldDesk, AgentsLabBench, AgentsMissionTerminal, AgentsConsole, AgentsShelf,
+        PhonesLanding, PhonesCoffeeTable, AgentsSpeakerTower, AgentsFilesDesk, AgentsGearRack,
         Cafe2Sofa, Cafe2Armchair, Cafe2CoffeeTable, Cafe2ServiceBar, Cafe2JuiceBar, Cafe2Stools, Cafe2FruitTable, Cafe2PottedTree, Cafe2SackTrolley,
         Dock2Speedboat, Dock2Pile, Dock2LanternRock, Dock2TubeStack, Dock2SurfSign, Dock2PicnicTable, Dock2Bench, Dock2Pine, Dock2ArrowSign, Dock2Boulder, Dock2Fountain, Dock2LifeRing,
         Books2Press, Books2EditorDesk, Books2ReceptionDesk, Books2Bookcase, Books2ComputerDesk, Books2Sofa, Books2NoticeBoard,

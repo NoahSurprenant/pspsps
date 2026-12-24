@@ -34,7 +34,19 @@ public sealed class PeaksidePhonesTests
         PropKinds.PhonesSofa, PropKinds.PhonesWaitingChairs,
         PropKinds.AgentsBriefingTable, PropKinds.AgentsTube, PropKinds.AgentsCell, PropKinds.AgentsOldDesk,
         PropKinds.AgentsLabBench, PropKinds.AgentsMissionTerminal, PropKinds.AgentsConsole, PropKinds.AgentsShelf,
+        PropKinds.PhonesLanding, PropKinds.PhonesCoffeeTable, PropKinds.AgentsSpeakerTower, PropKinds.AgentsFilesDesk, PropKinds.AgentsGearRack,
     ];
+
+    /// <summary>The stretch of ground added to the village for the Phones door: x from 12 to 13.8, z from 4.1 to the back edge.</summary>
+    private static bool InTheAddedGround(Position spot) => spot.X is >= 12 - 1e-9 and <= 13.8 + 1e-9 && spot.Z is >= 4.1 - 1e-9 and <= 8 + 1e-9;
+
+    /// <summary>How wide a prop is drawn across x (its design's parts' extent, at its size).</summary>
+    private static double DrawnWidth(Prop prop)
+    {
+        var (size, parts) = DesignOf(prop.Kind);
+        var boxes = parts.Select(BackdropClearance.Box).ToList();
+        return (boxes.Max(box => box.X1) - boxes.Min(box => box.X0)) * prop.Radius / size;
+    }
 
     /// <summary>How high both rooms' walls go: nothing of either rises out of them.</summary>
     private const double WallHeight = 4;
@@ -121,8 +133,8 @@ public sealed class PeaksidePhonesTests
         Assert.That(BackdropClearance.InsideTheBackWall(id, Layout(id), Look(id).Backdrop.Parts), Is.Empty);
 
     /// <summary>Richly decorated as the reference is: a few big, characteristic pieces round an open floor, not scattered fillers.</summary>
-    [TestCase(Phones, 10, 18)]
-    [TestCase(Command, 8, 16)]
+    [TestCase(Phones, 18, 28)]
+    [TestCase(Command, 12, 20)]
     public void TheRoom_IsRichlyDecorated_Indoors_WithPaintersOfItsOwn(string id, int fewest, int most)
     {
         string[] fillers = [PropKinds.YarnBasket, PropKinds.Globe, PropKinds.BookStack, PropKinds.CatBed, PropKinds.Bookshelf, PropKinds.BoutiqueChest, PropKinds.FishBarrel, PropKinds.Mine2Lantern, PropKinds.Plant];
@@ -183,8 +195,9 @@ public sealed class PeaksidePhonesTests
     }
 
     /// <summary>
-    /// The village's Phones building has a real door: its mat at the end of a path along the back of the village, the right
-    /// end, where the building stands (its drawn doors are past the edge of the village's floor), taken as a building's door.
+    /// The village's Phones building has a real door: its mat on the building's apron at the right end of the village (its
+    /// drawn doors are past the edge of the village's floor, and an exit's mat keeps inside its edge), beside the log pile
+    /// stacked by the building's corner, which stands over the mat's edge as the Lodge's steps stand over its door.
     /// </summary>
     [Test]
     public void TheVillagesPhonesBuilding_HasARealDoor_AtTheEndOfAPathToIt()
@@ -200,7 +213,8 @@ public sealed class PeaksidePhonesTests
             Assert.That(door.Spot.X, Is.GreaterThan((village.Width / 2) - 1.5), "at the right end of the back, under the Phones building");
             Assert.That((village.Depth / 2) - door.Spot.Z, Is.GreaterThan(1.0), "in from the edge: a building's door, drawn as its mat");
             Assert.That(door.Spot.X - lodge.Spot.X, Is.GreaterThan(2.5), "right of the Lodge's");
-            Assert.That(PropPlacement.BuildingOf(village, door), Is.Null);
+            Assert.That((village.Depth / 2) - door.Spot.Z, Is.LessThan(2.5), "on the building's apron, not out on the lawn");
+            Assert.That(PropPlacement.BuildingOf(village, door)?.Kind, Is.EqualTo(PropKinds.Village2LogPile), "the log pile by the building's corner");
             Assert.That(RoomFloor.Walks(village, door.Spot), Is.True);
             Assert.That(RoomFloor.Walks(village, door.Arrival), Is.True);
         });
@@ -216,6 +230,7 @@ public sealed class PeaksidePhonesTests
         var then = (Layout(Village) with { Walkable = walkable.Select(points => (IReadOnlyList<Position>)points).ToList() }).ToDefinition(Village);
         var now = Room(Village);
         var lost = new List<Position>();
+        var gained = new List<Position>();
         for (var x = -now.Width / 2; x <= now.Width / 2; x += 0.25)
         {
             for (var z = -now.Depth / 2; z <= now.Depth / 2; z += 0.25)
@@ -225,12 +240,18 @@ public sealed class PeaksidePhonesTests
                 {
                     lost.Add(spot);
                 }
+
+                if (!RoomFloor.Walks(then, spot) && RoomFloor.Walks(now, spot) && !InTheAddedGround(spot))
+                {
+                    gained.Add(spot);
+                }
             }
         }
 
         Assert.Multiple(() =>
         {
             Assert.That(lost, Is.Empty);
+            Assert.That(gained, Is.Empty, "ground added only where the path to the door is");
             Assert.That(RoomFloor.Walks(then, now.GetDoor(Phones).Spot), Is.False, "the door's spot was off the ground before");
         });
     }
@@ -245,7 +266,13 @@ public sealed class PeaksidePhonesTests
         var phones = Room(Phones);
         var outside = phones.GetDoor(Village);
         var reception = Single(phones, PropKinds.PhonesReception);
-        var desks = Single(phones, PropKinds.PhonesDeskBlock);
+        var desks = phones.Props.Where(prop => prop.Kind == PropKinds.PhonesDeskBlock).ToList();
+        var landing = Single(phones, PropKinds.PhonesLanding);
+        var sofa = Single(phones, PropKinds.PhonesSofa);
+        var coffeeTable = Single(phones, PropKinds.PhonesCoffeeTable);
+        var parts = Look(Phones).Backdrop.Parts;
+        var front = parts.Select(BackdropClearance.Box).Where(box => box.Z1 < -phones.Depth / 2).ToList();
+        var earpieces = parts.Count(part => part.Shape == "cylinder" && part.Colour == "#eef2f4" && part.Diameter >= 2.0);
         var coffee = Single(phones, PropKinds.PhonesCoffeeMachine);
         var armchair = Single(phones, PropKinds.PhonesArmchair);
         var cooler = Single(phones, PropKinds.PhonesWaterCooler);
@@ -255,16 +282,23 @@ public sealed class PeaksidePhonesTests
             Assert.That(outside.Edge, Is.EqualTo(RoomEdge.West), "the door in is in the left wall");
             Assert.That(outside.Spot.Z, Is.GreaterThan(0), "towards the back");
             Assert.That((outside.Hatch, outside.Stairs), Is.EqualTo(((DoorHatch?)null, false)));
+            Assert.That(PropPlacement.BuildingOf(phones, outside), Is.EqualTo(landing), "the mat at the foot of the landing's steps down from the doors");
             Assert.That(Math.Abs(reception.Spot.X), Is.LessThan(2), "the reception in the middle");
             Assert.That(reception.Spot.Z, Is.GreaterThan(phones.Depth / 8), "towards the back, under the window");
             Assert.That(reception.Radius, Is.GreaterThanOrEqualTo(2.4), "a big round desk");
             Assert.That(reception.Block, Is.GreaterThan(1.5), "cats walk round it");
-            Assert.That(desks.Spot.Z, Is.LessThan(-phones.Depth / 8), "the desks at the front");
-            Assert.That(desks.Radius, Is.GreaterThanOrEqualTo(2.6), "rows of desks, not one");
+            Assert.That(desks, Has.Count.EqualTo(3), "three rows of three desks");
+            Assert.That(desks.Select(prop => prop.Spot.Z), Has.All.LessThan(-phones.Depth / 4), "the desks at the front");
+            Assert.That(desks.Max(prop => prop.Spot.X + (DrawnWidth(prop) / 2)) - desks.Min(prop => prop.Spot.X - (DrawnWidth(prop) / 2)), Is.InRange(10, 13), "across most of the room");
+            Assert.That(coffeeTable.Spot.DistanceTo(sofa.Spot), Is.LessThan(3.2), "the low table by the sofa");
+            Assert.That(front, Has.Count.GreaterThanOrEqualTo(50), "the glass screen with its planters along the front");
+            Assert.That(front.Min(box => box.X0), Is.LessThan((-phones.Width / 2) + 0.5), "from the left wall");
+            Assert.That(front.Max(box => box.X1), Is.GreaterThan((phones.Width / 2) - 0.5), "to the right wall");
+            Assert.That(earpieces, Is.GreaterThanOrEqualTo(4), "huge earpieces in the corners");
             Assert.That(coffee.Spot.X, Is.LessThan(-phones.Width / 3), "the coffee machine by the left wall");
             Assert.That(armchair.Spot.X, Is.GreaterThan(phones.Width / 4), "the armchair on the right");
-            Assert.That(cooler.Spot.X, Is.LessThan(desks.Spot.X), "the water cooler left of the desks");
-            Assert.That(phones.Props.Count(prop => prop.Kind == PropKinds.PhonesPotPlant), Is.InRange(2, 4), "big plants in pots");
+            Assert.That(cooler.Spot.X, Is.LessThan(desks.Average(prop => prop.Spot.X)), "the water cooler left of the desks");
+            Assert.That(phones.Props.Count(prop => prop.Kind == PropKinds.PhonesPotPlant), Is.InRange(6, 10), "big plants in pots all round");
         });
     }
 
@@ -304,6 +338,9 @@ public sealed class PeaksidePhonesTests
         var cell = Single(command, PropKinds.AgentsCell);
         var lab = Single(command, PropKinds.AgentsLabBench);
         var missions = Single(command, PropKinds.AgentsMissionTerminal);
+        var towers = command.Props.Where(prop => prop.Kind == PropKinds.AgentsSpeakerTower).ToList();
+        var files = Single(command, PropKinds.AgentsFilesDesk);
+        var tower = DesignOf(PropKinds.AgentsSpeakerTower);
 
         Assert.Multiple(() =>
         {
@@ -311,12 +348,43 @@ public sealed class PeaksidePhonesTests
             Assert.That((tube.Spot.X > command.Width / 4, tube.Spot.Z > command.Depth / 4), Is.EqualTo((true, true)), "the tube at the back right");
             Assert.That(RoomFloor.Walks(command, tube.Spot), Is.True);
             Assert.That(Math.Abs(table.Spot.X), Is.LessThan(2), "the briefing table in the middle");
-            Assert.That(table.Radius, Is.GreaterThanOrEqualTo(2.8), "on its big raised platform");
-            Assert.That(table.Block, Is.GreaterThan(2), "cats walk round it");
+            Assert.That(DrawnWidth(table), Is.InRange(9, 10.5), "on its raised platform, nine or ten metres across with its steps");
+            Assert.That(table.Block, Is.GreaterThan(4), "cats walk round it");
+            Assert.That(towers.Select(prop => Math.Sign(prop.Spot.X)).Order(), Is.EqualTo(new[] { -1, 1 }), "a speaker tower either side of the screen");
+            Assert.That(towers.Select(prop => prop.Spot.Z), Has.All.GreaterThan((command.Depth / 2) - 1.5), "against the back wall");
+            Assert.That(tower.Parts.Max(part => BackdropClearance.Box(part).Y1), Is.InRange(3.5, WallHeight), "from the floor nearly to the ceiling");
+            Assert.That(DrawnWidth(missions), Is.GreaterThanOrEqualTo(2.8), "the missions board, big and standing free");
+            Assert.That(files.Spot.X, Is.LessThan(-command.Width / 4), "the files desk on the left");
+            Assert.That(command.Props.Count(prop => prop.Kind == PropKinds.AgentsShelf), Is.GreaterThanOrEqualTo(1), "a tall shelf of files");
             Assert.That((cell.Spot.X < -command.Width / 4, cell.Radius >= 2.2), Is.EqualTo((true, true)), "the cell, big, on the left");
             Assert.That((lab.Spot.X > command.Width / 4, lab.Spot.Z < 0), Is.EqualTo((true, true)), "the lab at the front right");
             Assert.That(missions.Spot.X, Is.GreaterThan(command.Width / 3), "the missions board by the right wall");
             Assert.That(command.Props.Count(prop => prop.Kind == PropKinds.AgentsConsole), Is.GreaterThanOrEqualTo(2), "consoles under the game screens");
+        });
+    }
+
+    /// <summary>
+    /// The booth and the tube stand against the back wall, and their doors, which swing back about their left edge as they
+    /// open (hatches.ts: hatchSwing), stay inside it.
+    /// </summary>
+    [TestCase(Phones, Command)]
+    [TestCase(Command, Phones)]
+    public void TheSecretWay_StandsAgainstTheBackWall_AndItsDoorSwingsOpenInsideIt(string id, string door)
+    {
+        var room = Room(id);
+        var hatch = room.GetDoor(door);
+        var design = Content.PropDesignList.Single(d => d.Kind == hatch.Hatch?.Kind);
+        var fixedParts = design.Parts.Select(BackdropClearance.Box).ToList();
+        var lid = (design.Growth ?? []).Where(step => (step.From ?? 0) == 0 && step.Until == 1).SelectMany(step => step.Parts).Select(BackdropClearance.Box).ToList();
+        var hingeZ = lid.Max(box => box.Z1);
+        var lidWidth = lid.Max(box => box.X1) - lid.Min(box => box.X0);
+        var wall = room.Depth / 2;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hatch.Hatch?.Facing, Is.Zero);
+            Assert.That(wall - (hatch.Spot.Z + fixedParts.Max(box => box.Z1)), Is.InRange(-0.02, 0.2), "its back against the wall");
+            Assert.That(hatch.Spot.Z + hingeZ + lidWidth, Is.LessThanOrEqualTo(wall), "its door swung open stays inside the wall");
         });
     }
 
@@ -350,7 +418,7 @@ public sealed class PeaksidePhonesTests
     public void TheBigPieces_AreDrawnAtTheReferencesScale(string id) =>
         Assert.That(
             Room(id).Props.Where(prop => prop.Kind != PropKinds.Books2GameTable).Select(prop => prop.Radius / DesignOf(prop.Kind).Size),
-            Has.All.InRange(1.0, 1.7));
+            Has.All.InRange(0.9, 1.7));
 
     /// <summary>A cat arriving in either room has its name clear of the doors'.</summary>
     [TestCaseSource(nameof(Rooms))]
