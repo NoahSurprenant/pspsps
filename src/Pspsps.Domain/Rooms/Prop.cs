@@ -257,6 +257,21 @@ public static class PropKinds
     public const string BeaconOilCans = "beacon-oil-cans";
     public const string BeaconAnemometer = "beacon-anemometer";
     public const string BeaconStairwell = "beacon-stairwell";
+    public const string LodgeSofaPurple = "lodge-sofa-purple";
+    public const string LodgeSofaOrange = "lodge-sofa-orange";
+    public const string LodgeWingChair = "lodge-wing-chair";
+    public const string LodgeCocoaTable = "lodge-cocoa-table";
+    public const string LodgeFishingGear = "lodge-fishing-gear";
+    public const string LodgeIceChest = "lodge-ice-chest";
+    public const string LodgeSkiRack = "lodge-ski-rack";
+    public const string LodgeStairs = "lodge-stairs";
+    public const string LoftStairwell = "loft-stairwell";
+    public const string LoftSofaRed = "loft-sofa-red";
+    public const string LoftSofaBlue = "loft-sofa-blue";
+    public const string LoftRockingHorse = "loft-rocking-horse";
+    public const string LoftTrunks = "loft-trunks";
+    public const string LoftBoxes = "loft-boxes";
+    public const string LoftClothTable = "loft-cloth-table";
     public const string Cafe2Sofa = "cafe2-sofa";
     public const string Cafe2Armchair = "cafe2-armchair";
     public const string Cafe2CoffeeTable = "cafe2-coffee-table";
@@ -509,6 +524,8 @@ public static class PropKinds
         Beach2Lighthouse, Beach2DeckChair, Beach2Umbrella, Beach2CrateStack, Beach2Crate, Beach2Buoy, Beach2NetPile, Beach2Anchor,
         LighthouseStage, LighthouseChairs, LighthouseShipsWheel, LighthouseBottleCrate, LighthouseSaleCrate, HarbourBuoyGreen, HarbourBuoyRed, LighthouseChartTable, LighthouseRopeCoil, LighthouseCoatStand, LighthouseSpiralStairs,
         BeaconLanternRoom, BeaconTelescope, BeaconControlPanel, BeaconDeckHatch, BeaconSwitchPlate, BeaconFogHorn, BeaconBulbCrate, BeaconOilCans, BeaconAnemometer, BeaconStairwell,
+        LodgeSofaPurple, LodgeSofaOrange, LodgeWingChair, LodgeCocoaTable, LodgeFishingGear, LodgeIceChest, LodgeSkiRack, LodgeStairs,
+        LoftStairwell, LoftSofaRed, LoftSofaBlue, LoftRockingHorse, LoftTrunks, LoftBoxes, LoftClothTable,
         Cafe2Sofa, Cafe2Armchair, Cafe2CoffeeTable, Cafe2ServiceBar, Cafe2JuiceBar, Cafe2Stools, Cafe2FruitTable, Cafe2PottedTree, Cafe2SackTrolley,
         Dock2Speedboat, Dock2Pile, Dock2LanternRock, Dock2TubeStack, Dock2SurfSign, Dock2PicnicTable, Dock2Bench, Dock2Pine, Dock2ArrowSign, Dock2Boulder, Dock2Fountain, Dock2LifeRing,
         Books2Press, Books2EditorDesk, Books2ReceptionDesk, Books2Bookcase, Books2ComputerDesk, Books2Sofa, Books2NoticeBoard,
