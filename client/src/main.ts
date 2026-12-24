@@ -11,7 +11,7 @@ import { lazily } from "./lazy";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
-import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, playPiano, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
+import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, pawFourTableOf, playPiano, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
 import { fireSenseiId, snowSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
 import { raceOthersLine, waterSenseiDais, waterSenseiId } from "./waterSensei";
 import { TrackAnnouncements, trackChoices } from "./djTracks";
@@ -1046,10 +1046,8 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "rod-rack") return fish();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
     if (playElementTable(prop, shown.snapshot.props ?? [], view)) return;
-    if (prop.kind === "books2-game-table") {
-      const tables = (shown.snapshot.props ?? []).filter((p) => p.kind === prop.kind);
-      return playPawFour(Math.max(0, tables.findIndex((p) => p.x === prop.x && p.z === prop.z)), view);
-    }
+    const pawFourTable = pawFourTableOf(prop, shown.snapshot.props ?? []);
+    if (pawFourTable !== undefined) return playPawFour(pawFourTable, view);
     if (prop.kind === "pizza-conveyor") {
       const outfit = outfitOfDrawn(view.wearingOf(me.id), "Orange");
       const make = async (canvas: HTMLCanvasElement) => {

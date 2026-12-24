@@ -216,3 +216,12 @@ describe("a footbridge drawn as a door", () => {
     expect(exitAction({ ...bridge, hatch: "plaza-manhole" }, { width: 20, depth: 14 })).toBe("Climb to");
   });
 });
+
+describe("the agents' secret way in and out", () => {
+  it("is a phone booth stepped into in the Peakside Phones, and a tube ridden back up from the Command Room", () => {
+    const booth = { x: 5.8, z: 5, edge: "north" as const, hatch: "phones-booth" };
+
+    expect(exitAction(booth, { width: 20, depth: 14 }, "peakside-phones")).toBe("Step into the booth to");
+    expect(exitAction({ ...booth, hatch: "agents-tube" }, { width: 22, depth: 15 }, "agents-command")).toBe("Ride the tube to");
+  });
+});
