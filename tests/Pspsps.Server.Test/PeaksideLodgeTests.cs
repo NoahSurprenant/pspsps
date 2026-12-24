@@ -44,8 +44,12 @@ public sealed class PeaksideLodgeTests
     /// <summary>How high something may stand beyond the Loft's floor at its sides: its low walls and the roof's foot on them.</summary>
     private const double LoftEave = 2.6;
 
-    private static PropDesign DesignOf(string kind) =>
-        Content.PropDesignList.SingleOrDefault(d => d.Kind == kind) ?? PropDesignSeeder.Starting().Single(d => d.Kind == kind);
+    /// <summary>A design the file holds (every kind these rooms place is in it).</summary>
+    private static (double Size, IReadOnlyList<PropPart> Parts) DesignOf(string kind)
+    {
+        var design = Content.PropDesignList.Single(d => d.Kind == kind);
+        return (design.Size, design.Parts);
+    }
 
     /// <summary>Everything a room draws standing on its floor, as drawn there: each prop's and each hatch's parts at its own size.</summary>
     private static IEnumerable<(string What, double Top)> DrawnTops(string id)
@@ -207,7 +211,7 @@ public sealed class PeaksideLodgeTests
         Assert.Multiple(() =>
         {
             Assert.That(x1, Is.LessThan(-Layout(Lodge).Width / 2), "on the left wall, past the floor");
-            Assert.That(board.Depth, Is.GreaterThan(board.Width), "along the wall: its face is turned into the room");
+            Assert.That(board.Depth.GetValueOrDefault(), Is.GreaterThan(board.Width.GetValueOrDefault()), "along the wall: its face is turned into the room");
             Assert.That(z1 - z0, Is.GreaterThanOrEqualTo(0.35), "wide enough to read");
             Assert.That(y1 - y0, Is.GreaterThanOrEqualTo(0.15), "high enough to read");
             Assert.That(inFront, Is.Empty, "nothing of the backdrop stands in front of it");
