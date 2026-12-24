@@ -408,21 +408,22 @@ public sealed class PetParkTests
     }
 
     /// <summary>
-    /// The front of the view is framed as the reference's: big pines at both front corners and a dense hedge along the front
-    /// edge, with no gap a metre and a half wide.
+    /// The front of the view is framed as the reference's: a pine at each front corner, and along the front edge a broken
+    /// line of low bushes, flowers and rocks with gaps between them. The framing stays low and shallow (no more than a metre
+    /// high, within two and a half metres of the floor's edge), so the park fills the view.
     /// </summary>
     [Test]
-    public void TheFront_IsFramedByPinesAndADenseHedge()
+    public void TheFront_IsFramedByCornerPines_AndALowBrokenEdge()
     {
         var park = Room(Park);
-        var parts = Look(Park).Backdrop.Parts;
         var front = -park.Depth / 2;
-        var pines = parts.Where(part => part.Colour is "#2f7d4a" or "#3a9156" or "#47a363" or "#56b572" && part.At[2] < front).Select(BackdropClearance.Box).ToList();
-        var hedge = parts.Where(part => part.Colour is "#5f9a4e" or "#6fae5f" or "#7cbf6a" && part.At[2] < front && part.At[2] > front - 3)
+        var beyond = Look(Park).Backdrop.Parts.Where(part => part.At[2] < front).ToList();
+        var pines = beyond.Where(part => part.Colour is "#2f7d4a" or "#3a9156" or "#47a363" or "#56b572").Select(BackdropClearance.Box).ToList();
+        var edge = beyond.Where(part => part.At[2] > front - 4 && Math.Abs(part.At[0]) < park.Width / 2 && part.Colour is not ("#2f7d4a" or "#3a9156" or "#47a363" or "#56b572" or "#7a5a44"))
             .Select(BackdropClearance.Box).OrderBy(box => box.X0).ToList();
         var reached = -park.Width / 2;
         var gaps = new List<double>();
-        foreach (var box in hedge)
+        foreach (var box in edge)
         {
             gaps.Add(box.X0 - reached);
             reached = Math.Max(reached, box.X1);
@@ -430,9 +431,13 @@ public sealed class PetParkTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(pines.Any(box => (box.X0 + box.X1) / 2 < -park.Width / 2 + 1 && box.Y1 >= 5), Is.True, "a big pine at the front left");
-            Assert.That(pines.Any(box => (box.X0 + box.X1) / 2 > park.Width / 2 - 1 && box.Y1 >= 5), Is.True, "a big pine at the front right");
-            Assert.That(gaps.Append(park.Width / 2 - reached).Max(), Is.LessThan(1.5), "a hedge all along the front");
+            Assert.That(pines.Any(box => (box.X0 + box.X1) / 2 < -park.Width / 2 + 1 && box.Y1 >= 5), Is.True, "a pine at the front left");
+            Assert.That(pines.Any(box => (box.X0 + box.X1) / 2 > park.Width / 2 - 1 && box.Y1 >= 5), Is.True, "a pine at the front right");
+            Assert.That(pines.Select(box => Math.Abs(box.X0 + box.X1) / 2), Has.All.GreaterThan(park.Width / 2 - 1), "pines only at the corners");
+            Assert.That(edge, Has.Count.GreaterThanOrEqualTo(10), "bushes, flowers and rocks along the edge");
+            Assert.That(edge.Max(box => box.Y1), Is.LessThanOrEqualTo(1.0), "low");
+            Assert.That(edge.Min(box => box.Z0), Is.GreaterThanOrEqualTo(front - 2.5), "shallow");
+            Assert.That(gaps.Count(gap => gap >= 0.8), Is.GreaterThanOrEqualTo(4), "broken, with gaps");
         });
     }
 
