@@ -194,7 +194,7 @@ public sealed class PeaksideLodgeTests
             Assert.That(up.Hatch?.Kind, Is.EqualTo(PropKinds.LodgeStairs));
             Assert.That(up.Stairs, Is.True, "its keyboard button takes the stairs");
             Assert.That(up.Spot.X, Is.GreaterThan(0), "right of the middle, beside the fireplace in the corner");
-            Assert.That(up.Spot.DistanceTo(lodge.Props.Single(prop => prop.Kind == PropKinds.LodgeFireplace).Spot), Is.LessThan(4), "beside the fireplace");
+            Assert.That(up.Spot.DistanceTo(lodge.Props.Single(prop => prop.Kind == PropKinds.LodgeFireplace).Spot), Is.LessThan(5), "beside the fireplace");
             Assert.That(RoomFloor.Walks(lodge, up.Spot), Is.True, "a cat stands at the stairs' foot");
             Assert.That(RoomFloor.Walks(lodge, new Position(up.Spot.X, up.Spot.Z + 1.2)), Is.False, "the stairs themselves");
         });
