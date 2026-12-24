@@ -565,6 +565,17 @@ describe("RoomScene", () => {
     expect(steps.every((step) => step.isPickable)).toBe(true);
   });
 
+  // A room off the map is drawn alone, from its own snapshot: its terraces come with it (the Wildpaw Glade's plateau).
+  it("draws the terraces of a room shown alone, as it does a chunk's", () => {
+    const engine = new NullEngine();
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+
+    view.show({ ...room, roomId: "wildpaw-glade", width: 24, depth: 16, terraces: [{ x: 2, z: 0, width: 8, depth: 6, height: 0.4 }] });
+
+    const steps = engine.scenes.flatMap((scene) => scene.meshes).filter((mesh) => mesh.name === "terrace-wildpaw-glade");
+    expect(steps.map((step) => step.computeWorldMatrix(true) && step.getBoundingInfo().boundingBox.maximumWorld.y).sort()).toEqual([expect.closeTo(0.2, 3), expect.closeTo(0.4, 3)]);
+  });
+
   // The DJ booth's track lights the dance floor (the backdrop's changing tiles) for everyone: as the room arrives, and
   // again, in place, when a cat puts another on; the frames of the old track are freed.
   it("lights the dance floor in the track the room plays, and again when another goes on", () => {

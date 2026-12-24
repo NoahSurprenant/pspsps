@@ -439,7 +439,7 @@ export class RoomScene {
     const chunks = (room.chunks?.length
       ? room.chunks
       : [{ roomId: room.roomId, name: room.roomName, x: 0, z: 0, width: room.width, depth: room.depth, pond: room.pond,
-        doors: room.doors, props: room.props ?? [], look: room.look ?? null }]).map(place);
+        doors: room.doors, props: room.props ?? [], look: room.look ?? null, terraces: room.terraces }]).map(place);
     const world = room.chunks?.length ? chunks : undefined;
     this.chunks = chunks;
     const arrival = chunks.find((chunk) => chunk.roomId === room.roomId) ?? chunks[0];

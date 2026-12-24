@@ -182,6 +182,8 @@ export interface RoomSnapshot {
   ball?: BallView | null;
   /** The track the room's DJ booth plays (djTracks.ts); missing in a room without one, or from an older server. */
   track?: string | null;
+  /** The raised stretches of a room off the map's ground, drawn with it (a room of the open world sends them in its chunk). */
+  terraces?: TerraceView[] | null;
 }
 
 /** The ball (or puck) the cats kick about (Contracts.cs, BallView): world metres, and metres a second. */

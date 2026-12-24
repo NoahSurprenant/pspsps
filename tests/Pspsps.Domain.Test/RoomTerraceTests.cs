@@ -93,9 +93,10 @@ public sealed class RoomTerraceTests
         Assert.That(RoomTerrace.Problems(Room(new RoomTerrace(0, 0, 8, 6, 0.5, Surface: "mountain"))),
             Is.EqualTo(new[] { "r/terrace 1: has a surface but no slope to carry it." }));
 
+    /// <summary>A room off the world map sends its terraces in its own snapshot and is drawn with them (the Wildpaw Glade's plateau): it may have one.</summary>
     [Test]
-    public void ARoomOffTheWorldMap_CannotHaveATerrace() =>
-        Assert.That(RoomTerrace.Problems(Room(new RoomTerrace(0, 0, 8, 6, 0.5)) with { Place = null }), Is.EqualTo(new[] { "r/terrace 1: is in a room with no place on the world map." }));
+    public void ARoomOffTheWorldMap_MayHaveATerrace() =>
+        Assert.That(RoomTerrace.Problems(Room(new RoomTerrace(0, 0, 8, 6, 0.5)) with { Place = null }), Is.Empty);
 
     [Test]
     public void ALayoutWithNullTerraces_HasNone() =>

@@ -101,7 +101,8 @@ Room ("Step into the booth to"; its glass door swings open when pointed at), who
 to"). The Pet Shop's side door, drawn in its right wall, leads out to the Pet Park, an open-air room off the map like
 the Frost Pavilion, whose gate leads back to the Plaza by the park gate the Plaza draws at its back left. The wooden
 arch at the back of Peakside Village leads out to the Wildpaw Glade, an open-air clearing off the map; the arch's mat lies
-on the paving in front of it, as far in as the walks to the Lodge and the Phones need to clear the signs by it. A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
+at the start of the path through it. A room off the map sends its terraces in its own snapshot (`RoomSnapshot.Terraces`),
+as a room of the open world does in its chunk: the glade's feast table stands up on a round plateau. A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
 ice door and the Dojo Courtyard's footbridge over its pond (a hatch drawn as the bridge, "Cross the bridge to") lead to the
 Frost Pavilion, the snow dojo; the Dojo's fire door leads to the Ember Hall, the fire dojo, and its water door to the Cascade
 Hall, the water dojo, each its only way in; all of them

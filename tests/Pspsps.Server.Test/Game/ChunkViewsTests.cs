@@ -74,4 +74,17 @@ public sealed class ChunkViewsTests
             Assert.That(chunks.Single(chunk => chunk.RoomId == "west").Doors.Single().ToRoomName, Is.EqualTo("The Hall"));
         });
     }
+
+    /// <summary>
+    /// A room off the map is drawn alone, from its own snapshot, not a chunk: its terraces go with it, as a chunk's do
+    /// (the Wildpaw Glade's feast table stands up on its round plateau), and a room with none sends none.
+    /// </summary>
+    [Test]
+    public void ATerraceView_IsMadeFromARoomsTerraces_AsTheyAre_AndNoneSendsNone() =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(TerraceView.From([new RoomTerrace(0.5, 2.2, 17, 9.6, 0.45, "#9fd07a", Round: true)]), Is.EqualTo(new[] { new TerraceView(0.5, 2.2, 17, 9.6, 0.45, "#9fd07a", Round: true) }));
+            Assert.That(TerraceView.From([new RoomTerrace(1, -2, 8, 6, 9, Slope: "north", Base: 3, Surface: "mountain")]), Is.EqualTo(new[] { new TerraceView(1, -2, 8, 6, 9, Slope: "north", Base: 3, Surface: "mountain") }));
+            Assert.That(TerraceView.From([]), Is.Null);
+        });
 }

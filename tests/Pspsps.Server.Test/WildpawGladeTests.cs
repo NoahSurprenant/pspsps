@@ -1,16 +1,16 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Pspsps.Application.Rooms;
-using Pspsps.Domain.Foraging;
-using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 
 namespace Pspsps.Server.Test;
 
 /// <summary>
 /// The wooden arch at the back of Peakside Village is a real door now, out to the Wildpaw Glade: a clearing in the woods
-/// where wild pets live, with a great feast stump for a table (its great seat and stump seats round it), burrows under
-/// straw thatch, a tree house, a golden statue over the bushes, a cliff ledge on the left and pines round it. It is a room
-/// of its own, off the island map, reached only through the arch. Cats play Paw Four at the feast table, and pick mushrooms.
+/// where wild pets live, with a great feast stump for a table up on a round plateau (its great seat and stump seats round
+/// it, a little wild pet on each), burrows under straw thatch, a tree house, a golden statue over the bushes, a great
+/// cliff ledge with a cave on the left and pines round it. It is a room of its own, off the island map, reached only
+/// through the arch. Cats play Paw Four at the feast table.
 /// </summary>
 public sealed class WildpawGladeTests
 {
@@ -27,17 +27,19 @@ public sealed class WildpawGladeTests
 
     private static readonly string[] NewKinds =
     [
-        PropKinds.GladeFeastTable, PropKinds.GladeBurrow, PropKinds.GladeTreeHouse, PropKinds.GladePlatformTree,
-        PropKinds.GladeCliffLedge, PropKinds.GladeRockSteps, PropKinds.GladeRockBank, PropKinds.GladeCatStatue,
+        PropKinds.GladeFeastTable, PropKinds.GladeBurrow, PropKinds.GladeCliffLedge, PropKinds.GladeRockSteps, PropKinds.GladeRockBank,
     ];
 
     /// <summary>How the camera looks down at a room: the rise per metre of a line from the floor back towards it (its pitch of 0.95 from overhead).</summary>
     private static readonly double SightRise = Math.Tan((Math.PI / 2) - 0.95);
 
     private const string Gold = "#e0b030";
+    private const string Glow = "#ffd866";
     private const string SawnWood = "#d9b47a";
     private const string SeatLip = "#a8743f";
-    private const string GreatSeatBack = "#8a5a34";
+    private const string GreatSeatBack = "#93603a";
+    private const string CaveDark = "#2b2026";
+    private const string Paving = "#cdb98a";
 
     private static (double Size, IReadOnlyList<PropPart> Parts) DesignOf(string kind)
     {
@@ -46,6 +48,19 @@ public sealed class WildpawGladeTests
     }
 
     private static Prop Single(RoomDefinition room, string kind) => room.Props.Single(prop => prop.Kind == kind);
+
+    private static JsonNode RoomInTheFile(string id)
+    {
+        using var stream = typeof(ContentFile).Assembly.GetManifestResourceStream("ContentDrafts.json")
+            ?? throw new InvalidOperationException("no ContentDrafts.json in the build");
+        var file = JsonNode.Parse(stream) ?? throw new InvalidOperationException("an empty content file");
+        return file["rooms"]?.AsArray().Single(room => room?["id"]?.GetValue<string>() == id)?.DeepClone()
+            ?? throw new InvalidOperationException($"no {id} in the file");
+    }
+
+    private static JsonNode VillageBefore() =>
+        JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "peakside-village-before.json")))
+            ?? throw new InvalidOperationException("no village before");
 
     [TestCase(Village, Glade, Glade, Village)]
     [TestCase(Glade, Village, Village, Glade)]
@@ -101,71 +116,51 @@ public sealed class WildpawGladeTests
 
     /// <summary>
     /// Richly decorated as the reference is, out in the woods: a few big pieces round open lawn and paths (no scattered
-    /// fillers), the forest, bushes, statue and trees round it, and its ground painted with its lawns and path.
+    /// fillers), the forest, bushes, statue and trees round it, its ground painted with its lawns and path, and that ground
+    /// running on past the floor in the floor's own green, so the clearing has no hard edge.
     /// </summary>
     [Test]
-    public void TheGlade_IsRichlyDecorated_OutInTheOpen_WithAPainterOfItsOwn() =>
+    public void TheGlade_IsRichlyDecorated_OutInTheOpen_WithAPainterOfItsOwn()
+    {
+        var painter = Content.PainterList.SingleOrDefault(p => p.Id == Look(Glade).Floor?.Painter && p.Surface == PaintSurfaces.Floor);
+
         Assert.Multiple(() =>
         {
             Assert.That(Look(Glade).Backdrop.Parts, Has.Count.GreaterThanOrEqualTo(250), "its scenery is thin");
             Assert.That(Layout(Glade).Props, Has.Count.InRange(9, 14), "as full as the reference");
             Assert.That(Look(Glade).OpenLandscape, Is.True, "out in the open, with no walls round it");
-            Assert.That(Look(Glade).Ground, Is.Not.Null, "grass beyond its floor");
-            Assert.That(Content.PainterList.Any(p => p.Id == Look(Glade).Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its ground has a painter of its own in the file");
+            Assert.That(painter, Is.Not.Null, "its ground has a painter of its own in the file");
+            Assert.That(painter?.Steps[0].Colour, Is.EqualTo(Look(Glade).Ground?.Colour), "the grass past the floor is the floor's own, so its edge doesn't show");
             Assert.That(Room(Glade).Props.Count(prop => prop.Radius < 0.6), Is.LessThanOrEqualTo(2), "no small scraps scattered over the ground");
             Assert.That(Room(Glade).Props.Count(prop => prop.Radius >= 2.2), Is.GreaterThanOrEqualTo(4), "big pieces at the reference's scale");
         });
-
-    /// <summary>Something to do: Paw Four at the feast table, the room's only game table, and a patch of mushrooms to pick.</summary>
-    [Test]
-    public void TheFeastTable_IsATableOfPawFour_AndAPatchOfMushroomsGrowsByTheBurrow()
-    {
-        var glade = Room(Glade);
-        var patches = glade.Props.Where(prop => prop.Kind == PropKinds.FieldMushrooms).ToList();
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(glade.GameTables, Is.EqualTo(1));
-            Assert.That(glade.Props.Count(prop => prop.Kind == PropKinds.Books2GameTable), Is.Zero, "the feast table is the room's only table");
-            Assert.That(patches, Has.Count.EqualTo(1));
-            Assert.That(patches.Select(patch => RoomFloor.Walks(glade, patch.Spot)), Has.All.True, "a cat stands at the patch");
-        });
     }
 
-    /// <summary>The patch can be tapped: nothing the glade draws stands between it and the camera, and a cat walks to it from the spawn, and reaches it there.</summary>
+    /// <summary>Something to do: Paw Four at the feast table, the room's only game table. No mushrooms: the world has as many patches as picking may pay for.</summary>
     [Test]
-    public void TheMushroomPatch_IsInSight_AndACatWalksToIt_AndReachesIt()
-    {
-        var glade = Room(Glade);
-        var patch = Single(glade, PropKinds.FieldMushrooms);
-        var solids = glade.Props.Where(prop => prop.Kind != PropKinds.FieldMushrooms).SelectMany(PlacedParts).Concat(Look(Glade).Backdrop.Parts)
-            .Where(part => Thickness(part) >= 0.12).Select(BackdropClearance.Box).ToList();
-        var beside = Beside(glade, patch.Spot);
-        var state = new RoomState(glade with { Spawn = beside });
-        var tom = Guid.NewGuid();
-        state.Join(tom, "Tom", FurColor.Grey, "tom-tab", DateTimeOffset.UnixEpoch);
-
+    public void TheFeastTable_IsTheGladesTableOfPawFour() =>
         Assert.Multiple(() =>
         {
-            Assert.That(solids.Where(box => Hides(box, patch.Spot)), Is.Empty, "something drawn in front of the patch");
-            Assert.That(RoomFloor.Problems(glade with { Spawn = beside }), Is.Empty, "a cat walks from the patch to the door, so to the spawn");
-            Assert.That(state.MushroomsInReach(tom), Does.Contain(new MushroomPatch(Glade, patch.Spot)));
+            Assert.That(Room(Glade).GameTables, Is.EqualTo(1));
+            Assert.That(Room(Glade).Props.Count(prop => prop.Kind == PropKinds.Books2GameTable), Is.Zero, "the feast table is the room's only table");
+            Assert.That(Room(Glade).Props.Count(prop => prop.Kind == PropKinds.FieldMushrooms), Is.Zero);
         });
-    }
 
     /// <summary>
-    /// The village's door to the glade is under its wooden arch: its mat on the paving in front of the arch's two posts
-    /// (drawn past the edge of the floor), between them, where the path through the arch begins. It stands as far in from
-    /// the edge as it must for the walks from it to the Lodge and the Phones to keep clear of the signpost, the arrow sign
-    /// and the lamp by the arch, which stay where they were.
+    /// The village's door to the glade is under its wooden arch, at the start of the path through it: its mat on the arch's
+    /// axis as near the arch as a door's mat stands, the path's strip running from the arch down to the floor's edge with
+    /// two plank steps, and its paving on over the floor to the mat. Cats come in through it clear of the spawn.
     /// </summary>
     [Test]
-    public void TheVillagesArch_IsARealDoor_ItsMatInFrontOfTheArch()
+    public void TheVillagesArch_IsARealDoor_AtTheStartOfThePathThroughIt()
     {
         var village = Room(Village);
         var door = village.GetDoor(Glade);
-        var posts = Look(Village).Backdrop.Parts.Where(part => part.Shape == "box" && part.Colour == "#8a5a3a" && part.Height >= 4).ToList();
+        var parts = Look(Village).Backdrop.Parts;
+        var posts = parts.Where(part => part.Shape == "box" && part.Colour == "#8a5a3a" && part.Height >= 4).ToList();
         var arch = new Position(posts.Average(part => part.At[0]), posts.Average(part => part.At[2]));
+        var paving = parts.Where(part => part.Shape == "box" && part.Colour == Paving && Math.Abs(part.At[0] - arch.X) < 0.01).Select(BackdropClearance.Box).ToList();
+        var steps = parts.Where(part => part.Shape == "box" && part.Colour == "#a9744a" && Math.Abs(part.At[0] - arch.X) < 0.01 && part.At[1] < 0.6).ToList();
 
         Assert.Multiple(() =>
         {
@@ -173,11 +168,60 @@ public sealed class WildpawGladeTests
             Assert.That(posts.Select(part => part.At[2]), Has.All.GreaterThan(village.Depth / 2), "the arch stands past the floor's back edge");
             Assert.That((door.Hatch, door.Stairs, door.Requires), Is.EqualTo(((DoorHatch?)null, false, (DoorRequirement?)null)), "walked onto like any door, with its mat and its keyboard button");
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.North));
-            Assert.That(door.Spot.X, Is.InRange(posts.Min(part => part.At[0]) + door.Radius, posts.Max(part => part.At[0]) - door.Radius), "between the arch's posts");
-            Assert.That(door.Spot.DistanceTo(arch), Is.LessThan(4.5), "just in front of the arch");
+            Assert.That(door.Spot.X, Is.EqualTo(arch.X).Within(1e-9), "on the arch's axis");
+            Assert.That(door.Spot.DistanceTo(arch), Is.LessThan(2.8), "close in front of the arch");
             Assert.That(PropPlacement.BuildingOf(village, door), Is.Null, "no prop stands over it");
             Assert.That(RoomFloor.Walks(village, door.Spot), Is.True, "on the village's ground as it was: none added");
-            Assert.That(RoomFloor.Walks(village, door.Arrival), Is.True);
+            Assert.That(door.Arrival.DistanceTo(village.Spawn), Is.GreaterThanOrEqualTo(1.2), "a cat coming in stands clear of the spawn");
+            Assert.That(paving.Any(box => box.Z0 <= village.Depth / 2 + 1e-9 && box.Z1 >= arch.Z + 1), Is.True, "the path's strip runs from past the arch down to the floor's edge");
+            Assert.That(paving.Any(box => box.Y1 <= 0.05 && box.Z0 <= door.Spot.Z && box.Z1 >= village.Depth / 2 - 1e-9), Is.True, "its paving runs on over the floor to the mat");
+            Assert.That(steps, Has.Count.EqualTo(2), "two plank steps up onto it at the edge");
+        });
+    }
+
+    /// <summary>
+    /// The village is drawn as it was (peakside-village-before.json) but for the arch's door: its doors and ground are
+    /// checked by the doors' own tests; of its props only the signpost by the arch steps 0.4 m aside off the mat, and it,
+    /// the arrow sign and the lamp by the arch are solid now (cats walk round them); of its scenery only the arch's path
+    /// strip reaches the floor's edge, with two plank steps and the paving to the mat after it.
+    /// </summary>
+    [Test]
+    public void TheVillage_IsAsItWas_ButForTheArchsDoor_ItsPath_AndTheSolidSignsByIt()
+    {
+        var now = RoomInTheFile(Village);
+        var before = VillageBefore();
+        var propsNow = now["layout"]?["props"]?.Deserialize<List<Prop>>(ContentFile.Json) ?? throw new InvalidOperationException("no props now");
+        var propsBefore = before["layout"]?["props"]?.Deserialize<List<Prop>>(ContentFile.Json) ?? throw new InvalidOperationException("no props before");
+        var partsNow = now["look"]?["backdrop"]?["parts"]?.AsArray() ?? throw new InvalidOperationException("no parts now");
+        var partsBefore = before["look"]?["backdrop"]?["parts"]?.AsArray() ?? throw new InvalidOperationException("no parts before");
+        var strip = partsBefore.Select((part, i) => (part, i)).Single(p => p.part?["colour"]?.GetValue<string>() == Paving && p.part?["depth"]?.GetValue<double>() == 7.5).i;
+        var expectedProps = propsBefore.Select(prop => (prop.Kind, prop.Spot.X, prop.Spot.Z) switch
+        {
+            (PropKinds.ShoreSignpost, 1.6, 6.6) => prop with { Spot = new Position(2, 6.6), Block = 0.45 },
+            (PropKinds.Dock2ArrowSign, 3.6, 6.9) => prop with { Block = 0.45 },
+            (PropKinds.Lamp, 6.4, 6.6) => prop with { Block = 0.2 },
+            _ => prop,
+        }).ToList();
+        var stripNow = partsNow[strip]?.Deserialize<PropPart>(ContentFile.Json) ?? throw new InvalidOperationException("no strip");
+        var stripBefore = partsBefore[strip]?.Deserialize<PropPart>(ContentFile.Json) ?? throw new InvalidOperationException("no strip before");
+        foreach (var room in new[] { now, before })
+        {
+            room["layout"]?.AsObject().Remove("doors");
+            room["layout"]?.AsObject().Remove("walkable");
+            room["layout"]?.AsObject().Remove("props");
+            room["look"]?["backdrop"]?.AsObject().Remove("parts");
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(JsonNode.DeepEquals(now, before), Is.True, "its look, painters, size, spawn and place");
+            Assert.That(propsNow, Is.EqualTo(expectedProps), "the same props, but the signs and the lamp by the arch");
+            Assert.That(partsNow, Has.Count.EqualTo(partsBefore.Count + 3), "three new parts: two steps and the paving to the mat");
+            Assert.That(Enumerable.Range(0, strip).Where(i => !JsonNode.DeepEquals(partsNow[i], partsBefore[i])), Is.Empty, "the parts before the strip, as they were");
+            Assert.That(Enumerable.Range(strip + 1, partsBefore.Count - strip - 1).Where(i => !JsonNode.DeepEquals(partsNow[i + 3], partsBefore[i])), Is.Empty, "the parts after it, as they were");
+            Assert.That(BackdropClearance.Box(stripNow).Z1, Is.EqualTo(BackdropClearance.Box(stripBefore).Z1).Within(1e-9), "the strip still runs as far back");
+            Assert.That(BackdropClearance.Box(stripNow).Z0, Is.EqualTo(Layout(Village).Depth / 2).Within(1e-9), "and now down to the floor's edge");
+            Assert.That(Enumerable.Range(strip + 1, 3).Select(i => partsNow[i]?["colour"]?.GetValue<string>()), Is.EqualTo(new[] { "#a9744a", "#a9744a", Paving }));
         });
     }
 
@@ -195,8 +239,9 @@ public sealed class WildpawGladeTests
     }
 
     /// <summary>
-    /// Laid out as the reference: the feast table at the back of the middle with its great seat behind it, the cliff ledge
-    /// on the left towards the front, a burrow at the back left and one on the right, the tree house at the back right, the
+    /// Laid out as the reference: the feast table at the back of the middle up on a round plateau, its great seat behind
+    /// it, a bank of rock along the plateau's right running to the back right, the cliff ledge on the left towards the
+    /// front, the burrow on its rock steps at the back left and one on the right, the tree house past the back right, the
     /// door at the front where the path comes in, and the golden statue over the bushes behind the table, at its left.
     /// </summary>
     [Test]
@@ -205,40 +250,76 @@ public sealed class WildpawGladeTests
         var glade = Room(Glade);
         var table = Single(glade, PropKinds.GladeFeastTable);
         var ledge = Single(glade, PropKinds.GladeCliffLedge);
-        var house = Single(glade, PropKinds.GladeTreeHouse);
-        var burrows = glade.Props.Where(prop => prop.Kind == PropKinds.GladeBurrow).ToList();
+        var steps = Single(glade, PropKinds.GladeRockSteps);
+        var bank = Single(glade, PropKinds.GladeRockBank);
+        var burrow = Single(glade, PropKinds.GladeBurrow);
         var door = glade.GetDoor(Village);
-        var statue = Look(Glade).Backdrop.Parts.Where(part => part.Colour == Gold).Select(BackdropClearance.Box).ToList();
+        var plateau = glade.Terraces.Single();
+        var parts = Look(Glade).Backdrop.Parts;
+        var statue = parts.Where(part => part.Colour == Gold).Select(BackdropClearance.Box).ToList();
+        var treeHouse = parts.Where(part => part.Colour == Glow && part.At[2] > glade.Depth / 2).ToList();
         var (w, d) = (glade.Width, glade.Depth);
+        var inPlateau = Math.Pow((table.Spot.X - plateau.X) / (plateau.Width / 2), 2) + Math.Pow((table.Spot.Z - plateau.Z) / (plateau.Depth / 2), 2);
 
         Assert.Multiple(() =>
         {
             Assert.That((Math.Abs(table.Spot.X) < 1, table.Spot.Z > 0), Is.EqualTo((true, true)), "the feast table at the back of the middle");
             Assert.That(glade.Props.MaxBy(prop => prop.Radius), Is.EqualTo(table), "the biggest piece");
+            Assert.That(plateau.Round, Is.True, "a round plateau");
+            Assert.That(plateau.Height, Is.InRange(0.3, 0.6), "a step or two up");
+            Assert.That(inPlateau, Is.LessThan(0.2), "the table up on its middle");
+            Assert.That(bank.Spot.X, Is.GreaterThan(plateau.X + (plateau.Width / 2) - 1.5), "the bank along the plateau's right");
+            Assert.That((Math.Cos(bank.Facing) > 0, -Math.Sin(bank.Facing) > 0), Is.EqualTo((true, true)), "running to the back right");
             Assert.That((ledge.Spot.X < -w / 4, ledge.Spot.Z < 0), Is.EqualTo((true, true)), "the ledge on the left, towards the front");
-            Assert.That(burrows, Has.Count.EqualTo(2));
-            Assert.That(burrows.Count(b => b.Spot.X < -w / 4 && b.Spot.Z > d / 4), Is.EqualTo(1), "a burrow at the back left");
-            Assert.That(burrows.Count(b => b.Spot.X > w / 4 && b.Spot.Z < 0), Is.EqualTo(1), "a burrow on the right");
-            Assert.That((house.Spot.X > w / 4, house.Spot.Z > d / 4), Is.EqualTo((true, true)), "the tree house at the back right");
+            Assert.That((steps.Spot.X < -w / 4, steps.Spot.Z > d / 4), Is.EqualTo((true, true)), "the burrow on its rock steps at the back left");
+            Assert.That((burrow.Spot.X > w / 4, burrow.Spot.Z < 0), Is.EqualTo((true, true)), "a burrow on the right");
+            Assert.That(treeHouse.Select(part => part.At[0]), Has.All.GreaterThan(w / 4), "the tree house past the back right");
+            Assert.That(treeHouse, Is.Not.Empty);
             Assert.That((door.Edge, Math.Abs(door.Spot.X) < 1.5), Is.EqualTo((RoomEdge.South, true)), "the way back at the front, where the path comes in");
             Assert.That(statue, Is.Not.Empty, "the golden statue");
             Assert.That(statue.Select(box => (box.X0 + box.X1) / 2), Has.All.LessThan(table.Spot.X), "left of the table");
             Assert.That(statue.Select(box => box.Z0), Has.All.GreaterThan(d / 2), "past the floor, over the bushes behind the table");
             Assert.That(statue.Max(box => box.Y1), Is.GreaterThanOrEqualTo(4), "standing high over them");
-            Assert.That(glade.Props.Select(prop => prop.Kind), Has.Member(PropKinds.GladeRockBank).And.Member(PropKinds.Dock2ArrowSign), "the bank of rock and the sign back to the village");
+        });
+    }
+
+    /// <summary>
+    /// The great cliff ledge is huge, as the reference's: over six metres across and four high, a shelf jutting out over its
+    /// front, and a cave's dark mouth under it.
+    /// </summary>
+    [Test]
+    public void TheCliffLedge_IsHuge_WithAnOverhangAndACave()
+    {
+        var ledge = Single(Room(Glade), PropKinds.GladeCliffLedge);
+        var (size, parts) = DesignOf(ledge.Kind);
+        var k = ledge.Radius / size;
+        var boxes = parts.Select(BackdropClearance.Box).ToList();
+        var cave = parts.Where(part => part.Colour == CaveDark).Select(BackdropClearance.Box).ToList();
+        var body = boxes.Where(box => box.Y0 < 0.01).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((boxes.Max(box => box.X1) - boxes.Min(box => box.X0)) * k, Is.GreaterThanOrEqualTo(6), "over six metres across");
+            Assert.That(boxes.Max(box => box.Y1) * k, Is.GreaterThanOrEqualTo(4), "over four metres high");
+            Assert.That(cave, Is.Not.Empty, "a cave");
+            Assert.That(cave.Max(box => box.Y1) * k, Is.GreaterThanOrEqualTo(1.8), "its mouth tall enough to walk into");
+            Assert.That(boxes.Any(box => box.Y0 > 2 && box.Z0 < cave.Min(c => c.Z0) && box.X0 <= cave.Min(c => c.X0) && box.X1 >= cave.Max(c => c.X1)), Is.True, "a shelf jutting out over the cave's mouth");
+            Assert.That(body, Is.Not.Empty);
         });
     }
 
     /// <summary>
     /// Every seat round the feast table faces it: each seat's back (the great seat's high back, each stump's lip of bark)
-    /// stands on its far side from the table's middle, so a cat sat on it looks at the table. The great seat is behind it.
+    /// stands on its far side from the table's middle, so a cat sat on it looks at the table. The great seat is behind it,
+    /// its back one smooth round piece, not boards; a little wild pet sits on each stump seat.
     /// </summary>
     [Test]
-    public void EverySeat_FacesTheFeastTable()
+    public void EverySeat_FacesTheFeastTable_TheGreatSeatHasASmoothHighBack_AndAWildPetSitsOnEachStump()
     {
         var parts = DesignOf(PropKinds.GladeFeastTable).Parts;
         var tops = SeatTops(parts);
-        var backs = parts.Where(part => part.Shape == "box" && ((part.Colour == SeatLip && part.Height < 0.3) || (part.Colour == GreatSeatBack && part.Width > 0.3))).ToList();
+        var backs = parts.Where(part => (part.Shape == "box" && part.Colour == SeatLip && part.Height < 0.3) || (part.Shape == "cylinder" && part.Colour == GreatSeatBack)).ToList();
+        var pets = parts.Where(part => part.Shape == "ball" && part.Diameter is > 0.5 and < 0.7 && part.At[1] > 0.6).ToList();
 
         Assert.That(tops, Has.Count.EqualTo(5), "the great seat and four stump seats");
         Assert.Multiple(() =>
@@ -249,40 +330,45 @@ public sealed class WildpawGladeTests
                 var own = backs.Where(part => Math.Sqrt(Math.Pow(part.At[0] - sx, 2) + Math.Pow(part.At[2] - sz, 2)) < top.Diameter.GetValueOrDefault()).ToList();
                 Assert.That(own, Is.Not.Empty, $"the seat at {sx},{sz} has a back");
                 var (bx, bz) = (own.Average(part => part.At[0]) - sx, own.Average(part => part.At[2]) - sz);
-                var (ox, oz) = (sx, sz);
-                var along = ((bx * ox) + (bz * oz)) / (Math.Sqrt((bx * bx) + (bz * bz)) * Math.Sqrt((ox * ox) + (oz * oz)));
+                var along = ((bx * sx) + (bz * sz)) / (Math.Sqrt((bx * bx) + (bz * bz)) * Math.Sqrt((sx * sx) + (sz * sz)));
                 Assert.That(along, Is.GreaterThan(0.9), $"the seat at {sx},{sz} has its back away from the table, so it faces it");
             }
 
             var greatSeat = tops.MaxBy(top => top.Diameter) ?? throw new InvalidOperationException("no great seat");
             Assert.That((Math.Abs(greatSeat.At[0]) < 0.1, greatSeat.At[2] > 2), Is.EqualTo((true, true)), "the great seat behind the table");
+            var back = parts.Where(part => part.Shape == "cylinder" && part.Colour == GreatSeatBack).ToList();
+            Assert.That(back, Has.Count.EqualTo(1), "its back one smooth round piece");
+            Assert.That(back.Single().Height, Is.GreaterThanOrEqualTo(1.8), "a high back");
+            Assert.That(parts.Count(part => part.Shape == "box" && part.Colour == "#8a5a34"), Is.Zero, "no boards");
+            Assert.That(tops.Where(top => top != greatSeat).Select(top => pets.Count(pet => Math.Abs(pet.At[0] - top.At[0]) < 0.3 && Math.Abs(pet.At[2] - top.At[2]) < 0.3 && pet.At[1] > top.At[1])), Has.All.EqualTo(1), "a wild pet on each stump seat");
         });
     }
 
     /// <summary>
     /// The big pieces are drawn as big as the reference's are to its clearing: the feast table over four metres across its
-    /// top, the tree house tall, each grown by a tenth to a half (a prop is drawn at its radius).
+    /// top, each grown by a tenth to a half (a prop is drawn at its radius); two big pines at the front right.
     /// </summary>
     [Test]
     public void TheBigPieces_AreDrawnAtTheReferencesScale()
     {
         var glade = Room(Glade);
         var table = Single(glade, PropKinds.GladeFeastTable);
-        var house = Single(glade, PropKinds.GladeTreeHouse);
-        string[] big = [PropKinds.GladeFeastTable, PropKinds.GladeCliffLedge, PropKinds.GladeTreeHouse];
+        string[] big = [PropKinds.GladeFeastTable, PropKinds.GladeCliffLedge];
         var tableTop = DesignOf(PropKinds.GladeFeastTable).Parts.Where(part => part.Shape == "cylinder" && part.Colour == SawnWood).Max(part => part.Diameter.GetValueOrDefault());
+        var pines = glade.Props.Where(prop => prop.Kind == PropKinds.FieldPine).ToList();
 
         Assert.Multiple(() =>
         {
             Assert.That(big.Select(kind => Single(glade, kind)).Select(prop => prop.Radius / DesignOf(prop.Kind).Size), Has.All.InRange(1.1, 1.6));
             Assert.That(tableTop * table.Radius / DesignOf(table.Kind).Size, Is.GreaterThanOrEqualTo(4), "a great table top");
-            Assert.That(DesignOf(house.Kind).Parts.Max(part => BackdropClearance.Box(part).Y1) * house.Radius / DesignOf(house.Kind).Size, Is.GreaterThanOrEqualTo(7), "a tall tree house");
+            Assert.That(pines, Has.Count.EqualTo(2), "two big pines");
+            Assert.That(pines.Select(pine => (pine.Spot.X > glade.Width / 4, pine.Spot.Z < -glade.Depth / 4)), Has.All.EqualTo((true, true)), "at the front right");
         });
     }
 
-    /// <summary>Cats walk round the table, each of its seats, the ledge and the bank: none of them is walked over.</summary>
+    /// <summary>Cats walk round the table, each of its seats, the ledge, the bank and the rock steps: none of them is walked over.</summary>
     [Test]
-    public void CatsWalkRoundTheTableItsSeatsTheLedgeAndTheBank()
+    public void CatsWalkRoundTheTableItsSeatsTheLedgeTheBankAndTheSteps()
     {
         var glade = Room(Glade);
         var table = Single(glade, PropKinds.GladeFeastTable);
@@ -295,12 +381,13 @@ public sealed class WildpawGladeTests
             Assert.That(seats.Where(seat => RoomFloor.Walks(glade, seat)), Is.Empty, "the seats");
             Assert.That(RoomFloor.Walks(glade, Single(glade, PropKinds.GladeCliffLedge).Spot), Is.False, "the ledge");
             Assert.That(RoomFloor.Walks(glade, Single(glade, PropKinds.GladeRockBank).Spot), Is.False, "the bank");
+            Assert.That(RoomFloor.Walks(glade, Single(glade, PropKinds.GladeRockSteps).Spot), Is.False, "the rock steps");
         });
     }
 
     /// <summary>
     /// The front scenery frames the view without hiding the glade: every prop's base, and a cat's feet (0.3 m up) anywhere
-    /// on the walkable front metre of the floor, stay in sight of the camera.
+    /// on the walkable front metre of the floor, stay in sight of the camera. A chunky boulder stands in it at the left.
     /// </summary>
     [Test]
     public void TheFrontScenery_HidesNoPropsBase_NorACatsFeetOnTheFrontStrip()
@@ -313,7 +400,7 @@ public sealed class WildpawGladeTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(scenery, Is.Not.Empty, "the front is framed");
+            Assert.That(scenery.Any(box => box.X1 < 0 && box.Y1 - box.Y0 >= 1 && box.X1 - box.X0 >= 2), Is.True, "a chunky boulder at the front left");
             Assert.That(strip, Is.Not.Empty, "the front strip is walked on");
             Assert.That(glade.Props.Where(prop => scenery.Any(box => Hides(box, prop.Spot, 0))).Select(prop => $"{prop.Kind} at {prop.Spot}"), Is.Empty, "props whose base the front scenery hides");
             Assert.That(strip.Where(spot => scenery.Any(box => Hides(box, spot, 0.3))).Select(spot => spot.ToString()), Is.Empty, "spots on the front strip where a cat's feet are hidden");
@@ -326,7 +413,7 @@ public sealed class WildpawGladeTests
     {
         var glade = Room(Glade);
 
-        Assert.That(glade.Doors.Select(door => door.Spot.DistanceTo(glade.Spawn)), Has.All.GreaterThanOrEqualTo(3));
+        Assert.That(glade.Doors.Select(door => door.Spot.DistanceTo(glade.Spawn)), Has.All.GreaterThanOrEqualTo(4.5));
     }
 
     /// <summary>
@@ -345,9 +432,9 @@ public sealed class WildpawGladeTests
             }
         });
 
-    /// <summary>A kind goes in both files, drawn the same, and inside the circle placement keeps clear.</summary>
+    /// <summary>A kind goes in both files, drawn the same, and inside the circle placement keeps clear; each is placed in the glade.</summary>
     [Test]
-    public void TheNewDesigns_AreInBothFiles_AndDrawInsideTheirSize()
+    public void TheNewDesigns_AreInBothFiles_DrawInsideTheirSize_AndArePlaced()
     {
         var starting = PropDesignSeeder.Starting().ToDictionary(d => d.Kind);
         static string Text<T>(T value) => JsonSerializer.Serialize(value, ContentFile.Json);
@@ -360,6 +447,7 @@ public sealed class WildpawGladeTests
                 Assert.That(drafted, Is.Not.Null, kind);
                 Assert.That(starting.ContainsKey(kind), Is.True, kind);
                 Assert.That(PropKinds.All, Does.Contain(kind));
+                Assert.That(Layout(Glade).Props.Select(prop => prop.Kind), Has.Member(kind), $"{kind} is placed");
                 if (drafted is null || !starting.ContainsKey(kind))
                 {
                     continue;
@@ -399,24 +487,6 @@ public sealed class WildpawGladeTests
         return Enumerable.Range(0, boxes.Count).Where(i => !held[i]).Select(i => i + 1);
     }
 
-    /// <summary>A prop's parts as drawn in the room: turned to its facing, grown to its radius, at its spot.</summary>
-    private static IEnumerable<PropPart> PlacedParts(Prop prop)
-    {
-        var (size, parts) = DesignOf(prop.Kind);
-        var k = prop.Radius / size;
-        var (cos, sin) = (Math.Cos(prop.Facing), Math.Sin(prop.Facing));
-        return parts.Select(part => part with
-        {
-            At = [prop.Spot.X + (((part.At[0] * cos) + (part.At[2] * sin)) * k), part.At[1] * k, prop.Spot.Z + (((-part.At[0] * sin) + (part.At[2] * cos)) * k)],
-            Width = part.Width * k,
-            Height = part.Height * k,
-            Depth = part.Depth * k,
-            Diameter = part.Diameter * k,
-            Top = part.Top * k,
-            Turn = [part.Turn is { Length: > 0 } x ? x[0] : 0, (part.Turn is { Length: > 1 } y ? y[1] : 0) + prop.Facing, part.Turn is { Length: > 2 } z ? z[2] : 0],
-        });
-    }
-
     /// <summary>A part's thinnest measure: thin marks are thinner than anything that hides the ground.</summary>
     private static double Thickness(PropPart part) => part.Shape switch
     {
@@ -438,11 +508,6 @@ public sealed class WildpawGladeTests
         var to = Math.Min(spot.Z - box.Z0, (box.Y1 - up) / SightRise);
         return from < to;
     }
-
-    /// <summary>A spot a cat stands on beside <paramref name="spot"/>, half a metre off it.</summary>
-    private static Position Beside(RoomDefinition room, Position spot) =>
-        Enumerable.Range(0, 8).Select(i => new Position(spot.X + (0.5 * Math.Cos(i * Math.PI / 4)), spot.Z + (0.5 * Math.Sin(i * Math.PI / 4))))
-            .First(near => RoomFloor.Walks(room, near));
 
     private static double ReachOf(PropPart part)
     {

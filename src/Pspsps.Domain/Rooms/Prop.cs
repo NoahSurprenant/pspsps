@@ -301,21 +301,16 @@ public static class PropKinds
     public const string AgentsSpeakerTower = "agents-speaker-tower";
     public const string AgentsFilesDesk = "agents-files-desk";
     public const string AgentsGearRack = "agents-gear-rack";
-    /// <summary>The Wildpaw Glade's feast table: a great sawn stump with a giant spoon, knife and fork, its great seat behind it and four stump seats round it, each turned to face it.</summary>
+    /// <summary>The Wildpaw Glade's feast table: a great sawn stump with a giant spoon, knife and fork, its great seat behind it and four stump seats round it, each turned to face it with a little wild pet on it.</summary>
     public const string GladeFeastTable = "glade-feast-table";
     /// <summary>A wild pet's burrow in the Wildpaw Glade: a mound of earth under a straw thatch with a glowing round doorway.</summary>
     public const string GladeBurrow = "glade-burrow";
-    /// <summary>The Wildpaw Glade's tree house: a round hut of bark on a deck of planks high up a trunk.</summary>
-    public const string GladeTreeHouse = "glade-tree-house";
-    /// <summary>A tall trunk with a round deck of planks high up it, past the Wildpaw Glade's back right corner.</summary>
-    public const string GladePlatformTree = "glade-platform-tree";
-    /// <summary>The Wildpaw Glade's cliff ledge on the left: tiers of mauve rock, the upper jutting over the lower.</summary>
+    /// <summary>The Wildpaw Glade's great cliff ledge on the left: mauve rock, a shelf jutting out over a cave's dark mouth.</summary>
     public const string GladeCliffLedge = "glade-cliff-ledge";
+    /// <summary>The Wildpaw Glade's rock steps at its back left: a shelf of mauve rock in two tiers with a wild pet's burrow sat on it, rough steps up to it.</summary>
     public const string GladeRockSteps = "glade-rock-steps";
     /// <summary>The low bank of rock along the right of the Wildpaw Glade's upper lawn.</summary>
     public const string GladeRockBank = "glade-rock-bank";
-    /// <summary>The Wildpaw Glade's golden statue: a cat stood up on a plinth of rock, holding a little wild pet up high.</summary>
-    public const string GladeCatStatue = "glade-cat-statue";
     public const string Cafe2Sofa = "cafe2-sofa";
     public const string Cafe2Armchair = "cafe2-armchair";
     public const string Cafe2CoffeeTable = "cafe2-coffee-table";
@@ -586,7 +581,7 @@ public static class PropKinds
         PhonesBooth, PhonesReception, PhonesDeskBlock, PhonesCoffeeMachine, PhonesWaterCooler, PhonesArmchair, PhonesSideDesk, PhonesPotPlant, PhonesSofa, PhonesWaitingChairs,
         AgentsBriefingTable, AgentsTube, AgentsCell, AgentsOldDesk, AgentsLabBench, AgentsMissionTerminal, AgentsConsole, AgentsShelf,
         PhonesLanding, PhonesCoffeeTable, AgentsSpeakerTower, AgentsFilesDesk, AgentsGearRack,
-        GladeFeastTable, GladeBurrow, GladeTreeHouse, GladePlatformTree, GladeCliffLedge, GladeRockSteps, GladeRockBank, GladeCatStatue,
+        GladeFeastTable, GladeBurrow, GladeCliffLedge, GladeRockSteps, GladeRockBank,
         Cafe2Sofa, Cafe2Armchair, Cafe2CoffeeTable, Cafe2ServiceBar, Cafe2JuiceBar, Cafe2Stools, Cafe2FruitTable, Cafe2PottedTree, Cafe2SackTrolley,
         Dock2Speedboat, Dock2Pile, Dock2LanternRock, Dock2TubeStack, Dock2SurfSign, Dock2PicnicTable, Dock2Bench, Dock2Pine, Dock2ArrowSign, Dock2Boulder, Dock2Fountain, Dock2LifeRing,
         Books2Press, Books2EditorDesk, Books2ReceptionDesk, Books2Bookcase, Books2ComputerDesk, Books2Sofa, Books2NoticeBoard,
