@@ -408,36 +408,47 @@ public sealed class PetParkTests
     }
 
     /// <summary>
-    /// The front of the view is framed as the reference's: a pine at each front corner, and along the front edge a broken
-    /// line of low bushes, flowers and rocks with gaps between them. The framing stays low and shallow (no more than a metre
-    /// high, within two and a half metres of the floor's edge), so the park fills the view.
+    /// The front of the view is framed as the reference's, by thick, uneven greenery: clusters of bushes of varied sizes
+    /// (nothing in a row, the gaps between them uneven, the bushes at varied depths), a big mass at the front middle tall
+    /// enough to overlap the paving's front edge in the view, clusters growing towards the corners, and a big pine at
+    /// each corner, partly past the view's edge.
     /// </summary>
     [Test]
-    public void TheFront_IsFramedByCornerPines_AndALowBrokenEdge()
+    public void TheFront_IsFramedByUnevenClusters_AndBigCornerPines()
     {
         var park = Room(Park);
-        var front = -park.Depth / 2;
-        var beyond = Look(Park).Backdrop.Parts.Where(part => part.At[2] < front).ToList();
+        var (front, side) = (-park.Depth / 2, park.Width / 2);
+        var beyond = Look(Park).Backdrop.Parts.Where(part => part.At[2] < front && part.At[2] > front - 6).ToList();
         var pines = beyond.Where(part => part.Colour is "#2f7d4a" or "#3a9156" or "#47a363" or "#56b572").Select(BackdropClearance.Box).ToList();
-        var edge = beyond.Where(part => part.At[2] > front - 4 && Math.Abs(part.At[0]) < park.Width / 2 && part.Colour is not ("#2f7d4a" or "#3a9156" or "#47a363" or "#56b572" or "#7a5a44"))
-            .Select(BackdropClearance.Box).OrderBy(box => box.X0).ToList();
-        var reached = -park.Width / 2;
-        var gaps = new List<double>();
-        foreach (var box in edge)
+        var leaves = beyond.Where(part => part.Colour is "#5f9a4e" or "#6fae5f" or "#7cbf6a" && Math.Abs(part.At[0]) < side + 1).ToList();
+        var clusters = new List<(double X0, double X1, double Top)>();
+        foreach (var box in leaves.Select(BackdropClearance.Box).OrderBy(box => box.X0))
         {
-            gaps.Add(box.X0 - reached);
-            reached = Math.Max(reached, box.X1);
+            if (clusters.Count > 0 && box.X0 <= clusters[^1].X1)
+            {
+                clusters[^1] = (clusters[^1].X0, Math.Max(clusters[^1].X1, box.X1), Math.Max(clusters[^1].Top, box.Y1));
+            }
+            else
+            {
+                clusters.Add((box.X0, box.X1, box.Y1));
+            }
         }
+
+        var gaps = clusters.Zip(clusters.Skip(1), (a, b) => b.X0 - a.X1).ToList();
+        var depths = leaves.Select(part => part.At[2]).ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(pines.Any(box => (box.X0 + box.X1) / 2 < -park.Width / 2 + 1 && box.Y1 >= 5), Is.True, "a pine at the front left");
-            Assert.That(pines.Any(box => (box.X0 + box.X1) / 2 > park.Width / 2 - 1 && box.Y1 >= 5), Is.True, "a pine at the front right");
-            Assert.That(pines.Select(box => Math.Abs(box.X0 + box.X1) / 2), Has.All.GreaterThan(park.Width / 2 - 1), "pines only at the corners");
-            Assert.That(edge, Has.Count.GreaterThanOrEqualTo(10), "bushes, flowers and rocks along the edge");
-            Assert.That(edge.Max(box => box.Y1), Is.LessThanOrEqualTo(1.0), "low");
-            Assert.That(edge.Min(box => box.Z0), Is.GreaterThanOrEqualTo(front - 2.5), "shallow");
-            Assert.That(gaps.Count(gap => gap >= 0.8), Is.GreaterThanOrEqualTo(4), "broken, with gaps");
+            Assert.That(pines.Any(box => (box.X0 + box.X1) / 2 < -side + 0.5 && box.Y1 >= 7), Is.True, "a big pine at the front left corner, partly past the view's edge");
+            Assert.That(pines.Any(box => (box.X0 + box.X1) / 2 > side - 0.5 && box.Y1 >= 7), Is.True, "a big pine at the front right corner, partly past the view's edge");
+            Assert.That(clusters, Has.Count.InRange(3, 8), "clusters, not a row and not one band");
+            Assert.That(clusters.Any(c => c.X0 < -1 && c.X1 > 1 && c.Top >= 1.4), Is.True, "a big mass at the front middle");
+            Assert.That(clusters[0].X0, Is.LessThan(-side + 2), "clusters growing to the left corner");
+            Assert.That(clusters[^1].X1, Is.GreaterThan(side - 2), "and to the right one");
+            Assert.That(clusters.Max(c => c.Top), Is.GreaterThanOrEqualTo(1.5 * clusters.Min(c => c.Top)), "of varied heights");
+            Assert.That(clusters.Max(c => c.X1 - c.X0), Is.GreaterThanOrEqualTo(2 * clusters.Min(c => c.X1 - c.X0)), "of varied widths");
+            Assert.That(gaps.Max() - gaps.Min(), Is.GreaterThanOrEqualTo(0.5 * gaps.Average()), "unevenly spaced");
+            Assert.That(depths.Max() - depths.Min(), Is.GreaterThanOrEqualTo(1.0), "at varied depths, not in a line");
         });
     }
 
