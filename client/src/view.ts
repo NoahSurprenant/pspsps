@@ -4,10 +4,10 @@ export const fieldOfView = 0.7;
 /** How tall a room's back wall stands, in metres. */
 export const wallHeight = 4;
 
-/**
- * How much of a room's width a phone held upright starts out showing at least, across its middle: most of it, so the
- * cats round the player's own (and a shop's catalogue from its door) are on screen to tap.
- */
+/** How much of a phone's height, held upright, a room alone (its floor and the wall behind it) starts out filling at most. */
+const portraitFill = 0.65;
+
+/** How much of a room's width a phone held upright starts out showing at least: across most of it (a shop's catalogue from its door). */
 const portraitWidth = 0.6;
 
 /**
@@ -47,15 +47,12 @@ export function roomPitch(aspect: number): number {
 }
 
 /**
- * Portrait touch screens start closer. A room alone (<room>): as close as its floor and the wall behind it fill the
- * screen from just over the bottom bars (<lift>, frontEdgeLift) to the top, so no empty band shows above or below it,
- * but never so close that less than most of its width shows (portraitWidth). A room much wider than deep can't do both
- * on a phone held upright: it keeps the width, its front edge still over the bars, and the space left over stands above
- * its back wall. The camera pans across with the cat. Between a phone held upright (an
- * aspect of 0.6 or less) and a square screen it eases to the whole room. The open world, which has ground all round, a
- * little closer. The whole room is still one pinch away.
+ * Portrait touch screens start closer. A room alone (<room>): as close as its floor and the wall behind it fill most of
+ * the screen's height, where the whole room is a thin strip, but still showing most of its width; the camera pans
+ * across with the cat. Between a phone held upright (an aspect of 0.6 or less) and a square screen it eases to the
+ * whole room. The open world, which has ground all round, a little closer. The whole room is still one pinch away.
  */
-export function startingZoom(aspect: number, touch: boolean, room?: { width: number; depth: number }, lift = frontEdgeLift(undefined)): number {
+export function startingZoom(aspect: number, touch: boolean, room?: { width: number; depth: number }): number {
   const upright = Math.min(1, Math.max(0, (0.8 - aspect) / 0.2));
   if (!touch || upright === 0) {
     return 1;
@@ -63,10 +60,12 @@ export function startingZoom(aspect: number, touch: boolean, room?: { width: num
   if (!room) {
     return 1.4;
   }
+  const pitch = roomPitch(aspect);
+  const tall = room.depth * Math.cos(pitch) + wallHeight * Math.sin(pitch);
+  const filling = tall / (2 * Math.tan(fieldOfView / 2) * portraitFill);
   const showingWidth = (room.width * portraitWidth) / (2 * Math.tan(fieldOfView / 2) * aspect);
-  const start = Math.max(fillingRadius(aspect, room.depth, lift), showingWidth);
-  const fill = Math.max(1, cameraRadius(aspect, room.width, room.depth) / start);
-  return fill ** upright;
+  const fill = Math.max(1, cameraRadius(aspect, room.width, room.depth) / Math.max(filling, showingWidth));
+  return 1 + (fill - 1) * upright;
 }
 
 /**
@@ -84,16 +83,6 @@ function backReach(aspect: number, radius: number): number {
   const pitch = roomPitch(aspect);
   const up = Math.tan(fieldOfView / 2);
   return (up * radius - wallHeight * (up * Math.cos(pitch) + Math.sin(pitch))) / (Math.cos(pitch) - up * Math.sin(pitch));
-}
-
-/**
- * The radius at which a room <depth> deep, its front edge <lift> up from the screen's bottom, has its back wall's top at
- * the screen's top: the front and back reaches (both a share of the radius, less a constant) add up to the depth.
- */
-function fillingRadius(aspect: number, depth: number, lift: number): number {
-  const front = frontReach(aspect, 1, lift);
-  const back = backReach(aspect, 1) - backReach(aspect, 0);
-  return (depth - backReach(aspect, 0)) / (front + back);
 }
 
 /** Keep the floor in front of the camera at the closest view, even in a deep room. */
