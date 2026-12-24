@@ -890,7 +890,7 @@ export class Overlay {
     window.setTimeout(() => marker.remove(), 580);
   }
 
-  showMap(room: RoomSnapshot, travel: (id: string) => void, goHome?: () => void): void {
+  showMap(room: RoomSnapshot, travel: (id: string) => void, goHome: () => void): void {
     // From the button or the town's map board: "you are here" is where the cat has walked to, not where it arrived.
     // It opens on its heading: on the first pin, that pin would look like the chosen one.
     this.openDialog({ kind: "map" }, "map-sheet", openingHeading("World map"), drawMap({ ...room, ...this.here }, travel, goHome));

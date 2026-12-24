@@ -10,7 +10,7 @@ import type { MapPlaceView, RoomSnapshot } from "./types";
  * The island: a 3D picture with a named button on every place, and a line saying what the chosen place is. A place that
  * isn't built yet is on the map, marked "coming soon", but can't be entered.
  */
-export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, goHome?: () => void): HTMLElement {
+export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, goHome: () => void): HTMLElement {
   const places = room.worldMap?.places;
   if (!places?.length) {
     // A snapshot from an older pod has the public destinations only.
@@ -67,7 +67,7 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, go
   const show = (place: MapPlaceView | null) => {
     selected = place;
     for (const [id, marker] of markers) marker.classList.toggle("selected", id === place?.id);
-    go.hidden = !place || !isOpen(place) || !tripTo(place, room.roomId);
+    go.hidden = !place || !tripTo(place, room.roomId);
     if (!place) {
       caption.textContent = "Choose a place on the island.";
       return;
@@ -80,7 +80,7 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, go
   };
   const leave = (trip: Trip) => {
     if (trip?.kind === "room") travel(trip.roomId);
-    else if (trip?.kind === "home") goHome?.();
+    else if (trip?.kind === "home") goHome();
   };
   go.addEventListener("click", () => selected && leave(tripTo(selected, room.roomId)));
 
