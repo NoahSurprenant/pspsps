@@ -103554,7 +103554,7 @@
   },
   {
     "kind": "glade-burrow",
-    "size": 1.35,
+    "size": 1.4,
     "parts": [
       {
         "shape": "ball",
@@ -104158,7 +104158,7 @@
   },
   {
     "kind": "glade-cliff-ledge",
-    "size": 3.55,
+    "size": 3.65,
     "parts": [
       {
         "shape": "box",
@@ -104708,7 +104708,7 @@
   },
   {
     "kind": "glade-rock-steps",
-    "size": 2.55,
+    "size": 2.6,
     "parts": [
       {
         "shape": "box",
