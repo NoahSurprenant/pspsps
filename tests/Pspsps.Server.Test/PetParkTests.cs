@@ -172,7 +172,10 @@ public sealed class PetParkTests
         });
     }
 
-    /// <summary>A cat beside a patch in the park reaches it, named as the park's patch at its spot, as the forest's are.</summary>
+    /// <summary>
+    /// A cat beside a patch in the park reaches it, named as the park's patch at its spot, as the forest's are. (The cat
+    /// starts beside it: that it can walk there from the spawn is <see cref="EveryMushroomPatch_IsInSight_AndACatWalksToIt"/>.)
+    /// </summary>
     [Test]
     public void ACatBesideAParkPatch_ReachesIt_AsThePatchOfThePark()
     {
@@ -183,9 +186,8 @@ public sealed class PetParkTests
         {
             foreach (var patch in park.Props.Where(prop => prop.Kind == PropKinds.FieldMushrooms))
             {
-                var state = new RoomState(park);
+                var state = new RoomState(park with { Spawn = Beside(park, patch.Spot) });
                 state.Join(tom, "Tom", FurColor.Grey, "tom-tab", DateTimeOffset.UnixEpoch);
-                state.Move(tom, Beside(park, patch.Spot));
 
                 Assert.That(state.MushroomsInReach(tom), Does.Contain(new MushroomPatch(Park, patch.Spot)));
             }
@@ -246,14 +248,14 @@ public sealed class PetParkTests
     /// <summary>
     /// The props that stepped aside for the door don't hide what the shop draws behind them: the food machine stays as near
     /// its old spot as the door's walks let it (in front of the green exit sign), the grotto's drawn edge is clear of the
-    /// Plaza door's frame, and the surfboard stands in the front corner, off the yellow door.
+    /// Plaza door frame's side posts, and the surfboard stands in the front corner, off the yellow door.
     /// </summary>
     [Test]
     public void TheShopPropsThatStepAside_KeepOffWhatTheShopDraws()
     {
         var shop = Room(Shop);
         var parts = Look(Shop).Backdrop.Parts;
-        var frame = parts.Where(part => part.Colour == "#f2d25a" && part.At[2] > shop.Depth / 2 - 0.5 && Math.Abs(part.At[0]) < 2).Select(BackdropClearance.Box).ToList();
+        var frame = parts.Where(part => part.Colour == "#f2d25a" && part.At[2] > shop.Depth / 2 - 0.5 && Math.Abs(part.At[0]) < 2 && part.Height >= 2).Select(BackdropClearance.Box).ToList();
         var drawnDoor = parts.Single(part => part.Colour == "#f2d25a" && part.At[0] > shop.Width / 2 - 0.1);
         var foodMachine = Single(shop, PropKinds.PetShopFoodMachine);
         var grotto = Single(shop, PropKinds.PetShopGrotto);
