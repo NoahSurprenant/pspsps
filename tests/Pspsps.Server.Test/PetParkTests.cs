@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Pspsps.Application.Rooms;
+using Pspsps.Domain.Foraging;
+using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 
 namespace Pspsps.Server.Test;
@@ -28,15 +30,18 @@ public sealed class PetParkTests
     private static readonly string[] NewKinds =
     [
         PropKinds.PetParkTreeHouse, PropKinds.PetParkZipTower, PropKinds.PetParkZipPost, PropKinds.PetParkTrough,
-        PropKinds.PetParkHydrant, PropKinds.PetParkSlide, PropKinds.PetParkNoticeBoard,
+        PropKinds.PetParkHydrant, PropKinds.PetParkSlide, PropKinds.PetParkNoticeBoard, PropKinds.PetParkBeachBall,
     ];
 
     /// <summary>The Pet Shop's props that step aside for the walks to its side door, each a little.</summary>
     private static readonly string[] ShopPropsThatStepAside =
     [
-        PropKinds.PetShopTreatTower, PropKinds.PetShopGrotto, PropKinds.PetShopFoodMachine, PropKinds.PetShopWagon,
-        PropKinds.PetShopBlueBed, PropKinds.PetShopBowls, PropKinds.PetShopSurfboard,
+        PropKinds.PetShopGrotto, PropKinds.PetShopFoodMachine, PropKinds.PetShopWagon, PropKinds.PetShopBlueBed,
+        PropKinds.PetShopBowls,
     ];
+
+    /// <summary>How the camera looks down at a room: the rise per metre of a line from the floor back towards it (its pitch of 0.95 from overhead).</summary>
+    private static readonly double SightRise = Math.Tan((Math.PI / 2) - 0.95);
 
     private static (double Size, IReadOnlyList<PropPart> Parts) DesignOf(string kind)
     {
@@ -146,6 +151,48 @@ public sealed class PetParkTests
     }
 
     /// <summary>
+    /// Each patch can be tapped: nothing the park draws (a prop or its scenery) stands between it and the camera, and a cat
+    /// walks to it from the spawn.
+    /// </summary>
+    [Test]
+    public void EveryMushroomPatch_IsInSight_AndACatWalksToIt()
+    {
+        var park = Room(Park);
+        var patches = park.Props.Where(prop => prop.Kind == PropKinds.FieldMushrooms).ToList();
+        var solids = park.Props.Where(prop => prop.Kind != PropKinds.FieldMushrooms).SelectMany(PlacedParts).Concat(Look(Park).Backdrop.Parts)
+            .Where(part => Thickness(part) >= 0.12).Select(BackdropClearance.Box).ToList();
+
+        Assert.Multiple(() =>
+        {
+            foreach (var patch in patches)
+            {
+                Assert.That(solids.Where(box => Hides(box, patch.Spot)), Is.Empty, $"something drawn in front of the patch at {patch.Spot}");
+                Assert.That(RoomFloor.Problems(park with { Spawn = Beside(park, patch.Spot) }), Is.Empty, $"a cat walks from the patch at {patch.Spot} to every door, so to the spawn");
+            }
+        });
+    }
+
+    /// <summary>A cat beside a patch in the park reaches it, named as the park's patch at its spot, as the forest's are.</summary>
+    [Test]
+    public void ACatBesideAParkPatch_ReachesIt_AsThePatchOfThePark()
+    {
+        var park = Room(Park);
+        var tom = Guid.NewGuid();
+
+        Assert.Multiple(() =>
+        {
+            foreach (var patch in park.Props.Where(prop => prop.Kind == PropKinds.FieldMushrooms))
+            {
+                var state = new RoomState(park);
+                state.Join(tom, "Tom", FurColor.Grey, "tom-tab", DateTimeOffset.UnixEpoch);
+                state.Move(tom, Beside(park, patch.Spot));
+
+                Assert.That(state.MushroomsInReach(tom), Does.Contain(new MushroomPatch(Park, patch.Spot)));
+            }
+        });
+    }
+
+    /// <summary>
     /// The shop's side door is where its door is drawn: in the right wall, the yellow door under the striped awning, its mat
     /// on the floor in front of it like any door's.
     /// </summary>
@@ -190,8 +237,33 @@ public sealed class PetParkTests
             for (var i = 0; i < Math.Min(propsNow.Count, propsBefore.Count); i++)
             {
                 var moved = propsNow[i].Spot.DistanceTo(propsBefore[i].Spot);
-                Assert.That(moved, Is.LessThanOrEqualTo(ShopPropsThatStepAside.Contains(propsNow[i].Kind) ? 1.8 : 0.0), propsNow[i].Kind);
+                var limit = propsNow[i].Kind == PropKinds.PetShopSurfboard ? 3.2 : ShopPropsThatStepAside.Contains(propsNow[i].Kind) ? 1.8 : 0.0;
+                Assert.That(moved, Is.LessThanOrEqualTo(limit), propsNow[i].Kind);
             }
+        });
+    }
+
+    /// <summary>
+    /// The props that stepped aside for the door don't hide what the shop draws behind them: the food machine stays as near
+    /// its old spot as the door's walks let it (in front of the green exit sign), the grotto's drawn edge is clear of the
+    /// Plaza door's frame, and the surfboard stands in the front corner, off the yellow door.
+    /// </summary>
+    [Test]
+    public void TheShopPropsThatStepAside_KeepOffWhatTheShopDraws()
+    {
+        var shop = Room(Shop);
+        var parts = Look(Shop).Backdrop.Parts;
+        var frame = parts.Where(part => part.Colour == "#f2d25a" && part.At[2] > shop.Depth / 2 - 0.5 && Math.Abs(part.At[0]) < 2).Select(BackdropClearance.Box).ToList();
+        var drawnDoor = parts.Single(part => part.Colour == "#f2d25a" && part.At[0] > shop.Width / 2 - 0.1);
+        var foodMachine = Single(shop, PropKinds.PetShopFoodMachine);
+        var grotto = Single(shop, PropKinds.PetShopGrotto);
+        var surfboard = Single(shop, PropKinds.PetShopSurfboard);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(foodMachine.Spot.Z, Is.LessThanOrEqualTo(2.35), "the food machine back towards its old spot (1.7), as far as the door's walks allow");
+            Assert.That(PlacedParts(grotto).Select(BackdropClearance.Box).Min(box => box.X0) - PropDesign.OutlineWidth, Is.GreaterThanOrEqualTo(frame.Max(box => box.X1)), "the grotto clear of the Plaza door's frame");
+            Assert.That(surfboard.Spot.Z + surfboard.Radius, Is.LessThan(drawnDoor.At[2] - (drawnDoor.Depth.GetValueOrDefault() / 2) - 2), "the surfboard well in front of the yellow door");
         });
     }
 
@@ -201,15 +273,16 @@ public sealed class PetParkTests
     {
         var now = RoomInTheFile(Plaza);
         var before = Before(Plaza);
-        var doorsBefore = before["layout"]?["doors"]?.AsArray().Select(d => d?["id"]?.GetValue<string>()).ToList()
-            ?? throw new InvalidOperationException("no doors before");
+        var doorsBefore = before["layout"]?["doors"]?.DeepClone() ?? throw new InvalidOperationException("no doors before");
+        var doorsNow = new JsonArray([.. (now["layout"]?["doors"]?.AsArray() ?? throw new InvalidOperationException("no doors now"))
+            .Where(door => door?["id"]?.GetValue<string>() != Park).Select(door => door?.DeepClone())]);
         now["layout"]?.AsObject().Remove("doors");
         before["layout"]?.AsObject().Remove("doors");
 
         Assert.Multiple(() =>
         {
             Assert.That(JsonNode.DeepEquals(now, before), Is.True);
-            Assert.That(Layout(Plaza).Doors.Select(d => d.Id).Except(new[] { Park }), Is.EquivalentTo(doorsBefore));
+            Assert.That(JsonNode.DeepEquals(doorsNow, doorsBefore), Is.True, "every door it had, each as it was");
         });
     }
 
@@ -271,26 +344,93 @@ public sealed class PetParkTests
         });
     }
 
-    /// <summary>The zip line's cable runs from the tower's top down to the post's, overhead, so cats walk under it.</summary>
+    /// <summary>The zip line's two cables run side by side from the tower's top down to the post's, overhead, so cats walk under them.</summary>
     [Test]
-    public void TheZipCable_RunsOverheadFromTheTowerDownToThePost()
+    public void TheZipCables_RunSideBySide_OverheadFromTheTowerDownToThePost()
     {
         var park = Room(Park);
         var tower = Single(park, PropKinds.PetParkZipTower);
         var post = Single(park, PropKinds.PetParkZipPost);
         var length = tower.Spot.DistanceTo(post.Spot);
-        var cable = Look(Park).Backdrop.Parts.Single(part => part.Shape == "box" && part.Colour == "#d8b25a" && part.Width > length - 0.1);
-        var (x0, x1, y0, y1, z0, z1) = BackdropClearance.Box(cable);
-        var towerTop = DesignOf(PropKinds.PetParkZipTower).Parts.Max(part => BackdropClearance.Box(part).Y1) * tower.Radius / DesignOf(PropKinds.PetParkZipTower).Size;
+        var cables = Look(Park).Backdrop.Parts.Where(part => part.Shape == "box" && part.Colour == "#d8b25a" && part.Width > length - 1).ToList();
+        var towerTop = PlacedParts(tower).Max(part => BackdropClearance.Box(part).Y1);
+
+        Assert.That(cables, Has.Count.EqualTo(2), "two cables");
+        Assert.Multiple(() =>
+        {
+            foreach (var (x0, x1, y0, y1, z0, z1) in cables.Select(BackdropClearance.Box))
+            {
+                Assert.That(y0, Is.GreaterThan(2), "overhead");
+                Assert.That(y1, Is.LessThanOrEqualTo(towerTop), "from no higher than the tower");
+                Assert.That(new[] { x0, x1, z0, z1 }, Is.EqualTo(new[] { Math.Min(tower.Spot.X, post.Spot.X), Math.Max(tower.Spot.X, post.Spot.X), Math.Min(tower.Spot.Z, post.Spot.Z), Math.Max(tower.Spot.Z, post.Spot.Z) }).Within(0.8), "from the tower to the post");
+            }
+
+            Assert.That(Math.Abs(cables[0].At[0] - cables[1].At[0]) + Math.Abs(cables[0].At[2] - cables[1].At[2]), Is.GreaterThan(0.4), "side by side, apart");
+        });
+    }
+
+    /// <summary>
+    /// The park has the reference's mass: a rock outcrop under the zip tower with wide stone stairs up it, a broad boardwalk
+    /// bridging from those rocks to the hollow tree along the back of the paving, a hollow tree across the right third with a
+    /// trunk over three metres wide, a long half-pipe slide, a big notice board and a beach ball.
+    /// </summary>
+    [Test]
+    public void ThePark_HasTheReferencesMass()
+    {
+        var park = Room(Park);
+        var tower = PlacedParts(Single(park, PropKinds.PetParkZipTower)).ToList();
+        var tree = PlacedParts(Single(park, PropKinds.PetParkTreeHouse)).ToList();
+        var rocks = tower.Where(part => part.Colour is "#9aa0aa" or "#767c88" or "#b9bec6").Select(BackdropClearance.Box).ToList();
+        var steps = tower.Where(part => part.Colour == "#8a909a").ToList();
+        var deck = tree.Where(part => part.Colour is "#b9814a" or "#dcae6e" && part.Height <= 0.15 && part.At[1] > 0.3).Select(BackdropClearance.Box).ToList();
+        var trunk = tree.Where(part => part.Shape == "cylinder" && part.Colour == "#8a5a34").MaxBy(part => part.Diameter) ?? throw new InvalidOperationException("no trunk");
+        var slide = Single(park, PropKinds.PetParkSlide);
+        var w = park.Width;
 
         Assert.Multiple(() =>
         {
-            Assert.That(y0, Is.GreaterThan(2), "overhead");
-            Assert.That(y1, Is.LessThanOrEqualTo(towerTop), "from no higher than the tower");
-            Assert.That(x0, Is.EqualTo(Math.Min(tower.Spot.X, post.Spot.X)).Within(0.1), "from the tower to the post across");
-            Assert.That(x1, Is.EqualTo(Math.Max(tower.Spot.X, post.Spot.X)).Within(0.1), "from the tower to the post across");
-            Assert.That(z0, Is.EqualTo(Math.Min(tower.Spot.Z, post.Spot.Z)).Within(0.1), "from the tower to the post along");
-            Assert.That(z1, Is.EqualTo(Math.Max(tower.Spot.Z, post.Spot.Z)).Within(0.1), "from the tower to the post along");
+            Assert.That(rocks.Max(box => box.X1) - rocks.Min(box => box.X0), Is.GreaterThanOrEqualTo(3), "a big outcrop under the tower");
+            Assert.That(rocks.Max(box => box.Y1), Is.GreaterThanOrEqualTo(1.2), "rising above a cat");
+            Assert.That(steps, Has.Count.GreaterThanOrEqualTo(4), "stone stairs up it");
+            Assert.That(steps.Select(part => part.Width ?? 0), Has.All.GreaterThanOrEqualTo(1.5), "wide stairs");
+            Assert.That(deck.Min(box => box.X0), Is.LessThan(rocks.Max(box => box.X1) + 0.8), "the boardwalk reaches the rocks");
+            Assert.That(deck.Max(box => box.X1), Is.GreaterThan(trunk.At[0] - (trunk.Diameter.GetValueOrDefault() / 2)), "and the tree");
+            Assert.That(deck.Max(box => box.Z1) - deck.Min(box => box.Z0), Is.GreaterThanOrEqualTo(1.5), "a broad deck");
+            Assert.That(trunk.Diameter, Is.GreaterThanOrEqualTo(3), "a great trunk");
+            Assert.That(tree.Select(BackdropClearance.Box).Max(box => box.X1), Is.GreaterThan(w / 3), "the tree reaching across the right third");
+            Assert.That(trunk.At[0], Is.GreaterThan(w / 4), "in the right third");
+            Assert.That(slide.Radius, Is.GreaterThanOrEqualTo(3.2), "a long slide");
+            Assert.That(Single(park, PropKinds.PetParkNoticeBoard).Radius, Is.GreaterThanOrEqualTo(1.6), "a big notice board");
+            Assert.That(park.Props.Select(prop => prop.Kind), Has.Member(PropKinds.PetParkBeachBall).And.No.Member(PropKinds.PetShopToyBall), "a beach ball, not the shop's toy ball");
+        });
+    }
+
+    /// <summary>
+    /// The front of the view is framed as the reference's: big pines at both front corners and a dense hedge along the front
+    /// edge, with no gap a metre and a half wide.
+    /// </summary>
+    [Test]
+    public void TheFront_IsFramedByPinesAndADenseHedge()
+    {
+        var park = Room(Park);
+        var parts = Look(Park).Backdrop.Parts;
+        var front = -park.Depth / 2;
+        var pines = parts.Where(part => part.Colour is "#2f7d4a" or "#3a9156" or "#47a363" or "#56b572" && part.At[2] < front).Select(BackdropClearance.Box).ToList();
+        var hedge = parts.Where(part => part.Colour is "#5f9a4e" or "#6fae5f" or "#7cbf6a" && part.At[2] < front && part.At[2] > front - 3)
+            .Select(BackdropClearance.Box).OrderBy(box => box.X0).ToList();
+        var reached = -park.Width / 2;
+        var gaps = new List<double>();
+        foreach (var box in hedge)
+        {
+            gaps.Add(box.X0 - reached);
+            reached = Math.Max(reached, box.X1);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pines.Any(box => (box.X0 + box.X1) / 2 < -park.Width / 2 + 1 && box.Y1 >= 5), Is.True, "a big pine at the front left");
+            Assert.That(pines.Any(box => (box.X0 + box.X1) / 2 > park.Width / 2 - 1 && box.Y1 >= 5), Is.True, "a big pine at the front right");
+            Assert.That(gaps.Append(park.Width / 2 - reached).Max(), Is.LessThan(1.5), "a hedge all along the front");
         });
     }
 
@@ -314,12 +454,12 @@ public sealed class PetParkTests
         });
     }
 
-    /// <summary>The play equipment is drawn as big as the reference's is to its park.</summary>
+    /// <summary>The play equipment is drawn as big as the reference's is to its park (the long slide is drawn long instead: see <see cref="ThePark_HasTheReferencesMass"/>).</summary>
     [Test]
     public void TheBigPieces_AreDrawnAtTheReferencesScale()
     {
         var park = Room(Park);
-        string[] big = [PropKinds.PetParkTreeHouse, PropKinds.PetParkZipTower, PropKinds.PetParkZipPost, PropKinds.PetParkSlide];
+        string[] big = [PropKinds.PetParkTreeHouse, PropKinds.PetParkZipTower, PropKinds.PetParkZipPost];
 
         Assert.Multiple(() =>
         {
@@ -338,16 +478,87 @@ public sealed class PetParkTests
         Assert.That(park.Doors.Select(door => door.Spot.DistanceTo(park.Spawn)), Has.All.GreaterThanOrEqualTo(3));
     }
 
-    /// <summary>Nothing of the new designs floats or sinks: each stands on the ground.</summary>
+    /// <summary>
+    /// Nothing of the new designs floats or sinks: each stands on the ground, and every part of it is held up, by the ground
+    /// or by a part that is (touching it, within a couple of centimetres).
+    /// </summary>
     [Test]
-    public void TheNewDesigns_StandOnTheGround() =>
+    public void TheNewDesigns_StandOnTheGround_WithNoPartFloating() =>
         Assert.Multiple(() =>
         {
             foreach (var kind in NewKinds)
             {
-                Assert.That(DesignOf(kind).Parts.Min(part => BackdropClearance.Box(part).Y0), Is.InRange(-0.02, 0.02), kind);
+                var boxes = DesignOf(kind).Parts.Select(BackdropClearance.Box).ToList();
+                Assert.That(boxes.Min(box => box.Y0), Is.InRange(-0.02, 0.02), kind);
+                Assert.That(Floating(boxes), Is.Empty, $"{kind}: parts held up by nothing");
             }
         });
+
+    /// <summary>The parts (by number) not held up: neither on the ground nor touching, part by part, one that is.</summary>
+    private static IEnumerable<int> Floating(List<(double X0, double X1, double Y0, double Y1, double Z0, double Z1)> boxes)
+    {
+        const double Touch = 0.02;
+        var held = boxes.Select(box => box.Y0 <= Touch).ToArray();
+        for (var grew = true; grew;)
+        {
+            grew = false;
+            for (var i = 0; i < boxes.Count; i++)
+            {
+                var a = boxes[i];
+                if (!held[i] && boxes.Where((_, j) => held[j]).Any(b => a.X0 <= b.X1 + Touch && b.X0 <= a.X1 + Touch && a.Y0 <= b.Y1 + Touch && b.Y0 <= a.Y1 + Touch && a.Z0 <= b.Z1 + Touch && b.Z0 <= a.Z1 + Touch))
+                {
+                    held[i] = grew = true;
+                }
+            }
+        }
+
+        return Enumerable.Range(0, boxes.Count).Where(i => !held[i]).Select(i => i + 1);
+    }
+
+    /// <summary>A prop's parts as drawn in the room: turned to its facing, grown to its radius, at its spot.</summary>
+    private static IEnumerable<PropPart> PlacedParts(Prop prop)
+    {
+        var (size, parts) = DesignOf(prop.Kind);
+        var k = prop.Radius / size;
+        var (cos, sin) = (Math.Cos(prop.Facing), Math.Sin(prop.Facing));
+        return parts.Select(part => part with
+        {
+            At = [prop.Spot.X + (((part.At[0] * cos) + (part.At[2] * sin)) * k), part.At[1] * k, prop.Spot.Z + (((-part.At[0] * sin) + (part.At[2] * cos)) * k)],
+            Width = part.Width * k,
+            Height = part.Height * k,
+            Depth = part.Depth * k,
+            Diameter = part.Diameter * k,
+            Top = part.Top * k,
+            Turn = [part.Turn is { Length: > 0 } x ? x[0] : 0, (part.Turn is { Length: > 1 } y ? y[1] : 0) + prop.Facing, part.Turn is { Length: > 2 } z ? z[2] : 0],
+        });
+    }
+
+    /// <summary>A part's thinnest measure: ropes, cables and painted marks are thinner than anything that hides the ground.</summary>
+    private static double Thickness(PropPart part) => part.Shape switch
+    {
+        "box" => Math.Min(part.Width ?? 0, Math.Min(part.Height ?? 0, part.Depth ?? 0)),
+        "cylinder" => Math.Min(Math.Max(part.Diameter ?? 0, part.Top ?? 0), part.Height ?? 0),
+        _ => part.Diameter ?? 0,
+    };
+
+    /// <summary>Whether <paramref name="box"/> stands on the line from the ground at <paramref name="spot"/> (a hand's height up) back to the camera.</summary>
+    private static bool Hides((double X0, double X1, double Y0, double Y1, double Z0, double Z1) box, Position spot)
+    {
+        if (spot.X <= box.X0 || spot.X >= box.X1)
+        {
+            return false;
+        }
+
+        // The line goes towards the front (-z) and up: at t metres forward it is SightRise t up from 0.2.
+        var from = Math.Max(0, Math.Max(spot.Z - box.Z1, (box.Y0 - 0.2) / SightRise));
+        var to = Math.Min(spot.Z - box.Z0, (box.Y1 - 0.2) / SightRise);
+        return from < to;
+    }
+
+    /// <summary>A spot a cat stands on beside <paramref name="spot"/>, half a metre off it.</summary>
+    private static Position Beside(RoomDefinition room, Position spot) =>
+        Enumerable.Range(0, 8).Select(i => new Position(spot.X + (0.5 * Math.Cos(i * Math.PI / 4)), spot.Z + (0.5 * Math.Sin(i * Math.PI / 4))))
+            .First(near => RoomFloor.Walks(room, near));
 
     /// <summary>A kind goes in both files, drawn the same, and inside the circle placement keeps clear.</summary>
     [Test]
