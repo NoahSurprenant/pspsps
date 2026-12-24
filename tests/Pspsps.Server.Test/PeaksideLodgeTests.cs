@@ -29,11 +29,11 @@ public sealed class PeaksideLodgeTests
 
     private static readonly string[] NewKinds =
     [
-        PropKinds.LodgeSofaPurple, PropKinds.LodgeSofaOrange, PropKinds.LodgeWingChair, PropKinds.LodgeCocoaTable,
-        PropKinds.LodgeFishingGear, PropKinds.LodgeIceChest, PropKinds.LodgeSkiRack, PropKinds.LodgeStairs,
+        PropKinds.LodgeSofaPurple, PropKinds.LodgeSofaOrange, PropKinds.LodgeWingChair,
+        PropKinds.LodgeFishingGear, PropKinds.LodgeIceChest, PropKinds.LodgeStairs,
         PropKinds.LoftStairwell, PropKinds.LoftSofaRed, PropKinds.LoftSofaBlue, PropKinds.LoftRockingHorse,
         PropKinds.LoftTrunks, PropKinds.LoftBoxes, PropKinds.LoftClothTable,
-        PropKinds.LodgeFireplace, PropKinds.LodgeLogTable, PropKinds.LodgeBootBench, PropKinds.LoftChimney, PropKinds.LoftPaperPile,
+        PropKinds.LodgeFireplace, PropKinds.LoftChimney,
     ];
 
     /// <summary>How high the Lodge's walls go, and the Loft's ridge: nothing of either room rises out of it.</summary>
@@ -117,12 +117,17 @@ public sealed class PeaksideLodgeTests
     public void TheRoom_HasNothingInItsBackWall(string id) =>
         Assert.That(BackdropClearance.InsideTheBackWall(id, Layout(id), Look(id).Backdrop.Parts), Is.Empty);
 
-    [TestCaseSource(nameof(Rooms))]
-    public void TheRoom_IsRichlyDecorated_Indoors_WithPaintersOfItsOwn(string id) =>
+    /// <summary>
+    /// Richly decorated as the reference is: the Lodge by a few big pieces round an open floor (no scattered fillers), the
+    /// Loft by heaps of clutter.
+    /// </summary>
+    [TestCase(Lodge, 10, 16)]
+    [TestCase(Loft, 20, 40)]
+    public void TheRoom_IsRichlyDecorated_Indoors_WithPaintersOfItsOwn(string id, int fewest, int most) =>
         Assert.Multiple(() =>
         {
             Assert.That(Look(id).Backdrop.Parts, Has.Count.GreaterThanOrEqualTo(100), "its scenery is thin");
-            Assert.That(Layout(id).Props, Has.Count.GreaterThanOrEqualTo(30), "it has little in it");
+            Assert.That(Layout(id).Props, Has.Count.InRange(fewest, most), "as full as the reference");
             Assert.That(Look(id).OpenLandscape, Is.Not.True, "indoors, with its back wall");
             Assert.That(Content.PainterList.Any(p => p.Id == Look(id).Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its floor has a painter of its own in the file");
             Assert.That(Content.PainterList.Any(p => p.Id == Look(id).Wall?.Painter && p.Surface == PaintSurfaces.Wall), Is.True, "its wall has a painter of its own in the file");
@@ -219,21 +224,29 @@ public sealed class PeaksideLodgeTests
         });
     }
 
-    /// <summary>The fireplace is the room's centrepiece, as in the reference: a stone chimney angled across the back right corner, out in the room, its fire flickering.</summary>
+    /// <summary>
+    /// The fireplace is the room's centrepiece, as in the reference: big, of brick and stone, standing angled out from the
+    /// right wall halfway back, its tall hood up to the ceiling, its fire flickering.
+    /// </summary>
     [Test]
-    public void TheLodgesFireplace_StandsAngledInTheBackRightCorner_AndItsFireFlickers()
+    public void TheLodgesFireplace_StandsBigAndAngledOnTheRightWall_ItsHoodToTheCeiling_AndItsFireFlickers()
     {
         var lodge = Room(Lodge);
         var fireplace = lodge.Props.Single(prop => prop.Kind == PropKinds.LodgeFireplace);
         var design = DesignOf(PropKinds.LodgeFireplace);
         var quarter = Math.IEEERemainder(fireplace.Facing, Math.PI / 2);
+        var top = design.Parts.Max(part => BackdropClearance.Box(part).Y1) * fireplace.Radius / design.Size;
+        var wide = design.Parts.Max(part => BackdropClearance.Box(part).X1) - design.Parts.Min(part => BackdropClearance.Box(part).X0);
 
         Assert.Multiple(() =>
         {
-            Assert.That((fireplace.Spot.X > lodge.Width / 4, fireplace.Spot.Z > lodge.Depth / 4), Is.EqualTo((true, true)), "in the back right");
-            Assert.That(Math.Abs(quarter), Is.GreaterThan(0.4), "angled across the corner, not square to a wall");
+            Assert.That(fireplace.Spot.X, Is.GreaterThan((lodge.Width / 2) - fireplace.Radius - 0.5), "against the right wall");
+            Assert.That(Math.Abs(fireplace.Spot.Z), Is.LessThan(lodge.Depth / 4), "halfway back");
+            Assert.That(Math.Abs(quarter), Is.GreaterThan(0.25), "angled out from the wall, not square to it");
+            Assert.That(wide * fireplace.Radius / design.Size, Is.GreaterThanOrEqualTo(2.8), "as wide as the reference's");
+            Assert.That(top, Is.InRange(3.8, WallHeight), "its hood runs up to the ceiling");
+            Assert.That(design.Parts.Count(part => part.Colour == "#b8664a"), Is.GreaterThanOrEqualTo(6), "brick round the firebox and hearth");
             Assert.That(fireplace.Block, Is.GreaterThan(0.8), "cats walk round it");
-            Assert.That(fireplace.Radius, Is.GreaterThanOrEqualTo(1.5), "a centrepiece");
             Assert.That(design.Parts.Count(part => part.Cycle is { Count: > 1 }), Is.GreaterThanOrEqualTo(5), "the flames flicker");
         });
     }
@@ -299,45 +312,121 @@ public sealed class PeaksideLodgeTests
             Assert.That(pond?.Radius, Is.InRange(0.6, 1.0), "a hole cut in the ice, not a lake");
             Assert.That(lodge.Props.Count(prop => prop.Kind == PropKinds.RodRack && pond is not null && prop.Spot.DistanceTo(pond.Center) <= pond.Radius + Pond.Reach + 2.5), Is.EqualTo(1));
             Assert.That(kinds, Is.SupersetOf(new[] { PropKinds.LodgeFishingGear, PropKinds.LodgeIceChest }));
+            Assert.That(lodge.Props.Where(prop => prop.Kind is PropKinds.LodgeFishingGear or PropKinds.LodgeIceChest).Select(prop => pond is null ? 99 : prop.Spot.DistanceTo(pond.Center)), Has.All.LessThan(5), "the tackle and the cooler by the fishing spot");
         });
     }
 
+    /// <summary>
+    /// The fishing spot is as the reference's: a door frame painted on the back wall (the way out to the fishing, with a
+    /// sign: a door drawn on the wall, which nobody walks through), the rod rack beside it and the hole in the floor in front of it.
+    /// </summary>
     [Test]
-    public void TheLodge_HasItsSofasAlongTheBack_AndTheWingChairByTheFire()
+    public void TheLodgesFishingSpot_HasItsDoorFramePaintedOnTheBackWall_TheRackBesideIt_AndTheHoleInFront()
+    {
+        var lodge = Room(Lodge);
+        var pond = lodge.Pond ?? throw new InvalidOperationException("no pond");
+        var rack = lodge.Props.Single(prop => prop.Kind == PropKinds.RodRack);
+        var wall = Content.PainterList.Single(p => p.Id == Look(Lodge).Wall?.Painter);
+        var door = wall.Steps.Single(step => step.Colour == "#5f8a58" && step.Op == "rect");
+        var doorMiddle = (door.X.GetValueOrDefault() + (door.Width.GetValueOrDefault() / 2)) - (lodge.Width / 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(door.Height.GetValueOrDefault(), Is.GreaterThan(2), "a door's height, down to the floor");
+            Assert.That(Math.Abs(pond.Center.X - doorMiddle), Is.LessThan(1.0), "the hole in front of the door");
+            Assert.That(Math.Abs(rack.Spot.X - doorMiddle), Is.InRange(1.0, 3.0), "the rack beside it");
+            Assert.That(lodge.Doors.Any(d => d.Edge == RoomEdge.North && d.Hatch is null && Math.Abs(d.Spot.X - doorMiddle) < 1), Is.False, "a door painted, not one to walk through");
+        });
+    }
+
+    /// <summary>
+    /// As the reference: the purple sofa on the left under the clock and the moose, the orange one on the back wall under the
+    /// trophy fish, the wing chair at the front right; no scattered fillers.
+    /// </summary>
+    [Test]
+    public void TheLodge_HasThePurpleSofaUnderTheClock_TheOrangeOneUnderTheFish_AndTheWingChairAtTheFrontRight()
     {
         var lodge = Room(Lodge);
         var kinds = lodge.Props.Select(prop => prop.Kind).ToList();
         var purple = lodge.Props.Single(prop => prop.Kind == PropKinds.LodgeSofaPurple);
         var orange = lodge.Props.Single(prop => prop.Kind == PropKinds.LodgeSofaOrange);
         var chair = lodge.Props.Single(prop => prop.Kind == PropKinds.LodgeWingChair);
+        var parts = Look(Lodge).Backdrop.Parts;
+        var clock = parts.Single(part => part.Show == "time");
+        var fish = parts.Where(part => part.Colour == "#e0673a").MaxBy(part => part.Diameter) ?? throw new InvalidOperationException("no trophy fish");
+        string[] fillers = [PropKinds.YarnBasket, PropKinds.Globe, PropKinds.BookStack, PropKinds.CatBed, PropKinds.Bookshelf, PropKinds.BoutiqueChest, PropKinds.FishBarrel, PropKinds.Mine2Lantern];
 
         Assert.Multiple(() =>
         {
-            Assert.That(kinds, Is.SupersetOf(new[] { PropKinds.LodgeCocoaTable, PropKinds.FireWoodPile, PropKinds.LodgeSkiRack, PropKinds.Bookshelf }));
-            Assert.That(new[] { purple.Spot.Z, orange.Spot.Z }, Has.All.GreaterThan(lodge.Depth / 4), "along the back wall");
-            Assert.That(purple.Spot.X, Is.LessThan(orange.Spot.X), "the purple one on the left");
+            Assert.That(purple.Spot.X, Is.LessThan(-lodge.Width / 4), "on the left, by the left wall");
+            Assert.That(Math.Abs(purple.Spot.Z - clock.At[2]), Is.LessThan(2.5), "under the clock");
+            Assert.That(orange.Spot.Z, Is.GreaterThan(lodge.Depth / 4), "against the back wall");
+            Assert.That(Math.Abs(orange.Spot.X - fish.At[0]), Is.LessThan(1.0), "under the trophy fish");
+            Assert.That(kinds.Intersect(fillers), Is.Empty, "no scattered fillers");
+            Assert.That(kinds, Does.Contain(PropKinds.FireWoodPile));
             Assert.That((chair.Spot.X > lodge.Width / 4, chair.Spot.Z < -lodge.Depth / 8), Is.EqualTo((true, true)), "at the front right, by the fire");
             // Drawn as big as the reference's furniture is to its room.
             Assert.That(new[] { purple, orange, chair }.Select(prop => prop.Radius / DesignOf(prop.Kind).Size), Has.All.InRange(1.3, 1.5));
         });
     }
 
-    /// <summary>The Loft is a cluttered attic: boxes, crates, trunks and papers round its tables and all over its right half and front.</summary>
+    /// <summary>
+    /// The Loft's clutter is the reference's, big and heaped: crates and trunks stacked at the back right, each game board on a
+    /// cardboard box, suitcase or crate (drawn flat under its table), the cloth-covered table at the front left, the big lamp,
+    /// the rocking horse at its real size on the right; no small scraps scattered over the floor.
+    /// </summary>
     [Test]
-    public void TheLoft_IsClutteredRoundItsTables_AndOverItsFrontAndRightHalf()
+    public void TheLoft_HasTheReferencesHeapedClutter_AndEveryBoardOnABox()
     {
         var loft = Room(Loft);
-        string[] clutter = [PropKinds.LoftBoxes, PropKinds.LoftTrunks, PropKinds.LoftPaperPile, PropKinds.Beach2Crate, PropKinds.BookStack, PropKinds.BoutiqueChest];
-        var junk = loft.Props.Where(prop => clutter.Contains(prop.Kind)).ToList();
+        var parts = Look(Loft).Backdrop.Parts.Select(BackdropClearance.Box).ToList();
         var tables = loft.Props.Where(prop => prop.Kind == PropKinds.Books2GameTable).ToList();
+        var backRight = loft.Props.Where(prop => (prop.Kind is PropKinds.LoftTrunks or PropKinds.Beach2CrateStack or PropKinds.Beach2Crate) && prop.Spot.X > loft.Width / 6 && prop.Spot.Z > 0).ToList();
+        var cloth = loft.Props.Single(prop => prop.Kind == PropKinds.LoftClothTable);
+        var lamp = loft.Props.Single(prop => prop.Kind == PropKinds.LoungeFloorLamp);
+        var horse = loft.Props.Single(prop => prop.Kind == PropKinds.LoftRockingHorse);
+        bool OnABox(Prop table) => parts.Any(box => box.Y1 is > 0.2 and <= 0.3 && box.X0 < table.Spot.X - 0.3 && box.X1 > table.Spot.X + 0.3 && box.Z0 < table.Spot.Z - 0.2 && box.Z1 > table.Spot.Z + 0.2);
 
         Assert.Multiple(() =>
         {
-            Assert.That(junk, Has.Count.GreaterThanOrEqualTo(12));
-            Assert.That(tables.Select(table => junk.Count(thing => thing.Spot.DistanceTo(table.Spot) < 2.6)), Has.All.GreaterThanOrEqualTo(1), "something stacked by every table");
-            Assert.That(junk.Count(thing => thing.Spot.X > 0), Is.GreaterThanOrEqualTo(6), "the right half");
-            Assert.That(junk.Count(thing => thing.Spot.Z < -loft.Depth / 6), Is.GreaterThanOrEqualTo(4), "the front");
+            Assert.That(backRight, Has.Count.GreaterThanOrEqualTo(2), "crates and trunks stacked at the back right");
+            Assert.That(backRight.Max(prop => prop.Radius), Is.GreaterThanOrEqualTo(1.4), "a big heap");
+            Assert.That(tables.Where(table => !OnABox(table)).Select(table => table.Spot), Is.Empty, "every board on a box");
+            Assert.That((cloth.Spot.X < -loft.Width / 4, cloth.Spot.Z < 0), Is.EqualTo((true, true)), "the cloth-covered table at the front left");
+            Assert.That(lamp.Radius / DesignOf(lamp.Kind).Size, Is.GreaterThanOrEqualTo(1.6), "the big lamp");
+            Assert.That(horse.Radius / DesignOf(horse.Kind).Size, Is.GreaterThanOrEqualTo(1.5), "the rocking horse at its real size");
+            Assert.That(loft.Props.Count(prop => prop.Radius < 0.6), Is.LessThanOrEqualTo(2), "no small scraps scattered over the floor");
             Assert.That(loft.Props.Count(prop => prop.Kind == PropKinds.LoftChimney), Is.EqualTo(1), "the chimney stands in the room");
+        });
+    }
+
+    /// <summary>The chimney is the reference's: a broad brick stack with a ragged patch of plaster over part of it.</summary>
+    [Test]
+    public void TheLoftsChimney_IsABroadBrickStack_WithARaggedPlasterPatch()
+    {
+        var design = DesignOf(PropKinds.LoftChimney);
+        var bricks = design.Parts.Count(part => part.Colour is "#b8664a" or "#cf8466" or "#8e4a34" or "#c47456");
+        var plaster = design.Parts.Count(part => part.Colour is "#c9d1cc" or "#dfe4de");
+        var wide = design.Parts.Max(part => BackdropClearance.Box(part).X1) - design.Parts.Min(part => BackdropClearance.Box(part).X0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(wide, Is.GreaterThanOrEqualTo(1.2), "broad");
+            Assert.That(bricks, Is.GreaterThanOrEqualTo(30), "brick in courses");
+            Assert.That(plaster, Is.GreaterThanOrEqualTo(6), "a ragged patch of plaster, in pieces");
+        });
+    }
+
+    /// <summary>The roof's slanted beams are heavy timbers, as the reference's.</summary>
+    [Test]
+    public void TheLoftsRafters_AreHeavyTimbers()
+    {
+        var rafters = Look(Loft).Backdrop.Parts.Where(part => part.Colour == "#6b4128" && part.Shape == "box" && part.Turn is { Length: 3 } turn && turn[2] != 0).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rafters, Has.Count.GreaterThanOrEqualTo(8));
+            Assert.That(rafters.Select(part => Math.Min(part.Height.GetValueOrDefault(), part.Depth.GetValueOrDefault())), Has.All.GreaterThanOrEqualTo(0.3));
         });
     }
 
