@@ -371,7 +371,7 @@ public static class PropKinds
     public const string PetShopBowls = "petshop-bowls";
     public const string PetShopSurfboard = "petshop-surfboard";
     public const string PetShopTray = "petshop-tray";
-    /// <summary>The Pet Park's hollow tree, its centrepiece: a great stump with a hole to sleep in, a tyre swing and a boardwalk round it.</summary>
+    /// <summary>The Pet Park's hollow tree, its centrepiece: a great stump with a hole to sleep in, a tyre swing, and the broad boardwalk that bridges to it from the zip tower's rocks.</summary>
     public const string PetParkTreeHouse = "petpark-tree-house";
     /// <summary>The Pet Park's zip line: the tower on its rocks, and the post its cable runs down to.</summary>
     public const string PetParkZipTower = "petpark-zip-tower";
@@ -381,6 +381,8 @@ public static class PropKinds
     public const string PetParkHydrant = "petpark-hydrant";
     public const string PetParkSlide = "petpark-slide";
     public const string PetParkNoticeBoard = "petpark-notice-board";
+    /// <summary>The Pet Park's big beach ball, red and cream, on the paths at the front.</summary>
+    public const string PetParkBeachBall = "petpark-beach-ball";
     public const string CoveHutSteps = "cove-hut-steps";
     public const string CoveSurfboardRack = "cove-surfboard-rack";
     public const string CoveTikiTable = "cove-tiki-table";
@@ -579,7 +581,7 @@ public static class PropKinds
         PizzaBooth, PizzaKitchenRange, PizzaConveyor, PizzaCounter, PizzaStage, PizzaTankOven, PizzaHostStand, PizzaGreenTable, PizzaSaladBar,
         PetShopAdoptStand, PetShopTreatTower, PetShopGrotto, PetShopFoodMachine, PetShopWagon, PetShopStoneArch, PetShopBigBed,
         PetShopBlueBed, PetShopPetHouse, PetShopEasel, PetShopToyBall, PetShopBowls, PetShopSurfboard, PetShopTray,
-        PetParkTreeHouse, PetParkZipTower, PetParkZipPost, PetParkTrough, PetParkHydrant, PetParkSlide, PetParkNoticeBoard,
+        PetParkTreeHouse, PetParkZipTower, PetParkZipPost, PetParkTrough, PetParkHydrant, PetParkSlide, PetParkNoticeBoard, PetParkBeachBall,
         CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock,
         TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster, Tunnel2RockMass, Tunnel2Boulder, Tunnel2IceSpur,
         BoilerTank, BoilerPipes, BoilerCabinet, BoilerCrates, BoilerWorkbench, BoilerCatBasket, BoilerDrums, BoilerCoalBin,
