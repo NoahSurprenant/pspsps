@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityLabel, coinsAfterPick, fireTableOf, snowTableOf, tuskTableOf, waterTableOf, forageMessage, hasMushrooms, MushroomPicks, notOpenYet, patchSpot, RoomActivities } from "./roomActivities";
+import { activityLabel, coinsAfterPick, fireTableOf, pawFourTableOf, snowTableOf, tuskTableOf, waterTableOf, forageMessage, hasMushrooms, MushroomPicks, notOpenYet, patchSpot, RoomActivities } from "./roomActivities";
 import { propParts } from "./props";
 
 const tree = { kind: "pear-tree", x: 1, z: 1, radius: 1.4, facing: 0 };
@@ -127,6 +127,16 @@ describe("keyboard labels", () => {
   it("numbers each of several tables in the room, in order", () => {
     const tables = [spot, { ...spot, x: 4 }, { ...spot, x: 7 }];
     expect(tables.map((table) => activityLabel(table, tables))).toEqual(["Play Paw Four at table 1", "Play Paw Four at table 2", "Play Paw Four at table 3"]);
+  });
+
+  it("plays Paw Four at the Command Room's briefing table too, numbered among the room's tables as the server numbers them", () => {
+    const briefing = { ...spot, kind: "agents-briefing-table", x: 0, z: 2 };
+    const tables = [spot, briefing, { ...spot, x: 7 }];
+
+    expect(activityLabel(briefing, [briefing])).toBe("Play Paw Four");
+    expect(tables.map((table) => pawFourTableOf(table, tables))).toEqual([0, 1, 2]);
+    expect(tables.map((table) => activityLabel(table, tables))).toEqual(["Play Paw Four at table 1", "Play Paw Four at table 2", "Play Paw Four at table 3"]);
+    expect(pawFourTableOf({ ...spot, kind: "prop" }, tables)).toBeUndefined();
   });
 
   it("keeps the pear trees numbered", () => {

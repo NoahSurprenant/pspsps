@@ -96,7 +96,9 @@ escalators up to its upper level, each a door at its foot in the hall; their top
 Lighthouse's spiral stairs up to the Beacon, and the Peakside Lodge's stairs up to the Lodge Loft); a staircase's keyboard button says "Take the stairs to". A door further in from its
 edge than a doorway, neither hatch nor stairs, is the door of a building the room draws as one of its props (the Beach's
 lighthouse; Peakside Village's Lodge, whose porch steps are the prop): that prop may stand over it (`PropPlacement.BuildingOf`), and the browser draws it as its mat, with a
-"Through the door to" button. A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
+"Through the door to" button. The Peakside Phones' phone booth is a hatch too, the secret way down to the Agents' Command
+Room ("Step into the booth to"; its glass door swings open when pointed at), whose tube leads back up ("Ride the tube
+to"). A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
 ice door and the Dojo Courtyard's footbridge over its pond (a hatch drawn as the bridge, "Cross the bridge to") lead to the
 Frost Pavilion, the snow dojo; the Dojo's fire door leads to the Ember Hall, the fire dojo, and its water door to the Cascade
 Hall, the water dojo, each its only way in; all of them
@@ -164,7 +166,8 @@ time; anvils, fish and flower pots join in from the second truck on, and there a
 `StartCatnipHaul` (only from a room with the sacks) and `FinishCatnipHaul` go through `ICatnipHaulGrain` and `CatnipPay`,
 as the cart ride's do.
 
-Paw Four is the first played by two: each of the Book Room's game tables ("Play Paw Four") hosts a game of four in a
+Paw Four is the first played by two: each of the Book Room's game tables ("Play Paw Four"), and the Agents' Command Room's
+briefing table, counted with them (`RoomDefinition.GameTables`, numbered in the room's order), hosts a game of four in a
 line on a board seven by six. The rules and seats are the server's (`PawFourTable`, held per table by `IPawFourGrain`);
 the hub shows every change to the room (`PawFourChanged`), so others there can watch. Leaving a game loses it, an
 opponent idle a minute can be claimed against, and a table untouched for three minutes is free again. A winner gets 10

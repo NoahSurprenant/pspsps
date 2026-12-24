@@ -766,6 +766,31 @@ public sealed class GameHubTests
         });
     }
 
+    /// <summary>The starting rooms with the Agents' Command Room's briefing table standing in Town Square, in place of its last prop.</summary>
+    private static FixedRoomLibrary BriefingInTheSquare()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        var square = layouts["town-square"];
+        layouts["town-square"] = square with { Props = [.. square.Props.SkipLast(1), square.Props[^1] with { Kind = PropKinds.AgentsBriefingTable }] };
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    /// <summary>The Command Room's briefing table is a table of Paw Four: a cat sits at it as at any game table (here the seat is taken).</summary>
+    [Test]
+    public async Task SitAtPawFour_AtTheBriefingTable_SitsAtItsTable()
+    {
+        var table = Substitute.For<IPawFourGrain>();
+        _grains.GetGrain<IPawFourGrain>("tabby/town-square#0", null).Returns(table);
+        table.Sit(Tom.Id, Arg.Any<string>()).ThrowsAsync(new GameRuleException("Both seats are taken."));
+        var hub = Hub(BriefingInTheSquare());
+        await hub.EnterWorld("tabby");
+
+        var answer = await Assert.ThrowsAsync<HubException>(() => hub.SitAtPawFour(0));
+
+        Assert.That(answer!.Message, Is.EqualTo("Both seats are taken."), "the table answers, not the room's refusal");
+        await table.Received(1).Sit(Tom.Id, Arg.Any<string>());
+    }
+
     [Test]
     public async Task SitAtFire_AwayFromItsTables_OrAtATableThatIsNotThere_IsRefused()
     {

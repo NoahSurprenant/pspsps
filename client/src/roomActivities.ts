@@ -13,6 +13,7 @@ const actions: Record<string, string> = {
   "dojo-new-gate": "Duel with cards",
   "pizza-conveyor": "Make pizzas",
   "books2-game-table": "Play Paw Four",
+  "agents-briefing-table": "Play Paw Four",
   "cafe2-sack-trolley": "Unload the catnip truck",
   "field-mushrooms": "Pick mushrooms",
   "club-dj-stage": "Play a track",
@@ -33,6 +34,16 @@ const actions: Record<string, string> = {
   "fire-sensei-dais": "Talk to the Sensei",
   "water-cave-dais": "Talk to the Sensei",
 };
+
+/** The kinds of the tables of Paw Four: the game tables, and the Command Room's briefing table (RoomDefinition.GameTables). */
+const pawFourTables = new Set(["books2-game-table", "agents-briefing-table"]);
+
+/** Which of the room's tables of Paw Four <prop> is, as the server numbers them (RoomDefinition.GameTables): its place among them in the room's order. Undefined for anything else. */
+export function pawFourTableOf(prop: PropView, props: readonly PropView[]): number | undefined {
+  if (!pawFourTables.has(prop.kind)) return undefined;
+  const index = props.filter((p) => pawFourTables.has(p.kind)).findIndex((p) => p.x === prop.x && p.z === prop.z);
+  return Math.max(0, index);
+}
 
 /** The kinds of the fire dojo's tables of Fire Stones, for two, three and four cats, and the older tables (RoomDefinition.FireTableSeats). */
 const fireTables = new Set([
@@ -90,14 +101,17 @@ export function activityName(prop: PropView): string | undefined {
 }
 
 const numbering: Record<string, string> = {
-  "pear-tree": "from tree", "books2-game-table": "at table", "field-mushrooms": "from patch", "summit-table": "at table",
+  "pear-tree": "from tree", "books2-game-table": "at table", "agents-briefing-table": "at table", "field-mushrooms": "from patch", "summit-table": "at table",
 };
+
+/** Whether <a> and <b> are numbered together: the same kind, or both tables of Paw Four. */
+const alike = (a: string, b: string) => a === b || (pawFourTables.has(a) && pawFourTables.has(b));
 
 /** What the activity's keyboard button says: its action, with its number among the room's like props when there are several. */
 export function activityLabel(prop: PropView, props: readonly PropView[]): string | undefined {
   const name = activityName(prop);
   if (!name) return undefined;
-  const same = props.filter((p) => p.kind === prop.kind);
+  const same = props.filter((p) => alike(p.kind, prop.kind));
   if (same.length < 2) return name;
   const word = Object.hasOwn(numbering, prop.kind) ? numbering[prop.kind] : "no.";
   return `${name} ${word} ${same.indexOf(prop) + 1}`;

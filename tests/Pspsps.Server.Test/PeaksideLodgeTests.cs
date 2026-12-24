@@ -156,13 +156,14 @@ public sealed class PeaksideLodgeTests
             Assert.That(steps.Spot.Z - door.Spot.Z, Is.InRange(0.6, 1.25), "just past the foot of the steps");
             Assert.That(PropPlacement.BuildingOf(village, door), Is.EqualTo(steps), "the porch steps are the way into the building");
             Assert.That(RoomFloor.Walks(village, door.Spot), Is.True);
-            Assert.That(Layout(Village).Doors.Select(d => d.Id), Is.EqualTo(new[] { Lodge }), "the Phones building and the back door still lead nowhere");
+            Assert.That(Layout(Village).Doors.Select(d => d.Id), Is.EquivalentTo(new[] { Lodge, "peakside-phones" }), "the Lodge and the Phones building; the back door still leads nowhere");
         });
     }
 
     /// <summary>
-    /// The village is drawn as it was: but for its doors, its room in the file (its layout, props and look) is the one the
-    /// door was added to, kept beside this test (peakside-village-before.json).
+    /// The village is drawn as it was: but for its doors and the ground cats walk on (a path on to the Phones building's
+    /// door, PeaksidePhonesTests), its room in the file (its layout, props and look) is the one the door was added to, kept
+    /// beside this test (peakside-village-before.json).
     /// </summary>
     [Test]
     public void TheVillage_IsAsItWas_ButForItsDoor()
@@ -173,7 +174,9 @@ public sealed class PeaksideLodgeTests
         var now = (file["rooms"]?.AsArray().Single(room => room?["id"]?.GetValue<string>() == Village)?.DeepClone())
             ?? throw new InvalidOperationException("no village in the file");
         now["layout"]?.AsObject().Remove("doors");
+        now["layout"]?.AsObject().Remove("walkable");
         var before = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "peakside-village-before.json")));
+        before?["layout"]?.AsObject().Remove("walkable");
 
         Assert.That(JsonNode.DeepEquals(now, before), Is.True);
     }

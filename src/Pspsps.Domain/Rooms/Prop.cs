@@ -272,6 +272,35 @@ public static class PropKinds
     public const string LoftClothTable = "loft-cloth-table";
     public const string LodgeFireplace = "lodge-fireplace";
     public const string LoftChimney = "loft-chimney";
+    /// <summary>The Peakside Phones' phone booth at the back: the secret way down to the Agents' Command Room (a hatch: its glass door swings open).</summary>
+    public const string PhonesBooth = "phones-booth";
+    /// <summary>The Peakside Phones' round reception desk under its big window.</summary>
+    public const string PhonesReception = "phones-reception";
+    /// <summary>The Peakside Phones' rows of office desks, with their screens, phones and chairs.</summary>
+    public const string PhonesDeskBlock = "phones-desk-block";
+    public const string PhonesCoffeeMachine = "phones-coffee-machine";
+    public const string PhonesWaterCooler = "phones-water-cooler";
+    public const string PhonesArmchair = "phones-armchair";
+    public const string PhonesSideDesk = "phones-side-desk";
+    public const string PhonesPotPlant = "phones-pot-plant";
+    public const string PhonesSofa = "phones-sofa";
+    public const string PhonesWaitingChairs = "phones-waiting-chairs";
+    /// <summary>The Agents' Command Room's briefing table on its raised platform: a table of Paw Four (RoomDefinition.GameTables).</summary>
+    public const string AgentsBriefingTable = "agents-briefing-table";
+    /// <summary>The Agents' Command Room's tube back up to the Peakside Phones (a hatch: its glass door swings open).</summary>
+    public const string AgentsTube = "agents-tube";
+    public const string AgentsCell = "agents-cell";
+    public const string AgentsOldDesk = "agents-old-desk";
+    public const string AgentsLabBench = "agents-lab-bench";
+    public const string AgentsMissionTerminal = "agents-mission-terminal";
+    public const string AgentsConsole = "agents-console";
+    public const string AgentsShelf = "agents-shelf";
+    /// <summary>The landing inside the Peakside Phones' doors, its green steps down into the room: the door's mat lies at their foot.</summary>
+    public const string PhonesLanding = "phones-landing";
+    public const string PhonesCoffeeTable = "phones-coffee-table";
+    public const string AgentsSpeakerTower = "agents-speaker-tower";
+    public const string AgentsFilesDesk = "agents-files-desk";
+    public const string AgentsGearRack = "agents-gear-rack";
     public const string Cafe2Sofa = "cafe2-sofa";
     public const string Cafe2Armchair = "cafe2-armchair";
     public const string Cafe2CoffeeTable = "cafe2-coffee-table";
@@ -527,6 +556,9 @@ public static class PropKinds
         LodgeSofaPurple, LodgeSofaOrange, LodgeWingChair, LodgeFishingGear, LodgeIceChest, LodgeStairs,
         LoftStairwell, LoftSofaRed, LoftSofaBlue, LoftRockingHorse, LoftTrunks, LoftBoxes, LoftClothTable,
         LodgeFireplace, LoftChimney,
+        PhonesBooth, PhonesReception, PhonesDeskBlock, PhonesCoffeeMachine, PhonesWaterCooler, PhonesArmchair, PhonesSideDesk, PhonesPotPlant, PhonesSofa, PhonesWaitingChairs,
+        AgentsBriefingTable, AgentsTube, AgentsCell, AgentsOldDesk, AgentsLabBench, AgentsMissionTerminal, AgentsConsole, AgentsShelf,
+        PhonesLanding, PhonesCoffeeTable, AgentsSpeakerTower, AgentsFilesDesk, AgentsGearRack,
         Cafe2Sofa, Cafe2Armchair, Cafe2CoffeeTable, Cafe2ServiceBar, Cafe2JuiceBar, Cafe2Stools, Cafe2FruitTable, Cafe2PottedTree, Cafe2SackTrolley,
         Dock2Speedboat, Dock2Pile, Dock2LanternRock, Dock2TubeStack, Dock2SurfSign, Dock2PicnicTable, Dock2Bench, Dock2Pine, Dock2ArrowSign, Dock2Boulder, Dock2Fountain, Dock2LifeRing,
         Books2Press, Books2EditorDesk, Books2ReceptionDesk, Books2Bookcase, Books2ComputerDesk, Books2Sofa, Books2NoticeBoard,
