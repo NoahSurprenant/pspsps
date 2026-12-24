@@ -190,7 +190,7 @@ public sealed class PetParkTests
             for (var i = 0; i < Math.Min(propsNow.Count, propsBefore.Count); i++)
             {
                 var moved = propsNow[i].Spot.DistanceTo(propsBefore[i].Spot);
-                Assert.That(moved, ShopPropsThatStepAside.Contains(propsNow[i].Kind) ? Is.LessThanOrEqualTo(1.8) : Is.Zero, propsNow[i].Kind);
+                Assert.That(moved, Is.LessThanOrEqualTo(ShopPropsThatStepAside.Contains(propsNow[i].Kind) ? 1.8 : 0.0), propsNow[i].Kind);
             }
         });
     }
@@ -201,13 +201,15 @@ public sealed class PetParkTests
     {
         var now = RoomInTheFile(Plaza);
         var before = Before(Plaza);
+        var doorsBefore = before["layout"]?["doors"]?.AsArray().Select(d => d?["id"]?.GetValue<string>()).ToList()
+            ?? throw new InvalidOperationException("no doors before");
         now["layout"]?.AsObject().Remove("doors");
         before["layout"]?.AsObject().Remove("doors");
 
         Assert.Multiple(() =>
         {
             Assert.That(JsonNode.DeepEquals(now, before), Is.True);
-            Assert.That(Layout(Plaza).Doors.Select(d => d.Id).Except(new[] { Park }), Is.EquivalentTo(Before(Plaza)["layout"]?["doors"]?.AsArray().Select(d => d?["id"]?.GetValue<string>())));
+            Assert.That(Layout(Plaza).Doors.Select(d => d.Id).Except(new[] { Park }), Is.EquivalentTo(doorsBefore));
         });
     }
 
@@ -285,8 +287,10 @@ public sealed class PetParkTests
         {
             Assert.That(y0, Is.GreaterThan(2), "overhead");
             Assert.That(y1, Is.LessThanOrEqualTo(towerTop), "from no higher than the tower");
-            Assert.That((x0, x1), Is.EqualTo((Math.Min(tower.Spot.X, post.Spot.X), Math.Max(tower.Spot.X, post.Spot.X))).Using<(double, double)>((a, b) => Math.Abs(a.Item1 - b.Item1) < 0.1 && Math.Abs(a.Item2 - b.Item2) < 0.1), "from the tower to the post across");
-            Assert.That((z0, z1), Is.EqualTo((Math.Min(tower.Spot.Z, post.Spot.Z), Math.Max(tower.Spot.Z, post.Spot.Z))).Using<(double, double)>((a, b) => Math.Abs(a.Item1 - b.Item1) < 0.1 && Math.Abs(a.Item2 - b.Item2) < 0.1), "from the tower to the post along");
+            Assert.That(x0, Is.EqualTo(Math.Min(tower.Spot.X, post.Spot.X)).Within(0.1), "from the tower to the post across");
+            Assert.That(x1, Is.EqualTo(Math.Max(tower.Spot.X, post.Spot.X)).Within(0.1), "from the tower to the post across");
+            Assert.That(z0, Is.EqualTo(Math.Min(tower.Spot.Z, post.Spot.Z)).Within(0.1), "from the tower to the post along");
+            Assert.That(z1, Is.EqualTo(Math.Max(tower.Spot.Z, post.Spot.Z)).Within(0.1), "from the tower to the post along");
         });
     }
 
