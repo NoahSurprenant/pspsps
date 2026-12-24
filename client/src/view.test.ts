@@ -57,13 +57,13 @@ describe("zooming the room", () => {
     expect(startingZoom(844 / 390, true, room)).toBe(1);
   });
 
-  // On a phone held upright a whole room is a thin strip across the middle, with empty space round it: a room alone
-  // starts as close as its floor and the wall behind it fill the screen from the bottom bars to the top, and no closer,
-  // so no empty band shows above or below it and as much of its width shows as can without one. The camera pans across
-  // with the cat.
-  it("starts a room alone on a phone held upright filling the screen from the bars to the top, as wide as that allows", () => {
+  // On a phone held upright a whole room is a thin strip across the middle: a room alone starts closer, its front edge
+  // just over the bottom bars, as close as fills the screen from there to the top, but still showing most of its width so
+  // the cats round the player's own are on screen to tap. A room much wider than deep keeps the width, the space left
+  // over above its back wall; a deep one fills the screen.
+  it("starts a room alone on a phone held upright with its front edge over the bars, filling up to the top as far as most of its width allows", () => {
     for (const [width, height] of [[320, 568], [390, 844], [360, 800]] as const) {
-      for (const shown of [{ width: 14, depth: 10 }, { width: 22, depth: 15 }, room, { width: 28, depth: 14 }]) {
+      for (const shown of [{ width: 14, depth: 10 }, { width: 22, depth: 15 }, room, { width: 28, depth: 14 }, { width: 10, depth: 18 }]) {
         const aspect = width / height;
         const lift = frontEdgeLift(height);
         const fitted = cameraRadius(aspect, shown.width, shown.depth);
@@ -77,19 +77,20 @@ describe("zooming the room", () => {
           return { front: drawnAt(cat, new Vector3(cat.x, 0, -shown.depth / 2)), top: drawnAt(cat, new Vector3(cat.x, wallHeight, shown.depth / 2)) };
         };
         const start = zoomRadius(fitted, startingZoom(aspect, true, shown, lift));
+        const across = 2 * start * Math.tan(fieldOfView / 2) * aspect;
 
+        expect(across, label).toBeGreaterThanOrEqual(shown.width * 0.6 - 1e-9);
         for (const cat of [{ x: 0, z: 0 }, { x: -5, z: -4 }, { x: 3, z: shown.depth / 2 - 0.5 }]) {
           const { front, top } = frame(start, cat);
-          // The floor's front edge just over the bars, the back wall's top at the screen's top: nothing empty either side.
           expect(front, label).toBeLessThanOrEqual(1 - lift + 0.005);
           expect(front, label).toBeGreaterThan(1 - lift - 0.01);
-          expect(Math.abs(top), label).toBeLessThan(0.01);
+          expect(top, label).toBeGreaterThan(-0.01);
         }
-        // Any farther back and a band of empty space opens over the back wall: this is as much of the width as fits.
-        expect(frame(start * 1.05, { x: 0, z: 0 }).top, label).toBeGreaterThan(0.02);
-        // For the Pet Park's size on a 390x844 phone: about a third of its width; the camera pans across with the cat.
-        if (width === 390 && shown === room) {
-          expect(2 * start * Math.tan(fieldOfView / 2) * aspect, label).toBeGreaterThan(7.5);
+        // Either the screen is full from the bars to the top, or any closer would show less than most of the width.
+        const full = Math.abs(frame(start, { x: 0, z: 0 }).top) < 0.01;
+        expect(full || across < shown.width * 0.6 + 1e-6, label).toBe(true);
+        if (shown.depth > shown.width) {
+          expect(full, label).toBe(true);
         }
         engine.dispose();
       }
@@ -102,21 +103,21 @@ describe("zooming the room", () => {
       const zooms = Array.from({ length: 41 }, (_, i) => startingZoom(0.5 + i / 100, true, shown));
 
       for (let i = 1; i < zooms.length; i++) {
-        expect((zooms[i - 1] ?? 0) / (zooms[i] ?? 1), `${shown.width}x${shown.depth}`).toBeLessThan(1.1);
-        expect(zooms[i] ?? 0).toBeLessThanOrEqual(zooms[i - 1] ?? 0);
+        const [before, after] = [zooms[i - 1] ?? 1, zooms[i] ?? 1];
+        expect(Math.max(before / after, after / before), `${shown.width}x${shown.depth}`).toBeLessThan(1.1);
       }
       expect(zooms.at(-1)).toBe(1);
     }
   });
 
-  // Pinched closer than the start the room is taller than the screen: the camera pans with the cat between the floor's
-  // front edge over the bars and the back wall's top at the screen's top, so a cat at the back never walks off the top.
-  it("pans a room pinched closer than its start between its front edge over the bars and its back wall at the top", () => {
+  // Pinched all the way in, the room is far taller than the screen: the camera pans with the cat between the floor's
+  // front edge over the bars and the back wall's top at the screen's top, so the cat never walks off either end.
+  it("pans a room pinched all the way in between its front edge over the bars and its back wall at the top", () => {
     const [width, height] = [390, 844];
     const aspect = width / height;
     const lift = frontEdgeLift(height);
     const fitted = cameraRadius(aspect, room.width, room.depth);
-    const radius = zoomRadius(fitted, startingZoom(aspect, true, room, lift) * 1.4);
+    const radius = zoomRadius(fitted, startingZoom(aspect, true, room, lift) * 3);
     const engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
     const camera = new ArcRotateCamera("camera", -Math.PI / 2, roomPitch(aspect), radius, Vector3.Zero(), new Scene(engine));
     camera.fov = fieldOfView;
@@ -124,12 +125,12 @@ describe("zooming the room", () => {
 
     const back = { x: 0, z: room.depth / 2 - 0.5 };
     expect(Math.abs(drawnAt(back, new Vector3(0, wallHeight, room.depth / 2)))).toBeLessThan(0.01);
-    const cat = drawnAt(back, new Vector3(back.x, 0, back.z));
-    expect(cat).toBeGreaterThan(0.1);
-    expect(cat).toBeLessThan(1 - lift);
+    const atBack = drawnAt(back, new Vector3(back.x, 0, back.z));
+    expect(atBack).toBeGreaterThan(0.1);
+    expect(atBack).toBeLessThan(1 - lift);
     const front = { x: 0, z: -room.depth / 2 + 0.5 };
     expect(drawnAt(front, new Vector3(0, 0, -room.depth / 2))).toBeCloseTo(1 - lift, 2);
-    // In between, the cat in the middle of the screen's height above the bars.
+    expect(drawnAt(front, new Vector3(front.x, 0, front.z))).toBeLessThan(1 - lift);
     const middle = drawnAt({ x: 0, z: 0 }, new Vector3(0, 0, 0));
     expect(middle).toBeGreaterThan(0.2);
     expect(middle).toBeLessThan(0.8);
