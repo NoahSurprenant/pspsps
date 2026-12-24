@@ -689,18 +689,31 @@ test("a cat walks through the café and the shop and back and travels to a room'
   const map = page.getByRole("dialog", { name: "World map" });
   await expect(map.getByRole("button", { name: "Town Square, you are here" })).toHaveAttribute("aria-current", "location");
   // Every outdoor place of the island is on the map; a building's inside is not. Places not built yet can't be entered.
-  await expect(map.locator(".map-place[data-place]")).toHaveCount(14);
+  await expect(map.locator(".map-place[data-place]")).toHaveCount(13);
   await expect(map.locator('[data-place="cafe"], [data-place="shop"]')).toHaveCount(0);
   await expect(map.getByRole("button", { name: "Beach, coming soon" })).toBeVisible();
-  // Every place is named on the map itself, and the two that aren't built say so before they are touched.
-  await expect(map.locator(".map-name:visible")).toHaveCount(14);
-  await expect(map.locator('[data-place="whisker-woods"] .map-soon')).toHaveText("coming soon");
+  // Every place is named on the map itself, and one that isn't built says so before it is touched. Cat Homes Lane is open.
+  await expect(map.locator(".map-name:visible")).toHaveCount(13);
+  await expect(map.locator('[data-place="whisker-woods"]')).toHaveCount(0);
+  await expect(map.locator('[data-place="cat-homes"] .map-soon')).toHaveCount(0);
   await map.getByRole("button", { name: "Beach, coming soon" }).click();
   await expect(map.getByText("Coming soon.")).toBeVisible();
   await expect(page.getByRole("dialog", { name: "World map" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(map).not.toBeVisible();
   await expect(openMap).toBeFocused();
+
+  // Cat Homes Lane takes the cat home; from there it opens the friends, where the other homes are.
+  await map.getByRole("button", { name: "Cat Homes Lane", exact: true }).click();
+  await expect(page).toHaveTitle(/'s home · pspsps$/);
+  await expect(map).not.toBeVisible();
+  await openMap.click();
+  await map.getByRole("button", { name: "Cat Homes Lane, you are home, opens your friends" }).click();
+  await expect(page.getByRole("dialog", { name: "Friends" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await openMap.click();
+  await map.getByRole("button", { name: "Town Square" }).click();
+  await expectRoom(page, "Town Square");
 
   await goThroughDoor(page, "cafe", "Cat Café");
   await openMap.click();

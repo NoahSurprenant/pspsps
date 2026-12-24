@@ -20,7 +20,7 @@ public sealed record MapPlace(string Id, string? Name, string Category, string L
 /// <summary>The island the cats live on, read from IslandMap.json: the outdoor places only, never a building's inside.</summary>
 public static class IslandMap
 {
-    public static readonly IReadOnlyList<string> Categories = ["places", "games", "shops", "pets"];
+    public static readonly IReadOnlyList<string> Categories = ["places", "games", "shops"];
 
     /// <summary>Metres from the island's centre to its shore, east-west and north-south.</summary>
     public const double HalfWidth = 46;

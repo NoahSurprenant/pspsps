@@ -31,6 +31,7 @@ import {
   canVisitFromCard, decoratingHint, furnitureLeft, isOwnHome, pieceAt, propOf, propsOf, visitorsMessage, type Decorating,
 } from "./home";
 import type { FriendAction } from "./friends";
+import type { HomeLink } from "./islandMap";
 import type { OwnCardRename } from "./rename";
 import { dressingRoom, pick as pickOutfit, putOn, wornNow, type Dressing } from "./dressing";
 import { describeCat, fursToChoose, shopMessage, showsOutfit, tryOn, wornNames, wornOutfit, type ShopAction } from "./shop";
@@ -1037,11 +1038,26 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     overlay.closeDialog();
     pick(() => goTo(roomId, shown));
   };
+  // The map's Cat Homes Lane: the player's own home, or, from there, the friends whose homes they may visit.
+  const homeLink: HomeLink = {
+    here: isOwnHome(home, me?.id),
+    go: () => {
+      if (room !== shown || picking) return;
+      doorWalks.callOff();
+      fishing.drop();
+      if (homeLink.here) {
+        overlay.closeDialog();
+        void openFriends();
+      } else {
+        goHome();
+      }
+    },
+  };
   const activity = async (prop: PropView) => {
     if (room !== shown || picking || !me) return;
     walkKeys.stop();
     doorWalks.callOff();
-    if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel);
+    if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel, homeLink);
     if (prop.kind === "mirror") return openDressingRoom();
     if (prop.kind === "rod-rack") return fish();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
@@ -1158,6 +1174,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       catalogue: catalogueStand(snapshot.props) ? () => void readCatalogue() : undefined,
       activity: useActivity,
       travel,
+      home: homeLink,
     },
     snapshot.pond || snapshot.chunks?.some((chunk) => chunk.pond) ? { fish: () => void fish(), reel: () => void reel(), state: () => fishing.state } : undefined,
     // In their own home, the owner decorates it and chooses who may visit.

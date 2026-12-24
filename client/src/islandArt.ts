@@ -174,13 +174,6 @@ const places: Record<string, (x: number, z: number) => Part[]> = {
     ...props("peaks2-track-flag", 0.8, [[x + 3, z - 4.6], [x + 4.6, z - 3.4]]),
     ...props("shore-pine", 1.3, [[x - 7.6, z - 3.4], [x + 7.4, z - 2.8], [x + 6, z - 5]]),
   ],
-  woods: (x, z) => [
-    patch(x, z, 0.13, 10, colour.deep),
-    ...prop("pear-tree", x - 0.4, z + 1, 3),
-    ...props("field-bush", 1, [[x + 2.8, z - 2.8], [x - 3.4, z - 2.2]]),
-    ...props("field-pine", 1.7, [[x - 4.2, z + 1.2], [x + 3.8, z + 0.4], [x + 2.2, z + 3.4]]),
-    ...prop("forest2-stump", x + 0.4, z - 3.2, 0.9),
-  ],
   forest: (x, z) => [
     patch(x, z, 0.13, 13, colour.deep),
     ...props("field-pine", 2, [[x - 4.6, z + 1.4], [x - 1.6, z + 3.4], [x + 2.2, z + 3.2], [x + 5, z + 0.6]]),
@@ -268,7 +261,7 @@ const land: readonly (readonly [number, number, number])[] = [
 const paths: readonly (readonly [string, string])[] = [
   ["scratching-peaks", "peakside-village"], ["peakside-village", "plaza"], ["peakside-village", "harbour-dock"], ["lighthouse", "harbour-dock"],
   ["plaza", "ice-rink"], ["plaza", "fort"], ["ice-rink", "fort"], ["fort", "town-square"], ["fort", "dojo-courtyard"], ["dojo-courtyard", "mine"],
-  ["town-square", "forest"], ["forest", "cove"], ["forest", "mine"], ["plaza", "cat-homes"], ["cat-homes", "whisker-woods"], ["whisker-woods", "town-square"],
+  ["town-square", "forest"], ["forest", "cove"], ["forest", "mine"], ["plaza", "cat-homes"],
 ];
 
 function path([ax, az]: Spot, [bx, bz]: Spot): Part {

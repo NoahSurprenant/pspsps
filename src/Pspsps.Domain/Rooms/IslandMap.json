@@ -5,7 +5,6 @@
   { "id": "cove", "category": "games", "landmark": "cove", "x": 41, "z": -12, "room": "cove", "blurb": "A boardwalk and a pond." },
   { "id": "scratching-peaks", "category": "games", "landmark": "mountain", "x": -27, "z": 19, "room": "scratching-peaks", "blurb": "Climb the scratching posts to the top." },
   { "id": "plaza", "category": "shops", "landmark": "market", "x": -11, "z": -8, "room": "plaza", "blurb": "A paved strip of shop fronts: the pet shop, the pizza parlor and the way to the rink." },
-  { "id": "whisker-woods", "name": "Whisker Woods", "category": "pets", "landmark": "woods", "x": 1, "z": -14, "room": null, "blurb": "Wild friends live among the trees." },
   { "id": "dojo-courtyard", "category": "places", "landmark": "dojo", "x": 11, "z": 17, "room": "dojo-courtyard", "blurb": "A training yard behind a waterfall. The dojo hall is through the door." },
   { "id": "ice-rink", "category": "games", "landmark": "rink", "x": -4, "z": 9, "room": "ice-rink", "blurb": "Skates in winter, a soccer pitch the rest of the year." },
   { "id": "mine", "category": "games", "landmark": "mine", "x": 31, "z": 3, "room": "mine", "blurb": "A little hut at the mouth of the old tunnels." },
