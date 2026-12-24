@@ -53,16 +53,14 @@ describe("Cat Homes Lane", () => {
     expect(isOpen(lane)).toBe(true);
   });
 
-  it("takes the player to their own home, and from home to the list of friends whose homes they may visit", () => {
+  it("takes the player to their own home, wherever they are", () => {
     expect(tripTo(lane, "town-square")).toEqual({ kind: "home" });
     expect(tripTo(lane, "homes/tom")).toEqual({ kind: "home" });
-    expect(goLabel(lane, false)).toBe("Go home");
-    expect(goLabel(lane, true)).toBe("Visit a friend's home");
+    expect(goLabel(lane)).toBe("Go home");
   });
 
-  it("is named for a screen reader without 'coming soon', and says when the player is home", () => {
+  it("is named for a screen reader without 'coming soon'", () => {
     expect(placeName(lane, "town-square")).toBe("Cat Homes Lane");
-    expect(placeName(lane, "homes/tom", true)).toBe("Cat Homes Lane, you are home, opens your friends");
   });
 });
 
@@ -71,6 +69,6 @@ describe("a trip from the map", () => {
     expect(tripTo(place(), "town-square")).toEqual({ kind: "room", roomId: "cove" });
     expect(tripTo(place(), "cove")).toBeNull();
     expect(tripTo(place({ roomId: null }), "town-square")).toBeNull();
-    expect(goLabel(place(), false)).toBe("Go to Sunny Cove");
+    expect(goLabel(place())).toBe("Go to Sunny Cove");
   });
 });

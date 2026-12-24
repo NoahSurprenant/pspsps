@@ -1,6 +1,6 @@
 import { el } from "./dom";
 import { followSize } from "./followSize";
-import { MARKER_SOUTH, goLabel, isOpen, placeName, screenPoint, shouldTravel, tripTo, type HomeLink, type Trip } from "./islandMap";
+import { MARKER_SOUTH, goLabel, isOpen, placeName, screenPoint, shouldTravel, tripTo, type Trip } from "./islandMap";
 import { labelSides } from "./mapLabels";
 import type { IslandScene } from "./islandScene";
 import { WHOLE, ZOOM, panBy, project, zoomAt, type Frame } from "./mapZoom";
@@ -10,7 +10,7 @@ import type { MapPlaceView, RoomSnapshot } from "./types";
  * The island: a 3D picture with a named button on every place, and a line saying what the chosen place is. A place that
  * isn't built yet is on the map, marked "coming soon", but can't be entered.
  */
-export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, homeLink?: HomeLink): HTMLElement {
+export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, goHome?: () => void): HTMLElement {
   const places = room.worldMap?.places;
   if (!places?.length) {
     // A snapshot from an older pod has the public destinations only.
@@ -74,14 +74,13 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, ho
     }
     let state = "Coming soon.";
     if (place.roomId === room.roomId) state = "You are here.";
-    else if (homeLink?.here && tripTo(place, room.roomId)?.kind === "home") state = "You are home.";
     else if (isOpen(place)) state = "";
     caption.textContent = [place.name, place.blurb, state].filter(Boolean).join(" · ");
-    go.textContent = goLabel(place, !!homeLink?.here);
+    go.textContent = goLabel(place);
   };
   const leave = (trip: Trip) => {
     if (trip?.kind === "room") travel(trip.roomId);
-    else if (trip?.kind === "home") homeLink?.go();
+    else if (trip?.kind === "home") goHome?.();
   };
   go.addEventListener("click", () => selected && leave(tripTo(selected, room.roomId)));
 
@@ -94,7 +93,7 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, ho
     marker.dataset.place = place.id;
     marker.dataset.room = place.roomId ?? "";
     marker.classList.toggle("map-closed", !isOpen(place));
-    marker.setAttribute("aria-label", placeName(place, room.roomId, !!homeLink?.here));
+    marker.setAttribute("aria-label", placeName(place, room.roomId));
     if (place.roomId === room.roomId) marker.setAttribute("aria-current", "location");
     home.set(place.id, screenPoint(place.x, place.z - MARKER_SOUTH));
     marker.addEventListener("click", (event) => {

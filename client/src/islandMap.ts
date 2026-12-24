@@ -23,7 +23,7 @@ const isHomes = (place: MapPlaceView): boolean => place.id === HOMES_PLACE;
 /** A place can be gone to when it has a room, or is Cat Homes Lane. */
 export const isOpen = (place: MapPlaceView): boolean => place.roomId !== null || isHomes(place);
 
-/** What the map does for the player at <place>: go to a room, go home (or, already home, pick a friend's home), or nothing. */
+/** What the map does for the player at <place>: go to a room, go home, or nothing. */
 export type Trip = { kind: "room"; roomId: string } | { kind: "home" } | null;
 
 export function tripTo(place: MapPlaceView, here: string): Trip {
@@ -32,19 +32,11 @@ export function tripTo(place: MapPlaceView, here: string): Trip {
 }
 
 /** The words on the button under the map for the chosen place. */
-export function goLabel(place: MapPlaceView, atHome: boolean): string {
-  if (!isHomes(place)) return `Go to ${place.name}`;
-  return atHome ? "Visit a friend's home" : "Go home";
+export function goLabel(place: MapPlaceView): string {
+  return isHomes(place) ? "Go home" : `Go to ${place.name}`;
 }
 
-/** How the map takes the player to their homes: <here> when they are in their own home already. */
-export interface HomeLink {
-  here: boolean;
-  go: () => void;
-}
-
-export function placeName(place: MapPlaceView, here: string, atHome = false): string {
-  if (isHomes(place)) return atHome ? `${place.name}, you are home, opens your friends` : place.name;
+export function placeName(place: MapPlaceView, here: string): string {
   if (place.roomId === here) return `${place.name}, you are here`;
   return isOpen(place) ? place.name : `${place.name}, coming soon`;
 }

@@ -703,18 +703,15 @@ test("a cat walks through the café and the shop and back and travels to a room'
   await expect(map).not.toBeVisible();
   await expect(openMap).toBeFocused();
 
-  // Cat Homes Lane takes the cat home; from there it opens the friends, where the other homes are.
+  // Cat Homes Lane takes the cat home; from there the friends list (and its way to friends' homes) is a tap away.
   await openMap.click();
   await map.getByRole("button", { name: "Cat Homes Lane", exact: true }).click();
   await expect(page).toHaveTitle(/'s home · pspsps$/);
   await expect(map).not.toBeVisible();
-  await openMap.click();
-  await map.getByRole("button", { name: "Cat Homes Lane, you are home, opens your friends" }).click();
+  await page.getByRole("button", { name: "Friends", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Friends" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await openMap.click();
-  await map.getByRole("button", { name: "Town Square" }).click();
-  await expectRoom(page, "Town Square");
+  await goThroughDoor(page, "town-square", "Town Square");
 
   await goThroughDoor(page, "cafe", "Cat Café");
   await openMap.click();
