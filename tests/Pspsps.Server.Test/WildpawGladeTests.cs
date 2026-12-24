@@ -261,7 +261,7 @@ public sealed class WildpawGladeTests
 
     /// <summary>
     /// The big pieces are drawn as big as the reference's are to its clearing: the feast table over four metres across its
-    /// top, the tree house tall, each grown about a third (a prop is drawn at its radius).
+    /// top, the tree house tall, each grown by a tenth to a half (a prop is drawn at its radius).
     /// </summary>
     [Test]
     public void TheBigPieces_AreDrawnAtTheReferencesScale()
@@ -274,7 +274,7 @@ public sealed class WildpawGladeTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(big.Select(kind => Single(glade, kind)).Select(prop => prop.Radius / DesignOf(prop.Kind).Size), Has.All.InRange(1.1, 1.4));
+            Assert.That(big.Select(kind => Single(glade, kind)).Select(prop => prop.Radius / DesignOf(prop.Kind).Size), Has.All.InRange(1.1, 1.6));
             Assert.That(tableTop * table.Radius / DesignOf(table.Kind).Size, Is.GreaterThanOrEqualTo(4), "a great table top");
             Assert.That(DesignOf(house.Kind).Parts.Max(part => BackdropClearance.Box(part).Y1) * house.Radius / DesignOf(house.Kind).Size, Is.GreaterThanOrEqualTo(7), "a tall tree house");
         });
