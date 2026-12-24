@@ -174,7 +174,7 @@ public sealed class PeaksideLodgeTests
     }
 
     [Test]
-    public void TheLodge_HasItsDoorOutOnTheLeftWall_ItsFireplaceOnTheRight_AndItsStairsUpAtTheBackRight()
+    public void TheLodge_HasItsDoorOutOnTheLeftWall_AndItsStairsUpAtTheBackBesideTheFireplace()
     {
         var lodge = Room(Lodge);
         var outside = lodge.GetDoor(Village);
@@ -188,7 +188,8 @@ public sealed class PeaksideLodgeTests
             Assert.That(PropPlacement.BuildingOf(lodge, outside), Is.Null, "the door is drawn in the wall, no prop stands over it");
             Assert.That(up.Hatch?.Kind, Is.EqualTo(PropKinds.LodgeStairs));
             Assert.That(up.Stairs, Is.True, "its keyboard button takes the stairs");
-            Assert.That(up.Spot.X, Is.GreaterThan(lodge.Width / 4), "in the back right");
+            Assert.That(up.Spot.X, Is.GreaterThan(0), "right of the middle, beside the fireplace in the corner");
+            Assert.That(up.Spot.DistanceTo(lodge.Props.Single(prop => prop.Kind == PropKinds.LodgeFireplace).Spot), Is.LessThan(4), "beside the fireplace");
             Assert.That(RoomFloor.Walks(lodge, up.Spot), Is.True, "a cat stands at the stairs' foot");
             Assert.That(RoomFloor.Walks(lodge, new Position(up.Spot.X, up.Spot.Z + 1.2)), Is.False, "the stairs themselves");
         });
