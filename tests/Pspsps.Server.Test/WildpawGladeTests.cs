@@ -218,6 +218,8 @@ public sealed class WildpawGladeTests
             Assert.That(partsNow, Has.Count.EqualTo(partsBefore.Count + 3), "three new parts: two steps and the paving to the mat");
             Assert.That(Enumerable.Range(0, strip).Where(i => !JsonNode.DeepEquals(partsNow[i], partsBefore[i])), Is.Empty, "the parts before the strip, as they were");
             Assert.That(Enumerable.Range(strip + 1, partsBefore.Count - strip - 1).Where(i => !JsonNode.DeepEquals(partsNow[i + 3], partsBefore[i])), Is.Empty, "the parts after it, as they were");
+            Assert.That(stripNow with { Depth = stripBefore.Depth, At = stripBefore.At }, Is.EqualTo(stripBefore).Using<PropPart>((a, b) => JsonSerializer.Serialize(a, ContentFile.Json) == JsonSerializer.Serialize(b, ContentFile.Json)), "the strip as it was but for its depth and where it lies along z");
+            Assert.That((stripNow.At[0], stripNow.At[1]), Is.EqualTo((stripBefore.At[0], stripBefore.At[1])), "at the same x and height");
             Assert.That(BackdropClearance.Box(stripNow).Z1, Is.EqualTo(BackdropClearance.Box(stripBefore).Z1).Within(1e-9), "the strip still runs as far back");
             Assert.That(BackdropClearance.Box(stripNow).Z0, Is.EqualTo(Layout(Village).Depth / 2).Within(1e-9), "and now down to the floor's edge");
             Assert.That(Enumerable.Range(strip + 1, 3).Select(i => partsNow[i]?["colour"]?.GetValue<string>()), Is.EqualTo(new[] { "#a9744a", "#a9744a", Paving }));
@@ -406,6 +408,36 @@ public sealed class WildpawGladeTests
         });
     }
 
+    /// <summary>
+    /// Nothing floats off the plateau's edge: a prop stands at the ground's height at its middle (up on the plateau, on a
+    /// step of it or on the grass), so every part of it that stands on the ground must have ground under it no more than a
+    /// few centimetres lower, or it hangs in the air (the bank of rock along the plateau's right, the great seat's back).
+    /// </summary>
+    [Test]
+    public void NoPartOfAPropStandingOnTheGround_HangsOverLowerGround()
+    {
+        var glade = Room(Glade);
+        var hanging = new List<string>();
+        foreach (var prop in glade.Props)
+        {
+            var under = GroundHeight(glade.Terraces, prop.Spot);
+            foreach (var (x0, x1, y0, _, z0, z1) in PlacedParts(prop).Select(BackdropClearance.Box).Where(box => box.Y0 <= 0.05))
+            {
+                var (cx, cz) = ((x0 + x1) / 2, (z0 + z1) / 2);
+                foreach (var spot in new Position[] { new(cx, cz), new(x0, cz), new(x1, cz), new(cx, z0), new(cx, z1) })
+                {
+                    var drop = under - GroundHeight(glade.Terraces, spot);
+                    if (drop > 0.05)
+                    {
+                        hanging.Add($"{prop.Kind} at {prop.Spot}: a part over {spot} hangs {drop:F2} m up");
+                    }
+                }
+            }
+        }
+
+        Assert.That(hanging.Distinct(), Is.Empty);
+    }
+
     /// <summary>A cat arriving in the glade has its name clear of the door's.</summary>
     [Test]
     public void TheSpawn_StandsClearOfTheDoor()
@@ -456,6 +488,54 @@ public sealed class WildpawGladeTests
                 Assert.That(Text(drafted.Parts), Is.EqualTo(Text(starting[kind].Parts)), kind);
                 Assert.That(drafted.Parts.Select(ReachOf), Has.All.LessThanOrEqualTo(drafted.Size + 1e-6), kind);
             }
+        });
+    }
+
+    /// <summary>
+    /// How high the ground is at <paramref name="spot"/>, as the browser stacks a terrace (terraces.ts, slabs and
+    /// groundHeight): steps of about 0.2 m, each reaching a little further out than the one over it, the top a hair higher
+    /// when it is painted.
+    /// </summary>
+    private static double GroundHeight(IReadOnlyList<RoomTerrace> terraces, Position spot)
+    {
+        const double StepRise = 0.2;
+        const double StepsReach = 1;
+        var height = 0.0;
+        foreach (var terrace in terraces.Where(terrace => terrace.Slope is null))
+        {
+            var count = Math.Max(1, (int)Math.Round(terrace.Height / StepRise, MidpointRounding.AwayFromZero));
+            for (var i = 0; i < count; i++)
+            {
+                var outward = StepsReach * (count - 1 - i) / count;
+                var dx = (spot.X - terrace.X) / ((terrace.Width / 2) + outward);
+                var dz = (spot.Z - terrace.Z) / ((terrace.Depth / 2) + outward);
+                var covers = terrace.Round ? (dx * dx) + (dz * dz) <= 1 : Math.Abs(dx) <= 1 && Math.Abs(dz) <= 1;
+                var top = (terrace.Height * (i + 1) / count) + (terrace.Colour is null ? 0 : 0.01);
+                if (covers && top > height)
+                {
+                    height = top;
+                }
+            }
+        }
+
+        return height;
+    }
+
+    /// <summary>A prop's parts as drawn in the room: turned to its facing, grown to its radius, at its spot.</summary>
+    private static IEnumerable<PropPart> PlacedParts(Prop prop)
+    {
+        var (size, parts) = DesignOf(prop.Kind);
+        var k = prop.Radius / size;
+        var (cos, sin) = (Math.Cos(prop.Facing), Math.Sin(prop.Facing));
+        return parts.Select(part => part with
+        {
+            At = [prop.Spot.X + (((part.At[0] * cos) + (part.At[2] * sin)) * k), part.At[1] * k, prop.Spot.Z + (((-part.At[0] * sin) + (part.At[2] * cos)) * k)],
+            Width = part.Width * k,
+            Height = part.Height * k,
+            Depth = part.Depth * k,
+            Diameter = part.Diameter * k,
+            Top = part.Top * k,
+            Turn = [part.Turn is { Length: > 0 } x ? x[0] : 0, (part.Turn is { Length: > 1 } y ? y[1] : 0) + prop.Facing, part.Turn is { Length: > 2 } z ? z[2] : 0],
         });
     }
 
