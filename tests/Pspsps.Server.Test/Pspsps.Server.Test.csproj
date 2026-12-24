@@ -10,5 +10,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Game/wire-contracts.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="peakside-village-before.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

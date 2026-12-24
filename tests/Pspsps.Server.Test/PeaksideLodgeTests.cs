@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain.Rooms;
 
@@ -32,7 +33,35 @@ public sealed class PeaksideLodgeTests
         PropKinds.LodgeFishingGear, PropKinds.LodgeIceChest, PropKinds.LodgeSkiRack, PropKinds.LodgeStairs,
         PropKinds.LoftStairwell, PropKinds.LoftSofaRed, PropKinds.LoftSofaBlue, PropKinds.LoftRockingHorse,
         PropKinds.LoftTrunks, PropKinds.LoftBoxes, PropKinds.LoftClothTable,
+        PropKinds.LodgeFireplace, PropKinds.LodgeLogTable, PropKinds.LodgeBootBench, PropKinds.LoftChimney, PropKinds.LoftPaperPile,
     ];
+
+    /// <summary>How high the Lodge's walls go, and the Loft's ridge: nothing of either room rises out of it.</summary>
+    private const double WallHeight = 4;
+
+    private const double LoftRidge = 6.5;
+
+    /// <summary>How high something may stand beyond the Loft's floor at its sides: its low walls and the roof's foot on them.</summary>
+    private const double LoftEave = 2.6;
+
+    private static PropDesign DesignOf(string kind) =>
+        Content.PropDesignList.SingleOrDefault(d => d.Kind == kind) ?? PropDesignSeeder.Starting().Single(d => d.Kind == kind);
+
+    /// <summary>Everything a room draws standing on its floor, as drawn there: each prop's and each hatch's parts at its own size.</summary>
+    private static IEnumerable<(string What, double Top)> DrawnTops(string id)
+    {
+        var room = Room(id);
+        foreach (var prop in room.Props)
+        {
+            var design = DesignOf(prop.Kind);
+            yield return (prop.Kind, design.Parts.Max(part => BackdropClearance.Box(part).Y1) * prop.Radius / design.Size);
+        }
+
+        foreach (var hatch in room.Doors.Select(door => door.Hatch).OfType<DoorHatch>())
+        {
+            yield return (hatch.Kind, DesignOf(hatch.Kind).Parts.Max(part => BackdropClearance.Box(part).Y1));
+        }
+    }
 
     [TestCase(Village, Lodge, Lodge, Village)]
     [TestCase(Lodge, Village, Village, Lodge)]
@@ -89,7 +118,7 @@ public sealed class PeaksideLodgeTests
         Assert.Multiple(() =>
         {
             Assert.That(Look(id).Backdrop.Parts, Has.Count.GreaterThanOrEqualTo(100), "its scenery is thin");
-            Assert.That(Layout(id).Props, Has.Count.GreaterThanOrEqualTo(18), "it has little in it");
+            Assert.That(Layout(id).Props, Has.Count.GreaterThanOrEqualTo(30), "it has little in it");
             Assert.That(Look(id).OpenLandscape, Is.Not.True, "indoors, with its back wall");
             Assert.That(Content.PainterList.Any(p => p.Id == Look(id).Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its floor has a painter of its own in the file");
             Assert.That(Content.PainterList.Any(p => p.Id == Look(id).Wall?.Painter && p.Surface == PaintSurfaces.Wall), Is.True, "its wall has a painter of its own in the file");
@@ -122,19 +151,22 @@ public sealed class PeaksideLodgeTests
         });
     }
 
-    /// <summary>The village is drawn as it was: the door is all that changed (its look and its props).</summary>
+    /// <summary>
+    /// The village is drawn as it was: but for its doors, its room in the file (its layout, props and look) is the one the
+    /// door was added to, kept beside this test (peakside-village-before.json).
+    /// </summary>
     [Test]
-    public void TheVillage_KeepsItsLook_AndItsProps()
+    public void TheVillage_IsAsItWas_ButForItsDoor()
     {
-        var look = Look(Village);
-        var layout = Layout(Village);
+        using var stream = typeof(ContentFile).Assembly.GetManifestResourceStream("ContentDrafts.json")
+            ?? throw new InvalidOperationException("no ContentDrafts.json in the build");
+        var file = JsonNode.Parse(stream) ?? throw new InvalidOperationException("an empty content file");
+        var now = (file["rooms"]?.AsArray().Single(room => room?["id"]?.GetValue<string>() == Village)?.DeepClone())
+            ?? throw new InvalidOperationException("no village in the file");
+        now["layout"]?.AsObject().Remove("doors");
+        var before = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "peakside-village-before.json")));
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(look.Floor?.Painter, Is.EqualTo("shore-village"));
-            Assert.That(look.Backdrop.Parts.Count(part => part.Model == "ski-lodge"), Is.EqualTo(1));
-            Assert.That(layout.Props, Has.Count.EqualTo(36));
-        });
+        Assert.That(JsonNode.DeepEquals(now, before), Is.True);
     }
 
     [Test]
@@ -155,11 +187,97 @@ public sealed class PeaksideLodgeTests
             Assert.That(up.Spot.X, Is.GreaterThan(lodge.Width / 4), "in the back right");
             Assert.That(RoomFloor.Walks(lodge, up.Spot), Is.True, "a cat stands at the stairs' foot");
             Assert.That(RoomFloor.Walks(lodge, new Position(up.Spot.X, up.Spot.Z + 1.2)), Is.False, "the stairs themselves");
-            // The fire flickers: flame colours that step in the right wall.
-            Assert.That(Look(Lodge).Backdrop.Parts.Count(part => part.Cycle is { Count: > 1 } && part.At[0] > lodge.Width / 2), Is.GreaterThanOrEqualTo(5));
-            // The cuckoo clock's time board shows the viewer's own time, on the left wall.
-            Assert.That(Look(Lodge).Backdrop.Parts.Count(part => part.Show == "time" && part.At[0] < (-lodge.Width / 2) + 0.5), Is.EqualTo(1));
         });
+    }
+
+    /// <summary>
+    /// The cuckoo clock's board under its face shows the viewer's own time on the left wall: a board along the wall (deeper
+    /// than wide, so the browser turns its face into the room), big enough to read, with nothing of the backdrop in front of it.
+    /// </summary>
+    [Test]
+    public void TheLodgesCuckooClock_ShowsTheTime_FacingIntoTheRoom_WhereItCanBeRead()
+    {
+        var parts = Look(Lodge).Backdrop.Parts;
+        var board = parts.Single(part => part.Show == "time");
+        var (_, x1, y0, y1, z0, z1) = BackdropClearance.Box(board);
+        var face = x1 + 0.02;
+        var inFront = parts.Where(part => part != board).Select(BackdropClearance.Box)
+            .Where(box => box.X1 > face && box.X0 < face + 1.5 && box.Z1 > z0 + 0.02 && box.Z0 < z1 - 0.02 && box.Y1 > y0 + 0.02 && box.Y0 < y1 - 0.02);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(x1, Is.LessThan(-Layout(Lodge).Width / 2), "on the left wall, past the floor");
+            Assert.That(board.Depth, Is.GreaterThan(board.Width), "along the wall: its face is turned into the room");
+            Assert.That(z1 - z0, Is.GreaterThanOrEqualTo(0.35), "wide enough to read");
+            Assert.That(y1 - y0, Is.GreaterThanOrEqualTo(0.15), "high enough to read");
+            Assert.That(inFront, Is.Empty, "nothing of the backdrop stands in front of it");
+        });
+    }
+
+    /// <summary>The fireplace is the room's centrepiece, as in the reference: a stone chimney angled across the back right corner, out in the room, its fire flickering.</summary>
+    [Test]
+    public void TheLodgesFireplace_StandsAngledInTheBackRightCorner_AndItsFireFlickers()
+    {
+        var lodge = Room(Lodge);
+        var fireplace = lodge.Props.Single(prop => prop.Kind == PropKinds.LodgeFireplace);
+        var design = DesignOf(PropKinds.LodgeFireplace);
+        var quarter = Math.IEEERemainder(fireplace.Facing, Math.PI / 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((fireplace.Spot.X > lodge.Width / 4, fireplace.Spot.Z > lodge.Depth / 4), Is.EqualTo((true, true)), "in the back right");
+            Assert.That(Math.Abs(quarter), Is.GreaterThan(0.4), "angled across the corner, not square to a wall");
+            Assert.That(fireplace.Block, Is.GreaterThan(0.8), "cats walk round it");
+            Assert.That(fireplace.Radius, Is.GreaterThanOrEqualTo(1.5), "a centrepiece");
+            Assert.That(design.Parts.Count(part => part.Cycle is { Count: > 1 }), Is.GreaterThanOrEqualTo(5), "the flames flicker");
+        });
+    }
+
+    /// <summary>Nothing pokes up out of the rooms: the Lodge's walls are 4 m high, the Loft's roof meets at its ridge.</summary>
+    [TestCase(Lodge, WallHeight, WallHeight)]
+    [TestCase(Loft, LoftRidge, WallHeight)]
+    public void NothingRisesAboveTheRoom(string id, double backdropTop, double propTop) =>
+        Assert.Multiple(() =>
+        {
+            Assert.That(Look(id).Backdrop.Parts.Select((part, i) => (i, BackdropClearance.Box(part).Y1)).Where(p => p.Y1 > backdropTop + 1e-9), Is.Empty, "backdrop parts above the top");
+            Assert.That(DrawnTops(id).Where(drawn => drawn.Top > propTop + 1e-9), Is.Empty, "props above the top");
+        });
+
+    /// <summary>Nothing stands out in the dark round a room: the backdrop keeps to its walls, and past the Loft's low side walls nothing rises over the roof's foot.</summary>
+    [TestCaseSource(nameof(Rooms))]
+    public void NothingStandsOutsideTheWalls(string id)
+    {
+        var layout = Layout(id);
+        var boxes = Look(id).Backdrop.Parts.Select((part, i) => (i, Box: BackdropClearance.Box(part))).ToList();
+        var past = boxes.Where(p => p.Box.X0 < (-layout.Width / 2) - 1.0 || p.Box.X1 > (layout.Width / 2) + 1.0 || p.Box.Z1 > (layout.Depth / 2) + 0.6 || p.Box.Z0 < (-layout.Depth / 2) - 0.3);
+        var overTheEave = boxes.Where(p => (p.Box.X0 >= layout.Width / 2 || p.Box.X1 <= -layout.Width / 2) && p.Box.Y1 > LoftEave);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(past.Select(p => p.i), Is.Empty, "beyond the walls");
+            if (id == Loft)
+            {
+                Assert.That(overTheEave.Select(p => p.i), Is.Empty, "standing past the low side walls, over the roof's foot");
+            }
+        });
+    }
+
+    /// <summary>The tables are numbered as a player reads the room: back to front, then left to right.</summary>
+    [TestCaseSource(nameof(Rooms))]
+    public void TheGameTables_AreNumberedBackToFront_ThenLeftToRight(string id)
+    {
+        var tables = Room(id).Props.Where(prop => prop.Kind == PropKinds.Books2GameTable).Select(prop => prop.Spot).ToList();
+
+        Assert.That(tables, Is.EqualTo(tables.OrderByDescending(spot => spot.Z).ThenBy(spot => spot.X).ToList()));
+    }
+
+    /// <summary>A cat arriving in the Loft has its name clear of the stairs' name over the opening.</summary>
+    [Test]
+    public void TheLoftsSpawn_StandsClearOfTheStairs()
+    {
+        var loft = Room(Loft);
+
+        Assert.That(loft.Doors.Select(door => door.Spot.DistanceTo(loft.Spawn)), Has.All.GreaterThanOrEqualTo(3));
     }
 
     /// <summary>The hole through the floor is the Lodge's pond: cats fish in it as at any pond, and take a rod from the rack behind it.</summary>
@@ -193,7 +311,28 @@ public sealed class PeaksideLodgeTests
             Assert.That(kinds, Is.SupersetOf(new[] { PropKinds.LodgeCocoaTable, PropKinds.FireWoodPile, PropKinds.LodgeSkiRack, PropKinds.Bookshelf }));
             Assert.That(new[] { purple.Spot.Z, orange.Spot.Z }, Has.All.GreaterThan(lodge.Depth / 4), "along the back wall");
             Assert.That(purple.Spot.X, Is.LessThan(orange.Spot.X), "the purple one on the left");
-            Assert.That((chair.Spot.X, chair.Spot.Z), Is.EqualTo((7.0, -4.3)), "at the front right, by the fire");
+            Assert.That((chair.Spot.X > lodge.Width / 4, chair.Spot.Z < -lodge.Depth / 8), Is.EqualTo((true, true)), "at the front right, by the fire");
+            // Drawn as big as the reference's furniture is to its room.
+            Assert.That(new[] { purple, orange, chair }.Select(prop => prop.Radius / DesignOf(prop.Kind).Size), Has.All.InRange(1.3, 1.5));
+        });
+    }
+
+    /// <summary>The Loft is a cluttered attic: boxes, crates, trunks and papers round its tables and all over its right half and front.</summary>
+    [Test]
+    public void TheLoft_IsClutteredRoundItsTables_AndOverItsFrontAndRightHalf()
+    {
+        var loft = Room(Loft);
+        string[] clutter = [PropKinds.LoftBoxes, PropKinds.LoftTrunks, PropKinds.LoftPaperPile, PropKinds.PackingCrate, PropKinds.BookStack, PropKinds.BoutiqueChest];
+        var junk = loft.Props.Where(prop => clutter.Contains(prop.Kind)).ToList();
+        var tables = loft.Props.Where(prop => prop.Kind == PropKinds.Books2GameTable).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(junk, Has.Count.GreaterThanOrEqualTo(12));
+            Assert.That(tables.Select(table => junk.Count(thing => thing.Spot.DistanceTo(table.Spot) < 2.6)), Has.All.GreaterThanOrEqualTo(1), "something stacked by every table");
+            Assert.That(junk.Count(thing => thing.Spot.X > 0), Is.GreaterThanOrEqualTo(6), "the right half");
+            Assert.That(junk.Count(thing => thing.Spot.Z < -loft.Depth / 6), Is.GreaterThanOrEqualTo(4), "the front");
+            Assert.That(loft.Props.Count(prop => prop.Kind == PropKinds.LoftChimney), Is.EqualTo(1), "the chimney stands in the room");
         });
     }
 
