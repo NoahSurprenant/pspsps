@@ -60211,24 +60211,24 @@
   },
   {
     "kind": "petpark-beach-ball",
-    "size": 0.6,
+    "size": 0.65,
     "parts": [
       {
         "shape": "ball",
         "diameter": 1,
         "at": [
           0,
-          0.51,
+          0.525,
           0
         ],
         "colour": "#f4e6c8"
       },
       {
         "shape": "ball",
-        "diameter": 0.98,
+        "diameter": 1.03,
         "at": [
           0,
-          0.51,
+          0.525,
           0
         ],
         "colour": "#c8443a",
@@ -60241,10 +60241,10 @@
       },
       {
         "shape": "ball",
-        "diameter": 0.98,
+        "diameter": 1.03,
         "at": [
           0,
-          0.51,
+          0.525,
           0
         ],
         "colour": "#c8443a",
@@ -60257,11 +60257,11 @@
       },
       {
         "shape": "cylinder",
-        "diameter": 0.22,
+        "diameter": 0.24,
         "height": 0.02,
         "at": [
           0,
-          1,
+          1.04,
           0
         ],
         "colour": "#f4e6c8",
