@@ -83,11 +83,27 @@ export function cycling(scene: Scene, name: string, parts: readonly Part[]): Cyc
   };
 }
 
+/**
+ * Where a clock's face is written on a board that shows the time: on its front, facing the camera, for a board wider than
+ * it is deep (on the back wall); along its long side, facing into the room, for one deeper than it is wide (on a side
+ * wall, where a face on its front would be seen edge on). Turn is about the vertical, as a plane facing -z is turned.
+ */
+export function clockFace(part: { width: number; height: number; depth: number; at: [number, number, number] }): { width: number; height: number; at: [number, number, number]; turn: number } {
+  const [x, y, z] = part.at;
+  const { width, height, depth } = part;
+  if (depth <= width) return { width, height, at: [x, y, z - depth / 2 - 0.02], turn: 0 };
+  // A board on the left wall faces +x, one on the right faces -x: into the room either way.
+  return x < 0
+    ? { width: depth, height, at: [x + width / 2 + 0.02, y, z], turn: -Math.PI / 2 }
+    : { width: depth, height, at: [x - width / 2 - 0.02, y, z], turn: Math.PI / 2 };
+}
+
 function clock(scene: Scene, part: Part): ((seconds: number) => void)[] {
   if (part.show !== "time" || part.shape !== "box") return [];
-  const plane = CreatePlane("clock", { width: part.width, height: part.height }, scene);
-  const [x, y, z] = part.at;
-  plane.position.set(x, y, z - part.depth / 2 - 0.02);
+  const placed = clockFace(part);
+  const plane = CreatePlane("clock", { width: placed.width, height: placed.height }, scene);
+  plane.position.set(...placed.at);
+  plane.rotation.y = placed.turn;
   plane.isPickable = false;
   // Sides of powers of two, for WebGL1.
   const texture = new DynamicTexture("clock", { width: 512, height: 256 }, scene, true);
