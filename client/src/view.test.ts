@@ -83,6 +83,23 @@ describe("zooming the room", () => {
     }
   });
 
+  // The start view on a phone or tablet held upright is pinned where it has always been: on screens of every shape
+  // browsers really give (a phone's full height, Safari with its toolbars, a small Android, an iPad).
+  it("starts a room alone on a portrait touch screen exactly where it always has", () => {
+    const starts: [screen: [number, number], room: [number, number], radius: number][] = [
+      [[390, 844], [14, 10], 24.9], [[390, 844], [16, 14], 28.457], [[390, 844], [24, 16], 42.686], [[390, 844], [28, 14], 49.8],
+      [[390, 664], [14, 10], 21.267], [[390, 664], [16, 14], 27.507], [[390, 664], [24, 16], 33.582], [[390, 664], [28, 14], 39.179],
+      [[360, 640], [14, 10], 21.324], [[360, 640], [16, 14], 27.606], [[360, 640], [24, 16], 35.066], [[360, 640], [28, 14], 40.91],
+      [[768, 1024], [14, 10], 27.124], [[768, 1024], [16, 14], 32.685], [[768, 1024], [24, 16], 42.929], [[768, 1024], [28, 14], 48.279],
+    ];
+    for (const [[width, height], [roomWidth, roomDepth], radius] of starts) {
+      const aspect = width / height;
+      const fitted = cameraRadius(aspect, roomWidth, roomDepth);
+      const start = zoomRadius(fitted, startingZoom(aspect, true, { width: roomWidth, depth: roomDepth }));
+      expect(start, `${width}x${height}, ${roomWidth}x${roomDepth}`).toBeCloseTo(radius, 2);
+    }
+  });
+
   it("eases between upright and wide rather than jumping as the window's shape changes", () => {
     const zooms = [0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85].map((aspect) => startingZoom(aspect, true, room));
 
@@ -117,6 +134,33 @@ describe("zooming the room", () => {
         engine.dispose();
       }
     }
+  });
+
+  // Pinched all the way in, the room is far taller than the screen: the camera pans with the cat between the floor's
+  // front edge over the bars and the back wall's top at the screen's top, so the cat never walks off either end.
+  it("pans a room pinched all the way in between its front edge over the bars and its back wall at the top", () => {
+    const [width, height] = [390, 844];
+    const aspect = width / height;
+    const lift = frontEdgeLift(height);
+    const fitted = cameraRadius(aspect, room.width, room.depth);
+    const radius = zoomRadius(fitted, startingZoom(aspect, true, room) * 3);
+    const engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
+    const camera = new ArcRotateCamera("camera", -Math.PI / 2, roomPitch(aspect), radius, Vector3.Zero(), new Scene(engine));
+    camera.fov = fieldOfView;
+    const drawnAt = drawer(camera, room, { aspect, radius, fitted, width, height });
+
+    const back = { x: 0, z: room.depth / 2 - 0.5 };
+    expect(Math.abs(drawnAt(back, new Vector3(0, wallHeight, room.depth / 2)))).toBeLessThan(0.01);
+    const atBack = drawnAt(back, new Vector3(back.x, 0, back.z));
+    expect(atBack).toBeGreaterThan(0.1);
+    expect(atBack).toBeLessThan(1 - lift);
+    const front = { x: 0, z: -room.depth / 2 + 0.5 };
+    expect(drawnAt(front, new Vector3(0, 0, -room.depth / 2))).toBeCloseTo(1 - lift, 2);
+    expect(drawnAt(front, new Vector3(front.x, 0, front.z))).toBeLessThan(1 - lift);
+    const middle = drawnAt({ x: 0, z: 0 }, new Vector3(0, 0, 0));
+    expect(middle).toBeGreaterThan(0.2);
+    expect(middle).toBeLessThan(0.8);
+    engine.dispose();
   });
 
   // A deep room, or one pinched closer, doesn't fit over the bars whole: then the camera leans towards the cat's end,
