@@ -98,7 +98,8 @@ edge than a doorway, neither hatch nor stairs, is the door of a building the roo
 lighthouse; Peakside Village's Lodge, whose porch steps are the prop): that prop may stand over it (`PropPlacement.BuildingOf`), and the browser draws it as its mat, with a
 "Through the door to" button. The Peakside Phones' phone booth is a hatch too, the secret way down to the Agents' Command
 Room ("Step into the booth to"; its glass door swings open when pointed at), whose tube leads back up ("Ride the tube
-to"). A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
+to"). The Pet Shop's side door, drawn in its right wall, leads out to the Pet Park, an open-air room off the map like
+the Frost Pavilion, whose gate leads back to the Plaza by the park gate the Plaza draws at its back left. A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
 ice door and the Dojo Courtyard's footbridge over its pond (a hatch drawn as the bridge, "Cross the bridge to") lead to the
 Frost Pavilion, the snow dojo; the Dojo's fire door leads to the Ember Hall, the fire dojo, and its water door to the Cascade
 Hall, the water dojo, each its only way in; all of them
