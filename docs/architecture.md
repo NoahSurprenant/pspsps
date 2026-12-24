@@ -131,8 +131,11 @@ ray, not the nearest: another cat (its card), a door, the pond, the player's own
 stand, a prop (the cat walks beside it), the floor. So a door just behind the player's own cat still takes the tap.
 A tap past the playable floor walks towards it as far as the room's edge. A ring briefly marks the destination.
 Holding WASD walks in screen directions, including diagonally, through the same server movement as a tap.
-The camera starts closer on a portrait touch screen. Wheel and pinch zoom stay within the room's zoom limits.
-At closer zoom the aim follows the player's cat within the bounds of the floor.
+The camera starts closer on a portrait touch screen. A room alone starts as close as its floor and back wall fill the
+screen from just over the chat and emote bars to the top (`client/src/view.ts`, `startingZoom`): no empty band above
+or below it, and as much of its width as that allows. Wheel and pinch zoom stay within the room's zoom limits.
+At closer zoom the aim follows the player's cat within the bounds of the floor: across, up to the side walls; along,
+between the front edge just over the bars and the back wall's top at the screen's top.
 
 Chat goes the same way, through the room's chat filter (`ChatFilter`, a rule of `RoomState.Say`): word lists that
 either star a word out or refuse the whole line, seeing through accents, look-alike letters, digits for letters,

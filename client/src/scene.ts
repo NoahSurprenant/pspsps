@@ -449,6 +449,8 @@ export class RoomScene {
     const view = world ? openView : room;
     let aspect = this.engine.getAspectRatio(camera);
     let fitted = cameraRadius(aspect, view.width, view.depth);
+    // A room alone keeps its front edge just over the bars along the bottom, which stand as tall on any screen.
+    const lift = () => frontEdgeLift(this.engine.getRenderingCanvas()?.clientHeight);
     const aim = () => {
       const cat = this.playerId === undefined ? undefined : this.positionOf(this.playerId);
       if (world) {
@@ -459,16 +461,14 @@ export class RoomScene {
       if (camera.radius === fitted) {
         return;
       }
-      // Its front edge just over the bars along the bottom, which stand as tall on any screen.
-      const lift = frontEdgeLift(this.engine.getRenderingCanvas()?.clientHeight);
-      const focus = cameraFocus(room, cat, aspect, camera.radius, fitted, lift);
+      const focus = cameraFocus(room, cat, aspect, camera.radius, fitted, lift());
       camera.target.set(focus.x, 0, focus.z);
     };
     const fit = () => {
       aspect = this.engine.getAspectRatio(camera);
       fitted = cameraRadius(aspect, view.width, view.depth);
       camera.beta = roomPitch(aspect);
-      camera.radius = zoomRadius(fitted, this.zoom ?? startingZoom(aspect, this.touch, world ? undefined : room));
+      camera.radius = zoomRadius(fitted, this.zoom ?? startingZoom(aspect, this.touch, world ? undefined : room, lift()));
       camera.target.setAll(0);
       aim();
     };
