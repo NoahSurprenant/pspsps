@@ -156,7 +156,7 @@ public sealed class PeaksideLodgeTests
             Assert.That(steps.Spot.Z - door.Spot.Z, Is.InRange(0.6, 1.25), "just past the foot of the steps");
             Assert.That(PropPlacement.BuildingOf(village, door), Is.EqualTo(steps), "the porch steps are the way into the building");
             Assert.That(RoomFloor.Walks(village, door.Spot), Is.True);
-            Assert.That(Layout(Village).Doors.Select(d => d.Id), Is.EquivalentTo(new[] { Lodge, "peakside-phones" }), "the Lodge and the Phones building; the back door still leads nowhere");
+            Assert.That(Layout(Village).Doors.Select(d => d.Id), Is.EquivalentTo(new[] { Lodge, "peakside-phones", "wildpaw-glade" }), "the Lodge, the Phones building and the arch at the back (WildpawGladeTests)");
         });
     }
 
