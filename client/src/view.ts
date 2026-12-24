@@ -5,6 +5,12 @@ export const fieldOfView = 0.7;
 export const wallHeight = 4;
 
 /**
+ * How much of a room's width a phone held upright starts out showing at least, across its middle: most of it, so the
+ * cats round the player's own (and a shop's catalogue from its door) are on screen to tap.
+ */
+const portraitWidth = 0.6;
+
+/**
  * How tall the chat and emote bars along the bottom of the screen stand, with the gap under them, in CSS pixels (as
  * measured in the drawn page: the line a toast is said on, above them, is empty most of the time and left out).
  */
@@ -42,9 +48,10 @@ export function roomPitch(aspect: number): number {
 
 /**
  * Portrait touch screens start closer. A room alone (<room>): as close as its floor and the wall behind it fill the
- * screen from just over the bottom bars (<lift>, frontEdgeLift) to the top, and no closer: no empty band above or below
- * it, and as much of its width as shows without one (a wide room is a thin strip across the middle of a phone held
- * upright, its whole width never fits as well); the camera pans across with the cat. Between a phone held upright (an
+ * screen from just over the bottom bars (<lift>, frontEdgeLift) to the top, so no empty band shows above or below it,
+ * but never so close that less than most of its width shows (portraitWidth). A room much wider than deep can't do both
+ * on a phone held upright: it keeps the width, its front edge still over the bars, and the space left over stands above
+ * its back wall. The camera pans across with the cat. Between a phone held upright (an
  * aspect of 0.6 or less) and a square screen it eases to the whole room. The open world, which has ground all round, a
  * little closer. The whole room is still one pinch away.
  */
@@ -56,7 +63,9 @@ export function startingZoom(aspect: number, touch: boolean, room?: { width: num
   if (!room) {
     return 1.4;
   }
-  const fill = Math.max(1, cameraRadius(aspect, room.width, room.depth) / fillingRadius(aspect, room.depth, lift));
+  const showingWidth = (room.width * portraitWidth) / (2 * Math.tan(fieldOfView / 2) * aspect);
+  const start = Math.max(fillingRadius(aspect, room.depth, lift), showingWidth);
+  const fill = Math.max(1, cameraRadius(aspect, room.width, room.depth) / start);
   return fill ** upright;
 }
 
