@@ -363,7 +363,7 @@ public sealed class PeaksideLodgeTests
             Assert.That(orange.Spot.Z, Is.GreaterThan(lodge.Depth / 4), "against the back wall");
             Assert.That(Math.Abs(orange.Spot.X - fish.At[0]), Is.LessThan(1.0), "under the trophy fish");
             Assert.That(kinds.Intersect(fillers), Is.Empty, "no scattered fillers");
-            Assert.That(kinds, Does.Contain(PropKinds.FireWoodPile));
+            Assert.That(kinds, Does.Contain(PropKinds.WoodStack), "logs stacked by the fire");
             Assert.That((chair.Spot.X > lodge.Width / 4, chair.Spot.Z < -lodge.Depth / 8), Is.EqualTo((true, true)), "at the front right, by the fire");
             // Drawn as big as the reference's furniture is to its room.
             Assert.That(new[] { purple, orange, chair }.Select(prop => prop.Radius / DesignOf(prop.Kind).Size), Has.All.InRange(1.3, 1.5));
