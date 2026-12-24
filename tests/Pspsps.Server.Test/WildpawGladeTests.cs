@@ -181,8 +181,8 @@ public sealed class WildpawGladeTests
 
     /// <summary>
     /// The village is drawn as it was (peakside-village-before.json) but for the arch's door: its doors and ground are
-    /// checked by the doors' own tests; of its props only the signpost by the arch steps 0.4 m aside off the mat, and it,
-    /// the arrow sign and the lamp by the arch are solid now (cats walk round them); of its scenery only the arch's path
+    /// checked by the doors' own tests; of its props only the signpost by the arch steps 0.4 m aside off the mat, and it
+    /// and the arrow sign by the arch are solid now (cats walk round them; the lamp post there is walked past, as lamps are); of its scenery only the arch's path
     /// strip reaches the floor's edge, with two plank steps and the paving to the mat after it.
     /// </summary>
     [Test]
@@ -199,7 +199,6 @@ public sealed class WildpawGladeTests
         {
             (PropKinds.ShoreSignpost, 1.6, 6.6) => prop with { Spot = new Position(2, 6.6), Block = 0.45 },
             (PropKinds.Dock2ArrowSign, 3.6, 6.9) => prop with { Block = 0.45 },
-            (PropKinds.Lamp, 6.4, 6.6) => prop with { Block = 0.2 },
             _ => prop,
         }).ToList();
         var stripNow = partsNow[strip]?.Deserialize<PropPart>(ContentFile.Json) ?? throw new InvalidOperationException("no strip");
@@ -215,7 +214,7 @@ public sealed class WildpawGladeTests
         Assert.Multiple(() =>
         {
             Assert.That(JsonNode.DeepEquals(now, before), Is.True, "its look, painters, size, spawn and place");
-            Assert.That(propsNow, Is.EqualTo(expectedProps), "the same props, but the signs and the lamp by the arch");
+            Assert.That(propsNow, Is.EqualTo(expectedProps), "the same props, but the signs by the arch");
             Assert.That(partsNow, Has.Count.EqualTo(partsBefore.Count + 3), "three new parts: two steps and the paving to the mat");
             Assert.That(Enumerable.Range(0, strip).Where(i => !JsonNode.DeepEquals(partsNow[i], partsBefore[i])), Is.Empty, "the parts before the strip, as they were");
             Assert.That(Enumerable.Range(strip + 1, partsBefore.Count - strip - 1).Where(i => !JsonNode.DeepEquals(partsNow[i + 3], partsBefore[i])), Is.Empty, "the parts after it, as they were");

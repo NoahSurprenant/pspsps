@@ -126581,8 +126581,7 @@
               "z": 6.6
             },
             "radius": 0.35,
-            "facing": 0,
-            "block": 0.2
+            "facing": 0
           },
           {
             "kind": "lamp",
