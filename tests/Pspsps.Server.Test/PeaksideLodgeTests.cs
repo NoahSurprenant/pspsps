@@ -322,7 +322,7 @@ public sealed class PeaksideLodgeTests
     public void TheLoft_IsClutteredRoundItsTables_AndOverItsFrontAndRightHalf()
     {
         var loft = Room(Loft);
-        string[] clutter = [PropKinds.LoftBoxes, PropKinds.LoftTrunks, PropKinds.LoftPaperPile, PropKinds.PackingCrate, PropKinds.BookStack, PropKinds.BoutiqueChest];
+        string[] clutter = [PropKinds.LoftBoxes, PropKinds.LoftTrunks, PropKinds.LoftPaperPile, PropKinds.Beach2Crate, PropKinds.BookStack, PropKinds.BoutiqueChest];
         var junk = loft.Props.Where(prop => clutter.Contains(prop.Kind)).ToList();
         var tables = loft.Props.Where(prop => prop.Kind == PropKinds.Books2GameTable).ToList();
 
