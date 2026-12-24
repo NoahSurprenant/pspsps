@@ -75,7 +75,6 @@ public sealed class IslandMapTests
         ["cove"] = (96, 68),
         ["lighthouse"] = (7, 63),
         ["harbour-dock"] = (19, 78),
-        ["whisker-woods"] = (51, 68),
         ["peakside-village"] = (16, 46),
         ["fort"] = (58, 49),
         ["forest"] = (83, 72),

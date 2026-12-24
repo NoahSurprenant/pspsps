@@ -15,7 +15,26 @@ export function screenPoint(x: number, z: number, height = 0): { left: number; t
 /** Map units south of a place where its marker stands: at the foot of its miniature, so the pin and name don't hide it. */
 export const MARKER_SOUTH = 5.5;
 
-export const isOpen = (place: MapPlaceView): boolean => place.roomId !== null;
+/** The map's pin for the player's homes: it has no room of its own, and leads to the homes flow instead. */
+export const HOMES_PLACE = "cat-homes";
+
+const isHomes = (place: MapPlaceView): boolean => place.id === HOMES_PLACE;
+
+/** A place can be gone to when it has a room, or is Cat Homes Lane. */
+export const isOpen = (place: MapPlaceView): boolean => place.roomId !== null || isHomes(place);
+
+/** What the map does for the player at <place>: go to a room, go home, or nothing. */
+export type Trip = { kind: "room"; roomId: string } | { kind: "home" } | null;
+
+export function tripTo(place: MapPlaceView, here: string): Trip {
+  if (isHomes(place)) return { kind: "home" };
+  return place.roomId && place.roomId !== here ? { kind: "room", roomId: place.roomId } : null;
+}
+
+/** The words on the button under the map for the chosen place. */
+export function goLabel(place: MapPlaceView): string {
+  return isHomes(place) ? "Go home" : `Go to ${place.name}`;
+}
 
 export function placeName(place: MapPlaceView, here: string): string {
   if (place.roomId === here) return `${place.name}, you are here`;

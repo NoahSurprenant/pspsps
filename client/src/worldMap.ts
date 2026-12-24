@@ -1,6 +1,6 @@
 import { el } from "./dom";
 import { followSize } from "./followSize";
-import { MARKER_SOUTH, isOpen, placeName, screenPoint, shouldTravel } from "./islandMap";
+import { MARKER_SOUTH, goLabel, isOpen, placeName, screenPoint, shouldTravel, tripTo, type Trip } from "./islandMap";
 import { labelSides } from "./mapLabels";
 import type { IslandScene } from "./islandScene";
 import { WHOLE, ZOOM, panBy, project, zoomAt, type Frame } from "./mapZoom";
@@ -10,7 +10,7 @@ import type { MapPlaceView, RoomSnapshot } from "./types";
  * The island: a 3D picture with a named button on every place, and a line saying what the chosen place is. A place that
  * isn't built yet is on the map, marked "coming soon", but can't be entered.
  */
-export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void): HTMLElement {
+export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, goHome: () => void): HTMLElement {
   const places = room.worldMap?.places;
   if (!places?.length) {
     // A snapshot from an older pod has the public destinations only.
@@ -67,7 +67,7 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void): H
   const show = (place: MapPlaceView | null) => {
     selected = place;
     for (const [id, marker] of markers) marker.classList.toggle("selected", id === place?.id);
-    go.hidden = !place || !isOpen(place) || place.roomId === room.roomId;
+    go.hidden = !place || !tripTo(place, room.roomId);
     if (!place) {
       caption.textContent = "Choose a place on the island.";
       return;
@@ -76,9 +76,13 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void): H
     if (place.roomId === room.roomId) state = "You are here.";
     else if (isOpen(place)) state = "";
     caption.textContent = [place.name, place.blurb, state].filter(Boolean).join(" · ");
-    go.textContent = `Go to ${place.name}`;
+    go.textContent = goLabel(place);
   };
-  go.addEventListener("click", () => selected?.roomId && travel(selected.roomId));
+  const leave = (trip: Trip) => {
+    if (trip?.kind === "room") travel(trip.roomId);
+    else if (trip?.kind === "home") goHome();
+  };
+  go.addEventListener("click", () => selected && leave(tripTo(selected, room.roomId)));
 
   for (const place of places) {
     const name = el("span", { className: "map-name", text: place.name });
@@ -96,7 +100,7 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void): H
       const touch = (event as PointerEvent).pointerType ?? "";
       const again = selected?.id === place.id;
       show(place);
-      if (place.roomId && place.roomId !== room.roomId && shouldTravel(again, touch)) travel(place.roomId);
+      if (shouldTravel(again, touch)) leave(tripTo(place, room.roomId));
     });
     marker.addEventListener("pointerenter", (event) => {
       if (event.pointerType === "mouse" && !selected) caption.textContent = place.name;

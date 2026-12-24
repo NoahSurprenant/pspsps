@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MARKER_SOUTH, VIEW, isOpen, placeName, screenPoint, shouldTravel } from "./islandMap";
+import { HOMES_PLACE, MARKER_SOUTH, VIEW, goLabel, isOpen, placeName, screenPoint, shouldTravel, tripTo } from "./islandMap";
 import type { MapPlaceView } from "./types";
 
 const place = (over: Partial<MapPlaceView> = {}): MapPlaceView => ({
@@ -43,5 +43,32 @@ describe("the island map", () => {
 describe("the map markers", () => {
   it("stand at the foot of the miniature they name, so neither dot nor name hides it", () => {
     expect(screenPoint(0, -MARKER_SOUTH).top).toBeGreaterThan(screenPoint(0, 0).top);
+  });
+});
+
+describe("Cat Homes Lane", () => {
+  const lane = place({ id: HOMES_PLACE, name: "Cat Homes Lane", landmark: "homes", roomId: null });
+
+  it("is open although it has no room of its own: it is the way to the player's homes", () => {
+    expect(isOpen(lane)).toBe(true);
+  });
+
+  it("takes the player to their own home, wherever they are", () => {
+    expect(tripTo(lane, "town-square")).toEqual({ kind: "home" });
+    expect(tripTo(lane, "homes/tom")).toEqual({ kind: "home" });
+    expect(goLabel(lane)).toBe("Go home");
+  });
+
+  it("is named for a screen reader without 'coming soon'", () => {
+    expect(placeName(lane, "town-square")).toBe("Cat Homes Lane");
+  });
+});
+
+describe("a trip from the map", () => {
+  it("goes to a built place's room, stays put for the room the player is in, and goes nowhere for an unbuilt place", () => {
+    expect(tripTo(place(), "town-square")).toEqual({ kind: "room", roomId: "cove" });
+    expect(tripTo(place(), "cove")).toBeNull();
+    expect(tripTo(place({ roomId: null }), "town-square")).toBeNull();
+    expect(goLabel(place())).toBe("Go to Sunny Cove");
   });
 });

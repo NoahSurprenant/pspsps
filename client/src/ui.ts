@@ -77,6 +77,8 @@ export interface RoomKeys {
   catalogue?: () => void;
   activity: (prop: PropView) => void;
   travel: (roomId: string) => void;
+  /** The map's Cat Homes Lane: to the player's own home. */
+  goHome: () => void;
 }
 
 /** What the owner's controls in their own home do: decorate, and choose who may visit (now `visitors`). */
@@ -257,7 +259,7 @@ export class Overlay {
     const emotes = el("div", { className: "emote-bar" }, openEmotes, choices);
     // The room the cat arrived in, until it walks into another (setHere).
     this.here = undefined;
-    const map = button("", () => this.showMap(room, keys.travel), "map-toggle");
+    const map = button("", () => this.showMap(room, keys.travel, keys.goHome), "map-toggle");
     map.setAttribute("aria-label", "World map");
     map.setAttribute("aria-haspopup", "dialog");
     this.replace(
@@ -888,10 +890,10 @@ export class Overlay {
     window.setTimeout(() => marker.remove(), 580);
   }
 
-  showMap(room: RoomSnapshot, travel: (id: string) => void): void {
+  showMap(room: RoomSnapshot, travel: (id: string) => void, goHome: () => void): void {
     // From the button or the town's map board: "you are here" is where the cat has walked to, not where it arrived.
     // It opens on its heading: on the first pin, that pin would look like the chosen one.
-    this.openDialog({ kind: "map" }, "map-sheet", openingHeading("World map"), drawMap({ ...room, ...this.here }, travel));
+    this.openDialog({ kind: "map" }, "map-sheet", openingHeading("World map"), drawMap({ ...room, ...this.here }, travel, goHome));
   }
 
   /**

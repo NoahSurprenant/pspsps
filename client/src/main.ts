@@ -1037,11 +1037,18 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     overlay.closeDialog();
     pick(() => goTo(roomId, shown));
   };
+  // The map's Cat Homes Lane takes the cat to its own home (a home has no map button, so it is never asked from one).
+  const goHomeFromMap = () => {
+    if (room !== shown || picking) return;
+    doorWalks.callOff();
+    fishing.drop();
+    goHome();
+  };
   const activity = async (prop: PropView) => {
     if (room !== shown || picking || !me) return;
     walkKeys.stop();
     doorWalks.callOff();
-    if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel);
+    if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel, goHomeFromMap);
     if (prop.kind === "mirror") return openDressingRoom();
     if (prop.kind === "rod-rack") return fish();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
@@ -1158,6 +1165,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       catalogue: catalogueStand(snapshot.props) ? () => void readCatalogue() : undefined,
       activity: useActivity,
       travel,
+      goHome: goHomeFromMap,
     },
     snapshot.pond || snapshot.chunks?.some((chunk) => chunk.pond) ? { fish: () => void fish(), reel: () => void reel(), state: () => fishing.state } : undefined,
     // In their own home, the owner decorates it and chooses who may visit.
