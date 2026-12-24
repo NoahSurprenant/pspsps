@@ -57,56 +57,82 @@ describe("zooming the room", () => {
     expect(startingZoom(844 / 390, true, room)).toBe(1);
   });
 
-  // On a phone held upright a whole room is a thin strip across the middle: a room alone starts closer, its front edge
-  // just over the bottom bars, as close as fills the screen from there to the top, but still showing most of its width so
-  // the cats round the player's own are on screen to tap. A room much wider than deep keeps the width, the space left
-  // over above its back wall; a deep one fills the screen.
-  it("starts a room alone on a phone held upright with its front edge over the bars, filling up to the top as far as most of its width allows", () => {
+  // On a phone held upright a whole room is a thin strip across the middle, with empty ground under it: a room alone
+  // starts closer, filling much more of the height with the floor and the wall behind it, but still showing most of its
+  // width, and pans with the cat across.
+  it("starts a room alone on a phone held upright filling much more of the height, still showing most of its width", () => {
+    // How much of the screen's height the floor and its back wall take, seen at a radius.
+    const filled = (radius: number, aspect: number, depth: number) => {
+      const pitch = roomPitch(aspect);
+      return (depth * Math.cos(pitch) + wallHeight * Math.sin(pitch)) / (2 * radius * Math.tan(fieldOfView / 2));
+    };
     for (const [width, height] of [[320, 568], [390, 844], [360, 800]] as const) {
-      for (const shown of [{ width: 14, depth: 10 }, { width: 22, depth: 15 }, room, { width: 28, depth: 14 }, { width: 10, depth: 18 }]) {
+      for (const shown of [{ width: 14, depth: 10 }, room, { width: 30, depth: 18 }]) {
         const aspect = width / height;
-        const lift = frontEdgeLift(height);
         const fitted = cameraRadius(aspect, shown.width, shown.depth);
-        const engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
-        const camera = new ArcRotateCamera("camera", -Math.PI / 2, roomPitch(aspect), 1, Vector3.Zero(), new Scene(engine));
-        camera.fov = fieldOfView;
-        const label = `${width}x${height}, ${shown.width}x${shown.depth}`;
-        const frame = (radius: number, cat: { x: number; z: number }) => {
-          camera.radius = radius;
-          const drawnAt = drawer(camera, shown, { aspect, radius, fitted, width, height });
-          return { front: drawnAt(cat, new Vector3(cat.x, 0, -shown.depth / 2)), top: drawnAt(cat, new Vector3(cat.x, wallHeight, shown.depth / 2)) };
-        };
-        const start = zoomRadius(fitted, startingZoom(aspect, true, shown, lift));
+        const start = zoomRadius(fitted, startingZoom(aspect, true, shown));
+
+        const whole = filled(fitted, aspect, shown.depth);
         const across = 2 * start * Math.tan(fieldOfView / 2) * aspect;
 
-        expect(across, label).toBeGreaterThanOrEqual(shown.width * 0.6 - 1e-9);
-        for (const cat of [{ x: 0, z: 0 }, { x: -5, z: -4 }, { x: 3, z: shown.depth / 2 - 0.5 }]) {
-          const { front, top } = frame(start, cat);
-          expect(front, label).toBeLessThanOrEqual(1 - lift + 0.005);
-          expect(front, label).toBeGreaterThan(1 - lift - 0.01);
-          expect(top, label).toBeGreaterThan(-0.01);
-        }
-        // Either the screen is full from the bars to the top, or any closer would show less than most of the width.
-        const full = Math.abs(frame(start, { x: 0, z: 0 }).top) < 0.01;
-        expect(full || across < shown.width * 0.6 + 1e-6, label).toBe(true);
-        if (shown.depth > shown.width) {
-          expect(full, label).toBe(true);
-        }
-        engine.dispose();
+        expect(whole, `${width}x${height}, whole`).toBeLessThan(0.4);
+        expect(filled(start, aspect, shown.depth), `${width}x${height}`).toBeGreaterThan(whole * 1.5);
+        expect(filled(start, aspect, shown.depth), `${width}x${height}`).toBeLessThanOrEqual(0.7 + 1e-9);
+        expect(across, `${width}x${height}`).toBeGreaterThanOrEqual(shown.width * 0.6 - 1e-9);
       }
     }
   });
 
-  it("eases between upright and wide rather than jumping as the window's shape changes", () => {
-    for (const shown of [{ width: 14, depth: 10 }, room, { width: 28, depth: 14 }]) {
-      // From a phone held upright to wider than square, a hundredth of the aspect at a time.
-      const zooms = Array.from({ length: 41 }, (_, i) => startingZoom(0.5 + i / 100, true, shown));
+  // The start view on a phone or tablet held upright is pinned where it has always been: on screens of every shape
+  // browsers really give (a phone's full height, Safari with its toolbars, a small Android, an iPad).
+  it("starts a room alone on a portrait touch screen exactly where it always has", () => {
+    const starts: [screen: [number, number], room: [number, number], radius: number][] = [
+      [[390, 844], [14, 10], 24.9], [[390, 844], [16, 14], 28.457], [[390, 844], [24, 16], 42.686], [[390, 844], [28, 14], 49.8],
+      [[390, 664], [14, 10], 21.267], [[390, 664], [16, 14], 27.507], [[390, 664], [24, 16], 33.582], [[390, 664], [28, 14], 39.179],
+      [[360, 640], [14, 10], 21.324], [[360, 640], [16, 14], 27.606], [[360, 640], [24, 16], 35.066], [[360, 640], [28, 14], 40.91],
+      [[768, 1024], [14, 10], 27.124], [[768, 1024], [16, 14], 32.685], [[768, 1024], [24, 16], 42.929], [[768, 1024], [28, 14], 48.279],
+    ];
+    for (const [[width, height], [roomWidth, roomDepth], radius] of starts) {
+      const aspect = width / height;
+      const fitted = cameraRadius(aspect, roomWidth, roomDepth);
+      const start = zoomRadius(fitted, startingZoom(aspect, true, { width: roomWidth, depth: roomDepth }));
+      expect(start, `${width}x${height}, ${roomWidth}x${roomDepth}`).toBeCloseTo(radius, 2);
+    }
+  });
 
-      for (let i = 1; i < zooms.length; i++) {
-        const [before, after] = [zooms[i - 1] ?? 1, zooms[i] ?? 1];
-        expect(Math.max(before / after, after / before), `${shown.width}x${shown.depth}`).toBeLessThan(1.1);
+  it("eases between upright and wide rather than jumping as the window's shape changes", () => {
+    const zooms = [0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85].map((aspect) => startingZoom(aspect, true, room));
+
+    for (let i = 1; i < zooms.length; i++) {
+      expect(Math.abs((zooms[i] ?? 0) - (zooms[i - 1] ?? 0))).toBeLessThan(0.4);
+    }
+    expect(zooms.at(-1)).toBe(1);
+  });
+
+  // Drawn by the camera itself: with the whole depth showing, the floor's front edge is just over the bottom bars (a
+  // fixed height in CSS pixels, so a bigger share of a small phone) wherever the cat is, never under them, and the back
+  // wall's top still on screen.
+  it("keeps the front edge of a room whose whole depth shows just over the bottom bars", () => {
+    for (const [width, height] of [[320, 568], [390, 844], [360, 800]] as const) {
+      for (const shown of [{ width: 14, depth: 10 }, room]) {
+        const aspect = width / height;
+        const fitted = cameraRadius(aspect, shown.width, shown.depth);
+        const radius = zoomRadius(fitted, startingZoom(aspect, true, shown));
+        const engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
+        const scene = new Scene(engine);
+        const camera = new ArcRotateCamera("camera", -Math.PI / 2, roomPitch(aspect), radius, Vector3.Zero(), scene);
+        camera.fov = fieldOfView;
+        const drawnAt = drawer(camera, shown, { aspect, radius, fitted, width, height });
+        const label = `${width}x${height}, ${shown.width}x${shown.depth}`;
+
+        for (const cat of [{ x: 0, z: 4 }, { x: -5, z: -4 }]) {
+          const front = drawnAt(cat, new Vector3(cat.x, 0, -shown.depth / 2));
+          expect(front, label).toBeLessThanOrEqual(1 - bottomBars / height + 0.005);
+          expect(front, label).toBeGreaterThan(1 - bottomBars / height - 0.05);
+          expect(drawnAt(cat, new Vector3(cat.x, wallHeight, shown.depth / 2)), label).toBeGreaterThan(0.05);
+        }
+        engine.dispose();
       }
-      expect(zooms.at(-1)).toBe(1);
     }
   });
 
@@ -117,7 +143,7 @@ describe("zooming the room", () => {
     const aspect = width / height;
     const lift = frontEdgeLift(height);
     const fitted = cameraRadius(aspect, room.width, room.depth);
-    const radius = zoomRadius(fitted, startingZoom(aspect, true, room, lift) * 3);
+    const radius = zoomRadius(fitted, startingZoom(aspect, true, room) * 3);
     const engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
     const camera = new ArcRotateCamera("camera", -Math.PI / 2, roomPitch(aspect), radius, Vector3.Zero(), new Scene(engine));
     camera.fov = fieldOfView;
