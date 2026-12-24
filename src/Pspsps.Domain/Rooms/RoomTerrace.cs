@@ -60,10 +60,6 @@ public sealed record RoomTerrace(double X, double Z, double Width, double Depth,
             {
                 yield return $"{name}: reaches past the room's floor.";
             }
-            else if (room.Place is null)
-            {
-                yield return $"{name}: is in a room with no place on the world map.";
-            }
         }
     }
 }

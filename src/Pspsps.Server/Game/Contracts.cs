@@ -168,7 +168,8 @@ public sealed record RoomSnapshot(
     [property: Id(16)] BallView? Ball = null,
     [property: Id(17)] IReadOnlyList<OutlineView>? Walkable = null,
     [property: Id(18)] IReadOnlyList<OutlineView>? Blocked = null,
-    [property: Id(19)] string? Track = null);
+    [property: Id(19)] string? Track = null,
+    [property: Id(20)] IReadOnlyList<TerraceView>? Terraces = null);
 
 /// <summary>
 /// One outdoor room of the open world, for drawing it in place: its middle in world metres (X, Z), its floor, and its
@@ -224,7 +225,17 @@ public sealed record TerraceView(
     [property: Id(6)] bool Round = false,
     [property: Id(7)] string? Slope = null,
     [property: Id(8)] double Base = 0,
-    [property: Id(9)] string? Surface = null);
+    [property: Id(9)] string? Surface = null)
+{
+    /// <summary>The terraces as the browser gets them; null for none, which is not sent.</summary>
+    public static IReadOnlyList<TerraceView>? From(IReadOnlyList<RoomTerrace> terraces)
+    {
+        ArgumentNullException.ThrowIfNull(terraces);
+        return terraces.Count == 0
+            ? null
+            : [.. terraces.Select(t => new TerraceView(t.X, t.Z, t.Width, t.Depth, t.Height, t.Colour, t.Round, t.Slope, t.Base, t.Surface))];
+    }
+}
 
 /// <summary>A narrow strip of floor out of a room's edge: its middle (X, Z) in metres from the room's middle, and its size.</summary>
 [GenerateSerializer, Immutable]

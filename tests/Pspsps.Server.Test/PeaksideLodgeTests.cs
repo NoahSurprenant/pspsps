@@ -156,14 +156,14 @@ public sealed class PeaksideLodgeTests
             Assert.That(steps.Spot.Z - door.Spot.Z, Is.InRange(0.6, 1.25), "just past the foot of the steps");
             Assert.That(PropPlacement.BuildingOf(village, door), Is.EqualTo(steps), "the porch steps are the way into the building");
             Assert.That(RoomFloor.Walks(village, door.Spot), Is.True);
-            Assert.That(Layout(Village).Doors.Select(d => d.Id), Is.EquivalentTo(new[] { Lodge, "peakside-phones" }), "the Lodge and the Phones building; the back door still leads nowhere");
+            Assert.That(Layout(Village).Doors.Select(d => d.Id), Is.EquivalentTo(new[] { Lodge, "peakside-phones", "wildpaw-glade" }), "the Lodge, the Phones building and the arch at the back (WildpawGladeTests)");
         });
     }
 
     /// <summary>
     /// The village is drawn as it was: but for its doors and the ground cats walk on (a path on to the Phones building's
-    /// door, PeaksidePhonesTests), its room in the file (its layout, props and look) is the one the door was added to, kept
-    /// beside this test (peakside-village-before.json).
+    /// door, PeaksidePhonesTests), its room in the file (its layout and look) is the one the door was added to, kept
+    /// beside this test (peakside-village-before.json). Its props and scenery are compared part by part in WildpawGladeTests.
     /// </summary>
     [Test]
     public void TheVillage_IsAsItWas_ButForItsDoor()
@@ -177,6 +177,12 @@ public sealed class PeaksideLodgeTests
         now["layout"]?.AsObject().Remove("walkable");
         var before = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "peakside-village-before.json")));
         before?["layout"]?.AsObject().Remove("walkable");
+        // The arch's door to the Wildpaw Glade changed a few props and scenery parts by it: WildpawGladeTests pins exactly which.
+        foreach (var room in new[] { now, before })
+        {
+            room?["layout"]?.AsObject().Remove("props");
+            room?["look"]?["backdrop"]?.AsObject().Remove("parts");
+        }
 
         Assert.That(JsonNode.DeepEquals(now, before), Is.True);
     }

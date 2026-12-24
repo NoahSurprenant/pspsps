@@ -583,3 +583,4 @@ type TrackView 1: String Track
 type PatchView 0: String RoomId
 type PatchView 1: Double X
 type PatchView 2: Double Z
+type RoomSnapshot 20: IReadOnlyList<TerraceView> Terraces

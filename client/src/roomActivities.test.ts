@@ -139,6 +139,15 @@ describe("keyboard labels", () => {
     expect(pawFourTableOf({ ...spot, kind: "prop" }, tables)).toBeUndefined();
   });
 
+  it("plays Paw Four at the Wildpaw Glade's feast table too, numbered among the room's tables as the server numbers them", () => {
+    const feast = { ...spot, kind: "glade-feast-table", x: 0, z: 2 };
+    const tables = [{ ...spot, x: -6 }, feast];
+
+    expect(activityLabel(feast, [feast])).toBe("Play Paw Four");
+    expect(tables.map((table) => pawFourTableOf(table, tables))).toEqual([0, 1]);
+    expect(tables.map((table) => activityLabel(table, tables))).toEqual(["Play Paw Four at table 1", "Play Paw Four at table 2"]);
+  });
+
   it("keeps the pear trees numbered", () => {
     const second = { ...tree, x: 5 };
     expect(activityLabel(second, [tree, second])).toBe("Pick a pear from tree 2");

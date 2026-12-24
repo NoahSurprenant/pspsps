@@ -78,6 +78,9 @@ public static class RoomPreviewEndpoints
             [.. room.Props.Select(PropView.From)],
             WorldMap: WorldMapView.From(preview.All),
             Look: room.Look,
-            Chunks: room.Place is null ? null : ChunkViews.Of(preview.All));
+            Chunks: room.Place is null ? null : ChunkViews.Of(preview.All),
+            Walkable: OutlineView.From(room.Walkable),
+            Blocked: OutlineView.From(room.Blocked),
+            Terraces: TerraceView.From(room.Terraces));
     }
 }

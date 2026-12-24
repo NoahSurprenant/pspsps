@@ -14,6 +14,7 @@ const actions: Record<string, string> = {
   "pizza-conveyor": "Make pizzas",
   "books2-game-table": "Play Paw Four",
   "agents-briefing-table": "Play Paw Four",
+  "glade-feast-table": "Play Paw Four",
   "cafe2-sack-trolley": "Unload the catnip truck",
   "field-mushrooms": "Pick mushrooms",
   "club-dj-stage": "Play a track",
@@ -35,8 +36,8 @@ const actions: Record<string, string> = {
   "water-cave-dais": "Talk to the Sensei",
 };
 
-/** The kinds of the tables of Paw Four: the game tables, and the Command Room's briefing table (RoomDefinition.GameTables). */
-const pawFourTables = new Set(["books2-game-table", "agents-briefing-table"]);
+/** The kinds of the tables of Paw Four: the game tables, the Command Room's briefing table and the Wildpaw Glade's feast table (RoomDefinition.GameTables). */
+const pawFourTables = new Set(["books2-game-table", "agents-briefing-table", "glade-feast-table"]);
 
 /** Which of the room's tables of Paw Four <prop> is, as the server numbers them (RoomDefinition.GameTables): its place among them in the room's order. Undefined for anything else. */
 export function pawFourTableOf(prop: PropView, props: readonly PropView[]): number | undefined {
@@ -101,7 +102,7 @@ export function activityName(prop: PropView): string | undefined {
 }
 
 const numbering: Record<string, string> = {
-  "pear-tree": "from tree", "books2-game-table": "at table", "agents-briefing-table": "at table", "field-mushrooms": "from patch", "summit-table": "at table",
+  "pear-tree": "from tree", "books2-game-table": "at table", "agents-briefing-table": "at table", "glade-feast-table": "at table", "field-mushrooms": "from patch", "summit-table": "at table",
 };
 
 /** Whether <a> and <b> are numbered together: the same kind, or both tables of Paw Four. */
