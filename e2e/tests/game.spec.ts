@@ -704,6 +704,7 @@ test("a cat walks through the café and the shop and back and travels to a room'
   await expect(openMap).toBeFocused();
 
   // Cat Homes Lane takes the cat home; from there it opens the friends, where the other homes are.
+  await openMap.click();
   await map.getByRole("button", { name: "Cat Homes Lane", exact: true }).click();
   await expect(page).toHaveTitle(/'s home · pspsps$/);
   await expect(map).not.toBeVisible();
