@@ -408,6 +408,27 @@ public sealed class PetParkTests
     }
 
     /// <summary>
+    /// The front scenery frames the view without hiding the park: every prop's base, and a cat's feet (0.3 m up) anywhere on
+    /// the walkable front metre of the floor, stay in sight of the camera.
+    /// </summary>
+    [Test]
+    public void TheFrontScenery_HidesNoPropsBase_NorACatsFeetOnTheFrontStrip()
+    {
+        var park = Room(Park);
+        var front = -park.Depth / 2;
+        var scenery = Look(Park).Backdrop.Parts.Where(part => part.At[2] < front && Thickness(part) >= 0.12).Select(BackdropClearance.Box).ToList();
+        var strip = Enumerable.Range(0, (int)(park.Width / 0.25) + 1).SelectMany(i => Enumerable.Range(1, 4).Select(j => new Position(-park.Width / 2 + (i * 0.25), front + (j * 0.25))))
+            .Where(spot => RoomFloor.Walks(park, spot)).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(strip, Is.Not.Empty, "the front strip is walked on");
+            Assert.That(park.Props.Where(prop => scenery.Any(box => Hides(box, prop.Spot, 0))).Select(prop => $"{prop.Kind} at {prop.Spot}"), Is.Empty, "props whose base the front scenery hides");
+            Assert.That(strip.Where(spot => scenery.Any(box => Hides(box, spot, 0.3))).Select(spot => spot.ToString()), Is.Empty, "spots on the front strip where a cat's feet are hidden");
+        });
+    }
+
+    /// <summary>
     /// The front of the view is framed as the reference's, by thick, uneven greenery: clusters of bushes of varied sizes
     /// (nothing in a row, the gaps between them uneven, the bushes at varied depths), a big mass at the front middle tall
     /// enough to overlap the paving's front edge in the view, clusters growing towards the corners, and a big pine at
@@ -419,8 +440,8 @@ public sealed class PetParkTests
         var park = Room(Park);
         var (front, side) = (-park.Depth / 2, park.Width / 2);
         var beyond = Look(Park).Backdrop.Parts.Where(part => part.At[2] < front && part.At[2] > front - 6).ToList();
-        var pines = beyond.Where(part => part.Colour is "#2f7d4a" or "#3a9156" or "#47a363" or "#56b572").Select(BackdropClearance.Box).ToList();
-        var leaves = beyond.Where(part => part.Colour is "#5f9a4e" or "#6fae5f" or "#7cbf6a" && Math.Abs(part.At[0]) < side + 1).ToList();
+        var pines = beyond.Where(part => PineColours.Contains(part.Colour)).Select(BackdropClearance.Box).ToList();
+        var leaves = beyond.Where(part => !IsPineTrunkOrRock(part) && Math.Abs(part.At[0]) < side + 1).ToList();
         var clusters = new List<(double X0, double X1, double Top)>();
         foreach (var box in leaves.Select(BackdropClearance.Box).OrderBy(box => box.X0))
         {
@@ -436,9 +457,11 @@ public sealed class PetParkTests
 
         var gaps = clusters.Zip(clusters.Skip(1), (a, b) => b.X0 - a.X1).ToList();
         var depths = leaves.Select(part => part.At[2]).ToList();
+        Assert.That(clusters, Has.Count.GreaterThanOrEqualTo(2), "at least two clusters, with a gap between");
 
         Assert.Multiple(() =>
         {
+            Assert.That(pines.Select(box => Math.Abs(box.X0 + box.X1) / 2), Has.All.GreaterThan(side - 1), "pines only at the corners");
             Assert.That(pines.Any(box => (box.X0 + box.X1) / 2 < -side + 0.5 && box.Y1 >= 7), Is.True, "a big pine at the front left corner, partly past the view's edge");
             Assert.That(pines.Any(box => (box.X0 + box.X1) / 2 > side - 0.5 && box.Y1 >= 7), Is.True, "a big pine at the front right corner, partly past the view's edge");
             Assert.That(clusters, Has.Count.InRange(3, 8), "clusters, not a row and not one band");
@@ -560,18 +583,24 @@ public sealed class PetParkTests
     };
 
     /// <summary>Whether <paramref name="box"/> stands on the line from the ground at <paramref name="spot"/> (a hand's height up) back to the camera.</summary>
-    private static bool Hides((double X0, double X1, double Y0, double Y1, double Z0, double Z1) box, Position spot)
+    private static bool Hides((double X0, double X1, double Y0, double Y1, double Z0, double Z1) box, Position spot, double up = 0.2)
     {
         if (spot.X <= box.X0 || spot.X >= box.X1)
         {
             return false;
         }
 
-        // The line goes towards the front (-z) and up: at t metres forward it is SightRise t up from 0.2.
-        var from = Math.Max(0, Math.Max(spot.Z - box.Z1, (box.Y0 - 0.2) / SightRise));
-        var to = Math.Min(spot.Z - box.Z0, (box.Y1 - 0.2) / SightRise);
+        // The line goes towards the front (-z) and up: at t metres forward it is SightRise t up from <up>.
+        var from = Math.Max(0, Math.Max(spot.Z - box.Z1, (box.Y0 - up) / SightRise));
+        var to = Math.Min(spot.Z - box.Z0, (box.Y1 - up) / SightRise);
         return from < to;
     }
+
+    private static readonly string[] PineColours = ["#2f7d4a", "#3a9156", "#47a363", "#56b572"];
+
+    /// <summary>The front scenery's pines (their needles and trunks) and rocks: everything else past the front edge is greenery.</summary>
+    private static bool IsPineTrunkOrRock(PropPart part) =>
+        PineColours.Contains(part.Colour) || part.Colour is "#7a5a44" or "#9aa0aa" or "#767c88";
 
     /// <summary>A spot a cat stands on beside <paramref name="spot"/>, half a metre off it.</summary>
     private static Position Beside(RoomDefinition room, Position spot) =>
