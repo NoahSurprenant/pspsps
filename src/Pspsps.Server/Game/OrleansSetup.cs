@@ -64,18 +64,21 @@ public static class OrleansSetup
     }
 
     /// <summary>
-    /// The rolling upgrade settings of Orleans' grain versioning (Orleans docs, "Deploy new versions of grains"): a call
-    /// made by an older interface version may run on an activation of a newer one (backward compatible), and a new
-    /// activation goes to any silo with a compatible version. A grain interface's [Version] goes up with every change to
-    /// it, and changes are add-only (docs/architecture.md, "Changing what pods say to each other").
+    /// The rolling upgrade settings of Orleans' grain versioning (Orleans docs, "Grain interface versioning" and "Version
+    /// selector strategy"): a call made by an older interface version may run on an activation of a newer one (backward
+    /// compatible), and a new activation is always of the newest compatible version (LatestVersion). With the docs'
+    /// rolling-upgrade choice, AllCompatibleVersions, an old pod's call could place a new activation on an old silo: a room
+    /// (the whole open world, too) would start there, only to be thrown off and started again on a new silo by the next
+    /// new pod's call, its cats sent back in each time, over and over through an update. A grain interface's [Version] goes
+    /// up with every change to it, and changes are add-only (docs/architecture.md, "Changing what pods say to each other").
     /// </summary>
     public static void ConfigureVersioning(GrainVersioningOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        // Already GrainVersioningOptions' own defaults: set here on purpose, so an Orleans upgrade that ever changes
-        // its default doesn't quietly change how a rolling update of this server mixes grain interface versions.
+        // BackwardCompatible is already Orleans' default, set here on purpose so an Orleans upgrade can't quietly change it.
         options.DefaultCompatibilityStrategy = nameof(BackwardCompatible);
-        options.DefaultVersionSelectorStrategy = nameof(AllCompatibleVersions);
+        // Not Orleans' default (AllCompatibleVersions): new activations only ever go to the newest version's silos.
+        options.DefaultVersionSelectorStrategy = nameof(LatestVersion);
     }
 
     /// <summary>The silo for <paramref name="mode"/>.</summary>

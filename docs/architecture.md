@@ -612,7 +612,7 @@ During a rolling update old and new pods run side by side ([cluster.md](cluster.
 old code can run on an activation on the new code, and a Redis message one pod publishes, the other reads. Grain
 interfaces are versioned (`[Version]` on `IRoomGrain`, `IWorldGrain`, `IPlayerSessionGrain`, and the games' grains such as
 `ISummitSiegeGrain` and `ITuskGrain`) with Orleans' rolling
-upgrade settings (`OrleansSetup.ConfigureVersioning`: `BackwardCompatible`, `AllCompatibleVersions`; see Orleans'
+upgrade settings (`OrleansSetup.ConfigureVersioning`: `BackwardCompatible`, `LatestVersion`; see Orleans'
 [grain interface versioning](https://learn.microsoft.com/dotnet/orleans/grains/grain-versioning/grain-versioning) and
 [backward compatibility guidelines](https://learn.microsoft.com/dotnet/orleans/grains/grain-versioning/backward-compatibility-guidelines)).
 Orleans can't check that a new version really is compatible; these rules make it so:

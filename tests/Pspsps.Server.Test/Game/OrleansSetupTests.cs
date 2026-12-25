@@ -47,8 +47,12 @@ public sealed class OrleansSetupTests
         Assert.That(OrleansSetup.ClusteringKey, Does.Not.StartWith("Orleans:"));
     }
 
+    /// <summary>
+    /// Old pods' calls may run on new activations, and a new activation is always of the newest version: an old pod's
+    /// call never puts a room back on an old silo, to be thrown off again by the next new pod's call.
+    /// </summary>
     [Test]
-    public void GrainVersions_MixAsTheOrleansDocsAdviseForARollingUpgrade()
+    public void GrainVersions_ABackwardCompatibleCallMayRunOnANewActivation_AndNewActivationsAreAlwaysTheNewest()
     {
         var options = new GrainVersioningOptions();
 
@@ -57,7 +61,7 @@ public sealed class OrleansSetupTests
         Assert.Multiple(() =>
         {
             Assert.That(options.DefaultCompatibilityStrategy, Is.EqualTo("BackwardCompatible"));
-            Assert.That(options.DefaultVersionSelectorStrategy, Is.EqualTo("AllCompatibleVersions"));
+            Assert.That(options.DefaultVersionSelectorStrategy, Is.EqualTo("LatestVersion"));
         });
     }
 
