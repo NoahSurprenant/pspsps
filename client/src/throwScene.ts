@@ -83,8 +83,10 @@ export function projectileParts(kind: ProjectileKind, colour: string): Part[] {
  */
 export function splashParts(kind: ProjectileKind, colour: string): Part[] {
   const look = projectileLooks[kind];
+  // A little bigger than a cat's paw-print of a puddle, to see from the room's usual distance.
+  const size = 1.25;
   const flat = (x: number, z: number, diameter: number, y: number, hex: string): Part =>
-    ({ shape: "cylinder", diameter, height: 0.01, at: [x, y, z], colour: hex, sides: 18, outlined: false });
+    ({ shape: "cylinder", diameter: diameter * size, height: 0.01, at: [x * size, y, z * size], colour: hex, sides: 18, outlined: false });
   const drops: [number, number, number][] = [[0.62, -0.1, 0.16], [-0.55, 0.28, 0.14], [-0.25, -0.58, 0.12], [0.3, 0.6, 0.11]];
   const parts: Part[] = [
     flat(0, 0, 0.93, 0.008, look.rim),
@@ -104,13 +106,13 @@ export function splashParts(kind: ProjectileKind, colour: string): Part[] {
   return parts;
 }
 
-/** The drops a burst throws up, in a ring at the origin: spread out and fallen by the scene as they fly. */
+/** The drops a burst throws up, in a ring round the origin half a metre across: the scene grows it from small as they fly. */
 export function sprayParts(kind: ProjectileKind): Part[] {
   const look = projectileLooks[kind];
   return Array.from({ length: 7 }, (_, n): Part => {
     const turn = (n / 7) * Math.PI * 2;
     return {
-      shape: "ball", diameter: n % 2 === 0 ? 0.1 : 0.075, at: [Math.cos(turn) * 0.12, 0.05 + (n % 3) * 0.04, Math.sin(turn) * 0.12],
+      shape: "ball", diameter: n % 2 === 0 ? 0.1 : 0.075, at: [Math.cos(turn) * 0.25, 0.05 + (n % 3) * 0.05, Math.sin(turn) * 0.25],
       colour: n % 3 === 0 ? look.spray : look.rim, outlined: false,
     };
   });
@@ -229,9 +231,9 @@ export class ThrowShow {
         flight.spray.dispose(false, true);
         flight.spray = undefined;
       } else {
-        flight.spray.scaling.set(1 + t * 4, 1 + t * 1.5, 1 + t * 4);
+        flight.spray.scaling.setAll(0.35 + t);
         flight.spray.position.y = flight.to.y + t * (1 - t) * 1.2;
-        flight.spray.visibility = 1 - t * t;
+        flight.spray.visibility = t < 0.6 ? 1 : (1 - t) / 0.4;
       }
     }
     if (age >= splashSeconds) {
@@ -267,11 +269,11 @@ export class ThrowShow {
 
   /** A splash on a cat <t> of the way through: drops spreading out over its head and falling, fading as they go. */
   private placeWet(wet: Wet, t: number): void {
-    const spread = this.room.still ? 2.5 : 1.6 + t * 3;
+    const spread = this.room.still ? 1.2 : 0.8 + t * 0.9;
     const at = wet.cat.position;
     wet.mesh.position.set(at.x, at.y + wetHeight + t * (0.6 - t) * 0.8, at.z - 0.25);
-    wet.mesh.scaling.set(spread, 1 + t, spread);
-    wet.mesh.visibility = 1 - t * t;
+    wet.mesh.scaling.setAll(spread);
+    wet.mesh.visibility = t < 0.6 ? 1 : (1 - t) / 0.4;
   }
 
   private drop(flight: Flight): void {
