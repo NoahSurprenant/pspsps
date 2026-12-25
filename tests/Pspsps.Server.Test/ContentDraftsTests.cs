@@ -346,9 +346,12 @@ public sealed class ContentDraftsTests
     {
         // Mixing asks little of a cat: every row on, then nothing to do but wait for the song to end. The best a cat can
         // do, song after song with no time between, must stay under a third of fishing (and so under the mini games).
+        // Fishing's cycle, from the game's own timings: cast, wait for the bite (ShortestWait to LongestWait, half way on
+        // average), reel half way through the bite's window, and wait out the cast cooldown before casting again.
         var bestPerMinute = DjMix.MostCoins / DjMix.LongestSong.TotalMinutes;
+        var cycle = ((FishingLine.ShortestWait + FishingLine.LongestWait) / 2) + (FishingLine.BiteWindow / 2) + RoomState.CastCooldown;
         var fishingPerMinute = FishCatalog.All.Sum(f => f.Coins * f.Weight) / (double)FishCatalog.All.Sum(f => f.Weight)
-            * 60 / ((FishingLine.ShortestWait + FishingLine.LongestWait).TotalSeconds / 2);
+            * 60 / cycle.TotalSeconds;
 
         Assert.Multiple(() =>
         {
