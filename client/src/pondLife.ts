@@ -104,7 +104,7 @@ export function ripple(pond: PondView, index: number, time: number, into: Ripple
 }
 
 /** The corners of a flat ring of <diameter> centred on the origin, <ringWidth> wide, as the positions of a strip of triangles (inner, outer, inner, outer, ...). */
-export function ringPositions(diameter: number, positions = new Float32Array((ringSegments + 1) * 6)): Float32Array {
+export function ringPositions(diameter: number, positions: Float32Array<ArrayBuffer> = new Float32Array((ringSegments + 1) * 6)): Float32Array<ArrayBuffer> {
   const middle = diameter / 2;
   const inner = Math.max(0, middle - ringWidth / 2);
   const outer = Math.max(ringWidth, middle + ringWidth / 2);

@@ -12,6 +12,12 @@ const big = { x: 0, z: 0, radius: 2 };
 const banks: Bank[] = ["west", "east", "south", "north"];
 const middle = { x: 0, z: 0 };
 
+/** How far from the pond's middle, out towards <bank>, a point is. */
+function alongOf(pond: { x: number; z: number }, bank: Bank, x: number, z: number): number {
+  const out = { west: pond.x - x, east: x - pond.x, south: pond.z - z, north: z - pond.z };
+  return out[bank];
+}
+
 /** The room's own ponds: its middle is the origin, as in a chunk's local layout. */
 interface DraftRoom { id: string; layout: { width: number; depth: number; pond?: { center: { x: number; z: number }; radius: number } } }
 const pondRooms = (JSON.parse(drafts) as { rooms: DraftRoom[] }).rooms.filter((room) => room.layout.pond);
@@ -37,7 +43,7 @@ describe("the jetty at a pond's edge", () => {
     const pond = { x: 3, z: -2, radius: 2 };
     const parts = jettyParts(pond, bank);
     expect(parts.length).toBeGreaterThan(5);
-    const along = (x: number, z: number) => (bank === "west" ? pond.x - x : bank === "east" ? x - pond.x : bank === "south" ? pond.z - z : z - pond.z);
+    const along = (x: number, z: number) => alongOf(pond, bank, x, z);
     const across = (x: number, z: number) => (bank === "west" || bank === "east" ? z - pond.z : x - pond.x);
     const ends = parts.flatMap((part) => {
       if (part.shape !== "box") return [];
