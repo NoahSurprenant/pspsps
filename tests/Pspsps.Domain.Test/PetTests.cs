@@ -629,7 +629,7 @@ public sealed class PetTests
             Assert.That(PetCare.Foods, Has.All.Property(nameof(PetFood.PriceOfTen)).GreaterThan(0));
             Assert.That(PetCare.Foods.Where(f => !f.SoldSingly).Select(f => f.Id), Is.EqualTo(new[] { "fly-crisps" }));
             Assert.That(PetCare.Foods.Select(f => f.Name), Is.Unique);
-            Assert.That(PetCare.Foods.Where(f => f.SoldSingly), Has.All.Matches<PetFood>(f => f.PriceOfTen <= f.Price * PetCare.PackSize), "ten never cost more than ten singly");
+            Assert.That(PetCare.Foods.Where(f => f.SoldSingly && f.PriceOfTen > f.Price * PetCare.PackSize), Is.Empty, "ten never cost more than ten singly");
         });
     }
 

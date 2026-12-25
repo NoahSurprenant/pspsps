@@ -3428,7 +3428,8 @@ public sealed class GameHubTests
 
         var closing = hub.OnDisconnectedAsync(null);
 
-        Assert.That(await Task.WhenAny(closing, Task.Delay(TimeSpan.FromSeconds(10))), Is.SameAs(closing));
+        // Done well inside the time a test may take: the two seconds the session is asked for, and no more.
+        await closing.WaitAsync(TimeSpan.FromSeconds(10));
         await _pets.DidNotReceiveWithAnyArgs().OfflineAsync(default, default);
     }
 
