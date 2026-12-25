@@ -1150,6 +1150,15 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     fishing.drop();
     goHome();
   };
+  // The activities that are only the player's own screen: no walk to them, nothing from the server.
+  const aloneActivity = (prop: PropView): (() => void | Promise<void>) | undefined => {
+    if (prop.kind === "cove-binoculars") return () => overlay.showBinoculars();
+    if (prop.kind !== "piano") return undefined;
+    return async () => {
+      overlay.toast("♪ A little café waltz ♪");
+      await playPiano();
+    };
+  };
   const activity = async (prop: PropView) => {
     if (room !== shown || picking || !me) return;
     walkKeys.stop();
@@ -1157,7 +1166,6 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel, goHomeFromMap);
     if (prop.kind === "mirror") return openDressingRoom();
     if (prop.kind === "rod-rack") return fish();
-    if (prop.kind === "cove-binoculars") return overlay.showBinoculars();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
     if (playElementTable(prop, shown.snapshot.props ?? [], view)) return;
     const pawFourTable = pawFourTableOf(prop, shown.snapshot.props ?? []);
@@ -1238,11 +1246,8 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
         },
       }, ride);
     }
-    if (prop.kind === "piano") {
-      overlay.toast("♪ A little café waltz ♪");
-      await playPiano();
-      return;
-    }
+    const alone = aloneActivity(prop);
+    if (alone) return alone();
     const spot = view.approach(prop, snapshot);
     if (!spot) return;
     fishing.drop();
