@@ -109,9 +109,8 @@ export class MixSession {
     this.asking = true;
     try {
       const paid = await this.bank.finish();
-      this.announcement = paid.coins > 0
-        ? `Song saved! It earned ${paid.coins} ${paid.coins === 1 ? "coin" : "coins"}.`
-        : "Song saved. More loops for longer earn coins.";
+      const coins = paid.coins === 1 ? "coin" : "coins";
+      this.announcement = paid.coins > 0 ? `Song saved! It earned ${paid.coins} ${coins}.` : "Song saved. More loops for longer earn coins.";
     } catch (error) {
       this.announcement = `No coins this time: ${whyOf(error)}`;
     } finally {

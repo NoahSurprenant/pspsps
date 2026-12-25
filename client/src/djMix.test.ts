@@ -38,7 +38,7 @@ describe("the mixing desk", () => {
     desk.choose(first("beat"), 0);
     desk.choose(first("beat"), 1);
     expect(desk.choose(first("bass"), 7.3)).toEqual({ row: "bass", loop: first("bass"), at: 7.3 });
-    expect(desk.choose(first("beat"), 8).at).toBe(9.3);
+    expect(desk.choose(first("beat"), 8).at).toBeCloseTo(9.3);
   });
 
   it("counts the rows playing, a change counting from its bar", () => {

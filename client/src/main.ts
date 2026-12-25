@@ -776,7 +776,7 @@ async function asked<T>(call: Promise<T>): Promise<T> {
   try {
     return await call;
   } catch (error) {
-    throw new Error(messageOf(error));
+    throw new Error(messageOf(error), { cause: error });
   }
 }
 
