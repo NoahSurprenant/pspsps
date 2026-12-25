@@ -1,3 +1,4 @@
+using Pspsps.Domain.Pets;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 
@@ -123,6 +124,26 @@ public sealed class RoomStateTests
             Assert.That((cat.Feet, cat.Body, cat.Face), Is.EqualTo(("fire-sandals", "fire-robe", (string?)null)));
             Assert.That((dressed!.Feet, dressed.Body, dressed.Face, dressed.Hat), Is.EqualTo(((string?)null, "fire-robe", "fire-mask", "fire-helmet")));
             Assert.That((undressed!.Feet, undressed.Body, undressed.Face), Is.EqualTo(((string?)null, (string?)null, (string?)null)));
+        });
+    }
+
+    [Test]
+    public void APetOutOnAWalk_ComesWithItsCat_AndGoesHomeAsAChangeOfOutfit()
+    {
+        var state = new RoomState(Room);
+        var pip = new PetTag(Guid.NewGuid(), FrogColour.Green, "Pip");
+        var pop = new PetTag(Guid.NewGuid(), FrogColour.Red, "Pop");
+        var cat = state.Join(Tom, "Tom", FurColor.Grey, TabA, Now, clothes: new Clothes(Pet: pip));
+
+        var swapped = state.Dress(Tom, FurColor.Grey, null, null, version: 1, new Clothes(Pet: pop));
+        var home = state.Dress(Tom, FurColor.Grey, null, null, version: 2, new Clothes());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(cat.Pet, Is.EqualTo(pip));
+            Assert.That(swapped!.Pet, Is.EqualTo(pop));
+            Assert.That(home!.Pet, Is.Null);
+            Assert.That(state.Cats.Single().Pet, Is.Null);
         });
     }
 

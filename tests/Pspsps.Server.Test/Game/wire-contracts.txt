@@ -230,6 +230,7 @@ type CatView 9: String Body
 type CatView 10: String Face
 type CatView 11: String Gems
 type CatView 12: String Hand
+type CatView 13: PetView Pet
 type CatchView 0: Guid PlayerId
 type CatchView 1: String FishId
 type CatchView 2: String FishName
@@ -283,6 +284,7 @@ type OutfitView 6: String Body
 type OutfitView 7: String Face
 type OutfitView 8: String Gems
 type OutfitView 9: String Hand
+type OutfitView 10: PetView Pet
 type PathView 0: Double X
 type PathView 1: Double Z
 type PathView 2: Double Width
@@ -304,6 +306,9 @@ type PawFourView 9: IReadOnlyList<Int32> Line
 type PawFourView 10: Int32 Version
 type PawFourView 11: Int32 IdleSeconds
 type PawFourView 12: IReadOnlyList<PawFourPayView> Pays
+type PetView 0: Guid Id
+type PetView 1: String Colour
+type PetView 2: String Name
 type PlayerCard 0: Guid PlayerId
 type PlayerCard 1: String DisplayName
 type PlayerCard 2: String FurColor
@@ -315,6 +320,7 @@ type PlayerCard 7: String Body
 type PlayerCard 8: String Face
 type PlayerCard 9: String Gems
 type PlayerCard 10: String Hand
+type PlayerCard 11: PetView Pet
 type PlayerPlace 0: String WorldId
 type PlayerPlace 1: String RoomId
 type PlayerSession 0: Guid PlayerId

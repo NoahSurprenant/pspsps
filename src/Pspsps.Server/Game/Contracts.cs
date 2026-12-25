@@ -8,6 +8,7 @@ using Pspsps.Application.Shop;
 using Pspsps.Domain.Fishing;
 using Pspsps.Domain.Homes;
 using Pspsps.Domain.Moderation;
+using Pspsps.Domain.Pets;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Shop;
 using Pspsps.Domain.Worlds;
@@ -29,10 +30,11 @@ public sealed record PlayerCard(
     [property: Id(7)] string? Body = null,
     [property: Id(8)] string? Face = null,
     [property: Id(9)] string? Gems = null,
-    [property: Id(10)] string? Hand = null)
+    [property: Id(10)] string? Hand = null,
+    [property: Id(11)] PetView? Pet = null)
 {
-    /// <summary>What it wears on its feet, body, face and front paws, and the gems in its amulet, as a room takes it.</summary>
-    public Clothes Clothes => new(Feet, Body, Face, Gems, Hand);
+    /// <summary>What it wears on its feet, body, face and front paws, the gems in its amulet, and the pet out with it, as a room takes it.</summary>
+    public Clothes Clothes => new(Feet, Body, Face, Gems, Hand, Pet?.Tag);
 }
 
 /// <summary>
@@ -50,15 +52,17 @@ public sealed record OutfitView(
     [property: Id(6)] string? Body = null,
     [property: Id(7)] string? Face = null,
     [property: Id(8)] string? Gems = null,
-    [property: Id(9)] string? Hand = null)
+    [property: Id(9)] string? Hand = null,
+    [property: Id(10)] PetView? Pet = null)
 {
-    /// <summary>What it wears on its feet, body, face and front paws, and the gems in its amulet, as a room takes it.</summary>
-    public Clothes Clothes => new(Feet, Body, Face, Gems, Hand);
+    /// <summary>What it wears on its feet, body, face and front paws, the gems in its amulet, and the pet out with it, as a room takes it.</summary>
+    public Clothes Clothes => new(Feet, Body, Face, Gems, Hand, Pet?.Tag);
 
     public static OutfitView From(CatInRoom cat)
     {
         ArgumentNullException.ThrowIfNull(cat);
-        return new(cat.PlayerId, cat.FurColor.ToString(), cat.Hat, cat.Collar, cat.OutfitVersion, cat.Feet, cat.Body, cat.Face, cat.Gems, cat.Hand);
+        return new(cat.PlayerId, cat.FurColor.ToString(), cat.Hat, cat.Collar, cat.OutfitVersion, cat.Feet, cat.Body, cat.Face, cat.Gems, cat.Hand,
+            PetView.From(cat.Pet));
     }
 
     public static OutfitView From(Wardrobe wardrobe)
@@ -66,7 +70,7 @@ public sealed record OutfitView(
         ArgumentNullException.ThrowIfNull(wardrobe);
         return new(
             wardrobe.PlayerId, wardrobe.FurColor.ToString(), wardrobe.Hat, wardrobe.Collar, wardrobe.OutfitVersion,
-            wardrobe.Feet, wardrobe.Body, wardrobe.Face, wardrobe.Gems, wardrobe.Hand);
+            wardrobe.Feet, wardrobe.Body, wardrobe.Face, wardrobe.Gems, wardrobe.Hand, PetView.From(wardrobe.Pet));
     }
 }
 
@@ -84,11 +88,28 @@ public sealed record CatView(
     [property: Id(9)] string? Body = null,
     [property: Id(10)] string? Face = null,
     [property: Id(11)] string? Gems = null,
-    [property: Id(12)] string? Hand = null)
+    [property: Id(12)] string? Hand = null,
+    [property: Id(13)] PetView? Pet = null)
 {
     public static CatView From(CatInRoom cat) =>
         new(cat.PlayerId, cat.DisplayName, cat.FurColor.ToString(), cat.Position.X, cat.Position.Z, Emotes.NameOf(cat.Pose),
-            cat.Hat, cat.Collar, cat.Feet, cat.Body, cat.Face, cat.Gems, cat.Hand);
+            cat.Hat, cat.Collar, cat.Feet, cat.Body, cat.Face, cat.Gems, cat.Hand, PetView.From(cat.Pet));
+}
+
+/// <summary>
+/// A pet as every cat sees it: out on a walk beside its cat (in what the room sends about the cat), or at home. Its ID, its
+/// colour (a <see cref="FrogColour"/>: "Green") and its name.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record PetView([property: Id(0)] Guid Id, [property: Id(1)] string Colour, [property: Id(2)] string Name)
+{
+    /// <summary>The pet as the Domain has it; none for a colour this pod doesn't know (sent by a newer one).</summary>
+    public PetTag? Tag => Enum.TryParse<FrogColour>(Colour, ignoreCase: false, out var colour) && Enum.IsDefined(colour)
+        ? new PetTag(Id, colour, Name)
+        : null;
+
+    [return: NotNullIfNotNull(nameof(tag))]
+    public static PetView? From(PetTag? tag) => tag is null ? null : new(tag.Id, tag.Colour.ToString(), tag.Name);
 }
 
 [GenerateSerializer, Immutable]
