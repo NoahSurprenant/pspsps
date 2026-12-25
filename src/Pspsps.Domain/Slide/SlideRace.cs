@@ -84,6 +84,9 @@ public sealed class SlideRace
 
     private readonly List<SlideCat> _cats = [];
 
+    /// <summary>The latest tick the clock was seen at.</summary>
+    private int _latestTick = int.MinValue;
+
     public SlideRace(int run, int seats)
     {
         if (run < 1 || run > SlideTrack.Seats.Count)
@@ -119,9 +122,20 @@ public sealed class SlideRace
 
     public bool Has(Guid id) => Cat(id) is not null;
 
-    /// <summary>The tick at <paramref name="now"/>: negative before the start, and before the last seat is taken.</summary>
-    public int TickAt(DateTimeOffset now) =>
-        StartsAt is { } start ? (int)Math.Floor((now - start).TotalMilliseconds / SlideRide.TickMs) : int.MinValue;
+    /// <summary>
+    /// The tick at <paramref name="now"/>: negative before the start, and before the last seat is taken. It never goes back,
+    /// even if the clock does (set back by a time server): a place once final stays final.
+    /// </summary>
+    public int TickAt(DateTimeOffset now)
+    {
+        if (StartsAt is not { } start)
+        {
+            return int.MinValue;
+        }
+
+        _latestTick = Math.Max(_latestTick, (int)Math.Floor((now - start).TotalMilliseconds / SlideRide.TickMs));
+        return _latestTick;
+    }
 
     /// <summary>Sits a cat on the first free sled; the last seat taken starts the race.</summary>
     public void Join(Guid id, string name, DateTimeOffset now)
@@ -216,7 +230,10 @@ public sealed class SlideRace
         return [.. finished.Select((ride, index) => new SlidePlace(ride.Cat, index + 1, ride.Sled.FinishTick, Pay[index]))];
     }
 
-    /// <summary>Ends the race once every cat still in it has crossed the line for good, or none is left, or time ran out.</summary>
+    /// <summary>
+    /// Ends the race once every cat has crossed the line for good, or left without crossing it, or time ran out. A cat that
+    /// left after crossing keeps the race going until its place is final, so that place is still paid.
+    /// </summary>
     public void Settle(DateTimeOffset now)
     {
         if (State != SlideRaceState.Racing)
@@ -225,7 +242,7 @@ public sealed class SlideRace
         }
 
         var placed = PlacesAt(now).Select(place => place.Cat.Id).ToHashSet();
-        if (SettledTicks(now) >= MostTicks || _cats.TrueForAll(cat => cat.Left || placed.Contains(cat.Id)))
+        if (SettledTicks(now) >= MostTicks || _cats.TrueForAll(cat => placed.Contains(cat.Id) || (cat.Left && !RideOf(cat, MostTicks).Finished)))
         {
             State = SlideRaceState.Over;
         }

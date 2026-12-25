@@ -4042,10 +4042,10 @@ public sealed class GameHubTests
     {
         var run = Substitute.For<ISlideRaceGrain>();
         _grains.GetGrain<ISlideRaceGrain>(SlideRun3, null).Returns(run);
-        run.Sit(default, default!, default).ReturnsForAnyArgs(Slide());
+        run.Sit(default, default!, default, default!).ReturnsForAnyArgs(Slide());
         run.Look(default).ReturnsForAnyArgs(Slide());
         run.Steer(default, default, default).ReturnsForAnyArgs(Slide());
-        run.Leave(default).ReturnsForAnyArgs(Slide());
+        run.Leave(default, default!).ReturnsForAnyArgs(Slide());
         return run;
     }
 
@@ -4059,7 +4059,7 @@ public sealed class GameHubTests
 
         await hub.SitAtSlide(3);
 
-        await run.Received(1).Sit(Tom.Id, "Tom", 3);
+        await run.Received(1).Sit(Tom.Id, "Tom", 3, Connection);
         await _clients.OthersInGroup("tabby/town-square").Received(1).SlideChanged(3);
     }
 
@@ -4073,7 +4073,7 @@ public sealed class GameHubTests
         var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtSlide(1));
 
         Assert.That(refused!.Message, Is.EqualTo("The Alpine Slide starts at Scratching Peaks."));
-        await run.DidNotReceiveWithAnyArgs().Sit(default, default!, default);
+        await run.DidNotReceiveWithAnyArgs().Sit(default, default!, default, default!);
     }
 
     /// <summary>Only steering reaches the race: which keys, from which tick. Where the sled is, the server works out.</summary>
@@ -4090,13 +4090,12 @@ public sealed class GameHubTests
         await run.Received(1).Steer(Tom.Id, -2, 140);
     }
 
-    /// <summary>The grain hands each final place out once; the hub pays every cat in it, and tells Tom his coins.</summary>
+    /// <summary>The run's grain pays each final place once, itself; the hub only tells Tom his coins after, and pays nothing twice.</summary>
     [Test]
-    public async Task LookAtSlide_PaysThePlacesThatBecameFinal_EachToItsCat()
+    public async Task LookAtSlide_TellsThePlayerItsCoins_WhenTheRunPaidIt_AndPaysNothingItself()
     {
         var run = SlideGrain();
-        run.Look(Tom.Id).Returns(Slide(new SlidePaid(Felix, 1, 20), new SlidePaid(Tom.Id, 2, 10)));
-        _players.EarnCoinsAsync(Tom.Id, 10, Arg.Any<CancellationToken>()).Returns(Tom with { Coins = 110 });
+        run.Look(Tom.Id).Returns(Slide(new SlidePaid(Felix, 1, 20, 220), new SlidePaid(Tom.Id, 2, 10, 110)));
         var hub = Hub(TableInTheSquare(PropKinds.PeaksSlideStart3));
         await hub.EnterWorld("tabby");
         await hub.SitAtSlide(3);
@@ -4104,8 +4103,21 @@ public sealed class GameHubTests
         var screen = await hub.LookAtSlide();
 
         Assert.That(screen.TotalCoins, Is.EqualTo(110));
-        await _players.Received(1).EarnCoinsAsync(Felix, 20, Arg.Any<CancellationToken>());
-        await _players.Received(1).EarnCoinsAsync(Tom.Id, 10, Arg.Any<CancellationToken>());
+        await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
+    }
+
+    [Test]
+    public async Task SteerOnSlide_FromATabThatIsNoLongerTheCurrentOne_IsRefused()
+    {
+        var run = SlideGrain();
+        var hub = Hub(TableInTheSquare(PropKinds.PeaksSlideStart3));
+        await hub.EnterWorld("tabby");
+        await hub.SitAtSlide(3);
+        _session.IsCurrent(Connection).Returns(false);
+
+        await Assert.ThrowsAsync<HubException>(() => hub.SteerOnSlide(1, 10));
+
+        await run.DidNotReceiveWithAnyArgs().Steer(default, default, default);
     }
 
     [Test]
@@ -4118,7 +4130,7 @@ public sealed class GameHubTests
 
         await hub.OnDisconnectedAsync(null);
 
-        await run.Received(1).Leave(Tom.Id);
+        await run.Received(1).Leave(Tom.Id, Connection);
     }
 
     [Test]

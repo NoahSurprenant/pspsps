@@ -1364,11 +1364,15 @@ public sealed record SlideView(
     }
 }
 
-/// <summary>A place in a race of the Alpine Slide that is owed its coins: handed out once, by whichever call saw it final.</summary>
+/// <summary>
+/// A place in a race of the Alpine Slide, paid once by the run's grain whichever call saw it final, and the cat's coins after
+/// (null when they couldn't be saved).
+/// </summary>
 [GenerateSerializer, Immutable]
-public sealed record SlidePaid([property: Id(0)] Guid PlayerId, [property: Id(1)] int Place, [property: Id(2)] int Coins);
+public sealed record SlidePaid(
+    [property: Id(0)] Guid PlayerId, [property: Id(1)] int Place, [property: Id(2)] int Coins, [property: Id(3)] int? TotalCoins = null);
 
-/// <summary>A run of the Alpine Slide's answer to one cat: what it sees, and the places to pay (each once).</summary>
+/// <summary>A run of the Alpine Slide's answer to one cat: what it sees, and the places this call paid (each once).</summary>
 [GenerateSerializer, Immutable]
 public sealed record SlideAnswer([property: Id(0)] SlideView View, [property: Id(1)] IReadOnlyList<SlidePaid> Paid);
 

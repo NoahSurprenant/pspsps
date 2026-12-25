@@ -1398,7 +1398,7 @@ public sealed partial class GameHub(
 
         var at = new AtSlide(grainKey, key, run);
         Context.Items[SlideItem] = at;
-        return await AtSlideRun(at, g => g.Sit(PlayerId, player.DisplayName, Domain.Slide.SlideTrack.Seats[run - 1]), changes: true);
+        return await AtSlideRun(at, g => g.Sit(PlayerId, player.DisplayName, Domain.Slide.SlideTrack.Seats[run - 1], Context.ConnectionId), changes: true);
     }
 
     /// <summary>The race this tab rides (or the sleds at its run's start), with the places that became final paid.</summary>
@@ -1419,22 +1419,26 @@ public sealed partial class GameHub(
     /// This player's cat holds <paramref name="steer"/> keys (−2 to 2, left negative) from tick <paramref name="tick"/> of its
     /// race on, as the browser counted (the server dates it no further back than a moment, and never ahead).
     /// </summary>
-    public async Task<SlideScreen> SteerOnSlide(int steer, int tick) => await AtSlideRun(TheSlide(), g => g.Steer(PlayerId, steer, tick), changes: false);
+    public async Task<SlideScreen> SteerOnSlide(int steer, int tick)
+    {
+        await EnsureCurrentTab();
+        return await AtSlideRun(TheSlide(), g => g.Steer(PlayerId, steer, tick), changes: false);
+    }
 
     /// <summary>Gets up from the Alpine Slide, if this tab is on it: a sled at the start is free again; a cat leaving a race going is out of it.</summary>
     public async Task LeaveSlide()
     {
         if (Context.Items.Remove(SlideItem, out var value) && value is AtSlide at)
         {
-            await AtSlideRun(at, g => g.Leave(PlayerId), changes: true);
+            await AtSlideRun(at, g => g.Leave(PlayerId, Context.ConnectionId), changes: true);
         }
     }
 
     private AtSlide TheSlide() =>
         Context.Items.TryGetValue(SlideItem, out var value) && value is AtSlide at ? at : throw new HubException("You aren't on the Alpine Slide.");
 
-    // Makes a change on a run of the Alpine Slide, pays the places that became final (each handed out once), and tells the
-    // others in the room to look again when the sleds at the start changed.
+    // Makes a change on a run of the Alpine Slide (whose grain pays the places that became final), says the player's coins
+    // when it was paid, and tells the others in the room to look again when the sleds at the start changed.
     private async Task<SlideScreen> AtSlideRun(AtSlide at, Func<ISlideRaceGrain, Task<SlideAnswer>> act, bool changes)
     {
         SlideAnswer answer;
@@ -1447,37 +1451,13 @@ public sealed partial class GameHub(
             throw new HubException(e.Message);
         }
 
-        int? mine = null;
-        foreach (var paid in answer.Paid)
-        {
-            var coins = await PaySlide(paid);
-            if (paid.PlayerId == PlayerId)
-            {
-                mine = coins;
-            }
-        }
-
+        var mine = answer.Paid.FirstOrDefault(paid => paid.PlayerId == PlayerId)?.TotalCoins;
         if (changes)
         {
             await Clients.OthersInGroup(at.RoomKey).SlideChanged(at.Run);
         }
 
         return new SlideScreen(answer.View, mine);
-    }
-
-    // Pays a cat its place in a race of the Alpine Slide: the player's coins after, or null if they couldn't be saved
-    // (logged, never lost to the others).
-    private async Task<int?> PaySlide(SlidePaid paid)
-    {
-        try
-        {
-            return (await players.EarnCoinsAsync(paid.PlayerId, paid.Coins, CancellationToken.None)).Coins;
-        }
-        catch (Exception e)
-        {
-            LogRideNotPaid(logger, e, paid.PlayerId, paid.Coins);
-            return null;
-        }
     }
 
     // The table of Summit Siege this tab sat at (or watches), remembered so a closed tab gets up from it.

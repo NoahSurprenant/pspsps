@@ -12,17 +12,20 @@ namespace Pspsps.Server.Game;
 public interface ISlideRaceGrain : IGrainWithStringKey
 {
     /// <summary>
-    /// Sits on a free sled of the run's <paramref name="seats"/>: the last one taken starts the race. A cat still racing on
-    /// the run is shown its race.
+    /// Sits on a free sled of the run's <paramref name="seats"/>, from the tab <paramref name="session"/> (its connection):
+    /// the last one taken starts the race. A cat still racing on the run is shown its race.
     /// </summary>
-    Task<SlideAnswer> Sit(Guid playerId, string name, int seats);
+    Task<SlideAnswer> Sit(Guid playerId, string name, int seats, string session);
 
-    /// <summary>The player's race (or the sleds at the start), and the places that became final.</summary>
+    /// <summary>The player's race (or the sleds at the start), and the places that became final (paid by the grain).</summary>
     Task<SlideAnswer> Look(Guid playerId);
 
     /// <summary>The player's cat holds <paramref name="steer"/> keys (−2 to 2, left negative) from tick <paramref name="tick"/> on.</summary>
     Task<SlideAnswer> Steer(Guid playerId, int steer, int tick);
 
-    /// <summary>Gets up: a sled at the start is free again; a cat leaving a race going is out of it.</summary>
-    Task<SlideAnswer> Leave(Guid playerId);
+    /// <summary>
+    /// Gets up, if <paramref name="session"/> is the tab that sat down: a sled at the start is free again; a cat leaving a
+    /// race going is out of it. Another tab's (an old connection closing late) leaves the seat be.
+    /// </summary>
+    Task<SlideAnswer> Leave(Guid playerId, string session);
 }

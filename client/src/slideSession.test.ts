@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ride, tickMs } from "./slide";
-import { placeName, SlideSession, type SlideCalls } from "./slideSession";
+import { placeName, SlideSession, steersKey, type SlideCalls } from "./slideSession";
 import type { SlideCatView, SlideScreen, SlideView } from "./types";
 
 const track = Array.from({ length: 90 }, (_, n) => [98, 0, 0, 0, 13][n] ?? (n === 89 ? 99 : 0));
@@ -112,6 +112,44 @@ describe("a cat on the slide", () => {
     at(2000);
     session.tick();
     expect(calls.look).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("a race lost and keys held early", () => {
+  it("says the race was lost when the run comes back with only the start's sleds, mid-race, until the cat sits again", async () => {
+    let lost = false;
+    const { session } = sessionWith(() => (lost ? view({ state: "waiting", cats: [], yourSeat: -1 }) : view()));
+    await session.sit();
+    lost = true;
+    await session.news();
+    expect(session.status).toBe("The race was lost. Ride again?");
+    expect(session.maySit).toBe(true);
+    await session.sit();
+    expect(session.status).not.toBe("The race was lost. Ride again?");
+  });
+
+  it("sends keys held while waiting once the race is going, from its first tick", async () => {
+    let state: SlideView["state"] = "waiting";
+    const { session, calls, at } = sessionWith(() => view({ state, msFromStart: -3000, cats: state === "waiting" ? [cat(0)] : [cat(0), cat(1)] }));
+    await session.sit();
+    await session.steer(1);
+    expect(calls.steer).not.toHaveBeenCalled();
+    state = "racing";
+    await session.news();
+    await session.steer(1);
+    await session.steer(1);
+    expect(calls.steer.mock.calls).toEqual([[1, 0]]);
+    at(1000 + 10 * tickMs);
+    expect(session.tickNow).toBeLessThan(0);
+  });
+});
+
+describe("telling steering apart", () => {
+  it("changes when a change is added or the last one replaced, and only then", () => {
+    expect(steersKey([])).toBe("0");
+    expect(steersKey([[0, 1], [12, 0]])).not.toBe(steersKey([[0, 1]]));
+    expect(steersKey([[0, 1], [12, 0]])).not.toBe(steersKey([[0, 1], [12, -1]]));
+    expect(steersKey([[0, 1], [12, 0]])).toBe(steersKey([[0, 1], [12, 0]]));
   });
 });
 

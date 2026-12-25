@@ -42,8 +42,10 @@ public sealed class SlideTrackTests
         Assert.That(again, Is.EqualTo(first));
     }
 
-    /// <summary>The courses are pinned: the shared ride cases ride runs 1 and 4 as they are.</summary>
+    /// <summary>The courses are pinned: the shared ride cases ride every run's as it is.</summary>
     [TestCase(1, "Run 1's course, weaving")]
+    [TestCase(2, "Run 2's course, ridden straight")]
+    [TestCase(3, "Run 3's course, ridden straight")]
     [TestCase(4, "Run 4's course, ridden straight")]
     public void ACourse_IsTheOneTheBrowserRodeToo(int run, string name) =>
         Assert.That(SlideTrack.For(run), Is.EqualTo(SlideRideTests.All().Single(c => c.Name == name).Track));

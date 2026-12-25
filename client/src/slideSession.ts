@@ -64,6 +64,8 @@ export class SlideSession {
   private pending: { tick: number; steer: number; sentAt: number }[] = [];
   private held = 0;
   private readonly ridden = new Map<string, Ridden>();
+  /** Whether the race was lost (the run forgot it) while the cat rode it. */
+  private lost = false;
   /** Whether this race's pay was handed to the coin counter already. */
   private paidOut = false;
 
@@ -138,6 +140,7 @@ export class SlideSession {
   }
 
   sit(): Promise<void> {
+    this.lost = false;
     this.pending = [];
     this.ridden.clear();
     this.held = 0;
@@ -177,6 +180,7 @@ export class SlideSession {
     if (this.message) return this.message;
     const view = this.view;
     if (!view) return "Sitting down on a sled.";
+    if (this.lost) return "The race was lost. Ride again?";
     if (view.state === "waiting") return waitingWords(view, this.seat);
     const me = this.me;
     if (!me) return view.state === "over" ? "The race is over." : "The cats on this run are racing.";
@@ -200,11 +204,11 @@ export class SlideSession {
   // The sled of <cat> after <ticks> ticks: ridden on from the last frame's when its steering is the same.
   private rideOf(cat: SlideCatView, ticks: number): Sled {
     const steers = this.steersOf(cat);
-    const key = JSON.stringify(steers);
+    const key = steersKey(steers);
     const view = this.view;
     if (!view) return startSled(cat.seat, 2);
     const known = this.ridden.get(cat.playerId);
-    if (!known || known.steers !== key || known.tick > ticks || cat.left) {
+    if (!known || known.steers !== key || known.tick > ticks) {
       const sled = ride(cat.seat, view.seats, steers, view.track, ticks);
       this.ridden.set(cat.playerId, { steers: key, tick: ticks, sled });
       return sled;
@@ -218,6 +222,8 @@ export class SlideSession {
 
   private show(screen: SlideScreen, sentAt: number): void {
     const before = this.view;
+    // The run forgot the race (its server went away): it answers with the start's sleds, the player on none of them.
+    if (before?.state === "racing" && before.yourSeat >= 0 && screen.view.state === "waiting" && screen.view.yourSeat < 0) this.lost = true;
     this.screen = screen;
     this.message = "";
     const view = screen.view;
@@ -249,6 +255,15 @@ export class SlideSession {
       this.busy = false;
     }
   }
+}
+
+/**
+ * What tells one cat's steering from what it was a frame before: it only ever grows by a change at the end, or has its last
+ * change replaced (the same tick again, or one the server dated otherwise).
+ */
+export function steersKey(steers: readonly (readonly [number, number])[]): string {
+  const last = steers.at(-1);
+  return last ? `${steers.length}:${last[0]}:${last[1]}` : "0";
 }
 
 /** The keys held at <tick> of <steers>. */

@@ -91,7 +91,7 @@ export function slidePanel(
   let tagged = "";
   const tag = (sleds: readonly SledNow[]) => {
     const tags = sleds.map((now) => ({ ...tagOf(now), colour: now.colour, left: now.cat.left }));
-    const shown = JSON.stringify(tags);
+    const shown = tags.map((t) => `${t.text}|${t.label}|${t.colour}|${t.left}`).join("/");
     if (shown === tagged) return;
     tagged = shown;
     cats.replaceChildren(...tags.map((t) => {
@@ -113,6 +113,8 @@ export function slidePanel(
       return;
     }
     session.tick();
+    // Keys held from before the start (or before the race was shown) count from its first tick: sent once it is going.
+    void session.steer(hold.steer);
     const sleds = session.sleds;
     view?.draw(sleds, session.view?.track ?? [], (now - started) / 1000, session.tickNow ?? 0);
     tag(sleds);

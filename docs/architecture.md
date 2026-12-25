@@ -380,8 +380,11 @@ jump slows it; a strip speeds it up a moment. The ride is ticks of 50 ms in whol
 copy, `client/src/slide.ts`, which `slide-ride-cases.json` keeps alike): the browser sends only which keys it holds from
 which tick (`SteerOnSlide`, dated at most half a second back and never ahead), and `ISlideRaceGrain` rides every sled from
 that alone, so where each sled is and who crossed the line first are the server's. A place is final once no steering could
-change it, and paid once, 20, 10, 5 and 5 coins (`SlideRace.Pay`); a cat that leaves a race going (the panel closed, the
-connection lost) is out of it and paid nothing, and the others are placed among themselves. Each look brings every cat's
+change it, and paid once, 20, 10, 5 and 5 coins (`SlideRace.Pay`), by the run's grain itself: its timer settles the run
+every half second while a race goes, so a place that becomes final after every cat stopped calling is paid all the same.
+A cat that leaves a race going (the panel closed, the connection lost) is out of it and paid nothing, and the others are
+placed among themselves; a seat is the tab's that took it (another tab's late leave leaves it be), and a cat not heard
+from for 12 s at the start, or 15 s in a race, is got up. The race's clock never goes back, so a place once final stays so. Each look brings every cat's
 steering, and the browser rides their sleds between looks (four a second while racing). The course's colours are one
 look (`slideScene.ts`, `summer`), so a snowy one can be added beside it.
 

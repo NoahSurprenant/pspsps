@@ -55,9 +55,9 @@ grain IFireStonesGrain 3: Task<FireAnswer> Play(Guid playerId, Int32 cardId)
 grain IFireStonesGrain 3: Task<FireAnswer> Sit(Guid playerId, String name, Int32 seats)
 grain IFireStonesGrain 3: Task<FireAnswer> SitWithSensei(Guid playerId, String name, Boolean suitComplete)
 
-grain ISlideRaceGrain 1: Task<SlideAnswer> Leave(Guid playerId)
+grain ISlideRaceGrain 1: Task<SlideAnswer> Leave(Guid playerId, String session)
 grain ISlideRaceGrain 1: Task<SlideAnswer> Look(Guid playerId)
-grain ISlideRaceGrain 1: Task<SlideAnswer> Sit(Guid playerId, String name, Int32 seats)
+grain ISlideRaceGrain 1: Task<SlideAnswer> Sit(Guid playerId, String name, Int32 seats, String session)
 grain ISlideRaceGrain 1: Task<SlideAnswer> Steer(Guid playerId, Int32 steer, Int32 tick)
 
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Leave(Guid playerId)
@@ -398,6 +398,7 @@ type SlideCatView 7: Boolean Left
 type SlidePaid 0: Guid PlayerId
 type SlidePaid 1: Int32 Place
 type SlidePaid 2: Int32 Coins
+type SlidePaid 3: Int32? TotalCoins
 type SlideView 0: Int32 Run
 type SlideView 1: Int32 Seats
 type SlideView 2: String State

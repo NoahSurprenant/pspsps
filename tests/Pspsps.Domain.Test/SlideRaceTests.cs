@@ -184,6 +184,65 @@ public sealed class SlideRaceTests
         });
     }
 
+    /// <summary>The clock set back (by a time server) never takes a final place away, nor lets steering in before what is settled.</summary>
+    [Test]
+    public void TheClockSetBack_KeepsThePlacesFinal_AndTheSteeringAfterThem()
+    {
+        var race = Full(1);
+        var finish = race.Cats.Max(cat => race.RideOf(cat, SlideRace.MostTicks).FinishTick);
+        var final = race.PlacesAt(AtTick(finish + SlideRace.Lag + 1)).Select(p => p.Cat.Id).ToList();
+
+        var setBack = race.PlacesAt(AtTick(finish - 200)).Select(p => p.Cat.Id).ToList();
+        race.Steer(Ann, 1, 0, AtTick(finish - 200));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(final, Is.EquivalentTo(new[] { Ann, Bo }));
+            Assert.That(setBack, Is.EqualTo(final));
+            Assert.That(race.SettledTicks(AtTick(0)), Is.EqualTo(finish + 1));
+            Assert.That(race.Cat(Ann)!.Steers.Single().Tick, Is.GreaterThanOrEqualTo(finish + 1), "after what is settled");
+        });
+    }
+
+    /// <summary>A cat that crossed the line and left before its place was final keeps the race going till it is, and is placed.</summary>
+    [Test]
+    public void ACatThatLeftAfterCrossing_KeepsTheRaceGoing_TillItsPlaceIsFinal()
+    {
+        var race = Full(2);
+        var finishes = race.Cats.Select(cat => race.RideOf(cat, SlideRace.MostTicks).FinishTick).ToList();
+        var last = finishes.Max();
+        race.Leave(Ann, AtTick(last + 3));
+        race.Leave(Bo, AtTick(last + 3));
+
+        var going = race.State;
+        race.Settle(AtTick(last + SlideRace.Lag + 1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(going, Is.EqualTo(SlideRaceState.Racing));
+            Assert.That(race.State, Is.EqualTo(SlideRaceState.Over));
+            Assert.That(race.PlacesAt(AtTick(last + SlideRace.Lag + 1)).Select(p => p.Cat.Id), Is.EquivalentTo(new[] { Ann, Bo }));
+        });
+    }
+
+    [Test]
+    public void NoRideLastsLongerThanTheMostTicks() =>
+        Assert.That(Full(3).SettledTicks(AtTick(SlideRace.MostTicks * 2)), Is.EqualTo(SlideRace.MostTicks));
+
+    /// <summary>
+    /// The quickest race there could be (every tick at an ice strip's speed, after the count-down) pays the winner less a
+    /// minute than fishing does (about 56 coins a minute on the whole, docs/architecture.md), as the DJ booth stays under it.
+    /// </summary>
+    [Test]
+    public void EvenTheQuickestRace_PaysLessAMinuteThanFishing()
+    {
+        const double fishingCoinsAMinute = 56;
+        var quickestTicks = Math.Ceiling((double)SlideRide.Finish / SlideRide.Boosted);
+        var seconds = SlideRace.GetReady.TotalSeconds + (quickestTicks * SlideRide.TickMs / 1000);
+
+        Assert.That(SlideRace.Pay[0] * 60 / seconds, Is.LessThan(fishingCoinsAMinute));
+    }
+
     [Test]
     public void TheSteeringIsCapped()
     {
