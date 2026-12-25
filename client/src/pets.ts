@@ -100,7 +100,7 @@ export function nameProblem(name: string, most: number): string | undefined {
 
 /** Why the adoption stand can't adopt now, if it can't: no coins, or as many pets as a cat may keep. */
 export function adoptionProblem(view: PetsView): string | undefined {
-  if (view.pets.length >= view.maxPets) return `You have ${view.maxPets} pets: that's as many as a cat can look after.`;
+  if (view.pets.length >= view.maxPets) return `You have ${view.maxPets} frogs: that's as many as your home holds for now.`;
   if (view.coins < view.adoptionPrice) return `Adopting a frog costs ${view.adoptionPrice} coins. You have ${view.coins}.`;
   return undefined;
 }

@@ -67,7 +67,7 @@ export function adoptionSheet(view: PetsView, adopt: (colour: string, name: stri
   go.disabled = problem !== undefined;
   return [
     heading("Adopt a frog"),
-    el("p", { text: "Each comes with five fly crisps, an apple and a toy of its own." }),
+    el("p", { text: `Each comes with five fly crisps, an apple and a toy of its own. Up to ${view.maxPets} frogs for now: as many as your home holds.` }),
     colours,
     el("div", { className: "actions" }, name, go),
     ...(problem ? [el("p", { className: "note", text: problem })] : []),

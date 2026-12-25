@@ -3052,3 +3052,42 @@ button.danger {
 .pet-foods button:only-of-type {
   grid-column: 4;
 }
+
+/* A frog's own sheet: docked low over the room, as the DJ mixer is, so the frog stays in sight above it. */
+.sheet.pet-sheet.pet-docked {
+  position: fixed;
+  margin: auto auto 0.5rem;
+  width: min(26rem, calc(100% - 1rem));
+  padding: 0.6rem 0.8rem 0.4rem;
+  gap: 0.4rem;
+}
+
+.sheet.pet-sheet.pet-docked::backdrop {
+  background: transparent;
+}
+
+.sheet.pet-sheet.pet-docked > button.quiet {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.35rem;
+  padding: 0.2rem 0.8rem;
+}
+
+.sheet.pet-sheet.pet-docked h2 {
+  font-size: 1.2rem;
+}
+
+.sheet.pet-sheet.pet-docked .actions {
+  gap: 0.35rem;
+}
+
+.sheet.pet-sheet.pet-docked .actions button {
+  padding: 0.3rem 0.7rem;
+}
+
+@media (orientation: landscape) and (max-height: 32rem) {
+  .sheet.pet-sheet.pet-docked {
+    margin: auto 0.5rem auto auto;
+    width: min(22rem, 48%);
+  }
+}

@@ -293,6 +293,7 @@ declare global {
       wearing(playerId: string): { fur: string; hat: string | undefined; collar: string | undefined; feet?: string; body?: string; face?: string; hand?: string } | undefined;
       home(): { ownerId: string; visitors: string; furniture: { id: string; itemId: string; x: number; z: number }[] } | undefined;
       drawnProps(): readonly { kind: string; x: number; z: number }[];
+      frogs(): { petId: string; walked: boolean; x: number; y: number }[];
       decorating(): { picked?: string; selected?: string } | undefined;
       mutes(): string[];
       bubble(playerId: string): string | undefined;

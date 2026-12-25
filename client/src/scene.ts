@@ -1631,7 +1631,7 @@ export class RoomScene {
     this.frogs?.step(seconds, (ownerId) => {
       const cat = this.cats.get(ownerId);
       return cat && { at: { x: cat.root.position.x, z: cat.root.position.z }, to: { x: cat.target.x, z: cat.target.z }, facing: cat.root.rotation.y };
-    });
+    }, this.playerId === undefined ? undefined : this.positionOf(this.playerId));
   }
 
   private stepBall(seconds: number, now: number): void {

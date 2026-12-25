@@ -568,9 +568,9 @@ export class GameConnection {
     return this.call<PetsView>("GetPets");
   }
 
-  /** Adopts a frog at the Pet Shop's stand (colour: "Green"); the pets as they are after. */
-  adoptPet(colour: string, name: string): Promise<PetsView> {
-    return this.call<PetsView>("AdoptPet", colour, name);
+  /** Adopts a frog at the Pet Shop's stand (colour: "Green"; key: the adoption's own ID, the same on a retry); the pets as they are after. */
+  adoptPet(colour: string, name: string, key: string): Promise<PetsView> {
+    return this.call<PetsView>("AdoptPet", colour, name, key);
   }
 
   /** Buys one (or ten) of a pet food from the Pet Shop's machine. */

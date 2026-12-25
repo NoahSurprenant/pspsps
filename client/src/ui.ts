@@ -921,10 +921,18 @@ export class Overlay {
 
   /**
    * A small sheet about pets (petDialogs.ts): the Pet Shop's adoption stand or food machine, or one of the player's own
-   * frogs. The same one open already is brought up to date in place.
+   * frogs. The same one open already is brought up to date in place. <dock>: docked low over the room, as the DJ mixer
+   * is, so the frog and what the care does to it stay in sight; it is told the sheet (to frame the room above it) and
+   * when the sheet goes.
    */
-  showPetSheet(open: OpenDialog, ...children: Node[]): void {
-    this.openDialog(open, "pet-sheet", ...children);
+  showPetSheet(open: OpenDialog, children: Node[], dock?: { framed: (dialog: HTMLElement) => void; dispose: () => void }): void {
+    this.openDialog(open, dock ? "pet-sheet pet-docked" : "pet-sheet", ...children);
+    const dialog = this.dialog;
+    if (dock && dialog?.element.open && !dialog.dismissed) {
+      dialog.dismissed = dock.dispose;
+      dialog.element.addEventListener("close", dock.dispose, { once: true });
+      dock.framed(dialog.element);
+    }
   }
 
   /** Opens the DJ mixer, docked under the room so the player's cat stays in sight. */

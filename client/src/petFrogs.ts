@@ -24,7 +24,23 @@ interface Shown {
   /** A frog at home wanders; one on a walk follows its cat. */
   wander?: FrogWander;
   toy?: { node: TransformNode; left: number };
+  /** Where a walked frog last aimed, and for which walk of its cat: worked out again only when that changes. */
+  aim?: { target: string; spot: Spot; age: number };
+  /** Drawn, or put away while far from the player's cat. */
+  shown: boolean;
 }
+
+/** How far from the player's cat a frog is still moved and drawn: about as far as the camera sees round it. */
+export const frogSight = 45;
+
+/** How far round a frog the props are that its spot and hops are checked against. */
+const propReach = 4;
+
+/** The most of a frame a frog is moved through at once: a long frame (a tab come back) doesn't make it run on. */
+const longestStep = 0.25;
+
+/** How often a frog beside a walking cat looks again where to aim, in seconds. */
+const aimAgain = 0.25;
 
 /** How long a toy shows beside its frog after a game. */
 const toyTime = 2.6;
@@ -49,6 +65,8 @@ export class PetFrogs {
   private readonly walked = new Map<string, Shown>();
   private readonly home = new Map<string, Shown>();
   private homeOwner: string | undefined;
+  /** How many times a frog's spot beside its cat has been worked out (for the tests of what a frame costs). */
+  aims = 0;
   private homeFloor = { width: 0, depth: 0 };
 
   constructor(private readonly scene: Scene, private room: FrogRoom) {}
@@ -118,19 +136,54 @@ export class PetFrogs {
     }
   }
 
-  /** Moves every frog on by <seconds>: the walked ones after their cats (<cat>), the ones at home about it. */
-  step(seconds: number, cat: (ownerId: string) => CatMarks | undefined): void {
+  /**
+   * Moves every frog on by <seconds>: the walked ones after their cats (<cat>), the ones at home about it. A frog further
+   * than <frogSight> from <focus> (the player's cat) is put away and not moved until it is near again.
+   */
+  step(seconds: number, cat: (ownerId: string) => CatMarks | undefined, focus?: Spot): void {
     for (const [ownerId, shown] of this.walked) {
       const marks = cat(ownerId);
-      if (!marks) continue;
-      const ahead = leadOf(marks.at, marks.to, catSpeed);
-      const spot = frogSpot(ahead, marks.facing, this.room.props, this.room.floor) ?? shown.moves.at;
-      this.draw(shown, seconds, spot, marks.facing);
+      if (!marks || !this.inSight(shown, marks.at, focus)) continue;
+      this.draw(shown, seconds, this.aimOf(shown, marks, seconds), marks.facing);
     }
     for (const shown of this.home.values()) {
+      if (!this.inSight(shown, shown.moves.at, focus)) continue;
       const goal = shown.wander?.next(seconds, shown.moves.at) ?? shown.moves.at;
       this.draw(shown, seconds, goal, Math.PI);
     }
+  }
+
+  // Where a walked frog aims: beside where its cat is going, a hop ahead; worked out again when the cat is sent
+  // elsewhere or turns, and every <aimAgain> while it walks, not every frame.
+  private aimOf(shown: Shown, marks: CatMarks, seconds: number): Spot {
+    const walking = Math.hypot(marks.to.x - marks.at.x, marks.to.z - marks.at.z) > 0.01;
+    const target = `${marks.to.x.toFixed(2)},${marks.to.z.toFixed(2)},${marks.facing.toFixed(2)}`;
+    const aim = shown.aim;
+    if (aim?.target === target) {
+      aim.age += seconds;
+      if (!walking || aim.age < aimAgain) return aim.spot;
+    }
+    this.aims++;
+    const ahead = leadOf(marks.at, marks.to, catSpeed);
+    const spot = frogSpot(ahead, marks.facing, this.near(ahead), this.room.floor) ?? shown.moves.at;
+    shown.aim = { target, spot, age: 0 };
+    return spot;
+  }
+
+  // Whether <shown>, by <at>, is near enough <focus> to move and draw; put away (or back) as it crosses that line.
+  private inSight(shown: Shown, at: Spot, focus: Spot | undefined): boolean {
+    const near = !focus || Math.hypot(at.x - focus.x, at.z - focus.z) <= frogSight;
+    if (near !== shown.shown) {
+      shown.shown = near;
+      shown.frog.root.setEnabled(near);
+      shown.toy?.node.setEnabled(near);
+    }
+    return near;
+  }
+
+  // The props round <spot> a frog there could meet: a room's or a world's many others aren't looked at.
+  private near(spot: Spot): Footprint[] {
+    return this.room.props.filter((p) => Math.hypot(p.x - spot.x, p.z - spot.z) - p.radius <= propReach);
   }
 
   /** The frog <petId> played with its toy <toyId>: it leaps, and the toy shows beside it a moment. */
@@ -170,9 +223,8 @@ export class PetFrogs {
   private shown(pet: PetView, ownerId: string, at: Spot): Shown {
     const tag = ownerId === this.room.playerId ? { petId: pet.id, ownerId } : undefined;
     const frog = new Frog(this.scene, `frog-${pet.id}`, frogKindOf(pet.colour) ?? "green", tag);
-    const props = () => this.room.props;
-    const moves = new FrogMoves(at.x, at.z, Math.PI, this.room.still, seedOf(pet.id), (from, to) => hopRoute(from, to, props()));
-    return { pet, ownerId, frog, moves };
+    const moves = new FrogMoves(at.x, at.z, Math.PI, this.room.still, seedOf(pet.id), (from, to) => hopRoute(from, to, this.near(from)));
+    return { pet, ownerId, frog, moves, shown: true };
   }
 
   private wanderOf(pet: PetView): FrogWander {
@@ -182,7 +234,7 @@ export class PetFrogs {
   private draw(shown: Shown, seconds: number, spot: Spot, facing: number): void {
     let pose = shown.moves.step(0, spot, facing);
     // In small steps, however long the frame: a hop's arc is the same on a slow screen.
-    for (let left = Math.min(seconds, 0.5); left > 0; left -= 1 / 120) {
+    for (let left = Math.min(seconds, longestStep); left > 0; left -= 1 / 120) {
       pose = shown.moves.step(Math.min(left, 1 / 120), spot, facing);
     }
     shown.frog.draw(pose, this.room.height(pose));

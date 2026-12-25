@@ -15,7 +15,7 @@ function view(change: Partial<PetsView> = {}): PetsView {
       { id: "apple", name: "Apple", price: 4, priceOfTen: 50, food: 50, play: -5, rest: -5, clean: 0 },
       { id: "cookie", name: "Cookie", price: 10, priceOfTen: 30, food: 15, play: -20, rest: -7, clean: -1 },
     ],
-    colours: ["Blue", "Pink"], adoptionPrice: 400, maxPets: 75, maxOfEachFood: 100, maxNameLength: 12,
+    colours: ["Blue", "Pink"], adoptionPrice: 400, maxPets: 10, maxOfEachFood: 100, maxNameLength: 12,
     ...change,
   };
 }
@@ -90,6 +90,6 @@ describe("the adoption stand", () => {
   it("says when the coins are short, or the pets are as many as a cat may keep", () => {
     expect(adoptionProblem(view())).toBe("Adopting a frog costs 400 coins. You have 45.");
     expect(adoptionProblem(view({ coins: 400 }))).toBeUndefined();
-    expect(adoptionProblem(view({ coins: 400, maxPets: 2 }))).toBe("You have 2 pets: that's as many as a cat can look after.");
+    expect(adoptionProblem(view({ coins: 400, maxPets: 2 }))).toBe("You have 2 frogs: that's as many as your home holds for now.");
   });
 });
