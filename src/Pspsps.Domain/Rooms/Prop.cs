@@ -399,6 +399,7 @@ public static class PropKinds
     public const string CoveChest = "cove-chest";
     public const string CoveLampPost = "cove-lamp-post";
     public const string CoveStarRock = "cove-star-rock";
+    public const string CoveBinoculars = "cove-binoculars";
     public const string TunnelCart = "tunnel-cart";
     public const string TunnelBuffer = "tunnel-buffer";
     public const string TunnelNoticeBoard = "tunnel-notice-board";
@@ -594,7 +595,7 @@ public static class PropKinds
         PetShopAdoptStand, PetShopTreatTower, PetShopGrotto, PetShopFoodMachine, PetShopWagon, PetShopStoneArch, PetShopBigBed,
         PetShopBlueBed, PetShopPetHouse, PetShopEasel, PetShopToyBall, PetShopBowls, PetShopSurfboard, PetShopTray,
         PetParkTreeHouse, PetParkZipTower, PetParkZipPost, PetParkTrough, PetParkHydrant, PetParkSlide, PetParkNoticeBoard, PetParkBeachBall,
-        CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock,
+        CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock, CoveBinoculars,
         TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster, Tunnel2RockMass, Tunnel2Boulder, Tunnel2IceSpur,
         BoilerTank, BoilerPipes, BoilerCabinet, BoilerCrates, BoilerWorkbench, BoilerCatBasket, BoilerDrums, BoilerCoalBin,
         PoolLifeguardChair, PoolRingStand, PoolKickboards, PoolLadder, PoolStartBlock, PoolTowelBench, PoolFloat, PoolRulesSign,

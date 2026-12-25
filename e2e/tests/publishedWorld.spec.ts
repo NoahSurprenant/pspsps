@@ -991,3 +991,22 @@ test("a cat walks its frog where another cat sees it, opens its sheet with a tap
   await expect.poll(async () => (await frogs(page)).filter((frog) => frog.walked).length, { timeout: 20_000 }).toBe(1);
   await context.close();
 });
+
+// The binoculars at Sunny Cove open a view of the sea over the whole screen, which closes again. It reads the world the
+// first test published.
+test("the binoculars at Sunny Cove open a view of the sea, which closes", async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cove"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "cove", undefined, { timeout: 20_000 });
+  await page.getByRole("button", { name: "Look through the binoculars" }).focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Binoculars" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator("canvas")).toBeVisible();
+  await expect(dialog.locator(".cart-run-status")).toContainText("The sea is calm.");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});

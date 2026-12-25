@@ -1157,6 +1157,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel, goHomeFromMap);
     if (prop.kind === "mirror") return openDressingRoom();
     if (prop.kind === "rod-rack") return fish();
+    if (prop.kind === "cove-binoculars") return overlay.showBinoculars();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
     if (playElementTable(prop, shown.snapshot.props ?? [], view)) return;
     const pawFourTable = pawFourTableOf(prop, shown.snapshot.props ?? []);

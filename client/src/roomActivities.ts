@@ -5,6 +5,7 @@ const actions: Record<string, string> = {
   piano: "Play the café piano",
   "potting-bench": "Water the seedlings",
   "rod-rack": "Take a fishing rod",
+  "cove-binoculars": "Look through the binoculars",
   "pear-tree": "Pick a pear",
   "packing-crate": "Pack the pears",
   mirror: "Try on an outfit",
