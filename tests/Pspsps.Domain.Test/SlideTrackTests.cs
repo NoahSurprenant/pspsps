@@ -26,7 +26,7 @@ public sealed class SlideTrackTests
             Assert.That((track[0], track[^1]), Is.EqualTo((SlideTrack.Start, SlideTrack.Finish)));
             Assert.That(track.Skip(1).Take(3), Has.All.EqualTo(0), "a clear run-up");
             Assert.That(track.Skip(86).Take(3), Has.All.EqualTo(0), "a clear run-out");
-            Assert.That(track, Is.SubsetOf(SlideTrack.Kinds));
+            Assert.That(track.Distinct(), Is.SubsetOf(SlideTrack.Kinds));
         });
     }
 
