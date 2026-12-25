@@ -7,44 +7,15 @@ import { CreateSphereVertexData } from "@babylonjs/core/Meshes/Builders/sphereBu
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import type { Node as BabylonNode } from "@babylonjs/core/node";
 import type { Scene } from "@babylonjs/core/scene";
+import { frogLook, type FrogKind, type FrogLook } from "./frogLooks";
+import type { FrogPose } from "./frogMoves";
 import { meshOf } from "./props";
 
-export const frogKinds = ["blue", "pink", "black", "green", "purple", "red", "yellow", "white", "orange", "brown"] as const;
-export type FrogKind = (typeof frogKinds)[number];
-
-/** A frog's colours, and the touch that sets its kind apart. */
-export interface FrogLook {
-  body: string;
-  belly: string;
-  line: string;
-  touch: "plain" | "cheeks" | "sleepy" | "spots" | "lashes" | "stripe" | "freckles" | "googly" | "brows";
-  /** The touch's colour (spots, stripe, cheeks, brows), where it has one. */
-  mark?: string;
-}
 
 const ink = "#2a2230";
-const darkInk = "#121016";
 const eyeWhite = "#fdf7f0";
-const blush = "#f27fa6";
-
-const looks: Record<FrogKind, FrogLook> = {
-  blue: { body: "#4f95dc", belly: "#c4e1f6", line: ink, touch: "plain" },
-  pink: { body: "#f39ac4", belly: "#fde3ef", line: ink, touch: "cheeks", mark: "#e5609a" },
-  // Charcoal, as a black cat is, drawn in a darker ink: in the ink's own colour it would be one flat shape.
-  black: { body: "#4b4a58", belly: "#77768a", line: darkInk, touch: "sleepy" },
-  green: { body: "#6dbd4b", belly: "#dcf0a9", line: ink, touch: "spots", mark: "#357a31" },
-  purple: { body: "#9a72d8", belly: "#e3d5f6", line: ink, touch: "lashes" },
-  red: { body: "#e2533f", belly: "#ffd3bd", line: ink, touch: "stripe", mark: "#ffe08a" },
-  yellow: { body: "#f5d33f", belly: "#fff5c7", line: ink, touch: "freckles", mark: "#e9952e" },
-  white: { body: "#f7f4ef", belly: "#e7e0d6", line: ink, touch: "cheeks", mark: blush },
-  orange: { body: "#f08c36", belly: "#ffdcb0", line: ink, touch: "googly" },
-  brown: { body: "#8f5e3d", belly: "#ddb48f", line: ink, touch: "brows", mark: "#5a3622" },
-};
-
-export function frogLook(kind: FrogKind): FrogLook {
-  return looks[kind];
-}
 
 /** How much larger a frog is drawn than it is modelled: about a third of a cat's height. */
 const frogScale = 1.2;
@@ -52,7 +23,7 @@ const frogScale = 1.2;
 const edge = 0.022 / frogScale;
 
 /** One rounded piece: a soft block <half> wide/tall/deep each way of <at>, rounder the lower its <round> (2: a ball). */
-interface Blob {
+export interface Blob {
   half: [number, number, number];
   at: [number, number, number];
   turn?: [number, number, number];
@@ -148,7 +119,8 @@ export function eyeBlobs(look: FrogLook): Blob[] {
   return [-1, 1].flatMap((side): Blob[] => {
     // The orange one's eyes look two ways at once, one pupil big and one small.
     const googly = look.touch === "googly";
-    const pupil = googly ? (side < 0 ? 0.034 : 0.022) : 0.03;
+    const googlyPupil = side < 0 ? 0.034 : 0.022;
+    const pupil = googly ? googlyPupil : 0.03;
     const look2 = googly ? side * 0.012 : 0;
     const eye: Blob[] = [
       { half: [0.05, 0.05, 0.048], at: [side * 0.005, 0, 0.012], colour: eyeWhite, round: 2 },
@@ -228,148 +200,22 @@ export function mergeBlobs(blobs: readonly Blob[], line: string): VertexData | u
   return first?.merge(rest, true);
 }
 
-// --- How it moves (pure: no Babylon) ---
-
-/** The longest hop, in metres, and how long one takes, in seconds. */
-export const longestHop = 1.3;
-const hopTime = 0.26;
-/** How near its spot it is content to sit. */
-export const leash = 0.28;
-/** How long it lands, squashed, before the next hop. */
-const landTime = 0.04;
-
-export interface FrogPose {
-  x: number;
-  z: number;
-  /** How high it is off the floor. */
-  lift: number;
-  facing: number;
-  /** Taller than it is (1: as modelled) and as much thinner. */
-  stretch: number;
-  /** How far the back legs are kicked out (radians). */
-  kick: number;
-  /** How open the eyes are (1: open, 0: shut). */
-  eyes: number;
-}
-
-interface Hop {
-  from: { x: number; z: number };
-  to: { x: number; z: number };
-  time: number;
-  length: number;
-}
-
-/**
- * The frog's moves: it sits, breathing and now and then blinking, until its spot (beside its cat) is more than a leash
- * away; then it hops there, a hop at a time. With <still> (reduced motion), it glides there at the same pace, flat on
- * the floor, and neither breathes nor blinks.
- */
-export class FrogMoves {
-  private x: number;
-  private z: number;
-  private facing: number;
-  private hop: Hop | undefined;
-  private landing = 0;
-  private clock = 0;
-  private nextBlink: number;
-
-  constructor(x: number, z: number, facing: number, private readonly still: boolean, seed = 0) {
-    this.x = x;
-    this.z = z;
-    this.facing = facing;
-    this.nextBlink = 2.2 + (seed % 7) * 0.4;
-  }
-
-  /** Moves on <seconds> towards <spot>, facing <rest> once there. The pose to draw. */
-  step(seconds: number, spot: { x: number; z: number }, rest: number): FrogPose {
-    this.clock += seconds;
-    if (this.still) {
-      return this.glide(seconds, spot, rest);
-    }
-    if (this.hop) {
-      return this.inAir(seconds);
-    }
-    if (this.landing > 0) {
-      this.landing = Math.max(0, this.landing - seconds);
-      return this.pose({ lift: 0, stretch: 0.82 + 0.18 * (1 - this.landing / landTime), kick: 0 });
-    }
-    const away = Math.hypot(spot.x - this.x, spot.z - this.z);
-    if (away > leash) {
-      const length = Math.min(away, longestHop);
-      const along = length / away;
-      this.hop = {
-        from: { x: this.x, z: this.z },
-        to: { x: this.x + (spot.x - this.x) * along, z: this.z + (spot.z - this.z) * along },
-        time: 0,
-        length,
-      };
-      this.facing = Math.atan2(spot.x - this.x, spot.z - this.z);
-      return this.pose({ lift: 0, stretch: 0.88, kick: 0 });
-    }
-    this.facing = turnTowards(this.facing, rest, seconds * 5);
-    // Breathing: the body swells a little and settles, about every two seconds.
-    return this.pose({ lift: 0, stretch: 1 + 0.035 * Math.sin(this.clock * Math.PI), kick: 0 });
-  }
-
-  private inAir(seconds: number): FrogPose {
-    const hop = this.hop as Hop;
-    const duration = hopTime * (0.6 + 0.4 * hop.length / longestHop);
-    hop.time = Math.min(duration, hop.time + seconds);
-    const t = hop.time / duration;
-    this.x = hop.from.x + (hop.to.x - hop.from.x) * t;
-    this.z = hop.from.z + (hop.to.z - hop.from.z) * t;
-    const height = 0.07 + 0.16 * hop.length / longestHop;
-    const arc = Math.sin(Math.PI * t);
-    if (t >= 1) {
-      this.hop = undefined;
-      this.landing = landTime;
-    }
-    return this.pose({ lift: height * arc, stretch: 1 + 0.16 * arc, kick: 1.0 * Math.sin(Math.PI * Math.min(1, t * 1.4)) });
-  }
-
-  private glide(seconds: number, spot: { x: number; z: number }, rest: number): FrogPose {
-    const away = Math.hypot(spot.x - this.x, spot.z - this.z);
-    if (away > leash * 0.5) {
-      const stride = Math.min(away, (longestHop / hopTime) * 0.8 * seconds);
-      this.facing = Math.atan2(spot.x - this.x, spot.z - this.z);
-      this.x += (spot.x - this.x) * stride / away;
-      this.z += (spot.z - this.z) * stride / away;
-    } else {
-      this.facing = rest;
-    }
-    return { x: this.x, z: this.z, lift: 0, facing: this.facing, stretch: 1, kick: 0, eyes: 1 };
-  }
-
-  private pose(moving: Pick<FrogPose, "lift" | "stretch" | "kick">): FrogPose {
-    return { x: this.x, z: this.z, facing: this.facing, ...moving, eyes: this.blink() };
-  }
-
-  // Shut for a moment every few seconds.
-  private blink(): number {
-    if (this.clock > this.nextBlink + 0.14) {
-      this.nextBlink = this.clock + 2.6 + (Math.sin(this.clock * 12.9898) + 1) * 1.6;
-    }
-    const into = this.clock - this.nextBlink;
-    return into >= 0 && into <= 0.14 ? 0.08 : 1;
-  }
-}
-
-/** <from> turned towards <to> by at most <most> radians, the short way round. */
-function turnTowards(from: number, to: number, most: number): number {
-  const gap = Math.atan2(Math.sin(to - from), Math.cos(to - from));
-  return from + Math.max(-most, Math.min(most, gap));
-}
-
-/** Where a frog sits by its cat: at its side, a little behind, wherever the cat at (x, z) faces <facing>. */
-export function besideCat(x: number, z: number, facing: number): { x: number; z: number } {
-  const [side, back] = [0.62, -0.15];
-  return {
-    x: x + Math.cos(facing) * side + Math.sin(facing) * back,
-    z: z - Math.sin(facing) * side + Math.cos(facing) * back,
-  };
-}
-
 // --- On screen ---
+
+/** Which pet a frog on screen is, and whose. */
+export interface FrogTag {
+  petId: string;
+  ownerId: string;
+}
+
+/** The pet a mesh is part of, if it is part of a tagged frog. */
+export function frogTagOf(mesh: BabylonNode | null | undefined): FrogTag | undefined {
+  for (let node = mesh; node; node = node.parent) {
+    const tag = (node.metadata as { frog?: FrogTag } | null)?.frog;
+    if (tag) return tag;
+  }
+  return undefined;
+}
 
 /** A frog in a scene: its meshes, and the pose they are drawn in. */
 export class Frog {
@@ -378,7 +224,11 @@ export class Frog {
   private readonly eyes: Mesh | undefined;
   private readonly legs: TransformNode;
 
-  constructor(scene: Scene, name: string, kind: FrogKind) {
+  /**
+   * <tag>: whose pet it is, so a tap on it can open its sheet (frogTagOf); untagged, a tap goes through it to what is
+   * behind.
+   */
+  constructor(scene: Scene, name: string, kind: FrogKind, tag?: FrogTag) {
     const look = frogLook(kind);
     this.root = new TransformNode(name, scene);
     this.root.scaling.setAll(frogScale);
@@ -396,9 +246,14 @@ export class Frog {
     this.legs.position.set(...hip);
     const legMesh = meshOf(scene, `${name}-leg-mesh`, mergeBlobs(legBlobs(look), look.line), true);
     if (legMesh) legMesh.parent = this.legs;
+    this.root.metadata = tag ? { frog: tag } : undefined;
     for (const mesh of this.root.getChildMeshes(false)) {
-      mesh.isPickable = false;
+      mesh.isPickable = tag !== undefined;
     }
+  }
+
+  dispose(): void {
+    this.root.dispose();
   }
 
   /** Draws it in <pose>, standing on the floor at <floor> high. */

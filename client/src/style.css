@@ -2935,3 +2935,120 @@ button.danger {
     padding-right: 4.6rem;
   }
 }
+
+/* The pets' sheets (petDialogs.ts): the adoption stand's colours, a frog's four needs, the food machine's rows. */
+.frog-colours {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.35rem;
+}
+
+.frog-colour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.25rem 0.1rem;
+  border: 2px solid transparent;
+  border-radius: 0.75rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.frog-colour input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.frog-colour:has(input:checked) {
+  border-color: var(--ink);
+  background: white;
+}
+
+.frog-colour:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+}
+
+.frog-swatch {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--ink);
+  border-radius: 50% 50% 45% 45%;
+}
+
+#frog-name {
+  flex: 1 1 8rem;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.pet-needs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem 0.75rem;
+}
+
+.pet-need {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.pet-need span {
+  flex: 0 0 2.6rem;
+}
+
+.pet-need meter {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 0.8rem;
+}
+
+.pet-need.low span {
+  color: #b23a2b;
+}
+
+.pet-foods {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pet-foods li {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(4.8rem, auto) minmax(5.8rem, auto);
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pet-foods .item-name {
+  min-width: 0;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.pet-foods .item-status {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.pet-foods button {
+  padding-inline: 0.5rem;
+  white-space: nowrap;
+}
+
+/* Sold only in tens: its one button under the tens. */
+.pet-foods button:only-of-type {
+  grid-column: 4;
+}

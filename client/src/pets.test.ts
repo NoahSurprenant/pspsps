@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import {
+  adoptionProblem, careButtons, careLine, feedButtons, foodRows, nameProblem, needRows, titleCased, walkButton,
+} from "./pets";
+import type { PetState, PetsView } from "./types";
+
+const pip: PetState = { id: "pip", colour: "Green", name: "Pip", food: 90, play: 20, rest: 25, clean: 100, toy: "toy-unicycle", toyName: "Unicycle" };
+const pop: PetState = { ...pip, id: "pop", name: "Pop", colour: "Pink" };
+
+function view(change: Partial<PetsView> = {}): PetsView {
+  return {
+    coins: 45, pets: [pip, pop], walking: null, supplies: { "fly-crisps": 5, apple: 1, cookie: 0, "toy-unicycle": 1 }, celebrating: false,
+    foods: [
+      { id: "fly-crisps", name: "Fly crisps", price: 0, priceOfTen: 50, food: 50, play: -5, rest: -5, clean: -1 },
+      { id: "apple", name: "Apple", price: 4, priceOfTen: 50, food: 50, play: -5, rest: -5, clean: 0 },
+      { id: "cookie", name: "Cookie", price: 10, priceOfTen: 30, food: 15, play: -20, rest: -7, clean: -1 },
+    ],
+    colours: ["Blue", "Pink"], adoptionPrice: 400, maxPets: 75, maxOfEachFood: 100, maxNameLength: 12,
+    ...change,
+  };
+}
+
+describe("a frog's sheet", () => {
+  it("shows its four needs in order, the ones under a quarter marked low", () => {
+    expect(needRows(pip)).toEqual([
+      { key: "food", label: "Food", value: 90, low: false },
+      { key: "play", label: "Play", value: 20, low: true },
+      { key: "rest", label: "Rest", value: 25, low: false },
+      { key: "clean", label: "Clean", value: 100, low: false },
+    ]);
+  });
+
+  it("offers the free care, the game with its own toy first", () => {
+    expect(careButtons(pip)).toEqual([
+      { action: "Play", label: "Play: Unicycle" }, { action: "Brush", label: "Brush" }, { action: "Bath", label: "Bath" }, { action: "Sleep", label: "Nap" },
+    ]);
+  });
+
+  it("feeds only what the player has, with how many, in the machine's order", () => {
+    expect(feedButtons(view())).toEqual([{ foodId: "fly-crisps", label: "Fly crisps ×5" }, { foodId: "apple", label: "Apple ×1" }]);
+    expect(feedButtons(view({ supplies: {} }))).toEqual([]);
+  });
+
+  it("walks it, walks it instead of the one out, or takes it home", () => {
+    expect(walkButton(view(), pip)).toEqual({ label: "Walk", petId: "pip" });
+    expect(walkButton(view({ walking: "pop" }), pip)).toEqual({ label: "Walk instead", petId: "pip" });
+    expect(walkButton(view({ walking: "pip" }), pip)).toEqual({ label: "Take home", petId: null });
+  });
+
+  it("says what the care did, and celebrates every need met", () => {
+    expect(careLine(pip, "Play", false)).toBe("Pip played with the Unicycle.");
+    expect(careLine(pip, "Feed", false)).toBe("Pip ate it all up.");
+    expect(careLine(pip, "Bath", true)).toBe("Pip is as happy as a frog can be!");
+  });
+});
+
+describe("the food machine", () => {
+  it("sells fly crisps in tens only, the rest by one or ten, each off when it can't be bought", () => {
+    expect(foodRows(view())).toEqual([
+      { id: "fly-crisps", name: "Fly crisps", have: 5, buys: [{ ten: true, label: "10 · 🪙 50", price: 50, disabled: true }] },
+      { id: "apple", name: "Apple", have: 1, buys: [
+        { ten: false, label: "1 · 🪙 4", price: 4, disabled: false }, { ten: true, label: "10 · 🪙 50", price: 50, disabled: true },
+      ] },
+      { id: "cookie", name: "Cookie", have: 0, buys: [
+        { ten: false, label: "1 · 🪙 10", price: 10, disabled: false }, { ten: true, label: "10 · 🪙 30", price: 30, disabled: false },
+      ] },
+    ]);
+  });
+
+  it("stops at a hundred of a food", () => {
+    const full = foodRows(view({ coins: 1000, supplies: { apple: 95 } }))[1];
+    expect(full?.buys.map((b) => b.disabled)).toEqual([false, true]);
+  });
+});
+
+describe("the adoption stand", () => {
+  it("title-cases a name as the server keeps it", () => {
+    expect(titleCased("rIBBIT")).toBe("Ribbit");
+    expect(titleCased("q")).toBe("Q");
+  });
+
+  it("asks for 1 to 12 letters", () => {
+    expect(nameProblem("", 12)).toBe("Give your frog a name.");
+    expect(nameProblem("Mr Frog", 12)).toBe("A frog's name is 1 to 12 letters, with no spaces, digits or marks.");
+    expect(nameProblem("Frog2", 12)).toBeDefined();
+    expect(nameProblem("ThirteenChars", 12)).toBeDefined();
+    expect(nameProblem("Twelveletter", 12)).toBeUndefined();
+  });
+
+  it("says when the coins are short, or the pets are as many as a cat may keep", () => {
+    expect(adoptionProblem(view())).toBe("Adopting a frog costs 400 coins. You have 45.");
+    expect(adoptionProblem(view({ coins: 400 }))).toBeUndefined();
+    expect(adoptionProblem(view({ coins: 400, maxPets: 2 }))).toBe("You have 2 pets: that's as many as a cat can look after.");
+  });
+});

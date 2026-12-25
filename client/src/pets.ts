@@ -1,0 +1,124 @@
+// The player's pet frogs as their sheets show them (pure: no DOM, so it is tested alone): the adoption stand's choices,
+// the food machine's rows, and a frog's own sheet (its four needs, Walk, and the care to give it). The server decides
+// everything; this only words and orders what it sent.
+import type { PetFood, PetState, PetsView } from "./types";
+
+/** A free act of care, as the server names it. */
+export type CareAction = "Brush" | "Bath" | "Sleep" | "Play";
+
+/** One of a frog's four needs, as its sheet shows it: a bar from 0 to 100, marked when low. */
+export interface NeedRow {
+  key: "food" | "play" | "rest" | "clean";
+  label: string;
+  value: number;
+  /** Below a quarter: the bar shows it wants seeing to. */
+  low: boolean;
+}
+
+const needLabels: readonly [NeedRow["key"], string][] = [["food", "Food"], ["play", "Play"], ["rest", "Rest"], ["clean", "Clean"]];
+
+export function needRows(pet: PetState): NeedRow[] {
+  return needLabels.map(([key, label]) => ({ key, label, value: pet[key], low: pet[key] < 25 }));
+}
+
+/** A care button: what it does, and what it says. */
+export interface CareButton {
+  action: CareAction;
+  label: string;
+}
+
+/** The free care for <pet>, in the sheet's order: a game with its own toy, a brush, a bath, a nap. */
+export function careButtons(pet: PetState): CareButton[] {
+  return [
+    { action: "Play", label: `Play: ${pet.toyName}` },
+    { action: "Brush", label: "Brush" },
+    { action: "Bath", label: "Bath" },
+    { action: "Sleep", label: "Nap" },
+  ];
+}
+
+/** A food the player has, to feed: its ID, and a label with how many are left. */
+export interface FeedButton {
+  foodId: string;
+  label: string;
+}
+
+/** The foods the player has, in the machine's order, each with how many: what a frog can be fed. */
+export function feedButtons(view: PetsView): FeedButton[] {
+  return view.foods
+    .filter((food) => (view.supplies[food.id] ?? 0) > 0)
+    .map((food) => ({ foodId: food.id, label: `${food.name} ×${view.supplies[food.id] ?? 0}` }));
+}
+
+/** The sheet's walk button for <pet>: take it out, or bring it home. */
+export function walkButton(view: PetsView, pet: PetState): { label: string; petId: string | null } {
+  return view.walking === pet.id
+    ? { label: "Take home", petId: null }
+    : { label: view.walking ? "Walk instead" : "Walk", petId: pet.id };
+}
+
+/** One row of the food machine: what it is, how many the player has, and its buttons (one, if sold singly, and ten). */
+export interface FoodRow {
+  id: string;
+  name: string;
+  have: number;
+  buys: { ten: boolean; label: string; price: number; disabled: boolean }[];
+}
+
+/** The food machine: every food, with what one or ten cost, each button off when it can't be bought now. */
+export function foodRows(view: PetsView): FoodRow[] {
+  return view.foods.map((food) => {
+    const have = view.supplies[food.id] ?? 0;
+    const buy = (ten: boolean) => {
+      const price = ten ? food.priceOfTen : food.price;
+      const count = ten ? 10 : 1;
+      return { ten, label: `${count} · 🪙 ${price}`, price, disabled: price > view.coins || have + count > view.maxOfEachFood };
+    };
+    return { id: food.id, name: food.name, have, buys: food.price > 0 ? [buy(false), buy(true)] : [buy(true)] };
+  });
+}
+
+/** What a food does, in short ("+50 food"): the need it is for. */
+export function foodEffect(food: PetFood): string {
+  return `+${food.food} food`;
+}
+
+/** A name as a frog keeps it: its first letter capital, the rest small. */
+export function titleCased(name: string): string {
+  return name.length === 0 ? name : name.charAt(0).toUpperCase() + name.slice(1).toLowerCase();
+}
+
+/**
+ * What is wrong with <name> for a frog, before it is sent (the server decides, and checks the chat filter too): undefined
+ * when it is 1 to <most> letters.
+ */
+export function nameProblem(name: string, most: number): string | undefined {
+  if (name.length === 0) return "Give your frog a name.";
+  if (name.length > most || !/^[A-Za-z]+$/.test(name)) return `A frog's name is 1 to ${most} letters, with no spaces, digits or marks.`;
+  return undefined;
+}
+
+/** Why the adoption stand can't adopt now, if it can't: no coins, or as many pets as a cat may keep. */
+export function adoptionProblem(view: PetsView): string | undefined {
+  if (view.pets.length >= view.maxPets) return `You have ${view.maxPets} pets: that's as many as a cat can look after.`;
+  if (view.coins < view.adoptionPrice) return `Adopting a frog costs ${view.adoptionPrice} coins. You have ${view.coins}.`;
+  return undefined;
+}
+
+/** What the player is told after caring for <pet>: a celebration when every need is met. */
+export function careLine(pet: PetState, action: CareAction | "Feed", celebrating: boolean): string {
+  if (celebrating) return `${pet.name} is as happy as a frog can be!`;
+  const said: Record<CareAction | "Feed", string> = {
+    Play: `${pet.name} played with the ${pet.toyName}.`,
+    Brush: `${pet.name} was brushed.`,
+    Bath: `${pet.name} had a bath.`,
+    Sleep: `${pet.name} had a nap.`,
+    Feed: `${pet.name} ate it all up.`,
+  };
+  return said[action];
+}
+
+/** A colour as the stand names it ("Green" stays "Green"). */
+export function colourName(colour: string): string {
+  return titleCased(colour);
+}

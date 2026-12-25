@@ -5,11 +5,12 @@ import type { FriendAction } from "./friends";
 import { appLog, hubTracer, serverFetch } from "./telemetry";
 import type { ModerationRequest, Sanction, Warning } from "./moderation";
 import type { ReportRequest } from "./safety";
+import type { CareAction } from "./pets";
 import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
   CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, SnowPlanView, SnowScreen,
-  TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
+  PetsView, PetView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -560,6 +561,41 @@ export class GameConnection {
   /** Buys, puts on or takes off a shop item; the shop as it is after. */
   shop(action: ShopAction, itemId: string): Promise<Shop> {
     return this.call<Shop>(shopMethods[action], itemId);
+  }
+
+  /** The player's pets, with their needs as of now. */
+  getPets(): Promise<PetsView> {
+    return this.call<PetsView>("GetPets");
+  }
+
+  /** Adopts a frog at the Pet Shop's stand (colour: "Green"); the pets as they are after. */
+  adoptPet(colour: string, name: string): Promise<PetsView> {
+    return this.call<PetsView>("AdoptPet", colour, name);
+  }
+
+  /** Buys one (or ten) of a pet food from the Pet Shop's machine. */
+  buyPetFood(foodId: string, ten: boolean): Promise<PetsView> {
+    return this.call<PetsView>("BuyPetFood", foodId, ten);
+  }
+
+  /** A free act of care for one of the player's own pets. */
+  carePet(petId: string, action: CareAction): Promise<PetsView> {
+    return this.call<PetsView>("CarePet", petId, action);
+  }
+
+  /** Feeds one of the player's own pets a food they have. */
+  feedPet(petId: string, foodId: string): Promise<PetsView> {
+    return this.call<PetsView>("FeedPet", petId, foodId);
+  }
+
+  /** Takes one of the player's own pets out on a walk, or (none) the one out home. */
+  walkPet(petId: string | null): Promise<PetsView> {
+    return petId === null ? this.call<PetsView>("StopWalkingPet") : this.call<PetsView>("WalkPet", petId);
+  }
+
+  /** The frogs at home in the home the cat is in. */
+  homePets(ownerId: string): Promise<PetView[]> {
+    return this.call<PetView[]>("HomePets", ownerId);
   }
 
   getFriends(): Promise<Friend[]> {

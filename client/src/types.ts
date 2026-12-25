@@ -50,6 +50,59 @@ export interface CatView {
   gems?: string | null;
   /** What it wears on or holds in its front paws (an item ID), if anything (missing from an older server: nothing). */
   hand?: string | null;
+  /** The pet frog out on a walk with it, hopping beside it, if one is (missing from an older server: none). */
+  pet?: PetView | null;
+}
+
+/** A pet frog as every cat sees it: out on a walk, or at home (Contracts.cs, PetView). Its colour: "Green". */
+export interface PetView {
+  id: string;
+  colour: string;
+  name: string;
+}
+
+/** One of the player's own pets, with its four needs, each 0 to 100, and its own toy (PetViews.cs, PetStateView). */
+export interface PetState {
+  id: string;
+  colour: string;
+  name: string;
+  food: number;
+  play: number;
+  rest: number;
+  clean: number;
+  toy: string;
+  toyName: string;
+}
+
+/** A food the Pet Shop's machine sells: one's price (0: only in tens), ten's, and what one does to each need. */
+export interface PetFood {
+  id: string;
+  name: string;
+  price: number;
+  priceOfTen: number;
+  food: number;
+  play: number;
+  rest: number;
+  clean: number;
+}
+
+/** The player's pets as they see them (PetViews.cs, PetsView). */
+export interface PetsView {
+  coins: number;
+  pets: PetState[];
+  /** The pet out on a walk, if one is. */
+  walking: string | null;
+  /** The food and toys the player has, by ID, and how many. */
+  supplies: Record<string, number>;
+  /** The care just given left every need of its pet met. */
+  celebrating: boolean;
+  foods: PetFood[];
+  /** The frogs' colours, in the adoption stand's order. */
+  colours: string[];
+  adoptionPrice: number;
+  maxPets: number;
+  maxOfEachFood: number;
+  maxNameLength: number;
 }
 
 /** What a cat wears, sent when it changes (Contracts.cs, OutfitView). */
@@ -66,6 +119,8 @@ export interface OutfitView {
   gems?: string | null;
   /** What it wears on or holds in its front paws (an item ID), if anything (missing from an older server: nothing). */
   hand?: string | null;
+  /** The pet frog out on a walk with it, if one is (missing from an older server: none). */
+  pet?: PetView | null;
 }
 
 /** A cat's new name, sent when it's renamed (Contracts.cs, RenameView). */

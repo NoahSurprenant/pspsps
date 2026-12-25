@@ -446,6 +446,36 @@ phone). In their own home, the owner has Decorate and who can visit in the dock;
 a piece to put out with a tap on the floor (or "Find a spot", for the keyboard), and selects a piece with a tap (or its
 button) to turn it or put it away.
 
+## Pets
+
+A cat may keep pet frogs, in ten colours (`FrogColour`). They are part of the `Player` aggregate (`Player.Pets.cs`):
+each `Pet` has a name and four needs, food, play, rest and clean, from 0 to 100 (`PetNeeds`), and the player has
+food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers are `PetCare`'s.
+
+- **Adopting**, at the Pet Shop's adoption stand only (`RoomDefinition.HasAdoptionStand`), costs 400 coins: a colour and a
+  name of 1 to 12 letters, which the chat filter must let through, kept title-cased. The frog comes with five fly crisps,
+  an apple and its colour's own toy, every need met. A cat keeps up to 75 frogs; its home shows the newest ten.
+- **Needs fall** only while the owner is online and away from their own home, a tick every half hour of that time: at
+  home 4 from each need; on a walk 8 from food, rest and clean (play doesn't fall), never below 10. Frogs never run
+  away. Nothing runs on a timer: the player keeps when the time started counting (`PetsCountedFrom`, null while it
+  doesn't) and what was short of a tick (`PetsCarried`), and every change counts the time up to now first
+  (`SettlePets`). The hub moves the clock as the cat arrives anywhere (`IPetService.OnlineAsync`: counting out in the
+  world, stopped at home) and as its tab closes (`OfflineAsync`); a session that ended without saying (its server
+  stopped) leaves the time since the player's last change uncounted, as the next tab starts counting afresh.
+- **Care** is free: a brush, a bath, a nap, a game with its own toy. **Food** comes from the Pet Shop's food machine
+  (`RoomDefinition.HasPetFoodMachine`), by one or ten, and each food does what `PetCare.Foods` says. Care that leaves
+  every need met is a celebration (`PetBook.Celebrating`); every act of care so far costs some need, so only care that
+  costs nothing would.
+- **Walking**: one frog at a time (`Player.WalkingPetId`; walking another sends the first home). It is part of what a
+  room knows of the cat (`Clothes.Pet`, `CatView.Pet`), and a change of it is a change of outfit, shown like one
+  (`IRoomGrain.Dress`, `CatDressed`), so every cat there sees the frog hop beside its cat, and cats arriving later too.
+
+Adopting is paid once however many tabs ask at once (`Coins` is a concurrency token), and the last apple is eaten once
+(each food's count is one too). In the browser (`client/src/petFrogs.ts`, `frogMoves.ts`) a walked frog hops beside
+its cat, aiming where the cat is going, and round props, never over them; the frogs of a home (`HomePets`, for a tab in
+it) wander about it. A tap on one of the player's own frogs opens its sheet (`petKeeper.ts`): its needs, Walk, and the
+care to give it; the Pet Shop's stand and machine open theirs.
+
 ## Mutes and reports
 
 A player protects themself from another from that cat's card (a tap on it): **Mute** and **Report**, under the friend

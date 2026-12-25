@@ -919,6 +919,14 @@ export class Overlay {
       })));
   }
 
+  /**
+   * A small sheet about pets (petDialogs.ts): the Pet Shop's adoption stand or food machine, or one of the player's own
+   * frogs. The same one open already is brought up to date in place.
+   */
+  showPetSheet(open: OpenDialog, ...children: Node[]): void {
+    this.openDialog(open, "pet-sheet", ...children);
+  }
+
   /** Opens the DJ mixer, docked under the room so the player's cat stays in sight. */
   showDjMixer(panel: DjMixPanel): void {
     this.openDialog({ kind: "dj-mix" }, "dj-mix-sheet", panel.element);
@@ -1298,7 +1306,10 @@ export type OpenDialog =
   | { kind: "dressing" }
   | { kind: "notice" }
   | { kind: "dj-booth" }
-  | { kind: "dj-mix" };
+  | { kind: "dj-mix" }
+  | { kind: "adopt" }
+  | { kind: "pet-food" }
+  | { kind: "pet"; petId: string };
 
 /** The small control under the player's own name on their own card, to open the inline Rename box. */
 function renameButton(start: () => void): HTMLElement {
@@ -1512,6 +1523,9 @@ function networkChoices(
 function sameDialog(a: OpenDialog, b: OpenDialog): boolean {
   if (a.kind === "card" || a.kind === "report") {
     return b.kind === a.kind && b.playerId === a.playerId;
+  }
+  if (a.kind === "pet") {
+    return b.kind === "pet" && b.petId === a.petId;
   }
   return a.kind === b.kind;
 }

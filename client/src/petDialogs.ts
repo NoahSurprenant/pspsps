@@ -1,0 +1,123 @@
+// The pets' small sheets over the room: the Pet Shop's adoption stand, its food machine, and one of the player's own
+// frogs (its needs, Walk, and the care to give it). What they say and offer is pets.ts's; this only builds the page.
+import { el } from "./dom";
+import { frogKindOf, frogLook } from "./frogLooks";
+import {
+  adoptionProblem, careButtons, feedButtons, foodRows, nameProblem, needRows, walkButton, type CareAction,
+} from "./pets";
+import type { PetState, PetsView } from "./types";
+
+function heading(text: string): HTMLElement {
+  const h = el("h2", { text, id: "dialog-title" });
+  h.tabIndex = -1;
+  h.autofocus = true;
+  return h;
+}
+
+function button(text: string, onClick: () => void, className = "", focusKey?: string): HTMLButtonElement {
+  const element = el("button", { text, className });
+  element.type = "button";
+  element.addEventListener("click", onClick);
+  if (focusKey) element.dataset.focusKey = focusKey;
+  return element;
+}
+
+/** A frog's colour as a small round swatch: its body, and its belly. */
+function swatch(colour: string): HTMLElement {
+  const look = frogLook(frogKindOf(colour) ?? "green");
+  const dot = el("span", { className: "frog-swatch" });
+  dot.style.background = `radial-gradient(circle at 50% 70%, ${look.belly} 32%, ${look.body} 34%)`;
+  dot.setAttribute("aria-hidden", "true");
+  return dot;
+}
+
+/**
+ * The adoption stand: the ten colours to pick from, a name, and the button that adopts, off (with why) when the player
+ * can't adopt now. <adopt> is told the colour and the name as typed (the server title-cases it).
+ */
+export function adoptionSheet(view: PetsView, adopt: (colour: string, name: string) => void, say: (message: string) => void): Node[] {
+  const colours = el("div", { className: "frog-colours" });
+  colours.setAttribute("role", "radiogroup");
+  colours.setAttribute("aria-label", "Colour");
+  view.colours.forEach((colour, index) => {
+    const input = el("input");
+    input.type = "radio";
+    input.name = "frog-colour";
+    input.value = colour;
+    input.checked = index === 0;
+    const label = el("label", { className: "frog-colour" }, input, swatch(colour), el("span", { text: colour }));
+    colours.append(label);
+  });
+  const name = el("input", { id: "frog-name" });
+  name.type = "text";
+  name.maxLength = view.maxNameLength;
+  name.autocomplete = "off";
+  name.placeholder = "Name";
+  name.setAttribute("aria-label", "Your frog's name");
+  const problem = adoptionProblem(view);
+  const go = button(`Adopt · 🪙 ${view.adoptionPrice}`, () => {
+    const picked = colours.querySelector<HTMLInputElement>("input:checked")?.value ?? view.colours[0] ?? "Green";
+    const wrong = nameProblem(name.value.trim(), view.maxNameLength);
+    if (wrong) {
+      say(wrong);
+      return;
+    }
+    adopt(picked, name.value.trim());
+  }, "primary", "adopt");
+  go.disabled = problem !== undefined;
+  return [
+    heading("Adopt a frog"),
+    el("p", { text: "Each comes with five fly crisps, an apple and a toy of its own." }),
+    colours,
+    el("div", { className: "actions" }, name, go),
+    ...(problem ? [el("p", { className: "note", text: problem })] : []),
+  ];
+}
+
+/** The food machine: each food, how many the player has, and a button for one (if sold singly) and for ten. */
+export function foodSheet(view: PetsView, buy: (foodId: string, ten: boolean) => void): Node[] {
+  const list = el("ul", { className: "pet-foods" });
+  for (const row of foodRows(view)) {
+    const buys = row.buys.map((choice) => {
+      const pick = button(choice.label, () => buy(row.id, choice.ten), "", `${row.id}-${choice.ten ? 10 : 1}`);
+      pick.disabled = choice.disabled;
+      pick.setAttribute("aria-label", `Buy ${choice.ten ? 10 : 1} ${row.name} for ${choice.price} coins`);
+      return pick;
+    });
+    list.append(el("li", {}, el("span", { className: "item-name", text: row.name }), el("span", { className: "item-status", text: `×${row.have}` }), ...buys));
+  }
+  return [heading("Pet food"), list];
+}
+
+/** What a frog's sheet can ask for. */
+export interface PetActions {
+  walk: (petId: string | null) => void;
+  care: (action: CareAction) => void;
+  feed: (foodId: string) => void;
+}
+
+/** One of the player's own frogs: its name, its four needs, Walk (or Take home), the free care, and the food they have. */
+export function petSheet(view: PetsView, pet: PetState, act: PetActions): Node[] {
+  const needs = el("div", { className: "pet-needs" }, ...needRows(pet).map((need) => {
+    const meter = el("meter");
+    meter.min = 0;
+    meter.max = 100;
+    meter.low = 25;
+    meter.optimum = 100;
+    meter.value = need.value;
+    meter.setAttribute("aria-label", `${need.label} ${need.value} of 100`);
+    return el("label", { className: need.low ? "pet-need low" : "pet-need" }, el("span", { text: need.label }), meter);
+  }));
+  const walk = walkButton(view, pet);
+  const feeds = feedButtons(view);
+  return [
+    heading(pet.name),
+    needs,
+    el("div", { className: "actions" },
+      button(walk.label, () => act.walk(walk.petId), "primary", "walk"),
+      ...careButtons(pet).map((care) => button(care.label, () => act.care(care.action), "", care.action))),
+    feeds.length > 0
+      ? el("div", { className: "actions" }, ...feeds.map((feed) => button(feed.label, () => act.feed(feed.foodId), "", feed.foodId)))
+      : el("p", { className: "note", text: "No food left: the Pet Shop's machine sells more." }),
+  ];
+}

@@ -116,6 +116,13 @@ describe("the DJ booth", () => {
   });
 });
 
+describe("the Pet Shop", () => {
+  it("has the adoption stand and the food machine to use, each with a keyboard button", () => {
+    expect(activityLabel({ kind: "petshop-adopt-stand", x: 0, z: 0, radius: 0.8, facing: 0 }, [])).toBe("Adopt a frog");
+    expect(activityLabel({ kind: "petshop-food-machine", x: 0, z: 0, radius: 0.7, facing: 0 }, [])).toBe("Buy pet food");
+  });
+});
+
 describe("keyboard labels", () => {
   const spot = { kind: "books2-game-table", x: 1, z: 1, radius: 1, facing: 0 };
 
