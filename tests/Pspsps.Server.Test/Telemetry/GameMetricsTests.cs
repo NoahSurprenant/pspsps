@@ -102,6 +102,21 @@ public sealed class GameMetricsTests
     }
 
     [Test]
+    public void Throws_AreCountedByWorld()
+    {
+        var metrics = new GameMetrics(_services.GetRequiredService<IMeterFactory>());
+
+        metrics.Threw("calico");
+        metrics.Threw("calico");
+
+        Assert.That(_measurements.Select(m => (m.Instrument, m.Value, m.Tags["world"])), Is.EqualTo(new[]
+        {
+            ("pspsps.throws", 1.0, (object?)"calico"),
+            ("pspsps.throws", 1.0, (object?)"calico"),
+        }));
+    }
+
+    [Test]
     public void FishCaught_AreCountedByWorldAndFish()
     {
         var metrics = new GameMetrics(_services.GetRequiredService<IMeterFactory>());

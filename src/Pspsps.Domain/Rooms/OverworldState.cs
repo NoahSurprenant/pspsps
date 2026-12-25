@@ -19,6 +19,7 @@ public sealed class OverworldState(WorldSpace space, int capacity)
     private readonly Dictionary<(int X, int Z), HashSet<Guid>> _cells = [];
     private readonly Dictionary<Guid, SessionLease> _leases = [];
     private readonly Dictionary<Guid, DateTimeOffset> _lastEmotes = [];
+    private readonly Dictionary<Guid, DateTimeOffset> _lastThrows = [];
     private readonly Dictionary<Guid, Queue<HeardLine>> _heard = [];
     private readonly Dictionary<Guid, FishingLine> _lines = [];
     private readonly Dictionary<Guid, DateTimeOffset> _lastCasts = [];
@@ -231,6 +232,19 @@ public sealed class OverworldState(WorldSpace space, int capacity)
         }
 
         return new CatEmote(playerId, emote, now);
+    }
+
+    /// <summary>
+    /// The cat throws at <paramref name="target"/>, a world spot, from where it stands, at most once per
+    /// <see cref="Throwing.Cooldown"/>: no further than <see cref="Throwing.MaxDistance"/>, and on the world's floor, where
+    /// the straight line toward the spot leaves it, as a walk would stop (never over a gap to a room beyond its reach).
+    /// </summary>
+    public CatThrow Throw(Guid playerId, Position target, DateTimeOffset now)
+    {
+        var cat = Get(playerId);
+        var aim = Throwing.Aim(cat.Position, target);
+        Throwing.Pace(_lastThrows, playerId, now);
+        return new CatThrow(playerId, cat.Position, Space.WalkToward(cat.Position, aim), now);
     }
 
     /// <summary>
@@ -474,6 +488,7 @@ public sealed class OverworldState(WorldSpace space, int capacity)
 
         _leases.Remove(playerId);
         _lastEmotes.Remove(playerId);
+        _lastThrows.Remove(playerId);
         _heard.Remove(playerId);
         _lines.Remove(playerId);
         _lastCasts.Remove(playerId);

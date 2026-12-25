@@ -35,6 +35,9 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
     // When each cat last emoted, for the cooldown.
     private readonly Dictionary<Guid, DateTimeOffset> _lastEmotes = [];
 
+    // When each cat last threw, for the throw cooldown.
+    private readonly Dictionary<Guid, DateTimeOffset> _lastThrows = [];
+
     // Lines in the pond, by cat: cast, waiting for the bite only the server knows.
     private readonly Dictionary<Guid, FishingLine> _lines = [];
 
@@ -117,6 +120,7 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
 
         _leases.Remove(playerId);
         _lastEmotes.Remove(playerId);
+        _lastThrows.Remove(playerId);
         _lines.Remove(playerId);
         _lastCasts.Remove(playerId);
         return _cats.Remove(playerId);
@@ -186,6 +190,7 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
             _leases.Remove(playerId);
             _cats.Remove(playerId);
             _lastEmotes.Remove(playerId);
+            _lastThrows.Remove(playerId);
             _lines.Remove(playerId);
             _lastCasts.Remove(playerId);
         }
@@ -429,6 +434,22 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
         }
 
         return new CatEmote(playerId, emote, now);
+    }
+
+    /// <summary>
+    /// The cat throws at <paramref name="target"/>, from where it stands, at most once per <see cref="Throwing.Cooldown"/>:
+    /// no further than <see cref="Throwing.MaxDistance"/>, and on the room's floor: in a shaped room, where the straight
+    /// line toward the spot leaves the floor, as a walk would stop.
+    /// </summary>
+    public CatThrow Throw(Guid playerId, Position target, DateTimeOffset now)
+    {
+        var cat = Get(playerId);
+        var aim = Throwing.Aim(cat.Position, target);
+        Throwing.Pace(_lastThrows, playerId, now);
+        var lands = RoomFloor.IsShaped(Room)
+            ? RoomFloor.WalkToward(spot => RoomFloor.Walks(Room, spot), RoomFloor.Nearest(Room, cat.Position), Room.Clamp(aim))
+            : Room.Clamp(aim);
+        return new CatThrow(playerId, cat.Position, lands, now);
     }
 
     /// <summary>

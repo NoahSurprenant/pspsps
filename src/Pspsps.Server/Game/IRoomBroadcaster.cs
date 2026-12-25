@@ -16,6 +16,9 @@ public interface IRoomBroadcaster
     /// <summary>A cat at the DJ booth put on a track: the dance floor's lights change for everyone in the room.</summary>
     Task TrackPlayed(string roomKey, TrackView track);
 
+    /// <summary>A cat threw something: everyone in the room sees it fly.</summary>
+    Task CatThrew(string roomKey, ThrowView thrown);
+
     Task CatDressed(string roomKey, OutfitView outfit);
 
     Task CatRenamed(string roomKey, RenameView rename);
@@ -55,6 +58,8 @@ public interface IRoomBroadcaster
     Task ChatSaid(IReadOnlyList<string> sessions, ChatView line);
 
     Task CatEmoted(IReadOnlyList<string> sessions, EmoteView emote);
+
+    Task CatThrew(IReadOnlyList<string> sessions, ThrowView thrown);
 
     Task CatDressed(IReadOnlyList<string> sessions, OutfitView outfit);
 

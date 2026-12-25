@@ -132,6 +132,18 @@ public sealed record EmoteView([property: Id(0)] Guid PlayerId, [property: Id(1)
     public static EmoteView From(CatEmote emote) => new(emote.PlayerId, emote.Emote, emote.At);
 }
 
+/// <summary>
+/// A cat threw something from where it stood (From) to a spot (To), in the room's floor metres (out in the open world,
+/// world metres). What it throws, the browser draws.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record ThrowView(
+    [property: Id(0)] Guid PlayerId, [property: Id(1)] double FromX, [property: Id(2)] double FromZ,
+    [property: Id(3)] double ToX, [property: Id(4)] double ToZ)
+{
+    public static ThrowView From(CatThrow thrown) => new(thrown.PlayerId, thrown.From.X, thrown.From.Z, thrown.To.X, thrown.To.Z);
+}
+
 /// <summary>A cat at the DJ booth put on a track (one of DjTracks.All) for the whole room.</summary>
 [GenerateSerializer, Immutable]
 public sealed record TrackView([property: Id(0)] Guid PlayerId, [property: Id(1)] string Track);

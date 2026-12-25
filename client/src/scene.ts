@@ -60,16 +60,20 @@ import { CatLook } from "./look";
 import { followBall, onFloor, slide, type Ball } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
-import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, OutfitView, PetView, PropView, RoomSnapshot, TerraceView } from "./types";
+import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, OutfitView, PetView, PropView, RoomSnapshot, TerraceView, ThrowView } from "./types";
 import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
 import { OutdoorLight } from "./daylightScene";
 import { glowSpots } from "./lampGlow";
+import { projectileKind, targetKinds, throwReach } from "./throwing";
+import { rockingParts, ThrowShow, type ShownTarget } from "./throwScene";
 
 /** A place on the floor, in metres. */
 type Spot = { x: number; z: number };
 
 const movingKinds = new Set(["pitch-ball", "puck"]); // drawn apart from the decor, moved by the server
+/** Whether a prop is drawn apart from the still decor: moved by the server (the pitch's ball), or a target that wobbles when hit. */
+const drawnApart = (kind: string): boolean => movingKinds.has(kind) || targetKinds.has(kind);
 const walkSpeed = 4; // metres per second
 const turfTile = 8; // metres of slope one painted tile of turf covers
 const turfPixelsPerMetre = 40;
@@ -193,6 +197,13 @@ export class RoomScene {
   /** The pitch's ball as last told, for the goals its scoreboard writes. */
   private score: BallView | undefined;
   private ice: { x: number; z: number; width: number; depth: number } | undefined;
+  // The throws flying and splashed in the room showing, and its targets, each drawn apart to wobble when hit.
+  private throws: ThrowShow | undefined;
+  private throwTargets: ShownTarget[] = [];
+  // Aiming a throw: the next tap throws at where it lands, rather than walking (aimThrows).
+  private aimed: ((x: number, z: number) => void) | undefined;
+  // While aiming, the ring of how far the cat throws, round where the room has it standing (aimThrows).
+  private reach: { from: Spot; ring: Mesh | undefined } | undefined;
   /**
    * Decorating a home: a tap goes to the furniture or the floor under it (onEditTapped), never to a cat, a door or the
    * pond, and walks no one.
@@ -591,6 +602,7 @@ export class RoomScene {
     this.ball = undefined;
     this.score = room.ball ?? undefined;
     this.drawDecor(true);
+    this.showThrows(chunks);
     this.frogDoors = chunks.flatMap((chunk) => chunk.doors).map((door) => ({ x: door.x, z: door.z, radius: door.radius }));
     this.frogs = new PetFrogs(this.scene, {
       playerId: this.playerId,
@@ -615,9 +627,14 @@ export class RoomScene {
     this.tap = (picks, outside, straight = false, near) => {
       const hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
       // The still furniture and its changing parts.
-      const decor: (AbstractMesh | undefined)[] = [this.decor, ...(this.decorLights?.meshes ?? [])];
+      // The still furniture and its changing parts, and the targets: a walking tap on a target goes beside it, as on any prop.
+      const decor: (AbstractMesh | undefined)[] = [this.decor, ...(this.decorLights?.meshes ?? []), ...this.throwTargets.map((target) => target.mesh)];
       if (this.editing) {
         this.editTap(hits, floors, decor);
+        return;
+      }
+      if (this.aimed) {
+        this.aimTap(this.aimed, hits, [...floors, ...decor], outside, near);
         return;
       }
       const catIds = hits.map((pick) => catPlayerIdOf(pick.pickedMesh));
@@ -689,6 +706,7 @@ export class RoomScene {
     this.scene.onBeforeRenderObservable.add(() => {
       const seconds = this.frameSeconds;
       this.step(seconds);
+      this.throws?.step(seconds);
       this.stackDoorLabels();
       this.swingHatches(seconds);
       for (const animate of animations) {
@@ -1038,7 +1056,7 @@ export class RoomScene {
    */
   private drawDecor(asShown = false): void {
     this.decor?.dispose(false, true);
-    const parts = this.props.filter((prop) => !movingKinds.has(prop.kind)).flatMap(prop => {
+    const parts = this.props.filter((prop) => !drawnApart(prop.kind)).flatMap(prop => {
       const stage = prop.kind === "field-mushrooms" ? this.mushrooms.stage(prop, Date.now()) : this.activities.stage(prop);
       return this.partsInPlace(prop, stage);
     });
@@ -1059,7 +1077,7 @@ export class RoomScene {
     this.scene.clearColor = skyHere;
     this.outdoorLight = undefined;
     if (!inWorld && lookOf(arrival.roomId, arrival.look).ground === undefined) return;
-    const lamps = glowSpots(this.props.filter((prop) => !movingKinds.has(prop.kind)), (prop) => this.partsInPlace(prop),
+    const lamps = glowSpots(this.props.filter((prop) => !drawnApart(prop.kind)), (prop) => this.partsInPlace(prop),
       (prop) => (this.chunks ? worldHeight(this.chunks, prop) : 0));
     this.outdoorLight = new OutdoorLight(this.scene, skyHere, lamps, pitch);
     this.outdoorLight.update(this.hourNow());
@@ -1258,6 +1276,101 @@ export class RoomScene {
    */
   emote(playerId: string, emote: Emote): void {
     this.cats.get(playerId)?.look.emote(emote, performance.now());
+  }
+
+  /**
+   * A cat threw something (ThrowView): it turns to the spot with a paw raised, and the throw flies there from where the
+   * cat is drawn (where the room said it stood, when it isn't drawn here).
+   */
+  thrown(view: ThrowView): void {
+    const cat = this.cats.get(view.playerId);
+    const from = cat ? { x: cat.root.position.x, z: cat.root.position.z } : { x: view.fromX, z: view.fromZ };
+    if (cat) {
+      cat.look.threw(performance.now());
+      if (Math.hypot(cat.target.x - from.x, cat.target.z - from.z) <= 0.01) {
+        cat.root.rotation.y = facing(view.toX - from.x, view.toZ - from.z);
+      }
+    }
+    this.throws?.launch(view.playerId, from, { x: view.toX, z: view.toZ });
+  }
+
+  /**
+   * While <throwAt> is set, the next tap on the room is aimed: it throws where it lands, and walks no one. A faint ring
+   * round <from> (where the room has the cat: the server measures a throw's reach from there) shows how far it goes.
+   */
+  aimThrows(throwAt: ((x: number, z: number) => void) | undefined, from?: Spot): void {
+    this.aimed = throwAt;
+    this.scene.defaultCursor = throwAt ? "crosshair" : "";
+    this.scene.hoverCursor = throwAt ? "crosshair" : "pointer";
+    this.reach?.ring?.dispose(false, true);
+    this.reach = throwAt && from ? { from, ring: this.reachRing(from) } : undefined;
+  }
+
+  /** The room has the player's cat somewhere new (it walks): the reach ring, while aiming, goes round it there. */
+  moveReach(from: Spot): void {
+    if (!this.reach?.ring) return;
+    this.reach.from = from;
+    this.reach.ring.position.set(from.x, (this.chunks ? worldHeight(this.chunks, from) : 0) + 0.04, from.z);
+  }
+
+  private reachRing(from: Spot): Mesh {
+    const ring = CreateTorus("throw-reach", { diameter: throwReach * 2, thickness: 0.07, tessellation: 96 }, this.scene);
+    const material = flat(this.scene, "throw-reach", "#ffffff");
+    material.alpha = 0.55;
+    ring.material = material;
+    ring.isPickable = false;
+    ring.position.set(from.x, (this.chunks ? worldHeight(this.chunks, from) : 0) + 0.04, from.z);
+    return ring;
+  }
+
+  /** How many throws show (for the end-to-end tests). */
+  throwsShown(): number {
+    return this.throws?.count ?? 0;
+  }
+
+  /**
+   * The room's throws, and its targets: each its foot (the parts lying low) still with the props, and the rest its own
+   * mesh, rocking on the top of the foot when hit.
+   */
+  private showThrows(chunks: readonly PlacedChunk[]): void {
+    this.throwTargets = this.props.filter((prop) => targetKinds.has(prop.kind)).flatMap((prop) => {
+      const ground = worldHeight(chunks, prop);
+      const { foot, top, pivot } = rockingParts(propParts({ ...prop, x: 0, z: 0 }));
+      const mesh = buildParts(this.scene, `target-${prop.kind}`, top, { moves: true });
+      if (!mesh) return [];
+      mesh.position.set(prop.x, ground + pivot, prop.z);
+      const still = buildParts(this.scene, `target-foot-${prop.kind}`, foot.map((part) => ({ ...part, at: [part.at[0] + prop.x, part.at[1] + ground, part.at[2] + prop.z] as [number, number, number] })));
+      if (still) still.isPickable = false;
+      const { minimum, maximum } = mesh.getBoundingInfo().boundingBox;
+      // Its face: high on it, where a throw at it splashes.
+      return [{ x: prop.x, z: prop.z, radius: prop.radius, height: pivot + minimum.y + (maximum.y - minimum.y) * 0.6, mesh, hitAt: undefined }];
+    });
+    this.throws = new ThrowShow(this.scene, {
+      ground: (spot) => worldHeight(chunks, spot),
+      cats: () => [...this.cats].map(([playerId, cat]) => ({ playerId, x: cat.root.position.x, z: cat.root.position.z })),
+      catNode: (playerId) => this.cats.get(playerId)?.root,
+      still: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+    }, this.throwTargets, projectileKind);
+    // The last room's ring went with its scene.
+    const from = this.reach?.from;
+    this.reach = undefined;
+    this.aimThrows(this.aimed, from);
+  }
+
+  /**
+   * A tap while aiming: on a target, a throw at its middle; on another cat (or a fingertip from one, <near>), at it; else
+   * at the spot of the floor or the prop under it, or past the floor's edge as a walk would go.
+   */
+  private aimTap(
+    throwAt: (x: number, z: number) => void, hits: readonly PickingInfo[], ground: readonly (AbstractMesh | undefined)[],
+    outside: (() => Spot | undefined) | undefined, near: string | undefined,
+  ): void {
+    const target = this.throwTargets.find((shown) => hits.some((pick) => pick.pickedMesh === shown.mesh));
+    const catId = hits.map((pick) => catPlayerIdOf(pick.pickedMesh)).find((id) => id !== undefined && id !== this.playerId) ?? near;
+    const cat = catId === undefined ? undefined : this.positionOf(catId);
+    const point = hits.find((pick) => pick.pickedMesh && ground.includes(pick.pickedMesh))?.pickedPoint;
+    const spot = target ?? cat ?? (point ? { x: point.x, z: point.z } : outside?.());
+    if (spot) throwAt(spot.x, spot.z);
   }
 
   /**
@@ -1895,3 +2008,4 @@ function painted(scene: Scene, name: string, key: string, size: { width: number;
   material.diffuseTexture = texture;
   return material;
 }
+

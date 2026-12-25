@@ -10,7 +10,7 @@ import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
   CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, SnowPlanView, SnowScreen,
-  PetsView, PetView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
+  PetsView, PetView, ThrowView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -21,6 +21,8 @@ export interface GameEvents {
   ballMoved(ball: BallView): void;
   chatSaid(line: ChatView): void;
   catEmoted(emote: EmoteView): void;
+  /** A cat in the room threw something: it flies there, and splashes. */
+  catThrew(thrown: ThrowView): void;
   /** A cat at the room's DJ booth put on a track: the dance floor lights up in it. */
   trackPlayed(track: TrackView): void;
   /** A cat in the room put on or took off a hat or collar, or changed its fur. */
@@ -200,6 +202,7 @@ export class GameConnection {
     hub.on("CatMoved", (playerId: string, x: number, z: number) => events.catMoved(playerId, x, z));
     hub.on("ChatSaid", (line: ChatView) => events.chatSaid(line));
     hub.on("CatEmoted", (emote: EmoteView) => events.catEmoted(emote));
+    hub.on("CatThrew", (thrown: ThrowView) => events.catThrew(thrown));
     hub.on("TrackPlayed", (track: TrackView) => events.trackPlayed(track));
     hub.on("CatDressed", (outfit: OutfitView) => events.catDressed(outfit));
     hub.on("CatRenamed", (rename: RenameView) => events.catRenamed(rename));
@@ -538,6 +541,11 @@ export class GameConnection {
 
   emote(emote: Emote): Promise<void> {
     return this.call("Emote", emote);
+  }
+
+  /** Throws at the spot (<x>, <z>) of the room's floor (out in the open, of the world's): everyone who sees the cat sees it fly. */
+  throwAt(x: number, z: number): Promise<void> {
+    return this.call("Throw", x, z);
   }
 
   getPlayerCard(playerId: string): Promise<PlayerCard> {

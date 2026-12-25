@@ -111,6 +111,32 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task CatsSeeEachOthersThrows_NoFurtherThanACatThrows_AndNotTooFast()
+    {
+        var (_, tomHub) = await Game.ConnectGuestAsync();
+        var (felix, felixHub) = await Game.ConnectGuestAsync();
+        await using var _ = tomHub;
+        await using var __ = felixHub;
+        var tomSees = Record(tomHub);
+        await tomHub.InvokeAsync<RoomSnapshot>("EnterWorld", "calico");
+        var room = await felixHub.InvokeAsync<RoomSnapshot>("EnterWorld", "calico");
+        var at = room.Cats.Single(c => c.PlayerId == felix.Id);
+
+        await felixHub.InvokeAsync("Throw", at.X + 2, at.Z);
+        var near = await tomSees.Next<ThrowView>("CatThrew", t => t.PlayerId == felix.Id);
+        Assert.That((near.FromX, near.FromZ, near.ToX, near.ToZ), Is.EqualTo((at.X, at.Z, at.X + 2, at.Z)));
+
+        // The grains' clock stands still until the test moves it: this throw is at the same instant as the last.
+        var tooFast = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync("Throw", at.X, at.Z + 1));
+        Assert.That(tooFast!.Message, Does.Contain("Not so fast"));
+
+        Game.GrainClock.Advance(Throwing.Cooldown);
+        await felixHub.InvokeAsync("Throw", at.X + 500, at.Z);
+        var far = await tomSees.Next<ThrowView>("CatThrew", t => t.PlayerId == felix.Id);
+        Assert.That(Math.Abs(far.ToX - at.X), Is.LessThanOrEqualTo(Throwing.MaxDistance + 1e-9), "no further than a cat throws");
+    }
+
+    [Test]
     public async Task ACatThatArrivesLater_SeesASleepingCatAsleep_UntilItWalks()
     {
         var (felix, felixHub) = await Game.ConnectGuestAsync();

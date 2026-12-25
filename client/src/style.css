@@ -431,6 +431,27 @@ button:disabled {
   font-size: 0.9rem;
 }
 
+/* Throwing beside the emotes, for a finger: a mouse and keyboard throw with T. Pressed while aiming. */
+.emote-bar {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.throw-toggle {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .throw-toggle {
+    display: inline-block;
+  }
+}
+
+.throw-toggle[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+
 .emote-list {
   position: absolute;
   bottom: calc(100% + 0.4rem);

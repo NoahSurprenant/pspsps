@@ -29,6 +29,9 @@ public interface IGameClient
 
     Task CatEmoted(EmoteView emote);
 
+    /// <summary>A cat in the room threw something, from where it stood to a spot: drawn flying there, and landing.</summary>
+    Task CatThrew(ThrowView thrown);
+
     /// <summary>A cat at the room's DJ booth put on a track: the dance floor shows it, and the room is told who.</summary>
     Task TrackPlayed(TrackView track);
 

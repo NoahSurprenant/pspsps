@@ -312,6 +312,37 @@ test("a cat's emotes show on the other cat's screen", async ({ page: tom, browse
   }
 });
 
+test("a cat throws a water balloon with T and a tap, and the other cat sees it fly", async ({ page: tom, browser }) => {
+  const felix = await newPlayer(browser);
+  try {
+    const tomId = await enterWorld(tom, "Siamese");
+    const felixId = await enterWorld(felix.page, "Siamese");
+    await expect.poll(async () => Object.keys(await cats(tom))).toContain(felixId);
+    const before = (await cats(tom))[tomId];
+    if (!before) throw new Error("Tom's cat isn't in the room");
+
+    // T starts aiming (not in the chat box, where it is typing); Escape calls it off.
+    await tom.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await tom.keyboard.press("t");
+    await expect.poll(() => tom.evaluate(() => window.pspsps?.aiming())).toBe(true);
+    await tom.keyboard.press("Escape");
+    await expect.poll(() => tom.evaluate(() => window.pspsps?.aiming())).toBe(false);
+
+    // T again, and the tap throws there instead of walking.
+    await tom.keyboard.press("t");
+    await tapFloor(tom, before.x + 2, before.z - 1);
+    await expect.poll(() => felix.page.evaluate(() => window.pspsps?.throws() ?? 0)).toBeGreaterThan(0);
+    expect(await tom.evaluate(() => window.pspsps?.aiming())).toBe(false);
+    expect((await cats(tom))[tomId], "the cat threw from where it stood").toMatchObject({ x: before.x, z: before.z });
+    // Its splash dries up in a few seconds.
+    await expect.poll(() => tom.evaluate(() => window.pspsps?.throws() ?? 0), { timeout: 10_000 }).toBe(0);
+
+    expect(felix.errors, "Felix's console errors and uncaught exceptions").toEqual([]);
+  } finally {
+    await felix.close();
+  }
+});
+
 test("a cat that arrives later sees a sleeping cat asleep", async ({ page: tom, browser }) => {
   const felix = await newPlayer(browser);
   try {

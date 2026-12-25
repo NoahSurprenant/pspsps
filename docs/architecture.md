@@ -128,6 +128,23 @@ on (`PlayTrack`, at most once every ten seconds for the whole room) is the room'
 for cats coming in), and `TrackPlayed` tells everyone there. Each track lights the dance floor, the look's changing
 floor tiles, in its own colours and pattern (`client/src/djTracks.ts`).
 
+Any cat can throw, in any room: T (or the Throw button beside the emotes, on a touch screen) starts aiming, and the next
+tap on the room throws there; Escape or the key again calls it off. The hub's `Throw(x, z)` goes to the room's grain,
+whose rule (`Throwing`, in `RoomState` and `OverworldState`) takes the spot no further than ten metres from where it
+has the cat (the end of a walk under way) and lands it where the straight line there leaves the floor, as a walk stops (a
+shaped room's water or wall, a gap between rooms of the open world), at most one throw per cat every half second. It tells
+the room (`CatThrew`: who, from where, to where); out in the open world, only the cats that see the thrower, as with an
+emote. Nothing is kept and nothing is paid. While aiming, a faint ring round the spot the server measures from shows the
+reach. The browser draws the rest (`client/src/throwing.ts`,
+`throwScene.ts`): the cat raises a paw, a water balloon flies in an arc and bursts in a puddle that dries up after a few
+seconds, at most ten throws in a room at once, the oldest going first. A cat it lands on is splashed, nothing more:
+which cat, each browser decides from where it draws the cats, so two browsers can differ (a walking cat is drawn a
+step apart on each). The
+Fort's balloon targets (`fort-balloon-target`) rock on their springs when hit. Which target a throw hits is worked out in
+each browser from the spot the room told everyone, against the room's props, so every browser sees the same target rock
+without the server knowing about targets. What is thrown is one setting, `projectileKind`: a water balloon now, a
+snowball once the world has a winter.
+
 The room bar shows the coins, Friends, a map icon where there are at least three public rooms, and Worlds. The room's name is the page's title
 ("Cat Café · pspsps"), which the tab and screen readers say. A tap on the room goes to the first of these along its
 ray, not the nearest: another cat (its card), a door, the pond, the player's own cat (their own card), the catalogue

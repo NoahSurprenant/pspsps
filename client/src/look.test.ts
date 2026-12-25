@@ -125,4 +125,14 @@ describe("CatLook", () => {
 
     expect(look.meowingAt(t0 + 200 + CatLook.meowMilliseconds + 1)).toBe(false);
   });
+
+  it("throws with a raised paw for a short moment, shorter than a wave, keeping its pose", () => {
+    const look = new CatLook("sit");
+    look.threw(t0);
+
+    expect(look.wavingAt(t0 + 100)).toBe(true);
+    expect(CatLook.throwMilliseconds).toBeLessThan(CatLook.waveMilliseconds);
+    expect(look.wavingAt(t0 + CatLook.throwMilliseconds + 1)).toBe(false);
+    expect(look.pose).toBe("sit");
+  });
 });

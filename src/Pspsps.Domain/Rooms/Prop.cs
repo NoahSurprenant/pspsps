@@ -422,6 +422,7 @@ public static class PropKinds
     public const string FortTurret = "fort-turret";
     public const string FortBalloonPile = "fort-balloon-pile";
     public const string FortSandCat = "fort-sand-cat";
+    public const string FortBalloonTarget = "fort-balloon-target";
     public const string DojoNewGate = "dojo-new-gate";
     public const string DojoNewIncense = "dojo-new-incense";
     public const string DojoNewBonsai = "dojo-new-bonsai";
@@ -600,7 +601,7 @@ public static class PropKinds
         ArcadeCabinetYarnDash, ArcadeCabinetKoiCatcher, LoungeFloorLamp, LoungeBigPlant, LoungeRoundTable, LoungeSnackBar, LoungeDrinksCart, LoungeStageStep, LoungeFloorCushions,
         ClubSpeakerHatch, PlazaManhole, BoilerLadder, PoolLadderUp,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
-        FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
+        FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, FortBalloonTarget, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         DojoFireClosed, DojoWaterClosed, CourtyardSnowBridge,
         SnowFortsTable, SnowFortWall, SnowBannerFire, SnowBannerWater, SnowBannerSnow, SnowBannerLeaf, SnowRefereeStage, SnowBallStack, SnowSled, SnowPine, SnowSwordRack, SnowIceCat, SnowIceCrystals, SnowLantern,
