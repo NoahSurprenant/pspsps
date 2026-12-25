@@ -3377,8 +3377,8 @@ public sealed class GameHubTests
 
         Received.InOrder(() =>
         {
-            _pets.OnlineAsync(Tom.Id, false, true, Arg.Any<CancellationToken>());
-            _pets.OnlineAsync(Tom.Id, true, false, Arg.Any<CancellationToken>());
+            _ = _pets.OnlineAsync(Tom.Id, false, true, Arg.Any<CancellationToken>());
+            _ = _pets.OnlineAsync(Tom.Id, true, false, Arg.Any<CancellationToken>());
         });
     }
 
