@@ -180,7 +180,7 @@ export function mixLights(level: number): { track: string; speed: number } | und
  * the rest. Never more than half, so a sheet taller than that (a short screen) still leaves the room its own half.
  */
 export function coveredShare(top: number, height: number): number {
-  if (!(height > 0)) return 0;
+  if (height <= 0) return 0;
   return Math.min(0.5, Math.max(0, (height - top) / height));
 }
 
