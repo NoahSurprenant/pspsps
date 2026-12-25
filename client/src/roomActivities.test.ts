@@ -123,6 +123,12 @@ describe("the Pet Shop", () => {
   });
 });
 
+describe("the Cove's binoculars", () => {
+  it("has a keyboard button", () => {
+    expect(activityLabel({ kind: "cove-binoculars", x: 0, z: 0, radius: 0.3, facing: 1.9 }, [])).toBe("Look through the binoculars");
+  });
+});
+
 describe("keyboard labels", () => {
   const spot = { kind: "books2-game-table", x: 1, z: 1, radius: 1, facing: 0 };
 

@@ -368,6 +368,12 @@ jumps what floats by, 10 points for a jump and 1 for a dodge; buoys cannot be ju
 the second level, and each level faster (`tube.ts`, `tubeSession.ts`, `tubeScene.ts`, `tubeDialog.ts`). Ten points
 make a coin, paid through `ITubeRideGrain` and `TubePay`.
 
+The binoculars stand at the water's edge of Sunny Cove ("Look through the binoculars") and run in the browser alone: no
+coins, nothing on the server. Over the whole screen, two round lenses show the sea; every 9 seconds one sight begins, a
+boat sailing left to right (1 in 2), a boat the other way (1 in 4) or a fish jumping (1 in 4). With reduced motion each
+sight is held as a still (`binoculars.ts` has the odds and timing, `binocularsScene.ts` the drawing,
+`binocularsDialog.ts` the panel).
+
 ## Friends
 
 A **friendship** (`Friendship`, an aggregate of its own) is a request from one player to another, pending until the

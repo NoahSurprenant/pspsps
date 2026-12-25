@@ -11,6 +11,7 @@ import { coatOf } from "./fur";
 import { visitorChoices, type FurnitureLeft } from "./home";
 import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import { catnipPanel, type HaulMaker } from "./catnipDialog";
+import { binocularsPanel } from "./binocularsDialog";
 import { tubePanel, type WakeMaker } from "./tubeDialog";
 import type { DojoPanel } from "./dojoDialog";
 import type { FirePanel } from "./fireDialog";
@@ -1039,6 +1040,11 @@ export class Overlay {
     this.openDialog({ kind: "snow" }, "cart-run-sheet", panel.element);
   }
 
+  /** Opens the Cove's binoculars over the whole screen. */
+  showBinoculars(): void {
+    this.openDialog({ kind: "binoculars" }, "cart-run-sheet", binocularsPanel().element);
+  }
+
   /** Opens Tube Tow over the whole screen. */
   showTube(bank: CartBank, make: WakeMaker): void {
     this.openDialog({ kind: "tube" }, "cart-run-sheet", tubePanel(bank, make, () => this.closeDialog(true)).element);
@@ -1324,6 +1330,7 @@ export type OpenDialog =
   | { kind: "cart-run" }
   | { kind: "catnip" }
   | { kind: "tube" }
+  | { kind: "binoculars" }
   | { kind: "dojo" }
   | { kind: "fire" }
   | { kind: "fire-sensei" }
