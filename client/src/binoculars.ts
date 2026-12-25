@@ -115,18 +115,28 @@ export function splashAmounts(progress: number): { takeoff: number; landing: num
   };
 }
 
-/** One lens: its middle and radius, in pixels. */
+/** One lens, an oval in pixels: its middle, and its half-width (r) and half-height (ry); equal for a round one. */
 export interface Lens {
   x: number;
   y: number;
   r: number;
+  ry: number;
 }
 
-/** The two lenses over a screen of <width> by <height>: equal circles side by side whose edges overlap in the middle, as large as the screen allows. */
+/** Room kept above a phone's lenses for the Close button. */
+const closeRoom = 56;
+
+/**
+ * The two lenses over a screen of <width> by <height>: equal ovals side by side whose edges overlap in the middle, as
+ * large as the screen allows. Round on a wide screen; on a tall one (a phone held upright) they fill the width and
+ * stretch up to use the height, so the sea does not sit small in the middle of empty dark.
+ */
 export function lensCircles(width: number, height: number): [Lens, Lens] {
-  const r = Math.min(width * 0.28, height * 0.46);
+  const tall = height > width * 1.1;
+  const r = tall ? width * 0.29 : Math.min(width * 0.28, height * 0.46);
+  const ry = tall ? Math.min(height / 2 - closeRoom, r * 3.2) : r;
   const apart = r * 0.7;
-  return [{ x: width / 2 - apart, y: height / 2, r }, { x: width / 2 + apart, y: height / 2, r }];
+  return [{ x: width / 2 - apart, y: height / 2, r, ry }, { x: width / 2 + apart, y: height / 2, r, ry }];
 }
 
 const shadeBand = 0.28;
@@ -138,9 +148,10 @@ const shadeStrength = 0.45;
  */
 export function shadeAlpha(lenses: readonly [Lens, Lens], x: number, y: number): number {
   const [a, b] = lenses;
-  const depth = Math.max(a.r - Math.hypot(x - a.x, y - a.y), b.r - Math.hypot(x - b.x, y - b.y));
+  const inside = (lens: Lens) => (1 - Math.hypot((x - lens.x) / lens.r, (y - lens.y) / lens.ry)) * Math.min(lens.r, lens.ry);
+  const depth = Math.max(inside(a), inside(b));
   if (depth <= 0) return 0;
-  return shadeStrength * Math.max(0, 1 - depth / (a.r * shadeBand));
+  return shadeStrength * Math.max(0, 1 - depth / (Math.min(a.r, a.ry) * shadeBand));
 }
 
 /** What a cat is told of a sight, for a screen reader. */

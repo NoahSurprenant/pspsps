@@ -7,7 +7,7 @@ const ink = "#3b3442";
 const palette = {
   sky: "#bfe6f5", skyLow: "#d9f1f9", sun: "#ffe8a3", cloud: "#fdf7f0", sea: "#79c4de", seaLight: "#9bd7ea", seaDark: "#5fb0cf",
   land: "#8fbf6a", landDark: "#2f7d46", hull: "#c8402f", trim: "#fff3d8", glass: "#bfe6f5", seat: "#8a3a2b", motor: "#35303f",
-  paper: "#fdf7f0", gold: "#f2c14e", fish: "#f2a14e", mask: "#17141d", rim: "#5a5066",
+  paper: "#fdf7f0", tube: "#d9453c", gold: "#f2c14e", fish: "#f2a14e", mask: "#17141d", rim: "#5a5066",
 } as const;
 
 /** The view's frame on the canvas: the box round both lenses, with the horizon and the waterline in it. */
@@ -38,7 +38,7 @@ const ringScales = [0.6, 1] as const;
 const drops = [[-1.2, 1], [-0.5, 1.7], [0.5, 1.6], [1.2, 0.9]] as const;
 
 export class SeaView {
-  private lenses: [Lens, Lens] = [{ x: 0, y: 0, r: 0 }, { x: 0, y: 0, r: 0 }];
+  private lenses: [Lens, Lens] = [{ x: 0, y: 0, r: 0, ry: 0 }, { x: 0, y: 0, r: 0, ry: 0 }];
   private frame: Frame = { x: 0, y: 0, w: 0, h: 0, unit: 0, line: 2 };
   private clip = new Path2D();
   private shade: HTMLCanvasElement | undefined;
@@ -56,7 +56,7 @@ export class SeaView {
     this.clip = new Path2D();
     for (const lens of this.lenses) {
       this.clip.moveTo(lens.x + lens.r, lens.y);
-      this.clip.arc(lens.x, lens.y, lens.r, 0, Math.PI * 2);
+      this.clip.ellipse(lens.x, lens.y, lens.r, lens.ry, 0, 0, Math.PI * 2);
     }
     this.shade = shadeBitmap(this.lenses, width, height);
   }
@@ -83,10 +83,10 @@ export class SeaView {
 
 function frameOf(lenses: readonly [Lens, Lens]): Frame {
   const [a, b] = lenses;
-  const unit = a.r * 2;
+  const unit = Math.min(a.r, a.ry) * 2;
   const x = Math.min(a.x, b.x) - a.r;
-  const y = Math.min(a.y, b.y) - a.r;
-  return { x, y, w: Math.max(a.x, b.x) + a.r - x, h: Math.max(a.y, b.y) + a.r - y, unit, line: Math.max(2, unit * 0.009) };
+  const y = Math.min(a.y, b.y) - a.ry;
+  return { x, y, w: Math.max(a.x, b.x) + a.r - x, h: Math.max(a.y, b.y) + a.ry - y, unit, line: Math.max(2, unit * 0.009) };
 }
 
 /** The soft dark edge round the two lenses together (shadeAlpha), drawn once per size at a fraction of the screen's pixels. */
@@ -208,38 +208,74 @@ function shape(ctx: CanvasRenderingContext2D, s: number, colour: string, points:
   ctx.stroke();
 }
 
-const hullPoints = [-1, -0.25, 0.8, -0.25, 1.3, -0.12, 1.02, 0.25, 0.6, 0.36, -0.95, 0.36] as const;
-const screenPoints = [0.1, -0.28, 0.5, -0.28, 0.34, -0.72, 0.26, -0.72] as const;
+const hullPoints = [-1.15, -0.32, 0.6, -0.32, 1.55, -0.55, 1.15, -0.05, 0.8, 0.2, 0.4, 0.26, -1.1, 0.26] as const;
+const stripePoints = [-1.13, -0.18, 0.95, -0.2, 1.04, -0.1, -1.13, -0.08] as const;
+const screenPoints = [0.2, -0.32, 0.58, -0.32, 0.34, -0.8, 0.26, -0.8] as const;
+const motorPoints = [-1.36, -0.5, -1.12, -0.5, -1.12, -0.12, -1.18, -0.12, -1.18, 0.46, -1.28, 0.46, -1.28, -0.12, -1.36, -0.12] as const;
 
-/** The Tube Tow speedboat from the side, bow to <facing>: red hull, cream trim, glass windscreen, two seats and the dark motor at the stern, with a wake behind. */
+/**
+ * The Tube Tow speedboat from the side, bow to <facing>: a low red hull rising to a pointed bow with a cream stripe, a
+ * raked glass windscreen, two seats, the dark outboard in the water at the stern, a white bow wave and wake, and a tube
+ * on a tow line behind.
+ */
 function drawSpeedboat(ctx: CanvasRenderingContext2D, f: Frame, x: number, y: number, facing: 1 | -1, progress: number): void {
   const s = f.unit * 0.2;
   ctx.save();
-  ctx.translate(x, y + Math.sin(progress * Math.PI * 9) * s * 0.025);
+  ctx.translate(x, y + Math.sin(progress * Math.PI * 9) * s * 0.02);
   ctx.scale(facing, 1);
   ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  drawTube(ctx, f, s);
   // Wake: foam streaming back from the stern.
   ctx.strokeStyle = palette.paper;
-  ctx.lineWidth = f.line * 1.3;
+  ctx.lineWidth = f.line * 1.4;
   ctx.beginPath();
   for (const k of wakeLines) {
-    ctx.moveTo(-s * 1.1, s * (0.1 + k * 0.4));
-    ctx.quadraticCurveTo(-s * 1.7, s * (0.14 + k * 0.5), -s * (2.4 + k), s * (0.1 + k * 0.4));
+    ctx.moveTo(-s * 1.3, s * (0.32 + k * 0.5));
+    ctx.quadraticCurveTo(-s * 2, s * (0.36 + k * 0.5), -s * (3 + k * 2), s * (0.3 + k * 0.5));
   }
   ctx.stroke();
   ctx.lineWidth = f.line;
   ctx.strokeStyle = ink;
-  // Motor, then the seats and windscreen behind the hull's top edge.
-  shape(ctx, s, palette.motor, [-1.3, -0.35, -0.98, -0.35, -0.98, 0.1, -1.1, 0.1, -1.1, 0.5, -1.2, 0.5, -1.2, 0.1, -1.3, 0.1]);
-  shape(ctx, s, palette.seat, [-0.72, -0.25, -0.72, -0.66, -0.5, -0.66, -0.5, -0.25]);
-  shape(ctx, s, palette.seat, [-0.34, -0.25, -0.34, -0.66, -0.12, -0.66, -0.12, -0.25]);
+  shape(ctx, s, palette.seat, [-0.8, -0.3, -0.8, -0.5, -0.58, -0.52, -0.58, -0.3]);
+  shape(ctx, s, palette.seat, [-0.42, -0.3, -0.42, -0.5, -0.2, -0.52, -0.2, -0.3]);
   shape(ctx, s, palette.glass, screenPoints);
   shape(ctx, s, palette.hull, hullPoints);
-  // Cream trim along the top edge of the hull.
-  ctx.fillStyle = palette.trim;
-  ctx.fillRect(-s * 1.03, -s * 0.33, s * 1.98, s * 0.14);
-  ctx.strokeRect(-s * 1.03, -s * 0.33, s * 1.98, s * 0.14);
+  shape(ctx, s, palette.trim, stripePoints);
+  shape(ctx, s, palette.motor, motorPoints);
+  // Foam round the outboard and the white wave thrown up at the bow.
+  ctx.strokeStyle = palette.paper;
+  ctx.lineWidth = f.line * 1.5;
+  ctx.beginPath();
+  ctx.moveTo(-s * 1.5, s * 0.4);
+  ctx.quadraticCurveTo(-s * 1.25, s * 0.28, -s * 1.0, s * 0.42);
+  ctx.moveTo(s * 0.55, s * 0.36);
+  ctx.quadraticCurveTo(s * 1.2, s * 0.32, s * 1.28, -s * 0.02);
+  ctx.moveTo(s * 0.75, s * 0.44);
+  ctx.quadraticCurveTo(s * 1.45, s * 0.4, s * 1.62, s * 0.08);
+  ctx.stroke();
   ctx.restore();
+}
+
+/** The tube the boat tows: a red ring with a cream band, on a line from the stern. */
+function drawTube(ctx: CanvasRenderingContext2D, f: Frame, s: number): void {
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = f.line * 0.8;
+  ctx.beginPath();
+  ctx.moveTo(-s * 1.4, -s * 0.15);
+  ctx.lineTo(-s * 3.2, s * 0.22);
+  ctx.stroke();
+  ctx.fillStyle = palette.tube;
+  ctx.lineWidth = f.line;
+  ctx.beginPath();
+  ctx.ellipse(-s * 3.7, s * 0.28, s * 0.55, s * 0.24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = palette.sea;
+  ctx.beginPath();
+  ctx.ellipse(-s * 3.7, s * 0.3, s * 0.27, s * 0.09, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
 }
 
 /** An orange fish with a cream belly leaping from the water, with a splash where it left and, once it is in, where it came down. */
@@ -321,6 +357,6 @@ function rim(ctx: CanvasRenderingContext2D, lens: Lens, from: number, gap: numbe
   ctx.strokeStyle = colour;
   ctx.lineWidth = width;
   ctx.beginPath();
-  ctx.arc(lens.x, lens.y, lens.r, from, from + Math.PI * 2 - 2 * gap);
+  ctx.ellipse(lens.x, lens.y, lens.r, lens.ry, 0, from, from + Math.PI * 2 - 2 * gap);
   ctx.stroke();
 }

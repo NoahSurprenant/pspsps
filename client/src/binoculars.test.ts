@@ -173,10 +173,10 @@ describe("the sights themselves", () => {
 describe("the two lenses", () => {
   const sizes = [[1280, 800], [390, 844], [844, 390], [320, 568], [800, 800]] as const;
 
-  it("are two equal circles side by side that overlap in the middle of the screen and lie wholly inside it", () => {
+  it("are two equal ovals side by side that overlap in the middle of the screen and lie wholly inside it", () => {
     for (const [width, height] of sizes) {
       const [a, b] = lensCircles(width, height);
-      expect(a.r).toBe(b.r);
+      expect([a.r, a.ry]).toEqual([b.r, b.ry]);
       expect(a.y).toBe(b.y);
       expect(a.x).toBeLessThan(b.x);
       expect(a.x + b.x).toBeCloseTo(width, 5);
@@ -185,9 +185,26 @@ describe("the two lenses", () => {
       for (const lens of [a, b]) {
         expect(lens.x - lens.r).toBeGreaterThanOrEqual(0);
         expect(lens.x + lens.r).toBeLessThanOrEqual(width + 1e-9);
-        expect(lens.y - lens.r).toBeGreaterThanOrEqual(0);
-        expect(lens.y + lens.r).toBeLessThanOrEqual(height + 1e-9);
+        expect(lens.y - lens.ry).toBeGreaterThanOrEqual(0);
+        expect(lens.y + lens.ry).toBeLessThanOrEqual(height + 1e-9);
       }
+    }
+  });
+
+  it("are round on a wide screen", () => {
+    for (const [width, height] of [[1280, 800], [844, 390], [800, 800]] as const) {
+      const [a] = lensCircles(width, height);
+      expect(a.ry).toBe(a.r);
+    }
+  });
+
+  it("are tall ovals on a phone held upright, filling the width and most of the height and leaving room for Close above", () => {
+    for (const [width, height] of [[390, 844], [320, 568], [360, 740]] as const) {
+      const [a, b] = lensCircles(width, height);
+      expect(b.x + b.r - (a.x - a.r)).toBeGreaterThan(width * 0.95);
+      expect(a.ry * 2).toBeGreaterThan(height * 0.75);
+      expect(a.ry).toBeGreaterThan(a.r * 1.5);
+      expect(a.y - a.ry).toBeGreaterThanOrEqual(56);
     }
   });
 });
