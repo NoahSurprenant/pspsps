@@ -28,7 +28,7 @@ export interface ProjectileLook {
 export const projectileLooks: Readonly<Record<ProjectileKind, ProjectileLook>> = {
   "water-balloon": {
     colours: ["#e8574f", "#4f8fe0", "#f2c14e", "#6fbf6a", "#c06bd6", "#f28fb5"],
-    diameter: 0.36,
+    diameter: 0.42,
     splash: "#8fd3f0",
     rim: "#4f9ccc",
     spray: "#d8f1fb",
@@ -36,7 +36,7 @@ export const projectileLooks: Readonly<Record<ProjectileKind, ProjectileLook>> =
   },
   snowball: {
     colours: ["#f6f9fc"],
-    diameter: 0.32,
+    diameter: 0.38,
     splash: "#eef4f8",
     rim: "#b8c8d6",
     spray: "#ffffff",

@@ -7,7 +7,7 @@ namespace Pspsps.Server.Game;
 /// Versioned: a change to it is add-only and bumps the version (docs/architecture.md, "Changing what pods say to each
 /// other"), which Pspsps.Server.Test's WireContractTests check against wire-contracts.txt.
 /// </remarks>
-[Version(8)] // Throw: a cat throws at a spot, and the room sees it.
+[Version(8)] // ThrowAt: a cat throws at a spot, and the room sees it.
 public interface IRoomGrain : IGrainWithStringKey
 {
     /// <summary>
@@ -114,5 +114,5 @@ public interface IRoomGrain : IGrainWithStringKey
     /// The cat throws at the spot (<paramref name="x"/>, <paramref name="z"/>): everyone who sees it is shown where from and
     /// where to (CatThrew). Refused too soon after its last throw; a spot too far off is thrown at as far as a cat throws.
     /// </summary>
-    Task Throw(Guid playerId, double x, double z);
+    Task ThrowAt(Guid playerId, double x, double z);
 }

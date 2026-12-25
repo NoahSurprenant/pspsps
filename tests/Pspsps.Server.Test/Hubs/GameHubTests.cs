@@ -484,7 +484,7 @@ public sealed class GameHubTests
 
         await hub.Throw(2.5, -1);
 
-        await _room.Received(1).Throw(Tom.Id, 2.5, -1);
+        await _room.Received(1).ThrowAt(Tom.Id, 2.5, -1);
     }
 
     [Test]

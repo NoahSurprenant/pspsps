@@ -232,7 +232,7 @@ grain IRoomGrain 8: Task<IReadOnlyList<ChatView>> RecentChatHeardBy(Guid playerI
 grain IRoomGrain 8: Task<RoomSnapshot> GoToCat(PlayerCard player, String session, Guid friendId)
 grain IRoomGrain 8: Task PlayTrack(Guid playerId, String track)
 grain IRoomGrain 8: Task<IReadOnlyList<PatchView>> MushroomsInReach(Guid playerId)
-grain IRoomGrain 8: Task Throw(Guid playerId, Double x, Double z)
+grain IRoomGrain 8: Task ThrowAt(Guid playerId, Double x, Double z)
 
 grain IWorldGrain 1: Task Leave(Guid playerId, String session)
 grain IWorldGrain 1: Task<Boolean> TryEnter(Guid playerId, String session)

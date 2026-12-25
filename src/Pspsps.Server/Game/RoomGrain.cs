@@ -298,7 +298,7 @@ internal sealed partial class RoomGrain(
         await broadcaster.CatEmoted(_key, EmoteView.From(done));
     }
 
-    public async Task Throw(Guid playerId, double x, double z)
+    public async Task ThrowAt(Guid playerId, double x, double z)
     {
         var target = new Position(x, z);
         if (_world is { } world)

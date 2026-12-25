@@ -624,7 +624,7 @@ public sealed partial class GameHub(
     }
 
     /// <summary>Throws at a spot of the room's floor (out in the open world, a world spot): everyone who sees the cat sees it fly.</summary>
-    public Task Throw(double x, double z) => InRoom(room => room.Throw(PlayerId, x, z));
+    public Task Throw(double x, double z) => InRoom(room => room.ThrowAt(PlayerId, x, z));
 
     /// <summary>Casts into the room's pond; the bite comes as FishBit, to the tab playing the cat then.</summary>
     public Task Cast() => InRoom(room => room.Cast(PlayerId));
