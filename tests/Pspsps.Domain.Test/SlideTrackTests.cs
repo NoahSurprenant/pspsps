@@ -34,7 +34,13 @@ public sealed class SlideTrackTests
     [TestCase(2)]
     [TestCase(3)]
     [TestCase(4)]
-    public void ACourse_IsTheSameEveryRace(int run) => Assert.That(SlideTrack.For(run), Is.EqualTo(SlideTrack.For(run)));
+    public void ACourse_IsTheSameEveryRace(int run)
+    {
+        var first = SlideTrack.For(run);
+        var again = SlideTrack.For(run);
+
+        Assert.That(again, Is.EqualTo(first));
+    }
 
     /// <summary>The courses are pinned: the shared ride cases ride runs 1 and 4 as they are.</summary>
     [TestCase(1, "Run 1's course, weaving")]

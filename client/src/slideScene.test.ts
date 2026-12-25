@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { finishLine, segment, startSled } from "./slide";
-import { Course, groundLift, metresOf, metresPerUnit, segmentMetres, sledParts, spotOf, summer } from "./slideScene";
+import { Course, groundLift, metresOf, metresPerUnit, segmentMetres, sledParts, spotOf, startPad, summer } from "./slideScene";
 import type { SledNow } from "./slideSession";
 
 function sledAt(s: number, x: number, finishTick = -1, seat = 0): SledNow {
@@ -13,9 +13,9 @@ function sledAt(s: number, x: number, finishTick = -1, seat = 0): SledNow {
 describe("the course in 3D", () => {
   const course = new Course();
 
-  it("is 90 segments of track, each drawn seven metres long", () => {
-    expect(course.length).toBe(90 * segmentMetres);
-    expect(metresOf(segment)).toBe(segmentMetres);
+  it("is a flat start and 90 segments of track, each drawn seven metres long", () => {
+    expect(course).toHaveLength(startPad + 90 * segmentMetres);
+    expect(metresOf(segment) - metresOf(0)).toBe(segmentMetres);
   });
 
   it("goes down the mountain all the way, winding left and right", () => {
@@ -30,7 +30,7 @@ describe("the course in 3D", () => {
     const middle = course.at({ d: 200, u: 0 });
     const side = course.at({ d: 200, u: 1 });
     expect(Math.hypot(side.x - middle.x, side.z - middle.z)).toBeCloseTo(1, 5);
-    expect(850 * metresPerUnit + 0.25).toBeLessThan(1.32);
+    expect((850 + 150) * metresPerUnit).toBeLessThan(1.68);
   });
 
   it("cuts the track into the mountainside: the slope rises to the left and falls away to the right", () => {
@@ -43,8 +43,8 @@ describe("the course in 3D", () => {
 describe("a sled in 3D", () => {
   it("is where the ride has it, until it crosses the line, then glides into the run-out to its seat's place", () => {
     const riding = spotOf(sledAt(10_000, 400), 0, 4);
-    expect(riding.d).toBeCloseTo(70);
-    expect(riding.u).toBeCloseTo(0.5);
+    expect(riding.d).toBeCloseTo(startPad + 70);
+    expect(riding.u).toBeCloseTo(0.64);
     const crossing = spotOf(sledAt(finishLine + 30, 400, 1000, 3), 1000, 4);
     const stopped = spotOf(sledAt(finishLine + 30, 400, 1000, 3), 1200, 4);
     expect(crossing.d).toBeCloseTo(metresOf(finishLine) + 1);

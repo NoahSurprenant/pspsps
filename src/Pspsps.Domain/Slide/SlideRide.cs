@@ -27,6 +27,9 @@ public sealed class SlideSled
     public int Crashes { get; internal set; }
 
     public bool Finished => FinishTick >= 0;
+
+    /// <summary>A sled <paramref name="s"/> down the track, <paramref name="x"/> across, going at <paramref name="speed"/>.</summary>
+    public static SlideSled At(int s, int x, int speed) => new() { S = s, X = x, Speed = speed };
 }
 
 /// <summary>

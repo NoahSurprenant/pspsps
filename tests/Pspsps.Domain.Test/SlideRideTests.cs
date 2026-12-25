@@ -64,7 +64,7 @@ public sealed class SlideRideTests
     [TestCase(22, 600, true)]
     public void RocksAndLogs_ThrowTheCatOff_UnlessItSteersThroughTheGap(int kind, int x, bool crashes)
     {
-        var sled = new SlideSled { X = x, S = 4400, Speed = SlideRide.Cruise };
+        var sled = SlideSled.At(4400, x, SlideRide.Cruise);
 
         SlideRide.Step(sled, 0, WithOne(kind), 0);
 
@@ -101,7 +101,7 @@ public sealed class SlideRideTests
     [TestCase(19, -700)]
     public void BumpsAndCliffs_AreJumps_ThatSlowTheSled(int kind, int x)
     {
-        var sled = new SlideSled { X = x, S = 4450, Speed = SlideRide.Cruise };
+        var sled = SlideSled.At(4450, x, SlideRide.Cruise);
 
         SlideRide.Step(sled, 0, WithOne(kind), 0);
 
@@ -112,7 +112,7 @@ public sealed class SlideRideTests
     [TestCase(21, 700)]
     public void AnIcePatch_SpeedsTheSledUpAMoment(int kind, int x)
     {
-        var sled = new SlideSled { X = x, S = 4450, Speed = SlideRide.Cruise };
+        var sled = SlideSled.At(4450, x, SlideRide.Cruise);
         var track = WithOne(kind);
 
         SlideRide.Step(sled, 0, track, 0);
@@ -141,7 +141,7 @@ public sealed class SlideRideTests
     [TestCase(15, 0)]
     public void ClearTrackAndTheTreesRocksAndSignsBesideIt_DoNothing(int kind, int x)
     {
-        var sled = new SlideSled { X = x, S = 4450, Speed = SlideRide.Cruise };
+        var sled = SlideSled.At(4450, x, SlideRide.Cruise);
 
         SlideRide.Step(sled, 0, WithOne(kind), 0);
 

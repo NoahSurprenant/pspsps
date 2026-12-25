@@ -932,10 +932,15 @@ function playPawFour(table: number, view: RoomScene): void {
 }
 
 /**
- * Sits at an element dojo's table if <prop> is one (Fire Stones, Cascade Run, Summit Siege), or opens the fire or water
- * dojo's Sensei's menu from his dais; whether it was.
+ * Sits at an element dojo's table if <prop> is one (Fire Stones, Cascade Run, Summit Siege), or on a sled of the Alpine
+ * Slide, or opens the fire or water dojo's Sensei's menu from his dais; whether it was.
  */
 function playElementTable(prop: PropView, props: readonly PropView[], view: RoomScene): boolean {
+  const slideRun = slideRunOf(prop.kind);
+  if (slideRun !== undefined) {
+    playSlide(slideRun, view);
+    return true;
+  }
   if (prop.kind === senseiDais) {
     openFireSensei(view);
     return true;
@@ -1199,8 +1204,6 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
     if (prop.kind === "mirror") return openDressingRoom();
     if (prop.kind === "rod-rack") return fish();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
-    const slideRun = slideRunOf(prop.kind);
-    if (slideRun !== undefined) return playSlide(slideRun, view);
     if (playElementTable(prop, shown.snapshot.props ?? [], view)) return;
     const pawFourTable = pawFourTableOf(prop, shown.snapshot.props ?? []);
     if (pawFourTable !== undefined) return playPawFour(pawFourTable, view);

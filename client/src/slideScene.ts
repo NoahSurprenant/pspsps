@@ -25,10 +25,10 @@ import type { SledNow } from "./slideSession";
 export const segmentMetres = 7;
 
 /** Metres across for each unit of the ride's width (±1000 the track's sides). */
-export const metresPerUnit = 1.25 / 1000;
+export const metresPerUnit = 1.6 / 1000;
 
 /** How far the trough reaches each side of the middle, to the inside of its walls. */
-const troughHalf = 1.32;
+const troughHalf = 1.68;
 
 /** The look of the course: the summer one. A snowy look gives the same roles other colours. */
 export interface SlideLook {
@@ -98,7 +98,7 @@ const sample = 0.5;
  * steeper in places. Where a spot is in the world, and which way the track runs there.
  */
 export class Course {
-  readonly length = segments * segmentMetres;
+  readonly length = startPad + segments * segmentMetres;
   private readonly x: number[] = [];
   private readonly y: number[] = [];
   private readonly z: number[] = [];
@@ -147,14 +147,17 @@ export class Course {
   }
 }
 
+/** The flat stretch of track above the start, where the sleds wait in sight of the camera behind them. */
+export const startPad = 8;
+
 /** Metres down the course of a sled <s> units down the ride. */
 export function metresOf(s: number): number {
-  return (s / segment) * segmentMetres;
+  return startPad + (s / segment) * segmentMetres;
 }
 
 /** Where a segment's obstacle lies: its middle. */
 function lineOf(index: number): number {
-  return (index + 0.5) * segmentMetres;
+  return startPad + (index + 0.5) * segmentMetres;
 }
 
 /** A small pseudo-random number in [0, 1) from <n>: the same scenery every time. */
@@ -253,7 +256,7 @@ function layDecor(lay: Laying, kind: number, index: number, look: SlideLook): vo
 // The scenery of a segment that isn't in the course: the walls of the trough, pines and flowers on the slope beside it.
 function layScenery(lay: Laying, index: number, look: SlideLook): void {
   for (let piece = 0; piece < 4; piece++) {
-    const d = index * segmentMetres + (piece + 0.5) * (segmentMetres / 4);
+    const d = startPad + index * segmentMetres + (piece + 0.5) * (segmentMetres / 4);
     for (const side of [-1, 1]) {
       lay.put(block(0, 0, 0, 0.14, 0.26, segmentMetres / 4 + 0.08, look.wall), { d, u: side * (troughHalf + 0.07) }, 0.1);
     }
@@ -261,33 +264,38 @@ function layScenery(lay: Laying, index: number, look: SlideLook): void {
   for (let n = 0; n < 3; n++) {
     const side = noise(index * 7 + n) < 0.5 ? -1 : 1;
     const u = side * (4.5 + noise(index * 13 + n) * 12);
-    layPine(lay, { d: index * segmentMetres + noise(index * 5 + n) * segmentMetres, u }, 0.9 + noise(index + n * 3) * 0.7, look);
+    layPine(lay, { d: startPad + index * segmentMetres + noise(index * 5 + n) * segmentMetres, u }, 0.9 + noise(index + n * 3) * 0.7, look);
   }
   for (let n = 0; n < 4; n++) {
     const u = (noise(index * 17 + n) < 0.5 ? -1 : 1) * (2.2 + noise(index * 19 + n) * 7);
     const colour = look.flower[n % look.flower.length] ?? "#fff";
-    lay.put(ball(0, 0, 0, 0.22, colour, 0.12), { d: index * segmentMetres + noise(index * 23 + n) * segmentMetres, u }, groundLift(u) + 0.06, true);
+    lay.put(ball(0, 0, 0, 0.22, colour, 0.12), { d: startPad + index * segmentMetres + noise(index * 23 + n) * segmentMetres, u }, groundLift(u) + 0.06, true);
   }
 }
 
 function layStart(lay: Laying, look: SlideLook): void {
-  for (const side of [-1, 1]) lay.put(drum(0, 0, 0, 0.16, 2.6, look.trunk), { d: 1.2, u: side * 1.7 }, 1.3, true);
-  lay.put(block(0, 0, 0, 3.6, 0.5, 0.1, look.wall), { d: 1.2, u: 0 }, 2.45, true);
-  lay.put(block(0, 0, 0, 3.0, 0.08, 0.02, "#fdf7f0", { outlined: false }), { d: 1.14, u: 0 }, 2.45, true);
+  // The walls along the start's flat stretch, and the gate the sleds start under.
+  for (let d = 0.5; d < startPad; d += 1) {
+    for (const side of [-1, 1]) lay.put(block(0, 0, 0, 0.14, 0.26, 1.08, look.wall), { d, u: side * (troughHalf + 0.07) }, 0.1);
+  }
+  const gate = startPad + 2.5;
+  for (const side of [-1, 1]) lay.put(drum(0, 0, 0, 0.16, 3.2, look.trunk), { d: gate, u: side * 2.05 }, 1.6, true);
+  lay.put(block(0, 0, 0, 4.3, 0.5, 0.1, look.wall), { d: gate, u: 0 }, 3.05, true);
+  lay.put(block(0, 0, 0, 3.7, 0.08, 0.02, "#fdf7f0", { outlined: false }), { d: gate - 0.06, u: 0 }, 3.05, true);
 }
 
 function layFinish(lay: Laying, look: SlideLook): void {
   const d = metresOf(finishLine);
-  for (const side of [-1, 1]) lay.put(drum(0, 0, 0, 0.16, 2.8, look.trunk), { d, u: side * 1.8 }, 1.4, true);
-  for (let n = 0; n < 12; n++) {
+  for (const side of [-1, 1]) lay.put(drum(0, 0, 0, 0.16, 2.8, look.trunk), { d, u: side * 2.15 }, 1.4, true);
+  for (let n = 0; n < 14; n++) {
     for (let row = 0; row < 2; row++) {
       const dark = (n + row) % 2 === 0;
-      lay.put(block(0, 0, 0, 0.32, 0.25, 0.06, dark ? "#2a2230" : "#fdf7f0", { outlined: false }), { d, u: -1.76 + n * 0.32 }, 2.4 + row * 0.25, true);
+      lay.put(block(0, 0, 0, 0.32, 0.25, 0.06, dark ? "#2a2230" : "#fdf7f0", { outlined: false }), { d, u: -2.08 + n * 0.32 }, 2.4 + row * 0.25, true);
     }
   }
-  lay.put(block(0, 0, 0, 3.9, 0.56, 0.04, "#2a2230"), { d: d + 0.05, u: 0 }, 2.52, true);
-  for (let n = 0; n < 8; n++) {
-    lay.put(block(0, 0, 0, 0.25, 0.04, 0.25, n % 2 === 0 ? "#2a2230" : "#fdf7f0", { outlined: false }), { d, u: -1.12 + n * 0.32 }, 0.012);
+  lay.put(block(0, 0, 0, 4.6, 0.56, 0.04, "#2a2230"), { d: d + 0.05, u: 0 }, 2.52, true);
+  for (let n = 0; n < 10; n++) {
+    lay.put(block(0, 0, 0, 0.25, 0.04, 0.25, n % 2 === 0 ? "#2a2230" : "#fdf7f0", { outlined: false }), { d, u: -1.44 + n * 0.32 }, 0.012);
   }
 }
 
@@ -414,7 +422,7 @@ export class SlideScene {
     const seat = new TransformNode(`sled-seat-${now.cat.seat}`, this.scene);
     seat.parent = root;
     seat.position.set(0, 0.2, -0.18);
-    seat.scaling.setAll(0.62);
+    seat.scaling.setAll(0.5);
     const cat = new Cat(this.scene, this.model, seat, `slide-cat-${now.cat.seat}`, this.outfitOf(now.cat.playerId).fur);
     cat.dress(this.outfitOf(now.cat.playerId));
     const rider = { id: now.cat.playerId, root, tilt, seat, cat, shown: undefined };
@@ -443,7 +451,7 @@ export class SlideScene {
 
   // The camera behind and above the player's sled, looking down the track; eased, and steady with reduced motion.
   private follow(d: number, u: number): void {
-    const eye = this.course.at({ d: Math.max(-2, d - behind), u: u * 0.35 }, above);
+    const eye = this.course.at({ d: Math.max(0, d - behind), u: u * 0.35 }, above);
     const look = this.course.at({ d: d + ahead, u: 0 }, 0.4);
     const ease = this.still ? 1 : 0.2;
     this.eye = this.eye ? Vector3.Lerp(this.eye, eye, ease) : eye;
@@ -536,11 +544,11 @@ function clipOf(now: SledNow): CatAnimation {
 /** A little sled of the slide in its seat's colour: a tray with a raised back, runners and a brake lever. */
 export function sledParts(colour: string): Part[] {
   return [
-    block(0, 0.12, 0, 0.86, 0.18, 1.4, colour),
-    ball(0, 0.14, 0.68, 0.84, colour, 0.2),
-    block(0, 0.27, -0.66, 0.84, 0.2, 0.12, colour),
-    block(-0.34, 0.025, 0, 0.08, 0.06, 1.5, "#3b3442"),
-    block(0.34, 0.025, 0, 0.08, 0.06, 1.5, "#3b3442"),
+    block(0, 0.12, 0, 0.6, 0.18, 1.3, colour),
+    ball(0, 0.14, 0.63, 0.58, colour, 0.2),
+    block(0, 0.27, -0.61, 0.58, 0.2, 0.12, colour),
+    block(-0.23, 0.025, 0, 0.07, 0.06, 1.4, "#3b3442"),
+    block(0.23, 0.025, 0, 0.07, 0.06, 1.4, "#3b3442"),
     drum(0, 0.42, 0.42, 0.05, 0.5, "#3b3442", { turn: [-0.35, 0, 0] }),
     ball(0, 0.66, 0.5, 0.11, "#fdf7f0"),
   ];
