@@ -26,6 +26,7 @@ import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, frontEdgeLift, openView, roomPitch, startingZoom, wallHeight, zoomRadius } from "./view";
 import { wildlife } from "./wildlife";
+import { pondLife } from "./pondLife";
 import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
@@ -61,6 +62,9 @@ import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
 import { OutdoorLight } from "./daylightScene";
 import { glowSpots } from "./lampGlow";
+
+/** A place on the floor, in metres. */
+type Spot = { x: number; z: number };
 
 const movingKinds = new Set(["pitch-ball", "puck"]); // drawn apart from the decor, moved by the server
 const walkSpeed = 4; // metres per second
@@ -111,7 +115,7 @@ interface CatOnScreen {
   // is sent elsewhere first.
   arrival?: { x: number; z: number; done: (arrived: boolean) => void };
   // How fast it is sliding, on ice (metres a second).
-  slide?: { x: number; z: number };
+  slide?: Spot;
 }
 
 /** The daises a Sensei sits on, by kind: their designs' cushions, and what his meshes are named (the fire dojo's Sensei, the water dojo's). */
@@ -129,7 +133,7 @@ export class RoomScene {
   // The cat model, read into the scene showing.
   private model: Promise<AssetContainer | undefined> = Promise.resolve(undefined);
   private floorClicked: (x: number, z: number, straight: boolean) => void = () => {};
-  private pondClicked: () => void = () => {};
+  private pondClicked: (stand?: Spot) => void = () => {};
   private doorClicked: (door: DoorView) => void = () => {};
   private catClicked: (playerId: string) => void = () => {};
   private standClicked: (stand: PropView) => void = () => {};
@@ -177,7 +181,7 @@ export class RoomScene {
   // The pitch's ball (or puck): drawn apart from the still decor, moved as the server says; and the room whose floor is ice.
   private ballMesh: Mesh | undefined;
   private ballKind = "";
-  private ball: { told: Ball; at: number; drawn: { x: number; z: number } } | undefined;
+  private ball: { told: Ball; at: number; drawn: Spot } | undefined;
   /** The pitch's ball as last told, for the goals its scoreboard writes. */
   private score: BallView | undefined;
   private ice: { x: number; z: number; width: number; depth: number } | undefined;
@@ -188,7 +192,7 @@ export class RoomScene {
   editing = false;
   // What a tap does, given everything along its ray (multiPick): set for the room showing.
   private tap: (
-    picks: readonly PickingInfo[], outside?: () => { x: number; z: number } | undefined, straight?: boolean, near?: string,
+    picks: readonly PickingInfo[], outside?: () => Spot | undefined, straight?: boolean, near?: string,
   ) => void = () => {};
   private pickScreen: (x: number, y: number, straight?: boolean, finger?: boolean) => void = () => {};
   private changeZoom: (factor: number) => void = () => {};
@@ -310,7 +314,7 @@ export class RoomScene {
     this.roomEntered = handler;
   }
 
-  onPondClicked(handler: () => void): void {
+  onPondClicked(handler: (stand?: Spot) => void): void {
     this.pondClicked = handler;
   }
 
@@ -332,7 +336,7 @@ export class RoomScene {
     this.activityClicked = handler;
   }
 
-  approach(prop: PropView, room: RoomSnapshot): { x: number; z: number } | undefined {
+  approach(prop: PropView, room: RoomSnapshot): Spot | undefined {
     return this.besideAt(prop.x, prop.z) ?? besideProp(this.props, room, prop.x, prop.z);
   }
 
@@ -531,6 +535,8 @@ export class RoomScene {
 
     const floors = new Set<AbstractMesh>();
     const ponds = new Set<AbstractMesh>();
+    // Where a cat stands to fish from each jetty: a tap on the jetty goes there rather than to the water's nearest edge.
+    const jetties = new Map<AbstractMesh, Spot>();
     const doors = new Map<AbstractMesh, DoorView>();
     const walls: Part[] = [];
     const animations: ((seconds: number) => void)[] = [];
@@ -538,7 +544,7 @@ export class RoomScene {
     const distant = new Set<string>();
     const baseGround = world ? groundChunkOf(chunks, arrival) : arrival;
     for (const chunk of chunks) {
-      this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
+      this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, jetties, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
     }
     this.walls = walls;
     this.activities = new RoomActivities();
@@ -574,6 +580,7 @@ export class RoomScene {
       const catIds = hits.map((pick) => catPlayerIdOf(pick.pickedMesh));
       const catId = catIds.find((id) => id !== undefined && id !== this.playerId);
       const ownCat = this.playerId !== undefined && catIds.includes(this.playerId) ? this.playerId : undefined;
+      const pondHit = pondTapped(hits.map((pick) => pick.pickedMesh), ponds, jetties, ownCat !== undefined);
       const door = hits.map((pick) => (pick.pickedMesh ? doors.get(pick.pickedMesh) : undefined)).find((d) => d);
       const onProps = hits.filter((pick) => pick.pickedMesh && decor.includes(pick.pickedMesh) && pick.pickedPoint);
       const ground = hits.find((pick) => pick.pickedMesh && floors.has(pick.pickedMesh))?.pickedPoint;
@@ -587,8 +594,8 @@ export class RoomScene {
         this.catClicked(catId);
       } else if (door) {
         this.doorClicked(door);
-      } else if (hits.some((pick) => pick.pickedMesh && ponds.has(pick.pickedMesh))) {
-        this.pondClicked();
+      } else if (pondHit) {
+        this.pondClicked(pondHit.stand);
       } else if (ownCat !== undefined) {
         this.catClicked(ownCat);
       } else if (pickedProp?.kind === catalogueStandKind) {
@@ -665,7 +672,7 @@ export class RoomScene {
     chunk: PlacedChunk,
     world: PlacedChunk[] | undefined,
     drawn: {
-      floors: Set<AbstractMesh>; ponds: Set<AbstractMesh>; doors: Map<AbstractMesh, DoorView>; walls: Part[];
+      floors: Set<AbstractMesh>; ponds: Set<AbstractMesh>; jetties: Map<AbstractMesh, Spot>; doors: Map<AbstractMesh, DoorView>; walls: Part[];
       animations: ((seconds: number) => void)[]; skies: Map<string, Color4>;
       baseGround: PlacedChunk; distant: Set<string>; marked: PlacedChunk | undefined;
     },
@@ -739,6 +746,11 @@ export class RoomScene {
       water.position.set(chunk.pond.x, 0.03, chunk.pond.z);
       water.material = flat(this.scene, "pond", "#5fb3d9");
       ponds.add(water);
+      // A jetty at its edge and rings spreading on it, so it reads as water to fish from; a tap on the jetty fishes too.
+      const life = pondLife(this.scene, chunk.pond, { x: cx, z: cz });
+      life.taps.forEach((mesh) => ponds.add(mesh));
+      life.stands.forEach(([mesh, stand]) => drawn.jetties.set(mesh, stand));
+      animations.push(...life.animations);
     }
 
     // The doors, each a mat on the floor (and, by the back wall, a doorway in it) that walks the cat through when
@@ -949,7 +961,7 @@ export class RoomScene {
   }
 
   /** Where a cat sent beside the prop at a spot (in world metres) stands, by the edges of the room the spot is in. */
-  private besideAt(x: number, z: number): { x: number; z: number } | undefined {
+  private besideAt(x: number, z: number): Spot | undefined {
     const chunk = this.chunks && (chunkAt(this.chunks, { x, z }) ?? this.chunks[0]);
     if (!chunk) {
       return undefined;
@@ -1020,7 +1032,7 @@ export class RoomScene {
   }
 
   /** Where the pitch's ball is drawn in the world now (where its mesh really is, not where it was told to be). */
-  ballDrawnAt(): { x: number; z: number } | undefined {
+  ballDrawnAt(): Spot | undefined {
     if (!this.ballMesh) {
       return undefined;
     }
@@ -1111,7 +1123,7 @@ export class RoomScene {
   }
 
   /** Where a cat is drawn on the floor now, as it walks (not where it is walking to); undefined when it isn't here. */
-  positionOf(playerId: string): { x: number; z: number } | undefined {
+  positionOf(playerId: string): Spot | undefined {
     const cat = this.cats.get(playerId);
     return cat && { x: cat.root.position.x, z: cat.root.position.z };
   }
@@ -1766,6 +1778,18 @@ export function fadeAtSides(u: number, v: number, feather: Feathers): number {
 export function fadeAt(u: number, v: number, featherU: number, featherV: number): number {
   const edge = Math.min(Math.min(u, 1 - u) / featherU, Math.min(v, 1 - v) / featherV);
   return Math.round(255 * Math.max(0, Math.min(1, edge)));
+}
+
+/**
+ * What a tap on the pond is: nothing if nothing it went through is the pond's water or jetty; else the nearest of them
+ * (a jetty carries the spot to fish from), except that a tap through the player's own cat standing on a jetty is the cat's.
+ */
+export function pondTapped(
+  meshes: readonly (AbstractMesh | null | undefined)[], ponds: ReadonlySet<AbstractMesh>, jetties: ReadonlyMap<AbstractMesh, Spot>, onOwnCat: boolean,
+): { stand: Spot | undefined } | undefined {
+  const first = meshes.find((mesh) => mesh && ponds.has(mesh));
+  const stand = first ? jetties.get(first) : undefined;
+  return first && !(onOwnCat && stand) ? { stand } : undefined;
 }
 
 function flat(scene: Scene, name: string, hex: string): StandardMaterial {

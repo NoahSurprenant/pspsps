@@ -232,6 +232,8 @@ describe("RoomScene", () => {
     expect(mesh("backdrop")?.isPickable).toBe(false);
     expect(mesh("floor")?.isPickable).toBe(true);
     expect(mesh("pond")?.isPickable).toBe(true);
+    expect(mesh("pond-jetty")?.isPickable).toBe(true);
+    expect(scene.meshes.filter((m) => m.name.startsWith("pond-ripple"))).toHaveLength(3);
     expect(mesh("door-cafe-mat")?.isPickable).toBe(true);
     const colour = (name: string) => (mesh(name)?.material as StandardMaterial | null)?.emissiveColor.toHexString();
     expect(colour("pond")).toBe("#5FB3D9");
@@ -346,7 +348,7 @@ describe("RoomScene", () => {
       view.onFloorClicked((x, z) => heard.push(`walk ${x.toFixed(2)} ${z.toFixed(2)}`));
       view.onDoorClicked((door) => heard.push(`door ${door.id}`));
       view.onCatClicked((id) => heard.push(`cat ${id}`));
-      view.onPondClicked(() => heard.push("pond"));
+      view.onPondClicked((stand) => heard.push(stand ? `pond at ${stand.x.toFixed(2)} ${stand.z.toFixed(2)}` : "pond"));
       view.onStandClicked((stand) => heard.push(`stand ${stand.x} ${stand.z}`));
       view.playerId = "tom";
       view.show({
@@ -403,6 +405,18 @@ describe("RoomScene", () => {
       tap(hit("anchor-tom", 6, 0.5, 3.5), hit("anchor-felix", -1, 0.5, -3));
 
       expect(heard).toEqual(["cat tom", "cat tom", "door cafe", "pond", "cat felix"]);
+    });
+
+    // The jetty, tapped, sends the cat to stand on it (its bank end), though the water shows through below it; a cat
+    // standing on it, tapped, is a tap on the cat; and the water beside it still goes to the pond's nearest edge.
+    it("on the jetty fishes from the jetty, unless the player's own cat is on it", () => {
+      const { heard, hit, tap } = setUp();
+
+      tap(hit("pond-jetty", -3.2, 0.1, -2), hit("pond", -3.2, 0.04, -2), hit("floor", -3.2, 0, -2));
+      tap(hit("anchor-tom", -2.7, 0.5, -2), hit("pond-jetty", -2.7, 0.1, -2), hit("pond", -2.7, 0.04, -2));
+      tap(hit("pond", -6, 0.04, -2), hit("floor", -6, 0, -2));
+
+      expect(heard).toEqual(["pond at -2.70 -2.00", "cat tom", "pond"]);
     });
 
     // The catalogue stand: tapped, or the floor it stands on (it is small, for a finger), it opens the catalogue.
