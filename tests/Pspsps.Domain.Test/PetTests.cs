@@ -363,7 +363,7 @@ public sealed class PetTests
 
         player.CareForPet(pet.Id, action, Now.AddHours(5));
 
-        Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(60 + food, 60 + play, 60 + rest, Math.Min(100, 60 + clean))));
+        Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(60 + food, 60 + play, Math.Min(100, 60 + rest), Math.Min(100, 60 + clean))));
     }
 
     [TestCase("fly-crisps", 50, -5, -5, -1)]

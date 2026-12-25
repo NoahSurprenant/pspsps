@@ -2189,9 +2189,6 @@ public sealed partial class GameHub(
             throw new HubException(ClosedMessage);
         }
 
-        // A tab not yet in a room has just come (or picked a world again).
-        var newSession = Here?.RoomKey is null;
-
         // A room on the world map is part of the open world: its cats are in the world's one grain, told where to put this one.
         var roomId = RoomKey.Parse(key).RoomId;
         if (RoomKey.HomeOwner(key) is null && rooms.OfWorld(worldId).Find(roomId)?.Place is not null)
@@ -2247,7 +2244,7 @@ public sealed partial class GameHub(
             LogArrivalNotRecorded(logger, e, PlayerId, key);
         }
 
-        await PetsArrivedAsync(key, newSession);
+        await PetsArrivedAsync(key);
 
         // A home is in no world of its own: the cat is still in the one it came from.
         return snapshot is { Home: not null } ? snapshot with { WorldId = worldId } : snapshot;

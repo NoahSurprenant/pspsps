@@ -95,9 +95,13 @@ public sealed partial class GameHub
             ? frog
             : throw new HubException("There is no frog of that colour.");
 
+    // Whether this connection has had its cat in a room yet: the first time is a new session for the pets' clock.
+    private const string PetsCounted = "pets-counted";
+
     // The cat arrived in the room <key>: its pets' needs fall from now unless it is at home. Never in the way of arriving.
-    private async Task PetsArrivedAsync(string key, bool newSession)
+    private async Task PetsArrivedAsync(string key)
     {
+        var newSession = Context.Items.TryAdd(PetsCounted, true);
         try
         {
             await pets.OnlineAsync(PlayerId, atHome: RoomKey.HomeOwner(key) == PlayerId, newSession, CancellationToken.None);
@@ -108,7 +112,8 @@ public sealed partial class GameHub
         }
     }
 
-    // The tab closed: if it played the cat, its pets' needs stop falling until it is back.
+    // The tab closed: its pets' needs stop falling until it is back. (A tab replaced by a newer one stops them too, till
+    // that one's cat next moves: asking the session which tab is current here could wait on a call this close outlives.)
     private async Task PetsOfflineAsync(ConnectionPlace? place)
     {
         if (place is null)
@@ -118,10 +123,7 @@ public sealed partial class GameHub
 
         try
         {
-            if (await Session.IsCurrent(Context.ConnectionId))
-            {
-                await pets.OfflineAsync(PlayerId, CancellationToken.None);
-            }
+            await pets.OfflineAsync(PlayerId, CancellationToken.None);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

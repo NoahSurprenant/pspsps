@@ -3383,6 +3383,18 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task ATabClosing_StopsThePetsClock_AndATabThatNeverEnteredLeavesItAlone()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        await hub.OnDisconnectedAsync(null);
+        await Hub(FixedRoomLibrary.Starting(), connection: "idle-tab").OnDisconnectedAsync(null);
+
+        await _pets.Received(1).OfflineAsync(Tom.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public async Task ThePetsClock_FailingNeverStopsACatArriving()
     {
         _pets.OnlineAsync(default, default, default, default).ReturnsForAnyArgs(Task.FromException(new TimeoutException()));
