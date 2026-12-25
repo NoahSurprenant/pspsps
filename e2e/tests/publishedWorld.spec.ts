@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { WorldGrid, crossing, type Spot } from "../../client/src/worldWay";
 import { pathMiddles, worldGround, type GroundDraft } from "./worldGround";
@@ -924,4 +925,69 @@ test("the speedboat at the Dock opens Tube Tow, which rides and jumps", async ({
   await dialog.locator(".cart-run-stage").screenshot({ path: "screenshots/tube.png" });
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+});
+
+// Pet frogs: a cat adopts one at the Pet Shop and walks it; another cat there sees it hop beside it; a tap on it opens
+// its sheet; and it goes with its cat into the next room. The coins for it go straight into the test database (fishing
+// up 400 would take minutes), with psql, which the CI runner has; only where there is no psql is the test skipped.
+test("a cat walks its frog where another cat sees it, opens its sheet with a tap, and takes it into the next room", async ({ page, browser, baseURL }) => {
+  test.setTimeout(240_000);
+  const toPetShop = async (player: typeof page) => {
+    await player.getByRole("button", { name: "World map" }).click();
+    await player.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="plaza"]').click();
+    await player.keyboard.press("Escape");
+    await player.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "plaza", undefined, { timeout: 20_000 });
+    await player.getByRole("button", { name: /to Pet Shop$/ }).focus();
+    await player.keyboard.press("Enter");
+    await expectRoom(player, "Pet Shop");
+  };
+  const frogs = (player: typeof page) => player.evaluate(() => window.pspsps?.frogs() ?? []);
+  const id = await enterWorld(page, "Tabby");
+  const database = process.env.E2E_DATABASE_URL ?? "postgresql://postgres:e2e@localhost:5432/pspsps";
+  try {
+    execFileSync("psql", [database, "-v", "ON_ERROR_STOP=1", "-c", `UPDATE players SET coins = coins + 1000 WHERE id = '${id}'`], { timeout: 15_000 });
+  } catch (error) {
+    // Skipped only where there is no psql; any other failure (the database refused, it timed out) fails the test.
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    test.skip(true, "no psql to give the cat its coins");
+  }
+  await toPetShop(page);
+
+  await page.getByRole("button", { name: "Adopt a frog" }).focus();
+  await page.keyboard.press("Enter");
+  const stand = page.getByRole("dialog", { name: "Adopt a frog" });
+  await expect(stand).toBeVisible({ timeout: 20_000 });
+  await stand.getByRole("textbox", { name: "Your frog's name" }).fill("Ribbit");
+  await stand.getByRole("button", { name: /^Adopt · / }).click();
+  const sheet = page.getByRole("dialog", { name: "Ribbit" });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Walk", exact: true }).click();
+  await expect.poll(async () => (await frogs(page)).filter((frog) => frog.walked)).toHaveLength(1);
+  await page.keyboard.press("Escape");
+
+  // Another cat comes into the Pet Shop: it sees the frog out with the first cat.
+  const context = await browser.newContext({ baseURL: baseURL! });
+  await drawLess(context);
+  const other = await context.newPage();
+  await holdDrawing([page], async () => {
+    await enterWorld(other, "Tabby");
+    await toPetShop(other);
+  });
+  await expect.poll(async () => (await frogs(other)).filter((frog) => frog.walked).length, { timeout: 20_000 }).toBe(1);
+
+  // A tap on the player's own frog opens its sheet.
+  const [mine] = (await frogs(page)).filter((frog) => frog.walked);
+  const canvas = await page.locator("#game").boundingBox();
+  expect(mine && canvas).toBeTruthy();
+  await page.mouse.click(canvas!.x + mine!.x, canvas!.y + mine!.y);
+  await expect(page.getByRole("dialog", { name: "Ribbit" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // The cat goes back out to the Plaza: its frog goes with it, and leaves the Pet Shop.
+  await page.getByRole("button", { name: /to Plaza$/ }).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId !== "pet-shop", undefined, { timeout: 20_000 });
+  await expect.poll(async () => (await frogs(other)).length, { timeout: 20_000 }).toBe(0);
+  await expect.poll(async () => (await frogs(page)).filter((frog) => frog.walked).length, { timeout: 20_000 }).toBe(1);
+  await context.close();
 });

@@ -919,6 +919,22 @@ export class Overlay {
       })));
   }
 
+  /**
+   * A small sheet about pets (petDialogs.ts): the Pet Shop's adoption stand or food machine, or one of the player's own
+   * frogs. The same one open already is brought up to date in place. <dock>: docked low over the room, as the DJ mixer
+   * is, so the frog and what the care does to it stay in sight; it is told the sheet (to frame the room above it) and
+   * when the sheet goes.
+   */
+  showPetSheet(open: OpenDialog, children: Node[], dock?: { framed: (dialog: HTMLElement) => void; dispose: () => void }): void {
+    this.openDialog(open, dock ? "pet-sheet pet-docked" : "pet-sheet", ...children);
+    const dialog = this.dialog;
+    if (dock && dialog?.element.open && !dialog.dismissed) {
+      dialog.dismissed = dock.dispose;
+      dialog.element.addEventListener("close", dock.dispose, { once: true });
+      dock.framed(dialog.element);
+    }
+  }
+
   /** Opens the DJ mixer, docked under the room so the player's cat stays in sight. */
   showDjMixer(panel: DjMixPanel): void {
     this.openDialog({ kind: "dj-mix" }, "dj-mix-sheet", panel.element);
@@ -1298,7 +1314,10 @@ export type OpenDialog =
   | { kind: "dressing" }
   | { kind: "notice" }
   | { kind: "dj-booth" }
-  | { kind: "dj-mix" };
+  | { kind: "dj-mix" }
+  | { kind: "adopt" }
+  | { kind: "pet-food" }
+  | { kind: "pet"; petId: string };
 
 /** The small control under the player's own name on their own card, to open the inline Rename box. */
 function renameButton(start: () => void): HTMLElement {
@@ -1512,6 +1531,9 @@ function networkChoices(
 function sameDialog(a: OpenDialog, b: OpenDialog): boolean {
   if (a.kind === "card" || a.kind === "report") {
     return b.kind === a.kind && b.playerId === a.playerId;
+  }
+  if (a.kind === "pet") {
+    return b.kind === "pet" && b.petId === a.petId;
   }
   return a.kind === b.kind;
 }

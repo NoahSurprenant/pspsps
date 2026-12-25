@@ -11,6 +11,7 @@ using Pspsps.Application.Foraging;
 using Pspsps.Application.Friends;
 using Pspsps.Application.Homes;
 using Pspsps.Application.Moderation;
+using Pspsps.Application.Pets;
 using Pspsps.Application.Rooms;
 using Pspsps.Application.Players;
 using Pspsps.Application.Safety;
@@ -20,6 +21,7 @@ using Pspsps.Domain.Foraging;
 using Pspsps.Domain.Friends;
 using Pspsps.Domain.Homes;
 using Pspsps.Domain.Moderation;
+using Pspsps.Domain.Pets;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Safety;
@@ -50,6 +52,7 @@ public sealed class GameHubTests
     private IMuteService _mutes = null!;
     private IReportService _reports = null!;
     private IForagingService _foraging = null!;
+    private IPetService _pets = null!;
     private IModerationService _moderation = null!;
     private IAddressBanService _networks = null!;
     private ClientAddresses _addresses = null!;
@@ -90,6 +93,7 @@ public sealed class GameHubTests
         _mutes = Substitute.For<IMuteService>();
         _reports = Substitute.For<IReportService>();
         _foraging = Substitute.For<IForagingService>();
+        _pets = Substitute.For<IPetService>();
         _moderation = Substitute.For<IModerationService>();
         _moderation.StandingAsync(default, default).ReturnsForAnyArgs(Standing.None);
         _effects = Substitute.For<IModerationEffects>();
@@ -3258,6 +3262,239 @@ public sealed class GameHubTests
     private static RoomSnapshot HomeSnapshot(Guid owner) =>
         new(RoomKey.Homes, "home", "A home", 12, 9, [], [], [], null, [], [], new HomeView(owner, "Owner", "Friends", []));
 
+    private static readonly PetTag Pip = new(Guid.NewGuid(), FrogColour.Green, "Pip");
+
+    private static PetBook Pets(PetTag? walking = null) =>
+        new(Dressed(null, null) with { OutfitVersion = 4, Pet = walking },
+            [new PetState(Pip.Id, Pip.Colour, Pip.Name, new PetNeeds(90, 80, 70, 60), DateTimeOffset.UnixEpoch)],
+            walking?.Id, new Dictionary<string, int> { ["apple"] = 1 });
+
+    [Test]
+    public async Task WalkPet_SavesIt_ThenShowsTheRoomTheFrogBesideTheCat()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.WalkAsync(Tom.Id, Pip.Id, Arg.Any<CancellationToken>()).Returns(Pets(walking: Pip));
+
+        var view = await hub.WalkPet(Pip.Id);
+
+        await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, null, 4, Pet: new PetView(Pip.Id, "Green", "Pip")));
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.Walking, Is.EqualTo(Pip.Id));
+            Assert.That(view.Pets.Single(), Is.EqualTo(new PetStateView(Pip.Id, "Green", "Pip", 90, 80, 70, 60, "toy-unicycle", "Unicycle")));
+            Assert.That(view.Supplies, Is.EqualTo(new Dictionary<string, int> { ["apple"] = 1 }));
+            Assert.That(view.Colours, Is.EqualTo(new[] { "Blue", "Pink", "Black", "Green", "Purple", "Red", "Yellow", "White", "Orange", "Brown" }));
+            Assert.That(view.AdoptionPrice, Is.EqualTo(400));
+        });
+    }
+
+    [Test]
+    public async Task StopWalkingPet_ShowsTheRoomTheCatWithoutIt()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.StopWalkingAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(Pets());
+
+        var view = await hub.StopWalkingPet();
+
+        await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, null, 4));
+        Assert.That(view.Walking, Is.Null);
+    }
+
+    [Test]
+    public async Task WalkingAnotherCatsPet_IsThePlayersMessage_AndShowsNothing()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.WalkAsync(Tom.Id, Pip.Id, Arg.Any<CancellationToken>()).ThrowsAsync(new DomainException("That isn't one of your pets."));
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.WalkPet(Pip.Id));
+
+        Assert.That(refused!.Message, Is.EqualTo("That isn't one of your pets."));
+        await _room.DidNotReceiveWithAnyArgs().Dress(default!);
+    }
+
+    [Test]
+    public async Task AdoptPet_AsksFromTheRoomTheCatIsIn_AndRefusesAColourThatIsNoFrog()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        var key = Guid.NewGuid();
+        _pets.AdoptAsync(Tom.Id, key, "town-square", FrogColour.Pink, "pip", Arg.Any<CancellationToken>()).Returns(Pets());
+
+        await hub.AdoptPet("Pink", "pip", key);
+        var noColour = await Assert.ThrowsAsync<HubException>(() => hub.AdoptPet("Tartan", "pip", key));
+        var number = await Assert.ThrowsAsync<HubException>(() => hub.AdoptPet("42", "pip", key));
+
+        await _pets.Received(1).AdoptAsync(Tom.Id, key, "town-square", FrogColour.Pink, "pip", Arg.Any<CancellationToken>());
+        Assert.Multiple(() =>
+        {
+            Assert.That(noColour!.Message, Is.EqualTo("There is no frog of that colour."));
+            Assert.That(number!.Message, Is.EqualTo("There is no frog of that colour."));
+        });
+    }
+
+    [Test]
+    public async Task AdoptPet_FromATabThatWasReplaced_IsRefused()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _session.IsCurrent(Connection).Returns(false);
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.AdoptPet("Pink", "pip", Guid.NewGuid()));
+
+        Assert.That(refused!.Message, Is.EqualTo(GameHub.ReplacedMessage));
+        await _pets.DidNotReceiveWithAnyArgs().AdoptAsync(default, default, default, default, default!, default);
+    }
+
+    [Test]
+    public async Task CarePet_TakesTheFourActsOfCare_AndRefusesAnythingElse()
+    {
+        var hub = Hub();
+        _pets.CareAsync(Tom.Id, Pip.Id, Arg.Any<CareAction>(), Arg.Any<CancellationToken>()).Returns(Pets());
+
+        foreach (var action in new[] { "Brush", "Bath", "Sleep", "Play" })
+        {
+            await hub.CarePet(Pip.Id, action);
+        }
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.CarePet(Pip.Id, "Tickle"));
+
+        Assert.That(refused!.Message, Is.EqualTo("That isn't a way to look after a pet."));
+        await _pets.Received(4).CareAsync(Tom.Id, Pip.Id, Arg.Any<CareAction>(), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task ArrivingSomewhere_CountsThePetsClock_AtHomeOrAway()
+    {
+        var home = HomeOf(Tom.Id);
+        _homes.VisitAsync(Tom.Id, Tom.Id, Arg.Any<CancellationToken>()).Returns("Tom");
+        home.Join(default!, default!, default).ReturnsForAnyArgs(HomeSnapshot(Tom.Id));
+        var hub = Hub();
+
+        await hub.EnterWorld("tabby");
+        await hub.GoHome();
+
+        Received.InOrder(() =>
+        {
+            _ = _pets.OnlineAsync(Tom.Id, false, true, Arg.Any<CancellationToken>());
+            _ = _pets.OnlineAsync(Tom.Id, true, false, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Test]
+    public async Task ATabClosing_StopsThePetsClock_AndATabThatNeverEnteredLeavesItAlone()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        await hub.OnDisconnectedAsync(null);
+        await Hub(FixedRoomLibrary.Starting(), connection: "idle-tab").OnDisconnectedAsync(null);
+
+        await _pets.Received(1).OfflineAsync(Tom.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task AReconnect_KeepsThePetsClock_TheNewTabOnlineThenTheOldTabClosing()
+    {
+        // The phone's new connection takes the cat over first; the old one closes after.
+        var old = Hub();
+        await old.EnterWorld("tabby");
+        // The old tab's cat is still in its room, as the room confirms.
+        _session.Locate().Returns(new PlayerPlace("tabby", "town-square"));
+        _session.Claim("new-tab").Returns(Connection);
+        _session.IsCurrent("new-tab").Returns(true);
+        _world.TryEnter(Tom.Id, "new-tab").Returns(true);
+        var fresh = Hub(FixedRoomLibrary.Starting(), connection: "new-tab");
+        await fresh.EnterWorld("tabby");
+        _session.IsCurrent(Connection).Returns(false);
+
+        await old.OnDisconnectedAsync(null);
+
+        Received.InOrder(() =>
+        {
+            _ = _pets.OnlineAsync(Tom.Id, false, true, Arg.Any<CancellationToken>());
+            _ = _pets.OnlineAsync(Tom.Id, false, false, Arg.Any<CancellationToken>());
+        });
+        await _pets.DidNotReceiveWithAnyArgs().OfflineAsync(default, default);
+    }
+
+    [Test]
+    public async Task ATabWhosePodDied_IsNoLiveTab_SoTheNewOneCountsTheGapAsOffline()
+    {
+        // The session still names a tab of a pod that died, but no room has its cat any more (its lease ran out).
+        _session.Claim(Connection).Returns("dead-tab");
+        _session.Locate().Returns((PlayerPlace?)null);
+        var hub = Hub();
+
+        await hub.EnterWorld("tabby");
+
+        await _pets.Received(1).OnlineAsync(Tom.Id, false, true, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task ATabClosing_LeavesItsRoomFirst_AndNeverWaitsLongOnTheSaveThatStopsTheClock()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.OfflineAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new TaskCompletionSource().Task);
+
+        await hub.OnDisconnectedAsync(null).WaitAsync(TimeSpan.FromSeconds(15));
+
+        Received.InOrder(() =>
+        {
+            _ = _room.Leave(Tom.Id, Connection);
+            _ = _pets.OfflineAsync(Tom.Id, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Test]
+    public async Task ATabClosing_NeverWaitsLongOnTheSession_AndLeavesTheClockRunning()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _session.IsCurrent(Connection).Returns(new TaskCompletionSource<bool>().Task);
+
+        var closing = hub.OnDisconnectedAsync(null);
+
+        // Done well inside the time a test may take: the two seconds the session is asked for, and no more.
+        await closing.WaitAsync(TimeSpan.FromSeconds(10));
+        await _pets.DidNotReceiveWithAnyArgs().OfflineAsync(default, default);
+    }
+
+    [Test]
+    public async Task ThePetsClock_FailingNeverStopsACatArriving()
+    {
+        _pets.OnlineAsync(default, default, default, default).ReturnsForAnyArgs(Task.FromException(new TimeoutException()));
+        var hub = Hub();
+
+        var snapshot = await hub.EnterWorld("tabby");
+
+        Assert.That(snapshot.RoomId, Is.EqualTo("town-square"));
+    }
+
+    [Test]
+    public async Task HomePets_AreTheHomesFrogs_ForACatInThatHomeOnly()
+    {
+        var home = HomeOf(Tom.Id);
+        _homes.VisitAsync(Tom.Id, Tom.Id, Arg.Any<CancellationToken>()).Returns("Tom");
+        home.Join(default!, default!, default).ReturnsForAnyArgs(HomeSnapshot(Tom.Id));
+        _pets.AtHomeAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns([Pip]);
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        var fromTownSquare = await hub.HomePets(Tom.Id);
+        await hub.GoHome();
+        var atHome = await hub.HomePets(Tom.Id);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(fromTownSquare, Is.Empty);
+            Assert.That(atHome, Is.EqualTo(new[] { new PetView(Pip.Id, "Green", "Pip") }));
+        });
+    }
+
     private static Wardrobe Dressed(string? hat, string? collar) =>
         new(Tom.Id, 15, new Dictionary<string, int> { ["fur-grey"] = 1, ["bow"] = 1 }, FurColor.Grey, hat, collar);
 
@@ -3799,7 +4036,7 @@ public sealed class GameHubTests
         return new GameHub(
             _grains, _players, _friends, _shop, rooms, _homes, _moderation, _effects,
             new StandingCache(_services.GetRequiredService<IServiceScopeFactory>(), TimeProvider.System), _networks, _addresses,
-            _mutes, _reports, _foraging,
+            _mutes, _reports, _foraging, _pets,
             _heartbeat, time ?? TimeProvider.System, metrics, logger ?? NullLogger<GameHub>.Instance)
         {
             Context = context,

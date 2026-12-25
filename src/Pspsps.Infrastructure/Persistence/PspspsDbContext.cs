@@ -6,6 +6,7 @@ using Pspsps.Domain.Foraging;
 using Pspsps.Domain.Friends;
 using Pspsps.Domain.Homes;
 using Pspsps.Domain.Moderation;
+using Pspsps.Domain.Pets;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Safety;
@@ -78,6 +79,12 @@ public sealed class PspspsDbContext(DbContextOptions<PspspsDbContext> options)
         foreach (var item in player.Items.ToList())
         {
             Entry(item).State = EntityState.Detached;
+        }
+
+        // Its pets and their food, and any food eaten up (no longer in its list, but still tracked to be deleted).
+        foreach (var entry in ChangeTracker.Entries().Where(e => e.Entity is Pet or PetSupply).ToList())
+        {
+            entry.State = EntityState.Detached;
         }
 
         Entry(player).State = EntityState.Detached;

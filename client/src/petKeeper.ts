@@ -1,0 +1,187 @@
+// Looking after the player's pet frogs from the room: the Pet Shop's adoption stand and food machine, and a frog's own
+// sheet (opened with a tap on it). Every change is the server's; the sheet open is drawn again from what it answers.
+// One change at a time: while one is on its way, the sheet's buttons are off and another tap does nothing, so a double
+// tap never buys twice (and an adoption carries its own key besides, which the server adopts once).
+import { coveredShare } from "./djMix";
+import { messageOf, type GameConnection } from "./net";
+import { adoptionSheet, foodSheet, petSheet } from "./petDialogs";
+import { careLine, titleCased, type CareAction } from "./pets";
+import type { RoomScene } from "./scene";
+import type { OpenDialog, Overlay } from "./ui";
+import type { PetsView } from "./types";
+
+type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet">;
+
+/** A sheet docked low over the room, told when it shows and when it goes (Overlay.showPetSheet). */
+export interface Dock {
+  framed: (dialog: HTMLElement) => void;
+  dispose: () => void;
+}
+
+/** What the keeper shows its sheets with: the overlay, or a test's stand-in. */
+export type PetOverlay = Pick<Overlay, "toast"> & { showPetSheet(open: OpenDialog, children: Node[], dock?: Dock): void };
+
+/** What builds the sheets (petDialogs.ts; a test hands in its own, to press their buttons). */
+export interface PetSheets {
+  adoption: typeof adoptionSheet;
+  food: typeof foodSheet;
+  pet: typeof petSheet;
+}
+
+const realSheets: PetSheets = { adoption: adoptionSheet, food: foodSheet, pet: petSheet };
+
+export class PetKeeper {
+  // A change on its way: the next waits for it (and is dropped meanwhile).
+  private busy = false;
+  // The adoption the stand's sheet makes: the same key however often its button is pressed, a new one once it is done.
+  private adoptionKey = newKey();
+
+  constructor(
+    private readonly connection: PetCalls,
+    private readonly overlay: PetOverlay,
+    private readonly scene: () => Pick<RoomScene, "petCaredFor" | "insetBottom"> | undefined,
+    private readonly paid: (coins: number) => void,
+    private readonly sheets: PetSheets = realSheets,
+  ) {}
+
+  /** Whether a change is on its way. */
+  get waiting(): boolean {
+    return this.busy;
+  }
+
+  /** The adoption stand's sheet (not while a change is on its way: the sheet it draws next would be the old one's). */
+  async openAdoption(): Promise<void> {
+    if (this.busy) return;
+    this.showAdoption(await this.connection.getPets());
+  }
+
+  /** The food machine's sheet (not while a change is on its way). */
+  async openFood(): Promise<void> {
+    if (this.busy) return;
+    this.showFood(await this.connection.getPets());
+  }
+
+  /**
+   * The sheet of the player's frog <petId>. Not while a change is on its way: its buttons would look on, and do nothing,
+   * and the change's answer would draw its own sheet over it.
+   */
+  async openPet(petId: string): Promise<void> {
+    if (this.busy) return;
+    this.showPet(await this.connection.getPets(), petId);
+  }
+
+  private showAdoption(pets: PetsView): void {
+    this.overlay.showPetSheet({ kind: "adopt" }, this.sheets.adoption(pets, (colour, name) => void this.adopt(colour, name), (line) => this.overlay.toast(line)));
+  }
+
+  private showFood(pets: PetsView): void {
+    this.overlay.showPetSheet({ kind: "pet-food" }, this.sheets.food(pets, (foodId, ten) => void this.buy(foodId, ten)));
+  }
+
+  private showPet(pets: PetsView, petId: string): void {
+    const pet = pets.pets.find((p) => p.id === petId);
+    if (!pet) {
+      this.overlay.toast("That frog isn't yours.");
+      return;
+    }
+    this.overlay.showPetSheet({ kind: "pet", petId }, this.sheets.pet(pets, pet, {
+      walk: (id) => void this.change(() => this.connection.walkPet(id), (after) => this.showPet(after, petId)),
+      care: (action) => void this.care(petId, action),
+      feed: (foodId) => void this.feed(petId, foodId),
+    }), this.dock());
+  }
+
+  private async adopt(colour: string, name: string): Promise<void> {
+    const key = this.adoptionKey;
+    await this.change(() => this.connection.adoptPet(colour, name, key), (pets) => {
+      this.adoptionKey = newKey();
+      const frog = pets.pets.find((p) => p.id === key) ?? pets.pets.at(-1);
+      this.overlay.toast(`${frog?.name ?? titleCased(name)} is yours! It waits for you at home.`);
+      // Its sheet in place of the stand's: its needs, and Walk.
+      if (frog) this.showPet(pets, frog.id);
+    });
+  }
+
+  private async buy(foodId: string, ten: boolean): Promise<void> {
+    await this.change(() => this.connection.buyPetFood(foodId, ten), (pets) => this.showFood(pets));
+  }
+
+  private async care(petId: string, action: CareAction): Promise<void> {
+    await this.change(() => this.connection.carePet(petId, action), (pets) => {
+      const pet = pets.pets.find((p) => p.id === petId);
+      if (pet) {
+        this.overlay.toast(careLine(pet, action, pets.celebrating));
+        this.scene()?.petCaredFor(petId, action === "Play" ? pet.toy : undefined);
+      }
+      this.showPet(pets, petId);
+    });
+  }
+
+  private async feed(petId: string, foodId: string): Promise<void> {
+    await this.change(() => this.connection.feedPet(petId, foodId), (pets) => {
+      const pet = pets.pets.find((p) => p.id === petId);
+      if (pet) {
+        this.overlay.toast(careLine(pet, "Feed", pets.celebrating));
+        this.scene()?.petCaredFor(petId);
+      }
+      this.showPet(pets, petId);
+    });
+  }
+
+  // One change, if none is on its way, and what it answered shown; a refusal is the server's own words.
+  private async change(call: () => Promise<PetsView>, then: (pets: PetsView) => void): Promise<void> {
+    if (this.busy) return;
+    this.busy = true;
+    disableButtons();
+    try {
+      const pets = await call();
+      this.paid(pets.coins);
+      then(pets);
+    } catch (error) {
+      this.overlay.toast(messageOf(error));
+    } finally {
+      this.busy = false;
+      enableButtons();
+    }
+  }
+
+  // The frog's sheet docked low: the room framed above it on a phone held upright, as for the DJ mixer.
+  private dock(): Dock {
+    let resized: (() => void) | undefined;
+    let sized: ResizeObserver | undefined;
+    return {
+      framed: (dialog) => {
+        resized = () => this.scene()?.insetBottom(coveredShare(dialog.getBoundingClientRect().top, window.innerHeight));
+        sized = new ResizeObserver(resized);
+        sized.observe(dialog);
+        window.addEventListener("resize", resized);
+        resized();
+      },
+      dispose: () => {
+        sized?.disconnect();
+        if (resized) window.removeEventListener("resize", resized);
+        this.scene()?.insetBottom(0);
+      },
+    };
+  }
+}
+
+// The open sheet's buttons off (but Close) while a change is on its way.
+function disableButtons(): void {
+  for (const button of globalThis.document?.querySelectorAll<HTMLButtonElement>(".pet-sheet button:not(.quiet):not(:disabled)") ?? []) {
+    button.disabled = true;
+    button.dataset.waiting = "1";
+  }
+}
+
+// The sheet's buttons on again after a change that was refused (one that was answered draws the sheet anew).
+function enableButtons(): void {
+  for (const button of globalThis.document?.querySelectorAll<HTMLButtonElement>(".pet-sheet button[data-waiting]") ?? []) {
+    button.disabled = false;
+    delete button.dataset.waiting;
+  }
+}
+
+function newKey(): string {
+  return crypto.randomUUID();
+}

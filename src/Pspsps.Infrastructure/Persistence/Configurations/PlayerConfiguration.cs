@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Pspsps.Domain.Pets;
 using Pspsps.Domain.Players;
 
 namespace Pspsps.Infrastructure.Persistence.Configurations;
@@ -57,5 +58,41 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
             item.Property(i => i.ItemId).HasMaxLength(ItemIdLength);
         });
         builder.Navigation(p => p.Items).HasField("_items").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        // The pet out on a walk, the pets the home shows: worked out from the pets.
+        builder.Ignore(p => p.WalkedPet);
+        builder.Ignore(p => p.PetsShownAtHome);
+        builder.OwnsMany(p => p.Pets, pet =>
+        {
+            // Every need between 0 and 100, whatever the code does.
+            pet.ToTable("pets", t =>
+            {
+                t.HasCheckConstraint("ck_pets_food", "food BETWEEN 0 AND 100");
+                t.HasCheckConstraint("ck_pets_play", "play BETWEEN 0 AND 100");
+                t.HasCheckConstraint("ck_pets_rest", "rest BETWEEN 0 AND 100");
+                t.HasCheckConstraint("ck_pets_clean", "clean BETWEEN 0 AND 100");
+            });
+            pet.WithOwner().HasForeignKey("PlayerId");
+            pet.HasKey(x => x.Id);
+            pet.Property(x => x.Id).ValueGeneratedNever();
+            pet.Property(x => x.Colour).HasConversion<string>().HasMaxLength(16);
+            pet.Property(x => x.Name).HasMaxLength(PetCare.MaxNameLength);
+            pet.Ignore(x => x.Needs);
+            // A concurrency token: care, food and the clock changing a frog at once are made one after the other.
+            pet.Property(x => x.Version).IsConcurrencyToken();
+        });
+        builder.Navigation(p => p.Pets).HasField("_pets").UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.OwnsMany(p => p.PetSupplies, supply =>
+        {
+            // Something a cat has for its pets, it has at least one of, and at most as many as it may keep.
+            supply.ToTable("pet_supplies", t => t.HasCheckConstraint("ck_pet_supplies_count", "count BETWEEN 1 AND 100"));
+            supply.WithOwner().HasForeignKey("PlayerId");
+            supply.HasKey("PlayerId", nameof(PetSupply.ItemId));
+            supply.Property(x => x.ItemId).HasMaxLength(ItemIdLength);
+            // A concurrency token: two tabs feeding the last apple at once feed it once; the other is decided again.
+            supply.Property(x => x.Count).IsConcurrencyToken();
+        });
+        builder.Navigation(p => p.PetSupplies).HasField("_petSupplies").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

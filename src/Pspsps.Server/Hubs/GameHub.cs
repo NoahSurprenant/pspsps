@@ -5,6 +5,7 @@ using Pspsps.Application.Foraging;
 using Pspsps.Application.Friends;
 using Pspsps.Application.Homes;
 using Pspsps.Application.Moderation;
+using Pspsps.Application.Pets;
 using Pspsps.Application.Players;
 using Pspsps.Application.Rooms;
 using Pspsps.Application.Safety;
@@ -12,6 +13,7 @@ using Pspsps.Application.Shop;
 using Pspsps.Domain;
 using Pspsps.Domain.Friends;
 using Pspsps.Domain.Homes;
+using Pspsps.Domain.Pets;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Safety;
 using Pspsps.Domain.Shop;
@@ -44,6 +46,7 @@ public sealed partial class GameHub(
     IMuteService mutes,
     IReportService reports,
     IForagingService foraging,
+    IPetService pets,
     SessionHeartbeat heartbeat,
     TimeProvider time,
     GameMetrics metrics,
@@ -88,7 +91,12 @@ public sealed partial class GameHub(
         await Leave(was);
 
         // Entering a world makes this tab the player's one; the tab it replaces is told, and stops.
+        // Whether the cat is in a room now, as its room confirms (its lease alive): a tab it replaces then is a live one.
+        var wasPlaying = await CatIsPlayingAsync();
         var replaced = await Session.Claim(Context.ConnectionId);
+        // A tab taking over a live one (a phone's reconnect): the player never went offline, for the pets' clock. A tab
+        // whose pod died leaves the session naming it, but its cat's lease runs out: that one is no live tab.
+        Context.Items.TryAdd(TookOverALiveTab, replaced is not null && wasPlaying);
         if (heartbeat.IsClosed(Context.ConnectionId))
         {
             // The tab closed while claiming (a refresh, say): a dead connection mustn't be the player's tab, nor replace the
@@ -2124,7 +2132,7 @@ public sealed partial class GameHub(
     // Who the player is, as a room needs to know them: their name and what their cat wears.
     private static PlayerCard CardOf(PlayerProfile profile) => new(
         profile.Id, profile.DisplayName, profile.FurColor.ToString(), profile.Hat, profile.Collar, profile.OutfitVersion,
-        profile.Feet, profile.Body, profile.Face, profile.Gems, profile.Hand);
+        profile.Feet, profile.Body, profile.Face, profile.Gems, profile.Hand, PetView.From(profile.Pet));
 
     // The cat goes beside the cat of friendId in the open world it is in; null when it is beside it already.
     private async Task<RoomSnapshot?> GoToCatInWorld(string key, Guid friendId)
@@ -2150,6 +2158,7 @@ public sealed partial class GameHub(
         {
             await GetUpQuietly();
             await Leave(place);
+            await PetsOfflineAsync(place);
         }
         finally
         {
@@ -2240,6 +2249,8 @@ public sealed partial class GameHub(
             LogArrivalNotRecorded(logger, e, PlayerId, key);
         }
 
+        await PetsArrivedAsync(key);
+
         // A home is in no world of its own: the cat is still in the one it came from.
         return snapshot is { Home: not null } ? snapshot with { WorldId = worldId } : snapshot;
     }
@@ -2322,6 +2333,13 @@ public sealed partial class GameHub(
     private async Task<ShopView> Dress(Func<Task<Wardrobe>> change)
     {
         var wardrobe = await PlayersRule(change);
+        await ShowOutfitAsync(wardrobe);
+        return await ShopHereAsync(wardrobe);
+    }
+
+    // Shows what the cat wears (and the pet out with it) in the room the cat is in, as Dress does.
+    private async Task ShowOutfitAsync(Wardrobe wardrobe)
+    {
         var key = await LocateAsync(PlayerId) is { } place ? GrainKeyOf(place) : Here?.RoomKey;
 
         if (key is not null)
@@ -2335,8 +2353,6 @@ public sealed partial class GameHub(
                 LogDressNotShown(logger, e, PlayerId, key);
             }
         }
-
-        return await ShopHereAsync(wardrobe);
     }
 
     // The room this tab's cat is in: out in the open world, the one whose floor it stands on. Null when that can't be told.

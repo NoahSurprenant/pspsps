@@ -1,0 +1,47 @@
+using Pspsps.Domain.Pets;
+
+namespace Pspsps.Application.Pets;
+
+/// <summary>
+/// Adopting, feeding, caring for and walking pets, and counting the time their needs fall. Each change is the
+/// <see cref="Domain.Players.Player"/>'s rule, saved; a refused one throws a <see cref="Domain.DomainException"/> whose
+/// message is for the player. Every answer counts the needs' fall up to now first.
+/// </summary>
+public interface IPetService
+{
+    Task<PetBook> GetAsync(Guid playerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Adopts a frog, from the room <paramref name="roomId"/> (the room the cat is in; null in none or in a home): only at
+    /// the Pet Shop's stand. Its price is paid once, however many tabs ask at once, and however often the same adoption
+    /// (<paramref name="key"/>, the frog's ID-to-be) is asked again.
+    /// </summary>
+    Task<PetBook> AdoptAsync(Guid playerId, Guid key, string? roomId, FrogColour colour, string name, CancellationToken cancellationToken);
+
+    /// <summary>Buys one or ten of a food, from the room <paramref name="roomId"/>: only at the Pet Shop's machine.</summary>
+    Task<PetBook> BuyFoodAsync(Guid playerId, string? roomId, string foodId, bool ten, CancellationToken cancellationToken);
+
+    /// <summary>A free act of care for one of the player's own pets.</summary>
+    Task<PetBook> CareAsync(Guid playerId, Guid petId, CareAction action, CancellationToken cancellationToken);
+
+    /// <summary>Feeds one of the player's own pets a food they have.</summary>
+    Task<PetBook> FeedAsync(Guid playerId, Guid petId, string foodId, CancellationToken cancellationToken);
+
+    /// <summary>Takes one of the player's own pets out on a walk (one out already goes home).</summary>
+    Task<PetBook> WalkAsync(Guid playerId, Guid petId, CancellationToken cancellationToken);
+
+    /// <summary>Takes the pet out on a walk home.</summary>
+    Task<PetBook> StopWalkingAsync(Guid playerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The player is online and has just moved (<see cref="Domain.Players.Player.PetsOnline"/>): nothing to do for a player
+    /// without pets.
+    /// </summary>
+    Task OnlineAsync(Guid playerId, bool atHome, bool stale, CancellationToken cancellationToken);
+
+    /// <summary>The player went offline (<see cref="Domain.Players.Player.PetsOffline"/>).</summary>
+    Task OfflineAsync(Guid playerId, CancellationToken cancellationToken);
+
+    /// <summary>The pets <paramref name="ownerId"/>'s home shows (<see cref="Domain.Players.Player.PetsShownAtHome"/>).</summary>
+    Task<IReadOnlyList<PetTag>> AtHomeAsync(Guid ownerId, CancellationToken cancellationToken);
+}

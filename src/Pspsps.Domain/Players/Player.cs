@@ -5,7 +5,7 @@ using Pspsps.Domain.Shop;
 namespace Pspsps.Domain.Players;
 
 /// <summary>A cat: the aggregate root for everything a player keeps between visits.</summary>
-public sealed class Player
+public sealed partial class Player
 {
     private readonly List<PlayerLogin> _logins = [];
     private readonly List<OwnedItem> _items = [];

@@ -33,7 +33,10 @@ import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, t
 import { outfitOf as outfitFrom } from "./outfit";
 import { cave, doorTitle, hasDoorway, inBuilding, openLandscape, pathEdge, sealedTo } from "./doors";
 import { onAnotherRoom, sceneryFor } from "./scenery";
-import { chunkAt, clampToWorld, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
+import { chunkAt, clampToWorld, onWorldFloor, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
+import { frogTagOf } from "./frog";
+import type { Footprint } from "./frogMoves";
+import { frogObstacles, PetFrogs } from "./petFrogs";
 import { fireDais, senseiDais } from "./fireSensei";
 import { seatOn, senseiOutfit, type DaisDesign } from "./sensei";
 import { waterDais, waterSenseiDais } from "./waterSensei";
@@ -57,7 +60,7 @@ import { CatLook } from "./look";
 import { followBall, onFloor, slide, type Ball } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
-import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, OutfitView, PropView, RoomSnapshot, TerraceView } from "./types";
+import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, OutfitView, PetView, PropView, RoomSnapshot, TerraceView } from "./types";
 import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
 import { OutdoorLight } from "./daylightScene";
@@ -137,6 +140,11 @@ export class RoomScene {
   private doorClicked: (door: DoorView) => void = () => {};
   private catClicked: (playerId: string) => void = () => {};
   private standClicked: (stand: PropView) => void = () => {};
+  private petClicked: (petId: string) => void = () => {};
+  // The pet frogs here: walked beside their cats, and in a home its own.
+  private frogs: PetFrogs | undefined;
+  // The doors' mats, which frogs keep off as they do props.
+  private frogDoors: Footprint[] = [];
   private editTapped: (x: number, z: number) => void = () => {};
 
   // The room showing's back wall and props (one mesh, rebuilt when a home's furniture changes), and the ring round the
@@ -328,6 +336,32 @@ export class RoomScene {
   }
 
   /** A tap or click on the shop's catalogue stand (or the floor it stands on). */
+  /** A tap on one of the player's own frogs: its sheet. */
+  onPetClicked(handler: (petId: string) => void): void {
+    this.petClicked = handler;
+  }
+
+  /** This room is <ownerId>'s home, and these frogs live in it (not the one out on a walk). */
+  setHomePets(ownerId: string, pets: readonly PetView[]): void {
+    const chunk = this.chunks?.[0];
+    if (chunk) this.frogs?.atHome(ownerId, pets, chunk);
+  }
+
+  /** The frog <petId> played with its toy <toyId>; cared for (<toyId> none), it leaps for joy. */
+  petCaredFor(petId: string, toyId?: string): void {
+    if (toyId) this.frogs?.played(petId, toyId);
+    else this.frogs?.cheered(petId);
+  }
+
+  /** The frogs drawn, and where each is on the canvas (for the end-to-end tests, which tap them). */
+  frogsOnScreen(): { petId: string; walked: boolean; x: number; y: number }[] {
+    return (this.frogs?.drawn ?? []).flatMap((frog) => {
+      const at = this.frogs?.positionOf(frog.petId);
+      const spot = at && this.project(new Vector3(at.x, (this.chunks ? worldHeight(this.chunks, at) : 0) + 0.2, at.z));
+      return spot ? [{ ...frog, ...spot }] : [];
+    });
+  }
+
   onStandClicked(handler: (stand: PropView) => void): void {
     this.standClicked = handler;
   }
@@ -557,6 +591,15 @@ export class RoomScene {
     this.ball = undefined;
     this.score = room.ball ?? undefined;
     this.drawDecor(true);
+    this.frogDoors = chunks.flatMap((chunk) => chunk.doors).map((door) => ({ x: door.x, z: door.z, radius: door.radius }));
+    this.frogs = new PetFrogs(this.scene, {
+      playerId: this.playerId,
+      props: [...frogObstacles(this.props), ...this.frogDoors],
+      // A frog keeps a little in from the floor's edges, as it does from props.
+      floor: (spot) => [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([dx = 0, dz = 0]) => onWorldFloor(chunks, { x: spot.x + dx, z: spot.z + dz })),
+      height: (spot) => worldHeight(chunks, spot),
+      still: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+    });
     this.seatSensei();
     this.growBack();
     if (room.ball) {
@@ -579,6 +622,7 @@ export class RoomScene {
       }
       const catIds = hits.map((pick) => catPlayerIdOf(pick.pickedMesh));
       const catId = catIds.find((id) => id !== undefined && id !== this.playerId);
+      const ownFrog = hits.map((pick) => frogTagOf(pick.pickedMesh)).find((tag) => tag?.ownerId === this.playerId);
       const ownCat = this.playerId !== undefined && catIds.includes(this.playerId) ? this.playerId : undefined;
       const pondHit = pondTapped(hits.map((pick) => pick.pickedMesh), ponds, jetties, ownCat !== undefined);
       const door = hits.map((pick) => (pick.pickedMesh ? doors.get(pick.pickedMesh) : undefined)).find((d) => d);
@@ -592,6 +636,8 @@ export class RoomScene {
         .map((pick) => this.besideAt(pick.pickedPoint?.x ?? 0, pick.pickedPoint?.z ?? 0)).find((spot) => spot);
       if (catId !== undefined) {
         this.catClicked(catId);
+      } else if (ownFrog) {
+        this.petClicked(ownFrog.petId);
       } else if (door) {
         this.doorClicked(door);
       } else if (pondHit) {
@@ -838,6 +884,7 @@ export class RoomScene {
   }
 
   place(cat: CatView): void {
+    this.frogs?.walk(cat.playerId, cat.pet, { x: cat.x, z: cat.z });
     const existing = this.cats.get(cat.playerId);
     if (existing) {
       this.sendTo(existing, cat.x, cat.z);
@@ -940,6 +987,7 @@ export class RoomScene {
     const cat = this.cats.get(outfit.playerId);
     if (cat) {
       this.dressOnScreen(cat, outfitFrom(outfit));
+      this.frogs?.walk(outfit.playerId, outfit.pet, { x: cat.root.position.x, z: cat.root.position.z });
     }
   }
 
@@ -958,6 +1006,7 @@ export class RoomScene {
     }
     this.props = props;
     this.drawDecor();
+    this.frogs?.setProps([...frogObstacles(props), ...this.frogDoors]);
   }
 
   /** Where a cat sent beside the prop at a spot (in world metres) stands, by the edges of the room the spot is in. */
@@ -1186,6 +1235,7 @@ export class RoomScene {
     cat.arrival?.done(false);
     cat.root.dispose();
     this.cats.delete(playerId);
+    this.frogs?.remove(playerId);
   }
 
   speak(playerId: string, text: string): void {
@@ -1590,6 +1640,10 @@ export class RoomScene {
       }
       this.drawLook(playerId, cat, moving, now);
     }
+    this.frogs?.step(seconds, (ownerId) => {
+      const cat = this.cats.get(ownerId);
+      return cat && { at: { x: cat.root.position.x, z: cat.root.position.z }, to: { x: cat.target.x, z: cat.target.z }, facing: cat.root.rotation.y };
+    }, this.playerId === undefined ? undefined : this.positionOf(this.playerId));
   }
 
   private stepBall(seconds: number, now: number): void {

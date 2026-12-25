@@ -1,0 +1,168 @@
+using Microsoft.AspNetCore.SignalR;
+using Pspsps.Application.Pets;
+using Pspsps.Domain.Pets;
+using Pspsps.Server.Game;
+
+namespace Pspsps.Server.Hubs;
+
+// The player's pet frogs: adopting at the Pet Shop, food from its machine, care, walking one, and the frogs in a home.
+public sealed partial class GameHub
+{
+    /// <summary>The player's pets, with their needs as of now.</summary>
+    public async Task<PetsView> GetPets() =>
+        PetsView.From(await PlayersRule(() => pets.GetAsync(PlayerId, Context.ConnectionAborted)));
+
+    /// <summary>
+    /// Adopts a frog of <paramref name="colour"/> (<paramref name="key"/>: the adoption's own ID, which the browser makes
+    /// once per sheet, so a second tap or a retry adopts nothing more) (a <see cref="FrogColour"/>: "Green") named <paramref name="name"/>, at
+    /// the adoption stand of the room this tab's cat is in: the Pet Shop's, or it is refused (the Domain's rule).
+    /// </summary>
+    public async Task<PetsView> AdoptPet(string colour, string name, Guid key)
+    {
+        var frog = ColourOf(colour);
+        var roomId = await PetShopHereAsync();
+        return PetsView.From(await PlayersRule(() => pets.AdoptAsync(PlayerId, key, roomId, frog, name, CancellationToken.None)));
+    }
+
+    /// <summary>Buys one (or ten) of a food from the machine in the room this tab's cat is in: the Pet Shop's only.</summary>
+    public async Task<PetsView> BuyPetFood(string foodId, bool ten)
+    {
+        var roomId = await PetShopHereAsync();
+        return PetsView.From(await PlayersRule(() => pets.BuyFoodAsync(PlayerId, roomId, foodId, ten, CancellationToken.None)));
+    }
+
+    /// <summary>A free act of care ("Brush", "Bath", "Sleep" or "Play") for one of the player's own pets.</summary>
+    public async Task<PetsView> CarePet(Guid petId, string action)
+    {
+        var care = Enum.TryParse<CareAction>(action, ignoreCase: false, out var parsed) && Enum.IsDefined(parsed)
+            ? parsed
+            : throw new HubException("That isn't a way to look after a pet.");
+        return PetsView.From(await PlayersRule(() => pets.CareAsync(PlayerId, petId, care, CancellationToken.None)));
+    }
+
+    /// <summary>Feeds one of the player's own pets a food they have.</summary>
+    public async Task<PetsView> FeedPet(Guid petId, string foodId) =>
+        PetsView.From(await PlayersRule(() => pets.FeedAsync(PlayerId, petId, foodId, CancellationToken.None)));
+
+    /// <summary>
+    /// Takes one of the player's own pets out on a walk (one out already goes home): saved, then shown in the room the cat
+    /// is in as a change of what it wears, so every cat there sees it hop along.
+    /// </summary>
+    public async Task<PetsView> WalkPet(Guid petId)
+    {
+        // Not the connection's token: a change saved must be shown, even if this tab's connection closes meanwhile.
+        var book = await PlayersRule(() => pets.WalkAsync(PlayerId, petId, CancellationToken.None));
+        await ShowOutfitAsync(book.Wardrobe);
+        return PetsView.From(book);
+    }
+
+    /// <summary>Takes the pet out on a walk home, and shows the room the cat is in.</summary>
+    public async Task<PetsView> StopWalkingPet()
+    {
+        var book = await PlayersRule(() => pets.StopWalkingAsync(PlayerId, CancellationToken.None));
+        await ShowOutfitAsync(book.Wardrobe);
+        return PetsView.From(book);
+    }
+
+    /// <summary>
+    /// The frogs at home in <paramref name="ownerId"/>'s home, for a tab whose cat is in it (anyone else is told none): the
+    /// newest ten, but for the one out on a walk.
+    /// </summary>
+    public async Task<IReadOnlyList<PetView>> HomePets(Guid ownerId)
+    {
+        if (Here?.RoomKey != RoomKey.ForHome(ownerId))
+        {
+            return [];
+        }
+
+        var home = await pets.AtHomeAsync(ownerId, Context.ConnectionAborted);
+        return [.. home.Select(tag => PetView.From(tag))];
+    }
+
+    // The room this tab's cat is in, for buying at the Pet Shop: only the tab that plays the cat (a replaced one may still
+    // think it is there).
+    private async Task<string?> PetShopHereAsync()
+    {
+        if (Here?.RoomKey is not null)
+        {
+            await EnsureCurrentTab();
+        }
+
+        return await RoomIdHereAsync();
+    }
+
+    // Whether the player's cat is in a room now, as that room confirms (IPlayerSessionGrain.Locate): false when it
+    // can't be told.
+    private async Task<bool> CatIsPlayingAsync()
+    {
+        try
+        {
+            return await Session.Locate().WaitAsync(AskSessionFor, time) is not null;
+        }
+        catch (Exception e)
+        {
+            LogPetClockNotMoved(logger, e, PlayerId);
+            return false;
+        }
+    }
+
+    private static FrogColour ColourOf(string colour) =>
+        Enum.TryParse<FrogColour>(colour, ignoreCase: false, out var frog) && Enum.IsDefined(frog)
+            ? frog
+            : throw new HubException("There is no frog of that colour.");
+
+    // Whether this connection has had its cat in a room yet: the first time is a new session for the pets' clock.
+    private const string PetsCounted = "pets-counted";
+
+    // Whether this connection took the cat over from a tab still open (set as it enters a world).
+    private const string TookOverALiveTab = "took-over-a-live-tab";
+
+    // How long a closing tab waits to learn whether it still played the cat, before leaving the clock running.
+    private static readonly TimeSpan AskSessionFor = TimeSpan.FromSeconds(2);
+
+    // How long a closing tab gives the save that stops the pets' clock.
+    private static readonly TimeSpan SaveOfflineFor = TimeSpan.FromSeconds(5);
+
+    // The cat arrived in the room <key>: its pets' needs fall from now unless it is at home. Never in the way of arriving.
+    private async Task PetsArrivedAsync(string key)
+    {
+        var newSession = Context.Items.TryAdd(PetsCounted, true);
+        var stale = newSession && !(Context.Items.TryGetValue(TookOverALiveTab, out var tookOver) && tookOver is true);
+        try
+        {
+            await pets.OnlineAsync(PlayerId, atHome: RoomKey.HomeOwner(key) == PlayerId, stale, CancellationToken.None);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            LogPetClockNotMoved(logger, e, PlayerId);
+        }
+    }
+
+    // The tab closed, its cat out of its room already: if it still played the cat (not replaced by a newer tab, a phone's
+    // reconnect), its pets' needs stop falling until it is back. The session is asked as every move asks it (IsCurrent:
+    // with no tab recorded, this one, which Release then forgets), and neither it nor the save is waited on long:
+    // unfinished, the clock runs on, and the next arrival counts it, bounded by when the player was last seen.
+    private async Task PetsOfflineAsync(ConnectionPlace? place)
+    {
+        if (place is null)
+        {
+            return;
+        }
+
+        using var limit = new CancellationTokenSource(SaveOfflineFor, time);
+        try
+        {
+            if (await Session.IsCurrent(Context.ConnectionId).WaitAsync(AskSessionFor, time))
+            {
+                await pets.OfflineAsync(PlayerId, limit.Token).WaitAsync(SaveOfflineFor, time);
+            }
+        }
+        catch (Exception e)
+        {
+            LogPetClockNotMoved(logger, e, PlayerId);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't count the time player {PlayerId}'s pets' needs fall; counted from their next move")]
+    private static partial void LogPetClockNotMoved(ILogger logger, Exception exception, Guid playerId);
+}

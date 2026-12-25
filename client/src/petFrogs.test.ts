@@ -1,0 +1,141 @@
+import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
+import { Scene } from "@babylonjs/core/scene";
+import { afterEach, describe, expect, it } from "vitest";
+import { frogTagOf } from "./frog";
+import { frogSight, PetFrogs, type CatMarks } from "./petFrogs";
+
+const engine = new NullEngine();
+let scene: Scene | undefined;
+
+function frogs(props: { x: number; z: number; radius: number }[] = [], playerId = "me"): PetFrogs {
+  scene = new Scene(engine);
+  return new PetFrogs(scene, { playerId, props, floor: (s) => Math.abs(s.x) < 60 && Math.abs(s.z) < 60, height: () => 0, still: false });
+}
+
+afterEach(() => scene?.dispose());
+
+const pip = { id: "pip", colour: "Green", name: "Pip" };
+const pop = { id: "pop", colour: "Pink", name: "Pop" };
+
+describe("the pet frogs in a room", () => {
+  it("draws a walked frog beside its cat, and takes it away with the cat", () => {
+    const room = frogs();
+    room.walk("me", pip, { x: 0, z: 0 });
+    room.step(1, () => ({ at: { x: 0, z: 0 }, to: { x: 0, z: 0 }, facing: Math.PI }));
+
+    const at = room.positionOf("pip");
+    expect(at && Math.hypot(at.x, at.z)).toBeGreaterThan(0.3);
+    expect(at && Math.hypot(at.x, at.z)).toBeLessThan(1);
+    room.remove("me");
+    expect(room.drawn).toEqual([]);
+  });
+
+  it("lets only the player's own frogs take a tap", () => {
+    const room = frogs();
+    room.walk("me", pip, { x: 0, z: 0 });
+    room.walk("felix", pop, { x: 3, z: 0 });
+
+    const tags = (scene?.meshes ?? []).filter((mesh) => mesh.isPickable).map((mesh) => frogTagOf(mesh));
+    expect(tags.length).toBeGreaterThan(0);
+    expect(tags.every((tag) => tag?.petId === "pip" && tag.ownerId === "me")).toBe(true);
+  });
+
+  it("sends a home's frog out on a walk as the same frog, and keeps it home when it comes back", () => {
+    const room = frogs();
+    room.atHome("me", [pip, pop], { width: 12, depth: 9 });
+    const sat = room.positionOf("pip");
+
+    room.walk("me", pip, { x: 0, z: 0 });
+    expect(room.positionOf("pip")).toEqual(sat);
+    expect(room.drawn).toEqual([{ petId: "pip", walked: true }, { petId: "pop", walked: false }]);
+
+    room.walk("me", null, { x: 0, z: 0 });
+    expect(room.drawn).toEqual(expect.arrayContaining([{ petId: "pip", walked: false }, { petId: "pop", walked: false }]));
+    expect(room.drawn).toHaveLength(2);
+  });
+
+  it("puts away a frog far from the player's cat, and shows it again once near", () => {
+    const room = frogs();
+    room.walk("felix", pop, { x: 50, z: 0 });
+    const marks = (): CatMarks => ({ at: { x: 50, z: 0 }, to: { x: 50, z: 0 }, facing: 0 });
+    const root = scene?.getTransformNodeByName("frog-pop");
+
+    room.step(0.1, marks, { x: 0, z: 0 });
+    expect(root?.isEnabled()).toBe(false);
+    room.step(0.1, marks, { x: 50 - frogSight + 3, z: 0 });
+    expect(root?.isEnabled()).toBe(true);
+  });
+
+  it("puts a frog back beside its cat at once when it comes into sight again, however far the cat went meanwhile", () => {
+    const room = frogs();
+    room.walk("felix", pop, { x: 40, z: 0 });
+    const at = (x: number) => (): CatMarks => ({ at: { x, z: 0 }, to: { x, z: 0 }, facing: 0 });
+    room.step(0.1, at(40), { x: 0, z: 0 });
+    room.step(0.1, at(100), { x: 0, z: 0 });
+    room.step(0.1, at(10), { x: 0, z: 0 });
+
+    const frog = room.positionOf("pop");
+    expect(frog && Math.hypot(frog.x - 10, frog.z)).toBeLessThan(1);
+    expect(scene?.getTransformNodeByName("frog-pop")?.isEnabled()).toBe(true);
+  });
+
+  it("shows a frog put away only once it is a little nearer than where it went, so it doesn't flicker at the line", () => {
+    const room = frogs();
+    room.walk("felix", pop, { x: 0, z: 0 });
+    const root = () => scene?.getTransformNodeByName("frog-pop")?.isEnabled();
+    const step = (x: number) => room.step(0.05, () => ({ at: { x, z: 0 }, to: { x, z: 0 }, facing: 0 }), { x: 0, z: 0 });
+
+    step(frogSight - 0.5);
+    expect(root()).toBe(true);
+    step(frogSight + 0.5);
+    expect(root()).toBe(false);
+    step(frogSight - 0.5);
+    expect(root()).toBe(false);
+    step(frogSight - 2.5);
+    expect(root()).toBe(true);
+  });
+
+  it("puts a walked frog left far behind its cat (through a door, say) beside it at once", () => {
+    const room = frogs();
+    room.walk("me", pip, { x: 0, z: 0 });
+    room.step(0.1, () => ({ at: { x: 0, z: 0 }, to: { x: 0, z: 0 }, facing: 0 }));
+    room.step(0.1, () => ({ at: { x: 20, z: 0 }, to: { x: 20, z: 0 }, facing: 0 }));
+
+    const frog = room.positionOf("pip");
+    expect(frog && Math.hypot(frog.x - 20, frog.z)).toBeLessThan(1);
+  });
+
+  it("works out where a frog aims only when its cat's walk changes, or now and then as it walks", () => {
+    const room = frogs();
+    room.walk("me", pip, { x: 0, z: 0 });
+    const still = (): CatMarks => ({ at: { x: 0, z: 0 }, to: { x: 0, z: 0 }, facing: 0 });
+    for (let frame = 0; frame < 60; frame++) room.step(1 / 60, still);
+    expect(room.aims).toBe(1);
+
+    let x = 0;
+    for (let frame = 0; frame < 60; frame++) {
+      x += 4 / 60;
+      room.step(1 / 60, () => ({ at: { x, z: 0 }, to: { x: 10, z: 0 }, facing: Math.PI / 2 }));
+    }
+    expect(room.aims).toBeLessThanOrEqual(1 + 6);
+  });
+
+  it("moves thirty walked frogs in a crowded world for a second of frames within a small budget", () => {
+    const props = Array.from({ length: 400 }, (_, i) => ({ x: (i % 20) * 5 - 50, z: Math.floor(i / 20) * 5 - 50, radius: 0.6 }));
+    const room = frogs(props);
+    const cats = Array.from({ length: 30 }, (_, i) => ({ id: `cat-${i}`, x: (i % 6) * 3 - 9, z: Math.floor(i / 6) * 3 - 6 }));
+    cats.forEach((cat, i) => room.walk(cat.id, { id: `frog-${i}`, colour: "Green", name: "Pip" }, cat));
+    const started = performance.now();
+    for (let frame = 0; frame < 60; frame++) {
+      room.step(1 / 60, (owner) => {
+        const cat = cats.find((c) => c.id === owner);
+        return cat && { at: { x: cat.x + frame * 0.06, z: cat.z }, to: { x: cat.x + 8, z: cat.z }, facing: Math.PI / 2 };
+      }, { x: 0, z: 0 });
+    }
+    const perFrame = (performance.now() - started) / 60;
+
+    expect(room.drawn).toHaveLength(30);
+    // Far under a frame's share even on a slow test machine; the frogs' movement costs little beside drawing.
+    expect(perFrame).toBeLessThan(8);
+  });
+});

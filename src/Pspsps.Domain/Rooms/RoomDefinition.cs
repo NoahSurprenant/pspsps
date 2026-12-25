@@ -126,6 +126,12 @@ public sealed record RoomDefinition(
     /// </summary>
     public bool HasCatalogue => Props.Any(p => p.Kind == PropKinds.CatalogueStand);
 
+    /// <summary>Whether the Pet Shop's adoption stand is here (a <see cref="PropKinds.PetShopAdoptStand"/>): where frogs are adopted (<see cref="Players.Player.AdoptPet"/>).</summary>
+    public bool HasAdoptionStand => Props.Any(p => p.Kind == PropKinds.PetShopAdoptStand);
+
+    /// <summary>Whether the Pet Shop's food machine is here (a <see cref="PropKinds.PetShopFoodMachine"/>): where pet food is bought (<see cref="Players.Player.BuyPetFood"/>).</summary>
+    public bool HasPetFoodMachine => Props.Any(p => p.Kind == PropKinds.PetShopFoodMachine);
+
     /// <summary>Whether a mine cart to ride stands here (a <see cref="PropKinds.TunnelCart"/> among the props).</summary>
     public bool HasMineCart => Props.Any(p => p.Kind == PropKinds.TunnelCart);
 

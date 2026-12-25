@@ -16,7 +16,7 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223190544_HandSlot";
+    public override string LastMigrationId => "20261225124518_PetFrogs";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -429,6 +429,18 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("outfit_version");
 
+                b.Property<TimeSpan>("PetsCarried")
+                    .HasColumnType("interval")
+                    .HasColumnName("pets_carried");
+
+                b.Property<DateTimeOffset?>("PetsCountedFrom")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("pets_counted_from");
+
+                b.Property<DateTimeOffset?>("PetsSeenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("pets_seen_at");
+
                 b.Property<DateTimeOffset?>("RenamedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("renamed_at");
@@ -444,6 +456,10 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("SnowXp")
                     .HasColumnType("integer")
                     .HasColumnName("snow_xp");
+
+                b.Property<Guid?>("WalkingPetId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("walking_pet_id");
 
                 b.Property<int>("WaterSuitPoints")
                     .HasColumnType("integer")
@@ -1040,6 +1056,104 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Pspsps.Domain.Players.Player", b =>
             {
+                b.OwnsMany("Pspsps.Domain.Pets.Pet", "Pets", b1 =>
+                    {
+                        b1.Property<Guid>("Id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("id");
+
+                        b1.Property<DateTimeOffset>("AdoptedAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("adopted_at");
+
+                        b1.Property<int>("Clean")
+                            .HasColumnType("integer")
+                            .HasColumnName("clean");
+
+                        b1.Property<string>("Colour")
+                            .IsRequired()
+                            .HasMaxLength(16)
+                            .HasColumnType("character varying(16)")
+                            .HasColumnName("colour");
+
+                        b1.Property<int>("Food")
+                            .HasColumnType("integer")
+                            .HasColumnName("food");
+
+                        b1.Property<string>("Name")
+                            .IsRequired()
+                            .HasMaxLength(12)
+                            .HasColumnType("character varying(12)")
+                            .HasColumnName("name");
+
+                        b1.Property<int>("Play")
+                            .HasColumnType("integer")
+                            .HasColumnName("play");
+
+                        b1.Property<Guid>("PlayerId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("player_id");
+
+                        b1.Property<int>("Rest")
+                            .HasColumnType("integer")
+                            .HasColumnName("rest");
+
+                        b1.Property<int>("Version")
+                            .IsConcurrencyToken()
+                            .HasColumnType("integer")
+                            .HasColumnName("version");
+
+                        b1.HasKey("Id")
+                            .HasName("pk_pets");
+
+                        b1.HasIndex("PlayerId")
+                            .HasDatabaseName("ix_pets_player_id");
+
+                        b1.ToTable("pets", t =>
+                            {
+                                t.HasCheckConstraint("ck_pets_clean", "clean BETWEEN 0 AND 100");
+
+                                t.HasCheckConstraint("ck_pets_food", "food BETWEEN 0 AND 100");
+
+                                t.HasCheckConstraint("ck_pets_play", "play BETWEEN 0 AND 100");
+
+                                t.HasCheckConstraint("ck_pets_rest", "rest BETWEEN 0 AND 100");
+                            });
+
+                        b1.WithOwner()
+                            .HasForeignKey("PlayerId")
+                            .HasConstraintName("fk_pets_players_player_id");
+                    });
+
+                b.OwnsMany("Pspsps.Domain.Pets.PetSupply", "PetSupplies", b1 =>
+                    {
+                        b1.Property<Guid>("PlayerId")
+                            .HasColumnType("uuid")
+                            .HasColumnName("player_id");
+
+                        b1.Property<string>("ItemId")
+                            .HasMaxLength(32)
+                            .HasColumnType("character varying(32)")
+                            .HasColumnName("item_id");
+
+                        b1.Property<int>("Count")
+                            .IsConcurrencyToken()
+                            .HasColumnType("integer")
+                            .HasColumnName("count");
+
+                        b1.HasKey("PlayerId", "ItemId")
+                            .HasName("pk_pet_supplies");
+
+                        b1.ToTable("pet_supplies", t =>
+                            {
+                                t.HasCheckConstraint("ck_pet_supplies_count", "count BETWEEN 1 AND 100");
+                            });
+
+                        b1.WithOwner()
+                            .HasForeignKey("PlayerId")
+                            .HasConstraintName("fk_pet_supplies_players_player_id");
+                    });
+
                 b.OwnsMany("Pspsps.Domain.Players.OwnedItem", "Items", b1 =>
                     {
                         b1.Property<Guid>("PlayerId")
@@ -1105,6 +1219,10 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Items");
 
                 b.Navigation("Logins");
+
+                b.Navigation("PetSupplies");
+
+                b.Navigation("Pets");
             });
 
         modelBuilder.Entity("Pspsps.Domain.Rooms.RoomAuditEntry", b =>

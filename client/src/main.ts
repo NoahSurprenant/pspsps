@@ -13,6 +13,7 @@ import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
 import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, pawFourTableOf, playPiano, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
+import { PetKeeper } from "./petKeeper";
 import { fireSenseiId, snowSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
 import { raceOthersLine, waterSenseiDais, waterSenseiId } from "./waterSensei";
 import { TrackAnnouncements, trackChoices } from "./djTracks";
@@ -151,6 +152,10 @@ async function makeStage(): Promise<RoomScene> {
   });
   // The shop's catalogue stand: the cat walks up to it, and the catalogue opens.
   made.onStandClicked((stand) => void readCatalogue(stand));
+  // One of the player's own frogs: its sheet.
+  made.onPetClicked((petId) => {
+    if (room) petKeeper.openPet(petId).catch((error: unknown) => overlay.toast(messageOf(error)));
+  });
   scene = made;
   return made;
 }
@@ -213,6 +218,8 @@ declare global {
       home(): HomeView | undefined;
       /** The props the room is drawn with now: a home's furniture, once drawn. */
       drawnProps(): readonly PropView[];
+      /** The pet frogs drawn here (walked beside their cats, or at home), each where it is on the page, to tap it. */
+      frogs(): { petId: string; walked: boolean; x: number; y: number }[];
       /** What the owner is doing while decorating their home; undefined when not decorating. */
       decorating(): Decorating | undefined;
       /** The IDs of the players this one has muted, as this tab knows them. */
@@ -239,6 +246,7 @@ window.pspsps = {
   wearing: (playerId) => scene?.wearingOf(playerId),
   home: () => room?.snapshot.home ?? undefined,
   drawnProps: () => scene?.drawnProps ?? [],
+  frogs: () => scene?.frogsOnScreen() ?? [],
   decorating: () => decorating,
   mutes: () => mutes.list.map((muted) => muted.playerId),
   bubble: (playerId) => scene?.bubbleOf(playerId),
@@ -409,6 +417,14 @@ const connection = new GameConnection({
     debug.stats.note("connection closed", performance.now());
     void showBanIfBanned();
   },
+});
+
+// The player's pet frogs: the Pet Shop's stand and machine, and each frog's sheet. What they cost is shown at once.
+const petKeeper = new PetKeeper(connection, overlay, () => scene, (coins) => {
+  if (me) {
+    me = { ...me, coins };
+    overlay.setCoins(coins);
+  }
 });
 
 // F3 (or ?debug) shows the room, frame rate and connection health in a corner, and hit boxes over the room and the games.
@@ -741,6 +757,8 @@ async function arrivedAt(prop: PropView, view: RoomScene, here: Room): Promise<v
     return;
   }
   if (prop.kind === "field-mushrooms") return pickMushrooms(view);
+  if (prop.kind === "petshop-adopt-stand") return petKeeper.openAdoption();
+  if (prop.kind === "petshop-food-machine") return petKeeper.openFood();
   if (prop.kind === "club-dj-stage") return openDjBooth(here, view);
   overlay.toast(view.tend(prop));
 }
@@ -1062,6 +1080,14 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
   view.setNinja(me?.isNinja === true);
   view.setSnowGem(holdsSnowGem(me?.gems));
   view.show(snapshot);
+  // The frogs that live in this home, wandering about it.
+  if (home) {
+    connection.homePets(home.ownerId)
+      .then((pets) => {
+        if (room === shown) view.setHomePets(home.ownerId, pets);
+      })
+      .catch((error: unknown) => appLog.warn("The frogs at home couldn't be loaded", error));
+  }
   // The patches the player picked, wherever: the server's word, so a reload or another world draws them right.
   if (hasMushrooms(snapshot)) {
     connection.mushroomPicks()

@@ -3,6 +3,7 @@ using Pspsps.Application.Foraging;
 using Pspsps.Application.Friends;
 using Pspsps.Application.Homes;
 using Pspsps.Application.Moderation;
+using Pspsps.Application.Pets;
 using Pspsps.Application.Players;
 using Pspsps.Application.Rooms;
 using Pspsps.Application.Safety;
@@ -30,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<IMuteService, MuteService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IForagingService, ForagingService>();
+        services.AddScoped<IPetService, PetService>();
         return services;
     }
 }
