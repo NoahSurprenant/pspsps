@@ -190,6 +190,22 @@ public sealed record RoomDefinition(
     /// <summary>How many places to start the fight against Tusk are here (the <see cref="PropKinds.TuskTable"/> props), numbered as <see cref="SnowTables"/> are.</summary>
     public int TuskTables => Props.Count(p => p.Kind == PropKinds.TuskTable);
 
+    /// <summary>
+    /// The runs of the Alpine Slide that start here (1 to 4: the <see cref="PropKinds.PeaksSlideStart1"/> to
+    /// <see cref="PropKinds.PeaksSlideStart4"/> props), in the order the room lists them.
+    /// </summary>
+    public IReadOnlyList<int> SlideRuns => [.. Props.Select(p => SlideRunOf(p.Kind)).Where(run => run > 0)];
+
+    /// <summary>Which run of the Alpine Slide starts at a prop of <paramref name="kind"/>, or 0 for a kind that is no start.</summary>
+    public static int SlideRunOf(string kind) => kind switch
+    {
+        PropKinds.PeaksSlideStart1 => 1,
+        PropKinds.PeaksSlideStart2 => 2,
+        PropKinds.PeaksSlideStart3 => 3,
+        PropKinds.PeaksSlideStart4 => 4,
+        _ => 0,
+    };
+
     /// <summary>Whether a speedboat to ride behind is moored here (a <see cref="PropKinds.Dock2Speedboat"/> among the props).</summary>
     public bool HasSpeedboat => Props.Any(p => p.Kind == PropKinds.Dock2Speedboat);
 

@@ -10,7 +10,7 @@ import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
   CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, SnowPlanView, SnowScreen,
-  PetsView, PetView, ThrowView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
+  PetsView, PetView, SlideScreen, ThrowView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -48,6 +48,8 @@ export interface GameEvents {
   waterTableChanged(table: number): void;
   /** A cat did something at the room's table of Summit Siege numbered <table>. */
   snowTableChanged(table: number): void;
+  /** A cat sat on or got up from a sled at the start of the Alpine Slide's run <run>. */
+  slideChanged(run: number): void;
   /** The connection came back after a drop; the server forgot where we were, so the game re-enters. */
   reconnected(): void;
   /** The room lost our cat (its lease ran out, or the room restarted); the game walks back in. */
@@ -216,6 +218,7 @@ export class GameConnection {
     hub.on("FireTableChanged", (table: number) => events.fireTableChanged(table));
     hub.on("WaterTableChanged", (table: number) => events.waterTableChanged(table));
     hub.on("SnowTableChanged", (table: number) => events.snowTableChanged(table));
+    hub.on("SlideChanged", (run: number) => events.slideChanged(run));
     hub.onreconnected(() => {
       appLog.info("The hub connection is back");
       events.reconnected();
@@ -482,6 +485,24 @@ export class GameConnection {
 
   leaveWater(): Promise<void> {
     return this.call("LeaveWater");
+  }
+
+  /** Sits on a sled at the start of the Alpine Slide's run <run> (1 to 4). */
+  sitAtSlide(run: number): Promise<SlideScreen> {
+    return this.call<SlideScreen>("SitAtSlide", run);
+  }
+
+  lookAtSlide(): Promise<SlideScreen> {
+    return this.call<SlideScreen>("LookAtSlide");
+  }
+
+  /** Holds <steer> keys (-2 to 2, left negative) from <tick> of the race on: the server works out where the sled is. */
+  steerOnSlide(steer: number, tick: number): Promise<SlideScreen> {
+    return this.call<SlideScreen>("SteerOnSlide", steer, tick);
+  }
+
+  leaveSlide(): Promise<void> {
+    return this.call("LeaveSlide");
   }
 
   /** Opens a table of Summit Siege, taking the role named while it is free; with none, only watching. */

@@ -55,6 +55,11 @@ grain IFireStonesGrain 3: Task<FireAnswer> Play(Guid playerId, Int32 cardId)
 grain IFireStonesGrain 3: Task<FireAnswer> Sit(Guid playerId, String name, Int32 seats)
 grain IFireStonesGrain 3: Task<FireAnswer> SitWithSensei(Guid playerId, String name, Boolean suitComplete)
 
+grain ISlideRaceGrain 1: Task<SlideAnswer> Leave(Guid playerId)
+grain ISlideRaceGrain 1: Task<SlideAnswer> Look(Guid playerId)
+grain ISlideRaceGrain 1: Task<SlideAnswer> Sit(Guid playerId, String name, Int32 seats)
+grain ISlideRaceGrain 1: Task<SlideAnswer> Steer(Guid playerId, Int32 steer, Int32 tick)
+
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Leave(Guid playerId)
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Look(Guid playerId)
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Plan(Guid playerId, Int32 x, Int32 y, String action, Int32 targetX, Int32 targetY, Boolean ready, Int32 turn)
@@ -380,6 +385,27 @@ type RoomSnapshot 12: String Notice
 type RoomSnapshot 13: WorldMapView WorldMap
 type RoomSnapshot 14: String Look
 
+type SlideAnswer 0: SlideView View
+type SlideAnswer 1: IReadOnlyList<SlidePaid> Paid
+type SlideCatView 0: Guid PlayerId
+type SlideCatView 1: String Name
+type SlideCatView 2: Int32 Seat
+type SlideCatView 3: IReadOnlyList<Int32> Steers
+type SlideCatView 4: Int32 FinishTick
+type SlideCatView 5: Int32 Place
+type SlideCatView 6: Int32 Coins
+type SlideCatView 7: Boolean Left
+type SlidePaid 0: Guid PlayerId
+type SlidePaid 1: Int32 Place
+type SlidePaid 2: Int32 Coins
+type SlideView 0: Int32 Run
+type SlideView 1: Int32 Seats
+type SlideView 2: String State
+type SlideView 3: IReadOnlyList<Int32> Track
+type SlideView 4: IReadOnlyList<SlideCatView> Cats
+type SlideView 5: Int32 YourSeat
+type SlideView 6: Int32 MsFromStart
+type SlideView 7: Int32 SettledTicks
 type SnowAnswer 0: SnowView View
 type SnowAnswer 1: IReadOnlyList<Guid> WonBy
 type SnowAnswer 2: IReadOnlyList<Guid> Paid

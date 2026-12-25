@@ -679,6 +679,42 @@ export interface WaterThrowView {
   outcome: "cleared" | "grew" | "tooSmall" | "washed" | "power";
 }
 
+/** A cat on a run of the Alpine Slide (Contracts.cs, SlideCatView): how it steered, flattened [tick, steer, ...], and its place once final. */
+export interface SlideCatView {
+  playerId: string;
+  name: string;
+  seat: number;
+  steers: number[];
+  /** The tick it crossed the finish line, once that is final; -1 till then. */
+  finishTick: number;
+  /** Its place (1 first) and the coins it paid, once final; 0 till then. */
+  place: number;
+  coins: number;
+  left: boolean;
+}
+
+/** A run of the Alpine Slide as this player may see it (Contracts.cs, SlideView). */
+export interface SlideView {
+  run: number;
+  seats: number;
+  state: "waiting" | "racing" | "over";
+  /** The course: each of its 90 segments' kind (slide.ts). */
+  track: number[];
+  cats: SlideCatView[];
+  /** This player's seat, -1 not in the race. */
+  yourSeat: number;
+  /** Milliseconds since the start, when the server answered: negative while counting down. */
+  msFromStart: number;
+  /** The ticks whose riding is final. */
+  settledTicks: number;
+}
+
+/** A run of the Alpine Slide, and the player's coins when this call paid it. */
+export interface SlideScreen {
+  view: SlideView;
+  totalCoins?: number | null;
+}
+
 /** A table of Cascade Run as this player may see it (Contracts.cs, WaterView): their own stream only. */
 export interface WaterView {
   table: number;

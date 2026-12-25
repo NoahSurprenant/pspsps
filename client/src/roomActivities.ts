@@ -31,6 +31,10 @@ const actions: Record<string, string> = {
   "cascade-table-2": "Race Cascade Run for two",
   "cascade-table-3": "Race Cascade Run for three",
   "cascade-table-4": "Race Cascade Run for four",
+  "peaks-slide-start-1": "Ride the alpine slide, run 1 (for two)",
+  "peaks-slide-start-2": "Ride the alpine slide, run 2 (for two)",
+  "peaks-slide-start-3": "Ride the alpine slide, run 3 (for three)",
+  "peaks-slide-start-4": "Ride the alpine slide, run 4 (for four)",
   "summit-table": "Play Summit Siege",
   "tusk-table": "Fight Tusk",
   "fire-sensei-dais": "Talk to the Sensei",
@@ -72,6 +76,12 @@ export function waterTableOf(prop: PropView, props: readonly PropView[]): number
   if (!waterTables.has(prop.kind)) return undefined;
   const index = props.filter((p) => waterTables.has(p.kind)).findIndex((p) => p.x === prop.x && p.z === prop.z);
   return Math.max(0, index);
+}
+
+/** Which run of the Alpine Slide starts at a prop of <kind> (1 to 4: RoomDefinition.SlideRunOf); undefined for anything else. */
+export function slideRunOf(kind: string): number | undefined {
+  const run = /^peaks-slide-start-([1-4])$/.exec(kind)?.[1];
+  return run === undefined ? undefined : Number(run);
 }
 
 /** Which of the room's tables of Summit Siege <prop> is, as the server numbers them (RoomDefinition.SnowTables). Undefined for anything else. */

@@ -71,6 +71,9 @@ public interface IGameClient
     /// <summary>A cat did something at table <paramref name="table"/> of the room's tables of Cascade Run: whoever shows it looks again.</summary>
     Task WaterTableChanged(int table);
 
+    /// <summary>A cat sat on or got up from a sled at the start of run <paramref name="run"/> of the Alpine Slide: whoever shows it looks again.</summary>
+    Task SlideChanged(int run);
+
     /// <summary>A cat did something at table <paramref name="table"/> of the room's tables of Summit Siege: whoever shows it looks again.</summary>
     Task SnowTableChanged(int table);
 

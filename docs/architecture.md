@@ -368,6 +368,23 @@ jumps what floats by, 10 points for a jump and 1 for a dodge; buoys cannot be ju
 the second level, and each level faster (`tube.ts`, `tubeSession.ts`, `tubeScene.ts`, `tubeDialog.ts`). Ten points
 make a coin, paid through `ITubeRideGrain` and `TubePay`.
 
+The Alpine Slide starts on the summit of Scratching Peaks: four runs, each a gate with its sleds ("Ride the alpine slide,
+run 1 (for two)"), for two, two, three and four cats (`RoomDefinition.SlideRuns`, the `peaks-slide-start-1` to `-4` props).
+A cat sits on the first free sled; the race starts as soon as the last is taken (no starting with fewer), three seconds
+later, and the start's sleds are free again at once for the next race. Every run has its own course, the same every race
+(`SlideTrack.For`): 90 segments of 25 kinds, the start and the finish among them; rocks and logs lie across parts of the
+track's width, bumps and drops (the cliffs) are jumps, and slick speed strips (the ice patches) speed a sled up. A sled
+rides down by itself; the cat steers left and right, one key or two (twice as fast), and on a phone by holding a half of
+the picture. A sled that touches a rock or a log stops, its cat sits a second and a half, and it rides on from standing; a
+jump slows it; a strip speeds it up a moment. The ride is ticks of 50 ms in whole units (`SlideRide`, and the browser's
+copy, `client/src/slide.ts`, which `slide-ride-cases.json` keeps alike): the browser sends only which keys it holds from
+which tick (`SteerOnSlide`, dated at most half a second back and never ahead), and `ISlideRaceGrain` rides every sled from
+that alone, so where each sled is and who crossed the line first are the server's. A place is final once no steering could
+change it, and paid once, 20, 10, 5 and 5 coins (`SlideRace.Pay`); a cat that leaves a race going (the panel closed, the
+connection lost) is out of it and paid nothing, and the others are placed among themselves. Each look brings every cat's
+steering, and the browser rides their sleds between looks (four a second while racing). The course's colours are one
+look (`slideScene.ts`, `summer`), so a snowy one can be added beside it.
+
 The binoculars stand at the water's edge of Sunny Cove ("Look through the binoculars") and run in the browser alone: no
 coins, nothing on the server. Over the whole screen, two round lenses show the sea; every 9 seconds one sight begins, a
 boat sailing left to right (1 in 2), a boat the other way (1 in 4) or a fish jumping (1 in 4). With reduced motion each
