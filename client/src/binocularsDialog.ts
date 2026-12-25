@@ -1,58 +1,57 @@
 // The binoculars' panel: the sea through two round lenses over the whole screen. It runs only while it is on the page.
-import { describe, SeaWatch } from "./binoculars";
-import { drawView } from "./binocularsScene";
+import { SightLoop } from "./binoculars";
+import { SeaView } from "./binocularsScene";
 import { el } from "./dom";
 
 export interface BinocularsPanel {
   readonly element: HTMLElement;
-  readonly watch: SeaWatch;
-}
-
-/** Whether the player has asked for less motion: then each sight is held as a still. */
-function reducedMotion(): boolean {
-  return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  readonly loop: SightLoop;
 }
 
 export function binocularsPanel(random: () => number = Math.random): BinocularsPanel {
-  const watch = new SeaWatch(random);
   const canvas = el("canvas", { className: "cart-run-canvas" });
   canvas.setAttribute("role", "img");
-  canvas.setAttribute("aria-label", "The sea through the binoculars");
-  const status = el("p", { className: "cart-run-status", text: describe(undefined) });
+  canvas.setAttribute("aria-label", "The sea through the binoculars. A boat or a fish passes every nine seconds.");
+  // Said only as a sight begins; nothing in between.
+  const status = el("p", { className: "cart-run-status" });
   status.setAttribute("aria-live", "polite");
   const stage = el("div", { className: "cart-run-stage" }, canvas);
   const element = el("div", { className: "cart-run" }, el("h2", { text: "Binoculars", id: "dialog-title" }), stage, status);
 
-  let said = status.textContent ?? "";
-  let last = performance.now();
-  let clock = 0;
-  const frame = (now: number) => {
-    if (!element.isConnected) return;
-    const seconds = Math.min(0.25, Math.max(0, (now - last) / 1000));
-    last = now;
-    clock += seconds;
-    watch.tick(seconds);
-    const still = reducedMotion();
-    const box = stage.getBoundingClientRect();
+  const context = canvas.getContext("2d");
+  const view = context ? new SeaView(context) : undefined;
+  // The size is learnt when it changes, not asked every frame.
+  const resize = () => {
     const ratio = window.devicePixelRatio || 1;
-    const [width, height] = [Math.max(1, Math.round(box.width * ratio)), Math.max(1, Math.round(box.height * ratio))];
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
-    const sighting = watch.shown(still);
-    const context = canvas.getContext("2d");
-    if (context) drawView(context, width, height, sighting, clock, still);
-    const line = describe(watch.sighting);
-    if (line !== said) {
-      said = line;
-      status.textContent = line;
-    }
-    requestAnimationFrame(frame);
+    const box = stage.getBoundingClientRect();
+    canvas.width = Math.max(1, Math.round(box.width * ratio));
+    canvas.height = Math.max(1, Math.round(box.height * ratio));
+    view?.resize(canvas.width, canvas.height);
   };
-  requestAnimationFrame((now) => {
-    last = now;
-    frame(now);
+  const observer = new ResizeObserver(resize);
+  observer.observe(stage);
+  // Less motion, asked once and kept up to date.
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let reduced = motion.matches;
+  const onMotion = (event: MediaQueryListEvent) => {
+    reduced = event.matches;
+  };
+  motion.addEventListener("change", onMotion);
+
+  const loop = new SightLoop({
+    random,
+    request: (callback) => requestAnimationFrame(callback),
+    connected: () => element.isConnected,
+    reduced: () => reduced,
+    draw: (sighting, seconds, still) => view?.draw(sighting, seconds, still),
+    announce: (text) => {
+      status.textContent = text;
+    },
+    stopped: () => {
+      observer.disconnect();
+      motion.removeEventListener("change", onMotion);
+    },
   });
-  return { element, watch };
+  loop.start();
+  return { element, loop };
 }

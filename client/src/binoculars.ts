@@ -11,7 +11,13 @@ export type SeaEvent = "boat-right" | "boat-left" | "fish";
 export const eventOdds: Readonly<Record<SeaEvent, number>> = { "boat-right": 0.5, "boat-left": 0.25, fish: 0.25 };
 
 /** How long each sight lasts: a boat takes this long to cross the view, a fish to leap and dive. Both end before the next cycle. */
-export const eventSeconds: Readonly<Record<SeaEvent, number>> = { "boat-right": 6, "boat-left": 6, fish: 1.8 };
+export const eventSeconds: Readonly<Record<SeaEvent, number>> = { "boat-right": 6, "boat-left": 6, fish: 2.6 };
+
+/** How much of the fish's sight it is in the air: the rest is the splash where it came down fading. */
+export const fishJumpSeconds = 1.8;
+const jumpShare = fishJumpSeconds / eventSeconds.fish;
+/** How long the splash where the fish left the water takes to fade, as a share of its sight; the landing's takes the time after the jump. */
+const takeoffShare = 0.8 / eventSeconds.fish;
 
 /** The sight a roll of the dice (<random>: a number from 0 up to, not including, 1) picks. */
 export function pickEvent(random: () => number): SeaEvent {
@@ -26,8 +32,10 @@ export interface Sighting {
   progress: number;
 }
 
-/** Where a reduced-motion view holds a sight: the middle of it, boat or fish well in the picture. */
-export const stillProgress = 0.5;
+/** Where a reduced-motion view holds a sight: the middle of a crossing, the top of a jump, the boat or fish well in the picture. */
+export function stillProgressOf(event: SeaEvent): number {
+  return event === "fish" ? jumpShare / 2 : 0.5;
+}
 
 /** The sea through the binoculars from the moment they are lifted: a sight every <cycleSeconds>, the sea empty between. */
 export class SeaWatch {
@@ -62,7 +70,7 @@ export class SeaWatch {
   /** The sight to draw: as it is, or held at its middle when <reducedMotion>. */
   shown(reducedMotion: boolean): Sighting | undefined {
     const sighting = this.sighting;
-    return sighting && reducedMotion ? { ...sighting, progress: stillProgress } : sighting;
+    return sighting && reducedMotion ? { ...sighting, progress: stillProgressOf(sighting.event) } : sighting;
   }
 }
 
@@ -89,11 +97,22 @@ export interface FishPose {
 
 const leapHeight = 0.24;
 
-/** Where the fish is <progress> of the way through its jump: out of the water, over the top and in again. */
+/** Where the fish is <progress> of the way through its sight: out of the water, over the top and in again within the jump's share of it; then gone. */
 export function fishPose(progress: number): FishPose {
-  const y = 4 * leapHeight * progress * (1 - progress);
-  const slope = 4 * leapHeight * (1 - 2 * progress);
-  return { x: 0.42 + 0.16 * progress, y, tilt: -Math.atan(slope * 2) };
+  const along = Math.min(1, progress / jumpShare);
+  const y = 4 * leapHeight * along * (1 - along);
+  const slope = 4 * leapHeight * (1 - 2 * along);
+  return { x: 0.42 + 0.16 * along, y, tilt: -Math.atan(slope * 2) };
+}
+
+const fade = (part: number): number => Math.min(1, Math.max(0, 1 - part));
+
+/** How strong the two splashes are <progress> of the way through the fish's sight (1 as one begins, fading to 0): where it left the water, and where it came down, which begins only once it is in. */
+export function splashAmounts(progress: number): { takeoff: number; landing: number } {
+  return {
+    takeoff: fade(progress / takeoffShare),
+    landing: progress < jumpShare ? 0 : fade((progress - jumpShare) / (1 - jumpShare)),
+  };
 }
 
 /** One lens: its middle and radius, in pixels. */
@@ -103,25 +122,86 @@ export interface Lens {
   r: number;
 }
 
-/**
- * The two lenses over a screen of <width> by <height>: equal circles whose edges overlap in the middle, as large as the
- * screen allows. Side by side on a wide screen; one above the other on a tall one (a phone held upright).
- */
+/** The two lenses over a screen of <width> by <height>: equal circles side by side whose edges overlap in the middle, as large as the screen allows. */
 export function lensCircles(width: number, height: number): [Lens, Lens] {
-  if (height > width * 1.1) {
-    const r = Math.min(width * 0.46, height * 0.27);
-    return [{ x: width / 2, y: height / 2 - r * 0.7, r }, { x: width / 2, y: height / 2 + r * 0.7, r }];
-  }
   const r = Math.min(width * 0.28, height * 0.46);
-  return [{ x: width / 2 - r * 0.7, y: height / 2, r }, { x: width / 2 + r * 0.7, y: height / 2, r }];
+  const apart = r * 0.7;
+  return [{ x: width / 2 - apart, y: height / 2, r }, { x: width / 2 + apart, y: height / 2, r }];
+}
+
+const shadeBand = 0.28;
+const shadeStrength = 0.45;
+
+/**
+ * How dark the edge of the view is at (<x>, <y>): 0 anywhere that is not within a band round the outside of the two
+ * lenses together, up to <shadeStrength> at that outside edge. Where the lenses overlap there is no edge, so no dark.
+ */
+export function shadeAlpha(lenses: readonly [Lens, Lens], x: number, y: number): number {
+  const [a, b] = lenses;
+  const depth = Math.max(a.r - Math.hypot(x - a.x, y - a.y), b.r - Math.hypot(x - b.x, y - b.y));
+  if (depth <= 0) return 0;
+  return shadeStrength * Math.max(0, 1 - depth / (a.r * shadeBand));
 }
 
 /** What a cat is told of a sight, for a screen reader. */
-export function describe(sighting: Sighting | undefined): string {
-  switch (sighting?.event) {
+export function sightingText(sighting: Sighting): string {
+  switch (sighting.event) {
     case "boat-right": return "A boat sails across the sea from left to right.";
     case "boat-left": return "A boat sails across the sea from right to left.";
-    case "fish": return "A fish jumps out of the water.";
-    default: return "The sea is calm.";
+    default: return "A fish jumps out of the water.";
   }
+}
+
+/** What the loop that runs the view needs from the page. */
+export interface LoopEnv {
+  random: () => number;
+  /** Asks for <callback> before the next frame is drawn, with the time in milliseconds. */
+  request(callback: (now: number) => void): void;
+  /** Whether the panel is still on the page. */
+  connected(): boolean;
+  /** Whether the player asked for less motion (read once, kept up to date, not asked about every frame). */
+  reduced(): boolean;
+  draw(sighting: Sighting | undefined, seconds: number, still: boolean): void;
+  /** Said to a screen reader as each sight begins. */
+  announce(text: string): void;
+  /** Called once, when the loop has noticed the panel is gone. */
+  stopped(): void;
+}
+
+/** The frames of the view: the watch ticking on the page's own time, drawn each frame, until the panel leaves the page. */
+export class SightLoop {
+  readonly watch: SeaWatch;
+  private last = 0;
+  private clock = 0;
+  private told = 0;
+
+  constructor(private readonly env: LoopEnv) {
+    this.watch = new SeaWatch(env.random);
+  }
+
+  start(): void {
+    this.env.request((now) => {
+      this.last = now;
+      this.frame(now);
+    });
+  }
+
+  private readonly frame = (now: number): void => {
+    if (!this.env.connected()) {
+      this.env.stopped();
+      return;
+    }
+    const seconds = Math.min(0.25, Math.max(0, (now - this.last) / 1000));
+    this.last = now;
+    this.clock += seconds;
+    this.watch.tick(seconds);
+    const still = this.env.reduced();
+    this.env.draw(this.watch.shown(still), this.clock, still);
+    if (this.watch.started !== this.told) {
+      this.told = this.watch.started;
+      const sighting = this.watch.sighting;
+      if (sighting) this.env.announce(sightingText(sighting));
+    }
+    this.env.request(this.frame);
+  };
 }

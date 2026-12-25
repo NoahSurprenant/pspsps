@@ -1042,7 +1042,7 @@ export class Overlay {
 
   /** Opens the Cove's binoculars over the whole screen. */
   showBinoculars(): void {
-    this.openDialog({ kind: "binoculars" }, "cart-run-sheet binoculars-sheet", binocularsPanel().element);
+    this.openDialog({ kind: "binoculars" }, "cart-run-sheet", binocularsPanel().element);
   }
 
   /** Opens Tube Tow over the whole screen. */

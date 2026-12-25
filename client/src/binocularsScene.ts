@@ -1,11 +1,13 @@
 // The view through the Cove's binoculars, drawn flat on a 2D canvas in the game's outlined style: the sea and sky of the
-// Cove inside two round lenses, and a boat or a leaping fish when the watch (binoculars.ts) has one. Nothing here keeps state.
-import { boatPose, fishPose, lensCircles, type Lens, type Sighting } from "./binoculars";
+// Cove inside two round lenses, and a speedboat or a leaping fish when the watch (binoculars.ts) has one. SeaView keeps
+// what depends only on the size of the screen (the lens outline, the dark edge) and draws each frame from that.
+import { boatPose, fishPose, type Lens, lensCircles, shadeAlpha, type Sighting, splashAmounts } from "./binoculars";
 
 const ink = "#3b3442";
 const palette = {
   sky: "#bfe6f5", skyLow: "#d9f1f9", sun: "#ffe8a3", cloud: "#fdf7f0", sea: "#79c4de", seaLight: "#9bd7ea", seaDark: "#5fb0cf",
-  land: "#8fbf6a", landDark: "#2f7d46", hull: "#d9534f", paper: "#fdf7f0", gold: "#f2c14e", fish: "#f2a14e", mask: "#17141d", rim: "#5a5066",
+  land: "#8fbf6a", landDark: "#2f7d46", hull: "#c8402f", trim: "#fff3d8", glass: "#bfe6f5", seat: "#8a3a2b", motor: "#35303f",
+  paper: "#fdf7f0", gold: "#f2c14e", fish: "#f2a14e", mask: "#17141d", rim: "#5a5066",
 } as const;
 
 /** The view's frame on the canvas: the box round both lenses, with the horizon and the waterline in it. */
@@ -14,7 +16,7 @@ interface Frame {
   y: number;
   w: number;
   h: number;
-  /** One lens's width: what everything drawn is sized by, in a tall view as in a wide one. */
+  /** One lens's width: what everything drawn is sized by. */
   unit: number;
   /** The line weight, from the size of the view. */
   line: number;
@@ -23,6 +25,61 @@ interface Frame {
 const horizon = 0.46;
 const boatLine = 0.56;
 const fishLine = 0.7;
+const shadeScale = 4;
+const shadeRgb = [23, 20, 29] as const;
+
+// Fixed shapes, kept here so no frame builds them again.
+const clouds = [[0.26, 0.2, 0.11], [0.62, 0.3, 0.08]] as const;
+const puffs = [[-1, 0.2, 0.8], [0, 0, 1.1], [1.1, 0.2, 0.85]] as const;
+const pines = [[0.11, 1], [0.16, 0.8]] as const;
+const waveRows = [0, 1, 2, 3, 4, 5, 6] as const;
+const wakeLines = [0.1, 0.22] as const;
+const ringScales = [0.6, 1] as const;
+const drops = [[-1.2, 1], [-0.5, 1.7], [0.5, 1.6], [1.2, 0.9]] as const;
+
+export class SeaView {
+  private lenses: [Lens, Lens] = [{ x: 0, y: 0, r: 0 }, { x: 0, y: 0, r: 0 }];
+  private frame: Frame = { x: 0, y: 0, w: 0, h: 0, unit: 0, line: 2 };
+  private clip = new Path2D();
+  private shade: HTMLCanvasElement | undefined;
+  private width = 0;
+  private height = 0;
+
+  constructor(private readonly ctx: CanvasRenderingContext2D) {}
+
+  /** Lays the view out for a canvas of <width> by <height> pixels: the lenses, and the dark edge drawn once for that size. */
+  resize(width: number, height: number): void {
+    this.width = width;
+    this.height = height;
+    this.lenses = lensCircles(width, height);
+    this.frame = frameOf(this.lenses);
+    this.clip = new Path2D();
+    for (const lens of this.lenses) {
+      this.clip.moveTo(lens.x + lens.r, lens.y);
+      this.clip.arc(lens.x, lens.y, lens.r, 0, Math.PI * 2);
+    }
+    this.shade = shadeBitmap(this.lenses, width, height);
+  }
+
+  /** Draws the whole view: <sighting> (if any) on a sea that drifts with <seconds> (still when <still>). */
+  draw(sighting: Sighting | undefined, seconds: number, still: boolean): void {
+    const { ctx, frame } = this;
+    ctx.clearRect(0, 0, this.width, this.height);
+    ctx.save();
+    ctx.clip(this.clip);
+    drawSky(ctx, frame);
+    drawSea(ctx, frame, still ? 0 : seconds);
+    if (sighting) drawSighting(ctx, frame, sighting);
+    if (this.shade) ctx.drawImage(this.shade, 0, 0, this.width, this.height);
+    ctx.restore();
+    // The dark round the lenses goes behind what is drawn, so the lenses stay clear.
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.fillStyle = palette.mask;
+    ctx.fillRect(0, 0, this.width, this.height);
+    ctx.globalCompositeOperation = "source-over";
+    drawRims(ctx, this.lenses, frame.line);
+  }
+}
 
 function frameOf(lenses: readonly [Lens, Lens]): Frame {
   const [a, b] = lenses;
@@ -32,29 +89,25 @@ function frameOf(lenses: readonly [Lens, Lens]): Frame {
   return { x, y, w: Math.max(a.x, b.x) + a.r - x, h: Math.max(a.y, b.y) + a.r - y, unit, line: Math.max(2, unit * 0.009) };
 }
 
-/** Draws the whole view at <width> by <height> pixels: <sighting> (if any) on a sea that drifts with <seconds> (still when <still>). */
-export function drawView(ctx: CanvasRenderingContext2D, width: number, height: number, sighting: Sighting | undefined, seconds: number, still: boolean): void {
-  const lenses = lensCircles(width, height);
-  const frame = frameOf(lenses);
-  ctx.clearRect(0, 0, width, height);
-  ctx.save();
-  ctx.beginPath();
-  for (const lens of lenses) {
-    ctx.moveTo(lens.x + lens.r, lens.y);
-    ctx.arc(lens.x, lens.y, lens.r, 0, Math.PI * 2);
+/** The soft dark edge round the two lenses together (shadeAlpha), drawn once per size at a fraction of the screen's pixels. */
+function shadeBitmap(lenses: readonly [Lens, Lens], width: number, height: number): HTMLCanvasElement {
+  const small = document.createElement("canvas");
+  small.width = Math.max(1, Math.ceil(width / shadeScale));
+  small.height = Math.max(1, Math.ceil(height / shadeScale));
+  const context = small.getContext("2d");
+  if (!context) return small;
+  const image = context.createImageData(small.width, small.height);
+  for (let row = 0; row < small.height; row++) {
+    for (let column = 0; column < small.width; column++) {
+      const at = (row * small.width + column) * 4;
+      image.data[at] = shadeRgb[0];
+      image.data[at + 1] = shadeRgb[1];
+      image.data[at + 2] = shadeRgb[2];
+      image.data[at + 3] = Math.round(255 * shadeAlpha(lenses, (column + 0.5) * shadeScale, (row + 0.5) * shadeScale));
+    }
   }
-  ctx.clip();
-  drawSky(ctx, frame);
-  drawSea(ctx, frame, still ? 0 : seconds);
-  if (sighting) drawSighting(ctx, frame, sighting);
-  drawShade(ctx, lenses);
-  ctx.restore();
-  // The dark round the lenses goes behind what is drawn, so the lenses stay clear.
-  ctx.globalCompositeOperation = "destination-over";
-  ctx.fillStyle = palette.mask;
-  ctx.fillRect(0, 0, width, height);
-  ctx.globalCompositeOperation = "source-over";
-  drawRims(ctx, lenses, frame.line);
+  context.putImageData(image, 0, 0);
+  return small;
 }
 
 function drawSky(ctx: CanvasRenderingContext2D, f: Frame): void {
@@ -64,8 +117,7 @@ function drawSky(ctx: CanvasRenderingContext2D, f: Frame): void {
   ctx.fillRect(f.x, f.y + f.h * (horizon - 0.12), f.w, f.unit * 0.12);
   ctx.fillStyle = palette.sun;
   disc(ctx, f.x + f.w * 0.78, f.y + f.h * 0.16, f.unit * 0.07, f.line);
-  cloud(ctx, f, 0.26, 0.2, 0.11);
-  cloud(ctx, f, 0.62, 0.3, 0.08);
+  for (const [u, v, size] of clouds) cloud(ctx, f, u, v, size);
   headland(ctx, f);
 }
 
@@ -82,7 +134,7 @@ function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, li
 function cloud(ctx: CanvasRenderingContext2D, f: Frame, u: number, v: number, size: number): void {
   ctx.fillStyle = palette.cloud;
   const s = f.unit * size;
-  for (const [dx, dy, k] of [[-1, 0.2, 0.8], [0, 0, 1.1], [1.1, 0.2, 0.85]] as const) disc(ctx, f.x + f.w * u + dx * s, f.y + f.h * v + dy * s, s * k * 0.62, f.line * 0.8);
+  for (const [dx, dy, k] of puffs) disc(ctx, f.x + f.w * u + dx * s, f.y + f.h * v + dy * s, s * k * 0.62, f.line * 0.8);
 }
 
 /** A far green headland at the left edge of the sea with two pines on it, like the Cove's own hills. */
@@ -98,11 +150,10 @@ function headland(ctx: CanvasRenderingContext2D, f: Frame): void {
   ctx.strokeStyle = ink;
   ctx.stroke();
   ctx.fillStyle = palette.landDark;
-  for (const [u, k] of [[0.11, 1], [0.16, 0.8]] as const) {
+  for (const [u, k] of pines) {
     const x = f.x + f.w * u;
-    const top = base - f.unit * (0.07 + 0.045 * k);
     ctx.beginPath();
-    ctx.moveTo(x, top);
+    ctx.moveTo(x, base - f.unit * (0.07 + 0.045 * k));
     ctx.lineTo(x + f.unit * 0.03 * k, base - f.unit * 0.04);
     ctx.lineTo(x - f.unit * 0.03 * k, base - f.unit * 0.04);
     ctx.closePath();
@@ -122,16 +173,16 @@ function drawSea(ctx: CanvasRenderingContext2D, f: Frame, seconds: number): void
   ctx.lineTo(f.x + f.w, top);
   ctx.stroke();
   // Rows of short waves, each row nearer and larger, each drifting its own way and speed.
-  for (let row = 0; row < 7; row++) {
-    const v = horizon + 0.05 + row * 0.075;
+  for (const row of waveRows) {
+    const y = f.y + f.h * (horizon + 0.05 + row * 0.075);
     const length = f.unit * (0.05 + row * 0.014);
     const drift = (seconds * f.unit * 0.012 * (row % 2 === 0 ? 1 : -1) * (1 + row * 0.2)) % (length * 3);
     ctx.strokeStyle = row % 2 === 0 ? palette.seaLight : palette.seaDark;
     ctx.lineWidth = f.line * 1.1;
     ctx.beginPath();
     for (let x = f.x - length * 3 + drift + (row % 3) * length; x < f.x + f.w; x += length * 3) {
-      ctx.moveTo(x, f.y + f.h * v);
-      ctx.quadraticCurveTo(x + length / 2, f.y + f.h * v - length * 0.28, x + length, f.y + f.h * v);
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + length / 2, y - length * 0.28, x + length, y);
     }
     ctx.stroke();
   }
@@ -142,85 +193,61 @@ function drawSighting(ctx: CanvasRenderingContext2D, f: Frame, sighting: Sightin
     drawFish(ctx, f, sighting.progress);
   } else {
     const pose = boatPose(sighting.progress, sighting.event === "boat-right" ? 1 : -1);
-    drawBoat(ctx, f, f.x + f.w * pose.x, f.y + f.h * boatLine, pose.facing, sighting.progress);
+    drawSpeedboat(ctx, f, f.x + f.w * pose.x, f.y + f.h * boatLine, pose.facing, sighting.progress);
   }
 }
 
-/** A small red sailing boat with a cream cabin, a gold roof and a pennant, bow to <facing>, with a wake behind it. */
-function drawBoat(ctx: CanvasRenderingContext2D, f: Frame, x: number, y: number, facing: 1 | -1, progress: number): void {
+/** Fills the polygon of <points> (pairs of x and y, in units of <s>) at the origin, outlined. */
+function shape(ctx: CanvasRenderingContext2D, s: number, colour: string, points: readonly number[]): void {
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  ctx.moveTo((points[0] ?? 0) * s, (points[1] ?? 0) * s);
+  for (let i = 2; i < points.length; i += 2) ctx.lineTo((points[i] ?? 0) * s, (points[i + 1] ?? 0) * s);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+const hullPoints = [-1, -0.25, 0.8, -0.25, 1.3, -0.12, 1.02, 0.25, 0.6, 0.36, -0.95, 0.36] as const;
+const screenPoints = [0.1, -0.28, 0.5, -0.28, 0.34, -0.72, 0.26, -0.72] as const;
+
+/** The Tube Tow speedboat from the side, bow to <facing>: red hull, cream trim, glass windscreen, two seats and the dark motor at the stern, with a wake behind. */
+function drawSpeedboat(ctx: CanvasRenderingContext2D, f: Frame, x: number, y: number, facing: 1 | -1, progress: number): void {
   const s = f.unit * 0.2;
   ctx.save();
-  ctx.translate(x, y);
+  ctx.translate(x, y + Math.sin(progress * Math.PI * 9) * s * 0.025);
   ctx.scale(facing, 1);
   ctx.lineJoin = "round";
-  ctx.lineWidth = f.line;
-  ctx.strokeStyle = ink;
-  const bob = Math.sin(progress * Math.PI * 9) * s * 0.025;
-  ctx.translate(0, bob);
-  // Wake: foam lines streaming back from the stern.
+  // Wake: foam streaming back from the stern.
   ctx.strokeStyle = palette.paper;
   ctx.lineWidth = f.line * 1.3;
   ctx.beginPath();
-  for (const k of [0.1, 0.22]) {
-    ctx.moveTo(-s * 0.85, s * (0.02 + k * 0.4));
-    ctx.quadraticCurveTo(-s * 1.4, s * (0.08 + k * 0.5), -s * (1.9 + k), s * (0.04 + k * 0.4));
+  for (const k of wakeLines) {
+    ctx.moveTo(-s * 1.1, s * (0.1 + k * 0.4));
+    ctx.quadraticCurveTo(-s * 1.7, s * (0.14 + k * 0.5), -s * (2.4 + k), s * (0.1 + k * 0.4));
   }
   ctx.stroke();
   ctx.lineWidth = f.line;
   ctx.strokeStyle = ink;
-  // Mast, sail and pennant.
-  ctx.fillStyle = palette.paper;
-  ctx.beginPath();
-  ctx.moveTo(s * 0.05, -s * 1.5);
-  ctx.lineTo(s * 0.62, -s * 0.2);
-  ctx.lineTo(s * 0.05, -s * 0.2);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = palette.gold;
-  ctx.beginPath();
-  ctx.moveTo(s * 0.05, -s * 1.5);
-  ctx.lineTo(s * 0.3, -s * 1.42);
-  ctx.lineTo(s * 0.05, -s * 1.34);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(s * 0.05, -s * 1.5);
-  ctx.lineTo(s * 0.05, -s * 0.05);
-  ctx.stroke();
-  // Cabin and its round window.
-  ctx.fillStyle = palette.paper;
-  ctx.fillRect(-s * 0.62, -s * 0.42, s * 0.5, s * 0.4);
-  ctx.strokeRect(-s * 0.62, -s * 0.42, s * 0.5, s * 0.4);
-  ctx.fillStyle = palette.gold;
-  ctx.fillRect(-s * 0.68, -s * 0.5, s * 0.62, s * 0.1);
-  ctx.strokeRect(-s * 0.68, -s * 0.5, s * 0.62, s * 0.1);
-  ctx.fillStyle = palette.sea;
-  disc(ctx, -s * 0.37, -s * 0.23, s * 0.08, f.line * 0.8);
-  // Hull, with its cream stripe.
-  ctx.fillStyle = palette.hull;
-  ctx.beginPath();
-  ctx.moveTo(-s * 0.95, -s * 0.05);
-  ctx.lineTo(s * 1.0, -s * 0.05);
-  ctx.quadraticCurveTo(s * 0.85, s * 0.38, s * 0.5, s * 0.4);
-  ctx.lineTo(-s * 0.7, s * 0.4);
-  ctx.quadraticCurveTo(-s * 0.9, s * 0.3, -s * 0.95, -s * 0.05);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = palette.paper;
-  ctx.fillRect(-s * 0.93, s * 0.03, s * 1.88, s * 0.07);
+  // Motor, then the seats and windscreen behind the hull's top edge.
+  shape(ctx, s, palette.motor, [-1.3, -0.35, -0.98, -0.35, -0.98, 0.1, -1.1, 0.1, -1.1, 0.5, -1.2, 0.5, -1.2, 0.1, -1.3, 0.1]);
+  shape(ctx, s, palette.seat, [-0.72, -0.25, -0.72, -0.66, -0.5, -0.66, -0.5, -0.25]);
+  shape(ctx, s, palette.seat, [-0.34, -0.25, -0.34, -0.66, -0.12, -0.66, -0.12, -0.25]);
+  shape(ctx, s, palette.glass, screenPoints);
+  shape(ctx, s, palette.hull, hullPoints);
+  // Cream trim along the top edge of the hull.
+  ctx.fillStyle = palette.trim;
+  ctx.fillRect(-s * 1.03, -s * 0.33, s * 1.98, s * 0.14);
+  ctx.strokeRect(-s * 1.03, -s * 0.33, s * 1.98, s * 0.14);
   ctx.restore();
 }
 
-/** An orange fish with a cream belly leaping from the water, with a splash where it left and where it comes down. */
+/** An orange fish with a cream belly leaping from the water, with a splash where it left and, once it is in, where it came down. */
 function drawFish(ctx: CanvasRenderingContext2D, f: Frame, progress: number): void {
   const water = f.y + f.h * fishLine;
-  const start = fishPose(0);
-  const end = fishPose(1);
-  splash(ctx, f, f.x + f.w * start.x, water, progress < 0.5 ? 1 - progress * 1.6 : 0);
-  splash(ctx, f, f.x + f.w * end.x, water, progress > 0.5 ? (progress - 0.5) * 2 : 0);
+  const splashes = splashAmounts(progress);
+  splash(ctx, f, f.x + f.w * fishPose(0).x, water, splashes.takeoff);
+  splash(ctx, f, f.x + f.w * fishPose(1).x, water, splashes.landing);
   const pose = fishPose(progress);
   if (pose.y <= 0.001) return;
   const s = f.unit * 0.09;
@@ -268,48 +295,32 @@ function splash(ctx: CanvasRenderingContext2D, f: Frame, x: number, y: number, a
   const grow = 1 - amount;
   ctx.strokeStyle = palette.paper;
   ctx.lineWidth = f.line * 1.2;
-  for (const k of [0.6, 1]) {
+  for (const k of ringScales) {
     ctx.beginPath();
     ctx.ellipse(x, y, f.unit * (0.04 + grow * 0.07) * k, f.unit * (0.012 + grow * 0.02) * k, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
   ctx.fillStyle = palette.paper;
-  for (const [dx, dy] of [[-1.2, 1], [-0.5, 1.7], [0.5, 1.6], [1.2, 0.9]] as const) {
-    const lift = amount * f.unit * 0.09;
-    disc(ctx, x + dx * f.unit * 0.03 * (1 + grow), y - dy * lift, f.unit * 0.012, 0);
-  }
+  const lift = amount * f.unit * 0.09;
+  for (const [dx, dy] of drops) disc(ctx, x + dx * f.unit * 0.03 * (1 + grow), y - dy * lift, f.unit * 0.012, 0);
 }
 
-/** A soft dark edge in each lens, so the view looks down a tube. */
-function drawShade(ctx: CanvasRenderingContext2D, lenses: readonly [Lens, Lens]): void {
-  for (const lens of lenses) {
-    const shade = ctx.createRadialGradient(lens.x, lens.y, lens.r * 0.72, lens.x, lens.y, lens.r);
-    shade.addColorStop(0, "rgba(23, 20, 29, 0)");
-    shade.addColorStop(1, "rgba(23, 20, 29, 0.45)");
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(lens.x, lens.y, lens.r, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.fillStyle = shade;
-    ctx.fillRect(lens.x - lens.r, lens.y - lens.r, lens.r * 2, lens.r * 2);
-    ctx.restore();
-  }
-}
-
-/** The two rims, round the outside of the lenses only (not through the place they meet) and the bridge between them. */
+/** The two rims, round the outside of the lenses only (not through the place they meet). */
 function drawRims(ctx: CanvasRenderingContext2D, lenses: readonly [Lens, Lens], line: number): void {
   const [a, b] = lenses;
-  const way = Math.atan2(b.y - a.y, b.x - a.x);
-  const gap = Math.acos(Math.hypot(b.x - a.x, b.y - a.y) / (2 * a.r));
+  const gap = Math.acos((b.x - a.x) / (2 * a.r));
   ctx.lineCap = "round";
-  for (const [colour, width] of [[ink, line * 3.2], [palette.rim, line * 1.6]] as const) {
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.arc(a.x, a.y, a.r, way + gap, way + Math.PI * 2 - gap);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, b.r, way + Math.PI + gap, way + Math.PI * 3 - gap);
-    ctx.stroke();
-  }
+  rim(ctx, a, gap, gap, line * 3.2, ink);
+  rim(ctx, b, Math.PI + gap, gap, line * 3.2, ink);
+  rim(ctx, a, gap, gap, line * 1.6, palette.rim);
+  rim(ctx, b, Math.PI + gap, gap, line * 1.6, palette.rim);
+}
+
+/** An arc of <lens>'s rim from <from>, all the way round but for <gap> either side of where the lenses meet. */
+function rim(ctx: CanvasRenderingContext2D, lens: Lens, from: number, gap: number, width: number, colour: string): void {
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.arc(lens.x, lens.y, lens.r, from, from + Math.PI * 2 - 2 * gap);
+  ctx.stroke();
 }

@@ -1006,7 +1006,6 @@ test("the binoculars at Sunny Cove open a view of the sea, which closes", async 
   const dialog = page.getByRole("dialog", { name: "Binoculars" });
   await expect(dialog).toBeVisible();
   await expect(dialog.locator("canvas")).toBeVisible();
-  await expect(dialog.locator(".cart-run-status")).toContainText("The sea is calm.");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });

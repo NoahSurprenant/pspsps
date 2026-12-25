@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  boatPose, cycleSeconds, eventOdds, eventSeconds, fishPose, lensCircles, pickEvent, SeaWatch, type SeaEvent, stillProgress,
+  boatPose, cycleSeconds, eventOdds, eventSeconds, fishJumpSeconds, fishPose, lensCircles, pickEvent, SeaWatch, SightLoop, type SeaEvent,
+  shadeAlpha, sightingText, splashAmounts, stillProgressOf,
 } from "./binoculars";
 
 /** A small seeded random source (mulberry32), so a run of the odds is the same every time. */
@@ -120,24 +121,51 @@ describe("the sights themselves", () => {
   });
 
   it("jumps a fish out of the water and back in, in the middle of the view", () => {
-    const heights = [0, 0.25, 0.5, 0.75, 1].map((progress) => fishPose(progress).y);
+    const jump = fishJumpSeconds / eventSeconds.fish;
+    const heights = [0, 0.25, 0.5, 0.75, 1].map((part) => fishPose(part * jump).y);
     expect(heights[0]).toBeLessThanOrEqual(0);
     expect(heights[2]).toBeGreaterThan(0.1);
     expect(heights[4]).toBeLessThanOrEqual(0);
     expect(heights[2]).toBeGreaterThan(heights[1] ?? Infinity);
-    expect(fishPose(0.5).x).toBeGreaterThan(0.3);
-    expect(fishPose(0.5).x).toBeLessThan(0.7);
+    expect(fishPose(0.5 * jump).x).toBeGreaterThan(0.3);
+    expect(fishPose(0.5 * jump).x).toBeLessThan(0.7);
     // Up, it points up and to the way it goes; coming down, down.
-    expect(fishPose(0.2).tilt).toBeLessThan(0);
-    expect(fishPose(0.8).tilt).toBeGreaterThan(0);
+    expect(fishPose(0.2 * jump).tilt).toBeLessThan(0);
+    expect(fishPose(0.8 * jump).tilt).toBeGreaterThan(0);
+    // After it is in, it is gone while the splash fades.
+    expect(fishPose(0.95).y).toBe(0);
   });
 
-  it("holds a still at the middle of a sight when motion is reduced", () => {
-    expect(stillProgress).toBe(0.5);
+  it("lets the fish's jump end before the sight does, so the landing splash has time", () => {
+    expect(fishJumpSeconds).toBeLessThan(eventSeconds.fish);
+    expect(eventSeconds.fish).toBeLessThan(cycleSeconds);
+  });
+
+  it("splashes where the fish leaves the water at the start and where it comes down only once it is in", () => {
+    const jump = fishJumpSeconds / eventSeconds.fish;
+    expect(splashAmounts(0)).toEqual({ takeoff: 1, landing: 0 });
+    expect(splashAmounts(0.1).takeoff).toBeLessThan(1);
+    expect(splashAmounts(0.1).takeoff).toBeGreaterThan(0);
+    expect(splashAmounts(0.5 * jump).landing).toBe(0);
+    expect(splashAmounts(jump - 0.01).landing).toBe(0);
+    expect(splashAmounts(jump).landing).toBe(1);
+    // It fades after it begins, never grows.
+    const after = [0, 0.25, 0.5, 0.75, 1].map((part) => splashAmounts(jump + part * (1 - jump)).landing);
+    expect(after).toEqual([...after].sort((a, b) => b - a));
+    expect(after[4]).toBe(0);
+    expect(splashAmounts(1).takeoff).toBe(0);
+  });
+
+  it("holds a still at the middle of a boat's crossing and at the top of the fish's jump when motion is reduced", () => {
+    expect(stillProgressOf("boat-right")).toBe(0.5);
+    expect(stillProgressOf("boat-left")).toBe(0.5);
+    const top = stillProgressOf("fish");
+    expect(fishPose(top).y).toBeGreaterThan(fishPose(top - 0.05).y);
+    expect(fishPose(top).y).toBeGreaterThan(fishPose(top + 0.05).y);
     const watch = new SeaWatch(() => 0.1);
     watch.tick(cycleSeconds + 0.3);
     expect(watch.sighting?.progress).toBeLessThan(0.1);
-    expect(watch.shown(true)?.progress).toBe(stillProgress);
+    expect(watch.shown(true)?.progress).toBe(0.5);
     expect(watch.shown(false)?.progress).toBeLessThan(0.1);
   });
 });
@@ -145,13 +173,15 @@ describe("the sights themselves", () => {
 describe("the two lenses", () => {
   const sizes = [[1280, 800], [390, 844], [844, 390], [320, 568], [800, 800]] as const;
 
-  it("are two equal circles that overlap in the middle of the screen and lie wholly inside it", () => {
+  it("are two equal circles side by side that overlap in the middle of the screen and lie wholly inside it", () => {
     for (const [width, height] of sizes) {
       const [a, b] = lensCircles(width, height);
       expect(a.r).toBe(b.r);
+      expect(a.y).toBe(b.y);
+      expect(a.x).toBeLessThan(b.x);
       expect(a.x + b.x).toBeCloseTo(width, 5);
-      expect(a.y + b.y).toBeCloseTo(height, 5);
-      expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeLessThan(2 * a.r);
+      expect(a.y).toBeCloseTo(height / 2, 5);
+      expect(b.x - a.x).toBeLessThan(2 * a.r);
       for (const lens of [a, b]) {
         expect(lens.x - lens.r).toBeGreaterThanOrEqual(0);
         expect(lens.x + lens.r).toBeLessThanOrEqual(width + 1e-9);
@@ -160,15 +190,113 @@ describe("the two lenses", () => {
       }
     }
   });
+});
 
-  it("sit side by side on a wide screen and one above the other on a tall one", () => {
-    const [left, right] = lensCircles(1280, 800);
-    expect([left.y === right.y, left.x < right.x]).toEqual([true, true]);
-    const [top, bottom] = lensCircles(390, 844);
-    expect([top.x === bottom.x, top.y < bottom.y]).toEqual([true, true]);
+describe("the dark edge of the view", () => {
+  const [a, b] = lensCircles(1280, 800);
+  const middle = { x: 640, y: 400 };
+
+  it("leaves the middle of the view, where the lenses overlap, as clear as the middle of a lens", () => {
+    expect(shadeAlpha([a, b], middle.x, middle.y)).toBe(0);
+    expect(shadeAlpha([a, b], a.x, a.y)).toBe(0);
+    expect(shadeAlpha([a, b], b.x, b.y)).toBe(0);
+    // The inner edge of one lens lies inside the other: no dark there either.
+    expect(shadeAlpha([a, b], a.x + a.r - 1, a.y)).toBe(0);
   });
 
-  it("are as large as a phone allows", () => {
-    expect(lensCircles(390, 844)[0].r).toBeGreaterThan(130);
+  it("darkens only towards the outer edge of the two lenses together", () => {
+    expect(shadeAlpha([a, b], a.x - a.r + 2, a.y)).toBeGreaterThan(0.3);
+    expect(shadeAlpha([a, b], middle.x, a.y - a.r + 2)).toBe(0);
+    const edge = [0.9, 0.95, 0.99].map((part) => shadeAlpha([a, b], a.x - a.r * part, a.y));
+    expect(edge).toEqual([...edge].sort((x, y) => x - y));
+    expect(shadeAlpha([a, b], 0, 0)).toBe(0);
+  });
+});
+
+describe("what a screen reader is told", () => {
+  it("names each sight, and the sea has nothing to say between them", () => {
+    expect(sightingText({ event: "boat-right", progress: 0 })).toMatch(/left to right/);
+    expect(sightingText({ event: "boat-left", progress: 0 })).toMatch(/right to left/);
+    expect(sightingText({ event: "fish", progress: 0 })).toMatch(/fish/);
+  });
+});
+
+describe("the loop that runs the view", () => {
+  function rig(options: { reduced?: boolean; roll?: number } = {}) {
+    const frames: ((now: number) => void)[] = [];
+    const drawn: { event?: string; progress?: number; clock: number; still: boolean }[] = [];
+    const said: string[] = [];
+    const state = { connected: true, stopped: 0 };
+    const loop = new SightLoop({
+      random: () => options.roll ?? 0.1,
+      request: (callback) => frames.push(callback),
+      connected: () => state.connected,
+      reduced: () => options.reduced ?? false,
+      draw: (sighting, clock, still) => drawn.push({ event: sighting?.event, progress: sighting?.progress, clock, still }),
+      announce: (text) => said.push(text),
+      stopped: () => state.stopped++,
+    });
+    const step = (now: number) => frames.shift()?.(now);
+    /** Runs <count> frames of a sixtieth of a second. */
+    const run = (count: number) => {
+      for (let i = 1; i <= count; i++) step((i * 1000) / 60);
+    };
+    return { loop, frames, drawn, said, state, step, run };
+  }
+
+  it("asks for the next frame after each one, while the panel is on the page", () => {
+    const { loop, frames, step, drawn } = rig();
+    loop.start();
+    step(0);
+    step(16);
+    expect(drawn).toHaveLength(2);
+    expect(frames).toHaveLength(1);
+  });
+
+  it("stops after the panel is closed: no more drawing, no more frames, and it says so once", () => {
+    const { loop, frames, step, drawn, state } = rig();
+    loop.start();
+    step(0);
+    state.connected = false;
+    step(16);
+    expect(drawn).toHaveLength(1);
+    expect(frames).toHaveLength(0);
+    expect(state.stopped).toBe(1);
+  });
+
+  it("runs the sea on the frames' own time, and no frame counts for more than a quarter second", () => {
+    const { loop, step, drawn } = rig();
+    loop.start();
+    step(1000);
+    step(1100);
+    step(5000);
+    expect(drawn.map((frame) => frame.clock)).toEqual([0, 0.1, 0.35]);
+  });
+
+  it("draws each sight moving, and tells of it once as it begins", () => {
+    const { loop, run, drawn, said } = rig();
+    loop.start();
+    run(9 * 60 + 60);
+    expect(said).toEqual([sightingText({ event: "boat-right", progress: 0 })]);
+    const moving = drawn.filter((frame) => frame.event).map((frame) => frame.progress);
+    expect(new Set(moving).size).toBeGreaterThan(10);
+    expect(drawn.every((frame) => !frame.still)).toBe(true);
+  });
+
+  it("holds each sight as a still when motion is reduced, at the same moment of it every frame", () => {
+    const { loop, run, drawn } = rig({ reduced: true, roll: 0.9 });
+    loop.start();
+    run(9 * 60 + 30);
+    const seen = drawn.filter((frame) => frame.event);
+    expect(seen.length).toBeGreaterThan(5);
+    expect(new Set(seen.map((frame) => frame.progress))).toEqual(new Set([stillProgressOf("fish")]));
+    expect(drawn.every((frame) => frame.still)).toBe(true);
+  });
+
+  it("says nothing while the sea is empty", () => {
+    const { loop, run, said } = rig();
+    loop.start();
+    run(8 * 60);
+    expect(said).toEqual([]);
   });
 });
