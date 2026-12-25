@@ -59,6 +59,25 @@ public sealed class ThrowingTests
         Assert.That(thrown.To, Is.EqualTo(new Position(15, 10)), "the room is 30 by 20 about its middle");
     }
 
+    [Test]
+    public void AThrowInAShapedRoom_LandsWhereItsFloorEnds_NotOnTheRectangleBeyond()
+    {
+        // Sand on the west half only (x from -15 to 0); the east half is sea.
+        var beach = Room with { Walkable = [[new(-15, -10), new(0, -10), new(0, 10), new(-15, 10)]] };
+        var state = new RoomState(beach);
+        state.Join(Tom, "Tom", FurColor.Grey, "tom-tab", Now);
+        state.Move(Tom, new Position(-4, 0));
+
+        var thrown = state.Throw(Tom, new Position(4, 0), Now);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(thrown.To.X, Is.LessThanOrEqualTo(0.01), "on the sand, at its edge");
+            Assert.That(thrown.To.X, Is.GreaterThan(-0.5), "as far toward the spot as the sand goes");
+            Assert.That(RoomFloor.Walks(beach, thrown.To), Is.True);
+        });
+    }
+
     [TestCase(double.NaN, 0)]
     [TestCase(0, double.PositiveInfinity)]
     public void AThrowAtNoSpot_IsRefused(double x, double z)
@@ -137,6 +156,26 @@ public sealed class ThrowingTests
             Assert.That(across, Is.EqualTo(new CatThrow(Tom, new Position(10, 10), new Position(16, 10), Now)));
             Assert.That(off.To.Z, Is.GreaterThanOrEqualTo(0), "on the world's floor");
             Assert.That(off.From.DistanceTo(off.To), Is.LessThanOrEqualTo(Throwing.MaxDistance + 1e-9));
+        });
+    }
+
+    [Test]
+    public void OutInTheOpen_AThrowIntoAGapBetweenRooms_StopsAtTheEdge_NeverOverTheGapBeyondItsReach()
+    {
+        // "west" is world x 0..20; "far" is x 30..50, past a 10 m gap of no floor.
+        var west = new RoomDefinition("west", "West", 20, 20, new Position(0, 0), 100) { Place = new WorldPlace(0, 0) };
+        var far = new RoomDefinition("far", "Far", 20, 20, new Position(0, 0), 100) { Place = new WorldPlace(15, 0) };
+        var world = new OverworldState(new WorldSpace([west, far]), 100);
+        world.Join(Tom, "Tom", FurColor.Grey, "tom-tab", Now, "west");
+        world.Move(Tom, new Position(18, 10), Now);
+
+        // Nearer the far room's edge than its own: snapped to the nearest floor, it would land 12 m away, over the gap.
+        var thrown = world.Throw(Tom, new Position(27, 10), Now);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(thrown.To.X, Is.InRange(19.5, 20.01), "at the edge of the cat's own room");
+            Assert.That(thrown.From.DistanceTo(thrown.To), Is.LessThanOrEqualTo(Throwing.MaxDistance));
         });
     }
 

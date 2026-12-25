@@ -438,14 +438,18 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
 
     /// <summary>
     /// The cat throws at <paramref name="target"/>, from where it stands, at most once per <see cref="Throwing.Cooldown"/>:
-    /// no further than <see cref="Throwing.MaxDistance"/>, and on the room's floor.
+    /// no further than <see cref="Throwing.MaxDistance"/>, and on the room's floor: in a shaped room, where the straight
+    /// line toward the spot leaves the floor, as a walk would stop.
     /// </summary>
     public CatThrow Throw(Guid playerId, Position target, DateTimeOffset now)
     {
         var cat = Get(playerId);
         var aim = Throwing.Aim(cat.Position, target);
         Throwing.Pace(_lastThrows, playerId, now);
-        return new CatThrow(playerId, cat.Position, Room.Clamp(aim), now);
+        var lands = RoomFloor.IsShaped(Room)
+            ? RoomFloor.WalkToward(spot => RoomFloor.Walks(Room, spot), RoomFloor.Nearest(Room, cat.Position), Room.Clamp(aim))
+            : Room.Clamp(aim);
+        return new CatThrow(playerId, cat.Position, lands, now);
     }
 
     /// <summary>

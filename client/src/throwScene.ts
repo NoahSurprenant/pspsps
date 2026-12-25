@@ -123,6 +123,10 @@ export class ThrowShow {
   private readonly volley = new Volley<Flight>();
   private readonly wet: Wet[] = [];
   private thrown = 0;
+  // How many targets rock now, and the point a flying throw is worked out in: a quiet frame does nothing, and a busy one
+  // makes no new objects.
+  private rocking = 0;
+  private readonly at: Point = { x: 0, y: 0, z: 0 };
 
   constructor(
     private readonly scene: Scene,
@@ -134,11 +138,6 @@ export class ThrowShow {
   /** How many throws show now (for the end-to-end tests). */
   get count(): number {
     return this.volley.items.length;
-  }
-
-  /** The targets hit lately, still wobbling (for the end-to-end tests). */
-  get wobbling(): number {
-    return this.targets.filter((target) => target.hitAt !== undefined).length;
   }
 
   /**
@@ -162,9 +161,14 @@ export class ThrowShow {
     if (flight.seconds === 0) this.land(flight);
   }
 
-  /** Moves everything on by <seconds>. */
+  /** Moves everything on by <seconds>: nothing at all when nothing flies, lies splashed or rocks. */
   step(seconds: number): void {
-    for (const flight of [...this.volley.items]) {
+    const flights = this.volley.items;
+    if (flights.length === 0 && this.wet.length === 0 && this.rocking === 0) return;
+    // Newest first, so one that dries up and goes leaves the rest where they are.
+    for (let index = flights.length - 1; index >= 0; index--) {
+      const flight = flights[index];
+      if (!flight) continue;
       flight.age += seconds;
       if (flight.landed === undefined) {
         this.place(flight);
@@ -174,24 +178,25 @@ export class ThrowShow {
       }
     }
     this.stepWet(seconds);
+    if (this.rocking > 0) this.rock(seconds);
+  }
+
+  private rock(seconds: number): void {
     for (const target of this.targets) {
       if (target.hitAt === undefined) continue;
       target.hitAt += seconds;
       const angle = this.room.still ? 0 : wobbleAngle(target.hitAt);
       target.mesh.rotation.z = angle;
-      if (angle === 0 && target.hitAt > 0.1) target.hitAt = undefined;
+      if (angle === 0 && target.hitAt > 0.1) {
+        target.hitAt = undefined;
+        this.rocking--;
+      }
     }
-  }
-
-  /** Everything goes: the room is left. */
-  dispose(): void {
-    for (const flight of this.volley.clear()) this.drop(flight);
-    for (const wet of this.wet.splice(0)) wet.mesh.dispose(false, true);
   }
 
   private place(flight: Flight): void {
     const share = flight.seconds === 0 ? 1 : flight.age / flight.seconds;
-    const at = arcPoint(flight.from, flight.to, share);
+    const at = arcPoint(flight.from, flight.to, share, this.at);
     flight.ball?.position.set(at.x, at.y, at.z);
     if (flight.ball) flight.ball.rotation.z = share * 2.4;
   }
@@ -203,7 +208,10 @@ export class ThrowShow {
     const spot = { x: flight.to.x, z: flight.to.z };
     const ground = this.room.ground(spot);
     const target = targetHit(this.targets, spot);
-    if (target) target.hitAt = 0;
+    if (target) {
+      if (target.hitAt === undefined) this.rocking++;
+      target.hitAt = 0;
+    }
     flight.splash = buildParts(this.scene, "splash", splashParts(this.kind, flight.colour), { moves: true });
     if (flight.splash) {
       flight.splash.isPickable = false;
@@ -255,29 +263,40 @@ export class ThrowShow {
   }
 
   private stepWet(seconds: number): void {
-    for (const wet of [...this.wet]) {
+    for (let index = this.wet.length - 1; index >= 0; index--) {
+      const wet = this.wet[index];
+      if (!wet) continue;
       wet.age += seconds;
       const t = wet.age / wetSeconds;
       if (t >= 1) {
         wet.mesh.dispose(false, true);
-        this.wet.splice(this.wet.indexOf(wet), 1);
-        continue;
+        this.wet.splice(index, 1);
+      } else {
+        this.placeWet(wet, t);
       }
-      this.placeWet(wet, t);
     }
   }
 
-  /** A splash on a cat <t> of the way through: drops spreading out over its head and falling, fading as they go. */
+  /**
+   * A splash on a cat <t> of the way through: drops spreading out over its head and falling, fading as they go. With
+   * reduced motion it holds still over the cat's head until it goes.
+   */
   private placeWet(wet: Wet, t: number): void {
-    const spread = this.room.still ? 1.2 : 0.8 + t * 0.9;
     const at = wet.cat.position;
+    if (this.room.still) {
+      wet.mesh.position.set(at.x, at.y + wetHeight, at.z - 0.25);
+      wet.mesh.scaling.setAll(1.2);
+      return;
+    }
     wet.mesh.position.set(at.x, at.y + wetHeight + t * (0.6 - t) * 0.8, at.z - 0.25);
-    wet.mesh.scaling.setAll(spread);
+    wet.mesh.scaling.setAll(0.8 + t * 0.9);
     wet.mesh.visibility = t < 0.6 ? 1 : (1 - t) / 0.4;
   }
 
   private drop(flight: Flight): void {
-    for (const mesh of [flight.ball, flight.splash, flight.spray]) mesh?.dispose(false, true);
+    flight.ball?.dispose(false, true);
+    flight.splash?.dispose(false, true);
+    flight.spray?.dispose(false, true);
     flight.ball = undefined;
     flight.splash = undefined;
     flight.spray = undefined;

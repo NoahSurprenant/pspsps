@@ -65,7 +65,7 @@ import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
 import { OutdoorLight } from "./daylightScene";
 import { glowSpots } from "./lampGlow";
-import { projectileKind, targetKinds } from "./throwing";
+import { projectileKind, targetKinds, throwReach } from "./throwing";
 import { rockingParts, ThrowShow, type ShownTarget } from "./throwScene";
 
 /** A place on the floor, in metres. */
@@ -202,6 +202,8 @@ export class RoomScene {
   private throwTargets: ShownTarget[] = [];
   // Aiming a throw: the next tap throws at where it lands, rather than walking (aimThrows).
   private aimed: ((x: number, z: number) => void) | undefined;
+  // While aiming, the ring of how far the cat throws, round where the room has it standing (aimThrows).
+  private reach: { from: Spot; ring: Mesh | undefined } | undefined;
   /**
    * Decorating a home: a tap goes to the furniture or the floor under it (onEditTapped), never to a cat, a door or the
    * pond, and walks no one.
@@ -625,7 +627,8 @@ export class RoomScene {
     this.tap = (picks, outside, straight = false, near) => {
       const hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
       // The still furniture and its changing parts.
-      const decor: (AbstractMesh | undefined)[] = [this.decor, ...(this.decorLights?.meshes ?? [])];
+      // The still furniture and its changing parts, and the targets: a walking tap on a target goes beside it, as on any prop.
+      const decor: (AbstractMesh | undefined)[] = [this.decor, ...(this.decorLights?.meshes ?? []), ...this.throwTargets.map((target) => target.mesh)];
       if (this.editing) {
         this.editTap(hits, floors, decor);
         return;
@@ -1291,23 +1294,38 @@ export class RoomScene {
     this.throws?.launch(view.playerId, from, { x: view.toX, z: view.toZ });
   }
 
-  /** While <throwAt> is set, the next tap on the room is aimed: it throws where it lands, and walks no one. */
-  aimThrows(throwAt: ((x: number, z: number) => void) | undefined): void {
+  /**
+   * While <throwAt> is set, the next tap on the room is aimed: it throws where it lands, and walks no one. A faint ring
+   * round <from> (where the room has the cat: the server measures a throw's reach from there) shows how far it goes.
+   */
+  aimThrows(throwAt: ((x: number, z: number) => void) | undefined, from?: Spot): void {
     this.aimed = throwAt;
     this.scene.defaultCursor = throwAt ? "crosshair" : "";
     this.scene.hoverCursor = throwAt ? "crosshair" : "pointer";
+    this.reach?.ring?.dispose(false, true);
+    this.reach = throwAt && from ? { from, ring: this.reachRing(from) } : undefined;
   }
 
-  /** How many throws show, and how many targets wobble (for the end-to-end tests). */
-  throwsShown(): { throws: number; wobbling: number } {
-    return { throws: this.throws?.count ?? 0, wobbling: this.throws?.wobbling ?? 0 };
+  /** The room has the player's cat somewhere new (it walks): the reach ring, while aiming, goes round it there. */
+  moveReach(from: Spot): void {
+    if (!this.reach?.ring) return;
+    this.reach.from = from;
+    this.reach.ring.position.set(from.x, (this.chunks ? worldHeight(this.chunks, from) : 0) + 0.04, from.z);
   }
 
-  /** The targets drawn, and where each is on the canvas (for the end-to-end tests, which throw at them). */
-  targetsOnScreen(): { x: number; z: number; screen: { x: number; y: number } | undefined }[] {
-    return this.throwTargets.map((target) => ({
-      x: target.x, z: target.z, screen: this.project(new Vector3(target.x, target.mesh.position.y + target.height, target.z)),
-    }));
+  private reachRing(from: Spot): Mesh {
+    const ring = CreateTorus("throw-reach", { diameter: throwReach * 2, thickness: 0.07, tessellation: 96 }, this.scene);
+    const material = flat(this.scene, "throw-reach", "#ffffff");
+    material.alpha = 0.55;
+    ring.material = material;
+    ring.isPickable = false;
+    ring.position.set(from.x, (this.chunks ? worldHeight(this.chunks, from) : 0) + 0.04, from.z);
+    return ring;
+  }
+
+  /** How many throws show (for the end-to-end tests). */
+  throwsShown(): number {
+    return this.throws?.count ?? 0;
   }
 
   /**
@@ -1333,7 +1351,10 @@ export class RoomScene {
       catNode: (playerId) => this.cats.get(playerId)?.root,
       still: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
     }, this.throwTargets, projectileKind);
-    this.aimThrows(this.aimed);
+    // The last room's ring went with its scene.
+    const from = this.reach?.from;
+    this.reach = undefined;
+    this.aimThrows(this.aimed, from);
   }
 
   /**

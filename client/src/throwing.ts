@@ -44,6 +44,9 @@ export const projectileLooks: Readonly<Record<ProjectileKind, ProjectileLook>> =
   },
 };
 
+/** How far a cat throws, in metres: the server's Throwing.MaxDistance, shown as a ring round the cat while aiming. */
+export const throwReach = 10;
+
 /** At most this many throws show in a room at once, from the throw until its splash is gone: the oldest goes first. */
 export const maxProjectiles = 10;
 
@@ -79,11 +82,17 @@ export function arcHeight(distance: number): number {
   return 0.6 + Math.max(0, distance) * 0.18;
 }
 
-/** Where a throw from <from> to <to> is, <share> of the way through its flight (0 to 1): an arc over the straight line. */
-export function arcPoint(from: Point, to: Point, share: number): Point {
+/**
+ * Where a throw from <from> to <to> is, <share> of the way through its flight (0 to 1): an arc over the straight line.
+ * Written into <out> (a new point when none is given), so drawing a frame makes no new objects.
+ */
+export function arcPoint(from: Point, to: Point, share: number, out: Point = { x: 0, y: 0, z: 0 }): Point {
   const t = Math.min(1, Math.max(0, share));
   const rise = arcHeight(Math.hypot(to.x - from.x, to.z - from.z)) * 4 * t * (1 - t);
-  return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t + rise, z: from.z + (to.z - from.z) * t };
+  out.x = from.x + (to.x - from.x) * t;
+  out.y = from.y + (to.y - from.y) * t + rise;
+  out.z = from.z + (to.z - from.z) * t;
+  return out;
 }
 
 /** How solid a splash <age> seconds old is: whole, then fading out over its last moments; gone (0) at the end. */
@@ -145,11 +154,6 @@ export class Volley<T> {
     const index = this.shown.indexOf(item);
     if (index >= 0) this.shown.splice(index, 1);
   }
-
-  /** Everything goes (the room is left). */
-  clear(): T[] {
-    return this.shown.splice(0);
-  }
 }
 
 /** Whether a key press asks to throw: T with no modifiers, and never while typing or in a sheet open over the room. */
@@ -194,6 +198,16 @@ export class ThrowAim {
       this.changed(aiming);
     }
   }
+}
+
+/**
+ * A tap aimed at <now>: true when it throws (aiming ends); a tap too soon after the last throw throws nothing and leaves
+ * the player aiming, for the next tap.
+ */
+export function aimedTap(aim: ThrowAim, pace: ThrowPace, now: number): boolean {
+  if (!aim.on || !pace.tryThrow(now)) return false;
+  aim.cancel();
+  return true;
 }
 
 /** Keeps the player's throws at most one every <wait> milliseconds; a throw sooner is not sent. */

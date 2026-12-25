@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  arcHeight, arcPoint, catHit, flightSeconds, isThrowKey, maxProjectiles, projectileKind, projectileLooks, splashOpacity,
+  aimedTap, arcHeight, arcPoint, catHit, throwReach, flightSeconds, isThrowKey, maxProjectiles, projectileKind, projectileLooks, splashOpacity,
   splashSeconds, targetHit, targetKinds, ThrowAim, ThrowPace, Volley, wobbleAngle, wobbleSeconds,
 } from "./throwing";
 
@@ -43,6 +43,12 @@ describe("arcPoint", () => {
     expect(top.x).toBeCloseTo(4);
     expect(top.z).toBeCloseTo(3);
     expect(top.y).toBeCloseTo(0.35 + arcHeight(10));
+  });
+
+  it("writes into the point it is given, so a frame makes no new one", () => {
+    const out = { x: 0, y: 0, z: 0 };
+    expect(arcPoint(from, to, 1, out)).toBe(out);
+    expect(out).toEqual(to);
   });
 
   it("stays at its ends before and after the flight", () => {
@@ -123,15 +129,13 @@ describe("Volley", () => {
     expect(volley.items).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 
-  it("forgets a throw whose splash is gone, and everything on leaving", () => {
+  it("forgets a throw whose splash is gone", () => {
     const volley = new Volley<string>(3);
     volley.add("a");
     volley.add("b");
     volley.remove("a");
     volley.remove("never shown");
     expect(volley.items).toEqual(["b"]);
-    expect(volley.clear()).toEqual(["b"]);
-    expect(volley.items).toEqual([]);
   });
 });
 
@@ -170,6 +174,32 @@ describe("ThrowAim", () => {
     aim.toggle();
     aim.cancel();
     expect(aim.on).toBe(false);
+  });
+});
+
+describe("aimedTap", () => {
+  it("throws and ends aiming when the pace allows", () => {
+    const aim = new ThrowAim();
+    aim.toggle();
+    expect(aimedTap(aim, new ThrowPace(), 1000)).toBe(true);
+    expect(aim.on).toBe(false);
+  });
+
+  it("keeps aiming, throwing nothing, for a tap too soon after the last throw", () => {
+    const aim = new ThrowAim();
+    const pace = new ThrowPace();
+    pace.tryThrow(1000);
+    aim.toggle();
+    expect(aimedTap(aim, pace, 1300)).toBe(false);
+    expect(aim.on).toBe(true);
+    expect(aimedTap(aim, pace, 1800)).toBe(true);
+    expect(aim.on).toBe(false);
+  });
+});
+
+describe("throwReach", () => {
+  it("is the server's ten metres (Throwing.MaxDistance)", () => {
+    expect(throwReach).toBe(10);
   });
 });
 

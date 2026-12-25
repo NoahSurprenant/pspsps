@@ -51,7 +51,7 @@ import type {
   DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, SnowScreen, WorldSummary,
   BallView,
 } from "./types";
-import { ThrowAim, ThrowPace } from "./throwing";
+import { aimedTap, ThrowAim, ThrowPace } from "./throwing";
 
 // First, so the errors of everything after are reported (when telemetry is on: docs/telemetry.md).
 startTelemetry();
@@ -189,8 +189,14 @@ const loading = new PendingEvents<(room: Room) => void>();
 const throwPace = new ThrowPace();
 const aiming = new ThrowAim((on) => {
   overlay.setAiming(on);
-  scene?.aimThrows(on ? throwHere : undefined);
+  scene?.aimThrows(on ? throwHere : undefined, ownSpot());
 });
+
+/** Where the room has the player's cat: the server measures a throw's reach from there (the end of a walk under way). */
+function ownSpot(): { x: number; z: number } | undefined {
+  const cat = me && room?.cats.get(me.id);
+  return cat && { x: cat.x, z: cat.z };
+}
 // The pitch's ball as last told, to know a goal when the score changes.
 let lastBall: BallView | undefined;
 // Whom the player has muted: their chat lines and bubbles never show here.
@@ -229,10 +235,8 @@ declare global {
       frogs(): { petId: string; walked: boolean; x: number; y: number }[];
       /** What the owner is doing while decorating their home; undefined when not decorating. */
       decorating(): Decorating | undefined;
-      /** How many throws show in the room, and how many targets wobble from a hit. */
-      throws(): { throws: number; wobbling: number };
-      /** The room's targets, each where it is on the page, to throw at it. */
-      targets(): { x: number; z: number; screen: { x: number; y: number } | undefined }[];
+      /** How many throws show in the room, from the throw until its splash dries up. */
+      throws(): number;
       /** Whether the player is aiming a throw. */
       aiming(): boolean;
       /** The IDs of the players this one has muted, as this tab knows them. */
@@ -261,8 +265,7 @@ window.pspsps = {
   drawnProps: () => scene?.drawnProps ?? [],
   frogs: () => scene?.frogsOnScreen() ?? [],
   decorating: () => decorating,
-  throws: () => scene?.throwsShown() ?? { throws: 0, wobbling: 0 },
-  targets: () => scene?.targetsOnScreen() ?? [],
+  throws: () => scene?.throwsShown() ?? 0,
   aiming: () => aiming.on,
   mutes: () => mutes.list.map((muted) => muted.playerId),
   bubble: (playerId) => scene?.bubbleOf(playerId),
@@ -299,6 +302,7 @@ const connection = new GameConnection({
     }
     if (playerId === me?.id) {
       showFishButton();
+      scene?.moveReach({ x, z });
     }
   }),
   chatSaid: (line) => onRoom((here) => {
@@ -567,10 +571,9 @@ function debugBox(): HTMLPreElement {
   return box;
 }
 
-/** The tap aimed at the spot (<x>, <z>): the cat throws there, unless it threw a moment ago. */
+/** The tap aimed at the spot (<x>, <z>): the cat throws there; a tap a moment after its last throw keeps it aiming. */
 function throwHere(x: number, z: number): void {
-  aiming.cancel();
-  if (room && throwPace.tryThrow(performance.now())) {
+  if (room && aimedTap(aiming, throwPace, performance.now())) {
     connection.throwAt(x, z).catch((error: unknown) => overlay.toast(messageOf(error)));
   }
 }

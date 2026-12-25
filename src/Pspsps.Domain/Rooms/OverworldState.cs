@@ -236,14 +236,15 @@ public sealed class OverworldState(WorldSpace space, int capacity)
 
     /// <summary>
     /// The cat throws at <paramref name="target"/>, a world spot, from where it stands, at most once per
-    /// <see cref="Throwing.Cooldown"/>: no further than <see cref="Throwing.MaxDistance"/>, and on the world's floor.
+    /// <see cref="Throwing.Cooldown"/>: no further than <see cref="Throwing.MaxDistance"/>, and on the world's floor, where
+    /// the straight line toward the spot leaves it, as a walk would stop (never over a gap to a room beyond its reach).
     /// </summary>
     public CatThrow Throw(Guid playerId, Position target, DateTimeOffset now)
     {
         var cat = Get(playerId);
         var aim = Throwing.Aim(cat.Position, target);
         Throwing.Pace(_lastThrows, playerId, now);
-        return new CatThrow(playerId, cat.Position, Space.Footing(aim), now);
+        return new CatThrow(playerId, cat.Position, Space.WalkToward(cat.Position, aim), now);
     }
 
     /// <summary>
