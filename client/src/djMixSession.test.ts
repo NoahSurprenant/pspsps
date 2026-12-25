@@ -65,6 +65,38 @@ describe("a sitting at the DJ mixer", () => {
     expect(calls.at(-1)).toBe("loops 2");
   });
 
+  it("tells the server and the room the rows playing again when the connection comes back", async () => {
+    const { session, calls, levels } = fakes();
+    session.press("beat-steady");
+    session.tick();
+    await session.record();
+    calls.length = 0;
+    session.resend();
+    expect(calls).toEqual(["loops 1"]);
+    expect(levels.at(-1)).toBe(1);
+  });
+
+  it("re-sends nothing to the server with no song recording, but lights the room again", () => {
+    const { session, calls, levels } = fakes();
+    session.press("bass-a");
+    session.tick();
+    session.resend();
+    expect(calls).toEqual([]);
+    expect(levels).toEqual([1, 1]);
+  });
+
+  it("re-sends nothing once the mixer is closed", async () => {
+    const { session, calls, levels } = fakes();
+    await session.record();
+    session.leave();
+    await settle();
+    calls.length = 0;
+    levels.length = 0;
+    session.resend();
+    expect(calls).toEqual([]);
+    expect(levels).toEqual([]);
+  });
+
   it("tells the server nothing of the rows before Record", () => {
     const { session, calls } = fakes();
     session.press("beat-steady");
@@ -72,12 +104,14 @@ describe("a sitting at the DJ mixer", () => {
     expect(calls).toEqual([]);
   });
 
-  it("finishes the song at Record again, and says what it paid", async () => {
+  it("finishes the song at Record again, telling the rows playing just before, and says what it paid", async () => {
     const { session, calls } = fakes(13);
+    session.press("beat-steady");
+    session.tick();
     await session.record();
     await session.record();
     expect(session.desk.state).toBe("done");
-    expect(calls.at(-1)).toBe("finish");
+    expect(calls.slice(-2)).toEqual(["loops 1", "finish"]);
     expect(session.announcement).toBe("Song saved! It earned 13 coins.");
   });
 
@@ -105,7 +139,7 @@ describe("a sitting at the DJ mixer", () => {
     await session.record();
     session.leave();
     await settle();
-    expect(calls.slice(-2)).toEqual(["finish", "left 7"]);
+    expect(calls.slice(-3)).toEqual(["loops 1", "finish", "left 7"]);
     expect(levels.at(-1)).toBe(0);
   });
 

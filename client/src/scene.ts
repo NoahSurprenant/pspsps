@@ -44,6 +44,7 @@ import {
   floorPixelsPerMetre, paintTurf, powerOfTwo, seeded, streetTile, textureSize, wallPixelsPerMetre, type Brush, type Floorplan,
 } from "./paint";
 import { activityName, MushroomPicks, patchSpot, RoomActivities } from "./roomActivities";
+import { Viewport } from "@babylonjs/core/Maths/math.viewport";
 import { dancePace, mixLights } from "./djMix";
 import { trackParts } from "./djTracks";
 import { hitboxes, Outlines, roomShapes } from "./debugShapes";
@@ -191,6 +192,9 @@ export class RoomScene {
   ) => void = () => {};
   private pickScreen: (x: number, y: number, straight?: boolean, finger?: boolean) => void = () => {};
   private changeZoom: (factor: number) => void = () => {};
+  // The share of a portrait screen a sheet docked at the bottom covers (the DJ mixer): the room is framed above it.
+  private inset = 0;
+  private refit: () => void = () => {};
   private zoom: number | undefined;
   /**
    * The player's own cat: a tap on it opens the player's own card, but only when nothing else a tap goes to is along its
@@ -276,6 +280,18 @@ export class RoomScene {
   tapScreen(x: number, y: number): void {
     // A finger, not a mouse: a near miss of a cat counts.
     this.pickScreen(x, y, false, true);
+  }
+
+  /**
+   * A sheet docked at the bottom covers <share> of the screen (0: none): on a portrait screen the room is framed in the
+   * part above it, so the cat isn't hidden under the sheet with empty sky over the room. A landscape screen keeps the
+   * whole of it (the sheet sits at the side there, or leaves the room room enough).
+   */
+  insetBottom(share: number): void {
+    const next = Math.max(0, Math.min(share, 0.5));
+    if (next === this.inset) return;
+    this.inset = next;
+    this.refit();
   }
 
   zoomBy(factor: number): void {
@@ -493,6 +509,8 @@ export class RoomScene {
       camera.target.set(focus.x, 0, focus.z);
     };
     const fit = () => {
+      const share = this.engine.getRenderWidth() < this.engine.getRenderHeight() ? this.inset : 0;
+      camera.viewport = new Viewport(0, share, 1, 1 - share);
       aspect = this.engine.getAspectRatio(camera);
       fitted = cameraRadius(aspect, view.width, view.depth);
       camera.beta = roomPitch(aspect);
@@ -506,6 +524,7 @@ export class RoomScene {
       fit();
     };
     fit();
+    this.refit = fit;
     this.engine.onResizeObservable.add(fit);
     this.scene.onDisposeObservable.add(() => this.engine.onResizeObservable.removeCallback(fit));
     camera.inputs.clear();

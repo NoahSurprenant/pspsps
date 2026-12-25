@@ -43,12 +43,37 @@ const fetchFile: FetchBytes = async (url) => {
   return response.arrayBuffer();
 };
 
+/** Where a browser lets a page say what its sound is for (Safari's navigator.audioSession). */
+export interface AudioSessionHost {
+  audioSession?: { type: string };
+}
+
+/**
+ * Says the page plays music, where the browser lets it: an iPhone then plays it with the ring/silent switch on silent,
+ * as it would any music. Returns how to put it back as it was.
+ */
+export function playThroughSilentSwitch(host: AudioSessionHost): () => void {
+  const session = host.audioSession;
+  if (!session) return () => undefined;
+  const was = session.type;
+  session.type = "playback";
+  return () => {
+    session.type = was;
+  };
+}
+
 export class MixPlayer {
   private readonly buffers = new Map<string, AudioBuffer>();
   private readonly playing = new Map<MixRow, AudioBufferSourceNode>();
   private readonly out: GainNode;
+  private readonly putBack: () => void;
 
-  constructor(private readonly context: MixContext, private readonly fetchBytes: FetchBytes = fetchFile) {
+  constructor(
+    private readonly context: MixContext,
+    private readonly fetchBytes: FetchBytes = fetchFile,
+    host: AudioSessionHost = navigator as AudioSessionHost,
+  ) {
+    this.putBack = playThroughSilentSwitch(host);
     this.out = context.createGain();
     this.out.gain.value = volume;
     this.out.connect(context.destination);
@@ -103,6 +128,7 @@ export class MixPlayer {
   dispose(): void {
     for (const source of this.playing.values()) source.stop(0);
     this.playing.clear();
+    this.putBack();
     this.context.close().catch(() => undefined);
   }
 }

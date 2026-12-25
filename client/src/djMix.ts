@@ -24,7 +24,8 @@ export interface MixLoop {
   seconds: number;
 }
 
-// All in A minor at 120 beats a minute, so any beat, bass and melody play together (client/src/audio/mix/LICENSES.md).
+// All in the key of A minor at 120 beats a minute, so any beat, bass and melody play together: the melodies are A minor
+// arpeggios and one of C major, its relative major, the same notes (client/src/audio/mix/LICENSES.md).
 export const mixLoops: readonly MixLoop[] = [
   { id: "beat-steady", row: "beat", name: "Steady", seconds: 4 },
   { id: "beat-skip", row: "beat", name: "Skip", seconds: 4 },
@@ -172,6 +173,15 @@ export function mixLights(level: number): { track: string; speed: number } | und
   if (level === 1) return { track: "lofi", speed: 1 };
   if (level === 2) return { track: "funk", speed: 1.6 };
   return { track: "techno", speed: 2.4 };
+}
+
+/**
+ * The share of a screen <height> tall that a sheet whose top is at <top> covers from the bottom: the room is framed in
+ * the rest. Never more than half, so a sheet taller than that (a short screen) still leaves the room its own half.
+ */
+export function coveredShare(top: number, height: number): number {
+  if (!(height > 0)) return 0;
+  return Math.min(0.5, Math.max(0, (height - top) / height));
 }
 
 /** How fast the player's cat dances with <level> rows playing: harder the more there are. */

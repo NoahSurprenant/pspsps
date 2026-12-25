@@ -123,7 +123,7 @@ export class Overlay {
   private fishing: FishingControls | undefined;
   private pondNear = false;
   // The player card or friends list open over the room, if any.
-  private dialog: { element: HTMLDialogElement; open: OpenDialog; closed?: () => void } | undefined;
+  private dialog: { element: HTMLDialogElement; open: OpenDialog; closed?: () => void; dismissed?: () => void } | undefined;
   // The room of the open world the cat is in, once it has walked out of the one it arrived in.
   private here: { roomId: string; roomName: string } | undefined;
 
@@ -818,6 +818,8 @@ export class Overlay {
   closeDialog(byPlayer = false): void {
     const dialog = this.dialog;
     this.dialog = undefined;
+    // Ended at once, however it closes (another sheet opening, a walk to another room): its sound and song with it.
+    dialog?.dismissed?.();
     if (dialog?.element.open) {
       dialog.element.close();
     }
@@ -920,6 +922,13 @@ export class Overlay {
   /** Opens the DJ mixer, docked under the room so the player's cat stays in sight. */
   showDjMixer(panel: DjMixPanel): void {
     this.openDialog({ kind: "dj-mix" }, "dj-mix-sheet", panel.element);
+    const dialog = this.dialog;
+    if (dialog?.element.contains(panel.element)) {
+      dialog.dismissed = panel.dispose;
+      // Escape closes the dialog without closeDialog: its close event ends the sitting then.
+      dialog.element.addEventListener("close", panel.dispose, { once: true });
+      panel.framed(dialog.element);
+    }
   }
 
   /** Opens Mine Cart Run over the room. */

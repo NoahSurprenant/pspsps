@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mixLoops } from "./djMix";
-import { loopUrls, MixPlayer, padSeconds, type MixContext } from "./djMixAudio";
+import { loopUrls, MixPlayer, padSeconds, playThroughSilentSwitch, type MixContext } from "./djMixAudio";
 
 interface FakeSource {
   buffer: unknown;
@@ -83,6 +83,18 @@ describe("the mixer's sound", () => {
     player.play({ row: "bass", loop: "bass-c", at: 2 }, 0);
     player.play({ row: "bass", loop: null, at: 4 }, 0);
     expect(fake.sources.map((source) => source.stopped)).toEqual([2, 4]);
+  });
+
+  it("plays through an iPhone's silent switch while open, where the browser lets it, and puts it back after", () => {
+    const host = { audioSession: { type: "auto" } };
+    const player = new MixPlayer(fakeContext().context, fetchBytes, host);
+    expect(host.audioSession.type).toBe("playback");
+    player.dispose();
+    expect(host.audioSession.type).toBe("auto");
+  });
+
+  it("does nothing of the kind where the browser has no audio session", () => {
+    expect(() => playThroughSilentSwitch({})()).not.toThrow();
   });
 
   it("stops everything and lets the sound go when closed", async () => {

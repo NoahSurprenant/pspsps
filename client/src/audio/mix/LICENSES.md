@@ -2,7 +2,9 @@
 
 Every loop here is from Freesound, by josefpres, released under
 [CC0 1.0 Universal (public domain)](https://creativecommons.org/publicdomain/zero/1.0/): free to use, change and share,
-with no attribution required (credited here anyway). All are 120 beats a minute and in A minor, so they mix.
+with no attribution required (credited here anyway). All are 120 beats a minute and in the key of A minor, so they
+mix: the basses play A, C and E (the notes of the A minor chord), and the melodies are two A minor arpeggios and one
+of C major (melody-pulse), from the key of C major: A minor's relative major, with the same notes.
 
 Each file was cut from the source's preview to a whole number of bars (the beats from bar 3 of their long loops),
 made one channel, levelled, and saved as 96 kbit/s MP3 with 0.1 s of the loop's end before it and of its start after

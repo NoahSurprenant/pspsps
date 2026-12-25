@@ -1,6 +1,6 @@
 // The DJ mixer's sheet, docked under the room so the player's cat stays in sight dancing at the booth: a row of pads for
 // each of the beat, the bass and the melody, and Record. It runs only while it is on the page.
-import { mixLoops, mixRows } from "./djMix";
+import { coveredShare, mixLoops, mixRows } from "./djMix";
 import { MixPlayer, type MixContext } from "./djMixAudio";
 import { type MixBank, MixSession, type MixStage } from "./djMixSession";
 import { el } from "./dom";
@@ -8,6 +8,10 @@ import { el } from "./dom";
 export interface DjMixPanel {
   readonly element: HTMLElement;
   readonly session: MixSession;
+  /** Ends the sitting: the song left recording paid, the sound stopped, the room framed and lit as before. Once only. */
+  readonly dispose: () => void;
+  /** The panel is in <dialog>: the room is framed above it, again whenever its size or the window's changes. */
+  readonly framed: (dialog: HTMLElement) => void;
 }
 
 export function djMixPanel(bank: MixBank, stage: MixStage, context: MixContext = new AudioContext()): DjMixPanel {
@@ -52,19 +56,38 @@ export function djMixPanel(bank: MixBank, stage: MixStage, context: MixContext =
     status.textContent = "The loops couldn't be loaded. Close the mixer and try again.";
   });
 
+  let done = false;
+  const cover = (dialog: HTMLElement) => () => stage.inset?.(coveredShare(dialog.getBoundingClientRect().top, window.innerHeight));
+  let sized: ResizeObserver | undefined;
+  let resized: (() => void) | undefined;
+  const dispose = () => {
+    if (done) return;
+    done = true;
+    sized?.disconnect();
+    if (resized) window.removeEventListener("resize", resized);
+    stage.inset?.(0);
+    session.leave();
+    player.dispose();
+  };
+  const framed = (dialog: HTMLElement) => {
+    resized = cover(dialog);
+    sized = new ResizeObserver(resized);
+    sized.observe(dialog);
+    window.addEventListener("resize", resized);
+    resized();
+  };
+
   const frame = () => {
-    if (!element.isConnected) {
-      session.leave();
-      player.dispose();
-      return;
-    }
+    // Closed some way that didn't say so: ended here, a frame later.
+    if (!element.isConnected) dispose();
+    if (done) return;
     session.tick();
     show(session, pads, record, readout);
     if (loaded && status.textContent !== session.announcement) status.textContent = session.announcement;
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  return { element, session };
+  return { element, session, dispose, framed };
 }
 
 // The pads lit for the loops chosen, Record named for what it does next, and the song's time and score.

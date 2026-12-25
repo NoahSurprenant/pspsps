@@ -1,3 +1,4 @@
+import type { MixSession } from "./djMixSession";
 import { appLog, startTelemetry, telemetry } from "./telemetry";
 import { FpsSampler, watchBabylonLog, watchWebGlContext } from "./telemetry/performance";
 import { DebugOverlay } from "./debugOverlay";
@@ -771,6 +772,10 @@ function openDjBooth(here: Room, view: RoomScene | undefined): void {
   });
 }
 
+// The DJ mixer open, if one is: told the rows playing again when the connection comes back (the server stopped its song
+// as the old connection closed), and the room drawn again lit to them.
+let djMixer: MixSession | undefined;
+
 // A refused call's error, with the server's own words as its message.
 async function asked<T>(call: Promise<T>): Promise<T> {
   try {
@@ -786,7 +791,7 @@ async function asked<T>(call: Promise<T>): Promise<T> {
  */
 async function openDjMixer(view: RoomScene): Promise<void> {
   const { djMixPanel } = await import("./djMixDialog");
-  overlay.showDjMixer(djMixPanel({
+  const panel = djMixPanel({
     start: () => asked(connection.startMixing()),
     loops: (count) => connection.mixLoops(count),
     finish: async () => {
@@ -800,10 +805,13 @@ async function openDjMixer(view: RoomScene): Promise<void> {
     left: leftWith,
   }, {
     level: (level) => view.mixLevel(level),
+    inset: (share) => view.insetBottom(share),
     dance: () => {
       connection.emote("dance").catch(() => undefined);
     },
-  }));
+  });
+  djMixer = panel.session;
+  overlay.showDjMixer(panel);
 }
 
 // The Dojo panel open, if one is: news of the mat goes to it.
@@ -1276,7 +1284,7 @@ function rejoin(reason: "roomLost" | "reconnected"): void {
       },
       // Back into the home the cat was in, if it still lets the cat in; Town Square if not.
       current.home ? () => backInto(current.home?.ownerId ?? "") : (roomId) => goTo(roomId, stayAfterRefusal(reason, room)),
-    );
+    ).then(() => djMixer?.resend());
   }
 }
 

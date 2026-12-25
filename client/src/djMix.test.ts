@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barSeconds, clock, dancePace, MixDesk, mixLights, mixLoops, mixRows, songSeconds } from "./djMix";
+import { barSeconds, clock, coveredShare, dancePace, MixDesk, mixLights, mixLoops, mixRows, songSeconds } from "./djMix";
 
 const first = (row: string) => mixLoops.find((loop) => loop.row === row)?.id ?? "";
 const second = (row: string) => mixLoops.filter((loop) => loop.row === row)[1]?.id ?? "";
@@ -118,6 +118,18 @@ describe("how the club lights up to the mix", () => {
     const speeds = lights.map((light) => light?.speed ?? 0);
     expect(speeds[0]).toBeLessThan(speeds[1] ?? 0);
     expect(speeds[1]).toBeLessThan(speeds[2] ?? 0);
+  });
+});
+
+describe("the room framed above the mixer", () => {
+  it("is the share of the screen under the sheet's top", () => {
+    expect(coveredShare(844 - 211, 844)).toBeCloseTo(0.25);
+    expect(coveredShare(900, 844)).toBe(0);
+  });
+
+  it("never gives the sheet more than half the screen, nor anything on a screen of no height", () => {
+    expect(coveredShare(100, 844)).toBe(0.5);
+    expect(coveredShare(0, 0)).toBe(0);
   });
 });
 

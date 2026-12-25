@@ -604,6 +604,32 @@ describe("RoomScene", () => {
     }
   });
 
+  // The DJ mixer docks at the bottom of a phone held upright: the room is framed in the screen above it, not under it.
+  it("frames the room above a sheet docked at the bottom of a portrait screen, and the whole screen again after", () => {
+    const engine = new NullEngine({ renderWidth: 390, renderHeight: 844, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    view.show({ ...room });
+    const camera = () => (view as unknown as { scene: Scene }).scene.activeCamera;
+
+    view.insetBottom(0.3);
+    expect(camera()?.viewport.y).toBeCloseTo(0.3);
+    expect(camera()?.viewport.height).toBeCloseTo(0.7);
+    view.insetBottom(0);
+    expect(camera()?.viewport.y).toBe(0);
+    expect(camera()?.viewport.height).toBe(1);
+  });
+
+  it("keeps the whole of a landscape screen for the room, sheet or no sheet", () => {
+    const engine = new NullEngine({ renderWidth: 1280, renderHeight: 800, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    view.show({ ...room });
+
+    view.insetBottom(0.3);
+    const camera = (view as unknown as { scene: Scene }).scene.activeCamera;
+    expect(camera?.viewport.y).toBe(0);
+    expect(camera?.viewport.height).toBe(1);
+  });
+
   // The player's own mixer at the booth lights the floor for them alone, harder the more rows play, over whatever the
   // room's track is; closing it (no rows) brings back the room's, a track put on meanwhile included.
   it("lights the dance floor to the player's mix while they mix, and to the room's track after", () => {

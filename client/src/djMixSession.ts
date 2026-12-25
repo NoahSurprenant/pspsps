@@ -17,6 +17,8 @@ export interface MixStage {
   level(level: number): void;
   /** The cat starts dancing at the booth, where everyone in the room sees it. */
   dance(): void;
+  /** The share of the screen the mixer covers from the bottom: the room is framed in the rest (0: all of it). */
+  inset?(share: number): void;
 }
 
 export interface MixSound {
@@ -35,6 +37,7 @@ export class MixSession {
   // Whether the server is recording a song for this sitting.
   private recording = false;
   private asking = false;
+  private closed = false;
 
   constructor(private readonly bank: MixBank, private readonly stage: MixStage, private readonly sound: MixSound) {}
 
@@ -86,16 +89,34 @@ export class MixSession {
     this.tell(level);
   }
 
+  /**
+   * The connection came back (the server stopped the song as the old one closed) or the room was drawn again: the room
+   * and, while a song records, the server are told the rows playing now.
+   */
+  resend(): void {
+    if (this.closed) return;
+    const level = this.desk.level(this.sound.now);
+    this.shown = level;
+    this.stage.level(level);
+    this.tell(level);
+  }
+
   /** The mixer closed: the room goes back to its own lights, and a song left recording is paid. */
   leave(): void {
+    if (this.closed) return;
+    this.closed = true;
     this.stage.level(0);
     if (!this.recording) return;
     this.recording = false;
-    this.bank.finish()
-      .then((paid) => {
-        if (paid.coins > 0) this.bank.left?.(paid.coins);
-      })
-      .catch(() => undefined);
+    void this.settle().then((paid) => {
+      if (paid.coins > 0) this.bank.left?.(paid.coins);
+    }).catch(() => undefined);
+  }
+
+  // Ends the song on the server: the rows playing told once more (a change lost on the way counts from here), then paid.
+  private async settle(): Promise<{ coins: number; totalCoins: number }> {
+    await this.bank.loops(this.desk.level(this.sound.now)).catch(() => undefined);
+    return this.bank.finish();
   }
 
   private tell(level: number): void {
@@ -108,7 +129,7 @@ export class MixSession {
     if (this.desk.state === "recording") this.desk.record(this.sound.now);
     this.asking = true;
     try {
-      const paid = await this.bank.finish();
+      const paid = await this.settle();
       const coins = paid.coins === 1 ? "coin" : "coins";
       this.announcement = paid.coins > 0 ? `Song saved! It earned ${paid.coins} ${coins}.` : "Song saved. More loops for longer earn coins.";
     } catch (error) {
