@@ -106,10 +106,15 @@ is missing"), and the cluster has to start over. Redis keeps it in an append-onl
 ## Rolling updates and versions
 
 During a rolling update, old and new pods run side by side, and a grain call from one may run on the other. Grain
-interfaces are versioned (`[Version]`), with Orleans' rolling upgrade settings, `BackwardCompatible` and
-`AllCompatibleVersions` ([Grain interface versioning](https://learn.microsoft.com/dotnet/orleans/grains/grain-versioning/grain-versioning),
-[Deploy new versions of grains](https://learn.microsoft.com/dotnet/orleans/grains/grain-versioning/deploying-new-versions-of-grains)):
-an old pod's call may run on a new activation, and a new pod's calls only reach new ones. That holds only if every
+interfaces are versioned (`[Version]`), with `BackwardCompatible` and `LatestVersion`
+([Grain interface versioning](https://learn.microsoft.com/dotnet/orleans/grains/grain-versioning/grain-versioning),
+[Version selector strategy](https://learn.microsoft.com/dotnet/orleans/grains/grain-versioning/version-selector-strategy)):
+an old pod's call may run on a new activation, a new pod's calls only reach new ones, and a new activation is always of
+the newest version, whoever's call starts it. Orleans' rolling-upgrade default, `AllCompatibleVersions`, would let an old
+pod's call start a room on an old silo, where the next new pod's call can't run it: the room would be thrown off and
+started again on a new silo, its cats sent back in, and with old and new pods both calling, that could happen over and
+over during one update (the open world is one room grain, so all of it at once). `LatestVersion` starts it on a new
+silo the first time. That holds only if every
 change is backward compatible: architecture.md, "Changing what pods say to each other", has the rules, and a test
 holds them.
 
