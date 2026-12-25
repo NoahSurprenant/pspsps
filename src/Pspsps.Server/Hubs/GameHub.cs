@@ -726,6 +726,27 @@ public sealed partial class GameHub(
         return await Pay(await grains.GetGrain<IPizzaShiftGrain>(PlayerId).Finish(score), "That shift wasn't started.");
     }
 
+    /// <summary>Starts recording a song at the DJ booth of the room this tab's cat is in, with no loops playing yet.</summary>
+    public async Task StartMixing()
+    {
+        await EnsureInRoomWith(room => room.HasDjBooth, "The DJ booth is in the Night Club.");
+        await grains.GetGrain<IDjMixGrain>(PlayerId).Start();
+    }
+
+    /// <summary>The song recording has <paramref name="loops"/> loops playing from now: the server times them (<see cref="Domain.Mixing.DjMix"/>).</summary>
+    public async Task MixLoops(int loops)
+    {
+        await EnsureCurrentTab();
+        await grains.GetGrain<IDjMixGrain>(PlayerId).Play(loops);
+    }
+
+    /// <summary>Ends the song recording and pays for what it played (<see cref="Domain.Mixing.DjMix"/>).</summary>
+    public async Task<CartRunPaidView> FinishMixing()
+    {
+        await EnsureCurrentTab();
+        return await Pay(await grains.GetGrain<IDjMixGrain>(PlayerId).Finish(), "That song wasn't started.");
+    }
+
     /// <summary>Starts a ride on the tube behind the boat moored in the room this tab's cat is in.</summary>
     public async Task StartTubeRide()
     {

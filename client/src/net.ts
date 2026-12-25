@@ -374,6 +374,20 @@ export class GameConnection {
     return this.call<CartRunPaidView>("FinishPizzaShift", score);
   }
 
+  /** Starts recording a song at the DJ booth: the server times the loops playing from here. */
+  startMixing(): Promise<void> {
+    return this.call("StartMixing");
+  }
+
+  /** The song recording has <loops> loops playing from now. */
+  mixLoops(loops: number): Promise<void> {
+    return this.call("MixLoops", loops);
+  }
+
+  finishMixing(): Promise<CartRunPaidView> {
+    return this.call<CartRunPaidView>("FinishMixing");
+  }
+
   openDojo(): Promise<DojoScreen> {
     return this.call<DojoScreen>("OpenDojo");
   }

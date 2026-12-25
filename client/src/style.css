@@ -2793,3 +2793,145 @@ button.danger {
     font-size: 1.2rem;
   }
 }
+
+/* The DJ mixer: docked at the bottom, over a clear backdrop, so the player's cat stays in sight dancing at the booth and
+   the dance floor lighting up to the mix. A row of pads for each of the beat, the bass and the melody. */
+.sheet.dj-mix-sheet {
+  position: fixed;
+  margin: auto auto 0.5rem;
+  width: min(28rem, calc(100% - 1rem));
+  padding: 0.6rem 0.8rem 0.4rem;
+  gap: 0.4rem;
+}
+
+.sheet.dj-mix-sheet::backdrop {
+  background: transparent;
+}
+
+/* Close sits by the heading, out of the pads' way: the sheet stays short enough to see the cat over it on a phone. */
+.sheet.dj-mix-sheet > button.quiet {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.35rem;
+  padding: 0.2rem 0.8rem;
+}
+
+.dj-mix {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.sheet .dj-mix-status {
+  font-size: 0.85rem;
+}
+
+.dj-mix-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.dj-mix-row {
+  display: grid;
+  grid-template-columns: 4.1rem repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.dj-mix-label {
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+.dj-mix-pad {
+  padding: 0.3rem 0.4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dj-mix-beat .dj-mix-pad[aria-pressed="true"] {
+  background: #ff5fae;
+}
+
+.dj-mix-bass .dj-mix-pad[aria-pressed="true"] {
+  background: #5aa6f0;
+}
+
+.dj-mix-melody .dj-mix-pad[aria-pressed="true"] {
+  background: #ffd21f;
+}
+
+.dj-mix-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  /* Clear of Close, top right. */
+  padding-right: 5rem;
+}
+
+.dj-mix-record {
+  min-width: 7rem;
+}
+
+.dj-mix-record::before {
+  content: "\25CF\00A0";
+  color: #e0453a;
+}
+
+.dj-mix-record.recording {
+  background: #e0453a;
+  color: white;
+}
+
+.dj-mix-record.recording::before {
+  content: "\25A0\00A0";
+  color: white;
+}
+
+.sheet .dj-mix-readout {
+  font-variant-numeric: tabular-nums;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.sheet .dj-mix-readout:empty {
+  display: none;
+}
+
+/* A phone on its side: the mixer stands at the right, beside the booth rather than over it. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .sheet.dj-mix-sheet {
+    margin: auto 0.5rem auto auto;
+    width: min(22rem, 48%);
+  }
+}
+
+/* The smallest phones: the pads' names and the song's readout still fit. */
+@media (max-width: 22rem) {
+  .dj-mix-row {
+    grid-template-columns: 3.2rem repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  .dj-mix-label,
+  .dj-mix-pad,
+  .sheet .dj-mix-readout {
+    font-size: 0.8rem;
+  }
+
+  .dj-mix-pad {
+    padding: 0.3rem 0.15rem;
+  }
+
+  .dj-mix-record {
+    min-width: 0;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .dj-mix-controls {
+    gap: 0.4rem;
+    padding-right: 4.6rem;
+  }
+}

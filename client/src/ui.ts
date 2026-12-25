@@ -22,6 +22,7 @@ import type { WaterPanel } from "./cascadeDialog";
 import type { SnowPanel } from "./snowDialog";
 import { type KitchenMaker, pizzaPanel } from "./pizzaDialog";
 import type { PawFourPanel } from "./pawFourDialog";
+import type { DjMixPanel } from "./djMixDialog";
 import type { CartBank } from "./cartRunSession";
 import { activityLabel } from "./roomActivities";
 import { drawMap } from "./worldMap";
@@ -897,12 +898,16 @@ export class Overlay {
   }
 
   /**
-   * The DJ booth: the tracks to put on for the whole room, the one playing marked. Shown again while open (another cat
-   * put a track on), it is brought up to date in place.
+   * The DJ booth: the mixer, to record a song of the player's own, and the tracks to put on for the whole room, the one
+   * playing marked. Shown again while open (another cat put a track on), it is brought up to date in place.
    */
-  showDjBooth(choices: readonly { id: string; name: string; playing: boolean }[], play: (track: string) => void): void {
+  showDjBooth(choices: readonly { id: string; name: string; playing: boolean }[], play: (track: string) => void, mix: () => void): void {
+    const mixer = button("Mix a song", mix, "primary");
+    mixer.dataset.focusKey = "mix";
     this.openDialog({ kind: "dj-booth" }, "dj-booth", openingHeading("DJ booth"),
-      el("p", { text: "Put on a track: the dance floor lights up to it for everyone here." }),
+      el("p", { text: "Mix a song from loops, just for you, and earn coins." }),
+      el("div", { className: "actions" }, mixer),
+      el("p", { text: "Or put on a track: the dance floor lights up to it for everyone here." }),
       el("div", { className: "actions" }, ...choices.map((choice) => {
         const pick = button(choice.name, () => play(choice.id), choice.playing ? "primary" : "");
         pick.setAttribute("aria-pressed", String(choice.playing));
@@ -910,6 +915,11 @@ export class Overlay {
         pick.dataset.focusKey = `track-${choice.id}`;
         return pick;
       })));
+  }
+
+  /** Opens the DJ mixer, docked under the room so the player's cat stays in sight. */
+  showDjMixer(panel: DjMixPanel): void {
+    this.openDialog({ kind: "dj-mix" }, "dj-mix-sheet", panel.element);
   }
 
   /** Opens Mine Cart Run over the room. */
@@ -1278,7 +1288,8 @@ export type OpenDialog =
   | { kind: "catalogue" }
   | { kind: "dressing" }
   | { kind: "notice" }
-  | { kind: "dj-booth" };
+  | { kind: "dj-booth" }
+  | { kind: "dj-mix" };
 
 /** The small control under the player's own name on their own card, to open the inline Rename box. */
 function renameButton(start: () => void): HTMLElement {

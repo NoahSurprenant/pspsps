@@ -271,6 +271,19 @@ describe("Cat", () => {
     expect(scene.animationGroups.filter((group) => group.isPlaying).map((group) => group.name)).toEqual(["cat-a-walk"]);
   });
 
+  it("dances at the pace it is set to, and walks at its own", async () => {
+    const { cat } = await makeCat("cat-a", "Grey");
+    const group = (clip: string) => scene.animationGroups.find((made) => made.name === `cat-a-${clip}`);
+
+    cat.play("dance");
+    cat.setPace(1.5);
+    expect(group("dance")?.speedRatio).toBe(1.5);
+    cat.play("walk");
+    expect(group("walk")?.speedRatio).toBe(1);
+    cat.play("dance");
+    expect(group("dance")?.speedRatio).toBe(1.5);
+  });
+
   it("paints the fur on the model, outlined, and shuts the eyes asleep", async () => {
     const { cat, root } = await makeCat("cat-a", "Calico");
     const calico = coatOf("Calico");

@@ -1,5 +1,6 @@
 using Pspsps.Domain.CartRun;
 using Pspsps.Domain.Catnip;
+using Pspsps.Domain.Mixing;
 using Pspsps.Domain.Pizza;
 using Pspsps.Domain.Tube;
 
@@ -20,6 +21,7 @@ public sealed class GamePayRateTests
             Assert.That(TubePay.PointsPerCoin, Is.EqualTo(10), "Tube Tow");
             Assert.That(CatnipPay.PointsPerCoin, Is.EqualTo(5), "Catnip Haul");
             Assert.That(PizzaPay.PointsPerCoin, Is.EqualTo(4), "Pizza Rush");
+            Assert.That(DjMix.PointsPerCoin, Is.EqualTo(10), "DJ mixer");
         });
     }
 }

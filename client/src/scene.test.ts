@@ -604,6 +604,35 @@ describe("RoomScene", () => {
     }
   });
 
+  // The player's own mixer at the booth lights the floor for them alone, harder the more rows play, over whatever the
+  // room's track is; closing it (no rows) brings back the room's, a track put on meanwhile included.
+  it("lights the dance floor to the player's mix while they mix, and to the room's track after", () => {
+    const tile = (x: number) => ({
+      shape: "box" as const, width: 1.45, height: 0.02, depth: 1.65, at: [x, 0.012, 0] as [number, number, number], colour: "#ff3fd0",
+      outlined: false, cycle: ["#ff3fd0", "#3fd0ff", "#ff2a2a"],
+    });
+    setLooks({ rooms: [{ id: "club", look: { sky: "#111111", floorColour: "#222222", wallColour: "#333333", backdrop: { parts: [tile(-0.8), tile(0.8)] } } }], variants: [] });
+    try {
+      const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+      view.show({ ...room, roomId: "club", width: 16, depth: 11, track: "disco" });
+      const scene = (view as unknown as { scene: Scene }).scene;
+      const frames = () => new Set(scene.meshes.filter((mesh) => mesh.name.startsWith("lights-")).map((mesh) => mesh.name)).size;
+
+      expect(frames()).toBe(3);
+      view.mixLevel(1);
+      expect(frames()).toBe(8);
+      view.mixLevel(3);
+      expect(frames()).toBe(4);
+      view.playTrack("funk");
+      expect(frames()).toBe(4);
+      expect(view.playing).toBe("funk");
+      view.mixLevel(0);
+      expect(frames()).toBe(5);
+    } finally {
+      setLooks(JSON.parse(seed) as LooksData);
+    }
+  });
+
   // A picked mushroom patch is the player's own: bare at once, its caps back once the server's time is up; the server's
   // list of what the player picked is drawn in place of what the page knew.
   it("draws a patch the player picked bare, and grown again once it has grown back, as the server says", () => {

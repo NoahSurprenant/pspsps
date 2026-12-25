@@ -1,0 +1,121 @@
+// One sitting at the DJ booth's mixer: the pads and Record, the desk that keeps them in time, the sound, the server
+// that scores the song on its own clock (StartMixing, MixLoops, FinishMixing), and the room the player's cat dances in.
+import { clock, MixDesk, type MixChange } from "./djMix";
+import { paysLine } from "./gamePay";
+
+/** The server's side of a song: it times the rows playing itself, and pays at the end. */
+export interface MixBank {
+  start(): Promise<void>;
+  loops(count: number): Promise<void>;
+  finish(): Promise<{ coins: number; totalCoins: number }>;
+  /** Told what a song left recording earned (more than nothing): the mixer is closed, so it can't say. */
+  left?(coins: number): void;
+}
+
+/** The room behind the mixer: its lights and the player's cat follow the rows playing. */
+export interface MixStage {
+  level(level: number): void;
+  /** The cat starts dancing at the booth, where everyone in the room sees it. */
+  dance(): void;
+}
+
+export interface MixSound {
+  readonly now: number;
+  play(change: MixChange, origin: number): void;
+  wake(): void;
+}
+
+const whyOf = (error: unknown) => (error instanceof Error ? error.message : "the song couldn't be saved");
+
+export class MixSession {
+  readonly desk = new MixDesk();
+  announcement = `Press Record, then put loops on. ${paysLine("mix")}.`;
+  // The rows the room was last shown playing.
+  private shown = 0;
+  // Whether the server is recording a song for this sitting.
+  private recording = false;
+  private asking = false;
+
+  constructor(private readonly bank: MixBank, private readonly stage: MixStage, private readonly sound: MixSound) {}
+
+  /** What Record does next. */
+  get recordLabel(): "Record" | "Stop" {
+    return this.desk.state === "recording" ? "Stop" : "Record";
+  }
+
+  /** What the mixer shows of the song: its time and score while recording. */
+  get readout(): string {
+    if (this.desk.state === "ready") return "";
+    return `${clock(this.desk.secondsIn(this.sound.now))} · ${this.desk.score} points`;
+  }
+
+  /** A pad pressed: its loop goes on (or off) on the next bar. */
+  press(loop: string): void {
+    this.sound.wake();
+    this.sound.play(this.desk.choose(loop, this.sound.now), this.desk.barsFrom);
+  }
+
+  /** Record pressed: a song starts, or the one recording ends and is paid. */
+  async record(): Promise<void> {
+    this.sound.wake();
+    if (this.asking) return;
+    if (this.desk.state === "recording") return this.finish();
+    this.asking = true;
+    try {
+      await this.bank.start();
+      this.recording = true;
+      this.desk.record(this.sound.now);
+      this.stage.dance();
+      this.tell(this.desk.level(this.sound.now));
+      this.announcement = "Recording. Switch loops on and off, and press Stop to finish the song.";
+    } catch (error) {
+      this.announcement = whyOf(error);
+    } finally {
+      this.asking = false;
+    }
+  }
+
+  /** Each frame: the song counted on, ended at its length, and the room shown the rows playing. */
+  tick(): void {
+    const now = this.sound.now;
+    if (this.desk.tick(now)) void this.finish();
+    const level = this.desk.level(now);
+    if (level === this.shown) return;
+    this.shown = level;
+    this.stage.level(level);
+    this.tell(level);
+  }
+
+  /** The mixer closed: the room goes back to its own lights, and a song left recording is paid. */
+  leave(): void {
+    this.stage.level(0);
+    if (!this.recording) return;
+    this.recording = false;
+    this.bank.finish()
+      .then((paid) => {
+        if (paid.coins > 0) this.bank.left?.(paid.coins);
+      })
+      .catch(() => undefined);
+  }
+
+  private tell(level: number): void {
+    if (this.recording && this.desk.state === "recording") this.bank.loops(level).catch(() => undefined);
+  }
+
+  private async finish(): Promise<void> {
+    if (!this.recording) return;
+    this.recording = false;
+    if (this.desk.state === "recording") this.desk.record(this.sound.now);
+    this.asking = true;
+    try {
+      const paid = await this.bank.finish();
+      this.announcement = paid.coins > 0
+        ? `Song saved! It earned ${paid.coins} ${paid.coins === 1 ? "coin" : "coins"}.`
+        : "Song saved. More loops for longer earn coins.";
+    } catch (error) {
+      this.announcement = `No coins this time: ${whyOf(error)}`;
+    } finally {
+      this.asking = false;
+    }
+  }
+}

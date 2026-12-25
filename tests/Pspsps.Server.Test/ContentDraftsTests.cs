@@ -2,6 +2,7 @@ using System.Text.Json;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain.Fishing;
 using Pspsps.Domain.Foraging;
+using Pspsps.Domain.Mixing;
 using Pspsps.Domain.Rooms;
 
 namespace Pspsps.Server.Test;
@@ -337,6 +338,22 @@ public sealed class ContentDraftsTests
         {
             Assert.That(patches, Is.GreaterThanOrEqualTo(4), "the Forest's patches, at least");
             Assert.That(bestPerMinute, Is.LessThan(fishingPerMinute / 4));
+        });
+    }
+
+    [Test]
+    public void MixingAtTheDjBooth_WithEveryRowPlaying_PaysWellUnderFishing()
+    {
+        // Mixing asks little of a cat: every row on, then nothing to do but wait for the song to end. The best a cat can
+        // do, song after song with no time between, must stay under a third of fishing (and so under the mini games).
+        var bestPerMinute = DjMix.MostCoins / DjMix.LongestSong.TotalMinutes;
+        var fishingPerMinute = FishCatalog.All.Sum(f => f.Coins * f.Weight) / (double)FishCatalog.All.Sum(f => f.Weight)
+            * 60 / ((FishingLine.ShortestWait + FishingLine.LongestWait).TotalSeconds / 2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Content.RoomList.Any(room => room.Layout.Props.Any(prop => prop.Kind == PropKinds.ClubDjStage)), Is.True, "a room has the booth");
+            Assert.That(bestPerMinute, Is.LessThan(fishingPerMinute / 3), $"{bestPerMinute:0.#} coins a minute against fishing's {fishingPerMinute:0.#}");
         });
     }
 

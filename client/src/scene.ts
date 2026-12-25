@@ -44,6 +44,7 @@ import {
   floorPixelsPerMetre, paintTurf, powerOfTwo, seeded, streetTile, textureSize, wallPixelsPerMetre, type Brush, type Floorplan,
 } from "./paint";
 import { activityName, MushroomPicks, patchSpot, RoomActivities } from "./roomActivities";
+import { dancePace, mixLights } from "./djMix";
 import { trackParts } from "./djTracks";
 import { hitboxes, Outlines, roomShapes } from "./debugShapes";
 import { catalogueStandKind } from "./catalogue";
@@ -164,6 +165,9 @@ export class RoomScene {
   // The track the room's DJ booth plays, and each room's dance-floor lights, built again in its colours when it changes.
   private track: string | null = null;
   private floorLights: { parts: Part[]; lights: Cycling | undefined }[] = [];
+  // The rows playing on the player's own DJ mixer (0: not mixing), which light the floor for them alone, and how fast.
+  private mixing = 0;
+  private lightSpeed = 1;
   private activityClicked: (prop: PropView) => void = () => {};
   private props: PropView[] = [];
   private outlines: Outlines | undefined;
@@ -319,10 +323,32 @@ export class RoomScene {
   /** The room's DJ booth plays <track> now: the dance floor lights up in its colours and pattern. */
   playTrack(track: string): void {
     if (track === this.track) return;
+    const lit = this.litTrack();
     this.track = track;
+    if (this.litTrack() !== lit) this.relight();
+  }
+
+  /**
+   * The player mixing at the DJ booth has <level> rows playing: for them alone the floor lights up brighter and faster
+   * the more there are, and their cat dances harder. None is the room's own lights and pace again.
+   */
+  mixLevel(level: number): void {
+    const lit = this.litTrack();
+    this.mixing = level;
+    this.lightSpeed = mixLights(level)?.speed ?? 1;
+    if (this.litTrack() !== lit) this.relight();
+    if (this.playerId) this.cats.get(this.playerId)?.model?.setPace(dancePace(level));
+  }
+
+  // The track the floor shows: the player's mix while they play one, or the room's.
+  private litTrack(): string | null {
+    return mixLights(this.mixing)?.track ?? this.track;
+  }
+
+  private relight(): void {
     for (const floor of this.floorLights) {
       floor.lights?.dispose();
-      floor.lights = cycling(this.scene, "lights", trackParts(floor.parts, track));
+      floor.lights = cycling(this.scene, "lights", trackParts(floor.parts, this.litTrack()));
     }
   }
 
@@ -407,6 +433,8 @@ export class RoomScene {
     hatchOpening.reset();
     this.track = room.track ?? null;
     this.floorLights = [];
+    this.mixing = 0;
+    this.lightSpeed = 1;
     this.gui = AdvancedDynamicTexture.CreateFullscreenUI("ui", true, this.scene);
     // Its names and bubbles take no focus: left on, it took Tab for itself whenever the canvas had the focus (after a tap
     // on the room), and the keyboard could no longer reach the page's buttons.
@@ -676,9 +704,9 @@ export class RoomScene {
       backdrop.isPickable = false;
     }
     const dance: { parts: Part[]; lights: Cycling | undefined } = { parts: scenery.filter(isCycling), lights: undefined };
-    dance.lights = cycling(this.scene, "lights", trackParts(dance.parts, this.track));
+    dance.lights = cycling(this.scene, "lights", trackParts(dance.parts, this.litTrack()));
     this.floorLights.push(dance);
-    animations.push(...liveParts(this.scene, scenery.filter((part) => !isCycling(part)), () => scoreShown(this.score)), (seconds) => dance.lights?.step(seconds));
+    animations.push(...liveParts(this.scene, scenery.filter((part) => !isCycling(part)), () => scoreShown(this.score)), (seconds) => dance.lights?.step(seconds * this.lightSpeed));
 
     // The pond: a flat disc of water just above the floor. Clicking it fishes, rather than walking into it.
     if (chunk.pond) {
