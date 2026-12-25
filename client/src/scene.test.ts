@@ -604,6 +604,61 @@ describe("RoomScene", () => {
     }
   });
 
+  // The DJ mixer docks at the bottom of a phone held upright: the room is framed in the screen above it, not under it.
+  it("frames the room above a sheet docked at the bottom of a portrait screen, and the whole screen again after", () => {
+    const engine = new NullEngine({ renderWidth: 390, renderHeight: 844, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    view.show({ ...room });
+    const camera = () => (view as unknown as { scene: Scene }).scene.activeCamera;
+
+    view.insetBottom(0.3);
+    expect(camera()?.viewport.y).toBeCloseTo(0.3);
+    expect(camera()?.viewport.height).toBeCloseTo(0.7);
+    view.insetBottom(0);
+    expect(camera()?.viewport.y).toBe(0);
+    expect(camera()?.viewport.height).toBe(1);
+  });
+
+  it("keeps the whole of a landscape screen for the room, sheet or no sheet", () => {
+    const engine = new NullEngine({ renderWidth: 1280, renderHeight: 800, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    view.show({ ...room });
+
+    view.insetBottom(0.3);
+    const camera = (view as unknown as { scene: Scene }).scene.activeCamera;
+    expect(camera?.viewport.y).toBe(0);
+    expect(camera?.viewport.height).toBe(1);
+  });
+
+  // The player's own mixer at the booth lights the floor for them alone, harder the more rows play, over whatever the
+  // room's track is; closing it (no rows) brings back the room's, a track put on meanwhile included.
+  it("lights the dance floor to the player's mix while they mix, and to the room's track after", () => {
+    const tile = (x: number) => ({
+      shape: "box" as const, width: 1.45, height: 0.02, depth: 1.65, at: [x, 0.012, 0] as [number, number, number], colour: "#ff3fd0",
+      outlined: false, cycle: ["#ff3fd0", "#3fd0ff", "#ff2a2a"],
+    });
+    setLooks({ rooms: [{ id: "club", look: { sky: "#111111", floorColour: "#222222", wallColour: "#333333", backdrop: { parts: [tile(-0.8), tile(0.8)] } } }], variants: [] });
+    try {
+      const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+      view.show({ ...room, roomId: "club", width: 16, depth: 11, track: "disco" });
+      const scene = (view as unknown as { scene: Scene }).scene;
+      const frames = () => new Set(scene.meshes.filter((mesh) => mesh.name.startsWith("lights-")).map((mesh) => mesh.name)).size;
+
+      expect(frames()).toBe(3);
+      view.mixLevel(1);
+      expect(frames()).toBe(8);
+      view.mixLevel(3);
+      expect(frames()).toBe(4);
+      view.playTrack("funk");
+      expect(frames()).toBe(4);
+      expect(view.playing).toBe("funk");
+      view.mixLevel(0);
+      expect(frames()).toBe(5);
+    } finally {
+      setLooks(JSON.parse(seed) as LooksData);
+    }
+  });
+
   // A picked mushroom patch is the player's own: bare at once, its caps back once the server's time is up; the server's
   // list of what the player picked is drawn in place of what the page knew.
   it("draws a patch the player picked bare, and grown again once it has grown back, as the server says", () => {

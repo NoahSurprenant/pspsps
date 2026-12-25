@@ -11,6 +11,10 @@ grain ICatnipHaulGrain 1: Task<Int32> Finish(Int32 score)
 grain ICartRunGrain 1: Task Start()
 grain ICartRunGrain 1: Task<Int32> Finish(Int32 score)
 
+grain IDjMixGrain 1: Task Start()
+grain IDjMixGrain 1: Task Play(Int32 loops)
+grain IDjMixGrain 1: Task<Int32> Finish()
+
 grain IDojoDuelGrain 1: Task<DuelAnswer> Leave(Guid playerId)
 grain IDojoDuelGrain 1: Task<DuelAnswer> Look(Guid playerId)
 grain IDojoDuelGrain 1: Task<DuelAnswer> Play(Guid playerId, Int32 cardId)

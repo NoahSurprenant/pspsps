@@ -112,7 +112,7 @@ describe("mushroom patches", () => {
 
 describe("the DJ booth", () => {
   it("has a keyboard button", () => {
-    expect(activityLabel({ kind: "club-dj-stage", x: 0, z: 0, radius: 2.6, facing: 0 }, [])).toBe("Play a track");
+    expect(activityLabel({ kind: "club-dj-stage", x: 0, z: 0, radius: 2.6, facing: 0 }, [])).toBe("Play at the DJ booth");
   });
 });
 

@@ -171,6 +171,21 @@ time; anvils, fish and flower pots join in from the second truck on, and there a
 `StartCatnipHaul` (only from a room with the sacks) and `FinishCatnipHaul` go through `ICatnipHaulGrain` and `CatnipPay`,
 as the cart ride's do.
 
+The DJ mixer is played at the Night Club's DJ booth ("Mix a song" on the booth's sheet, beside the room's tracks). It
+docks under the room (on a phone held upright the room is framed in the screen above it), so the player's cat stays in sight: a row of pads each for a beat, a bass line and a melody, one loop
+at a time in each row, every loop in A minor at 120 beats a minute (`client/src/audio/mix`, CC0, listed in its
+`LICENSES.md`), played round with Web Audio and switched on the next bar so they stay in time (`djMix.ts`,
+`djMixAudio.ts`, `djMixSession.ts`, `djMixDialog.ts`). Only the player hears it. Record starts a song and Record (Stop)
+again finishes it; a song ends by itself after three minutes. The more rows play, the faster the player's cat dances
+and the brighter and faster the dance floor lights up, for the player alone; the room sees the cat dance at the booth
+(the dance emote). The browser claims no score: the hub's `StartMixing`, `MixLoops` (how many rows play, whenever that
+changes, and again when the connection comes back and just before the end) and `FinishMixing`, each only from a room
+with the booth, go through the player's `IDjMixGrain`, which times the rows on its own clock (`DjMix`): a point a
+second for each row playing over the song's first three minutes, a coin for every ten points, so at most 54 coins a song
+(18 a minute). A cat leaving the booth's room by any way (a door, the map, a closed tab) stops its song there
+(`Play(0)`), so nothing it claims to play elsewhere counts. Fishing's whole cycle (the bite's average wait, reeling half
+way through its window, the cast cooldown) pays about 56 coins a minute: mixing stays under a third of it.
+
 Paw Four is the first played by two: each of the Book Room's game tables ("Play Paw Four"), and the Agents' Command Room's
 briefing table and the Wildpaw Glade's feast table, counted with them (`RoomDefinition.GameTables`, numbered in the room's order), hosts a game of four in a
 line on a board seven by six. The rules and seats are the server's (`PawFourTable`, held per table by `IPawFourGrain`);

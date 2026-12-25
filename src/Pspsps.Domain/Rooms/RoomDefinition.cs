@@ -193,6 +193,9 @@ public sealed record RoomDefinition(
     /// <summary>Whether sacks to unload stand here (a <see cref="PropKinds.Cafe2SackTrolley"/> among the props).</summary>
     public bool HasCatnipSacks => Props.Any(p => p.Kind == PropKinds.Cafe2SackTrolley);
 
+    /// <summary>Whether a DJ booth to mix a song at stands here (a <see cref="PropKinds.ClubDjStage"/> among the props).</summary>
+    public bool HasDjBooth => Props.Any(p => p.Kind == PropKinds.ClubDjStage);
+
     /// <summary>The nearest spot on the floor to <paramref name="target"/>.</summary>
     public Position Clamp(Position target) => new(
         Math.Clamp(target.X, -Width / 2, Width / 2),

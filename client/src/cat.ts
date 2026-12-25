@@ -155,6 +155,7 @@ export class Cat {
   private coat: Coat;
   private fur: FurColor;
   private playing: CatAnimation | undefined;
+  private pace = 1;
   // What it has on, and the nodes drawing each (one for each of the four paws).
   private readonly worn: Partial<Record<WearSlot, { id: string; nodes: TransformNode[] }>> = {};
 
@@ -262,6 +263,17 @@ export class Cat {
     this.put("hand", hand, this.anchors.paws.slice(0, hand === null ? 2 : handPaws(hand)));
   }
 
+  /** How fast the cat dances (1: its own pace): harder at the DJ booth the more loops play. */
+  setPace(pace: number): void {
+    this.pace = pace;
+    if (this.playing === "dance") {
+      const group = this.groups.get("dance");
+      if (group) {
+        group.speedRatio = pace;
+      }
+    }
+  }
+
   /** Plays <animation> from its start, unless it is playing already and not to <restart>. */
   play(animation: CatAnimation, restart = false): void {
     if (animation === this.playing && !restart) {
@@ -270,7 +282,7 @@ export class Cat {
     for (const group of this.groups.values()) {
       group.stop();
     }
-    this.groups.get(animation)?.start(loops(animation));
+    this.groups.get(animation)?.start(loops(animation), animation === "dance" ? this.pace : 1);
     this.playing = animation;
     this.paint();
     this.showHeld();

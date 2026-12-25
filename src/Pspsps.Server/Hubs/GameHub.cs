@@ -505,6 +505,7 @@ public sealed partial class GameHub(
             throw;
         }
 
+        await StopMixingIn(key);
         // A home's door leads to a room of the world the cat came from.
         var next = RoomKey.For(place.WorldId, target.RoomId);
         try
@@ -724,6 +725,32 @@ public sealed partial class GameHub(
     {
         await EnsureCurrentTab();
         return await Pay(await grains.GetGrain<IPizzaShiftGrain>(PlayerId).Finish(score), "That shift wasn't started.");
+    }
+
+    private const string DjBoothIsInTheClub = "The DJ booth is in the Night Club.";
+
+    /// <summary>Starts recording a song at the DJ booth of the room this tab's cat is in, with no loops playing yet.</summary>
+    public async Task StartMixing()
+    {
+        await EnsureInRoomWith(room => room.HasDjBooth, DjBoothIsInTheClub);
+        await grains.GetGrain<IDjMixGrain>(PlayerId).Start();
+    }
+
+    /// <summary>
+    /// The song recording has <paramref name="loops"/> loops playing from now: the server times them
+    /// (<see cref="Domain.Mixing.DjMix"/>). Only from the booth's room: a cat that left it stopped its song (StopMixingIn).
+    /// </summary>
+    public async Task MixLoops(int loops)
+    {
+        await EnsureInRoomWith(room => room.HasDjBooth, DjBoothIsInTheClub);
+        await grains.GetGrain<IDjMixGrain>(PlayerId).Play(loops);
+    }
+
+    /// <summary>Ends the song recording and pays for what it played (<see cref="Domain.Mixing.DjMix"/>), at the booth.</summary>
+    public async Task<CartRunPaidView> FinishMixing()
+    {
+        await EnsureInRoomWith(room => room.HasDjBooth, DjBoothIsInTheClub);
+        return await Pay(await grains.GetGrain<IDjMixGrain>(PlayerId).Finish(), "That song wasn't started.");
     }
 
     /// <summary>Starts a ride on the tube behind the boat moored in the room this tab's cat is in.</summary>
@@ -2444,8 +2471,40 @@ public sealed partial class GameHub(
 
     private async Task LeaveRoom(string key)
     {
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, key);
-        await grains.GetGrain<IRoomGrain>(key).Leave(PlayerId, Context.ConnectionId);
+        try
+        {
+            await Groups.RemoveFromGroupAsync(Context.ConnectionId, key);
+            await grains.GetGrain<IRoomGrain>(key).Leave(PlayerId, Context.ConnectionId);
+        }
+        finally
+        {
+            await StopMixingIn(key);
+        }
+    }
+
+    // A cat out of a room with the DJ booth (by any way: a door, the map, a closed tab) stops the song it may be recording
+    // there: nothing it says it plays counts from here. Rooms without the booth leave the mixer's grain asleep.
+    private async Task StopMixingIn(string key)
+    {
+        if (RoomKey.HomeOwner(key) is not null)
+        {
+            return;
+        }
+
+        var (worldId, roomId) = RoomKey.Parse(key);
+        if (rooms.OfWorld(worldId).Find(roomId) is not { HasDjBooth: true })
+        {
+            return;
+        }
+
+        try
+        {
+            await grains.GetGrain<IDjMixGrain>(PlayerId).Play(0);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            LogMixNotStopped(logger, e, PlayerId);
+        }
     }
 
     // Leaves the room and the world the connection was in. The world is left even when leaving the room fails.
@@ -2498,6 +2557,9 @@ public sealed partial class GameHub(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s pick of mushrooms couldn't be saved")]
     private static partial void LogPickNotPaid(ILogger logger, Exception exception, Guid playerId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId}'s song at the DJ booth couldn't be stopped as the cat left; it is refused away from the booth")]
+    private static partial void LogMixNotStopped(ILogger logger, Exception exception, Guid playerId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't be paid {Coins} coins for a game")]
     private static partial void LogRideNotPaid(ILogger logger, Exception exception, Guid playerId, int coins);

@@ -44,6 +44,8 @@ import {
   floorPixelsPerMetre, paintTurf, powerOfTwo, seeded, streetTile, textureSize, wallPixelsPerMetre, type Brush, type Floorplan,
 } from "./paint";
 import { activityName, MushroomPicks, patchSpot, RoomActivities } from "./roomActivities";
+import { Viewport } from "@babylonjs/core/Maths/math.viewport";
+import { dancePace, mixLights } from "./djMix";
 import { trackParts } from "./djTracks";
 import { hitboxes, Outlines, roomShapes } from "./debugShapes";
 import { catalogueStandKind } from "./catalogue";
@@ -164,6 +166,9 @@ export class RoomScene {
   // The track the room's DJ booth plays, and each room's dance-floor lights, built again in its colours when it changes.
   private track: string | null = null;
   private floorLights: { parts: Part[]; lights: Cycling | undefined }[] = [];
+  // The rows playing on the player's own DJ mixer (0: not mixing), which light the floor for them alone, and how fast.
+  private mixing = 0;
+  private lightSpeed = 1;
   private activityClicked: (prop: PropView) => void = () => {};
   private props: PropView[] = [];
   private outlines: Outlines | undefined;
@@ -187,6 +192,9 @@ export class RoomScene {
   ) => void = () => {};
   private pickScreen: (x: number, y: number, straight?: boolean, finger?: boolean) => void = () => {};
   private changeZoom: (factor: number) => void = () => {};
+  // The share of a portrait screen a sheet docked at the bottom covers (the DJ mixer): the room is framed above it.
+  private inset = 0;
+  private refit: () => void = () => {};
   private zoom: number | undefined;
   /**
    * The player's own cat: a tap on it opens the player's own card, but only when nothing else a tap goes to is along its
@@ -274,6 +282,18 @@ export class RoomScene {
     this.pickScreen(x, y, false, true);
   }
 
+  /**
+   * A sheet docked at the bottom covers <share> of the screen (0: none): on a portrait screen the room is framed in the
+   * part above it, so the cat isn't hidden under the sheet with empty sky over the room. A landscape screen keeps the
+   * whole of it (the sheet sits at the side there, or leaves the room room enough).
+   */
+  insetBottom(share: number): void {
+    const next = Math.max(0, Math.min(share, 0.5));
+    if (next === this.inset) return;
+    this.inset = next;
+    this.refit();
+  }
+
   zoomBy(factor: number): void {
     if (factor !== 1) {
       this.changeZoom(factor);
@@ -319,10 +339,32 @@ export class RoomScene {
   /** The room's DJ booth plays <track> now: the dance floor lights up in its colours and pattern. */
   playTrack(track: string): void {
     if (track === this.track) return;
+    const lit = this.litTrack();
     this.track = track;
+    if (this.litTrack() !== lit) this.relight();
+  }
+
+  /**
+   * The player mixing at the DJ booth has <level> rows playing: for them alone the floor lights up brighter and faster
+   * the more there are, and their cat dances harder. None is the room's own lights and pace again.
+   */
+  mixLevel(level: number): void {
+    const lit = this.litTrack();
+    this.mixing = level;
+    this.lightSpeed = mixLights(level)?.speed ?? 1;
+    if (this.litTrack() !== lit) this.relight();
+    if (this.playerId) this.cats.get(this.playerId)?.model?.setPace(dancePace(level));
+  }
+
+  // The track the floor shows: the player's mix while they play one, or the room's.
+  private litTrack(): string | null {
+    return mixLights(this.mixing)?.track ?? this.track;
+  }
+
+  private relight(): void {
     for (const floor of this.floorLights) {
       floor.lights?.dispose();
-      floor.lights = cycling(this.scene, "lights", trackParts(floor.parts, track));
+      floor.lights = cycling(this.scene, "lights", trackParts(floor.parts, this.litTrack()));
     }
   }
 
@@ -407,6 +449,8 @@ export class RoomScene {
     hatchOpening.reset();
     this.track = room.track ?? null;
     this.floorLights = [];
+    this.mixing = 0;
+    this.lightSpeed = 1;
     this.gui = AdvancedDynamicTexture.CreateFullscreenUI("ui", true, this.scene);
     // Its names and bubbles take no focus: left on, it took Tab for itself whenever the canvas had the focus (after a tap
     // on the room), and the keyboard could no longer reach the page's buttons.
@@ -465,6 +509,8 @@ export class RoomScene {
       camera.target.set(focus.x, 0, focus.z);
     };
     const fit = () => {
+      const share = this.engine.getRenderWidth() < this.engine.getRenderHeight() ? this.inset : 0;
+      camera.viewport = new Viewport(0, share, 1, 1 - share);
       aspect = this.engine.getAspectRatio(camera);
       fitted = cameraRadius(aspect, view.width, view.depth);
       camera.beta = roomPitch(aspect);
@@ -478,6 +524,7 @@ export class RoomScene {
       fit();
     };
     fit();
+    this.refit = fit;
     this.engine.onResizeObservable.add(fit);
     this.scene.onDisposeObservable.add(() => this.engine.onResizeObservable.removeCallback(fit));
     camera.inputs.clear();
@@ -676,9 +723,9 @@ export class RoomScene {
       backdrop.isPickable = false;
     }
     const dance: { parts: Part[]; lights: Cycling | undefined } = { parts: scenery.filter(isCycling), lights: undefined };
-    dance.lights = cycling(this.scene, "lights", trackParts(dance.parts, this.track));
+    dance.lights = cycling(this.scene, "lights", trackParts(dance.parts, this.litTrack()));
     this.floorLights.push(dance);
-    animations.push(...liveParts(this.scene, scenery.filter((part) => !isCycling(part)), () => scoreShown(this.score)), (seconds) => dance.lights?.step(seconds));
+    animations.push(...liveParts(this.scene, scenery.filter((part) => !isCycling(part)), () => scoreShown(this.score)), (seconds) => dance.lights?.step(seconds * this.lightSpeed));
 
     // The pond: a flat disc of water just above the floor. Clicking it fishes, rather than walking into it.
     if (chunk.pond) {

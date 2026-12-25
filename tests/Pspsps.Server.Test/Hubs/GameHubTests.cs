@@ -3680,6 +3680,112 @@ public sealed class GameHubTests
         Assert.That(await hub.GetWarnings(), Is.EqualTo(new[] { new WarningView(id, "Be nice.") }));
     }
 
+    private IDjMixGrain MixGrain()
+    {
+        var mix = Substitute.For<IDjMixGrain>();
+        _grains.GetGrain<IDjMixGrain>(Tom.Id, null).Returns(mix);
+        return mix;
+    }
+
+    /// <summary>Only a cat in the DJ booth's room records: a song's loops and its end are refused anywhere else, and the song is not touched.</summary>
+    [Test]
+    public async Task MixingAwayFromTheDjBooth_IsRefused_AndLeavesTheSongAlone()
+    {
+        var mix = MixGrain();
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        var start = await Assert.ThrowsAsync<HubException>(() => hub.StartMixing());
+        var loops = await Assert.ThrowsAsync<HubException>(() => hub.MixLoops(3));
+        var finish = await Assert.ThrowsAsync<HubException>(() => hub.FinishMixing());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(start!.Message, Is.EqualTo("The DJ booth is in the Night Club."));
+            Assert.That(loops!.Message, Is.EqualTo("The DJ booth is in the Night Club."));
+            Assert.That(finish!.Message, Is.EqualTo("The DJ booth is in the Night Club."));
+        });
+        await mix.DidNotReceiveWithAnyArgs().Start();
+        await mix.DidNotReceiveWithAnyArgs().Play(default);
+        await mix.DidNotReceiveWithAnyArgs().Finish();
+    }
+
+    [Test]
+    public async Task MixingAtTheDjBooth_GoesToThePlayersSong_AndPaysWhatItEarned()
+    {
+        var mix = MixGrain();
+        mix.Finish().Returns(0);
+        var hub = Hub(TableInTheSquare(PropKinds.ClubDjStage));
+        await hub.EnterWorld("tabby");
+
+        await hub.StartMixing();
+        await hub.MixLoops(2);
+        var paid = await hub.FinishMixing();
+
+        await mix.Received(1).Start();
+        await mix.Received(1).Play(2);
+        Assert.That(paid.Coins, Is.Zero);
+    }
+
+    /// <summary>A cat that walks out of the booth's room stops its song there: nothing it claims to play counts after.</summary>
+    [Test]
+    public async Task GoingThroughADoor_OutOfTheDjBoothsRoom_StopsTheSong()
+    {
+        var mix = MixGrain();
+        var hub = Hub(TableInTheSquare(PropKinds.ClubDjStage));
+        await hub.EnterWorld("tabby");
+        _room.LeaveThrough(Tom.Id, Connection, "cafe").Returns(new DoorTarget("cafe", "town-square"));
+
+        await hub.GoThroughDoor("cafe");
+
+        await mix.Received(1).Play(0);
+    }
+
+    [Test]
+    public async Task GoingToAnotherRoom_OutOfTheDjBoothsRoom_StopsTheSong()
+    {
+        var mix = MixGrain();
+        var hub = Hub(TableInTheSquare(PropKinds.ClubDjStage));
+        await hub.EnterWorld("tabby");
+
+        await hub.GoToRoom("cafe");
+
+        await mix.Received(1).Play(0);
+    }
+
+    [Test]
+    public async Task ATabClosing_InTheDjBoothsRoom_StopsTheSong_EvenWhenTheRoomCannotAnswer()
+    {
+        var mix = MixGrain();
+        var hub = Hub(TableInTheSquare(PropKinds.ClubDjStage));
+        await hub.EnterWorld("tabby");
+        _room.Leave(Tom.Id, Connection).ThrowsAsync(new TimeoutException());
+
+        try
+        {
+            await hub.OnDisconnectedAsync(null);
+        }
+        catch (TimeoutException)
+        {
+            // Whether the failure surfaces doesn't matter; that the song stops does.
+        }
+
+        await mix.Received(1).Play(0);
+    }
+
+    [Test]
+    public async Task LeavingARoomWithoutTheBooth_LeavesTheMixerAsleep()
+    {
+        var mix = MixGrain();
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        await hub.GoToRoom("cafe");
+        await hub.OnDisconnectedAsync(null);
+
+        await mix.DidNotReceiveWithAnyArgs().Play(default);
+    }
+
     private GameHub Hub(TimeProvider? time = null, ILogger<GameHub>? logger = null) => Hub(FixedRoomLibrary.Starting(), time, logger);
 
     private GameHub Hub(IRoomLibrary rooms, TimeProvider? time = null, ILogger<GameHub>? logger = null, string connection = Connection)

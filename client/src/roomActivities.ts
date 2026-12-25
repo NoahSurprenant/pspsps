@@ -17,7 +17,7 @@ const actions: Record<string, string> = {
   "glade-feast-table": "Play Paw Four",
   "cafe2-sack-trolley": "Unload the catnip truck",
   "field-mushrooms": "Pick mushrooms",
-  "club-dj-stage": "Play a track",
+  "club-dj-stage": "Play at the DJ booth",
   "dojo-fire-closed": "Try the Fire Dojo's door",
   "dojo-water-closed": "Try the Water Dojo's door",
   "snow-forts-table": "Play Snow Forts",

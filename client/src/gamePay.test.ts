@@ -8,6 +8,6 @@ describe("how the games pay", () => {
   });
 
   it("has the rates the server pays at", () => {
-    expect(pointsPerCoin).toEqual({ cartRun: 25, tube: 10, catnip: 5, pizza: 4 });
+    expect(pointsPerCoin).toEqual({ cartRun: 25, tube: 10, catnip: 5, pizza: 4, mix: 10 });
   });
 });

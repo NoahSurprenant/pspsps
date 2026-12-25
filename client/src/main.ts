@@ -1,3 +1,4 @@
+import type { MixSession } from "./djMixSession";
 import { appLog, startTelemetry, telemetry } from "./telemetry";
 import { FpsSampler, watchBabylonLog, watchWebGlContext } from "./telemetry/performance";
 import { DebugOverlay } from "./debugOverlay";
@@ -292,7 +293,7 @@ const connection = new GameConnection({
     scene?.playTrack(played.track);
     const told = trackAnnouncements.message(played, me?.id, (id) => here.heardName(id), Date.now());
     if (told) overlay.toast(told, false);
-    if (overlay.openDialogFor?.kind === "dj-booth") openDjBooth(here);
+    if (overlay.openDialogFor?.kind === "dj-booth") openDjBooth(here, scene);
   }),
   catDressed: (outfit) => {
     onRoom((here) => {
@@ -740,7 +741,7 @@ async function arrivedAt(prop: PropView, view: RoomScene, here: Room): Promise<v
     return;
   }
   if (prop.kind === "field-mushrooms") return pickMushrooms(view);
-  if (prop.kind === "club-dj-stage") return openDjBooth(here);
+  if (prop.kind === "club-dj-stage") return openDjBooth(here, view);
   overlay.toast(view.tend(prop));
 }
 
@@ -758,12 +759,59 @@ async function pickMushrooms(view: RoomScene): Promise<void> {
   }
 }
 
-/** The DJ booth's sheet: a track picked goes on for the whole room (TrackPlayed tells everyone, this tab too). */
-function openDjBooth(here: Room): void {
+/**
+ * The DJ booth's sheet: the mixer, for a song of the player's own; or a track picked goes on for the whole room
+ * (TrackPlayed tells everyone, this tab too).
+ */
+function openDjBooth(here: Room, view: RoomScene | undefined): void {
   overlay.showDjBooth(trackChoices(here.snapshot.track), (track) => {
     overlay.closeDialog();
     connection.playTrack(track).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }, () => {
+    if (view) void openDjMixer(view);
   });
+}
+
+// The DJ mixer open, if one is: told the rows playing again when the connection comes back (the server stopped its song
+// as the old connection closed), and the room drawn again lit to them.
+let djMixer: MixSession | undefined;
+
+// A refused call's error, with the server's own words as its message.
+async function asked<T>(call: Promise<T>): Promise<T> {
+  try {
+    return await call;
+  } catch (error) {
+    throw new Error(messageOf(error), { cause: error });
+  }
+}
+
+/**
+ * The DJ mixer, docked under the room: a song of the player's own, which only they hear. The server times the loops it
+ * plays and pays for them; the room sees the cat dance at the booth, and the floor lights up to the mix for the player.
+ */
+async function openDjMixer(view: RoomScene): Promise<void> {
+  const { djMixPanel } = await import("./djMixDialog");
+  const panel = djMixPanel({
+    start: () => asked(connection.startMixing()),
+    loops: (count) => connection.mixLoops(count),
+    finish: async () => {
+      const paid = await asked(connection.finishMixing());
+      if (me) {
+        me = { ...me, coins: paid.totalCoins };
+        overlay.setCoins(me.coins);
+      }
+      return paid;
+    },
+    left: leftWith,
+  }, {
+    level: (level) => view.mixLevel(level),
+    inset: (share) => view.insetBottom(share),
+    dance: () => {
+      connection.emote("dance").catch(() => undefined);
+    },
+  });
+  djMixer = panel.session;
+  overlay.showDjMixer(panel);
 }
 
 // The Dojo panel open, if one is: news of the mat goes to it.
@@ -1236,7 +1284,7 @@ function rejoin(reason: "roomLost" | "reconnected"): void {
       },
       // Back into the home the cat was in, if it still lets the cat in; Town Square if not.
       current.home ? () => backInto(current.home?.ownerId ?? "") : (roomId) => goTo(roomId, stayAfterRefusal(reason, room)),
-    );
+    ).then(() => djMixer?.resend());
   }
 }
 
