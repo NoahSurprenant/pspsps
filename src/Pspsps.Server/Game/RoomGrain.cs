@@ -298,6 +298,20 @@ internal sealed partial class RoomGrain(
         await broadcaster.CatEmoted(_key, EmoteView.From(done));
     }
 
+    public async Task Throw(Guid playerId, double x, double z)
+    {
+        var target = new Position(x, z);
+        if (_world is { } world)
+        {
+            var open = Rule(() => world.Throw(playerId, target, time.GetUtcNow()));
+            await broadcaster.CatThrew(WatchersOf(playerId), ThrowView.From(open));
+            return;
+        }
+
+        var thrown = Rule(() => _state.Throw(playerId, target, time.GetUtcNow()));
+        await broadcaster.CatThrew(_key, ThrowView.From(thrown));
+    }
+
     public async Task Dress(OutfitView outfit)
     {
         ArgumentNullException.ThrowIfNull(outfit);

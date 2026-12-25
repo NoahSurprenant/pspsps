@@ -425,6 +425,15 @@ export type Emote = "sit" | "meow" | "wave" | "sleep" | "dance";
 /** The emotes a cat holds until it walks. */
 export type Pose = "sit" | "sleep" | "dance";
 
+/** A cat threw something from where it stood to a spot (Contracts.cs, ThrowView): in the room's metres, or the world's out in the open. */
+export interface ThrowView {
+  playerId: string;
+  fromX: number;
+  fromZ: number;
+  toX: number;
+  toZ: number;
+}
+
 export interface EmoteView {
   playerId: string;
   emote: Emote;

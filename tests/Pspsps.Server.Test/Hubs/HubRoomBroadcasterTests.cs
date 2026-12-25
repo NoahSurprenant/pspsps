@@ -70,6 +70,24 @@ public sealed class HubRoomBroadcasterTests
     }
 
     [Test]
+    public async Task AThrow_IsToldToTheWholeRoom_OrToTheTabsThatSeeTheCat()
+    {
+        var hub = Substitute.For<IHubContext<GameHub, IGameClient>>();
+        var room = Substitute.For<IGameClient>();
+        var near = Substitute.For<IGameClient>();
+        hub.Clients.Group("tabby/cafe").Returns(room);
+        hub.Clients.Clients(Arg.Is<IReadOnlyList<string>>(tabs => tabs.SequenceEqual(new[] { "felix-tab" }))).Returns(near);
+        var thrown = new ThrowView(Guid.NewGuid(), 1, 2, 3, 4);
+        var broadcaster = new HubRoomBroadcaster(hub, new FakeTimeProvider());
+
+        await broadcaster.CatThrew("tabby/cafe", thrown);
+        await broadcaster.CatThrew(["felix-tab"], thrown);
+
+        await room.Received(1).CatThrew(thrown);
+        await near.Received(1).CatThrew(thrown);
+    }
+
+    [Test]
     public async Task ATrackPutOnAtTheBooth_IsToldToTheWholeRoom()
     {
         var hub = Substitute.For<IHubContext<GameHub, IGameClient>>();

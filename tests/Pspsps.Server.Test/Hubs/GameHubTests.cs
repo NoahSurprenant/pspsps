@@ -477,6 +477,17 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task Throw_AsksTheRoomTheCatIsIn()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        await hub.Throw(2.5, -1);
+
+        await _room.Received(1).Throw(Tom.Id, 2.5, -1);
+    }
+
+    [Test]
     public async Task PlayTrack_AsksTheRoomTheCatIsIn()
     {
         var hub = Hub();

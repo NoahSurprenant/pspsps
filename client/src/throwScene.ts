@@ -1,0 +1,293 @@
+// Draws the throws in a room (throwing.ts says how they fly): a small balloon in an arc, the splash where it lands, a
+// splash on a cat it lands on, and the targets that wobble when hit. All in the room's flat, outlined style.
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import type { Scene } from "@babylonjs/core/scene";
+import { buildParts, type Part } from "./props";
+import {
+  arcPoint, catHit, flightSeconds, projectileLooks, splashOpacity, splashSeconds, targetHit, Volley, wobbleAngle,
+  type Point, type ProjectileKind, type Spot,
+} from "./throwing";
+
+/** How high over the ground a cat lets go of a throw. */
+const pawHeight = 0.75;
+/** How long the spray thrown up as a throw bursts lasts. */
+const spraySeconds = 0.45;
+/** How long the little splash on a cat that was hit lasts, and how high on it (about its ears). */
+const wetSeconds = 1.1;
+const wetHeight = 1.05;
+
+/** A target drawn apart from the still props, so it can wobble: its mesh rocks on the top of its foot. */
+export interface ShownTarget {
+  x: number;
+  z: number;
+  radius: number;
+  /** How high its face is, where a throw at it lands. */
+  height: number;
+  mesh: Mesh;
+  hitAt: number | undefined;
+}
+
+/** What the drawing needs of the room. */
+export interface ThrowRoom {
+  /** How high the ground is at a spot (a terrace, a hill). */
+  ground(spot: Spot): number;
+  /** The cats drawn now, where they are, to know which one a throw lands on. */
+  cats(): readonly (Spot & { playerId: string })[];
+  /** The cat <playerId> is splashed: <node> is where to hang the splash on it. */
+  catNode(playerId: string): TransformNode | undefined;
+  /** Whether the player asks for less motion: a throw then lands at once, and targets don't rock. */
+  still: boolean;
+}
+
+interface Flight {
+  from: Point;
+  to: Point;
+  seconds: number;
+  age: number;
+  thrower: string;
+  colour: string;
+  ball: Mesh | undefined;
+  splash: Mesh | undefined;
+  spray: Mesh | undefined;
+  /** The splash's age, once it has landed. */
+  landed: number | undefined;
+}
+
+interface Wet {
+  mesh: Mesh;
+  /** The cat it is on: it follows the cat, over its head and a little toward the camera, so the cat never hides it. */
+  cat: TransformNode;
+  age: number;
+}
+
+/** The parts of a projectile of <kind> in <colour>, its middle at the origin. */
+export function projectileParts(kind: ProjectileKind, colour: string): Part[] {
+  const look = projectileLooks[kind];
+  const d = look.diameter;
+  const body: Part = { shape: "ball", diameter: d, height: look.knot ? d * 1.15 : d, at: [0, 0, 0], colour };
+  if (!look.knot) {
+    return [body];
+  }
+  return [
+    body,
+    { shape: "cylinder", diameter: d * 0.28, top: d * 0.12, height: d * 0.2, at: [0, d * 0.62, 0], colour },
+    // A shine on its front, toward the camera.
+    { shape: "ball", diameter: d * 0.28, at: [-d * 0.18, d * 0.18, -d * 0.36], colour: "#ffffff", outlined: false },
+  ];
+}
+
+/**
+ * The splash a projectile of <kind> leaves on the ground: a puddle with a darker rim (for the outline the room's things
+ * have: an ink outline would show through as it fades), drops round it, and bits of the balloon in <colour>.
+ */
+export function splashParts(kind: ProjectileKind, colour: string): Part[] {
+  const look = projectileLooks[kind];
+  const flat = (x: number, z: number, diameter: number, y: number, hex: string): Part =>
+    ({ shape: "cylinder", diameter, height: 0.01, at: [x, y, z], colour: hex, sides: 18, outlined: false });
+  const drops: [number, number, number][] = [[0.62, -0.1, 0.16], [-0.55, 0.28, 0.14], [-0.25, -0.58, 0.12], [0.3, 0.6, 0.11]];
+  const parts: Part[] = [
+    flat(0, 0, 0.93, 0.008, look.rim),
+    flat(0.18, 0.12, 0.58, 0.008, look.rim),
+    flat(0, 0, 0.85, 0.012, look.splash),
+    flat(0.18, 0.12, 0.5, 0.012, look.splash),
+    flat(0.05, -0.05, 0.3, 0.016, look.spray),
+    ...drops.flatMap(([x, z, d]) => [flat(x, z, d + 0.06, 0.008, look.rim), flat(x, z, d, 0.012, look.splash)]),
+  ];
+  if (look.knot) {
+    // Torn rubber, the balloon's own colour.
+    parts.push(
+      { shape: "box", width: 0.14, height: 0.02, depth: 0.07, at: [-0.16, 0.024, 0.05], turn: [0, 0.6, 0], colour, outlined: false },
+      { shape: "box", width: 0.1, height: 0.02, depth: 0.06, at: [0.24, 0.024, -0.2], turn: [0, -0.9, 0], colour, outlined: false },
+    );
+  }
+  return parts;
+}
+
+/** The drops a burst throws up, in a ring at the origin: spread out and fallen by the scene as they fly. */
+export function sprayParts(kind: ProjectileKind): Part[] {
+  const look = projectileLooks[kind];
+  return Array.from({ length: 7 }, (_, n): Part => {
+    const turn = (n / 7) * Math.PI * 2;
+    return {
+      shape: "ball", diameter: n % 2 === 0 ? 0.1 : 0.075, at: [Math.cos(turn) * 0.12, 0.05 + (n % 3) * 0.04, Math.sin(turn) * 0.12],
+      colour: n % 3 === 0 ? look.spray : look.rim, outlined: false,
+    };
+  });
+}
+
+/** The throws in one room: each flies, lands and dries up; at most ten at once (Volley). */
+export class ThrowShow {
+  private readonly volley = new Volley<Flight>();
+  private readonly wet: Wet[] = [];
+  private thrown = 0;
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly room: ThrowRoom,
+    private readonly targets: readonly ShownTarget[],
+    private readonly kind: ProjectileKind,
+  ) {}
+
+  /** How many throws show now (for the end-to-end tests). */
+  get count(): number {
+    return this.volley.items.length;
+  }
+
+  /** The targets hit lately, still wobbling (for the end-to-end tests). */
+  get wobbling(): number {
+    return this.targets.filter((target) => target.hitAt !== undefined).length;
+  }
+
+  /**
+   * <thrower> threw from <from> (where its cat is drawn) to <to> on the floor: a throw landing on a target lands on its
+   * face. Every browser told the same throw works out the same target from the same spot.
+   */
+  launch(thrower: string, from: Spot, to: Spot): void {
+    const look = projectileLooks[this.kind];
+    const colour = look.colours[this.thrown++ % look.colours.length] ?? "#ffffff";
+    const target = targetHit(this.targets, to);
+    const start = { x: from.x, y: this.room.ground(from) + pawHeight, z: from.z };
+    const end = target ? { x: to.x, y: this.room.ground(target) + target.height, z: to.z } : { x: to.x, y: this.room.ground(to), z: to.z };
+    const ball = buildParts(this.scene, "thrown", projectileParts(this.kind, colour), { moves: true });
+    if (ball) ball.isPickable = false;
+    const flight: Flight = {
+      from: start, to: end, seconds: this.room.still ? 0 : flightSeconds(Math.hypot(to.x - from.x, to.z - from.z)), age: 0,
+      thrower, colour, ball, splash: undefined, spray: undefined, landed: undefined,
+    };
+    for (const old of this.volley.add(flight)) this.drop(old);
+    this.place(flight);
+    if (flight.seconds === 0) this.land(flight);
+  }
+
+  /** Moves everything on by <seconds>. */
+  step(seconds: number): void {
+    for (const flight of [...this.volley.items]) {
+      flight.age += seconds;
+      if (flight.landed === undefined) {
+        this.place(flight);
+        if (flight.age >= flight.seconds) this.land(flight);
+      } else {
+        this.dry(flight, seconds);
+      }
+    }
+    this.stepWet(seconds);
+    for (const target of this.targets) {
+      if (target.hitAt === undefined) continue;
+      target.hitAt += seconds;
+      const angle = this.room.still ? 0 : wobbleAngle(target.hitAt);
+      target.mesh.rotation.z = angle;
+      if (angle === 0 && target.hitAt > 0.1) target.hitAt = undefined;
+    }
+  }
+
+  /** Everything goes: the room is left. */
+  dispose(): void {
+    for (const flight of this.volley.clear()) this.drop(flight);
+    for (const wet of this.wet.splice(0)) wet.mesh.dispose(false, true);
+  }
+
+  private place(flight: Flight): void {
+    const share = flight.seconds === 0 ? 1 : flight.age / flight.seconds;
+    const at = arcPoint(flight.from, flight.to, share);
+    flight.ball?.position.set(at.x, at.y, at.z);
+    if (flight.ball) flight.ball.rotation.z = share * 2.4;
+  }
+
+  private land(flight: Flight): void {
+    flight.landed = 0;
+    flight.ball?.dispose(false, true);
+    flight.ball = undefined;
+    const spot = { x: flight.to.x, z: flight.to.z };
+    const ground = this.room.ground(spot);
+    const target = targetHit(this.targets, spot);
+    if (target) target.hitAt = 0;
+    flight.splash = buildParts(this.scene, "splash", splashParts(this.kind, flight.colour), { moves: true });
+    if (flight.splash) {
+      flight.splash.isPickable = false;
+      // On a target, the puddle runs down to its foot, a little in front of it.
+      flight.splash.position.set(spot.x, ground, target ? spot.z - target.radius * 0.5 : spot.z);
+      flight.splash.scaling.setAll(this.room.still ? 1 : 0.4);
+    }
+    flight.spray = this.room.still ? undefined : buildParts(this.scene, "spray", sprayParts(this.kind), { moves: true });
+    flight.spray?.position.set(flight.to.x, flight.to.y, flight.to.z);
+    if (flight.spray) flight.spray.isPickable = false;
+    const hit = catHit(this.room.cats(), spot, flight.thrower);
+    if (hit) this.soak(hit);
+  }
+
+  private dry(flight: Flight, seconds: number): void {
+    const age = (flight.landed ?? 0) + seconds;
+    flight.landed = age;
+    if (flight.splash) {
+      flight.splash.scaling.setAll(this.room.still ? 1 : Math.min(1, 0.4 + age * 5));
+      flight.splash.visibility = splashOpacity(age);
+    }
+    if (flight.spray) {
+      const t = age / spraySeconds;
+      if (t >= 1) {
+        flight.spray.dispose(false, true);
+        flight.spray = undefined;
+      } else {
+        flight.spray.scaling.set(1 + t * 4, 1 + t * 1.5, 1 + t * 4);
+        flight.spray.position.y = flight.to.y + t * (1 - t) * 1.2;
+        flight.spray.visibility = 1 - t * t;
+      }
+    }
+    if (age >= splashSeconds) {
+      this.volley.remove(flight);
+      this.drop(flight);
+    }
+  }
+
+  /** A tiny splash on the cat <playerId>: drops round its middle that spread and fade. Nothing else happens to it. */
+  private soak(playerId: string): void {
+    const node = this.room.catNode(playerId);
+    if (!node) return;
+    const mesh = buildParts(this.scene, "soaked", sprayParts(this.kind), { moves: true });
+    if (!mesh) return;
+    mesh.isPickable = false;
+    const wet = { mesh, cat: node, age: 0 };
+    this.wet.push(wet);
+    this.placeWet(wet, 0);
+  }
+
+  private stepWet(seconds: number): void {
+    for (const wet of [...this.wet]) {
+      wet.age += seconds;
+      const t = wet.age / wetSeconds;
+      if (t >= 1) {
+        wet.mesh.dispose(false, true);
+        this.wet.splice(this.wet.indexOf(wet), 1);
+        continue;
+      }
+      this.placeWet(wet, t);
+    }
+  }
+
+  /** A splash on a cat <t> of the way through: drops spreading out over its head and falling, fading as they go. */
+  private placeWet(wet: Wet, t: number): void {
+    const spread = this.room.still ? 2.5 : 1.6 + t * 3;
+    const at = wet.cat.position;
+    wet.mesh.position.set(at.x, at.y + wetHeight + t * (0.6 - t) * 0.8, at.z - 0.25);
+    wet.mesh.scaling.set(spread, 1 + t, spread);
+    wet.mesh.visibility = 1 - t * t;
+  }
+
+  private drop(flight: Flight): void {
+    for (const mesh of [flight.ball, flight.splash, flight.spray]) mesh?.dispose(false, true);
+    flight.ball = flight.splash = flight.spray = undefined;
+  }
+}
+
+/**
+ * A target's parts split for rocking: its foot (parts whose middle lies in the lowest tenth of it), which stays, and the
+ * rest, moved down so that the top of the foot (<pivot>) is their origin, to rock about.
+ */
+export function rockingParts(parts: readonly Part[]): { foot: Part[]; top: Part[]; pivot: number } {
+  const tallest = Math.max(0, ...parts.map((part) => part.at[1]));
+  const foot = parts.filter((part) => part.at[1] < tallest * 0.1);
+  const pivot = Math.max(0, ...foot.map((part) => part.at[1] + ("height" in part && part.height !== undefined ? part.height / 2 : 0)));
+  const top = parts.filter((part) => !foot.includes(part)).map((part) => ({ ...part, at: [part.at[0], part.at[1] - pivot, part.at[2]] as [number, number, number] }));
+  return { foot, top, pivot };
+}

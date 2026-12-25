@@ -211,6 +211,28 @@ grain IRoomGrain 7: Task<IReadOnlyList<ChatView>> RecentChatHeardBy(Guid playerI
 grain IRoomGrain 7: Task<RoomSnapshot> GoToCat(PlayerCard player, String session, Guid friendId)
 grain IRoomGrain 7: Task PlayTrack(Guid playerId, String track)
 grain IRoomGrain 7: Task<IReadOnlyList<PatchView>> MushroomsInReach(Guid playerId)
+grain IRoomGrain 8: Task Cast(Guid playerId)
+grain IRoomGrain 8: Task Dress(OutfitView outfit)
+grain IRoomGrain 8: Task Emote(Guid playerId, String emote)
+grain IRoomGrain 8: Task Furnish(HomeView home)
+grain IRoomGrain 8: Task Leave(Guid playerId, String session)
+grain IRoomGrain 8: Task Move(Guid playerId, Double x, Double z)
+grain IRoomGrain 8: Task Rename(Guid playerId, String displayName)
+grain IRoomGrain 8: Task Say(Guid playerId, String text)
+grain IRoomGrain 8: Task SendOut(IReadOnlyList<Guid> playerIds, String message)
+grain IRoomGrain 8: Task<Boolean> Has(Guid playerId, String session)
+grain IRoomGrain 8: Task<DoorTarget> LeaveThrough(Guid playerId, String session, String doorId)
+grain IRoomGrain 8: Task<IReadOnlyList<ChatView>> RecentChat()
+grain IRoomGrain 8: Task<IReadOnlyList<Guid>> CatsHere()
+grain IRoomGrain 8: Task<IReadOnlyList<String>> Renew(IReadOnlyList<PlayerSession> sessions)
+grain IRoomGrain 8: Task<ReelView> Reel(Guid playerId)
+grain IRoomGrain 8: Task<RoomSnapshot> Join(PlayerCard player, String session, String throughDoor)
+grain IRoomGrain 8: Task<String> WhereIs(Guid playerId, String session)
+grain IRoomGrain 8: Task<IReadOnlyList<ChatView>> RecentChatHeardBy(Guid playerId)
+grain IRoomGrain 8: Task<RoomSnapshot> GoToCat(PlayerCard player, String session, Guid friendId)
+grain IRoomGrain 8: Task PlayTrack(Guid playerId, String track)
+grain IRoomGrain 8: Task<IReadOnlyList<PatchView>> MushroomsInReach(Guid playerId)
+grain IRoomGrain 8: Task Throw(Guid playerId, Double x, Double z)
 
 grain IWorldGrain 1: Task Leave(Guid playerId, String session)
 grain IWorldGrain 1: Task<Boolean> TryEnter(Guid playerId, String session)
@@ -594,3 +616,9 @@ type PatchView 0: String RoomId
 type PatchView 1: Double X
 type PatchView 2: Double Z
 type RoomSnapshot 20: IReadOnlyList<TerraceView> Terraces
+
+type ThrowView 0: Guid PlayerId
+type ThrowView 1: Double FromX
+type ThrowView 2: Double FromZ
+type ThrowView 3: Double ToX
+type ThrowView 4: Double ToZ

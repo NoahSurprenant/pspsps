@@ -299,6 +299,8 @@ declare global {
       bubble(playerId: string): string | undefined;
       portrait(outfit: Outfit): Promise<string> | undefined;
       wardrobe(): Promise<Wardrobe>;
+      throws(): { throws: number; wobbling: number };
+      aiming(): boolean;
     };
   }
 }

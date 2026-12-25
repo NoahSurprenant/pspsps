@@ -4,6 +4,7 @@ import { FRAME_RATES, type FrameRate } from "./frameLimit";
 import { exitAction, exitSide } from "./doors";
 import { openOnFocus } from "./hatches";
 import { emoteBar, emoteForKey, isTyping } from "./emotes";
+import { isThrowKey } from "./throwing";
 import type { Fishing } from "./fishing";
 import { canGoTo, friendButtons, friendStatus, sections, whereIs, type FriendAction, type Here } from "./friends";
 import { coatOf } from "./fur";
@@ -80,6 +81,8 @@ export interface RoomKeys {
   travel: (roomId: string) => void;
   /** The map's Cat Homes Lane: to the player's own home. */
   goHome: () => void;
+  /** Aiming a throw: the throw key or button starts it (or calls it off), Escape calls it off. */
+  aim?: { toggle: () => void; cancel: () => void; on: () => boolean };
 }
 
 /** What the owner's controls in their own home do: decorate, and choose who may visit (now `visitors`). */
@@ -257,7 +260,15 @@ export class Overlay {
       choices.hidden = true;
       openEmotes.setAttribute("aria-expanded", "false");
     };
-    const emotes = el("div", { className: "emote-bar" }, openEmotes, choices);
+    // A finger's throw button beside the emotes (a mouse and keyboard throw with T, and show none).
+    const aim = keys.aim;
+    const throwButton = aim ? [button("Throw", () => aim.toggle(), "throw-toggle")] : [];
+    for (const toggle of throwButton) {
+      toggle.title = "Throw (T)";
+      toggle.setAttribute("aria-keyshortcuts", "T");
+      toggle.setAttribute("aria-pressed", "false");
+    }
+    const emotes = el("div", { className: "emote-bar" }, openEmotes, ...throwButton, choices);
     // The room the cat arrived in, until it walks into another (setHere).
     this.here = undefined;
     const map = button("", () => this.showMap(room, keys.travel, keys.goHome), "map-toggle");
@@ -304,6 +315,12 @@ export class Overlay {
       if (name) {
         event.preventDefault();
         emote(name);
+      }
+      if (aim && isThrowKey(event)) {
+        event.preventDefault();
+        aim.toggle();
+      } else if (aim?.on() && event.key === "Escape") {
+        aim.cancel();
       }
     }, { signal: this.showing.signal });
 
@@ -354,6 +371,11 @@ export class Overlay {
   }
 
   /** Shows where the line is: a Fish button, casting, waiting for a bite, a bite to reel in now, or reeling in. */
+  /** Shows whether the player is aiming a throw: the throw button stays pressed until the throw or Escape. */
+  setAiming(aiming: boolean): void {
+    this.root.querySelector(".throw-toggle")?.setAttribute("aria-pressed", String(aiming));
+  }
+
   setFishing(state: Fishing): void {
     const box = this.root.querySelector<HTMLElement>("#fishing");
     const controls = this.fishing;

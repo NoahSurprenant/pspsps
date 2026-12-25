@@ -22,6 +22,8 @@ internal sealed class HubRoomBroadcaster(IHubContext<GameHub, IGameClient> hub, 
 
     public Task TrackPlayed(string roomKey, TrackView track) => hub.Clients.Group(roomKey).TrackPlayed(track);
 
+    public Task CatThrew(string roomKey, ThrowView thrown) => hub.Clients.Group(roomKey).CatThrew(thrown);
+
     public Task CatDressed(string roomKey, OutfitView outfit) => hub.Clients.Group(roomKey).CatDressed(outfit);
 
     public Task CatRenamed(string roomKey, RenameView rename) => hub.Clients.Group(roomKey).CatRenamed(rename);
@@ -40,6 +42,8 @@ internal sealed class HubRoomBroadcaster(IHubContext<GameHub, IGameClient> hub, 
     public Task ChatSaid(IReadOnlyList<string> sessions, ChatView line) => hub.Clients.Clients(sessions).ChatSaid(line);
 
     public Task CatEmoted(IReadOnlyList<string> sessions, EmoteView emote) => hub.Clients.Clients(sessions).CatEmoted(emote);
+
+    public Task CatThrew(IReadOnlyList<string> sessions, ThrowView thrown) => hub.Clients.Clients(sessions).CatThrew(thrown);
 
     public Task CatDressed(IReadOnlyList<string> sessions, OutfitView outfit) => hub.Clients.Clients(sessions).CatDressed(outfit);
 

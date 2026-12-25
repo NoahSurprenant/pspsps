@@ -7,7 +7,7 @@ namespace Pspsps.Server.Game;
 /// Versioned: a change to it is add-only and bumps the version (docs/architecture.md, "Changing what pods say to each
 /// other"), which Pspsps.Server.Test's WireContractTests check against wire-contracts.txt.
 /// </remarks>
-[Version(7)] // MushroomsInReach and PlayTrack: picking a mushroom patch, and a track at the DJ booth.
+[Version(8)] // Throw: a cat throws at a spot, and the room sees it.
 public interface IRoomGrain : IGrainWithStringKey
 {
     /// <summary>
@@ -109,4 +109,10 @@ public interface IRoomGrain : IGrainWithStringKey
     /// plays it for cats coming in later (RoomSnapshot.Track). Refused away from the booth, or too soon after the last.
     /// </summary>
     Task PlayTrack(Guid playerId, string track);
+
+    /// <summary>
+    /// The cat throws at the spot (<paramref name="x"/>, <paramref name="z"/>): everyone who sees it is shown where from and
+    /// where to (CatThrew). Refused too soon after its last throw; a spot too far off is thrown at as far as a cat throws.
+    /// </summary>
+    Task Throw(Guid playerId, double x, double z);
 }

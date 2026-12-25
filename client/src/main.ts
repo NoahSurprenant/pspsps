@@ -51,6 +51,7 @@ import type {
   DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, SnowScreen, WorldSummary,
   BallView,
 } from "./types";
+import { ThrowAim, ThrowPace } from "./throwing";
 
 // First, so the errors of everything after are reported (when telemetry is on: docs/telemetry.md).
 startTelemetry();
@@ -184,6 +185,12 @@ const curtain = new Curtain(document.getElementById("curtain") ?? document.creat
   () => matchMedia("(prefers-reduced-motion: reduce)").matches);
 // Room events that arrive while the next room loads, for it once its snapshot shows.
 const loading = new PendingEvents<(room: Room) => void>();
+// Aiming a throw (the throw key or button), and the player's own pace of throws: the server refuses them faster.
+const throwPace = new ThrowPace();
+const aiming = new ThrowAim((on) => {
+  overlay.setAiming(on);
+  scene?.aimThrows(on ? throwHere : undefined);
+});
 // The pitch's ball as last told, to know a goal when the score changes.
 let lastBall: BallView | undefined;
 // Whom the player has muted: their chat lines and bubbles never show here.
@@ -222,6 +229,12 @@ declare global {
       frogs(): { petId: string; walked: boolean; x: number; y: number }[];
       /** What the owner is doing while decorating their home; undefined when not decorating. */
       decorating(): Decorating | undefined;
+      /** How many throws show in the room, and how many targets wobble from a hit. */
+      throws(): { throws: number; wobbling: number };
+      /** The room's targets, each where it is on the page, to throw at it. */
+      targets(): { x: number; z: number; screen: { x: number; y: number } | undefined }[];
+      /** Whether the player is aiming a throw. */
+      aiming(): boolean;
       /** The IDs of the players this one has muted, as this tab knows them. */
       mutes(): string[];
       /** What the bubble over a cat in the room says now, if anything. */
@@ -248,6 +261,9 @@ window.pspsps = {
   drawnProps: () => scene?.drawnProps ?? [],
   frogs: () => scene?.frogsOnScreen() ?? [],
   decorating: () => decorating,
+  throws: () => scene?.throwsShown() ?? { throws: 0, wobbling: 0 },
+  targets: () => scene?.targetsOnScreen() ?? [],
+  aiming: () => aiming.on,
   mutes: () => mutes.list.map((muted) => muted.playerId),
   bubble: (playerId) => scene?.bubbleOf(playerId),
   portrait: (outfit) => scene?.portraits.picture(outfit),
@@ -294,6 +310,10 @@ const connection = new GameConnection({
     here.emote(emote);
     scene?.emote(emote.playerId, emote.emote);
   }),
+  // A throw is a moment, not a change to the room: drawn in the room showing, never held for the next one.
+  catThrew: (thrown) => {
+    if (room) scene?.thrown(thrown);
+  },
   // A cat at the DJ booth put on a track: the floor lights up in it, and an open booth shows it, in place. The room is
   // told who (TrackAnnouncements: never a muted cat, another cat at most once a minute), not over an open dialog's words.
   trackPlayed: (played) => onRoom((here) => {
@@ -545,6 +565,14 @@ function debugBox(): HTMLPreElement {
   box.setAttribute("aria-hidden", "true");
   document.body.append(box);
   return box;
+}
+
+/** The tap aimed at the spot (<x>, <z>): the cat throws there, unless it threw a moment ago. */
+function throwHere(x: number, z: number): void {
+  aiming.cancel();
+  if (room && throwPace.tryThrow(performance.now())) {
+    connection.throwAt(x, z).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }
 }
 
 /** Applies a room event to the room showing, or holds it for the one loading. */
@@ -1072,9 +1100,10 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
   const shown = new Room(snapshot, (playerId) => mutes.has(playerId));
   room = shown;
   lastShown = snapshot;
-  // Decorating is for the home it started in.
+  // Decorating is for the home it started in, and a throw aimed for the room it was aimed in.
   decorating = undefined;
   decoratingShop = undefined;
+  aiming.cancel();
   const home = snapshot.home;
   view.playerId = me?.id;
   view.setNinja(me?.isNinja === true);
@@ -1240,6 +1269,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       activity: useActivity,
       travel,
       goHome: goHomeFromMap,
+      aim: { toggle: () => aiming.toggle(), cancel: () => aiming.cancel(), on: () => aiming.on },
     },
     snapshot.pond || snapshot.chunks?.some((chunk) => chunk.pond) ? { fish: () => void fish(), reel: () => void reel(), state: () => fishing.state } : undefined,
     // In their own home, the owner decorates it and chooses who may visit.
@@ -1968,6 +1998,7 @@ async function startDecorating(): Promise<void> {
     return;
   }
   decorating = {};
+  aiming.cancel();
   if (scene) {
     scene.editing = true;
   }

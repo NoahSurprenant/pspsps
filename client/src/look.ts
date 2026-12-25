@@ -12,6 +12,8 @@ export class CatLook {
   static readonly bubbleMilliseconds = 6_000;
   static readonly waveMilliseconds = 1_200;
   static readonly meowMilliseconds = 2_500;
+  /** A throw: the paw goes up and over, quicker than a wave. */
+  static readonly throwMilliseconds = 550;
 
   pose: Pose | undefined;
   private said: { text: string; until: number } | undefined;
@@ -39,6 +41,11 @@ export class CatLook {
     } else {
       this.waveUntil = now + CatLook.waveMilliseconds;
     }
+  }
+
+  /** The cat threw something: its paw goes up for a moment, as in a wave, whatever its pose. */
+  threw(now: number): void {
+    this.waveUntil = Math.max(this.waveUntil, now + CatLook.throwMilliseconds);
   }
 
   say(text: string, now: number): void {
