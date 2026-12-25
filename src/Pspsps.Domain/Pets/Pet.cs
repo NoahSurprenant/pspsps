@@ -11,9 +11,9 @@ public sealed class Pet
         Name = null!;
     }
 
-    internal Pet(FrogColour colour, string name, DateTimeOffset at)
+    internal Pet(Guid id, FrogColour colour, string name, DateTimeOffset at)
     {
-        Id = Guid.CreateVersion7(at);
+        Id = id;
         Colour = colour;
         Name = name;
         AdoptedAt = at;
@@ -36,6 +36,12 @@ public sealed class Pet
 
     public int Clean { get; private set; }
 
+    /// <summary>
+    /// Counts each change of its needs: a concurrency token, so two changes at once (care in two tabs, care and the clock)
+    /// are made one after the other, never one over the other.
+    /// </summary>
+    public int Version { get; private set; }
+
     /// <summary>Its four needs together.</summary>
     public PetNeeds Needs
     {
@@ -47,10 +53,18 @@ public sealed class Pet
     internal bool Take(PetEffect effect)
     {
         Needs = Needs.After(effect);
+        Version++;
         return Needs.IsFull;
     }
 
-    internal void Decay(int ticks, bool walked) => Needs = Needs.Decayed(ticks, walked);
+    internal void Decay(int ticks, bool walked)
+    {
+        if (ticks > 0)
+        {
+            Needs = Needs.Decayed(ticks, walked);
+            Version++;
+        }
+    }
 }
 
 /// <summary>

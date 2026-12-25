@@ -51,7 +51,7 @@ public sealed class PetsTests
         var time = new FakeTimeProvider(Start);
         var cat = await CatWithCoinsAsync(450);
 
-        var adopted = await Pets(time).AdoptAsync(cat, "pet-shop", FrogColour.Yellow, "sunny", CancellationToken.None);
+        var adopted = await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Yellow, "sunny", CancellationToken.None);
         var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
 
         Assert.Multiple(() =>
@@ -70,10 +70,10 @@ public sealed class PetsTests
         // 400 coins; another tab adopts just before this adoption saves: both read 400.
         var time = new FakeTimeProvider(Start);
         var cat = await CatWithCoinsAsync(400);
-        await using var db = RacingContext(ct => Pets(time).AdoptAsync(cat, "pet-shop", FrogColour.Blue, "First", ct));
+        await using var db = RacingContext(ct => Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Blue, "First", ct));
 
         var refused = await Assert.ThrowsAsync<DomainException>(() =>
-            Pets(time, db).AdoptAsync(cat, "pet-shop", FrogColour.Red, "Second", CancellationToken.None));
+            Pets(time, db).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Red, "Second", CancellationToken.None));
         var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
 
         Assert.Multiple(() =>
@@ -85,11 +85,47 @@ public sealed class PetsTests
     }
 
     [Test]
+    public async Task TheSameAdoptionTwiceAtOnce_IsOneFrog_PaidOnce()
+    {
+        // A double tap: the same adoption (its key) arrives twice, the second just before the first saves.
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(1000);
+        var key = Guid.NewGuid();
+        await using var db = RacingContext(ct => Pets(time).AdoptAsync(cat, key, "pet-shop", FrogColour.Blue, "Pip", ct));
+
+        var second = await Pets(time, db).AdoptAsync(cat, key, "pet-shop", FrogColour.Blue, "Pip", CancellationToken.None);
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(second.Pets.Select(p => p.Id), Is.EqualTo(new[] { key }));
+            Assert.That(saved.Pets.Select(p => p.Id), Is.EqualTo(new[] { key }));
+            Assert.That(saved.Wardrobe.Coins, Is.EqualTo(600));
+            Assert.That(saved.Supplies[PetCare.StarterFood], Is.EqualTo(5), "one starter kit");
+        });
+    }
+
+    [Test]
+    public async Task TwoActsOfCareAtOnce_AreBothKept()
+    {
+        // A brush in one tab saves just before a nap in another, both decided on the same needs: neither is lost.
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(400);
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await using var db = RacingContext(ct => Pets(time).CareAsync(cat, pet.Id, CareAction.Brush, ct));
+
+        await Pets(time, db).CareAsync(cat, pet.Id, CareAction.Sleep, CancellationToken.None);
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+
+        Assert.That(saved.Pets.Single().Needs, Is.EqualTo(new PetNeeds(Food: 93, Play: 90, Rest: 100, Clean: 100)), "a brush, then a nap");
+    }
+
+    [Test]
     public async Task Walking_IsSaved_AndTheRoomsSeeItInThePlayersProfile()
     {
         var time = new FakeTimeProvider(Start);
         var cat = await CatWithCoinsAsync(400);
-        var pet = (await Pets(time).AdoptAsync(cat, "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
 
         var walking = await Pets(time).WalkAsync(cat, pet.Id, CancellationToken.None);
         var profile = await Game.Get<IPlayerService>().FindAsync(cat, CancellationToken.None);
@@ -110,7 +146,7 @@ public sealed class PetsTests
     {
         var time = new FakeTimeProvider(Start);
         var cat = await CatWithCoinsAsync(450);
-        var pet = (await Pets(time).AdoptAsync(cat, "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
 
         await Pets(time).CareAsync(cat, pet.Id, CareAction.Sleep, CancellationToken.None);
         await Pets(time).BuyFoodAsync(cat, "pet-shop", "cookie", ten: false, CancellationToken.None);
@@ -131,7 +167,7 @@ public sealed class PetsTests
     {
         var time = new FakeTimeProvider(Start);
         var cat = await CatWithCoinsAsync(400);
-        var pet = (await Pets(time).AdoptAsync(cat, "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
         await Pets(time).CareAsync(cat, pet.Id, CareAction.Bath, CancellationToken.None);
         await using var db = RacingContext(ct => Pets(time).FeedAsync(cat, pet.Id, "apple", ct));
 
@@ -150,9 +186,9 @@ public sealed class PetsTests
     {
         var time = new FakeTimeProvider(Start);
         var cat = await CatWithCoinsAsync(400);
-        await Pets(time).AdoptAsync(cat, "pet-shop", FrogColour.Green, "Pip", CancellationToken.None);
+        await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None);
 
-        await Pets(time).OnlineAsync(cat, atHome: false, newSession: true, CancellationToken.None);
+        await Pets(time).OnlineAsync(cat, atHome: false, stale: true, CancellationToken.None);
         time.Advance(TimeSpan.FromMinutes(70));
         var online = await Pets(time).GetAsync(cat, CancellationToken.None);
         time.Advance(TimeSpan.FromMinutes(20));
@@ -173,7 +209,7 @@ public sealed class PetsTests
         var time = new FakeTimeProvider(Start);
         var cat = await CatWithCoinsAsync(10);
 
-        await Pets(time).OnlineAsync(cat, atHome: false, newSession: true, CancellationToken.None);
+        await Pets(time).OnlineAsync(cat, atHome: false, stale: true, CancellationToken.None);
         var player = await Game.Get<IApplicationDbContext>().Players.AsNoTracking().SingleAsync(p => p.Id == cat);
 
         Assert.That(player.PetsCountedFrom, Is.Null);
@@ -184,9 +220,9 @@ public sealed class PetsTests
     {
         var time = new FakeTimeProvider(Start);
         var cat = await CatWithCoinsAsync(800);
-        var first = (await Pets(time).AdoptAsync(cat, "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        var first = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
         time.Advance(TimeSpan.FromMinutes(1));
-        var both = await Pets(time).AdoptAsync(cat, "pet-shop", FrogColour.Pink, "Pop", CancellationToken.None);
+        var both = await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Pink, "Pop", CancellationToken.None);
         var second = both.Pets.Single(p => p.Id != first.Id);
         await Pets(time).WalkAsync(cat, first.Id, CancellationToken.None);
 

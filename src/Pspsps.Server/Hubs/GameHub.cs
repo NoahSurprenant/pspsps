@@ -92,6 +92,8 @@ public sealed partial class GameHub(
 
         // Entering a world makes this tab the player's one; the tab it replaces is told, and stops.
         var replaced = await Session.Claim(Context.ConnectionId);
+        // A tab taking over a live one (a phone's reconnect): the player never went offline, for the pets' clock.
+        Context.Items.TryAdd(TookOverALiveTab, replaced is not null);
         if (heartbeat.IsClosed(Context.ConnectionId))
         {
             // The tab closed while claiming (a refresh, say): a dead connection mustn't be the player's tab, nor replace the

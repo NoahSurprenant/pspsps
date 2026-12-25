@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Pspsps.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261225111948_PetFrogs : Migration
+public partial class _20261225124518_PetFrogs : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -20,6 +20,12 @@ public partial class _20261225111948_PetFrogs : Migration
 
         migrationBuilder.AddColumn<DateTimeOffset>(
             name: "pets_counted_from",
+            table: "players",
+            type: "timestamp with time zone",
+            nullable: true);
+
+        migrationBuilder.AddColumn<DateTimeOffset>(
+            name: "pets_seen_at",
             table: "players",
             type: "timestamp with time zone",
             nullable: true);
@@ -62,6 +68,7 @@ public partial class _20261225111948_PetFrogs : Migration
                 play = table.Column<int>(type: "integer", nullable: false),
                 rest = table.Column<int>(type: "integer", nullable: false),
                 clean = table.Column<int>(type: "integer", nullable: false),
+                version = table.Column<int>(type: "integer", nullable: false),
                 player_id = table.Column<Guid>(type: "uuid", nullable: false)
             },
             constraints: table =>
@@ -100,6 +107,10 @@ public partial class _20261225111948_PetFrogs : Migration
 
         migrationBuilder.DropColumn(
             name: "pets_counted_from",
+            table: "players");
+
+        migrationBuilder.DropColumn(
+            name: "pets_seen_at",
             table: "players");
 
         migrationBuilder.DropColumn(

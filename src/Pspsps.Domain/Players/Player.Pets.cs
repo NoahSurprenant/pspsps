@@ -34,6 +34,15 @@ public sealed partial class Player
     /// </summary>
     public DateTimeOffset? PetsCountedFrom { get; private set; }
 
+    /// <summary>
+    /// When the player was last known online with their pets' needs falling: a session that ended without saying (its
+    /// server stopped) is counted up to here, no further.
+    /// </summary>
+    public DateTimeOffset? PetsSeenAt { get; private set; }
+
+    /// <summary>What adopting past <see cref="PetCare.MaxPets"/> is told.</summary>
+    public static string HomeFull => $"You have {PetCare.MaxPets} frogs: that's as many as your home holds for now.";
+
     /// <summary>Online time away from home counted already, short of a whole tick (<see cref="PetCare.Tick"/>).</summary>
     public TimeSpan PetsCarried { get; private set; }
 
@@ -52,11 +61,22 @@ public sealed partial class Player
     /// lets through, kept title-cased), at the Pet Shop's adoption stand (<paramref name="room"/>, the room the cat is in),
     /// for <see cref="PetCare.AdoptionPrice"/> coins. It comes with five fly crisps, an apple and its own toy (none past
     /// <see cref="PetCare.MaxOfEachFood"/> of a food, and a toy had already isn't had twice), and every need met. At most
-    /// <see cref="PetCare.MaxPets"/> pets.
+    /// <see cref="PetCare.MaxPets"/> pets. <paramref name="key"/> is the adoption's own ID, the frog's: asked again
+    /// (a second tap, a retry), the frog adopted already is the answer, and nothing is paid twice.
     /// </summary>
-    public Pet AdoptPet(FrogColour colour, string name, RoomDefinition? room, ChatFilter chatFilter, DateTimeOffset now)
+    public Pet AdoptPet(Guid key, FrogColour colour, string name, RoomDefinition? room, ChatFilter chatFilter, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(chatFilter);
+        if (_pets.FirstOrDefault(p => p.Id == key) is { } adopted)
+        {
+            return adopted;
+        }
+
+        if (key == Guid.Empty)
+        {
+            throw new DomainException("That adoption has no ID. Try again.");
+        }
+
         if (room is not { HasAdoptionStand: true })
         {
             throw new DomainException(AdoptAtThePetShop);
@@ -70,7 +90,7 @@ public sealed partial class Player
         var named = PetName(name, chatFilter);
         if (_pets.Count >= PetCare.MaxPets)
         {
-            throw new DomainException($"You have {PetCare.MaxPets} pets: that's as many as a cat can look after.");
+            throw new DomainException(HomeFull);
         }
 
         if (PetCare.AdoptionPrice > Coins)
@@ -80,7 +100,7 @@ public sealed partial class Player
 
         SettlePets(now);
         SpendCoins(PetCare.AdoptionPrice);
-        var pet = new Pet(colour, named, now);
+        var pet = new Pet(key, colour, named, now);
         _pets.Add(pet);
         GivePetSupply(PetCare.StarterFood, PetCare.StarterFoodCount);
         GivePetSupply(PetCare.StarterTreat, 1);
@@ -112,7 +132,13 @@ public sealed partial class Player
             throw new DomainException(UnfriendlyPetName);
         }
 
-        return string.Equals(applied, named, StringComparison.Ordinal) ? named : throw new DomainException(UnfriendlyPetName);
+        // One word: a listed word hidden inside it counts too ("Heckfrog"), and so does a staff title.
+        if (!string.Equals(applied, named, StringComparison.Ordinal) || chatFilter.HasListedWordInside(named) || DisplayNameRules.SoundsLikeStaff(named))
+        {
+            throw new DomainException(UnfriendlyPetName);
+        }
+
+        return named;
     }
 
     /// <summary>
@@ -206,10 +232,18 @@ public sealed partial class Player
         return pet;
     }
 
-    /// <summary>Takes the pet out on a walk home.</summary>
+    /// <summary>
+    /// Takes the pet out on a walk home; refused when the home shows as many frogs as it can already, which would leave
+    /// one of them out of reach.
+    /// </summary>
     public Pet StopWalkingPet(DateTimeOffset now)
     {
         var pet = WalkedPet ?? throw new DomainException("You aren't walking a pet.");
+        if (_pets.Count(p => p.Id != pet.Id) >= PetCare.ShownAtHome)
+        {
+            throw new DomainException($"Your home shows {PetCare.ShownAtHome} frogs already: {pet.Name} stays out with you.");
+        }
+
         SettlePets(now);
         WalkingPetId = null;
         OutfitVersion++;
@@ -218,18 +252,20 @@ public sealed partial class Player
 
     /// <summary>
     /// The player came online, or moved: their pets' needs fall from now while they are away from home
-    /// (<paramref name="atHome"/>: in their own home, where they don't). <paramref name="newSession"/>: a tab just came;
-    /// whatever time a session before it left uncounted (it ended without saying, on a server that stopped) isn't counted.
+    /// (<paramref name="atHome"/>: in their own home, where they don't). <paramref name="stale"/>: a tab just came and no
+    /// other was playing (not a reconnect taking over a live tab): a clock still running is a session that ended without
+    /// saying (its server stopped), counted up to when the player was last seen, no further.
     /// </summary>
-    public void PetsOnline(DateTimeOffset now, bool atHome, bool newSession)
+    public void PetsOnline(DateTimeOffset now, bool atHome, bool stale)
     {
-        if (newSession)
+        if (stale && PetsSeenAt is { } seen && seen < now)
         {
-            PetsCountedFrom = null;
+            SettlePets(seen);
         }
 
-        SettlePets(now);
+        SettlePets(now, seen: !stale);
         PetsCountedFrom = atHome ? null : now;
+        PetsSeenAt = now;
     }
 
     /// <summary>The player went offline: their pets' needs stop falling until they are back.</summary>
@@ -244,16 +280,24 @@ public sealed partial class Player
     /// lowers every pet's needs (<see cref="PetNeeds.Decayed"/>, the walked pet's the walk's way); what is short of a tick
     /// is kept for the next count.
     /// </summary>
-    public void SettlePets(DateTimeOffset now)
+    public void SettlePets(DateTimeOffset now) => SettlePets(now, seen: true);
+
+    // <seen>: the player is known to be online at <now>; a stale clock is moved on without counting the time it missed.
+    private void SettlePets(DateTimeOffset now, bool seen)
     {
         if (PetsCountedFrom is not { } from)
         {
             return;
         }
 
-        var (ticks, left) = PetCare.TicksIn(PetsCarried, now - from);
+        var (ticks, left) = seen ? PetCare.TicksIn(PetsCarried, now - from) : (0, PetsCarried);
         PetsCountedFrom = now;
         PetsCarried = left;
+        if (seen)
+        {
+            PetsSeenAt = now;
+        }
+
         foreach (var pet in _pets)
         {
             pet.Decay(ticks, pet.Id == WalkingPetId);

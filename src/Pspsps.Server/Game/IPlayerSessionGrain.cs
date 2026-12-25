@@ -11,7 +11,7 @@ namespace Pspsps.Server.Game;
 /// Versioned: a change to it is add-only and bumps the version (docs/architecture.md, "Changing what pods say to each
 /// other"), which Pspsps.Server.Test's WireContractTests check against wire-contracts.txt.
 /// </remarks>
-[Version(1)]
+[Version(2)]
 public interface IPlayerSessionGrain : IGrainWithGuidKey
 {
     /// <summary>Makes <paramref name="connectionId"/> the current tab; returns the tab it replaced, if any.</summary>
@@ -39,4 +39,11 @@ public interface IPlayerSessionGrain : IGrainWithGuidKey
     /// </summary>
     [AlwaysInterleave]
     Task<PlayerPlace?> Locate();
+
+    /// <summary>
+    /// The current tab, if any, changing nothing (unlike <see cref="IsCurrent"/>, which makes an asking tab current when
+    /// none is): a closing tab asks it whether it still played the cat. Interleaves, so it never waits behind a move.
+    /// </summary>
+    [AlwaysInterleave]
+    Task<string?> Current();
 }

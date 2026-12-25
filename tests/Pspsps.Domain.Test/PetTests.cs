@@ -37,7 +37,7 @@ public sealed class PetTests
     private static (Player Player, Pet Pet) CatWithFrog(int coinsLeft = 0, FrogColour colour = FrogColour.Green)
     {
         var player = CatWith(PetCare.AdoptionPrice + coinsLeft);
-        return (player, player.AdoptPet(colour, "Ribbit", PetShop, Filter, Now));
+        return (player, player.AdoptPet(Guid.NewGuid(), colour, "Ribbit", PetShop, Filter, Now));
     }
 
     [Test]
@@ -45,7 +45,7 @@ public sealed class PetTests
     {
         var player = CatWith(500);
 
-        var pet = player.AdoptPet(FrogColour.Pink, "ribbit", PetShop, Filter, Now);
+        var pet = player.AdoptPet(Guid.NewGuid(), FrogColour.Pink, "ribbit", PetShop, Filter, Now);
 
         Assert.Multiple(() =>
         {
@@ -76,9 +76,9 @@ public sealed class PetTests
     public void ASecondFrogOfTheSameColour_AddsFood_ButNotASecondToy()
     {
         var player = CatWith(PetCare.AdoptionPrice * 2);
-        player.AdoptPet(FrogColour.Red, "Pip", PetShop, Filter, Now);
+        player.AdoptPet(Guid.NewGuid(), FrogColour.Red, "Pip", PetShop, Filter, Now);
 
-        player.AdoptPet(FrogColour.Red, "Pop", PetShop, Filter, Now);
+        player.AdoptPet(Guid.NewGuid(), FrogColour.Red, "Pop", PetShop, Filter, Now);
 
         Assert.Multiple(() =>
         {
@@ -99,7 +99,7 @@ public sealed class PetTests
     {
         var player = CatWith(1000);
 
-        var refused = Assert.Throws<DomainException>(() => player.AdoptPet(FrogColour.Blue, name, PetShop, Filter, Now));
+        var refused = Assert.Throws<DomainException>(() => player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, name, PetShop, Filter, Now));
 
         Assert.Multiple(() =>
         {
@@ -116,8 +116,8 @@ public sealed class PetTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(player.AdoptPet(FrogColour.Blue, "q", PetShop, Filter, Now).Name, Is.EqualTo("Q"));
-            Assert.That(player.AdoptPet(FrogColour.Blue, "TWELVELETTER", PetShop, Filter, Now).Name, Is.EqualTo("Twelveletter"));
+            Assert.That(player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "q", PetShop, Filter, Now).Name, Is.EqualTo("Q"));
+            Assert.That(player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "TWELVELETTER", PetShop, Filter, Now).Name, Is.EqualTo("Twelveletter"));
         });
     }
 
@@ -126,7 +126,7 @@ public sealed class PetTests
     {
         var player = CatWith(1000);
 
-        var refused = Assert.Throws<DomainException>(() => player.AdoptPet(FrogColour.Blue, "HECK", PetShop, Filter, Now));
+        var refused = Assert.Throws<DomainException>(() => player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "HECK", PetShop, Filter, Now));
 
         Assert.That(refused?.Message, Is.EqualTo(Player.UnfriendlyPetName));
         Assert.That(player.Pets, Is.Empty);
@@ -137,8 +137,8 @@ public sealed class PetTests
     {
         var player = CatWith(1000);
 
-        var elsewhere = Assert.Throws<DomainException>(() => player.AdoptPet(FrogColour.Blue, "Pip", Elsewhere, Filter, Now));
-        var nowhere = Assert.Throws<DomainException>(() => player.AdoptPet(FrogColour.Blue, "Pip", null, Filter, Now));
+        var elsewhere = Assert.Throws<DomainException>(() => player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "Pip", Elsewhere, Filter, Now));
+        var nowhere = Assert.Throws<DomainException>(() => player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "Pip", null, Filter, Now));
 
         Assert.Multiple(() =>
         {
@@ -154,8 +154,8 @@ public sealed class PetTests
         var poor = CatWith(399);
         var rich = CatWith(1000);
 
-        var noCoins = Assert.Throws<DomainException>(() => poor.AdoptPet(FrogColour.Blue, "Pip", PetShop, Filter, Now));
-        var noColour = Assert.Throws<DomainException>(() => rich.AdoptPet((FrogColour)42, "Pip", PetShop, Filter, Now));
+        var noCoins = Assert.Throws<DomainException>(() => poor.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "Pip", PetShop, Filter, Now));
+        var noColour = Assert.Throws<DomainException>(() => rich.AdoptPet(Guid.NewGuid(), (FrogColour)42, "Pip", PetShop, Filter, Now));
 
         Assert.Multiple(() =>
         {
@@ -167,33 +167,87 @@ public sealed class PetTests
     }
 
     [Test]
-    public void ACatKeepsAtMostSeventyFivePets()
+    public void ACatKeepsAtMostTenFrogsForNow_AsManyAsItsHomeShows()
     {
-        var player = CatWith(PetCare.AdoptionPrice * 76);
-        for (var i = 0; i < PetCare.MaxPets; i++)
+        var player = CatWith(PetCare.AdoptionPrice * 11);
+        for (var i = 0; i < PetCare.ShownAtHome; i++)
         {
-            player.AdoptPet((FrogColour)(i % 10), "Pip", PetShop, Filter, Now.AddMinutes(i));
+            player.AdoptPet(Guid.NewGuid(), (FrogColour)(i % 10), "Pip", PetShop, Filter, Now.AddMinutes(i));
         }
 
-        var refused = Assert.Throws<DomainException>(() => player.AdoptPet(FrogColour.Blue, "Pip", PetShop, Filter, Now));
+        var refused = Assert.Throws<DomainException>(() => player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "Pip", PetShop, Filter, Now));
 
         Assert.Multiple(() =>
         {
-            Assert.That(refused?.Message, Is.EqualTo("You have 75 pets: that's as many as a cat can look after."));
-            Assert.That(player.Pets, Has.Count.EqualTo(75));
+            Assert.That(PetCare.MaxPets, Is.EqualTo(10));
+            Assert.That(refused?.Message, Is.EqualTo("You have 10 frogs: that's as many as your home holds for now."));
+            Assert.That(player.Pets, Has.Count.EqualTo(10));
             Assert.That(player.Coins, Is.EqualTo(PetCare.AdoptionPrice));
         });
     }
 
     [Test]
-    public void TheHomeShowsTheNewestTen_ButNotTheOneOutOnAWalk()
+    public void EveryFrogStaysWithinReach_AtHomeOrOutOnAWalk_HoweverTheyAreWalked()
     {
-        var player = CatWith(PetCare.AdoptionPrice * 12);
-        var pets = Enumerable.Range(0, 12)
-            .Select(i => player.AdoptPet(FrogColour.Blue, "Pip", PetShop, Filter, Now.AddMinutes(i))).ToList();
-        player.WalkPet(pets[11].Id, Now);
+        var player = CatWith(PetCare.AdoptionPrice * 10);
+        var pets = Enumerable.Range(0, 10)
+            .Select(i => player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "Pip", PetShop, Filter, Now.AddMinutes(i))).ToList();
+        IEnumerable<Pet> Reachable() => player.PetsShownAtHome.Concat(player.WalkedPet is { } walked ? [walked] : []);
 
-        Assert.That(player.PetsShownAtHome, Is.EqualTo(pets.Take(11).Skip(1).Reverse()));
+        Assert.That(Reachable(), Is.EquivalentTo(pets), "none walked");
+        foreach (var pet in pets)
+        {
+            player.WalkPet(pet.Id, Now);
+            Assert.That(Reachable(), Is.EquivalentTo(pets), "one walked, the one before it sent home");
+        }
+
+        player.StopWalkingPet(Now);
+        Assert.That(Reachable(), Is.EquivalentTo(pets), "all home again");
+        Assert.That(player.PetsShownAtHome, Is.EqualTo(pets.AsEnumerable().Reverse()), "newest first");
+    }
+
+    [Test]
+    public void AdoptingAgainWithTheSameKey_IsTheSameFrog_PaidOnce()
+    {
+        var player = CatWith(1000);
+        var key = Guid.NewGuid();
+
+        var first = player.AdoptPet(key, FrogColour.Pink, "Pip", PetShop, Filter, Now);
+        var again = player.AdoptPet(key, FrogColour.Pink, "Pip", PetShop, Filter, Now);
+        var empty = Assert.Throws<DomainException>(() => player.AdoptPet(Guid.Empty, FrogColour.Pink, "Pip", PetShop, Filter, Now));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(again, Is.SameAs(first));
+            Assert.That(first.Id, Is.EqualTo(key));
+            Assert.That(player.Pets, Has.Count.EqualTo(1));
+            Assert.That(player.Coins, Is.EqualTo(600));
+            Assert.That(player.PetSupplyCount(PetCare.StarterFood), Is.EqualTo(5), "one starter kit");
+            Assert.That(empty?.Message, Is.EqualTo("That adoption has no ID. Try again."));
+        });
+    }
+
+    [TestCase("Admin")]
+    [TestCase("Moderator")]
+    [TestCase("Mod")]
+    [TestCase("Heckfrog")]
+    [TestCase("Froggyheck")]
+    public void Adopting_RefusesAStaffTitle_OrAListedWordHiddenInTheName(string name)
+    {
+        var player = CatWith(1000);
+
+        var refused = Assert.Throws<DomainException>(() => player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, name, PetShop, Filter, Now));
+
+        Assert.That(refused?.Message, Is.EqualTo(Player.UnfriendlyPetName));
+    }
+
+    [TestCase("Modesty")]
+    [TestCase("Badminton")]
+    public void Adopting_AllowsANameThatOnlyStartsLikeAStaffTitle(string name)
+    {
+        var player = CatWith(1000);
+
+        Assert.That(player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, name, PetShop, Filter, Now).Name, Is.EqualTo(name));
     }
 
     [Test]
@@ -275,17 +329,17 @@ public sealed class PetTests
         Assert.That(pet.Needs, Is.EqualTo(PetNeeds.AllFull), "offline");
 
         // An hour out in the world: two ticks.
-        player.PetsOnline(Now.AddDays(1), atHome: false, newSession: true);
+        player.PetsOnline(Now.AddDays(1), atHome: false, stale: true);
         player.SettlePets(Now.AddDays(1).AddHours(1));
         Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(92, 92, 92, 92)), "online, away from home");
 
         // Twenty minutes more, then home for three hours: nothing more, and the twenty minutes are kept.
-        player.PetsOnline(Now.AddDays(1).AddMinutes(80), atHome: true, newSession: false);
+        player.PetsOnline(Now.AddDays(1).AddMinutes(80), atHome: true, stale: false);
         player.SettlePets(Now.AddDays(1).AddMinutes(260));
         Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(92, 92, 92, 92)), "at home");
 
         // Out again for ten minutes: with the twenty carried, a third tick.
-        player.PetsOnline(Now.AddDays(1).AddMinutes(260), atHome: false, newSession: false);
+        player.PetsOnline(Now.AddDays(1).AddMinutes(260), atHome: false, stale: false);
         player.PetsOffline(Now.AddDays(1).AddMinutes(270));
         Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(88, 88, 88, 88)), "the carried time counts");
 
@@ -298,23 +352,53 @@ public sealed class PetTests
     public void ASessionThatEndedWithoutSaying_LeavesItsUncountedTimeUncounted()
     {
         var (player, pet) = CatWithFrog();
-        player.PetsOnline(Now, atHome: false, newSession: true);
+        player.PetsOnline(Now, atHome: false, stale: true);
 
         // Its server stopped; the cat comes back on another tab a day later.
-        player.PetsOnline(Now.AddDays(1), atHome: false, newSession: true);
+        player.PetsOnline(Now.AddDays(1), atHome: false, stale: true);
         player.SettlePets(Now.AddDays(1).AddMinutes(30));
 
         Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(96, 96, 96, 96)), "only the half hour since it came back");
     }
 
     [Test]
+    public void AReconnectThatTakesOverALiveTab_CountsTheWholeTime()
+    {
+        var (player, pet) = CatWithFrog();
+        player.PetsOnline(Now, atHome: false, stale: true);
+
+        // Two hours later the phone's connection drops and a new one takes the cat over before the old one closes.
+        player.PetsOnline(Now.AddHours(2), atHome: false, stale: false);
+
+        Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(84, 84, 84, 84)), "four ticks: nothing lost to the reconnect");
+    }
+
+    [Test]
+    public void AStaleClock_IsCountedUpToWhenThePlayerWasLastSeen_AndNoFurther()
+    {
+        var (player, pet) = CatWithFrog();
+        player.PetsOnline(Now, atHome: false, stale: true);
+        player.CareForPet(pet.Id, CareAction.Brush, Now.AddMinutes(50));
+
+        // Its server stopped; the player comes back a day later with nothing counted past the brush.
+        player.PetsOnline(Now.AddDays(1), atHome: false, stale: true);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(94, 100, 94, 100)), "one tick before the brush, none after");
+            Assert.That(player.PetsSeenAt, Is.EqualTo(Now.AddDays(1)));
+            Assert.That(player.PetsCarried, Is.EqualTo(TimeSpan.FromMinutes(20)), "the 20 minutes before the brush are kept");
+        });
+    }
+
+    [Test]
     public void TheWalkedFrogFallsTheWalksWay_AndTheOthersTheHomesWay()
     {
         var player = CatWith(PetCare.AdoptionPrice * 2);
-        var walked = player.AdoptPet(FrogColour.Blue, "Pip", PetShop, Filter, Now);
-        var home = player.AdoptPet(FrogColour.Red, "Pop", PetShop, Filter, Now);
+        var walked = player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "Pip", PetShop, Filter, Now);
+        var home = player.AdoptPet(Guid.NewGuid(), FrogColour.Red, "Pop", PetShop, Filter, Now);
         player.WalkPet(walked.Id, Now);
-        player.PetsOnline(Now, atHome: false, newSession: true);
+        player.PetsOnline(Now, atHome: false, stale: true);
 
         player.SettlePets(Now.AddHours(2));
 
@@ -329,7 +413,7 @@ public sealed class PetTests
     public void WalkingChangesCountTheTimeBefore_TheWayItWasThen()
     {
         var (player, pet) = CatWithFrog();
-        player.PetsOnline(Now, atHome: false, newSession: true);
+        player.PetsOnline(Now, atHome: false, stale: true);
 
         player.WalkPet(pet.Id, Now.AddHours(1));
         player.StopWalkingPet(Now.AddHours(2));
@@ -341,7 +425,7 @@ public sealed class PetTests
     public void PetsNeverRunAway()
     {
         var (player, pet) = CatWithFrog();
-        player.PetsOnline(Now, atHome: false, newSession: true);
+        player.PetsOnline(Now, atHome: false, stale: true);
 
         player.SettlePets(Now.AddDays(30));
 
@@ -358,7 +442,7 @@ public sealed class PetTests
     public void FreeCare_DoesWhatTheTableSays(CareAction action, int food, int play, int rest, int clean)
     {
         var (player, pet) = CatWithFrog();
-        player.PetsOnline(Now, atHome: false, newSession: true);
+        player.PetsOnline(Now, atHome: false, stale: true);
         player.SettlePets(Now.AddHours(5));
 
         player.CareForPet(pet.Id, action, Now.AddHours(5));
@@ -376,7 +460,7 @@ public sealed class PetTests
     public void Food_DoesWhatTheTableSays_AndIsEaten(string foodId, int food, int play, int rest, int clean)
     {
         var (player, pet) = CatWithFrog(coinsLeft: 100);
-        player.PetsOnline(Now, atHome: false, newSession: true);
+        player.PetsOnline(Now, atHome: false, stale: true);
         player.SettlePets(Now.AddHours(5));
         player.BuyPetFood(foodId, ten: true, PetShop);
         var had = player.PetSupplyCount(foodId);
@@ -517,7 +601,7 @@ public sealed class PetTests
             Assert.That(pack?.Message, Is.EqualTo("You have 91 of the Apple: a cat can keep 100 of a food."));
             Assert.That(one?.Message, Is.EqualTo("You have 100 of the Apple: a cat can keep 100 of a food."));
             Assert.That(player.PetSupplyCount("apple"), Is.EqualTo(100));
-            Assert.That(player.Coins, Is.EqualTo(1000 - 9 * 50 - 10 * 4));
+            Assert.That(player.Coins, Is.EqualTo(1000 - 9 * 40 - 10 * 4));
         });
     }
 
@@ -531,7 +615,7 @@ public sealed class PetTests
         }
 
         player.BuyPetFood(PetCare.StarterFood, ten: true, PetShop);
-        player.AdoptPet(FrogColour.Blue, "Pip", PetShop, Filter, Now);
+        player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "Pip", PetShop, Filter, Now);
 
         Assert.That(player.PetSupplyCount(PetCare.StarterFood), Is.EqualTo(100));
     }
@@ -545,6 +629,7 @@ public sealed class PetTests
             Assert.That(PetCare.Foods, Has.All.Property(nameof(PetFood.PriceOfTen)).GreaterThan(0));
             Assert.That(PetCare.Foods.Where(f => !f.SoldSingly).Select(f => f.Id), Is.EqualTo(new[] { "fly-crisps" }));
             Assert.That(PetCare.Foods.Select(f => f.Name), Is.Unique);
+            Assert.That(PetCare.Foods.Where(f => f.SoldSingly), Has.All.Matches<PetFood>(f => f.PriceOfTen <= f.Price * PetCare.PackSize), "ten never cost more than ten singly");
         });
     }
 
@@ -554,8 +639,8 @@ public sealed class PetTests
     public void WalkingAFrog_IsOneAtATime_AndShowsAsAChangeOfOutfit()
     {
         var player = CatWith(PetCare.AdoptionPrice * 2);
-        var first = player.AdoptPet(FrogColour.Blue, "Pip", PetShop, Filter, Now);
-        var second = player.AdoptPet(FrogColour.Red, "Pop", PetShop, Filter, Now);
+        var first = player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "Pip", PetShop, Filter, Now);
+        var second = player.AdoptPet(Guid.NewGuid(), FrogColour.Red, "Pop", PetShop, Filter, Now);
         var version = player.OutfitVersion;
 
         player.WalkPet(first.Id, Now);

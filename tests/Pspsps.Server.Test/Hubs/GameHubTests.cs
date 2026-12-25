@@ -3320,13 +3320,14 @@ public sealed class GameHubTests
     {
         var hub = Hub();
         await hub.EnterWorld("tabby");
-        _pets.AdoptAsync(Tom.Id, "town-square", FrogColour.Pink, "pip", Arg.Any<CancellationToken>()).Returns(Pets());
+        var key = Guid.NewGuid();
+        _pets.AdoptAsync(Tom.Id, key, "town-square", FrogColour.Pink, "pip", Arg.Any<CancellationToken>()).Returns(Pets());
 
-        await hub.AdoptPet("Pink", "pip");
-        var noColour = await Assert.ThrowsAsync<HubException>(() => hub.AdoptPet("Tartan", "pip"));
-        var number = await Assert.ThrowsAsync<HubException>(() => hub.AdoptPet("42", "pip"));
+        await hub.AdoptPet("Pink", "pip", key);
+        var noColour = await Assert.ThrowsAsync<HubException>(() => hub.AdoptPet("Tartan", "pip", key));
+        var number = await Assert.ThrowsAsync<HubException>(() => hub.AdoptPet("42", "pip", key));
 
-        await _pets.Received(1).AdoptAsync(Tom.Id, "town-square", FrogColour.Pink, "pip", Arg.Any<CancellationToken>());
+        await _pets.Received(1).AdoptAsync(Tom.Id, key, "town-square", FrogColour.Pink, "pip", Arg.Any<CancellationToken>());
         Assert.Multiple(() =>
         {
             Assert.That(noColour!.Message, Is.EqualTo("There is no frog of that colour."));
@@ -3341,10 +3342,10 @@ public sealed class GameHubTests
         await hub.EnterWorld("tabby");
         _session.IsCurrent(Connection).Returns(false);
 
-        var refused = await Assert.ThrowsAsync<HubException>(() => hub.AdoptPet("Pink", "pip"));
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.AdoptPet("Pink", "pip", Guid.NewGuid()));
 
         Assert.That(refused!.Message, Is.EqualTo(GameHub.ReplacedMessage));
-        await _pets.DidNotReceiveWithAnyArgs().AdoptAsync(default, default, default, default!, default);
+        await _pets.DidNotReceiveWithAnyArgs().AdoptAsync(default, default, default, default, default!, default);
     }
 
     [Test]
@@ -3387,11 +3388,48 @@ public sealed class GameHubTests
     {
         var hub = Hub();
         await hub.EnterWorld("tabby");
+        _session.Current().Returns(Connection);
 
         await hub.OnDisconnectedAsync(null);
         await Hub(FixedRoomLibrary.Starting(), connection: "idle-tab").OnDisconnectedAsync(null);
 
         await _pets.Received(1).OfflineAsync(Tom.Id, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task AReconnect_KeepsThePetsClock_TheNewTabOnlineThenTheOldTabClosing()
+    {
+        // The phone's new connection takes the cat over first; the old one closes after.
+        var old = Hub();
+        await old.EnterWorld("tabby");
+        _session.Claim("new-tab").Returns(Connection);
+        _session.IsCurrent("new-tab").Returns(true);
+        _world.TryEnter(Tom.Id, "new-tab").Returns(true);
+        var fresh = Hub(FixedRoomLibrary.Starting(), connection: "new-tab");
+        await fresh.EnterWorld("tabby");
+        _session.Current().Returns("new-tab");
+
+        await old.OnDisconnectedAsync(null);
+
+        Received.InOrder(() =>
+        {
+            _ = _pets.OnlineAsync(Tom.Id, false, true, Arg.Any<CancellationToken>());
+            _ = _pets.OnlineAsync(Tom.Id, false, false, Arg.Any<CancellationToken>());
+        });
+        await _pets.DidNotReceiveWithAnyArgs().OfflineAsync(default, default);
+    }
+
+    [Test]
+    public async Task ATabClosing_NeverWaitsLongOnTheSession_AndLeavesTheClockRunning()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _session.Current().Returns(new TaskCompletionSource<string?>().Task);
+
+        var closing = hub.OnDisconnectedAsync(null);
+
+        Assert.That(await Task.WhenAny(closing, Task.Delay(TimeSpan.FromSeconds(10))), Is.SameAs(closing));
+        await _pets.DidNotReceiveWithAnyArgs().OfflineAsync(default, default);
     }
 
     [Test]

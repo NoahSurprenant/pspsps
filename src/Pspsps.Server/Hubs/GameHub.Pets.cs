@@ -13,14 +13,15 @@ public sealed partial class GameHub
         PetsView.From(await PlayersRule(() => pets.GetAsync(PlayerId, Context.ConnectionAborted)));
 
     /// <summary>
-    /// Adopts a frog of <paramref name="colour"/> (a <see cref="FrogColour"/>: "Green") named <paramref name="name"/>, at
+    /// Adopts a frog of <paramref name="colour"/> (<paramref name="key"/>: the adoption's own ID, which the browser makes
+    /// once per sheet, so a second tap or a retry adopts nothing more) (a <see cref="FrogColour"/>: "Green") named <paramref name="name"/>, at
     /// the adoption stand of the room this tab's cat is in: the Pet Shop's, or it is refused (the Domain's rule).
     /// </summary>
-    public async Task<PetsView> AdoptPet(string colour, string name)
+    public async Task<PetsView> AdoptPet(string colour, string name, Guid key)
     {
         var frog = ColourOf(colour);
         var roomId = await PetShopHereAsync();
-        return PetsView.From(await PlayersRule(() => pets.AdoptAsync(PlayerId, roomId, frog, name, CancellationToken.None)));
+        return PetsView.From(await PlayersRule(() => pets.AdoptAsync(PlayerId, key, roomId, frog, name, CancellationToken.None)));
     }
 
     /// <summary>Buys one (or ten) of a food from the machine in the room this tab's cat is in: the Pet Shop's only.</summary>
@@ -98,13 +99,20 @@ public sealed partial class GameHub
     // Whether this connection has had its cat in a room yet: the first time is a new session for the pets' clock.
     private const string PetsCounted = "pets-counted";
 
+    // Whether this connection took the cat over from a tab still open (set as it enters a world).
+    private const string TookOverALiveTab = "took-over-a-live-tab";
+
+    // How long a closing tab waits to learn whether it still played the cat, before leaving the clock running.
+    private static readonly TimeSpan AskSessionFor = TimeSpan.FromSeconds(2);
+
     // The cat arrived in the room <key>: its pets' needs fall from now unless it is at home. Never in the way of arriving.
     private async Task PetsArrivedAsync(string key)
     {
         var newSession = Context.Items.TryAdd(PetsCounted, true);
+        var stale = newSession && !(Context.Items.TryGetValue(TookOverALiveTab, out var tookOver) && tookOver is true);
         try
         {
-            await pets.OnlineAsync(PlayerId, atHome: RoomKey.HomeOwner(key) == PlayerId, newSession, CancellationToken.None);
+            await pets.OnlineAsync(PlayerId, atHome: RoomKey.HomeOwner(key) == PlayerId, stale, CancellationToken.None);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -112,8 +120,9 @@ public sealed partial class GameHub
         }
     }
 
-    // The tab closed: its pets' needs stop falling until it is back. (A tab replaced by a newer one stops them too, till
-    // that one's cat next moves: asking the session which tab is current here could wait on a call this close outlives.)
+    // The tab closed: if it still played the cat (not replaced by a newer tab, a phone's reconnect), its pets' needs stop
+    // falling until it is back. Asked without changing the session, and never waited on long: unanswered, the clock runs
+    // on, and the next arrival counts it up to then.
     private async Task PetsOfflineAsync(ConnectionPlace? place)
     {
         if (place is null)
@@ -123,7 +132,10 @@ public sealed partial class GameHub
 
         try
         {
-            await pets.OfflineAsync(PlayerId, CancellationToken.None);
+            if (await Session.Current().WaitAsync(AskSessionFor, time) == Context.ConnectionId)
+            {
+                await pets.OfflineAsync(PlayerId, CancellationToken.None);
+            }
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {

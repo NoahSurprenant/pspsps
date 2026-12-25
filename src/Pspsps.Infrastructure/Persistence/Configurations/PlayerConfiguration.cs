@@ -78,6 +78,8 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
             pet.Property(x => x.Colour).HasConversion<string>().HasMaxLength(16);
             pet.Property(x => x.Name).HasMaxLength(PetCare.MaxNameLength);
             pet.Ignore(x => x.Needs);
+            // A concurrency token: care, food and the clock changing a frog at once are made one after the other.
+            pet.Property(x => x.Version).IsConcurrencyToken();
         });
         builder.Navigation(p => p.Pets).HasField("_pets").UsePropertyAccessMode(PropertyAccessMode.Field);
 

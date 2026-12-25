@@ -33,8 +33,12 @@ public static class PetCare
     /// <summary>What adopting a frog costs.</summary>
     public const int AdoptionPrice = 400;
 
-    /// <summary>How many pets a cat may have.</summary>
-    public const int MaxPets = 75;
+    /// <summary>
+    /// How many pets a cat may have for now: as many as its home shows, so every frog can be reached (tapped at home, or
+    /// out on a walk). The rules allow 75, once there is somewhere for the frogs a home doesn't show (a backyard, or a list
+    /// of them).
+    /// </summary>
+    public const int MaxPets = ShownAtHome;
 
     /// <summary>How many of a cat's pets its home shows: the newest, but for the one out on a walk.</summary>
     public const int ShownAtHome = 10;
@@ -69,12 +73,15 @@ public static class PetCare
     /// <summary>The apple every frog comes home with too.</summary>
     public const string StarterTreat = "apple";
 
-    /// <summary>The foods sold, in the order the machine shows them.</summary>
+    /// <summary>
+    /// The foods sold, in the order the machine shows them. Ten never cost more than ten singly: where the reference
+    /// server's packs did (apples and carrots, 50 for ten at 4 each), the shop's own price, 40, is used.
+    /// </summary>
     public static IReadOnlyList<PetFood> Foods { get; } =
     [
         new(StarterFood, "Fly crisps", new PetEffect(Food: 50, Play: -5, Rest: -5, Clean: -1), Price: 0, PriceOfTen: 50),
-        new(StarterTreat, "Apple", new PetEffect(Food: 50, Play: -5, Rest: -5, Clean: 0), Price: 4, PriceOfTen: 50),
-        new("carrot", "Carrot", new PetEffect(Food: 50, Play: -5, Rest: -5, Clean: 0), Price: 4, PriceOfTen: 50),
+        new(StarterTreat, "Apple", new PetEffect(Food: 50, Play: -5, Rest: -5, Clean: 0), Price: 4, PriceOfTen: 40),
+        new("carrot", "Carrot", new PetEffect(Food: 50, Play: -5, Rest: -5, Clean: 0), Price: 4, PriceOfTen: 40),
         new("cookie", "Cookie", new PetEffect(Food: 15, Play: -20, Rest: -7, Clean: -1), Price: 10, PriceOfTen: 30),
         new("pizza", "Pizza slice", new PetEffect(Food: 30, Play: -10, Rest: -8, Clean: -1), Price: 5, PriceOfTen: 40),
         new("cake", "Slice of cake", new PetEffect(Food: 30, Play: -20, Rest: -9, Clean: -1), Price: 8, PriceOfTen: 40),

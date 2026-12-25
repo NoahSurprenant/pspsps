@@ -12,8 +12,8 @@ using Pspsps.Infrastructure.Persistence;
 namespace Pspsps.Infrastructure.Migrations;
 
 [DbContext(typeof(PspspsDbContext))]
-[Migration("20261225111948_PetFrogs")]
-partial class _20261225111948_PetFrogs
+[Migration("20261225124518_PetFrogs")]
+partial class _20261225124518_PetFrogs
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -434,6 +434,10 @@ partial class _20261225111948_PetFrogs
                 b.Property<DateTimeOffset?>("PetsCountedFrom")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("pets_counted_from");
+
+                b.Property<DateTimeOffset?>("PetsSeenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("pets_seen_at");
 
                 b.Property<DateTimeOffset?>("RenamedAt")
                     .HasColumnType("timestamp with time zone")
@@ -1091,6 +1095,11 @@ partial class _20261225111948_PetFrogs
                         b1.Property<int>("Rest")
                             .HasColumnType("integer")
                             .HasColumnName("rest");
+
+                        b1.Property<int>("Version")
+                            .IsConcurrencyToken()
+                            .HasColumnType("integer")
+                            .HasColumnName("version");
 
                         b1.HasKey("Id")
                             .HasName("pk_pets");

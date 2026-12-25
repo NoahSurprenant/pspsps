@@ -19,12 +19,12 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
     public Task<PetBook> GetAsync(Guid playerId, CancellationToken cancellationToken) =>
         ChangeAsync(playerId, player => { player.SettlePets(time.GetUtcNow()); return false; }, cancellationToken);
 
-    public Task<PetBook> AdoptAsync(Guid playerId, string? roomId, FrogColour colour, string name, CancellationToken cancellationToken)
+    public Task<PetBook> AdoptAsync(Guid playerId, Guid key, string? roomId, FrogColour colour, string name, CancellationToken cancellationToken)
     {
         var room = roomId is null ? null : rooms.Find(roomId);
         return ChangeAsync(
             playerId,
-            player => { player.AdoptPet(colour, name, room, chatFilters.Current, time.GetUtcNow()); return false; },
+            player => { player.AdoptPet(key, colour, name, room, chatFilters.Current, time.GetUtcNow()); return false; },
             cancellationToken);
     }
 
@@ -49,8 +49,8 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
     public Task<PetBook> StopWalkingAsync(Guid playerId, CancellationToken cancellationToken) =>
         ChangeAsync(playerId, player => { player.StopWalkingPet(time.GetUtcNow()); return false; }, cancellationToken);
 
-    public Task OnlineAsync(Guid playerId, bool atHome, bool newSession, CancellationToken cancellationToken) =>
-        ClockAsync(playerId, player => player.PetsOnline(time.GetUtcNow(), atHome, newSession), cancellationToken);
+    public Task OnlineAsync(Guid playerId, bool atHome, bool stale, CancellationToken cancellationToken) =>
+        ClockAsync(playerId, player => player.PetsOnline(time.GetUtcNow(), atHome, stale), cancellationToken);
 
     public Task OfflineAsync(Guid playerId, CancellationToken cancellationToken) =>
         ClockAsync(playerId, player => player.PetsOffline(time.GetUtcNow()), cancellationToken);
@@ -85,8 +85,8 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
         }
     }
 
-    // Reads the player, applies the change (whether it was a celebration), saves. Coins, the outfit's version and each
-    // food's count are concurrency tokens: a change decided on what another tab changed meanwhile is decided again on the
+    // Reads the player, applies the change (whether it was a celebration), saves. Coins, the outfit's version, each
+    // pet's version and each food's count are concurrency tokens: a change decided on what another tab changed meanwhile is decided again on the
     // player as they are now, so a frog is paid for once and the last apple eaten once.
     private async Task<PetBook> ChangeAsync(Guid playerId, Func<Player, bool> change, CancellationToken cancellationToken)
     {

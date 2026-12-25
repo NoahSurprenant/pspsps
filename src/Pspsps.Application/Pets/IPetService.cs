@@ -13,9 +13,10 @@ public interface IPetService
 
     /// <summary>
     /// Adopts a frog, from the room <paramref name="roomId"/> (the room the cat is in; null in none or in a home): only at
-    /// the Pet Shop's stand. Its price is paid once, however many tabs ask at once.
+    /// the Pet Shop's stand. Its price is paid once, however many tabs ask at once, and however often the same adoption
+    /// (<paramref name="key"/>, the frog's ID-to-be) is asked again.
     /// </summary>
-    Task<PetBook> AdoptAsync(Guid playerId, string? roomId, FrogColour colour, string name, CancellationToken cancellationToken);
+    Task<PetBook> AdoptAsync(Guid playerId, Guid key, string? roomId, FrogColour colour, string name, CancellationToken cancellationToken);
 
     /// <summary>Buys one or ten of a food, from the room <paramref name="roomId"/>: only at the Pet Shop's machine.</summary>
     Task<PetBook> BuyFoodAsync(Guid playerId, string? roomId, string foodId, bool ten, CancellationToken cancellationToken);
@@ -36,7 +37,7 @@ public interface IPetService
     /// The player is online and has just moved (<see cref="Domain.Players.Player.PetsOnline"/>): nothing to do for a player
     /// without pets.
     /// </summary>
-    Task OnlineAsync(Guid playerId, bool atHome, bool newSession, CancellationToken cancellationToken);
+    Task OnlineAsync(Guid playerId, bool atHome, bool stale, CancellationToken cancellationToken);
 
     /// <summary>The player went offline (<see cref="Domain.Players.Player.PetsOffline"/>).</summary>
     Task OfflineAsync(Guid playerId, CancellationToken cancellationToken);

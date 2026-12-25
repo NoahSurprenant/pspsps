@@ -117,6 +117,19 @@ public sealed class ChatFilter
     /// <summary>Whether no word is listed, so nothing is filtered.</summary>
     public bool IsEmpty => _spelled.Length == 0 && _asWritten.Count == 0;
 
+    /// <summary>
+    /// Whether a listed word of three letters or more (and no wildcard) is anywhere inside <paramref name="word"/>, in any
+    /// case: for a name that is one word of plain letters ("Heckfrog"), where a word hides inside another, not beside it.
+    /// </summary>
+    public bool HasListedWordInside(string word)
+    {
+        ArgumentNullException.ThrowIfNull(word);
+        return _spelled.Any(entry => Inside(entry.Letters, word)) || _asWritten.Keys.Any(listed => Inside(listed, word));
+    }
+
+    private static bool Inside(string listed, string word) =>
+        listed.Length >= 3 && !listed.Contains(Wildcard, StringComparison.Ordinal) && word.Contains(listed, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Listed words left out because they aren't one word (a space, or punctuation such as '-' or '*').</summary>
     public IReadOnlyList<string> Rejected { get; }
 

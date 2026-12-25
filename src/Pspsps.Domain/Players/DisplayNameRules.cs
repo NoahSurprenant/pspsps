@@ -51,6 +51,19 @@ public static class DisplayNameRules
         EnsureNotFiltered(name, StaffFilter, ImpersonatingMessage);
     }
 
+    /// <summary>Whether <paramref name="name"/> impersonates staff (the fixed list of <see cref="EnsureAllowed"/>).</summary>
+    public static bool SoundsLikeStaff(string name)
+    {
+        try
+        {
+            return !string.Equals(StaffFilter.Apply(name), name, StringComparison.Ordinal);
+        }
+        catch (DomainException)
+        {
+            return true;
+        }
+    }
+
     // A mask list stars a word out, with nothing to say: a starred (or refused) name is never allowed.
     private static void EnsureNotFiltered(string name, ChatFilter filter, string message)
     {

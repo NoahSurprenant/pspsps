@@ -16,7 +16,7 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225111948_PetFrogs";
+    public override string LastMigrationId => "20261225124518_PetFrogs";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -436,6 +436,10 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("PetsCountedFrom")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("pets_counted_from");
+
+                b.Property<DateTimeOffset?>("PetsSeenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("pets_seen_at");
 
                 b.Property<DateTimeOffset?>("RenamedAt")
                     .HasColumnType("timestamp with time zone")
@@ -1093,6 +1097,11 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                         b1.Property<int>("Rest")
                             .HasColumnType("integer")
                             .HasColumnName("rest");
+
+                        b1.Property<int>("Version")
+                            .IsConcurrencyToken()
+                            .HasColumnType("integer")
+                            .HasColumnName("version");
 
                         b1.HasKey("Id")
                             .HasName("pk_pets");

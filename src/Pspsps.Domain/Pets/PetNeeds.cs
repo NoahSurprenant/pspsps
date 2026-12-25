@@ -22,7 +22,7 @@ public readonly record struct PetNeeds(int Food, int Play, int Rest, int Clean)
     /// These needs after <paramref name="ticks"/> half hours of its owner being online away from home: at home every need
     /// drops by <see cref="PetCare.HomeDecay"/> a tick, down to 0; walked (<paramref name="walked"/>), food, rest and
     /// clean drop by <see cref="PetCare.WalkDecay"/> a tick and play not at all, and none of the three is ever below
-    /// <see cref="PetCare.WalkFloor"/> after a tick (one already below it is brought up to it).
+    /// <see cref="PetCare.WalkFloor"/> after a tick: one already below it is brought up to it, as the rules copied do (each of the three becomes the larger of 10 and itself less 8).
     /// </summary>
     public PetNeeds Decayed(int ticks, bool walked)
     {

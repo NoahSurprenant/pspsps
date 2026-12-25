@@ -454,14 +454,21 @@ food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers
 
 - **Adopting**, at the Pet Shop's adoption stand only (`RoomDefinition.HasAdoptionStand`), costs 400 coins: a colour and a
   name of 1 to 12 letters, which the chat filter must let through, kept title-cased. The frog comes with five fly crisps,
-  an apple and its colour's own toy, every need met. A cat keeps up to 75 frogs; its home shows the newest ten.
+  an apple and its colour's own toy, every need met. The adoption's own ID (the frog's, made by the browser once per
+  sheet) makes a second tap or a retry adopt nothing more. A cat keeps up to ten frogs for now, as many as its home
+  shows, so every frog can be reached; the rules allow 75 once there is somewhere for the rest (a backyard, a list). A
+  walked frog isn't brought home when the home already shows ten.
 - **Needs fall** only while the owner is online and away from their own home, a tick every half hour of that time: at
   home 4 from each need; on a walk 8 from food, rest and clean (play doesn't fall), never below 10. Frogs never run
   away. Nothing runs on a timer: the player keeps when the time started counting (`PetsCountedFrom`, null while it
   doesn't) and what was short of a tick (`PetsCarried`), and every change counts the time up to now first
-  (`SettlePets`). The hub moves the clock as the cat arrives anywhere (`IPetService.OnlineAsync`: counting out in the
-  world, stopped at home) and as its tab closes (`OfflineAsync`); a session that ended without saying (its server
-  stopped) leaves the time since the player's last change uncounted, as the next tab starts counting afresh.
+  (`SettlePets`), and when the player was last seen (`PetsSeenAt`). The hub moves the clock as the cat arrives
+  anywhere (`IPetService.OnlineAsync`: counting out in the world, stopped at home) and as a tab that still plays the cat
+  closes (`OfflineAsync`, asked of the session with `IPlayerSessionGrain.Current`, never waited on for more than two
+  seconds). A tab that takes the cat over from one still open (a phone's reconnect) counts on without a break; a tab
+  coming when none was playing finds a clock still running only after a session that ended without saying (its server
+  stopped), and counts that one up to when the player was last seen, no further. Each frog's `Version` is a
+  concurrency token: care in two tabs, or care and the clock, are made one after the other, never one over the other.
 - **Care** is free: a brush, a bath, a nap, a game with its own toy. **Food** comes from the Pet Shop's food machine
   (`RoomDefinition.HasPetFoodMachine`), by one or ten, and each food does what `PetCare.Foods` says. Care that leaves
   every need met is a celebration (`PetBook.Celebrating`); every act of care so far costs some need, so only care that
@@ -469,6 +476,10 @@ food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers
 - **Walking**: one frog at a time (`Player.WalkingPetId`; walking another sends the first home). It is part of what a
   room knows of the cat (`Clothes.Pet`, `CatView.Pet`), and a change of it is a change of outfit, shown like one
   (`IRoomGrain.Dress`, `CatDressed`), so every cat there sees the frog hop beside its cat, and cats arriving later too.
+  During a rolling update a pod on the code from before pets knows nothing of `Pet`: a cat it brings into a room, or an
+  outfit change it shows, has none, so for a moment the walked frog disappears from that cat (the room keeps the newer
+  outfit, so it comes back with the cat's next arrival or change of outfit on a new pod). Nothing is lost: the walk is
+  saved on the player. A "sent" marker as the gems have isn't worth it while no pod before pets is left after one update.
 
 Adopting is paid once however many tabs ask at once (`Coins` is a concurrency token), and the last apple is eaten once
 (each food's count is one too). In the browser (`client/src/petFrogs.ts`, `frogMoves.ts`) a walked frog hops beside
