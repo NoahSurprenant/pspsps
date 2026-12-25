@@ -742,12 +742,8 @@ export class RoomScene {
       ponds.add(water);
       // A jetty at its edge and rings spreading on it, so it reads as water to fish from; a tap on the jetty fishes too.
       const life = pondLife(this.scene, chunk.pond);
-      if (life.jetty) {
-        ponds.add(life.jetty);
-      }
-      if (life.animate) {
-        animations.push(life.animate);
-      }
+      life.taps.forEach((mesh) => ponds.add(mesh));
+      animations.push(...life.animations);
     }
 
     // The doors, each a mat on the floor (and, by the back wall, a doorway in it) that walks the cat through when

@@ -52,10 +52,11 @@ export function ripple(pond: PondView, index: number, time: number): { x: number
   return { x: pond.x + dx * pond.radius, z: pond.z + dz * pond.radius, diameter: widest * (0.1 + 0.9 * phase), alpha: 0.85 * (1 - phase) + 0.05 };
 }
 
-/** What lies on a pond: its jetty (a mesh to take taps like the water), and how its ripples move (none for a viewer who asks for less motion). */
+/** What lies on a pond: its jetty (<taps>: meshes that take taps like the water), and how its ripples move (none for a viewer who asks for less motion). */
 export interface PondLife {
   jetty: Mesh | undefined;
-  animate: ((seconds: number) => void) | undefined;
+  taps: Mesh[];
+  animations: ((seconds: number) => void)[];
 }
 
 /** Draws the pond's jetty and the rings spreading on its water. */
@@ -86,5 +87,6 @@ export function pondLife(scene: Scene, pond: PondView): PondLife {
     elapsed += Math.min(seconds, 0.1);
     place(elapsed);
   };
-  return { jetty, animate: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? undefined : animate };
+  const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  return { jetty, taps: jetty ? [jetty] : [], animations: still ? [] : [animate] };
 }

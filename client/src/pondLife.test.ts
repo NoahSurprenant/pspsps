@@ -66,7 +66,7 @@ describe("the life drawn on a pond", () => {
     expect(rings).toHaveLength(rippleCount);
     expect(rings.every((mesh) => !mesh.isPickable)).toBe(true);
     const before = rings.map((mesh) => mesh.scaling.x);
-    life.animate?.(0.5);
+    life.animations.forEach((step) => step(0.5));
     expect(rings.map((mesh) => mesh.scaling.x)).not.toEqual(before);
     for (const mesh of rings) {
       expect((mesh.material as StandardMaterial).alpha).toBeGreaterThan(0);
@@ -77,13 +77,14 @@ describe("the life drawn on a pond", () => {
     const life = pondLife(sceneOf(), ponds[1] ?? { x: 0, z: 0, radius: 1 });
     expect(life.jetty?.name).toBe("pond-jetty");
     expect(life.jetty?.isPickable).toBe(true);
+    expect(life.taps).toEqual([life.jetty]);
   });
 
   it("keeps the water still for a viewer who asks for less motion, with the rings drawn all the same", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     const scene = sceneOf();
     const life = pondLife(scene, ponds[2] ?? { x: 0, z: 0, radius: 1 });
-    expect(life.animate).toBeUndefined();
+    expect(life.animations).toEqual([]);
     expect(scene.meshes.filter((mesh) => mesh.name.startsWith("pond-ripple"))).toHaveLength(rippleCount);
   });
 });
