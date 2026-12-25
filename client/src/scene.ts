@@ -130,7 +130,7 @@ export class RoomScene {
   // The cat model, read into the scene showing.
   private model: Promise<AssetContainer | undefined> = Promise.resolve(undefined);
   private floorClicked: (x: number, z: number, straight: boolean) => void = () => {};
-  private pondClicked: () => void = () => {};
+  private pondClicked: (stand?: { x: number; z: number }) => void = () => {};
   private doorClicked: (door: DoorView) => void = () => {};
   private catClicked: (playerId: string) => void = () => {};
   private standClicked: (stand: PropView) => void = () => {};
@@ -311,7 +311,7 @@ export class RoomScene {
     this.roomEntered = handler;
   }
 
-  onPondClicked(handler: () => void): void {
+  onPondClicked(handler: (stand?: { x: number; z: number }) => void): void {
     this.pondClicked = handler;
   }
 
@@ -532,6 +532,8 @@ export class RoomScene {
 
     const floors = new Set<AbstractMesh>();
     const ponds = new Set<AbstractMesh>();
+    // Where a cat stands to fish from each jetty: a tap on the jetty goes there rather than to the water's nearest edge.
+    const jetties = new Map<AbstractMesh, { x: number; z: number }>();
     const doors = new Map<AbstractMesh, DoorView>();
     const walls: Part[] = [];
     const animations: ((seconds: number) => void)[] = [];
@@ -539,7 +541,7 @@ export class RoomScene {
     const distant = new Set<string>();
     const baseGround = world ? groundChunkOf(chunks, arrival) : arrival;
     for (const chunk of chunks) {
-      this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
+      this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, jetties, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
     }
     this.walls = walls;
     this.activities = new RoomActivities();
@@ -575,6 +577,10 @@ export class RoomScene {
       const catIds = hits.map((pick) => catPlayerIdOf(pick.pickedMesh));
       const catId = catIds.find((id) => id !== undefined && id !== this.playerId);
       const ownCat = this.playerId !== undefined && catIds.includes(this.playerId) ? this.playerId : undefined;
+      // The pond's water, or its jetty (the nearest of the two counts; a cat standing on a jetty, tapped, is the cat's tap).
+      const pondPicks = hits.flatMap((pick) => (pick.pickedMesh && ponds.has(pick.pickedMesh) ? [{ stand: jetties.get(pick.pickedMesh) }] : []));
+      const firstPond = pondPicks[0];
+      const pondHit = ownCat !== undefined && firstPond?.stand !== undefined ? undefined : firstPond;
       const door = hits.map((pick) => (pick.pickedMesh ? doors.get(pick.pickedMesh) : undefined)).find((d) => d);
       const onProps = hits.filter((pick) => pick.pickedMesh && decor.includes(pick.pickedMesh) && pick.pickedPoint);
       const ground = hits.find((pick) => pick.pickedMesh && floors.has(pick.pickedMesh))?.pickedPoint;
@@ -588,8 +594,8 @@ export class RoomScene {
         this.catClicked(catId);
       } else if (door) {
         this.doorClicked(door);
-      } else if (hits.some((pick) => pick.pickedMesh && ponds.has(pick.pickedMesh))) {
-        this.pondClicked();
+      } else if (pondHit) {
+        this.pondClicked(pondHit.stand);
       } else if (ownCat !== undefined) {
         this.catClicked(ownCat);
       } else if (pickedProp?.kind === catalogueStandKind) {
@@ -666,7 +672,7 @@ export class RoomScene {
     chunk: PlacedChunk,
     world: PlacedChunk[] | undefined,
     drawn: {
-      floors: Set<AbstractMesh>; ponds: Set<AbstractMesh>; doors: Map<AbstractMesh, DoorView>; walls: Part[];
+      floors: Set<AbstractMesh>; ponds: Set<AbstractMesh>; jetties: Map<AbstractMesh, { x: number; z: number }>; doors: Map<AbstractMesh, DoorView>; walls: Part[];
       animations: ((seconds: number) => void)[]; skies: Map<string, Color4>;
       baseGround: PlacedChunk; distant: Set<string>; marked: PlacedChunk | undefined;
     },
@@ -741,8 +747,11 @@ export class RoomScene {
       water.material = flat(this.scene, "pond", "#5fb3d9");
       ponds.add(water);
       // A jetty at its edge and rings spreading on it, so it reads as water to fish from; a tap on the jetty fishes too.
-      const life = pondLife(this.scene, chunk.pond);
+      const life = pondLife(this.scene, chunk.pond, { x: cx, z: cz });
       life.taps.forEach((mesh) => ponds.add(mesh));
+      if (life.jetty && life.stand) {
+        drawn.jetties.set(life.jetty, life.stand);
+      }
       animations.push(...life.animations);
     }
 

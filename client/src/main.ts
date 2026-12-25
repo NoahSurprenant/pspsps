@@ -132,7 +132,7 @@ async function makeStage(): Promise<RoomScene> {
   };
   made.onFloorClicked(floorTapped);
   walkHook = (x, z) => floorTapped(x, z, true, false);
-  made.onPondClicked(() => void fish());
+  made.onPondClicked((stand) => void fish(stand));
   made.onDoorClicked((door) => {
     markWalk(door.x, door.z);
     void goThrough(door);
@@ -549,8 +549,8 @@ function showFishButton(): void {
   overlay.setPondNear(cat ? inReachOfPond(ponds, cat) : false);
 }
 
-/** Walks the player's cat to the pond's edge and casts: once, however many clicks. */
-async function fish(): Promise<void> {
+/** Walks the player's cat to the pond's edge (or to <stand>, the foot of a jetty) and casts: once, however many clicks. */
+async function fish(stand?: { x: number; z: number }): Promise<void> {
   const cat = me && room?.cats.get(me.id);
   const chunks = room?.snapshot.chunks;
   const pond = chunks && cat ? nearestPond(chunks.map(place), cat) : room?.snapshot.pond;
@@ -563,7 +563,7 @@ async function fish(): Promise<void> {
   }
   doorWalks.callOff();
   try {
-    const spot = pondEdge(pond, cat);
+    const spot = stand ?? pondEdge(pond, cat);
     const onTheWay = await sendCat(spot.x, spot.z);
     // Not if a floor click meanwhile walked the cat off (and dropped this cast).
     if (!fishing.isCasting(cast)) {
