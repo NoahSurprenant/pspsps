@@ -749,9 +749,7 @@ export class RoomScene {
       // A jetty at its edge and rings spreading on it, so it reads as water to fish from; a tap on the jetty fishes too.
       const life = pondLife(this.scene, chunk.pond, { x: cx, z: cz });
       life.taps.forEach((mesh) => ponds.add(mesh));
-      if (life.jetty && life.stand) {
-        drawn.jetties.set(life.jetty, life.stand);
-      }
+      life.stands.forEach(([mesh, stand]) => drawn.jetties.set(mesh, stand));
       animations.push(...life.animations);
     }
 

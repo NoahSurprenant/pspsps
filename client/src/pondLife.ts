@@ -121,6 +121,8 @@ export interface PondLife {
   jetty: Mesh | undefined;
   stand: { x: number; z: number } | undefined;
   taps: Mesh[];
+  /** The jetty with its spot, if it has one: what a tap on it walks the cat to. */
+  stands: [Mesh, { x: number; z: number }][];
   animations: ((seconds: number) => void)[];
 }
 
@@ -163,5 +165,5 @@ export function pondLife(scene: Scene, pond: PondView, room: { x: number; z: num
     place(elapsed);
   };
   const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  return { jetty, stand: jetty ? jettyStand(pond, bank) : undefined, taps: jetty ? [jetty] : [], animations: still ? [] : [animate] };
+  return { jetty, stand: jetty ? jettyStand(pond, bank) : undefined, taps: jetty ? [jetty] : [], stands: jetty ? [[jetty, jettyStand(pond, bank)]] : [], animations: still ? [] : [animate] };
 }

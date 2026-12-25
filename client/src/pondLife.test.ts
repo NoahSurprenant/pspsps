@@ -156,6 +156,7 @@ describe("the life drawn on a pond", () => {
     expect(life.jetty?.isPickable).toBe(true);
     expect(life.taps).toEqual([life.jetty]);
     expect(life.stand).toEqual(jettyStand(ponds[1] ?? big, "east"));
+    expect(life.stands).toEqual([[life.jetty, life.stand]]);
   });
 
   it("draws no jetty on a hole in the ice, only its rings", () => {
@@ -164,6 +165,7 @@ describe("the life drawn on a pond", () => {
     expect(life.jetty).toBeUndefined();
     expect(life.stand).toBeUndefined();
     expect(life.taps).toEqual([]);
+    expect(life.stands).toEqual([]);
     expect(scene.getMeshByName("pond-jetty")).toBeNull();
     expect(scene.meshes.filter((mesh) => mesh.name.startsWith("pond-ripple"))).toHaveLength(rippleCount);
   });
