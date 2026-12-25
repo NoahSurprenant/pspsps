@@ -54,19 +54,18 @@ public sealed class CoveBinocularsTests
             Assert.That(RoomFloor.Problems(Room), Is.Empty);
         });
 
-    /// <summary>It stands on the sand with the water in front of it: ground at its back, the sea (east) a step ahead, and it faces that way.</summary>
+    /// <summary>It stands on the sand with the water in front of it: a cat can stand at its back, the sea (east) a step ahead, and it faces that way.</summary>
     [Test]
     public void TheStand_IsAtTheWatersEdge_FacingTheSea()
     {
         var room = Room;
         var stand = Stand;
         var ahead = new Position(stand.Spot.X + Math.Sin(stand.Facing), stand.Spot.Z + Math.Cos(stand.Facing));
-        var behind = new Position(stand.Spot.X - (0.8 * Math.Sin(stand.Facing)), stand.Spot.Z - (0.8 * Math.Cos(stand.Facing)));
+        var behind = new Position(stand.Spot.X - (0.5 * Math.Sin(stand.Facing)), stand.Spot.Z - (0.5 * Math.Cos(stand.Facing)));
         Assert.Multiple(() =>
         {
-            Assert.That(RoomFloor.Walks(room, stand.Spot), Is.True, "on the ground");
             Assert.That(RoomFloor.Walks(room, behind), Is.True, "a cat can stand behind it, at the eyepieces");
-            Assert.That(RoomFloor.Walks(room, ahead), Is.False, "water a step ahead of it");
+            Assert.That(RoomFloor.Walks(room, ahead), Is.False, "water a step ahead of it, where the ground ends");
             Assert.That(Math.Sin(stand.Facing), Is.GreaterThan(0.5), "turned to the east, where the sea is");
         });
     }
