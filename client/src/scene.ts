@@ -26,6 +26,7 @@ import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, frontEdgeLift, openView, roomPitch, startingZoom, wallHeight, zoomRadius } from "./view";
 import { wildlife } from "./wildlife";
+import { pondLife } from "./pondLife";
 import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
@@ -739,6 +740,14 @@ export class RoomScene {
       water.position.set(chunk.pond.x, 0.03, chunk.pond.z);
       water.material = flat(this.scene, "pond", "#5fb3d9");
       ponds.add(water);
+      // A jetty at its edge and rings spreading on it, so it reads as water to fish from; a tap on the jetty fishes too.
+      const life = pondLife(this.scene, chunk.pond);
+      if (life.jetty) {
+        ponds.add(life.jetty);
+      }
+      if (life.animate) {
+        animations.push(life.animate);
+      }
     }
 
     // The doors, each a mat on the floor (and, by the back wall, a doorway in it) that walks the cat through when

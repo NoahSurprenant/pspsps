@@ -232,6 +232,8 @@ describe("RoomScene", () => {
     expect(mesh("backdrop")?.isPickable).toBe(false);
     expect(mesh("floor")?.isPickable).toBe(true);
     expect(mesh("pond")?.isPickable).toBe(true);
+    expect(mesh("pond-jetty")?.isPickable).toBe(true);
+    expect(scene.meshes.filter((m) => m.name.startsWith("pond-ripple"))).toHaveLength(3);
     expect(mesh("door-cafe-mat")?.isPickable).toBe(true);
     const colour = (name: string) => (mesh(name)?.material as StandardMaterial | null)?.emissiveColor.toHexString();
     expect(colour("pond")).toBe("#5FB3D9");
