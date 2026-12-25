@@ -278,7 +278,9 @@ export class ThrowShow {
 
   private drop(flight: Flight): void {
     for (const mesh of [flight.ball, flight.splash, flight.spray]) mesh?.dispose(false, true);
-    flight.ball = flight.splash = flight.spray = undefined;
+    flight.ball = undefined;
+    flight.splash = undefined;
+    flight.spray = undefined;
   }
 }
 

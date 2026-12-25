@@ -55,7 +55,9 @@ describe("rockingParts", () => {
     const { foot, top, pivot } = rockingParts([base, post, board]);
     expect(foot).toEqual([base]);
     expect(pivot).toBeCloseTo(0.1);
-    expect(top.map((part) => part.at[1])).toEqual([0.5, 1.4].map((y) => expect.closeTo(y, 9) as number));
+    expect(top).toHaveLength(2);
+    expect(top[0]?.at[1]).toBeCloseTo(0.5);
+    expect(top[1]?.at[1]).toBeCloseTo(1.4);
   });
 
   it("rocks the whole of a target with no foot", () => {

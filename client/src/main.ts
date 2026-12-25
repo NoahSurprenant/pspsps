@@ -1269,7 +1269,8 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       activity: useActivity,
       travel,
       goHome: goHomeFromMap,
-      aim: { toggle: () => aiming.toggle(), cancel: () => aiming.cancel(), on: () => aiming.on },
+      // Not while decorating, whose taps place furniture.
+      aim: { toggle: () => { if (!decorating) aiming.toggle(); }, cancel: () => aiming.cancel(), on: () => aiming.on },
     },
     snapshot.pond || snapshot.chunks?.some((chunk) => chunk.pond) ? { fish: () => void fish(), reel: () => void reel(), state: () => fishing.state } : undefined,
     // In their own home, the owner decorates it and chooses who may visit.

@@ -321,7 +321,8 @@ test("a cat throws a water balloon with T and a tap, and the other cat sees it f
     const before = (await cats(tom))[tomId];
     if (!before) throw new Error("Tom's cat isn't in the room");
 
-    // T starts aiming; Escape calls it off, and the tap after that only walks.
+    // T starts aiming (not in the chat box, where it is typing); Escape calls it off.
+    await tom.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await tom.keyboard.press("t");
     await expect.poll(() => tom.evaluate(() => window.pspsps?.aiming())).toBe(true);
     await tom.keyboard.press("Escape");

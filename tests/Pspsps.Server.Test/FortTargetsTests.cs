@@ -63,7 +63,9 @@ public sealed class FortTargetsTests
         {
             Assert.Multiple(() =>
             {
-                Assert.That(RoomFloor.Walks(room, target.Spot), Is.True, $"{target.Spot} is ground");
+                // Its own block keeps cats off its middle: the ground just in front of it, where a cat throws from, is open.
+                var inFront = new Position(target.Spot.X, target.Spot.Z - target.Radius - 0.5);
+                Assert.That(RoomFloor.Walks(room, inFront), Is.True, $"{inFront}, in front of it, is ground");
                 Assert.That(Math.Abs(target.Spot.X) + target.Radius, Is.LessThan(room.Width / 2 - 0.5), "not at the edge");
                 Assert.That(Math.Abs(target.Spot.Z) + target.Radius, Is.LessThan(room.Depth / 2 - 0.5), "not at the edge");
                 Assert.That(target.Spot.DistanceTo(room.Spawn), Is.GreaterThan(3), "clear of where cats arrive");
