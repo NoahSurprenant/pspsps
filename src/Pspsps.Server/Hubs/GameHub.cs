@@ -91,9 +91,12 @@ public sealed partial class GameHub(
         await Leave(was);
 
         // Entering a world makes this tab the player's one; the tab it replaces is told, and stops.
+        // Whether the cat is in a room now, as its room confirms (its lease alive): a tab it replaces then is a live one.
+        var wasPlaying = await CatIsPlayingAsync();
         var replaced = await Session.Claim(Context.ConnectionId);
-        // A tab taking over a live one (a phone's reconnect): the player never went offline, for the pets' clock.
-        Context.Items.TryAdd(TookOverALiveTab, replaced is not null);
+        // A tab taking over a live one (a phone's reconnect): the player never went offline, for the pets' clock. A tab
+        // whose pod died leaves the session naming it, but its cat's lease runs out: that one is no live tab.
+        Context.Items.TryAdd(TookOverALiveTab, replaced is not null && wasPlaying);
         if (heartbeat.IsClosed(Context.ConnectionId))
         {
             // The tab closed while claiming (a refresh, say): a dead connection mustn't be the player's tab, nor replace the
@@ -2154,8 +2157,8 @@ public sealed partial class GameHub(
         try
         {
             await GetUpQuietly();
-            await PetsOfflineAsync(place);
             await Leave(place);
+            await PetsOfflineAsync(place);
         }
         finally
         {

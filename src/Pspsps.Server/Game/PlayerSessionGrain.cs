@@ -69,8 +69,6 @@ internal sealed class PlayerSessionGrain : Grain, IPlayerSessionGrain
         return Task.CompletedTask;
     }
 
-    public Task<string?> Current() => Task.FromResult(_current);
-
     public async Task<PlayerPlace?> Locate()
     {
         if (_current is not { } session)

@@ -49,18 +49,24 @@ export class PetKeeper {
     return this.busy;
   }
 
-  /** The adoption stand's sheet. */
+  /** The adoption stand's sheet (not while a change is on its way: the sheet it draws next would be the old one's). */
   async openAdoption(): Promise<void> {
+    if (this.busy) return;
     this.showAdoption(await this.connection.getPets());
   }
 
-  /** The food machine's sheet. */
+  /** The food machine's sheet (not while a change is on its way). */
   async openFood(): Promise<void> {
+    if (this.busy) return;
     this.showFood(await this.connection.getPets());
   }
 
-  /** The sheet of the player's frog <petId>. */
+  /**
+   * The sheet of the player's frog <petId>. Not while a change is on its way: its buttons would look on, and do nothing,
+   * and the change's answer would draw its own sheet over it.
+   */
   async openPet(petId: string): Promise<void> {
+    if (this.busy) return;
     this.showPet(await this.connection.getPets(), petId);
   }
 

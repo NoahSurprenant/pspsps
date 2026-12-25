@@ -139,6 +139,14 @@ export class FrogMoves {
     return { x: this.x, z: this.z };
   }
 
+  /** Puts it down at <spot> at once, sitting: for a frog that comes back into sight far from where it was left. */
+  placeAt(spot: Spot): void {
+    this.x = spot.x;
+    this.z = spot.z;
+    this.hop = undefined;
+    this.landing = 0;
+  }
+
   /** A little leap on the spot, for joy: every need met. */
   jump(): void {
     if (this.still || this.hop) return;

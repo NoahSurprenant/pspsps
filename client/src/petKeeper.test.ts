@@ -117,6 +117,23 @@ describe("the pet keeper", () => {
     expect(overlay.showPetSheet).toHaveBeenLastCalledWith({ kind: "pet", petId: "pip" }, [], expect.objectContaining({ framed: expect.any(Function) }));
   });
 
+  it("opens no frog's sheet while a change is on its way", async () => {
+    const { pets, pressed, connection, overlay } = keeper();
+    const answer = later<PetsView>();
+    connection.buyPetFood.mockReturnValue(answer.promise);
+    await pets.openFood();
+    pressed.buy?.("apple", false);
+    overlay.showPetSheet.mockClear();
+
+    await pets.openPet("pip");
+    expect(overlay.showPetSheet).not.toHaveBeenCalled();
+    answer.answer(view());
+    await vi.waitFor(() => expect(pets.waiting).toBe(false));
+    await pets.openPet("pip");
+
+    expect(overlay.showPetSheet).toHaveBeenLastCalledWith({ kind: "pet", petId: "pip" }, [], expect.anything());
+  });
+
   it("says so for a frog that isn't the player's", async () => {
     const { pets, overlay } = keeper();
 

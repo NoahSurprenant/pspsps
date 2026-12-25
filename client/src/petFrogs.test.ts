@@ -62,8 +62,47 @@ describe("the pet frogs in a room", () => {
 
     room.step(0.1, marks, { x: 0, z: 0 });
     expect(root?.isEnabled()).toBe(false);
-    room.step(0.1, marks, { x: 50 - frogSight + 1, z: 0 });
+    room.step(0.1, marks, { x: 50 - frogSight + 3, z: 0 });
     expect(root?.isEnabled()).toBe(true);
+  });
+
+  it("puts a frog back beside its cat at once when it comes into sight again, however far the cat went meanwhile", () => {
+    const room = frogs();
+    room.walk("felix", pop, { x: 40, z: 0 });
+    const at = (x: number) => (): CatMarks => ({ at: { x, z: 0 }, to: { x, z: 0 }, facing: 0 });
+    room.step(0.1, at(40), { x: 0, z: 0 });
+    room.step(0.1, at(100), { x: 0, z: 0 });
+    room.step(0.1, at(10), { x: 0, z: 0 });
+
+    const frog = room.positionOf("pop");
+    expect(frog && Math.hypot(frog.x - 10, frog.z)).toBeLessThan(1);
+    expect(scene?.getTransformNodeByName("frog-pop")?.isEnabled()).toBe(true);
+  });
+
+  it("shows a frog put away only once it is a little nearer than where it went, so it doesn't flicker at the line", () => {
+    const room = frogs();
+    room.walk("felix", pop, { x: 0, z: 0 });
+    const root = () => scene?.getTransformNodeByName("frog-pop")?.isEnabled();
+    const step = (x: number) => room.step(0.05, () => ({ at: { x, z: 0 }, to: { x, z: 0 }, facing: 0 }), { x: 0, z: 0 });
+
+    step(frogSight - 0.5);
+    expect(root()).toBe(true);
+    step(frogSight + 0.5);
+    expect(root()).toBe(false);
+    step(frogSight - 0.5);
+    expect(root()).toBe(false);
+    step(frogSight - 2.5);
+    expect(root()).toBe(true);
+  });
+
+  it("puts a walked frog left far behind its cat (through a door, say) beside it at once", () => {
+    const room = frogs();
+    room.walk("me", pip, { x: 0, z: 0 });
+    room.step(0.1, () => ({ at: { x: 0, z: 0 }, to: { x: 0, z: 0 }, facing: 0 }));
+    room.step(0.1, () => ({ at: { x: 20, z: 0 }, to: { x: 20, z: 0 }, facing: 0 }));
+
+    const frog = room.positionOf("pip");
+    expect(frog && Math.hypot(frog.x - 20, frog.z)).toBeLessThan(1);
   });
 
   it("works out where a frog aims only when its cat's walk changes, or now and then as it walks", () => {

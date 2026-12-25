@@ -929,7 +929,7 @@ test("the speedboat at the Dock opens Tube Tow, which rides and jumps", async ({
 
 // Pet frogs: a cat adopts one at the Pet Shop and walks it; another cat there sees it hop beside it; a tap on it opens
 // its sheet; and it goes with its cat into the next room. The coins for it go straight into the test database (fishing
-// up 400 would take minutes), with psql, which the CI runner has; without it the test is skipped.
+// up 400 would take minutes), with psql, which the CI runner has; only where there is no psql is the test skipped.
 test("a cat walks its frog where another cat sees it, opens its sheet with a tap, and takes it into the next room", async ({ page, browser, baseURL }) => {
   test.setTimeout(240_000);
   const toPetShop = async (player: typeof page) => {
@@ -945,9 +945,11 @@ test("a cat walks its frog where another cat sees it, opens its sheet with a tap
   const id = await enterWorld(page, "Tabby");
   const database = process.env.E2E_DATABASE_URL ?? "postgresql://postgres:e2e@localhost:5432/pspsps";
   try {
-    execFileSync("psql", [database, "-v", "ON_ERROR_STOP=1", "-c", `UPDATE players SET coins = coins + 1000 WHERE id = '${id}'`]);
+    execFileSync("psql", [database, "-v", "ON_ERROR_STOP=1", "-c", `UPDATE players SET coins = coins + 1000 WHERE id = '${id}'`], { timeout: 15_000 });
   } catch (error) {
-    test.skip(true, `no psql to give the cat its coins: ${String(error)}`);
+    // Skipped only where there is no psql; any other failure (the database refused, it timed out) fails the test.
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    test.skip(true, "no psql to give the cat its coins");
   }
   await toPetShop(page);
 

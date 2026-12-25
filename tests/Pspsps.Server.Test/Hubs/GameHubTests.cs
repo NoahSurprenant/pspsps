@@ -3388,7 +3388,6 @@ public sealed class GameHubTests
     {
         var hub = Hub();
         await hub.EnterWorld("tabby");
-        _session.Current().Returns(Connection);
 
         await hub.OnDisconnectedAsync(null);
         await Hub(FixedRoomLibrary.Starting(), connection: "idle-tab").OnDisconnectedAsync(null);
@@ -3402,12 +3401,14 @@ public sealed class GameHubTests
         // The phone's new connection takes the cat over first; the old one closes after.
         var old = Hub();
         await old.EnterWorld("tabby");
+        // The old tab's cat is still in its room, as the room confirms.
+        _session.Locate().Returns(new PlayerPlace("tabby", "town-square"));
         _session.Claim("new-tab").Returns(Connection);
         _session.IsCurrent("new-tab").Returns(true);
         _world.TryEnter(Tom.Id, "new-tab").Returns(true);
         var fresh = Hub(FixedRoomLibrary.Starting(), connection: "new-tab");
         await fresh.EnterWorld("tabby");
-        _session.Current().Returns("new-tab");
+        _session.IsCurrent(Connection).Returns(false);
 
         await old.OnDisconnectedAsync(null);
 
@@ -3420,11 +3421,40 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task ATabWhosePodDied_IsNoLiveTab_SoTheNewOneCountsTheGapAsOffline()
+    {
+        // The session still names a tab of a pod that died, but no room has its cat any more (its lease ran out).
+        _session.Claim(Connection).Returns("dead-tab");
+        _session.Locate().Returns((PlayerPlace?)null);
+        var hub = Hub();
+
+        await hub.EnterWorld("tabby");
+
+        await _pets.Received(1).OnlineAsync(Tom.Id, false, true, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task ATabClosing_LeavesItsRoomFirst_AndNeverWaitsLongOnTheSaveThatStopsTheClock()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.OfflineAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new TaskCompletionSource().Task);
+
+        await hub.OnDisconnectedAsync(null).WaitAsync(TimeSpan.FromSeconds(15));
+
+        Received.InOrder(() =>
+        {
+            _ = _room.Leave(Tom.Id, Connection);
+            _ = _pets.OfflineAsync(Tom.Id, Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Test]
     public async Task ATabClosing_NeverWaitsLongOnTheSession_AndLeavesTheClockRunning()
     {
         var hub = Hub();
         await hub.EnterWorld("tabby");
-        _session.Current().Returns(new TaskCompletionSource<string?>().Task);
+        _session.IsCurrent(Connection).Returns(new TaskCompletionSource<bool>().Task);
 
         var closing = hub.OnDisconnectedAsync(null);
 

@@ -91,6 +91,21 @@ public sealed partial class GameHub
         return await RoomIdHereAsync();
     }
 
+    // Whether the player's cat is in a room now, as that room confirms (IPlayerSessionGrain.Locate): false when it
+    // can't be told.
+    private async Task<bool> CatIsPlayingAsync()
+    {
+        try
+        {
+            return await Session.Locate().WaitAsync(AskSessionFor, time) is not null;
+        }
+        catch (Exception e)
+        {
+            LogPetClockNotMoved(logger, e, PlayerId);
+            return false;
+        }
+    }
+
     private static FrogColour ColourOf(string colour) =>
         Enum.TryParse<FrogColour>(colour, ignoreCase: false, out var frog) && Enum.IsDefined(frog)
             ? frog
@@ -104,6 +119,9 @@ public sealed partial class GameHub
 
     // How long a closing tab waits to learn whether it still played the cat, before leaving the clock running.
     private static readonly TimeSpan AskSessionFor = TimeSpan.FromSeconds(2);
+
+    // How long a closing tab gives the save that stops the pets' clock.
+    private static readonly TimeSpan SaveOfflineFor = TimeSpan.FromSeconds(5);
 
     // The cat arrived in the room <key>: its pets' needs fall from now unless it is at home. Never in the way of arriving.
     private async Task PetsArrivedAsync(string key)
@@ -120,9 +138,10 @@ public sealed partial class GameHub
         }
     }
 
-    // The tab closed: if it still played the cat (not replaced by a newer tab, a phone's reconnect), its pets' needs stop
-    // falling until it is back. Asked without changing the session, and never waited on long: unanswered, the clock runs
-    // on, and the next arrival counts it up to then.
+    // The tab closed, its cat out of its room already: if it still played the cat (not replaced by a newer tab, a phone's
+    // reconnect), its pets' needs stop falling until it is back. The session is asked as every move asks it (IsCurrent:
+    // with no tab recorded, this one, which Release then forgets), and neither it nor the save is waited on long:
+    // unfinished, the clock runs on, and the next arrival counts it, bounded by when the player was last seen.
     private async Task PetsOfflineAsync(ConnectionPlace? place)
     {
         if (place is null)
@@ -130,14 +149,15 @@ public sealed partial class GameHub
             return;
         }
 
+        using var limit = new CancellationTokenSource(SaveOfflineFor, time);
         try
         {
-            if (await Session.Current().WaitAsync(AskSessionFor, time) == Context.ConnectionId)
+            if (await Session.IsCurrent(Context.ConnectionId).WaitAsync(AskSessionFor, time))
             {
-                await pets.OfflineAsync(PlayerId, CancellationToken.None);
+                await pets.OfflineAsync(PlayerId, limit.Token).WaitAsync(SaveOfflineFor, time);
             }
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (Exception e)
         {
             LogPetClockNotMoved(logger, e, PlayerId);
         }

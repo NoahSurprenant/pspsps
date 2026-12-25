@@ -464,10 +464,12 @@ food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers
   doesn't) and what was short of a tick (`PetsCarried`), and every change counts the time up to now first
   (`SettlePets`), and when the player was last seen (`PetsSeenAt`). The hub moves the clock as the cat arrives
   anywhere (`IPetService.OnlineAsync`: counting out in the world, stopped at home) and as a tab that still plays the cat
-  closes (`OfflineAsync`, asked of the session with `IPlayerSessionGrain.Current`, never waited on for more than two
-  seconds). A tab that takes the cat over from one still open (a phone's reconnect) counts on without a break; a tab
-  coming when none was playing finds a clock still running only after a session that ended without saying (its server
-  stopped), and counts that one up to when the player was last seen, no further. Each frog's `Version` is a
+  closes (`OfflineAsync`, after its cat has left its room; the session asked with `IPlayerSessionGrain.IsCurrent`, and
+  neither that nor the save waited on for more than a few seconds). A tab that takes the cat over from one still playing
+  (a phone's reconnect: the session names a tab, and a room still has the cat, `Locate`) counts on without a break. A
+  tab coming when none was playing (or whose session names a tab of a pod that died: no room has its cat once its lease
+  runs out) finds a clock still running only after a session that ended without saying, and counts that one up to when
+  the player was last seen, no further. Each frog's `Version` is a
   concurrency token: care in two tabs, or care and the clock, are made one after the other, never one over the other.
 - **Care** is free: a brush, a bath, a nap, a game with its own toy. **Food** comes from the Pet Shop's food machine
   (`RoomDefinition.HasPetFoodMachine`), by one or ten, and each food does what `PetCare.Foods` says. Care that leaves

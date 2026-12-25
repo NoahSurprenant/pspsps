@@ -239,6 +239,8 @@ public sealed partial class Player
     public Pet StopWalkingPet(DateTimeOffset now)
     {
         var pet = WalkedPet ?? throw new DomainException("You aren't walking a pet.");
+        // Can't happen while a cat keeps no more frogs than its home shows (PetCare.MaxPets); kept for when it may keep
+        // more (a backyard), so raising the cap can never leave a frog out of reach.
         if (_pets.Count(p => p.Id != pet.Id) >= PetCare.ShownAtHome)
         {
             throw new DomainException($"Your home shows {PetCare.ShownAtHome} frogs already: {pet.Name} stays out with you.");

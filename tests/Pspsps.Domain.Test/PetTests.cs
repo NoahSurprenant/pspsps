@@ -250,6 +250,19 @@ public sealed class PetTests
         Assert.That(player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, name, PetShop, Filter, Now).Name, Is.EqualTo(name));
     }
 
+    [TestCase("Cassie")]
+    [TestCase("Glass")]
+    [TestCase("Titan")]
+    [TestCase("Sussex")]
+    public void Adopting_AllowsANameWithAShortListedWordInsideIt(string name)
+    {
+        // Short listed words are found only as whole words: inside a name they are mostly innocent.
+        var filter = ChatFilter.Create([new ChatWordList(ChatFilterAction.Refuse, ["heck", "ass", "tit", "sex"])]);
+        var player = CatWith(1000);
+
+        Assert.That(player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, name, PetShop, filter, Now).Name, Is.EqualTo(name));
+    }
+
     [Test]
     public void TheFrogsToys_AreOnePerColour_WithTheirOwnNames()
     {

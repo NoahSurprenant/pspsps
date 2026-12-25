@@ -19,10 +19,19 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
     public Task<PetBook> GetAsync(Guid playerId, CancellationToken cancellationToken) =>
         ChangeAsync(playerId, player => { player.SettlePets(time.GetUtcNow()); return false; }, cancellationToken);
 
-    public Task<PetBook> AdoptAsync(Guid playerId, Guid key, string? roomId, FrogColour colour, string name, CancellationToken cancellationToken)
+    /// <summary>What an adoption whose key is another cat's frog is told.</summary>
+    internal const string KeyTaken = "That adoption can't be made. Open the stand again and try again.";
+
+    public async Task<PetBook> AdoptAsync(Guid playerId, Guid key, string? roomId, FrogColour colour, string name, CancellationToken cancellationToken)
     {
+        // A key that is another cat's frog (a browser sending one it saw) is refused: its insert would clash for good.
+        if (await db.Players.AnyAsync(p => p.Id != playerId && p.Pets.Any(pet => pet.Id == key), cancellationToken))
+        {
+            throw new DomainException(KeyTaken);
+        }
+
         var room = roomId is null ? null : rooms.Find(roomId);
-        return ChangeAsync(
+        return await ChangeAsync(
             playerId,
             player => { player.AdoptPet(key, colour, name, room, chatFilters.Current, time.GetUtcNow()); return false; },
             cancellationToken);

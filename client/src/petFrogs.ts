@@ -33,6 +33,12 @@ interface Shown {
 /** How far from the player's cat a frog is still moved and drawn: about as far as the camera sees round it. */
 export const frogSight = 45;
 
+/** How much nearer than <frogSight> a frog put away must come to show again, so one at the line doesn't flicker. */
+const sightMargin = 2;
+
+/** How far from where it should sit a walked frog is put there at once instead of hopping across: a cat that was far. */
+export const tooFar = 4;
+
 /** How far round a frog the props are that its spot and hops are checked against. */
 const propReach = 4;
 
@@ -143,8 +149,13 @@ export class PetFrogs {
   step(seconds: number, cat: (ownerId: string) => CatMarks | undefined, focus?: Spot): void {
     for (const [ownerId, shown] of this.walked) {
       const marks = cat(ownerId);
+      const hidden = !shown.shown;
       if (!marks || !this.inSight(shown, marks.at, focus)) continue;
-      this.draw(shown, seconds, this.aimOf(shown, marks, seconds), marks.facing);
+      if (hidden) shown.aim = undefined;
+      const spot = this.aimOf(shown, marks, seconds);
+      // Back in sight, or left far behind (its cat was out of sight, or went through a door): put down beside it.
+      if (hidden || Math.hypot(spot.x - shown.moves.at.x, spot.z - shown.moves.at.z) > tooFar) shown.moves.placeAt(spot);
+      this.draw(shown, seconds, spot, marks.facing);
     }
     for (const shown of this.home.values()) {
       if (!this.inSight(shown, shown.moves.at, focus)) continue;
@@ -172,7 +183,8 @@ export class PetFrogs {
 
   // Whether <shown>, by <at>, is near enough <focus> to move and draw; put away (or back) as it crosses that line.
   private inSight(shown: Shown, at: Spot, focus: Spot | undefined): boolean {
-    const near = !focus || Math.hypot(at.x - focus.x, at.z - focus.z) <= frogSight;
+    const away = focus ? Math.hypot(at.x - focus.x, at.z - focus.z) : 0;
+    const near = shown.shown ? away <= frogSight : away <= frogSight - sightMargin;
     if (near !== shown.shown) {
       shown.shown = near;
       shown.frog.root.setEnabled(near);

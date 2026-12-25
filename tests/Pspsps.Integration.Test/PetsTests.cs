@@ -121,6 +121,62 @@ public sealed class PetsTests
     }
 
     [Test]
+    public async Task AnAdoptionWhoseKeyIsAnotherCatsFrog_IsRefused_AndPaysNothing()
+    {
+        var time = new FakeTimeProvider(Start);
+        var owner = await CatWithCoinsAsync(400);
+        var theirs = (await Pets(time).AdoptAsync(owner, Guid.NewGuid(), "pet-shop", FrogColour.Blue, "Pip", CancellationToken.None)).Pets.Single();
+        var cat = await CatWithCoinsAsync(400);
+
+        var refused = await Assert.ThrowsAsync<DomainException>(() =>
+            Pets(time).AdoptAsync(cat, theirs.Id, "pet-shop", FrogColour.Red, "Pop", CancellationToken.None));
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused!.Message, Is.EqualTo(PetService.KeyTaken));
+            Assert.That(saved.Pets, Is.Empty);
+            Assert.That(saved.Wardrobe.Coins, Is.EqualTo(400));
+        });
+    }
+
+    [Test]
+    public async Task CareRacingTheClock_KeepsBoth()
+    {
+        // An hour out in the world; the clock counts it (two ticks) just before a nap saves, decided on the needs before.
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(400);
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await Pets(time).OnlineAsync(cat, atHome: false, stale: true, CancellationToken.None);
+        time.Advance(TimeSpan.FromHours(1));
+        await using var db = RacingContext(ct => Pets(time).GetAsync(cat, ct));
+
+        await Pets(time, db).CareAsync(cat, pet.Id, CareAction.Sleep, CancellationToken.None);
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+
+        Assert.That(saved.Pets.Single().Needs, Is.EqualTo(new PetNeeds(Food: 87, Play: 82, Rest: 100, Clean: 92)), "two ticks, then the nap");
+    }
+
+    [Test]
+    public async Task CareThatClashesEveryTime_GivesUpAfterTheAttempts_ChangingNothing()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(400);
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        // Another tab brushes the frog just before each of this tab's saves.
+        await using var db = RacingContext(ct => Pets(time).CareAsync(cat, pet.Id, CareAction.Brush, ct), times: PetService.Attempts);
+
+        var refused = await Assert.ThrowsAsync<DomainException>(() => Pets(time, db).CareAsync(cat, pet.Id, CareAction.Bath, CancellationToken.None));
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused!.Message, Is.EqualTo("That changed just now. Try again."));
+            Assert.That(saved.Pets.Single().Needs, Is.EqualTo(new PetNeeds(Food: 90, Play: 100, Rest: 90, Clean: 100)), "five brushes, no bath");
+        });
+    }
+
+    [Test]
     public async Task Walking_IsSaved_AndTheRoomsSeeItInThePlayersProfile()
     {
         var time = new FakeTimeProvider(Start);

@@ -118,8 +118,10 @@ public sealed class ChatFilter
     public bool IsEmpty => _spelled.Length == 0 && _asWritten.Count == 0;
 
     /// <summary>
-    /// Whether a listed word of three letters or more (and no wildcard) is anywhere inside <paramref name="word"/>, in any
+    /// Whether a listed word of four letters or more (and no wildcard) is anywhere inside <paramref name="word"/>, in any
     /// case: for a name that is one word of plain letters ("Heckfrog"), where a word hides inside another, not beside it.
+    /// Shorter words are left to the whole-word check: inside other words they are mostly innocent (Cassie, Glass,
+    /// Titan, Sussex).
     /// </summary>
     public bool HasListedWordInside(string word)
     {
@@ -128,7 +130,7 @@ public sealed class ChatFilter
     }
 
     private static bool Inside(string listed, string word) =>
-        listed.Length >= 3 && !listed.Contains(Wildcard, StringComparison.Ordinal) && word.Contains(listed, StringComparison.OrdinalIgnoreCase);
+        listed.Length >= 4 && !listed.Contains(Wildcard, StringComparison.Ordinal) && word.Contains(listed, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Listed words left out because they aren't one word (a space, or punctuation such as '-' or '*').</summary>
     public IReadOnlyList<string> Rejected { get; }
