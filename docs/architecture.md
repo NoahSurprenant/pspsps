@@ -580,10 +580,9 @@ food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers
   name of 1 to 12 letters, which the chat filter must let through, kept title-cased. The frog comes with five fly crisps,
   an apple and its colour's own toy, every need met. The adoption's own ID (the frog's, made by the browser once per
   sheet) makes a second tap or a retry adopt nothing more. A cat keeps up to 75 frogs: ten at home, the rest in its
-  backyard (`Pet.InBackyard`), which is no place to go but the list of frogs on the player's own card. An eleventh
-  frog at home sends the oldest there out to the backyard. A frog's sheet moves it to the backyard or home
-  (`Player.MovePet`, refused for a full home, the walked frog not counted); a walked frog goes back where it lives, and
-  isn't taken home when the home already holds ten. A frog's needs don't change in the backyard, only out on a walk.
+  backyard (`Pet.InBackyard`), which is no place to go but the list of frogs on the player's own card. A frog adopted
+  with ten living at home lives in the backyard. A frog's sheet moves it to the backyard or home (`Player.MovePet`,
+  refused when ten live at home, the walked frog counted where it lives); a walked frog goes back where it lives. A frog's needs don't change in the backyard, only out on a walk.
 - **Needs fall** only while the owner is online and away from their own home, a tick every half hour of that time: at
   home 4 from each need; on a walk 8 from food, rest and clean (play doesn't fall), never below 10. Frogs never run
   away. Nothing runs on a timer: the player keeps when the time started counting (`PetsCountedFrom`, null while it

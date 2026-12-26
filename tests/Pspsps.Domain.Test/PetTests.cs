@@ -189,7 +189,7 @@ public sealed class PetTests
     }
 
     [Test]
-    public void TheEleventhFrogAdopted_SendsTheOldestAtHomeToTheBackyard()
+    public void TheEleventhFrogAdopted_GoesToTheBackyard()
     {
         var player = CatWith(PetCare.AdoptionPrice * 11);
         var pets = Enumerable.Range(0, 11)
@@ -197,9 +197,9 @@ public sealed class PetTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(pets[0].InBackyard, Is.True, "the oldest");
-            Assert.That(pets.Skip(1).Any(p => p.InBackyard), Is.False);
-            Assert.That(player.PetsShownAtHome, Is.EquivalentTo(pets.Skip(1)));
+            Assert.That(pets[10].InBackyard, Is.True, "the newest");
+            Assert.That(pets.Take(10).Any(p => p.InBackyard), Is.False);
+            Assert.That(player.PetsShownAtHome, Is.EquivalentTo(pets.Take(10)));
         });
     }
 
@@ -210,40 +210,41 @@ public sealed class PetTests
         var pets = Enumerable.Range(0, 11)
             .Select(i => player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "Pip", PetShop, Filter, Now.AddMinutes(i))).ToList();
 
-        var full = Assert.Throws<DomainException>(() => player.MovePet(pets[0].Id, toBackyard: false, Now));
+        var full = Assert.Throws<DomainException>(() => player.MovePet(pets[10].Id, toBackyard: false, Now));
         player.MovePet(pets[5].Id, toBackyard: true, Now);
         var twice = Assert.Throws<DomainException>(() => player.MovePet(pets[5].Id, toBackyard: true, Now));
-        player.MovePet(pets[0].Id, toBackyard: false, Now);
+        player.MovePet(pets[10].Id, toBackyard: false, Now);
 
         Assert.Multiple(() =>
         {
             Assert.That(full?.Message, Is.EqualTo("Your home shows 10 frogs already: Pip stays in the backyard."));
             Assert.That(twice?.Message, Is.EqualTo("Pip is in the backyard already."));
-            Assert.That(pets[0].InBackyard, Is.False);
+            Assert.That(pets[10].InBackyard, Is.False);
             Assert.That(pets[5].InBackyard, Is.True);
             Assert.That(player.PetsShownAtHome, Has.Count.EqualTo(10));
         });
     }
 
     [Test]
-    public void AWalkedFrog_GoesBackWhereItLives_ABackyardFrogEvenWithAFullHome_AHomeFrogOnlyWithRoom()
+    public void TheHomesTenCountTheWalkedFrogThatLivesThere_SoNoEleventhIsBroughtHomeWhileItIsOut()
     {
         var player = CatWith(PetCare.AdoptionPrice * 11);
         var pets = Enumerable.Range(0, 11)
             .Select(i => player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "Pip", PetShop, Filter, Now.AddMinutes(i))).ToList();
 
-        player.WalkPet(pets[0].Id, Now);
+        player.WalkPet(pets[10].Id, Now);
         Assert.That(player.PetsShownAtHome, Has.Count.EqualTo(10), "the ten at home, the backyard one out");
         player.StopWalkingPet(Now);
         player.WalkPet(pets[1].Id, Now);
-        player.MovePet(pets[0].Id, toBackyard: false, Now);
-        var full = Assert.Throws<DomainException>(() => player.StopWalkingPet(Now));
+        var full = Assert.Throws<DomainException>(() => player.MovePet(pets[10].Id, toBackyard: false, Now));
+        player.StopWalkingPet(Now);
 
         Assert.Multiple(() =>
         {
-            Assert.That(pets[0].InBackyard, Is.False, "brought home while the walked one was out");
-            Assert.That(full?.Message, Is.EqualTo("Your home shows 10 frogs already: Pip stays out with you."));
-            Assert.That(player.WalkedPet, Is.EqualTo(pets[1]));
+            Assert.That(pets[10].InBackyard, Is.True, "went back to the backyard");
+            Assert.That(full?.Message, Is.EqualTo("Your home shows 10 frogs already: Pip stays in the backyard."));
+            Assert.That(player.WalkedPet, Is.Null, "taken home");
+            Assert.That(player.PetsShownAtHome, Has.Count.EqualTo(10));
         });
     }
 
@@ -253,17 +254,17 @@ public sealed class PetTests
         var player = CatWith(PetCare.AdoptionPrice * 12);
         var pets = Enumerable.Range(0, 12)
             .Select(i => player.AdoptPet(Guid.NewGuid(), FrogColour.Blue, "Pip", PetShop, Filter, Now.AddMinutes(i))).ToList();
-        player.WalkPet(pets[1].Id, Now);
+        player.WalkPet(pets[11].Id, Now);
         player.PetsOnline(Now, atHome: false, stale: true);
 
         player.SettlePets(Now.AddHours(5));
 
         Assert.Multiple(() =>
         {
-            Assert.That(pets[0].InBackyard && pets[1].InBackyard, Is.True);
-            Assert.That(pets[0].Needs, Is.EqualTo(PetNeeds.AllFull), "frozen in the backyard");
-            Assert.That(pets[1].Needs, Is.Not.EqualTo(PetNeeds.AllFull), "out on a walk");
-            Assert.That(pets[2].Needs, Is.Not.EqualTo(PetNeeds.AllFull), "at home");
+            Assert.That(pets[10].InBackyard && pets[11].InBackyard, Is.True);
+            Assert.That(pets[10].Needs, Is.EqualTo(PetNeeds.AllFull), "frozen in the backyard");
+            Assert.That(pets[11].Needs, Is.Not.EqualTo(PetNeeds.AllFull), "out on a walk");
+            Assert.That(pets[0].Needs, Is.Not.EqualTo(PetNeeds.AllFull), "at home");
         });
     }
 

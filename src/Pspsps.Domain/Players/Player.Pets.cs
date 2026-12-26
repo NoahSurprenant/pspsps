@@ -122,12 +122,13 @@ public sealed partial class Player
         SettlePets(now);
         SpendCoins(PetCare.AdoptionPrice);
         var pet = new Pet(key, colour, named, now);
-        _pets.Add(pet);
-        // A home past full: its oldest frog moves out to the backyard.
-        if (LivingAtHome(except: null) > PetCare.ShownAtHome)
+        // A full home: the new frog lives in the backyard.
+        if (LivingAtHome(except: null) >= PetCare.ShownAtHome)
         {
-            _pets.Where(p => !p.InBackyard).OrderBy(p => p.AdoptedAt).ThenBy(p => p.Id).First().LiveInBackyard(true);
+            pet.LiveInBackyard(true);
         }
+
+        _pets.Add(pet);
 
         GivePetSupply(PetCare.StarterFood, PetCare.StarterFoodCount);
         GivePetSupply(PetCare.StarterTreat, 1);
@@ -429,7 +430,8 @@ public sealed partial class Player
 
     /// <summary>
     /// Moves the player's pet <paramref name="petId"/> to the backyard (<paramref name="toBackyard"/>), or home, which is
-    /// refused when the home holds <see cref="PetCare.ShownAtHome"/> frogs already (the one out on a walk not counted).
+    /// refused when <see cref="PetCare.ShownAtHome"/> frogs live at home already (the one out on a walk counted, if it lives
+    /// there: it comes back to it).
     /// </summary>
     public Pet MovePet(Guid petId, bool toBackyard, DateTimeOffset now)
     {
@@ -439,7 +441,7 @@ public sealed partial class Player
             throw new DomainException(toBackyard ? $"{pet.Name} is in the backyard already." : $"{pet.Name} lives at home already.");
         }
 
-        if (!toBackyard && LivingAtHome(except: WalkingPetId) >= PetCare.ShownAtHome)
+        if (!toBackyard && LivingAtHome(except: null) >= PetCare.ShownAtHome)
         {
             throw new DomainException($"Your home shows {PetCare.ShownAtHome} frogs already: {pet.Name} stays in the backyard.");
         }

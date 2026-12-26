@@ -112,7 +112,7 @@ export class PetKeeper {
     await this.change(() => this.connection.adoptPet(colour, name, key), (pets) => {
       this.adoptionKey = newKey();
       const frog = pets.pets.find((p) => p.id === key) ?? pets.pets.at(-1);
-      this.overlay.toast(`${frog?.name ?? titleCased(name)} is yours! It waits for you at home.`);
+      this.overlay.toast(`${frog?.name ?? titleCased(name)} is yours! It waits for you ${frog?.inBackyard ? "in the backyard" : "at home"}.`);
       // Its sheet in place of the stand's: its needs, and Walk.
       if (frog) this.showPet(pets, frog.id);
     });

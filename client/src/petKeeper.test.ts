@@ -232,6 +232,16 @@ describe("the pet keeper", () => {
     expect(connection.putHatOnPet).toHaveBeenCalledWith("pip", "frog-hat-crown");
   });
 
+  it("says a frog adopted with the home full waits in the backyard", async () => {
+    const { pets, pressed, connection, overlay } = keeper();
+    connection.adoptPet.mockResolvedValue(view({ pets: [{ ...pip, inBackyard: true }] }));
+    await pets.openAdoption();
+
+    pressed.adopt?.("Green", "Pip");
+
+    await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith("Pip is yours! It waits for you in the backyard."));
+  });
+
   it("says the server's refusal at a care station", async () => {
     const { pets, connection, overlay, scene } = keeper();
     connection.useCareStation.mockRejectedValue(new Error("Take a frog out on a walk to bring it here."));
