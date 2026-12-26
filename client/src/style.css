@@ -3107,6 +3107,28 @@ button.danger {
   border-radius: 50% 50% 45% 45%;
 }
 
+/* The player's frogs on their own card: each a button with its colour, which opens its sheet. */
+.card-frogs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-frog {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.8rem 0.25rem 0.3rem;
+}
+
+.card-frog .frog-swatch {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
 #frog-name {
   flex: 1 1 8rem;
   min-width: 0;

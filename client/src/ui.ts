@@ -46,6 +46,8 @@ import {
 } from "./shop";
 import type { DressingChoice, DressingPart, DressingRoom } from "./dressing";
 import { maxDisplayNameLength, type OwnCardRename } from "./rename";
+import { cardFrogsSection } from "./petDialogs";
+import type { CardFrog } from "./pets";
 import { pageTitle } from "./title";
 import type {
   DoorView, PropView, Emote, FireSenseiScreen, WaterSenseiScreen, FurColor, Friend, FurnitureView, HomeVisitors, MutedView, Player, PlayerCard, RoomSnapshot, Shop,
@@ -809,11 +811,12 @@ export class Overlay {
    * The player's own card, over the room (a tap on their own cat): their name with a small Rename control (`rename`,
    * which opens an inline text box with Save and Cancel), a picture of their cat as it looks now, what it wears, and
    * everything they have to wear, with Wear or Take off (a fur is changed, not taken off). `act` runs a button's change.
-   * `goHome`, set unless the player is already home, adds a "Go home" button under their cat's picture.
+   * `goHome`, set unless the player is already home, adds a "Go home" button under their cat's picture. `frogs` lists
+   * the player's frogs, each opening its sheet, to walk or care for it from anywhere.
    */
   showOwnCard(
     name: string, shop: Shop, picture: CatPicture, act: (action: ShopAction, itemId: string) => void,
-    rename: OwnCardRename, playerId?: string, goHome?: () => void,
+    rename: OwnCardRename, playerId?: string, goHome?: () => void, frogs?: { rows: readonly CardFrog[]; open: (petId: string) => void },
   ): void {
     const nameOf = (id: string | null | undefined) => (id ? shop.items.find((item) => item.id === id)?.name : undefined);
     const wearing = wearingLine({
@@ -829,6 +832,7 @@ export class Overlay {
       el("p", { className: "fur" }, swatchOf(shop.furColor), el("span", { text: `${shop.furColor} fur` })),
       el("p", { text: wearing ?? "Wearing nothing yet", className: "wearing" }),
       ...ninjaRank(shop.gems),
+      ...(frogs ? cardFrogsSection(frogs.rows, frogs.open) : []),
       ...(hasBoughtToWear(shop)
         ? []
         : [el("p", { className: "wardrobe-hint", text: "Hats and collars are sold from the catalogue in the Cat Shop, off Town Square." })]),

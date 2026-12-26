@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  adoptionProblem, canDig, careButtons, careLine, careStationOf, digLine, feedButtons, foodRows, nameProblem, needRows, stationLine, superToyOf, superToyRows,
+  adoptionProblem, canDig, cardFrogs, careButtons, careLine, careStationOf, digLine, feedButtons, foodRows, nameProblem, needRows, stationLine, superToyOf, superToyRows,
   titleCased, walkButton,
 } from "./pets";
 import type { PetState, PetsView } from "./types";
@@ -89,6 +89,18 @@ describe("a frog's sheet", () => {
     expect(careLine(pip, "Play", false)).toBe("Pip played with the Unicycle.");
     expect(careLine(pip, "Feed", false)).toBe("Pip ate it all up.");
     expect(careLine(pip, "Bath", true)).toBe("Pip is as happy as a frog can be!");
+  });
+});
+
+describe("the frogs on the player's own card", () => {
+  it("lists every frog, oldest first, the one out on a walk said so, a low need said too", () => {
+    expect(cardFrogs(view({ walking: "pop" }))).toEqual([
+      { petId: "pip", name: "Pip", colour: "Green", label: "Pip: needs care" },
+      { petId: "pop", name: "Pop", colour: "Pink", label: "Pop: out on a walk, needs care" },
+    ]);
+    const happy = { ...pip, play: 90, rest: 90 };
+    expect(cardFrogs(view({ pets: [happy] }))).toEqual([{ petId: "pip", name: "Pip", colour: "Green", label: "Pip" }]);
+    expect(cardFrogs(view({ pets: [] }))).toEqual([]);
   });
 });
 

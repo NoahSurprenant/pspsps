@@ -198,3 +198,23 @@ export function stationLine(pet: PetState, station: CareStation, celebrating: bo
 export function colourName(colour: string): string {
   return titleCased(colour);
 }
+
+/** One of the player's frogs as their own card lists it: a tap opens its sheet. */
+export interface CardFrog {
+  petId: string;
+  name: string;
+  colour: string;
+  /** Its name, and whether it is out on a walk or has a need below a quarter. */
+  label: string;
+}
+
+/** Every frog the player has, oldest first, for their own card: from there any of them is walked or cared for. */
+export function cardFrogs(view: PetsView): CardFrog[] {
+  return view.pets.map((pet) => {
+    const notes = [
+      ...(view.walking === pet.id ? ["out on a walk"] : []),
+      ...(needRows(pet).some((need) => need.low) ? ["needs care"] : []),
+    ];
+    return { petId: pet.id, name: pet.name, colour: pet.colour, label: notes.length > 0 ? `${pet.name}: ${notes.join(", ")}` : pet.name };
+  });
+}

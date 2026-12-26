@@ -4,7 +4,7 @@ import { el } from "./dom";
 import { frogKindOf, frogLook } from "./frogLooks";
 import { frogTricks } from "./frogTricks";
 import {
-  adoptionProblem, canDig, careButtons, feedButtons, foodRows, nameProblem, needRows, superToyRows, walkButton, type CareAction,
+  adoptionProblem, canDig, careButtons, feedButtons, foodRows, nameProblem, needRows, superToyRows, walkButton, type CardFrog, type CareAction,
 } from "./pets";
 import type { FrogTrick, PetState, PetsView } from "./types";
 
@@ -139,4 +139,17 @@ export function petSheet(view: PetsView, pet: PetState, act: PetActions): Node[]
       ? el("div", { className: "actions" }, ...feeds.map((feed) => button(feed.label, () => act.feed(feed.foodId), "", feed.foodId)))
       : el("p", { className: "note", text: "No food left: the Pet Shop's machine sells more." }),
   ];
+}
+
+/** The player's frogs on their own card (pets.ts cardFrogs): each a button with its colour, which opens its sheet. */
+export function cardFrogsSection(frogs: readonly CardFrog[], open: (petId: string) => void): Node[] {
+  if (frogs.length === 0) return [];
+  const list = el("ul", { className: "card-frogs" });
+  for (const frog of frogs) {
+    const pick = el("button", { className: "card-frog" }, swatch(frog.colour), el("span", { text: frog.label }));
+    pick.type = "button";
+    pick.addEventListener("click", () => open(frog.petId));
+    list.append(el("li", {}, pick));
+  }
+  return [el("h3", { text: "Frogs" }), list];
 }
