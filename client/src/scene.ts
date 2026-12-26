@@ -642,13 +642,7 @@ export class RoomScene {
       this.moveBall(room.ball);
     }
     this.light(world !== undefined, arrival, skies.get(arrival.roomId) ?? sky, camera.beta);
-    this.weatherShow?.dispose();
-    this.weatherShow = undefined;
-    if (this.outdoorLight) {
-      const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-      this.weatherShow = new WeatherShow(this.scene, { phone: this.touch, still, sounds: this.weatherSounds });
-      this.weatherShow.set(this.weather);
-    }
+    this.showWeather();
 
     // A tap goes to the first thing along its ray in this order, not to the nearest: another cat, a door, the pond, the
     // player's own cat, the catalogue stand, a prop (beside it), the floor or its edge. Props are tall and cats walk through them: a
@@ -1114,6 +1108,16 @@ export class RoomScene {
       (prop) => (this.chunks ? worldHeight(this.chunks, prop) : 0));
     this.outdoorLight = new OutdoorLight(this.scene, skyHere, lamps, pitch);
     this.outdoorLight.update(this.hourNow());
+  }
+
+  /** What falls outdoors in the room showing (WeatherShow); nothing indoors, which has no outdoor light. */
+  private showWeather(): void {
+    this.weatherShow?.dispose();
+    this.weatherShow = undefined;
+    if (!this.outdoorLight) return;
+    const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    this.weatherShow = new WeatherShow(this.scene, { phone: this.touch, still, sounds: this.weatherSounds });
+    this.weatherShow.set(this.weather);
   }
 
   /** The sky of the room the cat is in, in the hour's light outdoors. */

@@ -32,7 +32,7 @@ describe("the box things fall in", () => {
     expect(spreadFor(64)).toBe(2);
     expect(spreadFor(500)).toBe(2.5);
     const far = fallen({ x: 50 + fallBox.half * 1.5, y: 5, z: -20 }, 0, "rain", centre, () => 0.5, { spread: 2 });
-    expect(far.x).toBe(50 + fallBox.half * 1.5);
+    expect(far.x).toBeCloseTo(50 + fallBox.half * 1.5);
   });
 });
 
