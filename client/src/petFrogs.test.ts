@@ -60,6 +60,24 @@ describe("the pet frogs in a room", () => {
     expect(dug()).toHaveLength(0);
   });
 
+  it("does the trick its cat asks for, a croak's bubble over it a moment, and only the cat's own walked frog", () => {
+    const room = frogs();
+    room.walk("me", pip, { x: 0, z: 0 });
+    room.walk("them", pop, { x: 5, z: 0 });
+    const still = () => ({ at: { x: 0, z: 0 }, to: { x: 0, z: 0 }, facing: Math.PI });
+    room.step(0.1, still);
+    const bubble = () => (scene?.transformNodes ?? []).filter((node) => node.name.startsWith("trick-"));
+
+    room.trick("me", "frog-speak");
+    room.trick("nobody", "frog-speak");
+    expect(bubble().map((node) => node.name)).toEqual(["trick-pip"]);
+    room.step(0.7, still);
+    expect(room.tricking("pip")).toBe(true);
+    room.step(1, still);
+    expect(bubble()).toHaveLength(0);
+    expect(room.tricking("pip")).toBe(false);
+  });
+
   it("lets only the player's own frogs take a tap", () => {
     const room = frogs();
     room.walk("me", pip, { x: 0, z: 0 });

@@ -467,6 +467,9 @@ export interface WorldSummary {
 /** The emotes a cat can do (RoomState.Emotes on the server). */
 export type Emote = "sit" | "meow" | "wave" | "sleep" | "dance";
 
+/** The tricks a cat asks of its walked frog (Emotes.FrogTricks on the server), sent and heard as emotes. */
+export type FrogTrick = "frog-jump" | "frog-nuzzle" | "frog-headstand" | "frog-roll" | "frog-spin" | "frog-speak";
+
 /** The emotes a cat holds until it walks. */
 export type Pose = "sit" | "sleep" | "dance";
 
@@ -481,7 +484,7 @@ export interface ThrowView {
 
 export interface EmoteView {
   playerId: string;
-  emote: Emote;
+  emote: Emote | FrogTrick;
   at: string;
 }
 

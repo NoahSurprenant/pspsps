@@ -18,7 +18,7 @@ const ink = "#2a2230";
 const eyeWhite = "#fdf7f0";
 
 /** How much larger a frog is drawn than it is modelled: about a third of a cat's height. */
-const frogScale = 1.2;
+export const frogScale = 1.2;
 /** How thick a frog's outline is, in the model's units: as thick as a cat's, drawn. */
 const edge = 0.022 / frogScale;
 
@@ -266,8 +266,10 @@ export class Frog {
     // Kicked back and out behind as it leaps.
     this.legs.rotation.x = pose.kick * 2.5;
     this.legs.scaling.z = 1 + 0.35 * pose.kick;
-    // Nose up as it leaps.
-    this.hopper.rotation.x = -0.3 * pose.kick;
+    // Nose up as it leaps; tipped nose over tail standing on its head (a trick).
+    this.hopper.rotation.x = -0.3 * pose.kick + (pose.flip ?? 0);
+    // Rolled over sideways (a trick).
+    this.hopper.rotation.z = pose.roll ?? 0;
     if (this.eyes) this.eyes.scaling.y = pose.eyes;
   }
 }

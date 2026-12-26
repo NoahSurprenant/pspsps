@@ -8,11 +8,11 @@ import { meshOf } from "./props";
 const ink = "#2a2230";
 
 /** How much larger a toy is drawn than it is modelled: about as big as the frog playing with it. */
-const toyScale = 1.8;
+export const toyScale = 1.8;
 
 type Triple = [number, number, number];
 
-function ball(at: Triple, radius: number, colour: string, outlined = true): Blob {
+export function ball(at: Triple, radius: number, colour: string, outlined = true): Blob {
   return { half: [radius, radius, radius], at, colour, round: 2, outlined };
 }
 
@@ -170,7 +170,7 @@ export const toyBlobs: Record<string, () => Blob[]> = {
 };
 
 /** A heart standing up, facing the camera, its point at <at>. */
-function heart(at: Triple, size: number, colour: string): Blob[] {
+export function heart(at: Triple, size: number, colour: string): Blob[] {
   const [x, y, z] = at;
   return [
     { half: [size * 0.7, size * 0.7, size * 0.35], at: [x, y + size * 0.7, z], colour, round: 2.2, turn: [0, 0, Math.PI / 4] },

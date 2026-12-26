@@ -616,6 +616,9 @@ food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers
 - **Super toys** (`PetCare.SuperToys`, `Player.BuySuperToy`, the hub's `BuySuperToy`): each colour has one, sold at the
   Pet Shop's machine for 200 coins and kept for good (one of each). A game with it (`CareAction.SuperPlay`) raises play
   by 40 and costs 5 food, 5 rest and 10 clean; only a frog of its colour plays with it.
+- **Tricks** (`Emotes.FrogTricks`): the frog out on a walk jumps, nuzzles, stands on its nose, rolls over, spins or
+  croaks when its cat asks, from the frog's sheet. A trick is an emote (the hub's `Emote`, one a second), refused for a
+  cat with no frog out, so everyone who sees the cat sees its frog do it (`client/src/frogTricks.ts`); it changes no need.
 - **Walking**: one frog at a time (`Player.WalkingPetId`; walking another sends the first home). It is part of what a
   room knows of the cat (`Clothes.Pet`, `CatView.Pet`), and a change of it is a change of outfit, shown like one
   (`IRoomGrain.Dress`, `CatDressed`), so every cat there sees the frog hop beside its cat, and cats arriving later too.

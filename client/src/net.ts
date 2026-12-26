@@ -9,7 +9,7 @@ import type { CareAction, CareStation } from "./pets";
 import type { ShopAction } from "./shop";
 import type { WeatherView } from "./weather";
 import type {
-  BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, GardenView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
+  BallView, CatchView, CatView, ChatView, Emote, EmoteView, FrogTrick, Friend, GardenView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
   CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, SurfPaidView, Shop, SnowPlanView, SnowScreen,
   PetsView, PetView, SlideScreen, ThrowView, TourAnswerView, TourBoothView, TourResultView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
@@ -594,7 +594,7 @@ export class GameConnection {
     return this.call("PlayTrack", track);
   }
 
-  emote(emote: Emote): Promise<void> {
+  emote(emote: Emote | FrogTrick): Promise<void> {
     return this.call("Emote", emote);
   }
 

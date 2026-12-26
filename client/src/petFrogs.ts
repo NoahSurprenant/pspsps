@@ -4,10 +4,11 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 import { Frog } from "./frog";
 import { frogKindOf } from "./frogLooks";
-import { clearAt, FrogMoves, frogSpot, FrogWander, hopRoute, leadOf, seedOf, type Footprint, type Spot } from "./frogMoves";
+import { clearAt, FrogMoves, frogSpot, FrogWander, hopRoute, leadOf, seedOf, type Footprint, type FrogPose, type Spot } from "./frogMoves";
 import { drawCelebration, drawDig, drawToy } from "./frogToys";
+import { drawTrick, trickPose, trickTime } from "./frogTricks";
 import { propParts } from "./props";
-import type { PetView, PropView } from "./types";
+import type { FrogTrick, PetView, PropView } from "./types";
 
 /** Where a cat is drawn and where it is walking to, and which way it faces: what its frog follows. */
 export interface CatMarks {
@@ -29,6 +30,8 @@ interface Shown {
   aim?: { target: string; spot: Spot; age: number };
   /** Drawn, or put away while far from the player's cat. */
   shown: boolean;
+  /** The trick it is doing, how far into it, and what shows over it. */
+  trick?: { name: FrogTrick; time: number; over?: TransformNode };
 }
 
 /** How far from the player's cat a frog is still moved and drawn: about as far as the camera sees round it. */
@@ -190,6 +193,7 @@ export class PetFrogs {
       shown.shown = near;
       shown.frog.root.setEnabled(near);
       shown.toy?.node.setEnabled(near);
+      shown.trick?.over?.setEnabled(near);
     }
     return near;
   }
@@ -231,6 +235,24 @@ export class PetFrogs {
     shown.toy = { node: drawDig(this.scene, `dig-${petId}`, find, at.x + 0.1, at.z - 0.35, this.room.height(at)), left: toyTime };
   }
 
+  /**
+   * The cat of <ownerId> asked its walked frog for <trick>: it does it (only moving, never hopping off, with reduced
+   * motion just what shows over it), a heart or a bubble over it for some.
+   */
+  trick(ownerId: string, trick: FrogTrick): void {
+    const shown = this.walked.get(ownerId);
+    if (!shown) return;
+    shown.trick?.over?.dispose();
+    const at = shown.moves.at;
+    shown.trick = { name: trick, time: 0, over: drawTrick(this.scene, `trick-${shown.pet.id}`, trick, at.x, at.z, this.room.height(at)) };
+    shown.trick.over?.setEnabled(shown.shown);
+  }
+
+  /** Whether the frog <petId> is doing a trick (for the tests). */
+  tricking(petId: string): boolean {
+    return this.find(petId)?.trick !== undefined;
+  }
+
   /** The frog <petId> was cared for: a little leap. */
   cheered(petId: string): void {
     this.find(petId)?.moves.jump();
@@ -270,6 +292,7 @@ export class PetFrogs {
     for (let left = Math.min(seconds, longestStep); left > 0; left -= 1 / 120) {
       pose = shown.moves.step(Math.min(left, 1 / 120), spot, facing);
     }
+    pose = this.tricked(shown, seconds, pose);
     shown.frog.draw(pose, this.room.height(pose));
     if (shown.toy) {
       if (shown.toy.follows) shown.toy.node.position.set(pose.x, this.room.height(pose), pose.z);
@@ -281,7 +304,22 @@ export class PetFrogs {
     }
   }
 
+  // <pose> as <shown>'s trick has it <seconds> on (unchanged with reduced motion); what shows over it follows it.
+  private tricked(shown: Shown, seconds: number, pose: FrogPose): FrogPose {
+    const trick = shown.trick;
+    if (!trick) return pose;
+    trick.time += seconds;
+    if (trick.time >= trickTime) {
+      trick.over?.dispose();
+      shown.trick = undefined;
+      return pose;
+    }
+    trick.over?.position.set(pose.x, this.room.height(pose), pose.z);
+    return this.room.still ? pose : trickPose(trick.name, trick.time, pose);
+  }
+
   private forget(shown: Shown): void {
+    shown.trick?.over?.dispose();
     shown.toy?.node.dispose();
     shown.frog.dispose();
   }

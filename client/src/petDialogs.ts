@@ -2,10 +2,11 @@
 // frogs (its needs, Walk, and the care to give it). What they say and offer is pets.ts's; this only builds the page.
 import { el } from "./dom";
 import { frogKindOf, frogLook } from "./frogLooks";
+import { frogTricks } from "./frogTricks";
 import {
   adoptionProblem, canDig, careButtons, feedButtons, foodRows, nameProblem, needRows, superToyRows, walkButton, type CareAction,
 } from "./pets";
-import type { PetState, PetsView } from "./types";
+import type { FrogTrick, PetState, PetsView } from "./types";
 
 function heading(text: string): HTMLElement {
   const h = el("h2", { text, id: "dialog-title" });
@@ -106,6 +107,8 @@ export interface PetActions {
   feed: (foodId: string) => void;
   /** The frog out on a walk digs for treasure. */
   dig: () => void;
+  /** The frog out on a walk does a trick. */
+  trick: (trick: FrogTrick) => void;
 }
 
 /** One of the player's own frogs: its name, its four needs, Walk (or Take home), the free care, and the food they have. */
@@ -129,6 +132,9 @@ export function petSheet(view: PetsView, pet: PetState, act: PetActions): Node[]
       button(walk.label, () => act.walk(walk.petId), "primary", "walk"),
       ...(canDig(view, pet) ? [button("Dig", () => act.dig(), "", "dig")] : []),
       ...careButtons(view, pet).map((care) => button(care.label, () => act.care(care.action), "", care.action))),
+    ...(canDig(view, pet)
+      ? [el("div", { className: "actions pet-tricks" }, ...frogTricks.map((t) => button(t.label, () => act.trick(t.trick), "", t.trick)))]
+      : []),
     feeds.length > 0
       ? el("div", { className: "actions" }, ...feeds.map((feed) => button(feed.label, () => act.feed(feed.foodId), "", feed.foodId)))
       : el("p", { className: "note", text: "No food left: the Pet Shop's machine sells more." }),

@@ -8,9 +8,9 @@ import { adoptionSheet, foodSheet, petSheet } from "./petDialogs";
 import { careLine, digLine, stationLine, superToyOf, titleCased, type CareAction, type CareStation } from "./pets";
 import type { RoomScene } from "./scene";
 import type { OpenDialog, Overlay } from "./ui";
-import type { PetsView } from "./types";
+import type { FrogTrick, PetsView } from "./types";
 
-type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation" | "digWithPet" | "buySuperToy">;
+type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation" | "digWithPet" | "buySuperToy" | "emote">;
 
 /** A sheet docked low over the room, told when it shows and when it goes (Overlay.showPetSheet). */
 export interface Dock {
@@ -99,6 +99,7 @@ export class PetKeeper {
       care: (action) => void this.care(petId, action),
       feed: (foodId) => void this.feed(petId, foodId),
       dig: () => void this.dig(petId),
+      trick: (trick) => void this.trick(trick),
     }), this.dock());
   }
 
@@ -153,6 +154,15 @@ export class PetKeeper {
       }
       this.showPet(pets, petId);
     });
+  }
+
+  // A trick of the walked frog: an emote, seen by everyone there (the scene draws it as it comes back); the sheet stays.
+  private async trick(trick: FrogTrick): Promise<void> {
+    try {
+      await this.connection.emote(trick);
+    } catch (error) {
+      this.overlay.toast(messageOf(error));
+    }
   }
 
   // One change, if none is on its way, and what it answered shown; a refusal is the server's own words.

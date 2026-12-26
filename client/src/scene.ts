@@ -36,6 +36,7 @@ import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, onWorldFloor, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
 import { frogTagOf } from "./frog";
 import type { Footprint } from "./frogMoves";
+import { isFrogTrick } from "./frogTricks";
 import { frogObstacles, PetFrogs } from "./petFrogs";
 import { fireDais, senseiDais } from "./fireSensei";
 import { seatOn, senseiOutfit, type DaisDesign } from "./sensei";
@@ -60,7 +61,7 @@ import { bubbleOffsetY, CatLook, wrapBubble } from "./look";
 import { followBall, onFloor, slide, type Ball } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
-import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, GardenView, OutfitView, PetView, PropView, RoomSnapshot, TerraceView, ThrowView } from "./types";
+import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, FrogTrick, GardenView, OutfitView, PetView, PropView, RoomSnapshot, TerraceView, ThrowView } from "./types";
 import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
 import { OutdoorLight } from "./daylightScene";
@@ -1325,8 +1326,9 @@ export class RoomScene {
    * Sit and sleep are poses the cat holds until it walks (asleep, with a "z z z" over it); wave raises a paw for a
    * moment; meow lifts the head with "meow!" over it.
    */
-  emote(playerId: string, emote: Emote): void {
-    this.cats.get(playerId)?.look.emote(emote, performance.now());
+  emote(playerId: string, emote: Emote | FrogTrick): void {
+    if (isFrogTrick(emote)) this.frogs?.trick(playerId, emote);
+    else this.cats.get(playerId)?.look.emote(emote, performance.now());
   }
 
   /**

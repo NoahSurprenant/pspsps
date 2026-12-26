@@ -435,16 +435,14 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
     }
 
     /// <summary>
-    /// The cat does <paramref name="emote"/>, one of <see cref="Emotes.All"/>, at most once per <see cref="EmoteCooldown"/>.
+    /// The cat does <paramref name="emote"/>, one of <see cref="Emotes.All"/> or, with a frog out, one of
+    /// <see cref="Emotes.FrogTricks"/>, at most once per <see cref="EmoteCooldown"/>.
     /// Sit and sleep are held until the cat walks; meow and wave leave the pose as it is.
     /// </summary>
     public CatEmote Emote(Guid playerId, string emote, DateTimeOffset now)
     {
         var cat = Get(playerId);
-        if (!Emotes.IsKnown(emote))
-        {
-            throw new DomainException("That isn't an emote.");
-        }
+        Emotes.Check(cat, emote);
 
         if (_lastEmotes.TryGetValue(playerId, out var last) && now - last < EmoteCooldown)
         {
