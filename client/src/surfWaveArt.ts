@@ -9,7 +9,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import type { SurfRide } from "./surf";
-import { facePoint, faceSpan, troughDepth, type Wave, waveFor } from "./surfWave";
+import { backY, facePoint, faceSpan, troughDepth, type Wave, waveFor } from "./surfWave";
 
 const ink = "#241c2e";
 
@@ -154,8 +154,7 @@ export class WaveArt {
     const bottom = sea + 2400;
     const back = Array.from({ length: 25 }, (_, n) => {
       const x = wave.crestX - 1600 + n * (1600 / 24);
-      const behind = wave.crestX - x;
-      return { x, y: wave.lipY + troughDepth * 0.55 * (1 - Math.exp(-behind / 260)) };
+      return { x, y: backY(wave, x) };
     });
     const top = [...back, ...face.slice(1), { x: wave.crestX + faceSpan + 2400, y: sea }];
     const tints = [

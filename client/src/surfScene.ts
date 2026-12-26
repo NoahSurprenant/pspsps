@@ -18,7 +18,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { comboIndexOf, type SurfRide } from "./surf";
 import { shownStage, topOf } from "./surfControls";
-import { catAlong, faceSlope, iceY, troughDepth, type Wave } from "./surfWave";
+import { catAlong, faceSlope, iceSign, iceY, troughDepth, type Wave } from "./surfWave";
 import { WaveArt } from "./surfWaveArt";
 
 const ink = "#241c2e";
@@ -69,6 +69,8 @@ export class SurfScene {
   private readonly splash: Mesh[];
   private readonly ice: TransformNode[];
   private readonly hazard: TransformNode;
+  /** The strip of the stage in the picture now. */
+  private shown = shownStage(16 / 9, 0);
   private readonly shark: TransformNode;
   private readonly far: TransformNode;
   private readonly storm: Mesh[];
@@ -105,6 +107,7 @@ export class SurfScene {
   /** Frames the stage for a picture of <aspect>, as the pointer is framed (surfControls.ts): the same scale both ways, following the cat at <focusX> on a narrow screen. */
   frame(aspect: number, focusX: number, focusTop?: number): void {
     const shown = shownStage(aspect, focusX, focusTop);
+    this.shown = shown;
     const middle = new Vector3((shown.x + shown.width / 2) / 100, -(shown.y + shown.height / 2) / 100, 0);
     this.camera.position.set(middle.x, middle.y, -back);
     this.camera.setTarget(middle);
@@ -180,7 +183,11 @@ export class SurfScene {
     });
     const coming = ride.ice.find((block) => block.shown && block.x + ride.ripplesX > 76000);
     this.hazard.setEnabled(coming !== undefined);
-    if (coming) this.hazard.position.set(7, sceneAt(0, iceY(wave, 700, (coming.y + ride.ripplesY) / 100, ride.px / 100) * 100).y, riderZ - 0.2);
+    if (coming) {
+      const edge = iceSign(this.shown, 700, 0).x;
+      const sign = iceSign(this.shown, edge, iceY(wave, edge, (coming.y + ride.ripplesY) / 100, ride.px / 100));
+      this.hazard.position.set(sign.x / 100, sceneAt(0, sign.y * 100).y, riderZ - 0.2);
+    }
     this.shark.setEnabled(ride.sharkOn && ride.mode === "survival" && ride.phase !== "over" && ride.sharkX > -60000);
     const shark = sceneAt(ride.sharkX, ride.waterY + 40000);
     this.shark.position.set(shark.x, shark.y, riderZ + 0.1);

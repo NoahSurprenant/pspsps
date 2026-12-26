@@ -1,3 +1,4 @@
+import { boardHalf, iceHalf } from "./surf";
 // The shape the surfing picture draws the wave in: side on, a face rising in a curve from the trough to its crest at the
 // lip, a lip curling over from the crest, and the white water at its foot chasing the cat. Only the picture: the run
 // (surf.ts) knows a lip line and how deep down the face the cat is, and the shape is fitted to that, so the cat is always
@@ -75,15 +76,43 @@ export function catAlong(wave: Wave, catX: number): number {
   return Math.min(1, Math.max(0, (catX - wave.crestX) / faceSpan));
 }
 
-/** The face's height (stage y) at stage x: the lip behind the crest, the trough past the face. */
-export function faceY(wave: Wave, x: number): number {
-  return facePoint(wave, catAlong(wave, x)).y;
+/** How far the back of the wave has fallen, as a share of the trough's depth, far behind the crest. */
+const backDepth = 0.55;
+
+/** The back of the wave's height at <x> behind the crest: it falls away from the lip towards the sea. */
+export function backY(wave: Wave, x: number): number {
+  return wave.lipY + troughDepth * backDepth * (1 - Math.exp(-(wave.crestX - x) / 260));
 }
 
+/** The wave's height (stage y) at stage x: the back falling from the lip behind the crest, the face, the trough past it. */
+export function faceY(wave: Wave, x: number): number {
+  return x < wave.crestX ? backY(wave, x) : facePoint(wave, catAlong(wave, x)).y;
+}
+
+/** How deep below the lip the cat rides at rest: a block's height is held against this out ahead of the cat. */
+const restDepth = 175;
+/** How close to the cat a block must be to be drawn at its own height, so it overlaps the board when the run counts a hit. */
+const touchReach = (iceHalf[0] + boardHalf[0]) / 100;
+/** How far past that a block takes to move from its own height to the wave's face. */
+const fadeReach = 250;
+
 /**
- * Where a block of ice is drawn: on the wave's face at its x, as high above the face as the run holds it above the face
- * under the cat (where the cat's own line is, so it still meets the cat as they touch).
+ * Where a block of ice is drawn. Where it can touch the cat it is at its own height, so it and the board overlap exactly
+ * as the run counts. Further out it rides the wave's face at its x, as far below the face as the run holds it below the
+ * lip beyond the cat's resting depth: that does not depend on where the cat is, so it does not bob as the cat steers.
  */
 export function iceY(wave: Wave, blockX: number, blockY: number, catX: number): number {
-  return faceY(wave, blockX) + (blockY - faceY(wave, catX));
+  const near = Math.min(1, Math.max(0, (touchReach + fadeReach - Math.abs(blockX - catX)) / fadeReach));
+  const onFace = faceY(wave, blockX) + blockY - wave.lipY - restDepth;
+  return near * blockY + (1 - near) * onFace;
+}
+
+/** Where the warning sign goes: at <x> (stage pixels) but inside the strip of the stage shown, and at <y> but inside its height. */
+export function iceSign(shown: { x: number; y: number; width: number; height: number }, x: number, y: number): { x: number; y: number } {
+  const margin = 30;
+  const right = shown.x + shown.width - 2 * margin;
+  return {
+    x: Math.min(x, right),
+    y: Math.min(shown.y + shown.height - margin, Math.max(shown.y + margin, y)),
+  };
 }
