@@ -91,9 +91,12 @@ public sealed class SeasonsTests
             return;
         }
 
-        foreach (var edge in new[] { new DateTime(2026, 12, 1), new DateTime(2027, 3, 1), new DateTime(2028, 3, 1) })
+        for (var year = 2000; year <= 2100; year++)
         {
-            Assert.That(zone.GetUtcOffset(edge), Is.EqualTo(Seasons.WinterOffset), edge.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+            foreach (var edge in new[] { new DateTime(year, 12, 1), new DateTime(year, 3, 1) })
+            {
+                Assert.That(zone.GetUtcOffset(edge), Is.EqualTo(Seasons.WinterOffset), edge.ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+            }
         }
     }
 
