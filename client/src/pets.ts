@@ -1,7 +1,7 @@
 // The player's pet frogs as their sheets show them (pure: no DOM, so it is tested alone): the adoption stand's choices,
 // the food machine's rows, and a frog's own sheet (its four needs, Walk, and the care to give it). The server decides
 // everything; this only words and orders what it sent.
-import type { PetFood, PetState, PetsView } from "./types";
+import type { PetDig, PetFood, PetState, PetsView } from "./types";
 
 /** A free act of care, as the server names it. */
 export type CareAction = "Brush" | "Bath" | "Sleep" | "Play";
@@ -43,11 +43,29 @@ export interface FeedButton {
   label: string;
 }
 
-/** The foods the player has, in the machine's order, each with how many: what a frog can be fed. */
-export function feedButtons(view: PetsView): FeedButton[] {
-  return view.foods
-    .filter((food) => (view.supplies[food.id] ?? 0) > 0)
-    .map((food) => ({ foodId: food.id, label: `${food.name} ×${view.supplies[food.id] ?? 0}` }));
+/**
+ * The foods the player has, each with how many: what <pet> can be fed. Its favourite first, marked (every need met), then
+ * the machine's in its order, then those found by digging.
+ */
+export function feedButtons(view: PetsView, pet: PetState): FeedButton[] {
+  const had = [...view.foods, ...view.foundFoods].filter((food) => (view.supplies[food.id] ?? 0) > 0);
+  const label = (food: PetFood) => `${food.name} ×${view.supplies[food.id] ?? 0}`;
+  return [
+    ...had.filter((food) => food.id === pet.favouriteFood).map((food) => ({ foodId: food.id, label: `♥ ${label(food)}` })),
+    ...had.filter((food) => food.id !== pet.favouriteFood).map((food) => ({ foodId: food.id, label: label(food) })),
+  ];
+}
+
+/** Whether <pet> can be asked to dig: it is the frog out on a walk. */
+export function canDig(view: PetsView, pet: PetState): boolean {
+  return view.walking === pet.id;
+}
+
+/** What the player is told after <pet> dug: the coins, or the food (its favourite said so). */
+export function digLine(pet: PetState, dug: PetDig): string {
+  if (dug.find === "Coins") return `${pet.name} dug up ${dug.coins} coins!`;
+  const favourite = dug.foodId === pet.favouriteFood ? ", its favourite" : "";
+  return `${pet.name} dug up treasure: ${dug.foodName ?? "something"}${favourite}!`;
 }
 
 /** The sheet's walk button for <pet>: take it out, or bring it home. */
@@ -116,6 +134,35 @@ export function careLine(pet: PetState, action: CareAction | "Feed", celebrating
     Feed: `${pet.name} ate it all up.`,
   };
   return said[action];
+}
+
+/** A care station, as the server names it: where a walked frog has one need seen to, free. */
+export type CareStation = "Eat" | "Play" | "Rest" | "Clean";
+
+// The props that are care stations (Domain.Rooms.CareStations): the Pet Park's.
+const stations: Record<string, CareStation> = {
+  "petpark-trough": "Eat",
+  "petpark-slide": "Play",
+  "petpark-zip-tower": "Play",
+  "petpark-tree-house": "Rest",
+  "petpark-hydrant": "Clean",
+};
+
+/** The care station a prop of <kind> is, if it is one. */
+export function careStationOf(kind: string): CareStation | undefined {
+  return Object.hasOwn(stations, kind) ? stations[kind] : undefined;
+}
+
+/** What the player is told after <pet> used a care station: a celebration when every need is met. */
+export function stationLine(pet: PetState, station: CareStation, celebrating: boolean): string {
+  if (celebrating) return `${pet.name} is as happy as a frog can be!`;
+  const said: Record<CareStation, string> = {
+    Eat: `${pet.name} had a snack.`,
+    Play: `${pet.name} had a go. Wheee!`,
+    Rest: `${pet.name} had a rest.`,
+    Clean: `${pet.name} had a wash.`,
+  };
+  return said[station];
 }
 
 /** A colour as the stand names it ("Green" stays "Green"). */

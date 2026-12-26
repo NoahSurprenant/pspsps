@@ -21,6 +21,15 @@ public interface IPetService
     /// <summary>Buys one or ten of a food, from the room <paramref name="roomId"/>: only at the Pet Shop's machine.</summary>
     Task<PetBook> BuyFoodAsync(Guid playerId, string? roomId, string foodId, bool ten, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The frog out on a walk uses a care station of the room <paramref name="roomId"/> (the room the cat is in; null in none or
+    /// in a home): one need up, free.
+    /// </summary>
+    Task<PetBook> UseStationAsync(Guid playerId, string? roomId, CareStation station, CancellationToken cancellationToken);
+
+    /// <summary>The frog out on a walk digs, asked to: what it found is <see cref="PetBook.Dug"/>, coins paid at once.</summary>
+    Task<PetBook> DigAsync(Guid playerId, CancellationToken cancellationToken);
+
     /// <summary>A free act of care for one of the player's own pets.</summary>
     Task<PetBook> CareAsync(Guid playerId, Guid petId, CareAction action, CancellationToken cancellationToken);
 

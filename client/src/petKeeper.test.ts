@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { PetKeeper, type PetSheets } from "./petKeeper";
 import type { PetState, PetsView } from "./types";
 
-const pip: PetState = { id: "pip", colour: "Green", name: "Pip", food: 90, play: 80, rest: 70, clean: 60, toy: "toy-unicycle", toyName: "Unicycle" };
+const pip: PetState = { id: "pip", colour: "Green", name: "Pip", food: 90, play: 80, rest: 70, clean: 60, toy: "toy-unicycle", toyName: "Unicycle", favouriteFood: "tacos" };
 
 function view(change: Partial<PetsView> = {}): PetsView {
   return {
     coins: 500, pets: [pip], walking: null, supplies: { apple: 1 }, celebrating: false, foods: [], colours: ["Green"],
-    adoptionPrice: 400, maxPets: 10, maxOfEachFood: 100, maxNameLength: 12, ...change,
+    adoptionPrice: 400, maxPets: 10, maxOfEachFood: 100, maxNameLength: 12, foundFoods: [], dug: null, ...change,
   };
 }
 
@@ -21,11 +21,11 @@ function later<T>(): { promise: Promise<T>; answer: (value: T) => void } {
 // The sheets as the keeper builds them: what each was told to do, to press its buttons.
 function keeper() {
   const pressed: { adopt?: (colour: string, name: string) => void; buy?: (foodId: string, ten: boolean) => void;
-    care?: (action: "Play" | "Brush" | "Bath" | "Sleep") => void; walk?: (id: string | null) => void } = {};
+    care?: (action: "Play" | "Brush" | "Bath" | "Sleep") => void; walk?: (id: string | null) => void; dig?: () => void } = {};
   const sheets: PetSheets = {
     adoption: (_, adopt) => { pressed.adopt = adopt; return []; },
     food: (_, buy) => { pressed.buy = buy; return []; },
-    pet: (_, __, act) => { pressed.care = act.care; pressed.walk = act.walk; return []; },
+    pet: (_, __, act) => { pressed.care = act.care; pressed.walk = act.walk; pressed.dig = act.dig; return []; },
   };
   const connection = {
     getPets: vi.fn(() => Promise.resolve(view())),
@@ -34,9 +34,11 @@ function keeper() {
     carePet: vi.fn<(petId: string, action: string) => Promise<PetsView>>(),
     feedPet: vi.fn<(petId: string, foodId: string) => Promise<PetsView>>(),
     walkPet: vi.fn<(petId: string | null) => Promise<PetsView>>(),
+    useCareStation: vi.fn<(station: string) => Promise<PetsView>>(),
+    digWithPet: vi.fn<() => Promise<PetsView>>(),
   };
   const overlay = { toast: vi.fn(), showPetSheet: vi.fn() };
-  const scene = { petCaredFor: vi.fn(), insetBottom: vi.fn() };
+  const scene = { petCaredFor: vi.fn(), petDug: vi.fn(), insetBottom: vi.fn() };
   const coins = vi.fn();
   const pets = new PetKeeper(connection as never, overlay, () => scene, coins, sheets);
   return { pets, pressed, connection, overlay, scene, coins };
@@ -111,7 +113,7 @@ describe("the pet keeper", () => {
     await pets.openPet("pip");
 
     pressed.care?.("Play");
-    await vi.waitFor(() => expect(scene.petCaredFor).toHaveBeenCalledWith("pip", "toy-unicycle"));
+    await vi.waitFor(() => expect(scene.petCaredFor).toHaveBeenCalledWith("pip", "toy-unicycle", false));
 
     expect(overlay.toast).toHaveBeenCalledWith("Pip played with the Unicycle.");
     expect(overlay.showPetSheet).toHaveBeenLastCalledWith({ kind: "pet", petId: "pip" }, [], expect.objectContaining({ framed: expect.any(Function) }));
@@ -132,6 +134,42 @@ describe("the pet keeper", () => {
     await pets.openPet("pip");
 
     expect(overlay.showPetSheet).toHaveBeenLastCalledWith({ kind: "pet", petId: "pip" }, [], expect.anything());
+  });
+
+  it("takes the walked frog to a care station, says what it did, and cheers it", async () => {
+    const { pets, connection, overlay, scene, coins } = keeper();
+    connection.useCareStation.mockResolvedValue(view({ walking: "pip", celebrating: true }));
+
+    await pets.useStation("Eat");
+
+    expect(connection.useCareStation).toHaveBeenCalledWith("Eat");
+    expect(overlay.toast).toHaveBeenCalledWith("Pip is as happy as a frog can be!");
+    expect(scene.petCaredFor).toHaveBeenCalledWith("pip", undefined, true);
+    expect(coins).toHaveBeenCalledWith(500);
+  });
+
+  it("digs with the walked frog from its sheet: says what it found, pays it, and shows the sheet again", async () => {
+    const { pets, pressed, connection, overlay, scene, coins } = keeper();
+    connection.getPets.mockResolvedValue(view({ walking: "pip" }));
+    connection.digWithPet.mockResolvedValue(view({ walking: "pip", coins: 620, dug: { find: "Coins", coins: 120, foodId: null, foodName: null } }));
+    await pets.openPet("pip");
+
+    pressed.dig?.();
+    await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith("Pip dug up 120 coins!"));
+
+    expect(coins).toHaveBeenCalledWith(620);
+    expect(scene.petDug).toHaveBeenCalledWith("pip", "Coins");
+    expect(overlay.showPetSheet).toHaveBeenLastCalledWith({ kind: "pet", petId: "pip" }, [], expect.anything());
+  });
+
+  it("says the server's refusal at a care station", async () => {
+    const { pets, connection, overlay, scene } = keeper();
+    connection.useCareStation.mockRejectedValue(new Error("Take a frog out on a walk to bring it here."));
+
+    await pets.useStation("Rest");
+
+    expect(overlay.toast).toHaveBeenCalledWith("Take a frog out on a walk to bring it here.");
+    expect(scene.petCaredFor).not.toHaveBeenCalled();
   });
 
   it("says so for a frog that isn't the player's", async () => {

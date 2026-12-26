@@ -379,10 +379,16 @@ export class RoomScene {
     if (chunk) this.frogs?.atHome(ownerId, pets, chunk);
   }
 
-  /** The frog <petId> played with its toy <toyId>; cared for (<toyId> none), it leaps for joy. */
-  petCaredFor(petId: string, toyId?: string): void {
-    if (toyId) this.frogs?.played(petId, toyId);
+  /** The frog <petId> played with its toy <toyId>; cared for (<toyId> none), it leaps for joy; every need met (<celebrating>), hearts over it. */
+  petCaredFor(petId: string, toyId?: string, celebrating = false): void {
+    if (celebrating) this.frogs?.celebrated(petId);
+    else if (toyId) this.frogs?.played(petId, toyId);
     else this.frogs?.cheered(petId);
+  }
+
+  /** The frog <petId> dug, and found <find>. */
+  petDug(petId: string, find: "Coins" | "Food"): void {
+    this.frogs?.dug(petId, find);
   }
 
   /** The frogs drawn, and where each is on the canvas (for the end-to-end tests, which tap them). */

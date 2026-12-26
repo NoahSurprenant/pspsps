@@ -3294,7 +3294,7 @@ public sealed class GameHubTests
         Assert.Multiple(() =>
         {
             Assert.That(view.Walking, Is.EqualTo(Pip.Id));
-            Assert.That(view.Pets.Single(), Is.EqualTo(new PetStateView(Pip.Id, "Green", "Pip", 90, 80, 70, 60, "toy-unicycle", "Unicycle")));
+            Assert.That(view.Pets.Single(), Is.EqualTo(new PetStateView(Pip.Id, "Green", "Pip", 90, 80, 70, 60, "toy-unicycle", "Unicycle", "tacos")));
             Assert.That(view.Supplies, Is.EqualTo(new Dictionary<string, int> { ["apple"] = 1 }));
             Assert.That(view.Colours, Is.EqualTo(new[] { "Blue", "Pink", "Black", "Green", "Purple", "Red", "Yellow", "White", "Orange", "Brown" }));
             Assert.That(view.AdoptionPrice, Is.EqualTo(400));
@@ -3358,6 +3358,48 @@ public sealed class GameHubTests
 
         Assert.That(refused!.Message, Is.EqualTo(GameHub.ReplacedMessage));
         await _pets.DidNotReceiveWithAnyArgs().AdoptAsync(default, default, default, default, default!, default);
+    }
+
+    [Test]
+    public async Task UseCareStation_AsksFromTheRoomTheCatIsIn_AndRefusesAnythingElse()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.UseStationAsync(Tom.Id, "town-square", Arg.Any<CareStation>(), Arg.Any<CancellationToken>()).Returns(Pets());
+
+        foreach (var station in new[] { "Eat", "Play", "Rest", "Clean" })
+        {
+            await hub.UseCareStation(station);
+        }
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.UseCareStation("Juggle"));
+        var number = await Assert.ThrowsAsync<HubException>(() => hub.UseCareStation("42"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused!.Message, Is.EqualTo(Player.NoSuchStationHere));
+            Assert.That(number!.Message, Is.EqualTo(Player.NoSuchStationHere));
+        });
+        foreach (var station in Enum.GetValues<CareStation>())
+        {
+            await _pets.Received(1).UseStationAsync(Tom.Id, "town-square", station, Arg.Any<CancellationToken>());
+        }
+    }
+
+    [Test]
+    public async Task DigWithPet_SaysWhatTheFrogFound_AndListsTheFoodsOnlyFound()
+    {
+        var hub = Hub();
+        _pets.DigAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(Pets(walking: Pip) with { Dug = new PetDig(PetFind.Food, 0, "tacos") });
+
+        var view = await hub.DigWithPet();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.Dug, Is.EqualTo(new PetDigView("Food", 0, "tacos", "Tacos")));
+            Assert.That(view.FoundFoods.Select(f => f.Id), Is.EqualTo(PetCare.FoundFoods.Select(f => f.Id)));
+            Assert.That(view.FoundFoods.Select(f => f.Id), Does.Not.Contain("apple"));
+        });
     }
 
     [Test]

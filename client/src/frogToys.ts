@@ -86,6 +86,72 @@ export const toyBlobs: Record<string, () => Blob[]> = {
   ],
 };
 
+/** A heart standing up, facing the camera, its point at <at>. */
+function heart(at: Triple, size: number, colour: string): Blob[] {
+  const [x, y, z] = at;
+  return [
+    { half: [size * 0.7, size * 0.7, size * 0.35], at: [x, y + size * 0.7, z], colour, round: 2.2, turn: [0, 0, Math.PI / 4] },
+    ball([x - size * 0.5, y + size * 1.15, z], size * 0.62, colour),
+    ball([x + size * 0.5, y + size * 1.15, z], size * 0.62, colour),
+  ];
+}
+
+/** A celebration over a frog with every need met: hearts and sparkles round and above it, in metres from its feet. */
+export function celebrationBlobs(): Blob[] {
+  return [
+    ...heart([0, 0.36, 0], 0.1, "#f2577e"),
+    ...heart([-0.26, 0.24, 0.02], 0.065, "#f27fa6"),
+    ...heart([0.27, 0.3, 0.02], 0.07, "#e8524a"),
+    ball([-0.16, 0.56, 0], 0.025, "#f6c445"), ball([0.18, 0.6, 0], 0.022, "#f6c445"), ball([0.36, 0.16, 0], 0.02, "#f6c445"),
+    ball([-0.36, 0.12, 0], 0.02, "#f6c445"),
+  ];
+}
+
+/** A celebration over the frog at (x, z): <celebrationBlobs>, at the frog's own scale. */
+export function drawCelebration(scene: Scene, name: string, x: number, z: number, floor = 0): TransformNode {
+  const root = new TransformNode(name, scene);
+  root.position.set(x, floor, z);
+  root.scaling.setAll(toyScale);
+  const mesh = meshOf(scene, `${name}-mesh`, mergeBlobs(celebrationBlobs(), ink), true);
+  if (mesh) {
+    mesh.parent = root;
+    mesh.isPickable = false;
+  }
+  return root;
+}
+
+/** A dig: a mound of earth, and beside it what was found, a few coins or a little chest (food). */
+export function digBlobs(find: "Coins" | "Food"): Blob[] {
+  const mound: Blob[] = [
+    { half: [0.11, 0.035, 0.08], at: [0.06, 0.02, 0.04], colour: "#8a6440", round: 2 },
+    ball([-0.05, 0.015, 0.09], 0.025, "#8a6440"), ball([0.17, 0.012, -0.02], 0.02, "#8a6440"),
+  ];
+  if (find === "Coins") {
+    return [...mound, ...[[-0.1, -0.04], [-0.02, -0.08], [0.06, -0.06]].map(([x, z]) => (
+      { half: [0.03, 0.008, 0.03], at: [x ?? 0, 0.01, z ?? 0], colour: "#f6c445", round: 2 } satisfies Blob))];
+  }
+  return [
+    ...mound,
+    { half: [0.07, 0.04, 0.05], at: [-0.06, 0.04, -0.06], colour: "#b87a3e", round: 3 },
+    { half: [0.072, 0.018, 0.052], at: [-0.06, 0.095, -0.06], colour: "#9a6230", round: 2.4 },
+    { half: [0.012, 0.02, 0.006], at: [-0.06, 0.06, -0.112], colour: "#f6c445", round: 2, outlined: false },
+  ];
+}
+
+/** A dig beside the frog at (x, z): <digBlobs>, at the frog's own scale. */
+export function drawDig(scene: Scene, name: string, find: "Coins" | "Food", x: number, z: number, floor = 0): TransformNode {
+  const root = new TransformNode(name, scene);
+  root.position.set(x, floor, z);
+  // A little larger than a toy: seen beside the frog from across the room.
+  root.scaling.setAll(toyScale * 1.5);
+  const mesh = meshOf(scene, `${name}-mesh`, mergeBlobs(digBlobs(find), ink), true);
+  if (mesh) {
+    mesh.parent = root;
+    mesh.isPickable = false;
+  }
+  return root;
+}
+
 /** The toy <toyId> on the floor at (x, z), turned <facing>; undefined for a toy this client doesn't know. */
 export function drawToy(scene: Scene, name: string, toyId: string, x: number, z: number, facing: number, floor = 0): TransformNode | undefined {
   const blobs = toyBlobs[toyId];

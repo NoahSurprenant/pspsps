@@ -16,6 +16,15 @@ public sealed partial class Player
     /// <summary>What a name with a word the chat filter keeps out is told.</summary>
     public const string UnfriendlyPetName = "Keep it friendly: pick another name for your frog.";
 
+    /// <summary>What using a care station without a frog out on a walk is told.</summary>
+    public const string BringAFrogToTheStation = "Take a frog out on a walk to bring it here.";
+
+    /// <summary>What using a care station the room doesn't have is told.</summary>
+    public const string NoSuchStationHere = "There's nothing like that for frogs here.";
+
+    /// <summary>What asking a frog to dig with none out on a walk is told.</summary>
+    public const string NoFrogToDig = "Take a frog out on a walk to dig for treasure.";
+
     private readonly List<Pet> _pets = [];
     private readonly List<PetSupply> _petSupplies = [];
 
@@ -45,6 +54,9 @@ public sealed partial class Player
 
     /// <summary>Online time away from home counted already, short of a whole tick (<see cref="PetCare.Tick"/>).</summary>
     public TimeSpan PetsCarried { get; private set; }
+
+    /// <summary>When the frog out on a walk last dug (<see cref="DigWithPet"/>), if one ever did.</summary>
+    public DateTimeOffset? PetDugAt { get; private set; }
 
     /// <summary>The pet out on a walk, if one is.</summary>
     public Pet? WalkedPet => WalkingPetId is { } id ? _pets.FirstOrDefault(p => p.Id == id) : null;
@@ -153,7 +165,7 @@ public sealed partial class Player
             throw new DomainException(BuyFoodAtThePetShop);
         }
 
-        var food = PetCare.FoodOf(foodId) ?? throw new DomainException("That isn't pet food.");
+        var food = PetCare.Foods.FirstOrDefault(f => f.Id == foodId) ?? throw new DomainException("That isn't pet food.");
         if (!ten && !food.SoldSingly)
         {
             throw new DomainException($"{food.Name} come in tens.");
@@ -203,7 +215,9 @@ public sealed partial class Player
         var pet = PetOf(petId);
         var food = PetCare.FoodOf(foodId) ?? throw new DomainException("That isn't pet food.");
         var supply = _petSupplies.FirstOrDefault(s => s.ItemId == food.Id)
-            ?? throw new DomainException($"You have no {food.Name} left. The Pet Shop's machine sells more.");
+            ?? throw new DomainException(PetCare.IsFound(food)
+                ? $"You have no {food.Name} left. A frog out on a walk digs some up now and then."
+                : $"You have no {food.Name} left. The Pet Shop's machine sells more.");
         SettlePets(now);
         supply.TakeOne();
         if (supply.Count == 0)
@@ -211,7 +225,68 @@ public sealed partial class Player
             _petSupplies.Remove(supply);
         }
 
-        return pet.Take(food.Effect);
+        return pet.Take(food.Id == PetCare.FavouriteFoodOf(pet.Colour).Id ? PetCare.FavouriteEffect : food.Effect);
+    }
+
+    /// <summary>
+    /// The frog out on a walk digs, asked to, at most once every <see cref="PetCare.DigCooldown"/>, and always finds
+    /// something. A lucky dig (<see cref="PetCare.DigLuck"/> against <paramref name="random"/>'s roll) finds, one chance in
+    /// five each, coins, a food only found by digging (any not kept a hundred of already), furniture, clothes or nothing;
+    /// an unlucky one coins or nothing, even odds. There is no furniture or clothes to find, and a food the cat can't keep
+    /// any more of can't be found: anything but food is coins, <see cref="PetCare.DigCoinsLeast"/> to
+    /// <see cref="PetCare.DigCoinsMost"/>, paid at once. <paramref name="random"/> gives a whole number below the one
+    /// it is given.
+    /// </summary>
+    public PetDig DigWithPet(Func<int, int> random, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(random);
+        var pet = WalkedPet ?? throw new DomainException(NoFrogToDig);
+        if (PetDugAt is { } dug && now - dug < PetCare.DigCooldown)
+        {
+            throw new DomainException($"{pet.Name} is tired of digging. Ask again in a moment.");
+        }
+
+        SettlePets(now);
+        var needs = pet.Needs;
+        var lucky = PetCare.DigLuck(now - pet.AdoptedAt, needs.Food + needs.Play + needs.Rest + needs.Clean)
+            > random(PetCare.DigLuckOutOf) / (double)PetCare.DigLuckOutOf;
+        // Lucky: 0 coins, 1 food, 2 furniture, 3 clothes, 4 nothing. Unlucky: coins or nothing, which is coins alike.
+        var food = lucky && random(5) == 1 ? FoodToDig(random) : null;
+
+        PetDugAt = now;
+        if (food is not null)
+        {
+            GivePetSupply(food.Id, 1);
+            return new PetDig(PetFind.Food, 0, food.Id);
+        }
+
+        var coins = PetCare.DigCoinsLeast + random(PetCare.DigCoinsMost - PetCare.DigCoinsLeast + 1);
+        EarnCoins(coins);
+        return new PetDig(PetFind.Coins, coins, null);
+    }
+
+    // A food only found by digging, of those the cat keeps fewer than a hundred of; none when it keeps a hundred of each.
+    private PetFood? FoodToDig(Func<int, int> random)
+    {
+        var diggable = PetCare.FoundFoods.Where(f => PetSupplyCount(f.Id) < PetCare.MaxOfEachFood).ToList();
+        return diggable.Count == 0 ? null : diggable[random(diggable.Count)];
+    }
+
+    /// <summary>
+    /// The frog out on a walk uses the care station <paramref name="station"/> of the room the cat is in
+    /// (<paramref name="room"/>): one need up, free (<see cref="PetCare.EffectOf(CareStation)"/>). Whether that met every
+    /// need (a celebration).
+    /// </summary>
+    public bool UseCareStation(CareStation station, RoomDefinition? room, DateTimeOffset now)
+    {
+        var pet = WalkedPet ?? throw new DomainException(BringAFrogToTheStation);
+        if (room is null || !room.CareStations.Contains(station))
+        {
+            throw new DomainException(NoSuchStationHere);
+        }
+
+        SettlePets(now);
+        return pet.Take(PetCare.EffectOf(station));
     }
 
     /// <summary>
