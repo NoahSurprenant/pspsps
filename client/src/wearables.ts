@@ -161,9 +161,9 @@ function tourGuideHat(part: Part, scene: Scene, name: string): void {
   part(CreateCylinder(`${name}-band`, { height: 0.09, diameter: 0.58, tessellation: 14 }, scene), gold, 1).position.set(0, 0.045, back);
   // The peak: a flat oval reaching forward from under the band between the ears, and short of their fronts, so from the
   // side it hides behind them.
-  const peak = part(CreateCylinder(`${name}-peak`, { height: 0.035, diameter: 0.38, tessellation: 16 }, scene), guidePeak, 2);
-  peak.scaling.x = 0.66;
-  peak.position.set(0, 0.02, back + 0.3);
+  const peak = part(CreateCylinder(`${name}-peak`, { height: 0.035, diameter: 0.32, tessellation: 16 }, scene), guidePeak, 2);
+  peak.scaling.x = 0.78;
+  peak.position.set(0, 0.02, back + 0.28);
   // A button on its top.
   part(CreateSphere(`${name}-button`, { diameter: 0.1, segments: 4 }, scene), gold, 5).position.set(0, 0.27, back);
 }
