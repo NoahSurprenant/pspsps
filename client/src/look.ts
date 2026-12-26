@@ -1,6 +1,30 @@
 import { isPose } from "./emotes";
 import type { Emote, Pose } from "./types";
 
+/** The most characters a line of a bubble holds before it breaks: about what a phone's screen has room for over a cat. */
+export const bubbleLineLength = 32;
+
+/**
+ * A bubble's text as it is drawn: each of its lines broken between words into lines of at most <width> characters (a
+ * word longer than that keeps a line of its own), so a long chat line stays on a phone's screen.
+ */
+export function wrapBubble(text: string, width = bubbleLineLength): string {
+  return text.split("\n").map((line) => {
+    const out: string[] = [];
+    let current = "";
+    for (const word of line.split(" ")) {
+      if (current && current.length + 1 + word.length > width) {
+        out.push(current);
+        current = word;
+      } else {
+        current = current ? `${current} ${word}` : word;
+      }
+    }
+    out.push(current);
+    return out.join("\n");
+  }).join("\n");
+}
+
 /** What shows over a cat holding a pose, when nothing else does: snores asleep, music dancing. */
 const poseBubbles: Partial<Record<Pose, string>> = { sleep: "z z z", dance: "♪ ♫" };
 

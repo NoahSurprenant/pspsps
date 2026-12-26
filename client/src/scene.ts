@@ -56,7 +56,7 @@ import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
 import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, propAt, propParts, type Part } from "./props";
 import { hatchOpening, hatchParts, hatchSwing, partsFrom, swingTowards, watchHover } from "./hatches";
-import { CatLook } from "./look";
+import { CatLook, wrapBubble } from "./look";
 import { followBall, onFloor, slide, type Ball } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
@@ -1828,7 +1828,8 @@ export class RoomScene {
     box.thickness = 2;
     box.color = ink;
     box.background = "white";
-    const line = new TextBlock(`bubble-text-${playerId}`, text);
+    // Broken into lines a phone has room for: a long chat line would run off its screen.
+    const line = new TextBlock(`bubble-text-${playerId}`, wrapBubble(text));
     line.resizeToFit = true;
     line.textWrapping = false;
     line.fontSize = 15;

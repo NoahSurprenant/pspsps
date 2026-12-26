@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CatLook } from "./look";
+import { CatLook, wrapBubble } from "./look";
 
 const t0 = 1_000_000;
 
@@ -134,5 +134,25 @@ describe("CatLook", () => {
     expect(CatLook.throwMilliseconds).toBeLessThan(CatLook.waveMilliseconds);
     expect(look.wavingAt(t0 + CatLook.throwMilliseconds + 1)).toBe(false);
     expect(look.pose).toBe("sit");
+  });
+});
+
+describe("a bubble's lines", () => {
+  it("leaves a short line as it is", () => {
+    expect(wrapBubble("pspsps")).toBe("pspsps");
+    expect(wrapBubble("come here\nmeow!")).toBe("come here\nmeow!");
+  });
+
+  it("breaks a long line between words, no line longer than a phone's screen has room for", () => {
+    const tour = "Peakside Village! Take the tour guide quiz at this booth, warm up in the Lodge, or climb to Scratching Peaks.";
+    const lines = wrapBubble(tour).split("\n");
+
+    expect(lines.join(" ")).toBe(tour);
+    expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(32);
+    expect(lines.length).toBe(4);
+  });
+
+  it("keeps a word longer than a line whole, on a line of its own", () => {
+    expect(wrapBubble("a pspspspspspspspspspspspspspspspspsps b")).toBe("a\npspspspspspspspspspspspspspspspspsps\nb");
   });
 });
