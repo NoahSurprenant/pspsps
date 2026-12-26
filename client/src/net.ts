@@ -8,7 +8,7 @@ import type { ReportRequest } from "./safety";
 import type { CareAction } from "./pets";
 import type { ShopAction } from "./shop";
 import type {
-  BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
+  BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, GardenView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
   CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, SurfPaidView, Shop, SnowPlanView, SnowScreen,
   PetsView, PetView, SlideScreen, ThrowView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
@@ -25,6 +25,8 @@ export interface GameEvents {
   catThrew(thrown: ThrowView): void;
   /** A cat at the room's DJ booth put on a track: the dance floor lights up in it. */
   trackPlayed(track: TrackView): void;
+  /** A room's community garden changed (its tank, sprinklers, crop or shed). */
+  gardenChanged(garden: GardenView): void;
   /** A cat in the room put on or took off a hat or collar, or changed its fur. */
   catDressed(outfit: OutfitView): void;
   /** A cat in the room was renamed. */
@@ -206,6 +208,7 @@ export class GameConnection {
     hub.on("CatEmoted", (emote: EmoteView) => events.catEmoted(emote));
     hub.on("CatThrew", (thrown: ThrowView) => events.catThrew(thrown));
     hub.on("TrackPlayed", (track: TrackView) => events.trackPlayed(track));
+    hub.on("GardenChanged", (garden: GardenView) => events.gardenChanged(garden));
     hub.on("CatDressed", (outfit: OutfitView) => events.catDressed(outfit));
     hub.on("CatRenamed", (rename: RenameView) => events.catRenamed(rename));
     hub.on("HomeRenamed", (ownerName: string) => events.homeRenamed(ownerName));

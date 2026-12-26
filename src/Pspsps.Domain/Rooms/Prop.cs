@@ -199,6 +199,11 @@ public static class PropKinds
     public const string Mine2ShackPorch = "mine2-shack-porch";
     public const string Mine2FishStatue = "mine2-fish-statue";
     public const string Mine2Lantern = "mine2-lantern";
+
+    /// <summary>The Mine Shack's community garden: its bed of crops (drawn at its growth stage), the tank a throw fills to water it, and the shed its harvests go to (<see cref="Garden"/>).</summary>
+    public const string GardenBed = "garden-bed";
+    public const string GardenTank = "garden-tank";
+    public const string GardenShed = "garden-shed";
     public const string Fort2Wall = "fort2-wall";
     public const string Fort2WallArch = "fort2-wall-arch";
     public const string Fort2Corner = "fort2-corner";
@@ -581,7 +586,7 @@ public static class PropKinds
         Mall3Fountain, Mall3FoodCounter, Mall3PastryCase, Mall3Carousel,
         MallEscalatorUp, MallTreeIsland, MallToyShelf, MallPetShelf, MallFlowerStand, MallTreatCart, MallDirectory,
         Plaza2Fence, Plaza2StoneBench, Plaza2PetStatue,
-        Mine2HallPorch, Mine2ShackPorch, Mine2FishStatue, Mine2Lantern,
+        Mine2HallPorch, Mine2ShackPorch, Mine2FishStatue, Mine2Lantern, GardenBed, GardenTank, GardenShed,
         Mall2Escalator, Mall2Fountain, Mall2Column, Mall2Tree, Mall2FoodCounter, Mall2PastryCase,
         Town2Planter, Town2CafeChair, Town2Table, Town2ClothesRack, Town2Mailbox, Town2WestSign,
 

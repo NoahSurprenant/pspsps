@@ -75,6 +75,11 @@ internal sealed partial class RoomGrain(
         _doors = [.. room.Doors.Select(door => DoorView.From(door, Library))];
         // A home's furniture is its room's props (Home.PropOf, as every change to it after: HomeView.Props).
         _props = [.. room.Props.Select(PropView.From)];
+        if (_home is null)
+        {
+            ActivateGardens(Gardens.InRoom(room, time.GetUtcNow()));
+        }
+
         this.RegisterGrainTimer(
             static (grain, _) => grain.RemoveExpired(),
             this,
@@ -172,7 +177,8 @@ internal sealed partial class RoomGrain(
             Blocked: OutlineView.From(_state.Room.Blocked),
             Track: _state.Track,
             // A room off the map is drawn alone, from this: its raised ground comes with it, as a chunk's does.
-            Terraces: TerraceView.From(_state.Room.Terraces));
+            Terraces: TerraceView.From(_state.Room.Terraces),
+            Gardens: GardenViews());
     }
 
     public async Task Leave(Guid playerId, string session)
@@ -305,11 +311,13 @@ internal sealed partial class RoomGrain(
         {
             var open = Rule(() => world.Throw(playerId, target, time.GetUtcNow()));
             await broadcaster.CatThrew(WatchersOf(playerId), ThrowView.From(open));
+            await WaterGardens(open.To);
             return;
         }
 
         var thrown = Rule(() => _state.Throw(playerId, target, time.GetUtcNow()));
         await broadcaster.CatThrew(_key, ThrowView.From(thrown));
+        await WaterGardens(thrown.To);
     }
 
     public async Task Dress(OutfitView outfit)

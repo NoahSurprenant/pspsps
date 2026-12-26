@@ -1,6 +1,7 @@
 import { isPose } from "./emotes";
+import { withGarden } from "./garden";
 import { newer, propsOf } from "./home";
-import type { CatView, ChatView, EmoteView, HomeView, OutfitView, RenameView, RoomSnapshot, TrackView } from "./types";
+import type { CatView, ChatView, EmoteView, GardenView, HomeView, OutfitView, RenameView, RoomSnapshot, TrackView } from "./types";
 
 /**
  * The room as this browser knows it. Every change is idempotent: the server may send a join for a cat already in the
@@ -134,6 +135,11 @@ export class Room {
 
     this.snapshot = { ...this.snapshot, roomName: `${ownerName}'s home`, home: { ...home, ownerName } };
     return true;
+  }
+
+  /** A garden here changed: kept, so the room shows it as it is from now on. */
+  tendGarden(garden: GardenView): void {
+    this.snapshot = { ...this.snapshot, gardens: withGarden(this.snapshot.gardens, garden) };
   }
 
   /**

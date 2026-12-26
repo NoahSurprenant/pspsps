@@ -513,6 +513,33 @@ for (const motion of ["no-preference", "reduce"] as const) {
 
 // A game played from a prop: the mine cart in the Old Tunnels opens Mine Cart Run, which starts on space, takes tricks,
 // ends when its carts are gone, is paid by the server, and closes on Escape. It reads the world the first test published.
+// The Mine Shack's community garden (published by the first test): a balloon thrown into its tank brings the water up,
+// as the server tells the room, and the tank is drawn with it.
+test("a water balloon thrown into the Mine Shack's garden tank brings its water up a step", async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="mine"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "mine", undefined, { timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  const tank = await page.evaluate(() => {
+    const chunk = window.pspsps?.room()?.snapshot.chunks?.find((c) => c.roomId === "mine");
+    const prop = chunk?.props?.find((p) => p.kind === "garden-tank");
+    return chunk && prop ? { x: chunk.x + prop.x, z: chunk.z + prop.z } : undefined;
+  });
+  if (!tank) throw new Error("no garden tank in the Mine Shack (the first test publishes it)");
+  const level = (): Promise<number> => page.evaluate(() => window.pspsps?.garden("mine")?.look?.level ?? 0);
+  const before = await level();
+
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.keyboard.press("t");
+  await tapFloor(page, tank.x, tank.z);
+
+  await expect.poll(level, { message: "the tank's water is up a step", timeout: 10_000 }).toBeGreaterThan(before);
+  expect(await page.evaluate(() => window.pspsps?.garden("mine")?.stages["garden-tank"]), "and drawn so").toBeGreaterThan(0);
+});
+
 test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for a ride and closes on Escape", async ({ page }) => {
   test.setTimeout(180_000);
   await enterWorld(page, "Tabby");

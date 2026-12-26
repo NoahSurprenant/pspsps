@@ -109,12 +109,16 @@ export function wobbleAngle(age: number): number {
   return 0.4 * settle * settle * Math.sin(age * 13);
 }
 
-/** The target a throw landing at <at> hits: the nearest whose middle it lands near enough; none when it misses them all. */
-export function targetHit<T extends Spot & { radius: number }>(targets: readonly T[], at: Spot): T | undefined {
+/**
+ * The target a throw landing at <at> hits: the nearest whose middle it lands near enough (or, for one that isn't round,
+ * that says the spot is on it); none when it misses them all.
+ */
+export function targetHit<T extends Spot & { radius: number; contains?(at: Spot): boolean }>(targets: readonly T[], at: Spot): T | undefined {
   let best: { target: T; distance: number } | undefined;
   for (const target of targets) {
     const distance = Math.hypot(target.x - at.x, target.z - at.z);
-    if (distance <= target.radius * targetHitShare && (!best || distance < best.distance)) {
+    const on = target.contains ? target.contains(at) : distance <= target.radius * targetHitShare;
+    if (on && (!best || distance < best.distance)) {
       best = { target, distance };
     }
   }

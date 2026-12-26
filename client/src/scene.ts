@@ -60,12 +60,14 @@ import { CatLook } from "./look";
 import { followBall, onFloor, slide, type Ball } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
-import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, OutfitView, PetView, PropView, RoomSnapshot, TerraceView, ThrowView } from "./types";
+import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, GardenView, OutfitView, PetView, PropView, RoomSnapshot, TerraceView, ThrowView } from "./types";
 import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
 import { OutdoorLight } from "./daylightScene";
 import { glowSpots } from "./lampGlow";
-import { projectileKind, targetKinds, throwReach } from "./throwing";
+import { gardenHit, gardenKinds } from "./garden";
+import { GardenShow, type GardenProp } from "./gardenScene";
+import { flightSeconds, projectileKind, targetKinds, throwReach } from "./throwing";
 import { rockingParts, ThrowShow, type ShownTarget } from "./throwScene";
 
 /** A place on the floor, in metres. */
@@ -73,7 +75,7 @@ type Spot = { x: number; z: number };
 
 const movingKinds = new Set(["pitch-ball", "puck"]); // drawn apart from the decor, moved by the server
 /** Whether a prop is drawn apart from the still decor: moved by the server (the pitch's ball), or a target that wobbles when hit. */
-const drawnApart = (kind: string): boolean => movingKinds.has(kind) || targetKinds.has(kind);
+const drawnApart = (kind: string): boolean => movingKinds.has(kind) || targetKinds.has(kind) || gardenKinds.has(kind);
 const walkSpeed = 4; // metres per second
 const turfTile = 8; // metres of slope one painted tile of turf covers
 const turfPixelsPerMetre = 40;
@@ -200,6 +202,10 @@ export class RoomScene {
   // The throws flying and splashed in the room showing, and its targets, each drawn apart to wobble when hit.
   private throws: ThrowShow | undefined;
   private throwTargets: ShownTarget[] = [];
+  // The community gardens of the rooms drawn (gardenScene.ts): drawn apart, as they grow.
+  private gardens: GardenShow | undefined;
+  // The garden props of the rooms drawn, each with the room it is in.
+  private gardenProps: GardenProp[] = [];
   // Aiming a throw: the next tap throws at where it lands, rather than walking (aimThrows).
   private aimed: ((x: number, z: number) => void) | undefined;
   // While aiming, the ring of how far the cat throws, round where the room has it standing (aimThrows).
@@ -602,6 +608,7 @@ export class RoomScene {
     this.ball = undefined;
     this.score = room.ball ?? undefined;
     this.drawDecor(true);
+    this.showGardens(chunks, room.gardens ?? []);
     this.showThrows(chunks);
     this.frogDoors = chunks.flatMap((chunk) => chunk.doors).map((door) => ({ x: door.x, z: door.z, radius: door.radius }));
     this.frogs = new PetFrogs(this.scene, {
@@ -628,7 +635,7 @@ export class RoomScene {
       const hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
       // The still furniture and its changing parts.
       // The still furniture and its changing parts, and the targets: a walking tap on a target goes beside it, as on any prop.
-      const decor: (AbstractMesh | undefined)[] = [this.decor, ...(this.decorLights?.meshes ?? []), ...this.throwTargets.map((target) => target.mesh)];
+      const decor: (AbstractMesh | undefined)[] = [this.decor, ...(this.decorLights?.meshes ?? []), ...this.throwTargets.map((target) => target.mesh), ...(this.gardens?.meshes ?? [])];
       if (this.editing) {
         this.editTap(hits, floors, decor);
         return;
@@ -707,6 +714,7 @@ export class RoomScene {
       const seconds = this.frameSeconds;
       this.step(seconds);
       this.throws?.step(seconds);
+      this.gardens?.step(seconds);
       this.stackDoorLabels();
       this.swingHatches(seconds);
       for (const animate of animations) {
@@ -1292,6 +1300,33 @@ export class RoomScene {
       }
     }
     this.throws?.launch(view.playerId, from, { x: view.toX, z: view.toZ });
+    // One on its way into a garden's tank: the garden's new look waits for it to land.
+    const hit = gardenHit(this.gardenProps, { x: view.toX, z: view.toZ });
+    if (hit?.on === "tank") {
+      const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+      this.gardens?.expectLanding(hit.prop.roomId, still ? 0 : flightSeconds(Math.hypot(view.toX - from.x, view.toZ - from.z)));
+    }
+  }
+
+  /** A room's community garden changed (GardenView): drawn so, once a throw on its way into its tank lands. */
+  garden(view: GardenView): void {
+    this.gardens?.update(view);
+  }
+
+  /** How a room's garden is drawn now (for the end-to-end tests): its look, and each of its props' stages. */
+  gardenShown(roomId: string): { look: GardenView | undefined; stages: Record<string, number | undefined> } | undefined {
+    if (!this.gardens) return undefined;
+    const stages = Object.fromEntries(this.gardenProps.filter((prop) => prop.roomId === roomId).map((prop) => [prop.kind, this.gardens?.stageOf(prop)]));
+    return { look: this.gardens.look(roomId), stages };
+  }
+
+  private showGardens(chunks: readonly PlacedChunk[], gardens: readonly GardenView[]): void {
+    this.gardenProps = chunks.flatMap((chunk) => chunk.props.filter((prop) => gardenKinds.has(prop.kind)).map((prop) => ({ ...prop, roomId: chunk.roomId })));
+    this.gardens = this.gardenProps.length === 0 ? undefined : new GardenShow(this.scene, {
+      parts: (prop, stage) => this.partsInPlace(prop, stage),
+      ground: (spot) => worldHeight(chunks, spot),
+      still: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
+    }, this.gardenProps, gardens);
   }
 
   /**
@@ -1333,7 +1368,7 @@ export class RoomScene {
    * mesh, rocking on the top of the foot when hit.
    */
   private showThrows(chunks: readonly PlacedChunk[]): void {
-    this.throwTargets = this.props.filter((prop) => targetKinds.has(prop.kind)).flatMap((prop) => {
+    const rocking = this.props.filter((prop) => targetKinds.has(prop.kind)).flatMap((prop) => {
       const ground = worldHeight(chunks, prop);
       const { foot, top, pivot } = rockingParts(propParts({ ...prop, x: 0, z: 0 }));
       const mesh = buildParts(this.scene, `target-${prop.kind}`, top, { moves: true });
@@ -1345,6 +1380,8 @@ export class RoomScene {
       // Its face: high on it, where a throw at it splashes.
       return [{ x: prop.x, z: prop.z, radius: prop.radius, height: pivot + minimum.y + (maximum.y - minimum.y) * 0.6, mesh, hitAt: undefined }];
     });
+    // The gardens' tanks and beds are targets too, that stand still: a throw goes into a tank's top, or bursts among a bed's leaves.
+    this.throwTargets = [...rocking, ...(this.gardens?.targets ?? [])];
     this.throws = new ThrowShow(this.scene, {
       ground: (spot) => worldHeight(chunks, spot),
       cats: () => [...this.cats].map(([playerId, cat]) => ({ playerId, x: cat.root.position.x, z: cat.root.position.z })),

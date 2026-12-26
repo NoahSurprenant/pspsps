@@ -26,6 +26,14 @@ export interface ShownTarget {
   height: number;
   mesh: Mesh;
   hitAt: number | undefined;
+  /** Whether it rocks when hit: a Fort target does (the default); the garden's tank and bed stand still. */
+  rocks?: boolean;
+  /** Whether a throw on it leaves a puddle (the default): not one that goes into a tank. */
+  puddle?: boolean;
+  /** How high above the ground a throw on it leaves its puddle: a bed's soil; the ground by default. */
+  floor?: number;
+  /** Whether a throw landing at a spot is on it, for a target that isn't round (a bed); else near its middle (targetHit). */
+  contains?(at: Spot): boolean;
 }
 
 /** What the drawing needs of the room. */
@@ -208,15 +216,16 @@ export class ThrowShow {
     const spot = { x: flight.to.x, z: flight.to.z };
     const ground = this.room.ground(spot);
     const target = targetHit(this.targets, spot);
-    if (target) {
+    const rocks = target !== undefined && target.rocks !== false;
+    if (target && rocks) {
       if (target.hitAt === undefined) this.rocking++;
       target.hitAt = 0;
     }
-    flight.splash = buildParts(this.scene, "splash", splashParts(this.kind, flight.colour), { moves: true });
+    flight.splash = target?.puddle === false ? undefined : buildParts(this.scene, "splash", splashParts(this.kind, flight.colour), { moves: true });
     if (flight.splash) {
       flight.splash.isPickable = false;
-      // On a target, the puddle runs down to its foot, a little in front of it.
-      flight.splash.position.set(spot.x, ground, target ? spot.z - target.radius * 0.5 : spot.z);
+      // On a target that rocks, the puddle runs down to its foot, a little in front of it; on a bed, it soaks its soil.
+      flight.splash.position.set(spot.x, ground + (target?.floor ?? 0), rocks ? spot.z - target.radius * 0.5 : spot.z);
       flight.splash.scaling.setAll(this.room.still ? 1 : 0.4);
     }
     flight.spray = this.room.still ? undefined : buildParts(this.scene, "spray", sprayParts(this.kind), { moves: true });

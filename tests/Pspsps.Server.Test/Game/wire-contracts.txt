@@ -660,3 +660,11 @@ type SurfPaid 2: Int32 Place
 type SurfPaid 3: Boolean Completed
 type SurfPaid 4: Int32 Distance
 type SurfPaid 5: Boolean AlreadyPaid
+type RoomSnapshot 21: IReadOnlyList<GardenView> Gardens
+type GardenView 0: String RoomId
+type GardenView 1: Int32 Level
+type GardenView 2: Boolean Flowing
+type GardenView 3: Boolean Spraying
+type GardenView 4: Int32 Stage
+type GardenView 5: Boolean Wilted
+type GardenView 6: Int32 Harvests

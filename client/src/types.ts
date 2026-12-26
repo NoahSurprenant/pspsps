@@ -239,6 +239,24 @@ export interface RoomSnapshot {
   track?: string | null;
   /** The raised stretches of a room off the map's ground, drawn with it (a room of the open world sends them in its chunk). */
   terraces?: TerraceView[] | null;
+  /** The community gardens of the rooms drawn (garden.ts); missing where there are none, or from an older server. */
+  gardens?: GardenView[] | null;
+}
+
+/**
+ * A room's community garden as everyone there sees it (Contracts.cs, GardenView): the water in its tank (a step for each
+ * throw, more while it overflows), whether it overflows into the pipes, whether the sprinklers spray, its crop's stage
+ * (0 sown, 1 seedling, 2 half grown, 3 grown, 4 harvested), whether the crop droops for want of water, and how many crops
+ * went to the shed.
+ */
+export interface GardenView {
+  roomId: string;
+  level: number;
+  flowing: boolean;
+  spraying: boolean;
+  stage: number;
+  wilted: boolean;
+  harvests: number;
 }
 
 /** The ball (or puck) the cats kick about (Contracts.cs, BallView): world metres, and metres a second. */
