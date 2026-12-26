@@ -79,10 +79,11 @@ public sealed class SlideRaceTests
         var race = Full(1);
         var now = AtTick(100);
 
+        // In the count-down first: the race's clock never goes back once it has seen tick 100.
+        race.Steer(Bo, 2, -5, AtTick(-30));
         race.Steer(Ann, -1, 95, now);
         race.Steer(Ann, 1, 20, now);
         race.Steer(Ann, 0, 500, now);
-        race.Steer(Bo, 2, -5, AtTick(-30));
 
         Assert.Multiple(() =>
         {
