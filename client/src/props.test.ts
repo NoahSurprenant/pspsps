@@ -71,9 +71,9 @@ describe("winter's snow on props", () => {
       return seen;
     };
 
-    expect(upColours("fountain")).toContain("#7ec8e3");
+    expect(upColours("fountain")).toContain(topOf("#7ec8e3"));
     expect(upColours("fountain")).toContain(snowColour);
-    expect(upColours("mall-fountain")).toContain("#7fd4f0");
+    expect(upColours("mall-fountain")).toContain(topOf("#7fd4f0"));
     expect(snowless.has("#fff3c4")).toBe(true);
   });
 });

@@ -30,7 +30,7 @@ export function thunderClap(level: number): Rumble[] {
 const randomChunk = 32768;
 
 /** Fills <samples> with white noise from -1 to 1, all of it fresh: a short stretch repeated is heard as a buzz. */
-export function fillNoise(samples: Float32Array, random: (chunk: Uint16Array) => Uint16Array = (chunk) => crypto.getRandomValues(chunk)): void {
+export function fillNoise(samples: Float32Array, random: (chunk: Uint16Array<ArrayBuffer>) => Uint16Array = (chunk) => crypto.getRandomValues(chunk)): void {
   for (let from = 0; from < samples.length; from += randomChunk) {
     const chunk = random(new Uint16Array(Math.min(randomChunk, samples.length - from)));
     for (let i = 0; i < chunk.length; i++) samples[from + i] = (chunk[i] ?? 0) / 32768 - 1;

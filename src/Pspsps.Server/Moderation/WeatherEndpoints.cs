@@ -58,7 +58,7 @@ public static class WeatherEndpoints
         foreach (var world in WorldCatalog.All.Append(WorldCatalog.Preview))
         {
             var grain = grains.GetGrain<IWeatherGrain>(world.Id);
-            worlds.Add(new WorldWeatherView(world.Id, world.Name, recheck is { } holding ? await grain.Recheck(holding) : await grain.Current()));
+            worlds.Add(new WorldWeatherView(world.Id, world.Name, recheck is { } held ? await grain.Recheck(held) : await grain.Current()));
         }
 
         return new WeatherOverviewView(holding, Seasons.IsWinter(time.GetUtcNow(), holding), Seasons.TimeZone, worlds);
