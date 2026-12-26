@@ -597,8 +597,13 @@ food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers
   concurrency token: care in two tabs, or care and the clock, are made one after the other, never one over the other.
 - **Care** is free: a brush, a bath, a nap, a game with its own toy. **Food** comes from the Pet Shop's food machine
   (`RoomDefinition.HasPetFoodMachine`), by one or ten, and each food does what `PetCare.Foods` says. Care that leaves
-  every need met is a celebration (`PetBook.Celebrating`); every act of care so far costs some need, so only care that
-  costs nothing would.
+  every need met is a celebration (`PetBook.Celebrating`): the frog leaps with hearts over it. Every act of care and food
+  above costs some need, so the celebration comes from care that costs none:
+- **Care stations** (`CareStation`, `Player.UseCareStation`): the Pet Park's feeding trough (food +15), its slide and zip
+  line (play +20), its hollow tree (rest +50) and its hydrant (clean +50) each raise one need of the frog out on a walk,
+  free, and lower none (`CareStations` says which props they are; `RoomDefinition.CareStations` which a room has). The
+  hub's `UseCareStation` asks from the room the cat is in, as the Pet Shop's machine does; the cat walks up to the prop
+  first, as to any thing to do there.
 - **Walking**: one frog at a time (`Player.WalkingPetId`; walking another sends the first home). It is part of what a
   room knows of the cat (`Clothes.Pet`, `CatView.Pet`), and a change of it is a change of outfit, shown like one
   (`IRoomGrain.Dress`, `CatDressed`), so every cat there sees the frog hop beside its cat, and cats arriving later too.

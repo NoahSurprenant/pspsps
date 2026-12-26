@@ -118,6 +118,35 @@ export function careLine(pet: PetState, action: CareAction | "Feed", celebrating
   return said[action];
 }
 
+/** A care station, as the server names it: where a walked frog has one need seen to, free. */
+export type CareStation = "Eat" | "Play" | "Rest" | "Clean";
+
+// The props that are care stations (Domain.Rooms.CareStations): the Pet Park's.
+const stations: Record<string, CareStation> = {
+  "petpark-trough": "Eat",
+  "petpark-slide": "Play",
+  "petpark-zip-tower": "Play",
+  "petpark-tree-house": "Rest",
+  "petpark-hydrant": "Clean",
+};
+
+/** The care station a prop of <kind> is, if it is one. */
+export function careStationOf(kind: string): CareStation | undefined {
+  return Object.hasOwn(stations, kind) ? stations[kind] : undefined;
+}
+
+/** What the player is told after <pet> used a care station: a celebration when every need is met. */
+export function stationLine(pet: PetState, station: CareStation, celebrating: boolean): string {
+  if (celebrating) return `${pet.name} is as happy as a frog can be!`;
+  const said: Record<CareStation, string> = {
+    Eat: `${pet.name} had a snack.`,
+    Play: `${pet.name} had a go. Wheee!`,
+    Rest: `${pet.name} had a rest.`,
+    Clean: `${pet.name} had a wash.`,
+  };
+  return said[station];
+}
+
 /** A colour as the stand names it ("Green" stays "Green"). */
 export function colourName(colour: string): string {
   return titleCased(colour);

@@ -536,7 +536,7 @@ public sealed class PetTests
     [Test]
     public void EveryActOfCareSoFar_CostsSomeNeed_SoNoneOfThemAloneIsACelebration()
     {
-        // As in the rules copied: only care that costs nothing (a favourite food, a care station; not in yet) can leave
+        // As in the rules copied: only care that costs nothing (a favourite food, a care station) can leave
         // every need met.
         var (player, pet) = CatWithFrog(coinsLeft: 1000);
         foreach (var food in PetCare.Foods)
@@ -674,6 +674,111 @@ public sealed class PetTests
             Assert.That(player.WalkingPetId, Is.Null);
             Assert.That(player.OutfitVersion, Is.EqualTo(version + 3));
             Assert.That(Assert.Throws<DomainException>(() => player.StopWalkingPet(Now))?.Message, Is.EqualTo("You aren't walking a pet."));
+        });
+    }
+
+    // --- Care stations ---
+
+    /// <summary>The Pet Park: its trough, slide, zip line, hydrant and hollow tree are care stations.</summary>
+    private static readonly RoomDefinition PetPark = new("pet-park", "Pet Park", 24, 16, new Position(1.2, -1.8), 40)
+    {
+        Props =
+        [
+            new Prop(PropKinds.PetParkTrough, new Position(-5.6, 6.3), 1.65),
+            new Prop(PropKinds.PetParkSlide, new Position(-8.2, -4.2), 3.74),
+            new Prop(PropKinds.PetParkZipTower, new Position(-2.5, 1), 3.6),
+            new Prop(PropKinds.PetParkHydrant, new Position(-6.6, 3.2), 0.55),
+            new Prop(PropKinds.PetParkTreeHouse, new Position(5.6, 2.75), 4.68),
+        ],
+    };
+
+    // A walked frog whose needs are all 60: five hours away from home before it was taken out.
+    private static (Player Player, Pet Pet) CatWalkingATiredFrog()
+    {
+        var (player, pet) = CatWithFrog();
+        player.PetsOnline(Now, atHome: false, stale: true);
+        player.SettlePets(Now.AddHours(5));
+        player.WalkPet(pet.Id, Now.AddHours(5));
+        return (player, pet);
+    }
+
+    [TestCase(CareStation.Eat, 15, 0, 0, 0)]
+    [TestCase(CareStation.Play, 0, 20, 0, 0)]
+    [TestCase(CareStation.Rest, 0, 0, 50, 0)]
+    [TestCase(CareStation.Clean, 0, 0, 0, 50)]
+    public void ACareStation_RaisesItsOneNeed_LowersNone_AndCostsNothing(CareStation station, int food, int play, int rest, int clean)
+    {
+        var (player, pet) = CatWalkingATiredFrog();
+        var coins = player.Coins;
+
+        player.UseCareStation(station, PetPark, Now.AddHours(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(60 + food, 60 + play, 60 + rest, 60 + clean)));
+            Assert.That(player.Coins, Is.EqualTo(coins));
+        });
+    }
+
+    [Test]
+    public void TheParksStations_AreItsTroughSlideZipLineHollowTreeAndHydrant()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(CareStations.Of(PropKinds.PetParkTrough), Is.EqualTo(CareStation.Eat));
+            Assert.That(CareStations.Of(PropKinds.PetParkSlide), Is.EqualTo(CareStation.Play));
+            Assert.That(CareStations.Of(PropKinds.PetParkZipTower), Is.EqualTo(CareStation.Play));
+            Assert.That(CareStations.Of(PropKinds.PetParkTreeHouse), Is.EqualTo(CareStation.Rest));
+            Assert.That(CareStations.Of(PropKinds.PetParkHydrant), Is.EqualTo(CareStation.Clean));
+            Assert.That(CareStations.Of(PropKinds.PetParkBeachBall), Is.Null);
+            Assert.That(PetPark.CareStations, Is.EquivalentTo(Enum.GetValues<CareStation>()));
+            Assert.That(PetShop.CareStations, Is.Empty);
+        });
+    }
+
+    [Test]
+    public void ACareStation_IsForTheFrogOutOnAWalk_InARoomThatHasIt()
+    {
+        var (player, pet) = CatWithFrog();
+        var noFrog = Assert.Throws<DomainException>(() => player.UseCareStation(CareStation.Eat, PetPark, Now));
+        player.WalkPet(pet.Id, Now);
+        var notHere = Assert.Throws<DomainException>(() => player.UseCareStation(CareStation.Eat, PetShop, Now));
+        var nowhere = Assert.Throws<DomainException>(() => player.UseCareStation(CareStation.Eat, null, Now));
+        var noStation = Assert.Throws<DomainException>(() => player.UseCareStation((CareStation)42, PetPark, Now));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(noFrog?.Message, Is.EqualTo(Player.BringAFrogToTheStation));
+            Assert.That(notHere?.Message, Is.EqualTo(Player.NoSuchStationHere));
+            Assert.That(nowhere?.Message, Is.EqualTo(Player.NoSuchStationHere));
+            Assert.That(noStation?.Message, Is.EqualTo(Player.NoSuchStationHere));
+        });
+    }
+
+    [Test]
+    public void CareStations_MakeACelebrationReachable()
+    {
+        // A nap fills rest and costs some food and play; the trough and the slide fill those again, costing nothing.
+        var (player, pet) = CatWalkingATiredFrog();
+        var at = Now.AddHours(5);
+        player.CareForPet(pet.Id, CareAction.Bath, at);
+        player.CareForPet(pet.Id, CareAction.Sleep, at);
+        var celebrations = new List<bool>();
+        while (pet.Food < PetNeeds.Full)
+        {
+            celebrations.Add(player.UseCareStation(CareStation.Eat, PetPark, at));
+        }
+
+        while (pet.Play < PetNeeds.Full)
+        {
+            celebrations.Add(player.UseCareStation(CareStation.Play, PetPark, at));
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pet.Needs, Is.EqualTo(PetNeeds.AllFull));
+            Assert.That(celebrations[^1], Is.True, "the last one met every need");
+            Assert.That(celebrations.SkipLast(1), Has.All.False);
         });
     }
 }

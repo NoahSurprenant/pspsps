@@ -5,12 +5,12 @@
 import { coveredShare } from "./djMix";
 import { messageOf, type GameConnection } from "./net";
 import { adoptionSheet, foodSheet, petSheet } from "./petDialogs";
-import { careLine, titleCased, type CareAction } from "./pets";
+import { careLine, stationLine, titleCased, type CareAction, type CareStation } from "./pets";
 import type { RoomScene } from "./scene";
 import type { OpenDialog, Overlay } from "./ui";
 import type { PetsView } from "./types";
 
-type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet">;
+type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation">;
 
 /** A sheet docked low over the room, told when it shows and when it goes (Overlay.showPetSheet). */
 export interface Dock {
@@ -70,6 +70,16 @@ export class PetKeeper {
     this.showPet(await this.connection.getPets(), petId);
   }
 
+  /** The frog out on a walk uses the care station <station> of the room: what it did is said, and it is cheered. */
+  async useStation(station: CareStation): Promise<void> {
+    await this.change(() => this.connection.useCareStation(station), (pets) => {
+      const pet = pets.pets.find((p) => p.id === pets.walking);
+      if (!pet) return;
+      this.overlay.toast(stationLine(pet, station, pets.celebrating));
+      this.scene()?.petCaredFor(pet.id, undefined, pets.celebrating);
+    });
+  }
+
   private showAdoption(pets: PetsView): void {
     this.overlay.showPetSheet({ kind: "adopt" }, this.sheets.adoption(pets, (colour, name) => void this.adopt(colour, name), (line) => this.overlay.toast(line)));
   }
@@ -111,7 +121,7 @@ export class PetKeeper {
       const pet = pets.pets.find((p) => p.id === petId);
       if (pet) {
         this.overlay.toast(careLine(pet, action, pets.celebrating));
-        this.scene()?.petCaredFor(petId, action === "Play" ? pet.toy : undefined);
+        this.scene()?.petCaredFor(petId, action === "Play" ? pet.toy : undefined, pets.celebrating);
       }
       this.showPet(pets, petId);
     });
@@ -122,7 +132,7 @@ export class PetKeeper {
       const pet = pets.pets.find((p) => p.id === petId);
       if (pet) {
         this.overlay.toast(careLine(pet, "Feed", pets.celebrating));
-        this.scene()?.petCaredFor(petId);
+        this.scene()?.petCaredFor(petId, undefined, pets.celebrating);
       }
       this.showPet(pets, petId);
     });

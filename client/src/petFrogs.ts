@@ -5,7 +5,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { Frog } from "./frog";
 import { frogKindOf } from "./frogLooks";
 import { clearAt, FrogMoves, frogSpot, FrogWander, hopRoute, leadOf, seedOf, type Footprint, type Spot } from "./frogMoves";
-import { drawToy } from "./frogToys";
+import { drawCelebration, drawToy } from "./frogToys";
 import { propParts } from "./props";
 import type { PetView, PropView } from "./types";
 
@@ -23,7 +23,8 @@ interface Shown {
   moves: FrogMoves;
   /** A frog at home wanders; one on a walk follows its cat. */
   wander?: FrogWander;
-  toy?: { node: TransformNode; left: number };
+  /** A toy beside it, or a celebration over it (<follows>: drawn where it is, as it hops), and how long it shows yet. */
+  toy?: { node: TransformNode; left: number; follows?: boolean };
   /** Where a walked frog last aimed, and for which walk of its cat: worked out again only when that changes. */
   aim?: { target: string; spot: Spot; age: number };
   /** Drawn, or put away while far from the player's cat. */
@@ -210,6 +211,16 @@ export class PetFrogs {
     shown.toy = node ? { node, left: toyTime } : undefined;
   }
 
+  /** The frog <petId> had every need met by care: it leaps, hearts over it a moment. */
+  celebrated(petId: string): void {
+    const shown = this.find(petId);
+    if (!shown) return;
+    shown.moves.jump();
+    shown.toy?.node.dispose();
+    const at = shown.moves.at;
+    shown.toy = { node: drawCelebration(this.scene, `celebration-${petId}`, at.x, at.z, this.room.height(at)), left: toyTime, follows: true };
+  }
+
   /** The frog <petId> was cared for: a little leap. */
   cheered(petId: string): void {
     this.find(petId)?.moves.jump();
@@ -251,6 +262,7 @@ export class PetFrogs {
     }
     shown.frog.draw(pose, this.room.height(pose));
     if (shown.toy) {
+      if (shown.toy.follows) shown.toy.node.position.set(pose.x, this.room.height(pose), pose.z);
       shown.toy.left -= seconds;
       if (shown.toy.left <= 0) {
         shown.toy.node.dispose();

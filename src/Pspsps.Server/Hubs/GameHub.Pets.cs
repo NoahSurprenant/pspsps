@@ -40,6 +40,19 @@ public sealed partial class GameHub
         return PetsView.From(await PlayersRule(() => pets.CareAsync(PlayerId, petId, care, CancellationToken.None)));
     }
 
+    /// <summary>
+    /// The frog out on a walk uses a care station ("Eat", "Play", "Rest" or "Clean") of the room this tab's cat is in:
+    /// one need up, free.
+    /// </summary>
+    public async Task<PetsView> UseCareStation(string station)
+    {
+        var care = Enum.TryParse<CareStation>(station, ignoreCase: false, out var parsed) && Enum.IsDefined(parsed)
+            ? parsed
+            : throw new HubException(Domain.Players.Player.NoSuchStationHere);
+        var roomId = await PetShopHereAsync();
+        return PetsView.From(await PlayersRule(() => pets.UseStationAsync(PlayerId, roomId, care, CancellationToken.None)));
+    }
+
     /// <summary>Feeds one of the player's own pets a food they have.</summary>
     public async Task<PetsView> FeedPet(Guid petId, string foodId) =>
         PetsView.From(await PlayersRule(() => pets.FeedAsync(PlayerId, petId, foodId, CancellationToken.None)));
@@ -79,8 +92,8 @@ public sealed partial class GameHub
         return [.. home.Select(tag => PetView.From(tag))];
     }
 
-    // The room this tab's cat is in, for buying at the Pet Shop: only the tab that plays the cat (a replaced one may still
-    // think it is there).
+    // The room this tab's cat is in, for the Pet Shop's stand and machine and the care stations: only the tab that
+    // plays the cat (a replaced one may still think it is there).
     private async Task<string?> PetShopHereAsync()
     {
         if (Here?.RoomKey is not null)

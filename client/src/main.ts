@@ -15,6 +15,7 @@ import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdg
 import { openTourBooth, showsGiveTour, tourGuideHat, tourSheet } from "./tourQuiz";
 import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, pawFourTableOf, playPiano, slideRunOf, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
 import { PetKeeper } from "./petKeeper";
+import { careStationOf } from "./pets";
 import { fireSenseiId, snowSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
 import { raceOthersLine, waterSenseiDais, waterSenseiId } from "./waterSensei";
 import { TrackAnnouncements, trackChoices } from "./djTracks";
@@ -827,6 +828,8 @@ async function arrivedAt(prop: PropView, view: RoomScene, here: Room): Promise<v
   if (prop.kind === "field-mushrooms") return pickMushrooms(view);
   if (prop.kind === "petshop-adopt-stand") return petKeeper.openAdoption();
   if (prop.kind === "petshop-food-machine") return petKeeper.openFood();
+  const station = careStationOf(prop.kind);
+  if (station) return petKeeper.useStation(station);
   if (prop.kind === "club-dj-stage") return openDjBooth(here, view);
   if (prop.kind === "village2-tour-booth") return startTourBooth();
   overlay.toast(view.tend(prop));

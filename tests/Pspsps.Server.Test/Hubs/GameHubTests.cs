@@ -3361,6 +3361,32 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task UseCareStation_AsksFromTheRoomTheCatIsIn_AndRefusesAnythingElse()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.UseStationAsync(Tom.Id, "town-square", Arg.Any<CareStation>(), Arg.Any<CancellationToken>()).Returns(Pets());
+
+        foreach (var station in new[] { "Eat", "Play", "Rest", "Clean" })
+        {
+            await hub.UseCareStation(station);
+        }
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.UseCareStation("Juggle"));
+        var number = await Assert.ThrowsAsync<HubException>(() => hub.UseCareStation("42"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused!.Message, Is.EqualTo(Player.NoSuchStationHere));
+            Assert.That(number!.Message, Is.EqualTo(Player.NoSuchStationHere));
+        });
+        foreach (var station in Enum.GetValues<CareStation>())
+        {
+            await _pets.Received(1).UseStationAsync(Tom.Id, "town-square", station, Arg.Any<CancellationToken>());
+        }
+    }
+
+    [Test]
     public async Task CarePet_TakesTheFourActsOfCare_AndRefusesAnythingElse()
     {
         var hub = Hub();

@@ -16,6 +16,12 @@ public sealed partial class Player
     /// <summary>What a name with a word the chat filter keeps out is told.</summary>
     public const string UnfriendlyPetName = "Keep it friendly: pick another name for your frog.";
 
+    /// <summary>What using a care station without a frog out on a walk is told.</summary>
+    public const string BringAFrogToTheStation = "Take a frog out on a walk to bring it here.";
+
+    /// <summary>What using a care station the room doesn't have is told.</summary>
+    public const string NoSuchStationHere = "There's nothing like that for frogs here.";
+
     private readonly List<Pet> _pets = [];
     private readonly List<PetSupply> _petSupplies = [];
 
@@ -212,6 +218,23 @@ public sealed partial class Player
         }
 
         return pet.Take(food.Effect);
+    }
+
+    /// <summary>
+    /// The frog out on a walk uses the care station <paramref name="station"/> of the room the cat is in
+    /// (<paramref name="room"/>): one need up, free (<see cref="PetCare.EffectOf(CareStation)"/>). Whether that met every
+    /// need (a celebration).
+    /// </summary>
+    public bool UseCareStation(CareStation station, RoomDefinition? room, DateTimeOffset now)
+    {
+        var pet = WalkedPet ?? throw new DomainException(BringAFrogToTheStation);
+        if (room is null || !room.CareStations.Contains(station))
+        {
+            throw new DomainException(NoSuchStationHere);
+        }
+
+        SettlePets(now);
+        return pet.Take(PetCare.EffectOf(station));
     }
 
     /// <summary>

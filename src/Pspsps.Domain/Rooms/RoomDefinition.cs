@@ -1,3 +1,5 @@
+using Pspsps.Domain.Pets;
+
 namespace Pspsps.Domain.Rooms;
 
 /// <summary>
@@ -131,6 +133,10 @@ public sealed record RoomDefinition(
 
     /// <summary>Whether the Pet Shop's food machine is here (a <see cref="PropKinds.PetShopFoodMachine"/>): where pet food is bought (<see cref="Players.Player.BuyPetFood"/>).</summary>
     public bool HasPetFoodMachine => Props.Any(p => p.Kind == PropKinds.PetShopFoodMachine);
+
+    /// <summary>The care stations here (<see cref="Rooms.CareStations"/>): what a walked frog can use (<see cref="Players.Player.UseCareStation"/>).</summary>
+    public IReadOnlyCollection<CareStation> CareStations =>
+        [.. Props.Select(p => Rooms.CareStations.Of(p.Kind)).OfType<CareStation>().Distinct()];
 
     /// <summary>Whether a mine cart to ride stands here (a <see cref="PropKinds.TunnelCart"/> among the props).</summary>
     public bool HasMineCart => Props.Any(p => p.Kind == PropKinds.TunnelCart);

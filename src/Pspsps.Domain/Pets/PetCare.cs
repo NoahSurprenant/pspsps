@@ -120,6 +120,16 @@ public static class PetCare
     public static PetToy ToyOf(FrogColour colour) =>
         Toys.TryGetValue(colour, out var toy) ? toy : throw new DomainException("There is no frog of that colour.");
 
+    /// <summary>What a care station does: one need up, none down, nothing paid.</summary>
+    public static PetEffect EffectOf(CareStation station) => station switch
+    {
+        CareStation.Eat => new PetEffect(Food: 15, Play: 0, Rest: 0, Clean: 0),
+        CareStation.Play => new PetEffect(Food: 0, Play: 20, Rest: 0, Clean: 0),
+        CareStation.Rest => new PetEffect(Food: 0, Play: 0, Rest: 50, Clean: 0),
+        CareStation.Clean => new PetEffect(Food: 0, Play: 0, Rest: 0, Clean: 50),
+        _ => throw new DomainException(Players.Player.NoSuchStationHere),
+    };
+
     /// <summary>
     /// Whether <paramref name="name"/> is a pet's name: 1 to <see cref="MaxNameLength"/> letters, nothing else (no spaces,
     /// digits or marks), as typed.

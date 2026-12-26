@@ -86,6 +86,40 @@ export const toyBlobs: Record<string, () => Blob[]> = {
   ],
 };
 
+/** A heart standing up, facing the camera, its point at <at>. */
+function heart(at: Triple, size: number, colour: string): Blob[] {
+  const [x, y, z] = at;
+  return [
+    { half: [size * 0.7, size * 0.7, size * 0.35], at: [x, y + size * 0.7, z], colour, round: 2.2, turn: [0, 0, Math.PI / 4] },
+    ball([x - size * 0.5, y + size * 1.15, z], size * 0.62, colour),
+    ball([x + size * 0.5, y + size * 1.15, z], size * 0.62, colour),
+  ];
+}
+
+/** A celebration over a frog with every need met: hearts and sparkles round and above it, in metres from its feet. */
+export function celebrationBlobs(): Blob[] {
+  return [
+    ...heart([0, 0.36, 0], 0.1, "#f2577e"),
+    ...heart([-0.26, 0.24, 0.02], 0.065, "#f27fa6"),
+    ...heart([0.27, 0.3, 0.02], 0.07, "#e8524a"),
+    ball([-0.16, 0.56, 0], 0.025, "#f6c445"), ball([0.18, 0.6, 0], 0.022, "#f6c445"), ball([0.36, 0.16, 0], 0.02, "#f6c445"),
+    ball([-0.36, 0.12, 0], 0.02, "#f6c445"),
+  ];
+}
+
+/** A celebration over the frog at (x, z): <celebrationBlobs>, at the frog's own scale. */
+export function drawCelebration(scene: Scene, name: string, x: number, z: number, floor = 0): TransformNode {
+  const root = new TransformNode(name, scene);
+  root.position.set(x, floor, z);
+  root.scaling.setAll(toyScale);
+  const mesh = meshOf(scene, `${name}-mesh`, mergeBlobs(celebrationBlobs(), ink), true);
+  if (mesh) {
+    mesh.parent = root;
+    mesh.isPickable = false;
+  }
+  return root;
+}
+
 /** The toy <toyId> on the floor at (x, z), turned <facing>; undefined for a toy this client doesn't know. */
 export function drawToy(scene: Scene, name: string, toyId: string, x: number, z: number, facing: number, floor = 0): TransformNode | undefined {
   const blobs = toyBlobs[toyId];

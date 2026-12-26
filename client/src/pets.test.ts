@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  adoptionProblem, careButtons, careLine, feedButtons, foodRows, nameProblem, needRows, titleCased, walkButton,
+  adoptionProblem, careButtons, careLine, careStationOf, feedButtons, foodRows, nameProblem, needRows, stationLine, titleCased, walkButton,
 } from "./pets";
 import type { PetState, PetsView } from "./types";
 
@@ -51,6 +51,25 @@ describe("a frog's sheet", () => {
     expect(careLine(pip, "Play", false)).toBe("Pip played with the Unicycle.");
     expect(careLine(pip, "Feed", false)).toBe("Pip ate it all up.");
     expect(careLine(pip, "Bath", true)).toBe("Pip is as happy as a frog can be!");
+  });
+});
+
+describe("the care stations", () => {
+  it("are the park's trough, slide, zip line, hollow tree and hydrant", () => {
+    expect(careStationOf("petpark-trough")).toBe("Eat");
+    expect(careStationOf("petpark-slide")).toBe("Play");
+    expect(careStationOf("petpark-zip-tower")).toBe("Play");
+    expect(careStationOf("petpark-tree-house")).toBe("Rest");
+    expect(careStationOf("petpark-hydrant")).toBe("Clean");
+    expect(careStationOf("petpark-beach-ball")).toBeUndefined();
+  });
+
+  it("say what the frog did there, and celebrate every need met", () => {
+    expect(stationLine(pip, "Eat", false)).toBe("Pip had a snack.");
+    expect(stationLine(pip, "Play", false)).toBe("Pip had a go. Wheee!");
+    expect(stationLine(pip, "Rest", false)).toBe("Pip had a rest.");
+    expect(stationLine(pip, "Clean", false)).toBe("Pip had a wash.");
+    expect(stationLine(pip, "Eat", true)).toBe("Pip is as happy as a frog can be!");
   });
 });
 

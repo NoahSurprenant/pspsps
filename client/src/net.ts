@@ -5,7 +5,7 @@ import type { FriendAction } from "./friends";
 import { appLog, hubTracer, serverFetch } from "./telemetry";
 import type { ModerationRequest, Sanction, Warning } from "./moderation";
 import type { ReportRequest } from "./safety";
-import type { CareAction } from "./pets";
+import type { CareAction, CareStation } from "./pets";
 import type { ShopAction } from "./shop";
 import type { WeatherView } from "./weather";
 import type {
@@ -644,6 +644,11 @@ export class GameConnection {
   /** A free act of care for one of the player's own pets. */
   carePet(petId: string, action: CareAction): Promise<PetsView> {
     return this.call<PetsView>("CarePet", petId, action);
+  }
+
+  /** The frog out on a walk uses a care station of the room the cat is in. */
+  useCareStation(station: CareStation): Promise<PetsView> {
+    return this.call<PetsView>("UseCareStation", station);
   }
 
   /** Feeds one of the player's own pets a food they have. */

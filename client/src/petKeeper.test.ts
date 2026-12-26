@@ -34,6 +34,7 @@ function keeper() {
     carePet: vi.fn<(petId: string, action: string) => Promise<PetsView>>(),
     feedPet: vi.fn<(petId: string, foodId: string) => Promise<PetsView>>(),
     walkPet: vi.fn<(petId: string | null) => Promise<PetsView>>(),
+    useCareStation: vi.fn<(station: string) => Promise<PetsView>>(),
   };
   const overlay = { toast: vi.fn(), showPetSheet: vi.fn() };
   const scene = { petCaredFor: vi.fn(), insetBottom: vi.fn() };
@@ -111,7 +112,7 @@ describe("the pet keeper", () => {
     await pets.openPet("pip");
 
     pressed.care?.("Play");
-    await vi.waitFor(() => expect(scene.petCaredFor).toHaveBeenCalledWith("pip", "toy-unicycle"));
+    await vi.waitFor(() => expect(scene.petCaredFor).toHaveBeenCalledWith("pip", "toy-unicycle", false));
 
     expect(overlay.toast).toHaveBeenCalledWith("Pip played with the Unicycle.");
     expect(overlay.showPetSheet).toHaveBeenLastCalledWith({ kind: "pet", petId: "pip" }, [], expect.objectContaining({ framed: expect.any(Function) }));
@@ -132,6 +133,28 @@ describe("the pet keeper", () => {
     await pets.openPet("pip");
 
     expect(overlay.showPetSheet).toHaveBeenLastCalledWith({ kind: "pet", petId: "pip" }, [], expect.anything());
+  });
+
+  it("takes the walked frog to a care station, says what it did, and cheers it", async () => {
+    const { pets, connection, overlay, scene, coins } = keeper();
+    connection.useCareStation.mockResolvedValue(view({ walking: "pip", celebrating: true }));
+
+    await pets.useStation("Eat");
+
+    expect(connection.useCareStation).toHaveBeenCalledWith("Eat");
+    expect(overlay.toast).toHaveBeenCalledWith("Pip is as happy as a frog can be!");
+    expect(scene.petCaredFor).toHaveBeenCalledWith("pip", undefined, true);
+    expect(coins).toHaveBeenCalledWith(500);
+  });
+
+  it("says the server's refusal at a care station", async () => {
+    const { pets, connection, overlay, scene } = keeper();
+    connection.useCareStation.mockRejectedValue(new Error("Take a frog out on a walk to bring it here."));
+
+    await pets.useStation("Rest");
+
+    expect(overlay.toast).toHaveBeenCalledWith("Take a frog out on a walk to bring it here.");
+    expect(scene.petCaredFor).not.toHaveBeenCalled();
   });
 
   it("says so for a frog that isn't the player's", async () => {

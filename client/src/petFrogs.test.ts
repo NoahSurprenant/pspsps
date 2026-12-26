@@ -30,6 +30,21 @@ describe("the pet frogs in a room", () => {
     expect(room.drawn).toEqual([]);
   });
 
+  it("celebrates a frog with every need met: hearts over it a moment, which then go", () => {
+    const room = frogs();
+    room.walk("me", pip, { x: 0, z: 0 });
+    const still = () => ({ at: { x: 0, z: 0 }, to: { x: 0, z: 0 }, facing: Math.PI });
+    room.step(0.1, still);
+
+    room.celebrated("pip");
+    const hearts = () => (scene?.transformNodes ?? []).filter((node) => node.name === "celebration-pip");
+    expect(hearts()).toHaveLength(1);
+    room.step(1, still);
+    expect(hearts()).toHaveLength(1);
+    room.step(3, still);
+    expect(hearts()).toHaveLength(0);
+  });
+
   it("lets only the player's own frogs take a tap", () => {
     const room = frogs();
     room.walk("me", pip, { x: 0, z: 0 });

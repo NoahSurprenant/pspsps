@@ -7,6 +7,7 @@ using Pspsps.Application.Players;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain;
 using Pspsps.Domain.Pets;
+using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 using static Pspsps.Integration.Test.PlayerServiceTests;
 
@@ -30,8 +31,13 @@ public sealed class PetsTests
                 new Prop(PropKinds.PetShopFoodMachine, new Position(5.5, 2.28), 0.7),
             ],
         };
+        var park = new RoomDefinition("pet-park", "Pet Park", 24, 16, new Position(1.2, -1.8), 40)
+        {
+            Props = [new Prop(PropKinds.PetParkTrough, new Position(-5.6, 6.3), 1.65)],
+        };
         var rooms = Substitute.For<IRoomLibrary>();
         rooms.Find("pet-shop").Returns(shop);
+        rooms.Find("pet-park").Returns(park);
         return rooms;
     }
 
@@ -215,6 +221,28 @@ public sealed class PetsTests
             Assert.That(saved.Supplies.ContainsKey("apple"), Is.False, "the only apple was eaten");
             Assert.That(saved.Supplies["cookie"], Is.EqualTo(1));
             Assert.That(saved.Wardrobe.Coins, Is.EqualTo(40));
+        });
+    }
+
+    [Test]
+    public async Task ACareStation_IsSaved_ForTheWalkedFrog_InTheRoomThatHasIt()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(400);
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await Pets(time).CareAsync(cat, pet.Id, CareAction.Sleep, CancellationToken.None);
+        await Pets(time).WalkAsync(cat, pet.Id, CancellationToken.None);
+
+        var refused = await Assert.ThrowsAsync<DomainException>(() => Pets(time).UseStationAsync(cat, "pet-shop", CareStation.Eat, CancellationToken.None));
+        var fed = await Pets(time).UseStationAsync(cat, "pet-park", CareStation.Eat, CancellationToken.None);
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused?.Message, Is.EqualTo(Player.NoSuchStationHere));
+            Assert.That(fed.Celebrating, Is.False);
+            Assert.That(saved.Pets.Single().Needs, Is.EqualTo(new PetNeeds(Food: 100, Play: 90, Rest: 100, Clean: 100)));
+            Assert.That(saved.Wardrobe.Coins, Is.Zero, "free");
         });
     }
 

@@ -42,6 +42,11 @@ const actions: Record<string, string> = {
   "water-cave-dais": "Talk to the Sensei",
   "petshop-adopt-stand": "Adopt a frog",
   "petshop-food-machine": "Buy pet food",
+  "petpark-trough": "Let your frog eat at the trough",
+  "petpark-slide": "Send your frog down the slide",
+  "petpark-zip-tower": "Send your frog down the zip line",
+  "petpark-tree-house": "Let your frog nap in the hollow tree",
+  "petpark-hydrant": "Wash your frog at the hydrant",
   "village2-tour-booth": "Visit the tour booth",
 };
 

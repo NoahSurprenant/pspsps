@@ -123,6 +123,17 @@ describe("the Pet Shop", () => {
   });
 });
 
+describe("the Pet Park's care stations", () => {
+  it("each has a keyboard button saying what the walked frog does there", () => {
+    const label = (kind: string) => activityLabel({ kind, x: 0, z: 0, radius: 1, facing: 0 }, []);
+    expect(label("petpark-trough")).toBe("Let your frog eat at the trough");
+    expect(label("petpark-slide")).toBe("Send your frog down the slide");
+    expect(label("petpark-zip-tower")).toBe("Send your frog down the zip line");
+    expect(label("petpark-tree-house")).toBe("Let your frog nap in the hollow tree");
+    expect(label("petpark-hydrant")).toBe("Wash your frog at the hydrant");
+  });
+});
+
 describe("the Cove's binoculars", () => {
   it("has a keyboard button", () => {
     expect(activityLabel({ kind: "cove-binoculars", x: 0, z: 0, radius: 0.3, facing: 1.9 }, [])).toBe("Look through the binoculars");
