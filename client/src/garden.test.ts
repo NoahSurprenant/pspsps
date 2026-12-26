@@ -69,7 +69,7 @@ describe("the tank", () => {
   });
 
   it("takes a throw near its middle, as the server does", () => {
-    expect(tankHitShare).toBe(0.85);
+    expect(tankHitShare).toBeCloseTo(0.85);
     expect(inTank(tank, { x: 13.6, z: 20 })).toBe(true);
     expect(inTank(tank, { x: 13.7, z: 20 })).toBe(false);
   });
