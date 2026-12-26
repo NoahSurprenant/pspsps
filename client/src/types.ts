@@ -73,6 +73,8 @@ export interface PetState {
   clean: number;
   toy: string;
   toyName: string;
+  /** Its favourite food (one of PetsView.foundFoods): every need met when it eats one. */
+  favouriteFood: string;
 }
 
 /** A food the Pet Shop's machine sells: one's price (0: only in tens), ten's, and what one does to each need. */
@@ -104,6 +106,18 @@ export interface PetsView {
   maxPets: number;
   maxOfEachFood: number;
   maxNameLength: number;
+  /** The foods only a walked frog digs up, never sold. */
+  foundFoods: PetFood[];
+  /** What the walked frog just dug up: only in answer to a dig. */
+  dug: PetDig | null;
+}
+
+/** What a walked frog dug up (PetViews.cs, PetDigView): coins, or a food only found by digging. */
+export interface PetDig {
+  find: "Coins" | "Food";
+  coins: number;
+  foodId: string | null;
+  foodName: string | null;
 }
 
 /** What a cat wears, sent when it changes (Contracts.cs, OutfitView). */

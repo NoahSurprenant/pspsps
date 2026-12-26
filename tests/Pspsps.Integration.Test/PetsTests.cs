@@ -247,6 +247,29 @@ public sealed class PetsTests
     }
 
     [Test]
+    public async Task ADig_IsSaved_ItsCoinsPaid_AndTheNextWaitsTwoMinutes()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(400);
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await Pets(time).WalkAsync(cat, pet.Id, CancellationToken.None);
+        // Unlucky, then 90 coins over the least.
+        var dice = new PetService(Game.Get<IApplicationDbContext>(), Rooms(), Game.Get<IChatFilterProvider>(), time,
+            n => n == PetCare.DigLuckOutOf ? n - 1 : 90);
+
+        var dug = await dice.DigAsync(cat, CancellationToken.None);
+        var again = await Assert.ThrowsAsync<DomainException>(() => Pets(time).DigAsync(cat, CancellationToken.None));
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(dug.Dug, Is.EqualTo(new PetDig(PetFind.Coins, 100, null)));
+            Assert.That(saved.Wardrobe.Coins, Is.EqualTo(100));
+            Assert.That(again?.Message, Is.EqualTo("Pip is tired of digging. Ask again in a moment."));
+        });
+    }
+
+    [Test]
     public async Task TheLastAppleFedFromTwoTabsAtOnce_IsEatenOnce()
     {
         var time = new FakeTimeProvider(Start);

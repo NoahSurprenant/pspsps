@@ -5,12 +5,12 @@
 import { coveredShare } from "./djMix";
 import { messageOf, type GameConnection } from "./net";
 import { adoptionSheet, foodSheet, petSheet } from "./petDialogs";
-import { careLine, stationLine, titleCased, type CareAction, type CareStation } from "./pets";
+import { careLine, digLine, stationLine, titleCased, type CareAction, type CareStation } from "./pets";
 import type { RoomScene } from "./scene";
 import type { OpenDialog, Overlay } from "./ui";
 import type { PetsView } from "./types";
 
-type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation">;
+type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation" | "digWithPet">;
 
 /** A sheet docked low over the room, told when it shows and when it goes (Overlay.showPetSheet). */
 export interface Dock {
@@ -39,7 +39,7 @@ export class PetKeeper {
   constructor(
     private readonly connection: PetCalls,
     private readonly overlay: PetOverlay,
-    private readonly scene: () => Pick<RoomScene, "petCaredFor" | "insetBottom"> | undefined,
+    private readonly scene: () => Pick<RoomScene, "petCaredFor" | "petDug" | "insetBottom"> | undefined,
     private readonly paid: (coins: number) => void,
     private readonly sheets: PetSheets = realSheets,
   ) {}
@@ -98,6 +98,7 @@ export class PetKeeper {
       walk: (id) => void this.change(() => this.connection.walkPet(id), (after) => this.showPet(after, petId)),
       care: (action) => void this.care(petId, action),
       feed: (foodId) => void this.feed(petId, foodId),
+      dig: () => void this.dig(petId),
     }), this.dock());
   }
 
@@ -133,6 +134,17 @@ export class PetKeeper {
       if (pet) {
         this.overlay.toast(careLine(pet, "Feed", pets.celebrating));
         this.scene()?.petCaredFor(petId, undefined, pets.celebrating);
+      }
+      this.showPet(pets, petId);
+    });
+  }
+
+  private async dig(petId: string): Promise<void> {
+    await this.change(() => this.connection.digWithPet(), (pets) => {
+      const pet = pets.pets.find((p) => p.id === petId);
+      if (pet && pets.dug) {
+        this.overlay.toast(digLine(pet, pets.dug));
+        this.scene()?.petDug(petId, pets.dug.find);
       }
       this.showPet(pets, petId);
     });

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  adoptionProblem, careButtons, careLine, careStationOf, feedButtons, foodRows, nameProblem, needRows, stationLine, titleCased, walkButton,
+  adoptionProblem, canDig, careButtons, careLine, careStationOf, digLine, feedButtons, foodRows, nameProblem, needRows, stationLine, titleCased, walkButton,
 } from "./pets";
 import type { PetState, PetsView } from "./types";
 
-const pip: PetState = { id: "pip", colour: "Green", name: "Pip", food: 90, play: 20, rest: 25, clean: 100, toy: "toy-unicycle", toyName: "Unicycle" };
+const pip: PetState = { id: "pip", colour: "Green", name: "Pip", food: 90, play: 20, rest: 25, clean: 100, toy: "toy-unicycle", toyName: "Unicycle", favouriteFood: "tacos" };
 const pop: PetState = { ...pip, id: "pop", name: "Pop", colour: "Pink" };
 
 function view(change: Partial<PetsView> = {}): PetsView {
@@ -16,6 +16,11 @@ function view(change: Partial<PetsView> = {}): PetsView {
       { id: "cookie", name: "Cookie", price: 10, priceOfTen: 30, food: 15, play: -20, rest: -7, clean: -1 },
     ],
     colours: ["Blue", "Pink"], adoptionPrice: 400, maxPets: 10, maxOfEachFood: 100, maxNameLength: 12,
+    foundFoods: [
+      { id: "tacos", name: "Tacos", price: 0, priceOfTen: 0, food: 40, play: -5, rest: -3, clean: -5 },
+      { id: "sock", name: "Sock", price: 0, priceOfTen: 0, food: 40, play: -10, rest: -1, clean: -10 },
+    ],
+    dug: null,
     ...change,
   };
 }
@@ -37,8 +42,30 @@ describe("a frog's sheet", () => {
   });
 
   it("feeds only what the player has, with how many, in the machine's order", () => {
-    expect(feedButtons(view())).toEqual([{ foodId: "fly-crisps", label: "Fly crisps ×5" }, { foodId: "apple", label: "Apple ×1" }]);
-    expect(feedButtons(view({ supplies: {} }))).toEqual([]);
+    expect(feedButtons(view(), pip)).toEqual([{ foodId: "fly-crisps", label: "Fly crisps ×5" }, { foodId: "apple", label: "Apple ×1" }]);
+    expect(feedButtons(view({ supplies: {} }), pip)).toEqual([]);
+  });
+
+  it("feeds the foods found by digging after the machine's, the frog's favourite first and marked", () => {
+    const found = view({ supplies: { apple: 1, sock: 2, tacos: 1 } });
+    expect(feedButtons(found, pip)).toEqual([
+      { foodId: "tacos", label: "♥ Tacos ×1" }, { foodId: "apple", label: "Apple ×1" }, { foodId: "sock", label: "Sock ×2" },
+    ]);
+    expect(feedButtons(found, { ...pip, favouriteFood: "sock" })).toEqual([
+      { foodId: "sock", label: "♥ Sock ×2" }, { foodId: "apple", label: "Apple ×1" }, { foodId: "tacos", label: "Tacos ×1" },
+    ]);
+  });
+
+  it("offers a dig only to the frog out on a walk", () => {
+    expect(canDig(view({ walking: "pip" }), pip)).toBe(true);
+    expect(canDig(view({ walking: "pop" }), pip)).toBe(false);
+    expect(canDig(view(), pip)).toBe(false);
+  });
+
+  it("says what a dig found, and marks the frog's favourite", () => {
+    expect(digLine(pip, { find: "Coins", coins: 120, foodId: null, foodName: null })).toBe("Pip dug up 120 coins!");
+    expect(digLine(pip, { find: "Food", coins: 0, foodId: "sock", foodName: "Sock" })).toBe("Pip dug up treasure: Sock!");
+    expect(digLine(pip, { find: "Food", coins: 0, foodId: "tacos", foodName: "Tacos" })).toBe("Pip dug up treasure: Tacos, its favourite!");
   });
 
   it("walks it, walks it instead of the one out, or takes it home", () => {

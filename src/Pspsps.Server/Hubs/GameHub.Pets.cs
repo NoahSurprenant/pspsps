@@ -53,6 +53,13 @@ public sealed partial class GameHub
         return PetsView.From(await PlayersRule(() => pets.UseStationAsync(PlayerId, roomId, care, CancellationToken.None)));
     }
 
+    /// <summary>
+    /// The frog out on a walk digs, asked to, once every two minutes at most: what it found is the answer's
+    /// <see cref="PetsView.Dug"/>, its coins paid at once.
+    /// </summary>
+    public async Task<PetsView> DigWithPet() =>
+        PetsView.From(await PlayersRule(() => pets.DigAsync(PlayerId, CancellationToken.None)));
+
     /// <summary>Feeds one of the player's own pets a food they have.</summary>
     public async Task<PetsView> FeedPet(Guid petId, string foodId) =>
         PetsView.From(await PlayersRule(() => pets.FeedAsync(PlayerId, petId, foodId, CancellationToken.None)));

@@ -715,7 +715,7 @@ public sealed class PetTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(60 + food, 60 + play, 60 + rest, 60 + clean)));
+            Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(60 + food, 60 + play, Math.Min(100, 60 + rest), Math.Min(100, 60 + clean))));
             Assert.That(player.Coins, Is.EqualTo(coins));
         });
     }
@@ -779,6 +779,223 @@ public sealed class PetTests
             Assert.That(pet.Needs, Is.EqualTo(PetNeeds.AllFull));
             Assert.That(celebrations[^1], Is.True, "the last one met every need");
             Assert.That(celebrations.SkipLast(1), Has.All.False);
+        });
+    }
+
+    // --- Favourite foods ---
+
+    [TestCase(FrogColour.Blue, "pretzel")]
+    [TestCase(FrogColour.Pink, "watermelon")]
+    [TestCase(FrogColour.Black, "fish-burger")]
+    [TestCase(FrogColour.Green, "tacos")]
+    [TestCase(FrogColour.Purple, "hummus")]
+    [TestCase(FrogColour.Red, "stinky-cheese")]
+    [TestCase(FrogColour.Yellow, "popcorn")]
+    [TestCase(FrogColour.White, "yogurt-parfait")]
+    [TestCase(FrogColour.Orange, "sock")]
+    [TestCase(FrogColour.Brown, "ice-cream-sandwich")]
+    public void EachColour_HasAFavouriteFood_ThatMeetsEveryNeed(FrogColour colour, string foodId)
+    {
+        var (player, pet) = CatWithFrog(colour: colour);
+        player.PetsOnline(Now, atHome: false, stale: true);
+        player.SettlePets(Now.AddHours(5));
+        DigUp(player, foodId, Now.AddHours(5));
+
+        var celebrating = player.FeedPet(pet.Id, foodId, Now.AddHours(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PetCare.FavouriteFoodOf(colour).Id, Is.EqualTo(foodId));
+            Assert.That(pet.Needs, Is.EqualTo(PetNeeds.AllFull));
+            Assert.That(celebrating, Is.True);
+            Assert.That(player.PetSupplyCount(foodId), Is.Zero, "eaten");
+        });
+    }
+
+    [TestCase("pretzel", 30, -5, -3, -3)]
+    [TestCase("stinky-cheese", 20, -10, -2, -5)]
+    [TestCase("watermelon", 50, -1, -1, -10)]
+    [TestCase("sock", 40, -10, -1, -10)]
+    [TestCase("tacos", 40, -5, -3, -5)]
+    [TestCase("hummus", 20, -1, -5, -1)]
+    [TestCase("yogurt-parfait", 10, -2, -3, -2)]
+    [TestCase("fish-burger", 50, -5, -5, -10)]
+    [TestCase("ice-cream-sandwich", 20, -5, -3, -1)]
+    [TestCase("popcorn", 10, -3, -1, -1)]
+    [TestCase("rainbow-lollipop", 20, 5, -10, -1)]
+    [TestCase("chocolate-coin", 30, -20, -9, -1)]
+    public void AFoundFood_ThatIsntTheFrogsFavourite_DoesWhatTheTableSays(string foodId, int food, int play, int rest, int clean)
+    {
+        // A green frog's favourite is tacos: fed anything else, it is a food like any other.
+        var (player, pet) = CatWithFrog(colour: foodId == "tacos" ? FrogColour.Blue : FrogColour.Green);
+        player.PetsOnline(Now, atHome: false, stale: true);
+        player.SettlePets(Now.AddHours(5));
+        DigUp(player, foodId, Now.AddHours(5));
+
+        player.FeedPet(pet.Id, foodId, Now.AddHours(5));
+
+        Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(60 + food, 60 + play, 60 + rest, 60 + clean)));
+    }
+
+    [Test]
+    public void FoundFoods_AreNotSoldAtTheMachine_AndStackUpToAHundred_ThenCoinsAreFoundInstead()
+    {
+        var (player, pet) = CatWithFrog(coinsLeft: 1000);
+        player.WalkPet(pet.Id, Now);
+        var refused = Assert.Throws<DomainException>(() => player.BuyPetFood("tacos", ten: true, PetShop));
+        var at = Now;
+        foreach (var found in PetCare.FoundFoods)
+        {
+            for (var i = 0; i < PetCare.MaxOfEachFood; i++)
+            {
+                at = at.Add(PetCare.DigCooldown);
+                DigUp(player, found.Id, at);
+            }
+        }
+
+        var coins = player.Coins;
+        var last = player.DigWithPet(Dice(kind: 1, coins: 5), at.Add(PetCare.DigCooldown));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused?.Message, Is.EqualTo("That isn't pet food."));
+            Assert.That(PetCare.FoundFoods.Select(f => f.Id).Intersect(PetCare.Foods.Select(f => f.Id)), Is.Empty);
+            Assert.That(PetCare.FoundFoods.Concat(PetCare.Foods).Select(f => f.Name), Is.Unique);
+            Assert.That(PetCare.FoundFoods.Select(f => player.PetSupplyCount(f.Id)), Has.All.EqualTo(PetCare.MaxOfEachFood));
+            Assert.That(last, Is.EqualTo(new PetDig(PetFind.Coins, 15, null)), "no more food can be kept: coins instead");
+            Assert.That(player.Coins, Is.EqualTo(coins + 15));
+            Assert.That(Enum.GetValues<FrogColour>().Select(c => PetCare.FavouriteFoodOf(c).Id), Is.Unique);
+        });
+    }
+
+    // --- Digging ---
+
+    // Dice for a dig: <lucky> out of DigLuckOutOf (below the frog's odds: any treasure may be found), then which kind (of
+    // five, when lucky: coins, food, furniture, clothes, nothing), which food, and how many coins over the least.
+    private static Func<int, int> Dice(int lucky = 0, int kind = 0, int food = 0, int coins = 0)
+    {
+        var rolled = 0;
+        return n =>
+        {
+            if (n == PetCare.DigCoinsMost - PetCare.DigCoinsLeast + 1)
+            {
+                return coins;
+            }
+
+            return ++rolled switch
+            {
+                1 => lucky,
+                2 => kind,
+                _ => food,
+            };
+        };
+    }
+
+    // Digs up <foodId> with the walked frog (walked first if none is) at <at>.
+    private static void DigUp(Player player, string foodId, DateTimeOffset at)
+    {
+        if (player.WalkedPet is null)
+        {
+            player.WalkPet(player.Pets.First().Id, at);
+        }
+
+        var diggable = PetCare.FoundFoods.Where(f => player.PetSupplyCount(f.Id) < PetCare.MaxOfEachFood).ToList();
+        var found = player.DigWithPet(Dice(kind: 1, food: diggable.FindIndex(f => f.Id == foodId)), at);
+        Assert.That(found.FoodId, Is.EqualTo(foodId));
+    }
+
+    [Test]
+    public void Digging_FindsTenTo249Coins_PaidToTheCat()
+    {
+        var (player, pet) = CatWithFrog();
+        player.WalkPet(pet.Id, Now);
+
+        var least = player.DigWithPet(Dice(lucky: PetCare.DigLuckOutOf - 1, kind: 0, coins: 0), Now);
+        var most = player.DigWithPet(Dice(lucky: PetCare.DigLuckOutOf - 1, kind: 0, coins: 239), Now.Add(PetCare.DigCooldown));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(least, Is.EqualTo(new PetDig(PetFind.Coins, 10, null)));
+            Assert.That(most, Is.EqualTo(new PetDig(PetFind.Coins, 249, null)));
+            Assert.That(player.Coins, Is.EqualTo(259));
+        });
+    }
+
+    [TestCase(0, 0)]
+    [TestCase(2, 0)]
+    [TestCase(3, 0)]
+    [TestCase(4, 0)]
+    [TestCase(1, 1)]
+    public void Digging_OnCommand_AlwaysFindsSomething_CoinsForAnythingButFood(int kind, int unlucky)
+    {
+        // Lucky: coins, food, furniture, clothes or nothing; there are no furniture or clothes to find, and asked to dig, a
+        // frog that would find nothing finds coins. Unlucky: coins or nothing, nothing again being coins.
+        var (player, pet) = CatWithFrog();
+        player.WalkPet(pet.Id, Now);
+
+        var found = player.DigWithPet(Dice(lucky: unlucky == 1 ? PetCare.DigLuckOutOf - 1 : 0, kind: kind, coins: 40), Now);
+
+        Assert.That(found, Is.EqualTo(new PetDig(PetFind.Coins, 50, null)));
+    }
+
+    [Test]
+    public void Digging_FindsAFoundFood_OnlyWhenLucky()
+    {
+        var (player, pet) = CatWithFrog();
+        player.WalkPet(pet.Id, Now);
+
+        var found = player.DigWithPet(Dice(lucky: 0, kind: 1, food: 3), Now);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(found, Is.EqualTo(new PetDig(PetFind.Food, 0, PetCare.FoundFoods[3].Id)));
+            Assert.That(player.PetSupplyCount(PetCare.FoundFoods[3].Id), Is.EqualTo(1));
+            Assert.That(player.Coins, Is.Zero);
+        });
+    }
+
+    [TestCase(0, 400, 2.0 / 3)]
+    [TestCase(365, 400, 1.0)]
+    [TestCase(0, 0, 0.0)]
+    [TestCase(365, 0, 1.0 / 3)]
+    [TestCase(730, 200, 1.0)]
+    public void ALuckyDig_IsLikelierForAnOlderFrog_AndOneWellCaredFor(int daysOld, int needs, double odds)
+    {
+        Assert.That(PetCare.DigLuck(TimeSpan.FromDays(daysOld), needs), Is.EqualTo(odds).Within(1e-9));
+    }
+
+    [Test]
+    public void AFrogNeverCaredFor_AndJustAdopted_IsNeverLucky()
+    {
+        var (player, pet) = CatWithFrog();
+        player.PetsOnline(Now, atHome: false, stale: true);
+        player.SettlePets(Now.AddDays(3));
+        player.WalkPet(pet.Id, Now.AddDays(3));
+
+        // Every need at 0, three days old: odds of 0.0027, and dice of 0.003.
+        var found = player.DigWithPet(Dice(lucky: 3000, kind: 1, coins: 0), Now.AddDays(3));
+
+        Assert.That(found, Is.EqualTo(new PetDig(PetFind.Coins, 10, null)), "unlucky: coins only");
+    }
+
+    [Test]
+    public void Digging_IsForTheWalkedFrog_OnceEveryTwoMinutes()
+    {
+        var (player, pet) = CatWithFrog();
+        var noFrog = Assert.Throws<DomainException>(() => player.DigWithPet(Dice(), Now));
+        player.WalkPet(pet.Id, Now);
+        player.DigWithPet(Dice(), Now);
+        var soon = Assert.Throws<DomainException>(() => player.DigWithPet(Dice(), Now.Add(PetCare.DigCooldown).AddSeconds(-1)));
+        var coins = player.Coins;
+        player.DigWithPet(Dice(), Now.Add(PetCare.DigCooldown));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PetCare.DigCooldown, Is.EqualTo(TimeSpan.FromSeconds(119)));
+            Assert.That(noFrog?.Message, Is.EqualTo(Player.NoFrogToDig));
+            Assert.That(soon?.Message, Is.EqualTo("Ribbit is tired of digging. Ask again in a moment."));
+            Assert.That(player.Coins, Is.EqualTo(coins + 10), "paid once the two minutes were up");
+            Assert.That(player.PetDugAt, Is.EqualTo(Now.Add(PetCare.DigCooldown)));
         });
     }
 }

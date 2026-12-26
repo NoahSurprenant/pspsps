@@ -386,6 +386,11 @@ export class RoomScene {
     else this.frogs?.cheered(petId);
   }
 
+  /** The frog <petId> dug, and found <find>. */
+  petDug(petId: string, find: "Coins" | "Food"): void {
+    this.frogs?.dug(petId, find);
+  }
+
   /** The frogs drawn, and where each is on the canvas (for the end-to-end tests, which tap them). */
   frogsOnScreen(): { petId: string; walked: boolean; x: number; y: number }[] {
     return (this.frogs?.drawn ?? []).flatMap((frog) => {

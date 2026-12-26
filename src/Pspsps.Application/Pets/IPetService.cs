@@ -27,6 +27,9 @@ public interface IPetService
     /// </summary>
     Task<PetBook> UseStationAsync(Guid playerId, string? roomId, CareStation station, CancellationToken cancellationToken);
 
+    /// <summary>The frog out on a walk digs, asked to: what it found is <see cref="PetBook.Dug"/>, coins paid at once.</summary>
+    Task<PetBook> DigAsync(Guid playerId, CancellationToken cancellationToken);
+
     /// <summary>A free act of care for one of the player's own pets.</summary>
     Task<PetBook> CareAsync(Guid playerId, Guid petId, CareAction action, CancellationToken cancellationToken);
 

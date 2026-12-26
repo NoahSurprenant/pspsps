@@ -5,7 +5,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { Frog } from "./frog";
 import { frogKindOf } from "./frogLooks";
 import { clearAt, FrogMoves, frogSpot, FrogWander, hopRoute, leadOf, seedOf, type Footprint, type Spot } from "./frogMoves";
-import { drawCelebration, drawToy } from "./frogToys";
+import { drawCelebration, drawDig, drawToy } from "./frogToys";
 import { propParts } from "./props";
 import type { PetView, PropView } from "./types";
 
@@ -219,6 +219,16 @@ export class PetFrogs {
     shown.toy?.node.dispose();
     const at = shown.moves.at;
     shown.toy = { node: drawCelebration(this.scene, `celebration-${petId}`, at.x, at.z, this.room.height(at)), left: toyTime, follows: true };
+  }
+
+  /** The frog <petId> dug: it leaps out of a mound of earth, what it found (<find>) beside it a moment. */
+  dug(petId: string, find: "Coins" | "Food"): void {
+    const shown = this.find(petId);
+    if (!shown) return;
+    shown.moves.jump();
+    shown.toy?.node.dispose();
+    const at = shown.moves.at;
+    shown.toy = { node: drawDig(this.scene, `dig-${petId}`, find, at.x + 0.1, at.z - 0.35, this.room.height(at)), left: toyTime };
   }
 
   /** The frog <petId> was cared for: a little leap. */

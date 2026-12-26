@@ -8,9 +8,12 @@ using Pspsps.Domain.Players;
 
 namespace Pspsps.Application.Pets;
 
-internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, IChatFilterProvider chatFilters, TimeProvider time)
+internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, IChatFilterProvider chatFilters, TimeProvider time, Func<int, int>? dice = null)
     : IPetService
 {
+    // The dice digs are rolled with: a whole number below the one given (a test gives its own).
+    private readonly Func<int, int> random = dice ?? Random.Shared.Next;
+
     /// <summary>How many times a change is decided again when the player changed meanwhile, before giving up.</summary>
     internal const int Attempts = 5;
 
@@ -50,6 +53,13 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
     {
         var room = roomId is null ? null : rooms.Find(roomId);
         return ChangeAsync(playerId, player => player.UseCareStation(station, room, time.GetUtcNow()), cancellationToken);
+    }
+
+    public async Task<PetBook> DigAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        PetDig? dug = null;
+        var book = await ChangeAsync(playerId, player => { dug = player.DigWithPet(random, time.GetUtcNow()); return false; }, cancellationToken);
+        return book with { Dug = dug };
     }
 
     public Task<PetBook> CareAsync(Guid playerId, Guid petId, CareAction action, CancellationToken cancellationToken) =>

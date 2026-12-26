@@ -45,6 +45,21 @@ describe("the pet frogs in a room", () => {
     expect(hearts()).toHaveLength(0);
   });
 
+  it("digs: a mound of earth with what it found beside the frog a moment, coins or a chest", () => {
+    const room = frogs();
+    room.walk("me", pip, { x: 0, z: 0 });
+    const still = () => ({ at: { x: 0, z: 0 }, to: { x: 0, z: 0 }, facing: Math.PI });
+    room.step(0.1, still);
+    const dug = () => (scene?.transformNodes ?? []).filter((node) => node.name === "dig-pip");
+
+    room.dug("pip", "Coins");
+    expect(dug()).toHaveLength(1);
+    room.dug("pip", "Food");
+    expect(dug()).toHaveLength(1);
+    room.step(4, still);
+    expect(dug()).toHaveLength(0);
+  });
+
   it("lets only the player's own frogs take a tap", () => {
     const room = frogs();
     room.walk("me", pip, { x: 0, z: 0 });

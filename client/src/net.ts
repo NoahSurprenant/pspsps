@@ -646,6 +646,11 @@ export class GameConnection {
     return this.call<PetsView>("CarePet", petId, action);
   }
 
+  /** The frog out on a walk digs for treasure (once every two minutes); what it found is the answer's dug. */
+  digWithPet(): Promise<PetsView> {
+    return this.call<PetsView>("DigWithPet");
+  }
+
   /** The frog out on a walk uses a care station of the room the cat is in. */
   useCareStation(station: CareStation): Promise<PetsView> {
     return this.call<PetsView>("UseCareStation", station);

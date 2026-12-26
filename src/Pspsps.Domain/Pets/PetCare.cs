@@ -88,6 +88,69 @@ public static class PetCare
         new("cheese", "Cheese wedge", new PetEffect(Food: 30, Play: -8, Rest: -5, Clean: -1), Price: 8, PriceOfTen: 40),
     ];
 
+    /// <summary>
+    /// The foods only a frog digs up (<see cref="Players.Player.DigWithPet"/>), never sold: each colour's favourite
+    /// (<see cref="FavouriteFoodOf"/>), and two that are no colour's. Fed to a frog whose favourite it isn't, one does what
+    /// it says here.
+    /// </summary>
+    public static IReadOnlyList<PetFood> FoundFoods { get; } =
+    [
+        new("pretzel", "Pretzel", new PetEffect(Food: 30, Play: -5, Rest: -3, Clean: -3), Price: 0, PriceOfTen: 0),
+        new("stinky-cheese", "Stinky cheese", new PetEffect(Food: 20, Play: -10, Rest: -2, Clean: -5), Price: 0, PriceOfTen: 0),
+        new("watermelon", "Watermelon", new PetEffect(Food: 50, Play: -1, Rest: -1, Clean: -10), Price: 0, PriceOfTen: 0),
+        new("sock", "Sock", new PetEffect(Food: 40, Play: -10, Rest: -1, Clean: -10), Price: 0, PriceOfTen: 0),
+        new("tacos", "Tacos", new PetEffect(Food: 40, Play: -5, Rest: -3, Clean: -5), Price: 0, PriceOfTen: 0),
+        new("hummus", "Hummus and pita", new PetEffect(Food: 20, Play: -1, Rest: -5, Clean: -1), Price: 0, PriceOfTen: 0),
+        new("yogurt-parfait", "Yogurt parfait", new PetEffect(Food: 10, Play: -2, Rest: -3, Clean: -2), Price: 0, PriceOfTen: 0),
+        new("fish-burger", "Fish burger", new PetEffect(Food: 50, Play: -5, Rest: -5, Clean: -10), Price: 0, PriceOfTen: 0),
+        new("ice-cream-sandwich", "Ice cream sandwich", new PetEffect(Food: 20, Play: -5, Rest: -3, Clean: -1), Price: 0, PriceOfTen: 0),
+        new("popcorn", "Popcorn", new PetEffect(Food: 10, Play: -3, Rest: -1, Clean: -1), Price: 0, PriceOfTen: 0),
+        new("rainbow-lollipop", "Rainbow lollipop", new PetEffect(Food: 20, Play: 5, Rest: -10, Clean: -1), Price: 0, PriceOfTen: 0),
+        new("chocolate-coin", "Chocolate coin", new PetEffect(Food: 30, Play: -20, Rest: -9, Clean: -1), Price: 0, PriceOfTen: 0),
+    ];
+
+    private static readonly Dictionary<FrogColour, string> Favourites = new()
+    {
+        [FrogColour.Blue] = "pretzel",
+        [FrogColour.Pink] = "watermelon",
+        [FrogColour.Black] = "fish-burger",
+        [FrogColour.Green] = "tacos",
+        [FrogColour.Purple] = "hummus",
+        [FrogColour.Red] = "stinky-cheese",
+        [FrogColour.Yellow] = "popcorn",
+        [FrogColour.White] = "yogurt-parfait",
+        [FrogColour.Orange] = "sock",
+        [FrogColour.Brown] = "ice-cream-sandwich",
+    };
+
+    /// <summary>What a frog's favourite food does: every need met, whatever the food does to other frogs.</summary>
+    public static PetEffect FavouriteEffect { get; } = new(PetNeeds.Full, PetNeeds.Full, PetNeeds.Full, PetNeeds.Full);
+
+    /// <summary>How long a walked frog rests between digs (<see cref="Players.Player.DigWithPet"/>): two minutes, give or take a second.</summary>
+    public static TimeSpan DigCooldown { get; } = TimeSpan.FromSeconds(119);
+
+    /// <summary>The fewest coins a dig finds.</summary>
+    public const int DigCoinsLeast = 10;
+
+    /// <summary>The most coins a dig finds.</summary>
+    public const int DigCoinsMost = 249;
+
+    /// <summary>The dice a dig's luck is rolled with: a number below this, against <see cref="DigLuck"/>.</summary>
+    public const int DigLuckOutOf = 1_000_000;
+
+    /// <summary>
+    /// The odds, 0 to 1 (more for a frog a year old or older), that a dig is lucky (anything may be found, food too, not
+    /// only coins): a third its age in years, and two thirds how well its needs are met (<paramref name="needs"/>: the four
+    /// added up, of 400).
+    /// </summary>
+    public static double DigLuck(TimeSpan age, int needs) => ((age.Days / 365.0) + (needs / 400.0 * 2)) / 3;
+
+    /// <summary>The food a frog of <paramref name="colour"/> likes best: one of <see cref="FoundFoods"/>.</summary>
+    public static PetFood FavouriteFoodOf(FrogColour colour) =>
+        Favourites.TryGetValue(colour, out var id) && FoundFoods.FirstOrDefault(f => f.Id == id) is { } food
+            ? food
+            : throw new DomainException("There is no frog of that colour.");
+
     /// <summary>Each colour's own toy.</summary>
     public static IReadOnlyDictionary<FrogColour, PetToy> Toys { get; } = new Dictionary<FrogColour, PetToy>
     {
@@ -113,8 +176,11 @@ public static class PetCare
         _ => throw new DomainException("That isn't a way to look after a pet."),
     };
 
-    /// <summary>The food with the ID <paramref name="foodId"/>, if it is one.</summary>
-    public static PetFood? FoodOf(string? foodId) => Foods.FirstOrDefault(f => f.Id == foodId);
+    /// <summary>The food with the ID <paramref name="foodId"/>, sold or found, if it is one.</summary>
+    public static PetFood? FoodOf(string? foodId) => Foods.Concat(FoundFoods).FirstOrDefault(f => f.Id == foodId);
+
+    /// <summary>Whether <paramref name="food"/> is one only dug up, never sold.</summary>
+    public static bool IsFound(PetFood food) => FoundFoods.Contains(food);
 
     /// <summary>The toy a frog of <paramref name="colour"/> plays with.</summary>
     public static PetToy ToyOf(FrogColour colour) =>
