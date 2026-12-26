@@ -7,7 +7,8 @@ namespace Pspsps.Server.Test;
 
 /// <summary>
 /// Sunny Cove has a pair of binoculars on a stand at the water's edge, looking out to sea (the browser opens the view
-/// through them; nothing about it is kept on the server). Nothing else in the Cove changed.
+/// through them; nothing about it is kept on the server). Nothing else in the Cove changed, but for the surf spot added
+/// after it (CoveSurfSpotTests).
 /// </summary>
 public sealed class CoveBinocularsTests
 {
@@ -77,7 +78,7 @@ public sealed class CoveBinocularsTests
         var now = RoomInTheFile();
         var before = Before();
         var propsNow = new JsonArray([.. (now["layout"]?["props"]?.AsArray() ?? throw new InvalidOperationException("no props now"))
-            .Where(prop => prop?["kind"]?.GetValue<string>() != PropKinds.CoveBinoculars).Select(prop => prop?.DeepClone())]);
+            .Where(prop => prop?["kind"]?.GetValue<string>() is not (PropKinds.CoveBinoculars or PropKinds.CoveSurfSpot)).Select(prop => prop?.DeepClone())]);
         var propsBefore = before["layout"]?["props"]?.DeepClone() ?? throw new InvalidOperationException("no props before");
         now["layout"]?.AsObject().Remove("props");
         before["layout"]?.AsObject().Remove("props");

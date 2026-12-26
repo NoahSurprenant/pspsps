@@ -927,6 +927,36 @@ test("the speedboat at the Dock opens Tube Tow, which rides and jumps", async ({
   await expect(dialog).toBeHidden();
 });
 
+// Surfing: the surf spot at Sunny Cove opens the game over the whole screen at its card of four ways to surf; Freestyle
+// starts a run the server rides from what the player does, and closing the panel ends it. It reads the world the first
+// test published.
+test("the surf spot at Sunny Cove opens surfing, whose freestyle run rides", async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cove"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "cove", undefined, { timeout: 20_000 });
+  await page.getByRole("button", { name: "Go surfing" }).focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Surfing" });
+  await expect(dialog).toBeVisible();
+  const status = dialog.locator(".cart-run-status");
+  await expect(status).toContainText("Choose a way to surf");
+  await dialog.getByRole("button", { name: "Freestyle" }).click();
+  await expect(status).not.toContainText("Choose a way to surf", { timeout: 30_000 });
+  const stage = dialog.locator(".cart-run-stage");
+  const box = await stage.boundingBox();
+  if (box) await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.65);
+  await page.waitForTimeout(3000);
+  await page.keyboard.down("w");
+  await page.waitForTimeout(400);
+  await page.keyboard.up("w");
+  await stage.screenshot({ path: "screenshots/surf.png" });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
 // Pet frogs: a cat adopts one at the Pet Shop and walks it; another cat there sees it hop beside it; a tap on it opens
 // its sheet; and it goes with its cat into the next room. The coins for it go straight into the test database (fishing
 // up 400 would take minutes), with psql, which the CI runner has; only where there is no psql is the test skipped.

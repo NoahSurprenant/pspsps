@@ -1,0 +1,133 @@
+using Pspsps.Domain.Surf;
+
+namespace Pspsps.Domain.Test;
+
+/// <summary>
+/// A run as the server keeps it: the browser's moves, dated by its ticks and held to this clock, and the run ridden from
+/// them, never further than the time since it started allows.
+/// </summary>
+public sealed class SurfRunTests
+{
+    private static readonly DateTimeOffset Noon = new(2026, 12, 26, 12, 0, 0, TimeSpan.Zero);
+
+    // Half way through the tick, so no rounding of the clock lands it on the one before.
+    private static DateTimeOffset AfterTicks(int ticks) => Noon + TimeSpan.FromMilliseconds((ticks + 0.5) * 1000.0 / SurfRide.TicksPerSecond);
+
+    [Test]
+    public void TheClock_CountsTwentyFourTicksASecond_AndNeverGoesBack()
+    {
+        var run = SurfRun.Start(SurfMode.Freestyle, 1, Noon);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.TickAt(Noon + TimeSpan.FromSeconds(2)), Is.EqualTo(48));
+            Assert.That(run.TickAt(Noon + TimeSpan.FromSeconds(1)), Is.EqualTo(48), "a clock set back");
+        });
+    }
+
+    [Test]
+    public void AMoveDatedAhead_IsTakenAsNow_AndOneLongPast_AsTheLagAllows()
+    {
+        var run = SurfRun.Start(SurfMode.Freestyle, 1, Noon);
+        run.Take([500, 480, 240, 0], AfterTicks(100));
+        run.Take([10, 480, 300, 0], AfterTicks(200));
+
+        Assert.That(run.Moves.Select(m => m.Tick), Is.EqualTo(new[] { 100 + SurfRun.Slack, 100 + SurfRun.Slack + 1 }));
+    }
+
+    /// <summary>Moves later than the lag allows are moved up, but each after the one before: none collapse onto one tick.</summary>
+    [Test]
+    public void MovesArrivingTooLate_KeepTheirOrder_AndNoneIsLost()
+    {
+        var run = SurfRun.Start(SurfMode.Competition, 1, Noon);
+        run.Take([10, 480, 240, SurfRide.GoOn, 11, 480, 240, 0, 12, 500, 240, 0], AfterTicks(400));
+
+        Assert.That(run.Moves, Is.EqualTo(new[]
+        {
+            new SurfMove(400 + SurfRun.Slack - SurfRun.Lag - SurfRun.Slack, 480, 240, SurfRide.GoOn),
+            new SurfMove(400 - SurfRun.Lag + 1, 480, 240, 0),
+            new SurfMove(400 - SurfRun.Lag + 2, 500, 240, 0),
+        }));
+    }
+
+    /// <summary>A between-waves go-on pressed and let go a tick later is still a press, however late it arrives.</summary>
+    [Test]
+    public void AGoOnPulse_ArrivingLate_IsStillAPress()
+    {
+        var run = SurfRun.Start(SurfMode.Competition, 1, Noon);
+        run.Take([3000, 480, 240, SurfRide.GoOn, 3001, 480, 240, 0], AfterTicks(3300));
+
+        Assert.That(run.Moves.Select(m => m.Buttons & SurfRide.GoOn), Is.EqualTo(new[] { SurfRide.GoOn, 0 }));
+    }
+
+    [Test]
+    public void AMove_KeepsThePointerNearTheStage_AndOnlyKnownButtons_AndOneDatedBeforeTheLastComesAfterIt()
+    {
+        var run = SurfRun.Start(SurfMode.Freestyle, 1, Noon);
+        run.Take([20, 99999, -99999, 255], AfterTicks(30));
+        var first = run.Moves[0];
+        run.Take([10, 480, 240, 1], AfterTicks(30));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.EqualTo(new SurfMove(20, SurfRide.StageWidth + SurfRide.Margin, -SurfRide.Margin, SurfRide.AllButtons)));
+            Assert.That(run.Moves[1], Is.EqualTo(new SurfMove(21, 480, 240, 1)));
+        });
+    }
+
+    [Test]
+    public void MovesNotInFours_AndTooMany_AreRefused()
+    {
+        var run = SurfRun.Start(SurfMode.Freestyle, 1, Noon);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(() => run.Take([1, 2, 3], Noon), Throws.TypeOf<DomainException>());
+            Assert.That(() => run.Take(new int[(SurfRun.MostMoves + 1) * 4], Noon), Throws.TypeOf<DomainException>());
+        });
+    }
+
+    [Test]
+    public void AnUnknownMode_IsRefused() =>
+        Assert.That(() => SurfRun.Start((SurfMode)9, 1, Noon), Throws.TypeOf<DomainException>());
+
+    /// <summary>
+    /// The browser can't claim a run it had no time to ride: one finished a second after it started is ridden one second,
+    /// whatever count of ticks it gives, and a trick timed later than that never happened.
+    /// </summary>
+    [Test]
+    public void ARun_IsRiddenNoFurtherThanTheClockAllows()
+    {
+        var run = SurfRun.Start(SurfMode.Freestyle, 1, Noon);
+        run.Take([0, 480, 240, 0, 60, 480, 240, SurfRide.KeyW, 70, 480, 240, 0], AfterTicks(24));
+
+        var early = run.Ride(3000, AfterTicks(24));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early.Tick, Is.EqualTo(24 + SurfRun.Slack));
+            Assert.That(early.Style, Is.Zero);
+        });
+    }
+
+    /// <summary>Ridden in time, the same moves pay what they scored: the trick's 10 points.</summary>
+    [Test]
+    public void ARun_RiddenInTime_ScoresWhatItsMovesDid()
+    {
+        var run = SurfRun.Start(SurfMode.Freestyle, 1, Noon);
+        run.Take([0, 480, 240, 0], AfterTicks(1));
+        run.Take([60, 480, 240, SurfRide.KeyW, 70, 480, 240, 0], AfterTicks(71));
+
+        Assert.That(run.Ride(66, AfterTicks(80)).Style, Is.EqualTo(10));
+    }
+
+    /// <summary>A tab that went away is ridden to the last move it sent, not on to the clock.</summary>
+    [Test]
+    public void ARunLeft_IsRiddenToItsLastMove()
+    {
+        var run = SurfRun.Start(SurfMode.Freestyle, 1, Noon);
+        run.Take([0, 480, 240, 0, 40, 480, 250, 0], AfterTicks(45));
+
+        Assert.That(run.Ride(-1, AfterTicks(3000)).Tick, Is.EqualTo(41));
+    }
+}

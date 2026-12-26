@@ -674,6 +674,14 @@ jobs:
           archive: false
           retention-days: 30
           overwrite: true
+      - name: Upload the surfing picture
+        if: ${{ !cancelled() && hashFiles('e2e/screenshots/surf.png') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: e2e/screenshots/surf.png
+          archive: false
+          retention-days: 30
+          overwrite: true
       - name: Upload the room editor contact sheet
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/admin-editor.png') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -828,6 +828,8 @@ function openDjBooth(here: Room, view: RoomScene | undefined): void {
 // The DJ mixer open, if one is: told the rows playing again when the connection comes back (the server stopped its song
 // as the old connection closed), and the room drawn again lit to them.
 let djMixer: MixSession | undefined;
+/** The surfing run on screen, if any: what it kept through a dropped connection goes again once the connection is back. */
+let surfer: { resend(): void } | undefined;
 
 // A refused call's error, with the server's own words as its message.
 async function asked<T>(call: Promise<T>): Promise<T> {
@@ -1196,6 +1198,30 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       await playPiano();
     };
   };
+  // The surf spot: the surfing game over the whole screen, which starts at its card of four ways to surf.
+  const surfActivity = (prop: PropView): (() => void) | undefined => {
+    if (prop.kind !== "cove-surf-spot" || !me) return undefined;
+    const outfit = outfitOfDrawn(view.wearingOf(me.id), "Orange");
+    return () => {
+      const make = async (canvas: HTMLCanvasElement, still: boolean) => {
+        const [{ surfView }, { catModelFor }] = await Promise.all([import("./surfScene"), import("./scene")]);
+        return surfView(canvas, outfit, catModelFor, still);
+      };
+      surfer = overlay.showSurf({
+        start: (mode) => connection.startSurfing(mode),
+        moves: (run, packed) => connection.surfMoves(run, packed),
+        left: leftWith,
+        finish: async (run, ticks) => {
+          const paid = await connection.finishSurfing(run, ticks);
+          if (me) {
+            me = { ...me, coins: paid.totalCoins };
+            overlay.setCoins(me.coins);
+          }
+          return paid;
+        },
+      }, make);
+    };
+  };
   const activity = async (prop: PropView) => {
     if (room !== shown || picking || !me) return;
     walkKeys.stop();
@@ -1283,7 +1309,8 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
         },
       }, ride);
     }
-    const alone = aloneActivity(prop);
+    // The surf spot opens its own screen, as the binoculars do: no walk to it first.
+    const alone = surfActivity(prop) ?? aloneActivity(prop);
     if (alone) return alone();
     const spot = view.approach(prop, snapshot);
     if (!spot) return;
@@ -1387,7 +1414,10 @@ function rejoin(reason: "roomLost" | "reconnected"): void {
       },
       // Back into the home the cat was in, if it still lets the cat in; Town Square if not.
       current.home ? () => backInto(current.home?.ownerId ?? "") : (roomId) => goTo(roomId, stayAfterRefusal(reason, room)),
-    ).then(() => djMixer?.resend());
+    ).then(() => {
+      djMixer?.resend();
+      surfer?.resend();
+    });
   }
 }
 

@@ -13,6 +13,8 @@ import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import { catnipPanel, type HaulMaker } from "./catnipDialog";
 import { binocularsPanel } from "./binocularsDialog";
 import { tubePanel, type WakeMaker } from "./tubeDialog";
+import { surfPanel, type SurfMaker } from "./surfDialog";
+import type { SurfBank, SurfSession } from "./surfSession";
 import type { DojoPanel } from "./dojoDialog";
 import type { FirePanel } from "./fireDialog";
 import { ninjaLine, senseiWords } from "./fireSensei";
@@ -1051,6 +1053,13 @@ export class Overlay {
     this.openDialog({ kind: "binoculars" }, "cart-run-sheet", binocularsPanel().element);
   }
 
+  /** Opens the surfing game over the whole screen, at its start card. */
+  showSurf(bank: SurfBank, make: SurfMaker): SurfSession {
+    const panel = surfPanel(bank, make, () => this.closeDialog(true));
+    this.openDialog({ kind: "surf" }, "cart-run-sheet", panel.element);
+    return panel.session;
+  }
+
   /** Opens Tube Tow over the whole screen. */
   showTube(bank: CartBank, make: WakeMaker): void {
     this.openDialog({ kind: "tube" }, "cart-run-sheet", tubePanel(bank, make, () => this.closeDialog(true)).element);
@@ -1336,6 +1345,7 @@ export type OpenDialog =
   | { kind: "cart-run" }
   | { kind: "catnip" }
   | { kind: "tube" }
+  | { kind: "surf" }
   | { kind: "binoculars" }
   | { kind: "dojo" }
   | { kind: "fire" }

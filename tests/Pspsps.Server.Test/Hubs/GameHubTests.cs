@@ -3928,6 +3928,125 @@ public sealed class GameHubTests
         Assert.That(await hub.GetWarnings(), Is.EqualTo(new[] { new WarningView(id, "Be nice.") }));
     }
 
+    private ISurfRideGrain SurfGrain()
+    {
+        var surf = Substitute.For<ISurfRideGrain>();
+        _grains.GetGrain<ISurfRideGrain>(Tom.Id, null).Returns(surf);
+        return surf;
+    }
+
+    /// <summary>Surfing starts only from a room with the surf spot; anywhere else the run is not touched.</summary>
+    [Test]
+    public async Task SurfingAwayFromTheSurfSpot_IsRefused()
+    {
+        var surf = SurfGrain();
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        var start = await Assert.ThrowsAsync<HubException>(() => hub.StartSurfing("freestyle"));
+
+        Assert.That(start!.Message, Is.EqualTo("The surf spot is at Sunny Cove."));
+        await surf.DidNotReceiveWithAnyArgs().Start(default);
+    }
+
+    [Test]
+    public async Task AWayToSurfThatIsntOne_IsRefused()
+    {
+        var surf = SurfGrain();
+        var hub = Hub(TableInTheSquare(PropKinds.CoveSurfSpot));
+        await hub.EnterWorld("tabby");
+
+        var start = await Assert.ThrowsAsync<HubException>(() => hub.StartSurfing("tubing"));
+
+        Assert.That(start!.Message, Is.EqualTo("That isn't a way to surf."));
+        await surf.DidNotReceiveWithAnyArgs().Start(default);
+    }
+
+    /// <summary>At the spot a run starts (its number back), its moves go to that run, and its end pays what the server counted.</summary>
+    [Test]
+    public async Task SurfingAtTheSurfSpot_GoesToThePlayersRun_AndPaysWhatTheServerCounted()
+    {
+        var surf = SurfGrain();
+        surf.Start((int)Domain.Surf.SurfMode.Competition).Returns(77);
+        surf.Move(77, Arg.Any<IReadOnlyList<int>>()).Returns(true);
+        surf.Finish(77, 500).Returns(new SurfPaid(1234, 40, 2, false, 0));
+        _players.EarnCoinsAsync(Tom.Id, 40, Arg.Any<CancellationToken>()).Returns(Tom with { Coins = 80 });
+        var hub = Hub(TableInTheSquare(PropKinds.CoveSurfSpot));
+        await hub.EnterWorld("tabby");
+
+        var run = await hub.StartSurfing("competition");
+        var going = await hub.SurfMoves(run, [0, 480, 240, 0, 10, 500, 260, 2]);
+        var paid = await hub.FinishSurfing(run, 500);
+
+        await surf.Received(1).Move(77, Arg.Is<IReadOnlyList<int>>(m => m.SequenceEqual(new[] { 0, 480, 240, 0, 10, 500, 260, 2 })));
+        Assert.Multiple(() =>
+        {
+            Assert.That(run, Is.EqualTo(77));
+            Assert.That(going, Is.True);
+            Assert.That(paid, Is.EqualTo(new SurfPaidView(40, 80, 1234, 2, false, false)));
+        });
+    }
+
+    /// <summary>A run the grain ended while the tab was away (it went unheard) was paid then: finishing it says so and pays nothing more.</summary>
+    [Test]
+    public async Task FinishingARunThatWasEndedWhileAway_SaysWhatItPaid_AndPaysNoMore()
+    {
+        var surf = SurfGrain();
+        surf.Finish(5, Arg.Any<int>()).Returns(new SurfPaid(300, 30, 0, false, 0, AlreadyPaid: true));
+        var hub = Hub(TableInTheSquare(PropKinds.CoveSurfSpot));
+        await hub.EnterWorld("tabby");
+
+        var paid = await hub.FinishSurfing(5, 900);
+
+        Assert.That(paid, Is.EqualTo(new SurfPaidView(30, Tom.Coins, 300, 0, false, true)));
+        await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
+    }
+
+    /// <summary>A run finished twice, or never started, is refused: the grain has no such run.</summary>
+    [Test]
+    public async Task FinishingARunNotStarted_IsRefused_AndPaysNothing()
+    {
+        var surf = SurfGrain();
+        surf.Finish(Arg.Any<int>(), Arg.Any<int>()).Returns((SurfPaid?)null);
+        var hub = Hub(TableInTheSquare(PropKinds.CoveSurfSpot));
+        await hub.EnterWorld("tabby");
+
+        var finish = await Assert.ThrowsAsync<HubException>(() => hub.FinishSurfing(3, 100));
+
+        Assert.That(finish!.Message, Is.EqualTo("That ride wasn't started."));
+        await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
+    }
+
+    /// <summary>Moves the run refuses (too many) come back as the hub's message.</summary>
+    [Test]
+    public async Task MovesTheRunRefuses_AreSaidSo()
+    {
+        var surf = SurfGrain();
+        surf.Move(Arg.Any<int>(), Arg.Any<IReadOnlyList<int>>()).ThrowsAsync(new GameRuleException("That's a lot of surfing. Ride it out."));
+        var hub = Hub(TableInTheSquare(PropKinds.CoveSurfSpot));
+        await hub.EnterWorld("tabby");
+
+        var moves = await Assert.ThrowsAsync<HubException>(() => hub.SurfMoves(1, [0, 480, 240, 0]));
+
+        Assert.That(moves!.Message, Is.EqualTo("That's a lot of surfing. Ride it out."));
+    }
+
+    /// <summary>A dropped connection leaves the run going (the tab may come back to it): closing does not end or pay it.</summary>
+    [Test]
+    public async Task ADroppedConnection_LeavesTheRunGoing()
+    {
+        var surf = SurfGrain();
+        surf.Start(Arg.Any<int>()).Returns(5);
+        var hub = Hub(TableInTheSquare(PropKinds.CoveSurfSpot));
+        await hub.EnterWorld("tabby");
+        await hub.StartSurfing("freestyle");
+
+        await hub.OnDisconnectedAsync(null);
+
+        await surf.DidNotReceiveWithAnyArgs().Finish(default, default);
+        await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
+    }
+
     private IDjMixGrain MixGrain()
     {
         var mix = Substitute.For<IDjMixGrain>();
