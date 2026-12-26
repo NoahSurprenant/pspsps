@@ -1,5 +1,5 @@
-// The tricks a walked frog does when its cat asks (the server's Emotes.FrogTricks, sent and heard as emotes): how each
-// moves the frog, and what shows over it. Pure but for drawTrick, so the moves are tested alone.
+// How each of a walked frog's tricks (frogTrickList.ts) moves the frog, and what shows over it. Pure but for drawTrick,
+// so the moves are tested alone.
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
@@ -8,22 +8,6 @@ import type { FrogPose } from "./frogMoves";
 import { ball, heart, toyScale } from "./frogToys";
 import { meshOf } from "./props";
 import type { FrogTrick } from "./types";
-
-
-/** The tricks, in the frog sheet's order, and what each button says. */
-export const frogTricks: readonly { trick: FrogTrick; label: string }[] = [
-  { trick: "frog-jump", label: "Jump" },
-  { trick: "frog-nuzzle", label: "Nuzzle" },
-  { trick: "frog-headstand", label: "Headstand" },
-  { trick: "frog-roll", label: "Roll" },
-  { trick: "frog-spin", label: "Spin" },
-  { trick: "frog-speak", label: "Croak" },
-];
-
-/** Whether an emote heard is a frog's trick, not its cat's. */
-export function isFrogTrick(emote: string): emote is FrogTrick {
-  return frogTricks.some((t) => t.trick === emote);
-}
 
 /** How long a trick takes, in seconds. */
 export const trickTime = 1.4;

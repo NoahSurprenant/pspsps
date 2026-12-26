@@ -2,7 +2,7 @@
 // frogs (its needs, Walk, and the care to give it). What they say and offer is pets.ts's; this only builds the page.
 import { el } from "./dom";
 import { frogKindOf, frogLook } from "./frogLooks";
-import { frogTricks } from "./frogTricks";
+import { frogTricks } from "./frogTrickList";
 import {
   adoptionProblem, canDig, careButtons, feedButtons, foodRows, nameProblem, needRows, superToyRows, walkButton, type CardFrog, type CareAction,
 } from "./pets";

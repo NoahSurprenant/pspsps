@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { frogTricks, isFrogTrick, trickBlobs, trickPose, trickTime } from "./frogTricks";
+import { frogTricks, isFrogTrick } from "./frogTrickList";
+import { trickBlobs, trickPose, trickTime } from "./frogTricks";
 import type { FrogPose } from "./frogMoves";
 
 const sitting: FrogPose = { x: 1, z: 2, lift: 0, facing: 0.5, stretch: 1, kick: 0, eyes: 1 };

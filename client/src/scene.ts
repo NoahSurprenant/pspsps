@@ -37,7 +37,7 @@ import { chunkAt, clampToWorld, onWorldFloor, place, worldBounds, worldHeight, t
 import { frogTagOf } from "./frog";
 import type { Footprint } from "./frogMoves";
 import { isFrogRug, tintedRug } from "./frogRug";
-import { isFrogTrick } from "./frogTricks";
+import { isFrogTrick } from "./frogTrickList";
 import { frogObstacles, PetFrogs } from "./petFrogs";
 import { fireDais, senseiDais } from "./fireSensei";
 import { seatOn, senseiOutfit, type DaisDesign } from "./sensei";
