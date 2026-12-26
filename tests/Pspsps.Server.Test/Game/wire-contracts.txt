@@ -65,6 +65,10 @@ grain ISummitSiegeGrain 1: Task<SnowAnswer> Look(Guid playerId)
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Plan(Guid playerId, Int32 x, Int32 y, String action, Int32 targetX, Int32 targetY, Boolean ready, Int32 turn)
 grain ISummitSiegeGrain 1: Task<SnowAnswer> Sit(Guid playerId, String name, String role)
 
+grain ISurfRideGrain 1: Task<Int32> Start(Int32 mode)
+grain ISurfRideGrain 1: Task<Boolean> Move(Int32 run, IReadOnlyList<Int32> moves)
+grain ISurfRideGrain 1: Task<SurfPaid> Finish(Int32 run, Int32 ticks)
+
 grain ITuskGrain 1: Task<SnowAnswer> Begin(Guid playerId)
 grain ITuskGrain 1: Task<SnowAnswer> Leave(Guid playerId)
 grain ITuskGrain 1: Task<SnowAnswer> Look(Guid playerId)
@@ -649,3 +653,10 @@ type ThrowView 1: Double FromX
 type ThrowView 2: Double FromZ
 type ThrowView 3: Double ToX
 type ThrowView 4: Double ToZ
+
+type SurfPaid 0: Int32 Score
+type SurfPaid 1: Int32 Coins
+type SurfPaid 2: Int32 Place
+type SurfPaid 3: Boolean Completed
+type SurfPaid 4: Int32 Distance
+type SurfPaid 5: Boolean AlreadyPaid

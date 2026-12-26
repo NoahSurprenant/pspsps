@@ -1378,3 +1378,16 @@ public sealed record SlideAnswer([property: Id(0)] SlideView View, [property: Id
 
 /// <summary>A run of the Alpine Slide as the browser draws it, and the player's coins when this call paid it.</summary>
 public sealed record SlideScreen(SlideView View, int? TotalCoins = null);
+
+/// <summary>
+/// A finished run at the surf spot, as the server rode it: its style points, the coins it pays, a competition's place (0
+/// for none), whether survival was ridden to the end, how far, and whether the grain ended and paid it already (a run
+/// left unheard), so it must not be paid again.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record SurfPaid(
+    [property: Id(0)] int Score, [property: Id(1)] int Coins, [property: Id(2)] int Place, [property: Id(3)] bool Completed, [property: Id(4)] int Distance,
+    [property: Id(5)] bool AlreadyPaid = false);
+
+/// <summary>What a run at the surf spot paid (already, while the tab was away, when <c>AlreadyPaid</c>), the player's coins after, and the score the server counted.</summary>
+public sealed record SurfPaidView(int Coins, int TotalCoins, int Score, int Place, bool Completed, bool AlreadyPaid);

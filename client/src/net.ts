@@ -9,7 +9,7 @@ import type { CareAction } from "./pets";
 import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
-  CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, Shop, SnowPlanView, SnowScreen,
+  CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, SurfPaidView, Shop, SnowPlanView, SnowScreen,
   PetsView, PetView, SlideScreen, ThrowView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
 
@@ -531,6 +531,18 @@ export class GameConnection {
 
   leaveSnow(): Promise<void> {
     return this.call("LeaveSnow");
+  }
+
+  startSurfing(mode: string): Promise<number> {
+    return this.call<number>("StartSurfing", mode);
+  }
+
+  surfMoves(run: number, moves: number[]): Promise<boolean> {
+    return this.call<boolean>("SurfMoves", run, moves);
+  }
+
+  finishSurfing(run: number, ticks: number): Promise<SurfPaidView> {
+    return this.call<SurfPaidView>("FinishSurfing", run, ticks);
   }
 
   startTubeRide(): Promise<void> {

@@ -508,6 +508,16 @@ export interface CartRunPaidView {
   totalCoins: number;
 }
 
+/** What a run at the surf spot paid, the player's coins after, and the score the server counted riding its moves. */
+export interface SurfPaidView {
+  coins: number;
+  totalCoins: number;
+  score: number;
+  place: number;
+  completed: boolean;
+  alreadyPaid: boolean;
+}
+
 /** A table of Paw Four: its seats, the board row by row from the bottom ('.', 'r', 'y') and how the game stands. */
 export interface PawFourView {
   table: number;

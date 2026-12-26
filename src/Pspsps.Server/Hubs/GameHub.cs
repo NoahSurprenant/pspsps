@@ -782,6 +782,56 @@ public sealed partial class GameHub(
         return await Pay(await grains.GetGrain<ITubeRideGrain>(PlayerId).Finish(score), "That ride wasn't started.");
     }
 
+    private const string SurfSpotIsAtTheCove = "The surf spot is at Sunny Cove.";
+
+    /// <summary>
+    /// Starts a run at the surf spot of the room this tab's cat is in: "lesson", "freestyle", "competition" or "survival".
+    /// The run's number comes back, the seed of its dice: the browser rides the run from it and sends what the player does
+    /// (SurfMoves), and a connection that drops leaves the run going (the grain ends one left unheard, and pays it).
+    /// </summary>
+    public async Task<int> StartSurfing(string mode)
+    {
+        var known = mode switch
+        {
+            "lesson" => Domain.Surf.SurfMode.Lesson,
+            "freestyle" => Domain.Surf.SurfMode.Freestyle,
+            "competition" => Domain.Surf.SurfMode.Competition,
+            "survival" => Domain.Surf.SurfMode.Survival,
+            _ => throw new HubException("That isn't a way to surf."),
+        };
+        await EnsureInRoomWith(room => room.HasSurfSpot, SurfSpotIsAtTheCove);
+        return await grains.GetGrain<ISurfRideGrain>(PlayerId).Start((int)known);
+    }
+
+    /// <summary>
+    /// What the player did on the wave in run <paramref name="run"/> since the last call, four numbers a change: the
+    /// browser's tick, the pointer on the stage, the buttons. Whether the run is still going (false: it ended, FinishSurfing says how).
+    /// </summary>
+    public async Task<bool> SurfMoves(int run, int[] moves)
+    {
+        await EnsureCurrentTab();
+        try
+        {
+            return await grains.GetGrain<ISurfRideGrain>(PlayerId).Move(run, moves);
+        }
+        catch (GameRuleException e)
+        {
+            throw new HubException(e.Message);
+        }
+    }
+
+    /// <summary>
+    /// Ends run <paramref name="run"/> after <paramref name="ticks"/> ticks and pays for what the server counted riding its
+    /// moves (<see cref="Domain.Surf.SurfPay"/>); a run the grain ended already is not paid again, only said.
+    /// </summary>
+    public async Task<SurfPaidView> FinishSurfing(int run, int ticks)
+    {
+        await EnsureCurrentTab();
+        var ride = await grains.GetGrain<ISurfRideGrain>(PlayerId).Finish(run, ticks) ?? throw new HubException("That ride wasn't started.");
+        var paid = await Pay(ride.AlreadyPaid ? 0 : ride.Coins, "That ride wasn't started.");
+        return new SurfPaidView(ride.Coins, paid.TotalCoins, ride.Score, ride.Place, ride.Completed, ride.AlreadyPaid);
+    }
+
     // The duel this tab is in, remembered so a closed tab leaves it.
     private const string DuelItem = "dojo-duel";
 

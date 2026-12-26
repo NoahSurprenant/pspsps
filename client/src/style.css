@@ -1667,6 +1667,79 @@ button.danger {
   }
 }
 
+/* Surfing: the start card's four ways to surf (it takes clicks, unlike the cards over the picture), the lesson's tip
+   under the score, and the phone's trick pads, shown only where the pointer is a finger. */
+.surf-modes {
+  pointer-events: auto;
+  color: #fff;
+}
+
+.surf-modes .surf-mode-line {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  text-align: left;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.surf-mode {
+  flex: none;
+  min-width: 8.5rem;
+  min-height: 2.5rem;
+  padding: 0.3rem 0.8rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+  font-weight: 700;
+}
+
+.sheet .surf-modes .surf-pays,
+.sheet .surf-modes .surf-trouble {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.surf-trouble:empty {
+  display: none;
+}
+
+.surf-tip {
+  margin-top: 0.4rem;
+  padding: 0.2rem 0.8rem;
+  background: rgb(36 28 46 / 0.82);
+  border-radius: 999px;
+  font-size: 0.95rem;
+}
+
+.surf-tip[hidden] {
+  display: none;
+}
+
+.surf-pad {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .surf-pad {
+    display: flex;
+  }
+}
+
+.surf-pad[hidden] {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .surf-modes .surf-mode-line {
+    flex-direction: column;
+    gap: 0.15rem;
+    text-align: center;
+  }
+}
+
 /* Catnip Haul's one on-screen button. */
 .catnip-stack {
   padding: 0 1.4rem;

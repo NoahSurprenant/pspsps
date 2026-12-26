@@ -368,6 +368,27 @@ jumps what floats by, 10 points for a jump and 1 for a dodge; buoys cannot be ju
 the second level, and each level faster (`tube.ts`, `tubeSession.ts`, `tubeScene.ts`, `tubeDialog.ts`). Ten points
 make a coin, paid through `ITubeRideGrain` and `TubePay`.
 
+Surfing starts at Sunny Cove's surf spot ("Go surfing", the `cove-surf-spot` prop at the water's edge), over the whole
+screen: a breaking wave side on (`surfWave.ts` fits its face to the run so the cat's board always lies on it; `surfWaveArt.ts` draws it), the lip curling over and the white water at its foot chasing the cat from the left. Its start card offers four ways to
+surf: a lesson (the free ride with tips, one at a time), freestyle (one wave), a competition (three waves, each before
+three of fourteen judges who each like something else, a place for the nine scores' average) and survival (the longest
+wave, ice in it, a shark at the end). The pointer (or a finger) steers: below the cat down the face, above it up and off
+the lip; circles of it in the air flip; holding its button (space, a second finger, or the Hold pad) balances, steadies a
+flip and grinds the lip; W, S, A and D (or the arrows, or the pads) do a trick each, and a second key as the first ends a
+combo. Three boards; a wipeout costs one (`surf.ts`, `surfSession.ts`, `surfScene.ts`, `surfDialog.ts`,
+`surfControls.ts`, `surfTips.ts`). A wide screen shows the whole stage; a phone held upright shows at least 360 pixels
+of it, following the cat with the sky cropped, and the pointer goes through the same framing. The browser claims no score: the run is whole
+numbers ridden a frame at a time (24 a second), the same in the browser and on the server (`SurfRide`, held alike by
+`surf-ride-cases.json`). The hub's `StartSurfing` (only from a room with the spot) gives the run's number, the seed of its
+dice; `SurfMoves` sends each change of the pointer and buttons with its tick, a few times a second; `FinishSurfing` ends
+it. The player's `ISurfRideGrain` keeps the moves on its own clock (`SurfRun`: dated at most ten seconds back, never
+ahead, each after the one before) and rides them no further than that clock allows, so a score is only what those moves
+scored in that time. A dropped connection leaves the run going: the browser keeps what it could not send and sends it
+when the connection is back. A run unheard of for 45 seconds is ended and paid by the grain, and the tab that comes back
+is told what it was paid; a new run (from another tab, say) ends the one before it the same way, so neither tab's run is
+lost. `SurfPay` pays a coin a ten style points with a place's or survival's prizes, but never more than 40 coins a minute
+ridden, under fishing's 56: for any good run the cap, not the prizes, decides the pay.
+
 The Alpine Slide starts on the summit of Scratching Peaks: four runs, each a gate with its sleds ("Ride the alpine slide,
 run 1 (for two)"), for two, two, three and four cats (`RoomDefinition.SlideRuns`, the `peaks-slide-start-1` to `-4` props).
 A cat sits on the first free sled; the race starts as soon as the last is taken (no starting with fewer), three seconds
