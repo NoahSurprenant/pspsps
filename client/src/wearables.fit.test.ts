@@ -476,6 +476,26 @@ describe("what a cat wears, on the model", () => {
     expect(Math.max(...frame.map((v) => v.z))).toBeGreaterThan(0.625 + 0.1);
   });
 
+  it("keeps the tour guide hat over the head: nothing of it in front of the eyes, its peak between the ears and short of their fronts", () => {
+    cat.dress({ fur: "Grey", hat: "tour-guide-hat", collar: null });
+    const hat = partsOf(scene.getTransformNodeByName("fit-hat"));
+    const peak = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => name.endsWith("-peak"));
+    const eyes = named("fit-body.eyes");
+    const eyesInside = eyes.filter((v) => v.y > lowest(eyes) + 0.01 && v.y < highest(eyes) - 0.01);
+    const top = headTop();
+    const ear = coat().filter((v) => v.y > top + 0.005 && v.x > 0);
+    const earFront = Math.max(...ear.map((v) => v.z));
+    const earInner = Math.min(...ear.map((v) => v.x));
+
+    expect(inFrontOf(everythingWorn(), eyesInside)).toEqual([]);
+    expect(lowest(hat)).toBeGreaterThan(highest(eyes));
+    expect(peak.length).toBeGreaterThan(0);
+    expect(Math.max(...peak.map((v) => v.z))).toBeLessThan(earFront - 0.05);
+    expect(Math.max(...peak.map((v) => Math.abs(v.x)))).toBeLessThan(earInner - outline);
+    // Beside the ears (seen from the side), nothing of it sticks out past them.
+    expect(hat.filter((v) => Math.abs(v.x) > earInner - outline && v.z > Math.min(...ear.map((e) => e.z)))).toEqual([]);
+  });
+
   it.each(["water-helmet", "snow-helmet"])("covers the top of the head with the %s's cloth crown, just clear of it, and nothing of it over the eyes", (hat) => {
     cat.dress({ fur: "Grey", hat, collar: null });
     const crown = partsOf(scene.getTransformNodeByName("fit-hat"), (name) => hoodCrown.test(name));

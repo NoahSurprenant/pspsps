@@ -16,11 +16,13 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 
 /**
- * The hats there are (the shop's IDs, src/Pspsps.Domain/Shop/ShopCatalog.cs, the suits' helmets among them, and the
- * snow track's headband and hair, which are earned): each is drawn by its maker below.
+ * The hats there are (the shop's IDs, src/Pspsps.Domain/Shop/ShopCatalog.cs, the suits' helmets among them, the snow
+ * track's headband and hair, and the tour guide hat from the tour booth's quiz, which are earned): each is drawn by its
+ * maker below.
  */
 export const hatIds = [
   "party-hat", "bow", "beanie", "top-hat", "crown", "fire-helmet", "water-helmet", "snow-helmet", "snowflake-headband", "squall-hair",
+  "tour-guide-hat",
 ] as const;
 /**
  * The collars there are: the shop's, the amulet the fire dojo's Sensei gives (drawn with its gems: amuletOf), and Tusk's
@@ -142,7 +144,29 @@ const hats: Record<(typeof hatIds)[number], Maker> = {
   "snowflake-headband": snowflakeHeadband,
   // The snow track's: spiky grey hair swept up and back over the head, a fringe over the brow, a teal band tied round it.
   "squall-hair": squallHair,
+  // The tour booth's: a red peaked cap between and behind the ears, a gold band round it and a gold button on top, its
+  // peak reaching forward between the ears, never down over the face.
+  "tour-guide-hat": tourGuideHat,
 };
+
+// The tour guide hat's colours: the cap's bright red, and its peak a shade darker (the band and button are gold).
+const guideRed = "#d9443a";
+const guidePeak = "#b8332c";
+
+function tourGuideHat(part: Part, scene: Scene, name: string): void {
+  const back = -0.1;
+  const crown = part(CreateSphere(`${name}-cap`, { diameter: 0.56, segments: 8, slice: 0.5 }, scene), guideRed, 0);
+  crown.scaling.y = 0.72;
+  crown.position.set(0, 0.06, back);
+  part(CreateCylinder(`${name}-band`, { height: 0.09, diameter: 0.58, tessellation: 14 }, scene), gold, 1).position.set(0, 0.045, back);
+  // The peak: a flat oval reaching forward from under the band between the ears, and short of their fronts, so from the
+  // side it hides behind them.
+  const peak = part(CreateCylinder(`${name}-peak`, { height: 0.035, diameter: 0.32, tessellation: 16 }, scene), guidePeak, 2);
+  peak.scaling.x = 0.78;
+  peak.position.set(0, 0.02, back + 0.28);
+  // A button on its top.
+  part(CreateSphere(`${name}-button`, { diameter: 0.1, segments: 4 }, scene), gold, 5).position.set(0, 0.27, back);
+}
 
 // The cat's body, as scripts/cat-model.mjs rounds it off: a soft block 1.25 across, deep and high, standing on y = 0 of
 // the body's own space; every point of its surface has |x|^4 + |y|^4 + |z|^4 = 1 once measured from its middle in

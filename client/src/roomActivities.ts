@@ -42,6 +42,7 @@ const actions: Record<string, string> = {
   "water-cave-dais": "Talk to the Sensei",
   "petshop-adopt-stand": "Adopt a frog",
   "petshop-food-machine": "Buy pet food",
+  "village2-tour-booth": "Visit the tour booth",
 };
 
 /** The kinds of the tables of Paw Four: the game tables, the Command Room's briefing table and the Wildpaw Glade's feast table (RoomDefinition.GameTables). */

@@ -30,6 +30,7 @@ import type { PawFourPanel } from "./pawFourDialog";
 import type { DjMixPanel } from "./djMixDialog";
 import type { CartBank } from "./cartRunSession";
 import { activityLabel } from "./roomActivities";
+import type { TourSheet } from "./tourQuiz";
 import { drawMap } from "./worldMap";
 import { exitsOf, type Exit } from "./overworld";
 import {
@@ -87,6 +88,8 @@ export interface RoomKeys {
   goHome: () => void;
   /** Aiming a throw: the throw key or button starts it (or calls it off), Escape calls it off. */
   aim?: { toggle: () => void; cancel: () => void; on: () => boolean };
+  /** Gives a tour of the room: under Emotes, shown only while the cat wears the tour guide hat (setTourGuide). */
+  tour?: () => void;
 }
 
 /** What the owner's controls in their own home do: decorate, and choose who may visit (now `visitors`). */
@@ -252,6 +255,7 @@ export class Overlay {
         pick.setAttribute("aria-keyshortcuts", key);
         return pick;
       }),
+      ...tourButton(keys.tour, () => closeEmotes()),
     );
     choices.hidden = true;
     const openEmotes = button("😺 Emotes", () => {
@@ -412,6 +416,12 @@ export class Overlay {
     if (counter) {
       counter.textContent = coinText(coins);
     }
+  }
+
+  /** Shows or hides Give a tour under Emotes: shown while the player's cat wears the tour guide hat. */
+  setTourGuide(on: boolean): void {
+    const tour = this.root.querySelector<HTMLButtonElement>(".tour-give");
+    if (tour) tour.hidden = !on;
   }
 
   /** Turns the chat box off while the player is muted, saying why and until when; on again with null. */
@@ -1048,6 +1058,24 @@ export class Overlay {
     this.openDialog({ kind: "snow" }, "cart-run-sheet", panel.element);
   }
 
+  /**
+   * The tour booth's sheet (tourQuiz.ts, tourSheet): its heading and words, the choices to answer the question with
+   * (each goes to <choose>, by its place), and its button (<act>). The same sheet open already is brought up to date in place.
+   */
+  showTourBooth(sheet: TourSheet, choose: (choice: number) => void, act: () => void): void {
+    const words = el("div", { className: "tour-words" }, ...sheet.lines.map((text) => el("p", { text })));
+    // The next question replaces the last in place: said as it comes.
+    words.setAttribute("aria-live", "polite");
+    const choices = sheet.choices.map((choice, i) => {
+      const pick = button(choice, () => choose(i), "tour-choice");
+      pick.dataset.focusKey = `choice-${i}`;
+      return pick;
+    });
+    const action = sheet.action ? [el("div", { className: "actions" }, button(sheet.action.label, act, "primary"))] : [];
+    this.openDialog({ kind: "tour-booth" }, "tour-booth", openingHeading(sheet.title), words,
+      ...(choices.length > 0 ? [el("div", { className: "tour-choices" }, ...choices)] : []), ...action);
+  }
+
   /** Opens the Cove's binoculars over the whole screen. */
   showBinoculars(): void {
     this.openDialog({ kind: "binoculars" }, "cart-run-sheet", binocularsPanel().element);
@@ -1360,10 +1388,22 @@ export type OpenDialog =
   | { kind: "dressing" }
   | { kind: "notice" }
   | { kind: "dj-booth" }
+  | { kind: "tour-booth" }
   | { kind: "dj-mix" }
   | { kind: "adopt" }
   | { kind: "pet-food" }
   | { kind: "pet"; petId: string };
+
+/** Give a tour, among the emotes: hidden until the cat wears the tour guide hat (Overlay.setTourGuide); none without <tour>. */
+function tourButton(tour: (() => void) | undefined, closeEmotes: () => void): HTMLButtonElement[] {
+  if (!tour) return [];
+  const give = button("Give a tour", () => {
+    closeEmotes();
+    tour();
+  }, "tour-give");
+  give.hidden = true;
+  return [give];
+}
 
 /** The small control under the player's own name on their own card, to open the inline Rename box. */
 function renameButton(start: () => void): HTMLElement {

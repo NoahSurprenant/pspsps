@@ -292,6 +292,19 @@ internal sealed partial class RoomGrain(
         await broadcaster.ChatSaid(_key, ChatView.From(line));
     }
 
+    public async Task GiveTour(Guid playerId)
+    {
+        if (_world is { } world)
+        {
+            var (toured, heard) = Rule(() => world.GiveTour(playerId, chatFilters.Current, time.GetUtcNow()));
+            await broadcaster.ChatSaid(SessionsOf(heard), ChatView.From(toured));
+            return;
+        }
+
+        var line = Rule(() => _state.GiveTour(playerId, chatFilters.Current, time.GetUtcNow()));
+        await broadcaster.ChatSaid(_key, ChatView.From(line));
+    }
+
     public async Task Emote(Guid playerId, string emote)
     {
         if (_world is not null)

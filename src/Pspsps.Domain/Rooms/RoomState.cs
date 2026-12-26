@@ -1,6 +1,7 @@
 using Pspsps.Domain.Fishing;
 using Pspsps.Domain.Foraging;
 using Pspsps.Domain.Players;
+using Pspsps.Domain.Tours;
 
 namespace Pspsps.Domain.Rooms;
 
@@ -34,6 +35,9 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
 
     // When each cat last emoted, for the cooldown.
     private readonly Dictionary<Guid, DateTimeOffset> _lastEmotes = [];
+
+    // When each cat last gave a tour, for the tour cooldown.
+    private readonly Dictionary<Guid, DateTimeOffset> _lastTours = [];
 
     // When each cat last threw, for the throw cooldown.
     private readonly Dictionary<Guid, DateTimeOffset> _lastThrows = [];
@@ -120,6 +124,7 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
 
         _leases.Remove(playerId);
         _lastEmotes.Remove(playerId);
+        _lastTours.Remove(playerId);
         _lastThrows.Remove(playerId);
         _lines.Remove(playerId);
         _lastCasts.Remove(playerId);
@@ -190,6 +195,7 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
             _leases.Remove(playerId);
             _cats.Remove(playerId);
             _lastEmotes.Remove(playerId);
+            _lastTours.Remove(playerId);
             _lastThrows.Remove(playerId);
             _lines.Remove(playerId);
             _lastCasts.Remove(playerId);
@@ -408,6 +414,24 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
         }
 
         return line;
+    }
+
+    /// <summary>
+    /// The cat gives a tour of the room: in the tour guide hat it wears here, it says the room's line (<see cref="TourLines.LineFor"/>)
+    /// as it would any line (<see cref="Say"/>), at most once per <see cref="TourLines.Cooldown"/>. A home has no tour.
+    /// </summary>
+    public ChatLine GiveTour(Guid playerId, ChatFilter filter, DateTimeOffset now)
+    {
+        var cat = Get(playerId);
+        var line = TourLines.LineFor(cat.Hat, Owner is null ? Room.Id : null);
+        if (_lastTours.TryGetValue(playerId, out var last) && now - last < TourLines.Cooldown)
+        {
+            throw new DomainException(TourLines.TooSoon);
+        }
+
+        var said = Say(playerId, line, filter, now);
+        _lastTours[playerId] = now;
+        return said;
     }
 
     /// <summary>

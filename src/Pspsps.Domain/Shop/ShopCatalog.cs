@@ -71,10 +71,19 @@ public static class ShopCatalog
     public const string TuskCloakId = "tusk-cloak";
 
     /// <summary>
+    /// The tour guide hat: a cat that passes the tour guide quiz at Peakside Village's tour booth gets it
+    /// (<see cref="Players.Player.TakeTourQuiz"/>), and gives tours while wearing it (<see cref="Tours.TourLines.LineFor"/>).
+    /// </summary>
+    public const string TourGuideHatId = "tour-guide-hat";
+
+    /// <summary>What a player asking to buy the tour guide hat, or to wear it before having it, is told.</summary>
+    public const string TourGuideHatFromTheBooth = "The Tour guide hat is earned by passing the quiz at the tour booth in Peakside Village.";
+
+    /// <summary>
     /// What a cat wears that the shop never sells, earned instead (<see cref="ShopItem.Earned"/>, costing nothing): the
     /// fire suit's pieces, in the order they are earned (<see cref="Dojo.FireSuit"/>), the amulet the Sensei gives, the
     /// water suit's pieces in their order (<see cref="Dojo.WaterSuit"/>), the snow track's things in theirs, its suit first (<see cref="Dojo.SnowSuit.Items"/>),
-    /// and Tusk's cloak.
+    /// Tusk's cloak, and the tour guide hat.
     /// </summary>
     public static IReadOnlyList<ShopItem> Earned { get; } =
     [
@@ -103,6 +112,7 @@ public static class ShopCatalog
         new("flame-nunchaku", "Flame nunchaku", ItemKind.Hand, 0, Earned: true),
         new("tide-hammer", "Tide hammer", ItemKind.Hand, 0, Earned: true),
         new(TuskCloakId, "Tusk's Cloak", ItemKind.Collar, 0, Earned: true),
+        new(TourGuideHatId, "Tour guide hat", ItemKind.Hat, 0, Earned: true),
     ];
 
     /// <summary>What a player asking to buy the amulet, or to wear it before having it, is told.</summary>

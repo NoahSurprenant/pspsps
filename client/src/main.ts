@@ -12,6 +12,7 @@ import { lazily } from "./lazy";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
+import { openTourBooth, showsGiveTour, tourGuideHat, tourSheet } from "./tourQuiz";
 import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, pawFourTableOf, playPiano, slideRunOf, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
 import { PetKeeper } from "./petKeeper";
 import { fireSenseiId, snowSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
@@ -342,6 +343,7 @@ const connection = new GameConnection({
         scene?.dress(outfit);
       }
     });
+    if (outfit.playerId === me?.id) overlay.setTourGuide(showsGiveTour(outfit, Boolean(room?.snapshot.home)));
     void dressed(outfit);
   },
   catRenamed: (rename) => {
@@ -803,7 +805,57 @@ async function arrivedAt(prop: PropView, view: RoomScene, here: Room): Promise<v
   if (prop.kind === "petshop-adopt-stand") return petKeeper.openAdoption();
   if (prop.kind === "petshop-food-machine") return petKeeper.openFood();
   if (prop.kind === "club-dj-stage") return openDjBooth(here, view);
+  if (prop.kind === "village2-tour-booth") return startTourBooth();
   overlay.toast(view.tend(prop));
+}
+
+/**
+ * The tour booth's sheet: the tour guide quiz, one question at a time, marked by the server, or (for a cat too young, or a
+ * guide) what the booth says. A step that arrives after the sheet was closed (the marking) doesn't open it again.
+ */
+async function startTourBooth(): Promise<void> {
+  let opened = false;
+  await openTourBooth({
+    open: () => connection.openTourBooth(),
+    answer: (answers) => connection.answerTourQuiz(answers),
+    show: (step, choose) => {
+      if (opened && overlay.openDialogFor?.kind !== "tour-booth") return;
+      opened = true;
+      const sheet = tourSheet(step);
+      overlay.showTourBooth(sheet, choose, () => {
+        if (sheet.action?.kind === "again") {
+          startTourBooth().catch((error: unknown) => overlay.toast(messageOf(error)));
+        } else {
+          wearTourHat();
+        }
+      });
+    },
+    said: (error) => overlay.toast(messageOf(error)),
+  });
+}
+
+/** Puts on the tour guide hat, from the booth's sheet: the room sees it (CatDressed), and Give a tour shows under Emotes. */
+function wearTourHat(): void {
+  connection.shop("wear", tourGuideHat)
+    .then(() => {
+      overlay.closeDialog();
+      overlay.toast("You put on your Tour guide hat.");
+    })
+    .catch((error: unknown) => overlay.toast(messageOf(error)));
+}
+
+// A tour being given, so a second tap doesn't say it twice.
+let touring = false;
+
+/** Gives a tour of the room the cat is in: its line, said in the room's chat. */
+function giveTour(): void {
+  if (touring) return;
+  touring = true;
+  connection.giveTour()
+    .catch((error: unknown) => overlay.toast(messageOf(error)))
+    .finally(() => {
+      touring = false;
+    });
 }
 
 /**
@@ -1352,6 +1404,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       goHome: goHomeFromMap,
       // Not while decorating, whose taps place furniture.
       aim: { toggle: () => { if (!decorating) aiming.toggle(); }, cancel: () => aiming.cancel(), on: () => aiming.on },
+      tour: giveTour,
     },
     snapshot.pond || snapshot.chunks?.some((chunk) => chunk.pond) ? { fish: () => void fish(), reel: () => void reel(), state: () => fishing.state } : undefined,
     // In their own home, the owner decorates it and chooses who may visit.
@@ -1360,6 +1413,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       : undefined,
   );
   overlay.setChatMute(chatMute);
+  overlay.setTourGuide(showsGiveTour(snapshot.cats.find((cat) => cat.playerId === me?.id) ?? me, Boolean(snapshot.home)));
   showNotice();
   showFishButton();
   fishing.drop();

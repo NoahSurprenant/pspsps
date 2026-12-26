@@ -129,6 +129,12 @@ describe("the Cove's binoculars", () => {
   });
 });
 
+describe("Peakside Village's tour booth", () => {
+  it("is something to do, with a keyboard button that opens the tour guide quiz", () => {
+    expect(activityLabel({ kind: "village2-tour-booth", x: -4.7, z: -5.6, radius: 1.7, facing: 0 }, [])).toBe("Visit the tour booth");
+  });
+});
+
 describe("the Alpine Slide's starts", () => {
   it("each start a run, with a keyboard button saying which and for how many", () => {
     const starts = [1, 2, 3, 4].map((run) => ({ kind: `peaks-slide-start-${run}`, x: run, z: 0, radius: 1, facing: 0 }));

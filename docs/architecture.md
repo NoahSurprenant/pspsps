@@ -164,6 +164,19 @@ garden prop at its stage (its design's growth: `client/src/garden.ts`, `gardenSc
 props, with the sprinklers' spray while they run and a little burst when the crop grows or a harvest goes in; a throw on
 its way into the tank holds the tank's new look back until it lands, and with reduced motion nothing sways or bursts.
 
+Peakside Village's tour booth (`village2-tour-booth`, `RoomDefinition.HasTourBooth`) holds the tour guide quiz
+(`TourQuiz`): the hub's `OpenTourBooth` deals a cat eight questions from the pool, in a random order and without their
+answers, and keeps their IDs with the tab (`DealtTourQuiz`, for half an hour); `AnswerTourQuiz` marks those questions and
+no others: seven right passes. Only a cat 45 days old or more (from its `CreatedAt`) takes it, and one that fails opens the
+booth for another and takes it at once, as often as it likes. Passing gives the tour guide hat, an earned hat
+(`ShopCatalog.TourGuideHatId`), once: it is a `player_items` row like anything else a cat has, so being a guide needs no
+column of its own. A cat wearing it has Give a tour under Emotes (not in a home): the room's grain (`IRoomGrain.GiveTour`,
+`RoomState.GiveTour` and `OverworldState.GiveTour`) reads the hat from the cat it has, as it was dressed, and says the line
+`TourLines` has for the room the cat is in through the room's chat, as any line (the same mute, filter and length), at most
+once every ten seconds, so everyone who sees the cat hears it; a home, or a room without a line, has no tour. A chat bubble
+breaks a long line between words, a word too wide for a line (a link, writing without spaces) inside it, and hangs by its
+bottom over the cat's name; a long line shows longer (`client/src/look.ts`).
+
 The room bar shows the coins, Friends, a map icon where there are at least three public rooms, and Worlds. The room's name is the page's title
 ("Cat Café · pspsps"), which the tab and screen readers say. A tap on the room goes to the first of these along its
 ray, not the nearest: another cat (its card), a door, the pond, the player's own cat (their own card), the catalogue

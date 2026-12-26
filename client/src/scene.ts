@@ -56,7 +56,7 @@ import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
 import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, propAt, propParts, type Part } from "./props";
 import { hatchOpening, hatchParts, hatchSwing, partsFrom, swingTowards, watchHover } from "./hatches";
-import { CatLook } from "./look";
+import { bubbleOffsetY, CatLook, wrapBubble } from "./look";
 import { followBall, onFloor, slide, type Ball } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
@@ -1828,7 +1828,9 @@ export class RoomScene {
     box.thickness = 2;
     box.color = ink;
     box.background = "white";
-    const line = new TextBlock(`bubble-text-${playerId}`, text);
+    // Broken into lines a phone has room for: a long chat line would run off its screen.
+    const wrapped = wrapBubble(text);
+    const line = new TextBlock(`bubble-text-${playerId}`, wrapped);
     line.resizeToFit = true;
     line.textWrapping = false;
     line.fontSize = 15;
@@ -1838,7 +1840,8 @@ export class RoomScene {
     box.addControl(line);
     this.gui?.addControl(box);
     box.linkWithMesh(cat.anchor);
-    box.linkOffsetY = -42;
+    // Hung by its bottom, just over the name: a bubble of several lines grows upwards, never over the name or the head.
+    box.linkOffsetY = bubbleOffsetY(wrapped.split("\n").length);
     return box;
   }
 }
