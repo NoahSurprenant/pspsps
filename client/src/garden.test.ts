@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  bedHeights, bedPlantSpots, bedSprinklerSpots, cropStage, designScale, gardenChange, gardenHit, gardenKinds, gardenStage, onBed, onBedAt, inTank,
+  bedDesignSize, bedHeights, bedPlantSpots, bedSprinklerSpots, cropStage, designScale, gardenChange, gardenHit, gardenKinds, gardenStage, onBed, onBedAt, inTank,
   shedStages, tankHitShare, withGarden,
 } from "./garden";
 import type { GardenView, PropView } from "./types";
 
 const sown: GardenView = { roomId: "mine", level: 0, flowing: false, spraying: false, stage: cropStage.seed, wilted: false, harvests: 0 };
-const bed: PropView = { kind: "garden-bed", x: 10, z: 20, radius: 1.75, facing: 0 };
+// Drawn at its design's own size: its spots are the design's, moved.
+const bed: PropView = { kind: "garden-bed", x: 10, z: 20, radius: bedDesignSize, facing: 0 };
 const tank: PropView = { kind: "garden-tank", x: 13, z: 20, radius: 0.8, facing: -1.1 };
 const shed: PropView = { kind: "garden-shed", x: 7, z: 21, radius: 1, facing: -1 };
 
@@ -48,8 +49,8 @@ describe("the bed", () => {
   it("has its plants and sprinklers where its design draws them, moved and sized with it", () => {
     expect(bedPlantSpots).toHaveLength(20);
     expect(bedSprinklerSpots).toHaveLength(3);
-    const half = { ...bed, radius: (1.75 - 0.05) / 2 + 0.05 };
-    expect(designScale(half.radius, 1.75)).toBeCloseTo(0.5);
+    const half = { ...bed, radius: (bedDesignSize - 0.05) / 2 + 0.05 };
+    expect(designScale(half.radius, bedDesignSize)).toBeCloseTo(0.5);
     const [first] = onBedAt(half, [{ x: 1, y: 0.5, z: -1 }]);
     expect(first?.x).toBeCloseTo(10.5);
     expect(first?.y).toBeCloseTo(0.25);

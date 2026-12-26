@@ -42323,7 +42323,7 @@
               "x": 0.2,
               "z": -2.4
             },
-            "radius": 1.75,
+            "radius": 1.8,
             "facing": 0
           },
           {
@@ -324260,7 +324260,7 @@
     },
     {
       "kind": "garden-bed",
-      "size": 1.75,
+      "size": 1.95,
       "parts": [
         {
           "shape": "box",
@@ -324586,18 +324586,25 @@
         {
           "shape": "cylinder",
           "diameter": 0.11,
-          "height": 0.5,
+          "height": 0.26,
           "at": [
-            1.55,
-            0.26,
+            1.44,
+            0.13,
             0.99
           ],
           "colour": "#3fa7b5",
-          "turn": [
-            1.5707963267948966,
-            0,
-            0
+          "sides": 10
+        },
+        {
+          "shape": "cylinder",
+          "diameter": 0.2,
+          "height": 0.04,
+          "at": [
+            1.44,
+            0.02,
+            0.99
           ],
+          "colour": "#2f8794",
           "sides": 10
         },
         {
@@ -335970,19 +335977,14 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 0.11,
-          "height": 1.1,
+          "diameter": 0.2,
+          "height": 0.04,
           "at": [
-            -0.826,
-            0.11,
-            0.427
+            -0.338,
+            0.02,
+            0.174
           ],
-          "colour": "#3fa7b5",
-          "turn": [
-            1.5707963267948966,
-            -1.094,
-            0
-          ],
+          "colour": "#2f8794",
           "sides": 10
         }
       ],
@@ -336116,7 +336118,7 @@
     },
     {
       "kind": "garden-shed",
-      "size": 1.1,
+      "size": 1.22,
       "parts": [
         {
           "shape": "box",

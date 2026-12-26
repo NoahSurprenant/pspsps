@@ -6,7 +6,7 @@
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import {
-  bedHeights, bedPlantSpots, bedSprinklerSpots, designScale, gardenBed, gardenChange, gardenShed, gardenStage, gardenTank, onBed, onBedAt,
+  bedDesignSize, bedHeights, bedPlantSpots, bedSprinklerSpots, designScale, gardenBed, gardenChange, gardenShed, gardenStage, gardenTank, onBed, onBedAt,
 } from "./garden";
 import { buildParts, type Part } from "./props";
 import type { ShownTarget } from "./throwScene";
@@ -250,7 +250,7 @@ export class GardenShow {
     }
     const sprays: Spray[] = [];
     for (const shown of this.shown.filter((one) => one.prop.roomId === garden.roomId && one.prop.kind === gardenBed)) {
-      const scale = designScale(shown.prop.radius, 1.75);
+      const scale = designScale(shown.prop.radius, bedDesignSize);
       onBedAt(shown.prop, bedSprinklerSpots).forEach((head, n) => {
         const mesh = buildParts(this.scene, "garden-spray", sprayFanParts(0.95 * scale), { moves: true });
         if (!mesh) return;
@@ -268,7 +268,7 @@ export class GardenShow {
     if (this.room.still) return;
     shown.sprung = 0;
     if (shown.mesh) shown.mesh.scaling.y = springAt(0);
-    const scale = designScale(shown.prop.radius, 1.75);
+    const scale = designScale(shown.prop.radius, bedDesignSize);
     const spots = bedPlantSpots.map((spot) => ({ x: spot.x * scale, z: spot.z * scale }));
     this.burst(burstParts(spots, growColours), shown.prop, shown.ground + bedHeights(shown.prop).soil);
   }

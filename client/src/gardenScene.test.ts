@@ -1,6 +1,7 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Scene } from "@babylonjs/core/scene";
 import { afterEach, describe, expect, it } from "vitest";
+import { bedDesignSize } from "./garden";
 import { burstAt, burstParts, burstSeconds, GardenShow, springAt, springSeconds, sprayFanParts, type GardenProp } from "./gardenScene";
 import type { Part } from "./props";
 import type { GardenView } from "./types";
@@ -13,7 +14,7 @@ afterEach(() => {
   scene = undefined;
 });
 
-const bed: GardenProp = { kind: "garden-bed", x: 0, z: 0, radius: 1.75, facing: 0, roomId: "mine" };
+const bed: GardenProp = { kind: "garden-bed", x: 0, z: 0, radius: bedDesignSize, facing: 0, roomId: "mine" };
 const tank: GardenProp = { kind: "garden-tank", x: 3, z: 0, radius: 0.8, facing: 0, roomId: "mine" };
 const shed: GardenProp = { kind: "garden-shed", x: -3, z: 1, radius: 1, facing: 0, roomId: "mine" };
 const sown: GardenView = { roomId: "mine", level: 0, flowing: false, spraying: false, stage: 0, wilted: false, harvests: 0 };
