@@ -112,7 +112,7 @@ export class SurfScene {
     });
     this.curl = this.barrel();
     this.curlSpray = Array.from({ length: 18 }, (_, n) => this.ball(`curl-spray${n}`, 0.08 + (n % 3) * 0.04, "#f6feff", undefined, false));
-    this.splash = Array.from({ length: 14 }, (_, n) => this.ball(`splash${n}`, 0.16 + (n % 3) * 0.08, "#ffffff", undefined, n % 2 === 0));
+    this.splash = Array.from({ length: 14 }, (_, n) => this.ball(`splash${n}`, 0.16 + (n % 3) * 0.08, "#ffffff", undefined, false));
     this.spray = Array.from({ length: 12 }, (_, n) => this.ball(`spray${n}`, 0.09, "#f2fbff", undefined, false));
 
     this.rider = new TransformNode("rider", scene);
@@ -221,7 +221,7 @@ export class SurfScene {
       puff.setEnabled(wiping);
       const turn = (n / this.splash.length) * Math.PI * 2;
       const spread = 0.35 + Math.min(0.5, ride.phaseFrame * 0.02) + (n % 3) * 0.08;
-      puff.position.set(at.x + Math.cos(turn) * spread, at.y + Math.abs(Math.sin(turn)) * spread * 0.7, riderZ - 0.2);
+      puff.position.set(at.x + Math.cos(turn) * spread, at.y + Math.abs(Math.sin(turn)) * spread * 0.7, -1.6);
     });
   }
 
