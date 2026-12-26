@@ -102,6 +102,35 @@ describe("the weather drawn outdoors", () => {
     expect(thunder).toHaveBeenCalledTimes(1);
   });
 
+  it("plays at most one clap for a tab back from the background, never the strikes it missed in a burst", () => {
+    const thunder = vi.fn();
+    const weather = show({ thunder });
+    const storm = view("storm");
+    const strikes = strikesOf(storm);
+    weather.set(storm, Date.parse(storm.since));
+    const last = strikes.at(-1);
+    if (!last || strikes.length < 5) throw new Error("not enough strikes");
+
+    weather.step(0.016, last.at + last.thunder * 1000 + 200, centre);
+    weather.step(0.016, last.at + last.thunder * 1000 + 216, centre);
+    weather.step(0.016, last.at + last.thunder * 1000 + 232, centre);
+
+    expect(thunder).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops thunder long past without a clap", () => {
+    const thunder = vi.fn();
+    const weather = show({ thunder });
+    const storm = view("storm");
+    const [first] = strikesOf(storm);
+    if (!first) throw new Error("no strike");
+    weather.set(storm, Date.parse(storm.since));
+
+    weather.step(0.016, first.at + first.thunder * 1000 + 3000, centre);
+
+    expect(thunder).not.toHaveBeenCalled();
+  });
+
   it("dims the light under rain as it comes in", () => {
     const weather = show();
     weather.set(view("rain"), now);

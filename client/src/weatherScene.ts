@@ -28,6 +28,9 @@ export function thunderLevel(after: number): number {
   return Math.max(0.35, Math.min(1, 1.3 - after * 0.35));
 }
 
+/** Thunder heard later than this after its time is not heard at all, in ms. */
+export const thunderLate = 1000;
+
 /** What plays the weather's sounds (weatherSound.ts); none under automation. */
 export interface WeatherSounds {
   thunder(level: number): void;
@@ -210,11 +213,19 @@ export class WeatherShow {
     return { kind: this.view.kind, intensity, flash: flashAt(this.strikes, now, this.options.still) };
   }
 
+  // The thunder due by <now>: only the newest, and only if it is under a second late; strikes missed while the tab slept
+  // (frames stop in a background tab) pass silently rather than in a burst.
   private thunder(now: number): void {
-    const next = this.strikes[this.heard];
-    if (!next || now < next.at + next.thunder * 1000) return;
-    this.heard++;
-    this.options.sounds?.thunder(thunderLevel(next.thunder));
+    let newest: Strike | undefined;
+    while (this.heard < this.strikes.length) {
+      const next = this.strikes[this.heard];
+      if (!next || now < next.at + next.thunder * 1000) break;
+      newest = next;
+      this.heard++;
+    }
+    if (newest && now - (newest.at + newest.thunder * 1000) <= thunderLate) {
+      this.options.sounds?.thunder(thunderLevel(newest.thunder));
+    }
   }
 
   dispose(): void {
