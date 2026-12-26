@@ -2330,6 +2330,7 @@ public sealed class GameHubTests
         _grains.GetGrain<IWorldGrain>("calico", null).Returns(calico);
         _grains.GetGrain<IRoomGrain>("calico/cafe", null).Returns(calicoCafe);
         calico.TryEnter(Tom.Id, Connection).Returns(true);
+        calicoCafe.Join(Arg.Any<PlayerCard>(), Connection, Arg.Any<string?>()).Returns(SnapshotOf("cafe", "Cat Café"));
         return (calico, calicoCafe);
     }
 
