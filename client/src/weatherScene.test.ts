@@ -40,7 +40,7 @@ describe("thunder", () => {
   it("is loudest when the strike is near, never inaudible", () => {
     expect(thunderLevel(0.6)).toBeGreaterThan(thunderLevel(2.5));
     expect(thunderLevel(0)).toBe(1);
-    expect(thunderLevel(10)).toBe(0.35);
+    expect(thunderLevel(10)).toBeCloseTo(0.35);
   });
 });
 

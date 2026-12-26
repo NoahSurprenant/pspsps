@@ -609,8 +609,7 @@ export class RoomScene {
     const skies = new Map<string, Color4>();
     const distant = new Set<string>();
     const baseGround = world ? groundChunkOf(chunks, arrival) : arrival;
-    this.weather = this.weatherFrom(room.weather);
-    this.snowy = this.weather.winter && outdoors(world !== undefined, arrival);
+    this.snowy = this.weatherOver(room, outdoors(world !== undefined, arrival));
     for (const chunk of chunks) {
       this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, jetties, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
     }
@@ -1108,6 +1107,12 @@ export class RoomScene {
       (prop) => (this.chunks ? worldHeight(this.chunks, prop) : 0));
     this.outdoorLight = new OutdoorLight(this.scene, skyHere, lamps, pitch);
     this.outdoorLight.update(this.hourNow());
+  }
+
+  /** The weather over <room> as this page shows it, kept for the room; whether snow lies there (winter, <outside>). */
+  private weatherOver(room: RoomSnapshot, outside: boolean): boolean {
+    this.weather = this.weatherFrom(room.weather);
+    return this.weather.winter && outside;
   }
 
   /** What falls outdoors in the room showing (WeatherShow); nothing indoors, which has no outdoor light. */
