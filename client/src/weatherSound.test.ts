@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mutedKey } from "./cartRunSound";
-import { thunderClap, weatherSounds } from "./weatherSound";
+import { fillNoise, thunderClap, weatherSounds } from "./weatherSound";
 
 /** A stand-in for the browser's audio: counts what is started. */
 function fakeAudio() {
@@ -46,5 +46,18 @@ describe("thunder", () => {
 
     expect(near.map((r) => r.filter)).toEqual(["bandpass", "lowpass", "lowpass"]);
     expect(far.every((r, i) => r.level < (near[i]?.level ?? 0))).toBe(true);
+  });
+});
+
+describe("the noise thunder is cut from", () => {
+  it("fills the whole buffer with fresh noise, never a short stretch repeated", () => {
+    let next = 0;
+    const samples = new Float32Array(16000);
+    fillNoise(samples, (chunk) => chunk.map(() => (next++ * 7919) % 65536));
+
+    const repeats = (period: number) => samples.slice(period, period * 2).every((v, i) => v === samples[i]);
+    expect(repeats(4096)).toBe(false);
+    expect(new Set(samples).size).toBeGreaterThan(8000);
+    expect(samples.every((v) => v >= -1 && v < 1)).toBe(true);
   });
 });

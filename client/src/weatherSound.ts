@@ -26,6 +26,17 @@ export function thunderClap(level: number): Rumble[] {
   ];
 }
 
+/** How many random numbers one getRandomValues call may fill (its limit is 65,536 bytes). */
+const randomChunk = 32768;
+
+/** Fills <samples> with white noise from -1 to 1, all of it fresh: a short stretch repeated is heard as a buzz. */
+export function fillNoise(samples: Float32Array, random: (chunk: Uint16Array) => Uint16Array = (chunk) => crypto.getRandomValues(chunk)): void {
+  for (let from = 0; from < samples.length; from += randomChunk) {
+    const chunk = random(new Uint16Array(Math.min(randomChunk, samples.length - from)));
+    for (let i = 0; i < chunk.length; i++) samples[from + i] = (chunk[i] ?? 0) / 32768 - 1;
+  }
+}
+
 function browserAudio(): AudioContext | undefined {
   return typeof AudioContext === "undefined" ? undefined : new AudioContext();
 }
@@ -51,9 +62,7 @@ export function weatherSounds(
     context = create();
     if (!context) return;
     noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-    const samples = noise.getChannelData(0);
-    const random = crypto.getRandomValues(new Uint16Array(4096));
-    for (let i = 0; i < samples.length; i++) samples[i] = (random[i % random.length] ?? 0) / 32768 - 1;
+    fillNoise(noise.getChannelData(0));
   });
   return {
     thunder(level) {
