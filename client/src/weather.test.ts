@@ -145,7 +145,7 @@ describe("winter's snow on the ground", () => {
       fillRect: () => { image = new Uint8ClampedArray([243, 247, 251, 255, 243, 247, 251, 255]); },
       beginPath: () => undefined, ellipse: () => undefined, fill: () => undefined,
       getImageData: () => ({ data: new Uint8ClampedArray(image) }),
-      putImageData: (put) => { image = put.data; },
+      putImageData: (put) => { image = new Uint8ClampedArray(put.data); },
     };
 
     snowCover(brush, 2, 1, 1, 1, { width: 2, height: 1 });
