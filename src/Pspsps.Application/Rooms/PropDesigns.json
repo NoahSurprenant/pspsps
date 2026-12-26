@@ -141256,7 +141256,7 @@
   },
   {
     "kind": "garden-bed",
-    "size": 1.95,
+    "size": 2,
     "parts": [
       {
         "shape": "box",
@@ -153114,7 +153114,7 @@
   },
   {
     "kind": "garden-shed",
-    "size": 1.22,
+    "size": 1.26,
     "parts": [
       {
         "shape": "box",

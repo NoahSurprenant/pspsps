@@ -26,7 +26,7 @@ export const shedStages = 3;
 export const tankHitShare = 0.85;
 
 /** The size the bed's design is drawn at (its radius), and the soil and planks in it, half across and half deep, in that design. */
-export const bedDesignSize = 1.95;
+export const bedDesignSize = 2.0;
 const bedHalfWidth = 1.5;
 const bedHalfDepth = 1.05;
 /** The outline round every part, which a design leaves room for (props.ts scales the rest). */
