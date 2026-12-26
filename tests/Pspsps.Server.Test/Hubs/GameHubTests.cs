@@ -3342,7 +3342,7 @@ public sealed class GameHubTests
         await _pets.Received(1).AdoptAsync(Tom.Id, key, "town-square", FrogColour.Pink, "pip", Arg.Any<CancellationToken>());
         Assert.Multiple(() =>
         {
-            Assert.That(noColour!.Message, Is.EqualTo("There is no frog of that colour."));
+            Assert.That(noColour?.Message, Is.EqualTo("There is no frog of that colour."));
             Assert.That(number!.Message, Is.EqualTo("There is no frog of that colour."));
         });
     }
@@ -3377,8 +3377,8 @@ public sealed class GameHubTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(refused!.Message, Is.EqualTo(Player.NoSuchStationHere));
-            Assert.That(number!.Message, Is.EqualTo(Player.NoSuchStationHere));
+            Assert.That(refused?.Message, Is.EqualTo(Player.NoSuchStationHere));
+            Assert.That(number?.Message, Is.EqualTo(Player.NoSuchStationHere));
         });
         foreach (var station in Enum.GetValues<CareStation>())
         {
@@ -3465,7 +3465,7 @@ public sealed class GameHubTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(noColour!.Message, Is.EqualTo("There is no frog of that colour."));
+            Assert.That(noColour?.Message, Is.EqualTo("There is no frog of that colour."));
             Assert.That(view.SuperToyPrice, Is.EqualTo(200));
             Assert.That(view.SuperToys, Has.Count.EqualTo(10));
             Assert.That(view.SuperToys[1], Is.EqualTo(new SuperToyView("Pink", "super-trampoline", "Trampoline")));

@@ -365,7 +365,7 @@ public sealed class RoomStateTests
         Assert.Multiple(() =>
         {
             Assert.That(done, Is.EqualTo(new CatEmote(Tom, "frog-spin", Now)));
-            Assert.That(refused!.Message, Is.EqualTo(Emotes.NoFrogOut));
+            Assert.That(refused?.Message, Is.EqualTo(Emotes.NoFrogOut));
             Assert.That(state.Cats.Single(c => c.PlayerId == Tom).Pose, Is.EqualTo(CatPose.Standing), "the cat keeps its pose");
         });
     }
@@ -384,7 +384,7 @@ public sealed class RoomStateTests
         Assert.Multiple(() =>
         {
             Assert.That(done, Is.EqualTo(new CatEmote(Tom, "frog-roll", Now)));
-            Assert.That(refused!.Message, Is.EqualTo(Emotes.NoFrogOut));
+            Assert.That(refused?.Message, Is.EqualTo(Emotes.NoFrogOut));
         });
     }
 
