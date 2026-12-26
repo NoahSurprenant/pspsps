@@ -17,9 +17,12 @@ public sealed class TourQuizTests
 
     private static Player Cat() => Player.CreateGuest("Guide", FurColor.Grey, Born);
 
-    // The first eight questions of the pool, each answered right but the first <wrong>.
-    private static List<TourAnswer> Answers(int wrong) =>
-        [.. TourQuiz.Questions.Take(TourQuiz.Length).Select((q, i) => new TourAnswer(q.Id, i < wrong ? (q.Answer + 1) % q.Choices.Count : q.Answer))];
+    // The quiz dealt: the first eight questions of the pool, dealt at <at>.
+    private static DealtTourQuiz Dealt(DateTimeOffset at) => new([.. TourQuiz.Questions.Take(TourQuiz.Length).Select(q => q.Id)], at);
+
+    // The dealt questions, each answered right but the first <wrong>.
+    private static List<TourAnswer?> Answers(int wrong) =>
+        [.. TourQuiz.Questions.Take(TourQuiz.Length).Select((q, i) => (TourAnswer?)new TourAnswer(q.Id, i < wrong ? (q.Answer + 1) % q.Choices.Count : q.Answer))];
 
     [Test]
     public void ThePool_HasMoreQuestionsThanAQuiz_EachWithFourChoicesAndOneAnswer_NoneRepeated()
@@ -59,25 +62,45 @@ public sealed class TourQuizTests
     [TestCase(8, 0, false)]
     public void SevenRightOfEight_Passes(int wrong, int right, bool passed)
     {
-        var result = TourQuiz.Grade(Answers(wrong));
+        var result = TourQuiz.Grade(Dealt(OldEnough), Answers(wrong), OldEnough);
 
         Assert.That((result.Correct, result.Passed), Is.EqualTo((right, passed)));
     }
 
     [Test]
-    public void AQuiz_IsGradedOnlyWithEveryQuestionAnsweredOnce()
+    public void AQuiz_IsGradedOnlyWithEveryDealtQuestionAnsweredOnce()
     {
+        var dealt = Dealt(OldEnough);
         var all = Answers(0);
         var twice = all.Take(7).Append(all[0]).ToList();
         var unknown = all.Take(7).Append(new TourAnswer(-1, 0)).ToList();
-        var offTheCard = all.Take(7).Append(all[7] with { Choice = 4 }).ToList();
+        var offTheCard = all.Take(7).Append(all[7]! with { Choice = 4 }).ToList();
+        var missing = all.Take(7).Append(null).ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.Throws<DomainException>(() => TourQuiz.Grade(all.Take(7).ToList()), "seven answers");
-            Assert.Throws<DomainException>(() => TourQuiz.Grade(twice), "a question answered twice");
-            Assert.Throws<DomainException>(() => TourQuiz.Grade(unknown), "a question that isn't in the pool");
-            Assert.Throws<DomainException>(() => TourQuiz.Grade(offTheCard), "a choice that isn't there");
+            Assert.Throws<DomainException>(() => TourQuiz.Grade(dealt, [.. all.Take(7)], OldEnough), "seven answers");
+            Assert.Throws<DomainException>(() => TourQuiz.Grade(dealt, twice, OldEnough), "a question answered twice");
+            Assert.Throws<DomainException>(() => TourQuiz.Grade(dealt, unknown, OldEnough), "a question that isn't in the pool");
+            Assert.Throws<DomainException>(() => TourQuiz.Grade(dealt, offTheCard, OldEnough), "a choice that isn't there");
+            Assert.Throws<DomainException>(() => TourQuiz.Grade(dealt, missing, OldEnough), "an answer that is nothing");
+        });
+    }
+
+    [Test]
+    public void OnlyTheQuestionsDealt_AreGraded_NotOnesTheCatPicks_AndOnlyWhileTheDealIsFresh()
+    {
+        // Eight questions of the pool the cat picked for itself, all right: none of them was dealt but the first.
+        var picked = TourQuiz.Questions.Skip(TourQuiz.Length - 2).Take(TourQuiz.Length)
+            .Select(q => (TourAnswer?)new TourAnswer(q.Id, q.Answer)).ToList();
+        var dealt = Dealt(OldEnough);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Assert.Throws<DomainException>(() => TourQuiz.Grade(dealt, picked, OldEnough))!.Message, Does.Contain("questions you were given"));
+            Assert.That(Assert.Throws<DomainException>(() => TourQuiz.Grade(null, Answers(0), OldEnough))!.Message, Does.Contain("tour booth"), "no quiz dealt");
+            Assert.That(Assert.Throws<DomainException>(() => TourQuiz.Grade(dealt, Answers(0), OldEnough + TourQuiz.DealtFor + TimeSpan.FromSeconds(1)))!.Message, Does.Contain("tour booth"), "a quiz dealt too long ago");
+            Assert.That(TourQuiz.Grade(dealt, Answers(0), OldEnough + TourQuiz.DealtFor).Passed, Is.True, "just in time");
         });
     }
 
@@ -93,7 +116,7 @@ public sealed class TourQuizTests
             Assert.That(TourQuiz.DaysLeft(Born, dayBefore), Is.EqualTo(1), "an hour short is a day to wait");
             Assert.That(TourQuiz.DaysLeft(Born, OldEnough), Is.Zero);
             Assert.That(cat.TourQuizDaysLeft(dayBefore), Is.EqualTo(1));
-            var refused = Assert.Throws<DomainException>(() => cat.TakeTourQuiz(Answers(0), dayBefore));
+            var refused = Assert.Throws<DomainException>(() => cat.TakeTourQuiz(Dealt(OldEnough), Answers(0), dayBefore));
             Assert.That(refused!.Message, Does.Contain("45 days"));
             Assert.That(cat.IsTourGuide, Is.False);
         });
@@ -104,9 +127,9 @@ public sealed class TourQuizTests
     {
         var cat = Cat();
 
-        var failed = cat.TakeTourQuiz(Answers(2), OldEnough);
+        var failed = cat.TakeTourQuiz(Dealt(OldEnough), Answers(2), OldEnough);
         var guideAfterFailing = cat.IsTourGuide;
-        var passed = cat.TakeTourQuiz(Answers(1), OldEnough);
+        var passed = cat.TakeTourQuiz(Dealt(OldEnough), Answers(1), OldEnough);
 
         Assert.Multiple(() =>
         {
@@ -122,9 +145,9 @@ public sealed class TourQuizTests
     public void TheHat_IsGivenOnce_AGuideDoesNotTakeTheQuizAgain()
     {
         var cat = Cat();
-        cat.TakeTourQuiz(Answers(0), OldEnough);
+        cat.TakeTourQuiz(Dealt(OldEnough), Answers(0), OldEnough);
 
-        var again = Assert.Throws<DomainException>(() => cat.TakeTourQuiz(Answers(0), OldEnough));
+        var again = Assert.Throws<DomainException>(() => cat.TakeTourQuiz(Dealt(OldEnough), Answers(0), OldEnough));
 
         Assert.Multiple(() =>
         {
@@ -141,7 +164,7 @@ public sealed class TourQuizTests
         var hat = ShopCatalog.Find(ShopCatalog.TourGuideHatId);
         var notYet = Assert.Throws<DomainException>(() => cat.Wear(ShopCatalog.TourGuideHatId));
         var notSold = Assert.Throws<DomainException>(() => cat.Buy(ShopCatalog.TourGuideHatId, shop, OldEnough));
-        cat.TakeTourQuiz(Answers(0), OldEnough);
+        cat.TakeTourQuiz(Dealt(OldEnough), Answers(0), OldEnough);
         cat.Wear(ShopCatalog.TourGuideHatId);
 
         Assert.Multiple(() =>
@@ -151,24 +174,6 @@ public sealed class TourQuizTests
             Assert.That(notYet!.Message, Does.Contain("tour booth"));
             Assert.That(notSold!.Message, Does.Contain("tour booth"));
             Assert.That(cat.Hat, Is.EqualTo(ShopCatalog.TourGuideHatId));
-            Assert.That(cat.WearsTourGuideHat, Is.True);
-        });
-    }
-
-    [Test]
-    public void ATourLine_IsGivenOnlyInAHatInARoomWithOne()
-    {
-        var cat = Cat();
-        cat.TakeTourQuiz(Answers(0), OldEnough);
-        var bareHeaded = Assert.Throws<DomainException>(() => cat.TourLineFor("town-square"));
-        cat.Wear(ShopCatalog.TourGuideHatId);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(bareHeaded!.Message, Does.Contain("hat"));
-            Assert.That(cat.TourLineFor("town-square"), Is.EqualTo(TourLines.For("town-square")));
-            Assert.That(Assert.Throws<DomainException>(() => cat.TourLineFor(null))!.Message, Does.Contain("no tour"));
-            Assert.That(Assert.Throws<DomainException>(() => cat.TourLineFor("somewhere-new"))!.Message, Does.Contain("no tour"));
         });
     }
 

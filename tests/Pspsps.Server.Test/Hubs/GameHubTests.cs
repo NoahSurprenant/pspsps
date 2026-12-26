@@ -3739,6 +3739,34 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task GiveTour_WhileMuted_IsRefusedAsChatIs_AndTheRoomHearsNothing()
+    {
+        var mute = new Sanction("Rude in chat", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow.AddHours(1), Felix);
+        _moderation.StandingAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(new Standing(null, mute));
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GiveTour());
+
+        Assert.That(refused!.Message, Is.EqualTo(mute.SaysMuted()));
+        await _room.DidNotReceiveWithAnyArgs().GiveTour(default);
+    }
+
+    [Test]
+    public async Task GiveTour_GoesToTheRoom_WhoseRefusal_TooSoonOrNoTourHere_IsThePlayersMessage()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        await hub.GiveTour();
+        _room.GiveTour(Tom.Id).ThrowsAsync(new GameRuleException("Not so fast: one tour every ten seconds."));
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.GiveTour());
+
+        await _room.Received(2).GiveTour(Tom.Id);
+        Assert.That(refused!.Message, Is.EqualTo("Not so fast: one tour every ten seconds."));
+    }
+
+    [Test]
     public async Task Say_WhenNotMuted_GoesToTheRoom()
     {
         var hub = Hub();

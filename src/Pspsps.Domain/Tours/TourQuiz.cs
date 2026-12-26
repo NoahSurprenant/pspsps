@@ -6,6 +6,16 @@ public sealed record TourQuestion(int Id, string Text, IReadOnlyList<string> Cho
 /// <summary>A player's answer to a question of the quiz: the question's ID, and the choice picked (0 to 3).</summary>
 public sealed record TourAnswer(int Question, int Choice);
 
+/// <summary>
+/// A quiz dealt to a cat (<see cref="TourQuiz.Deal"/>): the IDs of its questions, and when it was dealt. Only these are
+/// marked, and only within <see cref="TourQuiz.DealtFor"/> of it, so a cat can't choose its own questions.
+/// </summary>
+public sealed record DealtTourQuiz(IReadOnlyList<int> Questions, DateTimeOffset At)
+{
+    /// <summary>Whether it may still be handed in at <paramref name="now"/>.</summary>
+    public bool IsFresh(DateTimeOffset now) => now >= At && now - At <= TourQuiz.DealtFor;
+}
+
 /// <summary>How a quiz went: how many answers were right, whether that passes, and whether it gave the hat just now.</summary>
 public sealed record TourQuizResult(int Correct, bool Passed, bool HatGiven = false);
 
@@ -22,6 +32,12 @@ public static class TourQuiz
 
     /// <summary>How many must be right to pass.</summary>
     public const int PassMark = 7;
+
+    /// <summary>How long a quiz dealt may take to hand in: well past the time eight questions take.</summary>
+    public static TimeSpan DealtFor { get; } = TimeSpan.FromMinutes(30);
+
+    /// <summary>What a cat handing in a quiz it wasn't dealt (or dealt too long ago) is told.</summary>
+    public const string OpenTheBooth = "Open the tour booth for a quiz first.";
 
     /// <summary>How old a cat must be (from when it was made) to take the quiz.</summary>
     public static TimeSpan MinimumAge { get; } = TimeSpan.FromDays(45);
@@ -55,19 +71,31 @@ public static class TourQuiz
     }
 
     /// <summary>
-    /// Marks a quiz: every one of <see cref="Length"/> different questions of the pool answered once, with a choice it has
-    /// (else refused), and how many are right.
+    /// Marks the quiz <paramref name="dealt"/> (refused when there is none, or it was dealt more than <see cref="DealtFor"/>
+    /// before <paramref name="now"/>): every one of its questions answered once, and no other, with a choice the question
+    /// has (else refused), and how many are right.
     /// </summary>
-    public static TourQuizResult Grade(IReadOnlyCollection<TourAnswer> answers)
+    public static TourQuizResult Grade(DealtTourQuiz? dealt, IEnumerable<TourAnswer?>? answers, DateTimeOffset now)
     {
-        ArgumentNullException.ThrowIfNull(answers);
-        if (answers.Count != Length || answers.Select(a => a.Question).Distinct().Count() != Length)
+        if (dealt is null || !dealt.IsFresh(now))
         {
-            throw new DomainException($"Answer all {Length} questions, each once.");
+            throw new DomainException(OpenTheBooth);
+        }
+
+        TourAnswer?[] given = [.. answers ?? []];
+        if (given.Length != dealt.Questions.Count || given.Any(a => a is null))
+        {
+            throw new DomainException($"Answer all {dealt.Questions.Count} questions, each once.");
+        }
+
+        var asked = given.Select(a => a!.Question).ToHashSet();
+        if (asked.Count != given.Length || !asked.SetEquals(dealt.Questions))
+        {
+            throw new DomainException("Answer the questions you were given, each once.");
         }
 
         var correct = 0;
-        foreach (var answer in answers)
+        foreach (var answer in given.OfType<TourAnswer>())
         {
             var question = Questions.FirstOrDefault(q => q.Id == answer.Question)
                 ?? throw new DomainException("That question isn't in the quiz.");

@@ -52,14 +52,9 @@ public interface IShopService
     Task<(bool IsGuide, int DaysLeft)> TourBoothAsync(Guid playerId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The player's cat takes the tour guide quiz with <paramref name="answers"/> (<see cref="Domain.Players.Player.TakeTourQuiz"/>):
+    /// The player's cat takes the tour guide quiz <paramref name="dealt"/> to it with <paramref name="answers"/> (<see cref="Domain.Players.Player.TakeTourQuiz"/>):
     /// how it went, the hat given (once) when it passed, saved.
     /// </summary>
-    Task<(Wardrobe Wardrobe, TourQuizResult Result)> TakeTourQuizAsync(Guid playerId, IReadOnlyCollection<TourAnswer> answers, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// What the player's cat says giving a tour of the room <paramref name="roomId"/> (<see cref="Domain.Players.Player.TourLineFor"/>):
-    /// refused without the tour guide hat on, or where there is no tour (a home, no room).
-    /// </summary>
-    Task<string> TourLineAsync(Guid playerId, string? roomId, CancellationToken cancellationToken);
+    Task<(Wardrobe Wardrobe, TourQuizResult Result)> TakeTourQuizAsync(
+        Guid playerId, DealtTourQuiz? dealt, IReadOnlyList<TourAnswer?> answers, CancellationToken cancellationToken);
 }

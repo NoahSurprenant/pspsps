@@ -72,7 +72,7 @@ public static class ShopCatalog
 
     /// <summary>
     /// The tour guide hat: a cat that passes the tour guide quiz at Peakside Village's tour booth gets it
-    /// (<see cref="Players.Player.TakeTourQuiz"/>), and gives tours while wearing it (<see cref="Players.Player.TourLineFor"/>).
+    /// (<see cref="Players.Player.TakeTourQuiz"/>), and gives tours while wearing it (<see cref="Tours.TourLines.LineFor"/>).
     /// </summary>
     public const string TourGuideHatId = "tour-guide-hat";
 

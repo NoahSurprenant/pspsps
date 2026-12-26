@@ -1,7 +1,9 @@
+using Pspsps.Domain.Shop;
+
 namespace Pspsps.Domain.Tours;
 
 /// <summary>
-/// What a tour guide says about each room of the island when it gives a tour there (<see cref="Players.Player.TourLineFor"/>):
+/// What a tour guide says about each room of the island when it gives a tour there (<see cref="LineFor"/>):
 /// one line a room, by the room's ID, said in the room's chat like any line (so no longer than a chat line). A room without
 /// one (a home, or a room newer than these lines) has no tour.
 /// </summary>
@@ -49,6 +51,26 @@ public static class TourLines
         ["snow-dojo"] = "The Frost Pavilion, the snow dojo. Team up at Summit Siege to earn the snow suit.",
         ["tusk-cave"] = "The Ice Cave, where Tusk waits. Only cats holding the snow gem team up here to fight him.",
     };
+
+    /// <summary>How long a cat waits between tours: a tour line is long, and the room's chat is everyone's.</summary>
+    public static TimeSpan Cooldown { get; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>What a cat giving a tour again too soon is told.</summary>
+    public const string TooSoon = "Not so fast: one tour every ten seconds.";
+
+    /// <summary>
+    /// What a cat wearing <paramref name="hat"/> says giving a tour of the room <paramref name="roomId"/>: only in the tour
+    /// guide hat, and only in a room with a tour (none in a home, or in a room without a line).
+    /// </summary>
+    public static string LineFor(string? hat, string? roomId)
+    {
+        if (hat != ShopCatalog.TourGuideHatId)
+        {
+            throw new DomainException("Put on your tour guide hat to give a tour.");
+        }
+
+        return For(roomId) ?? throw new DomainException("There's no tour of this place.");
+    }
 
     /// <summary>The tour line for the room <paramref name="roomId"/>; null for a place without one.</summary>
     public static string? For(string? roomId) => roomId is not null && All.TryGetValue(roomId, out var line) ? line : null;

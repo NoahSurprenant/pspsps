@@ -62,6 +62,11 @@ export function wearsTourHat(outfit: { hat?: string | null } | undefined): boole
   return outfit?.hat === tourGuideHat;
 }
 
+/** Whether Give a tour shows under Emotes: for a cat in the tour guide hat, anywhere but a home (a home has no tour). */
+export function showsGiveTour(outfit: { hat?: string | null } | undefined, inHome: boolean): boolean {
+  return wearsTourHat(outfit) && !inHome;
+}
+
 /** What the booth's sheet shows for a step: a heading, lines of text, the choices to answer with, and a button after them. */
 export interface TourSheet {
   title: string;

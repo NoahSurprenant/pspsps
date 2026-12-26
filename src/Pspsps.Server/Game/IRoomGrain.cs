@@ -7,7 +7,7 @@ namespace Pspsps.Server.Game;
 /// Versioned: a change to it is add-only and bumps the version (docs/architecture.md, "Changing what pods say to each
 /// other"), which Pspsps.Server.Test's WireContractTests check against wire-contracts.txt.
 /// </remarks>
-[Version(8)] // ThrowAt: a cat throws at a spot, and the room sees it.
+[Version(9)] // GiveTour: a cat in the tour guide hat says its room's tour line.
 public interface IRoomGrain : IGrainWithStringKey
 {
     /// <summary>
@@ -57,6 +57,12 @@ public interface IRoomGrain : IGrainWithStringKey
     Task Say(Guid playerId, string text);
 
     Task Emote(Guid playerId, string emote);
+
+    /// <summary>
+    /// The cat gives a tour of the room it is in (Domain.Rooms.RoomState.GiveTour): in the tour guide hat the room has it
+    /// wearing, it says the room's tour line, as a chat line (ChatSaid) to everyone who sees it; at most once every ten seconds.
+    /// </summary>
+    Task GiveTour(Guid playerId);
 
     /// <summary>Casts the cat's line; at the bite the room tells the tab controlling the cat then (FishBit), and only it.</summary>
     Task Cast(Guid playerId);

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { openTourBooth, TourQuizSession, tourResultWords, tourSheet, wearsTourHat, type TourStep } from "./tourQuiz";
+import { openTourBooth, showsGiveTour, TourQuizSession, tourResultWords, tourSheet, wearsTourHat, type TourStep } from "./tourQuiz";
 import type { TourBoothView, TourResultView } from "./types";
 
 const questions = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, text: `Question ${i + 1}?`, choices: ["A", "B", "C", "D"] }));
@@ -126,5 +126,11 @@ describe("Give a tour", () => {
     expect(wearsTourHat({ hat: "top-hat" })).toBe(false);
     expect(wearsTourHat({ hat: null })).toBe(false);
     expect(wearsTourHat(undefined)).toBe(false);
+  });
+
+  it("is never offered in a home, which has no tour", () => {
+    expect(showsGiveTour({ hat: "tour-guide-hat" }, false)).toBe(true);
+    expect(showsGiveTour({ hat: "tour-guide-hat" }, true)).toBe(false);
+    expect(showsGiveTour({ hat: "beanie" }, false)).toBe(false);
   });
 });

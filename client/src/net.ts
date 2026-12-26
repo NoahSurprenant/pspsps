@@ -450,7 +450,6 @@ export class GameConnection {
     return this.call("LeaveFire");
   }
 
-  /** Opens the fire dojo's Sensei's menu: he gives the cat its amulet the first time. */
   /** The tour booth of the room the cat is in: whether it is a guide, how long it waits, and a quiz of its own. */
   openTourBooth(): Promise<TourBoothView> {
     return this.call<TourBoothView>("OpenTourBooth");
@@ -466,6 +465,7 @@ export class GameConnection {
     return this.call("GiveTour");
   }
 
+  /** Opens the fire dojo's Sensei's menu: he gives the cat its amulet the first time. */
   openFireSensei(): Promise<FireSenseiScreen> {
     return this.call<FireSenseiScreen>("OpenFireSensei");
   }

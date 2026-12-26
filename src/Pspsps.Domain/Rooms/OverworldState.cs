@@ -19,6 +19,7 @@ public sealed class OverworldState(WorldSpace space, int capacity)
     private readonly Dictionary<(int X, int Z), HashSet<Guid>> _cells = [];
     private readonly Dictionary<Guid, SessionLease> _leases = [];
     private readonly Dictionary<Guid, DateTimeOffset> _lastEmotes = [];
+    private readonly Dictionary<Guid, DateTimeOffset> _lastTours = [];
     private readonly Dictionary<Guid, DateTimeOffset> _lastThrows = [];
     private readonly Dictionary<Guid, Queue<HeardLine>> _heard = [];
     private readonly Dictionary<Guid, FishingLine> _lines = [];
@@ -252,6 +253,25 @@ public sealed class OverworldState(WorldSpace space, int capacity)
     /// that is shown the speaker (within <see cref="WorldSpace.ViewDistance"/>, among its nearest <see cref="WorldSpace.MaxVisibleCats"/>), the speaker too. Each listener keeps it in what they
     /// heard (<see cref="HeardBy"/>).
     /// </summary>
+    /// <summary>
+    /// The cat gives a tour of the room of the open world it stands in: in the tour guide hat it wears here, it says that
+    /// room's line (<see cref="Tours.TourLines.LineFor"/>) as it would any line (<see cref="Say"/>), heard by the cats that see
+    /// it, at most once per <see cref="Tours.TourLines.Cooldown"/>.
+    /// </summary>
+    public (ChatLine Line, IReadOnlyList<Guid> Heard) GiveTour(Guid playerId, ChatFilter filter, DateTimeOffset now)
+    {
+        var cat = Get(playerId);
+        var line = Tours.TourLines.LineFor(cat.Hat, Space.RoomAt(cat.Position)?.Id);
+        if (_lastTours.TryGetValue(playerId, out var last) && now - last < Tours.TourLines.Cooldown)
+        {
+            throw new DomainException(Tours.TourLines.TooSoon);
+        }
+
+        var said = Say(playerId, line, filter, now);
+        _lastTours[playerId] = now;
+        return said;
+    }
+
     public (ChatLine Line, IReadOnlyList<Guid> Heard) Say(Guid playerId, string text, ChatFilter filter, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(filter);
@@ -488,6 +508,7 @@ public sealed class OverworldState(WorldSpace space, int capacity)
 
         _leases.Remove(playerId);
         _lastEmotes.Remove(playerId);
+        _lastTours.Remove(playerId);
         _lastThrows.Remove(playerId);
         _heard.Remove(playerId);
         _lines.Remove(playerId);

@@ -77,19 +77,12 @@ internal sealed class ShopService(IApplicationDbContext db, IRoomLibrary rooms, 
     }
 
     public async Task<(Wardrobe Wardrobe, TourQuizResult Result)> TakeTourQuizAsync(
-        Guid playerId, IReadOnlyCollection<TourAnswer> answers, CancellationToken cancellationToken)
+        Guid playerId, DealtTourQuiz? dealt, IReadOnlyList<TourAnswer?> answers, CancellationToken cancellationToken)
     {
         // Decided again with the change, if it is: the last time is the one saved.
         TourQuizResult? result = null;
-        var wardrobe = await ChangeAsync(playerId, player => { result = player.TakeTourQuiz(answers, time.GetUtcNow()); }, cancellationToken);
+        var wardrobe = await ChangeAsync(playerId, player => { result = player.TakeTourQuiz(dealt, answers, time.GetUtcNow()); }, cancellationToken);
         return (wardrobe, result ?? throw new InvalidOperationException("The quiz wasn't marked."));
-    }
-
-    public async Task<string> TourLineAsync(Guid playerId, string? roomId, CancellationToken cancellationToken)
-    {
-        var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == playerId, cancellationToken)
-            ?? throw new DomainException(NotFound);
-        return player.TourLineFor(roomId);
     }
 
     // An element's gem (or Tusk's cloak), earned by <earn> (whether it is new), decided again with the change if it is.

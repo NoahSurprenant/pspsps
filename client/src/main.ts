@@ -12,7 +12,7 @@ import { lazily } from "./lazy";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
-import { openTourBooth, tourGuideHat, tourSheet, wearsTourHat } from "./tourQuiz";
+import { openTourBooth, showsGiveTour, tourGuideHat, tourSheet } from "./tourQuiz";
 import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, pawFourTableOf, playPiano, slideRunOf, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
 import { PetKeeper } from "./petKeeper";
 import { fireSenseiId, snowSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
@@ -343,7 +343,7 @@ const connection = new GameConnection({
         scene?.dress(outfit);
       }
     });
-    if (outfit.playerId === me?.id) overlay.setTourGuide(wearsTourHat(outfit));
+    if (outfit.playerId === me?.id) overlay.setTourGuide(showsGiveTour(outfit, Boolean(room?.snapshot.home)));
     void dressed(outfit);
   },
   catRenamed: (rename) => {
@@ -1413,7 +1413,7 @@ function show(snapshot: RoomSnapshot, view: RoomScene): Room {
       : undefined,
   );
   overlay.setChatMute(chatMute);
-  overlay.setTourGuide(wearsTourHat(snapshot.cats.find((cat) => cat.playerId === me?.id) ?? me));
+  overlay.setTourGuide(showsGiveTour(snapshot.cats.find((cat) => cat.playerId === me?.id) ?? me, Boolean(snapshot.home)));
   showNotice();
   showFishButton();
   fishing.drop();
