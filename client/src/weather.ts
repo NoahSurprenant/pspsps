@@ -217,6 +217,16 @@ export const snowShade = "#dce6ef";
 /** A face this steep or flatter (its normal this much upward) holds snow: tops, roofs, the upper half of a tree's crown. */
 export const snowHolds = 0.55;
 
+/**
+ * The colours snow never lies on: the water of the fountains, waterfalls, the garden's tank and the surf, and a lamp's
+ * glow. A part in one of these stays as it is in winter, whichever way it faces.
+ */
+export const snowless: ReadonlySet<string> = new Set([
+  "#7ec8e3", "#bfe6f5", "#bfe6f2", "#d7f1f7", "#7fc4e6", "#7fd4f0", "#d4f2fc", "#6fcbe6", "#4fb8d8", "#9fdcf2", "#4fb8e8",
+  "#4fc3e8", "#8fd8f2", "#e3f5fc", "#3fb4e6", "#8fd8f5", "#2fa4dc", "#5cc4ee", "#5fb8e6", "#3fc1c9", "#2f8fb8", "#2f9bd6",
+  "#8fd0f0", "#5fb3d9", "#fff3c4",
+]);
+
 /** Whether a face whose normal points <normalY> up holds snow. */
 export function holdsSnow(normalY: number): boolean {
   return normalY > snowHolds;

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import serverProps from "../../src/Pspsps.Domain/Rooms/Prop.cs?raw";
 import designs from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
 import { besideProp, buildParts, ink, mergeParts, outline, propKinds, propParts, setPropDesigns, topOf, type Part, type PropDesign } from "./props";
-import { snowColour } from "./weather";
+import { snowColour, snowless } from "./weather";
 import type { PropView } from "./types";
 
 /** Every vertex of <prop>, drawn on its own (outline included). */
@@ -56,6 +56,25 @@ describe("winter's snow on props", () => {
     expect([...winter.up]).toEqual([snowColour]);
     expect([...winter.side]).toEqual(["#c8553d"]);
     expect([...summer.up]).toEqual([topOf("#c8553d")]);
+  });
+
+  it("leaves a fountain's water blue, and lamps lit: snow never lies on water or light", () => {
+    setPropDesigns(JSON.parse(designs) as PropDesign[]);
+    const upColours = (kind: string) => {
+      const shape = mergeParts(propParts({ kind, x: 0, z: 0, radius: 1.5, facing: 0 }), outline, true);
+      const [normals, colours] = [shape?.normals ?? [], shape?.colors ?? []];
+      const seen = new Set<string>();
+      for (let i = 0; i < normals.length / 3; i++) {
+        if ((normals[i * 3 + 1] ?? 0) <= 0.7) continue;
+        seen.add(`#${[0, 1, 2].map((k) => Math.round((colours[i * 4 + k] ?? 0) * 255).toString(16).padStart(2, "0")).join("")}`);
+      }
+      return seen;
+    };
+
+    expect(upColours("fountain")).toContain("#7ec8e3");
+    expect(upColours("fountain")).toContain(snowColour);
+    expect(upColours("mall-fountain")).toContain("#7fd4f0");
+    expect(snowless.has("#fff3c4")).toBe(true);
   });
 });
 

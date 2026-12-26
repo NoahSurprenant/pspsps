@@ -14,7 +14,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { modelData } from "./meshes";
 import type { PropView } from "./types";
-import { holdsSnow, snowColour } from "./weather";
+import { holdsSnow, snowColour, snowless } from "./weather";
 
 /** The dark ink every outline in a room is drawn in. */
 export const ink = "#2a2230";
@@ -204,13 +204,15 @@ function piece(part: Part, grow: number, hex: string, snow = false): VertexData 
   const colours = new Float32Array(count * 4);
   const own = grow === 0 && part.shape === "model" ? modelData(part.model)?.colours : undefined;
   const snowWhite = Color3.FromHexString(snowColour);
+  // Water and light never hold snow (weather.ts, snowless).
+  const snowy = snow && grow === 0 && !snowless.has(hex.toLowerCase());
   for (let i = 0; i < count; i++) {
     const up = normals[i * 3 + 1] ?? 0;
     let c = up > 0.7 ? top : colour;
     if (own) {
       c = Color3.FromHexString(own[i] ?? hex);
     }
-    if (snow && grow === 0 && holdsSnow(up)) {
+    if (snowy && holdsSnow(up)) {
       c = snowWhite;
     }
     colours.set([c.r, c.g, c.b, 1], i * 4);
