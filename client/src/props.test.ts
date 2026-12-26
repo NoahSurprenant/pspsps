@@ -58,6 +58,25 @@ describe("winter's snow on props", () => {
     expect([...summer.up]).toEqual([topOf("#c8553d")]);
   });
 
+  it("lies on the sides of a bank too, but leaves a small box's sides as they are", () => {
+    const sidesOf = (part: Part) => {
+      const shape = mergeParts([part], outline, true);
+      const [normals, colours] = [shape?.normals ?? [], shape?.colors ?? []];
+      const seen = new Set<string>();
+      for (let i = 0; i < normals.length / 3; i++) {
+        if (Math.abs(normals[i * 3 + 1] ?? 0) > 0.1) continue;
+        const hex = `#${[0, 1, 2].map((k) => Math.round((colours[i * 4 + k] ?? 0) * 255).toString(16).padStart(2, "0")).join("")}`;
+        if (hex !== ink) seen.add(hex);
+      }
+      return [...seen];
+    };
+    const bank: Part = { shape: "box", width: 2.7, height: 1.9, depth: 9.6, at: [0, 0.95, 0], colour: "#76ab57" };
+    const crate: Part = { shape: "box", width: 1, height: 1, depth: 1, at: [0, 0.5, 0], colour: "#76ab57" };
+
+    expect(sidesOf(bank)).not.toContain("#76ab57");
+    expect(sidesOf(crate)).toEqual(["#76ab57"]);
+  });
+
   it("leaves a fountain's water blue, and lamps lit: snow never lies on water or light", () => {
     setPropDesigns(JSON.parse(designs) as PropDesign[]);
     const upColours = (kind: string) => {

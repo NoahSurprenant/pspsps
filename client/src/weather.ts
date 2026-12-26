@@ -245,14 +245,25 @@ export const snowless: ReadonlySet<string> = new Set([
   "#8fd0f0", "#5fb3d9", "#fff3c4",
 ]);
 
+/**
+ * Whether a part lies like ground, a bank of earth or a low wall (a box at least 4 m long and at most 2.5 m high): in winter
+ * snow lies on its sides too, so a raised bank isn't a green stripe in a white world.
+ */
+export function liesLikeGround(part: { shape: string; width?: number; height?: number; depth?: number }): boolean {
+  return part.shape === "box" && Math.max(part.width ?? 0, part.depth ?? 0) >= 4 && (part.height ?? Infinity) <= 2.5;
+}
+
 /** Whether a face whose normal points <normalY> up holds snow. */
 export function holdsSnow(normalY: number): boolean {
   return normalY > snowHolds;
 }
 
-/** A flat colour under winter's snow: most of the way to the snow's own, so a path or a lawn still shows faintly through it. */
+/** A flat colour under winter's snow: most of the way to the snow's own, so a path or a lawn still shows faintly through it; water as it is. */
 export function snowy(hex: string, cover = 0.84): string {
-  const [r, g, b] = mixRgb(rgb(hex), rgb(snowColour), cover);
+  const own = rgb(hex);
+  // Water stays water.
+  if (isWater(own[0] * 255, own[1] * 255, own[2] * 255)) return hex;
+  const [r, g, b] = mixRgb(own, rgb(snowColour), cover);
   const byte = (c: number) => Math.round(c * 255).toString(16).padStart(2, "0");
   return `#${byte(r)}${byte(g)}${byte(b)}`;
 }
@@ -265,6 +276,13 @@ export interface SnowBrush {
   beginPath(): void;
   ellipse(x: number, y: number, radiusX: number, radiusY: number, rotation: number, startAngle: number, endAngle: number): void;
   fill(): void;
+  getImageData(x: number, y: number, width: number, height: number): { data: Uint8ClampedArray };
+  putImageData(image: { data: Uint8ClampedArray }, x: number, y: number): void;
+}
+
+/** Whether a painted colour (0 to 255 each) is water: the sea, a river, a pool, which snow never covers. */
+export function isWater(r: number, g: number, b: number): boolean {
+  return b - r > 40 && b >= g;
 }
 
 /** How much of what is painted under it the snow covers. */
@@ -273,9 +291,11 @@ export const snowCoverAlpha = 0.86;
 /**
  * Lays winter's snow over a painting <width> by <height> (in the painting's own units, <scale> to the metre): a white
  * blanket that lets the painting show faintly through, with soft drifts of shade on it, the same for the same painting.
+ * Given the canvas's <pixels>, the water painted on it (isWater) is left as it was.
  */
-export function snowCover(brush: SnowBrush, width: number, height: number, scale: number, seed = 1): void {
+export function snowCover(brush: SnowBrush, width: number, height: number, scale: number, seed = 1, pixels?: { width: number; height: number }): void {
   const random = seeded(seed);
+  const before = pixels ? brush.getImageData(0, 0, pixels.width, pixels.height) : undefined;
   brush.globalAlpha = snowCoverAlpha;
   brush.fillStyle = snowColour;
   brush.fillRect(0, 0, width, height);
@@ -289,4 +309,18 @@ export function snowCover(brush: SnowBrush, width: number, height: number, scale
     brush.fill();
   }
   brush.globalAlpha = 1;
+  if (before && pixels) keepWater(brush, before.data, pixels);
+}
+
+// Puts back the water painted under the snow (<before>, the painting's <pixels>): the sea stays the sea in winter.
+function keepWater(brush: SnowBrush, before: Uint8ClampedArray, pixels: { width: number; height: number }): void {
+  const after = brush.getImageData(0, 0, pixels.width, pixels.height);
+  for (let at = 0; at < before.length; at += 4) {
+    if (isWater(before[at] ?? 0, before[at + 1] ?? 0, before[at + 2] ?? 0)) {
+      after.data[at] = before[at] ?? 0;
+      after.data[at + 1] = before[at + 1] ?? 0;
+      after.data[at + 2] = before[at + 2] ?? 0;
+    }
+  }
+  brush.putImageData(after, 0, 0);
 }

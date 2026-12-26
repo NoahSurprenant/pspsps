@@ -2095,7 +2095,7 @@ function painted(scene: Scene, name: string, key: string, size: { width: number;
     const brush = made.getContext("2d") as unknown as Brush;
     brush.scale(width / size.width, height / size.height);
     paint(brush, size.scale);
-    if (snow) snowCover(brush as unknown as SnowBrush, size.width, size.height, size.scale);
+    if (snow) snowCover(brush as unknown as SnowBrush, size.width, size.height, size.scale, 1, { width, height });
     return made;
   });
   // The texture draws from the kept canvas, and leaves it be when the room's scene is disposed.

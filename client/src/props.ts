@@ -14,7 +14,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { modelData } from "./meshes";
 import type { PropView } from "./types";
-import { holdsSnow, snowColour, snowless } from "./weather";
+import { holdsSnow, liesLikeGround, snowColour, snowless, snowy } from "./weather";
 
 /** The dark ink every outline in a room is drawn in. */
 export const ink = "#2a2230";
@@ -192,27 +192,30 @@ export function meshOf(scene: Scene, name: string, shape: VertexData | undefined
   return mesh;
 }
 
+/** How far a bank's sides go to snow's white: most of the way, its own colour showing through. */
+const bankCover = 0.7;
+
 /** A part's vertices, <grow> metres larger all round, coloured <hex> (the tops a touch lighter, or under <snow>, snow). */
 function piece(part: Part, grow: number, hex: string, snow = false): VertexData {
   const data = shapeOf(part, grow);
   const turn = part.turn ?? [0, 0, 0];
   data.transform(Matrix.Compose(Vector3.One(), Quaternion.FromEulerAngles(...turn), new Vector3(...part.at)));
-  const colour = Color3.FromHexString(hex);
+  // Water and light never hold snow (weather.ts, snowless); a bank of earth or a low wall is snowy on its sides too.
+  const catches = snow && grow === 0 && !snowless.has(hex.toLowerCase());
+  const colour = Color3.FromHexString(catches && liesLikeGround(part) ? snowy(hex, bankCover) : hex);
   const top = grow > 0 ? colour : Color3.FromHexString(topOf(hex));
   const normals = data.normals ?? [];
   const count = (data.positions?.length ?? 0) / 3;
   const colours = new Float32Array(count * 4);
   const own = grow === 0 && part.shape === "model" ? modelData(part.model)?.colours : undefined;
   const snowWhite = Color3.FromHexString(snowColour);
-  // Water and light never hold snow (weather.ts, snowless).
-  const snowy = snow && grow === 0 && !snowless.has(hex.toLowerCase());
   for (let i = 0; i < count; i++) {
     const up = normals[i * 3 + 1] ?? 0;
     let c = up > 0.7 ? top : colour;
     if (own) {
       c = Color3.FromHexString(own[i] ?? hex);
     }
-    if (snowy && holdsSnow(up)) {
+    if (catches && holdsSnow(up)) {
       c = snowWhite;
     }
     colours.set([c.r, c.g, c.b, 1], i * 4);

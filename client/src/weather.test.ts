@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { daylight, neutral } from "./daylight";
 import {
-  clearSkies, flashAt, maxStrikes, WeatherBook, flashShape, holdsSnow, intensityAt, isWinter, maxParticles, particleCount, projectileKindFor, snowColour,
+  clearSkies, isWater, liesLikeGround, flashAt, maxStrikes, WeatherBook, flashShape, holdsSnow, intensityAt, isWinter, maxParticles, particleCount, projectileKindFor, snowColour,
   snowCover, snowCoverAlpha, snowy, strikesOf, weatherFor, withWeather, type SnowBrush, type WeatherView,
 } from "./weather";
 
@@ -137,6 +137,23 @@ describe("the light under the weather", () => {
 });
 
 describe("winter's snow on the ground", () => {
+  it("never covers water painted on the ground: the sea, a river, a pool", () => {
+    // Two pixels: the sea and a lawn. The cover paints both white; the sea is put back.
+    let image = new Uint8ClampedArray([95, 179, 217, 255, 111, 174, 95, 255]);
+    const brush: SnowBrush = {
+      fillStyle: "", globalAlpha: 1,
+      fillRect: () => { image = new Uint8ClampedArray([243, 247, 251, 255, 243, 247, 251, 255]); },
+      beginPath: () => undefined, ellipse: () => undefined, fill: () => undefined,
+      getImageData: () => ({ data: new Uint8ClampedArray(image) }),
+      putImageData: (put) => { image = put.data; },
+    };
+
+    snowCover(brush, 2, 1, 1, 1, { width: 2, height: 1 });
+
+    expect([...image]).toEqual([95, 179, 217, 255, 243, 247, 251, 255]);
+    expect([isWater(95, 179, 217), isWater(111, 174, 95), isWater(217, 241, 251)]).toEqual([true, false, false]);
+  });
+
   it("lies on tops, roofs and the upper part of a crown, never on walls", () => {
     expect(holdsSnow(1)).toBe(true);
     expect(holdsSnow(0.8)).toBe(true);
@@ -145,10 +162,18 @@ describe("winter's snow on the ground", () => {
     expect(holdsSnow(-1)).toBe(false);
   });
 
+  it("lies on the sides of what lies like ground: banks and low walls, not houses or crates", () => {
+    expect(liesLikeGround({ shape: "box", width: 2.7, height: 1.9, depth: 9.6 })).toBe(true);
+    expect(liesLikeGround({ shape: "box", width: 12, height: 6, depth: 1 })).toBe(false);
+    expect(liesLikeGround({ shape: "box", width: 1, height: 1, depth: 1 })).toBe(false);
+    expect(liesLikeGround({ shape: "ball" })).toBe(false);
+  });
+
   it("turns a flat colour most of the way to snow, so the ground still shows through", () => {
     expect(snowy("#6fae5f")).not.toBe(snowColour);
     expect(snowy("#6fae5f", 1)).toBe(snowColour);
     expect(snowy("#000000", 0)).toBe("#000000");
+    expect(snowy("#5fb3d9")).toBe("#5fb3d9");
   });
 
   it("covers a painting with snow and drifts on it, the same every time", () => {
@@ -161,6 +186,8 @@ describe("winter's snow on the ground", () => {
         beginPath: () => undefined,
         ellipse: (...a) => made.push(`drift ${a.map((n) => n.toFixed(2)).join(",")}`),
         fill: () => undefined,
+        getImageData: () => ({ data: new Uint8ClampedArray(4) }),
+        putImageData: () => undefined,
       };
       snowCover(brush, 200, 100, 10, seed);
       return { made, brush };
