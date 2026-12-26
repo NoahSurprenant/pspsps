@@ -149,7 +149,7 @@ describe("a bubble's lines", () => {
 
     expect(lines.join(" ")).toBe(tour);
     expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(32);
-    expect(lines.length).toBe(4);
+    expect(lines).toHaveLength(4);
   });
 
   it("keeps a word longer than a line whole, on a line of its own", () => {
