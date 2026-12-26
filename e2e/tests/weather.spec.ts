@@ -23,7 +23,7 @@ test("in snowfall, snow lies on the ground outdoors and falls, cats throw snowba
   await expectRoom(page, "Town Square");
 
   await expect.poll(() => page.evaluate(() => window.pspsps?.weather()), { message: "snow falls outdoors", timeout: 15_000 })
-    .toMatchObject({ kind: "snow", winter: true, snowy: true, projectile: "snowball", falling: expect.any(Number) as number });
+    .toMatchObject({ kind: "snow", winter: true, snowy: true, projectile: "snowball" });
   expect((await page.evaluate(() => window.pspsps?.weather()))?.falling).toBeGreaterThan(0);
 
   await goThroughDoor(page, "cafe", "Cat Café");

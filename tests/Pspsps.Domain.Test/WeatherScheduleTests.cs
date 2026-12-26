@@ -122,7 +122,10 @@ public sealed class WeatherScheduleTests
     [Test]
     public void TheSameSeed_GivesTheSameWeather()
     {
-        Assert.That(Walk(winter: false, 50, seed: 7), Is.EqualTo(Walk(winter: false, 50, seed: 7)));
+        var first = Walk(winter: false, 50, seed: 7);
+        var again = Walk(winter: false, 50, seed: 7);
+
+        Assert.That(again, Is.EqualTo(first));
     }
 
     [Test]
