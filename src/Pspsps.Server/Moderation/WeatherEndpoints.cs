@@ -17,7 +17,7 @@ public static class WeatherEndpoints
         var weather = admin.MapGroup("/weather");
 
         weather.MapGet("", (ClaimsPrincipal user, IModerationService moderation, SeasonClock seasons, IGrainFactory grains, TimeProvider time) =>
-            Admin(user, moderation, async () => Results.Ok(await OverviewAsync(seasons, grains, time, recheck: false))));
+            Admin(user, moderation, async () => Results.Ok(await OverviewAsync(seasons, grains, time, recheck: null))));
 
         // Holds the season at winter or not winter, or gives it back to the calendar; every world looks again at once.
         weather.MapPut("/season", (SeasonRequestView body, HttpRequest request, ClaimsPrincipal user, IModerationService moderation,
@@ -26,7 +26,7 @@ public static class WeatherEndpoints
             {
                 await season.SetAsync(adminId, body.Holding, CancellationToken.None);
                 seasons.Held(body.Holding);
-                return Results.Ok(await OverviewAsync(seasons, grains, time, recheck: true));
+                return Results.Ok(await OverviewAsync(seasons, grains, time, recheck: body.Holding));
             }));
 
         // Starts weather in one world now, to see it: a shower, a storm, snowfall (in winter), or clear skies.
@@ -50,14 +50,15 @@ public static class WeatherEndpoints
             }));
     }
 
-    private static async Task<WeatherOverviewView> OverviewAsync(SeasonClock seasons, IGrainFactory grains, TimeProvider time, bool recheck)
+    // <recheck>: the season an admin just held it at, which every world looks at again; null to only read.
+    private static async Task<WeatherOverviewView> OverviewAsync(SeasonClock seasons, IGrainFactory grains, TimeProvider time, SeasonOverride? recheck)
     {
         var holding = await seasons.HoldingAsync();
         var worlds = new List<WorldWeatherView>();
         foreach (var world in WorldCatalog.All.Append(WorldCatalog.Preview))
         {
             var grain = grains.GetGrain<IWeatherGrain>(world.Id);
-            worlds.Add(new WorldWeatherView(world.Id, world.Name, recheck ? await grain.Recheck() : await grain.Current()));
+            worlds.Add(new WorldWeatherView(world.Id, world.Name, recheck is { } holding ? await grain.Recheck(holding) : await grain.Current()));
         }
 
         return new WeatherOverviewView(holding, Seasons.IsWinter(time.GetUtcNow(), holding), Seasons.TimeZone, worlds);

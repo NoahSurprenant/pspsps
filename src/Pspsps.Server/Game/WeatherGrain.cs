@@ -1,13 +1,16 @@
 using Orleans.Runtime;
 using Pspsps.Domain;
 using Pspsps.Domain.Weather;
+using Pspsps.Domain.Worlds;
 
 namespace Pspsps.Server.Game;
 
 /// <summary>
 /// Holds a world's weather in memory and moves it on by its schedule, looking every <see cref="LookEvery"/>; a change (the
 /// next spell, or the season turning) is told to every tab. Kept alive: the weather would start over clear if it slept.
-/// A world whose grain is lost (its pod gone) starts over clear on another.
+/// A grain that moves to another pod takes its weather with it (<see cref="IGrainMigrationParticipant"/>); one whose pod
+/// died starts over clear on another. Either way it tells every tab its weather as it comes up, so none keeps an old one.
+/// The preview world, the admins' alone, tells nobody: its cats see its weather when they come into a room.
 /// </summary>
 [KeepAlive]
 internal sealed partial class WeatherGrain(
@@ -15,8 +18,11 @@ internal sealed partial class WeatherGrain(
     SeasonClock seasons,
     IWeatherBroadcaster broadcaster,
     Random random,
-    ILogger<WeatherGrain> logger) : Grain, IWeatherGrain
+    ILogger<WeatherGrain> logger) : Grain, IWeatherGrain, IGrainMigrationParticipant
 {
+    private const string CarriedKey = "weather";
+
+    private WeatherCarried? _carried;
     /// <summary>How often the grain looks whether its spell ended or the season turned.</summary>
     internal static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(5);
 
@@ -30,12 +36,36 @@ internal sealed partial class WeatherGrain(
     public override async Task OnActivateAsync(CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
-        _winter = await seasons.IsWinterAsync(now);
-        _spell = WeatherSchedule.First(now, random);
+        if (_carried is { } carried)
+        {
+            (_spell, _winter) = (carried.Spell, carried.Winter);
+        }
+        else
+        {
+            _winter = await seasons.IsWinterAsync(now);
+            _spell = WeatherSchedule.First(now, random);
+        }
+
         this.RegisterGrainTimer(
             static (grain, _) => grain.Look(),
             this,
             new GrainTimerCreationOptions { DueTime = LookEvery, Period = LookEvery });
+        await Tell();
+    }
+
+    public void OnDehydrate(IDehydrationContext dehydrationContext)
+    {
+        ArgumentNullException.ThrowIfNull(dehydrationContext);
+        dehydrationContext.TryAddValue(CarriedKey, WeatherCarried.From(_spell, _winter));
+    }
+
+    public void OnRehydrate(IRehydrationContext rehydrationContext)
+    {
+        ArgumentNullException.ThrowIfNull(rehydrationContext);
+        if (rehydrationContext.TryGetValue(CarriedKey, out WeatherCarried? carried))
+        {
+            _carried = carried;
+        }
     }
 
     public Task<WeatherView> Current() => Task.FromResult(View);
@@ -58,8 +88,9 @@ internal sealed partial class WeatherGrain(
         return View;
     }
 
-    public async Task<WeatherView> Recheck()
+    public async Task<WeatherView> Recheck(SeasonOverride holding)
     {
+        seasons.Held(holding);
         await Look();
         return View;
     }
@@ -81,6 +112,11 @@ internal sealed partial class WeatherGrain(
     // Every tab hears it, and those in this world draw it; one that misses it is given the weather with its next room.
     private async Task Tell()
     {
+        if (WorldId == WorldCatalog.PreviewId)
+        {
+            return;
+        }
+
         try
         {
             await broadcaster.WeatherChanged(WorldId, View);
@@ -93,4 +129,23 @@ internal sealed partial class WeatherGrain(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The weather of world {WorldId} changed but couldn't be told; tabs see it with their next room")]
     private static partial void LogNotTold(ILogger logger, Exception exception, string worldId);
+}
+
+/// <summary>A world's weather as its grain carries it to another pod (<see cref="WeatherGrain"/>, migration).</summary>
+[GenerateSerializer, Immutable]
+public sealed record WeatherCarried(
+    [property: Id(0)] WeatherKind Kind,
+    [property: Id(1)] DateTimeOffset Since,
+    [property: Id(2)] DateTimeOffset Until,
+    [property: Id(3)] int Seed,
+    [property: Id(4)] bool Winter)
+{
+    /// <summary>The spell carried.</summary>
+    public WeatherSpell Spell => new(Kind, Since, Until, Seed);
+
+    public static WeatherCarried From(WeatherSpell spell, bool winter)
+    {
+        ArgumentNullException.ThrowIfNull(spell);
+        return new(spell.Kind, spell.Since, spell.Until, spell.Seed, winter);
+    }
 }

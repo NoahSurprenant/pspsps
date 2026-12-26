@@ -694,10 +694,15 @@ type GardenView 6: Int32 Harvests
 
 grain IWeatherGrain 1: Task<WeatherView> Current()
 grain IWeatherGrain 1: Task<WeatherView> Begin(String kind)
-grain IWeatherGrain 1: Task<WeatherView> Recheck()
+grain IWeatherGrain 1: Task<WeatherView> Recheck(SeasonOverride holding)
 type RoomSnapshot 22: WeatherView Weather
 type WeatherView 0: String Kind
 type WeatherView 1: Boolean Winter
 type WeatherView 2: DateTimeOffset Since
 type WeatherView 3: DateTimeOffset Until
 type WeatherView 4: Int32 Seed
+type WeatherCarried 0: WeatherKind Kind
+type WeatherCarried 1: DateTimeOffset Since
+type WeatherCarried 2: DateTimeOffset Until
+type WeatherCarried 3: Int32 Seed
+type WeatherCarried 4: Boolean Winter

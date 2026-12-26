@@ -1,4 +1,5 @@
 using Orleans.CodeGeneration;
+using Pspsps.Domain.Weather;
 
 namespace Pspsps.Server.Game;
 
@@ -20,6 +21,9 @@ public interface IWeatherGrain : IGrainWithStringKey
     /// </summary>
     Task<WeatherView> Begin(string kind);
 
-    /// <summary>Looks at the season again at once (an admin just changed it), and tells the world if that changed its weather.</summary>
-    Task<WeatherView> Recheck();
+    /// <summary>
+    /// Looks at the season again at once, held at <paramref name="holding"/> as an admin just saved it (this pod may have
+    /// read the setting moments before), and tells the world if that changed its weather.
+    /// </summary>
+    Task<WeatherView> Recheck(SeasonOverride holding);
 }

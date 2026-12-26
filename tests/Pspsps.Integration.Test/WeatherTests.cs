@@ -139,6 +139,55 @@ public sealed class WeatherTests
     }
 
     [Test]
+    public async Task ARecheck_TakesTheAdminsWord_EvenWhereThePodReadTheSeasonMomentsAgo()
+    {
+        // Another pod read "Automatic" moments ago; the admin saved "NotWinter" elsewhere: the recheck carries the word itself.
+        var grains = Game.Services.GetRequiredService<IGrainFactory>();
+        var grain = grains.GetGrain<IWeatherGrain>("tabby");
+        await grain.Current();
+        using var admin = await AdminClientAsync();
+        await HoldSeasonAsync(admin, "Automatic");
+        var (adminPlayer, _) = await Game.SignInGuestAsync();
+        Game.Admins.Add(adminPlayer.Id);
+        await Game.Get<ISeasonService>().SetAsync(adminPlayer.Id, SeasonOverride.NotWinter, CancellationToken.None);
+
+        var rechecked = await grain.Recheck(SeasonOverride.NotWinter);
+
+        Assert.That(rechecked.Winter, Is.False);
+    }
+
+    [Test]
+    public async Task AWorldsGrainComingUp_TellsEveryTabItsWeather()
+    {
+        var (_, watching) = await Game.ConnectGuestAsync();
+        await using var _ = watching;
+        var heard = new Recorder(watching);
+        var world = $"test-{Guid.NewGuid():N}";
+
+        var now = await Game.Services.GetRequiredService<IGrainFactory>().GetGrain<IWeatherGrain>(world).Current();
+
+        Assert.That(await heard.Saw<(string World, WeatherView Weather)>("WeatherChanged", w => w.World == world && w.Weather == now, TimeSpan.FromSeconds(10)), Is.True);
+    }
+
+    [Test]
+    public async Task ThePreviewWorldsWeather_IsToldToNobody()
+    {
+        using var admin = await AdminClientAsync();
+        await HoldSeasonAsync(admin, "NotWinter");
+        var (_, watching) = await Game.ConnectGuestAsync();
+        await using var _ = watching;
+        var heard = new Recorder(watching);
+
+        using var started = await SendAsync(admin, HttpMethod.Post, "/worlds/preview/begin", new { kind = "storm" });
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(started.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(await heard.Saw<(string World, WeatherView Weather)>("WeatherChanged", w => w.World == "preview", TimeSpan.FromSeconds(3)), Is.False);
+        });
+    }
+
+    [Test]
     public async Task TheWeatherEndpoints_AreForAdminsOnly_AndChangesComeOnlyFromTheAdminApp()
     {
         var (_, cookie) = await Game.SignInGuestAsync();
