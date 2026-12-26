@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CatLook, wrapBubble } from "./look";
+import { bubbleHeight, bubbleLineLength, bubbleMillisecondsFor, bubbleOffsetY, CatLook, nameLabelTop, wrapBubble } from "./look";
 
 const t0 = 1_000_000;
 
@@ -148,11 +148,59 @@ describe("a bubble's lines", () => {
     const lines = wrapBubble(tour).split("\n");
 
     expect(lines.join(" ")).toBe(tour);
-    expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(32);
+    expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(bubbleLineLength);
     expect(lines).toHaveLength(4);
   });
 
-  it("keeps a word longer than a line whole, on a line of its own", () => {
-    expect(wrapBubble("a pspspspspspspspspspspspspspspspspsps b")).toBe("a\npspspspspspspspspspspspspspspspspsps\nb");
+  it("breaks a word longer than a line, a long link among them, into pieces that fit", () => {
+    const link = "https://example.com/a/very/long/path/that/goes/on/and/on?with=a&query=string";
+    const lines = wrapBubble(`see ${link} now`).split("\n");
+
+    expect(lines.join("").replaceAll(" ", "")).toBe(`see${link}now`);
+    expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(bubbleLineLength);
+    expect(lines[0]).toBe("see");
+  });
+
+  it("breaks writing without spaces (Chinese, Japanese) where it must, each wide character counting as two", () => {
+    const chinese = "猫咪们在小镇广场上玩耍然后去咖啡馆喝牛奶再去商店买帽子最后回家睡觉";
+    const lines = wrapBubble(chinese).split("\n");
+
+    expect(lines.join("")).toBe(chinese);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(bubbleLineLength / 2);
+  });
+
+  it("never splits an emoji, even one made of several", () => {
+    const family = "👩‍👩‍👧";
+    const lines = wrapBubble(`${family.repeat(20)} 🐱`).split("\n");
+
+    expect(lines.join("").replaceAll(" ", "")).toBe(`${family.repeat(20)}🐱`);
+    for (const line of lines.slice(0, -1)) expect(line.replaceAll(family, "")).toBe("");
+    expect(lines.length).toBeGreaterThan(1);
+  });
+});
+
+describe("where a bubble hangs", () => {
+  it("keeps its bottom above the cat's name, however many lines it has, a one-line bubble where it always was", () => {
+    for (const lines of [1, 2, 4]) {
+      const bottom = bubbleOffsetY(lines) + bubbleHeight(lines) / 2;
+      expect(bottom, `${lines} lines`).toBeLessThan(nameLabelTop);
+      expect(nameLabelTop - bottom, `${lines} lines`).toBeLessThan(15);
+    }
+    expect(bubbleOffsetY(1)).toBe(-42);
+  });
+});
+
+describe("how long a bubble shows", () => {
+  it("shows a short line six seconds, and a long one longer, by its length", () => {
+    expect(bubbleMillisecondsFor("pspsps")).toBe(CatLook.bubbleMilliseconds);
+    expect(bubbleMillisecondsFor("x".repeat(117))).toBeGreaterThanOrEqual(10_000);
+    expect(bubbleMillisecondsFor("x".repeat(120))).toBeGreaterThan(bubbleMillisecondsFor("x".repeat(80)));
+
+    const look = new CatLook();
+    const tour = "x".repeat(117);
+    look.say(tour, t0);
+    expect(look.bubbleAt(t0 + CatLook.bubbleMilliseconds + 1_000)).toBe(tour);
+    expect(look.bubbleAt(t0 + bubbleMillisecondsFor(tour) + 1)).toBeUndefined();
   });
 });
