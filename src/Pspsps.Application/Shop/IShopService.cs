@@ -1,4 +1,5 @@
 using Pspsps.Domain.Shop;
+using Pspsps.Domain.Tours;
 
 namespace Pspsps.Application.Shop;
 
@@ -43,4 +44,22 @@ public interface IShopService
 
     /// <summary>The player's team beat Tusk: his cloak, once (<see cref="Domain.Players.Player.EarnTuskCloak"/>), and whether it was given now.</summary>
     Task<(Wardrobe Wardrobe, bool Earned)> EarnTuskCloakAsync(Guid playerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The player at the tour booth: whether their cat is a tour guide (it passed the quiz), and how many more days it waits
+    /// before it may take the quiz (0 when it may: <see cref="Domain.Players.Player.TourQuizDaysLeft"/>).
+    /// </summary>
+    Task<(bool IsGuide, int DaysLeft)> TourBoothAsync(Guid playerId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The player's cat takes the tour guide quiz with <paramref name="answers"/> (<see cref="Domain.Players.Player.TakeTourQuiz"/>):
+    /// how it went, the hat given (once) when it passed, saved.
+    /// </summary>
+    Task<(Wardrobe Wardrobe, TourQuizResult Result)> TakeTourQuizAsync(Guid playerId, IReadOnlyCollection<TourAnswer> answers, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// What the player's cat says giving a tour of the room <paramref name="roomId"/> (<see cref="Domain.Players.Player.TourLineFor"/>):
+    /// refused without the tour guide hat on, or where there is no tour (a home, no room).
+    /// </summary>
+    Task<string> TourLineAsync(Guid playerId, string? roomId, CancellationToken cancellationToken);
 }

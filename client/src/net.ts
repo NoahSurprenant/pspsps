@@ -10,7 +10,7 @@ import type { ShopAction } from "./shop";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, GardenView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
   CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, SurfPaidView, Shop, SnowPlanView, SnowScreen,
-  PetsView, PetView, SlideScreen, ThrowView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
+  PetsView, PetView, SlideScreen, ThrowView, TourAnswerView, TourBoothView, TourResultView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
 
 export interface GameEvents {
@@ -451,6 +451,21 @@ export class GameConnection {
   }
 
   /** Opens the fire dojo's Sensei's menu: he gives the cat its amulet the first time. */
+  /** The tour booth of the room the cat is in: whether it is a guide, how long it waits, and a quiz of its own. */
+  openTourBooth(): Promise<TourBoothView> {
+    return this.call<TourBoothView>("OpenTourBooth");
+  }
+
+  /** Hands in the tour guide quiz: the server marks it, and gives the hat once it passes. */
+  answerTourQuiz(answers: readonly TourAnswerView[]): Promise<TourResultView> {
+    return this.call<TourResultView>("AnswerTourQuiz", answers);
+  }
+
+  /** In the tour guide hat: says the room's tour line in its chat, for everyone there. */
+  giveTour(): Promise<void> {
+    return this.call("GiveTour");
+  }
+
   openFireSensei(): Promise<FireSenseiScreen> {
     return this.call<FireSenseiScreen>("OpenFireSensei");
   }

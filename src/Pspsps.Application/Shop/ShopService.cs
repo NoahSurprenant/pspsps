@@ -5,6 +5,7 @@ using Pspsps.Domain;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Shop;
+using Pspsps.Domain.Tours;
 
 namespace Pspsps.Application.Shop;
 
@@ -67,6 +68,29 @@ internal sealed class ShopService(IApplicationDbContext db, IRoomLibrary rooms, 
 
     public Task<(Wardrobe Wardrobe, bool Earned)> EarnTuskCloakAsync(Guid playerId, CancellationToken cancellationToken) =>
         EarnGemAsync(playerId, player => player.EarnTuskCloak(time.GetUtcNow()), cancellationToken);
+
+    public async Task<(bool IsGuide, int DaysLeft)> TourBoothAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == playerId, cancellationToken)
+            ?? throw new DomainException(NotFound);
+        return (player.IsTourGuide, player.TourQuizDaysLeft(time.GetUtcNow()));
+    }
+
+    public async Task<(Wardrobe Wardrobe, TourQuizResult Result)> TakeTourQuizAsync(
+        Guid playerId, IReadOnlyCollection<TourAnswer> answers, CancellationToken cancellationToken)
+    {
+        // Decided again with the change, if it is: the last time is the one saved.
+        TourQuizResult? result = null;
+        var wardrobe = await ChangeAsync(playerId, player => { result = player.TakeTourQuiz(answers, time.GetUtcNow()); }, cancellationToken);
+        return (wardrobe, result ?? throw new InvalidOperationException("The quiz wasn't marked."));
+    }
+
+    public async Task<string> TourLineAsync(Guid playerId, string? roomId, CancellationToken cancellationToken)
+    {
+        var player = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == playerId, cancellationToken)
+            ?? throw new DomainException(NotFound);
+        return player.TourLineFor(roomId);
+    }
 
     // An element's gem (or Tusk's cloak), earned by <earn> (whether it is new), decided again with the change if it is.
     private async Task<(Wardrobe Wardrobe, bool Earned)> EarnGemAsync(Guid playerId, Func<Player, bool> earn, CancellationToken cancellationToken)

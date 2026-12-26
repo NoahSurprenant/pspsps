@@ -3220,3 +3220,20 @@ button.danger {
     width: min(22rem, 48%);
   }
 }
+
+/* The tour booth's sheet: the quiz's words, its question said as it comes, and its four choices one under another. */
+.tour-booth .tour-words p {
+  margin: 0.25rem 0;
+}
+
+.tour-booth .tour-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+
+/* Give a tour, among the emotes: only for a cat in the tour guide hat. */
+.emote-list .tour-give[hidden] {
+  display: none;
+}

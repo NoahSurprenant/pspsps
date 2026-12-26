@@ -254,9 +254,7 @@ public sealed partial class Player
         var item = ShopCatalog.Find(itemId) ?? throw new DomainException("That isn't in the shop.");
         if (item.Earned)
         {
-            throw new DomainException(item.Id == ShopCatalog.AmuletId
-                ? ShopCatalog.AmuletFromTheSensei
-                : $"The {item.Name} isn't sold: it's earned at {EarnedAt(item)}.");
+            throw new DomainException(NotSold(item));
         }
 
         if (!ShopCatalog.SoldIn(item, room.Id, mallOpen))
@@ -340,8 +338,20 @@ public sealed partial class Player
         return item;
     }
 
-    private static string NotYetEarned(ShopItem item) =>
-        item.Id == ShopCatalog.AmuletId ? ShopCatalog.AmuletFromTheSensei : $"Earn the {item.Name} at {GameOf(item)} first.";
+    private static string NotYetEarned(ShopItem item) => item.Id switch
+    {
+        ShopCatalog.AmuletId => ShopCatalog.AmuletFromTheSensei,
+        ShopCatalog.TourGuideHatId => ShopCatalog.TourGuideHatFromTheBooth,
+        _ => $"Earn the {item.Name} at {GameOf(item)} first.",
+    };
+
+    // What a cat asking to buy something earned is told: where it is earned.
+    private static string NotSold(ShopItem item) => item.Id switch
+    {
+        ShopCatalog.AmuletId => ShopCatalog.AmuletFromTheSensei,
+        ShopCatalog.TourGuideHatId => ShopCatalog.TourGuideHatFromTheBooth,
+        _ => $"The {item.Name} isn't sold: it's earned at {EarnedAt(item)}.",
+    };
 
     // The dojo game a suit's piece is earned at.
     private static string GameOf(ShopItem item) => DojoOf(item).Game;

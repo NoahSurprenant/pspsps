@@ -803,6 +803,39 @@ export interface FireScreen {
   notice?: string | null;
 }
 
+/** A question of the tour guide quiz (TourViews.cs, TourQuestionView): its text and four choices, never which is right. */
+export interface TourQuestionView {
+  id: number;
+  text: string;
+  choices: string[];
+}
+
+/**
+ * The tour booth for this player (TourViews.cs, TourBoothView): whether their cat is a tour guide, how many more days it waits
+ * before it may take the quiz (0 when it may), the age it must be, how many answers must be right, and its quiz.
+ */
+export interface TourBoothView {
+  isGuide: boolean;
+  daysLeft: number;
+  minimumAgeDays: number;
+  passMark: number;
+  questions: TourQuestionView[];
+}
+
+/** An answer handed in (TourViews.cs, TourAnswerView): the question's ID and the choice picked (0 to 3). */
+export interface TourAnswerView {
+  question: number;
+  choice: number;
+}
+
+/** How the quiz went (TourViews.cs, TourResultView): how many of how many were right, whether it passed, whether that gave the hat. */
+export interface TourResultView {
+  correct: number;
+  total: number;
+  passed: boolean;
+  hatGiven: boolean;
+}
+
 /**
  * The fire dojo's Sensei's menu (Contracts.cs, FireSenseiScreen): whether he gave the cat its amulet just now, whether it
  * owns the whole fire suit (only then can it beat him), whether it has the fire gem, and its progress toward the suit.
