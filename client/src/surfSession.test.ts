@@ -78,8 +78,7 @@ describe("a visit to the surf spot", () => {
     await session.choose("freestyle");
     session.point(480, 500);
     wait(session, 40);
-    await settle();
-    await settle();
+    await vi.waitFor(() => expect(session.payment?.state).toBe("paid"));
     expect(session.state).toBe("over");
     expect(till.finish).toHaveBeenCalledTimes(1);
     expect(till.finish).toHaveBeenCalledWith(7, session.ride.tick);
@@ -96,19 +95,21 @@ describe("a visit to the surf spot", () => {
     await session.choose("survival");
     wait(session, 2);
     session.leave();
-    await settle();
-    await settle();
+    await vi.waitFor(() => expect(till.left).toHaveBeenCalledWith(12));
     expect(till.finish).toHaveBeenCalledTimes(1);
-    expect(till.left).toHaveBeenCalledWith(12);
   });
 
-  it("says why a run wasn't paid", async () => {
-    const session = ready(bank(async () => { throw new Error("That ride wasn't started."); }), store());
-    await session.choose("freestyle");
-    session.leave();
-    await settle();
-    await settle();
-    expect(session.paymentWords).toBe("No coins this time: That ride wasn't started.");
+  it("says why a run wasn't paid, once trying again gets nowhere", async () => {
+    vi.useFakeTimers();
+    try {
+      const session = ready(bank(async () => { throw new Error("That ride wasn't started."); }), store());
+      await session.choose("freestyle");
+      session.leave();
+      await vi.advanceTimersByTimeAsync(finishRetry * 20);
+      expect(session.paymentWords).toBe("No coins this time: That ride wasn't started.");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows the judges of the wave just ridden, each with its score, and the boards left", async () => {
@@ -175,7 +176,7 @@ describe("a visit to the surf spot", () => {
     const session = ready(till);
     await session.choose("freestyle");
     wait(session, 0.5);
-    for (let n = 0; n < 6; n++) await settle();
+    await vi.waitFor(() => expect(session.payment?.state).toBe("paid"));
     expect(session.state).toBe("over");
     expect(till.finish).toHaveBeenCalledTimes(1);
     expect(session.paymentWords).toBe("Paid while you were away: 30 coins.");
