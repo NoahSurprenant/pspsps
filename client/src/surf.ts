@@ -108,8 +108,8 @@ const respawnFrames = 75;
 export const judgesFrames = 101;
 
 // A stage's half sizes, for what touches what: the cat's board, a block of ice, the shark.
-const boardHalf = [4500, 800] as const;
-const iceHalf = [4000, 2000] as const;
+export const boardHalf = [4500, 800] as const;
+export const iceHalf = [4000, 2000] as const;
 const sharkHalf = [9000, 3000] as const;
 
 /** The rounded degrees of a tangent's halves: tanHalf[k] = tan(k + 0.5°) × 10⁶. */
