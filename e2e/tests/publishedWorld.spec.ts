@@ -525,7 +525,7 @@ test("a water balloon thrown into the Mine Shack's garden tank brings its water 
   await page.waitForTimeout(1500);
   const tank = await page.evaluate(() => {
     const chunk = window.pspsps?.room()?.snapshot.chunks?.find((c) => c.roomId === "mine");
-    const prop = chunk?.props.find((p) => p.kind === "garden-tank");
+    const prop = chunk?.props?.find((p) => p.kind === "garden-tank");
     return chunk && prop ? { x: chunk.x + prop.x, z: chunk.z + prop.z } : undefined;
   });
   if (!tank) throw new Error("no garden tank in the Mine Shack (the first test publishes it)");
