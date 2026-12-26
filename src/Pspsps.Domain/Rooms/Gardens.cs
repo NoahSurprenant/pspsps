@@ -36,6 +36,34 @@ public sealed class Gardens
     /// <summary>Whether there is any garden here at all.</summary>
     public bool Any => _gardens.Count > 0;
 
+    /// <summary>Whether no garden here changes until something lands in a tank.</summary>
+    public bool Idle => _gardens.Values.All(garden => garden.Idle);
+
+    /// <summary>
+    /// Whether a cat at <paramref name="cat"/> (world metres) sees the garden of <paramref name="roomId"/>: it is in that
+    /// room or within <see cref="WorldSpace.ViewDistance"/> of its floor. A room alone is seen by every cat in it.
+    /// </summary>
+    public bool InSight(string roomId, Position cat)
+    {
+        if (_space is null)
+        {
+            return true;
+        }
+
+        var room = _space.Rooms.First(r => r.Id == roomId);
+        var local = _space.ToLocal(roomId, cat);
+        var dx = Math.Max(0, Math.Abs(local.X) - (room.Width / 2));
+        var dz = Math.Max(0, Math.Abs(local.Z) - (room.Depth / 2));
+        return Math.Sqrt((dx * dx) + (dz * dz)) <= WorldSpace.ViewDistance;
+    }
+
+    /// <summary>
+    /// The gardens a cat that went from <paramref name="from"/> (nowhere, as it came in) to <paramref name="to"/> sees now
+    /// and did not before, as they look: what it is told as it walks up to them.
+    /// </summary>
+    public IReadOnlyList<(string RoomId, GardenLook Look)> CameIntoSight(Position? from, Position to) =>
+        [.. _gardens.Where(pair => InSight(pair.Key, to) && !(from is { } was && InSight(pair.Key, was))).Select(pair => (pair.Key, pair.Value.Look))];
+
     /// <summary>Each garden as cats see it now, by its room.</summary>
     public IReadOnlyList<(string RoomId, GardenLook Look)> Looks => [.. _gardens.Select(pair => (pair.Key, pair.Value.Look))];
 

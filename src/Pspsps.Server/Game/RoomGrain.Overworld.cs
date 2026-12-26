@@ -171,6 +171,7 @@ internal sealed partial class RoomGrain
         var cat = world.Find(playerId)!;
         await SyncNear(cat);
         await broadcaster.CatMoved(WatchersOf(playerId), playerId, position.X, position.Z);
+        await ShowGardensComingIntoSight(playerId, from, position);
         if (from is { } before && _ball is { } ball && ball.Kick(before, position))
         {
             _ballAt = time.GetUtcNow();

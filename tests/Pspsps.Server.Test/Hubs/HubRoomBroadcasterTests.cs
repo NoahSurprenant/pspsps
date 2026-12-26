@@ -101,16 +101,21 @@ public sealed class HubRoomBroadcasterTests
     }
 
     [Test]
-    public async Task AGardenThatChanged_IsToldToTheWholeGroup_TheOpenWorldsToo()
+    public async Task AGardenThatChanged_IsToldToARoomAlone_OrToTheTabsOfTheCatsThatSeeIt()
     {
         var hub = Substitute.For<IHubContext<GameHub, IGameClient>>();
-        var world = Substitute.For<IGameClient>();
-        hub.Clients.Group("tabby/overworld").Returns(world);
+        var room = Substitute.For<IGameClient>();
+        var near = Substitute.For<IGameClient>();
+        hub.Clients.Group("preview/cafe").Returns(room);
+        hub.Clients.Clients(Arg.Is<IReadOnlyList<string>>(tabs => tabs.SequenceEqual(new[] { "felix-tab" }))).Returns(near);
         var garden = new GardenView("mine", 6, true, false, 1, false, 0);
+        var broadcaster = new HubRoomBroadcaster(hub, new FakeTimeProvider());
 
-        await new HubRoomBroadcaster(hub, new FakeTimeProvider()).GardenChanged("tabby/overworld", garden);
+        await broadcaster.GardenChanged("preview/cafe", garden);
+        await broadcaster.GardenChanged(["felix-tab"], garden);
 
-        await world.Received(1).GardenChanged(garden);
+        await room.Received(1).GardenChanged(garden);
+        await near.Received(1).GardenChanged(garden);
     }
 
     [Test]

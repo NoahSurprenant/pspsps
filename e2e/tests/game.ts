@@ -300,6 +300,8 @@ declare global {
       portrait(outfit: Outfit): Promise<string> | undefined;
       wardrobe(): Promise<Wardrobe>;
       throws(): number;
+      /** How a room's community garden is drawn: its look (GardenView) and its props' stages; undefined with none drawn. */
+      garden(roomId: string): { look?: { level: number; flowing: boolean; stage: number }; stages: Record<string, number | undefined> } | undefined;
       aiming(): boolean;
     };
   }

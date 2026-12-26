@@ -125,16 +125,58 @@ public sealed class GardenTests
         });
     }
 
-    [Test]
-    public void FiveQuickThrows_OverflowOnlyBriefly_TooShortForTheWaterToReachTheSprinklers()
+    /// <summary>
+    /// The drain counts from the first throw into the empty tank and again from the overflow, not on a beat of its own: five
+    /// throws started at any of the five half-seconds of a drain's beat do just the same.
+    /// </summary>
+    [TestCase(0.0)]
+    [TestCase(0.5)]
+    [TestCase(1.0)]
+    [TestCase(1.5)]
+    [TestCase(2.0)]
+    public void FiveQuickThrows_FromAnyMomentOfTheDrainsBeat_OverflowForFiveSeconds_AndReachTheSprinklers(double start)
     {
-        var seen = Run(Fill(0), 12);
+        var seen = Run(Fill(start), start + 14);
 
         Assert.Multiple(() =>
         {
-            Assert.That(seen[2.5], Is.EqualTo(new GardenLook(Garden.OverflowLevel, true, false, CropStage.Seed, false, 0)));
-            Assert.That(seen[5], Is.EqualTo(new GardenLook(0, false, false, CropStage.Seed, false, 0)), "drained back, it stops and empties");
-            Assert.That(seen.Values.Any(look => look.Spraying), Is.False);
+            Assert.That(seen[start + 1.5], Is.EqualTo(new GardenLook(4, false, false, CropStage.Seed, false, 0)));
+            Assert.That(seen[start + 2], Is.EqualTo(new GardenLook(Garden.OverflowLevel + 1, true, false, CropStage.Seed, false, 0)));
+            Assert.That(seen[start + 5.5].Spraying, Is.False);
+            Assert.That(seen[start + 6], Is.EqualTo(new GardenLook(Garden.OverflowLevel, true, true, CropStage.Seed, false, 0)), "four seconds after it overflowed");
+            Assert.That(seen[start + 6.5].Flowing, Is.True);
+            Assert.That(seen[start + 7], Is.EqualTo(new GardenLook(0, false, true, CropStage.Seed, false, 0)), "drained back, it stops and empties; the pipes still spray");
+            Assert.That(seen[start + 10].Spraying, Is.True);
+            Assert.That(seen[start + 10.5], Is.EqualTo(new GardenLook(0, false, false, CropStage.Seed, false, 0)));
+        });
+    }
+
+    [Test]
+    public void OneCatThrowingEveryFourSeconds_KeepsTheWaterRunning()
+    {
+        var seen = Run([.. Fill(0), .. Enumerable.Range(0, 9).Select(n => 6.0 + (n * 4))], 40);
+
+        Assert.That(seen.Where(pair => pair.Key is >= 2 and <= 40).Select(pair => pair.Value.Flowing), Is.All.True);
+    }
+
+    [Test]
+    public void AThrowIntoATankAlreadyAsFullAsItGets_ChangesNothingCatsSee()
+    {
+        var garden = NewGarden();
+        foreach (var t in Fill(0))
+        {
+            garden.Step(At(t));
+            garden.Landed(Tank, At(t));
+        }
+
+        var topped = garden.Landed(Tank, At(2));
+        var again = garden.Landed(Tank, At(2));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(topped, Is.True);
+            Assert.That(garden.Look.Level, Is.EqualTo(Garden.LevelCap + 1));
+            Assert.That(again, Is.False, "as full as it gets: nothing to tell");
         });
     }
 
@@ -147,10 +189,10 @@ public sealed class GardenTests
         {
             Assert.That(seen[5.5].Spraying, Is.False);
             Assert.That(seen[6].Spraying, Is.True, "four seconds after it overflowed");
-            Assert.That(seen[24.5].Flowing, Is.True);
-            Assert.That(seen[25], Is.EqualTo(new GardenLook(0, false, true, CropStage.Seedling, false, 0)), "stopped overflowing; the pipes still spray");
-            Assert.That(seen[28].Spraying, Is.True);
-            Assert.That(seen[28.5].Spraying, Is.False);
+            Assert.That(seen[24].Flowing, Is.True);
+            Assert.That(seen[24.5], Is.EqualTo(new GardenLook(0, false, true, CropStage.Seedling, false, 0)), "stopped overflowing; the pipes still spray");
+            Assert.That(seen[27.5].Spraying, Is.True);
+            Assert.That(seen[28].Spraying, Is.False);
         });
     }
 
@@ -185,12 +227,13 @@ public sealed class GardenTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(seen[28.5], Is.EqualTo(new GardenLook(0, false, false, CropStage.MidGrowth, false, 0)), "the sprinklers just stopped");
-            Assert.That(seen[38].Wilted, Is.False);
-            Assert.That(seen[38.5].Wilted, Is.True, "ten seconds dry");
-            Assert.That(seen[48], Is.EqualTo(new GardenLook(0, false, false, CropStage.MidGrowth, true, 0)));
-            Assert.That(seen[48.5], Is.EqualTo(new GardenLook(0, false, false, CropStage.Harvested, false, 0)), "dead after twenty seconds dry");
-            Assert.That(seen[58].Stage, Is.EqualTo(CropStage.Seed));
+            Assert.That(seen[28], Is.EqualTo(new GardenLook(0, false, false, CropStage.MidGrowth, false, 0)), "the sprinklers just stopped");
+            Assert.That(seen[37.5].Wilted, Is.False);
+            Assert.That(seen[38].Wilted, Is.True, "ten seconds dry");
+            Assert.That(seen[47.5], Is.EqualTo(new GardenLook(0, false, false, CropStage.MidGrowth, true, 0)));
+            Assert.That(seen[48], Is.EqualTo(new GardenLook(0, false, false, CropStage.Harvested, false, 0)), "dead after twenty seconds dry");
+            Assert.That(seen[57].Stage, Is.EqualTo(CropStage.Harvested));
+            Assert.That(seen[57.5].Stage, Is.EqualTo(CropStage.Seed));
         });
     }
 
@@ -235,7 +278,7 @@ public sealed class GardenTests
     }
 
     [Test]
-    public void AnIdleGarden_SkipsAhead_AndItsTankStillDrainsOnTheBeat()
+    public void AnIdleGarden_SkipsAhead_AndItsTankDrainsAStepTwoAndAHalfSecondsAfterTheFirstThrow()
     {
         var garden = NewGarden();
 
@@ -249,7 +292,7 @@ public sealed class GardenTests
         {
             Assert.That(changed, Is.False);
             Assert.That(before, Is.EqualTo(1));
-            Assert.That(garden.Look.Level, Is.Zero, "drained on the garden's own two-and-a-half-second beat");
+            Assert.That(garden.Look.Level, Is.Zero, "drained on the fifth tick after the throw");
         });
     }
 
@@ -329,4 +372,48 @@ public sealed class GardenTests
             Assert.That(gardens.Step(At(2.5)), Is.EqualTo(new[] { ("garden", new GardenLook(0, false, false, CropStage.Seed, false, 0)) }));
         });
     }
+
+    [Test]
+    public void Gardens_AreIdle_UntilSomethingLandsInATank_AndAgainOnceAllIsStill()
+    {
+        var gardens = Gardens.InRoom(Room, Start);
+        var idle = gardens.Idle;
+        gardens.Landed(Tank, At(0));
+        var busy = gardens.Idle;
+        gardens.Step(At(3));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(idle, Is.True);
+            Assert.That(busy, Is.False);
+            Assert.That(gardens.Idle, Is.True, "drained, the bed still sown");
+        });
+    }
+
+    [Test]
+    public void OutInTheOpenWorld_AGardenIsSeenFromItsRoomAndFromWithinViewDistance_AndTheCatsThatComeIntoSightAreShownIt()
+    {
+        var garden = Room with { Place = new WorldPlace(30, 0) };
+        var meadow = new RoomDefinition("meadow", "Meadow", 20, 14, new Position(0, 0), 10) { Place = new WorldPlace(0, 0) };
+        var space = new WorldSpace([meadow, garden]);
+        var gardens = Gardens.InWorld(space, Start);
+        var inIt = space.ToWorld("garden", new Position(0, 0));
+        var near = space.ToWorld("garden", new Position(-10 - WorldSpace.ViewDistance + 1, 0));
+        var far = space.ToWorld("garden", new Position(-10 - WorldSpace.ViewDistance - 1, 0));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(gardens.InSight("garden", inIt), Is.True);
+            Assert.That(gardens.InSight("garden", near), Is.True, "within view distance of its west edge");
+            Assert.That(gardens.InSight("garden", far), Is.False);
+            Assert.That(gardens.CameIntoSight(far, near).Select(seen => seen.RoomId), Is.EqualTo(new[] { "garden" }));
+            Assert.That(gardens.CameIntoSight(near, inIt), Is.Empty, "it saw it already");
+            Assert.That(gardens.CameIntoSight(null, far), Is.Empty);
+            Assert.That(gardens.CameIntoSight(null, inIt).Single().Look, Is.EqualTo(new GardenLook(0, false, false, CropStage.Seed, false, 0)));
+        });
+    }
+
+    [Test]
+    public void ARoomAlone_IsSeenByEveryCatInIt() =>
+        Assert.That(Gardens.InRoom(Room, Start).InSight("garden", new Position(9, 6)), Is.True);
 }

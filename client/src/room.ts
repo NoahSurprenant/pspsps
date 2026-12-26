@@ -137,15 +137,15 @@ export class Room {
     return true;
   }
 
-  /**
-   * A cat at the DJ booth put on a track: false when it plays already, the room has no booth, or the cat isn't here (the
-   * track was put on in a room just left, or another world's), and there is nothing to change or tell.
-   */
   /** A garden here changed: kept, so the room shows it as it is from now on. */
   tendGarden(garden: GardenView): void {
     this.snapshot = { ...this.snapshot, gardens: withGarden(this.snapshot.gardens, garden) };
   }
 
+  /**
+   * A cat at the DJ booth put on a track: false when it plays already, the room has no booth, or the cat isn't here (the
+   * track was put on in a room just left, or another world's), and there is nothing to change or tell.
+   */
   playTrack(played: TrackView): boolean {
     const playing = this.snapshot.track ?? undefined;
     if (playing === undefined || playing === played.track || !this.cats.has(played.playerId)) {

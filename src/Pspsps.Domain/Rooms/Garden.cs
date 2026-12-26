@@ -27,8 +27,10 @@ public readonly record struct GardenLook(int Level, bool Flowing, bool Spraying,
 /// <summary>
 /// A room's community garden, shared by every cat in it. Throws that land in its tank (<see cref="PropKinds.GardenTank"/>)
 /// fill it, one step each; the fifth makes it overflow, and the water runs down the pipes to the sprinklers over the bed
-/// (<see cref="PropKinds.GardenBed"/>). The tank drains a step every <see cref="DrainEvery"/> ticks, so it takes a room of
-/// cats throwing to keep the water running. While the sprinklers spray, the crop grows a stage every ten seconds or so, and a
+/// (<see cref="PropKinds.GardenBed"/>). The tank drains a step every <see cref="DrainEvery"/> ticks, counted from the first
+/// throw into an empty tank and again from the overflow, so the same throws always do the same: five in quick succession
+/// keep it overflowing for five seconds, long enough to reach the sprinklers, and while it overflows every throw keeps it
+/// going five seconds more, so one cat throwing every four seconds keeps the water running. While the sprinklers spray, the crop grows a stage every ten seconds or so, and a
 /// fully grown crop is harvested to the shed, which fills up after three harvests; the bare soil is sown again ten seconds
 /// later. A sprouted crop left dry wilts after ten seconds and dies after twenty. Nothing is paid, and nothing is kept: the
 /// garden lives as long as its room does. Time moves in ticks of <see cref="Tick"/>, from when the garden started.
@@ -38,7 +40,10 @@ public sealed class Garden
     /// <summary>How often the garden changes: everything below counts in these.</summary>
     public static TimeSpan Tick { get; } = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>The tank loses a step of water every this many ticks (two and a half seconds).</summary>
+    /// <summary>
+    /// The tank loses a step of water every this many ticks (two and a half seconds), counted from the first throw into
+    /// an empty tank and again from the moment it overflows.
+    /// </summary>
     public const int DrainEvery = 5;
 
     /// <summary>The water level at which the tank overflows: five throws in quick succession.</summary>
@@ -72,7 +77,7 @@ public sealed class Garden
 
     private readonly IReadOnlyList<Prop> _tanks;
     private DateTimeOffset _next;
-    private long _tick;
+    private int _drainTicks;
     private int _level;
     private bool _flowing;
     private int _flowTicks;
@@ -116,9 +121,8 @@ public sealed class Garden
         {
             if (Idle)
             {
-                // Nothing to do until a throw: skip to now, keeping the ticks counted so the tank drains on time.
+                // Nothing to do until a throw: skip to now (the first throw starts the drain's count again).
                 var behind = ((now - _next).Ticks / Tick.Ticks) + 1;
-                _tick += behind;
                 _next += Tick * behind;
                 break;
             }
@@ -132,14 +136,25 @@ public sealed class Garden
 
     /// <summary>
     /// A throw landed at <paramref name="spot"/> (in the room's own frame) at <paramref name="now"/>: in a tank, it brings
-    /// the water up a step. True when what cats see of the garden changed.
+    /// the water up a step. True when what cats see of the garden changed (a tank already as full as it gets is not).
     /// </summary>
     public bool Landed(Position spot, DateTimeOffset now)
     {
-        var changed = Step(now);
-        if (!_tanks.Any(tank => tank.Spot.DistanceTo(spot) <= tank.Radius * TankHitShare))
+        var before = Look;
+        Step(now);
+        if (_tanks.Any(tank => tank.Spot.DistanceTo(spot) <= tank.Radius * TankHitShare))
         {
-            return changed;
+            Fill();
+        }
+
+        return Look != before;
+    }
+
+    private void Fill()
+    {
+        if (_level == 0 && !_flowing)
+        {
+            _drainTicks = 0;
         }
 
         _level = Math.Min(_level + 1, LevelCap);
@@ -147,6 +162,7 @@ public sealed class Garden
         {
             _flowing = true;
             _flowTicks = 0;
+            _drainTicks = 0;
         }
 
         // Overflowing, every throw keeps the water running a step longer.
@@ -154,20 +170,18 @@ public sealed class Garden
         {
             _level++;
         }
-
-        return true;
     }
 
     private void TickOnce()
     {
-        _tick++;
         if (_tail > 0)
         {
             _tail--;
         }
 
-        if (_tick % DrainEvery == 0)
+        if (++_drainTicks >= DrainEvery)
         {
+            _drainTicks = 0;
             Drain();
         }
 

@@ -1320,7 +1320,6 @@ export class RoomScene {
     return { look: this.gardens.look(roomId), stages };
   }
 
-
   private showGardens(chunks: readonly PlacedChunk[], gardens: readonly GardenView[]): void {
     this.gardenProps = chunks.flatMap((chunk) => chunk.props.filter((prop) => gardenKinds.has(prop.kind)).map((prop) => ({ ...prop, roomId: chunk.roomId })));
     this.gardens = this.gardenProps.length === 0 ? undefined : new GardenShow(this.scene, {
