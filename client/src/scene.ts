@@ -36,6 +36,7 @@ import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, onWorldFloor, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
 import { frogTagOf } from "./frog";
 import type { Footprint } from "./frogMoves";
+import { isFrogRug, tintedRug } from "./frogRug";
 import { isFrogTrick } from "./frogTricks";
 import { frogObstacles, PetFrogs } from "./petFrogs";
 import { fireDais, senseiDais } from "./fireSensei";
@@ -187,6 +188,9 @@ export class RoomScene {
   // The track the room's DJ booth plays, and each room's dance-floor lights, built again in its colours when it changes.
   private track: string | null = null;
   private floorLights: { parts: Part[]; lights: Cycling | undefined }[] = [];
+  /** The Pet Shop's rug (frogRug.ts), drawn in the shade of the player's walked frog (<ownFrog>, its colour). */
+  private rugs: { parts: Part[]; mesh: Mesh | undefined }[] = [];
+  private ownFrog: string | undefined;
   // The rows playing on the player's own DJ mixer (0: not mixing), which light the floor for them alone, and how fast.
   private mixing = 0;
   private lightSpeed = 1;
@@ -438,6 +442,19 @@ export class RoomScene {
     return mixLights(this.mixing)?.track ?? this.track;
   }
 
+  // The player's own cat walks <colour>'s frog now (none: no frog): the Pet Shop's rug takes its shade.
+  private walksFrog(playerId: string, colour: string | undefined): void {
+    if (playerId !== this.playerId || colour === this.ownFrog) return;
+    this.ownFrog = colour;
+    for (const rug of this.rugs) this.tintRug(rug);
+  }
+
+  private tintRug(rug: { parts: Part[]; mesh: Mesh | undefined }): void {
+    rug.mesh?.dispose();
+    rug.mesh = buildParts(this.scene, "frog-rug", tintedRug(rug.parts, this.ownFrog), { snow: this.snowy });
+    if (rug.mesh) rug.mesh.isPickable = false;
+  }
+
   private relight(): void {
     for (const floor of this.floorLights) {
       floor.lights?.dispose();
@@ -526,6 +543,7 @@ export class RoomScene {
     hatchOpening.reset();
     this.track = room.track ?? null;
     this.floorLights = [];
+    this.rugs = [];
     this.mixing = 0;
     this.lightSpeed = 1;
     this.gui = AdvancedDynamicTexture.CreateFullscreenUI("ui", true, this.scene);
@@ -822,9 +840,15 @@ export class RoomScene {
     const scenery = sceneryFor(world, chunk,
       look.backdrop(plan, wallHeight).map((part) => ({ ...part, at: [part.at[0] + cx, part.at[1], part.at[2] + cz] as [number, number, number] })),
       drawn.distant);
-    const backdrop = buildKept(this.scene, "backdrop", scenery.filter((part) => !isCycling(part)), this.snowy);
+    const rug = scenery.filter((part) => isFrogRug(chunk.roomId, part));
+    const backdrop = buildKept(this.scene, "backdrop", scenery.filter((part) => !isCycling(part) && !rug.includes(part)), this.snowy);
     if (backdrop) {
       backdrop.isPickable = false;
+    }
+    if (rug.length > 0) {
+      const tinted: { parts: Part[]; mesh: Mesh | undefined } = { parts: rug, mesh: undefined };
+      this.rugs.push(tinted);
+      this.tintRug(tinted);
     }
     const dance: { parts: Part[]; lights: Cycling | undefined } = { parts: scenery.filter(isCycling), lights: undefined };
     dance.lights = cycling(this.scene, "lights", trackParts(dance.parts, this.litTrack()));
@@ -936,6 +960,7 @@ export class RoomScene {
 
   place(cat: CatView): void {
     this.frogs?.walk(cat.playerId, cat.pet, { x: cat.x, z: cat.z });
+    this.walksFrog(cat.playerId, cat.pet?.colour);
     const existing = this.cats.get(cat.playerId);
     if (existing) {
       this.sendTo(existing, cat.x, cat.z);
@@ -1039,6 +1064,7 @@ export class RoomScene {
     if (cat) {
       this.dressOnScreen(cat, outfitFrom(outfit));
       this.frogs?.walk(outfit.playerId, outfit.pet, { x: cat.root.position.x, z: cat.root.position.z });
+      this.walksFrog(outfit.playerId, outfit.pet?.colour);
     }
   }
 
