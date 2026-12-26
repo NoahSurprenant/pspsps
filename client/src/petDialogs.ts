@@ -4,7 +4,7 @@ import { el } from "./dom";
 import { frogKindOf, frogLook } from "./frogLooks";
 import { frogTricks } from "./frogTrickList";
 import {
-  adoptionProblem, canDig, careButtons, feedButtons, foodRows, nameProblem, needRows, superToyRows, walkButton, type CardFrog, type CareAction,
+  adoptionProblem, canDig, careButtons, feedButtons, foodRows, moveButton, nameProblem, needRows, superToyRows, walkButton, type CardFrog, type CareAction,
 } from "./pets";
 import type { FrogTrick, PetState, PetsView } from "./types";
 
@@ -109,6 +109,8 @@ export interface PetActions {
   dig: () => void;
   /** The frog out on a walk does a trick. */
   trick: (trick: FrogTrick) => void;
+  /** The frog moves to the backyard, or home. */
+  move: (toBackyard: boolean) => void;
 }
 
 /** One of the player's own frogs: its name, its four needs, Walk (or Take home), the free care, and the food they have. */
@@ -124,12 +126,14 @@ export function petSheet(view: PetsView, pet: PetState, act: PetActions): Node[]
     return el("label", { className: need.low ? "pet-need low" : "pet-need" }, el("span", { text: need.label }), meter);
   }));
   const walk = walkButton(view, pet);
+  const move = moveButton(view, pet);
   const feeds = feedButtons(view, pet);
   return [
     heading(pet.name),
     needs,
     el("div", { className: "actions" },
       button(walk.label, () => act.walk(walk.petId), "primary", "walk"),
+      ...(move ? [button(move.label, () => act.move(move.toBackyard), "", "move")] : []),
       ...(canDig(view, pet) ? [button("Dig", () => act.dig(), "", "dig")] : []),
       ...careButtons(view, pet).map((care) => button(care.label, () => act.care(care.action), "", care.action))),
     ...(canDig(view, pet)

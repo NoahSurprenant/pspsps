@@ -204,6 +204,27 @@ public sealed class PetsTests
     }
 
     [Test]
+    public async Task AFrogMovedToTheBackyard_IsSaved_AndTheHomeNoLongerShowsIt()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(800);
+        var pip = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Red, "Pop", CancellationToken.None);
+
+        var moved = await Pets(time).MoveAsync(cat, pip.Id, toBackyard: true, CancellationToken.None);
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+        var home = await Pets(time).AtHomeAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(moved.Pets.Single(p => p.Id == pip.Id).InBackyard, Is.True);
+            Assert.That(saved.Pets.Single(p => p.Id == pip.Id).InBackyard, Is.True);
+            Assert.That(saved.Pets.Single(p => p.Id != pip.Id).InBackyard, Is.False);
+            Assert.That(home.Select(p => p.Name), Is.EqualTo(new[] { "Pop" }));
+        });
+    }
+
+    [Test]
     public async Task CareAndFood_AreSaved()
     {
         var time = new FakeTimeProvider(Start);

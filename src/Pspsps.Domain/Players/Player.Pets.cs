@@ -53,7 +53,7 @@ public sealed partial class Player
     public DateTimeOffset? PetsSeenAt { get; private set; }
 
     /// <summary>What adopting past <see cref="PetCare.MaxPets"/> is told.</summary>
-    public static string HomeFull => $"You have {PetCare.MaxPets} frogs: that's as many as your home holds for now.";
+    public static string HomeFull => $"You have {PetCare.MaxPets} frogs: that's as many as a cat may keep.";
 
     /// <summary>Online time away from home counted already, short of a whole tick (<see cref="PetCare.Tick"/>).</summary>
     public TimeSpan PetsCarried { get; private set; }
@@ -64,9 +64,12 @@ public sealed partial class Player
     /// <summary>The pet out on a walk, if one is.</summary>
     public Pet? WalkedPet => WalkingPetId is { } id ? _pets.FirstOrDefault(p => p.Id == id) : null;
 
-    /// <summary>The pets the home shows: the newest <see cref="PetCare.ShownAtHome"/>, but for the one out on a walk.</summary>
+    /// <summary>The pets the home shows, newest first: those that live there (not in the backyard), but for the one out on a walk.</summary>
     public IReadOnlyList<Pet> PetsShownAtHome =>
-        [.. _pets.Where(p => p.Id != WalkingPetId).OrderByDescending(p => p.AdoptedAt).ThenByDescending(p => p.Id).Take(PetCare.ShownAtHome)];
+        [.. _pets.Where(p => p.Id != WalkingPetId && !p.InBackyard).OrderByDescending(p => p.AdoptedAt).ThenByDescending(p => p.Id)];
+
+    // How many pets live at home (not in the backyard), but for <except>.
+    private int LivingAtHome(Guid? except) => _pets.Count(p => !p.InBackyard && p.Id != except);
 
     /// <summary>How many of the pet food or toy <paramref name="itemId"/> the player has.</summary>
     public int PetSupplyCount(string itemId) => _petSupplies.FirstOrDefault(s => s.ItemId == itemId)?.Count ?? 0;
@@ -117,6 +120,12 @@ public sealed partial class Player
         SpendCoins(PetCare.AdoptionPrice);
         var pet = new Pet(key, colour, named, now);
         _pets.Add(pet);
+        // A home past full: its oldest frog moves out to the backyard.
+        if (LivingAtHome(except: null) > PetCare.ShownAtHome)
+        {
+            _pets.Where(p => !p.InBackyard).OrderBy(p => p.AdoptedAt).ThenBy(p => p.Id).First().LiveInBackyard(true);
+        }
+
         GivePetSupply(PetCare.StarterFood, PetCare.StarterFoodCount);
         GivePetSupply(PetCare.StarterTreat, 1);
         var toy = PetCare.ToyOf(colour);
@@ -345,15 +354,13 @@ public sealed partial class Player
     }
 
     /// <summary>
-    /// Takes the pet out on a walk home; refused when the home shows as many frogs as it can already, which would leave
-    /// one of them out of reach.
+    /// Takes the pet out on a walk back where it lives: the backyard, or the home; refused for the home when it holds as
+    /// many frogs as it can already (one was brought home while this one was out).
     /// </summary>
     public Pet StopWalkingPet(DateTimeOffset now)
     {
         var pet = WalkedPet ?? throw new DomainException("You aren't walking a pet.");
-        // Can't happen while a cat keeps no more frogs than its home shows (PetCare.MaxPets); kept for when it may keep
-        // more (a backyard), so raising the cap can never leave a frog out of reach.
-        if (_pets.Count(p => p.Id != pet.Id) >= PetCare.ShownAtHome)
+        if (!pet.InBackyard && LivingAtHome(except: pet.Id) >= PetCare.ShownAtHome)
         {
             throw new DomainException($"Your home shows {PetCare.ShownAtHome} frogs already: {pet.Name} stays out with you.");
         }
@@ -361,6 +368,28 @@ public sealed partial class Player
         SettlePets(now);
         WalkingPetId = null;
         OutfitVersion++;
+        return pet;
+    }
+
+    /// <summary>
+    /// Moves the player's pet <paramref name="petId"/> to the backyard (<paramref name="toBackyard"/>), or home, which is
+    /// refused when the home holds <see cref="PetCare.ShownAtHome"/> frogs already (the one out on a walk not counted).
+    /// </summary>
+    public Pet MovePet(Guid petId, bool toBackyard, DateTimeOffset now)
+    {
+        var pet = PetOf(petId);
+        if (pet.InBackyard == toBackyard)
+        {
+            throw new DomainException(toBackyard ? $"{pet.Name} is in the backyard already." : $"{pet.Name} lives at home already.");
+        }
+
+        if (!toBackyard && LivingAtHome(except: WalkingPetId) >= PetCare.ShownAtHome)
+        {
+            throw new DomainException($"Your home shows {PetCare.ShownAtHome} frogs already: {pet.Name} stays in the backyard.");
+        }
+
+        SettlePets(now);
+        pet.LiveInBackyard(toBackyard);
         return pet;
     }
 

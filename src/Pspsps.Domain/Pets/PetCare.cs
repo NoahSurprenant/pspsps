@@ -38,13 +38,12 @@ public static class PetCare
     public const int AdoptionPrice = 400;
 
     /// <summary>
-    /// How many pets a cat may have for now: as many as its home shows, so every frog can be reached (tapped at home, or
-    /// out on a walk). The rules allow 75, once there is somewhere for the frogs a home doesn't show (a backyard, or a list
-    /// of them).
+    /// How many pets a cat may have: up to <see cref="ShownAtHome"/> at home, the rest in its backyard
+    /// (<see cref="Pet.InBackyard"/>), every one of them listed on the player's own card.
     /// </summary>
-    public const int MaxPets = ShownAtHome;
+    public const int MaxPets = 75;
 
-    /// <summary>How many of a cat's pets its home shows: the newest, but for the one out on a walk.</summary>
+    /// <summary>How many of a cat's pets its home holds; the rest are in its backyard.</summary>
     public const int ShownAtHome = 10;
 
     /// <summary>The most of one food a cat may keep.</summary>

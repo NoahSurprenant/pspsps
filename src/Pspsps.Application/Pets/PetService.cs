@@ -80,6 +80,9 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
     public Task<PetBook> WalkAsync(Guid playerId, Guid petId, CancellationToken cancellationToken) =>
         ChangeAsync(playerId, player => { player.WalkPet(petId, time.GetUtcNow()); return false; }, cancellationToken);
 
+    public Task<PetBook> MoveAsync(Guid playerId, Guid petId, bool toBackyard, CancellationToken cancellationToken) =>
+        ChangeAsync(playerId, player => { player.MovePet(petId, toBackyard, time.GetUtcNow()); return false; }, cancellationToken);
+
     public Task<PetBook> StopWalkingAsync(Guid playerId, CancellationToken cancellationToken) =>
         ChangeAsync(playerId, player => { player.StopWalkingPet(time.GetUtcNow()); return false; }, cancellationToken);
 

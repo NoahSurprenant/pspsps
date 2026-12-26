@@ -3294,7 +3294,7 @@ public sealed class GameHubTests
         Assert.Multiple(() =>
         {
             Assert.That(view.Walking, Is.EqualTo(Pip.Id));
-            Assert.That(view.Pets.Single(), Is.EqualTo(new PetStateView(Pip.Id, "Green", "Pip", 90, 80, 70, 60, "toy-unicycle", "Unicycle", "tacos")));
+            Assert.That(view.Pets.Single(), Is.EqualTo(new PetStateView(Pip.Id, "Green", "Pip", 90, 80, 70, 60, "toy-unicycle", "Unicycle", "tacos", false)));
             Assert.That(view.Supplies, Is.EqualTo(new Dictionary<string, int> { ["apple"] = 1 }));
             Assert.That(view.Colours, Is.EqualTo(new[] { "Blue", "Pink", "Black", "Green", "Purple", "Red", "Yellow", "White", "Orange", "Brown" }));
             Assert.That(view.AdoptionPrice, Is.EqualTo(400));
@@ -3399,6 +3399,24 @@ public sealed class GameHubTests
             Assert.That(view.Dug, Is.EqualTo(new PetDigView("Food", 0, "tacos", "Tacos")));
             Assert.That(view.FoundFoods.Select(f => f.Id), Is.EqualTo(PetCare.FoundFoods.Select(f => f.Id)));
             Assert.That(view.FoundFoods.Select(f => f.Id), Does.Not.Contain("apple"));
+        });
+    }
+
+    [Test]
+    public async Task MovePet_ToTheBackyardOrHome_AndSaysWhereEachFrogLives()
+    {
+        var hub = Hub();
+        var book = Pets() with { Pets = [new PetState(Pip.Id, Pip.Colour, Pip.Name, new PetNeeds(90, 80, 70, 60), DateTimeOffset.UnixEpoch, InBackyard: true)] };
+        _pets.MoveAsync(Tom.Id, Pip.Id, true, Arg.Any<CancellationToken>()).Returns(book);
+        _pets.MoveAsync(Tom.Id, Pip.Id, false, Arg.Any<CancellationToken>()).Returns(Pets());
+
+        var backyard = await hub.MovePet(Pip.Id, toBackyard: true);
+        var home = await hub.MovePet(Pip.Id, toBackyard: false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(backyard.Pets.Single().InBackyard, Is.True);
+            Assert.That(home.Pets.Single().InBackyard, Is.False);
         });
     }
 

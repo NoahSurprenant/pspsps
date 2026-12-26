@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  adoptionProblem, canDig, cardFrogs, careButtons, careLine, careStationOf, digLine, feedButtons, foodRows, nameProblem, needRows, stationLine, superToyOf, superToyRows,
+  adoptionProblem, canDig, cardFrogs, careButtons, moveButton, careLine, careStationOf, digLine, feedButtons, foodRows, nameProblem, needRows, stationLine, superToyOf, superToyRows,
   titleCased, walkButton,
 } from "./pets";
 import type { PetState, PetsView } from "./types";
 
-const pip: PetState = { id: "pip", colour: "Green", name: "Pip", food: 90, play: 20, rest: 25, clean: 100, toy: "toy-unicycle", toyName: "Unicycle", favouriteFood: "tacos" };
+const pip: PetState = {
+  id: "pip", colour: "Green", name: "Pip", food: 90, play: 20, rest: 25, clean: 100, toy: "toy-unicycle", toyName: "Unicycle", favouriteFood: "tacos", inBackyard: false,
+};
 const pop: PetState = { ...pip, id: "pop", name: "Pop", colour: "Pink" };
 
 function view(change: Partial<PetsView> = {}): PetsView {
@@ -83,6 +85,13 @@ describe("a frog's sheet", () => {
     expect(walkButton(view(), pip)).toEqual({ label: "Walk", petId: "pip" });
     expect(walkButton(view({ walking: "pop" }), pip)).toEqual({ label: "Walk instead", petId: "pip" });
     expect(walkButton(view({ walking: "pip" }), pip)).toEqual({ label: "Take home", petId: null });
+    expect(walkButton(view({ walking: "pip" }), { ...pip, inBackyard: true })).toEqual({ label: "Back to the backyard", petId: null });
+  });
+
+  it("sends a frog at home to the backyard, or brings one home from it, but not the one out on a walk", () => {
+    expect(moveButton(view(), pip)).toEqual({ label: "To the backyard", toBackyard: true });
+    expect(moveButton(view(), { ...pip, inBackyard: true })).toEqual({ label: "Bring home", toBackyard: false });
+    expect(moveButton(view({ walking: "pip" }), pip)).toBeUndefined();
   });
 
   it("says what the care did, and celebrates every need met", () => {
@@ -100,6 +109,7 @@ describe("the frogs on the player's own card", () => {
     ]);
     const happy = { ...pip, play: 90, rest: 90 };
     expect(cardFrogs(view({ pets: [happy] }))).toEqual([{ petId: "pip", name: "Pip", colour: "Green", label: "Pip" }]);
+    expect(cardFrogs(view({ pets: [{ ...happy, inBackyard: true }] }))[0]?.label).toBe("Pip: in the backyard");
     expect(cardFrogs(view({ pets: [] }))).toEqual([]);
   });
 });
@@ -167,6 +177,6 @@ describe("the adoption stand", () => {
   it("says when the coins are short, or the pets are as many as a cat may keep", () => {
     expect(adoptionProblem(view())).toBe("Adopting a frog costs 400 coins. You have 45.");
     expect(adoptionProblem(view({ coins: 400 }))).toBeUndefined();
-    expect(adoptionProblem(view({ coins: 400, maxPets: 2 }))).toBe("You have 2 frogs: that's as many as your home holds for now.");
+    expect(adoptionProblem(view({ coins: 400, maxPets: 2 }))).toBe("You have 2 frogs: that's as many as a cat may keep.");
   });
 });

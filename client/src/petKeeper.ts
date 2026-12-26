@@ -10,7 +10,7 @@ import type { RoomScene } from "./scene";
 import type { OpenDialog, Overlay } from "./ui";
 import type { FrogTrick, PetsView } from "./types";
 
-type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation" | "digWithPet" | "buySuperToy" | "emote">;
+type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation" | "digWithPet" | "buySuperToy" | "emote" | "movePet">;
 
 /** A sheet docked low over the room, told when it shows and when it goes (Overlay.showPetSheet). */
 export interface Dock {
@@ -35,6 +35,8 @@ export class PetKeeper {
   private busy = false;
   // The adoption the stand's sheet makes: the same key however often its button is pressed, a new one once it is done.
   private adoptionKey = newKey();
+  /** A frog moved between the home and the backyard: the home showing, if it is the player's, draws its frogs again. */
+  onHomeChanged: (() => void) | undefined;
 
   constructor(
     private readonly connection: PetCalls,
@@ -100,6 +102,7 @@ export class PetKeeper {
       feed: (foodId) => void this.feed(petId, foodId),
       dig: () => void this.dig(petId),
       trick: (trick) => void this.trick(trick),
+      move: (toBackyard) => void this.move(petId, toBackyard),
     }), this.dock());
   }
 
@@ -152,6 +155,15 @@ export class PetKeeper {
         this.overlay.toast(digLine(pet, pets.dug));
         this.scene()?.petDug(petId, pets.dug.find);
       }
+      this.showPet(pets, petId);
+    });
+  }
+
+  private async move(petId: string, toBackyard: boolean): Promise<void> {
+    await this.change(() => this.connection.movePet(petId, toBackyard), (pets) => {
+      const pet = pets.pets.find((p) => p.id === petId);
+      if (pet) this.overlay.toast(toBackyard ? `${pet.name} went out to the backyard.` : `${pet.name} came home.`);
+      this.onHomeChanged?.();
       this.showPet(pets, petId);
     });
   }

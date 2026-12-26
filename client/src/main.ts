@@ -488,6 +488,17 @@ const petKeeper = new PetKeeper(connection, overlay, () => scene, (coins) => {
     overlay.setCoins(coins);
   }
 });
+// A frog moved between the home and the backyard: the player's own home, if it is showing, draws its frogs again.
+petKeeper.onHomeChanged = () => {
+  const shown = room;
+  const home = shown?.snapshot.home ?? undefined;
+  if (!home || !isOwnHome(home, me?.id)) return;
+  connection.homePets(home.ownerId)
+    .then((pets) => {
+      if (room === shown) scene?.setHomePets(home.ownerId, pets);
+    })
+    .catch((error: unknown) => appLog.warn("The frogs at home couldn't be loaded", error));
+};
 
 // F3 (or ?debug) shows the room, frame rate and connection health in a corner, and hit boxes over the room and the games.
 const debugWritten = debugBox();

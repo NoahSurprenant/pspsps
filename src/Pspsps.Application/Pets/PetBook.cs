@@ -25,12 +25,12 @@ public sealed record PetBook(
     }
 }
 
-/// <summary>One pet as its owner sees it: its colour, name, needs, and when it was adopted.</summary>
-public sealed record PetState(Guid Id, FrogColour Colour, string Name, PetNeeds Needs, DateTimeOffset AdoptedAt)
+/// <summary>One pet as its owner sees it: its colour, name, needs, when it was adopted, and whether it lives in the backyard.</summary>
+public sealed record PetState(Guid Id, FrogColour Colour, string Name, PetNeeds Needs, DateTimeOffset AdoptedAt, bool InBackyard = false)
 {
     public static PetState Of(Pet pet)
     {
         ArgumentNullException.ThrowIfNull(pet);
-        return new(pet.Id, pet.Colour, pet.Name, pet.Needs, pet.AdoptedAt);
+        return new(pet.Id, pet.Colour, pet.Name, pet.Needs, pet.AdoptedAt, pet.InBackyard);
     }
 }

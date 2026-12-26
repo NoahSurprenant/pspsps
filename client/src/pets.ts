@@ -79,11 +79,16 @@ export function digLine(pet: PetState, dug: PetDig): string {
   return `${pet.name} dug up treasure: ${dug.foodName ?? "something"}${favourite}!`;
 }
 
-/** The sheet's walk button for <pet>: take it out, or bring it home. */
+/** The sheet's walk button for <pet>: take it out, or bring it back where it lives (home, or the backyard). */
 export function walkButton(view: PetsView, pet: PetState): { label: string; petId: string | null } {
-  return view.walking === pet.id
-    ? { label: "Take home", petId: null }
-    : { label: view.walking ? "Walk instead" : "Walk", petId: pet.id };
+  if (view.walking === pet.id) return { label: pet.inBackyard ? "Back to the backyard" : "Take home", petId: null };
+  return { label: view.walking ? "Walk instead" : "Walk", petId: pet.id };
+}
+
+/** The sheet's button to move <pet> to the backyard or home; none for the frog out on a walk. */
+export function moveButton(view: PetsView, pet: PetState): { label: string; toBackyard: boolean } | undefined {
+  if (view.walking === pet.id) return undefined;
+  return pet.inBackyard ? { label: "Bring home", toBackyard: false } : { label: "To the backyard", toBackyard: true };
 }
 
 /** One row of the food machine: what it is, how many the player has, and its buttons (one, if sold singly, and ten). */
@@ -146,7 +151,7 @@ export function nameProblem(name: string, most: number): string | undefined {
 
 /** Why the adoption stand can't adopt now, if it can't: no coins, or as many pets as a cat may keep. */
 export function adoptionProblem(view: PetsView): string | undefined {
-  if (view.pets.length >= view.maxPets) return `You have ${view.maxPets} frogs: that's as many as your home holds for now.`;
+  if (view.pets.length >= view.maxPets) return `You have ${view.maxPets} frogs: that's as many as a cat may keep.`;
   if (view.coins < view.adoptionPrice) return `Adopting a frog costs ${view.adoptionPrice} coins. You have ${view.coins}.`;
   return undefined;
 }
@@ -204,7 +209,7 @@ export interface CardFrog {
   petId: string;
   name: string;
   colour: string;
-  /** Its name, and whether it is out on a walk or has a need below a quarter. */
+  /** Its name, and whether it is out on a walk or in the backyard, or has a need below a quarter. */
   label: string;
 }
 
@@ -213,6 +218,7 @@ export function cardFrogs(view: PetsView): CardFrog[] {
   return view.pets.map((pet) => {
     const notes = [
       ...(view.walking === pet.id ? ["out on a walk"] : []),
+      ...(pet.inBackyard && view.walking !== pet.id ? ["in the backyard"] : []),
       ...(needRows(pet).some((need) => need.low) ? ["needs care"] : []),
     ];
     return { petId: pet.id, name: pet.name, colour: pet.colour, label: notes.length > 0 ? `${pet.name}: ${notes.join(", ")}` : pet.name };

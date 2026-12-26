@@ -54,6 +54,9 @@ public interface IPetService
     /// <summary>The player went offline (<see cref="Domain.Players.Player.PetsOffline"/>).</summary>
     Task OfflineAsync(Guid playerId, CancellationToken cancellationToken);
 
+    /// <summary>Moves one of the player's pets to the backyard (<paramref name="toBackyard"/>) or home.</summary>
+    Task<PetBook> MoveAsync(Guid playerId, Guid petId, bool toBackyard, CancellationToken cancellationToken);
+
     /// <summary>The pets <paramref name="ownerId"/>'s home shows (<see cref="Domain.Players.Player.PetsShownAtHome"/>).</summary>
     Task<IReadOnlyList<PetTag>> AtHomeAsync(Guid ownerId, CancellationToken cancellationToken);
 }

@@ -95,9 +95,13 @@ public sealed partial class GameHub
         return PetsView.From(book);
     }
 
+    /// <summary>Moves one of the player's pets to the backyard (<paramref name="toBackyard"/>) or home, which holds ten.</summary>
+    public async Task<PetsView> MovePet(Guid petId, bool toBackyard) =>
+        PetsView.From(await PlayersRule(() => pets.MoveAsync(PlayerId, petId, toBackyard, CancellationToken.None)));
+
     /// <summary>
     /// The frogs at home in <paramref name="ownerId"/>'s home, for a tab whose cat is in it (anyone else is told none): the
-    /// newest ten, but for the one out on a walk.
+    /// ones that live there (not in the backyard), but for the one out on a walk.
     /// </summary>
     public async Task<IReadOnlyList<PetView>> HomePets(Guid ownerId)
     {

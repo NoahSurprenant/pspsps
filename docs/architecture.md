@@ -579,9 +579,11 @@ food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers
 - **Adopting**, at the Pet Shop's adoption stand only (`RoomDefinition.HasAdoptionStand`), costs 400 coins: a colour and a
   name of 1 to 12 letters, which the chat filter must let through, kept title-cased. The frog comes with five fly crisps,
   an apple and its colour's own toy, every need met. The adoption's own ID (the frog's, made by the browser once per
-  sheet) makes a second tap or a retry adopt nothing more. A cat keeps up to ten frogs for now, as many as its home
-  shows, so every frog can be reached; the rules allow 75 once there is somewhere for the rest (a backyard, a list). A
-  walked frog isn't brought home when the home already shows ten.
+  sheet) makes a second tap or a retry adopt nothing more. A cat keeps up to 75 frogs: ten at home, the rest in its
+  backyard (`Pet.InBackyard`), which is no place to go but the list of frogs on the player's own card. An eleventh
+  frog at home sends the oldest there out to the backyard. A frog's sheet moves it to the backyard or home
+  (`Player.MovePet`, refused for a full home, the walked frog not counted); a walked frog goes back where it lives, and
+  isn't taken home when the home already holds ten. A frog's needs don't change in the backyard, only out on a walk.
 - **Needs fall** only while the owner is online and away from their own home, a tick every half hour of that time: at
   home 4 from each need; on a walk 8 from food, rest and clean (play doesn't fall), never below 10. Frogs never run
   away. Nothing runs on a timer: the player keeps when the time started counting (`PetsCountedFrom`, null while it

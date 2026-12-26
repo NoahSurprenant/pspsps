@@ -72,17 +72,18 @@ public sealed record PetDigView(string Find, int Coins, string? FoodId, string? 
 }
 
 /// <summary>
-/// One of the player's pets: its colour ("Green"), name, four needs (0 to 100), its own toy (ID and name), and its
-/// favourite food (an ID of <see cref="PetsView.FoundFoods"/>).
+/// One of the player's pets: its colour ("Green"), name, four needs (0 to 100), its own toy (ID and name), its
+/// favourite food (an ID of <see cref="PetsView.FoundFoods"/>), and whether it lives in the backyard.
 /// </summary>
-public sealed record PetStateView(Guid Id, string Colour, string Name, int Food, int Play, int Rest, int Clean, string Toy, string ToyName, string FavouriteFood)
+public sealed record PetStateView(
+    Guid Id, string Colour, string Name, int Food, int Play, int Rest, int Clean, string Toy, string ToyName, string FavouriteFood, bool InBackyard)
 {
     public static PetStateView From(PetState pet)
     {
         ArgumentNullException.ThrowIfNull(pet);
         var toy = PetCare.ToyOf(pet.Colour);
         return new(pet.Id, pet.Colour.ToString(), pet.Name, pet.Needs.Food, pet.Needs.Play, pet.Needs.Rest, pet.Needs.Clean, toy.Id, toy.Name,
-            PetCare.FavouriteFoodOf(pet.Colour).Id);
+            PetCare.FavouriteFoodOf(pet.Colour).Id, pet.InBackyard);
     }
 }
 

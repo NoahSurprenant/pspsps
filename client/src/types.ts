@@ -75,6 +75,8 @@ export interface PetState {
   toyName: string;
   /** Its favourite food (one of PetsView.foundFoods): every need met when it eats one. */
   favouriteFood: string;
+  /** Whether it lives in the backyard (its needs kept as they are there) rather than at home. */
+  inBackyard: boolean;
 }
 
 /** A food the Pet Shop's machine sells: one's price (0: only in tens), ten's, and what one does to each need. */
