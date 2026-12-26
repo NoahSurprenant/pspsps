@@ -2406,10 +2406,15 @@ public sealed partial class GameHub(
         await PetsArrivedAsync(key);
 
         // The world's weather comes with the room, wherever it is (a home is in the world the cat came from).
-        snapshot = snapshot with { Weather = await WeatherOfAsync(worldId) };
+        var weather = await WeatherOfAsync(worldId);
 
         // A home is in no world of its own: the cat is still in the one it came from.
-        return snapshot is { Home: not null } ? snapshot with { WorldId = worldId } : snapshot;
+        return snapshot switch
+        {
+            { Home: not null } => snapshot with { WorldId = worldId, Weather = weather },
+            { } => snapshot with { Weather = weather },
+            _ => snapshot,
+        };
     }
 
     // The weather over <worldId> for a cat coming in: none (drawn clear) when its grain doesn't answer within a moment,
