@@ -17,23 +17,17 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { comboIndexOf, type SurfRide } from "./surf";
-import { shownStage } from "./surfControls";
+import { shownStage, topOf } from "./surfControls";
+import { catAlong, faceSlope, troughDepth, type Wave } from "./surfWave";
+import { WaveArt } from "./surfWaveArt";
 
 const ink = "#241c2e";
 /** How far the camera stands back from the stage. */
 const back = 14;
-/** The cat and its board stand this far in front of the face. */
-const riderZ = -0.7;
+/** The cat and its board stand in front of all the water, so nothing of the wave ever covers it. */
+const riderZ = -1;
 /** The curl's edge, from where the reference keeps the wave: 1510 pixels right of it. */
 const curlOffset = 1510;
-/** How far down the face the trough is, in units (a hundred pixels each): just past the deepest a cat may ride. */
-const troughDepth = 4.35;
-
-/** How far back of the curl's leading edge its curtain is, at <down> of the way from the crest (0) to the trough (1). */
-function curlEdgeBack(down: number): number {
-  return 2.2 * down ** 1.6;
-}
-
 /** A stage point (in hundredths of a pixel) in the scene: a pixel is a hundredth of a unit, and up is up. */
 export function sceneAt(x: number, y: number): { x: number; y: number } {
   return { x: x / 10000, y: -y / 10000 };
@@ -70,12 +64,7 @@ export class SurfScene {
   private readonly rider: TransformNode;
   private readonly body: TransformNode;
   private readonly board: TransformNode;
-  private readonly face: TransformNode;
-  private readonly streaks: Mesh[];
-  private readonly lumps: Mesh[];
-  private readonly foam: Mesh[];
-  private readonly curl: TransformNode;
-  private readonly curlSpray: Mesh[];
+  private readonly wave: WaveArt;
   private readonly spray: Mesh[];
   private readonly splash: Mesh[];
   private readonly ice: TransformNode[];
@@ -92,26 +81,7 @@ export class SurfScene {
     this.camera.minZ = 0.5;
 
     this.far = this.horizon();
-    this.face = this.waveFace();
-    // Water rushing up the face: long thin streaks, tipped up toward the curl.
-    this.streaks = Array.from({ length: 26 }, (_, n) => {
-      const streak = this.box(`streak${n}`, 0.8 + (n % 4) * 0.45, 0.035, 0.02, n % 3 === 0 ? "#e6fbff" : "#b5e9f5", this.face, false);
-      streak.rotation.z = 0.08 + (n % 3) * 0.04;
-      return streak;
-    });
-    // The rolling lip: lumps of water along the crest, each a little different, drifting by as the cat goes.
-    this.lumps = Array.from({ length: 30 }, (_, n) => {
-      const lump = this.ball(`lump${n}`, 0.5 + ((n * 7) % 5) * 0.06, n % 2 === 0 ? "#9eeaf2" : "#86e0ec", this.face, false);
-      lump.scaling.set(1.8, 0.75, 0.9);
-      return lump;
-    });
-    this.foam = Array.from({ length: 60 }, (_, n) => {
-      const puff = this.ball(`foam${n}`, 0.1 + ((n * 7) % 5) * 0.03, "#ffffff", this.face, n % 4 === 0);
-      puff.position.z = -0.42;
-      return puff;
-    });
-    this.curl = this.barrel();
-    this.curlSpray = Array.from({ length: 18 }, (_, n) => this.ball(`curl-spray${n}`, 0.08 + (n % 3) * 0.04, "#f6feff", undefined, false));
+    this.wave = new WaveArt(scene, still);
     this.splash = Array.from({ length: 14 }, (_, n) => this.ball(`splash${n}`, 0.16 + (n % 3) * 0.08, "#ffffff", undefined, false));
     this.spray = Array.from({ length: 12 }, (_, n) => this.ball(`spray${n}`, 0.09, "#f2fbff", undefined, false));
 
@@ -133,8 +103,8 @@ export class SurfScene {
   }
 
   /** Frames the stage for a picture of <aspect>, as the pointer is framed (surfControls.ts): the same scale both ways, following the cat at <focusX> on a narrow screen. */
-  frame(aspect: number, focusX: number): void {
-    const shown = shownStage(aspect, focusX);
+  frame(aspect: number, focusX: number, focusTop?: number): void {
+    const shown = shownStage(aspect, focusX, focusTop);
     const middle = new Vector3((shown.x + shown.width / 2) / 100, -(shown.y + shown.height / 2) / 100, 0);
     this.camera.position.set(middle.x, middle.y, -back);
     this.camera.setTarget(middle);
@@ -142,62 +112,24 @@ export class SurfScene {
   }
 
   update(ride: SurfRide): void {
-    const lip = -ride.waterY / 10000;
-    this.face.position.y = lip;
-    this.far.position.y = lip;
-    this.flow(ride);
-    this.placeCurl(ride, lip);
-    this.placeRider(ride);
+    const wave = this.wave.update(ride);
+    // The horizon is where the flat sea is: the trough's level.
+    this.far.position.y = -(wave.lipY + troughDepth) / 100;
+    this.placeRider(ride, wave);
     this.placeSpray(ride);
     this.placeSurvival(ride);
     this.weather(ride);
   }
 
-  // The face's streaks and the lip's foam drift by as the cat goes, the stage's own scroll (ripplesX).
-  private flow(ride: SurfRide): void {
-    const by = ride.ripplesX / 10000;
-    const span = 26;
-    this.streaks.forEach((streak, n) => {
-      const x = ((((n * 3.1) + by) % span) + span) % span - 9;
-      const down = 0.7 + (n % 7) * 0.5 + (n % 3) * 0.12;
-      streak.position.set(x, -down, -0.1 + down * 0.09);
-    });
-    this.lumps.forEach((lump, n) => {
-      const x = ((((n * 0.88) + by * 1.15) % span) + span) % span - 9;
-      lump.position.set(x, 0.12 + ((n * 3) % 4) * 0.025, -0.42);
-    });
-    this.foam.forEach((puff, n) => {
-      const x = ((((n * 0.437) + by * 1.3) % span) + span) % span - 9;
-      const bob = this.still ? 0 : Math.sin(ride.tick * 0.2 + n) * 0.025;
-      puff.position.set(x, 0.3 + bob + ((n * 5) % 3) * 0.045, -0.45 - (n % 2) * 0.08);
-    });
-  }
-
-  private placeCurl(ride: SurfRide, lip: number): void {
-    const edge = curlAt(ride) / 100;
-    this.curl.position.set(edge, lip, 0);
-    this.curl.setEnabled(edge > -4);
-    // Spray thrown off the top of the pitching lip and up from where it lands.
-    this.curlSpray.forEach((drop, n) => {
-      const t = this.still ? 0.4 : ((ride.tick * 0.05) + n / this.curlSpray.length) % 1;
-      const fromTop = n % 2 === 0;
-      const x = fromTop ? edge - 0.4 + t * 0.8 : edge - curlEdgeBack(1) - t * 0.7;
-      const y = fromTop ? lip + 0.35 + Math.sin(t * Math.PI) * 0.45 : lip - troughDepth + 0.3 + Math.sin(t * Math.PI) * 1.2;
-      drop.position.set(x + (n % 3) * 0.12, y, -1.2);
-      drop.scaling.setAll(1 - t * 0.5);
-      drop.setEnabled(edge > -4);
-    });
-  }
-
-  private placeRider(ride: SurfRide): void {
+  private placeRider(ride: SurfRide, wave: Wave): void {
     // A run over rests on the water where it ended (the wave drains away under a cat left in the air).
     const at = sceneAt(ride.px, ride.over ? Math.max(ride.py, ride.waterY) : ride.py);
     const away = ride.phase === "respawn";
     this.rider.setEnabled(!away);
     this.rider.position.set(at.x, at.y, riderZ);
-    // Turned as the run turns it, and on the water tipped down the face as it goes down it, up as it climbs.
-    const tip = ride.onWater ? Math.max(-25, Math.min(25, ride.vy / 70)) : 0;
-    this.rider.rotation.z = -((ride.rotation / 100) + tip) * (Math.PI / 180);
+    // On the water the board lies along the face where the cat is; in the air it turns as the run turns it.
+    const degrees = ride.onWater && ride.phase === "riding" ? faceSlope(catAlong(wave, ride.px / 100)) : ride.rotation / 100;
+    this.rider.rotation.z = -degrees * (Math.PI / 180);
     const pose = poseOf(ride);
     this.cat.play(pose.clip);
     this.body.rotation.z = pose.upsideDown ? Math.PI : 0;
@@ -221,7 +153,7 @@ export class SurfScene {
       puff.setEnabled(wiping);
       const turn = (n / this.splash.length) * Math.PI * 2;
       const spread = 0.35 + Math.min(0.5, ride.phaseFrame * 0.02) + (n % 3) * 0.08;
-      puff.position.set(at.x + Math.cos(turn) * spread, at.y + Math.abs(Math.sin(turn)) * spread * 0.7, -1.6);
+      puff.position.set(at.x + Math.cos(turn) * spread, at.y + Math.abs(Math.sin(turn)) * spread * 0.7, riderZ + 0.1);
     });
   }
 
@@ -289,73 +221,6 @@ export class SurfScene {
       const cloud = this.ball("cloud", w, "#ffffff", node, false);
       cloud.position.set(x, y, 9.5);
       cloud.scaling.y = 0.35;
-    }
-    return node;
-  }
-
-  /**
-   * The face of the wave, its lip at y 0 of the node: bright and see-through at the top where the sun comes through the
-   * lip, darkening down the slope to the trough 430 pixels down, where it flattens into the sea with a line of foam. The
-   * lip itself is a thick rolling crest, leaning out over the face, its foam feathering off the top.
-   */
-  private waveFace(): TransformNode {
-    const node = new TransformNode("face", this.scene);
-    const bands = ["#9ef0ec", "#73dfe6", "#52cbe0", "#3ab4d8", "#2c9dcd", "#2387bf", "#1d73ad", "#196299", "#16568a"];
-    // Each band a little further back as the face goes down: the slope leans away under the lip.
-    bands.forEach((colour, n) => {
-      this.box(`face${n}`, 60, 0.5, 0.2, colour, node, false).position.set(4, -0.25 - n * 0.48, 0.05 + n * 0.09);
-    });
-    // The trough, where the face meets the flat sea, and the sea beyond it, down past any screen's bottom.
-    this.box("trough", 60, 0.22, 0.2, "#dff7fb", node, false).position.set(4, -4.45, 0.9);
-    this.box("sea", 60, 16, 0.2, "#2f93c8", node, false).position.set(4, -12.55, 1);
-    for (let n = 0; n < 6; n++) this.box(`sea-line${n}`, 60, 0.04 + n * 0.012, 0.05, "#7cc7e6", node, false).position.set(4, -4.8 - n * (0.35 + n * 0.12), 0.85);
-    // The light through the lip: a pale wash at the top of the face.
-    this.box("lip-glow", 60, 0.35, 0.05, "#c9fbf4", node, false, 0.75).position.set(4, -0.2, -0.12);
-    // The crest, rolling over the face, darker underneath where it overhangs.
-    const under = this.cylinder("crest-under", 0.42, 0.42, 60, "#2fa6c9", node, false);
-    under.rotation.z = Math.PI / 2;
-    under.position.set(4, -0.06, -0.32);
-    const crest = this.cylinder("crest", 0.4, 0.4, 60, "#8fe6ee", node, false);
-    crest.rotation.z = Math.PI / 2;
-    crest.position.set(4, 0.06, -0.42);
-    return node;
-  }
-
-  /**
-   * The curl, seen from in front, its leading edge at the node: left of it the lip has pitched out and fallen, a
-   * see-through curtain of water from the crest down to the trough, the hollow of the barrel dark behind it. The
-   * curtain's edge curves down and back from the crest, thick and foaming, and lands in a line of white water at the
-   * trough; further left the wave has broken to foam. The cat rides in the hollow while it shoots the tube.
-   */
-  private barrel(): TransformNode {
-    const node = new TransformNode("curl", this.scene);
-    const slices = 36;
-    for (let n = 0; n < slices; n++) {
-      const top = -(n / slices) * troughDepth;
-      const back = curlEdgeBack(n / slices);
-      // The hollow behind the curtain, darker the deeper in.
-      this.box(`hollow${n}`, 30, troughDepth / slices, 0.05, "#155a87", node, false, 0.6)
-        .position.set(-back - 15, top - troughDepth / slices / 2, -0.22);
-      // The curtain in front.
-      this.box(`curtain${n}`, 30, troughDepth / slices, 0.05, "#9fe6f4", node, false, 0.42)
-        .position.set(-back - 15 - 0.05, top - troughDepth / slices / 2, -1.25);
-      // The curtain's thick edge, foaming where the lip pitches.
-      const edge = this.ball(`curl-edge${n}`, 0.5 - n * 0.006, n < 10 ? "#ffffff" : "#c8f3fb", node, n % 6 === 0, n < 10 ? 1 : 0.9);
-      edge.position.set(-back - 0.12, top - 0.1, -1.25);
-    }
-    // The pitching lip at the top, rolled over the crest.
-    const pitch = this.cylinder("pitch", 0.62, 0.62, 30, "#e8fbff", node, true);
-    pitch.rotation.z = Math.PI / 2;
-    pitch.position.set(-15.1, 0.22, -1.1);
-    // Where the curtain lands: white water along the trough, and the broken wave left of the barrel.
-    for (let n = 0; n < 16; n++) {
-      const puff = this.ball(`landing${n}`, 0.5 + ((n * 7) % 4) * 0.16, "#ffffff", node, n % 4 === 0);
-      puff.position.set(-curlEdgeBack(1) - n * 0.42, -troughDepth + 0.15 + ((n * 5) % 3) * 0.18, -1.35);
-    }
-    this.box("broken", 30, troughDepth + 0.4, 0.08, "#dff6fb", node, false, 0.9).position.set(-curlEdgeBack(1) - 3.2 - 15, -troughDepth / 2 + 0.2, -1.3);
-    for (let n = 0; n < 14; n++) {
-      const foam = this.ball(`broken-foam${n}`, 0.6 + ((n * 3) % 4) * 0.2, "#ffffff", node, false);
-      foam.position.set(-curlEdgeBack(1) - 3.3 - (n % 4) * 0.8, -0.3 - Math.floor(n / 4) * 1.2, -1.4);
     }
     return node;
   }
@@ -477,7 +342,7 @@ export async function surfView(
     const surf = new SurfScene(scene, await loadModel(scene), outfit, still);
     return {
       draw: (ride) => {
-        surf.frame(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()), ride.px / 100);
+        surf.frame(engine.getRenderWidth() / Math.max(1, engine.getRenderHeight()), ride.px / 100, topOf(ride));
         surf.update(ride);
         scene.render();
       },

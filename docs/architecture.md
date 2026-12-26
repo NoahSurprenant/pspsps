@@ -369,15 +369,15 @@ the second level, and each level faster (`tube.ts`, `tubeSession.ts`, `tubeScene
 make a coin, paid through `ITubeRideGrain` and `TubePay`.
 
 Surfing starts at Sunny Cove's surf spot ("Go surfing", the `cove-surf-spot` prop at the water's edge), over the whole
-screen: a breaking wave seen from in front, the curl chasing the cat from the left. Its start card offers four ways to
+screen: a breaking wave side on (`surfWave.ts` fits its face to the run so the cat's board always lies on it; `surfWaveArt.ts` draws it), the lip curling over and the white water at its foot chasing the cat from the left. Its start card offers four ways to
 surf: a lesson (the free ride with tips, one at a time), freestyle (one wave), a competition (three waves, each before
 three of fourteen judges who each like something else, a place for the nine scores' average) and survival (the longest
 wave, ice in it, a shark at the end). The pointer (or a finger) steers: below the cat down the face, above it up and off
 the lip; circles of it in the air flip; holding its button (space, a second finger, or the Hold pad) balances, steadies a
 flip and grinds the lip; W, S, A and D (or the arrows, or the pads) do a trick each, and a second key as the first ends a
 combo. Three boards; a wipeout costs one (`surf.ts`, `surfSession.ts`, `surfScene.ts`, `surfDialog.ts`,
-`surfControls.ts`, `surfTips.ts`). A wide screen shows the whole stage; a phone held upright shows at least 480 pixels
-of it, following the cat, and the pointer goes through the same framing. The browser claims no score: the run is whole
+`surfControls.ts`, `surfTips.ts`). A wide screen shows the whole stage; a phone held upright shows at least 360 pixels
+of it, following the cat with the sky cropped, and the pointer goes through the same framing. The browser claims no score: the run is whole
 numbers ridden a frame at a time (24 a second), the same in the browser and on the server (`SurfRide`, held alike by
 `surf-ride-cases.json`). The hub's `StartSurfing` (only from a room with the spot) gives the run's number, the seed of its
 dice; `SurfMoves` sends each change of the pointer and buttons with its tick, a few times a second; `FinishSurfing` ends

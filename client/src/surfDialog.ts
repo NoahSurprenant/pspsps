@@ -5,7 +5,7 @@
 import { cartSounds } from "./cartRunSound";
 import { el } from "./dom";
 import { hold, keyA, keyD, keyS, keyW, type Mode, modes } from "./surf";
-import { Held, stageAt, trickKeyOf } from "./surfControls";
+import { Held, stageAt, topOf, trickKeyOf } from "./surfControls";
 import type { SurfView } from "./surfScene";
 import { modeNames, modeWords, type SurfBank, type SurfHud, SurfSession } from "./surfSession";
 
@@ -51,7 +51,7 @@ export function surfPanel(bank: SurfBank, make: SurfMaker, leave: () => void, st
   let pointed: { across: number; down: number } | undefined;
   const aim = () => {
     if (!pointed) return;
-    const at = stageAt(pointed.across, pointed.down, aspect(), session.ride.px / 100);
+    const at = stageAt(pointed.across, pointed.down, aspect(), session.ride.px / 100, topOf(session.ride));
     session.point(at.x, at.y);
   };
   const point = (event: PointerEvent) => {
