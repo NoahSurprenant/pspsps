@@ -35,6 +35,9 @@ public interface IGameClient
     /// <summary>A cat at the room's DJ booth put on a track: the dance floor shows it, and the room is told who.</summary>
     Task TrackPlayed(TrackView track);
 
+    /// <summary>The weather over the world <paramref name="worldId"/> changed (every tab is told; a tab in that world draws it).</summary>
+    Task WeatherChanged(string worldId, WeatherView weather);
+
     /// <summary>A room's community garden changed: how it looks now.</summary>
     Task GardenChanged(GardenView garden);
 

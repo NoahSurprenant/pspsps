@@ -279,6 +279,7 @@ declare global {
             doors: { id: string; x: number; z: number; radius: number; toRoomId: string; edge?: string }[];
             pond?: { x: number; z: number; radius: number } | null;
             chunks?: { roomId?: string; x: number; z: number; pond?: { x: number; z: number; radius: number } | null; walkable?: { corners: { x: number; z: number }[] }[] | null; props?: { kind: string; x: number; z: number; block?: number }[] }[] | null;
+            weather?: { kind: string; winter: boolean; since: string; until: string; seed: number } | null;
           };
         }
         | undefined;
@@ -303,6 +304,8 @@ declare global {
       /** How a room's community garden is drawn: its look (GardenView) and its props' stages; undefined with none drawn. */
       garden(roomId: string): { look?: { level: number; flowing: boolean; stage: number }; stages: Record<string, number | undefined> } | undefined;
       aiming(): boolean;
+      /** The weather drawn in the room showing: what falls and how many (none indoors), winter, snow on the ground, what is thrown. */
+      weather(): { kind: string; winter: boolean; falling: number; snowy: boolean; projectile: string } | undefined;
     };
   }
 }

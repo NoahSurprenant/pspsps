@@ -7,6 +7,7 @@ class FakeHub {
   state = HubConnectionState.Disconnected;
   readonly closeHandlers: ((error?: Error) => void)[] = [];
   readonly reconnectingHandlers: ((error?: Error) => void)[] = [];
+  readonly handlers = new Map<string, (...args: unknown[]) => void>();
 
   constructor(readonly options: IHttpConnectionOptions, private readonly opens: boolean) {}
 
@@ -21,7 +22,9 @@ class FakeHub {
     return Promise.resolve();
   }
 
-  on(): void {}
+  on(name: string, handler: (...args: unknown[]) => void): void {
+    this.handlers.set(name, handler);
+  }
   onreconnected(): void {}
   onreconnecting(handler: (error?: Error) => void): void {
     this.reconnectingHandlers.push(handler);
@@ -52,6 +55,18 @@ function connection(opens: boolean[], on = events()) {
   });
   return { game, hubs, on };
 }
+
+describe("what the server tells the tab", () => {
+  it("passes a world's change of weather on, with the world", async () => {
+    const { game, hubs, on } = connection([true]);
+    await game.start();
+    const weather = { kind: "storm", winter: false, since: "2027-06-01T12:00:00Z", until: "2027-06-01T12:05:00Z", seed: 3 };
+
+    hub(hubs, 0).handlers.get("WeatherChanged")?.("tabby", weather);
+
+    expect(on.weatherChanged).toHaveBeenCalledWith("tabby", weather);
+  });
+});
 
 describe("the hub's transport", () => {
   it("is a WebSocket straight away, with no negotiate request: it stays on the pod it opened on", async () => {

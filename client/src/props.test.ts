@@ -2,7 +2,8 @@ import { NullEngine, Scene, VertexBuffer } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import serverProps from "../../src/Pspsps.Domain/Rooms/Prop.cs?raw";
 import designs from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
-import { besideProp, buildParts, outline, propKinds, propParts, setPropDesigns, type Part, type PropDesign } from "./props";
+import { besideProp, buildParts, ink, mergeParts, outline, propKinds, propParts, setPropDesigns, topOf, type Part, type PropDesign } from "./props";
+import { snowColour } from "./weather";
 import type { PropView } from "./types";
 
 /** Every vertex of <prop>, drawn on its own (outline included). */
@@ -30,6 +31,31 @@ describe("a mesh built from parts", () => {
     expect(ball.computeWorldMatrix(true).getTranslation().asArray()).toEqual([114, 0, 30]);
     ball.position.set(120, 0, 31);
     expect(ball.computeWorldMatrix(true).getTranslation().asArray()).toEqual([120, 0, 31]);
+  });
+});
+
+describe("winter's snow on props", () => {
+  const roof: Part[] = [{ shape: "box", width: 2, height: 1, depth: 2, at: [0, 0.5, 0], colour: "#c8553d" }];
+  // The colour of each vertex of <parts> built, by which way its face points, the outline left out.
+  const coloursBy = (snow: boolean) => {
+    const shape = mergeParts(roof, outline, snow);
+    const [normals, colours] = [shape?.normals ?? [], shape?.colors ?? []];
+    const seen = { up: new Set<string>(), side: new Set<string>() };
+    for (let i = 0; i < normals.length / 3; i++) {
+      const hex = [0, 1, 2].map((k) => Math.round((colours[i * 4 + k] ?? 0) * 255).toString(16).padStart(2, "0")).join("");
+      if (`#${hex}` === ink) continue;
+      ((normals[i * 3 + 1] ?? 0) > 0.7 ? seen.up : seen.side).add(`#${hex}`);
+    }
+    return seen;
+  };
+
+  it("lies white on every face that holds it, and leaves the sides and the outline as they are", () => {
+    const winter = coloursBy(true);
+    const summer = coloursBy(false);
+
+    expect([...winter.up]).toEqual([snowColour]);
+    expect([...winter.side]).toEqual(["#c8553d"]);
+    expect([...summer.up]).toEqual([topOf("#c8553d")]);
   });
 });
 

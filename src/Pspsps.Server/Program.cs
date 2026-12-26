@@ -66,6 +66,9 @@ try
     // A connection's user is its player, for messages to all of a player's tabs (friend requests).
     builder.Services.AddSingleton<IUserIdProvider, PlayerUserIdProvider>();
     builder.Services.AddSingleton<IRoomBroadcaster, HubRoomBroadcaster>();
+    // Each world's weather, told to every tab, and the season it follows (the calendar's, or the admins' word).
+    builder.Services.AddSingleton<IWeatherBroadcaster, HubWeatherBroadcaster>();
+    builder.Services.AddSingleton<SeasonClock>();
     // The words chat masks or refuses, from chat-filter/chat-filter.json, reread when it changes.
     builder.AddChatFilter();
     // Renews this pod's connections' leases with their rooms and worlds; a dead pod's cats leave when theirs run out.

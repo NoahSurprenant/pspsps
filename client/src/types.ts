@@ -1,6 +1,7 @@
 // What the server sends (src/Pspsps.Server/Game/Contracts.cs), as JSON.
 
 import type { CardModeration, Sanction } from "./moderation";
+import type { WeatherView } from "./weather";
 
 export type FurColor = "Orange" | "Black" | "White" | "Grey" | "Cream" | "Brown" | "Calico" | "Tuxedo";
 
@@ -241,6 +242,8 @@ export interface RoomSnapshot {
   terraces?: TerraceView[] | null;
   /** The community gardens of the rooms drawn (garden.ts); missing where there are none, or from an older server. */
   gardens?: GardenView[] | null;
+  /** The weather over the world (weather.ts), indoors too; missing from an older server, or when it couldn't be read: clear skies. */
+  weather?: WeatherView | null;
 }
 
 /**

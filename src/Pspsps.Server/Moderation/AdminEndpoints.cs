@@ -128,6 +128,7 @@ public static class AdminEndpoints
 
         admin.MapRoomEditor();
         admin.MapRoomPreview();
+        admin.MapWeather();
         MapReportDecisions(admin);
         MapAddressLifts(admin);
     }

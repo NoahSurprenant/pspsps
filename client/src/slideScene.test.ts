@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { finishLine, segment, startSled } from "./slide";
-import { Course, groundLift, metresOf, metresPerUnit, segmentMetres, sledParts, spotOf, startPad, summer } from "./slideScene";
+import { Course, groundLift, metresOf, metresPerUnit, segmentMetres, sledParts, slideLookFor, spotOf, startPad, summer, winter } from "./slideScene";
 import type { SledNow } from "./slideSession";
 
 function sledAt(s: number, x: number, finishTick = -1, seat = 0): SledNow {
@@ -56,6 +56,20 @@ describe("a sled in 3D", () => {
     const parts = sledParts("#4f9e46");
     expect(parts.filter((part) => part.colour === "#4f9e46").length).toBeGreaterThanOrEqual(3);
     expect(parts.some((part) => part.shape === "cylinder")).toBe(true);
+  });
+});
+
+describe("the look by season", () => {
+  it("is winter's snowy course in winter, and summer's the rest of the year", () => {
+    expect(slideLookFor(true)).toBe(winter);
+    expect(slideLookFor(false)).toBe(summer);
+  });
+
+  it("gives winter every role summer has, in snowy colours, the red walls kept so the track reads", () => {
+    expect(Object.keys(winter).sort()).toEqual(Object.keys(summer).sort());
+    expect([winter.ground, winter.sky]).not.toEqual([summer.ground, summer.sky]);
+    expect(winter.wall).toBe(summer.wall);
+    expect(winter.track).not.toBe(winter.ground);
   });
 });
 

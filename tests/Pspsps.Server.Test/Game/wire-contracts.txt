@@ -691,3 +691,13 @@ type GardenView 3: Boolean Spraying
 type GardenView 4: Int32 Stage
 type GardenView 5: Boolean Wilted
 type GardenView 6: Int32 Harvests
+
+grain IWeatherGrain 1: Task<WeatherView> Current()
+grain IWeatherGrain 1: Task<WeatherView> Begin(String kind)
+grain IWeatherGrain 1: Task<WeatherView> Recheck()
+type RoomSnapshot 22: WeatherView Weather
+type WeatherView 0: String Kind
+type WeatherView 1: Boolean Winter
+type WeatherView 2: DateTimeOffset Since
+type WeatherView 3: DateTimeOffset Until
+type WeatherView 4: Int32 Seed

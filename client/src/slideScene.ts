@@ -2,8 +2,8 @@
 // other cats on their sleds racing on it. Each segment of the course (slide.ts) is laid along the track: rocks and logs
 // lying across it, rollers (the bumps) and drops (the cliffs) in it, slick speed strips (the ice patches), and trees,
 // boulders and warning signs beside it; a start gate at the top and a finish banner, with two cats cheering, at the
-// bottom. The colours are one look (summer); a snowy look is another set of them, for later. A picture of the race at one
-// moment: where each sled is, slideSession.ts says.
+// bottom. The colours are one look: summer's, or in winter (weather.ts) a snowy one, the same roles in other colours. A
+// picture of the race at one moment: where each sled is, slideSession.ts says.
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -30,7 +30,7 @@ export const metresPerUnit = 1.6 / 1000;
 /** How far the trough reaches each side of the middle, to the inside of its walls. */
 const troughHalf = 1.68;
 
-/** The look of the course: the summer one. A snowy look gives the same roles other colours. */
+/** The look of the course: summer's, or winter's, the same roles in other colours. */
 export interface SlideLook {
   sky: string;
   ground: string;
@@ -74,6 +74,37 @@ export const summer: SlideLook = {
   flower: ["#f29bc1", "#f6e27a", "#fdf7f0"],
   sign: "#f2c230",
 };
+
+/**
+ * Winter's course: snow on the mountainside, an icy track between its red walls, the pines' tiers laden with snow, drifts
+ * where the flowers were, pale rocks and a white sky.
+ */
+export const winter: SlideLook = {
+  sky: "#d4e2ee",
+  ground: "#eef3f8",
+  groundFar: "#e3ebf3",
+  track: "#d9e7f3",
+  trackLine: "#b3c8dc",
+  wall: "#e45b4f",
+  roller: "#e9f0f7",
+  drop: "#a9b8c7",
+  speedStrip: "#93d6f2",
+  speedMark: "#ffffff",
+  rock: "#7f8389",
+  rockLight: "#c7ccd3",
+  log: "#7a4f32",
+  logEnd: "#d9a468",
+  pine: "#2c6a4b",
+  pineDark: "#f2f6fa",
+  trunk: "#6e5240",
+  flower: ["#ffffff", "#e8f0f7", "#d3e3f0"],
+  sign: "#f2c230",
+};
+
+/** The course's look in the season: winter's in winter, summer's the rest of the year. */
+export function slideLookFor(isWinter: boolean): SlideLook {
+  return isWinter ? winter : summer;
+}
 
 /**
  * How far the mountainside stands above the track at <u> metres across: the track is cut into the slope, the mountain
@@ -562,6 +593,7 @@ export interface SlideView3d {
 
 export async function slideView(
   canvas: HTMLCanvasElement, outfitOf: (id: string) => Outfit, loadModel: (scene: Scene) => Promise<AssetContainer>, still: boolean,
+  look: SlideLook = summer,
 ): Promise<SlideView3d> {
   const engine = new Engine(canvas, true, { stencil: true }, true);
   const resized = new ResizeObserver(() => engine.resize());
@@ -573,7 +605,7 @@ export async function slideView(
   try {
     const scene = new Scene(engine);
     scene.detachControl();
-    const slide = new SlideScene(scene, await loadModel(scene), outfitOf, still);
+    const slide = new SlideScene(scene, await loadModel(scene), outfitOf, still, look);
     return {
       draw: (sleds, track, elapsed, tick) => {
         // Held upright, the track's width is what is kept in view.

@@ -142,8 +142,8 @@ which cat, each browser decides from where it draws the cats, so two browsers ca
 step apart on each). The
 Fort's balloon targets (`fort-balloon-target`) rock on their springs when hit. Which target a throw hits is worked out in
 each browser from the spot the room told everyone, against the room's props, so every browser sees the same target rock
-without the server knowing about targets. What is thrown is one setting, `projectileKind`: a water balloon now, a
-snowball once the world has a winter.
+without the server knowing about targets. What is thrown is the season's (`projectileKindFor`, Weather and seasons below): a
+water balloon, or a snowball in winter.
 
 The Mine Shack has a community garden every cat there shares: a bed of crops (`garden-bed`), a water tank on a stand
 beside it (`garden-tank`) and a shed for the harvests (`garden-shed`). The room's grain keeps it (`Garden`, one per
@@ -439,13 +439,41 @@ A cat that leaves a race going (the panel closed, the connection lost) is out of
 placed among themselves; a seat is the tab's that took it (another tab's late leave leaves it be), and a cat not heard
 from for 12 s at the start, or 15 s in a race, is got up. The race's clock never goes back, so a place once final stays so. Each look brings every cat's
 steering, and the browser rides their sleds between looks (four a second while racing). The course's colours are one
-look (`slideScene.ts`, `summer`), so a snowy one can be added beside it.
+look (`slideScene.ts`): `summer`, or in winter the snowy `winter` (`slideLookFor`).
 
 The binoculars stand at the water's edge of Sunny Cove ("Look through the binoculars") and run in the browser alone: no
 coins, nothing on the server. Over the whole screen, two round lenses show the sea; every 9 seconds one sight begins, a
 boat sailing left to right (1 in 2), a boat the other way (1 in 4) or a fish jumping (1 in 4). With reduced motion each
 sight is held as a still (`binoculars.ts` has the odds and timing, `binocularsScene.ts` the drawing,
 `binocularsDialog.ts` the panel).
+
+## Weather and seasons
+
+Winter is December 1 to the end of February by the calendar in New York (`Seasons`, `America/New_York`; both edges fall
+in standard time, so the rule takes UTC-5 and needs no time zone data), the same for every world. An admin may hold it at
+winter or not winter from the admin app's Weather page (`SeasonSetting`, one row of `season_settings`, through
+`ISeasonService`; `PUT /api/admin/weather/season`, from the admin app only). Each pod reads that word at most every 10
+seconds (`SeasonClock`; a change made on the pod counts at once, and every world looks again straight away).
+
+Each world has its own weather, the same for every cat in it: an `IWeatherGrain` keyed by the world, kept alive, holds the
+spell now (`WeatherSpell`: what, from when until when, and a seed) and moves it on by `WeatherSchedule`, looking every 5
+seconds. A clear spell lasts 10 to 25 minutes, then a wet one: outside winter a shower (3 to 6 minutes) or, one time in
+four, a thunderstorm (4 to 7); in winter snowfall (4 to 8); each length drawn evenly to the second, so a world is clear
+about four fifths of the time. Weather of the other season clears at once when the season turns. A change goes to every tab
+(`WeatherChanged`, with the world: a few an hour per world, cheaper than a group per world), and a tab in that world draws
+it; a cat coming into any room gets it in the snapshot (`RoomSnapshot.Weather`, filled in by the hub, never by a room's
+grain, within 2 seconds or drawn clear). A world whose grain is lost starts over clear. An admin may start weather of the
+season in a world now, to see it (`POST /api/admin/weather/worlds/{world}/begin`).
+
+The browser draws it outdoors only (the open world, or a room alone with ground round it; `client/src/weather.ts`,
+`weatherScene.ts`): rain or snow falling in a box round the camera, one mesh of instances each, at most 900, fewer on a
+phone; the light and sky dimmed under it, laid over the hour's (`withWeather`); a storm's lightning flashing at moments
+worked out from its seed alike in every browser, and its thunder a moment later, made with Web Audio and muted by the games'
+sound setting (`weatherSound.ts`). With reduced motion nothing flashes and the drops hang still. In winter snow lies on the
+ground, the paths and on every face of every prop and backdrop that points up enough to hold it (`holdsSnow`, in
+`mergeParts`), cats throw snowballs, and the Alpine Slide is snowy; a turn of the season draws the room again. Indoors
+nothing falls. Under automation the page draws clear skies and no winter unless it asks (`?weather=rain`, `storm`,
+`snow` or `clear`, `&winter=1`; `?weather=live` for the server's).
 
 ## Friends
 

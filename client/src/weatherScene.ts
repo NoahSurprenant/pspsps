@@ -1,0 +1,224 @@
+// The weather falling round the camera outdoors (weather.ts says how much and when): rain as thin streaks slanting down,
+// snow as flakes drifting and swaying, each one mesh drawn as instances, at most maxParticles of them, fewer on a phone;
+// with reduced motion they hang still. A storm's lightning lights the scene (daylightScene.ts, through the light it is
+// given) and its thunder rolls in after (weatherSound.ts). Indoors nothing falls: a room indoors has none of this.
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { Matrix } from "@babylonjs/core/Maths/math.vector";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
+import { CreateIcoSphere } from "@babylonjs/core/Meshes/Builders/icoSphereBuilder";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { Scene } from "@babylonjs/core/scene";
+import "@babylonjs/core/Meshes/thinInstanceMesh";
+import {
+  clearSkies, flashAt, intensityAt, maxParticles, particleCount, seeded, strikesOf, type Strike, type WeatherKind, type WeatherView,
+} from "./weather";
+
+/** The box round the camera's aim things fall in, in metres: across and along from its middle, and from its floor up. */
+export const fallBox = { half: 22, below: 1.5, above: 16 } as const;
+
+/** How fast each falls, in metres a second, and how far the wind blows it across. */
+const fall: Readonly<Record<"rain" | "snow", { down: number; across: number }>> = {
+  rain: { down: 14, across: 2.5 },
+  snow: { down: 1.3, across: 0.4 },
+};
+
+/** The thunder after a strike: how loud, 0 to 1, given how far off it is (how long its thunder took). */
+export function thunderLevel(after: number): number {
+  return Math.max(0.35, Math.min(1, 1.3 - after * 0.35));
+}
+
+/** What plays the weather's sounds (weatherSound.ts); none under automation. */
+export interface WeatherSounds {
+  thunder(level: number): void;
+}
+
+/** What the outdoor light needs of the weather this frame. */
+export interface WeatherLight {
+  kind: WeatherKind;
+  intensity: number;
+  flash: number;
+}
+
+/** Which mesh draws a kind of weather: rain's streaks for rain and storms, flakes for snow. */
+export function fallingOf(kind: WeatherKind): "rain" | "snow" | undefined {
+  if (kind === "clear") return undefined;
+  return kind === "snow" ? "snow" : "rain";
+}
+
+/** The camera's distance the box and the drops are sized for: further off (a phone held upright), both grow with it, up to 2.5 times. */
+export const nearCamera = 32;
+
+/** How much bigger the box and the drops are for a camera <radius> metres off its aim. */
+export function spreadFor(radius: number): number {
+  return Math.max(1, Math.min(2.5, radius / nearCamera));
+}
+
+/**
+ * Where one falling thing is next: <from> moved on <seconds> (down, and across with the wind, a flake swaying by <sway>), and
+ * put back in the box round <centre> (<spread> times fallBox) when it fell out of it (from the top again) or the camera
+ * moved on (round the other side).
+ */
+export function fallen(
+  from: { x: number; y: number; z: number }, seconds: number, kind: "rain" | "snow", centre: { x: number; y: number; z: number }, random: () => number,
+  { sway = 0, spread = 1 } = {},
+): { x: number; y: number; z: number } {
+  const speed = fall[kind];
+  const half = fallBox.half * spread;
+  let { x, y, z } = from;
+  y -= speed.down * spread * seconds;
+  x += (speed.across + sway) * spread * seconds;
+  if (y < centre.y - fallBox.below * spread) {
+    y += (fallBox.below + fallBox.above) * spread;
+    x = centre.x + (random() * 2 - 1) * half;
+    z = centre.z + (random() * 2 - 1) * half;
+  }
+  x = centre.x + wrap(x - centre.x, half);
+  z = centre.z + wrap(z - centre.z, half);
+  return { x, y, z };
+}
+
+/** <offset> brought back within ±<half>, round the other side. */
+function wrap(offset: number, half: number): number {
+  const span = half * 2;
+  return ((((offset + half) % span) + span) % span) - half;
+}
+
+/** One kind of falling thing: its mesh, drawn as instances, and where each is. */
+class Falling {
+  readonly mesh: Mesh;
+  private readonly matrices = new Float32Array(maxParticles * 16);
+  private readonly at = new Float32Array(maxParticles * 3);
+  private readonly phase = new Float32Array(maxParticles);
+  private readonly turn: Matrix;
+  private shown = 0;
+  private spread = 1;
+
+  constructor(scene: Scene, readonly kind: "rain" | "snow", random: () => number, centre: { x: number; y: number; z: number }) {
+    this.mesh = kind === "rain"
+      ? CreateBox("rain", { width: 0.035, height: 0.7, depth: 0.035 }, scene)
+      : CreateIcoSphere("snowfall", { radius: 0.085, subdivisions: 1, flat: true }, scene);
+    const material = new StandardMaterial(`${kind}-falling`, scene);
+    material.disableLighting = true;
+    material.emissiveColor = Color3.FromHexString(kind === "rain" ? "#d3e3f2" : "#ffffff");
+    material.alpha = kind === "rain" ? 0.55 : 0.95;
+    this.mesh.material = material;
+    this.mesh.isPickable = false;
+    // Wherever the camera looks, they are round it: never left out for being outside a box worked out once.
+    this.mesh.alwaysSelectAsActiveMesh = true;
+    // Rain slants with the wind: every streak turned alike.
+    this.turn = kind === "rain" ? Matrix.RotationZ(-Math.atan2(fall.rain.across, fall.rain.down)) : Matrix.Identity();
+    for (let i = 0; i < maxParticles; i++) {
+      this.turn.copyToArray(this.matrices, i * 16);
+      this.at.set([
+        centre.x + (random() * 2 - 1) * fallBox.half,
+        centre.y - fallBox.below + random() * (fallBox.below + fallBox.above),
+        centre.z + (random() * 2 - 1) * fallBox.half,
+      ], i * 3);
+      this.phase[i] = random() * Math.PI * 2;
+    }
+    this.mesh.thinInstanceSetBuffer("matrix", this.matrices, 16, false);
+    this.mesh.thinInstanceCount = 0;
+  }
+
+  /** Each drop or flake <spread> times its size. */
+  private resize(spread: number): void {
+    if (Math.abs(spread - this.spread) < 0.05) return;
+    this.spread = spread;
+    const sized = Matrix.Scaling(spread, spread, spread).multiply(this.turn);
+    for (let i = 0; i < maxParticles; i++) {
+      const at = [this.matrices[i * 16 + 12] ?? 0, this.matrices[i * 16 + 13] ?? 0, this.matrices[i * 16 + 14] ?? 0];
+      sized.copyToArray(this.matrices, i * 16);
+      this.matrices.set(at, i * 16 + 12);
+    }
+  }
+
+  /** Moves the first <count> on by <seconds> (none with <still>) round <centre>, <spread> times the size, and shows those. */
+  step(count: number, seconds: number, time: number, centre: { x: number; y: number; z: number }, motion: { still: boolean; spread: number; random: () => number }): void {
+    this.resize(motion.spread);
+    for (let i = 0; i < count; i++) {
+      const from = { x: this.at[i * 3] ?? 0, y: this.at[i * 3 + 1] ?? 0, z: this.at[i * 3 + 2] ?? 0 };
+      const sway = this.kind === "snow" ? Math.sin(time * 1.3 + (this.phase[i] ?? 0)) * 0.5 : 0;
+      const next = fallen(from, motion.still ? 0 : seconds, this.kind, centre, motion.random, { sway, spread: motion.spread });
+      this.at.set([next.x, next.y, next.z], i * 3);
+      this.matrices.set([next.x, next.y, next.z], i * 16 + 12);
+    }
+    if (count !== this.shown) {
+      this.shown = count;
+      this.mesh.thinInstanceCount = count;
+    }
+    this.mesh.isVisible = count > 0;
+    if (count > 0) this.mesh.thinInstanceBufferUpdated("matrix");
+  }
+
+  dispose(): void {
+    this.mesh.dispose(false, true);
+  }
+}
+
+/** The weather outdoors in one room's scene, brought up to date each frame by <step>. */
+export class WeatherShow {
+  private view: WeatherView = clearSkies;
+  private strikes: Strike[] = [];
+  private heard = 0;
+  private readonly falling = new Map<"rain" | "snow", Falling>();
+  private readonly random = seeded(17);
+  private time = 0;
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly options: { phone: boolean; still: boolean; sounds?: WeatherSounds },
+  ) {}
+
+  /** The world's weather changed (or the room was drawn): what falls from now. */
+  set(view: WeatherView, now = Date.now()): void {
+    this.view = view;
+    this.strikes = strikesOf(view);
+    // Only thunder still to come: none for strikes from before the cat came in.
+    this.heard = this.strikes.filter((strike) => strike.at + strike.thunder * 1000 <= now).length;
+  }
+
+  /** How many drops or flakes show now. */
+  get shown(): number {
+    let count = 0;
+    for (const falling of this.falling.values()) count += falling.mesh.isVisible ? falling.mesh.thinInstanceCount : 0;
+    return count;
+  }
+
+  /**
+   * One frame, <seconds> after the last, at <now> (ms since 1970), round the camera's aim <centre>, the camera <radius> metres
+   * off it: what the light is under it.
+   */
+  step(seconds: number, now: number, centre: { x: number; y: number; z: number }, radius = nearCamera): WeatherLight {
+    const spread = spreadFor(radius);
+    this.time += seconds;
+    const intensity = intensityAt(this.view, now);
+    const kind = fallingOf(this.view.kind);
+    for (const [which, falling] of this.falling) {
+      if (which !== kind) falling.step(0, seconds, this.time, centre, { still: true, spread, random: this.random });
+    }
+    if (kind) {
+      const count = particleCount(this.view.kind, intensity, this.options);
+      let falling = this.falling.get(kind);
+      if (!falling && count > 0) {
+        falling = new Falling(this.scene, kind, this.random, centre);
+        this.falling.set(kind, falling);
+      }
+      falling?.step(count, seconds, this.time, centre, { still: this.options.still, spread, random: this.random });
+    }
+    this.thunder(now);
+    return { kind: this.view.kind, intensity, flash: flashAt(this.strikes, now, this.options.still) };
+  }
+
+  private thunder(now: number): void {
+    const next = this.strikes[this.heard];
+    if (!next || now < next.at + next.thunder * 1000) return;
+    this.heard++;
+    this.options.sounds?.thunder(thunderLevel(next.thunder));
+  }
+
+  dispose(): void {
+    for (const falling of this.falling.values()) falling.dispose();
+    this.falling.clear();
+  }
+}

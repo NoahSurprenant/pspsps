@@ -14,6 +14,8 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { daylight, gradingTable, isNeutral, neutral, skyColour, type Daylight } from "./daylight";
 import { haloShape, type GlowSpot } from "./lampGlow";
+import { withWeather } from "./weather";
+import type { WeatherLight } from "./weatherScene";
 
 /** How bright a halo is with the lamps fully lit: soft, never a white blot. */
 const haloStrength = 0.85;
@@ -38,6 +40,7 @@ export function haloAlpha(distance: number): number {
 /** The outdoor light of one room's scene: brought up to the clock's minute on each <update>. */
 export class OutdoorLight {
   private minute = Number.NaN;
+  private weather = "";
   private light: Daylight = neutral;
   private readonly halos: Mesh | undefined;
   private table: RawTexture | RawTexture3D | undefined;
@@ -53,12 +56,18 @@ export class OutdoorLight {
     this.drawSky();
   }
 
-  /** Lights the scene for <hour>: whenever its minute is another than the one lit. */
-  update(hour: number): void {
+  /**
+   * Lights the scene for <hour> under <weather> (weatherScene.ts: dimmer in rain, a storm's lightning flashing): whenever
+   * its minute, or the weather's strength or flash, is another than the one lit.
+   */
+  update(hour: number, weather?: WeatherLight): void {
     const minute = Math.floor(hour * 60);
-    if (minute === this.minute) return;
+    const mood = weather ? `${weather.kind}:${Math.round(weather.intensity * 40)}:${Math.round(weather.flash * 20)}` : "";
+    if (minute === this.minute && mood === this.weather) return;
     this.minute = minute;
-    this.light = daylight(minute / 60);
+    this.weather = mood;
+    const hourLight = daylight(minute / 60);
+    this.light = weather ? withWeather(hourLight, weather.kind, Math.round(weather.intensity * 40) / 40, Math.round(weather.flash * 20) / 20) : hourLight;
     this.grade();
     this.drawSky();
     if (this.halos?.material) {
