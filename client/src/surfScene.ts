@@ -18,7 +18,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { comboIndexOf, type SurfRide } from "./surf";
 import { shownStage, topOf } from "./surfControls";
-import { catAlong, faceSlope, troughDepth, type Wave } from "./surfWave";
+import { catAlong, faceSlope, iceY, troughDepth, type Wave } from "./surfWave";
 import { WaveArt } from "./surfWaveArt";
 
 const ink = "#241c2e";
@@ -117,7 +117,7 @@ export class SurfScene {
     this.far.position.y = -(wave.lipY + troughDepth) / 100;
     this.placeRider(ride, wave);
     this.placeSpray(ride);
-    this.placeSurvival(ride);
+    this.placeSurvival(ride, wave);
     this.weather(ride);
   }
 
@@ -168,17 +168,19 @@ export class SurfScene {
     });
   }
 
-  private placeSurvival(ride: SurfRide): void {
+  private placeSurvival(ride: SurfRide, wave: Wave): void {
     ride.ice.forEach((block, n) => {
       const node = this.ice[n];
       if (!node) return;
       node.setEnabled(block.shown);
-      const at = sceneAt(block.x + ride.ripplesX, block.y + ride.ripplesY);
+      // Drawn on the wave's face at its x (the run is unchanged: only where the picture puts it).
+      const x = block.x + ride.ripplesX;
+      const at = sceneAt(x, iceY(wave, x / 100, (block.y + ride.ripplesY) / 100, ride.px / 100) * 100);
       node.position.set(at.x, at.y, riderZ);
     });
     const coming = ride.ice.find((block) => block.shown && block.x + ride.ripplesX > 76000);
     this.hazard.setEnabled(coming !== undefined);
-    if (coming) this.hazard.position.set(7, sceneAt(0, coming.y + ride.ripplesY).y, riderZ - 0.2);
+    if (coming) this.hazard.position.set(7, sceneAt(0, iceY(wave, 700, (coming.y + ride.ripplesY) / 100, ride.px / 100) * 100).y, riderZ - 0.2);
     this.shark.setEnabled(ride.sharkOn && ride.mode === "survival" && ride.phase !== "over" && ride.sharkX > -60000);
     const shark = sceneAt(ride.sharkX, ride.waterY + 40000);
     this.shark.position.set(shark.x, shark.y, riderZ + 0.1);

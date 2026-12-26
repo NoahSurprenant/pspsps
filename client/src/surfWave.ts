@@ -74,3 +74,16 @@ export function waveFor(fit: WaveFit, before?: number): Wave {
 export function catAlong(wave: Wave, catX: number): number {
   return Math.min(1, Math.max(0, (catX - wave.crestX) / faceSpan));
 }
+
+/** The face's height (stage y) at stage x: the lip behind the crest, the trough past the face. */
+export function faceY(wave: Wave, x: number): number {
+  return facePoint(wave, catAlong(wave, x)).y;
+}
+
+/**
+ * Where a block of ice is drawn: on the wave's face at its x, as high above the face as the run holds it above the face
+ * under the cat (where the cat's own line is, so it still meets the cat as they touch).
+ */
+export function iceY(wave: Wave, blockX: number, blockY: number, catX: number): number {
+  return faceY(wave, blockX) + (blockY - faceY(wave, catX));
+}

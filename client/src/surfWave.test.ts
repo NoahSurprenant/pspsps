@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catAlong, faceAlong, faceDrop, facePoint, faceSlope, faceSpan, troughDepth, waveFor } from "./surfWave";
+import { catAlong, faceAlong, faceDrop, facePoint, faceSlope, faceSpan, faceY, iceY, troughDepth, waveFor } from "./surfWave";
 
 const fit = (catY: number, gap = 1400, onWater = true) => ({ catX: 480, catY, lipY: 240, gap, curlX: 1510 - gap, onWater });
 
@@ -33,5 +33,31 @@ describe("the wave the picture draws", () => {
     expect(barrel.foamTo).toBeLessThan(480);
     expect(far.foamTo).toBeLessThan(barrel.foamTo);
     expect(faceSpan).toBeGreaterThan(troughDepth);
+  });
+});
+
+describe("a block of ice on the wave", () => {
+  const wave = { crestX: 400, lipY: 240, curl: 60, foamTo: 300 };
+  const catX = 480;
+
+  it("sits where the cat's line meets it as the cat reaches it, whatever height the wave is there", () => {
+    const here = faceY(wave, catX);
+    expect(iceY(wave, catX, here - 10, catX)).toBeCloseTo(here - 10);
+  });
+
+  it("follows the face's height at its x: on the face it is higher up the wave than the cat, out ahead on the flat sea it is level with the trough", () => {
+    const height = 20;
+    const line = faceY(wave, catX) - height;
+    const onFace = iceY(wave, catX + 100, line, catX);
+    expect(onFace).toBeCloseTo(faceY(wave, catX + 100) - height);
+    expect(onFace).toBeGreaterThan(faceY(wave, catX) - height);
+    const ahead = iceY(wave, wave.crestX + faceSpan + 900, line, catX);
+    expect(ahead).toBeCloseTo(wave.lipY + troughDepth - height);
+  });
+
+  it("is on the face's own height at any x, the lip behind the crest and the trough past the face", () => {
+    expect(faceY(wave, wave.crestX - 500)).toBe(wave.lipY);
+    expect(faceY(wave, wave.crestX + faceSpan * 0.5)).toBeCloseTo(facePoint(wave, 0.5).y);
+    expect(faceY(wave, wave.crestX + faceSpan * 3)).toBe(wave.lipY + troughDepth);
   });
 });
