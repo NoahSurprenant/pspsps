@@ -1,7 +1,16 @@
 import { NullEngine, Scene } from "@babylonjs/core";
 import { describe, expect, it, vi } from "vitest";
 import { intensityAt, maxParticles, particleCount, strikesOf, type WeatherView } from "./weather";
-import { fallBox, fallen, fallingOf, spreadFor, thunderLevel, WeatherShow } from "./weatherScene";
+import { fallAt, fallBox, fallingOf, spreadFor, thunderLevel, WeatherShow } from "./weatherScene";
+
+type Spot = { x: number; y: number; z: number };
+
+/** Where one drop at <from> is after a fall of <seconds> (fallAt, on an array of its own). */
+function fallen(from: Spot, seconds: number, kind: "rain" | "snow", centre: Spot, random: () => number, { sway = 0, spread = 1 } = {}): Spot {
+  const at = new Float32Array([from.x, from.y, from.z]);
+  fallAt(at, 0, { seconds, kind, centre, random, spread }, sway);
+  return { x: at[0] ?? 0, y: at[1] ?? 0, z: at[2] ?? 0 };
+}
 
 const now = Date.parse("2027-06-01T12:01:00Z");
 const view = (kind: WeatherView["kind"]): WeatherView => ({ kind, winter: kind === "snow", since: "2027-06-01T12:00:00Z", until: "2027-06-01T12:06:00Z", seed: 11 });
@@ -23,6 +32,17 @@ describe("what falls", () => {
     expect(landed.y).toBeGreaterThan(fallBox.above - 2);
     expect([landed.x, landed.z]).toEqual([50, -20]);
     expect(left.x).toBeCloseTo(50 + fallBox.half - 1);
+  });
+});
+
+describe("a frame's fall", () => {
+  it("moves each drop where it lies in the array, leaving the others be", () => {
+    const at = new Float32Array([50, 5, -20, 1, 2, 3]);
+
+    fallAt(at, 0, { seconds: 0.1, kind: "rain", centre, random: () => 0.5, spread: 1 }, 0);
+
+    expect(at[1]).toBeCloseTo(3.6);
+    expect([...at.slice(3)]).toEqual([1, 2, 3]);
   });
 });
 

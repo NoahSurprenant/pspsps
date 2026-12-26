@@ -57,18 +57,28 @@ export function spreadFor(radius: number): number {
   return Math.max(1, Math.min(2.5, radius / nearCamera));
 }
 
+/** One frame's fall, the same for every drop: kept and reused, so a frame makes nothing new. */
+export interface FallStep {
+  seconds: number;
+  kind: "rain" | "snow";
+  centre: { x: number; y: number; z: number };
+  random: () => number;
+  /** How much bigger the box is than fallBox (spreadFor). */
+  spread: number;
+}
+
 /**
- * Where one falling thing is next: <from> moved on <seconds> (down, and across with the wind, a flake swaying by <sway>), and
- * put back in the box round <centre> (<spread> times fallBox) when it fell out of it (from the top again) or the camera
- * moved on (round the other side).
+ * Moves the falling thing <i> of <at> (x, y, z each) on by <step>: down, and across with the wind, a flake swaying by
+ * <sway>; put back in the box round the centre when it fell out of it (from the top again) or the camera moved on (round
+ * the other side). Written in place: nothing is made, for hundreds of drops every frame.
  */
-export function fallen(
-  from: { x: number; y: number; z: number }, seconds: number, kind: "rain" | "snow", centre: { x: number; y: number; z: number }, random: () => number,
-  { sway = 0, spread = 1 } = {},
-): { x: number; y: number; z: number } {
-  const speed = fall[kind];
+export function fallAt(at: Float32Array, i: number, step: FallStep, sway = 0): void {
+  const { seconds, centre, random, spread } = step;
+  const speed = fall[step.kind];
   const half = fallBox.half * spread;
-  let { x, y, z } = from;
+  let x = at[i * 3] ?? 0;
+  let y = at[i * 3 + 1] ?? 0;
+  let z = at[i * 3 + 2] ?? 0;
   y -= speed.down * spread * seconds;
   x += (speed.across + sway) * spread * seconds;
   if (y < centre.y - fallBox.below * spread) {
@@ -76,9 +86,9 @@ export function fallen(
     x = centre.x + (random() * 2 - 1) * half;
     z = centre.z + (random() * 2 - 1) * half;
   }
-  x = centre.x + wrap(x - centre.x, half);
-  z = centre.z + wrap(z - centre.z, half);
-  return { x, y, z };
+  at[i * 3] = centre.x + wrap(x - centre.x, half);
+  at[i * 3 + 1] = y;
+  at[i * 3 + 2] = centre.z + wrap(z - centre.z, half);
 }
 
 /** <offset> brought back within ±<half>, round the other side. */
@@ -130,21 +140,20 @@ class Falling {
     this.spread = spread;
     const sized = Matrix.Scaling(spread, spread, spread).multiply(this.turn);
     for (let i = 0; i < maxParticles; i++) {
-      const at = [this.matrices[i * 16 + 12] ?? 0, this.matrices[i * 16 + 13] ?? 0, this.matrices[i * 16 + 14] ?? 0];
+      // Where each is is set again before it is drawn (step).
       sized.copyToArray(this.matrices, i * 16);
-      this.matrices.set(at, i * 16 + 12);
     }
   }
 
-  /** Moves the first <count> on by <seconds> (none with <still>) round <centre>, <spread> times the size, and shows those. */
-  step(count: number, seconds: number, time: number, centre: { x: number; y: number; z: number }, motion: { still: boolean; spread: number; random: () => number }): void {
-    this.resize(motion.spread);
+  /** Moves the first <count> on by <step> (its seconds 0 to hold them still), at <time>, and shows those. */
+  step(count: number, step: FallStep, time: number): void {
+    this.resize(step.spread);
+    const snow = this.kind === "snow";
     for (let i = 0; i < count; i++) {
-      const from = { x: this.at[i * 3] ?? 0, y: this.at[i * 3 + 1] ?? 0, z: this.at[i * 3 + 2] ?? 0 };
-      const sway = this.kind === "snow" ? Math.sin(time * 1.3 + (this.phase[i] ?? 0)) * 0.5 : 0;
-      const next = fallen(from, motion.still ? 0 : seconds, this.kind, centre, motion.random, { sway, spread: motion.spread });
-      this.at.set([next.x, next.y, next.z], i * 3);
-      this.matrices.set([next.x, next.y, next.z], i * 16 + 12);
+      fallAt(this.at, i, step, snow ? Math.sin(time * 1.3 + (this.phase[i] ?? 0)) * 0.5 : 0);
+      this.matrices[i * 16 + 12] = this.at[i * 3] ?? 0;
+      this.matrices[i * 16 + 13] = this.at[i * 3 + 1] ?? 0;
+      this.matrices[i * 16 + 14] = this.at[i * 3 + 2] ?? 0;
     }
     if (count !== this.shown) {
       this.shown = count;
@@ -166,6 +175,8 @@ export class WeatherShow {
   private heard = 0;
   private readonly falling = new Map<"rain" | "snow", Falling>();
   private readonly random = seeded(17);
+  // The frame's fall, reused every frame.
+  private readonly fallStep: FallStep = { seconds: 0, kind: "rain", centre: { x: 0, y: 0, z: 0 }, random: this.random, spread: 1 };
   private time = 0;
 
   constructor(
@@ -197,8 +208,12 @@ export class WeatherShow {
     this.time += seconds;
     const intensity = intensityAt(this.view, now);
     const kind = fallingOf(this.view.kind);
+    const fallStep = this.fallStep;
+    fallStep.seconds = this.options.still ? 0 : seconds;
+    fallStep.centre = centre;
+    fallStep.spread = spread;
     for (const [which, falling] of this.falling) {
-      if (which !== kind) falling.step(0, seconds, this.time, centre, { still: true, spread, random: this.random });
+      if (which !== kind) falling.step(0, fallStep, this.time);
     }
     if (kind) {
       const count = particleCount(this.view.kind, intensity, this.options);
@@ -207,7 +222,8 @@ export class WeatherShow {
         falling = new Falling(this.scene, kind, this.random, centre);
         this.falling.set(kind, falling);
       }
-      falling?.step(count, seconds, this.time, centre, { still: this.options.still, spread, random: this.random });
+      fallStep.kind = kind;
+      falling?.step(count, fallStep, this.time);
     }
     this.thunder(now);
     return { kind: this.view.kind, intensity, flash: flashAt(this.strikes, now, this.options.still) };
