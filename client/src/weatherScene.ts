@@ -11,7 +11,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
 import {
-  clearSkies, flashAt, intensityAt, maxParticles, particleCount, seeded, strikesOf, type Strike, type WeatherKind, type WeatherView,
+  clearSkies, fadeSeconds, flashAt, intensityAt, maxParticles, particleCount, seeded, strikesOf, type Strike, type WeatherKind, type WeatherView,
 } from "./weather";
 
 /** The box round the camera's aim things fall in, in metres: across and along from its middle, and from its floor up. */
@@ -178,6 +178,10 @@ export class WeatherShow {
   // The frame's fall, reused every frame.
   private readonly fallStep: FallStep = { seconds: 0, kind: "rain", centre: { x: 0, y: 0, z: 0 }, random: this.random, spread: 1 };
   private time = 0;
+  // How strongly the weather showed in the last frame, and weather that stopped short (an admin cleared the skies, the
+  // season turned) thinning away over fadeSeconds from how strong it was.
+  private lastShown = 0;
+  private fading: { kind: WeatherKind; from: number; at: number } | undefined;
 
   constructor(
     private readonly scene: Scene,
@@ -186,10 +190,37 @@ export class WeatherShow {
 
   /** The world's weather changed (or the room was drawn): what falls from now. */
   set(view: WeatherView, now = Date.now()): void {
+    if (view.kind !== this.view.kind && this.lastShown > 0) {
+      this.fading = { kind: this.view.kind, from: this.lastShown, at: now };
+    }
     this.view = view;
     this.strikes = strikesOf(view);
     // Only thunder still to come: none for strikes from before the cat came in.
     this.heard = this.strikes.filter((strike) => strike.at + strike.thunder * 1000 <= now).length;
+  }
+
+  /**
+   * Goes on from what <before> showed (the room drawn again: the season turned, or the cat came out of another room), so
+   * weather that stops then thins away rather than vanishing.
+   */
+  takeOver(before: WeatherShow | undefined): void {
+    if (!before) return;
+    this.view = before.view;
+    this.lastShown = before.lastShown;
+    this.fading = before.fading;
+  }
+
+  // The weather to draw at <now>: the world's, or weather thinning away while it is still the stronger.
+  private showing(now: number): { kind: WeatherKind; intensity: number } {
+    const intensity = intensityAt(this.view, now);
+    const fading = this.fading;
+    if (!fading) return { kind: this.view.kind, intensity };
+    const left = fading.from * (1 - (now - fading.at) / (fadeSeconds * 1000));
+    if (left <= 0) {
+      this.fading = undefined;
+      return { kind: this.view.kind, intensity };
+    }
+    return left > intensity ? { kind: fading.kind, intensity: left } : { kind: this.view.kind, intensity };
   }
 
   /** How many drops or flakes show now. */
@@ -206,8 +237,10 @@ export class WeatherShow {
   step(seconds: number, now: number, centre: { x: number; y: number; z: number }, radius = nearCamera): WeatherLight {
     const spread = spreadFor(radius);
     this.time += seconds;
-    const intensity = intensityAt(this.view, now);
-    const kind = fallingOf(this.view.kind);
+    const shown = this.showing(now);
+    const { intensity } = shown;
+    this.lastShown = intensity;
+    const kind = fallingOf(shown.kind);
     const fallStep = this.fallStep;
     fallStep.seconds = this.options.still ? 0 : seconds;
     fallStep.centre = centre;
@@ -216,7 +249,7 @@ export class WeatherShow {
       if (which !== kind) falling.step(0, fallStep, this.time);
     }
     if (kind) {
-      const count = particleCount(this.view.kind, intensity, this.options);
+      const count = particleCount(shown.kind, intensity, this.options);
       let falling = this.falling.get(kind);
       if (!falling && count > 0) {
         falling = new Falling(this.scene, kind, this.random, centre);
@@ -226,7 +259,7 @@ export class WeatherShow {
       falling?.step(count, fallStep, this.time);
     }
     this.thunder(now);
-    return { kind: this.view.kind, intensity, flash: flashAt(this.strikes, now, this.options.still) };
+    return { kind: shown.kind, intensity, flash: flashAt(this.strikes, now, this.options.still) };
   }
 
   // The thunder due by <now>: only the newest, and only if it is under a second late; strikes missed while the tab slept

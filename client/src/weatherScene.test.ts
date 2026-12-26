@@ -1,6 +1,6 @@
 import { NullEngine, Scene } from "@babylonjs/core";
 import { describe, expect, it, vi } from "vitest";
-import { intensityAt, maxParticles, particleCount, strikesOf, type WeatherView } from "./weather";
+import { fadeSeconds, intensityAt, maxParticles, particleCount, strikesOf, type WeatherView } from "./weather";
 import { fallAt, fallBox, fallingOf, spreadFor, thunderLevel, WeatherShow } from "./weatherScene";
 
 type Spot = { x: number; y: number; z: number };
@@ -82,16 +82,42 @@ describe("the weather drawn outdoors", () => {
     expect(phone.shown).toBe(particleCount("storm", 1, { phone: true }));
   });
 
-  it("draws nothing under clear skies, and stops when the weather clears", () => {
+  it("draws nothing under clear skies", () => {
     const weather = show();
-    weather.set(view("snow"), now);
-    weather.step(0.016, now, centre);
-    const snowing = weather.shown;
-    weather.set({ ...view("clear") }, now);
+    weather.set(view("clear"), now);
     weather.step(0.016, now, centre);
 
-    expect(snowing).toBeGreaterThan(0);
     expect(weather.shown).toBe(0);
+  });
+
+  it("thins weather that stops short away over a few seconds, rather than cutting it off", () => {
+    const weather = show();
+    weather.set(view("storm"), now);
+    weather.step(0.016, now, centre);
+    const pouring = weather.shown;
+    weather.set({ ...view("clear"), since: new Date(now).toISOString() }, now);
+
+    const soon = weather.step(0.016, now + 2000, centre);
+    const thinning = weather.shown;
+    const later = weather.step(0.016, now + fadeSeconds * 1000 + 100, centre);
+
+    expect(soon.kind).toBe("storm");
+    expect(soon.intensity).toBeCloseTo(0.75);
+    expect(thinning).toBeGreaterThan(0);
+    expect(thinning).toBeLessThan(pouring);
+    expect([later.kind, later.intensity, weather.shown]).toEqual(["clear", 0, 0]);
+  });
+
+  it("goes on thinning in a room drawn again (the season turned)", () => {
+    const before = show();
+    before.set(view("rain"), now);
+    before.step(0.016, now, centre);
+    const after = show();
+
+    after.takeOver(before);
+    after.set({ ...view("clear"), winter: true }, now);
+
+    expect(after.step(0.016, now + 1000, centre).intensity).toBeGreaterThan(0.5);
   });
 
   it("flashes in a storm, but never with reduced motion, where the drops hang still", () => {

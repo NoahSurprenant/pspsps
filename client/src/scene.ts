@@ -1117,11 +1117,14 @@ export class RoomScene {
 
   /** What falls outdoors in the room showing (WeatherShow); nothing indoors, which has no outdoor light. */
   private showWeather(): void {
-    this.weatherShow?.dispose();
+    const before = this.weatherShow;
+    before?.dispose();
     this.weatherShow = undefined;
     if (!this.outdoorLight) return;
     const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     this.weatherShow = new WeatherShow(this.scene, { phone: this.touch, still, sounds: this.weatherSounds });
+    // Weather that stopped as the room was drawn again (the season turned) thins away here.
+    this.weatherShow.takeOver(before);
     this.weatherShow.set(this.weather);
   }
 
