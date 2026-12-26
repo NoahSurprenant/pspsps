@@ -144,15 +144,14 @@ const hats: Record<(typeof hatIds)[number], Maker> = {
   "snowflake-headband": snowflakeHeadband,
   // The snow track's: spiky grey hair swept up and back over the head, a fringe over the brow, a teal band tied round it.
   "squall-hair": squallHair,
-  // The tour booth's: a red peaked cap between and behind the ears, a gold band round it and a gold badge on its front,
-  // its peak reaching forward between the ears, over the brow and never down over the face.
+  // The tour booth's: a red peaked cap between and behind the ears, a gold band round it and a gold button on top, its
+  // peak reaching forward between the ears, never down over the face.
   "tour-guide-hat": tourGuideHat,
 };
 
-// The tour guide hat's colours: the cap's bright red, its peak a shade darker, and the badge's pale gold (the band is gold).
+// The tour guide hat's colours: the cap's bright red, and its peak a shade darker (the band and button are gold).
 const guideRed = "#d9443a";
 const guidePeak = "#b8332c";
-const guideBadge = "#fff1b8";
 
 function tourGuideHat(part: Part, scene: Scene, name: string): void {
   const back = -0.1;
@@ -160,19 +159,12 @@ function tourGuideHat(part: Part, scene: Scene, name: string): void {
   crown.scaling.y = 0.72;
   crown.position.set(0, 0.06, back);
   part(CreateCylinder(`${name}-band`, { height: 0.09, diameter: 0.58, tessellation: 14 }, scene), gold, 1).position.set(0, 0.045, back);
-  // The peak: a flat oval reaching forward from under the band, narrow enough to pass between the ears.
-  const peak = part(CreateCylinder(`${name}-peak`, { height: 0.035, diameter: 0.5, tessellation: 16 }, scene), guidePeak, 2);
-  peak.scaling.x = 0.52;
-  peak.position.set(0, 0.02, back + 0.42);
-  // The badge on the cap's front, above the band, and a button on its top.
-  const badge = part(CreateCylinder(`${name}-badge`, { height: 0.03, diameter: 0.18, tessellation: 14 }, scene), gold, 3);
-  badge.rotation.x = Math.PI / 2 - 0.75;
-  badge.position.set(0, 0.2, back + 0.215);
-  // Its pale face, unoutlined, out past the gold's outline (which is drawn pulled towards the camera, over anything nearer).
-  const face = part(CreateCylinder(`${name}-badge-face`, { height: 0.03, diameter: 0.11, tessellation: 14 }, scene), guideBadge, 4);
-  face.rotation.x = Math.PI / 2 - 0.75;
-  face.position.set(0, 0.2 + 0.04 * Math.sin(0.75), back + 0.215 + 0.04 * Math.cos(0.75));
-  face.renderOutline = false;
+  // The peak: a flat oval reaching forward from under the band between the ears, and short of their fronts, so from the
+  // side it hides behind them.
+  const peak = part(CreateCylinder(`${name}-peak`, { height: 0.035, diameter: 0.38, tessellation: 16 }, scene), guidePeak, 2);
+  peak.scaling.x = 0.66;
+  peak.position.set(0, 0.02, back + 0.3);
+  // A button on its top.
   part(CreateSphere(`${name}-button`, { diameter: 0.1, segments: 4 }, scene), gold, 5).position.set(0, 0.27, back);
 }
 
