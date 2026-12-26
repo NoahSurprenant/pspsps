@@ -49,6 +49,8 @@ import { doorStand, exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop
 import { Walker } from "./walker";
 import { goalLine } from "./pitch";
 import { hourClock } from "./daylight";
+import { isWinter, WeatherBook, weatherFor, type WeatherView } from "./weather";
+import { weatherSounds } from "./weatherSound";
 import type {
   DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, SnowScreen, WorldSummary,
   BallView, GardenView,
@@ -66,6 +68,11 @@ let scene: RoomScene | undefined;
 let frameRate: FrameRate = readFrameRate();
 // The page's address as it was opened, for its ?hour= (it changes as the player moves on).
 const openedWith = window.location.search;
+
+/** The weather the page shows for the world's <live> weather (weather.ts): ?weather= to see one, clear under automation. */
+const shownWeather = (live: WeatherView | null | undefined): WeatherView => weatherFor(live, openedWith, navigator.webdriver);
+// The newest weather told of each world: a room's snapshot never undoes a change told after it was taken.
+const weatherBook = new WeatherBook();
 
 // A scene that failed to load (a dropped connection, a deploy that replaced the chunks) is tried again on the next room.
 const stage = lazily(async (): Promise<RoomScene> => {
@@ -96,6 +103,9 @@ async function makeStage(): Promise<RoomScene> {
     made = new RoomScene(engine, undefined, touch, () => maxFps(frameRate, touch));
     // Outdoors is lit by the hour of the player's own clock (?hour= to see another; noon under automation).
     made.hourNow = hourClock(openedWith, navigator.webdriver);
+    // And under the world's weather (?weather= to see one; clear under automation), with thunder unless automated.
+    made.weatherFrom = shownWeather;
+    made.weatherSounds = navigator.webdriver ? undefined : weatherSounds(localStorage);
   } catch (error) {
     // Nothing left behind for the next try: it makes its own engine.
     engine.dispose();
@@ -243,6 +253,8 @@ declare global {
       garden(roomId: string): { look: GardenView | undefined; stages: Record<string, number | undefined> } | undefined;
       /** Whether the player is aiming a throw. */
       aiming(): boolean;
+      /** The weather drawn in the room showing: what falls and how many, whether it is winter, the snow on the ground, what is thrown. */
+      weather(): { kind: string; winter: boolean; falling: number; snowy: boolean; projectile: string } | undefined;
       /** The IDs of the players this one has muted, as this tab knows them. */
       mutes(): string[];
       /** What the bubble over a cat in the room says now, if anything. */
@@ -272,6 +284,7 @@ window.pspsps = {
   throws: () => scene?.throwsShown() ?? 0,
   garden: (roomId) => scene?.gardenShown(roomId),
   aiming: () => aiming.on,
+  weather: () => scene?.weatherShown,
   mutes: () => mutes.list.map((muted) => muted.playerId),
   bubble: (playerId) => scene?.bubbleOf(playerId),
   portrait: (outfit) => scene?.portraits.picture(outfit),
@@ -337,6 +350,16 @@ const connection = new GameConnection({
     if (told) overlay.toast(told, false);
     if (overlay.openDialogFor?.kind === "dj-booth") openDjBooth(here, scene);
   }),
+  // The weather over a world changed: drawn if it is this tab's world, kept with the room for when it is drawn again. A
+  // turn of the season (snow on the ground, snowballs) draws the room again as it stands now.
+  weatherChanged: (worldId, weather) => {
+    // An older change arriving late is dropped.
+    if (weatherBook.take(worldId, weather) !== weather) return;
+    const here = room;
+    if (!here || here.snapshot.worldId !== worldId) return;
+    here.snapshot = { ...here.snapshot, weather };
+    if (scene?.setWeather(weather)) show({ ...here.snapshot, cats: [...here.cats.values()] }, scene);
+  },
   catDressed: (outfit) => {
     onRoom((here) => {
       if (here.dress(outfit)) {
@@ -1089,8 +1112,9 @@ function playSlide(run: number, view: RoomScene): void {
       steer: (steer, tick) => connection.steerOnSlide(steer, tick),
       leave: () => connection.leaveSlide(),
     }, async (canvas) => {
-      const [{ slideView }, { catModelFor }] = await Promise.all([import("./slideScene"), import("./scene")]);
-      return slideView(canvas, outfitOf, catModelFor, still);
+      const [{ slideView, slideLookFor }, { catModelFor }] = await Promise.all([import("./slideScene"), import("./scene")]);
+      // The course in the season's look: snowy in winter.
+      return slideView(canvas, outfitOf, catModelFor, still, slideLookFor(isWinter(shownWeather(room?.snapshot.weather))));
     }, (total, coins) => {
       // A race pays on the slide: the counter shows the server's count, or adds the place's coins.
       if (me) {
@@ -1198,7 +1222,9 @@ function playFire(table: number, view: RoomScene): void {
   }).catch((error: unknown) => overlay.toast(messageOf(error)));
 }
 
-function show(snapshot: RoomSnapshot, view: RoomScene): Room {
+function show(arrived: RoomSnapshot, view: RoomScene): Room {
+  // The world's newest weather, which may be newer than the snapshot's.
+  const snapshot = { ...arrived, weather: weatherBook.take(arrived.worldId, arrived.weather) ?? null };
   const shown = new Room(snapshot, (playerId) => mutes.has(playerId));
   room = shown;
   lastShown = snapshot;

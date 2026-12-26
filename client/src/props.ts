@@ -14,6 +14,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { modelData } from "./meshes";
 import type { PropView } from "./types";
+import { holdsSnow, liesLikeGround, snowColour, snowless, snowy } from "./weather";
 
 /** The dark ink every outline in a room is drawn in. */
 export const ink = "#2a2230";
@@ -144,18 +145,22 @@ function scaled(part: Part, by: number): Part {
 /**
  * Builds <parts> into one mesh with one flat material, each part outlined in ink <edge> wide (unless it says otherwise).
  * A mesh that <moves> (the pitch's ball) is drawn wherever it is put; any other is drawn for good where it was built.
+ * Under winter's <snow>, what holds snow is white (mergeParts).
  */
-export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false, edge = outline } = {}): Mesh | undefined {
-  return meshOf(scene, name, mergeParts(parts, edge), moves);
+export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false, edge = outline, snow = false } = {}): Mesh | undefined {
+  return meshOf(scene, name, mergeParts(parts, edge, snow), moves);
 }
 
-/** The shape buildParts makes of <parts>: their vertices, each outlined (unless it says otherwise), merged into one. */
-export function mergeParts(parts: readonly Part[], edge = outline): VertexData | undefined {
+/**
+ * The shape buildParts makes of <parts>: their vertices, each outlined (unless it says otherwise), merged into one. In
+ * winter outdoors (<snow>) every face that holds snow (weather.ts, holdsSnow) is snow white: tops, roofs, crowns.
+ */
+export function mergeParts(parts: readonly Part[], edge = outline, snow = false): VertexData | undefined {
   const pieces: VertexData[] = [];
   for (const part of parts) {
     // A model this build doesn't have is left out: an empty piece would fail the merge, and with it the whole room.
     if (part.shape === "model" && !modelData(part.model)) continue;
-    pieces.push(piece(part, 0, part.colour));
+    pieces.push(piece(part, 0, part.colour, snow));
     if (part.outlined !== false) {
       pieces.push(insideOut(piece(part, edge, ink)));
     }
@@ -187,22 +192,31 @@ export function meshOf(scene: Scene, name: string, shape: VertexData | undefined
   return mesh;
 }
 
-/** A part's vertices, <grow> metres larger all round, coloured <hex> (the tops a touch lighter). */
-function piece(part: Part, grow: number, hex: string): VertexData {
+/** How far a bank's sides go to snow's white: most of the way, its own colour showing through. */
+const bankCover = 0.7;
+
+/** A part's vertices, <grow> metres larger all round, coloured <hex> (the tops a touch lighter, or under <snow>, snow). */
+function piece(part: Part, grow: number, hex: string, snow = false): VertexData {
   const data = shapeOf(part, grow);
   const turn = part.turn ?? [0, 0, 0];
   data.transform(Matrix.Compose(Vector3.One(), Quaternion.FromEulerAngles(...turn), new Vector3(...part.at)));
-  const colour = Color3.FromHexString(hex);
+  // Water and light never hold snow (weather.ts, snowless); a bank of earth or a low wall is snowy on its sides too.
+  const catches = snow && grow === 0 && !snowless.has(hex.toLowerCase());
+  const colour = Color3.FromHexString(catches && liesLikeGround(part) ? snowy(hex, bankCover) : hex);
   const top = grow > 0 ? colour : Color3.FromHexString(topOf(hex));
   const normals = data.normals ?? [];
   const count = (data.positions?.length ?? 0) / 3;
   const colours = new Float32Array(count * 4);
   const own = grow === 0 && part.shape === "model" ? modelData(part.model)?.colours : undefined;
+  const snowWhite = Color3.FromHexString(snowColour);
   for (let i = 0; i < count; i++) {
-    const faceUp = (normals[i * 3 + 1] ?? 0) > 0.7;
-    let c = faceUp ? top : colour;
+    const up = normals[i * 3 + 1] ?? 0;
+    let c = up > 0.7 ? top : colour;
     if (own) {
       c = Color3.FromHexString(own[i] ?? hex);
+    }
+    if (catches && holdsSnow(up)) {
+      c = snowWhite;
     }
     colours.set([c.r, c.g, c.b, 1], i * 4);
   }

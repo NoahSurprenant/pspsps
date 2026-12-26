@@ -67,7 +67,9 @@ import { OutdoorLight } from "./daylightScene";
 import { glowSpots } from "./lampGlow";
 import { gardenHit, gardenKinds } from "./garden";
 import { GardenShow, type GardenProp } from "./gardenScene";
-import { flightSeconds, projectileKind, targetKinds, throwReach } from "./throwing";
+import { flightSeconds, targetKinds, throwReach } from "./throwing";
+import { clearSkies, projectileKindFor, snowCover, snowy, type SnowBrush, type WeatherView } from "./weather";
+import { WeatherShow, type WeatherSounds } from "./weatherScene";
 import { rockingParts, ThrowShow, type ShownTarget } from "./throwScene";
 
 /** A place on the floor, in metres. */
@@ -241,6 +243,19 @@ export class RoomScene {
   hourNow: () => number = () => 12;
   // The outdoor light of the room showing; none indoors.
   private outdoorLight: OutdoorLight | undefined;
+
+  /**
+   * The weather this page shows, from the world's (weather.ts, weatherFor): the server's, or what the page asks for. Set
+   * by main.ts; the room's own weather as it came, unless told otherwise.
+   */
+  weatherFrom: (live: WeatherView | null | undefined) => WeatherView = (live) => live ?? clearSkies;
+  /** What plays thunder (weatherSound.ts); none under automation. */
+  weatherSounds: WeatherSounds | undefined;
+  // The weather over the room showing, and what falls in it outdoors (none indoors).
+  private weather: WeatherView = clearSkies;
+  private weatherShow: WeatherShow | undefined;
+  // Winter outdoors: snow on the ground, the paths and the tops of everything in the room showing.
+  private snowy = false;
 
   /** Pictures of cats for their cards, taken off screen with this engine and the cat model. */
   readonly portraits: Portraits;
@@ -594,6 +609,7 @@ export class RoomScene {
     const skies = new Map<string, Color4>();
     const distant = new Set<string>();
     const baseGround = world ? groundChunkOf(chunks, arrival) : arrival;
+    this.snowy = this.weatherOver(room, outdoors(world !== undefined, arrival));
     for (const chunk of chunks) {
       this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, jetties, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
     }
@@ -625,6 +641,7 @@ export class RoomScene {
       this.moveBall(room.ball);
     }
     this.light(world !== undefined, arrival, skies.get(arrival.roomId) ?? sky, camera.beta);
+    this.showWeather();
 
     // A tap goes to the first thing along its ray in this order, not to the nearest: another cat, a door, the pond, the
     // player's own cat, the catalogue stand, a prop (beside it), the floor or its edge. Props are tall and cats walk through them: a
@@ -723,7 +740,8 @@ export class RoomScene {
       this.decorSeconds += seconds;
       this.decorLights?.step(seconds);
       aim();
-      this.outdoorLight?.update(this.hourNow());
+      const weather = this.weatherShow?.step(seconds, Date.now(), camera.target, camera.radius);
+      this.outdoorLight?.update(this.hourNow(), weather);
       // The sky of the room the cat is in.
       const cat = world && this.playerId !== undefined ? this.positionOf(this.playerId) : undefined;
       const here = cat && chunkAt(chunks, cat);
@@ -759,11 +777,11 @@ export class RoomScene {
     floor.position.set(cx, 0, cz);
     floor.material = look.paintFloor
       ? painted(this.scene, "floor", `${chunk.roomId}/floor/${look.floorVariant ?? ""}${look.paintKey ?? ""}/${JSON.stringify(plan)}`, textureSize(width, depth, floorPixelsPerMetre),
-        (brush, scale) => look.paintFloor?.(brush, plan, scale))
-      : flat(this.scene, "floor", look.floorColour);
+        (brush, scale) => look.paintFloor?.(brush, plan, scale), undefined, this.snowy)
+      : flat(this.scene, "floor", this.snowed(look.floorColour));
     floors.add(floor);
     for (const path of chunk.paths ?? []) {
-      floors.add(this.drawFloorStrip(chunk.roomId, { x: cx + path.x, z: cz + path.z, width: path.width, depth: path.depth }, look.floorColour));
+      floors.add(this.drawFloorStrip(chunk.roomId, { x: cx + path.x, z: cz + path.z, width: path.width, depth: path.depth }, this.snowed(look.floorColour)));
     }
     for (const terrace of chunk.terraces ?? []) {
       if (terrace.slope) {
@@ -797,7 +815,7 @@ export class RoomScene {
     const scenery = sceneryFor(world, chunk,
       look.backdrop(plan, wallHeight).map((part) => ({ ...part, at: [part.at[0] + cx, part.at[1], part.at[2] + cz] as [number, number, number] })),
       drawn.distant);
-    const backdrop = buildKept(this.scene, "backdrop", scenery.filter((part) => !isCycling(part)));
+    const backdrop = buildKept(this.scene, "backdrop", scenery.filter((part) => !isCycling(part)), this.snowy);
     if (backdrop) {
       backdrop.isPickable = false;
     }
@@ -856,8 +874,8 @@ export class RoomScene {
     const { colour, paint } = look;
     const material = paint
       ? painted(this.scene, "ground", `${chunk.roomId}/ground${paintKey ?? ""}`, textureSize(streetTile, streetTile, floorPixelsPerMetre), paint,
-        { u: width / streetTile, v: depth / streetTile })
-      : flat(this.scene, "ground", colour);
+        { u: width / streetTile, v: depth / streetTile }, this.snowy)
+      : flat(this.scene, "ground", this.snowed(colour));
     const fade = new DynamicTexture(`ground-fade-${chunk.roomId}`, { width: 128, height: 128 }, this.scene, false);
     const context = fade.getContext();
     const pixels = context.getImageData(0, 0, 128, 128);
@@ -904,8 +922,8 @@ export class RoomScene {
     const { colour, paint } = look;
     ground.material = paint
       ? painted(this.scene, "ground", `${chunk.roomId}/ground${paintKey ?? ""}`, textureSize(streetTile, streetTile, floorPixelsPerMetre), paint,
-        { u: groundWidth / streetTile, v: groundDepth / streetTile })
-      : flat(this.scene, "ground", colour);
+        { u: groundWidth / streetTile, v: groundDepth / streetTile }, this.snowy)
+      : flat(this.scene, "ground", this.snowed(colour));
     ground.isPickable = false;
   }
 
@@ -1069,7 +1087,7 @@ export class RoomScene {
       return this.partsInPlace(prop, stage);
     });
     const still = [...this.walls, ...parts.filter((part) => !isCycling(part))];
-    this.decor = asShown ? buildKept(this.scene, "decor", still) : buildParts(this.scene, "decor", still);
+    this.decor = asShown ? buildKept(this.scene, "decor", still, this.snowy) : buildParts(this.scene, "decor", still, { snow: this.snowy });
     this.decorLights?.dispose();
     this.decorLights = cycling(this.scene, "decor-lights", parts.filter(isCycling));
     this.decorLights?.step(this.decorSeconds);
@@ -1084,11 +1102,30 @@ export class RoomScene {
   private light(inWorld: boolean, arrival: PlacedChunk, skyHere: Color4, pitch: number): void {
     this.scene.clearColor = skyHere;
     this.outdoorLight = undefined;
-    if (!inWorld && lookOf(arrival.roomId, arrival.look).ground === undefined) return;
+    if (!outdoors(inWorld, arrival)) return;
     const lamps = glowSpots(this.props.filter((prop) => !drawnApart(prop.kind)), (prop) => this.partsInPlace(prop),
       (prop) => (this.chunks ? worldHeight(this.chunks, prop) : 0));
     this.outdoorLight = new OutdoorLight(this.scene, skyHere, lamps, pitch);
     this.outdoorLight.update(this.hourNow());
+  }
+
+  /** The weather over <room> as this page shows it, kept for the room; whether snow lies there (winter, <outside>). */
+  private weatherOver(room: RoomSnapshot, outside: boolean): boolean {
+    this.weather = this.weatherFrom(room.weather);
+    return this.weather.winter && outside;
+  }
+
+  /** What falls outdoors in the room showing (WeatherShow); nothing indoors, which has no outdoor light. */
+  private showWeather(): void {
+    const before = this.weatherShow;
+    before?.dispose();
+    this.weatherShow = undefined;
+    if (!this.outdoorLight) return;
+    const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    this.weatherShow = new WeatherShow(this.scene, { phone: this.touch, still, sounds: this.weatherSounds });
+    // Weather that stopped as the room was drawn again (the season turned) thins away here.
+    this.weatherShow.takeOver(before);
+    this.weatherShow.set(this.weather);
   }
 
   /** The sky of the room the cat is in, in the hour's light outdoors. */
@@ -1387,7 +1424,7 @@ export class RoomScene {
       cats: () => [...this.cats].map(([playerId, cat]) => ({ playerId, x: cat.root.position.x, z: cat.root.position.z })),
       catNode: (playerId) => this.cats.get(playerId)?.root,
       still: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
-    }, this.throwTargets, projectileKind);
+    }, this.throwTargets, projectileKindFor(this.weather.winter));
     // The last room's ring went with its scene.
     const from = this.reach?.from;
     this.reach = undefined;
@@ -1552,7 +1589,7 @@ export class RoomScene {
       height: 0.03,
     }, this.scene);
     path.position.set(door.x + dx / 2, 0.025, door.z + dz / 2);
-    path.material = flat(this.scene, name, pathColour);
+    path.material = flat(this.scene, name, this.snowed(pathColour));
 
     // A low signpost alongside the path, leaving the way through open.
     const [x, z] = dx === 0 ? [door.x + 1.25, door.z] : [door.x, door.z + 1.25];
@@ -1565,6 +1602,28 @@ export class RoomScene {
     const label = this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), x, 1.76, z);
     this.sealIfSealed(door, label, () => this.drawRope(`door-${door.id}`, door, 0));
     return [path, post, board];
+  }
+
+  /** A colour of the ground, under winter's snow outdoors (weather.ts, snowy); as it is otherwise. */
+  private snowed(hex: string): string {
+    return this.snowy ? snowy(hex) : hex;
+  }
+
+  /**
+   * The world's weather changed (WeatherChanged, or the page's own): what falls from now. True when the season turned,
+   * which the room's ground and throws only show once it is drawn again.
+   */
+  setWeather(live: WeatherView | null | undefined): boolean {
+    const next = this.weatherFrom(live);
+    const turned = next.winter !== this.weather.winter;
+    this.weather = next;
+    this.weatherShow?.set(next);
+    return turned;
+  }
+
+  /** How many drops or flakes fall in the room showing (none indoors). */
+  get weatherShown(): { kind: string; winter: boolean; falling: number; snowy: boolean; projectile: string } {
+    return { kind: this.weather.kind, winter: this.weather.winter, falling: this.weatherShow?.shown ?? 0, snowy: this.snowy, projectile: projectileKindFor(this.weather.winter) };
   }
 
   /** A narrow strip of floor out of a room, in its colour, on a dark edge like a room's. */
@@ -1600,8 +1659,8 @@ export class RoomScene {
       data.applyToMesh(mesh);
       const material = turf
         ? painted(this.scene, "terrace-ramp", `turf${colour}`, textureSize(turfTile, turfTile, turfPixelsPerMetre),
-          (brush, scale) => paintTurf(brush, turfTile, scale, colour, seeded(colour.length * 977 + parseInt(colour.slice(1), 16))), { u: 1, v: 1 })
-        : flat(this.scene, "terrace-ramp", colour);
+          (brush, scale) => paintTurf(brush, turfTile, scale, colour, seeded(colour.length * 977 + parseInt(colour.slice(1), 16))), { u: 1, v: 1 }, this.snowy)
+        : flat(this.scene, "terrace-ramp", this.snowed(colour));
       material.backFaceCulling = false;
       mesh.material = material;
       return mesh;
@@ -1622,7 +1681,7 @@ export class RoomScene {
       : CreateBox(`terrace-${roomId}`, { width: slab.width, height: slab.top, depth: slab.depth }, this.scene);
     block.position.set(slab.x, slab.top / 2, slab.z);
     const stepColour = slab.colour ?? (index % 2 === 0 ? "#e3d8bd" : "#efe6d0");
-    block.material = top ? flat(this.scene, "terrace-top", slab.colour ?? "#c9b58e") : flat(this.scene, "terrace", stepColour);
+    block.material = top ? flat(this.scene, "terrace-top", this.snowed(slab.colour ?? "#c9b58e")) : flat(this.scene, "terrace", stepColour);
     return block;
   }
 
@@ -1999,6 +2058,11 @@ export function pondTapped(
   return first && !(onOwnCat && stand) ? { stand } : undefined;
 }
 
+/** Whether a room is drawn outdoors (the open world, or a room alone with ground round it): lit by the hour, under the weather. */
+function outdoors(inWorld: boolean, arrival: PlacedChunk): boolean {
+  return inWorld || lookOf(arrival.roomId, arrival.look).ground !== undefined;
+}
+
 function flat(scene: Scene, name: string, hex: string): StandardMaterial {
   const material = new StandardMaterial(name, scene);
   material.disableLighting = true;
@@ -2012,25 +2076,26 @@ const paintings = new RecentRooms<ICanvas>(4);
 const shapes = new RecentRooms<VertexData | null>(4);
 
 /** buildParts, from the shape built for the same parts before if a recent room built it. */
-function buildKept(scene: Scene, name: string, parts: readonly Part[]): Mesh | undefined {
-  const shape = shapes.get(shortKey(`${name}:${JSON.stringify(parts)}`), () => mergeParts(parts) ?? null);
+function buildKept(scene: Scene, name: string, parts: readonly Part[], snow = false): Mesh | undefined {
+  const shape = shapes.get(shortKey(`${name}${snow ? "/snow" : ""}:${JSON.stringify(parts)}`), () => mergeParts(parts, undefined, snow) ?? null);
   return meshOf(scene, name, shape ?? undefined);
 }
 
 /**
  * A flat material painted by <paint> onto a canvas <size.width> by <size.height> pixels (<size.scale> to the metre),
- * shown as it is, unlit; once across its mesh, or <repeat> times each way. The painting is kept by <key> and painted
- * only the first time.
+ * shown as it is, unlit; once across its mesh, or <repeat> times each way, under winter's snow (<snow>: weather.ts,
+ * snowCover). The painting is kept by <key> and painted only the first time.
  */
 function painted(scene: Scene, name: string, key: string, size: { width: number; height: number; scale: number },
-  paint: (brush: Brush, scale: number) => void, repeat?: { u: number; v: number }): StandardMaterial {
-  const canvas = paintings.get(`${key}@${size.width}x${size.height}`, () => {
+  paint: (brush: Brush, scale: number) => void, repeat?: { u: number; v: number }, snow = false): StandardMaterial {
+  const canvas = paintings.get(`${key}${snow ? "/snow" : ""}@${size.width}x${size.height}`, () => {
     // Sides of powers of two (for WebGL1's mipmaps), painted stretched to fill them: the mesh shows it unstretched.
     const [width, height] = [powerOfTwo(size.width), powerOfTwo(size.height)];
     const made = scene.getEngine().createCanvas(width, height);
     const brush = made.getContext("2d") as unknown as Brush;
     brush.scale(width / size.width, height / size.height);
     paint(brush, size.scale);
+    if (snow) snowCover(brush as unknown as SnowBrush, size.width, size.height, size.scale, 1, { width, height });
     return made;
   });
   // The texture draws from the kept canvas, and leaves it be when the room's scene is disposed.

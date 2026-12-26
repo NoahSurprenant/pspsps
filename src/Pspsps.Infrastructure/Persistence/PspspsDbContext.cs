@@ -10,6 +10,7 @@ using Pspsps.Domain.Pets;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Safety;
+using Pspsps.Domain.Weather;
 
 namespace Pspsps.Infrastructure.Persistence;
 
@@ -51,6 +52,8 @@ public sealed class PspspsDbContext(DbContextOptions<PspspsDbContext> options)
     public DbSet<PainterRecipeEntry> PainterRecipes => Set<PainterRecipeEntry>();
 
     public DbSet<WildlifeRecipeEntry> WildlifeRecipes => Set<WildlifeRecipeEntry>();
+
+    public DbSet<SeasonSetting> SeasonSettings => Set<SeasonSetting>();
 
     /// <summary>The ASP.NET Core key ring, shared by every server pod so a sign-in cookie works on all of them.</summary>
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();

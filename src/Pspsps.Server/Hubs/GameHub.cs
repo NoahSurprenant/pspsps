@@ -62,6 +62,9 @@ public sealed partial class GameHub(
     // the next renewal finds the cat gone and sends RoomLost.
     private static readonly TimeSpan WayOutTimeLimit = TimeSpan.FromSeconds(10);
 
+    // How long a cat coming into a room waits for its world's weather: drawn clear past this.
+    private static readonly TimeSpan WeatherWait = TimeSpan.FromSeconds(2);
+
     /// <summary>What a call that finishes after its connection closed answers (nobody reads it).</summary>
     public const string ClosedMessage = "This connection has closed.";
 
@@ -2402,8 +2405,28 @@ public sealed partial class GameHub(
 
         await PetsArrivedAsync(key);
 
+        // The world's weather comes with the room, wherever it is (a home is in the world the cat came from).
+        var weather = await WeatherOfAsync(worldId);
+
         // A home is in no world of its own: the cat is still in the one it came from.
-        return snapshot is { Home: not null } ? snapshot with { WorldId = worldId } : snapshot;
+        return snapshot.Home is not null
+            ? snapshot with { WorldId = worldId, Weather = weather }
+            : snapshot with { Weather = weather };
+    }
+
+    // The weather over <worldId> for a cat coming in: none (drawn clear) when its grain doesn't answer within a moment,
+    // which the next change of weather mends. Never holds up the way in.
+    private async Task<WeatherView?> WeatherOfAsync(string worldId)
+    {
+        try
+        {
+            return await grains.GetGrain<IWeatherGrain>(worldId).Current().WaitAsync(WeatherWait, time);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            LogWeatherNotRead(logger, e, worldId);
+            return null;
+        }
     }
 
     // A change to the friendship with another cat, as this player; the other player's tabs are told.
@@ -2757,6 +2780,9 @@ public sealed partial class GameHub(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't leave {RoomKey} on the way to another room; the lease there runs out instead")]
     private static partial void LogLeaveRoomFailed(ILogger logger, Exception exception, Guid playerId, string roomKey);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't read the weather of world {WorldId} for a cat coming in; it is drawn clear until the weather changes")]
+    private static partial void LogWeatherNotRead(ILogger logger, Exception exception, string worldId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't record that player {PlayerId} is in {RoomKey}; friends won't find them there")]
     private static partial void LogArrivalNotRecorded(ILogger logger, Exception exception, Guid playerId, string roomKey);

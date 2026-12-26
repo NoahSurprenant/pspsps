@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  aimedTap, arcHeight, arcPoint, catHit, throwReach, flightSeconds, isThrowKey, maxProjectiles, projectileKind, projectileLooks, splashOpacity,
+  aimedTap, arcHeight, arcPoint, catHit, throwReach, flightSeconds, isThrowKey, maxProjectiles, projectileLooks, splashOpacity,
   splashSeconds, targetHit, targetKinds, ThrowAim, ThrowPace, Volley, wobbleAngle, wobbleSeconds,
 } from "./throwing";
+import { projectileKindFor } from "./weather";
 
 const onPage = { tagName: "BODY", isContentEditable: false } as unknown as EventTarget;
 const chatBox = { tagName: "INPUT", isContentEditable: false } as unknown as EventTarget;
@@ -12,8 +13,9 @@ function press(key: string, more: Partial<Parameters<typeof isThrowKey>[0]> = {}
 }
 
 describe("what is thrown", () => {
-  it("is a water balloon, one switch away from a snowball", () => {
-    expect(projectileKind).toBe("water-balloon");
+  it("is a water balloon, and a snowball in winter", () => {
+    expect(projectileKindFor(false)).toBe("water-balloon");
+    expect(projectileKindFor(true)).toBe("snowball");
     expect(Object.keys(projectileLooks).sort()).toEqual(["snowball", "water-balloon"]);
   });
 

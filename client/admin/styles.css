@@ -2,7 +2,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: var(--sky); color: var(--ink); }
 a { color: #1d4e89; }
-.bar { display: flex; gap: 1.2rem; align-items: center; padding: 0.6rem 1rem; background: var(--paper); border-bottom: 2px solid var(--ink); }
+.bar { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; align-items: center; padding: 0.6rem 1rem; background: var(--paper); border-bottom: 2px solid var(--ink); }
 .bar .brand { font-weight: 700; margin-right: auto; color: var(--ink); text-decoration: none; }
 main { max-width: 96rem; margin: 0 auto; padding: 1rem; }
 h1, h2 { margin: 0 0 0.6rem; }
@@ -43,3 +43,4 @@ details { margin-top: 0.6rem; }
 .world-room.chosen { stroke-width: 0.4; fill: #ffd98a; }
 .world-room.clash { fill: #f2a9a0; }
 .world-label { font-size: 1.2px; pointer-events: none; fill: var(--ink); }
+.stack { display: grid; gap: 1rem; }

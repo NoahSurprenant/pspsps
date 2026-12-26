@@ -6,6 +6,7 @@ using Pspsps.Domain.Moderation;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Safety;
+using Pspsps.Domain.Weather;
 
 namespace Pspsps.Application.Abstractions;
 
@@ -54,6 +55,9 @@ public interface IApplicationDbContext
     DbSet<PainterRecipeEntry> PainterRecipes { get; }
 
     DbSet<WildlifeRecipeEntry> WildlifeRecipes { get; }
+
+    /// <summary>The admins' word on the season: one row.</summary>
+    DbSet<SeasonSetting> SeasonSettings { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

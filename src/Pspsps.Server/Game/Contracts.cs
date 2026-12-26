@@ -11,6 +11,7 @@ using Pspsps.Domain.Moderation;
 using Pspsps.Domain.Pets;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Shop;
+using Pspsps.Domain.Weather;
 using Pspsps.Domain.Worlds;
 
 namespace Pspsps.Server.Game;
@@ -144,6 +145,26 @@ public sealed record ThrowView(
     public static ThrowView From(CatThrow thrown) => new(thrown.PlayerId, thrown.From.X, thrown.From.Z, thrown.To.X, thrown.To.Z);
 }
 
+/// <summary>
+/// The weather over a world (<see cref="WeatherSpell"/>): "clear", "rain", "storm" or "snow", from when until when, the seed
+/// every browser draws it from alike (when lightning strikes), and whether it is winter (snow on the ground, snowballs). The
+/// hub puts it in a room's snapshot; a room's grain never sets it.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record WeatherView(
+    [property: Id(0)] string Kind,
+    [property: Id(1)] bool Winter,
+    [property: Id(2)] DateTimeOffset Since,
+    [property: Id(3)] DateTimeOffset Until,
+    [property: Id(4)] int Seed)
+{
+    public static WeatherView From(WeatherSpell spell, bool winter)
+    {
+        ArgumentNullException.ThrowIfNull(spell);
+        return new(WeatherSchedule.NameOf(spell.Kind), winter, spell.Since, spell.Until, spell.Seed);
+    }
+}
+
 /// <summary>A cat at the DJ booth put on a track (one of DjTracks.All) for the whole room.</summary>
 [GenerateSerializer, Immutable]
 public sealed record TrackView([property: Id(0)] Guid PlayerId, [property: Id(1)] string Track);
@@ -203,7 +224,8 @@ public sealed record RoomSnapshot(
     [property: Id(18)] IReadOnlyList<OutlineView>? Blocked = null,
     [property: Id(19)] string? Track = null,
     [property: Id(20)] IReadOnlyList<TerraceView>? Terraces = null,
-    [property: Id(21)] IReadOnlyList<GardenView>? Gardens = null);
+    [property: Id(21)] IReadOnlyList<GardenView>? Gardens = null,
+    [property: Id(22)] WeatherView? Weather = null);
 
 /// <summary>
 /// One outdoor room of the open world, for drawing it in place: its middle in world metres (X, Z), its floor, and its

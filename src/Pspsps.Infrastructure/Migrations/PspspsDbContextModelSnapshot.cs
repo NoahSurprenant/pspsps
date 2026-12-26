@@ -16,7 +16,7 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225124518_PetFrogs";
+    public override string LastMigrationId => "20261226164802_SeasonSetting";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -938,6 +938,42 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("reports", t =>
                     {
                         t.HasCheckConstraint("ck_reports_not_self", "reporter_id <> reported_id");
+                    });
+            });
+
+        modelBuilder.Entity("Pspsps.Domain.Weather.SeasonSetting", b =>
+            {
+                b.Property<int>("Id")
+                    .HasColumnType("integer")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("ChangedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("changed_at");
+
+                b.Property<Guid?>("ChangedBy")
+                    .HasColumnType("uuid")
+                    .HasColumnName("changed_by");
+
+                b.Property<string>("Override")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .HasColumnType("character varying(16)")
+                    .HasColumnName("override");
+
+                b.HasKey("Id")
+                    .HasName("pk_season_settings");
+
+                b.ToTable("season_settings", t =>
+                    {
+                        t.HasCheckConstraint("ck_season_settings_one_row", "id = 1");
+                    });
+
+                b.HasData(
+                    new
+                    {
+                        Id = 1,
+                        Override = "Automatic"
                     });
             });
 

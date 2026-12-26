@@ -2,7 +2,8 @@ import { NullEngine, Scene, VertexBuffer } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import serverProps from "../../src/Pspsps.Domain/Rooms/Prop.cs?raw";
 import designs from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
-import { besideProp, buildParts, outline, propKinds, propParts, setPropDesigns, type Part, type PropDesign } from "./props";
+import { besideProp, buildParts, ink, mergeParts, outline, propKinds, propParts, setPropDesigns, topOf, type Part, type PropDesign } from "./props";
+import { snowColour, snowless } from "./weather";
 import type { PropView } from "./types";
 
 /** Every vertex of <prop>, drawn on its own (outline included). */
@@ -30,6 +31,69 @@ describe("a mesh built from parts", () => {
     expect(ball.computeWorldMatrix(true).getTranslation().asArray()).toEqual([114, 0, 30]);
     ball.position.set(120, 0, 31);
     expect(ball.computeWorldMatrix(true).getTranslation().asArray()).toEqual([120, 0, 31]);
+  });
+});
+
+describe("winter's snow on props", () => {
+  const roof: Part[] = [{ shape: "box", width: 2, height: 1, depth: 2, at: [0, 0.5, 0], colour: "#c8553d" }];
+  // The colour of each vertex of <parts> built, by which way its face points, the outline left out.
+  const coloursBy = (snow: boolean) => {
+    const shape = mergeParts(roof, outline, snow);
+    const [normals, colours] = [shape?.normals ?? [], shape?.colors ?? []];
+    const seen = { up: new Set<string>(), side: new Set<string>() };
+    for (let i = 0; i < normals.length / 3; i++) {
+      const hex = [0, 1, 2].map((k) => Math.round((colours[i * 4 + k] ?? 0) * 255).toString(16).padStart(2, "0")).join("");
+      if (`#${hex}` === ink) continue;
+      ((normals[i * 3 + 1] ?? 0) > 0.7 ? seen.up : seen.side).add(`#${hex}`);
+    }
+    return seen;
+  };
+
+  it("lies white on every face that holds it, and leaves the sides and the outline as they are", () => {
+    const winter = coloursBy(true);
+    const summer = coloursBy(false);
+
+    expect([...winter.up]).toEqual([snowColour]);
+    expect([...winter.side]).toEqual(["#c8553d"]);
+    expect([...summer.up]).toEqual([topOf("#c8553d")]);
+  });
+
+  it("lies on the sides of a bank too, but leaves a small box's sides as they are", () => {
+    const sidesOf = (part: Part) => {
+      const shape = mergeParts([part], outline, true);
+      const [normals, colours] = [shape?.normals ?? [], shape?.colors ?? []];
+      const seen = new Set<string>();
+      for (let i = 0; i < normals.length / 3; i++) {
+        if (Math.abs(normals[i * 3 + 1] ?? 0) > 0.1) continue;
+        const hex = `#${[0, 1, 2].map((k) => Math.round((colours[i * 4 + k] ?? 0) * 255).toString(16).padStart(2, "0")).join("")}`;
+        if (hex !== ink) seen.add(hex);
+      }
+      return [...seen];
+    };
+    const bank: Part = { shape: "box", width: 2.7, height: 1.9, depth: 9.6, at: [0, 0.95, 0], colour: "#76ab57" };
+    const crate: Part = { shape: "box", width: 1, height: 1, depth: 1, at: [0, 0.5, 0], colour: "#76ab57" };
+
+    expect(sidesOf(bank)).not.toContain("#76ab57");
+    expect(sidesOf(crate)).toEqual(["#76ab57"]);
+  });
+
+  it("leaves a fountain's water blue, and lamps lit: snow never lies on water or light", () => {
+    setPropDesigns(JSON.parse(designs) as PropDesign[]);
+    const upColours = (kind: string) => {
+      const shape = mergeParts(propParts({ kind, x: 0, z: 0, radius: 1.5, facing: 0 }), outline, true);
+      const [normals, colours] = [shape?.normals ?? [], shape?.colors ?? []];
+      const seen = new Set<string>();
+      for (let i = 0; i < normals.length / 3; i++) {
+        if ((normals[i * 3 + 1] ?? 0) <= 0.7) continue;
+        seen.add(`#${[0, 1, 2].map((k) => Math.round((colours[i * 4 + k] ?? 0) * 255).toString(16).padStart(2, "0")).join("")}`);
+      }
+      return seen;
+    };
+
+    expect(upColours("fountain")).toContain(topOf("#7ec8e3"));
+    expect(upColours("fountain")).toContain(snowColour);
+    expect(upColours("mall-fountain")).toContain(topOf("#7fd4f0"));
+    expect(snowless.has("#fff3c4")).toBe(true);
   });
 });
 

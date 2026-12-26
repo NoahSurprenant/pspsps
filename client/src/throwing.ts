@@ -6,11 +6,7 @@ import { isInSheet, isTyping } from "./emotes";
 /** What a cat can throw. */
 export type ProjectileKind = "water-balloon" | "snowball";
 
-/**
- * The one switch for what every cat throws: a water balloon in our green, summery world. Once the world has seasons,
- * winter turns this to "snowball" (and nothing else changes).
- */
-export const projectileKind: ProjectileKind = "water-balloon";
+// What every cat throws is one switch, the season's: a water balloon, or in winter a snowball (weather.ts, projectileKindFor).
 
 /** How a kind of projectile is drawn: the colours it comes in (one per throw, in turn), its size, and its splash. */
 export interface ProjectileLook {

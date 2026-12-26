@@ -8,6 +8,7 @@ using Pspsps.Application.Players;
 using Pspsps.Application.Rooms;
 using Pspsps.Application.Safety;
 using Pspsps.Application.Shop;
+using Pspsps.Application.Weather;
 
 namespace Pspsps.Application;
 
@@ -32,6 +33,7 @@ public static class DependencyInjection
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IForagingService, ForagingService>();
         services.AddScoped<IPetService, PetService>();
+        services.AddScoped<ISeasonService, SeasonService>();
         return services;
     }
 }
