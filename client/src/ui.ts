@@ -22,6 +22,7 @@ import { waterSenseiRules } from "./cascadeSession";
 import type { SenseiWords } from "./sensei";
 import type { WaterPanel } from "./cascadeDialog";
 import type { SnowPanel } from "./snowDialog";
+import type { SlidePanel } from "./slideDialog";
 import { type KitchenMaker, pizzaPanel } from "./pizzaDialog";
 import type { PawFourPanel } from "./pawFourDialog";
 import type { DjMixPanel } from "./djMixDialog";
@@ -1035,6 +1036,11 @@ export class Overlay {
     this.openDialog({ kind: "water" }, "cart-run-sheet", panel.element);
   }
 
+  /** Opens the Alpine Slide over the whole screen. */
+  showSlide(panel: SlidePanel): void {
+    this.openDialog({ kind: "slide" }, "cart-run-sheet", panel.element);
+  }
+
   /** Opens a table of Summit Siege over the whole screen. */
   showSnow(panel: SnowPanel): void {
     this.openDialog({ kind: "snow" }, "cart-run-sheet", panel.element);
@@ -1336,6 +1342,7 @@ export type OpenDialog =
   | { kind: "fire-sensei" }
   | { kind: "water-sensei" }
   | { kind: "water" }
+  | { kind: "slide" }
   | { kind: "snow" }
   | { kind: "pizza" }
   | { kind: "paw-four" }

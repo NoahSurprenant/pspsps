@@ -1320,3 +1320,61 @@ public sealed record MutedView(Guid PlayerId, string DisplayName, string FurColo
 
 /// <summary>A report sent: whether the player has the cat they reported muted now, and their mutes after.</summary>
 public sealed record ReportReceipt(bool Muted, IReadOnlyList<MutedView> Mutes);
+
+/// <summary>
+/// A cat on a run of the Alpine Slide as every cat there may see it: its seat, how it steered (pairs of tick and keys held,
+/// flattened: [tick, steer, tick, steer, ...]: the browser rides the sleds from them, as Domain.Slide.SlideRide does), the
+/// tick it crossed the finish line and its place and coins once that is final (-1 and 0 till then), and whether it left.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record SlideCatView(
+    [property: Id(0)] Guid PlayerId, [property: Id(1)] string Name, [property: Id(2)] int Seat, [property: Id(3)] IReadOnlyList<int> Steers,
+    [property: Id(4)] int FinishTick, [property: Id(5)] int Place, [property: Id(6)] int Coins, [property: Id(7)] bool Left);
+
+/// <summary>
+/// A run of the Alpine Slide as one cat may see it: its seats and how it stands ("waiting" for cats, "racing", or "over"),
+/// the course (its 90 segments' kinds), the cats, this cat's seat (-1 not in it), milliseconds since the start (negative while
+/// counting down to it), and the ticks whose riding is final.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record SlideView(
+    [property: Id(0)] int Run,
+    [property: Id(1)] int Seats,
+    [property: Id(2)] string State,
+    [property: Id(3)] IReadOnlyList<int> Track,
+    [property: Id(4)] IReadOnlyList<SlideCatView> Cats,
+    [property: Id(5)] int YourSeat,
+    [property: Id(6)] int MsFromStart,
+    [property: Id(7)] int SettledTicks)
+{
+    public static SlideView From(Domain.Slide.SlideRace race, Guid playerId, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(race);
+        var places = race.PlacesAt(now).ToDictionary(place => place.Cat.Id);
+        var cats = race.Cats.Select(cat =>
+        {
+            var place = places.GetValueOrDefault(cat.Id);
+            return new SlideCatView(
+                cat.Id, cat.Name, cat.Seat, [.. cat.Steers.SelectMany(steer => new[] { steer.Tick, steer.Steer })],
+                place?.FinishTick ?? -1, place?.Place ?? 0, place?.Coins ?? 0, cat.Left);
+        }).ToList();
+        var started = race.StartsAt is { } start ? (int)Math.Floor((now - start).TotalMilliseconds) : 0;
+        return new SlideView(
+            race.Run, race.Seats, CardView.Word(race.State), race.Track, cats, race.Cat(playerId)?.Seat ?? -1, started, race.SettledTicks(now));
+    }
+}
+
+/// <summary>
+/// A place in a race of the Alpine Slide, paid once by the run's grain whichever call saw it final, and the cat's coins after
+/// (null when they couldn't be saved).
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record SlidePaid(
+    [property: Id(0)] Guid PlayerId, [property: Id(1)] int Place, [property: Id(2)] int Coins, [property: Id(3)] int? TotalCoins = null);
+
+/// <summary>A run of the Alpine Slide's answer to one cat: what it sees, and the places this call paid (each once).</summary>
+[GenerateSerializer, Immutable]
+public sealed record SlideAnswer([property: Id(0)] SlideView View, [property: Id(1)] IReadOnlyList<SlidePaid> Paid);
+
+/// <summary>A run of the Alpine Slide as the browser draws it, and the player's coins when this call paid it.</summary>
+public sealed record SlideScreen(SlideView View, int? TotalCoins = null);

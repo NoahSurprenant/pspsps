@@ -416,6 +416,18 @@ public static class PropKinds
     public const string PeaksTrailSign = "peaks-trail-sign";
     public const string PeaksTubes = "peaks-tubes";
     public const string PeaksCrag = "peaks-crag";
+
+    /// <summary>The start of run 1 of the Alpine Slide at Scratching Peaks: a gate and its sleds, two (RoomDefinition.SlideRuns).</summary>
+    public const string PeaksSlideStart1 = "peaks-slide-start-1";
+
+    /// <summary>The start of run 2 of the Alpine Slide: two sleds.</summary>
+    public const string PeaksSlideStart2 = "peaks-slide-start-2";
+
+    /// <summary>The start of run 3 of the Alpine Slide: three sleds.</summary>
+    public const string PeaksSlideStart3 = "peaks-slide-start-3";
+
+    /// <summary>The start of run 4 of the Alpine Slide: four sleds.</summary>
+    public const string PeaksSlideStart4 = "peaks-slide-start-4";
     public const string FortWall = "fort-wall";
     public const string FortWallArch = "fort-wall-arch";
     public const string FortTowerRed = "fort-tower-red";
@@ -601,7 +613,7 @@ public static class PropKinds
         PoolLifeguardChair, PoolRingStand, PoolKickboards, PoolLadder, PoolStartBlock, PoolTowelBench, PoolFloat, PoolRulesSign,
         ArcadeCabinetYarnDash, ArcadeCabinetKoiCatcher, LoungeFloorLamp, LoungeBigPlant, LoungeRoundTable, LoungeSnackBar, LoungeDrinksCart, LoungeStageStep, LoungeFloorCushions,
         ClubSpeakerHatch, PlazaManhole, BoilerLadder, PoolLadderUp,
-        PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag,
+        PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag, PeaksSlideStart1, PeaksSlideStart2, PeaksSlideStart3, PeaksSlideStart4,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, FortBalloonTarget, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         DojoFireClosed, DojoWaterClosed, CourtyardSnowBridge,

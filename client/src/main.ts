@@ -12,7 +12,7 @@ import { lazily } from "./lazy";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
-import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, pawFourTableOf, playPiano, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
+import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, pawFourTableOf, playPiano, slideRunOf, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
 import { PetKeeper } from "./petKeeper";
 import { fireSenseiId, snowSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
 import { raceOthersLine, waterSenseiDais, waterSenseiId } from "./waterSensei";
@@ -25,6 +25,7 @@ import { Overlay, type CatPicture, type DecorateActions, type Note } from "./ui"
 import type { PawFourPanel } from "./pawFourDialog";
 import type { FirePanel } from "./fireDialog";
 import type { WaterPanel } from "./cascadeDialog";
+import type { SlidePanel } from "./slideDialog";
 import type { SnowPanel } from "./snowDialog";
 import type { DojoPanel } from "./dojoDialog";
 import { catalogueStand, goRead } from "./catalogue";
@@ -377,6 +378,9 @@ const connection = new GameConnection({
   },
   snowTableChanged: (table) => {
     if (snow?.table === table && snow.element.isConnected) void snow.session.news();
+  },
+  slideChanged: (run) => {
+    if (slide?.run === run && slide.element.isConnected) void slide.session.news();
   },
   dojoMatChanged: () => void dojo?.session.news(),
   replaced: () => {
@@ -928,10 +932,15 @@ function playPawFour(table: number, view: RoomScene): void {
 }
 
 /**
- * Sits at an element dojo's table if <prop> is one (Fire Stones, Cascade Run, Summit Siege), or opens the fire or water
- * dojo's Sensei's menu from his dais; whether it was.
+ * Sits at an element dojo's table if <prop> is one (Fire Stones, Cascade Run, Summit Siege), or on a sled of the Alpine
+ * Slide, or opens the fire or water dojo's Sensei's menu from his dais; whether it was.
  */
 function playElementTable(prop: PropView, props: readonly PropView[], view: RoomScene): boolean {
+  const slideRun = slideRunOf(prop.kind);
+  if (slideRun !== undefined) {
+    playSlide(slideRun, view);
+    return true;
+  }
   if (prop.kind === senseiDais) {
     openFireSensei(view);
     return true;
@@ -1000,6 +1009,34 @@ function playSnow(table: number, view: RoomScene, tusk = false): void {
       }
     });
     overlay.showSnow(snow);
+  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+}
+
+// The Alpine Slide open, if it is: news of its run goes to it.
+let slide: SlidePanel | undefined;
+
+/** Sits on a sled at the start of the Alpine Slide's run <run>, over the screen, each cat on it dressed as in the room. */
+function playSlide(run: number, view: RoomScene): void {
+  if (!me) return;
+  const outfitOf = (id: string): Outfit => outfitOfDrawn(view.wearingOf(id), "Orange");
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  void import("./slideDialog").then(({ slidePanel }) => {
+    slide = slidePanel(run, {
+      sit: () => connection.sitAtSlide(run),
+      look: () => connection.lookAtSlide(),
+      steer: (steer, tick) => connection.steerOnSlide(steer, tick),
+      leave: () => connection.leaveSlide(),
+    }, async (canvas) => {
+      const [{ slideView }, { catModelFor }] = await Promise.all([import("./slideScene"), import("./scene")]);
+      return slideView(canvas, outfitOf, catModelFor, still);
+    }, (total, coins) => {
+      // A race pays on the slide: the counter shows the server's count, or adds the place's coins.
+      if (me) {
+        me = { ...me, coins: total ?? me.coins + coins };
+        overlay.setCoins(me.coins);
+      }
+    });
+    overlay.showSlide(slide);
   }).catch((error: unknown) => overlay.toast(messageOf(error)));
 }
 

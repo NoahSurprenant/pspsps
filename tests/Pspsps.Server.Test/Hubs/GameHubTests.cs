@@ -4034,6 +4034,116 @@ public sealed class GameHubTests
         await mix.DidNotReceiveWithAnyArgs().Play(default);
     }
 
+    private const string SlideRun3 = "tabby/town-square#slide:town-square:3";
+
+    private static SlideAnswer Slide(params SlidePaid[] paid) => new(new SlideView(3, 3, "waiting", [], [], 0, 0, 0), paid);
+
+    private ISlideRaceGrain SlideGrain()
+    {
+        var run = Substitute.For<ISlideRaceGrain>();
+        _grains.GetGrain<ISlideRaceGrain>(SlideRun3, null).Returns(run);
+        run.Sit(default, default!, default, default!).ReturnsForAnyArgs(Slide());
+        run.Look(default).ReturnsForAnyArgs(Slide());
+        run.Steer(default, default, default).ReturnsForAnyArgs(Slide());
+        run.Leave(default, default!).ReturnsForAnyArgs(Slide());
+        return run;
+    }
+
+    /// <summary>The start of run 3 of the Alpine Slide (three sleds) stands in Town Square: Tom sits on one, and the room is told.</summary>
+    [Test]
+    public async Task SitAtSlide_AtARunsStart_SitsOnItsSleds_AndTellsTheRoom()
+    {
+        var run = SlideGrain();
+        var hub = Hub(TableInTheSquare(PropKinds.PeaksSlideStart3));
+        await hub.EnterWorld("tabby");
+
+        await hub.SitAtSlide(3);
+
+        await run.Received(1).Sit(Tom.Id, "Tom", 3, Connection);
+        await _clients.OthersInGroup("tabby/town-square").Received(1).SlideChanged(3);
+    }
+
+    [Test]
+    public async Task SitAtSlide_AtARunThatDoesntStartHere_IsRefused_AndSitsNowhere()
+    {
+        var run = SlideGrain();
+        var hub = Hub(TableInTheSquare(PropKinds.PeaksSlideStart3));
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.SitAtSlide(1));
+
+        Assert.That(refused!.Message, Is.EqualTo("The Alpine Slide starts at Scratching Peaks."));
+        await run.DidNotReceiveWithAnyArgs().Sit(default, default!, default, default!);
+    }
+
+    /// <summary>Only steering reaches the race: which keys, from which tick. Where the sled is, the server works out.</summary>
+    [Test]
+    public async Task SteerOnSlide_SendsTheKeysAndTheTick_ToTheRaceTomSitsIn()
+    {
+        var run = SlideGrain();
+        var hub = Hub(TableInTheSquare(PropKinds.PeaksSlideStart3));
+        await hub.EnterWorld("tabby");
+        await hub.SitAtSlide(3);
+
+        await hub.SteerOnSlide(-2, 140);
+
+        await run.Received(1).Steer(Tom.Id, -2, 140);
+    }
+
+    /// <summary>The run's grain pays each final place once, itself; the hub only tells Tom his coins after, and pays nothing twice.</summary>
+    [Test]
+    public async Task LookAtSlide_TellsThePlayerItsCoins_WhenTheRunPaidIt_AndPaysNothingItself()
+    {
+        var run = SlideGrain();
+        run.Look(Tom.Id).Returns(Slide(new SlidePaid(Felix, 1, 20, 220), new SlidePaid(Tom.Id, 2, 10, 110)));
+        var hub = Hub(TableInTheSquare(PropKinds.PeaksSlideStart3));
+        await hub.EnterWorld("tabby");
+        await hub.SitAtSlide(3);
+
+        var screen = await hub.LookAtSlide();
+
+        Assert.That(screen.TotalCoins, Is.EqualTo(110));
+        await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
+    }
+
+    [Test]
+    public async Task SteerOnSlide_FromATabThatIsNoLongerTheCurrentOne_IsRefused()
+    {
+        var run = SlideGrain();
+        var hub = Hub(TableInTheSquare(PropKinds.PeaksSlideStart3));
+        await hub.EnterWorld("tabby");
+        await hub.SitAtSlide(3);
+        _session.IsCurrent(Connection).Returns(false);
+
+        await Assert.ThrowsAsync<HubException>(() => hub.SteerOnSlide(1, 10));
+
+        await run.DidNotReceiveWithAnyArgs().Steer(default, default, default);
+    }
+
+    [Test]
+    public async Task AClosedTab_GetsUpFromTheSlide()
+    {
+        var run = SlideGrain();
+        var hub = Hub(TableInTheSquare(PropKinds.PeaksSlideStart3));
+        await hub.EnterWorld("tabby");
+        await hub.SitAtSlide(3);
+
+        await hub.OnDisconnectedAsync(null);
+
+        await run.Received(1).Leave(Tom.Id, Connection);
+    }
+
+    [Test]
+    public async Task LookAtSlide_OffTheSlide_IsRefused()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.LookAtSlide());
+
+        Assert.That(refused!.Message, Is.EqualTo("You aren't on the Alpine Slide."));
+    }
+
     private GameHub Hub(TimeProvider? time = null, ILogger<GameHub>? logger = null) => Hub(FixedRoomLibrary.Starting(), time, logger);
 
     private GameHub Hub(IRoomLibrary rooms, TimeProvider? time = null, ILogger<GameHub>? logger = null, string connection = Connection)

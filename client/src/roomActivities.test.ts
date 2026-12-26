@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityLabel, coinsAfterPick, fireTableOf, pawFourTableOf, snowTableOf, tuskTableOf, waterTableOf, forageMessage, hasMushrooms, MushroomPicks, notOpenYet, patchSpot, RoomActivities } from "./roomActivities";
+import { activityLabel, coinsAfterPick, fireTableOf, pawFourTableOf, slideRunOf, snowTableOf, tuskTableOf, waterTableOf, forageMessage, hasMushrooms, MushroomPicks, notOpenYet, patchSpot, RoomActivities } from "./roomActivities";
 import { propParts } from "./props";
 
 const tree = { kind: "pear-tree", x: 1, z: 1, radius: 1.4, facing: 0 };
@@ -126,6 +126,18 @@ describe("the Pet Shop", () => {
 describe("the Cove's binoculars", () => {
   it("has a keyboard button", () => {
     expect(activityLabel({ kind: "cove-binoculars", x: 0, z: 0, radius: 0.3, facing: 1.9 }, [])).toBe("Look through the binoculars");
+  });
+});
+
+describe("the Alpine Slide's starts", () => {
+  it("each start a run, with a keyboard button saying which and for how many", () => {
+    const starts = [1, 2, 3, 4].map((run) => ({ kind: `peaks-slide-start-${run}`, x: run, z: 0, radius: 1, facing: 0 }));
+    expect(starts.map((start) => slideRunOf(start.kind))).toEqual([1, 2, 3, 4]);
+    expect(starts.map((start) => activityLabel(start, starts))).toEqual([
+      "Ride the alpine slide, run 1 (for two)", "Ride the alpine slide, run 2 (for two)",
+      "Ride the alpine slide, run 3 (for three)", "Ride the alpine slide, run 4 (for four)",
+    ]);
+    expect([slideRunOf("peaks-run-gate"), slideRunOf("peaks-slide-start-5")]).toEqual([undefined, undefined]);
   });
 });
 

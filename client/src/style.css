@@ -2612,6 +2612,41 @@ button.danger {
   order: 2;
 }
 
+/* The Alpine Slide: the status line over the foot, and on a touch screen a small arrow at the bottom of each half of the
+   picture, the half held to steer that way. */
+.slide-foot > .paw-four-status[hidden],
+.slide-foot > .fire-again[hidden] {
+  display: none;
+}
+
+.slide-steer {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .slide-steer {
+    position: absolute;
+    bottom: 6.5rem;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    background: rgb(36 28 46 / 0.45);
+    border: 2px solid rgb(255 243 216 / 0.8);
+    border-radius: 999px;
+    font-size: 1.2rem;
+  }
+
+  .slide-steer.left {
+    left: 0.75rem;
+  }
+
+  .slide-steer.right {
+    right: 0.75rem;
+  }
+}
+
+
 /* Summit Siege: each ninja's chip with its health, cards and power meter; the roles to choose; the card, revive and Ready buttons. */
 .snow-chip {
   flex-wrap: wrap;
