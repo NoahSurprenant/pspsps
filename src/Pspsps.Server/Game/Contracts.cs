@@ -99,18 +99,20 @@ public sealed record CatView(
 
 /// <summary>
 /// A pet as every cat sees it: out on a walk beside its cat (in what the room sends about the cat), or at home. Its ID, its
-/// colour (a <see cref="FrogColour"/>: "Green") and its name.
+/// colour (a <see cref="FrogColour"/>: "Green"), its name, and (added later) the hat it wears (one of PetCare.Hats; none
+/// from a pod before hats, or for a frog wearing none).
 /// </summary>
 [GenerateSerializer, Immutable]
-public sealed record PetView([property: Id(0)] Guid Id, [property: Id(1)] string Colour, [property: Id(2)] string Name)
+public sealed record PetView(
+    [property: Id(0)] Guid Id, [property: Id(1)] string Colour, [property: Id(2)] string Name, [property: Id(3)] string? Hat = null)
 {
     /// <summary>The pet as the Domain has it; none for a colour this pod doesn't know (sent by a newer one).</summary>
     public PetTag? Tag => Enum.TryParse<FrogColour>(Colour, ignoreCase: false, out var colour) && Enum.IsDefined(colour)
-        ? new PetTag(Id, colour, Name)
+        ? new PetTag(Id, colour, Name, Hat)
         : null;
 
     [return: NotNullIfNotNull(nameof(tag))]
-    public static PetView? From(PetTag? tag) => tag is null ? null : new(tag.Id, tag.Colour.ToString(), tag.Name);
+    public static PetView? From(PetTag? tag) => tag is null ? null : new(tag.Id, tag.Colour.ToString(), tag.Name, tag.Hat);
 }
 
 [GenerateSerializer, Immutable]

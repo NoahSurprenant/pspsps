@@ -224,3 +224,48 @@ export function cardFrogs(view: PetsView): CardFrog[] {
     return { petId: pet.id, name: pet.name, colour: pet.colour, label: notes.length > 0 ? `${pet.name}: ${notes.join(", ")}` : pet.name };
   });
 }
+
+/** One of the machine's frog hats: what it is, whether it is had, and its button. */
+export interface HatRow {
+  id: string;
+  name: string;
+  have: boolean;
+  label: string;
+  disabled: boolean;
+}
+
+/** The machine's frog hats: each bought once, its button off once had or when it can't be afforded. */
+export function hatRows(view: PetsView): HatRow[] {
+  return view.hats.map((hat) => {
+    const have = (view.supplies[hat.id] ?? 0) > 0;
+    return { id: hat.id, name: hat.name, have, label: have ? "Had" : `🪙 ${view.hatPrice}`, disabled: have || view.hatPrice > view.coins };
+  });
+}
+
+/** A hat button on a frog's sheet: put on <hatId> (marked if <pet> wears it), or take its hat off (none). */
+export interface HatButton {
+  hatId: string | null;
+  label: string;
+  worn: boolean;
+}
+
+/** The hats the player has, to put on <pet>, and Take off when it wears one. */
+export function hatButtons(view: PetsView, pet: PetState): HatButton[] {
+  const owned = view.hats.filter((hat) => (view.supplies[hat.id] ?? 0) > 0);
+  return [
+    ...owned.map((hat) => ({ hatId: hat.id, label: hat.name, worn: pet.hat === hat.id })),
+    ...(owned.length > 0 && pet.hat ? [{ hatId: null, label: "Take off", worn: false }] : []),
+  ];
+}
+
+/** What a frog's sheet keeps behind a button each: the walked frog's tricks, and the hats once the player has one. */
+export type SheetDrawer = "tricks" | "hats";
+
+export function sheetDrawers(view: PetsView, pet: PetState): SheetDrawer[] {
+  return [...(canDig(view, pet) ? ["tricks" as const] : []), ...(hatButtons(view, pet).length > 0 ? ["hats" as const] : [])];
+}
+
+/** What the player is told after putting a hat on <pet>, or taking it off. */
+export function hatLine(pet: PetState, hatName: string | undefined): string {
+  return hatName ? `${pet.name} put on the ${hatName}.` : `${pet.name} took its hat off.`;
+}

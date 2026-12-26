@@ -334,7 +334,7 @@ internal sealed class PlayerService(
     private static readonly Expression<Func<Player, PlayerProfile>> Profile = p => new PlayerProfile(
         p.Id, p.DisplayName, p.FurColor, p.Coins, p.IsGuest, p.Hat, p.Collar, p.OutfitVersion, p.IsNinja, p.Feet, p.Body, p.Face,
         Player.GemsOf(p.HasFireGem, p.HasWaterGem, p.HasSnowGem), p.Hand,
-        p.Pets.Where(pet => pet.Id == p.WalkingPetId).Select(pet => new PetTag(pet.Id, pet.Colour, pet.Name)).FirstOrDefault());
+        p.Pets.Where(pet => pet.Id == p.WalkingPetId).Select(pet => new PetTag(pet.Id, pet.Colour, pet.Name, pet.Hat)).FirstOrDefault());
 
     private Task<Guid?> OwnerIdAsync(LoginProvider provider, string providerKey, CancellationToken cancellationToken) =>
         Owning(provider, providerKey).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(cancellationToken);

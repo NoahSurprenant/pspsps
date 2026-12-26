@@ -3294,7 +3294,7 @@ public sealed class GameHubTests
         Assert.Multiple(() =>
         {
             Assert.That(view.Walking, Is.EqualTo(Pip.Id));
-            Assert.That(view.Pets.Single(), Is.EqualTo(new PetStateView(Pip.Id, "Green", "Pip", 90, 80, 70, 60, "toy-unicycle", "Unicycle", "tacos", false)));
+            Assert.That(view.Pets.Single(), Is.EqualTo(new PetStateView(Pip.Id, "Green", "Pip", 90, 80, 70, 60, "toy-unicycle", "Unicycle", "tacos", false, null)));
             Assert.That(view.Supplies, Is.EqualTo(new Dictionary<string, int> { ["apple"] = 1 }));
             Assert.That(view.Colours, Is.EqualTo(new[] { "Blue", "Pink", "Black", "Green", "Purple", "Red", "Yellow", "White", "Orange", "Brown" }));
             Assert.That(view.AdoptionPrice, Is.EqualTo(400));
@@ -3400,6 +3400,39 @@ public sealed class GameHubTests
             Assert.That(view.FoundFoods.Select(f => f.Id), Is.EqualTo(PetCare.FoundFoods.Select(f => f.Id)));
             Assert.That(view.FoundFoods.Select(f => f.Id), Does.Not.Contain("apple"));
         });
+    }
+
+    [Test]
+    public async Task BuyPetHat_AsksFromTheRoomTheCatIsIn_AndListsTheHats()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.BuyHatAsync(Tom.Id, "town-square", "frog-hat-crown", Arg.Any<CancellationToken>()).Returns(Pets());
+
+        var view = await hub.BuyPetHat("frog-hat-crown");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.HatPrice, Is.EqualTo(200));
+            Assert.That(view.Hats, Has.Count.EqualTo(8));
+            Assert.That(view.Hats[2], Is.EqualTo(new PetHatView("frog-hat-crown", "Crown")));
+        });
+    }
+
+    [Test]
+    public async Task PutHatOnPet_OnTheWalkedFrog_ShowsTheRoomTheCatWithItsFrogInTheHat()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        var hatted = Pip with { Hat = "frog-hat-crown" };
+        _pets.PutHatOnAsync(Tom.Id, Pip.Id, "frog-hat-crown", Arg.Any<CancellationToken>()).Returns(Pets(walking: hatted));
+        _pets.PutHatOnAsync(Tom.Id, Pip.Id, null, Arg.Any<CancellationToken>()).Returns(Pets());
+
+        await hub.PutHatOnPet(Pip.Id, "frog-hat-crown");
+        await hub.PutHatOnPet(Pip.Id, null);
+
+        await _room.Received(1).Dress(Arg.Is<OutfitView>(o => o.Pet != null && o.Pet.Hat == "frog-hat-crown"));
+        await _room.Received(1).Dress(Arg.Any<OutfitView>());
     }
 
     [Test]

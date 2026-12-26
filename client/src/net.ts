@@ -646,6 +646,16 @@ export class GameConnection {
     return this.call<PetsView>("CarePet", petId, action);
   }
 
+  /** Buys a frog hat from the Pet Shop's machine. */
+  buyPetHat(hatId: string): Promise<PetsView> {
+    return this.call<PetsView>("BuyPetHat", hatId);
+  }
+
+  /** Puts a hat the player has on one of their frogs, or takes its hat off (null). */
+  putHatOnPet(petId: string, hatId: string | null): Promise<PetsView> {
+    return this.call<PetsView>("PutHatOnPet", petId, hatId);
+  }
+
   /** Moves one of the player's frogs to the backyard, or home (which holds ten). */
   movePet(petId: string, toBackyard: boolean): Promise<PetsView> {
     return this.call<PetsView>("MovePet", petId, toBackyard);

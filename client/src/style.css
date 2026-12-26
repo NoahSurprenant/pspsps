@@ -3108,6 +3108,10 @@ button.danger {
 }
 
 /* The player's frogs on their own card: each a button with its colour, which opens its sheet. */
+.pet-drawer[hidden] {
+  display: none;
+}
+
 .card-frogs {
   display: flex;
   flex-wrap: wrap;
@@ -3187,13 +3191,17 @@ button.danger {
   grid-template-columns: auto 1fr minmax(5.8rem, auto);
 }
 
+.pet-foods.pet-hats li {
+  grid-template-columns: 1fr minmax(5.8rem, auto);
+}
+
 /* A narrow phone: a food's name on a line of its own, how many and its buttons under it. */
 @media (max-width: 360px) {
-  .pet-foods:not(.super-toys) li {
+  .pet-foods:not(.super-toys, .pet-hats) li {
     grid-template-columns: 1fr auto auto;
   }
 
-  .pet-foods:not(.super-toys) .item-name {
+  .pet-foods:not(.super-toys, .pet-hats) .item-name {
     grid-column: 1 / -1;
   }
 }
@@ -3215,7 +3223,7 @@ button.danger {
 }
 
 /* Sold only in tens: its one button under the tens. */
-.pet-foods:not(.super-toys) button:only-of-type {
+.pet-foods:not(.super-toys, .pet-hats) button:only-of-type {
   grid-column: 4;
 }
 
@@ -3226,6 +3234,13 @@ button.danger {
   width: min(26rem, calc(100% - 1rem));
   padding: 0.6rem 0.8rem 0.4rem;
   gap: 0.4rem;
+}
+
+/* Upright, never more than the lower half of the screen (the rest scrolls), so the frog shows above it on a small phone. */
+@media (orientation: portrait) {
+  .sheet.pet-sheet.pet-docked {
+    max-height: calc(50% - 0.5rem);
+  }
 }
 
 .sheet.pet-sheet.pet-docked::backdrop {
@@ -3251,8 +3266,8 @@ button.danger {
   padding: 0.3rem 0.7rem;
 }
 
-/* The walked frog's tricks: a row of smaller buttons, so the frog doing them stays in sight above the sheet. */
-.sheet.pet-sheet.pet-docked .pet-tricks button {
+/* The tricks and the hats, opened from their buttons: smaller, so the frog stays in sight above the sheet. */
+.sheet.pet-sheet.pet-docked .pet-drawer button {
   min-height: 2.25rem;
   padding: 0.15rem 0.55rem;
   font-size: 0.85rem;

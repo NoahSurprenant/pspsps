@@ -64,6 +64,15 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
             cancellationToken);
     }
 
+    public Task<PetBook> BuyHatAsync(Guid playerId, string? roomId, string hatId, CancellationToken cancellationToken)
+    {
+        var room = roomId is null ? null : rooms.Find(roomId);
+        return ChangeAsync(playerId, player => { player.BuyPetHat(hatId, room); return false; }, cancellationToken);
+    }
+
+    public Task<PetBook> PutHatOnAsync(Guid playerId, Guid petId, string? hatId, CancellationToken cancellationToken) =>
+        ChangeAsync(playerId, player => { player.PutHatOnPet(petId, hatId); return false; }, cancellationToken);
+
     public async Task<PetBook> DigAsync(Guid playerId, CancellationToken cancellationToken)
     {
         PetDig? dug = null;
@@ -95,7 +104,7 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
     public async Task<IReadOnlyList<PetTag>> AtHomeAsync(Guid ownerId, CancellationToken cancellationToken)
     {
         var owner = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == ownerId && p.Pets.Any(), cancellationToken);
-        return owner is null ? [] : [.. owner.PetsShownAtHome.Select(pet => new PetTag(pet.Id, pet.Colour, pet.Name))];
+        return owner is null ? [] : [.. owner.PetsShownAtHome.Select(pet => new PetTag(pet.Id, pet.Colour, pet.Name, pet.Hat))];
     }
 
     // The clock of a player with pets (one without has none to count): read, moved on, saved; decided again on a clash.

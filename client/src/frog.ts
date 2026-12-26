@@ -9,6 +9,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Node as BabylonNode } from "@babylonjs/core/node";
 import type { Scene } from "@babylonjs/core/scene";
+import { hatBlobs } from "./frogHats";
 import { frogLook, type FrogKind, type FrogLook } from "./frogLooks";
 import type { FrogPose } from "./frogMoves";
 import { meshOf } from "./props";
@@ -223,12 +224,13 @@ export class Frog {
   private readonly hopper: TransformNode;
   private readonly eyes: Mesh | undefined;
   private readonly legs: TransformNode;
+  private hat: { id: string; mesh: Mesh | undefined } | undefined;
 
   /**
    * <tag>: whose pet it is, so a tap on it can open its sheet (frogTagOf); untagged, a tap goes through it to what is
    * behind.
    */
-  constructor(scene: Scene, name: string, kind: FrogKind, tag?: FrogTag) {
+  constructor(private readonly scene: Scene, private readonly name: string, kind: FrogKind, private readonly tag?: FrogTag) {
     const look = frogLook(kind);
     this.root = new TransformNode(name, scene);
     this.root.scaling.setAll(frogScale);
@@ -254,6 +256,20 @@ export class Frog {
 
   dispose(): void {
     this.root.dispose();
+  }
+
+  /** Puts the hat <hatId> on its head (frogHats.ts), in place of any other; none takes it off. */
+  wear(hatId: string | null | undefined): void {
+    if ((hatId ?? undefined) === this.hat?.id) return;
+    this.hat?.mesh?.dispose();
+    this.hat = undefined;
+    if (!hatId) return;
+    const mesh = meshOf(this.scene, `${this.name}-hat`, mergeBlobs(hatBlobs(hatId), ink), true);
+    if (mesh) {
+      mesh.parent = this.hopper;
+      mesh.isPickable = this.tag !== undefined;
+    }
+    this.hat = { id: hatId, mesh };
   }
 
   /** Draws it in <pose>, standing on the floor at <floor> high. */

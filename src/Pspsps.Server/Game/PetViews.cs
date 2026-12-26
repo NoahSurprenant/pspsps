@@ -10,7 +10,7 @@ namespace Pspsps.Server.Game;
 /// and toys they have (by ID) and how many, whether the care just given was a celebration (every need met), the foods the
 /// Pet Shop's machine sells, the frogs' colours in the adoption stand's order, and the rules' numbers. Then (added
 /// later): the foods only dug up, never sold, and what the walked frog just dug up (none but in answer to a dig); the
-/// super toys the machine sells, one per colour, and their price.
+/// super toys the machine sells, one per colour, and their price; the frog hats it sells, and their price.
 /// </summary>
 public sealed record PetsView(
     int Coins,
@@ -27,7 +27,9 @@ public sealed record PetsView(
     IReadOnlyList<PetFoodView> FoundFoods,
     PetDigView? Dug,
     IReadOnlyList<SuperToyView> SuperToys,
-    int SuperToyPrice)
+    int SuperToyPrice,
+    IReadOnlyList<PetHatView> Hats,
+    int HatPrice)
 {
     public static PetsView From(PetBook book)
     {
@@ -47,9 +49,14 @@ public sealed record PetsView(
             [.. PetCare.FoundFoods.Select(PetFoodView.From)],
             book.Dug is { } dug ? PetDigView.From(dug) : null,
             [.. Enum.GetValues<FrogColour>().Select(SuperToyView.Of)],
-            PetCare.SuperToyPrice);
+            PetCare.SuperToyPrice,
+            [.. PetCare.Hats.Select(hat => new PetHatView(hat.Id, hat.Name))],
+            PetCare.HatPrice);
     }
 }
+
+/// <summary>A frog hat the machine sells: its ID and name.</summary>
+public sealed record PetHatView(string Id, string Name);
 
 /// <summary>A colour's super toy ("Green"), sold at the Pet Shop's machine: its ID and name.</summary>
 public sealed record SuperToyView(string Colour, string Id, string Name)
@@ -73,17 +80,18 @@ public sealed record PetDigView(string Find, int Coins, string? FoodId, string? 
 
 /// <summary>
 /// One of the player's pets: its colour ("Green"), name, four needs (0 to 100), its own toy (ID and name), its
-/// favourite food (an ID of <see cref="PetsView.FoundFoods"/>), and whether it lives in the backyard.
+/// favourite food (an ID of <see cref="PetsView.FoundFoods"/>), whether it lives in the backyard, and its hat.
 /// </summary>
 public sealed record PetStateView(
-    Guid Id, string Colour, string Name, int Food, int Play, int Rest, int Clean, string Toy, string ToyName, string FavouriteFood, bool InBackyard)
+    Guid Id, string Colour, string Name, int Food, int Play, int Rest, int Clean, string Toy, string ToyName, string FavouriteFood, bool InBackyard,
+    string? Hat)
 {
     public static PetStateView From(PetState pet)
     {
         ArgumentNullException.ThrowIfNull(pet);
         var toy = PetCare.ToyOf(pet.Colour);
         return new(pet.Id, pet.Colour.ToString(), pet.Name, pet.Needs.Food, pet.Needs.Play, pet.Needs.Rest, pet.Needs.Clean, toy.Id, toy.Name,
-            PetCare.FavouriteFoodOf(pet.Colour).Id, pet.InBackyard);
+            PetCare.FavouriteFoodOf(pet.Colour).Id, pet.InBackyard, pet.Hat);
     }
 }
 

@@ -225,6 +225,28 @@ public sealed class PetsTests
     }
 
     [Test]
+    public async Task AHatBought_AndWornByTheWalkedFrog_IsSaved_AndTheRoomsSeeIt()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(400 + PetCare.HatPrice);
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await Pets(time).WalkAsync(cat, pet.Id, CancellationToken.None);
+
+        await Pets(time).BuyHatAsync(cat, "pet-shop", "frog-hat-cowboy", CancellationToken.None);
+        var worn = await Pets(time).PutHatOnAsync(cat, pet.Id, "frog-hat-cowboy", CancellationToken.None);
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+        var profile = await Game.Get<IPlayerService>().FindAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(worn.Wardrobe.Pet?.Hat, Is.EqualTo("frog-hat-cowboy"));
+            Assert.That(saved.Pets.Single().Hat, Is.EqualTo("frog-hat-cowboy"));
+            Assert.That(saved.Supplies["frog-hat-cowboy"], Is.EqualTo(1));
+            Assert.That(profile!.Pet?.Hat, Is.EqualTo("frog-hat-cowboy"), "what a room is told when the cat arrives");
+        });
+    }
+
+    [Test]
     public async Task CareAndFood_AreSaved()
     {
         var time = new FakeTimeProvider(Start);

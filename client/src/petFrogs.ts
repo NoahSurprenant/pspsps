@@ -92,6 +92,12 @@ export class PetFrogs {
    */
   walk(ownerId: string, pet: PetView | null | undefined, at: Spot): void {
     const shown = this.walked.get(ownerId);
+    if (shown && pet && shown.pet.id === pet.id) {
+      // The same frog: only its hat may have changed.
+      shown.pet = pet;
+      shown.frog.wear(pet.hat);
+      return;
+    }
     if (shown?.pet.id === pet?.id) return;
     if (shown) {
       this.walked.delete(ownerId);
@@ -137,7 +143,9 @@ export class PetFrogs {
       }
     }
     for (const pet of pets) {
-      if (this.home.has(pet.id) || walking.has(pet.id)) continue;
+      const there = this.home.get(pet.id);
+      there?.frog.wear(pet.hat);
+      if (there || walking.has(pet.id)) continue;
       const wander = this.wanderOf(pet);
       const start = wander.next(Infinity, { x: 0, z: 0 });
       const shown = this.shown(pet, ownerId, start);
@@ -278,6 +286,7 @@ export class PetFrogs {
   private shown(pet: PetView, ownerId: string, at: Spot): Shown {
     const tag = ownerId === this.room.playerId ? { petId: pet.id, ownerId } : undefined;
     const frog = new Frog(this.scene, `frog-${pet.id}`, frogKindOf(pet.colour) ?? "green", tag);
+    frog.wear(pet.hat);
     const moves = new FrogMoves(at.x, at.z, Math.PI, this.room.still, seedOf(pet.id), (from, to) => hopRoute(from, to, this.near(from)));
     return { pet, ownerId, frog, moves, shown: true };
   }

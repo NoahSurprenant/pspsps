@@ -13,6 +13,9 @@ public sealed partial class Player
     /// <summary>What buying pet food from anywhere but the Pet Shop is told.</summary>
     public const string BuyFoodAtThePetShop = "Pet food comes from the machine in the Pet Shop.";
 
+    /// <summary>What buying a frog hat from anywhere but the Pet Shop is told.</summary>
+    public const string BuyHatsAtThePetShop = "Frog hats come from the machine in the Pet Shop.";
+
     /// <summary>What buying a super toy from anywhere but the Pet Shop is told.</summary>
     public const string BuyToysAtThePetShop = "Super toys come from the machine in the Pet Shop.";
 
@@ -226,6 +229,59 @@ public sealed partial class Player
         SpendCoins(PetCare.SuperToyPrice);
         GivePetSupply(toy.Id, 1);
         return toy;
+    }
+
+    /// <summary>
+    /// Buys the frog hat <paramref name="hatId"/> (<see cref="PetCare.Hats"/>) at the Pet Shop's machine
+    /// (<paramref name="room"/>, the room the cat is in), for <see cref="PetCare.HatPrice"/> coins: once, kept for good.
+    /// </summary>
+    public PetHat BuyPetHat(string hatId, RoomDefinition? room)
+    {
+        if (room is not { HasPetFoodMachine: true })
+        {
+            throw new DomainException(BuyHatsAtThePetShop);
+        }
+
+        var hat = PetCare.HatOf(hatId) ?? throw new DomainException("That isn't a frog hat.");
+        if (PetSupplyCount(hat.Id) > 0)
+        {
+            throw new DomainException($"You have the {hat.Name} already.");
+        }
+
+        if (PetCare.HatPrice > Coins)
+        {
+            throw new DomainException($"That costs {PetCare.HatPrice} coins. You have {Coins}.");
+        }
+
+        SpendCoins(PetCare.HatPrice);
+        GivePetSupply(hat.Id, 1);
+        return hat;
+    }
+
+    /// <summary>
+    /// Puts the hat <paramref name="hatId"/>, one the player has, on their pet <paramref name="petId"/> (in place of any
+    /// other), or takes its hat off (none). Wearing uses nothing up: any of their frogs may wear the same hat. On the
+    /// frog out on a walk it is a change of what the cat shows (<see cref="OutfitVersion"/>), so every cat there sees it.
+    /// </summary>
+    public Pet PutHatOnPet(Guid petId, string? hatId)
+    {
+        var pet = PetOf(petId);
+        if (hatId is not null)
+        {
+            var hat = PetCare.HatOf(hatId) ?? throw new DomainException("That isn't a frog hat.");
+            if (PetSupplyCount(hat.Id) == 0)
+            {
+                throw new DomainException($"You don't have the {hat.Name}.");
+            }
+        }
+
+        pet.Wear(hatId);
+        if (pet.Id == WalkingPetId)
+        {
+            OutfitVersion++;
+        }
+
+        return pet;
     }
 
     /// <summary>

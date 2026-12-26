@@ -191,6 +191,25 @@ public static class PetCare
     public static PetToy SuperToyOf(FrogColour colour) =>
         SuperToys.TryGetValue(colour, out var toy) ? toy : throw new DomainException("There is no frog of that colour.");
 
+    /// <summary>What a frog hat costs, at the Pet Shop's machine: each bought once, worn by any of the cat's frogs.</summary>
+    public const int HatPrice = 200;
+
+    /// <summary>The hats a frog may wear, in the machine's order.</summary>
+    public static IReadOnlyList<PetHat> Hats { get; } =
+    [
+        new("frog-hat-party", "Party hat"),
+        new("frog-hat-top", "Top hat"),
+        new("frog-hat-crown", "Crown"),
+        new("frog-hat-flower", "Flower"),
+        new("frog-hat-beanie", "Beanie"),
+        new("frog-hat-cowboy", "Cowboy hat"),
+        new("frog-hat-pirate", "Pirate hat"),
+        new("frog-hat-headphones", "Headphones"),
+    ];
+
+    /// <summary>The frog hat <paramref name="hatId"/>, if it is one.</summary>
+    public static PetHat? HatOf(string? hatId) => Hats.FirstOrDefault(h => h.Id == hatId);
+
     /// <summary>What an act of care does.</summary>
     public static PetEffect EffectOf(CareAction action) => action switch
     {
@@ -247,3 +266,6 @@ public static class PetCare
         return (ticks, total - Tick * ticks);
     }
 }
+
+/// <summary>A hat a frog may wear (<see cref="PetCare.Hats"/>): its ID and name.</summary>
+public sealed record PetHat(string Id, string Name);

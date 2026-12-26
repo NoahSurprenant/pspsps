@@ -60,6 +60,8 @@ export interface PetView {
   id: string;
   colour: string;
   name: string;
+  /** The hat it wears (a frog hat's ID), if any; none from a server before hats. */
+  hat?: string | null;
 }
 
 /** One of the player's own pets, with its four needs, each 0 to 100, and its own toy (PetViews.cs, PetStateView). */
@@ -77,6 +79,8 @@ export interface PetState {
   favouriteFood: string;
   /** Whether it lives in the backyard (its needs kept as they are there) rather than at home. */
   inBackyard: boolean;
+  /** The hat it wears (one of PetsView.hats), if any. */
+  hat: string | null;
 }
 
 /** A food the Pet Shop's machine sells: one's price (0: only in tens), ten's, and what one does to each need. */
@@ -115,6 +119,15 @@ export interface PetsView {
   /** The super toys the Pet Shop's machine sells, one per colour, and what one costs. */
   superToys: SuperToy[];
   superToyPrice: number;
+  /** The frog hats the machine sells, and what one costs. */
+  hats: PetHat[];
+  hatPrice: number;
+}
+
+/** A frog hat (PetViews.cs, PetHatView). */
+export interface PetHat {
+  id: string;
+  name: string;
 }
 
 /** A colour's super toy (PetViews.cs, SuperToyView). */

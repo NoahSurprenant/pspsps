@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  adoptionProblem, canDig, cardFrogs, careButtons, moveButton, careLine, careStationOf, digLine, feedButtons, foodRows, nameProblem, needRows, stationLine, superToyOf, superToyRows,
+  adoptionProblem, canDig, cardFrogs, careButtons, hatButtons, hatRows, moveButton, sheetDrawers, careLine, careStationOf, digLine, feedButtons, foodRows, nameProblem, needRows, stationLine, superToyOf, superToyRows,
   titleCased, walkButton,
 } from "./pets";
 import type { PetState, PetsView } from "./types";
 
 const pip: PetState = {
-  id: "pip", colour: "Green", name: "Pip", food: 90, play: 20, rest: 25, clean: 100, toy: "toy-unicycle", toyName: "Unicycle", favouriteFood: "tacos", inBackyard: false,
+  id: "pip", colour: "Green", name: "Pip", food: 90, play: 20, rest: 25, clean: 100, toy: "toy-unicycle", toyName: "Unicycle", favouriteFood: "tacos", inBackyard: false, hat: null,
 };
 const pop: PetState = { ...pip, id: "pop", name: "Pop", colour: "Pink" };
 
@@ -26,6 +26,8 @@ function view(change: Partial<PetsView> = {}): PetsView {
     dug: null,
     superToys: [{ colour: "Green", id: "super-propeller-cap", name: "Propeller cap" }, { colour: "Pink", id: "super-trampoline", name: "Trampoline" }],
     superToyPrice: 200,
+    hats: [{ id: "frog-hat-crown", name: "Crown" }, { id: "frog-hat-top", name: "Top hat" }, { id: "frog-hat-beanie", name: "Beanie" }],
+    hatPrice: 200,
     ...change,
   };
 }
@@ -98,6 +100,38 @@ describe("a frog's sheet", () => {
     expect(careLine(pip, "Play", false)).toBe("Pip played with the Unicycle.");
     expect(careLine(pip, "Feed", false)).toBe("Pip ate it all up.");
     expect(careLine(pip, "Bath", true)).toBe("Pip is as happy as a frog can be!");
+  });
+});
+
+describe("frog hats", () => {
+  it("are sold at the machine once each, off when had or not affordable", () => {
+    expect(hatRows(view({ coins: 250, supplies: { "frog-hat-top": 1 } }))).toEqual([
+      { id: "frog-hat-crown", name: "Crown", have: false, label: "🪙 200", disabled: false },
+      { id: "frog-hat-top", name: "Top hat", have: true, label: "Had", disabled: true },
+      { id: "frog-hat-beanie", name: "Beanie", have: false, label: "🪙 200", disabled: false },
+    ]);
+    expect(hatRows(view({ coins: 150 }))[0]?.disabled).toBe(true);
+  });
+
+  it("are put on from the frog's sheet, the ones the player has, the one worn marked, and taken off", () => {
+    const owned = view({ supplies: { "frog-hat-crown": 1, "frog-hat-beanie": 1 } });
+    expect(hatButtons(owned, pip)).toEqual([
+      { hatId: "frog-hat-crown", label: "Crown", worn: false },
+      { hatId: "frog-hat-beanie", label: "Beanie", worn: false },
+    ]);
+    expect(hatButtons(owned, { ...pip, hat: "frog-hat-crown" })).toEqual([
+      { hatId: "frog-hat-crown", label: "Crown", worn: true },
+      { hatId: "frog-hat-beanie", label: "Beanie", worn: false },
+      { hatId: null, label: "Take off", worn: false },
+    ]);
+    expect(hatButtons(view(), pip)).toEqual([]);
+  });
+
+  it("tucks the tricks (the walked frog's) and the hats (once the player has one) behind a button each", () => {
+    expect(sheetDrawers(view(), pip)).toEqual([]);
+    expect(sheetDrawers(view({ walking: "pip" }), pip)).toEqual(["tricks"]);
+    expect(sheetDrawers(view({ walking: "pip", supplies: { "frog-hat-top": 1 } }), pip)).toEqual(["tricks", "hats"]);
+    expect(sheetDrawers(view({ supplies: { "frog-hat-top": 1 } }), pip)).toEqual(["hats"]);
   });
 });
 

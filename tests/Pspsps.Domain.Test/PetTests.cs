@@ -1150,4 +1150,84 @@ public sealed class PetTests
 
         Assert.That(refused?.Message, Is.EqualTo($"Ribbit has no {PetCare.SuperToyOf(FrogColour.Pink).Name} to play with."));
     }
+
+    // --- Hats ---
+
+    [Test]
+    public void TheMachineSellsEightHats_ForTwoHundredCoinsEach()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(PetCare.HatPrice, Is.EqualTo(200));
+            Assert.That(PetCare.Hats.Select(h => h.Name), Is.EqualTo(new[]
+            {
+                "Party hat", "Top hat", "Crown", "Flower", "Beanie", "Cowboy hat", "Pirate hat", "Headphones",
+            }));
+            Assert.That(PetCare.Hats.Select(h => h.Id), Is.Unique);
+            Assert.That(PetCare.Hats.All(h => h.Id.StartsWith("frog-hat-", StringComparison.Ordinal)), Is.True);
+        });
+    }
+
+    [Test]
+    public void AHatIsBoughtOnce_AtThePetShopsMachine()
+    {
+        var player = CatWith(PetCare.HatPrice * 2 + 50);
+
+        player.BuyPetHat("frog-hat-crown", PetShop);
+        var twice = Assert.Throws<DomainException>(() => player.BuyPetHat("frog-hat-crown", PetShop));
+        var elsewhere = Assert.Throws<DomainException>(() => player.BuyPetHat("frog-hat-top", Elsewhere));
+        var unknown = Assert.Throws<DomainException>(() => player.BuyPetHat("sombrero", PetShop));
+        player.BuyPetHat("frog-hat-top", PetShop);
+        var poor = Assert.Throws<DomainException>(() => player.BuyPetHat("frog-hat-beanie", PetShop));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(player.PetSupplyCount("frog-hat-crown"), Is.EqualTo(1));
+            Assert.That(twice?.Message, Is.EqualTo("You have the Crown already."));
+            Assert.That(elsewhere?.Message, Is.EqualTo(Player.BuyHatsAtThePetShop));
+            Assert.That(unknown?.Message, Is.EqualTo("That isn't a frog hat."));
+            Assert.That(poor?.Message, Is.EqualTo("That costs 200 coins. You have 50."));
+            Assert.That(player.Coins, Is.EqualTo(50));
+        });
+    }
+
+    [Test]
+    public void AFrogWearsAHatThePlayerHas_OneAtATime_AndAnyOfTheirFrogsMayWearTheSameOne()
+    {
+        var player = CatWith(PetCare.AdoptionPrice * 2 + PetCare.HatPrice);
+        var pip = player.AdoptPet(Guid.NewGuid(), FrogColour.Green, "Pip", PetShop, Filter, Now);
+        var pop = player.AdoptPet(Guid.NewGuid(), FrogColour.Pink, "Pop", PetShop, Filter, Now);
+        var none = Assert.Throws<DomainException>(() => player.PutHatOnPet(pip.Id, "frog-hat-crown"));
+        player.BuyPetHat("frog-hat-crown", PetShop);
+
+        player.PutHatOnPet(pip.Id, "frog-hat-crown");
+        player.PutHatOnPet(pop.Id, "frog-hat-crown");
+        player.PutHatOnPet(pop.Id, null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(none?.Message, Is.EqualTo("You don't have the Crown."));
+            Assert.That(pip.Hat, Is.EqualTo("frog-hat-crown"));
+            Assert.That(pop.Hat, Is.Null, "taken off");
+            Assert.That(player.PetSupplyCount("frog-hat-crown"), Is.EqualTo(1), "wearing it uses nothing up");
+        });
+    }
+
+    [Test]
+    public void AHatOnTheWalkedFrog_IsAChangeOfOutfit_SoTheRoomSeesIt()
+    {
+        var player = CatWith(PetCare.AdoptionPrice + PetCare.HatPrice);
+        var pip = player.AdoptPet(Guid.NewGuid(), FrogColour.Green, "Pip", PetShop, Filter, Now);
+        player.BuyPetHat("frog-hat-pirate", PetShop);
+        player.WalkPet(pip.Id, Now);
+        var before = player.OutfitVersion;
+
+        player.PutHatOnPet(pip.Id, "frog-hat-pirate");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(player.OutfitVersion, Is.EqualTo(before + 1));
+            Assert.That(PetTag.Of(player), Is.EqualTo(new PetTag(pip.Id, FrogColour.Green, "Pip", "frog-hat-pirate")));
+        });
+    }
 }

@@ -24,7 +24,7 @@ import "@babylonjs/core/Culling/ray";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
 import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
-import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, frontEdgeLift, openView, roomPitch, startingZoom, wallHeight, zoomRadius } from "./view";
+import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, frontEdgeLift, insetShare, openView, roomPitch, startingZoom, wallHeight, zoomRadius } from "./view";
 import { wildlife } from "./wildlife";
 import { pondLife } from "./pondLife";
 import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
@@ -604,7 +604,7 @@ export class RoomScene {
       camera.target.set(focus.x, 0, focus.z);
     };
     const fit = () => {
-      const share = this.engine.getRenderWidth() < this.engine.getRenderHeight() ? this.inset : 0;
+      const share = insetShare(this.engine.getRenderWidth(), this.engine.getRenderHeight(), this.inset);
       camera.viewport = new Viewport(0, share, 1, 1 - share);
       aspect = this.engine.getAspectRatio(camera);
       fitted = cameraRadius(aspect, view.width, view.depth);

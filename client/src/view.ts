@@ -119,3 +119,12 @@ export function cameraFocus(
 
 /** How much floor the open world's camera fits at its furthest zoom, in metres: about one room, so a cat is as big on screen as in a room of its own. */
 export const openView = { width: 28, depth: 18 };
+
+/**
+ * How much of the bottom of a <width> by <height> screen a sheet docked low (<inset>) takes from the room's view: none on
+ * a screen lying down (the sheet sits beside the room there), and on an upright one never so much that the room left
+ * above it is wider than tall, which would turn its camera to a lying-down screen's (a small phone).
+ */
+export function insetShare(width: number, height: number, inset: number): number {
+  return width < height ? Math.min(inset, 1 - width / height) : 0;
+}

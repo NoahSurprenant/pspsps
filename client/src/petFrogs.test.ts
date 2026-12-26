@@ -78,6 +78,19 @@ describe("the pet frogs in a room", () => {
     expect(room.tricking("pip")).toBe(false);
   });
 
+  it("draws a frog in its hat, changes it when the cat's frog puts on another, and takes it off", () => {
+    const room = frogs();
+    const hat = () => (scene?.meshes ?? []).filter((mesh) => mesh.name === "frog-pip-hat");
+    room.walk("me", { ...pip, hat: "frog-hat-crown" }, { x: 0, z: 0 });
+    expect(hat()).toHaveLength(1);
+    room.walk("me", { ...pip, hat: "frog-hat-top" }, { x: 0, z: 0 });
+    expect(hat()).toHaveLength(1);
+    room.walk("me", { ...pip, hat: null }, { x: 0, z: 0 });
+    expect(hat()).toHaveLength(0);
+    room.atHome("me", [{ ...pop, hat: "frog-hat-beanie" }], { width: 10, depth: 10 });
+    expect((scene?.meshes ?? []).filter((mesh) => mesh.name === "frog-pop-hat")).toHaveLength(1);
+  });
+
   it("lets only the player's own frogs take a tap", () => {
     const room = frogs();
     room.walk("me", pip, { x: 0, z: 0 });

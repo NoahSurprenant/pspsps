@@ -5,12 +5,12 @@
 import { coveredShare } from "./djMix";
 import { messageOf, type GameConnection } from "./net";
 import { adoptionSheet, foodSheet, petSheet } from "./petDialogs";
-import { careLine, digLine, stationLine, superToyOf, titleCased, type CareAction, type CareStation } from "./pets";
+import { careLine, digLine, hatLine, stationLine, superToyOf, titleCased, type CareAction, type CareStation } from "./pets";
 import type { RoomScene } from "./scene";
 import type { OpenDialog, Overlay } from "./ui";
 import type { FrogTrick, PetsView } from "./types";
 
-type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation" | "digWithPet" | "buySuperToy" | "emote" | "movePet">;
+type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation" | "digWithPet" | "buySuperToy" | "emote" | "movePet" | "buyPetHat" | "putHatOnPet">;
 
 /** A sheet docked low over the room, told when it shows and when it goes (Overlay.showPetSheet). */
 export interface Dock {
@@ -87,7 +87,7 @@ export class PetKeeper {
   }
 
   private showFood(pets: PetsView): void {
-    this.overlay.showPetSheet({ kind: "pet-food" }, this.sheets.food(pets, (foodId, ten) => void this.buy(foodId, ten), (colour) => void this.buyToy(colour)));
+    this.overlay.showPetSheet({ kind: "pet-food" }, this.sheets.food(pets, (foodId, ten) => void this.buy(foodId, ten), (colour) => void this.buyToy(colour), (hatId) => void this.buyHat(hatId)));
   }
 
   private showPet(pets: PetsView, petId: string): void {
@@ -103,6 +103,7 @@ export class PetKeeper {
       dig: () => void this.dig(petId),
       trick: (trick) => void this.trick(trick),
       move: (toBackyard) => void this.move(petId, toBackyard),
+      wear: (hatId) => void this.wear(petId, hatId),
     }), this.dock());
   }
 
@@ -155,6 +156,18 @@ export class PetKeeper {
         this.overlay.toast(digLine(pet, pets.dug));
         this.scene()?.petDug(petId, pets.dug.find);
       }
+      this.showPet(pets, petId);
+    });
+  }
+
+  private async buyHat(hatId: string): Promise<void> {
+    await this.change(() => this.connection.buyPetHat(hatId), (pets) => this.showFood(pets));
+  }
+
+  private async wear(petId: string, hatId: string | null): Promise<void> {
+    await this.change(() => this.connection.putHatOnPet(petId, hatId), (pets) => {
+      const pet = pets.pets.find((p) => p.id === petId);
+      if (pet) this.overlay.toast(hatLine(pet, pets.hats.find((hat) => hat.id === hatId)?.name));
       this.showPet(pets, petId);
     });
   }

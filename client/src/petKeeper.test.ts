@@ -3,13 +3,13 @@ import { PetKeeper, type PetSheets } from "./petKeeper";
 import type { FrogTrick, PetState, PetsView } from "./types";
 
 const pip: PetState = {
-  id: "pip", colour: "Green", name: "Pip", food: 90, play: 80, rest: 70, clean: 60, toy: "toy-unicycle", toyName: "Unicycle", favouriteFood: "tacos", inBackyard: false,
+  id: "pip", colour: "Green", name: "Pip", food: 90, play: 80, rest: 70, clean: 60, toy: "toy-unicycle", toyName: "Unicycle", favouriteFood: "tacos", inBackyard: false, hat: null,
 };
 
 function view(change: Partial<PetsView> = {}): PetsView {
   return {
     coins: 500, pets: [pip], walking: null, supplies: { apple: 1 }, celebrating: false, foods: [], colours: ["Green"],
-    adoptionPrice: 400, maxPets: 10, maxOfEachFood: 100, maxNameLength: 12, foundFoods: [], dug: null, superToys: [], superToyPrice: 200, ...change,
+    adoptionPrice: 400, maxPets: 10, maxOfEachFood: 100, maxNameLength: 12, foundFoods: [], dug: null, superToys: [], superToyPrice: 200, hats: [], hatPrice: 200, ...change,
   };
 }
 
@@ -24,11 +24,11 @@ function later<T>(): { promise: Promise<T>; answer: (value: T) => void } {
 function keeper() {
   const pressed: { adopt?: (colour: string, name: string) => void; buy?: (foodId: string, ten: boolean) => void; buyToy?: (colour: string) => void;
     care?: (action: "Play" | "SuperPlay" | "Brush" | "Bath" | "Sleep") => void; walk?: (id: string | null) => void; dig?: () => void; trick?: (trick: FrogTrick) => void;
-    move?: (toBackyard: boolean) => void } = {};
+    move?: (toBackyard: boolean) => void; wear?: (hatId: string | null) => void; buyHat?: (hatId: string) => void } = {};
   const sheets: PetSheets = {
     adoption: (_, adopt) => { pressed.adopt = adopt; return []; },
-    food: (_, buy, buyToy) => { pressed.buy = buy; pressed.buyToy = buyToy; return []; },
-    pet: (_, __, act) => { pressed.care = act.care; pressed.walk = act.walk; pressed.dig = act.dig; pressed.trick = act.trick; pressed.move = act.move; return []; },
+    food: (_, buy, buyToy, buyHat) => { pressed.buy = buy; pressed.buyToy = buyToy; pressed.buyHat = buyHat; return []; },
+    pet: (_, __, act) => { pressed.care = act.care; pressed.walk = act.walk; pressed.dig = act.dig; pressed.trick = act.trick; pressed.move = act.move; pressed.wear = act.wear; return []; },
   };
   const connection = {
     getPets: vi.fn(() => Promise.resolve(view())),
@@ -42,6 +42,8 @@ function keeper() {
     buySuperToy: vi.fn<(colour: string) => Promise<PetsView>>(),
     emote: vi.fn<(emote: FrogTrick) => Promise<void>>(),
     movePet: vi.fn<(petId: string, toBackyard: boolean) => Promise<PetsView>>(),
+    buyPetHat: vi.fn<(hatId: string) => Promise<PetsView>>(),
+    putHatOnPet: vi.fn<(petId: string, hatId: string | null) => Promise<PetsView>>(),
   };
   const overlay = { toast: vi.fn(), showPetSheet: vi.fn() };
   const scene = { petCaredFor: vi.fn(), petDug: vi.fn(), insetBottom: vi.fn() };
@@ -211,6 +213,23 @@ describe("the pet keeper", () => {
     await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith("Pip went out to the backyard."));
     expect(connection.movePet).toHaveBeenCalledWith("pip", true);
     expect(homeChanged).toHaveBeenCalled();
+  });
+
+  it("buys a hat at the machine, then puts it on the frog from its sheet and says so", async () => {
+    const { pets, pressed, connection, overlay } = keeper();
+    const hats = [{ id: "frog-hat-crown", name: "Crown" }];
+    connection.buyPetHat.mockResolvedValue(view({ hats, supplies: { "frog-hat-crown": 1 } }));
+    connection.putHatOnPet.mockResolvedValue(view({ hats, supplies: { "frog-hat-crown": 1 }, pets: [{ ...pip, hat: "frog-hat-crown" }] }));
+    await pets.openFood();
+
+    pressed.buyHat?.("frog-hat-crown");
+    await vi.waitFor(() => expect(connection.buyPetHat).toHaveBeenCalledWith("frog-hat-crown"));
+    await vi.waitFor(() => expect(pets.waiting).toBe(false));
+    await pets.openPet("pip");
+    pressed.wear?.("frog-hat-crown");
+
+    await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith("Pip put on the Crown."));
+    expect(connection.putHatOnPet).toHaveBeenCalledWith("pip", "frog-hat-crown");
   });
 
   it("says the server's refusal at a care station", async () => {

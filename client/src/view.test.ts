@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ArcRotateCamera, Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
-import { bottomBars, cameraFocus, cameraPitch, cameraRadius, fieldOfView, frontEdgeLift, openView, roomPitch, startingZoom, wallHeight, zoomRadius } from "./view";
+import { bottomBars, cameraFocus, cameraPitch, cameraRadius, fieldOfView, frontEdgeLift, insetShare, openView, roomPitch, startingZoom, wallHeight, zoomRadius } from "./view";
 
 /** The view's width at the floor's front edge, which is nearer the camera than the room's middle, so seen widest. */
 const frontEdgeWidth = (radius: number, aspect: number, roomDepth: number) =>
@@ -214,5 +214,13 @@ describe("the open world's camera", () => {
   it("stands no farther back than for a Town Square sized room", () => {
     const wide = 16 / 9;
     expect(cameraRadius(wide, openView.width, openView.depth)).toBeLessThanOrEqual(cameraRadius(wide, 24, 16) * 1.25);
+  });
+});
+
+describe("the room seen above a sheet docked low (insetShare)", () => {
+  it("gives the sheet's share of an upright screen, but never so much that the room above it is wider than tall", () => {
+    expect(insetShare(390, 844, 0.4)).toBeCloseTo(0.4);
+    expect(insetShare(320, 568, 0.5)).toBeCloseTo(1 - 320 / 568);
+    expect(insetShare(844, 390, 0.4)).toBe(0);
   });
 });
