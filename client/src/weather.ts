@@ -46,6 +46,24 @@ export function weatherFor(live: WeatherView | null | undefined, search: string,
   return winter === null ? shown : { ...shown, winter: winter === "1" };
 }
 
+/**
+ * The newest weather this tab knows of each world, by when it began: the weather in a room's snapshot may be older than a
+ * change the tab was told meanwhile (the two cross on the way), and must not undo it.
+ */
+export class WeatherBook {
+  private readonly worlds = new Map<string, WeatherView>();
+
+  /** <view> for <worldId> if it is no older than the one known (and keeps it), else the one known. */
+  take(worldId: string, view: WeatherView | null | undefined): WeatherView | undefined {
+    const known = this.worlds.get(worldId);
+    if (view && (!known || Date.parse(view.since) >= Date.parse(known.since))) {
+      this.worlds.set(worldId, view);
+      return view;
+    }
+    return known;
+  }
+}
+
 /** Whether <view> is winter's weather: snow lies on the ground outdoors, and cats throw snowballs. */
 export function isWinter(view: WeatherView | null | undefined): boolean {
   return view?.winter === true;

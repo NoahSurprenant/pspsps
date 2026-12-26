@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { daylight, neutral } from "./daylight";
 import {
-  clearSkies, flashAt, maxStrikes, flashShape, holdsSnow, intensityAt, isWinter, maxParticles, particleCount, projectileKindFor, snowColour,
+  clearSkies, flashAt, maxStrikes, WeatherBook, flashShape, holdsSnow, intensityAt, isWinter, maxParticles, particleCount, projectileKindFor, snowColour,
   snowCover, snowCoverAlpha, snowy, strikesOf, weatherFor, withWeather, type SnowBrush, type WeatherView,
 } from "./weather";
 
@@ -171,5 +171,27 @@ describe("winter's snow on the ground", () => {
     expect(made.filter((call) => call.startsWith("drift"))).toHaveLength(Math.round((20 * 10) / 6));
     expect(calls(3).made).toEqual(made);
     expect(brush.globalAlpha).toBe(1);
+  });
+});
+
+describe("the newest weather of each world", () => {
+  const later: WeatherView = { ...storm, kind: "rain", since: "2027-06-01T12:06:00Z", until: "2027-06-01T12:10:00Z" };
+
+  it("is kept: a room's snapshot taken before a change already told never undoes it", () => {
+    const book = new WeatherBook();
+
+    expect(book.take("tabby", later)).toBe(later);
+    expect(book.take("tabby", storm)).toBe(later);
+    expect(book.take("tabby", null)).toBe(later);
+    expect(book.take("calico", storm)).toBe(storm);
+  });
+
+  it("takes a turn of the season told for the same spell", () => {
+    const book = new WeatherBook();
+    book.take("tabby", storm);
+    const winterNow = { ...storm, winter: true };
+
+    expect(book.take("tabby", winterNow)).toBe(winterNow);
+    expect(book.take("siamese", undefined)).toBeUndefined();
   });
 });

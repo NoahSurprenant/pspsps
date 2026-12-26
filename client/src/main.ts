@@ -49,7 +49,7 @@ import { doorStand, exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop
 import { Walker } from "./walker";
 import { goalLine } from "./pitch";
 import { hourClock } from "./daylight";
-import { isWinter, weatherFor, type WeatherView } from "./weather";
+import { isWinter, WeatherBook, weatherFor, type WeatherView } from "./weather";
 import { weatherSounds } from "./weatherSound";
 import type {
   DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, SnowScreen, WorldSummary,
@@ -71,6 +71,8 @@ const openedWith = window.location.search;
 
 /** The weather the page shows for the world's <live> weather (weather.ts): ?weather= to see one, clear under automation. */
 const shownWeather = (live: WeatherView | null | undefined): WeatherView => weatherFor(live, openedWith, navigator.webdriver);
+// The newest weather told of each world: a room's snapshot never undoes a change told after it was taken.
+const weatherBook = new WeatherBook();
 
 // A scene that failed to load (a dropped connection, a deploy that replaced the chunks) is tried again on the next room.
 const stage = lazily(async (): Promise<RoomScene> => {
@@ -351,6 +353,8 @@ const connection = new GameConnection({
   // The weather over a world changed: drawn if it is this tab's world, kept with the room for when it is drawn again. A
   // turn of the season (snow on the ground, snowballs) draws the room again as it stands now.
   weatherChanged: (worldId, weather) => {
+    // An older change arriving late is dropped.
+    if (weatherBook.take(worldId, weather) !== weather) return;
     const here = room;
     if (!here || here.snapshot.worldId !== worldId) return;
     here.snapshot = { ...here.snapshot, weather };
@@ -1218,7 +1222,9 @@ function playFire(table: number, view: RoomScene): void {
   }).catch((error: unknown) => overlay.toast(messageOf(error)));
 }
 
-function show(snapshot: RoomSnapshot, view: RoomScene): Room {
+function show(arrived: RoomSnapshot, view: RoomScene): Room {
+  // The world's newest weather, which may be newer than the snapshot's.
+  const snapshot = { ...arrived, weather: weatherBook.take(arrived.worldId, arrived.weather) ?? null };
   const shown = new Room(snapshot, (playerId) => mutes.has(playerId));
   room = shown;
   lastShown = snapshot;
