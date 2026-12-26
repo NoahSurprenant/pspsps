@@ -2,13 +2,17 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Pspsps.Domain.Pets;
 
-/// <summary>A free act of care: a brush, a bath, a nap, or a game with the pet's own toy (<see cref="PetCare.ToyOf"/>).</summary>
+/// <summary>
+/// An act of care: a brush, a bath, a nap, or a game with the pet's own toy (<see cref="PetCare.ToyOf"/>), all free; or a
+/// game with its colour's super toy, once bought (<see cref="PetCare.SuperToyOf"/>).
+/// </summary>
 public enum CareAction
 {
     Brush,
     Bath,
     Sleep,
     Play,
+    SuperPlay,
 }
 
 /// <summary>
@@ -166,13 +170,36 @@ public static class PetCare
         [FrogColour.Brown] = new("toy-spark-globe", "Spark globe"),
     };
 
-    /// <summary>What a free act of care does.</summary>
+    /// <summary>What a super toy costs, at the Pet Shop's machine: one of each colour's, kept for good.</summary>
+    public const int SuperToyPrice = 200;
+
+    /// <summary>Each colour's super toy: a bigger game than its own toy, which costs more of the other needs.</summary>
+    public static IReadOnlyDictionary<FrogColour, PetToy> SuperToys { get; } = new Dictionary<FrogColour, PetToy>
+    {
+        [FrogColour.Blue] = new("super-giant-ball", "Giant bouncy ball"),
+        [FrogColour.Pink] = new("super-trampoline", "Trampoline"),
+        [FrogColour.Black] = new("super-hot-sauce", "Hot sauce"),
+        [FrogColour.Green] = new("super-propeller-cap", "Propeller cap"),
+        [FrogColour.Purple] = new("super-disco-ball", "Disco ball"),
+        [FrogColour.Red] = new("super-cannon", "Toy cannon"),
+        [FrogColour.Yellow] = new("super-film-set", "Film camera and chair"),
+        [FrogColour.White] = new("super-skates", "Ice skates"),
+        [FrogColour.Orange] = new("super-wagon", "Wagon"),
+        [FrogColour.Brown] = new("super-rocket", "Toy rocket"),
+    };
+
+    /// <summary>The super toy a frog of <paramref name="colour"/> plays with.</summary>
+    public static PetToy SuperToyOf(FrogColour colour) =>
+        SuperToys.TryGetValue(colour, out var toy) ? toy : throw new DomainException("There is no frog of that colour.");
+
+    /// <summary>What an act of care does.</summary>
     public static PetEffect EffectOf(CareAction action) => action switch
     {
         CareAction.Brush => new PetEffect(Food: -2, Play: 5, Rest: -2, Clean: 5),
         CareAction.Bath => new PetEffect(Food: -5, Play: 10, Rest: -5, Clean: 100),
         CareAction.Sleep => new PetEffect(Food: -5, Play: -10, Rest: 80, Clean: 0),
         CareAction.Play => new PetEffect(Food: -2, Play: 30, Rest: -2, Clean: -5),
+        CareAction.SuperPlay => new PetEffect(Food: -5, Play: 40, Rest: -5, Clean: -10),
         _ => throw new DomainException("That isn't a way to look after a pet."),
     };
 

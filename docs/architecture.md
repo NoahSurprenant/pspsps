@@ -613,6 +613,9 @@ food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers
   nothing, one in five each) or only coins; there is no furniture or clothes to find yet and nothing is coins on
   command, so a dig finds 10 to 249 coins, paid at once, or a found food the cat keeps fewer than a hundred of. The
   browser draws a mound of earth beside the frog with coins or a little chest.
+- **Super toys** (`PetCare.SuperToys`, `Player.BuySuperToy`, the hub's `BuySuperToy`): each colour has one, sold at the
+  Pet Shop's machine for 200 coins and kept for good (one of each). A game with it (`CareAction.SuperPlay`) raises play
+  by 40 and costs 5 food, 5 rest and 10 clean; only a frog of its colour plays with it.
 - **Walking**: one frog at a time (`Player.WalkingPetId`; walking another sends the first home). It is part of what a
   room knows of the cat (`Clothes.Pet`, `CatView.Pet`), and a change of it is a change of outfit, shown like one
   (`IRoomGrain.Dress`, `CatDressed`), so every cat there sees the frog hop beside its cat, and cats arriving later too.

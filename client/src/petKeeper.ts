@@ -5,12 +5,12 @@
 import { coveredShare } from "./djMix";
 import { messageOf, type GameConnection } from "./net";
 import { adoptionSheet, foodSheet, petSheet } from "./petDialogs";
-import { careLine, digLine, stationLine, titleCased, type CareAction, type CareStation } from "./pets";
+import { careLine, digLine, stationLine, superToyOf, titleCased, type CareAction, type CareStation } from "./pets";
 import type { RoomScene } from "./scene";
 import type { OpenDialog, Overlay } from "./ui";
 import type { PetsView } from "./types";
 
-type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation" | "digWithPet">;
+type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation" | "digWithPet" | "buySuperToy">;
 
 /** A sheet docked low over the room, told when it shows and when it goes (Overlay.showPetSheet). */
 export interface Dock {
@@ -85,7 +85,7 @@ export class PetKeeper {
   }
 
   private showFood(pets: PetsView): void {
-    this.overlay.showPetSheet({ kind: "pet-food" }, this.sheets.food(pets, (foodId, ten) => void this.buy(foodId, ten)));
+    this.overlay.showPetSheet({ kind: "pet-food" }, this.sheets.food(pets, (foodId, ten) => void this.buy(foodId, ten), (colour) => void this.buyToy(colour)));
   }
 
   private showPet(pets: PetsView, petId: string): void {
@@ -117,12 +117,17 @@ export class PetKeeper {
     await this.change(() => this.connection.buyPetFood(foodId, ten), (pets) => this.showFood(pets));
   }
 
+  private async buyToy(colour: string): Promise<void> {
+    await this.change(() => this.connection.buySuperToy(colour), (pets) => this.showFood(pets));
+  }
+
   private async care(petId: string, action: CareAction): Promise<void> {
     await this.change(() => this.connection.carePet(petId, action), (pets) => {
       const pet = pets.pets.find((p) => p.id === petId);
       if (pet) {
-        this.overlay.toast(careLine(pet, action, pets.celebrating));
-        this.scene()?.petCaredFor(petId, action === "Play" ? pet.toy : undefined, pets.celebrating);
+        const superToy = superToyOf(pets, pet);
+        this.overlay.toast(careLine(pet, action, pets.celebrating, superToy?.name));
+        this.scene()?.petCaredFor(petId, toyPlayedWith(action, pet.toy, superToy?.id), pets.celebrating);
       }
       this.showPet(pets, petId);
     });
@@ -202,6 +207,12 @@ function enableButtons(): void {
     button.disabled = false;
     delete button.dataset.waiting;
   }
+}
+
+// The toy a game was with: its own toy, its super toy, or none for other care.
+function toyPlayedWith(action: CareAction, toy: string, superToy: string | undefined): string | undefined {
+  if (action === "Play") return toy;
+  return action === "SuperPlay" ? superToy : undefined;
 }
 
 function newKey(): string {

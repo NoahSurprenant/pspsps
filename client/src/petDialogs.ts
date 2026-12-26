@@ -3,7 +3,7 @@
 import { el } from "./dom";
 import { frogKindOf, frogLook } from "./frogLooks";
 import {
-  adoptionProblem, canDig, careButtons, feedButtons, foodRows, nameProblem, needRows, walkButton, type CareAction,
+  adoptionProblem, canDig, careButtons, feedButtons, foodRows, nameProblem, needRows, superToyRows, walkButton, type CareAction,
 } from "./pets";
 import type { PetState, PetsView } from "./types";
 
@@ -74,8 +74,11 @@ export function adoptionSheet(view: PetsView, adopt: (colour: string, name: stri
   ];
 }
 
-/** The food machine: each food, how many the player has, and a button for one (if sold singly) and for ten. */
-export function foodSheet(view: PetsView, buy: (foodId: string, ten: boolean) => void): Node[] {
+/**
+ * The food machine: each food, how many the player has, and a button for one (if sold singly) and for ten; then each
+ * colour's super toy, bought once.
+ */
+export function foodSheet(view: PetsView, buy: (foodId: string, ten: boolean) => void, buyToy: (colour: string) => void = () => {}): Node[] {
   const list = el("ul", { className: "pet-foods" });
   for (const row of foodRows(view)) {
     const buys = row.buys.map((choice) => {
@@ -86,7 +89,14 @@ export function foodSheet(view: PetsView, buy: (foodId: string, ten: boolean) =>
     });
     list.append(el("li", {}, el("span", { className: "item-name", text: row.name }), el("span", { className: "item-status", text: `×${row.have}` }), ...buys));
   }
-  return [heading("Pet food"), list];
+  const toys = el("ul", { className: "pet-foods super-toys" });
+  for (const row of superToyRows(view)) {
+    const pick = button(row.label, () => buyToy(row.colour), "", `super-${row.colour}`);
+    pick.disabled = row.disabled;
+    pick.setAttribute("aria-label", row.have ? `${row.name}: had` : `Buy the ${row.name} for ${view.superToyPrice} coins`);
+    toys.append(el("li", {}, swatch(row.colour), el("span", { className: "item-name", text: row.name }), pick));
+  }
+  return [heading("Pet food"), list, el("h3", { text: "Super toys" }), toys];
 }
 
 /** What a frog's sheet can ask for. */
@@ -118,7 +128,7 @@ export function petSheet(view: PetsView, pet: PetState, act: PetActions): Node[]
     el("div", { className: "actions" },
       button(walk.label, () => act.walk(walk.petId), "primary", "walk"),
       ...(canDig(view, pet) ? [button("Dig", () => act.dig(), "", "dig")] : []),
-      ...careButtons(pet).map((care) => button(care.label, () => act.care(care.action), "", care.action))),
+      ...careButtons(view, pet).map((care) => button(care.label, () => act.care(care.action), "", care.action))),
     feeds.length > 0
       ? el("div", { className: "actions" }, ...feeds.map((feed) => button(feed.label, () => act.feed(feed.foodId), "", feed.foodId)))
       : el("p", { className: "note", text: "No food left: the Pet Shop's machine sells more." }),

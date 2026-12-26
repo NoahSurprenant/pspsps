@@ -3403,12 +3403,31 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task BuySuperToy_AsksFromTheRoomTheCatIsIn_AndListsTheSuperToys()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.BuySuperToyAsync(Tom.Id, "town-square", FrogColour.Pink, Arg.Any<CancellationToken>()).Returns(Pets());
+
+        var view = await hub.BuySuperToy("Pink");
+        var noColour = await Assert.ThrowsAsync<HubException>(() => hub.BuySuperToy("Tartan"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(noColour!.Message, Is.EqualTo("There is no frog of that colour."));
+            Assert.That(view.SuperToyPrice, Is.EqualTo(200));
+            Assert.That(view.SuperToys, Has.Count.EqualTo(10));
+            Assert.That(view.SuperToys[1], Is.EqualTo(new SuperToyView("Pink", "super-trampoline", "Trampoline")));
+        });
+    }
+
+    [Test]
     public async Task CarePet_TakesTheFourActsOfCare_AndRefusesAnythingElse()
     {
         var hub = Hub();
         _pets.CareAsync(Tom.Id, Pip.Id, Arg.Any<CareAction>(), Arg.Any<CancellationToken>()).Returns(Pets());
 
-        foreach (var action in new[] { "Brush", "Bath", "Sleep", "Play" })
+        foreach (var action in new[] { "Brush", "Bath", "Sleep", "Play", "SuperPlay" })
         {
             await hub.CarePet(Pip.Id, action);
         }
@@ -3416,7 +3435,7 @@ public sealed class GameHubTests
         var refused = await Assert.ThrowsAsync<HubException>(() => hub.CarePet(Pip.Id, "Tickle"));
 
         Assert.That(refused!.Message, Is.EqualTo("That isn't a way to look after a pet."));
-        await _pets.Received(4).CareAsync(Tom.Id, Pip.Id, Arg.Any<CareAction>(), Arg.Any<CancellationToken>());
+        await _pets.Received(5).CareAsync(Tom.Id, Pip.Id, Arg.Any<CareAction>(), Arg.Any<CancellationToken>());
     }
 
     [Test]

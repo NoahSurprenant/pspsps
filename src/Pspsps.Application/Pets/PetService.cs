@@ -55,6 +55,15 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
         return ChangeAsync(playerId, player => player.UseCareStation(station, room, time.GetUtcNow()), cancellationToken);
     }
 
+    public Task<PetBook> BuySuperToyAsync(Guid playerId, string? roomId, FrogColour colour, CancellationToken cancellationToken)
+    {
+        var room = roomId is null ? null : rooms.Find(roomId);
+        return ChangeAsync(
+            playerId,
+            player => { player.SettlePets(time.GetUtcNow()); player.BuySuperToy(colour, room); return false; },
+            cancellationToken);
+    }
+
     public async Task<PetBook> DigAsync(Guid playerId, CancellationToken cancellationToken)
     {
         PetDig? dug = null;

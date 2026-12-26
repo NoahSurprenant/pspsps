@@ -30,6 +30,9 @@ public interface IPetService
     /// <summary>The frog out on a walk digs, asked to: what it found is <see cref="PetBook.Dug"/>, coins paid at once.</summary>
     Task<PetBook> DigAsync(Guid playerId, CancellationToken cancellationToken);
 
+    /// <summary>Buys a colour's super toy, from the room <paramref name="roomId"/>: only at the Pet Shop's machine.</summary>
+    Task<PetBook> BuySuperToyAsync(Guid playerId, string? roomId, FrogColour colour, CancellationToken cancellationToken);
+
     /// <summary>A free act of care for one of the player's own pets.</summary>
     Task<PetBook> CareAsync(Guid playerId, Guid petId, CareAction action, CancellationToken cancellationToken);
 

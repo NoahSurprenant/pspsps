@@ -1,10 +1,10 @@
 // The player's pet frogs as their sheets show them (pure: no DOM, so it is tested alone): the adoption stand's choices,
 // the food machine's rows, and a frog's own sheet (its four needs, Walk, and the care to give it). The server decides
 // everything; this only words and orders what it sent.
-import type { PetDig, PetFood, PetState, PetsView } from "./types";
+import type { PetDig, PetFood, PetState, PetsView, SuperToy } from "./types";
 
 /** A free act of care, as the server names it. */
-export type CareAction = "Brush" | "Bath" | "Sleep" | "Play";
+export type CareAction = "Brush" | "Bath" | "Sleep" | "Play" | "SuperPlay";
 
 /** One of a frog's four needs, as its sheet shows it: a bar from 0 to 100, marked when low. */
 export interface NeedRow {
@@ -27,10 +27,21 @@ export interface CareButton {
   label: string;
 }
 
-/** The free care for <pet>, in the sheet's order: a game with its own toy, a brush, a bath, a nap. */
-export function careButtons(pet: PetState): CareButton[] {
+/** <pet>'s colour's super toy (PetsView.superToys), if the player has it. */
+export function superToyOf(view: PetsView, pet: PetState): SuperToy | undefined {
+  const toy = view.superToys.find((t) => t.colour === pet.colour);
+  return toy && (view.supplies[toy.id] ?? 0) > 0 ? toy : undefined;
+}
+
+/**
+ * The care for <pet>, in the sheet's order: a game with its own toy, one with its super toy (if the player has it), a
+ * brush, a bath, a nap.
+ */
+export function careButtons(view: PetsView, pet: PetState): CareButton[] {
+  const superToy = superToyOf(view, pet);
   return [
     { action: "Play", label: `Play: ${pet.toyName}` },
+    ...(superToy ? [{ action: "SuperPlay" as const, label: `Play: ${superToy.name}` }] : []),
     { action: "Brush", label: "Brush" },
     { action: "Bath", label: "Bath" },
     { action: "Sleep", label: "Nap" },
@@ -96,6 +107,23 @@ export function foodRows(view: PetsView): FoodRow[] {
   });
 }
 
+/** One of the machine's super toys: whose colour, what it is, whether it is had, and its button. */
+export interface SuperToyRow {
+  colour: string;
+  name: string;
+  have: boolean;
+  label: string;
+  disabled: boolean;
+}
+
+/** The machine's super toys, one per colour: each bought once, its button off once had or when it can't be afforded. */
+export function superToyRows(view: PetsView): SuperToyRow[] {
+  return view.superToys.map((toy) => {
+    const have = (view.supplies[toy.id] ?? 0) > 0;
+    return { colour: toy.colour, name: toy.name, have, label: have ? "Had" : `🪙 ${view.superToyPrice}`, disabled: have || view.superToyPrice > view.coins };
+  });
+}
+
 /** What a food does, in short ("+50 food"): the need it is for. */
 export function foodEffect(food: PetFood): string {
   return `+${food.food} food`;
@@ -124,10 +152,11 @@ export function adoptionProblem(view: PetsView): string | undefined {
 }
 
 /** What the player is told after caring for <pet>: a celebration when every need is met. */
-export function careLine(pet: PetState, action: CareAction | "Feed", celebrating: boolean): string {
+export function careLine(pet: PetState, action: CareAction | "Feed", celebrating: boolean, superToyName?: string): string {
   if (celebrating) return `${pet.name} is as happy as a frog can be!`;
   const said: Record<CareAction | "Feed", string> = {
     Play: `${pet.name} played with the ${pet.toyName}.`,
+    SuperPlay: `${pet.name} played with the ${superToyName ?? "super toy"}.`,
     Brush: `${pet.name} was brushed.`,
     Bath: `${pet.name} had a bath.`,
     Sleep: `${pet.name} had a nap.`,

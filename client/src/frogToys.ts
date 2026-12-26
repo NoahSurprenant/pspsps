@@ -78,6 +78,89 @@ export const toyBlobs: Record<string, () => Blob[]> = {
   ],
   // A hula hoop, standing on its edge.
   "toy-hoop": () => ring([0, 0.13, 0], 0.12, 0.014, 18, "#f08c36"),
+  // The super toys, one per colour: each bigger than the frog's own toy.
+  // A giant bouncy ball, blue with a white band round it and a yellow star dot.
+  "super-giant-ball": () => [
+    ball([0, 0.15, 0], 0.15, "#4f95dc"),
+    { half: [0.152, 0.03, 0.152], at: [0, 0.15, 0], colour: "#fff6ea", round: 2, outlined: false },
+    ball([0, 0.2, -0.13], 0.03, "#f6c445", false),
+  ],
+  // A trampoline: a round dark mat in a pink padded rim, on four short legs.
+  "super-trampoline": () => [
+    ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([x, z]) => stick([(x ?? 0) * 0.11, 0.035, (z ?? 0) * 0.11], [0.012, 0.035, 0.012], "#8a8f99")),
+    { half: [0.17, 0.014, 0.17], at: [0, 0.075, 0], colour: "#3e3a4c", round: 2 },
+    ...ring([0, 0.08, 0], 0.165, 0.022, 20, "#f27fa6", true),
+  ],
+  // A bottle of hot sauce: a red bottle, a white label with a flame, a black cap.
+  "super-hot-sauce": () => [
+    { half: [0.055, 0.1, 0.055], at: [0, 0.1, 0], colour: "#d8382e", round: 2.6 },
+    { half: [0.057, 0.04, 0.057], at: [0, 0.1, 0], colour: "#fff6ea", round: 2.6, outlined: false },
+    { half: [0.018, 0.026, 0.006], at: [0, 0.1, -0.058], colour: "#f08c36", round: 2, outlined: false },
+    stick([0, 0.23, 0], [0.022, 0.035, 0.022], "#d8382e"),
+    stick([0, 0.275, 0], [0.026, 0.018, 0.026], "#2a2230"),
+  ],
+  // A propeller cap: a green dome with a brim, a yellow propeller on top.
+  "super-propeller-cap": () => [
+    { half: [0.11, 0.075, 0.11], at: [0, 0.03, 0], colour: "#5cbf5a", round: 2 },
+    { half: [0.07, 0.008, 0.06], at: [0, 0.01, -0.12], colour: "#e8524a", round: 2 },
+    stick([0, 0.13, 0], [0.008, 0.03, 0.008], "#8a8f99"),
+    { half: [0.1, 0.008, 0.022], at: [0, 0.165, 0], colour: "#f6c445", round: 2.2, turn: [0, 0.5, 0] },
+    ball([0, 0.168, 0], 0.016, "#e8524a"),
+  ],
+  // A disco ball on a stand: a silver ball dotted with purple and pink, on a post and a round foot.
+  "super-disco-ball": () => [
+    { half: [0.07, 0.015, 0.07], at: [0, 0.015, 0], colour: "#3e3a4c", round: 2 },
+    stick([0, 0.08, 0], [0.01, 0.06, 0.01], "#8a8f99"),
+    ball([0, 0.22, 0], 0.1, "#d9dee6"),
+    ...[[0.05, 0.27], [-0.06, 0.24], [0.03, 0.18], [-0.02, 0.29], [0.07, 0.2], [-0.07, 0.17]].map(([x, y], i) =>
+      ball([x ?? 0, y ?? 0, -0.085], 0.016, i % 2 === 0 ? "#9a72d8" : "#f27fa6", false)),
+  ],
+  // A toy cannon: a dark barrel tipped up on a red carriage between two big wooden wheels.
+  "super-cannon": () => [
+    { half: [0.09, 0.04, 0.05], at: [0, 0.06, 0], colour: "#c0392b", round: 3 },
+    stick([0.03, 0.13, 0], [0.13, 0.045, 0.045], "#3e3a4c", [0, 0, 0.45]),
+    ball([0.14, 0.19, 0], 0.03, "#2a2230"),
+    ...[-0.07, 0.07].flatMap((z) => [
+      { half: [0.07, 0.07, 0.014], at: [-0.01, 0.07, z], colour: "#9a6230", round: 2 } satisfies Blob,
+      { half: [0.022, 0.022, 0.018], at: [-0.01, 0.07, z], colour: "#f6c445", round: 2 } satisfies Blob,
+    ]),
+  ],
+  // A film set: a director's chair, red canvas on a wooden frame, and a black camera with two reels on a tripod.
+  "super-film-set": () => [
+    stick([-0.17, 0.06, -0.04], [0.008, 0.06, 0.008], "#c98a4b"), stick([-0.03, 0.06, -0.04], [0.008, 0.06, 0.008], "#c98a4b"),
+    stick([-0.17, 0.09, 0.04], [0.008, 0.09, 0.008], "#c98a4b"), stick([-0.03, 0.09, 0.04], [0.008, 0.09, 0.008], "#c98a4b"),
+    { half: [0.075, 0.01, 0.045], at: [-0.1, 0.115, 0], colour: "#d8382e", round: 3 },
+    { half: [0.075, 0.03, 0.008], at: [-0.1, 0.17, 0.045], colour: "#d8382e", round: 3 },
+    ...[[-0.025, 0.02], [0.025, 0.02], [0, -0.03]].map(([dx, dz]) => stick([0.12 + (dx ?? 0), 0.07, dz ?? 0], [0.006, 0.075, 0.006], "#8a8f99", [(dz ?? 0) * -4, 0, (dx ?? 0) * 4])),
+    { half: [0.05, 0.035, 0.035], at: [0.12, 0.17, 0], colour: "#3e3a4c", round: 3 },
+    stick([0.185, 0.17, 0], [0.02, 0.022, 0.022], "#8a8f99"),
+    { half: [0.034, 0.034, 0.01], at: [0.095, 0.245, 0], colour: "#3e3a4c", round: 2 },
+    { half: [0.034, 0.034, 0.01], at: [0.16, 0.245, 0], colour: "#3e3a4c", round: 2 },
+    ball([0.095, 0.245, -0.011], 0.009, "#b9c2cc", false), ball([0.16, 0.245, -0.011], 0.009, "#b9c2cc", false),
+  ],
+  // A pair of ice skates side by side, seen from the side: white boots laced in blue, each on a long silver blade.
+  "super-skates": () => [-0.06, 0.06].flatMap((z) => [
+    { half: [0.085, 0.035, 0.035], at: [z * 0.4, 0.08, z], colour: "#ffffff", round: 3 } satisfies Blob,
+    { half: [0.04, 0.06, 0.034], at: [z * 0.4 - 0.045, 0.16, z], colour: "#ffffff", round: 3 } satisfies Blob,
+    { half: [0.11, 0.012, 0.008], at: [z * 0.4, 0.028, z], colour: "#b9c2cc", round: 4 } satisfies Blob,
+    ...[0.13, 0.165, 0.2].map((y) => ({ half: [0.006, 0.005, 0.036], at: [z * 0.4 - 0.01, y, z], colour: "#4f95dc", round: 2, outlined: false }) satisfies Blob),
+  ]),
+  // A wagon: an orange bed on four wheels, its handle out in front.
+  "super-wagon": () => [
+    { half: [0.15, 0.04, 0.09], at: [0, 0.09, 0], colour: "#f08c36", round: 3.4 },
+    { half: [0.135, 0.01, 0.075], at: [0, 0.13, 0], colour: "#c96a22", round: 3, outlined: false },
+    ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([x, z]) => ball([(x ?? 0) * 0.1, 0.035, (z ?? 0) * 0.095], 0.035, "#3e3a4c")),
+    stick([0.2, 0.08, 0], [0.06, 0.008, 0.008], "#3e3a4c", [0, 0, -0.4]),
+    ball([0.255, 0.105, 0], 0.016, "#3e3a4c"),
+  ],
+  // A toy rocket standing on its fins: a white body, a red nose and red fins, a round blue window.
+  "super-rocket": () => [
+    { half: [0.05, 0.12, 0.05], at: [0, 0.15, 0], colour: "#fff6ea", round: 2.4 },
+    { half: [0.045, 0.05, 0.045], at: [0, 0.28, 0], colour: "#e8524a", round: 2 },
+    ...[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((angle) =>
+      ({ half: [0.04, 0.045, 0.008], at: [Math.cos(angle) * 0.055, 0.05, Math.sin(angle) * 0.055], colour: "#e8524a", round: 3, turn: [0, -angle, 0] }) satisfies Blob),
+    ball([0, 0.18, -0.05], 0.02, "#4fb2e8"),
+  ],
   // A spark globe: a glass ball on a dark base, a pink spark in its middle.
   "toy-spark-globe": () => [
     { half: [0.06, 0.025, 0.06], at: [0, 0.025, 0], colour: "#3e3a4c", round: 2.4 },

@@ -544,6 +544,8 @@ public sealed class PetTests
             player.BuyPetFood(food.Id, ten: true, PetShop);
         }
 
+        player.BuySuperToy(pet.Colour, PetShop);
+
         var celebrations = Enum.GetValues<CareAction>().Select(action => player.CareForPet(pet.Id, action, Now))
             .Concat(PetCare.Foods.Select(food => player.FeedPet(pet.Id, food.Id, Now)));
 
@@ -834,7 +836,7 @@ public sealed class PetTests
 
         player.FeedPet(pet.Id, foodId, Now.AddHours(5));
 
-        Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(60 + food, 60 + play, 60 + rest, 60 + clean)));
+        Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(Math.Min(100, 60 + food), 60 + play, 60 + rest, 60 + clean)));
     }
 
     [Test]
@@ -997,5 +999,74 @@ public sealed class PetTests
             Assert.That(player.Coins, Is.EqualTo(coins + 10), "paid once the two minutes were up");
             Assert.That(player.PetDugAt, Is.EqualTo(Now.Add(PetCare.DigCooldown)));
         });
+    }
+
+    // --- Super toys ---
+
+    [Test]
+    public void EachColour_HasASuperToy_OfItsOwn_ForTwoHundredCoins()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(PetCare.SuperToyPrice, Is.EqualTo(200));
+            Assert.That(Enum.GetValues<FrogColour>().Select(c => PetCare.SuperToyOf(c).Id), Is.Unique);
+            Assert.That(Enum.GetValues<FrogColour>().Select(c => PetCare.SuperToyOf(c).Name), Is.Unique);
+            Assert.That(Enum.GetValues<FrogColour>().Select(c => PetCare.SuperToyOf(c).Id)
+                .Intersect(Enum.GetValues<FrogColour>().Select(c => PetCare.ToyOf(c).Id)), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void ASuperToy_IsBoughtOnce_AtThePetShopsMachine()
+    {
+        var player = CatWith(PetCare.SuperToyPrice * 2 + 50);
+        var toy = PetCare.SuperToyOf(FrogColour.Purple);
+
+        player.BuySuperToy(FrogColour.Purple, PetShop);
+        var twice = Assert.Throws<DomainException>(() => player.BuySuperToy(FrogColour.Purple, PetShop));
+        var elsewhere = Assert.Throws<DomainException>(() => player.BuySuperToy(FrogColour.Red, Elsewhere));
+        var noColour = Assert.Throws<DomainException>(() => player.BuySuperToy((FrogColour)42, PetShop));
+        player.BuySuperToy(FrogColour.Red, PetShop);
+        var poor = Assert.Throws<DomainException>(() => player.BuySuperToy(FrogColour.Blue, PetShop));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(player.PetSupplyCount(toy.Id), Is.EqualTo(1));
+            Assert.That(twice?.Message, Is.EqualTo($"You have the {toy.Name} already."));
+            Assert.That(elsewhere?.Message, Is.EqualTo(Player.BuyToysAtThePetShop));
+            Assert.That(noColour?.Message, Is.EqualTo("There is no frog of that colour."));
+            Assert.That(poor?.Message, Is.EqualTo("That costs 200 coins. You have 50."));
+            Assert.That(player.Coins, Is.EqualTo(50));
+        });
+    }
+
+    [Test]
+    public void PlayingWithItsSuperToy_DoesWhatTheTableSays_AndKeepsTheToy()
+    {
+        var (player, pet) = CatWithFrog(coinsLeft: PetCare.SuperToyPrice, colour: FrogColour.Pink);
+        player.PetsOnline(Now, atHome: false, stale: true);
+        player.SettlePets(Now.AddHours(5));
+        var none = Assert.Throws<DomainException>(() => player.CareForPet(pet.Id, CareAction.SuperPlay, Now.AddHours(5)));
+        player.BuySuperToy(FrogColour.Pink, PetShop);
+
+        player.CareForPet(pet.Id, CareAction.SuperPlay, Now.AddHours(5));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(none?.Message, Is.EqualTo($"Ribbit has no {PetCare.SuperToyOf(FrogColour.Pink).Name} to play with."));
+            Assert.That(pet.Needs, Is.EqualTo(new PetNeeds(Food: 55, Play: 100, Rest: 55, Clean: 50)));
+            Assert.That(player.PetSupplyCount(PetCare.SuperToyOf(FrogColour.Pink).Id), Is.EqualTo(1));
+        });
+    }
+
+    [Test]
+    public void AFrogPlaysOnlyWithItsOwnColoursSuperToy()
+    {
+        var (player, pet) = CatWithFrog(coinsLeft: PetCare.SuperToyPrice, colour: FrogColour.Pink);
+        player.BuySuperToy(FrogColour.Red, PetShop);
+
+        var refused = Assert.Throws<DomainException>(() => player.CareForPet(pet.Id, CareAction.SuperPlay, Now));
+
+        Assert.That(refused?.Message, Is.EqualTo($"Ribbit has no {PetCare.SuperToyOf(FrogColour.Pink).Name} to play with."));
     }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  adoptionProblem, canDig, careButtons, careLine, careStationOf, digLine, feedButtons, foodRows, nameProblem, needRows, stationLine, titleCased, walkButton,
+  adoptionProblem, canDig, careButtons, careLine, careStationOf, digLine, feedButtons, foodRows, nameProblem, needRows, stationLine, superToyOf, superToyRows,
+  titleCased, walkButton,
 } from "./pets";
 import type { PetState, PetsView } from "./types";
 
@@ -21,6 +22,8 @@ function view(change: Partial<PetsView> = {}): PetsView {
       { id: "sock", name: "Sock", price: 0, priceOfTen: 0, food: 40, play: -10, rest: -1, clean: -10 },
     ],
     dug: null,
+    superToys: [{ colour: "Green", id: "super-propeller-cap", name: "Propeller cap" }, { colour: "Pink", id: "super-trampoline", name: "Trampoline" }],
+    superToyPrice: 200,
     ...change,
   };
 }
@@ -36,7 +39,7 @@ describe("a frog's sheet", () => {
   });
 
   it("offers the free care, the game with its own toy first", () => {
-    expect(careButtons(pip)).toEqual([
+    expect(careButtons(view(), pip)).toEqual([
       { action: "Play", label: "Play: Unicycle" }, { action: "Brush", label: "Brush" }, { action: "Bath", label: "Bath" }, { action: "Sleep", label: "Nap" },
     ]);
   });
@@ -66,6 +69,14 @@ describe("a frog's sheet", () => {
     expect(digLine(pip, { find: "Coins", coins: 120, foodId: null, foodName: null })).toBe("Pip dug up 120 coins!");
     expect(digLine(pip, { find: "Food", coins: 0, foodId: "sock", foodName: "Sock" })).toBe("Pip dug up treasure: Sock!");
     expect(digLine(pip, { find: "Food", coins: 0, foodId: "tacos", foodName: "Tacos" })).toBe("Pip dug up treasure: Tacos, its favourite!");
+  });
+
+  it("offers a game with its colour's super toy too, once the player has it", () => {
+    const owned = view({ supplies: { "super-propeller-cap": 1, "super-trampoline": 1 } });
+    expect(careButtons(owned, pip).map((care) => care.label)).toEqual(["Play: Unicycle", "Play: Propeller cap", "Brush", "Bath", "Nap"]);
+    expect(careButtons(owned, pip)[1]?.action).toBe("SuperPlay");
+    expect(careLine(pip, "SuperPlay", false, "Propeller cap")).toBe("Pip played with the Propeller cap.");
+    expect(superToyOf(owned, pip)?.id).toBe("super-propeller-cap");
   });
 
   it("walks it, walks it instead of the one out, or takes it home", () => {
@@ -111,6 +122,14 @@ describe("the food machine", () => {
         { ten: false, label: "1 · 🪙 10", price: 10, disabled: false }, { ten: true, label: "10 · 🪙 30", price: 30, disabled: false },
       ] },
     ]);
+  });
+
+  it("sells each colour's super toy once, off when it is had or can't be afforded", () => {
+    expect(superToyRows(view({ coins: 250, supplies: { "super-trampoline": 1 } }))).toEqual([
+      { colour: "Green", name: "Propeller cap", have: false, label: "🪙 200", disabled: false },
+      { colour: "Pink", name: "Trampoline", have: true, label: "Had", disabled: true },
+    ]);
+    expect(superToyRows(view({ coins: 150 }))[0]?.disabled).toBe(true);
   });
 
   it("stops at a hundred of a food", () => {

@@ -110,6 +110,16 @@ export interface PetsView {
   foundFoods: PetFood[];
   /** What the walked frog just dug up: only in answer to a dig. */
   dug: PetDig | null;
+  /** The super toys the Pet Shop's machine sells, one per colour, and what one costs. */
+  superToys: SuperToy[];
+  superToyPrice: number;
+}
+
+/** A colour's super toy (PetViews.cs, SuperToyView). */
+export interface SuperToy {
+  colour: string;
+  id: string;
+  name: string;
 }
 
 /** What a walked frog dug up (PetViews.cs, PetDigView): coins, or a food only found by digging. */

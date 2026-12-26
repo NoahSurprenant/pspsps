@@ -31,7 +31,18 @@ public sealed partial class GameHub
         return PetsView.From(await PlayersRule(() => pets.BuyFoodAsync(PlayerId, roomId, foodId, ten, CancellationToken.None)));
     }
 
-    /// <summary>A free act of care ("Brush", "Bath", "Sleep" or "Play") for one of the player's own pets.</summary>
+    /// <summary>Buys the super toy of a colour ("Green") from the machine in the room this tab's cat is in: the Pet Shop's only.</summary>
+    public async Task<PetsView> BuySuperToy(string colour)
+    {
+        var frog = ColourOf(colour);
+        var roomId = await PetShopHereAsync();
+        return PetsView.From(await PlayersRule(() => pets.BuySuperToyAsync(PlayerId, roomId, frog, CancellationToken.None)));
+    }
+
+    /// <summary>
+    /// An act of care ("Brush", "Bath", "Sleep", "Play", or "SuperPlay" with its colour's super toy) for one of the player's
+    /// own pets.
+    /// </summary>
     public async Task<PetsView> CarePet(Guid petId, string action)
     {
         var care = Enum.TryParse<CareAction>(action, ignoreCase: false, out var parsed) && Enum.IsDefined(parsed)

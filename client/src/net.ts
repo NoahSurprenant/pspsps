@@ -646,6 +646,11 @@ export class GameConnection {
     return this.call<PetsView>("CarePet", petId, action);
   }
 
+  /** Buys the super toy of a colour ("Green") from the Pet Shop's machine. */
+  buySuperToy(colour: string): Promise<PetsView> {
+    return this.call<PetsView>("BuySuperToy", colour);
+  }
+
   /** The frog out on a walk digs for treasure (once every two minutes); what it found is the answer's dug. */
   digWithPet(): Promise<PetsView> {
     return this.call<PetsView>("DigWithPet");

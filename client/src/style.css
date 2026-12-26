@@ -3161,6 +3161,21 @@ button.danger {
   gap: 0.35rem;
 }
 
+.pet-foods.super-toys li {
+  grid-template-columns: auto 1fr minmax(5.8rem, auto);
+}
+
+/* A narrow phone: a food's name on a line of its own, how many and its buttons under it. */
+@media (max-width: 360px) {
+  .pet-foods:not(.super-toys) li {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .pet-foods:not(.super-toys) .item-name {
+    grid-column: 1 / -1;
+  }
+}
+
 .pet-foods .item-name {
   min-width: 0;
   font-weight: bold;
@@ -3178,7 +3193,7 @@ button.danger {
 }
 
 /* Sold only in tens: its one button under the tens. */
-.pet-foods button:only-of-type {
+.pet-foods:not(.super-toys) button:only-of-type {
   grid-column: 4;
 }
 

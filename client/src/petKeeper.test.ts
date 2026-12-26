@@ -7,7 +7,7 @@ const pip: PetState = { id: "pip", colour: "Green", name: "Pip", food: 90, play:
 function view(change: Partial<PetsView> = {}): PetsView {
   return {
     coins: 500, pets: [pip], walking: null, supplies: { apple: 1 }, celebrating: false, foods: [], colours: ["Green"],
-    adoptionPrice: 400, maxPets: 10, maxOfEachFood: 100, maxNameLength: 12, foundFoods: [], dug: null, ...change,
+    adoptionPrice: 400, maxPets: 10, maxOfEachFood: 100, maxNameLength: 12, foundFoods: [], dug: null, superToys: [], superToyPrice: 200, ...change,
   };
 }
 
@@ -20,11 +20,11 @@ function later<T>(): { promise: Promise<T>; answer: (value: T) => void } {
 
 // The sheets as the keeper builds them: what each was told to do, to press its buttons.
 function keeper() {
-  const pressed: { adopt?: (colour: string, name: string) => void; buy?: (foodId: string, ten: boolean) => void;
-    care?: (action: "Play" | "Brush" | "Bath" | "Sleep") => void; walk?: (id: string | null) => void; dig?: () => void } = {};
+  const pressed: { adopt?: (colour: string, name: string) => void; buy?: (foodId: string, ten: boolean) => void; buyToy?: (colour: string) => void;
+    care?: (action: "Play" | "SuperPlay" | "Brush" | "Bath" | "Sleep") => void; walk?: (id: string | null) => void; dig?: () => void } = {};
   const sheets: PetSheets = {
     adoption: (_, adopt) => { pressed.adopt = adopt; return []; },
-    food: (_, buy) => { pressed.buy = buy; return []; },
+    food: (_, buy, buyToy) => { pressed.buy = buy; pressed.buyToy = buyToy; return []; },
     pet: (_, __, act) => { pressed.care = act.care; pressed.walk = act.walk; pressed.dig = act.dig; return []; },
   };
   const connection = {
@@ -36,6 +36,7 @@ function keeper() {
     walkPet: vi.fn<(petId: string | null) => Promise<PetsView>>(),
     useCareStation: vi.fn<(station: string) => Promise<PetsView>>(),
     digWithPet: vi.fn<() => Promise<PetsView>>(),
+    buySuperToy: vi.fn<(colour: string) => Promise<PetsView>>(),
   };
   const overlay = { toast: vi.fn(), showPetSheet: vi.fn() };
   const scene = { petCaredFor: vi.fn(), petDug: vi.fn(), insetBottom: vi.fn() };
@@ -160,6 +161,23 @@ describe("the pet keeper", () => {
     expect(coins).toHaveBeenCalledWith(620);
     expect(scene.petDug).toHaveBeenCalledWith("pip", "Coins");
     expect(overlay.showPetSheet).toHaveBeenLastCalledWith({ kind: "pet", petId: "pip" }, [], expect.anything());
+  });
+
+  it("buys a super toy at the machine, then plays with it from the frog's sheet", async () => {
+    const { pets, pressed, connection, overlay, scene } = keeper();
+    const owned = view({ supplies: { "super-propeller-cap": 1 }, superToys: [{ colour: "Green", id: "super-propeller-cap", name: "Propeller cap" }] });
+    connection.buySuperToy.mockResolvedValue(owned);
+    connection.carePet.mockResolvedValue(owned);
+    await pets.openFood();
+
+    pressed.buyToy?.("Green");
+    await vi.waitFor(() => expect(connection.buySuperToy).toHaveBeenCalledWith("Green"));
+    await vi.waitFor(() => expect(pets.waiting).toBe(false));
+    await pets.openPet("pip");
+    pressed.care?.("SuperPlay");
+
+    await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith("Pip played with the Propeller cap."));
+    expect(scene.petCaredFor).toHaveBeenCalledWith("pip", "super-propeller-cap", false);
   });
 
   it("says the server's refusal at a care station", async () => {

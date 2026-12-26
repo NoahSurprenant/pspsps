@@ -13,6 +13,9 @@ public sealed partial class Player
     /// <summary>What buying pet food from anywhere but the Pet Shop is told.</summary>
     public const string BuyFoodAtThePetShop = "Pet food comes from the machine in the Pet Shop.";
 
+    /// <summary>What buying a super toy from anywhere but the Pet Shop is told.</summary>
+    public const string BuyToysAtThePetShop = "Super toys come from the machine in the Pet Shop.";
+
     /// <summary>What a name with a word the chat filter keeps out is told.</summary>
     public const string UnfriendlyPetName = "Keep it friendly: pick another name for your frog.";
 
@@ -190,16 +193,50 @@ public sealed partial class Player
     }
 
     /// <summary>
-    /// Looks after the player's pet <paramref name="petId"/>: a brush, a bath, a nap or a game with its own toy, all free.
-    /// Whether that met every need (a celebration). Refused for anyone else's pet.
+    /// Buys the super toy of frogs of <paramref name="colour"/> (<see cref="PetCare.SuperToyOf"/>), at the Pet Shop's
+    /// machine (<paramref name="room"/>, the room the cat is in), for <see cref="PetCare.SuperToyPrice"/> coins: once.
+    /// </summary>
+    public PetToy BuySuperToy(FrogColour colour, RoomDefinition? room)
+    {
+        if (room is not { HasPetFoodMachine: true })
+        {
+            throw new DomainException(BuyToysAtThePetShop);
+        }
+
+        var toy = PetCare.SuperToyOf(colour);
+        if (PetSupplyCount(toy.Id) > 0)
+        {
+            throw new DomainException($"You have the {toy.Name} already.");
+        }
+
+        if (PetCare.SuperToyPrice > Coins)
+        {
+            throw new DomainException($"That costs {PetCare.SuperToyPrice} coins. You have {Coins}.");
+        }
+
+        SpendCoins(PetCare.SuperToyPrice);
+        GivePetSupply(toy.Id, 1);
+        return toy;
+    }
+
+    /// <summary>
+    /// Looks after the player's pet <paramref name="petId"/>: a brush, a bath, a nap or a game with its own toy, all free,
+    /// or a game with its colour's super toy, if the player has it. Whether that met every need (a celebration). Refused
+    /// for anyone else's pet.
     /// </summary>
     public bool CareForPet(Guid petId, CareAction action, DateTimeOffset now)
     {
         var pet = PetOf(petId);
         var effect = PetCare.EffectOf(action);
-        if (action == CareAction.Play && PetSupplyCount(PetCare.ToyOf(pet.Colour).Id) == 0)
+        var toy = action switch
         {
-            throw new DomainException($"{pet.Name} has no {PetCare.ToyOf(pet.Colour).Name} to play with.");
+            CareAction.Play => PetCare.ToyOf(pet.Colour),
+            CareAction.SuperPlay => PetCare.SuperToyOf(pet.Colour),
+            _ => null,
+        };
+        if (toy is not null && PetSupplyCount(toy.Id) == 0)
+        {
+            throw new DomainException($"{pet.Name} has no {toy.Name} to play with.");
         }
 
         SettlePets(now);
