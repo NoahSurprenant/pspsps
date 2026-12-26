@@ -145,6 +145,21 @@ each browser from the spot the room told everyone, against the room's props, so 
 without the server knowing about targets. What is thrown is one setting, `projectileKind`: a water balloon now, a
 snowball once the world has a winter.
 
+The Mine Shack has a community garden every cat there shares: a bed of crops (`garden-bed`), a water tank on a stand
+beside it (`garden-tank`) and a shed for the harvests (`garden-shed`). The room's grain keeps it (`Garden`, one per
+room with a tank and a bed, `Gardens` for the rooms a grain holds), in memory like the rest of the room, so it starts
+over sown and empty with the grain. A throw that lands in the tank brings its water up a step: the server sees that in
+`ThrowAt`, from the throw it already tells the room, so the room grain needs no new call. Five steps make the tank
+overflow, and the water reaches the sprinklers along the bed's back about four seconds later; the tank drains a step every
+two and a half seconds, so the water keeps running only while cats keep throwing. While the sprinklers spray, the crop
+grows a stage every ten seconds or so, from seeds to seedlings, half grown and grown, and the next stretch of spray
+harvests it to the shed, which fills a stage for each harvest up to three; the bed is sown again ten seconds later. A
+sprouted crop left dry wilts after ten seconds and dies after twenty. Nothing is paid. Every change goes to the grain's
+group (`GardenChanged`, `GardenView`), and the snapshot carries the gardens for a cat coming in. The browser draws each
+garden prop at its stage (its design's growth: `client/src/garden.ts`, `gardenScene.ts`), apart from the room's still
+props, with the sprinklers' spray while they run and a little burst when the crop grows or a harvest goes in; a throw on
+its way into the tank holds the tank's new look back until it lands, and with reduced motion nothing sways or bursts.
+
 The room bar shows the coins, Friends, a map icon where there are at least three public rooms, and Worlds. The room's name is the page's title
 ("Cat Café · pspsps"), which the tab and screen readers say. A tap on the room goes to the first of these along its
 ray, not the nearest: another cat (its card), a door, the pond, the player's own cat (their own card), the catalogue

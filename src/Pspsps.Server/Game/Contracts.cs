@@ -202,7 +202,8 @@ public sealed record RoomSnapshot(
     [property: Id(17)] IReadOnlyList<OutlineView>? Walkable = null,
     [property: Id(18)] IReadOnlyList<OutlineView>? Blocked = null,
     [property: Id(19)] string? Track = null,
-    [property: Id(20)] IReadOnlyList<TerraceView>? Terraces = null);
+    [property: Id(20)] IReadOnlyList<TerraceView>? Terraces = null,
+    [property: Id(21)] IReadOnlyList<GardenView>? Gardens = null);
 
 /// <summary>
 /// One outdoor room of the open world, for drawing it in place: its middle in world metres (X, Z), its floor, and its
@@ -370,6 +371,26 @@ public sealed record BallView(
         ArgumentNullException.ThrowIfNull(ball);
         return new BallView(kind, ball.Position.X, ball.Position.Z, ball.VelocityX, ball.VelocityZ, ball.WestGoals, ball.EastGoals);
     }
+}
+
+/// <summary>
+/// A room's community garden as cats see it (Domain.Rooms.Garden), by its room (the open world draws several): the water
+/// in its tank (Level: 0 empty, a step for each throw, more while it overflows), whether it overflows into the pipes
+/// (Flowing), whether its sprinklers spray, its crop's stage (Stage: CropStage, 0 sown to 4 harvested), whether the crop
+/// droops for want of water (Wilted), and how many crops went to its shed (Harvests).
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record GardenView(
+    [property: Id(0)] string RoomId,
+    [property: Id(1)] int Level,
+    [property: Id(2)] bool Flowing,
+    [property: Id(3)] bool Spraying,
+    [property: Id(4)] int Stage,
+    [property: Id(5)] bool Wilted,
+    [property: Id(6)] int Harvests)
+{
+    public static GardenView From(string roomId, GardenLook look) =>
+        new(roomId, look.Level, look.Flowing, look.Spraying, (int)look.Stage, look.Wilted, look.Harvests);
 }
 
 /// <summary>

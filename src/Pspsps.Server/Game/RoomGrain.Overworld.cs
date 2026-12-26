@@ -34,6 +34,7 @@ internal sealed partial class RoomGrain
             this,
             new GrainTimerCreationOptions { DueTime = SessionLease.RenewEvery, Period = SessionLease.RenewEvery });
         ActivateBall();
+        ActivateGardens(Gardens.InWorld(space, time.GetUtcNow()));
     }
 
     private void ActivateBall()
@@ -137,7 +138,8 @@ internal sealed partial class RoomGrain
             WorldMap: WorldMapView.From(Library.All),
             Look: here.Look,
             Chunks: _chunks,
-            Ball: _ball is null ? null : BallView.From(_ballKind, _ball));
+            Ball: _ball is null ? null : BallView.From(_ballKind, _ball),
+            Gardens: GardenViews());
     }
 
     private async Task LeaveOverworld(Guid playerId, string session)

@@ -100,6 +100,12 @@ describe("targetHit", () => {
     expect(targetHit([near], { x: 3, z: 0 })).toBeUndefined();
     expect(targetHit([], { x: 0, z: 0 })).toBeUndefined();
   });
+
+  it("asks a target that isn't round whether the spot is on it: a long bed takes a throw near its end", () => {
+    const bed = { id: "bed", x: 0, z: 0, radius: 1, contains: (at: { x: number; z: number }) => Math.abs(at.x) <= 1.5 && Math.abs(at.z) <= 0.5 };
+    expect(targetHit([bed], { x: 1.4, z: 0.2 })?.id).toBe("bed");
+    expect(targetHit([bed], { x: 0, z: 0.8 })).toBeUndefined();
+  });
 });
 
 describe("catHit", () => {

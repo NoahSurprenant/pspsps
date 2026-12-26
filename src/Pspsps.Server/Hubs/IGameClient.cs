@@ -35,6 +35,9 @@ public interface IGameClient
     /// <summary>A cat at the room's DJ booth put on a track: the dance floor shows it, and the room is told who.</summary>
     Task TrackPlayed(TrackView track);
 
+    /// <summary>A room's community garden changed: how it looks now.</summary>
+    Task GardenChanged(GardenView garden);
+
     /// <summary>A cat in the room put on or took off a hat or collar, or changed its fur.</summary>
     Task CatDressed(OutfitView outfit);
 

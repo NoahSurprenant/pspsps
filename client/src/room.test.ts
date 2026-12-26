@@ -136,6 +136,16 @@ describe("Room", () => {
     expect(room.snapshot.track).toBe("techno");
   });
 
+  it("keeps each garden's newest look, so the room shows it as it is", () => {
+    const sown = { roomId: "mine", level: 0, flowing: false, spraying: false, stage: 0, wilted: false, harvests: 0 };
+    const room = new Room({ ...snapshot([tom]), gardens: [sown] });
+
+    room.tendGarden({ ...sown, level: 3 });
+    room.tendGarden({ ...sown, roomId: "forest" });
+
+    expect(room.snapshot.gardens).toEqual([{ ...sown, level: 3 }, { ...sown, roomId: "forest" }]);
+  });
+
   it("ignores a track in a room without a DJ booth (one put on in the room just left)", () => {
     const room = new Room(snapshot([tom]));
 

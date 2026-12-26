@@ -101,6 +101,19 @@ public sealed class HubRoomBroadcasterTests
     }
 
     [Test]
+    public async Task AGardenThatChanged_IsToldToTheWholeGroup_TheOpenWorldsToo()
+    {
+        var hub = Substitute.For<IHubContext<GameHub, IGameClient>>();
+        var world = Substitute.For<IGameClient>();
+        hub.Clients.Group("tabby/overworld").Returns(world);
+        var garden = new GardenView("mine", 6, true, false, 1, false, 0);
+
+        await new HubRoomBroadcaster(hub, new FakeTimeProvider()).GardenChanged("tabby/overworld", garden);
+
+        await world.Received(1).GardenChanged(garden);
+    }
+
+    [Test]
     public async Task ALostRoom_IsToldToTheTabsConnection()
     {
         var hub = Substitute.For<IHubContext<GameHub, IGameClient>>();

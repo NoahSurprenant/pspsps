@@ -50,7 +50,7 @@ import { goalLine } from "./pitch";
 import { hourClock } from "./daylight";
 import type {
   DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, SnowScreen, WorldSummary,
-  BallView,
+  BallView, GardenView,
 } from "./types";
 import { aimedTap, ThrowAim, ThrowPace } from "./throwing";
 
@@ -238,6 +238,8 @@ declare global {
       decorating(): Decorating | undefined;
       /** How many throws show in the room, from the throw until its splash dries up. */
       throws(): number;
+      /** How the garden of a room drawn is shown: its look, and each of its props' stages; undefined with no garden drawn. */
+      garden(roomId: string): { look: GardenView | undefined; stages: Record<string, number | undefined> } | undefined;
       /** Whether the player is aiming a throw. */
       aiming(): boolean;
       /** The IDs of the players this one has muted, as this tab knows them. */
@@ -267,6 +269,7 @@ window.pspsps = {
   frogs: () => scene?.frogsOnScreen() ?? [],
   decorating: () => decorating,
   throws: () => scene?.throwsShown() ?? 0,
+  garden: (roomId) => scene?.gardenShown(roomId),
   aiming: () => aiming.on,
   mutes: () => mutes.list.map((muted) => muted.playerId),
   bubble: (playerId) => scene?.bubbleOf(playerId),
@@ -319,6 +322,11 @@ const connection = new GameConnection({
   catThrew: (thrown) => {
     if (room) scene?.thrown(thrown);
   },
+  // The room's community garden changed: kept with the room, and drawn so (once a throw on its way to the tank lands).
+  gardenChanged: (garden) => onRoom((here) => {
+    here.tendGarden(garden);
+    scene?.garden(garden);
+  }),
   // A cat at the DJ booth put on a track: the floor lights up in it, and an open booth shows it, in place. The room is
   // told who (TrackAnnouncements: never a muted cat, another cat at most once a minute), not over an open dialog's words.
   trackPlayed: (played) => onRoom((here) => {
