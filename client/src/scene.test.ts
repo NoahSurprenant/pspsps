@@ -1066,6 +1066,16 @@ describe("RoomScene by the hour", () => {
     setLooks(looks);
   });
 
+  it("lights the bulbs in the Hotel roof's scenery at night", () => {
+    const looks = JSON.parse(seed) as { rooms: LooksData["rooms"]; variants: LooksData["variants"] };
+    const globe = { shape: "ball" as const, diameter: 0.6, at: [11, 1.8, 7] as [number, number, number], colour: "#fff3c4" };
+    const roof = { sky: "#9fd3f0", floorColour: "#e6dab8", wallColour: "#cfd6dc", ground: { colour: "#8fbf6a", drop: 12 }, openLandscape: true, backdrop: { parts: [globe] } };
+    setLooks({ ...looks, rooms: [...looks.rooms, { id: "hotel-roof", look: roof }] });
+
+    expect(at(23, { ...room, roomId: "hotel-roof" }).scene.getMeshByName("lamp-halos")).not.toBeNull();
+    setLooks(looks);
+  });
+
   it("throws a soap bubble from the washing side of the Hotel's spa, and the season's throw from its gym", () => {
     const felix = { playerId: "felix", displayName: "Felix", furColor: "Grey" as const, x: 6, z: 0, pose: null, hat: null, collar: null };
     const coveredFrom = (fromX: number) => {

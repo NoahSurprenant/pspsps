@@ -26,6 +26,16 @@ const lights: ReadonlyMap<string, readonly string[]> = new Map([
   ["hotel-roof-pool", ["#e3f5fc"]],
 ]);
 
+/** The rooms whose scenery gives light too, and the colours of its bulbs: the Hotel roof's wall lamps, canopy lamps and corner globes. */
+const litScenery: ReadonlyMap<string, readonly string[]> = new Map([["hotel-roof", ["#fff3c4"]]]);
+
+/** The bulbs among the scenery <parts> of the room <roomId> (in world metres). */
+export function sceneryGlow(roomId: string, parts: readonly Part[]): GlowSpot[] {
+  const bulbs = litScenery.get(roomId) ?? [];
+  return parts.filter((part) => bulbs.includes(part.colour.toLowerCase()))
+    .map((part) => ({ x: part.at[0], y: part.at[1], z: part.at[2], size: sizeOf(part), colour: part.colour.toLowerCase(), floor: 0 }));
+}
+
 /** A bulb: its middle in world metres, its size (metres across), its colour and the height of the ground under it. */
 export interface GlowSpot { x: number; y: number; z: number; size: number; colour: string; floor?: number }
 
