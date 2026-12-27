@@ -79,11 +79,10 @@ describe("a visit to the jetpack", () => {
     const session = await started(bank);
     for (let gone = 0; session.flight.finished < 2 && !session.flight.over && session.flight.tick < 6000; ) {
       const { tick } = session.flight;
-      const move = flown.findLast((each) => each.tick <= tick - Math.round(waited(session)));
       const away = tick >= outage.at && gone < outage.seconds;
       server.up = !away;
       if (away && gone === 0) server.heard = outage.heard;
-      session.hold(move?.buttons === goOn ? 0 : move?.buttons ?? 0);
+      session.hold(heldAt(session.flight.flown));
       if (session.flight.phase === "landed" || (session.paused && !away)) session.act();
       const step = away && outage.sleeping ? outage.seconds : 1 / 90;
       gone += away ? step : 0;
@@ -95,7 +94,8 @@ describe("a visit to the jetpack", () => {
     await settle();
     return { session, server };
   };
-  const waited = (session: FlightSession) => session.flight.tick - session.flight.flown;
+  /** What the pilot holds once it has flown so many ticks. */
+  const heldAt = (ticks: number) => (flown.findLast((each) => each.tick <= ticks)?.buttons ?? 0) & ~goOn;
 
   it.each([0, 3, 8, 12, 15, 60].flatMap((seconds) => [100, 700, 1100].map((at) => ({ at, seconds }))))(
     "loses nothing to $seconds s without a connection from tick $at, whether the batch then sent was heard or not", async ({ at, seconds }) => {
