@@ -591,7 +591,7 @@ export interface FlightPaidView {
 
 /** What a run at the surf spot paid, the player's coins after, and the score the server counted riding its moves. */
 export interface SurfPaidView {
-  /** The game was updated during the run, which ended it: what was ridden was paid then, and how much is no longer known. */
+  /** The game was updated during the run, which ended it: whether and what it was paid then is no longer known. */
   updated?: boolean;
   coins: number;
   totalCoins: number;

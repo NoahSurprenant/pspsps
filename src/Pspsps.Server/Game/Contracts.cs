@@ -1437,8 +1437,8 @@ public sealed record SurfPaid(
 
 /// <summary>
 /// What a run at the surf spot paid (already, while the tab was away, when <c>AlreadyPaid</c>), the player's coins after,
-/// and the score the server counted. <c>Updated</c>: the game was updated during it, which ended it; what was ridden was
-/// paid then, and how much is no longer known.
+/// and the score the server counted. <c>Updated</c>: the game was updated during it, which ended it; whether and
+/// what it was paid then is no longer known (a pod from before version 2 of the grain didn't pay it).
 /// </summary>
 public sealed record SurfPaidView(int Coins, int TotalCoins, int Score, int Place, bool Completed, bool AlreadyPaid, bool Updated = false);
 

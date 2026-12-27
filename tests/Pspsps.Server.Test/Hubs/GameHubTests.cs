@@ -4266,7 +4266,7 @@ public sealed class GameHubTests
         await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
     }
 
-    /// <summary>A run the grain doesn't know ended with the pod it was on (an update), paid there: the player is told so.</summary>
+    /// <summary>A run the grain doesn't know ended with the pod it was on (an update): the player is told so.</summary>
     [Test]
     public async Task FinishingARunThatEndedWithItsPod_SaysTheGameWasUpdated_AndPaysNothing()
     {

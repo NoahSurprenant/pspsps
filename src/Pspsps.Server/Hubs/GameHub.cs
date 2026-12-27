@@ -861,7 +861,7 @@ public sealed partial class GameHub(
         }
 
         // Paid already, by the grain: only the player's coins are read here. A run this grain doesn't know ended with the pod
-        // it was on, and was paid there (CountedRunGrain.OnDeactivateAsync).
+        // it was on, which paid it (CountedRunGrain.OnDeactivateAsync) unless it was from before the grain did.
         var paid = await Pay(0, "");
         return ride is null
             ? new SurfPaidView(0, paid.TotalCoins, 0, 0, false, true, Updated: true)
