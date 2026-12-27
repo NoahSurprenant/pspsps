@@ -33,11 +33,12 @@ public sealed class RunClock(DateTimeOffset started, int ticksPerSecond, int mos
     public const int Slack = 2;
 
     // A browser this many seconds behind the clock is one that stopped sooner; the clock goes back to this far ahead of it.
-    private const int MostBehind = 3;
+    private static readonly TimeSpan MostBehind = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan Behind = TimeSpan.FromSeconds(2);
 
     private TimeSpan _played;
     private TimeSpan _stopped;
+    private TimeSpan _gaveBack;
     private bool _beats;
     private int _latest;
     private int _said = -1;
@@ -62,7 +63,8 @@ public sealed class RunClock(DateTimeOffset started, int ticksPerSecond, int mos
     /// A batch is heard at <paramref name="now"/>, its newest move made at the browser's tick <paramref name="newest"/> (null
     /// for an empty one, a beat): what comes after is dated by this moment. A browser that beats says a move at least once a
     /// second, so one far behind this clock had stopped sooner than the clock knew (it heard a batch whose answer was lost):
-    /// the clock goes back near to it, and what it goes back counts as standing still. Else such stops would add up.
+    /// the clock goes back near to it, and what it goes back counts as standing still. Else such stops would add up. If the
+    /// batch was only slow on its way, the next is ahead of the clock, which then takes back what it gave: never more.
     /// </summary>
     public void Hear(DateTimeOffset now, int? newest)
     {
@@ -72,13 +74,9 @@ public sealed class RunClock(DateTimeOffset started, int ticksPerSecond, int mos
         _beats |= newest is null;
         LastHeard = now > LastHeard ? now : LastHeard;
         TickAt(LastHeard);
-        if (_beats && newest is { } tick && tick > _said && _latest - tick > MostBehind * ticksPerSecond)
+        if (_beats && newest is { } tick && tick > _said)
         {
-            var back = TimeSpan.FromSeconds((double)(_latest - tick) / ticksPerSecond) - Behind;
-            _played -= back;
-            _stopped += back;
-            _latest = 0;
-            TickAt(LastHeard);
+            KeepNear(tick);
         }
     }
 
@@ -96,6 +94,26 @@ public sealed class RunClock(DateTimeOffset started, int ticksPerSecond, int mos
         var after = _dated < 0 ? 0 : Math.Min(_dated + 1, newest);
         _dated = Math.Clamp(said, Math.Max(_latest - lag, after), newest);
         return _dated;
+    }
+
+    private void KeepNear(int tick)
+    {
+        var behind = TimeSpan.FromSeconds((double)(_latest - tick) / ticksPerSecond);
+        var back = TimeSpan.Zero;
+        if (behind > MostBehind)
+        {
+            back = behind - Behind;
+        }
+        else if (behind < TimeSpan.Zero)
+        {
+            back = behind > -_gaveBack ? behind : -_gaveBack;
+        }
+
+        _played -= back;
+        _stopped += back;
+        _gaveBack += back;
+        _latest = 0;
+        TickAt(LastHeard);
     }
 
     // Of the time since the last batch, how long the run went on and how long it stood still.

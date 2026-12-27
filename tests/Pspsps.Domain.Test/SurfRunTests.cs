@@ -185,6 +185,18 @@ public sealed class SurfRunTests
         });
     }
 
+    /// <summary>A batch four seconds on its way, the browser going on meanwhile: the next is no later for it, and still counts at its tick.</summary>
+    [Test]
+    public void ABatchSlowOnItsWay_DoesntMoveTheNext()
+    {
+        var run = SurfRun.Start(SurfMode.Freestyle, 1, Noon);
+        run.Take([], Noon);
+        run.Take([10, 480, 240, 0, 20, 490, 240, 0], AfterTicks(24 * 5));
+        run.Take([44, 500, 240, 0, 118, 510, 240, 0], AfterTicks((24 * 5) + 2));
+
+        Assert.That(run.Moves.Select(move => move.Tick), Is.EqualTo(new[] { 10, 20, 44, 118 }));
+    }
+
     /// <summary>A page from before the beats has the clock that never stops, as it had.</summary>
     [Test]
     public void APageThatNeverBeats_KeepsTheClockThatGoesOn()
