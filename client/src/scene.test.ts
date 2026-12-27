@@ -1052,6 +1052,65 @@ describe("RoomScene by the hour", () => {
     expect(b).toBeGreaterThan(r);
   });
 
+  it("draws the ground under a roof as far below its floor as its look says, and lights the roof by the hour", () => {
+    const looks = JSON.parse(seed) as { rooms: LooksData["rooms"]; variants: LooksData["variants"] };
+    const roof = { sky: "#9fd3f0", floorColour: "#e6dab8", wallColour: "#cfd6dc", openLandscape: true, backdrop: { parts: [] } };
+    setLooks({ ...looks, rooms: [...looks.rooms, { id: "roof", look: { ...roof, ground: { colour: "#8fbf6a", drop: 12 } } }, { id: "yard", look: { ...roof, ground: { colour: "#8fbf6a" } } }] });
+
+    const up = at(23, { ...lit, roomId: "roof" }).scene;
+    const down = at(23, { ...lit, roomId: "yard" }).scene;
+
+    expect(up.getMeshByName("ground")?.position.y).toBeCloseTo(-12.03);
+    expect(down.getMeshByName("ground")?.position.y).toBeCloseTo(-0.03);
+    expect(up.imageProcessingConfiguration.colorGradingEnabled).toBe(true);
+    setLooks(looks);
+  });
+
+  it("lights the bulbs in the Hotel roof's scenery at night", () => {
+    const looks = JSON.parse(seed) as { rooms: LooksData["rooms"]; variants: LooksData["variants"] };
+    const globe = { shape: "ball" as const, diameter: 0.6, at: [11, 1.8, 7] as [number, number, number], colour: "#fff3c4" };
+    const roof = { sky: "#9fd3f0", floorColour: "#e6dab8", wallColour: "#cfd6dc", ground: { colour: "#8fbf6a", drop: 12 }, openLandscape: true, backdrop: { parts: [globe] } };
+    setLooks({ ...looks, rooms: [...looks.rooms, { id: "hotel-roof", look: roof }] });
+
+    expect(at(23, { ...room, roomId: "hotel-roof" }).scene.getMeshByName("lamp-halos")).not.toBeNull();
+    setLooks(looks);
+  });
+
+  it("throws a soap bubble from the washing side of the Hotel's spa, and the season's throw from its gym", () => {
+    const felix = { playerId: "felix", displayName: "Felix", furColor: "Grey" as const, x: 6, z: 0, pose: null, hat: null, collar: null };
+    const coveredFrom = (fromX: number) => {
+      const { view, scene } = at(12, { ...room, roomId: "hotel-spa", cats: [felix] });
+      view.place(felix);
+      view.thrown({ playerId: "tom", fromX, fromZ: 0, toX: 6, toZ: 0 });
+      const throws = (view as unknown as { throws: { step(seconds: number): void } }).throws;
+      for (let t = 0; t < 2; t += 0.1) throws.step(0.1);
+      return scene.getMeshByName("suds") !== null;
+    };
+
+    expect(coveredFrom(4)).toBe(true);
+    expect(coveredFrom(-2)).toBe(false);
+  });
+
+  it("keeps a cat that hasn't moved covered in bubbles when its room is drawn again, not one that has, nor in another room", () => {
+    const cat = (playerId: string, x: number) => ({ playerId, displayName: playerId, furColor: "Grey" as const, x, z: 0, pose: null, hat: null, collar: null });
+    const spa = (cats: ReturnType<typeof cat>[], roomId = "hotel-spa"): RoomSnapshot => ({ ...room, roomId, cats });
+    const { view } = at(12, spa([cat("felix", 5), cat("tom", 8)]));
+    const showing = (snapshot: RoomSnapshot) => {
+      view.show(snapshot);
+      snapshot.cats.forEach((each) => view.place(each));
+    };
+    const throws = () => (view as unknown as { throws: { step(seconds: number): void; covered: { playerId: string }[] } }).throws;
+    showing(spa([cat("felix", 5), cat("tom", 8)]));
+    for (const toX of [5, 8]) view.thrown({ playerId: "mia", fromX: 6.5, fromZ: 0, toX, toZ: 0 });
+    for (let t = 0; t < 2; t += 0.1) throws().step(0.1);
+    expect(throws().covered.map((each) => each.playerId).sort()).toEqual(["felix", "tom"]);
+
+    showing(spa([cat("felix", 5), cat("tom", 7)]));
+    expect(throws().covered.map((each) => each.playerId)).toEqual(["felix"]);
+    showing(spa([cat("felix", 5)], "hotel"));
+    expect(throws().covered).toEqual([]);
+  });
+
   it("never grades a room indoors, whatever the hour", () => {
     const { scene } = at(23, { ...lit, roomId: "cafe", roomName: "Cat Café" });
     const grade = scene.imageProcessingConfiguration;

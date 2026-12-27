@@ -170,6 +170,13 @@ describe("the care stations", () => {
     expect(careStationOf("petpark-beach-ball")).toBeUndefined();
   });
 
+  it("are on every floor of the Hotel too", () => {
+    expect(["hotel-snack-table", "hotel-roof-booth", "hotel-roof-bench"].map(careStationOf)).toEqual(["Eat", "Eat", "Eat"]);
+    expect(["hotel-pet-bed", "hotel-roof-daybed"].map(careStationOf)).toEqual(["Rest", "Rest"]);
+    expect(["hotel-step-board", "hotel-treadmill", "hotel-roof-dj-table"].map(careStationOf)).toEqual(["Play", "Play", "Play"]);
+    expect(["hotel-grooming-chair", "hotel-grooming-recliner", "hotel-roof-pool"].map(careStationOf)).toEqual(["Clean", "Clean", "Clean"]);
+  });
+
   it("say what the frog did there, and celebrate every need met", () => {
     expect(stationLine(pip, "Eat", false)).toBe("Pip had a snack.");
     expect(stationLine(pip, "Play", false)).toBe("Pip had a go. Wheee!");

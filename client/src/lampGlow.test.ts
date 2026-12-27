@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glowSpots, haloShape, type GlowSpot } from "./lampGlow";
+import { glowSpots, haloShape, sceneryGlow, type GlowSpot } from "./lampGlow";
 import type { Part } from "./props";
 import type { PropView } from "./types";
 
@@ -28,6 +28,17 @@ describe("the lamps that glow at night", () => {
     const [small, big] = glowSpots([prop("lamp"), prop("cove-lamp-post")], partsOf);
     expect(small?.size).toBeCloseTo(0.3);
     expect(big?.size).toBeCloseTo(0.44);
+  });
+
+  it("light the Hotel's roof: the planters' lamps and the lights round the pool", () => {
+    const roof = (p: PropView): Part[] => (p.kind === "hotel-roof-pool" ? [box("#e3f5fc", [2, 0.15, 0], 0.2)] : [box("#fff3c4", [0, 1.7, 0])]);
+    expect(glowSpots([prop("hotel-roof-planter"), prop("hotel-roof-pool")], roof).map(({ colour }) => colour)).toEqual(["#fff3c4", "#e3f5fc"]);
+  });
+
+  it("are the bulbs in the Hotel roof's scenery too, and none in a room whose scenery only shares the colour", () => {
+    const scenery = [box("#fff3c4", [11.4, 1.8, 7.5], 0.6), box("#d9743c", [-9, 2, 7.8])];
+    expect(sceneryGlow("hotel-roof", scenery)).toEqual([{ x: 11.4, y: 1.8, z: 7.5, size: 0.6, colour: "#fff3c4", floor: 0 }]);
+    expect(sceneryGlow("town-square", scenery)).toEqual([]);
   });
 
   it("are none where no prop gives light", () => {

@@ -1021,10 +1021,15 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
         var names = drafted.Count > 0 ? await LookNamesAsync(cancellationToken) : null;
         var looks = (await db.RoomLooks.AsNoTracking().Select(l => l.Id).ToListAsync(cancellationToken)).Concat(drafted.Keys).ToList();
         var variants = await db.LookVariants.AsNoTracking().Select(v => v.Id).ToListAsync(cancellationToken);
+        // A placed room is held to its look as it will be: the draft's, else the live one.
+        var onTheMap = layouts.Where(pair => pair.Value.Place is not null).Select(pair => pair.Key).ToList();
+        var live = await db.RoomLooks.AsNoTracking().Where(l => onTheMap.Contains(l.Id)).ToListAsync(cancellationToken);
+        var placed = live.Where(l => !drafted.ContainsKey(l.Id)).Select(l => (l.Id, l.Look)).Concat(drafted.Where(pair => onTheMap.Contains(pair.Key)).Select(pair => (Id: pair.Key, Look: pair.Value)));
         return
         [
             .. layouts.Keys.Where(id => !looks.Contains(id)).Order(StringComparer.Ordinal).Select(id => $"{id}: has no look: add one (how it is painted and what is round it) before publishing."),
             .. drafted.OrderBy(pair => pair.Key, StringComparer.Ordinal).SelectMany(pair => pair.Value.Problems(pair.Key, names)),
+            .. placed.OrderBy(room => room.Id, StringComparer.Ordinal).SelectMany(room => room.Look.PlaceProblems(room.Id, layouts[room.Id])),
             .. layouts.Where(pair => pair.Value.Look is not null && !variants.Contains(pair.Value.Look)).Select(pair => $"{pair.Key}: its look '{pair.Value.Look}' is not one of ({string.Join(", ", variants)})."),
             .. overlays.Where(o => o.Look is not null && !variants.Contains(o.Look)).Select(o => $"{o.RoomId}/{o.Id}: its look '{o.Look}' is not one of ({string.Join(", ", variants)})."),
         ];

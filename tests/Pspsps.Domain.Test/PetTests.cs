@@ -821,6 +821,24 @@ public sealed class PetTests
     }
 
     [Test]
+    public void TheHotelsStations_FloorByFloor()
+    {
+        static CareStation?[] Of(params string[] kinds) => [.. kinds.Select(CareStations.Of)];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Of(PropKinds.HotelSnackTable, PropKinds.HotelPetBed), Is.EqualTo(new CareStation?[] { CareStation.Eat, CareStation.Rest }), "the lobby");
+            Assert.That(Of(PropKinds.HotelStepBoard, PropKinds.HotelTreadmill), Has.All.EqualTo(CareStation.Play), "the gym");
+            Assert.That(Of(PropKinds.HotelGroomingChair, PropKinds.HotelGroomingRecliner), Has.All.EqualTo(CareStation.Clean), "the spa");
+            Assert.That(Of(PropKinds.HotelRoofBooth, PropKinds.HotelRoofBench), Has.All.EqualTo(CareStation.Eat), "the roof's tables");
+            Assert.That(
+                Of(PropKinds.HotelRoofDaybed, PropKinds.HotelRoofPool, PropKinds.HotelRoofDjTable),
+                Is.EqualTo(new CareStation?[] { CareStation.Rest, CareStation.Clean, CareStation.Play }), "the rest of the roof");
+            Assert.That(CareStations.Of(PropKinds.HotelJuiceBar), Is.Null);
+        });
+    }
+
+    [Test]
     public void ACareStation_IsForTheFrogOutOnAWalk_InARoomThatHasIt()
     {
         var (player, pet) = CatWithFrog();

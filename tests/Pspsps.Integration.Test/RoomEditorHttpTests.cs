@@ -1135,6 +1135,20 @@ public sealed class RoomEditorHttpTests
         Assert.That(problems, Has.Some.Contains("whole"));
     });
 
+    [Test]
+    public Task GroundFarBelowTheFloor_IsRefusedForARoomOnTheMap_AndFineOffIt() => WithCafeAsync(async (editor, admin, before) =>
+    {
+        var high = new RoomLook("#102030", "#405060", "#708090", new LookBackdrop([]), Ground: new LookGround("#8fbf6a", Drop: 12));
+        var offTheMap = await editor.SaveDraftAsync("cafe", before.Published!, admin, null, CancellationToken.None, high);
+        var onTheMap = await editor.SaveDraftAsync("cafe", before.Published! with { Width = 20, Depth = 16, Place = new WorldPlace(3, -2) }, admin, null, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(offTheMap, Has.None.Contains("ground"));
+            Assert.That(onTheMap, Has.Some.Contains("cafe: is on the map, so its ground lies level"), "the look its draft has is held to the place it is given");
+        });
+    });
+
     private static async Task WithCafeAsync(Func<IRoomEditor, Guid, RoomDetail, Task> test)
     {
         var (adminPlayer, _) = await Game.SignInGuestAsync();

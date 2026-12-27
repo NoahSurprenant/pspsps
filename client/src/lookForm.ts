@@ -28,7 +28,7 @@ export function withPainter(look: RoomLookData, part: PainterPart, change: Paint
   const next: Paint = { ...(look[part] as Paint | undefined), ...change };
   if (part === "ground") {
     // A ground has a colour always, and a painter only when chosen.
-    return { ...rest, ground: { colour: next.colour ?? "#8a8a8a", ...(next.painter ? { painter: next.painter } : {}) } };
+    return { ...rest, ground: { colour: next.colour ?? "#8a8a8a", ...(next.painter ? { painter: next.painter } : {}), ...(look.ground?.drop ? { drop: look.ground.drop } : {}) } };
   }
   if (!next.painter) return rest;
   return { ...rest, [part]: { painter: next.painter, ...(next.colour ? { colour: next.colour } : {}), ...(next.accent ? { accent: next.accent } : {}) } };

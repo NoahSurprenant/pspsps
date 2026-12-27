@@ -67,13 +67,13 @@ import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, FrogTri
 import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
 import { OutdoorLight } from "./daylightScene";
-import { glowSpots } from "./lampGlow";
+import { glowSpots, sceneryGlow } from "./lampGlow";
 import { gardenHit, gardenKinds } from "./garden";
 import { GardenShow, type GardenProp } from "./gardenScene";
-import { flightSeconds, targetKinds, throwReach } from "./throwing";
+import { flightSeconds, soapyAt, targetKinds, throwReach } from "./throwing";
 import { clearSkies, projectileKindFor, snowCover, snowy, type SnowBrush, type WeatherView } from "./weather";
 import { WeatherShow, type WeatherSounds } from "./weatherScene";
-import { rockingParts, ThrowShow, type ShownTarget } from "./throwScene";
+import { rockingParts, sudsyStep, ThrowShow, type ShownTarget } from "./throwScene";
 
 /** A place on the floor, in metres. */
 type Spot = { x: number; z: number };
@@ -260,6 +260,10 @@ export class RoomScene {
   // The weather over the room showing, and what falls in it outdoors (none indoors).
   private weather: WeatherView = clearSkies;
   private weatherShow: WeatherShow | undefined;
+  // The room showing when it is drawn alone; none out in the open world.
+  private aloneIn: string | undefined;
+  // The cats that were covered in bubbles as this room was drawn again (a turn of the season, a rejoin) and still stand where they did.
+  private stillCovered = new Set<string>();
   // Winter outdoors: snow on the ground, the paths and the tops of everything in the room showing.
   private snowy = false;
 
@@ -527,8 +531,16 @@ export class RoomScene {
     }
   }
 
+  /** The cats covered in bubbles in the room showing that stand on the same spot in <room>, when it is that room drawn again: none in any other. */
+  private coveredStill(room: RoomSnapshot): Set<string> {
+    const covered = this.aloneIn === room.roomId ? this.throws?.covered ?? [] : [];
+    return new Set(covered.filter((was) => room.cats.some((cat) => cat.playerId === was.playerId && Math.hypot(cat.x - was.x, cat.z - was.z) <= sudsyStep))
+      .map((was) => was.playerId));
+  }
+
   /** Replaces whatever room was showing. */
   show(room: RoomSnapshot): void {
+    this.stillCovered = this.coveredStill(room);
     for (const cat of this.cats.values()) {
       cat.arrival?.done(false);
     }
@@ -640,6 +652,7 @@ export class RoomScene {
     const skies = new Map<string, Color4>();
     const distant = new Set<string>();
     const baseGround = world ? groundChunkOf(chunks, arrival) : arrival;
+    this.aloneIn = aloneIn(world !== undefined, arrival);
     this.snowy = this.weatherOver(room, outdoors(world !== undefined, arrival));
     for (const chunk of chunks) {
       this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, jetties, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
@@ -956,7 +969,8 @@ export class RoomScene {
     const { x: cx, depth } = chunk;
     const [groundWidth, groundDepth] = [400, 200 + depth / 2 + 40];
     const ground = CreateGround("ground", { width: groundWidth, height: groundDepth }, this.scene);
-    ground.position.set(cx, -0.03, (depth / 2 + 40 - 200) / 2);
+    // Under a rooftop it lies as far down as the look says (RoomLook.ground).
+    ground.position.set(cx, -0.03 - (look.drop ?? 0), (depth / 2 + 40 - 200) / 2);
     const { colour, paint } = look;
     ground.material = paint
       ? painted(this.scene, "ground", `${chunk.roomId}/ground${paintKey ?? ""}`, textureSize(streetTile, streetTile, floorPixelsPerMetre), paint,
@@ -997,6 +1011,7 @@ export class RoomScene {
       root, anchor, target: new Vector3(cat.x, 0, cat.z), look, meow: new MeowClip(), outfit: outfitOf(cat),
     };
     this.cats.set(cat.playerId, shown);
+    if (this.stillCovered.delete(cat.playerId)) this.throws?.cover(cat.playerId);
     const scene = this.scene;
     void this.model.then((model) => {
       // Not for a cat that left, or a room that's gone, meanwhile.
@@ -1146,7 +1161,9 @@ export class RoomScene {
     if (!outdoors(inWorld, arrival)) return;
     const lamps = glowSpots(this.props.filter((prop) => !drawnApart(prop.kind)), (prop) => this.partsInPlace(prop),
       (prop) => (this.chunks ? worldHeight(this.chunks, prop) : 0));
-    this.outdoorLight = new OutdoorLight(this.scene, skyHere, lamps, pitch);
+    // A room alone stands at the middle, so its scenery's own spots are the world's.
+    const scenery = inWorld ? [] : sceneryGlow(arrival.roomId, lookOf(arrival.roomId, arrival.look).backdrop(arrival, wallHeight));
+    this.outdoorLight = new OutdoorLight(this.scene, skyHere, [...lamps, ...scenery], pitch);
     this.outdoorLight.update(this.hourNow());
   }
 
@@ -1378,7 +1395,9 @@ export class RoomScene {
         cat.root.rotation.y = facing(view.toX - from.x, view.toZ - from.z);
       }
     }
-    this.throws?.launch(view.playerId, from, { x: view.toX, z: view.toZ });
+    // From the washing side of the Hotel's spa it is a soap bubble: by where the server says it came from, so every browser agrees.
+    const soapy = this.aloneIn !== undefined && soapyAt(this.aloneIn, { x: view.fromX, z: view.fromZ });
+    this.throws?.launch(view.playerId, from, { x: view.toX, z: view.toZ }, soapy ? "soap-bubble" : undefined);
     // One on its way into a garden's tank: the garden's new look waits for it to land.
     const hit = gardenHit(this.gardenProps, { x: view.toX, z: view.toZ });
     if (hit?.on === "tank") {
@@ -2084,6 +2103,11 @@ export function pondTapped(
   const first = meshes.find((mesh) => mesh && ponds.has(mesh));
   const stand = first ? jetties.get(first) : undefined;
   return first && !(onOwnCat && stand) ? { stand } : undefined;
+}
+
+/** The room drawn on its own; none in the open world. */
+function aloneIn(inWorld: boolean, arrival: PlacedChunk): string | undefined {
+  return inWorld ? undefined : arrival.roomId;
 }
 
 /** Whether a room is drawn outdoors (the open world, or a room alone with ground round it): lit by the hour, under the weather. */

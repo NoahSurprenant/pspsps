@@ -5,8 +5,16 @@ namespace Pspsps.Domain.Rooms;
 /// <summary>A painter the browser runs by name on a floor or a back wall, with the colours it paints in (the painter's own where left out).</summary>
 public sealed record LookPaint(string Painter, string? Colour = null, string? Accent = null);
 
-/// <summary>The ground round a room (a town's street): its colour, and a painter that repeats over it (by name) if it has one.</summary>
-public sealed record LookGround(string Colour, string? Painter = null);
+/// <summary>
+/// The ground round a room (a town's street): its colour, a painter that repeats over it (by name) if it has one, and, for a
+/// room off the map up on a roof, how many metres below its floor the ground lies (<paramref name="Drop"/>; see <see cref="RoomLook.PlaceProblems"/>). A room with
+/// ground is drawn outdoors: lit by the hour, under the weather, in winter's snow.
+/// </summary>
+public sealed record LookGround(string Colour, string? Painter = null, double? Drop = null)
+{
+    /// <summary>How far down the ground may lie, in metres: about as far as anything drawn on it can still be made out.</summary>
+    public const double MaxDrop = 40;
+}
 
 /// <summary>What stands behind a room's back wall and round it: parts in the room's own space (metres, standing on the floor at the origin), and optionally a named generator the browser runs besides.</summary>
 public sealed record LookBackdrop(IReadOnlyList<PropPart> Parts, string? Generator = null);
@@ -62,6 +70,11 @@ public sealed partial record RoomLook(
             {
                 problems.Add($"{id}: '{Ground.Painter}' is not a ground painter ({string.Join(", ", Grounds)}).");
             }
+
+            if (Ground.Drop is { } drop && !(drop >= 0 && drop <= LookGround.MaxDrop))
+            {
+                problems.Add($"{id}: its ground lies 0 to {LookGround.MaxDrop} metres below its floor.");
+            }
         }
 
         foreach (var (what, paint, known) in new[] { ("floor", Floor, names.Floors), ("wall", Wall, names.Walls) })
@@ -110,6 +123,18 @@ public sealed partial record RoomLook(
         }
 
         return problems;
+    }
+
+    /// <summary>
+    /// What is wrong with the look for a room laid out as <paramref name="layout"/>: a placed room's ground is the open world's, level with
+    /// its neighbours', so only a room off the map may have ground far below it (<see cref="LookGround.Drop"/>).
+    /// </summary>
+    public IReadOnlyList<string> PlaceProblems(string id, RoomLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        return layout.Place is not null && Ground?.Drop is > 0
+            ? [$"{id}: is on the map, so its ground lies level with its neighbours': only a room off the map has ground far below its floor."]
+            : [];
     }
 
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")]

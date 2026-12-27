@@ -33,6 +33,34 @@ public sealed class RoomLookTests
         });
     }
 
+    /// <summary>Up on a roof the ground lies far below the floor; a look without that is as it was.</summary>
+    [TestCase(null, true)]
+    [TestCase(0.0, true)]
+    [TestCase(12.0, true)]
+    [TestCase(LookGround.MaxDrop, true)]
+    [TestCase(-1.0, false)]
+    [TestCase(41.0, false)]
+    [TestCase(double.NaN, false)]
+    public void TheGround_MayLieFarBelowARoof_ButNotOverItNorOutOfSight(double? drop, bool good)
+    {
+        var look = Good with { Ground = new LookGround("#d9ccb2") { Drop = drop } };
+
+        Assert.That(look.Problems("loft"), good ? Is.Empty : Has.Some.Contains("metres below its floor"));
+    }
+
+    /// <summary>The browser draws a placed room's ground with its neighbours', level: only a room off the map may stand high over its own.</summary>
+    [TestCase(12.0, true, 1)]
+    [TestCase(12.0, false, 0)]
+    [TestCase(0.0, true, 0)]
+    [TestCase(null, true, 0)]
+    public void GroundFarBelow_IsForARoomOffTheMap(double? drop, bool onTheMap, int problems)
+    {
+        var look = Good with { Ground = new LookGround("#d9ccb2") { Drop = drop } };
+        var layout = new RoomLayout("Loft", 20, 12, new Position(0, 0), 40) { Place = onTheMap ? new WorldPlace(3, -2) : null };
+
+        Assert.That(look.PlaceProblems("loft", layout), Has.Count.EqualTo(problems));
+    }
+
     [Test]
     public void ACave_IsIndoors_SoItCannotBeOpenLandscape()
     {

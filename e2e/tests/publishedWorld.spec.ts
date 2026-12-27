@@ -66,7 +66,7 @@ function waysIn(drafts: Draft[]): string[][] {
 test("the open world with every draft published looks right where rooms meet, and every room is pictured", async ({ page, browser, baseURL }) => {
   // It tours and pictures every room.
   // The tour of the seams takes about three minutes of it, a cat crossing the world at its own pace; the rest is the map, the doors and the previews.
-  test.setTimeout(900_000);
+  test.setTimeout(1_200_000);
   const began = Date.now();
   const took = (what: string): void => console.log(`published-world: ${what} at ${Math.round((Date.now() - began) / 1000)} s`);
   const base = baseURL!;
@@ -205,7 +205,7 @@ test("the open world with every draft published looks right where rooms meet, an
         if (!name) throw new Error(`no room called ${next} here`);
         // The room's keyboard exit, not a click on the mat: a door can be off screen or behind the cat in so wide a world.
         // Two doors to one room (the Mall's escalators up) say which side each is on: either will do.
-        await page.getByRole("button", { name: new RegExp(`^(Through the door|Follow the path|Through the cave|Climb|Take the stairs|Step into the booth|Ride the tube) to ${name}(, on the (left|right)|, in the middle)?$`) }).first().focus({ timeout: 10_000 });
+        await page.getByRole("button", { name: new RegExp(`^(Through the door|Follow the path|Through the cave|Climb|Take the stairs|Step into the booth|Ride the tube|Ride the elevator) to ${name}(, on the (left|right)|, in the middle)?$`) }).first().focus({ timeout: 10_000 });
         await page.keyboard.press("Enter");
         await expect(page).toHaveTitle(`${name} · pspsps`, { timeout: 30_000 });
         await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, next, { timeout: 20_000 });

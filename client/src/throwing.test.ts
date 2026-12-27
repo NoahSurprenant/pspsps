@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  aimedTap, arcHeight, arcPoint, catHit, throwReach, flightSeconds, isThrowKey, maxProjectiles, projectileLooks, splashOpacity,
+  aimedTap, arcHeight, arcPoint, catHit, throwReach, flightSeconds, isThrowKey, maxProjectiles, projectileLooks, soapyAt, splashOpacity,
   splashSeconds, targetHit, targetKinds, ThrowAim, ThrowPace, Volley, wobbleAngle, wobbleSeconds,
 } from "./throwing";
 import { projectileKindFor } from "./weather";
@@ -16,7 +16,7 @@ describe("what is thrown", () => {
   it("is a water balloon, and a snowball in winter", () => {
     expect(projectileKindFor(false)).toBe("water-balloon");
     expect(projectileKindFor(true)).toBe("snowball");
-    expect(Object.keys(projectileLooks).sort()).toEqual(["snowball", "water-balloon"]);
+    expect(Object.keys(projectileLooks).sort()).toEqual(["snowball", "soap-bubble", "water-balloon"]);
   });
 
   it("comes in bright colours as a balloon, and white as a snowball", () => {
@@ -24,6 +24,15 @@ describe("what is thrown", () => {
     expect(projectileLooks["water-balloon"].knot).toBe(true);
     expect(projectileLooks.snowball.colours).toEqual(["#f6f9fc"]);
     expect(projectileLooks.snowball.knot).toBe(false);
+  });
+
+  it("is a soap bubble from the washing side of the Hotel's spa, and from nowhere else", () => {
+    expect(soapyAt("hotel-spa", { x: 5, z: -2 })).toBe(true);
+    expect(soapyAt("hotel-spa", { x: 0, z: -2 }), "the aisle").toBe(false);
+    expect(soapyAt("hotel-spa", { x: -5, z: -2 }), "the gym").toBe(false);
+    expect(soapyAt("hotel", { x: 5, z: -2 })).toBe(false);
+    expect(soapyAt("constructor", { x: 5, z: -2 })).toBe(false);
+    expect(projectileLooks["soap-bubble"].suds).toBe(true);
   });
 
   it("knows the Fort's target", () => {

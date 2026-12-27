@@ -72,10 +72,11 @@ type DoorPlace = Pick<DoorView, "x" | "z" | "edge" | "hatch" | "stairs">;
 
 /**
  * The doors drawn as a prop of their own that a cat goes through rather than climbs: the Dojo Courtyard's footbridge over
- * its pond, the mouth of Tusk's cave, the Peakside Phones' booth down to the agents and their tube back up.
+ * its pond, the mouth of Tusk's cave, the Peakside Phones' booth down to the agents and their tube back up, and the Hotel's elevator between its floors.
  */
 const crossed = new Map([
   ["courtyard-snow-bridge", "Cross the bridge to"], ["snow-cave-mouth", "Into the cave to"], ["phones-booth", "Step into the booth to"], ["agents-tube", "Ride the tube to"],
+  ["hotel-elevator-up", "Ride the elevator to"], ["hotel-elevator-down", "Ride the elevator to"],
 ]);
 
 /**

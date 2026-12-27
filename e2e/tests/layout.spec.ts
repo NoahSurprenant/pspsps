@@ -200,6 +200,26 @@ for (const { screen, size, index } of cases) {
   });
 }
 
+// A guest's world list with every sign-in to save the cat with is taller than a small phone: the list scrolls, and a button
+// whose words take two lines grows to hold them.
+test("the buttons that save a guest's cat hold their words on a small phone", async ({ browser }) => {
+  const context = await contextFor(browser, { device: "old-phone", width: 320, height: 568, phone: true });
+  try {
+    const page = await context.newPage();
+    await page.route("**/auth/providers", (route) => route.fulfill({ json: ["Discord", "Google"] }));
+    await page.goto("/");
+    await page.getByRole("button", { name: "Play as a guest" }).click();
+    await expect(page.getByRole("button", { name: "Save your cat with Discord" })).toBeVisible();
+
+    const spills = await page.locator(".panel > button").evaluateAll((buttons) =>
+      buttons.filter((button) => button.scrollHeight > button.clientHeight).map((button) => button.textContent));
+
+    expect(spills).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
 /** How far past an edge a box may sit and still count as on screen: sub-pixel rounding of centred parts. */
 const SLACK = 0.5;
 /**

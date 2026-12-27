@@ -98,7 +98,10 @@ edge than a doorway, neither hatch nor stairs, is the door of a building the roo
 lighthouse; Peakside Village's Lodge, whose porch steps are the prop): that prop may stand over it (`PropPlacement.BuildingOf`), and the browser draws it as its mat, with a
 "Through the door to" button. The Peakside Phones' phone booth is a hatch too, the secret way down to the Agents' Command
 Room ("Step into the booth to"; its glass door swings open when pointed at), whose tube leads back up ("Ride the tube
-to"). The Pet Shop's side door, drawn in its right wall, leads out to the Pet Park, an open-air room off the map like
+to"). The Hotel's three floors, the lobby, the Hotel Spa and the Hotel Roof, are joined only by its elevator: in front of the
+gold doors drawn in each floor's left wall lie two mats, each a hatch (`hotel-elevator-up`, `hotel-elevator-down`, "Ride the
+elevator to"), one to each other floor. The lobby also has a door in its right wall to the Pet Shop, which comes out of the
+stone arch there (`petshop-stone-arch`, a building's door as the lighthouse's is). The Pet Shop's side door, drawn in its right wall, leads out to the Pet Park, an open-air room off the map like
 the Frost Pavilion, whose gate leads back to the Plaza by the park gate the Plaza draws at its back left. The wooden
 arch at the back of Peakside Village leads out to the Wildpaw Glade, an open-air clearing off the map; the arch's mat lies
 at the start of the path through it. A room off the map sends its terraces in its own snapshot (`RoomSnapshot.Terraces`),
@@ -143,7 +146,9 @@ step apart on each). The
 Fort's balloon targets (`fort-balloon-target`) rock on their springs when hit. Which target a throw hits is worked out in
 each browser from the spot the room told everyone, against the room's props, so every browser sees the same target rock
 without the server knowing about targets. What is thrown is the season's (`projectileKindFor`, Weather and seasons below): a
-water balloon, or a snowball in winter.
+water balloon, or a snowball in winter; but from the washing side of the Hotel Spa (`soapyAt`, by where the room says the
+throw came from) a soap bubble all year, which covers the cat it lands on in bubbles until that cat moves. The covering is each browser's own drawing, like any
+splash: a room drawn again keeps it on a cat that hasn't moved, but a cat that comes in later doesn't see one from before.
 
 The Mine Shack has a community garden every cat there shares: a bed of crops (`garden-bed`), a water tank on a stand
 beside it (`garden-tank`) and a shed for the harvests (`garden-shed`). The room's grain keeps it (`Garden`, one per
@@ -481,7 +486,7 @@ grain, within 2 seconds or drawn clear). A world whose grain is lost starts over
 season in a world now, to see it (`POST /api/admin/weather/worlds/{world}/begin`).
 
 The browser draws it outdoors only (the open world, or a room alone with ground round it; `client/src/weather.ts`,
-`weatherScene.ts`): rain or snow falling in a box round the camera, one mesh of instances each, at most 900, fewer on a
+`weatherScene.ts`; the ground may lie far below the floor, `LookGround.Drop`, as it does under the Hotel Roof): rain or snow falling in a box round the camera, one mesh of instances each, at most 900, fewer on a
 phone; the light and sky dimmed under it, laid over the hour's (`withWeather`); a storm's lightning flashing at moments
 worked out from its seed alike in every browser, and its thunder a moment later, made with Web Audio and muted by the games'
 sound setting (`weatherSound.ts`). With reduced motion nothing flashes and the drops hang still. In winter snow lies on the
@@ -617,7 +622,9 @@ food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers
   above costs some need, so the celebration comes from care that costs none:
 - **Care stations** (`CareStation`, `Player.UseCareStation`): the Pet Park's feeding trough (food +15), its slide and zip
   line (play +20), its hollow tree (rest +50) and its hydrant (clean +50) each raise one need of the frog out on a walk,
-  free, and lower none (`CareStations` says which props they are; `RoomDefinition.CareStations` which a room has). The
+  free, and lower none. The Hotel has them on every floor: in the lobby a snack table (food) and pet beds (rest), in the spa
+  step boards and treadmills (play) and grooming chairs (clean), and on the roof all four: tables (food), sofa beds (rest),
+  the DJ table (play) and the pool (clean) (`CareStations` says which props they are; `RoomDefinition.CareStations` which a room has). The
   hub's `UseCareStation` asks from the room the cat is in, as the Pet Shop's machine does; the cat walks up to the prop
   first, as to any thing to do there.
 - **Favourite foods**: each colour has one (`PetCare.FavouriteFoodOf`), among the foods only dug up and never sold

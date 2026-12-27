@@ -566,6 +566,34 @@ public static class PropKinds
     public const string HotelPetBed = "hotel-pet-bed";
     public const string HotelSideTable = "hotel-side-table";
     public const string HotelSofa = "hotel-sofa";
+    public const string HotelSnackTable = "hotel-snack-table";
+    public const string HotelFloorSign = "hotel-floor-sign";
+    public const string HotelElevatorUp = "hotel-elevator-up";
+    public const string HotelElevatorDown = "hotel-elevator-down";
+    public const string HotelStepBoard = "hotel-step-board";
+    public const string HotelTreadmill = "hotel-treadmill";
+    public const string HotelWeights = "hotel-weights";
+    public const string HotelPunchingBag = "hotel-punching-bag";
+    public const string HotelGymSound = "hotel-gym-sound";
+    public const string HotelSpaBench = "hotel-spa-bench";
+    public const string HotelSpaDivider = "hotel-spa-divider";
+    public const string HotelGroomingChair = "hotel-grooming-chair";
+    public const string HotelGroomingRecliner = "hotel-grooming-recliner";
+    public const string HotelVanity = "hotel-vanity";
+    public const string HotelProductShelf = "hotel-product-shelf";
+    public const string HotelShowerCorner = "hotel-shower-corner";
+    public const string HotelGroomingStool = "hotel-grooming-stool";
+    public const string HotelTowelBasket = "hotel-towel-basket";
+    public const string HotelRoofPool = "hotel-roof-pool";
+    public const string HotelRoofBooth = "hotel-roof-booth";
+    public const string HotelRoofBench = "hotel-roof-bench";
+    public const string HotelRoofDaybed = "hotel-roof-daybed";
+    public const string HotelRoofDjTable = "hotel-roof-dj-table";
+    public const string HotelRoofTill = "hotel-roof-till";
+    public const string HotelRoofTowels = "hotel-roof-towels";
+    public const string HotelRoofLounger = "hotel-roof-lounger";
+    public const string HotelRoofSideTable = "hotel-roof-side-table";
+    public const string HotelRoofPlanter = "hotel-roof-planter";
     public const string ClubDjStage = "club-dj-stage";
     public const string ClubSpeaker = "club-speaker";
     public const string ClubLightColumn = "club-light-column";
@@ -653,6 +681,10 @@ public static class PropKinds
         SnowCaveMouth, TuskTable, TuskIcePillar, TuskArch,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
+        HotelSnackTable, HotelFloorSign, HotelElevatorUp, HotelElevatorDown, HotelStepBoard, HotelTreadmill, HotelWeights,
+        HotelPunchingBag, HotelGymSound, HotelSpaBench, HotelSpaDivider, HotelGroomingChair, HotelGroomingRecliner, HotelVanity, HotelProductShelf,
+        HotelShowerCorner, HotelGroomingStool, HotelTowelBasket, HotelRoofPool, HotelRoofBooth, HotelRoofBench, HotelRoofDaybed, HotelRoofDjTable,
+        HotelRoofTill, HotelRoofTowels, HotelRoofLounger, HotelRoofSideTable, HotelRoofPlanter,
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
