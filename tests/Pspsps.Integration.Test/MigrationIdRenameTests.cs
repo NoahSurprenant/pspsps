@@ -57,8 +57,8 @@ public sealed class MigrationIdRenameTests
         var cat = Guid.NewGuid();
         // Values no migration would write: running the snow track's or the suits' migrations again would change them.
         await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO players (id, display_name, fur_color, coins, is_guest, created_at, outfit_version, duel_wins, is_ninja, fire_wins, fire_suit_points, water_wins, water_suit_points, snow_wins, snow_xp, snow_rank, has_fire_gem)
-            VALUES ({cat}, 'Old', 'Grey', 7, true, now(), 0, 90, true, 3, 41, 2, 17, 2, 12345, 9, true)
+            INSERT INTO players (id, display_name, fur_color, coins, is_guest, created_at, outfit_version, duel_wins, is_ninja, fire_wins, water_wins, snow_wins, snow_xp, snow_rank, has_fire_gem)
+            VALUES ({cat}, 'Old', 'Grey', 7, true, now(), 0, 90, true, 3, 2, 2, 12345, 9, true)
             """);
         // The history as a server from before the rename left it: the rollback in the docs gives exactly that.
         var renamedRows = await db.Database.ExecuteSqlRawAsync(MigrationIdRenames.RollbackSql);

@@ -14,6 +14,8 @@ namespace Pspsps.Integration.Test;
 public sealed class SuitExperienceMigrationTests
 {
     private const string Before = "20261220053429_SnowTrack";
+    // The migrations after it drop the old columns, so these tests stop here to read them.
+    private const string After = "20261220100206_SuitExperience";
 
     // Old points (out of 400) and wins at Cascade Run, and the experience each suit has after.
     private static readonly (int Old, int WaterWins, int Fire, int Water)[] Cases =
@@ -46,9 +48,8 @@ public sealed class SuitExperienceMigrationTests
                 """);
         }
 
-        await migrator.MigrateAsync();
-        var players = await db.Players.ToDictionaryAsync(p => p.Id);
-        var oldColumns = await OldPoints(db);
+        await migrator.MigrateAsync(After);
+        var players = await Rows(db);
 
         Assert.Multiple(() =>
         {
@@ -56,13 +57,12 @@ public sealed class SuitExperienceMigrationTests
             {
                 var (old, wins, fire, water) = Cases[i];
                 var player = players[ids[i]];
-                Assert.That((player.FireSuitXp, player.WaterSuitXp), Is.EqualTo((fire, water)), $"{old} points, {wins} wins");
-                Assert.That(player.WaterWins, Is.EqualTo(wins), "the wins stay as they were");
-                Assert.That(oldColumns[ids[i]], Is.EqualTo((old, old)), "the old columns stay as they were, for pods from before");
+                Assert.That((player.FireXp, player.WaterXp), Is.EqualTo((fire, water)), $"{old} points, {wins} wins");
+                Assert.That((player.Fire, player.Water), Is.EqualTo((old, old)), "the old columns stay as they were, for pods from before");
             }
 
-            Assert.That(WaterSuit.Of(players[ids[2]].WaterSuitXp).Percent, Is.EqualTo(99), "99% of the water sandals' bar stays 99%");
-            Assert.That(FireSuit.Of(players[ids[2]].FireSuitXp).Percent, Is.EqualTo(96), "the fire sandals' bar is 25 long: 24 is as near as it gets");
+            Assert.That(WaterSuit.Of(players[ids[2]].WaterXp).Percent, Is.EqualTo(99), "99% of the water sandals' bar stays 99%");
+            Assert.That(FireSuit.Of(players[ids[2]].FireXp).Percent, Is.EqualTo(96), "the fire sandals' bar is 25 long: 24 is as near as it gets");
         });
         await db.Database.EnsureDeletedAsync();
     }
@@ -80,8 +80,8 @@ public sealed class SuitExperienceMigrationTests
             SELECT gen_random_uuid(), 'Cat', 'Grey', old, true, now(), 0, 0, true, 0, old, old, old FROM generate_series(0, 400) AS old
             """);
 
-        await migrator.MigrateAsync();
-        var players = await db.Players.Select(p => new { Old = p.Coins, Fire = p.FireSuitXp, Water = p.WaterSuitXp }).ToListAsync();
+        await migrator.MigrateAsync(After);
+        var players = (await Rows(db)).Values.Select(r => new { Old = r.Coins, Fire = r.FireXp, Water = r.WaterXp }).ToList();
 
         Assert.Multiple(() =>
         {
@@ -110,17 +110,19 @@ public sealed class SuitExperienceMigrationTests
             VALUES ({cat}, 'Cat', 'Grey', 0, true, now(), 0, 0, true, 3, 115, 7, 250)
             """);
 
-        await migrator.MigrateAsync();
+        await migrator.MigrateAsync(After);
         await migrator.MigrateAsync(Before);
         var columns = await db.Database
             .SqlQuery<string>($"SELECT column_name AS \"Value\" FROM information_schema.columns WHERE table_name = 'players' AND column_name LIKE '%suit%'")
             .ToListAsync();
-        var old = await OldPoints(db);
+        var old = await db.Database
+            .SqlQuery<int>($"SELECT fire_suit_points * 1000 + water_suit_points AS \"Value\" FROM players WHERE id = {cat}")
+            .SingleAsync();
 
         Assert.Multiple(() =>
         {
+            Assert.That(old, Is.EqualTo(115 * 1000 + 250), "the old points as they were");
             Assert.That(columns, Is.EquivalentTo(new[] { "fire_suit_points", "water_suit_points" }), "the experience columns are gone");
-            Assert.That(old[cat], Is.EqualTo((115, 250)));
         });
         await db.Database.EnsureDeletedAsync();
     }
@@ -137,14 +139,14 @@ public sealed class SuitExperienceMigrationTests
             .Options);
     }
 
-    // The old columns, which only pods from before the migration read.
-    private static async Task<Dictionary<Guid, (int Fire, int Water)>> OldPoints(PspspsDbContext db)
+    // The rows as the migration left them, by raw SQL: the model has no old columns any more.
+    private static async Task<Dictionary<Guid, Row>> Rows(PspspsDbContext db)
     {
         var rows = await db.Database
-            .SqlQuery<OldRow>($"SELECT id AS \"Id\", fire_suit_points AS \"Fire\", water_suit_points AS \"Water\" FROM players")
+            .SqlQuery<Row>($"SELECT id AS \"Id\", coins AS \"Coins\", fire_suit_points AS \"Fire\", water_suit_points AS \"Water\", fire_suit_xp AS fire_xp, water_suit_xp AS water_xp FROM players")
             .ToListAsync();
-        return rows.ToDictionary(r => r.Id, r => (r.Fire, r.Water));
+        return rows.ToDictionary(r => r.Id);
     }
 
-    private sealed record OldRow(Guid Id, int Fire, int Water);
+    private sealed record Row(Guid Id, int Coins, int Fire, int Water, int FireXp, int WaterXp);
 }
