@@ -323,21 +323,167 @@ public sealed class ContentDraftsTests
         });
     }
 
+    /// <summary>One mushroom patch for the picking bound: the room it grows in, where, and how big it is.</summary>
+    private sealed record PatchSpot(string RoomId, Position Spot, double Radius);
+
+    /// <summary>What a cat spends on each door (or open room edge) between two rooms with patches: the walk to it and through.</summary>
+    private static readonly TimeSpan TripPerDoor = TimeSpan.FromSeconds(20);
+
+    /// <summary>The most patches the headroom search tries before it says the bound has no ceiling.</summary>
+    private const int MostPatchesTried = 400;
+
+    /// <summary>Fishing's coins a minute from the game's own timings; picking must stay under a quarter of it.</summary>
+    private static double FishingPerMinute() =>
+        FishCatalog.All.Sum(f => f.Coins * f.Weight) / (double)FishCatalog.All.Sum(f => f.Weight)
+            * 60 / ((FishingLine.ShortestWait + FishingLine.LongestWait).TotalSeconds / 2);
+
+    private static List<PatchSpot> PatchesInTheFile() =>
+        [.. Content.RoomList.SelectMany(room => room.Layout.Props.Where(prop => prop.Kind == PropKinds.FieldMushrooms).Select(prop => new PatchSpot(room.Id, prop.Spot, prop.Radius)))];
+
+    /// <summary>Which rooms a cat reaches from each room in one trip: through a door, or over an open edge or path of an outdoor room.</summary>
+    private static Dictionary<string, HashSet<string>> RoomsNextToEachRoom()
+    {
+        var layouts = LayoutsWithTheDrafts();
+        var next = layouts.Keys.ToDictionary(id => id, _ => new HashSet<string>());
+        foreach (var (id, layout) in layouts)
+        {
+            var doorsTo = layout.Doors.Select(door => door.ToRoom).Where(layouts.ContainsKey);
+            var edgesTo = layouts.Keys.Where(other => other != id && Enum.GetValues<RoomEdge>().Any(edge => Borders(layouts, id, edge, other)));
+            foreach (var other in doorsTo.Concat(edgesTo))
+            {
+                next[id].Add(other);
+                next[other].Add(id);
+            }
+        }
+
+        return next;
+    }
+
+    /// <summary>How many doors lie between <paramref name="from"/> and every room it reaches.</summary>
+    private static Dictionary<string, int> DoorsFrom(string from, Dictionary<string, HashSet<string>> next)
+    {
+        var doors = new Dictionary<string, int> { [from] = 0 };
+        var queue = new Queue<string>([from]);
+        while (queue.Count > 0)
+        {
+            var room = queue.Dequeue();
+            foreach (var other in next[room].Where(other => !doors.ContainsKey(other)))
+            {
+                doors[other] = doors[room] + 1;
+                queue.Enqueue(other);
+            }
+        }
+
+        return doors;
+    }
+
+    /// <summary>
+    /// The least time a loop through every room with patches spends between rooms: each such room is left by at least
+    /// one trip, no shorter than the trip to the nearest other room with patches.
+    /// </summary>
+    private static TimeSpan LeastTimeBetweenRooms(IEnumerable<string> patchRooms, Dictionary<string, HashSet<string>> next)
+    {
+        var rooms = patchRooms.Distinct().ToList();
+        var doors = rooms.Sum(room => DoorsFrom(room, next)
+            .Where(reached => reached.Key != room && rooms.Contains(reached.Key))
+            .Select(reached => reached.Value)
+            .DefaultIfEmpty(0)
+            .Min());
+        return TripPerDoor * doors;
+    }
+
+    /// <summary>
+    /// The least time a cat walks picking every patch of one room once: the patches joined by their shortest links (a
+    /// walk through them is never shorter), each link less what the cat's reach covers, at the fastest pace the server allows.
+    /// </summary>
+    private static TimeSpan LeastTimeInARoom(IReadOnlyList<PatchSpot> patches)
+    {
+        var joined = new List<PatchSpot> { patches[0] };
+        var left = patches.Skip(1).ToList();
+        var metres = 0.0;
+        while (left.Count > 0)
+        {
+            var link = left
+                .SelectMany(patch => joined.Select(from => (Patch: patch, Gap: Math.Max(0, from.Spot.DistanceTo(patch.Spot) - from.Radius - patch.Radius - (2 * MushroomPatches.Reach)))))
+                .MinBy(candidate => candidate.Gap);
+            joined.Add(link.Patch);
+            left.Remove(link.Patch);
+            metres += link.Gap;
+        }
+
+        return TimeSpan.FromSeconds(metres / OverworldState.MaxWalkSpeed);
+    }
+
+    /// <summary>
+    /// The most coins a minute a cat can pick from <paramref name="patches"/>, round and round on its best loop: every patch
+    /// of a room on one visit, a trip per door between rooms with patches, and never faster than the patches grow back.
+    /// </summary>
+    private static double MostPickedPerMinute(IReadOnlyList<PatchSpot> patches, Dictionary<string, HashSet<string>> next)
+    {
+        var inRooms = patches.GroupBy(patch => patch.RoomId).Aggregate(TimeSpan.Zero, (total, room) => total + LeastTimeInARoom([.. room]));
+        var loop = inRooms + LeastTimeBetweenRooms(patches.Select(patch => patch.RoomId), next);
+        var cycle = loop > MushroomPatches.GrowBack ? loop : MushroomPatches.GrowBack;
+        return patches.Count * MushroomPatches.Coins / cycle.TotalMinutes;
+    }
+
+    /// <summary>How many more patches, all in one room that has none yet, the bound takes before it reaches <paramref name="limit"/>; the least over every such room.</summary>
+    private static (int More, string Room) PatchesThatStillFitInANewRoom(IReadOnlyList<PatchSpot> patches, Dictionary<string, HashSet<string>> next, double limit)
+    {
+        var withPatches = patches.Select(patch => patch.RoomId).ToHashSet();
+        var tightest = (More: MostPatchesTried, Room: "");
+        foreach (var (room, layout) in LayoutsWithTheDrafts().Where(r => !withPatches.Contains(r.Key)))
+        {
+            var more = 0;
+            while (more < tightest.More && MostPickedPerMinute([.. patches, .. Enumerable.Repeat(new PatchSpot(room, layout.Spawn, 0.6), more + 1)], next) < limit)
+            {
+                more++;
+            }
+
+            if (more < tightest.More)
+            {
+                tightest = (more, room);
+            }
+        }
+
+        return tightest;
+    }
+
     [Test]
-    public void PickingEveryMushroomPatchInAWorld_AsSoonAsEachGrowsBack_PaysFarLessThanFishing()
+    public void PickingEveryMushroomPatchInAWorld_OnABestLoopOfDoorsAndWalking_PaysFarLessThanFishing()
     {
         // A world has every room of the file, and a cat's picks hold in every world (MushroomPick): the most picking can
-        // pay is every patch the file places, each once per GrowBack, with no walking at all. Fishing pays some fifty
-        // coins a minute (FishCatalog), the mini games 40-60 for good play: picking must stay under a quarter of fishing.
-        var patches = Content.RoomList.Sum(room => room.Layout.Props.Count(prop => prop.Kind == PropKinds.FieldMushrooms));
-        var bestPerMinute = patches * MushroomPatches.Coins / MushroomPatches.GrowBack.TotalMinutes;
-        var fishingPerMinute = FishCatalog.All.Sum(f => f.Coins * f.Weight) / (double)FishCatalog.All.Sum(f => f.Weight)
-            * 60 / ((FishingLine.ShortestWait + FishingLine.LongestWait).TotalSeconds / 2);
+        // pay is a loop through every room with patches, each room's patches all picked on one visit, no faster than they
+        // grow back. Rooms cost a trip per door between them (TripPerDoor, the doors counted from the real door graph and
+        // the open edges of outdoor rooms) and a room's own patches cost walking at the fastest pace the server allows.
+        // Fishing pays some fifty coins a minute (FishCatalog), the mini games 40-60 for good play: picking must stay under
+        // a quarter of fishing.
+        var patches = PatchesInTheFile();
+        var next = RoomsNextToEachRoom();
+        var limit = FishingPerMinute() / 4;
+        var best = MostPickedPerMinute(patches, next);
+        var (more, room) = PatchesThatStillFitInANewRoom(patches, next, limit);
+        var headroom = $"{best:0.0} of {limit:0.0} coins/min with {patches.Count} patches; room for about {more} more patches in a new room (tightest: {room})";
+        TestContext.Out.WriteLine(headroom);
 
         Assert.Multiple(() =>
         {
-            Assert.That(patches, Is.GreaterThanOrEqualTo(4), "the Forest's patches, at least");
-            Assert.That(bestPerMinute, Is.LessThan(fishingPerMinute / 4));
+            Assert.That(patches, Has.Count.GreaterThanOrEqualTo(4), "the Forest's patches, at least");
+            Assert.That(best, Is.LessThan(limit), headroom);
+            Assert.That(more, Is.GreaterThanOrEqualTo(2), $"a 9th and a 10th patch in a new room must still fit: {headroom}");
+            Assert.That(more, Is.LessThan(MostPatchesTried), "the bound has a ceiling");
+        });
+    }
+
+    [Test]
+    public void ThePickingBound_WithNoWalking_IsThePatchesPerGrowBack_AndGrowsWithEachPatch()
+    {
+        var oneRoom = new Dictionary<string, HashSet<string>> { ["a"] = [] };
+        var five = Enumerable.Repeat(new PatchSpot("a", new Position(0, 0), 0.6), 5).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(MostPickedPerMinute(five, oneRoom), Is.EqualTo(5 * MushroomPatches.Coins / MushroomPatches.GrowBack.TotalMinutes).Within(1e-9));
+            Assert.That(MostPickedPerMinute([.. five, five[0]], oneRoom), Is.GreaterThan(MostPickedPerMinute(five, oneRoom)));
         });
     }
 
