@@ -86,7 +86,7 @@ export function herdingPanel(bank: HerdBank, make: HerdMaker, store: Pick<Storag
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("keyup", onKey);
       closed = true;
-      // Closed part-way: the round ends here and is paid as it stands.
+      // Closed part-way: the round going ends here, unfinished and unpaid.
       session.leave();
       view?.dispose();
       sounds.dispose();

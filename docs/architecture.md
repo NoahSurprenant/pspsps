@@ -229,7 +229,7 @@ into the hedge hops back towards the cat half as far again; landing in the pen c
 caught no more), and past the field's edge it gets away. A round's ten frogs are one of five mixes, sat at one of eight
 layouts. A round ends when every frog is caught or gone, or its clock of 120 half-seconds runs out, and scores the
 half-seconds left times the frogs caught, so a round out of time scores nothing; then another round, as many as the player
-likes. Each round is paid as it ends, a coin for ten points: the hub's `StartHerding` and `FinishHerding` (only from
+likes. Each round is paid as it ends, a coin for ten points, and a round left unfinished (the panel closed) pays nothing: the hub's `StartHerding` and `FinishHerding` (only from
 a room with the pen) go through the player's `IHerdingGrain`, and `HerdPay` pays no more time left than the round
 could have had since it started (a second's slack), and no round pays more than 120 coins a minute played (two a second, the other games' level). On a screen taller
 than it is wide, the camera looks along the field from its side, so the field runs up the screen (the arrow keys turn

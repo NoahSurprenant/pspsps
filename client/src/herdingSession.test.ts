@@ -98,18 +98,34 @@ describe("a sitting at the herding pen", () => {
     expect(session.round.score).toBe(0);
   });
 
-  it("ends a round still going when the panel is closed, paid as it stands, and tells the bank what it came to", async () => {
+  it("pays nothing for a round left unfinished when the panel is closed, as a round quit part-way earns nothing", async () => {
     const till = bank();
     const session = new HerdingSession(till, () => 1);
     session.act();
-    wait(session, 10);
-    session.round.frogs.forEach((frog, n) => Object.assign(frog, n < 5 ? { caught: true } : {}));
+    wait(session, 5);
+    session.round.frogs.forEach((frog, n) => Object.assign(frog, n < 3 ? { caught: true } : {}));
 
     session.leave();
     await settle();
 
-    expect(till.finish).toHaveBeenCalledWith(5, 100);
-    expect(till.left).toHaveBeenCalledWith(50);
+    expect(till.finish).not.toHaveBeenCalled();
+    expect(till.left).not.toHaveBeenCalled();
+    expect(session.state).toBe("over");
+  });
+
+  it("keeps what finished rounds earned when the panel is closed after them", async () => {
+    const till = bank();
+    const session = new HerdingSession(till, () => 1);
+    session.act();
+    wait(session, 10);
+    session.round.frogs.forEach((frog, n) => Object.assign(frog, n < 8 ? { caught: true } : { escaped: true }));
+    session.tick(0.02);
+    await settle();
+
+    session.leave();
+
+    expect(till.finish).toHaveBeenCalledTimes(1);
+    expect(session.totalCoins).toBe(80);
   });
 });
 

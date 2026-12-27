@@ -1299,7 +1299,6 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
     };
     return () => overlay.showHerding({
       start: () => connection.startHerding(),
-      left: leftWith,
       finish: async (caught, halfSecondsLeft) => {
         const paid = await connection.finishHerding(caught, halfSecondsLeft);
         if (me) {

@@ -11,8 +11,6 @@ import { fieldDepth, fieldWidth, frogsInARound, HerdRound, type HerdHappening, t
 export interface HerdBank {
   start(): Promise<void>;
   finish(caught: number, halfSecondsLeft: number): Promise<{ coins: number; totalCoins: number }>;
-  /** Told what a round left part-way earned (more than nothing): its panel is closed, so its result can't say. */
-  left?(coins: number): void;
 }
 
 /** How long a round's result is up before a click starts another. */
@@ -45,7 +43,6 @@ export class HerdingSession {
   totalCoins = 0;
 
   private starting: Promise<void> = Promise.resolve();
-  private settling: Promise<void> = Promise.resolve();
   private overFor = 0;
   private readonly held = new Set<Way>();
   private cues: Cue[] = [];
@@ -183,22 +180,19 @@ export class HerdingSession {
   }
 
   /**
-   * The panel was closed: a round still going ends there and is paid as it stands, and the bank is told what that came
-   * to, since no result is left on screen to say it.
+   * The panel was closed: a round still going ends there unfinished and pays nothing (as quitting part-way earns
+   * nothing); the rounds finished before it were paid as they ended.
    */
   leave(): void {
     if (this.state !== "playing") return;
-    this.end();
-    void this.settling.then(() => {
-      if (this.payment?.state === "paid" && this.payment.coins > 0) this.bank.left?.(this.payment.coins);
-    });
+    this.state = "over";
   }
 
   private end(): void {
     this.state = "over";
     const { caught, halfSecondsLeft } = this.round;
     this.payment = { state: "waiting" };
-    this.settling = this.starting
+    void this.starting
       .then(() => this.bank.finish(caught, halfSecondsLeft))
       .then((paid) => {
         this.payment = { state: "paid", coins: paid.coins, total: paid.totalCoins };
