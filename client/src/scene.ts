@@ -642,7 +642,7 @@ export class RoomScene {
     const skies = new Map<string, Color4>();
     const distant = new Set<string>();
     const baseGround = world ? groundChunkOf(chunks, arrival) : arrival;
-    this.aloneIn = world ? undefined : arrival.roomId;
+    this.aloneIn = aloneIn(world !== undefined, arrival);
     this.snowy = this.weatherOver(room, outdoors(world !== undefined, arrival));
     for (const chunk of chunks) {
       this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, jetties, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
@@ -2090,6 +2090,11 @@ export function pondTapped(
   const first = meshes.find((mesh) => mesh && ponds.has(mesh));
   const stand = first ? jetties.get(first) : undefined;
   return first && !(onOwnCat && stand) ? { stand } : undefined;
+}
+
+/** The room drawn on its own; none in the open world. */
+function aloneIn(inWorld: boolean, arrival: PlacedChunk): string | undefined {
+  return inWorld ? undefined : arrival.roomId;
 }
 
 /** Whether a room is drawn outdoors (the open world, or a room alone with ground round it): lit by the hour, under the weather. */

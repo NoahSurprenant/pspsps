@@ -1067,7 +1067,7 @@ describe("RoomScene by the hour", () => {
   });
 
   it("throws a soap bubble from the washing side of the Hotel's spa, and the season's throw from its gym", () => {
-    const felix = { playerId: "felix", displayName: "Felix", furColor: "Grey", x: 6, z: 0, pose: null, hat: null, collar: null };
+    const felix = { playerId: "felix", displayName: "Felix", furColor: "Grey" as const, x: 6, z: 0, pose: null, hat: null, collar: null };
     const coveredFrom = (fromX: number) => {
       const { view, scene } = at(12, { ...room, roomId: "hotel-spa", cats: [felix] });
       view.place(felix);
