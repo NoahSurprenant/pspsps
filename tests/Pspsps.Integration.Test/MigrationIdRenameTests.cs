@@ -57,8 +57,8 @@ public sealed class MigrationIdRenameTests
         var cat = Guid.NewGuid();
         // Values no migration would write: running the snow track's or the suits' migrations again would change them.
         await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO players (id, display_name, fur_color, coins, is_guest, created_at, outfit_version, duel_wins, is_ninja, fire_wins, fire_suit_points, water_wins, water_suit_points, snow_wins, snow_xp, snow_rank, has_fire_gem)
-            VALUES ({cat}, 'Old', 'Grey', 7, true, now(), 0, 90, true, 3, 41, 2, 17, 2, 12345, 9, true)
+            INSERT INTO players (id, display_name, fur_color, coins, is_guest, created_at, outfit_version, duel_wins, is_ninja, fire_wins, water_wins, snow_wins, snow_xp, snow_rank, has_fire_gem)
+            VALUES ({cat}, 'Old', 'Grey', 7, true, now(), 0, 90, true, 3, 2, 2, 12345, 9, true)
             """);
         // The history as a server from before the rename left it: the rollback in the docs gives exactly that.
         var renamedRows = await db.Database.ExecuteSqlRawAsync(MigrationIdRenames.RollbackSql);
@@ -81,10 +81,6 @@ public sealed class MigrationIdRenameTests
         var renamedAgain = await MigrationIdRenames.ApplyAsync(db, CancellationToken.None);
         var again = await HistoryAsync(db);
         var player = await db.Players.AsNoTracking().SingleAsync(p => p.Id == cat);
-        // The suits' points on their old scale, kept for servers from before the experience columns (SuitExperience).
-        var oldSuits = await db.Players.Where(p => p.Id == cat)
-            .Select(p => new { Fire = EF.Property<int>(p, "FireSuitPoints"), Water = EF.Property<int>(p, "WaterSuitPoints") })
-            .SingleAsync();
 
         Assert.Multiple(() =>
         {
@@ -95,8 +91,8 @@ public sealed class MigrationIdRenameTests
             Assert.That(renamedAgain, Is.Zero, "a later run renames nothing");
             Assert.That(again, Is.EqualTo(history), "a later run changes nothing");
             Assert.That((player.SnowXp, player.SnowRank, player.SnowWins), Is.EqualTo((12345, 9, 2)));
-            Assert.That((player.FireWins, oldSuits.Fire, player.HasFireGem), Is.EqualTo((3, 41, true)));
-            Assert.That((player.WaterWins, oldSuits.Water, player.Coins), Is.EqualTo((2, 17, 7)));
+            Assert.That((player.FireWins, player.HasFireGem), Is.EqualTo((3, true)));
+            Assert.That((player.WaterWins, player.Coins), Is.EqualTo((2, 7)));
         });
         await db.Database.EnsureDeletedAsync();
     }

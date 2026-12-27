@@ -299,7 +299,7 @@ Places are `FireStones.PlacesOf`: the winner first, then the cats still in at th
 energy, then the cats knocked out, the later battle first; of equals (one battle, or the same energy) the later seat is
 placed ahead, so every place is one cat's; a cat that leaves the game still in it takes the place it left at (below any cat out after it) but earns nothing.
 Nothing is added past the whole suit. Experience is kept in `fire_suit_xp` and `water_suit_xp` (`SuitExperience`); the
-older `fire_suit_points` and `water_suit_points`, on the old scale, are left for servers from before it and are to be dropped. Games against the Sensei add nothing.
+older `fire_suit_points` and `water_suit_points`, on the old scale, were dropped by `DropOldSuitPoints`. Games against the Sensei add nothing.
 A cat wears a piece in its own slot, beside the hat and collar: the feet (on each paw), the body and the face.
 
 The Sensei sits on the green cushion of his dais under the Ember Hall's torii (`fire-sensei-dais`; the browser draws him there,

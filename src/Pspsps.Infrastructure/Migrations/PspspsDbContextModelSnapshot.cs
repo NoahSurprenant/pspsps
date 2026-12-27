@@ -16,7 +16,7 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227000738_PetDigOnce";
+    public override string LastMigrationId => "20261227052314_DropOldSuitPoints";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -376,10 +376,6 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(32)")
                     .HasColumnName("feet");
 
-                b.Property<int>("FireSuitPoints")
-                    .HasColumnType("integer")
-                    .HasColumnName("fire_suit_points");
-
                 b.Property<int>("FireSuitXp")
                     .HasColumnType("integer")
                     .HasColumnName("fire_suit_xp");
@@ -465,10 +461,6 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("WalkingPetId")
                     .HasColumnType("uuid")
                     .HasColumnName("walking_pet_id");
-
-                b.Property<int>("WaterSuitPoints")
-                    .HasColumnType("integer")
-                    .HasColumnName("water_suit_points");
 
                 b.Property<int>("WaterSuitXp")
                     .HasColumnType("integer")
