@@ -313,6 +313,29 @@ public sealed class PetsTests
     }
 
     [Test]
+    public async Task ADigFromTwoTabsAtOnce_FindsOneThing_TheOtherTabToldToWait()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(400);
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await Pets(time).WalkAsync(cat, pet.Id, CancellationToken.None);
+        // The other tab's frog is lucky and finds food; this tab's would find coins.
+        var lucky = new PetService(Game.Get<IApplicationDbContext>(), Rooms(), Game.Get<IChatFilterProvider>(), time, n => n == 5 ? 1 : 0);
+        await using var db = RacingContext(ct => lucky.DigAsync(cat, ct));
+        var unlucky = new PetService(db, Rooms(), Game.Get<IChatFilterProvider>(), time, n => n == PetCare.DigLuckOutOf ? n - 1 : 90);
+
+        var refused = await Assert.ThrowsAsync<DomainException>(() => unlucky.DigAsync(cat, CancellationToken.None));
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused?.Message, Is.EqualTo("Pip is tired of digging. Ask again in a moment."));
+            Assert.That(saved.Wardrobe.Coins, Is.Zero, "no coins from the second dig");
+            Assert.That(saved.Supplies.Keys.Count(id => PetCare.FoundFoods.Any(f => f.Id == id)), Is.EqualTo(1), "the food the first dig found");
+        });
+    }
+
+    [Test]
     public async Task TheLastAppleFedFromTwoTabsAtOnce_IsEatenOnce()
     {
         var time = new FakeTimeProvider(Start);
