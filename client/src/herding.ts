@@ -199,7 +199,7 @@ export class HerdRound {
 
   /** <seconds> more of the round: the frogs move once a tick. */
   step(seconds: number): void {
-    if (this.over || !(seconds > 0)) return;
+    if (this.over || Number.isNaN(seconds) || seconds <= 0) return;
     this.carried += seconds;
     const tick = 1 / ticksPerSecond;
     while (this.carried >= tick - 1e-9 && !this.over) {
