@@ -119281,11 +119281,11 @@
             },
             {
               "shape": "box",
-              "width": 0.015,
+              "width": 0.023,
               "height": 1,
               "depth": 0.06,
               "at": [
-                -9.015,
+                -9.011,
                 2.75,
                 -3.6
               ],
@@ -119363,7 +119363,7 @@
             },
             {
               "shape": "box",
-              "width": 0.015,
+              "width": 0.047,
               "height": 1,
               "depth": 0.06,
               "at": [
@@ -119938,11 +119938,11 @@
             },
             {
               "shape": "box",
-              "width": 0.015,
+              "width": 0.023,
               "height": 1,
               "depth": 0.06,
               "at": [
-                9.015,
+                9.011,
                 2.75,
                 -3.6
               ],
@@ -120020,11 +120020,11 @@
             },
             {
               "shape": "box",
-              "width": 0.015,
+              "width": 0.023,
               "height": 1,
               "depth": 0.06,
               "at": [
-                9.015,
+                9.011,
                 2.75,
                 2.4
               ],
@@ -121600,11 +121600,11 @@
               "shape": "box",
               "width": 0.88,
               "height": 0.353,
-              "depth": 0.006,
+              "depth": 0.038,
               "at": [
                 -2.6,
                 2.436,
-                6.812
+                6.82
               ],
               "colour": "#2f7fb0",
               "outlined": false
@@ -121613,7 +121613,7 @@
               "shape": "box",
               "width": 0.1,
               "height": 0.12,
-              "depth": 0.006,
+              "depth": 0.022,
               "at": [
                 -2.6,
                 2.691,
@@ -121626,7 +121626,7 @@
               "shape": "box",
               "width": 0.09,
               "height": 0.12,
-              "depth": 0.006,
+              "depth": 0.022,
               "at": [
                 -2.6,
                 2.81,
@@ -121639,7 +121639,7 @@
               "shape": "box",
               "width": 0.08,
               "height": 0.1,
-              "depth": 0.006,
+              "depth": 0.022,
               "at": [
                 -2.6,
                 2.92,
@@ -121652,11 +121652,11 @@
               "shape": "box",
               "width": 0.1,
               "height": 0.07,
-              "depth": 0.006,
+              "depth": 0.038,
               "at": [
                 -2.6,
                 3,
-                6.812
+                6.82
               ],
               "colour": "#fff2b0",
               "outlined": false
@@ -121665,11 +121665,11 @@
               "shape": "box",
               "width": 0.12,
               "height": 0.04,
-              "depth": 0.006,
+              "depth": 0.038,
               "at": [
                 -2.6,
                 3.05,
-                6.812
+                6.82
               ],
               "colour": "#8e1d24",
               "outlined": false
@@ -121747,11 +121747,11 @@
               "shape": "box",
               "width": 0.78,
               "height": 0.232,
-              "depth": 0.006,
+              "depth": 0.038,
               "at": [
                 -0.95,
                 2.776,
-                6.812
+                6.82
               ],
               "colour": "#3f8fc0",
               "outlined": false
@@ -121760,11 +121760,11 @@
               "shape": "box",
               "width": 0.34,
               "height": 0.07,
-              "depth": 0.006,
+              "depth": 0.022,
               "at": [
                 -0.95,
                 2.88,
-                6.807
+                6.799
               ],
               "colour": "#7a5230",
               "outlined": false
@@ -121773,11 +121773,11 @@
               "shape": "box",
               "width": 0.02,
               "height": 0.28,
-              "depth": 0.006,
+              "depth": 0.022,
               "at": [
                 -0.95,
                 3,
-                6.801
+                6.793
               ],
               "colour": "#2a2230",
               "outlined": false
@@ -122000,11 +122000,11 @@
               "shape": "box",
               "width": 0.45,
               "height": 0.3,
-              "depth": 0.006,
+              "depth": 0.014,
               "at": [
                 3,
                 3.05,
-                6.82
+                6.816
               ],
               "colour": "#efdfae",
               "outlined": false
@@ -122013,11 +122013,11 @@
               "shape": "box",
               "width": 0.3,
               "height": 0.26,
-              "depth": 0.006,
+              "depth": 0.014,
               "at": [
                 2.95,
                 2.72,
-                6.82
+                6.816
               ],
               "colour": "#efdfae",
               "outlined": false
@@ -122026,11 +122026,11 @@
               "shape": "box",
               "width": 0.2,
               "height": 0.16,
-              "depth": 0.006,
+              "depth": 0.014,
               "at": [
                 3.85,
                 3.1,
-                6.82
+                6.816
               ],
               "colour": "#efdfae",
               "outlined": false
