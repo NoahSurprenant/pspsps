@@ -816,7 +816,7 @@ describe("RoomScene", () => {
       inner.project = () => at;
       inner.stackDoorLabels();
 
-      expect(inner.doorLabels.map((entry) => entry.label.linkOffsetX)).toEqual([0]);
+      expect(inner.doorLabels.map((entry) => entry.label.linkOffsetX)).toEqual(["0px"]);
     }
   });
 
