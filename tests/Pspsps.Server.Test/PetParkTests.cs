@@ -324,7 +324,7 @@ public sealed class PetParkTests
         }
 
         SetTheRedrawnAside(Shop, now, before,
-            new Redrawn(24, 18, 20, [-2.4, 2.4, 0, 0.08, -3, 1.75], [0, 0.03, 1]),
+            new Redrawn(24, 18, 22, [-2.4, 2.4, 0, 0.08, -3, 1.75], [0, 0.04, 1]),
             new Redrawn(42, 10, 18, [-6.07, -4.73, 2.9, 4.31, 3.78, 5.1], [-5.4, 3.62, 3.94], CatEye),
             new Redrawn(52, 10, 18, [-0.67, 0.67, 2.9, 4.31, 3.78, 5.1], [0, 3.62, 3.94], CatEye),
             new Redrawn(62, 10, 18, [2.33, 3.67, 2.9, 4.31, 3.78, 5.1], [3, 3.62, 3.94], CatEye),
