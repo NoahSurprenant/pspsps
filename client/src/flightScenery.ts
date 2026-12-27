@@ -103,10 +103,10 @@ export const flightScenery: readonly FlightScenery[] = [
     covers: [[0, "wood"], [27, "grass"], [46, "paving"], [124, "grass"], [146, "sand"]],
     places: [{ room: "dock", x: 8, width: 28, depth: 24, lift: 1 }, { room: "plaza", x: 86, width: 34, depth: 22, near: 6 }, { room: "ice-rink", x: 134, width: 24, depth: 16 }, { room: "fort", x: 168, width: 34, depth: 16 }],
     rows: [
-      { kinds: pines, from: 27, to: 48, every: 3.4, size: 1.6, z: 7 },
+      { kinds: pines, from: 27, to: 48, every: 3.4, size: 1.6, z: 9 },
       { kinds: garden, from: 27, to: 49, every: 2.7, size: 0.9, z: 2.6 },
-      { kinds: ["lamp", "town2-planter", "plaza2-stone-bench", "field-arrow-sign"], from: 71, to: 81, every: 3, size: 0.9, z: 2.6 },
-      { kinds: ["bench", "field-flowers", "lamp"], from: 101, to: 107, every: 2.6, size: 0.9, z: 2.6 },
+      { kinds: ["flower-bed", "town2-planter", "plaza2-stone-bench", "field-arrow-sign"], from: 71, to: 81, every: 3, size: 0.9, z: 2.6 },
+      { kinds: ["bench", "field-flowers", "field-bush"], from: 101, to: 107, every: 2.6, size: 0.9, z: 2.6 },
       { kinds: garden, from: 121, to: 146, every: 2.9, size: 0.9, z: 2.6 },
       { kinds: ["fort-balloon-pile", "field-bucket", "fort-balloon-target", "fort-sand-cat"], from: 151, to: 189, every: 5, size: 1, z: 3 },
       { kinds: ["dock2-pine", "field-big-tree", "shore-pine"], from: 30, to: 60, every: 7, size: 2, z: 17 },
@@ -122,10 +122,10 @@ export const flightScenery: readonly FlightScenery[] = [
     places: [{ room: "fort", x: 14, width: 28, depth: 16 }, { room: "town-square", x: 62, width: 36, depth: 16, near: 6 }, { room: "forest", x: 110, width: 34, depth: 16, near: 3 }, { room: "forest", x: 146, width: 30, depth: 16, near: 5 }, { room: "cove", x: 190, width: 34, depth: 14 }],
     rows: [
       { kinds: garden, from: 23, to: 33, every: 2.4, size: 0.9, z: 2.6 },
-      { kinds: ["town2-table", "lamp", "town2-planter", "bench"], from: 48.5, to: 54, every: 2.6, size: 0.9, z: 2.6 },
-      { kinds: ["town2-mailbox", "town2-planter", "lamp"], from: 61.5, to: 68, every: 2.6, size: 0.9, z: 2.6 },
+      { kinds: ["town2-table", "flower-bed", "town2-planter", "bench"], from: 48.5, to: 54, every: 2.6, size: 0.9, z: 2.6 },
+      { kinds: ["town2-mailbox", "town2-planter", "bench"], from: 61.5, to: 68, every: 2.6, size: 0.9, z: 2.6 },
       { kinds: ["forest2-fern", "field-mushrooms", "forest2-stump", "field-bush", "forest2-boulder"], from: 85, to: 170, every: 3.1, size: 0.9, z: 2.6 },
-      { kinds: pines, from: 88, to: 170, every: 5.3, size: 1.9, z: 6 },
+      { kinds: pines, from: 88, to: 170, every: 5.3, size: 1.9, z: 10 },
       { kinds: ["field-towel", "field-umbrella", "field-log", "cove-lamp-post"], from: 173, to: 182, every: 4.2, size: 1.3, z: 3 },
     ],
     solids: [
@@ -136,7 +136,7 @@ export const flightScenery: readonly FlightScenery[] = [
   {
     sky: sunset,
     covers: [[0, "sand"], [20, "sea"], [72, "sand"], [78, "grass"], [150, "paving"]],
-    places: [{ room: "cove", x: 4, width: 24, depth: 14 }, { room: "mine", x: 113, width: 24, depth: 14, lift: 5.6 }, { room: "dojo-courtyard", x: 190, width: 40, depth: 14, near: 5 }],
+    places: [{ room: "cove", x: 2, width: 34, depth: 14 }, { room: "mine", x: 113, width: 38, depth: 14, lift: 5.6 }, { room: "dojo-courtyard", x: 190, width: 40, depth: 14, near: 5 }],
     rows: [
       { kinds: ["shore-rocks", "beach2-buoy", "shore-rocks"], from: 27, to: 70, every: 9, size: 1.3, z: 7, lift: -0.7 },
       { kinds: ["sailboat"], from: 24, to: 70, every: 13, size: 1.9, z: 17, lift: -0.6 },
@@ -145,24 +145,25 @@ export const flightScenery: readonly FlightScenery[] = [
       { kinds: ["courtyard-stone-lantern", "courtyard-pine", "courtyard-cat-statue"], from: 195, to: 217, every: 3.6, size: 1.2, z: 3 },
     ],
     solids: [
-      { is: "pad" }, { is: "rock" }, { is: "house", wall: "#a84a52", roof: "#6d5a4b", trim: "#e9d9a8", storeys: 1 }, { is: "pole", colour: "#7d8794" }, { is: "wall", wall: "#8a8f98" }, { is: "hall" }, { is: "pole", colour: "#c8322e" },
+      { is: "pad" }, { is: "rock" }, { is: "house", wall: "#a84a52", roof: "#6d5a4b", trim: "#e9d9a8", storeys: 1 }, { is: "pole", colour: "#2f8fb8" }, { is: "wall", wall: "#8a8f98" }, { is: "hall" }, { is: "pole", colour: "#c8322e" },
     ],
   },
   {
     sky: evening,
     covers: [[0, "paving"], [16, "grass"], [94, "grass"], [118, "snow"], [176, "grass"], [196, "sand"], [212, "sea"]],
-    places: [{ room: "dojo-courtyard", x: 4, width: 22, depth: 14, near: 3 }, { room: "ice-rink", x: 41, width: 34, depth: 16 }, { room: "peakside-village", x: 78, width: 30, depth: 16, near: 5, from: -5.5 }, { room: "beach", x: 202, width: 18, depth: 24 }],
+    places: [{ room: "dojo-courtyard", x: 0, width: 40, depth: 14, near: 5 }, { room: "ice-rink", x: 41, width: 34, depth: 16 }, { room: "peakside-village", x: 78, width: 30, depth: 16, near: 5, from: -5.5 }, { room: "beach", x: 202, width: 18, depth: 24 }],
     rows: [
-      { kinds: ["goal", "field-bush", "bench", "lamp"], from: 20, to: 62, every: 6, size: 1.2, z: 3 },
+      { kinds: ["goal", "field-bush", "bench", "flower-bed"], from: 20, to: 62, every: 6, size: 1.2, z: 3 },
+      { kinds: ["lamp"], from: 23, to: 62, every: 13, size: 0.4, z: 10 },
       { kinds: ["village2-log-pile", "village2-tube-pile", "village2-bench"], from: 82, to: 90, every: 3.6, size: 1.2, z: 3 },
-      { kinds: ["dock2-pine", "shore-pine", "field-pine"], from: 92, to: 116, every: 3.2, size: 1.8, z: 5 },
-      { kinds: ["shore-pine", "peaks2-boulder", "dock2-pine", "peaks-crag"], from: 117, to: 182, every: 4.3, size: 1.7, z: 4 },
-      { kinds: ["peaks-hut", "dock2-pine", "shore-lift-tower", "dock2-pine", "peaks-lift-station", "dock2-pine"], from: 120, to: 178, every: 6.5, size: 2.6, z: 10 },
-      { kinds: ["peaks2-track-flag", "peaks2-scree", "shore-post"], from: 121, to: 176, every: 4.8, size: 0.8, z: 0.9 },
-      { kinds: ["beach2-umbrella", "shore-rowboat", "field-bonfire", "dock2-pine"], from: 193, to: 210, every: 4.6, size: 1.4, z: 4 },
+      { kinds: ["dock2-pine", "shore-pine", "field-pine"], from: 92, to: 116, every: 3.2, size: 1.8, z: 10 },
+      { kinds: ["peaks2-boulder", "field-log", "peaks-crag"], from: 117, to: 182, every: 4.3, size: 1.4, z: 4 },
+      { kinds: ["peaks-hut", "dock2-pine", "shore-lift-tower", "dock2-pine", "peaks-lift-station", "dock2-pine"], from: 120, to: 178, every: 6.5, size: 2.6, z: 12 },
+      { kinds: ["peaks2-track-flag", "peaks2-scree", "shore-post"], from: 121, to: 176, every: 4.8, size: 0.8, z: 2.6 },
+      { kinds: ["beach2-umbrella", "shore-rowboat", "field-bonfire", "shore-rocks"], from: 193, to: 210, every: 4.6, size: 1.4, z: 4 },
     ],
     solids: [
-      { is: "pad" }, { is: "pole", colour: "#f4f1ea" }, { is: "pole", colour: "#f4f1ea" }, { is: "house", wall: "#c98f5a", roof: "#f3f7fb", trim: "#7a4a30", storeys: 2 },
+      { is: "pad" }, { is: "pole", colour: "#2f8fb8" }, { is: "pole", colour: "#c8322e" }, { is: "house", wall: "#c98f5a", roof: "#f3f7fb", trim: "#7a4a30", storeys: 2 },
       { is: "pine", colour: "#4b8f7a" }, { is: "pole", colour: "#c8322e" }, { is: "tower" },
     ],
   },
@@ -388,16 +389,35 @@ function solidParts(solid: Solid, span: Span, base: number): Part[] {
     case "pole": {
       const [x0, x1, top] = span;
       const x = (x0 + x1) / 2;
-      const parts = [drum(x, (top + base) / 2, 0, 0.42, top - base, solid.colour, { top: 0.3, sides: 10 }), ball(x, top, 0, 0.6, "#ffd84a"), drum(x, base + 0.2, 0, 1.2, 0.5, "#8a8398", { top: 0.9, sides: 10 })];
+      // Banded, as nothing behind it is: a cat bumps into it.
+      const bands = Math.max(2, Math.round((top - base) / 1.1));
+      const tall = (top - base) / bands;
+      const parts = [
+        ...Array.from({ length: bands }, (_, n) => drum(x, base + tall * (n + 0.5), 0, 0.62, tall, n % 2 === 0 ? "#fffaf0" : solid.colour, { sides: 12 })),
+        ball(x, top, 0, 0.8, "#ffd84a"), drum(x, base + 0.2, 0, 1.4, 0.5, "#8a8398", { top: 1, sides: 10 }),
+      ];
       return [...parts, block(x + 0.85, top - 0.7, 0, 1.5, 0.9, 0.06, "#ff8a3c"), block(x + 0.85, top - 0.7, -0.05, 0.7, 0.36, 0.05, "#fff6e4", { outlined: false })];
     }
   }
 }
 
-/** The cable a chair runs along, over its seat. */
-function cable({ x, y, dx, dy }: FlightThing): Part {
-  const long = Math.hypot(dx, dy) / 10 + 6;
-  return block((x + dx / 2) / 10, (y + dy / 2) / 10 + 1.62, 0.12, long, 0.07, 0.07, "#3b3442", { turn: [0, 0, Math.atan2(dy, dx)], outlined: false });
+/** The cable a chair runs along, over its seat, from a mast on the ground at one end to one at the other. */
+function cable(flown: FlightLevel, { x, y, dx, dy }: FlightThing): Part[] {
+  const z = 1.4;
+  const past = 3;
+  const slope = dy / dx;
+  const ends = [Math.min(x, x + dx) / 10 - past, Math.max(x, x + dx) / 10 + past].map((at) => ({ at, high: y / 10 + (at - x / 10) * slope + 1.62 }));
+  const long = Math.hypot(Math.abs(dx) / 10 + past * 2, (Math.abs(dx) / 10 + past * 2) * slope);
+  return [
+    block((x + dx / 2) / 10, (y + dy / 2) / 10 + 1.62, 0.12, long, 0.07, 0.07, "#3b3442", { turn: [0, 0, Math.atan(slope)], outlined: false }),
+    ...ends.flatMap(({ at, high }) => {
+      const foot = groundHeight(flown, at);
+      return [
+        drum(at, (high + foot) / 2, z, 0.6, high - foot, "#7d8794", { top: 0.44, sides: 10 }), block(at, high + 0.05, z / 2, 0.3, 0.3, z + 0.6, "#59536b"),
+        drum(at, high, 0.1, 0.8, 0.16, "#3b3442", { turn: [Math.PI / 2, 0, 0], sides: 16 }), drum(at, foot + 0.2, z, 1.5, 0.6, "#8a8398", { top: 1.1, sides: 10 }),
+      ];
+    }),
+  ];
 }
 
 /** The height of the ground at <x> metres. */
@@ -409,30 +429,31 @@ export function groundHeight(level: Pick<FlightLevel, "ground">, x: number): num
   return (h0 + (h1 - h0) * Math.min(1, Math.max(0, (x * 10 - x0) / (x1 - x0)))) / 10;
 }
 
-/** Everything of a level that stands still and is touched or stood beside: its places, props, roofs, walls, trees and pads. */
-export function levelParts(level: number): Part[] {
+/** Everything of a level that stands still: what a flight can touch (<solid>: roofs, walls, trees and pads), and the places and props <behind> it. */
+export function levelParts(level: number): { solid: Part[]; behind: Part[] } {
   const flown = flightLevels[level];
   const scenery = flightScenery[level];
-  if (!flown || !scenery) return [];
+  if (!flown || !scenery) return { solid: [], behind: [] };
   const metres = (span: readonly [number, number, number]): Span => [span[0] / 10, span[1] / 10, span[2] / 10];
   const base = (span: Span) => Math.min(groundHeight(flown, span[0]), groundHeight(flown, span[1]));
   const pad = metres(flown.pad);
   const overTower = flown.solids.some(([x0, , top]) => x0 === flown.pad[0] && top === flown.pad[2]);
-  const parts = [
-    ...scenery.places.flatMap(placeParts),
-    ...scenery.rows.flatMap((row, n) => rowParts(flown, row, level * 31 + n + 1)),
+  const behind = [
+    ...scenery.places.flatMap(placeParts), ...scenery.rows.flatMap((row, n) => rowParts(flown, row, level * 31 + n + 1)),
+    ...flown.things.filter((thing) => thing.kind === "chair").flatMap((thing) => cable(flown, thing)),
+  ];
+  const solid = [
     ...flown.solids.flatMap((solid, n) => {
       const span = metres(solid);
       const is = scenery.solids[n];
       return is ? solidParts(is, span, base(span)) : [];
     }),
     ...(overTower ? [] : padParts(pad, base(pad))),
-    ...flown.things.filter((thing) => thing.kind === "chair").map((thing) => cable(thing)),
     // An arrow over the pad: land here.
     ...[0, 1].map((n) => drum((pad[0] + pad[1]) / 2, pad[2] + 5.4 - n * 0.9, 2.2, n === 0 ? 0.5 : 0.1, 0.9, "#ff8a3c", { top: n === 0 ? 0.5 : 1.5, sides: n === 0 ? 8 : 3 })),
   ];
   // At night the windows are lit.
-  return scenery.sky.stars ? parts.map((part) => (part.colour === glass ? { ...part, colour: "#ffd98a" } : part)) : parts;
+  return { behind, solid: scenery.sky.stars ? solid.map((part) => (part.colour === glass ? { ...part, colour: "#ffd98a" } : part)) : solid };
 }
 
 /** The colours of the rooms' lamps, lanterns and lit windows: at night they keep their own light. */

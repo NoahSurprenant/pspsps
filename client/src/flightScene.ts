@@ -16,7 +16,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type Outfit } from "./cat";
 import { type FlightHappening, type FlightSpot, type IslandFlight, left, metre, right, shieldTicks, thingAt, up } from "./flight";
 import { flightLevels, type FlightThingKind } from "./flightLevels";
-import { blend, type Cover, coverAt, covers, farParts, flightScenery, groundHeight, isLit, levelParts, scatter } from "./flightScenery";
+import { blend, type Cover, coverAt, covers, farParts, type FlightSky, flightScenery, groundHeight, isLit, levelParts, scatter } from "./flightScenery";
 import type { FlightSession } from "./flightSession";
 import { ball, block, drum } from "./gameSet";
 import { buildParts, ink, type Part } from "./props";
@@ -28,6 +28,12 @@ const fov = 0.62;
 /** The ground's near edge, and the metres of earth shown under it when the cat is low. */
 const edge = -1.7;
 const under = 1.9;
+/** How wide the line round scenery is, and round what a cat can bump into. */
+export const behindEdge = 0.02;
+export const solidEdge = 0.065;
+/** The haze over scenery: from so far in front of the flight to so far behind it, where nothing shows through. */
+const hazeFrom = -11;
+const hazeTo = 42;
 /** The scenery is built in pieces this long, so what is out of the picture isn't drawn. */
 const pieceLength = 24;
 
@@ -162,6 +168,7 @@ export class FlightScene {
     this.camera.minZ = 1;
     this.camera.maxZ = 260;
     this.camera.fov = fov;
+    scene.fogMode = Scene.FOGMODE_LINEAR;
     this.set = new TransformNode("flight-set", scene);
 
     this.rider = new TransformNode("flyer", scene);
@@ -181,6 +188,8 @@ export class FlightScene {
       flame.position.set(x, 0.98, -0.62);
       return [flame];
     });
+    // The cat too: whatever flies is clear of the haze.
+    for (const mesh of this.body.getChildMeshes(false)) mesh.applyFog = false;
     this.chute = this.made("parachute", parachute());
     if (this.chute) this.chute.parent = this.rider;
     this.puffs = Array.from({ length: 14 }, (_, n) => this.made(`puff${n}`, [{ ...ball(0, 0, 0, 0.42, "#ffffff"), outlined: false }])).filter((mesh) => mesh !== undefined);
@@ -191,8 +200,9 @@ export class FlightScene {
 
   private made(name: string, parts: readonly Part[]): Mesh | undefined {
     const mesh = buildParts(this.scene, name, parts, { moves: true, edge: 0.035 });
-    if (mesh) mesh.isPickable = false;
-    return mesh;
+    if (!mesh) return undefined;
+    mesh.isPickable = false;
+    return unhazed(mesh);
   }
 
   /** Draws the flight as it is, <between> of the way from where the cat was to where it is. */
@@ -221,6 +231,8 @@ export class FlightScene {
     this.seen = seen;
     this.camera.position.set(seen.x, seen.y + seen.high * 0.06, -seen.back);
     this.camera.setTarget(new Vector3(seen.x, seen.y, 0));
+    this.scene.fogStart = seen.back + hazeFrom;
+    this.scene.fogEnd = seen.back + hazeTo;
   }
 
   private placeRider(flight: IslandFlight, x: number, y: number, seconds: number): void {
@@ -343,29 +355,37 @@ export class FlightScene {
     const { sky } = scenery;
     this.scene.clearColor = Color4.FromHexString(`${sky.low}ff`);
     this.buildSky(flight.level);
-    this.keep(buildParts(this.scene, "far", farParts(flight.level)));
+    const far = this.keep(buildParts(this.scene, "far", farParts(flight.level)));
+    if (far) unhazed(far);
     this.keep(this.quads("ground", this.groundQuads(flight.level)), sky.tint);
     this.keep(this.quads("marks", this.markQuads(flight.level)), sky.tint);
     this.glints = this.keep(this.quads("glints", this.glintQuads(flight.level)), sky.tint);
     this.glints?.unfreezeWorldMatrix();
-    const parts = levelParts(flight.level);
-    const lit = sky.stars ? parts.filter(isLit) : [];
-    this.keep(buildParts(this.scene, "lamps", lit, { edge: 0.04 }));
+    const { behind, solid } = levelParts(flight.level);
+    this.buildPieces("scenery", behind, behindEdge, sky);
+    // What a cat bumps into is drawn in full colour and a bold line, clear of the haze over what is behind it.
+    this.buildPieces("solid", solid, solidEdge, sky).forEach(unhazed);
     this.beam = sky.stars ? this.lampBeam(flight.place.pad) : undefined;
-    const pieces = new Map<number, Part[]>();
-    for (const part of parts.filter((each) => !lit.includes(each))) {
-      const piece = Math.floor(part.at[0] / pieceLength);
-      const sofar = pieces.get(piece);
-      if (sofar) sofar.push(part);
-      else pieces.set(piece, [part]);
-    }
-    for (const [piece, parts] of pieces) this.keep(buildParts(this.scene, `scenery${piece}`, parts, { edge: 0.04 }), sky.tint);
+    this.scene.fogColor = Color3.FromHexString(sky.haze);
     this.things = flight.place.things.map((thing) => this.keep(this.made(thing.kind, thingArt[thing.kind])));
 
     this.coins = this.copies("coin", flight.coins);
     this.gems = this.copies("gem", flight.gems);
     this.cans = this.copies("can", flight.cans);
     this.packs = this.copies("pack", flight.spareSpots);
+  }
+
+  /** Builds <parts> into meshes a piece of the level long, those that shine at night in their own light. */
+  private buildPieces(name: string, parts: readonly Part[], edgeWide: number, sky: FlightSky): Mesh[] {
+    const pieces = new Map<string, Part[]>();
+    for (const part of parts) {
+      const piece = `${Math.floor(part.at[0] / pieceLength)}${sky.stars && isLit(part) ? "-lit" : ""}`;
+      const sofar = pieces.get(piece);
+      if (sofar) sofar.push(part);
+      else pieces.set(piece, [part]);
+    }
+    return [...pieces].map(([piece, own]) => this.keep(buildParts(this.scene, `${name}${piece}`, own, { edge: edgeWide }), piece.endsWith("lit") ? "#ffffff" : sky.tint))
+      .filter((mesh) => mesh !== undefined);
   }
 
   private keep<T extends Mesh>(mesh: T | undefined, tint = "#ffffff"): T | undefined {
@@ -414,7 +434,7 @@ export class FlightScene {
       mesh.unfreezeWorldMatrix();
       mesh.parent = this.camera;
       mesh.position.z = 100;
-      mesh.renderingGroupId = 0;
+      unhazed(mesh);
     }
   }
 
@@ -495,7 +515,7 @@ export class FlightScene {
     const shafts = [-1, 1].map((side): Quad => [[side * 0.6, 0.4, 0, light], [side * 0.6, -0.4, 0, light], [side * 34, -5, 0, light], [side * 34, 3, 0, light]]);
     const mesh = this.keep(this.quads("beam", shafts, [0.55, 0.55, 0, 0]));
     if (!mesh) return undefined;
-    mesh.unfreezeWorldMatrix();
+    unhazed(mesh).unfreezeWorldMatrix();
     mesh.position.set((x0 + x1) / 20 + 1.1, top / 10 + 2.7, 2.4);
     return mesh;
   }
@@ -523,6 +543,12 @@ export class FlightScene {
     mesh.freezeWorldMatrix();
     return mesh;
   }
+}
+
+/** <mesh> drawn clear of the haze over the scenery. */
+function unhazed(mesh: Mesh): Mesh {
+  mesh.applyFog = false;
+  return mesh;
 }
 
 /** A flat four-sided piece: each corner's place and colour. */

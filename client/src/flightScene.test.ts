@@ -6,7 +6,7 @@ import { loadCatModel } from "./cat";
 import { IslandFlight, metre, mostSide, thingAt, ticksPerSecond, up } from "./flight";
 import { flightLevels } from "./flightLevels";
 import { farParts, flightScenery, groundHeight, isLit, levelParts } from "./flightScenery";
-import { FlightScene, framing, leastHigh, leastWide, poseOf } from "./flightScene";
+import { behindEdge, FlightScene, framing, leastHigh, leastWide, poseOf, solidEdge } from "./flightScene";
 import { setLooks } from "./looks";
 import { type PropDesign, setPropDesigns } from "./props";
 import { modelBytes } from "./testCatModel";
@@ -60,10 +60,26 @@ describe("the picture of a flight", () => {
 
   it("fills every level with its places, lit at night, and hills and clouds behind them", () => {
     flightLevels.forEach((_, level) => {
-      expect(levelParts(level).length).toBeGreaterThan(300);
+      expect(levelParts(level).behind.length).toBeGreaterThan(300);
+      expect(levelParts(level).solid.length).toBeGreaterThan(20);
       expect(farParts(level).length).toBeGreaterThan(40);
     });
-    expect(levelParts(4).some(isLit)).toBe(true);
+    expect(levelParts(4).behind.some(isLit)).toBe(true);
+    expect(levelParts(4).solid.some(isLit)).toBe(true);
+  });
+
+  it("draws what a cat bumps into clear of the haze and in a bolder line than what is behind it", async () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const drawn = new FlightScene(scene, await loadCatModel(scene, modelBytes()), { fur: "Orange", hat: null, collar: null });
+    const flight = new IslandFlight([...flightLevels].slice(0, 1));
+    drawn.update(flight, { x: flight.x, y: flight.y }, 1, 16 / 9, 1 / 60, []);
+    const named = (name: string) => scene.meshes.filter((mesh) => mesh.name.startsWith(name));
+    expect(named("solid").length).toBeGreaterThan(0);
+    expect(named("solid").every((mesh) => !mesh.applyFog)).toBe(true);
+    expect(named("scenery").every((mesh) => mesh.applyFog)).toBe(true);
+    expect(solidEdge).toBeGreaterThan(behindEdge * 2);
+    engine.dispose();
   });
 
   it.each([false, true])("draws each level, its coins gone once taken (reduced motion: %s)", async (still) => {
