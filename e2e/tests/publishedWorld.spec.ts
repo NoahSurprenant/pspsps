@@ -984,6 +984,43 @@ test("the surf spot at Sunny Cove opens surfing, whose freestyle run rides", asy
   await expect(dialog).toBeHidden();
 });
 
+// Island Flight: the jetpack on the Beacon, up the Lighthouse's stairs from the Beach, opens the game over the whole
+// screen. A cat takes off, and one that only climbs burns both its jetpacks dry and comes down by parachute, which ends
+// the flight: the server says what it scored. It reads the world the first test published.
+test("the jetpack on the Beacon opens Island Flight, which takes off and comes down by parachute", async ({ page }) => {
+  test.setTimeout(240_000);
+  await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-room="beach"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "beach", undefined, { timeout: 20_000 });
+  await page.getByRole("button", { name: /to Lighthouse$/ }).focus();
+  await page.keyboard.press("Enter");
+  await expectRoom(page, "Lighthouse");
+  await page.getByRole("button", { name: /to Beacon$/ }).focus();
+  await page.keyboard.press("Enter");
+  await expectRoom(page, "Beacon");
+  await page.getByRole("button", { name: "Fly the jetpack" }).focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Island Flight" });
+  await expect(dialog).toBeVisible();
+  const status = dialog.locator(".cart-run-status");
+  await expect(async () => {
+    await page.keyboard.press("Space");
+    await expect(status).not.toContainText("Press space to start", { timeout: 1000 });
+  }).toPass({ timeout: 45_000 });
+  await page.keyboard.down("ArrowRight");
+  await page.keyboard.down("ArrowUp");
+  await page.waitForTimeout(1500);
+  await dialog.locator(".cart-run-stage").screenshot({ path: "screenshots/flight.png" });
+  await page.keyboard.up("ArrowRight");
+  await expect(status).toContainText("Down by parachute", { timeout: 120_000 });
+  await page.keyboard.up("ArrowUp");
+  await expect(status).toContainText(/You earned \d+ coins/, { timeout: 20_000 });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+});
+
 // Pet frogs: a cat adopts one at the Pet Shop and walks it; another cat there sees it hop beside it; a tap on it opens
 // its sheet; and it goes with its cat into the next room. The coins for it go straight into the test database (fishing
 // up 400 would take minutes), with psql, which the CI runner has; only where there is no psql is the test skipped.

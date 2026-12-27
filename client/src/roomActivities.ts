@@ -12,6 +12,7 @@ const actions: Record<string, string> = {
   "tunnel-cart": "Ride the mine cart",
   "dock2-speedboat": "Ride a tube behind the boat",
   "cove-surf-spot": "Go surfing",
+  "beacon-jetpack": "Fly the jetpack",
   "dojo-new-gate": "Duel with cards",
   "pizza-conveyor": "Make pizzas",
   "books2-game-table": "Play Paw Four",

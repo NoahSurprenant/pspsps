@@ -14,6 +14,7 @@
     <None Include="cove-before-surf-spot.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="fort-before.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="hotel-before.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="lighthouse-beacon-before.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="mine-before.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="peakside-village-before.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="pet-park-before.json" CopyToOutputDirectory="PreserveNewest" />

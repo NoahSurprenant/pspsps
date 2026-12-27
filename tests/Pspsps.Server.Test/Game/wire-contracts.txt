@@ -710,3 +710,12 @@ type WeatherCarried 1: DateTimeOffset Since
 type WeatherCarried 2: DateTimeOffset Until
 type WeatherCarried 3: Int32 Seed
 type WeatherCarried 4: Boolean Winter
+
+grain IFlightGrain 1: Task<Int32> Start()
+grain IFlightGrain 1: Task<Boolean> Move(Int32 flight, IReadOnlyList<Int32> moves)
+grain IFlightGrain 1: Task<FlightPaid> Finish(Int32 flight, Int32 ticks)
+type FlightPaid 0: Int32 Score
+type FlightPaid 1: Int32 Coins
+type FlightPaid 2: Int32 Levels
+type FlightPaid 3: Boolean Completed
+type FlightPaid 4: Boolean AlreadyPaid

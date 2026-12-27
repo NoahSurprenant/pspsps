@@ -855,6 +855,46 @@ public sealed partial class GameHub(
         return new SurfPaidView(ride.Coins, paid.TotalCoins, ride.Score, ride.Place, ride.Completed, ride.AlreadyPaid);
     }
 
+    /// <summary>
+    /// Takes the jetpack at the Beacon and starts a flight round the island: its number. The browser flies it at once and
+    /// sends what the player holds (FlightMoves); a connection that drops leaves it going (the grain ends one left unheard).
+    /// </summary>
+    public async Task<int> StartFlight()
+    {
+        await EnsureInRoomWith(room => room.HasJetpack, "The jetpack is on top of the Lighthouse.");
+        return await grains.GetGrain<IFlightGrain>(PlayerId).Start();
+    }
+
+    /// <summary>
+    /// What the player held in flight <paramref name="flight"/> since the last call, two numbers a change (the browser's
+    /// tick, the buttons), or nothing, only to be heard. Whether the flight is still going (false: it ended, FinishFlight says how).
+    /// </summary>
+    public async Task<bool> FlightMoves(int flight, int[] moves)
+    {
+        await EnsureCurrentTab();
+        try
+        {
+            return await grains.GetGrain<IFlightGrain>(PlayerId).Move(flight, moves);
+        }
+        catch (GameRuleException e)
+        {
+            throw new HubException(e.Message);
+        }
+    }
+
+    /// <summary>
+    /// Ends flight <paramref name="flight"/> after <paramref name="ticks"/> ticks and pays for what the server counted flying its
+    /// moves (<see cref="Domain.Flight.FlightPay"/>); a flight the grain ended already is not paid again, only said.
+    /// </summary>
+    public async Task<FlightPaidView> FinishFlight(int flight, int ticks)
+    {
+        const string notStarted = "That flight wasn't started.";
+        await EnsureCurrentTab();
+        var flown = await grains.GetGrain<IFlightGrain>(PlayerId).Finish(flight, ticks) ?? throw new HubException(notStarted);
+        var paid = await Pay(flown.AlreadyPaid ? 0 : flown.Coins, notStarted);
+        return new FlightPaidView(flown.Coins, paid.TotalCoins, flown.Score, flown.Levels, flown.Completed, flown.AlreadyPaid);
+    }
+
     // The duel this tab is in, remembered so a closed tab leaves it.
     private const string DuelItem = "dojo-duel";
 

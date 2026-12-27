@@ -576,6 +576,17 @@ export interface CartRunPaidView {
   totalCoins: number;
 }
 
+/** What a jetpack flight paid, the player's coins after, and the score the server counted flying its moves. */
+export interface FlightPaidView {
+  coins: number;
+  totalCoins: number;
+  score: number;
+  levels: number;
+  completed: boolean;
+  /** The server ended the flight itself, and paid it, while the tab was away. */
+  alreadyPaid: boolean;
+}
+
 /** What a run at the surf spot paid, the player's coins after, and the score the server counted riding its moves. */
 export interface SurfPaidView {
   coins: number;

@@ -927,6 +927,8 @@ function openDjBooth(here: Room, view: RoomScene | undefined): void {
 let djMixer: MixSession | undefined;
 /** The surfing run on screen, if any: what it kept through a dropped connection goes again once the connection is back. */
 let surfer: { resend(): void } | undefined;
+/** The jetpack flight on screen, if any: the same. */
+let flyer: { resend(): void } | undefined;
 
 // A refused call's error, with the server's own words as its message.
 async function asked<T>(call: Promise<T>): Promise<T> {
@@ -1342,6 +1344,30 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
       }, make);
     };
   };
+  // The Beacon's jetpack: Island Flight over the whole screen, which starts at its card.
+  const flightActivity = (prop: PropView): (() => void) | undefined => {
+    if (prop.kind !== "beacon-jetpack" || !me) return undefined;
+    const outfit = outfitOfDrawn(view.wearingOf(me.id), "Orange");
+    return () => {
+      const make = async (canvas: HTMLCanvasElement, still: boolean) => {
+        const [{ flightView }, { catModelFor }] = await Promise.all([import("./flightScene"), import("./scene")]);
+        return flightView(canvas, outfit, catModelFor, still);
+      };
+      flyer = overlay.showFlight({
+        start: () => connection.startFlight(),
+        moves: (flight, packed) => connection.flightMoves(flight, packed),
+        left: leftWith,
+        finish: async (flight, ticks) => {
+          const paid = await connection.finishFlight(flight, ticks);
+          if (me) {
+            me = { ...me, coins: paid.totalCoins };
+            overlay.setCoins(me.coins);
+          }
+          return paid;
+        },
+      }, make);
+    };
+  };
   const activity = async (prop: PropView) => {
     if (room !== shown || picking || !me) return;
     walkKeys.stop();
@@ -1430,7 +1456,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
       }, ride);
     }
     // The surf spot opens its own screen, as the binoculars do: no walk to it first.
-    const alone = surfActivity(prop) ?? herdingActivity(prop) ?? aloneActivity(prop);
+    const alone = surfActivity(prop) ?? flightActivity(prop) ?? herdingActivity(prop) ?? aloneActivity(prop);
     if (alone) return alone();
     const spot = view.approach(prop, snapshot);
     if (!spot) return;
@@ -1539,6 +1565,7 @@ function rejoin(reason: "roomLost" | "reconnected"): void {
     ).then(() => {
       djMixer?.resend();
       surfer?.resend();
+      flyer?.resend();
     });
   }
 }

@@ -218,6 +218,9 @@ public sealed record RoomDefinition(
     /// <summary>Whether the surf spot, where the surfing starts, stands here (a <see cref="PropKinds.CoveSurfSpot"/> among the props).</summary>
     public bool HasSurfSpot => Props.Any(p => p.Kind == PropKinds.CoveSurfSpot);
 
+    /// <summary>Whether the jetpack to fly round the island with stands here (a <see cref="PropKinds.BeaconJetpack"/> among the props).</summary>
+    public bool HasJetpack => Props.Any(p => p.Kind == PropKinds.BeaconJetpack);
+
     /// <summary>Whether a speedboat to ride behind is moored here (a <see cref="PropKinds.Dock2Speedboat"/> among the props).</summary>
     public bool HasSpeedboat => Props.Any(p => p.Kind == PropKinds.Dock2Speedboat);
 

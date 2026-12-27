@@ -441,6 +441,24 @@ is told what it was paid; a new run (from another tab, say) ends the one before 
 lost. `SurfPay` pays a coin a ten style points with a place's or survival's prizes, but never more than 40 coins a minute
 ridden, under fishing's 56: for any good run the cap, not the prizes, decides the pay.
 
+Island Flight starts at the jetpack on the Beacon ("Fly the jetpack", the `beacon-jetpack` prop on the Lighthouse's roof),
+over the whole screen: a cat with a jetpack seen from the side flies once round the island in five levels, pad to pad:
+the Beach to the Dock, over the Plaza to the Fort, over Town Square and the Forest to Sunny Cove, over the Mine Shack to
+the Dojo, and over the Soccer Pitch, Peakside Village and Scratching Peaks home to the Beacon, from morning to night. The
+arrows (or W, A, S and D, or a phone's three pads) thrust up and to the sides, and down dives; thrust burns fuel, up the
+most. A full tank is 3000: a can adds 1000, a bump or a splash spills 300, a hard landing 150. A dry tank means falling for
+a second and a half: a can caught saves the flight, else the spare jetpack is put on (one to start with, one hidden in
+each level from the second on), and with none left a parachute opens and the flight is over where it comes down. Each
+level starts with a full tank. A coin is a point, a big one five, and a landing adds up to ten for the fuel left. The
+flight waits while the player is in another tab or window. The rules are whole numbers, thirty ticks a second, the same
+in the browser (`flight.ts`, `flightLevels.ts`) and on the server (`IslandFlight`, `FlightLevels.json`), held alike by
+`flight-cases.json`; `flightPilot.ts`, a pilot only the tests use, proves every level can be landed with fuel to spare and
+that past the first a full tank alone is not enough. What stands behind a flight is the rooms' own backdrops and props
+(`flightScenery.ts`; `flightScene.ts` draws it). `StartFlight` (only from a room with the jetpack), `FlightMoves` and
+`FinishFlight` go to the player's `IFlightGrain`, which works as surfing's does: it flies the moves it was sent on its own
+clock (`FlightRun`), so no score is ever claimed. `FlightPay` pays a coin for two points, at most 40 a minute flown; a
+flight left part-way (closed, or unheard of for two minutes) is paid for the levels it finished.
+
 The Alpine Slide starts on the summit of Scratching Peaks: four runs, each a gate with its sleds ("Ride the alpine slide,
 run 1 (for two)"), for two, two, three and four cats (`RoomDefinition.SlideRuns`, the `peaks-slide-start-1` to `-4` props).
 A cat sits on the first free sled; the race starts as soon as the last is taken (no starting with fewer), three seconds

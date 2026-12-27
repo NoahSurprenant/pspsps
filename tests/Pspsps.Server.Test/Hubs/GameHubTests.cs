@@ -4119,6 +4119,87 @@ public sealed class GameHubTests
         return surf;
     }
 
+    private IFlightGrain FlightGrain()
+    {
+        var flight = Substitute.For<IFlightGrain>();
+        _grains.GetGrain<IFlightGrain>(Tom.Id, null).Returns(flight);
+        return flight;
+    }
+
+    /// <summary>The jetpack is taken only where it stands; anywhere else no flight is touched.</summary>
+    [Test]
+    public async Task FlyingAwayFromTheJetpack_IsRefused()
+    {
+        var flight = FlightGrain();
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        var start = await Assert.ThrowsAsync<HubException>(() => hub.StartFlight());
+
+        Assert.That(start!.Message, Is.EqualTo("The jetpack is on top of the Lighthouse."));
+        await flight.DidNotReceiveWithAnyArgs().Start();
+    }
+
+    /// <summary>By the jetpack a flight starts (its number back), its moves go to that flight, and its end pays what the server counted.</summary>
+    [Test]
+    public async Task FlyingTheJetpack_GoesToThePlayersFlight_AndPaysWhatTheServerCounted()
+    {
+        var flight = FlightGrain();
+        flight.Start().Returns(77);
+        flight.Move(77, Arg.Any<IReadOnlyList<int>>()).Returns(true);
+        flight.Finish(77, 900).Returns(new FlightPaid(61, 20, 1, false));
+        _players.EarnCoinsAsync(Tom.Id, 20, Arg.Any<CancellationToken>()).Returns(Tom with { Coins = 60 });
+        var hub = Hub(TableInTheSquare(PropKinds.BeaconJetpack));
+        await hub.EnterWorld("tabby");
+
+        var number = await hub.StartFlight();
+        var going = await hub.FlightMoves(number, [0, 5, 30, 4]);
+        var paid = await hub.FinishFlight(number, 900);
+
+        await flight.Received(1).Move(77, Arg.Is<IReadOnlyList<int>>(m => m.SequenceEqual(new[] { 0, 5, 30, 4 })));
+        Assert.Multiple(() =>
+        {
+            Assert.That(going, Is.True);
+            Assert.That(paid, Is.EqualTo(new FlightPaidView(20, 60, 61, 1, false, false)));
+        });
+    }
+
+    /// <summary>A flight the grain ended while the tab was away was paid then: finishing it says so and pays nothing more.</summary>
+    [Test]
+    public async Task FinishingAFlightThatWasEndedWhileAway_SaysWhatItPaid_AndPaysNoMore()
+    {
+        var flight = FlightGrain();
+        flight.Finish(5, Arg.Any<int>()).Returns(new FlightPaid(50, 25, 1, false, AlreadyPaid: true));
+        var hub = Hub(TableInTheSquare(PropKinds.BeaconJetpack));
+        await hub.EnterWorld("tabby");
+
+        var paid = await hub.FinishFlight(5, 900);
+
+        Assert.That(paid, Is.EqualTo(new FlightPaidView(25, Tom.Coins, 50, 1, false, true)));
+        await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
+    }
+
+    /// <summary>A flight never started is refused, and so are moves the flight refuses, in its words.</summary>
+    [Test]
+    public async Task AFlightNotStarted_AndMovesItRefuses_AreRefused()
+    {
+        var flight = FlightGrain();
+        flight.Finish(Arg.Any<int>(), Arg.Any<int>()).Returns((FlightPaid?)null);
+        flight.Move(Arg.Any<int>(), Arg.Any<IReadOnlyList<int>>()).ThrowsAsync(new GameRuleException("Moves come in twos."));
+        var hub = Hub(TableInTheSquare(PropKinds.BeaconJetpack));
+        await hub.EnterWorld("tabby");
+
+        var finish = await Assert.ThrowsAsync<HubException>(() => hub.FinishFlight(3, 100));
+        var moves = await Assert.ThrowsAsync<HubException>(() => hub.FlightMoves(3, [1]));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(finish!.Message, Is.EqualTo("That flight wasn't started."));
+            Assert.That(moves!.Message, Is.EqualTo("Moves come in twos."));
+        });
+        await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
+    }
+
     /// <summary>Surfing starts only from a room with the surf spot; anywhere else the run is not touched.</summary>
     [Test]
     public async Task SurfingAwayFromTheSurfSpot_IsRefused()

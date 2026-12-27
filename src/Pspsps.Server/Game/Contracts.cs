@@ -1437,3 +1437,15 @@ public sealed record SurfPaid(
 
 /// <summary>What a run at the surf spot paid (already, while the tab was away, when <c>AlreadyPaid</c>), the player's coins after, and the score the server counted.</summary>
 public sealed record SurfPaidView(int Coins, int TotalCoins, int Score, int Place, bool Completed, bool AlreadyPaid);
+
+/// <summary>
+/// A finished jetpack flight, as the server flew it: the points it is paid for, the coins it pays, how many levels it
+/// finished, whether that was all of them, and whether the grain ended and paid it already (a flight left unheard), so it
+/// must not be paid again.
+/// </summary>
+[GenerateSerializer, Immutable]
+public sealed record FlightPaid(
+    [property: Id(0)] int Score, [property: Id(1)] int Coins, [property: Id(2)] int Levels, [property: Id(3)] bool Completed, [property: Id(4)] bool AlreadyPaid = false);
+
+/// <summary>What a jetpack flight paid (already, while the tab was away, when <c>AlreadyPaid</c>), the player's coins after, and the score the server counted.</summary>
+public sealed record FlightPaidView(int Coins, int TotalCoins, int Score, int Levels, bool Completed, bool AlreadyPaid);
