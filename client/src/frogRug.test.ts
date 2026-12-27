@@ -8,8 +8,8 @@ const rug: Part = { shape: "cylinder", diameter: 4.2, height: 0.052, at: [0, 0.0
 const eye: Part = { shape: "cylinder", diameter: 0.5, height: 0.06, at: [-0.7, 0.03, -0.2], colour: "#2a2230", outlined: false };
 const sign: Part = { shape: "box", width: 1, height: 1, depth: 0.1, at: [0, 2, 4], colour: "#a8d4f4" };
 
-const topOf = (part: Part | undefined): number => (part && part.shape !== "ball" ? part.at[1] + part.height / 2 : Number.NaN);
-const acrossOf = (part: Part | undefined): number => (part && part.shape !== "box" ? part.diameter : Number.NaN);
+const topOf = (part: Part | undefined): number => (part?.shape === "cylinder" ? part.at[1] + part.height / 2 : Number.NaN);
+const acrossOf = (part: Part | undefined): number => (part?.shape === "cylinder" ? part.diameter : Number.NaN);
 
 describe("the Pet Shop's rug", () => {
   it("is the shop's flat pale blue on the floor, not its eyes or anything up off the floor, and only in the Pet Shop", () => {

@@ -432,13 +432,13 @@ public sealed class PetParkTests
             foreach (var part in skin)
             {
                 var fromMiddle = Math.Sqrt(Math.Pow(part.At[0] - label.At[0], 2) + Math.Pow(part.At[1] - label.At[1], 2));
-                Assert.That(fromMiddle + (part.Diameter / 2), Is.LessThan(label.Diameter / 2), "inside the label, so none of it is against the green");
+                Assert.That(fromMiddle + (part.Diameter / 2), Is.LessThan(label.Diameter.GetValueOrDefault() / 2), "inside the label, so none of it is against the green");
             }
 
             foreach (var white in parts.Where(part => part.Colour == FrogEye))
             {
                 var bump = skin.Single(part => part != head && Math.Abs(part.At[0] - white.At[0]) < 0.05 && Math.Abs(part.At[1] - white.At[1]) < 0.05);
-                Assert.That(white.Diameter, Is.LessThan(bump.Diameter - 0.05), "skin all round each eye");
+                Assert.That(white.Diameter, Is.LessThan(bump.Diameter.GetValueOrDefault() - 0.05), "skin all round each eye");
                 Assert.That((bump.At[1] + (bump.Diameter / 2) > head.At[1] + (head.Diameter / 2), bump.At[1] - (bump.Diameter / 2) < head.At[1] + (head.Diameter / 2)), Is.EqualTo((true, true)), "on top of the head, joined to it");
             }
         });
