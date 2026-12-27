@@ -4266,10 +4266,11 @@ public sealed class GameHubTests
     }
 
     [Test]
-    public async Task HerdingAtThePen_GoesToThePlayersRound_AndPaysWhatItEarned()
+    public async Task HerdingAtThePen_GoesToThePlayersRound_AndPaysWhatItEarned_IntoThePlayersCoins()
     {
         var herd = HerdingGrain();
-        herd.Finish(7, 55).Returns(0);
+        herd.Finish(7, 55).Returns(38);
+        _players.EarnCoinsAsync(Tom.Id, 38, Arg.Any<CancellationToken>()).Returns(Tom with { Coins = 78 });
         var hub = Hub(TableInTheSquare(PropKinds.PetParkHerdingPen));
         await hub.EnterWorld("tabby");
 
@@ -4278,7 +4279,8 @@ public sealed class GameHubTests
 
         await herd.Received(1).Start();
         await herd.Received(1).Finish(7, 55);
-        Assert.That(paid.Coins, Is.Zero);
+        await _players.Received(1).EarnCoinsAsync(Tom.Id, 38, CancellationToken.None);
+        Assert.That(paid, Is.EqualTo(new CartRunPaidView(38, 78)));
     }
 
     /// <summary>Only a cat in the DJ booth's room records: a song's loops and its end are refused anywhere else, and the song is not touched.</summary>
