@@ -236,7 +236,7 @@ public sealed class PetsTests
         var after = await Pets(time).LetGoAsync(cat, pip.Id, CancellationToken.None);
         var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
         var profile = await Game.Get<IPlayerService>().FindAsync(cat, CancellationToken.None);
-        var again = Assert.ThrowsAsync<DomainException>(() => Pets(time).LetGoAsync(cat, pip.Id, CancellationToken.None));
+        var again = await Assert.ThrowsAsync<DomainException>(() => Pets(time).LetGoAsync(cat, pip.Id, CancellationToken.None));
 
         Assert.Multiple(() =>
         {
