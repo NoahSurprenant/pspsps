@@ -125,7 +125,22 @@ public sealed class HotelTests
             Assert.That(Room(Roof).CareStations, Is.EquivalentTo(Enum.GetValues<CareStation>()), "the roof: every need");
         });
 
-    /// <summary>A cat sent to a station stands somewhere beside it: there is floor to walk on round each one's rim.</summary>
+    /// <summary>How far past a prop's edge the browser sends a cat that uses it (props.ts, besideGap).</summary>
+    private const double BesideGap = 0.4;
+
+    /// <summary>
+    /// Where the browser's button for a prop sends the cat (props.ts, besideProp): just past its edge, in front of it first and then
+    /// round both sides to the back, on the floor and in no prop's circle. Null when there is no such spot.
+    /// </summary>
+    private static Position? StandBeside(RoomDefinition room, Prop prop) =>
+        Enumerable.Range(0, 8)
+            .Select(i => (-Math.PI / 2) + (((i + 1) / 2) * (Math.PI / 4) * (i % 2 == 0 ? -1 : 1)))
+            .Select(angle => new Position(prop.Spot.X + (Math.Cos(angle) * (prop.Radius + BesideGap)), prop.Spot.Z + (Math.Sin(angle) * (prop.Radius + BesideGap))))
+            .Where(spot => Math.Abs(spot.X) <= room.Width / 2 && Math.Abs(spot.Z) <= room.Depth / 2
+                && room.Props.All(other => spot.DistanceTo(other.Spot) > other.Radius))
+            .Select(spot => (Position?)spot).FirstOrDefault();
+
+    /// <summary>The spot the browser sends a cat to for each station is there, and is floor a cat walks to.</summary>
     [TestCase(Lobby)]
     [TestCase(Spa)]
     [TestCase(Roof)]
@@ -137,9 +152,9 @@ public sealed class HotelTests
         {
             foreach (var (station, prop) in Stations(id))
             {
-                var beside = Enumerable.Range(0, 16).Select(i => i * Math.PI / 8)
-                    .Select(turn => new Position(prop.Spot.X + (Math.Cos(turn) * (prop.Radius + 0.2)), prop.Spot.Z + (Math.Sin(turn) * (prop.Radius + 0.2))));
-                Assert.That(beside.Count(spot => RoomFloor.Walks(room, spot)), Is.GreaterThanOrEqualTo(4), $"{station}: {prop.Kind} at {prop.Spot}");
+                var spot = StandBeside(room, prop);
+                Assert.That(spot, Is.Not.Null, $"{station}: {prop.Kind} at {prop.Spot}");
+                Assert.That(spot is { } there && RoomFloor.Problems(room with { Spawn = there }).Count == 0, Is.True, $"a cat walks between {spot} and every door, so to the {prop.Kind} at {prop.Spot}");
             }
         });
     }
