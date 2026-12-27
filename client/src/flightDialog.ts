@@ -34,6 +34,11 @@ export function flightKeyOf(key: string): number | undefined {
   return keys[key.toLowerCase()];
 }
 
+/** Whether <key> flies on from a pause: any key but those that work the page (closing, moving the focus, holding another). */
+export function resumes(key: string): boolean {
+  return !["Escape", "Tab", "Shift", "Control", "Alt", "AltGraph", "Meta", "CapsLock"].includes(key);
+}
+
 /** What something that happened sounds like, for what makes a sound. */
 const cues: Partial<Record<FlightHappening, Cue>> = {
   coin: "points", gem: "coins", can: "bend", spare: "coins", hit: "crash", splash: "whoosh", thud: "jump", swap: "whoosh", chute: "whoosh", landed: "coins", home: "coins",
@@ -82,6 +87,8 @@ export function flightPanel(bank: FlightBank, make: FlightMaker, leave: () => vo
     sounds.wake();
     sounds.toggle();
     label();
+    // Back to the game: the next space is the flight's, not the button's again.
+    canvas.focus();
   });
   label();
   const element = el("div", { className: "cart-run flight" }, el("h2", { text: "Island Flight", id: "dialog-title" }), stage, status, ...sides, mute);
@@ -93,6 +100,11 @@ export function flightPanel(bank: FlightBank, make: FlightMaker, leave: () => vo
       event.preventDefault();
       if (event.type === "keydown") held.press(event.key.toLowerCase(), button);
       else held.release(event.key.toLowerCase());
+      return;
+    }
+    if (event.type === "keydown" && session.paused && resumes(event.key)) {
+      event.preventDefault();
+      session.resume();
       return;
     }
     // Space on a focused button keeps its own meaning there.

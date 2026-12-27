@@ -1005,6 +1005,9 @@ test("the jetpack on the Beacon opens Island Flight, which takes off and comes d
   const dialog = page.getByRole("dialog", { name: "Island Flight" });
   await expect(dialog).toBeVisible();
   const status = dialog.locator(".cart-run-status");
+  // The sound button hands the keys back to the game: space still starts it.
+  await dialog.getByRole("button", { name: "Sound on" }).click();
+  await expect(dialog.getByRole("button", { name: "Sound off" })).toBeVisible();
   await expect(async () => {
     await page.keyboard.press("Space");
     await expect(status).not.toContainText("Press space to start", { timeout: 1000 });
@@ -1019,6 +1022,7 @@ test("the jetpack on the Beacon opens Island Flight, which takes off and comes d
   await expect(status).toContainText(/You earned \d+ coins/, { timeout: 20_000 });
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Fly the jetpack" })).toBeFocused();
 });
 
 // Pet frogs: a cat adopts one at the Pet Shop and walks it; another cat there sees it hop beside it; a tap on it opens

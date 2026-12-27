@@ -157,6 +157,15 @@ describe("a visit to the jetpack", () => {
     expect(session.flight.y).not.toBe(y);
   });
 
+  it("flies on when the player is back", async () => {
+    const session = await started(bankOf());
+    session.away();
+    session.resume();
+    const { flown } = session.flight;
+    session.tick(0.5);
+    expect(session.flight.flown).toBeGreaterThan(flown);
+  });
+
   it("goes on from a pad at a press, sent as one, naming the level landed and the next", async () => {
     const bank = bankOf();
     const session = await started(bank);

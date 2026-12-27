@@ -139,6 +139,11 @@ export class FlightSession {
     this.send();
   }
 
+  /** The player is back. */
+  resume(): void {
+    this.paused = false;
+  }
+
   private wait(): void {
     this.paused = true;
     this.held = 0;
