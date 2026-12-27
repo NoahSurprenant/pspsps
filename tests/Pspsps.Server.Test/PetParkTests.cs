@@ -41,6 +41,12 @@ public sealed class PetParkTests
         PropKinds.PetShopBowls,
     ];
 
+    /// <summary>The Pet Shop's props that step aside for the walks to its door to the Hotel, and how far: the easel and the toy ball change sides, the adoption stand and the big bed barely move.</summary>
+    private static readonly Dictionary<string, double> ShopPropsThatMakeWayForTheHotel = new()
+    {
+        [PropKinds.PetShopAdoptStand] = 0.2, [PropKinds.PetShopBigBed] = 0.3, [PropKinds.PetShopEasel] = 6.2, [PropKinds.PetShopToyBall] = 6.2, [PropKinds.PetShopSurfboard] = 3.2,
+    };
+
     /// <summary>How the camera looks down at a room: the rise per metre of a line from the floor back towards it (its pitch of 0.95 from overhead).</summary>
     private static readonly double SightRise = Math.Tan((Math.PI / 2) - 0.95);
 
@@ -245,7 +251,7 @@ public sealed class PetParkTests
             Assert.That((door.Hatch, door.Stairs), Is.EqualTo(((DoorHatch?)null, false)), "walked onto like any door, with its mat and its keyboard button");
             Assert.That(Math.Abs(door.Spot.Z - drawn.At[2]), Is.LessThan(drawn.Depth.GetValueOrDefault() / 2), "in front of the drawn door");
             Assert.That(PropPlacement.BuildingOf(shop, door), Is.Null, "the door is drawn in the wall, no prop stands over it");
-            Assert.That(shop.Doors.Select(d => d.Id), Is.EquivalentTo(new[] { Plaza, Park }));
+            Assert.That(shop.Doors.Select(d => d.Id), Is.EquivalentTo(new[] { Plaza, Park, "hotel" }));
         });
     }
 
@@ -254,7 +260,7 @@ public sealed class PetParkTests
     /// except that the props by the right wall stepped aside a little to clear the walks to the door. None changed but its spot.
     /// </summary>
     [Test]
-    public void ThePetShop_IsAsItWas_ButForItsDoor_AndAFewPropsThatStepAside()
+    public void ThePetShop_IsAsItWas_ButForItsTwoSideDoors_AndAFewPropsThatStepAside()
     {
         var now = RoomInTheFile(Shop);
         var before = Before(Shop);
@@ -273,7 +279,7 @@ public sealed class PetParkTests
             for (var i = 0; i < Math.Min(propsNow.Count, propsBefore.Count); i++)
             {
                 var moved = propsNow[i].Spot.DistanceTo(propsBefore[i].Spot);
-                var limit = propsNow[i].Kind == PropKinds.PetShopSurfboard ? 3.2 : ShopPropsThatStepAside.Contains(propsNow[i].Kind) ? 1.8 : 0.0;
+                var limit = ShopPropsThatMakeWayForTheHotel.GetValueOrDefault(propsNow[i].Kind, ShopPropsThatStepAside.Contains(propsNow[i].Kind) ? 1.8 : 0.0);
                 Assert.That(moved, Is.LessThanOrEqualTo(limit), propsNow[i].Kind);
             }
         });

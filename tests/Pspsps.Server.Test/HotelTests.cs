@@ -19,12 +19,15 @@ public sealed class HotelTests
     private const string Spa = "hotel-spa";
     private const string Roof = "hotel-roof";
 
+    private const string Shop = "pet-shop";
+
     private static readonly string[] Floors = [Lobby, Spa, Roof];
 
-    /// <summary>The lobby's props that step aside for the walks to its elevator, each a little (the plant by the elevator goes to the food court's corner).</summary>
+    /// <summary>The lobby's props that step aside for the walks to its elevator and its Pet Shop door, each a little (the plant by the elevator goes to the food court's corner).</summary>
     private static readonly Dictionary<string, double> LobbyPropsThatStepAside = new()
     {
         [PropKinds.Plant] = 5.3, [PropKinds.HotelJuiceBar] = 0.15, [PropKinds.Globe] = 1.4, [PropKinds.HotelSideTable] = 1.6,
+        [PropKinds.Armchair] = 0.5, [PropKinds.HotelLuggageCart] = 0.75,
     };
 
     private static readonly string[] NewInTheLobby = [PropKinds.HotelSnackTable, PropKinds.HotelFloorSign];
@@ -66,14 +69,41 @@ public sealed class HotelTests
     }
 
     [Test]
-    public void TheFloorsHaveNoOtherWaysOut_ThanTheElevatorAndTheLobbysDoorToThePlaza() =>
+    public void TheFloorsHaveNoOtherWaysOut_ThanTheElevatorAndTheLobbysDoorsToThePlazaAndThePetShop() =>
         Assert.Multiple(() =>
         {
-            Assert.That(Layout(Lobby).Doors.Select(door => door.ToRoom), Is.EqualTo(new[] { "plaza", Spa, Roof }));
+            Assert.That(Layout(Lobby).Doors.Select(door => door.ToRoom), Is.EqualTo(new[] { "plaza", Spa, Roof, Shop }));
             Assert.That(Layout(Spa).Doors.Select(door => door.ToRoom), Is.EquivalentTo(new[] { Lobby, Roof }));
             Assert.That(Layout(Roof).Doors.Select(door => door.ToRoom), Is.EquivalentTo(new[] { Lobby, Spa }));
             Assert.That(Floors.Select(floor => Layout(floor).Place), Has.All.Null, "off the island map, behind the Plaza's door");
         });
+
+    /// <summary>
+    /// The Pet Shop's door drawn in the lobby's right wall is a door, and the stone arch in the Pet Shop, with its door, is the other
+    /// end of it: each mat lies in front of its drawn door, and a cat coming through stands clear of every mat.
+    /// </summary>
+    [Test]
+    public void TheLobbysPetShopDoor_LeadsToTheStoneArchInThePetShop_AndBack()
+    {
+        var (lobby, shop) = (Room(Lobby), Room(Shop));
+        var (there, back) = (lobby.GetDoor(Shop), shop.GetDoor(Lobby));
+        var drawn = Look(Lobby).Backdrop.Parts.Where(part => part.Colour == "#7fc4e8" && part.At[0] > lobby.Width / 2).Select(BackdropClearance.Box).Single();
+        var arch = shop.Props.Single(prop => prop.Kind == PropKinds.PetShopStoneArch);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((there.ToRoom, there.ToDoor, back.ToRoom, back.ToDoor), Is.EqualTo((Shop, Lobby, Lobby, Shop)));
+            Assert.That((there.Edge, back.Edge), Is.EqualTo((RoomEdge.East, RoomEdge.West)));
+            Assert.That(there.Spot.Z, Is.InRange(drawn.Z0, drawn.Z1), "in front of the door in the lobby's wall");
+            Assert.That(PropPlacement.BuildingOf(shop, back), Is.EqualTo(arch), "the arch's own door");
+            foreach (var room in new[] { lobby, shop })
+            {
+                Assert.That(room.Doors.SelectMany(door => room.Doors.Select(mat => mat.Spot.DistanceTo(door.Arrival) - mat.Radius)), Has.All.GreaterThan(0), $"{room.Id}: no cat arrives on a mat");
+                Assert.That(RoomFloor.Problems(room), Is.Empty);
+                Assert.That(PropPlacement.Problems(room), Is.Empty);
+            }
+        });
+    }
 
     /// <summary>On each floor both mats lie in front of the gold doors drawn in the left wall, the higher floor's further back.</summary>
     [TestCase(Lobby)]
@@ -224,8 +254,8 @@ public sealed class HotelTests
     }
 
     /// <summary>
-    /// The lobby is as it was (hotel-before.json) but for its elevator's doors, its snack table and floor sign, and the few
-    /// props that step aside for the walks to the elevator: none of those changed but its spot.
+    /// The lobby is as it was (hotel-before.json) but for its elevator's doors and its Pet Shop door, its snack table and floor sign, and the few
+    /// props that step aside for the walks to them: none of those changed but its spot.
     /// </summary>
     [Test]
     public void TheLobby_IsAsItWas_ButForItsElevator_ItsNewProps_AndAFewThatStepAside()
@@ -234,7 +264,7 @@ public sealed class HotelTests
         var before = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "hotel-before.json"))) ?? throw new InvalidOperationException("no hotel before");
         var propsNow = Take<Prop>(now, "props").Where(prop => !NewInTheLobby.Contains(prop.Kind)).ToList();
         var propsBefore = Take<Prop>(before, "props");
-        var doorsNow = Take<DoorLayout>(now, "doors").Where(door => door.ToRoom is not (Spa or Roof));
+        var doorsNow = Take<DoorLayout>(now, "doors").Where(door => door.ToRoom is not (Spa or Roof or Shop));
         var doorsBefore = Take<DoorLayout>(before, "doors");
 
         Assert.Multiple(() =>
@@ -242,7 +272,7 @@ public sealed class HotelTests
             Assert.That(JsonNode.DeepEquals(now, before), Is.True, "its look, painters, size and spawn");
             Assert.That(doorsNow, Is.EqualTo(doorsBefore), "its door to the Plaza");
             Assert.That(propsNow.Select(p => (p.Kind, p.Radius, p.Facing, p.Block)), Is.EqualTo(propsBefore.Select(p => (p.Kind, p.Radius, p.Facing, p.Block))), "the same props, each as big and turned as before");
-            Assert.That(propsNow.Zip(propsBefore).Count(pair => pair.First.Spot != pair.Second.Spot), Is.EqualTo(5), "no more than five step aside");
+            Assert.That(propsNow.Zip(propsBefore).Count(pair => pair.First.Spot != pair.Second.Spot), Is.EqualTo(7), "no more than seven step aside");
             foreach (var (prop, was) in propsNow.Zip(propsBefore))
             {
                 Assert.That(prop.Spot.DistanceTo(was.Spot), Is.LessThanOrEqualTo(LobbyPropsThatStepAside.GetValueOrDefault(prop.Kind)), prop.Kind);

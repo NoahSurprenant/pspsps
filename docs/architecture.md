@@ -100,7 +100,8 @@ lighthouse; Peakside Village's Lodge, whose porch steps are the prop): that prop
 Room ("Step into the booth to"; its glass door swings open when pointed at), whose tube leads back up ("Ride the tube
 to"). The Hotel's three floors, the lobby, the Hotel Spa and the Hotel Roof, are joined only by its elevator: in front of the
 gold doors drawn in each floor's left wall lie two mats, each a hatch (`hotel-elevator-up`, `hotel-elevator-down`, "Ride the
-elevator to"), one to each other floor. The Pet Shop's side door, drawn in its right wall, leads out to the Pet Park, an open-air room off the map like
+elevator to"), one to each other floor. The lobby also has a door in its right wall to the Pet Shop, which comes out of the
+stone arch there (`petshop-stone-arch`, a building's door as the lighthouse's is). The Pet Shop's side door, drawn in its right wall, leads out to the Pet Park, an open-air room off the map like
 the Frost Pavilion, whose gate leads back to the Plaza by the park gate the Plaza draws at its back left. The wooden
 arch at the back of Peakside Village leads out to the Wildpaw Glade, an open-air clearing off the map; the arch's mat lies
 at the start of the path through it. A room off the map sends its terraces in its own snapshot (`RoomSnapshot.Terraces`),
