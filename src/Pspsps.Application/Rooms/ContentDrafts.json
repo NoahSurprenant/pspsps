@@ -260056,7 +260056,7 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 0.9,
+          "diameter": 0.85,
           "height": 0.1,
           "at": [
             0,
@@ -260074,7 +260074,7 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 0.79,
+          "diameter": 0.75,
           "height": 0.126,
           "at": [
             0,
