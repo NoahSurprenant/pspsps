@@ -151,6 +151,25 @@ public sealed class PetParkTests
         });
     }
 
+    /// <summary>The Pet Park is as it was before the herding pen (pet-park-before.json), its props in the same order.</summary>
+    [Test]
+    public void ThePark_IsAsItWas_ButForTheHerdingPen()
+    {
+        var now = RoomInTheFile(Park);
+        var before = Before(Park);
+        var propsNow = new JsonArray([.. (now["layout"]?["props"]?.AsArray() ?? throw new InvalidOperationException("no props now"))
+            .Where(prop => prop?["kind"]?.GetValue<string>() != PropKinds.PetParkHerdingPen).Select(prop => prop?.DeepClone())]);
+        var propsBefore = before["layout"]?["props"]?.DeepClone() ?? throw new InvalidOperationException("no props before");
+        now["layout"]?.AsObject().Remove("props");
+        before["layout"]?.AsObject().Remove("props");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(JsonNode.DeepEquals(now, before), Is.True, "its look, size, doors and outlines");
+            Assert.That(JsonNode.DeepEquals(propsNow, propsBefore), Is.True, "every prop it had, each as it was");
+        });
+    }
+
     /// <summary>Something to do: mushrooms to pick under the park's trees and pines, each patch on ground a cat walks to.</summary>
     [Test]
     public void ThePark_HasMushroomsToPick()

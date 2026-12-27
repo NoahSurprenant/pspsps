@@ -15,6 +15,7 @@
     <None Include="fort-before.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="mine-before.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="peakside-village-before.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="pet-park-before.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="pet-shop-before.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="plaza-before.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="scratching-peaks-before.json" CopyToOutputDirectory="PreserveNewest" />
