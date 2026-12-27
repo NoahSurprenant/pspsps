@@ -25,6 +25,9 @@ public sealed class PetParkTests
     /// <summary>The white of a drawn frog's eye.</summary>
     private const string FrogEye = "#fdf7f0";
 
+    /// <summary>The dark eye of the cats' heads on the Pet Shop's back wall.</summary>
+    private const string CatEye = "#2a2230";
+
     private static RoomLayout Layout(string id) => Content.RoomList.Single(room => room.Id == id).Layout;
 
     private static RoomLook Look(string id) => Content.AllLooks.Single(look => look.Id == id).Look;
@@ -305,7 +308,7 @@ public sealed class PetParkTests
     /// <summary>
     /// The shop is drawn as it was: but for its new door, its room in the file is the one the door was added to (pet-shop-before.json),
     /// except that the props by the right wall stepped aside a little to clear the walks to the door. None changed but its spot. The face on
-    /// the rug and the three toys on the left wall's shelf are frogs now.
+    /// the rug and the three toys on the left wall's shelf are frogs now, and the four heads on the back wall have cats' faces.
     /// </summary>
     [Test]
     public void ThePetShop_IsAsItWas_ButForItsTwoSideDoors_AndAFewPropsThatStepAside()
@@ -322,6 +325,10 @@ public sealed class PetParkTests
 
         SetTheRedrawnAside(Shop, now, before,
             new Redrawn(24, 18, 20, [-2.4, 2.4, 0, 0.08, -3, 1.75], [0, 0.03, 1]),
+            new Redrawn(42, 10, 18, [-6.07, -4.73, 2.9, 4.31, 3.78, 5.1], [-5.4, 3.62, 3.94], CatEye),
+            new Redrawn(52, 10, 18, [-0.67, 0.67, 2.9, 4.31, 3.78, 5.1], [0, 3.62, 3.94], CatEye),
+            new Redrawn(62, 10, 18, [2.33, 3.67, 2.9, 4.31, 3.78, 5.1], [3, 3.62, 3.94], CatEye),
+            new Redrawn(72, 10, 18, [5.23, 6.57, 2.9, 4.31, 3.78, 5.1], [5.9, 3.62, 3.94], CatEye),
             new Redrawn(174, 5, 19, [-6.99, -6.51, 2.36, 2.76, -3.98, -3.42], [-6.67, 2.69, -3.7]),
             new Redrawn(179, 5, 19, [-6.99, -6.51, 2.36, 2.76, -3.28, -2.72], [-6.67, 2.69, -3]),
             new Redrawn(184, 5, 19, [-6.99, -6.51, 2.36, 2.76, -2.58, -2.02], [-6.67, 2.69, -2.3]));
@@ -376,6 +383,31 @@ public sealed class PetParkTests
             Assert.That(bodies.Where(body => !parts.Any(part => part.Shape == "ball" && part.Colour == body)), Is.Empty, "a frog of every colour");
             Assert.That(parts.Count(part => part.Shape == "ball" && part.Colour == FrogEye), Is.EqualTo(2 * bodies.Length), "two eyes each");
             Assert.That(parts.Count(part => part.Shape == "cylinder" && part.Colour == FrogEye), Is.EqualTo(2), "the frog on the sign");
+        });
+    }
+
+    /// <summary>
+    /// The four heads hung over the shop's back wall are cats': each has two pale inner ears in its ears, a muzzle, a nose in the middle of it
+    /// and two whiskers either side that reach past its cheeks.
+    /// </summary>
+    [TestCase("#f6e27a", -5.4)]
+    [TestCase("#f6a6d0", 0)]
+    [TestCase("#f2706a", 3)]
+    [TestCase("#b98ae8", 5.9)]
+    public void TheHeadsOnTheBackWall_AreCats(string fur, double x)
+    {
+        var near = Look(Shop).Backdrop.Parts.Where(part => Math.Abs(part.At[0] - x) < 0.8 && part.At[1] is > 3.2 and < 4.2 && part.At[2] is > 3.7 and < 4.6).ToList();
+        var head = near.Single(part => part.Shape == "ball" && part.Diameter == 1.2);
+        var ears = near.Where(part => part.Shape == "cylinder" && part.Top == 0).ToList();
+        var whiskers = near.Where(part => part.Shape == "box" && part.Width > 0.3).Select(BackdropClearance.Box).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((head.Colour, head.At[0], head.At[1]), Is.EqualTo((fur, x, 3.5)), "as big and where it was");
+            Assert.That(ears.Count(ear => ear.Colour == fur), Is.EqualTo(2), "two ears");
+            Assert.That(ears.Count(ear => ear.Colour != fur && ear.At[2] < head.At[2]), Is.EqualTo(2), "a pale inside to each");
+            Assert.That(near.Count(part => part.Colour == "#e0567c" && Math.Abs(part.At[0] - x) < 0.01), Is.EqualTo(1), "a nose");
+            Assert.That((whiskers.Count(box => box.X0 < x - 0.6), whiskers.Count(box => box.X1 > x + 0.6)), Is.EqualTo((2, 2)), "whiskers past its cheeks");
         });
     }
 
