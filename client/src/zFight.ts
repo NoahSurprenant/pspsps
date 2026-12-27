@@ -188,3 +188,59 @@ export function meshFights(mesh: MeshData): string[] {
   });
   return [...found];
 }
+
+/** Parts laid together on a floor: a room's backdrop, or one prop's parts as drawn (propParts). */
+export interface FlatGroup {
+  name: string;
+  parts: readonly BackdropBox[];
+}
+
+const flatAt = 0.3;
+const sameDepth = 0.005;
+
+interface FlatTop {
+  name: string;
+  colour: string;
+  top: number;
+  x: [number, number];
+  z: [number, number];
+}
+
+/** A part's flat top, if it has one low on the floor: a box or a cylinder turned only about the upright, its top no higher than <flatAt>. */
+function flatTopOf(part: BackdropBox, name: string): FlatTop | undefined {
+  const [pitch = 0, yaw = 0, roll = 0] = part.turn ?? [];
+  if (part.shape === "ball" || part.shape === "model" || pitch !== 0 || roll !== 0) {
+    return undefined;
+  }
+  const [x = 0, y = 0, z = 0] = part.at;
+  const across = part.diameter ?? 0;
+  const [width, depth] = part.shape === "box" ? [part.width ?? 1, part.depth ?? 1] : [across, across];
+  const top = y + (part.height ?? across) / 2;
+  if (top > flatAt) {
+    return undefined;
+  }
+  const [cos, sin] = [Math.abs(Math.cos(yaw)), Math.abs(Math.sin(yaw))];
+  const [reachX, reachZ] = [(cos * width + sin * depth) / 2, (sin * width + cos * depth) / 2];
+  return { name, colour: part.colour ?? "#ffffff", top, x: [x - reachX, x + reachX], z: [z - reachZ, z + reachZ] };
+}
+
+const overlapping = (a: [number, number], b: [number, number]): boolean => Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > overlapNeeded;
+
+/**
+ * Flat tops of different groups (a prop on a painted path, two rugs) lying at one depth over the same ground, painted differently: they flicker.
+ * Within one group it is that group's own business (zFights on its design, BackdropClearance on a backdrop).
+ */
+export function flatTopFights(groups: readonly FlatGroup[]): string[] {
+  const tops = groups.map((group) => group.parts.flatMap((part, index) => flatTopOf(part, `${group.name} part ${index + 1}`) ?? []));
+  const found: string[] = [];
+  tops.forEach((own, g) => {
+    for (const a of own) {
+      for (const b of tops.slice(g + 1).flat()) {
+        if (a.colour !== b.colour && Math.abs(a.top - b.top) < sameDepth && overlapping(a.x, b.x) && overlapping(a.z, b.z)) {
+          found.push(`${a.name} and ${b.name} lie flat at ${a.top.toFixed(3)} over the same ground`);
+        }
+      }
+    }
+  });
+  return found;
+}
