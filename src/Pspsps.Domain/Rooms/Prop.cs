@@ -398,6 +398,8 @@ public static class PropKinds
     public const string PetParkNoticeBoard = "petpark-notice-board";
     /// <summary>The Pet Park's big beach ball, red and cream, on the paths at the front.</summary>
     public const string PetParkBeachBall = "petpark-beach-ball";
+    /// <summary>The Pet Park's herding pen: a little fenced field with its gate and sign, where a cat herds frogs into the pen (the herding game).</summary>
+    public const string PetParkHerdingPen = "petpark-herding-pen";
     public const string CoveHutSteps = "cove-hut-steps";
     public const string CoveSurfboardRack = "cove-surfboard-rack";
     public const string CoveTikiTable = "cove-tiki-table";
@@ -612,7 +614,7 @@ public static class PropKinds
         PizzaBooth, PizzaKitchenRange, PizzaConveyor, PizzaCounter, PizzaStage, PizzaTankOven, PizzaHostStand, PizzaGreenTable, PizzaSaladBar,
         PetShopAdoptStand, PetShopTreatTower, PetShopGrotto, PetShopFoodMachine, PetShopWagon, PetShopStoneArch, PetShopBigBed,
         PetShopBlueBed, PetShopPetHouse, PetShopEasel, PetShopToyBall, PetShopBowls, PetShopSurfboard, PetShopTray,
-        PetParkTreeHouse, PetParkZipTower, PetParkZipPost, PetParkTrough, PetParkHydrant, PetParkSlide, PetParkNoticeBoard, PetParkBeachBall,
+        PetParkTreeHouse, PetParkZipTower, PetParkZipPost, PetParkTrough, PetParkHydrant, PetParkSlide, PetParkNoticeBoard, PetParkBeachBall, PetParkHerdingPen,
         CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock, CoveBinoculars, CoveSurfSpot,
         TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster, Tunnel2RockMass, Tunnel2Boulder, Tunnel2IceSpur,
         BoilerTank, BoilerPipes, BoilerCabinet, BoilerCrates, BoilerWorkbench, BoilerCatBasket, BoilerDrums, BoilerCoalBin,

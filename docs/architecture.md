@@ -220,6 +220,21 @@ time; anvils, fish and flower pots join in from the second truck on, and there a
 `StartCatnipHaul` (only from a room with the sacks) and `FinishCatnipHaul` go through `ICatnipHaulGrain` and `CatnipPay`,
 as the cart ride's do.
 
+Frog herding is played at the Pet Park's pen ("Herd frogs into the pen"), over the whole screen: ten frogs sit about a
+meadow, and the player's cat goes where the pointer is (or where the arrow keys run it) to herd them into the pen in the
+middle, behind its U of hedge open at the far side (`herding.ts`, `herdingSession.ts`, `herdingScene.ts`,
+`herdingDialog.ts`). The field is 600 by 400 of its own units and the frogs move 24 times a second: a frog the cat comes
+within reach of hops its pace straight away from it (each colour its own reach and pace, `habits`); one that would hop
+into the hedge hops back towards the cat half as far again; landing in the pen catches it (pushed back out, it is
+caught no more), and past the field's edge it gets away. A round's ten frogs are one of five mixes, sat at one of eight
+layouts. A round ends when every frog is caught or gone, or its clock of 120 half-seconds runs out, and scores the
+half-seconds left times the frogs caught, so a round out of time scores nothing; then another round, as many as the player
+likes. Each round is paid as it ends, a coin for ten points: the hub's `StartHerding` and `FinishHerding` (only from
+a room with the pen) go through the player's `IHerdingGrain`, and `HerdPay` pays no more time left than the round
+could have had since it started (a second's slack), nor more than 100 points for each second played. On a screen taller
+than it is wide, the camera looks along the field from its side, so the field runs up the screen (the arrow keys turn
+with it).
+
 The DJ mixer is played at the Night Club's DJ booth ("Mix a song" on the booth's sheet, beside the room's tracks). It
 docks under the room (on a phone held upright the room is framed in the screen above it), so the player's cat stays in sight: a row of pads each for a beat, a bass line and a melody, one loop
 at a time in each row, every loop in A minor at 120 beats a minute (`client/src/audio/mix`, CC0, listed in its

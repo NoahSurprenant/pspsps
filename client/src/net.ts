@@ -356,6 +356,16 @@ export class GameConnection {
     return this.call<CartRunPaidView>("FinishCartRun", score);
   }
 
+  /** Starts a round of herding frogs, at the Pet Park's pen. */
+  startHerding(): Promise<void> {
+    return this.call("StartHerding");
+  }
+
+  /** Ends the round started, with the frogs in the pen and the half-seconds left, and is paid for it. */
+  finishHerding(caught: number, halfSecondsLeft: number): Promise<CartRunPaidView> {
+    return this.call<CartRunPaidView>("FinishHerding", caught, halfSecondsLeft);
+  }
+
   startCatnipHaul(): Promise<void> {
     return this.call("StartCatnipHaul");
   }

@@ -31,6 +31,7 @@ public sealed class PetParkTests
     [
         PropKinds.PetParkTreeHouse, PropKinds.PetParkZipTower, PropKinds.PetParkZipPost, PropKinds.PetParkTrough,
         PropKinds.PetParkHydrant, PropKinds.PetParkSlide, PropKinds.PetParkNoticeBoard, PropKinds.PetParkBeachBall,
+        PropKinds.PetParkHerdingPen,
     ];
 
     /// <summary>The Pet Shop's props that step aside for the walks to its side door, each a little.</summary>
@@ -135,6 +136,20 @@ public sealed class PetParkTests
             Assert.That(Content.PainterList.Any(p => p.Id == Look(Park).Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its ground has a painter of its own in the file");
             Assert.That(Room(Park).Props.Count(prop => prop.Radius < 0.6), Is.LessThanOrEqualTo(3), "no small scraps scattered over the ground");
         });
+
+    /// <summary>The herding pen stands in the park, the one place frogs are herded, and cats walk round its fence.</summary>
+    [Test]
+    public void ThePark_HasTheHerdingPen()
+    {
+        var pen = Single(Room(Park), PropKinds.PetParkHerdingPen);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Room(Park).HasHerdingPen, Is.True);
+            Assert.That(Content.RoomList.Where(room => room.Id != Park && room.Layout.ToDefinition(room.Id).HasHerdingPen), Is.Empty, "nowhere else");
+            Assert.That(pen.Block, Is.GreaterThan(1), "cats walk round its fence");
+        });
+    }
 
     /// <summary>Something to do: mushrooms to pick under the park's trees and pines, each patch on ground a cat walks to.</summary>
     [Test]

@@ -11,6 +11,8 @@ import { coatOf } from "./fur";
 import { visitorChoices, type FurnitureLeft } from "./home";
 import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import { catnipPanel, type HaulMaker } from "./catnipDialog";
+import { herdingPanel, type HerdMaker } from "./herdingDialog";
+import type { HerdBank } from "./herdingSession";
 import { binocularsPanel } from "./binocularsDialog";
 import { tubePanel, type WakeMaker } from "./tubeDialog";
 import { surfPanel, type SurfMaker } from "./surfDialog";
@@ -992,6 +994,11 @@ export class Overlay {
     this.openDialog({ kind: "cart-run" }, "cart-run-sheet", cartRunPanel(bank, ride, () => this.closeDialog(true)).element);
   }
 
+  /** Opens the herding game over the whole screen. */
+  showHerding(bank: HerdBank, make: HerdMaker): void {
+    this.openDialog({ kind: "herding" }, "cart-run-sheet", herdingPanel(bank, make).element);
+  }
+
   /** Opens Catnip Haul over the whole screen. */
   showCatnip(bank: CartBank, make: HaulMaker): void {
     this.openDialog({ kind: "catnip" }, "cart-run-sheet", catnipPanel(bank, make, () => this.closeDialog(true)).element);
@@ -1376,6 +1383,7 @@ export type OpenDialog =
   | { kind: "map" }
   | { kind: "cart-run" }
   | { kind: "catnip" }
+  | { kind: "herding" }
   | { kind: "tube" }
   | { kind: "surf" }
   | { kind: "binoculars" }

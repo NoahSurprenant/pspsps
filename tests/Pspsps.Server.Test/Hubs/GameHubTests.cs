@@ -4220,6 +4220,49 @@ public sealed class GameHubTests
         return mix;
     }
 
+    private IHerdingGrain HerdingGrain()
+    {
+        var herd = Substitute.For<IHerdingGrain>();
+        _grains.GetGrain<IHerdingGrain>(Tom.Id, null).Returns(herd);
+        return herd;
+    }
+
+    /// <summary>Frogs are herded only at the pen: a round started or finished anywhere else is refused, and not touched.</summary>
+    [Test]
+    public async Task HerdingAwayFromThePen_IsRefused_AndLeavesTheRoundAlone()
+    {
+        var herd = HerdingGrain();
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        var start = await Assert.ThrowsAsync<HubException>(() => hub.StartHerding());
+        var finish = await Assert.ThrowsAsync<HubException>(() => hub.FinishHerding(10, 80));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(start!.Message, Is.EqualTo("Frogs are herded at the pen in the Pet Park."));
+            Assert.That(finish!.Message, Is.EqualTo("Frogs are herded at the pen in the Pet Park."));
+        });
+        await herd.DidNotReceiveWithAnyArgs().Start();
+        await herd.DidNotReceiveWithAnyArgs().Finish(default, default);
+    }
+
+    [Test]
+    public async Task HerdingAtThePen_GoesToThePlayersRound_AndPaysWhatItEarned()
+    {
+        var herd = HerdingGrain();
+        herd.Finish(7, 55).Returns(0);
+        var hub = Hub(TableInTheSquare(PropKinds.PetParkHerdingPen));
+        await hub.EnterWorld("tabby");
+
+        await hub.StartHerding();
+        var paid = await hub.FinishHerding(7, 55);
+
+        await herd.Received(1).Start();
+        await herd.Received(1).Finish(7, 55);
+        Assert.That(paid.Coins, Is.Zero);
+    }
+
     /// <summary>Only a cat in the DJ booth's room records: a song's loops and its end are refused anywhere else, and the song is not touched.</summary>
     [Test]
     public async Task MixingAwayFromTheDjBooth_IsRefused_AndLeavesTheSongAlone()

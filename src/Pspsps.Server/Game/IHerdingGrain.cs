@@ -1,0 +1,21 @@
+using Orleans.CodeGeneration;
+
+namespace Pspsps.Server.Game;
+
+/// <summary>
+/// A player's round of herding frogs into the Pet Park's pen, keyed by player ID: when it was started, so what it claims
+/// at the end can be held against the time it had, and so one start is paid once. A round forgotten is not paid.
+/// </summary>
+/// <remarks>Versioned: a change to it is add-only and bumps the version (docs/architecture.md).</remarks>
+[Version(1)]
+public interface IHerdingGrain : IGrainWithGuidKey
+{
+    /// <summary>Starts a round, in place of any not yet finished.</summary>
+    Task Start();
+
+    /// <summary>
+    /// Ends the round going, with <paramref name="caught"/> frogs in the pen and <paramref name="halfSecondsLeft"/> on its
+    /// clock: the coins it is worth, or -1 when none was started.
+    /// </summary>
+    Task<int> Finish(int caught, int halfSecondsLeft);
+}

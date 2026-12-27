@@ -731,6 +731,26 @@ public sealed partial class GameHub(
         return await Pay(await grains.GetGrain<ICatnipHaulGrain>(PlayerId).Finish(score), "That game wasn't started.");
     }
 
+    /// <summary>The herding game's home: what starting or finishing a round away from it is told.</summary>
+    internal const string HerdAtThePetPark = "Frogs are herded at the pen in the Pet Park.";
+
+    /// <summary>Starts a round of herding frogs, at the pen of the room this tab's cat is in.</summary>
+    public async Task StartHerding()
+    {
+        await EnsureInRoomWith(room => room.HasHerdingPen, HerdAtThePetPark);
+        await grains.GetGrain<IHerdingGrain>(PlayerId).Start();
+    }
+
+    /// <summary>
+    /// Ends the round started, with <paramref name="caught"/> frogs in the pen and <paramref name="halfSecondsLeft"/> on its
+    /// clock, and pays for it (<see cref="Domain.Herding.HerdPay"/>).
+    /// </summary>
+    public async Task<CartRunPaidView> FinishHerding(int caught, int halfSecondsLeft)
+    {
+        await EnsureInRoomWith(room => room.HasHerdingPen, HerdAtThePetPark);
+        return await Pay(await grains.GetGrain<IHerdingGrain>(PlayerId).Finish(caught, halfSecondsLeft), "That round wasn't started.");
+    }
+
     /// <summary>Starts a shift at the pizza belt of the room this tab's cat is in.</summary>
     public async Task StartPizzaShift()
     {

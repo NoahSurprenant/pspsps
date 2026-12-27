@@ -1390,6 +1390,25 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
         },
       }, make);
     }
+    if (prop.kind === "petpark-herding-pen") {
+      const outfit = outfitOfDrawn(view.wearingOf(me.id), "Orange");
+      const make = async (canvas: HTMLCanvasElement) => {
+        const [{ herdView }, { catModelFor }] = await Promise.all([import("./herdingScene"), import("./scene")]);
+        return herdView(canvas, outfit, catModelFor);
+      };
+      return overlay.showHerding({
+        start: () => connection.startHerding(),
+        left: leftWith,
+        finish: async (caught, halfSecondsLeft) => {
+          const paid = await connection.finishHerding(caught, halfSecondsLeft);
+          if (me) {
+            me = { ...me, coins: paid.totalCoins };
+            overlay.setCoins(me.coins);
+          }
+          return paid;
+        },
+      }, make);
+    }
     if (prop.kind === "tunnel-cart") {
       const outfit = outfitOfDrawn(view.wearingOf(me.id), "Orange");
       const ride = async (canvas: HTMLCanvasElement) => {
