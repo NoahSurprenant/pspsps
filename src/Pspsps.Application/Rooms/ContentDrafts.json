@@ -164204,11 +164204,11 @@
               "shape": "box",
               "width": 0.36,
               "height": 0.06,
-              "depth": 0.26,
+              "depth": 0.268,
               "at": [
                 4.3,
                 2.4,
-                4.845
+                4.849
               ],
               "colour": "#7a4030",
               "outlined": false
@@ -164217,11 +164217,11 @@
               "shape": "box",
               "width": 0.36,
               "height": 0.06,
-              "depth": 0.26,
+              "depth": 0.268,
               "at": [
                 4.3,
                 2.9,
-                4.845
+                4.849
               ],
               "colour": "#7a4030",
               "outlined": false
@@ -164230,11 +164230,11 @@
               "shape": "box",
               "width": 0.36,
               "height": 0.06,
-              "depth": 0.26,
+              "depth": 0.268,
               "at": [
                 4.3,
                 3.4,
-                4.845
+                4.849
               ],
               "colour": "#7a4030",
               "outlined": false
@@ -164243,11 +164243,11 @@
               "shape": "box",
               "width": 0.36,
               "height": 0.06,
-              "depth": 0.26,
+              "depth": 0.268,
               "at": [
                 4.3,
                 3.85,
-                4.845
+                4.849
               ],
               "colour": "#7a4030",
               "outlined": false
@@ -164268,11 +164268,11 @@
               "shape": "box",
               "width": 0.36,
               "height": 0.06,
-              "depth": 0.26,
+              "depth": 0.268,
               "at": [
                 7.65,
                 2.4,
-                4.845
+                4.849
               ],
               "colour": "#7a4030",
               "outlined": false
@@ -164281,11 +164281,11 @@
               "shape": "box",
               "width": 0.36,
               "height": 0.06,
-              "depth": 0.26,
+              "depth": 0.268,
               "at": [
                 7.65,
                 2.9,
-                4.845
+                4.849
               ],
               "colour": "#7a4030",
               "outlined": false
@@ -164294,11 +164294,11 @@
               "shape": "box",
               "width": 0.36,
               "height": 0.06,
-              "depth": 0.26,
+              "depth": 0.268,
               "at": [
                 7.65,
                 3.4,
-                4.845
+                4.849
               ],
               "colour": "#7a4030",
               "outlined": false
@@ -164307,11 +164307,11 @@
               "shape": "box",
               "width": 0.36,
               "height": 0.06,
-              "depth": 0.26,
+              "depth": 0.268,
               "at": [
                 7.65,
                 3.85,
-                4.845
+                4.849
               ],
               "colour": "#7a4030",
               "outlined": false
