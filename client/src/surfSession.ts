@@ -5,6 +5,7 @@
 import type { Payment } from "./cartRunSession";
 import { comboIndexOf, comboNames, goOn, judgeLikes, judgesFrames, type Mode, type Move, SurfRide, ticksPerSecond } from "./surf";
 import { Lesson } from "./surfTips";
+import { RunPost } from "./runPost";
 
 export const bestKey = "pspsps.surf.best";
 
@@ -16,10 +17,6 @@ export const mostAtOnce = 120;
 const mostCatchUp = 10 * ticksPerSecond;
 
 const resultShownFor = 1.2;
-
-/** How often, and how many times, an end the server couldn't be told of is tried again (a dropped connection). */
-export const finishRetry = 2000;
-const finishTries = 15;
 
 export interface SurfPaid {
   coins: number;
@@ -86,9 +83,11 @@ export class SurfSession {
   private pending: number[] = [];
   private sentFor = 0;
   private elapsed = 0;
-  /** Batches of moves not yet taken by the server, oldest first: kept through a dropped connection and sent again. */
-  private unsent: number[][] = [];
-  private inFlight = false;
+  /** The post to the server, once a run is asked for. */
+  private post: RunPost | undefined;
+  private askedFor = 0;
+  /** Whether the server ended the run itself, while the tab was away. */
+  private endedAway = false;
   private run = 0;
   /** Whether the picture is ready: no run starts before the player can see it. */
   ready = false;
@@ -110,6 +109,7 @@ export class SurfSession {
     if (this.state !== "choosing" || !this.ready) return;
     this.state = "starting";
     this.trouble = "";
+    this.askedFor = 0;
     try {
       const seed = await this.bank.start(mode);
       this.run = seed;
@@ -117,6 +117,7 @@ export class SurfSession {
       this.ride = new SurfRide(mode, seed);
       this.lesson = mode === "lesson" ? new Lesson() : undefined;
       this.reset();
+      this.post = new RunPost((packed) => this.bank.moves(seed, packed), () => this.endedByServer(), this.askedFor);
       this.state = "playing";
     } catch (error) {
       this.trouble = error instanceof Error ? error.message : "The surf spot didn't answer.";
@@ -127,7 +128,7 @@ export class SurfSession {
   private reset(): void {
     this.last = undefined;
     this.pending = [];
-    this.unsent = [];
+    this.endedAway = false;
     this.sentFor = 0;
     this.elapsed = 0;
     this.overFor = 0;
@@ -157,8 +158,10 @@ export class SurfSession {
   tick(seconds: number): void {
     if (this.state === "over") this.overFor += seconds;
     this.flashFor = Math.max(0, this.flashFor - seconds);
-    if (this.state !== "playing" || Number.isNaN(seconds) || seconds <= 0) return;
-    this.elapsed += seconds;
+    if (this.state === "starting") this.askedFor += seconds;
+    if (this.state !== "playing" || !this.post || Number.isNaN(seconds) || seconds <= 0) return;
+    // Without the server the run stands still, as its clock does, and goes on from there once it is back.
+    this.elapsed += this.post.pass(seconds);
     const target = Math.min(Math.floor(this.elapsed * ticksPerSecond), this.ride.tick + mostCatchUp);
     while (this.ride.tick < target && !this.ride.over) this.stepOnce();
     this.sentFor += seconds;
@@ -193,37 +196,21 @@ export class SurfSession {
 
   private send(): void {
     this.sentFor = 0;
-    if (this.pending.length > 0) {
-      this.unsent.push(this.pending);
-      this.pending = [];
-    }
-    this.flush();
+    if (this.pending.length === 0) return;
+    this.post?.post(this.pending);
+    this.pending = [];
   }
 
   /** Sends what is still unsent now (the connection is back), oldest first. */
   resend(): void {
-    this.flush();
-  }
-
-  private flush(): void {
-    const batch = this.unsent[0];
-    if (this.inFlight || !batch) return;
-    this.inFlight = true;
-    this.bank.moves(this.run, batch).then((going) => {
-      this.inFlight = false;
-      this.unsent.shift();
-      if (!going) this.endedByServer();
-      else this.flush();
-    }, () => {
-      // The connection dropped: the batch stays, and goes again with the next send or when the connection is back.
-      this.inFlight = false;
-    });
+    this.post?.flush();
   }
 
   /** The server ended the run (it went unheard while the tab was away): it says what the run was paid. */
   private endedByServer(): void {
     if (this.state !== "playing") return;
-    this.unsent = [];
+    this.pending = [];
+    this.endedAway = true;
     this.end();
   }
 
@@ -256,6 +243,7 @@ export class SurfSession {
   private banner(): string[] {
     const ride = this.ride;
     if (this.state === "choosing" || this.state === "starting") return [];
+    if (this.state === "playing" && this.post?.quiet) return ["Waiting for the connection", "Your ride goes on from here"];
     if (this.state === "playing") {
       if (ride.phase === "judges") return this.judgesCard();
       return ride.phase === "respawn" ? ["Wipeout!", `${ride.lives - 1} ${ride.lives - 1 === 1 ? "board" : "boards"} left`] : [];
@@ -288,7 +276,7 @@ export class SurfSession {
 
   get paymentWords(): string {
     switch (this.payment?.state) {
-      case "paid": return this.paid?.alreadyPaid ? `Paid while you were away: ${this.payment.coins} coins.` : `You earned ${this.payment.coins} coins.`;
+      case "paid": return this.endedAway ? `Paid while you were away: ${this.payment.coins} coins.` : `You earned ${this.payment.coins} coins.`;
       case "failed": return `No coins this time: ${this.payment.why}`;
       case "waiting": return "Counting your coins.";
       default: return "";
@@ -316,8 +304,7 @@ export class SurfSession {
     this.send();
     const ticks = this.ride.tick;
     this.payment = { state: "waiting" };
-    this.settling = this.sent()
-      .then(() => this.finishing(ticks, finishTries))
+    this.settling = this.finishing(ticks)
       .then((paid) => {
         this.paid = paid;
         this.payment = { state: "paid", coins: paid.coins, total: paid.totalCoins };
@@ -328,23 +315,10 @@ export class SurfSession {
       });
   }
 
-  // Waits (a moment at most) for the moves in flight and the rest to go, so the server rides all of them.
-  private async sent(): Promise<void> {
-    for (let tries = 0; tries < 20 && (this.unsent.length > 0 || this.inFlight); tries++) {
-      this.flush();
-      await new Promise((done) => setTimeout(done, 100));
-    }
-  }
-
-  // Ends the run with the server, again a little later while the connection is down (the server ends it in the end anyway).
-  private async finishing(ticks: number, tries: number): Promise<SurfPaid> {
-    try {
-      return await this.bank.finish(this.run, ticks);
-    } catch (error) {
-      if (tries <= 1) throw error;
-      await new Promise((done) => setTimeout(done, finishRetry));
-      return this.finishing(ticks, tries - 1);
-    }
+  // Ends the run with the server once it has every move.
+  private async finishing(ticks: number): Promise<SurfPaid> {
+    if (!this.post) throw new Error("the run never began");
+    return this.post.finish(() => this.bank.finish(this.run, ticks));
   }
 
   private keepBest(score: number): void {

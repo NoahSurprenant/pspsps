@@ -435,8 +435,8 @@ numbers ridden a frame at a time (24 a second), the same in the browser and on t
 dice; `SurfMoves` sends each change of the pointer and buttons with its tick, a few times a second; `FinishSurfing` ends
 it. The player's `ISurfRideGrain` keeps the moves on its own clock (`SurfRun`: dated at most ten seconds back, never
 ahead, each after the one before) and rides them no further than that clock allows, so a score is only what those moves
-scored in that time. A dropped connection leaves the run going: the browser keeps what it could not send and sends it
-when the connection is back. A run unheard of for 45 seconds is ended and paid by the grain, and the tab that comes back
+scored in that time. A dropped connection leaves the run standing still until it is back, on both sides, for two minutes
+a run at most: the browser keeps what it could not send and sends it then (`RunPost`, `RunClock`). A run unheard of for 45 seconds is ended and paid by the grain, and the tab that comes back
 is told what it was paid; a new run (from another tab, say) ends the one before it the same way, so neither tab's run is
 lost. `SurfPay` pays a coin a ten style points with a place's or survival's prizes, but never more than 40 coins a minute
 ridden, under fishing's 56: for any good run the cap, not the prizes, decides the pay.

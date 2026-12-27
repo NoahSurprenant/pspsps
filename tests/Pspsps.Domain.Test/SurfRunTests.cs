@@ -1,3 +1,4 @@
+using Pspsps.Domain.Runs;
 using Pspsps.Domain.Surf;
 
 namespace Pspsps.Domain.Test;
@@ -30,9 +31,9 @@ public sealed class SurfRunTests
     {
         var run = SurfRun.Start(SurfMode.Freestyle, 1, Noon);
         run.Take([500, 480, 240, 0], AfterTicks(100));
-        run.Take([10, 480, 300, 0], AfterTicks(200));
+        run.Take([501, 480, 300, 0], AfterTicks(900));
 
-        Assert.That(run.Moves.Select(m => m.Tick), Is.EqualTo(new[] { 100 + SurfRun.Slack, 100 + SurfRun.Slack + 1 }));
+        Assert.That(run.Moves.Select(m => m.Tick), Is.EqualTo(new[] { 100 + RunClock.Slack, 900 - SurfRun.Lag }));
     }
 
     /// <summary>Moves later than the lag allows are moved up, but each after the one before: none collapse onto one tick.</summary>
@@ -44,7 +45,7 @@ public sealed class SurfRunTests
 
         Assert.That(run.Moves, Is.EqualTo(new[]
         {
-            new SurfMove(400 + SurfRun.Slack - SurfRun.Lag - SurfRun.Slack, 480, 240, SurfRide.GoOn),
+            new SurfMove(400 + RunClock.Slack - SurfRun.Lag - RunClock.Slack, 480, 240, SurfRide.GoOn),
             new SurfMove(400 - SurfRun.Lag + 1, 480, 240, 0),
             new SurfMove(400 - SurfRun.Lag + 2, 500, 240, 0),
         }));
@@ -61,7 +62,7 @@ public sealed class SurfRunTests
     }
 
     [Test]
-    public void AMove_KeepsThePointerNearTheStage_AndOnlyKnownButtons_AndOneDatedBeforeTheLastComesAfterIt()
+    public void AMove_KeepsThePointerNearTheStage_AndOnlyKnownButtons_AndOneHeardAlreadyIsPassedOver()
     {
         var run = SurfRun.Start(SurfMode.Freestyle, 1, Noon);
         run.Take([20, 99999, -99999, 255], AfterTicks(30));
@@ -71,7 +72,7 @@ public sealed class SurfRunTests
         Assert.Multiple(() =>
         {
             Assert.That(first, Is.EqualTo(new SurfMove(20, SurfRide.StageWidth + SurfRide.Margin, -SurfRide.Margin, SurfRide.AllButtons)));
-            Assert.That(run.Moves[1], Is.EqualTo(new SurfMove(21, 480, 240, 1)));
+            Assert.That(run.Moves, Has.Count.EqualTo(1));
         });
     }
 
@@ -105,7 +106,7 @@ public sealed class SurfRunTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(early.Tick, Is.EqualTo(24 + SurfRun.Slack));
+            Assert.That(early.Tick, Is.EqualTo(24 + RunClock.Slack));
             Assert.That(early.Style, Is.Zero);
         });
     }
@@ -119,6 +120,39 @@ public sealed class SurfRunTests
         run.Take([60, 480, 240, SurfRide.KeyW, 70, 480, 240, 0], AfterTicks(71));
 
         Assert.That(run.Ride(66, AfterTicks(80)).Style, Is.EqualTo(10));
+    }
+
+    /// <summary>
+    /// A connection gone for longer than the lag, on a page that beats: the run stands still on both sides, so the moves sent
+    /// after it (and those sent again, their answer lost) count at the ticks they were made.
+    /// </summary>
+    [Test]
+    public void AnOutage_AndABatchSentAgain_CostNothing()
+    {
+        var run = SurfRun.Start(SurfMode.Freestyle, 1, Noon);
+        run.Take([], Noon);
+        run.Take([0, 480, 240, 0], AfterTicks(24));
+        var back = AfterTicks(24) + TimeSpan.FromSeconds(30);
+        run.Take([0, 480, 240, 0], back);
+        run.Take([60, 480, 240, SurfRide.KeyW, 70, 480, 240, 0], back);
+        run.Take([60, 480, 240, SurfRide.KeyW, 70, 480, 240, 0], back + TimeSpan.FromSeconds(1));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Moves.Select(m => m.Tick), Is.EqualTo(new[] { 0, 60, 70 }));
+            Assert.That(run.TickAt(back), Is.LessThan(24 * 10));
+            Assert.That(run.Ride(66, back + TimeSpan.FromSeconds(1)).Style, Is.EqualTo(10));
+        });
+    }
+
+    /// <summary>A page from before the beats has the clock that never stops, as it had.</summary>
+    [Test]
+    public void APageThatNeverBeats_KeepsTheClockThatGoesOn()
+    {
+        var run = SurfRun.Start(SurfMode.Freestyle, 1, Noon);
+        run.Take([0, 480, 240, 0], AfterTicks(1));
+
+        Assert.That(run.TickAt(AfterTicks(720)), Is.EqualTo(720));
     }
 
     /// <summary>A tab that went away is ridden to the last move it sent, not on to the clock.</summary>
