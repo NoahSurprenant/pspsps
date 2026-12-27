@@ -1,4 +1,4 @@
-// The Pet Shop's rug, the pale blue face in the middle of its floor: for each player it takes a pale shade of the colour
+// The Pet Shop's rug, the pale blue frog's face in the middle of its floor: for each player it takes a pale shade of the colour
 // of the frog they walk in with, and is its own blue when they walk none. Only what that player sees changes.
 import { frogKindOf, frogLook } from "./frogLooks";
 import type { Part } from "./props";

@@ -8,7 +8,7 @@ namespace Pspsps.Server.Test;
 /// <summary>
 /// The wooden arch at the back of Peakside Village is a real door now, out to the Wildpaw Glade: a clearing in the woods
 /// where wild pets live, with a great feast stump for a table up on a round plateau (its great seat and stump seats round
-/// it, a little wild pet on each), burrows under straw thatch, a tree house, a golden statue over the bushes, a great
+/// it, a little frog on each), burrows under straw thatch, a tree house, a golden statue over the bushes, a great
 /// cliff ledge with a cave on the left and pines round it. It is a room of its own, off the island map, reached only
 /// through the arch. Cats play Paw Four at the feast table.
 /// </summary>
@@ -312,15 +312,15 @@ public sealed class WildpawGladeTests
     /// <summary>
     /// Every seat round the feast table faces it: each seat's back (the great seat's high back, each stump's lip of bark)
     /// stands on its far side from the table's middle, so a cat sat on it looks at the table. The great seat is behind it,
-    /// its back one smooth round piece, not boards; a little wild pet sits on each stump seat.
+    /// its back one smooth round piece, not boards; a little frog sits on each stump seat.
     /// </summary>
     [Test]
-    public void EverySeat_FacesTheFeastTable_TheGreatSeatHasASmoothHighBack_AndAWildPetSitsOnEachStump()
+    public void EverySeat_FacesTheFeastTable_TheGreatSeatHasASmoothHighBack_AndAFrogSitsOnEachStump()
     {
         var parts = DesignOf(PropKinds.GladeFeastTable).Parts;
         var tops = SeatTops(parts);
         var backs = parts.Where(part => (part.Shape == "box" && part.Colour == SeatLip && part.Height < 0.3) || (part.Shape == "cylinder" && part.Colour == GreatSeatBack)).ToList();
-        var pets = parts.Where(part => part.Shape == "ball" && part.Diameter is > 0.5 and < 0.7 && part.At[1] > 0.6).ToList();
+        var pets = parts.Where(part => part.Shape == "ball" && part.Diameter is > 0.6 and < 0.7 && part.At[1] > 0.6).ToList();
 
         Assert.That(tops, Has.Count.EqualTo(5), "the great seat and four stump seats");
         Assert.Multiple(() =>
@@ -341,7 +341,7 @@ public sealed class WildpawGladeTests
             Assert.That(back, Has.Count.EqualTo(1), "its back one smooth round piece");
             Assert.That(back.Single().Height, Is.GreaterThanOrEqualTo(1.8), "a high back");
             Assert.That(parts.Count(part => part.Shape == "box" && part.Colour == "#8a5a34"), Is.Zero, "no boards");
-            Assert.That(tops.Where(top => top != greatSeat).Select(top => pets.Count(pet => Math.Abs(pet.At[0] - top.At[0]) < 0.3 && Math.Abs(pet.At[2] - top.At[2]) < 0.3 && pet.At[1] > top.At[1])), Has.All.EqualTo(1), "a wild pet on each stump seat");
+            Assert.That(tops.Where(top => top != greatSeat).Select(top => pets.Count(pet => Math.Abs(pet.At[0] - top.At[0]) < 0.3 && Math.Abs(pet.At[2] - top.At[2]) < 0.3 && pet.At[1] > top.At[1])), Has.All.EqualTo(1), "a frog on each stump seat");
         });
     }
 
