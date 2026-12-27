@@ -591,7 +591,7 @@ public sealed class PetParkTests
     }
 
     /// <summary>A prop's parts as drawn in the room: turned to its facing, grown to its radius, at its spot.</summary>
-    private static IEnumerable<PropPart> PlacedParts(Prop prop)
+    internal static IEnumerable<PropPart> PlacedParts(Prop prop)
     {
         var (size, parts) = DesignOf(prop.Kind);
         var k = prop.Radius / size;
@@ -617,7 +617,7 @@ public sealed class PetParkTests
     };
 
     /// <summary>Whether <paramref name="box"/> stands on the line from the ground at <paramref name="spot"/> (a hand's height up) back to the camera.</summary>
-    private static bool Hides((double X0, double X1, double Y0, double Y1, double Z0, double Z1) box, Position spot, double up = 0.2)
+    internal static bool Hides((double X0, double X1, double Y0, double Y1, double Z0, double Z1) box, Position spot, double up = 0.2)
     {
         if (spot.X <= box.X0 || spot.X >= box.X1)
         {

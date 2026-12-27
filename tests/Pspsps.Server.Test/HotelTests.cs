@@ -159,6 +159,29 @@ public sealed class HotelTests
         });
     }
 
+    /// <summary>
+    /// On the two new floors a cat and its frog show wherever a cat is sent: nothing the room draws (a parasol, the front rail) stands
+    /// between the camera and a frog at the spawn point or at any station's spot, nor before the face of a cat behind a roof booth.
+    /// </summary>
+    [TestCase(Spa)]
+    [TestCase(Roof)]
+    public void ACatAndItsFrog_ShowAtTheSpawnAtEveryStation_AndBehindEachBooth(string id)
+    {
+        const double frog = 0.35;
+        const double face = 0.75;
+        var room = Room(id);
+        var solids = room.Props.SelectMany(PetParkTests.PlacedParts).Concat(Look(id).Backdrop.Parts).Select(BackdropClearance.Box).ToList();
+        var stands = Stations(id).Select(s => StandBeside(room, s.Prop)).OfType<Position>().Append(room.Spawn).ToList();
+        var behind = room.Props.Where(prop => prop.Kind == PropKinds.HotelRoofBooth).Select(prop => new Position(prop.Spot.X, prop.Spot.Z + prop.Radius + 0.3));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stands, Has.Count.EqualTo(Stations(id).Count() + 1));
+            Assert.That(stands.Where(spot => solids.Any(box => PetParkTests.Hides(box, spot, frog))), Is.Empty);
+            Assert.That(behind.Where(spot => solids.Any(box => PetParkTests.Hides(box, spot, face))), Is.Empty);
+        });
+    }
+
     /// <summary>The gym is on the left of the wooden aisle and the spa on its right, where a throw is a soap bubble (soapyAt in throwing.ts: right of 1.6).</summary>
     [Test]
     public void TheGymIsLeftOfTheAisle_AndTheGroomingRight() =>
