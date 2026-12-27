@@ -221,8 +221,9 @@ export function catalogueSections(shop: Shop, sort: CatalogueSort = "shop"): Sho
 /** What the catalogue says it sells: the Mall's has things for a home, the Cat Shop's things for the cat. */
 export function catalogueBlurb(shop: Shop): string {
   const pictured = "Each thing to wear is pictured on your own cat.";
-  // What is earned (the fire suit) is sold nowhere: it says nothing of where this catalogue is.
-  const sold = shop.items.filter((item) => !item.earned);
+  // What is earned (the fire suit) is sold nowhere, and frog furniture only at the Pet Shop's machine: neither says
+  // anything of where this catalogue is.
+  const sold = shop.items.filter((item) => !item.earned && !item.forPets);
   const elsewhere = sold.filter((item) => !soldHere(item));
   if (elsewhere.length > 0 && elsewhere.length === sold.length) return "Nothing is sold here just now.";
   if (elsewhere.length === 0) return `Hats, collars, furs and things for your home. ${pictured}`;

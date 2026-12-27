@@ -4,7 +4,7 @@ import { el } from "./dom";
 import { frogKindOf, frogLook } from "./frogLooks";
 import { frogTricks } from "./frogTrickList";
 import {
-  adoptionProblem, canDig, cardFrogGroups, careButtons, feedButtons, foodRows, hatButtons, hatRows, moveButton, nameProblem, needRows, sheetDrawers, superToyRows,
+  adoptionProblem, canDig, cardFrogGroups, careButtons, feedButtons, foodRows, furnitureRows, hatButtons, hatRows, moveButton, nameProblem, needRows, sheetDrawers, superToyRows,
   walkButton, type CardFrog, type CareAction, type HatButton,
 } from "./pets";
 import type { FrogTrick, PetState, PetsView } from "./types";
@@ -82,6 +82,7 @@ export function adoptionSheet(view: PetsView, adopt: (colour: string, name: stri
  */
 export function foodSheet(
   view: PetsView, buy: (foodId: string, ten: boolean) => void, buyToy: (colour: string) => void = () => {}, buyHat: (hatId: string) => void = () => {},
+  buyFurniture: (itemId: string) => void = () => {},
 ): Node[] {
   const list = el("ul", { className: "pet-foods" });
   for (const row of foodRows(view)) {
@@ -107,7 +108,17 @@ export function foodSheet(
     pick.setAttribute("aria-label", row.have ? `${row.name}: had` : `Buy the ${row.name} for ${view.hatPrice} coins`);
     hats.append(el("li", {}, el("span", { className: "item-name", text: row.name }), pick));
   }
-  return [heading("Pet food"), list, el("h3", { text: "Super toys" }), toys, el("h3", { text: "Frog hats" }), hats];
+  const furniture = el("ul", { className: "pet-foods pet-furniture" });
+  for (const row of furnitureRows(view)) {
+    const pick = button(row.label, () => buyFurniture(row.id), "", row.id);
+    pick.disabled = row.disabled;
+    pick.setAttribute("aria-label", `Buy a ${row.name} for ${row.label.replace("🪙 ", "")} coins`);
+    furniture.append(el("li", {}, el("span", { className: "item-name", text: row.name }), el("span", { className: "item-status", text: `×${row.have}` }), pick));
+  }
+  return [
+    heading("Pet food"), list, el("h3", { text: "Super toys" }), toys, el("h3", { text: "Frog hats" }), hats,
+    ...(furniture.childElementCount > 0 ? [el("h3", { text: "Frog furniture" }), el("p", { className: "note", text: "For your home: your frogs use it." }), furniture] : []),
+  ];
 }
 
 /** What a frog's sheet can ask for. */

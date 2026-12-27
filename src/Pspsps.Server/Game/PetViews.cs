@@ -1,5 +1,6 @@
 using Pspsps.Application.Pets;
 using Pspsps.Domain.Pets;
+using Pspsps.Domain.Shop;
 
 namespace Pspsps.Server.Game;
 
@@ -10,7 +11,8 @@ namespace Pspsps.Server.Game;
 /// and toys they have (by ID) and how many, whether the care just given was a celebration (every need met), the foods the
 /// Pet Shop's machine sells, the frogs' colours in the adoption stand's order, and the rules' numbers. Then (added
 /// later): the foods only dug up, never sold, and what the walked frog just dug up (none but in answer to a dig); the
-/// super toys the machine sells, one per colour, and their price; the frog hats it sells, and their price.
+/// super toys the machine sells, one per colour, and their price; the frog hats it sells, and their price; the frog
+/// furniture it sells, and how many of each piece the player has.
 /// </summary>
 public sealed record PetsView(
     int Coins,
@@ -29,7 +31,9 @@ public sealed record PetsView(
     IReadOnlyList<SuperToyView> SuperToys,
     int SuperToyPrice,
     IReadOnlyList<PetHatView> Hats,
-    int HatPrice)
+    int HatPrice,
+    IReadOnlyList<PetFurnitureView>? Furniture = null,
+    IReadOnlyDictionary<string, int>? FurnitureOwned = null)
 {
     public static PetsView From(PetBook book)
     {
@@ -51,9 +55,14 @@ public sealed record PetsView(
             [.. Enum.GetValues<FrogColour>().Select(SuperToyView.Of)],
             PetCare.SuperToyPrice,
             [.. PetCare.Hats.Select(hat => new PetHatView(hat.Id, hat.Name))],
-            PetCare.HatPrice);
+            PetCare.HatPrice,
+            [.. ShopCatalog.All.Where(item => item.ForPets).Select(item => new PetFurnitureView(item.Id, item.Name, item.Price))],
+            book.Furniture);
     }
 }
+
+/// <summary>A piece of frog furniture the machine sells: its ID (the prop it is drawn as), name and price.</summary>
+public sealed record PetFurnitureView(string Id, string Name, int Price);
 
 /// <summary>A frog hat the machine sells: its ID and name.</summary>
 public sealed record PetHatView(string Id, string Name);

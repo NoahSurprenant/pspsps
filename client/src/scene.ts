@@ -38,6 +38,7 @@ import { frogTagOf } from "./frog";
 import type { Footprint } from "./frogMoves";
 import { isFrogRug, tintedRug } from "./frogRug";
 import { isFrogTrick } from "./frogTrickList";
+import type { FurnitureUse } from "./frogFurniture";
 import { frogObstacles, PetFrogs } from "./petFrogs";
 import { fireDais, senseiDais } from "./fireSensei";
 import { seatOn, senseiOutfit, type DaisDesign } from "./sensei";
@@ -391,6 +392,11 @@ export class RoomScene {
     else this.frogs?.cheered(petId);
   }
 
+  /** The frog <petId> at home goes to the nearest piece of its furniture for <use>, if the home has one, and uses it. */
+  petGoesToFurniture(petId: string, use: FurnitureUse): void {
+    this.frogs?.useFurniture(petId, use);
+  }
+
   /** The frog <petId> dug, and found <find>. */
   petDug(petId: string, find: "Coins" | "Food"): void {
     this.frogs?.dug(petId, find);
@@ -660,6 +666,7 @@ export class RoomScene {
       height: (spot) => worldHeight(chunks, spot),
       still: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
     });
+    this.frogs.setFurniture(this.props);
     this.seatSensei();
     this.growBack();
     if (room.ball) {
@@ -1084,6 +1091,7 @@ export class RoomScene {
     this.props = props;
     this.drawDecor();
     this.frogs?.setProps([...frogObstacles(props), ...this.frogDoors]);
+    this.frogs?.setFurniture(props);
   }
 
   /** Where a cat sent beside the prop at a spot (in world metres) stands, by the edges of the room the spot is in. */

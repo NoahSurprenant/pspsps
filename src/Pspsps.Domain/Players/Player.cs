@@ -257,12 +257,42 @@ public sealed partial class Player
             throw new DomainException(NotSold(item));
         }
 
+        if (item.ForPets)
+        {
+            throw new DomainException(BuyPetFurnitureAtThePetShop);
+        }
+
         if (!ShopCatalog.SoldIn(item, room.Id, mallOpen))
         {
             // Worded so the name's number doesn't matter ("the Table and chairs").
             throw new DomainException($"You can buy the {item.Name} at {(item.AtTheMall ? "the Mall" : "the Cat Shop, off Town Square")}.");
         }
 
+        return Acquire(item, now);
+    }
+
+    /// <summary>What buying frog furniture anywhere but at the Pet Shop's machine is told.</summary>
+    public const string BuyPetFurnitureAtThePetShop = "Frog furniture comes from the machine in the Pet Shop.";
+
+    /// <summary>
+    /// Buys the frog furniture <paramref name="itemId"/> (<see cref="ShopItem.ForPets"/>) at the Pet Shop's machine
+    /// (<paramref name="room"/>, the room the cat is in), up to <see cref="ShopCatalog.MaxOfEachFurniture"/> of a piece, as
+    /// any furniture is bought; it goes out at home as any does.
+    /// </summary>
+    public ShopItem BuyPetFurniture(string itemId, RoomDefinition? room, DateTimeOffset now)
+    {
+        if (room is not { HasPetFoodMachine: true })
+        {
+            throw new DomainException(BuyPetFurnitureAtThePetShop);
+        }
+
+        var item = ShopCatalog.Find(itemId);
+        return item is { ForPets: true } ? Acquire(item, now) : throw new DomainException("That isn't frog furniture.");
+    }
+
+    // Pays for <item> and has it: one of anything worn, and up to a few of a piece of furniture.
+    private ShopItem Acquire(ShopItem item, DateTimeOffset now)
+    {
         var owned = _items.FirstOrDefault(i => i.ItemId == item.Id);
         if (!item.IsFurniture && Owns(item.Id))
         {

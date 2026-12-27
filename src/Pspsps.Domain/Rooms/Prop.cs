@@ -400,6 +400,23 @@ public static class PropKinds
     public const string PetParkBeachBall = "petpark-beach-ball";
     /// <summary>The Pet Park's herding pen: a little fenced field with its gate and sign, where a cat herds frogs into the pen (the herding game).</summary>
     public const string PetParkHerdingPen = "petpark-herding-pen";
+    /// <summary>Furniture for frogs (<see cref="Shop.ShopItem.ForPets"/>), for a home: beds and houses, toys to climb and run in, dishes, a washer and a grooming chair.</summary>
+    public const string FrogBed = "frog-bed";
+    public const string FrogHouse = "frog-house";
+    public const string FrogDome = "frog-dome";
+    public const string FrogTent = "frog-tent";
+    public const string FrogPost = "frog-post";
+    public const string FrogTallPost = "frog-tall-post";
+    public const string FrogClimbingTower = "frog-climbing-tower";
+    public const string FrogWheel = "frog-wheel";
+    public const string FrogBall = "frog-ball";
+    public const string FrogTree = "frog-tree";
+    public const string FrogCondo = "frog-condo";
+    public const string FrogWaterDish = "frog-water-dish";
+    public const string FrogWaterBottle = "frog-water-bottle";
+    public const string FrogDoubleDish = "frog-double-dish";
+    public const string FrogWasher = "frog-washer";
+    public const string FrogGroomingChair = "frog-grooming-chair";
     public const string CoveHutSteps = "cove-hut-steps";
     public const string CoveSurfboardRack = "cove-surfboard-rack";
     public const string CoveTikiTable = "cove-tiki-table";
@@ -615,6 +632,8 @@ public static class PropKinds
         PetShopAdoptStand, PetShopTreatTower, PetShopGrotto, PetShopFoodMachine, PetShopWagon, PetShopStoneArch, PetShopBigBed,
         PetShopBlueBed, PetShopPetHouse, PetShopEasel, PetShopToyBall, PetShopBowls, PetShopSurfboard, PetShopTray,
         PetParkTreeHouse, PetParkZipTower, PetParkZipPost, PetParkTrough, PetParkHydrant, PetParkSlide, PetParkNoticeBoard, PetParkBeachBall, PetParkHerdingPen,
+        FrogBed, FrogHouse, FrogDome, FrogTent, FrogPost, FrogTallPost, FrogClimbingTower, FrogWheel, FrogBall, FrogTree, FrogCondo,
+        FrogWaterDish, FrogWaterBottle, FrogDoubleDish, FrogWasher, FrogGroomingChair,
         CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock, CoveBinoculars, CoveSurfSpot,
         TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster, Tunnel2RockMass, Tunnel2Boulder, Tunnel2IceSpur,
         BoilerTank, BoilerPipes, BoilerCabinet, BoilerCrates, BoilerWorkbench, BoilerCatBasket, BoilerDrums, BoilerCoalBin,

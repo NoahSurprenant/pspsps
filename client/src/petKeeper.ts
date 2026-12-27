@@ -3,6 +3,7 @@
 // One change at a time: while one is on its way, the sheet's buttons are off and another tap does nothing, so a double
 // tap never buys twice (and an adoption carries its own key besides, which the server adopts once).
 import { coveredShare } from "./djMix";
+import { useOfCare } from "./frogFurniture";
 import { messageOf, type GameConnection } from "./net";
 import { adoptionSheet, foodSheet, letGoSheet, petSheet } from "./petDialogs";
 import { careLine, digLine, hatLine, letGoLine, stationLine, superToyOf, titleCased, type CareAction, type CareStation } from "./pets";
@@ -10,7 +11,7 @@ import type { RoomScene } from "./scene";
 import type { OpenDialog, Overlay } from "./ui";
 import type { FrogTrick, PetsView } from "./types";
 
-type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation" | "digWithPet" | "buySuperToy" | "emote" | "movePet" | "buyPetHat" | "putHatOnPet" | "letPetGo">;
+type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation" | "digWithPet" | "buySuperToy" | "emote" | "movePet" | "buyPetHat" | "putHatOnPet" | "letPetGo" | "buyPetFurniture">;
 
 /** A sheet docked low over the room, told when it shows and when it goes (Overlay.showPetSheet). */
 export interface Dock {
@@ -42,7 +43,7 @@ export class PetKeeper {
   constructor(
     private readonly connection: PetCalls,
     private readonly overlay: PetOverlay,
-    private readonly scene: () => Pick<RoomScene, "petCaredFor" | "petDug" | "insetBottom"> | undefined,
+    private readonly scene: () => Pick<RoomScene, "petCaredFor" | "petDug" | "insetBottom" | "petGoesToFurniture"> | undefined,
     private readonly paid: (coins: number) => void,
     private readonly sheets: PetSheets = realSheets,
   ) {}
@@ -88,7 +89,7 @@ export class PetKeeper {
   }
 
   private showFood(pets: PetsView): void {
-    this.overlay.showPetSheet({ kind: "pet-food" }, this.sheets.food(pets, (foodId, ten) => void this.buy(foodId, ten), (colour) => void this.buyToy(colour), (hatId) => void this.buyHat(hatId)));
+    this.overlay.showPetSheet({ kind: "pet-food" }, this.sheets.food(pets, (foodId, ten) => void this.buy(foodId, ten), (colour) => void this.buyToy(colour), (hatId) => void this.buyHat(hatId), (itemId) => void this.buyFurniture(itemId)));
   }
 
   private showPet(pets: PetsView, petId: string): void {
@@ -150,6 +151,7 @@ export class PetKeeper {
         const superToy = superToyOf(pets, pet);
         this.overlay.toast(careLine(pet, action, pets.celebrating, superToy?.name));
         this.scene()?.petCaredFor(petId, toyPlayedWith(action, pet.toy, superToy?.id), pets.celebrating);
+        this.scene()?.petGoesToFurniture(petId, useOfCare(action));
       }
       this.showPet(pets, petId);
     });
@@ -161,6 +163,7 @@ export class PetKeeper {
       if (pet) {
         this.overlay.toast(careLine(pet, "Feed", pets.celebrating));
         this.scene()?.petCaredFor(petId, undefined, pets.celebrating);
+        this.scene()?.petGoesToFurniture(petId, "eat");
       }
       this.showPet(pets, petId);
     });
@@ -174,6 +177,14 @@ export class PetKeeper {
         this.scene()?.petDug(petId, pets.dug.find);
       }
       this.showPet(pets, petId);
+    });
+  }
+
+  private async buyFurniture(itemId: string): Promise<void> {
+    await this.change(() => this.connection.buyPetFurniture(itemId), (pets) => {
+      const piece = pets.furniture?.find((p) => p.id === itemId);
+      if (piece) this.overlay.toast(`The ${piece.name} is yours: put it out with Decorate at home.`);
+      this.showFood(pets);
     });
   }
 

@@ -251,6 +251,26 @@ public sealed class PetsTests
     }
 
     [Test]
+    public async Task FrogFurnitureBought_AtThePetShop_IsSaved_AndCostsItsPrice()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(600);
+
+        var bought = await Pets(time).BuyFurnitureAsync(cat, "pet-shop", PropKinds.FrogBed, CancellationToken.None);
+        await Pets(time).BuyFurnitureAsync(cat, "pet-shop", PropKinds.FrogWaterDish, CancellationToken.None);
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+        var elsewhere = await Assert.ThrowsAsync<DomainException>(() => Pets(time).BuyFurnitureAsync(cat, "pet-park", PropKinds.FrogBed, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bought.Furniture, Is.EqualTo(new Dictionary<string, int> { [PropKinds.FrogBed] = 1 }));
+            Assert.That(saved.Furniture, Is.EqualTo(new Dictionary<string, int> { [PropKinds.FrogBed] = 1, [PropKinds.FrogWaterDish] = 1 }));
+            Assert.That(saved.Wardrobe.Coins, Is.EqualTo(600 - 250 - 50));
+            Assert.That(elsewhere?.Message, Is.EqualTo("Frog furniture comes from the machine in the Pet Shop."));
+        });
+    }
+
+    [Test]
     public async Task AHatBought_AndWornByTheWalkedFrog_IsSaved_AndTheRoomsSeeIt()
     {
         var time = new FakeTimeProvider(Start);

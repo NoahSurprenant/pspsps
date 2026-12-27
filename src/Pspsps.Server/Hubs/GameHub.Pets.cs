@@ -31,6 +31,13 @@ public sealed partial class GameHub
         return PetsView.From(await PlayersRule(() => pets.BuyFoodAsync(PlayerId, roomId, foodId, ten, CancellationToken.None)));
     }
 
+    /// <summary>Buys a piece of frog furniture from the machine in the room this tab's cat is in: the Pet Shop's only.</summary>
+    public async Task<PetsView> BuyPetFurniture(string itemId)
+    {
+        var roomId = await PetShopHereAsync();
+        return PetsView.From(await PlayersRule(() => pets.BuyFurnitureAsync(PlayerId, roomId, itemId, CancellationToken.None)));
+    }
+
     /// <summary>Buys a frog hat from the machine in the room this tab's cat is in: the Pet Shop's only.</summary>
     public async Task<PetsView> BuyPetHat(string hatId)
     {

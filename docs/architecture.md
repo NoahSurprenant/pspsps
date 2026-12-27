@@ -641,6 +641,15 @@ food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers
   machine for 200 coins. A frog wears one at a time (`Pet.Hat`); wearing uses nothing up, so any of the cat's frogs may
   wear the same hat. The walked frog's hat is part of what the room knows of the cat (`PetTag.Hat`, `PetView.Hat`), so a
   change of it is a change of outfit and every cat there sees it; a pod from before hats sends none.
+- **Frog furniture** (`ShopItem.ForPets`, `Player.BuyPetFurniture`, the hub's `BuyPetFurniture`): sixteen pieces for a
+  home, sold at the Pet Shop's machine and by no catalogue (`ShopCatalog.SoldIn`), each counted and put out as any
+  furniture is (up to five of a piece): beds and houses (a lily pad bed, a frog house, a dome house, a tent) to sleep in,
+  climbing posts, a tower, a running wheel, a ball, a tree and a condo to play on, a water dish, a water bottle and a
+  double dish to eat and drink from, and a washer and a grooming chair to be cleaned in. In the browser
+  (`client/src/frogFurniture.ts`, `PetFrogs.useFurniture`) a frog at home uses a piece now and then on its own, which
+  changes nothing, and care given to it at home sends it to the nearest piece for that care (a nap to a bed, a game to a
+  toy, a meal to a dish, a brush or a bath to the washer or chair), where it sleeps, bounces, eats or wriggles a few
+  seconds; the care does what it does anywhere.
 - **Letting a frog go** (`Player.LetPetGo`, the hub's `LetPetGo`, the frog sheet's Let go, then a sheet that asks again):
   the frog is gone for good, nothing is paid back, and its hats, toys and food stay the cat's. A frog let go while out
   on a walk leaves its cat's side, shown to the room as a change of outfit.

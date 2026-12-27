@@ -3461,6 +3461,24 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task BuyPetFurniture_AsksFromTheRoomTheCatIsIn_AndListsTheFurnitureAndWhatThePlayerHas()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.BuyFurnitureAsync(Tom.Id, "town-square", PropKinds.FrogBed, Arg.Any<CancellationToken>())
+            .Returns(Pets() with { Furniture = new Dictionary<string, int> { [PropKinds.FrogBed] = 1 } });
+
+        var view = await hub.BuyPetFurniture(PropKinds.FrogBed);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.FurnitureOwned, Is.EqualTo(new Dictionary<string, int> { [PropKinds.FrogBed] = 1 }));
+            Assert.That(view.Furniture, Has.Count.EqualTo(16));
+            Assert.That(view.Furniture?[0], Is.EqualTo(new PetFurnitureView(PropKinds.FrogBed, "Lily pad bed", 250)));
+        });
+    }
+
+    [Test]
     public async Task MovePet_ToTheBackyardOrHome_AndSaysWhereEachFrogLives()
     {
         var hub = Hub();

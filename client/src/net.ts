@@ -671,6 +671,11 @@ export class GameConnection {
     return this.call<PetsView>("MovePet", petId, toBackyard);
   }
 
+  /** Buys a piece of frog furniture from the Pet Shop's machine. */
+  buyPetFurniture(itemId: string): Promise<PetsView> {
+    return this.call<PetsView>("BuyPetFurniture", itemId);
+  }
+
   /** Lets one of the player's frogs go, for good (nothing is paid back). */
   letPetGo(petId: string): Promise<PetsView> {
     return this.call<PetsView>("LetPetGo", petId);

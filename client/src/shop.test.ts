@@ -355,6 +355,14 @@ describe("a catalogue's own stock", () => {
     expect(catalogueSections({ ...shop, items: [...items, sofa] }).map((s) => s.title)).toEqual(["Hats", "Collars", "Fur", "Furniture"]);
   });
 
+  it("says nothing of frog furniture, sold at the Pet Shop's machine, not by any catalogue", () => {
+    const frogBed: ShopItem = { id: "frog-bed", name: "Lily pad bed", kind: "Furniture", price: 250, furColor: null, soldHere: false, forPets: true };
+    const everything = { ...shop, items: [...items, sofa, frogBed] };
+
+    expect(catalogueBlurb(everything)).toBe(catalogueBlurb({ ...shop, items: [...items, sofa] }));
+    expect(catalogueSections(everything).flatMap((section) => section.rows.map((row) => row.item.id))).not.toContain("frog-bed");
+  });
+
   it("says so when nothing is sold here", () => {
     expect(catalogueBlurb(stocked(() => false))).toBe("Nothing is sold here just now.");
   });

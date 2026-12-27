@@ -2,6 +2,7 @@ import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Scene } from "@babylonjs/core/scene";
 import { afterEach, describe, expect, it } from "vitest";
 import { frogTagOf } from "./frog";
+import { useSpot } from "./frogFurniture";
 import { frogSight, PetFrogs, type CatMarks } from "./petFrogs";
 
 const engine = new NullEngine();
@@ -198,5 +199,57 @@ describe("the pet frogs in a room", () => {
     expect(room.drawn).toHaveLength(30);
     // Far under a frame's share even on a slow test machine; the frogs' movement costs little beside drawing.
     expect(perFrame).toBeLessThan(8);
+  });
+});
+
+describe("a home's frogs and their furniture", () => {
+  const bed = { kind: "frog-bed", x: 3, z: 1.5, radius: 0.5, facing: 0 };
+  const sofa = { kind: "sofa", x: -3, z: 2, radius: 1.2, facing: 0 };
+  const noCat = () => undefined;
+  const play = (room: PetFrogs, seconds: number, watch?: () => void) => {
+    for (let t = 0; t < seconds; t += 0.05) {
+      room.step(0.05, noCat);
+      watch?.();
+    }
+  };
+
+  it("takes a frog given a nap at home to its bed, where it sleeps a moment, then wanders on", () => {
+    const room = frogs([{ x: bed.x, z: bed.z, radius: bed.radius }]);
+    room.atHome("me", [pip], { width: 12, depth: 9 });
+    room.setFurniture([sofa, bed]);
+
+    expect(room.useFurniture("pip", "rest")).toBe(true);
+    let sleptAt: { x: number; z: number } | undefined;
+    play(room, 12, () => {
+      if (room.using("pip") === "rest") sleptAt ??= room.positionOf("pip");
+    });
+
+    const spot = useSpot(bed);
+    expect(sleptAt && Math.hypot(sleptAt.x - spot.x, sleptAt.z - spot.z)).toBeLessThan(0.5);
+    play(room, 5);
+    expect(room.using("pip")).toBeUndefined();
+  });
+
+  it("goes to no piece for care the home has nothing for, nor for a frog out on a walk", () => {
+    const room = frogs();
+    room.atHome("me", [pip], { width: 12, depth: 9 });
+    room.setFurniture([bed]);
+    room.walk("me", pop, { x: 0, z: 0 });
+
+    expect(room.useFurniture("pip", "eat")).toBe(false);
+    expect(room.useFurniture("pop", "rest")).toBe(false);
+  });
+
+  it("has a frog at home use its furniture now and then on its own", () => {
+    const room = frogs([{ x: bed.x, z: bed.z, radius: bed.radius }]);
+    room.atHome("me", [pip], { width: 12, depth: 9 });
+    room.setFurniture([bed]);
+
+    let used = false;
+    play(room, 60, () => {
+      used ||= room.using("pip") === "rest";
+    });
+
+    expect(used).toBe(true);
   });
 });
