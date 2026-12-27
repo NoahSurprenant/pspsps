@@ -119,6 +119,11 @@ html, body {
   text-align: center;
 }
 
+/* A panel taller than the screen scrolls: nothing in it is squashed to fit (a button whose words take two lines keeps both inside it). */
+.panel > * {
+  flex-shrink: 0;
+}
+
 .panel h1 {
   margin: 0;
   font-size: 2.2rem;
