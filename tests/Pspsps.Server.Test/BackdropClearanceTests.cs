@@ -53,4 +53,27 @@ public sealed class BackdropClearanceTests
     [Test]
     public void APartOnTheStraightWalkFromTheSpawnToTheDoor_IsOnTheWalk() =>
         Assert.That(Problems(new PropPart("box", [0, 0.5, 3], "#fff", Width: 0.4, Height: 1, Depth: 0.4)), Has.Some.Contains("walk"));
+
+    [Test]
+    public void TwoFlatMarksAMillimetreApart_OverTheSameGround_Flicker_ButOneACentimetreProuder_DoesNot()
+    {
+        var mat = new PropPart("box", [2, 0.05, 2], "#a3d37f", Width: 2, Height: 0.1, Depth: 2);
+        var stone = new PropPart("cylinder", [2.5, 0.071, 2], "#6e727c", Diameter: 0.5, Height: 0.06);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(BackdropClearance.FlatPartsThatFlicker("test", Room, [mat, stone]), Has.Some.Contains("flicker"));
+            Assert.That(BackdropClearance.FlatPartsThatFlicker("test", Room, [mat, stone with { At = [2.5, 0.08, 2] }]), Is.Empty);
+            Assert.That(BackdropClearance.FlatPartsThatFlicker("test", Room, [mat, stone with { At = [9, 0.071, 2] }]), Is.Empty, "apart, off the floor");
+        });
+    }
+
+    [Test]
+    public void AFlatMarkProudOfTheFloorCovering_UnderARug_Flickers()
+    {
+        var room = Room with { Props = [new Prop(PropKinds.Rug, new Position(-3, 0), 1.2, 0)] };
+        var mark = new PropPart("box", [-3, 0.05, 0], "#fff", Width: 1, Height: 0.1, Depth: 1);
+
+        Assert.That(BackdropClearance.FlatPartsThatFlicker("test", room, [mark]), Has.Some.Contains("under the rug"));
+    }
 }

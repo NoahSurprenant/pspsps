@@ -178,6 +178,11 @@ public sealed class ContentDraftsTests
     public void TheBackdropOfEveryRoom_HasNothingInsideTheBackWall() =>
         AssertNoMoreThanBefore(BackdropClearance.InsideTheBackWall, []);
 
+    /// <summary>No room's floor decoration flickers: no two flat parts at one depth over the same ground, nothing proud of the floor covering under a rug or a bed.</summary>
+    [Test]
+    public void TheBackdropOfEveryRoom_HasNoFlatPartsThatFlicker() =>
+        AssertNoMoreThanBefore(BackdropClearance.FlatPartsThatFlicker, []);
+
     [Test]
     public void TheBackdropOfEveryRoom_StandsInNoProp() =>
         AssertNoMoreThanBefore(BackdropClearance.InsideProps, []);
