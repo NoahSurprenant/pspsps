@@ -19309,7 +19309,7 @@
               "shape": "box",
               "width": 0.36,
               "height": 1.1,
-              "depth": 10,
+              "depth": 10.02,
               "at": [
                 -7.1,
                 0.55,
@@ -19334,7 +19334,7 @@
               "shape": "box",
               "width": 0.36,
               "height": 1.1,
-              "depth": 10,
+              "depth": 10.02,
               "at": [
                 7.1,
                 0.55,
@@ -19347,7 +19347,7 @@
               "shape": "box",
               "width": 0.04,
               "height": 0.5,
-              "depth": 9.8,
+              "depth": 9.78,
               "at": [
                 -6.93,
                 3.9,
@@ -19580,7 +19580,7 @@
               "shape": "box",
               "width": 0.04,
               "height": 0.5,
-              "depth": 9.8,
+              "depth": 9.78,
               "at": [
                 6.93,
                 3.9,
