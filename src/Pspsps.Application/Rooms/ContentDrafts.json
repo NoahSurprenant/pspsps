@@ -70997,39 +70997,39 @@
             },
             {
               "shape": "box",
-              "width": 29.5,
+              "width": 29.468,
               "height": 0.06,
-              "depth": 6.6,
+              "depth": 6.584,
               "at": [
                 -2.25,
                 0.03,
-                11.3
+                11.292
               ],
               "colour": "#a8804f",
               "outlined": false
             },
             {
               "shape": "box",
-              "width": 7.6,
+              "width": 7.584,
               "height": 0.06,
-              "depth": 8.8,
+              "depth": 8.784,
               "at": [
-                -15.8,
+                -15.792,
                 0.03,
-                3.6
+                3.608
               ],
               "colour": "#a8804f",
               "outlined": false
             },
             {
               "shape": "box",
-              "width": 7.6,
+              "width": 7.584,
               "height": 0.06,
-              "depth": 8.3,
+              "depth": 8.284,
               "at": [
-                15.8,
+                15.792,
                 0.03,
-                3.85
+                3.858
               ],
               "colour": "#a8804f",
               "outlined": false
@@ -71038,11 +71038,11 @@
               "shape": "box",
               "width": 10.3,
               "height": 0.06,
-              "depth": 1.3,
+              "depth": 1.284,
               "at": [
                 -6.85,
                 0.03,
-                -8.65
+                -8.642
               ],
               "colour": "#a8804f",
               "outlined": false
@@ -71051,11 +71051,11 @@
               "shape": "box",
               "width": 10.3,
               "height": 0.06,
-              "depth": 1.3,
+              "depth": 1.284,
               "at": [
                 6.85,
                 0.03,
-                -8.65
+                -8.642
               ],
               "colour": "#a8804f",
               "outlined": false
@@ -71595,7 +71595,7 @@
             },
             {
               "shape": "box",
-              "width": 29.492,
+              "width": 29.524,
               "height": 0.09,
               "depth": 0.242,
               "at": [
@@ -71610,11 +71610,11 @@
               "shape": "box",
               "width": 0.242,
               "height": 0.09,
-              "depth": 6.342,
+              "depth": 6.358,
               "at": [
                 -16.875,
                 0.045,
-                11.175
+                11.167
               ],
               "colour": "#7a5632",
               "outlined": false
@@ -71623,11 +71623,11 @@
               "shape": "box",
               "width": 0.242,
               "height": 0.09,
-              "depth": 6.342,
+              "depth": 6.358,
               "at": [
                 12.375,
                 0.045,
-                11.175
+                11.167
               ],
               "colour": "#7a5632",
               "outlined": false
@@ -71636,7 +71636,7 @@
               "shape": "box",
               "width": 0.242,
               "height": 0.09,
-              "depth": 8.792,
+              "depth": 8.824,
               "at": [
                 -19.475,
                 0.045,
@@ -71647,11 +71647,11 @@
             },
             {
               "shape": "box",
-              "width": 7.342,
+              "width": 7.358,
               "height": 0.09,
               "depth": 0.242,
               "at": [
-                -15.675,
+                -15.667,
                 0.045,
                 -0.675
               ],
@@ -71662,7 +71662,7 @@
               "shape": "box",
               "width": 0.242,
               "height": 0.09,
-              "depth": 8.292,
+              "depth": 8.324,
               "at": [
                 19.475,
                 0.045,
@@ -71673,11 +71673,11 @@
             },
             {
               "shape": "box",
-              "width": 7.342,
+              "width": 7.358,
               "height": 0.09,
               "depth": 0.242,
               "at": [
-                15.675,
+                15.667,
                 0.045,
                 -0.175
               ],
@@ -71686,7 +71686,7 @@
             },
             {
               "shape": "box",
-              "width": 10.292,
+              "width": 10.324,
               "height": 0.09,
               "depth": 0.242,
               "at": [
@@ -71699,7 +71699,7 @@
             },
             {
               "shape": "box",
-              "width": 10.292,
+              "width": 10.324,
               "height": 0.09,
               "depth": 0.242,
               "at": [
