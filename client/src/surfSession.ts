@@ -271,6 +271,7 @@ export class SurfSession {
 
   private title(): string {
     const ride = this.ride;
+    if (this.endedAway) return "Away too long: your ride ended";
     if (ride.mode === "survival") return ride.completed ? "You survived!" : "Wiped out!";
     if (ride.wipedOut) return "Wiped out!";
     return ride.mode === "competition" ? "Competition over" : "Wave over";

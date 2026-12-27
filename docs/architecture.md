@@ -436,7 +436,7 @@ dice; `SurfMoves` sends each change of the pointer and buttons with its tick, a 
 it. The player's `ISurfRideGrain` keeps the moves on its own clock (`SurfRun`: dated at most ten seconds back, never
 ahead, each after the one before) and rides them no further than that clock allows, so a score is only what those moves
 scored in that time. A dropped connection leaves the run standing still until it is back, on both sides, for two minutes
-a run at most: the browser keeps what it could not send and sends it then (`RunPost`, `RunClock`). A run unheard of for 45 seconds is ended and paid by the grain, and the tab that comes back
+a run at most (past that it is over, and paid for what was heard): the browser keeps what it could not send and sends it then (`RunPost`, `RunClock`). A run unheard of for 45 seconds is ended and paid by the grain, and the tab that comes back
 is told what it was paid; a new run (from another tab, say) ends the one before it the same way, so neither tab's run is
 lost. `SurfPay` pays a coin a ten style points with a place's or survival's prizes, but never more than 40 coins a minute
 ridden, under fishing's 56: for any good run the cap, not the prizes, decides the pay.
@@ -459,7 +459,7 @@ any one can missed. What stands behind a flight is the rooms' own backdrops and 
 `FinishFlight` go to the player's `IFlightGrain`, which flies the moves it was sent on its own clock (`FlightRun`), so no
 score is ever claimed. An outage costs nothing: the browser's post (`runPost.ts`) sends each batch until it is answered,
 the server passes over moves it has heard (`RunClock`), and with no answer for five seconds the flight stands still on both
-sides, for five minutes a flight at most. `FlightPay` pays a coin for two points, at most 40 a minute flown; a
+sides, for five minutes a flight at most: past that it is over, paid as one left part-way. `FlightPay` pays a coin for two points, at most 40 a minute flown; a
 flight left part-way (closed, unheard of for two minutes, or its pod stopping for an update, which the player is told) is
 paid for the levels it finished. `CountedRunGrain` ends a flight and pays it, once, and says the same again when asked again.
 

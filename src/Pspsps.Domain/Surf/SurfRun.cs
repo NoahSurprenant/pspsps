@@ -52,6 +52,8 @@ public sealed class SurfRun : ICountedRun
         return new SurfRun(mode, seed, now);
     }
 
+    public bool IsSpent(DateTimeOffset now) => _clock.IsSpent(now);
+
     public int TickAt(DateTimeOffset now) => _clock.TickAt(now);
 
     /// <summary>

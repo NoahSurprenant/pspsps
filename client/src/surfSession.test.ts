@@ -210,6 +210,7 @@ describe("a visit to the surf spot", () => {
     expect(session.state).toBe("over");
     expect(till.finish).toHaveBeenCalledTimes(1);
     expect(session.paymentWords).toBe("Paid while you were away: 30 coins.");
+    expect(session.hud.banner[0]).toBe("Away too long: your ride ended");
   });
 
   it("says plainly that an update ended the run, and that what was ridden is paid", async () => {

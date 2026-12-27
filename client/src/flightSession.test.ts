@@ -223,6 +223,7 @@ describe("a visit to the jetpack", () => {
     await settle();
     expect(session.state).toBe("over");
     expect(session.paymentWords).toBe("Paid while you were away: 7 coins.");
+    expect(session.hud.banner[0]).toBe("Away too long: your flight ended");
   });
 
   it("says plainly that an update ended the flight, and that its finished levels are paid", async () => {

@@ -37,6 +37,8 @@ public sealed class FlightRun : ICountedRun
 
     public static FlightRun Start(int number, DateTimeOffset now) => new(number, now);
 
+    public bool IsSpent(DateTimeOffset now) => _clock.IsSpent(now);
+
     public int TickAt(DateTimeOffset now) => _clock.TickAt(now);
 
     /// <summary>

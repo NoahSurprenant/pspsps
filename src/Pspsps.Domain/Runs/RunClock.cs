@@ -6,6 +6,9 @@ public interface ICountedRun
     int Number { get; }
 
     DateTimeOffset LastHeard { get; }
+
+    /// <summary>Whether it has stood still for longer than it may by <paramref name="now"/>: it is over then.</summary>
+    bool IsSpent(DateTimeOffset now);
 }
 
 /// <summary>
@@ -16,8 +19,8 @@ public interface ICountedRun
 /// <para>
 /// A browser that beats (sends an empty batch at the start, and at least one a second when it has nothing to say) stops its
 /// run <see cref="Silence"/> after it was last answered; so does this clock after it last heard, so an outage costs a player
-/// nothing. All the stops of a run together last no longer than its <c>mostStopped</c>: after that the clock goes on, so
-/// going quiet is no way to play in slow motion. A page from before the beats never sends an empty batch, and has the clock
+/// nothing. All the stops of a run together last no longer than its <c>mostStopped</c>: after that the run is over
+/// (<see cref="IsSpent"/>), so going quiet is no way to play in slow motion. A page from before the beats never sends an empty batch, and has the clock
 /// that never stops.
 /// </para>
 /// </summary>
@@ -47,6 +50,9 @@ public sealed class RunClock(DateTimeOffset started, int ticksPerSecond, int mos
         _latest = Math.Max(_latest, tick);
         return _latest;
     }
+
+    /// <summary>Whether the stops, this one with them, have lasted longer than they may by <paramref name="now"/>.</summary>
+    public bool IsSpent(DateTimeOffset now) => _stopped + Since(now).Stopped > mostStopped;
 
     /// <summary>A batch is heard at <paramref name="now"/>, an empty one being a beat: what comes after is dated by this moment.</summary>
     public void Hear(DateTimeOffset now, bool empty)
@@ -84,7 +90,6 @@ public sealed class RunClock(DateTimeOffset started, int ticksPerSecond, int mos
             return (gap, TimeSpan.Zero);
         }
 
-        var stopped = TimeSpan.FromTicks(Math.Min((gap - Silence).Ticks, (mostStopped - _stopped).Ticks));
-        return (gap - stopped, stopped);
+        return (Silence, gap - Silence);
     }
 }

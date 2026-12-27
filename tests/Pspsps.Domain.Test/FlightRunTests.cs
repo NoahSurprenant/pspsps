@@ -115,9 +115,9 @@ public sealed class FlightRunTests
         });
     }
 
-    /// <summary>The clock stops only for a page that beats, and for no longer than its allowance: then it goes on without the player.</summary>
+    /// <summary>The clock stops only for a page that beats, and for no longer than its allowance: then the flight is over.</summary>
     [Test]
-    public void TheClock_StopsForABrowserThatBeats_AndNotForEver()
+    public void TheClock_StopsForABrowserThatBeats_UntilItsAllowanceIsSpent()
     {
         var beating = FlightRun.Start(1, Noon);
         beating.Take([], Noon);
@@ -129,8 +129,9 @@ public sealed class FlightRunTests
         {
             Assert.That(beating.TickAt(minute), Is.EqualTo((int)RunClock.Silence.TotalSeconds * IslandFlight.TicksPerSecond));
             Assert.That(silent.TickAt(minute), Is.EqualTo(60 * IslandFlight.TicksPerSecond));
-            Assert.That(
-                beating.TickAt(Noon + FlightRun.MostStopped + TimeSpan.FromMinutes(1)), Is.EqualTo(60 * IslandFlight.TicksPerSecond), "past the allowance");
+            Assert.That(beating.IsSpent(Noon + FlightRun.MostStopped), Is.False);
+            Assert.That(beating.IsSpent(Noon + FlightRun.MostStopped + RunClock.Silence + TimeSpan.FromSeconds(1)), Is.True);
+            Assert.That(silent.IsSpent(Noon + TimeSpan.FromHours(1)), Is.False, "a clock that never stops has none to spend");
         });
     }
 

@@ -73,6 +73,39 @@ public sealed class FlightGrainTests
         Assert.That(await SavedCoins(player.Id), Is.EqualTo(player.Coins + FlightPay.Coins(flown)));
     }
 
+    /// <summary>
+    /// Away three times for 110 seconds, each short of being abandoned: together more than a flight may stand still. It ends
+    /// there on the server too, its finished levels paid once, and the tab that comes back is told.
+    /// </summary>
+    [Test]
+    public async Task AFlightAwayTooLongAllTold_IsEnded_AndPaidForItsFinishedLevels()
+    {
+        var (player, hub) = await Game.ConnectGuestAsync();
+        await using var _ = hub;
+        var grain = GrainOf(player.Id);
+        var (moves, ticks) = RoundTheIsland();
+        var flight = await grain.Start();
+        await grain.Move(flight, []);
+        await FlyAsync(grain, flight, moves, ticks / 2);
+        var going = new List<bool>();
+        for (var away = 0; away < 3; away++)
+        {
+            Game.GrainClock.Advance(TimeSpan.FromSeconds(110));
+            going.Add(await grain.Move(flight, []));
+        }
+
+        var told = await grain.Finish(flight, ticks);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(going, Is.EqualTo(new[] { true, true, false }));
+            Assert.That(told?.AlreadyPaid, Is.True);
+            Assert.That(told?.Levels, Is.EqualTo(2));
+            Assert.That(told?.Coins, Is.GreaterThan(0));
+        });
+        Assert.That(await SavedCoins(player.Id), Is.EqualTo(player.Coins + told!.Coins));
+    }
+
     // Sends <moves> in time: each batch while its last move is new, a second at a time, on the grains' clock.
     private static async Task FlyAsync(IFlightGrain grain, int flight, int[] moves, int ticks)
     {

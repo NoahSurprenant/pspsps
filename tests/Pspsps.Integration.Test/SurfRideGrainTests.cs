@@ -85,6 +85,31 @@ public sealed class SurfRideGrainTests
         });
     }
 
+    /// <summary>Quiet for 40 seconds again and again, never abandoned: once a run has stood still for longer than it may, it is over, and paid.</summary>
+    [Test]
+    public async Task ARunAwayTooLongAllTold_IsEndedByTheGrain()
+    {
+        var grain = GrainOf(Guid.NewGuid());
+        var run = await grain.Start((int)SurfMode.Freestyle);
+        await grain.Move(run, []);
+        Game.GrainClock.Advance(TimeSpan.FromSeconds(3));
+        await grain.Move(run, ATrick);
+        var going = new List<bool>();
+        for (var away = 0; away < 4; away++)
+        {
+            Game.GrainClock.Advance(TimeSpan.FromSeconds(40));
+            going.Add(await grain.Move(run, []));
+        }
+
+        var told = await grain.FinishPaid(run, 5000);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(going, Is.EqualTo(new[] { true, true, true, false }));
+            Assert.That((told?.AlreadyPaid, told?.Score), Is.EqualTo((true, 10)));
+        });
+    }
+
     /// <summary>A run claimed straight after it started is ridden only as far as the clock allows: the trick it says came later never happened.</summary>
     [Test]
     public async Task ARunFinishedEarly_IsRiddenOnlyAsFarAsTheClock()

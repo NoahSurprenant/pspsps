@@ -253,6 +253,7 @@ export class FlightSession {
     const levels = this.paid?.levels ?? flight.finished;
     let title = "Down by parachute";
     if (this.paid?.completed ?? flight.completed) title = "Home again!";
+    else if (this.endedAway) title = "Away too long: your flight ended";
     else if (!flight.over) title = "Flight over";
     const best = this.newBest ? "(new best)" : `Best ${this.best}`;
     return [

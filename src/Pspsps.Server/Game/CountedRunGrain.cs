@@ -7,7 +7,8 @@ namespace Pspsps.Server.Game;
 /// <summary>
 /// A player's run of a game the server plays again from its moves: one at a time, ended once and paid here once, whoever
 /// ends it. What it paid is kept, so an end asked for again (its answer was lost) gets the same answer. While a run goes, a
-/// timer looks for one abandoned (not heard of for <c>abandoned</c>), which is ended and paid as a run left part-way is.
+/// timer looks for one abandoned (not heard of for <c>abandoned</c>), or one that has stood still for longer than it may
+/// (<see cref="ICountedRun.IsSpent"/>), which is ended and paid as a run left part-way is.
 /// </summary>
 /// <typeparam name="TRun">The run.</typeparam>
 /// <typeparam name="TPaid">What a run ended as, for the browser.</typeparam>
@@ -143,15 +144,16 @@ internal abstract partial class CountedRunGrain<TRun, TPaid>(TimeProvider time, 
         await scope.ServiceProvider.GetRequiredService<IPlayerService>().EarnCoinsAsync(this.GetPrimaryKey(), coins, CancellationToken.None);
     }
 
-    // Ends the run going if it went unheard too long (or always, for a new run in its place), and pays it.
+    // Ends the run going if it went unheard too long, at once or all told (or always, for a new run in its place), and pays it.
     private async Task EndLeft(bool force)
     {
-        if (_run is not { } going || (!force && time.GetUtcNow() - going.LastHeard < abandoned))
+        var now = time.GetUtcNow();
+        if (_run is not { } going || (!force && now - going.LastHeard < abandoned && !going.IsSpent(now)))
         {
             return;
         }
 
-        var (paid, coins) = Count(going, -1, time.GetUtcNow());
+        var (paid, coins) = Count(going, -1, now);
         Close(going.Number, WhileAway(paid));
         try
         {
