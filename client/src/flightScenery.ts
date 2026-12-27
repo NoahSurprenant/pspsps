@@ -94,7 +94,7 @@ export const flightScenery: readonly FlightScenery[] = [
       { kinds: ["sailboat"], from: 70, to: 112, every: 14, size: 1.6, z: 20, lift: -0.6 },
       { kinds: ["dock2-speedboat", "sailboat"], from: 63, to: 108, every: 21, size: 2.2, z: 13, lift: -0.6 },
       { kinds: ["dock2-tube-stack", "beach2-crate-stack", "dock2-bench", "beach2-net-pile", "shore-lifebuoy"], from: 118, to: 138, every: 4.4, size: 1.2, z: 3.4 },
-      { kinds: ["shore-bollard"], from: 116, to: 149, every: 4, size: 0.35, z: -0.9 },
+      { kinds: ["shore-bollard"], from: 116, to: 138, every: 4, size: 0.35, z: -0.9 },
     ],
     solids: [{ is: "tower" }],
   },
@@ -193,15 +193,19 @@ export function scatter(seed: number): () => number {
   };
 }
 
+function widthOf(part: Part): number {
+  if (part.shape === "model") return 0;
+  return part.shape === "box" ? part.width : part.diameter;
+}
+
 /** A room as it stands in the level: its backdrop, without what lies outside its own plot or nearer than the flight. */
 function placeParts({ room, x, width, depth, lift = 0, near = 2.2, from = -Infinity }: Place): Part[] {
   const middle = near + depth / 2;
   return lookOf(room).backdrop({ width, depth, pond: null, doors: [] }, 3)
     .filter((part) => {
-      const size = part.shape === "box" ? part.width : part.shape === "model" ? 0 : part.diameter;
       // The tide at a beach's front would lie in front of the flight.
       if (part.at[1] < 0.06 && part.at[2] < 4 - depth / 2) return false;
-      const inside = Math.abs(part.at[0]) + size / 2 <= width / 2 + 3;
+      const inside = Math.abs(part.at[0]) + widthOf(part) / 2 <= width / 2 + 3;
       return inside && part.at[0] >= from && part.at[2] > -depth / 2 + 1 && part.at[2] < depth / 2 + 22 && !part.show;
     })
     .map((part) => ({ ...part, at: [part.at[0] + x, part.at[1] + lift, part.at[2] + middle] }));

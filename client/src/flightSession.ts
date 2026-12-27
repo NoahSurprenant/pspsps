@@ -155,7 +155,8 @@ export class FlightSession {
 
   private stepOnce(): void {
     const { flight } = this;
-    const buttons = this.paused ? pause : this.held | (this.pulse ? goOn : 0);
+    const pressed = this.pulse ? this.held | goOn : this.held;
+    const buttons = this.paused ? pause : pressed;
     this.pulse = false;
     if (buttons !== this.lastSent) {
       this.pending.push(flight.tick, buttons);
@@ -254,7 +255,7 @@ export class FlightSession {
     const { flight } = this;
     const levels = this.paid?.levels ?? flight.finished;
     let title = "Down by parachute";
-    if (this.paid?.completed ?? flight.completed) title = "Home again: once round the island!";
+    if (this.paid?.completed ?? flight.completed) title = "Home again!";
     else if (!flight.over) title = "Flight over";
     const best = this.newBest ? "(new best)" : `Best ${this.best}`;
     return [

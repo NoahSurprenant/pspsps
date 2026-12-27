@@ -258,7 +258,10 @@ export class FlightScene {
       const n = this.puffAges.findIndex((age) => age > 0.7);
       const free = n < 0 ? this.puffAges.length : n;
       const puff = this.puffs[free];
-      if (!puff) break;
+      if (!puff) {
+        this.puffAt = 0;
+        break;
+      }
       this.puffAges[free] = 0;
       const spread = burst > 0 ? free * 1.1 : 0;
       puff.position.set(x - this.facing * 0.55 + Math.sin(spread) * 0.5, y + 0.1 + Math.abs(Math.cos(spread)) * (burst > 0 ? 0.6 : 0), 0.3);
@@ -429,11 +432,12 @@ export class FlightScene {
       const colours = covers[cover];
       const [h0, h1] = [this.heightAt(level, from + 0.001), this.heightAt(level, to - 0.001)];
       const near = cover === "sea" ? scenery.sky.sea : colours.near;
+      const earth = cover === "sea" ? { face: blend(scenery.sky.sea, "#1f4f7b", 0.35), deep: blend(scenery.sky.sea, "#16305c", 0.7) } : colours;
       const far = cover === "sea" ? blend(scenery.sky.sea, scenery.sky.low, 0.45) : colours.far;
       const top = (z0: number, z1: number, c0: string, c1: string, lift = 0): Quad => [[from, h0 + lift, z0, c0], [to, h1 + lift, z0, c0], [to, h1 + lift, z1, c1], [from, h0 + lift, z1, c1]];
       const face = (y0: number, y1: number, c0: string, c1: string): Quad => [[from, h0 - y1, edge, c1], [to, h1 - y1, edge, c1], [to, h1 - y0, edge, c0], [from, h0 - y0, edge, c0]];
       quads.push(top(edge, edge + 0.5, colours.stripe, colours.stripe), top(edge + 0.5, 12, near, near), top(12, 60, cover === "wood" || cover === "paving" ? far : near, far));
-      quads.push(face(0, 0.09, ink, ink), face(0.09, 0.5, colours.stripe, colours.stripe), face(0.5, 0.58, ink, ink), face(0.58, 2.2, colours.face, colours.face), face(2.2, 14, colours.face, colours.deep));
+      quads.push(face(0, 0.09, ink, ink), face(0.09, 0.5, colours.stripe, colours.stripe), face(0.5, 0.58, ink, ink), face(0.58, 2.2, earth.face, earth.face), face(2.2, 14, earth.face, earth.deep));
     });
     // Out past the land, the open sea to the sky.
     const wide = [-200, flown.length / 10 + 200] as const;
@@ -531,10 +535,10 @@ interface Stroke { at: number; z: number; wide: number; deep: number; colour: st
 function strokes(cover: Cover, x: number, next: () => number): Stroke[] {
   const { near, deep, stripe } = covers[cover];
   const dark = blend(near, deep, 0.3);
-  if (cover === "wood") return [{ at: x, z: edge + 0.55, wide: 0.06, deep: 20, colour: dark }];
+  if (cover === "wood") return [{ at: x, z: edge + 0.55, wide: 0.06, deep: 13, colour: dark }];
   if (cover === "paving") {
-    const joints = Array.from({ length: 10 }, (_, n) => ({ at: x, z: n * 1.8, wide: 0.5, deep: 0.05, colour: dark }));
-    return Math.round(x * 2) % 3 === 0 ? [...joints, { at: x, z: edge + 0.55, wide: 0.07, deep: 18, colour: dark }] : joints;
+    const joints = Array.from({ length: 7 }, (_, n) => ({ at: x, z: n * 1.8, wide: 0.5, deep: 0.05, colour: dark }));
+    return Math.round(x * 2) % 3 === 0 ? [...joints, { at: x, z: edge + 0.55, wide: 0.07, deep: 13, colour: dark }] : joints;
   }
   return Array.from({ length: 5 }, () => ({
     at: x + next() * 0.5, z: edge + 0.7 + next() * next() * 22, wide: 0.25 + next() * 0.7, deep: 0.05 + next() * 0.06, colour: next() > 0.5 ? dark : stripe,

@@ -252,11 +252,15 @@ export class IslandFlight {
     const side = lit ? Number((buttons & right) !== 0) - Number((buttons & left) !== 0) : 0;
     this.burning = (rising ? up : 0) | (side < 0 ? left : 0) | (side > 0 ? right : 0);
     this.spill((rising ? upBurn : 0) + (side === 0 ? 0 : sideBurn));
-    const diving = !rising && (buttons & down) !== 0;
-    this.vy += rising ? thrust - gravity : -gravity - (diving ? dive : 0);
-    this.vy = clamp(this.vy, diving ? -mostDive : -mostDown, mostUp);
+    if (rising) this.vy = clamp(this.vy + thrust - gravity, -mostDown, mostUp);
+    else this.fall((buttons & down) !== 0);
     if (side === 0) this.vx = this.onGround ? div(this.vx * 3, 4) : div(this.vx * 23, 24);
     else this.vx = clamp(this.vx + side * sideThrust, -mostSide, mostSide);
+  }
+
+  private fall(diving: boolean): void {
+    const pull = diving ? gravity + dive : gravity;
+    this.vy = clamp(this.vy - pull, diving ? -mostDive : -mostDown, mostUp);
   }
 
   private spill(fuel: number): void {
