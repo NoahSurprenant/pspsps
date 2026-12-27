@@ -28,10 +28,14 @@ function chat(page: Page): Promise<string[]> {
  * neighbour, by design): it walks back through that room's door to Town Square.
  */
 async function backInTownSquare(page: Page): Promise<void> {
-  await expect.poll(() => page.evaluate(() => window.pspsps?.room()?.snapshot.roomName)).toBeTruthy();
-  if ((await page.evaluate(() => window.pspsps?.room()?.snapshot.roomName)) !== "Town Square") {
-    await goThroughDoor(page, "town-square", "Town Square");
-  }
+  // Read the room once a try: a reconnect clears it, so a second read could find none and look for a door in no room.
+  await expect(async () => {
+    const roomName = await page.evaluate(() => window.pspsps?.room()?.snapshot.roomName);
+    expect(roomName, "the tab is in a room").toBeTruthy();
+    if (roomName !== "Town Square") {
+      await goThroughDoor(page, "town-square", "Town Square");
+    }
+  }).toPass({ timeout: 60_000 });
 }
 
 async function say(page: Page, text: string): Promise<void> {
