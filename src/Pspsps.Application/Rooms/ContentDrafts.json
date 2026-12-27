@@ -98864,7 +98864,7 @@
               "x": -5.9,
               "z": 5
             },
-            "radius": 1.75,
+            "radius": 1.8,
             "facing": 0,
             "block": 0.9
           },
@@ -220748,7 +220748,7 @@
     },
     {
       "kind": "hotel-roof-bench",
-      "size": 1.75,
+      "size": 1.8,
       "parts": [
         {
           "shape": "box",
