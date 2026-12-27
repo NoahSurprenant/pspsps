@@ -76,20 +76,41 @@ public sealed class PetParkTests
             ?? throw new InvalidOperationException($"no {id} before");
 
     /// <summary>
-    /// Takes the runs of backdrop parts that were redrawn as frogs out of <paramref name="now"/> and <paramref name="before"/>, so that all
-    /// the rest is compared part for part. Each run is where it starts in the room before, how many parts it was, and how many it is now.
+    /// A run of backdrop parts redrawn as an animal: where it starts in the room before, how many parts it was and is now, the box that holds
+    /// all of it now, and the middle of its two eyes, which are the only balls or discs of its <paramref name="EyeColour"/>.
     /// </summary>
-    private static void SetTheFrogsAside(JsonNode now, JsonNode before, params (int Start, int Was, int Is)[] runs)
+    private sealed record Redrawn(int Start, int Was, int Is, double[] Box, double[] Eyes, string EyeColour = FrogEye);
+
+    /// <summary>
+    /// Takes the runs of backdrop parts that were redrawn out of <paramref name="now"/> and <paramref name="before"/>, so that all the rest is
+    /// compared part for part, once each is where it belongs: neither moved, floating nor without its two eyes.
+    /// </summary>
+    private static void SetTheRedrawnAside(string id, JsonNode now, JsonNode before, params Redrawn[] runs)
     {
+        var drawn = Look(id).Backdrop.Parts;
         var partsNow = now["look"]?["backdrop"]?["parts"]?.AsArray() ?? throw new InvalidOperationException("no backdrop now");
         var partsBefore = before["look"]?["backdrop"]?["parts"]?.AsArray() ?? throw new InvalidOperationException("no backdrop before");
-        Assert.That(partsNow, Has.Count.EqualTo(partsBefore.Count + runs.Sum(run => run.Is - run.Was)), "nothing but the frogs added or taken away");
-        foreach (var (start, was, count) in runs)
+        Assert.That(partsNow, Has.Count.EqualTo(partsBefore.Count + runs.Sum(run => run.Is - run.Was)), "nothing but the redrawn animals added or taken away");
+        Assert.Multiple(() =>
+        {
+            foreach (var run in runs)
+            {
+                var start = run.Start + runs.Where(other => other.Start < run.Start).Sum(other => other.Is - other.Was);
+                var parts = drawn.Skip(start).Take(run.Is).ToList();
+                var boxes = parts.Select(BackdropClearance.Box).ToList();
+                double[] box = [boxes.Min(b => b.X0), boxes.Max(b => b.X1), boxes.Min(b => b.Y0), boxes.Max(b => b.Y1), boxes.Min(b => b.Z0), boxes.Max(b => b.Z1)];
+                var eyes = parts.Where(part => part.Shape != "box" && part.Colour == run.EyeColour).ToList();
+                Assert.That(box, Is.EqualTo(run.Box).Within(0.02), $"{id}: the animal drawn from part {start + 1} is where it belongs, no bigger or smaller");
+                Assert.That(eyes, Has.Count.EqualTo(2), $"{id}: the animal drawn from part {start + 1} has two eyes");
+                Assert.That(Enumerable.Range(0, 3).Select(axis => eyes.Select(eye => eye.At[axis]).DefaultIfEmpty().Average()), Is.EqualTo(run.Eyes).Within(0.02), $"{id}: the eyes of the animal drawn from part {start + 1} are in its face");
+            }
+        });
+        foreach (var run in runs)
         {
             // The runs before this one are out of both already, so it starts at one place in both.
-            var from = start - runs.Where(run => run.Start < start).Sum(run => run.Was);
-            partsNow.RemoveRange(from, count);
-            partsBefore.RemoveRange(from, was);
+            var from = run.Start - runs.Where(other => other.Start < run.Start).Sum(other => other.Was);
+            partsNow.RemoveRange(from, run.Is);
+            partsBefore.RemoveRange(from, run.Was);
         }
     }
 
@@ -190,7 +211,10 @@ public sealed class PetParkTests
         var propsBefore = before["layout"]?["props"]?.DeepClone() ?? throw new InvalidOperationException("no props before");
         now["layout"]?.AsObject().Remove("props");
         before["layout"]?.AsObject().Remove("props");
-        SetTheFrogsAside(now, before, (38, 5, 12), (47, 6, 19), (57, 6, 19));
+        SetTheRedrawnAside(Park, now, before,
+            new Redrawn(38, 5, 12, [-7.21, -6.69, 2.84, 3.44, 8.39, 8.43], [-6.95, 3.31, 8.4]),
+            new Redrawn(47, 6, 19, [-2.47, -1.53, 1.32, 1.98, 8.5, 9.3], [-2, 1.87, 8.77]),
+            new Redrawn(57, 6, 19, [1.53, 2.47, 1.32, 1.98, 8.5, 9.3], [2, 1.87, 8.77]));
 
         Assert.Multiple(() =>
         {
@@ -296,7 +320,11 @@ public sealed class PetParkTests
             room["layout"]?.AsObject().Remove("props");
         }
 
-        SetTheFrogsAside(now, before, (24, 18, 20), (174, 15, 57));
+        SetTheRedrawnAside(Shop, now, before,
+            new Redrawn(24, 18, 20, [-2.4, 2.4, 0, 0.08, -3, 1.75], [0, 0.03, 1]),
+            new Redrawn(174, 5, 19, [-6.99, -6.51, 2.36, 2.76, -3.98, -3.42], [-6.67, 2.69, -3.7]),
+            new Redrawn(179, 5, 19, [-6.99, -6.51, 2.36, 2.76, -3.28, -2.72], [-6.67, 2.69, -3]),
+            new Redrawn(184, 5, 19, [-6.99, -6.51, 2.36, 2.76, -2.58, -2.02], [-6.67, 2.69, -2.3]));
 
         Assert.Multiple(() =>
         {
@@ -373,7 +401,9 @@ public sealed class PetParkTests
             .Where(door => door?["id"]?.GetValue<string>() != Park).Select(door => door?.DeepClone())]);
         now["layout"]?.AsObject().Remove("doors");
         before["layout"]?.AsObject().Remove("doors");
-        SetTheFrogsAside(now, before, (77, 6, 19), (89, 6, 19));
+        SetTheRedrawnAside(Plaza, now, before,
+            new Redrawn(77, 6, 19, [-18.02, -16.94, 1.22, 1.91, 8.02, 9.11], [-17.38, 1.79, 8.44]),
+            new Redrawn(89, 6, 19, [-15.54, -14.47, 1.22, 1.91, 9.72, 10.81], [-14.91, 1.79, 10.14]));
 
         Assert.Multiple(() =>
         {
