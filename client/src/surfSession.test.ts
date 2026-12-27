@@ -79,7 +79,11 @@ describe("a visit to the surf spot", () => {
     const session = ready(till, kept);
     await session.choose("freestyle");
     session.point(480, 500);
-    wait(session, 40);
+    // The server answers as it goes: with no answer for five seconds the run would stand still.
+    for (let seconds = 0; seconds < 40; seconds++) {
+      wait(session, 1);
+      await settle();
+    }
     await vi.waitFor(() => expect(session.payment?.state).toBe("paid"));
     expect(session.state).toBe("over");
     expect(till.finish).toHaveBeenCalledTimes(1);

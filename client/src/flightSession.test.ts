@@ -129,6 +129,7 @@ describe("a visit to the jetpack", () => {
     expect(tick).toBeLessThanOrEqual((silence + 0.2) * 30);
     expect(session.hud.banner[0]).toContain("connection");
     session.tick(1);
+    await vi.advanceTimersByTimeAsync(0);
     expect(session.flight.tick).toBe(tick);
     bank.moves.mockResolvedValue(true);
     session.resend();
