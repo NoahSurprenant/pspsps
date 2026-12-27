@@ -27,7 +27,11 @@ def box(w, d, h, x, y, z, col, name="box"):
     # colour, overlapping it, this box grows (or shrinks) by the fewest millimetres that clear every such face.
     if _shares_a_plane(w, d, h, x, y, z, col, grow):
         tries = [grow + k * sign * 0.001 for k in range(1, 40) for sign in (1, -1) if grow + k * sign * 0.001 >= 0]
-        grow = next(g for g in tries if not _shares_a_plane(w, d, h, x, y, z, col, g))
+        cleared = next((g for g in tries if not _shares_a_plane(w, d, h, x, y, z, col, g)), None)
+        if cleared is None:
+            raise ValueError(f"{sys.argv[0]}: box {_boxes[0]} ({w} x {d} x {h} at {x}, {y}, {z}, {col}) shows a face within 7 mm of an "
+                             "earlier box's at every size up to 4 cm larger or smaller: move it in the script")
+        grow = cleared
     _made.append((col, _bounds(w, d, h, x, y, z, grow)))
     bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z + h / 2))
     o = bpy.context.active_object
@@ -52,8 +56,8 @@ def _shares_a_plane(w, d, h, x, y, z, col, grow):
                 continue
             # the bottom face (low end of z) stands on something and is never seen
             sides = (1,) if axis == 2 else (0, 1)
-            # (3.5 mm: the export rounds to millimetres, and the test calls 2 mm one plane)
-            if any(abs(mine[axis][s] - other[axis][s]) < 0.0035 for s in sides):
+            # (7 mm: the client tests call faces within 5 mm one plane, and the export rounds each face to the millimetre)
+            if any(abs(mine[axis][s] - other[axis][s]) < 0.007 for s in sides):
                 return True
     return False
 

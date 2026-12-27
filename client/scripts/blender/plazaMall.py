@@ -12,7 +12,7 @@ box(7.5, 1.7, 0.25, 0, 0, 7.8, CREAM)
 box(3.8, 0.7, 7.6, 0, F - 0.25, 0, DEEP)
 box(3.4, 0.12, 5.6, 0, F - 0.62, 0.1, GLASS)
 cyl(1.7, 0.12, 0, F - 0.62, 5.7, GLASS)
-cyl(1.95, 0.1, 0, F - 0.56, 5.7, GOLD)
+cyl(1.95, 0.14, 0, F - 0.56, 5.7, GOLD)                            # its front stands clear of the atrium's
 cyl(1.7, 0.12, 0, F - 0.64, 5.7, GLASS)
 for x in (-1.1, 0, 1.1):
     box(0.1, 0.1, 5.6, x, F - 0.68, 0.1, GOLD)

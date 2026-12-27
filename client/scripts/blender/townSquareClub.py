@@ -23,7 +23,7 @@ for s in (-1, 1):
 # doorway with a gold arch
 box(2.3, 0.16, 1.7, 0, F - 0.1, 0.05, NIGHT)
 cyl(1.15, 0.16, 0, F - 0.1, 1.65, NIGHT)
-cyl(1.3, 0.12, 0, F - 0.04, 1.65, GOLD)
+cyl(1.3, 0.09, 0, F - 0.04, 1.65, GOLD)                              # its back stops short of the sign band's
 cyl(1.15, 0.16, 0, F - 0.12, 1.65, NIGHT)
 box(0.18, 0.2, 1.7, -1.25, F - 0.1, 0.0, GOLD); box(0.18, 0.2, 1.7, 1.25, F - 0.1, 0.0, GOLD)
 # speaker stacks beside the door
