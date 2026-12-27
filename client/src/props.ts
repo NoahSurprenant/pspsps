@@ -195,6 +195,14 @@ export function meshOf(scene: Scene, name: string, shape: VertexData | undefined
 /** How far a bank's sides go to snow's white: most of the way, its own colour showing through. */
 const bankCover = 0.7;
 
+/** The colour of a part's sides under snow: a hill is snow all over, a bank keeps some of its own colour showing through, anything else stays as it is. */
+function sidesOf(part: Part, hex: string): string {
+  if (!liesLikeGround(part)) {
+    return hex;
+  }
+  return snowy(hex, part.shape === "ball" ? 1 : bankCover);
+}
+
 /** A part's vertices, <grow> metres larger all round, coloured <hex> (the tops a touch lighter, or under <snow>, snow). */
 function piece(part: Part, grow: number, hex: string, snow = false): VertexData {
   const data = shapeOf(part, grow);
@@ -202,7 +210,7 @@ function piece(part: Part, grow: number, hex: string, snow = false): VertexData 
   data.transform(Matrix.Compose(Vector3.One(), Quaternion.FromEulerAngles(...turn), new Vector3(...part.at)));
   // Water and light never hold snow (weather.ts, snowless); a bank of earth or a low wall is snowy on its sides too.
   const catches = snow && grow === 0 && !snowless.has(hex.toLowerCase());
-  const colour = Color3.FromHexString(catches && liesLikeGround(part) ? snowy(hex, bankCover) : hex);
+  const colour = Color3.FromHexString(catches ? sidesOf(part, hex) : hex);
   const top = grow > 0 ? colour : Color3.FromHexString(topOf(hex));
   const normals = data.normals ?? [];
   const count = (data.positions?.length ?? 0) / 3;

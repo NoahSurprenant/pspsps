@@ -245,11 +245,18 @@ export const snowless: ReadonlySet<string> = new Set([
   "#8fd0f0", "#5fb3d9", "#fff3c4",
 ]);
 
+/** A ball at least this wide (metres), its middle within half a metre of the ground, is a hill or a mound, not a tree crown, a rock or a bush. */
+const hillWidth = 4;
+
 /**
- * Whether a part lies like ground, a bank of earth or a low wall (a box at least 4 m long and at most 2.5 m high): in winter
- * snow lies on its sides too, so a raised bank isn't a green stripe in a white world.
+ * Whether a part lies like ground: a bank of earth or a low wall (a box at least 4 m long and at most 2.5 m high), or a
+ * hill or mound (a big ball half buried in the ground). In winter snow lies on its sides too, so a raised bank or a steep
+ * hillside isn't a green stripe in a white world.
  */
-export function liesLikeGround(part: { shape: string; width?: number; height?: number; depth?: number }): boolean {
+export function liesLikeGround(part: { shape: string; width?: number; height?: number; depth?: number; diameter?: number; at?: readonly number[] }): boolean {
+  if (part.shape === "ball") {
+    return (part.diameter ?? 0) >= hillWidth && (part.at?.[1] ?? Infinity) <= 0.5;
+  }
   return part.shape === "box" && Math.max(part.width ?? 0, part.depth ?? 0) >= 4 && (part.height ?? Infinity) <= 2.5;
 }
 
