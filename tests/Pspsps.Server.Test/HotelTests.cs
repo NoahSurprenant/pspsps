@@ -254,7 +254,7 @@ public sealed class HotelTests
     }
 
     /// <summary>
-    /// The lobby is as it was (hotel-before.json) but for its elevator's doors and its Pet Shop door, its snack table and floor sign, and the few
+    /// The lobby is as it was (hotel-before.json) but for its elevator's doors and its Pet Shop door, its snack table and floor sign, the frog on its Pet Shop sign, and the few
     /// props that step aside for the walks to them: none of those changed but its spot.
     /// </summary>
     [Test]
@@ -266,16 +266,44 @@ public sealed class HotelTests
         var propsBefore = Take<Prop>(before, "props");
         var doorsNow = Take<DoorLayout>(now, "doors").Where(door => door.ToRoom is not (Spa or Roof or Shop));
         var doorsBefore = Take<DoorLayout>(before, "doors");
+        // The creature on the Pet Shop's sign was eight parts, from the big blue ball: a frog sits there now.
+        var partsNow = TakeParts(now);
+        var partsBefore = TakeParts(before);
+        var creature = partsBefore.FindIndex(part => part.Contains("\"diameter\":0.75", StringComparison.Ordinal) && part.Contains("#4fb8e8", StringComparison.Ordinal));
+        var rest = partsBefore[(creature + 8)..];
 
         Assert.Multiple(() =>
         {
             Assert.That(JsonNode.DeepEquals(now, before), Is.True, "its look, painters, size and spawn");
+            Assert.That(partsNow[..creature], Is.EqualTo(partsBefore[..creature]), "its scenery up to the sign's frog");
+            Assert.That(partsNow[^rest.Count..], Is.EqualTo(rest), "and after it");
+            Assert.That(partsNow, Has.Count.InRange(partsBefore.Count, partsBefore.Count + 20), "only a frog in the creature's place");
             Assert.That(doorsNow, Is.EqualTo(doorsBefore), "its door to the Plaza");
             Assert.That(propsNow.Select(p => (p.Kind, p.Radius, p.Facing, p.Block)), Is.EqualTo(propsBefore.Select(p => (p.Kind, p.Radius, p.Facing, p.Block))), "the same props, each as big and turned as before");
             Assert.That(propsNow.Zip(propsBefore).Count(pair => pair.First.Spot != pair.Second.Spot), Is.EqualTo(7), "no more than seven step aside");
             foreach (var (prop, was) in propsNow.Zip(propsBefore))
             {
                 Assert.That(prop.Spot.DistanceTo(was.Spot), Is.LessThanOrEqualTo(LobbyPropsThatStepAside.GetValueOrDefault(prop.Kind)), prop.Kind);
+            }
+        });
+    }
+
+    /// <summary>The lobby's two creatures are the game's own frogs: eyes up on their heads, no tufts of fur (a cone for each) anywhere on them.</summary>
+    [Test]
+    public void TheFountainAndThePetShopSign_HaveFrogsOnThem()
+    {
+        const string eyeWhite = "#fdf7f0";
+        var fountain = Content.PropDesignList.Single(design => design.Kind == PropKinds.HotelFountain).Parts;
+        var sign = Look(Lobby).Backdrop.Parts.Where(part => part.At[0] > 8.4 && part.At[1] > 4.2 && part.At[2] is > 0 and < 2.5).ToList();
+
+        Assert.Multiple(() =>
+        {
+            foreach (var parts in new[] { fountain, sign })
+            {
+                var eyes = parts.Where(part => part.Colour == eyeWhite).ToList();
+                Assert.That(eyes, Has.Count.EqualTo(2));
+                Assert.That(eyes.Select(eye => parts.Count(part => part.Shape == "ball" && part.Diameter > eye.Diameter * 2 && part.At[1] > eye.At[1])), Has.All.Zero, "its eyes stand over its body");
+                Assert.That(parts.Where(part => part.Shape == "cylinder" && part.Top == 0), Is.Empty);
             }
         });
     }
@@ -306,6 +334,15 @@ public sealed class HotelTests
         var file = JsonNode.Parse(stream) ?? throw new InvalidOperationException("an empty content file");
         return file["rooms"]?.AsArray().Single(room => room?["id"]?.GetValue<string>() == id)?.DeepClone()
             ?? throw new InvalidOperationException($"no {id} in the file");
+    }
+
+    /// <summary>The room's scenery, each part as its text, taken out of the room.</summary>
+    private static List<string> TakeParts(JsonNode room)
+    {
+        var backdrop = room["look"]?["backdrop"]?.AsObject() ?? throw new InvalidOperationException("no backdrop");
+        var parts = backdrop["parts"]?.AsArray().Select(part => part?.ToJsonString() ?? string.Empty).ToList() ?? throw new InvalidOperationException("no parts");
+        backdrop.Remove("parts");
+        return parts;
     }
 
     /// <summary>The layout's list <paramref name="name"/>, taken out of the room.</summary>
