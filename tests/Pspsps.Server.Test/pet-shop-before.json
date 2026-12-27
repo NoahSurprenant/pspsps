@@ -193,11 +193,11 @@
           "shape": "box",
           "width": 14.9,
           "height": 0.3,
-          "depth": 0.5,
+          "depth": 0.49,
           "at": [
             0,
             4.15,
-            5.05
+            5.045
           ],
           "colour": "#f2e6b8"
         },

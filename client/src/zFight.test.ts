@@ -44,25 +44,11 @@ describe("zFights", () => {
 type Draft = { rooms: { id: string; layout: { terraces?: TerraceView[] }; look?: { backdrop?: { parts: BackdropBox[] } } }[] };
 const rooms = (JSON.parse(drafts) as Draft).rooms;
 
-// Rooms not yet reworked carry the flicker they had; none may get more, and the Town Square has none.
-const before: Record<string, number> = {
-  "cove": 13,
-  "dojo-courtyard": 2,
-  "dojo": 16,
-  "plaza": 8,
-  "pizza-parlor": 1,
-  "night-club": 1,
-  "mine": 16,
-  "pet-shop": 1,
-  "fort": 2,
-  "forest": 3,
-};
-
 describe("the draft rooms", () => {
-  it.each(rooms.map((room) => [room.id, room] as const))("%s has no more z-fighting faces than before", (id, room) => {
+  it.each(rooms.map((room) => [room.id, room] as const))("%s has no z-fighting faces", (id, room) => {
     const found = zFights([...blocksOfParts(room.look?.backdrop?.parts ?? []), ...blocksOfTerraces(room.layout.terraces ?? [])]);
 
-    expect(found.length, found.slice(0, 20).join("\n")).toBeLessThanOrEqual(before[id] ?? 0);
+    expect(found, [id, ...found.slice(0, 20)].join("\n")).toEqual([]);
   });
 });
 
