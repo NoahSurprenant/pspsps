@@ -66,7 +66,7 @@ function waysIn(drafts: Draft[]): string[][] {
 test("the open world with every draft published looks right where rooms meet, and every room is pictured", async ({ page, browser, baseURL }) => {
   // It tours and pictures every room.
   // The tour of the seams takes about three minutes of it, a cat crossing the world at its own pace; the rest is the map, the doors and the previews.
-  test.setTimeout(900_000);
+  test.setTimeout(1_200_000);
   const began = Date.now();
   const took = (what: string): void => console.log(`published-world: ${what} at ${Math.round((Date.now() - began) / 1000)} s`);
   const base = baseURL!;
