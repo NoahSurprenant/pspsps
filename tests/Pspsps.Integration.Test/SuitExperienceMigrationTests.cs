@@ -143,7 +143,7 @@ public sealed class SuitExperienceMigrationTests
     private static async Task<Dictionary<Guid, Row>> Rows(PspspsDbContext db)
     {
         var rows = await db.Database
-            .SqlQuery<Row>($"SELECT id AS \"Id\", coins AS \"Coins\", fire_suit_points AS \"Fire\", water_suit_points AS \"Water\", fire_suit_xp AS \"FireXp\", water_suit_xp AS \"WaterXp\" FROM players")
+            .SqlQuery<Row>($"SELECT id AS \"Id\", coins AS \"Coins\", fire_suit_points AS \"Fire\", water_suit_points AS \"Water\", fire_suit_xp AS fire_xp, water_suit_xp AS water_xp FROM players")
             .ToListAsync();
         return rows.ToDictionary(r => r.Id);
     }
