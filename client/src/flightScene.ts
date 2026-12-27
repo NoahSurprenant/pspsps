@@ -23,7 +23,7 @@ import { buildParts, ink, type Part } from "./props";
 
 /** The least of the level a picture shows: so many metres up and down, and on a narrow screen so many across. */
 export const leastHigh = 11.5;
-export const leastWide = 11;
+export const leastWide = 14;
 const fov = 0.62;
 /** The ground's near edge, and the metres of earth shown under it when the cat is low. */
 const edge = -1.7;
@@ -39,13 +39,14 @@ export interface Framing {
   high: number;
 }
 
-/** What a picture of <aspect> shows with the cat at <x>, <y>: the cat a little left of the middle, and never far under the ground. */
+/** What a picture of <aspect> shows with the cat at <x>, <y>: the cat left of the middle, and never far under the ground. */
 export function framing(aspect: number, x: number, y: number, ground: number): Framing {
   const high = Math.max(leastHigh, leastWide / Math.max(0.2, aspect));
   const wide = high * aspect;
   // A tall phone's pads and thumbs are at the bottom: the ground is kept above them.
   const low = high > leastHigh ? high * 0.2 : under;
-  const lead = Math.min(3, wide * 0.2);
+  // Most of the width lies ahead: on a phone at least a second's sight of whatever comes the other way.
+  const lead = Math.min(4, wide * 0.29);
   return { x: x + lead, y: Math.max(ground + high / 2 - low, y + 0.7), back: high / 2 / Math.tan(fov / 2), high };
 }
 
@@ -361,11 +362,10 @@ export class FlightScene {
     for (const [piece, parts] of pieces) this.keep(buildParts(this.scene, `scenery${piece}`, parts, { edge: 0.04 }), sky.tint);
     this.things = flight.place.things.map((thing) => this.keep(this.made(thing.kind, thingArt[thing.kind])));
 
-    const spots = (list: readonly (readonly [number, number])[]) => list.map(([x, y]) => ({ x: (x * metre) / 10, y: (y * metre) / 10 }));
     this.coins = this.copies("coin", flight.coins);
-    this.gems = this.copies("gem", spots(flight.place.gems));
-    this.cans = this.copies("can", spots(flight.place.cans));
-    this.packs = this.copies("pack", spots(flight.place.spares));
+    this.gems = this.copies("gem", flight.gems);
+    this.cans = this.copies("can", flight.cans);
+    this.packs = this.copies("pack", flight.spareSpots);
   }
 
   private keep<T extends Mesh>(mesh: T | undefined, tint = "#ffffff"): T | undefined {

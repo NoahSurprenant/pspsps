@@ -23,10 +23,10 @@ export const pause = 32;
 
 /** A full tank, what a can adds, and what a bump, a splash or a hard landing spills. */
 export const tank = 3000;
-export const canFuel = 1000;
-export const bumpCost = 300;
-export const splashCost = 300;
-export const thudCost = 150;
+export const canFuel = 1500;
+export const bumpCost = 200;
+export const splashCost = 200;
+export const thudCost = 100;
 const upBurn = 4;
 const sideBurn = 2;
 
@@ -43,7 +43,8 @@ const sideThrust = 50;
 const mostUp = 1500;
 const mostDown = 1500;
 const mostDive = 2300;
-const mostSide = 1900;
+/** The fastest a cat goes to a side, a tick. */
+export const mostSide = 1900;
 const hardLanding = 1300;
 const chuteFall = 700;
 const chuteSide = 500;
@@ -124,12 +125,13 @@ export function groundAt(level: Pick<FlightLevel, "ground">, x: number): number 
 
 /** What the cat's feet would stand on at <x>: the ground, a roof, or a pad. */
 export function floorAt(level: Pick<FlightLevel, "ground" | "solids" | "pad">, x: number): number {
-  let floor = groundAt(level, x);
-  for (const [x0, x1, top] of [...level.solids, level.pad]) {
-    if (x > x0 * tenth - half && x < x1 * tenth + half) floor = Math.max(floor, top * tenth);
-  }
+  const on = ([x0, x1, top]: readonly [number, number, number]) => (x > x0 * tenth - half && x < x1 * tenth + half ? top * tenth : -Infinity);
+  let floor = Math.max(groundAt(level, x), on(level.pad));
+  for (const solid of level.solids) floor = Math.max(floor, on(solid));
   return floor;
 }
+
+const spotsOf = (list: readonly (readonly [number, number])[]): FlightSpot[] => list.map(([x, y]) => ({ x: x * tenth, y: y * tenth }));
 
 export class IslandFlight {
   tick = 0;
@@ -166,6 +168,9 @@ export class IslandFlight {
   readonly takenCans = new Set<number>();
   readonly takenSpares = new Set<number>();
   coins: FlightSpot[] = [];
+  gems: FlightSpot[] = [];
+  cans: FlightSpot[] = [];
+  spareSpots: FlightSpot[] = [];
 
   private held = 0;
   private settled = 0;
@@ -207,6 +212,9 @@ export class IslandFlight {
     this.phase = "flying";
     for (const taken of [this.takenCoins, this.takenGems, this.takenCans, this.takenSpares]) taken.clear();
     this.coins = coinsOf(this.place);
+    this.gems = spotsOf(this.place.gems);
+    this.cans = spotsOf(this.place.cans);
+    this.spareSpots = spotsOf(this.place.spares);
   }
 
   /** A tick of the flight, <buttons> held. */
@@ -315,21 +323,21 @@ export class IslandFlight {
   /** The numbers of <spots> the cat takes this tick, noted in <taken>. */
   private take(spots: readonly FlightSpot[], taken: Set<number>): number {
     let count = 0;
-    spots.forEach((spot, n) => {
-      if (taken.has(n) || !this.near(spot, reach)) return;
+    for (let n = 0; n < spots.length; n++) {
+      const spot = spots[n];
+      // Most are far off: by their x alone.
+      if (!spot || Math.abs(spot.x - this.x) > reach || taken.has(n) || !this.near(spot, reach)) continue;
       taken.add(n);
       count++;
-    });
+    }
     return count;
   }
 
   private pickUp(): void {
-    const level = this.place;
-    const spots = (list: readonly (readonly [number, number])[]) => list.map(([x, y]) => ({ x: x * tenth, y: y * tenth }));
     const coins = this.take(this.coins, this.takenCoins);
-    const gems = this.take(spots(level.gems), this.takenGems);
-    const cans = this.take(spots(level.cans), this.takenCans);
-    const spares = this.take(spots(level.spares), this.takenSpares);
+    const gems = this.take(this.gems, this.takenGems);
+    const cans = this.take(this.cans, this.takenCans);
+    const spares = this.take(this.spareSpots, this.takenSpares);
     this.points += coins + gems * gemPoints;
     this.fuel = Math.min(tank, this.fuel + cans * canFuel);
     this.spares = Math.min(mostSpares, this.spares + spares);

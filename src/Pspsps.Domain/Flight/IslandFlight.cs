@@ -45,10 +45,10 @@ public sealed class IslandFlight
 
     /// <summary>A full tank, what a can adds, and what a bump, a splash or a hard landing spills.</summary>
     public const int Tank = 3000;
-    public const int CanFuel = 1000;
-    public const int BumpCost = 300;
-    public const int SplashCost = 300;
-    public const int ThudCost = 150;
+    public const int CanFuel = 1500;
+    public const int BumpCost = 200;
+    public const int SplashCost = 200;
+    public const int ThudCost = 100;
 
     public const int SpareAtStart = 1;
     public const int MostSpares = 3;

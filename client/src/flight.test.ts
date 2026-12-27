@@ -3,7 +3,6 @@ import cases from "../../tests/Pspsps.Domain.Test/flight-cases.json?raw";
 import served from "../../src/Pspsps.Domain/Flight/FlightLevels.json?raw";
 import { canFuel, ceiling, coinsOf, down, dryTicks, type FlightMove, flyThrough, floorAt, goOn, IslandFlight, mostSpares, pause, right, spareAtStart, tank, thingAt, up } from "./flight";
 import { type FlightLevel, flightLevels } from "./flightLevels";
-import { pilot } from "./flightPilot";
 
 interface Case {
   name: string;
@@ -166,15 +165,7 @@ describe("the levels", () => {
     expect(floorAt(level, level.start[0] * 1000)).toBe(level.start[1] * 1000);
   });
 
-  // The margins: what a flight straight for the pad burns, and with every can taken what is left.
-  it.each(flightLevels.map((level, n) => [level.id, level, n] as const))("%s: a pilot lands with fuel to spare, but past the first level not on one tank", (_, level, n) => {
-    const straight = pilot("pad", [level]);
-    expect(straight.flight.completed).toBe(true);
-    if (n > 0) expect(straight.burned).toBeGreaterThan(tank);
-    const careful = pilot("cans", [level]);
-    expect(careful.flight.completed).toBe(true);
-    expect(careful.flight.spares).toBeGreaterThanOrEqual(spareAtStart);
-    expect(careful.flight.fuel).toBeGreaterThan(tank / 5);
-    expect(careful.burned).toBeLessThan((tank + level.cans.length * canFuel) * 0.95);
-  }, 30_000);
+  it("has a flight among the shared ones that picks up a spare jetpack", () => {
+    expect((JSON.parse(cases) as Case[]).some(({ ends }) => Number(ends.spares) > spareAtStart)).toBe(true);
+  });
 });

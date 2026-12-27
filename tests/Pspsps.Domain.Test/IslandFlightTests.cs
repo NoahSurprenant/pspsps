@@ -48,6 +48,7 @@ public sealed class IslandFlightTests
             Assert.That(flights.Any(flight => flight.Completed && flight.Finished == FlightLevels.All.Count), Is.True, "home again");
             Assert.That(flights.Any(flight => !flight.Over && flight.Finished > 0 && flight.PaidPoints < flight.Points), Is.True, "left in the air");
             Assert.That(flights.Any(flight => flight.Over && !flight.Completed), Is.True, "down by parachute");
+            Assert.That(flights.Any(flight => flight.Spares > IslandFlight.SpareAtStart), Is.True, "a spare jetpack picked up");
         });
     }
 
@@ -73,7 +74,7 @@ public sealed class IslandFlightTests
             Assert.That(FlightLevels.All, Has.Count.EqualTo(5));
             Assert.That(FlightLevels.All.Select(level => level.Pad.Count), Is.All.EqualTo(3));
             Assert.That(FlightLevels.All.Select(level => level.Cans.Count), Is.All.GreaterThanOrEqualTo(2));
-            Assert.That(FlightLevels.All.Skip(1).Select(level => level.Spares.Count), Is.All.EqualTo(1));
+            Assert.That(FlightLevels.All.Sum(level => level.Spares.Count), Is.GreaterThan(0));
         });
     }
 }

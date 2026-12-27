@@ -3,7 +3,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { beforeAll, describe, expect, it } from "vitest";
 import designs from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
 import { loadCatModel } from "./cat";
-import { IslandFlight, up } from "./flight";
+import { IslandFlight, metre, mostSide, thingAt, ticksPerSecond, up } from "./flight";
 import { flightLevels } from "./flightLevels";
 import { farParts, flightScenery, groundHeight, isLit, levelParts } from "./flightScenery";
 import { FlightScene, framing, leastHigh, leastWide, poseOf } from "./flightScene";
@@ -26,7 +26,23 @@ describe("the picture of a flight", () => {
     expect(phone.high * (390 / 844)).toBeCloseTo(leastWide);
     // The cat is in the picture, left of its middle, with more ahead of it than behind.
     expect(phone.x).toBeGreaterThan(50);
-    expect(phone.x - 50).toBeLessThan(leastWide / 2 - 1);
+    expect(phone.x - 50).toBeLessThan(leastWide / 2 - 2);
+  });
+
+  it.each([[390, 844], [320, 568]])("shows a flat-out cat what comes at it a second ahead, at least, on a %i by %i phone", (across, down) => {
+    const { x, high } = framing(across / down, 0, 5, 0);
+    const ahead = x + (high * across) / down / 2;
+    const cat = (mostSide * ticksPerSecond) / metre;
+    for (const { things } of flightLevels) {
+      for (const thing of things) {
+        const speeds = Array.from({ length: thing.every }, (_, tick) => [thingAt(thing, tick), thingAt(thing, tick + 1)] as const)
+          // One that begins again is somewhere else at once: that is no speed.
+          .map(([from, to]) => (from && to && Math.abs(from.x - to.x) < metre / 2 ? from.x - to.x : 0));
+        const closing = cat + (Math.max(...speeds) * ticksPerSecond) / metre;
+        // Its near side comes into the picture as its middle is its own size further off, and touches half a metre short of the cat's middle.
+        expect((ahead - 0.5) / closing, thing.kind).toBeGreaterThanOrEqual(1);
+      }
+    }
   });
 
   it("tips the cat up as it climbs, stands it on the ground, and hangs it under its parachute", () => {
