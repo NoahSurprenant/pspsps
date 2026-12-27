@@ -607,11 +607,11 @@
           "shape": "box",
           "width": 0.06,
           "height": 1.56,
-          "depth": 0.02,
+          "depth": 0.028,
           "at": [
             -11.7,
             2.4,
-            8.9
+            8.896
           ],
           "colour": "#7a5a44",
           "outlined": false

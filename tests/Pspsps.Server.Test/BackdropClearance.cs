@@ -68,29 +68,44 @@ internal static class BackdropClearance
             {
                 problems.Add($"{label} is in the pond");
             }
+        }
 
-            if (solid.Top > StandingAbove)
+        problems.AddRange(FlatPartsThatFlicker(id, layout, parts));
+        return problems;
+    }
+
+    /// <summary>
+    /// The flat parts on a room's floor (nothing above <see cref="StandingAbove"/>) that flicker: two whose tops are drawn at one depth over the
+    /// same ground, or one proud of the floor covering under a rug or a cat bed, which are laid at the covering's height.
+    /// </summary>
+    public static IEnumerable<string> FlatPartsThatFlicker(string id, RoomLayout layout, IReadOnlyList<PropPart> parts)
+    {
+        var solids = parts.Select(Solid.Of).ToList();
+        for (var i = 0; i < solids.Count; i++)
+        {
+            var solid = solids[i];
+            if (solid.Top > StandingAbove || !solid.Reaches(-layout.Width / 2, layout.Width / 2, -layout.Depth / 2, layout.Depth / 2))
             {
                 continue;
             }
 
+            var label = $"{id}: backdrop part {i + 1} ({parts[i].Shape} at {parts[i].At[0]}, {parts[i].At[2]})";
             if (solid.Top > FloorCoveringTop)
             {
-                problems.AddRange(layout.Props
-                    .Where(prop => prop.Kind is PropKinds.Rug or PropKinds.CatBed && solid.DistanceTo(prop.Spot) < prop.Radius)
-                    .Select(prop => $"{label} lies under the {prop.Kind} at ({prop.Spot.X}, {prop.Spot.Z})"));
+                foreach (var prop in layout.Props.Where(prop => prop.Kind is PropKinds.Rug or PropKinds.CatBed && solid.DistanceTo(prop.Spot) < prop.Radius))
+                {
+                    yield return $"{label} lies under the {prop.Kind} at ({prop.Spot.X}, {prop.Spot.Z})";
+                }
             }
 
             for (var j = i + 1; j < solids.Count; j++)
             {
                 if (solids[j].Top <= StandingAbove && Math.Abs(solid.Top - solids[j].Top) < SameDepth && solid.Overlaps(solids[j]))
                 {
-                    problems.Add($"{label} and part {j + 1} lie flat at the same height over the same ground and would flicker");
+                    yield return $"{label} and part {j + 1} lie flat at the same height over the same ground and would flicker";
                 }
             }
         }
-
-        return problems;
     }
 
     /// <summary>Where the browser draws the back wall, and about how high: the wall is a slab this thick, on the floor's far edge.</summary>

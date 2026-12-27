@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import drafts from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
+import startingDesigns from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
 import { modelData, type MeshData } from "./meshes";
-import { blocksOfParts, blocksOfTerraces, meshFights, zFights, type BackdropBox, type Block } from "./zFight";
+import { propParts, setPropDesigns, type Part, type PropDesign } from "./props";
+import { blocksOfParts, blocksOfTerraces, designStages, flatTopFights, meshFights, meshOfParts, zFights, type BackdropBox, type Block } from "./zFight";
 import type { TerraceView } from "./types";
 
 const block = (name: string, colour: string, box: Block["box"]): Block => ({ name, colour, box });
@@ -41,28 +43,95 @@ describe("zFights", () => {
   });
 });
 
-type Draft = { rooms: { id: string; layout: { terraces?: TerraceView[] }; look?: { backdrop?: { parts: BackdropBox[] } } }[] };
-const rooms = (JSON.parse(drafts) as Draft).rooms;
+describe("flatTopFights", () => {
+  const mat: BackdropBox = { shape: "box", width: 2, height: 0.02, depth: 2, at: [0, 0.01, 0], colour: "#111111" };
 
-// Rooms not yet reworked carry the flicker they had; none may get more, and the Town Square has none.
-const before: Record<string, number> = {
-  "cove": 13,
-  "dojo-courtyard": 2,
-  "dojo": 16,
-  "plaza": 8,
-  "pizza-parlor": 1,
-  "night-club": 1,
-  "mine": 16,
-  "pet-shop": 1,
-  "fort": 2,
-  "forest": 3,
-};
+  it("finds a prop's flat top at the depth of a path it lies on, painted differently", () => {
+    const rug: BackdropBox = { shape: "cylinder", diameter: 1, height: 0.018, at: [0.5, 0.011, 0], colour: "#222222" };
+
+    expect(flatTopFights([{ name: "backdrop", parts: [mat] }, { name: "rug", parts: [rug] }])).toHaveLength(1);
+  });
+
+  it("reads a box with no height as a metre tall, as blocksOfParts does, not as a flat sheet at its middle", () => {
+    const unsized: BackdropBox = { shape: "box", width: 2, depth: 2, at: [0, 0.02, 0], colour: "#222222" };
+
+    expect(flatTopFights([{ name: "a", parts: [mat] }, { name: "b", parts: [unsized] }])).toEqual([]);
+    expect(blocksOfParts([unsized])[0]?.box[4]).toBe(1);
+  });
+
+  it("ignores tops a centimetre apart, one colour, ground apart, the same group, and anything standing tall or leaning", () => {
+    const near = (part: Partial<BackdropBox>): BackdropBox => ({ ...mat, colour: "#222222", ...part });
+
+    expect(flatTopFights([{ name: "a", parts: [mat] }, { name: "b", parts: [near({ at: [0, 0.02, 0] })] }])).toEqual([]);
+    expect(flatTopFights([{ name: "a", parts: [mat] }, { name: "b", parts: [near({ colour: "#111111" })] }])).toEqual([]);
+    expect(flatTopFights([{ name: "a", parts: [mat] }, { name: "b", parts: [near({ at: [3, 0.01, 0] })] }])).toEqual([]);
+    expect(flatTopFights([{ name: "a", parts: [mat, near({})] }])).toEqual([]);
+    expect(flatTopFights([{ name: "a", parts: [mat] }, { name: "b", parts: [near({ height: 1, at: [0, 0.5, 0] }), near({ turn: [0.3, 0, 0] })] }])).toEqual([]);
+  });
+});
+
+type DraftProp = { kind: string; spot: { x: number; z: number }; radius: number; facing?: number };
+type Draft = { rooms: { id: string; layout: { terraces?: TerraceView[]; props?: DraftProp[] }; look?: { backdrop?: { parts: BackdropBox[] } } }[]; propDesigns: PropDesign[] };
+const file = JSON.parse(drafts) as Draft;
+const rooms = file.rooms;
+// The designs as a database that exists draws them: the starting ones, with the file's over them.
+const designs = [...new Map([...(JSON.parse(startingDesigns) as PropDesign[]), ...file.propDesigns].map((design) => [design.kind, design])).values()];
 
 describe("the draft rooms", () => {
-  it.each(rooms.map((room) => [room.id, room] as const))("%s has no more z-fighting faces than before", (id, room) => {
+  it.each(rooms.map((room) => [room.id, room] as const))("%s has no z-fighting faces", (id, room) => {
     const found = zFights([...blocksOfParts(room.look?.backdrop?.parts ?? []), ...blocksOfTerraces(room.layout.terraces ?? [])]);
 
-    expect(found.length, found.slice(0, 20).join("\n")).toBeLessThanOrEqual(before[id] ?? 0);
+    expect(found, [id, ...found.slice(0, 20)].join("\n")).toEqual([]);
+  });
+});
+
+describe("meshOfParts and designStages", () => {
+  const disc = (diameter: number, colour: string): Part => ({ shape: "cylinder", diameter, height: 0.04, at: [0, 4.02, 0], colour });
+  const slab: Part = { shape: "box", width: 1.1, height: 0.1, depth: 1.1, at: [0, 3.1, 0], colour: "#3d4650" };
+
+  it("finds two concentric cylinders whose tops are level, and a cap a centimetre higher clear of it", () => {
+    expect(meshFights(meshOfParts([disc(2, "#a0a0a0"), disc(1.2, "#505050")]))).not.toEqual([]);
+    expect(meshFights(meshOfParts([disc(2, "#a0a0a0"), { ...disc(1.2, "#505050"), at: [0, 4.03, 0] }]))).toEqual([]);
+  });
+
+  it("finds a turned box's face in the plane of another turned the same way, and reads faces the way the browser winds them", () => {
+    const pane: Part = { ...slab, width: 0.6, colour: "#8fe8b8" };
+    const tilted = (part: Part): Part => ({ ...part, turn: [0.4, 0.6, 0] });
+    const low: Part = { ...slab, width: 1, height: 0.02, depth: 1, at: [0, 3.06, 0], colour: "#8fe8b8" };
+
+    expect(meshFights(meshOfParts([tilted(slab), tilted(pane)]))).not.toEqual([]);
+    expect(meshFights(meshOfParts([slab, low])), "bottoms meeting are hidden").toEqual([]);
+  });
+
+  it("gives a design's parts at stage 0 and at every stage a growth step starts or ends", () => {
+    const grown = { parts: [slab], growth: [{ from: 2, until: 4, parts: [disc(1, "#5fb8e6")] }, { from: 4, parts: [disc(1, "#dfeef3")] }] };
+
+    expect(designStages(grown).map(({ stage, parts }) => [stage, parts.length])).toEqual([[0, 1], [2, 2], [4, 2]]);
+  });
+});
+
+// Boxes and cylinders (caps and sides), turned or not, at every stage of growth. Balls are left out: round, their facets meet another
+// ball's only along the seam where they cross.
+describe("the prop designs", () => {
+  it.each(designs.map((design) => [design.kind, design] as const))("%s has no z-fighting faces at any stage", (kind, design) => {
+    const found = designStages(design).flatMap(({ stage, parts }) =>
+      meshFights(meshOfParts(parts.filter((part) => part.shape === "box" || part.shape === "cylinder"))).map((fight) => `stage ${stage}: ${fight}`));
+
+    expect(found, [kind, ...found.slice(0, 20)].join("\n")).toEqual([]);
+  });
+});
+
+describe("the draft rooms' props", () => {
+  setPropDesigns(designs);
+
+  it.each(rooms.map((room) => [room.id, room] as const))("%s lays no prop flat at the depth of its floor decoration or of another prop", (id, room) => {
+    const props = (room.layout.props ?? []).map((prop) => ({
+      name: `${prop.kind} at ${prop.spot.x}, ${prop.spot.z}`,
+      parts: propParts({ kind: prop.kind, x: prop.spot.x, z: prop.spot.z, radius: prop.radius, facing: prop.facing ?? 0 }) as BackdropBox[],
+    }));
+    const found = flatTopFights([{ name: "backdrop", parts: room.look?.backdrop?.parts ?? [] }, ...props]);
+
+    expect(found, [id, ...found.slice(0, 20)].join("\n")).toEqual([]);
   });
 });
 
@@ -90,13 +159,14 @@ describe("meshFights", () => {
   });
 });
 
-// The Town Square shops are built in Blender with each box a hair larger than the last; what is left is counted here.
-const shopFights: Record<string, number> = { "town-square-coffee": 1, "town-square-club": 3, "town-square-clothes": 1, "plaza-pet-shop": 4, "plaza-hotel": 4, "plaza-mall": 3, "plaza-pizza": 0, "ski-lodge": 0, "ski-phones": 0 };
+// The shop fronts and lodges are built in Blender (scripts/blender), each box a hair larger than the last and nudged off any
+// plane an earlier box of another colour shows a face in.
+const models = ["town-square-coffee", "town-square-club", "town-square-clothes", "plaza-pet-shop", "plaza-hotel", "plaza-mall", "plaza-pizza", "ski-lodge", "ski-phones"];
 
 describe("the built-in models", () => {
-  it.each([...Object.keys(shopFights)])("%s has no more z-fighting faces than before", (name) => {
+  it.each(models)("%s has no z-fighting faces", (name) => {
     const found = meshFights(modelData(name) ?? { positions: [], indices: [], colours: [] });
 
-    expect(found.length, found.join("\n")).toBeLessThanOrEqual(shopFights[name] ?? 0);
+    expect(found, found.join("\n")).toEqual([]);
   });
 });

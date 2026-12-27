@@ -1,4 +1,5 @@
 import type { MeshData } from "./meshes";
+import { mergeParts, type Part } from "./props";
 import { slabs } from "./terraces";
 import type { TerraceView } from "./types";
 
@@ -20,7 +21,8 @@ export interface BackdropBox {
   turn?: number[];
 }
 
-const planeTolerance = 0.002;
+/** Two faces nearer than this (5 mm) are drawn in one plane: the one tolerance every flicker check here uses, as the server's BackdropClearance does. */
+export const samePlane = 0.005;
 const overlapNeeded = 0.02;
 
 /** The axis-aligned boxes among a room's backdrop parts: a turned part, a ball or a cylinder is left out. */
@@ -73,7 +75,7 @@ function sharedFaces(p: Box, q: Box, axis: number): { name: string; at: number }
   if (overlapAcross(p, q, axis)) {
     for (const side of [0, 1]) {
       const [planeP, planeQ] = side === 0 ? [low(p, axis), low(q, axis)] : [high(p, axis), high(q, axis)];
-      if (Math.abs(planeP - planeQ) < planeTolerance && !(axis === 1 && side === 0)) {
+      if (Math.abs(planeP - planeQ) < samePlane && !(axis === 1 && side === 0)) {
         shared.push({ name: faceNames[axis]?.[side] ?? "", at: planeP });
       }
     }
@@ -172,19 +174,113 @@ function overlapOf(p: Triangle, q: Triangle): number {
 }
 
 /** A model's triangles that lie in one plane, face the same way, overlap, and are painted differently, one line for each pair of colours and plane. */
+function fightOf(p: Triangle, q: Triangle): string | undefined {
+  const dot = p.normal[0] * q.normal[0] + p.normal[1] * q.normal[1] + p.normal[2] * q.normal[2];
+  const hidden = p.normal[1] < -0.5;
+  if (hidden || p.colour === q.colour || dot <= sameDirection || overlapOf(p, q) <= overlapArea) {
+    return undefined;
+  }
+  const middle = p.corners.reduce((sum, c) => [sum[0] + c[0] / 3, sum[1] + c[1] / 3, sum[2] + c[2] / 3], [0, 0, 0]);
+  return `${[p.colour, q.colour].sort().join(" over ")} facing ${p.normal.map((n) => n.toFixed(1)).join(",")} at ${p.offset.toFixed(2)}, near ${middle.map((n) => n.toFixed(1)).join(", ")}`;
+}
+
+/** A model's triangles that lie in one plane, face the same way, overlap, and are painted differently, one line for each pair of colours and plane. */
 export function meshFights(mesh: MeshData): string[] {
-  const triangles = trianglesOf(mesh);
+  // Sorted by their planes' distance from the origin, only triangles within <samePlane> of each other are compared.
+  const triangles = trianglesOf(mesh).sort((a, b) => a.offset - b.offset);
   const found = new Set<string>();
   triangles.forEach((p, index) => {
-    for (const q of triangles.slice(index + 1)) {
-      const sameColour = p.colour === q.colour;
-      const dot = p.normal[0] * q.normal[0] + p.normal[1] * q.normal[1] + p.normal[2] * q.normal[2];
-      const hidden = p.normal[1] < -0.5;
-      if (!hidden && !sameColour && dot > sameDirection && Math.abs(p.offset - q.offset) < planeTolerance && overlapOf(p, q) > overlapArea) {
-        const middle = p.corners.reduce((sum, c) => [sum[0] + c[0] / 3, sum[1] + c[1] / 3, sum[2] + c[2] / 3], [0, 0, 0]);
-        found.add(`${[p.colour, q.colour].sort().join(" over ")} facing ${p.normal.map((n) => n.toFixed(1)).join(",")} at ${p.offset.toFixed(2)}, near ${middle.map((n) => n.toFixed(1)).join(", ")}`);
+    for (let j = index + 1; j < triangles.length && (triangles[j]?.offset ?? Infinity) - p.offset < samePlane; j++) {
+      const q = triangles[j];
+      const fight = q && fightOf(p, q);
+      if (fight) {
+        found.add(fight);
       }
     }
   });
   return [...found];
+}
+
+const turnedOver = [0, 2, 1];
+
+const hex = (channel: number): string => Math.round(channel * 255).toString(16).padStart(2, "0");
+
+/** Parts as the browser builds them (mergeParts: boxes, cylinders with their caps and sides, balls, each turned), without outlines: what meshFights reads. */
+export function meshOfParts(parts: readonly Part[]): MeshData {
+  const data = mergeParts(parts.map((part) => ({ ...part, outlined: false })));
+  const colours = data?.colors ?? [];
+  const count = (data?.positions?.length ?? 0) / 3;
+  return {
+    positions: [...(data?.positions ?? [])],
+    // Babylon winds a front face clockwise; trianglesOf reads counter-clockwise (as the Blender models are), so each triangle is turned over.
+    indices: [...(data?.indices ?? [])].map((_, i, all) => all[i - (i % 3) + (turnedOver[i % 3] ?? 0)] ?? 0),
+    colours: Array.from({ length: count }, (_, i) => `#${hex(colours[i * 4] ?? 0)}${hex(colours[i * 4 + 1] ?? 0)}${hex(colours[i * 4 + 2] ?? 0)}`),
+  };
+}
+
+/** A design's parts at each stage of its growth: stage 0, and every stage a growth step starts or ends at. */
+export function designStages(design: { parts: readonly Part[]; growth?: readonly { from?: number; until?: number; parts: readonly Part[] }[] }): { stage: number; parts: Part[] }[] {
+  const growth = design.growth ?? [];
+  const stages = [...new Set([0, ...growth.flatMap((step) => [step.from ?? 0, step.until ?? 0])])].sort((a, b) => a - b);
+  return stages.map((stage) => ({
+    stage,
+    parts: [...design.parts, ...growth.filter((step) => stage >= (step.from ?? 0) && stage < (step.until ?? Infinity)).flatMap((step) => step.parts)],
+  }));
+}
+
+/** Parts laid together on a floor: a room's backdrop, or one prop's parts as drawn (propParts). */
+export interface FlatGroup {
+  name: string;
+  parts: readonly BackdropBox[];
+}
+
+const flatAt = 0.3;
+
+interface FlatTop {
+  name: string;
+  colour: string;
+  top: number;
+  x: [number, number];
+  z: [number, number];
+}
+
+/** A part's flat top, if it has one low on the floor: a box or a cylinder turned only about the upright, its top no higher than <flatAt>. */
+function flatTopOf(part: BackdropBox, name: string): FlatTop | undefined {
+  const [pitch = 0, yaw = 0, roll = 0] = part.turn ?? [];
+  if (part.shape === "ball" || part.shape === "model" || pitch !== 0 || roll !== 0) {
+    return undefined;
+  }
+  const [x = 0, y = 0, z = 0] = part.at;
+  const across = part.diameter ?? 0;
+  const [width, depth] = part.shape === "box" ? [part.width ?? 1, part.depth ?? 1] : [across, across];
+  // A box missing a size is a metre of it, as blocksOfParts reads it.
+  const height = part.shape === "box" ? (part.height ?? 1) : (part.height ?? across);
+  const top = y + height / 2;
+  if (top > flatAt) {
+    return undefined;
+  }
+  const [cos, sin] = [Math.abs(Math.cos(yaw)), Math.abs(Math.sin(yaw))];
+  const [reachX, reachZ] = [(cos * width + sin * depth) / 2, (sin * width + cos * depth) / 2];
+  return { name, colour: part.colour ?? "#ffffff", top, x: [x - reachX, x + reachX], z: [z - reachZ, z + reachZ] };
+}
+
+const overlapping = (a: [number, number], b: [number, number]): boolean => Math.min(a[1], b[1]) - Math.max(a[0], b[0]) > overlapNeeded;
+
+/**
+ * Flat tops of different groups (a prop on a painted path, two rugs) lying at one depth over the same ground, painted differently: they flicker.
+ * Within one group it is that group's own business (zFights on its design, BackdropClearance on a backdrop).
+ */
+export function flatTopFights(groups: readonly FlatGroup[]): string[] {
+  const tops = groups.map((group) => group.parts.flatMap((part, index) => flatTopOf(part, `${group.name} part ${index + 1}`) ?? []));
+  const found: string[] = [];
+  tops.forEach((own, g) => {
+    for (const a of own) {
+      for (const b of tops.slice(g + 1).flat()) {
+        if (a.colour !== b.colour && Math.abs(a.top - b.top) < samePlane && overlapping(a.x, b.x) && overlapping(a.z, b.z)) {
+          found.push(`${a.name} and ${b.name} lie flat at ${a.top.toFixed(3)} over the same ground`);
+        }
+      }
+    }
+  });
+  return found;
 }

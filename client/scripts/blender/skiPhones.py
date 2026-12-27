@@ -10,7 +10,7 @@ box(5.6, 1.4, 1.6, 0, 0, 5.05, WHITE)
 box(6.0, 1.6, 0.3, 0, 0, 6.65, BLUEL)
 # the handset on the roof: ear cup, mouth cup and the grip between
 cyl(0.8, 0.9, -2.2, -0.1, 7.9, DARK); cyl(0.8, 0.9, 2.2, -0.1, 7.9, DARK)
-cyl(0.55, 0.95, -2.2, -0.1, 7.9, RED); cyl(0.55, 0.95, 2.2, -0.1, 7.9, RED)
+cyl(0.55, 0.99, -2.2, -0.1, 7.9, RED); cyl(0.55, 0.99, 2.2, -0.1, 7.9, RED)   # a little deeper than the blocks under them
 box(3.6, 0.7, 0.6, 0, -0.1, 7.6, DARK)
 box(3.2, 0.5, 0.4, 0, -0.1, 7.75, RED)
 box(0.9, 0.9, 0.5, -2.2, -0.1, 6.95, GREY); box(0.9, 0.9, 0.5, 2.2, -0.1, 6.95, GREY)

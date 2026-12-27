@@ -84,12 +84,6 @@ public sealed class ContentDraftsTests
         ["book-room"] = 2, ["pet-shop"] = 16, ["hotel"] = 2, ["dock"] = 1, ["peakside-village"] = 5, ["scratching-peaks"] = 11,
     };
 
-    /// <summary>How many parts, per room, lay inside the back wall before it was checked here; new scenery adds none.</summary>
-    private static readonly Dictionary<string, int> PartsInTheBackWallAlreadyThere = new()
-    {
-        ["town-square"] = 10, ["dojo-courtyard"] = 8, ["dojo"] = 2, ["pizza-parlor"] = 2, ["mine"] = 14, ["pet-shop"] = 2,
-    };
-
     private static IEnumerable<(string Id, RoomLayout Layout, IReadOnlyList<PropPart> Parts)> BackdropsOfTheRooms() =>
         Content.AllLooks.Where(look => Content.RoomList.Any(room => room.Id == look.Id))
             .Select(look => (look.Id, Content.RoomList.Single(room => room.Id == look.Id).Layout, look.Look.Backdrop.Parts));
@@ -179,10 +173,15 @@ public sealed class ContentDraftsTests
     public void TheBackdropOfEveryRoom_AddsNothingLowerThan2MetresOverTheFloor() =>
         AssertNoMoreThanBefore(BackdropClearance.LowPartsOverTheFloor, LowPartsAlreadyThere);
 
-    /// <summary>The back wall is a slab at the floor's far edge; a part inside it is hidden by it or flickers against it.</summary>
+    /// <summary>The back wall is a slab at the floor's far edge; a part inside it is hidden by it or flickers against it. No room has one.</summary>
     [Test]
-    public void TheBackdropOfEveryRoom_AddsNothingInsideTheBackWall() =>
-        AssertNoMoreThanBefore(BackdropClearance.InsideTheBackWall, PartsInTheBackWallAlreadyThere);
+    public void TheBackdropOfEveryRoom_HasNothingInsideTheBackWall() =>
+        AssertNoMoreThanBefore(BackdropClearance.InsideTheBackWall, []);
+
+    /// <summary>No room's floor decoration flickers: no two flat parts at one depth over the same ground, nothing proud of the floor covering under a rug or a bed.</summary>
+    [Test]
+    public void TheBackdropOfEveryRoom_HasNoFlatPartsThatFlicker() =>
+        AssertNoMoreThanBefore(BackdropClearance.FlatPartsThatFlicker, []);
 
     [Test]
     public void TheBackdropOfEveryRoom_StandsInNoProp() =>
