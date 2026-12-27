@@ -77,6 +77,25 @@ describe("winter's snow on props", () => {
     expect(sidesOf(crate)).toEqual(["#76ab57"]);
   });
 
+  it("lies on a far hill's steep faces too, but leaves a tree crown's underside green", () => {
+    const steepOf = (part: Part) => {
+      const shape = mergeParts([part], outline, true);
+      const [normals, colours] = [shape?.normals ?? [], shape?.colors ?? []];
+      const seen = new Set<string>();
+      for (let i = 0; i < normals.length / 3; i++) {
+        if ((normals[i * 3 + 1] ?? 0) > 0.55) continue;
+        const hex = `#${[0, 1, 2].map((k) => Math.round((colours[i * 4 + k] ?? 0) * 255).toString(16).padStart(2, "0")).join("")}`;
+        if (hex !== ink) seen.add(hex);
+      }
+      return [...seen];
+    };
+    const hill: Part = { shape: "ball", diameter: 30, height: 16, at: [16, 0, 38.3], colour: "#9fcf86" };
+    const crown: Part = { shape: "ball", diameter: 6, height: 5, at: [0, 6, 0], colour: "#3f8a45" };
+
+    expect(steepOf(hill)).not.toContain("#9fcf86");
+    expect(steepOf(crown)).toEqual(["#3f8a45"]);
+  });
+
   it("leaves a fountain's water blue, and lamps lit: snow never lies on water or light", () => {
     setPropDesigns(JSON.parse(designs) as PropDesign[]);
     const upColours = (kind: string) => {
