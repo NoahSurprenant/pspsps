@@ -48,6 +48,19 @@ public sealed class RoomLookTests
         Assert.That(look.Problems("loft"), good ? Is.Empty : Has.Some.Contains("metres below its floor"));
     }
 
+    /// <summary>The browser draws a placed room's ground with its neighbours', level: only a room off the map may stand high over its own.</summary>
+    [TestCase(12.0, true, 1)]
+    [TestCase(12.0, false, 0)]
+    [TestCase(0.0, true, 0)]
+    [TestCase(null, true, 0)]
+    public void GroundFarBelow_IsForARoomOffTheMap(double? drop, bool onTheMap, int problems)
+    {
+        var look = Good with { Ground = new LookGround("#d9ccb2") { Drop = drop } };
+        var layout = new RoomLayout("Loft", 20, 12, new Position(0, 0), 40) { Place = onTheMap ? new WorldPlace(3, -2) : null };
+
+        Assert.That(look.PlaceProblems("loft", layout), Has.Count.EqualTo(problems));
+    }
+
     [Test]
     public void ACave_IsIndoors_SoItCannotBeOpenLandscape()
     {
