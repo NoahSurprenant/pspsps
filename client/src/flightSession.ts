@@ -28,8 +28,8 @@ export interface FlightPaid {
   score: number;
   levels: number;
   completed: boolean;
-  /** The server ended the flight itself, and paid it, while the tab was away. */
-  alreadyPaid?: boolean;
+  /** The game was updated during the flight, which ended it: its finished levels were paid then, and how much is no longer known. */
+  updated?: boolean;
 }
 
 /** The server's side of a flight. */
@@ -244,6 +244,7 @@ export class FlightSession {
 
   private result(): string[] {
     const { flight } = this;
+    if (this.paid?.updated) return ["The game was just updated", "That ended your flight. The levels you had finished are paid.", "Click, tap or press space to go back"];
     const levels = this.paid?.levels ?? flight.finished;
     let title = "Down by parachute";
     if (this.paid?.completed ?? flight.completed) title = "Home again!";

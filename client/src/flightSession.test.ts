@@ -206,13 +206,22 @@ describe("a visit to the jetpack", () => {
 
   it("ends when the server ended the flight while the tab was away, and says what it was paid", async () => {
     const session = await started(bankOf({
-      moves: async () => false, finish: async () => ({ coins: 7, totalCoins: 80, score: 14, levels: 1, completed: false, alreadyPaid: true }),
+      moves: async () => false, finish: async () => ({ coins: 7, totalCoins: 80, score: 14, levels: 1, completed: false }),
     }));
     session.hold(up);
     session.tick(0.3);
     await settle();
     expect(session.state).toBe("over");
     expect(session.paymentWords).toBe("Paid while you were away: 7 coins.");
+  });
+
+  it("says plainly that an update ended the flight, and that its finished levels are paid", async () => {
+    const session = await started(bankOf({
+      moves: async () => false, finish: async () => ({ coins: 0, totalCoins: 80, score: 0, levels: 0, completed: false, updated: true }),
+    }));
+    session.tick(0.3);
+    await settle();
+    expect(session.hud.banner.slice(0, 2)).toEqual(["The game was just updated", "That ended your flight. The levels you had finished are paid."]);
   });
 
   it("closed part-way, ends the flight where it is and says what it paid", async () => {

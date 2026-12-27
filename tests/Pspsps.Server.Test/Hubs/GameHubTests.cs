@@ -4179,9 +4179,9 @@ public sealed class GameHubTests
         await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
     }
 
-    /// <summary>A flight never started is refused, and so are moves the flight refuses, in its words.</summary>
+    /// <summary>A flight the grain doesn't know ended with the pod it was on (an update): the player is told so. Moves a flight refuses are refused in its words.</summary>
     [Test]
-    public async Task AFlightNotStarted_AndMovesItRefuses_AreRefused()
+    public async Task AFlightThatEndedWithItsPod_IsSaidToHaveBeenUpdated_AndMovesItRefuses_AreRefused()
     {
         var flight = FlightGrain();
         flight.Finish(Arg.Any<int>(), Arg.Any<int>()).Returns((FlightPaid?)null);
@@ -4189,12 +4189,12 @@ public sealed class GameHubTests
         var hub = Hub(TableInTheSquare(PropKinds.BeaconJetpack));
         await hub.EnterWorld("tabby");
 
-        var finish = await Assert.ThrowsAsync<HubException>(() => hub.FinishFlight(3, 100));
+        var finish = await hub.FinishFlight(3, 100);
         var moves = await Assert.ThrowsAsync<HubException>(() => hub.FlightMoves(3, [1]));
 
         Assert.Multiple(() =>
         {
-            Assert.That(finish!.Message, Is.EqualTo("That flight wasn't started."));
+            Assert.That(finish, Is.EqualTo(new FlightPaidView(0, Tom.Coins, 0, 0, false, true, Updated: true)));
             Assert.That(moves!.Message, Is.EqualTo("Moves come in twos."));
         });
         await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);

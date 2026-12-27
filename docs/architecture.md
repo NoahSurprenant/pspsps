@@ -459,7 +459,8 @@ that past the first a full tank alone is not enough. What stands behind a flight
 score is ever claimed. An outage costs nothing: the browser's post (`runPost.ts`) sends each batch until it is answered,
 the server passes over moves it has heard (`RunClock`), and with no answer for five seconds the flight stands still on both
 sides, for five minutes a flight at most. `FlightPay` pays a coin for two points, at most 40 a minute flown; a
-flight left part-way (closed, or unheard of for two minutes) is paid for the levels it finished.
+flight left part-way (closed, unheard of for two minutes, or its pod stopping for an update, which the player is told) is
+paid for the levels it finished. `CountedRunGrain` ends a flight and pays it, once, and says the same again when asked again.
 
 The Alpine Slide starts on the summit of Scratching Peaks: four runs, each a gate with its sleds ("Ride the alpine slide,
 run 1 (for two)"), for two, two, three and four cats (`RoomDefinition.SlideRuns`, the `peaks-slide-start-1` to `-4` props).

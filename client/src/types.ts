@@ -585,6 +585,8 @@ export interface FlightPaidView {
   completed: boolean;
   /** The server ended the flight itself, and paid it, while the tab was away. */
   alreadyPaid: boolean;
+  /** The game was updated during the flight, which ended it: its finished levels were paid then, and how much is no longer known. */
+  updated?: boolean;
 }
 
 /** What a run at the surf spot paid, the player's coins after, and the score the server counted riding its moves. */

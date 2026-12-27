@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
+using Orleans.Core.Internal;
 using Pspsps.Domain.Flight;
 using Pspsps.Server.Game;
 
@@ -45,6 +46,31 @@ public sealed class FlightGrainTests
             Assert.That(again, Is.EqualTo(first));
         });
         Assert.That(await SavedCoins(player.Id), Is.EqualTo(player.Coins + first!.Coins));
+    }
+
+    /// <summary>The flight's pod stops for an update in the third level: the two finished are paid, once, and the next pod doesn't know the flight.</summary>
+    [Test]
+    public async Task AFlightWhosePodStops_IsPaidForItsFinishedLevels_Once()
+    {
+        var (player, hub) = await Game.ConnectGuestAsync();
+        await using var _ = hub;
+        var grain = GrainOf(player.Id);
+        var (moves, ticks) = RoundTheIsland();
+        var flight = await grain.Start();
+        var partWay = ticks / 2;
+        await FlyAsync(grain, flight, moves, partWay);
+        var flown = IslandFlight.Fly([.. moves.Chunk(2).Select(move => new FlightMove(move[0], move[1]))], partWay);
+
+        await grain.Cast<IGrainManagementExtension>().DeactivateOnIdle();
+
+        Assert.That(await grain.Move(flight, []), Is.False);
+        Assert.That(await grain.Finish(flight, ticks), Is.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(flown.Finished, Is.GreaterThan(0));
+            Assert.That(flown.Over, Is.False);
+        });
+        Assert.That(await SavedCoins(player.Id), Is.EqualTo(player.Coins + FlightPay.Coins(flown)));
     }
 
     // Sends <moves> in time: each batch while its last move is new, a second at a time, on the grains' clock.

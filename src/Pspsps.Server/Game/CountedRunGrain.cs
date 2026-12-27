@@ -28,6 +28,13 @@ internal abstract partial class CountedRunGrain<TRun, TPaid>(TimeProvider time, 
     /// <summary><paramref name="paid"/>, marked as paid by the grain while the tab was away.</summary>
     protected abstract TPaid WhileAway(TPaid paid);
 
+    /// <summary>Its pod stops (an update), or Orleans replaces it: the run, which lives only here, is ended and paid as one left part-way.</summary>
+    public override async Task OnDeactivateAsync(DeactivationReason reason, CancellationToken cancellationToken)
+    {
+        await EndLeft(force: true);
+        await base.OnDeactivateAsync(reason, cancellationToken);
+    }
+
     /// <summary>Starts the run <paramref name="start"/> makes of a new number and the time; one still going is ended first, and paid.</summary>
     protected async Task<int> Begin(Func<int, DateTimeOffset, TRun> start)
     {

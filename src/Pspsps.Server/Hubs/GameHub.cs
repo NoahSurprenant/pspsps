@@ -888,7 +888,6 @@ public sealed partial class GameHub(
     /// </summary>
     public async Task<FlightPaidView> FinishFlight(int flight, int ticks)
     {
-        const string notStarted = "That flight wasn't started.";
         await EnsureCurrentTab();
         FlightPaid? flown;
         try
@@ -900,13 +899,14 @@ public sealed partial class GameHub(
             throw new HubException(e.Message);
         }
 
+        // Paid already, by the grain: only the player's coins are read here.
+        var paid = await Pay(0, "");
         if (flown is null)
         {
-            throw new HubException(notStarted);
+            // Not a flight this grain knows: it ended with the pod it was on, and was paid there (CountedRunGrain.OnDeactivateAsync).
+            return new FlightPaidView(0, paid.TotalCoins, 0, 0, false, true, Updated: true);
         }
 
-        // Paid already, by the grain: only the player's coins are read here.
-        var paid = await Pay(0, notStarted);
         return new FlightPaidView(flown.Coins, paid.TotalCoins, flown.Score, flown.Levels, flown.Completed, flown.AlreadyPaid);
     }
 
