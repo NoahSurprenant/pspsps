@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import drafts from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
+import { frogKinds } from "./frogLooks";
 import { isFrogRug, tintedRug } from "./frogRug";
 import type { Part } from "./props";
 
@@ -21,5 +23,20 @@ describe("the Pet Shop's rug", () => {
     expect(green?.colour).toMatch(/^#[0-9a-f]{6}$/);
     expect(tintedRug([rug], "Blue")[0]?.colour).toBe("#8dbae8");
     expect(tintedRug([rug], "Tartan")).toEqual([rug]);
+  });
+
+  it("is a frog's face: a wide head and the bumps of its two eyes, all in the frog's shade, with the eyes on the bumps in their own", () => {
+    const file = JSON.parse(drafts) as { rooms: { id: string; look: { backdrop: { parts: Part[] } } }[] };
+    const parts = file.rooms.find((room) => room.id === "pet-shop")?.look.backdrop.parts ?? [];
+    const skin = parts.filter((part) => isFrogRug("pet-shop", part));
+    const whites = parts.filter((part) => part.shape === "cylinder" && part.colour === "#fdf7f0" && part.at[1] < 0.1);
+
+    expect(whites).toHaveLength(2);
+    for (const white of whites) {
+      const bump = skin.find((part) => Math.hypot(part.at[0] - white.at[0], part.at[2] - white.at[2]) < 0.2);
+      expect(bump?.at[2]).toBeGreaterThan(Math.max(...skin.filter((part) => part !== bump && part.at[2] < 0).map((part) => part.at[2])));
+    }
+    for (const kind of frogKinds) expect(new Set(tintedRug(skin, kind).map((part) => part.colour)).size, kind).toBe(1);
+    expect(new Set(frogKinds.map((kind) => tintedRug(skin, kind)[0]?.colour)).size).toBe(frogKinds.length);
   });
 });

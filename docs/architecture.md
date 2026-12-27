@@ -667,8 +667,8 @@ food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers
   outfit change it shows, has none, so for a moment the walked frog disappears from that cat (the room keeps the newer
   outfit, so it comes back with the cat's next arrival or change of outfit on a new pod). Nothing is lost: the walk is
   saved on the player. A "sent" marker as the gems have isn't worth it while no pod before pets is left after one update.
-  The Pet Shop's rug (the pale blue face in the middle of its floor, `client/src/frogRug.ts`) takes a pale shade of the
-  colour of the frog the player walks in with, for that player alone, and is its own blue for one with none.
+  The Pet Shop's rug (the pale blue frog's face in the middle of its floor, `client/src/frogRug.ts`) takes a pale shade of
+  the colour of the frog the player walks in with, for that player alone, and is its own blue for one with none.
 
 Adopting is paid once however many tabs ask at once (`Coins` is a concurrency token), and the last apple is eaten once
 (each food's count is one too). In the browser (`client/src/petFrogs.ts`, `frogMoves.ts`) a walked frog hops beside

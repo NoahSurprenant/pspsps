@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain.Foraging;
+using Pspsps.Domain.Pets;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 
@@ -20,6 +21,9 @@ public sealed class PetParkTests
     private const string Park = "pet-park";
     private const string Shop = "pet-shop";
     private const string Plaza = "plaza";
+
+    /// <summary>The white of a drawn frog's eye.</summary>
+    private const string FrogEye = "#fdf7f0";
 
     private static RoomLayout Layout(string id) => Content.RoomList.Single(room => room.Id == id).Layout;
 
@@ -70,6 +74,24 @@ public sealed class PetParkTests
     private static JsonNode Before(string id) =>
         JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, $"{id}-before.json")))
             ?? throw new InvalidOperationException($"no {id} before");
+
+    /// <summary>
+    /// Takes the runs of backdrop parts that were redrawn as frogs out of <paramref name="now"/> and <paramref name="before"/>, so that all
+    /// the rest is compared part for part. Each run is where it starts in the room before, how many parts it was, and how many it is now.
+    /// </summary>
+    private static void SetTheFrogsAside(JsonNode now, JsonNode before, params (int Start, int Was, int Is)[] runs)
+    {
+        var partsNow = now["look"]?["backdrop"]?["parts"]?.AsArray() ?? throw new InvalidOperationException("no backdrop now");
+        var partsBefore = before["look"]?["backdrop"]?["parts"]?.AsArray() ?? throw new InvalidOperationException("no backdrop before");
+        Assert.That(partsNow, Has.Count.EqualTo(partsBefore.Count + runs.Sum(run => run.Is - run.Was)), "nothing but the frogs added or taken away");
+        foreach (var (start, was, count) in runs)
+        {
+            // The runs before this one are out of both already, so it starts at one place in both.
+            var from = start - runs.Where(run => run.Start < start).Sum(run => run.Was);
+            partsNow.RemoveRange(from, count);
+            partsBefore.RemoveRange(from, was);
+        }
+    }
 
     [TestCase(Shop, Park, Park, Shop)]
     [TestCase(Park, Shop, Shop, Park)]
@@ -157,7 +179,7 @@ public sealed class PetParkTests
         });
     }
 
-    /// <summary>The Pet Park is as it was before the herding pen (pet-park-before.json), its props in the same order.</summary>
+    /// <summary>The Pet Park is as it was before the herding pen (pet-park-before.json), its props in the same order; the picture by the shop's door shows a frog now.</summary>
     [Test]
     public void ThePark_IsAsItWas_ButForTheHerdingPen()
     {
@@ -168,6 +190,7 @@ public sealed class PetParkTests
         var propsBefore = before["layout"]?["props"]?.DeepClone() ?? throw new InvalidOperationException("no props before");
         now["layout"]?.AsObject().Remove("props");
         before["layout"]?.AsObject().Remove("props");
+        SetTheFrogsAside(now, before, (38, 5, 12));
 
         Assert.Multiple(() =>
         {
@@ -257,7 +280,8 @@ public sealed class PetParkTests
 
     /// <summary>
     /// The shop is drawn as it was: but for its new door, its room in the file is the one the door was added to (pet-shop-before.json),
-    /// except that the props by the right wall stepped aside a little to clear the walks to the door. None changed but its spot.
+    /// except that the props by the right wall stepped aside a little to clear the walks to the door. None changed but its spot. The face on
+    /// the rug and the three toys on the left wall's shelf are frogs now.
     /// </summary>
     [Test]
     public void ThePetShop_IsAsItWas_ButForItsTwoSideDoors_AndAFewPropsThatStepAside()
@@ -271,6 +295,8 @@ public sealed class PetParkTests
             room["layout"]?.AsObject().Remove("doors");
             room["layout"]?.AsObject().Remove("props");
         }
+
+        SetTheFrogsAside(now, before, (24, 18, 20), (174, 15, 57));
 
         Assert.Multiple(() =>
         {
@@ -308,6 +334,30 @@ public sealed class PetParkTests
             Assert.That(surfboard.Spot.Z + surfboard.Radius, Is.LessThan(drawnDoor.At[2] - (drawnDoor.Depth.GetValueOrDefault() / 2) - 2), "the surfboard well in front of the yellow door");
         });
     }
+
+    /// <summary>The shop sells frogs, so its stand has one of each of the ten colours on it, every one with two eyes, and a frog on its sign.</summary>
+    [Test]
+    public void TheAdoptionStand_HasAFrogOfEveryColour()
+    {
+        string[] bodies = ["#4f95dc", "#f39ac4", "#4b4a58", "#6dbd4b", "#9a72d8", "#e2533f", "#f5d33f", "#f7f4ef", "#f08c36", "#8f5e3d"];
+        var parts = DesignOf(PropKinds.PetShopAdoptStand).Parts;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bodies, Has.Length.EqualTo(Enum.GetValues<FrogColour>().Length));
+            Assert.That(bodies.Where(body => !parts.Any(part => part.Shape == "ball" && part.Colour == body)), Is.Empty, "a frog of every colour");
+            Assert.That(parts.Count(part => part.Shape == "ball" && part.Colour == FrogEye), Is.EqualTo(2 * bodies.Length), "two eyes each");
+            Assert.That(parts.Count(part => part.Shape == "cylinder" && part.Colour == FrogEye), Is.EqualTo(2), "the frog on the sign");
+        });
+    }
+
+    /// <summary>The other animals drawn for sale, at play and on the park's boards are frogs too, each with its two eyes on their bumps.</summary>
+    [TestCase(PropKinds.PetShopEasel, 1)]
+    [TestCase(PropKinds.PetShopTreatTower, 1)]
+    [TestCase(PropKinds.PetParkNoticeBoard, 3)]
+    [TestCase(PropKinds.GladeFeastTable, 4)]
+    public void TheseProps_ShowTheGamesFrogs(string kind, int frogs) =>
+        Assert.That(DesignOf(kind).Parts.Count(part => part.Colour == FrogEye), Is.EqualTo(2 * frogs));
 
     /// <summary>The Plaza is drawn as it was: its room in the file is the one the door was added to (plaza-before.json).</summary>
     [Test]
