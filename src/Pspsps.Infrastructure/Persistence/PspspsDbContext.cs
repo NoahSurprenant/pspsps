@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Npgsql;
 using Pspsps.Application.Abstractions;
 using Pspsps.Domain.Foraging;
@@ -162,6 +163,12 @@ public sealed class PspspsDbContext(DbContextOptions<PspspsDbContext> options)
 
         Entry(report).State = EntityState.Detached;
     }
+
+    // The model stops mapping fire_suit_points and water_suit_points one release before a migration drops them (servers still
+    // running the old model need the columns), so for now the snapshot has two columns the model has not. Delete this with
+    // that migration; MigrationTargetModelTests keeps every other difference an error.
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
+        optionsBuilder.ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning));
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(PspspsDbContext).Assembly);
