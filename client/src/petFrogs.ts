@@ -231,10 +231,12 @@ export class PetFrogs {
       shown.use = undefined;
       return shown.moves.at;
     }
+    // Its dice are rolled only when it is time, so the same frog makes the same choices at any frame rate.
     shown.nextUse = (shown.nextUse ?? useEvery * (1 + this.roll(shown))) - seconds;
+    if (shown.nextUse > 0 || this.furniture.length === 0) return shown.wander?.next(seconds, shown.moves.at) ?? shown.moves.at;
     const piece = this.furniture[Math.floor(this.roll(shown) * this.furniture.length)];
-    if (shown.nextUse > 0 || !piece) return shown.wander?.next(seconds, shown.moves.at) ?? shown.moves.at;
     shown.nextUse = useEvery * (1 + this.roll(shown));
+    if (!piece) return shown.moves.at;
     shown.use = { piece, use: furnitureUses[piece.kind] ?? "play", time: 0, going: true };
     return useSpot(piece);
   }

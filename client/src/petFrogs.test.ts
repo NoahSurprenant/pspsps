@@ -252,4 +252,28 @@ describe("a home's frogs and their furniture", () => {
 
     expect(used).toBe(true);
   });
+
+  it("makes the same choices of furniture at any frame rate: its dice are rolled when it is time, not every frame", () => {
+    const wheel = { kind: "frog-wheel", x: -3, z: -1.5, radius: 0.5, facing: 0 };
+    const firstUses = [1 / 60, 1 / 20, 1 / 7].map((frame) => {
+      const room = frogs([{ x: bed.x, z: bed.z, radius: bed.radius }, { x: wheel.x, z: wheel.z, radius: wheel.radius }]);
+      room.atHome("me", [pip, pop], { width: 12, depth: 9 });
+      room.setFurniture([bed, wheel]);
+      const uses: string[] = [];
+      const was = new Map<string, string | undefined>();
+      for (let t = 0; t < 120; t += frame) {
+        room.step(frame, noCat);
+        for (const id of ["pip", "pop"]) {
+          const use = room.using(id);
+          if (use && was.get(id) !== use) uses.push(`${id}:${use}`);
+          was.set(id, use);
+        }
+      }
+      return uses.slice(0, 4).sort();
+    });
+
+    expect(firstUses[0]?.length).toBeGreaterThan(1);
+    expect(firstUses[1]).toEqual(firstUses[0]);
+    expect(firstUses[2]).toEqual(firstUses[0]);
+  });
 });
