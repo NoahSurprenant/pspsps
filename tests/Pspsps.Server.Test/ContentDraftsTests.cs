@@ -464,6 +464,7 @@ public sealed class ContentDraftsTests
         var (more, room) = PatchesThatStillFitInANewRoom(patches, next, limit);
         var headroom = $"{best:0.0} of {limit:0.0} coins/min with {patches.Count} patches; room for about {more} more patches in a new room (tightest: {room})";
         TestContext.Out.WriteLine(headroom);
+        Assert.Fail(headroom);
 
         Assert.Multiple(() =>
         {
