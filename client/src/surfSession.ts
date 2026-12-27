@@ -26,6 +26,8 @@ export interface SurfPaid {
   completed: boolean;
   /** The server ended the run itself, and paid it, while the tab was away. */
   alreadyPaid?: boolean;
+  /** The game was updated during the run, which ended it: what was ridden was paid then, and how much is no longer known. */
+  updated?: boolean;
 }
 
 /** The server's side of a run. */
@@ -214,7 +216,6 @@ export class SurfSession {
     this.end();
   }
 
-
   get hud(): SurfHud {
     const ride = this.ride;
     const playing = this.state === "playing";
@@ -248,6 +249,7 @@ export class SurfSession {
       if (ride.phase === "judges") return this.judgesCard();
       return ride.phase === "respawn" ? ["Wipeout!", `${ride.lives - 1} ${ride.lives - 1 === 1 ? "board" : "boards"} left`] : [];
     }
+    if (this.paid?.updated) return ["The game was just updated", "That ended your ride. What you had ridden is paid.", "Click, tap or press space to go back"];
     const best = this.newBest ? "(new best)" : `Best ${this.best}`;
     const lines = [this.title(), `Score ${this.paid?.score ?? ride.style}   ${best}`];
     const place = placeWords(this.paid?.place ?? ride.place);

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
+using Orleans.Core.Internal;
 using Pspsps.Domain.Surf;
 using Pspsps.Server.Game;
 
@@ -24,15 +25,17 @@ public sealed class SurfRideGrainTests
     [Test]
     public async Task ARun_IsRiddenFromItsMoves_AndPaidOnce()
     {
-        var grain = GrainOf(Guid.NewGuid());
+        var (player, hub) = await Game.ConnectGuestAsync();
+        await using var _ = hub;
+        var grain = GrainOf(player.Id);
         var run = await grain.Start((int)SurfMode.Freestyle);
         await grain.Move(run, [0, 480, 240, 0]);
         Game.GrainClock.Advance(TimeSpan.FromSeconds(3));
         var going = await grain.Move(run, ATrick[4..]);
         Game.GrainClock.Advance(TimeSpan.FromSeconds(1));
 
-        var paid = await grain.Finish(run, 66);
-        var again = await grain.Finish(run, 66);
+        var paid = await grain.FinishPaid(run, 66);
+        var again = await grain.FinishPaid(run, 66);
 
         Assert.Multiple(() =>
         {
@@ -40,7 +43,45 @@ public sealed class SurfRideGrainTests
             Assert.That(paid?.Score, Is.EqualTo(10));
             Assert.That(paid?.Coins, Is.EqualTo(Math.Min(1, SurfPay.Cap(66))));
             Assert.That(paid?.AlreadyPaid, Is.False);
-            Assert.That(again, Is.Null);
+            Assert.That(again, Is.EqualTo(paid));
+        });
+    }
+
+    /// <summary>
+    /// A pod from before the grain paid runs itself out on the old call: it is told to pay once, and asked again hears it was
+    /// paid. A run whose pod stops is paid there, once, and the next activation doesn't know it.
+    /// </summary>
+    [Test]
+    public async Task AnOldPodsEnd_IsPaidByItOnce_AndARunWhosePodStops_ByTheGrain()
+    {
+        var (player, hub) = await Game.ConnectGuestAsync();
+        await using var _ = hub;
+        var grain = GrainOf(player.Id);
+        async Task<int> Ridden()
+        {
+            var run = await grain.Start((int)SurfMode.Freestyle);
+            Game.GrainClock.Advance(TimeSpan.FromSeconds(3));
+            await grain.Move(run, ATrick);
+            return run;
+        }
+
+        var old = await Ridden();
+#pragma warning disable CS0618 // The old call is what is tested.
+        var first = await grain.Finish(old, 66);
+        var again = await grain.Finish(old, 66);
+#pragma warning restore CS0618
+        var left = await Ridden();
+        await grain.Cast<IGrainManagementExtension>().DeactivateOnIdle();
+        var gone = await grain.FinishPaid(left, 66);
+        await using var scope = Game.Services.CreateAsyncScope();
+        var saved = await scope.ServiceProvider.GetRequiredService<Application.Players.IPlayerService>().FindAsync(player.Id, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((first?.Coins, first?.AlreadyPaid), Is.EqualTo((1, false)));
+            Assert.That((again?.Coins, again?.AlreadyPaid), Is.EqualTo((1, true)));
+            Assert.That(gone, Is.Null);
+            Assert.That(saved?.Coins, Is.EqualTo(player.Coins + 1), "the run left, paid by the grain; the old pod's end is its own to pay");
         });
     }
 
@@ -53,7 +94,7 @@ public sealed class SurfRideGrainTests
         await grain.Move(run, ATrick);
         Game.GrainClock.Advance(TimeSpan.FromSeconds(1));
 
-        var paid = await grain.Finish(run, SurfRide.MostTicks);
+        var paid = await grain.FinishPaid(run, SurfRide.MostTicks);
 
         Assert.That(paid?.Score, Is.Zero);
     }
@@ -72,7 +113,7 @@ public sealed class SurfRideGrainTests
         var second = await grain.Start((int)SurfMode.Freestyle);
 
         var firstMoves = await grain.Move(first, [80, 480, 240, 0]);
-        var firstEnd = await grain.Finish(first, 100);
+        var firstEnd = await grain.FinishPaid(first, 100);
         var secondMoves = await grain.Move(second, [0, 480, 240, 0]);
 
         Assert.Multiple(() =>
@@ -99,7 +140,7 @@ public sealed class SurfRideGrainTests
         Game.GrainClock.Advance(SurfRideGrain.Abandoned + TimeSpan.FromSeconds(1));
 
         var late = await grain.Move(run, [1500, 480, 240, 0]);
-        var told = await grain.Finish(run, 3000);
+        var told = await grain.FinishPaid(run, 3000);
 
         Assert.Multiple(() =>
         {
@@ -116,7 +157,7 @@ public sealed class SurfRideGrainTests
         var grain = GrainOf(Guid.NewGuid());
 
         var going = await grain.Move(1, ATrick);
-        var none = await grain.Finish(1, 100);
+        var none = await grain.FinishPaid(1, 100);
         var unknown = await Assert.ThrowsAsync<GameRuleException>(() => grain.Start(42));
 
         Assert.Multiple(() =>

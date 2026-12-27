@@ -106,6 +106,23 @@ internal abstract partial class CountedRunGrain<TRun, TPaid>(TimeProvider time, 
         return _ended is { } ended && ended.Run == number ? ended.Paid : null;
     }
 
+    /// <summary>
+    /// As <see cref="End"/>, but the caller pays: for a pod from before the grain did. It is told to only once: asked again,
+    /// the run comes back as paid already.
+    /// </summary>
+    protected async Task<TPaid?> EndUnpaid(int number, int ticks)
+    {
+        await EndLeft(force: false);
+        if (_run is { } going && going.Number == number)
+        {
+            var (paid, _) = Count(going, Math.Max(0, ticks), time.GetUtcNow());
+            Close(number, WhileAway(paid));
+            return paid;
+        }
+
+        return _ended is { } ended && ended.Run == number ? WhileAway(ended.Paid) : null;
+    }
+
     private void Close(int number, TPaid paid)
     {
         _run = null;

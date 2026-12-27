@@ -719,3 +719,8 @@ type FlightPaid 1: Int32 Coins
 type FlightPaid 2: Int32 Levels
 type FlightPaid 3: Boolean Completed
 type FlightPaid 4: Boolean AlreadyPaid
+
+grain ISurfRideGrain 2: Task<Int32> Start(Int32 mode)
+grain ISurfRideGrain 2: Task<Boolean> Move(Int32 run, IReadOnlyList<Int32> moves)
+grain ISurfRideGrain 2: [Obsolete] Task<SurfPaid> Finish(Int32 run, Int32 ticks)
+grain ISurfRideGrain 2: Task<SurfPaid> FinishPaid(Int32 run, Int32 ticks)

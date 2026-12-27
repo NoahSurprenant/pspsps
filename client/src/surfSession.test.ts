@@ -208,6 +208,16 @@ describe("a visit to the surf spot", () => {
     expect(session.paymentWords).toBe("Paid while you were away: 30 coins.");
   });
 
+  it("says plainly that an update ended the run, and that what was ridden is paid", async () => {
+    const till = bank(async () => ({ ...paid, coins: 0, score: 0, updated: true }));
+    till.moves.mockResolvedValue(false);
+    const session = ready(till);
+    await session.choose("freestyle");
+    wait(session, 0.5);
+    await vi.waitFor(() => expect(session.payment?.state).toBe("paid"));
+    expect(session.hud.banner.slice(0, 2)).toEqual(["The game was just updated", "That ended your ride. What you had ridden is paid."]);
+  });
+
   it("tries the end again while the connection is down", async () => {
     vi.useFakeTimers();
     try {

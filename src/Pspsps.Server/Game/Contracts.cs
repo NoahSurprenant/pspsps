@@ -1435,8 +1435,12 @@ public sealed record SurfPaid(
     [property: Id(0)] int Score, [property: Id(1)] int Coins, [property: Id(2)] int Place, [property: Id(3)] bool Completed, [property: Id(4)] int Distance,
     [property: Id(5)] bool AlreadyPaid = false);
 
-/// <summary>What a run at the surf spot paid (already, while the tab was away, when <c>AlreadyPaid</c>), the player's coins after, and the score the server counted.</summary>
-public sealed record SurfPaidView(int Coins, int TotalCoins, int Score, int Place, bool Completed, bool AlreadyPaid);
+/// <summary>
+/// What a run at the surf spot paid (already, while the tab was away, when <c>AlreadyPaid</c>), the player's coins after,
+/// and the score the server counted. <c>Updated</c>: the game was updated during it, which ended it; what was ridden was
+/// paid then, and how much is no longer known.
+/// </summary>
+public sealed record SurfPaidView(int Coins, int TotalCoins, int Score, int Place, bool Completed, bool AlreadyPaid, bool Updated = false);
 
 /// <summary>
 /// A finished jetpack flight, as the server flew it: the points it is paid for, the coins it paid, how many levels it

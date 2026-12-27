@@ -4227,15 +4227,14 @@ public sealed class GameHubTests
         await surf.DidNotReceiveWithAnyArgs().Start(default);
     }
 
-    /// <summary>At the spot a run starts (its number back), its moves go to that run, and its end pays what the server counted.</summary>
+    /// <summary>At the spot a run starts (its number back), its moves go to that run, and its end says what the grain counted and paid.</summary>
     [Test]
-    public async Task SurfingAtTheSurfSpot_GoesToThePlayersRun_AndPaysWhatTheServerCounted()
+    public async Task SurfingAtTheSurfSpot_GoesToThePlayersRun_WhichPaysIt()
     {
         var surf = SurfGrain();
         surf.Start((int)Domain.Surf.SurfMode.Competition).Returns(77);
         surf.Move(77, Arg.Any<IReadOnlyList<int>>()).Returns(true);
-        surf.Finish(77, 500).Returns(new SurfPaid(1234, 40, 2, false, 0));
-        _players.EarnCoinsAsync(Tom.Id, 40, Arg.Any<CancellationToken>()).Returns(Tom with { Coins = 80 });
+        surf.FinishPaid(77, 500).Returns(new SurfPaid(1234, 40, 2, false, 0));
         var hub = Hub(TableInTheSquare(PropKinds.CoveSurfSpot));
         await hub.EnterWorld("tabby");
 
@@ -4248,7 +4247,7 @@ public sealed class GameHubTests
         {
             Assert.That(run, Is.EqualTo(77));
             Assert.That(going, Is.True);
-            Assert.That(paid, Is.EqualTo(new SurfPaidView(40, 80, 1234, 2, false, false)));
+            Assert.That(paid, Is.EqualTo(new SurfPaidView(40, Tom.Coins, 1234, 2, false, false)));
         });
     }
 
@@ -4257,7 +4256,7 @@ public sealed class GameHubTests
     public async Task FinishingARunThatWasEndedWhileAway_SaysWhatItPaid_AndPaysNoMore()
     {
         var surf = SurfGrain();
-        surf.Finish(5, Arg.Any<int>()).Returns(new SurfPaid(300, 30, 0, false, 0, AlreadyPaid: true));
+        surf.FinishPaid(5, Arg.Any<int>()).Returns(new SurfPaid(300, 30, 0, false, 0, AlreadyPaid: true));
         var hub = Hub(TableInTheSquare(PropKinds.CoveSurfSpot));
         await hub.EnterWorld("tabby");
 
@@ -4267,18 +4266,18 @@ public sealed class GameHubTests
         await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
     }
 
-    /// <summary>A run finished twice, or never started, is refused: the grain has no such run.</summary>
+    /// <summary>A run the grain doesn't know ended with the pod it was on (an update), paid there: the player is told so.</summary>
     [Test]
-    public async Task FinishingARunNotStarted_IsRefused_AndPaysNothing()
+    public async Task FinishingARunThatEndedWithItsPod_SaysTheGameWasUpdated_AndPaysNothing()
     {
         var surf = SurfGrain();
-        surf.Finish(Arg.Any<int>(), Arg.Any<int>()).Returns((SurfPaid?)null);
+        surf.FinishPaid(Arg.Any<int>(), Arg.Any<int>()).Returns((SurfPaid?)null);
         var hub = Hub(TableInTheSquare(PropKinds.CoveSurfSpot));
         await hub.EnterWorld("tabby");
 
-        var finish = await Assert.ThrowsAsync<HubException>(() => hub.FinishSurfing(3, 100));
+        var finish = await hub.FinishSurfing(3, 100);
 
-        Assert.That(finish!.Message, Is.EqualTo("That ride wasn't started."));
+        Assert.That(finish, Is.EqualTo(new SurfPaidView(0, Tom.Coins, 0, 0, false, true, Updated: true)));
         await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
     }
 
@@ -4308,7 +4307,7 @@ public sealed class GameHubTests
 
         await hub.OnDisconnectedAsync(null);
 
-        await surf.DidNotReceiveWithAnyArgs().Finish(default, default);
+        await surf.DidNotReceiveWithAnyArgs().FinishPaid(default, default);
         await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
     }
 
