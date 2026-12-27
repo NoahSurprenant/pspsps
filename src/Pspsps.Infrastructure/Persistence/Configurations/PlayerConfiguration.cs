@@ -30,6 +30,8 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
         builder.Property(p => p.OutfitVersion).IsConcurrencyToken();
         // And when the walked frog last dug: two tabs digging at once find one thing, the other tab told to wait.
         builder.Property(p => p.PetDugAt).IsConcurrencyToken();
+        // The fire and water suits' old points columns (fire_suit_points, water_suit_points) are no longer mapped: nothing reads
+        // or writes them (the columns keep their default of 0). The next change drops them, once no server maps them.
         // Whatever the code above does, coins never go below zero.
         builder.ToTable(t => t.HasCheckConstraint("ck_players_coins_not_negative", "coins >= 0"));
 

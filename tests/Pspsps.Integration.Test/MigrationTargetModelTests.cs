@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations.Operations;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using Pspsps.Infrastructure.Persistence;
@@ -51,8 +52,11 @@ public sealed class MigrationTargetModelTests
         Assert.Multiple(() =>
         {
             Assert.That(differ.GetDifferences(last, Relational(db, snapshot)), Is.Empty, "the snapshot");
-            Assert.That(differ.GetDifferences(last, db.GetService<IDesignTimeModel>().Model.GetRelationalModel()), Is.Empty,
-                "the model");
+            // The model no longer maps the old suit points columns, which the next migration drops: until then the only
+            // difference is those two columns. Delete the filter with that migration.
+            var model = differ.GetDifferences(last, db.GetService<IDesignTimeModel>().Model.GetRelationalModel())
+                .Where(o => o is not DropColumnOperation { Table: "players", Name: "fire_suit_points" or "water_suit_points" });
+            Assert.That(model, Is.Empty, "the model");
         });
     }
 
