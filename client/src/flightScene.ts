@@ -32,8 +32,8 @@ const under = 1.9;
 export const behindEdge = 0.02;
 export const solidEdge = 0.065;
 /** The haze over scenery: from so far in front of the flight to so far behind it, where nothing shows through. */
-const hazeFrom = -11;
-const hazeTo = 42;
+const hazeFrom = -9;
+const hazeTo = 50;
 /** The scenery is built in pieces this long, so what is out of the picture isn't drawn. */
 const pieceLength = 24;
 
