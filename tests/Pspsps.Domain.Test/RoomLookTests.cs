@@ -33,6 +33,21 @@ public sealed class RoomLookTests
         });
     }
 
+    /// <summary>Up on a roof the ground lies far below the floor; a look without that is as it was.</summary>
+    [TestCase(null, true)]
+    [TestCase(0.0, true)]
+    [TestCase(12.0, true)]
+    [TestCase(LookGround.MaxDrop, true)]
+    [TestCase(-1.0, false)]
+    [TestCase(41.0, false)]
+    [TestCase(double.NaN, false)]
+    public void TheGround_MayLieFarBelowARoof_ButNotOverItNorOutOfSight(double? drop, bool good)
+    {
+        var look = Good with { Ground = new LookGround("#d9ccb2") { Drop = drop } };
+
+        Assert.That(look.Problems("loft"), good ? Is.Empty : Has.Some.Contains("metres below its floor"));
+    }
+
     [Test]
     public void ACave_IsIndoors_SoItCannotBeOpenLandscape()
     {

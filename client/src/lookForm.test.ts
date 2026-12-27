@@ -33,6 +33,12 @@ describe("lookForm", () => {
     expect(withoutGround(painted).ground).toBeUndefined();
   });
 
+  it("keeps how far below a roof its ground lies when the ground is repainted", () => {
+    const roof: RoomLookData = { ...blankLook(), ground: { colour: "#445566", drop: 12 } };
+
+    expect(withPainter(roof, "ground", { colour: "#667788" }).ground).toEqual({ colour: "#667788", drop: 12 });
+  });
+
   it("sets and clears the cave flag", () => {
     expect(withCave(blankLook(), true).cave).toBe(true);
     expect("cave" in withCave(withCave(blankLook(), true), false)).toBe(false);

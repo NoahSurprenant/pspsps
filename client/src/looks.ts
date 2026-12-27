@@ -20,8 +20,11 @@ export interface RoomLook {
   floorColour: string;
   /** The back wall's colour, on its top and ends (the front is painted). */
   wallColour: string;
-  /** The ground round the floor, if any (a town's street): its colour, and a painting that repeats every <streetTile> metres. */
-  ground?: { colour: string; paint?(brush: Brush, scale: number): void };
+  /**
+   * The ground round the floor, if any (a town's street): its colour, a painting that repeats every <streetTile> metres,
+   * and, for a room off the map up on a roof, how many metres below the floor it lies. A room with ground is outdoors.
+   */
+  ground?: { colour: string; drop?: number; paint?(brush: Brush, scale: number): void };
   paintFloor?(brush: Brush, plan: Floorplan, scale: number): void;
   /** Whether the floor's painter wants the room's props (the orchard paints round its trees). */
   floorNeedsProps: boolean;
@@ -46,7 +49,7 @@ export interface RoomLookData {
   sky: string;
   floorColour: string;
   wallColour: string;
-  ground?: { colour: string; painter?: string };
+  ground?: { colour: string; painter?: string; drop?: number | null };
   floor?: { painter: string; colour?: string; accent?: string };
   wall?: { painter: string; colour?: string; accent?: string };
   openLandscape?: boolean;
@@ -157,7 +160,7 @@ function lookFromData(data: RoomLookData): RoomLook {
     paintKey: paintKeyOf(data),
     floorColour: data.floorColour,
     wallColour: data.wallColour,
-    ground: data.ground ? { colour: data.ground.colour, paint: ground } : undefined,
+    ground: data.ground ? { colour: data.ground.colour, drop: data.ground.drop ?? undefined, paint: ground } : undefined,
     paintFloor: floor ? (brush, plan, scale) => floor(brush, plan, scale, floorColours) : undefined,
     floorNeedsProps: data.floor?.painter === "pear-orchard",
     paintWall: wall ? (brush, width, height, scale, doors) => wall(brush, width, height, scale, doors, wallColours) : undefined,

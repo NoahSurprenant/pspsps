@@ -4,9 +4,20 @@
 import { isInSheet, isTyping } from "./emotes";
 
 /** What a cat can throw. */
-export type ProjectileKind = "water-balloon" | "snowball";
+export type ProjectileKind = "water-balloon" | "snowball" | "soap-bubble";
 
-// What every cat throws is one switch, the season's: a water balloon, or in winter a snowball (weather.ts, projectileKindFor).
+// What every cat throws is one switch, the season's: a water balloon, or in winter a snowball (weather.ts, projectileKindFor);
+// but from the washing side of the Hotel's spa (soapyAt) a soap bubble, all year.
+
+/** The rooms with a side where whatever a cat throws is a soap bubble, and which spots of the room (from its middle) are on it: the Hotel spa's, right of its wooden aisle. */
+const soapSides: Readonly<Record<string, (spot: { x: number; z: number }) => boolean>> = {
+  "hotel-spa": ({ x }) => x > 1.6,
+};
+
+/** Whether a throw from <spot> of the room <roomId> (in metres from the room's middle) is a soap bubble. */
+export function soapyAt(roomId: string, spot: { x: number; z: number }): boolean {
+  return Object.hasOwn(soapSides, roomId) && soapSides[roomId]?.(spot) === true;
+}
 
 /** How a kind of projectile is drawn: the colours it comes in (one per throw, in turn), its size, and its splash. */
 export interface ProjectileLook {
@@ -19,6 +30,8 @@ export interface ProjectileLook {
   spray: string;
   /** A balloon's knot: a little nub where it was tied. */
   knot: boolean;
+  /** Suds: a cat it lands on is covered in bubbles until it walks off. */
+  suds?: boolean;
 }
 
 export const projectileLooks: Readonly<Record<ProjectileKind, ProjectileLook>> = {
@@ -37,6 +50,15 @@ export const projectileLooks: Readonly<Record<ProjectileKind, ProjectileLook>> =
     rim: "#b8c8d6",
     spray: "#ffffff",
     knot: false,
+  },
+  "soap-bubble": {
+    colours: ["#d9f3fb", "#ece2fb", "#dcf8ec"],
+    diameter: 0.46,
+    splash: "#e8f7fc",
+    rim: "#a5d3e6",
+    spray: "#ffffff",
+    knot: false,
+    suds: true,
   },
 };
 

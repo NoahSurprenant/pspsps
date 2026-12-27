@@ -70,7 +70,7 @@ import { OutdoorLight } from "./daylightScene";
 import { glowSpots } from "./lampGlow";
 import { gardenHit, gardenKinds } from "./garden";
 import { GardenShow, type GardenProp } from "./gardenScene";
-import { flightSeconds, targetKinds, throwReach } from "./throwing";
+import { flightSeconds, soapyAt, targetKinds, throwReach } from "./throwing";
 import { clearSkies, projectileKindFor, snowCover, snowy, type SnowBrush, type WeatherView } from "./weather";
 import { WeatherShow, type WeatherSounds } from "./weatherScene";
 import { rockingParts, ThrowShow, type ShownTarget } from "./throwScene";
@@ -260,6 +260,8 @@ export class RoomScene {
   // The weather over the room showing, and what falls in it outdoors (none indoors).
   private weather: WeatherView = clearSkies;
   private weatherShow: WeatherShow | undefined;
+  // The room showing when it is drawn alone; none out in the open world.
+  private aloneIn: string | undefined;
   // Winter outdoors: snow on the ground, the paths and the tops of everything in the room showing.
   private snowy = false;
 
@@ -640,6 +642,7 @@ export class RoomScene {
     const skies = new Map<string, Color4>();
     const distant = new Set<string>();
     const baseGround = world ? groundChunkOf(chunks, arrival) : arrival;
+    this.aloneIn = world ? undefined : arrival.roomId;
     this.snowy = this.weatherOver(room, outdoors(world !== undefined, arrival));
     for (const chunk of chunks) {
       this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, jetties, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
@@ -956,7 +959,8 @@ export class RoomScene {
     const { x: cx, depth } = chunk;
     const [groundWidth, groundDepth] = [400, 200 + depth / 2 + 40];
     const ground = CreateGround("ground", { width: groundWidth, height: groundDepth }, this.scene);
-    ground.position.set(cx, -0.03, (depth / 2 + 40 - 200) / 2);
+    // Under a rooftop it lies as far down as the look says (RoomLook.ground).
+    ground.position.set(cx, -0.03 - (look.drop ?? 0), (depth / 2 + 40 - 200) / 2);
     const { colour, paint } = look;
     ground.material = paint
       ? painted(this.scene, "ground", `${chunk.roomId}/ground${paintKey ?? ""}`, textureSize(streetTile, streetTile, floorPixelsPerMetre), paint,
@@ -1378,7 +1382,9 @@ export class RoomScene {
         cat.root.rotation.y = facing(view.toX - from.x, view.toZ - from.z);
       }
     }
-    this.throws?.launch(view.playerId, from, { x: view.toX, z: view.toZ });
+    // From the washing side of the Hotel's spa it is a soap bubble: by where the server says it came from, so every browser agrees.
+    const soapy = this.aloneIn !== undefined && soapyAt(this.aloneIn, { x: view.fromX, z: view.fromZ });
+    this.throws?.launch(view.playerId, from, { x: view.toX, z: view.toZ }, soapy ? "soap-bubble" : undefined);
     // One on its way into a garden's tank: the garden's new look waits for it to land.
     const hit = gardenHit(this.gardenProps, { x: view.toX, z: view.toZ });
     if (hit?.on === "tank") {

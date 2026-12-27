@@ -16,6 +16,8 @@ const spraySeconds = 0.45;
 /** How long the little splash on a cat that was hit lasts, and how high on it (about its ears). */
 const wetSeconds = 1.1;
 const wetHeight = 1.05;
+/** How far a cat covered in bubbles walks before they are gone, in metres: as good as its first step. */
+const sudsyStep = 0.05;
 
 /** A target drawn apart from the still props, so it can wobble: its mesh rocks on the top of its foot. */
 export interface ShownTarget {
@@ -49,6 +51,7 @@ export interface ThrowRoom {
 }
 
 interface Flight {
+  kind: ProjectileKind;
   from: Point;
   to: Point;
   seconds: number;
@@ -69,11 +72,26 @@ interface Wet {
   age: number;
 }
 
+/** The bubbles covering a cat, and where it stood when they landed on it: they stay until it moves from there. */
+interface Suds {
+  mesh: Mesh;
+  cat: TransformNode;
+  at: Spot;
+}
+
 /** The parts of a projectile of <kind> in <colour>, its middle at the origin. */
 export function projectileParts(kind: ProjectileKind, colour: string): Part[] {
   const look = projectileLooks[kind];
   const d = look.diameter;
   const body: Part = { shape: "ball", diameter: d, height: look.knot ? d * 1.15 : d, at: [0, 0, 0], colour };
+  if (look.suds) {
+    // A round shine on its front, up on one side, and a small one across from it: glass-thin, not a ball.
+    return [
+      body,
+      { shape: "ball", diameter: d * 0.3, at: [-d * 0.18, d * 0.2, -d * 0.36], colour: "#ffffff", outlined: false },
+      { shape: "ball", diameter: d * 0.16, at: [d * 0.2, -d * 0.16, -d * 0.42], colour: look.rim, outlined: false },
+    ];
+  }
   if (!look.knot) {
     return [body];
   }
@@ -126,10 +144,27 @@ export function sprayParts(kind: ProjectileKind): Part[] {
   });
 }
 
+/** The bubbles that cover a cat: a heap of them all round it, from its feet to over its ears, its middle at the origin. */
+export function sudsParts(): Part[] {
+  const look = projectileLooks["soap-bubble"];
+  // Rings of bubbles round it, each ring turned a little on the last: how high, how far out, how many, how big.
+  const rings: [number, number, number, number][] = [[0.14, 0.62, 9, 0.4], [0.5, 0.6, 7, 0.34], [0.86, 0.52, 7, 0.32], [1.2, 0.34, 5, 0.34], [1.42, 0.08, 2, 0.4]];
+  return rings.flatMap(([height, out, many, across], ring) => Array.from({ length: many }, (_, n): Part[] => {
+    const turn = (n / many) * Math.PI * 2 + ring * 0.7;
+    const diameter = across * (n % 3 === 0 ? 1 : 0.76);
+    const [x, y, z] = [Math.cos(turn) * out, height + (n % 2) * 0.09, Math.sin(turn) * out];
+    return [
+      { shape: "ball", diameter, at: [x, y, z], colour: look.colours[(n + ring) % look.colours.length] ?? "#ffffff" },
+      { shape: "ball", diameter: diameter * 0.32, at: [x - diameter * 0.18, y + diameter * 0.2, z - diameter * 0.36], colour: "#ffffff", outlined: false },
+    ];
+  }).flat());
+}
+
 /** The throws in one room: each flies, lands and dries up; at most ten at once (Volley). */
 export class ThrowShow {
   private readonly volley = new Volley<Flight>();
   private readonly wet: Wet[] = [];
+  private suds: Suds[] = [];
   private thrown = 0;
   // How many targets rock now, and the point a flying throw is worked out in: a quiet frame does nothing, and a busy one
   // makes no new objects.
@@ -143,6 +178,11 @@ export class ThrowShow {
     private readonly kind: ProjectileKind,
   ) {}
 
+  /** How many cats are covered in bubbles now (for the tests). */
+  get sudsy(): number {
+    return this.suds.length;
+  }
+
   /** How many throws show now (for the end-to-end tests). */
   get count(): number {
     return this.volley.items.length;
@@ -150,18 +190,19 @@ export class ThrowShow {
 
   /**
    * <thrower> threw from <from> (where its cat is drawn) to <to> on the floor: a throw landing on a target lands on its
-   * face. Every browser told the same throw works out the same target from the same spot.
+   * face. Every browser told the same throw works out the same target from the same spot. What flies is the room's kind,
+   * unless this throw's own is given (<kind>: a soap bubble).
    */
-  launch(thrower: string, from: Spot, to: Spot): void {
-    const look = projectileLooks[this.kind];
+  launch(thrower: string, from: Spot, to: Spot, kind = this.kind): void {
+    const look = projectileLooks[kind];
     const colour = look.colours[this.thrown++ % look.colours.length] ?? "#ffffff";
     const target = targetHit(this.targets, to);
     const start = { x: from.x, y: this.room.ground(from) + pawHeight, z: from.z };
     const end = target ? { x: to.x, y: this.room.ground(target) + target.height, z: to.z } : { x: to.x, y: this.room.ground(to), z: to.z };
-    const ball = buildParts(this.scene, "thrown", projectileParts(this.kind, colour), { moves: true });
+    const ball = buildParts(this.scene, "thrown", projectileParts(kind, colour), { moves: true });
     if (ball) ball.isPickable = false;
     const flight: Flight = {
-      from: start, to: end, seconds: this.room.still ? 0 : flightSeconds(Math.hypot(to.x - from.x, to.z - from.z)), age: 0,
+      kind, from: start, to: end, seconds: this.room.still ? 0 : flightSeconds(Math.hypot(to.x - from.x, to.z - from.z)), age: 0,
       thrower, colour, ball, splash: undefined, spray: undefined, landed: undefined,
     };
     for (const old of this.volley.add(flight)) this.drop(old);
@@ -172,7 +213,7 @@ export class ThrowShow {
   /** Moves everything on by <seconds>: nothing at all when nothing flies, lies splashed or rocks. */
   step(seconds: number): void {
     const flights = this.volley.items;
-    if (flights.length === 0 && this.wet.length === 0 && this.rocking === 0) return;
+    if (flights.length === 0 && this.wet.length === 0 && this.suds.length === 0 && this.rocking === 0) return;
     // Newest first, so one that dries up and goes leaves the rest where they are.
     for (let index = flights.length - 1; index >= 0; index--) {
       const flight = flights[index];
@@ -186,6 +227,7 @@ export class ThrowShow {
       }
     }
     this.stepWet(seconds);
+    this.popSuds();
     if (this.rocking > 0) this.rock(seconds);
   }
 
@@ -221,18 +263,18 @@ export class ThrowShow {
       if (target.hitAt === undefined) this.rocking++;
       target.hitAt = 0;
     }
-    flight.splash = target?.puddle === false ? undefined : buildParts(this.scene, "splash", splashParts(this.kind, flight.colour), { moves: true });
+    flight.splash = target?.puddle === false ? undefined : buildParts(this.scene, "splash", splashParts(flight.kind, flight.colour), { moves: true });
     if (flight.splash) {
       flight.splash.isPickable = false;
       // On a target that rocks, the puddle runs down to its foot, a little in front of it; on a bed, it soaks its soil.
       flight.splash.position.set(spot.x, ground + (target?.floor ?? 0), rocks ? spot.z - target.radius * 0.5 : spot.z);
       flight.splash.scaling.setAll(this.room.still ? 1 : 0.4);
     }
-    flight.spray = this.room.still ? undefined : buildParts(this.scene, "spray", sprayParts(this.kind), { moves: true });
+    flight.spray = this.room.still ? undefined : buildParts(this.scene, "spray", sprayParts(flight.kind), { moves: true });
     flight.spray?.position.set(flight.to.x, flight.to.y, flight.to.z);
     if (flight.spray) flight.spray.isPickable = false;
     const hit = catHit(this.room.cats(), spot, flight.thrower);
-    if (hit) this.soak(hit);
+    if (hit) this.soak(hit, flight.kind);
   }
 
   private dry(flight: Flight, seconds: number): void {
@@ -259,16 +301,36 @@ export class ThrowShow {
     }
   }
 
-  /** A tiny splash on the cat <playerId>: drops round its middle that spread and fade. Nothing else happens to it. */
-  private soak(playerId: string): void {
+  /** A tiny splash on the cat <playerId>: drops round its middle that spread and fade; a soap bubble leaves it covered in bubbles besides. Nothing else happens to it. */
+  private soak(playerId: string, kind: ProjectileKind): void {
     const node = this.room.catNode(playerId);
     if (!node) return;
-    const mesh = buildParts(this.scene, "soaked", sprayParts(this.kind), { moves: true });
+    if (projectileLooks[kind].suds) this.lather(node);
+    const mesh = buildParts(this.scene, "soaked", sprayParts(kind), { moves: true });
     if (!mesh) return;
     mesh.isPickable = false;
     const wet = { mesh, cat: node, age: 0 };
     this.wet.push(wet);
     this.placeWet(wet, 0);
+  }
+
+  /** Covers the cat <node> in bubbles, once however many land on it, until it moves from where it stands (popSuds). */
+  private lather(node: TransformNode): void {
+    if (this.suds.some((suds) => suds.cat === node)) return;
+    const mesh = buildParts(this.scene, "suds", sudsParts(), { moves: true });
+    if (!mesh) return;
+    mesh.isPickable = false;
+    mesh.position.copyFrom(node.position);
+    this.suds.push({ mesh, cat: node, at: { x: node.position.x, z: node.position.z } });
+  }
+
+  /** The bubbles go from every cat that moved from where they landed on it, or left the room. */
+  private popSuds(): void {
+    this.suds = this.suds.filter(({ mesh, cat, at }) => {
+      if (!cat.isDisposed() && Math.hypot(cat.position.x - at.x, cat.position.z - at.z) <= sudsyStep) return true;
+      mesh.dispose(false, true);
+      return false;
+    });
   }
 
   private stepWet(seconds: number): void {
