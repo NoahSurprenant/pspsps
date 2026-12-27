@@ -306,7 +306,7 @@ public static class PropKinds
     public const string AgentsSpeakerTower = "agents-speaker-tower";
     public const string AgentsFilesDesk = "agents-files-desk";
     public const string AgentsGearRack = "agents-gear-rack";
-    /// <summary>The Wildpaw Glade's feast table: a great sawn stump with a giant spoon, knife and fork, its great seat behind it and four stump seats round it, each turned to face it with a little wild pet on it.</summary>
+    /// <summary>The Wildpaw Glade's feast table: a great sawn stump with a giant spoon, knife and fork, its great seat behind it and four stump seats round it, each turned to face it with a little frog on it.</summary>
     public const string GladeFeastTable = "glade-feast-table";
     /// <summary>A wild pet's burrow in the Wildpaw Glade: a mound of earth under a straw thatch with a glowing round doorway.</summary>
     public const string GladeBurrow = "glade-burrow";
