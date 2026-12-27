@@ -45,7 +45,7 @@ describe("Island Flight", () => {
     const left = flight.fuel;
     expect(high).toBeGreaterThan(20000);
     expect(left).toBe(tank - 40 * 4);
-    hold(flight, 0, 40);
+    hold(flight, 0, 90);
     expect(flight.y).toBeLessThan(high);
     expect(flight.fuel).toBe(left);
   });
