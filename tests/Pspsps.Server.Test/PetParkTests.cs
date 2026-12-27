@@ -179,7 +179,7 @@ public sealed class PetParkTests
         });
     }
 
-    /// <summary>The Pet Park is as it was before the herding pen (pet-park-before.json), its props in the same order; the picture by the shop's door shows a frog now.</summary>
+    /// <summary>The Pet Park is as it was before the herding pen (pet-park-before.json), its props in the same order; the picture by the shop's door and the pets on the gate are frogs now.</summary>
     [Test]
     public void ThePark_IsAsItWas_ButForTheHerdingPen()
     {
@@ -190,7 +190,7 @@ public sealed class PetParkTests
         var propsBefore = before["layout"]?["props"]?.DeepClone() ?? throw new InvalidOperationException("no props before");
         now["layout"]?.AsObject().Remove("props");
         before["layout"]?.AsObject().Remove("props");
-        SetTheFrogsAside(now, before, (38, 5, 12));
+        SetTheFrogsAside(now, before, (38, 5, 12), (47, 6, 19), (57, 6, 19));
 
         Assert.Multiple(() =>
         {
@@ -355,11 +355,14 @@ public sealed class PetParkTests
     [TestCase(PropKinds.PetShopEasel, 1)]
     [TestCase(PropKinds.PetShopTreatTower, 1)]
     [TestCase(PropKinds.PetParkNoticeBoard, 3)]
+    [TestCase(PropKinds.PetParkSlide, 1)]
+    [TestCase(PropKinds.PetParkTreeHouse, 1)]
+    [TestCase(PropKinds.Plaza2PetStatue, 1)]
     [TestCase(PropKinds.GladeFeastTable, 4)]
     public void TheseProps_ShowTheGamesFrogs(string kind, int frogs) =>
         Assert.That(DesignOf(kind).Parts.Count(part => part.Colour == FrogEye), Is.EqualTo(2 * frogs));
 
-    /// <summary>The Plaza is drawn as it was: its room in the file is the one the door was added to (plaza-before.json).</summary>
+    /// <summary>The Plaza is drawn as it was: its room in the file is the one the door was added to (plaza-before.json), but that the pets on the park's gate are frogs.</summary>
     [Test]
     public void ThePlaza_IsAsItWas_ButForItsDoor()
     {
@@ -370,6 +373,7 @@ public sealed class PetParkTests
             .Where(door => door?["id"]?.GetValue<string>() != Park).Select(door => door?.DeepClone())]);
         now["layout"]?.AsObject().Remove("doors");
         before["layout"]?.AsObject().Remove("doors");
+        SetTheFrogsAside(now, before, (77, 6, 19), (89, 6, 19));
 
         Assert.Multiple(() =>
         {
