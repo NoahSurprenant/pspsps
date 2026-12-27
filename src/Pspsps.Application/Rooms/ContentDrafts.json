@@ -32142,33 +32142,33 @@
           },
           {
             "x": -10,
-            "z": 10,
+            "z": 9.99,
             "width": 2.4,
-            "depth": 2,
+            "depth": 1.98,
             "height": 0.34,
             "colour": "#f4c95d"
           },
           {
             "x": -3.6,
-            "z": 9.6,
+            "z": 9.59,
             "width": 2,
-            "depth": 2.8,
+            "depth": 2.78,
             "height": 0.34,
             "colour": "#c4262e"
           },
           {
             "x": 3.6,
-            "z": 10,
+            "z": 9.99,
             "width": 4.4,
-            "depth": 2,
+            "depth": 1.98,
             "height": 0.34,
             "colour": "#e6dcc6"
           },
           {
             "x": 10.8,
-            "z": 10,
+            "z": 9.99,
             "width": 2.4,
-            "depth": 2,
+            "depth": 1.98,
             "height": 0.34,
             "colour": "#e2674a"
           }
