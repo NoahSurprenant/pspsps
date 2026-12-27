@@ -455,8 +455,10 @@ in the browser (`flight.ts`, `flightLevels.ts`) and on the server (`IslandFlight
 `flight-cases.json`; `flightPilot.ts`, a pilot only the tests use, proves every level can be landed with fuel to spare and
 that past the first a full tank alone is not enough. What stands behind a flight is the rooms' own backdrops and props
 (`flightScenery.ts`; `flightScene.ts` draws it). `StartFlight` (only from a room with the jetpack), `FlightMoves` and
-`FinishFlight` go to the player's `IFlightGrain`, which works as surfing's does: it flies the moves it was sent on its own
-clock (`FlightRun`), so no score is ever claimed. `FlightPay` pays a coin for two points, at most 40 a minute flown; a
+`FinishFlight` go to the player's `IFlightGrain`, which flies the moves it was sent on its own clock (`FlightRun`), so no
+score is ever claimed. An outage costs nothing: the browser's post (`runPost.ts`) sends each batch until it is answered,
+the server passes over moves it has heard (`RunClock`), and with no answer for five seconds the flight stands still on both
+sides, for five minutes a flight at most. `FlightPay` pays a coin for two points, at most 40 a minute flown; a
 flight left part-way (closed, or unheard of for two minutes) is paid for the levels it finished.
 
 The Alpine Slide starts on the summit of Scratching Peaks: four runs, each a gate with its sleds ("Ride the alpine slide,

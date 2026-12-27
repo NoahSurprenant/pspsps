@@ -1,0 +1,90 @@
+namespace Pspsps.Domain.Runs;
+
+/// <summary>A run of a game the server plays again from its moves: its number, and when the browser was last heard from about it.</summary>
+public interface ICountedRun
+{
+    int Number { get; }
+
+    DateTimeOffset LastHeard { get; }
+}
+
+/// <summary>
+/// The server's clock of one run, by which the browser's moves are dated: at most <c>lag</c> ticks back (long enough for a
+/// batch that was held up), never ahead, and always after the move before. The browser numbers its moves by its own ticks,
+/// each later than the last, so a batch sent again because its answer was lost adds nothing: what was heard already is
+/// passed over.
+/// <para>
+/// A browser that beats (sends an empty batch at the start, and at least one a second when it has nothing to say) stops its
+/// run <see cref="Silence"/> after it was last answered; so does this clock after it last heard, so an outage costs a player
+/// nothing. All the stops of a run together last no longer than its <c>mostStopped</c>: after that the clock goes on, so
+/// going quiet is no way to play in slow motion. A page from before the beats never sends an empty batch, and has the clock
+/// that never stops.
+/// </para>
+/// </summary>
+public sealed class RunClock(DateTimeOffset started, int ticksPerSecond, int mostTicks, int lag, TimeSpan mostStopped)
+{
+    /// <summary>How long a run goes on unheard before it stops (client/src/runPost.ts stops as long after its last answer).</summary>
+    public static readonly TimeSpan Silence = TimeSpan.FromSeconds(5);
+
+    /// <summary>A move dated this many ticks ahead of the clock is taken as now: the browser's clock and this one differ a little.</summary>
+    public const int Slack = 2;
+
+    private TimeSpan _played;
+    private TimeSpan _stopped;
+    private bool _beats;
+    private int _latest;
+    private int _said = -1;
+    private int _dated = -1;
+
+    /// <summary>When the browser was last heard from: the start, or its last batch.</summary>
+    public DateTimeOffset LastHeard { get; private set; } = started;
+
+    /// <summary>The tick at <paramref name="now"/>: it never goes back, even if the clock does.</summary>
+    public int TickAt(DateTimeOffset now)
+    {
+        var (played, _) = Since(now);
+        var tick = (int)Math.Clamp(Math.Floor((_played + played).TotalMilliseconds * ticksPerSecond / 1000), 0, mostTicks);
+        _latest = Math.Max(_latest, tick);
+        return _latest;
+    }
+
+    /// <summary>A batch is heard at <paramref name="now"/>, an empty one being a beat: what comes after is dated by this moment.</summary>
+    public void Hear(DateTimeOffset now, bool empty)
+    {
+        var (played, stopped) = Since(now);
+        _played += played;
+        _stopped += stopped;
+        _beats |= empty;
+        LastHeard = now > LastHeard ? now : LastHeard;
+        TickAt(LastHeard);
+    }
+
+    /// <summary>The tick a move counts from that the browser says it made at its tick <paramref name="said"/>; null for one heard already.</summary>
+    public int? Date(int said)
+    {
+        if (said <= _said)
+        {
+            return null;
+        }
+
+        _said = said;
+        // After the last move (on its tick only when the clock has no later one to give), and no further back than the lag.
+        var newest = _latest + Slack;
+        var after = _dated < 0 ? 0 : Math.Min(_dated + 1, newest);
+        _dated = Math.Clamp(said, Math.Max(_latest - lag, after), newest);
+        return _dated;
+    }
+
+    // Of the time since the last batch, how long the run went on and how long it stood still.
+    private (TimeSpan Played, TimeSpan Stopped) Since(DateTimeOffset now)
+    {
+        var gap = now > LastHeard ? now - LastHeard : TimeSpan.Zero;
+        if (!_beats || gap <= Silence)
+        {
+            return (gap, TimeSpan.Zero);
+        }
+
+        var stopped = TimeSpan.FromTicks(Math.Min((gap - Silence).Ticks, (mostStopped - _stopped).Ticks));
+        return (gap - stopped, stopped);
+    }
+}

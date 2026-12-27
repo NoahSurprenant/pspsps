@@ -1,53 +1,48 @@
+using Pspsps.Domain.Runs;
+
 namespace Pspsps.Domain.Flight;
 
 /// <summary>
-/// One flight as the server keeps it: its number, when it started, and what the browser said the player held, each change
-/// dated by the browser's tick. The browser never says what it scored: the flight is flown here from those moves
-/// (<see cref="IslandFlight"/>) and paid for that (<see cref="FlightPay"/>). A move may be dated at most <see cref="Lag"/> ticks
-/// back (long enough for a dropped connection to come back and send what it kept), never ahead of this clock, and always
-/// after the move before it; the flight is flown no further than this clock allows.
+/// One flight as the server keeps it: its number, its clock, and what the browser said the player held, each change dated
+/// by the browser's tick within what the clock allows (<see cref="RunClock"/>). The browser never says what it scored: the
+/// flight is flown here from those moves (<see cref="IslandFlight"/>), no further than the clock allows, and paid for that
+/// (<see cref="FlightPay"/>).
 /// </summary>
-public sealed class FlightRun
+public sealed class FlightRun : ICountedRun
 {
-    /// <summary>How many ticks back a move may be dated: ten seconds, for a connection that drops and comes back.</summary>
+    /// <summary>How many ticks back a move may be dated: ten seconds, for a batch that was held up.</summary>
     public const int Lag = 10 * IslandFlight.TicksPerSecond;
-
-    /// <summary>A move dated this many ticks ahead of the clock is taken as now: the browser's clock and this one differ a little.</summary>
-    public const int Slack = 2;
 
     /// <summary>The most moves one flight may send: as many as it has ticks.</summary>
     public const int MostMoves = IslandFlight.MostTicks;
 
+    /// <summary>How long a flight may stand still for want of a connection, all told.</summary>
+    public static readonly TimeSpan MostStopped = TimeSpan.FromMinutes(5);
+
     private readonly List<FlightMove> _moves = [];
-    private readonly DateTimeOffset _started;
-    private int _latestTick;
+    private readonly RunClock _clock;
 
     private FlightRun(int number, DateTimeOffset started)
     {
         Number = number;
-        _started = started;
-        LastHeard = started;
+        _clock = new RunClock(started, IslandFlight.TicksPerSecond, IslandFlight.MostTicks, Lag, MostStopped);
     }
 
     public int Number { get; }
 
-    /// <summary>When the browser was last heard from about this flight: its start, or its last moves.</summary>
-    public DateTimeOffset LastHeard { get; private set; }
+    public DateTimeOffset LastHeard => _clock.LastHeard;
 
     /// <summary>The moves as they count: in order of tick, one at most a tick.</summary>
     public IReadOnlyList<FlightMove> Moves => _moves;
 
     public static FlightRun Start(int number, DateTimeOffset now) => new(number, now);
 
-    /// <summary>The tick at <paramref name="now"/>: it never goes back, even if the clock does.</summary>
-    public int TickAt(DateTimeOffset now)
-    {
-        var tick = (int)Math.Clamp(Math.Floor((now - _started).TotalMilliseconds * IslandFlight.TicksPerSecond / 1000), 0, IslandFlight.MostTicks);
-        _latestTick = Math.Max(_latestTick, tick);
-        return _latestTick;
-    }
+    public int TickAt(DateTimeOffset now) => _clock.TickAt(now);
 
-    /// <summary>Takes the moves <paramref name="packed"/> two numbers each (tick, buttons), in order; none at all only says the player is still there.</summary>
+    /// <summary>
+    /// Takes the moves <paramref name="packed"/> two numbers each (tick, buttons), in order, passing over those it has; none
+    /// at all only says the player is still there.
+    /// </summary>
     public void Take(IReadOnlyList<int> packed, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(packed);
@@ -61,22 +56,20 @@ public sealed class FlightRun
             throw new DomainException("That's a lot of flying. Come in to land.");
         }
 
-        LastHeard = now;
-        var latest = TickAt(now) + Slack;
+        _clock.Hear(now, packed.Count == 0);
         for (var at = 0; at < packed.Count; at += 2)
         {
-            // After the last move (on its tick only when the clock has no later one to give), and no further back than the lag.
-            var after = _moves.Count > 0 ? Math.Min(_moves[^1].Tick + 1, latest) : 0;
-            var earliest = Math.Max(latest - Lag - Slack, after);
-            var move = new FlightMove(Math.Clamp(packed[at], earliest, latest), packed[at + 1] & IslandFlight.AllButtons);
-            if (_moves.Count > 0 && _moves[^1].Tick == move.Tick)
+            if (_clock.Date(packed[at]) is not { } tick)
             {
-                _moves[^1] = move;
+                continue;
             }
-            else
+
+            if (_moves.Count > 0 && _moves[^1].Tick == tick)
             {
-                _moves.Add(move);
+                _moves.RemoveAt(_moves.Count - 1);
             }
+
+            _moves.Add(new FlightMove(tick, packed[at + 1] & IslandFlight.AllButtons));
         }
     }
 
@@ -87,6 +80,6 @@ public sealed class FlightRun
     public IslandFlight Fly(int ticks, DateTimeOffset now)
     {
         var heard = _moves.Count > 0 ? _moves[^1].Tick + 1 : 0;
-        return IslandFlight.Fly(_moves, Math.Clamp(ticks < 0 ? heard : ticks, 0, TickAt(now) + Slack));
+        return IslandFlight.Fly(_moves, Math.Clamp(ticks < 0 ? heard : ticks, 0, TickAt(now) + RunClock.Slack));
     }
 }

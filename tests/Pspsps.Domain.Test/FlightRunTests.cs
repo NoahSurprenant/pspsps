@@ -1,4 +1,5 @@
 using Pspsps.Domain.Flight;
+using Pspsps.Domain.Runs;
 
 namespace Pspsps.Domain.Test;
 
@@ -31,11 +32,11 @@ public sealed class FlightRunTests
     {
         var run = FlightRun.Start(1, Noon);
         run.Take([900, IslandFlight.Up], AfterTicks(100));
-        run.Take([10, IslandFlight.Right, 11, 0], AfterTicks(1000));
+        run.Take([901, IslandFlight.Right, 902, 0], AfterTicks(1210));
 
         Assert.That(run.Moves, Is.EqualTo(new[]
         {
-            new FlightMove(100 + FlightRun.Slack, IslandFlight.Up), new FlightMove(1000 - FlightRun.Lag, IslandFlight.Right), new FlightMove(1001 - FlightRun.Lag, 0),
+            new FlightMove(100 + RunClock.Slack, IslandFlight.Up), new FlightMove(1210 - FlightRun.Lag, IslandFlight.Right), new FlightMove(1211 - FlightRun.Lag, 0),
         }));
     }
 
@@ -75,10 +76,103 @@ public sealed class FlightRunTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(run.Fly(9000, AfterTicks(60)).Tick, Is.EqualTo(60 + FlightRun.Slack));
+            Assert.That(run.Fly(9000, AfterTicks(60)).Tick, Is.EqualTo(60 + RunClock.Slack));
             Assert.That(run.Fly(50, AfterTicks(60)).Tick, Is.EqualTo(50));
             Assert.That(run.Fly(-1, AfterTicks(3000)).Tick, Is.EqualTo(41));
         });
+    }
+
+    /// <summary>A batch sent again, its answer having been lost, adds nothing: alone, or with what came after it.</summary>
+    [Test]
+    public void ABatchHeardTwice_CountsOnce()
+    {
+        var run = FlightRun.Start(1, Noon);
+        run.Take([0, IslandFlight.Up, 12, 0], AfterTicks(15));
+        run.Take([0, IslandFlight.Up, 12, 0], AfterTicks(60));
+        run.Take([12, 0, 65, IslandFlight.Right], AfterTicks(70));
+
+        Assert.That(run.Moves, Is.EqualTo(new[] { new FlightMove(0, IslandFlight.Up), new FlightMove(12, 0), new FlightMove(65, IslandFlight.Right) }));
+    }
+
+    /// <summary>
+    /// The whole way round, sent as the browser sends it (a batch a quarter second, a beat a second), with a batch's answer
+    /// lost or the connection gone: the browser stops its flight five seconds after its last answer and sends what it kept
+    /// when it is back. It scores and pays exactly what it does undisturbed.
+    /// </summary>
+    [Test]
+    public void AnOutageAnywhere_OrALostAnswer_CostsNothing([Values(400, 1300, 2900, 5200)] int at, [Values(0, 3, 12, 15, 60)] int seconds)
+    {
+        var moves = CaseMoves("every level, every can");
+        var ticks = moves[^2] + 100;
+        var flight = Sent(moves, ticks, at, TimeSpan.FromSeconds(seconds));
+        var clean = IslandFlight.Fly([.. moves.Chunk(2).Select(move => new FlightMove(move[0], move[1]))], ticks);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clean.Completed, Is.True);
+            Assert.That((flight.Points, flight.Completed, flight.Fuel), Is.EqualTo((clean.Points, clean.Completed, clean.Fuel)));
+            Assert.That(FlightPay.Coins(flight), Is.EqualTo(FlightPay.Coins(clean)));
+        });
+    }
+
+    /// <summary>The clock stops only for a page that beats, and for no longer than its allowance: then it goes on without the player.</summary>
+    [Test]
+    public void TheClock_StopsForABrowserThatBeats_AndNotForEver()
+    {
+        var beating = FlightRun.Start(1, Noon);
+        beating.Take([], Noon);
+        var silent = FlightRun.Start(2, Noon);
+        silent.Take([0, 0], Noon);
+        var minute = Noon + TimeSpan.FromMinutes(1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(beating.TickAt(minute), Is.EqualTo((int)RunClock.Silence.TotalSeconds * IslandFlight.TicksPerSecond));
+            Assert.That(silent.TickAt(minute), Is.EqualTo(60 * IslandFlight.TicksPerSecond));
+            Assert.That(
+                beating.TickAt(Noon + FlightRun.MostStopped + TimeSpan.FromMinutes(1)), Is.EqualTo(60 * IslandFlight.TicksPerSecond), "past the allowance");
+        });
+    }
+
+    // Sends <moves> as the browser does, the connection gone from tick <at> for <outage>, and the batch before that sent twice.
+    private static IslandFlight Sent(List<int> moves, int ticks, int at, TimeSpan outage)
+    {
+        const int batch = 8;
+        var latency = TimeSpan.FromMilliseconds(80);
+        var run = FlightRun.Start(1, Noon);
+        run.Take([], Noon);
+
+        // The browser stops the silence after it sent the last batch that was answered, and goes on from there once it is back.
+        var stopsAt = ((at - 3) / batch * batch) + (int)(RunClock.Silence.TotalSeconds * IslandFlight.TicksPerSecond);
+        static DateTimeOffset Undisturbed(int tick) => Noon + TimeSpan.FromSeconds((double)tick / IslandFlight.TicksPerSecond);
+        var gone = Undisturbed(at);
+        var back = gone + outage;
+        var stopped = back > Undisturbed(stopsAt) ? back - Undisturbed(stopsAt) : TimeSpan.Zero;
+        DateTimeOffset When(int tick) => Undisturbed(tick) + (tick > stopsAt ? stopped : TimeSpan.Zero);
+
+        List<int[]> kept = [];
+        var resend = true;
+        for (var until = batch; until < ticks + batch; until += batch)
+        {
+            var arrives = When(until) + latency;
+            if (until > stopsAt && until - batch <= stopsAt && stopped > TimeSpan.Zero)
+            {
+                kept.ForEach(part => run.Take(part, back));
+                kept = [];
+            }
+
+            kept.Add([.. moves.Chunk(2).Where(move => move[0] >= until - batch && move[0] < until).SelectMany(move => move)]);
+            if (arrives >= gone && arrives < back)
+            {
+                continue;
+            }
+
+            kept.ForEach(part => run.Take(part, arrives));
+            kept = resend && until + batch >= at ? [kept[^1]] : [];
+            resend = resend && until + batch < at;
+        }
+
+        return run.Fly(ticks, When(ticks) + latency);
     }
 
     [Test]
@@ -111,6 +205,12 @@ public sealed class FlightRunTests
         var home = SharedFlights().First(flight => flight.Completed);
 
         Assert.That(FlightPay.Coins(home), Is.EqualTo(FlightPay.Cap(home.Flown)).And.GreaterThan(100));
+    }
+
+    private static List<int> CaseMoves(string name)
+    {
+        using var file = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "flight-cases.json")));
+        return [.. file.RootElement.EnumerateArray().Single(flown => flown.GetProperty("name").GetString() == name).GetProperty("moves").EnumerateArray().Select(number => number.GetInt32())];
     }
 
     private static List<IslandFlight> SharedFlights()

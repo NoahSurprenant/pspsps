@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { goOn, pause, right, up } from "./flight";
-import { bestKey, type FlightBank, FlightSession, heardEvery, levelNames } from "./flightSession";
+import { flyThrough, goOn, pause, right, up } from "./flight";
+import { flightLevels } from "./flightLevels";
+import { pilot } from "./flightPilot";
+import { bestKey, type FlightBank, FlightSession, levelNames, sleepFor } from "./flightSession";
+import { silence } from "./runPost";
+import { RunServer } from "./testRunServer";
 
 const store = () => {
   const kept = new Map<string, string>();
@@ -56,14 +60,82 @@ describe("a visit to the jetpack", () => {
     expect(bank.moves.mock.calls.every(([flight]) => flight === 42)).toBe(true);
   });
 
-  it("says it is still there when nothing changes", async () => {
+  it("says it is there from the start, and every second when nothing changes", async () => {
     const bank = bankOf();
     const session = await started(bank);
-    for (let seconds = 0; seconds < heardEvery + 2; seconds++) {
+    for (let n = 0; n < 5; n++) {
       session.tick(1);
       await vi.advanceTimersByTimeAsync(10);
     }
-    expect(bank.moves.mock.calls.map(([, packed]) => packed)).toContainEqual([]);
+    expect(bank.moves.mock.calls[0]).toEqual([42, []]);
+    expect(bank.moves.mock.calls.filter(([, packed]) => packed.length === 0).length).toBeGreaterThanOrEqual(4);
+  });
+
+  // The whole first two levels, flown by the pilot's keys against a server that keeps its own clock, as the real one does.
+  const flown = pilot("cans", flightLevels.slice(0, 2)).moves;
+  const overAServer = async (outage: { at: number; seconds: number; heard: boolean; sleeping?: boolean }) => {
+    const server = new RunServer(30, 300, 2);
+    const bank = bankOf({ moves: (_, packed) => server.moves(packed) });
+    const session = await started(bank);
+    for (let gone = 0; session.flight.finished < 2 && !session.flight.over && session.flight.tick < 6000; ) {
+      const { tick } = session.flight;
+      const move = flown.findLast((each) => each.tick <= tick - Math.round(waited(session)));
+      const away = tick >= outage.at && gone < outage.seconds;
+      server.up = !away;
+      if (away && gone === 0) server.heard = outage.heard;
+      session.hold(move?.buttons === goOn ? 0 : move?.buttons ?? 0);
+      if (session.flight.phase === "landed" || (session.paused && !away)) session.act();
+      const step = away && outage.sleeping ? outage.seconds : 1 / 90;
+      gone += away ? step : 0;
+      server.now += step;
+      session.tick(step);
+      await vi.advanceTimersByTimeAsync(0);
+    }
+    session.tick(0.3);
+    await settle();
+    return { session, server };
+  };
+  const waited = (session: FlightSession) => session.flight.tick - session.flight.flown;
+
+  it.each([0, 3, 8, 12, 15, 60].flatMap((seconds) => [100, 700, 1100].map((at) => ({ at, seconds }))))(
+    "loses nothing to $seconds s without a connection from tick $at, whether the batch then sent was heard or not", async ({ at, seconds }) => {
+      for (const heard of [false, true]) {
+        const { session, server } = await overAServer({ at, seconds, heard });
+        const counted = flyThrough(server.dated.map(([tick = 0, buttons = 0]) => ({ tick, buttons })), session.flight.tick);
+        expect(session.flight.finished).toBe(2);
+        expect([counted.points, counted.banked, counted.x, counted.fuel]).toEqual([session.flight.points, session.flight.banked, session.flight.x, session.flight.fuel]);
+      }
+    });
+
+  it("waits through a phone's sleep, and the server counts the same flight", async () => {
+    const { session, server } = await overAServer({ at: 300, seconds: 90, heard: false, sleeping: true });
+    const counted = flyThrough(server.dated.map(([tick = 0, buttons = 0]) => ({ tick, buttons })), session.flight.tick);
+    expect([counted.points, counted.x, counted.fuel]).toEqual([session.flight.points, session.flight.x, session.flight.fuel]);
+    expect(sleepFor).toBeLessThan(silence);
+  });
+
+  it("stands still while the server is quiet, says so, and flies on once it is back", async () => {
+    const bank = bankOf();
+    const session = await started(bank);
+    session.hold(up);
+    session.tick(0.1);
+    await vi.advanceTimersByTimeAsync(0);
+    bank.moves.mockRejectedValue(new Error("gone"));
+    for (let n = 0; n < 80; n++) {
+      session.tick(0.1);
+      await vi.advanceTimersByTimeAsync(0);
+    }
+    const { tick } = session.flight;
+    expect(tick).toBeLessThanOrEqual((silence + 0.2) * 30);
+    expect(session.hud.banner[0]).toContain("connection");
+    session.tick(1);
+    expect(session.flight.tick).toBe(tick);
+    bank.moves.mockResolvedValue(true);
+    session.resend();
+    await vi.advanceTimersByTimeAsync(0);
+    session.tick(0.2);
+    expect(session.flight.tick).toBeGreaterThan(tick);
+    expect(session.hud.banner[0]).toBe("Paused");
   });
 
   it("waits where it is while the player is away, tells the server at once, and flies on at a key", async () => {
@@ -112,7 +184,9 @@ describe("a visit to the jetpack", () => {
     down = false;
     session.resend();
     await vi.advanceTimersByTimeAsync(10);
-    expect(got).toEqual([[0, up], [9, right]]);
+    session.tick(0.01);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(got).toEqual([[], [0, up], [9, right]]);
   });
 
   it("is over when the flight is, shows what the server paid, keeps the best score, and leaves once it was seen", async () => {

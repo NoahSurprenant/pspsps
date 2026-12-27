@@ -3,22 +3,21 @@
 // (flight.ts), on the same clock, and every change of what the player holds is sent to the server, which flies the same
 // moves and pays for what it counted: the browser never says what it scored.
 import type { Payment } from "./cartRunSession";
+import { RunPost } from "./runPost";
 import { type FlightHappening, type FlightSpot, goOn, IslandFlight, pause, tank, ticksPerSecond } from "./flight";
 
 export const bestKey = "pspsps.flight.best";
 
-/** How often what the player did is sent, in seconds; a flight with nothing to send says it is still there this often. */
+/** How often what the player did is sent, in seconds. */
 export const sendEvery = 0.25;
-export const heardEvery = 10;
+
+/** A page that shows no frame for so many seconds (a phone asleep, a tab put away) is taken as the player gone: the flight waits. */
+export const sleepFor = 2;
 
 /** The most ticks a frame catches up at once: the flight goes on the server's clock even while the page is held up. */
 const mostCatchUp = 10 * ticksPerSecond;
 
 const resultShownFor = 1.2;
-
-/** How often, and how many times, an end the server couldn't be told of is tried again (a dropped connection). */
-export const finishRetry = 2000;
-const finishTries = 15;
 
 /** The levels as the cards name them: from place to place, once round the island. */
 export const levelNames = ["Beach to the Dock", "Dock to the Fort", "Fort to Sunny Cove", "Sunny Cove to the Dojo", "Dojo to the Beacon"] as const;
@@ -79,13 +78,14 @@ export class FlightSession {
 
   private held = 0;
   private pulse = false;
+  /** Whether the server ended the flight itself, while the tab was away. */
+  private endedAway = false;
   private lastSent = -1;
   private pending: number[] = [];
-  /** Batches of moves not yet taken by the server, oldest first: kept through a dropped connection and sent again. */
-  private unsent: number[][] = [];
-  private inFlight = false;
+  /** The post to the server, once a flight is asked for. */
+  private post: RunPost | undefined;
+  private askedFor = 0;
   private sentFor = 0;
-  private quietFor = 0;
   private elapsed = 0;
   private number = 0;
   private settling: Promise<void> = Promise.resolve();
@@ -106,8 +106,10 @@ export class FlightSession {
     if (this.state !== "ready" || !this.ready) return;
     this.state = "starting";
     this.trouble = "";
+    this.askedFor = 0;
     try {
       this.number = await this.bank.start();
+      this.post = new RunPost((packed) => this.bank.moves(this.number, packed), () => this.endedByServer(), this.askedFor);
       this.state = "playing";
     } catch (error) {
       this.trouble = error instanceof Error ? error.message : "The jetpack didn't start.";
@@ -132,23 +134,30 @@ export class FlightSession {
   /** The player went to another tab or window: the flight waits where it is, and the server is told at once. */
   away(): void {
     if (this.state !== "playing" || this.paused) return;
-    this.paused = true;
-    this.held = 0;
+    this.wait();
     this.stepOnce();
     this.send();
   }
 
+  private wait(): void {
+    this.paused = true;
+    this.held = 0;
+  }
+
   tick(seconds: number): void {
     if (this.state === "over") this.overFor += seconds;
+    if (this.state === "starting") this.askedFor += seconds;
     this.flashFor = Math.max(0, this.flashFor - seconds);
-    if (this.state !== "playing" || Number.isNaN(seconds) || seconds <= 0) return;
-    this.elapsed += seconds;
+    if (this.state !== "playing" || !this.post || Number.isNaN(seconds) || seconds <= 0) return;
+    if (seconds > sleepFor) this.away();
+    this.elapsed += this.post.pass(seconds);
+    // Without the server the flight stands still, and waits for the player once it is back.
+    if (this.post.quiet) this.wait();
     const due = this.elapsed * ticksPerSecond;
     const target = Math.min(Math.floor(due), this.flight.tick + mostCatchUp);
     while (this.flight.tick < target && !this.flight.over) this.stepOnce();
     this.between = this.flight.over ? 1 : Math.min(1, Math.max(0, due - this.flight.tick));
     this.sentFor += seconds;
-    this.quietFor += seconds;
     if (this.sentFor >= sendEvery) this.send();
     if (this.flight.over) this.end();
   }
@@ -187,40 +196,21 @@ export class FlightSession {
 
   private send(): void {
     this.sentFor = 0;
-    if (this.pending.length > 0) {
-      this.unsent.push(this.pending);
-      this.pending = [];
-    } else if (this.quietFor >= heardEvery && this.unsent.length === 0) {
-      this.unsent.push([]);
-    }
-    this.flush();
+    if (this.pending.length === 0) return;
+    this.post?.post(this.pending);
+    this.pending = [];
   }
 
   /** Sends what is still unsent now (the connection is back), oldest first. */
   resend(): void {
-    this.flush();
-  }
-
-  private flush(): void {
-    const batch = this.unsent[0];
-    if (this.inFlight || !batch) return;
-    this.inFlight = true;
-    this.quietFor = 0;
-    this.bank.moves(this.number, batch).then((going) => {
-      this.inFlight = false;
-      this.unsent.shift();
-      if (!going) this.endedByServer();
-      else this.flush();
-    }, () => {
-      // The connection dropped: the batch stays, and goes again with the next send or when the connection is back.
-      this.inFlight = false;
-    });
+    this.post?.flush();
   }
 
   /** The server ended the flight (it went unheard while the tab was away): it says what the flight was paid. */
   private endedByServer(): void {
     if (this.state !== "playing") return;
-    this.unsent = [];
+    this.pending = [];
+    this.endedAway = true;
     this.end();
   }
 
@@ -241,6 +231,7 @@ export class FlightSession {
     const { flight } = this;
     if (this.state === "over") return this.result();
     if (this.state !== "playing") return [];
+    if (this.post?.quiet) return ["Waiting for the connection", "Your flight goes on from here"];
     if (this.paused) return ["Paused", "Press any key or tap to fly on"];
     if (flight.phase !== "landed") return [];
     return [
@@ -266,7 +257,7 @@ export class FlightSession {
 
   get paymentWords(): string {
     switch (this.payment?.state) {
-      case "paid": return this.paid?.alreadyPaid ? `Paid while you were away: ${this.payment.coins} coins.` : `You earned ${this.payment.coins} coins.`;
+      case "paid": return this.endedAway ? `Paid while you were away: ${this.payment.coins} coins.` : `You earned ${this.payment.coins} coins.`;
       case "failed": return `No coins this time: ${this.payment.why}`;
       case "waiting": return "Counting your coins.";
       default: return "";
@@ -294,8 +285,7 @@ export class FlightSession {
     this.send();
     const ticks = this.flight.tick;
     this.payment = { state: "waiting" };
-    this.settling = this.sent()
-      .then(() => this.finishing(ticks, finishTries))
+    this.settling = this.finishing(ticks)
       .then((paid) => {
         this.paid = paid;
         this.payment = { state: "paid", coins: paid.coins, total: paid.totalCoins };
@@ -306,23 +296,10 @@ export class FlightSession {
       });
   }
 
-  // Waits (a moment at most) for the moves in flight and the rest to go, so the server flies all of them.
-  private async sent(): Promise<void> {
-    for (let tries = 0; tries < 20 && (this.unsent.length > 0 || this.inFlight); tries++) {
-      this.flush();
-      await new Promise((done) => setTimeout(done, 100));
-    }
-  }
-
-  // Ends the flight with the server, again a little later while the connection is down (the server ends it in the end anyway).
-  private async finishing(ticks: number, tries: number): Promise<FlightPaid> {
-    try {
-      return await this.bank.finish(this.number, ticks);
-    } catch (error) {
-      if (tries <= 1) throw error;
-      await new Promise((done) => setTimeout(done, finishRetry));
-      return this.finishing(ticks, tries - 1);
-    }
+  // Ends the flight with the server once it has every move.
+  private async finishing(ticks: number): Promise<FlightPaid> {
+    if (!this.post) throw new Error("the flight never began");
+    return this.post.finish(() => this.bank.finish(this.number, ticks));
   }
 
   private keepBest(score: number): void {

@@ -8,6 +8,7 @@ import { down, type FlightHappening, left, right, up } from "./flight";
 import type { FlightView } from "./flightScene";
 import { type FlightBank, type FlightHud, FlightSession } from "./flightSession";
 import { pointsPerCoin } from "./gamePay";
+import { secondsSince } from "./runPost";
 import { Held } from "./surfControls";
 
 export type FlightMaker = (canvas: HTMLCanvasElement, still: boolean) => Promise<FlightView>;
@@ -129,6 +130,7 @@ export function flightPanel(bank: FlightBank, make: FlightMaker, leave: () => vo
   };
   let said = "";
   let last = performance.now();
+  let lastDay = Date.now();
   const frame = (now: number) => {
     if (!element.isConnected) {
       document.removeEventListener("keydown", onKey);
@@ -142,8 +144,10 @@ export function flightPanel(bank: FlightBank, make: FlightMaker, leave: () => vo
       sounds.dispose();
       return;
     }
-    const seconds = (now - last) / 1000;
+    const day = Date.now();
+    const seconds = secondsSince({ last, now }, { last: lastDay, now: day });
     last = now;
+    lastDay = day;
     session.hold(held.buttons);
     session.tick(seconds);
     const happened = session.takeHappenings();
