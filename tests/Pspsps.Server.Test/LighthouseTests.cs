@@ -32,7 +32,7 @@ public sealed class LighthouseTests
         PropKinds.LighthouseRopeCoil, PropKinds.LighthouseCoatStand, PropKinds.LighthouseSpiralStairs,
         PropKinds.BeaconLanternRoom, PropKinds.BeaconTelescope, PropKinds.BeaconControlPanel, PropKinds.BeaconDeckHatch,
         PropKinds.BeaconSwitchPlate, PropKinds.BeaconFogHorn, PropKinds.BeaconBulbCrate, PropKinds.BeaconOilCans,
-        PropKinds.BeaconAnemometer, PropKinds.BeaconStairwell,
+        PropKinds.BeaconAnemometer, PropKinds.BeaconStairwell, PropKinds.BeaconJetpack,
     ];
 
     [TestCase("beach", Hall, Hall, "beach")]

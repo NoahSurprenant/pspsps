@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import shared from "../../tests/Pspsps.Domain.Test/surf-ride-cases.json?raw";
 import { hold, judgeLikes, keyW, type Move, SurfRide, ticksPerSecond } from "./surf";
-import { bestKey, comboNameOf, finishRetry, placeWords, type SurfBank, type SurfPaid, SurfSession } from "./surfSession";
+import { finishRetry, finishTries } from "./runPost";
+import { RunServer } from "./testRunServer";
+import { bestKey, comboNameOf, placeWords, type SurfBank, type SurfPaid, SurfSession } from "./surfSession";
 
 const store = () => {
   const kept = new Map<string, string>();
@@ -77,7 +79,11 @@ describe("a visit to the surf spot", () => {
     const session = ready(till, kept);
     await session.choose("freestyle");
     session.point(480, 500);
-    wait(session, 40);
+    // The server answers as it goes: with no answer for five seconds the run would stand still.
+    for (let seconds = 0; seconds < 40; seconds++) {
+      wait(session, 1);
+      await settle();
+    }
     await vi.waitFor(() => expect(session.payment?.state).toBe("paid"));
     expect(session.state).toBe("over");
     expect(till.finish).toHaveBeenCalledTimes(1);
@@ -105,7 +111,7 @@ describe("a visit to the surf spot", () => {
       const session = ready(bank(async () => { throw new Error("That ride wasn't started."); }), store());
       await session.choose("freestyle");
       session.leave();
-      await vi.advanceTimersByTimeAsync(finishRetry * 20);
+      await vi.advanceTimersByTimeAsync(finishRetry * (finishTries + 1));
       expect(session.paymentWords).toBe("No coins this time: That ride wasn't started.");
     } finally {
       vi.useRealTimers();
@@ -164,10 +170,56 @@ describe("a visit to the surf spot", () => {
     await settle();
     await settle();
     const calls = till.moves.mock.calls.map(([, packed]) => packed[0]);
-    expect(calls[0]).toBe(0);
-    expect(calls[1]).toBe(0);
-    expect(calls.at(-1)).toBeGreaterThan(0);
+    expect(calls.slice(0, 3)).toEqual([undefined, undefined, 0]);
+    expect(till.moves.mock.calls.at(-1)?.[1].at(-4)).toBeGreaterThan(0);
     expect(session.state).toBe("playing");
+  });
+
+  it.each([3, 12, 15, 40])("loses nothing to %i s without a connection, whether the batch then sent was heard or not", async (seconds) => {
+    for (const heard of [false, true]) {
+      const server = new RunServer(ticksPerSecond, 240, 4);
+      const till = bank();
+      till.moves.mockImplementation(async (_, packed) => server.moves(packed));
+      const session = ready(till);
+      await session.choose("freestyle");
+      let gone = 0;
+      for (let frame = 0; frame < (10 + seconds) * 24 && session.state === "playing"; frame++) {
+        const away = session.ride.tick >= 100 && gone < seconds;
+        server.up = !away;
+        if (away && gone === 0) server.heard = heard;
+        gone += away ? 1 / 24 : 0;
+        session.point(500 + (session.ride.tick % 40), 300);
+        server.now += 1 / 24;
+        session.tick(1 / 24);
+        await settle();
+      }
+      // Every move counts, once, at the tick it was made.
+      const made = [...new Set(till.moves.mock.calls.flatMap(([, packed]) => packed.filter((_, n) => n % 4 === 0)))];
+      expect(server.dated.map(([at]) => at)).toEqual(made);
+      expect(made.at(-1)).toBeGreaterThan(200);
+    }
+  });
+
+  it.each([6, 12])("loses nothing to five outages in a row of %i s, in each a batch heard late and not answered", async (seconds) => {
+    const server = new RunServer(ticksPerSecond, 240, 4);
+    const till = bank();
+    till.moves.mockImplementation(async (_, packed) => server.moves(packed));
+    const session = ready(till);
+    await session.choose("freestyle");
+    for (let outage = 0; outage < 5; outage++) {
+      for (let frame = 0; frame < (2 + seconds) * 24; frame++) {
+        const gone = frame / 24 - 2;
+        server.up = gone < 0;
+        if (Math.abs(gone - 4.5) < 0.02) server.heard = true;
+        session.point(500 + (session.ride.tick % 40), 300);
+        server.now += 1 / 24;
+        session.tick(1 / 24);
+        await settle();
+      }
+    }
+    const made = [...new Set(till.moves.mock.calls.flatMap(([, packed]) => packed.filter((_, n) => n % 4 === 0)))];
+    expect(server.dated.length).toBeGreaterThan(400);
+    expect(server.dated.map(([at]) => at)).toEqual(made.slice(0, server.dated.length));
   });
 
   it("says what the run was paid when the server ended it while the tab was away", async () => {
@@ -180,6 +232,17 @@ describe("a visit to the surf spot", () => {
     expect(session.state).toBe("over");
     expect(till.finish).toHaveBeenCalledTimes(1);
     expect(session.paymentWords).toBe("Paid while you were away: 30 coins.");
+    expect(session.hud.banner[0]).toBe("Away too long: your ride ended");
+  });
+
+  it("says plainly that an update ended the run, without claiming it was paid: a server from before might not have", async () => {
+    const till = bank(async () => ({ ...paid, coins: 0, score: 0, updated: true }));
+    till.moves.mockResolvedValue(false);
+    const session = ready(till);
+    await session.choose("freestyle");
+    wait(session, 0.5);
+    await vi.waitFor(() => expect(session.payment?.state).toBe("paid"));
+    expect(session.hud.banner.slice(0, 2)).toEqual(["The game was just updated", "That ended your ride. Your coins show whether it was paid."]);
   });
 
   it("tries the end again while the connection is down", async () => {

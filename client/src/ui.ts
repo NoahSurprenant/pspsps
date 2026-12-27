@@ -15,6 +15,8 @@ import { herdingPanel, type HerdMaker } from "./herdingDialog";
 import type { HerdBank } from "./herdingSession";
 import { binocularsPanel } from "./binocularsDialog";
 import { tubePanel, type WakeMaker } from "./tubeDialog";
+import { flightPanel, type FlightMaker } from "./flightDialog";
+import type { FlightBank, FlightSession } from "./flightSession";
 import { surfPanel, type SurfMaker } from "./surfDialog";
 import type { SurfBank, SurfSession } from "./surfSession";
 import type { DojoPanel } from "./dojoDialog";
@@ -1099,6 +1101,13 @@ export class Overlay {
     return panel.session;
   }
 
+  /** Opens Island Flight over the whole screen, at its start card. */
+  showFlight(bank: FlightBank, make: FlightMaker): FlightSession {
+    const panel = flightPanel(bank, make, () => this.closeDialog(true));
+    this.openDialog({ kind: "flight" }, "cart-run-sheet", panel.element);
+    return panel.session;
+  }
+
   /** Opens Tube Tow over the whole screen. */
   showTube(bank: CartBank, make: WakeMaker): void {
     this.openDialog({ kind: "tube" }, "cart-run-sheet", tubePanel(bank, make, () => this.closeDialog(true)).element);
@@ -1386,6 +1395,7 @@ export type OpenDialog =
   | { kind: "herding" }
   | { kind: "tube" }
   | { kind: "surf" }
+  | { kind: "flight" }
   | { kind: "binoculars" }
   | { kind: "dojo" }
   | { kind: "fire" }

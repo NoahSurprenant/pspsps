@@ -262,6 +262,7 @@ public static class PropKinds
     public const string BeaconOilCans = "beacon-oil-cans";
     public const string BeaconAnemometer = "beacon-anemometer";
     public const string BeaconStairwell = "beacon-stairwell";
+    public const string BeaconJetpack = "beacon-jetpack";
     public const string LodgeSofaPurple = "lodge-sofa-purple";
     public const string LodgeSofaOrange = "lodge-sofa-orange";
     public const string LodgeWingChair = "lodge-wing-chair";
@@ -641,7 +642,7 @@ public static class PropKinds
         Village2RunTube, Village2TubePile, Village2LiftBase, Village2TourBooth, Village2Rail, Village2PorchSteps, Village2LogPile, Village2Bench, Village2FlowerTub, Village2Boulder,
         Beach2Lighthouse, Beach2DeckChair, Beach2Umbrella, Beach2CrateStack, Beach2Crate, Beach2Buoy, Beach2NetPile, Beach2Anchor,
         LighthouseStage, LighthouseChairs, LighthouseShipsWheel, LighthouseBottleCrate, LighthouseSaleCrate, HarbourBuoyGreen, HarbourBuoyRed, LighthouseChartTable, LighthouseRopeCoil, LighthouseCoatStand, LighthouseSpiralStairs,
-        BeaconLanternRoom, BeaconTelescope, BeaconControlPanel, BeaconDeckHatch, BeaconSwitchPlate, BeaconFogHorn, BeaconBulbCrate, BeaconOilCans, BeaconAnemometer, BeaconStairwell,
+        BeaconLanternRoom, BeaconTelescope, BeaconControlPanel, BeaconDeckHatch, BeaconSwitchPlate, BeaconFogHorn, BeaconBulbCrate, BeaconOilCans, BeaconAnemometer, BeaconStairwell, BeaconJetpack,
         LodgeSofaPurple, LodgeSofaOrange, LodgeWingChair, LodgeFishingGear, LodgeIceChest, LodgeStairs,
         LoftStairwell, LoftSofaRed, LoftSofaBlue, LoftRockingHorse, LoftTrunks, LoftBoxes, LoftClothTable,
         LodgeFireplace, LoftChimney,

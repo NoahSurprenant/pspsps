@@ -7,7 +7,8 @@ test("an admin picks a room from the list and sees just that room's layout and v
 
   await page.goto("/admin/rooms");
   await expect(page.getByRole("heading", { name: "Rooms", exact: true })).toBeVisible();
-  const rooms = page.getByRole("link", { name: /\(.*\)$/ });
+  // In the list: until it has loaded, the only link on the page ending so is the content download.
+  const rooms = page.getByRole("listitem").getByRole("link", { name: /\(.*\)$/ });
   await expect(rooms.first()).toBeVisible();
 
   await rooms.first().click();

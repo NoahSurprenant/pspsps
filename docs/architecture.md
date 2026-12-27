@@ -435,11 +435,33 @@ numbers ridden a frame at a time (24 a second), the same in the browser and on t
 dice; `SurfMoves` sends each change of the pointer and buttons with its tick, a few times a second; `FinishSurfing` ends
 it. The player's `ISurfRideGrain` keeps the moves on its own clock (`SurfRun`: dated at most ten seconds back, never
 ahead, each after the one before) and rides them no further than that clock allows, so a score is only what those moves
-scored in that time. A dropped connection leaves the run going: the browser keeps what it could not send and sends it
-when the connection is back. A run unheard of for 45 seconds is ended and paid by the grain, and the tab that comes back
+scored in that time. A dropped connection leaves the run standing still until it is back, on both sides, for two minutes
+a run at most (past that it is over, and paid for what was heard): the browser keeps what it could not send and sends it then (`RunPost`, `RunClock`). A run unheard of for 45 seconds is ended and paid by the grain, and the tab that comes back
 is told what it was paid; a new run (from another tab, say) ends the one before it the same way, so neither tab's run is
 lost. `SurfPay` pays a coin a ten style points with a place's or survival's prizes, but never more than 40 coins a minute
 ridden, under fishing's 56: for any good run the cap, not the prizes, decides the pay.
+
+Island Flight starts at the jetpack on the Beacon ("Fly the jetpack", the `beacon-jetpack` prop on the Lighthouse's roof),
+over the whole screen: a cat with a jetpack seen from the side flies once round the island in five levels, pad to pad:
+the Beach to the Dock, over the Plaza to the Fort, over Town Square and the Forest to Sunny Cove, over the Mine Shack to
+the Dojo, and over the Soccer Pitch, Peakside Village and Scratching Peaks home to the Beacon, from morning to night. The
+arrows (or W, A, S and D, or a phone's three pads) thrust up and to the sides, and down dives; thrust burns fuel, up the
+most. A full tank is 3000: a can adds 1500, a bump or a splash spills 200, a hard landing 100. A dry tank means falling for
+a second and a half: a can caught saves the flight, else the spare jetpack is put on (one to start with, more to be found in the
+last two levels, the longest), and with none left a parachute opens and the flight is over where it comes down. Each
+level starts with a full tank. A coin is a point, a big one five, and a landing adds up to ten for the fuel left. The
+flight waits while the player is in another tab or window. The rules are whole numbers, thirty ticks a second, the same
+in the browser (`flight.ts`, `flightLevels.ts`) and on the server (`IslandFlight`, `FlightLevels.json`), held alike by
+`flight-cases.json`; `flightPilot.ts`, a pilot only the tests use, proves every level can be landed with fuel to spare,
+that past the first a full tank alone is not enough, and that keys pressed half a second late still land most times, with
+any one can missed. What stands behind a flight is the rooms' own backdrops and props
+(`flightScenery.ts`; `flightScene.ts` draws it). `StartFlight` (only from a room with the jetpack), `FlightMoves` and
+`FinishFlight` go to the player's `IFlightGrain`, which flies the moves it was sent on its own clock (`FlightRun`), so no
+score is ever claimed. An outage costs nothing: the browser's post (`runPost.ts`) sends each batch until it is answered,
+the server passes over moves it has heard and keeps its clock near what the browser says of its own (`RunClock`), and with no answer for five seconds the flight stands still on both
+sides, for five minutes a flight at most: past that it is over, paid as one left part-way. `FlightPay` pays a coin for two points, at most 40 a minute flown; a
+flight left part-way (closed, unheard of for two minutes, or its pod stopping for an update, which the player is told) is
+paid for the levels it finished. `CountedRunGrain` ends a flight and pays it, once, and says the same again when asked again.
 
 The Alpine Slide starts on the summit of Scratching Peaks: four runs, each a gate with its sleds ("Ride the alpine slide,
 run 1 (for two)"), for two, two, three and four cats (`RoomDefinition.SlideRuns`, the `peaks-slide-start-1` to `-4` props).

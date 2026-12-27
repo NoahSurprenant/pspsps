@@ -10,7 +10,7 @@ import type { ShopAction } from "./shop";
 import type { WeatherView } from "./weather";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, FrogTrick, Friend, GardenView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
-  CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, SurfPaidView, Shop, SnowPlanView, SnowScreen,
+  CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, FlightPaidView, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, SurfPaidView, Shop, SnowPlanView, SnowScreen,
   PetsView, PetView, SlideScreen, ThrowView, TourAnswerView, TourBoothView, TourResultView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
 
@@ -575,6 +575,19 @@ export class GameConnection {
 
   finishSurfing(run: number, ticks: number): Promise<SurfPaidView> {
     return this.call<SurfPaidView>("FinishSurfing", run, ticks);
+  }
+
+  /** Takes the jetpack at the Beacon: the flight's number. */
+  startFlight(): Promise<number> {
+    return this.call<number>("StartFlight");
+  }
+
+  flightMoves(flight: number, moves: number[]): Promise<boolean> {
+    return this.call<boolean>("FlightMoves", flight, moves);
+  }
+
+  finishFlight(flight: number, ticks: number): Promise<FlightPaidView> {
+    return this.call<FlightPaidView>("FinishFlight", flight, ticks);
   }
 
   startTubeRide(): Promise<void> {

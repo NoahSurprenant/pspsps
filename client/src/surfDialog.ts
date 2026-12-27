@@ -3,6 +3,7 @@
 // pad) balances, steadies a flip and grinds; W, S, A and D (or the arrows, or the pads) do tricks. It runs only while it
 // is on the page.
 import { cartSounds } from "./cartRunSound";
+import { secondsSince } from "./runPost";
 import { el } from "./dom";
 import { hold, keyA, keyD, keyS, keyW, type Mode, modes } from "./surf";
 import { Held, stageAt, topOf, trickKeyOf } from "./surfControls";
@@ -139,6 +140,7 @@ export function surfPanel(bank: SurfBank, make: SurfMaker, leave: () => void, st
   });
   let said = "";
   let last = performance.now();
+  let lastDay = Date.now();
   const frame = (now: number) => {
     if (!element.isConnected) {
       document.removeEventListener("keydown", onKey);
@@ -152,8 +154,10 @@ export function surfPanel(bank: SurfBank, make: SurfMaker, leave: () => void, st
       sounds.dispose();
       return;
     }
-    const seconds = (now - last) / 1000;
+    const day = Date.now();
+    const seconds = secondsSince({ last, now }, { last: lastDay, now: day });
     last = now;
+    lastDay = day;
     aim();
     session.hold(held.buttons);
     // From the moment the server started the run, it goes on the server's clock, picture or not.

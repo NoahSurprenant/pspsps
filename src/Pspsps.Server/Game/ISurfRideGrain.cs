@@ -10,7 +10,7 @@ namespace Pspsps.Server.Game;
 /// comes back, and a run no move is heard of for <see cref="SurfRideGrain.Abandoned"/> is ended and paid by the grain.
 /// </summary>
 /// <remarks>Versioned: a change to it is add-only and bumps the version (docs/architecture.md).</remarks>
-[Version(1)]
+[Version(2)] // 2: FinishPaid.
 public interface ISurfRideGrain : IGrainWithGuidKey
 {
     /// <summary>
@@ -26,5 +26,12 @@ public interface ISurfRideGrain : IGrainWithGuidKey
     /// Ends run <paramref name="run"/>, ridden through <paramref name="ticks"/> ticks: its score and what it pays. A run the
     /// grain ended already comes back as it was paid (<see cref="SurfPaid.AlreadyPaid"/>); one it never had is null.
     /// </summary>
+    [Obsolete("The caller pays, so a lost answer is a lost payment: FinishPaid. Kept for pods from before version 2.")]
     Task<SurfPaid?> Finish(int run, int ticks);
+
+    /// <summary>
+    /// Ends run <paramref name="run"/>, ridden through <paramref name="ticks"/> ticks, and pays it: its score and what it
+    /// paid. One that ended already comes back as it was paid, however often it is asked for; one the grain doesn't have is null.
+    /// </summary>
+    Task<SurfPaid?> FinishPaid(int run, int ticks);
 }

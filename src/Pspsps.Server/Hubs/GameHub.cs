@@ -844,15 +844,83 @@ public sealed partial class GameHub(
     }
 
     /// <summary>
-    /// Ends run <paramref name="run"/> after <paramref name="ticks"/> ticks and pays for what the server counted riding its
-    /// moves (<see cref="Domain.Surf.SurfPay"/>); a run the grain ended already is not paid again, only said.
+    /// Ends run <paramref name="run"/> after <paramref name="ticks"/> ticks: what the grain counted riding its moves and
+    /// paid for it (<see cref="Domain.Surf.SurfPay"/>), once, however often a browser that lost the answer asks.
     /// </summary>
     public async Task<SurfPaidView> FinishSurfing(int run, int ticks)
     {
         await EnsureCurrentTab();
-        var ride = await grains.GetGrain<ISurfRideGrain>(PlayerId).Finish(run, ticks) ?? throw new HubException("That ride wasn't started.");
-        var paid = await Pay(ride.AlreadyPaid ? 0 : ride.Coins, "That ride wasn't started.");
-        return new SurfPaidView(ride.Coins, paid.TotalCoins, ride.Score, ride.Place, ride.Completed, ride.AlreadyPaid);
+        SurfPaid? ride;
+        try
+        {
+            ride = await grains.GetGrain<ISurfRideGrain>(PlayerId).FinishPaid(run, ticks);
+        }
+        catch (GameRuleException e)
+        {
+            throw new HubException(e.Message);
+        }
+
+        // Paid already, by the grain: only the player's coins are read here. A run this grain doesn't know ended with the pod
+        // it was on, which paid it (CountedRunGrain.OnDeactivateAsync) unless it was from before the grain did.
+        var paid = await Pay(0, "");
+        return ride is null
+            ? new SurfPaidView(0, paid.TotalCoins, 0, 0, false, true, Updated: true)
+            : new SurfPaidView(ride.Coins, paid.TotalCoins, ride.Score, ride.Place, ride.Completed, ride.AlreadyPaid);
+    }
+
+    /// <summary>
+    /// Takes the jetpack at the Beacon and starts a flight round the island: its number. The browser flies it at once and
+    /// sends what the player holds (FlightMoves); a connection that drops leaves it going (the grain ends one left unheard).
+    /// </summary>
+    public async Task<int> StartFlight()
+    {
+        await EnsureInRoomWith(room => room.HasJetpack, "The jetpack is on top of the Lighthouse.");
+        return await grains.GetGrain<IFlightGrain>(PlayerId).Start();
+    }
+
+    /// <summary>
+    /// What the player held in flight <paramref name="flight"/> since the last call, two numbers a change (the browser's
+    /// tick, the buttons), or nothing, only to be heard. Whether the flight is still going (false: it ended, FinishFlight says how).
+    /// </summary>
+    public async Task<bool> FlightMoves(int flight, int[] moves)
+    {
+        await EnsureCurrentTab();
+        try
+        {
+            return await grains.GetGrain<IFlightGrain>(PlayerId).Move(flight, moves);
+        }
+        catch (GameRuleException e)
+        {
+            throw new HubException(e.Message);
+        }
+    }
+
+    /// <summary>
+    /// Ends flight <paramref name="flight"/> after <paramref name="ticks"/> ticks: what the grain counted flying its moves and
+    /// paid for it (<see cref="Domain.Flight.FlightPay"/>), once, however often a browser that lost the answer asks.
+    /// </summary>
+    public async Task<FlightPaidView> FinishFlight(int flight, int ticks)
+    {
+        await EnsureCurrentTab();
+        FlightPaid? flown;
+        try
+        {
+            flown = await grains.GetGrain<IFlightGrain>(PlayerId).Finish(flight, ticks);
+        }
+        catch (GameRuleException e)
+        {
+            throw new HubException(e.Message);
+        }
+
+        // Paid already, by the grain: only the player's coins are read here.
+        var paid = await Pay(0, "");
+        if (flown is null)
+        {
+            // Not a flight this grain knows: it ended with the pod it was on, and was paid there (CountedRunGrain.OnDeactivateAsync).
+            return new FlightPaidView(0, paid.TotalCoins, 0, 0, false, true, Updated: true);
+        }
+
+        return new FlightPaidView(flown.Coins, paid.TotalCoins, flown.Score, flown.Levels, flown.Completed, flown.AlreadyPaid);
     }
 
     // The duel this tab is in, remembered so a closed tab leaves it.

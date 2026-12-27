@@ -1745,6 +1745,86 @@ button.danger {
   }
 }
 
+/* Island Flight: the fuel gauge with its spare jetpacks, the cards' smaller lines, and a phone's pads, the sides under
+   the left thumb and up under the right. */
+.cart-run-top > .flight-fuel {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.flight-fuel-tank {
+  display: block;
+  width: 6.5rem;
+  height: 0.8rem;
+  overflow: hidden;
+  background: #57496b;
+  border-radius: 999px;
+}
+
+.flight-fuel-level {
+  display: block;
+  height: 100%;
+  background: #8fdc6a;
+}
+
+.flight-fuel-level[data-low="true"] {
+  background: #ff7a5c;
+}
+
+.flight-spares {
+  color: #ffd84a;
+  letter-spacing: 0.1em;
+}
+
+.flight-spares:empty {
+  display: none;
+}
+
+.flight-card p:not(:first-child) {
+  font-size: 1rem;
+}
+
+.flight-pad {
+  position: absolute;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  display: none;
+  gap: 0.6rem;
+}
+
+.flight-pad.left {
+  left: max(0.75rem, env(safe-area-inset-left));
+}
+
+.flight-pad.right {
+  right: max(0.75rem, env(safe-area-inset-right));
+}
+
+.flight-pad .cart-run-key {
+  min-width: 4.2rem;
+  min-height: 4.2rem;
+}
+
+@media (pointer: coarse) {
+  .flight-pad {
+    display: flex;
+  }
+}
+
+.flight-pad[hidden] {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .flight-fuel-tank {
+    width: 4.5rem;
+  }
+
+  .sheet .flight-card p:first-child {
+    font-size: 1.5rem;
+  }
+}
+
 /* Catnip Haul's one on-screen button. */
 .catnip-stack {
   padding: 0 1.4rem;
