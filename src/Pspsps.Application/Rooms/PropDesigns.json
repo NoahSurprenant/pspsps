@@ -154690,7 +154690,7 @@
   },
   {
     "kind": "frog-house",
-    "size": 0.85,
+    "size": 0.9,
     "parts": [
       {
         "shape": "box",
@@ -154840,7 +154840,7 @@
   },
   {
     "kind": "frog-dome",
-    "size": 0.8,
+    "size": 0.95,
     "parts": [
       {
         "shape": "cylinder",
@@ -154951,7 +154951,7 @@
   },
   {
     "kind": "frog-tent",
-    "size": 0.9,
+    "size": 0.95,
     "parts": [
       {
         "shape": "box",
@@ -156246,7 +156246,7 @@
   },
   {
     "kind": "frog-washer",
-    "size": 0.7,
+    "size": 0.8,
     "parts": [
       {
         "shape": "box",
@@ -156390,7 +156390,7 @@
   },
   {
     "kind": "frog-grooming-chair",
-    "size": 0.55,
+    "size": 0.65,
     "parts": [
       {
         "shape": "cylinder",
