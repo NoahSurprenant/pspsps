@@ -169,12 +169,14 @@ describe("winter's snow on the ground", () => {
     expect(liesLikeGround({ shape: "ball" })).toBe(false);
   });
 
-  it("counts a big half-buried ball, a far hill, as ground, but not a tree crown or a small bush", () => {
+  it("counts a big half-buried ball, a hill or a mound, as ground, but not a tree crown or a small bush", () => {
     expect(liesLikeGround({ shape: "ball", diameter: 30, height: 16, at: [16, 0, 38.3] })).toBe(true);
     expect(liesLikeGround({ shape: "ball", diameter: 9, at: [0, 0.5, 0] })).toBe(true);
     expect(liesLikeGround({ shape: "ball", diameter: 6.05, at: [0, 6.05, 0] })).toBe(false);
     expect(liesLikeGround({ shape: "ball", diameter: 8.9, at: [0, 10.2, 0] })).toBe(false);
+    expect(liesLikeGround({ shape: "ball", diameter: 6, height: 1.5, at: [-4, 0, -11.2] })).toBe(true);
     expect(liesLikeGround({ shape: "ball", diameter: 2, at: [0, 0, 0] })).toBe(false);
+    expect(liesLikeGround({ shape: "ball", diameter: 3.4, at: [0, 1.3, 0] })).toBe(false);
   });
 
   it("turns a flat colour most of the way to snow, so the ground still shows through", () => {

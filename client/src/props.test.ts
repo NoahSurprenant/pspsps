@@ -77,7 +77,7 @@ describe("winter's snow on props", () => {
     expect(sidesOf(crate)).toEqual(["#76ab57"]);
   });
 
-  it("lies on a far hill's steep faces too, but leaves a tree crown's underside green", () => {
+  it("lies on a hill's steep faces too, but leaves a tree crown's underside green", () => {
     const steepOf = (part: Part) => {
       const shape = mergeParts([part], outline, true);
       const [normals, colours] = [shape?.normals ?? [], shape?.colors ?? []];
@@ -92,7 +92,7 @@ describe("winter's snow on props", () => {
     const hill: Part = { shape: "ball", diameter: 30, height: 16, at: [16, 0, 38.3], colour: "#9fcf86" };
     const crown: Part = { shape: "ball", diameter: 6, height: 5, at: [0, 6, 0], colour: "#3f8a45" };
 
-    expect(steepOf(hill)).not.toContain("#9fcf86");
+    expect(steepOf(hill)).toEqual([snowColour]);
     expect(steepOf(crown)).toEqual(["#3f8a45"]);
   });
 

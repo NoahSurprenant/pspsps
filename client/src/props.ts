@@ -202,7 +202,8 @@ function piece(part: Part, grow: number, hex: string, snow = false): VertexData 
   data.transform(Matrix.Compose(Vector3.One(), Quaternion.FromEulerAngles(...turn), new Vector3(...part.at)));
   // Water and light never hold snow (weather.ts, snowless); a bank of earth or a low wall is snowy on its sides too.
   const catches = snow && grow === 0 && !snowless.has(hex.toLowerCase());
-  const colour = Color3.FromHexString(catches && liesLikeGround(part) ? snowy(hex, bankCover) : hex);
+  // A hill is snow all over (its steep faces too); a bank keeps some of its own colour showing through its sides.
+  const colour = Color3.FromHexString(catches && liesLikeGround(part) ? snowy(hex, part.shape === "ball" ? 1 : bankCover) : hex);
   const top = grow > 0 ? colour : Color3.FromHexString(topOf(hex));
   const normals = data.normals ?? [];
   const count = (data.positions?.length ?? 0) / 3;
