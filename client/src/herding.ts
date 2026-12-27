@@ -55,48 +55,51 @@ export const lineups: readonly (readonly FrogKind[])[] = [
   ["blue", "pink", "green", "brown", "black", "orange", "purple", "red", "brown", "white"],
 ];
 
-/** Where the ten frogs start: one of eight layouts, as likely as each other. */
+/**
+ * Where the ten frogs start: one of eight layouts, as likely as each other, each spread over the meadow round the pen and
+ * well clear of its hedge.
+ */
 export const layouts: readonly (readonly Point[])[] = [
-  [[220, 140], [380, 140], [340, 80], [460, 220], [180, 300], [120, 100], [190.2, 24], [100, 280], [500, 280], [302.5, 154]],
-  [[127.05, 140], [169.1, 183], [200.85, 107], [488, 140], [477.8, 207], [120, 100], [165.2, 34], [160, 75], [61.3, 110], [89.2, 67.2]],
-  [[133.05, 188], [451.95, 195], [494.9, 146], [497.95, 233.35], [298.95, 342.95], [75.8, 108.65], [322.1, 136], [146.2, 334.95], [470, 336.95], [116.6, 209.35]],
-  [[220, 71], [380, 71], [340, 81], [460, 200], [180, 200], [120, 190], [238.7, 81], [100, 200], [500, 190], [302.5, 71]],
-  [[54.1, 140], [380, 140], [312.05, 98], [481.95, 101], [155.05, 206], [240.95, 143], [133.25, 66], [283.8, 209.35], [537, 353.95], [328.45, 191]],
-  [[385.85, 237], [156.15, 63], [182.15, 193.35], [249.1, 109], [486.8, 303], [572.7, 240], [465, 163], [59.95, 132.35], [79.3, 306.35], [104.6, 114]],
-  [[158.75, 158.7], [314.25, 161.7], [295.25, 50.7], [111.35, 322.7], [539.2, 95.7], [453.3, 158.7], [79.6, 232.7], [222.55, 61.35], [56.3, 69.75], [177.9, 79.7]],
-  [[464.45, 134.7], [422.4, 91.7], [466.4, 49.35], [103.5, 134.7], [113.7, 67.7], [471.5, 174.7], [426.3, 240.7], [167.3, 118.7], [530.2, 164.7], [502.3, 207.5]],
+  [[338, 365], [541, 178], [531, 294], [379, 74], [395, 350], [304, 159], [206, 322], [47, 267], [87, 310], [278, 40]],
+  [[559, 200], [396, 127], [117, 86], [249, 357], [400, 280], [446, 334], [193, 93], [107, 299], [426, 230], [385, 335]],
+  [[392, 316], [459, 284], [181, 295], [92, 119], [210, 84], [160, 143], [156, 63], [39, 87], [545, 141], [364, 368]],
+  [[53, 60], [468, 37], [221, 332], [154, 119], [57, 281], [509, 152], [494, 300], [368, 336], [80, 124], [116, 48]],
+  [[442, 133], [190, 53], [281, 160], [301, 68], [120, 177], [450, 292], [344, 167], [443, 357], [95, 106], [101, 340]],
+  [[441, 87], [560, 181], [422, 218], [480, 262], [48, 368], [103, 111], [55, 166], [378, 157], [155, 248], [498, 177]],
+  [[222, 357], [395, 136], [63, 369], [559, 120], [534, 216], [192, 58], [435, 34], [123, 167], [520, 300], [198, 243]],
+  [[126, 209], [351, 368], [84, 322], [345, 146], [90, 43], [50, 178], [201, 201], [372, 95], [328, 58], [208, 108]],
 ].map((spots) => spots.map(([x = 0, y = 0]) => ({ x, y })));
 
-/** The pen's floor: a frog here is caught. */
-export const pen: readonly Point[] = [
-  { x: 266.28, y: 223.36 }, { x: 335.96, y: 223.36 }, { x: 340, y: 320 }, { x: 260, y: 320 },
-];
+/** The middle of the pen, a little nearer the near side than the meadow's middle. */
+export const penMiddle: Point = { x: 300, y: 262 };
 
-/** A curve from <from> to <to> pulled towards <pull>, as <pieces> straight pieces (the end points after <from>). */
-function curve(from: Point, pull: Point, to: Point, pieces = 6): Point[] {
-  return Array.from({ length: pieces }, (_, n) => {
-    const t = (n + 1) / pieces;
-    const u = 1 - t;
-    return { x: u * u * from.x + 2 * u * t * pull.x + t * t * to.x, y: u * u * from.y + 2 * u * t * pull.y + t * t * to.y };
-  });
+/** The pen's round floor: a frog on it is caught. */
+const penRadius = 46;
+
+/** The hedge round the pen: a ring from just outside its floor, open at the far side on either side of straight ahead. */
+const hedgeInside = 48;
+const hedgeOutside = 76;
+const opening = 0.62;
+
+/** A point <radius> from the pen's middle, <turn> radians round from straight ahead (the far side) towards the right. */
+function round(radius: number, turn: number): Point {
+  return { x: penMiddle.x + radius * Math.sin(turn), y: penMiddle.y - radius * Math.cos(turn) };
 }
 
-const p = (x: number, y: number): Point => ({ x: x + 240, y: y + 240 });
+/** The pen's floor, as an outline: a frog that lands in it is caught. */
+export const pen: readonly Point[] = Array.from({ length: 24 }, (_, n) => round(penRadius, (n / 24) * 2 * Math.PI));
 
 /**
- * The pen's fence, seen from above: a thick U round the pen, open at the far side. A frog that would hop into it hops
- * back towards the cat instead.
+ * The pen's hedge, seen from above: a ring round the pen, open at the far side. A frog that would hop into it hops back
+ * towards the cat instead.
  */
-export const fence: readonly Point[] = [
-  p(28.85, -34.75),
-  ...curve(p(28.85, -34.75), p(25.7, 14.15), p(31.45, 63.05)),
-  p(88.55, 63.05),
-  ...curve(p(88.55, 63.05), p(92.7, 22.25), p(92.25, -35.5)),
-  p(114.85, -41.4),
-  ...curve(p(114.85, -41.4), p(140.85, 18.5), p(145, 100)),
-  p(-24, 100),
-  ...curve(p(-24, 100), p(-21.95, 18.6), p(8.55, -44.35)),
-];
+export const fence: readonly Point[] = (() => {
+  const steps = 20;
+  const along = (n: number) => opening + ((2 * Math.PI - 2 * opening) * n) / steps;
+  const outside = Array.from({ length: steps + 1 }, (_, n) => round(hedgeOutside, along(n)));
+  const within = Array.from({ length: steps + 1 }, (_, n) => round(hedgeInside, along(steps - n)));
+  return [...outside, ...within];
+})();
 
 /** Whether <point> is inside the outline <shape> (its edges crossed an odd number of times). */
 export function inside(point: Point, shape: readonly Point[]): boolean {

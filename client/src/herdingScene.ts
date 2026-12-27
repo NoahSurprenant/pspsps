@@ -1,5 +1,5 @@
 // The herding game in 3D, seen from the near side and above: a meadow behind the Pet Park, hedges and trees round it,
-// the pen in the middle behind its U of hedge (open at the far side), the ten frogs about the field, and the player's
+// the pen near the middle inside its ring of hedge (open at the far side), the ten frogs about the field, and the player's
 // cat where the pointer is. A picture of a round at one moment: the rules are in herding.ts.
 import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
@@ -13,7 +13,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, facing, type Outfit } from "./cat";
 import { Frog } from "./frog";
 import { ball, block, buildSet, drum, furniture } from "./gameSet";
-import { fence, fieldDepth, fieldWidth, inside, pen, type HerdRound, type Point } from "./herding";
+import { fence, fieldDepth, fieldWidth, inside, pen, penMiddle, type HerdRound, type Point } from "./herding";
 import type { Part } from "./props";
 
 /** How many of the field's units make a step of the room's. */
@@ -65,33 +65,31 @@ function edges(): Part[] {
   return parts;
 }
 
-/** The pen: its straw floor, and the U of hedge round it, bushes packed close, open at the far side. */
+/** The pen: its round straw floor, and the ring of hedge round it, bushes packed close, open at the far side. */
 function penParts(): Part[] {
-  const floor = pen.map(worldOf);
-  const [minX, maxX] = [Math.min(...floor.map((p) => p.x)), Math.max(...floor.map((p) => p.x))];
-  const [minZ, maxZ] = [Math.min(...floor.map((p) => p.z)), Math.max(...floor.map((p) => p.z))];
   const bushes: Part[] = [];
   const step = 11;
-  for (let y = 190, row = 0; y <= 345; y += step, row++) {
-    for (let x = 210 + (row % 2) * (step / 2); x <= 392; x += step) {
+  for (let y = penMiddle.y - 80, row = 0; y <= penMiddle.y + 80; y += step, row++) {
+    for (let x = penMiddle.x - 80 + (row % 2) * (step / 2); x <= penMiddle.x + 80; x += step) {
       if (!inside({ x, y }, fence)) continue;
       const spot = worldOf({ x, y });
       const n = Math.round(x + y);
       bushes.push(ball(spot.x, 0.22 + (n % 3) * 0.02, spot.z, 0.5, hedge[n % hedge.length] ?? "#4f9e46", 0.48));
     }
   }
-  const middle = { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
+  const middle = worldOf(penMiddle);
+  const floor = (Math.max(...pen.map((p) => p.x)) - Math.min(...pen.map((p) => p.x))) / unitsPerMetre;
   return [
-    block(middle.x, 0.02, middle.z, maxX - minX, 0.03, maxZ - minZ, straw, { outlined: false }),
+    drum(middle.x, 0.02, middle.z, floor, 0.03, straw, { outlined: false, sides: 24 }),
     ...[[-0.5, 0.3], [0.4, -0.5], [0.1, 0.6], [-0.3, -0.2]].map(([dx = 0, dz = 0], n) =>
       block(middle.x + dx, 0.045, middle.z + dz, 0.05, 0.01, 0.3, "#d9b860", { turn: [0, n * 0.9, 0], outlined: false })),
     ...bushes,
-    // A sign at the hedge's far left end: a post and a board with a frog's green face.
-    block(-2.6, 0.55, 1.55, 0.1, 1.1, 0.1, "#8a6238"),
-    block(-2.6, 1.05, 1.5, 0.8, 0.45, 0.08, "#fff3d8"),
-    ball(-2.6, 1.05, 1.44, 0.3, "#5fae52", 0.24),
-    ball(-2.68, 1.13, 1.42, 0.08, "#fdf7f0"),
-    ball(-2.52, 1.13, 1.42, 0.08, "#fdf7f0"),
+    // A sign beside the gap in the hedge: a post and a board with a frog's green face.
+    block(middle.x - 1.9, 0.55, middle.z + 1.7, 0.1, 1.1, 0.1, "#8a6238"),
+    block(middle.x - 1.9, 1.05, middle.z + 1.65, 0.8, 0.45, 0.08, "#fff3d8"),
+    ball(middle.x - 1.9, 1.05, middle.z + 1.59, 0.3, "#5fae52", 0.24),
+    ball(middle.x - 1.98, 1.13, middle.z + 1.57, 0.08, "#fdf7f0"),
+    ball(middle.x - 1.82, 1.13, middle.z + 1.57, 0.08, "#fdf7f0"),
   ];
 }
 

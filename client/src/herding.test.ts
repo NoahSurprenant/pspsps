@@ -46,20 +46,26 @@ describe("a round of herding", () => {
     expect([frog.x, frog.y]).toEqual([100, 86]);
   });
 
+  it("puts every start spot of every layout clear of the pen and its hedge, inside the meadow", () => {
+    const spots = layouts.flat();
+    expect(spots).toHaveLength(80);
+    expect(spots.filter((spot) => inside(spot, fence) || inside(spot, pen) || spot.x <= 0 || spot.x >= 600 || spot.y <= 0 || spot.y >= 400)).toEqual([]);
+  });
+
   it("sends a frog that would hop into the fence back towards the cat, half as far again", () => {
-    const { round, frog } = roundWith("blue", 214, 300);
-    expect(inside({ x: 221, y: 300 }, fence)).toBe(true);
-    round.moveCat({ x: 190, y: 300 });
+    const { round, frog } = roundWith("blue", 218, 262);
+    expect(inside({ x: 225, y: 262 }, fence)).toBe(true);
+    round.moveCat({ x: 194, y: 262 });
 
     round.step(tick);
 
-    expect(frog.x).toBeCloseTo(203.5);
-    expect(frog.y).toBe(300);
+    expect(frog.x).toBeCloseTo(207.5);
+    expect(frog.y).toBe(262);
   });
 
   it("catches a frog that lands in the pen, and lets it go again if it is pushed back out", () => {
-    const { round, frog } = roundWith("blue", 300, 215);
-    round.moveCat({ x: 300, y: 195 });
+    const { round, frog } = roundWith("blue", 300, 205);
+    round.moveCat({ x: 300, y: 185 });
     round.step(tick);
     expect(frog.caught).toBe(false);
     round.step(tick);

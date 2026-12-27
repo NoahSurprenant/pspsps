@@ -222,7 +222,7 @@ as the cart ride's do.
 
 Frog herding is played at the Pet Park's pen ("Herd frogs into the pen"), over the whole screen: ten frogs sit about a
 meadow, and the player's cat goes where the pointer is (or where the arrow keys run it) to herd them into the pen in the
-middle, behind its U of hedge open at the far side (`herding.ts`, `herdingSession.ts`, `herdingScene.ts`,
+middle, inside its ring of hedge, open at the far side (`herding.ts`, `herdingSession.ts`, `herdingScene.ts`,
 `herdingDialog.ts`). The field is 600 by 400 of its own units and the frogs move 24 times a second: a frog the cat comes
 within reach of hops its pace straight away from it (each colour its own reach and pace, `habits`); one that would hop
 into the hedge hops back towards the cat half as far again; landing in the pen catches it (pushed back out, it is
