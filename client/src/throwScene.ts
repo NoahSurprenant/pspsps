@@ -17,7 +17,7 @@ const spraySeconds = 0.45;
 const wetSeconds = 1.1;
 const wetHeight = 1.05;
 /** How far a cat covered in bubbles walks before they are gone, in metres: as good as its first step. */
-const sudsyStep = 0.05;
+export const sudsyStep = 0.05;
 
 /** A target drawn apart from the still props, so it can wobble: its mesh rocks on the top of its foot. */
 export interface ShownTarget {
@@ -74,9 +74,15 @@ interface Wet {
 
 /** The bubbles covering a cat, and where it stood when they landed on it: they stay until it moves from there. */
 interface Suds {
+  playerId: string;
   mesh: Mesh;
   cat: TransformNode;
   at: Spot;
+}
+
+/** Whether the bubbles still hold: their cat is here and hasn't moved. */
+function holds({ cat, at }: Suds): boolean {
+  return !cat.isDisposed() && Math.hypot(cat.position.x - at.x, cat.position.z - at.z) <= sudsyStep;
 }
 
 /** The parts of a projectile of <kind> in <colour>, its middle at the origin. */
@@ -181,6 +187,17 @@ export class ThrowShow {
   /** How many cats are covered in bubbles now (for the tests). */
   get sudsy(): number {
     return this.suds.length;
+  }
+
+  /** The cats covered in bubbles now, and where each stands: what a room drawn again covers again (cover). */
+  get covered(): (Spot & { playerId: string })[] {
+    return this.suds.filter(holds).map(({ playerId, at }) => ({ playerId, ...at }));
+  }
+
+  /** The cat <playerId> is covered in bubbles, as it was before its room was drawn again. */
+  cover(playerId: string): void {
+    const node = this.room.catNode(playerId);
+    if (node) this.lather(playerId, node);
   }
 
   /** How many throws show now (for the end-to-end tests). */
@@ -305,7 +322,7 @@ export class ThrowShow {
   private soak(playerId: string, kind: ProjectileKind): void {
     const node = this.room.catNode(playerId);
     if (!node) return;
-    if (projectileLooks[kind].suds) this.lather(node);
+    if (projectileLooks[kind].suds) this.lather(playerId, node);
     const mesh = buildParts(this.scene, "soaked", sprayParts(kind), { moves: true });
     if (!mesh) return;
     mesh.isPickable = false;
@@ -315,20 +332,20 @@ export class ThrowShow {
   }
 
   /** Covers the cat <node> in bubbles, once however many land on it, until it moves from where it stands (popSuds). */
-  private lather(node: TransformNode): void {
+  private lather(playerId: string, node: TransformNode): void {
     if (this.suds.some((suds) => suds.cat === node)) return;
     const mesh = buildParts(this.scene, "suds", sudsParts(), { moves: true });
     if (!mesh) return;
     mesh.isPickable = false;
     mesh.position.copyFrom(node.position);
-    this.suds.push({ mesh, cat: node, at: { x: node.position.x, z: node.position.z } });
+    this.suds.push({ playerId, mesh, cat: node, at: { x: node.position.x, z: node.position.z } });
   }
 
   /** The bubbles go from every cat that moved from where they landed on it, or left the room. */
   private popSuds(): void {
-    this.suds = this.suds.filter(({ mesh, cat, at }) => {
-      if (!cat.isDisposed() && Math.hypot(cat.position.x - at.x, cat.position.z - at.z) <= sudsyStep) return true;
-      mesh.dispose(false, true);
+    this.suds = this.suds.filter((suds) => {
+      if (holds(suds)) return true;
+      suds.mesh.dispose(false, true);
       return false;
     });
   }

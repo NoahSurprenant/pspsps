@@ -146,7 +146,8 @@ Fort's balloon targets (`fort-balloon-target`) rock on their springs when hit. W
 each browser from the spot the room told everyone, against the room's props, so every browser sees the same target rock
 without the server knowing about targets. What is thrown is the season's (`projectileKindFor`, Weather and seasons below): a
 water balloon, or a snowball in winter; but from the washing side of the Hotel Spa (`soapyAt`, by where the room says the
-throw came from) a soap bubble all year, which covers the cat it lands on in bubbles until that cat moves.
+throw came from) a soap bubble all year, which covers the cat it lands on in bubbles until that cat moves. The covering is each browser's own drawing, like any
+splash: a room drawn again keeps it on a cat that hasn't moved, but a cat that comes in later doesn't see one from before.
 
 The Mine Shack has a community garden every cat there shares: a bed of crops (`garden-bed`), a water tank on a stand
 beside it (`garden-tank`) and a shed for the harvests (`garden-shed`). The room's grain keeps it (`Garden`, one per

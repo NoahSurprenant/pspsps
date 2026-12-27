@@ -1081,6 +1081,26 @@ describe("RoomScene by the hour", () => {
     expect(coveredFrom(-2)).toBe(false);
   });
 
+  it("keeps a cat that hasn't moved covered in bubbles when its room is drawn again, not one that has, nor in another room", () => {
+    const cat = (playerId: string, x: number) => ({ playerId, displayName: playerId, furColor: "Grey" as const, x, z: 0, pose: null, hat: null, collar: null });
+    const spa = (cats: ReturnType<typeof cat>[], roomId = "hotel-spa"): RoomSnapshot => ({ ...room, roomId, cats });
+    const { view } = at(12, spa([cat("felix", 5), cat("tom", 8)]));
+    const showing = (snapshot: RoomSnapshot) => {
+      view.show(snapshot);
+      snapshot.cats.forEach((each) => view.place(each));
+    };
+    const throws = () => (view as unknown as { throws: { step(seconds: number): void; covered: { playerId: string }[] } }).throws;
+    showing(spa([cat("felix", 5), cat("tom", 8)]));
+    for (const toX of [5, 8]) view.thrown({ playerId: "mia", fromX: 6.5, fromZ: 0, toX, toZ: 0 });
+    for (let t = 0; t < 2; t += 0.1) throws().step(0.1);
+    expect(throws().covered.map((each) => each.playerId).sort()).toEqual(["felix", "tom"]);
+
+    showing(spa([cat("felix", 5), cat("tom", 7)]));
+    expect(throws().covered.map((each) => each.playerId)).toEqual(["felix"]);
+    showing(spa([cat("felix", 5)], "hotel"));
+    expect(throws().covered).toEqual([]);
+  });
+
   it("never grades a room indoors, whatever the hour", () => {
     const { scene } = at(23, { ...lit, roomId: "cafe", roomName: "Cat Café" });
     const grade = scene.imageProcessingConfiguration;

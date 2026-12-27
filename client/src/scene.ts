@@ -73,7 +73,7 @@ import { GardenShow, type GardenProp } from "./gardenScene";
 import { flightSeconds, soapyAt, targetKinds, throwReach } from "./throwing";
 import { clearSkies, projectileKindFor, snowCover, snowy, type SnowBrush, type WeatherView } from "./weather";
 import { WeatherShow, type WeatherSounds } from "./weatherScene";
-import { rockingParts, ThrowShow, type ShownTarget } from "./throwScene";
+import { rockingParts, sudsyStep, ThrowShow, type ShownTarget } from "./throwScene";
 
 /** A place on the floor, in metres. */
 type Spot = { x: number; z: number };
@@ -262,6 +262,8 @@ export class RoomScene {
   private weatherShow: WeatherShow | undefined;
   // The room showing when it is drawn alone; none out in the open world.
   private aloneIn: string | undefined;
+  // The cats that were covered in bubbles as this room was drawn again (a turn of the season, a rejoin) and still stand where they did.
+  private stillCovered = new Set<string>();
   // Winter outdoors: snow on the ground, the paths and the tops of everything in the room showing.
   private snowy = false;
 
@@ -529,8 +531,16 @@ export class RoomScene {
     }
   }
 
+  /** The cats covered in bubbles in the room showing that stand on the same spot in <room>, when it is that room drawn again: none in any other. */
+  private coveredStill(room: RoomSnapshot): Set<string> {
+    const covered = this.aloneIn === room.roomId ? this.throws?.covered ?? [] : [];
+    return new Set(covered.filter((was) => room.cats.some((cat) => cat.playerId === was.playerId && Math.hypot(cat.x - was.x, cat.z - was.z) <= sudsyStep))
+      .map((was) => was.playerId));
+  }
+
   /** Replaces whatever room was showing. */
   show(room: RoomSnapshot): void {
+    this.stillCovered = this.coveredStill(room);
     for (const cat of this.cats.values()) {
       cat.arrival?.done(false);
     }
@@ -1001,6 +1011,7 @@ export class RoomScene {
       root, anchor, target: new Vector3(cat.x, 0, cat.z), look, meow: new MeowClip(), outfit: outfitOf(cat),
     };
     this.cats.set(cat.playerId, shown);
+    if (this.stillCovered.delete(cat.playerId)) this.throws?.cover(cat.playerId);
     const scene = this.scene;
     void this.model.then((model) => {
       // Not for a cat that left, or a room that's gone, meanwhile.
