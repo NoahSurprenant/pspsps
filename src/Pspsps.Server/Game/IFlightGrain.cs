@@ -19,8 +19,8 @@ public interface IFlightGrain : IGrainWithGuidKey
     Task<bool> Move(int flight, IReadOnlyList<int> moves);
 
     /// <summary>
-    /// Ends flight <paramref name="flight"/>, flown through <paramref name="ticks"/> ticks: its score and what it pays. A
-    /// flight the grain ended already comes back as it was paid (<see cref="FlightPaid.AlreadyPaid"/>); one it never had is null.
+    /// Ends flight <paramref name="flight"/>, flown through <paramref name="ticks"/> ticks, and pays it: its score and what it
+    /// paid. One that ended already comes back as it was paid, however often it is asked for; one the grain doesn't have is null.
     /// </summary>
     Task<FlightPaid?> Finish(int flight, int ticks);
 }

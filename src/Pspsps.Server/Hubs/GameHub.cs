@@ -883,15 +883,30 @@ public sealed partial class GameHub(
     }
 
     /// <summary>
-    /// Ends flight <paramref name="flight"/> after <paramref name="ticks"/> ticks and pays for what the server counted flying its
-    /// moves (<see cref="Domain.Flight.FlightPay"/>); a flight the grain ended already is not paid again, only said.
+    /// Ends flight <paramref name="flight"/> after <paramref name="ticks"/> ticks: what the grain counted flying its moves and
+    /// paid for it (<see cref="Domain.Flight.FlightPay"/>), once, however often a browser that lost the answer asks.
     /// </summary>
     public async Task<FlightPaidView> FinishFlight(int flight, int ticks)
     {
         const string notStarted = "That flight wasn't started.";
         await EnsureCurrentTab();
-        var flown = await grains.GetGrain<IFlightGrain>(PlayerId).Finish(flight, ticks) ?? throw new HubException(notStarted);
-        var paid = await Pay(flown.AlreadyPaid ? 0 : flown.Coins, notStarted);
+        FlightPaid? flown;
+        try
+        {
+            flown = await grains.GetGrain<IFlightGrain>(PlayerId).Finish(flight, ticks);
+        }
+        catch (GameRuleException e)
+        {
+            throw new HubException(e.Message);
+        }
+
+        if (flown is null)
+        {
+            throw new HubException(notStarted);
+        }
+
+        // Paid already, by the grain: only the player's coins are read here.
+        var paid = await Pay(0, notStarted);
         return new FlightPaidView(flown.Coins, paid.TotalCoins, flown.Score, flown.Levels, flown.Completed, flown.AlreadyPaid);
     }
 

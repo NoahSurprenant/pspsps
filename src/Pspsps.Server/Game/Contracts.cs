@@ -1439,9 +1439,8 @@ public sealed record SurfPaid(
 public sealed record SurfPaidView(int Coins, int TotalCoins, int Score, int Place, bool Completed, bool AlreadyPaid);
 
 /// <summary>
-/// A finished jetpack flight, as the server flew it: the points it is paid for, the coins it pays, how many levels it
-/// finished, whether that was all of them, and whether the grain ended and paid it already (a flight left unheard), so it
-/// must not be paid again.
+/// A finished jetpack flight, as the server flew it: the points it is paid for, the coins it paid, how many levels it
+/// finished, whether that was all of them, and whether the grain ended it itself (a flight left unheard). The grain has paid it.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record FlightPaid(

@@ -4140,15 +4140,14 @@ public sealed class GameHubTests
         await flight.DidNotReceiveWithAnyArgs().Start();
     }
 
-    /// <summary>By the jetpack a flight starts (its number back), its moves go to that flight, and its end pays what the server counted.</summary>
+    /// <summary>By the jetpack a flight starts (its number back), its moves go to that flight, and its end says what the grain counted and paid.</summary>
     [Test]
-    public async Task FlyingTheJetpack_GoesToThePlayersFlight_AndPaysWhatTheServerCounted()
+    public async Task FlyingTheJetpack_GoesToThePlayersFlight_WhichPaysIt()
     {
         var flight = FlightGrain();
         flight.Start().Returns(77);
         flight.Move(77, Arg.Any<IReadOnlyList<int>>()).Returns(true);
         flight.Finish(77, 900).Returns(new FlightPaid(61, 20, 1, false));
-        _players.EarnCoinsAsync(Tom.Id, 20, Arg.Any<CancellationToken>()).Returns(Tom with { Coins = 60 });
         var hub = Hub(TableInTheSquare(PropKinds.BeaconJetpack));
         await hub.EnterWorld("tabby");
 
@@ -4160,8 +4159,9 @@ public sealed class GameHubTests
         Assert.Multiple(() =>
         {
             Assert.That(going, Is.True);
-            Assert.That(paid, Is.EqualTo(new FlightPaidView(20, 60, 61, 1, false, false)));
+            Assert.That(paid, Is.EqualTo(new FlightPaidView(20, Tom.Coins, 61, 1, false, false)));
         });
+        await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
     }
 
     /// <summary>A flight the grain ended while the tab was away was paid then: finishing it says so and pays nothing more.</summary>

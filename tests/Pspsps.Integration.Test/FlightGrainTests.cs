@@ -16,9 +16,57 @@ public sealed class FlightGrainTests
 
     private static IFlightGrain GrainOf(Guid player) => Game.Services.GetRequiredService<IGrainFactory>().GetGrain<IFlightGrain>(player);
 
-    /// <summary>Off the Lighthouse and straight up until both jetpacks are dry: down by parachute, over, 0 points and nothing paid, once.</summary>
+    /// <summary>The whole way round (flight-cases.json): the pilot's flight of every level, and its ticks.</summary>
+    private static (int[] Moves, int Ticks) RoundTheIsland()
+    {
+        using var file = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "flight-cases.json")));
+        var flown = file.RootElement.EnumerateArray().Single(each => each.GetProperty("name").GetString() == "every level, every can");
+        return ([.. flown.GetProperty("moves").EnumerateArray().Select(number => number.GetInt32())], flown.GetProperty("ticks").GetInt32());
+    }
+
+    /// <summary>The answer to an end can be lost on its way: asked again, the grain says the same, and the coins came once.</summary>
     [Test]
-    public async Task AFlight_IsFlownFromItsMoves_AndFinishedOnce()
+    public async Task AnEndAskedForAgain_SaysTheSame_AndPaysOnce()
+    {
+        var (player, hub) = await Game.ConnectGuestAsync();
+        await using var _ = hub;
+        var grain = GrainOf(player.Id);
+        var (moves, ticks) = RoundTheIsland();
+        var flight = await grain.Start();
+        await FlyAsync(grain, flight, moves, ticks);
+
+        var first = await grain.Finish(flight, ticks);
+        var again = await grain.Finish(flight, ticks);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first?.Completed, Is.True);
+            Assert.That(first?.Coins, Is.GreaterThan(50));
+            Assert.That(again, Is.EqualTo(first));
+        });
+        Assert.That(await SavedCoins(player.Id), Is.EqualTo(player.Coins + first!.Coins));
+    }
+
+    // Sends <moves> in time: each batch while its last move is new, a second at a time, on the grains' clock.
+    private static async Task FlyAsync(IFlightGrain grain, int flight, int[] moves, int ticks)
+    {
+        for (var from = 0; from < ticks; from += IslandFlight.TicksPerSecond)
+        {
+            Game.GrainClock.Advance(TimeSpan.FromSeconds(1));
+            await grain.Move(flight, [.. moves.Chunk(2).Where(move => move[0] >= from && move[0] < from + IslandFlight.TicksPerSecond).SelectMany(move => move)]);
+        }
+    }
+
+    private static async Task<int> SavedCoins(Guid player)
+    {
+        await using var scope = Game.Services.CreateAsyncScope();
+        var found = await scope.ServiceProvider.GetRequiredService<Application.Players.IPlayerService>().FindAsync(player, CancellationToken.None);
+        return found?.Coins ?? throw new InvalidOperationException("no such player");
+    }
+
+    /// <summary>Off the Lighthouse and straight up until both jetpacks are dry: down by parachute, over, 0 points and nothing paid.</summary>
+    [Test]
+    public async Task AFlight_IsFlownFromItsMoves()
     {
         var grain = GrainOf(Guid.NewGuid());
         var flight = await grain.Start();
@@ -32,7 +80,7 @@ public sealed class FlightGrainTests
         {
             Assert.That(going, Is.True);
             Assert.That(paid, Is.EqualTo(new FlightPaid(0, 0, 0, false)));
-            Assert.That(again, Is.Null);
+            Assert.That(again, Is.EqualTo(paid));
         });
     }
 
