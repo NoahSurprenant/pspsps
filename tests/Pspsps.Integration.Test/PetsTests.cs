@@ -7,6 +7,7 @@ using Pspsps.Application.Players;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain;
 using Pspsps.Domain.Pets;
+using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 using static Pspsps.Integration.Test.PlayerServiceTests;
 
@@ -30,8 +31,13 @@ public sealed class PetsTests
                 new Prop(PropKinds.PetShopFoodMachine, new Position(5.5, 2.28), 0.7),
             ],
         };
+        var park = new RoomDefinition("pet-park", "Pet Park", 24, 16, new Position(1.2, -1.8), 40)
+        {
+            Props = [new Prop(PropKinds.PetParkTrough, new Position(-5.6, 6.3), 1.65)],
+        };
         var rooms = Substitute.For<IRoomLibrary>();
         rooms.Find("pet-shop").Returns(shop);
+        rooms.Find("pet-park").Returns(park);
         return rooms;
     }
 
@@ -198,6 +204,49 @@ public sealed class PetsTests
     }
 
     [Test]
+    public async Task AFrogMovedToTheBackyard_IsSaved_AndTheHomeNoLongerShowsIt()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(800);
+        var pip = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Red, "Pop", CancellationToken.None);
+
+        var moved = await Pets(time).MoveAsync(cat, pip.Id, toBackyard: true, CancellationToken.None);
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+        var home = await Pets(time).AtHomeAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(moved.Pets.Single(p => p.Id == pip.Id).InBackyard, Is.True);
+            Assert.That(saved.Pets.Single(p => p.Id == pip.Id).InBackyard, Is.True);
+            Assert.That(saved.Pets.Single(p => p.Id != pip.Id).InBackyard, Is.False);
+            Assert.That(home.Select(p => p.Name), Is.EqualTo(new[] { "Pop" }));
+        });
+    }
+
+    [Test]
+    public async Task AHatBought_AndWornByTheWalkedFrog_IsSaved_AndTheRoomsSeeIt()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(400 + PetCare.HatPrice);
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await Pets(time).WalkAsync(cat, pet.Id, CancellationToken.None);
+
+        await Pets(time).BuyHatAsync(cat, "pet-shop", "frog-hat-cowboy", CancellationToken.None);
+        var worn = await Pets(time).PutHatOnAsync(cat, pet.Id, "frog-hat-cowboy", CancellationToken.None);
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+        var profile = await Game.Get<IPlayerService>().FindAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(worn.Wardrobe.Pet?.Hat, Is.EqualTo("frog-hat-cowboy"));
+            Assert.That(saved.Pets.Single().Hat, Is.EqualTo("frog-hat-cowboy"));
+            Assert.That(saved.Supplies["frog-hat-cowboy"], Is.EqualTo(1));
+            Assert.That(profile!.Pet?.Hat, Is.EqualTo("frog-hat-cowboy"), "what a room is told when the cat arrives");
+        });
+    }
+
+    [Test]
     public async Task CareAndFood_AreSaved()
     {
         var time = new FakeTimeProvider(Start);
@@ -215,6 +264,74 @@ public sealed class PetsTests
             Assert.That(saved.Supplies.ContainsKey("apple"), Is.False, "the only apple was eaten");
             Assert.That(saved.Supplies["cookie"], Is.EqualTo(1));
             Assert.That(saved.Wardrobe.Coins, Is.EqualTo(40));
+        });
+    }
+
+    [Test]
+    public async Task ACareStation_IsSaved_ForTheWalkedFrog_InTheRoomThatHasIt()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(400);
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await Pets(time).CareAsync(cat, pet.Id, CareAction.Sleep, CancellationToken.None);
+        await Pets(time).WalkAsync(cat, pet.Id, CancellationToken.None);
+
+        var refused = await Assert.ThrowsAsync<DomainException>(() => Pets(time).UseStationAsync(cat, "pet-shop", CareStation.Eat, CancellationToken.None));
+        var fed = await Pets(time).UseStationAsync(cat, "pet-park", CareStation.Eat, CancellationToken.None);
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused?.Message, Is.EqualTo(Player.NoSuchStationHere));
+            Assert.That(fed.Celebrating, Is.False);
+            Assert.That(saved.Pets.Single().Needs, Is.EqualTo(new PetNeeds(Food: 100, Play: 90, Rest: 100, Clean: 100)));
+            Assert.That(saved.Wardrobe.Coins, Is.Zero, "free");
+        });
+    }
+
+    [Test]
+    public async Task ADig_IsSaved_ItsCoinsPaid_AndTheNextWaitsTwoMinutes()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(400);
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await Pets(time).WalkAsync(cat, pet.Id, CancellationToken.None);
+        // Unlucky, then 90 coins over the least.
+        var dice = new PetService(Game.Get<IApplicationDbContext>(), Rooms(), Game.Get<IChatFilterProvider>(), time,
+            n => n == PetCare.DigLuckOutOf ? n - 1 : 90);
+
+        var dug = await dice.DigAsync(cat, CancellationToken.None);
+        var again = await Assert.ThrowsAsync<DomainException>(() => Pets(time).DigAsync(cat, CancellationToken.None));
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(dug.Dug, Is.EqualTo(new PetDig(PetFind.Coins, 100, null)));
+            Assert.That(saved.Wardrobe.Coins, Is.EqualTo(100));
+            Assert.That(again?.Message, Is.EqualTo("Pip is tired of digging. Ask again in a moment."));
+        });
+    }
+
+    [Test]
+    public async Task ADigFromTwoTabsAtOnce_FindsOneThing_TheOtherTabToldToWait()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(400);
+        var pet = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await Pets(time).WalkAsync(cat, pet.Id, CancellationToken.None);
+        // The other tab's frog is lucky and finds food; this tab's would find coins.
+        var lucky = new PetService(Game.Get<IApplicationDbContext>(), Rooms(), Game.Get<IChatFilterProvider>(), time, n => n == 5 ? 1 : 0);
+        await using var db = RacingContext(ct => lucky.DigAsync(cat, ct));
+        var unlucky = new PetService(db, Rooms(), Game.Get<IChatFilterProvider>(), time, n => n == PetCare.DigLuckOutOf ? n - 1 : 90);
+
+        var refused = await Assert.ThrowsAsync<DomainException>(() => unlucky.DigAsync(cat, CancellationToken.None));
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused?.Message, Is.EqualTo("Pip is tired of digging. Ask again in a moment."));
+            Assert.That(saved.Wardrobe.Coins, Is.Zero, "no coins from the second dig");
+            Assert.That(saved.Supplies.Keys.Count(id => PetCare.FoundFoods.Any(f => f.Id == id)), Is.EqualTo(1), "the food the first dig found");
         });
     }
 

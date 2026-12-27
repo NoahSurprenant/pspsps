@@ -13,8 +13,8 @@ export const emoteBar: readonly { emote: Emote; label: string; key: string }[] =
 export const poses: readonly Pose[] = ["sit", "sleep", "dance"];
 
 /** Whether <emote> is one the cat holds until it walks (sit, sleep, dance). */
-export function isPose(emote: Emote): emote is Pose {
-  return (poses as readonly Emote[]).includes(emote);
+export function isPose(emote: string): emote is Pose {
+  return (poses as readonly string[]).includes(emote);
 }
 
 /** The emote a key press asks for: 1-5 with no modifiers, and never while typing or in a sheet open over the room. */

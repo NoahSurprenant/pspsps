@@ -3294,7 +3294,7 @@ public sealed class GameHubTests
         Assert.Multiple(() =>
         {
             Assert.That(view.Walking, Is.EqualTo(Pip.Id));
-            Assert.That(view.Pets.Single(), Is.EqualTo(new PetStateView(Pip.Id, "Green", "Pip", 90, 80, 70, 60, "toy-unicycle", "Unicycle")));
+            Assert.That(view.Pets.Single(), Is.EqualTo(new PetStateView(Pip.Id, "Green", "Pip", 90, 80, 70, 60, "toy-unicycle", "Unicycle", "tacos", false, null)));
             Assert.That(view.Supplies, Is.EqualTo(new Dictionary<string, int> { ["apple"] = 1 }));
             Assert.That(view.Colours, Is.EqualTo(new[] { "Blue", "Pink", "Black", "Green", "Purple", "Red", "Yellow", "White", "Orange", "Brown" }));
             Assert.That(view.AdoptionPrice, Is.EqualTo(400));
@@ -3342,7 +3342,7 @@ public sealed class GameHubTests
         await _pets.Received(1).AdoptAsync(Tom.Id, key, "town-square", FrogColour.Pink, "pip", Arg.Any<CancellationToken>());
         Assert.Multiple(() =>
         {
-            Assert.That(noColour!.Message, Is.EqualTo("There is no frog of that colour."));
+            Assert.That(noColour?.Message, Is.EqualTo("There is no frog of that colour."));
             Assert.That(number!.Message, Is.EqualTo("There is no frog of that colour."));
         });
     }
@@ -3361,12 +3361,124 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task UseCareStation_AsksFromTheRoomTheCatIsIn_AndRefusesAnythingElse()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.UseStationAsync(Tom.Id, "town-square", Arg.Any<CareStation>(), Arg.Any<CancellationToken>()).Returns(Pets());
+
+        foreach (var station in new[] { "Eat", "Play", "Rest", "Clean" })
+        {
+            await hub.UseCareStation(station);
+        }
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.UseCareStation("Juggle"));
+        var number = await Assert.ThrowsAsync<HubException>(() => hub.UseCareStation("42"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused?.Message, Is.EqualTo(Player.NoSuchStationHere));
+            Assert.That(number?.Message, Is.EqualTo(Player.NoSuchStationHere));
+        });
+        foreach (var station in Enum.GetValues<CareStation>())
+        {
+            await _pets.Received(1).UseStationAsync(Tom.Id, "town-square", station, Arg.Any<CancellationToken>());
+        }
+    }
+
+    [Test]
+    public async Task DigWithPet_SaysWhatTheFrogFound_AndListsTheFoodsOnlyFound()
+    {
+        var hub = Hub();
+        _pets.DigAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(Pets(walking: Pip) with { Dug = new PetDig(PetFind.Food, 0, "tacos") });
+
+        var view = await hub.DigWithPet();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.Dug, Is.EqualTo(new PetDigView("Food", 0, "tacos", "Tacos")));
+            Assert.That(view.FoundFoods.Select(f => f.Id), Is.EqualTo(PetCare.FoundFoods.Select(f => f.Id)));
+            Assert.That(view.FoundFoods.Select(f => f.Id), Does.Not.Contain("apple"));
+        });
+    }
+
+    [Test]
+    public async Task BuyPetHat_AsksFromTheRoomTheCatIsIn_AndListsTheHats()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.BuyHatAsync(Tom.Id, "town-square", "frog-hat-crown", Arg.Any<CancellationToken>()).Returns(Pets());
+
+        var view = await hub.BuyPetHat("frog-hat-crown");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.HatPrice, Is.EqualTo(200));
+            Assert.That(view.Hats, Has.Count.EqualTo(8));
+            Assert.That(view.Hats[2], Is.EqualTo(new PetHatView("frog-hat-crown", "Crown")));
+        });
+    }
+
+    [Test]
+    public async Task PutHatOnPet_OnTheWalkedFrog_ShowsTheRoomTheCatWithItsFrogInTheHat()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        var hatted = Pip with { Hat = "frog-hat-crown" };
+        _pets.PutHatOnAsync(Tom.Id, Pip.Id, "frog-hat-crown", Arg.Any<CancellationToken>()).Returns(Pets(walking: hatted));
+        _pets.PutHatOnAsync(Tom.Id, Pip.Id, null, Arg.Any<CancellationToken>()).Returns(Pets());
+
+        await hub.PutHatOnPet(Pip.Id, "frog-hat-crown");
+        await hub.PutHatOnPet(Pip.Id, null);
+
+        await _room.Received(1).Dress(Arg.Is<OutfitView>(o => o.Pet != null && o.Pet.Hat == "frog-hat-crown"));
+        await _room.Received(1).Dress(Arg.Any<OutfitView>());
+    }
+
+    [Test]
+    public async Task MovePet_ToTheBackyardOrHome_AndSaysWhereEachFrogLives()
+    {
+        var hub = Hub();
+        var book = Pets() with { Pets = [new PetState(Pip.Id, Pip.Colour, Pip.Name, new PetNeeds(90, 80, 70, 60), DateTimeOffset.UnixEpoch, InBackyard: true)] };
+        _pets.MoveAsync(Tom.Id, Pip.Id, true, Arg.Any<CancellationToken>()).Returns(book);
+        _pets.MoveAsync(Tom.Id, Pip.Id, false, Arg.Any<CancellationToken>()).Returns(Pets());
+
+        var backyard = await hub.MovePet(Pip.Id, toBackyard: true);
+        var home = await hub.MovePet(Pip.Id, toBackyard: false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(backyard.Pets.Single().InBackyard, Is.True);
+            Assert.That(home.Pets.Single().InBackyard, Is.False);
+        });
+    }
+
+    [Test]
+    public async Task BuySuperToy_AsksFromTheRoomTheCatIsIn_AndListsTheSuperToys()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.BuySuperToyAsync(Tom.Id, "town-square", FrogColour.Pink, Arg.Any<CancellationToken>()).Returns(Pets());
+
+        var view = await hub.BuySuperToy("Pink");
+        var noColour = await Assert.ThrowsAsync<HubException>(() => hub.BuySuperToy("Tartan"));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(noColour?.Message, Is.EqualTo("There is no frog of that colour."));
+            Assert.That(view.SuperToyPrice, Is.EqualTo(200));
+            Assert.That(view.SuperToys, Has.Count.EqualTo(10));
+            Assert.That(view.SuperToys[1], Is.EqualTo(new SuperToyView("Pink", "super-trampoline", "Trampoline")));
+        });
+    }
+
+    [Test]
     public async Task CarePet_TakesTheFourActsOfCare_AndRefusesAnythingElse()
     {
         var hub = Hub();
         _pets.CareAsync(Tom.Id, Pip.Id, Arg.Any<CareAction>(), Arg.Any<CancellationToken>()).Returns(Pets());
 
-        foreach (var action in new[] { "Brush", "Bath", "Sleep", "Play" })
+        foreach (var action in new[] { "Brush", "Bath", "Sleep", "Play", "SuperPlay" })
         {
             await hub.CarePet(Pip.Id, action);
         }
@@ -3374,7 +3486,7 @@ public sealed class GameHubTests
         var refused = await Assert.ThrowsAsync<HubException>(() => hub.CarePet(Pip.Id, "Tickle"));
 
         Assert.That(refused!.Message, Is.EqualTo("That isn't a way to look after a pet."));
-        await _pets.Received(4).CareAsync(Tom.Id, Pip.Id, Arg.Any<CareAction>(), Arg.Any<CancellationToken>());
+        await _pets.Received(5).CareAsync(Tom.Id, Pip.Id, Arg.Any<CareAction>(), Arg.Any<CancellationToken>());
     }
 
     [Test]

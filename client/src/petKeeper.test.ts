@@ -1,13 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { PetKeeper, type PetSheets } from "./petKeeper";
-import type { PetState, PetsView } from "./types";
+import type { FrogTrick, PetState, PetsView } from "./types";
 
-const pip: PetState = { id: "pip", colour: "Green", name: "Pip", food: 90, play: 80, rest: 70, clean: 60, toy: "toy-unicycle", toyName: "Unicycle" };
+const pip: PetState = {
+  id: "pip", colour: "Green", name: "Pip", food: 90, play: 80, rest: 70, clean: 60, toy: "toy-unicycle", toyName: "Unicycle", favouriteFood: "tacos", inBackyard: false, hat: null,
+};
 
 function view(change: Partial<PetsView> = {}): PetsView {
   return {
     coins: 500, pets: [pip], walking: null, supplies: { apple: 1 }, celebrating: false, foods: [], colours: ["Green"],
-    adoptionPrice: 400, maxPets: 10, maxOfEachFood: 100, maxNameLength: 12, ...change,
+    adoptionPrice: 400, maxPets: 10, maxOfEachFood: 100, maxNameLength: 12, foundFoods: [], dug: null, superToys: [], superToyPrice: 200, hats: [], hatPrice: 200, ...change,
   };
 }
 
@@ -20,12 +22,13 @@ function later<T>(): { promise: Promise<T>; answer: (value: T) => void } {
 
 // The sheets as the keeper builds them: what each was told to do, to press its buttons.
 function keeper() {
-  const pressed: { adopt?: (colour: string, name: string) => void; buy?: (foodId: string, ten: boolean) => void;
-    care?: (action: "Play" | "Brush" | "Bath" | "Sleep") => void; walk?: (id: string | null) => void } = {};
+  const pressed: { adopt?: (colour: string, name: string) => void; buy?: (foodId: string, ten: boolean) => void; buyToy?: (colour: string) => void;
+    care?: (action: "Play" | "SuperPlay" | "Brush" | "Bath" | "Sleep") => void; walk?: (id: string | null) => void; dig?: () => void; trick?: (trick: FrogTrick) => void;
+    move?: (toBackyard: boolean) => void; wear?: (hatId: string | null) => void; buyHat?: (hatId: string) => void } = {};
   const sheets: PetSheets = {
     adoption: (_, adopt) => { pressed.adopt = adopt; return []; },
-    food: (_, buy) => { pressed.buy = buy; return []; },
-    pet: (_, __, act) => { pressed.care = act.care; pressed.walk = act.walk; return []; },
+    food: (_, buy, buyToy, buyHat) => { pressed.buy = buy; pressed.buyToy = buyToy; pressed.buyHat = buyHat; return []; },
+    pet: (_, __, act) => { pressed.care = act.care; pressed.walk = act.walk; pressed.dig = act.dig; pressed.trick = act.trick; pressed.move = act.move; pressed.wear = act.wear; return []; },
   };
   const connection = {
     getPets: vi.fn(() => Promise.resolve(view())),
@@ -34,9 +37,16 @@ function keeper() {
     carePet: vi.fn<(petId: string, action: string) => Promise<PetsView>>(),
     feedPet: vi.fn<(petId: string, foodId: string) => Promise<PetsView>>(),
     walkPet: vi.fn<(petId: string | null) => Promise<PetsView>>(),
+    useCareStation: vi.fn<(station: string) => Promise<PetsView>>(),
+    digWithPet: vi.fn<() => Promise<PetsView>>(),
+    buySuperToy: vi.fn<(colour: string) => Promise<PetsView>>(),
+    emote: vi.fn<(emote: FrogTrick) => Promise<void>>(),
+    movePet: vi.fn<(petId: string, toBackyard: boolean) => Promise<PetsView>>(),
+    buyPetHat: vi.fn<(hatId: string) => Promise<PetsView>>(),
+    putHatOnPet: vi.fn<(petId: string, hatId: string | null) => Promise<PetsView>>(),
   };
   const overlay = { toast: vi.fn(), showPetSheet: vi.fn() };
-  const scene = { petCaredFor: vi.fn(), insetBottom: vi.fn() };
+  const scene = { petCaredFor: vi.fn(), petDug: vi.fn(), insetBottom: vi.fn() };
   const coins = vi.fn();
   const pets = new PetKeeper(connection as never, overlay, () => scene, coins, sheets);
   return { pets, pressed, connection, overlay, scene, coins };
@@ -111,7 +121,7 @@ describe("the pet keeper", () => {
     await pets.openPet("pip");
 
     pressed.care?.("Play");
-    await vi.waitFor(() => expect(scene.petCaredFor).toHaveBeenCalledWith("pip", "toy-unicycle"));
+    await vi.waitFor(() => expect(scene.petCaredFor).toHaveBeenCalledWith("pip", "toy-unicycle", false));
 
     expect(overlay.toast).toHaveBeenCalledWith("Pip played with the Unicycle.");
     expect(overlay.showPetSheet).toHaveBeenLastCalledWith({ kind: "pet", petId: "pip" }, [], expect.objectContaining({ framed: expect.any(Function) }));
@@ -132,6 +142,114 @@ describe("the pet keeper", () => {
     await pets.openPet("pip");
 
     expect(overlay.showPetSheet).toHaveBeenLastCalledWith({ kind: "pet", petId: "pip" }, [], expect.anything());
+  });
+
+  it("takes the walked frog to a care station, says what it did, and cheers it", async () => {
+    const { pets, connection, overlay, scene, coins } = keeper();
+    connection.useCareStation.mockResolvedValue(view({ walking: "pip", celebrating: true }));
+
+    await pets.useStation("Eat");
+
+    expect(connection.useCareStation).toHaveBeenCalledWith("Eat");
+    expect(overlay.toast).toHaveBeenCalledWith("Pip is as happy as a frog can be!");
+    expect(scene.petCaredFor).toHaveBeenCalledWith("pip", undefined, true);
+    expect(coins).toHaveBeenCalledWith(500);
+  });
+
+  it("digs with the walked frog from its sheet: says what it found, pays it, and shows the sheet again", async () => {
+    const { pets, pressed, connection, overlay, scene, coins } = keeper();
+    connection.getPets.mockResolvedValue(view({ walking: "pip" }));
+    connection.digWithPet.mockResolvedValue(view({ walking: "pip", coins: 620, dug: { find: "Coins", coins: 120, foodId: null, foodName: null } }));
+    await pets.openPet("pip");
+
+    pressed.dig?.();
+    await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith("Pip dug up 120 coins!"));
+
+    expect(coins).toHaveBeenCalledWith(620);
+    expect(scene.petDug).toHaveBeenCalledWith("pip", "Coins");
+    expect(overlay.showPetSheet).toHaveBeenLastCalledWith({ kind: "pet", petId: "pip" }, [], expect.anything());
+  });
+
+  it("buys a super toy at the machine, then plays with it from the frog's sheet", async () => {
+    const { pets, pressed, connection, overlay, scene } = keeper();
+    const owned = view({ supplies: { "super-propeller-cap": 1 }, superToys: [{ colour: "Green", id: "super-propeller-cap", name: "Propeller cap" }] });
+    connection.buySuperToy.mockResolvedValue(owned);
+    connection.carePet.mockResolvedValue(owned);
+    await pets.openFood();
+
+    pressed.buyToy?.("Green");
+    await vi.waitFor(() => expect(connection.buySuperToy).toHaveBeenCalledWith("Green"));
+    await vi.waitFor(() => expect(pets.waiting).toBe(false));
+    await pets.openPet("pip");
+    pressed.care?.("SuperPlay");
+
+    await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith("Pip played with the Propeller cap."));
+    expect(scene.petCaredFor).toHaveBeenCalledWith("pip", "super-propeller-cap", false);
+  });
+
+  it("asks the walked frog for a trick from its sheet, as an emote everyone there sees, and says a refusal", async () => {
+    const { pets, pressed, connection, overlay } = keeper();
+    connection.getPets.mockResolvedValue(view({ walking: "pip" }));
+    connection.emote.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("Take a frog out on a walk to ask it for a trick."));
+    await pets.openPet("pip");
+
+    pressed.trick?.("frog-spin");
+    await vi.waitFor(() => expect(connection.emote).toHaveBeenCalledWith("frog-spin"));
+    pressed.trick?.("frog-roll");
+
+    await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith("Take a frog out on a walk to ask it for a trick."));
+    expect(connection.emote).toHaveBeenCalledTimes(2);
+  });
+
+  it("moves a frog to the backyard from its sheet, says so, and has the home drawn again", async () => {
+    const { pets, pressed, connection, overlay } = keeper();
+    const homeChanged = vi.fn();
+    pets.onHomeChanged = homeChanged;
+    connection.movePet.mockResolvedValue(view({ pets: [{ ...pip, inBackyard: true }] }));
+    await pets.openPet("pip");
+
+    pressed.move?.(true);
+
+    await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith("Pip went out to the backyard."));
+    expect(connection.movePet).toHaveBeenCalledWith("pip", true);
+    expect(homeChanged).toHaveBeenCalled();
+  });
+
+  it("buys a hat at the machine, then puts it on the frog from its sheet and says so", async () => {
+    const { pets, pressed, connection, overlay } = keeper();
+    const hats = [{ id: "frog-hat-crown", name: "Crown" }];
+    connection.buyPetHat.mockResolvedValue(view({ hats, supplies: { "frog-hat-crown": 1 } }));
+    connection.putHatOnPet.mockResolvedValue(view({ hats, supplies: { "frog-hat-crown": 1 }, pets: [{ ...pip, hat: "frog-hat-crown" }] }));
+    await pets.openFood();
+
+    pressed.buyHat?.("frog-hat-crown");
+    await vi.waitFor(() => expect(connection.buyPetHat).toHaveBeenCalledWith("frog-hat-crown"));
+    await vi.waitFor(() => expect(pets.waiting).toBe(false));
+    await pets.openPet("pip");
+    pressed.wear?.("frog-hat-crown");
+
+    await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith("Pip put on the Crown."));
+    expect(connection.putHatOnPet).toHaveBeenCalledWith("pip", "frog-hat-crown");
+  });
+
+  it("says a frog adopted with the home full waits in the backyard", async () => {
+    const { pets, pressed, connection, overlay } = keeper();
+    connection.adoptPet.mockResolvedValue(view({ pets: [{ ...pip, inBackyard: true }] }));
+    await pets.openAdoption();
+
+    pressed.adopt?.("Green", "Pip");
+
+    await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith("Pip is yours! It waits for you in the backyard."));
+  });
+
+  it("says the server's refusal at a care station", async () => {
+    const { pets, connection, overlay, scene } = keeper();
+    connection.useCareStation.mockRejectedValue(new Error("Take a frog out on a walk to bring it here."));
+
+    await pets.useStation("Rest");
+
+    expect(overlay.toast).toHaveBeenCalledWith("Take a frog out on a walk to bring it here.");
+    expect(scene.petCaredFor).not.toHaveBeenCalled();
   });
 
   it("says so for a frog that isn't the player's", async () => {

@@ -9,6 +9,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Node as BabylonNode } from "@babylonjs/core/node";
 import type { Scene } from "@babylonjs/core/scene";
+import { hatBlobs } from "./frogHats";
 import { frogLook, type FrogKind, type FrogLook } from "./frogLooks";
 import type { FrogPose } from "./frogMoves";
 import { meshOf } from "./props";
@@ -18,7 +19,7 @@ const ink = "#2a2230";
 const eyeWhite = "#fdf7f0";
 
 /** How much larger a frog is drawn than it is modelled: about a third of a cat's height. */
-const frogScale = 1.2;
+export const frogScale = 1.2;
 /** How thick a frog's outline is, in the model's units: as thick as a cat's, drawn. */
 const edge = 0.022 / frogScale;
 
@@ -223,12 +224,13 @@ export class Frog {
   private readonly hopper: TransformNode;
   private readonly eyes: Mesh | undefined;
   private readonly legs: TransformNode;
+  private hat: { id: string; mesh: Mesh | undefined } | undefined;
 
   /**
    * <tag>: whose pet it is, so a tap on it can open its sheet (frogTagOf); untagged, a tap goes through it to what is
    * behind.
    */
-  constructor(scene: Scene, name: string, kind: FrogKind, tag?: FrogTag) {
+  constructor(private readonly scene: Scene, private readonly name: string, kind: FrogKind, private readonly tag?: FrogTag) {
     const look = frogLook(kind);
     this.root = new TransformNode(name, scene);
     this.root.scaling.setAll(frogScale);
@@ -256,6 +258,20 @@ export class Frog {
     this.root.dispose();
   }
 
+  /** Puts the hat <hatId> on its head (frogHats.ts), in place of any other; none takes it off. */
+  wear(hatId: string | null | undefined): void {
+    if ((hatId ?? undefined) === this.hat?.id) return;
+    this.hat?.mesh?.dispose();
+    this.hat = undefined;
+    if (!hatId) return;
+    const mesh = meshOf(this.scene, `${this.name}-hat`, mergeBlobs(hatBlobs(hatId), ink), true);
+    if (mesh) {
+      mesh.parent = this.hopper;
+      mesh.isPickable = this.tag !== undefined;
+    }
+    this.hat = { id: hatId, mesh };
+  }
+
   /** Draws it in <pose>, standing on the floor at <floor> high. */
   draw(pose: FrogPose, floor = 0): void {
     this.root.position.set(pose.x, floor, pose.z);
@@ -266,8 +282,10 @@ export class Frog {
     // Kicked back and out behind as it leaps.
     this.legs.rotation.x = pose.kick * 2.5;
     this.legs.scaling.z = 1 + 0.35 * pose.kick;
-    // Nose up as it leaps.
-    this.hopper.rotation.x = -0.3 * pose.kick;
+    // Nose up as it leaps; tipped nose over tail standing on its head (a trick).
+    this.hopper.rotation.x = -0.3 * pose.kick + (pose.flip ?? 0);
+    // Rolled over sideways (a trick).
+    this.hopper.rotation.z = pose.roll ?? 0;
     if (this.eyes) this.eyes.scaling.y = pose.eyes;
   }
 }

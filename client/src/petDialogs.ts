@@ -2,10 +2,12 @@
 // frogs (its needs, Walk, and the care to give it). What they say and offer is pets.ts's; this only builds the page.
 import { el } from "./dom";
 import { frogKindOf, frogLook } from "./frogLooks";
+import { frogTricks } from "./frogTrickList";
 import {
-  adoptionProblem, careButtons, feedButtons, foodRows, nameProblem, needRows, walkButton, type CareAction,
+  adoptionProblem, canDig, cardFrogGroups, careButtons, feedButtons, foodRows, hatButtons, hatRows, moveButton, nameProblem, needRows, sheetDrawers, superToyRows,
+  walkButton, type CardFrog, type CareAction, type HatButton,
 } from "./pets";
-import type { PetState, PetsView } from "./types";
+import type { FrogTrick, PetState, PetsView } from "./types";
 
 function heading(text: string): HTMLElement {
   const h = el("h2", { text, id: "dialog-title" });
@@ -74,8 +76,13 @@ export function adoptionSheet(view: PetsView, adopt: (colour: string, name: stri
   ];
 }
 
-/** The food machine: each food, how many the player has, and a button for one (if sold singly) and for ten. */
-export function foodSheet(view: PetsView, buy: (foodId: string, ten: boolean) => void): Node[] {
+/**
+ * The food machine: each food, how many the player has, and a button for one (if sold singly) and for ten; then each
+ * colour's super toy, bought once.
+ */
+export function foodSheet(
+  view: PetsView, buy: (foodId: string, ten: boolean) => void, buyToy: (colour: string) => void = () => {}, buyHat: (hatId: string) => void = () => {},
+): Node[] {
   const list = el("ul", { className: "pet-foods" });
   for (const row of foodRows(view)) {
     const buys = row.buys.map((choice) => {
@@ -86,7 +93,21 @@ export function foodSheet(view: PetsView, buy: (foodId: string, ten: boolean) =>
     });
     list.append(el("li", {}, el("span", { className: "item-name", text: row.name }), el("span", { className: "item-status", text: `×${row.have}` }), ...buys));
   }
-  return [heading("Pet food"), list];
+  const toys = el("ul", { className: "pet-foods super-toys" });
+  for (const row of superToyRows(view)) {
+    const pick = button(row.label, () => buyToy(row.colour), "", `super-${row.colour}`);
+    pick.disabled = row.disabled;
+    pick.setAttribute("aria-label", row.have ? `${row.name}: had` : `Buy the ${row.name} for ${view.superToyPrice} coins`);
+    toys.append(el("li", {}, swatch(row.colour), el("span", { className: "item-name", text: row.name }), pick));
+  }
+  const hats = el("ul", { className: "pet-foods pet-hats" });
+  for (const row of hatRows(view)) {
+    const pick = button(row.label, () => buyHat(row.id), "", row.id);
+    pick.disabled = row.disabled;
+    pick.setAttribute("aria-label", row.have ? `${row.name}: had` : `Buy the ${row.name} for ${view.hatPrice} coins`);
+    hats.append(el("li", {}, el("span", { className: "item-name", text: row.name }), pick));
+  }
+  return [heading("Pet food"), list, el("h3", { text: "Super toys" }), toys, el("h3", { text: "Frog hats" }), hats];
 }
 
 /** What a frog's sheet can ask for. */
@@ -94,6 +115,14 @@ export interface PetActions {
   walk: (petId: string | null) => void;
   care: (action: CareAction) => void;
   feed: (foodId: string) => void;
+  /** The frog out on a walk digs for treasure. */
+  dig: () => void;
+  /** The frog out on a walk does a trick. */
+  trick: (trick: FrogTrick) => void;
+  /** The frog moves to the backyard, or home. */
+  move: (toBackyard: boolean) => void;
+  /** The frog puts on a hat the player has, or takes its hat off (null). */
+  wear: (hatId: string | null) => void;
 }
 
 /** One of the player's own frogs: its name, its four needs, Walk (or Take home), the free care, and the food they have. */
@@ -109,15 +138,60 @@ export function petSheet(view: PetsView, pet: PetState, act: PetActions): Node[]
     return el("label", { className: need.low ? "pet-need low" : "pet-need" }, el("span", { text: need.label }), meter);
   }));
   const walk = walkButton(view, pet);
-  const feeds = feedButtons(view);
+  const move = moveButton(view, pet);
+  const drawers = sheetDrawers(view, pet).map((kind) => kind === "tricks"
+    ? drawer("Tricks", "tricks", frogTricks.map((t) => button(t.label, () => act.trick(t.trick), "", t.trick)))
+    : drawer("Hats", "hats", hatButtons(view, pet).map((hat) => wearButton(hat, () => act.wear(hat.hatId)))));
+  const feeds = feedButtons(view, pet);
   return [
     heading(pet.name),
     needs,
     el("div", { className: "actions" },
       button(walk.label, () => act.walk(walk.petId), "primary", "walk"),
-      ...careButtons(pet).map((care) => button(care.label, () => act.care(care.action), "", care.action))),
+      ...(move ? [button(move.label, () => act.move(move.toBackyard), "", "move")] : []),
+      ...(canDig(view, pet) ? [button("Dig", () => act.dig(), "", "dig")] : []),
+      ...careButtons(view, pet).map((care) => button(care.label, () => act.care(care.action), "", care.action)),
+      ...drawers.map((drawer) => drawer.toggle)),
+    ...drawers.map((drawer) => drawer.panel),
     feeds.length > 0
       ? el("div", { className: "actions" }, ...feeds.map((feed) => button(feed.label, () => act.feed(feed.foodId), "", feed.foodId)))
       : el("p", { className: "note", text: "No food left: the Pet Shop's machine sells more." }),
   ];
+}
+
+/**
+ * A button that shows or hides a row of more buttons under the sheet's actions (the tricks, the hats), so the sheet stays
+ * low enough for the frog to show above it: closed to begin with.
+ */
+function drawer(label: string, key: string, items: HTMLElement[]): { toggle: HTMLButtonElement; panel: HTMLElement } {
+  const panel = el("div", { className: `actions pet-drawer pet-${key}`, id: `pet-${key}` }, ...items);
+  panel.hidden = true;
+  const toggle = button(label, () => {
+    panel.hidden = !panel.hidden;
+    toggle.setAttribute("aria-expanded", String(!panel.hidden));
+  }, "", `open-${key}`);
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.setAttribute("aria-controls", panel.id);
+  return { toggle, panel };
+}
+
+// A hat to put on (pressed when the frog wears it), or Take off.
+function wearButton(hat: HatButton, onClick: () => void): HTMLButtonElement {
+  const pick = button(hat.label, onClick, hat.worn ? "primary" : "", hat.hatId ?? "hat-off");
+  if (hat.hatId) pick.setAttribute("aria-pressed", String(hat.worn));
+  return pick;
+}
+
+/** The player's frogs on their own card (pets.ts cardFrogs): each a button with its colour, which opens its sheet. */
+export function cardFrogsSection(frogs: readonly CardFrog[], open: (petId: string) => void): Node[] {
+  return cardFrogGroups(frogs).flatMap((group) => {
+    const list = el("ul", { className: "card-frogs" });
+    for (const frog of group.frogs) {
+      const pick = el("button", { className: "card-frog" }, swatch(frog.colour), el("span", { text: frog.label }));
+      pick.type = "button";
+      pick.addEventListener("click", () => open(frog.petId));
+      list.append(el("li", {}, pick));
+    }
+    return [el("h3", { text: group.heading }), list];
+  });
 }

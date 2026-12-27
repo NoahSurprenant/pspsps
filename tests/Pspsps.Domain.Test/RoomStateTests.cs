@@ -352,6 +352,42 @@ public sealed class RoomStateTests
         Assert.That(state.Emote(Tom, emote, Now), Is.EqualTo(new CatEmote(Tom, emote, Now)));
     }
 
+    [Test]
+    public void AFrogTrick_IsDoneByACatWithAFrogOutOnAWalk_AndRefusedWithout()
+    {
+        var state = new RoomState(Room);
+        state.Join(Tom, "Tom", FurColor.Grey, TabA, Now, clothes: new Clothes(Pet: new PetTag(Guid.NewGuid(), FrogColour.Green, "Pip")));
+        state.Join(Felix, "Felix", FurColor.Black, "felix-tab", Now);
+
+        var done = state.Emote(Tom, "frog-spin", Now);
+        var refused = Assert.Throws<DomainException>(() => state.Emote(Felix, "frog-spin", Now));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(done, Is.EqualTo(new CatEmote(Tom, "frog-spin", Now)));
+            Assert.That(refused?.Message, Is.EqualTo(Emotes.NoFrogOut));
+            Assert.That(state.Cats.Single(c => c.PlayerId == Tom).Pose, Is.EqualTo(CatPose.Standing), "the cat keeps its pose");
+        });
+    }
+
+    [Test]
+    public void OutInTheOpen_AFrogTrick_IsDoneByACatWithAFrogOutOnAWalk_AndRefusedWithout()
+    {
+        var west = new RoomDefinition("west", "West", 20, 20, new Position(0, 0), 100) { Place = new WorldPlace(0, 0) };
+        var world = new OverworldState(new WorldSpace([west]), 100);
+        world.Join(Tom, "Tom", FurColor.Grey, TabA, Now, "west", clothes: new Clothes(Pet: new PetTag(Guid.NewGuid(), FrogColour.Green, "Pip")));
+        world.Join(Felix, "Felix", FurColor.Black, "felix-tab", Now, "west");
+
+        var done = world.Emote(Tom, "frog-roll", Now);
+        var refused = Assert.Throws<DomainException>(() => world.Emote(Felix, "frog-roll", Now));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(done, Is.EqualTo(new CatEmote(Tom, "frog-roll", Now)));
+            Assert.That(refused?.Message, Is.EqualTo(Emotes.NoFrogOut));
+        });
+    }
+
     [TestCase("jump")]
     [TestCase("Sit")]
     [TestCase("")]

@@ -22,6 +22,10 @@ export interface FrogPose {
   kick: number;
   /** How open the eyes are (1: open, 0: shut). */
   eyes: number;
+  /** Tipped forward, nose down (radians): a trick. */
+  flip?: number;
+  /** Rolled over sideways (radians): a trick. */
+  roll?: number;
 }
 
 interface Hop {

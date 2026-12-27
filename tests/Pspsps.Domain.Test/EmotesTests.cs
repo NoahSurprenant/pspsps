@@ -38,4 +38,18 @@ public sealed class EmotesTests
     [TestCase(null, false)]
     public void IsKnown_OnlyTheFiveByTheirExactNames(string? emote, bool known) =>
         Assert.That(Emotes.IsKnown(emote), Is.EqualTo(known));
+
+    [Test]
+    public void FrogTricks_AreTheSixTricksAWalkedFrogDoes_KnownButNeverPoses()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(Emotes.FrogTricks, Is.EqualTo(new[] { "frog-jump", "frog-nuzzle", "frog-headstand", "frog-roll", "frog-spin", "frog-speak" }));
+            Assert.That(Emotes.FrogTricks.All(Emotes.IsKnown), Is.True);
+            Assert.That(Emotes.FrogTricks.All(Emotes.IsFrogTrick), Is.True);
+            Assert.That(Emotes.FrogTricks.Any(Emotes.IsPose), Is.False);
+            Assert.That(Emotes.All.Any(Emotes.IsFrogTrick), Is.False);
+            Assert.That(Emotes.IsFrogTrick("frog-dance"), Is.False);
+        });
+    }
 }

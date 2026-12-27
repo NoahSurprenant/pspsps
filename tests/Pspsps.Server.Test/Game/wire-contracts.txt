@@ -363,6 +363,7 @@ type PawFourView 12: IReadOnlyList<PawFourPayView> Pays
 type PetView 0: Guid Id
 type PetView 1: String Colour
 type PetView 2: String Name
+type PetView 3: String Hat
 type PlayerCard 0: Guid PlayerId
 type PlayerCard 1: String DisplayName
 type PlayerCard 2: String FurColor

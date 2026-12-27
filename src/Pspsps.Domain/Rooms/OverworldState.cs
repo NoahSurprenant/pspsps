@@ -216,10 +216,7 @@ public sealed class OverworldState(WorldSpace space, int capacity)
     public CatEmote Emote(Guid playerId, string emote, DateTimeOffset now)
     {
         var cat = Get(playerId);
-        if (!Emotes.IsKnown(emote))
-        {
-            throw new DomainException("That isn't an emote.");
-        }
+        Emotes.Check(cat, emote);
 
         if (_lastEmotes.TryGetValue(playerId, out var last) && now - last < RoomState.EmoteCooldown)
         {

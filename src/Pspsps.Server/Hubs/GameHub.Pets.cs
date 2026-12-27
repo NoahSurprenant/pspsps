@@ -31,7 +31,40 @@ public sealed partial class GameHub
         return PetsView.From(await PlayersRule(() => pets.BuyFoodAsync(PlayerId, roomId, foodId, ten, CancellationToken.None)));
     }
 
-    /// <summary>A free act of care ("Brush", "Bath", "Sleep" or "Play") for one of the player's own pets.</summary>
+    /// <summary>Buys a frog hat from the machine in the room this tab's cat is in: the Pet Shop's only.</summary>
+    public async Task<PetsView> BuyPetHat(string hatId)
+    {
+        var roomId = await PetShopHereAsync();
+        return PetsView.From(await PlayersRule(() => pets.BuyHatAsync(PlayerId, roomId, hatId, CancellationToken.None)));
+    }
+
+    /// <summary>
+    /// Puts a hat the player has on one of their pets, or takes its hat off (none); on the frog out on a walk, shows the
+    /// room the cat with its frog so.
+    /// </summary>
+    public async Task<PetsView> PutHatOnPet(Guid petId, string? hatId)
+    {
+        var book = await PlayersRule(() => pets.PutHatOnAsync(PlayerId, petId, hatId, CancellationToken.None));
+        if (book.Walking == petId)
+        {
+            await ShowOutfitAsync(book.Wardrobe);
+        }
+
+        return PetsView.From(book);
+    }
+
+    /// <summary>Buys the super toy of a colour ("Green") from the machine in the room this tab's cat is in: the Pet Shop's only.</summary>
+    public async Task<PetsView> BuySuperToy(string colour)
+    {
+        var frog = ColourOf(colour);
+        var roomId = await PetShopHereAsync();
+        return PetsView.From(await PlayersRule(() => pets.BuySuperToyAsync(PlayerId, roomId, frog, CancellationToken.None)));
+    }
+
+    /// <summary>
+    /// An act of care ("Brush", "Bath", "Sleep", "Play", or "SuperPlay" with its colour's super toy) for one of the player's
+    /// own pets.
+    /// </summary>
     public async Task<PetsView> CarePet(Guid petId, string action)
     {
         var care = Enum.TryParse<CareAction>(action, ignoreCase: false, out var parsed) && Enum.IsDefined(parsed)
@@ -39,6 +72,26 @@ public sealed partial class GameHub
             : throw new HubException("That isn't a way to look after a pet.");
         return PetsView.From(await PlayersRule(() => pets.CareAsync(PlayerId, petId, care, CancellationToken.None)));
     }
+
+    /// <summary>
+    /// The frog out on a walk uses a care station ("Eat", "Play", "Rest" or "Clean") of the room this tab's cat is in:
+    /// one need up, free.
+    /// </summary>
+    public async Task<PetsView> UseCareStation(string station)
+    {
+        var care = Enum.TryParse<CareStation>(station, ignoreCase: false, out var parsed) && Enum.IsDefined(parsed)
+            ? parsed
+            : throw new HubException(Domain.Players.Player.NoSuchStationHere);
+        var roomId = await PetShopHereAsync();
+        return PetsView.From(await PlayersRule(() => pets.UseStationAsync(PlayerId, roomId, care, CancellationToken.None)));
+    }
+
+    /// <summary>
+    /// The frog out on a walk digs, asked to, once every two minutes at most: what it found is the answer's
+    /// <see cref="PetsView.Dug"/>, its coins paid at once.
+    /// </summary>
+    public async Task<PetsView> DigWithPet() =>
+        PetsView.From(await PlayersRule(() => pets.DigAsync(PlayerId, CancellationToken.None)));
 
     /// <summary>Feeds one of the player's own pets a food they have.</summary>
     public async Task<PetsView> FeedPet(Guid petId, string foodId) =>
@@ -64,9 +117,13 @@ public sealed partial class GameHub
         return PetsView.From(book);
     }
 
+    /// <summary>Moves one of the player's pets to the backyard (<paramref name="toBackyard"/>) or home, which holds ten.</summary>
+    public async Task<PetsView> MovePet(Guid petId, bool toBackyard) =>
+        PetsView.From(await PlayersRule(() => pets.MoveAsync(PlayerId, petId, toBackyard, CancellationToken.None)));
+
     /// <summary>
     /// The frogs at home in <paramref name="ownerId"/>'s home, for a tab whose cat is in it (anyone else is told none): the
-    /// newest ten, but for the one out on a walk.
+    /// ones that live there (not in the backyard), but for the one out on a walk.
     /// </summary>
     public async Task<IReadOnlyList<PetView>> HomePets(Guid ownerId)
     {
@@ -79,8 +136,8 @@ public sealed partial class GameHub
         return [.. home.Select(tag => PetView.From(tag))];
     }
 
-    // The room this tab's cat is in, for buying at the Pet Shop: only the tab that plays the cat (a replaced one may still
-    // think it is there).
+    // The room this tab's cat is in, for the Pet Shop's stand and machine and the care stations: only the tab that
+    // plays the cat (a replaced one may still think it is there).
     private async Task<string?> PetShopHereAsync()
     {
         if (Here?.RoomKey is not null)

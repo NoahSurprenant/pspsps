@@ -5,11 +5,11 @@ import type { FriendAction } from "./friends";
 import { appLog, hubTracer, serverFetch } from "./telemetry";
 import type { ModerationRequest, Sanction, Warning } from "./moderation";
 import type { ReportRequest } from "./safety";
-import type { CareAction } from "./pets";
+import type { CareAction, CareStation } from "./pets";
 import type { ShopAction } from "./shop";
 import type { WeatherView } from "./weather";
 import type {
-  BallView, CatchView, CatView, ChatView, Emote, EmoteView, Friend, GardenView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
+  BallView, CatchView, CatView, ChatView, Emote, EmoteView, FrogTrick, Friend, GardenView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
   CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, SurfPaidView, Shop, SnowPlanView, SnowScreen,
   PetsView, PetView, SlideScreen, ThrowView, TourAnswerView, TourBoothView, TourResultView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
@@ -594,7 +594,7 @@ export class GameConnection {
     return this.call("PlayTrack", track);
   }
 
-  emote(emote: Emote): Promise<void> {
+  emote(emote: Emote | FrogTrick): Promise<void> {
     return this.call("Emote", emote);
   }
 
@@ -644,6 +644,36 @@ export class GameConnection {
   /** A free act of care for one of the player's own pets. */
   carePet(petId: string, action: CareAction): Promise<PetsView> {
     return this.call<PetsView>("CarePet", petId, action);
+  }
+
+  /** Buys a frog hat from the Pet Shop's machine. */
+  buyPetHat(hatId: string): Promise<PetsView> {
+    return this.call<PetsView>("BuyPetHat", hatId);
+  }
+
+  /** Puts a hat the player has on one of their frogs, or takes its hat off (null). */
+  putHatOnPet(petId: string, hatId: string | null): Promise<PetsView> {
+    return this.call<PetsView>("PutHatOnPet", petId, hatId);
+  }
+
+  /** Moves one of the player's frogs to the backyard, or home (which holds ten). */
+  movePet(petId: string, toBackyard: boolean): Promise<PetsView> {
+    return this.call<PetsView>("MovePet", petId, toBackyard);
+  }
+
+  /** Buys the super toy of a colour ("Green") from the Pet Shop's machine. */
+  buySuperToy(colour: string): Promise<PetsView> {
+    return this.call<PetsView>("BuySuperToy", colour);
+  }
+
+  /** The frog out on a walk digs for treasure (once every two minutes); what it found is the answer's dug. */
+  digWithPet(): Promise<PetsView> {
+    return this.call<PetsView>("DigWithPet");
+  }
+
+  /** The frog out on a walk uses a care station of the room the cat is in. */
+  useCareStation(station: CareStation): Promise<PetsView> {
+    return this.call<PetsView>("UseCareStation", station);
   }
 
   /** Feeds one of the player's own pets a food they have. */

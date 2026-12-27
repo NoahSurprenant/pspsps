@@ -28,6 +28,15 @@ public sealed class Pet
 
     public DateTimeOffset AdoptedAt { get; private set; }
 
+    /// <summary>
+    /// Whether it lives in the backyard rather than the home: it isn't shown at home, and its needs don't change while
+    /// it is there (out on a walk they do).
+    /// </summary>
+    public bool InBackyard { get; private set; }
+
+    /// <summary>The hat it wears (one of <see cref="PetCare.Hats"/>), if any: on a walk, every cat there sees it.</summary>
+    public string? Hat { get; private set; }
+
     public int Food { get; private set; }
 
     public int Play { get; private set; }
@@ -57,9 +66,13 @@ public sealed class Pet
         return Needs.IsFull;
     }
 
+    internal void LiveInBackyard(bool inBackyard) => InBackyard = inBackyard;
+
+    internal void Wear(string? hat) => Hat = hat;
+
     internal void Decay(int ticks, bool walked)
     {
-        if (ticks > 0)
+        if (ticks > 0 && (walked || !InBackyard))
         {
             Needs = Needs.Decayed(ticks, walked);
             Version++;

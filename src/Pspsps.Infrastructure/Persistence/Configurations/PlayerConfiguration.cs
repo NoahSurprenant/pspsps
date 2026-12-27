@@ -28,6 +28,8 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
         // A concurrency token too: two changes of outfit at once are counted one after the other, never both as the same
         // version (a room keeps the newer of two by it).
         builder.Property(p => p.OutfitVersion).IsConcurrencyToken();
+        // And when the walked frog last dug: two tabs digging at once find one thing, the other tab told to wait.
+        builder.Property(p => p.PetDugAt).IsConcurrencyToken();
         // The fire and water suits' points on their old scale (100 a piece), kept for servers from before the experience
         // columns while they still run (the SuitExperience migration): no code reads or writes them. Drop them, and these
         // lines, once none runs.
@@ -77,6 +79,7 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
             pet.Property(x => x.Id).ValueGeneratedNever();
             pet.Property(x => x.Colour).HasConversion<string>().HasMaxLength(16);
             pet.Property(x => x.Name).HasMaxLength(PetCare.MaxNameLength);
+            pet.Property(x => x.Hat).HasMaxLength(32);
             pet.Ignore(x => x.Needs);
             // A concurrency token: care, food and the clock changing a frog at once are made one after the other.
             pet.Property(x => x.Version).IsConcurrencyToken();

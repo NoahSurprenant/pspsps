@@ -60,6 +60,8 @@ export interface PetView {
   id: string;
   colour: string;
   name: string;
+  /** The hat it wears (a frog hat's ID), if any; none from a server before hats. */
+  hat?: string | null;
 }
 
 /** One of the player's own pets, with its four needs, each 0 to 100, and its own toy (PetViews.cs, PetStateView). */
@@ -73,6 +75,12 @@ export interface PetState {
   clean: number;
   toy: string;
   toyName: string;
+  /** Its favourite food (one of PetsView.foundFoods): every need met when it eats one. */
+  favouriteFood: string;
+  /** Whether it lives in the backyard (its needs kept as they are there) rather than at home. */
+  inBackyard: boolean;
+  /** The hat it wears (one of PetsView.hats), if any. */
+  hat: string | null;
 }
 
 /** A food the Pet Shop's machine sells: one's price (0: only in tens), ten's, and what one does to each need. */
@@ -104,6 +112,37 @@ export interface PetsView {
   maxPets: number;
   maxOfEachFood: number;
   maxNameLength: number;
+  /** The foods only a walked frog digs up, never sold. */
+  foundFoods: PetFood[];
+  /** What the walked frog just dug up: only in answer to a dig. */
+  dug: PetDig | null;
+  /** The super toys the Pet Shop's machine sells, one per colour, and what one costs. */
+  superToys: SuperToy[];
+  superToyPrice: number;
+  /** The frog hats the machine sells, and what one costs. */
+  hats: PetHat[];
+  hatPrice: number;
+}
+
+/** A frog hat (PetViews.cs, PetHatView). */
+export interface PetHat {
+  id: string;
+  name: string;
+}
+
+/** A colour's super toy (PetViews.cs, SuperToyView). */
+export interface SuperToy {
+  colour: string;
+  id: string;
+  name: string;
+}
+
+/** What a walked frog dug up (PetViews.cs, PetDigView): coins, or a food only found by digging. */
+export interface PetDig {
+  find: "Coins" | "Food";
+  coins: number;
+  foodId: string | null;
+  foodName: string | null;
 }
 
 /** What a cat wears, sent when it changes (Contracts.cs, OutfitView). */
@@ -443,6 +482,9 @@ export interface WorldSummary {
 /** The emotes a cat can do (RoomState.Emotes on the server). */
 export type Emote = "sit" | "meow" | "wave" | "sleep" | "dance";
 
+/** The tricks a cat asks of its walked frog (Emotes.FrogTricks on the server), sent and heard as emotes. */
+export type FrogTrick = "frog-jump" | "frog-nuzzle" | "frog-headstand" | "frog-roll" | "frog-spin" | "frog-speak";
+
 /** The emotes a cat holds until it walks. */
 export type Pose = "sit" | "sleep" | "dance";
 
@@ -457,7 +499,7 @@ export interface ThrowView {
 
 export interface EmoteView {
   playerId: string;
-  emote: Emote;
+  emote: Emote | FrogTrick;
   at: string;
 }
 

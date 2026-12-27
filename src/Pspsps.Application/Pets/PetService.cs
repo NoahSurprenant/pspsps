@@ -8,9 +8,12 @@ using Pspsps.Domain.Players;
 
 namespace Pspsps.Application.Pets;
 
-internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, IChatFilterProvider chatFilters, TimeProvider time)
+internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, IChatFilterProvider chatFilters, TimeProvider time, Func<int, int>? dice = null)
     : IPetService
 {
+    // The dice digs are rolled with: a whole number below the one given (a test gives its own).
+    private readonly Func<int, int> random = dice ?? Random.Shared.Next;
+
     /// <summary>How many times a change is decided again when the player changed meanwhile, before giving up.</summary>
     internal const int Attempts = 5;
 
@@ -46,6 +49,37 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
             cancellationToken);
     }
 
+    public Task<PetBook> UseStationAsync(Guid playerId, string? roomId, CareStation station, CancellationToken cancellationToken)
+    {
+        var room = roomId is null ? null : rooms.Find(roomId);
+        return ChangeAsync(playerId, player => player.UseCareStation(station, room, time.GetUtcNow()), cancellationToken);
+    }
+
+    public Task<PetBook> BuySuperToyAsync(Guid playerId, string? roomId, FrogColour colour, CancellationToken cancellationToken)
+    {
+        var room = roomId is null ? null : rooms.Find(roomId);
+        return ChangeAsync(
+            playerId,
+            player => { player.SettlePets(time.GetUtcNow()); player.BuySuperToy(colour, room); return false; },
+            cancellationToken);
+    }
+
+    public Task<PetBook> BuyHatAsync(Guid playerId, string? roomId, string hatId, CancellationToken cancellationToken)
+    {
+        var room = roomId is null ? null : rooms.Find(roomId);
+        return ChangeAsync(playerId, player => { player.BuyPetHat(hatId, room); return false; }, cancellationToken);
+    }
+
+    public Task<PetBook> PutHatOnAsync(Guid playerId, Guid petId, string? hatId, CancellationToken cancellationToken) =>
+        ChangeAsync(playerId, player => { player.PutHatOnPet(petId, hatId); return false; }, cancellationToken);
+
+    public async Task<PetBook> DigAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        PetDig? dug = null;
+        var book = await ChangeAsync(playerId, player => { dug = player.DigWithPet(random, time.GetUtcNow()); return false; }, cancellationToken);
+        return book with { Dug = dug };
+    }
+
     public Task<PetBook> CareAsync(Guid playerId, Guid petId, CareAction action, CancellationToken cancellationToken) =>
         ChangeAsync(playerId, player => player.CareForPet(petId, action, time.GetUtcNow()), cancellationToken);
 
@@ -54,6 +88,9 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
 
     public Task<PetBook> WalkAsync(Guid playerId, Guid petId, CancellationToken cancellationToken) =>
         ChangeAsync(playerId, player => { player.WalkPet(petId, time.GetUtcNow()); return false; }, cancellationToken);
+
+    public Task<PetBook> MoveAsync(Guid playerId, Guid petId, bool toBackyard, CancellationToken cancellationToken) =>
+        ChangeAsync(playerId, player => { player.MovePet(petId, toBackyard, time.GetUtcNow()); return false; }, cancellationToken);
 
     public Task<PetBook> StopWalkingAsync(Guid playerId, CancellationToken cancellationToken) =>
         ChangeAsync(playerId, player => { player.StopWalkingPet(time.GetUtcNow()); return false; }, cancellationToken);
@@ -67,7 +104,7 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
     public async Task<IReadOnlyList<PetTag>> AtHomeAsync(Guid ownerId, CancellationToken cancellationToken)
     {
         var owner = await db.Players.AsNoTracking().FirstOrDefaultAsync(p => p.Id == ownerId && p.Pets.Any(), cancellationToken);
-        return owner is null ? [] : [.. owner.PetsShownAtHome.Select(pet => new PetTag(pet.Id, pet.Colour, pet.Name))];
+        return owner is null ? [] : [.. owner.PetsShownAtHome.Select(pet => new PetTag(pet.Id, pet.Colour, pet.Name, pet.Hat))];
     }
 
     // The clock of a player with pets (one without has none to count): read, moved on, saved; decided again on a clash.

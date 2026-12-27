@@ -30,6 +30,67 @@ describe("the pet frogs in a room", () => {
     expect(room.drawn).toEqual([]);
   });
 
+  it("celebrates a frog with every need met: hearts over it a moment, which then go", () => {
+    const room = frogs();
+    room.walk("me", pip, { x: 0, z: 0 });
+    const still = () => ({ at: { x: 0, z: 0 }, to: { x: 0, z: 0 }, facing: Math.PI });
+    room.step(0.1, still);
+
+    room.celebrated("pip");
+    const hearts = () => (scene?.transformNodes ?? []).filter((node) => node.name === "celebration-pip");
+    expect(hearts()).toHaveLength(1);
+    room.step(1, still);
+    expect(hearts()).toHaveLength(1);
+    room.step(3, still);
+    expect(hearts()).toHaveLength(0);
+  });
+
+  it("digs: a mound of earth with what it found beside the frog a moment, coins or a chest", () => {
+    const room = frogs();
+    room.walk("me", pip, { x: 0, z: 0 });
+    const still = () => ({ at: { x: 0, z: 0 }, to: { x: 0, z: 0 }, facing: Math.PI });
+    room.step(0.1, still);
+    const dug = () => (scene?.transformNodes ?? []).filter((node) => node.name === "dig-pip");
+
+    room.dug("pip", "Coins");
+    expect(dug()).toHaveLength(1);
+    room.dug("pip", "Food");
+    expect(dug()).toHaveLength(1);
+    room.step(4, still);
+    expect(dug()).toHaveLength(0);
+  });
+
+  it("does the trick its cat asks for, a croak's bubble over it a moment, and only the cat's own walked frog", () => {
+    const room = frogs();
+    room.walk("me", pip, { x: 0, z: 0 });
+    room.walk("them", pop, { x: 5, z: 0 });
+    const still = () => ({ at: { x: 0, z: 0 }, to: { x: 0, z: 0 }, facing: Math.PI });
+    room.step(0.1, still);
+    const bubble = () => (scene?.transformNodes ?? []).filter((node) => node.name.startsWith("trick-"));
+
+    room.trick("me", "frog-speak");
+    room.trick("nobody", "frog-speak");
+    expect(bubble().map((node) => node.name)).toEqual(["trick-pip"]);
+    room.step(0.7, still);
+    expect(room.tricking("pip")).toBe(true);
+    room.step(1, still);
+    expect(bubble()).toHaveLength(0);
+    expect(room.tricking("pip")).toBe(false);
+  });
+
+  it("draws a frog in its hat, changes it when the cat's frog puts on another, and takes it off", () => {
+    const room = frogs();
+    const hat = () => (scene?.meshes ?? []).filter((mesh) => mesh.name === "frog-pip-hat");
+    room.walk("me", { ...pip, hat: "frog-hat-crown" }, { x: 0, z: 0 });
+    expect(hat()).toHaveLength(1);
+    room.walk("me", { ...pip, hat: "frog-hat-top" }, { x: 0, z: 0 });
+    expect(hat()).toHaveLength(1);
+    room.walk("me", { ...pip, hat: null }, { x: 0, z: 0 });
+    expect(hat()).toHaveLength(0);
+    room.atHome("me", [{ ...pop, hat: "frog-hat-beanie" }], { width: 10, depth: 10 });
+    expect((scene?.meshes ?? []).filter((mesh) => mesh.name === "frog-pop-hat")).toHaveLength(1);
+  });
+
   it("lets only the player's own frogs take a tap", () => {
     const room = frogs();
     room.walk("me", pip, { x: 0, z: 0 });

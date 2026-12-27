@@ -2,13 +2,17 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Pspsps.Domain.Pets;
 
-/// <summary>A free act of care: a brush, a bath, a nap, or a game with the pet's own toy (<see cref="PetCare.ToyOf"/>).</summary>
+/// <summary>
+/// An act of care: a brush, a bath, a nap, or a game with the pet's own toy (<see cref="PetCare.ToyOf"/>), all free; or a
+/// game with its colour's super toy, once bought (<see cref="PetCare.SuperToyOf"/>).
+/// </summary>
 public enum CareAction
 {
     Brush,
     Bath,
     Sleep,
     Play,
+    SuperPlay,
 }
 
 /// <summary>
@@ -34,13 +38,12 @@ public static class PetCare
     public const int AdoptionPrice = 400;
 
     /// <summary>
-    /// How many pets a cat may have for now: as many as its home shows, so every frog can be reached (tapped at home, or
-    /// out on a walk). The rules allow 75, once there is somewhere for the frogs a home doesn't show (a backyard, or a list
-    /// of them).
+    /// How many pets a cat may have: up to <see cref="ShownAtHome"/> at home, the rest in its backyard
+    /// (<see cref="Pet.InBackyard"/>), every one of them listed on the player's own card.
     /// </summary>
-    public const int MaxPets = ShownAtHome;
+    public const int MaxPets = 75;
 
-    /// <summary>How many of a cat's pets its home shows: the newest, but for the one out on a walk.</summary>
+    /// <summary>How many of a cat's pets its home holds; the rest are in its backyard.</summary>
     public const int ShownAtHome = 10;
 
     /// <summary>The most of one food a cat may keep.</summary>
@@ -88,6 +91,69 @@ public static class PetCare
         new("cheese", "Cheese wedge", new PetEffect(Food: 30, Play: -8, Rest: -5, Clean: -1), Price: 8, PriceOfTen: 40),
     ];
 
+    /// <summary>
+    /// The foods only a frog digs up (<see cref="Players.Player.DigWithPet"/>), never sold: each colour's favourite
+    /// (<see cref="FavouriteFoodOf"/>), and two that are no colour's. Fed to a frog whose favourite it isn't, one does what
+    /// it says here.
+    /// </summary>
+    public static IReadOnlyList<PetFood> FoundFoods { get; } =
+    [
+        new("pretzel", "Pretzel", new PetEffect(Food: 30, Play: -5, Rest: -3, Clean: -3), Price: 0, PriceOfTen: 0),
+        new("stinky-cheese", "Stinky cheese", new PetEffect(Food: 20, Play: -10, Rest: -2, Clean: -5), Price: 0, PriceOfTen: 0),
+        new("watermelon", "Watermelon", new PetEffect(Food: 50, Play: -1, Rest: -1, Clean: -10), Price: 0, PriceOfTen: 0),
+        new("sock", "Sock", new PetEffect(Food: 40, Play: -10, Rest: -1, Clean: -10), Price: 0, PriceOfTen: 0),
+        new("tacos", "Tacos", new PetEffect(Food: 40, Play: -5, Rest: -3, Clean: -5), Price: 0, PriceOfTen: 0),
+        new("hummus", "Hummus and pita", new PetEffect(Food: 20, Play: -1, Rest: -5, Clean: -1), Price: 0, PriceOfTen: 0),
+        new("yogurt-parfait", "Yogurt parfait", new PetEffect(Food: 10, Play: -2, Rest: -3, Clean: -2), Price: 0, PriceOfTen: 0),
+        new("fish-burger", "Fish burger", new PetEffect(Food: 50, Play: -5, Rest: -5, Clean: -10), Price: 0, PriceOfTen: 0),
+        new("ice-cream-sandwich", "Ice cream sandwich", new PetEffect(Food: 20, Play: -5, Rest: -3, Clean: -1), Price: 0, PriceOfTen: 0),
+        new("popcorn", "Popcorn", new PetEffect(Food: 10, Play: -3, Rest: -1, Clean: -1), Price: 0, PriceOfTen: 0),
+        new("rainbow-lollipop", "Rainbow lollipop", new PetEffect(Food: 20, Play: 5, Rest: -10, Clean: -1), Price: 0, PriceOfTen: 0),
+        new("chocolate-coin", "Chocolate coin", new PetEffect(Food: 30, Play: -20, Rest: -9, Clean: -1), Price: 0, PriceOfTen: 0),
+    ];
+
+    private static readonly Dictionary<FrogColour, string> Favourites = new()
+    {
+        [FrogColour.Blue] = "pretzel",
+        [FrogColour.Pink] = "watermelon",
+        [FrogColour.Black] = "fish-burger",
+        [FrogColour.Green] = "tacos",
+        [FrogColour.Purple] = "hummus",
+        [FrogColour.Red] = "stinky-cheese",
+        [FrogColour.Yellow] = "popcorn",
+        [FrogColour.White] = "yogurt-parfait",
+        [FrogColour.Orange] = "sock",
+        [FrogColour.Brown] = "ice-cream-sandwich",
+    };
+
+    /// <summary>What a frog's favourite food does: every need met, whatever the food does to other frogs.</summary>
+    public static PetEffect FavouriteEffect { get; } = new(PetNeeds.Full, PetNeeds.Full, PetNeeds.Full, PetNeeds.Full);
+
+    /// <summary>How long a walked frog rests between digs (<see cref="Players.Player.DigWithPet"/>): two minutes, give or take a second.</summary>
+    public static TimeSpan DigCooldown { get; } = TimeSpan.FromSeconds(119);
+
+    /// <summary>The fewest coins a dig finds.</summary>
+    public const int DigCoinsLeast = 10;
+
+    /// <summary>The most coins a dig finds.</summary>
+    public const int DigCoinsMost = 249;
+
+    /// <summary>The dice a dig's luck is rolled with: a number below this, against <see cref="DigLuck"/>.</summary>
+    public const int DigLuckOutOf = 1_000_000;
+
+    /// <summary>
+    /// The odds, 0 to 1 (more for a frog a year old or older), that a dig is lucky (anything may be found, food too, not
+    /// only coins): a third its age in years, and two thirds how well its needs are met (<paramref name="needs"/>: the four
+    /// added up, of 400).
+    /// </summary>
+    public static double DigLuck(TimeSpan age, int needs) => ((age.Days / 365.0) + (needs / 400.0 * 2)) / 3;
+
+    /// <summary>The food a frog of <paramref name="colour"/> likes best: one of <see cref="FoundFoods"/>.</summary>
+    public static PetFood FavouriteFoodOf(FrogColour colour) =>
+        Favourites.TryGetValue(colour, out var id) && FoundFoods.FirstOrDefault(f => f.Id == id) is { } food
+            ? food
+            : throw new DomainException("There is no frog of that colour.");
+
     /// <summary>Each colour's own toy.</summary>
     public static IReadOnlyDictionary<FrogColour, PetToy> Toys { get; } = new Dictionary<FrogColour, PetToy>
     {
@@ -103,22 +169,77 @@ public static class PetCare
         [FrogColour.Brown] = new("toy-spark-globe", "Spark globe"),
     };
 
-    /// <summary>What a free act of care does.</summary>
+    /// <summary>What a super toy costs, at the Pet Shop's machine: one of each colour's, kept for good.</summary>
+    public const int SuperToyPrice = 200;
+
+    /// <summary>Each colour's super toy: a bigger game than its own toy, which costs more of the other needs.</summary>
+    public static IReadOnlyDictionary<FrogColour, PetToy> SuperToys { get; } = new Dictionary<FrogColour, PetToy>
+    {
+        [FrogColour.Blue] = new("super-giant-ball", "Giant bouncy ball"),
+        [FrogColour.Pink] = new("super-trampoline", "Trampoline"),
+        [FrogColour.Black] = new("super-hot-sauce", "Hot sauce"),
+        [FrogColour.Green] = new("super-propeller-cap", "Propeller cap"),
+        [FrogColour.Purple] = new("super-disco-ball", "Disco ball"),
+        [FrogColour.Red] = new("super-cannon", "Toy cannon"),
+        [FrogColour.Yellow] = new("super-film-set", "Film camera and chair"),
+        [FrogColour.White] = new("super-skates", "Ice skates"),
+        [FrogColour.Orange] = new("super-wagon", "Wagon"),
+        [FrogColour.Brown] = new("super-rocket", "Toy rocket"),
+    };
+
+    /// <summary>The super toy a frog of <paramref name="colour"/> plays with.</summary>
+    public static PetToy SuperToyOf(FrogColour colour) =>
+        SuperToys.TryGetValue(colour, out var toy) ? toy : throw new DomainException("There is no frog of that colour.");
+
+    /// <summary>What a frog hat costs, at the Pet Shop's machine: each bought once, worn by any of the cat's frogs.</summary>
+    public const int HatPrice = 200;
+
+    /// <summary>The hats a frog may wear, in the machine's order.</summary>
+    public static IReadOnlyList<PetHat> Hats { get; } =
+    [
+        new("frog-hat-party", "Party hat"),
+        new("frog-hat-top", "Top hat"),
+        new("frog-hat-crown", "Crown"),
+        new("frog-hat-flower", "Flower"),
+        new("frog-hat-beanie", "Beanie"),
+        new("frog-hat-cowboy", "Cowboy hat"),
+        new("frog-hat-pirate", "Pirate hat"),
+        new("frog-hat-headphones", "Headphones"),
+    ];
+
+    /// <summary>The frog hat <paramref name="hatId"/>, if it is one.</summary>
+    public static PetHat? HatOf(string? hatId) => Hats.FirstOrDefault(h => h.Id == hatId);
+
+    /// <summary>What an act of care does.</summary>
     public static PetEffect EffectOf(CareAction action) => action switch
     {
         CareAction.Brush => new PetEffect(Food: -2, Play: 5, Rest: -2, Clean: 5),
         CareAction.Bath => new PetEffect(Food: -5, Play: 10, Rest: -5, Clean: 100),
         CareAction.Sleep => new PetEffect(Food: -5, Play: -10, Rest: 80, Clean: 0),
         CareAction.Play => new PetEffect(Food: -2, Play: 30, Rest: -2, Clean: -5),
+        CareAction.SuperPlay => new PetEffect(Food: -5, Play: 40, Rest: -5, Clean: -10),
         _ => throw new DomainException("That isn't a way to look after a pet."),
     };
 
-    /// <summary>The food with the ID <paramref name="foodId"/>, if it is one.</summary>
-    public static PetFood? FoodOf(string? foodId) => Foods.FirstOrDefault(f => f.Id == foodId);
+    /// <summary>The food with the ID <paramref name="foodId"/>, sold or found, if it is one.</summary>
+    public static PetFood? FoodOf(string? foodId) => Foods.Concat(FoundFoods).FirstOrDefault(f => f.Id == foodId);
+
+    /// <summary>Whether <paramref name="food"/> is one only dug up, never sold.</summary>
+    public static bool IsFound(PetFood food) => FoundFoods.Contains(food);
 
     /// <summary>The toy a frog of <paramref name="colour"/> plays with.</summary>
     public static PetToy ToyOf(FrogColour colour) =>
         Toys.TryGetValue(colour, out var toy) ? toy : throw new DomainException("There is no frog of that colour.");
+
+    /// <summary>What a care station does: one need up, none down, nothing paid.</summary>
+    public static PetEffect EffectOf(CareStation station) => station switch
+    {
+        CareStation.Eat => new PetEffect(Food: 15, Play: 0, Rest: 0, Clean: 0),
+        CareStation.Play => new PetEffect(Food: 0, Play: 20, Rest: 0, Clean: 0),
+        CareStation.Rest => new PetEffect(Food: 0, Play: 0, Rest: 50, Clean: 0),
+        CareStation.Clean => new PetEffect(Food: 0, Play: 0, Rest: 0, Clean: 50),
+        _ => throw new DomainException(Players.Player.NoSuchStationHere),
+    };
 
     /// <summary>
     /// Whether <paramref name="name"/> is a pet's name: 1 to <see cref="MaxNameLength"/> letters, nothing else (no spaces,
@@ -145,3 +266,6 @@ public static class PetCare
         return (ticks, total - Tick * ticks);
     }
 }
+
+/// <summary>A hat a frog may wear (<see cref="PetCare.Hats"/>): its ID and name.</summary>
+public sealed record PetHat(string Id, string Name);

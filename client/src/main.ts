@@ -15,6 +15,7 @@ import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdg
 import { openTourBooth, showsGiveTour, tourGuideHat, tourSheet } from "./tourQuiz";
 import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, pawFourTableOf, playPiano, slideRunOf, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
 import { PetKeeper } from "./petKeeper";
+import { cardFrogs, careStationOf, type CardFrog } from "./pets";
 import { fireSenseiId, snowSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
 import { raceOthersLine, waterSenseiDais, waterSenseiId } from "./waterSensei";
 import { TrackAnnouncements, trackChoices } from "./djTracks";
@@ -487,6 +488,17 @@ const petKeeper = new PetKeeper(connection, overlay, () => scene, (coins) => {
     overlay.setCoins(coins);
   }
 });
+// A frog moved between the home and the backyard: the player's own home, if it is showing, draws its frogs again.
+petKeeper.onHomeChanged = () => {
+  const shown = room;
+  const home = shown?.snapshot.home ?? undefined;
+  if (!home || !isOwnHome(home, me?.id)) return;
+  connection.homePets(home.ownerId)
+    .then((pets) => {
+      if (room === shown) scene?.setHomePets(home.ownerId, pets);
+    })
+    .catch((error: unknown) => appLog.warn("The frogs at home couldn't be loaded", error));
+};
 
 // F3 (or ?debug) shows the room, frame rate and connection health in a corner, and hit boxes over the room and the games.
 const debugWritten = debugBox();
@@ -827,6 +839,8 @@ async function arrivedAt(prop: PropView, view: RoomScene, here: Room): Promise<v
   if (prop.kind === "field-mushrooms") return pickMushrooms(view);
   if (prop.kind === "petshop-adopt-stand") return petKeeper.openAdoption();
   if (prop.kind === "petshop-food-machine") return petKeeper.openFood();
+  const station = careStationOf(prop.kind);
+  if (station) return petKeeper.useStation(station);
   if (prop.kind === "club-dj-stage") return openDjBooth(here, view);
   if (prop.kind === "village2-tour-booth") return startTourBooth();
   overlay.toast(view.tend(prop));
@@ -1905,13 +1919,18 @@ async function friendsChanged(playerId: string): Promise<void> {
 /** The dialogs that show the player's side of the shop: the catalogue, their own card (their wardrobe), and the mirror. */
 type ShopSheet = "catalogue" | "own-card" | "dressing";
 
+/** The player's frogs as their own card last listed them (asked for each time it opens). */
+let ownFrogs: CardFrog[] = [];
+
 /**
  * Opens the catalogue or the player's own card, as the server has the shop now. A refresh (`refresh`) of the one open
  * updates it in place, and does nothing if the player closed it.
  */
 async function openShopSheet(sheet: ShopSheet, refresh = false): Promise<void> {
   try {
-    const shop = await connection.getShop();
+    // The own card lists the player's frogs too: asked for with the shop, and the card shown without them if that fails.
+    const [shop, frogs] = await Promise.all([connection.getShop(), sheet === "own-card" ? connection.getPets().catch(() => undefined) : undefined]);
+    if (frogs) ownFrogs = cardFrogs(frogs);
     if (refresh && overlay.openDialogFor?.kind !== sheet) {
       return;
     }
@@ -2022,7 +2041,13 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
   };
   overlay.showOwnCard(
     me?.displayName ?? "Your cat", shop, pictureOf(me?.displayName ?? "Your cat", withGems(outfit, shop.gems), worn.hat, worn.collar, ...worn.clothes),
-    act, rename, me?.id, isOwnHome(room?.snapshot.home ?? undefined, me?.id) ? undefined : goHome);
+    act, rename, me?.id, isOwnHome(room?.snapshot.home ?? undefined, me?.id) ? undefined : goHome, { rows: ownFrogs, open: openOwnFrog });
+}
+
+/** One of the player's frogs, from their own card: its sheet, docked over the room, in place of the card. */
+function openOwnFrog(petId: string): void {
+  overlay.closeDialog();
+  petKeeper.openPet(petId).catch((error: unknown) => overlay.toast(messageOf(error)));
 }
 
 /** Takes the cat home, from the friends list or its own card. */
