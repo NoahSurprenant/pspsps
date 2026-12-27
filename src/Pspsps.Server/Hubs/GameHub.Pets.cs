@@ -117,6 +117,21 @@ public sealed partial class GameHub
         return PetsView.From(book);
     }
 
+    /// <summary>
+    /// Lets one of the player's pets go, for good, nothing paid back; one out on a walk leaves the cat's side, shown to the
+    /// room the cat is in.
+    /// </summary>
+    public async Task<PetsView> LetPetGo(Guid petId)
+    {
+        var book = await PlayersRule(() => pets.LetGoAsync(PlayerId, petId, CancellationToken.None));
+        if (book.WalkEnded)
+        {
+            await ShowOutfitAsync(book.Wardrobe);
+        }
+
+        return PetsView.From(book);
+    }
+
     /// <summary>Moves one of the player's pets to the backyard (<paramref name="toBackyard"/>) or home, which holds ten.</summary>
     public async Task<PetsView> MovePet(Guid petId, bool toBackyard) =>
         PetsView.From(await PlayersRule(() => pets.MoveAsync(PlayerId, petId, toBackyard, CancellationToken.None)));

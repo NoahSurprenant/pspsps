@@ -8,10 +8,11 @@ namespace Pspsps.Application.Pets;
 /// A player's side of their pets: each pet and its needs (as of now), the one out on a walk, the food and toys they have,
 /// and their coins and outfit (<see cref="Wardrobe"/>, which shows the walked pet in the room). <see cref="Celebrating"/>:
 /// the care just given left every need of its pet met. <see cref="Dug"/>: what the walked frog just dug up.
+/// <see cref="WalkEnded"/>: the frog just let go was out on a walk, so the room the cat is in is to be shown it without.
 /// </summary>
 public sealed record PetBook(
     Wardrobe Wardrobe, IReadOnlyList<PetState> Pets, Guid? Walking, IReadOnlyDictionary<string, int> Supplies, bool Celebrating = false,
-    PetDig? Dug = null)
+    PetDig? Dug = null, bool WalkEnded = false)
 {
     public static PetBook Of(Player player, bool celebrating = false)
     {

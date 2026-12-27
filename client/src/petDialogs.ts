@@ -123,6 +123,8 @@ export interface PetActions {
   move: (toBackyard: boolean) => void;
   /** The frog puts on a hat the player has, or takes its hat off (null). */
   wear: (hatId: string | null) => void;
+  /** Asks to let the frog go (letGoSheet asks again before anything is done). */
+  letGo: () => void;
 }
 
 /** One of the player's own frogs: its name, its four needs, Walk (or Take home), the free care, and the food they have. */
@@ -151,7 +153,8 @@ export function petSheet(view: PetsView, pet: PetState, act: PetActions): Node[]
       ...(move ? [button(move.label, () => act.move(move.toBackyard), "", "move")] : []),
       ...(canDig(view, pet) ? [button("Dig", () => act.dig(), "", "dig")] : []),
       ...careButtons(view, pet).map((care) => button(care.label, () => act.care(care.action), "", care.action)),
-      ...drawers.map((drawer) => drawer.toggle)),
+      ...drawers.map((drawer) => drawer.toggle),
+      button("Let go", () => act.letGo(), "", "let-go")),
     ...drawers.map((drawer) => drawer.panel),
     feeds.length > 0
       ? el("div", { className: "actions" }, ...feeds.map((feed) => button(feed.label, () => act.feed(feed.foodId), "", feed.foodId)))
@@ -180,6 +183,18 @@ function wearButton(hat: HatButton, onClick: () => void): HTMLButtonElement {
   const pick = button(hat.label, onClick, hat.worn ? "primary" : "", hat.hatId ?? "hat-off");
   if (hat.hatId) pick.setAttribute("aria-pressed", String(hat.worn));
   return pick;
+}
+
+/**
+ * Before letting <pet> go: what it means (for good, nothing paid back, what is kept), the button that does it, and Keep,
+ * back to its sheet.
+ */
+export function letGoSheet(pet: PetState, confirm: () => void, keep: () => void): Node[] {
+  return [
+    heading(`Let ${pet.name} go?`),
+    el("p", { text: `${pet.name} will hop off to live in the wild, for good. No coins come back; its hats, toys and food stay with you.` }),
+    el("div", { className: "actions" }, button(`Let ${pet.name} go`, confirm, "danger", "let-go-sure"), button(`Keep ${pet.name}`, keep, "primary", "keep")),
+  ];
 }
 
 /** The player's frogs on their own card (pets.ts cardFrogs): each a button with its colour, which opens its sheet. */

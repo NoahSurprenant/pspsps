@@ -452,6 +452,25 @@ public sealed partial class Player
     }
 
     /// <summary>
+    /// Lets the player's pet <paramref name="petId"/> go, for good: it is no longer theirs, and nothing is paid back. The
+    /// hats, toys and food stay the player's. Let go while out on a walk, the walk ends, a change of what the cat shows
+    /// (<see cref="OutfitVersion"/>).
+    /// </summary>
+    public Pet LetPetGo(Guid petId, DateTimeOffset now)
+    {
+        var pet = PetOf(petId);
+        SettlePets(now);
+        if (WalkingPetId == pet.Id)
+        {
+            WalkingPetId = null;
+            OutfitVersion++;
+        }
+
+        _pets.Remove(pet);
+        return pet;
+    }
+
+    /// <summary>
     /// The player came online, or moved: their pets' needs fall from now while they are away from home
     /// (<paramref name="atHome"/>: in their own home, where they don't). <paramref name="stale"/>: a tab just came and no
     /// other was playing (not a reconnect taking over a live tab): a clock still running is a session that ended without

@@ -3436,6 +3436,31 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task LetPetGo_TheWalkedFrog_ShowsTheRoomTheCatWithoutIt()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.LetGoAsync(Tom.Id, Pip.Id, Arg.Any<CancellationToken>()).Returns(Pets() with { Pets = [], WalkEnded = true });
+
+        var view = await hub.LetPetGo(Pip.Id);
+
+        await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, null, 4));
+        Assert.That(view.Pets, Is.Empty);
+    }
+
+    [Test]
+    public async Task LetPetGo_AFrogAtHome_ShowsTheRoomNothing()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.LetGoAsync(Tom.Id, Pip.Id, Arg.Any<CancellationToken>()).Returns(Pets() with { Pets = [] });
+
+        await hub.LetPetGo(Pip.Id);
+
+        await _room.DidNotReceive().Dress(Arg.Any<OutfitView>());
+    }
+
+    [Test]
     public async Task MovePet_ToTheBackyardOrHome_AndSaysWhereEachFrogLives()
     {
         var hub = Hub();

@@ -626,6 +626,9 @@ food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers
   machine for 200 coins. A frog wears one at a time (`Pet.Hat`); wearing uses nothing up, so any of the cat's frogs may
   wear the same hat. The walked frog's hat is part of what the room knows of the cat (`PetTag.Hat`, `PetView.Hat`), so a
   change of it is a change of outfit and every cat there sees it; a pod from before hats sends none.
+- **Letting a frog go** (`Player.LetPetGo`, the hub's `LetPetGo`, the frog sheet's Let go, then a sheet that asks again):
+  the frog is gone for good, nothing is paid back, and its hats, toys and food stay the cat's. A frog let go while out
+  on a walk leaves its cat's side, shown to the room as a change of outfit.
 - **Walking**: one frog at a time (`Player.WalkingPetId`; walking another sends the first home). It is part of what a
   room knows of the cat (`Clothes.Pet`, `CatView.Pet`), and a change of it is a change of outfit, shown like one
   (`IRoomGrain.Dress`, `CatDressed`), so every cat there sees the frog hop beside its cat, and cats arriving later too.

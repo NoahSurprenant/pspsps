@@ -225,6 +225,32 @@ public sealed class PetsTests
     }
 
     [Test]
+    public async Task AFrogLetGo_IsGoneForGood_TheWalkEnded_AndItsFoodAndToyKept()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(800);
+        var pip = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Red, "Pop", CancellationToken.None);
+        await Pets(time).WalkAsync(cat, pip.Id, CancellationToken.None);
+
+        var after = await Pets(time).LetGoAsync(cat, pip.Id, CancellationToken.None);
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+        var profile = await Game.Get<IPlayerService>().FindAsync(cat, CancellationToken.None);
+        var again = Assert.ThrowsAsync<DomainException>(() => Pets(time).LetGoAsync(cat, pip.Id, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(after.WalkEnded, Is.True);
+            Assert.That(saved.Pets.Select(p => p.Name), Is.EqualTo(new[] { "Pop" }));
+            Assert.That(saved.Walking, Is.Null);
+            Assert.That(saved.Supplies["toy-unicycle"], Is.EqualTo(1));
+            Assert.That(saved.Wardrobe.Coins, Is.Zero, "nothing paid back");
+            Assert.That(profile!.Pet, Is.Null, "what a room is told when the cat arrives");
+            Assert.That(again?.Message, Is.EqualTo("That isn't one of your pets."));
+        });
+    }
+
+    [Test]
     public async Task AHatBought_AndWornByTheWalkedFrog_IsSaved_AndTheRoomsSeeIt()
     {
         var time = new FakeTimeProvider(Start);

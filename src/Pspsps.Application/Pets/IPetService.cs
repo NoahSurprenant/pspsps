@@ -63,6 +63,12 @@ public interface IPetService
     /// <summary>Moves one of the player's pets to the backyard (<paramref name="toBackyard"/>) or home.</summary>
     Task<PetBook> MoveAsync(Guid playerId, Guid petId, bool toBackyard, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Lets one of the player's pets go, for good, with nothing paid back (<see cref="PetBook.WalkEnded"/>: it was out on
+    /// a walk).
+    /// </summary>
+    Task<PetBook> LetGoAsync(Guid playerId, Guid petId, CancellationToken cancellationToken);
+
     /// <summary>The pets <paramref name="ownerId"/>'s home shows (<see cref="Domain.Players.Player.PetsShownAtHome"/>).</summary>
     Task<IReadOnlyList<PetTag>> AtHomeAsync(Guid ownerId, CancellationToken cancellationToken);
 }

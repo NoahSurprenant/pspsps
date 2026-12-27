@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  adoptionProblem, canDig, cardFrogGroups, cardFrogs, careButtons, hatButtons, hatRows, moveButton, sheetDrawers, careLine, careStationOf, digLine, feedButtons, foodRows, nameProblem, needRows, stationLine, superToyOf, superToyRows,
+  adoptionProblem, canDig, cardFrogGroups, cardFrogs, careButtons, hatButtons, hatRows, moveButton, sheetDrawers, careLine, careStationOf, digLine, feedButtons, foodRows, letGoLine, nameProblem, needRows, stationLine, superToyOf, superToyRows,
   titleCased, walkButton,
 } from "./pets";
 import type { PetState, PetsView } from "./types";
@@ -224,5 +224,11 @@ describe("the adoption stand", () => {
     expect(adoptionProblem(view())).toBe("Adopting a frog costs 400 coins. You have 45.");
     expect(adoptionProblem(view({ coins: 400 }))).toBeUndefined();
     expect(adoptionProblem(view({ coins: 400, maxPets: 2 }))).toBe("You have 2 frogs: that's as many as a cat may keep.");
+  });
+});
+
+describe("letting a frog go", () => {
+  it("says it went to the wild, and that what the player has for frogs stays", () => {
+    expect(letGoLine("Pip")).toBe("Pip hopped off to live in the wild. Its hats, toys and food stay with you.");
   });
 });

@@ -4,13 +4,13 @@
 // tap never buys twice (and an adoption carries its own key besides, which the server adopts once).
 import { coveredShare } from "./djMix";
 import { messageOf, type GameConnection } from "./net";
-import { adoptionSheet, foodSheet, petSheet } from "./petDialogs";
-import { careLine, digLine, hatLine, stationLine, superToyOf, titleCased, type CareAction, type CareStation } from "./pets";
+import { adoptionSheet, foodSheet, letGoSheet, petSheet } from "./petDialogs";
+import { careLine, digLine, hatLine, letGoLine, stationLine, superToyOf, titleCased, type CareAction, type CareStation } from "./pets";
 import type { RoomScene } from "./scene";
 import type { OpenDialog, Overlay } from "./ui";
 import type { FrogTrick, PetsView } from "./types";
 
-type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation" | "digWithPet" | "buySuperToy" | "emote" | "movePet" | "buyPetHat" | "putHatOnPet">;
+type PetCalls = Pick<GameConnection, "getPets" | "adoptPet" | "buyPetFood" | "carePet" | "feedPet" | "walkPet" | "useCareStation" | "digWithPet" | "buySuperToy" | "emote" | "movePet" | "buyPetHat" | "putHatOnPet" | "letPetGo">;
 
 /** A sheet docked low over the room, told when it shows and when it goes (Overlay.showPetSheet). */
 export interface Dock {
@@ -19,16 +19,17 @@ export interface Dock {
 }
 
 /** What the keeper shows its sheets with: the overlay, or a test's stand-in. */
-export type PetOverlay = Pick<Overlay, "toast"> & { showPetSheet(open: OpenDialog, children: Node[], dock?: Dock): void };
+export type PetOverlay = Pick<Overlay, "toast" | "closeDialog"> & { showPetSheet(open: OpenDialog, children: Node[], dock?: Dock): void };
 
 /** What builds the sheets (petDialogs.ts; a test hands in its own, to press their buttons). */
 export interface PetSheets {
   adoption: typeof adoptionSheet;
   food: typeof foodSheet;
   pet: typeof petSheet;
+  letGo: typeof letGoSheet;
 }
 
-const realSheets: PetSheets = { adoption: adoptionSheet, food: foodSheet, pet: petSheet };
+const realSheets: PetSheets = { adoption: adoptionSheet, food: foodSheet, pet: petSheet, letGo: letGoSheet };
 
 export class PetKeeper {
   // A change on its way: the next waits for it (and is dropped meanwhile).
@@ -104,7 +105,23 @@ export class PetKeeper {
       trick: (trick) => void this.trick(trick),
       move: (toBackyard) => void this.move(petId, toBackyard),
       wear: (hatId) => void this.wear(petId, hatId),
+      letGo: () => this.askToLetGo(pets, petId),
     }), this.dock());
+  }
+
+  // Letting a frog go is for good: its sheet asks first, and Keep goes back to the frog's sheet.
+  private askToLetGo(pets: PetsView, petId: string): void {
+    const pet = pets.pets.find((p) => p.id === petId);
+    if (!pet) return;
+    this.overlay.showPetSheet({ kind: "let-go", petId }, this.sheets.letGo(pet, () => void this.letGo(pet.id, pet.name), () => this.showPet(pets, petId)), this.dock());
+  }
+
+  private async letGo(petId: string, name: string): Promise<void> {
+    await this.change(() => this.connection.letPetGo(petId), () => {
+      this.overlay.toast(letGoLine(name));
+      this.overlay.closeDialog();
+      this.onHomeChanged?.();
+    });
   }
 
   private async adopt(colour: string, name: string): Promise<void> {

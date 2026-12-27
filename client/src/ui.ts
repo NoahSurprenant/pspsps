@@ -1396,7 +1396,8 @@ export type OpenDialog =
   | { kind: "dj-mix" }
   | { kind: "adopt" }
   | { kind: "pet-food" }
-  | { kind: "pet"; petId: string };
+  | { kind: "pet"; petId: string }
+  | { kind: "let-go"; petId: string };
 
 /** Give a tour, among the emotes: hidden until the cat wears the tour guide hat (Overlay.setTourGuide); none without <tour>. */
 function tourButton(tour: (() => void) | undefined, closeEmotes: () => void): HTMLButtonElement[] {
@@ -1622,8 +1623,8 @@ function sameDialog(a: OpenDialog, b: OpenDialog): boolean {
   if (a.kind === "card" || a.kind === "report") {
     return b.kind === a.kind && b.playerId === a.playerId;
   }
-  if (a.kind === "pet") {
-    return b.kind === "pet" && b.petId === a.petId;
+  if (a.kind === "pet" || a.kind === "let-go") {
+    return b.kind === a.kind && b.petId === a.petId;
   }
   return a.kind === b.kind;
 }

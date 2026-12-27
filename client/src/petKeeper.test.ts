@@ -24,11 +24,13 @@ function later<T>(): { promise: Promise<T>; answer: (value: T) => void } {
 function keeper() {
   const pressed: { adopt?: (colour: string, name: string) => void; buy?: (foodId: string, ten: boolean) => void; buyToy?: (colour: string) => void;
     care?: (action: "Play" | "SuperPlay" | "Brush" | "Bath" | "Sleep") => void; walk?: (id: string | null) => void; dig?: () => void; trick?: (trick: FrogTrick) => void;
-    move?: (toBackyard: boolean) => void; wear?: (hatId: string | null) => void; buyHat?: (hatId: string) => void } = {};
+    move?: (toBackyard: boolean) => void; wear?: (hatId: string | null) => void; buyHat?: (hatId: string) => void; letGo?: () => void;
+    confirm?: () => void; keep?: () => void } = {};
   const sheets: PetSheets = {
     adoption: (_, adopt) => { pressed.adopt = adopt; return []; },
     food: (_, buy, buyToy, buyHat) => { pressed.buy = buy; pressed.buyToy = buyToy; pressed.buyHat = buyHat; return []; },
-    pet: (_, __, act) => { pressed.care = act.care; pressed.walk = act.walk; pressed.dig = act.dig; pressed.trick = act.trick; pressed.move = act.move; pressed.wear = act.wear; return []; },
+    pet: (_, __, act) => { pressed.care = act.care; pressed.walk = act.walk; pressed.dig = act.dig; pressed.trick = act.trick; pressed.move = act.move; pressed.wear = act.wear; pressed.letGo = act.letGo; return []; },
+    letGo: (_, confirm, keep) => { pressed.confirm = confirm; pressed.keep = keep; return []; },
   };
   const connection = {
     getPets: vi.fn(() => Promise.resolve(view())),
@@ -44,8 +46,9 @@ function keeper() {
     movePet: vi.fn<(petId: string, toBackyard: boolean) => Promise<PetsView>>(),
     buyPetHat: vi.fn<(hatId: string) => Promise<PetsView>>(),
     putHatOnPet: vi.fn<(petId: string, hatId: string | null) => Promise<PetsView>>(),
+    letPetGo: vi.fn<(petId: string) => Promise<PetsView>>(),
   };
-  const overlay = { toast: vi.fn(), showPetSheet: vi.fn() };
+  const overlay = { toast: vi.fn(), showPetSheet: vi.fn(), closeDialog: vi.fn() };
   const scene = { petCaredFor: vi.fn(), petDug: vi.fn(), insetBottom: vi.fn() };
   const coins = vi.fn();
   const pets = new PetKeeper(connection as never, overlay, () => scene, coins, sheets);
@@ -213,6 +216,39 @@ describe("the pet keeper", () => {
     await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith("Pip went out to the backyard."));
     expect(connection.movePet).toHaveBeenCalledWith("pip", true);
     expect(homeChanged).toHaveBeenCalled();
+  });
+
+  it("asks before letting a frog go, and Keep goes back to its sheet without asking the server", async () => {
+    const { pets, pressed, connection, overlay } = keeper();
+    await pets.openPet("pip");
+
+    pressed.letGo?.();
+    await vi.waitFor(() => expect(overlay.showPetSheet).toHaveBeenCalledTimes(2));
+    pressed.keep?.();
+
+    await vi.waitFor(() => expect(overlay.showPetSheet).toHaveBeenCalledTimes(3));
+    expect(overlay.showPetSheet.mock.calls.map((call) => (call[0] as { kind: string }).kind)).toEqual(["pet", "let-go", "pet"]);
+    expect(connection.letPetGo).not.toHaveBeenCalled();
+  });
+
+  it("lets a frog go once it is confirmed: says so, closes the sheet, and has the home drawn again", async () => {
+    const { pets, pressed, connection, overlay, coins } = keeper();
+    const homeChanged = vi.fn();
+    pets.onHomeChanged = homeChanged;
+    connection.letPetGo.mockResolvedValue(view({ pets: [] }));
+    await pets.openPet("pip");
+    pressed.letGo?.();
+    await vi.waitFor(() => expect(pressed.confirm).toBeDefined());
+
+    pressed.confirm?.();
+    pressed.confirm?.();
+
+    await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith("Pip hopped off to live in the wild. Its hats, toys and food stay with you."));
+    expect(connection.letPetGo).toHaveBeenCalledTimes(1);
+    expect(connection.letPetGo).toHaveBeenCalledWith("pip");
+    expect(overlay.closeDialog).toHaveBeenCalled();
+    expect(homeChanged).toHaveBeenCalled();
+    expect(coins).toHaveBeenCalledWith(500);
   });
 
   it("buys a hat at the machine, then puts it on the frog from its sheet and says so", async () => {

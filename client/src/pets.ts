@@ -278,6 +278,11 @@ export function sheetDrawers(view: PetsView, pet: PetState): SheetDrawer[] {
   return [...(canDig(view, pet) ? ["tricks" as const] : []), ...(hatButtons(view, pet).length > 0 ? ["hats" as const] : [])];
 }
 
+/** What the player is told once the frog <name> is let go. */
+export function letGoLine(name: string): string {
+  return `${name} hopped off to live in the wild. Its hats, toys and food stay with you.`;
+}
+
 /** What the player is told after putting a hat on <pet>, or taking it off. */
 export function hatLine(pet: PetState, hatName: string | undefined): string {
   return hatName ? `${pet.name} put on the ${hatName}.` : `${pet.name} took its hat off.`;
