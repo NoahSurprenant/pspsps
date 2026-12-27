@@ -209,8 +209,10 @@ export interface CardFrog {
   petId: string;
   name: string;
   colour: string;
-  /** Its name, and whether it is out on a walk or in the backyard, or has a need below a quarter. */
+  /** Its name, and whether it is out on a walk or has a need below a quarter. */
   label: string;
+  /** Whether it lives in the backyard (the card lists those apart). */
+  inBackyard: boolean;
 }
 
 /** Every frog the player has, oldest first, for their own card: from there any of them is walked or cared for. */
@@ -218,11 +220,22 @@ export function cardFrogs(view: PetsView): CardFrog[] {
   return view.pets.map((pet) => {
     const notes = [
       ...(view.walking === pet.id ? ["out on a walk"] : []),
-      ...(pet.inBackyard && view.walking !== pet.id ? ["in the backyard"] : []),
       ...(needRows(pet).some((need) => need.low) ? ["needs care"] : []),
     ];
-    return { petId: pet.id, name: pet.name, colour: pet.colour, label: notes.length > 0 ? `${pet.name}: ${notes.join(", ")}` : pet.name };
+    const label = notes.length > 0 ? `${pet.name}: ${notes.join(", ")}` : pet.name;
+    return { petId: pet.id, name: pet.name, colour: pet.colour, label, inBackyard: pet.inBackyard };
   });
+}
+
+/**
+ * The card's frogs in groups, each under its heading: those at home, then those in the backyard; a cat with none in the
+ * backyard has one group, "Frogs".
+ */
+export function cardFrogGroups(frogs: readonly CardFrog[]): { heading: string; frogs: CardFrog[] }[] {
+  const home = frogs.filter((frog) => !frog.inBackyard);
+  const backyard = frogs.filter((frog) => frog.inBackyard);
+  if (backyard.length === 0) return home.length > 0 ? [{ heading: "Frogs", frogs: home }] : [];
+  return [...(home.length > 0 ? [{ heading: "At home", frogs: home }] : []), { heading: "In the backyard", frogs: backyard }];
 }
 
 /** One of the machine's frog hats: what it is, whether it is had, and its button. */

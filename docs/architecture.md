@@ -641,7 +641,7 @@ Adopting is paid once however many tabs ask at once (`Coins` is a concurrency to
 its cat, aiming where the cat is going, and round props, never over them; the frogs of a home (`HomePets`, for a tab in
 it) wander about it. A tap on one of the player's own frogs opens its sheet (`petKeeper.ts`): its needs, Walk, and the
 care to give it; the Pet Shop's stand and machine open theirs. The player's own card lists every frog they have
-(`cardFrogs`), each opening its sheet, so any of them can be walked or cared for from anywhere.
+(`cardFrogs`; those at home, then those in the backyard, under a heading each), each opening its sheet, so any of them can be walked or cared for from anywhere.
 
 ## Mutes and reports
 

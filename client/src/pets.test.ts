@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  adoptionProblem, canDig, cardFrogs, careButtons, hatButtons, hatRows, moveButton, sheetDrawers, careLine, careStationOf, digLine, feedButtons, foodRows, nameProblem, needRows, stationLine, superToyOf, superToyRows,
+  adoptionProblem, canDig, cardFrogGroups, cardFrogs, careButtons, hatButtons, hatRows, moveButton, sheetDrawers, careLine, careStationOf, digLine, feedButtons, foodRows, nameProblem, needRows, stationLine, superToyOf, superToyRows,
   titleCased, walkButton,
 } from "./pets";
 import type { PetState, PetsView } from "./types";
@@ -138,13 +138,25 @@ describe("frog hats", () => {
 describe("the frogs on the player's own card", () => {
   it("lists every frog, oldest first, the one out on a walk said so, a low need said too", () => {
     expect(cardFrogs(view({ walking: "pop" }))).toEqual([
-      { petId: "pip", name: "Pip", colour: "Green", label: "Pip: needs care" },
-      { petId: "pop", name: "Pop", colour: "Pink", label: "Pop: out on a walk, needs care" },
+      { petId: "pip", name: "Pip", colour: "Green", label: "Pip: needs care", inBackyard: false },
+      { petId: "pop", name: "Pop", colour: "Pink", label: "Pop: out on a walk, needs care", inBackyard: false },
     ]);
     const happy = { ...pip, play: 90, rest: 90 };
-    expect(cardFrogs(view({ pets: [happy] }))).toEqual([{ petId: "pip", name: "Pip", colour: "Green", label: "Pip" }]);
-    expect(cardFrogs(view({ pets: [{ ...happy, inBackyard: true }] }))[0]?.label).toBe("Pip: in the backyard");
+    expect(cardFrogs(view({ pets: [happy] }))).toEqual([{ petId: "pip", name: "Pip", colour: "Green", label: "Pip", inBackyard: false }]);
+    expect(cardFrogs(view({ pets: [{ ...happy, inBackyard: true }] }))[0]).toMatchObject({ label: "Pip", inBackyard: true });
     expect(cardFrogs(view({ pets: [] }))).toEqual([]);
+  });
+});
+
+describe("the own card's frogs, in groups", () => {
+  it("lists those at home under one heading and those in the backyard under another, a group only when it has frogs", () => {
+    const at = (id: string, inBackyard: boolean) => ({ petId: id, name: id, colour: "Green", label: id, inBackyard });
+    expect(cardFrogGroups([at("a", false), at("b", true), at("c", false)])).toEqual([
+      { heading: "At home", frogs: [at("a", false), at("c", false)] },
+      { heading: "In the backyard", frogs: [at("b", true)] },
+    ]);
+    expect(cardFrogGroups([at("a", false)]).map((group) => group.heading)).toEqual(["Frogs"]);
+    expect(cardFrogGroups([])).toEqual([]);
   });
 });
 
