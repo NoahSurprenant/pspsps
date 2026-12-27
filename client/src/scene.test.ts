@@ -805,6 +805,21 @@ describe("RoomScene", () => {
     expect(title()).toEqual(["Ice Cave"]);
   });
 
+  it("leaves a door's name at its door, off the screen when the door is, instead of pulling it in to the edge", () => {
+    const engine = new NullEngine();
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    const door = { id: "lighthouse-inside", x: 5.7, z: 0.5, radius: 0.8, edge: "east" as const, toRoomId: "lighthouse-inside", toRoomName: "Lighthouse" };
+    view.show({ ...room, roomId: "beach", width: 14, depth: 10, doors: [door] });
+    const inner = view as unknown as { project: (spot: unknown) => { x: number; y: number } | undefined; stackDoorLabels: () => void; doorLabels: { label: { linkOffsetX: number } }[] };
+
+    for (const at of [{ x: -900, y: 300 }, { x: 5000, y: 300 }, { x: -3, y: 300 }]) {
+      inner.project = () => at;
+      inner.stackDoorLabels();
+
+      expect(inner.doorLabels.map((entry) => entry.label.linkOffsetX)).toEqual([0]);
+    }
+  });
+
   it("draws a door only ninjas pass open to a ninja from the start, and every other door as before", () => {
     const engine = new NullEngine();
     const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));

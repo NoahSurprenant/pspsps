@@ -164,7 +164,7 @@ export class RoomScene {
   // The chunks showing in world metres: a room alone is one at the middle.
   private chunks: PlacedChunk[] | undefined;
   private groundPatches = 0;
-  private readonly doorLabels: { label: TextBlock; spot: Vector3; length: number }[] = [];
+  private readonly doorLabels: { label: TextBlock; anchor: AbstractMesh; length: number }[] = [];
   // The doors drawn as hatches (hatches.ts): the hinge each lid swings on, how open it is, and the name shown once it is.
   private readonly hatches: { door: DoorView; hinge: TransformNode | undefined; openness: number; label: TextBlock; sealed: boolean }[] = [];
   // Whether the player is a ninja, and the doors drawn sealed to them (DoorView.requires): what shows they are sealed, and
@@ -1780,7 +1780,7 @@ export class RoomScene {
     label.outlineWidth = 3;
     this.gui?.addControl(label);
     label.linkWithMesh(anchor);
-    this.doorLabels.push({ label, spot: new Vector3(x, y, z), length: title.length });
+    this.doorLabels.push({ label, anchor, length: title.length });
     return label;
   }
 
@@ -1840,7 +1840,8 @@ export class RoomScene {
 
   /** Door names that would draw over each other on screen are stacked, the left-most lowest. */
   private stackDoorLabels(): void {
-    const shown = this.doorLabels.map((door) => ({ door, at: this.project(door.spot) }));
+    // The anchor's place in the world (a door under a room's node has its own spot in that room), not its spot in the room.
+    const shown = this.doorLabels.map((door) => ({ door, at: this.project(door.anchor.getAbsolutePosition()) }));
     const placed = shown.filter((item): item is { door: (typeof item)["door"]; at: { x: number; y: number } } => item.at !== undefined);
     // The labels sit on a texture the size of the render, and <project> answers in the canvas's size on the page.
     const canvasWidth = this.engine.getRenderWidth();
@@ -1848,13 +1849,11 @@ export class RoomScene {
     const kept = placed.map(({ door, at }) => {
       const width = door.length * labelCharWidth;
       const x = (at.x * canvasWidth) / pageWidth;
-      const shift = canvasWidth > 0 ? keepOnScreen(x, width, canvasWidth) : 0;
       // A shut hatch's hidden name takes no room.
-      return { door, shift, name: { x: x + shift, y: (at.y * canvasWidth) / pageWidth, width, hidden: !door.label.isVisible } };
+      return { door, name: { x, y: (at.y * canvasWidth) / pageWidth, width, hidden: !door.label.isVisible } };
     });
     const levels = stackLevels(kept.map(({ name }) => name));
-    kept.forEach(({ door, shift }, index) => {
-      door.label.linkOffsetX = shift;
+    kept.forEach(({ door }, index) => {
       door.label.linkOffsetY = -(levels[index] ?? 0) * labelLineHeight;
     });
   }
@@ -1981,19 +1980,6 @@ export function outlineStrips(chunk: PlacedChunk, thickness: number): { x: numbe
 
 const labelCharWidth = 9;
 const labelLineHeight = 18;
-
-/** How far to move a name centred on <x> and <width> wide sideways so it fits a canvas <canvasWidth> wide (none if it is wider than the canvas). */
-export function keepOnScreen(x: number, width: number, canvasWidth: number): number {
-  if (width >= canvasWidth) {
-    return 0;
-  }
-  const left = x - width / 2;
-  const right = x + width / 2;
-  if (left < 0) {
-    return -left;
-  }
-  return right > canvasWidth ? canvasWidth - right : 0;
-}
 
 /** How many lines up each name must sit to clear the names already placed to its left: names are centred on (x, y) and as wide as <width>. */
 export function stackLevels(names: { x: number; y: number; width: number; hidden?: boolean }[]): number[] {
