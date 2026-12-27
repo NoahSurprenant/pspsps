@@ -220,6 +220,21 @@ time; anvils, fish and flower pots join in from the second truck on, and there a
 `StartCatnipHaul` (only from a room with the sacks) and `FinishCatnipHaul` go through `ICatnipHaulGrain` and `CatnipPay`,
 as the cart ride's do.
 
+Frog herding is played at the Pet Park's pen ("Herd frogs into the pen"), over the whole screen: ten frogs sit about a
+meadow, and the player's cat goes where the pointer is (or where the arrow keys run it) to herd them into the pen in the
+middle, inside its ring of hedge, open at the far side (`herding.ts`, `herdingSession.ts`, `herdingScene.ts`,
+`herdingDialog.ts`). The field is 600 by 400 of its own units and the frogs move 24 times a second: a frog the cat comes
+within reach of hops its pace straight away from it (each colour its own reach and pace, `habits`); one that would hop
+into the hedge hops back towards the cat half as far again; landing in the pen catches it (pushed back out, it is
+caught no more), and past the field's edge it gets away. A round's ten frogs are one of five mixes, sat at one of eight
+layouts. A round ends when every frog is caught or gone, or its clock of 120 half-seconds runs out, and scores the
+half-seconds left times the frogs caught, so a round out of time scores nothing; then another round, as many as the player
+likes. Each round is paid as it ends, a coin for ten points, and a round left unfinished (the panel closed) pays nothing: the hub's `StartHerding` and `FinishHerding` (only from
+a room with the pen) go through the player's `IHerdingGrain`, and `HerdPay` pays no more time left than the round
+could have had since it started (a second's slack), and no round pays more than 120 coins a minute played (two a second, the other games' level). On a screen taller
+than it is wide, the camera looks along the field from its side, so the field runs up the screen (the arrow keys turn
+with it).
+
 The DJ mixer is played at the Night Club's DJ booth ("Mix a song" on the booth's sheet, beside the room's tracks). It
 docks under the room (on a phone held upright the room is framed in the screen above it), so the player's cat stays in sight: a row of pads each for a beat, a bass line and a melody, one loop
 at a time in each row, every loop in A minor at 120 beats a minute (`client/src/audio/mix`, CC0, listed in its
@@ -626,6 +641,18 @@ food and toys for them (`PetSupply`, up to 100 of a food). The rules and numbers
   machine for 200 coins. A frog wears one at a time (`Pet.Hat`); wearing uses nothing up, so any of the cat's frogs may
   wear the same hat. The walked frog's hat is part of what the room knows of the cat (`PetTag.Hat`, `PetView.Hat`), so a
   change of it is a change of outfit and every cat there sees it; a pod from before hats sends none.
+- **Frog furniture** (`ShopItem.ForPets`, `Player.BuyPetFurniture`, the hub's `BuyPetFurniture`): sixteen pieces for a
+  home, sold at the Pet Shop's machine and by no catalogue (`ShopCatalog.SoldIn`), each counted and put out as any
+  furniture is (up to five of a piece): beds and houses (a lily pad bed, a frog house, a dome house, a tent) to sleep in,
+  climbing posts, a tower, a running wheel, a ball, a tree and a condo to play on, a water dish, a water bottle and a
+  double dish to eat and drink from, and a washer and a grooming chair to be cleaned in. In the browser
+  (`client/src/frogFurniture.ts`, `PetFrogs.useFurniture`) a frog at home uses a piece now and then on its own, which
+  changes nothing, and care given to it at home sends it to the nearest piece for that care (a nap to a bed, a game to a
+  toy, a meal to a dish, a brush or a bath to the washer or chair), where it sleeps, bounces, eats or wriggles a few
+  seconds; the care does what it does anywhere.
+- **Letting a frog go** (`Player.LetPetGo`, the hub's `LetPetGo`, the frog sheet's Let go, then a sheet that asks again):
+  the frog is gone for good, nothing is paid back, and its hats, toys and food stay the cat's. A frog let go while out
+  on a walk leaves its cat's side, shown to the room as a change of outfit.
 - **Walking**: one frog at a time (`Player.WalkingPetId`; walking another sends the first home). It is part of what a
   room knows of the cat (`Clothes.Pet`, `CatView.Pet`), and a change of it is a change of outfit, shown like one
   (`IRoomGrain.Dress`, `CatDressed`), so every cat there sees the frog hop beside its cat, and cats arriving later too.

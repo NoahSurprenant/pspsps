@@ -1047,6 +1047,49 @@ test("a cat walks its frog where another cat sees it, opens its sheet with a tap
   await expect.poll(async () => (await frogs(other)).length, { timeout: 20_000 }).toBe(0);
   await expect.poll(async () => (await frogs(page)).filter((frog) => frog.walked).length, { timeout: 20_000 }).toBe(1);
   await context.close();
+
+  // The frog is let go: its sheet asks first, and then it is gone from its cat's side.
+  await page.waitForTimeout(1500);
+  const [walked] = (await frogs(page)).filter((frog) => frog.walked);
+  const game = await page.locator("#game").boundingBox();
+  await page.mouse.click(game!.x + walked!.x, game!.y + walked!.y);
+  await page.getByRole("dialog", { name: "Ribbit" }).getByRole("button", { name: "Let go" }).click();
+  const ask = page.getByRole("dialog", { name: "Let Ribbit go?" });
+  await ask.getByRole("button", { name: "Let Ribbit go" }).click();
+  await expect(ask).toBeHidden();
+  await expect.poll(async () => (await frogs(page)).length, { timeout: 20_000 }).toBe(0);
+});
+
+// The herding game: the pen in the Pet Park opens it over the whole screen; a round starts, the cat is run about with
+// the keys, and it closes. It reads the world the first test published.
+test("the pen in the Pet Park opens the herding game over the whole screen", async ({ page }) => {
+  test.setTimeout(120_000);
+  await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="plaza"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "plaza", undefined, { timeout: 20_000 });
+  await page.getByRole("button", { name: /to Pet Park$/ }).focus();
+  await page.keyboard.press("Enter");
+  await expectRoom(page, "Pet Park");
+  await page.getByRole("button", { name: "Herd frogs into the pen" }).focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Frog herding" });
+  await expect(dialog).toBeVisible();
+  const status = dialog.locator(".cart-run-status");
+  await expect(status).toContainText("Press space to start");
+  // Pressed again until the picture is ready and the round starts.
+  await expect(async () => {
+    await page.keyboard.press("Space");
+    await expect(status).not.toContainText("Press space to start", { timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
+  await page.keyboard.down("ArrowUp");
+  await page.waitForTimeout(800);
+  await page.keyboard.up("ArrowUp");
+  await expect(dialog.locator(".cart-run-hud")).toContainText("Caught");
+  await dialog.locator(".cart-run-stage").screenshot({ path: "screenshots/herding.png" });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 });
 
 // The binoculars at Sunny Cove open a view of the sea over the whole screen, which closes again. It reads the world the

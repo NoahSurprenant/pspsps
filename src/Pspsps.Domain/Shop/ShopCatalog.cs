@@ -56,6 +56,24 @@ public static class ShopCatalog
         new(PropKinds.Bookshelf, "Bookshelf", ItemKind.Furniture, 200, Radius: 0.9, AtTheMall: true),
         new(PropKinds.CatTree, "Cat tree", ItemKind.Furniture, 300, Radius: 0.8),
         new(PropKinds.Sofa, "Sofa", ItemKind.Furniture, 350, Radius: 1.2, AtTheMall: true),
+        // Furniture for frogs, sold at the Pet Shop's machine: what they sleep in, play on, eat and drink from and are
+        // groomed in. A frog at home uses it now and then, and is sent to the piece its care is given at.
+        new(PropKinds.FrogBed, "Lily pad bed", ItemKind.Furniture, 250, Radius: 0.5, ForPets: true),
+        new(PropKinds.FrogHouse, "Frog house", ItemKind.Furniture, 500, Radius: 0.7, ForPets: true),
+        new(PropKinds.FrogDome, "Dome house", ItemKind.Furniture, 400, Radius: 0.65, ForPets: true),
+        new(PropKinds.FrogTent, "Frog tent", ItemKind.Furniture, 460, Radius: 0.7, ForPets: true),
+        new(PropKinds.FrogPost, "Climbing post", ItemKind.Furniture, 150, Radius: 0.35, ForPets: true),
+        new(PropKinds.FrogTallPost, "Tall climbing post", ItemKind.Furniture, 250, Radius: 0.4, ForPets: true),
+        new(PropKinds.FrogClimbingTower, "Climbing tower", ItemKind.Furniture, 350, Radius: 0.6, ForPets: true),
+        new(PropKinds.FrogWheel, "Running wheel", ItemKind.Furniture, 150, Radius: 0.5, ForPets: true),
+        new(PropKinds.FrogBall, "Play ball", ItemKind.Furniture, 150, Radius: 0.35, ForPets: true),
+        new(PropKinds.FrogTree, "Frog tree", ItemKind.Furniture, 220, Radius: 0.55, ForPets: true),
+        new(PropKinds.FrogCondo, "Frog condo", ItemKind.Furniture, 280, Radius: 0.6, ForPets: true),
+        new(PropKinds.FrogWaterDish, "Water dish", ItemKind.Furniture, 50, Radius: 0.3, ForPets: true),
+        new(PropKinds.FrogWaterBottle, "Water bottle", ItemKind.Furniture, 50, Radius: 0.3, ForPets: true),
+        new(PropKinds.FrogDoubleDish, "Double dish", ItemKind.Furniture, 80, Radius: 0.4, ForPets: true),
+        new(PropKinds.FrogWasher, "Frog washer", ItemKind.Furniture, 450, Radius: 0.6, ForPets: true),
+        new(PropKinds.FrogGroomingChair, "Grooming chair", ItemKind.Furniture, 400, Radius: 0.5, ForPets: true),
     ];
 
     /// <summary>
@@ -126,13 +144,13 @@ public static class ShopCatalog
 
     /// <summary>
     /// Whether the catalogue in the room <paramref name="roomId"/> sells <paramref name="item"/>: the Mall its own
-    /// things, any other catalogue the rest. While there is no Mall (<paramref name="mallOpen"/> false), the shop sells
+    /// things, any other catalogue the rest, and none the furniture for frogs (<see cref="ShopItem.ForPets"/>). While there is no Mall (<paramref name="mallOpen"/> false), the shop sells
     /// everything, so nothing is out of reach.
     /// </summary>
     public static bool SoldIn(ShopItem item, string roomId, bool mallOpen)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return !mallOpen || item.AtTheMall == (roomId == RoomCatalog.MallId);
+        return !item.ForPets && (!mallOpen || item.AtTheMall == (roomId == RoomCatalog.MallId));
     }
 
     /// <summary>

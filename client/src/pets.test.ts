@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  adoptionProblem, canDig, cardFrogGroups, cardFrogs, careButtons, hatButtons, hatRows, moveButton, sheetDrawers, careLine, careStationOf, digLine, feedButtons, foodRows, nameProblem, needRows, stationLine, superToyOf, superToyRows,
+  adoptionProblem, canDig, cardFrogGroups, cardFrogs, careButtons, hatButtons, hatRows, moveButton, sheetDrawers, careLine, careStationOf, digLine, feedButtons, foodRows, furnitureRows, letGoLine, nameProblem, needRows, stationLine, superToyOf, superToyRows,
   titleCased, walkButton,
 } from "./pets";
 import type { PetState, PetsView } from "./types";
@@ -224,5 +224,31 @@ describe("the adoption stand", () => {
     expect(adoptionProblem(view())).toBe("Adopting a frog costs 400 coins. You have 45.");
     expect(adoptionProblem(view({ coins: 400 }))).toBeUndefined();
     expect(adoptionProblem(view({ coins: 400, maxPets: 2 }))).toBe("You have 2 frogs: that's as many as a cat may keep.");
+  });
+});
+
+describe("letting a frog go", () => {
+  it("says it went to the wild, and that what the player has for frogs stays", () => {
+    expect(letGoLine("Pip")).toBe("Pip hopped off to live in the wild. Its hats, toys and food stay with you.");
+  });
+});
+
+describe("the machine's frog furniture", () => {
+  it("lists each piece with how many the player has, its price, and its button off at five or when too dear", () => {
+    const rows = furnitureRows(view({
+      coins: 200,
+      furniture: [{ id: "frog-bed", name: "Lily pad bed", price: 250 }, { id: "frog-water-dish", name: "Water dish", price: 50 }, { id: "frog-ball", name: "Play ball", price: 150 }],
+      furnitureOwned: { "frog-water-dish": 5, "frog-ball": 1 },
+    }));
+
+    expect(rows).toEqual([
+      { id: "frog-bed", name: "Lily pad bed", have: 0, label: "🪙 250", disabled: true },
+      { id: "frog-water-dish", name: "Water dish", have: 5, label: "🪙 50", disabled: true },
+      { id: "frog-ball", name: "Play ball", have: 1, label: "🪙 150", disabled: false },
+    ]);
+  });
+
+  it("lists none from a server that sells none", () => {
+    expect(furnitureRows(view())).toEqual([]);
   });
 });

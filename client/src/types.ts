@@ -122,6 +122,9 @@ export interface PetsView {
   /** The frog hats the machine sells, and what one costs. */
   hats: PetHat[];
   hatPrice: number;
+  /** The frog furniture the Pet Shop's machine sells (none from a server before it), and how many of each the player has. */
+  furniture?: { id: string; name: string; price: number }[];
+  furnitureOwned?: Record<string, number>;
 }
 
 /** A frog hat (PetViews.cs, PetHatView). */
@@ -183,6 +186,8 @@ export interface ShopItem {
   soldHere?: boolean;
   /** Never sold, earned instead (the fire suit's pieces, at Fire Stones). */
   earned?: boolean;
+  /** Furniture for frogs: no catalogue sells it, the Pet Shop's machine does. */
+  forPets?: boolean;
 }
 
 /**

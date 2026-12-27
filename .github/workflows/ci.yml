@@ -570,6 +570,14 @@ jobs:
           archive: false
           retention-days: 30
           overwrite: true
+      - name: Upload the herding picture
+        if: ${{ !cancelled() && hashFiles('e2e/screenshots/herding.png') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: e2e/screenshots/herding.png
+          archive: false
+          retention-days: 30
+          overwrite: true
       - name: Upload the Paw Four picture
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/paw-four.png') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

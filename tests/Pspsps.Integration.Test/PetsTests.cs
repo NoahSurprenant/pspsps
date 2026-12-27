@@ -225,6 +225,74 @@ public sealed class PetsTests
     }
 
     [Test]
+    public async Task AFrogLetGo_IsGoneForGood_TheWalkEnded_AndItsFoodAndToyKept()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(800);
+        var pip = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Red, "Pop", CancellationToken.None);
+        await Pets(time).WalkAsync(cat, pip.Id, CancellationToken.None);
+
+        var after = await Pets(time).LetGoAsync(cat, pip.Id, CancellationToken.None);
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+        var profile = await Game.Get<IPlayerService>().FindAsync(cat, CancellationToken.None);
+        var again = await Assert.ThrowsAsync<DomainException>(() => Pets(time).LetGoAsync(cat, pip.Id, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(after.WalkEnded, Is.True);
+            Assert.That(saved.Pets.Select(p => p.Name), Is.EqualTo(new[] { "Pop" }));
+            Assert.That(saved.Walking, Is.Null);
+            Assert.That(saved.Supplies["toy-unicycle"], Is.EqualTo(1));
+            Assert.That(saved.Wardrobe.Coins, Is.Zero, "nothing paid back");
+            Assert.That(profile!.Pet, Is.Null, "what a room is told when the cat arrives");
+            Assert.That(again?.Message, Is.EqualTo("That isn't one of your pets."));
+        });
+    }
+
+    [Test]
+    public async Task AFrogWalkedInOneTab_WhileAnotherLetsItGo_IsNotWalked_AndNoFrogIsLeftAtTheCatsSide()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(400);
+        var pip = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        // Tab B lets Pip go just before tab A's walk, decided on Pip still there, is saved.
+        await using var db = RacingContext(ct => Pets(time).LetGoAsync(cat, pip.Id, ct));
+
+        var walk = await Assert.ThrowsAsync<DomainException>(() => Pets(time, db).WalkAsync(cat, pip.Id, CancellationToken.None));
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+        var profile = await Game.Get<IPlayerService>().FindAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(walk?.Message, Is.EqualTo("That isn't one of your pets."));
+            Assert.That(saved.Pets, Is.Empty);
+            Assert.That(saved.Walking, Is.Null);
+            Assert.That(profile!.Pet, Is.Null, "no ghost frog beside the cat");
+        });
+    }
+
+    [Test]
+    public async Task FrogFurnitureBought_AtThePetShop_IsSaved_AndCostsItsPrice()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(600);
+
+        var bought = await Pets(time).BuyFurnitureAsync(cat, "pet-shop", PropKinds.FrogBed, CancellationToken.None);
+        await Pets(time).BuyFurnitureAsync(cat, "pet-shop", PropKinds.FrogWaterDish, CancellationToken.None);
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+        var elsewhere = await Assert.ThrowsAsync<DomainException>(() => Pets(time).BuyFurnitureAsync(cat, "pet-park", PropKinds.FrogBed, CancellationToken.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(bought.Furniture, Is.EqualTo(new Dictionary<string, int> { [PropKinds.FrogBed] = 1 }));
+            Assert.That(saved.Furniture, Is.EqualTo(new Dictionary<string, int> { [PropKinds.FrogBed] = 1, [PropKinds.FrogWaterDish] = 1 }));
+            Assert.That(saved.Wardrobe.Coins, Is.EqualTo(600 - 250 - 50));
+            Assert.That(elsewhere?.Message, Is.EqualTo("Frog furniture comes from the machine in the Pet Shop."));
+        });
+    }
+
+    [Test]
     public async Task AHatBought_AndWornByTheWalkedFrog_IsSaved_AndTheRoomsSeeIt()
     {
         var time = new FakeTimeProvider(Start);

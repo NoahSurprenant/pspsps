@@ -11,6 +11,9 @@ grain ICatnipHaulGrain 1: Task<Int32> Finish(Int32 score)
 grain ICartRunGrain 1: Task Start()
 grain ICartRunGrain 1: Task<Int32> Finish(Int32 score)
 
+grain IHerdingGrain 1: Task Start()
+grain IHerdingGrain 1: Task<Int32> Finish(Int32 caught, Int32 halfSecondsLeft)
+
 grain IDjMixGrain 1: Task Start()
 grain IDjMixGrain 1: Task Play(Int32 loops)
 grain IDjMixGrain 1: Task<Int32> Finish()

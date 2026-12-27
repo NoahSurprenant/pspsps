@@ -255,6 +255,26 @@ export function hatRows(view: PetsView): HatRow[] {
   });
 }
 
+/** How many of a piece of furniture a cat may keep (the server's ShopCatalog.MaxOfEachFurniture). */
+export const maxOfEachFurniture = 5;
+
+/** One piece of frog furniture at the machine: how many the player has, and its button (off at five, or when too dear). */
+export interface FurnitureRow {
+  id: string;
+  name: string;
+  have: number;
+  label: string;
+  disabled: boolean;
+}
+
+/** The frog furniture the machine sells. */
+export function furnitureRows(view: PetsView): FurnitureRow[] {
+  return (view.furniture ?? []).map((piece) => {
+    const have = view.furnitureOwned?.[piece.id] ?? 0;
+    return { id: piece.id, name: piece.name, have, label: `🪙 ${piece.price}`, disabled: have >= maxOfEachFurniture || piece.price > view.coins };
+  });
+}
+
 /** A hat button on a frog's sheet: put on <hatId> (marked if <pet> wears it), or take its hat off (none). */
 export interface HatButton {
   hatId: string | null;
@@ -276,6 +296,11 @@ export type SheetDrawer = "tricks" | "hats";
 
 export function sheetDrawers(view: PetsView, pet: PetState): SheetDrawer[] {
   return [...(canDig(view, pet) ? ["tricks" as const] : []), ...(hatButtons(view, pet).length > 0 ? ["hats" as const] : [])];
+}
+
+/** What the player is told once the frog <name> is let go. */
+export function letGoLine(name: string): string {
+  return `${name} hopped off to live in the wild. Its hats, toys and food stay with you.`;
 }
 
 /** What the player is told after putting a hat on <pet>, or taking it off. */

@@ -1105,14 +1105,15 @@ public sealed record PlayerCardView(
 /// <summary>
 /// Something in the shop (Kind: "Hat", "Collar", "Feet", "Body", "Face", "Hand", "Fur" or "Furniture"; a fur's colour in
 /// FurColor). SoldHere: the catalogue in the room the cat is in sells it. Earned: never sold, earned instead (the fire
-/// suit's pieces), so never SoldHere.
+/// suit's pieces), so never SoldHere. ForPets: frog furniture, sold at the Pet Shop's machine and by no catalogue.
 /// </summary>
-public sealed record ShopItemView(string Id, string Name, string Kind, int Price, string? FurColor, bool SoldHere = false, bool Earned = false)
+public sealed record ShopItemView(
+    string Id, string Name, string Kind, int Price, string? FurColor, bool SoldHere = false, bool Earned = false, bool ForPets = false)
 {
     public static ShopItemView From(ShopItem item, bool soldHere)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return new(item.Id, item.Name, item.Kind.ToString(), item.Price, item.Fur?.ToString(), soldHere && !item.Earned, item.Earned);
+        return new(item.Id, item.Name, item.Kind.ToString(), item.Price, item.Fur?.ToString(), soldHere && !item.Earned, item.Earned, item.ForPets);
     }
 }
 

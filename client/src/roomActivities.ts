@@ -47,6 +47,7 @@ const actions: Record<string, string> = {
   "petpark-zip-tower": "Send your frog down the zip line",
   "petpark-tree-house": "Let your frog nap in the hollow tree",
   "petpark-hydrant": "Wash your frog at the hydrant",
+  "petpark-herding-pen": "Herd frogs into the pen",
   "village2-tour-booth": "Visit the tour booth",
 };
 

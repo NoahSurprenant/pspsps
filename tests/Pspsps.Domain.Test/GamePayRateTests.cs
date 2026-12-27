@@ -1,5 +1,6 @@
 using Pspsps.Domain.CartRun;
 using Pspsps.Domain.Catnip;
+using Pspsps.Domain.Herding;
 using Pspsps.Domain.Mixing;
 using Pspsps.Domain.Pizza;
 using Pspsps.Domain.Surf;
@@ -24,6 +25,7 @@ public sealed class GamePayRateTests
             Assert.That(PizzaPay.PointsPerCoin, Is.EqualTo(4), "Pizza Rush");
             Assert.That(DjMix.PointsPerCoin, Is.EqualTo(10), "DJ mixer");
             Assert.That(SurfPay.PointsPerCoin, Is.EqualTo(10), "Surfing");
+            Assert.That(HerdPay.PointsPerCoin, Is.EqualTo(10), "Frog herding");
         });
     }
 }

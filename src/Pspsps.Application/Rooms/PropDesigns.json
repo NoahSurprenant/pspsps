@@ -153689,5 +153689,2815 @@
         ]
       }
     ]
+  },
+  {
+    "kind": "petpark-herding-pen",
+    "size": 1.6,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 2.75,
+        "height": 0.04,
+        "at": [
+          0,
+          0.02,
+          0
+        ],
+        "colour": "#a6d77a",
+        "sides": 24,
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 1,
+        "height": 0.03,
+        "depth": 0.8,
+        "at": [
+          0,
+          0.05,
+          0.42
+        ],
+        "colour": "#efd58a",
+        "outlined": false
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.42,
+        "at": [
+          -0.62,
+          0.2,
+          0.15
+        ],
+        "colour": "#5fae52",
+        "height": 0.4
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.42,
+        "at": [
+          -0.62,
+          0.2,
+          0.5
+        ],
+        "colour": "#5fae52",
+        "height": 0.4
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.42,
+        "at": [
+          -0.62,
+          0.2,
+          0.85
+        ],
+        "colour": "#4f9e46",
+        "height": 0.4
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.42,
+        "at": [
+          -0.3,
+          0.2,
+          0.95
+        ],
+        "colour": "#4f9e46",
+        "height": 0.4
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.42,
+        "at": [
+          0,
+          0.2,
+          0.98
+        ],
+        "colour": "#4f9e46",
+        "height": 0.4
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.42,
+        "at": [
+          0.3,
+          0.2,
+          0.95
+        ],
+        "colour": "#5fae52",
+        "height": 0.4
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.42,
+        "at": [
+          0.62,
+          0.2,
+          0.85
+        ],
+        "colour": "#5fae52",
+        "height": 0.4
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.42,
+        "at": [
+          0.62,
+          0.2,
+          0.5
+        ],
+        "colour": "#5fae52",
+        "height": 0.4
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.42,
+        "at": [
+          0.62,
+          0.2,
+          0.15
+        ],
+        "colour": "#4f9e46",
+        "height": 0.4
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.62,
+        "at": [
+          -0.95,
+          0.31,
+          -0.95
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.62,
+        "at": [
+          -0.95,
+          0.31,
+          0.95
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.62,
+        "at": [
+          0,
+          0.31,
+          -0.95
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.62,
+        "at": [
+          0,
+          0.31,
+          0.95
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.62,
+        "at": [
+          0.95,
+          0.31,
+          -0.95
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.62,
+        "at": [
+          0.95,
+          0.31,
+          0.95
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.62,
+        "at": [
+          -0.95,
+          0.31,
+          -0.5
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.62,
+        "at": [
+          0.95,
+          0.31,
+          -0.5
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.62,
+        "at": [
+          -0.95,
+          0.31,
+          0
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.62,
+        "at": [
+          0.95,
+          0.31,
+          0
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.62,
+        "at": [
+          -0.95,
+          0.31,
+          0.5
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.62,
+        "at": [
+          0.95,
+          0.31,
+          0.5
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "box",
+        "width": 0.7,
+        "height": 0.07,
+        "depth": 0.05,
+        "at": [
+          -0.635,
+          0.28,
+          0.95
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.05,
+        "height": 0.07,
+        "depth": 0.7,
+        "at": [
+          -0.95,
+          0.28,
+          -0.635
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.05,
+        "height": 0.07,
+        "depth": 0.7,
+        "at": [
+          0.95,
+          0.28,
+          -0.635
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.7,
+        "height": 0.07,
+        "depth": 0.05,
+        "at": [
+          0,
+          0.28,
+          0.95
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.05,
+        "height": 0.07,
+        "depth": 0.7,
+        "at": [
+          -0.95,
+          0.28,
+          0
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.05,
+        "height": 0.07,
+        "depth": 0.7,
+        "at": [
+          0.95,
+          0.28,
+          0
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.7,
+        "height": 0.07,
+        "depth": 0.05,
+        "at": [
+          0.635,
+          0.28,
+          0.95
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.05,
+        "height": 0.07,
+        "depth": 0.7,
+        "at": [
+          -0.95,
+          0.28,
+          0.635
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.05,
+        "height": 0.07,
+        "depth": 0.7,
+        "at": [
+          0.95,
+          0.28,
+          0.635
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.66,
+        "height": 0.07,
+        "depth": 0.05,
+        "at": [
+          -0.68,
+          0.28,
+          -0.95
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.66,
+        "height": 0.07,
+        "depth": 0.05,
+        "at": [
+          0.68,
+          0.28,
+          -0.95
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.7,
+        "height": 0.07,
+        "depth": 0.05,
+        "at": [
+          -0.635,
+          0.5,
+          0.95
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.05,
+        "height": 0.07,
+        "depth": 0.7,
+        "at": [
+          -0.95,
+          0.5,
+          -0.635
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.05,
+        "height": 0.07,
+        "depth": 0.7,
+        "at": [
+          0.95,
+          0.5,
+          -0.635
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.7,
+        "height": 0.07,
+        "depth": 0.05,
+        "at": [
+          0,
+          0.5,
+          0.95
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.05,
+        "height": 0.07,
+        "depth": 0.7,
+        "at": [
+          -0.95,
+          0.5,
+          0
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.05,
+        "height": 0.07,
+        "depth": 0.7,
+        "at": [
+          0.95,
+          0.5,
+          0
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.7,
+        "height": 0.07,
+        "depth": 0.05,
+        "at": [
+          0.635,
+          0.5,
+          0.95
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.05,
+        "height": 0.07,
+        "depth": 0.7,
+        "at": [
+          -0.95,
+          0.5,
+          0.635
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.05,
+        "height": 0.07,
+        "depth": 0.7,
+        "at": [
+          0.95,
+          0.5,
+          0.635
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.66,
+        "height": 0.07,
+        "depth": 0.05,
+        "at": [
+          -0.68,
+          0.5,
+          -0.95
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.66,
+        "height": 0.07,
+        "depth": 0.05,
+        "at": [
+          0.68,
+          0.5,
+          -0.95
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.66,
+        "at": [
+          -0.36,
+          0.33,
+          -0.95
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.66,
+        "at": [
+          0.36,
+          0.33,
+          -0.95
+        ],
+        "colour": "#8a5a32",
+        "sides": 12
+      },
+      {
+        "shape": "box",
+        "width": 0.62,
+        "height": 0.07,
+        "depth": 0.05,
+        "at": [
+          0.5,
+          0.26,
+          -0.69
+        ],
+        "colour": "#d79a5a",
+        "turn": [
+          0,
+          -1.1,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.62,
+        "height": 0.07,
+        "depth": 0.05,
+        "at": [
+          0.5,
+          0.48,
+          -0.69
+        ],
+        "colour": "#d79a5a",
+        "turn": [
+          0,
+          -1.1,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.05,
+        "height": 0.3,
+        "depth": 0.05,
+        "at": [
+          0.52,
+          0.37,
+          -0.6799999999999999
+        ],
+        "colour": "#d79a5a",
+        "turn": [
+          0,
+          -1.1,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.1,
+        "height": 1.05,
+        "at": [
+          -0.6,
+          0.53,
+          -0.62
+        ],
+        "colour": "#7a5230",
+        "sides": 12
+      },
+      {
+        "shape": "box",
+        "width": 0.78,
+        "height": 0.42,
+        "depth": 0.06,
+        "at": [
+          -0.6,
+          1.02,
+          -0.66
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.68,
+        "height": 0.32,
+        "depth": 0.02,
+        "at": [
+          -0.6,
+          1.02,
+          -0.7
+        ],
+        "colour": "#f0d9a0",
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.15,
+        "height": 0.02,
+        "at": [
+          -0.81,
+          1,
+          -0.715
+        ],
+        "colour": "#5fae52",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.05,
+        "height": 0.02,
+        "at": [
+          -0.8500000000000001,
+          1.07,
+          -0.715
+        ],
+        "colour": "#fdf7f0",
+        "sides": 8,
+        "turn": [
+          1.571,
+          0,
+          0
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.05,
+        "height": 0.02,
+        "at": [
+          -0.77,
+          1.07,
+          -0.715
+        ],
+        "colour": "#fdf7f0",
+        "sides": 8,
+        "turn": [
+          1.571,
+          0,
+          0
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.15,
+        "height": 0.02,
+        "at": [
+          -0.6,
+          1,
+          -0.715
+        ],
+        "colour": "#6cc0f0",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.05,
+        "height": 0.02,
+        "at": [
+          -0.64,
+          1.07,
+          -0.715
+        ],
+        "colour": "#fdf7f0",
+        "sides": 8,
+        "turn": [
+          1.571,
+          0,
+          0
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.05,
+        "height": 0.02,
+        "at": [
+          -0.5599999999999999,
+          1.07,
+          -0.715
+        ],
+        "colour": "#fdf7f0",
+        "sides": 8,
+        "turn": [
+          1.571,
+          0,
+          0
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.15,
+        "height": 0.02,
+        "at": [
+          -0.39,
+          1,
+          -0.715
+        ],
+        "colour": "#f49ac0",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.05,
+        "height": 0.02,
+        "at": [
+          -0.43,
+          1.07,
+          -0.715
+        ],
+        "colour": "#fdf7f0",
+        "sides": 8,
+        "turn": [
+          1.571,
+          0,
+          0
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.05,
+        "height": 0.02,
+        "at": [
+          -0.35000000000000003,
+          1.07,
+          -0.715
+        ],
+        "colour": "#fdf7f0",
+        "sides": 8,
+        "turn": [
+          1.571,
+          0,
+          0
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.34,
+        "height": 0.08,
+        "at": [
+          0.55,
+          0.06,
+          -0.15
+        ],
+        "colour": "#8fa3c8",
+        "sides": 16
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.26,
+        "height": 0.02,
+        "at": [
+          0.55,
+          0.1,
+          -0.15
+        ],
+        "colour": "#8fd0e8",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.04,
+        "height": 0.12,
+        "depth": 0.16,
+        "at": [
+          -0.55,
+          0.08,
+          -0.45
+        ],
+        "colour": "#7fb357",
+        "turn": [
+          0,
+          0.3,
+          0
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.04,
+        "height": 0.12,
+        "depth": 0.16,
+        "at": [
+          0.1,
+          0.08,
+          -0.6
+        ],
+        "colour": "#7fb357",
+        "turn": [
+          0,
+          1.2,
+          0
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.04,
+        "height": 0.12,
+        "depth": 0.16,
+        "at": [
+          -0.2,
+          0.08,
+          -0.15
+        ],
+        "colour": "#7fb357",
+        "turn": [
+          0,
+          2.1,
+          0
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.04,
+        "height": 0.12,
+        "depth": 0.16,
+        "at": [
+          0.4,
+          0.08,
+          -0.2
+        ],
+        "colour": "#7fb357",
+        "turn": [
+          0,
+          0.7,
+          0
+        ],
+        "outlined": false
+      }
+    ]
+  },
+  {
+    "kind": "frog-bed",
+    "size": 0.6,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 0.9,
+        "height": 0.08,
+        "at": [
+          0,
+          0.04,
+          0
+        ],
+        "colour": "#5fae52",
+        "sides": 20
+      },
+      {
+        "shape": "box",
+        "width": 0.06,
+        "height": 0.085,
+        "depth": 0.34,
+        "at": [
+          0,
+          0.045,
+          -0.29
+        ],
+        "colour": "#3f7f38",
+        "turn": [
+          0,
+          0,
+          0
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.74,
+        "height": 0.02,
+        "at": [
+          0,
+          0.09,
+          0.02
+        ],
+        "colour": "#7cc46a",
+        "sides": 20,
+        "outlined": false
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.52,
+        "at": [
+          0,
+          0.15,
+          0.06
+        ],
+        "colour": "#f49ac0",
+        "height": 0.14
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.3,
+        "at": [
+          0.02,
+          0.21,
+          0.08
+        ],
+        "colour": "#fbc6dc",
+        "height": 0.06
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.12,
+        "at": [
+          0.3,
+          0.13,
+          -0.18
+        ],
+        "colour": "#ffffff"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.06,
+        "at": [
+          0.3,
+          0.18,
+          -0.18
+        ],
+        "colour": "#ffd84a"
+      }
+    ]
+  },
+  {
+    "kind": "frog-house",
+    "size": 0.9,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 0.86,
+        "height": 0.6,
+        "depth": 0.8,
+        "at": [
+          0,
+          0.3,
+          0.02
+        ],
+        "colour": "#f6dc7a"
+      },
+      {
+        "shape": "box",
+        "width": 0.6,
+        "height": 0.1,
+        "depth": 0.98,
+        "at": [
+          -0.22,
+          0.72,
+          0.02
+        ],
+        "colour": "#5fae52",
+        "turn": [
+          0,
+          0,
+          0.65
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.6,
+        "height": 0.1,
+        "depth": 0.98,
+        "at": [
+          0.22,
+          0.72,
+          0.02
+        ],
+        "colour": "#5fae52",
+        "turn": [
+          0,
+          0,
+          -0.65
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.32,
+        "height": 0.04,
+        "at": [
+          0,
+          0.2,
+          -0.38
+        ],
+        "colour": "#2a2230",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.32,
+        "height": 0.17,
+        "depth": 0.04,
+        "at": [
+          0,
+          0.085,
+          -0.38
+        ],
+        "colour": "#2a2230"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.2,
+        "height": 0.03,
+        "at": [
+          0.27,
+          0.4,
+          -0.39
+        ],
+        "colour": "#8fd0e8",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.2,
+        "height": 0.03,
+        "at": [
+          -0.27,
+          0.4,
+          -0.39
+        ],
+        "colour": "#8fd0e8",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.12,
+        "height": 0.26,
+        "depth": 0.12,
+        "at": [
+          0.24,
+          0.9,
+          0.2
+        ],
+        "colour": "#cf826a"
+      },
+      {
+        "shape": "box",
+        "width": 0.5,
+        "height": 0.03,
+        "depth": 0.2,
+        "at": [
+          0,
+          0.015,
+          -0.52
+        ],
+        "colour": "#e8a24a",
+        "outlined": false
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.14,
+        "at": [
+          0,
+          0.62,
+          -0.4
+        ],
+        "colour": "#f49ac0"
+      }
+    ]
+  },
+  {
+    "kind": "frog-dome",
+    "size": 0.95,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 1,
+        "height": 0.34,
+        "at": [
+          0,
+          0.17,
+          0.06
+        ],
+        "colour": "#eaf6fb",
+        "sides": 24
+      },
+      {
+        "shape": "ball",
+        "diameter": 1,
+        "at": [
+          0,
+          0.34,
+          0.06
+        ],
+        "colour": "#eaf6fb",
+        "height": 0.62
+      },
+      {
+        "shape": "box",
+        "width": 1.02,
+        "height": 0.015,
+        "depth": 0.02,
+        "at": [
+          0,
+          0.25,
+          -0.4
+        ],
+        "colour": "#b8dceb",
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 1.02,
+        "height": 0.015,
+        "depth": 0.02,
+        "at": [
+          0,
+          0.42,
+          -0.4
+        ],
+        "colour": "#b8dceb",
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.46,
+        "height": 0.34,
+        "at": [
+          0,
+          0.24,
+          -0.42
+        ],
+        "colour": "#eaf6fb",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.3,
+        "height": 0.02,
+        "at": [
+          0,
+          0.22,
+          -0.6
+        ],
+        "colour": "#2a2230",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.3,
+        "height": 0.2,
+        "depth": 0.02,
+        "at": [
+          0,
+          0.11,
+          -0.6
+        ],
+        "colour": "#2a2230"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.12,
+        "at": [
+          0.25,
+          0.6,
+          -0.2
+        ],
+        "colour": "#8fd0e8"
+      }
+    ]
+  },
+  {
+    "kind": "frog-tent",
+    "size": 0.95,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 0.7,
+        "height": 0.06,
+        "depth": 1,
+        "at": [
+          -0.24,
+          0.42,
+          0.04
+        ],
+        "colour": "#f08c32",
+        "turn": [
+          0,
+          0,
+          0.82
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.7,
+        "height": 0.06,
+        "depth": 1,
+        "at": [
+          0.24,
+          0.42,
+          0.04
+        ],
+        "colour": "#f08c32",
+        "turn": [
+          0,
+          0,
+          -0.82
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.7,
+        "height": 0.062,
+        "depth": 0.1,
+        "at": [
+          -0.24,
+          0.42,
+          -0.2
+        ],
+        "colour": "#fff3d8",
+        "turn": [
+          0,
+          0,
+          0.82
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.7,
+        "height": 0.062,
+        "depth": 0.1,
+        "at": [
+          0.24,
+          0.42,
+          -0.2
+        ],
+        "colour": "#fff3d8",
+        "turn": [
+          0,
+          0,
+          -0.82
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.7,
+        "height": 0.062,
+        "depth": 0.1,
+        "at": [
+          -0.24,
+          0.42,
+          0.25
+        ],
+        "colour": "#fff3d8",
+        "turn": [
+          0,
+          0,
+          0.82
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.7,
+        "height": 0.062,
+        "depth": 0.1,
+        "at": [
+          0.24,
+          0.42,
+          0.25
+        ],
+        "colour": "#fff3d8",
+        "turn": [
+          0,
+          0,
+          -0.82
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.44,
+        "height": 0.02,
+        "at": [
+          0,
+          0.24,
+          -0.44
+        ],
+        "colour": "#2a2230",
+        "sides": 3,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.05,
+        "height": 0.86,
+        "at": [
+          0,
+          0.43,
+          -0.47
+        ],
+        "colour": "#7a5230",
+        "sides": 16
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.1,
+        "at": [
+          0,
+          0.9,
+          -0.47
+        ],
+        "colour": "#ffd84a"
+      },
+      {
+        "shape": "box",
+        "width": 1,
+        "height": 0.02,
+        "depth": 1.16,
+        "at": [
+          0,
+          0.01,
+          0.04
+        ],
+        "colour": "#c98f5a",
+        "outlined": false
+      }
+    ]
+  },
+  {
+    "kind": "frog-post",
+    "size": 0.5,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 0.5,
+        "height": 0.08,
+        "depth": 0.5,
+        "at": [
+          0,
+          0.04,
+          0
+        ],
+        "colour": "#c98f5a"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.18,
+        "height": 0.7,
+        "at": [
+          0,
+          0.43,
+          0
+        ],
+        "colour": "#e0c08a",
+        "sides": 16
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.19,
+        "height": 0.02,
+        "at": [
+          0,
+          0.25,
+          0
+        ],
+        "colour": "#c9a46a",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.19,
+        "height": 0.02,
+        "at": [
+          0,
+          0.45,
+          0
+        ],
+        "colour": "#c9a46a",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.19,
+        "height": 0.02,
+        "at": [
+          0,
+          0.65,
+          0
+        ],
+        "colour": "#c9a46a",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.4,
+        "height": 0.06,
+        "at": [
+          0,
+          0.81,
+          0
+        ],
+        "colour": "#c98f5a",
+        "sides": 16
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.01,
+        "height": 0.22,
+        "at": [
+          0.16,
+          0.7,
+          -0.08
+        ],
+        "colour": "#2a2230",
+        "sides": 16
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.09,
+        "at": [
+          0.16,
+          0.56,
+          -0.08
+        ],
+        "colour": "#f49ac0"
+      }
+    ]
+  },
+  {
+    "kind": "frog-tall-post",
+    "size": 0.55,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 0.6,
+        "height": 0.08,
+        "depth": 0.6,
+        "at": [
+          0,
+          0.04,
+          0
+        ],
+        "colour": "#8fa3c8"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.18,
+        "height": 1.3,
+        "at": [
+          0,
+          0.73,
+          0
+        ],
+        "colour": "#e0c08a",
+        "sides": 16
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.19,
+        "height": 0.02,
+        "at": [
+          0,
+          0.3,
+          0
+        ],
+        "colour": "#c9a46a",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.19,
+        "height": 0.02,
+        "at": [
+          0,
+          0.55,
+          0
+        ],
+        "colour": "#c9a46a",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.19,
+        "height": 0.02,
+        "at": [
+          0,
+          0.8,
+          0
+        ],
+        "colour": "#c9a46a",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.19,
+        "height": 0.02,
+        "at": [
+          0,
+          1.05,
+          0
+        ],
+        "colour": "#c9a46a",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.19,
+        "height": 0.02,
+        "at": [
+          0,
+          1.3,
+          0
+        ],
+        "colour": "#c9a46a",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.44,
+        "height": 0.06,
+        "at": [
+          0,
+          0.62,
+          0.1
+        ],
+        "colour": "#8fa3c8",
+        "sides": 16
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.44,
+        "height": 0.06,
+        "at": [
+          0,
+          1.41,
+          0
+        ],
+        "colour": "#8fa3c8",
+        "sides": 16
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.01,
+        "height": 0.24,
+        "at": [
+          0.18,
+          1.26,
+          -0.1
+        ],
+        "colour": "#2a2230",
+        "sides": 16
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.1,
+        "at": [
+          0.18,
+          1.1,
+          -0.1
+        ],
+        "colour": "#ffd84a"
+      }
+    ]
+  },
+  {
+    "kind": "frog-climbing-tower",
+    "size": 0.75,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 0.9,
+        "height": 0.08,
+        "depth": 0.9,
+        "at": [
+          0,
+          0.04,
+          0
+        ],
+        "colour": "#c98f5a"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.16,
+        "height": 1,
+        "at": [
+          -0.28,
+          0.58,
+          0.2
+        ],
+        "colour": "#e0c08a",
+        "sides": 16
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.16,
+        "height": 1.5,
+        "at": [
+          0.28,
+          0.83,
+          0.2
+        ],
+        "colour": "#e0c08a",
+        "sides": 16
+      },
+      {
+        "shape": "box",
+        "width": 0.5,
+        "height": 0.36,
+        "depth": 0.42,
+        "at": [
+          -0.12,
+          0.26,
+          -0.15
+        ],
+        "colour": "#e39a7f"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.22,
+        "height": 0.03,
+        "at": [
+          -0.12,
+          0.24,
+          -0.37
+        ],
+        "colour": "#2a2230",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.56,
+        "height": 0.06,
+        "depth": 0.5,
+        "at": [
+          -0.18,
+          1.1,
+          0.12
+        ],
+        "colour": "#c98f5a"
+      },
+      {
+        "shape": "box",
+        "width": 0.5,
+        "height": 0.06,
+        "depth": 0.5,
+        "at": [
+          0.2,
+          1.6,
+          0.14
+        ],
+        "colour": "#c98f5a"
+      },
+      {
+        "shape": "box",
+        "width": 0.5,
+        "height": 0.06,
+        "depth": 0.44,
+        "at": [
+          0.12,
+          0.47,
+          -0.15
+        ],
+        "colour": "#c98f5a"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.17,
+        "height": 0.02,
+        "at": [
+          0.28,
+          0.4,
+          0.2
+        ],
+        "colour": "#c9a46a",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.17,
+        "height": 0.02,
+        "at": [
+          0.28,
+          0.7,
+          0.2
+        ],
+        "colour": "#c9a46a",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.17,
+        "height": 0.02,
+        "at": [
+          0.28,
+          0.95,
+          0.2
+        ],
+        "colour": "#c9a46a",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.17,
+        "height": 0.02,
+        "at": [
+          0.28,
+          1.25,
+          0.2
+        ],
+        "colour": "#c9a46a",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.12,
+        "at": [
+          0.32,
+          1.7,
+          0.14
+        ],
+        "colour": "#6cc0f0"
+      }
+    ]
+  },
+  {
+    "kind": "frog-wheel",
+    "size": 0.55,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 0.7,
+        "height": 0.06,
+        "depth": 0.4,
+        "at": [
+          0,
+          0.03,
+          0
+        ],
+        "colour": "#8fa3c8"
+      },
+      {
+        "shape": "box",
+        "width": 0.06,
+        "height": 0.5,
+        "depth": 0.06,
+        "at": [
+          -0.18,
+          0.3,
+          0.15
+        ],
+        "colour": "#8fa3c8"
+      },
+      {
+        "shape": "box",
+        "width": 0.06,
+        "height": 0.5,
+        "depth": 0.06,
+        "at": [
+          0.18,
+          0.3,
+          0.15
+        ],
+        "colour": "#8fa3c8"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.8,
+        "height": 0.3,
+        "at": [
+          0,
+          0.47,
+          -0.02
+        ],
+        "colour": "#f49ac0",
+        "sides": 24,
+        "turn": [
+          0,
+          1.571,
+          1.571
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.64,
+        "height": 0.302,
+        "at": [
+          0,
+          0.47,
+          -0.02
+        ],
+        "colour": "#fbe3ee",
+        "sides": 24,
+        "turn": [
+          0,
+          1.571,
+          1.571
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.62,
+        "height": 0.03,
+        "depth": 0.02,
+        "at": [
+          0,
+          0.47,
+          -0.18
+        ],
+        "colour": "#f49ac0",
+        "turn": [
+          0,
+          0,
+          0
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.62,
+        "height": 0.03,
+        "depth": 0.02,
+        "at": [
+          0,
+          0.47,
+          -0.18
+        ],
+        "colour": "#f49ac0",
+        "turn": [
+          0,
+          0,
+          1.047
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.62,
+        "height": 0.03,
+        "depth": 0.02,
+        "at": [
+          0,
+          0.47,
+          -0.18
+        ],
+        "colour": "#f49ac0",
+        "turn": [
+          0,
+          0,
+          2.094
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.08,
+        "height": 0.04,
+        "at": [
+          0,
+          0.47,
+          -0.19
+        ],
+        "colour": "#8fa3c8",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "frog-ball",
+    "size": 0.45,
+    "parts": [
+      {
+        "shape": "ball",
+        "diameter": 0.6,
+        "at": [
+          0,
+          0.31,
+          0
+        ],
+        "colour": "#bfe6f5"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.605,
+        "at": [
+          0,
+          0.31,
+          0
+        ],
+        "colour": "#6cc0f0",
+        "height": 0.1,
+        "outlined": false
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.16,
+        "at": [
+          -0.12,
+          0.46,
+          -0.2
+        ],
+        "colour": "#ffffff",
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.4,
+        "height": 0.02,
+        "at": [
+          0,
+          0.01,
+          0
+        ],
+        "colour": "#c9b8a0",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.01,
+        "height": 0.01,
+        "depth": 0.01,
+        "at": [
+          0,
+          0.005,
+          0
+        ],
+        "colour": "#c9b8a0",
+        "outlined": false
+      }
+    ]
+  },
+  {
+    "kind": "frog-tree",
+    "size": 0.65,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 0.32,
+        "height": 0.9,
+        "at": [
+          0,
+          0.45,
+          0.05
+        ],
+        "colour": "#8a5a34",
+        "sides": 16,
+        "top": 0.26
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.16,
+        "height": 0.03,
+        "at": [
+          0,
+          0.35,
+          -0.12
+        ],
+        "colour": "#2a2230",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.36,
+        "height": 0.05,
+        "depth": 0.22,
+        "at": [
+          0.22,
+          0.55,
+          -0.02
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.7,
+        "at": [
+          0,
+          1.05,
+          0.05
+        ],
+        "colour": "#5fae52",
+        "height": 0.56
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.46,
+        "at": [
+          -0.28,
+          0.9,
+          0
+        ],
+        "colour": "#6fbe5c",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.46,
+        "at": [
+          0.28,
+          0.95,
+          0.12
+        ],
+        "colour": "#4f9e46",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.1,
+        "at": [
+          -0.1,
+          1.2,
+          -0.28
+        ],
+        "colour": "#f2705a"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.1,
+        "at": [
+          0.2,
+          1.05,
+          -0.24
+        ],
+        "colour": "#f2705a"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.6,
+        "height": 0.04,
+        "at": [
+          0,
+          0.02,
+          0.05
+        ],
+        "colour": "#7fb357",
+        "sides": 16,
+        "outlined": false
+      }
+    ]
+  },
+  {
+    "kind": "frog-condo",
+    "size": 0.7,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 0.8,
+        "height": 0.45,
+        "depth": 0.7,
+        "at": [
+          0,
+          0.225,
+          0.05
+        ],
+        "colour": "#e8a24a"
+      },
+      {
+        "shape": "box",
+        "width": 0.6,
+        "height": 0.4,
+        "depth": 0.6,
+        "at": [
+          0.08,
+          0.65,
+          0.08
+        ],
+        "colour": "#f6dc7a"
+      },
+      {
+        "shape": "box",
+        "width": 0.84,
+        "height": 0.04,
+        "depth": 0.74,
+        "at": [
+          0,
+          0.47,
+          0.05
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.64,
+        "height": 0.04,
+        "depth": 0.64,
+        "at": [
+          0.08,
+          0.87,
+          0.08
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.22,
+        "height": 0.03,
+        "at": [
+          -0.15,
+          0.2,
+          -0.31
+        ],
+        "colour": "#2a2230",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.2,
+        "height": 0.03,
+        "at": [
+          0.15,
+          0.65,
+          -0.23
+        ],
+        "colour": "#2a2230",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "box",
+        "width": 0.18,
+        "height": 0.03,
+        "depth": 0.03,
+        "at": [
+          0.28,
+          0.15,
+          -0.36
+        ],
+        "colour": "#7a5230"
+      },
+      {
+        "shape": "box",
+        "width": 0.18,
+        "height": 0.03,
+        "depth": 0.03,
+        "at": [
+          0.28,
+          0.3,
+          -0.36
+        ],
+        "colour": "#7a5230"
+      },
+      {
+        "shape": "box",
+        "width": 0.18,
+        "height": 0.03,
+        "depth": 0.03,
+        "at": [
+          0.28,
+          0.45,
+          -0.36
+        ],
+        "colour": "#7a5230"
+      },
+      {
+        "shape": "box",
+        "width": 0.03,
+        "height": 0.55,
+        "depth": 0.03,
+        "at": [
+          0.19,
+          0.28,
+          -0.36
+        ],
+        "colour": "#7a5230"
+      },
+      {
+        "shape": "box",
+        "width": 0.03,
+        "height": 0.55,
+        "depth": 0.03,
+        "at": [
+          0.37,
+          0.28,
+          -0.36
+        ],
+        "colour": "#7a5230"
+      }
+    ]
+  },
+  {
+    "kind": "frog-water-dish",
+    "size": 0.4,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 0.54,
+        "height": 0.12,
+        "at": [
+          0,
+          0.06,
+          0
+        ],
+        "colour": "#6c8fd6",
+        "sides": 16,
+        "top": 0.48
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.42,
+        "height": 0.02,
+        "at": [
+          0,
+          0.11,
+          0
+        ],
+        "colour": "#8fd0e8",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.12,
+        "height": 0.02,
+        "at": [
+          -0.08,
+          0.125,
+          -0.06
+        ],
+        "colour": "#d8f2fb",
+        "sides": 16,
+        "outlined": false
+      }
+    ]
+  },
+  {
+    "kind": "frog-water-bottle",
+    "size": 0.4,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 0.44,
+        "height": 0.06,
+        "depth": 0.3,
+        "at": [
+          0,
+          0.03,
+          0.05
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "box",
+        "width": 0.08,
+        "height": 0.8,
+        "depth": 0.08,
+        "at": [
+          0,
+          0.43,
+          0.16
+        ],
+        "colour": "#b9814a"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.22,
+        "height": 0.42,
+        "at": [
+          0,
+          0.6,
+          0.06
+        ],
+        "colour": "#bfe6f5",
+        "sides": 16
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.2,
+        "height": 0.26,
+        "at": [
+          0,
+          0.52,
+          0.06
+        ],
+        "colour": "#6cc0f0",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.1,
+        "height": 0.06,
+        "at": [
+          0,
+          0.36,
+          0.06
+        ],
+        "colour": "#f2705a",
+        "sides": 16
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.04,
+        "height": 0.22,
+        "at": [
+          0,
+          0.22,
+          0.06
+        ],
+        "colour": "#9aa0ad",
+        "sides": 16
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.05,
+        "at": [
+          0,
+          0.1,
+          0.06
+        ],
+        "colour": "#9aa0ad"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.3,
+        "height": 0.04,
+        "at": [
+          0,
+          0.08,
+          -0.05
+        ],
+        "colour": "#f2705a",
+        "sides": 16
+      }
+    ]
+  },
+  {
+    "kind": "frog-double-dish",
+    "size": 0.55,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 0.74,
+        "height": 0.06,
+        "depth": 0.34,
+        "at": [
+          0,
+          0.03,
+          0
+        ],
+        "colour": "#f2705a"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.32,
+        "height": 0.1,
+        "at": [
+          -0.19,
+          0.11,
+          0
+        ],
+        "colour": "#ffffff",
+        "sides": 16,
+        "top": 0.28
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.32,
+        "height": 0.1,
+        "at": [
+          0.19,
+          0.11,
+          0
+        ],
+        "colour": "#ffffff",
+        "sides": 16,
+        "top": 0.28
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.24,
+        "height": 0.02,
+        "at": [
+          0.19,
+          0.16,
+          0
+        ],
+        "colour": "#8fd0e8",
+        "sides": 16,
+        "outlined": false
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.07,
+        "at": [
+          -0.24,
+          0.17,
+          -0.03
+        ],
+        "colour": "#d98a3a"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.07,
+        "at": [
+          -0.15,
+          0.17,
+          0.04
+        ],
+        "colour": "#d98a3a"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.07,
+        "at": [
+          -0.2,
+          0.17,
+          0.06
+        ],
+        "colour": "#d98a3a"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.07,
+        "at": [
+          -0.14,
+          0.17,
+          -0.05
+        ],
+        "colour": "#d98a3a"
+      }
+    ]
+  },
+  {
+    "kind": "frog-washer",
+    "size": 0.8,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 0.78,
+        "height": 0.8,
+        "depth": 0.7,
+        "at": [
+          0,
+          0.4,
+          0.05
+        ],
+        "colour": "#fdf7f0"
+      },
+      {
+        "shape": "box",
+        "width": 0.78,
+        "height": 0.14,
+        "depth": 0.04,
+        "at": [
+          0,
+          0.72,
+          -0.3
+        ],
+        "colour": "#b8dceb"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.07,
+        "at": [
+          -0.24,
+          0.72,
+          -0.33
+        ],
+        "colour": "#f2705a"
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.07,
+        "at": [
+          -0.1,
+          0.72,
+          -0.33
+        ],
+        "colour": "#f2705a"
+      },
+      {
+        "shape": "box",
+        "width": 0.2,
+        "height": 0.06,
+        "depth": 0.02,
+        "at": [
+          0.2,
+          0.72,
+          -0.33
+        ],
+        "colour": "#2a2230",
+        "outlined": false
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.5,
+        "height": 0.04,
+        "at": [
+          0,
+          0.36,
+          -0.32
+        ],
+        "colour": "#9aa0ad",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ]
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.4,
+        "height": 0.02,
+        "at": [
+          0,
+          0.36,
+          -0.345
+        ],
+        "colour": "#8fd0e8",
+        "sides": 16,
+        "turn": [
+          1.571,
+          0,
+          0
+        ],
+        "outlined": false
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.1,
+        "at": [
+          -0.08,
+          0.32,
+          -0.36
+        ],
+        "colour": "#ffffff",
+        "outlined": false
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.07,
+        "at": [
+          0.08,
+          0.42,
+          -0.36
+        ],
+        "colour": "#ffffff",
+        "outlined": false
+      },
+      {
+        "shape": "box",
+        "width": 0.06,
+        "height": 0.06,
+        "depth": 0.06,
+        "at": [
+          0.33,
+          0.03,
+          -0.23
+        ],
+        "colour": "#9aa0ad"
+      },
+      {
+        "shape": "box",
+        "width": 0.06,
+        "height": 0.06,
+        "depth": 0.06,
+        "at": [
+          -0.33,
+          0.03,
+          -0.23
+        ],
+        "colour": "#9aa0ad"
+      }
+    ]
+  },
+  {
+    "kind": "frog-grooming-chair",
+    "size": 0.65,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 0.5,
+        "height": 0.06,
+        "at": [
+          0,
+          0.03,
+          0.05
+        ],
+        "colour": "#9aa0ad",
+        "sides": 16
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.1,
+        "height": 0.3,
+        "at": [
+          0,
+          0.21,
+          0.05
+        ],
+        "colour": "#9aa0ad",
+        "sides": 16
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.56,
+        "height": 0.14,
+        "at": [
+          0,
+          0.42,
+          0.02
+        ],
+        "colour": "#f49ac0",
+        "sides": 16,
+        "top": 0.5
+      },
+      {
+        "shape": "box",
+        "width": 0.56,
+        "height": 0.42,
+        "depth": 0.12,
+        "at": [
+          0,
+          0.66,
+          0.26
+        ],
+        "colour": "#f49ac0"
+      },
+      {
+        "shape": "box",
+        "width": 0.08,
+        "height": 0.1,
+        "depth": 0.36,
+        "at": [
+          -0.3,
+          0.52,
+          0.04
+        ],
+        "colour": "#9aa0ad"
+      },
+      {
+        "shape": "box",
+        "width": 0.08,
+        "height": 0.1,
+        "depth": 0.36,
+        "at": [
+          0.3,
+          0.52,
+          0.04
+        ],
+        "colour": "#9aa0ad"
+      },
+      {
+        "shape": "cylinder",
+        "diameter": 0.06,
+        "height": 0.5,
+        "at": [
+          0,
+          1.06,
+          0.3
+        ],
+        "colour": "#9aa0ad",
+        "sides": 16
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.5,
+        "at": [
+          0,
+          1.22,
+          0.12
+        ],
+        "colour": "#c79bf0",
+        "height": 0.36
+      },
+      {
+        "shape": "ball",
+        "diameter": 0.12,
+        "at": [
+          0.16,
+          1.2,
+          -0.12
+        ],
+        "colour": "#ffd84a"
+      }
+    ]
   }
 ]

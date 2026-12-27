@@ -55,6 +55,13 @@ describe("countOf and furnitureLeft", () => {
     ]);
   });
 
+  it("lists frog furniture bought at the Pet Shop's machine with the rest, though no catalogue sells it", () => {
+    const frogBed: ShopItem = { id: "frog-bed", name: "Lily pad bed", kind: "Furniture", price: 250, furColor: null, soldHere: false, forPets: true };
+    const withBed: Shop = { ...shop, items: [...items, frogBed], owned: [...shop.owned, "frog-bed"], counts: { ...shop.counts, "frog-bed": 2 } };
+
+    expect(furnitureLeft(withBed, home).map(({ item, owned, out, left }) => [item.id, owned, out, left])).toContainEqual(["frog-bed", 2, 0, 2]);
+  });
+
 });
 
 describe("pieceAt", () => {

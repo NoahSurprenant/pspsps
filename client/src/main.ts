@@ -1289,6 +1289,26 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
     fishing.drop();
     goHome();
   };
+  // The herding pen opens the herding game over the whole screen, as the other arcade games open.
+  const herdingActivity = (prop: PropView): (() => void) | undefined => {
+    if (prop.kind !== "petpark-herding-pen" || !me) return undefined;
+    const outfit = outfitOfDrawn(view.wearingOf(me.id), "Orange");
+    const make = async (canvas: HTMLCanvasElement) => {
+      const [{ herdView }, { catModelFor }] = await Promise.all([import("./herdingScene"), import("./scene")]);
+      return herdView(canvas, outfit, catModelFor);
+    };
+    return () => overlay.showHerding({
+      start: () => connection.startHerding(),
+      finish: async (caught, halfSecondsLeft) => {
+        const paid = await connection.finishHerding(caught, halfSecondsLeft);
+        if (me) {
+          me = { ...me, coins: paid.totalCoins };
+          overlay.setCoins(me.coins);
+        }
+        return paid;
+      },
+    }, make);
+  };
   // The activities that are only the player's own screen: no walk to them, nothing from the server.
   const aloneActivity = (prop: PropView): (() => void | Promise<void>) | undefined => {
     if (prop.kind === "cove-binoculars") return () => overlay.showBinoculars();
@@ -1410,7 +1430,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
       }, ride);
     }
     // The surf spot opens its own screen, as the binoculars do: no walk to it first.
-    const alone = surfActivity(prop) ?? aloneActivity(prop);
+    const alone = surfActivity(prop) ?? herdingActivity(prop) ?? aloneActivity(prop);
     if (alone) return alone();
     const spot = view.approach(prop, snapshot);
     if (!spot) return;

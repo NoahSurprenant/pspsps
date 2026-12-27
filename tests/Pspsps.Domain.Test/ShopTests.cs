@@ -42,7 +42,7 @@ public sealed class ShopTests
             Assert.That(
                 ShopCatalog.All.Where(i => i.AtTheMall).Select(i => i.Id),
                 Is.EquivalentTo(new[] { PropKinds.Plant, PropKinds.FloorLamp, PropKinds.Rug, PropKinds.CafeTable, PropKinds.Armchair, PropKinds.Bookshelf, PropKinds.Sofa }));
-            foreach (var item in ShopCatalog.All)
+            foreach (var item in ShopCatalog.All.Where(i => !i.ForPets))
             {
                 Assert.That(ShopCatalog.SoldIn(item, RoomCatalog.MallId, mallOpen: true), Is.EqualTo(item.AtTheMall), $"{item.Id} at the Mall");
                 Assert.That(ShopCatalog.SoldIn(item, RoomCatalog.ShopId, mallOpen: true), Is.Not.EqualTo(item.AtTheMall), $"{item.Id} at the Cat Shop");

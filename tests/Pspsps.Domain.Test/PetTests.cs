@@ -1231,4 +1231,70 @@ public sealed class PetTests
             Assert.That(PetTag.Of(player), Is.EqualTo(new PetTag(pip.Id, FrogColour.Green, "Pip", "frog-hat-pirate")));
         });
     }
+
+    [Test]
+    public void LettingAFrogGo_TakesItAway_WithNoCoinsBack_AndKeepsItsHatToysAndFood()
+    {
+        var player = CatWith(PetCare.AdoptionPrice + PetCare.HatPrice);
+        var pip = player.AdoptPet(Guid.NewGuid(), FrogColour.Green, "Pip", PetShop, Filter, Now);
+        player.BuyPetHat("frog-hat-crown", PetShop);
+        player.PutHatOnPet(pip.Id, "frog-hat-crown");
+
+        var gone = player.LetPetGo(pip.Id, Now);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(gone, Is.SameAs(pip));
+            Assert.That(player.Pets, Is.Empty);
+            Assert.That(player.Coins, Is.Zero, "nothing is paid back");
+            Assert.That(player.PetSupplyCount("frog-hat-crown"), Is.EqualTo(1), "its hat stays the player's");
+            Assert.That(player.PetSupplyCount("toy-unicycle"), Is.EqualTo(1), "its toy too");
+            Assert.That(player.PetSupplyCount(PetCare.StarterFood), Is.EqualTo(PetCare.StarterFoodCount), "and the food");
+        });
+    }
+
+    [Test]
+    public void LettingTheWalkedFrogGo_EndsTheWalk_AsAChangeOfOutfit()
+    {
+        var (player, pip) = CatWithFrog();
+        player.WalkPet(pip.Id, Now);
+        var before = player.OutfitVersion;
+
+        player.LetPetGo(pip.Id, Now);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(player.WalkingPetId, Is.Null);
+            Assert.That(player.OutfitVersion, Is.EqualTo(before + 1));
+            Assert.That(PetTag.Of(player), Is.Null);
+        });
+    }
+
+    [Test]
+    public void LettingGo_IsOnlyForTheOwnersOwnFrog_AndCountsTheTimeBeforeFirst()
+    {
+        var (player, pip) = CatWithFrog();
+        var (other, _) = CatWithFrog();
+        player.PetsOnline(Now, atHome: false, stale: false);
+
+        var refused = Assert.Throws<DomainException>(() => other.LetPetGo(pip.Id, Now));
+        player.LetPetGo(pip.Id, Now + PetCare.Tick);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused?.Message, Is.EqualTo("That isn't one of your pets."));
+            Assert.That(player.PetsCountedFrom, Is.EqualTo(Now + PetCare.Tick), "the clock was moved on to now");
+        });
+    }
+
+    [Test]
+    public void LettingAFrogAtHomeGo_IsAChangeOfOutfitToo_SoAWalkDecidedOnItMeanwhileIsDecidedAgain()
+    {
+        var (player, pip) = CatWithFrog();
+        var before = player.OutfitVersion;
+
+        player.LetPetGo(pip.Id, Now);
+
+        Assert.That(player.OutfitVersion, Is.EqualTo(before + 1));
+    }
 }

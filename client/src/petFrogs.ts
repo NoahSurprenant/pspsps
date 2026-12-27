@@ -5,6 +5,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import { Frog } from "./frog";
 import { frogKindOf } from "./frogLooks";
 import { clearAt, FrogMoves, frogSpot, FrogWander, hopRoute, leadOf, seedOf, type Footprint, type FrogPose, type Spot } from "./frogMoves";
+import { frogFurnitureOf, furnitureUses, pieceFor, useSpot, useTime, type FurnitureUse } from "./frogFurniture";
 import { drawCelebration, drawDig, drawToy } from "./frogToys";
 import { drawTrick, trickPose, trickTime } from "./frogTricks";
 import { propParts } from "./props";
@@ -32,7 +33,18 @@ interface Shown {
   shown: boolean;
   /** The trick it is doing, how far into it, and what shows over it. */
   trick?: { name: FrogTrick; time: number; over?: TransformNode };
+  /** At home: the piece of furniture it is going to or using, what for, how long since it set off, and whether it is there yet. */
+  use?: { piece: PropView; use: FurnitureUse; time: number; going: boolean };
+  /** At home: how long until it next uses a piece on its own, and its own dice for which. */
+  nextUse?: number;
+  luck?: number;
 }
+
+/** How long a frog at home goes between using its furniture on its own, at least, in seconds (and as long again at most). */
+const useEvery = 15;
+
+/** How long a frog tries to reach a piece before it gives up and wanders on. */
+const reachFor = 8;
 
 /** How far from the player's cat a frog is still moved and drawn: about as far as the camera sees round it. */
 export const frogSight = 45;
@@ -78,8 +90,35 @@ export class PetFrogs {
   /** How many times a frog's spot beside its cat has been worked out (for the tests of what a frame costs). */
   aims = 0;
   private homeFloor = { width: 0, depth: 0 };
+  private furniture: PropView[] = [];
 
   constructor(private readonly scene: Scene, private room: FrogRoom) {}
+
+  /** The home's props: its frog furniture is what its frogs use. */
+  setFurniture(props: readonly PropView[]): void {
+    this.furniture = frogFurnitureOf(props);
+    for (const shown of this.home.values()) {
+      if (shown.use && !this.furniture.includes(shown.use.piece)) shown.use = undefined;
+    }
+  }
+
+  /**
+   * The frog <petId> at home was given care that is given at a piece for <use> (a nap in a bed): it goes to the nearest such
+   * piece and uses it. Whether it has one to go to (a frog out on a walk has none).
+   */
+  useFurniture(petId: string, use: FurnitureUse): boolean {
+    const shown = this.home.get(petId);
+    const piece = shown && pieceFor(use, this.furniture, shown.moves.at);
+    if (!shown || !piece) return false;
+    shown.use = { piece, use, time: 0, going: true };
+    return true;
+  }
+
+  /** What the frog <petId> is using a piece of furniture for, if it is there using one (for the tests). */
+  using(petId: string): FurnitureUse | undefined {
+    const use = this.home.get(petId)?.use;
+    return use && !use.going ? use.use : undefined;
+  }
 
   /** What frogs keep clear of changed (a home's furniture). */
   setProps(props: readonly Footprint[]): void {
@@ -113,6 +152,7 @@ export class PetFrogs {
     this.home.delete(pet.id);
     if (fromHome) {
       fromHome.wander = undefined;
+      fromHome.use = undefined;
       this.walked.set(ownerId, fromHome);
       return;
     }
@@ -171,9 +211,40 @@ export class PetFrogs {
     }
     for (const shown of this.home.values()) {
       if (!this.inSight(shown, shown.moves.at, focus)) continue;
-      const goal = shown.wander?.next(seconds, shown.moves.at) ?? shown.moves.at;
-      this.draw(shown, seconds, goal, Math.PI);
+      // Sitting about or using a piece of its furniture in front of it, it faces the room.
+      this.draw(shown, seconds, this.homeGoal(shown, seconds), Math.PI);
     }
+  }
+
+  // Where a frog at home heads: to the piece it is going to use, nowhere while it uses it, else about the home; now and
+  // then, to a piece of furniture to use on its own.
+  private homeGoal(shown: Shown, seconds: number): Spot {
+    const use = shown.use;
+    if (use) {
+      use.time += seconds;
+      const spot = useSpot(use.piece);
+      if (use.going && Math.hypot(spot.x - shown.moves.at.x, spot.z - shown.moves.at.z) < 0.3) {
+        use.going = false;
+        use.time = 0;
+      }
+      if (use.going ? use.time < reachFor : use.time < useTime) return use.going ? spot : shown.moves.at;
+      shown.use = undefined;
+      return shown.moves.at;
+    }
+    // Its dice are rolled only when it is time, so the same frog makes the same choices at any frame rate.
+    shown.nextUse = (shown.nextUse ?? useEvery * (1 + this.roll(shown))) - seconds;
+    if (shown.nextUse > 0 || this.furniture.length === 0) return shown.wander?.next(seconds, shown.moves.at) ?? shown.moves.at;
+    const piece = this.furniture[Math.floor(this.roll(shown) * this.furniture.length)];
+    shown.nextUse = useEvery * (1 + this.roll(shown));
+    if (!piece) return shown.moves.at;
+    shown.use = { piece, use: furnitureUses[piece.kind] ?? "play", time: 0, going: true };
+    return useSpot(piece);
+  }
+
+  // The frog's own dice, 0 to 1: the same frog makes the same choices.
+  private roll(shown: Shown): number {
+    shown.luck = ((shown.luck ?? (seedOf(shown.pet.id) % 2147483646) + 1) * 16807) % 2147483647;
+    return (shown.luck - 1) / 2147483646;
   }
 
   // Where a walked frog aims: beside where its cat is going, a hop ahead; worked out again when the cat is sent
@@ -301,7 +372,7 @@ export class PetFrogs {
     for (let left = Math.min(seconds, longestStep); left > 0; left -= 1 / 120) {
       pose = shown.moves.step(Math.min(left, 1 / 120), spot, facing);
     }
-    pose = this.tricked(shown, seconds, pose);
+    pose = this.usePose(shown, this.tricked(shown, seconds, pose));
     shown.frog.draw(pose, this.room.height(pose));
     if (shown.toy) {
       if (shown.toy.follows) shown.toy.node.position.set(pose.x, this.room.height(pose), pose.z);
@@ -325,6 +396,21 @@ export class PetFrogs {
     }
     trick.over?.position.set(pose.x, this.room.height(pose), pose.z);
     return this.room.still ? pose : trickPose(trick.name, trick.time, pose);
+  }
+
+  // <pose> as using a piece has it: asleep in a bed, bouncing on a toy, bobbing at a dish, wriggling in the washer (with
+  // reduced motion, only asleep).
+  private usePose(shown: Shown, pose: FrogPose): FrogPose {
+    const use = shown.use;
+    if (!use || use.going) return pose;
+    const t = use.time;
+    if (use.use === "rest") return { ...pose, eyes: 0, stretch: 1 + 0.03 * Math.sin(t * 2) };
+    if (this.room.still) return pose;
+    switch (use.use) {
+      case "play": return { ...pose, lift: pose.lift + 0.12 * Math.abs(Math.sin(t * 5)), kick: 0.4 * Math.abs(Math.sin(t * 5)) };
+      case "eat": return { ...pose, stretch: 1 - 0.08 * Math.abs(Math.sin(t * 6)) };
+      default: return { ...pose, roll: 0.25 * Math.sin(t * 9) };
+    }
   }
 
   private forget(shown: Shown): void {

@@ -356,6 +356,16 @@ export class GameConnection {
     return this.call<CartRunPaidView>("FinishCartRun", score);
   }
 
+  /** Starts a round of herding frogs, at the Pet Park's pen. */
+  startHerding(): Promise<void> {
+    return this.call("StartHerding");
+  }
+
+  /** Ends the round started, with the frogs in the pen and the half-seconds left, and is paid for it. */
+  finishHerding(caught: number, halfSecondsLeft: number): Promise<CartRunPaidView> {
+    return this.call<CartRunPaidView>("FinishHerding", caught, halfSecondsLeft);
+  }
+
   startCatnipHaul(): Promise<void> {
     return this.call("StartCatnipHaul");
   }
@@ -659,6 +669,16 @@ export class GameConnection {
   /** Moves one of the player's frogs to the backyard, or home (which holds ten). */
   movePet(petId: string, toBackyard: boolean): Promise<PetsView> {
     return this.call<PetsView>("MovePet", petId, toBackyard);
+  }
+
+  /** Buys a piece of frog furniture from the Pet Shop's machine. */
+  buyPetFurniture(itemId: string): Promise<PetsView> {
+    return this.call<PetsView>("BuyPetFurniture", itemId);
+  }
+
+  /** Lets one of the player's frogs go, for good (nothing is paid back). */
+  letPetGo(petId: string): Promise<PetsView> {
+    return this.call<PetsView>("LetPetGo", petId);
   }
 
   /** Buys the super toy of a colour ("Green") from the Pet Shop's machine. */

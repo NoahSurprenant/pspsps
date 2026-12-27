@@ -64,6 +64,12 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
             cancellationToken);
     }
 
+    public Task<PetBook> BuyFurnitureAsync(Guid playerId, string? roomId, string itemId, CancellationToken cancellationToken)
+    {
+        var room = roomId is null ? null : rooms.Find(roomId);
+        return ChangeAsync(playerId, player => { player.BuyPetFurniture(itemId, room, time.GetUtcNow()); return false; }, cancellationToken);
+    }
+
     public Task<PetBook> BuyHatAsync(Guid playerId, string? roomId, string hatId, CancellationToken cancellationToken)
     {
         var room = roomId is null ? null : rooms.Find(roomId);
@@ -91,6 +97,16 @@ internal sealed class PetService(IApplicationDbContext db, IRoomLibrary rooms, I
 
     public Task<PetBook> MoveAsync(Guid playerId, Guid petId, bool toBackyard, CancellationToken cancellationToken) =>
         ChangeAsync(playerId, player => { player.MovePet(petId, toBackyard, time.GetUtcNow()); return false; }, cancellationToken);
+
+    public async Task<PetBook> LetGoAsync(Guid playerId, Guid petId, CancellationToken cancellationToken)
+    {
+        var walkEnded = false;
+        var book = await ChangeAsync(
+            playerId,
+            player => { walkEnded = player.WalkingPetId == petId; player.LetPetGo(petId, time.GetUtcNow()); return false; },
+            cancellationToken);
+        return book with { WalkEnded = walkEnded };
+    }
 
     public Task<PetBook> StopWalkingAsync(Guid playerId, CancellationToken cancellationToken) =>
         ChangeAsync(playerId, player => { player.StopWalkingPet(time.GetUtcNow()); return false; }, cancellationToken);

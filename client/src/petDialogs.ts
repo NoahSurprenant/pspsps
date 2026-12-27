@@ -4,7 +4,7 @@ import { el } from "./dom";
 import { frogKindOf, frogLook } from "./frogLooks";
 import { frogTricks } from "./frogTrickList";
 import {
-  adoptionProblem, canDig, cardFrogGroups, careButtons, feedButtons, foodRows, hatButtons, hatRows, moveButton, nameProblem, needRows, sheetDrawers, superToyRows,
+  adoptionProblem, canDig, cardFrogGroups, careButtons, feedButtons, foodRows, furnitureRows, hatButtons, hatRows, moveButton, nameProblem, needRows, sheetDrawers, superToyRows,
   walkButton, type CardFrog, type CareAction, type HatButton,
 } from "./pets";
 import type { FrogTrick, PetState, PetsView } from "./types";
@@ -82,6 +82,7 @@ export function adoptionSheet(view: PetsView, adopt: (colour: string, name: stri
  */
 export function foodSheet(
   view: PetsView, buy: (foodId: string, ten: boolean) => void, buyToy: (colour: string) => void = () => {}, buyHat: (hatId: string) => void = () => {},
+  buyFurniture: (itemId: string) => void = () => {},
 ): Node[] {
   const list = el("ul", { className: "pet-foods" });
   for (const row of foodRows(view)) {
@@ -107,7 +108,17 @@ export function foodSheet(
     pick.setAttribute("aria-label", row.have ? `${row.name}: had` : `Buy the ${row.name} for ${view.hatPrice} coins`);
     hats.append(el("li", {}, el("span", { className: "item-name", text: row.name }), pick));
   }
-  return [heading("Pet food"), list, el("h3", { text: "Super toys" }), toys, el("h3", { text: "Frog hats" }), hats];
+  const furniture = el("ul", { className: "pet-foods pet-furniture" });
+  for (const row of furnitureRows(view)) {
+    const pick = button(row.label, () => buyFurniture(row.id), "", row.id);
+    pick.disabled = row.disabled;
+    pick.setAttribute("aria-label", `Buy a ${row.name} for ${row.label.replace("🪙 ", "")} coins`);
+    furniture.append(el("li", {}, el("span", { className: "item-name", text: row.name }), el("span", { className: "item-status", text: `×${row.have}` }), pick));
+  }
+  return [
+    heading("Pet food"), list, el("h3", { text: "Super toys" }), toys, el("h3", { text: "Frog hats" }), hats,
+    ...(furniture.childElementCount > 0 ? [el("h3", { text: "Frog furniture" }), el("p", { className: "note", text: "For your home: your frogs use it." }), furniture] : []),
+  ];
 }
 
 /** What a frog's sheet can ask for. */
@@ -123,6 +134,8 @@ export interface PetActions {
   move: (toBackyard: boolean) => void;
   /** The frog puts on a hat the player has, or takes its hat off (null). */
   wear: (hatId: string | null) => void;
+  /** Asks to let the frog go (letGoSheet asks again before anything is done). */
+  letGo: () => void;
 }
 
 /** One of the player's own frogs: its name, its four needs, Walk (or Take home), the free care, and the food they have. */
@@ -151,7 +164,8 @@ export function petSheet(view: PetsView, pet: PetState, act: PetActions): Node[]
       ...(move ? [button(move.label, () => act.move(move.toBackyard), "", "move")] : []),
       ...(canDig(view, pet) ? [button("Dig", () => act.dig(), "", "dig")] : []),
       ...careButtons(view, pet).map((care) => button(care.label, () => act.care(care.action), "", care.action)),
-      ...drawers.map((drawer) => drawer.toggle)),
+      ...drawers.map((drawer) => drawer.toggle),
+      button("Let go", () => act.letGo(), "", "let-go")),
     ...drawers.map((drawer) => drawer.panel),
     feeds.length > 0
       ? el("div", { className: "actions" }, ...feeds.map((feed) => button(feed.label, () => act.feed(feed.foodId), "", feed.foodId)))
@@ -180,6 +194,18 @@ function wearButton(hat: HatButton, onClick: () => void): HTMLButtonElement {
   const pick = button(hat.label, onClick, hat.worn ? "primary" : "", hat.hatId ?? "hat-off");
   if (hat.hatId) pick.setAttribute("aria-pressed", String(hat.worn));
   return pick;
+}
+
+/**
+ * Before letting <pet> go: what it means (for good, nothing paid back, what is kept), the button that does it, and Keep,
+ * back to its sheet.
+ */
+export function letGoSheet(pet: PetState, confirm: () => void, keep: () => void): Node[] {
+  return [
+    heading(`Let ${pet.name} go?`),
+    el("p", { text: `${pet.name} will hop off to live in the wild, for good. No coins come back; its hats, toys and food stay with you.` }),
+    el("div", { className: "actions" }, button(`Let ${pet.name} go`, confirm, "danger", "let-go-sure"), button(`Keep ${pet.name}`, keep, "primary", "keep")),
+  ];
 }
 
 /** The player's frogs on their own card (pets.ts cardFrogs): each a button with its colour, which opens its sheet. */

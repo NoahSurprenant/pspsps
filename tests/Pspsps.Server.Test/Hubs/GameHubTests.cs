@@ -3436,6 +3436,49 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task LetPetGo_TheWalkedFrog_ShowsTheRoomTheCatWithoutIt()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.LetGoAsync(Tom.Id, Pip.Id, Arg.Any<CancellationToken>()).Returns(Pets() with { Pets = [], WalkEnded = true });
+
+        var view = await hub.LetPetGo(Pip.Id);
+
+        await _room.Received(1).Dress(new OutfitView(Tom.Id, "Grey", null, null, 4));
+        Assert.That(view.Pets, Is.Empty);
+    }
+
+    [Test]
+    public async Task LetPetGo_AFrogAtHome_ShowsTheRoomNothing()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.LetGoAsync(Tom.Id, Pip.Id, Arg.Any<CancellationToken>()).Returns(Pets() with { Pets = [] });
+
+        await hub.LetPetGo(Pip.Id);
+
+        await _room.DidNotReceive().Dress(Arg.Any<OutfitView>());
+    }
+
+    [Test]
+    public async Task BuyPetFurniture_AsksFromTheRoomTheCatIsIn_AndListsTheFurnitureAndWhatThePlayerHas()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _pets.BuyFurnitureAsync(Tom.Id, "town-square", PropKinds.FrogBed, Arg.Any<CancellationToken>())
+            .Returns(Pets() with { Furniture = new Dictionary<string, int> { [PropKinds.FrogBed] = 1 } });
+
+        var view = await hub.BuyPetFurniture(PropKinds.FrogBed);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(view.FurnitureOwned, Is.EqualTo(new Dictionary<string, int> { [PropKinds.FrogBed] = 1 }));
+            Assert.That(view.Furniture, Has.Count.EqualTo(16));
+            Assert.That(view.Furniture?[0], Is.EqualTo(new PetFurnitureView(PropKinds.FrogBed, "Lily pad bed", 250)));
+        });
+    }
+
+    [Test]
     public async Task MovePet_ToTheBackyardOrHome_AndSaysWhereEachFrogLives()
     {
         var hub = Hub();
@@ -4193,6 +4236,51 @@ public sealed class GameHubTests
         var mix = Substitute.For<IDjMixGrain>();
         _grains.GetGrain<IDjMixGrain>(Tom.Id, null).Returns(mix);
         return mix;
+    }
+
+    private IHerdingGrain HerdingGrain()
+    {
+        var herd = Substitute.For<IHerdingGrain>();
+        _grains.GetGrain<IHerdingGrain>(Tom.Id, null).Returns(herd);
+        return herd;
+    }
+
+    /// <summary>Frogs are herded only at the pen: a round started or finished anywhere else is refused, and not touched.</summary>
+    [Test]
+    public async Task HerdingAwayFromThePen_IsRefused_AndLeavesTheRoundAlone()
+    {
+        var herd = HerdingGrain();
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        var start = await Assert.ThrowsAsync<HubException>(() => hub.StartHerding());
+        var finish = await Assert.ThrowsAsync<HubException>(() => hub.FinishHerding(10, 80));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(start!.Message, Is.EqualTo("Frogs are herded at the pen in the Pet Park."));
+            Assert.That(finish!.Message, Is.EqualTo("Frogs are herded at the pen in the Pet Park."));
+        });
+        await herd.DidNotReceiveWithAnyArgs().Start();
+        await herd.DidNotReceiveWithAnyArgs().Finish(default, default);
+    }
+
+    [Test]
+    public async Task HerdingAtThePen_GoesToThePlayersRound_AndPaysWhatItEarned_IntoThePlayersCoins()
+    {
+        var herd = HerdingGrain();
+        herd.Finish(7, 55).Returns(38);
+        _players.EarnCoinsAsync(Tom.Id, 38, Arg.Any<CancellationToken>()).Returns(Tom with { Coins = 78 });
+        var hub = Hub(TableInTheSquare(PropKinds.PetParkHerdingPen));
+        await hub.EnterWorld("tabby");
+
+        await hub.StartHerding();
+        var paid = await hub.FinishHerding(7, 55);
+
+        await herd.Received(1).Start();
+        await herd.Received(1).Finish(7, 55);
+        await _players.Received(1).EarnCoinsAsync(Tom.Id, 38, CancellationToken.None);
+        Assert.That(paid, Is.EqualTo(new CartRunPaidView(38, 78)));
     }
 
     /// <summary>Only a cat in the DJ booth's room records: a song's loops and its end are refused anywhere else, and the song is not touched.</summary>
