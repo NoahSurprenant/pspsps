@@ -5,8 +5,9 @@ namespace Pspsps.Domain.Herding;
 /// <see cref="HalfSeconds"/> half-seconds; it ends when every frog is caught or has got away, or the clock runs out. Its
 /// score is the half-seconds left times the frogs caught (<see cref="Score"/>), and every <see cref="PointsPerCoin"/>
 /// points are a coin, so a round that runs out of time pays nothing. It is played in the browser, so what it claims is
-/// held against the time since it was started here: never more time left than the round could have had, and never more
-/// than <see cref="MostScorePerSecond"/> for each second played (no ten frogs are herded faster than that allows).
+/// held against the time since it was started here: never more time left than the round could have had. And whatever it
+/// scores, no round pays more than <see cref="CoinsPerMinute"/> for each minute played, as the other games are held to
+/// what they pay a minute.
 /// </summary>
 public static class HerdPay
 {
@@ -18,8 +19,8 @@ public static class HerdPay
 
     public const int PointsPerCoin = 10;
 
-    /// <summary>The most a round is paid for each second played: a round claimed faster than frogs can be herded.</summary>
-    public const int MostScorePerSecond = 100;
+    /// <summary>The most a round pays for each minute played: two coins a second, the other arcade games' level.</summary>
+    public const int CoinsPerMinute = 120;
 
     /// <summary>What the browser's clock may run ahead of this one: the time a round's start takes to get here.</summary>
     public static TimeSpan Slack { get; } = TimeSpan.FromSeconds(1);
@@ -46,7 +47,7 @@ public static class HerdPay
             return 0;
         }
 
-        var score = Math.Min(Score(caught, left), (int)(played.TotalSeconds * MostScorePerSecond));
-        return score / PointsPerCoin;
+        var cap = (int)(played.TotalSeconds * CoinsPerMinute / 60);
+        return Math.Min(Score(caught, left) / PointsPerCoin, cap);
     }
 }

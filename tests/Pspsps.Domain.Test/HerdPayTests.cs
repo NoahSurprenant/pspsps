@@ -4,14 +4,14 @@ namespace Pspsps.Domain.Test;
 
 /// <summary>
 /// What a round of herding frogs into the pen pays: the half-seconds left on the clock times the frogs caught is the
-/// round's score, and every ten points of it are a coin.
+/// round's score, and every ten points of it are a coin; but never more than the other games pay for the time played.
 /// </summary>
 public sealed class HerdPayTests
 {
-    [TestCase(10, 80, 20, 80)]
     [TestCase(7, 55, 33, 38)]
     [TestCase(10, 1, 60, 1)]
     [TestCase(1, 9, 56, 0)]
+    [TestCase(6, 30, 45, 18)]
     public void ARound_PaysTheHalfSecondsLeftTimesTheFrogsCaught_ByTen(int caught, int halfSecondsLeft, int seconds, int coins) =>
         Assert.That(HerdPay.Coins(caught, halfSecondsLeft, TimeSpan.FromSeconds(seconds)), Is.EqualTo(coins));
 
@@ -25,11 +25,23 @@ public sealed class HerdPayTests
 
     [Test]
     public void MoreTimeLeftThanTheRoundCouldHave_IsCountedAsTheTimeItHad() =>
-        Assert.That(HerdPay.Coins(10, 110, TimeSpan.FromSeconds(30)), Is.EqualTo(62), "120 half-seconds less the 58 of the time played but a second");
+        Assert.That(HerdPay.Coins(5, 110, TimeSpan.FromSeconds(30)), Is.EqualTo(31), "120 half-seconds less the 58 of the time played but a second");
 
     [Test]
-    public void ARoundClaimedFasterThanFrogsCanBeHerded_IsPaidOnlyWhatTheTimeAllows() =>
-        Assert.That(HerdPay.Coins(10, 118, TimeSpan.FromSeconds(2)), Is.EqualTo(20));
+    public void ARoundClaimedAllCaughtAfterTenSeconds_IsPaidOnlyWhatTheOtherGamesPayForTenSeconds()
+    {
+        var coins = HerdPay.Coins(10, 120, TimeSpan.FromSeconds(10));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(coins, Is.EqualTo(20));
+            Assert.That(HerdPay.CoinsPerMinute, Is.LessThanOrEqualTo(180), "no more than Pizza Rush pays a second at most");
+        });
+    }
+
+    [Test]
+    public void AFastHonestRound_IsCappedByTheTimeItTook() =>
+        Assert.That(HerdPay.Coins(10, 80, TimeSpan.FromSeconds(20)), Is.EqualTo(40), "80 earned, 40 for 20 seconds");
 
     [TestCase(0, 80)]
     [TestCase(-1, 80)]

@@ -231,7 +231,7 @@ layouts. A round ends when every frog is caught or gone, or its clock of 120 hal
 half-seconds left times the frogs caught, so a round out of time scores nothing; then another round, as many as the player
 likes. Each round is paid as it ends, a coin for ten points: the hub's `StartHerding` and `FinishHerding` (only from
 a room with the pen) go through the player's `IHerdingGrain`, and `HerdPay` pays no more time left than the round
-could have had since it started (a second's slack), nor more than 100 points for each second played. On a screen taller
+could have had since it started (a second's slack), and no round pays more than 120 coins a minute played (two a second, the other games' level). On a screen taller
 than it is wide, the camera looks along the field from its side, so the field runs up the screen (the arrow keys turn
 with it).
 
