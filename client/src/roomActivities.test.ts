@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { careStationOf } from "./pets";
 import { activityLabel, coinsAfterPick, fireTableOf, pawFourTableOf, slideRunOf, snowTableOf, tuskTableOf, waterTableOf, forageMessage, hasMushrooms, MushroomPicks, notOpenYet, patchSpot, RoomActivities } from "./roomActivities";
 import { propParts } from "./props";
 
@@ -131,6 +132,20 @@ describe("the Pet Park's care stations", () => {
     expect(label("petpark-zip-tower")).toBe("Send your frog down the zip line");
     expect(label("petpark-tree-house")).toBe("Let your frog nap in the hollow tree");
     expect(label("petpark-hydrant")).toBe("Wash your frog at the hydrant");
+  });
+});
+
+describe("the Hotel's care stations", () => {
+  const kinds = [
+    "hotel-snack-table", "hotel-pet-bed", "hotel-step-board", "hotel-treadmill", "hotel-grooming-chair", "hotel-grooming-recliner",
+    "hotel-roof-booth", "hotel-roof-bench", "hotel-roof-daybed", "hotel-roof-pool", "hotel-roof-dj-table",
+  ];
+
+  it("each has a keyboard button saying what the walked frog does there, and is a station", () => {
+    for (const kind of kinds) {
+      expect(activityLabel({ kind, x: 0, z: 0, radius: 1, facing: 0 }, []), kind).toMatch(/your frog/);
+      expect(careStationOf(kind), kind).toBeDefined();
+    }
   });
 });
 

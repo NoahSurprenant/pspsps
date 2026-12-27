@@ -30,6 +30,11 @@ describe("the lamps that glow at night", () => {
     expect(big?.size).toBeCloseTo(0.44);
   });
 
+  it("light the Hotel's roof: the planters' lamps and the lights round the pool", () => {
+    const roof = (p: PropView): Part[] => (p.kind === "hotel-roof-pool" ? [box("#e3f5fc", [2, 0.15, 0], 0.2)] : [box("#fff3c4", [0, 1.7, 0])]);
+    expect(glowSpots([prop("hotel-roof-planter"), prop("hotel-roof-pool")], roof).map(({ colour }) => colour)).toEqual(["#fff3c4", "#e3f5fc"]);
+  });
+
   it("are none where no prop gives light", () => {
     expect(glowSpots([prop("field-surfboards"), prop("bench")], partsOf)).toEqual([]);
   });

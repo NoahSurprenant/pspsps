@@ -173,13 +173,24 @@ export function careLine(pet: PetState, action: CareAction | "Feed", celebrating
 /** A care station, as the server names it: where a walked frog has one need seen to, free. */
 export type CareStation = "Eat" | "Play" | "Rest" | "Clean";
 
-// The props that are care stations (Domain.Rooms.CareStations): the Pet Park's.
+// The props that are care stations (Domain.Rooms.CareStations): the Pet Park's, and the Hotel's on its three floors.
 const stations: Record<string, CareStation> = {
   "petpark-trough": "Eat",
   "petpark-slide": "Play",
   "petpark-zip-tower": "Play",
   "petpark-tree-house": "Rest",
   "petpark-hydrant": "Clean",
+  "hotel-snack-table": "Eat",
+  "hotel-pet-bed": "Rest",
+  "hotel-step-board": "Play",
+  "hotel-treadmill": "Play",
+  "hotel-grooming-chair": "Clean",
+  "hotel-grooming-recliner": "Clean",
+  "hotel-roof-booth": "Eat",
+  "hotel-roof-bench": "Eat",
+  "hotel-roof-daybed": "Rest",
+  "hotel-roof-pool": "Clean",
+  "hotel-roof-dj-table": "Play",
 };
 
 /** The care station a prop of <kind> is, if it is one. */

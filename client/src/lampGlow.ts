@@ -4,7 +4,7 @@ import type { Part } from "./props";
 import type { PropView } from "./types";
 
 /**
- * The props that give light outdoors (lamps, lanterns, lighthouses, a bonfire, a planter's lamp post), and the colours of
+ * The props that give light outdoors (lamps, lanterns, lighthouses, a bonfire, a planter's lamp post, the lights round the Hotel roof's pool), and the colours of
  * the parts of their designs that are the bulb, the flame or the lit glass (palette.glow among them).
  */
 const lights: ReadonlyMap<string, readonly string[]> = new Map([
@@ -22,6 +22,8 @@ const lights: ReadonlyMap<string, readonly string[]> = new Map([
   ["shore-lighthouse", ["#fff3c4"]],
   ["beach2-lighthouse", ["#fff2b0", "#ffe27a"]],
   ["field-bonfire", ["#ffd34d"]],
+  ["hotel-roof-planter", ["#fff3c4"]],
+  ["hotel-roof-pool", ["#e3f5fc"]],
 ]);
 
 /** A bulb: its middle in world metres, its size (metres across), its colour and the height of the ground under it. */

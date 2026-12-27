@@ -224,4 +224,11 @@ describe("the agents' secret way in and out", () => {
     expect(exitAction(booth, { width: 20, depth: 14 }, "peakside-phones")).toBe("Step into the booth to");
     expect(exitAction({ ...booth, hatch: "agents-tube" }, { width: 22, depth: 15 }, "agents-command")).toBe("Ride the tube to");
   });
+
+  it("is the Hotel's elevator between its floors, up or down", () => {
+    const elevator = { x: -9, z: 0.6, edge: "west" as const, hatch: "hotel-elevator-up" };
+
+    expect(exitAction(elevator, { width: 20, depth: 12 }, "hotel")).toBe("Ride the elevator to");
+    expect(exitAction({ ...elevator, hatch: "hotel-elevator-down" }, { width: 20, depth: 12 }, "hotel-spa")).toBe("Ride the elevator to");
+  });
 });
