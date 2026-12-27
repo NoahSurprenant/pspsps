@@ -31,14 +31,14 @@ public sealed class FrogFurnitureDesignTests
             {
                 var drafted = Content.PropDesignList.SingleOrDefault(d => d.Kind == kind);
                 Assert.That(drafted, Is.Not.Null, kind);
-                Assert.That(starting.TryGetValue(kind, out var first), Is.True, kind);
-                if (drafted is null || first is null)
+                Assert.That(starting.ContainsKey(kind), Is.True, kind);
+                if (drafted is null || !starting.ContainsKey(kind))
                 {
                     continue;
                 }
 
-                Assert.That(drafted.Size, Is.EqualTo(first.Size), kind);
-                Assert.That(Text(drafted.Parts), Is.EqualTo(Text(first.Parts)), kind);
+                Assert.That(drafted.Size, Is.EqualTo(starting[kind].Size), kind);
+                Assert.That(Text(drafted.Parts), Is.EqualTo(Text(starting[kind].Parts)), kind);
             }
         });
     }
