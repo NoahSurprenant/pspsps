@@ -5,7 +5,7 @@ describe("the post between a run and the server", () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
 
-  it("sends a batch until it is answered, before what came after it", async () => {
+  it("sends a batch until it is answered, with what came after it behind it", async () => {
     const sent: number[][] = [];
     let up = false;
     const post = new RunPost(async (packed) => {
@@ -20,7 +20,7 @@ describe("the post between a run and the server", () => {
     up = true;
     post.pass(0.3);
     await vi.advanceTimersByTimeAsync(0);
-    expect(sent).toEqual([[], [1, 2], [3, 4]]);
+    expect(sent).toEqual([[], [1, 2, 3, 4]]);
   });
 
   it("lets the run go on for the silence after the last answer, and no longer", () => {

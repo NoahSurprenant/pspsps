@@ -81,6 +81,7 @@ export class FlightSession {
   /** Whether the server ended the flight itself, while the tab was away. */
   private endedAway = false;
   private lastSent = -1;
+  private sentTick = 0;
   private pending: number[] = [];
   /** The post to the server, once a flight is asked for. */
   private post: RunPost | undefined;
@@ -172,9 +173,11 @@ export class FlightSession {
     const pressed = this.pulse ? this.held | goOn : this.held;
     const buttons = this.paused ? pause : pressed;
     this.pulse = false;
-    if (buttons !== this.lastSent) {
+    // Once a second even when nothing changed: the server hears how far the flight is.
+    if (buttons !== this.lastSent || flight.tick - this.sentTick >= ticksPerSecond) {
       this.pending.push(flight.tick, buttons);
       this.lastSent = buttons;
+      this.sentTick = flight.tick;
     }
     this.before = { x: flight.x, y: flight.y };
     const { level } = flight;

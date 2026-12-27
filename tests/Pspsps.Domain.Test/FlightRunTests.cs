@@ -162,7 +162,10 @@ public sealed class FlightRunTests
                 kept = [];
             }
 
-            kept.Add([.. moves.Chunk(2).Where(move => move[0] >= until - batch && move[0] < until).SelectMany(move => move)]);
+            // The moves made since the last batch, and how far the flight is: what is held, at its last tick.
+            var made = moves.Chunk(2).Where(move => move[0] < until).ToList();
+            var held = made.Count > 0 ? made[^1][1] : 0;
+            kept.Add([.. made.Where(move => move[0] >= until - batch && move[0] < until - 1).SelectMany(move => move), until - 1, held]);
             if (arrives >= gone && arrives < back)
             {
                 continue;

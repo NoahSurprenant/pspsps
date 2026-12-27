@@ -145,6 +145,46 @@ public sealed class SurfRunTests
         });
     }
 
+    /// <summary>
+    /// Outages one after another, in each a batch heard late whose answer is lost: the browser stopped sooner than the clock
+    /// knew, every time. The clock goes back to it, so the moves after still count at the ticks they were made; and what it
+    /// goes back is spent from the same allowance as the stops.
+    /// </summary>
+    [Test]
+    public void OutagesInARow_EachWithABatchHeardButNotAnswered_DontAddUp()
+    {
+        var run = SurfRun.Start(SurfMode.Freestyle, 1, Noon);
+        run.Take([], Noon);
+        var now = Noon;
+        List<int> said = [];
+        void Say(int tick)
+        {
+            said.Add(tick);
+            run.Take([tick, 480, 240, tick % 2], now);
+        }
+
+        for (var tick = 23; said.Count < 60; tick += 24)
+        {
+            // Every fifth second the connection goes; what the browser says four seconds on is heard, its answer lost, and it
+            // stops a second later. Ten seconds after that it is back, and goes on from where it stopped.
+            now += TimeSpan.FromSeconds(1);
+            Say(tick);
+            if (said.Count % 10 == 5)
+            {
+                now += TimeSpan.FromSeconds(5);
+                run.Take([], now);
+                now += TimeSpan.FromSeconds(5);
+            }
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Moves.Select(move => move.Tick), Is.EqualTo(said));
+            Assert.That(run.TickAt(now) - said[^1], Is.LessThan(SurfRun.Lag));
+            Assert.That(run.IsSpent(now + TimeSpan.FromMinutes(2)), Is.True);
+        });
+    }
+
     /// <summary>A page from before the beats has the clock that never stops, as it had.</summary>
     [Test]
     public void APageThatNeverBeats_KeepsTheClockThatGoesOn()

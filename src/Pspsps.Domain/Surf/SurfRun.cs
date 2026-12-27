@@ -74,7 +74,7 @@ public sealed class SurfRun : ICountedRun
             throw new DomainException("That's a lot of surfing. Ride it out.");
         }
 
-        _clock.Hear(now, packed.Count == 0);
+        _clock.Hear(now, packed.Count == 0 ? null : packed[^4]);
         for (var at = 0; at < packed.Count; at += 4)
         {
             if (_clock.Date(packed[at]) is not { } tick)

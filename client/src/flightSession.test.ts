@@ -60,7 +60,7 @@ describe("a visit to the jetpack", () => {
     expect(bank.moves.mock.calls.every(([flight]) => flight === 42)).toBe(true);
   });
 
-  it("says it is there from the start, and every second when nothing changes", async () => {
+  it("says it is there from the start, and how far it is every second when nothing changes", async () => {
     const bank = bankOf();
     const session = await started(bank);
     for (let n = 0; n < 5; n++) {
@@ -68,7 +68,7 @@ describe("a visit to the jetpack", () => {
       await vi.advanceTimersByTimeAsync(10);
     }
     expect(bank.moves.mock.calls[0]).toEqual([42, []]);
-    expect(bank.moves.mock.calls.filter(([, packed]) => packed.length === 0).length).toBeGreaterThanOrEqual(4);
+    expect(bank.moves.mock.calls.flatMap(([, packed]) => packed)).toEqual([0, 0, 30, 0, 60, 0, 90, 0, 120, 0]);
   });
 
   // The whole first two levels, flown by the pilot's keys against a server that keeps its own clock, as the real one does.
@@ -150,7 +150,7 @@ describe("a visit to the jetpack", () => {
     await settle();
     expect(session.flight).toMatchObject({ x, y });
     expect(session.hud.banner[0]).toBe("Paused");
-    expect(bank.moves.mock.calls.flatMap(([, packed]) => packed)).toEqual([0, up, 30, pause]);
+    expect(bank.moves.mock.calls.flatMap(([, packed]) => packed).slice(0, 4)).toEqual([0, up, 30, pause]);
     session.hold(up);
     session.tick(1);
     expect(session.paused).toBe(false);
@@ -196,7 +196,7 @@ describe("a visit to the jetpack", () => {
     await vi.advanceTimersByTimeAsync(10);
     session.tick(0.01);
     await vi.advanceTimersByTimeAsync(10);
-    expect(got).toEqual([[], [0, up], [9, right]]);
+    expect(got).toEqual([[], [0, up, 9, right]]);
   });
 
   it("is over when the flight is, shows what the server paid, keeps the best score, and leaves once it was seen", async () => {

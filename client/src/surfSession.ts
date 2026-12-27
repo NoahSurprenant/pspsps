@@ -176,7 +176,8 @@ export class SurfSession {
     this.pulse = false;
     const move: Move = { tick: this.ride.tick, x: Math.round(this.input.x), y: Math.round(this.input.y), buttons };
     const last = this.last;
-    if (!last || last.x !== move.x || last.y !== move.y || last.buttons !== move.buttons) {
+    // Once a second even when nothing changed: the server hears how far the run is.
+    if (!last || move.tick - last.tick >= ticksPerSecond || last.x !== move.x || last.y !== move.y || last.buttons !== move.buttons) {
       this.pending.push(move.tick, move.x, move.y, move.buttons);
       this.last = move;
     }

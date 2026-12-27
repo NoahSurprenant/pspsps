@@ -32,6 +32,10 @@ public sealed class RunClock(DateTimeOffset started, int ticksPerSecond, int mos
     /// <summary>A move dated this many ticks ahead of the clock is taken as now: the browser's clock and this one differ a little.</summary>
     public const int Slack = 2;
 
+    // A browser this many seconds behind the clock is one that stopped sooner; the clock goes back to this far ahead of it.
+    private const int MostBehind = 3;
+    private static readonly TimeSpan Behind = TimeSpan.FromSeconds(2);
+
     private TimeSpan _played;
     private TimeSpan _stopped;
     private bool _beats;
@@ -54,15 +58,28 @@ public sealed class RunClock(DateTimeOffset started, int ticksPerSecond, int mos
     /// <summary>Whether the stops, this one with them, have lasted longer than they may by <paramref name="now"/>.</summary>
     public bool IsSpent(DateTimeOffset now) => _stopped + Since(now).Stopped > mostStopped;
 
-    /// <summary>A batch is heard at <paramref name="now"/>, an empty one being a beat: what comes after is dated by this moment.</summary>
-    public void Hear(DateTimeOffset now, bool empty)
+    /// <summary>
+    /// A batch is heard at <paramref name="now"/>, its newest move made at the browser's tick <paramref name="newest"/> (null
+    /// for an empty one, a beat): what comes after is dated by this moment. A browser that beats says a move at least once a
+    /// second, so one far behind this clock had stopped sooner than the clock knew (it heard a batch whose answer was lost):
+    /// the clock goes back near to it, and what it goes back counts as standing still. Else such stops would add up.
+    /// </summary>
+    public void Hear(DateTimeOffset now, int? newest)
     {
         var (played, stopped) = Since(now);
         _played += played;
         _stopped += stopped;
-        _beats |= empty;
+        _beats |= newest is null;
         LastHeard = now > LastHeard ? now : LastHeard;
         TickAt(LastHeard);
+        if (_beats && newest is { } tick && tick > _said && _latest - tick > MostBehind * ticksPerSecond)
+        {
+            var back = TimeSpan.FromSeconds((double)(_latest - tick) / ticksPerSecond) - Behind;
+            _played -= back;
+            _stopped += back;
+            _latest = 0;
+            TickAt(LastHeard);
+        }
     }
 
     /// <summary>The tick a move counts from that the browser says it made at its tick <paramref name="said"/>; null for one heard already.</summary>

@@ -4,7 +4,7 @@ import { silence } from "./runPost";
 
 export class RunServer {
   now = 0;
-  /** Whether the connection is up; while it isn't, whether what is sent is heard all the same and only the answer lost. */
+  /** Whether the connection is up; while it isn't, whether the next batch sent is heard all the same and only its answer lost. */
   up = true;
   heard = false;
   /** The moves as they count, each with its date. */
@@ -33,6 +33,9 @@ export class RunServer {
   private take(packed: readonly number[]): void {
     this.played += Math.min(silence, this.now - this.lastHeard);
     this.lastHeard = this.now;
+    // One far behind had stopped sooner than this clock knew: back to near it.
+    const newest = packed.at(-this.numbers);
+    if (newest !== undefined && newest > this.said && this.latest - newest > 3 * this.ticksPerSecond) this.played = newest / this.ticksPerSecond + 2;
     for (let at = 0; at < packed.length; at += this.numbers) {
       const [said = 0, ...rest] = packed.slice(at, at + this.numbers);
       if (said <= this.said) continue;

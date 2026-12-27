@@ -1,5 +1,5 @@
-// The post between a run of a game and the server that plays it again: batches of moves in order, each sent until it is
-// answered (one sent twice counts once: the server passes over moves it has), a beat when there is nothing to say, and
+// The post between a run of a game and the server that plays it again: batches of moves in order, sent until they are
+// answered, whatever waits going together (one sent twice counts once: the server passes over moves it has), a beat when there is nothing to say, and
 // the time the run may go on. Unanswered for the silence, the run stops where it is, as the server's clock does
 // (src/Pspsps.Domain/Runs/RunClock.cs), so an outage costs the player nothing.
 
@@ -56,22 +56,24 @@ export class RunPost {
     }, () => undefined);
   }
 
-  /** The oldest batch on its way: the one going already, or sent now. */
+  /** What waits on its way: the batch going already, or all of it sent now. */
   private send(): Promise<boolean> {
-    this.sending ??= this.sendOldest().finally(() => {
+    this.sending ??= this.sendAll().finally(() => {
       this.sending = undefined;
     });
     return this.sending;
   }
 
-  private async sendOldest(): Promise<boolean> {
-    const [batch] = this.queue;
-    if (!batch) return true;
+  private async sendAll(): Promise<boolean> {
+    // Together, so the server hears at once how far the run is; but the first, empty, one says on its own that this page beats.
+    const count = this.queue[0]?.length === 0 ? 1 : this.queue.length;
+    if (count === 0) return true;
+    const batch = this.queue.slice(0, count).flat();
     const sentAt = this.clock;
     this.sentAt = sentAt;
     const going = await this.moves(batch);
     this.heardAt = Math.max(this.heardAt, sentAt);
-    this.queue.shift();
+    this.queue.splice(0, count);
     if (!going) {
       this.queue = [];
       this.ended();

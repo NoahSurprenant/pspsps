@@ -58,7 +58,7 @@ public sealed class FlightRun : ICountedRun
             throw new DomainException("That's a lot of flying. Come in to land.");
         }
 
-        _clock.Hear(now, packed.Count == 0);
+        _clock.Hear(now, packed.Count == 0 ? null : packed[^2]);
         for (var at = 0; at < packed.Count; at += 2)
         {
             if (_clock.Date(packed[at]) is not { } tick)

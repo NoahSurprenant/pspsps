@@ -458,7 +458,7 @@ any one can missed. What stands behind a flight is the rooms' own backdrops and 
 (`flightScenery.ts`; `flightScene.ts` draws it). `StartFlight` (only from a room with the jetpack), `FlightMoves` and
 `FinishFlight` go to the player's `IFlightGrain`, which flies the moves it was sent on its own clock (`FlightRun`), so no
 score is ever claimed. An outage costs nothing: the browser's post (`runPost.ts`) sends each batch until it is answered,
-the server passes over moves it has heard (`RunClock`), and with no answer for five seconds the flight stands still on both
+the server passes over moves it has heard and keeps its clock near what the browser says of its own (`RunClock`), and with no answer for five seconds the flight stands still on both
 sides, for five minutes a flight at most: past that it is over, paid as one left part-way. `FlightPay` pays a coin for two points, at most 40 a minute flown; a
 flight left part-way (closed, unheard of for two minutes, or its pod stopping for an update, which the player is told) is
 paid for the levels it finished. `CountedRunGrain` ends a flight and pays it, once, and says the same again when asked again.

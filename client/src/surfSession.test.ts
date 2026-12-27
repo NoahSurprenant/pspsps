@@ -171,7 +171,7 @@ describe("a visit to the surf spot", () => {
     await settle();
     const calls = till.moves.mock.calls.map(([, packed]) => packed[0]);
     expect(calls.slice(0, 3)).toEqual([undefined, undefined, 0]);
-    expect(calls.at(-1)).toBeGreaterThan(0);
+    expect(till.moves.mock.calls.at(-1)?.[1].at(-4)).toBeGreaterThan(0);
     expect(session.state).toBe("playing");
   });
 
@@ -198,6 +198,28 @@ describe("a visit to the surf spot", () => {
       expect(server.dated.map(([at]) => at)).toEqual(made);
       expect(made.at(-1)).toBeGreaterThan(200);
     }
+  });
+
+  it.each([6, 12])("loses nothing to five outages in a row of %i s, in each a batch heard late and not answered", async (seconds) => {
+    const server = new RunServer(ticksPerSecond, 240, 4);
+    const till = bank();
+    till.moves.mockImplementation(async (_, packed) => server.moves(packed));
+    const session = ready(till);
+    await session.choose("freestyle");
+    for (let outage = 0; outage < 5; outage++) {
+      for (let frame = 0; frame < (2 + seconds) * 24; frame++) {
+        const gone = frame / 24 - 2;
+        server.up = gone < 0;
+        if (Math.abs(gone - 4.5) < 0.02) server.heard = true;
+        session.point(500 + (session.ride.tick % 40), 300);
+        server.now += 1 / 24;
+        session.tick(1 / 24);
+        await settle();
+      }
+    }
+    const made = [...new Set(till.moves.mock.calls.flatMap(([, packed]) => packed.filter((_, n) => n % 4 === 0)))];
+    expect(server.dated.length).toBeGreaterThan(400);
+    expect(server.dated.map(([at]) => at)).toEqual(made.slice(0, server.dated.length));
   });
 
   it("says what the run was paid when the server ended it while the tab was away", async () => {
