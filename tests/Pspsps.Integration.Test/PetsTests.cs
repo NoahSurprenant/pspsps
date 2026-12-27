@@ -251,6 +251,28 @@ public sealed class PetsTests
     }
 
     [Test]
+    public async Task AFrogWalkedInOneTab_WhileAnotherLetsItGo_IsNotWalked_AndNoFrogIsLeftAtTheCatsSide()
+    {
+        var time = new FakeTimeProvider(Start);
+        var cat = await CatWithCoinsAsync(400);
+        var pip = (await Pets(time).AdoptAsync(cat, Guid.NewGuid(), "pet-shop", FrogColour.Green, "Pip", CancellationToken.None)).Pets.Single();
+        // Tab B lets Pip go just before tab A's walk, decided on Pip still there, is saved.
+        await using var db = RacingContext(ct => Pets(time).LetGoAsync(cat, pip.Id, ct));
+
+        var walk = await Assert.ThrowsAsync<DomainException>(() => Pets(time, db).WalkAsync(cat, pip.Id, CancellationToken.None));
+        var saved = await Pets(time).GetAsync(cat, CancellationToken.None);
+        var profile = await Game.Get<IPlayerService>().FindAsync(cat, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(walk?.Message, Is.EqualTo("That isn't one of your pets."));
+            Assert.That(saved.Pets, Is.Empty);
+            Assert.That(saved.Walking, Is.Null);
+            Assert.That(profile!.Pet, Is.Null, "no ghost frog beside the cat");
+        });
+    }
+
+    [Test]
     public async Task FrogFurnitureBought_AtThePetShop_IsSaved_AndCostsItsPrice()
     {
         var time = new FakeTimeProvider(Start);

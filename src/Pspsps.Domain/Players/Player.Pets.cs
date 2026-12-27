@@ -453,8 +453,9 @@ public sealed partial class Player
 
     /// <summary>
     /// Lets the player's pet <paramref name="petId"/> go, for good: it is no longer theirs, and nothing is paid back. The
-    /// hats, toys and food stay the player's. Let go while out on a walk, the walk ends, a change of what the cat shows
-    /// (<see cref="OutfitVersion"/>).
+    /// hats, toys and food stay the player's. Let go while out on a walk, the walk ends. Always a change of what the cat
+    /// shows (<see cref="OutfitVersion"/>): a walk of the same frog decided meanwhile (another tab) is decided again, and
+    /// finds it gone, instead of walking a frog that no longer is.
     /// </summary>
     public Pet LetPetGo(Guid petId, DateTimeOffset now)
     {
@@ -463,8 +464,9 @@ public sealed partial class Player
         if (WalkingPetId == pet.Id)
         {
             WalkingPetId = null;
-            OutfitVersion++;
         }
+
+        OutfitVersion++;
 
         _pets.Remove(pet);
         return pet;

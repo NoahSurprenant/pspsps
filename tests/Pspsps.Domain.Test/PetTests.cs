@@ -1286,4 +1286,15 @@ public sealed class PetTests
             Assert.That(player.PetsCountedFrom, Is.EqualTo(Now + PetCare.Tick), "the clock was moved on to now");
         });
     }
+
+    [Test]
+    public void LettingAFrogAtHomeGo_IsAChangeOfOutfitToo_SoAWalkDecidedOnItMeanwhileIsDecidedAgain()
+    {
+        var (player, pip) = CatWithFrog();
+        var before = player.OutfitVersion;
+
+        player.LetPetGo(pip.Id, Now);
+
+        Assert.That(player.OutfitVersion, Is.EqualTo(before + 1));
+    }
 }
