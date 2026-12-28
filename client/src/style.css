@@ -2770,6 +2770,14 @@ button.danger {
   order: 2;
 }
 
+/* On a short, narrow phone the wins and the suit wait for the race to end: with them the cards and the pad would stand on
+   the river's front stones. */
+@media (max-width: 30rem) and (max-height: 42rem) {
+  .cascade-foot:has(.cascade-stream:not([hidden])) > .fire-under {
+    display: none;
+  }
+}
+
 /* The Alpine Slide: the status line over the foot, and on a touch screen a small arrow at the bottom of each half of the
    picture, the half held to steer that way. */
 .slide-foot > .paw-four-status[hidden],

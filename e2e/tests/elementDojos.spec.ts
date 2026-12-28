@@ -3,6 +3,7 @@ import { mkdir, readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import type { HubConnection } from "@microsoft/signalr";
 import type { Browser, Page } from "@playwright/test";
+import { stonesEnd } from "../../client/src/cascadeCamera";
 import { adminCookie, drawLess, enterWorld, expect, expectRoom, hubGuest, tapFloor, tapProp, test, watchErrors } from "./game";
 
 // The element dojos as ContentDrafts.json lays them out, published and played as players do: the way in from the Dojo, a
@@ -297,7 +298,7 @@ test.describe("on a phone held upright", () => {
     { name: "Cascade Hall", sheet: "Cascade Run", tables: [2, 3, 4].map((n) => ({ kind: `cascade-table-${n}`, beside: 3 })) },
     { name: "Frost Pavilion", sheet: "Summit Siege", tables: [{ kind: "summit-table", beside: 2.2 }] },
   ];
-  test("every card of Cascade Run is whole and clear of the next, in a stream no taller than the pad beside it", async ({ page }) => {
+  test("every card of Cascade Run is whole, clear of the next and off the stones of the river", async ({ page }) => {
     test.setTimeout(300_000);
     await ninjaIn(page, "Cascade Hall");
     await page.getByRole("button", { name: "Talk to the Sensei" }).focus();
@@ -311,9 +312,12 @@ test.describe("on a phone held upright", () => {
       await pressFirst(page, [".cascade-card:not(.going)"]);
       await expect(page.locator(".cascade-card.chosen")).toHaveCount(1);
       // Measured until the chosen card has risen.
-      await expect.poll(() => page.evaluate(() => {
+      // And off the river's stones: under the front row, or (the pad, on a phone on its side) beside it.
+      const stones = stonesEnd(width, height);
+      await expect.poll(() => page.evaluate((stones) => {
         const box = (element: Element) => element.getBoundingClientRect();
         const stream = box(document.querySelector(".cascade-stream")!);
+        const pad = box(document.querySelector(".cascade-pad")!);
         const lift = new DOMMatrix(getComputedStyle(document.querySelector(".cascade-card.chosen")!).transform).m42;
         const cut = [...document.querySelectorAll(".cascade-card")].filter((card) => {
           const { top, bottom } = box(card);
@@ -322,8 +326,8 @@ test.describe("on a phone held upright", () => {
         }).length;
         const across = [...document.querySelectorAll(".cascade-card")].map(box).sort((a, b) => a.left - b.left);
         const covered = across.filter((card, i) => i > 0 && card.left < across[i - 1]!.right - 2).length;
-        return { risen: lift <= -7.5, cut, covered, over: stream.top < box(document.querySelector(".cascade-pad")!).top };
-      }), { message: `the cards at ${width}x${height}`, timeout: 5_000 }).toEqual({ risen: true, cut: 0, covered: 0, over: false });
+        return { risen: lift <= -7.5, cut, covered, over: stream.top < stones.bottom || (pad.top < stones.bottom && pad.left < stones.right) };
+      }, stones), { message: `the cards at ${width}x${height}`, timeout: 5_000 }).toEqual({ risen: true, cut: 0, covered: 0, over: false });
       await picture(page, `cards-${width}x${height}`);
     }
     await closeSheet(page);

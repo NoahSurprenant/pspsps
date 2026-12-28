@@ -17,6 +17,7 @@ import { CreateSphere } from "@babylonjs/core/Meshes/Builders/sphereBuilder";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
+import { aimShiftFor, aimSpot, cameraSpot, fovFor } from "./cascadeCamera";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type CascadeSession, columns, gongRow, type Neighbour, seatColours, type Stone, stoneOf } from "./cascadeSession";
 import { cavernParts, dojoSetModels } from "./dojoSets";
@@ -40,28 +41,10 @@ const fallTime = 1.2;
 /** How many seconds the rows take to slide one row on as one falls. */
 const slideRate = 3;
 
-/** Where the camera stands, behind and above the waterfall's lip, and the spot it looks at, out over the river. */
-const cameraAt = new Vector3(0, 13, -5.4);
-const aimAt = new Vector3(0, 0, 3.4);
-/** How much of the river the camera shows at least, each side of the middle across, and from the lip to the far row. */
-const halfWidth = 6.6;
-const halfHeight = 8.6;
+const cameraAt = new Vector3(0, cameraSpot.y, cameraSpot.z);
+const aimAt = new Vector3(0, aimSpot.y, aimSpot.z);
 
-/** The camera's field of view across, for a screen <aspect> wide to its height: the whole window of rows fits either way. */
-export function fovFor(aspect: number): number {
-  const distance = Vector3.Distance(cameraAt, aimAt);
-  return 2 * Math.atan(Math.max(halfWidth, halfHeight * aspect) / distance);
-}
-
-/**
- * How much nearer the camera looks, for a screen <aspect> wide to its height, so the river sits above the cards and the pad
- * along the bottom: more on a tall phone, whose bottom they fill more of, and on a phone on its side, whose height they do.
- */
-export function aimShiftFor(aspect: number): number {
-  const tall = (1.2 - aspect) * 2.6;
-  const short = (aspect - 1.8) * 4;
-  return Math.min(3.4, 1.4 + Math.max(0, tall, short));
-}
+export { aimShiftFor, fovFor };
 
 /** Where stone <column> of a row stands across the river: the middle column in the middle. */
 export function columnX(column: number): number {
