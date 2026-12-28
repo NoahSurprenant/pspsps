@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glowSpots, haloShape, sceneryGlow, type GlowSpot } from "./lampGlow";
+import { addPools, glowSpots, haloShape, hasLitScenery, sceneryGlow, sceneryPools, type GlowSpot } from "./lampGlow";
 import type { Part } from "./props";
 import type { PropView } from "./types";
 
@@ -39,6 +39,30 @@ describe("the lamps that glow at night", () => {
     const scenery = [box("#fff3c4", [11.4, 1.8, 7.5], 0.6), box("#d9743c", [-9, 2, 7.8])];
     expect(sceneryGlow("hotel-roof", scenery)).toEqual([{ x: 11.4, y: 1.8, z: 7.5, size: 0.6, colour: "#fff3c4", floor: 0 }]);
     expect(sceneryGlow("town-square", scenery)).toEqual([]);
+  });
+
+  it("are the rink's floodlights, one halo for the panels of each, where the rink is in the world", () => {
+    const panels = (x: number, z: number) => [-0.7, 0, 0.7].flatMap((across) => [6, 6.5].map((y): Part => ({ ...box("#fff6c0", [x + across, y, z], 0.42), width: 0.58 } as Part)));
+    const scenery = [...panels(-13.6, 13.4), ...panels(11.15, 13.4), box("#ffe9a0", [4.6, 6.35, 9.3])];
+
+    const spots = sceneryGlow("ice-rink", scenery, { x: 100, z: 20 });
+
+    expect(spots.map(({ size, colour }) => ({ size, colour }))).toEqual([{ size: 0.58, colour: "#fff6c0" }, { size: 0.58, colour: "#fff6c0" }]);
+    expect(spots.map(({ x }) => x)).toEqual([expect.closeTo(86.4), expect.closeTo(111.15)]);
+    expect(spots.map(({ y, z }) => [y, z])).toEqual([[expect.closeTo(6.25), expect.closeTo(33.4)], [expect.closeTo(6.25), expect.closeTo(33.4)]]);
+  });
+
+  it("light the ground softly round the rink, inside its floor, and nowhere else", () => {
+    const pools = sceneryPools("ice-rink", { x: 100, z: 20 });
+
+    expect(pools).toHaveLength(4);
+    for (const pool of pools) {
+      expect(Math.abs(pool.x - 100) + pool.width / 2).toBeLessThanOrEqual(12);
+      expect(Math.abs(pool.z - 20) + pool.depth / 2).toBeLessThanOrEqual(8);
+      expect(pool.strength).toBeLessThan(0.6);
+    }
+    expect(sceneryPools("hotel-roof", { x: 0, z: 0 })).toEqual([]);
+    expect(["ice-rink", "hotel-roof", "town-square", "fort"].filter(hasLitScenery)).toEqual(["ice-rink", "hotel-roof"]);
   });
 
   it("are none where no prop gives light", () => {
@@ -99,6 +123,18 @@ describe("the halos round the lamps", () => {
 
   it("is nothing for no lamps", () => {
     expect(haloShape([], pitch).indices).toEqual([]);
+  });
+});
+
+describe("the light on the ground", () => {
+  it("lies flat just over it, dimmer than the lamps, in the halos' own shape", () => {
+    const lamp: GlowSpot = { x: 0, y: 3, z: 0, size: 0.3, colour: "#fff3c4" };
+    const shape = addPools(haloShape([lamp], 0.9), [{ x: 10, z: 4, width: 6, depth: 2, colour: "#ff8000", strength: 0.5 }]);
+
+    expect(shape.positions.slice(12)).toEqual([7, 0.06, 3, 13, 0.06, 3, 13, 0.06, 5, 7, 0.06, 5]);
+    expect(shape.colors.slice(16, 20)).toEqual([0.5, expect.closeTo(0.251), 0, 1]);
+    expect(shape.uvs.slice(8)).toEqual([0, 0, 1, 0, 1, 1, 0, 1]);
+    expect(shape.indices.slice(6)).toEqual([4, 5, 6, 4, 6, 7]);
   });
 });
 
