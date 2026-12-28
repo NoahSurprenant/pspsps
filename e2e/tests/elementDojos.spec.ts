@@ -297,6 +297,38 @@ test.describe("on a phone held upright", () => {
     { name: "Cascade Hall", sheet: "Cascade Run", tables: [2, 3, 4].map((n) => ({ kind: `cascade-table-${n}`, beside: 3 })) },
     { name: "Frost Pavilion", sheet: "Summit Siege", tables: [{ kind: "summit-table", beside: 2.2 }] },
   ];
+  test("every card of Cascade Run is whole and clear of the next, in a stream no taller than the pad beside it", async ({ page }) => {
+    test.setTimeout(300_000);
+    await ninjaIn(page, "Cascade Hall");
+    await page.getByRole("button", { name: "Talk to the Sensei" }).focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("dialog", { name: "Sensei" }).getByRole("button", { name: "Challenge the Sensei" }).click({ timeout: 20_000 });
+    for (const [n, [width = 0, height = 0]] of [[390, 844], [320, 568], [844, 390]].entries()) {
+      await page.setViewportSize({ width, height });
+      // A race each: the first is on, the next once the falls have ended it.
+      if (n > 0) await page.locator(".cascade .fire-again").click({ timeout: 90_000 });
+      await expect.poll(() => page.locator(".cascade-card").count(), { timeout: 20_000 }).toBeGreaterThan(1);
+      await pressFirst(page, [".cascade-card:not(.going)"]);
+      await expect(page.locator(".cascade-card.chosen")).toHaveCount(1);
+      // Measured until the chosen card has risen.
+      await expect.poll(() => page.evaluate(() => {
+        const box = (element: Element) => element.getBoundingClientRect();
+        const stream = box(document.querySelector(".cascade-stream")!);
+        const lift = new DOMMatrix(getComputedStyle(document.querySelector(".cascade-card.chosen")!).transform).m42;
+        const cut = [...document.querySelectorAll(".cascade-card")].filter((card) => {
+          const { top, bottom } = box(card);
+          const inside = [...card.querySelectorAll("strong, .dojo-mark")].every((mark) => box(mark).top >= top && box(mark).bottom <= bottom);
+          return top < stream.top || bottom > stream.bottom || !inside;
+        }).length;
+        const across = [...document.querySelectorAll(".cascade-card")].map(box).sort((a, b) => a.left - b.left);
+        const covered = across.filter((card, i) => i > 0 && card.left < across[i - 1]!.right - 2).length;
+        return { risen: lift <= -7.5, cut, covered, over: stream.top < box(document.querySelector(".cascade-pad")!).top };
+      }), { message: `the cards at ${width}x${height}`, timeout: 5_000 }).toEqual({ risen: true, cut: 0, covered: 0, over: false });
+      await picture(page, `cards-${width}x${height}`);
+    }
+    await closeSheet(page);
+  });
+
   for (const dojo of dojos) {
     test(`every table in the ${dojo.name} is seen and tapped after a short walk`, async ({ page }) => {
       test.setTimeout(240_000);

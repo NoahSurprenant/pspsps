@@ -2884,9 +2884,31 @@ button.danger {
     gap: 0.35rem;
   }
 
+  /* A card comes every fifth of the way along: a sixth of the stream (what the pad and the gaps leave) keeps them apart. */
   .cascade-stream {
-    --card: 2.9rem;
-    height: 4.3rem;
+    --card: clamp(2rem, calc((100vw - 7.6rem) / 6), 2.9rem);
+    height: 4.7rem;
+  }
+
+  /* No room for the key beside the number; a phone has none. */
+  .dojo-card .cascade-key {
+    display: none;
+  }
+
+  /* The whole card in the stream, lifted when chosen too: its sign and number, and its colour for its element's name. */
+  .sheet .dojo-card.cascade-card {
+    bottom: 0.3rem;
+    padding: 0.1rem;
+    border-width: 3px;
+  }
+
+  .sheet .dojo-card.cascade-card .dojo-mark {
+    font-size: 1.15rem;
+    line-height: 1.2;
+  }
+
+  .sheet .dojo-card.cascade-card strong {
+    font-size: 1.3rem;
   }
 
   .sheet .dojo-card.cascade-card span:last-child {
@@ -2955,7 +2977,26 @@ button.danger {
 
   .cascade-stream {
     --card: 3.6rem;
-    height: 4.6rem;
+    height: 4.7rem;
+  }
+
+  .sheet .dojo-card.cascade-card {
+    bottom: 0.3rem;
+    padding: 0.1rem;
+    border-width: 3px;
+  }
+
+  .sheet .dojo-card.cascade-card .dojo-mark {
+    font-size: 1.15rem;
+    line-height: 1.2;
+  }
+
+  .sheet .dojo-card.cascade-card strong {
+    font-size: 1.3rem;
+  }
+
+  .sheet .dojo-card.cascade-card span:last-child {
+    display: none;
   }
 
   .sheet .cascade-cell,
