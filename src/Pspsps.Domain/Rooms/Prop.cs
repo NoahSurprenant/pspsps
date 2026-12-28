@@ -262,6 +262,13 @@ public static class PropKinds
     public const string LighthouseRopeCoil = "lighthouse-rope-coil";
     public const string LighthouseCoatStand = "lighthouse-coat-stand";
     public const string LighthouseSpiralStairs = "lighthouse-spiral-stairs";
+    public const string LighthouseStageAmp = "lighthouse-stage-amp";
+    public const string LighthouseGrandStairs = "lighthouse-grand-stairs";
+    public const string LighthouseDrumKit = "lighthouse-drum-kit";
+    public const string LighthouseMicrophone = "lighthouse-microphone";
+    public const string LighthouseSpeakerTower = "lighthouse-speaker-tower";
+    public const string LighthouseGrandPiano = "lighthouse-grand-piano";
+    public const string LighthouseFoldingChair = "lighthouse-folding-chair";
     public const string BeaconLanternRoom = "beacon-lantern-room";
     public const string BeaconTelescope = "beacon-telescope";
     public const string BeaconControlPanel = "beacon-control-panel";
@@ -273,6 +280,9 @@ public static class PropKinds
     public const string BeaconAnemometer = "beacon-anemometer";
     public const string BeaconStairwell = "beacon-stairwell";
     public const string BeaconJetpack = "beacon-jetpack";
+    public const string BeaconGreatLamp = "beacon-great-lamp";
+    public const string BeaconSpyglass = "beacon-spyglass";
+    public const string BeaconDeckStairs = "beacon-deck-stairs";
     public const string LodgeSofaPurple = "lodge-sofa-purple";
     public const string LodgeSofaOrange = "lodge-sofa-orange";
     public const string LodgeWingChair = "lodge-wing-chair";
@@ -660,7 +670,10 @@ public static class PropKinds
         Village2RunTube, Village2TubePile, Village2LiftBase, Village2TourBooth, Village2Rail, Village2PorchSteps, Village2LogPile, Village2Bench, Village2FlowerTub, Village2Boulder,
         Beach2Lighthouse, Beach2DeckChair, Beach2Umbrella, Beach2CrateStack, Beach2Crate, Beach2Buoy, Beach2NetPile, Beach2Anchor,
         LighthouseStage, LighthouseChairs, LighthouseShipsWheel, LighthouseBottleCrate, LighthouseSaleCrate, HarbourBuoyGreen, HarbourBuoyRed, LighthouseChartTable, LighthouseRopeCoil, LighthouseCoatStand, LighthouseSpiralStairs,
+        LighthouseStageAmp,
+        LighthouseGrandStairs, LighthouseDrumKit, LighthouseMicrophone, LighthouseSpeakerTower, LighthouseGrandPiano, LighthouseFoldingChair,
         BeaconLanternRoom, BeaconTelescope, BeaconControlPanel, BeaconDeckHatch, BeaconSwitchPlate, BeaconFogHorn, BeaconBulbCrate, BeaconOilCans, BeaconAnemometer, BeaconStairwell, BeaconJetpack,
+        BeaconGreatLamp, BeaconSpyglass, BeaconDeckStairs,
         LodgeSofaPurple, LodgeSofaOrange, LodgeWingChair, LodgeFishingGear, LodgeIceChest, LodgeStairs,
         LoftStairwell, LoftSofaRed, LoftSofaBlue, LoftRockingHorse, LoftTrunks, LoftBoxes, LoftClothTable,
         LodgeFireplace, LoftChimney,

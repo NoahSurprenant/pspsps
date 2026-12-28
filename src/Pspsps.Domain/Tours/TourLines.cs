@@ -32,7 +32,7 @@ public static class TourLines
         ["ice-rink"] = "The Soccer Pitch. Walk into the ball to kick it, and try to score in a net!",
         ["dock"] = "The Dock. Ride a tube behind the speedboat for coins, or head north to Peakside Village.",
         ["beach"] = "The Beach. Visit the lighthouse, pick mushrooms by the path, or walk north to Scratching Peaks.",
-        ["lighthouse-inside"] = "Inside the Lighthouse there's a stage for a band. Climb the spiral stairs to the Beacon at the top.",
+        ["lighthouse-inside"] = "Inside the Lighthouse there's a stage for a band. Climb the big staircase to the Beacon at the top.",
         ["lighthouse-beacon"] = "The Beacon, at the top of the lighthouse. Its great lantern lights the way for boats at sea.",
         ["peakside-village"] = "Peakside Village! Take the tour guide quiz at this booth, warm up in the Lodge, or climb to Scratching Peaks.",
         ["peakside-lodge"] = "The Peakside Lodge. Warm up by the fireplace, take a rod to fish, or go up the stairs to the Lodge Loft.",

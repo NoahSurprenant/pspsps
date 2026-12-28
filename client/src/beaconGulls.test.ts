@@ -17,12 +17,12 @@ const must = <T>(value: T | undefined, what: string): T => {
 const halfHeight = (part: Part): number => (part.shape === "ball" ? (part.height ?? part.diameter ?? 0) : (part.height ?? 0)) / 2;
 
 describe("the Beacon's gulls", () => {
-  it("never fly into the lantern room or its cap, over ten minutes of wheeling round it", () => {
+  it("never fly into the great lamp or its cap, over ten minutes of wheeling round it", () => {
     const deck = must(file.rooms.find((room) => room.id === "lighthouse-beacon"), "the Beacon");
     const gulls = must(file.wildlife.find((w) => w.id === deck.look.wildlife), "its gulls");
-    const lantern = must(deck.layout.props.find((prop) => prop.kind === "beacon-lantern-room"), "the lantern room");
-    const design = must(file.propDesigns.find((d) => d.kind === "beacon-lantern-room"), "its design");
-    // Its top: the highest part (the weather vane), drawn at its own size (placed at the radius it is designed for).
+    const lantern = must(deck.layout.props.find((prop) => prop.kind === "beacon-great-lamp"), "the great lamp");
+    const design = must(file.propDesigns.find((d) => d.kind === "beacon-great-lamp"), "its design");
+    // Its top: the highest part (its cap), drawn at its own size (placed at the radius it is designed for).
     const top = Math.max(...design.parts.map((part) => part.at[1] + Math.max(halfHeight(part), (part.width ?? 0) / 2, (part.depth ?? 0) / 2)));
     const path = must(motionOf(gulls.motion, { pond: null, props: [] }), "a path");
     const reach = lantern.radius + 0.3;

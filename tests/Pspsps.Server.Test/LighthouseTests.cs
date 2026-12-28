@@ -6,8 +6,8 @@ namespace Pspsps.Server.Test;
 
 /// <summary>
 /// The Beach's lighthouse: its drawn door is a real door now, into the Lighthouse, the hall at the foot of the tower (a
-/// stage with instruments, chairs facing it, a salvage-and-sea collection round the walls), whose spiral stairs climb to the
-/// Beacon, the open deck on the roof round the great lamp. Both are rooms of their own, off the island map, as richly
+/// raised round stage with a band's instruments, loose chairs facing it, a salvage-and-sea collection under a gallery), whose big staircase climbs to the
+/// Beacon, the round deck on the roof about the great lamp, sky and sea all round it. Both are rooms of their own, off the island map, as richly
 /// decorated as the rooms round them.
 /// </summary>
 public sealed class LighthouseTests
@@ -33,6 +33,9 @@ public sealed class LighthouseTests
         PropKinds.BeaconLanternRoom, PropKinds.BeaconTelescope, PropKinds.BeaconControlPanel, PropKinds.BeaconDeckHatch,
         PropKinds.BeaconSwitchPlate, PropKinds.BeaconFogHorn, PropKinds.BeaconBulbCrate, PropKinds.BeaconOilCans,
         PropKinds.BeaconAnemometer, PropKinds.BeaconStairwell, PropKinds.BeaconJetpack,
+        PropKinds.LighthouseGrandStairs, PropKinds.LighthouseDrumKit, PropKinds.LighthouseMicrophone, PropKinds.LighthouseSpeakerTower,
+        PropKinds.LighthouseGrandPiano, PropKinds.LighthouseFoldingChair, PropKinds.LighthouseStageAmp,
+        PropKinds.BeaconGreatLamp, PropKinds.BeaconSpyglass, PropKinds.BeaconDeckStairs,
     ];
 
     [TestCase("beach", Hall, Hall, "beach")]
@@ -90,7 +93,7 @@ public sealed class LighthouseTests
         Assert.Multiple(() =>
         {
             Assert.That(Look(id).Backdrop.Parts, Has.Count.GreaterThanOrEqualTo(100), "its scenery is thin");
-            Assert.That(Layout(id).Props, Has.Count.GreaterThanOrEqualTo(20), "it has little in it");
+            Assert.That(Layout(id).Props, Has.Count.GreaterThanOrEqualTo(id == Hall ? 18 : 8), "it has little in it");
             Assert.That(Content.PainterList.Any(p => p.Id == Look(id).Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its floor has a painter of its own in the file");
         });
 
@@ -118,32 +121,50 @@ public sealed class LighthouseTests
         });
     }
 
+    /// <summary>The stage is raised ground, so cats walk up onto it (to the microphone) by the steps round its edge; what stands on it is props.</summary>
     [Test]
-    public void TheHall_HasAStageWithInstruments_ChairsFacingIt_AndTheSalvageAndSeaCollection()
+    public void TheHall_HasARaisedRoundStageWithABandsInstruments_ThatCatsWalkUpOnto()
     {
-        var props = Layout(Hall).Props;
-        var kinds = props.Select(prop => prop.Kind).ToList();
-        var stage = props.Single(prop => prop.Kind == PropKinds.LighthouseStage);
+        var hall = Room(Hall);
+        var stage = hall.Terraces.MaxBy(terrace => terrace.Height) ?? throw new AssertionException("no stage");
+        var onIt = new[] { PropKinds.LighthouseDrumKit, PropKinds.LighthouseMicrophone }.Select(kind => hall.Props.Single(prop => prop.Kind == kind)).ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(kinds, Is.SupersetOf(new[]
+            Assert.That(hall.Terraces.Select(terrace => terrace.Round), Has.All.True);
+            Assert.That(stage.Height, Is.GreaterThanOrEqualTo(0.5));
+            Assert.That(onIt.Select(prop => Math.Pow((prop.Spot.X - stage.X) / (stage.Width / 2), 2) + Math.Pow((prop.Spot.Z - stage.Z) / (stage.Depth / 2), 2)), Has.All.LessThan(1), "on its top");
+            Assert.That(RoomFloor.Walks(hall, new Position(stage.X, stage.Z - 1.5)), Is.True, "a cat can stand on it");
+            Assert.That(hall.Props.Count(prop => prop.Kind == PropKinds.LighthouseSpeakerTower), Is.EqualTo(2), "a tower of speakers either side");
+            Assert.That(ShapedFloor.OutOfReach(hall, onIt), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void TheHall_HasLooseChairsFacingTheStage_AndTheSalvageAndSeaCollection()
+    {
+        var hall = Layout(Hall);
+        var stage = hall.Terraces.MaxBy(terrace => terrace.Height) ?? throw new AssertionException("no stage");
+        var chairs = hall.Props.Where(prop => prop.Kind == PropKinds.LighthouseFoldingChair).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hall.Props.Select(prop => prop.Kind), Is.SupersetOf(new[]
             {
-                PropKinds.LighthouseStage, PropKinds.Piano, PropKinds.SpeakerStack, PropKinds.LighthouseChairs, PropKinds.LighthouseShipsWheel,
-                PropKinds.LighthouseBottleCrate, PropKinds.LighthouseSaleCrate, PropKinds.HarbourBuoyGreen, PropKinds.HarbourBuoyRed,
-                PropKinds.LighthouseChartTable, PropKinds.LighthouseRopeCoil, PropKinds.Dock2LifeRing, PropKinds.Mine2Lantern, PropKinds.Beach2Crate, PropKinds.FishBarrel,
+                PropKinds.LighthouseGrandPiano, PropKinds.LighthouseStageAmp, PropKinds.LighthouseShipsWheel, PropKinds.LighthouseBottleCrate,
+                PropKinds.LighthouseSaleCrate, PropKinds.HarbourBuoyGreen, PropKinds.LighthouseCoatStand,
             }));
-            Assert.That(stage.Block, Is.GreaterThan(0), "cats walk round the stage");
-            Assert.That(kinds.Count(kind => kind == PropKinds.SpeakerStack), Is.EqualTo(2), "a speaker either side of the stage");
-            Assert.That(props.Where(prop => prop.Kind == PropKinds.LighthouseChairs).Select(chairs => Apart(chairs.Facing, Bearing(chairs.Spot, stage.Spot) + Math.PI)), Has.All.LessThan(0.8), "the chairs face the stage");
+            Assert.That(chairs, Has.Count.EqualTo(6));
+            Assert.That(chairs.Select(chair => Apart(chair.Facing, Bearing(chair.Spot, new Position(stage.X, stage.Z)) + Math.PI)), Has.All.LessThan(0.8), "the chairs face the stage");
+            Assert.That(chairs.Select(chair => chair.Block), Has.All.Zero, "a cat can sit in a chair");
             Assert.That(Look(Hall).OpenLandscape, Is.Not.True, "indoors, with its back wall");
             Assert.That(Content.PainterList.Any(p => p.Id == Look(Hall).Wall?.Painter && p.Surface == PaintSurfaces.Wall), Is.True, "its wall has a painter of its own in the file");
         });
     }
 
-    /// <summary>The spiral stairs are the hall's way up: a door at their foot, drawn as the stairs themselves, which cats walk round.</summary>
+    /// <summary>The big staircase is the hall's way up: a door at its foot, drawn as the stairs themselves, which cats walk round. The gallery it leads to is scenery, over their heads.</summary>
     [Test]
-    public void TheHallsSpiralStairs_AreItsStairsUpToTheBeacon_AndCatsWalkRoundThem()
+    public void TheHallsBigStaircase_IsItsStairsUpToTheBeacon_AndCatsWalkRoundIt()
     {
         var hall = Room(Hall);
         var up = hall.GetDoor(Deck);
@@ -151,37 +172,83 @@ public sealed class LighthouseTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(up.Hatch?.Kind, Is.EqualTo(PropKinds.LighthouseSpiralStairs));
+            Assert.That(up.Hatch?.Kind, Is.EqualTo(PropKinds.LighthouseGrandStairs));
             Assert.That(up.Stairs, Is.True, "its keyboard button takes the stairs");
-            Assert.That(RoomFloor.Walks(hall, up.Spot), Is.True, "a cat stands at their foot");
-            Assert.That(RoomFloor.Walks(hall, new Position(up.Spot.X + 0.45, up.Spot.Z + 1.55)), Is.False, "the stairs' column");
+            Assert.That(RoomFloor.Walks(hall, up.Spot), Is.True, "a cat stands at its foot");
+            Assert.That(Enumerable.Range(1, 6).Select(step => RoomFloor.Walks(hall, new Position(up.Spot.X, up.Spot.Z + step))), Has.All.False, "the steps are drawn, not walked");
             Assert.That(outside.Edge, Is.EqualTo(RoomEdge.North), "a doorway in the back wall");
             Assert.That((outside.Hatch, outside.Stairs), Is.EqualTo(((DoorHatch?)null, false)));
         });
     }
 
+    /// <summary>The live hall places these until it is published again: their kinds and designs stay as they are.</summary>
     [Test]
-    public void TheBeacon_IsAnOpenDeckRoundItsLamp_WithTheStairwellDown_AndGullsRoundIt()
+    public void WhatTheLiveHallPlaces_StaysDrawable()
+    {
+        var old = new[] { PropKinds.LighthouseStage, PropKinds.LighthouseChairs, PropKinds.LighthouseSpiralStairs, PropKinds.Piano, PropKinds.SpeakerStack };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PropKinds.All, Is.SupersetOf(old));
+            Assert.That(PropDesignSeeder.Starting().Select(design => design.Kind).Concat(Content.PropDesignList.Select(design => design.Kind)), Is.SupersetOf(old));
+            Assert.That(Content.PainterList.Select(painter => painter.Id), Is.SupersetOf(new[] { "lighthouse-floor", "lighthouse-wall" }));
+        });
+    }
+
+    [Test]
+    public void TheBeacon_IsAnOpenDeckRoundItsLamp_WithTheStairsDown_AndGullsRoundIt()
     {
         var deck = Room(Deck);
         var down = deck.GetDoor(Hall);
-        var lamp = deck.Props.Single(prop => prop.Kind == PropKinds.BeaconLanternRoom);
+        var lamp = deck.Props.Single(prop => prop.Kind == PropKinds.BeaconGreatLamp);
         var kinds = deck.Props.Select(prop => prop.Kind).ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(down.Hatch?.Kind, Is.EqualTo(PropKinds.BeaconStairwell));
+            Assert.That(down.Hatch?.Kind, Is.EqualTo(PropKinds.BeaconDeckStairs));
             Assert.That(down.Stairs, Is.True);
             Assert.That(RoomFloor.Walks(deck, down.Spot), Is.True);
-            Assert.That(RoomFloor.Walks(deck, new Position(down.Spot.X, down.Spot.Z + 1.25)), Is.False, "cats don't walk down the opening");
-            Assert.That(lamp.Block, Is.GreaterThan(2), "cats walk round the lantern room");
+            Assert.That(Enumerable.Range(1, 3).Select(step => RoomFloor.Walks(deck, new Position(down.Spot.X, down.Spot.Z - step))), Has.All.False, "cats don't walk over the well");
+            Assert.That(lamp.Block, Is.GreaterThan(2), "cats walk round the lamp");
             Assert.That(lamp.Spot.DistanceTo(new Position(0, 0)), Is.LessThan(2), "in the middle of the deck");
-            Assert.That(kinds, Is.SupersetOf(new[] { PropKinds.BeaconTelescope, PropKinds.BeaconControlPanel, PropKinds.BeaconDeckHatch, PropKinds.BeaconSwitchPlate, PropKinds.Beach2Crate }));
+            Assert.That(kinds, Is.SupersetOf(new[] { PropKinds.BeaconSpyglass, PropKinds.BeaconControlPanel, PropKinds.BeaconFogHorn, PropKinds.Beach2Crate }));
             Assert.That(Look(Deck).OpenLandscape, Is.True, "a rooftop: open sky, no back wall");
+            Assert.That(Look(Deck).Ground, Is.Null, "with no ground round it, so neither the hour nor the weather touches it, as before");
             Assert.That(Look(Deck).Wildlife, Is.EqualTo("gulls"));
             Assert.That(Content.WildlifeList.Select(w => w.Id), Does.Contain("gulls"));
             Assert.That(LookRecipes.WildlifeProblems("gulls", Content.WildlifeList.Single(w => w.Id == "gulls").Parts, Content.WildlifeList.Single(w => w.Id == "gulls").Motion), Is.Empty);
-            Assert.That(Look(Deck).Backdrop.Parts.Count(part => part.Colour == "#fbfdff"), Is.GreaterThan(0), "snow lying about");
+            Assert.That(Content.PropDesignList.Single(d => d.Kind == PropKinds.BeaconGreatLamp).Parts.Count(part => part.Colour == "#fbfdff"), Is.GreaterThan(4), "snow lying on its cap");
+        });
+    }
+
+    /// <summary>The deck is a round one over the sea: its corners are cut off, and the way down is a well in it.</summary>
+    [Test]
+    public void TheBeaconsDeck_IsNotItsWholeRectangle_AndNoCatWalksOverTheSea()
+    {
+        var deck = Room(Deck);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ShapedFloor.WalksOnAir(deck, Look(Deck)), Is.Empty, "cats walk on air here");
+            Assert.That(ShapedFloor.Cut(deck, Look(Deck)), Is.GreaterThan(35));
+        });
+    }
+
+    /// <summary>The live deck places these until it is published again: their kinds, designs and painter stay as they are.</summary>
+    [Test]
+    public void WhatTheLiveBeaconPlaces_StaysDrawable()
+    {
+        var old = new[]
+        {
+            PropKinds.BeaconLanternRoom, PropKinds.BeaconTelescope, PropKinds.BeaconSwitchPlate, PropKinds.BeaconDeckHatch, PropKinds.BeaconAnemometer,
+            PropKinds.BeaconBulbCrate, PropKinds.BeaconOilCans, PropKinds.BeaconStairwell,
+        };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PropKinds.All, Is.SupersetOf(old));
+            Assert.That(Content.PropDesignList.Select(design => design.Kind), Is.SupersetOf(old));
+            Assert.That(Content.PainterList.Select(painter => painter.Id), Does.Contain("beacon-deck"));
         });
     }
 
