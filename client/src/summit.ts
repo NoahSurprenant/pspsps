@@ -13,9 +13,12 @@ export type Spot = { x: number; z: number };
 /** Where the two ramps meet, and the edges of the room round them. */
 export const crest = -4;
 export const edges = { west: -17, east: 17, south: -14 } as const;
-/** The top stands this high, and the ground at the foot (on every edge it falls to) this high: where the Beach's own slope tops out. */
+/** The top stands this high, and the ground at the foot in front this high: where the Beach's own slope tops out. */
 const top = 12;
 const foot = 2;
+/** The Beach's slope goes no further right than this; past it, and down the right-hand side, the ground comes down to the ground there. */
+const beachEnds = 11;
+const beachBank = 1.4;
 /** On the left the ground goes on down, under the sea. */
 const seabed = -0.4;
 /** The slope from the village tops out this high, on the right-hand edge from <shoulder> north. */
@@ -35,7 +38,7 @@ export const runs = [
   { x: -8.9, stray: -1.7, width: 2 },
   { x: -2.45, stray: 0, width: 2 },
   { x: 2.15, stray: 0.1, width: 2.7 },
-  { x: 9.2, stray: 1.5, width: 3.5 },
+  { x: 9.2, stray: 0.1, width: 3.5 },
 ] as const;
 /** How far behind the lip a run starts, how deep its trough lies, how wide its red kerbs are, and how far above the foot of the mountain it ends. */
 export const runStart = 2.1;
@@ -47,8 +50,10 @@ export const runEnd = 1.3;
 const tracks = [-5, 5] as const;
 const trackHalfWidth = 0.85;
 
-/** The side of one square of the grid. */
-const cell = 0.25;
+/** About how long the side of one square of the grid is: small enough for the lines cut across it, and no smaller. */
+const cell = 0.34;
+/** The grid is so many squares by so many, each a number of this: the open lawn is drawn in squares of it. */
+const together = 4;
 function smoothstep(value: number): number {
   const v = Math.max(0, Math.min(1, value));
   return v * v * (3 - 2 * v);
@@ -161,7 +166,8 @@ export function summitHeight(spot: Spot): number {
   const trough = run < 0 ? troughDepth * smoothstep(-run / 0.3) * smoothstep(share / 0.08) * smoothstep(left / 1.5) : 0;
   const bank = bankRise(spot) * (1 - smoothstep(share / 0.3));
   // At the Beach it ends level with the Beach's slope all along.
-  const bottom = foot - (foot - seabed) * smoothstep((spot.z - edges.south) / 5) * smoothstep((-12.5 - spot.x) / 3);
+  const low = foot * (1 - smoothstep((spot.x - beachEnds) / beachBank));
+  const bottom = low - (foot - seabed) * smoothstep((spot.z - edges.south) / 5) * smoothstep((-12.5 - spot.x) / 3);
   return mix(level, bottom, mix(slope, sheer, cliff)) + between - trough + bank;
 }
 
@@ -179,8 +185,8 @@ export function roomMiddle(terrace: TerraceView): Spot {
 export interface Grid { columns: number; rows: number; x: (column: number) => number; z: (row: number) => number }
 
 export function gridOf(terrace: TerraceView): Grid {
-  const columns = Math.max(1, Math.round(terrace.width / cell));
-  const rows = Math.max(1, Math.round(terrace.depth / cell));
+  const count = (length: number): number => Math.max(1, Math.round(length / cell / together)) * together;
+  const [columns, rows] = [count(terrace.width), count(terrace.depth)];
   return {
     columns, rows,
     x: (column) => terrace.x - terrace.width / 2 + (column * terrace.width) / columns,

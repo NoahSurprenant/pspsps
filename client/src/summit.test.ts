@@ -29,11 +29,15 @@ describe("the top of the island", () => {
     }
   });
 
-  it("meets its neighbours: level with the Beach's slope all along the front, and with the village's on the right", () => {
+  it("meets its neighbours: level with the Beach's slope as far as that goes, and with the village's on the right", () => {
     const beach = Math.max(...roomOf("beach").layout.terraces.map((terrace) => terrace.height));
     const village = roomOf("peakside-village").layout;
     const slope = village.terraces.find((terrace) => terrace.slope === "west");
-    for (const x of steps(-17, 17, 0.25)) expect(summitHeight({ x, z: edges.south })).toBeCloseTo(beach, 6);
+    const beachEnds = roomOf("beach").layout.place.x * 2 + roomOf("beach").layout.width - (peaks.layout.place.x * 2 + peaks.layout.width / 2);
+    for (const x of steps(-17, beachEnds, 0.25)) expect(summitHeight({ x, z: edges.south })).toBeCloseTo(beach, 6);
+    // Past the Beach there is no room to meet: it comes down to the ground, and stands no wall over it.
+    for (const x of steps(beachEnds + 1.5, 17, 0.25)) expect(summitHeight({ x, z: edges.south })).toBeCloseTo(0, 6);
+    for (const z of steps(-14, -1, 0.25)) expect(summitHeight({ x: edges.east, z })).toBeCloseTo(0, 6);
     // The village's ground starts as far north as the shoulder of the top.
     const shoulder = village.place.z * 2 - (peaks.layout.place.z * 2 + peaks.layout.depth / 2);
     expect(shoulder).toBe(0);
@@ -94,29 +98,52 @@ describe("the top of the island", () => {
 
 describe("the drawn summit", () => {
   const shapes = [front, over].map((ramp) => summitMesh(ramp, false));
+  /** The colours of a mesh's triangles, as they are written. */
+  const coloursOf = ({ colours }: { colours: Float32Array }): string[] => Array.from({ length: colours.length / 12 }, (_, i) =>
+    `#${[0, 1, 2].map((at) => Math.round((colours[i * 12 + at] ?? 0) * 255).toString(16).padStart(2, "0")).join("")}`);
 
-  it("is one colour to a triangle, and stays inside its room", () => {
+  it("has a colour for every corner, and stays inside its room", () => {
     for (const { positions, colours } of shapes) {
-      expect(positions).toHaveLength(colours.length * 9);
+      expect(positions.length / 3).toBe(colours.length / 4);
       positions.forEach((value, i) => {
-        if (i % 3 !== 1) expect(Math.abs(value)).toBeLessThanOrEqual(i % 3 === 0 ? 17 + 1e-9 : 14 + 1e-9);
+        if (i % 3 !== 1) expect(Math.abs(value)).toBeLessThanOrEqual(i % 3 === 0 ? 17.01 : 14.01);
       });
     }
   });
 
   it("paints four runs in red kerbs, two tracks, bare rock and an inked lip", () => {
-    const painted = new Set(shapes.flatMap((shape) => shape.colours));
+    const painted = new Set(shapes.flatMap(coloursOf));
     for (const colour of Object.values(summitColours)) expect(painted).toContain(colour);
-    const across = summitTop(front).filter(({ of, corners }) => of === "run" && corners.every(([, , z]) => z > -9.3 && z < -8.7)).map(({ corners }) => corners[0][0]).sort((a, b) => a - b);
+    const across = summitTop(front).filter(({ of, corners }) => of === "run" && corners.every(([, , z]) => z > -9.5 && z < -8.5)).map(({ corners }) => corners[0][0]).sort((a, b) => a - b);
     expect(across.filter((x, i) => i === 0 || x - (across[i - 1] ?? x) > 1)).toHaveLength(4);
   });
 
   it("lies under winter's snow with its rock bare and its runs and lip still to be told apart", () => {
     const winter = summitMesh(front, true);
     expect(winter.positions).toEqual(shapes[0]?.positions);
-    expect(new Set(winter.colours).has(summitColours.lawn)).toBe(false);
+    expect(new Set(coloursOf(winter)).has(summitColours.lawn)).toBe(false);
     const apart: SummitClass[] = ["lawn", "bank", "run", "earth", "rock", "ink"];
     expect(new Set(apart.map((of) => winterColours[of])).size).toBe(apart.length);
+  });
+
+  it("is light, and built once for each season however often a cat comes outdoors", () => {
+    const triangles = shapes.reduce((sum, shape) => sum + shape.positions.length / 9, 0);
+    expect(triangles).toBeGreaterThan(10_000);
+    // The mountain it takes the place of was 36,000.
+    expect(triangles).toBeLessThan(30_000);
+    expect(summitMesh({ ...front }, false)).toBe(shapes[0]);
+    expect(summitMesh(front, true)).toBe(summitMesh(front, true));
+    expect(summitMesh(front, true)).not.toBe(shapes[0]);
+    expect(summitMesh({ ...front, x: 5 }, false)).not.toBe(shapes[0]);
+  });
+
+  it("draws the open lawn in big squares, and leaves none of the ground out", () => {
+    // Seen from above, the triangles cover the room: their areas add up to it, but for the laps of the big squares.
+    for (const ramp of [front, over]) {
+      const area = summitTop(ramp).reduce((sum, { corners: [a, b, c] }) => sum + Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2])) / 2, 0);
+      expect(area).toBeGreaterThanOrEqual(ramp.width * ramp.depth - 0.01);
+      expect(area).toBeLessThan(ramp.width * ramp.depth * 1.02);
+    }
   });
 
   it("is an even slope to a browser that knows no summit, as any surface it doesn't know", () => {

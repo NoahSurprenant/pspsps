@@ -1752,11 +1752,8 @@ export class RoomScene {
     const { positions, colours } = summitMesh(terrace, this.snowy);
     const data = new VertexData();
     data.positions = positions;
-    data.indices = Array.from({ length: positions.length / 3 }, (_, i) => i);
-    data.colors = colours.flatMap((hex) => {
-      const { r, g, b } = Color3.FromHexString(hex);
-      return [r, g, b, 1, r, g, b, 1, r, g, b, 1];
-    });
+    data.colors = colours;
+    data.indices = Uint32Array.from({ length: positions.length / 3 }, (_, i) => i);
     const mesh = meshOf(this.scene, `terrace-${roomId}`, data);
     return mesh ? [mesh] : [];
   }
