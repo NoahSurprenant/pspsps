@@ -124,14 +124,53 @@ function floorSpan(page: Page): Promise<number> {
 
 test("clicking beyond the square walks to its edge and marks the destination", async ({ page }) => {
   const me = await enterWorld(page, "Tabby");
+  // The ring is up for half a second: the page itself counts the frames it is in, from before the click, as a look from
+  // here may come too late.
+  await countRingFrames(page);
   await tapFloor(page, 13, 0);
+  await expect.poll(() => ringFrames(page)).toBeGreaterThan(1);
   const marker = page.locator(".walk-marker");
-  await expect(marker).toBeVisible();
   await expect.poll(async () => (await cats(page))[me]?.x).toBeCloseTo(12);
   // The browser sends the click in screen pixels, so allow for rounding after projecting it back into the room.
   expect(Math.abs(((await cats(page))[me]?.z ?? Infinity) - 4 / 13)).toBeLessThan(0.12);
   await expect(marker).toHaveCount(0);
 });
+
+test("a page busy as it is clicked still shows where the cat goes", async ({ page }) => {
+  const me = await enterWorld(page, "Tabby");
+  await countRingFrames(page);
+  // A slow phone: the page draws nothing for longer than the ring is up for.
+  await page.evaluate(() => {
+    document.addEventListener("pointerdown", () => setTimeout(() => {
+      const until = performance.now() + 1200;
+      while (performance.now() < until) {
+        // Busy.
+      }
+    }), { once: true, capture: true });
+  });
+  await tapFloor(page, 13, 0);
+
+  await expect.poll(async () => (await cats(page))[me]?.x).toBeCloseTo(12);
+  await expect(page.locator(".walk-marker")).toHaveCount(0);
+  expect(await ringFrames(page)).toBeGreaterThan(1);
+});
+
+/** Counts, in the page, the frames that begin with the ring of a walk on the screen. */
+async function countRingFrames(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const counted = window as unknown as { ringFrames: number };
+    counted.ringFrames = 0;
+    const count = () => {
+      if (document.querySelector(".walk-marker")) counted.ringFrames++;
+      requestAnimationFrame(count);
+    };
+    requestAnimationFrame(count);
+  });
+}
+
+function ringFrames(page: Page): Promise<number> {
+  return page.evaluate(() => (window as unknown as { ringFrames: number }).ringFrames);
+}
 
 test("WASD walks while held and the chat box still takes typing", async ({ page }) => {
   const me = await enterWorld(page, "Calico");
