@@ -135,7 +135,7 @@ function ringBase(): Part[] {
   return [
     drum(0, 0.08, 0, (ringRadius + 1.4) * 2, 0.16, "#4a3c40", { sides: 64 }),
     drum(0, 0.1, 0, (ringRadius - 1.1) * 2, 0.16, "#3a2c30", { sides: 64, outlined: false }),
-    drum(0, 0.17, 0, (ringRadius - 1.3) * 2, 0.02, "#22181c", { sides: 64, outlined: false }),
+    drum(0, 0.185, 0, (ringRadius - 1.3) * 2, 0.02, "#22181c", { sides: 64, outlined: false }),
   ];
 }
 

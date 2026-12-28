@@ -123,13 +123,13 @@ export function caveParts(): Part[] {
     walls.push(block(x, high / 2, back + (n % 2) * 0.4, 2.6, high, 1.2, n % 2 ? "#3d4f6d" : "#33435e", { turn: [0, ((n % 3) - 1) * 0.1, 0] }));
     walls.push(ball(x, high, back - 0.3, 2, "#f4f8fb", 0.4));
     for (let k = 0; k < 3; k++) {
-      walls.push(drum(x - 0.7 + k * 0.7, high - 0.35 - (k % 2) * 0.2, back - 0.55, 0.16, 0.7 + (k % 2) * 0.4, k % 2 ? "#bfe3f2" : "#e8f4fb", { top: 0, sides: 6, turn: [Math.PI, 0, 0] }));
+      walls.push(drum(x - 0.7 + k * 0.7, high - 0.37 - (k % 2) * 0.2, back - 0.55, 0.16, 0.7 + (k % 2) * 0.4, k % 2 ? "#bfe3f2" : "#e8f4fb", { top: 0, sides: 6, turn: [Math.PI, 0, 0] }));
     }
   }
   for (const side of [-1, 1]) {
     for (let n = 0; n < 4; n++) {
       const z = -depth / 2 - 1 + n * 2.6;
-      walls.push(block(side * (width / 2 + 2.4), 1.6, z, 1.4, 3.2 + (n % 2) * 0.8, 2.8, n % 2 ? "#3d4f6d" : "#2c3a52"));
+      walls.push(block(side * (width / 2 + 2.4 + (n % 2) * 0.03), 1.6, z, 1.4, 3.2 + (n % 2) * 0.8, 2.8, n % 2 ? "#3d4f6d" : "#2c3a52"));
       walls.push(ball(side * (width / 2 + 2.2), 3.3 + (n % 2) * 0.8, z, 1.6, "#f4f8fb", 0.35));
     }
   }
@@ -139,12 +139,12 @@ export function caveParts(): Part[] {
     block(0, -0.2, front + 14, 48, 0.4, 28, "#b9cfe2", { outlined: false }),
     block(0, 0.02, 0, width + 1, 0.04, depth + 1, "#9fbcd4"),
     block(0, -1.6, front - 0.4, 30, 3.2, 0.8, "#25324a"),
-    block(0, 0.02, front - 0.05, 30, 0.08, 0.5, "#dbe8f3"),
+    block(0, 0.02, front - 0.05, 30.1, 0.08, 0.5, "#dbe8f3"),
     ...walls,
     ...furniture("tusk-ice-pillar", -width / 2 - 1.6, 2.4, 0.9),
     ...furniture("tusk-ice-pillar", width / 2 + 1.5, 2.8, 1),
     ...furniture("tusk-ice-pillar", -width / 2 - 1.7, -2.6, 0.7, 1),
-    ...furniture("snow-ice-crystals", width / 2 + 1.6, -2.4, 0.9, 0.6),
+    ...furniture("snow-ice-crystals", width / 2 + 1.6, -2.4, 1, 0.6),
     ...furniture("snow-ice-crystals", -width / 2 - 1.3, -0.2, 0.7, 1.4),
     ...furniture("tunnel2-rock-mass", width / 2 + 2, 0.4, 1.2, 0.8),
     ...furniture("snow-lantern", -width / 2 - 1.2, -4.2, 0.8),

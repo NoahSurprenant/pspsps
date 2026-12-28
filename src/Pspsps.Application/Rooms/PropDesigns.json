@@ -170655,7 +170655,7 @@
       },
       {
         "shape": "cylinder",
-        "diameter": 0.72,
+        "diameter": 0.76,
         "height": 0.157,
         "at": [
           0.06,
@@ -170663,7 +170663,7 @@
           0.005
         ],
         "colour": "#4f9cb3",
-        "top": 0.72,
+        "top": 0.76,
         "sides": 9,
         "turn": [
           0.878,

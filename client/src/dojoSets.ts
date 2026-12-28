@@ -61,7 +61,7 @@ export function emberHallParts(): Part[] {
   const rail = Array.from({ length: count }, (_, n) => {
     const at = (n / count) * Math.PI * 2;
     const length = ((grateRadius + 0.3) * 2 * Math.PI) / count + 0.06;
-    return block(Math.cos(at) * (grateRadius + 0.3), -0.02, Math.sin(at) * (grateRadius + 0.3), 0.7, 0.5, length, n % 11 === 0 ? "#6e5144" : "#8f6d54", { ...flat, turn: [0, -at, 0] });
+    return block(Math.cos(at) * (grateRadius + 0.3), -0.02, Math.sin(at) * (grateRadius + 0.3), 0.7, n % 11 === 0 ? 0.52 : 0.5, length, n % 11 === 0 ? "#6e5144" : "#8f6d54", { ...flat, turn: [0, -at, 0] });
   });
   // The rock round the back and the sides, low enough at the sides to hide no stone, falling away in front.
   const walls = Array.from({ length: 23 }, (_, n) => {
@@ -114,7 +114,7 @@ function cavernSide(side: 1 | -1): Part[] {
   for (let n = 0; n < 4; n++) {
     const from = x + side * (3.5 - n * 1.15);
     const top = 2.5 - n * 0.68;
-    parts.push(block(from, top - 0.5, 9.2, 1.3, 1, 2.1, n % 2 ? wet.light : wet.mid, flat), block(from - side * 0.67, top - 0.36, 9.2, 0.08, 0.76, 2.1, wet.foam, flat));
+    parts.push(block(from, top - 0.5, 9.2, 1.3, 1, 2.1 - n * 0.03, n % 2 ? wet.light : wet.mid, flat), block(from - side * 0.67, top - 0.36, 9.2, 0.08, 0.76, 2.13 - n * 0.03, wet.foam, flat));
   }
   return parts;
 }
@@ -128,7 +128,7 @@ export function cavernParts(): Part[] {
   }).flat();
   // Daylight and water coming in at the far end, over the head of the river.
   const light = ["#bfeef0", "#a6e2ea", "#8dd4e2", "#74c6da"].map((colour, n) => block(0, 7.5 - n * 3, 31, 16, 3, 0.3, colour, flat));
-  const head = Array.from({ length: 9 }, (_, n) => block((n - 4) * 1.55, 1.6, 25 + (n % 2) * 0.1, 1.6, 6, 0.4, [wet.light, wet.mid, "#bfeef0"][n % 3] ?? wet.mid, flat));
+  const head = Array.from({ length: 9 }, (_, n) => block((n - 4) * 1.55, 1.6, 25 + (n % 2) * 0.1, 1.55, 6, 0.4, [wet.light, wet.mid, "#bfeef0"][n % 3] ?? wet.mid, flat));
   return [
     block(0, -12, 30, 200, 0.2, 130, "#0f1a2a", flat),
     ...light, ...head, ...back, ...cavernSide(-1), ...cavernSide(1),
@@ -163,7 +163,7 @@ export function cliffTopParts(width: number, depth: number): Part[] {
     const across = 3.3 + thrown(n) * 0.8;
     return [
       { ...ball(x, -0.3, front + 0.5 - thrown(n + 4) * 0.3, across, n % 2 ? "#eeeef7" : "#f5f5fb", 0.7), outlined: false },
-      drum(x, -7.4, front + 0.35, 2.5, 14, cliffRock[n % 3] ?? "#5a6485", { top: 2, sides: 7, turn: [0, n, 0] }),
+      drum(x, -7.4 - (n % 3) * 0.03, front + 0.35, 2.5, 14, cliffRock[n % 3] ?? "#5a6485", { top: 2, sides: 7, turn: [0, n, 0] }),
       ...(n % 3 === 1 ? [drum(x, -1.3 - thrown(n) * 0.3, front - 0.75, 0.5, 1.7 + thrown(n + 2), iceShades[n % 2] ?? "#7fc4d2", { top: 0, sides: 5, turn: [Math.PI, 0, 0] })] : []),
     ];
   }).flat();

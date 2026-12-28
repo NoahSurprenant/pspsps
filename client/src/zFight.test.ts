@@ -1,6 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import drafts from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
 import startingDesigns from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
+import { farBankParts, riverParts } from "./cascadeScene";
+import { hallParts as fireHall } from "./fireScene";
+import { caveParts, summitParts } from "./snowScene";
 import { loadModels, modelData, modelNames, type MeshData } from "./meshes";
 import { propParts, setPropDesigns, type Part, type PropDesign } from "./props";
 import { blocksOfParts, blocksOfTerraces, designStages, flatTopFights, meshFights, meshOfParts, zFights, type BackdropBox, type Block } from "./zFight";
@@ -132,6 +135,20 @@ describe("the draft rooms' props", () => {
     const found = flatTopFights([{ name: "backdrop", parts: room.look?.backdrop?.parts ?? [] }, ...props]);
 
     expect(found, [id, ...found.slice(0, 20)].join("\n")).toEqual([]);
+  });
+});
+
+// The still sets the games are played in, each one mesh: boxes and cylinders, as in the designs.
+const sets: [string, () => Part[]][] = [
+  ["Fire Stones", fireHall], ["Cascade Run", riverParts], ["Cascade Run's far bank", farBankParts], ["Summit Siege", summitParts], ["the fight against Tusk", caveParts],
+];
+
+describe("the element games' sets", () => {
+  it.each(sets)("%s has no z-fighting faces", (_name, parts) => {
+    setPropDesigns(designs);
+    const found = meshFights(meshOfParts(parts().filter((part) => part.shape === "box" || part.shape === "cylinder")));
+
+    expect(found, found.slice(0, 20).join("\n")).toEqual([]);
   });
 });
 

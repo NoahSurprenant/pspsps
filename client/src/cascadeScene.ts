@@ -113,24 +113,24 @@ const woodDark = "#5a3a22";
 export function riverParts(): Part[] {
   const parts: Part[] = [
     ...cavernParts(),
-    block(0, -0.08, 11.8, 15.2, 0.1, 26, river, { outlined: false }),
-    // Darker water down the middle.
-    block(0, -0.06, 11.8, 10.4, 0.06, 26, riverDeep, { outlined: false }),
+    block(0, -0.1, 11.8, 15.2, 0.1, 26, river, { outlined: false }),
+    // Darker water down the middle, two centimetres over the rest.
+    block(0, -0.06, 11.8, 10.4, 0.06, 25.9, riverDeep, { outlined: false }),
     // The lip across the front: a ledge of rock, white water turning over it, and the falls below, brightening as they go.
     block(0, -0.3, -1.45, 15.2, 0.5, 0.5, rockDark, { outlined: false }),
   ];
   for (let n = 0; n < 16; n++) {
     const x = -7.2 + n * 0.96;
     parts.push(ball(x, 0, -1.25, 0.6 + (n % 3) * 0.12, foam, 0.28));
-    parts.push(block(x, -1.6, -1.6 - (n % 2) * 0.06, 0.98, 2.8, 0.12, n % 2 ? "#a9e4ec" : "#7fd0de", { outlined: false }));
-    parts.push(block(x, -4.1, -1.62 - (n % 2) * 0.06, 0.98, 2.6, 0.12, n % 2 ? "#5cd0e6" : "#40bcd8", { outlined: false }));
+    parts.push(block(x, -1.6, -1.6 - (n % 2) * 0.06, 0.96, 2.8, 0.12, n % 2 ? "#a9e4ec" : "#7fd0de", { outlined: false }));
+    parts.push(block(x, -4.3, -1.62 - (n % 2) * 0.06, 0.96, 2.6, 0.12, n % 2 ? "#5cd0e6" : "#40bcd8", { outlined: false }));
   }
   return parts;
 }
 
 /** The far bank once it is in sight: a wooden landing across the river, the gong on its frame in the middle of it. */
 export function farBankParts(): Part[] {
-  const parts: Part[] = [block(0, 0.12, 1.05, 14, 0.3, 1.4, ledge), block(0, 0.32, 1.7, 14, 0.12, 0.2, moss, { outlined: false })];
+  const parts: Part[] = [block(0, 0.12, 1.05, 14, 0.3, 1.4, ledge), block(0, 0.32, 1.7, 13.9, 0.12, 0.2, moss, { outlined: false })];
   for (let n = 0; n < 8; n++) parts.push(block(-6 + n * 1.72, 0.32, -0.2, 1.5, 0.1, 1.1, n % 2 ? wood : "#b07c4e"));
   parts.push(block(0, 0.24, -0.2, 14, 0.12, 0.14, woodDark), ...furniture("water-gong", 0, 1.9, 1.3));
   return parts;
