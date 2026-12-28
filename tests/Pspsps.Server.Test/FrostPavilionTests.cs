@@ -99,8 +99,11 @@ public sealed class FrostPavilionTests
     public void ThePoolsIce_IsNeverCoveredByWintersSnow()
     {
         var floor = Content.PainterList.Single(p => p.Id == Look(Pavilion).Floor?.Painter);
-        var ice = floor.Steps.Where(step => step.Op == "ellipse").OrderByDescending(step => (step.Width ?? 0) * (step.Height ?? 0)).Take(2).Select(step => step.Colour!).ToList();
+        var ovals = floor.Steps.Where(step => step.Op == "ellipse").ToList();
+        var pool = ovals.MaxBy(step => (step.Width ?? 0) * (step.Height ?? 0))!;
+        var ice = ovals.Where(step => Math.Abs((step.X ?? 0) - (pool.X ?? 0)) < 0.5 && Math.Abs((step.Y ?? 0) - (pool.Y ?? 0)) < 0.5).Select(step => step.Colour!).ToList();
 
+        Assert.That(ice, Has.Count.GreaterThanOrEqualTo(2));
         Assert.That(ice.Select(hex => Convert.ToInt32(hex[5..], 16) - Convert.ToInt32(hex[1..3], 16)), Has.All.GreaterThan(40));
     }
 
