@@ -35,6 +35,38 @@ public sealed class RebuiltRoomsTests
         Assert.That(scenery.Concat(props).Concat(hatches).Where(drawn => drawn.Top > top + 1e-9).Select(drawn => $"{drawn.What} ends at {drawn.Top:0.00}"), Is.Empty);
     }
 
+    /// <summary>Every spot of ground can be walked to: no crumb of it left over behind a prop or in a corner of an outline.</summary>
+    [TestCase("dance-lounge")]
+    [TestCase("lighthouse-inside")]
+    [TestCase("lighthouse-beacon")]
+    [TestCase("boiler-room")]
+    [TestCase("agents-command")]
+    [TestCase("peakside-phones")]
+    public void EverySpotOfGround_IsWalkedTo(string id) =>
+        Assert.That(ShapedFloor.CutOff(Layout(id).ToDefinition(id)), Is.Empty);
+
+    /// <summary>
+    /// The camera stands south of a room and looks down at it (view.ts: cameraPitch, cameraRadius). Behind the Beacon's lamp, wide and
+    /// tall, a cat would be out of sight, so none can go there.
+    /// </summary>
+    [Test]
+    public void NoCatOnTheBeacon_IsHiddenBehindItsLamp()
+    {
+        const double pitch = 0.95;
+        const double glass = 2.6;
+        const double head = 0.9;
+        var layout = Layout("lighthouse-beacon");
+        var lamp = layout.Props.Single(prop => prop.Kind == PropKinds.BeaconGreatLamp).Spot;
+        var top = HighestOf(PropKinds.BeaconGreatLamp);
+        var away = Math.Max(layout.Width, layout.Depth) * 1.15;
+        var (eyeY, eyeZ) = (away * Math.Cos(pitch), -away * Math.Sin(pitch));
+
+        bool Hidden(Position cat) => Enumerable.Range(1, 199).Select(step => step / 200.0).Any(t =>
+            head + ((eyeY - head) * t) < top && lamp.DistanceTo(new Position(cat.X * (1 - t), cat.Z + ((eyeZ - cat.Z) * t))) < glass);
+
+        Assert.That(ShapedFloor.Ground(layout.ToDefinition("lighthouse-beacon")).Where(Hidden), Is.Empty);
+    }
+
     /// <summary>How high a kind is drawn at a radius (its own size when none is given), its growth's parts (a hatch's lid) too.</summary>
     private static double HighestOf(string kind, double? radius = null)
     {

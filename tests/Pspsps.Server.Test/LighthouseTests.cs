@@ -93,7 +93,7 @@ public sealed class LighthouseTests
         Assert.Multiple(() =>
         {
             Assert.That(Look(id).Backdrop.Parts, Has.Count.GreaterThanOrEqualTo(100), "its scenery is thin");
-            Assert.That(Layout(id).Props, Has.Count.GreaterThanOrEqualTo(id == Hall ? 18 : 8), "it has little in it");
+            Assert.That(Layout(id).Props, Has.Count.GreaterThanOrEqualTo(id == Hall ? 18 : 7), "it has little in it");
             Assert.That(Content.PainterList.Any(p => p.Id == Look(id).Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its floor has a painter of its own in the file");
         });
 
@@ -211,7 +211,7 @@ public sealed class LighthouseTests
             Assert.That(Enumerable.Range(1, 3).Select(step => RoomFloor.Walks(deck, new Position(down.Spot.X, down.Spot.Z - step))), Has.All.False, "cats don't walk over the well");
             Assert.That(lamp.Block, Is.GreaterThan(2), "cats walk round the lamp");
             Assert.That(lamp.Spot.DistanceTo(new Position(0, 0)), Is.LessThan(2), "in the middle of the deck");
-            Assert.That(kinds, Is.SupersetOf(new[] { PropKinds.BeaconSpyglass, PropKinds.BeaconControlPanel, PropKinds.BeaconFogHorn, PropKinds.Beach2Crate }));
+            Assert.That(kinds, Is.SupersetOf(new[] { PropKinds.BeaconSpyglass, PropKinds.BeaconControlPanel, PropKinds.Beach2Crate }));
             Assert.That(Look(Deck).OpenLandscape, Is.True, "a rooftop: open sky, no back wall");
             Assert.That(Look(Deck).Ground, Is.Null, "with no ground round it, so neither the hour nor the weather touches it, as before");
             Assert.That(Look(Deck).Wildlife, Is.EqualTo("gulls"));
@@ -241,7 +241,7 @@ public sealed class LighthouseTests
         var old = new[]
         {
             PropKinds.BeaconLanternRoom, PropKinds.BeaconTelescope, PropKinds.BeaconSwitchPlate, PropKinds.BeaconDeckHatch, PropKinds.BeaconAnemometer,
-            PropKinds.BeaconBulbCrate, PropKinds.BeaconOilCans, PropKinds.BeaconStairwell,
+            PropKinds.BeaconBulbCrate, PropKinds.BeaconOilCans, PropKinds.BeaconStairwell, PropKinds.BeaconFogHorn,
         };
 
         Assert.Multiple(() =>
