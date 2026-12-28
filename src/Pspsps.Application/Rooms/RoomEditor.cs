@@ -434,7 +434,7 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
         // The floor drawn lies under all a cat may walk on, whichever of the two this save changes: the look saved with it, else
         // the one the draft has, else the live one.
         var drawn = look ?? draft?.Look ?? (await db.RoomLooks.AsNoTracking().FirstOrDefaultAsync(l => l.Id == roomId, cancellationToken))?.Look;
-        ThrowIfProblems(drawn?.PlaceProblems(roomId, layout) ?? []);
+        ThrowIfProblems(drawn?.FloorProblems(roomId, layout) ?? []);
 
         if (draft is null)
         {
@@ -668,7 +668,7 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
             ThrowIfProblems(look.Problems(id, names));
             var scheduleRemoved = string.Empty;
             var draft = versions.FirstOrDefault(v => v.State == RoomVersionState.Draft);
-            ThrowIfProblems(look.PlaceProblems(id, (draft ?? versions[0]).Layout));
+            ThrowIfProblems(look.FloorProblems(id, (draft ?? versions[0]).Layout));
             if (draft is null)
             {
                 var all = await db.RoomVersions.Where(v => v.RoomId == id).Select(v => v.Number).ToListAsync(cancellationToken);

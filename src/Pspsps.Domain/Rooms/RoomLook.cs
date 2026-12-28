@@ -173,8 +173,16 @@ public sealed partial record RoomLook(
         }
     }
 
-    // What is wrong with the floor drawn in its own outlines for a room laid out as <layout>: it keeps to the room, and lies under
-    // every spot a cat may walk on.
+    /// <summary>
+    /// What is wrong with the floor drawn in its own outlines (<see cref="FloorShape"/>) for a room laid out as <paramref name="layout"/>:
+    /// it keeps to the room, and lies under every spot a cat may walk on. Held to as either is saved, even in a draft.
+    /// </summary>
+    public IReadOnlyList<string> FloorProblems(string id, RoomLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        return [.. FloorPlaceProblems(layout).Select(problem => $"{id}: {problem}")];
+    }
+
     private IEnumerable<string> FloorPlaceProblems(RoomLayout layout)
     {
         // One that isn't sound is refused for that (Problems).
@@ -241,7 +249,7 @@ public sealed partial record RoomLook(
             .. layout.Place is not null && Ground?.Drop is > 0
                 ? new[] { $"{id}: is on the map, so its ground lies level with its neighbours': only a room off the map has ground far below its floor." }
                 : [],
-            .. FloorPlaceProblems(layout).Select(problem => $"{id}: {problem}"),
+            .. FloorProblems(id, layout),
         ];
     }
 

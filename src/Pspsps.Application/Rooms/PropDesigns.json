@@ -170774,7 +170774,7 @@
   },
   {
     "kind": "snow-scarf-cat",
-    "size": 1.6,
+    "size": 1.62,
     "parts": [
       {
         "shape": "cylinder",
@@ -172075,7 +172075,7 @@
   },
   {
     "kind": "water-koi-cat",
-    "size": 1.55,
+    "size": 1.58,
     "parts": [
       {
         "shape": "cylinder",

@@ -74,7 +74,7 @@ public sealed class RoomLookTests
         Assert.Multiple(() =>
         {
             Assert.That(ProblemsOf(new(0, 0), new(2, 2), new(2, 0), new(0, 2)), Has.Some.Contains("outline 2 of its floor crosses itself").Or.Some.Contains("encloses nothing"), "a bow tie");
-            Assert.That(ProblemsOf(new(0, 0), new(3, 2), new(2, 0), new(0, 2)), Has.Some.Contains("crosses itself"));
+            Assert.That(ProblemsOf(new(0, 0), new(3, 2), new(3, 0), new(0, 1)), Has.Some.Contains("crosses itself"));
             Assert.That(ProblemsOf(new(0, 0), new(2, 0), new(2, 2), new(1, 0), new(0, 2)), Has.Some.Contains("crosses itself"), "a corner touching a side");
             Assert.That(ProblemsOf(new(0, 0), new(1, 0), new(2, 0)), Has.Some.Contains("encloses nothing"));
             Assert.That(ProblemsOf(new(0, 0), new(2, 0), new(2, 1), new(1, 1), new(1, 2), new(0, 2)), Is.Empty, "an L");

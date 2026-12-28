@@ -932,10 +932,15 @@ describe("RoomScene", () => {
 
     view.show({ ...room, roomId: "town-square", width: 24, depth: 16, chunks: [chunk] });
 
-    const colours = engine.scenes.flatMap((scene) => scene.meshes).filter((mesh) => mesh.name === "terrace-town-square")
-      .map((step) => (step.computeWorldMatrix(true), step))
-      .sort((a, b) => a.getBoundingInfo().boundingBox.maximumWorld.y - b.getBoundingInfo().boundingBox.maximumWorld.y)
-      .map((step) => (step.material as StandardMaterial).emissiveColor.toHexString());
+    const steps = engine.scenes.flatMap((scene) => scene.meshes).find((mesh) => mesh.name === "terrace-town-square");
+    const heights = [...(steps?.getVerticesData("position") ?? [])].filter((_, at) => at % 3 === 1);
+    const shades = [...(steps?.getVerticesData("color") ?? [])];
+    // The colour at the top of each step, from the lowest up.
+    const colours = [0.2, 0.4, 0.6].map((top) => {
+      const vertex = heights.findIndex((y) => Math.abs(y - top) < 1e-6);
+      return shades.slice(vertex * 4, vertex * 4 + 3).join();
+    });
+    expect(colours).not.toContain("");
     expect(new Set(colours).size).toBe(3);
     expect(colours.at(-1)).not.toBe(colours.at(-2));
   });
