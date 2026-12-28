@@ -140,13 +140,13 @@ public sealed class MallUpperTests
         });
 
     /// <summary>
-    /// The hall's two escalators are its doors up: each drawn as the escalator it was, as much smaller as the hall now is, in its
-    /// place under the gallery, and cats still walk round them, not through.
+    /// The hall's two escalators are its doors up: each drawn as the escalator it was, a tenth smaller with the gallery it goes up to, in its
+    /// place under it, and cats still walk round them, not through.
     /// </summary>
     [Test]
-    public void TheHallsEscalators_AreItsDoorsUp_DrawnAsTheyWere_AtTheHallsNewSize()
+    public void TheHallsEscalators_AreItsDoorsUp_DrawnAsTheyWere_AsMuchSmallerAsTheGallery()
     {
-        const double scale = 25.0 / 28;
+        const double scale = 0.893;
         var hall = Room(Hall);
         var ups = hall.Doors.Where(door => door.ToRoom == Upper).OrderBy(door => door.Spot.X).ToList();
         var was = Content.PropDesignList.Single(d => d.Kind == PropKinds.MallEscalatorUp).Parts;

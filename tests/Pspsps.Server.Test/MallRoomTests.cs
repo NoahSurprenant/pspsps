@@ -26,7 +26,7 @@ public sealed class MallRoomTests
             Assert.That(drawn.Parts.Max(part => part.At[2]) - drawn.Parts.Min(part => part.At[2]), Is.GreaterThanOrEqualTo(3.1), "long escalators");
             Assert.That(fountain.Radius, Is.GreaterThanOrEqualTo(1.8));
             Assert.That(escalators.Select(e => e.Spot.Z), Has.All.LessThanOrEqualTo(3));
-            Assert.That(fountain.Spot.Z, Is.LessThanOrEqualTo(3.5));
+            Assert.That((Layout.Depth / 2) - fountain.Spot.Z, Is.GreaterThanOrEqualTo(3), "well forward of the back wall");
         });
     }
 
@@ -51,20 +51,23 @@ public sealed class MallRoomTests
         });
     }
 
-    /// <summary>The front half is close and furnished large: tables of four chairs on the right, a full clothes rail on the left, and nothing in the way of the escalators.</summary>
+    /// <summary>The front half is close and furnished large, right up to the front edge: tables of four chairs on the right, a full clothes rail on the left clear of the door's mat, and nothing in the way of the escalators.</summary>
     [Test]
     public void TheFrontHalf_IsFurnishedLarge_AndCatsGetToAllOfIt()
     {
         string[] tables = [PropKinds.Mall4TableFish, PropKinds.Mall4TableBurger, PropKinds.Mall4TableSoup];
         var room = Layout.ToDefinition("mall");
         var front = Layout.Props.Where(prop => prop.Spot.Z < 0).ToList();
+        var rail = front.Single(prop => prop.Kind == PropKinds.Mall4ClothesRack);
 
         Assert.Multiple(() =>
         {
-            Assert.That((Layout.Width, Layout.Depth), Is.EqualTo((25.0, 11.0)), "smaller, so what is in it is drawn larger");
+            Assert.That(Layout.Width, Is.LessThanOrEqualTo(18), "narrower, so what is in it is drawn larger");
             Assert.That(front.Where(prop => tables.Contains(prop.Kind)).Select(prop => prop.Kind), Is.EquivalentTo(tables), "each table once, each laid for its own meal");
-            Assert.That(front.Where(prop => tables.Contains(prop.Kind)).Select(prop => (prop.Spot.X > 5, prop.Radius >= 1.6)), Has.All.EqualTo((true, true)));
-            Assert.That(front.Single(prop => prop.Kind == PropKinds.Mall4ClothesRack).Radius, Is.GreaterThanOrEqualTo(1.9));
+            Assert.That(front.Where(prop => tables.Contains(prop.Kind)).Select(prop => (prop.Spot.X > 3, prop.Radius >= 1.8)), Has.All.EqualTo((true, true)));
+            Assert.That(front.Count(prop => prop.Spot.Z - prop.Radius < (-Layout.Depth / 2) + 0.5), Is.GreaterThanOrEqualTo(4), "two tables, the rail and a catalogue come up to the front edge");
+            Assert.That(rail.Radius, Is.GreaterThanOrEqualTo(2.1));
+            Assert.That(rail.Spot.DistanceTo(room.Spawn) - rail.Radius, Is.GreaterThan(3), "it hides no cat that comes in");
             Assert.That(ShapedFloor.CutOff(room), Is.Empty);
             Assert.That(ShapedFloor.OutOfReach(room, Layout.Props.Where(prop => prop.Kind == PropKinds.CatalogueStand)), Is.Empty);
         });

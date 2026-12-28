@@ -522,7 +522,7 @@ public sealed class ContentDraftsTests
         Assert.That(kinds, Is.SupersetOf(new[] { "field-sandcastle-small", "field-bucket" }));
     }
 
-    /// <summary>The mall is a calm open atrium: the floor stays open and the scenery spare.</summary>
+    /// <summary>The mall is a calm open atrium: the floor stays open and the scenery spare. (What stands past the sides of its floor, columns and a shelf, is scenery and no prop.)</summary>
     [Test]
     public void TheMall_StaysUncluttered()
     {
@@ -530,8 +530,8 @@ public sealed class ContentDraftsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(mall.Layout.Props, Has.Count.LessThanOrEqualTo(24));
-            Assert.That(mall.Look!.Backdrop.Parts, Has.Count.LessThanOrEqualTo(320));
+            Assert.That(mall.Layout.Props, Has.Count.LessThanOrEqualTo(14));
+            Assert.That(mall.Look!.Backdrop.Parts, Has.Count.LessThanOrEqualTo(355));
         });
     }
 
@@ -757,7 +757,7 @@ public sealed class ContentDraftsTests
             Assert.That(rink.Props.Any(p => p.Kind == PropKinds.PitchBall), Is.EqualTo(!winter), "a ball on the grass");
             Assert.That(rink.Props.Any(p => p.Kind == PropKinds.Rink2BoardBack), Is.EqualTo(winter), "boards only in winter");
             Assert.That(rink.Props.Where(p => p.Kind is PropKinds.Bench or PropKinds.Lamp or PropKinds.Plant or PropKinds.FlowerBed or PropKinds.FieldStump or PropKinds.FieldBush or PropKinds.FieldPine).Select(p => p.Kind), Is.Empty, "no street furniture or plants on the playing surface, in either season");
-            Assert.That(rink.Look, Is.EqualTo(winter ? "frozen-rink" : null));
+            Assert.That(rink.Look, Is.EqualTo(winter ? "rounded-rink" : null));
         });
     }
 
