@@ -103,7 +103,8 @@ public sealed class RinkRollbackTests
             db.RoomOverlays.Add(RoomOverlayEntry.Of(Before));
             if (rink.Look is { } look)
             {
-                db.RoomLooks.Add(RoomLookEntry.Of(Rink, look, now));
+                var painters = await db.PainterRecipes.AsNoTracking().Select(r => new { r.Surface, r.Id }).ToListAsync();
+                db.RoomLooks.Add(RoomLookEntry.Of(Rink, look, now, LookNames.BuiltIn.With(painters.Select(p => (p.Surface, p.Id)), [])));
             }
 
             await db.SaveChangesAsync();
