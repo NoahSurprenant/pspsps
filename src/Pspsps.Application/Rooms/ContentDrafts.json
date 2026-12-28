@@ -25405,11 +25405,11 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 30,
-              "height": 19.5,
+              "diameter": 29.846,
+              "height": 19.4,
               "at": [
                 -17,
-                -20.25,
+                -20.3,
                 20
               ],
               "colour": "#7a6282",
@@ -25431,11 +25431,11 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 39,
-              "height": 22.5,
+              "diameter": 38.827,
+              "height": 22.4,
               "at": [
                 28,
-                -18.75,
+                -18.8,
                 27
               ],
               "colour": "#8d7391",
@@ -25444,11 +25444,11 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 30,
-              "height": 19.5,
+              "diameter": 29.615,
+              "height": 19.25,
               "at": [
                 18,
-                -20.25,
+                -20.375,
                 21
               ],
               "colour": "#7a6282",
@@ -25457,11 +25457,11 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 37.6,
-              "height": 23.5,
+              "diameter": 37.44,
+              "height": 23.4,
               "at": [
                 37,
-                -18.25,
+                -18.3,
                 31
               ],
               "colour": "#9c86a2",
@@ -25470,11 +25470,11 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 30,
-              "height": 19.5,
+              "diameter": 29.385,
+              "height": 19.1,
               "at": [
                 -24,
-                -20.25,
+                -20.45,
                 8
               ],
               "colour": "#6b5470",
@@ -25483,11 +25483,11 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 30,
-              "height": 19.5,
+              "diameter": 29.154,
+              "height": 18.95,
               "at": [
                 25,
-                -20.25,
+                -20.525,
                 9
               ],
               "colour": "#6b5470",
