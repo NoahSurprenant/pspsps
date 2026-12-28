@@ -1287,9 +1287,9 @@ export class RoomScene {
     });
   }
 
-  /** Where a spot on the floor is drawn, in CSS pixels from the canvas's top left; undefined until a room shows. */
+  /** Where a spot on the ground is drawn (up on a terrace or a hill, where one is), in CSS pixels from the canvas's top left; undefined until a room shows. */
   screenPoint(x: number, z: number): { x: number; y: number } | undefined {
-    return this.project(new Vector3(x, 0, z));
+    return this.project(new Vector3(x, this.chunks ? worldHeight(this.chunks, { x, z }) : 0, z));
   }
 
   /** Where a cat is drawn on the floor now, as it walks (not where it is walking to); undefined when it isn't here. */
