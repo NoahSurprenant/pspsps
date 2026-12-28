@@ -21400,6 +21400,18 @@
               "colour": "#9fdcf2"
             },
             {
+              "shape": "model",
+              "model": "snow-dojo-brim",
+              "scale": 1,
+              "at": [
+                0,
+                0,
+                0
+              ],
+              "colour": "#fdfdff",
+              "outlined": false
+            },
+            {
               "shape": "box",
               "width": 330,
               "height": 1,
@@ -261402,7 +261414,7 @@
             0.51,
             0.4
           ],
-          "colour": "#d9453c",
+          "colour": "#d9453d",
           "sides": 12
         },
         {
@@ -261413,7 +261425,7 @@
             0.59,
             0.4
           ],
-          "colour": "#d9453c"
+          "colour": "#d9453d"
         },
         {
           "shape": "cylinder",
@@ -261424,7 +261436,7 @@
             0.51,
             0
           ],
-          "colour": "#3f6fb5",
+          "colour": "#3f6fb6",
           "sides": 12
         },
         {
@@ -261435,7 +261447,7 @@
             0.59,
             0
           ],
-          "colour": "#3f6fb5"
+          "colour": "#3f6fb6"
         },
         {
           "shape": "cylinder",
@@ -261563,7 +261575,7 @@
             0.1,
             -0.92
           ],
-          "colour": "#d9453c",
+          "colour": "#d9453d",
           "height": 0.18
         },
         {
@@ -261584,7 +261596,7 @@
             0.1,
             -0.92
           ],
-          "colour": "#3f6fb5",
+          "colour": "#3f6fb6",
           "height": 0.18
         },
         {
@@ -261605,7 +261617,7 @@
             0.1,
             -0.92
           ],
-          "colour": "#cfe6f5",
+          "colour": "#cfe6f6",
           "height": 0.18
         },
         {

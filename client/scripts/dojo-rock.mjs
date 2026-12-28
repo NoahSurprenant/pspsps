@@ -77,10 +77,14 @@ export function boulder(into, { x, z, foot, top, radius, narrow = 0.62, sides = 
   const low = ring(foot, radius, 0);
   const high = ring(shoulder, radius * (narrow + (capped ? 0.1 : 0)), 1);
   const middle = [x + leanX, top + 0.04, z + leanZ];
+  // Out from between the two rings it joins: a tall rock leans well off its foot.
+  const around = (points) => [0, 2].map((axis) => points.reduce((sum, point) => sum + point[axis], 0) / points.length);
   const band = (from, to, colours) => from.forEach((corner, i) => {
     const next = (i + 1) % sides;
     const corners = [corner, from[next], to[next], to[i]];
-    const out = [corner[0] + from[next][0] - 2 * x, 0.3, corner[2] + from[next][2] - 2 * z];
+    const [midX, midZ] = around([...from, ...to]);
+    const [ax, az] = around(corners);
+    const out = [ax - midX, 0.02, az - midZ];
     const shade = lit(corners, out) + between(-0.04, 0.04);
     facet(into, corners, out, colours.map((colour) => colour.map((v) => v * shade)));
   });

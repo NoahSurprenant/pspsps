@@ -10,7 +10,7 @@ interface Room { id: string; layout: { walkable?: Spot[][] }; look?: { backdrop:
 const rooms = (JSON.parse(drafts) as { rooms: Room[] }).rooms;
 
 /** The rock an element dojo stands in: made by a script to follow its floor, placed once at the room's middle. */
-describe.each([["fire-dojo", "fire-dojo-crater"], ["water-dojo", "water-dojo-cavern"], ["snow-dojo", "snow-dojo-cliff"], ["snow-dojo", "snow-dojo-ice"]])("%s's %s", (id, model) => {
+describe.each([["fire-dojo", "fire-dojo-crater"], ["water-dojo", "water-dojo-cavern"], ["snow-dojo", "snow-dojo-cliff"], ["snow-dojo", "snow-dojo-ice"], ["snow-dojo", "snow-dojo-brim"]])("%s's %s", (id, model) => {
   const room = rooms.find((r) => r.id === id);
   let mesh = { positions: [] as number[], indices: [] as number[] };
   let corners: { x: number; y: number; z: number }[] = [];
@@ -34,7 +34,7 @@ describe.each([["fire-dojo", "fire-dojo-crater"], ["water-dojo", "water-dojo-cav
   it("stands nowhere a cat walks", () => {
     const over = corners.filter((corner) => corner.y > 0.1 && room?.layout.walkable?.some((outline) => inOutline({ corners: outline }, corner, false)));
 
-    expect(corners.length).toBeGreaterThan(500);
+    expect(corners.length).toBeGreaterThan(200);
     expect(over.slice(0, 5)).toEqual([]);
   });
 
@@ -42,6 +42,15 @@ describe.each([["fire-dojo", "fire-dojo-crater"], ["water-dojo", "water-dojo-cav
     expect(mesh.indices.length / 3).toBeGreaterThan(100);
     expect(mesh.indices.length / 3).toBeLessThan(5000);
   });
+});
+
+it("keeps the Summit Siege table's board, pieces and cushions clear of winter's snow", () => {
+  const table = (JSON.parse(drafts) as { propDesigns: { kind: string; parts: { at: number[]; colour: string }[] }[] }).propDesigns.find((design) => design.kind === "summit-table");
+  // Its legs and frame, the snowmen (white as they are) and their hats, and the buttons may catch it.
+  const others = ["#4a3f52", "#5d6f80", "#fbfdff", "#2a2230", "#d4a73a"];
+
+  expect(table?.parts.filter((part) => !snowless.has(part.colour) && !others.includes(part.colour))).toEqual([]);
+  expect(table?.parts.filter((part) => snowless.has(part.colour)).length).toBeGreaterThan(20);
 });
 
 it("names only meshes this build has", () => {

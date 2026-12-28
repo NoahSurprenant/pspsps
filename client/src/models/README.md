@@ -42,7 +42,7 @@ The "town-square-club" and "town-square-clothes" meshes: the other two shop fron
 from `townSquareClub.py` and `townSquareClothes.py` (they write `club.json` and `clothes.json`). The club is 6.4 m wide
 and the clothes shop 6.3 m, both 1.4 m deep.
 
-## waterDojoCavern.json, dojoChainLink.json, snowDojoCliff.json, snowDojoIce.json
+## waterDojoCavern.json, dojoChainLink.json, snowDojoCliff.json, snowDojoIce.json, snowDojoBrim.json
 
 The rock, falling water and chains of the Cascade Hall, and the snowy cliff top of the Frost Pavilion with its ice (apart,
 so winter's snow never whitens it). Made as the Ember Hall's below, by `water-dojo-cavern.mjs` and `snow-dojo-cliff.mjs`.

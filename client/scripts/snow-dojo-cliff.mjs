@@ -1,6 +1,6 @@
 // Makes the Frost Pavilion's own meshes (our own work, no outside assets): the snowy cliff top it stands on with the
 // mountain rising at its left, and the ice that juts out of it, apart so winter's snow never whitens the ice.
-//   node scripts/snow-dojo-cliff.mjs      (from client/) writes src/models/snowDojoCliff.json and snowDojoIce.json
+//   node scripts/snow-dojo-cliff.mjs      (from client/) writes src/models/snowDojoCliff.json, snowDojoIce.json and snowDojoBrim.json
 import { between, boulder, facet, lit, mesh, mix, rgb, seeded, write } from "./dojo-rock.mjs";
 
 seeded(9091);
@@ -19,6 +19,8 @@ const ice = { side: rgb("#6fc0cc"), dark: rgb("#2f8296"), top: rgb("#d9f5f6") };
 
 const cliff = mesh();
 const crystal = mesh();
+/** The snow's lip, apart: drawn with no outline, whose far side would fold up through it where the edge turns inward. */
+const brim = mesh();
 const stone = (x, z, foot, top, radius, more = {}, look = rock) => boulder(cliff, { x, z, foot, top, radius, ...more }, look);
 const shard = (x, z, foot, top, radius, lean = 0.12) => boulder(crystal, { x, z, foot, top, radius, narrow: 0.06, sides: 5, lean }, ice);
 
@@ -54,7 +56,7 @@ function face() {
       const corners = [here[key][row - 1], next[key][row - 1], next[key][row], here[key][row]];
       const facing = [out[0], key === "lip" && row < 3 ? 1.5 : 0.15, out[1]];
       const shade = key === "lip" ? 1 : lit(corners, facing) + between(-0.06, 0.06);
-      facet(cliff, corners, facing, [row - 1, row - 1, row, row].map((at) => colourOf(at).map((v) => v * shade)));
+      facet(key === "lip" ? brim : cliff, corners, facing, [row - 1, row - 1, row, row].map((at) => colourOf(at).map((v) => v * shade)));
     }
   });
   run("below", (row) => mix(rock.side, rock.dark, row / 4));
@@ -111,3 +113,4 @@ mountain();
 rim();
 write("snowDojoCliff", cliff);
 write("snowDojoIce", crystal);
+write("snowDojoBrim", brim);
