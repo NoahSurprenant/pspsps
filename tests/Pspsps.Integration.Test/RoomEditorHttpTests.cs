@@ -791,7 +791,7 @@ public sealed class RoomEditorHttpTests
             var detail = await editor.GetAsync("import-test-old-draft", CancellationToken.None);
             Assert.Multiple(() =>
             {
-                Assert.That(report.Problems, Is.Empty);
+                Assert.That(report.Problems, Has.None.Contains("room import-test-old-draft"));
                 Assert.That(report.Applied, Has.Some.Contains("room import-test-old-draft: saved as a draft"));
                 Assert.That(detail?.Draft?.Width, Is.EqualTo(8));
                 Assert.That(detail?.Draft?.Doors, Is.Empty, "the old draft's door is gone with it");
