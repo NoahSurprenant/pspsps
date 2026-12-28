@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { WorldGrid, crossing, type Spot } from "../../client/src/worldWay";
 import { pathMiddles, worldGround, type GroundDraft } from "./worldGround";
-import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, tapFloor, test } from "./game";
+import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, tapFloor, tapProp, test } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
 // published, a guest cat arrives in Town Square and walks to the seams between placed rooms, and the game's own page is
@@ -1168,4 +1168,32 @@ test("a cat takes the stairs up to the Dance Lounge and back down by their mat, 
   // From the front of the room the way to the stairs is round their rail, not over the well.
   await tapFloor(page, 3, -3.9);
   await by("Night Club");
+});
+
+// The Phones' booth down to the agents, their briefing table down in its pit, and the tube back up. It reads the world the first test published.
+test("a cat takes the booth down to the agents, taps their briefing table for Paw Four, and rides the tube back up", async ({ page }) => {
+  test.setTimeout(180_000);
+  const by = async (action: string, name: string): Promise<void> => {
+    await page.getByRole("button", { name: `${action} to ${name}`, exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveTitle(`${name} · pspsps`, { timeout: 30_000 });
+    await expectRoom(page, name);
+  };
+  await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-room="peakside-village"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "peakside-village", undefined, { timeout: 20_000 });
+  await by("Through the door", "Peakside Phones");
+  await expect(page.getByRole("button", { name: /^Play Paw Four at table [12]$/ })).toHaveCount(2);
+  await by("Step into the booth", "Agents' Command Room");
+  const table = page.getByRole("dialog", { name: "Paw Four" });
+  // A tap while the cat is still arriving is missed: tapped again until the table opens.
+  await expect(async () => {
+    await tapProp(page, "agents-pit-table");
+    await expect(table).toBeVisible({ timeout: 8_000 });
+  }).toPass({ timeout: 40_000 });
+  await page.keyboard.press("Escape");
+  await expect(table).toBeHidden();
+  await by("Ride the tube", "Peakside Phones");
 });
