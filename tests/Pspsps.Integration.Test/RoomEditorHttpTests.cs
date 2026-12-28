@@ -300,6 +300,7 @@ public sealed class RoomEditorHttpTests
 
         try
         {
+            var looksBefore = Game.Get<IRoomLibrary>().Looks;
             using var loftDraft = await SendAsync(admin, HttpMethod.Put, "rooms/loft/draft", loft);
             using var shopSaved = await SendAsync(admin, HttpMethod.Put, "rooms/shop/draft", shopDraft);
             using var noLook = await SendAsync(admin, HttpMethod.Post, "rooms/loft/publish?with=shop");
@@ -325,6 +326,7 @@ public sealed class RoomEditorHttpTests
                 Assert.That(together.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
                 Assert.That(rooms.Any(r => r!["roomId"]!.GetValue<string>() == "loft" && r["published"] is not null), Is.True);
                 Assert.That(looks["rooms"]!.AsArray().Any(r => r!["id"]!.GetValue<string>() == "loft"), Is.True, "the browser is served the new room's look");
+                Assert.That(library.Looks, Is.EqualTo(looks["version"]!.GetValue<string>()).And.Not.EqualTo(looksBefore), "a tab that read the looks before reads them again");
                 Assert.That(library.Find("loft")?.Name, Is.EqualTo("The Loft"), "the pod that published knows the room at once");
                 Assert.That(library.Find("shop")!.Doors.Any(d => d.Id == "loft"), Is.True);
                 Assert.That(library.Find("shop")!.Doors.Single(d => d.Id == "loft").Requires, Is.EqualTo(DoorRequirement.Ninja), "a sealed door is kept sealed by the editor and the publish");

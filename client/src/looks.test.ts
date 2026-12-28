@@ -3,7 +3,7 @@ import seed from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
 import serverLook from "../../src/Pspsps.Domain/Rooms/RoomLook.cs?raw";
 import { cave, openLandscape } from "./doors";
 import {
-  backdropGenerators, floorPainters, groundPainters, loadLooks, lookOf, syncLooks, setDraftLook, setLooks, wallPainters, wildlifeKinds, type LooksData, type RoomLookData,
+  backdropGenerators, floorPainters, groundPainters, keepLooksFresh, loadLooks, lookOf, syncLooks, setDraftLook, setLooks, wallPainters, wildlifeKinds, type LooksData, type RoomLookData,
 } from "./looks";
 import { paints, type Floorplan } from "./paint";
 
@@ -270,6 +270,74 @@ describe("looks as data", () => {
     expect(listed("Grounds").sort()).toEqual(Object.keys(groundPainters).sort());
     expect(listed("Generators").sort()).toEqual(Object.keys(backdropGenerators).sort());
     expect(listed("WildlifeKinds").sort()).toEqual([...wildlifeKinds].sort());
+  });
+});
+
+describe("keepLooksFresh", () => {
+  const served = { rooms: [] as LooksData["rooms"], variants: [], painters: [], wildlife: [] };
+  /** Answers the looks as <version> (none: the server is down), after <gate>; what was asked for. */
+  const serve = (version: () => string | undefined, gate: Promise<void> = Promise.resolve()): string[] => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked.push(url);
+      await gate;
+      const now = version();
+      if (now === undefined) return { ok: false, status: 503 };
+      return { ok: true, json: async () => (url.includes("looks") ? { ...served, version: now, rooms: [{ id: "hall", look: { ...newRoom, sky: now === "2" ? "#222222" : "#111111" } }] } : []) };
+    });
+    return asked;
+  };
+  const start = (): void => setLooks({ ...served, version: "1", rooms: [{ id: "hall", look: { ...newRoom, sky: "#111111" } }] });
+  const never = (): void => {
+    throw new Error("drawn again");
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads the looks and prop designs again for a room that goes with newer ones, before it is drawn, and only then", async () => {
+    start();
+    const asked = serve(() => "2");
+
+    await keepLooksFresh("1", never);
+    await keepLooksFresh(null, never);
+    expect(asked).toEqual([]);
+
+    await keepLooksFresh("2", never);
+    expect(lookOf("hall").sky).toBe("#222222");
+    expect(asked.filter((url) => url === "/api/looks")).toHaveLength(1);
+    expect(asked).toHaveLength(2);
+
+    await keepLooksFresh("2", never);
+    expect(asked).toHaveLength(2);
+  });
+
+  it("keeps the old look when they can't be read, and asks again for the next room", async () => {
+    start();
+    let version: string | undefined;
+    serve(() => version);
+
+    await keepLooksFresh("2", never);
+    expect(lookOf("hall").sky).toBe("#111111");
+
+    version = "2";
+    await keepLooksFresh("2", never);
+    expect(lookOf("hall").sky).toBe("#222222");
+  });
+
+  it("holds no room up: drawn as it was after a moment, and again once the looks are in", async () => {
+    start();
+    let open = (): void => undefined;
+    serve(() => "2", new Promise<void>((resolve) => {
+      open = resolve;
+    }));
+    let again = 0;
+
+    await keepLooksFresh("2", () => again++, 5);
+    expect([again, lookOf("hall").sky]).toEqual([0, "#111111"]);
+
+    open();
+    await vi.waitFor(() => expect(again).toBe(1));
+    expect(lookOf("hall").sky).toBe("#222222");
   });
 });
 

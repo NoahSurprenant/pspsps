@@ -1619,8 +1619,16 @@ async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?:
       const view = await stage();
       const snapshot = await whenCovered(request(), covered);
       // The admins' preview world draws rooms in their draft looks, any other world in the published ones: wherever the cat came from.
-      await (await import("./looks")).syncLooks(snapshot.worldId);
-      return show(snapshot, view);
+      const looks = await import("./looks");
+      await looks.syncLooks(snapshot.worldId);
+      // And as they are now, where rooms were published since this page read them.
+      let drawn: Room | undefined;
+      await looks.keepLooksFresh(snapshot.looks, () => {
+        const here = room;
+        if (here && here === drawn) show({ ...here.snapshot, cats: [...here.cats.values()] }, view);
+      });
+      drawn = show(snapshot, view);
+      return drawn;
     }, stay, (room) => !room.snapshot.notice);
     // Not where it was going (that room was full): where it landed instead, and why.
     if (shown.snapshot.notice) {

@@ -11,7 +11,7 @@ import { paintBrickWall, paintChecker, paintPanelledWall, paintPlanks, paintTile
 import { setCaves, setOpenLandscapes } from "./doors";
 import { paintSteps, painterRecipe, setRecipes, type PainterRecipe, type WildlifeRecipe } from "./recipes";
 import type { FloorPoint } from "./floorShape";
-import { palette, type Part } from "./props";
+import { loadPropDesigns, palette, type Part } from "./props";
 import type { DoorView } from "./types";
 
 export interface RoomLook {
@@ -72,6 +72,8 @@ export interface LooksData {
   /** Painters and creatures the admins made as data; missing from an older server. */
   painters?: PainterRecipe[];
   wildlife?: WildlifeRecipe[];
+  /** Which version of the looks these are (RoomSnapshot.looks); missing from an older server, or for the drafts' looks. */
+  version?: string | null;
 }
 
 /** Where Town Square's plaza is paved: round the spawn point (src/Pspsps.Domain/Rooms/StartingRooms.json), a little in front. */
@@ -177,7 +179,11 @@ function lookFromData(data: RoomLookData): RoomLook {
   };
 }
 
+// The version of the looks this page has (LooksData.version).
+let version: string | undefined;
+
 export function setLooks(data: LooksData): void {
+  version = data.version ?? undefined;
   rooms.clear();
   variants.clear();
   setRecipes(data.painters ?? [], data.wildlife ?? []);
@@ -208,6 +214,41 @@ export async function loadLooks(preview = false): Promise<void> {
 }
 
 let showingDrafts = false;
+
+/** How long a room waits for looks read again before it is drawn, in milliseconds: long enough for most, short enough to hold nobody up. */
+const patience = 1000;
+
+let reading: Promise<boolean> | undefined;
+
+/** Reads the prop designs and the looks again, once however many ask; whether they were read. A failed read leaves those there were. */
+function readAgain(): Promise<boolean> {
+  // The looks last: until they too are read this page still has the old version, and the next room asks again.
+  reading ??= loadPropDesigns().then(() => loadLooks()).then(() => true, () => false).finally(() => {
+    reading = undefined;
+  });
+  return reading;
+}
+
+/**
+ * A page kept open while rooms were published has their old looks and prop designs, which don't go with the new layout: when
+ * a room comes with another version of the looks (<wanted>) than this page read, they are read again before it is drawn.
+ * The room never waits more than a moment for them: drawn meanwhile as it was, it is drawn again (<redraw>) once they are in.
+ */
+export async function keepLooksFresh(wanted: string | null | undefined, redraw: () => void, wait = patience): Promise<void> {
+  if (!wanted || wanted === version || showingDrafts) return;
+  const read = readAgain();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = Symbol("late");
+  const first = await Promise.race([read, new Promise<symbol>((resolve) => {
+    timer = setTimeout(() => resolve(late), wait);
+  })]);
+  clearTimeout(timer);
+  if (first === late) {
+    void read.then((fresh) => {
+      if (fresh) redraw();
+    });
+  }
+}
 
 /** Reads the looks again only when the world kind changes: the admins' preview world has draft looks, every other world the published ones (read at page load). A home (no world) keeps what is shown. */
 export async function syncLooks(worldId: string): Promise<void> {

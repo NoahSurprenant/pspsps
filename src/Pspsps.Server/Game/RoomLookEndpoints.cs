@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Pspsps.Application.Abstractions;
 using Pspsps.Application.Moderation;
+using Pspsps.Application.Rooms;
 using Pspsps.Domain.Rooms;
 using Pspsps.Server.Auth;
 
@@ -26,7 +27,10 @@ internal static class RoomLookEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
-            var rooms = await db.RoomLooks.AsNoTracking().OrderBy(l => l.Id).Select(l => new { l.Id, l.Look }).ToListAsync(ct);
+            var live = await db.RoomLooks.AsNoTracking().OrderBy(l => l.Id).Select(l => new { l.Id, l.Look, l.UpdatedAt }).ToListAsync(ct);
+            // Of the very rows served: the version a room's snapshot names is compared with it (RoomSnapshot.Looks).
+            var version = preview == true ? null : LooksVersion.Of([.. live.Select(l => l.UpdatedAt)]);
+            var rooms = live.ConvertAll(l => new { l.Id, l.Look });
             if (preview == true)
             {
                 // A room's newest draft (by revision, as the room library reads it) is the one that counts.
@@ -47,6 +51,6 @@ internal static class RoomLookEndpoints
             var painters = await db.PainterRecipes.AsNoTracking().OrderBy(r => r.Id).Select(r => new { r.Id, r.Surface, r.Steps }).ToListAsync(ct);
             var wildlife = await db.WildlifeRecipes.AsNoTracking().OrderBy(r => r.Id).Select(r => new { r.Id, r.Parts, r.Motion }).ToListAsync(ct);
             context.Response.Headers.CacheControl = "no-cache";
-            return Results.Json(new { rooms, variants, painters, wildlife }, Json);
+            return Results.Json(new { rooms, variants, painters, wildlife, version }, Json);
         });
 }
