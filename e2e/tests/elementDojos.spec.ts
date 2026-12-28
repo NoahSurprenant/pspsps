@@ -12,6 +12,9 @@ import { adminCookie, drawLess, enterWorld, expect, expectRoom, hubGuest, tapFlo
 
 const world = "Tabby";
 
+/** How long a browser may take to come into the world here, where two or three draw it at once without a GPU. */
+const comingIn = 30_000;
+
 async function publishDrafts(baseUrl: string): Promise<void> {
   const { name, value } = adminCookie();
   const post = async (path: string): Promise<Response> => {
@@ -51,7 +54,7 @@ async function leaveTo(page: Page, name: string): Promise<void> {
 
 /** A new guest, made a ninja, brought by the world map and the doors to the Dojo and on into <dojo>. */
 async function ninjaIn(page: Page, dojo: string): Promise<void> {
-  makeNinjas(await enterWorld(page, world));
+  makeNinjas(await enterWorld(page, world, comingIn));
   await comeTo(page, dojo);
 }
 
@@ -60,7 +63,7 @@ async function comeTo(page: Page, dojo: string): Promise<void> {
   // Its page reads what it is as it loads.
   await page.reload();
   await page.getByRole("button", { name: new RegExp(`^${world} · `) }).click();
-  await expectRoom(page, "Town Square");
+  await expectRoom(page, "Town Square", comingIn);
   await page.getByRole("button", { name: "World map" }).click();
   await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-room="dojo-courtyard"]').click();
   await page.keyboard.press("Escape");
@@ -153,7 +156,7 @@ test("two ninjas play a whole game of Fire Stones in the Ember Hall, and one tal
 
 test("a game stays open while the room behind it is drawn again, whole, in a look that came late", async ({ page }) => {
   test.setTimeout(240_000);
-  makeNinjas(await enterWorld(page, world));
+  makeNinjas(await enterWorld(page, world, comingIn));
   // This page has the hall's look from before a publish, and reading the new one takes until the test says.
   let release = (): void => undefined;
   const slow = new Promise<void>((resolve) => {

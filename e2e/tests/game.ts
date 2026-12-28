@@ -93,11 +93,12 @@ export function watchErrors(page: Page): string[] {
 
 /**
  * Waits until the page shows the room <name>: by the page's title ("Cat Café · pspsps"), since the room bar has no room
- * name, and the room itself (window.pspsps).
+ * name, and the room itself (window.pspsps). <timeout>: how long the page may take to draw it; a second browser drawing
+ * without a GPU beside a first may need more than the usual 15 s.
  */
-export async function expectRoom(page: Page, name: string): Promise<void> {
+export async function expectRoom(page: Page, name: string, timeout = 15_000): Promise<void> {
   try {
-    await expect(page).toHaveTitle(`${name} · pspsps`);
+    await expect(page).toHaveTitle(`${name} · pspsps`, { timeout });
     await expect.poll(() => page.evaluate(() => window.pspsps?.room()?.snapshot.roomName)).toBe(name);
   } catch (error) {
     await attachPage(page, `not-in-${name}`);
@@ -122,12 +123,12 @@ export async function attachPage(page: Page, label: string): Promise<void> {
   }
 }
 
-/** Signs in as a new guest and enters a world; resolves once the room is showing. Returns the player's ID. */
-export async function enterWorld(page: Page, world: string): Promise<string> {
+/** Signs in as a new guest and enters a world; resolves once the room is showing (within <timeout>: expectRoom). Returns the player's ID. */
+export async function enterWorld(page: Page, world: string, timeout?: number): Promise<string> {
   await page.goto("/");
   await page.getByRole("button", { name: "Play as a guest" }).click();
   await page.getByRole("button", { name: new RegExp(`^${world} · `) }).click();
-  await expectRoom(page, "Town Square");
+  await expectRoom(page, "Town Square", timeout);
   return page.evaluate(async () => ((await (await fetch("/api/me")).json()) as { id: string }).id);
 }
 
