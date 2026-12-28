@@ -107,8 +107,8 @@ arch at the back of Peakside Village leads out to the Wildpaw Glade, an open-air
 at the start of the path through it. A room off the map sends its terraces in its own snapshot (`RoomSnapshot.Terraces`),
 as a room of the open world does in its chunk: the glade's feast table stands up on a round plateau. A room's floor is drawn
 as its whole rectangle unless its look gives the outlines to draw it in (`RoomLook.FloorShape`, `client/src/floorShape.ts`):
-the Ember Hall is a round grate over the lava, its stage and the start of its rope bridge, and the rock falls away round
-them. The look's outlines only draw; where a cat walks is the layout's `Walkable`, kept inside them (EmberHallTests). A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
+the element dojos are a round grate over lava, a round platform in a cavern of falls and a snowy cliff top, and the rock
+falls away round them. The look's outlines only draw; where a cat walks is the layout's `Walkable`, kept inside them (EmberHallTests). A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
 ice door and the Dojo Courtyard's footbridge over its pond (a hatch drawn as the bridge, "Cross the bridge to") lead to the
 Frost Pavilion, the snow dojo; the Dojo's fire door leads to the Ember Hall, the fire dojo, and its water door to the Cascade
 Hall, the water dojo, each its only way in; all of them

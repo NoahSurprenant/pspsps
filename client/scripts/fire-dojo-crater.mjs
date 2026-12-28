@@ -1,8 +1,7 @@
 // Makes the Ember Hall's own meshes (our own work, no outside assets): the volcano's rim its round arena stands in, and
 // the flame that burns in its great bowls. A script and not a sculpted file, so the rock always meets the floor's edge.
 //   node scripts/fire-dojo-crater.mjs      (from client/) writes src/models/fireDojoCrater.json and fireDojoFlame.json
-import { writeFileSync } from "node:fs";
-import { URL } from "node:url";
+import { between, cross, dot, facet, mesh, minus, mix, rgb, sun, unit, write } from "./dojo-rock.mjs";
 
 /** The arena's oval floor: its middle and half its width and depth (the floor's outline in the room's look is the same oval). */
 const arena = { z: -1.9, a: 8.3, b: 6.1 };
@@ -11,38 +10,7 @@ const stage = { half: 4.35, front: 3.35, back: 8.75 };
 /** The gap in the rock on the right that the rope bridge goes out by, in degrees round the oval. */
 const bridge = { from: 12, to: 41 };
 
-// Numbers that look thrown but are the same every run.
-let seed = 77;
-const random = () => {
-  seed = (seed * 16807) % 2147483647;
-  return seed / 2147483647;
-};
-const between = (low, high) => low + (high - low) * random();
-const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * Math.min(1, Math.max(0, t)));
-const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-const hex = (colour) => `#${colour.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0")).join("")}`;
-const minus = (a, b) => a.map((v, i) => v - b[i]);
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
-const unit = (a) => a.map((v) => v / (Math.hypot(...a) || 1));
-
-const mesh = () => ({ positions: [], indices: [], colours: [] });
-
-/** One flat facet facing <out>, each corner in its own colour: a triangle, or a quad cut across from its first corner. */
-function facet(into, corners, out, colours) {
-  const normal = cross(minus(corners[1], corners[0]), minus(corners[corners.length - 1], corners[0]));
-  const first = into.positions.length / 3;
-  corners.forEach((corner, i) => {
-    into.positions.push(...corner.map((v) => Math.round(v * 1000) / 1000));
-    into.colours.push(hex(colours[i]));
-  });
-  for (let i = 1; i + 1 < corners.length; i++) {
-    into.indices.push(...(dot(normal, out) >= 0 ? [0, i, i + 1] : [0, i + 1, i]).map((at) => first + at));
-  }
-}
-
 const rock = { glow: rgb("#a8502a"), warm: rgb("#7a4038"), cool: rgb("#51425a"), dark: rgb("#3b3044"), crest: rgb("#8b7c98"), crack: rgb("#2c2434") };
-const sun = unit([-0.45, 0.75, -0.6]);
 
 /** Rock inside the crater: lit red from the lava under the floor at its foot, cooling to mauve above. */
 const inside = (y) => (y < 1.1 ? mix(rock.glow, rock.warm, y / 1.1) : mix(rock.warm, rock.cool, (y - 1.1) / 1.6));
@@ -186,19 +154,6 @@ function flame() {
   return into;
 }
 
-// The game mirrors every mesh front to back (they come from right-handed tools), so it is written mirrored: a corner at the
-// back of the room is at -z in the file, and its triangles run the other way round.
-const mirrored = ({ positions, indices, colours }) => ({
-  positions: positions.map((v, i) => (i % 3 === 2 ? 0 - v : v)),
-  indices: indices.map((_, i) => indices[i - (i % 3) + [0, 2, 1][i % 3]]),
-  colours,
-});
-
-const write = (name, made) => {
-  const data = mirrored(made);
-  writeFileSync(new URL(`../src/models/${name}.json`, import.meta.url), `${JSON.stringify(data)}\n`);
-  console.log(`${name}: ${data.indices.length / 3} triangles`);
-};
 const crater = mesh();
 wall(crater);
 front(crater);

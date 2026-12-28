@@ -5,7 +5,7 @@ using Pspsps.Domain.Rooms;
 namespace Pspsps.Server.Test;
 
 /// <summary>
-/// The water dojo: the Cascade Hall, a cavern behind a waterfall, north of the Dojo, entered over a rope bridge, with three tables
+/// The water dojo: the Cascade Hall, a round platform of shallow water in a cavern of falls, north of the Dojo, entered over a rope bridge, with three tables
 /// of Cascade Run (for two, three and four cats) on stone slabs round a water emblem, and the Sensei's dais up steps at the back. Only ninjas get in, and only through the Dojo's water door, the
 /// painted panel on its back wall, sealed to every other cat.
 /// </summary>
@@ -90,9 +90,24 @@ public sealed class CascadeHallTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(painter, Is.EqualTo("cascade-cave-floor"));
+            Assert.That(painter, Is.EqualTo("cascade-pool-floor"));
             Assert.That(Content.AllLooks.Where(look => look.Look.Floor?.Painter == painter || look.Look.Wall?.Painter == painter).Select(look => look.Id), Is.EqualTo(new[] { Hall }));
             Assert.That(Content.PainterList.Select(p => p.Id), Does.Contain("cascade-floor"), "the live terrace's floor");
+        });
+    }
+
+    /// <summary>The floor is the round platform and the start of the bridge; the water spills over its front into the dark.</summary>
+    [Test]
+    public void NoWalk_CrossesTheDrop_AndACatCanGetToEveryTableAndToTheSensei()
+    {
+        var room = Room(Hall);
+        var places = room.Props.Where(prop => RoomDefinition.WaterTableSeats(prop.Kind) > 0 || prop.Kind == PropKinds.WaterCaveDais).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ShapedFloor.WalksOnAir(room, Look(Hall)), Is.Empty, "cats walk on air here");
+            Assert.That(ShapedFloor.Cut(room, Look(Hall)), Is.GreaterThan(60), "the floor is not the whole rectangle");
+            Assert.That(ShapedFloor.OutOfReach(room, places), Is.Empty);
         });
     }
 

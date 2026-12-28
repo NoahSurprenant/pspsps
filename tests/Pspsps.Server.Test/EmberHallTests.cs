@@ -80,59 +80,18 @@ public sealed class EmberHallTests
 
     /// <summary>The floor is the round grate, the stage and the start of the bridge; all round them the rock falls away.</summary>
     [Test]
-    public void NoWalk_CrossesTheDrop_EveryWalkableSpotHasFloorUnderIt()
+    public void NoWalk_CrossesTheDrop_AndACatCanGetToEveryTableAndUpToTheSensei()
     {
-        var hall = Room(Hall);
-        var drawn = new RoomDefinition(Hall, "drawn", hall.Width, hall.Depth, hall.Spawn, hall.Capacity) { Walkable = Look(Hall).FloorShape! };
-        var ground = Grid(hall).Where(spot => RoomFloor.Walks(hall, spot)).ToList();
+        var room = Room(Hall);
+        var places = room.Props.Where(prop => RoomDefinition.FireTableSeats(prop.Kind) > 0 || prop.Kind == PropKinds.FireSenseiDais).ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(ground, Has.Count.GreaterThan(1000));
-            Assert.That(ground.Where(spot => !RoomFloor.Walks(drawn, spot)), Is.Empty, "cats walk on air here");
-            Assert.That(Grid(hall).Count(spot => !RoomFloor.Walks(drawn, spot)), Is.GreaterThan(500), "the floor is not the whole rectangle");
+            Assert.That(ShapedFloor.WalksOnAir(room, Look(Hall)), Is.Empty, "cats walk on air here");
+            Assert.That(ShapedFloor.Cut(room, Look(Hall)), Is.GreaterThan(60), "the floor is not the whole rectangle");
+            Assert.That(ShapedFloor.OutOfReach(room, places), Is.Empty);
         });
     }
-
-    /// <summary>What a cat walks up to (each table, the Sensei) has ground beside it, joined to the spawn.</summary>
-    [Test]
-    public void ACat_CanWalkFromTheSpawnToEveryTable_AndUpToTheSensei()
-    {
-        var hall = Room(Hall);
-        var ground = Grid(hall).Where(spot => RoomFloor.Walks(hall, spot)).ToHashSet();
-        var reached = new HashSet<Position> { ground.MinBy(spot => spot.DistanceTo(hall.Spawn)) };
-        var queue = new Queue<Position>(reached);
-        while (queue.TryDequeue(out var at))
-        {
-            foreach (var next in new[] { at with { X = at.X + Step }, at with { X = at.X - Step }, at with { Z = at.Z + Step }, at with { Z = at.Z - Step } })
-            {
-                if (ground.Contains(next) && reached.Add(next))
-                {
-                    queue.Enqueue(next);
-                }
-            }
-        }
-
-        var places = hall.Props.Where(prop => RoomDefinition.FireTableSeats(prop.Kind) > 0 || prop.Kind == PropKinds.FireSenseiDais).ToList();
-        Assert.Multiple(() =>
-        {
-            Assert.That(places, Has.Count.EqualTo(4));
-            foreach (var place in places)
-            {
-                // Where a tap in its middle sends a cat: in front of it, a little past its size (props.ts, besideProp).
-                var front = new Position(place.Spot.X, place.Spot.Z - place.Radius - 0.4);
-                Assert.That(RoomFloor.Walks(hall, front), Is.True, $"{place.Kind}: no ground in front of it");
-                Assert.That(reached.Any(spot => spot.DistanceTo(front) < Step), Is.True, $"{place.Kind}: no way to it");
-            }
-        });
-    }
-
-    private const double Step = 0.25;
-
-    private static IEnumerable<Position> Grid(RoomDefinition room) =>
-        from i in Enumerable.Range(0, (int)(room.Width / Step) + 1)
-        from j in Enumerable.Range(0, (int)(room.Depth / Step) + 1)
-        select new Position((-room.Width / 2) + (i * Step), (-room.Depth / 2) + (j * Step));
 
     [TestCase(Hall)]
     [TestCase(Dojo)]

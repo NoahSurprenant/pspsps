@@ -42,6 +42,11 @@ The "town-square-club" and "town-square-clothes" meshes: the other two shop fron
 from `townSquareClub.py` and `townSquareClothes.py` (they write `club.json` and `clothes.json`). The club is 6.4 m wide
 and the clothes shop 6.3 m, both 1.4 m deep.
 
+## waterDojoCavern.json, dojoChainLink.json, snowDojoCliff.json, snowDojoIce.json
+
+The rock, falling water and chains of the Cascade Hall, and the snowy cliff top of the Frost Pavilion with its ice (apart,
+so winter's snow never whitens it). Made as the Ember Hall's below, by `water-dojo-cavern.mjs` and `snow-dojo-cliff.mjs`.
+
 ## fireDojoCrater.json, fireDojoFlame.json
 
 The "fire-dojo-crater" and "fire-dojo-flame" meshes: the volcano's rim the Ember Hall's round floor stands in (rock walls,
@@ -53,7 +58,8 @@ cd client
 node scripts/fire-dojo-crater.mjs
 ```
 
-The rock follows the floor's outline in the room's look (`fire-dojo` in ContentDrafts.json): change one with the other.
+The rock follows the floor's outline in the room's look (`fire-dojo`, `water-dojo`, `snow-dojo` in ContentDrafts.json): change one
+with the other. What the scripts share is `dojo-rock.mjs`.
 
 ## skiLodge.json, skiPhones.json
 

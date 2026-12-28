@@ -161,7 +161,7 @@ describe("meshFights", () => {
 
 // The shop fronts and lodges are built in Blender (scripts/blender), each box a hair larger than the last and nudged off any
 // plane an earlier box of another colour shows a face in.
-const models = ["town-square-coffee", "town-square-club", "town-square-clothes", "plaza-pet-shop", "plaza-hotel", "plaza-mall", "plaza-pizza", "ski-lodge", "ski-phones", "fire-dojo-crater", "fire-dojo-flame"];
+const models = ["town-square-coffee", "town-square-club", "town-square-clothes", "plaza-pet-shop", "plaza-hotel", "plaza-mall", "plaza-pizza", "ski-lodge", "ski-phones", "fire-dojo-crater", "fire-dojo-flame", "water-dojo-cavern", "dojo-chain-link", "snow-dojo-cliff", "snow-dojo-ice"];
 
 describe("the built-in models", () => {
   it.each(models)("%s has no z-fighting faces", (name) => {

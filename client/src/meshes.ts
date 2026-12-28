@@ -11,6 +11,10 @@ import skiLodge from "./models/skiLodge.json";
 import skiPhones from "./models/skiPhones.json";
 import fireDojoCrater from "./models/fireDojoCrater.json";
 import fireDojoFlame from "./models/fireDojoFlame.json";
+import waterDojoCavern from "./models/waterDojoCavern.json";
+import dojoChainLink from "./models/dojoChainLink.json";
+import snowDojoCliff from "./models/snowDojoCliff.json";
+import snowDojoIce from "./models/snowDojoIce.json";
 
 export interface MeshData {
   positions: number[];
@@ -31,6 +35,10 @@ const meshes = new Map<string, MeshData>([
   ["ski-phones", skiPhones as MeshData],
   ["fire-dojo-crater", fireDojoCrater as MeshData],
   ["fire-dojo-flame", fireDojoFlame as MeshData],
+  ["water-dojo-cavern", waterDojoCavern as MeshData],
+  ["dojo-chain-link", dojoChainLink as MeshData],
+  ["snow-dojo-cliff", snowDojoCliff as MeshData],
+  ["snow-dojo-ice", snowDojoIce as MeshData],
 ]);
 
 export function modelData(name: string): MeshData | undefined {

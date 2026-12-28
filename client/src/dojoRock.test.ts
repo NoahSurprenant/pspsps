@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import drafts from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
+import { inOutline } from "./floor";
+import { modelData } from "./meshes";
+import { snowless } from "./weather";
+
+interface Spot { x: number; z: number }
+interface Room { id: string; layout: { walkable?: Spot[][] }; look?: { backdrop: { parts: { shape: string; model?: string; scale?: number; at: number[]; colour: string }[] } } }
+
+const rooms = (JSON.parse(drafts) as { rooms: Room[] }).rooms;
+
+/** The rock an element dojo stands in: made by a script to follow its floor, placed once at the room's middle. */
+describe.each([["fire-dojo", "fire-dojo-crater"], ["water-dojo", "water-dojo-cavern"], ["snow-dojo", "snow-dojo-cliff"], ["snow-dojo", "snow-dojo-ice"]])("%s's %s", (id, model) => {
+  const room = rooms.find((r) => r.id === id);
+  const mesh = modelData(model) ?? { positions: [], indices: [], colours: [] };
+  // Its corners in the room: the game mirrors a mesh front to back.
+  const corners = Array.from({ length: mesh.positions.length / 3 }, (_, i) => {
+    const [x = 0, y = 0, z = 0] = mesh.positions.slice(i * 3, i * 3 + 3);
+    return { x, y, z: -z };
+  });
+
+  it("is placed once, at its own size, where it was made to stand", () => {
+    const placed = room?.look?.backdrop.parts.filter((part) => part.model === model);
+
+    expect(placed).toHaveLength(1);
+    expect(placed?.[0]).toMatchObject({ scale: 1, at: [0, 0, 0] });
+  });
+
+  it("stands nowhere a cat walks", () => {
+    const over = corners.filter((corner) => corner.y > 0.1 && room?.layout.walkable?.some((outline) => inOutline({ corners: outline }, corner, false)));
+
+    expect(corners.length).toBeGreaterThan(500);
+    expect(over.slice(0, 5)).toEqual([]);
+  });
+
+  it("is light enough for a phone", () => {
+    expect(mesh.indices.length / 3).toBeLessThan(5000);
+  });
+});
+
+it("draws the snow dojo's ice in a colour winter's snow never lies on", () => {
+  const ice = rooms.find((r) => r.id === "snow-dojo")?.look?.backdrop.parts.find((part) => part.model === "snow-dojo-ice");
+
+  expect(snowless.has(ice?.colour ?? "")).toBe(true);
+});

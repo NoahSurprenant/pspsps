@@ -91,8 +91,33 @@ public sealed class FrostPavilionTests
             Assert.That(Layout(Pavilion).Place, Is.Null, "reached only by its doors: a sealed room can't be in the open world");
             Assert.That(IslandMap.Places.Select(place => place.Room), Does.Not.Contain(Pavilion));
             Assert.That(Look(Pavilion).OpenLandscape, Is.True, "an open terrace under the sky");
-            Assert.That(Look(Pavilion).Ground, Is.Not.Null, "snow all round it");
+            Assert.That(Look(Pavilion).Ground?.Drop, Is.GreaterThan(20), "high on a cliff: outdoors, by the hour and in the weather");
         });
+
+    /// <summary>The ice of the pool is painted as water is (blue well over red), which winter's snow never covers (weather.ts, isWater), so the emblem in it shows all year.</summary>
+    [Test]
+    public void ThePoolsIce_IsNeverCoveredByWintersSnow()
+    {
+        var floor = Content.PainterList.Single(p => p.Id == Look(Pavilion).Floor?.Painter);
+        var ice = floor.Steps.Where(step => step.Op == "ellipse").OrderByDescending(step => (step.Width ?? 0) * (step.Height ?? 0)).Take(2).Select(step => step.Colour!).ToList();
+
+        Assert.That(ice.Select(hex => Convert.ToInt32(hex[5..], 16) - Convert.ToInt32(hex[1..3], 16)), Has.All.GreaterThan(40));
+    }
+
+    /// <summary>The floor is the cliff top, as it is drawn; past its edge there is only cloud. (Every door is reached: ACat_CanWalkFromTheSpawnToEveryDoorAndBack.)</summary>
+    [Test]
+    public void NoWalk_CrossesTheDrop_AndACatCanGetToEveryTableAndEveryDoor()
+    {
+        var room = Room(Pavilion);
+        var places = room.Props.Where(prop => prop.Kind == PropKinds.SummitTable).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ShapedFloor.WalksOnAir(room, Look(Pavilion)), Is.Empty, "cats walk on air here");
+            Assert.That(ShapedFloor.Cut(room, Look(Pavilion)), Is.GreaterThan(60), "the floor is not the whole rectangle");
+            Assert.That(ShapedFloor.OutOfReach(room, places), Is.Empty);
+        });
+    }
 
     [TestCase(Pavilion)]
     [TestCase(Dojo)]
@@ -132,7 +157,7 @@ public sealed class FrostPavilionTests
     ];
 
     /// <summary>
-    /// A snowy ledge high on a peak: a frozen round pool with a great snowflake in the middle of the floor, the two tables of
+    /// A snowy cliff top: a frozen round pool with a paw of snowflakes in the middle of the floor, the two tables of
     /// Summit Siege either side of it, two ice statues of ninjas at the back, and snow-capped lanterns and ice crystals round
     /// the edges. Nothing of the fort lanes is left.
     /// </summary>
@@ -198,7 +223,7 @@ public sealed class FrostPavilionTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Look(Pavilion).Floor?.Painter, Is.EqualTo("snow-dojo-ledge-floor"));
+            Assert.That(Look(Pavilion).Floor?.Painter, Is.EqualTo("snow-dojo-cliff-floor"));
             Assert.That(old.Steps.Count(step => step is { Op: "rect", Width: 4.5, Height: 5.6 }), Is.EqualTo(3), "the live room's lanes, untouched");
             Assert.That(old.Steps.Any(step => step.Op == "polygon"), Is.False, "no snowflake on the live floor before the publish");
             Assert.That(Content.AllLooks.Where(look => look.Look.Floor?.Painter == "snow-dojo-floor"), Is.Empty, "the file's looks all moved off it");

@@ -15,6 +15,7 @@ const lights: ReadonlyMap<string, readonly string[]> = new Map([
   ["tunnel-lantern-post", ["#ffd98a"]],
   ["dojo-new-lantern", ["#ffd98a"]],
   ["courtyard-stone-lantern", ["#ffe6a0"]],
+  ["snow-lantern", ["#ffe6a0"]],
   ["dock2-lantern-rock", ["#ffe27a"]],
   ["village2-tour-booth", ["#ffe27a"]],
   ["mine2-lantern", ["#ffe084"]],
