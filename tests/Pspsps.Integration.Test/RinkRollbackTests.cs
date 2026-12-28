@@ -90,13 +90,29 @@ public sealed class RinkRollbackTests
         _admin = player.Id;
         PostgresFixture.Game.Admins.Add(_admin);
         await ClearAsync();
-        await CafeLeadsToTheRinkAsync(true);
-        var report = await Editor.ImportAsync(FileWith(Before), _admin, CancellationToken.None);
+        // The looks and painters both rinks are drawn with; the rink and its overlay go straight in, as the live game has them.
+        var file = FileWith(Before);
+        var report = await Editor.ImportAsync(file with { Rooms = null, Overlays = null }, _admin, CancellationToken.None);
         Assert.That(report.Problems, Is.Empty);
-        await Editor.PublishAsync(Rink, [], _admin, CancellationToken.None);
-        await using var db = Db();
-        // As the versions of before this was recorded are.
-        await db.Database.ExecuteSqlRawAsync("update room_versions set overlays = null where room_id = 'ice-rink'");
+
+        var now = DateTimeOffset.UtcNow;
+        var rink = file.RoomList.Single();
+        await using (var db = Db())
+        {
+            db.RoomVersions.Add(RoomVersion.Published(Rink, rink.Layout, now));
+            db.RoomOverlays.Add(RoomOverlayEntry.Of(Before));
+            if (rink.Look is { } look)
+            {
+                db.RoomLooks.Add(RoomLookEntry.Of(Rink, look, now));
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        await CafeLeadsToTheRinkAsync(true);
+        await PostgresFixture.Game.Get<IRoomLibrary>().RefreshAsync(CancellationToken.None);
+        await using var saved = Db();
+        Assert.That((await saved.RoomVersions.AsNoTracking().SingleAsync(v => v.RoomId == Rink)).Overlays, Is.Null, "as the versions of before this was recorded are");
     }
 
     [TearDown]
