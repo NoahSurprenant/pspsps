@@ -43,8 +43,10 @@ export interface RoomDetail {
   versions: VersionSummary[];
   published: unknown | null;
   draft: unknown | null;
+  /** The room's overlays as they will be once its draft is published: those that wait with the draft in place of the live ones. */
   overlays: OverlayData[];
-  /** Overlays of this room in the reviewed content file that are not saved yet (they wait for the room to be published); previewable. */
+  /** Those of them that wait with the draft, by ID; missing from an older server. */
+  waitingOverlays?: string[];
   draftRevision?: number | null;
   goLiveAt?: string | null;
   /** The look the draft brings, which goes live when the room is published; missing when the draft leaves the room's look as it is. */
@@ -90,13 +92,21 @@ export interface LookOptions {
   wildlife: string[];
 }
 
-export interface ImportReport { applied: string[]; unchanged: string[]; problems: string[] }
+export interface ImportReport {
+  applied: string[];
+  unchanged: string[];
+  problems: string[];
+  /** The file's rooms that wait as drafts now; missing from an older server. */
+  drafts?: string[];
+}
 
 /** What loading the repository's content file did, in words for the admin. */
 export function importText(report: ImportReport | null): string {
   if (report === null) return "Nothing came back.";
   const lines = [...report.applied, ...report.problems.map((problem) => `Not applied: ${problem}`)];
-  return lines.length > 0 ? lines.join("\n") : `Nothing to load: ${report.unchanged.length} items already match.`;
+  const waiting = report.drafts?.length ? [`Waiting to be published: ${report.drafts.join(", ")}.`] : [];
+  const done = lines.length > 0 ? lines : [`Nothing to load: ${report.unchanged.length} items already match.`];
+  return [...done, ...waiting].join("\n");
 }
 
 /** Where the published content is downloaded as JSON, to commit to the repository for review. */

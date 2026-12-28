@@ -19,7 +19,9 @@ public sealed record RoomDetail(
     IReadOnlyList<RoomOverlay> Overlays,
     int? DraftRevision = null,
     DateTimeOffset? GoLiveAt = null,
-    RoomLook? DraftLook = null);
+    RoomLook? DraftLook = null,
+    // Those of the overlays that wait with the draft, by ID: the rest are live.
+    IReadOnlyList<string>? WaitingOverlays = null);
 
 /// <summary>Everything admins author, in the shape the files in the repository hold it, to commit and review.</summary>
 public sealed record ContentExport(
@@ -338,7 +340,7 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
             var current = pending.TryGetValue((overlay.RoomId, overlay.Id), out var waiting) ? waiting : overlays.GetValueOrDefault((overlay.RoomId, overlay.Id));
             if (current is null)
             {
-                await Attempt($"overlay {overlay.RoomId}/{overlay.Id}", () => SaveOverlayAsync(overlay, adminId, cancellationToken));
+                await Attempt($"overlay {overlay.RoomId}/{overlay.Id}", () => DraftOverlayAsync(overlay, adminId, cancellationToken), $"waits in {overlay.RoomId}'s draft");
             }
             else if (Same(current, overlay))
             {
@@ -346,7 +348,7 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
             }
             else
             {
-                await Attempt($"overlay {overlay.RoomId}/{overlay.Id}", () => SaveOverlayAsync(overlay, adminId, cancellationToken), "replaced (the file differs)");
+                await Attempt($"overlay {overlay.RoomId}/{overlay.Id}", () => DraftOverlayAsync(overlay, adminId, cancellationToken), $"waits in {overlay.RoomId}'s draft (the file differs)");
             }
         }
 
@@ -360,7 +362,9 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
                 pending: [.. file.OverlayList.Where(o => file.RoomList.Any(r => r.Id == o.RoomId))]));
         }
 
-        return new ImportReport(applied, unchanged, problems);
+        var touched = file.RoomList.Select(r => r.Id).Concat(file.OverlayList.Select(o => o.RoomId)).ToHashSet();
+        var drafts = (await db.RoomVersions.AsNoTracking().Where(v => v.State == RoomVersionState.Draft).Select(v => v.RoomId).ToListAsync(cancellationToken)).Where(touched.Contains).Order(StringComparer.Ordinal).ToList();
+        return new ImportReport(applied, unchanged, problems, drafts);
 
         async Task Attempt(string what, Func<Task> save, string done = "saved")
         {
@@ -413,7 +417,8 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
             [.. WithPending(overlays.Select(o => o.ToOverlay()), versions.FirstOrDefault(v => v.State == RoomVersionState.Draft)?.Overlays?.ToList()).OrderBy(o => o.Id, StringComparer.Ordinal)],
             versions.FirstOrDefault(v => v.State == RoomVersionState.Draft)?.Revision,
             versions.FirstOrDefault(v => v.State == RoomVersionState.Draft)?.GoLiveAt,
-            versions.FirstOrDefault(v => v.State == RoomVersionState.Draft)?.Look);
+            versions.FirstOrDefault(v => v.State == RoomVersionState.Draft)?.Look,
+            [.. (versions.FirstOrDefault(v => v.State == RoomVersionState.Draft)?.Overlays ?? []).Select(o => o.Id).Order(StringComparer.Ordinal)]);
     }
 
     public async Task<IReadOnlyList<string>> SaveDraftAsync(string roomId, RoomLayout layout, Guid adminId, int? expectedRevision, CancellationToken cancellationToken, RoomLook? look = null)
@@ -603,7 +608,34 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
             return;
         }
 
-        // The room has a draft: the overlay waits with it, and is checked against the draft's layout, so it can only go live together with that layout.
+        await AddToDraftAsync(draft, overlay, adminId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Keeps an overlay with the room's draft, making one of the live layout for a room that has none: what an import brings to a live
+    /// room, a changed overlay or a new one, waits to be published like the rest of the room.
+    /// </summary>
+    private async Task DraftOverlayAsync(RoomOverlay overlay, Guid adminId, CancellationToken cancellationToken)
+    {
+        var versions = await db.RoomVersions.Where(v => v.RoomId == overlay.RoomId).ToListAsync(cancellationToken);
+        var draft = versions.FirstOrDefault(v => v.State == RoomVersionState.Draft);
+        if (draft is null)
+        {
+            var live = versions.FirstOrDefault(v => v.State == RoomVersionState.Published)
+                ?? throw new DomainException($"There is no published or draft room {overlay.RoomId}.");
+            // Checked before there is a draft: one that cannot go with the room leaves none behind.
+            ThrowIfProblems(await ProblemsWithAsync(overlay.RoomId, live.Layout, null, cancellationToken, [overlay]));
+            draft = RoomVersion.Draft(overlay.RoomId, versions.Max(v => v.Number) + 1, live.Layout, adminId, time.GetUtcNow());
+            db.RoomVersions.Add(draft);
+            Audit(adminId, "draft-saved", overlay.RoomId, $"a new draft, for the overlay {overlay.Id}", new RoomContent(live.Layout, null));
+        }
+
+        await AddToDraftAsync(draft, overlay, adminId, cancellationToken);
+    }
+
+    /// <summary>The overlay waits with the draft, and is checked against the draft's layout as the draft is, so it can only go live together with that layout.</summary>
+    private async Task AddToDraftAsync(RoomVersion draft, RoomOverlay overlay, Guid adminId, CancellationToken cancellationToken)
+    {
         var variants = await db.LookVariants.AsNoTracking().Select(v => v.Id).ToListAsync(cancellationToken);
         var problems = new List<string>();
         if (string.IsNullOrWhiteSpace(overlay.Id) || string.IsNullOrWhiteSpace(overlay.Name))

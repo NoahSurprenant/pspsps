@@ -38,7 +38,7 @@ type Section = "layout" | "look" | "overlays" | "versions";
       </nav>
       <section class="card">
         @if (section() === "overlays") {
-          <app-room-overlays [roomId]="id()" [overlays]="detail()?.overlays ?? []" [variants]="variantNames()" (previewing)="previewOverlay.set($event); section.set('layout')" (saved)="reload()" />
+          <app-room-overlays [roomId]="id()" [overlays]="detail()?.overlays ?? []" [waiting]="detail()?.waitingOverlays ?? []" [variants]="variantNames()" (previewing)="previewOverlay.set($event); section.set('layout')" (saved)="reload()" />
         } @else if (section() !== "versions") {
           <h2>{{ section() === "look" ? "Look" : "Layout" }}</h2>
           @if (previewOverlay(); as on) {

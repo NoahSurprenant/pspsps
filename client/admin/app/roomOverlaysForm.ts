@@ -18,6 +18,9 @@ import { RoomsApi } from "./roomsApi";
       @for (overlay of overlays(); track overlay.id) {
         <li class="actions">
           <span>{{ overlay.name }} ({{ overlay.id }})</span>
+          @if (waiting().includes(overlay.id)) {
+            <span class="badge draft">goes live when the draft is published</span>
+          }
           <button type="button" (click)="edit(overlay)">Edit</button>
           <button type="button" (click)="previewing.emit(overlay.id)">Preview</button>
           <button type="button" [disabled]="busy()" (click)="remove(overlay.id)">Delete</button>
@@ -67,6 +70,8 @@ export class RoomOverlaysForm {
   private readonly api = inject(RoomsApi);
   readonly roomId = input.required<string>();
   readonly overlays = input.required<OverlayData[]>();
+  /** Those of them that wait with the room's draft, by ID. */
+  readonly waiting = input<string[]>([]);
   readonly variants = input<string[]>([]);
   readonly previewing = output<string>();
   readonly saved = output<null>();

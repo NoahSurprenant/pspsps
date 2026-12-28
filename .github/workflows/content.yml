@@ -84,6 +84,7 @@ jobs:
               {
                 echo "### Import"
                 jq -r '"applied: \(.applied | length), unchanged: \(.unchanged | length), problems: \(.problems | length)"' report.json
+                jq -r '(.drafts // []) | if length > 0 then "Waiting as drafts, live only once published: " + join(", ") else "No room of the file waits as a draft." end' report.json
                 jq -r '.problems[] | "- " + .' report.json
               } >> "$GITHUB_STEP_SUMMARY"
               [ "$(jq '.problems | length' report.json)" = 0 ] || { echo "::error::The import reported problems"; exit 1; }
