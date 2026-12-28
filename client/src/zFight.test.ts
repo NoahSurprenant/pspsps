@@ -80,9 +80,23 @@ const file = JSON.parse(drafts) as Draft;
 const rooms = file.rooms;
 // Each room's scenery as it stands in every season that has its own.
 const seasons = rooms.flatMap((room) => (room.look?.backdrop?.seasons ?? []).map((season) =>
-  [`${room.id} in ${season.look}`, season, partsIn({ parts: (room.look?.backdrop?.parts ?? []) as Part[], seasons: [season] }, season.look)] as const));
+  [`${room.id} in ${season.look}`, partsIn({ parts: (room.look?.backdrop?.parts ?? []) as Part[], seasons: [season] }, season.look) as BackdropBox[]] as const));
 // The designs as a database that exists draws them: the starting ones, with the file's over them.
 const designs = [...new Map([...(JSON.parse(startingDesigns) as PropDesign[]), ...file.propDesigns].map((design) => [design.kind, design])).values()];
+
+/** A backdrop's faces that would flicker, as the browser builds them: its turned parts and its cylinders too. */
+const facesThatFight = (parts: readonly BackdropBox[]): string[] =>
+  meshFights(meshOfParts((parts as readonly Part[]).filter((part) => part.shape === "box" || part.shape === "cylinder")));
+
+/**
+ * The flickering faces of the rooms not looked through yet, turned parts and cylinders being checked only since these
+ * rooms were made: a room may only get better (and its number here with it), and one that is not here has none.
+ */
+const stillToFix: Readonly<Record<string, number>> = {
+  "town-square": 3, cove: 12, "dojo-courtyard": 35, dojo: 4, plaza: 13, "pizza-parlor": 12, mine: 4, "mine-tunnels": 3, "boiler-room": 1, "underground-pool": 38,
+  cafe: 4, "book-room": 64, "pet-shop": 4, "pet-park": 21, hotel: 3, "hotel-spa": 12, "hotel-roof": 37, mall: 2, "mall-upper": 165, dock: 3, "lighthouse-inside": 54,
+  "peakside-village": 2, "peakside-lodge": 20, "lodge-loft": 78, "agents-command": 2, forest: 2, shop: 33,
+};
 
 describe("the draft rooms", () => {
   it.each(rooms.map((room) => [room.id, room] as const))("%s has no z-fighting faces", (id, room) => {
@@ -91,9 +105,14 @@ describe("the draft rooms", () => {
     expect(found, [id, ...found.slice(0, 20)].join("\n")).toEqual([]);
   });
 
-  it.each(seasons)("%s has no z-fighting faces either", (_name, season, parts) => {
-    const turned = meshFights(meshOfParts(season.adds.filter((part) => part.shape === "box" || part.shape === "cylinder")));
-    const found = [...zFights(blocksOfParts(parts as BackdropBox[])), ...turned];
+  it.each(rooms.map((room) => [room.id, room] as const))("%s has no flickering faces among its turned parts and cylinders, or no more than it had", (id, room) => {
+    const found = facesThatFight(room.look?.backdrop?.parts ?? []);
+
+    expect(found, [id, ...found.slice(0, 20)].join("\n")).toHaveLength(stillToFix[id] ?? 0);
+  });
+
+  it.each(seasons)("%s has no flickering faces, what the season adds against what stays", (_name, parts) => {
+    const found = [...zFights(blocksOfParts(parts)), ...facesThatFight(parts)];
 
     expect(found, found.slice(0, 20).join("\n")).toEqual([]);
   });
