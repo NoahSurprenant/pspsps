@@ -186,7 +186,7 @@ describe("keyboard labels", () => {
     expect(tables.map((table) => activityLabel(table, tables))).toEqual(["Play Paw Four at table 1", "Play Paw Four at table 2", "Play Paw Four at table 3"]);
   });
 
-  it.each(["agents-briefing-table", "agents-pit-table"])("plays Paw Four at the Command Room's %s too, numbered among the room's tables as the server numbers them", (kind) => {
+  it.each(["agents-briefing-table", "agents-grid-table"])("plays Paw Four at the Command Room's %s too, numbered among the room's tables as the server numbers them", (kind) => {
     const briefing = { ...spot, kind, x: 0, z: 2 };
     const tables = [spot, briefing, { ...spot, x: 7 }];
 

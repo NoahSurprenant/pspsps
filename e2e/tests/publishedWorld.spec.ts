@@ -1170,7 +1170,7 @@ test("a cat takes the stairs up to the Dance Lounge and back down by their mat, 
   await by("Night Club");
 });
 
-// The Phones' booth down to the agents, their briefing table down in its pit, and the tube back up. It reads the world the first test published.
+// The Phones' booth down to the agents, their briefing table up its blue steps, and the tube back up. It reads the world the first test published.
 test("a cat takes the booth down to the agents, taps their briefing table for Paw Four, and rides the tube back up", async ({ page }) => {
   test.setTimeout(180_000);
   const by = async (action: string, name: string): Promise<void> => {
@@ -1190,7 +1190,7 @@ test("a cat takes the booth down to the agents, taps their briefing table for Pa
   const table = page.getByRole("dialog", { name: "Paw Four" });
   // A tap while the cat is still arriving is missed: tapped again until the table opens.
   await expect(async () => {
-    await tapProp(page, "agents-pit-table");
+    await tapProp(page, "agents-grid-table");
     await expect(table).toBeVisible({ timeout: 8_000 });
   }).toPass({ timeout: 40_000 });
   await page.keyboard.press("Escape");

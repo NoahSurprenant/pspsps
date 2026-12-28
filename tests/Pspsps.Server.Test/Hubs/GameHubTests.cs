@@ -792,7 +792,7 @@ public sealed class GameHubTests
 
     /// <summary>The Command Room's briefing table is a table of Paw Four: a cat sits at it as at any game table (here the seat is taken).</summary>
     [TestCase(PropKinds.AgentsBriefingTable)]
-    [TestCase(PropKinds.AgentsPitTable)]
+    [TestCase(PropKinds.AgentsGridTable)]
     public async Task SitAtPawFour_AtTheBriefingTable_SitsAtItsTable(string kind)
     {
         var table = Substitute.For<IPawFourGrain>();

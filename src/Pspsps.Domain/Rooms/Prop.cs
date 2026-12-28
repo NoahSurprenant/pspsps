@@ -317,7 +317,8 @@ public static class PropKinds
     public const string PhonesWaitingChairs = "phones-waiting-chairs";
     /// <summary>The Agents' Command Room's briefing table on its raised platform: a table of Paw Four (RoomDefinition.GameTables).</summary>
     public const string AgentsBriefingTable = "agents-briefing-table";
-    public const string AgentsPitTable = "agents-pit-table";
+    public const string AgentsGreatLift = "agents-great-lift";
+    public const string AgentsGridTable = "agents-grid-table";
     /// <summary>The Agents' Command Room's tube back up to the Peakside Phones (a hatch: its glass door swings open).</summary>
     public const string AgentsTube = "agents-tube";
     public const string AgentsCell = "agents-cell";
@@ -684,7 +685,8 @@ public static class PropKinds
         LodgeFireplace, LoftChimney,
         PhonesBooth, PhonesReception, PhonesDeskBlock, PhonesCoffeeMachine, PhonesWaterCooler, PhonesArmchair, PhonesSideDesk, PhonesPotPlant, PhonesSofa, PhonesWaitingChairs,
         AgentsBriefingTable, AgentsTube, AgentsCell, AgentsOldDesk, AgentsLabBench, AgentsMissionTerminal, AgentsConsole, AgentsShelf,
-        AgentsPitTable,
+        AgentsGreatLift,
+        AgentsGridTable,
         PhonesLanding, PhonesCoffeeTable, AgentsSpeakerTower, AgentsFilesDesk, AgentsGearRack,
         GladeFeastTable, GladeBurrow, GladeCliffLedge, GladeRockSteps, GladeRockBank,
         Cafe2Sofa, Cafe2Armchair, Cafe2CoffeeTable, Cafe2ServiceBar, Cafe2JuiceBar, Cafe2Stools, Cafe2FruitTable, Cafe2PottedTree, Cafe2SackTrolley,

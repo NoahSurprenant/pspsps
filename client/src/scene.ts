@@ -2141,7 +2141,7 @@ function outdoors(inWorld: boolean, arrival: PlacedChunk): boolean {
 /** What is drawn round a step, a little wider than it: its plain dark edge, or (lit in <edge>) its darkened face under a bright line along its top. */
 function stepEdges(slab: Slab, edge: string | null | undefined): VertexData[] {
   if (!edge) return [slabShape(slab, 0.08, slab.top - 0.005, "#8c7b5e")];
-  return [slabShape(slab, 0.06, slab.top - 0.05, shade(slab.colour ?? "#c9b58e", -0.4)), slabShape(slab, 0.12, slab.top - 0.005, edge, slab.top - 0.05)];
+  return [slabShape(slab, 0.06, slab.top - 0.06, shade(slab.colour ?? "#c9b58e", -0.4)), slabShape(slab, 0.12, slab.top - 0.02, edge, slab.top - 0.06)];
 }
 
 /** A block of a step's outline, <wider> than it, coloured <hex>, from <from> up to <height>. */
