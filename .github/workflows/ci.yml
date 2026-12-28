@@ -254,6 +254,15 @@ jobs:
           path: e2e/lighthouse
           retention-days: 30
           overwrite: true
+      - name: Upload the element dojos' pictures
+        if: ${{ !cancelled() && hashFiles('e2e/dojo-pictures/*.png') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: element-dojos
+          path: e2e/dojo-pictures/
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
       - name: Upload the shard's screenshots
         if: ${{ !cancelled() && hashFiles('e2e/screenshots/**/*.png') != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -69,9 +69,12 @@ async function secondPage(browser: Browser): Promise<{ page: Page; errors: strin
   return { page, errors: watchErrors(page), close: () => context.close() };
 }
 
+/** Pictures the page, kept with the run (dojo-pictures; not among the contact sheets the PR links). */
 async function picture(page: Page, name: string): Promise<void> {
-  await mkdir("screenshots", { recursive: true });
-  await page.screenshot({ path: `screenshots/dojo-${name}.png` });
+  await mkdir("dojo-pictures", { recursive: true });
+  // The room fades in on the way through a door.
+  await page.waitForTimeout(1_500);
+  await page.screenshot({ path: `dojo-pictures/${name}.png` });
 }
 
 const status = (page: Page) => page.locator(".paw-four-status");
