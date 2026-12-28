@@ -1216,15 +1216,14 @@ test.describe("on a phone held upright", () => {
     await expectRoom(page, name, 30_000);
   };
   /** Walks straight from stop to stop, till the spot tapped is on the screen (which pans with the cat), then taps it until <there> is so. */
-  const tapUntil = async (page: Page, spot: Spot, stops: [number, number][], there: () => Promise<void>): Promise<void> => {
+  const tapUntil = async (page: Page, me: string, spot: Spot, stops: [number, number][], there: () => Promise<void>): Promise<void> => {
     await expect(async () => {
       for (const stop of stops) {
         await page.evaluate(([x, z]) => window.pspsps?.walk(x, z), stop);
-        await expect.poll(() => page.evaluate(([x, z]) => {
-          const id = [...(window.pspsps?.room()?.cats.keys() ?? [])][0];
-          const cat = id === undefined ? undefined : window.pspsps?.catDrawnAt(id);
+        await expect.poll(() => page.evaluate(([id, [x, z]]) => {
+          const cat = window.pspsps?.catDrawnAt(id);
           return cat ? Math.hypot(cat.x - x, cat.z - z) : Infinity;
-        }, stop), { message: `the cat walks to (${stop.join()})`, timeout: 10_000 }).toBeLessThan(0.6);
+        }, [me, stop] as const), { message: `the cat walks to (${stop.join()})`, timeout: 10_000 }).toBeLessThan(0.6);
       }
       await expect.poll(() => page.evaluate(([x, z]) => {
         const at = window.pspsps?.screenPoint(x ?? 0, z ?? 0);
@@ -1244,26 +1243,26 @@ test.describe("on a phone held upright", () => {
 
   test("the Lighthouse's staircase, and the Beacon's jetpack and mat, are tapped", async ({ page }) => {
     test.setTimeout(180_000);
-    await enterWorld(page, "Tabby");
+    const me = await enterWorld(page, "Tabby");
     await mapTo(page, "beach");
     await through(page, "Lighthouse");
     // Its lowest steps, past the mat at its foot.
     const foot = await doorTo(page, "lighthouse-beacon");
-    await tapUntil(page, { x: foot.x, z: foot.z + 0.8 }, [[foot.x - 2.4, foot.z - 0.8]], () => expect(page).toHaveTitle("Beacon · pspsps", { timeout: 12_000 }));
+    await tapUntil(page, me, { x: foot.x, z: foot.z + 0.8 }, [[foot.x - 2.4, foot.z - 0.8]], () => expect(page).toHaveTitle("Beacon · pspsps", { timeout: 12_000 }));
     await expectRoom(page, "Beacon");
     const [jetpack] = await propsOf(page, "beacon-jetpack");
     if (!jetpack) throw new Error("no jetpack");
     const game = page.getByRole("dialog", { name: "Island Flight" });
-    await tapUntil(page, jetpack, [[-0.5, -3.8], [jetpack.x - 2, jetpack.z - 2]], () => expect(game).toBeVisible({ timeout: 8_000 }));
+    await tapUntil(page, me, jetpack, [[-0.5, -3.8], [jetpack.x - 2, jetpack.z - 2]], () => expect(game).toBeVisible({ timeout: 8_000 }));
     await page.keyboard.press("Escape");
     await expect(game).toBeHidden();
     const mat = await doorTo(page, "lighthouse-inside");
-    await tapUntil(page, mat, [[mat.x + 2.5, mat.z - 3]], () => expect(page).toHaveTitle("Lighthouse · pspsps", { timeout: 12_000 }));
+    await tapUntil(page, me, mat, [[mat.x + 2.5, mat.z - 3]], () => expect(page).toHaveTitle("Lighthouse · pspsps", { timeout: 12_000 }));
   });
 
   test("both of the Phones' tables of Paw Four are tapped", async ({ page }) => {
     test.setTimeout(180_000);
-    await enterWorld(page, "Tabby");
+    const me = await enterWorld(page, "Tabby");
     await mapTo(page, "peakside-village");
     await through(page, "Peakside Phones");
     const tables = await propsOf(page, "books2-game-table");
@@ -1272,7 +1271,7 @@ test.describe("on a phone held upright", () => {
     // Round the reception to the one on the right, and back across the room to the one on the left.
     const ways: [number, number][][] = [[[-3, -1], [2, -0.7]], [[-3, -1], [-3.6, -2.4]]];
     for (const [i, table] of tables.entries()) {
-      await tapUntil(page, table, ways[i] ?? [], () => expect(game).toBeVisible({ timeout: 8_000 }));
+      await tapUntil(page, me, table, ways[i] ?? [], () => expect(game).toBeVisible({ timeout: 8_000 }));
       await page.keyboard.press("Escape");
       await expect(game).toBeHidden();
     }
