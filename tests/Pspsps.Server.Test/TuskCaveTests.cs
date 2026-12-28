@@ -5,7 +5,7 @@ namespace Pspsps.Server.Test;
 
 /// <summary>
 /// Tusk's ice cave: its way in is a cave mouth at the Frost Pavilion's left, sealed to every cat without the snow gem; inside
-/// is an icy cavern with the ice dais where the fight against Tusk starts. Both go live in one publish (draft content).
+/// is an oval arena in a high ring of ice, with the ice dais where the fight against Tusk starts. Both go live in one publish (draft content).
 /// </summary>
 public sealed class TuskCaveTests
 {
@@ -66,8 +66,9 @@ public sealed class TuskCaveTests
     public void TheCave_IsRichlyDecorated() =>
         Assert.Multiple(() =>
         {
-            Assert.That(Look(Cave).Backdrop.Parts, Has.Count.GreaterThanOrEqualTo(100), "its scenery is thin");
-            Assert.That(Layout(Cave).Props, Has.Count.GreaterThanOrEqualTo(20), "it has little in it");
+            Assert.That(Look(Cave).Backdrop.Parts.Count(part => part.Model == "tusk-cave-ring"), Is.EqualTo(1), "the ring of ice, one mesh");
+            Assert.That(Look(Cave).Backdrop.Parts, Has.Count.GreaterThanOrEqualTo(60), "with the frozen cats standing in it");
+            Assert.That(Layout(Cave).Props, Has.Count.GreaterThanOrEqualTo(12), "and ice and lanterns round the rim");
             Assert.That(Content.PainterList.Any(p => p.Id == Look(Cave).Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its floor has a painter of its own");
             Assert.That(Content.PropDesignList.Select(d => d.Kind), Is.SupersetOf(new[] { PropKinds.TuskTable, PropKinds.TuskIcePillar, PropKinds.TuskArch, PropKinds.SnowCaveMouth }));
         });
@@ -90,4 +91,23 @@ public sealed class TuskCaveTests
             Assert.That(BackdropClearance.InsideProps(Cave, Layout(Cave), Look(Cave).Backdrop.Parts), Is.Empty);
             Assert.That(BackdropClearance.LowPartsOverTheFloor(Cave, Layout(Cave), Look(Cave).Backdrop.Parts), Is.Empty);
         });
+
+    /// <summary>The floor is an oval, with the way out on its right; nothing stands on it but the dais, and what else there is keeps to the rim.</summary>
+    [Test]
+    public void TheArena_IsAnOval_ItsMiddleClearRoundTheDais()
+    {
+        var room = Room(Cave);
+        var middle = new Position(0, -0.7);
+        static double Out(Position spot) => Math.Sqrt(Math.Pow(spot.X / 9, 2) + Math.Pow((spot.Z + 0.7) / 5.6, 2));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ShapedFloor.WalksOnAir(room, Look(Cave)), Is.Empty, "no cat walks on air");
+            Assert.That(ShapedFloor.Cut(room, Look(Cave)), Is.GreaterThan(100), "the floor is not the whole rectangle");
+            Assert.That(ShapedFloor.CutOff(room), Is.Empty, "every spot of it is walked to");
+            Assert.That(Layout(Cave).Props.Where(prop => prop.Kind != PropKinds.TuskTable).Select(prop => Out(prop.Spot)), Has.All.GreaterThan(0.85), "the middle is clear");
+            Assert.That(Layout(Cave).Props.Single(prop => prop.Kind == PropKinds.TuskTable).Spot.DistanceTo(middle), Is.LessThan(2));
+            Assert.That(ShapedFloor.OutOfReach(room, Layout(Cave).Props.Where(prop => prop.Kind == PropKinds.TuskTable)), Is.Empty);
+        });
+    }
 }

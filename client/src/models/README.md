@@ -47,6 +47,11 @@ and the clothes shop 6.3 m, both 1.4 m deep.
 The rock, falling water and chains of the Cascade Hall, and the snowy cliff top of the Frost Pavilion with its ice (apart,
 so winter's snow never whitens it). Made as the Ember Hall's below, by `water-dojo-cavern.mjs` and `snow-dojo-cliff.mjs`.
 
+## tuskCaveRing.json
+
+The "tusk-cave-ring" mesh: the ring of ice round the Ice Cave's oval floor, high at the back with icicles, open in front.
+Our own work, made by `tusk-cave-ring.mjs` as the rock below is. Its oval is the floor's outline in the room's look (`tusk-cave`).
+
 ## fireDojoCrater.json, fireDojoFlame.json
 
 The "fire-dojo-crater" and "fire-dojo-flame" meshes: the volcano's rim the Ember Hall's round floor stands in (rock walls,

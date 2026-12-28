@@ -40,6 +40,7 @@ const later: ReadonlyMap<string, Source> = new Map([
   ["snow-dojo-cliff", () => import("./models/snowDojoCliff.json")],
   ["snow-dojo-ice", () => import("./models/snowDojoIce.json")],
   ["snow-dojo-brim", () => import("./models/snowDojoBrim.json")],
+  ["tusk-cave-ring", () => import("./models/tuskCaveRing.json")],
 ]);
 
 /** Every mesh this build has, fetched yet or not. */
