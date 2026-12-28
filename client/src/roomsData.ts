@@ -47,6 +47,10 @@ export interface RoomDetail {
   overlays: OverlayData[];
   /** Those of them that wait with the draft, by ID; missing from an older server. */
   waitingOverlays?: string[];
+  /** Those that are live now, by ID, whatever the draft does to them; missing from an older server. */
+  liveOverlays?: string[];
+  /** The live ones that are gone once the draft is published (<overlays> has them no more). */
+  leavingOverlays?: OverlayData[];
   draftRevision?: number | null;
   goLiveAt?: string | null;
   /** The look the draft brings, which goes live when the room is published; missing when the draft leaves the room's look as it is. */

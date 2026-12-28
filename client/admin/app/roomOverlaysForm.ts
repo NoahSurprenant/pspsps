@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from "@angular/core";
-import { blankOverlay, propsFrom, withLook, withWindow, type OverlayData } from "../../src/overlayData";
+import { blankOverlay, propsFrom, standingOf, withLook, withWindow, type OverlayData, type OverlayStanding } from "../../src/overlayData";
 import { calendar, fieldsOf, monthNames, summary, windowProblem, type WindowFields } from "../../src/overlayWindow";
 import { messageOf } from "./http";
 import { RoomsApi } from "./roomsApi";
@@ -18,15 +18,20 @@ import { RoomsApi } from "./roomsApi";
       @for (overlay of overlays(); track overlay.id) {
         <li class="actions">
           <span>{{ overlay.name }} ({{ overlay.id }})</span>
-          @if (waiting().includes(overlay.id)) {
-            <span class="badge draft">goes live when the draft is published</span>
-          }
+          <span class="badge" [class.draft]="waiting().includes(overlay.id)" [class.live]="!waiting().includes(overlay.id)">{{ standing(overlay.id).badge }}</span>
           <button type="button" (click)="edit(overlay)">Edit</button>
           <button type="button" (click)="previewing.emit(overlay.id)">Preview</button>
-          <button type="button" [disabled]="busy()" (click)="remove(overlay.id)">Delete</button>
+          <button type="button" [disabled]="busy()" (click)="remove(overlay.id)">{{ standing(overlay.id).button }}</button>
         </li>
       } @empty {
-        <li class="quiet">No overlays yet.</li>
+        <li class="quiet">No overlays{{ leaving().length > 0 ? " once the draft is published" : " yet" }}.</li>
+      }
+      @for (overlay of leaving(); track overlay.id) {
+        <li class="actions">
+          <span>{{ overlay.name }} ({{ overlay.id }})</span>
+          <span class="badge draft">live until the draft is published, then gone</span>
+          <button type="button" [disabled]="busy()" (click)="keep(overlay.id)">Keep it</button>
+        </li>
       }
     </ul>
     <button type="button" (click)="add()">New overlay</button>
@@ -72,6 +77,11 @@ export class RoomOverlaysForm {
   readonly overlays = input.required<OverlayData[]>();
   /** Those of them that wait with the room's draft, by ID. */
   readonly waiting = input<string[]>([]);
+  /** Those that are live now, by ID, and the live ones that go when the draft is published. */
+  readonly live = input<string[]>([]);
+  readonly leaving = input<OverlayData[]>([]);
+  /** Whether the room has a draft: what is saved waits with it, else it is live at once. */
+  readonly drafted = input(false);
   readonly variants = input<string[]>([]);
   readonly previewing = output<string>();
   readonly saved = output<null>();
@@ -143,18 +153,32 @@ export class RoomOverlaysForm {
       return Promise.resolve();
     }
     return this.act(async () => {
+      const waits = this.drafted();
       await this.api.saveOverlay(this.roomId(), overlay.id, overlay);
       this.saved.emit(null);
-      return `${overlay.name} is saved.`;
+      return waits ? `${overlay.name} is saved with the draft: publish the room to put it live.` : `${overlay.name} is saved, and live between its dates.`;
     });
+  }
+
+  protected standing(id: string): OverlayStanding {
+    return standingOf(id, this.waiting(), this.live());
   }
 
   protected remove(id: string): Promise<void> {
     return this.act(async () => {
+      const { done } = this.standing(id);
       await this.api.deleteOverlay(this.roomId(), id);
       if (this.editing()?.id === id) this.editing.set(null);
       this.saved.emit(null);
-      return `${id} is gone.`;
+      return done;
+    });
+  }
+
+  protected keep(id: string): Promise<void> {
+    return this.act(async () => {
+      await this.api.keepOverlay(this.roomId(), id);
+      this.saved.emit(null);
+      return `${id} stays live.`;
     });
   }
 

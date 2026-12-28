@@ -38,7 +38,7 @@ type Section = "layout" | "look" | "overlays" | "versions";
       </nav>
       <section class="card">
         @if (section() === "overlays") {
-          <app-room-overlays [roomId]="id()" [overlays]="detail()?.overlays ?? []" [waiting]="detail()?.waitingOverlays ?? []" [variants]="variantNames()" (previewing)="previewOverlay.set($event); section.set('layout')" (saved)="reload()" />
+          <app-room-overlays [roomId]="id()" [overlays]="detail()?.overlays ?? []" [waiting]="detail()?.waitingOverlays ?? []" [live]="detail()?.liveOverlays ?? []" [leaving]="detail()?.leavingOverlays ?? []" [drafted]="!!detail()?.draft" [variants]="variantNames()" (previewing)="previewOverlay.set($event); section.set('layout')" (saved)="reload()" />
         } @else if (section() !== "versions") {
           <h2>{{ section() === "look" ? "Look" : "Layout" }}</h2>
           @if (previewOverlay(); as on) {
@@ -262,7 +262,7 @@ export class RoomEditorPage {
     return this.act(async () => {
       await this.api.rollback(this.id(), version);
       await this.load(this.id(), false);
-      return `${this.id()} is back to version ${version}, as a draft to publish.`;
+      return `${this.id()} is back to version ${version}: its layout, look and overlays are live again.`;
     });
   }
 

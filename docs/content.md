@@ -12,6 +12,14 @@ The database is the truth for rooms, looks, recipes, overlays and prop designs. 
    drafts, and the editor marks the overlays that do. An overlay of a room that is neither published nor a draft is a problem. New looks, recipes and prop designs are saved, and seen once a published room or overlay names them. A look whose room is not published yet is replaced when the file's version differs, so a draft room can keep changing across loads. A look variant, a floor-and-wall painter recipe or a prop design that differs from the live one is replaced by the file's (the file is the source), **so to change what a live room is drawn with, give the new one a new name** and let the room's or the overlay's next version name it; anything else that differs from what is live is reported as a problem and left alone. A prop design edited on the admin page (**Prop designs**) is kept instead, until the file's own version of that design changes.
 3. Review the drafts in the editor, then publish (now, or scheduled). Publishing is never automatic.
 
+## Overlays, taking them away and going back
+
+- **Take away when published** (the editor's button on a live overlay) changes only the room's draft, made of the live room if there is none: the overlay stays live until the draft is published. **Keep it** undoes that. An overlay the content file still has comes back as a draft with the next import: take it out of the file too.
+- **Drop this change** (on an overlay that waits with the draft) forgets the change, and the live overlay stays as it is; **Drop it** is the same for one that was never live.
+- A version records all the overlays that were live with it, as it goes live and again as it is replaced. **Roll back to this** makes that version's layout, look and overlays live again at once, and takes away any overlay that was not there then.
+  A version replaced before this was recorded brings back its layout and look, and any overlay it brought itself, and leaves the others as they are. A room's version that was live when this came in is recorded in full the first time it is replaced, so the first publish after it can be taken back whole.
+- What a version is drawn with (prop designs, recipes, seasonal looks) is not kept with it: one changed under its own name since is drawn as it is now.
+
 ## Without a browser: the Content workflow
 
 `gh workflow run content.yml -f action=list|export|import|publish|retire` (Actions tab, "Content"). It calls `/api/content`:

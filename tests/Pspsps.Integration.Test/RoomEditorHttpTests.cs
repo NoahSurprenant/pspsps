@@ -267,6 +267,16 @@ public sealed class RoomEditorHttpTests
         var overlays = (await JsonOfAsync(read))["overlays"]!.AsArray();
         using var removeLook = await SendAsync(admin, HttpMethod.Delete, "looks/variants/autumn");
         using var deleted = await SendAsync(admin, HttpMethod.Delete, "rooms/shop/overlays/spring-http");
+        using var leaving = await SendAsync(admin, HttpMethod.Get, "rooms/shop");
+        var shop = await JsonOfAsync(leaving);
+        using var kept = await SendAsync(admin, HttpMethod.Post, "rooms/shop/overlays/spring-http/keep");
+        using var keptTwice = await SendAsync(admin, HttpMethod.Post, "rooms/shop/overlays/spring-http/keep");
+        using var discarded = await SendAsync(admin, HttpMethod.Delete, "rooms/shop/draft");
+        await using (var db = Db())
+        {
+            db.RoomOverlays.RemoveRange(await db.RoomOverlays.Where(o => o.Id == "spring-http").ToListAsync());
+            await db.SaveChangesAsync();
+        }
 
         await Assert.MultipleAsync(async () =>
         {
@@ -276,6 +286,12 @@ public sealed class RoomEditorHttpTests
             Assert.That(overlays.Any(o => o!["id"]!.GetValue<string>() == "spring-http" && o["look"]!.GetValue<string>() == "autumn"), Is.True);
             Assert.That(removeLook.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "a look an overlay wears can't be deleted");
             Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            Assert.That(shop["liveOverlays"]!.AsArray().Select(id => id!.GetValue<string>()), Does.Contain("spring-http"), "deleting it takes nothing away from players");
+            Assert.That(shop["leavingOverlays"]!.AsArray().Select(o => o!["id"]!.GetValue<string>()), Is.EqualTo(new[] { "spring-http" }), "it goes with the draft");
+            Assert.That(shop["draft"], Is.Not.Null);
+            Assert.That(kept.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            Assert.That(keptTwice.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "it was staying already");
+            Assert.That(discarded.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
         });
     }
 
@@ -765,7 +781,7 @@ public sealed class RoomEditorHttpTests
             });
             await using var db = Db();
             Assert.That((await db.PropDesigns.AsNoTracking().SingleAsync(d => d.Kind == "import-test-lamp")).Size, Is.EqualTo(0.6));
-            Assert.That((await db.RoomVersions.AsNoTracking().SingleAsync(v => v.RoomId == "shop" && v.State == RoomVersionState.Draft)).Overlays!.Single().Name, Is.EqualTo("Changed"));
+            Assert.That((await db.RoomVersions.AsNoTracking().SingleAsync(v => v.RoomId == "shop" && v.State == RoomVersionState.Draft)).Overlays!.Brings.Single().Name, Is.EqualTo("Changed"));
             Assert.That(await db.RoomOverlays.AsNoTracking().AnyAsync(o => o.Id == "import-test"), Is.False, "a new overlay of a live room waits for its publish too");
         }
         finally
@@ -1002,13 +1018,13 @@ public sealed class RoomEditorHttpTests
         }
         finally
         {
-            await editor.DeleteOverlayAsync("cafe", "import-test-season", adminPlayer.Id, CancellationToken.None);
             if ((await editor.GetAsync("cafe", CancellationToken.None))?.Draft is not null)
             {
                 await editor.DiscardDraftAsync("cafe", adminPlayer.Id, CancellationToken.None);
             }
 
             await using var db = Db();
+            db.RoomOverlays.RemoveRange(await db.RoomOverlays.Where(o => o.Id.StartsWith("import-test-")).ToListAsync());
             db.LookVariants.RemoveRange(await db.LookVariants.Where(v => v.Id.StartsWith("import-test-")).ToListAsync());
             db.PainterRecipes.RemoveRange(await db.PainterRecipes.Where(r => r.Id.StartsWith("import-test-")).ToListAsync());
             await db.SaveChangesAsync();
@@ -1262,7 +1278,7 @@ public sealed class RoomEditorHttpTests
             await editor.ImportAsync(ContentFile.Embedded(), adminPlayer.Id, CancellationToken.None);
             var cafe = await editor.GetAsync("cafe", CancellationToken.None);
             await using var db = Db();
-            var waiting = (await db.RoomVersions.AsNoTracking().SingleAsync(v => v.RoomId == "ice-rink" && v.State == RoomVersionState.Draft)).Overlays;
+            var waiting = (await db.RoomVersions.AsNoTracking().SingleAsync(v => v.RoomId == "ice-rink" && v.State == RoomVersionState.Draft)).Overlays?.Brings;
             var liveRink = await db.RoomOverlays.AsNoTracking().AnyAsync(o => o.RoomId == "ice-rink");
 
             Assert.Multiple(() =>
