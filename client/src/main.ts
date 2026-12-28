@@ -258,6 +258,8 @@ declare global {
       weather(): { kind: string; winter: boolean; falling: number; snowy: boolean; projectile: string } | undefined;
       /** The IDs of the players this one has muted, as this tab knows them. */
       mutes(): string[];
+      /** How many times a room was drawn so far. */
+      roomsDrawn(): number;
       /** What the bubble over a cat in the room says now, if anything. */
       bubble(playerId: string): string | undefined;
       /** A picture of a cat dressed in <outfit>, as the player cards show it, once a room has loaded the model. */
@@ -280,6 +282,7 @@ window.pspsps = {
   wearing: (playerId) => scene?.wearingOf(playerId),
   home: () => room?.snapshot.home ?? undefined,
   drawnProps: () => scene?.drawnProps ?? [],
+  roomsDrawn: () => roomsDrawn,
   frogs: () => scene?.frogsOnScreen() ?? [],
   decorating: () => decorating,
   throws: () => scene?.throwsShown() ?? 0,
@@ -359,7 +362,7 @@ const connection = new GameConnection({
     const here = room;
     if (!here || here.snapshot.worldId !== worldId) return;
     here.snapshot = { ...here.snapshot, weather };
-    if (scene?.setWeather(weather)) show({ ...here.snapshot, cats: [...here.cats.values()] }, scene);
+    if (scene?.setWeather(weather)) redraw(here, scene);
   },
   catDressed: (outfit) => {
     onRoom((here) => {
@@ -1238,6 +1241,30 @@ function playFire(table: number, view: RoomScene): void {
   }).catch((error: unknown) => overlay.toast(messageOf(error)));
 }
 
+/**
+ * The room showing drawn again as it stands (its look or its meshes came late, or the season turned). The picture alone: the
+ * page round it stays, so a game or a sheet open over the room stays open.
+ */
+function redraw(here: Room, view: RoomScene): void {
+  aiming.cancel();
+  view.show({ ...here.snapshot, cats: [...here.cats.values()], ball: here.snapshot.ball && (lastBall ?? here.snapshot.ball) });
+  view.editing = decorating !== undefined;
+  roomsDrawn++;
+  if (here.snapshot.home) drawHomePets(here, view, here.snapshot.home.ownerId);
+}
+
+/** The frogs that live in a home, wandering about it. */
+function drawHomePets(here: Room, view: RoomScene, ownerId: string): void {
+  connection.homePets(ownerId)
+    .then((pets) => {
+      if (room === here) view.setHomePets(ownerId, pets);
+    })
+    .catch((error: unknown) => appLog.warn("The frogs at home couldn't be loaded", error));
+}
+
+// How many times a room was drawn (window.pspsps, for the end-to-end tests).
+let roomsDrawn = 0;
+
 function show(arrived: RoomSnapshot, view: RoomScene): Room {
   // The world's newest weather, which may be newer than the snapshot's.
   const snapshot = { ...arrived, weather: weatherBook.take(arrived.worldId, arrived.weather) ?? null };
@@ -1253,14 +1280,8 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
   view.setNinja(me?.isNinja === true);
   view.setSnowGem(holdsSnowGem(me?.gems));
   view.show(snapshot);
-  // The frogs that live in this home, wandering about it.
-  if (home) {
-    connection.homePets(home.ownerId)
-      .then((pets) => {
-        if (room === shown) view.setHomePets(home.ownerId, pets);
-      })
-      .catch((error: unknown) => appLog.warn("The frogs at home couldn't be loaded", error));
-  }
+  roomsDrawn++;
+  if (home) drawHomePets(shown, view, home.ownerId);
   // The patches the player picked, wherever: the server's word, so a reload or another world draws them right.
   if (hasMushrooms(snapshot)) {
     connection.mushroomPicks()
@@ -1608,10 +1629,6 @@ async function goTo(roomId: string, stay?: Room): Promise<void> {
  * A load that fails leaves the page in `stay` (with what it said meanwhile) when the server kept the cat there.
  * The next room is drawn only once <covered> (the curtain over the old one) has settled too.
  */
-/** How long a room waits for its big meshes (meshes.ts) before it is drawn without them, in milliseconds. */
-const modelPatience = 8000;
-
-
 async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?: Promise<void>): Promise<void> {
   walkKeys.stop();
   room = undefined;
@@ -1629,7 +1646,7 @@ async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?:
       const drawn: { room?: Room } = {};
       const drawAgain = (): void => {
         const here = room;
-        if (here && here === drawn.room) show({ ...here.snapshot, cats: [...here.cats.values()] }, view);
+        if (here && here === drawn.room) redraw(here, view);
       };
       await looks.keepLooksFresh(snapshot.looks, drawAgain);
       // The big meshes only some rooms have, behind the curtain: drawn without them only when they won't come.
@@ -1651,6 +1668,9 @@ async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?:
   }
   leaveHomeIfSentOut();
 }
+
+/** How long a room waits for its big meshes (meshes.ts) before it is drawn without them, in milliseconds. */
+const modelPatience = 8000;
 
 // How many rooms are loading (taps go through pick; a rejoin doesn't).
 let loads = 0;
