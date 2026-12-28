@@ -78,6 +78,8 @@ describe("saving over a draft", () => {
   it("says what loading the content file did", () => {
     expect(importText({ applied: ["room a: saved as a draft"], unchanged: [], problems: ["look b: differs"] })).toBe("room a: saved as a draft\nNot applied: look b: differs");
     expect(importText({ applied: [], unchanged: ["room a"], problems: [] })).toBe("Nothing to load: 1 items already match.");
+    expect(importText({ applied: ["overlay rink/winter: waits in rink's draft"], unchanged: [], problems: [], drafts: ["rink"] })).toBe("overlay rink/winter: waits in rink's draft\nWaiting to be published: rink.");
+    expect(importText({ applied: [], unchanged: ["room a"], problems: [], drafts: ["a", "b"] })).toBe("Nothing to load: 1 items already match.\nWaiting to be published: a, b.");
     expect(importText(null)).toBe("Nothing came back.");
   });
 });

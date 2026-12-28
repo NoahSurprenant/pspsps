@@ -469,6 +469,44 @@ test("the Soccer Pitch's ball is drawn on the pitch, and a cat that walks it int
   await expect.poll(async () => Math.hypot((await ball()).x - pitch.x, (await ball()).z - pitch.z), { message: "and the ball is back in the middle", timeout: 10_000 }).toBeLessThan(1);
 });
 
+// An overlay and the prop designs it is drawn with going live round a cat that stands in the room: its page, opened before,
+// reads them on its way back in, or the new boards would be missing. It reads the world the first test published.
+test("a page left open in the rink reads the new prop designs when the rink's overlay changes under it", async ({ page, baseURL }) => {
+  test.setTimeout(240_000);
+  const { name, value } = adminCookie();
+  const headers = { Cookie: `${name}=${value}`, Origin: baseURL!, "Content-Type": "application/json" };
+  const at = (path: string): URL => new URL(path, baseURL);
+  const put = async (path: string, body: unknown): Promise<void> => {
+    const response = await fetch(at(path), { method: "PUT", headers, body: JSON.stringify(body) });
+    expect(response.ok, `PUT ${path}: ${response.status} ${response.ok ? "" : await response.text()}`).toBe(true);
+  };
+  interface Overlay { id: string; adds: { kind: string }[]; window: unknown }
+  await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-room="ice-rink"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "ice-rink", undefined, { timeout: 20_000 });
+  const looks = (): Promise<string | null | undefined> => page.evaluate(() => window.pspsps?.room()?.snapshot.looks);
+  const before = await looks();
+
+  const designs = (await (await fetch(at("/api/props"))).json()) as { kind: string; size: number; parts: unknown[]; growth?: unknown[] }[];
+  const post = designs.find((design) => design.kind === "rink2-gate-post");
+  const { overlays } = (await (await fetch(at("/api/admin/rooms/ice-rink"), { headers })).json()) as { overlays: Overlay[] };
+  const winter = overlays.find((overlay) => overlay.id === "winter");
+  if (!post || !winter) throw new Error("no rink to change (the first test publishes it)");
+  const reads = page.waitForResponse((response) => response.url().endsWith("/api/props") && response.status() === 200, { timeout: 150_000 });
+  // Another size of post, and one patch of scuffed ice fewer: on whatever the day the test runs on.
+  await put("/api/admin/looks/designs/rink2-gate-post", { size: post.size + 0.02, parts: post.parts, growth: post.growth ?? [] });
+  await put("/api/admin/rooms/ice-rink/overlays/winter", {
+    ...winter, adds: winter.adds.filter((prop, i, all) => prop.kind !== "ice-patch" || all.findIndex((other) => other.kind === "ice-patch") === i),
+    window: { starts: "2000-01-01T00:00:00Z", ends: "2090-01-01T00:00:00Z", yearly: false },
+  });
+
+  await reads;
+  await expect.poll(looks, { message: "the page is back in, on the new version", timeout: 60_000 }).not.toBe(before);
+  await put("/api/admin/rooms/ice-rink/overlays/winter", winter);
+});
+
 // A prop's moving water, as a player sees it. These read the world the test above published (one worker, in the file's
 // order), and picture only the fountain's water: nothing else drawn there moves, and no cat or name reaches it.
 for (const motion of ["no-preference", "reduce"] as const) {
@@ -1272,6 +1310,27 @@ test.describe("on a phone held upright", () => {
     const ways: [number, number][][] = [[[-3, -1], [2, -0.7]], [[-3, -1], [-3.6, -2.4]]];
     for (const [i, table] of tables.entries()) {
       await tapUntil(page, me, table, ways[i] ?? [], () => expect(game).toBeVisible({ timeout: 8_000 }));
+      await page.keyboard.press("Escape");
+      await expect(game).toBeHidden();
+    }
+  });
+
+  test("each of the Alpine Slide's four starts at the top of the peaks is tapped, and seats the cat", async ({ page }) => {
+    test.setTimeout(240_000);
+    const me = await enterWorld(page, "Tabby");
+    await mapTo(page, "scratching-peaks");
+    for (const run of [1, 2, 3, 4]) {
+      await expect(page.getByRole("button", { name: new RegExp(`^Ride the alpine slide, run ${run} \\(for (two|three|four)\\)$`) })).toHaveCount(1);
+    }
+    // The open world's props are each room's own, in metres from its middle.
+    const starts = await page.evaluate(() => {
+      const peaks = window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "scratching-peaks");
+      return (peaks?.props ?? []).filter((prop) => prop.kind.startsWith("peaks3-start-")).map((prop) => ({ x: prop.x + (peaks?.x ?? 0), z: prop.z + (peaks?.z ?? 0) }));
+    });
+    expect(starts).toHaveLength(4);
+    const game = page.getByRole("dialog", { name: "Alpine Slide" });
+    for (const start of starts) {
+      await tapUntil(page, me, start, [[start.x, start.z + 3]], () => expect(game).toBeVisible({ timeout: 8_000 }));
       await page.keyboard.press("Escape");
       await expect(game).toBeHidden();
     }

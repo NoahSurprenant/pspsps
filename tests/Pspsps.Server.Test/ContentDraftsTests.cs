@@ -89,7 +89,7 @@ public sealed class ContentDraftsTests
     private static readonly Dictionary<string, int> LowPartsAlreadyThere = new()
     {
         ["town-square"] = 22, ["dojo-courtyard"] = 27, ["dojo"] = 44, ["plaza"] = 20, ["pizza-parlor"] = 4, ["mine"] = 19,
-        ["book-room"] = 2, ["pet-shop"] = 16, ["hotel"] = 2, ["dock"] = 1, ["peakside-village"] = 5, ["scratching-peaks"] = 11,
+        ["book-room"] = 2, ["pet-shop"] = 16, ["hotel"] = 2, ["dock"] = 1, ["peakside-village"] = 5, ["scratching-peaks"] = 3,
     };
 
     private static IEnumerable<(string Id, RoomLayout Layout, IReadOnlyList<PropPart> Parts)> BackdropsOfTheRooms() =>
@@ -147,7 +147,8 @@ public sealed class ContentDraftsTests
     [TestCase("hotel", "hotel-fountain", true)]
     [TestCase("hotel", "hotel-pet-bed", false)]
     [TestCase("mall", "mall2-column", true)]
-    [TestCase("mall", "mall-cafe-table", false)]
+    [TestCase("mall", "mall4-table-fish", false)]
+    [TestCase("mall", "mall4-clothes-rack", true)]
     [TestCase("dojo", "dojo-new-statue", true)]
     [TestCase("dojo", "dojo-new-gate", false)]
     [TestCase("mine-tunnels", "tunnel2-boulder", true)]
@@ -521,7 +522,7 @@ public sealed class ContentDraftsTests
         Assert.That(kinds, Is.SupersetOf(new[] { "field-sandcastle-small", "field-bucket" }));
     }
 
-    /// <summary>The mall is a calm open atrium: the floor stays open and the scenery spare.</summary>
+    /// <summary>The mall is a calm open atrium: the floor stays open and the scenery spare. (What stands past the sides of its floor, columns and a shelf, is scenery and no prop.)</summary>
     [Test]
     public void TheMall_StaysUncluttered()
     {
@@ -529,8 +530,8 @@ public sealed class ContentDraftsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(mall.Layout.Props, Has.Count.LessThanOrEqualTo(24));
-            Assert.That(mall.Look!.Backdrop.Parts, Has.Count.LessThanOrEqualTo(320));
+            Assert.That(mall.Layout.Props, Has.Count.LessThanOrEqualTo(14));
+            Assert.That(mall.Look!.Backdrop.Parts, Has.Count.LessThanOrEqualTo(355));
         });
     }
 
@@ -551,17 +552,18 @@ public sealed class ContentDraftsTests
     public void TheMall_FloorIsFurnished()
     {
         var props = Content.RoomList.Single(room => room.Id == "mall").Layout.Props;
-        var floor = Content.PainterList.Single(painter => painter.Id == "mall-floor").Steps;
+        var floor = Content.PainterList.Single(painter => painter.Id == "mall4-floor").Steps;
 
         Assert.Multiple(() =>
         {
-            foreach (var kind in new[] { "mall3-carousel", "mall3-pastry-case", "mall3-food-counter" })
+            foreach (var kind in new[] { "mall4-clothes-rack", "mall3-food-counter" })
             {
                 Assert.That(props.Count(prop => prop.Kind == kind), Is.EqualTo(1), kind);
             }
 
-            Assert.That(props.Count(prop => prop.Kind == "mall-cafe-table" && prop.Radius >= 1.7), Is.EqualTo(3), "big tables");
-            Assert.That(floor.Any(step => step.Colour == "#2f5f5a" && step.Width >= 3.8 && step.Height >= 5.5), Is.True, "the entrance mat");
+            Assert.That(Content.AllLooks.Single(look => look.Id == "mall").Look.Backdrop.Parts.Count(part => part.Colour == "#dff3f7"), Is.EqualTo(1), "the pastry case's glass, past the side of the floor");
+            Assert.That(props.Count(prop => prop.Kind.StartsWith("mall4-table-", StringComparison.Ordinal) && prop.Radius >= 1.6), Is.EqualTo(3), "big tables");
+            Assert.That(floor.Any(step => step.Op == "polygon" && step.Colour == "#23504b"), Is.True, "the entrance mat");
             Assert.That(floor.Any(step => step.Colour == "#7fcfc4"), Is.True, "the third tone of the checks");
         });
     }
@@ -749,14 +751,14 @@ public sealed class ContentDraftsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(rink.Props.Count(p => p.Kind == (winter ? PropKinds.HockeyNet : PropKinds.Goal)), Is.EqualTo(2), "a net at each end: soccer goals on the pitch, hockey nets on the rink");
-            Assert.That(rink.Props.Any(p => p.Kind == (winter ? PropKinds.Goal : PropKinds.HockeyNet)), Is.False, "never both kinds of net");
+            Assert.That(rink.Props.Count(p => p.Kind == (winter ? PropKinds.Rink2Net : PropKinds.Goal)), Is.EqualTo(2), "a net at each end: soccer goals on the pitch, hockey nets on the rink");
+            Assert.That(rink.Props.Any(p => p.Kind == (winter ? PropKinds.Goal : PropKinds.Rink2Net)), Is.False, "never both kinds of net");
             Assert.That(rink.Props.Any(p => p.Kind == PropKinds.IcePatch), Is.EqualTo(winter), "ice only in winter");
             Assert.That(rink.Props.Any(p => p.Kind == PropKinds.Puck), Is.EqualTo(winter), "a puck on the ice");
             Assert.That(rink.Props.Any(p => p.Kind == PropKinds.PitchBall), Is.EqualTo(!winter), "a ball on the grass");
-            Assert.That(rink.Props.Any(p => p.Kind == PropKinds.RinkBoard), Is.EqualTo(winter), "boards only in winter");
+            Assert.That(rink.Props.Any(p => p.Kind == PropKinds.Rink2BoardBack), Is.EqualTo(winter), "boards only in winter");
             Assert.That(rink.Props.Where(p => p.Kind is PropKinds.Bench or PropKinds.Lamp or PropKinds.Plant or PropKinds.FlowerBed or PropKinds.FieldStump or PropKinds.FieldBush or PropKinds.FieldPine).Select(p => p.Kind), Is.Empty, "no street furniture or plants on the playing surface, in either season");
-            Assert.That(rink.Look, Is.EqualTo(winter ? "frozen-rink" : null));
+            Assert.That(rink.Look, Is.EqualTo(winter ? "rounded-rink" : null));
         });
     }
 
@@ -773,7 +775,7 @@ public sealed class ContentDraftsTests
     {
         var rink = Content.RoomList.Single(room => room.Id == "ice-rink").Layout;
         var winter = Content.OverlayList.Single(o => o.RoomId == "ice-rink" && o.Id == "winter");
-        var facing = rink.Props.Concat(winter.Adds).Where(p => p.Kind is PropKinds.Goal or PropKinds.HockeyNet or PropKinds.RinkBoard).Where(p => p.Spot.DistanceTo(new Position(0, 0)) > 5).ToList();
+        var facing = rink.Props.Concat(winter.Adds).Where(p => p.Kind is PropKinds.Goal or PropKinds.Rink2Net or PropKinds.Rink2BoardBack or PropKinds.Rink2BoardSide or PropKinds.Rink2BoardFront).Where(p => p.Spot.DistanceTo(new Position(0, 0)) > 5).ToList();
 
         Assert.That(facing, Is.Not.Empty);
         foreach (var prop in facing)
@@ -782,6 +784,47 @@ public sealed class ContentDraftsTests
             var dot = (-Math.Sin(prop.Facing) * -prop.Spot.X) + (-Math.Cos(prop.Facing) * -prop.Spot.Z);
             Assert.That(dot, Is.GreaterThan(0), $"{prop.Kind} at {prop.Spot.X},{prop.Spot.Z} faces away from the pitch");
         }
+    }
+
+    /// <summary>
+    /// The rounded boards are drawn on the line the puck keeps to (PitchBall), a hand outside it, all the way round but for the nets
+    /// and the way in from the Fort's path, where a sill stops the puck. Cats walk through all of it.
+    /// </summary>
+    [Test]
+    public void TheRinksBoards_FollowTheLineThePuckKeepsTo_WithAWayInWhereTheFortsPathMeetsThem()
+    {
+        var rink = Content.RoomList.Single(room => room.Id == "ice-rink").Layout;
+        var adds = Content.OverlayList.Single(o => o.RoomId == "ice-rink").Adds;
+        var boards = adds.Where(p => p.Kind is PropKinds.Rink2BoardBack or PropKinds.Rink2BoardSide or PropKinds.Rink2BoardFront).ToList();
+        var (straightX, straightZ) = ((rink.Width / 2) - PitchBall.Margin - PitchBall.RinkCorner, (rink.Depth / 2) - PitchBall.Margin - PitchBall.RinkCorner);
+        double Past(Position spot)
+        {
+            var (x, z) = (Math.Abs(spot.X) - straightX, Math.Abs(spot.Z) - straightZ);
+            return (x > 0 && z > 0 ? Math.Sqrt((x * x) + (z * z)) : Math.Max(x, z)) - PitchBall.RinkCorner;
+        }
+
+        // From the middle, every way but at the nets and the way in, a board stands within half its length.
+        var open = Enumerable.Range(0, 360).Select(degrees => degrees * Math.PI / 180).Select(turn => (turn, X: Math.Cos(turn), Z: Math.Sin(turn)))
+            .Where(way => Math.Abs(way.Z / way.X) > 0.15 && !(way.Z < 0 && Math.Abs(way.X / way.Z) < 0.32))
+            .Where(way =>
+            {
+                var reach = 0.0;
+                while (Past(new Position(way.X * reach, way.Z * reach)) < 0.3)
+                {
+                    reach += 0.02;
+                }
+
+                return !boards.Any(board => board.Spot.DistanceTo(new Position(way.X * reach, way.Z * reach)) < 1);
+            }).Select(way => way.turn * 180 / Math.PI).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(boards.Select(board => Past(board.Spot)), Has.All.InRange(0.15, 0.31));
+            Assert.That(open, Is.Empty, "the ring has no other gap");
+            Assert.That(boards.Where(board => board.Spot.Z < 0 && Math.Abs(board.Spot.X) < 1.8), Is.Empty, "the way in from the Fort is open");
+            Assert.That(adds.Where(p => p.Kind == PropKinds.Rink2Sill).Select(p => Past(p.Spot)), Has.Exactly(2).EqualTo(0.3).Within(1e-6), "with a sill for the puck");
+            Assert.That(adds.Select(p => p.Block), Has.All.Zero, "cats go on and off anywhere");
+        });
     }
 
     [Test]
@@ -1173,15 +1216,15 @@ public sealed class ContentDraftsTests
     }
 
     [Test]
-    public void ScratchingPeaks_IsAMountainside_AndEveryOneOfItsNewKindsHasADesign()
+    public void ScratchingPeaks_IsASummit_AndEveryOneOfItsNewKindsHasADesign()
     {
         var peaks = Content.RoomList.Single(room => room.Id == "scratching-peaks").Layout;
-        var used = peaks.Props.Select(prop => prop.Kind).Where(kind => kind.StartsWith("peaks2-", StringComparison.Ordinal)).Distinct().ToList();
+        var used = peaks.Props.Select(prop => prop.Kind).Where(kind => kind.StartsWith("peaks3-", StringComparison.Ordinal)).Distinct().ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(peaks.Terraces.Select(terrace => terrace.Surface), Is.EqualTo(new[] { "mountain", "mountain" }));
-            Assert.That(used, Is.EquivalentTo(new[] { PropKinds.Peaks2Outcrop, PropKinds.Peaks2Ledge, PropKinds.Peaks2Boulder, PropKinds.Peaks2Scree, PropKinds.Peaks2TrackFlag }));
+            Assert.That(peaks.Terraces.Select(terrace => terrace.Surface), Is.EqualTo(new[] { "summit", "summit" }));
+            Assert.That(used, Is.EquivalentTo(new[] { PropKinds.Peaks3Start1, PropKinds.Peaks3Start2, PropKinds.Peaks3Start3, PropKinds.Peaks3Start4, PropKinds.Peaks3TubePile, PropKinds.Peaks3Tube, PropKinds.Peaks3PlankBench, PropKinds.Peaks3PawPost, PropKinds.Peaks3LiftWheel, PropKinds.Peaks3Rail, PropKinds.Peaks3Tuft }));
             Assert.That(used, Is.SubsetOf(Content.PropDesignList.Select(design => design.Kind)));
             Assert.That(used, Is.SubsetOf(PropKinds.All));
         });

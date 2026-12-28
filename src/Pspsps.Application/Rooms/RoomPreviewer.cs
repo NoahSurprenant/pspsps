@@ -52,8 +52,9 @@ public sealed class RoomPreviewer(IApplicationDbContext db) : IRoomPreviewer
         if (overlayId is not null)
         {
             // An overlay can only be saved once its room is published, so one waiting in the reviewed file is previewed from there.
-            var saved = (await db.RoomOverlays.AsNoTracking().Where(o => o.RoomId == roomId).ToListAsync(cancellationToken))
-                .Select(entry => entry.ToOverlay())
+            // One that waits in the draft comes before the live one it is to replace.
+            var saved = (versions.FirstOrDefault(v => v.RoomId == roomId && v.State == RoomVersionState.Draft)?.Overlays?.Brings ?? [])
+                .Concat((await db.RoomOverlays.AsNoTracking().Where(o => o.RoomId == roomId).ToListAsync(cancellationToken)).Select(entry => entry.ToOverlay()))
                 .Concat(ContentFile.Embedded().OverlayList.Where(o => o.RoomId == roomId))
                 .FirstOrDefault(o => o.Id == overlayId)
                 ?? throw new DomainException($"{roomId} has no overlay {overlayId}.");

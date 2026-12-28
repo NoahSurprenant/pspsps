@@ -46,6 +46,16 @@ public static class PropKinds
     public const string HockeyNet = "hockey-net";
     public const string IcePatch = "ice-patch";
     public const string RinkBoard = "rink-board";
+
+    /// <summary>The rounded rink's boards: high ones at the back, lower ones at the sides, low ones in front that hide no puck. Where they stand the puck keeps to their arcs (PitchBall.Of); cats walk through them all.</summary>
+    public const string Rink2BoardBack = "rink2-board-back";
+    public const string Rink2BoardSide = "rink2-board-side";
+    public const string Rink2BoardFront = "rink2-board-front";
+
+    /// <summary>The way in from the Fort's path: a post either side, and the sill the puck stops at.</summary>
+    public const string Rink2GatePost = "rink2-gate-post";
+    public const string Rink2Sill = "rink2-sill";
+    public const string Rink2Net = "rink2-net";
     public const string YarnBall = "yarn-ball";
     public const string SnowCat = "snow-cat";
     public const string BookStack = "book-stack";
@@ -199,6 +209,17 @@ public static class PropKinds
 
     /// <summary>The Mall's escalator up to its upper level, drawn as the door at its foot in the hall.</summary>
     public const string MallEscalatorUp = "mall-escalator-up";
+
+    /// <summary>The Mall's café tables for four, each laid for its own meal.</summary>
+    public const string Mall4TableFish = "mall4-table-fish";
+    public const string Mall4TableBurger = "mall4-table-burger";
+    public const string Mall4TableSoup = "mall4-table-soup";
+
+    /// <summary>The Mall's round rail of coats.</summary>
+    public const string Mall4ClothesRack = "mall4-clothes-rack";
+
+    /// <summary>The escalator up (<see cref="MallEscalatorUp"/>) at the size of the smaller hall.</summary>
+    public const string Mall4EscalatorUp = "mall4-escalator-up";
 
     public const string MallTreeIsland = "mall-tree-island";
     public const string MallToyShelf = "mall-toy-shelf";
@@ -480,6 +501,25 @@ public static class PropKinds
 
     /// <summary>The start of run 4 of the Alpine Slide: four sleds.</summary>
     public const string PeaksSlideStart4 = "peaks-slide-start-4";
+
+    /// <summary>The start of run 1 of the Alpine Slide on the summit: its sleds, two, in a slot between two low bars, and a board (RoomDefinition.SlideRuns).</summary>
+    public const string Peaks3Start1 = "peaks3-start-1";
+
+    /// <summary>The start of run 2 on the summit: two sleds.</summary>
+    public const string Peaks3Start2 = "peaks3-start-2";
+
+    /// <summary>The start of run 3 on the summit: three sleds.</summary>
+    public const string Peaks3Start3 = "peaks3-start-3";
+
+    /// <summary>The start of run 4 on the summit: four sleds.</summary>
+    public const string Peaks3Start4 = "peaks3-start-4";
+    public const string Peaks3TubePile = "peaks3-tube-pile";
+    public const string Peaks3Tube = "peaks3-tube";
+    public const string Peaks3PlankBench = "peaks3-plank-bench";
+    public const string Peaks3PawPost = "peaks3-paw-post";
+    public const string Peaks3LiftWheel = "peaks3-lift-wheel";
+    public const string Peaks3Rail = "peaks3-rail";
+    public const string Peaks3Tuft = "peaks3-tuft";
     public const string FortWall = "fort-wall";
     public const string FortWallArch = "fort-wall-arch";
     public const string FortTowerRed = "fort-tower-red";
@@ -654,7 +694,7 @@ public static class PropKinds
     [
         Tree, Bench, Lamp, FlowerBed, CafeTable, Counter, Plant, CatTree, Rug, Armchair, Sofa, FloorLamp, Bookshelf, CatBed,
         MapBoard, Piano, PottingBench, RodRack, PearTree, PackingCrate,
-        Goal, HockeyNet, PitchBall, Puck, IcePatch, RinkBoard, YarnBall, SnowCat,
+        Goal, HockeyNet, PitchBall, Puck, IcePatch, RinkBoard, Rink2BoardBack, Rink2BoardSide, Rink2BoardFront, Rink2GatePost, Rink2Sill, Rink2Net, YarnBall, SnowCat,
         CatalogueStand, HatShelf, ShopCounter, Mirror, BookStack, Globe, YarnNook, WindowSeat,
         MarketStall, PizzaTable, PizzaOven, Stage, SpeakerStack, LightRig, FishBarrel, YarnBasket, MarketCart, Chalkboard,
         DoughTable, WoodStack, FishTank, Jukebox, DjBooth, BarStool, VelvetRope, Podium, Fountain,
@@ -667,6 +707,7 @@ public static class PropKinds
         Peaks2Outcrop, Peaks2Ledge, Peaks2Boulder, Peaks2Scree, Peaks2TrackFlag,
         Mall3Fountain, Mall3FoodCounter, Mall3PastryCase, Mall3Carousel,
         MallEscalatorUp, MallTreeIsland, MallToyShelf, MallPetShelf, MallFlowerStand, MallTreatCart, MallDirectory,
+        Mall4TableFish, Mall4TableBurger, Mall4TableSoup, Mall4ClothesRack, Mall4EscalatorUp,
         Plaza2Fence, Plaza2StoneBench, Plaza2PetStatue,
         Mine2HallPorch, Mine2ShackPorch, Mine2FishStatue, Mine2Lantern, GardenBed, GardenTank, GardenShed,
         Mall2Escalator, Mall2Fountain, Mall2Column, Mall2Tree, Mall2FoodCounter, Mall2PastryCase,
@@ -712,6 +753,7 @@ public static class PropKinds
         LoungeWingChair, LoungeClothTable, LoungeLampTable, LoungeDrinksTable, LoungeLeafyPlant, LoungeStandingLamp, LoungeYarnCabinet, LoungeKoiCabinet,
         ClubSpeakerHatch, PlazaManhole, BoilerLadder, PoolLadderUp,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag, PeaksSlideStart1, PeaksSlideStart2, PeaksSlideStart3, PeaksSlideStart4,
+        Peaks3Start1, Peaks3Start2, Peaks3Start3, Peaks3Start4, Peaks3TubePile, Peaks3Tube, Peaks3PlankBench, Peaks3PawPost, Peaks3LiftWheel, Peaks3Rail, Peaks3Tuft,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, FortBalloonTarget, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         DojoFireClosed, DojoWaterClosed, CourtyardSnowBridge,

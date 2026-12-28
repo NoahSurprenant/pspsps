@@ -41,6 +41,7 @@ export class RoomsApi {
   saveRecipe = (kind: "painters" | "wildlife", id: string, body: unknown): Promise<null> => request("PUT", `/api/admin/looks/${kind}/${encodeURIComponent(id)}`, body);
   deleteRecipe = (kind: "painters" | "wildlife", id: string): Promise<null> => request("DELETE", `/api/admin/looks/${kind}/${encodeURIComponent(id)}`);
   saveOverlay = (roomId: string, id: string, overlay: unknown): Promise<null> => request("PUT", `${base(roomId)}/overlays/${encodeURIComponent(id)}`, overlay);
+  keepOverlay = (roomId: string, id: string): Promise<null> => request("POST", `${base(roomId)}/overlays/${encodeURIComponent(id)}/keep`);
   deleteOverlay = (roomId: string, id: string): Promise<null> => request("DELETE", `${base(roomId)}/overlays/${encodeURIComponent(id)}`);
 
   /** The look the room has live (null when it has none yet). */

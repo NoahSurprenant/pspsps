@@ -42,17 +42,13 @@ internal sealed partial class RoomGrain
         var space = _world!.Space;
         foreach (var room in space.Rooms)
         {
-            var prop = room.Props.FirstOrDefault(p => p.Kind is PropKinds.PitchBall or PropKinds.Puck);
-            if (prop is null)
+            if (PitchBall.Of(room, spot => space.ToWorld(room.Id, spot)) is not { } ball)
             {
                 continue;
             }
 
-            var centre = space.ToWorld(room.Id, new Position(0, 0));
-            _ball = new PitchBall(
-                centre, (room.Width / 2) - BallMargin, (room.Depth / 2) - BallMargin,
-                room.Props.Any(p => p.Kind == PropKinds.IcePatch), space.ToWorld(room.Id, prop.Spot));
-            _ballKind = prop.Kind;
+            _ball = ball;
+            _ballKind = PitchBall.BallOf(room)!.Kind;
             _ballRoom = room.Id;
             _ballAt = time.GetUtcNow();
             this.RegisterGrainTimer(
@@ -62,9 +58,6 @@ internal sealed partial class RoomGrain
             return;
         }
     }
-
-    // How far inside the pitch's edge the ball stops: the deck and boards round it.
-    private const double BallMargin = 1.2;
 
     private async Task StepBall()
     {

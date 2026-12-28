@@ -5,12 +5,11 @@ const calls: string[] = [];
 vi.mock("@babylonjs/core/Engines/engine", () => ({ Engine: class {
   resize(): void {}
 } }));
-vi.mock("./props", () => ({ loadPropDesigns: async () => { calls.push("props"); } }));
 vi.mock("./scene", () => ({ RoomScene: class {
   show(): void { calls.push("show"); }
 } }));
 vi.mock("./looks", () => ({
-  loadLooks: async (preview?: boolean) => { calls.push(preview ? "loadLooks preview" : "loadLooks"); },
+  loadContent: async (preview?: boolean) => { calls.push(preview ? "loadContent preview" : "loadContent"); },
   setDraftLook: (id: string) => { calls.push(`draftLook ${id}`); },
   modelsOf: () => [],
 }));
@@ -31,10 +30,10 @@ describe("roomPreview", () => {
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ roomId: "shop", draftLook: { sky: "#123456" } })));
   });
 
-  it("sets the draft's look after the scene has read the live looks, so making the scene cannot wipe it", async () => {
+  it("sets the draft's look after the looks and prop designs are read, so reading them cannot wipe it", async () => {
     await roomPreview({} as HTMLCanvasElement).show("shop");
 
-    expect(calls.lastIndexOf("loadLooks preview")).toBeLessThan(calls.indexOf("draftLook shop"));
+    expect(calls.lastIndexOf("loadContent preview")).toBeLessThan(calls.indexOf("draftLook shop"));
     expect(calls.indexOf("draftLook shop")).toBeLessThan(calls.indexOf("show"));
   });
 });
@@ -48,8 +47,8 @@ describe("roomPreview looks", () => {
   it("reads every room's draft look, so neighbours that are only drafts are drawn as themselves, not as plain walled rooms", async () => {
     await roomPreview({} as HTMLCanvasElement).draw("shop", { roomId: "shop" } as never, undefined);
 
-    expect(calls).toContain("loadLooks preview");
-    expect(calls).not.toContain("loadLooks");
+    expect(calls).toContain("loadContent preview");
+    expect(calls).not.toContain("loadContent");
   });
 });
 

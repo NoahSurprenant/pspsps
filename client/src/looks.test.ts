@@ -3,8 +3,9 @@ import seed from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
 import serverLook from "../../src/Pspsps.Domain/Rooms/RoomLook.cs?raw";
 import { cave, openLandscape } from "./doors";
 import {
-  backdropGenerators, floorPainters, groundPainters, keepLooksFresh, loadLooks, lookOf, modelsOf, syncLooks, setDraftLook, setLooks, wallPainters, wildlifeKinds, type LooksData, type RoomLookData,
+  backdropGenerators, floorPainters, groundPainters, keepLooksFresh, loadContent, lookOf, modelsOf, syncLooks, setDraftLook, setLooks, wallPainters, wildlifeKinds, type LooksData, type RoomLookData,
 } from "./looks";
+import { designOf } from "./props";
 import { paints, type Floorplan } from "./paint";
 import type { ChunkView } from "./types";
 
@@ -326,6 +327,27 @@ describe("keepLooksFresh", () => {
     expect(asked).toHaveLength(2);
   });
 
+  it("reads the designs after the looks that name their version, and takes neither until both are in", async () => {
+    start();
+    const asked: string[] = [];
+    const server = { designs: false };
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked.push(url);
+      if (url.includes("looks")) return { ok: true, json: async () => ({ ...served, version: "2", rooms: [{ id: "hall", look: { ...newRoom, sky: "#222222" } }] }) };
+      return { ok: server.designs, status: 503, json: async () => [{ kind: "new-board", size: 1, parts: [] }] };
+    });
+
+    await keepLooksFresh("2", never);
+    expect(asked).toEqual(["/api/looks", "/api/props"]);
+    expect(lookOf("hall").sky).toBe("#111111");
+
+    // Still on the old version, so the next room asks again.
+    server.designs = true;
+    await keepLooksFresh("2", never);
+    expect(lookOf("hall").sky).toBe("#222222");
+    expect(designOf("new-board")).toBeDefined();
+  });
+
   it("keeps the old look when they can't be read, and asks again for the next room", async () => {
     start();
     const server: { version?: string } = {};
@@ -356,18 +378,18 @@ describe("keepLooksFresh", () => {
   });
 });
 
-describe("loadLooks", () => {
+describe("loadContent", () => {
   it("reads the draft looks only for the preview world", async () => {
     const asked: string[] = [];
     vi.stubGlobal("fetch", async (url: string) => {
       asked.push(url);
-      return { ok: true, json: async () => ({ rooms: [], variants: [], painters: [], wildlife: [] }) };
+      return { ok: true, json: async () => (url.includes("props") ? [] : { rooms: [], variants: [], painters: [], wildlife: [] }) };
     });
 
-    await loadLooks();
-    await loadLooks(true);
+    await loadContent();
+    await loadContent(true);
 
-    expect(asked).toEqual(["/api/looks", "/api/looks?preview=true"]);
+    expect(asked).toEqual(["/api/looks", "/api/props", "/api/looks?preview=true", "/api/props"]);
     vi.unstubAllGlobals();
   });
   it("reads the looks again only when the world kind changes, and a failed read of the published ones doesn't block", async () => {
@@ -375,7 +397,7 @@ describe("loadLooks", () => {
     let fail = false;
     vi.stubGlobal("fetch", async (url: string) => {
       asked.push(url);
-      return fail ? { ok: false, status: 500 } : { ok: true, json: async () => ({ rooms: [], variants: [], painters: [], wildlife: [] }) };
+      return fail ? { ok: false, status: 500 } : { ok: true, json: async () => (url.includes("props") ? [] : { rooms: [], variants: [], painters: [], wildlife: [] }) };
     });
 
     await syncLooks("tabby");
@@ -385,7 +407,8 @@ describe("loadLooks", () => {
     fail = true;
     await syncLooks("calico");
 
-    expect(asked).toEqual(["/api/looks?preview=true", "/api/looks"]);
+    // The designs with the looks each time: an import since the page was opened may have brought new ones, and the live version covers them.
+    expect(asked).toEqual(["/api/looks?preview=true", "/api/props", "/api/looks"]);
     vi.unstubAllGlobals();
   });
 });

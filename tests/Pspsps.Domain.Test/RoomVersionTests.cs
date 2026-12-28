@@ -20,11 +20,11 @@ public sealed class RoomVersionTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(draft.Overlays!.Select(o => o.Name), Is.EquivalentTo(new[] { "Second", "Other" }));
+            Assert.That(draft.Overlays!.Brings.Select(o => o.Name), Is.EquivalentTo(new[] { "Second", "Other" }));
             Assert.That(() => draft.SetOverlay(new RoomOverlay("c", "cafe", "Elsewhere", window)), Throws.TypeOf<DomainException>());
-            Assert.That(draft.DropOverlay("a"), Is.True);
-            Assert.That(draft.DropOverlay("a"), Is.False);
-            Assert.That(draft.DropOverlay("b"), Is.True);
+            Assert.That(draft.LeaveOverlay("a"), Is.True);
+            Assert.That(draft.LeaveOverlay("a"), Is.False);
+            Assert.That(draft.LeaveOverlay("b"), Is.True);
             Assert.That(draft.Overlays, Is.Null);
         });
 
@@ -71,7 +71,7 @@ public sealed class RoomVersionTests
         var old = RoomVersion.Published("shop", Layout, Now);
         old.Archive();
 
-        var back = old.DraftFrom(3, null, Now.AddDays(1));
+        var back = old.DraftFrom(3, null, Now.AddDays(1), []);
 
         Assert.Multiple(() =>
         {
@@ -118,7 +118,7 @@ public sealed class RoomVersionTests
         draft.Edit(Layout, other);
         var replaced = draft.Look;
         draft.Publish(Now);
-        var next = draft.DraftFrom(3, null, Now);
+        var next = draft.DraftFrom(3, null, Now, []);
 
         Assert.Multiple(() =>
         {
@@ -192,6 +192,63 @@ public sealed class RoomVersionTests
         {
             Assert.That(() => RoomVersion.Draft(" ", 1, Layout, null, Now), Throws.InstanceOf<ArgumentException>());
             Assert.That(() => RoomVersion.Draft("shop", 0, Layout, null, Now), Throws.TypeOf<DomainException>());
+        });
+    }
+
+    private static RoomOverlay Overlay(string id, string name) =>
+        new(id, "shop", name, new OverlayWindow(new DateTimeOffset(2090, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2090, 2, 1, 0, 0, 0, TimeSpan.Zero)));
+
+    [Test]
+    public void GoingBack_BringsTheOverlaysThatWereLiveWithTheVersion_AndTakesAwayThoseThatWereNot()
+    {
+        var old = RoomVersion.Published("shop", Layout, Now);
+        old.Archive();
+        old.KeepOverlays([Overlay("winter", "Old winter")]);
+
+        var back = old.DraftFrom(3, null, Now, [Overlay("winter", "New winter"), Overlay("party", "Party")]);
+        var once = back.Overlays!.LaidOver([Overlay("winter", "New winter"), Overlay("party", "Party")]).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(back.Overlays.Brings.Select(o => o.Name), Is.EqualTo(new[] { "Old winter" }));
+            Assert.That(back.Overlays.Takes.Select(o => o.Id), Is.EqualTo(new[] { "party" }));
+            Assert.That(once.Select(o => o.Name), Is.EqualTo(new[] { "Old winter" }), "published, the room has just those");
+        });
+    }
+
+    [Test]
+    public void GoingBackToAVersionThatWasLiveWithNone_TakesThemAll_AndToOneWhoseOverlaysAreNotKnown_TouchesNoneItDidNotBring()
+    {
+        var with = new[] { Overlay("winter", "Winter") };
+        var none = RoomVersion.Published("shop", Layout, Now);
+        none.KeepOverlays([]);
+        var unknown = RoomVersion.Published("shop", Layout, Now);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(none.DraftFrom(2, null, Now, with).Overlays!.Takes.Select(o => o.Id), Is.EqualTo(new[] { "winter" }));
+            Assert.That(unknown.DraftFrom(2, null, Now, with).Overlays, Is.Null);
+            Assert.That(() => RoomVersion.Draft("shop", 2, Layout, null, Now).KeepOverlays(with), Throws.TypeOf<DomainException>(), "a draft is not live");
+        });
+    }
+
+    [Test]
+    public void ADraft_TakesALiveOverlayAway_UntilItIsLeftAloneOrChangedInstead()
+    {
+        var draft = RoomVersion.Draft("shop", 2, Layout, null, Now);
+
+        draft.TakeOverlay(Overlay("winter", "Winter"));
+        var taken = draft.Overlays!.LaidOver([Overlay("winter", "Winter")]).ToList();
+        draft.SetOverlay(Overlay("winter", "Changed"));
+        var changed = draft.Overlays!;
+        var left = draft.LeaveOverlay("winter");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(taken, Is.Empty);
+            Assert.That((changed.Brings.Count, changed.Takes.Count), Is.EqualTo((1, 0)), "a change in place of the removal");
+            Assert.That(left, Is.True);
+            Assert.That(draft.Overlays, Is.Null, "the live one stays as it is");
         });
     }
 }

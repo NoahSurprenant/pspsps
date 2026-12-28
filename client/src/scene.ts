@@ -44,6 +44,8 @@ import { fireDais, senseiDais } from "./fireSensei";
 import { seatOn, senseiOutfit, type DaisDesign } from "./sensei";
 import { waterDais, waterSenseiDais } from "./waterSensei";
 import { shade } from "./paintPlain";
+import { isSummit } from "./summit";
+import { summitMesh } from "./summitPaint";
 import { rampMesh, rampParts, slabs, type Slab } from "./terraces";
 import { lazily } from "./lazy";
 import { appLog } from "./telemetry";
@@ -61,7 +63,7 @@ import { Portraits } from "./portrait";
 import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, propAt, propParts, type Part } from "./props";
 import { hatchOpening, hatchParts, hatchSwing, partsFrom, swingTowards, watchHover } from "./hatches";
 import { bubbleOffsetY, CatLook, wrapBubble } from "./look";
-import { followBall, onFloor, slide, type Ball } from "./iceWalk";
+import { boardsOf, followBall, onFloor, slide, type Ball, type Boards } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
 import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, FrogTrick, GardenView, OutfitView, PetView, PropView, RoomSnapshot, TerraceView, ThrowView } from "./types";
@@ -75,7 +77,7 @@ import { glowSpots, sceneryGlow } from "./lampGlow";
 import { gardenHit, gardenKinds } from "./garden";
 import { GardenShow, type GardenProp } from "./gardenScene";
 import { flightSeconds, soapyAt, targetKinds, throwReach } from "./throwing";
-import { clearSkies, projectileKindFor, snowCover, snowy, type SnowBrush, type WeatherView } from "./weather";
+import { aboveSnow, clearSkies, projectileKindFor, snowCover, snowy, type SnowBrush, type WeatherView } from "./weather";
 import { WeatherShow, type WeatherSounds } from "./weatherScene";
 import { rockingParts, sudsyStep, ThrowShow, type ShownTarget } from "./throwScene";
 
@@ -207,6 +209,8 @@ export class RoomScene {
   // The pitch's ball (or puck): drawn apart from the still decor, moved as the server says; and the room whose floor is ice.
   private ballMesh: Mesh | undefined;
   private ballKind = "";
+  /** The boards of the pitch it is on. */
+  private boards: Boards | undefined;
   private ball: { told: Ball; at: number; drawn: Spot } | undefined;
   /** The pitch's ball as last told, for the goals its scoreboard writes. */
   private score: BallView | undefined;
@@ -667,6 +671,7 @@ export class RoomScene {
     this.decor = undefined;
     this.decorLights = undefined;
     this.decorSeconds = 0;
+    this.boards = boardsAmong(chunks);
     this.ice = chunks.find((chunk) => chunk.props.some((prop) => prop.kind === "ice-patch"));
     this.ballMesh = undefined;
     this.ball = undefined;
@@ -824,7 +829,8 @@ export class RoomScene {
     const plan: Floorplan = { width, depth, pond: roomPond, doors: roomDoors, props: look.floorNeedsProps ? roomProps : undefined };
     const material = look.paintFloor
       ? painted(this.scene, "floor", `${chunk.roomId}/floor/${look.floorVariant ?? ""}${look.paintKey ?? ""}/${JSON.stringify(plan)}`, textureSize(width, depth, floorPixelsPerMetre),
-        (brush, scale) => look.paintFloor?.(brush, plan, scale), undefined, this.snowy)
+        // A season's own floor (the rink's ice) is painted as it lies in that season: swept.
+        (brush, scale) => look.paintFloor?.(brush, plan, scale), undefined, this.snowy && !look.floorVariant)
       : flat(this.scene, "floor", this.snowed(look.floorColour));
     const floor = look.floorShape ? this.shapedFloor(look.floorShape, chunk) : CreateGround("floor", { width, height: depth }, this.scene);
     floor.position.set(cx, 0, cz);
@@ -1196,7 +1202,8 @@ export class RoomScene {
   /** A prop's parts at <stage>, standing on the ground where it is (up on a terrace, a hill). */
   private partsInPlace(prop: PropView, stage = 0): Part[] {
     const lift = this.chunks ? worldHeight(this.chunks, prop) : 0;
-    return propParts(prop, stage).map((part) => lift === 0 ? part : { ...part, at: [part.at[0], part.at[1] + lift, part.at[2]] as [number, number, number] });
+    const parts = this.snowy ? aboveSnow(prop.kind, propParts(prop, stage)) : propParts(prop, stage);
+    return parts.map((part) => lift === 0 ? part : { ...part, at: [part.at[0], part.at[1] + lift, part.at[2]] as [number, number, number] });
   }
 
   /** Where the pitch's ball is drawn in the world now (where its mesh really is, not where it was told to be). */
@@ -1285,9 +1292,9 @@ export class RoomScene {
     });
   }
 
-  /** Where a spot on the floor is drawn, in CSS pixels from the canvas's top left; undefined until a room shows. */
+  /** Where a spot on the ground is drawn (up on a terrace or a hill, where one is), in CSS pixels from the canvas's top left; undefined until a room shows. */
   screenPoint(x: number, z: number): { x: number; y: number } | undefined {
-    return this.project(new Vector3(x, 0, z));
+    return this.project(new Vector3(x, this.chunks ? worldHeight(this.chunks, { x, z }) : 0, z));
   }
 
   /** Where a cat is drawn on the floor now, as it walks (not where it is walking to); undefined when it isn't here. */
@@ -1717,6 +1724,7 @@ export class RoomScene {
 
   /** A ramp: its sloping top, painted like the ground it climbs from, and its darker sides, or a mountain's grass, rock and earth. All tappable as floor. */
   private drawRamp(roomId: string, terrace: TerraceView): Mesh[] {
+    if (isSummit(terrace)) return this.drawSummit(roomId, terrace);
     const drawn = rampMesh(terrace);
     const { positions } = drawn;
     const part = (indices: number[], colour: string, turf: boolean): Mesh => {
@@ -1737,6 +1745,17 @@ export class RoomScene {
       return mesh;
     };
     return rampParts(terrace, drawn).map(({ indices, colour, turf }) => part(indices, colour, turf));
+  }
+
+  /** The top of the island, each ramp of it one mesh. Tappable as floor. */
+  private drawSummit(roomId: string, terrace: TerraceView): Mesh[] {
+    const { positions, colours } = summitMesh(terrace, this.snowy);
+    const data = new VertexData();
+    data.positions = positions;
+    data.colors = colours;
+    data.indices = Uint32Array.from({ length: positions.length / 3 }, (_, i) => i);
+    const mesh = meshOf(this.scene, `terrace-${roomId}`, data);
+    return mesh ? [mesh] : [];
   }
 
   /** A room's raised ground, all of it tapped as floor: its ramps, and the steps of the rest. */
@@ -1942,7 +1961,7 @@ export class RoomScene {
     if (!ball || !ballMesh) {
       return;
     }
-    ball.drawn = followBall(ball.drawn, ball.told, Math.min(0.3, (now - ball.at) / 1000), seconds);
+    ball.drawn = followBall(ball.drawn, ball.told, Math.min(0.3, (now - ball.at) / 1000), seconds, this.boards);
     const lift = this.chunks ? worldHeight(this.chunks, ball.drawn) : 0;
     ballMesh.position.set(ball.drawn.x, lift, ball.drawn.z);
   }
@@ -1985,6 +2004,12 @@ export class RoomScene {
     box.linkOffsetY = bubbleOffsetY(wrapped.split("\n").length);
     return box;
   }
+}
+
+/** The boards of the pitch among the rooms showing: the one with a ball or a puck. */
+function boardsAmong(chunks: readonly PlacedChunk[]): Boards | undefined {
+  const pitch = chunks.find((chunk) => chunk.props.some((prop) => movingKinds.has(prop.kind)));
+  return pitch && boardsOf(pitch);
 }
 
 /** What a cat in a room wears. */

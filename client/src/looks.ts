@@ -209,12 +209,23 @@ export function setDraftLook(roomId: string, data: RoomLookData): void {
 }
 
 /** Reads the looks from the server: every page load, so a new room's look needs no new client. The admins' preview world reads each room's draft look where it has one. */
-export async function loadLooks(preview = false): Promise<void> {
+async function fetchLooks(preview = false): Promise<LooksData> {
   const response = await fetch(preview ? "/api/looks?preview=true" : "/api/looks");
   if (!response.ok) {
     throw new Error(`The room looks could not be read (${response.status}).`);
   }
-  setLooks((await response.json()) as LooksData);
+  return (await response.json()) as LooksData;
+}
+
+/**
+ * Reads all that rooms are drawn from: the looks, whose version names the prop designs as well, then the designs, so those are
+ * never older than the version says. What was there stays, the version too, unless both could be read. The admins' <preview> has each
+ * room's draft look, and no version.
+ */
+export async function loadContent(preview = false): Promise<void> {
+  const looks = await fetchLooks(preview);
+  await loadPropDesigns();
+  setLooks(looks);
 }
 
 let showingDrafts = false;
@@ -226,8 +237,7 @@ let reading: Promise<void> | undefined;
 
 /** Reads the prop designs and the looks again, once however many ask. A failed read leaves those there were. */
 function readAgain(): Promise<void> {
-  // The looks last: until they too are read this page still has the old version, and the next room asks again.
-  reading ??= loadPropDesigns().then(() => loadLooks()).finally(() => {
+  reading ??= loadContent().finally(() => {
     reading = undefined;
   });
   return reading;
@@ -235,7 +245,7 @@ function readAgain(): Promise<void> {
 
 /**
  * A page kept open while rooms were published has their old looks and prop designs, which don't go with the new layout: when
- * a room comes with another version of the looks (<wanted>) than this page read, they are read again before it is drawn.
+ * a room comes with another version of them (<wanted>) than this page read, they are read again before it is drawn.
  * The room never waits more than a moment for them: drawn meanwhile as it was, it is drawn again (<redraw>) once they are in.
  */
 export async function keepLooksFresh(wanted: string | null | undefined, redraw: () => void, wait = patience): Promise<void> {
@@ -249,14 +259,14 @@ export function modelsOf(room: Pick<RoomSnapshot, "roomId" | "chunks">): string[
   return ids.flatMap((id) => rooms.get(id)?.models ?? []);
 }
 
-/** Reads the looks again only when the world kind changes: the admins' preview world has draft looks, every other world the published ones (read at page load). A home (no world) keeps what is shown. */
+/** Reads the looks and the prop designs again only when the world kind changes: the admins' preview world has draft looks, every other world the published ones (read at page load). A home (no world) keeps what is shown. */
 export async function syncLooks(worldId: string): Promise<void> {
   if (!worldId || (worldId === "preview") === showingDrafts) {
     return;
   }
 
   try {
-    await loadLooks(worldId === "preview");
+    await loadContent(worldId === "preview");
     showingDrafts = worldId === "preview";
   } catch (error) {
     // The looks already read still draw every published room; only the preview can't do without its own.

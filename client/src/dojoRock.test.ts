@@ -9,8 +9,8 @@ interface Room { id: string; layout: { walkable?: Spot[][] }; look?: { backdrop:
 
 const rooms = (JSON.parse(drafts) as { rooms: Room[] }).rooms;
 
-/** The rock an element dojo stands in: made by a script to follow its floor, placed once at the room's middle. */
-describe.each([["fire-dojo", "fire-dojo-crater"], ["water-dojo", "water-dojo-cavern"], ["snow-dojo", "snow-dojo-cliff"], ["snow-dojo", "snow-dojo-ice"], ["snow-dojo", "snow-dojo-brim"]])("%s's %s", (id, model) => {
+/** The rock an element dojo stands in, and the ice of Tusk's cave: made by a script to follow its floor, placed once at the room's middle. */
+describe.each([["fire-dojo", "fire-dojo-crater"], ["water-dojo", "water-dojo-cavern"], ["snow-dojo", "snow-dojo-cliff"], ["snow-dojo", "snow-dojo-ice"], ["snow-dojo", "snow-dojo-brim"], ["tusk-cave", "tusk-cave-ring"]])("%s's %s", (id, model) => {
   const room = rooms.find((r) => r.id === id);
   let mesh = { positions: [] as number[], indices: [] as number[] };
   let corners: { x: number; y: number; z: number }[] = [];

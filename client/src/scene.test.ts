@@ -183,6 +183,17 @@ describe("RoomScene", () => {
     expect(Number.isFinite(point?.y)).toBe(true);
   });
 
+  it("says where a spot up on a terrace is drawn, not the floor under it (the mark of a walk on a mountaintop)", () => {
+    const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+    view.show(room);
+    const flat = view.screenPoint(0, 0);
+    view.show({ ...room, terraces: [{ x: 0, z: 0, width: 4, depth: 4, height: 2 }] });
+    const raised = view.screenPoint(0, 0);
+
+    expect(raised?.x).toBeCloseTo(flat?.x ?? NaN, 3);
+    expect(raised?.y).toBeLessThan((flat?.y ?? NaN) - 5);
+  });
+
   // Where a cat is drawn, as it walks: not where it was sent (the catalogue opens at once only for a cat drawn near it).
   it("says where a cat is drawn, not where it is walking to", () => {
     const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));

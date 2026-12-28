@@ -27,20 +27,21 @@ internal static class RoomLookEndpoints
                 return Results.StatusCode(StatusCodes.Status403Forbidden);
             }
 
+            // Read before what is served: an answer is never older than its name, so a tab reads again at worst once too often.
+            var kept = await LooksVersion.KeptAsync(db, ct);
             // The drafts' looks are an admin's alone, and change without a time of their own: always sent.
             if (preview == true)
             {
                 context.Response.Headers.CacheControl = "no-cache";
             }
-            else if (ContentAnswers.IsKnown(context, await KeptAsync(db, ct)))
+            else if (ContentAnswers.IsKnown(context, kept))
             {
                 return Results.StatusCode(StatusCodes.Status304NotModified);
             }
 
-            var live = await db.RoomLooks.AsNoTracking().OrderBy(l => l.Id).Select(l => new { l.Id, l.Look, l.UpdatedAt }).ToListAsync(ct);
-            // Of the very rows served: the version a room's snapshot names is compared with it (RoomSnapshot.Looks).
-            var version = preview == true ? null : LooksVersion.Of(live.Select(l => (l.Id, l.UpdatedAt)));
-            var rooms = live.ConvertAll(l => new { l.Id, l.Look });
+            // The version a room's snapshot names is compared with it (RoomSnapshot.Looks). It covers the prop designs too: the browser reads them after this (looks.ts, readContent).
+            var version = preview == true ? null : LooksVersion.Of(kept);
+            var rooms = await db.RoomLooks.AsNoTracking().OrderBy(l => l.Id).Select(l => new { l.Id, l.Look }).ToListAsync(ct);
             if (preview == true)
             {
                 // A room's newest draft (by revision, as the room library reads it) is the one that counts.
@@ -62,18 +63,4 @@ internal static class RoomLookEndpoints
             var wildlife = await db.WildlifeRecipes.AsNoTracking().OrderBy(r => r.Id).Select(r => new { r.Id, r.Parts, r.Motion }).ToListAsync(ct);
             return Results.Json(new { rooms, variants, painters, wildlife, version }, Json);
         });
-
-    // When each of what the answer holds last changed, by what it is and its ID.
-    private static async Task<IReadOnlyList<(string Id, DateTimeOffset UpdatedAt)>> KeptAsync(IApplicationDbContext db, CancellationToken ct)
-    {
-        var looks = await db.RoomLooks.AsNoTracking().Select(l => new { l.Id, l.UpdatedAt }).ToListAsync(ct);
-        var variants = await db.LookVariants.AsNoTracking().Select(v => new { v.Id, v.UpdatedAt }).ToListAsync(ct);
-        var painters = await db.PainterRecipes.AsNoTracking().Select(r => new { r.Id, r.UpdatedAt }).ToListAsync(ct);
-        var wildlife = await db.WildlifeRecipes.AsNoTracking().Select(r => new { r.Id, r.UpdatedAt }).ToListAsync(ct);
-        return
-        [
-            .. looks.Select(l => ($"look {l.Id}", l.UpdatedAt)), .. variants.Select(v => ($"variant {v.Id}", v.UpdatedAt)),
-            .. painters.Select(r => ($"painter {r.Id}", r.UpdatedAt)), .. wildlife.Select(r => ($"wildlife {r.Id}", r.UpdatedAt)),
-        ];
-    }
 }

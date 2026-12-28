@@ -38,7 +38,7 @@ public sealed class RoomLibrary(IServiceScopeFactory scopes, TimeProvider time) 
         var book = RoomBook.Create(layouts, RoomBook.OverlaysThatFit(layouts, overlays));
         // Read after the rooms: a publish between the two is then a newer version than the rooms, never an older one, which
         // would leave a browser on the look from before.
-        _looks = LooksVersion.Of((await db.RoomLooks.AsNoTracking().Select(l => new { l.Id, l.UpdatedAt }).ToListAsync(cancellationToken)).Select(l => (l.Id, l.UpdatedAt)));
+        _looks = LooksVersion.Of(await LooksVersion.KeptAsync(db, cancellationToken));
         _book = book;
 
         var drafts = (await db.RoomVersions.AsNoTracking()
@@ -52,10 +52,10 @@ public sealed class RoomLibrary(IServiceScopeFactory scopes, TimeProvider time) 
             played[roomId] = layout;
         }
 
-        // The preview plays each draft with the overlays that go live with it.
+        // The preview plays each draft with the overlays as they are once it is published.
         var waiting = (await db.RoomVersions.AsNoTracking().Where(v => v.State == RoomVersionState.Draft && v.Overlays != null).ToListAsync(cancellationToken))
-            .GroupBy(v => v.RoomId).Select(group => group.MaxBy(v => v.Revision)!).SelectMany(v => v.Overlays!).ToList();
-        var previewOverlays = (IReadOnlyList<RoomOverlay>)[.. overlays.Where(o => !waiting.Any(w => w.RoomId == o.RoomId && w.Id == o.Id)), .. waiting.Where(w => played.ContainsKey(w.RoomId))];
+            .GroupBy(v => v.RoomId).Select(group => group.MaxBy(v => v.Revision)!).Select(v => v.Overlays!).ToList();
+        var previewOverlays = (IReadOnlyList<RoomOverlay>)[.. waiting.Aggregate((IEnumerable<RoomOverlay>)overlays, (laid, changes) => changes.LaidOver(laid)).Where(o => played.ContainsKey(o.RoomId))];
 
         // Drafts that don't fit together yet (an admin part way through an edit) leave the preview playing the published rooms; they are never touched.
         _preview = RoomBook.Problems(played, previewOverlays).Count == 0 ? RoomBook.Create(played, previewOverlays) : null;

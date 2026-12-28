@@ -233,19 +233,10 @@ describe("the Scratching Peaks as a mountain top", () => {
     expect([slope.width, summit.width]).toEqual([34, 34]);
   });
 
-  it("cuts four chutes down the front, each a run of earth-coloured strips, and puts a gate post at the top of each", () => {
-    const strips = peaks.look.backdrop.parts.filter((p) => p.shape === "box" && (p.colour === "#c9b18a" || p.colour === "#b99a6a") && (p.at[2] ?? 0) < -4);
-    expect(strips.length).toBeGreaterThanOrEqual(4 * 10);
-    for (const x of [-8, -2, 2, 8]) {
-      expect(peaks.layout.props.some((p) => p.kind === "shore-post" && p.spot.x === x && p.spot.z < -2)).toBe(true);
-      expect(strips.some((p) => Math.abs((p.at[0] ?? 0) - x) < 0.7)).toBe(true);
-    }
-  });
-
-  it("has a saturated green disc on top, not the near-white lawn", () => {
-    const colours = peaks.look.backdrop.parts.map((p) => p.colour);
-    expect(colours).toContain("#6aad46");
-    expect(colours).not.toContain("#eef7cf");
+  it("lights its runs' starts and its edges with lamps, and stands a big pine on the slope between runs 2 and 3", () => {
+    const { props } = peaks.layout;
+    expect(props.filter((p) => p.kind === "lamp").length).toBeGreaterThanOrEqual(3);
+    expect(props.some((p) => p.kind === "field-pine" && Math.abs(p.spot.x) < 1.2 && p.spot.z < -7)).toBe(true);
   });
 });
 

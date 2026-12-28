@@ -78,22 +78,23 @@ public sealed class RoomTerraceTests
         Assert.That(RoomTerrace.Problems(Room(new RoomTerrace(0, 0, 8, 6, 0.5, Slope: slope, Edge: edge))),
             Is.EqualTo(fine ? [] : new[] { "r/terrace 1: its edge is a hex colour such as #5fd8f0, for steps and not a slope." }));
 
-    [Test]
-    public void AMountainSurfaceOnARamp_IsFineAndIsKeptThroughTheLayout()
+    [TestCase("mountain")]
+    [TestCase("summit")]
+    public void AMountainSurfaceOnARamp_IsFineAndIsKeptThroughTheLayout(string surface)
     {
-        var room = Room(new RoomTerrace(0, 0, 8, 6, 9, Slope: "north", Base: 3, Surface: "mountain"));
+        var room = Room(new RoomTerrace(0, 0, 8, 6, 9, Slope: "north", Base: 3, Surface: surface));
 
         Assert.Multiple(() =>
         {
             Assert.That(RoomTerrace.Problems(room), Is.Empty);
-            Assert.That(RoomLayout.Of(room).ToDefinition("r").Terraces[0].Surface, Is.EqualTo("mountain"));
+            Assert.That(RoomLayout.Of(room).ToDefinition("r").Terraces[0].Surface, Is.EqualTo(surface));
         });
     }
 
     [Test]
     public void AnUnknownSurface_IsNamedAsAProblem() =>
         Assert.That(RoomTerrace.Problems(Room(new RoomTerrace(0, 0, 8, 6, 2, Slope: "north", Surface: "lava"))),
-            Is.EqualTo(new[] { "r/terrace 1: has the surface lava, which is not mountain." }));
+            Is.EqualTo(new[] { "r/terrace 1: has the surface lava, which is not mountain or summit." }));
 
     [Test]
     public void ASurfaceOnSteps_IsNamedAsAProblem() =>

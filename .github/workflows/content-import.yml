@@ -49,10 +49,20 @@ jobs:
           echo "::add-mask::$CONTENT_TOKEN"
           want=$(sha256sum "$FILE" | cut -d' ' -f1)
           deadline=$((SECONDS + 1500))
-          until [ "$(curl --silent --max-time 20 -H "Authorization: Bearer $CONTENT_TOKEN" "$GAME_URL/api/content/version" | jq -r '.sha256 // empty' 2>/dev/null || true)" = "$want" ]; do
-            [ "$SECONDS" -lt "$deadline" ] || { echo "::error::The game still isn't running $FILE of $SHA after 25 minutes"; exit 1; }
-            sleep 20
+          # Each asking is a new connection, to any pod the Service has: one new pod answering is not the end of a roll-out.
+          # Twenty answers in a row, over a minute, are. (A pod on its way out takes no new connections, and the import
+          # publishes nothing, so an old pod that was missed still shows players only what was live.)
+          row=0
+          until [ "$row" -ge 20 ]; do
+            if [ "$(curl --silent --max-time 20 -H "Authorization: Bearer $CONTENT_TOKEN" "$GAME_URL/api/content/version" | jq -r '.sha256 // empty' 2>/dev/null || true)" = "$want" ]; then
+              row=$((row + 1))
+            else
+              row=0
+            fi
+            [ "$SECONDS" -lt "$deadline" ] || { echo "::error::Not every pod of the game runs $FILE of $SHA after 25 minutes"; exit 1; }
+            sleep 3
           done
+          echo "Every pod that answers runs $FILE of $SHA."
           # A pod still on the old file answers 409 (a roll-out has both for a moment): ask again.
           until code=$(curl --silent --show-error --max-time 120 -X POST -H "Authorization: Bearer $CONTENT_TOKEN" -o report.json -w '%{http_code}' "$GAME_URL/api/content/import?sha256=$want") && [ "$code" != 409 ]; do
             [ "$SECONDS" -lt "$deadline" ] || { echo "::error::Pods on another content file kept answering"; exit 1; }
@@ -63,6 +73,7 @@ jobs:
           {
             echo "### Import of $SHA"
             jq -r '"applied: \(.applied | length), unchanged: \(.unchanged | length), problems: \(.problems | length)"' report.json
+            jq -r '(.drafts // []) | if length > 0 then "Waiting as drafts, live only once published: " + join(", ") else "No room of the file waits as a draft." end' report.json
             jq -r '.problems[] | "- " + .' report.json
           } >> "$GITHUB_STEP_SUMMARY"
           [ "$(jq '.problems | length' report.json)" = 0 ] || { echo "::error::The import reported problems"; exit 1; }

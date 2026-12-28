@@ -139,7 +139,7 @@ test("a signed-out visitor does not get the room editor", async ({ request }) =>
   expect(response.status()).toBe(401);
 });
 
-test("an overlay is added with a date window, saved, previewed, and deleted", async ({ page, context, baseURL }) => {
+test("an overlay is added with a date window, saved, previewed, and taken away when the room is published", async ({ page, context, baseURL }) => {
   await signInAsAdmin(context, baseURL!);
   await page.goto("/admin/rooms/shop");
 
@@ -162,8 +162,18 @@ test("an overlay is added with a date window, saved, previewed, and deleted", as
   expect((await (await asked).response())?.status()).toBe(200);
 
   await page.getByRole("link", { name: "Overlays", exact: true }).click();
-  await page.getByRole("listitem").filter({ hasText: `(${id})` }).getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: `(${id})` })).toHaveCount(0);
+  await page.getByRole("listitem").filter({ hasText: `(${id})` }).getByRole("button", { name: "Take away when published" }).click();
+  // Live still, and gone with the draft: it can stay after all, until that is published.
+  await expect(row).toContainText("live until the draft is published, then gone");
+  await row.getByRole("button", { name: "Keep it" }).click();
+  await expect(row.getByRole("button", { name: "Take away when published" })).toBeVisible();
+  await row.getByRole("button", { name: "Take away when published" }).click();
+  await expect(row).toContainText("then gone");
+  await page.getByRole("link", { name: "Layout", exact: true }).click();
+  await page.getByRole("button", { name: "Publish draft" }).click();
+  await expect(page.getByText("shop is published.")).toBeVisible();
+  await page.getByRole("link", { name: "Overlays", exact: true }).click();
+  await expect(row).toHaveCount(0);
 });
 
 test("the rooms list offers the content download and the latest changes", async ({ page, context, baseURL }) => {

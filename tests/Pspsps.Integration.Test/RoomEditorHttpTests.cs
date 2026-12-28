@@ -267,6 +267,16 @@ public sealed class RoomEditorHttpTests
         var overlays = (await JsonOfAsync(read))["overlays"]!.AsArray();
         using var removeLook = await SendAsync(admin, HttpMethod.Delete, "looks/variants/autumn");
         using var deleted = await SendAsync(admin, HttpMethod.Delete, "rooms/shop/overlays/spring-http");
+        using var leaving = await SendAsync(admin, HttpMethod.Get, "rooms/shop");
+        var shop = await JsonOfAsync(leaving);
+        using var kept = await SendAsync(admin, HttpMethod.Post, "rooms/shop/overlays/spring-http/keep");
+        using var keptTwice = await SendAsync(admin, HttpMethod.Post, "rooms/shop/overlays/spring-http/keep");
+        using var discarded = await SendAsync(admin, HttpMethod.Delete, "rooms/shop/draft");
+        await using (var db = Db())
+        {
+            db.RoomOverlays.RemoveRange(await db.RoomOverlays.Where(o => o.Id == "spring-http").ToListAsync());
+            await db.SaveChangesAsync();
+        }
 
         await Assert.MultipleAsync(async () =>
         {
@@ -276,6 +286,12 @@ public sealed class RoomEditorHttpTests
             Assert.That(overlays.Any(o => o!["id"]!.GetValue<string>() == "spring-http" && o["look"]!.GetValue<string>() == "autumn"), Is.True);
             Assert.That(removeLook.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "a look an overlay wears can't be deleted");
             Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            Assert.That(shop["liveOverlays"]!.AsArray().Select(id => id!.GetValue<string>()), Does.Contain("spring-http"), "deleting it takes nothing away from players");
+            Assert.That(shop["leavingOverlays"]!.AsArray().Select(o => o!["id"]!.GetValue<string>()), Is.EqualTo(new[] { "spring-http" }), "it goes with the draft");
+            Assert.That(shop["draft"], Is.Not.Null);
+            Assert.That(kept.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            Assert.That(keptTwice.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "it was staying already");
+            Assert.That(discarded.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
         });
     }
 
@@ -765,11 +781,12 @@ public sealed class RoomEditorHttpTests
             });
             await using var db = Db();
             Assert.That((await db.PropDesigns.AsNoTracking().SingleAsync(d => d.Kind == "import-test-lamp")).Size, Is.EqualTo(0.6));
-            Assert.That((await db.RoomOverlays.AsNoTracking().SingleAsync(o => o.RoomId == "shop" && o.Id == "import-test")).ToOverlay().Name, Is.EqualTo("Changed"));
+            Assert.That((await db.RoomVersions.AsNoTracking().SingleAsync(v => v.RoomId == "shop" && v.State == RoomVersionState.Draft)).Overlays!.Brings.Single().Name, Is.EqualTo("Changed"));
+            Assert.That(await db.RoomOverlays.AsNoTracking().AnyAsync(o => o.Id == "import-test"), Is.False, "a new overlay of a live room waits for its publish too");
         }
         finally
         {
-            await editor.DeleteOverlayAsync("shop", "import-test", adminPlayer.Id, CancellationToken.None);
+            await editor.DiscardDraftAsync("shop", adminPlayer.Id, CancellationToken.None);
             await RemoveTestDesignsAsync();
         }
     }
@@ -936,6 +953,82 @@ public sealed class RoomEditorHttpTests
             await using var db = Db();
             db.LookVariants.RemoveRange(await db.LookVariants.Where(v => v.Id.StartsWith("import-test-")).ToListAsync());
             await db.SaveChangesAsync();
+        }
+    }
+
+    /// <summary>
+    /// The frozen rink's case: the room is live and the file leaves it alone, but for its overlay. Nothing a player has changes with the
+    /// import, and a tab that is open is told to read again what the new overlay is drawn with.
+    /// </summary>
+    [Test]
+    public async Task AChangedOverlayOfALiveRoom_WaitsInADraftOfIt_AndGoesLiveWhenTheRoomIsPublished_WithWhatItIsDrawnWith()
+    {
+        var (adminPlayer, cookie) = await Game.SignInGuestAsync();
+        Game.Admins.Add(adminPlayer.Id);
+        using var admin = ClientFor(cookie);
+        var editor = Game.Get<IRoomEditor>();
+        var library = Game.Get<IRoomLibrary>();
+        var cafe = (await editor.GetAsync("cafe", CancellationToken.None))!.Published!;
+        var always = new OverlayWindow(new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2090, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var was = new RoomOverlay("import-test-season", "cafe", "Season", always) { RoomName = "Café, before" };
+        var now = was with { RoomName = "Café, after", Look = "import-test-season" };
+        var file = new ContentFile(
+            [new DraftRoom("cafe", cafe)],
+            Overlays: [now],
+            Looks: new DraftLooks(Variants: [new DraftVariant("import-test-season", "#cfe3f0", "#e8eef4", new LookPaint("import-test-ice"))]),
+            Painters: [new DraftPainter("import-test-ice", PaintSurfaces.Floor, [new PaintStep("fill", Colour: "#ffffff")])],
+            PropDesigns: [new DraftPropDesign("import-test-board", 0.5, [new PropPart("ball", [0, 0.5, 0], "#ffd54a", Diameter: 0.4)])]);
+        async Task<string> VersionServedAsync()
+        {
+            using var served = await admin.GetAsync(new Uri("/api/looks", UriKind.Relative));
+            return (await JsonOfAsync(served))["version"]!.GetValue<string>();
+        }
+
+        try
+        {
+            await editor.SaveOverlayAsync(was, adminPlayer.Id, CancellationToken.None);
+            var before = library.Looks;
+
+            var report = await editor.ImportAsync(file, adminPlayer.Id, CancellationToken.None);
+            await library.RefreshAsync(CancellationToken.None);
+            var (nameImported, looksImported) = (library.Find("cafe")!.Name, library.Looks);
+            var again = await editor.ImportAsync(file, adminPlayer.Id, CancellationToken.None);
+            var detail = await editor.GetAsync("cafe", CancellationToken.None);
+            await library.RefreshAsync(CancellationToken.None);
+            var looksRead = library.Looks;
+            var served = await VersionServedAsync();
+
+            await editor.PublishAsync("cafe", [], adminPlayer.Id, CancellationToken.None);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(report.Problems, Is.Empty);
+                Assert.That(report.Drafts, Is.EqualTo(new[] { "cafe" }), "the report says which rooms wait to be published");
+                Assert.That(nameImported, Is.EqualTo("Café, before"), "the import changes nothing a player has");
+                Assert.That(detail!.WaitingOverlays, Is.EqualTo(new[] { "import-test-season" }), "the editor says which overlay waits");
+                Assert.That(detail.Overlays.Single(o => o.Id == "import-test-season").RoomName, Is.EqualTo("Café, after"));
+                Assert.That(again.Applied, Is.Empty, "loading it twice changes nothing");
+                Assert.That(again.Drafts, Is.EqualTo(new[] { "cafe" }), "and it still waits");
+                Assert.That(looksImported, Is.Not.EqualTo(before), "a tab open since before reads the new designs, painters and looks");
+                Assert.That(looksRead, Is.EqualTo(looksImported), "and no more often than they change");
+                Assert.That(served, Is.EqualTo(looksImported), "every pod and answer names them alike");
+                Assert.That(library.Find("cafe")!.Name, Is.EqualTo("Café, after"), "published, it is live");
+                Assert.That(library.Find("cafe")!.Look, Is.EqualTo("import-test-season"));
+            });
+        }
+        finally
+        {
+            if ((await editor.GetAsync("cafe", CancellationToken.None))?.Draft is not null)
+            {
+                await editor.DiscardDraftAsync("cafe", adminPlayer.Id, CancellationToken.None);
+            }
+
+            await using var db = Db();
+            db.RoomOverlays.RemoveRange(await db.RoomOverlays.Where(o => o.Id.StartsWith("import-test-")).ToListAsync());
+            db.LookVariants.RemoveRange(await db.LookVariants.Where(v => v.Id.StartsWith("import-test-")).ToListAsync());
+            db.PainterRecipes.RemoveRange(await db.PainterRecipes.Where(r => r.Id.StartsWith("import-test-")).ToListAsync());
+            await db.SaveChangesAsync();
+            await RemoveTestDesignsAsync();
         }
     }
 
@@ -1185,7 +1278,7 @@ public sealed class RoomEditorHttpTests
             await editor.ImportAsync(ContentFile.Embedded(), adminPlayer.Id, CancellationToken.None);
             var cafe = await editor.GetAsync("cafe", CancellationToken.None);
             await using var db = Db();
-            var waiting = (await db.RoomVersions.AsNoTracking().SingleAsync(v => v.RoomId == "ice-rink" && v.State == RoomVersionState.Draft)).Overlays;
+            var waiting = (await db.RoomVersions.AsNoTracking().SingleAsync(v => v.RoomId == "ice-rink" && v.State == RoomVersionState.Draft)).Overlays?.Brings;
             var liveRink = await db.RoomOverlays.AsNoTracking().AnyAsync(o => o.RoomId == "ice-rink");
 
             Assert.Multiple(() =>
@@ -1377,6 +1470,7 @@ public sealed class RoomEditorHttpTests
             {
                 Assert.That(report.Problems, Is.Empty);
                 Assert.That(report.Applied, Has.Some.Contains("overlay cafe/import-test-live"));
+                Assert.That(report.Drafts, Is.EqualTo(new[] { "cafe" }), "a draft of the live room as it is, for the overlay to wait in");
             });
         }
         finally

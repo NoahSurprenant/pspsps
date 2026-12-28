@@ -77,5 +77,8 @@ public sealed record ContentFile(
     public IReadOnlyList<DraftPropDesign> PropDesignList => PropDesigns ?? [];
 }
 
-/// <summary>What loading the content file did: what was saved, what was already so, and what could not be.</summary>
-public sealed record ImportReport(IReadOnlyList<string> Applied, IReadOnlyList<string> Unchanged, IReadOnlyList<string> Problems);
+/// <summary>
+/// What loading the content file did: what was saved, what was already so, and what could not be. <paramref name="Drafts"/> are the file's rooms
+/// that wait as drafts now, for their layout, their look or an overlay: they go live when they are published, and not before.
+/// </summary>
+public sealed record ImportReport(IReadOnlyList<string> Applied, IReadOnlyList<string> Unchanged, IReadOnlyList<string> Problems, IReadOnlyList<string> Drafts);

@@ -1,4 +1,5 @@
 import { along, edgeSpots, isShaped, mountainColours, mountainTop, surfaceHeight, type MountainClass } from "./mountain";
+import { isSummit, summitSurface } from "./summit";
 import type { TerraceView } from "./types";
 
 export { relief } from "./mountain";
@@ -71,6 +72,7 @@ export function rampHeight(terrace: TerraceView, spot: Spot): number {
   if (!terrace.slope || Math.abs(dx) > terrace.width / 2 + edgeTolerance || Math.abs(dz) > terrace.depth / 2 + edgeTolerance) {
     return 0;
   }
+  if (isSummit(terrace)) return summitSurface(terrace, spot);
   return isShaped(terrace) ? surfaceHeight(terrace, spot, evenSlope(terrace)) : evenSlope(terrace)(spot);
 }
 

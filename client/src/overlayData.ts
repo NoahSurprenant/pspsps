@@ -37,3 +37,16 @@ export function propsFrom(text: string, what: string): { props: unknown[] } | { 
     return { problem: `${what} isn't valid JSON.` };
   }
 }
+
+/** Where one of a room's overlays stands, and what the button that takes it away does: only ever to the room's draft. */
+export interface OverlayStanding { badge: string; button: string; done: string }
+
+/** <waiting> and <live>: the IDs of the overlays that wait with the draft, and of those that are live now. */
+export function standingOf(id: string, waiting: readonly string[], live: readonly string[]): OverlayStanding {
+  if (!waiting.includes(id)) {
+    return { badge: "live", button: "Take away when published", done: `${id} stays live until the room's draft is published, and is gone then.` };
+  }
+  return live.includes(id)
+    ? { badge: "changed: goes live when the draft is published", button: "Drop this change", done: `The change to ${id} is dropped: the live one stays as it is.` }
+    : { badge: "new: goes live when the draft is published", button: "Drop it", done: `${id} is gone from the draft: it was never live.` };
+}

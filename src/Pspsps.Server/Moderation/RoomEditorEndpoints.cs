@@ -105,6 +105,13 @@ public static class RoomEditorEndpoints
                 return Results.NoContent();
             }));
 
+        rooms.MapPost("/{roomId}/overlays/{overlayId}/keep", (string roomId, string overlayId, HttpRequest request, ClaimsPrincipal user, IModerationService moderation, IRoomEditor editor) =>
+            Change(request, user, moderation, async adminId =>
+            {
+                await editor.KeepOverlayAsync(roomId, overlayId, adminId, CancellationToken.None);
+                return Results.NoContent();
+            }));
+
         var looks = admin.MapGroup("/looks");
 
         looks.MapGet("/options", (ClaimsPrincipal user, IModerationService moderation) =>

@@ -21,10 +21,7 @@ export interface RoomPreview {
 export function roomPreview(canvas: HTMLCanvasElement): RoomPreview {
   let scene: Promise<{ show: (snapshot: RoomSnapshot) => void }> | undefined;
   const make = async (): Promise<{ show: (snapshot: RoomSnapshot) => void }> => {
-    const [{ Engine }, { RoomScene }, { loadPropDesigns }] = await Promise.all([
-      import("@babylonjs/core/Engines/engine"), import("./scene"), import("./props"),
-    ]);
-    await loadPropDesigns();
+    const [{ Engine }, { RoomScene }] = await Promise.all([import("@babylonjs/core/Engines/engine"), import("./scene")]);
     const engine = new Engine(canvas, true, { stencil: true, canvasTabIndex: -1 });
     const made = new RoomScene(engine, undefined, false);
     made.markArrival = true;
@@ -42,12 +39,12 @@ export function roomPreview(canvas: HTMLCanvasElement): RoomPreview {
       await this.draw(roomId, snapshot, draftLook);
     },
     async draw(roomId, snapshot, draftLook) {
-      // The scene first (making it reads the looks, which would wipe a draft look set before it), then every room's draft look (the live one where it has none) as
-      // they are now with the editor's draft over its room's: a draft that has been discarded or published leaves nothing behind.
+      // The scene first, then the prop designs and every room's draft look (the live one where it has none) as they are now, an import since the page was opened
+      // among them, with the editor's draft over its room's: a draft that has been discarded or published leaves nothing behind.
       scene ??= make();
       const made = await scene;
-      const { loadLooks, setDraftLook } = await import("./looks");
-      await loadLooks(true);
+      const { loadContent, setDraftLook } = await import("./looks");
+      await loadContent(true);
       if (draftLook) {
         setDraftLook(roomId, draftLook);
       }

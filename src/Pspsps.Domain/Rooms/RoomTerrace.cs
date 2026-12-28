@@ -10,8 +10,11 @@ namespace Pspsps.Domain.Rooms;
 /// </summary>
 public sealed partial record RoomTerrace(double X, double Z, double Width, double Depth, double Height, string? Colour = null, bool Round = false, string? Slope = null, double Base = 0, string? Surface = null, string? Edge = null)
 {
-    /// <summary>The one surface a ramp may have: the browser shapes it into ridges and gullies with rock and earth tracks, and cats stand on that shape.</summary>
+    /// <summary>A surface a ramp may have: the browser shapes it into ridges and gullies with rock and earth tracks, and cats stand on that shape.</summary>
     public const string Mountain = "mountain";
+
+    /// <summary>The other: the top of the island (client/src/summit.ts), a flat top with a rounded lip, cliffs, a bank, and the alpine slide's runs down its front. A browser from before it draws the even slope.</summary>
+    public const string Summit = "summit";
 
     /// <summary>The sides a sloped terrace may rise toward: it climbs evenly from the ground at the far edge to <see cref="Height"/> at this one, with no steps.</summary>
     public static readonly IReadOnlyList<string> Slopes = ["west", "east", "north", "south"];
@@ -39,9 +42,9 @@ public sealed partial record RoomTerrace(double X, double Z, double Width, doubl
             {
                 yield return $"{name}: slopes toward {terrace.Slope}, which is not west, east, north or south.";
             }
-            else if (terrace.Surface is not null and not Mountain)
+            else if (terrace.Surface is not null and not (Mountain or Summit))
             {
-                yield return $"{name}: has the surface {terrace.Surface}, which is not {Mountain}.";
+                yield return $"{name}: has the surface {terrace.Surface}, which is not {Mountain} or {Summit}.";
             }
             else if (terrace.Surface is not null && terrace.Slope is null)
             {

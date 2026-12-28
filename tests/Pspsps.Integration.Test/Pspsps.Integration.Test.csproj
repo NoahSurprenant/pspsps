@@ -10,6 +10,7 @@
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="frozen-rink-before.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Pspsps.Domain.Test/flight-cases.json" Link="flight-cases.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
