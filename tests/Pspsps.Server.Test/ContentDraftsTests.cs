@@ -556,11 +556,12 @@ public sealed class ContentDraftsTests
 
         Assert.Multiple(() =>
         {
-            foreach (var kind in new[] { "mall4-clothes-rack", "mall3-pastry-case", "mall3-food-counter" })
+            foreach (var kind in new[] { "mall4-clothes-rack", "mall3-food-counter" })
             {
                 Assert.That(props.Count(prop => prop.Kind == kind), Is.EqualTo(1), kind);
             }
 
+            Assert.That(Content.AllLooks.Single(look => look.Id == "mall").Look.Backdrop.Parts.Count(part => part.Colour == "#dff3f7"), Is.EqualTo(1), "the pastry case's glass, past the side of the floor");
             Assert.That(props.Count(prop => prop.Kind.StartsWith("mall4-table-", StringComparison.Ordinal) && prop.Radius >= 1.6), Is.EqualTo(3), "big tables");
             Assert.That(floor.Any(step => step.Op == "polygon" && step.Colour == "#23504b"), Is.True, "the entrance mat");
             Assert.That(floor.Any(step => step.Colour == "#7fcfc4"), Is.True, "the third tone of the checks");
