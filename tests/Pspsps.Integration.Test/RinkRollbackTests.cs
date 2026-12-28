@@ -14,6 +14,13 @@ public sealed class RinkRollbackTests
 {
     private const string Rink = "ice-rink";
 
+    private const string Cafe = "cafe";
+
+    /// <summary>The starting rooms are all indoors and the square, so the rink is walked to by a door between it and the café, clear of both rinks' boards.</summary>
+    private static readonly DoorLayout FromTheCafe = new("rink", RoomEdge.West, 1.5, Rink, Cafe);
+
+    private static readonly DoorLayout ToTheCafe = new(Cafe, RoomEdge.South, 0, Cafe, FromTheCafe.Id) { Inset = 3 };
+
     private static readonly DateTimeOffset January = new(2027, 1, 15, 12, 0, 0, TimeSpan.Zero);
 
     private static readonly DateTimeOffset July = new(2027, 7, 15, 12, 0, 0, TimeSpan.Zero);
@@ -33,7 +40,17 @@ public sealed class RinkRollbackTests
     private static ContentFile FileWith(RoomOverlay overlay)
     {
         var all = ContentFile.Embedded();
-        return new ContentFile(Rooms: [.. all.RoomList.Where(room => room.Id == Rink)], Looks: new DraftLooks(Variants: all.VariantList), Painters: all.PainterList, Overlays: [overlay]);
+        return new ContentFile(Rooms: [.. all.RoomList.Where(room => room.Id == Rink).Select(room => room with { Layout = room.Layout with { Doors = [ToTheCafe] } })], Looks: new DraftLooks(Variants: all.VariantList), Painters: all.PainterList, Overlays: [overlay]);
+    }
+
+    /// <summary>Gives the live café the door to the rink, or takes it away again.</summary>
+    private static async Task CafeLeadsToTheRinkAsync(bool leads)
+    {
+        await using var db = Db();
+        var cafe = await db.RoomVersions.SingleAsync(v => v.RoomId == Cafe && v.State == RoomVersionState.Published);
+        var others = cafe.Layout.Doors.Where(door => door.Id != FromTheCafe.Id);
+        db.Entry(cafe).Property(v => v.Layout).CurrentValue = cafe.Layout with { Doors = [.. leads ? others.Append(FromTheCafe) : others] };
+        await db.SaveChangesAsync();
     }
 
     /// <summary>The live overlay of that ID as it is written: what it adds and takes away, its look, its name and its dates.</summary>
@@ -73,6 +90,7 @@ public sealed class RinkRollbackTests
         _admin = player.Id;
         PostgresFixture.Game.Admins.Add(_admin);
         await ClearAsync();
+        await CafeLeadsToTheRinkAsync(true);
         var report = await Editor.ImportAsync(FileWith(Before), _admin, CancellationToken.None);
         Assert.That(report.Problems, Is.Empty);
         await Editor.PublishAsync(Rink, [], _admin, CancellationToken.None);
@@ -89,6 +107,7 @@ public sealed class RinkRollbackTests
         db.RoomOverlays.RemoveRange(await db.RoomOverlays.Where(o => o.RoomId == Rink).ToListAsync());
         db.RoomLooks.RemoveRange(await db.RoomLooks.Where(l => l.Id == Rink).ToListAsync());
         await db.SaveChangesAsync();
+        await CafeLeadsToTheRinkAsync(false);
         await PostgresFixture.Game.Get<IRoomLibrary>().RefreshAsync(CancellationToken.None);
     }
 
