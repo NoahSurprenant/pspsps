@@ -143,9 +143,9 @@ public sealed record RoomDefinition(
 
     /// <summary>
     /// How many tables for Paw Four stand here (the <see cref="PropKinds.Books2GameTable"/> props, the Agents' Command
-    /// Room's <see cref="PropKinds.AgentsBriefingTable"/> and the Wildpaw Glade's <see cref="PropKinds.GladeFeastTable"/>), numbered in the order the room lists them.
+    /// Room's <see cref="PropKinds.AgentsBriefingTable"/> or <see cref="PropKinds.AgentsPitTable"/> and the Wildpaw Glade's <see cref="PropKinds.GladeFeastTable"/>), numbered in the order the room lists them.
     /// </summary>
-    public int GameTables => Props.Count(p => p.Kind is PropKinds.Books2GameTable or PropKinds.AgentsBriefingTable or PropKinds.GladeFeastTable);
+    public int GameTables => Props.Count(p => p.Kind is PropKinds.Books2GameTable or PropKinds.AgentsBriefingTable or PropKinds.AgentsPitTable or PropKinds.GladeFeastTable);
 
     /// <summary>Whether the Dojo's gate to its card duels stands here (a <see cref="PropKinds.DojoNewGate"/> among the props).</summary>
     public bool HasDuelGate => Props.Any(p => p.Kind == PropKinds.DojoNewGate);

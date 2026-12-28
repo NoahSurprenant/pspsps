@@ -35,6 +35,7 @@ public sealed class PeaksidePhonesTests
         PropKinds.AgentsBriefingTable, PropKinds.AgentsTube, PropKinds.AgentsCell, PropKinds.AgentsOldDesk,
         PropKinds.AgentsLabBench, PropKinds.AgentsMissionTerminal, PropKinds.AgentsConsole, PropKinds.AgentsShelf,
         PropKinds.PhonesLanding, PropKinds.PhonesCoffeeTable, PropKinds.AgentsSpeakerTower, PropKinds.AgentsFilesDesk, PropKinds.AgentsGearRack,
+        PropKinds.AgentsPitTable,
     ];
 
     /// <summary>The stretch of ground added to the village for the Phones door: x from 12 to 13.8, z from 4.1 to the back edge.</summary>
@@ -48,8 +49,8 @@ public sealed class PeaksidePhonesTests
         return (boxes.Max(box => box.X1) - boxes.Min(box => box.X0)) * prop.Radius / size;
     }
 
-    /// <summary>How high both rooms' walls go: nothing of either rises out of them.</summary>
-    private const double WallHeight = 4;
+    /// <summary>How high a room's walls go (the Command Room's have a band of their own over the browser's 4 m): nothing rises out of them.</summary>
+    private static double WallHeight(string id) => id == Command ? 4.9 : 4;
 
     private static (double Size, IReadOnlyList<PropPart> Parts) DesignOf(string kind)
     {
@@ -161,17 +162,17 @@ public sealed class PeaksidePhonesTests
     public void TheBriefingTable_IsATableOfPawFour() =>
         Assert.Multiple(() =>
         {
-            Assert.That(Single(Room(Command), PropKinds.AgentsBriefingTable), Is.Not.Null);
+            Assert.That(Single(Room(Command), PropKinds.AgentsPitTable), Is.Not.Null);
             Assert.That(Room(Command).Props.Count(prop => prop.Kind == PropKinds.Books2GameTable), Is.Zero, "the briefing table is the room's only table");
         });
 
-    /// <summary>Nothing pokes up out of either room: the walls are 4 m high.</summary>
+    /// <summary>Nothing pokes up out of either room.</summary>
     [TestCaseSource(nameof(Rooms))]
     public void NothingRisesAboveTheRoom(string id) =>
         Assert.Multiple(() =>
         {
-            Assert.That(Look(id).Backdrop.Parts.Select((part, i) => (i, BackdropClearance.Box(part).Y1)).Where(p => p.Y1 > WallHeight + 1e-9), Is.Empty, "backdrop parts above the walls");
-            Assert.That(DrawnTops(id).Where(drawn => drawn.Top > WallHeight + 1e-9), Is.Empty, "props above the walls");
+            Assert.That(Look(id).Backdrop.Parts.Select((part, i) => (i, BackdropClearance.Box(part).Y1)).Where(p => p.Y1 > WallHeight(id) + 1e-9), Is.Empty, "backdrop parts above the walls");
+            Assert.That(DrawnTops(id).Where(drawn => drawn.Top > WallHeight(id) + 1e-9), Is.Empty, "props above the walls");
         });
 
     /// <summary>Nothing stands out in the dark round a room: the backdrop keeps to its walls.</summary>
@@ -326,20 +327,19 @@ public sealed class PeaksidePhonesTests
     }
 
     /// <summary>
-    /// As the reference's command room: the briefing table in the middle under a wall of screens, the tube up at the back
-    /// right, the cell at the front left, the lab at the front right and the missions board on the right wall.
+    /// As the reference's command room: the briefing table down in a pit in the middle under a wall of screens, raised platforms
+    /// round it with the tube up at the back right, the cell on the left, the lab at the front right and the missions board on the right wall.
     /// </summary>
     [Test]
     public void TheCommandRoom_IsLaidOutAsTheReference()
     {
         var command = Room(Command);
         var tube = command.GetDoor(Phones);
-        var table = Single(command, PropKinds.AgentsBriefingTable);
+        var table = Single(command, PropKinds.AgentsPitTable);
         var cell = Single(command, PropKinds.AgentsCell);
         var lab = Single(command, PropKinds.AgentsLabBench);
         var missions = Single(command, PropKinds.AgentsMissionTerminal);
         var towers = command.Props.Where(prop => prop.Kind == PropKinds.AgentsSpeakerTower).ToList();
-        var files = Single(command, PropKinds.AgentsFilesDesk);
         var tower = DesignOf(PropKinds.AgentsSpeakerTower);
 
         Assert.Multiple(() =>
@@ -348,13 +348,14 @@ public sealed class PeaksidePhonesTests
             Assert.That((tube.Spot.X > command.Width / 4, tube.Spot.Z > command.Depth / 4), Is.EqualTo((true, true)), "the tube at the back right");
             Assert.That(RoomFloor.Walks(command, tube.Spot), Is.True);
             Assert.That(Math.Abs(table.Spot.X), Is.LessThan(2), "the briefing table in the middle");
-            Assert.That(DrawnWidth(table), Is.InRange(9, 11), "on its raised platform, nine or ten metres across with its steps (the turned octagon measured square)");
-            Assert.That(table.Block, Is.GreaterThan(4), "cats walk round it");
+            Assert.That(DrawnWidth(table), Is.InRange(4.5, 6), "a big table with three chairs either side");
+            Assert.That(table.Block, Is.GreaterThan(2), "cats walk round it");
+            Assert.That(command.Terraces, Has.Count.EqualTo(4), "a platform in each corner");
+            Assert.That(command.Terraces.Select(terrace => Math.Abs(table.Spot.X - terrace.X) - (terrace.Width / 2)), Has.All.GreaterThan(2), "the table and the aisle to it lie lower than all of them");
             Assert.That(towers.Select(prop => Math.Sign(prop.Spot.X)).Order(), Is.EqualTo(new[] { -1, 1 }), "a speaker tower either side of the screen");
             Assert.That(towers.Select(prop => prop.Spot.Z), Has.All.GreaterThan((command.Depth / 2) - 1.5), "against the back wall");
-            Assert.That(tower.Parts.Max(part => BackdropClearance.Box(part).Y1), Is.InRange(3.5, WallHeight), "from the floor nearly to the ceiling");
+            Assert.That(tower.Parts.Max(part => BackdropClearance.Box(part).Y1), Is.InRange(3.5, WallHeight(Command)), "from the floor nearly to the ceiling");
             Assert.That(DrawnWidth(missions), Is.GreaterThanOrEqualTo(2.8), "the missions board, big and standing free");
-            Assert.That(files.Spot.X, Is.LessThan(-command.Width / 4), "the files desk on the left");
             Assert.That(command.Props.Count(prop => prop.Kind == PropKinds.AgentsShelf), Is.GreaterThanOrEqualTo(1), "a tall shelf of files");
             Assert.That((cell.Spot.X < -command.Width / 4, cell.Radius >= 2.2), Is.EqualTo((true, true)), "the cell, big, on the left");
             Assert.That((lab.Spot.X > command.Width / 4, lab.Spot.Z < 0), Is.EqualTo((true, true)), "the lab at the front right");
@@ -385,6 +386,34 @@ public sealed class PeaksidePhonesTests
             Assert.That(hatch.Hatch?.Facing, Is.Zero);
             Assert.That(wall - (hatch.Spot.Z + fixedParts.Max(box => box.Z1)), Is.InRange(-0.02, 0.2), "its back against the wall");
             Assert.That(hatch.Spot.Z + hingeZ + lidWidth, Is.LessThanOrEqualTo(wall), "its door swung open stays inside the wall");
+        });
+    }
+
+    /// <summary>A cat gets to the table (on the side towards the front: props.ts, besideProp) and up onto every platform.</summary>
+    [Test]
+    public void InTheCommandRoom_ACatGetsToTheTableAndOntoEveryPlatform()
+    {
+        var command = Room(Command);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ShapedFloor.OutOfReach(command, [Single(command, PropKinds.AgentsPitTable)]), Is.Empty);
+            Assert.That(ShapedFloor.OutOfReach(command, command.Terraces.Select(terrace => new Prop("platform", new Position(terrace.X, terrace.Z - (terrace.Depth / 2) + 0.6), 0.1))), Is.Empty);
+        });
+    }
+
+    /// <summary>The live rooms place these until they are published again: their kinds, designs and painters stay as they are.</summary>
+    [Test]
+    public void WhatTheLiveCommandRoomPlaces_StaysDrawable_AndItsTableStillPlays()
+    {
+        var old = new[] { PropKinds.AgentsBriefingTable, PropKinds.AgentsFilesDesk };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PropKinds.All, Is.SupersetOf(old));
+            Assert.That(Content.PropDesignList.Select(design => design.Kind), Is.SupersetOf(old));
+            Assert.That(Content.PainterList.Select(painter => painter.Id), Is.SupersetOf(new[] { "agents-floor", "agents-wall" }));
+            Assert.That((Layout(Command) with { Props = [new Prop(PropKinds.AgentsBriefingTable, new Position(0, 1.75), 5.1)] }).ToDefinition(Command).GameTables, Is.EqualTo(1));
         });
     }
 
