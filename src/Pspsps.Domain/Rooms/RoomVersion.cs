@@ -46,10 +46,10 @@ public sealed class RoomVersion
     public RoomLook? Look { get; private set; }
 
     /// <summary>
-    /// The overlays this version brings (each replaces the room's live overlay of the same ID, or adds one) once it is published, or null for
-    /// a version that brings none. Like the look, they are drafted, scheduled and published with the layout, never before it.
+    /// What a draft changes of the room's overlays once it is published, or the overlays a version was live with; null for a draft that
+    /// leaves them as they are. Like the look, they are drafted, scheduled, published and rolled back with the layout.
     /// </summary>
-    public IReadOnlyList<RoomOverlay>? Overlays { get; private set; }
+    public VersionOverlays? Overlays { get; private set; }
 
     public Guid? CreatedBy { get; private set; }
 
@@ -114,6 +114,30 @@ public sealed class RoomVersion
     public void SetOverlay(RoomOverlay overlay)
     {
         ArgumentNullException.ThrowIfNull(overlay);
+        ChangeOverlays(overlay, bring: true);
+    }
+
+    /// <summary>The live <paramref name="overlay"/> is gone once the draft is published; like any edit it takes a schedule off.</summary>
+    public void TakeOverlay(RoomOverlay overlay)
+    {
+        ArgumentNullException.ThrowIfNull(overlay);
+        ChangeOverlays(overlay, bring: false);
+    }
+
+    /// <summary>Forgets what the draft does to the overlay of that ID, so the live one (or none) stays as it is; false when it did nothing to it.</summary>
+    public bool LeaveOverlay(string overlayId)
+    {
+        if (State != RoomVersionState.Draft || Overlays is null || Overlays.Brings.Concat(Overlays.Takes).All(o => o.Id != overlayId))
+        {
+            return false;
+        }
+
+        KeepWithDraft([.. Overlays.Brings.Where(o => o.Id != overlayId)], [.. Overlays.Takes.Where(o => o.Id != overlayId)]);
+        return true;
+    }
+
+    private void ChangeOverlays(RoomOverlay overlay, bool bring)
+    {
         if (State != RoomVersionState.Draft)
         {
             throw new DomainException("Only a draft can be edited: make a new draft from this version.");
@@ -124,25 +148,29 @@ public sealed class RoomVersion
             throw new DomainException($"An overlay of {overlay.RoomId} cannot go with a draft of {RoomId}.");
         }
 
-        Overlays = [.. (Overlays ?? []).Where(o => o.Id != overlay.Id), overlay];
+        var brings = (Overlays?.Brings ?? []).Where(o => o.Id != overlay.Id);
+        var takes = (Overlays?.Takes ?? []).Where(o => o.Id != overlay.Id);
+        KeepWithDraft([.. bring ? brings.Append(overlay) : brings], [.. bring ? takes : takes.Append(overlay)]);
+    }
+
+    private void KeepWithDraft(IReadOnlyList<RoomOverlay> brings, IReadOnlyList<RoomOverlay> takes)
+    {
+        Overlays = brings.Count + takes.Count == 0 ? null : new VersionOverlays { Brings = brings, Takes = takes };
         Revision++;
         GoLiveAt = null;
         ScheduledBy = null;
     }
 
-    /// <summary>Takes the draft's overlay of that ID away; false when it had none.</summary>
-    public bool DropOverlay(string overlayId)
+    /// <summary>Records all the overlays that are live with a version as it goes live, and again as it is replaced (an admin may have changed one by hand meanwhile), so going back to it brings them back.</summary>
+    public void KeepOverlays(IReadOnlyList<RoomOverlay> live)
     {
-        if (State != RoomVersionState.Draft || Overlays is null || Overlays.All(o => o.Id != overlayId))
+        ArgumentNullException.ThrowIfNull(live);
+        if (State == RoomVersionState.Draft)
         {
-            return false;
+            throw new DomainException("A draft has no live overlays: they are recorded as it is published.");
         }
 
-        Overlays = Overlays.Where(o => o.Id != overlayId).ToList() is { Count: > 0 } rest ? rest : null;
-        Revision++;
-        GoLiveAt = null;
-        ScheduledBy = null;
-        return true;
+        Overlays = new VersionOverlays { Live = live };
     }
 
     /// <summary>Takes the draft's own look away, so it goes live with the look the room has now; like any edit it takes a schedule off.</summary>
@@ -210,6 +238,14 @@ public sealed class RoomVersion
         State = RoomVersionState.Archived;
     }
 
-    /// <summary>A new draft of the room with this version's layout, to edit or to go back to.</summary>
-    public RoomVersion DraftFrom(int number, Guid? createdBy, DateTimeOffset now) => Draft(RoomId, number, Layout, createdBy, now, Look);
+    /// <summary>
+    /// A new draft of the room with this version's layout and look, and what brings back its overlays from those live now
+    /// (<paramref name="liveOverlays"/>), to edit or to go back to.
+    /// </summary>
+    public RoomVersion DraftFrom(int number, Guid? createdBy, DateTimeOffset now, IReadOnlyCollection<RoomOverlay> liveOverlays)
+    {
+        var draft = Draft(RoomId, number, Layout, createdBy, now, Look);
+        draft.Overlays = Overlays?.BackFrom(liveOverlays);
+        return draft;
+    }
 }
