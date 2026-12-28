@@ -162,7 +162,7 @@ function keyOf(what: unknown): string {
 const partKey = ({ shape, at }: Pick<Part, "shape" | "at">): string => `${shape} ${at.join(" ")}`;
 
 /** The parts of <backdrop> as they stand while the room wears the seasonal look <variant>. */
-function partsIn(backdrop: RoomLookData["backdrop"], variant: string | null | undefined): Part[] {
+export function partsIn(backdrop: RoomLookData["backdrop"], variant: string | null | undefined): Part[] {
   const season = backdrop.seasons?.find(({ look }) => look === variant);
   if (!season) {
     return backdrop.parts;

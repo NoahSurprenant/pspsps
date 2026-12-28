@@ -5,6 +5,7 @@ import { farBankParts, riverParts } from "./cascadeScene";
 import { hallParts as fireHall } from "./fireScene";
 import { caveParts, summitParts } from "./snowScene";
 import { loadModels, modelData, modelNames, type MeshData } from "./meshes";
+import { partsIn, type BackdropSeason } from "./looks";
 import { propParts, setPropDesigns, type Part, type PropDesign } from "./props";
 import { blocksOfParts, blocksOfTerraces, designStages, flatTopFights, meshFights, meshOfParts, zFights, type BackdropBox, type Block } from "./zFight";
 import type { TerraceView } from "./types";
@@ -74,9 +75,12 @@ describe("flatTopFights", () => {
 });
 
 type DraftProp = { kind: string; spot: { x: number; z: number }; radius: number; facing?: number };
-type Draft = { rooms: { id: string; layout: { terraces?: TerraceView[]; props?: DraftProp[] }; look?: { backdrop?: { parts: BackdropBox[] } } }[]; propDesigns: PropDesign[] };
+type Draft = { rooms: { id: string; layout: { terraces?: TerraceView[]; props?: DraftProp[] }; look?: { backdrop?: { parts: BackdropBox[]; seasons?: BackdropSeason[] } } }[]; propDesigns: PropDesign[] };
 const file = JSON.parse(drafts) as Draft;
 const rooms = file.rooms;
+// Each room's scenery as it stands in every season that has its own.
+const seasons = rooms.flatMap((room) => (room.look?.backdrop?.seasons ?? []).map((season) =>
+  [`${room.id} in ${season.look}`, season, partsIn({ parts: (room.look?.backdrop?.parts ?? []) as Part[], seasons: [season] }, season.look)] as const));
 // The designs as a database that exists draws them: the starting ones, with the file's over them.
 const designs = [...new Map([...(JSON.parse(startingDesigns) as PropDesign[]), ...file.propDesigns].map((design) => [design.kind, design])).values()];
 
@@ -85,6 +89,13 @@ describe("the draft rooms", () => {
     const found = zFights([...blocksOfParts(room.look?.backdrop?.parts ?? []), ...blocksOfTerraces(room.layout.terraces ?? [])]);
 
     expect(found, [id, ...found.slice(0, 20)].join("\n")).toEqual([]);
+  });
+
+  it.each(seasons)("%s has no z-fighting faces either", (_name, season, parts) => {
+    const turned = meshFights(meshOfParts(season.adds.filter((part) => part.shape === "box" || part.shape === "cylinder")));
+    const found = [...zFights(blocksOfParts(parts as BackdropBox[])), ...turned];
+
+    expect(found, found.slice(0, 20).join("\n")).toEqual([]);
   });
 });
 
