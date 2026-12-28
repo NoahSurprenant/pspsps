@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import drafts from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
 import startingDesigns from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
-import { modelData, type MeshData } from "./meshes";
+import { loadModels, modelData, modelNames, type MeshData } from "./meshes";
 import { propParts, setPropDesigns, type Part, type PropDesign } from "./props";
 import { blocksOfParts, blocksOfTerraces, designStages, flatTopFights, meshFights, meshOfParts, zFights, type BackdropBox, type Block } from "./zFight";
 import type { TerraceView } from "./types";
@@ -161,12 +161,16 @@ describe("meshFights", () => {
 
 // The shop fronts and lodges are built in Blender (scripts/blender), each box a hair larger than the last and nudged off any
 // plane an earlier box of another colour shows a face in.
-const models = ["town-square-coffee", "town-square-club", "town-square-clothes", "plaza-pet-shop", "plaza-hotel", "plaza-mall", "plaza-pizza", "ski-lodge", "ski-phones", "fire-dojo-crater", "fire-dojo-flame", "water-dojo-cavern", "dojo-chain-link", "snow-dojo-cliff", "snow-dojo-ice"];
 
 describe("the built-in models", () => {
-  it.each(models)("%s has no z-fighting faces", (name) => {
-    const found = meshFights(modelData(name) ?? { positions: [], indices: [], colours: [] });
+  // Those fetched when a room needs them too.
+  beforeAll(() => loadModels(modelNames));
 
+  it.each(modelNames)("%s has no z-fighting faces", (name) => {
+    const mesh = modelData(name);
+    const found = mesh ? meshFights(mesh) : [];
+
+    expect(mesh?.indices.length, "a mesh to check").toBeGreaterThan(0);
     expect(found, found.join("\n")).toEqual([]);
   });
 });

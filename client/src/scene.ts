@@ -66,6 +66,7 @@ import catModelUrl from "./models/cat.glb?url";
 import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, FrogTrick, GardenView, OutfitView, PetView, PropView, RoomSnapshot, TerraceView, ThrowView } from "./types";
 import { walks } from "./floor";
 import { floorMesh, type FloorPoint } from "./floorShape";
+import { modelData } from "./meshes";
 import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
 import { OutdoorLight } from "./daylightScene";
@@ -2146,6 +2147,8 @@ const shapes = new RecentRooms<VertexData | null>(4);
 
 /** buildParts, from the shape built for the same parts before if a recent room built it. */
 function buildKept(scene: Scene, name: string, parts: readonly Part[], snow = false): Mesh | undefined {
+  // A shape missing a mesh that hasn't come is not kept: it is whole the next time it is drawn.
+  if (parts.some((part) => part.shape === "model" && !modelData(part.model))) return buildParts(scene, name, parts, { snow });
   const shape = shapes.get(shortKey(`${name}${snow ? "/snow" : ""}:${JSON.stringify(parts)}`), () => mergeParts(parts, undefined, snow) ?? null);
   return meshOf(scene, name, shape ?? undefined);
 }

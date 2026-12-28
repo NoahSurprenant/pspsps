@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import drafts from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
 import { inOutline } from "./floor";
-import { modelData } from "./meshes";
+import { loadModels, modelData, modelNames } from "./meshes";
 import { snowless } from "./weather";
 
 interface Spot { x: number; z: number }
@@ -12,11 +12,16 @@ const rooms = (JSON.parse(drafts) as { rooms: Room[] }).rooms;
 /** The rock an element dojo stands in: made by a script to follow its floor, placed once at the room's middle. */
 describe.each([["fire-dojo", "fire-dojo-crater"], ["water-dojo", "water-dojo-cavern"], ["snow-dojo", "snow-dojo-cliff"], ["snow-dojo", "snow-dojo-ice"]])("%s's %s", (id, model) => {
   const room = rooms.find((r) => r.id === id);
-  const mesh = modelData(model) ?? { positions: [], indices: [], colours: [] };
-  // Its corners in the room: the game mirrors a mesh front to back.
-  const corners = Array.from({ length: mesh.positions.length / 3 }, (_, i) => {
-    const [x = 0, y = 0, z = 0] = mesh.positions.slice(i * 3, i * 3 + 3);
-    return { x, y, z: -z };
+  let mesh = { positions: [] as number[], indices: [] as number[] };
+  let corners: { x: number; y: number; z: number }[] = [];
+  beforeAll(async () => {
+    await loadModels([model]);
+    mesh = modelData(model) ?? mesh;
+    // Its corners in the room: the game mirrors a mesh front to back.
+    corners = Array.from({ length: mesh.positions.length / 3 }, (_, i) => {
+      const [x = 0, y = 0, z = 0] = mesh.positions.slice(i * 3, i * 3 + 3);
+      return { x, y, z: -z };
+    });
   });
 
   it("is placed once, at its own size, where it was made to stand", () => {
@@ -34,8 +39,15 @@ describe.each([["fire-dojo", "fire-dojo-crater"], ["water-dojo", "water-dojo-cav
   });
 
   it("is light enough for a phone", () => {
+    expect(mesh.indices.length / 3).toBeGreaterThan(100);
     expect(mesh.indices.length / 3).toBeLessThan(5000);
   });
+});
+
+it("names only meshes this build has", () => {
+  const named = new Set(rooms.flatMap((room) => room.look?.backdrop.parts.flatMap((part) => part.model ?? []) ?? []));
+
+  expect([...named].filter((name) => !modelNames.includes(name))).toEqual([]);
 });
 
 it("draws the snow dojo's ice in a colour winter's snow never lies on", () => {

@@ -12,6 +12,7 @@ vi.mock("./scene", () => ({ RoomScene: class {
 vi.mock("./looks", () => ({
   loadLooks: async (preview?: boolean) => { calls.push(preview ? "loadLooks preview" : "loadLooks"); },
   setDraftLook: (id: string) => { calls.push(`draftLook ${id}`); },
+  modelsOf: () => [],
 }));
 
 import { previewUrl, roomPreview } from "./roomPreview";

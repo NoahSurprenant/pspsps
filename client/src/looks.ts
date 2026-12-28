@@ -11,8 +11,9 @@ import { paintBrickWall, paintChecker, paintPanelledWall, paintPlanks, paintTile
 import { setCaves, setOpenLandscapes } from "./doors";
 import { paintSteps, painterRecipe, setRecipes, type PainterRecipe, type WildlifeRecipe } from "./recipes";
 import type { FloorPoint } from "./floorShape";
+import { within } from "./lazy";
 import { loadPropDesigns, palette, type Part } from "./props";
-import type { DoorView } from "./types";
+import type { DoorView, RoomSnapshot } from "./types";
 
 export interface RoomLook {
   /** The colour behind everything: the sky, or an indoor room's dim. */
@@ -43,6 +44,8 @@ export interface RoomLook {
   floorVariant?: string;
   /** What the room's paintings are kept under: it changes with the look's data and painter recipes, so a changed look is never drawn from an older picture. */
   paintKey?: string;
+  /** The built-in meshes among its backdrop's parts. */
+  models?: readonly string[];
   /** What stands behind the back wall (and round the room), in the room's own space. */
   backdrop(plan: Floorplan, wallHeight: number): Part[];
 }
@@ -175,6 +178,7 @@ function lookFromData(data: RoomLookData): RoomLook {
     cave: data.cave ?? false,
     floorShape: data.floorShape?.length ? data.floorShape : undefined,
     wildlife: data.wildlife || undefined,
+    models: [...new Set(data.backdrop.parts.flatMap((part) => (part.shape === "model" ? [part.model] : [])))],
     backdrop: (plan, wallHeight) => [...(generate ? generate(plan, wallHeight) : []), ...data.backdrop.parts],
   };
 }
@@ -218,12 +222,12 @@ let showingDrafts = false;
 /** How long a room waits for looks read again before it is drawn, in milliseconds: long enough for most, short enough to hold nobody up. */
 const patience = 1000;
 
-let reading: Promise<boolean> | undefined;
+let reading: Promise<void> | undefined;
 
-/** Reads the prop designs and the looks again, once however many ask; whether they were read. A failed read leaves those there were. */
-function readAgain(): Promise<boolean> {
+/** Reads the prop designs and the looks again, once however many ask. A failed read leaves those there were. */
+function readAgain(): Promise<void> {
   // The looks last: until they too are read this page still has the old version, and the next room asks again.
-  reading ??= loadPropDesigns().then(() => loadLooks()).then(() => true, () => false).finally(() => {
+  reading ??= loadPropDesigns().then(() => loadLooks()).finally(() => {
     reading = undefined;
   });
   return reading;
@@ -236,18 +240,13 @@ function readAgain(): Promise<boolean> {
  */
 export async function keepLooksFresh(wanted: string | null | undefined, redraw: () => void, wait = patience): Promise<void> {
   if (!wanted || wanted === version || showingDrafts) return;
-  const read = readAgain();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = Symbol("late");
-  const first = await Promise.race([read, new Promise<symbol>((resolve) => {
-    timer = setTimeout(() => resolve(late), wait);
-  })]);
-  clearTimeout(timer);
-  if (first === late) {
-    void read.then((fresh) => {
-      if (fresh) redraw();
-    });
-  }
+  await within(readAgain(), wait, redraw);
+}
+
+/** The built-in meshes the looks of <room> (or, in the open world, of its rooms) are drawn with: fetched before it is drawn (meshes.ts, loadModels). */
+export function modelsOf(room: Pick<RoomSnapshot, "roomId" | "chunks">): string[] {
+  const ids = room.chunks?.length ? room.chunks.map((chunk) => chunk.roomId) : [room.roomId];
+  return ids.flatMap((id) => rooms.get(id)?.models ?? []);
 }
 
 /** Reads the looks again only when the world kind changes: the admins' preview world has draft looks, every other world the published ones (read at page load). A home (no world) keeps what is shown. */

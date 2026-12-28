@@ -8,7 +8,7 @@ import { addressNote, linkUrl, loginUrl } from "./link";
 import {
   GameConnection, NetworkBannedError, fetchMe, fetchNetworkBan, fetchProviders, messageOf, playAsGuest, signOut,
 } from "./net";
-import { lazily } from "./lazy";
+import { lazily, within } from "./lazy";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
@@ -1608,6 +1608,10 @@ async function goTo(roomId: string, stay?: Room): Promise<void> {
  * A load that fails leaves the page in `stay` (with what it said meanwhile) when the server kept the cat there.
  * The next room is drawn only once <covered> (the curtain over the old one) has settled too.
  */
+/** How long a room waits for its big meshes (meshes.ts) before it is drawn without them, in milliseconds. */
+const modelPatience = 8000;
+
+
 async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?: Promise<void>): Promise<void> {
   walkKeys.stop();
   room = undefined;
@@ -1622,13 +1626,16 @@ async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?:
       const looks = await import("./looks");
       await looks.syncLooks(snapshot.worldId);
       // And as they are now, where rooms were published since this page read them.
-      let drawn: Room | undefined;
-      await looks.keepLooksFresh(snapshot.looks, () => {
+      const drawn: { room?: Room } = {};
+      const drawAgain = (): void => {
         const here = room;
-        if (here && here === drawn) show({ ...here.snapshot, cats: [...here.cats.values()] }, view);
-      });
-      drawn = show(snapshot, view);
-      return drawn;
+        if (here && here === drawn.room) show({ ...here.snapshot, cats: [...here.cats.values()] }, view);
+      };
+      await looks.keepLooksFresh(snapshot.looks, drawAgain);
+      // The big meshes only some rooms have, behind the curtain: drawn without them only when they won't come.
+      await within(import("./meshes").then(({ loadModels }) => loadModels(looks.modelsOf(snapshot))), modelPatience, drawAgain);
+      drawn.room = show(snapshot, view);
+      return drawn.room;
     }, stay, (room) => !room.snapshot.notice);
     // Not where it was going (that room was full): where it landed instead, and why.
     if (shown.snapshot.notice) {

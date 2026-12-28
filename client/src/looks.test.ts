@@ -3,9 +3,10 @@ import seed from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
 import serverLook from "../../src/Pspsps.Domain/Rooms/RoomLook.cs?raw";
 import { cave, openLandscape } from "./doors";
 import {
-  backdropGenerators, floorPainters, groundPainters, keepLooksFresh, loadLooks, lookOf, syncLooks, setDraftLook, setLooks, wallPainters, wildlifeKinds, type LooksData, type RoomLookData,
+  backdropGenerators, floorPainters, groundPainters, keepLooksFresh, loadLooks, lookOf, modelsOf, syncLooks, setDraftLook, setLooks, wallPainters, wildlifeKinds, type LooksData, type RoomLookData,
 } from "./looks";
 import { paints, type Floorplan } from "./paint";
+import type { ChunkView } from "./types";
 
 const plans = {
   "town-square": { width: 24, depth: 16, pond: { x: -7, z: -3, radius: 2.5 }, doors: [] },
@@ -15,6 +16,12 @@ const plans = {
   meadow: { width: 18, depth: 12, pond: null, doors: [] },
   stream: { width: 24, depth: 14, pond: { x: -3, z: -2, radius: 2.4 }, doors: [] },
 } satisfies Record<string, Floorplan>;
+
+const newRoom: RoomLookData = {
+  sky: "#112233", floorColour: "#445566", wallColour: "#778899",
+  floor: { painter: "planks", colour: "#aa8855" }, wall: { painter: "bricks", accent: "#123456" },
+  backdrop: { parts: [{ shape: "box", width: 1, height: 1, depth: 1, at: [0, 3, 8], colour: "#ffffff" }] },
+};
 
 describe("lookOf", () => {
   it("lets an overlay's named variant change a room's colours and nothing else", () => {
@@ -109,11 +116,6 @@ describe("lookOf", () => {
 });
 
 describe("looks as data", () => {
-  const newRoom: RoomLookData = {
-    sky: "#112233", floorColour: "#445566", wallColour: "#778899",
-    floor: { painter: "planks", colour: "#aa8855" }, wall: { painter: "bricks", accent: "#123456" },
-    backdrop: { parts: [{ shape: "box", width: 1, height: 1, depth: 1, at: [0, 3, 8], colour: "#ffffff" }] },
-  };
 
   afterEach(() => setLooks(JSON.parse(seed) as LooksData));
 
@@ -273,6 +275,19 @@ describe("looks as data", () => {
   });
 });
 
+describe("modelsOf", () => {
+  it("names the meshes a room's look is drawn with, each once, or those of every room of the open world shown", () => {
+    const rock = { shape: "model" as const, model: "rock", scale: 1, at: [0, 0, 0] as [number, number, number], colour: "#111111" };
+    const ice = { ...rock, model: "ice" };
+    setLooks({ rooms: [{ id: "cave", look: { ...newRoom, backdrop: { parts: [rock, rock] } } }, { id: "cliff", look: { ...newRoom, backdrop: { parts: [ice] } } }], variants: [] });
+    const chunk = (roomId: string) => ({ roomId }) as ChunkView;
+
+    expect(modelsOf({ roomId: "cave", chunks: null })).toEqual(["rock"]);
+    expect(modelsOf({ roomId: "cave", chunks: [chunk("cave"), chunk("cliff")] })).toEqual(["rock", "ice"]);
+    expect(modelsOf({ roomId: "elsewhere" })).toEqual([]);
+  });
+});
+
 describe("keepLooksFresh", () => {
   const served = { rooms: [] as LooksData["rooms"], variants: [], painters: [], wildlife: [] };
   /** Answers the looks as <version> (none: the server is down), after <gate>; what was asked for. */
@@ -313,13 +328,13 @@ describe("keepLooksFresh", () => {
 
   it("keeps the old look when they can't be read, and asks again for the next room", async () => {
     start();
-    let version: string | undefined;
-    serve(() => version);
+    const server: { version?: string } = {};
+    serve(() => server.version);
 
     await keepLooksFresh("2", never);
     expect(lookOf("hall").sky).toBe("#111111");
 
-    version = "2";
+    server.version = "2";
     await keepLooksFresh("2", never);
     expect(lookOf("hall").sky).toBe("#222222");
   });

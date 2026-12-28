@@ -51,6 +51,8 @@ export function roomPreview(canvas: HTMLCanvasElement): RoomPreview {
       if (draftLook) {
         setDraftLook(roomId, draftLook);
       }
+      const [{ modelsOf }, { loadModels }] = await Promise.all([import("./looks"), import("./meshes")]);
+      await loadModels(modelsOf(snapshot)).catch((error: unknown) => console.error("The room's meshes could not be read.", error));
       made.show(snapshot);
     },
   };
