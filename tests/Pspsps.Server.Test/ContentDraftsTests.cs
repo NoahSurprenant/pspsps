@@ -37,6 +37,14 @@ public sealed class ContentDraftsTests
         Assert.That(problems, Is.Empty);
     }
 
+    [Test]
+    public void EveryRoomInTheFile_FitsTheLookItIsDrawnWith()
+    {
+        var looks = Content.AllLooks.ToDictionary(look => look.Id, look => look.Look);
+
+        Assert.That(Content.RoomList.Where(room => looks.ContainsKey(room.Id)).SelectMany(room => looks[room.Id].PlaceProblems(room.Id, room.Layout)), Is.Empty);
+    }
+
     /// <summary>The ground each placed room is drawn with, as the first test resolves a look (the room's own, or the shared one its layout names); null when it has none.</summary>
     private static List<(string Id, LookGround? Ground)> PlacedGrounds()
     {

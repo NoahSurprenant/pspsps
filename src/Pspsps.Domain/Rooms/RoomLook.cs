@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Pspsps.Domain.Rooms;
@@ -46,6 +47,9 @@ public sealed partial record RoomLook(
     public const int FewestFloorCorners = 3;
 
     public const int MostFloorCorners = 64;
+
+    /// <summary>The least ground an outline of a floor encloses, in square metres.</summary>
+    private const double LeastFloor = 0.01;
 
     public static readonly IReadOnlyList<string> Floors =
         ["town-square", "cafe", "shop", "garden", "pear-orchard", "riverside", "home", "planks", "tiles", "checker"];
@@ -153,19 +157,92 @@ public sealed partial record RoomLook(
             || outline.Any(corner => !double.IsFinite(corner.X) || !double.IsFinite(corner.Z))))
         {
             yield return $"an outline of its floor has {FewestFloorCorners} to {MostFloorCorners} corners, each an x and a z in metres.";
+            yield break;
+        }
+
+        for (var i = 0; i < FloorShape.Count; i++)
+        {
+            if (Math.Abs(RoomFloor.Area(FloorShape[i])) < LeastFloor)
+            {
+                yield return $"outline {i + 1} of its floor encloses nothing.";
+            }
+            else if (RoomFloor.CrossesItself(FloorShape[i]))
+            {
+                yield return $"outline {i + 1} of its floor crosses itself.";
+            }
+        }
+    }
+
+    // What is wrong with the floor drawn in its own outlines for a room laid out as <layout>: it keeps to the room, and lies under
+    // every spot a cat may walk on.
+    private IEnumerable<string> FloorPlaceProblems(RoomLayout layout)
+    {
+        // One that isn't sound is refused for that (Problems).
+        if (FloorShape is null || FloorShapeProblems().Any())
+        {
+            yield break;
+        }
+
+        const double tolerance = 1e-6;
+        if (FloorShape.Any(outline => outline.Any(corner => Math.Abs(corner.X) > (layout.Width / 2) + tolerance || Math.Abs(corner.Z) > (layout.Depth / 2) + tolerance)))
+        {
+            yield return "its floor is drawn past the room.";
+        }
+
+        foreach (var bare in WalkedOver(layout).Where(spot => !FloorShape.Any(outline => RoomFloor.Holds(outline, spot))).Take(1))
+        {
+            yield return string.Create(CultureInfo.InvariantCulture, $"a cat may walk at ({bare.X:0.##}, {bare.Z:0.##}), where no floor is drawn.");
+        }
+    }
+
+    // Spots a cat may walk on, close enough together to find any gap wider than a paw: along each outline's sides, and over the
+    // ground inside it; all of the room's rectangle where it has no outlines.
+    private static IEnumerable<Position> WalkedOver(RoomLayout layout)
+    {
+        const double along = 0.1;
+        const double apart = 0.25;
+        var (x, z) = (layout.Width / 2, layout.Depth / 2);
+        IReadOnlyList<IReadOnlyList<Position>> outlines = layout.Walkable.Count > 0 ? layout.Walkable : [[new(-x, -z), new(x, -z), new(x, z), new(-x, z)]];
+        foreach (var outline in outlines.Where(outline => outline.Count >= FewestFloorCorners))
+        {
+            for (var i = 0; i < outline.Count; i++)
+            {
+                var (from, to) = (outline[i], outline[(i + 1) % outline.Count]);
+                var steps = Math.Clamp((int)Math.Ceiling(from.DistanceTo(to) / along), 1, 10_000);
+                for (var step = 0; step < steps; step++)
+                {
+                    yield return new Position(from.X + ((to.X - from.X) * step / steps), from.Z + ((to.Z - from.Z) * step / steps));
+                }
+            }
+
+            for (var gridX = outline.Min(corner => corner.X); gridX <= outline.Max(corner => corner.X); gridX += apart)
+            {
+                for (var gridZ = outline.Min(corner => corner.Z); gridZ <= outline.Max(corner => corner.Z); gridZ += apart)
+                {
+                    if (RoomFloor.Holds(outline, new Position(gridX, gridZ)))
+                    {
+                        yield return new Position(gridX, gridZ);
+                    }
+                }
+            }
         }
     }
 
     /// <summary>
     /// What is wrong with the look for a room laid out as <paramref name="layout"/>: a placed room's ground is the open world's, level with
-    /// its neighbours', so only a room off the map may have ground far below it (<see cref="LookGround.Drop"/>).
+    /// its neighbours', so only a room off the map may have ground far below it (<see cref="LookGround.Drop"/>); and a floor drawn
+    /// in its own outlines (<see cref="FloorShape"/>) keeps to the room and lies under all a cat may walk on.
     /// </summary>
     public IReadOnlyList<string> PlaceProblems(string id, RoomLayout layout)
     {
         ArgumentNullException.ThrowIfNull(layout);
-        return layout.Place is not null && Ground?.Drop is > 0
-            ? [$"{id}: is on the map, so its ground lies level with its neighbours': only a room off the map has ground far below its floor."]
-            : [];
+        return
+        [
+            .. layout.Place is not null && Ground?.Drop is > 0
+                ? new[] { $"{id}: is on the map, so its ground lies level with its neighbours': only a room off the map has ground far below its floor." }
+                : [],
+            .. FloorPlaceProblems(layout).Select(problem => $"{id}: {problem}"),
+        ];
     }
 
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")]

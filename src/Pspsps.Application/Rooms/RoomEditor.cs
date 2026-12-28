@@ -431,6 +431,11 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
             throw new DomainException($"{roomId}'s draft has been changed (or published, or dropped) since you opened it: open it again to see what is there, then make your change again.");
         }
 
+        // The floor drawn lies under all a cat may walk on, whichever of the two this save changes: the look saved with it, else
+        // the one the draft has, else the live one.
+        var drawn = look ?? draft?.Look ?? (await db.RoomLooks.AsNoTracking().FirstOrDefaultAsync(l => l.Id == roomId, cancellationToken))?.Look;
+        ThrowIfProblems(drawn?.PlaceProblems(roomId, layout) ?? []);
+
         if (draft is null)
         {
             db.RoomVersions.Add(RoomVersion.Draft(roomId, versions.Select(v => v.Number).DefaultIfEmpty(0).Max() + 1, layout, adminId, time.GetUtcNow(), look));
@@ -663,6 +668,7 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
             ThrowIfProblems(look.Problems(id, names));
             var scheduleRemoved = string.Empty;
             var draft = versions.FirstOrDefault(v => v.State == RoomVersionState.Draft);
+            ThrowIfProblems(look.PlaceProblems(id, (draft ?? versions[0]).Layout));
             if (draft is null)
             {
                 var all = await db.RoomVersions.Where(v => v.RoomId == id).Select(v => v.Number).ToListAsync(cancellationToken);
@@ -1011,18 +1017,18 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
 
         // The overlays the drafts bring replace the live ones of the same ID: that is how the rooms stand once they are all published.
         var overlays = OverlaysOfRooms(layouts, WithPending((await db.RoomOverlays.AsNoTracking().ToListAsync(cancellationToken)).Select(entry => entry.ToOverlay()), pending));
-        return [.. RoomBook.Problems(layouts, overlays), .. await LookProblemsAsync(layouts, overlays, looksOf, cancellationToken)];
+        return [.. RoomBook.Problems(layouts, overlays), .. await LookProblemsAsync(layouts, overlays, looksOf, cancellationToken, replaced.Keys.ToList())];
     }
 
     /// <summary>A room is published only with a look to be drawn in, and an overlay only with a look that is there.</summary>
     private async Task<IReadOnlyList<string>> LookProblemsAsync(
-        IReadOnlyDictionary<string, RoomLayout> layouts, IReadOnlyList<RoomOverlay> overlays, IReadOnlyDictionary<string, RoomLook> drafted, CancellationToken cancellationToken)
+        IReadOnlyDictionary<string, RoomLayout> layouts, IReadOnlyList<RoomOverlay> overlays, IReadOnlyDictionary<string, RoomLook> drafted, CancellationToken cancellationToken, IReadOnlyCollection<string>? replaced = null)
     {
         var names = drafted.Count > 0 ? await LookNamesAsync(cancellationToken) : null;
         var looks = (await db.RoomLooks.AsNoTracking().Select(l => l.Id).ToListAsync(cancellationToken)).Concat(drafted.Keys).ToList();
         var variants = await db.LookVariants.AsNoTracking().Select(v => v.Id).ToListAsync(cancellationToken);
-        // A placed room is held to its look as it will be: the draft's, else the live one.
-        var onTheMap = layouts.Where(pair => pair.Value.Place is not null).Select(pair => pair.Key).ToList();
+        // A placed room, and one whose layout is new, is held to its look as it will be: the draft's, else the live one.
+        var onTheMap = layouts.Where(pair => pair.Value.Place is not null || (replaced?.Contains(pair.Key) ?? false)).Select(pair => pair.Key).ToList();
         var live = await db.RoomLooks.AsNoTracking().Where(l => onTheMap.Contains(l.Id)).ToListAsync(cancellationToken);
         var placed = live.Where(l => !drafted.ContainsKey(l.Id)).Select(l => (l.Id, l.Look)).Concat(drafted.Where(pair => onTheMap.Contains(pair.Key)).Select(pair => (Id: pair.Key, Look: pair.Value)));
         return

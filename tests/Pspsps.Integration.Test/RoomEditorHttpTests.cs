@@ -507,6 +507,39 @@ public sealed class RoomEditorHttpTests
         });
     }
 
+    /// <summary>A floor drawn in its own outlines lies under all a cat may walk on: refused as the look or the layout is saved, whichever would leave a gap.</summary>
+    [Test]
+    public async Task AFloorShape_ThatLeavesACatWalkingOnAir_IsRefusedAsItIsSaved_FromTheLookAndFromTheLayout()
+    {
+        using var admin = await AdminClientAsync();
+        using var detail = await SendAsync(admin, HttpMethod.Get, "rooms/shop");
+        var layout = (await JsonOfAsync(detail))["published"]!;
+        var (x, z) = (layout["width"]!.GetValue<double>() / 2, layout["depth"]!.GetValue<double>() / 2);
+        static JsonNode LookOn(double halfX, double halfZ) => JsonNode.Parse(FormattableString.Invariant(
+            $$"""{"sky":"#112233","floorColour":"#445566","wallColour":"#778899","backdrop":{"parts":[]},"floorShape":[[{"x":-{{halfX}},"z":-{{halfZ}}},{"x":{{halfX}},"z":-{{halfZ}}},{"x":{{halfX}},"z":{{halfZ}}},{"x":-{{halfX}},"z":{{halfZ}}}]]}"""))!;
+        try
+        {
+            using var small = await SendAsync(admin, HttpMethod.Put, "looks/rooms/shop", LookOn(x - 1, z));
+            using var whole = await SendAsync(admin, HttpMethod.Put, "looks/rooms/shop", LookOn(x, z));
+            var wider = layout.DeepClone();
+            wider["width"] = (x * 2) + 2;
+            using var past = await SendAsync(admin, HttpMethod.Put, "rooms/shop/draft", wider);
+
+            await Assert.MultipleAsync(async () =>
+            {
+                Assert.That(small.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+                Assert.That(await small.Content.ReadAsStringAsync(), Does.Contain("no floor is drawn"));
+                Assert.That(whole.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                Assert.That(past.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+                Assert.That(await past.Content.ReadAsStringAsync(), Does.Contain("no floor is drawn"));
+            });
+        }
+        finally
+        {
+            using var discard = await SendAsync(admin, HttpMethod.Delete, "rooms/shop/draft");
+        }
+    }
+
     [Test]
     public async Task TheExport_IsForAdminsOnly_AndHoldsThePublishedContentStartingRoomFirst()
     {
