@@ -9,6 +9,7 @@ import {
   GameConnection, NetworkBannedError, fetchMe, fetchNetworkBan, fetchProviders, messageOf, playAsGuest, signOut,
 } from "./net";
 import { lazily, within } from "./lazy";
+import { drawRoom } from "./roomDrawing";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
@@ -1643,16 +1644,14 @@ async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?:
       const looks = await import("./looks");
       await looks.syncLooks(snapshot.worldId);
       // And as they are now, where rooms were published since this page read them.
-      const drawn: { room?: Room } = {};
-      const drawAgain = (): void => {
-        const here = room;
-        if (here && here === drawn.room) redraw(here, view);
-      };
-      await looks.keepLooksFresh(snapshot.looks, drawAgain);
-      // The big meshes only some rooms have, behind the curtain: drawn without them only when they won't come.
-      await within(import("./meshes").then(({ loadModels }) => loadModels(looks.modelsOf(snapshot))), modelPatience, drawAgain);
-      drawn.room = show(snapshot, view);
-      return drawn.room;
+      return drawRoom<Room>({
+        looks: (late) => looks.keepLooksFresh(snapshot.looks, late),
+        // The big meshes only some rooms have, behind the curtain: drawn without them only when they won't come.
+        models: (late) => within(import("./meshes").then(({ loadModels }) => loadModels(looks.modelsOf(snapshot))), modelPatience, late),
+        draw: () => show(snapshot, view),
+        redraw: (here) => redraw(here, view),
+        showing: () => room,
+      });
     }, stay, (room) => !room.snapshot.notice);
     // Not where it was going (that room was full): where it landed instead, and why.
     if (shown.snapshot.notice) {

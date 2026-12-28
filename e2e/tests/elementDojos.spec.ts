@@ -51,6 +51,11 @@ async function leaveTo(page: Page, name: string): Promise<void> {
 /** A new guest, made a ninja, brought by the world map and the doors to the Dojo and on into <dojo>. */
 async function ninjaIn(page: Page, dojo: string): Promise<void> {
   makeNinjas(await enterWorld(page, world));
+  await comeTo(page, dojo);
+}
+
+/** A ninja signed in on <page> loads it anew and goes to <dojo>. */
+async function comeTo(page: Page, dojo: string): Promise<void> {
   // Its page reads what it is as it loads.
   await page.reload();
   await page.getByRole("button", { name: new RegExp(`^${world} · `) }).click();
@@ -143,6 +148,52 @@ test("two ninjas play a whole game of Fire Stones in the Ember Hall, and one tal
   await playOut([page], fireChoices, ".fire-again", 360_000);
   await closeSheet(page);
   await leaveTo(page, "Dojo");
+});
+
+test("a game stays open while the room behind it is drawn again, whole, in a look that came late", async ({ page }) => {
+  test.setTimeout(240_000);
+  makeNinjas(await enterWorld(page, world));
+  // This page has the hall's look from before a publish, and reading the new one takes until the test says.
+  let release = (): void => undefined;
+  const slow = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let read = 0;
+  await page.route(/\/api\/looks$/, async (route) => {
+    if (read++ > 0) {
+      await slow;
+      await route.continue();
+      return;
+    }
+    const looks = (await (await route.fetch()).json()) as { version: string; rooms: { id: string; look: { backdrop: { parts: { shape: string }[] } } }[] };
+    looks.version = "before";
+    const backdrop = looks.rooms.find((room) => room.id === "fire-dojo")!.look.backdrop;
+    backdrop.parts = backdrop.parts.filter((part) => part.shape !== "model");
+    await route.fulfill({ json: looks });
+  });
+  const rocks: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("fireDojoCrater")) rocks.push(request.url());
+  });
+  const drawn = (): Promise<number> => page.evaluate(() => window.pspsps?.roomsDrawn() ?? 0);
+  try {
+    await comeTo(page, "Ember Hall");
+    await tapProp(page, "fire-stones-board-2");
+    await expect(status(page)).toHaveText(/Waiting for 1 more cat/, { timeout: 20_000 });
+    expect(rocks, "the old look has no rock to fetch").toEqual([]);
+    const before = await drawn();
+
+    release();
+
+    await expect.poll(drawn, { timeout: 30_000 }).toBeGreaterThan(before);
+    expect(rocks, "the new look's rock").toHaveLength(1);
+    await expect(status(page)).toHaveText(/Waiting for 1 more cat/);
+    await expect(page.locator("dialog[open]")).toHaveCount(1);
+    await closeSheet(page);
+    await picture(page, "fire-late-look");
+  } finally {
+    release();
+  }
 });
 
 // Cascade Run: a clear stone ahead, else a card, else throwing it at a stone it clears.
