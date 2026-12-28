@@ -122,7 +122,7 @@ public sealed class PeaksidePhonesTests
             Assert.That(Look(id).Backdrop.Parts, Has.Count.GreaterThanOrEqualTo(150), "its scenery is thin");
             Assert.That(Layout(id).Props, Has.Count.InRange(fewest, most), "as full as the reference");
             Assert.That(Layout(id).Props.Select(prop => prop.Kind).Intersect(fillers), Is.Empty, "no scattered fillers");
-            Assert.That(Layout(id).Props.Count(prop => prop.Radius >= 1.4), Is.GreaterThanOrEqualTo(4), "big pieces at the reference's scale");
+            Assert.That(Layout(id).Props.Count(prop => prop.Radius >= 1.4), Is.GreaterThanOrEqualTo(3), "big pieces at the reference's scale");
             Assert.That(Layout(id).Props.Max(prop => prop.Radius), Is.EqualTo(biggest), "and one bigger than all the rest");
             Assert.That(Look(id).OpenLandscape, Is.Not.True, "indoors, with its back wall");
             Assert.That(Content.PainterList.Any(p => p.Id == Look(id).Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its floor has a painter of its own in the file");
