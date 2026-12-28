@@ -46,6 +46,16 @@ public static class PropKinds
     public const string HockeyNet = "hockey-net";
     public const string IcePatch = "ice-patch";
     public const string RinkBoard = "rink-board";
+
+    /// <summary>The rounded rink's boards: high ones at the back, lower ones at the sides, low ones in front that hide no puck. Where they stand the puck keeps to their arcs (PitchBall.Of); cats walk through them all.</summary>
+    public const string Rink2BoardBack = "rink2-board-back";
+    public const string Rink2BoardSide = "rink2-board-side";
+    public const string Rink2BoardFront = "rink2-board-front";
+
+    /// <summary>The way in from the Fort's path: a post either side, and the sill the puck stops at.</summary>
+    public const string Rink2GatePost = "rink2-gate-post";
+    public const string Rink2Sill = "rink2-sill";
+    public const string Rink2Net = "rink2-net";
     public const string YarnBall = "yarn-ball";
     public const string SnowCat = "snow-cat";
     public const string BookStack = "book-stack";
@@ -673,7 +683,7 @@ public static class PropKinds
     [
         Tree, Bench, Lamp, FlowerBed, CafeTable, Counter, Plant, CatTree, Rug, Armchair, Sofa, FloorLamp, Bookshelf, CatBed,
         MapBoard, Piano, PottingBench, RodRack, PearTree, PackingCrate,
-        Goal, HockeyNet, PitchBall, Puck, IcePatch, RinkBoard, YarnBall, SnowCat,
+        Goal, HockeyNet, PitchBall, Puck, IcePatch, RinkBoard, Rink2BoardBack, Rink2BoardSide, Rink2BoardFront, Rink2GatePost, Rink2Sill, Rink2Net, YarnBall, SnowCat,
         CatalogueStand, HatShelf, ShopCounter, Mirror, BookStack, Globe, YarnNook, WindowSeat,
         MarketStall, PizzaTable, PizzaOven, Stage, SpeakerStack, LightRig, FishBarrel, YarnBasket, MarketCart, Chalkboard,
         DoughTable, WoodStack, FishTank, Jukebox, DjBooth, BarStool, VelvetRope, Podium, Fountain,

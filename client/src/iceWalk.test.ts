@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { followBall, onFloor, slide } from "./iceWalk";
+import shared from "../../tests/Pspsps.Domain.Test/pitch-boards-cases.json?raw";
+import { boardsOf, followBall, insideBoards, onFloor, slide } from "./iceWalk";
 
 describe("a cat on ice", () => {
   it("gets up to speed slowly, not at once", () => {
@@ -51,5 +52,29 @@ describe("a ball being followed", () => {
     const next = followBall({ x: 0, z: 0 }, told, 0, 1 / 60);
     expect(next.x).toBeGreaterThan(0);
     expect(next.x).toBeLessThan(10);
+  });
+});
+
+describe("the boards of a pitch", () => {
+  const cases = JSON.parse(shared) as { corner: number; at: { x: number; z: number }; inside: { x: number; z: number } }[];
+
+  it.each(cases.map((one) => [`${one.at.x}, ${one.at.z}, corners ${one.corner}`, one] as const))("hold a ball drawn at %s where the server holds it", (_name, { corner, at, inside }) => {
+    const held = insideBoards({ x: 100 + at.x, z: 50 + at.z }, { x: 100, z: 50, halfWidth: 10.8, halfDepth: 6.8, corner });
+    expect(held.x - 100).toBeCloseTo(inside.x, 5);
+    expect(held.z - 50).toBeCloseTo(inside.z, 5);
+  });
+
+  it("are rounded where the room has the rounded ones, and square on the pitch and with the boards before them", () => {
+    const room = (kind: string) => ({ x: 5, z: 6, width: 24, depth: 16, props: [{ kind }] });
+    expect(boardsOf(room("rink2-board-back"))).toEqual({ x: 5, z: 6, halfWidth: 10.8, halfDepth: 6.8, corner: 5 });
+    expect([boardsOf(room("rink-board")).corner, boardsOf(room("goal")).corner]).toEqual([0, 0]);
+  });
+
+  it("let a ball on into a net's mouth, and stop one drawn ahead of the server's word", () => {
+    const boards = boardsOf({ x: 0, z: 0, width: 24, depth: 16, props: [{ kind: "rink2-board-back" }] });
+    expect(insideBoards({ x: 11.4, z: 0.5 }, boards)).toEqual({ x: 11.4, z: 0.5 });
+    const told = { kind: "puck", x: 9, z: 5, velocityX: 7, velocityZ: 7 };
+    const drawn = followBall({ x: 9, z: 5 }, told, 0.3, 1, boards);
+    expect(Math.hypot(drawn.x - 5.8, drawn.z - 1.8)).toBeCloseTo(5, 6);
   });
 });

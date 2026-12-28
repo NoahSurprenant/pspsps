@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { daylight, neutral } from "./daylight";
 import {
-  clearSkies, isWater, liesLikeGround, flashAt, maxStrikes, WeatherBook, flashShape, holdsSnow, intensityAt, isWinter, maxParticles, particleCount, projectileKindFor, snowColour,
+  aboveSnow, clearSkies, isWater, liesLikeGround, flashAt, maxStrikes, WeatherBook, flashShape, holdsSnow, intensityAt, isWinter, maxParticles, particleCount, projectileKindFor, snowColour,
   snowCover, snowCoverAlpha, snowy, strikesOf, weatherFor, withWeather, type SnowBrush, type WeatherView,
 } from "./weather";
 
@@ -230,5 +230,18 @@ describe("the newest weather of each world", () => {
 
     expect(book.take("tabby", winterNow)).toBe(winterNow);
     expect(book.take("siamese", undefined)).toBeUndefined();
+  });
+});
+
+describe("what lies under the snow", () => {
+  const [flower, wall] = [{ shape: "ball" }, { shape: "box" }];
+
+  it("is the mountaintop's tufts of grass, and the flowers on its hut's roof but not the hut", () => {
+    expect(aboveSnow("peaks3-tuft", [flower, wall])).toEqual([]);
+    expect(aboveSnow("peaks-hut", [flower, wall])).toEqual([wall]);
+  });
+
+  it("is nothing of any other prop", () => {
+    expect(aboveSnow("bench", [flower, wall])).toEqual([flower, wall]);
   });
 });

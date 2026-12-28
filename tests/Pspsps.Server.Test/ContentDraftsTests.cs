@@ -749,12 +749,12 @@ public sealed class ContentDraftsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(rink.Props.Count(p => p.Kind == (winter ? PropKinds.HockeyNet : PropKinds.Goal)), Is.EqualTo(2), "a net at each end: soccer goals on the pitch, hockey nets on the rink");
-            Assert.That(rink.Props.Any(p => p.Kind == (winter ? PropKinds.Goal : PropKinds.HockeyNet)), Is.False, "never both kinds of net");
+            Assert.That(rink.Props.Count(p => p.Kind == (winter ? PropKinds.Rink2Net : PropKinds.Goal)), Is.EqualTo(2), "a net at each end: soccer goals on the pitch, hockey nets on the rink");
+            Assert.That(rink.Props.Any(p => p.Kind == (winter ? PropKinds.Goal : PropKinds.Rink2Net)), Is.False, "never both kinds of net");
             Assert.That(rink.Props.Any(p => p.Kind == PropKinds.IcePatch), Is.EqualTo(winter), "ice only in winter");
             Assert.That(rink.Props.Any(p => p.Kind == PropKinds.Puck), Is.EqualTo(winter), "a puck on the ice");
             Assert.That(rink.Props.Any(p => p.Kind == PropKinds.PitchBall), Is.EqualTo(!winter), "a ball on the grass");
-            Assert.That(rink.Props.Any(p => p.Kind == PropKinds.RinkBoard), Is.EqualTo(winter), "boards only in winter");
+            Assert.That(rink.Props.Any(p => p.Kind == PropKinds.Rink2BoardBack), Is.EqualTo(winter), "boards only in winter");
             Assert.That(rink.Props.Where(p => p.Kind is PropKinds.Bench or PropKinds.Lamp or PropKinds.Plant or PropKinds.FlowerBed or PropKinds.FieldStump or PropKinds.FieldBush or PropKinds.FieldPine).Select(p => p.Kind), Is.Empty, "no street furniture or plants on the playing surface, in either season");
             Assert.That(rink.Look, Is.EqualTo(winter ? "frozen-rink" : null));
         });
@@ -773,7 +773,7 @@ public sealed class ContentDraftsTests
     {
         var rink = Content.RoomList.Single(room => room.Id == "ice-rink").Layout;
         var winter = Content.OverlayList.Single(o => o.RoomId == "ice-rink" && o.Id == "winter");
-        var facing = rink.Props.Concat(winter.Adds).Where(p => p.Kind is PropKinds.Goal or PropKinds.HockeyNet or PropKinds.RinkBoard).Where(p => p.Spot.DistanceTo(new Position(0, 0)) > 5).ToList();
+        var facing = rink.Props.Concat(winter.Adds).Where(p => p.Kind is PropKinds.Goal or PropKinds.Rink2Net or PropKinds.Rink2BoardBack or PropKinds.Rink2BoardSide or PropKinds.Rink2BoardFront).Where(p => p.Spot.DistanceTo(new Position(0, 0)) > 5).ToList();
 
         Assert.That(facing, Is.Not.Empty);
         foreach (var prop in facing)
@@ -782,6 +782,47 @@ public sealed class ContentDraftsTests
             var dot = (-Math.Sin(prop.Facing) * -prop.Spot.X) + (-Math.Cos(prop.Facing) * -prop.Spot.Z);
             Assert.That(dot, Is.GreaterThan(0), $"{prop.Kind} at {prop.Spot.X},{prop.Spot.Z} faces away from the pitch");
         }
+    }
+
+    /// <summary>
+    /// The rounded boards are drawn on the line the puck keeps to (PitchBall), a hand outside it, all the way round but for the nets
+    /// and the way in from the Fort's path, where a sill stops the puck. Cats walk through all of it.
+    /// </summary>
+    [Test]
+    public void TheRinksBoards_FollowTheLineThePuckKeepsTo_WithAWayInWhereTheFortsPathMeetsThem()
+    {
+        var rink = Content.RoomList.Single(room => room.Id == "ice-rink").Layout;
+        var adds = Content.OverlayList.Single(o => o.RoomId == "ice-rink").Adds;
+        var boards = adds.Where(p => p.Kind is PropKinds.Rink2BoardBack or PropKinds.Rink2BoardSide or PropKinds.Rink2BoardFront).ToList();
+        var (straightX, straightZ) = ((rink.Width / 2) - PitchBall.Margin - PitchBall.RinkCorner, (rink.Depth / 2) - PitchBall.Margin - PitchBall.RinkCorner);
+        double Past(Position spot)
+        {
+            var (x, z) = (Math.Abs(spot.X) - straightX, Math.Abs(spot.Z) - straightZ);
+            return (x > 0 && z > 0 ? Math.Sqrt((x * x) + (z * z)) : Math.Max(x, z)) - PitchBall.RinkCorner;
+        }
+
+        // From the middle, every way but at the nets and the way in, a board stands within half its length.
+        var open = Enumerable.Range(0, 360).Select(degrees => degrees * Math.PI / 180).Select(turn => (turn, X: Math.Cos(turn), Z: Math.Sin(turn)))
+            .Where(way => Math.Abs(way.Z / way.X) > 0.15 && !(way.Z < 0 && Math.Abs(way.X / way.Z) < 0.32))
+            .Where(way =>
+            {
+                var reach = 0.0;
+                while (Past(new Position(way.X * reach, way.Z * reach)) < 0.3)
+                {
+                    reach += 0.02;
+                }
+
+                return !boards.Any(board => board.Spot.DistanceTo(new Position(way.X * reach, way.Z * reach)) < 1);
+            }).Select(way => way.turn * 180 / Math.PI).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(boards.Select(board => Past(board.Spot)), Has.All.InRange(0.15, 0.31));
+            Assert.That(open, Is.Empty, "the ring has no other gap");
+            Assert.That(boards.Where(board => board.Spot.Z < 0 && Math.Abs(board.Spot.X) < 1.8), Is.Empty, "the way in from the Fort is open");
+            Assert.That(adds.Where(p => p.Kind == PropKinds.Rink2Sill).Select(p => Past(p.Spot)), Has.Exactly(2).EqualTo(0.3).Within(1e-6), "with a sill for the puck");
+            Assert.That(adds.Select(p => p.Block), Has.All.Zero, "cats go on and off anywhere");
+        });
     }
 
     [Test]

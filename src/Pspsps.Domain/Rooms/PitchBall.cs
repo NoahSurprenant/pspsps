@@ -3,10 +3,44 @@ namespace Pspsps.Domain.Rooms;
 /// <summary>
 /// The ball (or, on the ice, the puck) a pitch's cats kick about, in world metres. A cat's step kicks it when the step
 /// passes close behind it; it then rolls on, slowing at the surface's rate, and bounces off the boards. Into the net at
-/// either end is a goal: it is counted for that end, and the ball goes back to where it started, at rest.
+/// either end is a goal: it is counted for that end, and the ball goes back to where it started, at rest. A rink's boards
+/// go round its corners in arcs of <paramref name="corner"/> metres (0: square corners, as the pitch's); the browser keeps
+/// the puck it draws inside the same line (client/src/iceWalk.ts, insideBoards; pitch-boards-cases.json holds the two alike).
 /// </summary>
-public sealed class PitchBall(Position centre, double halfWidth, double halfDepth, bool onIce, Position start)
+public sealed class PitchBall(Position centre, double halfWidth, double halfDepth, bool onIce, Position start, double corner = 0)
 {
+    /// <summary>How far inside the room's edge the ball stops: the deck and boards round it.</summary>
+    public const double Margin = 1.2;
+
+    /// <summary>The arcs of a rink whose boards are rounded (<see cref="PropKinds.Rink2BoardBack"/> and its kin), in metres.</summary>
+    public const double RinkCorner = 5;
+
+    /// <summary>
+    /// The ball of a pitch as its props say: what it is, whether it is on ice, and whether its boards are rounded, so the
+    /// boards drawn and the line the puck keeps to are always of one definition of the room. Null for a room with no ball.
+    /// </summary>
+    /// <param name="room">The room, with its overlays laid over it.</param>
+    /// <param name="toWorld">Where a spot of the room, from its middle, is in the world.</param>
+    public static PitchBall? Of(RoomDefinition room, Func<Position, Position> toWorld)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(toWorld);
+        return BallOf(room) is { } ball
+            ? new PitchBall(
+                toWorld(new Position(0, 0)), (room.Width / 2) - Margin, (room.Depth / 2) - Margin,
+                room.Props.Any(p => p.Kind == PropKinds.IcePatch), toWorld(ball.Spot),
+                room.Props.Any(p => p.Kind == PropKinds.Rink2BoardBack) ? RinkCorner : 0)
+            : null;
+    }
+
+    /// <summary>The ball or puck among a room's props; null when it has none.</summary>
+    public static Prop? BallOf(RoomDefinition room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        return room.Props.FirstOrDefault(p => p.Kind is PropKinds.PitchBall or PropKinds.Puck);
+    }
+
+
     /// <summary>How near a cat's step must pass to kick, in metres.</summary>
     public const double Reach = 0.9;
 
@@ -101,6 +135,19 @@ public sealed class PitchBall(Position centre, double halfWidth, double halfDept
         {
             Score(x < centre.X);
             return;
+        }
+
+        // Past the arc of a corner: back onto it, and what of its speed went into the boards comes back, as off a straight one.
+        var (outX, outZ) = (Math.Abs(x - centre.X) - (halfWidth - corner), Math.Abs(z - centre.Z) - (halfDepth - corner));
+        var out2 = Math.Sqrt((outX * outX) + (outZ * outZ));
+        if (corner > 0 && outX > 0 && outZ > 0 && out2 > corner)
+        {
+            var (nx, nz) = (outX / out2 * Math.Sign(x - centre.X), outZ / out2 * Math.Sign(z - centre.Z));
+            x = centre.X + (Math.Sign(x - centre.X) * (halfWidth - corner)) + (nx * corner);
+            z = centre.Z + (Math.Sign(z - centre.Z) * (halfDepth - corner)) + (nz * corner);
+            var into = Math.Max(0, (vx * nx) + (vz * nz)) * (1 + Bounce);
+            vx -= into * nx;
+            vz -= into * nz;
         }
 
         if (Math.Abs(x - centre.X) > halfWidth)

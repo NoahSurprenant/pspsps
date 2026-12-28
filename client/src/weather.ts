@@ -249,6 +249,18 @@ export const snowless: ReadonlySet<string> = new Set([
   "#9fc0d8", "#f3f8fc", "#dff0fa", "#d9453d", "#3f6fb6", "#cfe6f6",
 ]);
 
+/** What of a prop lies buried under winter's snow, by its kind: the grass tufts of the mountaintop, and the flowers on its hut's turf roof. */
+const buried: Record<string, (part: { shape: string }) => boolean> = {
+  "peaks3-tuft": () => true,
+  "peaks-hut": (part) => part.shape === "ball",
+};
+
+/** A prop's parts that show above the snow. */
+export function aboveSnow<T extends { shape: string }>(kind: string, parts: T[]): T[] {
+  const under = buried[kind];
+  return under ? parts.filter((part) => !under(part)) : parts;
+}
+
 /** A ball at least this wide (metres), its middle within half a metre of the ground, is a hill or a mound, not a tree crown, a rock or a bush. */
 const hillWidth = 4;
 

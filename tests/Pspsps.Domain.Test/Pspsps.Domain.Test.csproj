@@ -4,6 +4,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="prop-placement-cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="pitch-boards-cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="slide-ride-cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="flight-cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="surf-ride-cases.json" CopyToOutputDirectory="PreserveNewest" />

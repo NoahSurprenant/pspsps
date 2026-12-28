@@ -472,6 +472,12 @@ sides, for five minutes a flight at most: past that it is over, paid as one left
 flight left part-way (closed, unheard of for two minutes, or its pod stopping for an update, which the player is told) is
 paid for the levels it finished. `CountedRunGrain` ends a flight and pays it, once, and says the same again when asked again.
 
+The pitch's ball (`PitchBall`; a puck while the `Frozen rink` overlay is on) is the world grain's: it rolls it and says where
+it is. What it keeps to comes from the room's own props as they are that day (`PitchBall.Of`): square boards, or a rink's
+rounded ones where `rink2-board-back` stands, so the boards drawn and the rule change together, with the overlay. A change
+of season or of the overlay starts the world's grain afresh, the ball in the middle. The browser draws the ball ahead of the
+server's word, held to the same line (`client/src/iceWalk.ts`, `insideBoards`; `pitch-boards-cases.json` keeps the two alike).
+
 The Alpine Slide starts on the summit of Scratching Peaks: four runs, each a gate with its sleds ("Ride the alpine slide,
 run 1 (for two)"), for two, two, three and four cats (`RoomDefinition.SlideRuns`, the `peaks3-start-1` to `-4`
 props, sleds between two low bars at the lip; the `peaks-slide-start-` gates before them still work). The summit is two

@@ -35,9 +35,38 @@ export interface Ball {
   velocityZ: number;
 }
 
-/** Where to draw a ball that was last told to be at (x, z) going (velocityX, velocityZ), <seconds> ago, easing from where it is drawn. */
-export function followBall(drawn: Flat, told: Ball, seconds: number, frame: number): Flat {
-  const ahead = { x: told.x + told.velocityX * seconds, z: told.z + told.velocityZ * seconds };
+/** Where to draw a ball that was last told to be at (x, z) going (velocityX, velocityZ), <seconds> ago, easing from where it is drawn and never through the <boards>. */
+export function followBall(drawn: Flat, told: Ball, seconds: number, frame: number, boards?: Boards): Flat {
+  const straight = { x: told.x + told.velocityX * seconds, z: told.z + told.velocityZ * seconds };
+  const ahead = boards ? insideBoards(straight, boards) : straight;
   const ease = Math.min(1, frame * 14);
   return { x: drawn.x + (ahead.x - drawn.x) * ease, z: drawn.z + (ahead.z - drawn.z) * ease };
+}
+
+/** A pitch's boards: its middle, how far the ball goes from it either way, and the arcs its corners are rounded in (0: square). */
+export interface Boards extends Flat { halfWidth: number; halfDepth: number; corner: number }
+
+/** How far inside the room's edge the ball stops, a rounded rink's arcs, and half a net's mouth: the server's (src/Pspsps.Domain/Rooms/PitchBall.cs). */
+const margin = 1.2;
+const rinkCorner = 5;
+const goalHalfWidth = 1.05;
+
+/** The boards of a pitch as its props say (PitchBall.Of): rounded where the rounded ones stand. */
+export function boardsOf(room: { x: number; z: number; width: number; depth: number; props: readonly { kind: string }[] }): Boards {
+  const rounded = room.props.some((prop) => prop.kind === "rink2-board-back");
+  return { x: room.x, z: room.z, halfWidth: room.width / 2 - margin, halfDepth: room.depth / 2 - margin, corner: rounded ? rinkCorner : 0 };
+}
+
+/** A spot held inside the boards, as the server holds the ball (tests/Pspsps.Domain.Test/pitch-boards-cases.json); in front of a net it may go on in. */
+export function insideBoards(spot: Flat, boards: Boards): Flat {
+  const [dx, dz] = [spot.x - boards.x, spot.z - boards.z];
+  const [straightX, straightZ] = [boards.halfWidth - boards.corner, boards.halfDepth - boards.corner];
+  const [outX, outZ] = [Math.abs(dx) - straightX, Math.abs(dz) - straightZ];
+  const out = Math.hypot(outX, outZ);
+  if (boards.corner > 0 && outX > 0 && outZ > 0) {
+    const share = Math.min(1, boards.corner / out);
+    return { x: boards.x + Math.sign(dx) * (straightX + outX * share), z: boards.z + Math.sign(dz) * (straightZ + outZ * share) };
+  }
+  const x = Math.abs(dz) <= goalHalfWidth ? dx : Math.max(-boards.halfWidth, Math.min(boards.halfWidth, dx));
+  return { x: boards.x + x, z: boards.z + Math.max(-boards.halfDepth, Math.min(boards.halfDepth, dz)) };
 }
