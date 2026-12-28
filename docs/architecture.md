@@ -73,7 +73,9 @@ transaction. The admin page edits a layout as JSON or on a top-down canvas (drag
 The browser reads the looks and prop designs once, as the page loads. A room's snapshot names the version of the looks its rooms go
 with (`RoomSnapshot.Looks`, `LooksVersion`, from the same read as the rooms), so a tab left open while rooms were published reads
 them again on its way back in, and draws the new layout in its new look (`keepLooksFresh`, `client/src/looks.ts`; the room waits
-a second at most, and keeps the old look if they can't be read).
+a second at most, and keeps the old look if they can't be read). What comes late is drawn in when it does, its meshes with it, the
+page round the picture left alone (`client/src/roomDrawing.ts`). Both answers are compressed and have an ETag, so a tab that has them
+as they are gets a 304 (`ContentAnswers`).
 
 Rooms are joined by doors, in the room catalogue (`RoomCatalog`): a door (`Door`) is a round spot on a room's floor
 that leads to a door of another room. The browser walks the cat onto it, then calls `GoThroughDoor`; the room's grain

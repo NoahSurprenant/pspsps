@@ -38,7 +38,7 @@ public sealed class RoomLibrary(IServiceScopeFactory scopes, TimeProvider time) 
         var book = RoomBook.Create(layouts, RoomBook.OverlaysThatFit(layouts, overlays));
         // Read after the rooms: a publish between the two is then a newer version than the rooms, never an older one, which
         // would leave a browser on the look from before.
-        _looks = LooksVersion.Of(await db.RoomLooks.AsNoTracking().Select(l => l.UpdatedAt).ToListAsync(cancellationToken));
+        _looks = LooksVersion.Of((await db.RoomLooks.AsNoTracking().Select(l => new { l.Id, l.UpdatedAt }).ToListAsync(cancellationToken)).Select(l => (l.Id, l.UpdatedAt)));
         _book = book;
 
         var drafts = (await db.RoomVersions.AsNoTracking()

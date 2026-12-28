@@ -406,6 +406,76 @@ public sealed class RoomEditorHttpTests
         }
     }
 
+    /// <summary>Megabytes, read again by every open tab after a publish: sent compressed, and only to a browser that doesn't have them as they are.</summary>
+    [TestCase("/api/looks")]
+    [TestCase("/api/props")]
+    public async Task TheLooksAndThePropDesigns_AreSentCompressed_AndOnlyWhenTheyChanged(string path)
+    {
+        using var admin = await AdminClientAsync();
+        async Task<HttpResponseMessage> AskAsync(System.Net.Http.Headers.EntityTagHeaderValue? known, string? encoding = null)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
+            if (known is not null)
+            {
+                request.Headers.IfNoneMatch.Add(known);
+            }
+
+            if (encoding is not null)
+            {
+                request.Headers.AcceptEncoding.ParseAdd(encoding);
+            }
+
+            return await admin.SendAsync(request);
+        }
+
+        using var plain = await AskAsync(null);
+        using var squeezed = await AskAsync(null, "gzip");
+        var whole = await plain.Content.ReadAsByteArrayAsync();
+        var small = await squeezed.Content.ReadAsByteArrayAsync();
+        await using var unpacked = new System.IO.Compression.GZipStream(new MemoryStream(small), System.IO.Compression.CompressionMode.Decompress);
+        using var again = new MemoryStream();
+        await unpacked.CopyToAsync(again);
+        using var known = await AskAsync(squeezed.Headers.ETag, "gzip");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plain.Content.Headers.ContentEncoding, Is.Empty);
+            Assert.That(squeezed.Content.Headers.ContentEncoding, Is.EqualTo(new[] { "gzip" }));
+            Assert.That(squeezed.Headers.Vary, Does.Contain("Accept-Encoding"));
+            Assert.That(again.ToArray(), Is.EqualTo(whole));
+            Assert.That(small, Has.Length.LessThan(whole.Length / 3));
+            Assert.That(squeezed.Headers.CacheControl?.NoCache, Is.True, "kept, and asked about each time");
+            Assert.That(known.StatusCode, Is.EqualTo(HttpStatusCode.NotModified));
+        });
+        Assert.That(await known.Content.ReadAsByteArrayAsync(), Is.Empty);
+
+        // Something the answer holds changes: sent again.
+        await using var db = Db();
+        try
+        {
+            if (path == "/api/looks")
+            {
+                db.PainterRecipes.Add(PainterRecipeEntry.Of("known-stripes", PaintSurfaces.Floor, [new PaintStep("fill", "main")], DateTimeOffset.UtcNow));
+            }
+            else
+            {
+                db.PropDesigns.Add(PropDesign.Of("known-crate", 1, [new PropPart("box", [0, 0.5, 0], "#808080", Width: 1, Height: 1, Depth: 1)], DateTimeOffset.UtcNow));
+            }
+
+            await db.SaveChangesAsync();
+            using var changed = await AskAsync(squeezed.Headers.ETag);
+
+            Assert.That(changed.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(changed.Headers.ETag, Is.Not.EqualTo(squeezed.Headers.ETag));
+        }
+        finally
+        {
+            db.PainterRecipes.RemoveRange(await db.PainterRecipes.Where(p => p.Id == "known-stripes").ToListAsync());
+            db.PropDesigns.RemoveRange(await db.PropDesigns.Where(d => d.Kind == "known-crate").ToListAsync());
+            await db.SaveChangesAsync();
+        }
+    }
+
     [Test]
     public async Task APainterAndACreatureRecipe_AreServedToTheBrowser_UsedByALook_AndKeptWhileALookUsesThem()
     {

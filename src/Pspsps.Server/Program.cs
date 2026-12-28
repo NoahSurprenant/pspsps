@@ -69,6 +69,7 @@ try
     // Each world's weather, told to every tab, and the season it follows (the calendar's, or the admins' word).
     builder.Services.AddSingleton<IWeatherBroadcaster, HubWeatherBroadcaster>();
     builder.Services.AddSingleton<SeasonClock>();
+    builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
     // The words chat masks or refuses, from chat-filter/chat-filter.json, reread when it changes.
     builder.AddChatFilter();
     // Renews this pod's connections' leases with their rooms and worlds; a dead pod's cats leave when theirs run out.
@@ -134,6 +135,7 @@ try
     app.UseForwardedHeaders();
     app.UseRequestTelemetry();
     // Tells the page whether to send its telemetry (a Server-Timing mark), before the files are served.
+    app.UseContentCompression();
     app.UseClientTelemetryMark();
     app.UseAdminPageGuard();
     app.UseClientFiles();
