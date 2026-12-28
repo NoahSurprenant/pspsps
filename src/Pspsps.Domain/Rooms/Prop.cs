@@ -145,6 +145,10 @@ public static class PropKinds
     public const string BoilerCatBasket = "boiler-cat-basket";
     public const string BoilerDrums = "boiler-drums";
     public const string BoilerCoalBin = "boiler-coal-bin";
+    public const string BoilerFilingCabinets = "boiler-filing-cabinets";
+    public const string BoilerRedTank = "boiler-red-tank";
+    public const string BoilerCrateStack = "boiler-crate-stack";
+    public const string BoilerPipeLadder = "boiler-pipe-ladder";
     public const string PoolLifeguardChair = "pool-lifeguard-chair";
     public const string PoolRingStand = "pool-ring-stand";
     public const string PoolKickboards = "pool-kickboards";
@@ -166,6 +170,16 @@ public static class PropKinds
     public const string LoungeDrinksCart = "lounge-drinks-cart";
     public const string LoungeStageStep = "lounge-stage-step";
     public const string LoungeFloorCushions = "lounge-floor-cushions";
+    public const string LoungeWingChair = "lounge-wing-chair";
+    public const string LoungeClothTable = "lounge-cloth-table";
+    public const string LoungeLampTable = "lounge-lamp-table";
+    public const string LoungeDrinksTable = "lounge-drinks-table";
+    public const string LoungeLeafyPlant = "lounge-leafy-plant";
+    public const string LoungeStandingLamp = "lounge-standing-lamp";
+
+    /// <summary>The Dance Lounge's big arcade cabinets, in place of <see cref="ArcadeCabinetYarnDash"/> and <see cref="ArcadeCabinetKoiCatcher"/>: decoration too, each its own kind so one can open a game of its own later.</summary>
+    public const string LoungeYarnCabinet = "lounge-yarn-cabinet";
+    public const string LoungeKoiCabinet = "lounge-koi-cabinet";
 
     /// <summary>The Night Club's speaker that swings open over the ladder down to the Boiler Room: a door's drawing (<see cref="DoorHatch"/>).</summary>
     public const string ClubSpeakerHatch = "club-speaker-hatch";
@@ -252,6 +266,13 @@ public static class PropKinds
     public const string LighthouseRopeCoil = "lighthouse-rope-coil";
     public const string LighthouseCoatStand = "lighthouse-coat-stand";
     public const string LighthouseSpiralStairs = "lighthouse-spiral-stairs";
+    public const string LighthouseStageAmp = "lighthouse-stage-amp";
+    public const string LighthouseGrandStairs = "lighthouse-grand-stairs";
+    public const string LighthouseDrumKit = "lighthouse-drum-kit";
+    public const string LighthouseMicrophone = "lighthouse-microphone";
+    public const string LighthouseSpeakerTower = "lighthouse-speaker-tower";
+    public const string LighthouseGrandPiano = "lighthouse-grand-piano";
+    public const string LighthouseFoldingChair = "lighthouse-folding-chair";
     public const string BeaconLanternRoom = "beacon-lantern-room";
     public const string BeaconTelescope = "beacon-telescope";
     public const string BeaconControlPanel = "beacon-control-panel";
@@ -263,6 +284,9 @@ public static class PropKinds
     public const string BeaconAnemometer = "beacon-anemometer";
     public const string BeaconStairwell = "beacon-stairwell";
     public const string BeaconJetpack = "beacon-jetpack";
+    public const string BeaconGreatLamp = "beacon-great-lamp";
+    public const string BeaconSpyglass = "beacon-spyglass";
+    public const string BeaconDeckStairs = "beacon-deck-stairs";
     public const string LodgeSofaPurple = "lodge-sofa-purple";
     public const string LodgeSofaOrange = "lodge-sofa-orange";
     public const string LodgeWingChair = "lodge-wing-chair";
@@ -293,6 +317,8 @@ public static class PropKinds
     public const string PhonesWaitingChairs = "phones-waiting-chairs";
     /// <summary>The Agents' Command Room's briefing table on its raised platform: a table of Paw Four (RoomDefinition.GameTables).</summary>
     public const string AgentsBriefingTable = "agents-briefing-table";
+    public const string AgentsGreatLift = "agents-great-lift";
+    public const string AgentsGridTable = "agents-grid-table";
     /// <summary>The Agents' Command Room's tube back up to the Peakside Phones (a hatch: its glass door swings open).</summary>
     public const string AgentsTube = "agents-tube";
     public const string AgentsCell = "agents-cell";
@@ -650,12 +676,17 @@ public static class PropKinds
         Village2RunTube, Village2TubePile, Village2LiftBase, Village2TourBooth, Village2Rail, Village2PorchSteps, Village2LogPile, Village2Bench, Village2FlowerTub, Village2Boulder,
         Beach2Lighthouse, Beach2DeckChair, Beach2Umbrella, Beach2CrateStack, Beach2Crate, Beach2Buoy, Beach2NetPile, Beach2Anchor,
         LighthouseStage, LighthouseChairs, LighthouseShipsWheel, LighthouseBottleCrate, LighthouseSaleCrate, HarbourBuoyGreen, HarbourBuoyRed, LighthouseChartTable, LighthouseRopeCoil, LighthouseCoatStand, LighthouseSpiralStairs,
+        LighthouseStageAmp,
+        LighthouseGrandStairs, LighthouseDrumKit, LighthouseMicrophone, LighthouseSpeakerTower, LighthouseGrandPiano, LighthouseFoldingChair,
         BeaconLanternRoom, BeaconTelescope, BeaconControlPanel, BeaconDeckHatch, BeaconSwitchPlate, BeaconFogHorn, BeaconBulbCrate, BeaconOilCans, BeaconAnemometer, BeaconStairwell, BeaconJetpack,
+        BeaconGreatLamp, BeaconSpyglass, BeaconDeckStairs,
         LodgeSofaPurple, LodgeSofaOrange, LodgeWingChair, LodgeFishingGear, LodgeIceChest, LodgeStairs,
         LoftStairwell, LoftSofaRed, LoftSofaBlue, LoftRockingHorse, LoftTrunks, LoftBoxes, LoftClothTable,
         LodgeFireplace, LoftChimney,
         PhonesBooth, PhonesReception, PhonesDeskBlock, PhonesCoffeeMachine, PhonesWaterCooler, PhonesArmchair, PhonesSideDesk, PhonesPotPlant, PhonesSofa, PhonesWaitingChairs,
         AgentsBriefingTable, AgentsTube, AgentsCell, AgentsOldDesk, AgentsLabBench, AgentsMissionTerminal, AgentsConsole, AgentsShelf,
+        AgentsGreatLift,
+        AgentsGridTable,
         PhonesLanding, PhonesCoffeeTable, AgentsSpeakerTower, AgentsFilesDesk, AgentsGearRack,
         GladeFeastTable, GladeBurrow, GladeCliffLedge, GladeRockSteps, GladeRockBank,
         Cafe2Sofa, Cafe2Armchair, Cafe2CoffeeTable, Cafe2ServiceBar, Cafe2JuiceBar, Cafe2Stools, Cafe2FruitTable, Cafe2PottedTree, Cafe2SackTrolley,
@@ -674,8 +705,11 @@ public static class PropKinds
         CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock, CoveBinoculars, CoveSurfSpot,
         TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster, Tunnel2RockMass, Tunnel2Boulder, Tunnel2IceSpur,
         BoilerTank, BoilerPipes, BoilerCabinet, BoilerCrates, BoilerWorkbench, BoilerCatBasket, BoilerDrums, BoilerCoalBin,
+        BoilerFilingCabinets,
+        BoilerRedTank, BoilerCrateStack, BoilerPipeLadder,
         PoolLifeguardChair, PoolRingStand, PoolKickboards, PoolLadder, PoolStartBlock, PoolTowelBench, PoolFloat, PoolRulesSign,
         ArcadeCabinetYarnDash, ArcadeCabinetKoiCatcher, LoungeFloorLamp, LoungeBigPlant, LoungeRoundTable, LoungeSnackBar, LoungeDrinksCart, LoungeStageStep, LoungeFloorCushions,
+        LoungeWingChair, LoungeClothTable, LoungeLampTable, LoungeDrinksTable, LoungeLeafyPlant, LoungeStandingLamp, LoungeYarnCabinet, LoungeKoiCabinet,
         ClubSpeakerHatch, PlazaManhole, BoilerLadder, PoolLadderUp,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag, PeaksSlideStart1, PeaksSlideStart2, PeaksSlideStart3, PeaksSlideStart4,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, FortBalloonTarget, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,

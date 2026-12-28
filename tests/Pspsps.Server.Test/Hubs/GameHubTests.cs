@@ -781,9 +781,6 @@ public sealed class GameHubTests
         });
     }
 
-    /// <summary>The starting rooms with the Agents' Command Room's briefing table standing in Town Square, in place of its last prop.</summary>
-    private static FixedRoomLibrary BriefingInTheSquare() => TableInTheSquare(PropKinds.AgentsBriefingTable);
-
     /// <summary>The starting rooms with a table of <paramref name="kind"/> standing in Town Square, in place of its last prop.</summary>
     private static FixedRoomLibrary TableInTheSquare(string kind)
     {
@@ -794,13 +791,14 @@ public sealed class GameHubTests
     }
 
     /// <summary>The Command Room's briefing table is a table of Paw Four: a cat sits at it as at any game table (here the seat is taken).</summary>
-    [Test]
-    public async Task SitAtPawFour_AtTheBriefingTable_SitsAtItsTable()
+    [TestCase(PropKinds.AgentsBriefingTable)]
+    [TestCase(PropKinds.AgentsGridTable)]
+    public async Task SitAtPawFour_AtTheBriefingTable_SitsAtItsTable(string kind)
     {
         var table = Substitute.For<IPawFourGrain>();
         _grains.GetGrain<IPawFourGrain>("tabby/town-square#0", null).Returns(table);
         table.Sit(Tom.Id, Arg.Any<string>()).ThrowsAsync(new GameRuleException("Both seats are taken."));
-        var hub = Hub(BriefingInTheSquare());
+        var hub = Hub(TableInTheSquare(kind));
         await hub.EnterWorld("tabby");
 
         var answer = await Assert.ThrowsAsync<HubException>(() => hub.SitAtPawFour(0));

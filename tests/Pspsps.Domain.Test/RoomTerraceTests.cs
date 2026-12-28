@@ -71,6 +71,13 @@ public sealed class RoomTerraceTests
     public void ASlopeToNowhere_IsNamedAsAProblem() =>
         Assert.That(RoomTerrace.Problems(Room(new RoomTerrace(0, 0, 8, 6, 0.5, Slope: "up"))), Is.EqualTo(new[] { "r/terrace 1: slopes toward up, which is not west, east, north or south." }));
 
+    [TestCase("#5fd8f0", null, true)]
+    [TestCase("cyan", null, false)]
+    [TestCase("#5fd8f0", "west", false)]
+    public void ItsLitEdge_IsAColour_AndForStepsAlone(string edge, string? slope, bool fine) =>
+        Assert.That(RoomTerrace.Problems(Room(new RoomTerrace(0, 0, 8, 6, 0.5, Slope: slope, Edge: edge))),
+            Is.EqualTo(fine ? [] : new[] { "r/terrace 1: its edge is a hex colour such as #5fd8f0, for steps and not a slope." }));
+
     [Test]
     public void AMountainSurfaceOnARamp_IsFineAndIsKeptThroughTheLayout()
     {

@@ -26,6 +26,7 @@ public sealed class UndergroundRoomsTests
         PropKinds.BoilerCatBasket, PropKinds.BoilerDrums, PropKinds.BoilerCoalBin,
         PropKinds.PoolLifeguardChair, PropKinds.PoolRingStand, PropKinds.PoolKickboards, PropKinds.PoolLadder, PropKinds.PoolStartBlock,
         PropKinds.PoolTowelBench, PropKinds.PoolFloat, PropKinds.PoolRulesSign,
+        PropKinds.BoilerRedTank, PropKinds.BoilerFilingCabinets, PropKinds.BoilerCrateStack, PropKinds.BoilerPipeLadder,
         PropKinds.ClubSpeakerHatch, PropKinds.PlazaManhole, PropKinds.BoilerLadder, PropKinds.PoolLadderUp,
     ];
 
@@ -69,27 +70,61 @@ public sealed class UndergroundRoomsTests
     public void TheBackdrop_KeepsClearOfTheWalksAndTheProps(string id) =>
         Assert.That(BackdropClearance.Problems(id, Layout(id), Look(id).Backdrop.Parts), Is.Empty);
 
-    [TestCaseSource(nameof(Rooms))]
-    public void TheRoom_IsRichlyDecorated_LikeTheRoomsRoundIt(string id) =>
+    /// <summary>The Boiler Room is a small room of a few large things; the pool's cave is full of small ones.</summary>
+    [TestCase("boiler-room", 60, 6)]
+    [TestCase("underground-pool", 100, 10)]
+    public void TheRoom_IsRichlyDecorated_LikeTheRoomsRoundIt(string id, int parts, int props) =>
         Assert.Multiple(() =>
         {
-            Assert.That(Look(id).Backdrop.Parts, Has.Count.GreaterThanOrEqualTo(100), "its scenery is thin");
-            Assert.That(Layout(id).Props, Has.Count.GreaterThanOrEqualTo(10), "it has little in it");
+            Assert.That(Look(id).Backdrop.Parts, Has.Count.GreaterThanOrEqualTo(parts), "its scenery is thin");
+            Assert.That(Layout(id).Props, Has.Count.GreaterThanOrEqualTo(props), "it has little in it");
             Assert.That(Content.PainterList.Any(p => p.Id == Look(id).Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its floor has a painter of its own in the file");
         });
 
     [Test]
-    public void TheBoilerRoom_HasItsBoilerCratesCabinetsAndNoticeBoard_AndAPaintedBrickWall()
+    public void TheBoilerRoom_HasItsRedBoilerCratesAndGreenCabinets_AndAPaintedBlueWall()
     {
         var kinds = Layout("boiler-room").Props.Select(prop => prop.Kind).ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(kinds, Is.SupersetOf(new[] { PropKinds.BoilerTank, PropKinds.BoilerCrates, PropKinds.BoilerCabinet, PropKinds.TunnelNoticeBoard }));
-            Assert.That(Layout("boiler-room").Props.Single(prop => prop.Kind == PropKinds.BoilerTank).Block, Is.GreaterThan(0), "a cat walks round the boiler, not through it");
-            Assert.That(Look("boiler-room").Wall?.Painter, Is.EqualTo("boiler-wall"));
-            Assert.That(Content.PainterList.Any(p => p.Id == "boiler-wall" && p.Surface == PaintSurfaces.Wall), Is.True);
+            Assert.That(kinds, Is.SupersetOf(new[] { PropKinds.BoilerRedTank, PropKinds.BoilerCrateStack, PropKinds.BoilerFilingCabinets, PropKinds.BoilerCoalBin }));
+            Assert.That(Layout("boiler-room").Props.Single(prop => prop.Kind == PropKinds.BoilerRedTank).Block, Is.GreaterThan(0), "a cat walks round the boiler, not through it");
+            Assert.That(Look("boiler-room").Wall?.Painter, Is.EqualTo("boiler-blue-wall"));
+            Assert.That(Content.PainterList.Any(p => p.Id == "boiler-blue-wall" && p.Surface == PaintSurfaces.Wall), Is.True);
             Assert.That(Look("boiler-room").Backdrop.Parts.Any(part => part.Show == "time"), Is.True, "a clock on the wall");
+        });
+    }
+
+    /// <summary>The green door is drawn over the doorway the browser hangs there, so the two stay together.</summary>
+    [Test]
+    public void TheBoilerRoomsGreenDoor_HangsOverItsDoorwayToThePool()
+    {
+        var door = Room("boiler-room").GetDoor("underground-pool");
+        var leaf = Look("boiler-room").Backdrop.Parts.Single(part => part is { Shape: "box", Height: 2.56 });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(leaf.At[0], Is.EqualTo(door.Spot.X).Within(1e-9));
+            Assert.That(leaf.At[2], Is.InRange((Layout("boiler-room").Depth / 2) - 0.25, (Layout("boiler-room").Depth / 2) - 0.13), "just in front of the drawn door");
+        });
+    }
+
+    /// <summary>The live Boiler Room places these until it is published again: their kinds, designs and painters stay as they are.</summary>
+    [Test]
+    public void WhatTheLiveBoilerRoomPlaces_StaysDrawable()
+    {
+        var old = new[]
+        {
+            PropKinds.BoilerTank, PropKinds.BoilerPipes, PropKinds.BoilerCabinet, PropKinds.BoilerCrates, PropKinds.BoilerWorkbench,
+            PropKinds.BoilerDrums, PropKinds.BoilerLadder, PropKinds.TunnelNoticeBoard,
+        };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PropKinds.All, Is.SupersetOf(old));
+            Assert.That(Content.PropDesignList.Select(design => design.Kind), Is.SupersetOf(old));
+            Assert.That(Content.PainterList.Select(painter => painter.Id), Is.SupersetOf(new[] { "boiler-floor", "boiler-wall" }));
         });
     }
 
@@ -160,7 +195,7 @@ public sealed class UndergroundRoomsTests
         });
     }
 
-    [TestCase("boiler-room", "night-club", PropKinds.BoilerLadder)]
+    [TestCase("boiler-room", "night-club", PropKinds.BoilerPipeLadder)]
     [TestCase("underground-pool", "plaza", PropKinds.PoolLadderUp)]
     public void TheWayUp_IsALadderByTheBackWall(string room, string door, string ladder)
     {

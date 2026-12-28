@@ -361,6 +361,8 @@ export interface TerraceView {
   base?: number;
   /** What a ramp's top is made into: a mountainside with ridges, gullies, rock and tracks. */
   surface?: "mountain" | null;
+  /** The colour its steps' edges are lit in, their faces darkened under them; plain steps without. */
+  edge?: string | null;
 }
 
 /** A narrow strip of floor between two rooms: its middle and size. */

@@ -24,7 +24,25 @@ internal static class ShapedFloor
     /// <summary>Those of <paramref name="places"/> a cat sent there from the spawn (in front of each, a little past its size: props.ts, besideProp) can't get to.</summary>
     public static IReadOnlyList<string> OutOfReach(RoomDefinition room, IEnumerable<Prop> places)
     {
-        var ground = Grid(room).Where(spot => RoomFloor.Walks(room, spot)).ToHashSet();
+        var reached = Reached(room);
+        return [.. places.Select(place => (place, Front: new Position(place.Spot.X, place.Spot.Z - place.Radius - 0.4)))
+            .Where(p => !RoomFloor.Walks(room, p.Front) || !reached.Any(spot => spot.DistanceTo(p.Front) < Step))
+            .Select(p => $"the {p.place.Kind} at ({p.place.Spot.X}, {p.place.Spot.Z})")];
+    }
+
+    /// <summary>The spots of the room a cat can stand on, a quarter of a metre apart.</summary>
+    public static IEnumerable<Position> Ground(RoomDefinition room) => Grid(room).Where(spot => RoomFloor.Walks(room, spot));
+
+    /// <summary>Those of them no walk from the spawn gets to.</summary>
+    public static IReadOnlyList<Position> CutOff(RoomDefinition room)
+    {
+        var reached = Reached(room);
+        return [.. Ground(room).Where(spot => !reached.Contains(spot))];
+    }
+
+    private static HashSet<Position> Reached(RoomDefinition room)
+    {
+        var ground = Ground(room).ToHashSet();
         var reached = new HashSet<Position> { ground.MinBy(spot => spot.DistanceTo(room.Spawn)) };
         var queue = new Queue<Position>(reached);
         while (queue.TryDequeue(out var at))
@@ -38,9 +56,7 @@ internal static class ShapedFloor
             }
         }
 
-        return [.. places.Select(place => (place, Front: new Position(place.Spot.X, place.Spot.Z - place.Radius - 0.4)))
-            .Where(p => !RoomFloor.Walks(room, p.Front) || !reached.Any(spot => spot.DistanceTo(p.Front) < Step))
-            .Select(p => $"the {p.place.Kind} at ({p.place.Spot.X}, {p.place.Spot.Z})")];
+        return reached;
     }
 
     private static RoomDefinition Drawn(RoomDefinition room, RoomLook look) =>
