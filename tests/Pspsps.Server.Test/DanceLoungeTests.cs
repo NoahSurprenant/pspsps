@@ -6,7 +6,8 @@ namespace Pspsps.Server.Test;
 
 /// <summary>
 /// The Dance Lounge, the Night Club's upper floor: reached up the staircase painted at the back right of the club, and
-/// down its own stairs at the right of its balcony. An indoor room, as richly decorated as the club under it.
+/// down its own stairs, in a well in its floor at the front right. An indoor room of few, large things: a tall blue
+/// curtain, three tables with a pair of wing chairs each, two arcade cabinets under two televisions, a column.
 /// </summary>
 public sealed class DanceLoungeTests
 {
@@ -24,7 +25,11 @@ public sealed class DanceLoungeTests
     [
         PropKinds.ArcadeCabinetYarnDash, PropKinds.ArcadeCabinetKoiCatcher, PropKinds.LoungeFloorLamp, PropKinds.LoungeBigPlant,
         PropKinds.LoungeRoundTable, PropKinds.LoungeSnackBar, PropKinds.LoungeDrinksCart, PropKinds.LoungeStageStep, PropKinds.LoungeFloorCushions,
+        PropKinds.LoungeWingChair, PropKinds.LoungeClothTable, PropKinds.LoungeLampTable, PropKinds.LoungeDrinksTable, PropKinds.LoungeLeafyPlant,
+        PropKinds.LoungeStandingLamp, PropKinds.LoungeYarnCabinet, PropKinds.LoungeKoiCabinet,
     ];
+
+    private static readonly string[] TableKinds = [PropKinds.LoungeClothTable, PropKinds.LoungeLampTable, PropKinds.LoungeDrinksTable];
 
     [TestCase("night-club", "dance-lounge", "dance-lounge", "night-club")]
     [TestCase("dance-lounge", "night-club", "night-club", "dance-lounge")]
@@ -73,53 +78,91 @@ public sealed class DanceLoungeTests
             Assert.That(BackdropClearance.InsideProps(Lounge, Layout(Lounge), Look(Lounge).Backdrop.Parts), Is.Empty);
         });
 
+    /// <summary>Smaller than it was (18 by 10 metres), so that what is in it is drawn larger: few things, each easy to make out on a phone.</summary>
     [Test]
-    public void TheLounge_IsWideAndRichlyDecorated_LikeTheClubUnderIt()
+    public void TheLounge_IsSmallEnoughToReadAtAGlance_AndStillRichlyDecorated()
     {
         var look = Look(Lounge);
 
         Assert.Multiple(() =>
         {
-            Assert.That((Layout(Lounge).Width, Layout(Lounge).Depth), Is.EqualTo((18.0, 10.0)));
+            Assert.That((Layout(Lounge).Width, Layout(Lounge).Depth), Is.EqualTo((14.0, 9.5)));
             Assert.That(look.Backdrop.Parts, Has.Count.GreaterThanOrEqualTo(100), "its scenery is thin");
             Assert.That(Layout(Lounge).Props, Has.Count.GreaterThanOrEqualTo(10), "it has little in it");
-            Assert.That(Content.PainterList.Any(p => p.Id == look.Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its carpet has a painter of its own in the file");
-            Assert.That(Content.PainterList.Any(p => p.Id == look.Wall?.Painter && p.Surface == PaintSurfaces.Wall), Is.True, "its panelled wall has a painter of its own in the file");
+            Assert.That(Content.PainterList.Any(p => p.Id == look.Floor?.Painter && p.Surface == PaintSurfaces.Floor), Is.True, "its floor has a painter of its own in the file");
+            Assert.That(Content.PainterList.Any(p => p.Id == look.Wall?.Painter && p.Surface == PaintSurfaces.Wall), Is.True, "its wall has a painter of its own in the file");
         });
     }
 
-    /// <summary>What the lounge was asked to have: round tables with armchairs round them, a lamp, a plant, a snack corner, a singer's step, and the two arcade cabinets against the back wall.</summary>
+    /// <summary>What the lounge is made of: three round tables with a pair of wing chairs each, a lamp, a plant, and the two arcade cabinets against the back wall.</summary>
     [Test]
-    public void TheLounge_HasItsTablesAndArmchairs_ALampAPlantASnackBarAStep_AndTwoArcadeCabinetsByTheBackWall()
+    public void TheLounge_HasThreeTablesWithAPairOfWingChairsEach_ALampAPlant_AndTwoArcadeCabinetsByTheBackWall()
     {
         var props = Layout(Lounge).Props;
-        var tables = props.Where(prop => prop.Kind == PropKinds.LoungeRoundTable).ToList();
-        var chairs = props.Where(prop => prop.Kind == PropKinds.ClubArmchair).ToList();
-        var cabinets = props.Where(prop => prop.Kind.StartsWith("arcade-cabinet-", StringComparison.Ordinal)).ToList();
+        var tables = props.Where(prop => TableKinds.Contains(prop.Kind)).ToList();
+        var chairs = props.Where(prop => prop.Kind == PropKinds.LoungeWingChair).ToList();
+        var cabinets = props.Where(prop => prop.Kind is PropKinds.LoungeYarnCabinet or PropKinds.LoungeKoiCabinet).ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(tables, Has.Count.GreaterThanOrEqualTo(3));
-            Assert.That(tables.Select(table => chairs.Count(chair => chair.Spot.DistanceTo(table.Spot) < 1.6)), Has.All.InRange(2, 3), "two or three armchairs round each table");
-            Assert.That(props.Select(prop => prop.Kind), Is.SupersetOf(new[] { PropKinds.LoungeFloorLamp, PropKinds.LoungeBigPlant, PropKinds.LoungeSnackBar, PropKinds.LoungeDrinksCart, PropKinds.LoungeStageStep }));
-            Assert.That(cabinets.Select(cabinet => cabinet.Kind), Is.EquivalentTo(new[] { PropKinds.ArcadeCabinetYarnDash, PropKinds.ArcadeCabinetKoiCatcher }), "two cabinets, each a kind of its own");
-            Assert.That(cabinets.Select(cabinet => (Layout(Lounge).Depth / 2) - cabinet.Spot.Z - cabinet.Radius), Has.All.LessThan(0.1), "against the back wall");
-            Assert.That(cabinets.Select(cabinet => cabinet.Block), Has.All.GreaterThan(0), "cats walk round a cabinet, not through it");
+            Assert.That(tables.Select(table => table.Kind), Is.EquivalentTo(TableKinds), "three tables, each laid its own way");
+            Assert.That(tables.Select(table => chairs.Count(chair => chair.Spot.DistanceTo(table.Spot) < 1.6)), Has.All.EqualTo(2), "a pair of chairs at each table");
+            Assert.That(chairs.Select(chair => chair.Block), Has.All.Zero, "a cat can sit in a chair");
+            Assert.That(props.Select(prop => prop.Kind), Is.SupersetOf(new[] { PropKinds.LoungeStandingLamp, PropKinds.LoungeLeafyPlant }));
+            Assert.That(cabinets.Select(cabinet => cabinet.Kind), Is.EquivalentTo(new[] { PropKinds.LoungeYarnCabinet, PropKinds.LoungeKoiCabinet }), "two cabinets, each a kind of its own");
+            Assert.That(cabinets.Select(cabinet => (Layout(Lounge).Depth / 2) - cabinet.Spot.Z - cabinet.Radius), Has.All.InRange(0, 0.1), "against the back wall");
+            Assert.That(cabinets.Concat(tables).Select(prop => prop.Block), Has.All.GreaterThan(0), "cats walk round a cabinet or a table, not through it");
         });
     }
 
-    [Test]
-    public void TheTwoArcadeCabinets_AreDesignedApart()
+    [TestCase(PropKinds.ArcadeCabinetYarnDash, PropKinds.ArcadeCabinetKoiCatcher)]
+    [TestCase(PropKinds.LoungeYarnCabinet, PropKinds.LoungeKoiCabinet)]
+    public void TheTwoArcadeCabinets_AreDesignedApart(string one, string other)
     {
         static string Text<T>(T value) => JsonSerializer.Serialize(value, ContentFile.Json);
-        var yarn = Content.PropDesignList.Single(d => d.Kind == PropKinds.ArcadeCabinetYarnDash);
-        var koi = Content.PropDesignList.Single(d => d.Kind == PropKinds.ArcadeCabinetKoiCatcher);
+        var yarn = Content.PropDesignList.Single(d => d.Kind == one);
+        var koi = Content.PropDesignList.Single(d => d.Kind == other);
 
         Assert.Multiple(() =>
         {
             Assert.That(Text(yarn.Parts), Is.Not.EqualTo(Text(koi.Parts)));
             Assert.That(yarn.Parts[0].Colour, Is.Not.EqualTo(koi.Parts[0].Colour), "cabinets of their own colours");
             Assert.That(new[] { yarn, koi }.Select(d => d.Parts.Any(part => part.Cycle is { Count: > 1 })), Has.All.True, "each screen plays something");
+        });
+    }
+
+    /// <summary>The live lounge places these until it is published again: their kinds, designs and painters stay as they are.</summary>
+    [Test]
+    public void WhatTheLiveLoungePlaces_StaysDrawable()
+    {
+        var old = new[]
+        {
+            PropKinds.ArcadeCabinetYarnDash, PropKinds.ArcadeCabinetKoiCatcher, PropKinds.LoungeBigPlant, PropKinds.LoungeSnackBar, PropKinds.BarStool,
+            PropKinds.LoungeDrinksCart, PropKinds.LoungeStageStep, PropKinds.SpeakerStack, PropKinds.LoungeFloorLamp, PropKinds.ClubSofa,
+            PropKinds.LoungeFloorCushions, PropKinds.LoungeRoundTable, PropKinds.ClubArmchair,
+        };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(PropKinds.All, Is.SupersetOf(old));
+            Assert.That(Content.PropDesignList.Select(design => design.Kind), Is.SupersetOf(old));
+            Assert.That(Content.PainterList.Select(painter => painter.Id), Is.SupersetOf(new[] { "lounge-floor", "lounge-wall" }));
+        });
+    }
+
+    /// <summary>The stairs go down through a well cut out of the floor: no cat walks over it, and nowhere else is there air to walk on.</summary>
+    [Test]
+    public void TheStairwell_IsCutOutOfTheFloor_AndNoCatWalksOverIt()
+    {
+        var lounge = Room(Lounge);
+        var places = lounge.Props.Where(prop => TableKinds.Contains(prop.Kind) || prop.Kind is PropKinds.LoungeYarnCabinet or PropKinds.LoungeKoiCabinet).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ShapedFloor.WalksOnAir(lounge, Look(Lounge)), Is.Empty, "cats walk on air here");
+            Assert.That(ShapedFloor.Cut(lounge, Look(Lounge)), Is.InRange(6.0, 12.0), "a well about two metres by five");
+            Assert.That(ShapedFloor.OutOfReach(lounge, places), Is.Empty);
+            Assert.That(RoomFloor.Walks(lounge, new Position(5.95, -2)), Is.False, "the steps are drawn, not walked");
         });
     }
 
@@ -183,14 +226,15 @@ public sealed class DanceLoungeTests
     }
 
     [Test]
-    public void TheLoungesWayDown_IsStairsAtTheRightOfItsOpenFront()
+    public void TheLoungesWayDown_IsStairsAtItsRight_ItsMatAtTheTopOfTheWell()
     {
         var down = Room(Lounge).GetDoor("night-club");
 
         Assert.Multiple(() =>
         {
-            Assert.That(down.Edge, Is.EqualTo(RoomEdge.South), "the open edge, over the club");
+            Assert.That(down.Edge, Is.EqualTo(RoomEdge.South), "down towards the open edge, over the club");
             Assert.That(down.Spot.X, Is.GreaterThan(Layout(Lounge).Width / 4), "on the right");
+            Assert.That(down.Spot.Z, Is.InRange(0.5, 1.0), "on the floor behind the well, its mat clear of the first step");
             Assert.That(down.Stairs, Is.True);
             Assert.That(down.Hatch, Is.Null);
         });

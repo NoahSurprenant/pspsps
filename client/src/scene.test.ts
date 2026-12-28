@@ -1093,6 +1093,19 @@ describe("RoomScene by the hour", () => {
     setLooks(looks);
   });
 
+  it("draws no dark rim under a floor in outlines of its own, which would show in what is cut out of it (a stairwell), and one under any other room's", () => {
+    const looks = JSON.parse(seed) as { rooms: LooksData["rooms"]; variants: LooksData["variants"] };
+    const loft = { sky: "#1d2036", floorColour: "#e8cf98", wallColour: "#9aa5d6", backdrop: { parts: [] } };
+    const floorShape = [[{ x: -3, z: -3 }, { x: 2, z: -3 }, { x: 2, z: 0 }, { x: 3, z: 0 }, { x: 3, z: 4 }, { x: -3, z: 4 }]];
+    setLooks({ ...looks, rooms: [...looks.rooms, { id: "loft", look: { ...loft, floorShape } }, { id: "hall", look: loft }] });
+    const drawn = (roomId: string) => at(12, { ...room, roomId }).scene;
+
+    expect(drawn("loft").getMeshByName("floor-edge")).toBeNull();
+    expect(drawn("loft").getMeshByName("floor")).not.toBeNull();
+    expect(drawn("hall").getMeshByName("floor-edge")).not.toBeNull();
+    setLooks(looks);
+  });
+
   it("lights the bulbs in the Hotel roof's scenery at night", () => {
     const looks = JSON.parse(seed) as { rooms: LooksData["rooms"]; variants: LooksData["variants"] };
     const globe = { shape: "ball" as const, diameter: 0.6, at: [11, 1.8, 7] as [number, number, number], colour: "#fff3c4" };

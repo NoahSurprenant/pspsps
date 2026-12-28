@@ -166,6 +166,16 @@ public static class PropKinds
     public const string LoungeDrinksCart = "lounge-drinks-cart";
     public const string LoungeStageStep = "lounge-stage-step";
     public const string LoungeFloorCushions = "lounge-floor-cushions";
+    public const string LoungeWingChair = "lounge-wing-chair";
+    public const string LoungeClothTable = "lounge-cloth-table";
+    public const string LoungeLampTable = "lounge-lamp-table";
+    public const string LoungeDrinksTable = "lounge-drinks-table";
+    public const string LoungeLeafyPlant = "lounge-leafy-plant";
+    public const string LoungeStandingLamp = "lounge-standing-lamp";
+
+    /// <summary>The Dance Lounge's big arcade cabinets, in place of <see cref="ArcadeCabinetYarnDash"/> and <see cref="ArcadeCabinetKoiCatcher"/>: decoration too, each its own kind so one can open a game of its own later.</summary>
+    public const string LoungeYarnCabinet = "lounge-yarn-cabinet";
+    public const string LoungeKoiCabinet = "lounge-koi-cabinet";
 
     /// <summary>The Night Club's speaker that swings open over the ladder down to the Boiler Room: a door's drawing (<see cref="DoorHatch"/>).</summary>
     public const string ClubSpeakerHatch = "club-speaker-hatch";
@@ -676,6 +686,7 @@ public static class PropKinds
         BoilerTank, BoilerPipes, BoilerCabinet, BoilerCrates, BoilerWorkbench, BoilerCatBasket, BoilerDrums, BoilerCoalBin,
         PoolLifeguardChair, PoolRingStand, PoolKickboards, PoolLadder, PoolStartBlock, PoolTowelBench, PoolFloat, PoolRulesSign,
         ArcadeCabinetYarnDash, ArcadeCabinetKoiCatcher, LoungeFloorLamp, LoungeBigPlant, LoungeRoundTable, LoungeSnackBar, LoungeDrinksCart, LoungeStageStep, LoungeFloorCushions,
+        LoungeWingChair, LoungeClothTable, LoungeLampTable, LoungeDrinksTable, LoungeLeafyPlant, LoungeStandingLamp, LoungeYarnCabinet, LoungeKoiCabinet,
         ClubSpeakerHatch, PlazaManhole, BoilerLadder, PoolLadderUp,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag, PeaksSlideStart1, PeaksSlideStart2, PeaksSlideStart3, PeaksSlideStart4,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, FortBalloonTarget, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,

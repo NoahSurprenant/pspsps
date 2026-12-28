@@ -17,7 +17,7 @@ public static class TourLines
         ["book-room"] = "The Book Room, through the café's side door. Play Paw Four at the game tables, or browse the shelves.",
         ["shop"] = "The Cat Shop! Buy hats, collars and furs from the catalogue, and try on an outfit at the mirror.",
         ["night-club"] = "The Night Club! Put on a track at the DJ booth to light up the dance floor, or go up to the Dance Lounge.",
-        ["dance-lounge"] = "The Dance Lounge, above the Night Club. Sink into a sofa and grab a snack at the bar.",
+        ["dance-lounge"] = "The Dance Lounge, above the Night Club. Sink into a wing chair, or watch the big televisions over the arcade cabinets.",
         ["plaza"] = "The Plaza: the Pet Shop, the Hotel, the Mall and the Pizza Parlor are all here, and a manhole leads down to the pool.",
         ["pet-shop"] = "The Pet Shop. Adopt a frog at the stand, and buy its food from the machine.",
         ["pet-park"] = "The Pet Park, where frogs come to play. Pick the mushrooms by the bushes, and take your frog for a walk.",

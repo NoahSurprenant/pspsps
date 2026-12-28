@@ -835,7 +835,7 @@ export class RoomScene {
     for (const part of this.drawTerraces(chunk)) floors.add(part);
     // The floor's dark edge: a little larger and just below it. Not renderOutline, whose pass, from far off (a narrow
     // screen backs the camera away), covered whatever lay flat on the floor, the pond.
-    this.drawEdge(chunk, chunk === drawn.marked);
+    this.drawEdge(chunk, chunk === drawn.marked, look.floorShape !== undefined);
     this.drawGrounds(chunk, look, world, drawn.baseGround);
     // The back wall, outlined like the props (and with them), its front painted: a plane just in front of it (the
     // doorways stand in front of that).
@@ -1768,9 +1768,10 @@ export class RoomScene {
 
   /** The floor's dark edge, a little larger and just below it. Not renderOutline, whose pass, from far off (a narrow
    * screen backs the camera away), covered whatever lay flat on the floor, the pond. A room marked in the preview has a wide pink one, and its name. */
-  private drawEdge(chunk: PlacedChunk, marked: boolean): void {
+  private drawEdge(chunk: PlacedChunk, marked: boolean, shaped: boolean): void {
     // Open countryside and caves have no dark rim: their floors melt into what is round them, so the room isn't a visible rectangle.
-    if (!openLandscape(chunk.roomId) && !cave(chunk.roomId)) {
+    // Nor has a floor drawn in outlines of its own, where the rim would show through what is cut out of it (a stairwell).
+    if (!openLandscape(chunk.roomId) && !cave(chunk.roomId) && !shaped) {
       const rim = CreateGround("floor-edge", { width: chunk.width + 0.08, height: chunk.depth + 0.08 }, this.scene);
       rim.position.set(chunk.x, -0.01, chunk.z);
       rim.material = flat(this.scene, "floor-edge", ink);
