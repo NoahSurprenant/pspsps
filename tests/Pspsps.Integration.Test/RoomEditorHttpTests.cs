@@ -1419,12 +1419,12 @@ public sealed class RoomEditorHttpTests
         var part = new PropPart("box", [0, 1, 6], "#ffffff", Width: 1, Height: 1, Depth: 1);
         var look = new RoomLook("#102030", "#405060", "#708090", new LookBackdrop([part], Seasons: [new LookSeason("season-test", [], [part with { Colour = "#000000" }])]));
 
-        var unknown = Assert.ThrowsAsync<DomainException>(() => editor.SaveLookAsync("cafe", look, admin, CancellationToken.None));
+        var unknown = await Assert.ThrowsAsync<DomainException>(() => editor.SaveLookAsync("cafe", look, admin, CancellationToken.None));
         await editor.SaveVariantAsync("season-test", new LookVariant("#cfe3f0", "#e8eef4"), admin, CancellationToken.None);
         try
         {
             await editor.SaveLookAsync("cafe", look, admin, CancellationToken.None);
-            var used = Assert.ThrowsAsync<DomainException>(() => editor.DeleteVariantAsync("season-test", admin, CancellationToken.None));
+            var used = await Assert.ThrowsAsync<DomainException>(() => editor.DeleteVariantAsync("season-test", admin, CancellationToken.None));
 
             Assert.Multiple(() =>
             {
