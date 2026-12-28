@@ -154,6 +154,11 @@ internal static class BackdropClearance
     /// <summary>A part's bounding box in the room (after turning it), or its round footprint when it stands upright and is round.</summary>
     private sealed record Solid(double X0, double X1, double Y0, double Y1, double Z0, double Z1, bool Round, Position Middle, double Radius)
     {
+        /// <summary>Its half sizes along its own axes, and how it is turned.</summary>
+        public double[] Half { get; init; } = [0, 0, 0];
+
+        public double[][] Rotation { get; init; } = [];
+
         public double Top => Y1;
 
         public double Bottom => Y0;
@@ -174,7 +179,7 @@ internal static class BackdropClearance
             var reach = Enumerable.Range(0, 3).Select(row => Enumerable.Range(0, 3).Sum(col => Math.Abs(rotation[row][col]) * half[col])).ToArray();
             // Turning about Y leaves a round part round; leaning it (about X or Z) does not.
             var round = part.Shape != "box" && turn[0] == 0 && turn[2] == 0;
-            return new Solid(x - reach[0], x + reach[0], y - reach[1], y + reach[1], z - reach[2], z + reach[2], round, new Position(x, z), width / 2);
+            return new Solid(x - reach[0], x + reach[0], y - reach[1], y + reach[1], z - reach[2], z + reach[2], round, new Position(x, z), width / 2) { Half = half, Rotation = rotation };
         }
 
         /// <summary>Whether any of it stands over the rectangle (x0..x1, z0..z1) of the floor; a round part is measured by its circle, not its box.</summary>
@@ -185,15 +190,27 @@ internal static class BackdropClearance
         /// <summary>Whether its bounding box stands over the rectangle of half-sizes (<paramref name="halfX"/>, <paramref name="halfZ"/>) round the room's middle (the browser's test, which does not round the corners).</summary>
         public bool OverTheBox(double halfX, double halfZ) => X1 > -halfX && X0 < halfX && Z1 > -halfZ && Z0 < halfZ;
 
-        /// <summary>Whether its bounding box stands over any of the outlines, by looking every quarter of a metre or less across it.</summary>
-        public bool OverAny(IReadOnlyList<IReadOnlyList<Position>> outlines)
+        /// <summary>
+        /// Whether any of it stands over one of the outlines, turned as it is drawn (a scroll hung slantwise on a round wall comes less far
+        /// into the room than the box that holds it), by looking about every 20 cm through it.
+        /// </summary>
+        public bool OverAny(IReadOnlyList<IReadOnlyList<Position>> outlines) =>
+            Spots().Any(spot => outlines.Any(outline => Holds(outline, spot)));
+
+        private IEnumerable<Position> Spots() =>
+            from across in Along(0)
+            from up in Along(1)
+            from along in Along(2)
+            where !Round || (across * across) + (along * along) <= 1 + 1e-9
+            select new Position(
+                Middle.X + (Rotation[0][0] * across * Half[0]) + (Rotation[0][1] * up * Half[1]) + (Rotation[0][2] * along * Half[2]),
+                Middle.Z + (Rotation[2][0] * across * Half[0]) + (Rotation[2][1] * up * Half[1]) + (Rotation[2][2] * along * Half[2]));
+
+        /// <summary>Shares of the way along one of its own axes, from one end (-1) to the other (1).</summary>
+        private IEnumerable<double> Along(int axis)
         {
-            var (across, along) = ((int)Math.Ceiling((X1 - X0) / 0.25) + 1, (int)Math.Ceiling((Z1 - Z0) / 0.25) + 1);
-            return Enumerable.Range(0, across + 1).Any(i => Enumerable.Range(0, along + 1).Any(j =>
-            {
-                var spot = new Position(X0 + ((X1 - X0) * i / across), Z0 + ((Z1 - Z0) * j / along));
-                return outlines.Any(outline => Holds(outline, spot));
-            }));
+            var steps = Math.Clamp((int)Math.Ceiling(Half[axis] * 2 / 0.2), 2, 40);
+            return Enumerable.Range(0, steps + 1).Select(step => (step * 2.0 / steps) - 1);
         }
 
         /// <summary>Whether a spot is inside an outline: a line from it crosses the outline's sides an odd number of times.</summary>

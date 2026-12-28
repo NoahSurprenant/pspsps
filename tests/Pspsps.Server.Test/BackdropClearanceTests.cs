@@ -40,6 +40,10 @@ public sealed class BackdropClearanceTests
         {
             Assert.That(Of(round, Boulder(5, 2)), Is.Empty);
             Assert.That(Of(round, Boulder(3.2, 2)), Has.Some.Contains("walkable floor").And.Some.Contains("lower than 2 m"));
+            // A board hung slantwise off the corner: the box that holds it reaches over the ground, the board does not.
+            var board = new PropPart("box", [4, 1, -4], "#fff", Width: 3.2, Height: 1, Depth: 0.1);
+            Assert.That(Of(round, board with { Turn = [0, -Math.PI / 4, 0] }), Is.Empty);
+            Assert.That(Of(round, board with { Turn = [0, Math.PI / 4, 0] }), Is.Not.Empty, "turned the other way it points in");
             Assert.That(Of(placed, Boulder(5, 2)), Has.Some.Contains("walkable floor").And.Some.Contains("lower than 2 m"));
         });
     }
