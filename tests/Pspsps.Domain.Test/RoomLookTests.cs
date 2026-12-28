@@ -170,6 +170,47 @@ public sealed class RoomLookTests
         Assert.That(bad.Problems("loft"), Has.Some.Contains("backdrop part 1"));
     }
 
+    private static readonly PropPart Sign = new("box", [0, 1, 5], "#f2b632", Width: 2, Height: 1, Depth: 0.1);
+
+    private static readonly PropPart Ball = new("ball", [0, 1, 4.9], "#ffffff", Diameter: 0.5);
+
+    private static readonly PropPart Puck = new("cylinder", [0, 1, 4.9], "#23232b", Diameter: 0.5, Height: 0.2);
+
+    [Test]
+    public void ABackdropsSeason_TakesPartsAwayAndAddsOthers_OnlyWhileTheRoomWearsItsLook()
+    {
+        var backdrop = new LookBackdrop([Sign, Ball], Seasons: [new LookSeason("frozen", [new LookPartAt("ball", [0, 1, 4.9])], [Puck])]);
+        var look = Good with { Backdrop = backdrop };
+        var json = System.Text.Json.JsonSerializer.Serialize(look);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(look.Problems("loft"), Is.Empty);
+            Assert.That(backdrop.PartsIn(null), Is.EqualTo(new[] { Sign, Ball }));
+            Assert.That(backdrop.PartsIn("dusk"), Is.EqualTo(new[] { Sign, Ball }));
+            Assert.That(backdrop.PartsIn("frozen"), Is.EqualTo(new[] { Sign, Puck }));
+            Assert.That(new LookBackdrop([Sign]).PartsIn("frozen"), Is.EqualTo(new[] { Sign }), "a look from before seasons");
+            Assert.That(System.Text.Json.JsonSerializer.Deserialize<RoomLook>(json)!.Backdrop.PartsIn("frozen").Select(part => part.Shape), Is.EqualTo(new[] { "box", "cylinder" }));
+        });
+    }
+
+    [Test]
+    public void ABackdropsSeason_NamesALookOnce_RemovesOnlyWhatIsThere_AndAddsSoundParts()
+    {
+        static IReadOnlyList<string> ProblemsOf(params LookSeason[] seasons) => (Good with { Backdrop = new LookBackdrop([Sign, Ball], Seasons: seasons) }).Problems("loft");
+        var frozen = new LookSeason("frozen", [], [Puck]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ProblemsOf(frozen), Is.Empty);
+            Assert.That(ProblemsOf(frozen, frozen), Has.Some.Contains("more than one season for the look 'frozen'"));
+            Assert.That(ProblemsOf(frozen with { Look = " " }), Has.Some.Contains("names a look"));
+            Assert.That(ProblemsOf(frozen with { Adds = null! }), Has.Some.Contains("lists what it removes and adds"));
+            Assert.That(ProblemsOf(frozen with { Removes = [new LookPartAt("ball", [0, 1, 5])] }), Has.Some.Contains("removes a ball at 0, 1, 5"));
+            Assert.That(ProblemsOf(frozen with { Adds = [Puck with { Colour = "nope" }] }), Has.Some.Contains("its season 'frozen', part 1"));
+        });
+    }
+
     [Test]
     public void AKeptLook_IsCheckedWhenItIsMadeAndWhenItIsReplaced()
     {

@@ -17,8 +17,66 @@ public sealed record LookGround(string Colour, string? Painter = null, double? D
     public const double MaxDrop = 40;
 }
 
-/// <summary>What stands behind a room's back wall and round it: parts in the room's own space (metres, standing on the floor at the origin), and optionally a named generator the browser runs besides.</summary>
-public sealed record LookBackdrop(IReadOnlyList<PropPart> Parts, string? Generator = null);
+/// <summary>One of a backdrop's parts, named by its shape and where its middle is.</summary>
+public sealed record LookPartAt(string Shape, double[] At)
+{
+    public bool Names(PropPart part)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+        return part.Shape == Shape && part.At.AsSpan().SequenceEqual(At);
+    }
+}
+
+/// <summary>
+/// What is other behind a room while a seasonal overlay has it wear the look named <paramref name="Look"/>: the backdrop's parts
+/// taken away, and those added (a hockey sign for a soccer one), as an overlay does with its props. It is the room's own, and goes
+/// live with the room; a browser from before it draws the backdrop as it is without.
+/// </summary>
+public sealed record LookSeason(string Look, IReadOnlyList<LookPartAt> Removes, IReadOnlyList<PropPart> Adds);
+
+/// <summary>
+/// What stands behind a room's back wall and round it: parts in the room's own space (metres, standing on the floor at the origin),
+/// optionally a named generator the browser runs besides, and what is other while the room wears a seasonal look.
+/// </summary>
+public sealed record LookBackdrop(IReadOnlyList<PropPart> Parts, string? Generator = null, IReadOnlyList<LookSeason>? Seasons = null)
+{
+    /// <summary>The parts drawn while the room wears the overlay's look <paramref name="look"/> (none: its own).</summary>
+    public IReadOnlyList<PropPart> PartsIn(string? look) =>
+        Seasons?.FirstOrDefault(season => season.Look == look) is { } season
+            ? [.. Parts.Where(part => !season.Removes.Any(gone => gone.Names(part))), .. season.Adds]
+            : Parts;
+
+    /// <summary>What is wrong with its seasons, one line each.</summary>
+    internal IEnumerable<string> SeasonProblems()
+    {
+        foreach (var again in (Seasons ?? []).GroupBy(season => season.Look).Where(group => group.Count() > 1))
+        {
+            yield return $"has more than one season for the look '{again.Key}'.";
+        }
+
+        foreach (var season in Seasons ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(season.Look) || season.Removes is null || season.Adds is null)
+            {
+                yield return "a season of its backdrop names a look, and lists what it removes and adds.";
+                continue;
+            }
+
+            foreach (var gone in season.Removes.Where(gone => gone.At is null || !Parts.Any(gone.Names)))
+            {
+                yield return $"its season '{season.Look}' removes a {gone.Shape} at {string.Join(", ", gone.At ?? [])}, which its backdrop does not have.";
+            }
+
+            for (var i = 0; i < season.Adds.Count; i++)
+            {
+                foreach (var problem in PropDesign.PartProblems(season.Adds[i]))
+                {
+                    yield return $"its season '{season.Look}', part {i + 1}: {problem}";
+                }
+            }
+        }
+    }
+}
 
 /// <summary>
 /// How a room is painted and what is round it, as data the browser draws from. The painters, generators and wildlife are
@@ -125,6 +183,8 @@ public sealed partial record RoomLook(
             {
                 problems.AddRange(PropDesign.PartProblems(Backdrop.Parts![i]).Select(problem => $"{id}, backdrop part {i + 1}: {problem}"));
             }
+
+            problems.AddRange(Backdrop.SeasonProblems().Select(problem => $"{id}: {problem}"));
         }
 
         problems.AddRange(FloorShapeProblems().Select(problem => $"{id}: {problem}"));

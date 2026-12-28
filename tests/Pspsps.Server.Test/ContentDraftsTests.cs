@@ -996,7 +996,8 @@ public sealed class ContentDraftsTests
     {
         const double wallBand = 0.4;
         var layout = Content.RoomList.Single(room => room.Id == id).Layout;
-        var parts = Content.AllLooks.Single(look => look.Id == id).Look.Backdrop.Parts;
+        var backdrop = Content.AllLooks.Single(look => look.Id == id).Look.Backdrop;
+        IReadOnlyList<PropPart> parts = [.. backdrop.Parts, .. (backdrop.Seasons ?? []).SelectMany(season => season.Adds)];
         var props = layout.Props.Concat(Content.OverlayList.Where(o => o.RoomId == id).SelectMany(o => o.Adds)).ToList();
         var problems = new List<string>();
         for (var i = 0; i < parts.Count; i++)
@@ -1199,6 +1200,31 @@ public sealed class ContentDraftsTests
             Assert.That(parts.Count(part => part.Colour == "#ffd23f" && part.Width is < 0.31 && part.At[2] > 11), Is.Zero);
         });
     }
+
+    [Test]
+    public void TheIceRinksScenery_HasNoSoccerLeftInWinter_AndIsThePitchsOwnTheRestOfTheYear()
+    {
+        var backdrop = Content.AllLooks.Single(look => look.Id == "ice-rink").Look.Backdrop;
+        var winter = backdrop.PartsIn(Content.OverlayList.Single(overlay => overlay.RoomId == "ice-rink").Look);
+        // The ball on the stand's sign, and those lying by the bench.
+        static bool SoccerBall(PropPart part) =>
+            (part is { Shape: "cylinder", Sides: 5 } && Math.Abs(part.At[0] + 7.4) < 0.6 && part.At[2] < 9.44) || (part is { Shape: "ball", Diameter: 0.45 } && part.At[1] < 0.5);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(backdrop.Parts.Count(SoccerBall), Is.EqualTo(9), "six patches on the sign's ball, three balls by the bench");
+            Assert.That(backdrop.PartsIn(null), Is.SameAs(backdrop.Parts));
+            Assert.That(winter.Where(SoccerBall), Is.Empty);
+            Assert.That(winter.Count(part => part.Show == "score"), Is.EqualTo(1), "the scoreboard stays");
+            Assert.That(winter, Has.Count.GreaterThan(backdrop.Parts.Count - 30), "and so does the rest");
+        });
+    }
+
+    [Test]
+    public void EverySeasonOfABackdrop_IsForALookAnOverlayOfThatRoomPutsOn() =>
+        Assert.That(
+            Content.AllLooks.SelectMany(look => (look.Look.Backdrop.Seasons ?? []).Where(season => !Content.OverlayList.Any(o => o.RoomId == look.Id && o.Look == season.Look)).Select(season => $"{look.Id}: {season.Look}")),
+            Is.Empty);
 
     [Test]
     public void TheSoccerPitch_IsCalledTheIceRink_WhileItIsFrozen()
