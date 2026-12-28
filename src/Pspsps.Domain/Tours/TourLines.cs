@@ -45,7 +45,7 @@ public static class TourLines
         ["cove"] = "Sunny Cove. Go surfing from the surf spot, look through the binoculars, or fish off the shore.",
         ["mine"] = "The Mine Shack. Throw water balloons into the tank to water the garden, then head down to the Old Tunnels.",
         ["mine-tunnels"] = "The Old Tunnels. Hop in the mine cart for a fast ride, and earn coins on the way.",
-        ["boiler-room"] = "The Boiler Room keeps the town warm. Mind the pipes, and have a look round the workbench.",
+        ["boiler-room"] = "The Boiler Room keeps the town warm. Warm your paws at the big red boiler, and take the ladder up to the Night Club.",
         ["dojo-courtyard"] = "The Dojo Courtyard, a quiet garden before the Dojo. Ninjas cross the footbridge to the Frost Pavilion.",
         ["dojo"] = "The Dojo. Duel other cats with cards to earn your belts, then beat the Sensei to become a ninja.",
         ["fire-dojo"] = "Ember Hall, the fire dojo. Play Fire Stones with two, three or four cats to earn the fire suit.",

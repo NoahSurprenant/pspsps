@@ -145,6 +145,10 @@ public static class PropKinds
     public const string BoilerCatBasket = "boiler-cat-basket";
     public const string BoilerDrums = "boiler-drums";
     public const string BoilerCoalBin = "boiler-coal-bin";
+    public const string BoilerFilingCabinets = "boiler-filing-cabinets";
+    public const string BoilerRedTank = "boiler-red-tank";
+    public const string BoilerCrateStack = "boiler-crate-stack";
+    public const string BoilerPipeLadder = "boiler-pipe-ladder";
     public const string PoolLifeguardChair = "pool-lifeguard-chair";
     public const string PoolRingStand = "pool-ring-stand";
     public const string PoolKickboards = "pool-kickboards";
@@ -697,6 +701,8 @@ public static class PropKinds
         CoveHutSteps, CoveSurfboardRack, CoveTikiTable, CoveChest, CoveLampPost, CoveStarRock, CoveBinoculars, CoveSurfSpot,
         TunnelCart, TunnelBuffer, TunnelNoticeBoard, TunnelDesk, TunnelStool, TunnelGearRack, TunnelLanternPost, TunnelRockPile, TunnelOreCrate, TunnelCrystalCluster, Tunnel2RockMass, Tunnel2Boulder, Tunnel2IceSpur,
         BoilerTank, BoilerPipes, BoilerCabinet, BoilerCrates, BoilerWorkbench, BoilerCatBasket, BoilerDrums, BoilerCoalBin,
+        BoilerFilingCabinets,
+        BoilerRedTank, BoilerCrateStack, BoilerPipeLadder,
         PoolLifeguardChair, PoolRingStand, PoolKickboards, PoolLadder, PoolStartBlock, PoolTowelBench, PoolFloat, PoolRulesSign,
         ArcadeCabinetYarnDash, ArcadeCabinetKoiCatcher, LoungeFloorLamp, LoungeBigPlant, LoungeRoundTable, LoungeSnackBar, LoungeDrinksCart, LoungeStageStep, LoungeFloorCushions,
         LoungeWingChair, LoungeClothTable, LoungeLampTable, LoungeDrinksTable, LoungeLeafyPlant, LoungeStandingLamp, LoungeYarnCabinet, LoungeKoiCabinet,

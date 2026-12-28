@@ -774,6 +774,36 @@ public sealed class RoomEditorHttpTests
         }
     }
 
+    [Test]
+    public async Task LoadingTheContentFile_ReplacesAnOldDraftWithTheFilesRoom_ItsLookAndDoorsToo()
+    {
+        var (adminPlayer, _) = await Game.SignInGuestAsync();
+        var editor = Game.Get<IRoomEditor>();
+        var layout = new RoomLayout("Import old draft", 8, 8, new Position(0, 0), 4);
+        var look = new RoomLook("#112233", "#223344", "#334455", new LookBackdrop([]));
+        var stale = layout with { Width = 10, Doors = [new DoorLayout("long-gone", RoomEdge.North, 0, "cafe", "town-square")] };
+        try
+        {
+            await editor.SaveDraftAsync("import-test-old-draft", stale, adminPlayer.Id, null, CancellationToken.None, look with { Sky = "#998877" });
+
+            var report = await editor.ImportAsync(new ContentFile(Rooms: [new DraftRoom("import-test-old-draft", layout, look)]), adminPlayer.Id, CancellationToken.None);
+
+            var detail = await editor.GetAsync("import-test-old-draft", CancellationToken.None);
+            Assert.Multiple(() =>
+            {
+                Assert.That(report.Problems, Is.Empty);
+                Assert.That(report.Applied, Has.Some.Contains("room import-test-old-draft: saved as a draft"));
+                Assert.That(detail?.Draft?.Width, Is.EqualTo(8));
+                Assert.That(detail?.Draft?.Doors, Is.Empty, "the old draft's door is gone with it");
+                Assert.That(detail?.DraftLook?.Sky, Is.EqualTo("#112233"));
+            });
+        }
+        finally
+        {
+            await editor.DiscardDraftAsync("import-test-old-draft", adminPlayer.Id, CancellationToken.None);
+        }
+    }
+
     private static async Task RemoveTestDesignsAsync()
     {
         await using var db = Db();
