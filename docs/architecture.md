@@ -110,7 +110,7 @@ elevator to"), one to each other floor. The lobby also has a door in its right w
 stone arch there (`petshop-stone-arch`, a building's door as the lighthouse's is). The Pet Shop's side door, drawn in its right wall, leads out to the Pet Park, an open-air room off the map like
 the Frost Pavilion, whose gate leads back to the Plaza by the park gate the Plaza draws at its back left. The wooden
 arch at the back of Peakside Village leads out to the Wildpaw Glade, an open-air clearing off the map; the arch's mat lies
-at the start of the path through it. A room off the map sends its terraces in its own snapshot (`RoomSnapshot.Terraces`),
+at the start of the path through it. A terrace can have the edges of its steps lit in a colour (`RoomTerrace.Edge`). A room off the map sends its terraces in its own snapshot (`RoomSnapshot.Terraces`),
 as a room of the open world does in its chunk: the glade's feast table stands up on a round plateau. A room's floor is drawn
 as its whole rectangle unless its look gives the outlines to draw it in (`RoomLook.FloorShape`, `client/src/floorShape.ts`):
 the element dojos are a round grate over lava, a round platform in a cavern of falls and a snowy cliff top, and the rock

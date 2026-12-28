@@ -285,7 +285,8 @@ public sealed record TerraceView(
     [property: Id(6)] bool Round = false,
     [property: Id(7)] string? Slope = null,
     [property: Id(8)] double Base = 0,
-    [property: Id(9)] string? Surface = null)
+    [property: Id(9)] string? Surface = null,
+    [property: Id(10)] string? Edge = null)
 {
     /// <summary>The terraces as the browser gets them; null for none, which is not sent.</summary>
     public static IReadOnlyList<TerraceView>? From(IReadOnlyList<RoomTerrace> terraces)
@@ -293,7 +294,7 @@ public sealed record TerraceView(
         ArgumentNullException.ThrowIfNull(terraces);
         return terraces.Count == 0
             ? null
-            : [.. terraces.Select(t => new TerraceView(t.X, t.Z, t.Width, t.Depth, t.Height, t.Colour, t.Round, t.Slope, t.Base, t.Surface))];
+            : [.. terraces.Select(t => new TerraceView(t.X, t.Z, t.Width, t.Depth, t.Height, t.Colour, t.Round, t.Slope, t.Base, t.Surface, t.Edge))];
     }
 }
 

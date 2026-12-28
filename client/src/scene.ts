@@ -43,6 +43,7 @@ import { frogObstacles, PetFrogs } from "./petFrogs";
 import { fireDais, senseiDais } from "./fireSensei";
 import { seatOn, senseiOutfit, type DaisDesign } from "./sensei";
 import { waterDais, waterSenseiDais } from "./waterSensei";
+import { shade } from "./paintPlain";
 import { rampMesh, rampParts, slabs, type Slab } from "./terraces";
 import { lazily } from "./lazy";
 import { appLog } from "./telemetry";
@@ -1755,7 +1756,7 @@ export class RoomScene {
     for (const terrace of terraces) {
       const steps = slabs(terrace);
       steps.forEach((slab, index) => {
-        edges.push(slabShape(slab, 0.08, slab.top - 0.005, "#8c7b5e"));
+        edges.push(...stepEdges(slab, terrace.edge));
         const stepColour = slab.colour ?? (index % 2 === 0 ? "#e3d8bd" : "#efe6d0");
         blocks.push(slabShape(slab, 0, slab.top, index === steps.length - 1 ? this.snowed(slab.colour ?? "#c9b58e") : stepColour));
       });
@@ -2137,10 +2138,17 @@ function outdoors(inWorld: boolean, arrival: PlacedChunk): boolean {
 }
 
 /** One step of a terrace, <wider> metres larger all round and <height> high, all in one colour: a box, or an oval. */
-function slabShape(slab: Slab, wider: number, height: number, hex: string): VertexData {
+/** What is drawn round a step, a little wider than it: its plain dark edge, or (lit in <edge>) its darkened face under a bright line along its top. */
+function stepEdges(slab: Slab, edge: string | null | undefined): VertexData[] {
+  if (!edge) return [slabShape(slab, 0.08, slab.top - 0.005, "#8c7b5e")];
+  return [slabShape(slab, 0.06, slab.top - 0.05, shade(slab.colour ?? "#c9b58e", -0.4)), slabShape(slab, 0.12, slab.top - 0.005, edge, slab.top - 0.05)];
+}
+
+/** A block of a step's outline, <wider> than it, coloured <hex>, from <from> up to <height>. */
+function slabShape(slab: Slab, wider: number, height: number, hex: string, from = 0): VertexData {
   const [width, depth] = [slab.width + wider, slab.depth + wider];
-  const data = slab.round ? CreateCylinderVertexData({ diameter: 1, height, tessellation: 64 }) : CreateBoxVertexData({ width, height, depth });
-  data.transform(Matrix.Compose(slab.round ? new Vector3(width, 1, depth) : Vector3.One(), Quaternion.Identity(), new Vector3(slab.x, height / 2, slab.z)));
+  const data = slab.round ? CreateCylinderVertexData({ diameter: 1, height: height - from, tessellation: 64 }) : CreateBoxVertexData({ width, height: height - from, depth });
+  data.transform(Matrix.Compose(slab.round ? new Vector3(width, 1, depth) : Vector3.One(), Quaternion.Identity(), new Vector3(slab.x, (from + height) / 2, slab.z)));
   const { r, g, b } = Color3.FromHexString(hex);
   data.colors = Array.from({ length: (data.positions?.length ?? 0) / 3 }, () => [r, g, b, 1]).flat();
   return data;

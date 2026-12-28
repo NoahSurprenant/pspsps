@@ -12,7 +12,7 @@ import designs from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
 import { setPropDesigns, type PropDesign } from "./props";
 import { catPlayerIdOf, catReach, RoomScene } from "./scene";
 import { modelBytes } from "./testCatModel";
-import type { RoomSnapshot } from "./types";
+import type { RoomSnapshot, TerraceView } from "./types";
 
 const room: RoomSnapshot = {
   worldId: "tabby", roomId: "town-square", roomName: "Town Square", width: 20, depth: 12, cats: [], chat: [], rooms: [],
@@ -923,6 +923,26 @@ describe("RoomScene", () => {
     expect(parts).toHaveLength(2);
     expect(Math.max(...parts.map((part) => part.computeWorldMatrix(true) && part.getBoundingInfo().boundingBox.maximumWorld.y))).toBeCloseTo(1.5, 3);
     expect(parts.every((part) => part.isPickable)).toBe(true);
+  });
+
+  it("lights the edge of each step of a terrace that has one, over a darker face", () => {
+    const engine = new NullEngine();
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    const raised = { x: 2, z: 0, width: 8, depth: 6, height: 0.4, colour: "#808080" };
+    const edgesOf = (terraces: TerraceView[]) => {
+      view.show({ ...room, roomId: "pit", width: 24, depth: 16, terraces });
+      const mesh = engine.scenes.flatMap((scene) => scene.meshes).filter((each) => each.name === "terrace-edge").at(-1);
+      const [positions, colours] = [mesh?.getVerticesData("position") ?? [], mesh?.getVerticesData("color") ?? []];
+      const hex = (at: number) => `#${[0, 1, 2].map((k) => Math.round((colours[at * 4 + k] ?? 0) * 255).toString(16).padStart(2, "0")).join("")}`;
+      const seen = new Map<string, number>();
+      for (let at = 0; at < positions.length / 3; at++) seen.set(hex(at), Math.max(seen.get(hex(at)) ?? 0, positions[at * 3 + 1] ?? 0));
+      return seen;
+    };
+
+    const lit = edgesOf([{ ...raised, edge: "#5fd8f0" }]);
+    expect([...lit.keys()].sort()).toEqual(["#4d4d4d", "#5fd8f0"]);
+    expect(lit.get("#5fd8f0"), "the light along the top of the last step").toBeGreaterThan(lit.get("#4d4d4d") ?? 1);
+    expect([...edgesOf([raised]).keys()], "plain without one").toEqual(["#8c7b5e"]);
   });
 
   it("colours a terrace's top apart from its steps, so the stage reads as a stage", () => {
