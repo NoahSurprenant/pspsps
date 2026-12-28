@@ -272,6 +272,8 @@ declare global {
           emotes: Map<string, { playerId: string; emote: string }>;
           snapshot: {
             worldId: string;
+            /** The version of what rooms are drawn from that this room goes with. */
+            looks?: string | null;
             worldMap?: { rooms: { id: string; width: number; depth: number; x: number; z: number }[] };
             roomId: string;
             roomName: string;
