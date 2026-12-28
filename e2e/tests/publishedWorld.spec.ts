@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFile, mkdir, writeFile } from "node:fs/promises";
+import type { Page } from "@playwright/test";
 import { WorldGrid, crossing, type Spot } from "../../client/src/worldWay";
 import { pathMiddles, worldGround, type GroundDraft } from "./worldGround";
 import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, tapFloor, tapProp, test } from "./game";
@@ -1196,4 +1197,84 @@ test("a cat takes the booth down to the agents, taps their briefing table for Pa
   await page.keyboard.press("Escape");
   await expect(table).toBeHidden();
   await by("Ride the tube", "Peakside Phones");
+});
+
+// On a phone held upright, by taps where things are drawn. It reads the world the first test published.
+test.describe("on a phone held upright", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  /** By the world map to a room on it. */
+  const mapTo = async (page: Page, room: string): Promise<void> => {
+    await page.getByRole("button", { name: "World map" }).click();
+    await page.getByRole("dialog", { name: "World map" }).locator(`.map-place[data-room="${room}"]`).click();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, room, { timeout: 20_000 });
+  };
+  const through = async (page: Page, name: string): Promise<void> => {
+    await page.getByRole("button", { name: new RegExp(`to ${name}$`) }).focus();
+    await page.keyboard.press("Enter");
+    await expectRoom(page, name, 30_000);
+  };
+  /** Walks straight from stop to stop, till the spot tapped is on the screen (which pans with the cat), then taps it until <there> is so. */
+  const tapUntil = async (page: Page, spot: Spot, stops: [number, number][], there: () => Promise<void>): Promise<void> => {
+    await expect(async () => {
+      for (const stop of stops) {
+        await page.evaluate(([x, z]) => window.pspsps?.walk(x, z), stop);
+        await expect.poll(() => page.evaluate(([x, z]) => {
+          const id = [...(window.pspsps?.room()?.cats.keys() ?? [])][0];
+          const cat = id === undefined ? undefined : window.pspsps?.catDrawnAt(id);
+          return cat ? Math.hypot(cat.x - x, cat.z - z) : Infinity;
+        }, stop), { message: `the cat walks to (${stop.join()})`, timeout: 10_000 }).toBeLessThan(0.6);
+      }
+      await expect.poll(() => page.evaluate(([x, z]) => {
+        const at = window.pspsps?.screenPoint(x ?? 0, z ?? 0);
+        return at !== undefined && at.x > 20 && at.x < innerWidth - 20 && at.y > 60 && at.y < innerHeight - 120;
+      }, [spot.x, spot.z]), { message: `(${spot.x}, ${spot.z}) is on the screen`, timeout: 8_000 }).toBe(true);
+      await tapFloor(page, spot.x, spot.z);
+      await there();
+    }).toPass({ timeout: 60_000 });
+  };
+  const doorTo = async (page: Page, room: string): Promise<Spot> => {
+    const door = await page.evaluate((to) => window.pspsps?.room()?.snapshot.doors.find((d) => d.toRoomId === to), room);
+    if (!door) throw new Error(`no door to ${room}`);
+    return door;
+  };
+  const propsOf = async (page: Page, kind: string): Promise<Spot[]> =>
+    page.evaluate((wanted) => (window.pspsps?.room()?.snapshot.props ?? []).filter((prop) => prop.kind === wanted).map(({ x, z }) => ({ x, z })), kind);
+
+  test("the Lighthouse's staircase, and the Beacon's jetpack and mat, are tapped", async ({ page }) => {
+    test.setTimeout(180_000);
+    await enterWorld(page, "Tabby");
+    await mapTo(page, "beach");
+    await through(page, "Lighthouse");
+    // Its lowest steps, past the mat at its foot.
+    const foot = await doorTo(page, "lighthouse-beacon");
+    await tapUntil(page, { x: foot.x, z: foot.z + 0.8 }, [[foot.x - 2.4, foot.z - 0.8]], () => expect(page).toHaveTitle("Beacon · pspsps", { timeout: 12_000 }));
+    await expectRoom(page, "Beacon");
+    const [jetpack] = await propsOf(page, "beacon-jetpack");
+    if (!jetpack) throw new Error("no jetpack");
+    const game = page.getByRole("dialog", { name: "Island Flight" });
+    await tapUntil(page, jetpack, [[-0.5, -3.8], [jetpack.x - 2, jetpack.z - 2]], () => expect(game).toBeVisible({ timeout: 8_000 }));
+    await page.keyboard.press("Escape");
+    await expect(game).toBeHidden();
+    const mat = await doorTo(page, "lighthouse-inside");
+    await tapUntil(page, mat, [[mat.x + 2.5, mat.z - 3]], () => expect(page).toHaveTitle("Lighthouse · pspsps", { timeout: 12_000 }));
+  });
+
+  test("both of the Phones' tables of Paw Four are tapped", async ({ page }) => {
+    test.setTimeout(180_000);
+    await enterWorld(page, "Tabby");
+    await mapTo(page, "peakside-village");
+    await through(page, "Peakside Phones");
+    const tables = await propsOf(page, "books2-game-table");
+    expect(tables).toHaveLength(2);
+    const game = page.getByRole("dialog", { name: "Paw Four" });
+    // Round the reception to the one on the right, and back across the room to the one on the left.
+    const ways: [number, number][][] = [[[-3, -1], [2, -0.7]], [[-3, -1], [-3.6, -2.4]]];
+    for (const [i, table] of tables.entries()) {
+      await tapUntil(page, table, ways[i] ?? [], () => expect(game).toBeVisible({ timeout: 8_000 }));
+      await page.keyboard.press("Escape");
+      await expect(game).toBeHidden();
+    }
+  });
 });
