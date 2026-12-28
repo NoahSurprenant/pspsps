@@ -60,6 +60,10 @@ describe("exitAction", () => {
     expect(exitAction({ x: 0, z: -4, edge: "south", stairs: true }, { width: 16, depth: 10 }, "dance-lounge")).toBe("Take the stairs to");
   });
 
+  it.each(["agents-tube", "agents-great-lift"])("says the agents' %s is ridden, not climbed", (kind) => {
+    expect(exitAction({ x: 6, z: 5.5, edge: "north", hatch: kind }, { width: 17, depth: 13.5 }, "agents-command")).toBe("Ride the tube to");
+  });
+
   it("says stairs drawn as a prop of their own (the Mall's escalators) are taken, not climbed like a ladder", () => {
     expect(exitAction({ x: 0, z: 0.35, edge: "north", hatch: "mall-escalator-up", stairs: true }, { width: 16, depth: 14 }, "mall")).toBe("Take the stairs to");
   });
