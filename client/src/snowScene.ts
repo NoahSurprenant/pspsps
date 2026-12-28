@@ -21,6 +21,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
+import { cliffTopParts } from "./dojoSets";
 import { ball, block, buildSet, drum, furniture } from "./gameSet";
 import type { Part } from "./props";
 import { blocked, cardArea, columns, rows, senseiTile, type SnowSession, type Tile } from "./snowSession";
@@ -105,37 +106,9 @@ export function clipFor(state: { stuck: boolean; walking: boolean; over: boolean
   return state.walking ? "walk" : "idle";
 }
 
-/** The mountain top round the tiles: snow, rocks along the edges, pines and far peaks. */
+/** The mountain top round the tiles: the Frost Pavilion's cliff. */
 export function summitParts(): Part[] {
-  const width = columns * tileSize;
-  const depth = rows * tileSize;
-  const rocks: Part[] = [];
-  for (let n = 0; n < 9; n++) {
-    const x = -width / 2 + (n + 0.5) * (width / 9);
-    rocks.push(block(x, 0.35, depth / 2 + 1.1 + (n % 2) * 0.4, 1.6 + (n % 3) * 0.3, 0.7 + (n % 2) * 0.5, 1.1, n % 2 ? "#8e98a6" : "#7c8696"));
-    rocks.push(ball(x + 0.3, 0.5 + (n % 2) * 0.5, depth / 2 + 1.2, 0.9, "#f4f8fb", 0.4));
-  }
-  const peaks = [-16, -9, -2, 5, 12, 18].flatMap((x, n) => [
-    drum(x, 3 + (n % 3), 16 + (n % 2) * 2, 9 + (n % 2) * 3, 6 + (n % 3) * 2, n % 2 ? "#9aa8ba" : "#8796ab", { top: 0, sides: 6 }),
-    drum(x, 5.4 + (n % 3) * 1.6, 16 + (n % 2) * 2, 3.6, 1.6 + (n % 3) * 0.6, "#f4f8fb", { top: 0, sides: 6 }),
-  ]);
-  // The summit's front falls away in a cliff to the valley far below.
-  const front = -depth / 2 - 0.5;
-  const cliff = [-12, -6, 0, 6, 12].map((x, n) => block(x, -2.2, front - 0.3 - (n % 2) * 0.3, 6.4, 4.4, 0.8, n % 2 ? "#6f7d90" : "#647286"));
-  return [
-    block(0, -0.2, front + 14, 48, 0.4, 28, "#e6eff6", { outlined: false }),
-    block(0, 0.02, 0, width + 1, 0.04, depth + 1, "#c9d9e6"),
-    ...cliff,
-    block(0, 0.02, front - 0.05, 30, 0.08, 0.5, "#f4f8fb"),
-    ...rocks,
-    ...peaks,
-    ...furniture("snow-pine", -width / 2 - 2.2, 2.6, 1.6),
-    ...furniture("snow-pine", -width / 2 - 2.6, -1.6, 1.3, 0.5),
-    ...furniture("snow-pine", width / 2 + 2.3, 2.2, 1.7, 1),
-    ...furniture("snow-pine", width / 2 + 2.5, -2.2, 1.2, 0.3),
-    ...furniture("snow-lantern", -width / 2 - 1.2, -4.2, 0.8),
-    ...furniture("snow-lantern", width / 2 + 1.2, -4.2, 0.8),
-  ];
+  return cliffTopParts(columns * tileSize, rows * tileSize);
 }
 
 /** Tusk's ice cave round the tiles: walls of icy rock with icicles along their tops, pillars of ice, crystals and drifts. */
@@ -150,13 +123,13 @@ export function caveParts(): Part[] {
     walls.push(block(x, high / 2, back + (n % 2) * 0.4, 2.6, high, 1.2, n % 2 ? "#3d4f6d" : "#33435e", { turn: [0, ((n % 3) - 1) * 0.1, 0] }));
     walls.push(ball(x, high, back - 0.3, 2, "#f4f8fb", 0.4));
     for (let k = 0; k < 3; k++) {
-      walls.push(drum(x - 0.7 + k * 0.7, high - 0.35 - (k % 2) * 0.2, back - 0.55, 0.16, 0.7 + (k % 2) * 0.4, k % 2 ? "#bfe3f2" : "#e8f4fb", { top: 0, sides: 6, turn: [Math.PI, 0, 0] }));
+      walls.push(drum(x - 0.7 + k * 0.7, high - 0.37 - (k % 2) * 0.2, back - 0.55, 0.16, 0.7 + (k % 2) * 0.4, k % 2 ? "#bfe3f2" : "#e8f4fb", { top: 0, sides: 6, turn: [Math.PI, 0, 0] }));
     }
   }
   for (const side of [-1, 1]) {
     for (let n = 0; n < 4; n++) {
       const z = -depth / 2 - 1 + n * 2.6;
-      walls.push(block(side * (width / 2 + 2.4), 1.6, z, 1.4, 3.2 + (n % 2) * 0.8, 2.8, n % 2 ? "#3d4f6d" : "#2c3a52"));
+      walls.push(block(side * (width / 2 + 2.4 + (n % 2) * 0.03), 1.6, z, 1.4, 3.2 + (n % 2) * 0.8, 2.8, n % 2 ? "#3d4f6d" : "#2c3a52"));
       walls.push(ball(side * (width / 2 + 2.2), 3.3 + (n % 2) * 0.8, z, 1.6, "#f4f8fb", 0.35));
     }
   }
@@ -166,12 +139,12 @@ export function caveParts(): Part[] {
     block(0, -0.2, front + 14, 48, 0.4, 28, "#b9cfe2", { outlined: false }),
     block(0, 0.02, 0, width + 1, 0.04, depth + 1, "#9fbcd4"),
     block(0, -1.6, front - 0.4, 30, 3.2, 0.8, "#25324a"),
-    block(0, 0.02, front - 0.05, 30, 0.08, 0.5, "#dbe8f3"),
+    block(0, 0.02, front - 0.05, 30.1, 0.08, 0.5, "#dbe8f3"),
     ...walls,
     ...furniture("tusk-ice-pillar", -width / 2 - 1.6, 2.4, 0.9),
     ...furniture("tusk-ice-pillar", width / 2 + 1.5, 2.8, 1),
     ...furniture("tusk-ice-pillar", -width / 2 - 1.7, -2.6, 0.7, 1),
-    ...furniture("snow-ice-crystals", width / 2 + 1.6, -2.4, 0.9, 0.6),
+    ...furniture("snow-ice-crystals", width / 2 + 1.6, -2.4, 1, 0.6),
     ...furniture("snow-ice-crystals", -width / 2 - 1.3, -0.2, 0.7, 1.4),
     ...furniture("tunnel2-rock-mass", width / 2 + 2, 0.4, 1.2, 0.8),
     ...furniture("snow-lantern", -width / 2 - 1.2, -4.2, 0.8),
@@ -263,7 +236,7 @@ export class SnowScene {
   private sensei: Sensei | undefined;
 
   constructor(private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit) {
-    scene.clearColor = Color4.FromHexString("#5b7fa6ff");
+    scene.clearColor = Color4.FromHexString("#6fb2e2ff");
     this.camera = new FreeCamera("snow-table", cameraAt.clone(), scene);
     this.camera.setTarget(aimAt);
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
@@ -328,7 +301,7 @@ export class SnowScene {
     if (this.set?.kind === kind) return;
     this.set?.mesh?.dispose();
     this.set = { kind, mesh: buildSet(this.scene, kind, kind === "cave" ? caveParts() : summitParts()) };
-    this.scene.clearColor = Color4.FromHexString(kind === "cave" ? "#0f1a30ff" : "#5b7fa6ff");
+    this.scene.clearColor = Color4.FromHexString(kind === "cave" ? "#0f1a30ff" : "#6fb2e2ff");
     if (kind === "summit") {
       this.sensei?.root.dispose();
       this.sensei = undefined;

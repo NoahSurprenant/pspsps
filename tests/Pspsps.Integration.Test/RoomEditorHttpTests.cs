@@ -300,6 +300,7 @@ public sealed class RoomEditorHttpTests
 
         try
         {
+            var looksBefore = Game.Get<IRoomLibrary>().Looks;
             using var loftDraft = await SendAsync(admin, HttpMethod.Put, "rooms/loft/draft", loft);
             using var shopSaved = await SendAsync(admin, HttpMethod.Put, "rooms/shop/draft", shopDraft);
             using var noLook = await SendAsync(admin, HttpMethod.Post, "rooms/loft/publish?with=shop");
@@ -325,6 +326,7 @@ public sealed class RoomEditorHttpTests
                 Assert.That(together.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
                 Assert.That(rooms.Any(r => r!["roomId"]!.GetValue<string>() == "loft" && r["published"] is not null), Is.True);
                 Assert.That(looks["rooms"]!.AsArray().Any(r => r!["id"]!.GetValue<string>() == "loft"), Is.True, "the browser is served the new room's look");
+                Assert.That(library.Looks, Is.EqualTo(looks["version"]!.GetValue<string>()).And.Not.EqualTo(looksBefore), "a tab that read the looks before reads them again");
                 Assert.That(library.Find("loft")?.Name, Is.EqualTo("The Loft"), "the pod that published knows the room at once");
                 Assert.That(library.Find("shop")!.Doors.Any(d => d.Id == "loft"), Is.True);
                 Assert.That(library.Find("shop")!.Doors.Single(d => d.Id == "loft").Requires, Is.EqualTo(DoorRequirement.Ninja), "a sealed door is kept sealed by the editor and the publish");
@@ -401,6 +403,76 @@ public sealed class RoomEditorHttpTests
             using var discard = await SendAsync(admin, HttpMethod.Delete, "rooms/shop/draft");
             using var back = await SendAsync(admin, HttpMethod.Post, $"rooms/shop/rollback/{shopNumber}");
             Assert.That(back.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+        }
+    }
+
+    /// <summary>Megabytes, read again by every open tab after a publish: sent compressed, and only to a browser that doesn't have them as they are.</summary>
+    [TestCase("/api/looks")]
+    [TestCase("/api/props")]
+    public async Task TheLooksAndThePropDesigns_AreSentCompressed_AndOnlyWhenTheyChanged(string path)
+    {
+        using var admin = await AdminClientAsync();
+        async Task<HttpResponseMessage> AskAsync(System.Net.Http.Headers.EntityTagHeaderValue? known, string? encoding = null)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
+            if (known is not null)
+            {
+                request.Headers.IfNoneMatch.Add(known);
+            }
+
+            if (encoding is not null)
+            {
+                request.Headers.AcceptEncoding.ParseAdd(encoding);
+            }
+
+            return await admin.SendAsync(request);
+        }
+
+        using var plain = await AskAsync(null);
+        using var squeezed = await AskAsync(null, "gzip");
+        var whole = await plain.Content.ReadAsByteArrayAsync();
+        var small = await squeezed.Content.ReadAsByteArrayAsync();
+        await using var unpacked = new System.IO.Compression.GZipStream(new MemoryStream(small), System.IO.Compression.CompressionMode.Decompress);
+        using var again = new MemoryStream();
+        await unpacked.CopyToAsync(again);
+        using var known = await AskAsync(squeezed.Headers.ETag, "gzip");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plain.Content.Headers.ContentEncoding, Is.Empty);
+            Assert.That(squeezed.Content.Headers.ContentEncoding, Is.EqualTo(new[] { "gzip" }));
+            Assert.That(squeezed.Headers.Vary, Does.Contain("Accept-Encoding"));
+            Assert.That(again.ToArray(), Is.EqualTo(whole));
+            Assert.That(small, Has.Length.LessThan(whole.Length / 3));
+            Assert.That(squeezed.Headers.CacheControl?.NoCache, Is.True, "kept, and asked about each time");
+            Assert.That(known.StatusCode, Is.EqualTo(HttpStatusCode.NotModified));
+        });
+        Assert.That(await known.Content.ReadAsByteArrayAsync(), Is.Empty);
+
+        // Something the answer holds changes: sent again.
+        await using var db = Db();
+        try
+        {
+            if (path == "/api/looks")
+            {
+                db.PainterRecipes.Add(PainterRecipeEntry.Of("known-stripes", PaintSurfaces.Floor, [new PaintStep("fill", "main")], DateTimeOffset.UtcNow));
+            }
+            else
+            {
+                db.PropDesigns.Add(PropDesign.Of("known-crate", 1, [new PropPart("box", [0, 0.5, 0], "#808080", Width: 1, Height: 1, Depth: 1)], DateTimeOffset.UtcNow));
+            }
+
+            await db.SaveChangesAsync();
+            using var changed = await AskAsync(squeezed.Headers.ETag);
+
+            Assert.That(changed.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(changed.Headers.ETag, Is.Not.EqualTo(squeezed.Headers.ETag));
+        }
+        finally
+        {
+            db.PainterRecipes.RemoveRange(await db.PainterRecipes.Where(p => p.Id == "known-stripes").ToListAsync());
+            db.PropDesigns.RemoveRange(await db.PropDesigns.Where(d => d.Kind == "known-crate").ToListAsync());
+            await db.SaveChangesAsync();
         }
     }
 
@@ -503,6 +575,39 @@ public sealed class RoomEditorHttpTests
             Assert.That(actions, Does.Contain("publish-scheduled").And.Contain("schedule-removed").And.Contain("published"));
             Assert.That(back.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
         });
+    }
+
+    /// <summary>A floor drawn in its own outlines lies under all a cat may walk on: refused as the look or the layout is saved, whichever would leave a gap.</summary>
+    [Test]
+    public async Task AFloorShape_ThatLeavesACatWalkingOnAir_IsRefusedAsItIsSaved_FromTheLookAndFromTheLayout()
+    {
+        using var admin = await AdminClientAsync();
+        using var detail = await SendAsync(admin, HttpMethod.Get, "rooms/shop");
+        var layout = (await JsonOfAsync(detail))["published"]!;
+        var (x, z) = (layout["width"]!.GetValue<double>() / 2, layout["depth"]!.GetValue<double>() / 2);
+        static JsonNode LookOn(double halfX, double halfZ) => JsonNode.Parse(FormattableString.Invariant(
+            $$"""{"sky":"#112233","floorColour":"#445566","wallColour":"#778899","backdrop":{"parts":[]},"floorShape":[[{"x":-{{halfX}},"z":-{{halfZ}}},{"x":{{halfX}},"z":-{{halfZ}}},{"x":{{halfX}},"z":{{halfZ}}},{"x":-{{halfX}},"z":{{halfZ}}}]]}"""))!;
+        try
+        {
+            using var small = await SendAsync(admin, HttpMethod.Put, "looks/rooms/shop", LookOn(x - 1, z));
+            using var whole = await SendAsync(admin, HttpMethod.Put, "looks/rooms/shop", LookOn(x, z));
+            var wider = layout.DeepClone();
+            wider["width"] = (x * 2) + 2;
+            using var past = await SendAsync(admin, HttpMethod.Put, "rooms/shop/draft", wider);
+
+            await Assert.MultipleAsync(async () =>
+            {
+                Assert.That(small.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+                Assert.That(await small.Content.ReadAsStringAsync(), Does.Contain("no floor is drawn"));
+                Assert.That(whole.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                Assert.That(past.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+                Assert.That(await past.Content.ReadAsStringAsync(), Does.Contain("no floor is drawn"));
+            });
+        }
+        finally
+        {
+            using var discard = await SendAsync(admin, HttpMethod.Delete, "rooms/shop/draft");
+        }
     }
 
     [Test]

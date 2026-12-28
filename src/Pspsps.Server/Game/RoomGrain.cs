@@ -178,7 +178,8 @@ internal sealed partial class RoomGrain(
             Track: _state.Track,
             // A room off the map is drawn alone, from this: its raised ground comes with it, as a chunk's does.
             Terraces: TerraceView.From(_state.Room.Terraces),
-            Gardens: GardenViews());
+            Gardens: GardenViews(),
+            Looks: _home is null ? Library.Looks : null);
     }
 
     public async Task Leave(Guid playerId, string session)

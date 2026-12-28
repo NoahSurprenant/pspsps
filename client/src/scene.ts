@@ -6,10 +6,10 @@ import type { ICanvas } from "@babylonjs/core/Engines/ICanvas";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
-import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
-import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
-import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
+import { CreateBox, CreateBoxVertexData } from "@babylonjs/core/Meshes/Builders/boxBuilder";
+import { CreateCylinder, CreateCylinderVertexData } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
@@ -64,6 +64,9 @@ import { followBall, onFloor, slide, type Ball } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
 import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, FrogTrick, GardenView, OutfitView, PetView, PropView, RoomSnapshot, TerraceView, ThrowView } from "./types";
+import { walks } from "./floor";
+import { floorMesh, type FloorPoint } from "./floorShape";
+import { modelData } from "./meshes";
 import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
 import { OutdoorLight } from "./daylightScene";
@@ -596,7 +599,7 @@ export class RoomScene {
     const chunks = (room.chunks?.length
       ? room.chunks
       : [{ roomId: room.roomId, name: room.roomName, x: 0, z: 0, width: room.width, depth: room.depth, pond: room.pond,
-        doors: room.doors, props: room.props ?? [], look: room.look ?? null, terraces: room.terraces }]).map(place);
+        doors: room.doors, props: room.props ?? [], look: room.look ?? null, terraces: room.terraces, walkable: room.walkable }]).map(place);
     const world = room.chunks?.length ? chunks : undefined;
     this.chunks = chunks;
     const arrival = chunks.find((chunk) => chunk.roomId === room.roomId) ?? chunks[0];
@@ -818,24 +821,18 @@ export class RoomScene {
     const { x: cx, z: cz, width, depth } = chunk;
     const { pond: roomPond, doors: roomDoors, props: roomProps } = chunk.local;
     const plan: Floorplan = { width, depth, pond: roomPond, doors: roomDoors, props: look.floorNeedsProps ? roomProps : undefined };
-    const floor = CreateGround("floor", { width, height: depth }, this.scene);
-    floor.position.set(cx, 0, cz);
-    floor.material = look.paintFloor
+    const material = look.paintFloor
       ? painted(this.scene, "floor", `${chunk.roomId}/floor/${look.floorVariant ?? ""}${look.paintKey ?? ""}/${JSON.stringify(plan)}`, textureSize(width, depth, floorPixelsPerMetre),
         (brush, scale) => look.paintFloor?.(brush, plan, scale), undefined, this.snowy)
       : flat(this.scene, "floor", this.snowed(look.floorColour));
+    const floor = look.floorShape ? this.shapedFloor(look.floorShape, chunk) : CreateGround("floor", { width, height: depth }, this.scene);
+    floor.position.set(cx, 0, cz);
+    floor.material = material;
     floors.add(floor);
     for (const path of chunk.paths ?? []) {
       floors.add(this.drawFloorStrip(chunk.roomId, { x: cx + path.x, z: cz + path.z, width: path.width, depth: path.depth }, this.snowed(look.floorColour)));
     }
-    for (const terrace of chunk.terraces ?? []) {
-      if (terrace.slope) {
-        this.drawRamp(chunk.roomId, terrace).forEach((part) => floors.add(part));
-        continue;
-      }
-      const steps = slabs(terrace);
-      steps.forEach((slab, index) => floors.add(this.drawSlab(chunk.roomId, slab, index, index === steps.length - 1)));
-    }
+    for (const part of this.drawTerraces(chunk)) floors.add(part);
     // The floor's dark edge: a little larger and just below it. Not renderOutline, whose pass, from far off (a narrow
     // screen backs the camera away), covered whatever lay flat on the floor, the pond.
     this.drawEdge(chunk, chunk === drawn.marked);
@@ -1109,14 +1106,14 @@ export class RoomScene {
     this.frogs?.setFurniture(props);
   }
 
-  /** Where a cat sent beside the prop at a spot (in world metres) stands, by the edges of the room the spot is in. */
+  /** Where a cat sent beside the prop at a spot (in world metres) stands, by the edges and the ground of the room the spot is in. */
   private besideAt(x: number, z: number): Spot | undefined {
     const chunk = this.chunks && (chunkAt(this.chunks, { x, z }) ?? this.chunks[0]);
     if (!chunk) {
       return undefined;
     }
     const props = this.props.map((p) => ({ ...p, x: p.x - chunk.x, z: p.z - chunk.z }));
-    const spot = besideProp(props, chunk, x - chunk.x, z - chunk.z);
+    const spot = besideProp(props, chunk, x - chunk.x, z - chunk.z, (at) => walks(chunk, { x: at.x + chunk.x, z: at.z + chunk.z }));
     return spot && { x: spot.x + chunk.x, z: spot.z + chunk.z };
   }
 
@@ -1687,6 +1684,24 @@ export class RoomScene {
     return { kind: this.weather.kind, winter: this.weather.winter, falling: this.weatherShow?.shown ?? 0, snowy: this.snowy, projectile: projectileKindFor(this.weather.winter) };
   }
 
+  /** The floor inside the outlines a look draws it in (RoomLook.floorShape), in one mesh. */
+  private shapedFloor(outlines: readonly (readonly FloorPoint[])[], chunk: Pick<PlacedChunk, "width" | "depth">): Mesh {
+    const data = new VertexData();
+    const pieces = outlines.map((outline) => floorMesh(outline, chunk.width, chunk.depth));
+    data.positions = pieces.flatMap((piece) => piece.positions);
+    let first = 0;
+    data.indices = pieces.flatMap((piece) => {
+      const from = first;
+      first += piece.positions.length / 3;
+      return piece.indices.map((index) => index + from);
+    });
+    data.uvs = pieces.flatMap((piece) => piece.uvs);
+    data.normals = data.positions.map((_, at) => (at % 3 === 1 ? 1 : 0));
+    const floor = new Mesh("floor", this.scene);
+    data.applyToMesh(floor);
+    return floor;
+  }
+
   /** A narrow strip of floor out of a room, in its colour, on a dark edge like a room's. */
   private drawFloorStrip(roomId: string, box: { x: number; z: number; width: number; depth: number }, colour: string): AbstractMesh {
     const rim = CreateGround("path-edge", { width: box.width + 0.08, height: box.depth + 0.08 }, this.scene);
@@ -1697,12 +1712,6 @@ export class RoomScene {
     strip.position.set(box.x, 0.001, box.z);
     strip.material = flat(this.scene, "floor", colour);
     return strip;
-  }
-
-  private oval(name: string, width: number, height: number, depth: number): Mesh {
-    const oval = CreateCylinder(name, { diameter: 1, height, tessellation: 64 }, this.scene);
-    oval.scaling.set(width, 1, depth);
-    return oval;
   }
 
   /** A ramp: its sloping top, painted like the ground it climbs from, and its darker sides, or a mountain's grass, rock and earth. All tappable as floor. */
@@ -1729,21 +1738,32 @@ export class RoomScene {
     return rampParts(terrace, drawn).map(({ indices, colour, turf }) => part(indices, colour, turf));
   }
 
-  /** One step of a terrace: a block of paving on a dark edge, each step a shade apart from the next so they read as steps. */
-  private drawSlab(roomId: string, slab: Slab, index: number, top: boolean): AbstractMesh {
-    const rim = slab.round
-      ? this.oval("terrace-edge", slab.width + 0.08, slab.top - 0.005, slab.depth + 0.08)
-      : CreateBox("terrace-edge", { width: slab.width + 0.08, height: slab.top - 0.005, depth: slab.depth + 0.08 }, this.scene);
-    rim.position.set(slab.x, (slab.top - 0.005) / 2, slab.z);
-    rim.material = flat(this.scene, "terrace-edge", "#8c7b5e");
-    rim.isPickable = false;
-    const block = slab.round
-      ? this.oval(`terrace-${roomId}`, slab.width, slab.top, slab.depth)
-      : CreateBox(`terrace-${roomId}`, { width: slab.width, height: slab.top, depth: slab.depth }, this.scene);
-    block.position.set(slab.x, slab.top / 2, slab.z);
-    const stepColour = slab.colour ?? (index % 2 === 0 ? "#e3d8bd" : "#efe6d0");
-    block.material = top ? flat(this.scene, "terrace-top", this.snowed(slab.colour ?? "#c9b58e")) : flat(this.scene, "terrace", stepColour);
-    return block;
+  /** A room's raised ground, all of it tapped as floor: its ramps, and the steps of the rest. */
+  private drawTerraces(chunk: PlacedChunk): Mesh[] {
+    const terraces = chunk.terraces ?? [];
+    const steps = this.drawSteps(chunk.roomId, terraces.filter((terrace) => !terrace.slope));
+    return [...terraces.filter((terrace) => terrace.slope).flatMap((terrace) => this.drawRamp(chunk.roomId, terrace)), ...(steps ? [steps] : [])];
+  }
+
+  /**
+   * The steps of <terraces>, one mesh for all their blocks (tapped as floor) and one for their dark edges, however many there
+   * are: each a block of paving, a shade apart from the next so they read as steps.
+   */
+  private drawSteps(roomId: string, terraces: readonly TerraceView[]): Mesh | undefined {
+    const blocks: VertexData[] = [];
+    const edges: VertexData[] = [];
+    for (const terrace of terraces) {
+      const steps = slabs(terrace);
+      steps.forEach((slab, index) => {
+        edges.push(slabShape(slab, 0.08, slab.top - 0.005, "#8c7b5e"));
+        const stepColour = slab.colour ?? (index % 2 === 0 ? "#e3d8bd" : "#efe6d0");
+        blocks.push(slabShape(slab, 0, slab.top, index === steps.length - 1 ? this.snowed(slab.colour ?? "#c9b58e") : stepColour));
+      });
+    }
+    const drawn = (name: string, [first, ...rest]: VertexData[]) => meshOf(this.scene, name, first?.merge(rest, true));
+    const rim = drawn("terrace-edge", edges);
+    if (rim) rim.isPickable = false;
+    return drawn(`terrace-${roomId}`, blocks);
   }
 
   /** The floor's dark edge, a little larger and just below it. Not renderOutline, whose pass, from far off (a narrow
@@ -2115,6 +2135,16 @@ function outdoors(inWorld: boolean, arrival: PlacedChunk): boolean {
   return inWorld || lookOf(arrival.roomId, arrival.look).ground !== undefined;
 }
 
+/** One step of a terrace, <wider> metres larger all round and <height> high, all in one colour: a box, or an oval. */
+function slabShape(slab: Slab, wider: number, height: number, hex: string): VertexData {
+  const [width, depth] = [slab.width + wider, slab.depth + wider];
+  const data = slab.round ? CreateCylinderVertexData({ diameter: 1, height, tessellation: 64 }) : CreateBoxVertexData({ width, height, depth });
+  data.transform(Matrix.Compose(slab.round ? new Vector3(width, 1, depth) : Vector3.One(), Quaternion.Identity(), new Vector3(slab.x, height / 2, slab.z)));
+  const { r, g, b } = Color3.FromHexString(hex);
+  data.colors = Array.from({ length: (data.positions?.length ?? 0) / 3 }, () => [r, g, b, 1]).flat();
+  return data;
+}
+
 function flat(scene: Scene, name: string, hex: string): StandardMaterial {
   const material = new StandardMaterial(name, scene);
   material.disableLighting = true;
@@ -2129,6 +2159,8 @@ const shapes = new RecentRooms<VertexData | null>(4);
 
 /** buildParts, from the shape built for the same parts before if a recent room built it. */
 function buildKept(scene: Scene, name: string, parts: readonly Part[], snow = false): Mesh | undefined {
+  // A shape missing a mesh that hasn't come is not kept: it is whole the next time it is drawn.
+  if (parts.some((part) => part.shape === "model" && !modelData(part.model))) return buildParts(scene, name, parts, { snow });
   const shape = shapes.get(shortKey(`${name}${snow ? "/snow" : ""}:${JSON.stringify(parts)}`), () => mergeParts(parts, undefined, snow) ?? null);
   return meshOf(scene, name, shape ?? undefined);
 }

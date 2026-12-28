@@ -700,6 +700,7 @@ grain IWeatherGrain 1: Task<WeatherView> Current()
 grain IWeatherGrain 1: Task<WeatherView> Begin(String kind)
 grain IWeatherGrain 1: Task<WeatherView> Recheck(SeasonOverride holding)
 type RoomSnapshot 22: WeatherView Weather
+type RoomSnapshot 23: String Looks
 type WeatherView 0: String Kind
 type WeatherView 1: Boolean Winter
 type WeatherView 2: DateTimeOffset Since

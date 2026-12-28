@@ -5,7 +5,7 @@ using Pspsps.Domain.Rooms;
 namespace Pspsps.Server.Test;
 
 /// <summary>
-/// The water dojo: the Cascade Hall, a cavern behind a waterfall, north of the Dojo, entered over a rope bridge, with three tables
+/// The water dojo: the Cascade Hall, a round platform of shallow water in a cavern of falls, north of the Dojo, entered over a rope bridge, with three tables
 /// of Cascade Run (for two, three and four cats) on stone slabs round a water emblem, and the Sensei's dais up steps at the back. Only ninjas get in, and only through the Dojo's water door, the
 /// painted panel on its back wall, sealed to every other cat.
 /// </summary>
@@ -28,7 +28,7 @@ public sealed class CascadeHallTests
         PropKinds.WaterLantern, PropKinds.WaterReeds, PropKinds.WaterFountain, PropKinds.WaterRocks, PropKinds.WaterBanner,
         PropKinds.WaterCatStatue, PropKinds.WaterScoreBoard, PropKinds.WaterUmbrella, PropKinds.DojoWaterBasin,
         PropKinds.WaterCaveDais, PropKinds.WaterDiverStatue, PropKinds.WaterNinjaStatue, PropKinds.WaterCaveLantern,
-        PropKinds.WaterLegendTablet, PropKinds.WaterRulesTablet, PropKinds.WaterCrystals,
+        PropKinds.WaterLegendTablet, PropKinds.WaterRulesTablet, PropKinds.WaterCrystals, PropKinds.WaterNetCat, PropKinds.WaterKoiCat,
     ];
 
     [Test]
@@ -90,9 +90,24 @@ public sealed class CascadeHallTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(painter, Is.EqualTo("cascade-cave-floor"));
+            Assert.That(painter, Is.EqualTo("cascade-pool-floor"));
             Assert.That(Content.AllLooks.Where(look => look.Look.Floor?.Painter == painter || look.Look.Wall?.Painter == painter).Select(look => look.Id), Is.EqualTo(new[] { Hall }));
             Assert.That(Content.PainterList.Select(p => p.Id), Does.Contain("cascade-floor"), "the live terrace's floor");
+        });
+    }
+
+    /// <summary>The floor is the round platform and the start of the bridge; the water spills over its front into the dark.</summary>
+    [Test]
+    public void NoWalk_CrossesTheDrop_AndACatCanGetToEveryTableAndToTheSensei()
+    {
+        var room = Room(Hall);
+        var places = room.Props.Where(prop => RoomDefinition.WaterTableSeats(prop.Kind) > 0 || prop.Kind == PropKinds.WaterCaveDais).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ShapedFloor.WalksOnAir(room, Look(Hall)), Is.Empty, "cats walk on air here");
+            Assert.That(ShapedFloor.Cut(room, Look(Hall)), Is.GreaterThan(60), "the floor is not the whole rectangle");
+            Assert.That(ShapedFloor.OutOfReach(room, places), Is.Empty);
         });
     }
 
@@ -127,7 +142,7 @@ public sealed class CascadeHallTests
     /// <summary>
     /// A table each for two, three and four cats, left, front and right of the emblem in that order (the server numbers them so:
     /// RoomDefinition.WaterTables), each solid where its table stands so cats walk round it; the Sensei's dais at the back under its
-    /// gate, nobody on it yet, a bronze statue either side of it (the diver left, the ninja right), a glowing lantern each side of
+    /// gate, nobody on it yet, a bronze statue either side of it (a cat with a landing net left, one riding a koi right), a glowing lantern each side of
     /// its steps, and a tablet on each side wall.
     /// </summary>
     [Test]
@@ -136,8 +151,8 @@ public sealed class CascadeHallTests
         var hall = Room(Hall);
         var tables = hall.Props.Where(prop => RoomDefinition.WaterTableSeats(prop.Kind) > 0).ToList();
         var dais = hall.Props.Single(prop => prop.Kind == PropKinds.WaterCaveDais);
-        var diver = hall.Props.Single(prop => prop.Kind == PropKinds.WaterDiverStatue);
-        var ninja = hall.Props.Single(prop => prop.Kind == PropKinds.WaterNinjaStatue);
+        var fisher = hall.Props.Single(prop => prop.Kind == PropKinds.WaterNetCat);
+        var rider = hall.Props.Single(prop => prop.Kind == PropKinds.WaterKoiCat);
         var lanterns = hall.Props.Where(prop => prop.Kind == PropKinds.WaterCaveLantern).ToList();
         var legend = hall.Props.Single(prop => prop.Kind == PropKinds.WaterLegendTablet);
         var rules = hall.Props.Single(prop => prop.Kind == PropKinds.WaterRulesTablet);
@@ -150,8 +165,8 @@ public sealed class CascadeHallTests
             Assert.That(tables.Select(table => table.Block), Has.All.GreaterThan(0.5));
             Assert.That(dais.Spot.Z, Is.GreaterThan(tables.Max(table => table.Spot.Z) + 3), "behind the tables");
             Assert.That(dais.Block, Is.GreaterThan(1), "cats walk round the dais");
-            Assert.That((diver.Spot.X < 0, ninja.Spot.X > 0), Is.EqualTo((true, true)), "the diver left, the ninja right");
-            Assert.That(new[] { diver, ninja }.Select(statue => Math.Abs(statue.Spot.Z - dais.Spot.Z)), Has.All.LessThan(1.5), "beside the dais");
+            Assert.That((fisher.Spot.X < 0, rider.Spot.X > 0), Is.EqualTo((true, true)), "the cat with the net left, the one on the koi right");
+            Assert.That(new[] { fisher, rider }.Select(statue => Math.Abs(statue.Spot.Z - dais.Spot.Z)), Has.All.LessThan(1.5), "beside the dais");
             Assert.That(lanterns.Select(lantern => Math.Sign(lantern.Spot.X)), Is.EquivalentTo(new[] { -1, 1 }));
             Assert.That(lanterns.Select(lantern => lantern.Spot.Z), Has.All.LessThan(dais.Spot.Z), "on its steps, in front of it");
             Assert.That((legend.Spot.X < -7.5, rules.Spot.X > 7.5), Is.EqualTo((true, true)), "a tablet on each side wall");
@@ -211,7 +226,7 @@ public sealed class CascadeHallTests
     public void TheTerracesKinds_StayDrawable_ForTheLiveHall() =>
         Assert.Multiple(() =>
         {
-            foreach (var kind in new[] { PropKinds.WaterSenseiDais, PropKinds.WaterGong, PropKinds.WaterBanner, PropKinds.WaterUmbrella, PropKinds.WaterScoreBoard, PropKinds.WaterCatStatue, PropKinds.WaterFountain })
+            foreach (var kind in new[] { PropKinds.WaterSenseiDais, PropKinds.WaterGong, PropKinds.WaterBanner, PropKinds.WaterUmbrella, PropKinds.WaterScoreBoard, PropKinds.WaterCatStatue, PropKinds.WaterFountain, PropKinds.WaterDiverStatue, PropKinds.WaterNinjaStatue })
             {
                 Assert.That(PropKinds.All, Does.Contain(kind), kind);
                 Assert.That(Content.PropDesignList.Select(d => d.Kind), Does.Contain(kind), kind);

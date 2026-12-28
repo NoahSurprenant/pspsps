@@ -10,6 +10,7 @@ public sealed class RoomLibrary(IServiceScopeFactory scopes, TimeProvider time) 
 {
     private volatile RoomBook? _book;
     private volatile RoomBook? _preview;
+    private volatile string _looks = string.Empty;
     private PreviewRooms? _previewRooms;
 
     private RoomBook Book => _book ?? throw new InvalidOperationException("The rooms haven't been loaded yet.");
@@ -19,6 +20,8 @@ public sealed class RoomLibrary(IServiceScopeFactory scopes, TimeProvider time) 
     public IReadOnlyList<RoomDefinition> All => Book.At(time.GetUtcNow());
 
     public RoomDefinition Start => All[0];
+
+    public string Looks => _looks;
 
     public IRoomLibrary OfWorld(string worldId) => worldId == WorldCatalog.PreviewId ? _previewRooms ??= new PreviewRooms(() => _preview ?? Book, time) : this;
 
@@ -32,7 +35,11 @@ public sealed class RoomLibrary(IServiceScopeFactory scopes, TimeProvider time) 
         var entries = await db.RoomOverlays.AsNoTracking().ToListAsync(cancellationToken);
         IReadOnlyList<RoomOverlay> overlays = [.. entries.Where(entry => layouts.ContainsKey(entry.RoomId)).Select(entry => entry.ToOverlay())];
         // An overlay saved for a room's draft waits out of the live rooms until that draft is published; the preview has it from the start.
-        _book = RoomBook.Create(layouts, RoomBook.OverlaysThatFit(layouts, overlays));
+        var book = RoomBook.Create(layouts, RoomBook.OverlaysThatFit(layouts, overlays));
+        // Read after the rooms: a publish between the two is then a newer version than the rooms, never an older one, which
+        // would leave a browser on the look from before.
+        _looks = LooksVersion.Of((await db.RoomLooks.AsNoTracking().Select(l => new { l.Id, l.UpdatedAt }).ToListAsync(cancellationToken)).Select(l => (l.Id, l.UpdatedAt)));
+        _book = book;
 
         var drafts = (await db.RoomVersions.AsNoTracking()
             .Where(v => v.State == RoomVersionState.Draft)
@@ -62,6 +69,9 @@ public sealed class RoomLibrary(IServiceScopeFactory scopes, TimeProvider time) 
 
         public RoomDefinition Start => All[0];
 
+        // The browser reads the drafts' looks each time it comes into the preview world.
+        public string Looks => string.Empty;
+
         public IRoomLibrary OfWorld(string worldId) => this;
 
         public Task RefreshAsync(CancellationToken cancellationToken) => Task.CompletedTask;
@@ -82,6 +92,8 @@ public sealed class FixedRoomLibrary(RoomBook book, TimeProvider? time = null, R
     public IReadOnlyList<RoomDefinition> All => book.At(_time.GetUtcNow());
 
     public RoomDefinition Start => All[0];
+
+    public string Looks => string.Empty;
 
     public IRoomLibrary OfWorld(string worldId) => worldId == WorldCatalog.PreviewId && preview is not null ? new FixedRoomLibrary(preview, _time) : this;
 

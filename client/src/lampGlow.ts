@@ -15,6 +15,7 @@ const lights: ReadonlyMap<string, readonly string[]> = new Map([
   ["tunnel-lantern-post", ["#ffd98a"]],
   ["dojo-new-lantern", ["#ffd98a"]],
   ["courtyard-stone-lantern", ["#ffe6a0"]],
+  ["snow-lantern", ["#ffe6a0"]],
   ["dock2-lantern-rock", ["#ffe27a"]],
   ["village2-tour-booth", ["#ffe27a"]],
   ["mine2-lantern", ["#ffe084"]],
@@ -101,7 +102,8 @@ const lowHalo = 1.4;
  * into the ground under it (which would cut it straight across): a low lamp's halo rises a little and shrinks to fit.
  */
 function haloPlace(spot: GlowSpot, toward: readonly number[], up: readonly number[]): { middle: number[]; r: number } {
-  const ahead = spot.size / 2 + 0.15;
+  // Clear of the lamp's own roof too, which else cuts across it.
+  const ahead = spot.size / 2 + 0.4;
   const floor = spot.floor ?? 0;
   const drop = up[1] ?? 1;
   const wanted = haloRadius(spot.size);

@@ -5,8 +5,8 @@ using Pspsps.Domain.Rooms;
 namespace Pspsps.Server.Test;
 
 /// <summary>
-/// The fire dojo: the Ember Hall, an open terrace in a volcano's crater beside the Dojo, with three tables of Fire Stones
-/// (for two, three and four cats) on their mats. Only ninjas get in, and only through the Dojo's fire door, sealed to every
+/// The fire dojo: the Ember Hall, a round grate over the lava on a volcano's rim, with three tables of Fire Stones
+/// (for two, three and four cats) on their mats and the Sensei up his steps at the back. Only ninjas get in, and only through the Dojo's fire door, sealed to every
 /// other cat. The Boiler Room has no way to it.
 /// </summary>
 public sealed class EmberHallTests
@@ -74,9 +74,24 @@ public sealed class EmberHallTests
             Assert.That(Layout(Hall).Name, Is.EqualTo("Ember Hall"));
             Assert.That(Layout(Hall).Place, Is.Null, "reached only by its doors: a sealed room can't be in the open world");
             Assert.That(IslandMap.Places.Select(place => place.Room), Does.Not.Contain(Hall));
-            Assert.That(Look(Hall).OpenLandscape, Is.True, "an open terrace in the crater");
-            Assert.That(Look(Hall).Ground, Is.Not.Null, "the crater's floor all round it");
+            Assert.That(Look(Hall).OpenLandscape, Is.True, "open to the sky");
+            Assert.That(Look(Hall).Ground, Is.Null, "high on the rim, with no ground round it: so no winter's snow lies on the lava");
         });
+
+    /// <summary>The floor is the round grate, the stage and the start of the bridge; all round them the rock falls away.</summary>
+    [Test]
+    public void NoWalk_CrossesTheDrop_AndACatCanGetToEveryTableAndUpToTheSensei()
+    {
+        var room = Room(Hall);
+        var places = room.Props.Where(prop => RoomDefinition.FireTableSeats(prop.Kind) > 0 || prop.Kind == PropKinds.FireSenseiDais).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ShapedFloor.WalksOnAir(room, Look(Hall)), Is.Empty, "cats walk on air here");
+            Assert.That(ShapedFloor.Cut(room, Look(Hall)), Is.GreaterThan(60), "the floor is not the whole rectangle");
+            Assert.That(ShapedFloor.OutOfReach(room, places), Is.Empty);
+        });
+    }
 
     [TestCase(Hall)]
     [TestCase(Dojo)]
@@ -109,7 +124,7 @@ public sealed class EmberHallTests
         });
 
     /// <summary>
-    /// A table each for two, three and four cats, in that order across the terrace (the server numbers them so: RoomDefinition.FireTables),
+    /// A table each for two, three and four cats, in that order across the grate (the server numbers them so: RoomDefinition.FireTables),
     /// each solid where its stone table stands so cats walk round it; the Sensei's dais at the back.
     /// </summary>
     [Test]

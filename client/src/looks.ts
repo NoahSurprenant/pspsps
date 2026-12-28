@@ -10,8 +10,10 @@ import {
 import { paintBrickWall, paintChecker, paintPanelledWall, paintPlanks, paintTiles, type PaintColours } from "./paintPlain";
 import { setCaves, setOpenLandscapes } from "./doors";
 import { paintSteps, painterRecipe, setRecipes, type PainterRecipe, type WildlifeRecipe } from "./recipes";
-import { palette, type Part } from "./props";
-import type { DoorView } from "./types";
+import type { FloorPoint } from "./floorShape";
+import { within } from "./lazy";
+import { loadPropDesigns, palette, type Part } from "./props";
+import type { DoorView, RoomSnapshot } from "./types";
 
 export interface RoomLook {
   /** The colour behind everything: the sky, or an indoor room's dim. */
@@ -34,12 +36,16 @@ export interface RoomLook {
   openLandscape: boolean;
   /** An indoor room with no straight shell: no back wall and no floor rim (its painter and rocks give it its shape). */
   cave: boolean;
+  /** The outlines of the floor that is drawn, where it is not the room's whole rectangle (floorShape.ts); outside them the room drops away. */
+  floorShape?: readonly (readonly FloorPoint[])[];
   /** A creature that lives in the room, drawn by wildlife.ts. */
   wildlife?: string;
   /** The seasonal variant whose own floor replaces the room's (set only then): what that painted floor is kept under, apart from the room's own. */
   floorVariant?: string;
   /** What the room's paintings are kept under: it changes with the look's data and painter recipes, so a changed look is never drawn from an older picture. */
   paintKey?: string;
+  /** The built-in meshes among its backdrop's parts. */
+  models?: readonly string[];
   /** What stands behind the back wall (and round the room), in the room's own space. */
   backdrop(plan: Floorplan, wallHeight: number): Part[];
 }
@@ -54,6 +60,8 @@ export interface RoomLookData {
   wall?: { painter: string; colour?: string; accent?: string };
   openLandscape?: boolean;
   cave?: boolean;
+  /** Missing from a server before it: the whole rectangle. */
+  floorShape?: FloorPoint[][] | null;
   wildlife?: string;
   backdrop: { generator?: string; parts: Part[] };
 }
@@ -67,6 +75,8 @@ export interface LooksData {
   /** Painters and creatures the admins made as data; missing from an older server. */
   painters?: PainterRecipe[];
   wildlife?: WildlifeRecipe[];
+  /** Which version of the looks these are (RoomSnapshot.looks); missing from an older server, or for the drafts' looks. */
+  version?: string | null;
 }
 
 /** Where Town Square's plaza is paved: round the spawn point (src/Pspsps.Domain/Rooms/StartingRooms.json), a little in front. */
@@ -166,12 +176,18 @@ function lookFromData(data: RoomLookData): RoomLook {
     paintWall: wall ? (brush, width, height, scale, doors) => wall(brush, width, height, scale, doors, wallColours) : undefined,
     openLandscape: data.openLandscape ?? false,
     cave: data.cave ?? false,
+    floorShape: data.floorShape?.length ? data.floorShape : undefined,
     wildlife: data.wildlife || undefined,
+    models: [...new Set(data.backdrop.parts.flatMap((part) => (part.shape === "model" ? [part.model] : [])))],
     backdrop: (plan, wallHeight) => [...(generate ? generate(plan, wallHeight) : []), ...data.backdrop.parts],
   };
 }
 
+// The version of the looks this page has (LooksData.version).
+let version: string | undefined;
+
 export function setLooks(data: LooksData): void {
+  version = data.version ?? undefined;
   rooms.clear();
   variants.clear();
   setRecipes(data.painters ?? [], data.wildlife ?? []);
@@ -202,6 +218,36 @@ export async function loadLooks(preview = false): Promise<void> {
 }
 
 let showingDrafts = false;
+
+/** How long a room waits for looks read again before it is drawn, in milliseconds: long enough for most, short enough to hold nobody up. */
+const patience = 1000;
+
+let reading: Promise<void> | undefined;
+
+/** Reads the prop designs and the looks again, once however many ask. A failed read leaves those there were. */
+function readAgain(): Promise<void> {
+  // The looks last: until they too are read this page still has the old version, and the next room asks again.
+  reading ??= loadPropDesigns().then(() => loadLooks()).finally(() => {
+    reading = undefined;
+  });
+  return reading;
+}
+
+/**
+ * A page kept open while rooms were published has their old looks and prop designs, which don't go with the new layout: when
+ * a room comes with another version of the looks (<wanted>) than this page read, they are read again before it is drawn.
+ * The room never waits more than a moment for them: drawn meanwhile as it was, it is drawn again (<redraw>) once they are in.
+ */
+export async function keepLooksFresh(wanted: string | null | undefined, redraw: () => void, wait = patience): Promise<void> {
+  if (!wanted || wanted === version || showingDrafts) return;
+  await within(readAgain(), wait, redraw);
+}
+
+/** The built-in meshes the looks of <room> (or, in the open world, of its rooms) are drawn with: fetched before it is drawn (meshes.ts, loadModels). */
+export function modelsOf(room: Pick<RoomSnapshot, "roomId" | "chunks">): string[] {
+  const ids = room.chunks?.length ? room.chunks.map((chunk) => chunk.roomId) : [room.roomId];
+  return ids.flatMap((id) => rooms.get(id)?.models ?? []);
+}
 
 /** Reads the looks again only when the world kind changes: the admins' preview world has draft looks, every other world the published ones (read at page load). A home (no world) keeps what is shown. */
 export async function syncLooks(worldId: string): Promise<void> {

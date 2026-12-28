@@ -5,7 +5,8 @@ namespace Pspsps.Server.Test;
 /// <summary>
 /// The server's prop checks (<see cref="PropPlacement"/>) don't look at a room's backdrop parts, so this does for the standing
 /// decoration inside a room's floor what they do for props: it must not stand where cats walk, on a prop, or in the pond, and
-/// flat parts must not fight each other or lie under a rug or bed. Parts outside the floor are scenery and are left alone.
+/// flat parts must not fight each other or lie under a rug or bed. Parts outside the floor are scenery and are left alone:
+/// in a room off the map whose ground is its walkable outlines (a round arena over a drop), what lies outside those.
 /// </summary>
 internal static class BackdropClearance
 {
@@ -52,7 +53,7 @@ internal static class BackdropClearance
 
             if (solid.Top > StandingAbove && solid.Bottom < OverheadFrom)
             {
-                if (solid.Reaches((-layout.Width / 2) + WallBand, (layout.Width / 2) - WallBand, (-layout.Depth / 2) + WallBand, (layout.Depth / 2) - WallBand))
+                if (HasOwnOutline(layout) ? solid.OverAny(layout.Walkable) : solid.Reaches((-layout.Width / 2) + WallBand, (layout.Width / 2) - WallBand, (-layout.Depth / 2) + WallBand, (layout.Depth / 2) - WallBand))
                 {
                     problems.Add($"{label} stands on the walkable floor, further than {WallBand} m from the walls");
                 }
@@ -119,7 +120,8 @@ internal static class BackdropClearance
     /// not a part cats bump into, and what lies outside the floor is scenery.
     /// </summary>
     public static IEnumerable<string> LowPartsOverTheFloor(string id, RoomLayout layout, IReadOnlyList<PropPart> parts) =>
-        Describe(id, parts, solid => solid.Top > StandingAbove && solid.Bottom <= 2 && solid.OverTheBox(layout.Width / 2, layout.Depth / 2), "stands over the floor lower than 2 m");
+        Describe(id, parts, solid => solid.Top > StandingAbove && solid.Bottom <= 2 && solid.OverTheBox(layout.Width / 2, layout.Depth / 2)
+            && (!HasOwnOutline(layout) || solid.OverAny(layout.Walkable)), "stands over the floor lower than 2 m");
 
     /// <summary>Parts that lie wholly inside the back wall's slab: drawn behind its face they are hidden, and where they meet it they flicker.</summary>
     public static IEnumerable<string> InsideTheBackWall(string id, RoomLayout layout, IReadOnlyList<PropPart> parts) =>
@@ -139,6 +141,9 @@ internal static class BackdropClearance
         return (solid.X0, solid.X1, solid.Y0, solid.Y1, solid.Z0, solid.Z1);
     }
 
+    /// <summary>Whether the room's ground is its walkable outlines and nothing round them is floor: a room of its own (a placed one is part of the world's ground).</summary>
+    private static bool HasOwnOutline(RoomLayout layout) => layout.Place is null && layout.Walkable.Count > 0;
+
     private static IEnumerable<string> Describe(string id, IReadOnlyList<PropPart> parts, Func<Solid, bool> test, string what) =>
         parts.Select(Solid.Of).Select((solid, i) => (solid, i)).Where(p => test(p.solid))
             .Select(p => $"{id}: backdrop part {p.i + 1} ({parts[p.i].Shape} at {parts[p.i].At[0]}, {parts[p.i].At[1]}, {parts[p.i].At[2]}) {what}");
@@ -149,6 +154,11 @@ internal static class BackdropClearance
     /// <summary>A part's bounding box in the room (after turning it), or its round footprint when it stands upright and is round.</summary>
     private sealed record Solid(double X0, double X1, double Y0, double Y1, double Z0, double Z1, bool Round, Position Middle, double Radius)
     {
+        /// <summary>Its half sizes along its own axes, and how it is turned.</summary>
+        public double[] Half { get; init; } = [0, 0, 0];
+
+        public double[][] Rotation { get; init; } = [];
+
         public double Top => Y1;
 
         public double Bottom => Y0;
@@ -169,7 +179,7 @@ internal static class BackdropClearance
             var reach = Enumerable.Range(0, 3).Select(row => Enumerable.Range(0, 3).Sum(col => Math.Abs(rotation[row][col]) * half[col])).ToArray();
             // Turning about Y leaves a round part round; leaning it (about X or Z) does not.
             var round = part.Shape != "box" && turn[0] == 0 && turn[2] == 0;
-            return new Solid(x - reach[0], x + reach[0], y - reach[1], y + reach[1], z - reach[2], z + reach[2], round, new Position(x, z), width / 2);
+            return new Solid(x - reach[0], x + reach[0], y - reach[1], y + reach[1], z - reach[2], z + reach[2], round, new Position(x, z), width / 2) { Half = half, Rotation = rotation };
         }
 
         /// <summary>Whether any of it stands over the rectangle (x0..x1, z0..z1) of the floor; a round part is measured by its circle, not its box.</summary>
@@ -179,6 +189,35 @@ internal static class BackdropClearance
 
         /// <summary>Whether its bounding box stands over the rectangle of half-sizes (<paramref name="halfX"/>, <paramref name="halfZ"/>) round the room's middle (the browser's test, which does not round the corners).</summary>
         public bool OverTheBox(double halfX, double halfZ) => X1 > -halfX && X0 < halfX && Z1 > -halfZ && Z0 < halfZ;
+
+        /// <summary>
+        /// Whether any of it stands over one of the outlines, turned as it is drawn (a scroll hung slantwise on a round wall comes less far
+        /// into the room than the box that holds it), by looking about every 20 cm through it.
+        /// </summary>
+        public bool OverAny(IReadOnlyList<IReadOnlyList<Position>> outlines) =>
+            Spots().Any(spot => outlines.Any(outline => Holds(outline, spot)));
+
+        private IEnumerable<Position> Spots() =>
+            from across in Along(0)
+            from up in Along(1)
+            from along in Along(2)
+            where !Round || (across * across) + (along * along) <= 1 + 1e-9
+            select new Position(
+                Middle.X + (Rotation[0][0] * across * Half[0]) + (Rotation[0][1] * up * Half[1]) + (Rotation[0][2] * along * Half[2]),
+                Middle.Z + (Rotation[2][0] * across * Half[0]) + (Rotation[2][1] * up * Half[1]) + (Rotation[2][2] * along * Half[2]));
+
+        /// <summary>Shares of the way along one of its own axes, from one end (-1) to the other (1).</summary>
+        private IEnumerable<double> Along(int axis)
+        {
+            var steps = Math.Clamp((int)Math.Ceiling(Half[axis] * 2 / 0.2), 2, 40);
+            return Enumerable.Range(0, steps + 1).Select(step => (step * 2.0 / steps) - 1);
+        }
+
+        /// <summary>Whether a spot is inside an outline: a line from it crosses the outline's sides an odd number of times.</summary>
+        private static bool Holds(IReadOnlyList<Position> outline, Position spot) =>
+            outline.Zip(outline.Skip(1).Append(outline[0])).Count(side =>
+                (side.First.Z > spot.Z) != (side.Second.Z > spot.Z)
+                && spot.X < side.First.X + ((spot.Z - side.First.Z) * (side.Second.X - side.First.X) / (side.Second.Z - side.First.Z))) % 2 == 1;
 
         public double DistanceToBox(Position spot) =>
             Math.Sqrt(Math.Pow(Math.Max(Math.Max(X0 - spot.X, spot.X - X1), 0), 2) + Math.Pow(Math.Max(Math.Max(Z0 - spot.Z, spot.Z - Z1), 0), 2));

@@ -3,9 +3,10 @@ import seed from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
 import serverLook from "../../src/Pspsps.Domain/Rooms/RoomLook.cs?raw";
 import { cave, openLandscape } from "./doors";
 import {
-  backdropGenerators, floorPainters, groundPainters, loadLooks, lookOf, syncLooks, setDraftLook, setLooks, wallPainters, wildlifeKinds, type LooksData, type RoomLookData,
+  backdropGenerators, floorPainters, groundPainters, keepLooksFresh, loadLooks, lookOf, modelsOf, syncLooks, setDraftLook, setLooks, wallPainters, wildlifeKinds, type LooksData, type RoomLookData,
 } from "./looks";
 import { paints, type Floorplan } from "./paint";
+import type { ChunkView } from "./types";
 
 const plans = {
   "town-square": { width: 24, depth: 16, pond: { x: -7, z: -3, radius: 2.5 }, doors: [] },
@@ -15,6 +16,12 @@ const plans = {
   meadow: { width: 18, depth: 12, pond: null, doors: [] },
   stream: { width: 24, depth: 14, pond: { x: -3, z: -2, radius: 2.4 }, doors: [] },
 } satisfies Record<string, Floorplan>;
+
+const newRoom: RoomLookData = {
+  sky: "#112233", floorColour: "#445566", wallColour: "#778899",
+  floor: { painter: "planks", colour: "#aa8855" }, wall: { painter: "bricks", accent: "#123456" },
+  backdrop: { parts: [{ shape: "box", width: 1, height: 1, depth: 1, at: [0, 3, 8], colour: "#ffffff" }] },
+};
 
 describe("lookOf", () => {
   it("lets an overlay's named variant change a room's colours and nothing else", () => {
@@ -109,11 +116,6 @@ describe("lookOf", () => {
 });
 
 describe("looks as data", () => {
-  const newRoom: RoomLookData = {
-    sky: "#112233", floorColour: "#445566", wallColour: "#778899",
-    floor: { painter: "planks", colour: "#aa8855" }, wall: { painter: "bricks", accent: "#123456" },
-    backdrop: { parts: [{ shape: "box", width: 1, height: 1, depth: 1, at: [0, 3, 8], colour: "#ffffff" }] },
-  };
 
   afterEach(() => setLooks(JSON.parse(seed) as LooksData));
 
@@ -217,6 +219,15 @@ describe("looks as data", () => {
     expect(cave("loft")).toBe(false);
   });
 
+  it("takes the outlines a floor is drawn in from the look's data: none for a look without them, or from an older server", () => {
+    const outline = [{ x: 0, z: 0 }, { x: 1, z: 0 }, { x: 0, z: 1 }];
+    setLooks({ rooms: [{ id: "arena", look: { ...newRoom, floorShape: [outline] } }, { id: "loft", look: { ...newRoom, floorShape: null } }, { id: "hut", look: newRoom }], variants: [] });
+
+    expect(lookOf("arena").floorShape).toEqual([outline]);
+    expect(lookOf("loft").floorShape).toBeUndefined();
+    expect(lookOf("hut").floorShape).toBeUndefined();
+  });
+
   it("takes the cave flag from a draft's look, and drops it again", () => {
     setLooks({ rooms: [{ id: "loft", look: newRoom }], variants: [] });
 
@@ -261,6 +272,87 @@ describe("looks as data", () => {
     expect(listed("Grounds").sort()).toEqual(Object.keys(groundPainters).sort());
     expect(listed("Generators").sort()).toEqual(Object.keys(backdropGenerators).sort());
     expect(listed("WildlifeKinds").sort()).toEqual([...wildlifeKinds].sort());
+  });
+});
+
+describe("modelsOf", () => {
+  it("names the meshes a room's look is drawn with, each once, or those of every room of the open world shown", () => {
+    const rock = { shape: "model" as const, model: "rock", scale: 1, at: [0, 0, 0] as [number, number, number], colour: "#111111" };
+    const ice = { ...rock, model: "ice" };
+    setLooks({ rooms: [{ id: "cave", look: { ...newRoom, backdrop: { parts: [rock, rock] } } }, { id: "cliff", look: { ...newRoom, backdrop: { parts: [ice] } } }], variants: [] });
+    const chunk = (roomId: string) => ({ roomId }) as ChunkView;
+
+    expect(modelsOf({ roomId: "cave", chunks: null })).toEqual(["rock"]);
+    expect(modelsOf({ roomId: "cave", chunks: [chunk("cave"), chunk("cliff")] })).toEqual(["rock", "ice"]);
+    expect(modelsOf({ roomId: "elsewhere" })).toEqual([]);
+  });
+});
+
+describe("keepLooksFresh", () => {
+  const served = { rooms: [] as LooksData["rooms"], variants: [], painters: [], wildlife: [] };
+  /** Answers the looks as <version> (none: the server is down), after <gate>; what was asked for. */
+  const serve = (version: () => string | undefined, gate: Promise<void> = Promise.resolve()): string[] => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked.push(url);
+      await gate;
+      const now = version();
+      if (now === undefined) return { ok: false, status: 503 };
+      return { ok: true, json: async () => (url.includes("looks") ? { ...served, version: now, rooms: [{ id: "hall", look: { ...newRoom, sky: now === "2" ? "#222222" : "#111111" } }] } : []) };
+    });
+    return asked;
+  };
+  const start = (): void => setLooks({ ...served, version: "1", rooms: [{ id: "hall", look: { ...newRoom, sky: "#111111" } }] });
+  const never = (): void => {
+    throw new Error("drawn again");
+  };
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("reads the looks and prop designs again for a room that goes with newer ones, before it is drawn, and only then", async () => {
+    start();
+    const asked = serve(() => "2");
+
+    await keepLooksFresh("1", never);
+    await keepLooksFresh(null, never);
+    expect(asked).toEqual([]);
+
+    await keepLooksFresh("2", never);
+    expect(lookOf("hall").sky).toBe("#222222");
+    expect(asked.filter((url) => url === "/api/looks")).toHaveLength(1);
+    expect(asked).toHaveLength(2);
+
+    await keepLooksFresh("2", never);
+    expect(asked).toHaveLength(2);
+  });
+
+  it("keeps the old look when they can't be read, and asks again for the next room", async () => {
+    start();
+    const server: { version?: string } = {};
+    serve(() => server.version);
+
+    await keepLooksFresh("2", never);
+    expect(lookOf("hall").sky).toBe("#111111");
+
+    server.version = "2";
+    await keepLooksFresh("2", never);
+    expect(lookOf("hall").sky).toBe("#222222");
+  });
+
+  it("holds no room up: drawn as it was after a moment, and again once the looks are in", async () => {
+    start();
+    let open = (): void => undefined;
+    serve(() => "2", new Promise<void>((resolve) => {
+      open = resolve;
+    }));
+    let again = 0;
+
+    await keepLooksFresh("2", () => again++, 5);
+    expect([again, lookOf("hall").sky]).toEqual([0, "#111111"]);
+
+    open();
+    await vi.waitFor(() => expect(again).toBe(1));
+    expect(lookOf("hall").sky).toBe("#222222");
   });
 });
 

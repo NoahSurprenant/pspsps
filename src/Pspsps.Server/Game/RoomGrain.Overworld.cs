@@ -139,7 +139,8 @@ internal sealed partial class RoomGrain
             Look: here.Look,
             Chunks: _chunks,
             Ball: _ball is null ? null : BallView.From(_ballKind, _ball),
-            Gardens: GardenViews());
+            Gardens: GardenViews(),
+            Looks: Library.Looks);
     }
 
     private async Task LeaveOverworld(Guid playerId, string session)

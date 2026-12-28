@@ -23,7 +23,8 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type FireSession, innerStones, kindAt, seatColours, type StoneKind } from "./fireSession";
-import { ball, block, buildSet, drum, furniture } from "./gameSet";
+import { emberHallParts } from "./dojoSets";
+import { ball, buildSet, drum } from "./gameSet";
 import type { Part } from "./props";
 
 const ink = "#241c2e";
@@ -124,25 +125,9 @@ export function clipFor(state: { walking: boolean; change: number; wonBattle: bo
   return state.change < 0 ? "sit" : "idle";
 }
 
-/** The hall round the ring: the volcanic floor with its glowing cracks, the stone rim, the sockets of the inner stones and the fire bowl. */
+/** What the game stands in and on: the Ember Hall round it, the stone rim, the sockets of the inner stones and the fire bowl. */
 export function hallParts(): Part[] {
-  return [...floorParts(), ...ringBase(), ...innerSockets(), ...fireBowl(), ...wallParts(), ...furnishing()];
-}
-
-function floorParts(): Part[] {
-  const cracks: Part[] = [];
-  for (let n = 0; n < 14; n++) {
-    const turn = (n / 14) * Math.PI * 2 + 0.2;
-    const far = 10.5 + (n % 3) * 1.6;
-    cracks.push(block(Math.cos(turn) * far, 0.012, Math.sin(turn) * far, 0.12, 0.01, 2.4 + (n % 4) * 0.6, n % 2 ? "#ff7a1c" : "#ffb02e", { outlined: false, turn: [0, -turn + 0.4, 0] }));
-  }
-  return [
-    block(0, -0.2, 2, 46, 0.4, 32, "#2b2226", { outlined: false }),
-    // Big flat basalt slabs round the ring.
-    ...[-14, -7, 0, 7, 14].flatMap((x, n) => [-9, 4, 13].map((z, m) =>
-      block(x + (m % 2) * 2.5, 0.004, z, 6.4, 0.01, 5.6, (n + m) % 2 ? "#352a2f" : "#30262b", { outlined: false }))),
-    ...cracks,
-  ];
+  return [...emberHallParts(), ...ringBase(), ...innerSockets(), ...fireBowl()];
 }
 
 /** The low stone rim the sixteen stones stand on, and the darker ground inside it. */
@@ -150,7 +135,7 @@ function ringBase(): Part[] {
   return [
     drum(0, 0.08, 0, (ringRadius + 1.4) * 2, 0.16, "#4a3c40", { sides: 64 }),
     drum(0, 0.1, 0, (ringRadius - 1.1) * 2, 0.16, "#3a2c30", { sides: 64, outlined: false }),
-    drum(0, 0.17, 0, (ringRadius - 1.3) * 2, 0.02, "#22181c", { sides: 64, outlined: false }),
+    drum(0, 0.185, 0, (ringRadius - 1.3) * 2, 0.02, "#22181c", { sides: 64, outlined: false }),
   ];
 }
 
@@ -170,45 +155,6 @@ function fireBowl(): Part[] {
     drum(0, 1.12, 0, 2.5, 0.12, "#6e5a5e", { sides: 24 }),
     drum(0, 1.16, 0, 2.1, 0.06, "#2a1c1e", { sides: 24, outlined: false }),
     ...[0, 1, 2, 3, 4, 5].map((n) => ball(Math.cos(n) * 0.55, 1.2, Math.sin(n) * 0.55, 0.42, n % 2 ? "#ff6a1a" : "#c9301e", 0.22)),
-  ];
-}
-
-/** The back of the hall: rock walls with a lava fall, pillars with braziers, and the fire banners. */
-function wallParts(): Part[] {
-  const z = 11.5;
-  const rocks = [-16, -11, -6, 6, 11, 16].map((x, n) => block(x, 4, z + (n % 2) * 0.4, 5.4, 9, 1.2, n % 2 ? "#3e3034" : "#46363a"));
-  const lava = [
-    block(0, 4, z + 0.3, 6.6, 9, 0.6, "#3a2a2e"),
-    block(0, 4.6, z - 0.05, 2.2, 8, 0.1, "#ff7a1c", { outlined: false }),
-    block(-0.5, 4.8, z - 0.1, 0.5, 7.4, 0.06, "#ffb02e", { outlined: false }),
-    block(0.6, 4.4, z - 0.1, 0.3, 7.2, 0.06, "#ffd46a", { outlined: false }),
-    drum(0, 0.08, z - 1.2, 4.4, 0.14, "#ff7a1c", { sides: 20, outlined: false }),
-    drum(0, 0.1, z - 1.2, 3, 0.14, "#ffb02e", { sides: 20, outlined: false }),
-  ];
-  const pillars = [-9.5, 9.5].flatMap((x) => [
-    drum(x, 3, z - 2.4, 1.2, 6, "#5a2a22", { sides: 12 }),
-    drum(x, 0.2, z - 2.4, 1.6, 0.4, "#3a2a2e", { sides: 12 }),
-    drum(x, 6.1, z - 2.4, 1.7, 0.3, "#3a2a2e", { sides: 12 }),
-  ]);
-  const banners = [-4.8, 4.8].flatMap((x) => [
-    block(x, 5.8, z - 0.4, 2, 0.12, 0.12, "#3a2418"),
-    block(x, 4.4, z - 0.45, 1.6, 2.8, 0.05, "#a8322a"),
-    drum(x, 4.6, z - 0.5, 1, 0.04, "#ffb02e", { turn: [Math.PI / 2, 0, 0], sides: 20 }),
-    drum(x, 4.7, z - 0.54, 0.46, 0.5, "#ff6a1a", { turn: [-Math.PI / 2, 0, 0], top: 0, outlined: false }),
-  ]);
-  return [...rocks, ...lava, ...pillars, ...banners];
-}
-
-/** The hall's own furniture, from the room's designs, drawn at the cats' size. */
-function furnishing(): Part[] {
-  const at = (kind: string, x: number, z: number, size: number, facing = 0) => furniture(kind, x, z, size, facing);
-  return [
-    ...at("fire-brazier", -9.5, 6.4, 1.3),
-    ...at("fire-brazier", 9.5, 6.4, 1.3),
-    ...at("fire-lava-rocks", -12.5, -1, 1.8, 0.4),
-    ...at("fire-lava-rocks", 12.5, 1.5, 1.8, 2.2),
-    ...at("fire-wood-pile", -11.5, 3.5, 1.5, 0.6),
-    ...at("fire-kettle", 11.5, -3.2, 1.2),
   ];
 }
 
@@ -273,7 +219,7 @@ export class FireScene {
     private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit,
     private readonly numerals: Numerals = drawnNumerals(),
   ) {
-    scene.clearColor = Color4.FromHexString("#1c1416ff");
+    scene.clearColor = Color4.FromHexString("#74a9d2ff");
     this.camera = new FreeCamera("fire-table", cameraAt.clone(), scene);
     this.camera.setTarget(aimAt);
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;

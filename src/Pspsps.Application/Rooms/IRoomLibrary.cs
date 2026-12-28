@@ -21,6 +21,12 @@ public interface IRoomLibrary
     /// <summary>The rooms <paramref name="worldId"/> plays on: the published ones, except in the admin-only preview world, which has each room's newest draft.</summary>
     IRoomLibrary OfWorld(string worldId);
 
+    /// <summary>
+    /// Which version of the rooms' published looks goes with these rooms (<see cref="LooksVersion"/>): a browser that read another
+    /// reads them again, so it never draws a room newly published in the look it had before. Empty where there is none to go by.
+    /// </summary>
+    string Looks { get; }
+
     /// <summary>Reads the published rooms and the overlays again. When they can't be read or are not sound, the library keeps what it has.</summary>
     Task RefreshAsync(CancellationToken cancellationToken);
 }

@@ -288,6 +288,8 @@ export interface RoomSnapshot {
   gardens?: GardenView[] | null;
   /** The weather over the world (weather.ts), indoors too; missing from an older server, or when it couldn't be read: clear skies. */
   weather?: WeatherView | null;
+  /** The version of the published looks the room goes with (looks.ts, keepLooksFresh); none in a home or the preview, or from an older server. */
+  looks?: string | null;
 }
 
 /**

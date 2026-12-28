@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import drafts from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
 import startingDesigns from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
-import { modelData, type MeshData } from "./meshes";
+import { farBankParts, riverParts } from "./cascadeScene";
+import { hallParts as fireHall } from "./fireScene";
+import { caveParts, summitParts } from "./snowScene";
+import { loadModels, modelData, modelNames, type MeshData } from "./meshes";
 import { propParts, setPropDesigns, type Part, type PropDesign } from "./props";
 import { blocksOfParts, blocksOfTerraces, designStages, flatTopFights, meshFights, meshOfParts, zFights, type BackdropBox, type Block } from "./zFight";
 import type { TerraceView } from "./types";
@@ -135,6 +138,20 @@ describe("the draft rooms' props", () => {
   });
 });
 
+// The still sets the games are played in, each one mesh: boxes and cylinders, as in the designs.
+const sets: [string, () => Part[]][] = [
+  ["Fire Stones", fireHall], ["Cascade Run", riverParts], ["Cascade Run's far bank", farBankParts], ["Summit Siege", summitParts], ["the fight against Tusk", caveParts],
+];
+
+describe("the element games' sets", () => {
+  it.each(sets)("%s has no z-fighting faces", (_name, parts) => {
+    setPropDesigns(designs);
+    const found = meshFights(meshOfParts(parts().filter((part) => part.shape === "box" || part.shape === "cylinder")));
+
+    expect(found, found.slice(0, 20).join("\n")).toEqual([]);
+  });
+});
+
 describe("meshFights", () => {
   const square = (y: number, colour: string, size = 2): MeshData => ({
     positions: [-size, y, -size, size, y, -size, size, y, size, -size, y, size],
@@ -161,12 +178,16 @@ describe("meshFights", () => {
 
 // The shop fronts and lodges are built in Blender (scripts/blender), each box a hair larger than the last and nudged off any
 // plane an earlier box of another colour shows a face in.
-const models = ["town-square-coffee", "town-square-club", "town-square-clothes", "plaza-pet-shop", "plaza-hotel", "plaza-mall", "plaza-pizza", "ski-lodge", "ski-phones"];
 
 describe("the built-in models", () => {
-  it.each(models)("%s has no z-fighting faces", (name) => {
-    const found = meshFights(modelData(name) ?? { positions: [], indices: [], colours: [] });
+  // Those fetched when a room needs them too.
+  beforeAll(() => loadModels(modelNames));
 
+  it.each(modelNames)("%s has no z-fighting faces", (name) => {
+    const mesh = modelData(name);
+    const found = mesh ? meshFights(mesh) : [];
+
+    expect(mesh?.indices.length, "a mesh to check").toBeGreaterThan(0);
     expect(found, found.join("\n")).toEqual([]);
   });
 });

@@ -365,7 +365,39 @@ public static class RoomFloor
         return Math.Abs(Area(outline)) < 1e-6 ? "encloses no ground." : null;
     }
 
-    private static double Area(IReadOnlyList<Position> outline)
+    /// <summary>Whether <paramref name="spot"/> is in an outline, its edge included.</summary>
+    internal static bool Holds(IReadOnlyList<Position> outline, Position spot) => Within(outline, spot) || OnEdge(outline, spot);
+
+    /// <summary>Whether two sides of an outline that aren't neighbours meet: it crosses, or touches, itself.</summary>
+    internal static bool CrossesItself(IReadOnlyList<Position> outline)
+    {
+        for (var i = 0; i < outline.Count; i++)
+        {
+            for (var j = i + 2; j < outline.Count; j++)
+            {
+                // The first side and the last are neighbours too.
+                if ((i > 0 || j < outline.Count - 1) && Meet(outline[i], outline[i + 1], outline[j], outline[(j + 1) % outline.Count]))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool Meet(Position a, Position b, Position c, Position d)
+    {
+        static double Side(Position from, Position to, Position spot) => ((to.X - from.X) * (spot.Z - from.Z)) - ((to.Z - from.Z) * (spot.X - from.X));
+        static bool Between(Position from, Position to, Position spot) =>
+            spot.X >= Math.Min(from.X, to.X) && spot.X <= Math.Max(from.X, to.X) && spot.Z >= Math.Min(from.Z, to.Z) && spot.Z <= Math.Max(from.Z, to.Z);
+
+        var (c1, d1, a1, b1) = (Side(a, b, c), Side(a, b, d), Side(c, d, a), Side(c, d, b));
+        return (Math.Sign(c1) * Math.Sign(d1) < 0 && Math.Sign(a1) * Math.Sign(b1) < 0)
+            || (c1 == 0 && Between(a, b, c)) || (d1 == 0 && Between(a, b, d)) || (a1 == 0 && Between(c, d, a)) || (b1 == 0 && Between(c, d, b));
+    }
+
+    internal static double Area(IReadOnlyList<Position> outline)
     {
         var twice = 0.0;
         for (var i = 0; i < outline.Count; i++)

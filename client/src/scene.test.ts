@@ -1,5 +1,6 @@
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { NullEngine, Scene, StandardMaterial, TransformNode, Vector3, VertexData, type PickingInfo } from "@babylonjs/core";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadCatModel } from "./cat";
@@ -567,6 +568,13 @@ describe("RoomScene", () => {
     }
   });
 
+  /** The heights of the corners of the one mesh the steps are. */
+  const tops = (steps: AbstractMesh[]): number[] => {
+    expect(steps).toHaveLength(1);
+    const heights = steps.flatMap((mesh) => [...(mesh.getVerticesData("position") ?? [])].filter((_, at) => at % 3 === 1));
+    return [...new Set(heights.map((y) => Math.round(y * 1000) / 1000))].sort((a, b) => a - b);
+  };
+
   it("draws a terrace as steps up to its top, the blocks tappable as floor", () => {
     const engine = new NullEngine();
     const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
@@ -575,7 +583,7 @@ describe("RoomScene", () => {
     view.show({ ...room, roomId: "town-square", width: 24, depth: 16, chunks: [chunk] });
 
     const steps = engine.scenes.flatMap((scene) => scene.meshes).filter((mesh) => mesh.name === "terrace-town-square");
-    expect(steps.map((step) => step.computeWorldMatrix(true) && step.getBoundingInfo().boundingBox.maximumWorld.y).sort()).toEqual([expect.closeTo(0.2, 3), expect.closeTo(0.4, 3)]);
+    expect(tops(steps)).toEqual([0, 0.2, 0.4]);
     expect(steps.every((step) => step.isPickable)).toBe(true);
   });
 
@@ -587,7 +595,7 @@ describe("RoomScene", () => {
     view.show({ ...room, roomId: "wildpaw-glade", width: 24, depth: 16, terraces: [{ x: 2, z: 0, width: 8, depth: 6, height: 0.4 }] });
 
     const steps = engine.scenes.flatMap((scene) => scene.meshes).filter((mesh) => mesh.name === "terrace-wildpaw-glade");
-    expect(steps.map((step) => step.computeWorldMatrix(true) && step.getBoundingInfo().boundingBox.maximumWorld.y).sort()).toEqual([expect.closeTo(0.2, 3), expect.closeTo(0.4, 3)]);
+    expect(tops(steps)).toEqual([0, 0.2, 0.4]);
   });
 
   // The DJ booth's track lights the dance floor (the backdrop's changing tiles) for everyone: as the room arrives, and
@@ -924,10 +932,15 @@ describe("RoomScene", () => {
 
     view.show({ ...room, roomId: "town-square", width: 24, depth: 16, chunks: [chunk] });
 
-    const colours = engine.scenes.flatMap((scene) => scene.meshes).filter((mesh) => mesh.name === "terrace-town-square")
-      .map((step) => (step.computeWorldMatrix(true), step))
-      .sort((a, b) => a.getBoundingInfo().boundingBox.maximumWorld.y - b.getBoundingInfo().boundingBox.maximumWorld.y)
-      .map((step) => (step.material as StandardMaterial).emissiveColor.toHexString());
+    const steps = engine.scenes.flatMap((scene) => scene.meshes).find((mesh) => mesh.name === "terrace-town-square");
+    const heights = [...(steps?.getVerticesData("position") ?? [])].filter((_, at) => at % 3 === 1);
+    const shades = [...(steps?.getVerticesData("color") ?? [])];
+    // The colour at the top of each step, from the lowest up.
+    const colours = [0.2, 0.4, 0.6].map((top) => {
+      const vertex = heights.findIndex((y) => Math.abs(y - top) < 1e-6);
+      return shades.slice(vertex * 4, vertex * 4 + 3).join();
+    });
+    expect(colours).not.toContain("");
     expect(new Set(colours).size).toBe(3);
     expect(colours.at(-1)).not.toBe(colours.at(-2));
   });
@@ -1063,6 +1076,20 @@ describe("RoomScene by the hour", () => {
     expect(up.getMeshByName("ground")?.position.y).toBeCloseTo(-12.03);
     expect(down.getMeshByName("ground")?.position.y).toBeCloseTo(-0.03);
     expect(up.imageProcessingConfiguration.colorGradingEnabled).toBe(true);
+    setLooks(looks);
+  });
+
+  it("draws a floor only inside its outlines where its look gives some, the painting where it would lie, and the whole rectangle otherwise", () => {
+    const looks = JSON.parse(seed) as { rooms: LooksData["rooms"]; variants: LooksData["variants"] };
+    const arena = { sky: "#1f63ad", floorColour: "#3f3345", wallColour: "#51425a", openLandscape: true, backdrop: { parts: [] } };
+    const floorShape = [[{ x: -3, z: -3 }, { x: 3, z: -3 }, { x: 0, z: 4 }], [{ x: 2, z: 0 }, { x: 5, z: 0 }, { x: 5, z: 1 }, { x: 2, z: 1 }]];
+    setLooks({ ...looks, rooms: [...looks.rooms, { id: "arena", look: { ...arena, floorShape } }, { id: "hall", look: arena }] });
+    const floors = (roomId: string) => at(12, { ...room, roomId }).scene.meshes.filter((mesh) => mesh.name === "floor");
+
+    expect(floors("arena").map((mesh) => mesh.getTotalIndices() / 3)).toEqual([3]);
+    expect(floors("arena")[0]?.getBoundingInfo().boundingBox.maximum.asArray()).toEqual([5, 0, 4]);
+    expect(floors("hall")).toHaveLength(1);
+    expect(floors("hall")[0]?.getBoundingInfo().boundingBox.maximum.x).toBeCloseTo(room.width / 2);
     setLooks(looks);
   });
 

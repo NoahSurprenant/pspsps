@@ -70,6 +70,12 @@ and the lists of names are mirrored in `RoomLook.cs` and the client registries, 
 to be published, and an overlay may only name a look variant that exists. A brand-new room cannot be published alone,
 since doors must meet both ways: the publish call takes the other rooms to publish with it (`?with=a,b`), all in one
 transaction. The admin page edits a layout as JSON or on a top-down canvas (drag props, doors and the spawn; click to add).
+The browser reads the looks and prop designs once, as the page loads. A room's snapshot names the version of the looks its rooms go
+with (`RoomSnapshot.Looks`, `LooksVersion`, from the same read as the rooms), so a tab left open while rooms were published reads
+them again on its way back in, and draws the new layout in its new look (`keepLooksFresh`, `client/src/looks.ts`; the room waits
+a second at most, and keeps the old look if they can't be read). What comes late is drawn in when it does, its meshes with it, the
+page round the picture left alone (`client/src/roomDrawing.ts`). Both answers are compressed and have an ETag, so a tab that has them
+as they are gets a 304 (`ContentAnswers`).
 
 Rooms are joined by doors, in the room catalogue (`RoomCatalog`): a door (`Door`) is a round spot on a room's floor
 that leads to a door of another room. The browser walks the cat onto it, then calls `GoThroughDoor`; the room's grain
@@ -105,7 +111,10 @@ stone arch there (`petshop-stone-arch`, a building's door as the lighthouse's is
 the Frost Pavilion, whose gate leads back to the Plaza by the park gate the Plaza draws at its back left. The wooden
 arch at the back of Peakside Village leads out to the Wildpaw Glade, an open-air clearing off the map; the arch's mat lies
 at the start of the path through it. A room off the map sends its terraces in its own snapshot (`RoomSnapshot.Terraces`),
-as a room of the open world does in its chunk: the glade's feast table stands up on a round plateau. A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
+as a room of the open world does in its chunk: the glade's feast table stands up on a round plateau. A room's floor is drawn
+as its whole rectangle unless its look gives the outlines to draw it in (`RoomLook.FloorShape`, `client/src/floorShape.ts`):
+the element dojos are a round grate over lava, a round platform in a cavern of falls and a snowy cliff top, and the rock
+falls away round them. The look's outlines only draw; where a cat walks is the layout's `Walkable`, kept inside them (EmberHallTests). A door may ask something of a cat before it lets it through (`Door.Requires`): the Dojo's
 ice door and the Dojo Courtyard's footbridge over its pond (a hatch drawn as the bridge, "Cross the bridge to") lead to the
 Frost Pavilion, the snow dojo; the Dojo's fire door leads to the Ember Hall, the fire dojo, and its water door to the Cascade
 Hall, the water dojo, each its only way in; all of them

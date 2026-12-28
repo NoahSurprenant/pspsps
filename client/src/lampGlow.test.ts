@@ -81,6 +81,16 @@ describe("the halos round the lamps", () => {
     expect(width(0)).toBeGreaterThan(0.8);
   });
 
+  it("clear the roof of a small lantern, which would else cut a dark wedge out of the glow", () => {
+    // The snow dojo's: its lit box 0.36 m across, under a roof 0.56 m across whose top is 0.33 m over the box's middle.
+    const bulb: GlowSpot = { x: 0, y: 1.09, z: 0, size: 0.36, colour: "#ffe6a0" };
+    const toward = [Math.cos(pitch), -Math.sin(pitch)];
+    const along = (y: number, z: number) => y * (toward[0] ?? 0) + z * (toward[1] ?? 0);
+    const { positions } = haloShape([bulb], pitch);
+
+    expect(along(positions[1] ?? 0, positions[2] ?? 0)).toBeGreaterThan(along(1.09 + 0.33, -0.28));
+  });
+
   it("are each in their lamp's colour", () => {
     const { colors } = haloShape(spots, pitch);
     expect(colors.slice(0, 4)).toEqual([1, 0xf3 / 255, 0xc4 / 255, 1]);

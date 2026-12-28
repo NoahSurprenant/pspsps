@@ -33,6 +33,73 @@ public sealed class RoomLookTests
         });
     }
 
+    private static Position[] Corners(int count) => [.. Enumerable.Range(0, count).Select(i => new Position(Math.Cos(i * Math.Tau / count), Math.Sin(i * Math.Tau / count)))];
+
+    [Test]
+    public void AFloorDrawnInItsOwnOutlines_IsKept_AndALookFromBeforeThemHasNone()
+    {
+        var look = Good with { FloorShape = [Corners(RoomLook.MostFloorCorners), Corners(RoomLook.FewestFloorCorners)] };
+        var json = System.Text.Json.JsonSerializer.Serialize(look);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(look.Problems("loft"), Is.Empty);
+            Assert.That(System.Text.Json.JsonSerializer.Deserialize<RoomLook>(json)!.FloorShape!.Select(outline => outline.Count), Is.EqualTo(new[] { 64, 3 }));
+            Assert.That(System.Text.Json.JsonSerializer.Deserialize<RoomLook>("""{"Sky":"#bfe3f2","FloorColour":"#9fd38a","WallColour":"#cfc2a8","Backdrop":{"Parts":[]}}""")!.FloorShape, Is.Null);
+        });
+    }
+
+    [Test]
+    public void AFloorShape_NeedsOutlinesOfThreeCornersOrMore_EachSomewhere()
+    {
+        static IReadOnlyList<string> ProblemsOf(params Position[][] outlines) => (Good with { FloorShape = outlines }).Problems("loft");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ProblemsOf(), Has.Some.Contains("1 to 8 outlines"));
+            Assert.That(ProblemsOf([.. Enumerable.Repeat(Corners(4), RoomLook.MostFloorOutlines + 1)]), Has.Some.Contains("1 to 8 outlines"));
+            Assert.That(ProblemsOf(Corners(2)), Has.Some.Contains("3 to 64 corners"));
+            Assert.That(ProblemsOf(Corners(65)), Has.Some.Contains("3 to 64 corners"));
+            Assert.That(ProblemsOf([.. Corners(3), new Position(double.NaN, 0)]), Has.Some.Contains("3 to 64 corners"));
+        });
+    }
+
+    private static readonly Position[] Square = [new(-2, -2), new(2, -2), new(2, 2), new(-2, 2)];
+
+    [Test]
+    public void AFloorShape_ThatCrossesItself_OrEnclosesNothing_IsRefused_AndABentOneIsNot()
+    {
+        static IReadOnlyList<string> ProblemsOf(params Position[] outline) => (Good with { FloorShape = [Square, outline] }).Problems("loft");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ProblemsOf(new(0, 0), new(2, 2), new(2, 0), new(0, 2)), Has.Some.Contains("outline 2 of its floor crosses itself").Or.Some.Contains("encloses nothing"), "a bow tie");
+            Assert.That(ProblemsOf(new(0, 0), new(3, 2), new(3, 0), new(0, 1)), Has.Some.Contains("crosses itself"));
+            Assert.That(ProblemsOf(new(0, 0), new(2, 0), new(2, 2), new(1, 0), new(0, 2)), Has.Some.Contains("crosses itself"), "a corner touching a side");
+            Assert.That(ProblemsOf(new(0, 0), new(1, 0), new(2, 0)), Has.Some.Contains("encloses nothing"));
+            Assert.That(ProblemsOf(new(0, 0), new(2, 0), new(2, 1), new(1, 1), new(1, 2), new(0, 2)), Is.Empty, "an L");
+        });
+    }
+
+    [Test]
+    public void AFloorDrawnInOutlines_KeepsToTheRoom_AndLiesUnderAllACatMayWalkOn()
+    {
+        var room = new RoomLayout("Loft", 8, 8, new Position(0, 0), 40) { Walkable = [[new(-1, -1), new(1, -1), new(1, 1), new(-1, 1)]] };
+        static IReadOnlyList<string> ProblemsOf(RoomLayout layout, params Position[][] floor) => (Good with { Ground = null, FloorShape = floor }).PlaceProblems("loft", layout);
+        Position[] bridge = [new(1.5, -0.5), new(4, -0.5), new(4, 0.5), new(1.5, 0.5)];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ProblemsOf(room, Square), Is.Empty);
+            Assert.That(ProblemsOf(room, [.. Square.Select(corner => corner with { X = corner.X + 3 })]), Has.Some.Contains("drawn past the room").And.Some.Contains("no floor is drawn"));
+            Assert.That(ProblemsOf(room with { Walkable = [] }, Square), Has.Some.Contains("no floor is drawn"), "all of the rectangle is walked on");
+            Assert.That(ProblemsOf(room with { Walkable = [.. room.Walkable, bridge] }, Square), Has.Some.Contains("no floor is drawn"), "out over the drop");
+            Assert.That(ProblemsOf(room with { Walkable = [.. room.Walkable, bridge] }, Square, bridge), Is.Empty, "on two pieces of floor that meet");
+            Assert.That(ProblemsOf(room, [.. Square.Take(3), new(0, 0)]), Has.Some.Contains("no floor is drawn"), "a floor bent in under the walk");
+            Assert.That((Good with { Ground = null }).PlaceProblems("loft", room), Is.Empty, "a whole rectangle");
+        });
+    }
+
     /// <summary>Up on a roof the ground lies far below the floor; a look without that is as it was.</summary>
     [TestCase(null, true)]
     [TestCase(0.0, true)]
