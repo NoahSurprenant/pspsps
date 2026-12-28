@@ -30,7 +30,7 @@ public sealed class FrostPavilionTests
         PropKinds.SnowFortsTable, PropKinds.SnowFortWall, PropKinds.SnowBannerFire, PropKinds.SnowBannerWater, PropKinds.SnowBannerSnow,
         PropKinds.SnowRefereeStage, PropKinds.SnowBallStack, PropKinds.SnowSled, PropKinds.SnowPine, PropKinds.SnowSwordRack,
         PropKinds.SnowIceCat, PropKinds.SnowIceCrystals, PropKinds.SnowLantern, PropKinds.SummitTable,
-        PropKinds.SnowNinjaStatueOpen, PropKinds.SnowNinjaStatueCrossed,
+        PropKinds.SnowNinjaStatueOpen, PropKinds.SnowNinjaStatueCrossed, PropKinds.SnowPouncingCat, PropKinds.SnowScarfCat,
     ];
 
     [TestCase(Dojo, Pavilion, Pavilion, Dojo)]
@@ -161,16 +161,16 @@ public sealed class FrostPavilionTests
 
     /// <summary>
     /// A snowy cliff top: a frozen round pool with a paw of snowflakes in the middle of the floor, the two tables of
-    /// Summit Siege either side of it, two ice statues of ninjas at the back, and snow-capped lanterns and ice crystals round
+    /// Summit Siege either side of it, two great ice cats at the back, and snow-capped lanterns and ice crystals round
     /// the edges. Nothing of the fort lanes is left.
     /// </summary>
     [Test]
-    public void ThePavilion_HasAFrozenPoolInTheMiddle_TheTablesEitherSide_AndTwoIceNinjasAtTheBack()
+    public void ThePavilion_HasAFrozenPoolInTheMiddle_TheTablesEitherSide_AndTwoGreatIceCatsAtTheBack()
     {
         var props = Layout(Pavilion).Props;
         var kinds = props.Select(prop => prop.Kind).ToList();
         var tables = props.Where(prop => prop.Kind == PropKinds.SummitTable).ToList();
-        var statues = props.Where(prop => prop.Kind is PropKinds.SnowNinjaStatueOpen or PropKinds.SnowNinjaStatueCrossed).ToList();
+        var statues = props.Where(prop => prop.Kind is PropKinds.SnowPouncingCat or PropKinds.SnowScarfCat).ToList();
         var floor = Content.PainterList.Single(p => p.Id == Look(Pavilion).Floor?.Painter);
         // The pool: the floor's biggest oval, near the middle (the painter's metres run from the floor's back left corner).
         var pool = floor.Steps.Where(step => step.Op == "ellipse").MaxBy(step => (step.Width ?? 0) * (step.Height ?? 0))!;
@@ -188,7 +188,7 @@ public sealed class FrostPavilionTests
             Assert.That(Room(Pavilion).SnowTables, Is.EqualTo(2));
             Assert.That(tables.Select(table => Math.Sign(table.Spot.X - poolX)).Distinct().Count(), Is.EqualTo(2), "one table either side of the pool");
             Assert.That(tables.Select(table => Math.Abs(table.Spot.Z - poolZ)), Has.All.LessThan(1.5));
-            Assert.That(statues.Select(statue => statue.Kind).Distinct().Count(), Is.EqualTo(2), "an ice ninja with arms spread, one with arms crossed");
+            Assert.That(statues.Select(statue => statue.Kind).Distinct().Count(), Is.EqualTo(2), "an ice cat pouncing on a snowball, one sitting in its scarf");
             Assert.That(statues.Select(statue => statue.Spot.Z), Has.All.GreaterThan(4), "at the back");
             Assert.That(statues.Select(statue => statue.Block), Has.All.GreaterThan(0), "cats walk round them");
             Assert.That(kinds.Count(kind => kind == PropKinds.SnowLantern), Is.GreaterThanOrEqualTo(6));
@@ -213,6 +213,11 @@ public sealed class FrostPavilionTests
             }
         });
     }
+
+    /// <summary>The live Pavilion places the ice statues from before until it is published again.</summary>
+    [Test]
+    public void TheOldIceStatues_StayDrawable_ForTheLiveRoom() =>
+        Assert.That(Content.PropDesignList.Select(d => d.Kind), Is.SupersetOf(new[] { PropKinds.SnowNinjaStatueOpen, PropKinds.SnowNinjaStatueCrossed }));
 
     /// <summary>
     /// The content import replaces a painter at once, but a room's look goes live only when the room is published: the new floor is

@@ -534,6 +534,14 @@ public static class PropKinds
     public const string SnowNinjaStatueOpen = "snow-ninja-statue-open";
     public const string SnowNinjaStatueCrossed = "snow-ninja-statue-crossed";
 
+    /// <summary>The snow dojo's great ice cats: one caught in the air after a snowball, one sitting tall in a long scarf, its tail round its feet.</summary>
+    public const string SnowPouncingCat = "snow-pouncing-cat";
+    public const string SnowScarfCat = "snow-scarf-cat";
+
+    /// <summary>The water dojo's bronze cats: one with a fish in its landing net, one riding a great koi.</summary>
+    public const string WaterNetCat = "water-net-cat";
+    public const string WaterKoiCat = "water-koi-cat";
+
     /// <summary>The icy rock cave mouth at the Frost Pavilion's left: the way into Tusk's cave, open only to cats holding the snow gem.</summary>
     public const string SnowCaveMouth = "snow-cave-mouth";
 
@@ -678,7 +686,7 @@ public static class PropKinds
         FireCatStatue, FireScoreBoard, FireLantern, FireWoodPile,
         CascadeTable2, CascadeTable3, CascadeTable4, WaterSenseiDais, WaterGong, WaterLantern, WaterReeds, WaterFountain, WaterRocks,
         WaterBanner, WaterCatStatue, WaterScoreBoard, WaterUmbrella, DojoWaterBasin,
-        WaterCaveDais, WaterDiverStatue, WaterNinjaStatue, WaterCaveLantern, WaterLegendTablet, WaterRulesTablet, WaterCrystals, SummitTable, SnowNinjaStatueOpen, SnowNinjaStatueCrossed,
+        WaterCaveDais, WaterDiverStatue, WaterNinjaStatue, WaterCaveLantern, WaterLegendTablet, WaterRulesTablet, WaterCrystals, SummitTable, SnowNinjaStatueOpen, SnowNinjaStatueCrossed, SnowPouncingCat, SnowScarfCat, WaterNetCat, WaterKoiCat,
         SnowCaveMouth, TuskTable, TuskIcePillar, TuskArch,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
