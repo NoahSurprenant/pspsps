@@ -1414,6 +1414,32 @@ public sealed class RoomEditorHttpTests
     });
 
     [Test]
+    public Task ALooksSeason_IsForASeasonalLookThereIs_WhichIsNotDeletedWhileTheRoomHasIt() => WithCafeAsync(async (editor, admin, _) =>
+    {
+        var part = new PropPart("box", [0, 1, 6], "#ffffff", Width: 1, Height: 1, Depth: 1);
+        var look = new RoomLook("#102030", "#405060", "#708090", new LookBackdrop([part], Seasons: [new LookSeason("season-test", [], [part with { Colour = "#000000" }])]));
+
+        var unknown = Assert.ThrowsAsync<DomainException>(() => editor.SaveLookAsync("cafe", look, admin, CancellationToken.None));
+        await editor.SaveVariantAsync("season-test", new LookVariant("#cfe3f0", "#e8eef4"), admin, CancellationToken.None);
+        try
+        {
+            await editor.SaveLookAsync("cafe", look, admin, CancellationToken.None);
+            var used = Assert.ThrowsAsync<DomainException>(() => editor.DeleteVariantAsync("season-test", admin, CancellationToken.None));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(unknown!.Message, Does.Contain("its season 'season-test' is for a look that is not one of"));
+                Assert.That(used!.Message, Does.Contain("in use by cafe (draft)"));
+            });
+        }
+        finally
+        {
+            await editor.DiscardDraftAsync("cafe", admin, CancellationToken.None);
+            await editor.DeleteVariantAsync("season-test", admin, CancellationToken.None);
+        }
+    });
+
+    [Test]
     public Task EverySavedDraft_KeepsItsLayoutAndLook_InTheRoomsHistory_NewestFirst() => WithCafeAsync(async (editor, admin, before) =>
     {
         var first = before.Published! with { Name = "History one" };

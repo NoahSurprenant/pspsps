@@ -44,6 +44,9 @@ public sealed record WildlifeMotion(string Kind, double Speed, double Height, do
 /// <summary>The names the browser knows how to draw a look with: its own painters and wildlife, and the admins' recipes.</summary>
 public sealed record LookNames(IReadOnlyList<string> Floors, IReadOnlyList<string> Walls, IReadOnlyList<string> Wildlife)
 {
+    /// <summary>The seasonal looks there are, which a season of a room's backdrop may be for; null where they are not known, and any is taken.</summary>
+    public IReadOnlyList<string>? Variants { get; init; }
+
     public static readonly LookNames BuiltIn = new(RoomLook.Floors, RoomLook.Walls, RoomLook.WildlifeKinds);
 
     public LookNames With(IEnumerable<(string Surface, string Name)> painters, IEnumerable<string> wildlife)
