@@ -146,6 +146,10 @@ jobs:
           - name: published-world
             suite: world
             shard: ""
+          # Publishes the draft rooms too, and plays a full game in each element dojo.
+          - name: element-dojos
+            suite: dojos
+            shard: ""
     # The shipped image, run against PostgreSQL, driven by Chromium (software WebGL).
     services:
       postgres:
