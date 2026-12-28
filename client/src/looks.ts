@@ -210,11 +210,25 @@ export function setDraftLook(roomId: string, data: RoomLookData): void {
 
 /** Reads the looks from the server: every page load, so a new room's look needs no new client. The admins' preview world reads each room's draft look where it has one. */
 export async function loadLooks(preview = false): Promise<void> {
+  setLooks(await fetchLooks(preview));
+}
+
+async function fetchLooks(preview = false): Promise<LooksData> {
   const response = await fetch(preview ? "/api/looks?preview=true" : "/api/looks");
   if (!response.ok) {
     throw new Error(`The room looks could not be read (${response.status}).`);
   }
-  setLooks((await response.json()) as LooksData);
+  return (await response.json()) as LooksData;
+}
+
+/**
+ * Reads all that rooms are drawn from: the looks, whose version names the prop designs as well, then the designs, so those are
+ * never older than the version says. What was there stays, the version too, unless both could be read.
+ */
+export async function loadContent(): Promise<void> {
+  const looks = await fetchLooks();
+  await loadPropDesigns();
+  setLooks(looks);
 }
 
 let showingDrafts = false;
@@ -226,8 +240,7 @@ let reading: Promise<void> | undefined;
 
 /** Reads the prop designs and the looks again, once however many ask. A failed read leaves those there were. */
 function readAgain(): Promise<void> {
-  // The looks last: until they too are read this page still has the old version, and the next room asks again.
-  reading ??= loadPropDesigns().then(() => loadLooks()).finally(() => {
+  reading ??= loadContent().finally(() => {
     reading = undefined;
   });
   return reading;
@@ -235,7 +248,7 @@ function readAgain(): Promise<void> {
 
 /**
  * A page kept open while rooms were published has their old looks and prop designs, which don't go with the new layout: when
- * a room comes with another version of the looks (<wanted>) than this page read, they are read again before it is drawn.
+ * a room comes with another version of them (<wanted>) than this page read, they are read again before it is drawn.
  * The room never waits more than a moment for them: drawn meanwhile as it was, it is drawn again (<redraw>) once they are in.
  */
 export async function keepLooksFresh(wanted: string | null | undefined, redraw: () => void, wait = patience): Promise<void> {

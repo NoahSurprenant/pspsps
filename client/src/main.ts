@@ -87,10 +87,10 @@ const stage = lazily(async (): Promise<RoomScene> => {
 });
 
 async function makeStage(): Promise<RoomScene> {
-  const [{ Engine }, { RoomScene }, { Logger }, { loadPropDesigns }, { loadLooks }] = await Promise.all([
-    import("@babylonjs/core/Engines/engine"), import("./scene"), import("@babylonjs/core/Misc/logger"), import("./props"), import("./looks"),
+  const [{ Engine }, { RoomScene }, { Logger }, { loadContent }] = await Promise.all([
+    import("@babylonjs/core/Engines/engine"), import("./scene"), import("@babylonjs/core/Misc/logger"), import("./looks"),
   ]);
-  await Promise.all([loadPropDesigns(), loadLooks()]);
+  await loadContent();
   const canvas = required<HTMLCanvasElement>("#game");
   if (telemetry.enabled) {
     watchBabylonLog(Logger, appLog);

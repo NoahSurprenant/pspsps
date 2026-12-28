@@ -5,6 +5,7 @@ import { cave, openLandscape } from "./doors";
 import {
   backdropGenerators, floorPainters, groundPainters, keepLooksFresh, loadLooks, lookOf, modelsOf, syncLooks, setDraftLook, setLooks, wallPainters, wildlifeKinds, type LooksData, type RoomLookData,
 } from "./looks";
+import { designOf } from "./props";
 import { paints, type Floorplan } from "./paint";
 import type { ChunkView } from "./types";
 
@@ -324,6 +325,27 @@ describe("keepLooksFresh", () => {
 
     await keepLooksFresh("2", never);
     expect(asked).toHaveLength(2);
+  });
+
+  it("reads the designs after the looks that name their version, and takes neither until both are in", async () => {
+    start();
+    const asked: string[] = [];
+    const server = { designs: false };
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked.push(url);
+      if (url.includes("looks")) return { ok: true, json: async () => ({ ...served, version: "2", rooms: [{ id: "hall", look: { ...newRoom, sky: "#222222" } }] }) };
+      return { ok: server.designs, status: 503, json: async () => [{ kind: "new-board", size: 1, parts: [] }] };
+    });
+
+    await keepLooksFresh("2", never);
+    expect(asked).toEqual(["/api/looks", "/api/props"]);
+    expect(lookOf("hall").sky).toBe("#111111");
+
+    // Still on the old version, so the next room asks again.
+    server.designs = true;
+    await keepLooksFresh("2", never);
+    expect(lookOf("hall").sky).toBe("#222222");
+    expect(designOf("new-board")).toBeDefined();
   });
 
   it("keeps the old look when they can't be read, and asks again for the next room", async () => {

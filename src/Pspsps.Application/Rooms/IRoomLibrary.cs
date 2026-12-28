@@ -22,8 +22,9 @@ public interface IRoomLibrary
     IRoomLibrary OfWorld(string worldId);
 
     /// <summary>
-    /// Which version of the rooms' published looks goes with these rooms (<see cref="LooksVersion"/>): a browser that read another
-    /// reads them again, so it never draws a room newly published in the look it had before. Empty where there is none to go by.
+    /// Which version of the rooms' published looks, and of the prop designs and recipes they are drawn with, goes with these rooms
+    /// (<see cref="LooksVersion"/>): a browser that read another reads them again, so it never draws a room newly published, or one
+    /// whose overlay has just gone live, with what it had before. Empty where there is none to go by.
     /// </summary>
     string Looks { get; }
 
