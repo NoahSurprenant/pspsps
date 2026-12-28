@@ -21,7 +21,7 @@ public sealed class RebuiltRoomsTests
     [TestCase("lighthouse-beacon", 6.4)]
     [TestCase("boiler-room", 5.0)]
     [TestCase("agents-command", 5.35)]
-    [TestCase("peakside-phones", 4.9)]
+    [TestCase("peakside-phones", 5.55)]
     public void NothingRisesAboveTheRoom(string id, double top)
     {
         var layout = Layout(id);

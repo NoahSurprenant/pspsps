@@ -7,7 +7,7 @@ namespace Pspsps.Server.Test;
 
 /// <summary>
 /// Peakside Village's Phones building: a real door now, into the Peakside Phones (an everyday phone office: a round
-/// reception desk under a big window, rows of desks, a waiting corner, huge handsets on the walls), whose phone booth at the back is the secret way
+/// reception desk under a big window, two pods of cluttered desks, a waiting corner, a giant telephone handset either side), whose phone booth at the back is the secret way
 /// down to the Agents' Command Room (a briefing table up its blue steps under a wall of screens, a cell, a lab), and a tube back up. Both
 /// are rooms of their own, off the island map, as richly decorated as the rooms round them.
 /// </summary>
@@ -111,7 +111,7 @@ public sealed class PeaksidePhonesTests
         Assert.That(BackdropClearance.InsideTheBackWall(id, Layout(id), Look(id).Backdrop.Parts), Is.Empty);
 
     /// <summary>Richly decorated as the reference is: a few big, characteristic pieces round an open floor, not scattered fillers.</summary>
-    [TestCase(Phones, 18, 28, 3.0)]
+    [TestCase(Phones, 13, 28, 3.0)]
     [TestCase(Command, 8, 20, 3.3)]
     public void TheRoom_IsRichlyDecorated_Indoors_WithPaintersOfItsOwn(string id, int fewest, int most, double biggest)
     {
@@ -229,7 +229,7 @@ public sealed class PeaksidePhonesTests
 
     /// <summary>
     /// As the reference's office: the door in from the village at the back of the left wall, the round reception desk in the
-    /// middle of the back under the big window, the phone booth at the back right, the block of desks at the front.
+    /// middle of the back under the big window, the phone booth at the back right, the desks turned every way at the front.
     /// </summary>
     [Test]
     public void ThePhones_IsLaidOutAsTheReference()
@@ -237,13 +237,16 @@ public sealed class PeaksidePhonesTests
         var phones = Room(Phones);
         var outside = phones.GetDoor(Village);
         var reception = Single(phones, PropKinds.PhonesReception);
-        var desks = phones.Props.Where(prop => prop.Kind == PropKinds.PhonesDeskBlock).ToList();
         var landing = Single(phones, PropKinds.PhonesLanding);
         var sofa = Single(phones, PropKinds.PhonesSofa);
         var coffeeTable = Single(phones, PropKinds.PhonesCoffeeTable);
         var parts = Look(Phones).Backdrop.Parts;
         var front = parts.Select(BackdropClearance.Box).Where(box => box.Z0 < -phones.Depth / 2).ToList();
-        var earpieces = parts.Count(part => part.Shape == "cylinder" && part.Colour == "#dbe3e8" && part.Diameter >= 1.7);
+        var desks = parts.Where(part => part is { Shape: "box", Colour: "#9a6a44", Depth: 0.95 }).ToList();
+        var chairs = parts.Where(part => part is { Shape: "box", Colour: "#f0a848", Height: 0.12 }).ToList();
+        var ends = parts.Where(part => part is { Shape: "cylinder", Diameter: 1.42 }).ToList();
+        var grips = parts.Where(part => part is { Shape: "box", Width: 0.62, Height: 0.56 }).ToList();
+        static double Yaw(PropPart part) => part.Turn is { Length: 3 } turn ? Math.Round(turn[1], 1) : 0;
         var coffee = Single(phones, PropKinds.PhonesCoffeeMachine);
         var armchair = Single(phones, PropKinds.PhonesArmchair);
         var cooler = Single(phones, PropKinds.PhonesWaterCooler);
@@ -258,18 +261,21 @@ public sealed class PeaksidePhonesTests
             Assert.That(reception.Spot.Z, Is.GreaterThan(phones.Depth / 8), "towards the back, under the window");
             Assert.That(reception.Radius, Is.GreaterThanOrEqualTo(2.4), "a big round desk");
             Assert.That(reception.Block, Is.GreaterThan(1.5), "cats walk round it");
-            Assert.That(desks, Has.Count.EqualTo(2), "two rows of three desks");
-            Assert.That(desks.Select(prop => prop.Spot.Z), Has.All.LessThan(-phones.Depth / 4), "the desks at the front");
-            Assert.That(desks.Max(prop => prop.Spot.X + (DrawnWidth(prop) / 2)) - desks.Min(prop => prop.Spot.X - (DrawnWidth(prop) / 2)), Is.InRange(7, 9), "across half of the room");
+            Assert.That(desks, Has.Count.EqualTo(5), "five desks in two pods");
+            Assert.That(desks.Select(Yaw).Distinct().Count(), Is.EqualTo(5), "no two in a row");
+            Assert.That(chairs.Select(Yaw).Distinct().Count(), Is.EqualTo(5), "each chair turned its own way");
+            Assert.That(desks.Select(desk => desk.At[2]), Has.All.LessThan(-phones.Depth / 4), "the desks at the front");
+            Assert.That(desks.Max(desk => desk.At[0]) - desks.Min(desk => desk.At[0]), Is.InRange(7, 10), "across more than half of the room");
             Assert.That(coffeeTable.Spot.DistanceTo(sofa.Spot), Is.LessThan(3.2), "the low table by the sofa");
             Assert.That(front, Has.Count.GreaterThanOrEqualTo(50), "the glass screen with its planters along the front");
             Assert.That(front.Min(box => box.X0), Is.LessThan((-phones.Width / 2) + 0.5), "from the left wall");
             Assert.That(front.Max(box => box.X1), Is.GreaterThan((phones.Width / 2) - 0.5), "to the right wall");
-            Assert.That(earpieces, Is.EqualTo(6), "two huge handsets on the back wall, and an earpiece on each side wall");
+            Assert.That(ends.GroupBy(end => Math.Sign(end.At[0])).Select(side => side.Count()), Is.EqualTo(new[] { 2, 2 }), "a giant handset either side of the window: two round ends each");
+            Assert.That(grips.GroupBy(grip => Math.Sign(grip.At[0])).Select(side => side.Count()), Is.EqualTo(new[] { 5, 5 }), "and a bowed grip between them");
             Assert.That(coffee.Spot.X, Is.LessThan(-phones.Width / 3), "the coffee machine by the left wall");
             Assert.That(armchair.Spot.X, Is.GreaterThan(phones.Width / 4), "the armchair on the right");
-            Assert.That(cooler.Spot.X, Is.LessThan(desks.Average(prop => prop.Spot.X)), "the water cooler left of the desks");
-            Assert.That(phones.Props.Count(prop => prop.Kind == PropKinds.PhonesPotPlant), Is.InRange(5, 10), "big plants in pots all round");
+            Assert.That(cooler.Spot.X, Is.LessThan(desks.Average(desk => desk.At[0])), "the water cooler left of the desks");
+            Assert.That(phones.Props.Count(prop => prop.Kind == PropKinds.PhonesPotPlant), Is.InRange(2, 10), "big plants in pots");
         });
     }
 
@@ -386,7 +392,7 @@ public sealed class PeaksidePhonesTests
     [Test]
     public void WhatTheLiveCommandRoomPlaces_StaysDrawable_AndItsTableStillPlays()
     {
-        var old = new[] { PropKinds.AgentsBriefingTable, PropKinds.AgentsTube, PropKinds.AgentsCell, PropKinds.AgentsConsole, PropKinds.AgentsShelf, PropKinds.PhonesWaterCooler };
+        var old = new[] { PropKinds.AgentsBriefingTable, PropKinds.AgentsTube, PropKinds.AgentsCell, PropKinds.AgentsConsole, PropKinds.AgentsShelf, PropKinds.PhonesDeskBlock };
 
         Assert.Multiple(() =>
         {
