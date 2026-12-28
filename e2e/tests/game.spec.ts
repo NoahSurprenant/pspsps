@@ -124,52 +124,65 @@ function floorSpan(page: Page): Promise<number> {
 
 test("clicking beyond the square walks to its edge and marks the destination", async ({ page }) => {
   const me = await enterWorld(page, "Tabby");
-  // The ring is up for half a second: the page itself counts the frames it is in, from before the click, as a look from
-  // here may come too late.
-  await countRingFrames(page);
+  // The ring is up for half a second: the page itself times it, from before the click, as a look from here may come too late.
+  await watchRing(page);
   await tapFloor(page, 13, 0);
-  await expect.poll(() => ringFrames(page)).toBeGreaterThan(1);
-  const marker = page.locator(".walk-marker");
+  await expect.poll(() => ringSeenFor(page)).toBeGreaterThan(500);
   await expect.poll(async () => (await cats(page))[me]?.x).toBeCloseTo(12);
   // The browser sends the click in screen pixels, so allow for rounding after projecting it back into the room.
   expect(Math.abs(((await cats(page))[me]?.z ?? Infinity) - 4 / 13)).toBeLessThan(0.12);
-  await expect(marker).toHaveCount(0);
+  await expect(page.locator(".walk-marker")).toHaveCount(0);
 });
 
 test("a page busy as it is clicked still shows where the cat goes", async ({ page }) => {
   const me = await enterWorld(page, "Tabby");
-  await countRingFrames(page);
-  // A slow phone: the page draws nothing for longer than the ring is up for.
-  await page.evaluate(() => {
-    document.addEventListener("pointerdown", () => setTimeout(() => {
-      const until = performance.now() + 1200;
-      while (performance.now() < until) {
-        // Busy.
-      }
-    }), { once: true, capture: true });
-  });
+  // A slow phone: from the moment the ring is there, the page draws nothing for longer than the ring is up for.
+  await watchRing(page, 1200);
   await tapFloor(page, 13, 0);
 
+  await expect.poll(() => ringSeenFor(page)).toBeGreaterThan(500);
   await expect.poll(async () => (await cats(page))[me]?.x).toBeCloseTo(12);
-  await expect(page.locator(".walk-marker")).toHaveCount(0);
-  expect(await ringFrames(page)).toBeGreaterThan(1);
 });
 
-/** Counts, in the page, the frames that begin with the ring of a walk on the screen. */
-async function countRingFrames(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const counted = window as unknown as { ringFrames: number };
-    counted.ringFrames = 0;
-    const count = () => {
-      if (document.querySelector(".walk-marker")) counted.ringFrames++;
-      requestAnimationFrame(count);
+/**
+ * Times, in the page, how long the ring of the next walk can be seen: from the first frame drawn with it in sight (in the
+ * window, not faded out) until it is taken away. The page is held up for <busy> milliseconds as soon as the ring is added.
+ */
+async function watchRing(page: Page, busy = 0): Promise<void> {
+  await page.evaluate((hold) => {
+    const ring: { seen?: number; gone?: number } = {};
+    (window as unknown as { ring: typeof ring }).ring = ring;
+    const isRing = (node: Node) => node instanceof Element && node.classList.contains("walk-marker");
+    const inSight = (): boolean => {
+      const marker = document.querySelector(".walk-marker");
+      if (!marker?.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+      const { left, right, top, bottom } = marker.getBoundingClientRect();
+      return right > left && bottom > top && left > 0 && top > 0 && right < innerWidth && bottom < innerHeight;
     };
-    requestAnimationFrame(count);
-  });
+    const frame = () => {
+      if (inSight()) ring.seen ??= performance.now();
+      if (ring.gone === undefined) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    // Told of the ring before the page does anything else: no frame is drawn, and no timer runs, until this is done.
+    new MutationObserver((changes) => {
+      if (changes.some((change) => [...change.addedNodes].some(isRing))) {
+        const until = performance.now() + hold;
+        while (performance.now() < until) {
+          // Busy.
+        }
+      }
+      if (changes.some((change) => [...change.removedNodes].some(isRing))) ring.gone ??= performance.now();
+    }).observe(document.body, { childList: true, subtree: true });
+  }, busy);
 }
 
-function ringFrames(page: Page): Promise<number> {
-  return page.evaluate(() => (window as unknown as { ringFrames: number }).ringFrames);
+/** How long the ring was seen for, in milliseconds, once it has gone: 0 if it never was, or has not gone yet. */
+function ringSeenFor(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    const { seen, gone } = (window as unknown as { ring: { seen?: number; gone?: number } }).ring;
+    return seen === undefined || gone === undefined ? 0 : gone - seen;
+  });
 }
 
 test("WASD walks while held and the chat box still takes typing", async ({ page }) => {
