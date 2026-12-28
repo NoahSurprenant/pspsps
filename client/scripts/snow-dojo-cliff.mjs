@@ -101,7 +101,8 @@ function rim() {
   // Icicles under the lip, points down.
   for (let i = 0; i < line.length; i += 2) {
     const spot = line[i];
-    if (spot.z > 1 || spot.x < -8 || isStair(spot.side)) continue;
+    // Only where the edge faces the front: elsewhere they are hidden, or poke up through the lip.
+    if (spot.out[1] > -0.4 || spot.x < -8 || isStair(spot.side)) continue;
     const [x, z] = [spot.x + spot.out[0] * 0.3, spot.z + spot.out[1] * 0.3];
     boulder(crystal, { x, z, foot: -0.45, top: -0.45 - between(0.6, 1.9), radius: between(0.16, 0.3), narrow: 0.05, sides: 5, lean: 0.03 }, ice);
   }
