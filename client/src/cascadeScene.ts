@@ -19,7 +19,9 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type CascadeSession, columns, gongRow, type Neighbour, seatColours, type Stone, stoneOf } from "./cascadeSession";
-import { ball, block, buildSet, drum, furniture } from "./gameSet";
+import { cavernParts, dojoSetModels } from "./dojoSets";
+import { loadModels } from "./meshes";
+import { ball, block, buildSet, furniture } from "./gameSet";
 import type { Part } from "./props";
 
 const ink = "#241c2e";
@@ -98,47 +100,37 @@ export function ringColour(neighbour: Neighbour): string | undefined {
   return neighbour.outcome === "grew" ? "#ff6a5a" : "#e8f2ff";
 }
 
-const river = "#3f8fd0";
-const riverDeep = "#2f6fae";
-const foam = "#eaf6ff";
-const rock = "#6f7a80";
+const river = "#44a0b8";
+const riverDeep = "#2f839f";
+const foam = "#e4f8fa";
 const rockDark = "#4f585e";
-const moss = "#5f9a52";
-const grass = "#6fae5a";
+const moss = "#5f9a70";
+const ledge = "#5b7086";
 const wood = "#9b6b43";
 const woodDark = "#5a3a22";
 
-/** The river round the stones: its water, the banks either side with reeds and rocks, and the lip of the waterfall in front. */
+/** The river round the stones: its water, the lip of the waterfall in front, and the cavern it runs through. */
 export function riverParts(): Part[] {
   const parts: Part[] = [
-    block(0, -0.08, 7.9, 15.2, 0.1, 18.2, river, { outlined: false }),
-    // Darker water down the middle; below the lip, the mist the falls pour into.
-    block(0, -0.06, 7.9, 9.6, 0.06, 18.2, riverDeep, { outlined: false }),
-    block(0, -3.2, -6, 40, 0.1, 9.6, "#cfe6f4", { outlined: false }),
+    ...cavernParts(),
+    block(0, -0.08, 11.8, 15.2, 0.1, 26, river, { outlined: false }),
+    // Darker water down the middle.
+    block(0, -0.06, 11.8, 10.4, 0.06, 26, riverDeep, { outlined: false }),
+    // The lip across the front: a ledge of rock, white water turning over it, and the falls below, brightening as they go.
+    block(0, -0.3, -1.45, 15.2, 0.5, 0.5, rockDark, { outlined: false }),
   ];
-  for (const side of [-1, 1]) {
-    const x = side * 8.6;
-    parts.push(block(x, 0.05, 6, 2.6, 0.5, 24, grass), block(x - side * 1.15, 0.12, 6, 0.5, 0.3, 24, rockDark));
-    for (let n = 0; n < 9; n++) {
-      const z = -2 + n * 2.3 + (n % 2) * 0.7;
-      parts.push(drum(x - side * 1.1, 0.22, z, 0.8 + (n % 3) * 0.2, 0.5, n % 2 ? rock : rockDark, { top: 0.5, sides: 7 }));
-      if (n % 3 !== 1) parts.push(...furniture("water-reeds", x - side * 0.2, z + 1, 0.7, n));
-    }
-    parts.push(...furniture("water-lantern", x, 1.5, 0.55), ...furniture("water-rocks", x + side * 0.2, 9.5, 0.9, side));
-  }
-  // The waterfall's lip across the front: a ledge of rock, white water pouring over it, and mist rising from below.
-  parts.push(block(0, -0.3, -1.45, 15.2, 0.5, 0.5, rockDark, { outlined: false }));
   for (let n = 0; n < 16; n++) {
     const x = -7.2 + n * 0.96;
     parts.push(ball(x, 0, -1.25, 0.6 + (n % 3) * 0.12, foam, 0.28));
-    parts.push(block(x, -1.6, -1.6 - (n % 2) * 0.06, 0.98, 2.8, 0.12, n % 2 ? "#cfe8fb" : "#a9d4f4", { outlined: false }));
+    parts.push(block(x, -1.6, -1.6 - (n % 2) * 0.06, 0.98, 2.8, 0.12, n % 2 ? "#a9e4ec" : "#7fd0de", { outlined: false }));
+    parts.push(block(x, -4.1, -1.62 - (n % 2) * 0.06, 0.98, 2.6, 0.12, n % 2 ? "#5cd0e6" : "#40bcd8", { outlined: false }));
   }
   return parts;
 }
 
 /** The far bank once it is in sight: a wooden landing across the river, the gong on its frame in the middle of it. */
 export function farBankParts(): Part[] {
-  const parts: Part[] = [block(0, 0.12, 1.05, 14, 0.3, 1.4, grass), block(0, 0.32, 1.7, 14, 0.12, 0.2, moss, { outlined: false })];
+  const parts: Part[] = [block(0, 0.12, 1.05, 14, 0.3, 1.4, ledge), block(0, 0.32, 1.7, 14, 0.12, 0.2, moss, { outlined: false })];
   for (let n = 0; n < 8; n++) parts.push(block(-6 + n * 1.72, 0.32, -0.2, 1.5, 0.1, 1.1, n % 2 ? wood : "#b07c4e"));
   parts.push(block(0, 0.24, -0.2, 14, 0.12, 0.14, woodDark), ...furniture("water-gong", 0, 1.9, 1.3));
   return parts;
@@ -183,7 +175,7 @@ export class RiverScene {
   private splashed: { number: number; at: number; row: number; column: number } | undefined;
 
   constructor(private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit) {
-    scene.clearColor = Color4.FromHexString("#9fd3ecff");
+    scene.clearColor = Color4.FromHexString("#0f1a2aff");
     this.camera = new FreeCamera("river", cameraAt.clone(), scene);
     this.camera.setTarget(aimAt);
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
@@ -523,7 +515,9 @@ export async function riverView(
   try {
     const scene = new Scene(engine);
     scene.detachControl();
-    const river = new RiverScene(scene, await loadModel(scene), outfitOf);
+    // Its chains; a river without them is still a river.
+    const [model] = await Promise.all([loadModel(scene), loadModels(dojoSetModels).catch(() => undefined)]);
+    const river = new RiverScene(scene, model, outfitOf);
     return {
       draw: (session) => {
         river.fit(engine.getAspectRatio(river.camera));
