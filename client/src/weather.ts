@@ -243,6 +243,8 @@ export const snowless: ReadonlySet<string> = new Set([
   "#7ec8e3", "#bfe6f5", "#bfe6f2", "#d7f1f7", "#7fc4e6", "#7fd4f0", "#d4f2fc", "#6fcbe6", "#4fb8d8", "#9fdcf2", "#4fb8e8",
   "#4fc3e8", "#8fd8f2", "#e3f5fc", "#3fb4e6", "#8fd8f5", "#2fa4dc", "#5cc4ee", "#5fb8e6", "#3fc1c9", "#2f8fb8", "#2f9bd6",
   "#8fd0f0", "#5fb3d9", "#fff3c4",
+  // The open sea round the island.
+  "#28a2d1", "#4a9fca", "#62b2d6", "#4fb3d9",
   // The Summit Siege table's board, pieces and cushions, kept swept: shades nothing else is in.
   "#9fc0d8", "#f3f8fc", "#dff0fa", "#d9453d", "#3f6fb6", "#cfe6f6",
 ]);

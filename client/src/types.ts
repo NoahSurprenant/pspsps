@@ -359,8 +359,8 @@ export interface TerraceView {
   /** The side it rises toward, evenly from the ground at the other side: a ramp, with no steps. */
   slope?: "west" | "east" | "north" | "south" | null;
   base?: number;
-  /** What a ramp's top is made into: a mountainside with ridges, gullies, rock and tracks. */
-  surface?: "mountain" | null;
+  /** What a ramp's top is made into: a mountainside with ridges, gullies, rock and tracks, or the top of the island (summit.ts). */
+  surface?: "mountain" | "summit" | null;
   /** The colour its steps' edges are lit in, their faces darkened under them; plain steps without. */
   edge?: string | null;
 }

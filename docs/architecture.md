@@ -473,7 +473,11 @@ flight left part-way (closed, unheard of for two minutes, or its pod stopping fo
 paid for the levels it finished. `CountedRunGrain` ends a flight and pays it, once, and says the same again when asked again.
 
 The Alpine Slide starts on the summit of Scratching Peaks: four runs, each a gate with its sleds ("Ride the alpine slide,
-run 1 (for two)"), for two, two, three and four cats (`RoomDefinition.SlideRuns`, the `peaks-slide-start-1` to `-4` props).
+run 1 (for two)"), for two, two, three and four cats (`RoomDefinition.SlideRuns`, the `peaks3-start-1` to `-4`
+props, sleds between two low bars at the lip; the `peaks-slide-start-` gates before them still work). The summit is two
+terraces of the surface `summit` (`client/src/summit.ts`): one height for both, drawn and stood on alike, flat on top, with
+cliffs at the sides, a bank round the back, and the runs and two walking tracks down the front. It ends level with the
+Beach's slope in front and the village's on the right; a browser from before it draws even slopes there.
 A cat sits on the first free sled; the race starts as soon as the last is taken (no starting with fewer), three seconds
 later, and the start's sleds are free again at once for the next race. Every run has its own course, the same every race
 (`SlideTrack.For`): 90 segments of 25 kinds, the start and the finish among them; rocks and logs lie across parts of the

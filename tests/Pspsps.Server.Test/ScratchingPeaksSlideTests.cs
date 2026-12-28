@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Slide;
@@ -6,8 +5,9 @@ using Pspsps.Domain.Slide;
 namespace Pspsps.Server.Test;
 
 /// <summary>
-/// Scratching Peaks has the four starts of the Alpine Slide on its summit, in place of its two run gates: a gate and its
-/// sleds each, two for runs 1 and 2, three for run 3 and four for run 4. Nothing else in the room changed.
+/// Scratching Peaks is the top of the island: a flat summit with a rounded lip, the ground falling away at the front and on
+/// the left. The four runs of the Alpine Slide start at the lip, each its sleds between two low bars, and the two walking
+/// tracks come up between them from the Beach. The starts moved and are drawn anew; the race is as it was (SlideRideTests).
 /// </summary>
 public sealed class ScratchingPeaksSlideTests
 {
@@ -15,29 +15,16 @@ public sealed class ScratchingPeaksSlideTests
 
     private const string Peaks = "scratching-peaks";
 
-    private static readonly string[] Starts = [PropKinds.PeaksSlideStart1, PropKinds.PeaksSlideStart2, PropKinds.PeaksSlideStart3, PropKinds.PeaksSlideStart4];
+    private static readonly string[] Starts = [PropKinds.Peaks3Start1, PropKinds.Peaks3Start2, PropKinds.Peaks3Start3, PropKinds.Peaks3Start4];
 
     private static RoomDefinition Room => Content.RoomList.Single(room => room.Id == Peaks).Layout.ToDefinition(Peaks);
-
-    private static JsonNode RoomInTheFile()
-    {
-        using var stream = typeof(ContentFile).Assembly.GetManifestResourceStream("ContentDrafts.json")
-            ?? throw new InvalidOperationException("no ContentDrafts.json in the build");
-        var file = JsonNode.Parse(stream) ?? throw new InvalidOperationException("an empty content file");
-        return file["rooms"]?.AsArray().Single(room => room?["id"]?.GetValue<string>() == Peaks)?.DeepClone()
-            ?? throw new InvalidOperationException("no scratching-peaks in the file");
-    }
-
-    private static JsonNode Before() =>
-        JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "scratching-peaks-before.json")))
-            ?? throw new InvalidOperationException("no scratching-peaks before");
 
     [Test]
     public void ThePeaks_HaveTheFourRuns_EachOnce_SeatingTwoTwoThreeAndFour() =>
         Assert.Multiple(() =>
         {
-            Assert.That(Room.SlideRuns.Order(), Is.EqualTo(new[] { 1, 2, 3, 4 }));
-            Assert.That(Room.SlideRuns.Select(run => SlideTrack.Seats[run - 1]).Order(), Is.EqualTo(new[] { 2, 2, 3, 4 }));
+            Assert.That(Room.SlideRuns, Is.EqualTo(new[] { 1, 2, 3, 4 }));
+            Assert.That(Room.SlideRuns.Select(run => SlideTrack.Seats[run - 1]), Is.EqualTo(new[] { 2, 2, 3, 4 }));
         });
 
     [Test]
@@ -53,40 +40,58 @@ public sealed class ScratchingPeaksSlideTests
         });
 
     [Test]
-    public void TheStarts_KeepThePlacementRules_AndCatsStillWalkEverywhere() =>
+    public void TheStarts_StandAlongTheLipFromLeftToRight_WhereCatsWalk() =>
         Assert.Multiple(() =>
         {
+            var spots = Starts.Select(kind => Room.Props.Single(prop => prop.Kind == kind).Spot).ToList();
+            Assert.That(spots.Select(spot => spot.X), Is.Ordered);
+            Assert.That(spots.Select(spot => RoomFloor.Walks(Room, spot)), Has.All.True, "on the summit");
+            // A step or two further is over the lip, down the run.
+            Assert.That(spots.Select(spot => RoomFloor.Walks(Room, spot with { Z = spot.Z - 1.5 })), Has.All.False, "down the run");
             Assert.That(PropPlacement.Problems(Room), Is.Empty);
             Assert.That(RoomFloor.Problems(Room), Is.Empty);
-            Assert.That(Room.Props.Where(prop => Starts.Contains(prop.Kind)).Select(prop => RoomFloor.Walks(Room, prop.Spot)), Has.All.True, "on the summit");
         });
 
+    // The gates the room had before, still in a world whose peaks are not published anew, and the starts it has now.
     [TestCase(PropKinds.PeaksSlideStart1, 1)]
     [TestCase(PropKinds.PeaksSlideStart2, 2)]
     [TestCase(PropKinds.PeaksSlideStart3, 3)]
     [TestCase(PropKinds.PeaksSlideStart4, 4)]
+    [TestCase(PropKinds.Peaks3Start1, 1)]
+    [TestCase(PropKinds.Peaks3Start2, 2)]
+    [TestCase(PropKinds.Peaks3Start3, 3)]
+    [TestCase(PropKinds.Peaks3Start4, 4)]
     [TestCase(PropKinds.PeaksRunGate, 0)]
     public void AStartsKind_NamesItsRun(string kind, int run) => Assert.That(RoomDefinition.SlideRunOf(kind), Is.EqualTo(run));
 
-    /// <summary>The peaks are as they were: the room in the file is the one the starts were added to (scratching-peaks-before.json), less its two run gates.</summary>
     [Test]
-    public void ThePeaks_AreAsTheyWere_ButForTheStartsInPlaceOfTheRunGates()
-    {
-        var now = RoomInTheFile();
-        var before = Before();
-        var propsNow = new JsonArray([.. (now["layout"]?["props"]?.AsArray() ?? throw new InvalidOperationException("no props now"))
-            .Where(prop => !Starts.Contains(prop?["kind"]?.GetValue<string>())).Select(prop => prop?.DeepClone())]);
-        var propsBefore = new JsonArray([.. (before["layout"]?["props"]?.AsArray() ?? throw new InvalidOperationException("no props before"))
-            .Where(prop => prop?["kind"]?.GetValue<string>() != PropKinds.PeaksRunGate).Select(prop => prop?.DeepClone())]);
-        now["layout"]?.AsObject().Remove("props");
-        before["layout"]?.AsObject().Remove("props");
-
+    public void EverySpotOfGround_IsWalkedTo_AndBothTracksComeUpFromTheBeach() =>
         Assert.Multiple(() =>
         {
-            Assert.That(JsonNode.DeepEquals(now, before), Is.True, "its look, size, terraces and outlines");
-            Assert.That(JsonNode.DeepEquals(propsNow, propsBefore), Is.True, "every other prop it had, each as it was");
-            Assert.That(before.ToJsonString(), Does.Not.Contain("peaks-slide-start"));
-            Assert.That(Room.Props.Select(prop => prop.Kind), Does.Not.Contain(PropKinds.PeaksRunGate), "the run gates became starts");
+            Assert.That(ShapedFloor.CutOff(Room), Is.Empty);
+            foreach (var x in new[] { -5, 5 })
+            {
+                Assert.That(RoomFloor.Walks(Room, new Position(x, (-Room.Depth / 2) + 0.05)), Is.True, $"the track at {x} reaches the Beach");
+            }
         });
+
+    /// <summary>Over the lip, down a run, on a cliff, up on the bank and behind the hut, where it would be out of sight.</summary>
+    [TestCase(-15.5, 3)]
+    [TestCase(-13.5, -4)]
+    [TestCase(-9, -6)]
+    [TestCase(0, -5)]
+    [TestCase(9.2, -5)]
+    [TestCase(14.5, -3)]
+    [TestCase(0, 12)]
+    [TestCase(-10.5, 9.5)]
+    [TestCase(9.6, 12.8)]
+    public void NoCat_StandsOverTheDropOrOutOfSight(double x, double z) => Assert.That(RoomFloor.Walks(Room, new Position(x, z)), Is.False);
+
+    [Test]
+    public void TheMiddle_IsWideOpen()
+    {
+        var middle = new Position(0, 3.5);
+
+        Assert.That(Room.Props.Where(prop => prop.Block > 0 && prop.Spot.DistanceTo(middle) - prop.Block < 7).Select(prop => prop.Kind), Is.Empty);
     }
 }

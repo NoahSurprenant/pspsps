@@ -1276,4 +1276,25 @@ test.describe("on a phone held upright", () => {
       await expect(game).toBeHidden();
     }
   });
+
+  test("each of the Alpine Slide's four starts at the top of the peaks is tapped, and seats the cat", async ({ page }) => {
+    test.setTimeout(240_000);
+    const me = await enterWorld(page, "Tabby");
+    await mapTo(page, "scratching-peaks");
+    for (const run of [1, 2, 3, 4]) {
+      await expect(page.getByRole("button", { name: new RegExp(`^Ride the alpine slide, run ${run} \\(for (two|three|four)\\)$`) })).toHaveCount(1);
+    }
+    // The open world's props are each room's own, in metres from its middle.
+    const starts = await page.evaluate(() => {
+      const peaks = window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "scratching-peaks");
+      return (peaks?.props ?? []).filter((prop) => prop.kind.startsWith("peaks3-start-")).map((prop) => ({ x: prop.x + (peaks?.x ?? 0), z: prop.z + (peaks?.z ?? 0) }));
+    });
+    expect(starts).toHaveLength(4);
+    const game = page.getByRole("dialog", { name: "Alpine Slide" });
+    for (const start of starts) {
+      await tapUntil(page, me, start, [[start.x, start.z + 3]], () => expect(game).toBeVisible({ timeout: 8_000 }));
+      await page.keyboard.press("Escape");
+      await expect(game).toBeHidden();
+    }
+  });
 });

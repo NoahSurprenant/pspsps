@@ -89,7 +89,7 @@ public sealed class ContentDraftsTests
     private static readonly Dictionary<string, int> LowPartsAlreadyThere = new()
     {
         ["town-square"] = 22, ["dojo-courtyard"] = 27, ["dojo"] = 44, ["plaza"] = 20, ["pizza-parlor"] = 4, ["mine"] = 19,
-        ["book-room"] = 2, ["pet-shop"] = 16, ["hotel"] = 2, ["dock"] = 1, ["peakside-village"] = 5, ["scratching-peaks"] = 11,
+        ["book-room"] = 2, ["pet-shop"] = 16, ["hotel"] = 2, ["dock"] = 1, ["peakside-village"] = 5, ["scratching-peaks"] = 3,
     };
 
     private static IEnumerable<(string Id, RoomLayout Layout, IReadOnlyList<PropPart> Parts)> BackdropsOfTheRooms() =>
@@ -1173,15 +1173,15 @@ public sealed class ContentDraftsTests
     }
 
     [Test]
-    public void ScratchingPeaks_IsAMountainside_AndEveryOneOfItsNewKindsHasADesign()
+    public void ScratchingPeaks_IsASummit_AndEveryOneOfItsNewKindsHasADesign()
     {
         var peaks = Content.RoomList.Single(room => room.Id == "scratching-peaks").Layout;
-        var used = peaks.Props.Select(prop => prop.Kind).Where(kind => kind.StartsWith("peaks2-", StringComparison.Ordinal)).Distinct().ToList();
+        var used = peaks.Props.Select(prop => prop.Kind).Where(kind => kind.StartsWith("peaks3-", StringComparison.Ordinal)).Distinct().ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(peaks.Terraces.Select(terrace => terrace.Surface), Is.EqualTo(new[] { "mountain", "mountain" }));
-            Assert.That(used, Is.EquivalentTo(new[] { PropKinds.Peaks2Outcrop, PropKinds.Peaks2Ledge, PropKinds.Peaks2Boulder, PropKinds.Peaks2Scree, PropKinds.Peaks2TrackFlag }));
+            Assert.That(peaks.Terraces.Select(terrace => terrace.Surface), Is.EqualTo(new[] { "summit", "summit" }));
+            Assert.That(used, Is.EquivalentTo(new[] { PropKinds.Peaks3Start1, PropKinds.Peaks3Start2, PropKinds.Peaks3Start3, PropKinds.Peaks3Start4, PropKinds.Peaks3TubePile, PropKinds.Peaks3Tube, PropKinds.Peaks3PlankBench, PropKinds.Peaks3PawPost, PropKinds.Peaks3LiftWheel, PropKinds.Peaks3Rail, PropKinds.Peaks3Tuft }));
             Assert.That(used, Is.SubsetOf(Content.PropDesignList.Select(design => design.Kind)));
             Assert.That(used, Is.SubsetOf(PropKinds.All));
         });

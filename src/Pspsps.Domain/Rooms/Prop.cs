@@ -480,6 +480,25 @@ public static class PropKinds
 
     /// <summary>The start of run 4 of the Alpine Slide: four sleds.</summary>
     public const string PeaksSlideStart4 = "peaks-slide-start-4";
+
+    /// <summary>The start of run 1 of the Alpine Slide on the summit: its sleds, two, in a slot between two low bars, and a board (RoomDefinition.SlideRuns).</summary>
+    public const string Peaks3Start1 = "peaks3-start-1";
+
+    /// <summary>The start of run 2 on the summit: two sleds.</summary>
+    public const string Peaks3Start2 = "peaks3-start-2";
+
+    /// <summary>The start of run 3 on the summit: three sleds.</summary>
+    public const string Peaks3Start3 = "peaks3-start-3";
+
+    /// <summary>The start of run 4 on the summit: four sleds.</summary>
+    public const string Peaks3Start4 = "peaks3-start-4";
+    public const string Peaks3TubePile = "peaks3-tube-pile";
+    public const string Peaks3Tube = "peaks3-tube";
+    public const string Peaks3PlankBench = "peaks3-plank-bench";
+    public const string Peaks3PawPost = "peaks3-paw-post";
+    public const string Peaks3LiftWheel = "peaks3-lift-wheel";
+    public const string Peaks3Rail = "peaks3-rail";
+    public const string Peaks3Tuft = "peaks3-tuft";
     public const string FortWall = "fort-wall";
     public const string FortWallArch = "fort-wall-arch";
     public const string FortTowerRed = "fort-tower-red";
@@ -712,6 +731,7 @@ public static class PropKinds
         LoungeWingChair, LoungeClothTable, LoungeLampTable, LoungeDrinksTable, LoungeLeafyPlant, LoungeStandingLamp, LoungeYarnCabinet, LoungeKoiCabinet,
         ClubSpeakerHatch, PlazaManhole, BoilerLadder, PoolLadderUp,
         PeaksLiftStation, PeaksHut, PeaksRunGate, PeaksTrailSign, PeaksTubes, PeaksCrag, PeaksSlideStart1, PeaksSlideStart2, PeaksSlideStart3, PeaksSlideStart4,
+        Peaks3Start1, Peaks3Start2, Peaks3Start3, Peaks3Start4, Peaks3TubePile, Peaks3Tube, Peaks3PlankBench, Peaks3PawPost, Peaks3LiftWheel, Peaks3Rail, Peaks3Tuft,
         FortWall, FortWallArch, FortTowerRed, FortTowerBlue, FortTurret, FortBalloonPile, FortSandCat, FortBalloonTarget, Fort2Wall, Fort2WallArch, Fort2Corner, Fort2Turret, Fort2KeepRed, Fort2KeepBlue,
         DojoNewGate, DojoNewIncense, DojoNewBonsai, DojoNewStatue, DojoNewLantern, DojoNewDummy,
         DojoFireClosed, DojoWaterClosed, CourtyardSnowBridge,

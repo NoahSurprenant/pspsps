@@ -162,14 +162,14 @@ describe("Peakside Village's tour booth", () => {
 });
 
 describe("the Alpine Slide's starts", () => {
-  it("each start a run, with a keyboard button saying which and for how many", () => {
-    const starts = [1, 2, 3, 4].map((run) => ({ kind: `peaks-slide-start-${run}`, x: run, z: 0, radius: 1, facing: 0 }));
+  it.each(["peaks-slide-start", "peaks3-start"])("each %s a run, with a keyboard button saying which and for how many", (kind) => {
+    const starts = [1, 2, 3, 4].map((run) => ({ kind: `${kind}-${run}`, x: run, z: 0, radius: 1, facing: 0 }));
     expect(starts.map((start) => slideRunOf(start.kind))).toEqual([1, 2, 3, 4]);
     expect(starts.map((start) => activityLabel(start, starts))).toEqual([
       "Ride the alpine slide, run 1 (for two)", "Ride the alpine slide, run 2 (for two)",
       "Ride the alpine slide, run 3 (for three)", "Ride the alpine slide, run 4 (for four)",
     ]);
-    expect([slideRunOf("peaks-run-gate"), slideRunOf("peaks-slide-start-5")]).toEqual([undefined, undefined]);
+    expect([slideRunOf("peaks-run-gate"), slideRunOf("peaks-slide-start-5"), slideRunOf("peaks3-start-0")]).toEqual([undefined, undefined, undefined]);
   });
 });
 

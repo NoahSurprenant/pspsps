@@ -44,6 +44,8 @@ import { fireDais, senseiDais } from "./fireSensei";
 import { seatOn, senseiOutfit, type DaisDesign } from "./sensei";
 import { waterDais, waterSenseiDais } from "./waterSensei";
 import { shade } from "./paintPlain";
+import { isSummit } from "./summit";
+import { summitMesh } from "./summitPaint";
 import { rampMesh, rampParts, slabs, type Slab } from "./terraces";
 import { lazily } from "./lazy";
 import { appLog } from "./telemetry";
@@ -1717,6 +1719,7 @@ export class RoomScene {
 
   /** A ramp: its sloping top, painted like the ground it climbs from, and its darker sides, or a mountain's grass, rock and earth. All tappable as floor. */
   private drawRamp(roomId: string, terrace: TerraceView): Mesh[] {
+    if (isSummit(terrace)) return this.drawSummit(roomId, terrace);
     const drawn = rampMesh(terrace);
     const { positions } = drawn;
     const part = (indices: number[], colour: string, turf: boolean): Mesh => {
@@ -1737,6 +1740,20 @@ export class RoomScene {
       return mesh;
     };
     return rampParts(terrace, drawn).map(({ indices, colour, turf }) => part(indices, colour, turf));
+  }
+
+  /** The top of the island, each ramp of it one mesh. Tappable as floor. */
+  private drawSummit(roomId: string, terrace: TerraceView): Mesh[] {
+    const { positions, colours } = summitMesh(terrace, this.snowy);
+    const data = new VertexData();
+    data.positions = positions;
+    data.indices = Array.from({ length: positions.length / 3 }, (_, i) => i);
+    data.colors = colours.flatMap((hex) => {
+      const { r, g, b } = Color3.FromHexString(hex);
+      return [r, g, b, 1, r, g, b, 1, r, g, b, 1];
+    });
+    const mesh = meshOf(this.scene, `terrace-${roomId}`, data);
+    return mesh ? [mesh] : [];
   }
 
   /** A room's raised ground, all of it tapped as floor: its ramps, and the steps of the rest. */
