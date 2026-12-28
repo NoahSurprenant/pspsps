@@ -1066,6 +1066,20 @@ describe("RoomScene by the hour", () => {
     setLooks(looks);
   });
 
+  it("draws a floor only inside its outlines where its look gives some, the painting where it would lie, and the whole rectangle otherwise", () => {
+    const looks = JSON.parse(seed) as { rooms: LooksData["rooms"]; variants: LooksData["variants"] };
+    const arena = { sky: "#1f63ad", floorColour: "#3f3345", wallColour: "#51425a", openLandscape: true, backdrop: { parts: [] } };
+    const floorShape = [[{ x: -3, z: -3 }, { x: 3, z: -3 }, { x: 0, z: 4 }], [{ x: 2, z: 0 }, { x: 5, z: 0 }, { x: 5, z: 1 }, { x: 2, z: 1 }]];
+    setLooks({ ...looks, rooms: [...looks.rooms, { id: "arena", look: { ...arena, floorShape } }, { id: "hall", look: arena }] });
+    const floors = (roomId: string) => at(12, { ...room, roomId }).scene.meshes.filter((mesh) => mesh.name === "floor");
+
+    expect(floors("arena").map((mesh) => mesh.getTotalIndices() / 3)).toEqual([1, 2]);
+    expect(floors("arena")[0]?.getBoundingInfo().boundingBox.maximum.asArray()).toEqual([3, 0, 4]);
+    expect(floors("hall")).toHaveLength(1);
+    expect(floors("hall")[0]?.getBoundingInfo().boundingBox.maximum.x).toBeCloseTo(room.width / 2);
+    setLooks(looks);
+  });
+
   it("lights the bulbs in the Hotel roof's scenery at night", () => {
     const looks = JSON.parse(seed) as { rooms: LooksData["rooms"]; variants: LooksData["variants"] };
     const globe = { shape: "ball" as const, diameter: 0.6, at: [11, 1.8, 7] as [number, number, number], colour: "#fff3c4" };

@@ -217,6 +217,15 @@ describe("looks as data", () => {
     expect(cave("loft")).toBe(false);
   });
 
+  it("takes the outlines a floor is drawn in from the look's data: none for a look without them, or from an older server", () => {
+    const outline = [{ x: 0, z: 0 }, { x: 1, z: 0 }, { x: 0, z: 1 }];
+    setLooks({ rooms: [{ id: "arena", look: { ...newRoom, floorShape: [outline] } }, { id: "loft", look: { ...newRoom, floorShape: null } }, { id: "hut", look: newRoom }], variants: [] });
+
+    expect(lookOf("arena").floorShape).toEqual([outline]);
+    expect(lookOf("loft").floorShape).toBeUndefined();
+    expect(lookOf("hut").floorShape).toBeUndefined();
+  });
+
   it("takes the cave flag from a draft's look, and drops it again", () => {
     setLooks({ rooms: [{ id: "loft", look: newRoom }], variants: [] });
 

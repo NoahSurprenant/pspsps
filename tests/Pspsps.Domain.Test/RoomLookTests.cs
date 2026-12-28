@@ -33,6 +33,37 @@ public sealed class RoomLookTests
         });
     }
 
+    private static Position[] Corners(int count) => [.. Enumerable.Range(0, count).Select(i => new Position(Math.Cos(i * Math.Tau / count), Math.Sin(i * Math.Tau / count)))];
+
+    [Test]
+    public void AFloorDrawnInItsOwnOutlines_IsKept_AndALookFromBeforeThemHasNone()
+    {
+        var look = Good with { FloorShape = [Corners(RoomLook.MostFloorCorners), Corners(RoomLook.FewestFloorCorners)] };
+        var json = System.Text.Json.JsonSerializer.Serialize(look);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(look.Problems("loft"), Is.Empty);
+            Assert.That(System.Text.Json.JsonSerializer.Deserialize<RoomLook>(json)!.FloorShape!.Select(outline => outline.Count), Is.EqualTo(new[] { 64, 3 }));
+            Assert.That(System.Text.Json.JsonSerializer.Deserialize<RoomLook>("""{"Sky":"#bfe3f2","FloorColour":"#9fd38a","WallColour":"#cfc2a8","Backdrop":{"Parts":[]}}""")!.FloorShape, Is.Null);
+        });
+    }
+
+    [Test]
+    public void AFloorShape_NeedsOutlinesOfThreeCornersOrMore_EachSomewhere()
+    {
+        static IReadOnlyList<string> ProblemsOf(params Position[][] outlines) => (Good with { FloorShape = outlines }).Problems("loft");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ProblemsOf(), Has.Some.Contains("1 to 8 outlines"));
+            Assert.That(ProblemsOf([.. Enumerable.Repeat(Corners(4), RoomLook.MostFloorOutlines + 1)]), Has.Some.Contains("1 to 8 outlines"));
+            Assert.That(ProblemsOf(Corners(2)), Has.Some.Contains("3 to 64 corners"));
+            Assert.That(ProblemsOf(Corners(65)), Has.Some.Contains("3 to 64 corners"));
+            Assert.That(ProblemsOf([.. Corners(3), new Position(double.NaN, 0)]), Has.Some.Contains("3 to 64 corners"));
+        });
+    }
+
     /// <summary>Up on a roof the ground lies far below the floor; a look without that is as it was.</summary>
     [TestCase(null, true)]
     [TestCase(0.0, true)]

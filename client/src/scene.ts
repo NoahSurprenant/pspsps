@@ -64,6 +64,8 @@ import { followBall, onFloor, slide, type Ball } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
 import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, FrogTrick, GardenView, OutfitView, PetView, PropView, RoomSnapshot, TerraceView, ThrowView } from "./types";
+import { walks } from "./floor";
+import { floorMesh, type FloorPoint } from "./floorShape";
 import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
 import { OutdoorLight } from "./daylightScene";
@@ -596,7 +598,7 @@ export class RoomScene {
     const chunks = (room.chunks?.length
       ? room.chunks
       : [{ roomId: room.roomId, name: room.roomName, x: 0, z: 0, width: room.width, depth: room.depth, pond: room.pond,
-        doors: room.doors, props: room.props ?? [], look: room.look ?? null, terraces: room.terraces }]).map(place);
+        doors: room.doors, props: room.props ?? [], look: room.look ?? null, terraces: room.terraces, walkable: room.walkable }]).map(place);
     const world = room.chunks?.length ? chunks : undefined;
     this.chunks = chunks;
     const arrival = chunks.find((chunk) => chunk.roomId === room.roomId) ?? chunks[0];
@@ -818,13 +820,15 @@ export class RoomScene {
     const { x: cx, z: cz, width, depth } = chunk;
     const { pond: roomPond, doors: roomDoors, props: roomProps } = chunk.local;
     const plan: Floorplan = { width, depth, pond: roomPond, doors: roomDoors, props: look.floorNeedsProps ? roomProps : undefined };
-    const floor = CreateGround("floor", { width, height: depth }, this.scene);
-    floor.position.set(cx, 0, cz);
-    floor.material = look.paintFloor
+    const material = look.paintFloor
       ? painted(this.scene, "floor", `${chunk.roomId}/floor/${look.floorVariant ?? ""}${look.paintKey ?? ""}/${JSON.stringify(plan)}`, textureSize(width, depth, floorPixelsPerMetre),
         (brush, scale) => look.paintFloor?.(brush, plan, scale), undefined, this.snowy)
       : flat(this.scene, "floor", this.snowed(look.floorColour));
-    floors.add(floor);
+    for (const floor of look.floorShape?.map((outline) => this.shapedFloor(outline, chunk)) ?? [CreateGround("floor", { width, height: depth }, this.scene)]) {
+      floor.position.set(cx, 0, cz);
+      floor.material = material;
+      floors.add(floor);
+    }
     for (const path of chunk.paths ?? []) {
       floors.add(this.drawFloorStrip(chunk.roomId, { x: cx + path.x, z: cz + path.z, width: path.width, depth: path.depth }, this.snowed(look.floorColour)));
     }
@@ -1109,14 +1113,14 @@ export class RoomScene {
     this.frogs?.setFurniture(props);
   }
 
-  /** Where a cat sent beside the prop at a spot (in world metres) stands, by the edges of the room the spot is in. */
+  /** Where a cat sent beside the prop at a spot (in world metres) stands, by the edges and the ground of the room the spot is in. */
   private besideAt(x: number, z: number): Spot | undefined {
     const chunk = this.chunks && (chunkAt(this.chunks, { x, z }) ?? this.chunks[0]);
     if (!chunk) {
       return undefined;
     }
     const props = this.props.map((p) => ({ ...p, x: p.x - chunk.x, z: p.z - chunk.z }));
-    const spot = besideProp(props, chunk, x - chunk.x, z - chunk.z);
+    const spot = besideProp(props, chunk, x - chunk.x, z - chunk.z, (at) => walks(chunk, { x: at.x + chunk.x, z: at.z + chunk.z }));
     return spot && { x: spot.x + chunk.x, z: spot.z + chunk.z };
   }
 
@@ -1685,6 +1689,19 @@ export class RoomScene {
   /** How many drops or flakes fall in the room showing (none indoors). */
   get weatherShown(): { kind: string; winter: boolean; falling: number; snowy: boolean; projectile: string } {
     return { kind: this.weather.kind, winter: this.weather.winter, falling: this.weatherShow?.shown ?? 0, snowy: this.snowy, projectile: projectileKindFor(this.weather.winter) };
+  }
+
+  /** The floor inside one of the outlines a look draws it in (RoomLook.floorShape). */
+  private shapedFloor(outline: readonly FloorPoint[], chunk: Pick<PlacedChunk, "width" | "depth">): Mesh {
+    const data = new VertexData();
+    const { positions, indices, uvs } = floorMesh(outline, chunk.width, chunk.depth);
+    data.positions = positions;
+    data.indices = indices;
+    data.uvs = uvs;
+    data.normals = positions.map((_, at) => (at % 3 === 1 ? 1 : 0));
+    const floor = new Mesh("floor", this.scene);
+    data.applyToMesh(floor);
+    return floor;
   }
 
   /** A narrow strip of floor out of a room, in its colour, on a dark edge like a room's. */

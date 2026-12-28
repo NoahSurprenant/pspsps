@@ -318,10 +318,11 @@ const besideGap = 0.4;
 /**
  * Where a tap at (x, z) on a prop (the foot of the point tapped: on a tree's crown, the floor under it) walks the cat:
  * to the floor just beside the prop, on the side tapped, or (tapped in the middle, or that side is taken) in front of
- * it, or round it; never onto another prop or off the floor. Nothing when no prop stands there.
+ * it, or round it; never onto another prop or off the floor, and onto <ground> (where a cat may stand, in a room whose floor
+ * is not all of it) if any of those spots is. Nothing when no prop stands there.
  */
-export function besideProp(props: readonly PropView[], floor: { width: number; depth: number }, x: number, z: number):
-  { x: number; z: number } | undefined {
+export function besideProp(props: readonly PropView[], floor: { width: number; depth: number }, x: number, z: number,
+  ground: (spot: { x: number; z: number }) => boolean = () => true): { x: number; z: number } | undefined {
   const prop = propAt(props, x, z);
   if (!prop) {
     return undefined;
@@ -334,12 +335,8 @@ export function besideProp(props: readonly PropView[], floor: { width: number; d
     ways.push([Math.cos(angle), Math.sin(angle)]);
   }
   const reach = prop.radius + besideGap;
-  for (const [dx, dz] of ways) {
-    const spot = { x: prop.x + dx * reach, z: prop.z + dz * reach };
-    const onFloor = Math.abs(spot.x) <= floor.width / 2 && Math.abs(spot.z) <= floor.depth / 2;
-    if (onFloor && props.every((p) => Math.hypot(spot.x - p.x, spot.z - p.z) > p.radius)) {
-      return spot;
-    }
-  }
-  return undefined;
+  const free = ways.map(([dx, dz]) => ({ x: prop.x + dx * reach, z: prop.z + dz * reach })).filter((spot) =>
+    Math.abs(spot.x) <= floor.width / 2 && Math.abs(spot.z) <= floor.depth / 2
+    && props.every((p) => Math.hypot(spot.x - p.x, spot.z - p.z) > p.radius));
+  return free.find(ground) ?? free[0];
 }

@@ -239,6 +239,16 @@ describe("besideProp", () => {
     expect(spot.z).toBeLessThan(-2 - 1);
   });
 
+  it("stops on ground where there is some beside the prop: round it, when the side tapped hangs over a drop", () => {
+    const rim = (spot: { x: number; z: number }) => spot.z > -3;
+    const spot = besideProp([bench], floor, 4, -2.6, rim) ?? { x: Number.NaN, z: Number.NaN };
+
+    expect(rim(spot)).toBe(true);
+    expect(Math.hypot(spot.x - 4, spot.z + 2)).toBeGreaterThan(1);
+    // With none anywhere, as near as it gets: the side tapped.
+    expect(besideProp([bench], floor, 4, -2.6, () => false)).toEqual(besideProp([bench], floor, 4, -2.6));
+  });
+
   it("never stops on another prop or off the floor", () => {
     // Tapped on the front of the bench: straight ahead is the tree, so the cat goes another way.
     const spot = besideProp([bench, tree], floor, 4, -2.6) ?? { x: Number.NaN, z: Number.NaN };

@@ -5,8 +5,8 @@ using Pspsps.Domain.Rooms;
 namespace Pspsps.Server.Test;
 
 /// <summary>
-/// The fire dojo: the Ember Hall, an open terrace in a volcano's crater beside the Dojo, with three tables of Fire Stones
-/// (for two, three and four cats) on their mats. Only ninjas get in, and only through the Dojo's fire door, sealed to every
+/// The fire dojo: the Ember Hall, a round grate over the lava on a volcano's rim, with three tables of Fire Stones
+/// (for two, three and four cats) on their mats and the Sensei up his steps at the back. Only ninjas get in, and only through the Dojo's fire door, sealed to every
 /// other cat. The Boiler Room has no way to it.
 /// </summary>
 public sealed class EmberHallTests
@@ -74,9 +74,65 @@ public sealed class EmberHallTests
             Assert.That(Layout(Hall).Name, Is.EqualTo("Ember Hall"));
             Assert.That(Layout(Hall).Place, Is.Null, "reached only by its doors: a sealed room can't be in the open world");
             Assert.That(IslandMap.Places.Select(place => place.Room), Does.Not.Contain(Hall));
-            Assert.That(Look(Hall).OpenLandscape, Is.True, "an open terrace in the crater");
-            Assert.That(Look(Hall).Ground, Is.Not.Null, "the crater's floor all round it");
+            Assert.That(Look(Hall).OpenLandscape, Is.True, "open to the sky");
+            Assert.That(Look(Hall).Ground, Is.Null, "high on the rim, with no ground round it: so no winter's snow lies on the lava");
         });
+
+    /// <summary>The floor is the round grate, the stage and the start of the bridge; all round them the rock falls away.</summary>
+    [Test]
+    public void NoWalk_CrossesTheDrop_EveryWalkableSpotHasFloorUnderIt()
+    {
+        var hall = Room(Hall);
+        var drawn = new RoomDefinition(Hall, "drawn", hall.Width, hall.Depth, hall.Spawn, hall.Capacity) { Walkable = Look(Hall).FloorShape! };
+        var ground = Grid(hall).Where(spot => RoomFloor.Walks(hall, spot)).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ground, Has.Count.GreaterThan(1000));
+            Assert.That(ground.Where(spot => !RoomFloor.Walks(drawn, spot)), Is.Empty, "cats walk on air here");
+            Assert.That(Grid(hall).Count(spot => !RoomFloor.Walks(drawn, spot)), Is.GreaterThan(500), "the floor is not the whole rectangle");
+        });
+    }
+
+    /// <summary>What a cat walks up to (each table, the Sensei) has ground beside it, joined to the spawn.</summary>
+    [Test]
+    public void ACat_CanWalkFromTheSpawnToEveryTable_AndUpToTheSensei()
+    {
+        var hall = Room(Hall);
+        var ground = Grid(hall).Where(spot => RoomFloor.Walks(hall, spot)).ToHashSet();
+        var reached = new HashSet<Position> { ground.MinBy(spot => spot.DistanceTo(hall.Spawn)) };
+        var queue = new Queue<Position>(reached);
+        while (queue.TryDequeue(out var at))
+        {
+            foreach (var next in new[] { at with { X = at.X + Step }, at with { X = at.X - Step }, at with { Z = at.Z + Step }, at with { Z = at.Z - Step } })
+            {
+                if (ground.Contains(next) && reached.Add(next))
+                {
+                    queue.Enqueue(next);
+                }
+            }
+        }
+
+        var places = hall.Props.Where(prop => RoomDefinition.FireTableSeats(prop.Kind) > 0 || prop.Kind == PropKinds.FireSenseiDais).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(places, Has.Count.EqualTo(4));
+            foreach (var place in places)
+            {
+                // Where a tap in its middle sends a cat: in front of it, a little past its size (props.ts, besideProp).
+                var front = new Position(place.Spot.X, place.Spot.Z - place.Radius - 0.4);
+                Assert.That(RoomFloor.Walks(hall, front), Is.True, $"{place.Kind}: no ground in front of it");
+                Assert.That(reached.Any(spot => spot.DistanceTo(front) < Step), Is.True, $"{place.Kind}: no way to it");
+            }
+        });
+    }
+
+    private const double Step = 0.25;
+
+    private static IEnumerable<Position> Grid(RoomDefinition room) =>
+        from i in Enumerable.Range(0, (int)(room.Width / Step) + 1)
+        from j in Enumerable.Range(0, (int)(room.Depth / Step) + 1)
+        select new Position((-room.Width / 2) + (i * Step), (-room.Depth / 2) + (j * Step));
 
     [TestCase(Hall)]
     [TestCase(Dojo)]
@@ -109,7 +165,7 @@ public sealed class EmberHallTests
         });
 
     /// <summary>
-    /// A table each for two, three and four cats, in that order across the terrace (the server numbers them so: RoomDefinition.FireTables),
+    /// A table each for two, three and four cats, in that order across the grate (the server numbers them so: RoomDefinition.FireTables),
     /// each solid where its stone table stands so cats walk round it; the Sensei's dais at the back.
     /// </summary>
     [Test]

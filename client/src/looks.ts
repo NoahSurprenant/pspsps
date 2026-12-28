@@ -10,6 +10,7 @@ import {
 import { paintBrickWall, paintChecker, paintPanelledWall, paintPlanks, paintTiles, type PaintColours } from "./paintPlain";
 import { setCaves, setOpenLandscapes } from "./doors";
 import { paintSteps, painterRecipe, setRecipes, type PainterRecipe, type WildlifeRecipe } from "./recipes";
+import type { FloorPoint } from "./floorShape";
 import { palette, type Part } from "./props";
 import type { DoorView } from "./types";
 
@@ -34,6 +35,8 @@ export interface RoomLook {
   openLandscape: boolean;
   /** An indoor room with no straight shell: no back wall and no floor rim (its painter and rocks give it its shape). */
   cave: boolean;
+  /** The outlines of the floor that is drawn, where it is not the room's whole rectangle (floorShape.ts); outside them the room drops away. */
+  floorShape?: readonly (readonly FloorPoint[])[];
   /** A creature that lives in the room, drawn by wildlife.ts. */
   wildlife?: string;
   /** The seasonal variant whose own floor replaces the room's (set only then): what that painted floor is kept under, apart from the room's own. */
@@ -54,6 +57,8 @@ export interface RoomLookData {
   wall?: { painter: string; colour?: string; accent?: string };
   openLandscape?: boolean;
   cave?: boolean;
+  /** Missing from a server before it: the whole rectangle. */
+  floorShape?: FloorPoint[][] | null;
   wildlife?: string;
   backdrop: { generator?: string; parts: Part[] };
 }
@@ -166,6 +171,7 @@ function lookFromData(data: RoomLookData): RoomLook {
     paintWall: wall ? (brush, width, height, scale, doors) => wall(brush, width, height, scale, doors, wallColours) : undefined,
     openLandscape: data.openLandscape ?? false,
     cave: data.cave ?? false,
+    floorShape: data.floorShape?.length ? data.floorShape : undefined,
     wildlife: data.wildlife || undefined,
     backdrop: (plan, wallHeight) => [...(generate ? generate(plan, wallHeight) : []), ...data.backdrop.parts],
   };

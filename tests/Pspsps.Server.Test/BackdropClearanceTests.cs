@@ -27,6 +27,23 @@ public sealed class BackdropClearanceTests
     public void ABoulder_AgainstTheWall_IsFine() =>
         Assert.That(Problems(Boulder(6.5, 0.5)), Is.Empty);
 
+    /// <summary>A room of its own whose ground is an outline has scenery inside its rectangle, off that ground; on it nothing stands, not even by its edge. A placed room's rectangle is all floor.</summary>
+    [Test]
+    public void ABoulder_OffTheGroundOfARoomWithItsOwnOutline_IsScenery_ButOnTheGroundItIsNot()
+    {
+        var round = Room with { Walkable = [[new(-3, -3), new(3, -3), new(3, 5), new(-3, 5)]] };
+        var placed = round with { Place = new WorldPlace(0, 0) };
+        static List<string> Of(RoomLayout room, PropPart part) =>
+            [.. BackdropClearance.Problems("test", room, [part]), .. BackdropClearance.LowPartsOverTheFloor("test", room, [part])];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Of(round, Boulder(5, 2)), Is.Empty);
+            Assert.That(Of(round, Boulder(3.2, 2)), Has.Some.Contains("walkable floor").And.Some.Contains("lower than 2 m"));
+            Assert.That(Of(placed, Boulder(5, 2)), Has.Some.Contains("walkable floor").And.Some.Contains("lower than 2 m"));
+        });
+    }
+
     [Test]
     public void ALowMarkOnTheFloor_AndAnOverheadBeam_AreFineAnywhere() =>
         Assert.That(Problems(

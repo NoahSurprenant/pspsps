@@ -5,7 +5,8 @@ namespace Pspsps.Server.Test;
 /// <summary>
 /// The server's prop checks (<see cref="PropPlacement"/>) don't look at a room's backdrop parts, so this does for the standing
 /// decoration inside a room's floor what they do for props: it must not stand where cats walk, on a prop, or in the pond, and
-/// flat parts must not fight each other or lie under a rug or bed. Parts outside the floor are scenery and are left alone.
+/// flat parts must not fight each other or lie under a rug or bed. Parts outside the floor are scenery and are left alone:
+/// in a room off the map whose ground is its walkable outlines (a round arena over a drop), what lies outside those.
 /// </summary>
 internal static class BackdropClearance
 {
@@ -52,7 +53,7 @@ internal static class BackdropClearance
 
             if (solid.Top > StandingAbove && solid.Bottom < OverheadFrom)
             {
-                if (solid.Reaches((-layout.Width / 2) + WallBand, (layout.Width / 2) - WallBand, (-layout.Depth / 2) + WallBand, (layout.Depth / 2) - WallBand))
+                if (HasOwnOutline(layout) ? solid.OverAny(layout.Walkable) : solid.Reaches((-layout.Width / 2) + WallBand, (layout.Width / 2) - WallBand, (-layout.Depth / 2) + WallBand, (layout.Depth / 2) - WallBand))
                 {
                     problems.Add($"{label} stands on the walkable floor, further than {WallBand} m from the walls");
                 }
@@ -119,7 +120,8 @@ internal static class BackdropClearance
     /// not a part cats bump into, and what lies outside the floor is scenery.
     /// </summary>
     public static IEnumerable<string> LowPartsOverTheFloor(string id, RoomLayout layout, IReadOnlyList<PropPart> parts) =>
-        Describe(id, parts, solid => solid.Top > StandingAbove && solid.Bottom <= 2 && solid.OverTheBox(layout.Width / 2, layout.Depth / 2), "stands over the floor lower than 2 m");
+        Describe(id, parts, solid => solid.Top > StandingAbove && solid.Bottom <= 2 && solid.OverTheBox(layout.Width / 2, layout.Depth / 2)
+            && (!HasOwnOutline(layout) || solid.OverAny(layout.Walkable)), "stands over the floor lower than 2 m");
 
     /// <summary>Parts that lie wholly inside the back wall's slab: drawn behind its face they are hidden, and where they meet it they flicker.</summary>
     public static IEnumerable<string> InsideTheBackWall(string id, RoomLayout layout, IReadOnlyList<PropPart> parts) =>
@@ -138,6 +140,9 @@ internal static class BackdropClearance
         var solid = Solid.Of(part);
         return (solid.X0, solid.X1, solid.Y0, solid.Y1, solid.Z0, solid.Z1);
     }
+
+    /// <summary>Whether the room's ground is its walkable outlines and nothing round them is floor: a room of its own (a placed one is part of the world's ground).</summary>
+    private static bool HasOwnOutline(RoomLayout layout) => layout.Place is null && layout.Walkable.Count > 0;
 
     private static IEnumerable<string> Describe(string id, IReadOnlyList<PropPart> parts, Func<Solid, bool> test, string what) =>
         parts.Select(Solid.Of).Select((solid, i) => (solid, i)).Where(p => test(p.solid))
@@ -179,6 +184,23 @@ internal static class BackdropClearance
 
         /// <summary>Whether its bounding box stands over the rectangle of half-sizes (<paramref name="halfX"/>, <paramref name="halfZ"/>) round the room's middle (the browser's test, which does not round the corners).</summary>
         public bool OverTheBox(double halfX, double halfZ) => X1 > -halfX && X0 < halfX && Z1 > -halfZ && Z0 < halfZ;
+
+        /// <summary>Whether its bounding box stands over any of the outlines, by looking every quarter of a metre or less across it.</summary>
+        public bool OverAny(IReadOnlyList<IReadOnlyList<Position>> outlines)
+        {
+            var (across, along) = ((int)Math.Ceiling((X1 - X0) / 0.25) + 1, (int)Math.Ceiling((Z1 - Z0) / 0.25) + 1);
+            return Enumerable.Range(0, across + 1).Any(i => Enumerable.Range(0, along + 1).Any(j =>
+            {
+                var spot = new Position(X0 + ((X1 - X0) * i / across), Z0 + ((Z1 - Z0) * j / along));
+                return outlines.Any(outline => Holds(outline, spot));
+            }));
+        }
+
+        /// <summary>Whether a spot is inside an outline: a line from it crosses the outline's sides an odd number of times.</summary>
+        private static bool Holds(IReadOnlyList<Position> outline, Position spot) =>
+            outline.Zip(outline.Skip(1).Append(outline[0])).Count(side =>
+                (side.First.Z > spot.Z) != (side.Second.Z > spot.Z)
+                && spot.X < side.First.X + ((spot.Z - side.First.Z) * (side.Second.X - side.First.X) / (side.Second.Z - side.First.Z))) % 2 == 1;
 
         public double DistanceToBox(Position spot) =>
             Math.Sqrt(Math.Pow(Math.Max(Math.Max(X0 - spot.X, spot.X - X1), 0), 2) + Math.Pow(Math.Max(Math.Max(Z0 - spot.Z, spot.Z - Z1), 0), 2));

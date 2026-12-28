@@ -1,5 +1,5 @@
 // The built-in meshes a prop design's "model" part names: low-poly shapes with a colour for every vertex, made from CC0 glTF
-// models by scripts/mesh-model.mjs (see models/README.md). The game draws them flat, like its other parts.
+// models by scripts/mesh-model.mjs, or by scripts of our own (see models/README.md). The game draws them flat, like its other parts.
 import townSquareCoffee from "./models/townSquareCoffee.json";
 import townSquareClub from "./models/townSquareClub.json";
 import townSquareClothes from "./models/townSquareClothes.json";
@@ -9,6 +9,8 @@ import plazaMall from "./models/plazaMall.json";
 import plazaPizza from "./models/plazaPizza.json";
 import skiLodge from "./models/skiLodge.json";
 import skiPhones from "./models/skiPhones.json";
+import fireDojoCrater from "./models/fireDojoCrater.json";
+import fireDojoFlame from "./models/fireDojoFlame.json";
 
 export interface MeshData {
   positions: number[];
@@ -27,6 +29,8 @@ const meshes = new Map<string, MeshData>([
   ["plaza-pizza", plazaPizza as MeshData],
   ["ski-lodge", skiLodge as MeshData],
   ["ski-phones", skiPhones as MeshData],
+  ["fire-dojo-crater", fireDojoCrater as MeshData],
+  ["fire-dojo-flame", fireDojoFlame as MeshData],
 ]);
 
 export function modelData(name: string): MeshData | undefined {

@@ -22,7 +22,10 @@ public sealed record LookBackdrop(IReadOnlyList<PropPart> Parts, string? Generat
 /// <summary>
 /// How a room is painted and what is round it, as data the browser draws from. The painters, generators and wildlife are
 /// named here and run by the browser (<see cref="Floors"/> and the rest list the names it knows); a new room picks among
-/// them and gives its own colours and backdrop parts, so it needs no new client.
+/// them and gives its own colours and backdrop parts, so it needs no new client. A floor that is not the room's whole
+/// rectangle (a round arena over a drop) gives the outlines it is drawn in (<paramref name="FloorShape"/>: polygons in
+/// metres from the room's middle); a browser from before it draws the whole rectangle. Where a cat may walk is the
+/// layout's (<see cref="RoomLayout.Walkable"/>).
 /// </summary>
 public sealed partial record RoomLook(
     string Sky,
@@ -34,8 +37,16 @@ public sealed partial record RoomLook(
     LookPaint? Wall = null,
     bool? OpenLandscape = null,
     string? Wildlife = null,
-    bool? Cave = null)
+    bool? Cave = null,
+    IReadOnlyList<IReadOnlyList<Position>>? FloorShape = null)
 {
+    /// <summary>The most outlines a floor is drawn in, and the fewest and most corners of one.</summary>
+    public const int MostFloorOutlines = 8;
+
+    public const int FewestFloorCorners = 3;
+
+    public const int MostFloorCorners = 64;
+
     public static readonly IReadOnlyList<string> Floors =
         ["town-square", "cafe", "shop", "garden", "pear-orchard", "riverside", "home", "planks", "tiles", "checker"];
 
@@ -112,6 +123,7 @@ public sealed partial record RoomLook(
             }
         }
 
+        problems.AddRange(FloorShapeProblems().Select(problem => $"{id}: {problem}"));
         if (Cave == true && OpenLandscape == true)
         {
             problems.Add($"{id}: a cave is indoors: it cannot be open landscape.");
@@ -123,6 +135,25 @@ public sealed partial record RoomLook(
         }
 
         return problems;
+    }
+
+    private IEnumerable<string> FloorShapeProblems()
+    {
+        if (FloorShape is null)
+        {
+            yield break;
+        }
+
+        if (FloorShape.Count is 0 or > MostFloorOutlines)
+        {
+            yield return $"its floor is drawn in 1 to {MostFloorOutlines} outlines, or as the whole rectangle (no floor shape).";
+        }
+
+        if (FloorShape.Any(outline => outline is not { Count: >= FewestFloorCorners and <= MostFloorCorners }
+            || outline.Any(corner => !double.IsFinite(corner.X) || !double.IsFinite(corner.Z))))
+        {
+            yield return $"an outline of its floor has {FewestFloorCorners} to {MostFloorCorners} corners, each an x and a z in metres.";
+        }
     }
 
     /// <summary>
