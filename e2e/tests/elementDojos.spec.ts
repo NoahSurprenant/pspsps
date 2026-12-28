@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
+import { setTimeout as delay } from "node:timers/promises";
 import type { HubConnection } from "@microsoft/signalr";
 import type { Browser, Page } from "@playwright/test";
 import { adminCookie, drawLess, enterWorld, expect, expectRoom, hubGuest, tapFloor, tapProp, test, watchErrors } from "./game";
@@ -72,8 +73,8 @@ async function secondPage(browser: Browser): Promise<{ page: Page; errors: strin
 /** Pictures the page, kept with the run (dojo-pictures; not among the contact sheets the PR links). */
 async function picture(page: Page, name: string): Promise<void> {
   await mkdir("dojo-pictures", { recursive: true });
-  // The room fades in on the way through a door.
-  await page.waitForTimeout(1_500);
+  // Once the curtain over the way in has gone.
+  await expect(page.locator("#curtain")).toHaveCSS("opacity", "0", { timeout: 20_000 });
   await page.screenshot({ path: `dojo-pictures/${name}.png` });
 }
 
@@ -90,14 +91,13 @@ async function pressFirst(page: Page, choices: readonly string[]): Promise<void>
 
 /** Plays the table open on each page until the game is over: whatever may be pressed, pressed. */
 async function playOut(pages: Page[], choices: readonly string[], again: string, within: number): Promise<void> {
-  const until = Date.now() + within;
-  const done = async (page: Page): Promise<boolean> => page.locator(again).isVisible();
-  while (!(await done(pages[0]!))) {
-    expect(Date.now(), `the game ends (it says: ${await status(pages[0]!).textContent()})`).toBeLessThan(until);
+  const first = pages[0]!;
+  await expect(async () => {
+    if (await first.locator(again).isVisible()) return;
     for (const page of pages) await pressFirst(page, choices);
-    await pages[0]!.waitForTimeout(250);
-  }
-  await expect(status(pages[0]!)).toHaveText(over);
+    throw new Error(`the game goes on (it says: ${await status(first).textContent()})`);
+  }).toPass({ timeout: within, intervals: [250] });
+  await expect(status(first)).toHaveText(over);
 }
 
 const closeSheet = async (page: Page): Promise<void> => {
@@ -180,9 +180,9 @@ test("two ninjas race Cascade Run in the Cascade Hall, and one talks to and race
 
 interface SnowState { view: { state: string; turns: number; ninjas: { role: string; x: number; y: number }[] } }
 
-/** A ninja at table 0 of Summit Siege from Node, ready each turn where it stands, until the game is over. */
-async function standBy(hub: HubConnection, role: string): Promise<void> {
-  for (;;) {
+/** A ninja at table 0 of Summit Siege from Node, ready each turn where it stands, until the game is over or <signal> says to stop. */
+async function standBy(hub: HubConnection, role: string, signal: AbortSignal): Promise<void> {
+  while (!signal.aborted) {
     const { view } = await hub.invoke<SnowState>("LookAtSnow");
     if (view.state === "over") return;
     const me = view.ninjas.find((ninja) => ninja.role === role);
@@ -190,7 +190,8 @@ async function standBy(hub: HubConnection, role: string): Promise<void> {
       // Refused while the turn is changing: the next look says which turn it is.
       await hub.invoke("PlanOnSnow", me.x, me.y, "none", 0, 0, true, view.turns).catch(() => undefined);
     }
-    await new Promise((resolve) => setTimeout(resolve, 700));
+    // How often it looks: nothing in the test waits on it.
+    await delay(700, undefined, { signal }).catch(() => undefined);
   }
 }
 
@@ -200,6 +201,8 @@ test("three ninjas play a whole Summit Siege in the Frost Pavilion, and one goes
   await picture(page, "snow");
   const mates = await Promise.all([hubGuest(baseURL!), hubGuest(baseURL!)]);
   makeNinjas(...mates.map((mate) => mate.id));
+  const stop = new AbortController();
+  let standing: Promise<PromiseSettledResult<void>[]> = Promise.resolve([]);
   try {
     await tapProp(page, "summit-table");
     await page.locator(".snow-role.fire").click({ timeout: 20_000 });
@@ -209,13 +212,16 @@ test("three ninjas play a whole Summit Siege in the Frost Pavilion, and one goes
       await mate.hub.invoke("GoToRoom", "snow-dojo");
       await mate.hub.invoke("SitAtSnow", 0, roles[i]);
     }
-    const standing = mates.map((mate, i) => standBy(mate.hub, roles[i]!));
+    standing = Promise.allSettled(mates.map((mate, i) => standBy(mate.hub, roles[i]!, stop.signal)));
     await expect(status(page)).toHaveText(/Round 1/, { timeout: 20_000 });
     await playOut([page], [".snow-acts .ready"], ".snow-role.fire", 420_000);
-    await Promise.all(standing);
+    expect((await standing).filter((mate) => mate.status === "rejected")).toEqual([]);
     await picture(page, "snow-over");
     await closeSheet(page);
   } finally {
+    // However the game went, they are done before their connections close.
+    stop.abort();
+    await standing;
     await Promise.all(mates.map((mate) => mate.hub.stop()));
   }
 
@@ -252,11 +258,14 @@ test.describe("on a phone held upright", () => {
         // Toward it, no nearer than the floor beside it, on the side of the room's middle; then its middle is on the screen.
         const beside = dojo.tables.find((t) => t.kind === table.kind)?.beside ?? 3;
         const spot = { x: table.x - Math.sign(table.x) * beside, z: table.z };
-        await page.evaluate(({ x, z }) => window.pspsps?.walk(x, z), spot);
-        await expect.poll(() => page.evaluate(({ x, z }) => {
-          const at = window.pspsps?.screenPoint(x, z);
-          return at !== undefined && at.x > 20 && at.x < innerWidth - 20 && at.y > 60 && at.y < innerHeight - 120;
-        }, table), { message: `${table.kind} is on the screen`, timeout: 20_000 }).toBe(true);
+        // Where it starts it may well be off the screen, which pans with the cat: asked for again until the cat has walked.
+        await expect(async () => {
+          await page.evaluate(({ x, z }) => window.pspsps?.walk(x, z), spot);
+          await expect.poll(() => page.evaluate(({ x, z }) => {
+            const at = window.pspsps?.screenPoint(x, z);
+            return at !== undefined && at.x > 20 && at.x < innerWidth - 20 && at.y > 60 && at.y < innerHeight - 120;
+          }, table), { message: `${table.kind} is on the screen`, timeout: 8_000 }).toBe(true);
+        }).toPass({ timeout: 40_000 });
         await tapFloor(page, table.x, table.z);
         await expect(page.getByRole("heading", { name: dojo.sheet, exact: true })).toBeVisible({ timeout: 20_000 });
         await closeSheet(page);
