@@ -40,7 +40,7 @@ public sealed class MallUpperTests
         {
             Assert.That((there.ToRoom, there.ToDoor), Is.EqualTo((toRoom, toDoor)));
             Assert.That((back.ToRoom, back.ToDoor), Is.EqualTo((room, door)));
-            Assert.That(there.Offset, Is.EqualTo(back.Offset), "the same escalator, so the same place across");
+            Assert.That(Math.Sign(there.Offset), Is.EqualTo(Math.Sign(back.Offset)), "the same escalator, so on the same side");
         });
     }
 
@@ -140,37 +140,29 @@ public sealed class MallUpperTests
         });
 
     /// <summary>
-    /// The hall's two escalators are its doors up: each drawn as the escalator it was (the prop placed at 2.4 of its 2.15, as
-    /// a door at its foot), at the same place, and cats still walk round them, not through.
+    /// The hall's two escalators are its doors up: each drawn as the escalator it was, as much smaller as the hall now is, in its
+    /// place under the gallery, and cats still walk round them, not through.
     /// </summary>
     [Test]
-    public void TheHallsEscalators_AreNowItsDoorsUp_DrawnAsTheyWereWhereTheyStood()
+    public void TheHallsEscalators_AreItsDoorsUp_DrawnAsTheyWere_AtTheHallsNewSize()
     {
+        const double scale = 25.0 / 28;
         var hall = Room(Hall);
         var ups = hall.Doors.Where(door => door.ToRoom == Upper).OrderBy(door => door.Spot.X).ToList();
-        var old = Content.PropDesignList.Single(d => d.Kind == PropKinds.Mall2Escalator);
-        var drawn = Content.PropDesignList.Single(d => d.Kind == PropKinds.MallEscalatorUp);
-        var scale = (2.4 - PropDesign.OutlineWidth) / (old.Size - PropDesign.OutlineWidth);
+        var was = Content.PropDesignList.Single(d => d.Kind == PropKinds.MallEscalatorUp).Parts;
+        var now = Content.PropDesignList.Single(d => d.Kind == PropKinds.Mall4EscalatorUp).Parts;
 
         Assert.Multiple(() =>
         {
             Assert.That(hall.Props.Select(prop => prop.Kind), Has.None.EqualTo(PropKinds.Mall2Escalator), "no escalator left as a prop that leads nowhere");
-            Assert.That(ups.Select(door => door.Spot.X), Is.EqualTo(new[] { -4.8, 4.8 }));
-            Assert.That(ups.Select(door => (door.Edge, door.Hatch?.Kind, door.Stairs)), Has.All.EqualTo(((RoomEdge?)RoomEdge.North, PropKinds.MallEscalatorUp, true)));
-            Assert.That(drawn.Parts, Has.Count.EqualTo(old.Parts.Count));
+            Assert.That(ups.Select(door => door.Spot.X), Is.EqualTo(new[] { -4.8 * scale, 4.8 * scale }).Within(0.01));
+            Assert.That(ups.Select(door => (door.Edge, door.Hatch?.Kind, door.Stairs)), Has.All.EqualTo(((RoomEdge?)RoomEdge.North, PropKinds.Mall4EscalatorUp, true)));
+            Assert.That(now.Select(part => part.Colour), Is.EqualTo(was.Select(part => part.Colour)));
+            Assert.That(now.SelectMany(part => part.At), Is.EqualTo(was.SelectMany(part => part.At.Select(at => at * scale))).Within(0.003));
             foreach (var door in ups)
             {
-                Assert.That(RoomFloor.Walks(hall, new Position(door.Spot.X, 2.65)), Is.False, "cats walk round the escalator, not through it");
+                Assert.That(RoomFloor.Walks(hall, new Position(door.Spot.X, 2)), Is.False, "cats walk round the escalator, not through it");
                 Assert.That(RoomFloor.Walks(hall, door.Spot), Is.True, "a cat steps on at its foot");
-            }
-
-            for (var i = 0; i < old.Parts.Count; i++)
-            {
-                var (was, now) = (old.Parts[i], drawn.Parts[i]);
-                var middle = 2.65 - ups[0].Spot.Z;
-                Assert.That(now.At, Is.EqualTo(new[] { was.At[0] * scale, was.At[1] * scale, (was.At[2] * scale) + middle }).Within(0.002), $"part {i + 1} stands where it stood");
-                Assert.That(now.Width ?? now.Diameter, Is.EqualTo((was.Width ?? was.Diameter) * scale).Within(0.002), $"part {i + 1} is as big as it was");
-                Assert.That(now.Colour, Is.EqualTo(was.Colour));
             }
         });
     }

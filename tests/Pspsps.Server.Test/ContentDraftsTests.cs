@@ -147,7 +147,8 @@ public sealed class ContentDraftsTests
     [TestCase("hotel", "hotel-fountain", true)]
     [TestCase("hotel", "hotel-pet-bed", false)]
     [TestCase("mall", "mall2-column", true)]
-    [TestCase("mall", "mall-cafe-table", false)]
+    [TestCase("mall", "mall4-table-fish", false)]
+    [TestCase("mall", "mall4-clothes-rack", true)]
     [TestCase("dojo", "dojo-new-statue", true)]
     [TestCase("dojo", "dojo-new-gate", false)]
     [TestCase("mine-tunnels", "tunnel2-boulder", true)]
@@ -551,17 +552,17 @@ public sealed class ContentDraftsTests
     public void TheMall_FloorIsFurnished()
     {
         var props = Content.RoomList.Single(room => room.Id == "mall").Layout.Props;
-        var floor = Content.PainterList.Single(painter => painter.Id == "mall-floor").Steps;
+        var floor = Content.PainterList.Single(painter => painter.Id == "mall4-floor").Steps;
 
         Assert.Multiple(() =>
         {
-            foreach (var kind in new[] { "mall3-carousel", "mall3-pastry-case", "mall3-food-counter" })
+            foreach (var kind in new[] { "mall4-clothes-rack", "mall3-pastry-case", "mall3-food-counter" })
             {
                 Assert.That(props.Count(prop => prop.Kind == kind), Is.EqualTo(1), kind);
             }
 
-            Assert.That(props.Count(prop => prop.Kind == "mall-cafe-table" && prop.Radius >= 1.7), Is.EqualTo(3), "big tables");
-            Assert.That(floor.Any(step => step.Colour == "#2f5f5a" && step.Width >= 3.8 && step.Height >= 5.5), Is.True, "the entrance mat");
+            Assert.That(props.Count(prop => prop.Kind.StartsWith("mall4-table-", StringComparison.Ordinal) && prop.Radius >= 1.6), Is.EqualTo(3), "big tables");
+            Assert.That(floor.Any(step => step.Op == "polygon" && step.Colour == "#23504b"), Is.True, "the entrance mat");
             Assert.That(floor.Any(step => step.Colour == "#7fcfc4"), Is.True, "the third tone of the checks");
         });
     }

@@ -210,6 +210,17 @@ public static class PropKinds
     /// <summary>The Mall's escalator up to its upper level, drawn as the door at its foot in the hall.</summary>
     public const string MallEscalatorUp = "mall-escalator-up";
 
+    /// <summary>The Mall's café tables for four, each laid for its own meal.</summary>
+    public const string Mall4TableFish = "mall4-table-fish";
+    public const string Mall4TableBurger = "mall4-table-burger";
+    public const string Mall4TableSoup = "mall4-table-soup";
+
+    /// <summary>The Mall's round rail of coats.</summary>
+    public const string Mall4ClothesRack = "mall4-clothes-rack";
+
+    /// <summary>The escalator up (<see cref="MallEscalatorUp"/>) at the size of the smaller hall.</summary>
+    public const string Mall4EscalatorUp = "mall4-escalator-up";
+
     public const string MallTreeIsland = "mall-tree-island";
     public const string MallToyShelf = "mall-toy-shelf";
     public const string MallPetShelf = "mall-pet-shelf";
@@ -696,6 +707,7 @@ public static class PropKinds
         Peaks2Outcrop, Peaks2Ledge, Peaks2Boulder, Peaks2Scree, Peaks2TrackFlag,
         Mall3Fountain, Mall3FoodCounter, Mall3PastryCase, Mall3Carousel,
         MallEscalatorUp, MallTreeIsland, MallToyShelf, MallPetShelf, MallFlowerStand, MallTreatCart, MallDirectory,
+        Mall4TableFish, Mall4TableBurger, Mall4TableSoup, Mall4ClothesRack, Mall4EscalatorUp,
         Plaza2Fence, Plaza2StoneBench, Plaza2PetStatue,
         Mine2HallPorch, Mine2ShackPorch, Mine2FishStatue, Mine2Lantern, GardenBed, GardenTank, GardenShed,
         Mall2Escalator, Mall2Fountain, Mall2Column, Mall2Tree, Mall2FoodCounter, Mall2PastryCase,
