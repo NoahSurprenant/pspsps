@@ -10,7 +10,7 @@ import {
 } from "./net";
 import { lazily, within } from "./lazy";
 import { ConnectionNote } from "./connectionNote";
-import { keepTrying } from "./keepTrying";
+import { keepTrying, spread } from "./keepTrying";
 import { drawRoom } from "./roomDrawing";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
@@ -68,6 +68,8 @@ const overlay = new Overlay(required<HTMLElement>("#ui"));
 overlay.onFriends = () => void openFriends();
 // Said while the connection is down, whatever shows: trying again by hand loads the page anew.
 const connectionNote = new ConnectionNote((words) => overlay.setConnection(words, () => window.location.reload()));
+/** How long a connection the server closed is left before it is opened again, in milliseconds (spread by chance). */
+const closedFor = 3000;
 // The 3D scene, made on the way into the first room: Babylon (most of the page's script) loads only then, so the
 // sign-in screen and the world list stay light, and nothing draws until there is a room to draw.
 let scene: RoomScene | undefined;
@@ -434,16 +436,9 @@ const connection = new GameConnection({
     room = undefined;
     overlay.showReplaced(() => window.location.reload());
   },
-  // The server dropped us from the room with the old connection: walk back in.
-  reconnected: () => {
-    connectionNote.over();
-    debug.stats.note("connection back", performance.now());
-    // Muted or unmuted elsewhere while the connection was down, maybe.
-    void loadMutes();
-    // And by an admin: a mute or lift, or a warning, sent while the connection was down never came.
-    void refreshStanding();
-    rejoin("reconnected");
-  },
+  reconnected: () => backAgain(),
+  // However it came up (a start after the connection closed, too), nothing is down any more.
+  connected: () => connectionNote.over(),
   // The room no longer has our cat; we are still in the world: go back to the room.
   roomLost: () => rejoin("roomLost"),
   // The world has no room for us any more: pick another.
@@ -494,9 +489,10 @@ const connection = new GameConnection({
     void showBanIfBanned();
   },
   closed: () => {
-    connectionNote.lost();
+    connectionNote.dropped();
     debug.stats.note("connection closed", performance.now());
     void showBanIfBanned();
+    void openAgain();
   },
 });
 
@@ -545,6 +541,25 @@ const debug = new DebugOverlay(
     },
   },
 );
+
+/** The connection is back after a drop. The server dropped us from the room with the old one: walk back in. */
+function backAgain(): void {
+  connectionNote.over();
+  debug.stats.note("connection back", performance.now());
+  // Muted or unmuted elsewhere while the connection was down, maybe.
+  void loadMutes();
+  // And by an admin: a mute or lift, or a warning, sent while the connection was down never came.
+  void refreshStanding();
+  rejoin("reconnected");
+}
+
+/** Opens a connection the server closed again, after a while and for as long as it takes, unless this tab has stopped. */
+async function openAgain(): Promise<void> {
+  const stopped = () => isBanned || isReplaced;
+  await new Promise((later) => setTimeout(later, spread(closedFor)));
+  await keepTrying(() => connection.start(), () => void showBanIfBanned(), stopped);
+  if (!stopped()) backAgain();
+}
 
 // Set once the player is banned in this tab: it has stopped, and does nothing more.
 let isBanned = false;

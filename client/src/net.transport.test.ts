@@ -120,6 +120,31 @@ describe("the hub's transport", () => {
     expect(hub(hubs, 2).state).toBe(HubConnectionState.Connected);
   });
 
+  it("says that it is up after every start that goes through, so a word on a lost connection goes", async () => {
+    const { game, hubs, on } = connection([true]);
+    await game.start();
+    hub(hubs, 0).state = HubConnectionState.Disconnected;
+
+    await game.start();
+
+    expect(on.connected).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't say so of a start that fails", async () => {
+    const { game, on } = connection([false, false]);
+    await expect(game.start()).rejects.toThrow();
+    expect(on.connected).not.toHaveBeenCalled();
+  });
+
+  it("has one start for two asked for at once: both wait for it", async () => {
+    const { game, hubs, on } = connection([false, true]);
+
+    await Promise.all([game.start(), game.start()]);
+
+    expect(hubs).toHaveLength(2);
+    expect(on.connected).toHaveBeenCalledTimes(1);
+  });
+
   it("isn't connected again while it is up", async () => {
     const { game, hubs } = connection([true]);
     await game.start();

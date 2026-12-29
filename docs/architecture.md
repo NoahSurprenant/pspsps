@@ -212,7 +212,8 @@ element, an arrow) is drawn by `drawnWords` (`dom.ts`), the words themselves unc
 `catFace.ts`. A letter from the admins can come before any room, so the plain sheet is styled there too. What goes wrong is
 said as an error (`Overlay.problem`), the rest as news (`Overlay.toast`). A game that can't be reached is asked again, later
 each time (`keepTrying.ts`), and only its own answer that nobody is signed in shows the ways to sign in. A connection that
-stays down is said under the title of whatever is open, with a way to try again (`connectionNote.ts`).
+dropped is tried again for as long as the page is open (`reconnect.ts`). Each wait is spread by chance, so that a game that
+went away doesn't get every tab back at once. A connection that stays down is said under the title of whatever is open, with a way to try again (`connectionNote.ts`).
 
 Chat goes the same way, through the room's chat filter (`ChatFilter`, a rule of `RoomState.Say`): word lists that
 either star a word out or refuse the whole line, seeing through accents, look-alike letters, digits for letters,

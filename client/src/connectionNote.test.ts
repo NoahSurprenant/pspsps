@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ConnectionNote, droppedWords, lostWords, quietFor } from "./connectionNote";
+import { ConnectionNote, droppedWords, quietFor } from "./connectionNote";
 
 describe("the word on a lost connection", () => {
   let shown: (string | undefined)[];
@@ -37,10 +37,21 @@ describe("the word on a lost connection", () => {
     expect(shown).toEqual([droppedWords, undefined]);
   });
 
-  it("says at once that it has stopped trying, and only that", () => {
+  it("says it once, no later, when the connection dropped closes too", () => {
     note.dropped();
-    note.lost();
+    vi.advanceTimersByTime(quietFor / 2);
+    note.dropped();
+    vi.advanceTimersByTime(quietFor / 2);
+    note.dropped();
     vi.advanceTimersByTime(quietFor * 2);
-    expect(shown).toEqual([lostWords]);
+    expect(shown).toEqual([droppedWords]);
+  });
+
+  it("waits anew for the next drop", () => {
+    note.dropped();
+    note.over();
+    note.dropped();
+    vi.advanceTimersByTime(quietFor);
+    expect(shown).toEqual([undefined, droppedWords]);
   });
 });

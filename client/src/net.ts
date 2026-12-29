@@ -2,6 +2,7 @@ import {
   HttpTransportType, HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection, type IHttpConnectionOptions,
 } from "@microsoft/signalr";
 import type { FriendAction } from "./friends";
+import { reconnectPolicy } from "./reconnect";
 import { appLog, hubTracer, serverFetch } from "./telemetry";
 import type { ModerationRequest, Sanction, Warning } from "./moderation";
 import type { ReportRequest } from "./safety";
@@ -77,8 +78,10 @@ export interface GameEvents {
   muted(mute: Sanction | null): void;
   /** An admin left the player a warning: fetch the warnings (getWarnings) and show them. */
   warned(): void;
-  /** The connection closed and couldn't come back (not this tab stopping it): the server may have refused it. */
+  /** The connection was closed by the server (not this tab stopping it), which may have refused it: SignalR tries no more. */
   closed(): void;
+  /** A start went through: the connection is up. */
+  connected(): void;
   /** The connection dropped, and the tab is trying to come back: a banned player is refused, and is told why. */
   reconnecting(): void;
 }
@@ -177,7 +180,7 @@ export type HubFactory = (options: IHttpConnectionOptions) => HubConnection;
 const buildHub: HubFactory = (options) => new HubConnectionBuilder()
   .withUrl("/hubs/game", options)
   .withHubProtocol(hubTracer.protocol)
-  .withAutomaticReconnect()
+  .withAutomaticReconnect(reconnectPolicy())
   .configureLogging(LogLevel.Warning)
   .build();
 
@@ -192,6 +195,8 @@ export class GameConnection {
   private transport = 0;
   // Set once this tab stops the connection itself (replaced, banned): its close is no surprise.
   private stopping = false;
+  // The start under way, if one is.
+  private starting: Promise<void> | undefined;
 
   constructor(private readonly events: GameEvents, private readonly build: HubFactory = buildHub) {
     this.hub = this.connect(this.transport);
@@ -275,7 +280,13 @@ export class GameConnection {
     void this.hub.stop();
   }
 
-  async start(): Promise<void> {
+  /** Connects, if it isn't; asked for twice at once, both wait for the one start. */
+  start(): Promise<void> {
+    this.starting ??= this.open().finally(() => (this.starting = undefined));
+    return this.starting;
+  }
+
+  private async open(): Promise<void> {
     if (this.hub.state !== HubConnectionState.Disconnected) {
       return;
     }
@@ -307,6 +318,7 @@ export class GameConnection {
       }
     }
     appLog.info("The hub connection is up");
+    this.events.connected();
   }
 
   /** Calls a hub method, traced when telemetry is on. */

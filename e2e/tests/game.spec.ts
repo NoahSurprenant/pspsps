@@ -198,9 +198,9 @@ test("a lost connection is said over the room, a card open or not, until it is b
     await expect(said).toBeVisible();
     await expect(page.getByRole("alert")).toHaveCount(0);
 
-    // The next try gets through (10 or 30 s after the last): the word goes, and the cat is in the room.
+    // The next try gets through (at most 45 s after the last): the word goes, and the cat is in the room.
     line.mend();
-    await expect(said).toBeHidden({ timeout: 45_000 });
+    await expect(said).toBeHidden({ timeout: 55_000 });
     await expectRoom(page, "Town Square");
   } finally {
     await close();
