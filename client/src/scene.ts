@@ -6,10 +6,10 @@ import type { ICanvas } from "@babylonjs/core/Engines/ICanvas";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
-import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
-import { CreateBox, CreateBoxVertexData } from "@babylonjs/core/Meshes/Builders/boxBuilder";
-import { CreateCylinder, CreateCylinderVertexData } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
+import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
@@ -43,10 +43,10 @@ import { frogObstacles, PetFrogs } from "./petFrogs";
 import { fireDais, senseiDais } from "./fireSensei";
 import { seatOn, senseiOutfit, type DaisDesign } from "./sensei";
 import { waterDais, waterSenseiDais } from "./waterSensei";
-import { shade } from "./paintPlain";
 import { isSummit } from "./summit";
-import { summitMesh } from "./summitPaint";
-import { rampMesh, rampParts, slabs, type Slab } from "./terraces";
+import { summitLift, summitMesh } from "./summitPaint";
+import { slabShape, stepEdges } from "./steps";
+import { rampMesh, rampParts, slabs } from "./terraces";
 import { lazily } from "./lazy";
 import { appLog } from "./telemetry";
 import { lookOf } from "./looks";
@@ -1751,7 +1751,7 @@ export class RoomScene {
   private drawSummit(roomId: string, terrace: TerraceView): Mesh[] {
     const { positions, colours } = summitMesh(terrace, this.snowy);
     const data = new VertexData();
-    data.positions = positions;
+    data.positions = positions.map((value, i) => (i % 3 === 1 ? value + summitLift : value));
     data.colors = colours;
     data.indices = Uint32Array.from({ length: positions.length / 3 }, (_, i) => i);
     const mesh = meshOf(this.scene, `terrace-${roomId}`, data);
@@ -2160,23 +2160,6 @@ function aloneIn(inWorld: boolean, arrival: PlacedChunk): string | undefined {
 /** Whether a room is drawn outdoors (the open world, or a room alone with ground round it): lit by the hour, under the weather. */
 function outdoors(inWorld: boolean, arrival: PlacedChunk): boolean {
   return inWorld || lookOf(arrival.roomId, arrival.look).ground !== undefined;
-}
-
-/** One step of a terrace, <wider> metres larger all round and <height> high, all in one colour: a box, or an oval. */
-/** What is drawn round a step, a little wider than it: its plain dark edge, or (lit in <edge>) its darkened face under a bright line along its top. */
-function stepEdges(slab: Slab, edge: string | null | undefined): VertexData[] {
-  if (!edge) return [slabShape(slab, 0.08, slab.top - 0.005, "#8c7b5e")];
-  return [slabShape(slab, 0.06, slab.top - 0.06, shade(slab.colour ?? "#c9b58e", -0.4)), slabShape(slab, 0.12, slab.top - 0.02, edge, slab.top - 0.06)];
-}
-
-/** A block of a step's outline, <wider> than it, coloured <hex>, from <from> up to <height>. */
-function slabShape(slab: Slab, wider: number, height: number, hex: string, from = 0): VertexData {
-  const [width, depth] = [slab.width + wider, slab.depth + wider];
-  const data = slab.round ? CreateCylinderVertexData({ diameter: 1, height: height - from, tessellation: 64 }) : CreateBoxVertexData({ width, height: height - from, depth });
-  data.transform(Matrix.Compose(slab.round ? new Vector3(width, 1, depth) : Vector3.One(), Quaternion.Identity(), new Vector3(slab.x, (from + height) / 2, slab.z)));
-  const { r, g, b } = Color3.FromHexString(hex);
-  data.colors = Array.from({ length: (data.positions?.length ?? 0) / 3 }, () => [r, g, b, 1]).flat();
-  return data;
 }
 
 function flat(scene: Scene, name: string, hex: string): StandardMaterial {
