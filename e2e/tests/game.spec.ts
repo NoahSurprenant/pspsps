@@ -109,7 +109,7 @@ test("a word from the admins opens over the world list as the letter it is over 
   await expect(letter.getByText("Please be kind in chat.")).toBeVisible();
   // Before any room, whose styles load with it: still paper with an ink edge, its title on its band, a cross to close it.
   await expect(letter).toHaveCSS("border-top-width", "3px");
-  await expect(letter.getByRole("heading")).toHaveCSS("background-color", "rgb(200, 64, 58)");
+  await expect(letter.getByRole("heading")).toHaveCSS("background-color", "rgb(193, 59, 53)");
   const close = letter.getByRole("button", { name: "Close" });
   await expect(close).toHaveCSS("width", "44px");
   await close.click();

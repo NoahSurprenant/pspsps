@@ -511,7 +511,7 @@
 }
 
 .cart-run-top > .paw-four-name.red {
-  --sign: #c8403a;
+  --sign: #c13b35;
   --sign-high: #e57a70;
   --sign-low: #8c2522;
   --sign-ink: #fff;
@@ -571,7 +571,7 @@
 .pizza-order strong {
   display: block;
   padding-bottom: 0.15rem;
-  border-bottom: 2px dashed #c8403a;
+  border-bottom: 2px dashed #c13b35;
   color: #a52a25;
   font: 1.2rem / 1.2 var(--lettering);
 }
@@ -1125,7 +1125,7 @@
 }
 
 .fire-cat.turn {
-  background: var(--seat);
+  background: color-mix(in srgb, var(--seat) 70%, #fff);
   color: #1c1420;
 }
 
@@ -1250,7 +1250,7 @@
 }
 
 .sheet .fire-opponent {
-  --face: var(--seat);
+  --face: color-mix(in srgb, var(--seat) 70%, #fff);
   --edge: rgb(28 20 32 / 0.45);
 }
 
@@ -1942,7 +1942,7 @@
 .cart-run-sheet.mine {
   --grain:
     repeating-linear-gradient(1.5deg, transparent 0 11px, rgb(110 66 32 / 0.35) 11px 12px, transparent 12px 19px, rgb(255 225 175 / 0.14) 19px 20px);
-  --sign: var(--grain), linear-gradient(#8f5b2d, #7c4b22) var(--sign-low);
+  --sign: var(--grain), linear-gradient(#85532a, #734520) var(--sign-low);
   --board:
     radial-gradient(circle at 0.9rem 0.9rem, #d9dce3 0.17rem, var(--ink) 0.19rem 0.26rem, transparent 0.28rem),
     radial-gradient(circle at calc(100% - 0.9rem) 0.9rem, #d9dce3 0.17rem, var(--ink) 0.19rem 0.26rem, transparent 0.28rem),
@@ -1951,7 +1951,10 @@
     var(--grain),
     repeating-linear-gradient(transparent 0 calc(25% - 3px), #4a2a10 calc(25% - 3px) calc(25% - 1px), #a56c3a calc(25% - 1px) 25%),
     linear-gradient(#86552a, #714420);
-  --key: var(--grain), linear-gradient(#c58c52, #a8703c);
+  /* The keys' grain is fainter, for the words on it. */
+  --key:
+    repeating-linear-gradient(1.5deg, transparent 0 11px, rgb(110 66 32 / 0.18) 11px 12px, transparent 12px 20px),
+    linear-gradient(#deac72, #d09a5f);
   --key-low: #6e4220;
 }
 
@@ -2099,8 +2102,8 @@
   --sign-high: #fffbe8;
   --sign-cut: 1.4rem 0.7rem 1.4rem 0.7rem / 1.2rem 0.7rem 1.2rem 0.7rem;
   --board:
-    repeating-linear-gradient(transparent 0 calc(20% - 3px), #167b80 calc(20% - 3px) 20%),
-    linear-gradient(#1f9c9c, #178488);
+    repeating-linear-gradient(transparent 0 calc(20% - 3px), #0f5f64 calc(20% - 3px) 20%),
+    linear-gradient(#187f81, #126c71);
   --board-ink: #f4fffb;
   --board-title: #ffe27a;
   --key: linear-gradient(#fff3c9, #ffe08a);
@@ -2346,6 +2349,10 @@
 }
 
 @media (max-width: 16rem) {
+  .sheet .dojo-beats {
+    font-size: 0.8rem;
+  }
+
   .sheet .dojo-card:not(.cascade-card) {
     width: 25vw;
   }
