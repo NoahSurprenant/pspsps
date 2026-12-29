@@ -54,6 +54,10 @@ html, body {
   margin: 0;
   height: 100%;
   overflow: hidden;
+}
+
+/* The sky, on the root alone: on the body it would lie over the town. */
+html {
   background: #bfe3f2;
 }
 

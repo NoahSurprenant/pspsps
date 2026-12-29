@@ -157,6 +157,9 @@ test("a game that can't be reached says so, and Try again reaches it", async ({ 
   }
 });
 
+/** The grass the town stands on (signInTown.svg). */
+const grass: [number, number, number] = [140, 195, 107];
+
 // The largest things on the page, painted with it: nothing the script draws later is what a player waits for.
 test("the game's name is over the town before any script has run", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
@@ -166,7 +169,8 @@ test("the game's name is over the town before any script has run", async ({ brow
     const name = page.getByRole("heading", { name: "pspsps" });
     await expect(name).toBeVisible();
     await expect(name).toHaveCSS("background-image", /^url\(/);
-    await expect(page.locator(".town")).toHaveCSS("background-image", /^url\(/);
+    // Seen, not only there: the grass along the foot of the page.
+    await expect.poll(async () => pixelsNear(await page.screenshot(), grass)).toBeGreaterThan(200);
   } finally {
     await context.close();
   }
