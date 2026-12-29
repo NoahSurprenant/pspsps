@@ -1031,11 +1031,11 @@
         {
           "shape": "cylinder",
           "diameter": 1,
-          "height": 0.1,
+          "height": 0.092,
           "at": [
             14.9,
             3.25,
-            9.625
+            9.621
           ],
           "colour": "#d9534f",
           "turn": [
