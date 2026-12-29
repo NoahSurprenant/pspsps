@@ -7,8 +7,15 @@ describe("the words over the room, with their emoji drawn", () => {
     expect(wordsAndPictures("🎣 Fish")).toEqual([{ text: "🎣", picture: "fish" }, { text: " Fish" }]);
   });
 
+  it("draws the elements, the arrows and what is counted, however an emoji is written", () => {
+    expect(wordsAndPictures("🔥 beats ❄️").map((part) => part.picture)).toEqual(["flame", undefined, "flake"]);
+    expect(wordsAndPictures("❄").map((part) => part.picture)).toEqual(["flake"]);
+    expect(wordsAndPictures("◀ Bend left")).toEqual([{ text: "◀", picture: "arrow left" }, { text: " Bend left" }]);
+    expect(wordsAndPictures("Boards ●●").map((part) => part.picture)).toEqual([undefined, "dot", "dot"]);
+  });
+
   it("keeps every word as it was written", () => {
-    for (const words of ["🪙 350 · you have 2", "Yours", "", "🐸 Lily"]) {
+    for (const words of ["🪙 350 · you have 2", "Yours", "", "🐸 Lily", "💧 beats 🔥 · ❄️ beats 💧", "♥30 ★1"]) {
       expect(wordsAndPictures(words).map((part) => part.text).join("")).toBe(words);
     }
   });

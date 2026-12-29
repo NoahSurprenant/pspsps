@@ -1042,32 +1042,32 @@ export class Overlay {
 
   /** Opens Mine Cart Run over the room. */
   showCartRun(bank: CartBank, ride: RideMaker): void {
-    this.openDialog({ kind: "cart-run" }, "cart-run-sheet", cartRunPanel(bank, ride, () => this.closeDialog(true)).element);
+    this.openDialog({ kind: "cart-run" }, "cart-run-sheet mine", cartRunPanel(bank, ride, () => this.closeDialog(true)).element);
   }
 
   /** Opens the herding game over the whole screen. */
   showHerding(bank: HerdBank, make: HerdMaker): void {
-    this.openDialog({ kind: "herding" }, "cart-run-sheet", herdingPanel(bank, make).element);
+    this.openDialog({ kind: "herding" }, "cart-run-sheet meadow", herdingPanel(bank, make).element);
   }
 
   /** Opens Catnip Haul over the whole screen. */
   showCatnip(bank: CartBank, make: HaulMaker): void {
-    this.openDialog({ kind: "catnip" }, "cart-run-sheet", catnipPanel(bank, make, () => this.closeDialog(true)).element);
+    this.openDialog({ kind: "catnip" }, "cart-run-sheet haul", catnipPanel(bank, make, () => this.closeDialog(true)).element);
   }
 
   /** Opens a table of Paw Four over the whole screen. */
   showPawFour(panel: PawFourPanel): void {
-    this.openDialog({ kind: "paw-four" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "paw-four" }, "cart-run-sheet library", panel.element);
   }
 
   /** Opens Pizza Rush over the whole screen. */
   showPizza(bank: CartBank, make: KitchenMaker): void {
-    this.openDialog({ kind: "pizza" }, "cart-run-sheet", pizzaPanel(bank, make, () => this.closeDialog(true)).element);
+    this.openDialog({ kind: "pizza" }, "cart-run-sheet kitchen", pizzaPanel(bank, make, () => this.closeDialog(true)).element);
   }
 
   /** Opens the Dojo's card duels over the whole screen. */
   showDojo(panel: DojoPanel): void {
-    this.openDialog({ kind: "dojo" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "dojo" }, "cart-run-sheet scroll", panel.element);
   }
 
   /**
@@ -1102,22 +1102,22 @@ export class Overlay {
 
   /** Opens a table of Fire Stones over the whole screen. */
   showFire(panel: FirePanel): void {
-    this.openDialog({ kind: "fire" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "fire" }, "cart-run-sheet scroll ember", panel.element);
   }
 
   /** Opens a table of Cascade Run over the whole screen. */
   showWater(panel: WaterPanel): void {
-    this.openDialog({ kind: "water" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "water" }, "cart-run-sheet scroll river", panel.element);
   }
 
   /** Opens the Alpine Slide over the whole screen. */
   showSlide(panel: SlidePanel): void {
-    this.openDialog({ kind: "slide" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "slide" }, "cart-run-sheet trail", panel.element);
   }
 
   /** Opens a table of Summit Siege over the whole screen. */
   showSnow(panel: SnowPanel): void {
-    this.openDialog({ kind: "snow" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "snow" }, "cart-run-sheet ice", panel.element);
   }
 
   /**
@@ -1140,26 +1140,26 @@ export class Overlay {
 
   /** Opens the Cove's binoculars over the whole screen. */
   showBinoculars(): void {
-    this.openDialog({ kind: "binoculars" }, "cart-run-sheet", binocularsPanel().element);
+    this.openDialog({ kind: "binoculars" }, "cart-run-sheet cove", binocularsPanel().element);
   }
 
   /** Opens the surfing game over the whole screen, at its start card. */
   showSurf(bank: SurfBank, make: SurfMaker): SurfSession {
     const panel = surfPanel(bank, make, () => this.closeDialog(true));
-    this.openDialog({ kind: "surf" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "surf" }, "cart-run-sheet shack", panel.element);
     return panel.session;
   }
 
   /** Opens Island Flight over the whole screen, at its start card. */
   showFlight(bank: FlightBank, make: FlightMaker): FlightSession {
     const panel = flightPanel(bank, make, () => this.closeDialog(true));
-    this.openDialog({ kind: "flight" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "flight" }, "cart-run-sheet hangar", panel.element);
     return panel.session;
   }
 
   /** Opens Tube Tow over the whole screen. */
   showTube(bank: CartBank, make: WakeMaker): void {
-    this.openDialog({ kind: "tube" }, "cart-run-sheet", tubePanel(bank, make, () => this.closeDialog(true)).element);
+    this.openDialog({ kind: "tube" }, "cart-run-sheet wake", tubePanel(bank, make, () => this.closeDialog(true)).element);
   }
 
   /**
@@ -1216,8 +1216,7 @@ function shopItem(row: ShopRow, act: (action: ShopAction, itemId: string) => voi
 function worldButton(world: WorldSummary, enter: (worldId: string) => void): HTMLButtonElement {
   const count = `${world.population}/${world.capacity}`;
   const pick = button("", () => enter(world.id), "world");
-  pick.append(worldFace(world.id), el("span", { text: world.name }), el("span", { className: "world-count", text: count }));
-  pick.setAttribute("aria-label", `${world.name} · ${count}`);
+  pick.append(worldFace(world.id), el("span", { text: world.name }), unseen("·"), el("span", { className: "world-count", text: count }));
   pick.disabled = world.population >= world.capacity;
   return pick;
 }

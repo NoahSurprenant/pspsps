@@ -1,7 +1,8 @@
 // The Paw Four panel: the 3D table over the whole screen with the players' names and the state of play written on it,
 // and the mouse, touches and keys that play it. Closing it gets up from the table.
 import { cartSounds } from "./cartRunSound";
-import { el } from "./dom";
+import { soundButton } from "./soundButton";
+import { el, writeWords } from "./dom";
 import type { TableView } from "./pawFourScene";
 import { PawFourSession, type TableCalls } from "./pawFourSession";
 import { columnAt } from "./pawFourSpots";
@@ -50,16 +51,7 @@ export function pawFourPanel(
     sounds.wake();
     void session.act();
   });
-  const mute = button("", "cart-run-mute", () => {
-    sounds.wake();
-    sounds.toggle();
-    label();
-  });
-  const label = () => {
-    mute.textContent = sounds.muted ? "Sound off" : "Sound on";
-    mute.setAttribute("aria-pressed", String(!sounds.muted));
-  };
-  label();
+  const mute = soundButton(sounds);
   const element = el("div", { className: "cart-run" },
     el("h2", { text: "Paw Four", id: "dialog-title" }),
     stage, el("div", { className: "cart-run-pad paw-four-foot" }, status, offer), mute,
@@ -86,9 +78,6 @@ export function pawFourPanel(
   }).catch(() => {
     broken = true;
   });
-  const write = (node: HTMLElement, text: string) => {
-    if (node.textContent !== text) node.textContent = text;
-  };
   let last = performance.now();
   const frame = (now: number) => {
     if (!element.isConnected) {
@@ -103,10 +92,10 @@ export function pawFourPanel(
     last = now;
     view?.draw(session);
     sounds.update({ cues: session.sounding(), rolling: 0, strain: 0, grinding: false });
-    write(red, `Red: ${session.table?.redName ?? "empty seat"}`);
-    write(yellow, `Yellow: ${session.table?.yellowName ?? "empty seat"}`);
-    write(status, broken ? "The table couldn't be drawn. Close it and try again." : session.status);
-    write(offer, session.offer ?? "");
+    writeWords(red, `Red: ${session.table?.redName ?? "empty seat"}`);
+    writeWords(yellow, `Yellow: ${session.table?.yellowName ?? "empty seat"}`);
+    writeWords(status, broken ? "The table couldn't be drawn. Close it and try again." : session.status);
+    writeWords(offer, session.offer ?? "");
     offer.hidden = session.offer === undefined;
     requestAnimationFrame(frame);
   };

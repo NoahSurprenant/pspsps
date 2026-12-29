@@ -5,7 +5,8 @@ import { CatnipSession, type Hud } from "./catnipSession";
 import type { HaulView } from "./catnipScene";
 import type { CartBank } from "./cartRunSession";
 import { cartSounds } from "./cartRunSound";
-import { el } from "./dom";
+import { soundButton } from "./soundButton";
+import { drawnWords, el, writeWords } from "./dom";
 
 /** Makes the 3D picture on a canvas. */
 export type HaulMaker = (canvas: HTMLCanvasElement) => Promise<HaulView>;
@@ -46,16 +47,7 @@ export function catnipPanel(
   });
 
   const stack = button("Stack a sack", "cart-run-key catnip-stack", act);
-  const mute = button("", "cart-run-mute", () => {
-    sounds.wake();
-    sounds.toggle();
-    label();
-  });
-  const label = () => {
-    mute.textContent = sounds.muted ? "Sound off" : "Sound on";
-    mute.setAttribute("aria-pressed", String(!sounds.muted));
-  };
-  label();
+  const mute = soundButton(sounds);
   const element = el("div", { className: "cart-run" },
     el("h2", { text: "Catnip Haul", id: "dialog-title" }),
     stage, status, el("div", { className: "cart-run-pad" }, stack), mute,
@@ -148,12 +140,12 @@ function hudElements(): { element: HTMLElement; show(hud: Hud): void } {
       const now = JSON.stringify(hud);
       if (now === shown) return;
       shown = now;
-      score.textContent = hud.score;
-      truck.textContent = hud.truck;
-      lives.textContent = hud.lives;
-      flash.textContent = hud.flash;
+      writeWords(score, hud.score);
+      writeWords(truck, hud.truck);
+      writeWords(lives, hud.lives);
+      writeWords(flash, hud.flash);
       banner.hidden = hud.banner.length === 0;
-      banner.replaceChildren(...hud.banner.map((line) => el("p", { text: line })));
+      banner.replaceChildren(...hud.banner.map((line) => el("p", {}, ...drawnWords(line))));
     },
   };
 }

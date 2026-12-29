@@ -1537,6 +1537,35 @@ button.danger {
 
 .picture.coin { background-image: url("./art/ui/coin.svg"); }
 .picture.fish { width: 1.6em; background-image: url("./art/ui/fish.svg"); }
+.picture.flame { background-image: url("./art/ui/flame.svg"); }
+.picture.drop { background-image: url("./art/ui/drop.svg"); }
+.picture.flake { background-image: url("./art/ui/flake.svg"); }
+.picture.spark { background-image: url("./art/ui/spark.svg"); }
+.picture.wave { background-image: url("./art/ui/wave.svg"); }
+.picture.cat { background-image: url("./art/ui/emotes.svg"); }
+.picture.dizzy { background-image: url("./art/ui/dizzy.svg"); }
+.picture.heart { width: 1.1em; background-image: url("./art/ui/heart.svg"); }
+.picture.star { width: 1em; background-image: url("./art/ui/star.svg"); }
+
+/* An arrow, in the colour of the words round it. */
+.picture.arrow {
+  width: 1.05em;
+  background: currentColor;
+  mask: url("./art/ui/arrow.svg") center / contain no-repeat;
+}
+
+.picture.right { transform: scaleX(-1); }
+.picture.up { transform: rotate(90deg); }
+.picture.down { transform: rotate(-90deg); }
+
+/* One of a few left (a life, a board, a spare): a spot, unless its game draws it. */
+.picture.dot {
+  width: 0.7em;
+  height: 0.7em;
+  margin: 0 0.12em 0 0;
+  background: currentColor;
+  border-radius: 50%;
+}
 
 /* A button that is a drawing: the drawing is all there is of it, no box round it. */
 button.drawn-button {
@@ -1914,7 +1943,7 @@ button.danger {
   background: center / 1.35rem no-repeat url("./art/ui/close.svg");
 }
 
-.sheet:not(.cart-run-sheet) > .close .close-word {
+.close .close-word {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -2996,6 +3025,23 @@ button.danger {
   border: 0;
   border-radius: 0;
   box-shadow: none;
+}
+
+/* Smaller with the pins, clear of its neighbours. */
+@media (max-width: 40rem) {
+  .map-place[aria-current] .map-dot {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: -0.4rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .map-place[aria-current] .map-dot {
+    width: 0.95rem;
+    height: 0.95rem;
+    margin: -0.15rem;
+  }
 }
 
 .map-place[aria-current] .map-dot::after {

@@ -3,8 +3,9 @@
 // pad) balances, steadies a flip and grinds; W, S, A and D (or the arrows, or the pads) do tricks. It runs only while it
 // is on the page.
 import { cartSounds } from "./cartRunSound";
+import { soundButton } from "./soundButton";
 import { secondsSince } from "./runPost";
-import { el } from "./dom";
+import { drawnWords, el, writeWords } from "./dom";
 import { hold, keyA, keyD, keyS, keyW, type Mode, modes } from "./surf";
 import { Held, stageAt, topOf, trickKeyOf } from "./surfControls";
 import type { SurfView } from "./surfScene";
@@ -94,16 +95,7 @@ export function surfPanel(bank: SurfBank, make: SurfMaker, leave: () => void, st
   document.addEventListener("pointerup", letGo);
 
   const pad = el("div", { className: "cart-run-pad surf-pad" }, ...pads.map((p) => padButton(p, held)));
-  const mute = button("", "cart-run-mute", () => {
-    sounds.wake();
-    sounds.toggle();
-    label();
-  });
-  const label = () => {
-    mute.textContent = sounds.muted ? "Sound off" : "Sound on";
-    mute.setAttribute("aria-pressed", String(!sounds.muted));
-  };
-  label();
+  const mute = soundButton(sounds);
   const element = el("div", { className: "cart-run surf" }, el("h2", { text: "Surfing", id: "dialog-title" }), stage, status, pad, mute);
 
   const onKey = (event: KeyboardEvent) => {
@@ -204,7 +196,7 @@ function modePicker(choose: (mode: Mode) => void): { element: HTMLElement; show(
 }
 
 function padButton(pad: (typeof pads)[number], held: Held): HTMLButtonElement {
-  const made = el("button", { text: pad.label, className: "cart-run-key surf-key" });
+  const made = el("button", { className: "cart-run-key surf-key" }, ...drawnWords(pad.label));
   made.type = "button";
   made.setAttribute("aria-label", pad.name);
   const id = `pad:${pad.label}`;
@@ -241,14 +233,14 @@ function hudElements(): { element: HTMLElement; show(hud: SurfHud): void } {
       const now = JSON.stringify(hud);
       if (now === shown) return;
       shown = now;
-      score.textContent = hud.score;
-      boards.textContent = hud.boards;
-      extra.textContent = hud.extra;
-      flash.textContent = hud.flash;
-      tip.textContent = hud.tip;
+      writeWords(score, hud.score);
+      writeWords(boards, hud.boards);
+      writeWords(extra, hud.extra);
+      writeWords(flash, hud.flash);
+      writeWords(tip, hud.tip);
       tip.hidden = hud.tip === "";
       banner.hidden = hud.banner.length === 0;
-      banner.replaceChildren(...hud.banner.map((line) => el("p", { text: line })));
+      banner.replaceChildren(...hud.banner.map((line) => el("p", {}, ...drawnWords(line))));
     },
   };
 }

@@ -2,8 +2,9 @@
 // keys and pads that fly: the arrows or W, A, S and D, or on a phone a pad for each side and one to go up. It runs only
 // while it is on the page.
 import { cartSounds } from "./cartRunSound";
+import { soundButton } from "./soundButton";
 import type { Cue } from "./cartRunCues";
-import { el } from "./dom";
+import { drawnWords, el, writeWords } from "./dom";
 import { down, type FlightHappening, left, right, up } from "./flight";
 import type { FlightView } from "./flightScene";
 import { type FlightBank, type FlightHud, FlightSession } from "./flightSession";
@@ -77,20 +78,8 @@ export function flightPanel(bank: FlightBank, make: FlightMaker, leave: () => vo
 
   const sides = (["left", "right"] as const).map((side) =>
     el("div", { className: `flight-pad ${side}` }, ...pads.filter((pad) => pad.side === side).map((pad) => padButton(pad, held, () => sounds.wake()))));
-  const mute = el("button", { className: "cart-run-mute" });
-  mute.type = "button";
-  const label = () => {
-    mute.textContent = sounds.muted ? "Sound off" : "Sound on";
-    mute.setAttribute("aria-pressed", String(!sounds.muted));
-  };
-  mute.addEventListener("click", () => {
-    sounds.wake();
-    sounds.toggle();
-    label();
-    // Back to the game: the next space is the flight's, not the button's again.
-    canvas.focus();
-  });
-  label();
+  // Back to the game: the next space is the game's, not the button's again.
+  const mute = soundButton(sounds, () => canvas.focus());
   const element = el("div", { className: "cart-run flight" }, el("h2", { text: "Island Flight", id: "dialog-title" }), stage, status, ...sides, mute);
 
   const onKey = (event: KeyboardEvent) => {
@@ -184,7 +173,7 @@ export function flightPanel(bank: FlightBank, make: FlightMaker, leave: () => vo
 }
 
 function padButton(pad: (typeof pads)[number], held: Held, wake: () => void): HTMLButtonElement {
-  const made = el("button", { text: pad.label, className: "cart-run-key" });
+  const made = el("button", { className: "cart-run-key" }, ...drawnWords(pad.label));
   made.type = "button";
   made.setAttribute("aria-label", pad.name);
   const id = `pad:${pad.label}`;
@@ -217,12 +206,12 @@ function hudElements(): { element: HTMLElement; show(hud: FlightHud): void } {
       shown = now;
       level.style.width = `${Math.round(hud.fuel * 100)}%`;
       level.dataset.low = String(hud.fuel < 0.25);
-      spares.textContent = "●".repeat(hud.spares);
-      score.textContent = hud.score;
-      which.textContent = hud.level;
-      flash.textContent = hud.flash;
+      writeWords(spares, "●".repeat(hud.spares));
+      writeWords(score, hud.score);
+      writeWords(which, hud.level);
+      writeWords(flash, hud.flash);
       banner.hidden = hud.banner.length === 0;
-      banner.replaceChildren(...hud.banner.map((line) => el("p", { text: line })));
+      banner.replaceChildren(...hud.banner.map((line) => el("p", {}, ...drawnWords(line))));
     },
   };
 }
