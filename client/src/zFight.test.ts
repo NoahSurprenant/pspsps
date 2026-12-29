@@ -94,7 +94,7 @@ const facesThatFight = (parts: readonly BackdropBox[]): string[] =>
  */
 const stillToFix: Readonly<Record<string, number>> = {
   "boiler-room": 1,
-  mall: 2,
+ 
   "peakside-village": 2, "agents-command": 2, forest: 2,
 };
 
