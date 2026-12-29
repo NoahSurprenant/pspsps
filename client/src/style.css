@@ -262,6 +262,12 @@ select {
   margin: 0;
 }
 
+/* The last line of what is said is never a word alone. */
+.panel,
+.sheet {
+  text-wrap: pretty;
+}
+
 .panel h2 {
   margin: 0.3rem 0 0;
   color: var(--heading);
