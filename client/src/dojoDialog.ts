@@ -2,7 +2,8 @@
 // clickable; the cards each side has won, those of yours one short of a set glowing; what the powers do, behind a "?";
 // the first duel's few words; and the keys 1 to 5. Closing it leaves the duel.
 import { cartSounds } from "./cartRunSound";
-import { el } from "./dom";
+import { soundButton } from "./soundButton";
+import { drawnWords, el, writeWords } from "./dom";
 import type { DuelHall } from "./dojoScene";
 import {
   cardName, type DojoCalls, DojoSession, DuelTutorial, duelRules, elementNames, type Kind, nearSet, powerNames, powerRule, powerRules, powerWords,
@@ -41,7 +42,7 @@ export function dojoPanel(calls: DojoCalls, make: HallMaker, store: Pick<Storage
   const status = el("p", { className: "paw-four-status" });
   status.setAttribute("aria-live", "polite");
   const hand = el("div", { className: "dojo-hand" });
-  const rules = el("div", { className: "dojo-rules" }, el("strong", { text: "How a duel goes" }), ...duelRules.filter((text) => text !== powerRule).map((text) => el("p", { text })), powerHelp("rules"));
+  const rules = el("div", { className: "dojo-rules" }, el("strong", { text: "How a duel goes" }), ...duelRules.filter((text) => text !== powerRule).map((text) => el("p", {}, ...drawnWords(text))), powerHelp("rules"));
   const beatsLine = el("span");
   const beats = el("div", { className: "dojo-beats" }, beatsLine, powerHelp("hand"));
   const sit = (kind: Kind) => {
@@ -61,16 +62,7 @@ export function dojoPanel(calls: DojoCalls, make: HallMaker, store: Pick<Storage
   teach.hidden = true;
   const hud = el("div", { className: "cart-run-hud" }, el("div", { className: "cart-run-top" }, mine, clock, theirs));
   const stage = el("div", { className: "cart-run-stage" }, canvas, hud, teach);
-  const mute = button(el("button", { className: "cart-run-mute" }), () => {
-    sounds.wake();
-    sounds.toggle();
-    label();
-  });
-  const label = () => {
-    mute.textContent = sounds.muted ? "Sound off" : "Sound on";
-    mute.setAttribute("aria-pressed", String(!sounds.muted));
-  };
-  label();
+  const mute = soundButton(sounds);
   const element = el("div", { className: "cart-run" },
     el("h2", { text: "Dojo Duel", id: "dialog-title" }),
     stage, menu, el("div", { className: "cart-run-pad dojo-foot" }, status, hand, beats, belt), mute,
@@ -141,9 +133,6 @@ export function dojoPanel(calls: DojoCalls, make: HallMaker, store: Pick<Storage
   }).catch(() => {
     broken = true;
   });
-  const write = (node: HTMLElement, text: string) => {
-    if (node.textContent !== text) node.textContent = text;
-  };
   let won = "";
   let last = performance.now();
   const frame = (now: number) => {
@@ -170,10 +159,10 @@ export function dojoPanel(calls: DojoCalls, make: HallMaker, store: Pick<Storage
     }
     mine.hidden = theirs.hidden = !session.inDuel;
     beats.hidden = !session.inDuel || !menu.hidden;
-    write(clock, duel?.state === "playing" && !session.revealing ? `${session.secondsLeft}s` : "");
-    write(status, broken ? "The Dojo couldn't be drawn. Close it and try again." : session.status);
-    write(belt, session.belt);
-    write(beatsLine, session.beats);
+    writeWords(clock, duel?.state === "playing" && !session.revealing ? `${session.secondsLeft}s` : "");
+    writeWords(status, broken ? "The Dojo couldn't be drawn. Close it and try again." : session.status);
+    writeWords(belt, session.belt);
+    writeWords(beatsLine, session.beats);
     offerSensei(session.screen);
     teachLine();
     requestAnimationFrame(frame);
@@ -190,7 +179,7 @@ export function dojoPanel(calls: DojoCalls, make: HallMaker, store: Pick<Storage
 /** A card as it is held: its element, number and power, edged in its colour. */
 function cardFace(card: CardView): HTMLButtonElement {
   return el("button", { className: `dojo-card ${card.colour}` },
-    el("span", { className: "dojo-mark", text: marks[card.element] }),
+    el("span", { className: "dojo-mark" }, ...drawnWords(marks[card.element])),
     el("strong", { text: `${card.value}` }),
     el("span", { text: elementNames[card.element] }),
     el("small", { text: powerWords[card.power] }),
@@ -203,7 +192,7 @@ function pile(into: HTMLElement, whose: string, cards: CardView[], own: boolean)
   const wanted = [...near.wanted].map((element) => elementNames[element].toLowerCase()).join(" or ");
   into.replaceChildren(el("span", { text: whose }), ...cards.map((card) => {
     const glows = near.ids.has(card.id);
-    const chip = el("span", { className: `dojo-chip ${card.colour}${glows ? " near" : ""}`, text: `${marks[card.element]} ${card.value}` });
+    const chip = el("span", { className: `dojo-chip ${card.colour}${glows ? " near" : ""}` }, ...drawnWords(`${marks[card.element]} ${card.value}`));
     const hint = `one card from a set: a ${wanted} card of another colour finishes it`;
     chip.title = glows ? `${cardName(card)}, ${hint}` : cardName(card);
     if (glows) chip.append(el("span", { className: "visually-hidden", text: ` (${hint})` }));
