@@ -209,8 +209,10 @@ games: the same signs, board and keys in every one, and at its end a skin for ea
 the class its dialog has (`ui.ts`). `client/src/style.css` has what the first screens need: the colours, sizes, lettering
 (`client/src/fonts`, with its licence) and buttons they all share. A sign in our words with a picture of its own (a coin, an
 element, an arrow) is drawn by `drawnWords` (`dom.ts`), the words themselves unchanged; a cat's face, for a fur or a world, by
-`catFace.ts`. What goes wrong on the first screens is said on their panel (`Overlay.toast`, `showTrouble`), and a connection
-that stays down is said over whatever shows, with a way to try again (`connectionNote.ts`).
+`catFace.ts`. A letter from the admins can come before any room, so the plain sheet is styled there too. What goes wrong is
+said as an error (`Overlay.problem`), the rest as news (`Overlay.toast`). A game that can't be reached is asked again, later
+each time (`keepTrying.ts`), and only its own answer that nobody is signed in shows the ways to sign in. A connection that
+stays down is said under the title of whatever is open, with a way to try again (`connectionNote.ts`).
 
 Chat goes the same way, through the room's chat filter (`ChatFilter`, a rule of `RoomState.Say`): word lists that
 either star a word out or refuse the whole line, seeing through accents, look-alike letters, digits for letters,
