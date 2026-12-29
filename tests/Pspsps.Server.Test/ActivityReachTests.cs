@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain.Foraging;
@@ -19,7 +20,10 @@ public sealed partial class ActivityReachTests
     [GeneratedRegex("""^  "?([a-z0-9-]+)"?: "[A-Z]""", RegexOptions.Multiline)]
     private static partial Regex Action();
 
-    private static HashSet<string> Kinds()
+    [GeneratedRegex("""^  "field-mushrooms": ([0-9.]+),""", RegexOptions.Multiline)]
+    private static partial Regex MushroomReach();
+
+    private static string BrowsersList()
     {
         var root = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "Pspsps.slnx")))
@@ -27,7 +31,12 @@ public sealed partial class ActivityReachTests
             root = root.Parent;
         }
 
-        var source = File.ReadAllText(Path.Combine(root!.FullName, "client", "src", "roomActivities.ts"));
+        return File.ReadAllText(Path.Combine(root!.FullName, "client", "src", "roomActivities.ts"));
+    }
+
+    private static HashSet<string> Kinds()
+    {
+        var source = BrowsersList();
         var list = source[source.IndexOf("const actions", StringComparison.Ordinal)..];
         list = list[..list.IndexOf("};", StringComparison.Ordinal)];
         return [.. Action().Matches(list).Select(match => match.Groups[1].Value), PropKinds.CatalogueStand];
@@ -54,6 +63,14 @@ public sealed partial class ActivityReachTests
         }
 
         return [.. seen.Select(At)];
+    }
+
+    [Test]
+    public void TheBrowser_SendsACatNoFurtherFromMushroomsThanTheyArePickedFrom()
+    {
+        var reach = MushroomReach().Match(BrowsersList()).Groups[1].Value;
+
+        Assert.That(double.Parse(reach, CultureInfo.InvariantCulture), Is.EqualTo(MushroomPatches.Reach));
     }
 
     [Test]

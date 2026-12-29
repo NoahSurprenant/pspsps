@@ -53,7 +53,7 @@ import { lookOf } from "./looks";
 import {
   floorPixelsPerMetre, paintTurf, powerOfTwo, seeded, streetTile, textureSize, wallPixelsPerMetre, type Brush, type Floorplan,
 } from "./paint";
-import { activityName, MushroomPicks, patchSpot, RoomActivities } from "./roomActivities";
+import { activityName, MushroomPicks, patchSpot, RoomActivities, usedFrom } from "./roomActivities";
 import { Viewport } from "@babylonjs/core/Maths/math.viewport";
 import { dancePace, mixLights } from "./djMix";
 import { trackParts } from "./djTracks";
@@ -450,7 +450,7 @@ export class RoomScene {
    */
   approach(prop: PropView, room: RoomSnapshot, from: Spot, first?: Spot): Spot[] | undefined {
     const floor = (this.chunks && chunkAt(this.chunks, prop)) ?? room;
-    return wayToUse(room, prop, this.props, first ? [first] : besideSpots(prop, this.props, floor), from);
+    return wayToUse(room, prop, this.props, first ? [first] : besideSpots(prop, this.props, floor), from, usedFrom(prop));
   }
 
   /** The room's DJ booth plays <track> now: the dance floor lights up in its colours and pattern. */

@@ -4,7 +4,7 @@ import { besideSpots, wayToUse } from "./approach";
 import { catalogueStandKind, readingSpot } from "./catalogue";
 import { walkToward } from "./floor";
 import { onWorldFloor, place } from "./overworld";
-import { activityName } from "./roomActivities";
+import { activityName, serverReach, usedFrom } from "./roomActivities";
 import type { ChunkView, PropView } from "./types";
 
 type Spot = { x: number; z: number };
@@ -15,7 +15,7 @@ const box = (x0: number, z0: number, x1: number, z1: number) => ({ corners: [{ x
 /** The way a cat at <from> goes to use <prop> of <chunk>. */
 function wayOf(chunk: ChunkView, prop: PropView, from: Spot, first?: Spot): Spot[] | undefined {
   const { props } = place(chunk);
-  return wayToUse({ ...chunk, chunks: [chunk] }, prop, props, first ? [first] : besideSpots(prop, props, chunk), from);
+  return wayToUse({ ...chunk, chunks: [chunk] }, prop, props, first ? [first] : besideSpots(prop, props, chunk), from, usedFrom(prop));
 }
 
 /** Where a cat at <from> goes to use the first prop of <chunk>. */
@@ -64,6 +64,14 @@ describe("where a cat stands to use a prop", () => {
     const chunk = { ...plain, props: [booth], walkable: [box(-6, -2.2, -3, -1.6), box(-1, -6, 10, 6)] };
     const spot = goes(chunk, { x: 5, z: 0 });
     expect(spot?.x).toBeGreaterThan(-1);
+  });
+
+  // Mushrooms are picked from 1.5 m off at most: a spot further out than that is one the server refuses.
+  it("is no further off than the server lets the cat use it from", () => {
+    const mushrooms = { ...booth, kind: "field-mushrooms" };
+    const reach = booth.radius + 1.5;
+    expect(goes({ ...plain, props: [mushrooms], walkable: [box(-4 + reach + 0.4, -6, 10, 6)] }, { x: 5, z: 0 })).toBeUndefined();
+    expect(goes({ ...plain, props: [mushrooms], walkable: [box(-4 + reach - 0.6, -6, 10, 6)] }, { x: 5, z: 0 })?.x).toBeLessThan(-4 + reach);
   });
 
   // A button for something in a room walked out of long ago, or cut off by a wall across the world: the page froze for over
@@ -130,7 +138,7 @@ function startsIn(chunk: ChunkView, spawn: Spot): Spot[] {
       cells.push([i + di, j + dj]);
     }
   }
-  return cells.filter(([i, j]) => i === 0 && j === 0).map(([i, j]) => at(i, j));
+  return cells.filter(([i, j]) => i % 6 === 0 && j % 6 === 0).map(([i, j]) => at(i, j));
 }
 
 describe("everything to do in every room", () => {
@@ -147,16 +155,17 @@ describe("everything to do in every room", () => {
       .map((prop) => ({ name: `${name}: ${prop.kind} at ${(prop.x - chunk.x).toFixed(2)}, ${(prop.z - chunk.z).toFixed(2)}`, prop, chunk, starts }));
   });
 
-  it("has the tour booth among it", () => {
+  it("has the tour booth among it, and is tried from all over each room", () => {
     expect(things.length).toBeGreaterThan(50);
     expect(things.some(({ prop }) => prop.kind === "village2-tour-booth")).toBe(true);
+    expect(things.reduce((all, { starts }) => all + starts.length, 0)).toBeGreaterThan(1000);
   });
 
   it("is within a cat's reach from anywhere in its room: it walks there, near enough for the server", () => {
     const missed = things.flatMap(({ name, prop, chunk, starts }) => starts.filter((from) => {
       const way = wayOf(chunk, prop, from, prop.kind === catalogueStandKind ? readingSpot(prop) : undefined);
       const spot = way?.at(-1);
-      const reach = prop.radius + 3;
+      const reach = prop.radius + (serverReach[prop.kind] ?? 3);
       return !way || !spot || !getsThere(chunk, from, way) || Math.hypot(spot.x - prop.x, spot.z - prop.z) > reach;
     }).map((from) => `${name}, from ${(from.x - chunk.x).toFixed(1)}, ${(from.z - chunk.z).toFixed(1)}`));
     expect(missed).toEqual([]);
