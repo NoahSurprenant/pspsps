@@ -1654,6 +1654,37 @@ test("a phone taken out again gets its connection back at once, without waiting 
   }
 });
 
+test("a page left open over an update says that a new version is ready, and one nobody sees loads it", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    await enterWorld(page, "Calico");
+    // The server's page as an update leaves it: with another script.
+    await page.route((url) => url.pathname === "/", async (route) => {
+      if (route.request().resourceType() !== "fetch") return route.continue();
+      const html = await (await route.fetch()).text();
+      return route.fulfill({ contentType: "text/html", body: html.replace(/(<script[^>]*src=")[^"]+/, "$1/assets/game-NEW.js") });
+    });
+    const dropped = async (): Promise<void> => {
+      line.cut();
+      await expect(page.getByText("Connection lost. Getting you back…")).toBeVisible({ timeout: 15_000 });
+      line.mend();
+    };
+    await dropped();
+    await expect(page.getByText("A new version is ready.")).toBeVisible({ timeout: 50_000 });
+    await expect(page.getByRole("button", { name: "Load it" })).toBeVisible();
+    await expectRoom(page, "Town Square");
+
+    await dropped();
+    await lookAt(page, false);
+    // Loaded anew: the worlds to pick from.
+    await expect(page.getByRole("button", { name: /^Calico · / })).toBeVisible({ timeout: 50_000 });
+  } finally {
+    await close();
+  }
+});
+
 test("a phone whose connection comes back never takes the game from where the player plays now", async ({ browser }) => {
   test.setTimeout(150_000);
   const { page: phone, close } = await newPlayer(browser);

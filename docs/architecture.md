@@ -217,7 +217,8 @@ dropped is tried again for as long as the page is open (`reconnect.ts`). Each wa
 went away doesn't get every tab back at once. A tab that comes back walks in again only once it is looked at (`seen.ts`),
 and by `ReturnToWorld`, naming the connection it had (`RoomSnapshot.Tab`): the server lets it take up its own place, never
 one the player holds from another tab or device meanwhile. Then it says so, as a tab replaced while connected does, and only
-the player's tap takes the game over (`EnterWorld`). A connection that stays down is said under the title of whatever is
+the player's tap takes the game over (`EnterWorld`). A page back after an update still runs the old code: it loads anew by
+itself in a tab nobody sees, and else says that a new version is ready (`newVersion.ts`). A connection that stays down is said under the title of whatever is
 open, with a way to try again (`connectionNote.ts`).
 
 Chat goes the same way, through the room's chat filter (`ChatFilter`, a rule of `RoomState.Say`): word lists that

@@ -972,14 +972,29 @@ export class Overlay {
    * whatever shows, in the open dialog if there is one (the page behind it takes no taps).
    */
   setConnection(words: string | undefined, again: () => void): void {
+    this.setNote(words, "Try again", again, "alert");
+  }
+
+  /** Says, where a lost connection is said, that the game was updated since this page loaded, with a button that does <load>. */
+  offerUpdate(load: () => void): void {
+    this.setNote("A new version is ready.", "Load it", load, "status");
+  }
+
+  /** Whether the player has written something that isn't sent yet. */
+  get isWriting(): boolean {
+    return [...this.root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input:not([type=radio], [type=checkbox]), textarea")]
+      .some((field) => field.value !== "");
+  }
+
+  private setNote(words: string | undefined, action: string, act: () => void, role: "alert" | "status"): void {
     this.connection?.remove();
     this.connection = undefined;
     this.connectionSaid = false;
     if (words === undefined) return;
     const said = el("p", { text: words });
-    const note = el("div", { className: "connection-note" }, said, button("Try again", again, "primary"));
+    const note = el("div", { className: "connection-note" }, said, button(action, act, "primary"));
     // Read out as it comes; only then (placeConnection).
-    note.setAttribute("role", "alert");
+    note.setAttribute("role", role);
     this.connection = note;
     this.placeConnection();
     this.connectionSaid = true;

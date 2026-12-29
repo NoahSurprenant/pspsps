@@ -9,6 +9,7 @@ import {
   GameConnection, NetworkBannedError, fetchMe, fetchNetworkBan, fetchProviders, messageOf, playAsGuest, signOut,
 } from "./net";
 import { lazily, within } from "./lazy";
+import { isUpdated } from "./newVersion";
 import { whenSeen } from "./seen";
 import { ConnectionNote } from "./connectionNote";
 import { keepTrying, spread } from "./keepTrying";
@@ -555,6 +556,23 @@ function backAgain(): void {
   // And by an admin: a mute or lift, or a warning, sent while the connection was down never came.
   void refreshStanding();
   void rejoinOnceSeen();
+  void offerUpdate();
+}
+
+/**
+ * A page left open over an update runs the old code: once back, it loads anew by itself where nobody sees it and nothing is
+ * lost by it, and says that a new version is ready otherwise, never over a game or a sheet.
+ */
+async function offerUpdate(): Promise<void> {
+  const back = returns;
+  if (!(await isUpdated())) return;
+  if (document.hidden && !overlay.openDialogFor && !overlay.isWriting) {
+    window.location.reload();
+    return;
+  }
+  while (overlay.openDialogFor) await new Promise((later) => setTimeout(later, 5000));
+  // Down again meanwhile, or stopped: the note is for that, and the next time back asks anew.
+  if (back === returns && connection.up && !isBanned && !isReplaced) overlay.offerUpdate(() => window.location.reload());
 }
 
 // Counts the times the connection came back: only the last one walks back in.
