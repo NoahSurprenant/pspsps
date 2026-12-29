@@ -367,6 +367,7 @@ select {
 
 .worlds {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
 }
 
@@ -462,7 +463,12 @@ select {
 }
 
 @media (max-width: 16rem) {
-  .connection-note {
+  .connection-note,
+  .worlds button.world {
     flex-wrap: wrap;
+  }
+
+  .panel {
+    --side: 0.6rem;
   }
 }
