@@ -995,7 +995,7 @@ button.danger {
 /* The smallest phones: the pads' names and the song's readout still fit. */
 @media (max-width: 22rem) {
   .dj-mix-row {
-    grid-template-columns: 3.2rem repeat(3, minmax(0, 1fr));
+    grid-template-columns: 3.75rem repeat(3, minmax(0, 1fr));
     gap: 0.25rem;
   }
 
@@ -1606,12 +1606,20 @@ button.danger {
   background-image: url("./art/ui/closeInk.svg");
 }
 
+.neon .dj-mix-label {
+  font: var(--size-button) / 1 var(--lettering);
+}
+
 .sheet.dj-mix-sheet .dj-mix-rows .dj-mix-pad {
   padding-inline: 0.2rem;
 }
 
 @media (max-width: 22rem) {
   .sheet.dj-mix-sheet .dj-mix-rows .dj-mix-pad {
+    font-size: 0.9rem;
+  }
+
+  .neon .dj-mix-label {
     font-size: 0.95rem;
   }
 }
@@ -2605,10 +2613,6 @@ button.danger {
 
 .sheet.dj-mix-sheet.neon > button.close {
   background-image: url("./art/ui/close.svg");
-}
-
-.neon .dj-mix-label {
-  font: var(--size-button) / 1 var(--lettering);
 }
 
 /* The map: a red pin for each place, and the cat's own face where it is. */
