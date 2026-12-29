@@ -143,6 +143,10 @@ export const SCREENS: Screen[] = [
       // It opens at its top, on its heading, not scrolled down to the one button a new guest can press (Close).
       await expect(catalogue.getByRole("heading", { name: "Catalogue" })).toBeFocused();
       expect(await catalogue.evaluate((dialog) => dialog.scrollTop)).toBe(0);
+      // However far down it is read, its Close is there to press.
+      await catalogue.evaluate((dialog) => dialog.scrollTo(0, dialog.scrollHeight));
+      await expect(catalogue.getByRole("button", { name: "Close" })).toBeInViewport({ ratio: 1 });
+      await catalogue.evaluate((dialog) => dialog.scrollTo(0, 0));
       await expect(catalogue.getByRole("button", { name: "Buy the Party hat for 30 coins" })).toBeDisabled();
       await expect(catalogue.getByText("Your fur now")).toBeVisible();
       // Each thing to wear is pictured on the player's own cat: the pictures are taken one after another.

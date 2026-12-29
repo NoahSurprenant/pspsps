@@ -164,60 +164,6 @@ button:disabled {
   color: #b3261e;
 }
 
-/* The room bar: small, to leave the room in view. The coins, Friends and Worlds on one line (wrapping only on a screen
-   narrower than any phone). */
-.room-bar {
-  position: absolute;
-  top: 0.4rem;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  width: max-content;
-  max-width: calc(100% - 0.5rem);
-  box-sizing: border-box;
-  align-items: center;
-  gap: 0.15rem;
-  padding: 0.1rem 0.15rem 0.1rem 0.7rem;
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  border-radius: 999px;
-}
-
-.room-bar .coins {
-  margin-right: 0.2rem;
-}
-
-.room-bar button {
-  min-height: 2.1rem;
-  padding: 0.2rem 0.7rem;
-  font-size: 0.95rem;
-}
-
-/* A finger needs more than a mouse: 44 px tall on a touch screen. */
-@media (pointer: coarse) {
-  .room-bar button {
-    min-height: 2.75rem;
-  }
-}
-
-.room-bar .map-toggle {
-  display: grid;
-  place-items: center;
-  min-width: 2.75rem;
-  padding: 0.2rem;
-}
-
-.map-toggle::before {
-  content: "";
-  width: 1.15rem;
-  height: 0.9rem;
-  border: 2px solid currentColor;
-  border-radius: 2px;
-  transform: skewY(-9deg);
-  background: linear-gradient(to right, transparent 30%, currentColor 30% 39%, transparent 39% 62%, currentColor 62% 71%, transparent 71%);
-}
 
 .sheet.map-sheet {
   width: min(44rem, calc(100% - 1rem));
@@ -426,64 +372,7 @@ button:disabled {
   background: #fdebd3;
 }
 
-/* One button; its choices open above it, over the room, so they take no room of their own. */
-.emote-bar {
-  position: relative;
-}
 
-.emote-bar button {
-  padding: 0.35rem 0.8rem;
-  font-size: 0.9rem;
-}
-
-/* Throwing beside the emotes, for a finger: a mouse and keyboard throw with T. Pressed while aiming. */
-.emote-bar {
-  display: flex;
-  gap: 0.4rem;
-}
-
-.throw-toggle {
-  display: none;
-}
-
-@media (pointer: coarse) {
-  .throw-toggle {
-    display: inline-block;
-  }
-}
-
-.throw-toggle[aria-pressed="true"] {
-  background: var(--ink);
-  color: white;
-}
-
-.emote-list {
-  position: absolute;
-  bottom: calc(100% + 0.4rem);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  /* One row where it fits; on the narrowest phones a second, rather than running off the screen's edges. */
-  flex-wrap: wrap;
-  justify-content: center;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: calc(100vw - 1rem);
-  gap: 0.4rem;
-  padding: 0.4rem;
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  border-radius: 1rem;
-}
-
-.emote-list[hidden] {
-  display: none;
-}
-
-.coins {
-  font-weight: bold;
-  white-space: nowrap;
-}
 
 .fishing {
   white-space: nowrap;

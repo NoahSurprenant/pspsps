@@ -1,5 +1,5 @@
 import { whenSeen } from "./whenSeen";
-import { el } from "./dom";
+import { drawnWords, el, unseen } from "./dom";
 import { FRAME_RATES, type FrameRate } from "./frameLimit";
 import { exitAction, exitSide } from "./doors";
 import { openOnFocus } from "./hatches";
@@ -242,7 +242,7 @@ export class Overlay {
     // A muted player sees why and until when in place of the chat box (setChatMute).
     const muted = el("p", { className: "muted-note", id: "muted-note" });
     muted.hidden = true;
-    const form = el("form", { className: "chat-bar" }, muted, input, button("Send", () => {}, "primary"));
+    const form = el("form", { className: "chat-bar" }, muted, input, drawn(button("Send", () => {}, "primary"), "send"));
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const text = input.value.trim();
@@ -257,7 +257,7 @@ export class Overlay {
         const pick = button(label, () => {
           closeEmotes();
           emote(name);
-        });
+        }, `emote-pick ${name}`);
         pick.title = `${label} (${key})`;
         pick.setAttribute("aria-keyshortcuts", key);
         return pick;
@@ -265,10 +265,10 @@ export class Overlay {
       ...tourButton(keys.tour, () => closeEmotes()),
     );
     choices.hidden = true;
-    const openEmotes = button("😺 Emotes", () => {
+    const openEmotes = drawn(button("Emotes", () => {
       choices.hidden = !choices.hidden;
       openEmotes.setAttribute("aria-expanded", String(!choices.hidden));
-    }, "emote-toggle");
+    }), "emote-toggle");
     openEmotes.setAttribute("aria-haspopup", "true");
     openEmotes.setAttribute("aria-expanded", "false");
     const closeEmotes = () => {
@@ -277,7 +277,7 @@ export class Overlay {
     };
     // A finger's throw button beside the emotes (a mouse and keyboard throw with T, and show none).
     const aim = keys.aim;
-    const throwButton = aim ? [button("Throw", () => aim.toggle(), "throw-toggle")] : [];
+    const throwButton = aim ? [drawn(button("Throw", () => aim.toggle()), "throw-toggle")] : [];
     for (const toggle of throwButton) {
       toggle.title = "Throw (T)";
       toggle.setAttribute("aria-keyshortcuts", "T");
@@ -286,16 +286,15 @@ export class Overlay {
     const emotes = el("div", { className: "emote-bar" }, openEmotes, ...throwButton, choices);
     // The room the cat arrived in, until it walks into another (setHere).
     this.here = undefined;
-    const map = button("", () => this.showMap(room, keys.travel, keys.goHome), "map-toggle");
-    map.setAttribute("aria-label", "World map");
+    const map = drawn(button("World map", () => this.showMap(room, keys.travel, keys.goHome)), "bar-map");
     map.setAttribute("aria-haspopup", "dialog");
     this.replace(
       // Small, to leave the room in view: the coins, friends, world map and world picker.
       el("div", { className: "room-bar" },
-        el("span", { className: "coins", id: "coins", text: coinText(coins) }),
-        ...(this.onFriends ? [button("Friends", this.onFriends)] : []),
+        el("span", { className: "coins", id: "coins" }, ...drawnWords(coinText(coins))),
+        ...(this.onFriends ? [drawn(button("Friends", this.onFriends), "bar-friends")] : []),
         ...(room.rooms.length >= 2 ? [map] : []),
-        button("Worlds", leave, "quiet"),
+        drawn(button("Worlds", leave), "bar-worlds"),
       ),
       // The cat, the doors and the catalogue are drawn on the canvas, which the keyboard can't reach: a button for each,
       // unseen until it has focus.
@@ -401,7 +400,7 @@ export class Overlay {
     box.hidden = state === "idle" && !this.pondNear;
     switch (state) {
       case "idle":
-        box.replaceChildren(button("🎣 Fish", controls.fish));
+        box.replaceChildren(worded(button("🎣 Fish", controls.fish, "primary")));
         break;
       case "casting":
         box.replaceChildren(el("span", { text: "Casting…" }));
@@ -421,7 +420,7 @@ export class Overlay {
   setCoins(coins: number): void {
     const counter = this.root.querySelector<HTMLElement>("#coins");
     if (counter) {
-      counter.textContent = coinText(coins);
+      counter.replaceChildren(...drawnWords(coinText(coins)));
     }
   }
 
@@ -758,7 +757,7 @@ export class Overlay {
     this.openDialog({ kind: "catalogue" }, "catalogue",
       openingHeading("Catalogue"),
       el("p", { className: "catalogue-blurb", text: catalogueBlurb(shop) }),
-      el("p", { className: "purse", text: `You have ${coinText(shop.coins)}` }),
+      el("p", { className: "purse" }, ...drawnWords(`You have ${coinText(shop.coins)}`)),
       sortChoice(sort, (chosen) => {
         // Kept for next time, and the catalogue drawn again in that order (in place: the choice keeps the focus).
         keepCatalogueSort(() => localStorage, chosen);
@@ -790,7 +789,7 @@ export class Overlay {
       openingHeading("Dressing room"),
       el("p", { className: "dressing-blurb", text: "Try on anything the shop sells. Nothing is bought until you say so." }),
       portrait(picture),
-      el("p", { className: "purse", text: `You have ${coinText(coins)}` }),
+      el("p", { className: "purse" }, ...drawnWords(`You have ${coinText(coins)}`)),
       el("div", { className: "dressing-parts" }, ...room.parts.map((part) => dressingChoice(part, (value) => {
         choose(part.part, value);
         // The mirror is drawn again, and the choice is a new element: the focus goes to it, whether or not the old one
@@ -830,13 +829,16 @@ export class Overlay {
       clothesNames: [shop.feet, shop.body, shop.face, shop.hand].map(nameOf).filter((name): name is string => name !== undefined),
     });
     this.openDialog({ kind: "own-card" }, "player-card own-card",
-      openingHeading(name),
-      rename.editing ? renameForm(name, rename) : renameButton(rename.start),
-      portrait(picture),
-      ...(goHome ? [button("Go home", goHome)] : []),
-      el("p", { className: "fur" }, swatchOf(shop.furColor), el("span", { text: `${shop.furColor} fur` })),
-      el("p", { text: wearing ?? "Wearing nothing yet", className: "wearing" }),
-      ...ninjaRank(shop.gems),
+      el("div", { className: "card-head" }, openingHeading(name), ...(rename.editing ? [] : [renameButton(rename.start)])),
+      ...(rename.editing ? [renameForm(name, rename)] : []),
+      // Its picture, and beside it what it is and the way home.
+      el("div", { className: "card-top" },
+        portrait(picture),
+        el("div", { className: "card-facts" },
+          el("p", { className: "fur" }, swatchOf(shop.furColor), el("span", { text: `${shop.furColor} fur` })),
+          el("p", { text: wearing ?? "Wearing nothing yet", className: "wearing" }),
+          ...ninjaRank(shop.gems),
+          ...(goHome ? [button("Go home", goHome, "primary go-home")] : []))),
       ...(frogs ? cardFrogsSection(frogs.rows, frogs.open) : []),
       ...(hasBoughtToWear(shop)
         ? []
@@ -886,7 +888,7 @@ export class Overlay {
     const dialog = el("dialog", { className: `sheet ${className}` },
       ...children,
       el("p", { className: "dialog-message", id: "dialog-message" }),
-      button("Close", () => this.closeDialog(true), "quiet"),
+      closeButton(() => this.closeDialog(true)),
     );
     dialog.setAttribute("aria-labelledby", "dialog-title");
     dialog.addEventListener("close", () => {
@@ -1137,7 +1139,10 @@ export class Overlay {
 /** One item in the shop: a fur's colour, its name, its price or whether it's worn, and its button. */
 function shopItem(row: ShopRow, act: (action: ShopAction, itemId: string) => void, picture?: CatPicture): HTMLElement {
   const { item } = row;
-  const status = el("span", { className: "item-status", id: `item-${item.id}`, text: row.reason ? `${row.status} · ${row.reason}` : row.status });
+  // The price on a tag of its own, and after it what is still needed for it.
+  const status = el("span", { className: "item-status", id: `item-${item.id}` },
+    el("span", { className: row.status.startsWith("🪙") ? "price-tag" : "item-standing" }, ...drawnWords(row.status)),
+    ...(row.reason ? [unseen(" · "), el("span", { className: "item-reason", text: row.reason })] : []));
   const children: Node[] = [];
   if (picture) {
     // The player's cat with the item on: what it is, and how it would look, before buying.
@@ -1380,6 +1385,28 @@ function button(
   return element;
 }
 
+/** <button> with a picture in place of its words (roomUi.css draws one for <picture>), which stay its name and its tooltip. */
+function drawn(button: HTMLButtonElement, picture: string): HTMLButtonElement {
+  const words = button.textContent ?? "";
+  button.classList.add("drawn-button", picture);
+  button.title = words;
+  button.replaceChildren(unseen(words));
+  return button;
+}
+
+/** <button> with its words' emoji drawn in the game's own art. */
+function worded(button: HTMLButtonElement): HTMLButtonElement {
+  button.replaceChildren(...drawnWords(button.textContent ?? ""));
+  return button;
+}
+
+/** A dialog's Close: a cross on a sheet, its word on a game over the whole screen (style.css and roomUi.css). */
+function closeButton(close: () => void): HTMLButtonElement {
+  const made = button("", close, "quiet close");
+  made.append(el("span", { className: "close-word", text: "Close" }));
+  return made;
+}
+
 /** A note as a paragraph (an error in red), or nothing. */
 function noteParagraph(note: Note | undefined): HTMLElement[] {
   return note ? [el("p", { text: note.text, className: note.error ? "error" : "note" })] : [];
@@ -1432,7 +1459,7 @@ function tourButton(tour: (() => void) | undefined, closeEmotes: () => void): HT
 
 /** The small control under the player's own name on their own card, to open the inline Rename box. */
 function renameButton(start: () => void): HTMLElement {
-  const edit = button("Rename", start, "quiet");
+  const edit = button("Rename", start, "quiet rename");
   edit.setAttribute("aria-label", "Rename your cat");
   return edit;
 }

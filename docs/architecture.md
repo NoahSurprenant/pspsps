@@ -191,8 +191,9 @@ once every ten seconds, so everyone who sees the cat hears it; a home, or a room
 breaks a long line between words, a word too wide for a line (a link, writing without spaces) inside it, and hangs by its
 bottom over the cat's name; a long line shows longer (`client/src/look.ts`).
 
-The room bar shows the coins, Friends, a map icon where there are at least three public rooms, and Worlds. The room's name is the page's title
-("Cat Café · pspsps"), which the tab and screen readers say. A tap on the room goes to the first of these along its
+The room bar, a cat's collar, shows the coins, and Friends, the map (where there are at least three public rooms) and
+Worlds as pictures, their words kept as their names and tooltips. The room's name is the page's title ("Cat Café · pspsps"),
+which the tab and screen readers say. A tap on the room goes to the first of these along its
 ray, not the nearest: another cat (its card), a door, the pond, the player's own cat (their own card), the catalogue
 stand, a prop (the cat walks beside it), the floor. So a door just behind the player's own cat still takes the tap.
 A tap past the playable floor walks towards it as far as the room's edge. A ring briefly marks the destination.
@@ -200,6 +201,12 @@ Holding WASD walks in screen directions, including diagonally, through the same 
 The camera starts closer on a portrait touch screen. Wheel and pinch zoom stay within the room's zoom limits.
 At closer zoom the aim follows the player's cat within the bounds of the floor: across, up to the side walls; along,
 between the front edge just over the bars and the back wall's top at the screen's top.
+
+What is over the room is drawn in `client/src/roomUi.css`, which loads with the first room (`main.ts`, `makeStage`) with
+its pictures (`client/src/art/ui`) and lettering (`client/src/fonts`, with its licence), so the sign-in screen carries none
+of it; `style.css` has the rest. Its head has the rules that keep it one family (one ink outline to a thing and none inside
+it, one main button to a view) and the colours, sizes and corners to use. An emoji in our words with a picture of its own
+(the coin, the fish) is drawn by `drawnWords` (`dom.ts`), the words themselves unchanged.
 
 Chat goes the same way, through the room's chat filter (`ChatFilter`, a rule of `RoomState.Say`): word lists that
 either star a word out or refuse the whole line, seeing through accents, look-alike letters, digits for letters,

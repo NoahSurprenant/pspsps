@@ -89,6 +89,8 @@ const stage = lazily(async (): Promise<RoomScene> => {
 async function makeStage(): Promise<RoomScene> {
   const [{ Engine }, { RoomScene }, { Logger }, { loadContent }] = await Promise.all([
     import("@babylonjs/core/Engines/engine"), import("./scene"), import("@babylonjs/core/Misc/logger"), import("./looks"),
+    // The look of everything over the room: its pictures and lettering are for the rooms, so signing in stays light.
+    import("./roomUi.css"),
   ]);
   await loadContent();
   const canvas = required<HTMLCanvasElement>("#game");

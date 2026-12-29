@@ -60,7 +60,7 @@ export function cartRunPanel(
     el("p", { text: `The same trick twice before a bend pays half. ${paysLine("cartRun")}.` }),
   );
   const hud = hudElements();
-  const element = el("div", { className: "cart-run" },
+  const element = el("div", { className: "cart-run mine" },
     el("h2", { text: "Mine Cart Run", id: "dialog-title" }),
     el("div", { className: "cart-run-stage" }, canvas, hud.element),
     status, buttons, tricks, mute,
