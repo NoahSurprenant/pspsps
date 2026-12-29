@@ -157,6 +157,9 @@ public sealed class SummitNinja
     /// <summary>The snowman its planned strike is at, by ID.</summary>
     internal int? AtSnowman { get; set; }
 
+    /// <summary>Whether it has seen the turn just played end (<see cref="SummitSiege.Seen"/>).</summary>
+    internal bool Watching { get; set; }
+
     /// <summary>The teammate its planned heal or help is for.</summary>
     internal Element? AtNinja { get; set; }
 
@@ -209,8 +212,8 @@ public sealed class Snowman
 /// played; then each snowman moves and strikes; then the teammates helped up get up. A ninja with no health left is stuck in
 /// the snow until revived. Moves, strikes, heals and hits fill a ninja's power meter; a full meter gives a power card of its
 /// element (<see cref="MaxCards"/> held at most). Three rounds of snowmen: the team wins when the third round's last snowman
-/// melts, and loses when every ninja is stuck, or when the ones standing do nothing for <see cref="BlockedTurns"/> turns behind
-/// stuck teammates no snowman can get past.
+/// melts, and loses when every ninja is stuck, or when nobody plans a thing for <see cref="BlockedTurns"/> turns while the ones
+/// standing are behind stuck teammates no snowman can get past.
 /// </summary>
 public sealed partial class SummitSiege
 {
@@ -244,9 +247,11 @@ public sealed partial class SummitSiege
     public const int HelpedUpWith = 1;
 
     /// <summary>
-    /// How many turns in a row the ninjas standing may do nothing while no snowman has a way to any of them (one in a corner,
-    /// say, its stuck teammates on both tiles beside it): then the game is lost, as nothing would ever happen in it again. A
-    /// move, a strike, a heal, a card or a help up starts the count anew.
+    /// How many turns in a row may run out of time with nothing planned by anyone while no snowman has a way to any ninja
+    /// standing (one in a corner, say, its stuck teammates on both tiles beside it): then the game is lost, as nothing would
+    /// ever happen in it again. Any plan starts the count anew, if only to stay and be ready; so does a ninja coming back. A
+    /// turn counts only once each ninja standing has seen it end (<see cref="Seen"/>), so none is lost by one whose connection
+    /// is down, and the last is told of (<see cref="LastChance"/>).
     /// </summary>
     public const int BlockedTurns = 5;
 
@@ -275,6 +280,9 @@ public sealed partial class SummitSiege
     private readonly List<SummitStep> _steps = [];
     private int _nextSnowman;
     private int _blockedFor;
+
+    /// <summary>The turn just played ran out with nothing planned and nothing to come (BlockedTurns): counted once it is seen.</summary>
+    private bool _idle;
 
     /// <param name="random">A number from 0 up to but not including its argument: the ninjas' start rows and the snowmen of each round, and a snowman's choice between equals.</param>
     /// <param name="rounds">The snowmen of round 1 to 3; by default 1 to <see cref="MostSnowmen"/> of any kinds, on free tiles of the right-hand columns, drawn with <paramref name="random"/>.</param>
@@ -325,6 +333,9 @@ public sealed partial class SummitSiege
 
     /// <summary>Whether the win counts toward each ninja's wins: only a game that lasted <see cref="CountsAfter"/>.</summary>
     public bool Counts => Won && EndedAt is { } ended && ended - StartedAt >= CountsAfter;
+
+    /// <summary>Whether the game is lost if this turn too runs out with nothing planned (<see cref="BlockedTurns"/>): the ninjas are told.</summary>
+    public bool LastChance => State == SummitState.Playing && _blockedFor == BlockedTurns - 1 && Unplanned;
 
     /// <summary>The cats a win is counted for: those still at the table, stuck or not.</summary>
     public IReadOnlyList<Guid> Winners => Won ? [.. _ninjas.Where(n => !n.Left).Select(n => n.Id)] : [];
@@ -492,9 +503,40 @@ public sealed partial class SummitSiege
             return false;
         }
 
-        Resolve(now);
+        Resolve(now, timeUp: true);
         return true;
     }
+
+    /// <summary>
+    /// The ninja <paramref name="id"/> sees the game as it stands: its browser asked, as it does when a turn has played out.
+    /// Once every ninja standing has seen a turn nobody planned while the last one is shown (<see cref="ShowFor"/>), it counts
+    /// toward <see cref="BlockedTurns"/>, and the last of them ends the game. One whose connection is down sees nothing, and
+    /// one that comes back later than that has the count start anew.
+    /// </summary>
+    public void Seen(Guid id, DateTimeOffset now)
+    {
+        if (!_idle || State != SummitState.Playing || now > Deadline - PlanWithin || Ninja(id) is not { Standing: true } ninja)
+        {
+            return;
+        }
+
+        ninja.Watching = true;
+        if (_ninjas.Exists(n => n.Standing && !n.Watching))
+        {
+            return;
+        }
+
+        _idle = false;
+        _blockedFor++;
+        Version++;
+        if (_blockedFor >= BlockedTurns)
+        {
+            End(won: false, now);
+        }
+    }
+
+    // Nobody at the table has planned anything this turn (a stuck ninja with nothing to plan is ready without).
+    private bool Unplanned => _ninjas.TrueForAll(n => n.Left || n.Plan is null);
 
     /// <summary>
     /// Gets up from the table. Before the game starts, the role is free again; during one, the ninja leaves the mountain (the
@@ -564,6 +606,9 @@ public sealed partial class SummitSiege
         ninja.Left = false;
         ninja.Ready = ninja.Stuck && !ninja.HasReviveCard;
         ninja.Plan = null;
+        // The turns that ran out before it came back are not held against it.
+        _blockedFor = 0;
+        _idle = false;
         Version++;
     }
 
@@ -789,8 +834,9 @@ public sealed partial class SummitSiege
 
     // The turn plays out: the ninjas move, strike and heal, the power cards go off, the revive cards are played; the snowmen
     // move and strike; the teammates helped up get up, and the flames burn. Then the round or the game may be over.
-    private void Resolve(DateTimeOffset now)
+    private void Resolve(DateTimeOffset now, bool timeUp = false)
     {
+        var unplanned = timeUp && Unplanned;
         _steps.Clear();
         Turns++;
         var standing = _ninjas.Where(n => n.Standing).ToList();
@@ -838,6 +884,7 @@ public sealed partial class SummitSiege
 
         HelpUp();
         Burn();
+        CountIdle(unplanned);
         AfterTurn(now);
     }
 
@@ -1184,22 +1231,30 @@ public sealed partial class SummitSiege
         }
     }
 
-    // Whether nothing happened to or by any ninja in the turn just played, and no snowman has a way to one standing.
+    // Whether snowmen are left and none of them has a way to a ninja standing.
     private bool StandOff() =>
-        !Boss && _snowmen.Count > 0 && !_steps.Exists(step => step.Ninja is not null)
-        && !_snowmen.Exists(snowman => TurnsToStrike(snowman).ContainsKey((snowman.X, snowman.Y)));
+        !Boss && _snowmen.Count > 0 && !_snowmen.Exists(snowman => TurnsToStrike(snowman).ContainsKey((snowman.X, snowman.Y)));
 
-    // Every ninja stuck (or gone), or too long a stand-off (BlockedTurns), loses the game; every snowman melted ends the round,
-    // the third the game, won.
-    private void AfterTurn(DateTimeOffset now)
+    // A turn nobody planned in a stand-off waits to be seen (Seen); any other, or one the last of which wasn't seen, starts the
+    // count anew.
+    private void CountIdle(bool unplanned)
     {
-        _blockedFor = StandOff() ? _blockedFor + 1 : 0;
-        if (_blockedFor >= BlockedTurns)
+        var unseen = _idle;
+        _idle = unplanned && StandOff();
+        if (unseen || !_idle)
         {
-            End(won: false, now);
-            return;
+            _blockedFor = 0;
         }
 
+        foreach (var ninja in _ninjas)
+        {
+            ninja.Watching = false;
+        }
+    }
+
+    // Every ninja stuck (or gone) loses the game; every snowman melted ends the round, the third the game, won.
+    private void AfterTurn(DateTimeOffset now)
+    {
         if (!_ninjas.Exists(n => n.Standing))
         {
             End(won: false, now);

@@ -395,8 +395,17 @@ export class SnowSession {
     if (!view || view.state === "none") return view?.boss ? "Choose your ninja to fight Tusk: fire, water or snow." : "Choose your ninja: fire, water or snow.";
     if (view.state === "waiting") return waitingWords(view);
     if (view.state === "over") return view.boss ? tuskOverWords(view) : overWords(view);
+    if (view.lastChance) return this.lastChanceWords(view);
     if (this.showing) return turnWords(view, view.last);
     return this.planWords(view);
+  }
+
+  /** Said for the whole of the last turn nobody may let run out (SummitSiege.LastChance), until somebody plans one. */
+  private lastChanceWords(view: SnowView): string {
+    const me = this.me;
+    if (me && !me.left && !me.stuck) return "Last chance: move, strike or press Ready this turn, or the snowmen win!";
+    const names = view.ninjas.filter((ninja) => !ninja.left && !ninja.stuck).map((ninja) => ninja.name);
+    return `Last chance: if ${names.join(" and ")} does nothing this turn, the snowmen win!`;
   }
 
   private planWords(view: SnowView): string {

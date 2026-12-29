@@ -221,6 +221,24 @@ describe("what the table says", () => {
     expect(turnWords(view, [step("move")])).toBe("The turn plays out.");
   });
 
+  // Nobody has planned a thing for a while and no snowman can get to them: the next turn like it loses the game.
+  it("warns of the last turn to do something in, from its start until something is planned", async () => {
+    const cornered = [ninja("fire", 1, 0, { stuck: true, health: 0 }), ninja("water", 0, 0), ninja("snow", 0, 1, { stuck: true, health: 0 })];
+    const { session, answer } = sitting(table({ ninjas: cornered, lastChance: true, msLeft: (planWithin + showFor) * 1000 }));
+    await session.sit("");
+    expect(session.showing).toBe(true);
+    expect(session.status).toBe("Last chance: move, strike or press Ready this turn, or the snowmen win!");
+    session.tick(showFor + 1);
+    expect(session.status).toContain("Last chance");
+    answer(table({ ninjas: cornered, lastChance: false, msLeft: 5000 }));
+    await session.news();
+    expect(session.status).not.toContain("Last chance");
+
+    const stuck = sitting(table({ ninjas: cornered, lastChance: true, yourRole: "fire" })).session;
+    await stuck.sit("");
+    expect(stuck.status).toBe("Last chance: if Bo does nothing this turn, the snowmen win!");
+  });
+
   it("says who won, and counts the player's wins", async () => {
     const won = sitting(table({ state: "over", won: true }));
     await won.session.sit("");

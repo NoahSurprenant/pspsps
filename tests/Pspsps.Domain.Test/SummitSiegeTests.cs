@@ -310,40 +310,125 @@ public sealed class SummitSiegeTests
         return game;
     }
 
-    [Test]
-    public void ANinjaNoSnowmanCanGetTo_ThatDoesNothing_LosesTheGameAfterAFewTurns()
+    /// <summary>A turn runs out with nothing planned; then the cats given (every one, unless told) see how it ended.</summary>
+    private static void RunOut(SummitSiege game, params Guid[] seenBy)
     {
-        var game = Cornered();
-        for (var turn = 1; turn < SummitSiege.BlockedTurns; turn++)
+        var due = game.Deadline + SummitSiege.Grace;
+        game.Hurry(due);
+        foreach (var cat in seenBy.Length > 0 ? seenBy : [Ann, Bo, Cy])
         {
-            Turn(game, At(8 + turn));
+            game.Seen(cat, due + TimeSpan.FromSeconds(1));
         }
-
-        var before = game.State;
-        Turn(game, At(20));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(before, Is.EqualTo(SummitState.Playing));
-            Assert.That((game.State, game.Won), Is.EqualTo((SummitState.Over, false)));
-        });
     }
 
     [Test]
-    public void ANinjaNoSnowmanCanGetTo_PlaysOn_WhenItDoesSomething()
+    public void ANinjaNoSnowmanCanGetTo_ThatLetsEveryTurnRunOut_IsWarned_ThenLosesTheGame()
+    {
+        var game = Cornered();
+        var warned = new List<bool>();
+        for (var turn = 1; turn < SummitSiege.BlockedTurns; turn++)
+        {
+            warned.Add(game.LastChance);
+            RunOut(game);
+        }
+
+        var before = (game.State, game.LastChance);
+        RunOut(game);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(warned, Has.All.False);
+            Assert.That(before, Is.EqualTo((SummitState.Playing, true)), "warned for the whole of the last turn");
+            Assert.That((game.State, game.Won, game.LastChance), Is.EqualTo((SummitState.Over, false, false)));
+        });
+    }
+
+    /// <summary>Whatever it does, if only press Ready, the count starts anew: four turns let run out, one planned, over and over.</summary>
+    [TestCase(SummitAction.None, 0, 0, TestName = "ANinjaNoSnowmanCanGetTo_PlaysOn_WhenItPressesReady")]
+    [TestCase(SummitAction.Target, 1, 0, TestName = "ANinjaNoSnowmanCanGetTo_PlaysOn_WhenItHelpsATeammateUp")]
+    public void ANinjaNoSnowmanCanGetTo_PlaysOn(SummitAction action, int targetX, int targetY)
+    {
+        var game = Cornered();
+        for (var round = 0; round < 3 && Fire(game).Stuck; round++)
+        {
+            for (var turn = 1; turn < SummitSiege.BlockedTurns; turn++)
+            {
+                RunOut(game);
+            }
+
+            Assert.That(game.LastChance, Is.True);
+            var before = game.Deadline;
+            game.Plan(Cy, new SummitPlan(0, 0, action, targetX, targetY), ready: false, before);
+            Assert.That(game.LastChance, Is.False, "it has something planned");
+            RunOut(game);
+        }
+
+        Assert.That((game.State, game.LastChance), Is.EqualTo((SummitState.Playing, false)));
+    }
+
+    /// <summary>Fire in the corner strikes the brute, which can't get to it, whenever it comes near, and only presses Ready when not: it wins.</summary>
+    [Test]
+    public void ANinjaNoSnowmanCanGetTo_ThatOnlyStrikesFromThere_MeltsTheSnowman()
+    {
+        var game = Arena((0, 3), (1, 0), (0, 1), Brute(1, 1));
+        for (var turn = 0; turn < 20 && !(Water(game).Stuck && Snow(game).Stuck); turn++)
+        {
+            Turn(game, At(turn));
+        }
+
+        Turn(game, At(20), (Ann, new SummitPlan(0, 1 + 1, SummitAction.None, 0, 0)));
+        Turn(game, At(21), (Ann, new SummitPlan(0, 0, SummitAction.None, 0, 0)));
+        var corner = (Fire(game).X, Fire(game).Y, Fire(game).Standing);
+        for (var turn = 22; turn < 200 && game.Round == 1 && game.State == SummitState.Playing; turn++)
+        {
+            var brute = game.Snowmen[0];
+            var near = SummitSiege.Distance(0, 0, brute.X, brute.Y) <= Fire(game).Stats.Range;
+            Turn(game, At(turn), (Ann, new SummitPlan(0, 0, near ? SummitAction.Target : SummitAction.None, brute.X, brute.Y)));
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(corner, Is.EqualTo((0, 0, true)));
+            Assert.That((game.State, game.Round), Is.EqualTo((SummitState.Playing, 2)));
+        });
+    }
+
+    /// <summary>Its connection down, a ninja sees no turn end: those don't count, and the count starts anew once it is back.</summary>
+    [Test]
+    public void ANinjaNoSnowmanCanGetTo_IsNotLost_WhileItsConnectionIsDown_OrItHasJustComeBack()
     {
         var game = Cornered();
         for (var turn = 1; turn < SummitSiege.BlockedTurns; turn++)
         {
-            Turn(game, At(8 + turn));
+            RunOut(game);
         }
 
-        Turn(game, At(20), (Cy, new SummitPlan(0, 0, SummitAction.Target, 1, 0)));
+        for (var turn = 0; turn < 10; turn++)
+        {
+            // Only its teammates' browsers look.
+            RunOut(game, Ann, Bo);
+        }
+
+        var down = (game.State, game.LastChance);
+        // Seen too late, long after the turn was shown: it was away as it ended.
+        RunOut(game, Ann);
+        game.Seen(Cy, game.Deadline);
+        for (var turn = 1; turn < SummitSiege.BlockedTurns; turn++)
+        {
+            RunOut(game);
+        }
+
+        var back = game.State;
+        // The connection dropped for good this time, and it takes its role back.
+        Assert.That(game.LastChance, Is.True);
+        game.Leave(Ann, At(500));
+        game.Join(Ann, "Ann", Element.Fire, At(501));
 
         Assert.Multiple(() =>
         {
-            Assert.That(game.State, Is.EqualTo(SummitState.Playing));
-            Assert.That(Fire(game).Standing, Is.True, "helped up");
+            Assert.That(down, Is.EqualTo((SummitState.Playing, false)));
+            Assert.That(back, Is.EqualTo(SummitState.Playing));
+            Assert.That((game.State, game.LastChance), Is.EqualTo((SummitState.Playing, false)), "a cat back starts it anew");
         });
     }
 
@@ -751,7 +836,7 @@ public sealed class SummitSiegeTests
                     game.Plan(ninja.Id, turn < playedFor ? AnyPlan(game, ninja, random) : Stay(ninja), ready: false, At(turn));
                 }
 
-                game.Hurry(game.Deadline + SummitSiege.Grace);
+                RunOut(game);
             }
 
             return (Seed: seed, Game: game);
