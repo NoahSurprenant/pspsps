@@ -98,8 +98,8 @@ const stage = lazily(async (): Promise<RoomScene> => {
 });
 
 async function makeStage(): Promise<RoomScene> {
-  const [{ Engine }, { RoomScene }, { Logger }, { loadContent }] = await Promise.all([
-    import("@babylonjs/core/Engines/engine"), import("./scene"), import("@babylonjs/core/Misc/logger"), import("./looks"),
+  const [{ drawAs, sharpEngine }, { RoomScene }, { Logger }, { loadContent }] = await Promise.all([
+    import("./sharpEngine"), import("./scene"), import("@babylonjs/core/Misc/logger"), import("./looks"),
     // The look of everything over the room, and of the games in it: none of it is needed to sign in.
     import("./roomUi.css"), import("./gameUi.css"),
   ]);
@@ -111,11 +111,15 @@ async function makeStage(): Promise<RoomScene> {
   }
   // Babylon makes the canvas a Tab stop (tabindex 1), again whenever the pointer moves over it; the room is played
   // with the pointer and the buttons, so it isn't a stop at all.
-  const engine = new Engine(canvas, true, { stencil: true, canvasTabIndex: -1 });
+  drawAs(openedWith, () => frameRate);
+  const { engine, picture, frame, dispose } = sharpEngine(canvas, "room", { stencil: true, canvasTabIndex: -1 });
   let made: RoomScene;
   try {
     const touch = matchMedia("(pointer: coarse)").matches;
     made = new RoomScene(engine, undefined, touch, () => maxFps(frameRate, touch));
+    made.beforeFrame = frame;
+    // What a room takes to be drawn at first is not how fast it is drawn after.
+    made.onShown = () => picture.rest();
     // Outdoors is lit by the hour of the player's own clock (?hour= to see another; noon under automation).
     made.hourNow = hourClock(openedWith, navigator.webdriver);
     // And under the world's weather (?weather= to see one; clear under automation), with thunder unless automated.
@@ -123,10 +127,9 @@ async function makeStage(): Promise<RoomScene> {
     made.weatherSounds = navigator.webdriver ? undefined : weatherSounds(localStorage);
   } catch (error) {
     // Nothing left behind for the next try: it makes its own engine.
-    engine.dispose();
+    dispose();
     throw error;
   }
-  window.addEventListener("resize", () => engine.resize());
   roomGestures(canvas, (x, y) => made.tapScreen(x, y), (factor) => made.zoomBy(factor));
   // The right button walks the cat straight (below): no menu over the room.
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());

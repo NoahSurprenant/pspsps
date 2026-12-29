@@ -8,7 +8,6 @@ import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
-import { Engine } from "@babylonjs/core/Engines/engine";
 import type { Material } from "@babylonjs/core/Materials/material";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
@@ -26,6 +25,7 @@ import { type FireSession, innerStones, kindAt, seatColours, type StoneKind } fr
 import { emberHallParts } from "./dojoSets";
 import { ball, buildSet, drum } from "./gameSet";
 import type { Part } from "./props";
+import { sharpEngine } from "./sharpEngine";
 
 const ink = "#241c2e";
 /** How many stones the ring has (FireStones.StoneCount). */
@@ -593,19 +593,14 @@ export interface FireTableView {
 export async function fireView(
   canvas: HTMLCanvasElement, outfitOf: (id: string) => Outfit, loadModel: (scene: Scene) => Promise<AssetContainer>,
 ): Promise<FireTableView> {
-  const engine = new Engine(canvas, true, { stencil: true }, true);
-  const resized = new ResizeObserver(() => engine.resize());
-  resized.observe(canvas);
-  const dispose = () => {
-    resized.disconnect();
-    engine.dispose();
-  };
+  const { engine, frame, dispose } = sharpEngine(canvas, "game", { stencil: true });
   try {
     const scene = new Scene(engine);
     scene.detachControl();
     const table = new FireScene(scene, await loadModel(scene), outfitOf);
     return {
       draw: (session) => {
+        frame();
         table.fit(engine.getAspectRatio(table.camera));
         table.update(session);
         scene.render();

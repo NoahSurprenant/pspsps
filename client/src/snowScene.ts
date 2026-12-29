@@ -10,7 +10,6 @@ import "@babylonjs/core/Culling/ray";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
-import { Engine } from "@babylonjs/core/Engines/engine";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -24,6 +23,7 @@ import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { cliffTopParts } from "./dojoSets";
 import { ball, block, buildSet, drum, furniture } from "./gameSet";
 import type { Part } from "./props";
+import { sharpEngine } from "./sharpEngine";
 import { blocked, cardArea, columns, rows, senseiTile, type SnowSession, type Tile } from "./snowSession";
 import type { SnowmanView, SnowNinjaView, SnowRole, SnowStepView, SnowView } from "./types";
 
@@ -813,19 +813,14 @@ export interface SummitTableView {
 export async function summitView(
   canvas: HTMLCanvasElement, outfitOf: (id: string) => Outfit, loadModel: (scene: Scene) => Promise<AssetContainer>,
 ): Promise<SummitTableView> {
-  const engine = new Engine(canvas, true, { stencil: true }, true);
-  const resized = new ResizeObserver(() => engine.resize());
-  resized.observe(canvas);
-  const dispose = () => {
-    resized.disconnect();
-    engine.dispose();
-  };
+  const { engine, frame, dispose } = sharpEngine(canvas, "game", { stencil: true });
   try {
     const scene = new Scene(engine);
     scene.detachControl();
     const summit = new SnowScene(scene, await loadModel(scene), outfitOf);
     return {
       draw: (session) => {
+        frame();
         summit.fit(engine.getAspectRatio(summit.camera));
         summit.update(session);
         scene.render();

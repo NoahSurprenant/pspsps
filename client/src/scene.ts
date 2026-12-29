@@ -22,6 +22,7 @@ import { Scene } from "@babylonjs/core/scene";
 // For its side effects: picking what a pointer touches.
 import "@babylonjs/core/Culling/ray";
 import { AdvancedDynamicTexture } from "@babylonjs/gui/2D/advancedDynamicTexture";
+import type { Control } from "@babylonjs/gui/2D/controls/control";
 import { Rectangle } from "@babylonjs/gui/2D/controls/rectangle";
 import { TextBlock } from "@babylonjs/gui/2D/controls/textBlock";
 import { cameraFocus, cameraPitch, cameraRadius, fieldOfView, frontEdgeLift, insetShare, openView, roomPitch, startingZoom, wallHeight, zoomRadius } from "./view";
@@ -280,6 +281,11 @@ export class RoomScene {
   /** Pictures of cats for their cards, taken off screen with this engine and the cat model. */
   readonly portraits: Portraits;
 
+  /** Called as a frame is about to be drawn, before anything reads the canvas's size: the picture takes the size it should have (picture.ts). */
+  beforeFrame: () => void = () => undefined;
+  /** Called as a room is put in place of the one showing. */
+  onShown: () => void = () => undefined;
+
   /** <loadModel> reads the cat model into a room's scene (the tests hand in their own). */
   constructor(
     private readonly engine: AbstractEngine,
@@ -326,6 +332,7 @@ export class RoomScene {
   /** Draws one frame of whatever is showing. Until a room shows there is no camera: the canvas keeps its sky. */
   renderFrame(): void {
     if (this.scene.activeCamera) {
+      this.beforeFrame();
       this.drawHitboxes();
       this.scene.render();
     }
@@ -593,6 +600,7 @@ export class RoomScene {
     // Its names and bubbles take no focus: left on, it took Tab for itself whenever the canvas had the focus (after a tap
     // on the room), and the keyboard could no longer reach the page's buttons.
     this.gui.disableTabNavigation = true;
+    this.keepWordsTheirSize(this.gui);
     const scene = this.scene;
     this.model = this.loadModel(scene)
       .then((model) => {
@@ -827,6 +835,31 @@ export class RoomScene {
       this.place(cat);
     }
     aim();
+    this.onShown();
+  }
+
+  /**
+   * The names and bubbles are drawn on a sheet with as many pixels as the room, and are laid out in CSS pixels all the same: Babylon scales what is
+   * laid out by the sheet's ideal width, the canvas's on the page. The lines round letters and boxes it leaves as they are, so those are scaled here.
+   */
+  private keepWordsTheirSize(gui: AdvancedDynamicTexture): void {
+    const fit = (): void => {
+      gui.idealWidth = this.engine.getRenderWidth() * this.engine.getHardwareScalingLevel();
+      for (const control of gui.getDescendants()) this.inkLines(control);
+    };
+    fit();
+    this.engine.onResizeObservable.add(fit);
+    this.scene.onDisposeObservable.add(() => this.engine.onResizeObservable.removeCallback(fit));
+  }
+
+  /** Draws the line round a name's letters, or a bubble, as wide as it is to be on the page: <width> CSS pixels, or what it was given before. */
+  private inkLines(control: Control, width?: number): void {
+    if (width !== undefined) control.metadata = { line: width };
+    const line = (control.metadata as { line?: number } | null)?.line;
+    if (line === undefined) return;
+    const drawn = line / this.engine.getHardwareScalingLevel();
+    if (control instanceof TextBlock) control.outlineWidth = drawn;
+    else if (control instanceof Rectangle) control.thickness = drawn;
   }
 
   private drawChunk(
@@ -1055,7 +1088,7 @@ export class RoomScene {
     label.fontSize = 14;
     label.fontWeight = "bold";
     label.outlineColor = "white";
-    label.outlineWidth = 3;
+    this.inkLines(label, 3);
     this.gui?.addControl(label);
     label.linkWithMesh(anchor);
     label.linkOffsetY = -6;
@@ -1821,7 +1854,7 @@ export class RoomScene {
     label.fontSize = 26;
     label.fontWeight = "bold";
     label.outlineColor = "white";
-    label.outlineWidth = 5;
+    this.inkLines(label, 5);
     this.gui?.addControl(label);
     label.linkWithMesh(anchor);
   }
@@ -1836,7 +1869,7 @@ export class RoomScene {
     label.fontSize = 14;
     label.fontWeight = "bold";
     label.outlineColor = "white";
-    label.outlineWidth = 3;
+    this.inkLines(label, 3);
     this.gui?.addControl(label);
     label.linkWithMesh(anchor);
     this.doorLabels.push({ label, anchor, length: title.length });
@@ -1902,14 +1935,10 @@ export class RoomScene {
     // The anchor's place in the world (a door under a room's node has its own spot in that room), not its spot in the room.
     const shown = this.doorLabels.map((door) => ({ door, at: this.project(door.anchor.getAbsolutePosition()) }));
     const placed = shown.filter((item): item is { door: (typeof item)["door"]; at: { x: number; y: number } } => item.at !== undefined);
-    // The labels sit on a texture the size of the render, and <project> answers in the canvas's size on the page.
-    const canvasWidth = this.engine.getRenderWidth();
-    const pageWidth = this.engine.getRenderingCanvas()?.clientWidth || canvasWidth;
     const kept = placed.map(({ door, at }) => {
       const width = door.length * labelCharWidth;
-      const x = (at.x * canvasWidth) / pageWidth;
-      // A shut hatch's hidden name takes no room.
-      return { door, name: { x, y: (at.y * canvasWidth) / pageWidth, width, hidden: !door.label.isVisible } };
+      // In the page's own pixels, as the names are laid out. A shut hatch's hidden name takes no room.
+      return { door, name: { x: at.x, y: at.y, width, hidden: !door.label.isVisible } };
     });
     const levels = stackLevels(kept.map(({ name }) => name));
     kept.forEach(({ door }, index) => {
@@ -1980,7 +2009,7 @@ export class RoomScene {
     box.adaptWidthToChildren = true;
     box.adaptHeightToChildren = true;
     box.cornerRadius = 12;
-    box.thickness = 2;
+    this.inkLines(box, 2);
     box.color = ink;
     box.background = "white";
     // Broken into lines a phone has room for: a long chat line would run off its screen.

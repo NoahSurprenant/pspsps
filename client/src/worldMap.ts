@@ -1,5 +1,4 @@
 import { el } from "./dom";
-import { followSize } from "./followSize";
 import { MARKER_SOUTH, goLabel, isOpen, placeName, screenPoint, shouldTravel, tripTo, type Trip } from "./islandMap";
 import { labelSides } from "./mapLabels";
 import type { IslandScene } from "./islandScene";
@@ -147,16 +146,13 @@ function placeNames(picture: HTMLElement, markers: HTMLElement[], zoom: HTMLElem
 /** The 3D picture loads when the map opens, not with the game; without WebGL the buttons still work. */
 async function startPicture(canvas: HTMLCanvasElement, places: MapPlaceView[]): Promise<IslandScene | undefined> {
   try {
-    const [{ Engine }, { drawIsland }] = await Promise.all([import("@babylonjs/core/Engines/engine"), import("./islandScene")]);
+    const [{ sharpEngine }, { drawIsland }] = await Promise.all([import("./sharpEngine"), import("./islandScene")]);
     if (!canvas.isConnected) return undefined;
-    const engine = new Engine(canvas, true, { canvasTabIndex: -1 });
-    const island = drawIsland(engine, places);
-    const stopFollowing = followSize(canvas, () => island.resize());
+    const island = drawIsland(sharpEngine(canvas, "still", { canvasTabIndex: -1 }), places);
     // The sheet takes its canvas away when it closes.
     const watch = new MutationObserver(() => {
       if (!canvas.isConnected) {
         watch.disconnect();
-        stopFollowing();
         island.dispose();
       }
     });

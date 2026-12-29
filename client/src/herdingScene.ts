@@ -5,7 +5,6 @@ import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
-import { Engine } from "@babylonjs/core/Engines/engine";
 import { Color4 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
@@ -15,6 +14,7 @@ import { Frog } from "./frog";
 import { ball, block, buildSet, drum, furniture } from "./gameSet";
 import { fence, fieldDepth, fieldWidth, inside, pen, penMiddle, type HerdRound, type Point } from "./herding";
 import type { Part } from "./props";
+import { sharpEngine } from "./sharpEngine";
 
 /** How many of the field's units make a step of the room's. */
 export const unitsPerMetre = 40;
@@ -236,19 +236,14 @@ export interface HerdView {
 }
 
 export async function herdView(canvas: HTMLCanvasElement, outfit: Outfit, loadModel: (scene: Scene) => Promise<AssetContainer>): Promise<HerdView> {
-  const engine = new Engine(canvas, true, { stencil: true }, true);
-  const resized = new ResizeObserver(() => engine.resize());
-  resized.observe(canvas);
-  const dispose = () => {
-    resized.disconnect();
-    engine.dispose();
-  };
+  const { engine, frame, dispose } = sharpEngine(canvas, "game", { stencil: true });
   try {
     const scene = new Scene(engine);
     scene.detachControl();
     const herd = new HerdingScene(scene, await loadModel(scene), outfit);
     return {
       draw: (round, seconds) => {
+        frame();
         herd.fit(engine.getAspectRatio(herd.camera));
         herd.update(round, seconds);
         scene.render();

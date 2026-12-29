@@ -24,6 +24,17 @@ export function maxFps(rate: FrameRate, touch: boolean): number | undefined {
   return rate === "unlimited" ? undefined : Number(rate);
 }
 
+/**
+ * Frames a second a picture is expected to hold, for how many pixels it is drawn at (drawingPace.ts): what was chosen, no more than the screen shows
+ * (<screen>). Automatic with a mouse is every frame, but sixty are enough to be smooth. A game draws every frame whatever was chosen, so <game> leaves
+ * the touch screen's thirty out.
+ */
+export function fpsToHold(rate: FrameRate, touch: boolean, screen: number, game = false): number {
+  const limit = maxFps(rate, touch && !game);
+  const wanted = limit ?? (rate === "unlimited" ? Infinity : 60);
+  return Math.min(wanted, screen);
+}
+
 /** Says whether a frame arriving at <now> (ms) should be drawn, remembering it when so. <limit> is read every frame. */
 export function frameLimiter(limit: () => number | undefined): (now: number) => boolean {
   let last = -Infinity;

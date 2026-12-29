@@ -21,11 +21,11 @@ export interface RoomPreview {
 export function roomPreview(canvas: HTMLCanvasElement): RoomPreview {
   let scene: Promise<{ show: (snapshot: RoomSnapshot) => void }> | undefined;
   const make = async (): Promise<{ show: (snapshot: RoomSnapshot) => void }> => {
-    const [{ Engine }, { RoomScene }] = await Promise.all([import("@babylonjs/core/Engines/engine"), import("./scene")]);
-    const engine = new Engine(canvas, true, { stencil: true, canvasTabIndex: -1 });
+    const [{ sharpEngine }, { RoomScene }] = await Promise.all([import("./sharpEngine"), import("./scene")]);
+    const { engine, frame } = sharpEngine(canvas, "room", { stencil: true, canvasTabIndex: -1 });
     const made = new RoomScene(engine, undefined, false);
+    made.beforeFrame = frame;
     made.markArrival = true;
-    window.addEventListener("resize", () => engine.resize());
     return made;
   };
   return {

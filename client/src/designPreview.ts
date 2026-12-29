@@ -1,11 +1,11 @@
 // One prop design on a disc of floor as wide as its circle, for the admin page: drag to look round it.
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
-import { Engine } from "@babylonjs/core/Engines/engine";
 import { Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Scene } from "@babylonjs/core/scene";
 import { buildParts, type Part, type PropDesign } from "./props";
+import { sharpEngine } from "./sharpEngine";
 
 export interface DesignPreview {
   draw(design: PropDesign): void;
@@ -19,19 +19,19 @@ export function previewParts(design: PropDesign): Part[] {
 }
 
 export function designPreview(canvas: HTMLCanvasElement): DesignPreview {
-  const engine = new Engine(canvas, true);
+  const { engine, frame, dispose } = sharpEngine(canvas, "room");
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.75, 0.89, 0.95, 1);
   // From the front (-Z), a little above, as the game's camera sees a room.
   const camera = new ArcRotateCamera("design", -Math.PI / 2, 1.05, 5, Vector3.Zero(), scene);
   camera.attachControl(canvas, true);
   camera.wheelDeltaPercentage = 0.01;
-  engine.runRenderLoop(() => scene.render());
+  engine.runRenderLoop(() => {
+    frame();
+    scene.render();
+  });
   let mesh: Mesh | undefined;
   let framed = "";
-  // The drawing buffer follows the canvas as the window or the page's columns change.
-  const resized = new ResizeObserver(() => engine.resize());
-  resized.observe(canvas);
   return {
     draw(design) {
       mesh?.dispose(false, true);
@@ -44,11 +44,7 @@ export function designPreview(canvas: HTMLCanvasElement): DesignPreview {
         camera.radius = Math.max(box.extendSizeWorld.length() * 3.2, 1.5);
         camera.lowerRadiusLimit = 0.5;
       }
-      engine.resize();
     },
-    dispose() {
-      resized.disconnect();
-      engine.dispose();
-    },
+    dispose,
   };
 }

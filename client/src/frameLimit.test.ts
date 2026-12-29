@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FRAME_RATE_KEY, frameClock, frameLimiter, maxFps, savedFrameRate } from "./frameLimit";
+import { FRAME_RATE_KEY, fpsToHold, frameClock, frameLimiter, maxFps, savedFrameRate } from "./frameLimit";
 
 const drawn = (fps: number | undefined, displayHz: number) => {
   const draw = frameLimiter(() => fps);
@@ -39,6 +39,24 @@ describe("maxFps", () => {
     expect(maxFps("60", true)).toBe(60);
     expect(maxFps("30", false)).toBe(30);
     expect(maxFps("unlimited", true)).toBeUndefined();
+  });
+});
+
+describe("fpsToHold", () => {
+  it("is what was chosen, or sixty with a mouse", () => {
+    expect(fpsToHold("auto", true, 120)).toBe(30);
+    expect(fpsToHold("auto", false, 144)).toBe(60);
+    expect(fpsToHold("30", false, 144)).toBe(30);
+    expect(fpsToHold("unlimited", true, 144)).toBe(144);
+  });
+
+  it("is no more than the screen shows: a phone saving its battery", () => {
+    expect(fpsToHold("60", true, 30)).toBe(30);
+  });
+
+  it("is sixty for a game on a touch screen, unless thirty was chosen", () => {
+    expect(fpsToHold("auto", true, 120, true)).toBe(60);
+    expect(fpsToHold("30", true, 120, true)).toBe(30);
   });
 });
 

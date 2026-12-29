@@ -123,6 +123,9 @@ describe("the river of Cascade Run", () => {
 
     expect(picture.pick(stone.x, stone.y)).toEqual({ row: 3, column: 5 });
     expect(picture.pick(between.x, between.y)).toBeUndefined();
+    // Drawn at two pixels to a CSS pixel, the same stone is at half as many of those: a tap is told in CSS pixels.
+    engine.setHardwareScalingLevel(0.5);
+    expect(picture.pick(stone.x / 2, stone.y / 2)).toEqual({ row: 3, column: 5 });
   });
 
   it("puts a new cat in place of one that got up", async () => {

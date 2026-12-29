@@ -556,6 +556,29 @@ ground, the paths and on every face of every prop and backdrop that points up en
 nothing falls. Under automation the page draws clear skies and no winter unless it asks (`?weather=rain`, `storm`,
 `snow` or `clear`, `&winter=1`; `?weather=live` for the server's).
 
+## How sharp a picture is drawn
+
+Every 3D picture (the rooms, each game, the world map, the admin app's previews) gets its engine from one place, `sharpEngine`
+(`client/src/sharpEngine.ts`), which also says how many pixels it draws for each CSS pixel it takes on the page: its scale. A thin
+outline drawn at one comes and goes as the camera moves; at more it holds still. The top is the screen's own density, two at most, and
+one and a half on an ordinary screen, where the browser mixes the pixels down; less for a window so big that it would pass a 4K
+screen's pixels (`topScale`, `drawingScale.ts`). It follows the browser's zoom, a turned phone and a window moved to another monitor.
+
+A device that can't hold the frame rate at that scale draws at less (`DrawingPace`, `drawingPace.ts`): a quarter down after about
+three seconds of late frames, never under one, and a quarter up again after twenty seconds that keep up. A step up that fails is taken back and tried
+once more after a longer wait, then never again while the picture is open, so it doesn't go back and forth. When even one is no faster than the top
+was, something else is slow, and the picture goes back to the top. The rate to hold is the one the player chose (`fpsToHold`),
+no more than the screen shows. A device with 4 GB of memory or less, or no graphics card, begins low and goes up after five
+seconds a step. A hidden tab, a hitch and a room's first two seconds don't count. The room under an open game is drawn at one, as none of it shows; a
+graphics context lost with the tab in sight comes back at one and stays there.
+
+A canvas is empty from its change of size to its next frame, so it changes size only as a frame is about to be drawn
+(`Picture.frame`). Names and bubbles are laid out in CSS pixels at any scale (`keepWordsTheirSize`, `scene.ts`).
+
+To compare: `?scale=1` or `?scale=2` (0.5 to 3) in the address draws everything at that, whatever the frame rate; `?scale=auto` is
+what a player gets. `?fps` writes the screen's density and each picture's scale, size and frame rate in the corner, and nothing does without it.
+They go together: `/?scale=2&fps`. Under automation the scale is one unless the address asks, so pictures can be compared.
+
 ## Friends
 
 A **friendship** (`Friendship`, an aggregate of its own) is a request from one player to another, pending until the
