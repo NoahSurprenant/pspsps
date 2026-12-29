@@ -93,7 +93,7 @@ const facesThatFight = (parts: readonly BackdropBox[]): string[] =>
  * rooms were made: a room may only get better (and its number here with it), and one that is not here has none.
  */
 const stillToFix: Readonly<Record<string, number>> = {
-  "boiler-room": 1,
+ 
  
  
 };
