@@ -202,11 +202,15 @@ The camera starts closer on a portrait touch screen. Wheel and pinch zoom stay w
 At closer zoom the aim follows the player's cat within the bounds of the floor: across, up to the side walls; along,
 between the front edge just over the bars and the back wall's top at the screen's top.
 
-What is over the room is drawn in `client/src/roomUi.css`, which loads with the first room (`main.ts`, `makeStage`) with
-its pictures (`client/src/art/ui`) and lettering (`client/src/fonts`, with its licence), so the sign-in screen carries none
-of it; `style.css` has the rest. Its head has the rules that keep it one family (one ink outline to a thing and none inside
-it, one main button to a view) and the colours, sizes and corners to use. An emoji in our words with a picture of its own
-(the coin, the fish) is drawn by `drawnWords` (`dom.ts`), the words themselves unchanged.
+What is over the room is drawn by two style sheets that load with the first room (`main.ts`, `makeStage`) with their
+pictures (`client/src/art/ui`): `client/src/roomUi.css`, the bars and the sheets, whose head has the rules that keep it all
+one family (one ink outline to a thing and none inside it, one main button to a view), and `client/src/gameUi.css`, the
+games: the same signs, board and keys in every one, and at its end a skin for each, in the material of its place, picked by
+the class its dialog has (`ui.ts`). `client/src/style.css` has what the first screens need: the colours, sizes, lettering
+(`client/src/fonts`, with its licence) and buttons they all share. A sign in our words with a picture of its own (a coin, an
+element, an arrow) is drawn by `drawnWords` (`dom.ts`), the words themselves unchanged; a cat's face, for a fur or a world, by
+`catFace.ts`. What goes wrong on the first screens is said on their panel (`Overlay.toast`, `showTrouble`), and a connection
+that stays down is said over whatever shows, with a way to try again (`connectionNote.ts`).
 
 Chat goes the same way, through the room's chat filter (`ChatFilter`, a rule of `RoomState.Say`): word lists that
 either star a word out or refuse the whole line, seeing through accents, look-alike letters, digits for letters,
