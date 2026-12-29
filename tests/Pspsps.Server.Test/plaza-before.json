@@ -3077,7 +3077,7 @@
         },
         {
           "shape": "cylinder",
-          "diameter": 1.3406,
+          "diameter": 1.32,
           "height": 1.2,
           "at": [
             17.9,
@@ -3087,11 +3087,11 @@
           "colour": "#3b9657",
           "outlined": true,
           "sides": 10,
-          "top": 0.1806
+          "top": 0.16000000000000003
         },
         {
           "shape": "cylinder",
-          "diameter": 0.88,
+          "diameter": 0.8935,
           "height": 0.96,
           "at": [
             17.9,
@@ -3101,7 +3101,7 @@
           "colour": "#4aa862",
           "outlined": true,
           "sides": 10,
-          "top": 0
+          "top": 0.0135
         },
         {
           "shape": "cylinder",
