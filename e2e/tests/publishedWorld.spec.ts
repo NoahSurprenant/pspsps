@@ -335,7 +335,7 @@ test("a cat that walks into the next room finds itself there on the map, and can
   await expect(patches).toHaveCount(4);
   const patch = await page.evaluate(() => {
     const forest = window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "forest");
-    const prop = forest?.props.find((each) => each.kind === "field-mushrooms");
+    const prop = forest?.props?.find((each) => each.kind === "field-mushrooms");
     return forest && prop && { x: prop.x + forest.x, z: prop.z + forest.z };
   });
   if (!patch) throw new Error("no mushrooms in the forest");
