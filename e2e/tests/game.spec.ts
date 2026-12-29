@@ -779,6 +779,9 @@ test("renaming is refused a name that's too short, and Cancel discards what was 
   await clickCat(page, tomId);
   const card = page.getByRole("dialog");
   const title = card.locator("#dialog-title");
+  // Both are drawings: a mouse resting on them is told what they do.
+  await expect(card.getByRole("button", { name: "Close" })).toHaveAttribute("title", "Close");
+  await expect(card.getByRole("button", { name: "Rename your cat" })).toHaveAttribute("title", "Rename your cat");
   const originalName = (await title.textContent()) ?? "";
 
   await card.getByRole("button", { name: "Rename your cat" }).click();

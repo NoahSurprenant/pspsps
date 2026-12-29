@@ -1491,10 +1491,11 @@ function worded(button: HTMLButtonElement): HTMLButtonElement {
   return button;
 }
 
-/** A dialog's Close: a cross on a sheet, its word on a game over the whole screen (style.css and roomUi.css). */
+/** A dialog's Close: a cross (style.css, gameUi.css), its word its name and its tooltip. */
 function closeButton(close: () => void): HTMLButtonElement {
   const made = button("", close, "quiet close");
   made.append(el("span", { className: "close-word", text: "Close" }));
+  made.title = "Close";
   return made;
 }
 
@@ -1552,6 +1553,7 @@ function tourButton(tour: (() => void) | undefined, closeEmotes: () => void): HT
 function renameButton(start: () => void): HTMLElement {
   const edit = button("Rename", start, "quiet rename");
   edit.setAttribute("aria-label", "Rename your cat");
+  edit.title = "Rename your cat";
   return edit;
 }
 
