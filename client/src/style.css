@@ -460,6 +460,8 @@ select {
 .start p:not(.error, .note) {
   margin-bottom: 0.3rem;
   font: calc(var(--big) * 1.25) / 1.25 var(--lettering);
+  /* Two short lines, where it takes two: never a word alone. */
+  text-wrap: balance;
 }
 
 .start button {
