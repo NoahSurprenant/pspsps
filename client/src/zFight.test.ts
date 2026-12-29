@@ -75,46 +75,39 @@ describe("flatTopFights", () => {
 });
 
 type DraftProp = { kind: string; spot: { x: number; z: number }; radius: number; facing?: number };
-type Draft = { rooms: { id: string; layout: { terraces?: TerraceView[]; props?: DraftProp[] }; look?: { backdrop?: { parts: BackdropBox[]; seasons?: BackdropSeason[] } } }[]; propDesigns: PropDesign[] };
+interface DraftLook { ground?: unknown; backdrop?: { parts: BackdropBox[]; seasons?: BackdropSeason[] } }
+type DraftRoom = { id: string; layout: { place?: unknown; terraces?: TerraceView[]; props?: DraftProp[] }; look?: DraftLook };
+type Draft = { rooms: DraftRoom[]; propDesigns: PropDesign[] };
 const file = JSON.parse(drafts) as Draft;
 const rooms = file.rooms;
-// Each room's scenery as it stands in every season that has its own.
-const seasons = rooms.flatMap((room) => (room.look?.backdrop?.seasons ?? []).map((season) =>
-  [`${room.id} in ${season.look}`, partsIn({ parts: (room.look?.backdrop?.parts ?? []) as Part[], seasons: [season] }, season.look) as BackdropBox[]] as const));
+// Each room's scenery as it stands on its own, and in every season that has its own.
+const sceneries = rooms.flatMap((room) => {
+  const parts = (room.look?.backdrop?.parts ?? []) as Part[];
+  return [
+    [room.id, room, parts] as const,
+    ...(room.look?.backdrop?.seasons ?? []).map((season) => [`${room.id} in ${season.look}`, room, partsIn({ parts, seasons: [season] }, season.look)] as const),
+  ];
+});
+// Where snow lies in winter: what stands on the open world's map, and a room of its own with ground round it (scene.ts, outdoors).
+const outdoors = sceneries.filter(([, { layout, look }]) => (layout.place ?? look?.ground) !== undefined);
 // The designs as a database that exists draws them: the starting ones, with the file's over them.
 const designs = [...new Map([...(JSON.parse(startingDesigns) as PropDesign[]), ...file.propDesigns].map((design) => [design.kind, design])).values()];
 
-/** A backdrop's faces that would flicker, as the browser builds them: its turned parts and its cylinders too. */
-const facesThatFight = (parts: readonly BackdropBox[]): string[] =>
-  meshFights(meshOfParts((parts as readonly Part[]).filter((part) => part.shape === "box" || part.shape === "cylinder")));
-
-/**
- * The flickering faces of the rooms not looked through yet, turned parts and cylinders being checked only since these
- * rooms were made: a room may only get better (and its number here with it), and one that is not here has none.
- */
-const stillToFix: Readonly<Record<string, number>> = {
-  "town-square": 3, cove: 12, "dojo-courtyard": 35, dojo: 4, plaza: 13, "pizza-parlor": 12, mine: 4, "mine-tunnels": 3, "boiler-room": 1, "underground-pool": 38,
-  cafe: 4, "book-room": 64, "pet-shop": 4, "pet-park": 21, hotel: 3, "hotel-spa": 12, "hotel-roof": 37, mall: 2, "mall-upper": 165, dock: 3, "lighthouse-inside": 54,
-  "peakside-village": 2, "peakside-lodge": 20, "lodge-loft": 78, "agents-command": 2, forest: 2, shop: 33,
-};
+/** Two parts' own faces that would flicker, as the browser builds them: turned parts and cylinders too, and white where they hold winter's <snow>. */
+const facesThatFight = (parts: readonly Part[], snow = false): string[] =>
+  meshFights(meshOfParts(parts.filter((part) => part.shape === "box" || part.shape === "cylinder"), snow));
 
 describe("the draft rooms", () => {
-  it.each(rooms.map((room) => [room.id, room] as const))("%s has no z-fighting faces", (id, room) => {
-    const found = zFights([...blocksOfParts(room.look?.backdrop?.parts ?? []), ...blocksOfTerraces(room.layout.terraces ?? [])]);
+  it.each(sceneries)("%s has no z-fighting faces", (id, room, parts) => {
+    const found = [...zFights([...blocksOfParts(parts as BackdropBox[]), ...blocksOfTerraces(room.layout.terraces ?? [])]), ...facesThatFight(parts)];
 
     expect(found, [id, ...found.slice(0, 20)].join("\n")).toEqual([]);
   });
 
-  it.each(rooms.map((room) => [room.id, room] as const))("%s has no flickering faces among its turned parts and cylinders, or no more than it had", (id, room) => {
-    const found = facesThatFight(room.look?.backdrop?.parts ?? []);
+  it.each(outdoors)("%s has none under winter's snow", (id, _room, parts) => {
+    const found = facesThatFight(parts, true);
 
-    expect(found, [id, ...found.slice(0, 20)].join("\n")).toHaveLength(stillToFix[id] ?? 0);
-  });
-
-  it.each(seasons)("%s has no flickering faces, what the season adds against what stays", (_name, parts) => {
-    const found = [...zFights(blocksOfParts(parts)), ...facesThatFight(parts)];
-
-    expect(found, found.slice(0, 20).join("\n")).toEqual([]);
+    expect(found, [id, ...found.slice(0, 20)].join("\n")).toEqual([]);
   });
 });
 
@@ -134,6 +127,14 @@ describe("meshOfParts and designStages", () => {
 
     expect(meshFights(meshOfParts([tilted(slab), tilted(pane)]))).not.toEqual([]);
     expect(meshFights(meshOfParts([slab, low])), "bottoms meeting are hidden").toEqual([]);
+  });
+
+  it("whitens what holds winter's snow: a long low bank's sides, but not a post's", () => {
+    const bank: Part = { shape: "box", width: 6, height: 0.5, depth: 0.2, at: [0, 0.25, 0], colour: "#5a5d68" };
+    const post: Part = { ...bank, width: 0.2, height: 1 };
+
+    expect(meshFights(meshOfParts([bank, post]))).toEqual([]);
+    expect(meshFights(meshOfParts([bank, post], true)).length).toBeGreaterThan(0);
   });
 
   it("gives a design's parts at stage 0 and at every stage a growth step starts or ends", () => {
@@ -219,5 +220,11 @@ describe("the built-in models", () => {
 
     expect(mesh?.indices.length, "a mesh to check").toBeGreaterThan(0);
     expect(found, found.join("\n")).toEqual([]);
+  });
+
+  it.each(modelNames)("%s has none under winter's snow", (name) => {
+    const found = meshFights(meshOfParts([{ shape: "model", model: name, scale: 1, at: [0, 0, 0], colour: "#ffffff" }], true));
+
+    expect(found, found.slice(0, 20).join("\n")).toEqual([]);
   });
 });

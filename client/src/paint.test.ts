@@ -5,7 +5,7 @@ import {
 } from "./paint";
 import { palette, topOf } from "./props";
 import { lookOf } from "./looks";
-import { doorMatColour } from "./scene";
+import { doorMatColour } from "./doorShapes";
 
 const square: Floorplan = {
   width: 24, depth: 16, pond: { x: -7, z: -3, radius: 2.5 },

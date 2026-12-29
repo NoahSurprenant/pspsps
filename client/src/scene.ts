@@ -6,10 +6,10 @@ import type { ICanvas } from "@babylonjs/core/Engines/ICanvas";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
-import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
-import { CreateBox, CreateBoxVertexData } from "@babylonjs/core/Meshes/Builders/boxBuilder";
-import { CreateCylinder, CreateCylinderVertexData } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
+import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
+import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreateGround } from "@babylonjs/core/Meshes/Builders/groundBuilder";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
@@ -31,7 +31,8 @@ import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
 import { outfitOf as outfitFrom } from "./outfit";
-import { cave, doorTitle, hasDoorway, inBuilding, openLandscape, pathEdge, sealedTo } from "./doors";
+import { cave, doorTitle, hasDoorway, inBuilding, openLandscape, sealedTo } from "./doors";
+import { doorBoxes, doorKind, type DoorBox } from "./doorShapes";
 import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, onWorldFloor, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
 import { frogTagOf } from "./frog";
@@ -43,10 +44,10 @@ import { frogObstacles, PetFrogs } from "./petFrogs";
 import { fireDais, senseiDais } from "./fireSensei";
 import { seatOn, senseiOutfit, type DaisDesign } from "./sensei";
 import { waterDais, waterSenseiDais } from "./waterSensei";
-import { shade } from "./paintPlain";
 import { isSummit } from "./summit";
-import { summitMesh } from "./summitPaint";
-import { rampMesh, rampParts, slabs, type Slab } from "./terraces";
+import { summitLift, summitMesh } from "./summitPaint";
+import { slabShape, stepEdges } from "./steps";
+import { rampMesh, rampParts, slabs } from "./terraces";
 import { lazily } from "./lazy";
 import { appLog } from "./telemetry";
 import { lookOf } from "./looks";
@@ -62,8 +63,10 @@ import { besideSpots, wayToUse } from "./approach";
 import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
 import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, propAt, propParts, type Part } from "./props";
+import { groundPatchHeight } from "./groundHeight";
 import { hatchOpening, hatchParts, hatchSwing, partsFrom, swingTowards, watchHover } from "./hatches";
 import { bubbleOffsetY, CatLook, wrapBubble } from "./look";
+import { backWall } from "./backWall";
 import { boardsOf, followBall, onFloor, slide, type Ball, type Boards } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
@@ -97,10 +100,6 @@ const sky = Color4.FromHexString("#bfe3f2ff");
 const anchorHeight = 1.4;
 /** How near a tap must land to the middle of a cat on screen, in CSS pixels, to count as on it: about a fingertip. */
 export const catReach = 28;
-/** A door's mat: its own red, which nothing else in a room is (the layout test looks for it). */
-export const doorMatColour = "#c8553d";
-/** The terracotta paving on outdoor paths, which the room layout tests look for. */
-export const pathColour = "#d9a468";
 /** The ring round the furniture selected while decorating: the buttons' orange. */
 const selectionColour = "#f0a04b";
 /** How close (in metres) a cat drawn walking somewhere counts as there. */
@@ -876,7 +875,7 @@ export class RoomScene {
       front.isPickable = false;
     }
     if (wallStands) {
-      walls.push({ shape: "box", width, height: wallHeight, depth: 0.3, at: [cx, wallHeight / 2, cz + depth / 2 + 0.15], colour: look.wallColour });
+      walls.push(backWall({ width, depth, x: cx, z: cz }, look.wallColour));
     }
     // The backdrop is another mesh, which a tap never tests: it does nothing there.
     const scenery = sceneryFor(world, chunk,
@@ -1571,48 +1570,34 @@ export class RoomScene {
    * Returns the meshes that a click can use to take the exit.
    */
   private drawDoor(door: DoorView, room: Pick<RoomSnapshot, "roomId" | "width" | "depth">, lift: number): AbstractMesh[] {
-    const name = `door-${door.id}`;
-    const doorway = hasDoorway(door, room, room.roomId);
-    // An outdoor door up on a terrace (a shop on a forecourt): a path to the edge would lie buried in it, so it has its mat;
-    // so has a cave's side door, which leads on through an opening in the rock, not along a path.
-    const caveMouth = !doorway && cave(room.roomId);
-    // So has a flight of stairs the room draws itself (painted on the back wall, or going down past the floor's edge), and
-    // a building's door out on the floor, in front of the building's own drawn door (the Beach's lighthouse).
-    const building = inBuilding(door, room);
-    const raised = !doorway && ((door.edge === "north" && lift > 0) || caveMouth || door.stairs === true || building);
-    if (!doorway && !raised) {
+    const kind = doorKind(door, room, lift);
+    if (kind === "path") {
       return this.drawPath(door, room);
     }
-    const matWidth = door.radius * 2;
-    const matDepth = door.radius * 1.4;
-    const edge = CreateBox(`${name}-mat-edge`, { width: matWidth + 0.16, depth: matDepth + 0.16, height: 0.02 }, this.scene);
-    edge.position.set(door.x, lift + 0.01, door.z);
-    edge.material = flat(this.scene, `${name}-mat-edge`, ink);
-    edge.isPickable = false;
-    const mat = CreateBox(`${name}-mat`, { width: matWidth, depth: matDepth, height: 0.02 }, this.scene);
-    mat.position.set(door.x, lift + 0.03, door.z);
-    mat.material = flat(this.scene, `${name}-mat`, doorMatColour);
-    if (raised) {
-      const label = this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, lift + (caveMouth || door.stairs || building ? 1.5 : 0.5), door.z);
-      this.sealIfSealed(door, label, () => this.drawRope(name, door, lift));
-      return [edge, mat];
-    }
-
-    const wall = room.depth / 2;
-    // Clear of the wall's own outline, which is drawn a little in front of it.
-    const frame = CreateBox(`${name}-frame`, { width: 1.9, height: 2.7, depth: 0.04 }, this.scene);
-    frame.position.set(door.x, 1.35, wall - 0.08);
-    // In a cave the doorway is a lit timber opening: there is no wall for a wooden door to hang in.
-    const lit = cave(room.roomId);
-    frame.material = flat(this.scene, `${name}-frame`, lit ? "#8a6a2c" : ink);
-    const panel = CreateBox(`${name}-panel`, { width: 1.6, height: 2.5, depth: 0.04 }, this.scene);
-    panel.position.set(door.x, 1.25, wall - 0.11);
-    panel.material = flat(this.scene, `${name}-panel`, lit ? "#f0c56e" : "#8a5a3c");
-
+    const name = `door-${door.id}`;
+    // All but the ink under the mat takes the exit.
+    const [edge, ...taps] = this.drawDoorBoxes(name, doorBoxes(door, room, lift));
+    if (edge) edge.isPickable = false;
+    const doorway = kind === "doorway";
+    const high = cave(room.roomId) || door.stairs === true || inBuilding(door, room) ? 1.5 : 0.5;
     // Within the doorway so the sign stays below the room bar on short screens.
-    const label = this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, 2.15, wall - 0.16);
-    this.sealIfSealed(door, label, () => this.drawRope(name, door, 0));
-    return [mat, frame, panel];
+    const label = doorway
+      ? this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, 2.15, room.depth / 2 - 0.16)
+      : this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, lift + high, door.z);
+    this.sealIfSealed(door, label, () => this.drawRope(name, door, doorway ? 0 : lift));
+    return doorway || !edge ? taps : [edge, ...taps];
+  }
+
+  /** The boxes of a door as meshes, each called after it. */
+  private drawDoorBoxes(name: string, boxes: readonly DoorBox[]): Mesh[] {
+    return boxes.map(({ name: part, width, height, depth, at, colour }) => {
+      const called = part ? `${name}-${part}` : name;
+      const box = CreateBox(called, { width, height, depth }, this.scene);
+      box.position.set(...at);
+      // An outdoor path is ground: under winter's snow too.
+      box.material = flat(this.scene, called, part ? colour : this.snowed(colour));
+      return box;
+    });
   }
 
   /**
@@ -1674,26 +1659,11 @@ export class RoomScene {
     return parts;
   }
 
-  private drawPath(door: DoorView, room: Pick<RoomSnapshot, "width" | "depth">): AbstractMesh[] {
+  private drawPath(door: DoorView, room: Pick<RoomSnapshot, "roomId" | "width" | "depth">): AbstractMesh[] {
     const name = `path-${door.id}`;
-    const edge = pathEdge(door, room);
-    const [dx, dz] = [edge.x - door.x, edge.z - door.z];
-    const path = CreateBox(name, {
-      width: dx === 0 ? 1.7 : Math.abs(dx) + 1.35,
-      depth: dz === 0 ? 1.7 : Math.abs(dz) + 1.35,
-      height: 0.03,
-    }, this.scene);
-    path.position.set(door.x + dx / 2, 0.025, door.z + dz / 2);
-    path.material = flat(this.scene, name, this.snowed(pathColour));
-
-    // A low signpost alongside the path, leaving the way through open.
-    const [x, z] = dx === 0 ? [door.x + 1.25, door.z] : [door.x, door.z + 1.25];
-    const post = CreateBox(`${name}-post`, { width: 0.17, height: 1.45, depth: 0.17 }, this.scene);
-    post.position.set(x, 0.725, z);
-    post.material = flat(this.scene, `${name}-post`, "#79543b");
-    const board = CreateBox(`${name}-board`, { width: 1.75, height: 0.46, depth: 0.12 }, this.scene);
-    board.position.set(x, 1.44, z);
-    board.material = flat(this.scene, `${name}-board`, "#e8cf9f");
+    const [path, post, board] = this.drawDoorBoxes(name, doorBoxes(door, room, 0));
+    if (!path || !post || !board) return [];
+    const { x, z } = post.position;
     const label = this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), x, 1.76, z);
     this.sealIfSealed(door, label, () => this.drawRope(`door-${door.id}`, door, 0));
     return [path, post, board];
@@ -1780,7 +1750,7 @@ export class RoomScene {
   private drawSummit(roomId: string, terrace: TerraceView): Mesh[] {
     const { positions, colours } = summitMesh(terrace, this.snowy);
     const data = new VertexData();
-    data.positions = positions;
+    data.positions = positions.map((value, i) => (i % 3 === 1 ? value + summitLift : value));
     data.colors = colours;
     data.indices = Uint32Array.from({ length: positions.length / 3 }, (_, i) => i);
     const mesh = meshOf(this.scene, `terrace-${roomId}`, data);
@@ -2107,11 +2077,6 @@ export function groundPatchOf(chunk: PlacedChunk, baseGround: PlacedChunk, world
   return { chunk: { ...chunk, x: (minX + maxX) / 2, z: (minZ + maxZ) / 2, width: maxX - minX, depth: maxZ - minZ }, wholeWorld: true };
 }
 
-/** How high a ground patch lies (just under the floors): the world's below every room's own, which each lie above the one drawn before, so no fade covers a neighbour's ground. */
-export function groundPatchHeight(wholeWorld: boolean, drawnBefore: number): number {
-  return wholeWorld ? -0.03 : -0.029 + drawnBefore * 0.0004;
-}
-
 /** The room whose ground lies under the whole open world: the one most of the placed rooms' area has, so no room's ground (the arrival room's street) runs on past the world's edge. */
 function groundChunkOf(chunks: PlacedChunk[], arrival: PlacedChunk): PlacedChunk {
   const groups: { chunk: PlacedChunk; area: number }[] = [];
@@ -2185,23 +2150,6 @@ function aloneIn(inWorld: boolean, arrival: PlacedChunk): string | undefined {
 /** Whether a room is drawn outdoors (the open world, or a room alone with ground round it): lit by the hour, under the weather. */
 function outdoors(inWorld: boolean, arrival: PlacedChunk): boolean {
   return inWorld || lookOf(arrival.roomId, arrival.look).ground !== undefined;
-}
-
-/** One step of a terrace, <wider> metres larger all round and <height> high, all in one colour: a box, or an oval. */
-/** What is drawn round a step, a little wider than it: its plain dark edge, or (lit in <edge>) its darkened face under a bright line along its top. */
-function stepEdges(slab: Slab, edge: string | null | undefined): VertexData[] {
-  if (!edge) return [slabShape(slab, 0.08, slab.top - 0.005, "#8c7b5e")];
-  return [slabShape(slab, 0.06, slab.top - 0.06, shade(slab.colour ?? "#c9b58e", -0.4)), slabShape(slab, 0.12, slab.top - 0.02, edge, slab.top - 0.06)];
-}
-
-/** A block of a step's outline, <wider> than it, coloured <hex>, from <from> up to <height>. */
-function slabShape(slab: Slab, wider: number, height: number, hex: string, from = 0): VertexData {
-  const [width, depth] = [slab.width + wider, slab.depth + wider];
-  const data = slab.round ? CreateCylinderVertexData({ diameter: 1, height: height - from, tessellation: 64 }) : CreateBoxVertexData({ width, height: height - from, depth });
-  data.transform(Matrix.Compose(slab.round ? new Vector3(width, 1, depth) : Vector3.One(), Quaternion.Identity(), new Vector3(slab.x, (from + height) / 2, slab.z)));
-  const { r, g, b } = Color3.FromHexString(hex);
-  data.colors = Array.from({ length: (data.positions?.length ?? 0) / 3 }, () => [r, g, b, 1]).flat();
-  return data;
 }
 
 function flat(scene: Scene, name: string, hex: string): StandardMaterial {
