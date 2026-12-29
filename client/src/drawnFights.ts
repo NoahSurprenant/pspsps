@@ -14,7 +14,7 @@ import { summitLift, summitMesh } from "./summitPaint";
 import { rampMesh, rampParts, slabs } from "./terraces";
 import type { DoorView, TerraceView } from "./types";
 import { aboveSnow } from "./weather";
-import { designStages, meshFrom, overlapArea, sharedBy, trianglesOf, wound, type Triangle, type V3 } from "./zFight";
+import { designStages, meshFrom, sharedBy, trianglesOf, wound, type Triangle, type V3 } from "./zFight";
 
 /** Two faces nearer than this (1 mm) where they overlap are drawn in one plane. */
 const samePlane = 0.001;
@@ -74,6 +74,9 @@ const named = (part: Part, index: number): string => `part ${index + 1} (${part.
 const holds = (solid: Piece, corners: readonly V3[]): boolean =>
   corners.every((at) => at.every((value, i) => value > (solid.low[i] ?? 0) && value < (solid.high[i] ?? 0)))
   && solid.faces.every((face) => face.ink || corners.every((at) => dot(face.normal, at) < face.offset - 0.0005));
+
+/** Less than this (1 cm², a pixel and a half as near as the camera comes), of all that two pieces share in one plane, is no flicker anyone sees. */
+const overlapArea = 0.0001;
 
 /** What two faces that lie in one plane share: its corners, and how much it is. */
 interface Shared { corners: V3[]; area: number }

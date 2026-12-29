@@ -113,8 +113,8 @@ export interface Triangle {
 }
 
 const sameDirection = 0.9995;
-/** Less than this (1 cm², a pixel and a half as near as the camera comes) of two faces in one plane is no flicker anyone sees. */
-export const overlapArea = 0.0001;
+/** Less than this (5 cm²) of two faces a few millimetres apart is no flicker anyone sees. What lies in one plane is held to less, and added up: drawnFights.ts. */
+const overlapArea = 0.0005;
 
 export function trianglesOf(mesh: MeshData): Triangle[] {
   const point = (index: number): V3 => [mesh.positions[index * 3] ?? 0, mesh.positions[index * 3 + 1] ?? 0, mesh.positions[index * 3 + 2] ?? 0];

@@ -146,12 +146,12 @@ describe("roomFights", () => {
 
   it("finds a part level with the ground outside the room, and adds up what a pair shares however finely it is cut", () => {
     const outside = room({ ...open, ground: { colour: "#8fbf6a" } });
-    const chip = (long: number): Part => box(0.02, 0.02, long, [0, 0.99, 0], { ...plain, colour: "#223344" });
+    const chip = (long: number): Part => box(0.02, 0.01, long, [0, 0.995, 0], { ...plain, colour: "#223344" });
 
     expect(roomFights([{ room: outside, parts: [box(1, 0.02, 1, [7, -0.04, 0], plain)] }])[0]).toContain("the ground");
     expect(roomFights([{ room: outside, parts: [box(1, 0.02, 1, [7, -0.06, 0], plain)] }]), "under it").toEqual([]);
-    expect(roomFights([{ room: room(open), parts: [box(4, 1, 1, [0, 0.5, 0], plain), chip(0.02)] }]), "4 square centimetres").toEqual([]);
-    expect(roomFights([{ room: room(open), parts: [box(4, 1, 1, [0, 0.5, 0], plain), chip(0.04)] }]), "8, in two triangles of 4").toHaveLength(1);
+    expect(roomFights([{ room: room(open), parts: [box(4, 1, 1, [0, 0.5, 0], plain), chip(0.004)] }]), "0.8 of a square centimetre").toEqual([]);
+    expect(roomFights([{ room: room(open), parts: [box(4, 1, 1, [0, 0.5, 0], plain), chip(0.008)] }]), "1.6, in two triangles of 0.8").toHaveLength(1);
   });
 
   it("knows a floor of outlines, and that there is none outside them", () => {
@@ -164,9 +164,9 @@ describe("roomFights", () => {
   it("finds a side wall's face in the plane of the back wall's ink, which draws the corner's line", () => {
     const side = (width: number, x: number): Part => box(width, 4, 8.4, [x, 2, 0], { colour: "#d98f78" });
 
-    expect(roomFights([{ room: room(), parts: [side(0.3, -5.2)] }])).toHaveLength(1);
-    expect(roomFights([{ room: room(), parts: [side(0.293, -5.2035)] }])).toEqual([]);
-    expect(roomFights([{ room: room({ cave: true }), parts: [side(0.3, -5.2)] }]), "a cave has no back wall").toEqual([]);
+    expect(roomFights([{ room: room(), parts: [side(0.3, -5.193)] }])).toHaveLength(1);
+    expect(roomFights([{ room: room(), parts: [side(0.3, -5.2)] }]), "5 cm outside the floor, as rooms have it").toEqual([]);
+    expect(roomFights([{ room: room({ cave: true }), parts: [side(0.3, -5.193)] }]), "a cave has no back wall").toEqual([]);
   });
 
   it("finds a prop against the scenery, and one room's scenery against its neighbour's", () => {
@@ -219,7 +219,7 @@ describe("doubledOutlines", () => {
   it("finds petals in one spot that each have an outline, and none once one has it", () => {
     const [pink, lilac, white] = [petal(0.2557, [0.291, 0.4025, -0.0078], "#f29bc1"), petal(0.2592, [0.2981, 0.4114, 0.0047], "#a98bd6"), petal(0.2503, [0.2982, 0.4129, 0.0183], "#fdf7f0")];
 
-    expect(doubledOutlines([pink, lilac, white])).toHaveLength(3);
+    expect(doubledOutlines([pink, lilac, white]), "each and the next").toHaveLength(2);
     expect(doubledOutlines([pink, { ...lilac, outlined: false }, { ...white, outlined: false }])).toEqual([]);
   });
 
