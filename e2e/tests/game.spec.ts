@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import {
   animation, catEyes, cats, clickCat, emotes, enterWorld, expect, fishFor, goHome, goThroughDoor, hubGuest, newPlayer,
   pixelsNear, pondBlue, roomBarButtons, tapFloor, test, watchErrors, expectRoom, openCatalogue, partyHatPink, portrait, focusByTab,
-  enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, warnAsAdmin, pinchRoom, portraitShown, tapProp,
+  enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, warnAsAdmin, cuttable, pinchRoom, portraitShown, tapProp,
 } from "./game";
 
 test("read the square map", async ({ page }) => {
@@ -133,24 +133,9 @@ test("a game that can't be reached says so, and Try again loads it", async ({ br
 test("a lost connection is said over the room, a card open or not, until it is back", async ({ browser }) => {
   const { page, close } = await newPlayer(browser);
   try {
-    // The game's socket, passed on to the server until it is cut; while cut, every try to come back fails.
-    let cut = false;
-    let drop = (): void => {};
-    await page.routeWebSocket(/\/hubs\/game/, (socket) => {
-      if (cut) {
-        void socket.close();
-        return;
-      }
-      const server = socket.connectToServer();
-      drop = () => {
-        void socket.close();
-        void server.close();
-      };
-    });
-    await page.route("**/hubs/game/negotiate**", (route) => (cut ? route.abort() : route.continue()));
+    const line = await cuttable(page);
     await enterWorld(page, "Tabby");
-    cut = true;
-    drop();
+    line.cut();
     const said = page.getByRole("alert").filter({ hasText: "Connection lost. Getting you back…" });
     await expect(said).toBeVisible();
     await expect(said.getByRole("button", { name: "Try again" })).toBeVisible();
@@ -162,7 +147,7 @@ test("a lost connection is said over the room, a card open or not, until it is b
     await expect(said).toBeVisible();
 
     // The next try gets through (10 or 30 s after the last): the word goes, and the cat is in the room.
-    cut = false;
+    line.mend();
     await expect(said).toBeHidden({ timeout: 45_000 });
     await expectRoom(page, "Town Square");
   } finally {

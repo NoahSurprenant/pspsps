@@ -1581,6 +1581,10 @@ button.danger {
   font-size: 1.35rem;
 }
 
+.sheet.pet-docked > .connection-note {
+  top: 2.9rem;
+}
+
 .sheet.pet-sheet.pet-docked > button.close {
   position: sticky;
   top: 0;
@@ -2064,6 +2068,11 @@ button.danger {
     padding: 0.5rem 2.6rem 0.6rem 0.6rem;
     border-radius: 0.4rem 0.9rem 0.5rem 0.4rem;
     font-size: 1.3rem;
+  }
+
+  .sheet.map-sheet > .connection-note {
+    position: static;
+    grid-area: 3 / 2;
   }
 
   .sheet.map-sheet > .close {
@@ -2574,6 +2583,12 @@ button.danger {
     linear-gradient(90deg, #ff5fae, #ffd21f, #5ae0c8, #5aa6f0, #b07cff) 0 calc(100% - 4px) / 100% 4px no-repeat,
     #35246a;
   text-shadow: 0 0 0.7rem #ff5fae;
+}
+
+.sheet.neon :is(.dialog-message, .connection-note) button {
+  --kraft: #f2d6a2;
+  --orange: #f59b3c;
+  --orange-dark: #c46a14;
 }
 
 .sheet.neon .dialog-message {

@@ -149,7 +149,10 @@ export class Overlay {
   /** Opens the friends list: the room bar has a Friends button once this is set. */
   onFriends: (() => void) | undefined;
 
-  constructor(private readonly root: HTMLElement) {}
+  constructor(private readonly root: HTMLElement) {
+    // A game's signs may take another line on a screen turned round.
+    window.addEventListener("resize", () => this.placeConnection());
+  }
 
   /** The start: the game's name and the ways in, over the town with a cat sitting in it (the page's own background: style.css). */
   showSignIn(providers: string[], signIn: (provider: string) => void, guest: () => void, note?: Note): void {
@@ -903,6 +906,7 @@ export class Overlay {
     const current = this.dialog;
     if (current?.element.open && sameDialog(current.open, open)) {
       refreshInPlace(current.element, children);
+      this.placeConnection();
       return;
     }
     this.closeDialog();
@@ -947,8 +951,18 @@ export class Overlay {
     this.placeConnection();
   }
 
+  // Where the word on the connection covers nothing to press: under the title of the sheet or panel showing, in its flow; under
+  // the signs of a game; else under the room bar (style.css).
   private placeConnection(): void {
-    if (this.connection) (this.dialog?.element.open ? this.dialog.element : this.root).append(this.connection);
+    const note = this.connection;
+    if (!note) return;
+    note.style.top = "";
+    const dialog = this.dialog?.element.open ? this.dialog.element : undefined;
+    const sheet = dialog ?? this.root.querySelector<HTMLElement>(".panel");
+    const title = sheet?.querySelector(":scope > :is(h1, h2, .card-head)");
+    if (title) title.after(note);
+    else (sheet ?? this.root).append(note);
+    if (dialog?.classList.contains("cart-run-sheet")) note.style.top = `${signsEnd(dialog)}px`;
   }
 
   /** Shows <children> in place of whatever was showing, and ends the old view's listeners. */
@@ -1743,6 +1757,12 @@ function refreshInPlace(dialog: HTMLDialogElement, children: Node[]): void {
       ?? buttons.find((b) => nameOf(b) === focused && !isDisabled(b));
     (again ?? dialog.querySelector<HTMLElement>("button:not(:disabled)"))?.focus();
   }
+}
+
+/** Just under the lowest of the signs across the top of the game in <dialog>, its order and its buttons, in pixels. */
+function signsEnd(dialog: HTMLElement): number {
+  const signs = dialog.querySelectorAll(".cart-run-top > *, .fire-cat, .cart-run-tricks > summary, .cart-run-mute, .pizza-order, :scope > .close");
+  return Math.max(...[...signs].map((sign) => sign.getBoundingClientRect().bottom)) + 8;
 }
 
 function isDisabled(element: HTMLElement): boolean {

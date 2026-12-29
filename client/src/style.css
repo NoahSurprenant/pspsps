@@ -603,7 +603,26 @@ select {
   border: 3px solid var(--ink);
   border-radius: var(--cut-sheet);
   box-shadow: 0 5px 0 var(--ink);
+  /* Its own, whatever the sheet it stands on is made of (the DJ's is written in light ink). */
+  color: var(--ink);
   transform: translateX(-50%);
+}
+
+/* On a sheet or a panel: a note stuck on it under its title, moving the rest down, so nothing is under it. */
+:is(.panel, .sheet:not(.cart-run-sheet)) > .connection-note {
+  position: sticky;
+  z-index: 1;
+  top: 3.6rem;
+  left: auto;
+  flex: none;
+  justify-content: space-between;
+  width: auto;
+  max-width: none;
+  background: #ffe48a;
+  border: 0;
+  border-radius: 2px 2px 0.9rem 2px;
+  box-shadow: 0 2px 5px rgb(91 50 5 / 0.35);
+  transform: none;
 }
 
 #ui .connection-note p {

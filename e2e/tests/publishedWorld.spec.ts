@@ -3,7 +3,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { WorldGrid, crossing, type Spot } from "../../client/src/worldWay";
 import { pathMiddles, worldGround, type GroundDraft } from "./worldGround";
-import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, tapFloor, tapProp, test } from "./game";
+import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, tapFloor, tapProp, test, cuttable, newPlayer } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
 // published, a guest cat arrives in Town Square and walks to the seams between placed rooms, and the game's own page is
@@ -1170,6 +1170,60 @@ test("the pen in the Pet Park opens the herding game over the whole screen", asy
   await dialog.locator(".cart-run-stage").screenshot({ path: "screenshots/herding.png" });
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+});
+
+/** In the page: whether the word on the connection reads on what is behind it, and covers none of the sheet's Close. */
+function lostNote(): { contrast: number; clear: boolean } | undefined {
+  const note = document.querySelector<HTMLElement>("dialog[open] .connection-note");
+  const close = document.querySelector("dialog[open] .close");
+  const words = note?.querySelector("p");
+  if (!note || !close || !words) return undefined;
+  const light = (colour: string): number => {
+    const [r = 0, g = 0, b = 0] = (colour.match(/[\d.]+/g) ?? []).map((part) => {
+      const c = Number(part) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [dark = 0, bright = 0] = [light(getComputedStyle(words).color), light(getComputedStyle(note).backgroundColor)].sort((a, b) => a - b);
+  const [a, b] = [note.getBoundingClientRect(), close.getBoundingClientRect()];
+  return { contrast: (bright + 0.05) / (dark + 0.05), clear: a.right <= b.left || a.left >= b.right || a.top >= b.bottom || a.bottom <= b.top };
+}
+
+// The Night Club's sheets are dark, written in light ink: the word that the connection is lost, which stands on them, is not.
+test("a lost connection is said in ink that reads on the DJ booth and its mixer, and leaves their Close to press", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await enterWorld(page, "Tabby");
+    await page.getByRole("button", { name: /^(Through the door|Follow the path) to Night Club$/ }).focus();
+    await page.keyboard.press("Enter");
+    await expectRoom(page, "Night Club");
+    await page.getByRole("button", { name: "Play at the DJ booth" }).focus();
+    await page.keyboard.press("Enter");
+    const booth = page.getByRole("dialog", { name: "DJ booth" });
+    await expect(booth).toBeVisible({ timeout: 20_000 });
+
+    line.cut();
+
+    await expect(booth.getByText("Connection lost. Getting you back…")).toBeVisible({ timeout: 15_000 });
+    const over = await page.evaluate(lostNote);
+    expect(over?.contrast).toBeGreaterThan(4.5);
+    expect(over?.clear).toBe(true);
+
+    await booth.getByRole("button", { name: "Mix a song" }).click();
+    const mixer = page.getByRole("dialog", { name: "DJ mixer" });
+    await expect(mixer.locator(".connection-note")).toBeVisible();
+    const under = await page.evaluate(lostNote);
+    expect(under?.contrast).toBeGreaterThan(4.5);
+    expect(under?.clear).toBe(true);
+    await mixer.getByRole("button", { name: "Close" }).click();
+    await expect(mixer).toBeHidden();
+  } finally {
+    await close();
+  }
 });
 
 // The binoculars at Sunny Cove open a view of the sea over the whole screen, which closes again. It reads the world the

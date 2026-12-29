@@ -625,6 +625,36 @@ export async function moderate(
   expect(status, `moderating ${playerId}`).toBe(200);
 }
 
+/**
+ * The page's connection to the game in the test's hands, from before it opens: passed on to the server until <cut>, when it
+ * drops and every try to come back fails, until <mend>.
+ */
+export async function cuttable(page: Page): Promise<{ cut(): void; mend(): void }> {
+  let down = false;
+  let drop = (): void => {};
+  await page.routeWebSocket(/\/hubs\/game/, (socket) => {
+    if (down) {
+      void socket.close();
+      return;
+    }
+    const server = socket.connectToServer();
+    drop = () => {
+      void socket.close();
+      void server.close();
+    };
+  });
+  await page.route("**/hubs/game/negotiate**", (route) => (down ? route.abort() : route.continue()));
+  return {
+    cut: () => {
+      down = true;
+      drop();
+    },
+    mend: () => {
+      down = false;
+    },
+  };
+}
+
 /** An admin's warning to <playerId>, from Node as the admin: for a player who is in no room, whose card none can open. */
 export async function warnAsAdmin(baseUrl: string, playerId: string, reason: string): Promise<void> {
   const { name, value } = adminCookie();
