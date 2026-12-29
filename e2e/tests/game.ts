@@ -655,15 +655,17 @@ export async function cuttable(page: Page): Promise<{ cut(): void; mend(): void 
   };
 }
 
-/** An admin's warning to <playerId>, from Node as the admin: for a player who is in no room, whose card none can open. */
-export async function warnAsAdmin(baseUrl: string, playerId: string, reason: string): Promise<void> {
+/** An admin's warning or other <action> on <playerId>, from Node as the admin: for a player in no room, whose card none can open. */
+export async function actAsAdmin(
+  baseUrl: string, playerId: string, reason: string, action: { action: string; length?: string } = { action: "warn" },
+): Promise<void> {
   const { name, value } = adminCookie();
   const response = await fetch(new URL(`/api/admin/players/${playerId}/moderate`, baseUrl), {
     method: "POST",
     headers: { Cookie: `${name}=${value}`, Origin: baseUrl, "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "warn", reason }),
+    body: JSON.stringify({ ...action, reason }),
   });
-  expect(response.ok, `warning ${playerId}: ${response.status}`).toBe(true);
+  expect(response.ok, `${action.action} ${playerId}: ${response.status}`).toBe(true);
 }
 
 /** What window.pspsps.portrait pictures: a cat in a fur, with a hat and a collar (or none), and things on its feet, body, face and front paws. */

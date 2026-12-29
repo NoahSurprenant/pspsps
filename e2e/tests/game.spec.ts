@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import {
   animation, catEyes, cats, clickCat, emotes, enterWorld, expect, fishFor, goHome, goThroughDoor, hubGuest, newPlayer,
   pixelsNear, pondBlue, roomBarButtons, tapFloor, test, watchErrors, expectRoom, openCatalogue, partyHatPink, portrait, focusByTab,
-  enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, warnAsAdmin, cuttable, pinchRoom, portraitShown, tapProp,
+  enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, actAsAdmin, cuttable, pinchRoom, portraitShown, tapProp,
 } from "./game";
 
 test("read the square map", async ({ page }) => {
@@ -103,7 +103,7 @@ test("a word from the admins opens over the world list as the letter it is over 
   await expect(page.getByRole("button", { name: /^Tabby · / })).toBeVisible();
   const id = await page.evaluate(async () => ((await (await fetch("/api/me")).json()) as { id: string }).id);
 
-  await warnAsAdmin(baseURL!, id, "Please be kind in chat.");
+  await actAsAdmin(baseURL!, id, "Please be kind in chat.");
 
   const letter = page.getByRole("dialog", { name: "A word from the admins" });
   await expect(letter.getByText("Please be kind in chat.")).toBeVisible();
@@ -114,6 +114,30 @@ test("a word from the admins opens over the world list as the letter it is over 
   await expect(close).toHaveCSS("width", "44px");
   await close.click();
   await expect(letter).toBeHidden();
+});
+
+test("news on the world list is told as news, and a ban there says why, with nothing it cut off said over it", async ({ page, baseURL }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play as a guest" }).click();
+  await expect(page.getByRole("button", { name: /^Tabby · / })).toBeVisible();
+  const id = await page.evaluate(async () => ((await (await fetch("/api/me")).json()) as { id: string }).id);
+  const felix = await hubGuest(baseURL!);
+  try {
+    await felix.hub.invoke("AddFriend", id);
+    // Not an error, and not "Open Friends", which only a room has.
+    await expect(page.getByRole("status")).toHaveText(`${felix.name} wants to be friends! Pick a world, then answer in Friends.`);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+
+    // A fur is being asked for as the ban comes: its answer never does.
+    await page.getByRole("group", { name: "Your cat's fur" }).getByRole("button", { pressed: false }).first().click();
+    await actAsAdmin(baseURL!, id, "Spamming the square", { action: "ban", length: "24h" });
+    await expect(page.getByText("Why: Spamming the square")).toBeVisible();
+    await page.waitForTimeout(1_000);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("button")).toHaveCount(0);
+  } finally {
+    await felix.hub.stop();
+  }
 });
 
 test("a game that can't be reached says so, and Try again reaches it", async ({ browser }) => {

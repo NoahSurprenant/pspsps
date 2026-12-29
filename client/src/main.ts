@@ -38,7 +38,7 @@ import { outfitOf as outfitFrom, outfitOfDrawn, withGems, type Outfit, type Wear
 import {
   canVisitFromCard, decoratingHint, furnitureLeft, isOwnHome, pieceAt, propOf, propsOf, visitorsMessage, type Decorating,
 } from "./home";
-import type { FriendAction } from "./friends";
+import { friendAsks, type FriendAction } from "./friends";
 import type { OwnCardRename } from "./rename";
 import { dressingRoom, pick as pickOutfit, putOn, wornNow, type Dressing } from "./dressing";
 import { describeCat, fursToChoose, shopMessage, showsOutfit, tryOn, wornNames, wornOutfit, type ShopAction } from "./shop";
@@ -175,7 +175,7 @@ async function makeStage(): Promise<RoomScene> {
   made.onStandClicked((stand) => void readCatalogue(stand));
   // One of the player's own frogs: its sheet.
   made.onPetClicked((petId) => {
-    if (room) petKeeper.openPet(petId).catch((error: unknown) => overlay.toast(messageOf(error)));
+    if (room) petKeeper.openPet(petId).catch((error: unknown) => overlay.problem(messageOf(error)));
   });
   scene = made;
   return made;
@@ -645,7 +645,7 @@ function debugBox(): HTMLPreElement {
 /** The tap aimed at the spot (<x>, <z>): the cat throws there; a tap a moment after its last throw keeps it aiming. */
 function throwHere(x: number, z: number): void {
   if (room && aimedTap(aiming, throwPace, performance.now())) {
-    connection.throwAt(x, z).catch((error: unknown) => overlay.toast(messageOf(error)));
+    connection.throwAt(x, z).catch((error: unknown) => overlay.problem(messageOf(error)));
   }
 }
 
@@ -697,7 +697,7 @@ async function fish(stand?: { x: number; z: number }): Promise<void> {
     fishing.castDone(cast);
   } catch (error) {
     fishing.castFailed(cast);
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -746,7 +746,7 @@ async function stepCat(x: number, z: number): Promise<void> {
     await connection.move(x, z);
   } catch (error) {
     walkKeys.stop();
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -760,7 +760,7 @@ async function moveCat(x: number, z: number, way?: { x: number; z: number }[], s
     await sendCat(x, z, way, straight);
   } catch (error) {
     walkKeys.stop();
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -809,7 +809,7 @@ async function goThrough(door: DoorView): Promise<void> {
       pick(() => throughDoor(door, here, view));
     }
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -842,7 +842,7 @@ async function reel(): Promise<void> {
       overlay.setCoins(me.coins);
     }
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   } finally {
     fishing.reeled();
   }
@@ -883,13 +883,13 @@ async function startTourBooth(): Promise<void> {
       const sheet = tourSheet(step);
       overlay.showTourBooth(sheet, choose, () => {
         if (sheet.action?.kind === "again") {
-          startTourBooth().catch((error: unknown) => overlay.toast(messageOf(error)));
+          startTourBooth().catch((error: unknown) => overlay.problem(messageOf(error)));
         } else {
           wearTourHat();
         }
       });
     },
-    said: (error) => overlay.toast(messageOf(error)),
+    said: (error) => overlay.problem(messageOf(error)),
   });
 }
 
@@ -900,7 +900,7 @@ function wearTourHat(): void {
       overlay.closeDialog();
       overlay.toast("You put on your Tour guide hat.");
     })
-    .catch((error: unknown) => overlay.toast(messageOf(error)));
+    .catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 // A tour being given, so a second tap doesn't say it twice.
@@ -911,7 +911,7 @@ function giveTour(): void {
   if (touring) return;
   touring = true;
   connection.giveTour()
-    .catch((error: unknown) => overlay.toast(messageOf(error)))
+    .catch((error: unknown) => overlay.problem(messageOf(error)))
     .finally(() => {
       touring = false;
     });
@@ -938,7 +938,7 @@ async function pickMushrooms(view: RoomScene): Promise<void> {
 function openDjBooth(here: Room, view: RoomScene | undefined): void {
   overlay.showDjBooth(trackChoices(here.snapshot.track), (track) => {
     overlay.closeDialog();
-    connection.playTrack(track).catch((error: unknown) => overlay.toast(messageOf(error)));
+    connection.playTrack(track).catch((error: unknown) => overlay.problem(messageOf(error)));
   }, () => {
     if (view) void openDjMixer(view);
   });
@@ -1022,7 +1022,7 @@ function openDojo(view: RoomScene): void {
       return dojoView(canvas, id, outfitOf, catModelFor);
     });
     overlay.showDojo(dojo);
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 // The Paw Four table open, if one is: news of the room's tables goes to it.
@@ -1051,7 +1051,7 @@ function playPawFour(table: number, view: RoomScene): void {
       return pawFourView(canvas, outfitOf, catModelFor);
     });
     overlay.showPawFour(pawFour);
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 /**
@@ -1132,7 +1132,7 @@ function playSnow(table: number, view: RoomScene, tusk = false): void {
       }
     });
     overlay.showSnow(snow);
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 // The Alpine Slide open, if it is: news of its run goes to it.
@@ -1161,7 +1161,7 @@ function playSlide(run: number, view: RoomScene): void {
       }
     });
     overlay.showSlide(slide);
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 // The table of Cascade Run open, if one is: news of that table goes to it.
@@ -1187,7 +1187,7 @@ function playWater(table: number, view: RoomScene): void {
       return riverView(canvas, outfitOf, catModelFor);
     });
     overlay.showWater(water);
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 // The table of Fire Stones open, if one is: news of that table goes to it.
@@ -1206,7 +1206,7 @@ function openFireSensei(view: RoomScene): void {
       challenge: () => playFire(-1, view),
       playOthers: () => pointToTables(view, playOthersLine, fireTableOf),
     });
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 /**
@@ -1219,7 +1219,7 @@ function openWaterSensei(view: RoomScene): void {
       challenge: () => playWater(-1, view),
       raceOthers: () => pointToTables(view, raceOthersLine, waterTableOf),
     });
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 /** A Sensei points to his dojo's tables (those <tableOf> knows): his menu closes, <said> is said, the nearest is ringed a moment. */
@@ -1257,7 +1257,7 @@ function playFire(table: number, view: RoomScene): void {
       return fireView(canvas, outfitOf, catModelFor);
     });
     overlay.showFire(fire);
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 /**
@@ -1508,15 +1508,15 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
       await arrivedAt(prop, view, shown);
     }
   };
-  const useActivity = (prop: PropView) => void activity(prop).catch((error: unknown) => overlay.toast(messageOf(error)));
+  const useActivity = (prop: PropView) => void activity(prop).catch((error: unknown) => overlay.problem(messageOf(error)));
   view.onActivityClicked(useActivity);
   overlay.showRoom(
     snapshot,
-    (text) => connection.say(text).catch((error: unknown) => overlay.toast(messageOf(error))),
+    (text) => connection.say(text).catch((error: unknown) => overlay.problem(messageOf(error))),
     // Between rooms (room undefined while the next one loads) an emote would only be refused.
     (emote) => {
       if (room) {
-        connection.emote(emote).catch((error: unknown) => overlay.toast(messageOf(error)));
+        connection.emote(emote).catch((error: unknown) => overlay.problem(messageOf(error)));
       }
     },
     (door) => void goThrough(door),
@@ -1679,7 +1679,7 @@ async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?:
     // Still in `stay` if the server kept the cat there (a door that refused it, a Go to that couldn't); in no room
     // otherwise.
     room = stay;
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   } finally {
     loads--;
   }
@@ -1726,7 +1726,7 @@ function showWorldList(player: Player, worlds: WorldSummary[], saveWith: string[
         if (room || picking || !me) return;
         me = { ...me, furColor: after.furColor };
         showWorldList(me, worlds, saveWith, note, after, true);
-      }).catch((error: unknown) => overlay.toast(messageOf(error)));
+      }).catch((error: unknown) => overlay.problem(messageOf(error)));
     },
   };
   overlay.showWorlds(
@@ -1790,7 +1790,7 @@ async function start(): Promise<void> {
       if (error instanceof NetworkBannedError) {
         overlay.showBanned(error.ban);
       } else {
-        overlay.toast(messageOf(error));
+        overlay.problem(messageOf(error));
       }
     }),
     note,
@@ -1802,7 +1802,7 @@ async function openCard(playerId: string): Promise<void> {
   try {
     showCard(await connection.getPlayerCard(playerId));
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -1869,7 +1869,7 @@ async function setMuted(playerId: string, name: string, muted: boolean): Promise
     applyMutes(await connection.setMuted(playerId, muted));
     overlay.toast(muteMessage(name, muted));
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -1880,7 +1880,7 @@ const reporting = new Set<string>();
 async function sendReport(card: PlayerCard, draft: ReportDraft): Promise<void> {
   const request = reportRequest(draft);
   if ("problem" in request) {
-    overlay.toast(request.problem);
+    overlay.problem(request.problem);
     return;
   }
   if (reporting.has(card.playerId)) {
@@ -1896,7 +1896,7 @@ async function sendReport(card: PlayerCard, draft: ReportDraft): Promise<void> {
     }
     overlay.toast(reportSentMessage(card.displayName, receipt.muted, request.alsoMute));
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   } finally {
     reporting.delete(card.playerId);
   }
@@ -1946,7 +1946,7 @@ async function openFriends(refresh = false): Promise<void> {
       },
     }, isOwnHome(home, me?.id), mutes.list);
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -1961,7 +1961,7 @@ async function changeFriendship(action: FriendAction, playerId: string): Promise
       await openFriends(true);
     }
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -1987,7 +1987,7 @@ async function moderate(playerId: string, name: string, request: ModerationReque
     }
     overlay.toast(doneMessage(request, name));
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
     // The cat's part may have been done before its networks' was refused: the card shows what holds now.
     const open = overlay.openDialogFor;
     if (open?.kind === "card" && open.playerId === playerId) {
@@ -2012,7 +2012,7 @@ async function friendsChanged(playerId: string): Promise<void> {
     if (now?.kind === "card" && now.playerId === playerId) {
       showCard(card);
     } else if (card.friendState === "RequestReceived") {
-      overlay.toast(`${card.displayName} wants to be friends! Open Friends to answer.`);
+      overlay.toast(friendAsks(card.displayName, room !== undefined));
     }
   } catch {
     // Only a notice: the list shows it when opened.
@@ -2039,7 +2039,7 @@ async function openShopSheet(sheet: ShopSheet, refresh = false): Promise<void> {
     }
     showShopSheet(sheet, shop);
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -2077,7 +2077,7 @@ async function readCatalogue(tapped?: PropView): Promise<void> {
       open: () => openShopSheet("catalogue"),
     });
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -2165,7 +2165,7 @@ function picturesOf(shop: Shop, name: string): (item: ShopItem) => CatPicture | 
 /** One of the player's frogs, from their own card: its sheet, docked over the room, in place of the card. */
 function openOwnFrog(petId: string): void {
   overlay.closeDialog();
-  petKeeper.openPet(petId).catch((error: unknown) => overlay.toast(messageOf(error)));
+  petKeeper.openPet(petId).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 /** Takes the cat home, from the friends list or its own card. */
@@ -2189,7 +2189,7 @@ async function shopAction(action: ShopAction, itemId: string, before: Shop): Pro
     }
     overlay.toast(shopMessage(action, before.items.find((item) => item.id === itemId)));
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   } finally {
     shopping--;
   }
@@ -2282,7 +2282,7 @@ async function saveRename(name: string): Promise<void> {
       showShopSheet("own-card", shopShown);
     }
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -2298,7 +2298,7 @@ async function startDecorating(): Promise<void> {
   try {
     decoratingShop = await connection.getShop();
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
     return;
   }
   // Not if the cat left the home meanwhile.
@@ -2396,7 +2396,7 @@ async function changeHome(change: () => Promise<HomeView>): Promise<HomeView | u
     applyHome(home);
     return home;
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
     return undefined;
   }
 }

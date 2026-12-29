@@ -172,7 +172,7 @@ export class Overlay {
   showBanned(ban: Sanction): void {
     const [until, why] = bannedLines(ban);
     this.replace(
-      panel(
+      stoppedPanel(
         el("h1", { text: "pspsps" }),
         el("p", { text: until, className: "banned" }),
         el("p", { text: why }),
@@ -183,7 +183,7 @@ export class Overlay {
   /** This tab stopped: the player opened the game in another one. */
   showReplaced(playHere: () => void): void {
     this.replace(
-      panel(
+      stoppedPanel(
         el("h1", { text: "pspsps" }),
         el("p", { text: "You've joined from another tab." }),
         button("Play here instead", playHere, "primary"),
@@ -194,7 +194,7 @@ export class Overlay {
   /** The game couldn't be reached at all: <message>, and a button that tries again. */
   showTrouble(message: string, again: () => void): void {
     this.replace(
-      panel(
+      stoppedPanel(
         el("h1", { text: "pspsps" }),
         ...noteParagraph({ text: message, error: true }),
         button("Try again", again, "primary"),
@@ -632,13 +632,15 @@ export class Overlay {
     }
   }
 
-  // What went wrong on the start screen or the world list, under its title, in place of the last thing said there.
-  private sayOnPanel(message: string): void {
-    const panel = this.root.querySelector<HTMLElement>(".panel");
+  // Said on the start screen or the world list, under its title, in place of the last thing said there: what went wrong (an
+  // <error>, in red), or news. Not on a page that says the tab has stopped (a ban, another tab): what that cut off fails
+  // after it, and says nothing the page doesn't.
+  private sayOnPanel(message: string, error: boolean): void {
+    const panel = this.root.querySelector<HTMLElement>(".panel:not(.stopped)");
     if (!panel) return;
     panel.querySelector("#panel-message")?.remove();
-    const line = el("p", { className: "error", id: "panel-message", text: message });
-    line.setAttribute("role", "alert");
+    const line = el("p", { className: error ? "error" : "note", id: "panel-message", text: message });
+    line.setAttribute("role", error ? "alert" : "status");
     panel.querySelector("h1")?.after(line);
     panel.scrollTop = 0;
   }
@@ -1175,9 +1177,18 @@ export class Overlay {
 
   /**
    * A short message over the room. <inDialog>: said in the open card or list too (the toast is behind it); not for news of
-   * the room (a track put on), which mustn't overwrite what the open dialog says.
+   * the room (a track put on), which mustn't overwrite what the open dialog says, nor show on the world list.
    */
   toast(message: string, inDialog = true): void {
+    this.tell(message, inDialog, false);
+  }
+
+  /** What went wrong, said as toast() says things: on the start screen or the world list it is an error, in red. */
+  problem(message: string): void {
+    this.tell(message, true, true);
+  }
+
+  private tell(message: string, inDialog: boolean, error: boolean): void {
     const line = inDialog ? this.dialog?.element.querySelector<HTMLElement>("#dialog-message") : null;
     if (line) {
       line.textContent = message;
@@ -1185,7 +1196,7 @@ export class Overlay {
     const toast = this.root.querySelector<HTMLElement>("#toast");
     if (!toast) {
       // The start or the world list: said on the panel itself, over the buttons that try it again.
-      this.sayOnPanel(message);
+      if (inDialog) this.sayOnPanel(message, error);
       return;
     }
     toast.textContent = message;
@@ -1429,6 +1440,13 @@ function coinText(coins: number): string {
 
 function panel(...children: Node[]): HTMLElement {
   return el("div", { className: "panel" }, ...children);
+}
+
+/** A panel of a tab that has stopped, or can't start, which says why and nothing else (sayOnPanel). */
+function stoppedPanel(...children: Node[]): HTMLElement {
+  const made = panel(...children);
+  made.classList.add("stopped");
+  return made;
 }
 
 /** A button; a "submit" one sends its form (its `onClick` isn't used: the form's submit is). */
