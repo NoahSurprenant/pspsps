@@ -25,6 +25,11 @@
   --orange-dark: #c46a14;
   --teal: #1c756c;
   --teal-dark: #0f524b;
+  /* One of several equals to pick from (a world, a move): calm, none before the others. And the one picked. */
+  --pick: #d3e6ec;
+  --pick-low: #86aebf;
+  --picked: #ffd08a;
+  --picked-low: #d9993f;
   /* A field's edge on paper: 3:1 on both paper colours. */
   --rule: #96703c;
   --heading: #97332a;
@@ -506,9 +511,9 @@ select {
 }
 
 .fur-choice button.fur[aria-pressed="true"] {
-  --face: #ffd08a;
+  --face: var(--picked);
 
-  box-shadow: inset 0 -4px 0 #d9993f;
+  box-shadow: inset 0 -4px 0 var(--picked-low);
 }
 
 /* A cat's face in its coat's colours (catFace.ts). */
@@ -526,8 +531,8 @@ select {
 }
 
 .worlds button.world {
-  --face: var(--orange);
-  --edge: var(--orange-dark);
+  --face: var(--pick);
+  --edge: var(--pick-low);
 
   display: flex;
   align-items: center;

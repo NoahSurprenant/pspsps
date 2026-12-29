@@ -198,7 +198,7 @@ function drawer(label: string, key: string, items: HTMLElement[]): { toggle: HTM
 
 // A hat to put on (pressed when the frog wears it), or Take off.
 function wearButton(hat: HatButton, onClick: () => void): HTMLButtonElement {
-  const pick = button(hat.label, onClick, hat.worn ? "primary" : "", hat.hatId ?? "hat-off");
+  const pick = button(hat.label, onClick, "", hat.hatId ?? "hat-off");
   if (hat.hatId) pick.setAttribute("aria-pressed", String(hat.worn));
   return pick;
 }

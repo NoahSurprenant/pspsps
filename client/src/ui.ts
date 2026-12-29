@@ -1032,7 +1032,7 @@ export class Overlay {
       el("div", { className: "actions" }, mixer),
       el("p", { text: "Or put on a track: the dance floor lights up to it for everyone here." }),
       el("div", { className: "actions" }, ...choices.map((choice) => {
-        const pick = button(choice.name, () => play(choice.id), choice.playing ? "primary" : "");
+        const pick = button(choice.name, () => play(choice.id));
         pick.setAttribute("aria-pressed", String(choice.playing));
         // Brought up to date in place, the button that had the focus keeps it.
         pick.dataset.focusKey = `track-${choice.id}`;

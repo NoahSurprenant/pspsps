@@ -1154,10 +1154,15 @@
   font-size: 1.15rem;
 }
 
-.sheet .fire-again,
-.sheet .fire-move {
+.sheet .fire-again {
   --face: linear-gradient(#ffb457, #f0912e);
   --edge: #b8620f;
+}
+
+/* On round the ring or back: neither before the other. */
+.sheet .fire-move {
+  --face: var(--pick);
+  --edge: var(--pick-low);
 }
 
 .sheet .fire-element.fire {
