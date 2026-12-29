@@ -115,9 +115,10 @@ button {
   font-weight: bold;
   padding: 0.55rem 1.25rem;
   min-height: 2.75rem;
-  border: 2px solid var(--ink);
-  border-radius: 999px;
+  border: 0;
+  border-radius: 0.9rem;
   background: var(--accent);
+  box-shadow: inset 0 -3px 0 rgb(42 34 48 / 0.3);
   color: var(--ink);
   cursor: pointer;
 }
@@ -151,7 +152,6 @@ button:disabled {
   padding: 0.5rem 0.75rem;
   list-style: none;
   background: white;
-  border: 2px dashed rgb(42 34 48 / 0.3);
   border-radius: 0.75rem;
   font-size: 0.95rem;
 }
@@ -180,9 +180,10 @@ button:disabled {
   min-width: 0;
   box-sizing: border-box;
   padding: 0.3rem 0.7rem;
-  border: 2px solid var(--ink);
-  border-radius: 0.9rem;
-  background: white;
+  border: 0;
+  border-bottom: 2.5px solid var(--ink);
+  border-radius: 0.4rem 0.5rem 0 0;
+  background-color: white;
   color: var(--ink);
 }
 
@@ -191,7 +192,7 @@ button:disabled {
 }
 
 button.quiet {
-  background: white;
+  background: #efe3cd;
 }
 
 /* "Also lift the bans on their networks", by Lift: the whole row is the checkbox, big enough to tap. */
@@ -220,15 +221,24 @@ button.quiet {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
-  box-sizing: border-box;
-  border: 2px solid var(--ink);
-  border-radius: 0.3rem;
-  background: white;
+  border-radius: 50%;
+}
+
+/* A paw print; the one checked is stamped on orange. */
+.check .mark::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: #96703c;
+  mask: url("./art/ui/paw.svg") center / 1.05rem no-repeat;
 }
 
 .check:has(input:checked) .mark {
   background: var(--accent);
-  box-shadow: inset 0 0 0 3px white;
+}
+
+.check:has(input:checked) .mark::before {
+  background: var(--ink);
 }
 
 .check:has(input:focus-visible) {
