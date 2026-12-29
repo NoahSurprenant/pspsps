@@ -2321,3 +2321,37 @@
   --sign-low: #8f5f0b;
   --sign-high: #fff0a8;
 }
+
+/*
+ * Lettering at twice its size on a phone, by the browser's own setting: no phone's screen is this few letters wide or
+ * high otherwise. The games' signs and keys grow by half as much, so all of them stay on the screen, over the play.
+ */
+@media (max-width: 16rem), (max-height: 16rem) {
+  .cart-run-hud,
+  .cart-run-banner,
+  .cart-run-pad,
+  .cart-run-mute,
+  .cart-run-tricks,
+  .cart-run-sheet > .close,
+  .dojo-menu,
+  .dojo-tutorial,
+  .dj-mix,
+  .sheet.dj-mix-sheet > button.close {
+    zoom: 0.68;
+  }
+
+  .surf-modes {
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 16rem) {
+  .sheet .dojo-card:not(.cascade-card) {
+    width: 25vw;
+  }
+
+  .sheet .fire-stone {
+    width: 2.65rem;
+    height: 2.65rem;
+  }
+}

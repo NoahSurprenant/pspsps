@@ -395,6 +395,8 @@ select {
     url("./art/ui/seal.svg") calc(100% - 1.1rem) calc(100% - 0.8rem) / 3.4rem no-repeat,
     repeating-linear-gradient(transparent 0 1.75rem, rgb(150 112 60 / 0.25) 1.75rem calc(1.75rem + 1.5px)) 0 4.2rem / 100% 100% no-repeat,
     var(--page);
+  /* The seal at the letter's end, under the last line, however long the letter. */
+  background-attachment: local, local, scroll;
 }
 
 .notice .notice-text {
@@ -421,7 +423,7 @@ select {
 
   top: 0;
   gap: calc(var(--big) * 0.7);
-  justify-content: center;
+  justify-content: safe center;
   width: min(var(--big) * 34, 100% - 2rem);
   min-height: var(--sky);
   max-height: 100%;
@@ -469,7 +471,7 @@ select {
   .panel.start {
     display: grid;
     grid-template-columns: 1.1fr 1fr;
-    align-content: center;
+    align-content: safe center;
     gap: 0.6rem 1.5rem;
     width: min(46rem, calc(100% - 2rem));
   }

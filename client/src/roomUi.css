@@ -1624,6 +1624,14 @@ button.danger {
   }
 }
 
+/* Lettering at twice its size on a phone. */
+@media (max-width: 16rem) {
+  .sheet.dj-mix-sheet .dj-mix-rows .dj-mix-pad {
+    padding-inline: 0;
+    font-size: 0.75rem;
+  }
+}
+
 .sheet.pet-sheet .pet-foods button {
   padding-inline: 0.6rem;
 }
