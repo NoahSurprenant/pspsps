@@ -116,15 +116,39 @@ test("a word from the admins opens over the world list as the letter it is over 
   await expect(letter).toBeHidden();
 });
 
-test("a game that can't be reached says so, and Try again loads it", async ({ browser }) => {
+test("a game that can't be reached says so, and Try again reaches it", async ({ browser }) => {
   const { page, close } = await newPlayer(browser);
   try {
-    await page.route("**/api/me", (route) => route.abort(), { times: 1 });
+    let down = true;
+    await page.route("**/api/me", (route) => (down ? route.abort() : route.continue()));
     await page.goto("/");
-    await expect(page.getByText("The town can't be reached just now.")).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("The town can't be reached just now.");
 
+    down = false;
     await page.getByRole("button", { name: "Try again" }).click();
     await expect(page.getByRole("button", { name: "Play as a guest" })).toBeVisible();
+  } finally {
+    await close();
+  }
+});
+
+test("a server that fails for a moment never offers a guest a new cat: it is asked again, and the cat is still there", async ({ browser }) => {
+  const { page, close } = await newPlayer(browser);
+  try {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Play as a guest" }).click();
+    const hello = page.getByRole("heading", { name: /^Hi, Kitty \d{4}!$/ });
+    const name = (await hello.textContent()) ?? "";
+
+    let down = true;
+    await page.route("**/api/me", (route) => (down ? route.fulfill({ status: 503, body: "" }) : route.continue()));
+    await page.reload();
+    await expect(page.getByRole("alert")).toContainText("The town can't be reached just now.");
+    await expect(page.getByRole("button", { name: "Play as a guest" })).toHaveCount(0);
+
+    // Back, with nothing pressed: the next try finds the same cat.
+    down = false;
+    await expect(hello).toHaveText(name, { timeout: 20_000 });
   } finally {
     await close();
   }

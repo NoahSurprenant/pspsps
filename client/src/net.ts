@@ -83,10 +83,15 @@ export interface GameEvents {
   reconnecting(): void;
 }
 
+/**
+ * The player signed in on this browser, or null when the server says nobody is (204). Any other answer is a failure, not
+ * "signed out": the page would offer a new guest cat, whose cookie takes the place of the player's own.
+ */
 export async function fetchMe(): Promise<Player | null> {
-  // 200 with the player, or 204 when not signed in.
   const response = await serverFetch("/api/me");
-  return response.status === 200 ? ((await response.json()) as Player) : null;
+  if (response.status === 204) return null;
+  if (response.status !== 200) throw new Error(`The server couldn't say who is signed in (${response.status}).`);
+  return (await response.json()) as Player;
 }
 
 /** The configured providers; none when the request fails, which only hides the sign-in and save buttons. */

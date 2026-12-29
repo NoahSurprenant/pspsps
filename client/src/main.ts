@@ -10,6 +10,7 @@ import {
 } from "./net";
 import { lazily, within } from "./lazy";
 import { ConnectionNote } from "./connectionNote";
+import { keepTrying } from "./keepTrying";
 import { drawRoom } from "./roomDrawing";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
@@ -427,6 +428,7 @@ const connection = new GameConnection({
   },
   dojoMatChanged: () => void dojo?.session.news(),
   replaced: () => {
+    isReplaced = true;
     connectionNote.over();
     loading.cancel();
     room = undefined;
@@ -448,9 +450,10 @@ const connection = new GameConnection({
   worldLost: (message) => {
     loading.cancel();
     room = undefined;
-    if (me) {
+    const player = me;
+    if (player) {
       // The world list, with why: a toast over the room would go with it.
-      pickWorld(me, undefined, { text: message, error: true }).catch(unreachable);
+      void reach(() => pickWorld(player, undefined, { text: message, error: true }));
     } else {
       overlay.toast(message);
     }
@@ -545,6 +548,8 @@ const debug = new DebugOverlay(
 
 // Set once the player is banned in this tab: it has stopped, and does nothing more.
 let isBanned = false;
+// Set once the player went on in another tab: this one has stopped too.
+let isReplaced = false;
 
 /** The player's mute and warnings as the server has them now (after a dropped connection, which missed any news). */
 async function refreshStanding(): Promise<void> {
@@ -1702,6 +1707,8 @@ async function pickWorld(player: Player, providers?: string[], note?: Note): Pro
     // The furs to choose between, before any cat sees theirs; without them the list still shows.
     connection.getShop().catch(() => undefined),
   ]);
+  // Banned, or gone on in another tab, meanwhile: the page says that, and nothing more.
+  if (isBanned || isReplaced) return;
   showWorldList(player, worlds, saveWith, note, wardrobe);
   showNotice();
   // A warning left while the player was away: shown once, now.
@@ -1745,7 +1752,8 @@ function showWorldList(player: Player, worlds: WorldSummary[], saveWith: string[
 }
 
 async function start(): Promise<void> {
-  const search = window.location.search;
+  // As the page was opened: another try, after the game couldn't be reached, still has it to say.
+  const search = openedWith;
   const player = await fetchMe();
   // How signing in or saving the cat went, said once: a reload doesn't say it again.
   const note = addressNote(search, player !== null);
@@ -1777,7 +1785,8 @@ async function start(): Promise<void> {
   overlay.showSignIn(
     providers,
     (provider) => window.location.assign(loginUrl(provider)),
-    () => void playAsGuest().then((guest) => pickWorld(guest, providers)).catch((error: unknown) => {
+    // The cat once made is kept by its cookie: only its worlds are asked for again, never another cat.
+    () => void playAsGuest().then((guest) => reach(() => pickWorld(guest, providers))).catch((error: unknown) => {
       if (error instanceof NetworkBannedError) {
         overlay.showBanned(error.ban);
       } else {
@@ -2430,13 +2439,15 @@ function required<T extends Element>(selector: string): T {
   return element;
 }
 
-/** The game doesn't answer: said on a page of its own, with a button that loads it anew. */
-function unreachable(error: unknown): void {
-  appLog.error("The game couldn't be reached", error);
-  overlay.showTrouble("The town can't be reached just now. Check your connection, then try again.", () => window.location.reload());
+/** Does <work> once the game answers; until then a page of its own says that it can't be reached, and tries again. */
+function reach(work: () => Promise<void>): Promise<void> {
+  return keepTrying(work, (error, again) => {
+    appLog.error("The game couldn't be reached", error);
+    overlay.showTrouble("The town can't be reached just now. Trying again…", again);
+  }, () => isBanned || isReplaced);
 }
 
-start().catch(unreachable);
+void reach(start);
 
 function readFrameRate(): FrameRate {
   try {

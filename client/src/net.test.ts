@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { NetworkBannedError, fetchNetworkBan, fetchProviders, messageOf, playAsGuest } from "./net";
+import { NetworkBannedError, fetchMe, fetchNetworkBan, fetchProviders, messageOf, playAsGuest } from "./net";
 
 describe("messageOf", () => {
   it("keeps only the server's message from a hub error", () => {
@@ -29,6 +29,29 @@ describe("fetchProviders", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(["Discord", "Google"]))));
 
     await expect(fetchProviders()).resolves.toEqual(["Discord", "Google"]);
+  });
+});
+
+describe("who the player is", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const answer = (body: string | null, status: number) => vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body, { status })));
+
+  it("is the player the server knows, or nobody signed in when it says so", async () => {
+    answer(JSON.stringify({ id: "tom" }), 200);
+    await expect(fetchMe()).resolves.toEqual({ id: "tom" });
+
+    answer(null, 204);
+    await expect(fetchMe()).resolves.toBeNull();
+  });
+
+  it("isn't known when the server fails: never taken for signed out, which would offer a new cat in place of the player's", async () => {
+    for (const status of [500, 502, 503, 429]) {
+      answer("", status);
+      await expect(fetchMe(), String(status)).rejects.toThrow();
+    }
   });
 });
 
