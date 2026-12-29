@@ -157,6 +157,20 @@ test("a game that can't be reached says so, and Try again reaches it", async ({ 
   }
 });
 
+// The largest thing on the page, painted with it: nothing the script draws later is what a player waits for.
+test("the game's name is over the town before any script has run", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    const name = page.getByRole("heading", { name: "pspsps" });
+    await expect(name).toBeVisible();
+    await expect(name).toHaveCSS("background-image", /^url\(/);
+  } finally {
+    await context.close();
+  }
+});
+
 test("a server that fails for a moment never offers a guest a new cat: it is asked again, and the cat is still there", async ({ browser }) => {
   const { page, close } = await newPlayer(browser);
   try {

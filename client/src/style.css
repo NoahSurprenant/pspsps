@@ -478,6 +478,11 @@ select {
   font-size: calc(var(--big) * 1.1);
 }
 
+/* Before there are any ways in: their place, so the name doesn't move when they come. */
+.opening .start-ways {
+  min-height: calc(3 * max(2.9rem, var(--big) * 3.2) + 2 * var(--big) * 0.7);
+}
+
 /* A phone on its side: the name on the left, the ways in on the right, the middles of both at one height in the sky. */
 @media (orientation: landscape) and (max-height: 32rem) {
   .panel.start {
@@ -579,7 +584,7 @@ select {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .start h1 {
+  .opening h1 {
     animation: called 700ms cubic-bezier(0.25, 1.5, 0.5, 1) both;
   }
 }

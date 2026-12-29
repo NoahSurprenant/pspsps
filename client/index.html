@@ -15,7 +15,16 @@
     <canvas id="game" role="img" aria-label="The room, with the cats in it"></canvas>
     <!-- Over the room while the cat goes through a door (curtain.ts); under everything the player reads and taps. -->
     <div id="curtain" class="door-curtain" aria-hidden="true"></div>
-    <main id="ui"></main>
+    <main id="ui">
+      <!-- The start before any script: the game's name over the town, in the place it has once there are ways in (ui.ts, showSignIn). -->
+      <div class="panel start opening">
+        <div class="start-name">
+          <h1><span class="visually-hidden">pspsps</span></h1>
+          <p>A town full of cats. Come hang out.</p>
+        </div>
+        <div class="start-ways"></div>
+      </div>
+    </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
