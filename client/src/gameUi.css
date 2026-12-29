@@ -2215,6 +2215,27 @@
   }
 }
 
+@media (max-width: 24rem) {
+  .kitchen .cart-run-top {
+    padding-inline: 0.3rem 0.2rem;
+  }
+
+  .kitchen .cart-run-top > * {
+    margin-right: 0;
+    padding-inline: 0.2rem;
+    font-size: 1rem;
+  }
+
+  .kitchen .sign-what::before {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .kitchen .sign-of::before {
+    font-size: 1rem;
+  }
+}
+
 /* Nothing to put on a pizza until there is one: the board has the room. */
 .kitchen .cart-run:has(.cart-run-banner:not([hidden])) .pizza-shelf {
   visibility: hidden;
