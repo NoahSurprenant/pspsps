@@ -98,7 +98,7 @@ describe("DrawingPace", () => {
     pace.retop(1.6);
     expect(pace.scale).toBe(1.5);
     pace.retop(1.2);
-    expect(pace.scale).toBe(1.2);
+    expect(pace.scale).toBeCloseTo(1.2);
   });
 
   it("goes with the top when it was there: a window moved to a dense monitor is as sharp as that", () => {

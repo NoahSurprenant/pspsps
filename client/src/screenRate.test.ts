@@ -26,7 +26,10 @@ describe("measureScreen", () => {
     const waiting: ((now: number) => void)[] = [];
     let rate = 0;
     measureScreen((known) => { rate = known; }, (frame) => waiting.push(frame));
-    for (let frame = waiting.shift(); frame; frame = waiting.shift()) frame((now += 20));
+    for (let frame = waiting.shift(); frame; frame = waiting.shift()) {
+      now += 20;
+      frame(now);
+    }
 
     expect(rate).toBeCloseTo(50);
   });
