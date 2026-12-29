@@ -237,40 +237,8 @@
   }
 }
 
-/* A player card or the friends list: a modal sheet over the room, which scrolls when it's taller than the screen. */
-.sheet {
-  box-sizing: border-box;
-  width: min(24rem, calc(100% - 1rem));
-  max-height: calc(100% - 1rem);
-  overflow-y: auto;
-  color: var(--ink);
-  border: 3px solid var(--ink);
-}
-
-.sheet[open] {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-
-.sheet::backdrop {
-  background: rgb(42 34 48 / 0.4);
-}
-
-.sheet h2 {
-  margin: 0;
-  font-size: 1.6rem;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
 .sheet h3 {
   margin: 0.4rem 0 0;
-}
-
-.sheet p {
-  margin: 0;
-  text-align: center;
 }
 
 .sheet .actions {
@@ -284,15 +252,6 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-}
-
-/* What the last button did, when it couldn't (the toast is behind the sheet). */
-.dialog-message {
-  padding: 0.4rem 0.75rem;
-}
-
-.dialog-message:empty {
-  display: none;
 }
 
 .friend-list {
@@ -696,12 +655,6 @@
   flex: 1;
   margin: 0;
   text-align: center;
-  overflow-wrap: anywhere;
-}
-
-/* A word from the admins: the text reads as a letter, left-aligned. */
-.notice .notice-text {
-  text-align: left;
   overflow-wrap: anywhere;
 }
 
@@ -1335,9 +1288,6 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); }
 }
 
 /* A title takes the focus when its sheet opens (it is read out first); it is nothing to press, so it shows no ring. */
-.sheet h2:focus {
-  outline: none;
-}
 
 @media (prefers-reduced-motion: no-preference) {
   button.drawn-button {
@@ -1350,11 +1300,6 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); }
 
   button.drawn-button.send:active {
     transform: translate(9px, -7px) scale(0.9);
-  }
-
-  /* Not a game, which fills the screen, nor a sheet the room is framed above, which is measured as it opens. */
-  .sheet[open]:not(.cart-run-sheet, .dj-mix-sheet, .pet-docked) {
-    animation: sheet-drop 190ms cubic-bezier(0.25, 1.35, 0.5, 1);
   }
 
   .emote-list:not([hidden]) {
@@ -1371,10 +1316,6 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); }
   button.drawn-button.send:hover:not(:active) {
     transform: translate(2px, -2px) rotate(6deg);
   }
-}
-
-@keyframes sheet-drop {
-  from { transform: translateY(-0.9rem) rotate(-0.7deg); opacity: 0; }
 }
 
 @keyframes pop-up {
@@ -1618,47 +1559,6 @@ button.danger {
   box-shadow: inset 0 -1px 0 var(--edge);
 }
 
-/* A sheet: a page with one ink edge, a band of the collar's cloth along its top with its title sewn on. */
-.sheet:not(.cart-run-sheet) {
-  --side: 1.25rem;
-
-  padding: 0 var(--side) 1.1rem;
-  background: radial-gradient(circle at 15% 0, var(--page), var(--page-dark) 160%);
-  border-radius: var(--cut-sheet);
-  box-shadow: 0 7px 0 var(--ink);
-  scrollbar-color: var(--kraft-dark) transparent;
-  scrollbar-width: thin;
-}
-
-.sheet:not(.cart-run-sheet) > h2,
-.card-head {
-  position: sticky;
-  z-index: 2;
-  top: 0;
-  flex: none;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 3.35rem;
-  margin: 0 calc(-1 * var(--side)) 0.3rem;
-  padding: 0.5rem 3rem 0.6rem;
-  background:
-    var(--stitch) 0 6px / 100% 2px no-repeat,
-    var(--stitch) 0 calc(100% - 9px) / 100% 2px no-repeat,
-    linear-gradient(transparent calc(100% - 4px), var(--cloth-dark) 0),
-    var(--cloth);
-  color: var(--thread);
-  font: var(--size-title) / 1.05 var(--lettering);
-  letter-spacing: 0.015em;
-  text-shadow: 0 2px 0 #5e1a1c;
-}
-
-.card-head h2 {
-  min-width: 0;
-  font: inherit;
-}
-
 .sheet:not(.cart-run-sheet) h3 {
   color: var(--heading);
   font: var(--size-part) / 1.1 var(--lettering);
@@ -1666,31 +1566,6 @@ button.danger {
 
 .sheet .actions {
   gap: 0.6rem;
-}
-
-/* Close: a cross at the top right of every sheet, there however far down it is scrolled. Last for the keyboard, as ever. */
-.sheet:not(.cart-run-sheet) > .close {
-  position: sticky;
-  z-index: 3;
-  top: 0.2rem;
-  order: -1;
-  flex: none;
-  align-self: flex-end;
-  width: 2.75rem;
-  height: 2.75rem;
-  min-height: 0;
-  margin: 0.2rem -0.9rem calc(-2.95rem - 0.6rem) 0;
-  padding: 0;
-  border: 0;
-  background: center / 1.35rem no-repeat url("./art/ui/close.svg");
-}
-
-.close .close-word {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 
 /* The sheets docked low over the room, so as to hide little of it: a frog's has a lower band, the DJ mixer none. */
@@ -1761,17 +1636,6 @@ button.danger {
   --edge: #851c18;
 
   color: #fff;
-}
-
-/* What the last button did, in reach of the eye wherever the sheet is scrolled to: a note stuck to its foot. */
-.sheet:not(.cart-run-sheet) > .dialog-message {
-  position: sticky;
-  z-index: 2;
-  bottom: 0.2rem;
-  border: 0;
-  border-radius: 2px 2px 0.9rem 2px;
-  background: #ffe48a;
-  box-shadow: 0 2px 5px rgb(91 50 5 / 0.35);
 }
 
 .sheet .note,
@@ -2437,20 +2301,6 @@ button.danger {
 .sheet.catalogue .shop-item > .cat-face {
   width: 4.2rem;
   height: 3.9rem;
-}
-
-/* A word from the admins: a letter, sealed with a paw. */
-.sheet.notice {
-  padding-bottom: 4.2rem;
-  background:
-    url("./art/ui/seal.svg") calc(100% - 1.1rem) calc(100% - 0.8rem) / 3.4rem no-repeat,
-    repeating-linear-gradient(transparent 0 1.75rem, rgb(150 112 60 / 0.25) 1.75rem calc(1.75rem + 1.5px)) 0 4.2rem / 100% 100% no-repeat,
-    var(--page);
-}
-
-.notice .notice-text {
-  font-size: 1.05rem;
-  line-height: 1.75rem;
 }
 
 /* The Pet Shop's stand and machine. */

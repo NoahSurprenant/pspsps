@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import {
   animation, catEyes, cats, clickCat, emotes, enterWorld, expect, fishFor, goHome, goThroughDoor, hubGuest, newPlayer,
   pixelsNear, pondBlue, roomBarButtons, tapFloor, test, watchErrors, expectRoom, openCatalogue, partyHatPink, portrait, focusByTab,
-  enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, pinchRoom, portraitShown, tapProp,
+  enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, warnAsAdmin, pinchRoom, portraitShown, tapProp,
 } from "./game";
 
 test("read the square map", async ({ page }) => {
@@ -95,6 +95,25 @@ test("a guest cat that couldn't be made says so on the start screen, and the sam
   } finally {
     await close();
   }
+});
+
+test("a word from the admins opens over the world list as the letter it is over a room, and its Close closes it", async ({ page, baseURL }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play as a guest" }).click();
+  await expect(page.getByRole("button", { name: /^Tabby · / })).toBeVisible();
+  const id = await page.evaluate(async () => ((await (await fetch("/api/me")).json()) as { id: string }).id);
+
+  await warnAsAdmin(baseURL!, id, "Please be kind in chat.");
+
+  const letter = page.getByRole("dialog", { name: "A word from the admins" });
+  await expect(letter.getByText("Please be kind in chat.")).toBeVisible();
+  // Before any room, whose styles load with it: still paper with an ink edge, its title on its band, a cross to close it.
+  await expect(letter).toHaveCSS("border-top-width", "3px");
+  await expect(letter.getByRole("heading")).toHaveCSS("background-color", "rgb(200, 64, 58)");
+  const close = letter.getByRole("button", { name: "Close" });
+  await expect(close).toHaveCSS("width", "44px");
+  await close.click();
+  await expect(letter).toBeHidden();
 });
 
 test("a game that can't be reached says so, and Try again loads it", async ({ browser }) => {

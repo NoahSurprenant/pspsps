@@ -625,6 +625,17 @@ export async function moderate(
   expect(status, `moderating ${playerId}`).toBe(200);
 }
 
+/** An admin's warning to <playerId>, from Node as the admin: for a player who is in no room, whose card none can open. */
+export async function warnAsAdmin(baseUrl: string, playerId: string, reason: string): Promise<void> {
+  const { name, value } = adminCookie();
+  const response = await fetch(new URL(`/api/admin/players/${playerId}/moderate`, baseUrl), {
+    method: "POST",
+    headers: { Cookie: `${name}=${value}`, Origin: baseUrl, "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "warn", reason }),
+  });
+  expect(response.ok, `warning ${playerId}: ${response.status}`).toBe(true);
+}
+
 /** What window.pspsps.portrait pictures: a cat in a fur, with a hat and a collar (or none), and things on its feet, body, face and front paws. */
 export interface Outfit {
   fur: string;
