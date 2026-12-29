@@ -51,6 +51,15 @@ html, body {
   background: #bfe3f2;
 }
 
+/* The town a cat sits in, a row of its houses along the foot of the page: there from the first paint, before any script,
+   and seen until a room is drawn over it. Two small pictures, which the build inlines into this file. */
+body {
+  background:
+    url("./art/signInCat.svg") center bottom min(2dvh, 0.9rem) / auto min(20.8dvh, 9.4rem) no-repeat,
+    url("./art/signInTown.svg") center bottom / auto min(40dvh, 18rem) repeat-x,
+    #bfe3f2;
+}
+
 #game {
   width: 100%;
   height: 100%;
@@ -183,18 +192,6 @@ select {
   background: #ffd3ca;
   color: #7c1d16;
   font-weight: bold;
-}
-
-/* Behind the first screens: a row of the town's houses along the bottom, and a cat sitting in front of them. Two small
-   pictures, which the build inlines into this file: nothing more to download before signing in. */
-#ui > .sign-in-scene {
-  position: absolute;
-  inset: auto 0 0;
-  height: min(40%, 18rem);
-  pointer-events: none;
-  background:
-    url("./art/signInCat.svg") center bottom 5% / auto 52% no-repeat,
-    url("./art/signInTown.svg") center bottom / auto 100% repeat-x;
 }
 
 /* A panel over the page: paper, under a band of the collar's cloth with its title sewn on. */
@@ -347,8 +344,10 @@ select {
   font-size: var(--size-small);
 }
 
-.fur-choice button.fur:hover {
-  --face: var(--page-dark);
+@media (hover: hover) {
+  .fur-choice button.fur:hover {
+    --face: var(--page-dark);
+  }
 }
 
 .fur-choice button.fur[aria-pressed="true"] {

@@ -151,10 +151,9 @@ export class Overlay {
 
   constructor(private readonly root: HTMLElement) {}
 
-  /** The sign-in card, in front of the town with a cat sitting in it (a picture only: hidden from screen readers). */
+  /** The start: the game's name and the ways in, over the town with a cat sitting in it (the page's own background: style.css). */
   showSignIn(providers: string[], signIn: (provider: string) => void, guest: () => void, note?: Note): void {
     this.replace(
-      townScene(),
       el("div", { className: "panel start" },
         // Drawn as the game's own lettering (style.css): the words are for a screen reader.
         el("h1", {}, unseen("pspsps")),
@@ -192,7 +191,6 @@ export class Overlay {
   /** The game couldn't be reached at all: <message>, and a button that tries again. */
   showTrouble(message: string, again: () => void): void {
     this.replace(
-      townScene(),
       panel(
         el("h1", { text: "pspsps" }),
         ...noteParagraph({ text: message, error: true }),
@@ -222,7 +220,6 @@ export class Overlay {
         )]
       : [];
     this.replace(
-      townScene(),
       panel(
         el("h1", { text: `Hi, ${player.displayName}!` }),
         ...noteParagraph(note),
@@ -1414,13 +1411,6 @@ function choice(input: HTMLInputElement, label: string): HTMLElement {
 
 function coinText(coins: number): string {
   return `🪙 ${coins}`;
-}
-
-/** The town and a cat sitting in it, behind the screens there is no room behind (a picture only: hidden from screen readers). */
-function townScene(): HTMLElement {
-  const scene = el("div", { className: "sign-in-scene" });
-  scene.setAttribute("aria-hidden", "true");
-  return scene;
 }
 
 function panel(...children: Node[]): HTMLElement {

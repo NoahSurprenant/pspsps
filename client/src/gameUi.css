@@ -493,7 +493,11 @@
   }
 }
 
-/* A game's one on-screen button. */
+/* A game's one on-screen button; not under the board, which a tap anywhere goes on from. */
+.cart-run:has(.cart-run-banner:not([hidden])) .catnip-stack {
+  visibility: hidden;
+}
+
 .catnip-stack {
   padding: 0 1.6rem 0.3rem;
   white-space: nowrap;
@@ -1321,7 +1325,8 @@
   width: 5.5rem;
   height: 0.75rem;
   overflow: hidden;
-  background: #5a1520;
+  /* Empty, still to be seen as a bar to fill. */
+  background: rgb(255 243 216 / 0.28);
   border-radius: 0.25rem 0.4rem 0.3rem 0.35rem;
 }
 
@@ -1332,19 +1337,11 @@
 }
 
 /* The water suit's bar, in its blues. */
-.cascade .suit-bar {
-  background: #1f2c6e;
-}
-
 .cascade .suit-fill {
   background: linear-gradient(90deg, #6ea8e2, #f1f8ff);
 }
 
-/* The snow track's bar, in ice and slate. */
-.snow .suit-bar {
-  background: #3f5168;
-}
-
+/* The snow track's bar, in ice. */
 .snow .suit-fill {
   background: linear-gradient(90deg, #a7cbe6, #f4f9fd);
 }
@@ -1742,6 +1739,51 @@
   }
 }
 
+/* A narrow phone: the wins and the rules on one line and the suit under them, low over the foot of the picture. */
+@media (max-width: 30rem) {
+  .fire-under {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0 1rem;
+  }
+
+  .sheet .fire-under {
+    padding: 0 0.8rem 0.3rem;
+  }
+
+  .fire-under > :is(.suit-line, .fire-rules[open]) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .fire-under > .fire-rules[open] {
+    grid-row: 3;
+  }
+
+  .slide .fire-under {
+    display: block;
+  }
+
+  .sheet .dojo-beats {
+    gap: 0.25rem;
+    padding-left: 0.5rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* And a short one: while there is something to pick, only that and what is happening stand under the picture. */
+@media (max-width: 30rem) and (max-height: 42rem) {
+  .dojo-foot:has(.dojo-hand > *, .fire-inner:not([hidden]), .fire-moves > *, .snow-acts:not([hidden])) > .fire-under {
+    display: none;
+  }
+
+  .sheet .paw-four-status {
+    padding: 0.3rem 0.8rem 0.4rem;
+    font-size: 1rem;
+  }
+}
+
 /* All but the smallest phone: the pad's stones a finger wide, the cards a little narrower for them. */
 @media (min-width: 23rem) and (max-width: 30rem) {
   .cascade-stream {
@@ -1783,8 +1825,13 @@
     align-self: center;
     min-width: 0;
     margin: 0.3rem 0 0;
-    padding: 0.15rem 0.7rem;
-    font-size: 0.85rem;
+    padding: 0.25rem 0.9rem 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  .pizza-order strong {
+    padding: 0;
+    border: 0;
   }
 
   .pizza-order ul {
@@ -2038,7 +2085,7 @@
   --sign-high: #fffbe8;
   --sign-cut: 1.4rem 0.7rem 1.4rem 0.7rem / 1.2rem 0.7rem 1.2rem 0.7rem;
   --board:
-    repeating-linear-gradient(transparent 0 calc(20% - 3px), #0d6d73 calc(20% - 3px) 20%),
+    repeating-linear-gradient(transparent 0 calc(20% - 3px), #167b80 calc(20% - 3px) 20%),
     linear-gradient(#1f9c9c, #178488);
   --board-ink: #f4fffb;
   --board-title: #ffe27a;
@@ -2160,7 +2207,6 @@
   --sign-cut: 0.7rem 0.9rem 5px 6px;
 }
 
-.ice .suit-bar { background: #3f5168; }
 .ice .suit-fill { background: linear-gradient(90deg, #a7cbe6, #f4f9fd); }
 
 /* The Dojo and its element halls: paper between black lacquered rods, brushed in ink, a red seal. */

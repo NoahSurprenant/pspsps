@@ -1344,16 +1344,8 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); }
     transition: transform 140ms cubic-bezier(0.3, 1.8, 0.6, 1);
   }
 
-  button.drawn-button:hover {
-    transform: rotate(-5deg) scale(1.08);
-  }
-
   button.drawn-button:active {
     transform: scale(0.88);
-  }
-
-  button.drawn-button.send:hover {
-    transform: translate(2px, -2px) rotate(6deg);
   }
 
   button.drawn-button.send:active {
@@ -1368,6 +1360,16 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); }
   .emote-list:not([hidden]) {
     animation: pop-up 160ms cubic-bezier(0.25, 1.5, 0.5, 1);
     transform-origin: 1.4rem 100%;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button.drawn-button:hover:not(:active) {
+    transform: rotate(-5deg) scale(1.08);
+  }
+
+  button.drawn-button.send:hover:not(:active) {
+    transform: translate(2px, -2px) rotate(6deg);
   }
 }
 
@@ -1573,8 +1575,10 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); }
   font: var(--size-small) / 1.1 var(--lettering);
 }
 
-.emote-list button:hover {
-  background-color: var(--page-dark);
+@media (hover: hover) {
+  .emote-list button:hover {
+    background-color: var(--page-dark);
+  }
 }
 
 .emote-pick.sit { background-image: url("./art/ui/emoteSit.svg"); }
@@ -2317,9 +2321,11 @@ button.danger {
   overflow-wrap: anywhere;
 }
 
-.sheet .friend button.name:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+@media (hover: hover) {
+  .sheet .friend button.name:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
 }
 
 .sheet .friend:has(.where) button.name {
@@ -2460,8 +2466,10 @@ button.danger {
   font: var(--size-small) / 1.1 var(--lettering);
 }
 
-.frog-colour:hover {
-  background: var(--page-dark);
+@media (hover: hover) {
+  .frog-colour:hover {
+    background: var(--page-dark);
+  }
 }
 
 .frog-colour:has(input:checked) {
