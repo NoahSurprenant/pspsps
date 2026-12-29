@@ -161,12 +161,16 @@ export class Overlay {
   showSignIn(providers: string[], signIn: (provider: string) => void, guest: () => void, note?: Note): void {
     this.replace(
       el("div", { className: "panel start" },
-        // Drawn as the game's own lettering (style.css): the words are for a screen reader.
-        el("h1", {}, unseen("pspsps")),
-        el("p", { text: "A town full of cats. Come hang out." }),
-        ...noteParagraph(note),
-        button("Play as a guest", guest, "primary"),
-        ...providers.map((provider) => button(`Sign in with ${provider}`, () => signIn(provider))),
+        el("div", { className: "start-name" },
+          // Drawn as the game's own lettering (style.css): the words are for a screen reader.
+          el("h1", {}, unseen("pspsps")),
+          el("p", { text: "A town full of cats. Come hang out." }),
+          ...noteParagraph(note),
+        ),
+        el("div", { className: "start-ways" },
+          button("Play as a guest", guest, "primary"),
+          ...providers.map((provider) => button(`Sign in with ${provider}`, () => signIn(provider))),
+        ),
       ),
     );
   }
