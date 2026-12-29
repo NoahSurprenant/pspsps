@@ -461,7 +461,7 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); backgrou
   font: inherit;
 }
 
-.sheet h3 {
+.sheet:not(.cart-run-sheet) h3 {
   color: var(--heading);
   font: var(--size-part) / 1.1 var(--lettering);
 }
@@ -529,8 +529,18 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); backgrou
   background-image: url("./art/ui/closeInk.svg");
 }
 
-.sheet.dj-mix-sheet .dj-mix-pad {
-  padding-inline: 0.4rem;
+.sheet.dj-mix-sheet .dj-mix-rows .dj-mix-pad {
+  padding-inline: 0.2rem;
+}
+
+@media (max-width: 22rem) {
+  .sheet.dj-mix-sheet .dj-mix-rows .dj-mix-pad {
+    font-size: 0.95rem;
+  }
+}
+
+.sheet.pet-sheet .pet-foods button {
+  padding-inline: 0.6rem;
 }
 
 .sheet.dj-mix-sheet .dj-mix-beat .dj-mix-pad[aria-pressed="true"] {
@@ -833,7 +843,7 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); backgrou
   font: 400 var(--size-button) / 1.2 var(--lettering);
 }
 
-.sheet details {
+.sheet:not(.cart-run-sheet) details {
   border-top: 2px dotted var(--kraft-dark);
 }
 
