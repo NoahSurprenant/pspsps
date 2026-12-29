@@ -36,10 +36,10 @@ test("play the café piano and try the shop mirror", async ({ page }) => {
   await expect(mirror.getByLabel("Hat")).toBeFocused();
   await expect(mirror.getByLabel("Hat")).toHaveValue("crown");
   await expect(mirror.getByRole("img", { name: /cat wearing a crown$/ })).toBeVisible();
-  await expect(mirror.getByText("To buy: Crown 🪙 1000. You need 🪙 1000 more.")).toBeVisible();
+  await expect(mirror.getByText("To buy: Crown 1000 coins. You need 1000 coins more.")).toBeVisible();
   await mirror.getByLabel("Collar").selectOption("red-collar");
   await expect(mirror.getByRole("img", { name: /cat wearing a crown and a red collar$/ })).toBeVisible();
-  await expect(mirror.getByText("To buy: Crown 🪙 1000 and Red collar 🪙 20. 🪙 1020 in all. You need 🪙 1020 more.")).toBeVisible();
+  await expect(mirror.getByText("To buy: Crown 1000 coins and Red collar 20 coins. 1020 coins in all. You need 1020 coins more.")).toBeVisible();
   await expect(mirror.getByRole("button", { name: "Buy and wear this outfit for 1020 coins" })).toBeDisabled();
   await portraitShown(page);
   // Nothing was put on: the cat in the room wears what it did.
@@ -79,6 +79,76 @@ test("the sign-in page loads without errors", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "pspsps" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Play as a guest" })).toBeVisible();
+});
+
+test("a guest cat that couldn't be made says so on the start screen, and the same button makes one", async ({ browser }) => {
+  // Its own page: the refused request is an error in the console, which the shared one allows none of.
+  const { page, close } = await newPlayer(browser);
+  try {
+    await page.route("**/auth/guest", (route) => route.fulfill({ status: 503, body: "" }), { times: 1 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Play as a guest" }).click();
+    await expect(page.getByRole("alert")).toHaveText("Couldn't make a guest cat. Try again.");
+
+    await page.getByRole("button", { name: "Play as a guest" }).click();
+    await expect(page.getByRole("button", { name: /^Tabby · / })).toBeVisible();
+  } finally {
+    await close();
+  }
+});
+
+test("a game that can't be reached says so, and Try again loads it", async ({ browser }) => {
+  const { page, close } = await newPlayer(browser);
+  try {
+    await page.route("**/api/me", (route) => route.abort(), { times: 1 });
+    await page.goto("/");
+    await expect(page.getByText("The town can't be reached just now.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("button", { name: "Play as a guest" })).toBeVisible();
+  } finally {
+    await close();
+  }
+});
+
+test("a lost connection is said over the room, a card open or not, until it is back", async ({ browser }) => {
+  const { page, close } = await newPlayer(browser);
+  try {
+    // The game's socket, passed on to the server until it is cut; while cut, every try to come back fails.
+    let cut = false;
+    let drop = (): void => {};
+    await page.routeWebSocket(/\/hubs\/game/, (socket) => {
+      if (cut) {
+        void socket.close();
+        return;
+      }
+      const server = socket.connectToServer();
+      drop = () => {
+        void socket.close();
+        void server.close();
+      };
+    });
+    await page.route("**/hubs/game/negotiate**", (route) => (cut ? route.abort() : route.continue()));
+    await enterWorld(page, "Tabby");
+    cut = true;
+    drop();
+    const said = page.getByRole("alert").filter({ hasText: "Connection lost. Getting you back…" });
+    await expect(said).toBeVisible();
+    await expect(said.getByRole("button", { name: "Try again" })).toBeVisible();
+
+    // Into the sheet that opens, where it can still be pressed, and back out of it.
+    await page.getByRole("button", { name: "World map" }).click();
+    await expect(page.getByRole("dialog", { name: "World map" }).getByRole("button", { name: "Try again" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(said).toBeVisible();
+
+    // The next try gets through (10 or 30 s after the last): the word goes, and the cat is in the room.
+    cut = false;
+    await expect(said).toBeHidden({ timeout: 45_000 });
+    await expectRoom(page, "Town Square");
+  } finally {
+    await close();
+  }
 });
 
 test("scroll zoom follows a walking cat and returns to the whole room", async ({ page }) => {
@@ -973,7 +1043,7 @@ test("a cat tries an outfit on at the shop's mirror, buys what it hasn't and wea
   const fur = furNow === "fur-black" ? "White" : "Black";
   await mirror.getByLabel("Hat").selectOption("party-hat");
   await mirror.getByLabel("Fur").selectOption(`fur-${fur.toLowerCase()}`);
-  await expect(mirror.getByText("To buy: Party hat 🪙 30.")).toBeVisible();
+  await expect(mirror.getByText("To buy: Party hat 30 coins.")).toBeVisible();
   await expect(mirror.getByRole("img", { name: new RegExp(`: a ${fur.toLowerCase()} cat wearing a party hat$`) })).toBeVisible();
   await expect.poll(async () => pixelsNear(await portrait(tom), partyHatPink, 1)).toBeGreaterThan(40);
   // Tried on only: the cat in the room is as it was.

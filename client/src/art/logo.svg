@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 462 142" width="462" height="142">
+  <defs>
+    <path id="p" d="M260 -182Q260 -189 174 -189Q89 -189 89 -182V333H55Q31 333 22 377Q19 391 19 413Q19 435 33 465Q53 509 97 509Q126 509 150 496Q175 482 184 470Q194 459 194 457Q261 509 339 509Q417 509 473 448Q529 388 529 262Q529 135 473 66Q417 -4 331 -4Q292 -4 260 0ZM301 334Q284 334 268 323V146Q285 144 296 144H312Q353 148 353 249Q353 334 301 334Z"/>
+    <path id="s" d="M66 180Q147 131 194 131Q224 131 224 152Q224 167 172 191Q47 242 47 358Q47 432 101 471Q155 510 230 510Q306 510 358 494Q411 478 411 452Q411 430 390 394Q368 358 360 355Q317 379 267 379Q240 379 240 360Q240 348 250 340Q261 331 289 318Q317 306 336 296Q354 286 377 268Q425 230 425 169Q425 89 372 40Q319 -10 212 -10Q141 -10 83 14Q25 38 25 80Q25 108 38 139Q52 170 66 180Z"/>
+    <g id="w">
+      <use href="#p" transform="translate(18 92) rotate(-7) scale(0.115 -0.115)"/>
+      <use href="#s" transform="translate(85 86) rotate(6) scale(0.122 -0.122)"/>
+      <use href="#p" transform="translate(144 94) rotate(-5) scale(0.132 -0.132)"/>
+      <use href="#s" transform="translate(220 88) rotate(7) scale(0.14 -0.14)"/>
+      <use href="#p" transform="translate(287 98) rotate(-6) scale(0.152 -0.152)"/>
+      <use href="#s" transform="translate(375 98) rotate(8) scale(0.164 -0.164)"/>
+    </g>
+  </defs>
+  <g stroke="#2a2230" stroke-width="82" stroke-linejoin="round"><use href="#w" y="6"/><use href="#w"/></g>
+  <use href="#w" y="4" fill="#c46a14"/>
+  <use href="#w" fill="#fff6e2"/>
+</svg>

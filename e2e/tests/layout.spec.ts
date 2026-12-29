@@ -211,7 +211,7 @@ test("the buttons that save a guest's cat hold their words on a small phone", as
     await page.getByRole("button", { name: "Play as a guest" }).click();
     await expect(page.getByRole("button", { name: "Save your cat with Discord" })).toBeVisible();
 
-    const spills = await page.locator(".panel > button").evaluateAll((buttons) =>
+    const spills = await page.locator(".panel button").evaluateAll((buttons) =>
       buttons.filter((button) => button.scrollHeight > button.clientHeight).map((button) => button.textContent));
 
     expect(spills).toEqual([]);

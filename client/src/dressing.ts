@@ -153,7 +153,7 @@ function choiceOf(shop: Shop, outfit: Dressing, part: DressingPart, label: strin
     groups.push({ label: "Yours", options: own.map((item) => ({ value: item.id, text: item.name })) });
   }
   if (sold.length > 0) {
-    groups.push({ label: "In the shop", options: sold.map((item) => ({ value: item.id, text: `${item.name} · 🪙 ${item.price}` })) });
+    groups.push({ label: "In the shop", options: sold.map((item) => ({ value: item.id, text: `${item.name} · ${item.price} coins` })) });
   }
   return { part, label, value: picked, groups };
 }
@@ -178,13 +178,13 @@ export function dressingRoom(shop: Shop, outfit: Dressing): DressingRoom {
   }
   const total = missing.reduce((sum, item) => sum + item.price, 0);
   const short = total - shop.coins;
-  const priced = listed(missing.map((item) => `${item.name} 🪙 ${item.price}`));
+  const priced = listed(missing.map((item) => `${item.name} ${item.price} coins`));
   const sentences = [`To buy: ${priced}.`];
   if (missing.length > 1) {
-    sentences.push(`🪙 ${total} in all.`);
+    sentences.push(`${total} coins in all.`);
   }
   if (short > 0) {
-    sentences.push(`You need 🪙 ${short} more.`);
+    sentences.push(`You need ${short} coins more.`);
   }
   return {
     parts, summary: sentences.join(" "), changed,

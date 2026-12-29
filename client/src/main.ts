@@ -9,6 +9,7 @@ import {
   GameConnection, NetworkBannedError, fetchMe, fetchNetworkBan, fetchProviders, messageOf, playAsGuest, signOut,
 } from "./net";
 import { lazily, within } from "./lazy";
+import { ConnectionNote } from "./connectionNote";
 import { drawRoom } from "./roomDrawing";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
@@ -64,6 +65,8 @@ startTelemetry();
 
 const overlay = new Overlay(required<HTMLElement>("#ui"));
 overlay.onFriends = () => void openFriends();
+// Said while the connection is down, whatever shows: trying again by hand loads the page anew.
+const connectionNote = new ConnectionNote((words) => overlay.setConnection(words, () => window.location.reload()));
 // The 3D scene, made on the way into the first room: Babylon (most of the page's script) loads only then, so the
 // sign-in screen and the world list stay light, and nothing draws until there is a room to draw.
 let scene: RoomScene | undefined;
@@ -89,8 +92,8 @@ const stage = lazily(async (): Promise<RoomScene> => {
 async function makeStage(): Promise<RoomScene> {
   const [{ Engine }, { RoomScene }, { Logger }, { loadContent }] = await Promise.all([
     import("@babylonjs/core/Engines/engine"), import("./scene"), import("@babylonjs/core/Misc/logger"), import("./looks"),
-    // The look of everything over the room: its pictures and lettering are for the rooms, so signing in stays light.
-    import("./roomUi.css"),
+    // The look of everything over the room, and of the games in it: none of it is needed to sign in.
+    import("./roomUi.css"), import("./gameUi.css"),
   ]);
   await loadContent();
   const canvas = required<HTMLCanvasElement>("#game");
@@ -424,12 +427,14 @@ const connection = new GameConnection({
   },
   dojoMatChanged: () => void dojo?.session.news(),
   replaced: () => {
+    connectionNote.over();
     loading.cancel();
     room = undefined;
     overlay.showReplaced(() => window.location.reload());
   },
   // The server dropped us from the room with the old connection: walk back in.
   reconnected: () => {
+    connectionNote.over();
     debug.stats.note("connection back", performance.now());
     // Muted or unmuted elsewhere while the connection was down, maybe.
     void loadMutes();
@@ -443,9 +448,11 @@ const connection = new GameConnection({
   worldLost: (message) => {
     loading.cancel();
     room = undefined;
-    overlay.toast(message);
     if (me) {
-      void pickWorld(me);
+      // The world list, with why: a toast over the room would go with it.
+      pickWorld(me, undefined, { text: message, error: true }).catch(unreachable);
+    } else {
+      overlay.toast(message);
     }
   },
   friendsChanged: (playerId) => void friendsChanged(playerId),
@@ -467,6 +474,7 @@ const connection = new GameConnection({
     isBanned = true;
     loading.cancel();
     room = undefined;
+    connectionNote.over();
     overlay.showBanned(ban);
   },
   muted: (mute) => {
@@ -478,10 +486,12 @@ const connection = new GameConnection({
   warned: () => void showWarning(),
   // The connection dropped, or couldn't come back: a ban (refused at the door) shows why; anything else, as before.
   reconnecting: () => {
+    connectionNote.dropped();
     debug.stats.note("connection dropped, reconnecting", performance.now());
     void showBanIfBanned();
   },
   closed: () => {
+    connectionNote.lost();
     debug.stats.note("connection closed", performance.now());
     void showBanIfBanned();
   },
@@ -560,6 +570,7 @@ async function showBanIfBanned(): Promise<void> {
       loading.cancel();
       room = undefined;
       connection.stop();
+      connectionNote.over();
       overlay.showBanned(player.ban);
     }
   } catch {
@@ -2419,7 +2430,13 @@ function required<T extends Element>(selector: string): T {
   return element;
 }
 
-void start();
+/** The game doesn't answer: said on a page of its own, with a button that loads it anew. */
+function unreachable(error: unknown): void {
+  appLog.error("The game couldn't be reached", error);
+  overlay.showTrouble("The town can't be reached just now. Check your connection, then try again.", () => window.location.reload());
+}
+
+start().catch(unreachable);
 
 function readFrameRate(): FrameRate {
   try {

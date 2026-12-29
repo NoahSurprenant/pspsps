@@ -9,42 +9,1518 @@
    - Titles and buttons are lettered (Lilita One), everything to read is in the page's own type.
    - A button gives a little when pressed, a sheet drops into place; with reduced motion neither moves. */
 
-@font-face {
-  font-family: "Lettering";
-  src: url("./fonts/lilitaOne.woff2") format("woff2");
-  font-display: swap;
+/* ---- Where each thing is, and its parts ---- */
+
+#ui > .walk-marker {
+  position: absolute;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid #fff4cb;
+  border-radius: 50%;
+  background: rgb(240 160 75 / 0.4);
+  box-shadow: 0 0 0 1px var(--ink);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
 }
 
-:root {
-  --cloth: #c8403a;
-  --cloth-dark: #972a2a;
-  --thread: #fff3d8;
-  --brass: #f3b733;
-  --brass-light: #ffe07a;
-  --brass-dark: #b87414;
-  --page: #fffaf0;
-  --page-dark: #f7e6c3;
-  --kraft: #f2d6a2;
-  --kraft-dark: #cfa566;
-  --orange: #f59b3c;
-  --orange-dark: #c46a14;
-  --teal: #1c756c;
-  --teal-dark: #0f524b;
-  /* A field's edge on paper: 3:1 on both paper colours. */
-  --rule: #96703c;
-  --heading: #97332a;
-  --lettering: "Lettering", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
-  /* The sizes of type: a sheet's title, a part's title, a button, the text, the small print. */
-  --size-title: 1.75rem;
-  --size-part: 1.25rem;
-  --size-button: 1.0625rem;
-  --size-small: 0.875rem;
-  /* Corners cut by hand: a sheet's, a button's, a small thing's. */
-  --cut-sheet: 1.4rem 1.1rem 1.3rem 1.5rem / 1.2rem 1.4rem 1.2rem 1.3rem;
-  --cut-button: 0.85rem 0.7rem 0.9rem 0.75rem / 0.75rem 0.9rem 0.75rem 0.85rem;
-  --cut-small: 0.5rem 0.35rem 0.55rem 0.4rem;
-  --stitch: repeating-linear-gradient(90deg, var(--thread) 0 8px, transparent 8px 14px);
+@media (prefers-reduced-motion: no-preference) {
+  .walk-marker {
+    animation: walk-marker 580ms ease-out both;
+  }
 }
+
+@keyframes walk-marker {
+  from { transform: translate(-50%, -50%) scale(0.65); }
+  65% { opacity: 0.85; }
+  to { transform: translate(-50%, -50%) scale(1.35); opacity: 0; }
+}
+
+.sheet.map-sheet {
+  width: min(44rem, calc(100% - 1rem));
+}
+
+.world-map {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.map-picture {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 0.85rem;
+  background: #7cc4dc;
+}
+
+.map-picture {
+  touch-action: none;
+}
+
+.map-zoom {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  z-index: 2;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.map-zoom-button {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  line-height: 1;
+  font-size: 1.3rem;
+}
+
+.map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Centred on its spot by margins, not a transform, which would keep each name under the next pin's tap square. */
+.map-place {
+  position: absolute;
+  margin: -1.375rem 0 0 -1.375rem;
+  display: grid;
+  place-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 0.72rem;
+  line-height: 1.1;
+}
+
+.map-dot {
+  position: relative;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.map-dot::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 2px;
+  height: 0.7rem;
+  background: var(--ink);
+  transform: translateX(-50%);
+}
+
+.map-place[aria-current] .map-dot {
+  background: #ffcf91;
+}
+
+.map-place.map-closed .map-dot {
+  border-style: dashed;
+  background: #e4ded4;
+}
+
+.map-place.selected .map-dot {
+  background: var(--accent);
+}
+
+/* Under the pin, or on the side mapLabels.ts found free; 2px from the dot either way. */
+.map-name {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% + 0.75rem + 2px);
+  left: 50%;
+  width: max-content;
+  padding: 0 0.3rem;
+  border-radius: 0.5rem;
+  background: rgb(255 250 242 / 90%);
+  transform: translateX(-50%);
+}
+
+.map-place[data-side="above"] .map-name {
+  top: auto;
+  bottom: calc(50% + 0.75rem + 2px);
+}
+
+.map-place[data-side="right"] .map-name {
+  top: 50%;
+  left: calc(50% + 0.75rem + 2px);
+  transform: translateY(-50%);
+}
+
+.map-place[data-side="left"] .map-name {
+  top: 50%;
+  right: calc(50% + 0.75rem + 2px);
+  left: auto;
+  transform: translateY(-50%);
+}
+
+.map-soon {
+  display: block;
+  font-size: 0.85em;
+  font-style: italic;
+}
+
+.map-caption {
+  margin: 0;
+  min-height: 1.3em;
+}
+
+.map-go {
+  justify-self: start;
+}
+
+/* The bottom of the screen, one column from the top down: a toast, fishing, the emotes and the chat. Stacked by the
+   layout, so none covers another however the emotes wrap. Only its controls take the pointer, not the gaps. */
+.dock {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(36rem, calc(100% - 1rem));
+}
+
+#ui > .dock {
+  pointer-events: none;
+}
+
+.dock > * {
+  pointer-events: auto;
+}
+
+.chat-bar {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.chat {
+  flex: 1;
+  /* A text box keeps its default width in a row unless told it may shrink: on a folded phone that pushed Send off. */
+  min-width: 0;
+  font: inherit;
+  padding: 0.55rem 1rem;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+
+.toast {
+  padding: 0.5rem 1rem;
+  background: var(--ink);
+  color: white;
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  /* Unseen and untouchable until shown, while keeping its place at the top of the dock. */
+  pointer-events: none;
+}
+
+.toast.visible {
+  opacity: 1;
+}
+
+.fishing {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.9rem;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+
+.fishing[hidden] {
+  display: none;
+}
+
+.fishing[data-state="idle"] {
+  padding-left: 0.35rem;
+}
+
+.fishing button.reel {
+  animation: tug 0.4s ease-in-out infinite alternate;
+}
+
+/* A glow, not a size change: the button stays put under the pointer (and for tools that wait for it to settle). */
+@keyframes tug {
+  from {
+    box-shadow: 0 0 0 0 rgba(240, 160, 75, 0.9);
+  }
+  to {
+    box-shadow: 0 0 0 0.6rem rgba(240, 160, 75, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fishing button.reel {
+    animation: none;
+  }
+}
+
+/* A player card or the friends list: a modal sheet over the room, which scrolls when it's taller than the screen. */
+.sheet {
+  box-sizing: border-box;
+  width: min(24rem, calc(100% - 1rem));
+  max-height: calc(100% - 1rem);
+  overflow-y: auto;
+  padding: 1.25rem 1.25rem 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 1.25rem;
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.sheet::backdrop {
+  background: rgb(42 34 48 / 0.4);
+}
+
+.sheet h2 {
+  margin: 0;
+  font-size: 1.6rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.sheet h3 {
+  margin: 0.4rem 0 0;
+  font-size: 1rem;
+}
+
+.sheet p {
+  margin: 0;
+  text-align: center;
+}
+
+.sheet .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.fur {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.swatch {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+}
+
+.friend-status {
+  font-weight: bold;
+}
+
+/* What the last button did, when it couldn't (the toast is behind the sheet). */
+.dialog-message {
+  padding: 0.4rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+  background: #fdebd3;
+}
+
+.dialog-message:empty {
+  display: none;
+}
+
+.friend-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* A friend: their name (which opens their card) and the buttons on one line, where they are under it. */
+.friend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.4rem 0.5rem;
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 0.9rem;
+}
+
+.friend button.name {
+  flex: 1 1 6rem;
+  min-width: 0;
+  padding-left: 0.4rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  border-color: transparent;
+  background: transparent;
+}
+
+.friend .where {
+  order: 2;
+  flex: 1 1 100%;
+  padding-left: 0.4rem;
+}
+
+.friend .where.online::before {
+  content: "● ";
+  color: #2e7d32;
+}
+
+/* What another cat wears, on its card. */
+.wearing {
+  font-style: italic;
+}
+
+.purse {
+  font-weight: bold;
+}
+
+.shop-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* An item: its name and its price (or whether it's worn) on the left, its button on the right; on a narrow screen the
+   button goes under them. */
+.shop-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.4rem 0.4rem 0.4rem 0.75rem;
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 0.9rem;
+}
+
+.shop-item .item-name {
+  flex: 1 1 6rem;
+  min-width: 0;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.shop-item .item-status {
+  order: 3;
+  flex: 1 1 100%;
+}
+
+.shop-item button {
+  margin-left: auto;
+}
+
+/* The room's buttons for the keyboard (the cat, the catalogue and the doors themselves are on the canvas): unseen and
+   untouchable until one has focus, then shown at the top left, over whatever is there, as a skip link is. */
+.keyboard-links,
+.keyboard-links .doors {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.keyboard-links {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1;
+}
+
+#ui > .keyboard-links {
+  pointer-events: none;
+}
+
+.keyboard-links button {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.keyboard-links button:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The Go home button (or "You're home."), at the top of the friends list. */
+.home-row {
+  display: flex;
+  justify-content: center;
+}
+
+/* A friend's Go to and Visit home: together on their line, or together under the name when there's no room. */
+.friend .friend-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+/* The owner's controls in their own home: Decorate, and who can visit. */
+.home-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 1.4rem;
+}
+
+.home-tools .visitors {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: bold;
+}
+
+.home-tools select {
+  /* Big enough to tap, and to keep iOS from zooming in when it's tapped. */
+  font: inherit;
+  font-size: max(1rem, 16px);
+  min-height: 2.75rem;
+  padding: 0.3rem 0.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.9rem;
+  background: white;
+  color: var(--ink);
+}
+
+/* Decorating: a panel at the bottom of the screen, the room above it still showing (and taking taps). It scrolls when
+   there's more furniture than fits in the lower part of the screen. */
+.decorate {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: min(22rem, calc(50vh - 2rem));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 1.25rem;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.decorate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.decorate h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.decorate h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.decorate p {
+  margin: 0;
+}
+
+.decorate .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.furniture-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.furniture-list button {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.95rem;
+}
+
+.furniture-list button[aria-pressed="true"] {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+/* What decorating puts away (the emotes, the chat): its own display rules mustn't show it. */
+.dock > [hidden] {
+  display: none;
+}
+
+/* A picture of the cat on its card: round, on a soft ground, as it looks now. */
+.portrait {
+  align-self: center;
+  margin: 0;
+  /* A card taller than the screen scrolls: the picture keeps its size, never squashed by the card's column. */
+  flex-shrink: 0;
+  width: min(8.5rem, 40vw);
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #fff6e6 0 55%, #f3dcc0 100%);
+  overflow: hidden;
+}
+
+.portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Until it has been taken: nothing (not a broken image). */
+.portrait img:not([src]) {
+  visibility: hidden;
+}
+
+/* Your own card: what you have to wear, as the catalogue lists it. */
+.own-card .wardrobe-hint {
+  font-style: italic;
+}
+
+/* The inline box that replaces the own card's Rename button, with Save and Cancel. */
+.rename-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rename-form input {
+  font: inherit;
+  /* Big enough to tap, and to keep iOS from zooming in when it's tapped. */
+  font-size: max(1rem, 16px);
+  min-height: 2.75rem;
+  flex: 1;
+  min-width: 8rem;
+  box-sizing: border-box;
+  padding: 0.3rem 0.7rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.9rem;
+  background: white;
+  color: var(--ink);
+}
+
+/* The catalogue: a printed booklet, in place of a plain sheet. Cream pages with a ruled edge, its title in a serif, and
+   its items in a grid of two when there is room. */
+.catalogue {
+  width: min(36rem, calc(100% - 1rem));
+  background:
+    linear-gradient(90deg, transparent 0 0.6rem, #e8c9a0 0.6rem 0.75rem, transparent 0.75rem),
+    #fff4dc;
+  padding-left: 1.6rem;
+}
+
+.catalogue h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-size: 2rem;
+  letter-spacing: 0.02em;
+}
+
+.catalogue .catalogue-blurb {
+  font-style: italic;
+}
+
+.catalogue h3 {
+  padding-bottom: 0.15rem;
+  border-bottom: 2px dotted var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.15rem;
+}
+
+/* The choice of order, above the catalogue's parts: big enough to tap. */
+.catalogue .catalogue-sort-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0.25rem 0;
+}
+
+.catalogue #catalogue-sort {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.6rem;
+  font: inherit;
+  /* Never under 16px: a phone zooms the page in on a smaller field when it takes the focus. */
+  font-size: max(1rem, 16px);
+  color: var(--ink);
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 0.9rem;
+}
+
+.catalogue .shop-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+}
+
+.catalogue .shop-item {
+  background: #fffdf7;
+}
+
+/* The player's cat with the item on, at the head of its row. */
+.shop-item .item-picture {
+  flex: 0 0 auto;
+  margin: 0;
+  width: 4rem;
+  aspect-ratio: 1;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #fff6e6 0 55%, #f3dcc0 100%);
+  overflow: hidden;
+}
+
+.item-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.item-picture img:not([src]) {
+  visibility: hidden;
+}
+
+/* The shop's mirror: the cat in the outfit picked, and a choice for each part of it. */
+.dressing .dressing-blurb {
+  margin: 0;
+  font-style: italic;
+  text-align: center;
+}
+
+.dressing .portrait {
+  width: min(11rem, 50vw);
+}
+
+.dressing .purse,
+.dressing .dressing-summary {
+  margin: 0;
+  text-align: center;
+}
+
+.dressing-parts {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.dressing-part {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.dressing-part label {
+  font-weight: bold;
+}
+
+.dressing-part select {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.6rem;
+  font: inherit;
+  /* Never under 16px: a phone zooms the page in on a smaller field when it takes the focus. */
+  font-size: max(1rem, 16px);
+  color: var(--ink);
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 0.9rem;
+}
+
+/* A card's Mute and Report: quieter than the friend buttons above them. */
+.sheet .actions.safety button {
+  font-weight: normal;
+  text-decoration: underline;
+}
+
+.muted-status {
+  font-style: italic;
+}
+
+/* A muted cat in the friends list: its name, and Unmute. */
+.muted-list .name {
+  flex: 1 1 6rem;
+  min-width: 0;
+  padding-left: 0.4rem;
+  overflow-wrap: anywhere;
+  font-weight: bold;
+}
+
+/* The report form: the reasons, a note, and "Also mute them". */
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.report-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.report-reasons legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-weight: bold;
+}
+
+/* A reason or "Also mute them": the whole row is the radio button or checkbox, big enough to tap. */
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  padding: 0.3rem 0.75rem;
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 0.9rem;
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  /* Over the row's border too: the whole row, at least 44 px tall, takes the tap. */
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  /* Unseen, but iOS still zooms into a small one when it's tapped. */
+  font-size: 16px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice .mark {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: white;
+}
+
+.choice .mark.check {
+  border-radius: 0.3rem;
+}
+
+.choice:has(input:checked) {
+  background: #fdebd3;
+}
+
+.choice:has(input:checked) .mark {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 3px white;
+}
+
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.report-note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.report-note label {
+  font-weight: bold;
+}
+
+.report-note textarea {
+  /* Big enough to keep iOS from zooming in when it's tapped. */
+  font: inherit;
+  font-size: max(1rem, 16px);
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.9rem;
+  background: white;
+  color: var(--ink);
+  resize: vertical;
+}
+
+/* A muted player's chat bar: why and until when, in place of the chat box. */
+.muted-note {
+  flex: 1;
+  margin: 0;
+  padding: 0.55rem 1rem;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 1.4rem;
+  font-size: 0.95rem;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* A word from the admins: the text reads as a letter, left-aligned. */
+.notice .notice-text {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* A part of a card folded away until opened: the player's own details, an admin's Moderate. */
+.sheet details {
+  border-top: 2px dashed rgb(42 34 48 / 0.3);
+  padding-top: 0.4rem;
+}
+
+.sheet summary {
+  display: flex;
+  align-items: center;
+  /* A tap target like the buttons. */
+  min-height: 2.75rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.sheet summary::before {
+  content: "▸";
+  margin-right: 0.4rem;
+}
+
+.sheet details[open] > summary::before {
+  content: "▾";
+}
+
+.sheet summary::-webkit-details-marker {
+  display: none;
+}
+
+.details code {
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.moderate[open] > * + * {
+  margin-top: 0.5rem;
+}
+
+.moderate .standing {
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.moderate-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: bold;
+}
+
+.moderate-reason input,
+.moderate-rename input,
+.moderate select {
+  font: inherit;
+  /* Big enough to tap, and to keep iOS from zooming in when it's tapped. */
+  font-size: max(1rem, 16px);
+  min-height: 2.75rem;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.3rem 0.7rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.9rem;
+  background: white;
+  color: var(--ink);
+}
+
+.moderate-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.moderate-row select,
+.moderate-rename input {
+  flex: 1;
+}
+
+/* The cat's networks this week, to ban with it: a row each, as the report's reasons. */
+.moderate .networks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.moderate .networks legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-weight: bold;
+}
+
+.moderate .choice span {
+  overflow-wrap: anywhere;
+}
+
+button.danger {
+  background: #f3b3ad;
+}
+
+/* Small names and dots wherever the picture is small: a narrow screen, or a short one on its side. */
+@media (max-width: 40rem), (orientation: landscape) and (min-width: 30rem) and (max-height: 32rem) {
+  .sheet.map-sheet {
+    width: calc(100% - 0.5rem);
+    max-width: calc(100% - 0.5rem);
+    padding-inline: 0.2rem;
+  }
+
+  /* Side by side in the open sea at the foot, where they cover no place; still a finger wide. */
+  .map-zoom {
+    top: auto;
+    bottom: 0.3rem;
+    right: 0.3rem;
+    grid-auto-flow: column;
+  }
+
+  .map-dot {
+    width: 0.65rem;
+    height: 0.65rem;
+    border-width: 1.5px;
+  }
+
+  .map-dot::after {
+    height: 0.45rem;
+  }
+
+  /* A phone has room for every name only small, and a long one on two lines. */
+  .map-place {
+    font-size: 0.6rem;
+  }
+
+  .map-name {
+    max-width: 4.5rem;
+    padding: 0 0.1rem;
+    text-align: center;
+    line-height: 1.05;
+  }
+
+  .map-place .map-name {
+    border-radius: 0.3rem;
+  }
+
+  .map-place:not([data-side="above"], [data-side="right"], [data-side="left"]) .map-name {
+    top: calc(50% + 0.325rem + 2px);
+  }
+
+  .map-place[data-side="above"] .map-name {
+    bottom: calc(50% + 0.325rem + 2px);
+  }
+
+  .map-place[data-side="right"] .map-name {
+    left: calc(50% + 0.325rem + 2px);
+  }
+
+  .map-place[data-side="left"] .map-name {
+    right: calc(50% + 0.325rem + 2px);
+  }
+}
+
+/* The narrowest phones: smaller still, and any name of two words on two lines. */
+@media (max-width: 22rem) {
+  .map-place {
+    font-size: 0.55rem;
+  }
+
+  .map-name {
+    max-width: 3.2rem;
+  }
+
+  /* But not the two with "coming soon" under them: three lines is more than their corner of the island has. */
+  .map-closed .map-name {
+    max-width: none;
+  }
+}
+
+/* A folded phone: the names alone, smaller; the dashed pin says a place isn't open yet. */
+@media (max-width: 18rem) {
+  .map-place {
+    font-size: 0.5rem;
+  }
+
+  .map-name {
+    max-width: 2.8rem;
+  }
+
+  .map-soon {
+    display: none;
+  }
+
+  .map-closed .map-name {
+    max-width: 2.8rem;
+  }
+}
+
+/* A phone on its side: the island as tall as the screen, with the title and the rest beside it, so none is off screen. */
+@media (orientation: landscape) and (min-width: 30rem) and (max-height: 32rem) {
+  .sheet.map-sheet[open] {
+    display: grid;
+    grid-template-columns: auto minmax(8rem, 13rem);
+    grid-template-rows: auto auto auto 1fr;
+    gap: 0.5rem 0.75rem;
+    width: fit-content;
+    max-width: calc(100% - 0.5rem);
+    padding: 0.5rem;
+  }
+
+  .map-sheet > .world-map {
+    display: contents;
+  }
+
+  .map-sheet .map-picture {
+    grid-area: 1 / 1 / span 4;
+    /* What is left of the height after the sheet's margin, padding and borders. */
+    width: min(calc((100dvh - 2.75rem) * 4 / 3), calc(100vw - 11rem));
+  }
+
+  .sheet.map-sheet > h2 {
+    grid-area: 1 / 2;
+    font-size: 1.2rem;
+  }
+
+  .map-sheet .map-info {
+    grid-area: 2 / 2;
+    text-align: center;
+  }
+
+  .map-sheet > .dialog-message {
+    grid-area: 3 / 2;
+  }
+
+  .sheet.map-sheet > button {
+    grid-area: 4 / 2;
+    align-self: end;
+  }
+}
+
+/* The DJ mixer: docked at the bottom, over a clear backdrop, so the player's cat stays in sight dancing at the booth and
+   the dance floor lighting up to the mix. A row of pads for each of the beat, the bass and the melody. */
+.sheet.dj-mix-sheet {
+  position: fixed;
+  margin: auto auto 0.5rem;
+  width: min(28rem, calc(100% - 1rem));
+  padding: 0.6rem 0.8rem 0.4rem;
+  gap: 0.4rem;
+}
+
+.sheet.dj-mix-sheet::backdrop {
+  background: transparent;
+}
+
+/* Close sits by the heading, out of the pads' way: the sheet stays short enough to see the cat over it on a phone. */
+.sheet.dj-mix-sheet > button.quiet {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.35rem;
+  padding: 0.2rem 0.8rem;
+}
+
+.dj-mix {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.sheet .dj-mix-status {
+  font-size: 0.85rem;
+}
+
+.dj-mix-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.dj-mix-row {
+  display: grid;
+  grid-template-columns: 4.1rem repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.dj-mix-label {
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+
+.dj-mix-pad {
+  padding: 0.3rem 0.4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dj-mix-beat .dj-mix-pad[aria-pressed="true"] {
+  background: #ff5fae;
+}
+
+.dj-mix-bass .dj-mix-pad[aria-pressed="true"] {
+  background: #5aa6f0;
+}
+
+.dj-mix-melody .dj-mix-pad[aria-pressed="true"] {
+  background: #ffd21f;
+}
+
+.dj-mix-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  /* Clear of Close, top right. */
+  padding-right: 5rem;
+}
+
+.dj-mix-record {
+  min-width: 7rem;
+}
+
+.dj-mix-record::before {
+  content: "\25CF\00A0";
+  color: #e0453a;
+}
+
+.dj-mix-record.recording {
+  background: #e0453a;
+  color: white;
+}
+
+.dj-mix-record.recording::before {
+  content: "\25A0\00A0";
+  color: white;
+}
+
+.sheet .dj-mix-readout {
+  font-variant-numeric: tabular-nums;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.sheet .dj-mix-readout:empty {
+  display: none;
+}
+
+/* A phone on its side: the mixer stands at the right, beside the booth rather than over it. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .sheet.dj-mix-sheet {
+    margin: auto 0.5rem auto auto;
+    width: min(22rem, 48%);
+  }
+}
+
+/* The smallest phones: the pads' names and the song's readout still fit. */
+@media (max-width: 22rem) {
+  .dj-mix-row {
+    grid-template-columns: 3.2rem repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  .dj-mix-label,
+  .dj-mix-pad,
+  .sheet .dj-mix-readout {
+    font-size: 0.8rem;
+  }
+
+  .dj-mix-pad {
+    padding: 0.3rem 0.15rem;
+  }
+
+  .dj-mix-record {
+    min-width: 0;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .dj-mix-controls {
+    gap: 0.4rem;
+    padding-right: 4.6rem;
+  }
+}
+
+/* The pets' sheets (petDialogs.ts): the adoption stand's colours, a frog's four needs, the food machine's rows. */
+.frog-colours {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.35rem;
+}
+
+.frog-colour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.25rem 0.1rem;
+  border: 2px solid transparent;
+  border-radius: 0.75rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.frog-colour input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.frog-colour:has(input:checked) {
+  border-color: var(--ink);
+  background: white;
+}
+
+.frog-colour:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+}
+
+.frog-swatch {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--ink);
+  border-radius: 50% 50% 45% 45%;
+}
+
+/* The player's frogs on their own card: each a button with its colour, which opens its sheet. */
+.pet-drawer[hidden] {
+  display: none;
+}
+
+.card-frogs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-frog {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.8rem 0.25rem 0.3rem;
+}
+
+.card-frog .frog-swatch {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+#frog-name {
+  flex: 1 1 8rem;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+  font: inherit;
+  font-size: 1rem;
+}
+
+.pet-needs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.3rem 0.75rem;
+}
+
+.pet-need {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.pet-need span {
+  flex: 0 0 2.6rem;
+}
+
+.pet-need meter {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 0.8rem;
+}
+
+.pet-need.low span {
+  color: #b23a2b;
+}
+
+.pet-foods {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pet-foods li {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(4.8rem, auto) minmax(5.8rem, auto);
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pet-foods.super-toys li {
+  grid-template-columns: auto 1fr minmax(5.8rem, auto);
+}
+
+.pet-foods.pet-hats li {
+  grid-template-columns: 1fr minmax(5.8rem, auto);
+}
+
+/* A narrow phone: a food's name on a line of its own, how many and its buttons under it. */
+@media (max-width: 360px) {
+  .pet-foods:not(.super-toys, .pet-hats) li {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .pet-foods:not(.super-toys, .pet-hats) .item-name {
+    grid-column: 1 / -1;
+  }
+}
+
+.pet-foods .item-name {
+  min-width: 0;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.pet-foods .item-status {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.pet-foods button {
+  padding-inline: 0.5rem;
+  white-space: nowrap;
+}
+
+/* Sold only in tens: its one button under the tens. */
+.pet-foods:not(.super-toys, .pet-hats) button:only-of-type {
+  grid-column: 4;
+}
+
+/* A frog's own sheet: docked low over the room, as the DJ mixer is, so the frog stays in sight above it. */
+.sheet.pet-sheet.pet-docked {
+  position: fixed;
+  margin: auto auto 0.5rem;
+  width: min(26rem, calc(100% - 1rem));
+  padding: 0.6rem 0.8rem 0.4rem;
+  gap: 0.4rem;
+}
+
+/* Upright, never more than the lower half of the screen (the rest scrolls), so the frog shows above it on a small phone. */
+@media (orientation: portrait) {
+  .sheet.pet-sheet.pet-docked {
+    max-height: calc(50% - 0.5rem);
+  }
+}
+
+.sheet.pet-sheet.pet-docked::backdrop {
+  background: transparent;
+}
+
+.sheet.pet-sheet.pet-docked > button.quiet {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.35rem;
+  padding: 0.2rem 0.8rem;
+}
+
+.sheet.pet-sheet.pet-docked h2 {
+  font-size: 1.2rem;
+}
+
+.sheet.pet-sheet.pet-docked .actions {
+  gap: 0.35rem;
+}
+
+.sheet.pet-sheet.pet-docked .actions button {
+  padding: 0.3rem 0.7rem;
+}
+
+/* The tricks and the hats, opened from their buttons: smaller, so the frog stays in sight above the sheet. */
+.sheet.pet-sheet.pet-docked .pet-drawer button {
+  min-height: 2.25rem;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.85rem;
+}
+
+@media (orientation: landscape) and (max-height: 32rem) {
+  .sheet.pet-sheet.pet-docked {
+    margin: auto 0.5rem auto auto;
+    width: min(22rem, 48%);
+  }
+}
+
+/* The tour booth's sheet: the quiz's words, its question said as it comes, and its four choices one under another. */
+.tour-booth .tour-words p {
+  margin: 0.25rem 0;
+}
+
+.tour-booth .tour-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+
+/* Give a tour, among the emotes: only for a cat in the tour guide hat. */
+.emote-list .tour-give[hidden] {
+  display: none;
+}
+
+/* ---- What it is made of ---- */
 
 /* The emoji in our words, drawn: the emoji itself stays in the text, unseen. */
 .picture {
@@ -73,6 +1549,7 @@ button.drawn-button {
   border: 0;
   border-radius: 0.7rem;
   background: center / 2.35rem 2.2rem no-repeat;
+  box-shadow: none;
 }
 
 button.drawn-button:is(.bar-friends, .bar-map, .bar-worlds) { background-size: 2.45rem 2.45rem; }
@@ -82,14 +1559,6 @@ button.drawn-button.bar-worlds { background-image: url("./art/ui/worlds.svg"); }
 button.drawn-button.emote-toggle { background-image: url("./art/ui/emotes.svg"); background-size: 2.75rem 2.75rem; }
 button.drawn-button.throw-toggle { background-image: url("./art/ui/throw.svg"); }
 button.drawn-button.send { background-image: url("./art/ui/plane.svg"); background-size: 2.1rem 1.9rem; }
-
-/* The keyboard's focus, seen on the cloth, on paper and over any room, by day, by night and in snow: ink with a light line
-   either side of it. */
-#ui :is(button, input, select, textarea, summary):focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--page), 0 0 0 7px var(--page);
-}
 
 /* On the drawn buttons, side by side, closer in: over none of the next one. */
 #ui button.drawn-button:focus-visible {
@@ -188,26 +1657,6 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); backgrou
   font: 1.3rem / 1 var(--lettering);
   white-space: nowrap;
   text-shadow: 0 2px 0 #5e1a1c;
-}
-
-/* A small phone: all of it in one row, six figures of coins too. */
-@media (max-width: 22rem) {
-  .room-bar .coins {
-    margin-right: 0.1rem;
-    font-size: 1.1rem;
-  }
-}
-
-/* The narrowest phones, folded: every charm still a finger wide. */
-@media (max-width: 19.9rem) {
-  .room-bar {
-    padding: 0 1.1rem 0 1.75rem;
-  }
-
-  .room-bar .coins {
-    margin-right: 0;
-    font-size: 1.1rem;
-  }
 }
 
 /* The dock: the cat's face, and beside it what the cat is about to say; everything else on a line of its own above them. */
@@ -353,6 +1802,7 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); backgrou
   border: 0;
   border-radius: var(--cut-small);
   background: center 0.15rem / 2.5rem 2.3rem no-repeat;
+  box-shadow: none;
   font: var(--size-small) / 1.1 var(--lettering);
 }
 
@@ -366,42 +1816,15 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); backgrou
 .emote-pick.sleep { background-image: url("./art/ui/emoteSleep.svg"); }
 .emote-pick.dance { background-image: url("./art/ui/emoteDance.svg"); }
 
-.emote-list .tour-give {
-  padding: 0.3rem 0.5rem;
-  background: none;
-}
-
-/* The buttons on paper: painted wood tiles with no outline, a darker lower edge that a press takes in. */
-.sheet:not(.cart-run-sheet) button:not(.drawn-button, .close, .map-place),
-.dock > :is(.fishing, .home-tools, .decorate) button {
-  --face: var(--kraft);
-  --edge: var(--kraft-dark);
-
-  padding: 0.4rem 1rem 0.6rem;
-  border: 0;
-  border-radius: var(--cut-button);
-  background: var(--face);
-  box-shadow: inset 0 -4px 0 var(--edge), inset 0 2px 0 rgb(255 255 255 / 0.4);
-  color: var(--ink);
-  font: var(--size-button) / 1.15 var(--lettering);
-  letter-spacing: 0.01em;
-}
-
-.sheet:not(.cart-run-sheet) button.primary:not(.drawn-button, .close),
-.dock > :is(.fishing, .home-tools, .decorate) button.primary,
-.sheet:not(.cart-run-sheet) button[aria-pressed="true"]:not(.dj-mix-pad),
-.dock > .decorate button[aria-pressed="true"] {
-  --face: var(--orange);
-  --edge: var(--orange-dark);
-}
+.emote-list .tour-give { background-image: url("./art/ui/emoteTour.svg"); }
 
 /* In a list every row has its button: none of them is the view's main one. */
-.sheet:not(.cart-run-sheet) :is(.shop-item, .friend) button.primary {
+.sheet :is(.shop-item, .friend) button.primary {
   --face: var(--kraft);
   --edge: var(--kraft-dark);
 }
 
-.sheet:not(.cart-run-sheet) button.danger {
+button.danger {
   --face: #f0a095;
   --edge: #c05a4c;
 }
@@ -422,11 +1845,6 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); backgrou
   padding-top: 0.55rem;
   padding-bottom: 0.45rem;
   box-shadow: inset 0 -1px 0 var(--edge);
-}
-
-#ui .sheet button:focus-visible {
-  outline-offset: 1px;
-  box-shadow: 0 0 0 1px var(--page), 0 0 0 6px var(--page);
 }
 
 /* A sheet: a page with one ink edge, a band of the collar's cloth along its top with its title sewn on. */
@@ -1062,238 +2480,4 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); backgrou
 .decorate h3 {
   font-family: var(--lettering);
   font-weight: 400;
-}
-
-/* Mine Cart Run's bar and cards, as things of the mine: a timber across the top of the tunnel with signs hung from it, the
-   start and the end written on a board of planks, and keys cut from the same wood. */
-.cart-run-sheet:has(.mine) {
-  --plank: #a8703c;
-  --plank-light: #c58c52;
-  --plank-dark: #6e4220;
-  --grain:
-    repeating-linear-gradient(1.5deg, transparent 0 11px, rgb(110 66 32 / 0.35) 11px 12px, transparent 12px 19px, rgb(255 225 175 / 0.14) 19px 20px);
-}
-
-/* In front of the ropes the board hangs by. */
-.mine .cart-run-top {
-  position: relative;
-  z-index: 1;
-  justify-content: flex-start;
-  gap: 0.6rem;
-  padding: 1.15rem 15rem 0 0.75rem;
-  text-shadow: none;
-}
-
-.mine .cart-run-top::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 0.7rem;
-  background: var(--grain), linear-gradient(var(--plank-light) 0 3px, var(--plank) 3px calc(100% - 3px), var(--plank-dark) 0);
-  border-bottom: 2.5px solid var(--ink);
-}
-
-.mine .cart-run-top > *,
-.cart-run-sheet:has(.mine) > .close,
-.mine .cart-run-mute {
-  position: relative;
-  padding: 0.4rem 0.9rem 0.5rem;
-  background: var(--grain), linear-gradient(#8f5b2d, #7c4b22);
-  border: 2.5px solid var(--ink);
-  border-radius: 5px 8px 6px 7px;
-  box-shadow: inset 0 2px 0 #b57c45, inset 0 -3px 0 #59330f;
-  color: #fff3d8;
-  font: 1.25rem / 1.1 var(--lettering);
-}
-
-/* The two chains each sign hangs by. */
-.mine .cart-run-top > *::before,
-.cart-run-sheet:has(.mine) > .close::before,
-.mine .cart-run-mute::before {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  left: 0.8rem;
-  right: 0.8rem;
-  height: 0.6rem;
-  background:
-    linear-gradient(#cfd3dc, #cfd3dc) left / 3px 100% no-repeat,
-    linear-gradient(#cfd3dc, #cfd3dc) right / 3px 100% no-repeat;
-  filter: drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink));
-}
-
-.sheet.cart-run-sheet:has(.mine) > .close,
-.mine .cart-run-mute {
-  position: absolute;
-  top: 1.15rem;
-  min-height: 2.75rem;
-  background: var(--grain), linear-gradient(#8f5b2d, #7c4b22);
-  border: 2.5px solid var(--ink);
-  border-radius: 7px 5px 8px 6px;
-  color: #fff3d8;
-  font: var(--size-button) / 1.1 var(--lettering);
-}
-
-.mine .cart-run-mute {
-  right: 6.4rem;
-}
-
-.mine .cart-run-flash {
-  font: 2.1rem / 1.1 var(--lettering);
-}
-
-.mine .cart-run-banner {
-  gap: 0.35rem;
-  box-sizing: border-box;
-  overflow: visible;
-  width: min(30rem, calc(100% - 1.5rem));
-  padding: 1rem 1.5rem 1.2rem;
-  background:
-    radial-gradient(circle at 0.9rem 0.9rem, #d9dce3 0.17rem, var(--ink) 0.19rem 0.26rem, transparent 0.28rem),
-    radial-gradient(circle at calc(100% - 0.9rem) 0.9rem, #d9dce3 0.17rem, var(--ink) 0.19rem 0.26rem, transparent 0.28rem),
-    radial-gradient(circle at 0.9rem calc(100% - 0.9rem), #d9dce3 0.17rem, var(--ink) 0.19rem 0.26rem, transparent 0.28rem),
-    radial-gradient(circle at calc(100% - 0.9rem) calc(100% - 0.9rem), #d9dce3 0.17rem, var(--ink) 0.19rem 0.26rem, transparent 0.28rem),
-    var(--grain),
-    repeating-linear-gradient(transparent 0 calc(25% - 3px), #4a2a10 calc(25% - 3px) calc(25% - 1px), #a56c3a calc(25% - 1px) 25%),
-    linear-gradient(#86552a, #714420);
-  border: 3px solid var(--ink);
-  /* Sawn ends, no two alike. */
-  border-radius: 6px 10px 5px 9px;
-  box-shadow: inset 0 3px 0 #b57c45, 0 7px 0 var(--ink);
-  color: #fff3d8;
-  transform: translate(-50%, -46%) rotate(-0.8deg);
-}
-
-/* The two ropes the board hangs by, up out of the picture. */
-.mine .cart-run-banner::before {
-  content: "";
-  position: absolute;
-  bottom: 100%;
-  left: 14%;
-  right: 14%;
-  height: 50vh;
-  background:
-    repeating-linear-gradient(25deg, #e8cf9a 0 4px, #a8824a 4px 7px) left / 6px 100% no-repeat,
-    repeating-linear-gradient(25deg, #e8cf9a 0 4px, #a8824a 4px 7px) right / 6px 100% no-repeat;
-  filter: drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink));
-}
-
-.mine .cart-run-banner p:first-child {
-  color: #ffd84a;
-  font: 2.5rem / 1.05 var(--lettering);
-  letter-spacing: 0.02em;
-  text-shadow: 0 3px 0 var(--ink);
-}
-
-.mine .cart-run-banner p:not(:first-child) {
-  font-size: 1.05rem;
-  text-shadow: 0 1px 0 #3a1f09;
-}
-
-/* The last line says how to go on: on a lit arrow, as the thing to press. */
-.sheet .mine .cart-run-banner p:last-child {
-  margin-top: 0.5rem;
-  padding: 0.5rem 1.8rem 0.6rem 1.2rem;
-  background: linear-gradient(#ffb457, #f0912e);
-  clip-path: polygon(0 0, calc(100% - 1.1rem) 0, 100% 50%, calc(100% - 1.1rem) 100%, 0 100%, 0.6rem 50%);
-  color: var(--ink);
-  font: 1.15rem / 1.1 var(--lettering);
-  text-shadow: none;
-}
-
-.mine .cart-run-key {
-  border: 2.5px solid var(--ink);
-  border-radius: 0.9rem 0.75rem 1rem 0.8rem;
-  background: var(--grain), linear-gradient(var(--plank-light), var(--plank));
-  box-shadow: inset 0 2px 0 #e0ad74, inset 0 -5px 0 var(--plank-dark);
-  color: var(--ink);
-  font: 1.25rem / 1 var(--lettering);
-  opacity: 0.94;
-}
-
-.mine .cart-run-key:active {
-  box-shadow: inset 0 3px 0 var(--plank-dark);
-}
-
-/* The tricks: one more board, and under it, opened, the list on a page. */
-.sheet .mine .cart-run-tricks {
-  top: 5rem;
-  padding: 0;
-  overflow: visible;
-  background: none;
-  border: 0;
-  border-radius: 0;
-}
-
-.sheet .mine .cart-run-tricks summary {
-  width: max-content;
-  min-height: 2.75rem;
-  box-sizing: border-box;
-  padding: 0.3rem 1rem 0.4rem 0.7rem;
-  background: var(--grain), linear-gradient(#8f5b2d, #7c4b22);
-  border: 2.5px solid var(--ink);
-  border-radius: 6px 8px 5px 7px;
-  box-shadow: inset 0 2px 0 #b57c45, inset 0 -3px 0 #59330f;
-  color: #fff3d8;
-  font: var(--size-button) / 1.1 var(--lettering);
-}
-
-.mine .cart-run-tricks > div {
-  max-height: calc(100dvh - 17rem);
-  overflow-y: auto;
-  margin: 0.3rem 0 0 0.4rem;
-  padding: 0.5rem 1rem 0.7rem 0.6rem;
-  background: var(--page);
-  border-radius: 2px 2px 1rem 2px;
-  box-shadow: 0 3px 8px rgb(0 0 0 / 0.4);
-}
-
-.mine .cart-run-tricks ul {
-  margin: 0 0 0.3rem;
-}
-
-@media (max-width: 40rem) {
-  .mine .cart-run-top {
-    gap: 0.4rem;
-    padding: 4.6rem 0.5rem 0;
-  }
-
-  .mine .cart-run-key {
-    padding: 0 0.6rem;
-  }
-
-  .mine .cart-run-top > * {
-    padding: 0.3rem 0.6rem 0.4rem;
-    font-size: 1.05rem;
-  }
-
-  .sheet .mine .cart-run-tricks {
-    top: 7.6rem;
-  }
-
-  .mine .cart-run-banner p:first-child {
-    font-size: 2rem;
-  }
-}
-
-/* On a phone the board stands on the rails: ropes would run behind the score and over the tunnel. */
-@media (max-width: 40rem), (max-height: 32rem) {
-  .mine .cart-run-banner::before {
-    display: none;
-  }
-}
-
-/* A phone on its side: the board between the keys, lower print. */
-@media (orientation: landscape) and (max-height: 32rem) {
-  .sheet .mine .cart-run-tricks {
-    top: 4.6rem;
-  }
-
-  .mine .cart-run-banner {
-    padding: 0.6rem 1.4rem 0.8rem;
-  }
-
-  .mine .cart-run-banner p:first-child {
-    font-size: 1.8rem;
-  }
 }
