@@ -1972,6 +1972,10 @@
   .mine .cart-run-tricks {
     top: 6.9rem;
   }
+
+  .mine .cart-run-flash {
+    margin-top: 2.9rem;
+  }
 }
 
 .mine .cart-run-top::after {
