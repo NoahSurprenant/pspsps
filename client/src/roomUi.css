@@ -885,6 +885,36 @@ button.drawn-button.send { background-image: url("./art/ui/plane.svg"); backgrou
   margin: 0;
 }
 
+/* The map's sheet: the island as wide as a small screen lets it be. */
+@media (max-width: 40rem), (orientation: landscape) and (min-width: 30rem) and (max-height: 32rem) {
+  .sheet.map-sheet {
+    --side: 0.2rem;
+  }
+}
+
+/* A phone on its side: the island on the left, and the band and its Close over the words on the right (style.css). */
+@media (orientation: landscape) and (min-width: 30rem) and (max-height: 32rem) {
+  .sheet.map-sheet {
+    padding: 0.5rem;
+  }
+
+  .sheet.map-sheet > h2 {
+    position: static;
+    margin: 0;
+    padding: 0.5rem 2.6rem 0.6rem 0.6rem;
+    border-radius: 0.4rem 0.9rem 0.5rem 0.4rem;
+    font-size: 1.3rem;
+  }
+
+  .sheet.map-sheet > .close {
+    position: static;
+    grid-area: 1 / 2;
+    align-self: center;
+    justify-self: end;
+    margin: 0;
+  }
+}
+
 /* The dock's other things: a strip of paper each, with one outline. */
 .fishing,
 .home-tools {
