@@ -135,6 +135,19 @@ export function notOpenYet(kind: string): string | undefined {
   return Object.hasOwn(comingSoon, kind) ? comingSoon[kind] : undefined;
 }
 
+/**
+ * How far past a prop's edge the server lets a cat use it, in metres, where it has a rule (MushroomPatches.Reach); the rest
+ * it lets a cat use from anywhere in their room.
+ */
+export const serverReach: Record<string, number> = {
+  "field-mushrooms": 1.5,
+};
+
+/** How far past <prop>'s edge a cat may be sent to use it: a hair inside the server's reach, which it measures itself; undefined where it has none. */
+export function usedFrom(prop: PropView): number | undefined {
+  return Object.hasOwn(serverReach, prop.kind) ? (serverReach[prop.kind] ?? 0) - 0.01 : undefined;
+}
+
 export function activityName(prop: PropView): string | undefined {
   return Object.hasOwn(actions, prop.kind) ? actions[prop.kind] : undefined;
 }

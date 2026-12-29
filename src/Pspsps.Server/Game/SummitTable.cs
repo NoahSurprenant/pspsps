@@ -98,7 +98,11 @@ internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege
         _ => false,
     };
 
-    public SnowAnswer Look(Guid playerId) => Act(playerId, now => _game?.Hurry(now));
+    public SnowAnswer Look(Guid playerId) => Act(playerId, now =>
+    {
+        _game?.Hurry(now);
+        _game?.Seen(playerId, now);
+    });
 
     public SnowAnswer Plan(Guid playerId, int x, int y, string action, int targetX, int targetY, bool ready, int turn) => Act(playerId, now =>
     {
@@ -131,13 +135,14 @@ internal sealed class SummitTable(int table, TimeProvider time, Func<SummitSiege
     private SnowAnswer Act(Guid playerId, Action<DateTimeOffset> act)
     {
         var now = time.GetUtcNow();
+        var (game, version) = (_game, _game?.Version);
         act(now);
         Settle();
         var won = _owed;
         var pay = _pay;
         _owed = [];
         _pay = ([], 0, 0, 0);
-        return new SnowAnswer(SnowView.From(table, _game, playerId, now), won, pay.Cats, pay.Rounds, pay.Experience, pay.Coins, _game?.Boss == true);
+        return new SnowAnswer(SnowView.From(table, _game, playerId, now), won, pay.Cats, pay.Rounds, pay.Experience, pay.Coins, _game?.Boss == true, _game != game || _game?.Version != version);
     }
 
     // A win and the pay are handed out to be counted once, whichever call saw the game end; a game that ended within a minute

@@ -881,7 +881,8 @@ public sealed record SnowPlanView(
 /// milliseconds left to plan (counting the time the last turn is shown), this cat's role ("" watching) and its plan, and the
 /// steps of the last turn; once over, whether it pays its cats (it lasted a minute, a round cleared: SummitSiege.Pays).
 /// Against Tusk (Boss): the Sensei's element and power (SummitSiege.SenseiElement, SenseiPower), how many ninjas started, and
-/// the experience and coins the fight pays each ninja as it stands (SummitSiege.TuskPay).
+/// the experience and coins the fight pays each ninja as it stands (SummitSiege.TuskPay). LastChance: the game is lost if this
+/// turn runs out with nothing planned (SummitSiege.LastChance).
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record SnowView(
@@ -904,7 +905,8 @@ public sealed record SnowView(
     [property: Id(16)] int SenseiPower = 0,
     [property: Id(17)] int Team = 0,
     [property: Id(18)] int Experience = 0,
-    [property: Id(19)] int Coins = 0)
+    [property: Id(19)] int Coins = 0,
+    [property: Id(20)] bool LastChance = false)
 {
     private static readonly IReadOnlyList<string> AllRoles = ["fire", "water", "snow"];
 
@@ -939,6 +941,7 @@ public sealed record SnowView(
             Team = game.Team,
             Experience = game.TuskPay.Experience,
             Coins = game.TuskPay.Coins,
+            LastChance = game.LastChance,
         };
     }
 }
@@ -946,12 +949,14 @@ public sealed record SnowView(
 /// <summary>
 /// A table of Summit Siege's answer to one cat: what they see, the cats a team's win is to be counted for, and the cats a game
 /// pays with the rounds their team cleared (SummitSiege.Paid, RoundsCleared), all handed out once. Against Tusk (Boss), the
-/// experience and coins it pays each instead (SummitSiege.TuskPay), and a win brings Tusk's cloak.
+/// experience and coins it pays each instead (SummitSiege.TuskPay), and a win brings Tusk's cloak. Changed: the call changed
+/// the table (a look plays the turn out once its time is up), so the others there should look too.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record SnowAnswer(
     [property: Id(0)] SnowView View, [property: Id(1)] IReadOnlyList<Guid> WonBy, [property: Id(2)] IReadOnlyList<Guid>? Paid = null,
-    [property: Id(3)] int Rounds = 0, [property: Id(4)] int Experience = 0, [property: Id(5)] int Coins = 0, [property: Id(6)] bool Boss = false);
+    [property: Id(3)] int Rounds = 0, [property: Id(4)] int Experience = 0, [property: Id(5)] int Coins = 0, [property: Id(6)] bool Boss = false,
+    [property: Id(7)] bool Changed = false);
 
 /// <summary>
 /// The snow dojo's table as the browser draws it: the game, the player's wins there, their way along the snow track, whether

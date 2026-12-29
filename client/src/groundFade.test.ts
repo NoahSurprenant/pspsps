@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PlacedChunk } from "./overworld";
-import { fadeAt, fadeAtSides, groundBlendOf, groundPatchHeight, groundPatchOf, shoreFeathers } from "./scene";
+import { groundPatchHeight } from "./groundHeight";
+import { fadeAt, fadeAtSides, groundBlendOf, groundPatchOf, shoreFeathers } from "./scene";
 
 describe("fadeAt", () => {
   it("shows all of a room's ground over the room and none at the patch's edge, fading between", () => {

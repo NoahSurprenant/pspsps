@@ -1,3 +1,4 @@
+import type { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { MeshData } from "./meshes";
 import { mergeParts, type Part } from "./props";
 import { slabs } from "./terraces";
@@ -101,9 +102,9 @@ export function zFights(blocks: readonly Block[]): string[] {
   return found;
 }
 
-type V3 = [number, number, number];
+export type V3 = [number, number, number];
 
-interface Triangle {
+export interface Triangle {
   corners: [V3, V3, V3];
   normal: [number, number, number];
   offset: number;
@@ -112,9 +113,10 @@ interface Triangle {
 }
 
 const sameDirection = 0.9995;
+/** Less than this (5 cm²) of two faces a few millimetres apart is no flicker anyone sees. What lies in one plane is held to less, and added up: drawnFights.ts. */
 const overlapArea = 0.0005;
 
-function trianglesOf(mesh: MeshData): Triangle[] {
+export function trianglesOf(mesh: MeshData): Triangle[] {
   const point = (index: number): V3 => [mesh.positions[index * 3] ?? 0, mesh.positions[index * 3 + 1] ?? 0, mesh.positions[index * 3 + 2] ?? 0];
   const found: Triangle[] = [];
   for (let i = 0; i < mesh.indices.length; i += 3) {
@@ -153,8 +155,8 @@ function areaOf(polygon: [number, number][]): number {
   return Math.abs(polygon.reduce((sum, p, i) => { const q = polygon[(i + 1) % polygon.length] ?? p; return sum + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
 }
 
-/** How much two triangles in one plane overlap, in square metres, seen along the plane's strongest axis. */
-function overlapOf(p: Triangle, q: Triangle): number {
+/** What two triangles in one plane share: its corners, and how much that is in square metres, seen along the plane's strongest axis. */
+export function sharedBy(p: Triangle, q: Triangle): { area: number; corners: V3[] } {
   const axis = p.normal.map(Math.abs).indexOf(Math.max(...p.normal.map(Math.abs)));
   const flat = (t: Triangle): [number, number][] => {
     const flatten = (c: V3): [number, number] => {
@@ -170,14 +172,21 @@ function overlapOf(p: Triangle, q: Triangle): number {
   other.forEach((from, i) => {
     polygon = polygon.length > 0 ? clip(polygon, from, other[(i + 1) % 3] ?? from) : polygon;
   });
-  return polygon.length >= 3 ? areaOf(polygon) : 0;
+  if (polygon.length < 3) return { area: 0, corners: [] };
+  // Back up onto the plane, from how it is seen along the axis.
+  const [n0, n1, n2] = p.normal;
+  const lift = ([u, v]: [number, number]): V3 => {
+    if (axis === 0) return [(p.offset - n1 * u - n2 * v) / n0, u, v];
+    return axis === 1 ? [u, (p.offset - n0 * u - n2 * v) / n1, v] : [u, v, (p.offset - n0 * u - n1 * v) / n2];
+  };
+  return { area: areaOf(polygon), corners: polygon.map(lift) };
 }
 
 /** A model's triangles that lie in one plane, face the same way, overlap, and are painted differently, one line for each pair of colours and plane. */
 function fightOf(p: Triangle, q: Triangle): string | undefined {
   const dot = p.normal[0] * q.normal[0] + p.normal[1] * q.normal[1] + p.normal[2] * q.normal[2];
   const hidden = p.normal[1] < -0.5;
-  if (hidden || p.colour === q.colour || dot <= sameDirection || overlapOf(p, q) <= overlapArea) {
+  if (hidden || p.colour === q.colour || dot <= sameDirection || sharedBy(p, q).area <= overlapArea) {
     return undefined;
   }
   const middle = p.corners.reduce((sum, c) => [sum[0] + c[0] / 3, sum[1] + c[1] / 3, sum[2] + c[2] / 3], [0, 0, 0]);
@@ -203,19 +212,28 @@ export function meshFights(mesh: MeshData): string[] {
 
 const turnedOver = [0, 2, 1];
 
+/** Babylon winds a front face clockwise; trianglesOf reads counter-clockwise (as the Blender models are), so each triangle is turned over. */
+export const wound = (indices: readonly number[]): number[] => indices.map((_, i) => indices[i - (i % 3) + (turnedOver[i % 3] ?? 0)] ?? 0);
+
 const hex = (channel: number): string => Math.round(channel * 255).toString(16).padStart(2, "0");
 
-/** Parts as the browser builds them (mergeParts: boxes, cylinders with their caps and sides, balls, each turned), without outlines: what meshFights reads. */
-export function meshOfParts(parts: readonly Part[]): MeshData {
-  const data = mergeParts(parts.map((part) => ({ ...part, outlined: false })));
+/** What the browser is given, as trianglesOf reads it. */
+export function meshFrom(data: VertexData | undefined): MeshData {
   const colours = data?.colors ?? [];
   const count = (data?.positions?.length ?? 0) / 3;
   return {
     positions: [...(data?.positions ?? [])],
-    // Babylon winds a front face clockwise; trianglesOf reads counter-clockwise (as the Blender models are), so each triangle is turned over.
-    indices: [...(data?.indices ?? [])].map((_, i, all) => all[i - (i % 3) + (turnedOver[i % 3] ?? 0)] ?? 0),
+    indices: wound([...(data?.indices ?? [])]),
     colours: Array.from({ length: count }, (_, i) => `#${hex(colours[i * 4] ?? 0)}${hex(colours[i * 4 + 1] ?? 0)}${hex(colours[i * 4 + 2] ?? 0)}`),
   };
+}
+
+/**
+ * Parts as the browser builds them (mergeParts: boxes, cylinders with their caps and sides, balls, each turned), without outlines: what meshFights reads.
+ * In winter's <snow>, what holds it is white, as outdoors in that season.
+ */
+export function meshOfParts(parts: readonly Part[], snow = false): MeshData {
+  return meshFrom(mergeParts(parts.map((part) => ({ ...part, outlined: false })), undefined, snow));
 }
 
 /** A design's parts at each stage of its growth: stage 0, and every stage a growth step starts or ends at. */

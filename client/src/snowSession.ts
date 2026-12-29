@@ -395,8 +395,17 @@ export class SnowSession {
     if (!view || view.state === "none") return view?.boss ? "Choose your ninja to fight Tusk: fire, water or snow." : "Choose your ninja: fire, water or snow.";
     if (view.state === "waiting") return waitingWords(view);
     if (view.state === "over") return view.boss ? tuskOverWords(view) : overWords(view);
+    if (view.lastChance) return this.lastChanceWords(view);
     if (this.showing) return turnWords(view, view.last);
     return this.planWords(view);
+  }
+
+  /** Said for the whole of the last turn nobody may let run out (SummitSiege.LastChance), until somebody plans one. */
+  private lastChanceWords(view: SnowView): string {
+    const me = this.me;
+    if (me && !me.left && !me.stuck) return "Last chance: move, strike or press Ready this turn, or the snowmen win!";
+    const names = view.ninjas.filter((ninja) => !ninja.left && !ninja.stuck).map((ninja) => ninja.name);
+    return `Last chance: if ${names.join(" and ")} does nothing this turn, the snowmen win!`;
   }
 
   private planWords(view: SnowView): string {
@@ -484,7 +493,9 @@ function turnCues(steps: readonly SnowStepView[], role: string): Cue[] {
 function overWords(view: SnowView): string {
   const quick = view.pays === false ? " A game under a minute pays nothing." : "";
   if (view.won) return `The snowmen are melted: your team wins Summit Siege!${quick}`;
-  const lost = "Every ninja is stuck: the snowmen win this time.";
+  // Lost with a ninja still up: it did nothing where no snowman could get to it (SummitSiege.BlockedTurns).
+  const idle = view.ninjas.some((ninja) => !ninja.stuck && !ninja.left);
+  const lost = `${idle ? "Nobody made a move" : "Every ninja is stuck"}: the snowmen win this time.`;
   const cleared = Math.max(0, view.round - 1);
   if (cleared === 0) return lost;
   if (quick) return lost + quick;

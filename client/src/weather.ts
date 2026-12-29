@@ -234,6 +234,8 @@ export const snowShade = "#dce6ef";
 
 /** A face this steep or flatter (its normal this much upward) holds snow: tops, roofs, the upper half of a tree's crown. */
 export const snowHolds = 0.55;
+/** The same for a building made as a model, whose roof may be as steep as the shop fronts' are: steeper than that is a wall or an awning's side. */
+export const roofHolds = 0.45;
 
 /**
  * The colours snow never lies on: the water of the fountains, waterfalls, the garden's tank and the surf, a lamp's glow, and
@@ -276,9 +278,9 @@ export function liesLikeGround(part: { shape: string; width?: number; height?: n
   return part.shape === "box" && Math.max(part.width ?? 0, part.depth ?? 0) >= 4 && (part.height ?? Infinity) <= 2.5;
 }
 
-/** Whether a face whose normal points <normalY> up holds snow. */
-export function holdsSnow(normalY: number): boolean {
-  return normalY > snowHolds;
+/** Whether a face whose normal points <normalY> up holds snow; on a <roof>, a steeper one does too. */
+export function holdsSnow(normalY: number, roof = false): boolean {
+  return normalY > (roof ? roofHolds : snowHolds);
 }
 
 /** A flat colour under winter's snow: most of the way to the snow's own, so a path or a lawn still shows faintly through it; water as it is. */

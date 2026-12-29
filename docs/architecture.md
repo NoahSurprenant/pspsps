@@ -405,10 +405,10 @@ its reach (across plus up or down), and from there a strike at a snowman in rang
 help for a stuck teammate on a tile next to it, or a power card on a tile in range, which covers the tiles round it.
 Then the turn plays out: the ninjas move, strike and heal, the power cards go off (two in a turn are a combo: snow
 shields everyone, water gives rage, fire burns), revive cards are played; each snowman moves and strikes where it does
-most harm (equals drawn by lot), or walks towards the nearest ninja; then the teammates helped get up with 1 health. A
+most harm (equals drawn by lot), or walks towards the nearest ninja, round whoever is in the way; then the teammates helped get up with 1 health. A
 ninja with no health is stuck in the snow until revived (a teammate's help, or its own revive card, once a game, to full
 health). Moves, strikes, heals and hits fill a ninja's power meter: full at 10, it gives a card of its element (4 held at
-most). Three rounds beaten win the game, for every cat still at the table; every ninja stuck loses it (checked first, so a turn that both melts the last snowman and sticks the last ninja is lost, revive cards unplayed or not). A cat that leaves a game going (a closed tab, a dropped connection) may take its own role back until the game ends; one still gone at the end gets no win. The rules are
+most). Three rounds beaten win the game, for every cat still at the table; every ninja stuck loses it (checked first, so a turn that both melts the last snowman and sticks the last ninja is lost, revive cards unplayed or not), and so do five turns in a row that run out with nothing planned by anyone while stuck teammates block every snowman's way to the ninjas standing (`SummitSiege.BlockedTurns`): a turn counts only if their browsers see it end, a ninja coming back starts the count anew, and the table warns of the last. A cat that leaves a game going (a closed tab, a dropped connection) may take its own role back until the game ends; one still gone at the end gets no win. The rules are
 the server's (`SummitSiege`, held per table by `ISummitSiegeGrain`; each cat is told only its own plan, the others only
 whether it is ready, and `SnowTableChanged` tells the room's cats to look again); the time-up plays the turn out on any
 call, so the browser asks when it is due. A game that ends in under a minute counts for nobody; wins are kept on the

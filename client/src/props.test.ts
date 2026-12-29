@@ -1,4 +1,4 @@
-import { NullEngine, Scene, VertexBuffer } from "@babylonjs/core";
+import { Color3, NullEngine, Scene, Vector3, VertexBuffer } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import serverProps from "../../src/Pspsps.Domain/Rooms/Prop.cs?raw";
 import designs from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
@@ -94,6 +94,35 @@ describe("winter's snow on props", () => {
 
     expect(steepOf(hill)).toEqual([snowColour]);
     expect(steepOf(crown)).toEqual(["#3f8a45"]);
+  });
+
+  it("lies on the roofs and sills of a shop front, a face at a time: none runs down its walls", () => {
+    const front = mergeParts([{ shape: "model", model: "town-square-coffee", scale: 1, at: [0, 0, 0], colour: "#ffffff", outlined: false }], outline, true);
+    const [colours, normals, indices] = [front?.colors ?? [], front?.normals ?? [], [...(front?.indices ?? [])]];
+    const corner = (i: number): string => [0, 1, 2].map((channel) => (colours[i * 4 + channel] ?? 0).toFixed(3)).join();
+    const white = Color3.FromHexString(snowColour).asArray().map((channel) => channel.toFixed(3)).join();
+
+    const faces = Array.from({ length: indices.length / 3 }, (_, face) => indices.slice(face * 3, face * 3 + 3));
+    expect(faces.filter(([a = 0, b = 0, c = 0]) => corner(a) !== corner(b) || corner(b) !== corner(c))).toEqual([]);
+    expect(faces.some(([a = 0]) => corner(a) === white && (normals[a * 3 + 1] ?? 0) > 0.9)).toBe(true);
+    expect(faces.filter(([a = 0]) => corner(a) === white && Math.abs(normals[a * 3 + 1] ?? 0) < 0.1)).toEqual([]);
+  });
+
+  // The café's, the clothes shop's, the hotel's and the lodge's slope more steeply than a bank of earth that holds snow.
+  it.each(["town-square-coffee", "town-square-clothes", "plaza-pet-shop", "plaza-hotel", "plaza-pizza", "ski-lodge"])("lies on the roof of %s, however steep", (model) => {
+    const building = mergeParts([{ shape: "model", model, scale: 1, at: [0, 0, 0], colour: "#ffffff", outlined: false }], outline, true);
+    const [colours, positions, indices] = [building?.colors ?? [], building?.positions ?? [], [...(building?.indices ?? [])]];
+    const at = (i: number): Vector3 => new Vector3(positions[i * 3], positions[i * 3 + 1], positions[i * 3 + 2]);
+    const white = Color3.FromHexString(snowColour);
+    // Its biggest face that slopes: half the roof.
+    const slopes = Array.from({ length: indices.length / 3 }, (_, face) => {
+      const [a = 0, b = 0, c = 0] = indices.slice(face * 3, face * 3 + 3);
+      const across = Vector3.Cross(at(b).subtract(at(a)), at(c).subtract(at(a)));
+      return { a, area: across.length() / 2, up: Math.abs(across.y) / Math.max(across.length(), 1e-9) };
+    }).filter(({ up }) => up > 0.4 && up < 0.8).sort((p, q) => q.area - p.area);
+
+    expect(slopes[0]?.area).toBeGreaterThan(2);
+    expect([0, 1, 2].map((channel) => colours[(slopes[0]?.a ?? 0) * 4 + channel]?.toFixed(3))).toEqual(white.asArray().map((channel) => channel.toFixed(3)));
   });
 
   it("leaves a fountain's water blue, and lamps lit: snow never lies on water or light", () => {

@@ -88,7 +88,7 @@ async function picture(page: Page, name: string): Promise<void> {
 }
 
 const status = (page: Page) => page.locator(".paw-four-status");
-const over = /win|over|nobody|stuck: the snowmen|Tusk (is beaten|wins)|lost/i;
+const over = /win|over|nobody|the snowmen win|Tusk (is beaten|wins)|lost/i;
 
 /** Presses the first button there is to press of the first of <choices> that has one, if any; the game may have moved on meanwhile. */
 async function pressFirst(page: Page, choices: readonly string[]): Promise<void> {

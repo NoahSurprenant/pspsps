@@ -12,6 +12,7 @@ import { CreateIcoSphereVertexData } from "@babylonjs/core/Meshes/Builders/icoSp
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
+import { besideSpots } from "./approach";
 import { modelData } from "./meshes";
 import type { PropView } from "./types";
 import { holdsSnow, liesLikeGround, snowColour, snowless, snowy } from "./weather";
@@ -115,10 +116,15 @@ export function propParts(prop: PropView, stage = 0): Part[] {
   if (!design) {
     return [];
   }
-  // The outline is the same width at any size, so what is drawn inside it scales to leave room for it.
-  const scale = Math.max(0, prop.radius - outline) / (design.size - outline);
-  const turn = Matrix.RotationY(prop.facing);
   const parts = [...design.parts, ...(design.growth ?? []).filter((step) => stage >= (step.from ?? 0) && stage < (step.until ?? Infinity)).flatMap((step) => step.parts)];
+  return sizedParts(design.size, parts, prop);
+}
+
+/** The <parts> of a design made for a circle of radius <size>, sized to fit <prop>'s, turned to face its way and stood on its spot. */
+export function sizedParts(size: number, parts: readonly Part[], prop: Pick<PropView, "x" | "z" | "radius" | "facing">): Part[] {
+  // The outline is the same width at any size, so what is drawn inside it scales to leave room for it.
+  const scale = Math.max(0, prop.radius - outline) / (size - outline);
+  const turn = Matrix.RotationY(prop.facing);
   return parts.map((part) => {
     const at = Vector3.TransformCoordinates(new Vector3(...part.at).scale(scale), turn);
     return {
@@ -205,11 +211,13 @@ function sidesOf(part: Part, hex: string): string {
 
 /** A part's vertices, <grow> metres larger all round, coloured <hex> (the tops a touch lighter, or under <snow>, snow). */
 function piece(part: Part, grow: number, hex: string, snow = false): VertexData {
-  const data = shapeOf(part, grow);
-  const turn = part.turn ?? [0, 0, 0];
-  data.transform(Matrix.Compose(Vector3.One(), Quaternion.FromEulerAngles(...turn), new Vector3(...part.at)));
   // Water and light never hold snow (weather.ts, snowless); a bank of earth or a low wall is snowy on its sides too.
   const catches = snow && grow === 0 && !snowless.has(hex.toLowerCase());
+  const built = shapeOf(part, grow);
+  // A model's faces share their corners: snow on one would run down the next, down a whole wall.
+  const { data, from } = catches && part.shape === "model" ? facets(built) : { data: built, from: undefined };
+  const turn = part.turn ?? [0, 0, 0];
+  data.transform(Matrix.Compose(Vector3.One(), Quaternion.FromEulerAngles(...turn), new Vector3(...part.at)));
   const colour = Color3.FromHexString(catches ? sidesOf(part, hex) : hex);
   const top = grow > 0 ? colour : Color3.FromHexString(topOf(hex));
   const normals = data.normals ?? [];
@@ -221,15 +229,30 @@ function piece(part: Part, grow: number, hex: string, snow = false): VertexData 
     const up = normals[i * 3 + 1] ?? 0;
     let c = up > 0.7 ? top : colour;
     if (own) {
-      c = Color3.FromHexString(own[i] ?? hex);
+      c = Color3.FromHexString(own[from?.[i] ?? i] ?? hex);
     }
-    if (catches && holdsSnow(up)) {
+    if (catches && holdsSnow(up, part.shape === "model")) {
       c = snowWhite;
     }
     colours.set([c.r, c.g, c.b, 1], i * 4);
   }
   data.colors = colours;
   return data;
+}
+
+/** <shape> with each face's corners its own, facing as the face does; <from>: which corner of the shape each was. */
+function facets(shape: VertexData): { data: VertexData; from: number[] } {
+  const from = [...(shape.indices ?? [])];
+  const data = new VertexData();
+  const positions = from.flatMap((corner) => [0, 1, 2].map((axis) => shape.positions?.[corner * 3 + axis] ?? 0));
+  const indices = from.map((_, i) => i);
+  const normals: number[] = [];
+  VertexData.ComputeNormals(positions, indices, normals);
+  data.positions = positions;
+  data.indices = indices;
+  data.normals = normals;
+  data.uvs = new Array(from.length * 2).fill(0);
+  return { data, from };
 }
 
 function shapeOf(part: Part, grow: number): VertexData {
@@ -312,9 +335,6 @@ export function propAt(props: readonly PropView[], x: number, z: number): PropVi
   return props.find((p) => Math.hypot(x - p.x, z - p.z) <= p.radius);
 }
 
-/** How far past a prop's edge a cat sent beside it stands. */
-const besideGap = 0.4;
-
 /**
  * Where a tap at (x, z) on a prop (the foot of the point tapped: on a tree's crown, the floor under it) walks the cat:
  * to the floor just beside the prop, on the side tapped, or (tapped in the middle, or that side is taken) in front of
@@ -327,16 +347,6 @@ export function besideProp(props: readonly PropView[], floor: { width: number; d
   if (!prop) {
     return undefined;
   }
-  const tapped = Math.hypot(x - prop.x, z - prop.z);
-  const ways: [number, number][] = tapped > 0.05 ? [[(x - prop.x) / tapped, (z - prop.z) / tapped]] : [];
-  for (let i = 0; i < 8; i++) {
-    // The front first (towards the camera), then round both sides to the back.
-    const angle = -Math.PI / 2 + Math.ceil(i / 2) * (Math.PI / 4) * (i % 2 === 0 ? -1 : 1);
-    ways.push([Math.cos(angle), Math.sin(angle)]);
-  }
-  const reach = prop.radius + besideGap;
-  const free = ways.map(([dx, dz]) => ({ x: prop.x + dx * reach, z: prop.z + dz * reach })).filter((spot) =>
-    Math.abs(spot.x) <= floor.width / 2 && Math.abs(spot.z) <= floor.depth / 2
-    && props.every((p) => Math.hypot(spot.x - p.x, spot.z - p.z) > p.radius));
+  const free = besideSpots(prop, props, { width: floor.width, depth: floor.depth }, { x, z });
   return free.find(ground) ?? free[0];
 }

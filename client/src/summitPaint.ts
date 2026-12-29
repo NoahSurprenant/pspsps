@@ -218,6 +218,9 @@ export interface SummitMesh { readonly positions: Float32Array; readonly colours
 const built = new Map<string, SummitMesh>();
 const mostBuilt = 8;
 
+/** How far over the room's floor the summit is drawn, in metres: level where they meet at its foot, the two would flicker. */
+export const summitLift = 0.006;
+
 /** A ramp of the summit, its top and the walls under the edges of the room it stands on, each triangle seen from outside. Built once for each season, then kept. */
 export function summitMesh(terrace: TerraceView, winter: boolean): SummitMesh {
   const { x, z, width, depth, height, base, colour } = terrace;
