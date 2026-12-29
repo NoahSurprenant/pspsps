@@ -1,7 +1,7 @@
 // The pets' small sheets over the room: the Pet Shop's adoption stand, its food machine, and one of the player's own
 // frogs (its needs, Walk, and the care to give it). What they say and offer is pets.ts's; this only builds the page.
 import { drawnWords, el } from "./dom";
-import { frogKindOf, frogLook } from "./frogLooks";
+import { frogFace } from "./frogFace";
 import { frogTricks } from "./frogTrickList";
 import {
   adoptionProblem, canDig, cardFrogGroups, careButtons, feedButtons, foodRows, furnitureRows, hatButtons, hatRows, moveButton, nameProblem, needRows, sheetDrawers, superToyRows,
@@ -22,15 +22,6 @@ function button(text: string, onClick: () => void, className = "", focusKey?: st
   element.addEventListener("click", onClick);
   if (focusKey) element.dataset.focusKey = focusKey;
   return element;
-}
-
-/** A frog's colour as a small round swatch: its body, and its belly. */
-function swatch(colour: string): HTMLElement {
-  const look = frogLook(frogKindOf(colour) ?? "green");
-  const dot = el("span", { className: "frog-swatch" });
-  dot.style.background = `radial-gradient(circle at 50% 70%, ${look.belly} 32%, ${look.body} 34%)`;
-  dot.setAttribute("aria-hidden", "true");
-  return dot;
 }
 
 /** A picture of a food the machine sells (roomUi.css has one for each). */
@@ -54,7 +45,7 @@ export function adoptionSheet(view: PetsView, adopt: (colour: string, name: stri
     input.name = "frog-colour";
     input.value = colour;
     input.checked = index === 0;
-    const label = el("label", { className: "frog-colour" }, input, swatch(colour), el("span", { text: colour }));
+    const label = el("label", { className: "frog-colour" }, input, frogFace(colour), el("span", { text: colour }));
     colours.append(label);
   });
   const name = el("input", { id: "frog-name" });
@@ -106,7 +97,7 @@ export function foodSheet(
     const pick = button(row.label, () => buyToy(row.colour), "", `super-${row.colour}`);
     pick.disabled = row.disabled;
     pick.setAttribute("aria-label", row.have ? `${row.name}: had` : `Buy the ${row.name} for ${view.superToyPrice} coins`);
-    toys.append(el("li", {}, swatch(row.colour), el("span", { className: "item-name", text: row.name }), pick));
+    toys.append(el("li", {}, frogFace(row.colour), el("span", { className: "item-name", text: row.name }), pick));
   }
   const hats = el("ul", { className: "pet-foods pet-hats" });
   for (const row of hatRows(view)) {
@@ -221,7 +212,7 @@ export function cardFrogsSection(frogs: readonly CardFrog[], open: (petId: strin
   return cardFrogGroups(frogs).flatMap((group) => {
     const list = el("ul", { className: "card-frogs" });
     for (const frog of group.frogs) {
-      const pick = el("button", { className: "card-frog" }, swatch(frog.colour), el("span", { text: frog.label }));
+      const pick = el("button", { className: "card-frog" }, frogFace(frog.colour), el("span", { text: frog.label }));
       pick.type = "button";
       pick.addEventListener("click", () => open(frog.petId));
       list.append(el("li", {}, pick));
