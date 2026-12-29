@@ -392,7 +392,8 @@ export async function hubGuest(
   baseUrl: string, from?: string,
 ): Promise<{ id: string; name: string; cookie: string; hub: HubConnection }> {
   const forwarded: Record<string, string> = from ? { "X-Forwarded-For": from } : {};
-  const response = await fetch(new URL("/auth/guest", baseUrl), { method: "POST", headers: forwarded });
+  // Marked as the game's own page's: the server makes no guest for another site.
+  const response = await fetch(new URL("/auth/guest", baseUrl), { method: "POST", headers: { ...forwarded, Origin: new URL(baseUrl).origin } });
   expect(response.ok).toBe(true);
   const cookie = response.headers.getSetCookie().find((c) => c.startsWith("pspsps="))?.split(";")[0];
   if (!cookie) throw new Error("no game cookie for the guest");
@@ -625,6 +626,49 @@ export async function moderate(
   expect(status, `moderating ${playerId}`).toBe(200);
 }
 
+/**
+ * The page's connection to the game in the test's hands, from before it opens: passed on to the server until <cut>, when it
+ * drops and every try to come back fails, until <mend>.
+ */
+export async function cuttable(page: Page): Promise<{ cut(): void; mend(): void }> {
+  let down = false;
+  let drop = (): void => {};
+  await page.routeWebSocket(/\/hubs\/game/, (socket) => {
+    if (down) {
+      void socket.close();
+      return;
+    }
+    const server = socket.connectToServer();
+    drop = () => {
+      void socket.close();
+      void server.close();
+    };
+  });
+  await page.route("**/hubs/game/negotiate**", (route) => (down ? route.abort() : route.continue()));
+  return {
+    cut: () => {
+      down = true;
+      drop();
+    },
+    mend: () => {
+      down = false;
+    },
+  };
+}
+
+/** An admin's warning or other <action> on <playerId>, from Node as the admin: for a player in no room, whose card none can open. */
+export async function actAsAdmin(
+  baseUrl: string, playerId: string, reason: string, action: { action: string; length?: string } = { action: "warn" },
+): Promise<void> {
+  const { name, value } = adminCookie();
+  const response = await fetch(new URL(`/api/admin/players/${playerId}/moderate`, baseUrl), {
+    method: "POST",
+    headers: { Cookie: `${name}=${value}`, Origin: baseUrl, "Content-Type": "application/json" },
+    body: JSON.stringify({ ...action, reason }),
+  });
+  expect(response.ok, `${action.action} ${playerId}: ${response.status}`).toBe(true);
+}
+
 /** What window.pspsps.portrait pictures: a cat in a fur, with a hat and a collar (or none), and things on its feet, body, face and front paws. */
 export interface Outfit {
   fur: string;
@@ -695,4 +739,72 @@ export async function walkToPond(page: Page, playerId: string): Promise<void> {
   if (!spot) throw new Error("no pond to walk to");
   await tapFloor(page, spot.x, spot.z);
   await expect(page.getByRole("button", { name: "🎣 Fish" })).toBeVisible();
+}
+
+/** The phones the games' controls are held to, and the sizes of lettering a player may set (in percent of the usual). */
+const phones = [[390, 844], [320, 568], [844, 390]] as const;
+const letterings = [100, 150, 200] as const;
+
+/**
+ * The game open on <page> has every sign, key and button wholly on the screen, none on another, none with its words cut off
+ * and each big enough to tap, on each of those phones at each of those sizes of lettering. Then the page is as it was.
+ */
+export async function gameFits(page: Page): Promise<void> {
+  const before = page.viewportSize();
+  const browser = await page.context().newCDPSession(page);
+  const problems: string[] = [];
+  const letter = async (percent: number): Promise<void> => {
+    await browser.send("Page.setFontSizes", { fontSizes: { standard: Math.round(0.16 * percent), fixed: Math.round(0.13 * percent) } });
+  };
+  for (const [width, height] of phones) {
+    for (const percent of letterings) {
+      await letter(percent);
+      await page.setViewportSize({ width, height });
+      // The page is told of a new size of the screen, not of the lettering alone.
+      await page.evaluate(() => new Promise<void>((drawn) => {
+        window.dispatchEvent(new Event("resize"));
+        requestAnimationFrame(() => requestAnimationFrame(() => drawn()));
+      }));
+      problems.push(...(await page.evaluate(outOfPlace)).map((problem) => `${problem}, at ${width}x${height} with lettering at ${percent}%`));
+    }
+  }
+  await letter(100);
+  if (before) await page.setViewportSize(before);
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  await browser.detach();
+  expect(problems, "the game's controls").toEqual([]);
+}
+
+/** In the page: which of the open game's signs, keys and buttons are not where a player can read and tap them, and why. */
+function outOfPlace(): string[] {
+  const dialog = document.querySelector("dialog[open]");
+  if (!dialog) return ["no game is open"];
+  // What a list scrolls to can be reached.
+  const scrolls = (element: Element): boolean => {
+    for (let parent = element.parentElement; parent && parent !== dialog.parentElement; parent = parent.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(parent).overflowY) && parent.scrollHeight > parent.clientHeight + 1) return true;
+    }
+    return false;
+  };
+  const shown = [...dialog.querySelectorAll<HTMLElement>("button, summary, .cart-run-top > *")]
+    // Cascade Run's cards float past, and have a test of their own.
+    .filter((element) => element.checkVisibility({ visibilityProperty: true }) && !element.matches(".cascade-card") && !scrolls(element))
+    .map((element) => ({ element, name: (element.textContent?.trim() || element.className).slice(0, 30), box: element.getBoundingClientRect() }))
+    .filter(({ box }) => box.width > 2 && box.height > 2);
+  return shown.flatMap(({ element, name, box }, index) => {
+    const wrong: string[] = [];
+    if (box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1) wrong.push(`"${name}" is partly off the screen`);
+    if (element.matches("button")) {
+      // Nine stones of the river beside the cards: on the narrowest phone there is no room for a finger's width each.
+      const least = element.matches(".cascade-cell") && innerWidth < 368 ? 30 : 43.5;
+      if (box.width < least || box.height < least) wrong.push(`"${name}" is ${Math.round(box.width)}x${Math.round(box.height)}, too small to tap`);
+      if (element.scrollWidth > element.clientWidth + 1) wrong.push(`the words of "${name}" are cut off`);
+    }
+    for (const other of shown.slice(index + 1)) {
+      const across = Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left);
+      const down = Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top);
+      if (across > 2 && down > 2 && !element.contains(other.element) && !other.element.contains(element)) wrong.push(`"${name}" and "${other.name}" are on each other`);
+    }
+    return wrong;
+  });
 }

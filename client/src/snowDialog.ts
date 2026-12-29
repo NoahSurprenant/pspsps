@@ -4,7 +4,8 @@
 // card). The keys: arrows move a cursor over the tiles and Enter or space taps it, C a power card, V the revive card, R
 // Ready. Closing it gets up from the table.
 import { cartSounds } from "./cartRunSound";
-import { el } from "./dom";
+import { soundButton } from "./soundButton";
+import { drawnWords, el, writeWords } from "./dom";
 import { roleColours, type SummitTableView } from "./snowScene";
 import { columns, roleNames, roles, roleTraits, rows, type SnowCalls, snowRules, SnowSession, type Tile, tuskRules } from "./snowSession";
 import { suitParts } from "./suitPanel";
@@ -85,7 +86,7 @@ export function snowPanel(
   // The snow track: the level, the next reward and the bar to the next level; and the moment a game reaches one.
   const suit = suitParts();
   const pick = (role: SnowRole) => button(el("button", { className: `snow-role ${role}` },
-    el("b", { text: `${roleMarks[role]} ${roleNames[role]}` }), el("span", { text: roleTraits[role] })), () => {
+    el("b", {}, ...drawnWords(`${roleMarks[role]} ${roleNames[role]}`)), el("span", { text: roleTraits[role] })), () => {
     sounds.wake();
     void session.sit(role);
   });
@@ -119,24 +120,15 @@ export function snowPanel(
     const boss = session.boss;
     if (ruled === boss) return;
     ruled = boss;
-    rulesText.replaceChildren(...(boss ? tuskRules : snowRules).map((text) => el("p", { text })));
-    write(title, boss ? "Tusk" : "Summit Siege");
+    rulesText.replaceChildren(...(boss ? tuskRules : snowRules).map((text) => el("p", {}, ...drawnWords(text))));
+    writeWords(title, boss ? "Tusk" : "Summit Siege");
     canvas.setAttribute("aria-label", boss
       ? "The fight against Tusk: an icy cave floor of tiles, the ninjas and the Sensei on the left and Tusk on the right"
       : "Summit Siege: a snowy mountain top of tiles, the ninjas on the left and the snowmen on the right");
   };
   const hud = el("div", { className: "cart-run-hud" }, el("div", { className: "cart-run-top" }, chips, clock));
   const stage = el("div", { className: "cart-run-stage" }, canvas, hud);
-  const mute = button(el("button", { className: "cart-run-mute" }), () => {
-    sounds.wake();
-    sounds.toggle();
-    label();
-  });
-  const label = () => {
-    mute.textContent = sounds.muted ? "Sound off" : "Sound on";
-    mute.setAttribute("aria-pressed", String(!sounds.muted));
-  };
-  label();
+  const mute = soundButton(sounds);
   const element = el("div", { className: "cart-run snow" },
     title,
     stage, el("div", { className: "cart-run-pad dojo-foot snow-foot" }, suit.moment, status, rolesRow, acts, el("div", { className: "fire-under" }, wins, suit.line, rules)),
@@ -183,8 +175,8 @@ export function snowPanel(
       if (ninja.stuck) mark = " ❄";
       else if (ninja.ready && table?.state === "playing") mark = " ✓";
       const chip = el("span", { className: `fire-cat snow-chip${ninja.stuck || ninja.left ? " out" : ""}` },
-        el("b", { text: `${roleMarks[ninja.role]} ${mine ? "You" : ninja.name}${mark}` }),
-        el("span", { className: "fire-energy", text: `♥${ninja.health} ★${ninja.cards}` }),
+        el("b", {}, ...drawnWords(`${roleMarks[ninja.role]} ${mine ? "You" : ninja.name}${mark}`)),
+        el("span", { className: "fire-energy" }, ...drawnWords(`♥${ninja.health} ★${ninja.cards}`)),
         meter(ninja.meter));
       chip.style.setProperty("--seat", roleColours[ninja.role]);
       chip.setAttribute("aria-label", chipLabel(ninja, mine));
@@ -209,10 +201,10 @@ export function snowPanel(
     card.hidden = !me || me.stuck;
     card.disabled = (me?.cards ?? 0) === 0;
     card.classList.toggle("on", session.carding);
-    write(card, `Power card (${me?.cards ?? 0})`);
+    writeWords(card, `Power card (${me?.cards ?? 0})`);
     revive.hidden = !me?.stuck;
     // Stuck, Ready says the cat waits for help this turn, so the turn needn't wait for its clock.
-    write(ready, me?.stuck ? "Wait for help" : "Ready");
+    writeWords(ready, me?.stuck ? "Wait for help" : "Ready");
   };
 
   let broken = false;
@@ -239,9 +231,9 @@ export function snowPanel(
     sounds.update({ cues: session.sounding(), rolling: 0, strain: 0, grinding: false });
     seat(session.view);
     showButtons();
-    write(clock, session.planning || (session.playing && !session.showing) ? `${Math.ceil(session.secondsLeft)}s` : "");
-    write(status, broken ? "The mountain couldn't be drawn. Close it and try again." : session.status);
-    write(wins, session.wins);
+    writeWords(clock, session.planning || (session.playing && !session.showing) ? `${Math.ceil(session.secondsLeft)}s` : "");
+    writeWords(status, broken ? "The mountain couldn't be drawn. Close it and try again." : session.status);
+    writeWords(wins, session.wins);
     showSuit(session, suit.shown);
     showRules();
     requestAnimationFrame(frame);
@@ -253,10 +245,6 @@ export function snowPanel(
   });
   void session.sit("");
   return { element, session, table };
-}
-
-function write(node: HTMLElement, text: string): void {
-  if (node.textContent !== text) node.textContent = text;
 }
 
 /** The power meter: a little bar filling to a card. */

@@ -1,7 +1,8 @@
 // The herding game's panel: the 3D picture over the whole screen with the clock and the frogs written on it, what it
 // says to a screen reader, and the pointer, touches and keys that play it. It runs only while it is on the page.
 import { cartSounds } from "./cartRunSound";
-import { el } from "./dom";
+import { soundButton } from "./soundButton";
+import { drawnWords, el, writeWords } from "./dom";
 import type { HerdView } from "./herdingScene";
 import { HerdingSession, type HerdBank, type Hud, type Way } from "./herdingSession";
 
@@ -39,19 +40,7 @@ export function herdingPanel(bank: HerdBank, make: HerdMaker, store: Pick<Storag
     point(event);
   });
 
-  const mute = el("button", { className: "cart-run-mute" });
-  mute.type = "button";
-  mute.addEventListener("pointerdown", (event) => event.stopPropagation());
-  const label = () => {
-    mute.textContent = sounds.muted ? "Sound off" : "Sound on";
-    mute.setAttribute("aria-pressed", String(!sounds.muted));
-  };
-  mute.addEventListener("click", () => {
-    sounds.wake();
-    sounds.toggle();
-    label();
-  });
-  label();
+  const mute = soundButton(sounds);
   const element = el("div", { className: "cart-run" }, el("h2", { text: "Frog herding", id: "dialog-title" }), stage, status, mute);
 
   const onKey = (event: KeyboardEvent) => {
@@ -145,11 +134,11 @@ function hudElements(): { element: HTMLElement; show(hud: Hud): void } {
       const now = JSON.stringify(hud);
       if (now === shown) return;
       shown = now;
-      clock.textContent = hud.clock;
-      caught.textContent = hud.caught;
-      escaped.textContent = hud.escaped;
+      writeWords(clock, hud.clock);
+      writeWords(caught, hud.caught);
+      writeWords(escaped, hud.escaped);
       banner.hidden = hud.banner.length === 0;
-      banner.replaceChildren(...hud.banner.map((line) => el("p", { text: line })));
+      banner.replaceChildren(...hud.banner.map((line) => el("p", {}, ...drawnWords(line))));
     },
   };
 }

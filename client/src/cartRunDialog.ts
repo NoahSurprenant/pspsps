@@ -5,10 +5,11 @@ import type { CartKey } from "./cartRun";
 import { cartKey, trickList } from "./cartRunControls";
 import { CueTracker } from "./cartRunCues";
 import { cartSounds } from "./cartRunSound";
+import { soundButton } from "./soundButton";
 import { type CartBank, CartRunSession } from "./cartRunSession";
 import { type Hud, hudOf } from "./cartRunPose";
 import type { RideView } from "./cartRunScene";
-import { el } from "./dom";
+import { drawnWords, el, writeWords } from "./dom";
 import { paysLine } from "./gamePay";
 
 export interface CartRunPanel {
@@ -41,23 +42,14 @@ export function cartRunPanel(
     sounds.wake();
     if (session.press(key) === "leave") leave();
   };
-  const mute = el("button", { className: "cart-run-mute" });
-  mute.type = "button";
-  const label = () => {
-    mute.textContent = sounds.muted ? "Sound off" : "Sound on";
-    mute.setAttribute("aria-pressed", String(!sounds.muted));
-  };
-  label();
-  mute.addEventListener("click", () => {
-    sounds.wake();
-    sounds.toggle();
-    label();
-  });
+  const mute = soundButton(sounds);
   const buttons = el("div", { className: "cart-run-pad" }, ...pad.map(([key, face, name]) => padButton(session, press, key, face, name)));
   const tricks = el("details", { className: "cart-run-tricks" },
     el("summary", { text: "Tricks" }),
-    el("ul", {}, ...trickList.map(([name, keys]) => el("li", { text: `${name}: ${keys}` }))),
-    el("p", { text: `The same trick twice before a bend pays half. ${paysLine("cartRun")}.` }),
+    el("div", {},
+      el("ul", {}, ...trickList.map(([name, keys]) => el("li", { text: `${name}: ${keys}` }))),
+      el("p", { text: `The same trick twice before a bend pays half. ${paysLine("cartRun")}.` }),
+    ),
   );
   const hud = hudElements();
   const element = el("div", { className: "cart-run" },
@@ -135,7 +127,7 @@ export function cartRunPanel(
 
 /** An on-screen key: held while the finger is on it, and pressed once by the keyboard. */
 function padButton(session: CartRunSession, press: (key: CartKey) => void, key: CartKey, face: string, name: string): HTMLButtonElement {
-  const button = el("button", { text: face, className: `cart-run-key ${key}` });
+  const button = el("button", { className: `cart-run-key ${key}` }, ...drawnWords(face));
   button.type = "button";
   button.setAttribute("aria-label", name);
   button.addEventListener("pointerdown", (event) => {
@@ -172,12 +164,12 @@ function hudElements(): { element: HTMLElement; show(hud: Hud): void } {
       const now = JSON.stringify(hud);
       if (now === shown) return;
       shown = now;
-      score.textContent = hud.score;
-      bend.textContent = hud.bend;
-      carts.textContent = hud.carts;
-      flash.textContent = hud.flash;
+      writeWords(score, hud.score);
+      writeWords(bend, hud.bend);
+      writeWords(carts, hud.carts);
+      writeWords(flash, hud.flash);
       banner.hidden = hud.banner.length === 0;
-      banner.replaceChildren(...hud.banner.map((line) => el("p", { text: line })));
+      banner.replaceChildren(...hud.banner.map((line) => el("p", {}, ...drawnWords(line))));
     },
   };
 }

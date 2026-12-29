@@ -83,3 +83,8 @@ export function sections(list: Friend[]): { friends: Friend[]; received: Friend[
     sent: list.filter((f) => f.friendState === "RequestSent"),
   };
 }
+
+/** Said when another cat asks to be friends: where to answer, which on the world list (not <inRoom>) is still to come. */
+export function friendAsks(name: string, inRoom: boolean): string {
+  return inRoom ? `${name} wants to be friends! Open Friends to answer.` : `${name} wants to be friends! Pick a world, then answer in Friends.`;
+}

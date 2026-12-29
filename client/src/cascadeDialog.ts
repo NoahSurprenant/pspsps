@@ -3,7 +3,8 @@
 // the pad of the eight stones round the player's cat, and Race again after a race. Tapping a stone on the river does what
 // its pad button does. The keys: 1 to 5 choose a card, Q W E / A D / Z X C the stones round the cat. Closing it gets up.
 import { cartSounds } from "./cartRunSound";
-import { el } from "./dom";
+import { soundButton } from "./soundButton";
+import { drawnWords, el, writeWords } from "./dom";
 import type { RiverTableView } from "./cascadeScene";
 import {
   cardName, cascadeRules, CascadeSession, elementMarks, elementNames, type Floating, type Neighbour, padKeys, seatColours, sizeNames,
@@ -71,19 +72,10 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
     void session.sit();
   });
   const rules = el("details", { className: "fire-rules" },
-    el("summary", { text: "How to play" }), ...(table < 0 ? waterSenseiRules : cascadeRules).map((text) => el("p", { text })));
+    el("summary", { text: "How to play" }), ...(table < 0 ? waterSenseiRules : cascadeRules).map((text) => el("p", {}, ...drawnWords(text))));
   const hud = el("div", { className: "cart-run-hud" }, el("div", { className: "cart-run-top" }, cats, clock));
   const stage = el("div", { className: "cart-run-stage" }, canvas, hud);
-  const mute = button(el("button", { className: "cart-run-mute" }), () => {
-    sounds.wake();
-    sounds.toggle();
-    label();
-  });
-  const label = () => {
-    mute.textContent = sounds.muted ? "Sound off" : "Sound on";
-    mute.setAttribute("aria-pressed", String(!sounds.muted));
-  };
-  label();
+  const mute = soundButton(sounds);
   const element = el("div", { className: "cart-run cascade" },
     el("h2", { text: table < 0 ? "Cascade Run with the Sensei" : "Cascade Run", id: "dialog-title" }),
     stage,
@@ -135,7 +127,7 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
       if (shown && shown.textContent !== key) shown.textContent = key;
       if (made.getAttribute("aria-label") !== label) made.setAttribute("aria-label", label);
       // In from the right, out at the left.
-      made.style.left = `calc((100% - var(--card)) * ${(1 - along).toFixed(4)})`;
+      made.style.left = `calc((100% - var(--wide)) * ${(1 - along).toFixed(4)})`;
       made.classList.toggle("chosen", card.id === session.chosen);
       made.classList.toggle("going", along > 0.85);
     }
@@ -165,7 +157,7 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
       n++;
       const neighbour = me ? neighbours.find((x) => x.row === me.row + way.row && x.column === me.column + way.column) : undefined;
       const shown = padLabel(neighbour);
-      cell.textContent = shown.text;
+      writeWords(cell, shown.text);
       cell.className = `cascade-cell ${neighbour?.does ?? "none"} ${neighbour?.outcome ?? ""}`.trim();
       cell.disabled = !neighbour?.stone;
       cell.setAttribute("aria-label", `${key.toUpperCase()}: ${shown.name}`);
@@ -179,7 +171,7 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
     seated = now;
     cats.replaceChildren(...(table?.cats ?? []).map((cat, at) => {
       const chip = el("span", { className: `fire-cat${cat.out ? " out" : ""}` },
-        el("b", { text: at === table?.yourSeat ? "You" : cat.name }), el("span", { className: "fire-energy", text: cat.swept ? "🌊" : "" }));
+        el("b", { text: at === table?.yourSeat ? "You" : cat.name }), el("span", { className: "fire-energy" }, ...drawnWords(cat.swept ? "🌊" : "")));
       chip.style.setProperty("--seat", seatColours[at] ?? "#fff");
       chip.setAttribute("aria-label", `${cat.name}${cat.swept ? ", swept off" : ""}${cat.out && !cat.swept ? ", left" : ""}`);
       return chip;
@@ -194,9 +186,6 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
   }).catch(() => {
     broken = true;
   });
-  const write = (node: HTMLElement, text: string) => {
-    if (node.textContent !== text) node.textContent = text;
-  };
   let last = performance.now();
   const frame = (now: number) => {
     if (!element.isConnected) {
@@ -217,10 +206,10 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
     showPad();
     stream.hidden = !session.racing;
     again.hidden = !session.maySit;
-    write(again, table?.state === "waiting" ? "Sit down" : "Race again");
-    write(clock, session.playing ? `Falls in ${Math.ceil(session.secondsToFall)}s` : "");
-    write(status, broken ? "The river couldn't be drawn. Close it and try again." : session.status);
-    write(wins, session.wins);
+    writeWords(again, table?.state === "waiting" ? "Sit down" : "Race again");
+    writeWords(clock, session.playing ? `Falls in ${Math.ceil(session.secondsToFall)}s` : "");
+    writeWords(status, broken ? "The river couldn't be drawn. Close it and try again." : session.status);
+    writeWords(wins, session.wins);
     showSuit(session, suit.shown);
     requestAnimationFrame(frame);
   };
@@ -237,10 +226,10 @@ export function waterPanel(table: number, calls: WaterCalls, make: RiverMaker, s
 function cardFace(card: WaterCardView): HTMLButtonElement {
   const key = el("small", { className: "cascade-key" });
   if (card.power || card.element === "") {
-    return el("button", { className: "dojo-card cascade-card power" }, key, el("span", { className: "dojo-mark", text: "✨" }), el("strong", { text: "★" }), el("span", { text: "Power" }));
+    return el("button", { className: "dojo-card cascade-card power" }, key, el("span", { className: "dojo-mark" }, ...drawnWords("✨")), el("strong", {}, ...drawnWords("★")), el("span", { text: "Power" }));
   }
   return el("button", { className: `dojo-card cascade-card ${card.element}` }, key,
-    el("span", { className: "dojo-mark", text: elementMarks[card.element] }),
+    el("span", { className: "dojo-mark" }, ...drawnWords(elementMarks[card.element])),
     el("strong", { text: `${card.value}` }),
     el("span", { text: elementNames[card.element] }),
   );

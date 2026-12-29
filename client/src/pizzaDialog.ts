@@ -2,7 +2,9 @@
 // drags, clicks and keys that make the pizzas. It runs only while it is on the page.
 import type { CartBank } from "./cartRunSession";
 import { cartSounds } from "./cartRunSound";
-import { el } from "./dom";
+import { signWords } from "./signWords";
+import { soundButton } from "./soundButton";
+import { drawnWords, el, writeWords } from "./dom";
 import { type Ingredient, ingredients, names } from "./pizza";
 import type { KitchenView } from "./pizzaScene";
 import { type Hud, PizzaSession } from "./pizzaSession";
@@ -83,19 +85,7 @@ export function pizzaPanel(
     return made;
   }));
 
-  const mute = el("button", { className: "cart-run-mute" });
-  mute.type = "button";
-  const label = () => {
-    mute.textContent = sounds.muted ? "Sound off" : "Sound on";
-    mute.setAttribute("aria-pressed", String(!sounds.muted));
-  };
-  label();
-  mute.addEventListener("pointerdown", (event) => event.stopPropagation());
-  mute.addEventListener("click", () => {
-    sounds.wake();
-    sounds.toggle();
-    label();
-  });
+  const mute = soundButton(sounds);
   const element = el("div", { className: "cart-run" },
     el("h2", { text: "Pizza Rush", id: "dialog-title" }), stage, status, shelf, mute,
   );
@@ -178,14 +168,27 @@ function hudElements(): { element: HTMLElement; show(hud: Hud): void } {
       const now = JSON.stringify(hud);
       if (now === shown) return;
       shown = now;
-      pizzas.textContent = hud.pizzas;
-      mistakes.textContent = hud.mistakes;
-      score.textContent = hud.score;
-      order.textContent = hud.order;
+      writeCount(pizzas, hud.pizzas);
+      writeCount(mistakes, hud.mistakes);
+      writeCount(score, hud.score);
+      writeWords(order, hud.order);
       wanted.replaceChildren(...hud.wanted.map((line) => el("li", { text: line })));
-      flash.textContent = hud.flash;
+      writeWords(flash, hud.flash);
       banner.hidden = hud.banner.length === 0;
-      banner.replaceChildren(...hud.banner.map((line) => el("p", { text: line })));
+      banner.replaceChildren(...hud.banner.map((line) => el("p", {}, ...drawnWords(line))));
     },
   };
+}
+
+/** Writes a count on its sign in pieces, for a phone to draw what is counted and write "3/40" (gameUi.css): the words stay whole. */
+function writeCount(sign: HTMLElement, words: string): void {
+  if (sign.textContent === words) return;
+  const parts = signWords(words);
+  if (!parts) {
+    sign.textContent = words;
+    return;
+  }
+  sign.replaceChildren(
+    el("span", { className: "sign-what", text: parts.what }), ` ${parts.count}`,
+    ...(parts.of === undefined ? [] : [el("span", { className: "sign-of", text: " of " }), parts.of]));
 }

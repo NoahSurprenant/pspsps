@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Pspsps.Application.Moderation;
 using Pspsps.Application.Players;
+using Pspsps.Domain.Moderation;
 using Pspsps.Domain.Players;
 using Pspsps.Server.Game;
 using Pspsps.Server.Moderation;
@@ -74,10 +75,26 @@ public static class AuthEndpoints
         });
 
         // A new guest, unless the network it comes from is banned (403, saying why and until when, as for a banned cat):
-        // a banned guest who clears their cookies doesn't get a new cat from there.
+        // a banned guest who clears their cookies doesn't get a new cat from there. A browser signed in already (a sign-in
+        // page left open in another tab) gets its own player back: a new cat's cookie would take the place of theirs for good.
+        // Only for the game's own pages, as signing out is.
         app.MapPost("/auth/guest", async (
-            HttpContext http, IPlayerService players, AddressGuard networks, CancellationToken ct) =>
+            HttpContext http, IPlayerService players, IModerationService moderation, AddressGuard networks,
+            CancellationToken ct) =>
         {
+            if (!SameOriginRequest.IsFromThisSite(http.Request))
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
+            if (http.User.GetPlayerId() is { } id && await players.FindAsync(id, ct) is { } signedIn)
+            {
+                var me = await MeAsync(http, signedIn, moderation, networks, ct);
+                return me.Ban is { } theirs
+                    ? Results.Json(BannedView.From(theirs), statusCode: StatusCodes.Status403Forbidden)
+                    : Results.Ok(me.View);
+            }
+
             if (await networks.BanOfAsync(http, playerId: null, ct) is { } ban)
             {
                 return Results.Json(BannedView.From(ban), statusCode: StatusCodes.Status403Forbidden);
@@ -98,6 +115,12 @@ public static class AuthEndpoints
 
         app.MapPost("/auth/logout", async (HttpContext http) =>
         {
+            // Another site can't sign the player out: a guest's cat would be gone for good.
+            if (!SameOriginRequest.IsFromThisSite(http.Request))
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
             await http.SignOutAsync(AuthSetup.GameScheme);
             return Results.NoContent();
         });
@@ -114,14 +137,24 @@ public static class AuthEndpoints
                 return Results.NoContent();
             }
 
-            var standing = await moderation.StandingAsync(id, ct);
-            if (standing.Ban is null && await networks.BanOfAsync(http, id, ct) is { } networkBan)
-            {
-                standing = standing with { Ban = networkBan };
-            }
-
-            return Results.Ok(MeView.From(player, moderation.IsAdmin(id), standing));
+            return Results.Ok((await MeAsync(http, player, moderation, networks, ct)).View);
         });
+    }
+
+    /// <summary>
+    /// The signed-in player as their page shows them, and the ban they are under: the cat's own, or else the network's it
+    /// plays from (never an admin's).
+    /// </summary>
+    private static async Task<(MeView View, Sanction? Ban)> MeAsync(
+        HttpContext http, PlayerProfile player, IModerationService moderation, AddressGuard networks, CancellationToken ct)
+    {
+        var standing = await moderation.StandingAsync(player.Id, ct);
+        if (standing.Ban is null && await networks.BanOfAsync(http, player.Id, ct) is { } networkBan)
+        {
+            standing = standing with { Ban = networkBan };
+        }
+
+        return (MeView.From(player, moderation.IsAdmin(player.Id), standing), standing.Ban);
     }
 
     private static string? SchemeFor(IReadOnlyList<string> providers, string provider) =>

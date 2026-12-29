@@ -40,7 +40,7 @@ tabs included, with one call per world and per room. The world and room grains c
 strictly older than 100 seconds (`SessionLease`, used by `WorldPopulation` and `RoomState`), so a lease survives two
 missed renewals. A tab that closes leaves at once; a pod that dies without closing its connections stops renewing
 them, so within about two minutes their cats leave their rooms (the others see them go) and their tabs stop counting in
-their worlds. The browsers reconnect to another pod and enter again, as new sessions.
+their worlds. The browsers reconnect to another pod and enter again, as new sessions (`ReturnToWorld`).
 
 The other way round, when a world or room grain's pod dies, the grain comes back empty on another pod. A world counts
 the live tabs back in as their renewals arrive (but not tabs that left it lately: a renewal sent just before a tab left
@@ -191,8 +191,9 @@ once every ten seconds, so everyone who sees the cat hears it; a home, or a room
 breaks a long line between words, a word too wide for a line (a link, writing without spaces) inside it, and hangs by its
 bottom over the cat's name; a long line shows longer (`client/src/look.ts`).
 
-The room bar shows the coins, Friends, a map icon where there are at least three public rooms, and Worlds. The room's name is the page's title
-("Cat Café · pspsps"), which the tab and screen readers say. A tap on the room goes to the first of these along its
+The room bar, a cat's collar, shows the coins, and Friends, the map (where there are at least three public rooms) and
+Worlds as pictures, their words kept as their names and tooltips. The room's name is the page's title ("Cat Café · pspsps"),
+which the tab and screen readers say. A tap on the room goes to the first of these along its
 ray, not the nearest: another cat (its card), a door, the pond, the player's own cat (their own card), the catalogue
 stand, a prop (the cat walks beside it), the floor. So a door just behind the player's own cat still takes the tap.
 A tap past the playable floor walks towards it as far as the room's edge. A ring briefly marks the destination.
@@ -200,6 +201,25 @@ Holding WASD walks in screen directions, including diagonally, through the same 
 The camera starts closer on a portrait touch screen. Wheel and pinch zoom stay within the room's zoom limits.
 At closer zoom the aim follows the player's cat within the bounds of the floor: across, up to the side walls; along,
 between the front edge just over the bars and the back wall's top at the screen's top.
+
+What is over the room is drawn by two style sheets that load with the first room (`main.ts`, `makeStage`) with their
+pictures (`client/src/art/ui`): `client/src/roomUi.css`, the bars and the sheets, whose head has the rules that keep it all
+one family (one ink outline to a thing and none inside it, one main button to a view), and `client/src/gameUi.css`, the
+games: the same signs, board and keys in every one, and at its end a skin for each, in the material of its place, picked by
+the class its dialog has (`ui.ts`). Larger lettering, set by the player, grows a sheet in full, which scrolls; what lies over a
+game's picture grows as far as it all still fits (`textFit.ts`, one rule for every game). `client/src/style.css` has what the first screens need: the colours, sizes, lettering
+(`client/src/fonts`, with its licence) and buttons they all share. A sign in our words with a picture of its own (a coin, an
+element, an arrow) is drawn by `drawnWords` (`dom.ts`), the words themselves unchanged; a cat's face, for a fur or a world, by
+`catFace.ts`. A letter from the admins can come before any room, so the plain sheet is styled there too. What goes wrong is
+said as an error (`Overlay.problem`), the rest as news (`Overlay.toast`). A game that can't be reached is asked again, later
+each time (`keepTrying.ts`), and only its own answer that nobody is signed in shows the ways to sign in. A connection that
+dropped is tried again for as long as the page is open (`reconnect.ts`). Each wait is spread by chance, so that a game that
+went away doesn't get every tab back at once. A tab that comes back walks in again only once it is looked at (`seen.ts`),
+and by `ReturnToWorld`, naming the connection it had (`RoomSnapshot.Tab`): the server lets it take up its own place, never
+one the player holds from another tab or device meanwhile. Then it says so, as a tab replaced while connected does, and only
+the player's tap takes the game over (`EnterWorld`). A page back after an update still runs the old code: it loads anew by
+itself in a tab nobody sees, and else says that a new version is ready (`newVersion.ts`). A connection that stays down is said under the title of whatever is
+open, with a way to try again (`connectionNote.ts`).
 
 Chat goes the same way, through the room's chat filter (`ChatFilter`, a rule of `RoomState.Say`): word lists that
 either star a word out or refuse the whole line, seeing through accents, look-alike letters, digits for letters,
@@ -892,7 +912,9 @@ enforces this.
 
 Discord and Google sign in through OAuth into a short external cookie; `/auth/callback` finds or creates the player
 for that login and swaps it for the game's own cookie, which holds only the player ID. Guests get a player with a
-generated name and the same cookie. A provider is offered only when its client ID is configured.
+generated name and the same cookie. Asking for a guest while signed in (a sign-in page left open in another tab) gives
+that player back, or why they are banned: never a new cat, whose cookie would take the place of theirs. A provider is
+offered only when its client ID is configured.
 
 A guest keeps their cat with "Save your cat": a POST to `/auth/link/{provider}` from the game's own page (other sites
 are refused by `Sec-Fetch-Site` or `Origin`) starts the same OAuth sign-in, marked (in the

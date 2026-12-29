@@ -4,7 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { HubConnection } from "@microsoft/signalr";
 import type { Browser, Page } from "@playwright/test";
 import { stonesEnd } from "../../client/src/cascadeCamera";
-import { adminCookie, drawLess, enterWorld, expect, expectRoom, hubGuest, tapFloor, tapProp, test, watchErrors } from "./game";
+import { adminCookie, drawLess, enterWorld, expect, expectRoom, gameFits, hubGuest, tapFloor, tapProp, test, watchErrors } from "./game";
 
 // The element dojos as ContentDrafts.json lays them out, published and played as players do: the way in from the Dojo, a
 // whole game at a table, a talk and a game with the Sensei, the way into the Ice Cave and the fight in it, and the way
@@ -149,6 +149,7 @@ test("two ninjas play a whole game of Fire Stones in the Ember Hall, and one tal
   await expect(menu).toContainText("Take this amulet", { timeout: 20_000 });
   await menu.getByRole("button", { name: "Challenge the Sensei" }).click();
   await expect(page.getByRole("heading", { name: "Fire Stones with the Sensei" })).toBeVisible({ timeout: 20_000 });
+  await gameFits(page);
   await playOut([page], fireChoices, ".fire-again", 360_000);
   await closeSheet(page);
   await leaveTo(page, "Dojo");
@@ -228,6 +229,7 @@ test("two ninjas race Cascade Run in the Cascade Hall, and one talks to and race
   await expect(menu).toContainText("Take this amulet", { timeout: 20_000 });
   await menu.getByRole("button", { name: "Challenge the Sensei" }).click();
   await expect(page.getByRole("heading", { name: "Cascade Run with the Sensei" })).toBeVisible({ timeout: 20_000 });
+  await gameFits(page);
   await playOut([page], waterChoices, ".fire-again", 180_000);
   await closeSheet(page);
   await leaveTo(page, "Dojo");
@@ -285,6 +287,7 @@ test("three ninjas play a whole Summit Siege in the Frost Pavilion, and one goes
   await page.locator(".snow-role.snow").click({ timeout: 20_000 });
   await page.getByRole("button", { name: "Start now" }).click();
   await expect(status(page)).not.toHaveText(/Waiting/, { timeout: 20_000 });
+  await gameFits(page);
   await playOut([page], [".snow-acts .ready"], ".snow-role.fire", 420_000);
   await picture(page, "tusk-over");
   await closeSheet(page);

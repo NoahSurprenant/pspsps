@@ -296,7 +296,7 @@ public sealed class GuestUpgradeTests
 
     private static async Task<PlayerProfile> SignInGuestAsync(HttpClient browser)
     {
-        using var response = await browser.PostAsync(new Uri("/auth/guest", UriKind.Relative), null);
+        using var response = await browser.PostFromPageAsync("/auth/guest");
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<PlayerProfile>(JsonOptions.Web))!;
     }

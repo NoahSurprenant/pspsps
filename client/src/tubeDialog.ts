@@ -2,7 +2,8 @@
 // that swing the tube and jump. It runs only while it is on the page.
 import type { CartBank } from "./cartRunSession";
 import { cartSounds } from "./cartRunSound";
-import { el } from "./dom";
+import { soundButton } from "./soundButton";
+import { drawnWords, el, writeWords } from "./dom";
 import type { WakeView } from "./tubeScene";
 import { type Hud, TubeSession } from "./tubeSession";
 
@@ -43,16 +44,7 @@ export function tubePanel(
     if (event.pointerType === "mouse" || session.state !== "playing") act();
   });
   const jump = button("Jump", "cart-run-key catnip-stack", act);
-  const mute = button("", "cart-run-mute", () => {
-    sounds.wake();
-    sounds.toggle();
-    label();
-  });
-  const label = () => {
-    mute.textContent = sounds.muted ? "Sound off" : "Sound on";
-    mute.setAttribute("aria-pressed", String(!sounds.muted));
-  };
-  label();
+  const mute = soundButton(sounds);
   const element = el("div", { className: "cart-run" },
     el("h2", { text: "Tube Tow", id: "dialog-title" }), stage, status, el("div", { className: "cart-run-pad" }, jump), mute,
   );
@@ -143,12 +135,12 @@ function hudElements(): { element: HTMLElement; show(hud: Hud): void } {
       const now = JSON.stringify(hud);
       if (now === shown) return;
       shown = now;
-      score.textContent = hud.score;
-      level.textContent = hud.level;
-      lives.textContent = hud.lives;
-      flash.textContent = hud.flash;
+      writeWords(score, hud.score);
+      writeWords(level, hud.level);
+      writeWords(lives, hud.lives);
+      writeWords(flash, hud.flash);
       banner.hidden = hud.banner.length === 0;
-      banner.replaceChildren(...hud.banner.map((line) => el("p", { text: line })));
+      banner.replaceChildren(...hud.banner.map((line) => el("p", {}, ...drawnWords(line))));
     },
   };
 }

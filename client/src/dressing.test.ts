@@ -97,17 +97,17 @@ describe("dressingRoom", () => {
     ]);
     expect(at(room.parts, 0).groups).toEqual([
       { options: [{ value: "", text: "No hat" }] },
-      { label: "In the shop", options: [{ value: "party-hat", text: "Party hat · 🪙 30" }, { value: "crown", text: "Crown · 🪙 1000" }] },
+      { label: "In the shop", options: [{ value: "party-hat", text: "Party hat · 30 coins" }, { value: "crown", text: "Crown · 1000 coins" }] },
     ]);
     expect(at(room.parts, 1).groups).toEqual([
       { options: [{ value: "", text: "No collar" }] },
       { label: "Yours", options: [{ value: "red-collar", text: "Red collar" }] },
-      { label: "In the shop", options: [{ value: "bell-collar", text: "Bell collar · 🪙 15" }] },
+      { label: "In the shop", options: [{ value: "bell-collar", text: "Bell collar · 15 coins" }] },
     ]);
     // A cat always has a fur: no empty choice.
     expect(at(room.parts, 2).groups).toEqual([
       { label: "Yours", options: [{ value: "fur-grey", text: "Grey fur" }, { value: "fur-black", text: "Black fur" }] },
-      { label: "In the shop", options: [{ value: "fur-calico", text: "Calico fur · 🪙 75" }] },
+      { label: "In the shop", options: [{ value: "fur-calico", text: "Calico fur · 75 coins" }] },
     ]);
   });
 
@@ -130,18 +130,18 @@ describe("dressingRoom", () => {
   it("names what is to buy with each price and the total, and buys and wears it when the player has the coins", () => {
     const room = dressingRoom(shop, { fur: "Grey", hat: "party-hat", collar: "bell-collar" });
 
-    expect(room.summary).toBe("To buy: Party hat 🪙 30 and Bell collar 🪙 15. 🪙 45 in all.");
+    expect(room.summary).toBe("To buy: Party hat 30 coins and Bell collar 15 coins. 45 coins in all.");
     expect(room.button).toEqual({ label: "Buy and wear", ariaLabel: "Buy and wear this outfit for 45 coins", disabled: false });
   });
 
   it("gives one thing's price once", () => {
-    expect(dressingRoom(shop, { ...worn, hat: "party-hat" }).summary).toBe("To buy: Party hat 🪙 30.");
+    expect(dressingRoom(shop, { ...worn, hat: "party-hat" }).summary).toBe("To buy: Party hat 30 coins.");
   });
 
   it("disables the button and says how many coins are still needed when the player hasn't enough", () => {
     const room = dressingRoom(shop, { fur: "Calico", hat: "party-hat", collar: "bell-collar" });
 
-    expect(room.summary).toBe("To buy: Party hat 🪙 30, Bell collar 🪙 15 and Calico fur 🪙 75. 🪙 120 in all. You need 🪙 70 more.");
+    expect(room.summary).toBe("To buy: Party hat 30 coins, Bell collar 15 coins and Calico fur 75 coins. 120 coins in all. You need 70 coins more.");
     expect(room.button).toEqual({ label: "Buy and wear", ariaLabel: "Buy and wear this outfit for 120 coins", disabled: true });
     expect(dressingRoom({ ...shop, coins: 120 }, { fur: "Calico", hat: "party-hat", collar: "bell-collar" }).button?.disabled).toBe(false);
   });

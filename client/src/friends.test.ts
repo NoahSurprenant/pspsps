@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canGoTo, friendButtons, friendStatus, sections, whereIs } from "./friends";
+import { canGoTo, friendAsks, friendButtons, friendStatus, sections, whereIs } from "./friends";
 import type { Friend } from "./types";
 
 const felix: Friend = {
@@ -81,5 +81,12 @@ describe("a friend at home", () => {
   it("isn't here with a player in another home, or in a world's room", () => {
     expect(canGoTo(atHome, { worldId: "", roomId: "home", homeOwnerId: "tom" })).toBe(true);
     expect(canGoTo(felix, { worldId: "calico", roomId: "home", homeOwnerId: "felix" })).toBe(true);
+  });
+});
+
+describe("a request to be friends", () => {
+  it("is answered in Friends, which a player who has yet to pick a world hasn't in reach", () => {
+    expect(friendAsks("Felix", true)).toBe("Felix wants to be friends! Open Friends to answer.");
+    expect(friendAsks("Felix", false)).toBe("Felix wants to be friends! Pick a world, then answer in Friends.");
   });
 });

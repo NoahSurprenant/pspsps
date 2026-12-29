@@ -251,6 +251,41 @@ public sealed class NetworkGuardTests
     }
 
     [Test]
+    public async Task ASignedInPlayerAskingForAGuest_GetsThemselves_OrWhyTheyAreBanned_AndNeverANewCat()
+    {
+        var own = new Sanction("Spamming the square", _time.GetUtcNow(), _time.GetUtcNow().AddHours(24), Guid.NewGuid());
+        await using var app = await StartAsync();
+
+        var same = await SendAsync(app, "POST", "/auth/guest", Elsewhere, Felix.Id);
+        var onABannedNetwork = await SendAsync(app, "POST", "/auth/guest", Banned, Felix.Id);
+        var admin = await SendAsync(app, "POST", "/auth/guest", Banned, Owner.Id);
+        _moderation.StandingAsync(Felix.Id, Arg.Any<CancellationToken>()).Returns(Standing.None with { Ban = own });
+        var banned = await SendAsync(app, "POST", "/auth/guest", Elsewhere, Felix.Id);
+
+        Assert.That(same.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
+        Assert.That((await JsonSerializer.DeserializeAsync<MeView>(same.Response.Body, JsonOptions))!.Id, Is.EqualTo(Felix.Id));
+        Assert.That(admin.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK), "an admin is never held to a network's ban");
+        Assert.That(onABannedNetwork.Response.StatusCode, Is.EqualTo(StatusCodes.Status403Forbidden));
+        Assert.That(banned.Response.StatusCode, Is.EqualTo(StatusCodes.Status403Forbidden));
+        Assert.That(await JsonSerializer.DeserializeAsync<BannedView>(banned.Response.Body, JsonOptions),
+            Is.EqualTo(new BannedView(own.SaysBanned(), new SanctionView("Spamming the square", own.Until))));
+        await _players.DidNotReceive().CreateGuestAsync(Arg.Any<CancellationToken>());
+        Assert.That(new[] { same, onABannedNetwork, admin, banned }.SelectMany(http => http.Response.Headers.SetCookie), Is.Empty,
+            "the cookie stays as it was");
+    }
+
+    [Test]
+    public async Task ASignInFromACookieWhosePlayerIsGone_AskingForAGuest_GetsANewCat()
+    {
+        await using var app = await StartAsync();
+
+        var made = await SendAsync(app, "POST", "/auth/guest", Elsewhere, Guid.NewGuid());
+
+        Assert.That(made.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
+        await _players.Received(1).CreateGuestAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Test]
     public async Task ASignIn_FromABannedNetwork_IsRefused_ButAnAdminsIsNot()
     {
         var key = "login-" + Guid.NewGuid();
@@ -365,6 +400,8 @@ public sealed class NetworkGuardTests
             }
 
             c.Connection.RemoteIpAddress = IPAddress.Parse(from);
+            // As the game's own page sends it.
+            c.Request.Headers["Sec-Fetch-Site"] = "same-origin";
             if (playerId is { } id)
             {
                 c.Request.Headers["X-Test-Player"] = id.ToString();

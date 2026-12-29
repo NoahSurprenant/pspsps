@@ -97,6 +97,12 @@ grain IPlayerSessionGrain 1: Task Release(String connectionId)
 grain IPlayerSessionGrain 1: Task<Boolean> IsCurrent(String connectionId)
 grain IPlayerSessionGrain 1: Task<PlayerPlace> Locate()
 grain IPlayerSessionGrain 1: Task<String> Claim(String connectionId)
+grain IPlayerSessionGrain 2: Task Arrived(String connectionId, String roomKey)
+grain IPlayerSessionGrain 2: Task Release(String connectionId)
+grain IPlayerSessionGrain 2: Task<Boolean> IsCurrent(String connectionId)
+grain IPlayerSessionGrain 2: Task<PlayerPlace> Locate()
+grain IPlayerSessionGrain 2: Task<String> Claim(String connectionId)
+grain IPlayerSessionGrain 2: Task<String> ClaimInsteadOf(String connectionId, String instead)
 
 grain IRoomGrain 1: Task Cast(Guid playerId)
 grain IRoomGrain 1: Task Dress(OutfitView outfit)
@@ -704,6 +710,7 @@ grain IWeatherGrain 1: Task<WeatherView> Begin(String kind)
 grain IWeatherGrain 1: Task<WeatherView> Recheck(SeasonOverride holding)
 type RoomSnapshot 22: WeatherView Weather
 type RoomSnapshot 23: String Looks
+type RoomSnapshot 24: String Tab
 type WeatherView 0: String Kind
 type WeatherView 1: Boolean Winter
 type WeatherView 2: DateTimeOffset Since

@@ -1,9 +1,9 @@
 import { PNG } from "pngjs";
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import {
   animation, catEyes, cats, clickCat, emotes, enterWorld, expect, fishFor, goHome, goThroughDoor, hubGuest, newPlayer,
   pixelsNear, pondBlue, roomBarButtons, tapFloor, test, watchErrors, expectRoom, openCatalogue, partyHatPink, portrait, focusByTab,
-  enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, pinchRoom, portraitShown, tapProp,
+  enterWorldSignedIn, pickEmote, walkToPond, holdDrawing, signInAsAdmin, fakeNetwork, actAsAdmin, cuttable, pinchRoom, portraitShown, tapProp,
 } from "./game";
 
 test("read the square map", async ({ page }) => {
@@ -36,10 +36,10 @@ test("play the café piano and try the shop mirror", async ({ page }) => {
   await expect(mirror.getByLabel("Hat")).toBeFocused();
   await expect(mirror.getByLabel("Hat")).toHaveValue("crown");
   await expect(mirror.getByRole("img", { name: /cat wearing a crown$/ })).toBeVisible();
-  await expect(mirror.getByText("To buy: Crown 🪙 1000. You need 🪙 1000 more.")).toBeVisible();
+  await expect(mirror.getByText("To buy: Crown 1000 coins. You need 1000 coins more.")).toBeVisible();
   await mirror.getByLabel("Collar").selectOption("red-collar");
   await expect(mirror.getByRole("img", { name: /cat wearing a crown and a red collar$/ })).toBeVisible();
-  await expect(mirror.getByText("To buy: Crown 🪙 1000 and Red collar 🪙 20. 🪙 1020 in all. You need 🪙 1020 more.")).toBeVisible();
+  await expect(mirror.getByText("To buy: Crown 1000 coins and Red collar 20 coins. 1020 coins in all. You need 1020 coins more.")).toBeVisible();
   await expect(mirror.getByRole("button", { name: "Buy and wear this outfit for 1020 coins" })).toBeDisabled();
   await portraitShown(page);
   // Nothing was put on: the cat in the room wears what it did.
@@ -79,6 +79,151 @@ test("the sign-in page loads without errors", async ({ page }) => {
 
   await expect(page.getByRole("heading", { name: "pspsps" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Play as a guest" })).toBeVisible();
+});
+
+test("a guest cat that couldn't be made says so on the start screen, and the same button makes one", async ({ browser }) => {
+  // Its own page: the refused request is an error in the console, which the shared one allows none of.
+  const { page, close } = await newPlayer(browser);
+  try {
+    await page.route("**/auth/guest", (route) => route.fulfill({ status: 503, body: "" }), { times: 1 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Play as a guest" }).click();
+    await expect(page.getByRole("alert")).toHaveText("Couldn't make a guest cat. Try again.");
+
+    await page.getByRole("button", { name: "Play as a guest" }).click();
+    await expect(page.getByRole("button", { name: /^Tabby · / })).toBeVisible();
+  } finally {
+    await close();
+  }
+});
+
+test("a word from the admins opens over the world list as the letter it is over a room, and its Close closes it", async ({ page, baseURL }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play as a guest" }).click();
+  await expect(page.getByRole("button", { name: /^Tabby · / })).toBeVisible();
+  const id = await page.evaluate(async () => ((await (await fetch("/api/me")).json()) as { id: string }).id);
+
+  await actAsAdmin(baseURL!, id, "Please be kind in chat.");
+
+  const letter = page.getByRole("dialog", { name: "A word from the admins" });
+  await expect(letter.getByText("Please be kind in chat.")).toBeVisible();
+  // Before any room, whose styles load with it: still paper with an ink edge, its title on its band, a cross to close it.
+  await expect(letter).toHaveCSS("border-top-width", "3px");
+  await expect(letter.getByRole("heading")).toHaveCSS("background-color", "rgb(193, 59, 53)");
+  const close = letter.getByRole("button", { name: "Close" });
+  await expect(close).toHaveCSS("width", "44px");
+  await close.click();
+  await expect(letter).toBeHidden();
+});
+
+test("news on the world list is told as news, and a ban there says why, with nothing it cut off said over it", async ({ page, baseURL }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Play as a guest" }).click();
+  await expect(page.getByRole("button", { name: /^Tabby · / })).toBeVisible();
+  const id = await page.evaluate(async () => ((await (await fetch("/api/me")).json()) as { id: string }).id);
+  const felix = await hubGuest(baseURL!);
+  try {
+    await felix.hub.invoke("AddFriend", id);
+    // Not an error, and not "Open Friends", which only a room has.
+    await expect(page.getByRole("status")).toHaveText(`${felix.name} wants to be friends! Pick a world, then answer in Friends.`);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+
+    // A fur is being asked for as the ban comes: its answer never does.
+    await page.getByRole("group", { name: "Your cat's fur" }).getByRole("button", { pressed: false }).first().click();
+    await actAsAdmin(baseURL!, id, "Spamming the square", { action: "ban", length: "24h" });
+    await expect(page.getByText("Why: Spamming the square")).toBeVisible();
+    await page.waitForTimeout(1_000);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await expect(page.getByRole("button")).toHaveCount(0);
+  } finally {
+    await felix.hub.stop();
+  }
+});
+
+test("a game that can't be reached says so, and Try again reaches it", async ({ browser }) => {
+  const { page, close } = await newPlayer(browser);
+  try {
+    let down = true;
+    await page.route("**/api/me", (route) => (down ? route.abort() : route.continue()));
+    await page.goto("/");
+    await expect(page.getByRole("alert")).toContainText("The town can't be reached just now.");
+    await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
+
+    down = false;
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Play as a guest" })).toBeVisible();
+  } finally {
+    await close();
+  }
+});
+
+/** The grass the town stands on (signInTown.svg). */
+const grass: [number, number, number] = [140, 195, 107];
+
+// The largest things on the page, painted with it: nothing the script draws later is what a player waits for.
+test("the game's name is over the town before any script has run", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    const name = page.getByRole("heading", { name: "pspsps" });
+    await expect(name).toBeVisible();
+    await expect(name).toHaveCSS("background-image", /^url\(/);
+    // Seen, not only there: the grass along the foot of the page.
+    await expect.poll(async () => pixelsNear(await page.screenshot(), grass)).toBeGreaterThan(200);
+  } finally {
+    await context.close();
+  }
+});
+
+test("a server that fails for a moment never offers a guest a new cat: it is asked again, and the cat is still there", async ({ browser }) => {
+  const { page, close } = await newPlayer(browser);
+  try {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Play as a guest" }).click();
+    const hello = page.getByRole("heading", { name: /^Hi, Kitty \d{4}!$/ });
+    const name = (await hello.textContent()) ?? "";
+
+    let down = true;
+    await page.route("**/api/me", (route) => (down ? route.fulfill({ status: 503, body: "" }) : route.continue()));
+    await page.reload();
+    await expect(page.getByRole("alert")).toContainText("The town can't be reached just now.");
+    await expect(page.getByRole("button", { name: "Play as a guest" })).toHaveCount(0);
+
+    // Back, with nothing pressed: the next try finds the same cat.
+    down = false;
+    await expect(hello).toHaveText(name, { timeout: 20_000 });
+  } finally {
+    await close();
+  }
+});
+
+test("a lost connection is said over the room, a card open or not, until it is back", async ({ browser }) => {
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    await enterWorld(page, "Tabby");
+    line.cut();
+    await expect(page.getByRole("alert")).toContainText("Connection lost. Getting you back…", { timeout: 15_000 });
+    const said = page.locator(".connection-note");
+    await expect(said.getByRole("button", { name: "Try again" })).toBeVisible();
+
+    // Into the sheet that opens, where it can still be pressed, and back out of it.
+    await page.getByRole("button", { name: "World map" }).click();
+    await expect(page.getByRole("dialog", { name: "World map" }).getByRole("button", { name: "Try again" })).toBeVisible();
+    // Read out once, as it came: moved into the sheet, and back, it is no alert to read again.
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(said).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+
+    // The next try gets through (at most 45 s after the last): the word goes, and the cat is in the room.
+    line.mend();
+    await expect(said).toBeHidden({ timeout: 55_000 });
+    await expectRoom(page, "Town Square");
+  } finally {
+    await close();
+  }
 });
 
 test("scroll zoom follows a walking cat and returns to the whole room", async ({ page }) => {
@@ -653,6 +798,9 @@ test("renaming is refused a name that's too short, and Cancel discards what was 
   await clickCat(page, tomId);
   const card = page.getByRole("dialog");
   const title = card.locator("#dialog-title");
+  // Both are drawings: a mouse resting on them is told what they do.
+  await expect(card.getByRole("button", { name: "Close" })).toHaveAttribute("title", "Close");
+  await expect(card.getByRole("button", { name: "Rename your cat" })).toHaveAttribute("title", "Rename your cat");
   const originalName = (await title.textContent()) ?? "";
 
   await card.getByRole("button", { name: "Rename your cat" }).click();
@@ -973,7 +1121,7 @@ test("a cat tries an outfit on at the shop's mirror, buys what it hasn't and wea
   const fur = furNow === "fur-black" ? "White" : "Black";
   await mirror.getByLabel("Hat").selectOption("party-hat");
   await mirror.getByLabel("Fur").selectOption(`fur-${fur.toLowerCase()}`);
-  await expect(mirror.getByText("To buy: Party hat 🪙 30.")).toBeVisible();
+  await expect(mirror.getByText("To buy: Party hat 30 coins.")).toBeVisible();
   await expect(mirror.getByRole("img", { name: new RegExp(`: a ${fur.toLowerCase()} cat wearing a party hat$`) })).toBeVisible();
   await expect.poll(async () => pixelsNear(await portrait(tom), partyHatPink, 1)).toBeGreaterThan(40);
   // Tried on only: the cat in the room is as it was.
@@ -1449,4 +1597,127 @@ test("a player chooses how often the room is drawn, and the choice is kept", asy
   await page.getByRole("button", { name: /^Tabby · / }).click();
   await expectRoom(page, "Town Square");
   expect(await page.evaluate(() => localStorage.getItem("pspsps.frameRate"))).toBe("60");
+});
+
+/** The player on <page> signed in on another of their devices, with a page of its own. */
+async function otherDevice(browser: Browser, page: Page): Promise<{ page: Page; close(): Promise<void> }> {
+  const context = await browser.newContext();
+  await context.addCookies(await page.context().cookies());
+  return { page: await context.newPage(), close: () => context.close() };
+}
+
+/** Whether <page>'s tab is looked at, as its script sees it. */
+async function lookAt(page: Page, seen: boolean): Promise<void> {
+  await page.evaluate((hidden) => {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, !seen);
+}
+
+test("a ban given while the connection is down is shown, even when the server couldn't be asked at first", async ({ browser, baseURL }) => {
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    const me = await enterWorld(page, "Calico");
+    let answers = false;
+    await page.route("**/api/me", (route) => (answers ? route.continue() : route.fulfill({ status: 503, body: "" })));
+    line.cut();
+    await actAsAdmin(baseURL!, me, "Spamming the square", { action: "ban", length: "24h" });
+    await expect(page.locator(".connection-note")).toBeVisible({ timeout: 15_000 });
+
+    answers = true;
+
+    await expect(page.getByText("Why: Spamming the square")).toBeVisible({ timeout: 50_000 });
+    await expect(page.locator(".connection-note")).toHaveCount(0);
+  } finally {
+    await close();
+  }
+});
+
+test("a phone taken out again gets its connection back at once, without waiting for the next try", async ({ browser }) => {
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    await enterWorld(page, "Siamese");
+    line.cut();
+    await lookAt(page, false);
+    // Long enough for the next try to be far off (reconnect.ts).
+    await page.waitForTimeout(28_000);
+    line.mend();
+
+    await lookAt(page, true);
+
+    await expect(page.locator(".connection-note")).toBeHidden({ timeout: 8_000 });
+    await expectRoom(page, "Town Square");
+  } finally {
+    await close();
+  }
+});
+
+test("a page left open over an update says that a new version is ready, and one nobody sees loads it", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    await enterWorld(page, "Calico");
+    // The server's page as an update leaves it: with another script.
+    await page.route((url) => url.pathname === "/", async (route) => {
+      if (route.request().resourceType() !== "fetch") return route.continue();
+      const html = await (await route.fetch()).text();
+      return route.fulfill({ contentType: "text/html", body: html.replace(/(<script[^>]*src=")[^"]+/, "$1/assets/game-NEW.js") });
+    });
+    const dropped = async (): Promise<void> => {
+      line.cut();
+      await expect(page.getByText("Connection lost. Getting you back…")).toBeVisible({ timeout: 15_000 });
+      line.mend();
+    };
+    await dropped();
+    await expect(page.getByText("A new version is ready.")).toBeVisible({ timeout: 50_000 });
+    await expect(page.getByRole("button", { name: "Load it" })).toBeVisible();
+    await expectRoom(page, "Town Square");
+
+    await dropped();
+    await lookAt(page, false);
+    // Loaded anew: the worlds to pick from.
+    await expect(page.getByRole("button", { name: /^Calico · / })).toBeVisible({ timeout: 50_000 });
+  } finally {
+    await close();
+  }
+});
+
+test("a phone whose connection comes back never takes the game from where the player plays now", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const { page: phone, close } = await newPlayer(browser);
+  let laptop: { page: Page; close(): Promise<void> } | undefined;
+  try {
+    const line = await cuttable(phone);
+    const me = await enterWorld(phone, "Tabby");
+    line.cut();
+    await expect(phone.locator(".connection-note")).toBeVisible({ timeout: 15_000 });
+    await lookAt(phone, false);
+    laptop = await otherDevice(browser, phone);
+    await laptop.page.goto("/");
+    await laptop.page.getByRole("button", { name: /^Tabby · / }).click();
+    await expectRoom(laptop.page, "Town Square");
+
+    // Back, in a pocket: it asks nothing of the game.
+    line.mend();
+    await expect(phone.locator(".connection-note")).toBeHidden({ timeout: 55_000 });
+    await expect(phone.getByText("You've joined from another tab.")).toHaveCount(0);
+
+    // Taken out and looked at: it says where the player is, and leaves the game there.
+    await lookAt(phone, true);
+    await expect(phone.getByText("You've joined from another tab.")).toBeVisible();
+    await tapFloor(laptop.page, 3, 1);
+    await expect.poll(async () => (await cats(laptop!.page))[me]?.x).toBeGreaterThan(2.7);
+
+    // The player's own tap does take it over.
+    await phone.getByRole("button", { name: "Play here instead" }).click();
+    await phone.getByRole("button", { name: /^Tabby · / }).click();
+    await expectRoom(phone, "Town Square");
+    await expect(laptop.page.getByText("You've joined from another tab.")).toBeVisible();
+  } finally {
+    await laptop?.close();
+    await close();
+  }
 });

@@ -113,6 +113,40 @@ public sealed partial class GameHub(
             await Clients.Client(replaced).SessionReplaced();
         }
 
+        return await EnterAsCurrentTab(world);
+    }
+
+    /// <summary>
+    /// Back into a world by itself, after this tab's connection dropped: <paramref name="tab"/> is what the server knew it by
+    /// before (<see cref="RoomSnapshot.Tab"/>). Never in place of another tab or device the player went on in meanwhile: this
+    /// one is told it was replaced, as if it had been there to hear it, and only the player's own tap takes the game back.
+    /// </summary>
+    public async Task<RoomSnapshot> ReturnToWorld(string worldId, string? tab)
+    {
+        var world = PlayableWorld(worldId);
+        // The cat still in its room under the old connection: the player never went offline, for the pets' clock.
+        var wasPlaying = await CatIsPlayingAsync();
+        if (await Session.ClaimInsteadOf(Context.ConnectionId, tab) is not null)
+        {
+            await Clients.Caller.SessionReplaced();
+            throw new HubException(ReplacedMessage);
+        }
+
+        Context.Items.TryAdd(TookOverALiveTab, wasPlaying);
+        if (heartbeat.IsClosed(Context.ConnectionId))
+        {
+            await Session.Release(Context.ConnectionId);
+            throw new HubException(ClosedMessage);
+        }
+
+        var was = Here;
+        MoveTo(null);
+        await Leave(was);
+        return await EnterAsCurrentTab(world);
+    }
+
+    private async Task<RoomSnapshot> EnterAsCurrentTab(WorldDefinition world)
+    {
         var worldGrain = grains.GetGrain<IWorldGrain>(world.Id);
         if (!await worldGrain.TryEnter(PlayerId, Context.ConnectionId))
         {
@@ -2499,8 +2533,8 @@ public sealed partial class GameHub(
 
         // A home is in no world of its own: the cat is still in the one it came from.
         return snapshot.Home is not null
-            ? snapshot with { WorldId = worldId, Weather = weather }
-            : snapshot with { Weather = weather };
+            ? snapshot with { WorldId = worldId, Weather = weather, Tab = Context.ConnectionId }
+            : snapshot with { Weather = weather, Tab = Context.ConnectionId };
     }
 
     // The weather over <worldId> for a cat coming in: none (drawn clear) when its grain doesn't answer within a moment,

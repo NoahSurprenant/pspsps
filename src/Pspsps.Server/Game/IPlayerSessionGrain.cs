@@ -11,11 +11,18 @@ namespace Pspsps.Server.Game;
 /// Versioned: a change to it is add-only and bumps the version (docs/architecture.md, "Changing what pods say to each
 /// other"), which Pspsps.Server.Test's WireContractTests check against wire-contracts.txt.
 /// </remarks>
-[Version(1)]
+[Version(2)]
 public interface IPlayerSessionGrain : IGrainWithGuidKey
 {
     /// <summary>Makes <paramref name="connectionId"/> the current tab; returns the tab it replaced, if any.</summary>
     Task<string?> Claim(string connectionId);
+
+    /// <summary>
+    /// Makes <paramref name="connectionId"/> the current tab only where that takes the game from no other: when there is
+    /// none, or it is <paramref name="instead"/> (the same tab's connection from before it dropped). Returns the tab that
+    /// stays the current one, if so.
+    /// </summary>
+    Task<string?> ClaimInsteadOf(string connectionId, string? instead);
 
     /// <summary>
     /// Whether <paramref name="connectionId"/> is the current tab. With none recorded (this grain was collected while

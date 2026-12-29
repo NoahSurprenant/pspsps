@@ -2,7 +2,7 @@
 // (its place once over the line), one line of what is happening at the bottom, and Ride again after a race. The left and
 // right arrows (or A and D) steer; on a phone, holding the left or right half of the picture does, a small arrow marking
 // each half. Closing it gets up from the slide.
-import { el } from "./dom";
+import { drawnWords, el, writeWords } from "./dom";
 import { sideAt, sideOf, SteerHold } from "./slideControls";
 import { placeName, slideRules, SlideSession, type SlideCalls, type SledNow } from "./slideSession";
 import type { SlideView3d } from "./slideScene";
@@ -40,7 +40,7 @@ export function slidePanel(
   status.setAttribute("aria-live", "polite");
   const again = button(el("button", { className: "fire-again", text: "Ride again" }), () => void session.sit());
   const rules = el("details", { className: "fire-rules" }, el("summary", { text: "How to play" }), ...slideRules.map((text) => el("p", { text })));
-  const arrows = [el("span", { className: "slide-steer left", text: "◀" }), el("span", { className: "slide-steer right", text: "▶" })];
+  const arrows = [el("span", { className: "slide-steer left" }, ...drawnWords("◀")), el("span", { className: "slide-steer right" }, ...drawnWords("▶"))];
   for (const arrow of arrows) arrow.setAttribute("aria-hidden", "true");
   const hud = el("div", { className: "cart-run-hud" }, el("div", { className: "cart-run-top" }, cats), ...arrows);
   const stage = el("div", { className: "cart-run-stage" }, canvas, hud);
@@ -85,9 +85,6 @@ export function slidePanel(
   }).catch(() => {
     broken = true;
   });
-  const write = (node: HTMLElement, text: string) => {
-    if (node.textContent !== text) node.textContent = text;
-  };
   let tagged = "";
   const tag = (sleds: readonly SledNow[]) => {
     const tags = sleds.map((now) => ({ ...tagOf(now), colour: now.colour, left: now.cat.left }));
@@ -95,7 +92,7 @@ export function slidePanel(
     if (shown === tagged) return;
     tagged = shown;
     cats.replaceChildren(...tags.map((t) => {
-      const chip = el("span", { className: `fire-cat${t.left ? " out" : ""}` }, el("b", { text: t.text }));
+      const chip = el("span", { className: `fire-cat${t.left ? " out" : ""}` }, el("b", {}, ...drawnWords(t.text)));
       chip.style.setProperty("--seat", t.colour);
       chip.setAttribute("aria-label", t.label);
       return chip;
@@ -119,7 +116,7 @@ export function slidePanel(
     view?.draw(sleds, session.view?.track ?? [], (now - started) / 1000, session.tickNow ?? 0);
     tag(sleds);
     again.hidden = !session.maySit;
-    write(status, broken ? "The slide couldn't be drawn. Close it and try again." : session.status);
+    writeWords(status, broken ? "The slide couldn't be drawn. Close it and try again." : session.status);
     status.hidden = status.textContent === "";
     requestAnimationFrame(frame);
   };

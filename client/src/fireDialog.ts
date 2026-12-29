@@ -5,7 +5,8 @@
 // the arrows choose one and Enter picks it, or 1 to 6 pick that stone; then the left and right arrows move back or on; 1 to
 // 3 choose fire, water or snow, 1 to 4 a cat to duel, and 1 to 5 a card. Closing it gets up from the table.
 import { cartSounds } from "./cartRunSound";
-import { el } from "./dom";
+import { soundButton } from "./soundButton";
+import { drawnWords, el, writeWords } from "./dom";
 import { showSuit } from "./suitProgress";
 import { suitParts } from "./suitPanel";
 import type { FireTableView } from "./fireScene";
@@ -103,19 +104,10 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
     void session.sit();
   });
   const rules = el("details", { className: "fire-rules" },
-    el("summary", { text: "How to play" }), ...(table < 0 ? fireSenseiRules : fireRules).map((text) => el("p", { text })));
+    el("summary", { text: "How to play" }), ...(table < 0 ? fireSenseiRules : fireRules).map((text) => el("p", {}, ...drawnWords(text))));
   const hud = el("div", { className: "cart-run-hud" }, el("div", { className: "cart-run-top" }, cats, clock));
   const stage = el("div", { className: "cart-run-stage" }, canvas, hud, shown);
-  const mute = button(el("button", { className: "cart-run-mute" }), () => {
-    sounds.wake();
-    sounds.toggle();
-    label();
-  });
-  const label = () => {
-    mute.textContent = sounds.muted ? "Sound off" : "Sound on";
-    mute.setAttribute("aria-pressed", String(!sounds.muted));
-  };
-  label();
+  const mute = soundButton(sounds);
   const element = el("div", { className: "cart-run fire" },
     el("h2", { text: table < 0 ? "Fire Stones with the Sensei" : "Fire Stones", id: "dialog-title" }),
     stage, el("div", { className: "cart-run-pad dojo-foot" }, suit.moment, status, inner, moves, hand, again, el("div", { className: "fire-under" }, wins, suit.line, rules)), mute,
@@ -141,13 +133,13 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
       void act();
     };
     const made = session.moves.map((move, index) => button(
-      el("button", { className: `fire-move ${move.way}`, text: move.way === "on" ? `${move.label} ▶` : `◀ ${move.label}` }),
+      el("button", { className: `fire-move ${move.way}` }, ...drawnWords(move.way === "on" ? `${move.label} ▶` : `◀ ${move.label}`)),
       pressed(() => session.move(index)),
     ));
     const offered = session.choosingElement ? elements : [];
     made.push(...offered.map((element, index) => {
       const choice = button(
-        el("button", { className: `fire-move fire-element ${element}`, text: `${elementMarks[element]} ${elementNames[element]}` }),
+        el("button", { className: `fire-move fire-element ${element}` }, ...drawnWords(`${elementMarks[element]} ${elementNames[element]}`)),
         pressed(() => session.chooseElement(element)),
       );
       choice.setAttribute("aria-label", `${index + 1}: ${elementNames[element]}`);
@@ -211,7 +203,7 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
       const turn = view?.state === "playing" && view.turn === at;
       const pips = "🔥".repeat(Math.max(0, cat.energy)) + "·".repeat(Math.max(0, fullEnergy - cat.energy));
       const chip = el("span", { className: `fire-cat${turn ? " turn" : ""}${cat.out ? " out" : ""}` },
-        el("b", { text: at === view?.yourSeat ? "You" : cat.name }), el("span", { className: "fire-energy", text: view?.state === "waiting" ? "" : pips }));
+        el("b", { text: at === view?.yourSeat ? "You" : cat.name }), el("span", { className: "fire-energy" }, ...drawnWords(view?.state === "waiting" ? "" : pips)));
       chip.style.setProperty("--seat", seatColours[at] ?? "#fff");
       chip.setAttribute("aria-label", `${cat.name}: ${cat.energy} energy${cat.out ? ", out" : ""}${turn ? ", their turn" : ""}`);
       return chip;
@@ -254,9 +246,6 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
     sounds.wake();
     void session.pickStone(stone);
   });
-  const write = (node: HTMLElement, text: string) => {
-    if (node.textContent !== text) node.textContent = text;
-  };
   let last = performance.now();
   const frame = (now: number) => {
     if (!element.isConnected) {
@@ -278,11 +267,11 @@ export function firePanel(table: number, calls: FireCalls, make: TableMaker, sto
     deal();
     showBattle();
     again.hidden = !session.maySit;
-    write(again, table?.state === "waiting" ? "Sit down" : "Play again");
+    writeWords(again, table?.state === "waiting" ? "Sit down" : "Play again");
     const timed = table?.state === "playing" && !session.revealing;
-    write(clock, timed ? `${session.secondsLeft}s` : "");
-    write(status, broken ? "The table couldn't be drawn. Close it and try again." : session.status);
-    write(wins, session.wins);
+    writeWords(clock, timed ? `${session.secondsLeft}s` : "");
+    writeWords(status, broken ? "The table couldn't be drawn. Close it and try again." : session.status);
+    writeWords(wins, session.wins);
     showSuit(session, suit.shown);
     requestAnimationFrame(frame);
   };
@@ -339,7 +328,7 @@ function changeWords(change: number): string {
 /** A card as it is held: its element and number, edged in its colour; one that counts nothing in this battle is faded. */
 function cardFace(card: CardView, counts: boolean): HTMLButtonElement {
   return el("button", { className: `dojo-card ${card.colour}${counts ? "" : " fire-dim"}` },
-    el("span", { className: "dojo-mark", text: elementMarks[card.element] }),
+    el("span", { className: "dojo-mark" }, ...drawnWords(elementMarks[card.element])),
     el("strong", { text: `${card.value}` }),
     el("span", { text: elementNames[card.element] }),
   );

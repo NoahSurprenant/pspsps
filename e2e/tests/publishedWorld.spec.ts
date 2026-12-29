@@ -3,7 +3,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { WorldGrid, crossing, type Spot } from "../../client/src/worldWay";
 import { pathMiddles, worldGround, type GroundDraft } from "./worldGround";
-import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, tapFloor, tapProp, test } from "./game";
+import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, tapFloor, tapProp, test, cuttable, gameFits, newPlayer } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
 // published, a guest cat arrives in Town Square and walks to the seams between placed rooms, and the game's own page is
@@ -307,6 +307,8 @@ test("a cat that walks into the next room finds itself there on the map, and can
   // keyboard until the cat is in the room the path leads to.
   const square = await page.evaluate(() => window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "town-square"));
   if (!square) throw new Error("no Town Square among the chunks (the first test publishes it)");
+  const townMap = page.getByRole("button", { name: "Read the town map" });
+  await expect(townMap).toHaveCount(1);
   const mouth = { x: square.x + 11, z: square.z - 1 };
   await tapFloor(page, mouth.x, mouth.z);
   await expect.poll(async () => {
@@ -325,7 +327,24 @@ test("a cat that walks into the next room finds itself there on the map, and can
     await page.keyboard.up("d");
   }
   const walkedTo = await here();
-  expect(walkedTo, "the cat walked out of Town Square").not.toBe("town-square");
+  expect(walkedTo, "the path out of Town Square's east side leads to the forest").toBe("forest");
+
+  // The keyboard's buttons are for what there is to do in the forest now, and take the cat to it there.
+  await expect(townMap).toHaveCount(0);
+  const patches = page.getByRole("button", { name: /^Pick mushrooms from patch \d$/ });
+  await expect(patches).toHaveCount(4);
+  const patch = await page.evaluate(() => {
+    const forest = window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "forest");
+    const prop = forest?.props?.find((each) => each.kind === "field-mushrooms");
+    return forest && prop && { x: prop.x + forest.x, z: prop.z + forest.z };
+  });
+  if (!patch) throw new Error("no mushrooms in the forest");
+  await patches.first().focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => {
+    const drawn = await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
+    return drawn ? Math.hypot(drawn.x - patch.x, drawn.z - patch.z) : Infinity;
+  }, { message: "the cat walks to the forest's first patch", timeout: 20_000 }).toBeLessThan(3);
 
   // It was "Town Square, you are here" still, and Town Square could not be gone back to: the map was the one drawn for
   // the room the cat arrived in.
@@ -614,6 +633,7 @@ test("the mine cart in the Old Tunnels opens Mine Cart Run, which pays coins for
   }
   await page.setViewportSize(screen);
   await page.waitForTimeout(400);
+  await gameFits(page);
   // Sound can be turned off and on over the ride.
   await dialog.getByRole("button", { name: "Sound on" }).click();
   await dialog.getByRole("button", { name: "Sound off" }).click();
@@ -688,6 +708,7 @@ test("the sack trolley in the Cat Café opens Catnip Haul over the whole screen"
   await page.keyboard.press("F3");
   await page.waitForTimeout(300);
   await stage.screenshot({ path: "screenshots/catnip.png" });
+  await gameFits(page);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });
@@ -762,6 +783,7 @@ test("a cat alone at a Paw Four table plays the table cat, who answers each piec
   await page.keyboard.press("1");
   await expect(status).toHaveText("Your turn: pick a column.");
   await expect(dialog.getByRole("button", { name: "Play the table cat" })).toBeHidden();
+  await gameFits(page);
   await page.keyboard.press("Escape");
 });
 
@@ -784,6 +806,7 @@ test("the conveyor in the Pizza Parlor opens Pizza Rush, where a pizza is made a
   // The start card says how the game pays. It has the longest lines of the four games' cards: on a small phone, upright
   // and on its side, every line of it is on the picture, and it is pictured.
   await expect(dialog.locator(".cart-run-banner")).toContainText("Pays 1 coin for every 4 points");
+  await gameFits(page);
   const desk = page.viewportSize()!;
   for (const [name, width, height] of [["phone", 320, 568], ["landscape", 844, 390]] as const) {
     await page.setViewportSize({ width, height });
@@ -899,6 +922,7 @@ test("two cats duel with cards at the Dojo's mat", async ({ page, browser, baseU
       await player.screenshot({ path: `screenshots/dojo-start-${name}.png` });
     }
     if (before) await player.setViewportSize(before);
+    await gameFits(player);
   };
   const first = await enter(page);
   await expect(first.locator(".paw-four-status")).toHaveText("Waiting for another cat to step onto the mat.");
@@ -989,6 +1013,7 @@ test("the speedboat at the Dock opens Tube Tow, which rides and jumps", async ({
   await page.keyboard.press("Space");
   await page.waitForTimeout(300);
   await dialog.locator(".cart-run-stage").screenshot({ path: "screenshots/tube.png" });
+  await gameFits(page);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });
@@ -1019,6 +1044,7 @@ test("the surf spot at Sunny Cove opens surfing, whose freestyle run rides", asy
   await page.waitForTimeout(400);
   await page.keyboard.up("w");
   await stage.screenshot({ path: "screenshots/surf.png" });
+  await gameFits(page);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });
@@ -1044,6 +1070,7 @@ test("the jetpack on the Beacon opens Island Flight, which takes off and comes d
   const dialog = page.getByRole("dialog", { name: "Island Flight" });
   await expect(dialog).toBeVisible();
   const status = dialog.locator(".cart-run-status");
+  await gameFits(page);
   // The sound button hands the keys back to the game: space still starts it.
   await dialog.getByRole("button", { name: "Sound on" }).click();
   await expect(dialog.getByRole("button", { name: "Sound off" })).toBeVisible();
@@ -1168,8 +1195,64 @@ test("the pen in the Pet Park opens the herding game over the whole screen", asy
   await page.keyboard.up("ArrowUp");
   await expect(dialog.locator(".cart-run-hud")).toContainText("Caught");
   await dialog.locator(".cart-run-stage").screenshot({ path: "screenshots/herding.png" });
+  await gameFits(page);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+});
+
+/** In the page: whether the word on the connection reads on what is behind it, and covers none of the sheet's Close. */
+function lostNote(): { contrast: number; clear: boolean } | undefined {
+  const note = document.querySelector<HTMLElement>("dialog[open] .connection-note");
+  const close = document.querySelector("dialog[open] .close");
+  const words = note?.querySelector("p");
+  if (!note || !close || !words) return undefined;
+  const light = (colour: string): number => {
+    const [r = 0, g = 0, b = 0] = (colour.match(/[\d.]+/g) ?? []).map((part) => {
+      const c = Number(part) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [dark = 0, bright = 0] = [light(getComputedStyle(words).color), light(getComputedStyle(note).backgroundColor)].sort((a, b) => a - b);
+  const [a, b] = [note.getBoundingClientRect(), close.getBoundingClientRect()];
+  return { contrast: (bright + 0.05) / (dark + 0.05), clear: a.right <= b.left || a.left >= b.right || a.top >= b.bottom || a.bottom <= b.top };
+}
+
+// The Night Club's sheets are dark, written in light ink: the word that the connection is lost, which stands on them, is not.
+test("a lost connection is said in ink that reads on the DJ booth and its mixer, and leaves their Close to press", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await enterWorld(page, "Tabby");
+    await page.getByRole("button", { name: /^(Through the door|Follow the path) to Night Club$/ }).focus();
+    await page.keyboard.press("Enter");
+    await expectRoom(page, "Night Club");
+    await page.getByRole("button", { name: "Play at the DJ booth" }).focus();
+    await page.keyboard.press("Enter");
+    const booth = page.getByRole("dialog", { name: "DJ booth" });
+    await expect(booth).toBeVisible({ timeout: 20_000 });
+
+    line.cut();
+
+    await expect(booth.getByText("Connection lost. Getting you back…")).toBeVisible({ timeout: 15_000 });
+    const over = await page.evaluate(lostNote);
+    expect(over?.contrast).toBeGreaterThan(4.5);
+    expect(over?.clear).toBe(true);
+
+    await booth.getByRole("button", { name: "Mix a song" }).click();
+    const mixer = page.getByRole("dialog", { name: "DJ mixer" });
+    await expect(mixer.locator(".connection-note")).toBeVisible();
+    const under = await page.evaluate(lostNote);
+    expect(under?.contrast).toBeGreaterThan(4.5);
+    expect(under?.clear).toBe(true);
+    await gameFits(page);
+    await mixer.getByRole("button", { name: "Close" }).click();
+    await expect(mixer).toBeHidden();
+  } finally {
+    await close();
+  }
 });
 
 // The binoculars at Sunny Cove open a view of the sea over the whole screen, which closes again. It reads the world the
@@ -1186,6 +1269,7 @@ test("the binoculars at Sunny Cove open a view of the sea, which closes", async 
   const dialog = page.getByRole("dialog", { name: "Binoculars" });
   await expect(dialog).toBeVisible();
   await expect(dialog.locator("canvas")).toBeVisible();
+  await gameFits(page);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
 });

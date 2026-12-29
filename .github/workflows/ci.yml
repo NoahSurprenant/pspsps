@@ -202,7 +202,7 @@ jobs:
           start
           # The tests' admin: a guest made now, then listed by player ID in the server's settings (as production lists its
           # admins), which takes a restart. Its cookie still works after: the key ring is in the database.
-          curl -fs -D admin-headers.txt -o admin.json -X POST http://localhost:8080/auth/guest
+          curl -fs -D admin-headers.txt -o admin.json -X POST -H 'Origin: http://localhost:8080' http://localhost:8080/auth/guest
           cookie="$(sed -n 's/^[Ss]et-[Cc]ookie: \(pspsps=[^;]*\).*/\1/p' admin-headers.txt)"
           id="$(jq -r .id admin.json)"
           test -n "$cookie" && test -n "$id"
@@ -233,7 +233,7 @@ jobs:
         run: |
           CHROME_PATH="$(node -e 'console.log(require("@playwright/test").chromium.executablePath())')"
           export CHROME_PATH
-          cookie="$(curl -s -o /dev/null -D - -X POST http://localhost:8080/auth/guest | sed -n 's/^[Ss]et-[Cc]ookie: \(pspsps=[^;]*\).*/\1/p')"
+          cookie="$(curl -s -o /dev/null -D - -X POST -H 'Origin: http://localhost:8080' http://localhost:8080/auth/guest | sed -n 's/^[Ss]et-[Cc]ookie: \(pspsps=[^;]*\).*/\1/p')"
           test -n "$cookie"
           failed=0
           for preset in mobile desktop; do

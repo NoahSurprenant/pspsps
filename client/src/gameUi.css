@@ -1,0 +1,2349 @@
+/* The games, each over the whole screen (loaded with the first room: main.ts), and what is written over their pictures.
+
+   Every game has the same pieces, made of what its own place is made of: the signs along the top (the score, and the
+   sound and Close at the right), the board its start and its end are written on, and the keys. A game's skin, at the end,
+   gives those pieces their colours and shapes, by the names below. The rules of roomUi.css hold here too: one ink outline to
+   a thing and none inside it, one thing to press before the others, and nothing over the play itself. */
+
+/* The game's own place, over the whole screen until it is closed. */
+.sheet.cart-run-sheet {
+  /* A sign: its face, its words, and its lower and upper edges. */
+  --sign: linear-gradient(#8f5b2d, #7c4b22) var(--sign-low);
+  --sign-ink: #fff3d8;
+  --sign-low: #59330f;
+  --sign-high: #b57c45;
+  --sign-cut: 5px 8px 6px 7px;
+  /* The board: its face, its words and its title's. */
+  --board: linear-gradient(#86552a, #714420);
+  --board-ink: #fff3d8;
+  --board-title: #ffd84a;
+  --board-cut: 6px 10px 5px 9px;
+  /* A key: its face, its lower edge and its words. */
+  --key: #f2d6a2;
+  --key-low: #b98a48;
+  --key-ink: var(--ink);
+  /* What starts the game, and goes on after it. */
+  --go: linear-gradient(#ffb457, #f0912e);
+
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  height: 100dvh;
+  max-height: 100%;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #141a33;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.cart-run {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.cart-run-stage {
+  position: absolute;
+  inset: 0;
+}
+
+.cart-run-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  outline: none;
+}
+
+/* The heading and the spoken line are for screen readers: the picture shows both. */
+.cart-run h2,
+.cart-run-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cart-run-pad {
+  position: absolute;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  gap: 0.5rem;
+  transform: translateX(-50%);
+}
+
+.cart-run-key {
+  box-sizing: border-box;
+  min-width: 3.5rem;
+  min-height: 3.5rem;
+  padding: 0 0.8rem 0.3rem;
+  background: var(--key);
+  border: 2.5px solid var(--ink);
+  border-radius: 0.9rem 0.75rem 1rem 0.8rem;
+  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.4), inset 0 -5px 0 var(--key-low);
+  color: var(--key-ink);
+  font: 1.25rem / 1 var(--lettering);
+  opacity: 0.94;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.cart-run-tricks {
+  position: absolute;
+  top: 4.4rem;
+  left: 0.7rem;
+  max-width: min(20rem, calc(100% - 1.4rem));
+}
+
+.cart-run-tricks ul {
+  margin: 0 0 0.3rem;
+  padding-left: 1.2rem;
+}
+
+.sheet .cart-run-tricks {
+  padding: 0;
+  border: 0;
+}
+
+/* Its button is one more sign; opened, the list hangs under it on a page. */
+.sheet .cart-run-tricks summary {
+  box-sizing: border-box;
+  width: max-content;
+  padding: 0.3rem 1rem 0.4rem 0.7rem;
+  background: var(--sign);
+  border: 2.5px solid var(--ink);
+  border-radius: 6px 8px 5px 7px;
+  box-shadow: inset 0 2px 0 var(--sign-high), inset 0 -3px 0 var(--sign-low);
+  color: var(--sign-ink);
+  font: var(--size-button) / 1.1 var(--lettering);
+}
+
+.cart-run-tricks > div {
+  max-height: calc(100dvh / var(--fit, 1) - 14rem);
+  overflow-y: auto;
+  margin: 0.3rem 0 0 0.4rem;
+  padding: 0.5rem 1rem 0.7rem 0.6rem;
+  background: var(--page);
+  border-radius: 2px 2px 1rem 2px;
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.4);
+  font-size: 0.95rem;
+}
+
+.cart-run-hud {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.15rem;
+  pointer-events: none;
+}
+
+/* The score, lives and progress, a sign each, on one line where they fit. The first line leaves room for the two buttons at
+   its right; the signs flow round that, a second line across the whole screen. */
+.cart-run-top {
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  padding: 0.6rem 0.4rem 0 0.7rem;
+  line-height: 0;
+}
+
+.cart-run-top::before {
+  content: "";
+  float: right;
+  width: 6.6rem;
+  height: 2.6rem;
+}
+
+.cart-run-top > * {
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0 0.3rem 0.35rem 0;
+  padding: 0.4rem 0.9rem 0.5rem;
+  vertical-align: top;
+  background: var(--sign);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--sign-cut);
+  box-shadow: inset 0 2px 0 var(--sign-high), inset 0 -3px 0 var(--sign-low);
+  color: var(--sign-ink);
+  font: 1.25rem / 1.1 var(--lettering);
+}
+
+/* A sign with nothing to say isn't there. */
+.cart-run-top > :empty {
+  display: none;
+}
+
+/* A word flashed over the picture as something happens. */
+.cart-run-flash {
+  margin-top: 1.2rem;
+  min-height: 1.5em;
+  color: #ffd84a;
+  font: 2.1rem / 1.1 var(--lettering);
+  text-align: center;
+  text-shadow: 0 3px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink);
+}
+
+/* The start card and the end card: a card over the middle of the picture, the scene in full colour round it. */
+.cart-run-banner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  box-sizing: border-box;
+  width: min(30rem, calc(100% - 1.5rem));
+  max-height: calc(100% - 1rem);
+  padding: 1rem 1.5rem 1.2rem;
+  background: var(--board);
+  border: 3px solid var(--ink);
+  border-radius: var(--board-cut);
+  box-shadow: 0 7px 0 var(--ink);
+  color: var(--board-ink);
+  text-align: center;
+  transform: translate(-50%, -46%);
+}
+
+.cart-run-banner[hidden] {
+  display: none;
+}
+
+.sheet .cart-run-banner p {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.sheet .cart-run-banner p:first-child {
+  color: var(--board-title);
+  font: 2.5rem / 1.05 var(--lettering);
+  letter-spacing: 0.02em;
+}
+
+/* The last line says how to go on: on an arrow, as the thing to press (a tap anywhere does it). */
+.sheet .cart-run-banner:not(.surf-modes) p:last-child {
+  margin-top: 0.5rem;
+  padding: 0.5rem 1.8rem 0.6rem 1.2rem;
+  background: var(--go);
+  clip-path: polygon(0 0, calc(100% - 1.1rem) 0, 100% 50%, calc(100% - 1.1rem) 100%, 0 100%, 0.6rem 50%);
+  color: var(--ink);
+  font: 1.15rem / 1.1 var(--lettering);
+}
+
+.sheet.cart-run-sheet > .dialog-message {
+  position: absolute;
+  z-index: 3;
+  top: 4rem;
+  right: 0.7rem;
+  left: 0.7rem;
+  width: max-content;
+  max-width: calc(100% - 1.4rem);
+  box-sizing: border-box;
+  margin: 0 0 0 auto;
+  background: #ffe48a;
+  border: 0;
+  border-radius: 2px 2px 0.9rem 2px;
+}
+
+/* The sound and Close: two small signs at the top right, a horn and a cross. */
+.sheet.cart-run-sheet > .close,
+.cart-run-mute {
+  position: absolute;
+  z-index: 2;
+  top: 0.6rem;
+  right: 0.7rem;
+  box-sizing: border-box;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 0;
+  padding: 0;
+  background: var(--sign);
+  border: 2.5px solid var(--ink);
+  border-radius: 7px 5px 8px 6px;
+  box-shadow: inset 0 2px 0 var(--sign-high), inset 0 -3px 0 var(--sign-low);
+  color: var(--sign-ink);
+}
+
+.cart-run-mute {
+  right: 3.9rem;
+}
+
+.cart-run-sheet > .close::after,
+.cart-run-mute::after {
+  content: "";
+  position: absolute;
+  inset: 0.45rem 0.45rem 0.55rem;
+  background: currentColor;
+  mask: url("./art/ui/cross.svg") center / contain no-repeat;
+}
+
+.cart-run-mute::after {
+  mask-image: url("./art/ui/hornOff.svg");
+}
+
+.cart-run-mute[aria-pressed="true"]::after {
+  mask-image: url("./art/ui/horn.svg");
+}
+
+.cart-run-sheet > .close .close-word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* On a phone, upright or on its side, smaller print: the signs stay on one line and the board stands clear of them. */
+@media (max-width: 40rem), (max-height: 32rem) {
+  .cart-run-top {
+    padding-left: 0.5rem;
+  }
+
+  .cart-run-top > * {
+    margin: 0 0.15rem 0.6rem 0;
+    padding: 0.4rem 0.5rem 0.5rem;
+    font-size: 1.05rem;
+  }
+
+  .cart-run-flash {
+    font-size: 1.7rem;
+  }
+
+  .cart-run-banner {
+    padding: 0.8rem 1rem 1rem;
+  }
+
+  .sheet .cart-run-banner p:first-child {
+    font-size: 2rem;
+  }
+}
+
+@media (max-width: 40rem) {
+  /* Five keys across the smallest phone. */
+  .cart-run-pad {
+    gap: 0.35rem;
+  }
+
+  .cart-run-key {
+    min-width: 3rem;
+    padding: 0 0.6rem 0.3rem;
+  }
+}
+
+/* Surfing: the start card's four ways to surf (it takes clicks, unlike the cards over the picture), the lesson's tip
+   under the score, and the phone's trick pads, shown only where the pointer is a finger. */
+.surf-modes {
+  /* A low screen (a phone on its side): the ways to surf scroll. */
+  overflow-y: auto;
+  pointer-events: auto;
+  color: #fff;
+}
+
+.surf-modes .surf-mode-line {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  text-align: left;
+  font-size: 1rem;
+}
+
+.surf-mode {
+  flex: none;
+  width: 9.5rem;
+  border-radius: 1.4rem;
+}
+
+.sheet .surf-modes .surf-pays,
+.sheet .surf-modes .surf-trouble {
+  font-size: 0.95rem;
+}
+
+.surf-trouble:empty {
+  display: none;
+}
+
+.surf-tip {
+  margin-top: 0.5rem;
+  max-width: calc(100% - 2rem);
+  box-sizing: border-box;
+  padding: 0.4rem 1rem 0.5rem;
+  background: var(--page);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--cut-sheet);
+  color: var(--ink);
+  font-size: 1rem;
+  text-align: center;
+}
+
+.surf-tip[hidden] {
+  display: none;
+}
+
+.surf-pad {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .surf-pad {
+    display: flex;
+  }
+}
+
+.surf-pad[hidden] {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .surf-modes .surf-mode-line {
+    flex-direction: column;
+    gap: 0.15rem;
+    text-align: center;
+  }
+}
+
+/* Island Flight: the fuel gauge with its spare jetpacks, the cards' smaller lines, and a phone's pads, the sides under
+   the left thumb and up under the right. */
+.cart-run-top > .flight-fuel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.flight-fuel-tank {
+  display: block;
+  width: 6.5rem;
+  height: 0.95rem;
+  overflow: hidden;
+  background: #20262e;
+  border-radius: 0.25rem;
+}
+
+.flight-fuel-level {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, #8fdc6a 0 8px, #6cbf47 8px 10px);
+}
+
+.flight-fuel-level[data-low="true"] {
+  background: repeating-linear-gradient(90deg, #ff7a5c 0 8px, #d9482b 8px 10px);
+}
+
+.flight-spares {
+  display: flex;
+}
+
+.flight-spares:empty {
+  display: none;
+}
+
+.flight-card p:not(:first-child) {
+  font-size: 1rem;
+}
+
+.flight-pad {
+  position: absolute;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  display: none;
+  gap: 0.6rem;
+}
+
+.flight-pad.left {
+  left: max(0.75rem, env(safe-area-inset-left));
+}
+
+.flight-pad.right {
+  right: max(0.75rem, env(safe-area-inset-right));
+}
+
+.flight-pad .cart-run-key {
+  min-width: 4.2rem;
+  min-height: 4.2rem;
+}
+
+@media (pointer: coarse) {
+  .flight-pad {
+    display: flex;
+  }
+}
+
+.flight-pad[hidden] {
+  display: none;
+}
+
+@media (max-width: 40rem) {
+  .flight-fuel-tank {
+    width: 4.5rem;
+  }
+
+  .sheet .flight-card p:first-child {
+    font-size: 1.5rem;
+  }
+}
+
+/* A game's one on-screen button; not under the board, which a tap anywhere goes on from. */
+.cart-run:has(.cart-run-banner:not([hidden])) .catnip-stack {
+  visibility: hidden;
+}
+
+.catnip-stack {
+  padding: 0 1.6rem 0.3rem;
+  white-space: nowrap;
+}
+
+/* Paw Four: each player's name in their colour, and what is happening written under the board. */
+.paw-four-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cart-run-top > .paw-four-name.red {
+  --sign: #c13b35;
+  --sign-high: #e57a70;
+  --sign-low: #8c2522;
+  --sign-ink: #fff;
+}
+
+.cart-run-top > .paw-four-name.yellow {
+  --sign: #ffd84a;
+  --sign-high: #fff0a8;
+  --sign-low: #c79a14;
+  --sign-ink: var(--ink);
+}
+
+.paw-four-foot {
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+}
+
+.sheet .paw-four-status {
+  margin: 0;
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 0.45rem 1.1rem 0.55rem;
+  background: var(--page);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--cut-button);
+  color: var(--ink);
+  font: 1.1rem / 1.2 var(--lettering);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.paw-four-foot .cart-run-key,
+.sheet .fire-again {
+  --key: linear-gradient(#ffb457, #f0912e);
+  --key-low: #b8620f;
+}
+
+.paw-four-foot button[hidden] {
+  display: none;
+}
+
+/* Pizza Rush: the order sign under the top line, and the ingredients along the bottom. */
+.pizza-order {
+  align-self: flex-end;
+  margin: 0.6rem 0.75rem 0 0;
+  min-width: 11rem;
+  padding: 0.6rem 1rem 1.1rem;
+  background: #fffdf4;
+  /* Torn off the pad: its foot in teeth. */
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 0.5rem), 95% 100%, 90% calc(100% - 0.5rem), 85% 100%, 80% calc(100% - 0.5rem), 75% 100%, 70% calc(100% - 0.5rem), 65% 100%, 60% calc(100% - 0.5rem), 55% 100%, 50% calc(100% - 0.5rem), 45% 100%, 40% calc(100% - 0.5rem), 35% 100%, 30% calc(100% - 0.5rem), 25% 100%, 20% calc(100% - 0.5rem), 15% 100%, 10% calc(100% - 0.5rem), 5% 100%, 0 calc(100% - 0.5rem));
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.pizza-order strong {
+  display: block;
+  padding-bottom: 0.15rem;
+  border-bottom: 2px dashed #c13b35;
+  color: #a52a25;
+  font: 1.2rem / 1.2 var(--lettering);
+}
+
+.pizza-order ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.1rem;
+  font-weight: 600;
+}
+
+.pizza-shelf {
+  flex-wrap: wrap;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100% - 0.6rem);
+  gap: 0.35rem;
+}
+
+.pizza-shelf .cart-run-key {
+  --label: var(--key);
+
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 0.8rem 0.2rem;
+  border-radius: 0.6rem 0.5rem 0.65rem 0.55rem;
+  box-shadow: inset 0 -4px 0 rgb(42 34 48 / 0.25);
+  background: var(--label);
+  font-size: 1rem;
+}
+
+/* Each ingredient's label in its own colour. */
+.pizza-shelf .pizza-sauce { --label: #f0887c; }
+.pizza-shelf .pizza-hot { --label: #ff9d5c; }
+.pizza-shelf .pizza-cheese { --label: #ffe07a; }
+.pizza-shelf .pizza-seaweed { --label: #9fd183; }
+.pizza-shelf .pizza-shrimp { --label: #ffc2b0; }
+.pizza-shelf .pizza-squid { --label: #e6d3f2; }
+.pizza-shelf .pizza-fish { --label: #a9d4f0; }
+
+@media (max-width: 40rem) {
+  .pizza-order {
+    margin-top: 0.4rem;
+    padding: 0.4rem 0.8rem 0.9rem;
+    font-size: 0.9rem;
+  }
+}
+
+/* Dojo Duel: the cards won across the top, the choice of opponent in the middle, and the hand along the bottom. */
+.dojo-pile {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.dojo-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.4rem 0.1rem 0.25rem;
+  background: var(--card);
+  border-radius: 0.25rem 0.4rem 0.3rem 0.35rem;
+  color: #1c1420;
+  font-size: 1rem;
+}
+
+.red { --card: #ee7a70; }
+.orange { --card: #f7a452; }
+.yellow { --card: #e8bd1f; }
+.green { --card: #76c878; }
+.blue { --card: #7fb0f2; }
+.purple { --card: #bd97ea; }
+
+
+/* Between the buttons at the top and the words at the foot; whatever doesn't fit there scrolls. */
+.dojo-menu {
+  position: absolute;
+  --menu-top: 4rem;
+  --menu-foot: 6.2rem;
+
+  top: var(--menu-top);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: min(23rem, calc(100% - 1rem));
+  max-height: calc(100% - var(--menu-top) - var(--menu-foot));
+  /* The tiles' outlines, inside what scrolls. */
+  padding: 3px;
+  overflow-y: auto;
+  transform: translateX(-50%);
+}
+
+.dojo-menu > * {
+  flex: none;
+}
+
+.dojo-menu[hidden],
+.dojo-pile[hidden],
+.dojo-beats[hidden] {
+  display: none;
+}
+
+.dojo-rules {
+  padding: 0.6rem 1rem 0.7rem;
+  background: var(--page);
+  border: 2.5px solid var(--ink);
+  border-radius: 3px 6px 4px 5px;
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.dojo-rules strong {
+  display: block;
+  font: 1.2rem / 1.2 var(--lettering);
+  text-align: center;
+}
+
+.dojo-rules p {
+  margin: 0.25rem 0 0;
+}
+
+.dojo-beats > span {
+  white-space: nowrap;
+}
+
+.sheet .dojo-beats {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.15rem 0.2rem 0.2rem 0.8rem;
+  background: rgb(28 20 32 / 0.86);
+  border-radius: 0.5rem 0.4rem 0.55rem 0.45rem;
+  color: #fff3d8;
+  font-size: 0.95rem;
+}
+
+/* The "?" for the powers: beside the three pairs it opens upwards over the mat; in the rules it opens in place. */
+.sheet .dojo-beats[hidden] {
+  display: none;
+}
+
+.sheet .dojo-powers {
+  padding: 0;
+  border: none;
+}
+
+.sheet .dojo-powers summary {
+  display: block;
+  min-height: 0;
+  font-weight: normal;
+  list-style: none;
+}
+
+.sheet .dojo-powers summary::before,
+.sheet .dojo-powers[open] > summary::before {
+  content: none;
+}
+
+.dojo-ask {
+  position: relative;
+  display: inline-block;
+  box-sizing: border-box;
+  min-width: 1.6rem;
+  padding: 0 0.3rem 0.05rem;
+  background: var(--brass-light);
+  border-radius: 0.4rem 0.35rem 0.45rem 0.4rem;
+  color: var(--ink);
+  font: 1.05rem / 1.5 var(--lettering);
+  text-align: center;
+}
+
+/* Small to look at, a finger wide to press. */
+.dojo-ask::after {
+  content: "";
+  position: absolute;
+  inset: -0.4rem -0.65rem -0.8rem;
+}
+
+.dojo-powers[open] .dojo-ask {
+  background: var(--orange);
+}
+
+.dojo-powers > div {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.sheet .dojo-powers p {
+  margin: 0.2rem 0 0;
+  text-align: left;
+}
+
+.dojo-powers b {
+  font-weight: 800;
+}
+
+.dojo-powers.hand > div {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  z-index: 2;
+  width: min(24rem, calc(100vw / var(--fit, 1) - 1rem));
+  padding: 0.5rem 0.8rem;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 3px 6px 4px 5px;
+  color: var(--ink);
+  transform: translateX(-50%);
+}
+
+.sheet .dojo-powers.rules {
+  margin-top: 0.25rem;
+}
+
+.dojo-powers.rules summary {
+  text-align: center;
+}
+
+/* A won card one short of a set. */
+.dojo-chip.near {
+  box-shadow: 0 4px 0 #ffd84a, 0 0 12px 3px #ffd84a;
+}
+
+.dojo-sensei {
+  display: contents;
+}
+
+/* Sized as the buttons beside it are. */
+.sheet .dojo-choice.locked {
+  box-sizing: border-box;
+  margin: 0;
+  background: #d8cbb0;
+  box-shadow: none;
+}
+
+.dojo-choice.locked span {
+  font-style: italic;
+}
+
+/* The first duel's few words, over the mat. */
+.dojo-tutorial {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  z-index: 2;
+  width: min(26rem, calc(100% - 2rem));
+  padding: 0.7rem 1rem;
+  box-sizing: border-box;
+  background: var(--page);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--cut-sheet);
+  color: var(--ink);
+  font-size: 1rem;
+  transform: translateX(-50%);
+}
+
+.dojo-tutorial[hidden] {
+  display: none;
+}
+
+.dojo-tutorial p {
+  margin: 0 0 0.4rem;
+}
+
+.dojo-tutorial div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+
+.sheet .dojo-tutorial button {
+  min-height: 2.75rem;
+}
+
+.sheet .dojo-choice {
+  --face: var(--page);
+  --edge: #cdb283;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.6rem 1rem 0.75rem;
+  outline: 2.5px solid var(--ink);
+  border-radius: 3px 6px 4px 5px;
+  color: var(--ink);
+  text-align: center;
+}
+
+.dojo-choice strong {
+  font: 1.25rem / 1.15 var(--lettering);
+}
+
+.dojo-choice span {
+  font: 0.95rem / 1.25 "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+
+/* The first of the ways to duel is the one to press. */
+.sheet .dojo-choice.mat {
+  --face: linear-gradient(#ffb457, #f0912e);
+  --edge: #b8620f;
+}
+
+/* The menu scrolls, so it would cut a ring drawn outside a choice. */
+.sheet .dojo-choice:focus-visible {
+  outline-offset: -6px;
+}
+
+/* A narrow screen: closer set. */
+@media (max-width: 40rem) {
+  .dojo-menu {
+    --menu-top: 3.6rem;
+    --menu-foot: 5.6rem;
+
+    gap: 0.3rem;
+  }
+
+  /* Small letters, and no heading: a phone's own font may be wider than ours, and all of it must still fit. */
+  .dojo-rules {
+    padding: 0.3rem 0.7rem 0.4rem;
+    font-size: 0.82rem;
+    line-height: 1.3;
+  }
+
+  .dojo-rules strong {
+    display: none;
+  }
+
+  .dojo-rules p {
+    margin-top: 0.15rem;
+  }
+
+  .sheet .dojo-choice {
+    padding: 0.15rem 0.5rem;
+    line-height: 1.25;
+  }
+
+  .dojo-choice span {
+    font-size: 0.8rem;
+  }
+}
+
+/* A phone on its side: the rules beside the three choices. */
+@media (min-width: 30rem) and (max-height: 32rem) {
+  .dojo-menu {
+    --menu-foot: 5.6rem;
+
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    align-items: start;
+    width: min(44rem, calc(100% - 1.5rem));
+  }
+
+  .dojo-rules {
+    grid-row: 1 / span 3;
+    padding: 0.3rem 0.8rem 0.4rem;
+    font-size: 0.85rem;
+    line-height: 1.3;
+  }
+
+  .dojo-rules strong {
+    display: none;
+  }
+
+  .dojo-rules p {
+    margin-top: 0.15rem;
+  }
+
+  .sheet .dojo-choice {
+    padding: 0.2rem 1rem;
+  }
+}
+
+/*
+ * The smallest phones on their side: the rules start higher, beside the two buttons, the choices stay under them, and
+ * each choice goes by its name alone.
+ */
+@media (min-width: 30rem) and (max-width: 40rem) and (max-height: 22rem) {
+  .dojo-menu {
+    --menu-top: 0.6rem;
+    --menu-foot: 3.6rem;
+
+    gap: 0.3rem 0.6rem;
+  }
+
+  .dojo-rules {
+    font-size: 0.78rem;
+    line-height: 1.22;
+  }
+
+  .sheet .dojo-belt {
+    display: none;
+  }
+
+  .dojo-choice span {
+    display: none;
+  }
+
+  .sheet .dojo-choice {
+    justify-content: center;
+    min-height: 2.75rem;
+  }
+
+  .sheet .dojo-choice.mat {
+    margin-top: 3.2rem;
+  }
+
+  /* The Sensei sending a cat away keeps his words: they are why there is no button. */
+  .dojo-choice.locked strong {
+    display: none;
+  }
+
+  .dojo-choice.locked span {
+    display: inline;
+    font-size: 0.7rem;
+    line-height: 1.1;
+  }
+}
+
+/* A phone on its side: the first duel's words at the top left, over the empty pile, clear of the clock, the hand and the buttons; the powers scroll. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .dojo-tutorial {
+    top: 0.5rem;
+    left: 0.5rem;
+    width: min(22rem, calc(50% - 2.5rem));
+    padding: 0.3rem 0.7rem;
+    font-size: 0.85rem;
+    transform: none;
+  }
+
+  .dojo-tutorial p {
+    margin-bottom: 0.2rem;
+  }
+
+  .dojo-powers.hand > div {
+    max-height: calc(100dvh / var(--fit, 1) - 7rem);
+    overflow-y: auto;
+  }
+}
+
+.dojo-foot {
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100% - 0.5rem);
+  gap: 0.35rem;
+}
+
+.dojo-hand {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.sheet .dojo-card {
+  --paper-top: 45%;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(6.5rem, 18vw / var(--fit, 1));
+  min-height: 8.6rem;
+  padding: 0.4rem 0.2rem 0.5rem;
+  background: linear-gradient(var(--card) 0 var(--paper-top), #fff6e2 0);
+  border: 2.5px solid var(--ink);
+  border-radius: 0.7rem 0.6rem 0.75rem 0.65rem;
+  box-shadow: 0 4px 0 rgb(28 20 32 / 0.5);
+  color: var(--ink);
+  font: 0.95rem / 1.15 "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+
+.sheet .dojo-card:disabled {
+  filter: saturate(0.4) brightness(0.8);
+  opacity: 1;
+}
+
+.dojo-card .dojo-mark {
+  font-size: 2.1rem;
+  line-height: 1.5;
+}
+
+.dojo-card strong {
+  font: 2rem / 1.1 var(--lettering);
+}
+
+.dojo-card small {
+  font-size: 0.68rem;
+  line-height: 1.15;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheet .dojo-hand .dojo-card:hover:not(:disabled) {
+    transform: translateY(-0.4rem) rotate(-1.5deg);
+  }
+}
+
+.sheet .dojo-belt {
+  margin: 0;
+  color: #fff3d8;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* Fire Stones: each cat's name and energy across the top in its seat's colour, the moves and the hand under the ring,
+   and the cards of the battle just played over the middle of it. */
+.fire-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  max-width: 100%;
+}
+
+.cart-run-top > .fire-cats {
+  display: inline;
+  margin: 0;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.fire-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  box-sizing: border-box;
+  max-width: 12rem;
+  margin: 0 0.3rem 0.35rem 0;
+  vertical-align: top;
+  padding: 0.25rem 0.7rem 0.35rem;
+  /* The seat's colour runs down its side; the whole of it on its turn. */
+  background: linear-gradient(90deg, var(--seat) 0.45rem, #2b2131 0);
+  border: 2.5px solid var(--ink);
+  border-radius: 5px 8px 6px 7px;
+  color: #fff;
+  font: 1.05rem / 1.15 var(--lettering);
+}
+
+.fire-cat b {
+  min-width: 0;
+  margin-left: 0.25rem;
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fire-cat.turn {
+  background: color-mix(in srgb, var(--seat) 70%, #fff);
+  color: #1c1420;
+}
+
+/* Out of it: greyed, still to be read over snow and fire. */
+.fire-cat.out {
+  background: linear-gradient(90deg, #8a8490 0.45rem, #4d4654 0);
+  color: #d5cfdb;
+}
+
+.fire-energy {
+  flex: none;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.fire-energy .picture {
+  width: 0.8rem;
+  height: 0.95rem;
+  margin-right: 0;
+}
+
+.fire-moves {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.sheet .fire-move,
+.sheet .fire-again {
+  min-height: 2.9rem;
+  padding: 0.4rem 1.1rem 0.6rem;
+  outline: 2.5px solid var(--ink);
+  font-size: 1.15rem;
+}
+
+.sheet .fire-again {
+  --face: linear-gradient(#ffb457, #f0912e);
+  --edge: #b8620f;
+}
+
+/* On round the ring or back: neither before the other. */
+.sheet .fire-move {
+  --face: var(--pick);
+  --edge: var(--pick-low);
+}
+
+.sheet .fire-element.fire {
+  --face: #ff9d78;
+  --edge: #b8431f;
+}
+
+.sheet .fire-element.water {
+  --face: #8fc0f7;
+  --edge: #2a69a8;
+}
+
+.sheet .fire-element.snow {
+  --face: #d8f1ff;
+  --edge: #7da9c4;
+}
+
+.sheet .fire-again[hidden] {
+  display: none;
+}
+
+/* The six inner stones: face down they glow on the player's turn; picked, they turn over to show their numbers, the
+   picked one ringed. */
+.fire-inner {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+  perspective: 30rem;
+}
+
+.fire-inner[hidden] {
+  display: none;
+}
+
+.sheet .fire-stone {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  background: radial-gradient(circle at 50% 35%, #7d696d, #3a2c30);
+  border: 2.5px solid var(--ink);
+  border-radius: 40% 40% 46% 46%;
+  box-shadow: none;
+  color: var(--ink);
+  font: 1.5rem / 1 var(--lettering);
+  transition: transform 0.45s ease, background-color 0.45s;
+}
+
+.sheet .fire-stone:disabled {
+  opacity: 1;
+}
+
+.sheet .fire-stone:not(:disabled) {
+  box-shadow: 0 0 0.6rem 0.15rem #ff8a2a;
+  cursor: pointer;
+}
+
+.sheet .fire-stone.aimed {
+  box-shadow: 0 0 0 3px #ffe066, 0 0 0.8rem 0.3rem #ffb02e;
+}
+
+.sheet .fire-stone.up {
+  background: #fff1d6;
+  transform: rotateY(180deg);
+}
+
+.fire-stone-face {
+  display: inline-block;
+}
+
+.fire-stone.up .fire-stone-face {
+  transform: rotateY(180deg);
+}
+
+.sheet .fire-stone.picked {
+  background: #ffe066;
+  box-shadow: 0 0 0 3px #ff6a1a;
+}
+
+.sheet .fire-opponent {
+  --face: color-mix(in srgb, var(--seat) 70%, #fff);
+  --edge: rgb(28 20 32 / 0.45);
+}
+
+.fire-shown {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  gap: 0.5rem;
+  transform: translate(-50%, -60%);
+  pointer-events: none;
+}
+
+.fire-shown[hidden] {
+  display: none;
+}
+
+.fire-played {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+.fire-played.won .dojo-card {
+  box-shadow: 0 0 0 4px #ffe066;
+}
+
+.fire-played.lost .dojo-card {
+  opacity: 0.75;
+}
+
+.sheet .fire-played .dojo-card:disabled {
+  opacity: 1;
+}
+
+.sheet .dojo-card.fire-dim {
+  filter: grayscale(0.8);
+}
+
+/*
+ * The line under a dojo table (the wins, the suit's bar, how to play): white on a dark pill of its own, so it reads over
+ * whatever is behind it (sky, ice, river), on every screen.
+ */
+.fire-under {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.2rem 0.8rem;
+}
+
+.sheet .fire-under {
+  padding: 0.35rem 1rem 0.45rem;
+  background: rgb(28 20 32 / 0.86);
+  border-radius: 0.6rem 0.5rem 0.65rem 0.55rem;
+  color: #fff3d8;
+}
+
+/*
+ * A suit under its dojo's table (the fire suit, the water suit: the pieces earned and the bar of the one being earned; the
+ * snow track: the level, the next reward and the bar to the next level).
+ */
+.sheet .suit-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.sheet .suit-line[hidden] {
+  display: none;
+}
+
+.suit-bar {
+  display: inline-block;
+  width: 5.5rem;
+  height: 0.75rem;
+  overflow: hidden;
+  /* Empty, still to be seen as a bar to fill. */
+  background: rgb(255 243 216 / 0.28);
+  border-radius: 0.25rem 0.4rem 0.3rem 0.35rem;
+}
+
+.suit-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f2792e, #ffc53d);
+}
+
+/* The water suit's bar, in its blues. */
+.cascade .suit-fill {
+  background: linear-gradient(90deg, #6ea8e2, #f1f8ff);
+}
+
+/* The snow track's bar, in ice. */
+.snow .suit-fill {
+  background: linear-gradient(90deg, #a7cbe6, #f4f9fd);
+}
+
+/*
+ * The moment a game earns a piece of a suit: laid over the table just above its foot (the foot is placed on its
+ * own, so this moves nothing when it comes and goes; clear of the cats on the dais). Always there, for screen readers to hear
+ * its words change; drawn only while it has some.
+ */
+.sheet .suit-earned {
+  position: absolute;
+  bottom: calc(100% + 0.4rem);
+  left: 50%;
+  z-index: 1;
+  width: max-content;
+  max-width: min(90vw / var(--fit, 1), 36rem);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.5rem 1.6rem 0.6rem;
+  background: var(--brass-light);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.8rem) 50%, 100% 100%, 0 100%, 0.8rem 50%);
+  color: var(--ink);
+  font: 1.2rem / 1.2 var(--lettering);
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.sheet .suit-earned:empty {
+  visibility: hidden;
+}
+
+.sheet .suit-earned:not(:empty) {
+  animation: suit-earned-in 0.4s ease-out;
+}
+
+@keyframes suit-earned-in {
+  from {
+    transform: translateX(-50%) scale(0.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet .suit-earned:not(:empty) {
+    animation: none;
+  }
+}
+
+.sheet .fire-rules {
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.fire-rules summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.sheet .fire-rules p {
+  max-width: 26rem;
+  margin: 0.2rem 0 0;
+}
+
+/* An element dojo's Sensei's menu: his words, how to play (folded), the tables and his challenge, and whether he can be beaten. */
+.sensei .sensei-says {
+  font-size: 1.1rem;
+  font-style: italic;
+}
+
+.sensei .sensei-rules summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.sensei .sensei-rules p {
+  max-width: 26rem;
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+}
+
+.sensei .sensei-note {
+  margin: 0.3rem 0 0;
+  font-size: 0.85rem;
+}
+
+/* A cat card's ranks from its amulet's gems: a Fire Ninja, a Water Ninja. */
+.ninja-rank {
+  font-weight: 700;
+  color: #a8321f;
+}
+
+.ninja-rank.water {
+  color: #1f5f9e;
+}
+
+/* Cascade Run: the stream of cards floating past along the bottom, and the pad of the eight stones round the cat beside it. */
+.cascade-hands {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  width: min(44rem, calc(100vw / var(--fit, 1) - 1rem));
+}
+
+.cascade-stream {
+  --wide: 4.6rem;
+  position: relative;
+  flex: 1;
+  height: 6.4rem;
+  overflow: hidden;
+  background: linear-gradient(#2f6fae00, #2f6faecc 35%);
+  border-bottom: 4px solid #eaf6ff;
+  border-radius: 0.8rem;
+}
+
+.cascade-stream[hidden],
+.cascade-pad[hidden] {
+  display: none;
+}
+
+.sheet .dojo-card.cascade-card {
+  --paper-top: 50%;
+
+  position: absolute;
+  bottom: 0.35rem;
+  width: var(--wide);
+  min-height: 0;
+  padding: 0.2rem;
+  transition: transform 0.12s;
+}
+
+/* The key that chooses the card, in its corner. */
+.dojo-card .cascade-key {
+  position: absolute;
+  top: 0.15rem;
+  left: 0.3rem;
+  font: 0.85rem / 1 var(--lettering);
+}
+
+.dojo-card.cascade-card.fire {
+  --card: #ff9d78;
+}
+
+.dojo-card.cascade-card.water {
+  --card: #8fc0f7;
+}
+
+.dojo-card.cascade-card.snow {
+  --card: #cdeeff;
+}
+
+.sheet .dojo-card.cascade-card.power {
+  --card: #f3b733;
+}
+
+.sheet .dojo-card.cascade-card.chosen {
+  box-shadow: 0 0 0 4px #ffd54a;
+  transform: translateY(-0.5rem);
+}
+
+.dojo-card.cascade-card.going {
+  opacity: 0.6;
+}
+
+.cascade-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 2.75rem);
+  gap: 0.2rem;
+}
+
+.sheet .cascade-cell,
+.cascade-you {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 0;
+  height: 2.75rem;
+  padding: 0;
+  background: #fff6e2;
+  border: 2px solid var(--ink);
+  border-radius: 0.6rem 0.5rem 0.65rem 0.55rem;
+  box-shadow: none;
+  color: var(--ink);
+  font: 1rem / 1 var(--lettering);
+}
+
+.cascade-cell .picture {
+  width: 1.2rem;
+  height: 1.05rem;
+  margin: 0;
+}
+
+.cascade-you {
+  background: var(--ink);
+  color: #fff3d8;
+  font-size: 0.75rem;
+}
+
+.sheet .cascade-cell.move {
+  background: #b8f0b0;
+}
+
+.sheet .cascade-cell.cleared {
+  background: #ffe27a;
+}
+
+.sheet .cascade-cell.grew {
+  background: #ffb3a8;
+}
+
+.sheet .cascade-cell:disabled {
+  opacity: 0.35;
+}
+
+/* Under the stream and the pad, what is happening: the river's near rows show over the foot. */
+.cascade-foot > .paw-four-status {
+  order: 1;
+}
+
+.cascade-foot > .fire-again,
+.cascade-foot > .fire-under {
+  order: 2;
+}
+
+/* On a short, narrow phone the wins and the suit wait for the race to end: with them the cards and the pad would stand on
+   the river's front stones. */
+@media (max-width: 30rem) and (max-height: 42rem) {
+  .cascade-foot:has(.cascade-stream:not([hidden])) > .fire-under {
+    display: none;
+  }
+}
+
+/* The Alpine Slide: the status line over the foot, and on a touch screen a small arrow at the bottom of each half of the
+   picture, the half held to steer that way. */
+.slide-foot > .paw-four-status[hidden],
+.slide-foot > .fire-again[hidden] {
+  display: none;
+}
+
+.slide-steer {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .slide-steer {
+    position: absolute;
+    bottom: 10.5rem;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    background: rgb(28 20 32 / 0.55);
+    border-radius: 0.9rem 0.75rem 1rem 0.8rem;
+    font-size: 1.2rem;
+  }
+
+  .slide-steer.left {
+    left: 0.75rem;
+  }
+
+  .slide-steer.right {
+    right: 0.75rem;
+  }
+}
+
+
+/* Summit Siege: each ninja's chip with its health, cards and power meter; the roles to choose; the card, revive and Ready buttons. */
+.fire-cat.snow-chip {
+  flex-wrap: wrap;
+  row-gap: 0.15rem;
+  padding-left: 0.9rem;
+}
+
+.snow-meter {
+  position: relative;
+  flex-basis: 100%;
+  height: 0.35rem;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.3);
+  border-radius: 0.15rem;
+}
+
+.snow-meter::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--filled);
+  background: #ffd54a;
+  content: "";
+}
+
+.snow-roles,
+.snow-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.snow-roles[hidden],
+.snow-acts[hidden],
+.sheet .snow-role[hidden],
+.sheet .snow-act[hidden] {
+  display: none;
+}
+
+.sheet .snow-role {
+  --face: var(--page);
+  --edge: #9db7c8;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.9rem;
+  padding: 0.35rem 1rem 0.55rem;
+  outline: 2.5px solid var(--ink);
+  font-size: 1.15rem;
+  line-height: 1.2;
+}
+
+.snow-role span {
+  font: 0.9rem / 1.25 "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+
+.sheet .snow-role.mine {
+  --face: #ffd54a;
+  --edge: #b88f00;
+}
+
+.sheet .snow-act {
+  min-height: 2.9rem;
+  padding: 0.4rem 1.1rem 0.6rem;
+  outline: 2.5px solid var(--ink);
+  font-size: 1.15rem;
+}
+
+.sheet .snow-act.ready {
+  --face: linear-gradient(#ffb457, #f0912e);
+  --edge: #b8620f;
+}
+
+.sheet .snow-act.card.on {
+  --face: #ffd54a;
+  --edge: #b88f00;
+}
+
+/* A narrow phone: smaller cards (sign and number) and a smaller pad beside them, the line under them smaller. */
+@media (max-width: 30rem) {
+  .cascade-hands {
+    gap: 0.35rem;
+  }
+
+  /* A card comes every fifth of the way along: a sixth of the stream (what the pad and the gaps leave) keeps them apart. */
+  .cascade-stream {
+    --wide: clamp(2rem, calc((100vw / var(--fit, 1) - 7.6rem) / 6), 2.9rem);
+    height: 4.7rem;
+  }
+
+  /* No room for the key beside the number; a phone has none. */
+  .dojo-card .cascade-key {
+    display: none;
+  }
+
+  /* The whole card in the stream, lifted when chosen too: its sign and number, and its colour for its element's name. */
+  .sheet .dojo-card.cascade-card {
+    bottom: 0.3rem;
+    padding: 0.1rem;
+  }
+
+  .sheet .dojo-card.cascade-card .dojo-mark {
+    font-size: 1.15rem;
+    line-height: 1.2;
+  }
+
+  .sheet .dojo-card.cascade-card strong {
+    font-size: 1.3rem;
+  }
+
+  .sheet .dojo-card.cascade-card > span:last-child {
+    display: none;
+  }
+
+  .cascade-pad {
+    grid-template-columns: repeat(3, 1.95rem);
+  }
+
+  .sheet .cascade-cell,
+  .cascade-you {
+    height: 1.95rem;
+    font-size: 0.72rem;
+  }
+
+  .cascade-foot > .paw-four-status {
+    padding: 0.25rem 0.7rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* A narrow phone: the wins and the rules on one line and the suit under them, low over the foot of the picture. */
+@media (max-width: 30rem) {
+  .fire-under {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 0 1rem;
+  }
+
+  .sheet .fire-under {
+    padding: 0 0.8rem 0.3rem;
+  }
+
+  .fire-under > :is(.suit-line, .fire-rules[open]) {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .fire-under > .fire-rules[open] {
+    grid-row: 3;
+  }
+
+  .slide .fire-under {
+    display: block;
+  }
+
+  .sheet .dojo-beats {
+    gap: 0.25rem;
+    padding-left: 0.5rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* And a short one: while there is something to pick, only that and what is happening stand under the picture. */
+@media (max-width: 30rem) and (max-height: 42rem) {
+  .dojo-foot:has(.dojo-hand > *, .fire-inner:not([hidden]), .fire-moves > *, .snow-acts:not([hidden])) > .fire-under {
+    display: none;
+  }
+
+  .sheet .paw-four-status {
+    padding: 0.3rem 0.8rem 0.4rem;
+    font-size: 1rem;
+  }
+}
+
+/* All but the smallest phone, whatever the size of the lettering: the pad's stones a finger wide, the cards a little narrower
+   for them. */
+@media (min-width: 368px) and (max-width: 30rem) {
+  .cascade-hands {
+    --cell: calc(44px / var(--fit, 1));
+  }
+
+  .cascade-stream {
+    --wide: calc((100vw / var(--fit, 1) - 3 * var(--cell) - 2.55rem) / 6);
+  }
+
+  .cascade-pad {
+    grid-template-columns: repeat(3, var(--cell));
+  }
+
+  .sheet .cascade-cell,
+  .cascade-you {
+    height: var(--cell);
+    font-size: 0.85rem;
+  }
+}
+
+/*
+ * A phone on its side: the Dojo's cards smaller, so the cats and the middle of the mat show over them; Mine Cart Run's
+ * arrows to the left and Jump to the right, clear of the cart; Pizza Rush's order on one line, over the counter's edge
+ * rather than the belt.
+ */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .cart-run-pad:has(> .cart-run-key.left) {
+    right: 0.75rem;
+    left: 0.75rem;
+    transform: none;
+  }
+
+  .cart-run-pad > .cart-run-key.jump {
+    margin-left: auto;
+  }
+
+  .pizza-order {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.6rem;
+    align-items: baseline;
+    align-self: center;
+    min-width: 0;
+    margin: 0.3rem 0 0;
+    padding: 0.25rem 0.9rem 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  .pizza-order strong {
+    padding: 0;
+    border: 0;
+  }
+
+  .pizza-order ul {
+    display: flex;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dojo-foot {
+    gap: 0.2rem;
+  }
+
+  .fire-under {
+    display: none;
+  }
+
+  .cascade-stream {
+    --wide: 3.6rem;
+    height: 4.7rem;
+  }
+
+  .sheet .dojo-card.cascade-card {
+    bottom: 0.3rem;
+    padding: 0.1rem;
+  }
+
+  .sheet .dojo-card.cascade-card .dojo-mark {
+    font-size: 1.15rem;
+    line-height: 1.2;
+  }
+
+  .sheet .dojo-card.cascade-card strong {
+    font-size: 1.3rem;
+  }
+
+  .sheet .dojo-card.cascade-card > span:last-child {
+    display: none;
+  }
+
+  .sheet .cascade-cell,
+  .cascade-you {
+    height: 2.75rem;
+  }
+
+  .cascade-pad {
+    grid-template-columns: repeat(3, 2.75rem);
+  }
+
+  .sheet .fire-stone {
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 1.3rem;
+  }
+
+  .sheet .fire-move,
+  .sheet .fire-again {
+    min-height: 2.75rem;
+    padding: 0.15rem 0.7rem;
+    font-size: 0.85rem;
+  }
+
+  .sheet .snow-act,
+  .sheet .snow-role {
+    min-height: 2.75rem;
+    padding: 0.15rem 0.7rem;
+    font-size: 0.85rem;
+  }
+
+  .snow-role span {
+    display: none;
+  }
+
+  .sheet .dojo-card {
+    width: 4.4rem;
+    min-height: 0;
+    padding: 0.15rem;
+  }
+
+  .dojo-card .dojo-mark {
+    font-size: 1.05rem;
+  }
+
+  .dojo-card strong {
+    font-size: 1.2rem;
+  }
+}
+
+
+/* ---- The skins: what each game's signs, board and keys are made of ---- */
+
+/* Mine Cart Run: sawn planks, hung by chains from a timber across the tunnel, the board by ropes. */
+.cart-run-sheet.mine {
+  --grain:
+    repeating-linear-gradient(1.5deg, transparent 0 11px, rgb(110 66 32 / 0.35) 11px 12px, transparent 12px 19px, rgb(255 225 175 / 0.14) 19px 20px);
+  --sign: var(--grain), linear-gradient(#85532a, #734520) var(--sign-low);
+  --board:
+    radial-gradient(circle at 0.9rem 0.9rem, #d9dce3 0.17rem, var(--ink) 0.19rem 0.26rem, transparent 0.28rem),
+    radial-gradient(circle at calc(100% - 0.9rem) 0.9rem, #d9dce3 0.17rem, var(--ink) 0.19rem 0.26rem, transparent 0.28rem),
+    radial-gradient(circle at 0.9rem calc(100% - 0.9rem), #d9dce3 0.17rem, var(--ink) 0.19rem 0.26rem, transparent 0.28rem),
+    radial-gradient(circle at calc(100% - 0.9rem) calc(100% - 0.9rem), #d9dce3 0.17rem, var(--ink) 0.19rem 0.26rem, transparent 0.28rem),
+    var(--grain),
+    repeating-linear-gradient(transparent 0 calc(25% - 3px), #4a2a10 calc(25% - 3px) calc(25% - 1px), #a56c3a calc(25% - 1px) 25%),
+    linear-gradient(#86552a, #714420);
+  /* The keys' grain is fainter, for the words on it. */
+  --key:
+    repeating-linear-gradient(1.5deg, transparent 0 11px, rgb(110 66 32 / 0.18) 11px 12px, transparent 12px 20px),
+    linear-gradient(#deac72, #d09a5f);
+  --key-low: #6e4220;
+}
+
+.mine .cart-run-top {
+  padding-top: 1.15rem;
+}
+
+/* Hung a little apart, for the chains. */
+.mine .cart-run-top > * {
+  margin-bottom: 0.7rem;
+}
+
+/* A second line of signs, on a small phone: the tricks under it. */
+@media (max-width: 24rem) {
+  .mine .cart-run-tricks {
+    top: 6.9rem;
+  }
+
+  .mine .cart-run-flash {
+    margin-top: 2.9rem;
+  }
+}
+
+.mine .cart-run-top::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.7rem;
+  background: var(--grain), linear-gradient(#c58c52 0 3px, #a8703c 3px calc(100% - 3px), #6e4220 0);
+  border-bottom: 2.5px solid var(--ink);
+}
+
+.cart-run-sheet.mine > .close,
+.mine .cart-run-mute {
+  top: 1.15rem;
+}
+
+.mine .cart-run-top > *::before,
+.cart-run-sheet.mine > .close::before,
+.mine .cart-run-mute::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 0.6rem;
+  right: 0.6rem;
+  height: 0.6rem;
+  background:
+    linear-gradient(#cfd3dc, #cfd3dc) left / 3px 100% no-repeat,
+    linear-gradient(#cfd3dc, #cfd3dc) right / 3px 100% no-repeat;
+  filter: drop-shadow(1px 0 0 var(--ink)) drop-shadow(-1px 0 0 var(--ink));
+}
+
+.mine .cart-run-banner {
+  transform: translate(-50%, -46%) rotate(-0.8deg);
+}
+
+.mine .cart-run-banner::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 14%;
+  right: 14%;
+  height: 50vh;
+  background:
+    repeating-linear-gradient(25deg, #e8cf9a 0 4px, #a8824a 4px 7px) left / 6px 100% no-repeat,
+    repeating-linear-gradient(25deg, #e8cf9a 0 4px, #a8824a 4px 7px) right / 6px 100% no-repeat;
+  filter: drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink));
+}
+
+/* On a phone the board stands on the rails: ropes would run behind the score and over the tunnel. */
+@media (max-width: 40rem), (max-height: 32rem) {
+  .mine .cart-run-banner::before {
+    display: none;
+  }
+}
+
+/* Frog herding: the meadow's white pickets, the grass growing up their feet. */
+.cart-run-sheet.meadow {
+  --sign: repeating-linear-gradient(90deg, #fffdf4 0 1.35rem, #d9d2bf 1.35rem calc(1.35rem + 2px)) var(--sign-low);
+  --sign-ink: #2c5a1f;
+  --sign-low: #6cb84a;
+  --sign-high: #fff;
+  --board:
+    radial-gradient(circle at 50% 100%, #6cb84a 0.75rem, transparent 0.8rem) 0 100% / 1.4rem 0.95rem repeat-x,
+    repeating-linear-gradient(90deg, #fffdf4 0 3.1rem, #ece7d8 3.1rem calc(3.1rem + 2.5px));
+  --board-ink: var(--ink);
+  --board-title: #2f7d2a;
+}
+
+.meadow .cart-run-banner {
+  padding-bottom: 1.7rem;
+}
+
+/* Catnip Haul: sacking, stencilled, its hem sewn. */
+.cart-run-sheet.haul {
+  --weave:
+    repeating-linear-gradient(0deg, rgb(120 84 40 / 0.16) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(90deg, rgb(120 84 40 / 0.16) 0 2px, transparent 2px 4px);
+  --sign: var(--weave), #dcb87c;
+  --sign-ink: #4a2f12;
+  --sign-low: #a9803f;
+  --sign-high: #f0d6a4;
+  --board:
+    repeating-linear-gradient(90deg, #7a4f1f 0 9px, transparent 9px 16px) 0 0.55rem / 100% 3px no-repeat,
+    repeating-linear-gradient(90deg, #7a4f1f 0 9px, transparent 9px 16px) 0 calc(100% - 0.55rem) / 100% 3px no-repeat,
+    var(--weave), #d9b374;
+  --board-ink: #35210c;
+  --board-title: #2f6b25;
+  --board-cut: 1.6rem 1.3rem 1.8rem 1.5rem / 0.9rem 1.1rem 1.4rem 1.2rem;
+}
+
+.haul .cart-run-banner {
+  padding-block: 1.3rem 1.5rem;
+}
+
+/* Tube Tow: a white deck board, a lifebuoy's red round its ends. */
+.cart-run-sheet.wake {
+  --sign: linear-gradient(90deg, #e2453f 0 0.4rem, #fffdf4 0.4rem calc(100% - 0.4rem), #e2453f 0) var(--sign-low);
+  --sign-ink: #17457a;
+  --sign-low: #bcd3e2;
+  --sign-high: #fff;
+  --sign-cut: 0.9rem 0.8rem 0.95rem 0.85rem;
+  --board: repeating-linear-gradient(115deg, #e2453f 0 2.2rem, #fffdf4 2.2rem 4.4rem);
+  --board-ink: #17354f;
+  --board-title: #17457a;
+  --board-cut: 1.8rem 1.6rem 1.9rem 1.7rem;
+}
+
+/* The words on a plain board inside the lifebuoy's stripes. */
+.wake .cart-run-banner {
+  isolation: isolate;
+  padding: 1.7rem 2rem 1.9rem;
+}
+
+.wake .cart-run-banner::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.8rem;
+  background: #fffdf4;
+  border-radius: 1.1rem 1rem 1.2rem 1.05rem;
+}
+
+/* Surfing: the surf shack's painted boards; its ways to surf are surfboards. */
+.cart-run-sheet.shack {
+  --sign: linear-gradient(#fff3c9, #ffe08a) var(--sign-low);
+  --sign-ink: #0f5a63;
+  --sign-low: #e79a3c;
+  --sign-high: #fffbe8;
+  --sign-cut: 1.4rem 0.7rem 1.4rem 0.7rem / 1.2rem 0.7rem 1.2rem 0.7rem;
+  --board:
+    repeating-linear-gradient(transparent 0 calc(20% - 3px), #0f5f64 calc(20% - 3px) 20%),
+    linear-gradient(#187f81, #126c71);
+  --board-ink: #f4fffb;
+  --board-title: #ffe27a;
+  --key: linear-gradient(#fff3c9, #ffe08a);
+  --key-low: #e79a3c;
+}
+
+.shack .surf-mode {
+  --face: #ffb457;
+  --edge: #c8691c;
+  /* A board's stripes, across its tail and its nose, clear of its name. */
+  --stripes: linear-gradient(90deg, transparent 6%, rgb(255 255 255 / 0.7) 6% 9%, transparent 9% 11%, rgb(255 255 255 / 0.7) 11% 12.5%, transparent 12.5% 88%, rgb(255 255 255 / 0.7) 88% 91%, transparent 91%);
+
+  background: var(--stripes), var(--face);
+
+  border-radius: 1.4rem 3rem 3rem 1.4rem / 1.4rem;
+}
+
+.shack .surf-mode-line:nth-of-type(2) .surf-mode { --face: #7fe0d0; --edge: #2f9c8c; }
+.shack .surf-mode-line:nth-of-type(3) .surf-mode { --face: #ff9d8a; --edge: #c04c36; }
+.shack .surf-mode-line:nth-of-type(4) .surf-mode { --face: #ffe27a; --edge: #c79a14; }
+
+/* A board left, a surfboard standing. */
+.shack .picture.dot {
+  width: 0.55em;
+  height: 1.15em;
+  background: linear-gradient(90deg, #ff7a5c 42%, #fff 42% 58%, #ff7a5c 58%);
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+}
+
+/* Island Flight: the hangar's riveted plate, its warning stripe, and a gauge. */
+.cart-run-sheet.hangar {
+  --rivets:
+    radial-gradient(circle at 0.4rem 0.4rem, #eef3f7 0.09rem, #5a6672 0.1rem 0.14rem, transparent 0.16rem),
+    radial-gradient(circle at calc(100% - 0.4rem) 0.4rem, #eef3f7 0.09rem, #5a6672 0.1rem 0.14rem, transparent 0.16rem);
+  --sign: var(--rivets), linear-gradient(#cfd9e2, #aab7c3) var(--sign-low);
+  --sign-ink: #1c2530;
+  --sign-low: #7b8996;
+  --sign-high: #f2f6f9;
+  --sign-cut: 4px;
+  --board:
+    repeating-linear-gradient(-45deg, #ffcf3f 0 0.9rem, #2a2230 0.9rem 1.8rem) 0 100% / 100% 0.8rem no-repeat,
+    var(--rivets), linear-gradient(#d6dfe7, #aebbc7);
+  --board-ink: #1c2530;
+  --board-title: #b3322b;
+  --board-cut: 6px;
+  --key: var(--rivets), linear-gradient(#ffb457, #f0912e);
+  --key-low: #b8620f;
+}
+
+.hangar .cart-run-banner {
+  padding-bottom: 2rem;
+}
+
+/* A spare jetpack: its two tanks. */
+.hangar .picture.dot {
+  width: 0.95em;
+  height: 1em;
+  background: linear-gradient(90deg, #c8302a 0 42%, transparent 42% 58%, #c8302a 58%);
+  border-radius: 0.3em 0.3em 0.15em 0.15em;
+}
+
+/* Paw Four: the library's green cloth, its titles stamped in gold. */
+.cart-run-sheet.library {
+  --sign: linear-gradient(#23614a, #1b4d3a) var(--sign-low);
+  --sign-ink: #ffe07a;
+  --sign-low: #0f3325;
+  --sign-high: #3f8568;
+}
+
+/* Pizza Rush: the kitchen's slate, chalked, in its red and white cloth. */
+.cart-run-sheet.kitchen {
+  --sign: linear-gradient(#3b4540, #2e3733) var(--sign-low);
+  --sign-ink: #fdf6e3;
+  --sign-low: #1b211e;
+  --sign-high: #55625b;
+  --sign-cut: 4px 6px 5px 4px;
+  --board: repeating-conic-gradient(#d9453c 0 25%, #fdf6e3 0 50%) 0 0 / 1.6rem 1.6rem;
+  --board-ink: #fdf6e3;
+  --board-title: #ffe07a;
+  --board-cut: 8px 10px 9px 7px;
+}
+
+.kitchen .cart-run-banner {
+  isolation: isolate;
+  padding: 1.6rem 1.8rem 1.8rem;
+}
+
+/* On a phone, all three on one line: what each counts is drawn, a pizza, a cross and a star, and "3 of 40" is "3/40". */
+@media (max-width: 40rem) {
+  .kitchen .sign-what,
+  .kitchen .sign-of {
+    font-size: 0;
+  }
+
+  .kitchen .sign-what::before {
+    content: "";
+    display: inline-block;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: -0.2rem 0;
+    background: url("./art/ui/foodPizza.svg") center / contain no-repeat;
+    vertical-align: middle;
+  }
+
+  .kitchen .cart-run-bend .sign-what::before {
+    background: #ff9d8a;
+    mask: url("./art/ui/cross.svg") center / contain no-repeat;
+  }
+
+  .kitchen .cart-run-carts .sign-what::before {
+    background-image: url("./art/ui/dizzy.svg");
+  }
+
+  .kitchen .sign-of::before {
+    content: "/";
+    font-size: 1.05rem;
+  }
+
+  .kitchen .cart-run-top > * {
+    padding-inline: 0.4rem;
+  }
+}
+
+@media (max-width: 24rem) {
+  .kitchen .cart-run-top {
+    padding-inline: 0.3rem 0.2rem;
+  }
+
+  .kitchen .cart-run-top > * {
+    margin-right: 0;
+    padding-inline: 0.2rem;
+    font-size: 1rem;
+  }
+
+  .kitchen .sign-what::before {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .kitchen .sign-of::before {
+    font-size: 1rem;
+  }
+}
+
+/* Nothing to put on a pizza until there is one: the board has the room. */
+.kitchen .cart-run:has(.cart-run-banner:not([hidden])) .pizza-shelf {
+  visibility: hidden;
+}
+
+.kitchen .cart-run-banner::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0.65rem;
+  background: linear-gradient(#36403b, #2b3430);
+  border-radius: 5px 7px 6px 4px;
+}
+
+/* The Alpine Slide: the trail's yellow way signs, pointing down the mountain. */
+.cart-run-sheet.trail {
+  --sign: linear-gradient(#ffd84a, #f5bf27) var(--sign-low);
+  --sign-ink: var(--ink);
+  --sign-low: #b8860b;
+  --sign-high: #fff0a8;
+  --sign-cut: 4px 6px 5px 5px;
+}
+
+.trail .fire-cat {
+  background: linear-gradient(90deg, var(--seat) 0.5rem, #ffd84a 0);
+  color: var(--ink);
+}
+
+/* Summit Siege: blocks of ice, snow lying along their tops. */
+.cart-run-sheet.ice {
+  --sign: linear-gradient(#fff 0 0.35rem, #bfe3f5 0.35rem, #93c8e6) var(--sign-low);
+  --sign-ink: #143a55;
+  --sign-low: #5b9cc4;
+  --sign-high: #fff;
+  --sign-cut: 0.7rem 0.9rem 5px 6px;
+}
+
+.ice .suit-fill { background: linear-gradient(90deg, #a7cbe6, #f4f9fd); }
+
+/* The Dojo and its element halls: paper between black lacquered rods, brushed in ink, a red seal. */
+.cart-run-sheet.scroll {
+  --sign: linear-gradient(#2b2131, #1c1420) var(--sign-low);
+  --sign-ink: #fff3d8;
+  --sign-low: #0c0810;
+  --sign-high: #57465f;
+  --sign-cut: 3px 6px 4px 5px;
+}
+
+.cart-run-sheet.ember {
+  --sign: linear-gradient(#a92f2c, #862220) var(--sign-low);
+  --sign-low: #4f1110;
+  --sign-high: #d9685f;
+}
+
+.cart-run-sheet.river {
+  --sign: linear-gradient(#2a5f9e, #1f4a80) var(--sign-low);
+  --sign-low: #122c4f;
+  --sign-high: #6a9bd0;
+}
+
+.sheet.sensei {
+  --cloth: #1c1420;
+  --cloth-dark: #000;
+  --stitch: linear-gradient(#b8860b, #f3b733);
+  --heading: #1c1420;
+
+  background: radial-gradient(circle at 85% 20%, rgb(200 64 58 / 0.13) 0 2.6rem, transparent 2.7rem), #f8efdb;
+}
+
+/* The binoculars: their own black, and brass. */
+.cart-run-sheet.cove {
+  --sign: linear-gradient(#ffd766, #d99a1f) var(--sign-low);
+  --sign-ink: var(--ink);
+  --sign-low: #8f5f0b;
+  --sign-high: #fff0a8;
+}
+
+/*
+ * Larger lettering, by the player's own setting: one rule for every game. All that lies over a game's picture (whatever it
+ * is: a new sign or key too) is drawn at the size that still fits the screen (textFit.ts); so is the DJ's mixer.
+ */
+.cart-run-sheet > :not(.cart-run),
+.cart-run > :not(.cart-run-stage),
+.cart-run-stage > :not(canvas),
+.dj-mix,
+.sheet.dj-mix-sheet > :is(button.close, .connection-note) {
+  zoom: var(--fit, 1);
+}

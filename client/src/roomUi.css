@@ -1,0 +1,2850 @@
+/* The look of everything over the room (loaded with the first room: main.ts; style.css has what every page needs).
+
+   The things here are a cat's own: a cloth collar and its brass, stitched cloth, paper and what is printed on it. Rules
+   they all keep, so they stay one family:
+   - A thing has one ink outline, as things in the rooms have. What is on it has none: it is set apart by colour, by its
+     own shape, or by a stitched or dotted line. Never an outline inside an outline.
+   - Nothing is a plain pill: corners are cut by hand, a little uneven.
+   - One main button (.primary) to a view, in orange; the others are kraft paper; the quiet ones are underlined words.
+   - Titles and buttons are lettered (Lilita One), everything to read is in the page's own type.
+   - A button gives a little when pressed, a sheet drops into place; with reduced motion neither moves. */
+
+/* ---- Where each thing is, and its parts ---- */
+
+#ui > .walk-marker {
+  position: absolute;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid #fff4cb;
+  border-radius: 50%;
+  background: rgb(240 160 75 / 0.4);
+  box-shadow: 0 0 0 1px var(--ink);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .walk-marker {
+    animation: walk-marker 580ms ease-out both;
+  }
+}
+
+@keyframes walk-marker {
+  from { transform: translate(-50%, -50%) scale(0.65); }
+  65% { opacity: 0.85; }
+  to { transform: translate(-50%, -50%) scale(1.35); opacity: 0; }
+}
+
+.sheet.map-sheet {
+  width: min(44rem, calc(100% - 1rem));
+}
+
+.world-map {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.map-picture {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #7cc4dc;
+}
+
+.map-picture {
+  touch-action: none;
+}
+
+.map-zoom {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  z-index: 2;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.map-zoom-button {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  line-height: 1;
+  font-size: 1.3rem;
+}
+
+.map-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Centred on its spot by margins, not a transform, which would keep each name under the next pin's tap square. */
+.map-place {
+  position: absolute;
+  margin: -1.375rem 0 0 -1.375rem;
+  display: grid;
+  place-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-size: 0.72rem;
+  line-height: 1.1;
+}
+
+.map-dot {
+  position: relative;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.map-dot::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 2px;
+  height: 0.7rem;
+  background: var(--ink);
+  transform: translateX(-50%);
+}
+
+.map-place.map-closed .map-dot {
+  border-style: dashed;
+}
+
+/* Under the pin, or on the side mapLabels.ts found free; 2px from the dot either way. */
+.map-name {
+  position: absolute;
+  z-index: 1;
+  top: calc(50% + 0.75rem + 2px);
+  left: 50%;
+  width: max-content;
+  padding: 0 0.3rem;
+  border-radius: 0.5rem;
+  background: rgb(255 250 242 / 90%);
+  transform: translateX(-50%);
+}
+
+.map-place[data-side="above"] .map-name {
+  top: auto;
+  bottom: calc(50% + 0.75rem + 2px);
+}
+
+.map-place[data-side="right"] .map-name {
+  top: 50%;
+  left: calc(50% + 0.75rem + 2px);
+  transform: translateY(-50%);
+}
+
+.map-place[data-side="left"] .map-name {
+  top: 50%;
+  right: calc(50% + 0.75rem + 2px);
+  left: auto;
+  transform: translateY(-50%);
+}
+
+.map-soon {
+  display: block;
+  font-size: 0.85em;
+  font-style: italic;
+}
+
+.map-caption {
+  margin: 0;
+  min-height: 1.3em;
+}
+
+/* The bottom of the screen, one column from the top down: a toast, fishing, the emotes and the chat. Stacked by the
+   layout, so none covers another however the emotes wrap. Only its controls take the pointer, not the gaps. */
+.dock {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  width: min(36rem, calc(100% - 1rem));
+}
+
+#ui > .dock {
+  pointer-events: none;
+}
+
+.dock > * {
+  pointer-events: auto;
+}
+
+.chat-bar {
+  display: flex;
+  width: 100%;
+}
+
+.chat {
+  flex: 1;
+  /* A text box keeps its default width in a row unless told it may shrink: on a folded phone that pushed Send off. */
+  min-width: 0;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.toast {
+  padding: 0.5rem 1rem;
+  opacity: 0;
+  transition: opacity 0.2s;
+  /* Unseen and untouchable until shown, while keeping its place at the top of the dock. */
+  pointer-events: none;
+}
+
+.toast.visible {
+  opacity: 1;
+}
+
+.fishing {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.9rem;
+}
+
+.fishing[hidden] {
+  display: none;
+}
+
+.fishing button.reel {
+  animation: tug 0.4s ease-in-out infinite alternate;
+}
+
+/* A glow, not a size change: the button stays put under the pointer (and for tools that wait for it to settle). */
+@keyframes tug {
+  from {
+    box-shadow: 0 0 0 0 rgba(240, 160, 75, 0.9);
+  }
+  to {
+    box-shadow: 0 0 0 0.6rem rgba(240, 160, 75, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fishing button.reel {
+    animation: none;
+  }
+}
+
+.sheet h3 {
+  margin: 0.4rem 0 0;
+}
+
+.sheet .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.fur {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.friend-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.friend .where.online::before {
+  content: "● ";
+  color: #2e7d32;
+}
+
+/* What another cat wears, on its card. */
+.wearing {
+  font-style: italic;
+}
+
+.purse {
+  font-weight: bold;
+}
+
+.shop-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* An item: its name and its price (or whether it's worn) on the left, its button on the right; on a narrow screen the
+   button goes under them. */
+.shop-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.shop-item .item-name {
+  flex: 1 1 6rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.shop-item .item-status {
+  order: 3;
+  flex: 1 1 100%;
+}
+
+.shop-item button {
+  margin-left: auto;
+}
+
+/* The room's buttons for the keyboard (the cat, the catalogue and the doors themselves are on the canvas): unseen and
+   untouchable until one has focus, then shown at the top left, over whatever is there, as a skip link is. */
+.keyboard-links,
+.keyboard-links :is(.doors, .activities) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+
+.keyboard-links {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1;
+}
+
+#ui > .keyboard-links {
+  pointer-events: none;
+}
+
+.keyboard-links button {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.keyboard-links button:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The Go home button (or "You're home."), at the top of the friends list. */
+.home-row {
+  display: flex;
+  justify-content: center;
+}
+
+/* A friend's Go to and Visit home: together on their line, or together under the name when there's no room. */
+.friend .friend-buttons {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* The owner's controls in their own home: Decorate, and who can visit. */
+.home-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+}
+
+.home-tools .visitors {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: bold;
+}
+
+/* Decorating: a panel at the bottom of the screen, the room above it still showing (and taking taps). It scrolls when
+   there's more furniture than fits in the lower part of the screen. */
+.decorate {
+  box-sizing: border-box;
+  max-height: min(22rem, calc(50vh - 2rem));
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.decorate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.decorate h2 {
+  margin: 0;
+}
+
+.decorate h3 {
+  margin: 0;
+}
+
+.decorate p {
+  margin: 0;
+}
+
+.decorate .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.furniture-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.furniture-list button {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.95rem;
+}
+
+.furniture-list button[aria-pressed="true"],
+.pet-drawer button[aria-pressed="true"] {
+  --face: var(--picked);
+  --edge: var(--picked-low);
+}
+
+/* What decorating puts away (the emotes, the chat): its own display rules mustn't show it. */
+.dock > [hidden] {
+  display: none;
+}
+
+/* A picture of the cat on its card: round, on a soft ground, as it looks now. */
+.portrait {
+  align-self: center;
+  margin: 0;
+  /* A card taller than the screen scrolls: the picture keeps its size, never squashed by the card's column. */
+  flex-shrink: 0;
+}
+
+.portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Until it has been taken: nothing (not a broken image). */
+.portrait img:not([src]) {
+  visibility: hidden;
+}
+
+/* Your own card: what you have to wear, as the catalogue lists it. */
+.own-card .wardrobe-hint {
+  font-style: italic;
+}
+
+/* The inline box that replaces the own card's Rename button, with Save and Cancel. */
+.rename-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rename-form input {
+  font: inherit;
+  /* Big enough to tap, and to keep iOS from zooming in when it's tapped. */
+  font-size: max(1rem, 16px);
+  min-height: 2.75rem;
+  flex: 1;
+  min-width: 8rem;
+  box-sizing: border-box;
+  padding: 0.3rem 0.7rem;
+  color: var(--ink);
+}
+
+.catalogue .catalogue-blurb {
+  font-style: italic;
+}
+
+/* The choice of order, above the catalogue's parts: big enough to tap. */
+.catalogue .catalogue-sort-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.catalogue .shop-list {
+  display: grid;
+}
+
+/* The player's cat with the item on, at the head of its row. */
+.shop-item .item-picture {
+  flex: 0 0 auto;
+  margin: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+
+.item-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.item-picture img:not([src]) {
+  visibility: hidden;
+}
+
+/* The shop's mirror: the cat in the outfit picked, and a choice for each part of it. */
+.dressing .dressing-blurb {
+  margin: 0;
+  font-style: italic;
+  text-align: center;
+}
+
+.dressing .purse,
+.dressing .dressing-summary {
+  margin: 0;
+  text-align: center;
+}
+
+.dressing-parts {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.dressing-part {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.dressing-part select {
+  min-width: 0;
+  padding: 0.25rem 0.6rem;
+}
+
+/* A card's Mute and Report: quieter than the friend buttons above them. */
+.sheet .actions.safety button {
+  font-weight: normal;
+  text-decoration: underline;
+}
+
+.muted-status {
+  font-style: italic;
+}
+
+/* A muted cat in the friends list: its name, and Unmute. */
+.muted-list .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The report form: the reasons, a note, and "Also mute them". */
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.report-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.report-reasons legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-weight: bold;
+}
+
+/* A reason or "Also mute them": the whole row is the radio button or checkbox, big enough to tap. */
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  padding: 0.3rem 0.75rem;
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  /* Over the row's border too: the whole row, at least 44 px tall, takes the tap. */
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  /* Unseen, but iOS still zooms into a small one when it's tapped. */
+  font-size: 16px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice .mark {
+  flex: none;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 50%;
+}
+
+/* A paw print on the paper; the one picked is stamped on orange. */
+.choice .mark::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--rule);
+  mask: url("./art/ui/paw.svg") center / 1.15rem no-repeat;
+}
+
+.choice:has(input:checked) {
+  background: #fdebd3;
+}
+
+.choice:has(input:checked) .mark {
+  background: var(--orange);
+}
+
+.choice:has(input:checked) .mark::before {
+  background: var(--ink);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.report-note {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.report-note label {
+  font-weight: bold;
+}
+
+.report-note textarea {
+  /* Big enough to keep iOS from zooming in when it's tapped. */
+  font: inherit;
+  font-size: max(1rem, 16px);
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.4rem 0.6rem;
+  color: var(--ink);
+  resize: vertical;
+}
+
+/* A muted player's chat bar: why and until when, in place of the chat box. */
+.muted-note {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* A part of a card folded away until opened: the player's own details, an admin's Moderate. */
+.sheet details {
+  border-top: 2px dashed rgb(42 34 48 / 0.3);
+  padding-top: 0.4rem;
+}
+
+.sheet summary {
+  display: flex;
+  align-items: center;
+  /* A tap target like the buttons. */
+  min-height: 2.75rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.sheet summary::before {
+  content: "▸";
+  margin-right: 0.4rem;
+}
+
+.sheet details[open] > summary::before {
+  content: "▾";
+}
+
+.sheet summary::-webkit-details-marker {
+  display: none;
+}
+
+.details code {
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
+.moderate[open] > * + * {
+  margin-top: 0.5rem;
+}
+
+.moderate .standing {
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.moderate-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: bold;
+}
+
+.moderate-reason input,
+.moderate-rename input,
+.moderate select {
+  font: inherit;
+  /* Big enough to tap, and to keep iOS from zooming in when it's tapped. */
+  font-size: max(1rem, 16px);
+  min-height: 2.75rem;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.3rem 0.7rem;
+  color: var(--ink);
+}
+
+.moderate-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.moderate-row select,
+.moderate-rename input {
+  flex: 1;
+}
+
+/* The cat's networks this week, to ban with it: a row each, as the report's reasons. */
+.moderate .networks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.moderate .networks legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-weight: bold;
+}
+
+.moderate .choice span {
+  overflow-wrap: anywhere;
+}
+
+button.danger {
+  background: #f3b3ad;
+}
+
+/* Small names and dots wherever the picture is small: a narrow screen, or a short one on its side. */
+@media (max-width: 40rem), (orientation: landscape) and (min-width: 30rem) and (max-height: 32rem) {
+  .sheet.map-sheet {
+    width: calc(100% - 0.5rem);
+    max-width: calc(100% - 0.5rem);
+    padding-inline: 0.2rem;
+  }
+
+  /* Side by side in the open sea at the foot, where they cover no place; still a finger wide. */
+  .map-zoom {
+    top: auto;
+    bottom: 0.3rem;
+    right: 0.3rem;
+    grid-auto-flow: column;
+  }
+
+  .map-dot {
+    width: 0.65rem;
+    height: 0.65rem;
+    border-width: 1.5px;
+  }
+
+  .map-dot::after {
+    height: 0.45rem;
+  }
+
+  /* A phone has room for every name only small, and a long one on two lines. */
+  .map-place {
+    font-size: 0.6rem;
+  }
+
+  .map-name {
+    max-width: 4.5rem;
+    padding: 0 0.1rem;
+    text-align: center;
+    line-height: 1.05;
+  }
+
+  .map-place .map-name {
+    border-radius: 0.3rem;
+  }
+
+  .map-place:not([data-side="above"], [data-side="right"], [data-side="left"]) .map-name {
+    top: calc(50% + 0.325rem + 2px);
+  }
+
+  .map-place[data-side="above"] .map-name {
+    bottom: calc(50% + 0.325rem + 2px);
+  }
+
+  .map-place[data-side="right"] .map-name {
+    left: calc(50% + 0.325rem + 2px);
+  }
+
+  .map-place[data-side="left"] .map-name {
+    right: calc(50% + 0.325rem + 2px);
+  }
+}
+
+/* The narrowest phones: smaller still, and any name of two words on two lines. */
+@media (max-width: 22rem) {
+  .map-place {
+    font-size: 0.55rem;
+  }
+
+  .map-name {
+    max-width: 3.2rem;
+  }
+
+  /* But not the two with "coming soon" under them: three lines is more than their corner of the island has. */
+  .map-closed .map-name {
+    max-width: none;
+  }
+}
+
+/* A folded phone: the names alone, smaller; the dashed pin says a place isn't open yet. */
+@media (max-width: 18rem) {
+  .map-place {
+    font-size: 0.5rem;
+  }
+
+  .map-name {
+    max-width: 2.8rem;
+  }
+
+  .map-soon {
+    display: none;
+  }
+
+  .map-closed .map-name {
+    max-width: 2.8rem;
+  }
+}
+
+/* A phone on its side: the island as tall as the screen, with the title and the rest beside it, so none is off screen. */
+@media (orientation: landscape) and (min-width: 30rem) and (max-height: 32rem) {
+  .sheet.map-sheet[open] {
+    display: grid;
+    grid-template-columns: auto minmax(8rem, 13rem);
+    grid-template-rows: auto auto auto 1fr;
+    gap: 0.5rem 0.75rem;
+    width: fit-content;
+    max-width: calc(100% - 0.5rem);
+    padding: 0.5rem;
+  }
+
+  .map-sheet > .world-map {
+    display: contents;
+  }
+
+  .map-sheet .map-picture {
+    grid-area: 1 / 1 / span 4;
+    /* What is left of the height after the sheet's margin, padding and borders. */
+    width: min(calc((100dvh - 2.75rem) * 4 / 3), calc(100vw - 11rem));
+  }
+
+  .sheet.map-sheet > h2 {
+    grid-area: 1 / 2;
+  }
+
+  .map-sheet .map-info {
+    grid-area: 2 / 2;
+    text-align: center;
+  }
+
+  .map-sheet > .dialog-message {
+    grid-area: 3 / 2;
+  }
+
+  .sheet.map-sheet > button {
+    grid-area: 4 / 2;
+    align-self: end;
+  }
+}
+
+/* The DJ mixer: docked at the bottom, over a clear backdrop, so the player's cat stays in sight dancing at the booth and
+   the dance floor lighting up to the mix. A row of pads for each of the beat, the bass and the melody. */
+.sheet.dj-mix-sheet {
+  position: fixed;
+  margin: auto auto 0.5rem;
+  width: min(28rem, calc(100% - 1rem * var(--fit, 1)));
+  max-width: none;
+  gap: 0.4rem;
+}
+
+.sheet.dj-mix-sheet::backdrop {
+  background: transparent;
+}
+
+.dj-mix {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.sheet .dj-mix-status {
+  font-size: 0.85rem;
+}
+
+.dj-mix-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.dj-mix-row {
+  display: grid;
+  grid-template-columns: 4.1rem repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.dj-mix-pad {
+  padding: 0.3rem 0.4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dj-mix-beat .dj-mix-pad[aria-pressed="true"] {
+  background: #ff5fae;
+}
+
+.dj-mix-bass .dj-mix-pad[aria-pressed="true"] {
+  background: #5aa6f0;
+}
+
+.dj-mix-melody .dj-mix-pad[aria-pressed="true"] {
+  background: #ffd21f;
+}
+
+.dj-mix-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  /* Clear of Close, top right. */
+  padding-right: 5rem;
+}
+
+.dj-mix-record {
+  min-width: 7rem;
+}
+
+.dj-mix-record::before {
+  content: "\25CF\00A0";
+  color: #e0453a;
+}
+
+.dj-mix-record.recording {
+  background: #e0453a;
+  color: white;
+}
+
+.dj-mix-record.recording::before {
+  content: "\25A0\00A0";
+  color: white;
+}
+
+.sheet .dj-mix-readout {
+  font-variant-numeric: tabular-nums;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.sheet .dj-mix-readout:empty {
+  display: none;
+}
+
+/* A phone on its side: the mixer stands at the right, beside the booth rather than over it. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .sheet.dj-mix-sheet {
+    margin: auto 0.5rem auto auto;
+    width: min(22rem, 48%);
+  }
+}
+
+/* The smallest phones: the pads' names and the song's readout still fit. */
+@media (max-width: 22rem) {
+  .dj-mix-row {
+    grid-template-columns: 3.75rem repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  .dj-mix-label,
+  .dj-mix-pad,
+  .sheet .dj-mix-readout {
+    font-size: 0.8rem;
+  }
+
+  .dj-mix-pad {
+    padding: 0.3rem 0.15rem;
+  }
+
+  .dj-mix-record {
+    min-width: 0;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .dj-mix-controls {
+    gap: 0.4rem;
+    padding-right: 4.6rem;
+  }
+}
+
+/* The pets' sheets (petDialogs.ts): the adoption stand's colours, a frog's four needs, the food machine's rows. */
+.frog-colours {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.35rem;
+}
+
+.frog-colour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  cursor: pointer;
+}
+
+.frog-colour input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.frog-colour:has(input:checked) {
+  border-color: var(--ink);
+}
+
+.frog-swatch {
+  display: block;
+  width: 2rem;
+}
+
+/* The player's frogs on their own card: each a button with its colour, which opens its sheet. */
+.pet-drawer[hidden] {
+  display: none;
+}
+
+.card-frogs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card-frog {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.8rem 0.25rem 0.3rem;
+}
+
+.card-frog .frog-swatch {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+#frog-name {
+  flex: 1 1 8rem;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+  font: inherit;
+}
+
+.pet-needs {
+  display: grid;
+}
+
+.pet-need {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pet-need span {
+  flex: 0 0 2.6rem;
+}
+
+.pet-need meter {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pet-foods {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pet-foods li {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(4.8rem, auto) minmax(5.8rem, auto);
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.pet-foods.super-toys li {
+  grid-template-columns: auto 1fr minmax(5.8rem, auto);
+}
+
+.pet-foods.pet-hats li {
+  grid-template-columns: 1fr minmax(5.8rem, auto);
+}
+
+/* A narrow phone: a food's name on a line of its own, how many and its buttons under it. */
+@media (max-width: 360px) {
+  .pet-foods:not(.super-toys, .pet-hats) li {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .pet-foods:not(.super-toys, .pet-hats) .item-name {
+    grid-column: 1 / -1;
+  }
+}
+
+.pet-foods .item-name {
+  min-width: 0;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.pet-foods .item-status {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+
+.pet-foods button {
+  padding-inline: 0.5rem;
+  white-space: nowrap;
+}
+
+/* Sold only in tens: its one button under the tens. */
+.pet-foods:not(.super-toys, .pet-hats) button:only-of-type {
+  grid-column: 4;
+}
+
+/* A frog's own sheet: docked low over the room, as the DJ mixer is, so the frog stays in sight above it. */
+.sheet.pet-sheet.pet-docked {
+  position: fixed;
+  margin: auto auto 0.5rem;
+  width: min(26rem, calc(100% - 1rem));
+  gap: 0.4rem;
+}
+
+/* Upright, never more than the lower half of the screen (the rest scrolls), so the frog shows above it on a small phone. */
+@media (orientation: portrait) {
+  .sheet.pet-sheet.pet-docked {
+    max-height: calc(50% - 0.5rem);
+  }
+}
+
+.sheet.pet-sheet.pet-docked::backdrop {
+  background: transparent;
+}
+
+.sheet.pet-sheet.pet-docked .actions {
+  gap: 0.35rem;
+}
+
+.sheet.pet-sheet.pet-docked .actions button {
+  padding: 0.3rem 0.7rem;
+}
+
+/* The tricks and the hats, opened from their buttons: smaller, so the frog stays in sight above the sheet. */
+.sheet.pet-sheet.pet-docked .pet-drawer button {
+  min-height: 2.25rem;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.85rem;
+}
+
+@media (orientation: landscape) and (max-height: 32rem) {
+  .sheet.pet-sheet.pet-docked {
+    margin: auto 0.5rem auto auto;
+    width: min(22rem, 48%);
+  }
+}
+
+/* The tour booth's sheet: the quiz's words, its question said as it comes, and its four choices one under another. */
+.tour-booth .tour-words p {
+  margin: 0.25rem 0;
+}
+
+.tour-booth .tour-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+
+/* Give a tour, among the emotes: only for a cat in the tour guide hat. */
+.emote-list .tour-give[hidden] {
+  display: none;
+}
+
+/* ---- What it is made of ---- */
+
+/* The emoji in our words, drawn: the emoji itself stays in the text, unseen. */
+.picture {
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  margin: -0.2em 0.1em -0.2em 0;
+  vertical-align: middle;
+  overflow: hidden;
+  background: center / contain no-repeat;
+  text-indent: 100%;
+  white-space: nowrap;
+}
+
+.picture.coin { background-image: url("./art/ui/coin.svg"); }
+.picture.fish { width: 1.6em; background-image: url("./art/ui/fish.svg"); }
+.picture.flame { background-image: url("./art/ui/flame.svg"); }
+.picture.drop { background-image: url("./art/ui/drop.svg"); }
+.picture.flake { background-image: url("./art/ui/flake.svg"); }
+.picture.spark { background-image: url("./art/ui/spark.svg"); }
+.picture.wave { background-image: url("./art/ui/wave.svg"); }
+.picture.cat { background-image: url("./art/ui/emotes.svg"); }
+.picture.dizzy { background-image: url("./art/ui/dizzy.svg"); }
+.picture.heart { width: 1.1em; background-image: url("./art/ui/heart.svg"); }
+.picture.star { width: 1em; background-image: url("./art/ui/star.svg"); }
+
+/* An arrow, in the colour of the words round it. */
+.picture.arrow {
+  width: 1.05em;
+  background: currentColor;
+  mask: url("./art/ui/arrow.svg") center / contain no-repeat;
+}
+
+.picture.right { transform: scaleX(-1); }
+.picture.up { transform: rotate(90deg); }
+.picture.down { transform: rotate(-90deg); }
+
+/* One of a few left (a life, a board, a spare): a spot, unless its game draws it. */
+.picture.dot {
+  width: 0.7em;
+  height: 0.7em;
+  margin: 0 0.12em 0 0;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+/* A button that is a drawing: the drawing is all there is of it, no box round it. */
+button.drawn-button {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0.7rem;
+  background: center / 2.35rem 2.2rem no-repeat;
+  box-shadow: none;
+}
+button.drawn-button.bar-friends { background-image: url("./art/ui/friends.svg"); }
+button.drawn-button.bar-map { background-image: url("./art/ui/map.svg"); }
+button.drawn-button.bar-worlds { background-image: url("./art/ui/worlds.svg"); }
+button.drawn-button.emote-toggle { background-image: url("./art/ui/emotes.svg"); }
+button.drawn-button.throw-toggle { background-image: url("./art/ui/throw.svg"); }
+button.drawn-button.send { background-image: url("./art/ui/plane.svg"); }
+
+/* On the drawn buttons, side by side, closer in: over none of the next one. */
+#ui button.drawn-button:focus-visible {
+  outline-offset: -2px;
+  box-shadow: 0 0 0 3px var(--page);
+}
+
+/* A title takes the focus when its sheet opens (it is read out first); it is nothing to press, so it shows no ring. */
+
+@media (prefers-reduced-motion: no-preference) {
+  button.drawn-button {
+    transition: transform 140ms cubic-bezier(0.3, 1.8, 0.6, 1);
+  }
+
+  button.drawn-button:active {
+    transform: scale(0.88);
+  }
+
+  button.drawn-button.send:active {
+    transform: translate(9px, -7px) scale(0.9);
+  }
+
+  .emote-list:not([hidden]) {
+    animation: pop-up 160ms cubic-bezier(0.25, 1.5, 0.5, 1);
+    transform-origin: 1.4rem 100%;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button.drawn-button:hover:not(:active) {
+    transform: rotate(-5deg) scale(1.08);
+  }
+
+  button.drawn-button.send:hover:not(:active) {
+    transform: translate(2px, -2px) rotate(6deg);
+  }
+}
+
+@keyframes pop-up {
+  from { transform: scale(0.8); opacity: 0; }
+}
+
+/* The room bar: a cat's collar, its buckle at one end and its point at the other, with what a cat carries on it. */
+.room-bar {
+  position: absolute;
+  top: 0.4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: 48px;
+  /* The cloth between its ends: its two stitched lines, a lighter and a darker edge, and the ink along both sides. */
+  background:
+    var(--stitch) 38px 7.5px / calc(100% - 68px) 2px no-repeat,
+    var(--stitch) 38px 38.5px / calc(100% - 68px) 2px no-repeat,
+    linear-gradient(var(--ink) 0 2.6px, #e2695c 0 5px, var(--cloth) 0 38.4px, var(--cloth-dark) 0 41.4px, var(--ink) 0) 24px 2px / calc(100% - 55px) 44px no-repeat;
+  filter: drop-shadow(0 3px 0 rgb(42 34 48 / 0.35));
+}
+
+.room-bar::before,
+.room-bar::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  height: 48px;
+}
+
+.room-bar::before {
+  left: 0;
+  width: 32px;
+  background: url("./art/ui/collarBuckle.svg");
+}
+
+.room-bar::after {
+  right: 0;
+  width: 32px;
+  background: url("./art/ui/collarTongue.svg");
+}
+
+.room-bar .coins {
+  margin-right: 0.35rem;
+  color: var(--thread);
+  font: 1.3rem / 1 var(--lettering);
+  white-space: nowrap;
+  text-shadow: 0 2px 0 #5e1a1c;
+}
+
+/* The dock: the cat's face, and beside it what the cat is about to say; everything else on a line of its own above them. */
+.dock {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  bottom: max(0.6rem, env(safe-area-inset-bottom));
+  gap: 0.6rem 0.9rem;
+}
+
+.dock > :not(.emote-bar, .chat-bar) {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.dock > .decorate {
+  justify-self: stretch;
+}
+
+.emote-bar {
+  position: relative;
+  display: flex;
+  gap: 0.25rem;
+}
+
+.throw-toggle {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .throw-toggle {
+    display: block;
+  }
+}
+
+/* Aiming: the balloon is in the paw. */
+.throw-toggle[aria-pressed="true"] {
+  background-color: var(--ink);
+}
+
+/* What the cat is about to say: a speech bubble, its tail at the cat's face. */
+.chat-bar {
+  position: relative;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 0;
+  height: 3rem;
+  padding-right: 0.2rem;
+  background: var(--page);
+  border: 2.5px solid var(--ink);
+  border-radius: 1.3rem 1.1rem 1.35rem 1.2rem / 1.2rem 1.35rem 1.1rem 1.3rem;
+  box-shadow: 0 3px 0 rgb(42 34 48 / 0.35);
+}
+
+.chat-bar::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -15.5px;
+  width: 18px;
+  height: 24px;
+  margin-top: -12px;
+  background: url("./art/ui/tail.svg");
+}
+
+.chat-bar .chat {
+  align-self: stretch;
+  min-height: 0;
+  padding: 0 0.25rem 0 0.9rem;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  color: var(--ink);
+  font-size: max(1rem, 16px);
+}
+
+.chat::placeholder {
+  color: #6d6070;
+  opacity: 1;
+}
+
+/* The bubble shows that it is being written in, by a line under the words: the box itself is all bubble. */
+#ui .chat:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
+.chat-bar:focus-within:has(.chat:focus-visible) {
+  outline: 3px solid var(--orange);
+  outline-offset: 0;
+}
+
+.chat-bar .muted-note {
+  padding: 0.3rem 0.9rem;
+  background: none;
+  border: 0;
+  line-height: 1.15;
+  font-size: var(--size-small);
+}
+
+.chat-bar:has(.muted-note:not([hidden])) {
+  height: auto;
+  min-height: 3rem;
+}
+
+/* The emotes: what the cat can do, each drawn, in a bubble over its face. */
+.emote-list {
+  position: absolute;
+  bottom: calc(100% + 0.8rem);
+  left: -0.15rem;
+  display: flex;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100vw - 1rem);
+  gap: 0.1rem;
+  padding: 0.3rem 0.4rem;
+  background: var(--page);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--cut-sheet);
+  box-shadow: 0 3px 0 rgb(42 34 48 / 0.35);
+}
+
+.emote-list[hidden] {
+  display: none;
+}
+
+.emote-list::after {
+  content: "";
+  position: absolute;
+  bottom: -17px;
+  left: 1.1rem;
+  width: 18px;
+  height: 24px;
+  background: url("./art/ui/tail.svg");
+  transform: rotate(-78deg);
+}
+
+.emote-list button {
+  z-index: 1;
+  min-width: 3rem;
+  padding: 2.4rem 0.25rem 0.2rem;
+  border: 0;
+  border-radius: var(--cut-small);
+  background: center 0.15rem / 2.5rem 2.3rem no-repeat;
+  box-shadow: none;
+  font: var(--size-small) / 1.1 var(--lettering);
+}
+
+@media (hover: hover) {
+  .emote-list button:hover {
+    background-color: var(--page-dark);
+  }
+}
+
+.emote-pick.sit { background-image: url("./art/ui/emoteSit.svg"); }
+.emote-pick.meow { background-image: url("./art/ui/emoteMeow.svg"); }
+.emote-pick.wave { background-image: url("./art/ui/emoteWave.svg"); }
+.emote-pick.sleep { background-image: url("./art/ui/emoteSleep.svg"); }
+.emote-pick.dance { background-image: url("./art/ui/emoteDance.svg"); }
+
+.emote-list .tour-give { background-image: url("./art/ui/emoteTour.svg"); }
+
+/* In a list every row has its button: none of them is the view's main one. */
+.sheet :is(.shop-item, .friend) button.primary {
+  --face: var(--kraft);
+  --edge: var(--kraft-dark);
+}
+
+button.danger {
+  --face: #f0a095;
+  --edge: #c05a4c;
+}
+
+.sheet:not(.cart-run-sheet) button.quiet:not(.close),
+.dock > .fishing button.quiet {
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  font-weight: bold;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
+.sheet:not(.cart-run-sheet) button:not(.drawn-button, .close, .quiet, .name, .map-place):active:not(:disabled),
+.dock > :is(.fishing, .home-tools, .decorate) button:not(.quiet):active:not(:disabled) {
+  padding-top: 0.55rem;
+  padding-bottom: 0.45rem;
+  box-shadow: inset 0 -1px 0 var(--edge);
+}
+
+.sheet:not(.cart-run-sheet) h3 {
+  color: var(--heading);
+  font: var(--size-part) / 1.1 var(--lettering);
+}
+
+.sheet .actions {
+  gap: 0.6rem;
+}
+
+/* The sheets docked low over the room, so as to hide little of it: a frog's has a lower band, the DJ mixer none. */
+.sheet.pet-sheet.pet-docked {
+  --side: 0.8rem;
+
+  padding: 0 var(--side) 0.6rem;
+}
+
+.sheet.pet-sheet.pet-docked > h2 {
+  min-height: 2.75rem;
+  margin-bottom: 0;
+  font-size: 1.35rem;
+}
+
+.sheet.pet-docked > .connection-note {
+  top: 2.9rem;
+}
+
+.sheet.pet-sheet.pet-docked > button.close {
+  position: sticky;
+  top: 0;
+  right: auto;
+  margin: 0 -0.6rem calc(-2.75rem - 0.4rem) 0;
+  padding: 0;
+}
+
+.sheet.dj-mix-sheet {
+  padding: calc(0.7rem * var(--fit, 1)) calc(0.8rem * var(--fit, 1)) calc(0.6rem * var(--fit, 1));
+}
+
+.sheet.dj-mix-sheet > button.close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.4rem;
+  margin: 0;
+  padding: 0;
+  background-image: url("./art/ui/closeInk.svg");
+}
+
+.neon .dj-mix-label {
+  font: var(--size-button) / 1 var(--lettering);
+}
+
+.sheet.dj-mix-sheet .dj-mix-rows .dj-mix-pad {
+  padding-inline: 0.2rem;
+}
+
+@media (max-width: 22rem) {
+  .sheet.dj-mix-sheet .dj-mix-rows .dj-mix-pad {
+    font-size: 0.9rem;
+  }
+
+  .neon .dj-mix-label {
+    font-size: 0.95rem;
+  }
+}
+
+.sheet.pet-sheet .pet-foods button {
+  padding-inline: 0.6rem;
+}
+
+.sheet.dj-mix-sheet .dj-mix-beat .dj-mix-pad[aria-pressed="true"] {
+  --face: #ff5fae;
+  --edge: #b92f74;
+}
+
+.sheet.dj-mix-sheet .dj-mix-bass .dj-mix-pad[aria-pressed="true"] {
+  --face: #5aa6f0;
+  --edge: #2a69a8;
+}
+
+.sheet.dj-mix-sheet .dj-mix-melody .dj-mix-pad[aria-pressed="true"] {
+  --face: #ffd21f;
+  --edge: #b88f00;
+}
+
+.sheet.dj-mix-sheet button.dj-mix-record.recording {
+  --face: #c8302a;
+  --edge: #851c18;
+
+  color: #fff;
+}
+
+.sheet .note,
+.dock .note {
+  border: 0;
+  border-radius: 2px 2px 0.9rem 2px;
+  background: #ffe9a6;
+}
+
+/* Fields to write in: as a list to choose from is (style.css), a shaded place with a line under it, no box. */
+.sheet:not(.cart-run-sheet) :is(textarea, input:not([type="radio"], [type="checkbox"])) {
+  border: 0;
+  border-bottom: 2.5px solid var(--rule);
+  border-radius: 0.4rem 0.5rem 0 0;
+  background-color: var(--field);
+}
+
+/* Rows of a list: ruled off with dots, no boxes. */
+.sheet :is(.friend, .shop-item) {
+  padding: 0.35rem 0 0.5rem;
+  background: none;
+  border: 0;
+  border-bottom: 2px dotted var(--kraft-dark);
+  border-radius: 0;
+}
+
+.sheet :is(.friend-list, .shop-list) {
+  gap: 0.15rem;
+}
+
+.sheet:not(.cart-run-sheet) .friend button.name {
+  padding: 0.3rem 0;
+  background: none;
+  box-shadow: none;
+  font-size: 1.15rem;
+}
+
+.sheet .choice {
+  background: rgb(255 255 255 / 0.65);
+  border: 0;
+  border-radius: var(--cut-small);
+}
+
+.sheet .choice:has(input:checked) {
+  background: #ffe1ad;
+}
+
+/* The cat's picture: a photograph, taped in. */
+.sheet .portrait {
+  position: relative;
+  box-sizing: border-box;
+  width: 8.75rem;
+  aspect-ratio: 1 / 1.08;
+  padding: 0.5rem 0.5rem 1.15rem;
+  overflow: visible;
+  background: #fff;
+  border: 0;
+  border-radius: 2px;
+  box-shadow: 0 3px 8px rgb(91 50 5 / 0.35);
+  transform: rotate(-3deg);
+}
+
+.sheet .portrait::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -0.5rem;
+  left: 50%;
+  width: 3.4rem;
+  height: 1.15rem;
+  background: repeating-linear-gradient(115deg, rgb(28 117 108 / 0.75) 0 7px, rgb(120 196 184 / 0.75) 7px 13px);
+  transform: translateX(-50%) rotate(2deg);
+}
+
+.sheet .portrait img {
+  background:
+    radial-gradient(circle at 78% 18%, #fff 0 9%, transparent 9.5%),
+    linear-gradient(#bfe3f2 66%, #9fd183 66% 69%, #a9d68e 69%);
+}
+
+/* The mirror's picture stands in the mirror: an oval of brass. */
+.sheet.dressing .portrait {
+  width: min(10rem, 46vw);
+  padding: 0;
+  overflow: hidden;
+  background: #dff0f4;
+  border: 0.5rem solid var(--brass);
+  border-radius: 50%;
+  /* Turned brass, dark at its two edges: no ink, on a sheet that has its own. */
+  box-shadow: 0 0 0 3px var(--brass-dark), inset 0 0 0 2px var(--brass-dark), 0 4px 7px rgb(91 50 5 / 0.35);
+  transform: none;
+}
+
+.sheet.dressing .portrait::before {
+  display: none;
+}
+
+.sheet.dressing .portrait img {
+  height: 100%;
+  background: linear-gradient(115deg, transparent 40%, rgb(255 255 255 / 0.7) 40% 48%, transparent 48% 53%, rgb(255 255 255 / 0.7) 53% 56%, transparent 56%);
+}
+
+/* The player's own card: its name and a pencil on the band, the photograph, and beside it what it is and the way home. */
+.card-head {
+  gap: 0.1rem;
+}
+
+.sheet:not(.cart-run-sheet) .card-head button.rename {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 0;
+  margin: -0.3rem -1.4rem -0.3rem 0;
+  padding: 0;
+  overflow: hidden;
+  background: center / 1.5rem no-repeat url("./art/ui/pencil.svg");
+  text-indent: 4rem;
+  white-space: nowrap;
+}
+
+.card-top {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin: 0.7rem 0 0.2rem;
+}
+
+.card-facts {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.sheet .card-facts p {
+  text-align: left;
+}
+
+.card-facts .fur {
+  font: var(--size-button) / 1.2 var(--lettering);
+}
+
+.card-facts .wearing {
+  font-style: normal;
+}
+
+.card-facts :is(.wearing, .ninja-rank) {
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+.go-home {
+  white-space: nowrap;
+}
+
+/* While the name is being changed, Save is the button to press. */
+.own-card:has(.rename-form) button.go-home {
+  --face: var(--kraft);
+  --edge: var(--kraft-dark);
+}
+
+/* A small phone: a smaller print of the photograph leaves the words beside it their room. */
+@media (max-width: 22rem) {
+  .card-top {
+    gap: 0.9rem;
+  }
+
+  .card-top .portrait {
+    width: 6.9rem;
+    padding: 0.4rem 0.4rem 0.9rem;
+  }
+
+  .sheet:not(.cart-run-sheet) .card-facts button.go-home {
+    padding-inline: 0.7rem;
+  }
+}
+
+.go-home::before {
+  content: "";
+  display: inline-block;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: -0.2rem 0.35rem -0.2rem -0.1rem;
+  background: center / contain no-repeat url("./art/ui/house.svg");
+  vertical-align: middle;
+}
+
+/* A frog (frogFace.ts). */
+.sheet .frog-swatch {
+  height: 1.7rem;
+  border: 0;
+  border-radius: 0;
+}
+
+.sheet .card-frog .frog-swatch {
+  width: 1.8rem;
+  height: 1.4rem;
+}
+
+.sheet:not(.cart-run-sheet) .card-frogs button.card-frog {
+  padding: 0.25rem 0.9rem 0.45rem 0.45rem;
+}
+
+/* What it has to wear: each thing's name and under it whether it is on, and its button beside them. */
+.sheet.own-card .shop-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0;
+  min-height: 3rem;
+}
+
+.sheet.own-card .shop-item .item-picture {
+  grid-row: 1 / span 2;
+  margin-right: 0.7rem;
+}
+
+.sheet.own-card .shop-item .item-name {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: end;
+}
+
+.sheet.own-card .shop-item .item-status {
+  grid-row: 2;
+  grid-column: 2;
+  align-self: start;
+  font-size: var(--size-small);
+}
+
+.sheet.own-card .shop-item button {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+}
+
+.shop-item .item-name {
+  font: 400 var(--size-button) / 1.2 var(--lettering);
+}
+
+.sheet:not(.cart-run-sheet) details {
+  border-top: 2px dotted var(--kraft-dark);
+}
+
+/* The catalogue: a printed booklet, under the Cat Shop's own awning. */
+.sheet.catalogue {
+  --side: 1.5rem;
+
+  width: min(40rem, calc(100% - 1rem));
+  background:
+    radial-gradient(rgb(207 165 102 / 0.28) 1px, transparent 1.5px) 0 0 / 7px 7px local,
+    #fff6df;
+}
+
+.sheet.catalogue > h2 {
+  min-height: 4.4rem;
+  margin-bottom: 0.1rem;
+  padding: 0.3rem 3rem 1.6rem;
+  /* The awning's stripes and its scalloped edge, under a painted sign board. */
+  background:
+    radial-gradient(circle at 50% 0, #fff6e2 0.7rem, transparent 0.74rem) -0.75rem 100% / 3rem 0.8rem repeat-x,
+    radial-gradient(circle at 50% 0, #1c9488 0.7rem, transparent 0.74rem) 0.75rem 100% / 3rem 0.8rem repeat-x,
+    repeating-linear-gradient(90deg, #fff6e2 0 1.5rem, #1c9488 1.5rem 3rem) 0 calc(100% - 0.75rem) / 100% 0.7rem no-repeat,
+    linear-gradient(var(--teal) calc(100% - 1.4rem), transparent 0);
+  font-family: var(--lettering);
+  font-size: 2rem;
+  font-style: normal;
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px 0 #06302c;
+}
+
+.catalogue .purse {
+  align-self: center;
+  padding: 0.3rem 1rem 0.35rem;
+  background: var(--brass-light);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%, 0.5rem 50%);
+  font: var(--size-button) / 1.2 var(--lettering);
+}
+
+.sheet.catalogue h3 {
+  padding: 0 0 0.25rem;
+  border-bottom: 3px solid var(--teal);
+  color: var(--teal-dark);
+  font-family: var(--lettering);
+  font-size: 1.5rem;
+}
+
+.catalogue .shop-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  gap: 0.2rem 1.6rem;
+}
+
+/* An item: its picture on a printed square of colour, its name, its price on a tag, and Buy. */
+.sheet.catalogue .shop-item {
+  display: grid;
+  grid-template-columns: 5.25rem minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 0.2rem 0.75rem;
+  padding: 0.6rem 0;
+  background: none;
+}
+
+.sheet .item-picture {
+  background: #bfe3f2;
+  border: 0;
+  border-radius: 0.35rem 1.3rem 0.35rem 0.35rem;
+}
+
+.sheet.own-card .item-picture {
+  width: 3.75rem;
+  border-top-right-radius: 1rem;
+}
+
+.sheet.catalogue .item-picture {
+  grid-row: 1 / span 2;
+  width: 5.25rem;
+}
+
+.sheet .shop-item:nth-child(4n + 2) .item-picture { background: #ffd9b0; }
+.sheet .shop-item:nth-child(4n + 3) .item-picture { background: #cdebb4; }
+.sheet .shop-item:nth-child(4n) .item-picture { background: #f9cbd4; }
+
+.sheet.catalogue .shop-item .item-name {
+  grid-row: 1;
+  grid-column: 2;
+  align-self: end;
+  font-size: 1.2rem;
+}
+
+.sheet.catalogue .shop-item .item-status {
+  grid-row: 2;
+  grid-column: 2;
+  align-self: start;
+  order: 0;
+  font-size: var(--size-small);
+  line-height: 1.25;
+}
+
+.sheet.catalogue .shop-item button {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+}
+
+/* A price on its tag: the hole for its string at the left, its end cut to a point. */
+.price-tag {
+  display: inline-block;
+  padding: 0.15rem 0.6rem 0.2rem 1.15rem;
+  background: radial-gradient(circle at 0.72rem 50%, #fff6df 0.17rem, var(--brass-light) 0.2rem);
+  clip-path: polygon(0.55rem 0, 100% 0, 100% 100%, 0.55rem 100%, 0 50%);
+  font: 1rem / 1.25 var(--lettering);
+  white-space: nowrap;
+}
+
+.item-reason {
+  display: block;
+  margin-top: 0.15rem;
+}
+
+.catalogue .catalogue-sort-row {
+  margin: 0;
+}
+
+/* A small phone: a smaller picture, and Buy narrower, leave the price its room. */
+@media (max-width: 22rem) {
+  .sheet.catalogue {
+    --side: 1.1rem;
+  }
+
+  .sheet.catalogue .shop-item {
+    grid-template-columns: 4.25rem minmax(0, 1fr) auto;
+    column-gap: 0.6rem;
+  }
+
+  .sheet.catalogue .item-picture {
+    width: 4.25rem;
+  }
+
+  .sheet.catalogue .shop-item button {
+    padding-inline: 0.7rem;
+  }
+}
+
+/* The map's sheet: the island as wide as a small screen lets it be. */
+@media (max-width: 40rem), (orientation: landscape) and (min-width: 30rem) and (max-height: 32rem) {
+  .sheet.map-sheet {
+    --side: 0.2rem;
+  }
+
+  .sheet.map-sheet > .close {
+    margin-right: 0.1rem;
+  }
+}
+
+/* A phone on its side: the island on the left, and the band and its Close over the words on the right (style.css). */
+@media (orientation: landscape) and (min-width: 30rem) and (max-height: 32rem) {
+  .sheet.map-sheet {
+    padding: 0.5rem;
+  }
+
+  .sheet.map-sheet > h2 {
+    position: static;
+    margin: 0;
+    padding: 0.5rem 2.6rem 0.6rem 0.6rem;
+    border-radius: 0.4rem 0.9rem 0.5rem 0.4rem;
+    font-size: 1.3rem;
+  }
+
+  .sheet.map-sheet > .connection-note {
+    position: static;
+    grid-area: 3 / 2;
+  }
+
+  .sheet.map-sheet > .close {
+    position: static;
+    grid-area: 1 / 2;
+    align-self: center;
+    justify-self: end;
+    margin: 0;
+  }
+}
+
+/* The home's own controls: the tag of its key, the one outline round it all. */
+.home-tools {
+  position: relative;
+  gap: 0.2rem 0.9rem;
+  margin-left: 1.4rem;
+  padding: 0.3rem 0.7rem 0.35rem 2.1rem;
+  background: radial-gradient(circle at 1.05rem 50%, var(--ink) 0.2rem, var(--brass) 0.23rem 0.42rem, var(--brass-dark) 0.45rem 0.52rem, transparent 0.55rem), linear-gradient(#f8e2b6, #e9c78b);
+  border: 2.5px solid var(--ink);
+  border-radius: 1.6rem 0.6rem 0.7rem 1.5rem;
+  box-shadow: 0 3px 0 rgb(42 34 48 / 0.35);
+}
+
+/* The key, on its ring through the tag's eyelet. */
+.home-tools::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -1.35rem;
+  width: 2.6rem;
+  height: 3.05rem;
+  margin-top: -0.95rem;
+  background: url("./art/ui/houseKey.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+
+.home-tools .visitors {
+  font: var(--size-button) / 1.15 var(--lettering);
+}
+
+/* Who can visit, written on the tag, with a dotted line under it. */
+.home-tools select {
+  padding-left: 0.2rem;
+  background-color: transparent;
+  border-bottom: 2.5px dotted var(--ink);
+  border-radius: 0;
+}
+
+/* A small phone: still one line of controls, the words in two. */
+@media (min-width: 19rem) and (max-width: 24rem) {
+  .home-tools {
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+    padding-right: 0.45rem;
+  }
+
+  .home-tools > button {
+    padding-inline: 0.6rem;
+  }
+
+  .home-tools label {
+    flex: none;
+    width: 3.8rem;
+    font-size: var(--size-small);
+  }
+
+  .home-tools select {
+    font-size: 16px;
+  }
+}
+
+/* The line: a strip of paper with one outline. */
+.fishing {
+  background: var(--page);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--cut-sheet);
+}
+
+.fishing[data-state="idle"] {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.dock > .fishing[data-state="idle"] button {
+  outline: 2.5px solid var(--ink);
+}
+
+.fishing strong {
+  font: var(--size-part) / 1 var(--lettering);
+}
+
+.toast {
+  border-radius: var(--cut-sheet);
+  background: var(--ink);
+  color: var(--thread);
+}
+
+.decorate h2,
+.decorate h3 {
+  font-family: var(--lettering);
+  font-weight: 400;
+}
+
+/* ---- Sheets of their own ---- */
+
+/* Nothing there yet: a picture of what there could be, over the words that say how. */
+.sheet .empty {
+  padding: 0.3rem 1rem 0.6rem;
+  text-align: center;
+}
+
+.sheet .empty::before {
+  content: "";
+  display: block;
+  width: 6.5rem;
+  height: 6rem;
+  margin: 0 auto 0.4rem;
+  background: center / contain no-repeat;
+}
+
+.sheet .no-friends::before {
+  background-image: url("./art/ui/friends.svg");
+}
+
+.sheet .no-frogs {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0;
+  text-align: left;
+}
+
+.sheet .no-frogs::before {
+  flex: none;
+  width: 2.6rem;
+  height: 2.2rem;
+  margin: 0;
+  background-image: url("./art/ui/frog.svg");
+}
+
+/* The last of a list needs no line under it. */
+.sheet :is(.friend, .shop-item):last-child,
+.pet-sheet .pet-foods li:last-child {
+  border-bottom: 0;
+}
+
+/* Friends: a page of an address book. Each cat's face, its name and where it is, and the ways to it beside them. */
+.sheet.friends {
+  width: min(29rem, calc(100% - 1rem));
+}
+
+.sheet .friend {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 0.7rem;
+  min-height: 3.6rem;
+}
+
+.friend > .cat-face {
+  grid-row: 1 / span 2;
+}
+
+.sheet .friend button.name {
+  grid-column: 2;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  min-width: 2.75rem;
+  max-width: 100%;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 1.15rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .sheet .friend button.name:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.sheet .friend:has(.where) button.name {
+  align-items: flex-end;
+  padding-bottom: 0.1rem;
+}
+
+.sheet .friend .where {
+  grid-row: 2;
+  grid-column: 2;
+  align-self: start;
+  padding: 0;
+  color: #5d5162;
+  font-size: var(--size-small);
+}
+
+.sheet .friend .where.online {
+  color: #226629;
+  font-weight: bold;
+}
+
+.sheet .friend > :is(.friend-buttons, .actions),
+.sheet .friend > button:not(.name) {
+  grid-row: 1 / span 2;
+  grid-column: 3;
+  margin: 0;
+}
+
+.sheet .friend :is(.friend-buttons, .actions) {
+  flex-wrap: nowrap;
+  gap: 0.4rem;
+}
+
+.sheet .friend button:not(.name) {
+  padding-inline: 0.8rem;
+}
+
+.sheet .muted-list .name {
+  grid-column: 2;
+  padding: 0;
+  font: 1.15rem / 1.2 var(--lettering);
+}
+
+.sheet .muted-list .cat-face {
+  opacity: 0.55;
+}
+
+@media (max-width: 26rem) {
+  .sheet .friend:has(.friend-buttons button + button, .actions) > :is(.friend-buttons, .actions) {
+    grid-row: 3;
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+    margin: 0.3rem 0 0.2rem;
+  }
+}
+
+/* Another cat's card: where the two stand, on a ribbon by its picture; what is seldom needed, small at the foot. */
+.sheet .friend-status {
+  padding: 0.15rem 0.9rem 0.25rem 0.7rem;
+  background: var(--brass-light);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.5rem) 50%, 100% 100%, 0 100%);
+  font: 1rem / 1.25 var(--lettering);
+}
+
+.player-card:not(.own-card, .report) > .actions:not(.safety) button {
+  font-size: 1.15rem;
+}
+
+.sheet .actions.safety {
+  gap: 0.2rem 1.4rem;
+  padding-top: 0.2rem;
+  border-top: 2px dotted var(--kraft-dark);
+}
+
+.sheet .actions.safety button {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.95rem;
+}
+
+.sheet .muted-status {
+  color: #5d5162;
+}
+
+.sheet .cat-face {
+  width: 2.3rem;
+  height: 2.1rem;
+}
+
+.sheet .fur .cat-face {
+  width: 1.9rem;
+  height: 1.75rem;
+}
+
+.card-facts .fur {
+  gap: 0.4rem;
+}
+
+.sheet .shop-item > .cat-face {
+  grid-row: 1 / span 2;
+  justify-self: center;
+}
+
+.sheet.own-card .shop-item > .cat-face {
+  width: 3.1rem;
+  height: 2.85rem;
+  margin: 0 1rem 0 0.35rem;
+}
+
+.sheet.catalogue .shop-item > .cat-face {
+  width: 4.2rem;
+  height: 3.9rem;
+}
+
+/* The Pet Shop's stand and machine. */
+.sheet.pet-sheet:not(.pet-docked) > h2 {
+  --cloth: #17786f;
+  --cloth-dark: #0f524b;
+}
+
+.frog-colour {
+  border: 0;
+  border-radius: var(--cut-small);
+  padding: 0.3rem 0.1rem 0.35rem;
+  font: var(--size-small) / 1.1 var(--lettering);
+}
+
+@media (hover: hover) {
+  .frog-colour:hover {
+    background: var(--page-dark);
+  }
+}
+
+.frog-colour:has(input:checked) {
+  background: #ffd08a;
+  box-shadow: inset 0 -4px 0 #d9993f;
+}
+
+.frog-colour:has(input:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.sheet .frog-colour .frog-swatch {
+  width: 2.6rem;
+  height: 2.15rem;
+  margin-top: 0.15rem;
+}
+
+.sheet #frog-name {
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  font-size: max(1rem, 16px);
+}
+
+.pet-sheet .pet-foods {
+  gap: 0;
+}
+
+.pet-sheet .pet-foods li {
+  min-height: 3.2rem;
+  border-bottom: 2px dotted var(--kraft-dark);
+}
+
+.pet-sheet .pet-foods:not(.super-toys, .pet-hats, .pet-furniture) li {
+  grid-template-columns: 2.4rem minmax(0, 1fr) auto minmax(4.6rem, auto) minmax(5.6rem, auto);
+}
+
+.pet-sheet .pet-foods:not(.super-toys, .pet-hats) button:only-of-type {
+  grid-column: -2;
+}
+
+.pet-sheet .pet-foods .item-name {
+  font: var(--size-button) / 1.15 var(--lettering);
+}
+
+.pet-sheet .pet-foods .item-status {
+  color: #5d5162;
+  opacity: 1;
+}
+
+.food-picture {
+  width: 2.3rem;
+  height: 2.3rem;
+  background: center / contain no-repeat;
+}
+
+.food-picture.fly-crisps { background-image: url("./art/ui/foodCrisps.svg"); }
+.food-picture.apple { background-image: url("./art/ui/foodApple.svg"); }
+.food-picture.carrot { background-image: url("./art/ui/foodCarrot.svg"); }
+.food-picture.cookie { background-image: url("./art/ui/foodCookie.svg"); }
+.food-picture.pizza { background-image: url("./art/ui/foodPizza.svg"); }
+.food-picture.cake { background-image: url("./art/ui/foodCake.svg"); }
+.food-picture.cheese { background-image: url("./art/ui/foodCheese.svg"); }
+
+/* A narrow phone: a food's name over how many there are, the picture and the buttons beside them. */
+@media (max-width: 26rem) {
+  .pet-sheet .pet-foods:not(.super-toys, .pet-hats, .pet-furniture) li {
+    grid-template-columns: 2.1rem minmax(0, 1fr) auto auto;
+    gap: 0 0.4rem;
+  }
+
+  .pet-sheet .pet-foods:not(.super-toys, .pet-hats, .pet-furniture) .item-name {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: end;
+  }
+
+  .pet-sheet .pet-foods:not(.super-toys, .pet-hats, .pet-furniture) .item-status {
+    grid-row: 2;
+    grid-column: 2;
+    align-self: start;
+  }
+
+  .pet-sheet .pet-foods:not(.super-toys, .pet-hats, .pet-furniture) :is(.food-picture, button) {
+    grid-row: 1 / span 2;
+  }
+
+  .pet-sheet .pet-foods button {
+    padding-inline: 0.5rem;
+    font-size: 0.95rem;
+  }
+}
+
+/* The smallest phones, or large text: a food's name over its buttons, not beside them. */
+@media (max-width: 22rem) {
+  .pet-sheet .pet-foods:not(.super-toys, .pet-hats, .pet-furniture) .item-name.item-name {
+    grid-column: 2 / -1;
+    min-height: 1.6rem;
+  }
+
+  .pet-sheet .pet-foods:not(.super-toys, .pet-hats, .pet-furniture) .item-status.item-status {
+    align-self: center;
+  }
+
+  .pet-sheet .pet-foods.pet-foods:not(.super-toys, .pet-hats, .pet-furniture) li > button {
+    grid-row: 2;
+    margin-bottom: 0.4rem;
+  }
+}
+
+/* A frog's needs: four bars, each filled in its own colour, red when low. */
+.pet-needs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 1rem;
+}
+
+/* A finger's buttons are a finger tall, the tricks and hats too. */
+@media (pointer: coarse) {
+  .sheet.pet-sheet.pet-docked .pet-drawer button {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+.pet-need {
+  --fill: #4f9e3c;
+
+  font: 0.95rem / 1 var(--lettering);
+}
+
+.pet-need.play { --fill: #d9822b; }
+.pet-need.rest { --fill: #7a5cc0; }
+.pet-need.clean { --fill: #3b8fc4; }
+.pet-need.low { --fill: #cc3527; }
+
+.pet-need meter {
+  appearance: none;
+  height: 0.8rem;
+  overflow: hidden;
+  background: #dcc79b;
+  border: 0;
+  border-radius: 0.3rem 0.5rem 0.35rem 0.45rem;
+}
+
+.pet-need meter::-webkit-meter-inner-element { display: block; height: 100%; }
+.pet-need meter::-webkit-meter-bar { height: 100%; background: none; border: 0; border-radius: 0; }
+.pet-need meter::-webkit-meter-optimum-value,
+.pet-need meter::-webkit-meter-suboptimum-value,
+.pet-need meter::-webkit-meter-even-less-good-value { background: var(--fill); }
+.pet-need meter::-moz-meter-bar { background: var(--fill); }
+
+.pet-need.low span {
+  color: #a5251a;
+}
+
+/* Decorating: the furniture's own page, docked, its title on the band. */
+.dock > .decorate {
+  --side: 0.9rem;
+
+  padding: 0 var(--side) 0.8rem;
+  background: radial-gradient(circle at 15% 0, var(--page), var(--page-dark) 160%);
+  border: 3px solid var(--ink);
+  border-radius: var(--cut-sheet);
+  scrollbar-color: var(--kraft-dark) transparent;
+  scrollbar-width: thin;
+}
+
+.decorate-head {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  flex: none;
+  margin: 0 calc(-1 * var(--side));
+  padding: 0.35rem 0.6rem 0.5rem 1rem;
+  background:
+    var(--stitch) 0 4px / 100% 2px no-repeat,
+    linear-gradient(transparent calc(100% - 4px), var(--cloth-dark) 0),
+    var(--cloth);
+  color: var(--thread);
+}
+
+.dock > .decorate h2 {
+  font-size: 1.5rem;
+  text-shadow: 0 2px 0 #5e1a1c;
+}
+
+.dock > .decorate h2:focus {
+  outline: none;
+}
+
+.dock > .decorate h3 {
+  color: var(--heading);
+  font-size: 1.1rem;
+}
+
+.furniture-list button:disabled {
+  opacity: 0.45;
+}
+
+/* The mirror's lists. */
+.dressing-part label {
+  font: var(--size-button) / 1.2 var(--lettering);
+}
+
+.sheet .dressing-summary {
+  padding: 0.4rem 0.8rem 0.5rem;
+  background: #ffe9a6;
+  border-radius: 2px 2px 0.9rem 2px;
+}
+
+/* The tour booth: the town's blue signs, and an arrow of wood for each answer. */
+.sheet.tour-booth > h2 {
+  --cloth: #1f66ad;
+  --cloth-dark: #14467a;
+
+  text-shadow: 0 2px 0 #0b2b4e;
+}
+
+.tour-booth .tour-words p:last-child {
+  font-size: 1.1rem;
+}
+
+.sheet .tour-choices button {
+  min-height: 3rem;
+  padding: 0.4rem 2.2rem 0.6rem 1rem;
+  clip-path: polygon(0 0, calc(100% - 1.3rem) 0, 100% 50%, calc(100% - 1.3rem) 100%, 0 100%);
+  text-align: left;
+}
+
+.sheet .tour-choices button:focus-visible {
+  clip-path: none;
+}
+
+/* The Night Club: its booth and mixer are lit from inside, in the dance floor's colours. */
+.sheet.neon {
+  --kraft: #4a3780;
+  --kraft-dark: #2f2158;
+  --orange: #ff5fae;
+  --orange-dark: #b32f73;
+
+  background:
+    radial-gradient(circle at 50% 120%, rgb(255 95 174 / 0.35), transparent 60%),
+    #1d1433;
+  color: #f4ecff;
+}
+
+.sheet.neon button:not(.primary, [aria-pressed="true"]) {
+  color: #f4ecff;
+}
+
+/* The track that plays: lit, but not the button to press. */
+.sheet.neon.dj-booth button[aria-pressed="true"] {
+  --face: #5ae0c8;
+  --edge: #23927e;
+}
+
+.sheet.neon.dj-booth > h2 {
+  background:
+    linear-gradient(90deg, #ff5fae, #ffd21f, #5ae0c8, #5aa6f0, #b07cff) 0 calc(100% - 4px) / 100% 4px no-repeat,
+    #35246a;
+  text-shadow: 0 0 0.7rem #ff5fae;
+}
+
+.sheet.neon :is(.dialog-message, .connection-note) button {
+  --kraft: #f2d6a2;
+  --orange: #f59b3c;
+  --orange-dark: #c46a14;
+}
+
+.sheet.neon .dialog-message {
+  color: var(--ink);
+}
+
+.sheet.dj-mix-sheet.neon > button.close {
+  background-image: url("./art/ui/close.svg");
+}
+
+/* The map: a red pin for each place, and the cat's own face where it is. */
+.map-picture {
+  border-radius: 0.5rem 0.7rem 0.45rem 0.6rem;
+}
+
+.map-dot {
+  background: radial-gradient(circle, #fff 0 24%, var(--cloth) 27%);
+}
+
+.map-place.selected .map-dot {
+  background: radial-gradient(circle, #fff 0 24%, var(--orange) 27%);
+}
+
+.map-place.map-closed .map-dot {
+  background: #e4ded4;
+}
+
+.map-place[aria-current] .map-dot {
+  width: 2.2rem;
+  height: 2.2rem;
+  margin: -0.35rem;
+  background: url("./art/ui/emotes.svg") center / contain no-repeat;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Smaller with the pins, clear of its neighbours. */
+@media (max-width: 40rem) {
+  .map-place[aria-current] .map-dot {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: -0.4rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .map-place[aria-current] .map-dot {
+    width: 0.95rem;
+    height: 0.95rem;
+    margin: -0.15rem;
+  }
+}
+
+.map-place[aria-current] .map-dot::after {
+  display: none;
+}
+
+.map-place {
+  background: none;
+  box-shadow: none;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font-weight: bold;
+}
+
+.map-caption {
+  font-size: 1.05rem;
+}
+
+.map-go {
+  justify-self: center;
+  font-size: 1.15rem;
+}
+
+/* ---- Large text ---- */
+
+/* The bars are pictures: they keep their size, as large as a finger, however large the text; the coins grow to what fits. */
+.room-bar,
+.dock {
+  font-size: 1rem;
+}
+
+.room-bar {
+  padding: 0 30px 0 35px;
+}
+
+.room-bar .coins {
+  font-size: min(1.3rem, 26px);
+}
+
+button.drawn-button {
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  background-size: 38px 35px;
+}
+
+button.drawn-button:is(.bar-friends, .bar-map, .bar-worlds) {
+  background-size: 39px 39px;
+}
+
+button.drawn-button.emote-toggle {
+  background-size: 44px 44px;
+}
+
+button.drawn-button.send {
+  background-size: 34px 30px;
+}
+
+/* The widest letters a title may have on a narrow screen: a word of a dozen letters stays whole. */
+.sheet > h2,
+.card-head {
+  hyphens: auto;
+}
+
+.sheet select {
+  max-width: 100%;
+}
+
+@media (max-width: 22rem) {
+  .room-bar {
+    padding: 0 28px 0 34px;
+  }
+
+  .room-bar .coins {
+    font-size: min(1.1rem, 20px);
+  }
+
+  .sheet:not(.cart-run-sheet) > h2,
+  .card-head {
+    padding-inline: 2.75rem;
+    font-size: min(var(--size-title), 7.6vw);
+  }
+
+  .catalogue > h2 {
+    font-size: min(2rem, 8.5vw);
+  }
+}
+
+@media (max-width: 19.9rem) {
+  .room-bar {
+    padding: 0 18px 0 32px;
+  }
+
+  .room-bar .coins {
+    font-size: min(1.05rem, 18px);
+  }
+}
+
+/* Very large text on a phone: what stands side by side goes one under another. */
+@media (max-width: 16rem) {
+  .sheet:not(.cart-run-sheet),
+  .panel {
+    --side: 0.6rem;
+  }
+
+  .card-top {
+    flex-direction: column;
+  }
+
+  .sheet .card-facts,
+  .sheet .card-facts p {
+    align-items: center;
+    text-align: center;
+  }
+
+  .sheet .friend,
+  .sheet.catalogue .shop-item,
+  .sheet.own-card .shop-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.5rem;
+  }
+
+  .sheet .friend :is(.friend-buttons, .actions) {
+    flex-wrap: wrap;
+  }
+
+  .dressing-part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .emote-list,
+  .decorate-head {
+    flex-wrap: wrap;
+  }
+
+  .pet-needs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pet-sheet .pet-foods li {
+    display: flex;
+    flex-wrap: wrap;
+    padding-bottom: 0.4rem;
+  }
+
+  .frog-colours {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

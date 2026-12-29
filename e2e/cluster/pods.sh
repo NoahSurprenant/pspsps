@@ -42,7 +42,7 @@ case "${1:-}" in
     # The admin: a guest made on a first pod, then listed by player ID in every pod's settings (as production lists its
     # admins). Its cookie works on every pod: the key ring is in the database.
     start pod-a 8081 >&2
-    headers=$(curl -fs -D - -o /dev/null -X POST http://localhost:8081/auth/guest)
+    headers=$(curl -fs -D - -o /dev/null -X POST -H 'Origin: http://localhost:8081' http://localhost:8081/auth/guest)
     cookie=$(sed -n 's/^[Ss]et-[Cc]ookie: \(pspsps=[^;]*\).*/\1/p' <<< "$headers")
     id=$(curl -fs -H "Cookie: $cookie" http://localhost:8081/api/me | jq -r .id)
     test -n "$cookie" && test -n "$id"

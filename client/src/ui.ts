@@ -1,5 +1,5 @@
 import { whenSeen } from "./whenSeen";
-import { el } from "./dom";
+import { drawnWords, el, unseen } from "./dom";
 import { FRAME_RATES, type FrameRate } from "./frameLimit";
 import { exitAction, exitSide } from "./doors";
 import { openOnFocus } from "./hatches";
@@ -7,7 +7,7 @@ import { emoteBar, emoteForKey, isTyping } from "./emotes";
 import { isThrowKey } from "./throwing";
 import type { Fishing } from "./fishing";
 import { canGoTo, friendButtons, friendStatus, sections, whereIs, type FriendAction, type Here } from "./friends";
-import { coatOf } from "./fur";
+import { furFace, worldFace } from "./catFace";
 import { visitorChoices, type FurnitureLeft } from "./home";
 import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import { catnipPanel, type HaulMaker } from "./catnipDialog";
@@ -34,6 +34,7 @@ import type { PawFourPanel } from "./pawFourDialog";
 import type { DjMixPanel } from "./djMixDialog";
 import type { CartBank } from "./cartRunSession";
 import { activityLabel } from "./roomActivities";
+import { textFit } from "./textFit";
 import type { TourSheet } from "./tourQuiz";
 import { drawMap } from "./worldMap";
 import { exitsOf, type Exit } from "./overworld";
@@ -55,7 +56,7 @@ import type { CardFrog } from "./pets";
 import { pageTitle } from "./title";
 import { onceSeenFor } from "./walkMark";
 import type {
-  DoorView, PropView, Emote, FireSenseiScreen, WaterSenseiScreen, FurColor, Friend, FurnitureView, HomeVisitors, MutedView, Player, PlayerCard, RoomSnapshot, Shop,
+  DoorView, PropView, Emote, FireSenseiScreen, WaterSenseiScreen, Friend, FurnitureView, HomeVisitors, MutedView, Player, PlayerCard, RoomSnapshot, Shop,
   WorldSummary, ShopItem,
 } from "./types";
 
@@ -135,6 +136,11 @@ export interface DecorateActions {
 export class Overlay {
   // Listeners that belong to what is showing (the room's emote keys): every show* ends them.
   private showing = new AbortController();
+  // The word that the connection is down, while it is (setConnection).
+  private connection: HTMLElement | undefined;
+  private connectionSaid = false;
+  // What the trouble page's button does: the newest try's (showTrouble).
+  private tryAgain: (() => void) | undefined;
   // Listeners of the decorating panel, while it shows.
   private decorating: AbortController | undefined;
   private fishing: FishingControls | undefined;
@@ -147,20 +153,29 @@ export class Overlay {
   /** Opens the friends list: the room bar has a Friends button once this is set. */
   onFriends: (() => void) | undefined;
 
-  constructor(private readonly root: HTMLElement) {}
+  constructor(private readonly root: HTMLElement) {
+    fitText();
+    window.addEventListener("resize", () => {
+      fitText();
+      // A game's signs may take another line on a screen turned round.
+      this.placeConnection();
+    });
+  }
 
-  /** The sign-in card, in front of the town with a cat sitting in it (a picture only: hidden from screen readers). */
+  /** The start: the game's name and the ways in, over the town with a cat sitting in it (index.html). */
   showSignIn(providers: string[], signIn: (provider: string) => void, guest: () => void, note?: Note): void {
-    const scene = el("div", { className: "sign-in-scene" });
-    scene.setAttribute("aria-hidden", "true");
     this.replace(
-      scene,
-      panel(
-        el("h1", { text: "pspsps" }),
-        el("p", { text: "A town full of cats. Come hang out." }),
-        ...providers.map((provider) => button(`Sign in with ${provider}`, () => signIn(provider), "primary")),
-        button("Play as a guest", guest),
-        ...noteParagraph(note),
+      el("div", { className: "panel start" },
+        el("div", { className: "start-name" },
+          // Drawn as the game's own lettering (style.css): the words are for a screen reader.
+          el("h1", {}, unseen("pspsps")),
+          el("p", { text: "A town full of cats. Come hang out." }),
+          ...noteParagraph(note),
+        ),
+        el("div", { className: "start-ways" },
+          button("Play as a guest", guest, "primary"),
+          ...providers.map((provider) => button(`Sign in with ${provider}`, () => signIn(provider))),
+        ),
       ),
     );
   }
@@ -169,7 +184,7 @@ export class Overlay {
   showBanned(ban: Sanction): void {
     const [until, why] = bannedLines(ban);
     this.replace(
-      panel(
+      stoppedPanel(
         el("h1", { text: "pspsps" }),
         el("p", { text: until, className: "banned" }),
         el("p", { text: why }),
@@ -180,12 +195,28 @@ export class Overlay {
   /** This tab stopped: the player opened the game in another one. */
   showReplaced(playHere: () => void): void {
     this.replace(
-      panel(
+      stoppedPanel(
         el("h1", { text: "pspsps" }),
         el("p", { text: "You've joined from another tab." }),
         button("Play here instead", playHere, "primary"),
       ),
     );
+  }
+
+  /**
+   * The game couldn't be reached at all: <message>, read out as it shows, and a button that tries again, which has the
+   * focus. Told again while it shows (the next try failed too), it stays as it is, neither read out nor focused anew.
+   */
+  showTrouble(message: string, again: () => void): void {
+    this.tryAgain = again;
+    if (this.root.querySelector(".panel.trouble")) return;
+    const said = el("p", { className: "error", text: message });
+    said.setAttribute("role", "alert");
+    const press = button("Try again", () => this.tryAgain?.(), "primary");
+    const page = stoppedPanel(el("h1", { text: "pspsps" }), said, press);
+    page.classList.add("trouble");
+    this.replace(page);
+    press.focus();
   }
 
   /**
@@ -203,24 +234,19 @@ export class Overlay {
     fur?: FurChoice,
   ): void {
     const saving = player.isGuest && save.providers.length > 0
-      ? [
+      ? [el("div", { className: "saving" },
           el("p", { text: "You're a guest: your cat lasts as long as this browser remembers you." }),
-          ...save.providers.map((provider) => button(`Save your cat with ${provider}`, () => save.link(provider), "primary")),
-        ]
+          ...save.providers.map((provider) => button(`Save your cat with ${provider}`, () => save.link(provider))),
+        )]
       : [];
     this.replace(
       panel(
         el("h1", { text: `Hi, ${player.displayName}!` }),
         ...noteParagraph(note),
-        ...saving,
         ...(fur && fur.furs.length > 1 ? [furChooser(fur)] : [el("p", { className: "fur-tip", text: "In the game, tap your cat to choose its fur." })]),
-        el("p", { text: "Pick a world." }),
-        ...worlds.map((world) => {
-          const full = world.population >= world.capacity;
-          const pick = button(`${world.name} · ${world.population}/${world.capacity}`, () => enter(world.id), "world");
-          pick.disabled = full;
-          return pick;
-        }),
+        el("h2", { text: "Pick a world." }),
+        el("div", { className: "worlds" }, ...worlds.map((world) => worldButton(world, enter))),
+        ...saving,
         ...(frame ? [frameRateChooser(frame)] : []),
         button("Sign out", signOut, "quiet"),
       ),
@@ -242,7 +268,7 @@ export class Overlay {
     // A muted player sees why and until when in place of the chat box (setChatMute).
     const muted = el("p", { className: "muted-note", id: "muted-note" });
     muted.hidden = true;
-    const form = el("form", { className: "chat-bar" }, muted, input, button("Send", () => {}, "primary"));
+    const form = el("form", { className: "chat-bar" }, muted, input, drawn(button("Send", () => {}, "primary"), "send"));
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const text = input.value.trim();
@@ -257,7 +283,7 @@ export class Overlay {
         const pick = button(label, () => {
           closeEmotes();
           emote(name);
-        });
+        }, `emote-pick ${name}`);
         pick.title = `${label} (${key})`;
         pick.setAttribute("aria-keyshortcuts", key);
         return pick;
@@ -265,10 +291,10 @@ export class Overlay {
       ...tourButton(keys.tour, () => closeEmotes()),
     );
     choices.hidden = true;
-    const openEmotes = button("😺 Emotes", () => {
+    const openEmotes = drawn(button("Emotes", () => {
       choices.hidden = !choices.hidden;
       openEmotes.setAttribute("aria-expanded", String(!choices.hidden));
-    }, "emote-toggle");
+    }), "emote-toggle");
     openEmotes.setAttribute("aria-haspopup", "true");
     openEmotes.setAttribute("aria-expanded", "false");
     const closeEmotes = () => {
@@ -277,7 +303,7 @@ export class Overlay {
     };
     // A finger's throw button beside the emotes (a mouse and keyboard throw with T, and show none).
     const aim = keys.aim;
-    const throwButton = aim ? [button("Throw", () => aim.toggle(), "throw-toggle")] : [];
+    const throwButton = aim ? [drawn(button("Throw", () => aim.toggle()), "throw-toggle")] : [];
     for (const toggle of throwButton) {
       toggle.title = "Throw (T)";
       toggle.setAttribute("aria-keyshortcuts", "T");
@@ -286,16 +312,15 @@ export class Overlay {
     const emotes = el("div", { className: "emote-bar" }, openEmotes, ...throwButton, choices);
     // The room the cat arrived in, until it walks into another (setHere).
     this.here = undefined;
-    const map = button("", () => this.showMap(room, keys.travel, keys.goHome), "map-toggle");
-    map.setAttribute("aria-label", "World map");
+    const map = drawn(button("World map", () => this.showMap(room, keys.travel, keys.goHome)), "bar-map");
     map.setAttribute("aria-haspopup", "dialog");
     this.replace(
       // Small, to leave the room in view: the coins, friends, world map and world picker.
       el("div", { className: "room-bar" },
-        el("span", { className: "coins", id: "coins", text: coinText(coins) }),
-        ...(this.onFriends ? [button("Friends", this.onFriends)] : []),
+        el("span", { className: "coins", id: "coins" }, ...drawnWords(coinText(coins))),
+        ...(this.onFriends ? [drawn(button("Friends", this.onFriends), "bar-friends")] : []),
         ...(room.rooms.length >= 2 ? [map] : []),
-        button("Worlds", leave, "quiet"),
+        drawn(button("Worlds", leave), "bar-worlds"),
       ),
       // The cat, the doors and the catalogue are drawn on the canvas, which the keyboard can't reach: a button for each,
       // unseen until it has focus.
@@ -377,6 +402,18 @@ export class Overlay {
     this.root.querySelector<HTMLElement>("nav.doors")?.replaceChildren(...exitButtons(exits, throughDoor));
   }
 
+  /**
+   * What there is to do in the room the cat has walked into, in place of the last room's: its <props> as the scene draws
+   * them, at their spots in the world. A focused button that goes leaves the focus at the top of the room's buttons.
+   */
+  setActivities(props: readonly PropView[], use: (prop: PropView) => void): void {
+    const links = this.root.querySelector<HTMLElement>(".keyboard-links");
+    const activities = links?.querySelector(".activities");
+    const focused = activities?.contains(document.activeElement);
+    activities?.replaceChildren(...activityButtons(props, use));
+    if (focused) links?.querySelector("button")?.focus();
+  }
+
   /** Whether the player's cat is within reach of a pond: the Fish button shows only then. */
   setPondNear(near: boolean): void {
     this.pondNear = near;
@@ -401,7 +438,7 @@ export class Overlay {
     box.hidden = state === "idle" && !this.pondNear;
     switch (state) {
       case "idle":
-        box.replaceChildren(button("🎣 Fish", controls.fish));
+        box.replaceChildren(worded(button("🎣 Fish", controls.fish, "primary")));
         break;
       case "casting":
         box.replaceChildren(el("span", { text: "Casting…" }));
@@ -421,7 +458,7 @@ export class Overlay {
   setCoins(coins: number): void {
     const counter = this.root.querySelector<HTMLElement>("#coins");
     if (counter) {
-      counter.textContent = coinText(coins);
+      counter.replaceChildren(...drawnWords(coinText(coins)));
     }
   }
 
@@ -583,7 +620,6 @@ export class Overlay {
     muted: boolean, safety: (action: SafetyAction) => void, moderate?: (request: ModerationRequest) => void,
   ): void {
     const visit = visitHome ? [button("Visit home", visitHome)] : [];
-    const swatch = swatchOf(card.furColor);
     const status = friendStatus(card.friendState);
     const wearing = wearingLine(card);
     // An admin's Moderate section, kept open (and its reason kept) when the same card is brought up to date.
@@ -595,12 +631,14 @@ export class Overlay {
       ? [moderateSection(card.displayName, card.moderation, moderate, (message) => this.say(message), before ?? undefined)]
       : [];
     this.openDialog({ kind: "card", playerId: card.playerId }, "player-card",
-      el("h2", { text: card.displayName, id: "dialog-title" }),
-      portrait(picture),
-      el("p", { className: "fur" }, swatch, el("span", { text: `${card.furColor} fur` })),
-      ...(wearing ? [el("p", { text: wearing, className: "wearing" })] : []),
-      ...ninjaRank(card.gems),
-      ...(status ? [el("p", { text: status, className: "friend-status" })] : []),
+      openingHeading(card.displayName),
+      el("div", { className: "card-top" },
+        portrait(picture),
+        el("div", { className: "card-facts" },
+          el("p", { className: "fur" }, furFace(card.furColor), el("span", { text: `${card.furColor} fur` })),
+          ...(wearing ? [el("p", { text: wearing, className: "wearing" })] : []),
+          ...ninjaRank(card.gems),
+          ...(status ? [el("p", { text: status, className: "friend-status" })] : []))),
       el("div", { className: "actions" },
         ...friendButtons(card.friendState).map((b) => button(b.label, () => act(b.action), b.primary ? "primary" : "")),
         ...visit),
@@ -621,6 +659,19 @@ export class Overlay {
     if (this.dialog) {
       this.dialog.closed = closed;
     }
+  }
+
+  // Said on the start screen or the world list, under its title, in place of the last thing said there: what went wrong (an
+  // <error>, in red), or news. Not on a page that says the tab has stopped (a ban, another tab): what that cut off fails
+  // after it, and says nothing the page doesn't.
+  private sayOnPanel(message: string, error: boolean): void {
+    const panel = this.root.querySelector<HTMLElement>(".panel:not(.stopped)");
+    if (!panel) return;
+    panel.querySelector("#panel-message")?.remove();
+    const line = el("p", { className: error ? "error" : "note", id: "panel-message", text: message });
+    line.setAttribute("role", error ? "alert" : "status");
+    panel.querySelector("h1")?.after(line);
+    panel.scrollTop = 0;
   }
 
   // Says <message> in the open dialog (its message line), as the toast would behind it.
@@ -701,19 +752,19 @@ export class Overlay {
       return pick;
     };
     const row = (friend: Friend, ...children: Node[]) =>
-      el("li", { className: "friend" }, name(friend), ...children);
+      el("li", { className: "friend" }, furFace(friend.furColor), name(friend), ...children);
 
     // The player's own home lives here, with the homes of their friends, rather than in the room bar, which a folded
     // phone has no room left in.
     const parts: Node[] = [
-      el("h2", { text: "Friends", id: "dialog-title" }),
+      openingHeading("Friends"),
       el("div", { className: "home-row" },
         atHome
           ? el("p", { text: "You're home." })
-          : button("Go home", actions.goHome, "primary")),
+          : button("Go home", actions.goHome, "primary go-home")),
     ];
     if (list.length === 0) {
-      parts.push(el("p", { text: "No friends yet. Tap a cat to see its card and add it." }));
+      parts.push(el("p", { className: "empty no-friends", text: "No friends yet. Tap a cat to see its card and add it." }));
     }
     if (friends.length > 0) {
       parts.push(el("ul", { className: "friend-list" }, ...friends.map((friend) => {
@@ -742,6 +793,7 @@ export class Overlay {
     if (muted.length > 0) {
       parts.push(el("h3", { text: "Muted" }), el("ul", { className: "friend-list muted-list" }, ...muted.map((cat) =>
         el("li", { className: "friend" },
+          furFace(cat.furColor),
           el("span", { className: "name", text: cat.displayName }),
           labelled("Unmute", `Unmute ${cat.displayName}`, () => actions.unmute(cat.playerId))))));
     }
@@ -758,7 +810,7 @@ export class Overlay {
     this.openDialog({ kind: "catalogue" }, "catalogue",
       openingHeading("Catalogue"),
       el("p", { className: "catalogue-blurb", text: catalogueBlurb(shop) }),
-      el("p", { className: "purse", text: `You have ${coinText(shop.coins)}` }),
+      el("p", { className: "purse" }, ...drawnWords(`You have ${coinText(shop.coins)}`)),
       sortChoice(sort, (chosen) => {
         // Kept for next time, and the catalogue drawn again in that order (in place: the choice keeps the focus).
         keepCatalogueSort(() => localStorage, chosen);
@@ -790,7 +842,7 @@ export class Overlay {
       openingHeading("Dressing room"),
       el("p", { className: "dressing-blurb", text: "Try on anything the shop sells. Nothing is bought until you say so." }),
       portrait(picture),
-      el("p", { className: "purse", text: `You have ${coinText(coins)}` }),
+      el("p", { className: "purse" }, ...drawnWords(`You have ${coinText(coins)}`)),
       el("div", { className: "dressing-parts" }, ...room.parts.map((part) => dressingChoice(part, (value) => {
         choose(part.part, value);
         // The mirror is drawn again, and the choice is a new element: the focus goes to it, whether or not the old one
@@ -817,11 +869,12 @@ export class Overlay {
    * which opens an inline text box with Save and Cancel), a picture of their cat as it looks now, what it wears, and
    * everything they have to wear, with Wear or Take off (a fur is changed, not taken off). `act` runs a button's change.
    * `goHome`, set unless the player is already home, adds a "Go home" button under their cat's picture. `frogs` lists
-   * the player's frogs, each opening its sheet, to walk or care for it from anywhere.
+   * the player's frogs, each opening its sheet, to walk or care for it from anywhere. `pictures` shows each thing to wear.
    */
   showOwnCard(
     name: string, shop: Shop, picture: CatPicture, act: (action: ShopAction, itemId: string) => void,
     rename: OwnCardRename, playerId?: string, goHome?: () => void, frogs?: { rows: readonly CardFrog[]; open: (petId: string) => void },
+    pictures?: (item: ShopItem) => CatPicture | undefined,
   ): void {
     const nameOf = (id: string | null | undefined) => (id ? shop.items.find((item) => item.id === id)?.name : undefined);
     const wearing = wearingLine({
@@ -830,18 +883,21 @@ export class Overlay {
       clothesNames: [shop.feet, shop.body, shop.face, shop.hand].map(nameOf).filter((name): name is string => name !== undefined),
     });
     this.openDialog({ kind: "own-card" }, "player-card own-card",
-      openingHeading(name),
-      rename.editing ? renameForm(name, rename) : renameButton(rename.start),
-      portrait(picture),
-      ...(goHome ? [button("Go home", goHome)] : []),
-      el("p", { className: "fur" }, swatchOf(shop.furColor), el("span", { text: `${shop.furColor} fur` })),
-      el("p", { text: wearing ?? "Wearing nothing yet", className: "wearing" }),
-      ...ninjaRank(shop.gems),
+      el("div", { className: "card-head" }, openingHeading(name), ...(rename.editing ? [] : [renameButton(rename.start)])),
+      ...(rename.editing ? [renameForm(name, rename)] : []),
+      // Its picture, and beside it what it is and the way home.
+      el("div", { className: "card-top" },
+        portrait(picture),
+        el("div", { className: "card-facts" },
+          el("p", { className: "fur" }, furFace(shop.furColor), el("span", { text: `${shop.furColor} fur` })),
+          el("p", { text: wearing ?? "Wearing nothing yet", className: "wearing" }),
+          ...ninjaRank(shop.gems),
+          ...(goHome ? [button("Go home", goHome, "primary go-home")] : []))),
       ...(frogs ? cardFrogsSection(frogs.rows, frogs.open) : []),
       ...(hasBoughtToWear(shop)
         ? []
         : [el("p", { className: "wardrobe-hint", text: "Hats and collars are sold from the catalogue in the Cat Shop, off Town Square." })]),
-      ...sectionsOf(wardrobeSections(shop), act),
+      ...sectionsOf(wardrobeSections(shop), act, pictures),
       ...(playerId ? [details(playerId)] : []),
     );
     if (rename.editing) {
@@ -868,6 +924,7 @@ export class Overlay {
     if (dialog?.element.open) {
       dialog.element.close();
     }
+    this.placeConnection();
     dialog?.element.remove();
     if (byPlayer) {
       dialog?.closed?.();
@@ -880,13 +937,14 @@ export class Overlay {
     const current = this.dialog;
     if (current?.element.open && sameDialog(current.open, open)) {
       refreshInPlace(current.element, children);
+      this.placeConnection();
       return;
     }
     this.closeDialog();
     const dialog = el("dialog", { className: `sheet ${className}` },
       ...children,
       el("p", { className: "dialog-message", id: "dialog-message" }),
-      button("Close", () => this.closeDialog(true), "quiet"),
+      closeButton(() => this.closeDialog(true)),
     );
     dialog.setAttribute("aria-labelledby", "dialog-title");
     dialog.addEventListener("close", () => {
@@ -906,6 +964,58 @@ export class Overlay {
     this.root.append(dialog);
     this.dialog = { element: dialog, open };
     dialog.showModal();
+    this.placeConnection();
+  }
+
+  /**
+   * Says that the connection is down (<words>), with a button that tries <again>; nothing with undefined. It stays
+   * whatever shows, in the open dialog if there is one (the page behind it takes no taps).
+   */
+  setConnection(words: string | undefined, again: () => void): void {
+    this.setNote(words, "Try again", again, "alert");
+  }
+
+  /** Says, where a lost connection is said, that the game was updated since this page loaded, with a button that does <load>. */
+  offerUpdate(load: () => void): void {
+    this.setNote("A new version is ready.", "Load it", load, "status");
+  }
+
+  /** Whether the player has written something that isn't sent yet. */
+  get isWriting(): boolean {
+    return [...this.root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input:not([type=radio], [type=checkbox]), textarea")]
+      .some((field) => field.value !== "");
+  }
+
+  private setNote(words: string | undefined, action: string, act: () => void, role: "alert" | "status"): void {
+    this.connection?.remove();
+    this.connection = undefined;
+    this.connectionSaid = false;
+    if (words === undefined) return;
+    const said = el("p", { text: words });
+    const note = el("div", { className: "connection-note" }, said, button(action, act, "primary"));
+    // Read out as it comes; only then (placeConnection).
+    note.setAttribute("role", role);
+    this.connection = note;
+    this.placeConnection();
+    this.connectionSaid = true;
+  }
+
+  // Where the word on the connection covers nothing to press: under the title of the sheet or panel showing, in its flow; under
+  // the signs of a game; else under the room bar (style.css).
+  private placeConnection(): void {
+    const note = this.connection;
+    if (!note) return;
+    // Moved to a sheet that opens, or back: an alert put on the page anew would be read out again.
+    if (this.connectionSaid) note.removeAttribute("role");
+    const focused = note.contains(document.activeElement) ? document.activeElement : null;
+    note.style.top = "";
+    const dialog = this.dialog?.element.open ? this.dialog.element : undefined;
+    const sheet = dialog ?? this.root.querySelector<HTMLElement>(".panel");
+    const title = sheet?.querySelector(":scope > :is(h1, h2, .card-head)");
+    if (title) title.after(note);
+    else (sheet ?? this.root).append(note);
+    if (focused instanceof HTMLElement) focused.focus();
+    if (dialog?.classList.contains("cart-run-sheet")) note.style.top = `calc(${signsEnd(dialog)}px / var(--fit, 1))`;
   }
 
   /** Shows <children> in place of whatever was showing, and ends the old view's listeners. */
@@ -916,6 +1026,7 @@ export class Overlay {
     this.showing.abort();
     this.showing = new AbortController();
     this.root.replaceChildren(...children);
+    this.placeConnection();
     // Outside a room (showRoom names it), the game's name.
     document.title = pageTitle();
   }
@@ -952,12 +1063,12 @@ export class Overlay {
   showDjBooth(choices: readonly { id: string; name: string; playing: boolean }[], play: (track: string) => void, mix: () => void): void {
     const mixer = button("Mix a song", mix, "primary");
     mixer.dataset.focusKey = "mix";
-    this.openDialog({ kind: "dj-booth" }, "dj-booth", openingHeading("DJ booth"),
+    this.openDialog({ kind: "dj-booth" }, "dj-booth neon", openingHeading("DJ booth"),
       el("p", { text: "Mix a song from loops, just for you, and earn coins." }),
       el("div", { className: "actions" }, mixer),
       el("p", { text: "Or put on a track: the dance floor lights up to it for everyone here." }),
       el("div", { className: "actions" }, ...choices.map((choice) => {
-        const pick = button(choice.name, () => play(choice.id), choice.playing ? "primary" : "");
+        const pick = button(choice.name, () => play(choice.id));
         pick.setAttribute("aria-pressed", String(choice.playing));
         // Brought up to date in place, the button that had the focus keeps it.
         pick.dataset.focusKey = `track-${choice.id}`;
@@ -983,7 +1094,7 @@ export class Overlay {
 
   /** Opens the DJ mixer, docked under the room so the player's cat stays in sight. */
   showDjMixer(panel: DjMixPanel): void {
-    this.openDialog({ kind: "dj-mix" }, "dj-mix-sheet", panel.element);
+    this.openDialog({ kind: "dj-mix" }, "dj-mix-sheet neon", panel.element);
     const dialog = this.dialog;
     if (dialog?.element.contains(panel.element)) {
       dialog.dismissed = panel.dispose;
@@ -995,32 +1106,32 @@ export class Overlay {
 
   /** Opens Mine Cart Run over the room. */
   showCartRun(bank: CartBank, ride: RideMaker): void {
-    this.openDialog({ kind: "cart-run" }, "cart-run-sheet", cartRunPanel(bank, ride, () => this.closeDialog(true)).element);
+    this.openDialog({ kind: "cart-run" }, "cart-run-sheet mine", cartRunPanel(bank, ride, () => this.closeDialog(true)).element);
   }
 
   /** Opens the herding game over the whole screen. */
   showHerding(bank: HerdBank, make: HerdMaker): void {
-    this.openDialog({ kind: "herding" }, "cart-run-sheet", herdingPanel(bank, make).element);
+    this.openDialog({ kind: "herding" }, "cart-run-sheet meadow", herdingPanel(bank, make).element);
   }
 
   /** Opens Catnip Haul over the whole screen. */
   showCatnip(bank: CartBank, make: HaulMaker): void {
-    this.openDialog({ kind: "catnip" }, "cart-run-sheet", catnipPanel(bank, make, () => this.closeDialog(true)).element);
+    this.openDialog({ kind: "catnip" }, "cart-run-sheet haul", catnipPanel(bank, make, () => this.closeDialog(true)).element);
   }
 
   /** Opens a table of Paw Four over the whole screen. */
   showPawFour(panel: PawFourPanel): void {
-    this.openDialog({ kind: "paw-four" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "paw-four" }, "cart-run-sheet library", panel.element);
   }
 
   /** Opens Pizza Rush over the whole screen. */
   showPizza(bank: CartBank, make: KitchenMaker): void {
-    this.openDialog({ kind: "pizza" }, "cart-run-sheet", pizzaPanel(bank, make, () => this.closeDialog(true)).element);
+    this.openDialog({ kind: "pizza" }, "cart-run-sheet kitchen", pizzaPanel(bank, make, () => this.closeDialog(true)).element);
   }
 
   /** Opens the Dojo's card duels over the whole screen. */
   showDojo(panel: DojoPanel): void {
-    this.openDialog({ kind: "dojo" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "dojo" }, "cart-run-sheet scroll", panel.element);
   }
 
   /**
@@ -1055,22 +1166,22 @@ export class Overlay {
 
   /** Opens a table of Fire Stones over the whole screen. */
   showFire(panel: FirePanel): void {
-    this.openDialog({ kind: "fire" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "fire" }, "cart-run-sheet scroll ember", panel.element);
   }
 
   /** Opens a table of Cascade Run over the whole screen. */
   showWater(panel: WaterPanel): void {
-    this.openDialog({ kind: "water" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "water" }, "cart-run-sheet scroll river", panel.element);
   }
 
   /** Opens the Alpine Slide over the whole screen. */
   showSlide(panel: SlidePanel): void {
-    this.openDialog({ kind: "slide" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "slide" }, "cart-run-sheet trail", panel.element);
   }
 
   /** Opens a table of Summit Siege over the whole screen. */
   showSnow(panel: SnowPanel): void {
-    this.openDialog({ kind: "snow" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "snow" }, "cart-run-sheet ice", panel.element);
   }
 
   /**
@@ -1093,39 +1204,50 @@ export class Overlay {
 
   /** Opens the Cove's binoculars over the whole screen. */
   showBinoculars(): void {
-    this.openDialog({ kind: "binoculars" }, "cart-run-sheet", binocularsPanel().element);
+    this.openDialog({ kind: "binoculars" }, "cart-run-sheet cove", binocularsPanel().element);
   }
 
   /** Opens the surfing game over the whole screen, at its start card. */
   showSurf(bank: SurfBank, make: SurfMaker): SurfSession {
     const panel = surfPanel(bank, make, () => this.closeDialog(true));
-    this.openDialog({ kind: "surf" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "surf" }, "cart-run-sheet shack", panel.element);
     return panel.session;
   }
 
   /** Opens Island Flight over the whole screen, at its start card. */
   showFlight(bank: FlightBank, make: FlightMaker): FlightSession {
     const panel = flightPanel(bank, make, () => this.closeDialog(true));
-    this.openDialog({ kind: "flight" }, "cart-run-sheet", panel.element);
+    this.openDialog({ kind: "flight" }, "cart-run-sheet hangar", panel.element);
     return panel.session;
   }
 
   /** Opens Tube Tow over the whole screen. */
   showTube(bank: CartBank, make: WakeMaker): void {
-    this.openDialog({ kind: "tube" }, "cart-run-sheet", tubePanel(bank, make, () => this.closeDialog(true)).element);
+    this.openDialog({ kind: "tube" }, "cart-run-sheet wake", tubePanel(bank, make, () => this.closeDialog(true)).element);
   }
 
   /**
    * A short message over the room. <inDialog>: said in the open card or list too (the toast is behind it); not for news of
-   * the room (a track put on), which mustn't overwrite what the open dialog says.
+   * the room (a track put on), which mustn't overwrite what the open dialog says, nor show on the world list.
    */
   toast(message: string, inDialog = true): void {
+    this.tell(message, inDialog, false);
+  }
+
+  /** What went wrong, said as toast() says things: on the start screen or the world list it is an error, in red. */
+  problem(message: string): void {
+    this.tell(message, true, true);
+  }
+
+  private tell(message: string, inDialog: boolean, error: boolean): void {
     const line = inDialog ? this.dialog?.element.querySelector<HTMLElement>("#dialog-message") : null;
     if (line) {
       line.textContent = message;
     }
     const toast = this.root.querySelector<HTMLElement>("#toast");
     if (!toast) {
+      // The start or the world list: said on the panel itself, over the buttons that try it again.
+      if (inDialog) this.sayOnPanel(message, error);
       return;
     }
     toast.textContent = message;
@@ -1137,13 +1259,16 @@ export class Overlay {
 /** One item in the shop: a fur's colour, its name, its price or whether it's worn, and its button. */
 function shopItem(row: ShopRow, act: (action: ShopAction, itemId: string) => void, picture?: CatPicture): HTMLElement {
   const { item } = row;
-  const status = el("span", { className: "item-status", id: `item-${item.id}`, text: row.reason ? `${row.status} · ${row.reason}` : row.status });
+  // The price on a tag of its own, and after it what is still needed for it.
+  const status = el("span", { className: "item-status", id: `item-${item.id}` },
+    el("span", { className: row.status.startsWith("🪙") ? "price-tag" : "item-standing" }, ...drawnWords(row.status)),
+    ...(row.reason ? [unseen(" · "), el("span", { className: "item-reason", text: row.reason })] : []));
   const children: Node[] = [];
   if (picture) {
     // The player's cat with the item on: what it is, and how it would look, before buying.
     children.push(portrait(picture, "item-picture", 64));
   } else if (item.furColor) {
-    children.push(swatchOf(item.furColor));
+    children.push(furFace(item.furColor));
   }
   children.push(el("span", { className: "item-name", text: item.name }), status);
   const action = row.button;
@@ -1160,13 +1285,13 @@ function shopItem(row: ShopRow, act: (action: ShopAction, itemId: string) => voi
   return el("li", { className: "shop-item" }, ...children);
 }
 
-/** A fur colour as a small round swatch: its body colour, and its accent. */
-function swatchOf(fur: FurColor): HTMLElement {
-  const coat = coatOf(fur);
-  const swatch = el("span", { className: "swatch" });
-  swatch.style.background = `linear-gradient(135deg, ${coat.body} 55%, ${coat.accent} 55%)`;
-  swatch.setAttribute("aria-hidden", "true");
-  return swatch;
+/** A world to pick: a cat of its kind, its name, and how many cats are in it of how many it holds; off when it is full. */
+function worldButton(world: WorldSummary, enter: (worldId: string) => void): HTMLButtonElement {
+  const count = `${world.population}/${world.capacity}`;
+  const pick = button("", () => enter(world.id), "world");
+  pick.append(worldFace(world.id), el("span", { text: world.name }), unseen("·"), el("span", { className: "world-count", text: count }));
+  pick.disabled = world.population >= world.capacity;
+  return pick;
 }
 
 /** How often the room is drawn, as the player set it: kept by the page, which applies it on the next frame. */
@@ -1187,7 +1312,7 @@ export interface FurChoice {
 function furChooser(fur: FurChoice): HTMLElement {
   const buttons = fur.furs.map((item) => {
     const pick = button("", () => fur.choose(item.id), "fur");
-    pick.append(swatchOf(item.fur), el("span", { text: item.fur }));
+    pick.append(furFace(item.fur), el("span", { text: item.fur }));
     pick.setAttribute("aria-label", item.name);
     pick.setAttribute("aria-pressed", String(item.worn));
     return pick;
@@ -1195,7 +1320,7 @@ function furChooser(fur: FurChoice): HTMLElement {
   const group = el("div", { className: "fur-choice" }, ...buttons);
   group.setAttribute("role", "group");
   group.setAttribute("aria-labelledby", "fur-choice-title");
-  return el("div", { className: "fur-chooser" }, el("p", { id: "fur-choice-title", text: "Your cat's fur" }), group);
+  return el("div", { className: "fur-chooser" }, el("h2", { id: "fur-choice-title", text: "Your cat's fur" }), group);
 }
 
 function frameRateChooser(frame: FrameRateChoice): HTMLElement {
@@ -1241,11 +1366,16 @@ function keyboardLinks(room: RoomSnapshot, throughDoor: (door: DoorView) => void
     button("Your cat", keys.yourCat),
     ...(keys.catalogue ? [button("Open the catalogue", keys.catalogue)] : []),
     nav,
-    ...(room.props ?? []).flatMap((prop) => {
-      const label = activityLabel(prop, room.props ?? []);
-      return label ? [button(label, () => keys.activity(prop))] : [];
-    }),
+    el("div", { className: "activities" }, ...activityButtons(room.props ?? [], keys.activity)),
   );
+}
+
+/** A button for each thing there is to do among a room's <props>. */
+function activityButtons(props: readonly PropView[], use: (prop: PropView) => void): HTMLElement[] {
+  return props.flatMap((prop) => {
+    const label = activityLabel(prop, props);
+    return label ? [button(label, () => use(prop))] : [];
+  });
 }
 
 function exitButtons(exits: Exit[], throughDoor: (door: DoorView) => void): HTMLElement[] {
@@ -1368,6 +1498,19 @@ function panel(...children: Node[]): HTMLElement {
   return el("div", { className: "panel" }, ...children);
 }
 
+/** Keeps the size at which a game's signs and keys all fit (gameUi.css), for the screen and the player's size of lettering now. */
+function fitText(): void {
+  const page = document.documentElement;
+  page.style.setProperty("--fit", String(textFit(window.innerWidth, window.innerHeight, parseFloat(getComputedStyle(page).fontSize))));
+}
+
+/** A panel of a tab that has stopped, or can't start, which says why and nothing else (sayOnPanel). */
+function stoppedPanel(...children: Node[]): HTMLElement {
+  const made = panel(...children);
+  made.classList.add("stopped");
+  return made;
+}
+
 /** A button; a "submit" one sends its form (its `onClick` isn't used: the form's submit is). */
 function button(
   text: string, onClick: () => void, className = "", type: "button" | "submit" = className === "primary" && text === "Send" ? "submit" : "button",
@@ -1378,6 +1521,29 @@ function button(
     element.addEventListener("click", onClick);
   }
   return element;
+}
+
+/** <button> with a picture in place of its words (roomUi.css draws one for <picture>), which stay its name and its tooltip. */
+function drawn(button: HTMLButtonElement, picture: string): HTMLButtonElement {
+  const words = button.textContent ?? "";
+  button.classList.add("drawn-button", picture);
+  button.title = words;
+  button.replaceChildren(unseen(words));
+  return button;
+}
+
+/** <button> with its words' emoji drawn in the game's own art. */
+function worded(button: HTMLButtonElement): HTMLButtonElement {
+  button.replaceChildren(...drawnWords(button.textContent ?? ""));
+  return button;
+}
+
+/** A dialog's Close: a cross (style.css, gameUi.css), its word its name and its tooltip. */
+function closeButton(close: () => void): HTMLButtonElement {
+  const made = button("", close, "quiet close");
+  made.append(el("span", { className: "close-word", text: "Close" }));
+  made.title = "Close";
+  return made;
 }
 
 /** A note as a paragraph (an error in red), or nothing. */
@@ -1432,8 +1598,9 @@ function tourButton(tour: (() => void) | undefined, closeEmotes: () => void): HT
 
 /** The small control under the player's own name on their own card, to open the inline Rename box. */
 function renameButton(start: () => void): HTMLElement {
-  const edit = button("Rename", start, "quiet");
+  const edit = button("Rename", start, "quiet rename");
   edit.setAttribute("aria-label", "Rename your cat");
+  edit.title = "Rename your cat";
   return edit;
 }
 
@@ -1650,7 +1817,7 @@ function sameDialog(a: OpenDialog, b: OpenDialog): boolean {
 }
 
 /**
- * Swaps a dialog's contents (all but its message and Close) for `children`, keeping where the player was: the button
+ * Swaps a dialog's contents (all but its message, its Close and word of a lost connection) for `children`, keeping where the player was: the button
  * with the focus (found again by its focus key, the shop's item, or else by its name) and the scroll.
  */
 function refreshInPlace(dialog: HTMLDialogElement, children: Node[]): void {
@@ -1660,7 +1827,7 @@ function refreshInPlace(dialog: HTMLDialogElement, children: Node[]): void {
   const key = active?.dataset.focusKey;
   const focused = active && nameOf(active);
   const scroll = dialog.scrollTop;
-  const kept = [...dialog.children].slice(-2);
+  const kept = dialog.querySelectorAll(":scope > :is(.dialog-message, .close, .connection-note)");
   dialog.replaceChildren(...children, ...kept);
   dialog.scrollTop = scroll;
   if (active?.id && !(active instanceof HTMLButtonElement)) {
@@ -1672,6 +1839,12 @@ function refreshInPlace(dialog: HTMLDialogElement, children: Node[]): void {
       ?? buttons.find((b) => nameOf(b) === focused && !isDisabled(b));
     (again ?? dialog.querySelector<HTMLElement>("button:not(:disabled)"))?.focus();
   }
+}
+
+/** Just under the lowest of the signs across the top of the game in <dialog>, its order and its buttons, in pixels. */
+function signsEnd(dialog: HTMLElement): number {
+  const signs = dialog.querySelectorAll(".cart-run-top > *, .fire-cat, .cart-run-tricks > summary, .cart-run-mute, .pizza-order, :scope > .close");
+  return Math.max(...[...signs].map((sign) => sign.getBoundingClientRect().bottom)) + 8;
 }
 
 function isDisabled(element: HTMLElement): boolean {

@@ -2,6 +2,7 @@ import {
   HttpTransportType, HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection, type IHttpConnectionOptions,
 } from "@microsoft/signalr";
 import type { FriendAction } from "./friends";
+import { reconnectPolicy } from "./reconnect";
 import { appLog, hubTracer, serverFetch } from "./telemetry";
 import type { ModerationRequest, Sanction, Warning } from "./moderation";
 import type { ReportRequest } from "./safety";
@@ -77,16 +78,25 @@ export interface GameEvents {
   muted(mute: Sanction | null): void;
   /** An admin left the player a warning: fetch the warnings (getWarnings) and show them. */
   warned(): void;
-  /** The connection closed and couldn't come back (not this tab stopping it): the server may have refused it. */
+  /** The connection was closed by the server (not this tab stopping it), which may have refused it: SignalR tries no more. */
   closed(): void;
+  /** A try to come back failed: the server may be refusing the player (banned meanwhile), which is asked and told each time. */
+  refused(): void;
+  /** A start went through: the connection is up. */
+  connected(): void;
   /** The connection dropped, and the tab is trying to come back: a banned player is refused, and is told why. */
   reconnecting(): void;
 }
 
+/**
+ * The player signed in on this browser, or null when the server says nobody is (204). Any other answer is a failure, not
+ * "signed out": the page would offer a new guest cat, whose cookie takes the place of the player's own.
+ */
 export async function fetchMe(): Promise<Player | null> {
-  // 200 with the player, or 204 when not signed in.
   const response = await serverFetch("/api/me");
-  return response.status === 200 ? ((await response.json()) as Player) : null;
+  if (response.status === 204) return null;
+  if (response.status !== 200) throw new Error(`The server couldn't say who is signed in (${response.status}).`);
+  return (await response.json()) as Player;
 }
 
 /** The configured providers; none when the request fails, which only hides the sign-in and save buttons. */
@@ -166,13 +176,13 @@ export const hubTransports: readonly IHttpConnectionOptions[] = [
   {},
 ];
 
-/** Makes the hub connection for one of hubTransports. */
-export type HubFactory = (options: IHttpConnectionOptions) => HubConnection;
+/** Makes the hub connection for one of hubTransports, which tells <refused> of each try to come back that failed. */
+export type HubFactory = (options: IHttpConnectionOptions, refused: () => void) => HubConnection;
 
-const buildHub: HubFactory = (options) => new HubConnectionBuilder()
+const buildHub: HubFactory = (options, refused) => new HubConnectionBuilder()
   .withUrl("/hubs/game", options)
   .withHubProtocol(hubTracer.protocol)
-  .withAutomaticReconnect()
+  .withAutomaticReconnect(reconnectPolicy(refused))
   .configureLogging(LogLevel.Warning)
   .build();
 
@@ -187,6 +197,10 @@ export class GameConnection {
   private transport = 0;
   // Set once this tab stops the connection itself (replaced, banned): its close is no surprise.
   private stopping = false;
+  // What the server knew the connection by as it last entered a world: what a tab that comes back names as its own.
+  private tab: string | undefined;
+  // The start under way, if one is.
+  private starting: Promise<void> | undefined;
 
   constructor(private readonly events: GameEvents, private readonly build: HubFactory = buildHub) {
     this.hub = this.connect(this.transport);
@@ -195,9 +209,11 @@ export class GameConnection {
   /** The hub connection for hubTransports[transport], with the game's handlers on it. */
   private connect(transport: number): HubConnection {
     const events = this.events;
-    const hub = this.build(hubTransports[transport] ?? {});
     // Only the connection in use speaks for the tab: one that couldn't connect is dropped.
     const current = () => hub === this.hub;
+    const hub: HubConnection = this.build(hubTransports[transport] ?? {}, () => {
+      if (current() && !this.stopping) events.refused();
+    });
     hub.onreconnecting((error) => appLog.warn("The hub connection dropped; reconnecting", error));
     // Closed for good: stop() (a tab taken over), or a drop the reconnects couldn't get past.
     hub.onclose((error) => error === undefined
@@ -264,13 +280,27 @@ export class GameConnection {
     return hub;
   }
 
+  /**
+   * Gives up a wait for the next try to come back, which SignalR can't cut short: the connection closes instead (closed), and
+   * the page opens it again.
+   */
+  stopWaiting(): void {
+    if (this.hub.state === HubConnectionState.Reconnecting) void this.hub.stop();
+  }
+
   /** Stops the connection for good (the player is banned): no retries. */
   stop(): void {
     this.stopping = true;
     void this.hub.stop();
   }
 
-  async start(): Promise<void> {
+  /** Connects, if it isn't; asked for twice at once, both wait for the one start. */
+  start(): Promise<void> {
+    this.starting ??= this.open().finally(() => (this.starting = undefined));
+    return this.starting;
+  }
+
+  private async open(): Promise<void> {
     if (this.hub.state !== HubConnectionState.Disconnected) {
       return;
     }
@@ -302,11 +332,16 @@ export class GameConnection {
       }
     }
     appLog.info("The hub connection is up");
+    this.events.connected();
   }
 
   /** Calls a hub method, traced when telemetry is on. */
   private call<T = void>(method: string, ...args: unknown[]): Promise<T> {
     return hubTracer.invoke(method, () => this.hub.invoke<T>(method, ...args));
+  }
+
+  get up(): boolean {
+    return this.hub.state === HubConnectionState.Connected;
   }
 
   /** The connection's state now, for the debug overlay. */
@@ -323,8 +358,30 @@ export class GameConnection {
     return this.call<WorldSummary[]>("GetWorlds");
   }
 
-  enterWorld(worldId: string): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("EnterWorld", worldId);
+  /**
+   * Into a world the player picked: this tab is the one they play in now, and any other of theirs stops.
+   */
+  async enterWorld(worldId: string): Promise<RoomSnapshot> {
+    return this.entered(await this.call<RoomSnapshot>("EnterWorld", worldId));
+  }
+
+  /**
+   * Back into the world this tab was in, by itself after a drop. When the player went on in another tab or on another
+   * device meanwhile the server refuses, and tells this one it was replaced.
+   */
+  async returnToWorld(worldId: string): Promise<RoomSnapshot> {
+    try {
+      return this.entered(await this.call<RoomSnapshot>("ReturnToWorld", worldId, this.tab ?? null));
+    } catch (error) {
+      // A server from before it, during an update: as that server has a tab come back.
+      if (error instanceof Error && error.message.includes("Method does not exist")) return this.enterWorld(worldId);
+      throw error;
+    }
+  }
+
+  private entered(snapshot: RoomSnapshot): RoomSnapshot {
+    this.tab = snapshot.tab ?? undefined;
+    return snapshot;
   }
 
   goToRoom(roomId: string): Promise<RoomSnapshot> {

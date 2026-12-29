@@ -9,6 +9,10 @@ import {
   GameConnection, NetworkBannedError, fetchMe, fetchNetworkBan, fetchProviders, messageOf, playAsGuest, signOut,
 } from "./net";
 import { lazily, within } from "./lazy";
+import { isUpdated } from "./newVersion";
+import { whenSeen } from "./seen";
+import { ConnectionNote } from "./connectionNote";
+import { keepTrying, spread } from "./keepTrying";
 import { drawRoom } from "./roomDrawing";
 import { loadRoom, PendingEvents } from "./pending";
 import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
@@ -37,7 +41,7 @@ import { outfitOf as outfitFrom, outfitOfDrawn, withGems, type Outfit, type Wear
 import {
   canVisitFromCard, decoratingHint, furnitureLeft, isOwnHome, pieceAt, propOf, propsOf, visitorsMessage, type Decorating,
 } from "./home";
-import type { FriendAction } from "./friends";
+import { friendAsks, type FriendAction } from "./friends";
 import type { OwnCardRename } from "./rename";
 import { dressingRoom, pick as pickOutfit, putOn, wornNow, type Dressing } from "./dressing";
 import { describeCat, fursToChoose, shopMessage, showsOutfit, tryOn, wornNames, wornOutfit, type ShopAction } from "./shop";
@@ -55,7 +59,7 @@ import { hourClock } from "./daylight";
 import { isWinter, WeatherBook, weatherFor, type WeatherView } from "./weather";
 import { weatherSounds } from "./weatherSound";
 import type {
-  DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, SnowScreen, WorldSummary,
+  DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, ShopItem, SnowScreen, WorldSummary,
   BallView, GardenView,
 } from "./types";
 import { aimedTap, ThrowAim, ThrowPace } from "./throwing";
@@ -65,6 +69,12 @@ startTelemetry();
 
 const overlay = new Overlay(required<HTMLElement>("#ui"));
 overlay.onFriends = () => void openFriends();
+// Said while the connection is down, whatever shows: trying again by hand loads the page anew.
+const connectionNote = new ConnectionNote((words) => overlay.setConnection(words, () => window.location.reload()));
+/** How long a connection the server closed is left before it is opened again, in milliseconds (spread by chance). */
+const closedFor = 1000;
+// Tries at once what the page is waiting to try again (keepTrying), if it is.
+let tryNow: (() => void) | undefined;
 // The 3D scene, made on the way into the first room: Babylon (most of the page's script) loads only then, so the
 // sign-in screen and the world list stay light, and nothing draws until there is a room to draw.
 let scene: RoomScene | undefined;
@@ -90,6 +100,8 @@ const stage = lazily(async (): Promise<RoomScene> => {
 async function makeStage(): Promise<RoomScene> {
   const [{ Engine }, { RoomScene }, { Logger }, { loadContent }] = await Promise.all([
     import("@babylonjs/core/Engines/engine"), import("./scene"), import("@babylonjs/core/Misc/logger"), import("./looks"),
+    // The look of everything over the room, and of the games in it: none of it is needed to sign in.
+    import("./roomUi.css"), import("./gameUi.css"),
   ]);
   await loadContent();
   const canvas = required<HTMLCanvasElement>("#game");
@@ -170,7 +182,7 @@ async function makeStage(): Promise<RoomScene> {
   made.onStandClicked((stand) => void readCatalogue(stand));
   // One of the player's own frogs: its sheet.
   made.onPetClicked((petId) => {
-    if (room) petKeeper.openPet(petId).catch((error: unknown) => overlay.toast(messageOf(error)));
+    if (room) petKeeper.openPet(petId).catch((error: unknown) => overlay.problem(messageOf(error)));
   });
   scene = made;
   return made;
@@ -423,28 +435,27 @@ const connection = new GameConnection({
   },
   dojoMatChanged: () => void dojo?.session.news(),
   replaced: () => {
+    isReplaced = true;
+    connectionNote.over();
     loading.cancel();
     room = undefined;
     overlay.showReplaced(() => window.location.reload());
   },
-  // The server dropped us from the room with the old connection: walk back in.
-  reconnected: () => {
-    debug.stats.note("connection back", performance.now());
-    // Muted or unmuted elsewhere while the connection was down, maybe.
-    void loadMutes();
-    // And by an admin: a mute or lift, or a warning, sent while the connection was down never came.
-    void refreshStanding();
-    rejoin("reconnected");
-  },
+  reconnected: () => backAgain(),
+  // However it came up (a start after the connection closed, too), nothing is down any more.
+  connected: () => connectionNote.over(),
   // The room no longer has our cat; we are still in the world: go back to the room.
   roomLost: () => rejoin("roomLost"),
   // The world has no room for us any more: pick another.
   worldLost: (message) => {
     loading.cancel();
     room = undefined;
-    overlay.toast(message);
-    if (me) {
-      void pickWorld(me);
+    const player = me;
+    if (player) {
+      // The world list, with why: a toast over the room would go with it.
+      void reach(() => pickWorld(player, undefined, { text: message, error: true }));
+    } else {
+      overlay.toast(message);
     }
   },
   friendsChanged: (playerId) => void friendsChanged(playerId),
@@ -466,6 +477,7 @@ const connection = new GameConnection({
     isBanned = true;
     loading.cancel();
     room = undefined;
+    connectionNote.over();
     overlay.showBanned(ban);
   },
   muted: (mute) => {
@@ -477,12 +489,16 @@ const connection = new GameConnection({
   warned: () => void showWarning(),
   // The connection dropped, or couldn't come back: a ban (refused at the door) shows why; anything else, as before.
   reconnecting: () => {
+    connectionNote.dropped();
     debug.stats.note("connection dropped, reconnecting", performance.now());
     void showBanIfBanned();
   },
+  refused: () => void showBanIfBanned(),
   closed: () => {
+    connectionNote.dropped();
     debug.stats.note("connection closed", performance.now());
     void showBanIfBanned();
+    void openAgain();
   },
 });
 
@@ -532,8 +548,60 @@ const debug = new DebugOverlay(
   },
 );
 
+/** The connection is back after a drop. The server dropped us from the room with the old one: walk back in. */
+function backAgain(): void {
+  connectionNote.over();
+  debug.stats.note("connection back", performance.now());
+  // Muted or unmuted elsewhere while the connection was down, maybe.
+  void loadMutes();
+  // And by an admin: a mute or lift, or a warning, sent while the connection was down never came.
+  void refreshStanding();
+  void rejoinOnceSeen();
+  void offerUpdate();
+}
+
+/**
+ * A page left open over an update runs the old code: once back, it loads anew by itself where nobody sees it and nothing is
+ * lost by it, and says that a new version is ready otherwise, never over a game or a sheet.
+ */
+async function offerUpdate(): Promise<void> {
+  const back = returns;
+  if (!(await isUpdated())) return;
+  if (document.hidden && !overlay.openDialogFor && !overlay.isWriting) {
+    window.location.reload();
+    return;
+  }
+  while (overlay.openDialogFor) await new Promise((later) => setTimeout(later, 5000));
+  // Down again meanwhile, or stopped: the note is for that, and the next time back asks anew.
+  if (back === returns && connection.up && !isBanned && !isReplaced) overlay.offerUpdate(() => window.location.reload());
+}
+
+// Counts the times the connection came back: only the last one walks back in.
+let returns = 0;
+
+/** Walks back in once the player looks: a tab nobody sees (a phone in a pocket) leaves the game to where they play now. */
+async function rejoinOnceSeen(): Promise<void> {
+  const mine = ++returns;
+  await whenSeen();
+  // Down again meanwhile: the next time it comes back does this anew.
+  if (mine === returns && connection.up && !isBanned && !isReplaced) rejoin("reconnected");
+}
+
+/** Opens a connection the server closed again, after a while and for as long as it takes, unless this tab has stopped. */
+async function openAgain(): Promise<void> {
+  const stopped = () => isBanned || isReplaced;
+  await new Promise((later) => setTimeout(later, spread(closedFor)));
+  await keepTrying(() => connection.start(), (_, again) => {
+    tryNow = again;
+    void showBanIfBanned();
+  }, stopped);
+  if (!stopped()) backAgain();
+}
+
 // Set once the player is banned in this tab: it has stopped, and does nothing more.
 let isBanned = false;
+// Set once the player went on in another tab: this one has stopped too.
+let isReplaced = false;
 
 /** The player's mute and warnings as the server has them now (after a dropped connection, which missed any news). */
 async function refreshStanding(): Promise<void> {
@@ -559,6 +627,7 @@ async function showBanIfBanned(): Promise<void> {
       loading.cancel();
       room = undefined;
       connection.stop();
+      connectionNote.over();
       overlay.showBanned(player.ban);
     }
   } catch {
@@ -628,7 +697,7 @@ function debugBox(): HTMLPreElement {
 /** The tap aimed at the spot (<x>, <z>): the cat throws there; a tap a moment after its last throw keeps it aiming. */
 function throwHere(x: number, z: number): void {
   if (room && aimedTap(aiming, throwPace, performance.now())) {
-    connection.throwAt(x, z).catch((error: unknown) => overlay.toast(messageOf(error)));
+    connection.throwAt(x, z).catch((error: unknown) => overlay.problem(messageOf(error)));
   }
 }
 
@@ -680,7 +749,7 @@ async function fish(stand?: { x: number; z: number }): Promise<void> {
     fishing.castDone(cast);
   } catch (error) {
     fishing.castFailed(cast);
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -729,7 +798,7 @@ async function stepCat(x: number, z: number): Promise<void> {
     await connection.move(x, z);
   } catch (error) {
     walkKeys.stop();
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -743,7 +812,7 @@ async function moveCat(x: number, z: number, way?: { x: number; z: number }[], s
     await sendCat(x, z, way, straight);
   } catch (error) {
     walkKeys.stop();
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -792,7 +861,7 @@ async function goThrough(door: DoorView): Promise<void> {
       pick(() => throughDoor(door, here, view));
     }
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -825,7 +894,7 @@ async function reel(): Promise<void> {
       overlay.setCoins(me.coins);
     }
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   } finally {
     fishing.reeled();
   }
@@ -866,13 +935,13 @@ async function startTourBooth(): Promise<void> {
       const sheet = tourSheet(step);
       overlay.showTourBooth(sheet, choose, () => {
         if (sheet.action?.kind === "again") {
-          startTourBooth().catch((error: unknown) => overlay.toast(messageOf(error)));
+          startTourBooth().catch((error: unknown) => overlay.problem(messageOf(error)));
         } else {
           wearTourHat();
         }
       });
     },
-    said: (error) => overlay.toast(messageOf(error)),
+    said: (error) => overlay.problem(messageOf(error)),
   });
 }
 
@@ -883,7 +952,7 @@ function wearTourHat(): void {
       overlay.closeDialog();
       overlay.toast("You put on your Tour guide hat.");
     })
-    .catch((error: unknown) => overlay.toast(messageOf(error)));
+    .catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 // A tour being given, so a second tap doesn't say it twice.
@@ -894,7 +963,7 @@ function giveTour(): void {
   if (touring) return;
   touring = true;
   connection.giveTour()
-    .catch((error: unknown) => overlay.toast(messageOf(error)))
+    .catch((error: unknown) => overlay.problem(messageOf(error)))
     .finally(() => {
       touring = false;
     });
@@ -921,7 +990,7 @@ async function pickMushrooms(view: RoomScene): Promise<void> {
 function openDjBooth(here: Room, view: RoomScene | undefined): void {
   overlay.showDjBooth(trackChoices(here.snapshot.track), (track) => {
     overlay.closeDialog();
-    connection.playTrack(track).catch((error: unknown) => overlay.toast(messageOf(error)));
+    connection.playTrack(track).catch((error: unknown) => overlay.problem(messageOf(error)));
   }, () => {
     if (view) void openDjMixer(view);
   });
@@ -1005,7 +1074,7 @@ function openDojo(view: RoomScene): void {
       return dojoView(canvas, id, outfitOf, catModelFor);
     });
     overlay.showDojo(dojo);
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 // The Paw Four table open, if one is: news of the room's tables goes to it.
@@ -1034,7 +1103,7 @@ function playPawFour(table: number, view: RoomScene): void {
       return pawFourView(canvas, outfitOf, catModelFor);
     });
     overlay.showPawFour(pawFour);
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 /**
@@ -1115,7 +1184,7 @@ function playSnow(table: number, view: RoomScene, tusk = false): void {
       }
     });
     overlay.showSnow(snow);
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 // The Alpine Slide open, if it is: news of its run goes to it.
@@ -1144,7 +1213,7 @@ function playSlide(run: number, view: RoomScene): void {
       }
     });
     overlay.showSlide(slide);
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 // The table of Cascade Run open, if one is: news of that table goes to it.
@@ -1170,7 +1239,7 @@ function playWater(table: number, view: RoomScene): void {
       return riverView(canvas, outfitOf, catModelFor);
     });
     overlay.showWater(water);
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 // The table of Fire Stones open, if one is: news of that table goes to it.
@@ -1189,7 +1258,7 @@ function openFireSensei(view: RoomScene): void {
       challenge: () => playFire(-1, view),
       playOthers: () => pointToTables(view, playOthersLine, fireTableOf),
     });
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 /**
@@ -1202,7 +1271,7 @@ function openWaterSensei(view: RoomScene): void {
       challenge: () => playWater(-1, view),
       raceOthers: () => pointToTables(view, raceOthersLine, waterTableOf),
     });
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 /** A Sensei points to his dojo's tables (those <tableOf> knows): his menu closes, <said> is said, the nearest is ringed a moment. */
@@ -1240,7 +1309,7 @@ function playFire(table: number, view: RoomScene): void {
       return fireView(canvas, outfitOf, catModelFor);
     });
     overlay.showFire(fire);
-  }).catch((error: unknown) => overlay.toast(messageOf(error)));
+  }).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 /**
@@ -1298,6 +1367,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
       overlay.setHere(chunk.roomId, chunk.name);
       document.title = pageTitle(chunk.name);
       overlay.setExits(exitsOf(snapshot, chunk.roomId), (door) => void goThrough(door));
+      overlay.setActivities(chunk.props, useActivity);
     }
   });
   const travel = (roomId: string) => {
@@ -1504,15 +1574,15 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
     if (alone) return alone();
     await walkUpTo(prop, me.id);
   };
-  const useActivity = (prop: PropView) => void activity(prop).catch((error: unknown) => overlay.toast(messageOf(error)));
+  const useActivity = (prop: PropView) => void activity(prop).catch((error: unknown) => overlay.problem(messageOf(error)));
   view.onActivityClicked(useActivity);
   overlay.showRoom(
     snapshot,
-    (text) => connection.say(text).catch((error: unknown) => overlay.toast(messageOf(error))),
+    (text) => connection.say(text).catch((error: unknown) => overlay.problem(messageOf(error))),
     // Between rooms (room undefined while the next one loads) an emote would only be refused.
     (emote) => {
       if (room) {
-        connection.emote(emote).catch((error: unknown) => overlay.toast(messageOf(error)));
+        connection.emote(emote).catch((error: unknown) => overlay.problem(messageOf(error)));
       }
     },
     (door) => void goThrough(door),
@@ -1587,14 +1657,14 @@ function leaveHomeIfSentOut(): void {
 }
 
 function rejoin(reason: "roomLost" | "reconnected"): void {
-  // A room lost while the page shows none (a way back that failed after a load cleared it): the one it showed last.
-  const current = room?.snapshot ?? (reason === "roomLost" && !picking ? lastShown : undefined);
+  // Lost while the page shows no room (a way back that failed after a load cleared it): the one it showed last.
+  const current = room?.snapshot ?? (picking ? undefined : lastShown);
   if (current) {
     void comeBack(
       reason,
       current,
       async (worldId) => {
-        await enter(worldId);
+        await load(() => connection.returnToWorld(worldId));
         return room?.snapshot.roomId;
       },
       // Back into the home the cat was in, if it still lets the cat in; Town Square if not.
@@ -1676,7 +1746,7 @@ async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?:
     // Still in `stay` if the server kept the cat there (a door that refused it, a Go to that couldn't); in no room
     // otherwise.
     room = stay;
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   } finally {
     loads--;
   }
@@ -1704,6 +1774,8 @@ async function pickWorld(player: Player, providers?: string[], note?: Note): Pro
     // The furs to choose between, before any cat sees theirs; without them the list still shows.
     connection.getShop().catch(() => undefined),
   ]);
+  // Banned, or gone on in another tab, meanwhile: the page says that, and nothing more.
+  if (isBanned || isReplaced) return;
   showWorldList(player, worlds, saveWith, note, wardrobe);
   showNotice();
   // A warning left while the player was away: shown once, now.
@@ -1721,7 +1793,7 @@ function showWorldList(player: Player, worlds: WorldSummary[], saveWith: string[
         if (room || picking || !me) return;
         me = { ...me, furColor: after.furColor };
         showWorldList(me, worlds, saveWith, note, after, true);
-      }).catch((error: unknown) => overlay.toast(messageOf(error)));
+      }).catch((error: unknown) => overlay.problem(messageOf(error)));
     },
   };
   overlay.showWorlds(
@@ -1747,7 +1819,8 @@ function showWorldList(player: Player, worlds: WorldSummary[], saveWith: string[
 }
 
 async function start(): Promise<void> {
-  const search = window.location.search;
+  // As the page was opened: another try, after the game couldn't be reached, still has it to say.
+  const search = openedWith;
   const player = await fetchMe();
   // How signing in or saving the cat went, said once: a reload doesn't say it again.
   const note = addressNote(search, player !== null);
@@ -1779,11 +1852,12 @@ async function start(): Promise<void> {
   overlay.showSignIn(
     providers,
     (provider) => window.location.assign(loginUrl(provider)),
-    () => void playAsGuest().then((guest) => pickWorld(guest, providers)).catch((error: unknown) => {
+    // The cat once made is kept by its cookie: only its worlds are asked for again, never another cat.
+    () => void playAsGuest().then((guest) => reach(() => pickWorld(guest, providers))).catch((error: unknown) => {
       if (error instanceof NetworkBannedError) {
         overlay.showBanned(error.ban);
       } else {
-        overlay.toast(messageOf(error));
+        overlay.problem(messageOf(error));
       }
     }),
     note,
@@ -1795,7 +1869,7 @@ async function openCard(playerId: string): Promise<void> {
   try {
     showCard(await connection.getPlayerCard(playerId));
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -1862,7 +1936,7 @@ async function setMuted(playerId: string, name: string, muted: boolean): Promise
     applyMutes(await connection.setMuted(playerId, muted));
     overlay.toast(muteMessage(name, muted));
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -1873,7 +1947,7 @@ const reporting = new Set<string>();
 async function sendReport(card: PlayerCard, draft: ReportDraft): Promise<void> {
   const request = reportRequest(draft);
   if ("problem" in request) {
-    overlay.toast(request.problem);
+    overlay.problem(request.problem);
     return;
   }
   if (reporting.has(card.playerId)) {
@@ -1889,7 +1963,7 @@ async function sendReport(card: PlayerCard, draft: ReportDraft): Promise<void> {
     }
     overlay.toast(reportSentMessage(card.displayName, receipt.muted, request.alsoMute));
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   } finally {
     reporting.delete(card.playerId);
   }
@@ -1939,7 +2013,7 @@ async function openFriends(refresh = false): Promise<void> {
       },
     }, isOwnHome(home, me?.id), mutes.list);
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -1954,7 +2028,7 @@ async function changeFriendship(action: FriendAction, playerId: string): Promise
       await openFriends(true);
     }
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -1980,7 +2054,7 @@ async function moderate(playerId: string, name: string, request: ModerationReque
     }
     overlay.toast(doneMessage(request, name));
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
     // The cat's part may have been done before its networks' was refused: the card shows what holds now.
     const open = overlay.openDialogFor;
     if (open?.kind === "card" && open.playerId === playerId) {
@@ -2005,7 +2079,7 @@ async function friendsChanged(playerId: string): Promise<void> {
     if (now?.kind === "card" && now.playerId === playerId) {
       showCard(card);
     } else if (card.friendState === "RequestReceived") {
-      overlay.toast(`${card.displayName} wants to be friends! Open Friends to answer.`);
+      overlay.toast(friendAsks(card.displayName, room !== undefined));
     }
   } catch {
     // Only a notice: the list shows it when opened.
@@ -2032,7 +2106,7 @@ async function openShopSheet(sheet: ShopSheet, refresh = false): Promise<void> {
     }
     showShopSheet(sheet, shop);
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -2077,7 +2151,7 @@ async function readCatalogue(tapped?: PropView): Promise<void> {
       outOfReach: () => overlay.toast(cannotReach),
     });
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -2105,19 +2179,7 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
   if (sheet === "catalogue") {
     // Each hat, collar and fur is pictured on the player's own cat.
     const name = me?.displayName ?? "Your cat";
-    overlay.showCatalogue(shop, act, (item) => {
-      if (item.kind === "Furniture") {
-        // The piece itself, drawn from its design. Its name is written beside it: the picture says nothing more to a
-        // screen reader, which would only hear the name twice.
-        return { description: "", src: () => scene?.portraits.furniture(item.id) };
-      }
-      const outfit = tryOn(shop, item);
-      if (!outfit) return undefined;
-      // Said as it is drawn: everything the cat has on, not only the item. Taken when its row is scrolled to: a
-      // picture queued for a row never looked at would hold up the ones that are.
-      const worn = wornNames(shop, outfit);
-      return { description: describeCat(name, outfit.fur, worn.hat, worn.collar, ...worn.clothes), src: () => pictureOf(name, outfit).src as string | Promise<string> | undefined };
-    });
+    overlay.showCatalogue(shop, act, picturesOf(shop, name));
     return;
   }
   if (sheet === "dressing") {
@@ -2144,13 +2206,40 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
   };
   overlay.showOwnCard(
     me?.displayName ?? "Your cat", shop, pictureOf(me?.displayName ?? "Your cat", withGems(outfit, shop.gems), worn.hat, worn.collar, ...worn.clothes),
-    act, rename, me?.id, isOwnHome(room?.snapshot.home ?? undefined, me?.id) ? undefined : goHome, { rows: ownFrogs, open: openOwnFrog });
+    act, rename, me?.id, isOwnHome(room?.snapshot.home ?? undefined, me?.id) ? undefined : goHome, { rows: ownFrogs, open: openOwnFrog },
+    (item) => wardrobePicture(shop, item));
+}
+
+/**
+ * The picture of a thing there is to put on, on the player's own card: on their own cat, as the catalogue has it; a coat is
+ * shown by its colours. Its name is beside it, and the card's own picture says what the cat has on: it says nothing itself.
+ */
+function wardrobePicture(shop: Shop, item: ShopItem): CatPicture | undefined {
+  const picture = item.kind === "Fur" ? undefined : picturesOf(shop, "")(item);
+  return picture && { ...picture, description: "" };
+}
+
+/** The picture of each thing the shop sells: a thing to wear on the player's own cat, a piece of furniture as it is. */
+function picturesOf(shop: Shop, name: string): (item: ShopItem) => CatPicture | undefined {
+  return (item) => {
+    if (item.kind === "Furniture") {
+      // The piece itself, drawn from its design. Its name is written beside it: the picture says nothing more to a
+      // screen reader, which would only hear the name twice.
+      return { description: "", src: () => scene?.portraits.furniture(item.id) };
+    }
+    const outfit = tryOn(shop, item);
+    if (!outfit) return undefined;
+    // Said as it is drawn: everything the cat has on, not only the item. Taken when its row is scrolled to: a
+    // picture queued for a row never looked at would hold up the ones that are.
+    const worn = wornNames(shop, outfit);
+    return { description: describeCat(name, outfit.fur, worn.hat, worn.collar, ...worn.clothes), src: () => pictureOf(name, outfit).src as string | Promise<string> | undefined };
+  };
 }
 
 /** One of the player's frogs, from their own card: its sheet, docked over the room, in place of the card. */
 function openOwnFrog(petId: string): void {
   overlay.closeDialog();
-  petKeeper.openPet(petId).catch((error: unknown) => overlay.toast(messageOf(error)));
+  petKeeper.openPet(petId).catch((error: unknown) => overlay.problem(messageOf(error)));
 }
 
 /** Takes the cat home, from the friends list or its own card. */
@@ -2174,7 +2263,7 @@ async function shopAction(action: ShopAction, itemId: string, before: Shop): Pro
     }
     overlay.toast(shopMessage(action, before.items.find((item) => item.id === itemId)));
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   } finally {
     shopping--;
   }
@@ -2267,7 +2356,7 @@ async function saveRename(name: string): Promise<void> {
       showShopSheet("own-card", shopShown);
     }
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
   }
 }
 
@@ -2283,7 +2372,7 @@ async function startDecorating(): Promise<void> {
   try {
     decoratingShop = await connection.getShop();
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
     return;
   }
   // Not if the cat left the home meanwhile.
@@ -2381,7 +2470,7 @@ async function changeHome(change: () => Promise<HomeView>): Promise<HomeView | u
     applyHome(home);
     return home;
   } catch (error) {
-    overlay.toast(messageOf(error));
+    overlay.problem(messageOf(error));
     return undefined;
   }
 }
@@ -2424,7 +2513,31 @@ function required<T extends Element>(selector: string): T {
   return element;
 }
 
-void start();
+/** Does <work> once the game answers; until then a page of its own says that it can't be reached, and tries again. */
+function reach(work: () => Promise<void>): Promise<void> {
+  return keepTrying(work, (error, again) => {
+    appLog.error("The game couldn't be reached", error);
+    // Refused, maybe: a ban says so in place of the trouble page.
+    void showBanIfBanned();
+    tryNow = again;
+    overlay.showTrouble("The town can't be reached just now. Trying again…", again);
+  }, () => isBanned || isReplaced);
+}
+
+void reach(start);
+
+/** The player looks at the page again, or the network is back: no more waiting, but not every tab in the same moment. */
+function tryAgainSoon(): void {
+  window.setTimeout(() => {
+    connection.stopWaiting();
+    tryNow?.();
+  }, spread(500));
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) tryAgainSoon();
+});
+window.addEventListener("online", tryAgainSoon);
 
 function readFrameRate(): FrameRate {
   try {

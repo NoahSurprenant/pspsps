@@ -11,6 +11,19 @@ class FakeHub {
 
   constructor(readonly options: IHttpConnectionOptions, private readonly opens: boolean) {}
 
+  /** What the server answers to each call, and what it was asked. */
+  readonly asked: unknown[][] = [];
+  answer: (method: string) => unknown = () => undefined;
+
+  invoke(...call: unknown[]): Promise<unknown> {
+    this.asked.push(call);
+    try {
+      return Promise.resolve(this.answer(String(call[0])));
+    } catch (error) {
+      return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+
   start(): Promise<void> {
     if (!this.opens) return Promise.reject(new Error("WebSocket failed to connect."));
     this.state = HubConnectionState.Connected;
@@ -48,12 +61,14 @@ function hub(hubs: FakeHub[], n: number): FakeHub {
 /** A GameConnection on fake hubs, the nth of which opens when `opens[n]`. */
 function connection(opens: boolean[], on = events()) {
   const hubs: FakeHub[] = [];
-  const game = new GameConnection(on, (options) => {
+  const refused: (() => void)[] = [];
+  const game = new GameConnection(on, (options, told) => {
+    refused.push(told);
     const hub = new FakeHub(options, opens[hubs.length] ?? false);
     hubs.push(hub);
     return hub as unknown as HubConnection;
   });
-  return { game, hubs, on };
+  return { game, hubs, on, refused };
 }
 
 describe("what the server tells the tab", () => {
@@ -65,6 +80,42 @@ describe("what the server tells the tab", () => {
     hub(hubs, 0).handlers.get("WeatherChanged")?.("tabby", weather);
 
     expect(on.weatherChanged).toHaveBeenCalledWith("tabby", weather);
+  });
+});
+
+describe("coming back to a world after a drop", () => {
+  it("names the tab as the server knew it, so it never takes the game from another", async () => {
+    const { game, hubs } = connection([true]);
+    await game.start();
+    hub(hubs, 0).answer = (method) => ({ tab: method === "EnterWorld" ? "first" : "second" });
+
+    await game.enterWorld("tabby");
+    await game.returnToWorld("tabby");
+    await game.returnToWorld("tabby");
+
+    expect(hub(hubs, 0).asked).toEqual([["EnterWorld", "tabby"], ["ReturnToWorld", "tabby", "first"], ["ReturnToWorld", "tabby", "second"]]);
+  });
+
+  it("stays out when the server says the player is playing elsewhere", async () => {
+    const { game, hubs } = connection([true]);
+    await game.start();
+    hub(hubs, 0).answer = () => {
+      throw new Error("You've joined from another tab.");
+    };
+
+    await expect(game.returnToWorld("tabby")).rejects.toThrow("another tab");
+    expect(hub(hubs, 0).asked).toEqual([["ReturnToWorld", "tabby", null]]);
+  });
+
+  it("enters as before on a server that doesn't know of it yet, during an update", async () => {
+    const { game, hubs } = connection([true]);
+    await game.start();
+    hub(hubs, 0).answer = (method) => {
+      if (method === "ReturnToWorld") throw new Error("HubException: Method does not exist.");
+      return { roomId: "town-square" };
+    };
+
+    expect(await game.returnToWorld("tabby")).toEqual({ roomId: "town-square" });
   });
 });
 
@@ -118,6 +169,52 @@ describe("the hub's transport", () => {
     expect(hubs).toHaveLength(3);
     expect(hub(hubs, 2).options).toEqual({ transport: HttpTransportType.WebSockets, skipNegotiation: true });
     expect(hub(hubs, 2).state).toBe(HubConnectionState.Connected);
+  });
+
+  it("tells of each try to come back that failed, until this tab stops it", async () => {
+    const { game, on, refused } = connection([true]);
+    await game.start();
+    refused[0]?.();
+    refused[0]?.();
+    game.stop();
+    refused[0]?.();
+    expect(on.refused).toHaveBeenCalledTimes(2);
+  });
+
+  it("closes a connection that waits for its next try when asked not to wait, and leaves one that is up", async () => {
+    const { game, hubs } = connection([true]);
+    await game.start();
+    game.stopWaiting();
+    expect(hub(hubs, 0).state).toBe(HubConnectionState.Connected);
+
+    hub(hubs, 0).state = HubConnectionState.Reconnecting;
+    game.stopWaiting();
+    expect(hub(hubs, 0).state).toBe(HubConnectionState.Disconnected);
+  });
+
+  it("says that it is up after every start that goes through, so a word on a lost connection goes", async () => {
+    const { game, hubs, on } = connection([true]);
+    await game.start();
+    hub(hubs, 0).state = HubConnectionState.Disconnected;
+
+    await game.start();
+
+    expect(on.connected).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't say so of a start that fails", async () => {
+    const { game, on } = connection([false, false]);
+    await expect(game.start()).rejects.toThrow();
+    expect(on.connected).not.toHaveBeenCalled();
+  });
+
+  it("has one start for two asked for at once: both wait for it", async () => {
+    const { game, hubs, on } = connection([false, true]);
+
+    await Promise.all([game.start(), game.start()]);
+
+    expect(hubs).toHaveLength(2);
+    expect(on.connected).toHaveBeenCalledTimes(1);
   });
 
   it("isn't connected again while it is up", async () => {

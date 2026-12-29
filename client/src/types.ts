@@ -290,6 +290,8 @@ export interface RoomSnapshot {
   weather?: WeatherView | null;
   /** The version of the published looks the room goes with (looks.ts, keepLooksFresh); none in a home or the preview, or from an older server. */
   looks?: string | null;
+  /** What the server knows this tab's connection by: named to come back after a drop (GameConnection.returnToWorld). */
+  tab?: string | null;
 }
 
 /**
