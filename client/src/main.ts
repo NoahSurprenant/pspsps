@@ -1315,6 +1315,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
       overlay.setHere(chunk.roomId, chunk.name);
       document.title = pageTitle(chunk.name);
       overlay.setExits(exitsOf(snapshot, chunk.roomId), (door) => void goThrough(door));
+      overlay.setActivities(chunk.props, useActivity);
     }
   });
   const travel = (roomId: string) => {

@@ -309,7 +309,7 @@
 /* The room's buttons for the keyboard (the cat, the catalogue and the doors themselves are on the canvas): unseen and
    untouchable until one has focus, then shown at the top left, over whatever is there, as a skip link is. */
 .keyboard-links,
-.keyboard-links .doors {
+.keyboard-links :is(.doors, .activities) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;

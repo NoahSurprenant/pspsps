@@ -307,6 +307,8 @@ test("a cat that walks into the next room finds itself there on the map, and can
   // keyboard until the cat is in the room the path leads to.
   const square = await page.evaluate(() => window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "town-square"));
   if (!square) throw new Error("no Town Square among the chunks (the first test publishes it)");
+  const townMap = page.getByRole("button", { name: "Read the town map" });
+  await expect(townMap).toHaveCount(1);
   const mouth = { x: square.x + 11, z: square.z - 1 };
   await tapFloor(page, mouth.x, mouth.z);
   await expect.poll(async () => {
@@ -325,7 +327,24 @@ test("a cat that walks into the next room finds itself there on the map, and can
     await page.keyboard.up("d");
   }
   const walkedTo = await here();
-  expect(walkedTo, "the cat walked out of Town Square").not.toBe("town-square");
+  expect(walkedTo, "the path out of Town Square's east side leads to the forest").toBe("forest");
+
+  // The keyboard's buttons are for what there is to do in the forest now, and take the cat to it there.
+  await expect(townMap).toHaveCount(0);
+  const patches = page.getByRole("button", { name: /^Pick mushrooms from patch \d$/ });
+  await expect(patches).toHaveCount(4);
+  const patch = await page.evaluate(() => {
+    const forest = window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "forest");
+    const prop = forest?.props.find((each) => each.kind === "field-mushrooms");
+    return forest && prop && { x: prop.x + forest.x, z: prop.z + forest.z };
+  });
+  if (!patch) throw new Error("no mushrooms in the forest");
+  await patches.first().focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => {
+    const drawn = await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
+    return drawn ? Math.hypot(drawn.x - patch.x, drawn.z - patch.z) : Infinity;
+  }, { message: "the cat walks to the forest's first patch", timeout: 20_000 }).toBeLessThan(3);
 
   // It was "Town Square, you are here" still, and Town Square could not be gone back to: the map was the one drawn for
   // the room the cat arrived in.

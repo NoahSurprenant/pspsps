@@ -393,6 +393,18 @@ export class Overlay {
     this.root.querySelector<HTMLElement>("nav.doors")?.replaceChildren(...exitButtons(exits, throughDoor));
   }
 
+  /**
+   * What there is to do in the room the cat has walked into, in place of the last room's: its <props> as the scene draws
+   * them, at their spots in the world. A focused button that goes leaves the focus at the top of the room's buttons.
+   */
+  setActivities(props: readonly PropView[], use: (prop: PropView) => void): void {
+    const links = this.root.querySelector<HTMLElement>(".keyboard-links");
+    const activities = links?.querySelector(".activities");
+    const focused = activities?.contains(document.activeElement);
+    activities?.replaceChildren(...activityButtons(props, use));
+    if (focused) links?.querySelector("button")?.focus();
+  }
+
   /** Whether the player's cat is within reach of a pond: the Fish button shows only then. */
   setPondNear(near: boolean): void {
     this.pondNear = near;
@@ -1330,11 +1342,16 @@ function keyboardLinks(room: RoomSnapshot, throughDoor: (door: DoorView) => void
     button("Your cat", keys.yourCat),
     ...(keys.catalogue ? [button("Open the catalogue", keys.catalogue)] : []),
     nav,
-    ...(room.props ?? []).flatMap((prop) => {
-      const label = activityLabel(prop, room.props ?? []);
-      return label ? [button(label, () => keys.activity(prop))] : [];
-    }),
+    el("div", { className: "activities" }, ...activityButtons(room.props ?? [], keys.activity)),
   );
+}
+
+/** A button for each thing there is to do among a room's <props>. */
+function activityButtons(props: readonly PropView[], use: (prop: PropView) => void): HTMLElement[] {
+  return props.flatMap((prop) => {
+    const label = activityLabel(prop, props);
+    return label ? [button(label, () => use(prop))] : [];
+  });
 }
 
 function exitButtons(exits: Exit[], throughDoor: (door: DoorView) => void): HTMLElement[] {
