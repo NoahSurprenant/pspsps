@@ -1,6 +1,6 @@
 // The pets' small sheets over the room: the Pet Shop's adoption stand, its food machine, and one of the player's own
 // frogs (its needs, Walk, and the care to give it). What they say and offer is pets.ts's; this only builds the page.
-import { el } from "./dom";
+import { drawnWords, el } from "./dom";
 import { frogKindOf, frogLook } from "./frogLooks";
 import { frogTricks } from "./frogTrickList";
 import {
@@ -17,7 +17,7 @@ function heading(text: string): HTMLElement {
 }
 
 function button(text: string, onClick: () => void, className = "", focusKey?: string): HTMLButtonElement {
-  const element = el("button", { text, className });
+  const element = el("button", { className }, ...drawnWords(text));
   element.type = "button";
   element.addEventListener("click", onClick);
   if (focusKey) element.dataset.focusKey = focusKey;
