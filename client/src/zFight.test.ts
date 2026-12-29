@@ -221,4 +221,10 @@ describe("the built-in models", () => {
     expect(mesh?.indices.length, "a mesh to check").toBeGreaterThan(0);
     expect(found, found.join("\n")).toEqual([]);
   });
+
+  it.each(modelNames)("%s has none under winter's snow", (name) => {
+    const found = meshFights(meshOfParts([{ shape: "model", model: name, scale: 1, at: [0, 0, 0], colour: "#ffffff" }], true));
+
+    expect(found, found.slice(0, 20).join("\n")).toEqual([]);
+  });
 });

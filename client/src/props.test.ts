@@ -1,4 +1,4 @@
-import { NullEngine, Scene, VertexBuffer } from "@babylonjs/core";
+import { Color3, NullEngine, Scene, VertexBuffer } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import serverProps from "../../src/Pspsps.Domain/Rooms/Prop.cs?raw";
 import designs from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
@@ -94,6 +94,18 @@ describe("winter's snow on props", () => {
 
     expect(steepOf(hill)).toEqual([snowColour]);
     expect(steepOf(crown)).toEqual(["#3f8a45"]);
+  });
+
+  it("lies on the roofs and sills of a shop front, a face at a time: none runs down its walls", () => {
+    const front = mergeParts([{ shape: "model", model: "town-square-coffee", scale: 1, at: [0, 0, 0], colour: "#ffffff", outlined: false }], outline, true);
+    const [colours, normals, indices] = [front?.colors ?? [], front?.normals ?? [], [...(front?.indices ?? [])]];
+    const corner = (i: number): string => [0, 1, 2].map((channel) => (colours[i * 4 + channel] ?? 0).toFixed(3)).join();
+    const white = Color3.FromHexString(snowColour).asArray().map((channel) => channel.toFixed(3)).join();
+
+    const faces = Array.from({ length: indices.length / 3 }, (_, face) => indices.slice(face * 3, face * 3 + 3));
+    expect(faces.filter(([a = 0, b = 0, c = 0]) => corner(a) !== corner(b) || corner(b) !== corner(c))).toEqual([]);
+    expect(faces.some(([a = 0]) => corner(a) === white && (normals[a * 3 + 1] ?? 0) > 0.9)).toBe(true);
+    expect(faces.filter(([a = 0]) => corner(a) === white && Math.abs(normals[a * 3 + 1] ?? 0) < 0.1)).toEqual([]);
   });
 
   it("leaves a fountain's water blue, and lamps lit: snow never lies on water or light", () => {
