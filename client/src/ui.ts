@@ -162,7 +162,7 @@ export class Overlay {
     });
   }
 
-  /** The start: the game's name and the ways in, over the town with a cat sitting in it (the page's own background: style.css). */
+  /** The start: the game's name and the ways in, over the town with a cat sitting in it (index.html). */
   showSignIn(providers: string[], signIn: (provider: string) => void, guest: () => void, note?: Note): void {
     this.replace(
       el("div", { className: "panel start" },

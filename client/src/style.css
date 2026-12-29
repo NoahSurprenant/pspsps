@@ -59,11 +59,14 @@ html, body {
 
 /* The town a cat sits in, a row of its houses along the foot of the page: there from the first paint, before any script,
    and seen until a room is drawn over it. Two small pictures, which the build inlines into this file. */
-body {
+.town {
+  position: fixed;
+  z-index: -1;
+  inset: auto 0 0;
+  height: min(40dvh, 18rem);
   background:
     url("./art/signInCat.svg") center bottom min(2dvh, 0.9rem) / auto min(20.8dvh, 9.4rem) no-repeat,
-    url("./art/signInTown.svg") center bottom / auto min(40dvh, 18rem) repeat-x,
-    #bfe3f2;
+    url("./art/signInTown.svg?no-inline") center bottom / auto 100% repeat-x;
 }
 
 #game {
