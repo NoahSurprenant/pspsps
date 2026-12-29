@@ -48,7 +48,6 @@
   position: relative;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border: 2px solid var(--ink);
   background: #7cc4dc;
 }
 
@@ -1739,7 +1738,8 @@ button.danger {
   background: #dff0f4;
   border: 0.5rem solid var(--brass);
   border-radius: 50%;
-  box-shadow: 0 0 0 2.5px var(--ink), inset 0 0 0 2px var(--brass-dark);
+  /* Turned brass, dark at its two edges: no ink, on a sheet that has its own. */
+  box-shadow: 0 0 0 3px var(--brass-dark), inset 0 0 0 2px var(--brass-dark), 0 4px 7px rgb(91 50 5 / 0.35);
   transform: none;
 }
 
@@ -2491,6 +2491,7 @@ button.danger {
 
   padding: 0 var(--side) 0.8rem;
   background: radial-gradient(circle at 15% 0, var(--page), var(--page-dark) 160%);
+  border: 3px solid var(--ink);
   border-radius: var(--cut-sheet);
   scrollbar-color: var(--kraft-dark) transparent;
   scrollbar-width: thin;
