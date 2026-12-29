@@ -1614,6 +1614,26 @@ async function lookAt(page: Page, seen: boolean): Promise<void> {
   }, !seen);
 }
 
+test("a ban given while the connection is down is shown, even when the server couldn't be asked at first", async ({ browser, baseURL }) => {
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    const me = await enterWorld(page, "Calico");
+    let answers = false;
+    await page.route("**/api/me", (route) => (answers ? route.continue() : route.fulfill({ status: 503, body: "" })));
+    line.cut();
+    await actAsAdmin(baseURL!, me, "Spamming the square", { action: "ban", length: "24h" });
+    await expect(page.locator(".connection-note")).toBeVisible({ timeout: 15_000 });
+
+    answers = true;
+
+    await expect(page.getByText("Why: Spamming the square")).toBeVisible({ timeout: 50_000 });
+    await expect(page.locator(".connection-note")).toHaveCount(0);
+  } finally {
+    await close();
+  }
+});
+
 test("a phone whose connection comes back never takes the game from where the player plays now", async ({ browser }) => {
   test.setTimeout(150_000);
   const { page: phone, close } = await newPlayer(browser);

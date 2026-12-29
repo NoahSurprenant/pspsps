@@ -80,6 +80,8 @@ export interface GameEvents {
   warned(): void;
   /** The connection was closed by the server (not this tab stopping it), which may have refused it: SignalR tries no more. */
   closed(): void;
+  /** A try to come back failed: the server may be refusing the player (banned meanwhile), which is asked and told each time. */
+  refused(): void;
   /** A start went through: the connection is up. */
   connected(): void;
   /** The connection dropped, and the tab is trying to come back: a banned player is refused, and is told why. */
@@ -174,13 +176,13 @@ export const hubTransports: readonly IHttpConnectionOptions[] = [
   {},
 ];
 
-/** Makes the hub connection for one of hubTransports. */
-export type HubFactory = (options: IHttpConnectionOptions) => HubConnection;
+/** Makes the hub connection for one of hubTransports, which tells <refused> of each try to come back that failed. */
+export type HubFactory = (options: IHttpConnectionOptions, refused: () => void) => HubConnection;
 
-const buildHub: HubFactory = (options) => new HubConnectionBuilder()
+const buildHub: HubFactory = (options, refused) => new HubConnectionBuilder()
   .withUrl("/hubs/game", options)
   .withHubProtocol(hubTracer.protocol)
-  .withAutomaticReconnect(reconnectPolicy())
+  .withAutomaticReconnect(reconnectPolicy(refused))
   .configureLogging(LogLevel.Warning)
   .build();
 
@@ -207,9 +209,11 @@ export class GameConnection {
   /** The hub connection for hubTransports[transport], with the game's handlers on it. */
   private connect(transport: number): HubConnection {
     const events = this.events;
-    const hub = this.build(hubTransports[transport] ?? {});
     // Only the connection in use speaks for the tab: one that couldn't connect is dropped.
     const current = () => hub === this.hub;
+    const hub: HubConnection = this.build(hubTransports[transport] ?? {}, () => {
+      if (current() && !this.stopping) events.refused();
+    });
     hub.onreconnecting((error) => appLog.warn("The hub connection dropped; reconnecting", error));
     // Closed for good: stop() (a tab taken over), or a drop the reconnects couldn't get past.
     hub.onclose((error) => error === undefined

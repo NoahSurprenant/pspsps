@@ -61,12 +61,14 @@ function hub(hubs: FakeHub[], n: number): FakeHub {
 /** A GameConnection on fake hubs, the nth of which opens when `opens[n]`. */
 function connection(opens: boolean[], on = events()) {
   const hubs: FakeHub[] = [];
-  const game = new GameConnection(on, (options) => {
+  const refused: (() => void)[] = [];
+  const game = new GameConnection(on, (options, told) => {
+    refused.push(told);
     const hub = new FakeHub(options, opens[hubs.length] ?? false);
     hubs.push(hub);
     return hub as unknown as HubConnection;
   });
-  return { game, hubs, on };
+  return { game, hubs, on, refused };
 }
 
 describe("what the server tells the tab", () => {
@@ -167,6 +169,16 @@ describe("the hub's transport", () => {
     expect(hubs).toHaveLength(3);
     expect(hub(hubs, 2).options).toEqual({ transport: HttpTransportType.WebSockets, skipNegotiation: true });
     expect(hub(hubs, 2).state).toBe(HubConnectionState.Connected);
+  });
+
+  it("tells of each try to come back that failed, until this tab stops it", async () => {
+    const { game, on, refused } = connection([true]);
+    await game.start();
+    refused[0]?.();
+    refused[0]?.();
+    game.stop();
+    refused[0]?.();
+    expect(on.refused).toHaveBeenCalledTimes(2);
   });
 
   it("says that it is up after every start that goes through, so a word on a lost connection goes", async () => {

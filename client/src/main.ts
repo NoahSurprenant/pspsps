@@ -489,6 +489,7 @@ const connection = new GameConnection({
     debug.stats.note("connection dropped, reconnecting", performance.now());
     void showBanIfBanned();
   },
+  refused: () => void showBanIfBanned(),
   closed: () => {
     connectionNote.dropped();
     debug.stats.note("connection closed", performance.now());
@@ -2471,6 +2472,8 @@ function required<T extends Element>(selector: string): T {
 function reach(work: () => Promise<void>): Promise<void> {
   return keepTrying(work, (error, again) => {
     appLog.error("The game couldn't be reached", error);
+    // Refused, maybe: a ban says so in place of the trouble page.
+    void showBanIfBanned();
     overlay.showTrouble("The town can't be reached just now. Trying again…", again);
   }, () => isBanned || isReplaced);
 }
