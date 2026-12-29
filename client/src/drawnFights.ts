@@ -1,0 +1,282 @@
+// What would flicker in a room as it is drawn: everything in it (scenery, props, its floor and walls, its raised ground) with the ink round it. Two faces
+// in one plane, painted differently, swap as the camera moves. zFight.ts holds two parts' own faces 5 mm apart; this finds what lies in one plane, whoever's it is.
+import type { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import { fill, type FloorPoint } from "./floorShape";
+import { place, worldHeight, type PlacedChunk } from "./overworld";
+import { designOf, ink, mergeParts, propParts, sizedParts, type Part, type PropDesign } from "./props";
+import { sceneryFor } from "./scenery";
+import { slabShape, stepEdges } from "./steps";
+import { isSummit } from "./summit";
+import { summitLift, summitMesh } from "./summitPaint";
+import { rampMesh, rampParts, slabs } from "./terraces";
+import type { TerraceView } from "./types";
+import { wallHeight } from "./view";
+import { aboveSnow } from "./weather";
+import { designStages, meshFrom, overlapArea, sharedBy, trianglesOf, wound, type Triangle, type V3 } from "./zFight";
+
+/** Two faces nearer than this (1 mm) where they overlap are drawn in one plane. */
+const samePlane = 0.001;
+/** The cosine of a thousandth of a radian: faces turned further apart than that cross along a line, and don't flicker. */
+const sameDirection = 1 - 5e-7;
+
+interface Extent { low: V3; high: V3 }
+interface Face extends Triangle, Extent { ink: boolean }
+
+/** Something drawn: a part and the ink round it, or a piece of the room itself. <solid>: what is inside it can't be seen. */
+export interface Piece extends Extent { name: string; faces: Face[]; solid: boolean }
+
+function extentOf(corners: readonly V3[]): Extent {
+  const reach = (pick: (...values: number[]) => number, from: number): V3 =>
+    corners.reduce<V3>((far, corner) => [pick(far[0], corner[0]), pick(far[1], corner[1]), pick(far[2], corner[2])], [from, from, from]);
+  return { low: reach(Math.min, Infinity), high: reach(Math.max, -Infinity) };
+}
+
+const apart = (a: Extent, b: Extent): boolean =>
+  a.low[0] > b.high[0] + samePlane || b.low[0] > a.high[0] + samePlane || a.low[1] > b.high[1] + samePlane
+  || b.low[1] > a.high[1] + samePlane || a.low[2] > b.high[2] + samePlane || b.low[2] > a.high[2] + samePlane;
+
+const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/** A face turned down is hidden by what it stands on: the camera looks down on everything. */
+const turnedDown = (face: Triangle): boolean => face.normal[1] <= -0.5;
+
+/** Whether no camera of the game sees a face: it is turned down, or squarely away. The camera stands south of what it looks at and never turns (view.ts). */
+const turnedAway = (face: Triangle): boolean => turnedDown(face) || face.normal[2] >= 0.95;
+
+function piece(name: string, triangles: readonly Triangle[], { inked = [] as readonly Triangle[], solid = false } = {}): Piece {
+  const face = (triangle: Triangle, isInk: boolean): Face => ({ ...triangle, ...extentOf(triangle.corners), ink: isInk });
+  const faces = [...triangles.map((each) => face(each, false)), ...inked.map((each) => face(each, true))];
+  return { name, faces, solid, ...extentOf(faces.flatMap(({ low, high }) => [low, high])) };
+}
+
+const kept = new Map<string, Piece>();
+
+/** A part as it is drawn: mergeParts builds its own faces first, and then the ink round them. In winter's <snow>, white where it holds it. */
+function partPiece(part: Part, name: string, snow = false): Piece {
+  // Many rooms, seasons and tests draw the same parts.
+  const key = `${snow ? "snow" : ""}${JSON.stringify(part)}`;
+  let built = kept.get(key);
+  if (!built) {
+    const mesh = meshFrom(mergeParts([part], undefined, snow));
+    const own = part.outlined === false ? mesh.indices.length : mesh.indices.length / 2;
+    built = piece("", trianglesOf({ ...mesh, indices: mesh.indices.slice(0, own) }), { inked: trianglesOf({ ...mesh, indices: mesh.indices.slice(own) }), solid: part.shape !== "model" });
+    if (kept.size > 20_000) kept.clear();
+    kept.set(key, built);
+  }
+  return { ...built, name };
+}
+
+const named = (part: Part, index: number): string => `part ${index + 1} (${part.shape} at ${part.at.map((n) => Number(n.toFixed(3))).join(", ")})`;
+
+/** Whether every one of <corners> is inside a solid piece: under each of its faces. All of them are convex, and so is what two triangles share. */
+const holds = (solid: Piece, corners: readonly V3[]): boolean =>
+  corners.every((at) => at.every((value, i) => value > (solid.low[i] ?? 0) && value < (solid.high[i] ?? 0)))
+  && solid.faces.every((face) => face.ink || corners.every((at) => dot(face.normal, at) < face.offset - 0.0005));
+
+/** Where two faces lie in one plane, if they do: the corners of what they share. */
+function sharedPlane(p: Face, q: Face): V3[] | undefined {
+  if (p.colour === q.colour || dot(p.normal, q.normal) < sameDirection || apart(p, q)) return undefined;
+  const { area, corners } = sharedBy(p, q);
+  if (area <= overlapArea) return undefined;
+  const middle = corners.reduce<V3>((sum, at) => [sum[0] + at[0] / corners.length, sum[1] + at[1] / corners.length, sum[2] + at[2] / corners.length], [0, 0, 0]);
+  return Math.abs(dot(q.normal, middle) - q.offset) < samePlane ? corners : undefined;
+}
+
+/** A piece's faces that could be seen, near another piece. */
+const facing = (some: Piece, other: Piece, hidden: (face: Triangle) => boolean): Face[] => some.faces.filter((face) => !hidden(face) && !apart(face, other));
+
+function overlaps(a: Piece, b: Piece, hidden: (face: Triangle) => boolean): V3[][] {
+  const others = facing(b, a, hidden);
+  return facing(a, b, hidden).flatMap((p) => others.flatMap((q) => {
+    const corners = sharedPlane(p, q);
+    return corners ? [corners] : [];
+  }));
+}
+
+/** Pairs of pieces near enough to touch. */
+function neighbours(pieces: readonly Piece[]): [Piece, Piece][] {
+  const sorted = [...pieces].sort((a, b) => a.low[0] - b.low[0]);
+  return sorted.flatMap((a, index) => {
+    const found: [Piece, Piece][] = [];
+    for (let j = index + 1; j < sorted.length && (sorted[j]?.low[0] ?? Infinity) <= a.high[0] + samePlane; j++) {
+      const b = sorted[j];
+      if (b && !apart(a, b)) found.push([a, b]);
+    }
+    return found;
+  });
+}
+
+/**
+ * The pairs of <pieces> with faces in one plane, turned one way and painted differently, a line for each. What lies wholly inside another solid piece,
+ * or under a floor, is left out: nobody sees it. <anyWay>: the pieces may be turned (a prop's design), so only what is turned down is out of sight.
+ */
+export function fightsAmong(pieces: readonly Piece[], { anyWay = false, floors = [] as readonly Extent[] } = {}): string[] {
+  const hidden = anyWay ? turnedDown : turnedAway;
+  const under = (corners: readonly V3[]): boolean => floors.some(({ low, high }) =>
+    corners.every(([x, y, z]) => y < -0.0005 && x > low[0] && x < high[0] && z > low[2] && z < high[2]));
+  const solids = pieces.filter(({ solid }) => solid);
+  return neighbours(pieces).flatMap(([a, b]) => {
+    const seen = overlaps(a, b, hidden).filter((corners) => !under(corners)
+      && !solids.some((solid) => solid !== a && solid !== b && holds(solid, corners)));
+    return seen.length > 0 ? [`${a.name} and ${b.name} lie in one plane near ${(seen[0]?.[0] ?? []).map((n) => n.toFixed(2)).join(", ")}`] : [];
+  });
+}
+
+/** A room, as far as what is drawn in it goes: the content file's layout and look. */
+export interface RoomPlan {
+  id: string;
+  layout: {
+    width: number; depth: number; place?: { x: number; z: number };
+    paths?: readonly { edge: string; offset: number; width: number; length: number }[];
+    terraces?: TerraceView[];
+    props?: { kind: string; spot: { x: number; z: number }; radius: number; facing?: number }[];
+    doors?: { edge: string; offset: number; inset?: number; hatch?: { kind: string; facing?: number } }[];
+  };
+  look: { floorShape?: readonly (readonly FloorPoint[])[] | null; openLandscape?: boolean; cave?: boolean; wallColour?: string; wall?: unknown };
+}
+
+type Middle = { x: number; z: number };
+const painted = "painted";
+
+const rectangle = (x: number, z: number, width: number, depth: number): FloorPoint[] =>
+  [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a = 0, b = 0]) => ({ x: x + (a * width) / 2, z: z + (b * depth) / 2 }));
+
+function flatPiece(name: string, colour: string, outline: readonly FloorPoint[], height: number): Piece {
+  return piece(name, trianglesOf({ positions: outline.flatMap(({ x, z }) => [x, height, z]), indices: wound(fill(outline)), colours: outline.map(() => colour) }));
+}
+
+/** A path's strip outside the room's edge, as the server places it. */
+function pathBox({ width, depth }: RoomPlan["layout"], path: NonNullable<RoomPlan["layout"]["paths"]>[number]): Middle & { width: number; depth: number } {
+  const upright = path.edge === "North" || path.edge === "South";
+  const out = ((upright ? depth : width) + path.length) / 2 * (path.edge === "North" || path.edge === "East" ? 1 : -1);
+  return upright ? { x: path.offset, z: out, width: path.width, depth: path.length } : { x: out, z: path.offset, width: path.length, depth: path.width };
+}
+
+/** The room itself as scene.ts draws it: the painted floor, its dark edge, the paths, and the back wall with its ink and its painted front. */
+export function shellOf({ id, layout, look }: RoomPlan, at: Middle = { x: 0, z: 0 }): Piece[] {
+  const { width, depth } = layout;
+  const walled = !look.openLandscape && !look.cave;
+  const floor = (look.floorShape ?? [rectangle(0, 0, width, depth)]).map((outline) => outline.map(({ x, z }) => ({ x: x + at.x, z: z + at.z }))).map((outline) => flatPiece(`${id}'s floor`, `${painted} ${id}`, outline, 0));
+  const edge = walled && !look.floorShape ? [flatPiece(`${id}'s floor edge`, ink, rectangle(at.x, at.z, width + 0.08, depth + 0.08), -0.01)] : [];
+  const paths = (layout.paths ?? []).flatMap((path) => {
+    const box = pathBox(layout, path);
+    const strip = (wider: number): FloorPoint[] => rectangle(box.x + at.x, box.z + at.z, box.width + wider, box.depth + wider);
+    return [flatPiece(`${id}'s path`, painted, strip(0), 0.001), flatPiece(`${id}'s path edge`, ink, strip(0.08), -0.01)];
+  });
+  if (!walled) return [...floor, ...paths];
+  const wall: Part = { shape: "box", width, height: wallHeight, depth: 0.3, at: [at.x, wallHeight / 2, at.z + depth / 2 + 0.15], colour: look.wallColour ?? "#ffffff" };
+  // The painted front is a plane 1 cm in front of the wall: of such a box's faces, the one towards the room.
+  const front = partPiece({ ...wall, at: [at.x, wallHeight / 2, at.z + depth / 2 + 0.14], outlined: false }, "");
+  const paint = piece(`${id}'s painted wall`, front.faces.filter(({ normal }) => normal[2] < -0.9).map((face) => ({ ...face, colour: painted })));
+  return [...floor, ...edge, ...paths, partPiece(wall, `${id}'s back wall`), ...(look.wall ? [paint] : [])];
+}
+
+const fromData = (name: string, data: VertexData, solid = false): Piece => piece(name, trianglesOf(meshFrom(data)), { solid });
+
+/** A ramp's top and the outsides of its walls (they are drawn from both sides, but nobody is ever inside it). */
+function rampPiece(name: string, terrace: TerraceView): Piece {
+  const mesh = rampMesh(terrace);
+  const tops = new Set(mesh.topIndices);
+  const outside = ({ normal, corners: [corner] }: Triangle): boolean => normal[0] * (corner[0] - terrace.x) + normal[2] * (corner[2] - terrace.z) > 0;
+  return piece(name, rampParts(terrace, mesh).flatMap(({ indices, colour }) => {
+    const top = tops.has(indices[0] ?? -1);
+    const both = trianglesOf({ positions: mesh.positions, indices: [...indices, ...wound(indices)], colours: Array.from({ length: mesh.positions.length / 3 }, () => `ramp ${colour}`) });
+    return both.filter((triangle) => (top ? triangle.normal[1] > 0 : outside(triangle)));
+  }));
+}
+
+function summitPiece(name: string, terrace: TerraceView, snow: boolean): Piece {
+  const { positions, colours } = summitMesh(terrace, snow);
+  const count = positions.length / 3;
+  return piece(name, trianglesOf({
+    positions: Array.from(positions, (value, i) => (i % 3 === 1 ? value + summitLift : value)),
+    indices: wound(Array.from({ length: count }, (_, i) => i)),
+    colours: Array.from({ length: count }, (_, i) => colours.slice(i * 4, i * 4 + 3).join()),
+  }));
+}
+
+/** A room's raised ground: each step a block of its own, with the edge drawn round it. */
+export function groundPieces(id: string, terraces: readonly TerraceView[], snow = false): Piece[] {
+  return terraces.flatMap((terrace, index) => {
+    const name = `${id}'s terrace ${index + 1}`;
+    if (terrace.slope) return [isSummit(terrace) ? summitPiece(name, terrace, snow) : rampPiece(name, terrace)];
+    return slabs(terrace).flatMap((slab, step, all) => {
+      const last = step === all.length - 1 ? "#c9b58e" : "#efe6d0";
+      const stone = step % 2 === 0 && step < all.length - 1 ? "#e3d8bd" : last;
+      return [
+        fromData(`${name} step ${step + 1}`, slabShape(slab, 0, slab.top, slab.colour ?? stone), true),
+        ...stepEdges(slab, terrace.edge).map((data) => fromData(`${name} step ${step + 1}'s edge`, data)),
+      ];
+    });
+  });
+}
+
+/** A room where it is drawn: placed on the open world's map, or alone round the middle. */
+function chunkOf({ id, layout }: RoomPlan): PlacedChunk {
+  const middle = layout.place ? { x: layout.place.x * 2 + layout.width / 2, z: layout.place.z * 2 + layout.depth / 2 } : { x: 0, z: 0 };
+  return place({
+    roomId: id, name: id, ...middle, width: layout.width, depth: layout.depth, pond: null, look: null, doors: [], paths: (layout.paths ?? []).map((path) => pathBox(layout, path)),
+    props: (layout.props ?? []).map(({ kind, spot, radius, facing = 0 }) => ({ kind, x: spot.x, z: spot.z, radius, facing })), terraces: layout.terraces,
+  });
+}
+
+/** A door drawn as a prop (a hatch, a ladder, a flight of stairs): its design, at its own size, where the door is. */
+function hatchOf({ width, depth }: RoomPlan["layout"], door: NonNullable<RoomPlan["layout"]["doors"]>[number]) {
+  const design = door.hatch && designOf(door.hatch.kind);
+  if (!design) return undefined;
+  const inset = door.inset ?? 1;
+  const spots: Record<string, Middle> = {
+    North: { x: door.offset, z: depth / 2 - inset }, South: { x: door.offset, z: inset - depth / 2 }, East: { x: width / 2 - inset, z: door.offset }, West: { x: inset - width / 2, z: door.offset },
+  };
+  return { kind: design.kind, radius: design.size, facing: door.hatch?.facing ?? 0, ...(spots[door.edge] ?? { x: 0, z: 0 }) };
+}
+
+/** A room and its scenery, as it stands (in a season: the season's). */
+export interface Scenery { room: RoomPlan; parts: readonly Part[] }
+
+/**
+ * What flickers in <rooms> as they are drawn together: one alone, or all those on the open world's map, their scenery against each other's too.
+ * In winter's <snow>, as outdoors then.
+ */
+export function roomFights(rooms: readonly Scenery[], snow = false): string[] {
+  const chunks = rooms.map(({ room }) => chunkOf(room));
+  const world = rooms.some(({ room }) => room.layout.place) ? chunks : undefined;
+  const seen = new Set<string>();
+  const lifted = (at: Middle, parts: readonly Part[]): Part[] => {
+    const lift = worldHeight(chunks, at);
+    return parts.map((part) => ({ ...part, at: [part.at[0], part.at[1] + lift, part.at[2]] }));
+  };
+  const pieces = rooms.flatMap(({ room, parts }, index) => {
+    const chunk = chunks[index];
+    if (!chunk) return [];
+    const { id, layout } = room;
+    const moved = parts.map((part): Part => ({ ...part, at: [part.at[0] + chunk.x, part.at[1], part.at[2] + chunk.z] }));
+    const props = chunk.props.flatMap((prop) => {
+      const drawn = propParts(prop);
+      return lifted(prop, snow ? aboveSnow(prop.kind, drawn) : drawn).map((part, i) => partPiece(part, `${id}'s ${prop.kind} ${named(part, i)}`, snow));
+    });
+    const hatches = (layout.doors ?? []).flatMap((door) => {
+      const hatch = hatchOf(layout, door);
+      const at = hatch && { ...hatch, x: hatch.x + chunk.x, z: hatch.z + chunk.z };
+      return at ? lifted(at, propParts(at)).map((part, i) => partPiece(part, `${id}'s ${at.kind} ${named(part, i)}`)) : [];
+    });
+    return [
+      ...sceneryFor(world, chunk, moved, seen).map((part, i) => partPiece(part, `${id}'s ${named(part, i)}`, snow)),
+      ...props, ...hatches, ...shellOf(room, chunk), ...groundPieces(id, chunk.terraces ?? [], snow),
+    ];
+  });
+  // A floor of outlines is not under everything in its rectangle.
+  const floors = rooms.flatMap(({ room }, index) => {
+    const chunk = chunks[index];
+    return chunk && !room.look.floorShape ? [extentOf(rectangle(chunk.x, chunk.z, chunk.width, chunk.depth).map(({ x, z }): V3 => [x, 0, z]))] : [];
+  });
+  return fightsAmong(pieces, { floors });
+}
+
+/** What flickers in a prop's design at any stage of its growth, at each of the sizes it is drawn at (<radii>: its ink is as wide at any), on a floor. */
+export function designFights(design: PropDesign, radii: Iterable<number>): string[] {
+  return [...new Set([...radii].flatMap((radius) => designStages(design).flatMap(({ stage, parts }) => fightsAmong(
+    [...sizedParts(design.size, parts, { x: 0, z: 0, radius, facing: 0 }).map((part, i) => partPiece(part, named(part, i))), flatPiece("the floor", painted, rectangle(0, 0, radius * 2 + 0.4, radius * 2 + 0.4), 0)],
+    { anyWay: true },
+  ).map((fight) => `stage ${stage}, radius ${radius}: ${fight}`))))];
+}

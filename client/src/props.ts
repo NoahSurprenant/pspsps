@@ -115,10 +115,15 @@ export function propParts(prop: PropView, stage = 0): Part[] {
   if (!design) {
     return [];
   }
-  // The outline is the same width at any size, so what is drawn inside it scales to leave room for it.
-  const scale = Math.max(0, prop.radius - outline) / (design.size - outline);
-  const turn = Matrix.RotationY(prop.facing);
   const parts = [...design.parts, ...(design.growth ?? []).filter((step) => stage >= (step.from ?? 0) && stage < (step.until ?? Infinity)).flatMap((step) => step.parts)];
+  return sizedParts(design.size, parts, prop);
+}
+
+/** The <parts> of a design made for a circle of radius <size>, sized to fit <prop>'s, turned to face its way and stood on its spot. */
+export function sizedParts(size: number, parts: readonly Part[], prop: Pick<PropView, "x" | "z" | "radius" | "facing">): Part[] {
+  // The outline is the same width at any size, so what is drawn inside it scales to leave room for it.
+  const scale = Math.max(0, prop.radius - outline) / (size - outline);
+  const turn = Matrix.RotationY(prop.facing);
   return parts.map((part) => {
     const at = Vector3.TransformCoordinates(new Vector3(...part.at).scale(scale), turn);
     return {
