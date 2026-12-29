@@ -230,7 +230,7 @@ function piece(part: Part, grow: number, hex: string, snow = false): VertexData 
     if (own) {
       c = Color3.FromHexString(own[from?.[i] ?? i] ?? hex);
     }
-    if (catches && holdsSnow(up)) {
+    if (catches && holdsSnow(up, part.shape === "model")) {
       c = snowWhite;
     }
     colours.set([c.r, c.g, c.b, 1], i * 4);
