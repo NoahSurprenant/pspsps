@@ -269,7 +269,7 @@ select {
 }
 
 /* Nor of a title or a few words beside a picture or a button, too short for that: their lines are made as long as each other. */
-:is(.panel, .sheet) :is(h1, h2, .wearing, .friend-status),
+:is(.panel, .sheet) :is(h1, h2, .wearing, .friend-status, .dojo-rules, .dojo-rules p),
 .connection-note p {
   text-wrap: balance;
 }
