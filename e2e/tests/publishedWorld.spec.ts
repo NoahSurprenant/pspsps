@@ -876,6 +876,7 @@ test("Pizza Rush on a phone draws at two pixels to a CSS pixel, starts at a tap 
   test.setTimeout(120_000);
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
   try {
+    await drawLess(context);
     await context.addInitScript(() => window.history.replaceState(null, "", "?scale=2"));
     const page = await context.newPage();
     await enterWorld(page, "Tabby", 30_000);
@@ -897,7 +898,7 @@ test("Pizza Rush on a phone draws at two pixels to a CSS pixel, starts at a tap 
     await expect.poll(() => kitchen.evaluate(drawn), { timeout: 30_000 }).toEqual([2, 2]);
     const status = dialog.locator(".cart-run-status");
     await expect(async () => {
-      await dialog.locator(".cart-run-banner").tap({ timeout: 1000 });
+      await kitchen.tap({ timeout: 1000 });
       await expect(status).toContainText("Order:", { timeout: 1000 });
     }).toPass({ timeout: 30_000 });
     await expect(async () => {
