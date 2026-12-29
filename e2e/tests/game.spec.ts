@@ -147,9 +147,10 @@ test("a game that can't be reached says so, and Try again reaches it", async ({ 
     await page.route("**/api/me", (route) => (down ? route.abort() : route.continue()));
     await page.goto("/");
     await expect(page.getByRole("alert")).toContainText("The town can't be reached just now.");
+    await expect(page.getByRole("button", { name: "Try again" })).toBeFocused();
 
     down = false;
-    await page.getByRole("button", { name: "Try again" }).click();
+    await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Play as a guest" })).toBeVisible();
   } finally {
     await close();
@@ -184,15 +185,18 @@ test("a lost connection is said over the room, a card open or not, until it is b
     const line = await cuttable(page);
     await enterWorld(page, "Tabby");
     line.cut();
-    const said = page.getByRole("alert").filter({ hasText: "Connection lost. Getting you back…" });
-    await expect(said).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("Connection lost. Getting you back…", { timeout: 15_000 });
+    const said = page.locator(".connection-note");
     await expect(said.getByRole("button", { name: "Try again" })).toBeVisible();
 
     // Into the sheet that opens, where it can still be pressed, and back out of it.
     await page.getByRole("button", { name: "World map" }).click();
     await expect(page.getByRole("dialog", { name: "World map" }).getByRole("button", { name: "Try again" })).toBeVisible();
+    // Read out once, as it came: moved into the sheet, and back, it is no alert to read again.
+    await expect(page.getByRole("alert")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(said).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveCount(0);
 
     // The next try gets through (10 or 30 s after the last): the word goes, and the cat is in the room.
     line.mend();

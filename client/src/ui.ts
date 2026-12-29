@@ -137,6 +137,9 @@ export class Overlay {
   private showing = new AbortController();
   // The word that the connection is down, while it is (setConnection).
   private connection: HTMLElement | undefined;
+  private connectionSaid = false;
+  // What the trouble page's button does: the newest try's (showTrouble).
+  private tryAgain: (() => void) | undefined;
   // Listeners of the decorating panel, while it shows.
   private decorating: AbortController | undefined;
   private fishing: FishingControls | undefined;
@@ -191,15 +194,20 @@ export class Overlay {
     );
   }
 
-  /** The game couldn't be reached at all: <message>, and a button that tries again. */
+  /**
+   * The game couldn't be reached at all: <message>, read out as it shows, and a button that tries again, which has the
+   * focus. Told again while it shows (the next try failed too), it stays as it is, neither read out nor focused anew.
+   */
   showTrouble(message: string, again: () => void): void {
-    this.replace(
-      stoppedPanel(
-        el("h1", { text: "pspsps" }),
-        ...noteParagraph({ text: message, error: true }),
-        button("Try again", again, "primary"),
-      ),
-    );
+    this.tryAgain = again;
+    if (this.root.querySelector(".panel.trouble")) return;
+    const said = el("p", { className: "error", text: message });
+    said.setAttribute("role", "alert");
+    const press = button("Try again", () => this.tryAgain?.(), "primary");
+    const page = stoppedPanel(el("h1", { text: "pspsps" }), said, press);
+    page.classList.add("trouble");
+    this.replace(page);
+    press.focus();
   }
 
   /**
@@ -945,12 +953,15 @@ export class Overlay {
   setConnection(words: string | undefined, again: () => void): void {
     this.connection?.remove();
     this.connection = undefined;
+    this.connectionSaid = false;
     if (words === undefined) return;
     const said = el("p", { text: words });
     const note = el("div", { className: "connection-note" }, said, button("Try again", again, "primary"));
+    // Read out as it comes; only then (placeConnection).
     note.setAttribute("role", "alert");
     this.connection = note;
     this.placeConnection();
+    this.connectionSaid = true;
   }
 
   // Where the word on the connection covers nothing to press: under the title of the sheet or panel showing, in its flow; under
@@ -958,12 +969,16 @@ export class Overlay {
   private placeConnection(): void {
     const note = this.connection;
     if (!note) return;
+    // Moved to a sheet that opens, or back: an alert put on the page anew would be read out again.
+    if (this.connectionSaid) note.removeAttribute("role");
+    const focused = note.contains(document.activeElement) ? document.activeElement : null;
     note.style.top = "";
     const dialog = this.dialog?.element.open ? this.dialog.element : undefined;
     const sheet = dialog ?? this.root.querySelector<HTMLElement>(".panel");
     const title = sheet?.querySelector(":scope > :is(h1, h2, .card-head)");
     if (title) title.after(note);
     else (sheet ?? this.root).append(note);
+    if (focused instanceof HTMLElement) focused.focus();
     if (dialog?.classList.contains("cart-run-sheet")) note.style.top = `${signsEnd(dialog)}px`;
   }
 
