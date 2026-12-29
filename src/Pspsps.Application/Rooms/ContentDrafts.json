@@ -123482,11 +123482,11 @@
               "shape": "box",
               "width": 1.4,
               "height": 0.02,
-              "depth": 0.1,
+              "depth": 0.107,
               "at": [
                 0.4,
                 0.02,
-                -8
+                -7.9965
               ],
               "colour": "#8fd3ee",
               "cycle": [
@@ -124762,7 +124762,7 @@
             },
             {
               "shape": "cylinder",
-              "diameter": 1.702,
+              "diameter": 1.7105,
               "height": 1.013,
               "at": [
                 14.8,
@@ -124770,7 +124770,7 @@
                 13.5
               ],
               "colour": "#2f7d4a",
-              "top": 0,
+              "top": 0.0085,
               "sides": 8,
               "outlined": true
             },
