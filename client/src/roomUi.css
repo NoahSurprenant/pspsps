@@ -2857,3 +2857,291 @@ button.danger {
 .pet-need.low span {
   color: #a5251a;
 }
+
+/* Decorating: the furniture's own page, docked, its title on the band. */
+.dock > .decorate {
+  --side: 0.9rem;
+
+  padding: 0 var(--side) 0.8rem;
+  background: radial-gradient(circle at 15% 0, var(--page), var(--page-dark) 160%);
+  border-radius: var(--cut-sheet);
+  scrollbar-color: var(--kraft-dark) transparent;
+  scrollbar-width: thin;
+}
+
+.decorate-head {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  flex: none;
+  margin: 0 calc(-1 * var(--side));
+  padding: 0.35rem 0.6rem 0.5rem 1rem;
+  background:
+    var(--stitch) 0 4px / 100% 2px no-repeat,
+    linear-gradient(transparent calc(100% - 4px), var(--cloth-dark) 0),
+    var(--cloth);
+  color: var(--thread);
+}
+
+.dock > .decorate h2 {
+  font-size: 1.5rem;
+  text-shadow: 0 2px 0 #5e1a1c;
+}
+
+.dock > .decorate h2:focus {
+  outline: none;
+}
+
+.dock > .decorate h3 {
+  color: var(--heading);
+  font-size: 1.1rem;
+}
+
+.furniture-list button:disabled {
+  opacity: 0.45;
+}
+
+/* The mirror's lists. */
+.dressing-part label {
+  font: var(--size-button) / 1.2 var(--lettering);
+}
+
+.sheet .dressing-summary {
+  padding: 0.4rem 0.8rem 0.5rem;
+  background: #ffe9a6;
+  border-radius: 2px 2px 0.9rem 2px;
+}
+
+/* The tour booth: the town's blue signs, and an arrow of wood for each answer. */
+.sheet.tour-booth > h2 {
+  --cloth: #1f66ad;
+  --cloth-dark: #14467a;
+
+  text-shadow: 0 2px 0 #0b2b4e;
+}
+
+.tour-booth .tour-words p:last-child {
+  font-size: 1.1rem;
+}
+
+.sheet .tour-choices button {
+  min-height: 3rem;
+  padding: 0.4rem 2.2rem 0.6rem 1rem;
+  clip-path: polygon(0 0, calc(100% - 1.3rem) 0, 100% 50%, calc(100% - 1.3rem) 100%, 0 100%);
+  text-align: left;
+}
+
+.sheet .tour-choices button:focus-visible {
+  clip-path: none;
+}
+
+/* The Night Club: its booth and mixer are lit from inside, in the dance floor's colours. */
+.sheet.neon {
+  --kraft: #4a3780;
+  --kraft-dark: #2f2158;
+  --orange: #ff5fae;
+  --orange-dark: #b32f73;
+
+  background:
+    radial-gradient(circle at 50% 120%, rgb(255 95 174 / 0.35), transparent 60%),
+    #1d1433;
+  color: #f4ecff;
+}
+
+.sheet.neon button:not(.primary, [aria-pressed="true"]) {
+  color: #f4ecff;
+}
+
+.sheet.neon.dj-booth > h2 {
+  background:
+    linear-gradient(90deg, #ff5fae, #ffd21f, #5ae0c8, #5aa6f0, #b07cff) 0 calc(100% - 4px) / 100% 4px no-repeat,
+    #35246a;
+  text-shadow: 0 0 0.7rem #ff5fae;
+}
+
+.sheet.neon .dialog-message {
+  color: var(--ink);
+}
+
+.sheet.dj-mix-sheet.neon > button.close {
+  background-image: url("./art/ui/close.svg");
+}
+
+.neon .dj-mix-label {
+  font: var(--size-button) / 1 var(--lettering);
+}
+
+/* The map: a red pin for each place, and the cat's own face where it is. */
+.map-picture {
+  border-radius: 0.5rem 0.7rem 0.45rem 0.6rem;
+}
+
+.map-dot {
+  background: radial-gradient(circle, #fff 0 24%, var(--cloth) 27%);
+}
+
+.map-place.selected .map-dot {
+  background: radial-gradient(circle, #fff 0 24%, var(--orange) 27%);
+}
+
+.map-place.map-closed .map-dot {
+  background: #e4ded4;
+}
+
+.map-place[aria-current] .map-dot {
+  width: 2.2rem;
+  height: 2.2rem;
+  margin: -0.35rem;
+  background: url("./art/ui/emotes.svg") center / contain no-repeat;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.map-place[aria-current] .map-dot::after {
+  display: none;
+}
+
+.map-place {
+  background: none;
+  box-shadow: none;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font-weight: bold;
+}
+
+.map-caption {
+  font-size: 1.05rem;
+}
+
+.map-go {
+  justify-self: center;
+  font-size: 1.15rem;
+}
+
+/* ---- Large text ---- */
+
+/* The bars are pictures: they keep their size, as large as a finger, however large the text; the coins grow to what fits. */
+.room-bar,
+.dock {
+  font-size: 1rem;
+}
+
+.room-bar {
+  padding: 0 30px 0 35px;
+}
+
+.room-bar .coins {
+  font-size: min(1.3rem, 26px);
+}
+
+button.drawn-button {
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  background-size: 38px 35px;
+}
+
+button.drawn-button:is(.bar-friends, .bar-map, .bar-worlds) {
+  background-size: 39px 39px;
+}
+
+button.drawn-button.emote-toggle {
+  background-size: 44px 44px;
+}
+
+button.drawn-button.send {
+  background-size: 34px 30px;
+}
+
+/* The widest letters a title may have on a narrow screen: a word of a dozen letters stays whole. */
+.sheet > h2,
+.card-head {
+  hyphens: auto;
+}
+
+.sheet select {
+  max-width: 100%;
+}
+
+@media (max-width: 22rem) {
+  .room-bar {
+    padding: 0 28px 0 34px;
+  }
+
+  .room-bar .coins {
+    font-size: min(1.1rem, 20px);
+  }
+
+  .sheet:not(.cart-run-sheet) > h2,
+  .card-head {
+    padding-inline: 2.75rem;
+    font-size: min(var(--size-title), 7.6vw);
+  }
+
+  .catalogue > h2 {
+    font-size: min(2rem, 8.5vw);
+  }
+}
+
+@media (max-width: 19.9rem) {
+  .room-bar {
+    padding: 0 18px 0 32px;
+  }
+
+  .room-bar .coins {
+    font-size: min(1.05rem, 18px);
+  }
+}
+
+/* Very large text on a phone: what stands side by side goes one under another. */
+@media (max-width: 16rem) {
+  .sheet:not(.cart-run-sheet),
+  .panel {
+    --side: 0.6rem;
+  }
+
+  .card-top {
+    flex-direction: column;
+  }
+
+  .sheet .card-facts,
+  .sheet .card-facts p {
+    align-items: center;
+    text-align: center;
+  }
+
+  .sheet .friend,
+  .sheet.catalogue .shop-item,
+  .sheet.own-card .shop-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.5rem;
+  }
+
+  .sheet .friend :is(.friend-buttons, .actions) {
+    flex-wrap: wrap;
+  }
+
+  .dressing-part {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .emote-list,
+  .decorate-head {
+    flex-wrap: wrap;
+  }
+
+  .pet-needs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pet-sheet .pet-foods li {
+    display: flex;
+    flex-wrap: wrap;
+    padding-bottom: 0.4rem;
+  }
+
+  .frog-colours {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
