@@ -267,6 +267,171 @@ public sealed class SummitSiegeTests
         });
     }
 
+    /// <summary>
+    /// Fire and water are stuck on the tiles between the brute and snow, which stands with full health: the tile nearest snow
+    /// leads nowhere, so by that alone the brute walked to and fro behind them and the game never ended.
+    /// </summary>
+    [Test]
+    public void ASnowman_WalksRoundStuckNinjas_ToTheOneStanding()
+    {
+        var game = Arena((1, 2), (1, 1), (0, 2), Brute(2, 2));
+        for (var turn = 1; turn <= 5; turn++)
+        {
+            Turn(game, At(turn));
+        }
+
+        var before = (Fire(game).Stuck, Water(game).Stuck, Snow(game).Health);
+        var walked = new List<(int X, int Y)>();
+        for (var turn = 6; turn <= 8; turn++)
+        {
+            Turn(game, At(turn));
+            walked.Add((game.Snowmen[0].X, game.Snowmen[0].Y));
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(before, Is.EqualTo((true, true, 25)));
+            Assert.That(walked, Is.EqualTo(new[] { (2, 3), (1, 3), (0, 3) }));
+            Assert.That(Snow(game).Health, Is.EqualTo(15), "and strikes it");
+        });
+    }
+
+    /// <summary>Snow in the corner, its stuck teammates on both tiles beside it: the brute has no way to it.</summary>
+    private static SummitSiege Cornered()
+    {
+        var game = Arena((1, 0), (0, 1), (0, 3), Brute(1, 1));
+        for (var turn = 1; turn <= 7; turn++)
+        {
+            Turn(game, At(turn));
+        }
+
+        Turn(game, At(8), (Cy, new SummitPlan(0, 0, SummitAction.None, 0, 0)));
+        Assert.That((Fire(game).Stuck, Water(game).Stuck, Snow(game).Health, game.State), Is.EqualTo((true, true, 25, SummitState.Playing)));
+        return game;
+    }
+
+    /// <summary>A turn runs out with nothing planned; then the cats given (every one, unless told) see how it ended.</summary>
+    private static void RunOut(SummitSiege game, params Guid[] seenBy)
+    {
+        var due = game.Deadline + SummitSiege.Grace;
+        game.Hurry(due);
+        foreach (var cat in seenBy.Length > 0 ? seenBy : [Ann, Bo, Cy])
+        {
+            game.Seen(cat, due + TimeSpan.FromSeconds(1));
+        }
+    }
+
+    [Test]
+    public void ANinjaNoSnowmanCanGetTo_ThatLetsEveryTurnRunOut_IsWarned_ThenLosesTheGame()
+    {
+        var game = Cornered();
+        var warned = new List<bool>();
+        for (var turn = 1; turn < SummitSiege.BlockedTurns; turn++)
+        {
+            warned.Add(game.LastChance);
+            RunOut(game);
+        }
+
+        var before = (game.State, game.LastChance);
+        RunOut(game);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(warned, Has.All.False);
+            Assert.That(before, Is.EqualTo((SummitState.Playing, true)), "warned for the whole of the last turn");
+            Assert.That((game.State, game.Won, game.LastChance), Is.EqualTo((SummitState.Over, false, false)));
+        });
+    }
+
+    /// <summary>Whatever it does, if only press Ready, the count starts anew: four turns let run out, one planned, over and over.</summary>
+    [TestCase(SummitAction.None, 0, 0, TestName = "ANinjaNoSnowmanCanGetTo_PlaysOn_WhenItPressesReady")]
+    [TestCase(SummitAction.Target, 1, 0, TestName = "ANinjaNoSnowmanCanGetTo_PlaysOn_WhenItHelpsATeammateUp")]
+    public void ANinjaNoSnowmanCanGetTo_PlaysOn(SummitAction action, int targetX, int targetY)
+    {
+        var game = Cornered();
+        for (var round = 0; round < 3 && Fire(game).Stuck; round++)
+        {
+            for (var turn = 1; turn < SummitSiege.BlockedTurns; turn++)
+            {
+                RunOut(game);
+            }
+
+            Assert.That(game.LastChance, Is.True);
+            var before = game.Deadline;
+            game.Plan(Cy, new SummitPlan(0, 0, action, targetX, targetY), ready: false, before);
+            Assert.That(game.LastChance, Is.False, "it has something planned");
+            RunOut(game);
+        }
+
+        Assert.That((game.State, game.LastChance), Is.EqualTo((SummitState.Playing, false)));
+    }
+
+    /// <summary>Fire in the corner strikes the brute, which can't get to it, whenever it comes near, and only presses Ready when not: it wins.</summary>
+    [Test]
+    public void ANinjaNoSnowmanCanGetTo_ThatOnlyStrikesFromThere_MeltsTheSnowman()
+    {
+        var game = Arena((0, 3), (1, 0), (0, 1), Brute(1, 1));
+        for (var turn = 0; turn < 20 && !(Water(game).Stuck && Snow(game).Stuck); turn++)
+        {
+            Turn(game, At(turn));
+        }
+
+        Turn(game, At(20), (Ann, new SummitPlan(0, 1 + 1, SummitAction.None, 0, 0)));
+        Turn(game, At(21), (Ann, new SummitPlan(0, 0, SummitAction.None, 0, 0)));
+        var corner = (Fire(game).X, Fire(game).Y, Fire(game).Standing);
+        for (var turn = 22; turn < 200 && game.Round == 1 && game.State == SummitState.Playing; turn++)
+        {
+            var brute = game.Snowmen[0];
+            var near = SummitSiege.Distance(0, 0, brute.X, brute.Y) <= Fire(game).Stats.Range;
+            Turn(game, At(turn), (Ann, new SummitPlan(0, 0, near ? SummitAction.Target : SummitAction.None, brute.X, brute.Y)));
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(corner, Is.EqualTo((0, 0, true)));
+            Assert.That((game.State, game.Round), Is.EqualTo((SummitState.Playing, 2)));
+        });
+    }
+
+    /// <summary>Its connection down, a ninja sees no turn end: those don't count, and the count starts anew once it is back.</summary>
+    [Test]
+    public void ANinjaNoSnowmanCanGetTo_IsNotLost_WhileItsConnectionIsDown_OrItHasJustComeBack()
+    {
+        var game = Cornered();
+        for (var turn = 1; turn < SummitSiege.BlockedTurns; turn++)
+        {
+            RunOut(game);
+        }
+
+        for (var turn = 0; turn < 10; turn++)
+        {
+            // Only its teammates' browsers look.
+            RunOut(game, Ann, Bo);
+        }
+
+        var down = (game.State, game.LastChance);
+        // Seen too late, long after the turn was shown: it was away as it ended.
+        RunOut(game, Ann);
+        game.Seen(Cy, game.Deadline);
+        for (var turn = 1; turn < SummitSiege.BlockedTurns; turn++)
+        {
+            RunOut(game);
+        }
+
+        var back = game.State;
+        // The connection dropped for good this time, and it takes its role back.
+        Assert.That(game.LastChance, Is.True);
+        game.Leave(Ann, At(500));
+        game.Join(Ann, "Ann", Element.Fire, At(501));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(down, Is.EqualTo((SummitState.Playing, false)));
+            Assert.That(back, Is.EqualTo(SummitState.Playing));
+            Assert.That((game.State, game.LastChance), Is.EqualTo((SummitState.Playing, false)), "a cat back starts it anew");
+        });
+    }
+
     [Test]
     public void AFullPowerMeter_GivesAPowerCard()
     {
@@ -648,6 +813,69 @@ public sealed class SummitSiegeTests
             Assert.That(games.Select(g => g.State), Has.All.EqualTo(SummitState.Over));
             Assert.That(won, Is.InRange(25, 39), "won often, but not always");
         });
+    }
+
+    /// <summary>
+    /// Every game ends, however it is played: any plans at all, or cats that play a while and then only stand there, or never
+    /// do anything, as cats waiting for the others do. A tenth of the games nobody plays used to go on for ever.
+    /// </summary>
+    [TestCase(int.MaxValue)]
+    [TestCase(0)]
+    [TestCase(6)]
+    [TestCase(20)]
+    public void SeededGames_PlayedAnyhowForSoManyTurns_ThenNotAtAll_AlwaysEnd(int playedFor)
+    {
+        var games = Enumerable.Range(1, 500).Select(seed =>
+        {
+            var game = Seeded(seed);
+            var random = new Random(seed + 100_000);
+            for (var turn = 0; turn < 1000 && game.State == SummitState.Playing; turn++)
+            {
+                foreach (var ninja in game.Ninjas)
+                {
+                    game.Plan(ninja.Id, turn < playedFor ? AnyPlan(game, ninja, random) : Stay(ninja), ready: false, At(turn));
+                }
+
+                RunOut(game);
+            }
+
+            return (Seed: seed, Game: game);
+        }).ToList();
+        TestContext.Out.WriteLine($"Turns {games.Min(g => g.Game.Turns)} to {games.Max(g => g.Game.Turns)}; won {games.Count(g => g.Game.Won)}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(games.Where(g => g.Game.State != SummitState.Over).Select(g => g.Seed), Is.Empty, "games that go on");
+            Assert.That(games.Max(g => g.Game.Turns), Is.LessThanOrEqualTo(120));
+        });
+    }
+
+    /// <summary>Any of the things the ninja may do from any tile it may move to, drawn with <paramref name="random"/>.</summary>
+    private static SummitPlan AnyPlan(SummitSiege game, SummitNinja ninja, Random random)
+    {
+        if (ninja.Stuck)
+        {
+            return new SummitPlan(ninja.X, ninja.Y, ninja.HasReviveCard && random.Next(2) == 0 ? SummitAction.Revive : SummitAction.None, 0, 0);
+        }
+
+        var moves = game.Moves(ninja).ToList();
+        var (x, y) = moves[random.Next(moves.Count)];
+        var plans = new List<SummitPlan> { new(x, y, SummitAction.None, 0, 0) };
+        foreach (var snowman in game.Snowmen.Where(s => SummitSiege.Distance(x, y, s.X, s.Y) <= ninja.Stats.Range))
+        {
+            plans.Add(new SummitPlan(x, y, SummitAction.Target, snowman.X, snowman.Y));
+            if (ninja.Cards > 0)
+            {
+                plans.Add(new SummitPlan(x, y, SummitAction.Card, snowman.X, snowman.Y));
+            }
+        }
+
+        plans.AddRange(game.Ninjas
+            .Where(mate => mate != ninja && (mate.Stuck
+                ? Math.Abs(x - mate.X) <= 1 && Math.Abs(y - mate.Y) <= 1
+                : ninja.Role == Element.Snow && mate.Health < mate.Stats.Health && SummitSiege.Distance(x, y, mate.X, mate.Y) <= ninja.Stats.Range))
+            .Select(mate => new SummitPlan(x, y, SummitAction.Target, mate.X, mate.Y)));
+        return plans[random.Next(plans.Count)];
     }
 
     private static SummitSiege Seeded(int seed)

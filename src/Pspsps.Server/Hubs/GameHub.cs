@@ -1797,7 +1797,8 @@ public sealed partial class GameHub(
             }
         }
 
-        if (changes || answer.WonBy.Count > 0 || paid.Count > 0)
+        // A turn a look played out too: a tab out of sight only looks when it is told.
+        if (changes || answer.Changed || answer.WonBy.Count > 0 || paid.Count > 0)
         {
             await Clients.OthersInGroup(at.RoomKey).SnowTableChanged(at.Table);
         }

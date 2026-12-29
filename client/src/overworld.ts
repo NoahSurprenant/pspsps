@@ -96,7 +96,7 @@ export function exitsOf(room: Pick<RoomSnapshot, "roomId" | "width" | "depth" | 
 
 /** Whether a cat may stand at a spot of the world: on a chunk's ground (its outlines say which), or on a path. */
 export function onWorldFloor(chunks: readonly Floor[], spot: Spot): boolean {
-  return chunks.some((chunk) => walks(chunk, spot) || pathsOf(chunk).some((box) => onBox(box, spot)));
+  return chunks.some((chunk) => walks(chunk, spot) || (Boolean(chunk.paths?.length) && pathsOf(chunk).some((box) => onBox(box, spot))));
 }
 
 // A chunk's paths in world metres, worked out once: finding a way round things asks about the ground many thousands of times.
@@ -145,13 +145,21 @@ export function walkStop(room: Floored, from: Spot, to: Spot): Spot {
 }
 
 /** What of a room says where a cat can stand. */
-type Floored = Pick<RoomSnapshot, "chunks" | "width" | "depth" | "walkable" | "blocked" | "props">;
+export type Floored = Pick<RoomSnapshot, "chunks" | "width" | "depth" | "walkable" | "blocked" | "props">;
 
 /** Which spots of a room (or of the world it is part of) are ground; nothing for one that is all floor (the server sees to its edges). */
-function groundOf(room: Floored): ((spot: Spot) => boolean) | undefined {
+export function groundOf(room: Floored): ((spot: Spot) => boolean) | undefined {
   if (room.chunks?.length) {
     const chunks = room.chunks;
-    return chunks.some(isShaped) ? (spot) => onWorldFloor(chunks, spot) : undefined;
+    if (!chunks.some(isShaped)) return undefined;
+    // The spots asked about one after another are mostly in one room: the last one found is asked first.
+    let last = chunks.slice(0, 1);
+    return (spot) => {
+      if (onWorldFloor(last, spot)) return true;
+      const on = chunks.find((chunk) => onWorldFloor([chunk], spot));
+      if (on) last = [on];
+      return on !== undefined;
+    };
   }
   const own = { x: 0, z: 0, width: room.width, depth: room.depth, walkable: room.walkable, blocked: room.blocked, props: room.props ?? [] };
   return isShaped(own) ? (spot) => walks(own, spot) : undefined;

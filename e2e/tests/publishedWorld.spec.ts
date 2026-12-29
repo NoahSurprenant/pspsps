@@ -1190,6 +1190,50 @@ test("the binoculars at Sunny Cove open a view of the sea, which closes", async 
   await expect(dialog).toBeHidden();
 });
 
+// The tour booth stands on the grass beside Peakside Village's paving, where no cat walks: a tap on it, and its button for
+// the keyboard, both take the cat to the paving's edge by it and open the quiz. The cat is made old enough for the quiz
+// straight in the test database, with psql. It reads the world the first test published.
+test("the tour booth in Peakside Village opens the tour guide quiz, by a tap and by the keyboard", async ({ page }) => {
+  test.setTimeout(180_000);
+  const id = await enterWorld(page, "Tabby");
+  const database = process.env.E2E_DATABASE_URL ?? "postgresql://postgres:e2e@localhost:5432/pspsps";
+  try {
+    execFileSync("psql", [database, "-v", "ON_ERROR_STOP=1", "-c", `UPDATE players SET created_at = created_at - interval '60 days' WHERE id = '${id}'`], { timeout: 15_000 });
+  } catch (error) {
+    // Skipped only where there is no psql; any other failure (the database refused, it timed out) fails the test.
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    test.skip(true, "no psql to make the cat old enough");
+  }
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-room="peakside-village"]').click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "peakside-village", undefined, { timeout: 20_000 });
+  const quiz = page.getByRole("dialog", { name: "Tour guide quiz" });
+
+  await page.getByRole("button", { name: "Visit the tour booth" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(quiz).toContainText("Question 1 of 8", { timeout: 30_000 });
+  await page.keyboard.press("Escape");
+  await expect(quiz).toBeHidden();
+
+  // The open world's props are each room's own, in metres from its middle.
+  const booth = await page.evaluate(() => {
+    const village = window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "peakside-village");
+    const prop = village?.props?.find((each) => each.kind === "village2-tour-booth");
+    return village && prop && { x: prop.x + village.x, z: prop.z + village.z };
+  });
+  if (!booth) throw new Error("no tour booth in the village");
+  // Off across the paving first, so the tap has a way to walk.
+  await page.evaluate(([x, z]) => window.pspsps?.walk(x, z), [booth.x + 7, booth.z + 2] as const);
+  await expect.poll(() => page.evaluate(([cat, x]) => (window.pspsps?.catDrawnAt(cat)?.x ?? 0) - x, [id, booth.x] as const), { timeout: 20_000 }).toBeGreaterThan(6);
+  await expect(async () => {
+    await tapFloor(page, booth.x, booth.z);
+    await expect(quiz).toContainText("Question 1 of 8", { timeout: 10_000 });
+  }).toPass({ timeout: 60_000 });
+  await page.keyboard.press("Escape");
+  await expect(quiz).toBeHidden();
+});
+
 // The Dance Lounge's stairs go down through a well in its floor, their mat behind it. It reads the world the first test published.
 test("a cat takes the stairs up to the Dance Lounge and back down by their mat, and up again", async ({ page }) => {
   test.setTimeout(120_000);

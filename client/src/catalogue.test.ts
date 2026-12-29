@@ -98,4 +98,18 @@ describe("goRead", () => {
 
     expect(heard).toEqual(["move 2.60 -0.60"]);
   });
+
+  it("walks the cat to where it can stand instead, and says so when there is nowhere or it stops short", async () => {
+    const { heard, how } = reading();
+    const outOfReach = () => heard.push("out of reach");
+
+    await goRead(stand, { x: -1.6, z: 1 }, { ...how, stand: () => ({ x: 0.4, z: -0.6 }), outOfReach });
+    expect(heard.splice(0)).toEqual(["move 0.40 -0.60", "open"]);
+
+    await goRead(stand, { x: -1.6, z: 1 }, { ...how, stand: () => undefined, outOfReach });
+    expect(heard.splice(0)).toEqual(["out of reach"]);
+
+    await goRead(stand, { x: -1.6, z: 1 }, { ...how, reached: () => Promise.resolve(false), outOfReach });
+    expect(heard).toEqual(["move 2.60 -0.60", "out of reach"]);
+  });
 });

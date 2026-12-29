@@ -12,6 +12,7 @@ import { CreateIcoSphereVertexData } from "@babylonjs/core/Meshes/Builders/icoSp
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
+import { besideSpots } from "./approach";
 import { modelData } from "./meshes";
 import type { PropView } from "./types";
 import { holdsSnow, liesLikeGround, snowColour, snowless, snowy } from "./weather";
@@ -334,9 +335,6 @@ export function propAt(props: readonly PropView[], x: number, z: number): PropVi
   return props.find((p) => Math.hypot(x - p.x, z - p.z) <= p.radius);
 }
 
-/** How far past a prop's edge a cat sent beside it stands. */
-const besideGap = 0.4;
-
 /**
  * Where a tap at (x, z) on a prop (the foot of the point tapped: on a tree's crown, the floor under it) walks the cat:
  * to the floor just beside the prop, on the side tapped, or (tapped in the middle, or that side is taken) in front of
@@ -349,16 +347,6 @@ export function besideProp(props: readonly PropView[], floor: { width: number; d
   if (!prop) {
     return undefined;
   }
-  const tapped = Math.hypot(x - prop.x, z - prop.z);
-  const ways: [number, number][] = tapped > 0.05 ? [[(x - prop.x) / tapped, (z - prop.z) / tapped]] : [];
-  for (let i = 0; i < 8; i++) {
-    // The front first (towards the camera), then round both sides to the back.
-    const angle = -Math.PI / 2 + Math.ceil(i / 2) * (Math.PI / 4) * (i % 2 === 0 ? -1 : 1);
-    ways.push([Math.cos(angle), Math.sin(angle)]);
-  }
-  const reach = prop.radius + besideGap;
-  const free = ways.map(([dx, dz]) => ({ x: prop.x + dx * reach, z: prop.z + dz * reach })).filter((spot) =>
-    Math.abs(spot.x) <= floor.width / 2 && Math.abs(spot.z) <= floor.depth / 2
-    && props.every((p) => Math.hypot(spot.x - p.x, spot.z - p.z) > p.radius));
+  const free = besideSpots(prop, props, { width: floor.width, depth: floor.depth }, { x, z });
   return free.find(ground) ?? free[0];
 }
