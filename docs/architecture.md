@@ -905,7 +905,9 @@ enforces this.
 
 Discord and Google sign in through OAuth into a short external cookie; `/auth/callback` finds or creates the player
 for that login and swaps it for the game's own cookie, which holds only the player ID. Guests get a player with a
-generated name and the same cookie. A provider is offered only when its client ID is configured.
+generated name and the same cookie. Asking for a guest while signed in (a sign-in page left open in another tab) gives
+that player back, or why they are banned: never a new cat, whose cookie would take the place of theirs. A provider is
+offered only when its client ID is configured.
 
 A guest keeps their cat with "Save your cat": a POST to `/auth/link/{provider}` from the game's own page (other sites
 are refused by `Sec-Fetch-Site` or `Origin`) starts the same OAuth sign-in, marked (in the
