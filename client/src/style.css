@@ -415,10 +415,16 @@ select {
 
 /* The start: no panel at all, the game's name in the sky over the town, and under it the ways in. */
 .panel.start {
-  top: 3%;
-  gap: 0.65rem;
-  width: min(27rem, calc(100% - 2rem));
-  max-height: 92%;
+  /* In the middle of the sky, between the top and the roofs, and as large as the sky lets it be. */
+  --sky: max(0px, 100dvh - min(36dvh, 16rem));
+  --big: clamp(1rem, 0.55rem + 1.35dvh, 1.6rem);
+
+  top: 0;
+  gap: calc(var(--big) * 0.7);
+  justify-content: center;
+  width: min(var(--big) * 34, 100% - 2rem);
+  min-height: var(--sky);
+  max-height: 100%;
   /* Room for the tiles' outlines inside what scrolls. */
   padding: 0.4rem;
   overflow-x: hidden;
@@ -440,22 +446,22 @@ select {
 
 .start > p:not(.error, .note) {
   margin-bottom: 0.3rem;
-  font: 1.2rem / 1.25 var(--lettering);
+  font: calc(var(--big) * 1.25) / 1.25 var(--lettering);
 }
 
 .start > button {
   align-self: center;
-  width: min(18rem, 100%);
-  min-height: 3.1rem;
+  width: min(var(--big) * 19, 100%);
+  min-height: max(2.9rem, var(--big) * 3.2);
   outline: 2.5px solid var(--ink);
-  font-size: 1.2rem;
+  font-size: calc(var(--big) * 1.3);
 }
 
 .start > button:not(.primary) {
   --face: var(--page);
   --edge: #dfc48f;
 
-  font-size: var(--size-button);
+  font-size: calc(var(--big) * 1.1);
 }
 
 /* A phone on its side: the name on the left, the ways in on the right. */
@@ -463,7 +469,7 @@ select {
   .panel.start {
     display: grid;
     grid-template-columns: 1.1fr 1fr;
-    align-content: start;
+    align-content: center;
     gap: 0.6rem 1.5rem;
     width: min(46rem, calc(100% - 2rem));
   }
