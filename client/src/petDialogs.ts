@@ -33,6 +33,13 @@ function swatch(colour: string): HTMLElement {
   return dot;
 }
 
+/** A picture of a food the machine sells (roomUi.css has one for each). */
+function food(id: string): HTMLElement {
+  const picture = el("span", { className: `food-picture ${id}` });
+  picture.setAttribute("aria-hidden", "true");
+  return picture;
+}
+
 /**
  * The adoption stand: the ten colours to pick from, a name, and the button that adopts, off (with why) when the player
  * can't adopt now. <adopt> is told the colour and the name as typed (the server title-cases it).
@@ -92,7 +99,7 @@ export function foodSheet(
       pick.setAttribute("aria-label", `Buy ${choice.ten ? 10 : 1} ${row.name} for ${choice.price} coins`);
       return pick;
     });
-    list.append(el("li", {}, el("span", { className: "item-name", text: row.name }), el("span", { className: "item-status", text: `×${row.have}` }), ...buys));
+    list.append(el("li", {}, food(row.id), el("span", { className: "item-name", text: row.name }), el("span", { className: "item-status", text: `×${row.have}` }), ...buys));
   }
   const toys = el("ul", { className: "pet-foods super-toys" });
   for (const row of superToyRows(view)) {
@@ -148,7 +155,7 @@ export function petSheet(view: PetsView, pet: PetState, act: PetActions): Node[]
     meter.optimum = 100;
     meter.value = need.value;
     meter.setAttribute("aria-label", `${need.label} ${need.value} of 100`);
-    return el("label", { className: need.low ? "pet-need low" : "pet-need" }, el("span", { text: need.label }), meter);
+    return el("label", { className: `pet-need ${need.label.toLowerCase()}${need.low ? " low" : ""}` }, el("span", { text: need.label }), meter);
   }));
   const walk = walkButton(view, pet);
   const move = moveButton(view, pet);
@@ -208,8 +215,9 @@ export function letGoSheet(pet: PetState, confirm: () => void, keep: () => void)
   ];
 }
 
-/** The player's frogs on their own card (pets.ts cardFrogs): each a button with its colour, which opens its sheet. */
+/** The player's frogs on their own card (pets.ts cardFrogs): each a button with its colour, which opens its sheet; with none yet, where to find one. */
 export function cardFrogsSection(frogs: readonly CardFrog[], open: (petId: string) => void): Node[] {
+  if (frogs.length === 0) return [el("h3", { text: "Frogs" }), el("p", { className: "empty no-frogs", text: "No frogs yet. The Pet Shop has some looking for a home." })];
   return cardFrogGroups(frogs).flatMap((group) => {
     const list = el("ul", { className: "card-frogs" });
     for (const frog of group.frogs) {
