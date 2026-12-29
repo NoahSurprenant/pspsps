@@ -62,8 +62,10 @@ import { hitboxes, Outlines, roomShapes } from "./debugShapes";
 import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
 import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, propAt, propParts, type Part } from "./props";
+import { groundPatchHeight } from "./groundHeight";
 import { hatchOpening, hatchParts, hatchSwing, partsFrom, swingTowards, watchHover } from "./hatches";
 import { bubbleOffsetY, CatLook, wrapBubble } from "./look";
+import { backWall } from "./backWall";
 import { boardsOf, followBall, onFloor, slide, type Ball, type Boards } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
@@ -855,7 +857,7 @@ export class RoomScene {
       front.isPickable = false;
     }
     if (wallStands) {
-      walls.push({ shape: "box", width, height: wallHeight, depth: 0.3, at: [cx, wallHeight / 2, cz + depth / 2 + 0.15], colour: look.wallColour });
+      walls.push(backWall({ width, depth, x: cx, z: cz }, look.wallColour));
     }
     // The backdrop is another mesh, which a tap never tests: it does nothing there.
     const scenery = sceneryFor(world, chunk,
@@ -2048,11 +2050,6 @@ export function groundPatchOf(chunk: PlacedChunk, baseGround: PlacedChunk, world
   }
   const { minX, maxX, minZ, maxZ } = worldBounds(world);
   return { chunk: { ...chunk, x: (minX + maxX) / 2, z: (minZ + maxZ) / 2, width: maxX - minX, depth: maxZ - minZ }, wholeWorld: true };
-}
-
-/** How high a ground patch lies (just under the floors): the world's below every room's own, which each lie above the one drawn before, so no fade covers a neighbour's ground. */
-export function groundPatchHeight(wholeWorld: boolean, drawnBefore: number): number {
-  return wholeWorld ? -0.03 : -0.029 + drawnBefore * 0.0004;
 }
 
 /** The room whose ground lies under the whole open world: the one most of the placed rooms' area has, so no room's ground (the arrival room's street) runs on past the world's edge. */

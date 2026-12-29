@@ -1,18 +1,23 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import drafts from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
 import startingDesigns from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
+import homes from "../../src/Pspsps.Domain/Homes/Home.cs?raw";
+import props from "../../src/Pspsps.Domain/Rooms/Prop.cs?raw";
+import shop from "../../src/Pspsps.Domain/Shop/ShopCatalog.cs?raw";
+import startingLooks from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
 import { setCaves, setOpenLandscapes } from "./doors";
-import { designFights, groundPieces, fightsAmong, roomFights, type RoomPlan, type Scenery } from "./drawnFights";
+import { designFights, doubledOutlines, groundPieces, fightsAmong, roomFights, type RoomPlan, type Scenery } from "./drawnFights";
 import { partsIn, type BackdropSeason } from "./looks";
 import { loadModels, modelNames } from "./meshes";
+import { designStages } from "./zFight";
 import { setPropDesigns, type Part, type PropDesign } from "./props";
 
 type DraftRoom = RoomPlan & { look: { ground?: unknown; backdrop: { parts: Part[]; seasons?: BackdropSeason[] } } };
 type DraftProp = NonNullable<RoomPlan["layout"]["props"]>[number];
 interface Overlay { roomId: string; look?: string | null; removes: Pick<DraftProp, "kind" | "spot">[]; adds: DraftProp[] }
 const file = JSON.parse(drafts) as { rooms: DraftRoom[]; overlays: Overlay[]; propDesigns: PropDesign[] };
-// The designs as a database that exists draws them: the starting ones, with the file's over them.
-const designs = [...new Map([...(JSON.parse(startingDesigns) as PropDesign[]), ...file.propDesigns].map((design) => [design.kind, design])).values()];
+// The designs the live game draws: the file's, which its database is brought up to. The starting ones only fill a new one.
+const designs = file.propDesigns;
 
 const own = (room: DraftRoom): Scenery => ({ room, parts: room.look.backdrop.parts });
 
@@ -42,6 +47,12 @@ describe("the draft rooms as they are drawn", () => {
     expect(found, said(id, found)).toEqual([]);
   }, 60_000);
 
+  it.each(file.rooms.map((room) => [room.id, room] as const))("%s has no two outlines a hair apart in its scenery", (id, room) => {
+    const found = doubledOutlines(room.look.backdrop.parts);
+
+    expect(found, said(id, found)).toEqual([]);
+  });
+
   it.each(outdoors.map((room) => [room.id, room] as const))("nor in %s under winter's snow", (id, room) => {
     const found = roomFights([own(room)], true);
 
@@ -65,20 +76,47 @@ describe("the draft rooms as they are drawn", () => {
   }, 240_000);
 });
 
-// The sizes a home's furniture is placed at (the shop's catalogue, ShopCatalog.cs).
-const furniture: Readonly<Record<string, number>> = {
-  plant: 0.5, "floor-lamp": 0.4, "cat-bed": 0.6, rug: 1.3, "cafe-table": 1.2, armchair: 0.7, bookshelf: 0.9, "cat-tree": 0.8, sofa: 1.2,
-  "frog-bed": 0.5, "frog-house": 0.7, "frog-dome": 0.65,
-};
+// The furniture the shop sells for homes, and the size each piece is placed at: read from its catalogue, so none is left out.
+const kindNamed = new Map([...props.matchAll(/public const string (\w+) = "([^"]+)";/g)].map(([, name = "", kind = ""]) => [name, kind]));
+const furniture = new Map([...shop.matchAll(/new\(PropKinds\.(\w+), [^\n]*ItemKind\.Furniture, [^\n]*Radius: ([\d.]+)/g)].map(([, name = "", radius = ""]) => [kindNamed.get(name) ?? name, Number(radius)]));
 const everyProp = [...file.rooms.flatMap(({ layout }) => layout.props ?? []), ...file.overlays.flatMap(({ adds }) => adds)];
 
 describe("the prop designs as they are drawn", () => {
   it.each(designs.map((design) => [design.kind, design] as const))("nothing flickers in %s, its outlines and balls included, at any stage or size", (kind, design) => {
-    const radii = new Set([design.size, ...(furniture[kind] ? [furniture[kind]] : []), ...everyProp.filter((prop) => prop.kind === kind).map(({ radius }) => radius)]);
-    const found = designFights(design, radii);
+    const radii = new Set([design.size, furniture.get(kind) ?? design.size, ...everyProp.filter((prop) => prop.kind === kind).map(({ radius }) => radius)]);
+    const found = [...designFights(design, radii), ...designStages(design).flatMap(({ parts }) => doubledOutlines(parts))];
 
     expect(found, said(kind, found)).toEqual([]);
   }, 30_000);
+});
+
+describe("the live game's designs", () => {
+  it("are all in the content file, each as a new database starts with it: a change to the starting ones alone never reaches the live game", () => {
+    const inTheFile = new Map(designs.map((design) => [design.kind, JSON.stringify(design)]));
+
+    expect((JSON.parse(startingDesigns) as PropDesign[]).filter((design) => inTheFile.get(design.kind) !== JSON.stringify(design)).map(({ kind }) => kind)).toEqual([]);
+  });
+});
+
+describe("a home's furniture", () => {
+  const home = (JSON.parse(startingLooks) as { rooms: DraftRoom[] }).rooms.find(({ id }) => id === "home");
+  const [, width = 0, depth = 0] = (/new\("home", "Home", Width: ([\d.]+), Depth: ([\d.]+)/.exec(homes) ?? []).map(Number);
+
+  it("is every piece in the catalogue", () => {
+    expect(furniture.size).toBe([...shop.matchAll(/ItemKind\.Furniture,/g)].length);
+    expect([...furniture.keys()].filter((kind) => !designs.some((design) => design.kind === kind))).toEqual([]);
+    expect([width, depth].every((metres) => metres > 5)).toBe(true);
+  });
+
+  // In the middle of the floor, and as near as it goes to each wall.
+  it.each([...furniture])("%s fights neither the floor nor the walls, whichever way it is turned", (kind, radius) => {
+    if (!home) throw new Error("no look for a home");
+    const spots = [{ x: 0, z: 0 }, { x: 0, z: depth / 2 - radius }, { x: radius - width / 2, z: 0 }, { x: width / 2 - radius, z: 0 }, { x: 0, z: radius - depth / 2 }];
+    const found = spots.flatMap((spot) => [0, 1, 2, 3].flatMap((quarter) =>
+      roomFights([{ room: { ...home, layout: { width, depth, props: [{ kind, spot, radius, facing: (quarter * Math.PI) / 2 }] } }, parts: home.look.backdrop.parts }])));
+
+    expect(found, said(kind, found)).toEqual([]);
+  });
 });
 
 describe("roomFights", () => {
@@ -104,6 +142,16 @@ describe("roomFights", () => {
     expect(roomFights([{ room: room(), parts: [box(10, 0.4, 0.2, [0, -0.21, -4.1], plain)] }])[0]).toContain("den's floor edge");
     expect(roomFights([{ room: room(open, { paths }), parts: [box(1, 0.02, 1, [6, -0.009, 0], plain)] }])[0]).toContain("den's path");
     expect(roomFights([{ room: room(open), parts: [box(2, 0.02, 2, [0, 0, 0], plain)] }]), "a centimetre over it").toEqual([]);
+  });
+
+  it("finds a part level with the ground outside the room, and adds up what a pair shares however finely it is cut", () => {
+    const outside = room({ ...open, ground: { colour: "#8fbf6a" } });
+    const chip = (long: number): Part => box(0.02, 0.02, long, [0, 0.99, 0], { ...plain, colour: "#223344" });
+
+    expect(roomFights([{ room: outside, parts: [box(1, 0.02, 1, [7, -0.04, 0], plain)] }])[0]).toContain("the ground");
+    expect(roomFights([{ room: outside, parts: [box(1, 0.02, 1, [7, -0.06, 0], plain)] }]), "under it").toEqual([]);
+    expect(roomFights([{ room: room(open), parts: [box(4, 1, 1, [0, 0.5, 0], plain), chip(0.02)] }]), "4 square centimetres").toEqual([]);
+    expect(roomFights([{ room: room(open), parts: [box(4, 1, 1, [0, 0.5, 0], plain), chip(0.04)] }]), "8, in two triangles of 4").toHaveLength(1);
   });
 
   it("knows a floor of outlines, and that there is none outside them", () => {
@@ -161,6 +209,27 @@ describe("roomFights", () => {
     expect(roomFights([{ room: room(open), parts: [...pair, round(0.4)] }]), "beside a narrower third").toHaveLength(1);
     expect(roomFights([{ room: room(open), parts: slabs }]), "under the floor").toEqual([]);
     expect(roomFights([{ room: room({ ...open, floorShape: [[{ x: 3, z: 3 }, { x: 4, z: 3 }, { x: 3, z: 4 }]] }), parts: slabs }]), "with no floor over them").toHaveLength(1);
+  });
+});
+
+describe("doubledOutlines", () => {
+  const petal = (diameter: number, at: [number, number, number], colour: string, outlined?: boolean): Part => ({ shape: "ball", diameter, at, colour, outlined });
+
+  // A flower of the bushes in the Plaza, as it was: three petals in one spot, millimetres apart, whose three outlines showed as stripes that came and went.
+  it("finds petals in one spot that each have an outline, and none once one has it", () => {
+    const [pink, lilac, white] = [petal(0.2557, [0.291, 0.4025, -0.0078], "#f29bc1"), petal(0.2592, [0.2981, 0.4114, 0.0047], "#a98bd6"), petal(0.2503, [0.2982, 0.4129, 0.0183], "#fdf7f0")];
+
+    expect(doubledOutlines([pink, lilac, white])).toHaveLength(3);
+    expect(doubledOutlines([pink, { ...lilac, outlined: false }, { ...white, outlined: false }])).toEqual([]);
+  });
+
+  it("leaves out two in exactly one place, two further apart, and the planks of a cross, whose ends lie far from each other's", () => {
+    const plank = (turn: number): Part => ({ shape: "box", width: 0.1, height: 2.6, depth: 0.06, at: [0, 1.4, 0], colour: "#e9d9a8", turn: [0, 0, turn] });
+    const one = petal(0.26, [0, 1, 0], "#f29bc1");
+
+    expect(doubledOutlines([one, { ...one, colour: "#fdf7f0" }])).toEqual([]);
+    expect(doubledOutlines([one, { ...one, at: [0.05, 1, 0] }])).toEqual([]);
+    expect(doubledOutlines([plank(0.43), plank(-0.43)])).toEqual([]);
   });
 });
 

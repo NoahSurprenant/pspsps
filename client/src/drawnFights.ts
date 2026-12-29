@@ -1,8 +1,10 @@
 // What would flicker in a room as it is drawn: everything in it (scenery, props, its floor and walls, its raised ground) with the ink round it. Two faces
 // in one plane, painted differently, swap as the camera moves. zFight.ts holds two parts' own faces 5 mm apart; this finds what lies in one plane, whoever's it is.
 import type { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import { backWall } from "./backWall";
 import { doorBoxes } from "./doorShapes";
 import { fill, type FloorPoint } from "./floorShape";
+import { groundPatchHeight } from "./groundHeight";
 import { place, worldHeight, type PlacedChunk } from "./overworld";
 import { designOf, ink, mergeParts, propParts, sizedParts, type Part, type PropDesign } from "./props";
 import { sceneryFor } from "./scenery";
@@ -11,7 +13,6 @@ import { isSummit } from "./summit";
 import { summitLift, summitMesh } from "./summitPaint";
 import { rampMesh, rampParts, slabs } from "./terraces";
 import type { DoorView, TerraceView } from "./types";
-import { wallHeight } from "./view";
 import { aboveSnow } from "./weather";
 import { designStages, meshFrom, overlapArea, sharedBy, trianglesOf, wound, type Triangle, type V3 } from "./zFight";
 
@@ -74,23 +75,26 @@ const holds = (solid: Piece, corners: readonly V3[]): boolean =>
   corners.every((at) => at.every((value, i) => value > (solid.low[i] ?? 0) && value < (solid.high[i] ?? 0)))
   && solid.faces.every((face) => face.ink || corners.every((at) => dot(face.normal, at) < face.offset - 0.0005));
 
-/** Where two faces lie in one plane, if they do: the corners of what they share. */
-function sharedPlane(p: Face, q: Face): V3[] | undefined {
+/** What two faces that lie in one plane share: its corners, and how much it is. */
+interface Shared { corners: V3[]; area: number }
+
+/** Where two faces lie in one plane, if they do. */
+function sharedPlane(p: Face, q: Face): Shared | undefined {
   if (p.colour === q.colour || dot(p.normal, q.normal) < sameDirection || apart(p, q)) return undefined;
   const { area, corners } = sharedBy(p, q);
-  if (area <= overlapArea) return undefined;
+  if (area <= 0) return undefined;
   const middle = corners.reduce<V3>((sum, at) => [sum[0] + at[0] / corners.length, sum[1] + at[1] / corners.length, sum[2] + at[2] / corners.length], [0, 0, 0]);
-  return Math.abs(dot(q.normal, middle) - q.offset) < samePlane ? corners : undefined;
+  return Math.abs(dot(q.normal, middle) - q.offset) < samePlane ? { corners, area } : undefined;
 }
 
 /** A piece's faces that could be seen, near another piece. */
 const facing = (some: Piece, other: Piece, hidden: (face: Triangle) => boolean): Face[] => some.faces.filter((face) => !hidden(face) && !apart(face, other));
 
-function overlaps(a: Piece, b: Piece, hidden: (face: Triangle) => boolean): V3[][] {
+function overlaps(a: Piece, b: Piece, hidden: (face: Triangle) => boolean): Shared[] {
   const others = facing(b, a, hidden);
   return facing(a, b, hidden).flatMap((p) => others.flatMap((q) => {
-    const corners = sharedPlane(p, q);
-    return corners ? [corners] : [];
+    const shared = sharedPlane(p, q);
+    return shared ? [shared] : [];
   }));
 }
 
@@ -109,17 +113,18 @@ function neighbours(pieces: readonly Piece[]): [Piece, Piece][] {
 
 /**
  * The pairs of <pieces> with faces in one plane, turned one way and painted differently, a line for each. What lies wholly inside another solid piece,
- * or under a floor, is left out: nobody sees it. <anyWay>: the pieces may be turned (a prop's design), so only what is turned down is out of sight.
+ * or under a floor, is left out: nobody sees it. What is left of a pair is added up, however many triangles it is cut into. <anyWay>: the pieces may be turned (a prop's design), so only what is turned down is out of sight.
  */
 export function fightsAmong(pieces: readonly Piece[], { anyWay = false, floors = [] as readonly Extent[] } = {}): string[] {
   const hidden = anyWay ? turnedDown : turnedAway;
   const under = (corners: readonly V3[]): boolean => floors.some(({ low, high }) =>
-    corners.every(([x, y, z]) => y < -0.0005 && x > low[0] && x < high[0] && z > low[2] && z < high[2]));
+    corners.every(([x, y, z]) => y < low[1] - 0.0005 && x > low[0] && x < high[0] && z > low[2] && z < high[2]));
   const solids = pieces.filter(({ solid }) => solid);
   return neighbours(pieces).flatMap(([a, b]) => {
-    const seen = overlaps(a, b, hidden).filter((corners) => !under(corners)
+    const seen = overlaps(a, b, hidden).filter(({ corners }) => !under(corners)
       && !solids.some((solid) => solid !== a && solid !== b && holds(solid, corners)));
-    return seen.length > 0 ? [`${a.name} and ${b.name} lie in one plane near ${(seen[0]?.[0] ?? []).map((n) => n.toFixed(2)).join(", ")}`] : [];
+    const area = seen.reduce((sum, shared) => sum + shared.area, 0);
+    return area > overlapArea ? [`${a.name} and ${b.name} lie in one plane near ${(seen[0]?.corners[0] ?? []).map((n) => n.toFixed(2)).join(", ")}`] : [];
   });
 }
 
@@ -133,7 +138,7 @@ export interface RoomPlan {
     props?: { kind: string; spot: { x: number; z: number }; radius: number; facing?: number }[];
     doors?: { id: string; edge: string; offset: number; inset?: number; stairs?: boolean; hatch?: { kind: string; facing?: number } }[];
   };
-  look: { floorShape?: readonly (readonly FloorPoint[])[] | null; openLandscape?: boolean; cave?: boolean; wallColour?: string; wall?: unknown };
+  look: { floorShape?: readonly (readonly FloorPoint[])[] | null; openLandscape?: boolean; cave?: boolean; wallColour?: string; wall?: unknown; ground?: { colour: string; painter?: string; drop?: number | null } };
 }
 
 type Middle = { x: number; z: number };
@@ -165,9 +170,9 @@ export function shellOf({ id, layout, look }: RoomPlan, at: Middle = { x: 0, z: 
     return [flatPiece(`${id}'s path`, painted, strip(0), 0.001), flatPiece(`${id}'s path edge`, ink, strip(0.08), -0.01)];
   });
   if (!walled) return [...floor, ...paths];
-  const wall: Part = { shape: "box", width, height: wallHeight, depth: 0.3, at: [at.x, wallHeight / 2, at.z + depth / 2 + 0.15], colour: look.wallColour ?? "#ffffff" };
+  const wall = backWall({ width, depth, ...at }, look.wallColour ?? "#ffffff");
   // The painted front is a plane 1 cm in front of the wall: of such a box's faces, the one towards the room.
-  const front = partPiece({ ...wall, at: [at.x, wallHeight / 2, at.z + depth / 2 + 0.14], outlined: false }, "");
+  const front = partPiece({ ...wall, at: [at.x, wall.at[1], at.z + depth / 2 + 0.14], outlined: false }, "");
   const paint = piece(`${id}'s painted wall`, front.faces.filter(({ normal }) => normal[2] < -0.9).map((face) => ({ ...face, colour: painted })));
   return [...floor, ...edge, ...paths, partPiece(wall, `${id}'s back wall`), ...(look.wall ? [paint] : [])];
 }
@@ -238,6 +243,36 @@ function doorParts(door: DoorView, room: { roomId: string; width: number; depth:
   return doorBoxes(door, room, lift).map(({ width, height, depth, at, colour }): Part => ({ shape: "box", width, height, depth, at, colour, outlined: false }));
 }
 
+/** How far the ground is drawn past the rooms on it, in metres: as far as the camera sees. */
+const groundReach = 40;
+
+interface Ground { piece: Piece; under: Extent }
+
+/**
+ * The ground outside the rooms, as scene.ts draws it: under the whole world the one most of it has, a hair over it a patch for each room with another,
+ * and round a room alone its own, as far down as its look says.
+ */
+function groundsOf(rooms: readonly RoomPlan[], chunks: readonly PlacedChunk[]): Ground[] {
+  const kindOf = ({ look }: RoomPlan): string => `${look.ground?.colour} ${look.ground?.painter}`;
+  const areas = new Map<string, number>();
+  for (const room of rooms.filter(({ look }) => look.ground)) areas.set(kindOf(room), (areas.get(kindOf(room)) ?? 0) + room.layout.width * room.layout.depth);
+  const base = [...areas].sort((a, b) => b[1] - a[1])[0]?.[0];
+  if (base === undefined) return [];
+  const spread = (some: readonly PlacedChunk[], height: number, name: string): Ground => {
+    const xs = some.flatMap(({ x, width }) => [x - width / 2, x + width / 2]);
+    const zs = some.flatMap(({ z, depth }) => [z - depth / 2, z + depth / 2]);
+    const [west, east, south, north] = [Math.min(...xs) - groundReach, Math.max(...xs) + groundReach, Math.min(...zs) - groundReach, Math.max(...zs) + groundReach];
+    const piece = flatPiece(name, "ground", rectangle((west + east) / 2, (south + north) / 2, east - west, north - south), height);
+    return { piece, under: { low: piece.low, high: piece.high } };
+  };
+  const drop = rooms.length === 1 ? rooms[0]?.look.ground?.drop ?? 0 : 0;
+  const others = rooms.flatMap((room, i) => (room.look.ground && kindOf(room) !== base && chunks[i] ? [{ id: room.id, chunk: chunks[i] }] : []));
+  return [
+    spread(chunks, groundPatchHeight(true, 0) - drop, "the ground"),
+    ...others.map(({ id, chunk }, i) => spread([chunk], groundPatchHeight(false, i), `${id}'s ground`)),
+  ];
+}
+
 /** A room and its scenery, as it stands (in a season: the season's). */
 export interface Scenery { room: RoomPlan; parts: readonly Part[] }
 
@@ -277,7 +312,8 @@ export function roomFights(rooms: readonly Scenery[], snow = false): string[] {
     const chunk = chunks[index];
     return chunk && !room.look.floorShape ? [extentOf(rectangle(chunk.x, chunk.z, chunk.width, chunk.depth).map(({ x, z }): V3 => [x, 0, z]))] : [];
   });
-  return fightsAmong(pieces, { floors });
+  const grounds = groundsOf(rooms.map(({ room }) => room), chunks);
+  return fightsAmong([...pieces, ...grounds.map(({ piece: ground }) => ground)], { floors: [...floors, ...grounds.slice(0, 1).map(({ under }) => under)] });
 }
 
 /** What flickers in a prop's design at any stage of its growth, at each of the sizes it is drawn at (<radii>: its ink is as wide at any), on a floor. */
@@ -286,4 +322,26 @@ export function designFights(design: PropDesign, radii: Iterable<number>): strin
     [...sizedParts(design.size, parts, { x: 0, z: 0, radius, facing: 0 }).map((part, i) => partPiece(part, named(part, i))), flatPiece("the floor", painted, rectangle(0, 0, radius * 2 + 0.4, radius * 2 + 0.4), 0)],
     { anyWay: true },
   ).map((fight) => `stage ${stage}, radius ${radius}: ${fight}`))))];
+}
+
+/** Two parts nearer in place and size than this, in metres, each with its own outline, draw two dark lines a hair apart: slivers thinner than a pixel. */
+const oneOutline = 0.025;
+
+/** How far any corner of either shape is from the other's nearest one. */
+function apartBy(a: Piece, b: Piece): number {
+  const [some, others] = [a, b].map(({ faces }) => [...new Map(faces.filter(({ ink: isInk }) => !isInk).flatMap(({ corners }) => corners).map((at) => [at.map((n) => n.toFixed(4)).join(), at])).values()]);
+  const furthest = (from: readonly V3[], to: readonly V3[]): number =>
+    Math.max(...from.map((at) => Math.min(...to.map((other) => Math.hypot(at[0] - other[0], at[1] - other[1], at[2] - other[2])))));
+  return Math.max(furthest(some ?? [], others ?? []), furthest(others ?? [], some ?? []));
+}
+
+/** The pairs of <parts> almost in one place that each have an outline: one of them is to go without. Two in exactly one place draw one line. */
+export function doubledOutlines(parts: readonly Part[]): string[] {
+  const inked = parts.flatMap((part, i) => (part.outlined === false || part.shape === "model" ? [] : [{ shape: part.shape, piece: partPiece(part, named(part, i)) }]));
+  const near = (a: Piece, b: Piece): boolean => [0, 1, 2].every((i) => Math.abs((a.low[i] ?? 0) - (b.low[i] ?? 0)) < oneOutline && Math.abs((a.high[i] ?? 0) - (b.high[i] ?? 0)) < oneOutline);
+  return inked.flatMap((a, i) => inked.slice(i + 1).flatMap((b) => {
+    if (a.shape !== b.shape || !near(a.piece, b.piece)) return [];
+    const gap = apartBy(a.piece, b.piece);
+    return gap > 0.0005 && gap < oneOutline ? [`${a.piece.name} and ${b.piece.name} have two outlines a hair apart`] : [];
+  }));
 }
