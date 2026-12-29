@@ -1219,7 +1219,7 @@ test("the tour booth in Peakside Village opens the tour guide quiz, by a tap and
   // The open world's props are each room's own, in metres from its middle.
   const booth = await page.evaluate(() => {
     const village = window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "peakside-village");
-    const prop = village?.props.find((each) => each.kind === "village2-tour-booth");
+    const prop = village?.props?.find((each) => each.kind === "village2-tour-booth");
     return village && prop && { x: prop.x + village.x, z: prop.z + village.z };
   });
   if (!booth) throw new Error("no tour booth in the village");
