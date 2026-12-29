@@ -445,6 +445,7 @@ type SnowAnswer 3: Int32 Rounds
 type SnowAnswer 4: Int32 Experience
 type SnowAnswer 5: Int32 Coins
 type SnowAnswer 6: Boolean Boss
+type SnowAnswer 7: Boolean Changed
 type SnowNinjaView 0: Guid PlayerId
 type SnowNinjaView 1: String Name
 type SnowNinjaView 2: String Role
@@ -492,6 +493,7 @@ type SnowView 16: Int32 SenseiPower
 type SnowView 17: Int32 Team
 type SnowView 18: Int32 Experience
 type SnowView 19: Int32 Coins
+type SnowView 20: Boolean LastChance
 type SnowmanView 0: Int32 Id
 type SnowmanView 1: String Kind
 type SnowmanView 2: Int32 X

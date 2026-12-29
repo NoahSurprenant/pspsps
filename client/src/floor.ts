@@ -24,36 +24,75 @@ interface Solid {
   block?: number;
 }
 
+// Kept for each room's props: finding a way asks about the ground many thousands of times.
+const solidOf = new WeakMap<readonly Solid[], readonly Solid[]>();
+
 function solids(room: Shaped): readonly Solid[] {
-  return (room.local?.props ?? room.props ?? []).filter((prop) => (prop.block ?? 0) > 0);
+  const props = room.local?.props ?? room.props ?? [];
+  let solid = solidOf.get(props);
+  if (!solid) {
+    solid = props.filter((prop) => (prop.block ?? 0) > 0);
+    solidOf.set(props, solid);
+  }
+  return solid;
 }
 
 const near = 1e-7;
 
+// Asked for every few centimetres of every way looked for, of every outline: plain loops and squares, not Math.hypot.
 function onEdge(corners: readonly Spot[], spot: Spot): boolean {
-  return corners.some((a, i) => {
-    const b = corners[(i + 1) % corners.length] ?? a;
-    const [dx, dz] = [b.x - a.x, b.z - a.z];
-    const length = dx * dx + dz * dz;
-    const t = length <= 0 ? 0 : Math.max(0, Math.min(1, ((spot.x - a.x) * dx + (spot.z - a.z) * dz) / length));
-    return Math.hypot(spot.x - (a.x + dx * t), spot.z - (a.z + dz * t)) <= near;
-  });
+  let a = corners.at(-1);
+  for (const b of corners) {
+    if (a && toLine(a, b, spot) <= near * near) return true;
+    a = b;
+  }
+  return false;
+}
+
+/** The square of how far <spot> is from the line between two corners. */
+function toLine(a: Spot, b: Spot, spot: Spot): number {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const length = dx * dx + dz * dz;
+  const t = length <= 0 ? 0 : Math.max(0, Math.min(1, ((spot.x - a.x) * dx + (spot.z - a.z) * dz) / length));
+  const x = spot.x - (a.x + dx * t);
+  const z = spot.z - (a.z + dz * t);
+  return x * x + z * z;
 }
 
 // Even-odd ray casting: a ray east from the spot crosses the outline an odd number of times when it is inside.
 function within(corners: readonly Spot[], spot: Spot): boolean {
   let inside = false;
-  corners.forEach((a, i) => {
-    const b = corners[(i + corners.length - 1) % corners.length] ?? a;
-    if (a.z > spot.z !== b.z > spot.z && spot.x < ((b.x - a.x) * (spot.z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
-  });
+  let b = corners.at(-1);
+  for (const a of corners) {
+    if (b && a.z > spot.z !== b.z > spot.z && spot.x < ((b.x - a.x) * (spot.z - a.z)) / (b.z - a.z) + a.x) inside = !inside;
+    b = a;
+  }
   return inside;
+}
+
+// The box round each outline, kept: most spots are outside it, and need no more asking.
+const boxes = new WeakMap<OutlineView, { x0: number; x1: number; z0: number; z1: number }>();
+
+function boxOf(outline: OutlineView) {
+  let box = boxes.get(outline);
+  if (!box) {
+    const xs = outline.corners.map((corner) => corner.x);
+    const zs = outline.corners.map((corner) => corner.z);
+    box = { x0: Math.min(...xs) - near, x1: Math.max(...xs) + near, z0: Math.min(...zs) - near, z1: Math.max(...zs) + near };
+    boxes.set(outline, box);
+  }
+  return box;
 }
 
 /** Whether a spot is in an outline, its edge included (or, with <edge> false, strictly inside it). */
 export function inOutline(outline: OutlineView, spot: Spot, edge = true): boolean {
   if (outline.corners.length < 3) return false;
-  return onEdge(outline.corners, spot) ? edge : within(outline.corners, spot);
+  const box = boxOf(outline);
+  if (spot.x < box.x0 || spot.x > box.x1 || spot.z < box.z0 || spot.z > box.z1) return false;
+  const inside = within(outline.corners, spot);
+  if (edge) return inside || onEdge(outline.corners, spot);
+  return inside && !onEdge(outline.corners, spot);
 }
 
 const seam = 1e-3;
@@ -70,7 +109,8 @@ function isOpen(room: Shaped, local: Spot): boolean {
  * where one lies against the room's edge (as the server rules it: RoomFloor.IsBlocked).
  */
 function isBlocked(room: Shaped, local: Spot): boolean {
-  const blocked = (room.blocked ?? []).filter((outline) => outline.corners.length >= 3);
+  const blocked = room.blocked;
+  if (!blocked?.length) return false;
   if (blocked.some((outline) => inOutline(outline, local, false))) return true;
   if (!blocked.some((outline) => inOutline(outline, local))) return false;
   const beside = [{ x: local.x - seam, z: local.z }, { x: local.x + seam, z: local.z }, { x: local.x, z: local.z - seam }, { x: local.x, z: local.z + seam }];
@@ -84,11 +124,19 @@ export function isShaped(room: Shaped): boolean {
 
 /** Whether a cat may stand at a spot (in the same metres as the room's middle: world metres for a placed chunk). */
 export function walks(room: Shaped, spot: Spot): boolean {
-  const local = { x: spot.x - room.x, z: spot.z - room.z };
-  if (Math.abs(local.x) > room.width / 2 + 1e-9 || Math.abs(local.z) > room.depth / 2 + 1e-9) return false;
+  const x = spot.x - room.x;
+  const z = spot.z - room.z;
+  if (Math.abs(x) > room.width / 2 + 1e-9 || Math.abs(z) > room.depth / 2 + 1e-9) return false;
+  const local = { x, z };
   if (room.walkable?.length && !room.walkable.some((outline) => inOutline(outline, local))) return false;
   if (isBlocked(room, local)) return false;
-  return !solids(room).some((prop) => Math.hypot(local.x - prop.x, local.z - prop.z) < (prop.block ?? 0) - 1e-9);
+  for (const prop of solids(room)) {
+    const dx = x - prop.x;
+    const dz = z - prop.z;
+    const keep = (prop.block ?? 0) - 1e-9;
+    if (keep > 0 && dx * dx + dz * dz < keep * keep) return false;
+  }
+  return true;
 }
 
 /**

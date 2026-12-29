@@ -1722,6 +1722,24 @@ public sealed class GameHubTests
         await _clients.OthersInGroup("tabby/town-square").Received(2).SnowTableChanged(0);
     }
 
+    /// <summary>A look that plays a turn out has the others look too: a tab out of sight doesn't ask by itself. One that changes nothing tells nobody.</summary>
+    [Test]
+    public async Task ALook_TellsTheRoom_OnlyWhenItChangedTheTable()
+    {
+        TomIsANinja();
+        var table = SnowGrain();
+        table.Sit(Tom.Id, "Tom", "").Returns(Snow());
+        table.Look(Tom.Id).Returns(Snow(), Snow() with { Changed = true });
+        var hub = Hub(SnowInTheSquare());
+        await hub.EnterWorld("tabby");
+        await hub.SitAtSnow(0, "");
+
+        await hub.LookAtSnow();
+        await _clients.OthersInGroup("tabby/town-square").Received(1).SnowTableChanged(0);
+        await hub.LookAtSnow();
+        await _clients.OthersInGroup("tabby/town-square").Received(2).SnowTableChanged(0);
+    }
+
     private static SnowAnswer SnowPaid(int rounds, Guid[] wonBy, params Guid[] paid) => Snow(wonBy) with { Paid = paid, Rounds = rounds };
 
     /// <summary>The starting rooms with Tusk's ice dais standing in Town Square, in place of its last prop.</summary>

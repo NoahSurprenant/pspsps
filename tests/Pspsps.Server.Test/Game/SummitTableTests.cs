@@ -303,4 +303,48 @@ public sealed class SummitTableTests
             Assert.That(view.YourRole, Is.EqualTo("water"), "it still sees its seat, left");
         });
     }
+
+    /// <summary>
+    /// Snow in a corner behind its two stuck teammates, where the brute can't get to it, and nobody at the table plans a thing:
+    /// each turn is played out by a teammate's look, which has the others told (Changed), and snow's look then sees it. It is
+    /// warned for the last of them, and the game ends.
+    /// </summary>
+    [Test]
+    public void AGameNobodyPlays_InWhichNobodyCanBeGotTo_WarnsAndEnds()
+    {
+        var table = Full(new SummitTable(1, _clock, () => new SummitSiege(_ => 0, _ => [new SummitSpawn(SnowmanKind.Brute, 1, 1)], role => role switch
+        {
+            Element.Fire => (1, 0),
+            Element.Water => (0, 1),
+            _ => (0, 3),
+        })));
+        (SnowAnswer Played, SnowAnswer Seen) RunOut()
+        {
+            _clock.Advance(SummitSiege.ShowFor + SummitSiege.PlanWithin + SummitSiege.Grace);
+            return (table.Look(Ann), table.Look(Cy));
+        }
+
+        var view = table.Look(Cy).View;
+        while (view.Ninjas.Count(n => n.Stuck) < 2)
+        {
+            view = RunOut().Seen.View;
+        }
+
+        table.Plan(Cy, 0, 0, "none", 0, 0, ready: false, view.Turns);
+        RunOut();
+        var warned = new List<bool>();
+        var last = RunOut();
+        for (; last.Seen.View.State == "playing" && warned.Count < 20; last = RunOut())
+        {
+            warned.Add(last.Seen.View.LastChance);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(warned, Is.EqualTo(new[] { false, false, false, true }));
+            Assert.That((last.Played.Changed, last.Seen.Changed), Is.EqualTo((true, true)), "the others are told to look");
+            Assert.That((last.Seen.View.State, last.Seen.View.Won, last.Seen.View.LastChance), Is.EqualTo(("over", false, false)));
+            Assert.That(table.Look(Ann).Changed, Is.False, "a look that changes nothing tells nobody");
+        });
+    }
 }

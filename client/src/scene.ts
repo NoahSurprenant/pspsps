@@ -53,11 +53,12 @@ import { lookOf } from "./looks";
 import {
   floorPixelsPerMetre, paintTurf, powerOfTwo, seeded, streetTile, textureSize, wallPixelsPerMetre, type Brush, type Floorplan,
 } from "./paint";
-import { activityName, MushroomPicks, patchSpot, RoomActivities } from "./roomActivities";
+import { activityName, MushroomPicks, patchSpot, RoomActivities, usedFrom } from "./roomActivities";
 import { Viewport } from "@babylonjs/core/Maths/math.viewport";
 import { dancePace, mixLights } from "./djMix";
 import { trackParts } from "./djTracks";
 import { hitboxes, Outlines, roomShapes } from "./debugShapes";
+import { besideSpots, wayToUse } from "./approach";
 import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
 import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, propAt, propParts, type Part } from "./props";
@@ -104,6 +105,8 @@ export const pathColour = "#d9a468";
 const selectionColour = "#f0a04b";
 /** How close (in metres) a cat drawn walking somewhere counts as there. */
 const there = 0.05;
+/** How long (in seconds) a cat stands still short of where it is waited for before it is taken as stopped there. */
+const stopped = 5;
 
 // The cat model's bytes: fetched once, on the way into the first room; every room reads them into its own scene. A
 // fetch that failed is tried again by the next room.
@@ -132,8 +135,8 @@ interface CatOnScreen {
   outfit: Outfit;
   meow: MeowClip;
   // Someone waiting for the cat to be drawn standing at a spot (a walk to a door), told true when it is, false if it
-  // is sent elsewhere first.
-  arrival?: { x: number; z: number; done: (arrived: boolean) => void };
+  // is sent elsewhere first, or stands still short of it for a while (the server stopped it before they waited).
+  arrival?: { x: number; z: number; still: number; done: (arrived: boolean) => void };
   // How fast it is sliding, on ice (metres a second).
   slide?: Spot;
 }
@@ -431,8 +434,23 @@ export class RoomScene {
     this.activityClicked = handler;
   }
 
-  approach(prop: PropView, room: RoomSnapshot): Spot | undefined {
-    return this.besideAt(prop.x, prop.z) ?? besideProp(this.props, room, prop.x, prop.z);
+  /**
+   * The prop drawn that is <prop> of the room the cat arrived in, as that room has it: in the open world, where the drawn
+   * ones are at their spots in the world, this one.
+   */
+  drawnProp(prop: PropView, room: RoomSnapshot): PropView {
+    const chunk = this.chunks?.find((each) => each.roomId === room.roomId);
+    const at = { x: prop.x + (chunk?.x ?? 0), z: prop.z + (chunk?.z ?? 0) };
+    return this.props.find((each) => each.kind === prop.kind && Math.hypot(each.x - at.x, each.z - at.z) < 1e-6) ?? prop;
+  }
+
+  /**
+   * The way the cat drawn at <from> goes to use <prop>, one of the props drawn, the spot it stands on last: <first>, or else
+   * beside it, or as near it as it can get and the server lets it use it from; none when it can't.
+   */
+  approach(prop: PropView, room: RoomSnapshot, from: Spot, first?: Spot): Spot[] | undefined {
+    const floor = (this.chunks && chunkAt(this.chunks, prop)) ?? room;
+    return wayToUse(room, prop, this.props, first ? [first] : besideSpots(prop, this.props, floor), from, usedFrom(prop));
   }
 
   /** The room's DJ booth plays <track> now: the dance floor lights up in its colours and pattern. */
@@ -604,7 +622,7 @@ export class RoomScene {
     const chunks = (room.chunks?.length
       ? room.chunks
       : [{ roomId: room.roomId, name: room.roomName, x: 0, z: 0, width: room.width, depth: room.depth, pond: room.pond,
-        doors: room.doors, props: room.props ?? [], look: room.look ?? null, terraces: room.terraces, walkable: room.walkable }]).map(place);
+        doors: room.doors, props: room.props ?? [], look: room.look ?? null, terraces: room.terraces, walkable: room.walkable, blocked: room.blocked }]).map(place);
     const world = room.chunks?.length ? chunks : undefined;
     this.chunks = chunks;
     const arrival = chunks.find((chunk) => chunk.roomId === room.roomId) ?? chunks[0];
@@ -1278,8 +1296,8 @@ export class RoomScene {
   }
 
   /**
-   * Resolves true once the cat is drawn standing at (x, z), or false if it is sent elsewhere first, leaves, or another
-   * room shows (or the cat isn't here).
+   * Resolves true once the cat is drawn standing at (x, z), or false if it is sent elsewhere first, stops short of it,
+   * leaves, or another room shows (or the cat isn't here).
    */
   reached(playerId: string, x: number, z: number): Promise<boolean> {
     const cat = this.cats.get(playerId);
@@ -1288,7 +1306,7 @@ export class RoomScene {
     }
     cat.arrival?.done(false);
     return new Promise((resolve) => {
-      cat.arrival = { x, z, done: resolve };
+      cat.arrival = { x, z, still: 0, done: resolve };
     });
   }
 
@@ -1526,6 +1544,17 @@ export class RoomScene {
     for (const mesh of cat.root.getChildMeshes(false)) {
       mesh.isPickable = mesh !== cat.anchor;
     }
+  }
+
+  // Tells whoever waits for the cat to stand somewhere (reached) that it does, or that it has stopped short of there.
+  private awaitArrival(cat: CatOnScreen, moving: boolean, seconds: number): void {
+    const { arrival } = cat;
+    if (!arrival) return;
+    const arrived = Math.hypot(cat.root.position.x - arrival.x, cat.root.position.z - arrival.z) <= there;
+    arrival.still = moving ? 0 : arrival.still + seconds;
+    if (!arrived && arrival.still < stopped) return;
+    cat.arrival = undefined;
+    arrival.done(arrived);
   }
 
   /** Points the cat at a new spot; whoever waited for it to reach another is told it won't. */
@@ -1943,11 +1972,7 @@ export class RoomScene {
         cat.root.position.addInPlace(offset.scale(stride / distance));
         cat.root.rotation.y = facing(offset.x, offset.z);
       }
-      if (cat.arrival && Math.hypot(cat.root.position.x - cat.arrival.x, cat.root.position.z - cat.arrival.z) <= there) {
-        const { done } = cat.arrival;
-        cat.arrival = undefined;
-        done(true);
-      }
+      this.awaitArrival(cat, moving, seconds);
       this.drawLook(playerId, cat, moving, now);
     }
     this.frogs?.step(seconds, (ownerId) => {

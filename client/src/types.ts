@@ -1028,6 +1028,8 @@ export interface SnowView {
   /** Against Tusk: the experience and coins the fight pays each ninja as it stands (by the share of his health taken). */
   experience?: number;
   coins?: number;
+  /** Whether the snowmen win if this turn runs out with nobody planning a thing: nobody has for a while, and no snowman can get to them (missing from an older server). */
+  lastChance?: boolean;
 }
 
 /**
