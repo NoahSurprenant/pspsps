@@ -734,6 +734,7 @@
 }
 
 .dojo-ask {
+  position: relative;
   display: inline-block;
   box-sizing: border-box;
   min-width: 1.6rem;
@@ -743,6 +744,13 @@
   color: var(--ink);
   font: 1.05rem / 1.5 var(--lettering);
   text-align: center;
+}
+
+/* Small to look at, a finger wide to press. */
+.dojo-ask::after {
+  content: "";
+  position: absolute;
+  inset: -0.4rem -0.65rem -0.8rem;
 }
 
 .dojo-powers[open] .dojo-ask {
@@ -1659,6 +1667,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   min-height: 2.9rem;
   padding: 0.35rem 1rem 0.55rem;
   outline: 2.5px solid var(--ink);
@@ -1880,29 +1889,29 @@
 
   .sheet .cascade-cell,
   .cascade-you {
-    height: 2.1rem;
+    height: 2.75rem;
   }
 
   .cascade-pad {
-    grid-template-columns: repeat(3, 2.3rem);
+    grid-template-columns: repeat(3, 2.75rem);
   }
 
   .sheet .fire-stone {
-    width: 2.2rem;
-    height: 2.2rem;
-    font-size: 1.15rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 1.3rem;
   }
 
   .sheet .fire-move,
   .sheet .fire-again {
-    min-height: 2.2rem;
+    min-height: 2.75rem;
     padding: 0.15rem 0.7rem;
     font-size: 0.85rem;
   }
 
   .sheet .snow-act,
   .sheet .snow-role {
-    min-height: 2.2rem;
+    min-height: 2.75rem;
     padding: 0.15rem 0.7rem;
     font-size: 0.85rem;
   }
