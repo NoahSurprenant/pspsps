@@ -1,6 +1,7 @@
 // What would flicker in a room as it is drawn: everything in it (scenery, props, its floor and walls, its raised ground) with the ink round it. Two faces
 // in one plane, painted differently, swap as the camera moves. zFight.ts holds two parts' own faces 5 mm apart; this finds what lies in one plane, whoever's it is.
 import type { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import { doorBoxes } from "./doorShapes";
 import { fill, type FloorPoint } from "./floorShape";
 import { place, worldHeight, type PlacedChunk } from "./overworld";
 import { designOf, ink, mergeParts, propParts, sizedParts, type Part, type PropDesign } from "./props";
@@ -9,7 +10,7 @@ import { slabShape, stepEdges } from "./steps";
 import { isSummit } from "./summit";
 import { summitLift, summitMesh } from "./summitPaint";
 import { rampMesh, rampParts, slabs } from "./terraces";
-import type { TerraceView } from "./types";
+import type { DoorView, TerraceView } from "./types";
 import { wallHeight } from "./view";
 import { aboveSnow } from "./weather";
 import { designStages, meshFrom, overlapArea, sharedBy, trianglesOf, wound, type Triangle, type V3 } from "./zFight";
@@ -130,7 +131,7 @@ export interface RoomPlan {
     paths?: readonly { edge: string; offset: number; width: number; length: number }[];
     terraces?: TerraceView[];
     props?: { kind: string; spot: { x: number; z: number }; radius: number; facing?: number }[];
-    doors?: { edge: string; offset: number; inset?: number; hatch?: { kind: string; facing?: number } }[];
+    doors?: { id: string; edge: string; offset: number; inset?: number; stairs?: boolean; hatch?: { kind: string; facing?: number } }[];
   };
   look: { floorShape?: readonly (readonly FloorPoint[])[] | null; openLandscape?: boolean; cave?: boolean; wallColour?: string; wall?: unknown };
 }
@@ -220,15 +221,21 @@ function chunkOf({ id, layout }: RoomPlan): PlacedChunk {
   });
 }
 
-/** A door drawn as a prop (a hatch, a ladder, a flight of stairs): its design, at its own size, where the door is. */
-function hatchOf({ width, depth }: RoomPlan["layout"], door: NonNullable<RoomPlan["layout"]["doors"]>[number]) {
-  const design = door.hatch && designOf(door.hatch.kind);
-  if (!design) return undefined;
-  const inset = door.inset ?? 1;
+/** Where a room's door is, from the room's middle, as the server places it. */
+function doorView({ width, depth }: RoomPlan["layout"], { id, edge, offset, inset = 1, stairs = false, hatch }: NonNullable<RoomPlan["layout"]["doors"]>[number]): DoorView {
   const spots: Record<string, Middle> = {
-    North: { x: door.offset, z: depth / 2 - inset }, South: { x: door.offset, z: inset - depth / 2 }, East: { x: width / 2 - inset, z: door.offset }, West: { x: inset - width / 2, z: door.offset },
+    North: { x: offset, z: depth / 2 - inset }, South: { x: offset, z: inset - depth / 2 }, East: { x: width / 2 - inset, z: offset }, West: { x: inset - width / 2, z: offset },
   };
-  return { kind: design.kind, radius: design.size, facing: door.hatch?.facing ?? 0, ...(spots[door.edge] ?? { x: 0, z: 0 }) };
+  return {
+    id, ...(spots[edge] ?? { x: 0, z: 0 }), radius: 0.8, toRoomId: id, toRoomName: id, edge: edge.toLowerCase() as DoorView["edge"], stairs, hatch: hatch?.kind ?? null, hatchFacing: hatch?.facing ?? 0,
+  };
+}
+
+/** What a door is drawn as: its design's parts at their own size, for a hatch, or its mat, doorway or path. */
+function doorParts(door: DoorView, room: { roomId: string; width: number; depth: number }, lift: number): Part[] {
+  const design = door.hatch ? designOf(door.hatch) : undefined;
+  if (design) return propParts({ kind: design.kind, x: door.x, z: door.z, radius: design.size, facing: door.hatchFacing ?? 0 }).map((part) => ({ ...part, at: [part.at[0], part.at[1] + lift, part.at[2]] }));
+  return doorBoxes(door, room, lift).map(({ width, height, depth, at, colour }): Part => ({ shape: "box", width, height, depth, at, colour, outlined: false }));
 }
 
 /** A room and its scenery, as it stands (in a season: the season's). */
@@ -250,19 +257,19 @@ export function roomFights(rooms: readonly Scenery[], snow = false): string[] {
     const chunk = chunks[index];
     if (!chunk) return [];
     const { id, layout } = room;
-    const moved = parts.map((part): Part => ({ ...part, at: [part.at[0] + chunk.x, part.at[1], part.at[2] + chunk.z] }));
+    const moved = (some: readonly Part[]): Part[] => some.map((part) => ({ ...part, at: [part.at[0] + chunk.x, part.at[1], part.at[2] + chunk.z] }));
     const props = chunk.props.flatMap((prop) => {
       const drawn = propParts(prop);
       return lifted(prop, snow ? aboveSnow(prop.kind, drawn) : drawn).map((part, i) => partPiece(part, `${id}'s ${prop.kind} ${named(part, i)}`, snow));
     });
-    const hatches = (layout.doors ?? []).flatMap((door) => {
-      const hatch = hatchOf(layout, door);
-      const at = hatch && { ...hatch, x: hatch.x + chunk.x, z: hatch.z + chunk.z };
-      return at ? lifted(at, propParts(at)).map((part, i) => partPiece(part, `${id}'s ${at.kind} ${named(part, i)}`)) : [];
+    const doors = (layout.doors ?? []).flatMap((each) => {
+      const door = doorView(layout, each);
+      const parts = doorParts(door, chunk, worldHeight(chunks, { x: door.x + chunk.x, z: door.z + chunk.z }));
+      return moved(parts).map((part, i) => partPiece(part, `${id}'s door ${each.id} ${named(part, i)}`));
     });
     return [
-      ...sceneryFor(world, chunk, moved, seen).map((part, i) => partPiece(part, `${id}'s ${named(part, i)}`, snow)),
-      ...props, ...hatches, ...shellOf(room, chunk), ...groundPieces(id, chunk.terraces ?? [], snow),
+      ...sceneryFor(world, chunk, moved(parts), seen).map((part, i) => partPiece(part, `${id}'s ${named(part, i)}`, snow)),
+      ...props, ...doors, ...shellOf(room, chunk), ...groundPieces(id, chunk.terraces ?? [], snow),
     ];
   });
   // A floor of outlines is not under everything in its rectangle.

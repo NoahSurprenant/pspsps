@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import drafts from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
 import startingDesigns from "../../src/Pspsps.Application/Rooms/PropDesigns.json?raw";
+import { setCaves, setOpenLandscapes } from "./doors";
 import { designFights, groundPieces, fightsAmong, roomFights, type RoomPlan, type Scenery } from "./drawnFights";
 import { partsIn, type BackdropSeason } from "./looks";
 import { loadModels, modelNames } from "./meshes";
@@ -29,6 +30,8 @@ const said = (name: string, found: readonly string[]): string => [name, ...found
 
 beforeAll(async () => {
   setPropDesigns(designs);
+  setOpenLandscapes(file.rooms.filter(({ look }) => look.openLandscape).map(({ id }) => id));
+  setCaves(file.rooms.filter(({ look }) => look.cave).map(({ id }) => id));
   await loadModels(modelNames);
 });
 
@@ -129,6 +132,14 @@ describe("roomFights", () => {
     } finally {
       setPropDesigns(designs);
     }
+  });
+
+  it("finds a door's mat level with a mat of the scenery's", () => {
+    const doors = [{ id: "out", edge: "West", offset: 0, stairs: true }];
+    const rug = (height: number): Part => box(2, height, 2, [-4, height / 2, 0], { ...plain, colour: "#99aa77" });
+
+    expect(roomFights([{ room: room(open, { doors }), parts: [rug(0.02)] }])[0]).toContain("den's door out");
+    expect(roomFights([{ room: room(open, { doors }), parts: [rug(0.012)] }])).toEqual([]);
   });
 
   it("finds two balls whose facets lie in one plane, and none once one is turned", () => {
