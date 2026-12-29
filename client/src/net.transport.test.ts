@@ -181,6 +181,17 @@ describe("the hub's transport", () => {
     expect(on.refused).toHaveBeenCalledTimes(2);
   });
 
+  it("closes a connection that waits for its next try when asked not to wait, and leaves one that is up", async () => {
+    const { game, hubs } = connection([true]);
+    await game.start();
+    game.stopWaiting();
+    expect(hub(hubs, 0).state).toBe(HubConnectionState.Connected);
+
+    hub(hubs, 0).state = HubConnectionState.Reconnecting;
+    game.stopWaiting();
+    expect(hub(hubs, 0).state).toBe(HubConnectionState.Disconnected);
+  });
+
   it("says that it is up after every start that goes through, so a word on a lost connection goes", async () => {
     const { game, hubs, on } = connection([true]);
     await game.start();

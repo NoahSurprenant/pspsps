@@ -70,7 +70,9 @@ overlay.onFriends = () => void openFriends();
 // Said while the connection is down, whatever shows: trying again by hand loads the page anew.
 const connectionNote = new ConnectionNote((words) => overlay.setConnection(words, () => window.location.reload()));
 /** How long a connection the server closed is left before it is opened again, in milliseconds (spread by chance). */
-const closedFor = 3000;
+const closedFor = 1000;
+// Tries at once what the page is waiting to try again (keepTrying), if it is.
+let tryNow: (() => void) | undefined;
 // The 3D scene, made on the way into the first room: Babylon (most of the page's script) loads only then, so the
 // sign-in screen and the world list stay light, and nothing draws until there is a room to draw.
 let scene: RoomScene | undefined;
@@ -570,7 +572,10 @@ async function rejoinOnceSeen(): Promise<void> {
 async function openAgain(): Promise<void> {
   const stopped = () => isBanned || isReplaced;
   await new Promise((later) => setTimeout(later, spread(closedFor)));
-  await keepTrying(() => connection.start(), () => void showBanIfBanned(), stopped);
+  await keepTrying(() => connection.start(), (_, again) => {
+    tryNow = again;
+    void showBanIfBanned();
+  }, stopped);
   if (!stopped()) backAgain();
 }
 
@@ -2474,11 +2479,25 @@ function reach(work: () => Promise<void>): Promise<void> {
     appLog.error("The game couldn't be reached", error);
     // Refused, maybe: a ban says so in place of the trouble page.
     void showBanIfBanned();
+    tryNow = again;
     overlay.showTrouble("The town can't be reached just now. Trying again…", again);
   }, () => isBanned || isReplaced);
 }
 
 void reach(start);
+
+/** The player looks at the page again, or the network is back: no more waiting, but not every tab in the same moment. */
+function tryAgainSoon(): void {
+  window.setTimeout(() => {
+    connection.stopWaiting();
+    tryNow?.();
+  }, spread(500));
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) tryAgainSoon();
+});
+window.addEventListener("online", tryAgainSoon);
 
 function readFrameRate(): FrameRate {
   try {

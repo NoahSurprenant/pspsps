@@ -280,6 +280,14 @@ export class GameConnection {
     return hub;
   }
 
+  /**
+   * Gives up a wait for the next try to come back, which SignalR can't cut short: the connection closes instead (closed), and
+   * the page opens it again.
+   */
+  stopWaiting(): void {
+    if (this.hub.state === HubConnectionState.Reconnecting) void this.hub.stop();
+  }
+
   /** Stops the connection for good (the player is banned): no retries. */
   stop(): void {
     this.stopping = true;

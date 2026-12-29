@@ -1634,6 +1634,26 @@ test("a ban given while the connection is down is shown, even when the server co
   }
 });
 
+test("a phone taken out again gets its connection back at once, without waiting for the next try", async ({ browser }) => {
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    await enterWorld(page, "Siamese");
+    line.cut();
+    await lookAt(page, false);
+    // Long enough for the next try to be far off (reconnect.ts).
+    await page.waitForTimeout(28_000);
+    line.mend();
+
+    await lookAt(page, true);
+
+    await expect(page.locator(".connection-note")).toBeHidden({ timeout: 8_000 });
+    await expectRoom(page, "Town Square");
+  } finally {
+    await close();
+  }
+});
+
 test("a phone whose connection comes back never takes the game from where the player plays now", async ({ browser }) => {
   test.setTimeout(150_000);
   const { page: phone, close } = await newPlayer(browser);
