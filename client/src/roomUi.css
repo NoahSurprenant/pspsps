@@ -902,7 +902,8 @@ button.danger {
 .sheet.dj-mix-sheet {
   position: fixed;
   margin: auto auto 0.5rem;
-  width: min(28rem, calc(100% - 1rem));
+  width: min(28rem, calc(100% - 1rem * var(--fit, 1)));
+  max-width: none;
   gap: 0.4rem;
 }
 
@@ -1599,7 +1600,7 @@ button.danger {
 }
 
 .sheet.dj-mix-sheet {
-  padding: 0.7rem 0.8rem 0.6rem;
+  padding: calc(0.7rem * var(--fit, 1)) calc(0.8rem * var(--fit, 1)) calc(0.6rem * var(--fit, 1));
 }
 
 .sheet.dj-mix-sheet > button.close {
@@ -1626,14 +1627,6 @@ button.danger {
 
   .neon .dj-mix-label {
     font-size: 0.95rem;
-  }
-}
-
-/* Lettering at twice its size on a phone. */
-@media (max-width: 16rem) {
-  .sheet.dj-mix-sheet .dj-mix-rows .dj-mix-pad {
-    padding-inline: 0;
-    font-size: 0.75rem;
   }
 }
 

@@ -206,7 +206,8 @@ What is over the room is drawn by two style sheets that load with the first room
 pictures (`client/src/art/ui`): `client/src/roomUi.css`, the bars and the sheets, whose head has the rules that keep it all
 one family (one ink outline to a thing and none inside it, one main button to a view), and `client/src/gameUi.css`, the
 games: the same signs, board and keys in every one, and at its end a skin for each, in the material of its place, picked by
-the class its dialog has (`ui.ts`). `client/src/style.css` has what the first screens need: the colours, sizes, lettering
+the class its dialog has (`ui.ts`). Larger lettering, set by the player, grows a sheet in full, which scrolls; what lies over a
+game's picture grows as far as it all still fits (`textFit.ts`, one rule for every game). `client/src/style.css` has what the first screens need: the colours, sizes, lettering
 (`client/src/fonts`, with its licence) and buttons they all share. A sign in our words with a picture of its own (a coin, an
 element, an arrow) is drawn by `drawnWords` (`dom.ts`), the words themselves unchanged; a cat's face, for a fur or a world, by
 `catFace.ts`. A letter from the admins can come before any room, so the plain sheet is styled there too. What goes wrong is

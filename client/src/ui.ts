@@ -34,6 +34,7 @@ import type { PawFourPanel } from "./pawFourDialog";
 import type { DjMixPanel } from "./djMixDialog";
 import type { CartBank } from "./cartRunSession";
 import { activityLabel } from "./roomActivities";
+import { textFit } from "./textFit";
 import type { TourSheet } from "./tourQuiz";
 import { drawMap } from "./worldMap";
 import { exitsOf, type Exit } from "./overworld";
@@ -153,8 +154,12 @@ export class Overlay {
   onFriends: (() => void) | undefined;
 
   constructor(private readonly root: HTMLElement) {
-    // A game's signs may take another line on a screen turned round.
-    window.addEventListener("resize", () => this.placeConnection());
+    fitText();
+    window.addEventListener("resize", () => {
+      fitText();
+      // A game's signs may take another line on a screen turned round.
+      this.placeConnection();
+    });
   }
 
   /** The start: the game's name and the ways in, over the town with a cat sitting in it (the page's own background: style.css). */
@@ -995,7 +1000,7 @@ export class Overlay {
     if (title) title.after(note);
     else (sheet ?? this.root).append(note);
     if (focused instanceof HTMLElement) focused.focus();
-    if (dialog?.classList.contains("cart-run-sheet")) note.style.top = `${signsEnd(dialog)}px`;
+    if (dialog?.classList.contains("cart-run-sheet")) note.style.top = `calc(${signsEnd(dialog)}px / var(--fit, 1))`;
   }
 
   /** Shows <children> in place of whatever was showing, and ends the old view's listeners. */
@@ -1476,6 +1481,12 @@ function coinText(coins: number): string {
 
 function panel(...children: Node[]): HTMLElement {
   return el("div", { className: "panel" }, ...children);
+}
+
+/** Keeps the size at which a game's signs and keys all fit (gameUi.css), for the screen and the player's size of lettering now. */
+function fitText(): void {
+  const page = document.documentElement;
+  page.style.setProperty("--fit", String(textFit(window.innerWidth, window.innerHeight, parseFloat(getComputedStyle(page).fontSize))));
 }
 
 /** A panel of a tab that has stopped, or can't start, which says why and nothing else (sayOnPanel). */

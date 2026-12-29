@@ -127,7 +127,7 @@
 }
 
 .cart-run-tricks > div {
-  max-height: calc(100dvh - 14rem);
+  max-height: calc(100dvh / var(--fit, 1) - 14rem);
   overflow-y: auto;
   margin: 0.3rem 0 0 0.4rem;
   padding: 0.5rem 1rem 0.7rem 0.6rem;
@@ -347,6 +347,8 @@
 /* Surfing: the start card's four ways to surf (it takes clicks, unlike the cards over the picture), the lesson's tip
    under the score, and the phone's trick pads, shown only where the pointer is a finger. */
 .surf-modes {
+  /* A low screen (a phone on its side): the ways to surf scroll. */
+  overflow-y: auto;
   pointer-events: auto;
   color: #fff;
 }
@@ -777,7 +779,7 @@
   bottom: calc(100% + 0.4rem);
   left: 50%;
   z-index: 2;
-  width: min(24rem, calc(100vw - 1rem));
+  width: min(24rem, calc(100vw / var(--fit, 1) - 1rem));
   padding: 0.5rem 0.8rem;
   background: var(--paper);
   border: 2.5px solid var(--ink);
@@ -1010,7 +1012,7 @@
   }
 
   .dojo-powers.hand > div {
-    max-height: calc(100dvh - 7rem);
+    max-height: calc(100dvh / var(--fit, 1) - 7rem);
     overflow-y: auto;
   }
 }
@@ -1036,7 +1038,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: min(6.5rem, 18vw);
+  width: min(6.5rem, 18vw / var(--fit, 1));
   min-height: 8.6rem;
   padding: 0.4rem 0.2rem 0.5rem;
   background: linear-gradient(var(--card) 0 var(--paper-top), #fff6e2 0);
@@ -1370,7 +1372,7 @@
   left: 50%;
   z-index: 1;
   width: max-content;
-  max-width: min(90vw, 36rem);
+  max-width: min(90vw / var(--fit, 1), 36rem);
   box-sizing: border-box;
   margin: 0;
   padding: 0.5rem 1.6rem 0.6rem;
@@ -1456,7 +1458,7 @@
   display: flex;
   align-items: flex-end;
   gap: 0.6rem;
-  width: min(44rem, calc(100vw - 1rem));
+  width: min(44rem, calc(100vw / var(--fit, 1) - 1rem));
 }
 
 .cascade-stream {
@@ -1709,7 +1711,7 @@
 
   /* A card comes every fifth of the way along: a sixth of the stream (what the pad and the gaps leave) keeps them apart. */
   .cascade-stream {
-    --wide: clamp(2rem, calc((100vw - 7.6rem) / 6), 2.9rem);
+    --wide: clamp(2rem, calc((100vw / var(--fit, 1) - 7.6rem) / 6), 2.9rem);
     height: 4.7rem;
   }
 
@@ -1798,19 +1800,24 @@
   }
 }
 
-/* All but the smallest phone: the pad's stones a finger wide, the cards a little narrower for them. */
-@media (min-width: 23rem) and (max-width: 30rem) {
+/* All but the smallest phone, whatever the size of the lettering: the pad's stones a finger wide, the cards a little narrower
+   for them. */
+@media (min-width: 368px) and (max-width: 30rem) {
+  .cascade-hands {
+    --cell: calc(44px / var(--fit, 1));
+  }
+
   .cascade-stream {
-    --wide: calc((100vw - 10.8rem) / 6);
+    --wide: calc((100vw / var(--fit, 1) - 3 * var(--cell) - 2.55rem) / 6);
   }
 
   .cascade-pad {
-    grid-template-columns: repeat(3, 2.75rem);
+    grid-template-columns: repeat(3, var(--cell));
   }
 
   .sheet .cascade-cell,
   .cascade-you {
-    height: 2.75rem;
+    height: var(--cell);
     font-size: 0.85rem;
   }
 }
@@ -2330,39 +2337,13 @@
 }
 
 /*
- * Lettering at twice its size on a phone, by the browser's own setting: no phone's screen is this few letters wide or
- * high otherwise. The games' signs and keys grow by half as much, so all of them stay on the screen, over the play.
+ * Larger lettering, by the player's own setting: one rule for every game. All that lies over a game's picture (whatever it
+ * is: a new sign or key too) is drawn at the size that still fits the screen (textFit.ts); so is the DJ's mixer.
  */
-@media (max-width: 16rem), (max-height: 16rem) {
-  .cart-run-hud,
-  .cart-run-banner,
-  .cart-run-pad,
-  .cart-run-mute,
-  .cart-run-tricks,
-  .cart-run-sheet > .close,
-  .dojo-menu,
-  .dojo-tutorial,
-  .dj-mix,
-  .sheet.dj-mix-sheet > button.close {
-    zoom: 0.68;
-  }
-
-  .surf-modes {
-    overflow-y: auto;
-  }
-}
-
-@media (max-width: 16rem) {
-  .sheet .dojo-beats {
-    font-size: 0.8rem;
-  }
-
-  .sheet .dojo-card:not(.cascade-card) {
-    width: 25vw;
-  }
-
-  .sheet .fire-stone {
-    width: 2.65rem;
-    height: 2.65rem;
-  }
+.cart-run-sheet > :not(.cart-run),
+.cart-run > :not(.cart-run-stage),
+.cart-run-stage > :not(canvas),
+.dj-mix,
+.sheet.dj-mix-sheet > :is(button.close, .connection-note) {
+  zoom: var(--fit, 1);
 }
