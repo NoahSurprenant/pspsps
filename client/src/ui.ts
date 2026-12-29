@@ -53,6 +53,7 @@ import { maxDisplayNameLength, type OwnCardRename } from "./rename";
 import { cardFrogsSection } from "./petDialogs";
 import type { CardFrog } from "./pets";
 import { pageTitle } from "./title";
+import { onceSeenFor } from "./walkMark";
 import type {
   DoorView, PropView, Emote, FireSenseiScreen, WaterSenseiScreen, FurColor, Friend, FurnitureView, HomeVisitors, MutedView, Player, PlayerCard, RoomSnapshot, Shop,
   WorldSummary, ShopItem,
@@ -934,7 +935,8 @@ export class Overlay {
       }
     };
     follow();
-    window.setTimeout(() => marker.remove(), 580);
+    // As long as its animation in style.css.
+    onceSeenFor(580, () => marker.remove());
   }
 
   showMap(room: RoomSnapshot, travel: (id: string) => void, goHome: () => void): void {

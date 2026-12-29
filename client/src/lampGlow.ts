@@ -27,14 +27,54 @@ const lights: ReadonlyMap<string, readonly string[]> = new Map([
   ["hotel-roof-pool", ["#e3f5fc"]],
 ]);
 
-/** The rooms whose scenery gives light too, and the colours of its bulbs: the Hotel roof's wall lamps, canopy lamps and corner globes. */
-const litScenery: ReadonlyMap<string, readonly string[]> = new Map([["hotel-roof", ["#fff3c4"]]]);
+/**
+ * What of a room's scenery gives light: the colours of its bulbs; how near one another they are the panels of one lamp, in
+ * metres, with one halo over them all (none: each bulb is a lamp); and the light it throws on the ground (in the room's own space).
+ */
+interface LitScenery { bulbs: readonly string[]; panels?: number; pools?: readonly LightPool[] }
 
-/** The bulbs among the scenery <parts> of the room <roomId> (in world metres). */
-export function sceneryGlow(roomId: string, parts: readonly Part[]): GlowSpot[] {
-  const bulbs = litScenery.get(roomId) ?? [];
-  return parts.filter((part) => bulbs.includes(part.colour.toLowerCase()))
-    .map((part) => ({ x: part.at[0], y: part.at[1], z: part.at[2], size: sizeOf(part), colour: part.colour.toLowerCase(), floor: 0 }));
+/** The rooms whose scenery gives light too: the Hotel roof's wall lamps, canopy lamps and corner globes; the four floodlights round the rink (the pitch in summer). */
+const litScenery: ReadonlyMap<string, LitScenery> = new Map([
+  ["hotel-roof", { bulbs: ["#fff3c4"] }],
+  ["ice-rink", {
+    bulbs: ["#fff6c0"], panels: 2,
+    pools: [-5, 5].flatMap((x) => [-3, 3].map((z) => ({ x, z, width: 13, depth: 10, colour: "#fff6c0", strength: 0.4 }))),
+  }],
+]);
+
+/** Light lying on the ground: an oval round (x, z), in metres, as bright as <strength> (0 to 1) in its middle. */
+export interface LightPool { x: number; z: number; width: number; depth: number; colour: string; strength: number }
+
+/** Whether the room <roomId> has scenery that gives light. */
+export function hasLitScenery(roomId: string): boolean {
+  return litScenery.has(roomId);
+}
+
+/** The bulbs among the scenery <parts> of the room <roomId>, for that room's middle <at> in the world. */
+export function sceneryGlow(roomId: string, parts: readonly Part[], at: { x: number; z: number } = { x: 0, z: 0 }): GlowSpot[] {
+  const lit = litScenery.get(roomId);
+  const spots = parts.filter((part) => lit?.bulbs.includes(part.colour.toLowerCase()))
+    .map((part) => ({ x: part.at[0] + at.x, y: part.at[1], z: part.at[2] + at.z, size: sizeOf(part), colour: part.colour.toLowerCase(), floor: 0 }));
+  return lit?.panels === undefined ? spots : lampsOf(spots, lit.panels);
+}
+
+/** The light the scenery of the room <roomId> throws on the ground, for that room's middle <at> in the world. */
+export function sceneryPools(roomId: string, at: { x: number; z: number }): LightPool[] {
+  return (litScenery.get(roomId)?.pools ?? []).map((pool) => ({ ...pool, x: pool.x + at.x, z: pool.z + at.z }));
+}
+
+/** One spot for each group of <panels> within <reach> metres of its first: in their middle, as big as the biggest. */
+function lampsOf(panels: readonly GlowSpot[], reach: number): GlowSpot[] {
+  const lamps: { first: GlowSpot; panels: GlowSpot[] }[] = [];
+  for (const panel of panels) {
+    const lamp = lamps.find(({ first }) => Math.hypot(first.x - panel.x, first.y - panel.y, first.z - panel.z) < reach);
+    if (lamp) lamp.panels.push(panel);
+    else lamps.push({ first: panel, panels: [panel] });
+  }
+  return lamps.map(({ first, panels: of }) => {
+    const middle = (axis: "x" | "y" | "z"): number => of.reduce((sum, panel) => sum + panel[axis], 0) / of.length;
+    return { ...first, x: middle("x"), y: middle("y"), z: middle("z"), size: Math.max(...of.map(({ size }) => size)) };
+  });
 }
 
 /** A bulb: its middle in world metres, its size (metres across), its colour and the height of the ground under it. */
@@ -91,6 +131,24 @@ export function haloShape(spots: readonly GlowSpot[], pitch: number): HaloShape 
     const first = index * 4;
     shape.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
   });
+  return shape;
+}
+
+/** How high over the ground light lies: clear of the ground's own depth from as far off as the camera goes, under all that stands on it. */
+const poolHeight = 0.06;
+
+/** Adds <pools> to <shape>: a square each, flat on the ground, with the halos' own fading disc on it. */
+export function addPools(shape: HaloShape, pools: readonly LightPool[]): HaloShape {
+  for (const pool of pools) {
+    const first = shape.positions.length / 3;
+    const colour = rgbOf(pool.colour).map((channel) => channel * pool.strength);
+    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
+      shape.positions.push(pool.x + (u - 0.5) * pool.width, poolHeight, pool.z + (v - 0.5) * pool.depth);
+      shape.uvs.push(u, v);
+      shape.colors.push(...colour, 1);
+    }
+    shape.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
+  }
   return shape;
 }
 

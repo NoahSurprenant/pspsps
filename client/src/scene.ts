@@ -73,7 +73,7 @@ import { modelData } from "./meshes";
 import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
 import { OutdoorLight } from "./daylightScene";
-import { glowSpots, sceneryGlow } from "./lampGlow";
+import { glowSpots, hasLitScenery, sceneryGlow, sceneryPools } from "./lampGlow";
 import { gardenHit, gardenKinds } from "./garden";
 import { GardenShow, type GardenProp } from "./gardenScene";
 import { flightSeconds, soapyAt, targetKinds, throwReach } from "./throwing";
@@ -1165,9 +1165,9 @@ export class RoomScene {
     if (!outdoors(inWorld, arrival)) return;
     const lamps = glowSpots(this.props.filter((prop) => !drawnApart(prop.kind)), (prop) => this.partsInPlace(prop),
       (prop) => (this.chunks ? worldHeight(this.chunks, prop) : 0));
-    // A room alone stands at the middle, so its scenery's own spots are the world's.
-    const scenery = inWorld ? [] : sceneryGlow(arrival.roomId, lookOf(arrival.roomId, arrival.look).backdrop(arrival, wallHeight));
-    this.outdoorLight = new OutdoorLight(this.scene, skyHere, [...lamps, ...scenery], pitch);
+    const lit = (this.chunks ?? [arrival]).filter((chunk) => hasLitScenery(chunk.roomId));
+    const scenery = lit.flatMap((chunk) => sceneryGlow(chunk.roomId, lookOf(chunk.roomId, chunk.look).backdrop(chunk, wallHeight), chunk));
+    this.outdoorLight = new OutdoorLight(this.scene, skyHere, [...lamps, ...scenery], pitch, lit.flatMap((chunk) => sceneryPools(chunk.roomId, chunk)));
     this.outdoorLight.update(this.hourNow());
   }
 

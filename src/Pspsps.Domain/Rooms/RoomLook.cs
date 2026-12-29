@@ -17,8 +17,80 @@ public sealed record LookGround(string Colour, string? Painter = null, double? D
     public const double MaxDrop = 40;
 }
 
-/// <summary>What stands behind a room's back wall and round it: parts in the room's own space (metres, standing on the floor at the origin), and optionally a named generator the browser runs besides.</summary>
-public sealed record LookBackdrop(IReadOnlyList<PropPart> Parts, string? Generator = null);
+/// <summary>One of a backdrop's parts, named by its shape and where its middle is.</summary>
+public sealed record LookPartAt(string Shape, double[] At)
+{
+    public bool Names(PropPart part)
+    {
+        ArgumentNullException.ThrowIfNull(part);
+        return part.At is not null && part.Shape == Shape && part.At.AsSpan().SequenceEqual(At);
+    }
+}
+
+/// <summary>
+/// What is other behind a room while a seasonal overlay has it wear the look named <paramref name="Look"/>: the backdrop's parts
+/// taken away, and those added (a hockey sign for a soccer one), as an overlay does with its props. It is the room's own, and goes
+/// live with the room; a browser from before it draws the backdrop as it is without.
+/// </summary>
+public sealed record LookSeason(string Look, IReadOnlyList<LookPartAt> Removes, IReadOnlyList<PropPart> Adds);
+
+/// <summary>
+/// What stands behind a room's back wall and round it: parts in the room's own space (metres, standing on the floor at the origin),
+/// optionally a named generator the browser runs besides, and what is other while the room wears a seasonal look.
+/// </summary>
+public sealed record LookBackdrop(IReadOnlyList<PropPart> Parts, string? Generator = null, IReadOnlyList<LookSeason>? Seasons = null)
+{
+    /// <summary>What is wrong with its seasons, one line each. A look that is not among <paramref name="variants"/> is refused, where they are known.</summary>
+    internal IEnumerable<string> SeasonProblems(IReadOnlyList<string>? variants)
+    {
+        foreach (var again in (Seasons ?? []).Where(season => season?.Look is not null).GroupBy(season => season.Look).Where(group => group.Count() > 1))
+        {
+            yield return $"has more than one season for the look '{again.Key}'.";
+        }
+
+        foreach (var season in Seasons ?? [])
+        {
+            if (season is null || string.IsNullOrWhiteSpace(season.Look) || season.Removes is null || season.Adds is null)
+            {
+                yield return "a season of its backdrop names a look, and lists what it removes and adds.";
+                continue;
+            }
+
+            foreach (var problem in ProblemsOf(season, variants))
+            {
+                yield return $"its season '{season.Look}'{problem}";
+            }
+        }
+    }
+
+    private IEnumerable<string> ProblemsOf(LookSeason season, IReadOnlyList<string>? variants)
+    {
+        if (variants?.Contains(season.Look) == false)
+        {
+            yield return $" is for a look that is not one of ({string.Join(", ", variants)}).";
+        }
+
+        foreach (var gone in season.Removes)
+        {
+            if (gone?.Shape is null || gone.At is null)
+            {
+                yield return " removes parts by their shape and where their middle is.";
+            }
+            else if (Parts?.Any(part => part is not null && gone.Names(part)) != true)
+            {
+                yield return $" removes a {gone.Shape} at {string.Join(", ", gone.At)}, which its backdrop does not have.";
+            }
+        }
+
+        for (var i = 0; i < season.Adds.Count; i++)
+        {
+            foreach (var problem in PropDesign.PartProblems(season.Adds[i]))
+            {
+                yield return $", part {i + 1}: {problem}";
+            }
+        }
+    }
+}
 
 /// <summary>
 /// How a room is painted and what is round it, as data the browser draws from. The painters, generators and wildlife are
@@ -125,6 +197,8 @@ public sealed partial record RoomLook(
             {
                 problems.AddRange(PropDesign.PartProblems(Backdrop.Parts![i]).Select(problem => $"{id}, backdrop part {i + 1}: {problem}"));
             }
+
+            problems.AddRange(Backdrop.SeasonProblems(names.Variants).Select(problem => $"{id}: {problem}"));
         }
 
         problems.AddRange(FloorShapeProblems().Select(problem => $"{id}: {problem}"));

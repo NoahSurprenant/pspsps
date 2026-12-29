@@ -13,7 +13,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { daylight, gradingTable, isNeutral, neutral, skyColour, type Daylight } from "./daylight";
-import { haloShape, type GlowSpot } from "./lampGlow";
+import { addPools, haloShape, type GlowSpot, type LightPool } from "./lampGlow";
 import { withWeather } from "./weather";
 import type { WeatherLight } from "./weatherScene";
 
@@ -45,9 +45,9 @@ export class OutdoorLight {
   private readonly halos: Mesh | undefined;
   private table: RawTexture | RawTexture3D | undefined;
 
-  /** <sky>: the sky of the room the cat is in. <pitch>: the camera's, which the halos face. */
-  constructor(private readonly scene: Scene, private sky: Color4, spots: readonly GlowSpot[], pitch: number) {
-    this.halos = haloMesh(scene, spots, pitch);
+  /** <sky>: the sky of the room the cat is in. <pitch>: the camera's, which the halos face. <pools>: the light on the ground. */
+  constructor(private readonly scene: Scene, private sky: Color4, spots: readonly GlowSpot[], pitch: number, pools: readonly LightPool[] = []) {
+    this.halos = haloMesh(scene, spots, pitch, pools);
   }
 
   /** The cat walked under another room's sky. */
@@ -111,10 +111,10 @@ export class OutdoorLight {
   }
 }
 
-/** The halos round <spots> as one mesh, added onto what is behind them, out of the grade; none for no lamps. */
-function haloMesh(scene: Scene, spots: readonly GlowSpot[], pitch: number): Mesh | undefined {
+/** The halos round <spots>, and the light on the ground, as one mesh, added onto what is behind them, out of the grade; none for no lamps. */
+function haloMesh(scene: Scene, spots: readonly GlowSpot[], pitch: number, pools: readonly LightPool[]): Mesh | undefined {
   if (spots.length === 0) return undefined;
-  const shape = haloShape(spots, pitch);
+  const shape = addPools(haloShape(spots, pitch), pools);
   const mesh = new Mesh("lamp-halos", scene);
   const data = new VertexData();
   data.positions = shape.positions;

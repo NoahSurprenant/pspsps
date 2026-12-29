@@ -46,9 +46,14 @@ export interface RoomLook {
   paintKey?: string;
   /** The built-in meshes among its backdrop's parts. */
   models?: readonly string[];
-  /** What stands behind the back wall (and round the room), in the room's own space. */
-  backdrop(plan: Floorplan, wallHeight: number): Part[];
+  /** The seasonal looks its backdrop is other in. */
+  seasons?: readonly string[];
+  /** What stands behind the back wall (and round the room), in the room's own space, while it wears the seasonal look <variant> (none: its own). */
+  backdrop(plan: Floorplan, wallHeight: number, variant?: string | null): Part[];
 }
+
+/** What is other behind a room while it wears the seasonal look <look>: the parts taken away (by shape and middle), and those added. */
+export interface BackdropSeason { look: string; removes: Pick<Part, "shape" | "at">[]; adds: Part[] }
 
 /** A room's look as the server keeps it. */
 export interface RoomLookData {
@@ -63,7 +68,7 @@ export interface RoomLookData {
   /** Missing from a server before it: the whole rectangle. */
   floorShape?: FloorPoint[][] | null;
   wildlife?: string;
-  backdrop: { generator?: string; parts: Part[] };
+  backdrop: { generator?: string; parts: Part[]; seasons?: BackdropSeason[] | null };
 }
 
 /** A seasonal look as the server keeps it: colours, and optionally a floor of its own (a frozen pond or rink). */
@@ -156,6 +161,19 @@ function keyOf(what: unknown): string {
   return `#${hash.toString(36)}`;
 }
 
+const partKey = ({ shape, at }: Pick<Part, "shape" | "at">): string => `${shape} ${at.join(" ")}`;
+
+/** The parts of <backdrop> as they stand while the room wears the seasonal look <variant>. */
+export function partsIn(backdrop: RoomLookData["backdrop"], variant: string | null | undefined): Part[] {
+  const season = backdrop.seasons?.find(({ look }) => look === variant);
+  if (!season) {
+    return backdrop.parts;
+  }
+
+  const gone = new Set(season.removes.map(partKey));
+  return [...backdrop.parts.filter((part) => !gone.has(partKey(part))), ...season.adds];
+}
+
 function lookFromData(data: RoomLookData): RoomLook {
   const wallRecipe = data.wall && painterRecipe("wall", data.wall.painter);
   const floor = floorPainterOf(data.floor);
@@ -178,8 +196,9 @@ function lookFromData(data: RoomLookData): RoomLook {
     cave: data.cave ?? false,
     floorShape: data.floorShape?.length ? data.floorShape : undefined,
     wildlife: data.wildlife || undefined,
-    models: [...new Set(data.backdrop.parts.flatMap((part) => (part.shape === "model" ? [part.model] : [])))],
-    backdrop: (plan, wallHeight) => [...(generate ? generate(plan, wallHeight) : []), ...data.backdrop.parts],
+    models: [...new Set([...data.backdrop.parts, ...(data.backdrop.seasons ?? []).flatMap(({ adds }) => adds)].flatMap((part) => (part.shape === "model" ? [part.model] : [])))],
+    seasons: data.backdrop.seasons?.map(({ look }) => look),
+    backdrop: (plan, wallHeight, variant) => [...(generate ? generate(plan, wallHeight) : []), ...partsIn(data.backdrop, variant)],
   };
 }
 
@@ -277,7 +296,8 @@ export async function syncLooks(worldId: string): Promise<void> {
 }
 
 export function lookOf(roomId: string, variant?: string | null): RoomLook {
-  const base = rooms.get(roomId) ?? plain;
+  const own = rooms.get(roomId) ?? plain;
+  const base: RoomLook = variant && own.seasons?.includes(variant) ? { ...own, backdrop: (plan, wallHeight) => own.backdrop(plan, wallHeight, variant) } : own;
   const changes = variant ? variants.get(variant) : undefined;
   if (!changes) {
     return base;

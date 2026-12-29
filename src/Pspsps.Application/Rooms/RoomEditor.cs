@@ -817,6 +817,7 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
         var entry = await db.LookVariants.FirstOrDefaultAsync(v => v.Id == name, cancellationToken)
             ?? throw new DomainException($"There is no look {name}.");
         var users = await db.RoomOverlays.AsNoTracking().Where(o => o.Look == name).Select(o => o.RoomId + "/" + o.Id).ToListAsync(cancellationToken);
+        users.AddRange(await UsedByLooksAsync(look => (look.Backdrop.Seasons ?? []).Any(season => season.Look == name), cancellationToken));
         if (users.Count > 0)
         {
             throw new DomainException($"The look {name} is in use by {string.Join(", ", users)}.");
@@ -926,7 +927,10 @@ public sealed class RoomEditor(IApplicationDbContext db, IRoomLibrary library, T
     private async Task<LookNames> LookNamesAsync(CancellationToken cancellationToken) =>
         LookNames.BuiltIn.With(
             (await db.PainterRecipes.AsNoTracking().Select(r => new { r.Surface, r.Id }).ToListAsync(cancellationToken)).Select(r => (r.Surface, r.Id)),
-            await db.WildlifeRecipes.AsNoTracking().Select(r => r.Id).ToListAsync(cancellationToken));
+            await db.WildlifeRecipes.AsNoTracking().Select(r => r.Id).ToListAsync(cancellationToken)) with
+        {
+            Variants = await db.LookVariants.AsNoTracking().OrderBy(v => v.Id).Select(v => v.Id).ToListAsync(cancellationToken),
+        };
 
     /// <summary>The looks and the seasonal variants that paint with a painter (a variant's own floor too), by name.</summary>
     private async Task<List<string>> PainterUsersAsync(string name, CancellationToken cancellationToken)

@@ -159,6 +159,24 @@ describe("looks as data", () => {
     expect(frozen("#cfe9f6")).toBe(frozen("#cfe9f6"));
   });
 
+  it("swaps the parts of its backdrop that a season of the look names, only while the room wears it", () => {
+    const sign = { shape: "box" as const, width: 2, height: 1, depth: 0.1, at: [0, 1, 5] as [number, number, number], colour: "#f2b632" };
+    const ball = { shape: "ball" as const, diameter: 0.5, at: [0, 1, 4.9] as [number, number, number], colour: "#ffffff" };
+    const puck = { shape: "model" as const, model: "puck", scale: 1, at: [0, 1, 4.9] as [number, number, number], colour: "#23232b" };
+    const seasons = [{ look: "frozen", removes: [{ shape: ball.shape, at: ball.at }], adds: [puck] }];
+    const colours = { sky: "#d8ecf7", wallColour: "#e8f0f5" };
+    setLooks({ rooms: [{ id: "loft", look: { ...newRoom, backdrop: { parts: [sign, ball], seasons } } }, { id: "hut", look: { ...newRoom, backdrop: { parts: [sign, ball], seasons: null } } }],
+      variants: [{ id: "frozen", ...colours }, { id: "dusk", ...colours }] });
+    const drawn = (id: string, variant?: string) => lookOf(id, variant).backdrop({ width: 10, depth: 8, pond: null, doors: [] }, 3);
+
+    expect(drawn("loft")).toEqual([sign, ball]);
+    expect(drawn("loft", "dusk")).toEqual([sign, ball]);
+    expect(drawn("loft", "frozen")).toEqual([sign, puck]);
+    expect(drawn("hut", "frozen")).toEqual([sign, ball]);
+    // Its meshes are fetched whatever the season, as the room is drawn anew when that turns.
+    expect(modelsOf({ roomId: "loft" })).toEqual(["puck"]);
+  });
+
   it("keeps the room's floor, and says so, when a variant's floor painter is unknown", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     setLooks({ rooms: [{ id: "loft", look: newRoom }], variants: [{ id: "frozen", sky: "#d8ecf7", wallColour: "#e8f0f5", floor: { painter: "marble" } }] });
