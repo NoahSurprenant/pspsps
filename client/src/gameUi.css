@@ -2179,6 +2179,42 @@
   padding: 1.6rem 1.8rem 1.8rem;
 }
 
+/* On a phone, all three on one line: what each counts is drawn, a pizza, a cross and a star, and "3 of 40" is "3/40". */
+@media (max-width: 40rem) {
+  .kitchen .sign-what,
+  .kitchen .sign-of {
+    font-size: 0;
+  }
+
+  .kitchen .sign-what::before {
+    content: "";
+    display: inline-block;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: -0.2rem 0;
+    background: url("./art/ui/foodPizza.svg") center / contain no-repeat;
+    vertical-align: middle;
+  }
+
+  .kitchen .cart-run-bend .sign-what::before {
+    background: #ff9d8a;
+    mask: url("./art/ui/cross.svg") center / contain no-repeat;
+  }
+
+  .kitchen .cart-run-carts .sign-what::before {
+    background-image: url("./art/ui/dizzy.svg");
+  }
+
+  .kitchen .sign-of::before {
+    content: "/";
+    font-size: 1.05rem;
+  }
+
+  .kitchen .cart-run-top > * {
+    padding-inline: 0.4rem;
+  }
+}
+
 /* Nothing to put on a pizza until there is one: the board has the room. */
 .kitchen .cart-run:has(.cart-run-banner:not([hidden])) .pizza-shelf {
   visibility: hidden;
