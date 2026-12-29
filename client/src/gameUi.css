@@ -8,7 +8,7 @@
 /* The game's own place, over the whole screen until it is closed. */
 .sheet.cart-run-sheet {
   /* A sign: its face, its words, and its lower and upper edges. */
-  --sign: linear-gradient(#8f5b2d, #7c4b22);
+  --sign: linear-gradient(#8f5b2d, #7c4b22) var(--sign-low);
   --sign-ink: #fff3d8;
   --sign-low: #59330f;
   --sign-high: #b57c45;
@@ -119,7 +119,6 @@
   width: max-content;
   padding: 0.3rem 1rem 0.4rem 0.7rem;
   background: var(--sign);
-  background-color: var(--sign-low);
   border: 2.5px solid var(--ink);
   border-radius: 6px 8px 5px 7px;
   box-shadow: inset 0 2px 0 var(--sign-high), inset 0 -3px 0 var(--sign-low);
@@ -176,7 +175,6 @@
   padding: 0.4rem 0.9rem 0.5rem;
   vertical-align: top;
   background: var(--sign);
-  background-color: var(--sign-low);
   border: 2.5px solid var(--ink);
   border-radius: var(--sign-cut);
   box-shadow: inset 0 2px 0 var(--sign-high), inset 0 -3px 0 var(--sign-low);
@@ -274,7 +272,6 @@
   min-height: 0;
   padding: 0;
   background: var(--sign);
-  background-color: var(--sign-low);
   border: 2.5px solid var(--ink);
   border-radius: 7px 5px 8px 6px;
   box-shadow: inset 0 2px 0 var(--sign-high), inset 0 -3px 0 var(--sign-low);
@@ -681,6 +678,12 @@
   border-radius: 3px 6px 4px 5px;
   color: var(--ink);
   font-size: 0.95rem;
+}
+
+.dojo-rules strong {
+  display: block;
+  font: 1.2rem / 1.2 var(--lettering);
+  text-align: center;
 }
 
 .dojo-rules p {
@@ -1114,8 +1117,10 @@
   color: #1c1420;
 }
 
+/* Out of it: greyed, still to be read over snow and fire. */
 .fire-cat.out {
-  opacity: 0.5;
+  background: linear-gradient(90deg, #8a8490 0.45rem, #4d4654 0);
+  color: #d5cfdb;
 }
 
 .fire-energy {
@@ -1876,7 +1881,7 @@
 .cart-run-sheet.mine {
   --grain:
     repeating-linear-gradient(1.5deg, transparent 0 11px, rgb(110 66 32 / 0.35) 11px 12px, transparent 12px 19px, rgb(255 225 175 / 0.14) 19px 20px);
-  --sign: var(--grain), linear-gradient(#8f5b2d, #7c4b22);
+  --sign: var(--grain), linear-gradient(#8f5b2d, #7c4b22) var(--sign-low);
   --board:
     radial-gradient(circle at 0.9rem 0.9rem, #d9dce3 0.17rem, var(--ink) 0.19rem 0.26rem, transparent 0.28rem),
     radial-gradient(circle at calc(100% - 0.9rem) 0.9rem, #d9dce3 0.17rem, var(--ink) 0.19rem 0.26rem, transparent 0.28rem),
@@ -1960,7 +1965,7 @@
 
 /* Frog herding: the meadow's white pickets, the grass growing up their feet. */
 .cart-run-sheet.meadow {
-  --sign: repeating-linear-gradient(90deg, #fffdf4 0 1.35rem, #d9d2bf 1.35rem calc(1.35rem + 2px));
+  --sign: repeating-linear-gradient(90deg, #fffdf4 0 1.35rem, #d9d2bf 1.35rem calc(1.35rem + 2px)) var(--sign-low);
   --sign-ink: #2c5a1f;
   --sign-low: #6cb84a;
   --sign-high: #fff;
@@ -1999,7 +2004,7 @@
 
 /* Tube Tow: a white deck board, a lifebuoy's red round its ends. */
 .cart-run-sheet.wake {
-  --sign: linear-gradient(90deg, #e2453f 0 0.4rem, #fffdf4 0.4rem calc(100% - 0.4rem), #e2453f 0);
+  --sign: linear-gradient(90deg, #e2453f 0 0.4rem, #fffdf4 0.4rem calc(100% - 0.4rem), #e2453f 0) var(--sign-low);
   --sign-ink: #17457a;
   --sign-low: #bcd3e2;
   --sign-high: #fff;
@@ -2027,7 +2032,7 @@
 
 /* Surfing: the surf shack's painted boards; its ways to surf are surfboards. */
 .cart-run-sheet.shack {
-  --sign: linear-gradient(#fff3c9, #ffe08a);
+  --sign: linear-gradient(#fff3c9, #ffe08a) var(--sign-low);
   --sign-ink: #0f5a63;
   --sign-low: #e79a3c;
   --sign-high: #fffbe8;
@@ -2065,7 +2070,7 @@
   --rivets:
     radial-gradient(circle at 0.4rem 0.4rem, #eef3f7 0.09rem, #5a6672 0.1rem 0.14rem, transparent 0.16rem),
     radial-gradient(circle at calc(100% - 0.4rem) 0.4rem, #eef3f7 0.09rem, #5a6672 0.1rem 0.14rem, transparent 0.16rem);
-  --sign: var(--rivets), linear-gradient(#cfd9e2, #aab7c3);
+  --sign: var(--rivets), linear-gradient(#cfd9e2, #aab7c3) var(--sign-low);
   --sign-ink: #1c2530;
   --sign-low: #7b8996;
   --sign-high: #f2f6f9;
@@ -2094,7 +2099,7 @@
 
 /* Paw Four: the library's green cloth, its titles stamped in gold. */
 .cart-run-sheet.library {
-  --sign: linear-gradient(#23614a, #1b4d3a);
+  --sign: linear-gradient(#23614a, #1b4d3a) var(--sign-low);
   --sign-ink: #ffe07a;
   --sign-low: #0f3325;
   --sign-high: #3f8568;
@@ -2102,7 +2107,7 @@
 
 /* Pizza Rush: the kitchen's slate, chalked, in its red and white cloth. */
 .cart-run-sheet.kitchen {
-  --sign: linear-gradient(#3b4540, #2e3733);
+  --sign: linear-gradient(#3b4540, #2e3733) var(--sign-low);
   --sign-ink: #fdf6e3;
   --sign-low: #1b211e;
   --sign-high: #55625b;
@@ -2134,7 +2139,7 @@
 
 /* The Alpine Slide: the trail's yellow way signs, pointing down the mountain. */
 .cart-run-sheet.trail {
-  --sign: linear-gradient(#ffd84a, #f5bf27);
+  --sign: linear-gradient(#ffd84a, #f5bf27) var(--sign-low);
   --sign-ink: var(--ink);
   --sign-low: #b8860b;
   --sign-high: #fff0a8;
@@ -2148,7 +2153,7 @@
 
 /* Summit Siege: blocks of ice, snow lying along their tops. */
 .cart-run-sheet.ice {
-  --sign: linear-gradient(#fff 0 0.35rem, #bfe3f5 0.35rem, #93c8e6);
+  --sign: linear-gradient(#fff 0 0.35rem, #bfe3f5 0.35rem, #93c8e6) var(--sign-low);
   --sign-ink: #143a55;
   --sign-low: #5b9cc4;
   --sign-high: #fff;
@@ -2160,7 +2165,7 @@
 
 /* The Dojo and its element halls: paper between black lacquered rods, brushed in ink, a red seal. */
 .cart-run-sheet.scroll {
-  --sign: linear-gradient(#2b2131, #1c1420);
+  --sign: linear-gradient(#2b2131, #1c1420) var(--sign-low);
   --sign-ink: #fff3d8;
   --sign-low: #0c0810;
   --sign-high: #57465f;
@@ -2168,13 +2173,13 @@
 }
 
 .cart-run-sheet.ember {
-  --sign: linear-gradient(#a92f2c, #862220);
+  --sign: linear-gradient(#a92f2c, #862220) var(--sign-low);
   --sign-low: #4f1110;
   --sign-high: #d9685f;
 }
 
 .cart-run-sheet.river {
-  --sign: linear-gradient(#2a5f9e, #1f4a80);
+  --sign: linear-gradient(#2a5f9e, #1f4a80) var(--sign-low);
   --sign-low: #122c4f;
   --sign-high: #6a9bd0;
 }
@@ -2190,7 +2195,7 @@
 
 /* The binoculars: their own black, and brass. */
 .cart-run-sheet.cove {
-  --sign: linear-gradient(#ffd766, #d99a1f);
+  --sign: linear-gradient(#ffd766, #d99a1f) var(--sign-low);
   --sign-ink: var(--ink);
   --sign-low: #8f5f0b;
   --sign-high: #fff0a8;
