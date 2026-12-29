@@ -40,6 +40,10 @@ export interface Reading {
   /** Resolves true once the cat is drawn standing at (x, z), false if it goes elsewhere first. */
   reached(x: number, z: number): Promise<boolean>;
   open(): Promise<void>;
+  /** Where the cat stands instead when it can't walk to <spot>, as near the stand as it can get; none when it can't get near. */
+  stand?(spot: { x: number; z: number }): { x: number; z: number } | undefined;
+  /** The cat can't get to the stand. */
+  outOfReach?(): void;
 }
 
 /**
@@ -53,10 +57,20 @@ export async function goRead(stand: PropView, cat: { x: number; z: number }, how
     return;
   }
   const walk = how.walks.start();
-  const spot = readingSpot(stand);
-  await how.move(spot.x, spot.z);
-  if (await how.reached(spot.x, spot.z) && how.walks.isGoing(walk)) {
+  const beside = readingSpot(stand);
+  const spot = how.stand ? how.stand(beside) : beside;
+  if (!spot) {
     how.walks.callOff();
+    how.outOfReach?.();
+    return;
+  }
+  await how.move(spot.x, spot.z);
+  const there = await how.reached(spot.x, spot.z);
+  if (!how.walks.isGoing(walk)) return;
+  how.walks.callOff();
+  if (there) {
     await how.open();
+  } else {
+    how.outOfReach?.();
   }
 }

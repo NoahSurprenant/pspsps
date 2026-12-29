@@ -31,6 +31,7 @@ import type { WaterPanel } from "./cascadeDialog";
 import type { SlidePanel } from "./slideDialog";
 import type { SnowPanel } from "./snowDialog";
 import type { DojoPanel } from "./dojoDialog";
+import { cannotReach } from "./approach";
 import { catalogueStand, goRead } from "./catalogue";
 import { outfitOf as outfitFrom, outfitOfDrawn, withGems, type Outfit, type Wearing } from "./outfit";
 import {
@@ -1390,6 +1391,26 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
       }, make);
     };
   };
+  // The activities at a spot in the room: the cat walks up first, and the player is told when it can't get there.
+  const walkUpTo = async (prop: PropView, id: string) => {
+    const cat = view.positionOf(id) ?? shown.cats.get(id);
+    const spot = cat && view.approach(prop, snapshot, cat);
+    if (!spot) {
+      overlay.toast(cannotReach);
+      return;
+    }
+    fishing.drop();
+    const walk = doorWalks.start();
+    const there = await sendCat(spot.x, spot.z) && await view.reached(id, spot.x, spot.z);
+    // Another walk since, or another room: the cat is about something else.
+    if (room !== shown || !doorWalks.isGoing(walk)) return;
+    doorWalks.callOff();
+    if (there) {
+      await arrivedAt(prop, view, shown);
+    } else {
+      overlay.toast(cannotReach);
+    }
+  };
   const activity = async (prop: PropView) => {
     if (room !== shown || picking || !me) return;
     walkKeys.stop();
@@ -1480,15 +1501,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
     // The surf spot opens its own screen, as the binoculars do: no walk to it first.
     const alone = surfActivity(prop) ?? flightActivity(prop) ?? herdingActivity(prop) ?? aloneActivity(prop);
     if (alone) return alone();
-    const spot = view.approach(prop, snapshot);
-    if (!spot) return;
-    fishing.drop();
-    const walk = doorWalks.start();
-    const id = me.id;
-    if (await sendCat(spot.x, spot.z) && await view.reached(id, spot.x, spot.z) && room === shown && doorWalks.isGoing(walk)) {
-      doorWalks.callOff();
-      await arrivedAt(prop, view, shown);
-    }
+    await walkUpTo(prop, me.id);
   };
   const useActivity = (prop: PropView) => void activity(prop).catch((error: unknown) => overlay.toast(messageOf(error)));
   view.onActivityClicked(useActivity);
@@ -1507,7 +1520,8 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
     {
       yourCat: () => void openOwnCard(),
       catalogue: catalogueStand(snapshot.props) ? () => void readCatalogue() : undefined,
-      activity: useActivity,
+      // The button has the prop as its room does; the scene has it where it is drawn.
+      activity: (prop) => useActivity(view.drawnProp(prop, snapshot)),
       travel,
       goHome: goHomeFromMap,
       // Not while decorating, whose taps place furniture.
@@ -2036,9 +2050,10 @@ function openDressingRoom(): Promise<void> {
 /** Goes to the stand <tapped> (the Mall has two); asked for without one, to the room's first. */
 async function readCatalogue(tapped?: PropView): Promise<void> {
   const stand = tapped ?? catalogueStand(room?.snapshot.props);
-  const cat = me && room?.cats.get(me.id);
+  const here = room;
+  const cat = me && here?.cats.get(me.id);
   const view = scene;
-  if (!stand || !cat || !me || !view) {
+  if (!stand || !here || !cat || !me || !view) {
     return;
   }
   const id = me.id;
@@ -2053,6 +2068,8 @@ async function readCatalogue(tapped?: PropView): Promise<void> {
       },
       reached: (x, z) => view.reached(id, x, z),
       open: () => openShopSheet("catalogue"),
+      stand: (spot) => view.approach(stand, here.snapshot, view.positionOf(id) ?? cat, spot),
+      outOfReach: () => overlay.toast(cannotReach),
     });
   } catch (error) {
     overlay.toast(messageOf(error));

@@ -145,10 +145,10 @@ export function walkStop(room: Floored, from: Spot, to: Spot): Spot {
 }
 
 /** What of a room says where a cat can stand. */
-type Floored = Pick<RoomSnapshot, "chunks" | "width" | "depth" | "walkable" | "blocked" | "props">;
+export type Floored = Pick<RoomSnapshot, "chunks" | "width" | "depth" | "walkable" | "blocked" | "props">;
 
 /** Which spots of a room (or of the world it is part of) are ground; nothing for one that is all floor (the server sees to its edges). */
-function groundOf(room: Floored): ((spot: Spot) => boolean) | undefined {
+export function groundOf(room: Floored): ((spot: Spot) => boolean) | undefined {
   if (room.chunks?.length) {
     const chunks = room.chunks;
     return chunks.some(isShaped) ? (spot) => onWorldFloor(chunks, spot) : undefined;

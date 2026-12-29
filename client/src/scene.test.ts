@@ -352,6 +352,48 @@ describe("RoomScene", () => {
     setLooks(JSON.parse(seed) as LooksData);
   });
 
+  // An activity waits for its cat with this: a cat the server stopped on the way must not leave it waiting for ever.
+  it("tells whoever waits for a cat that it is there, or that it has stopped short", async () => {
+    const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+    view.show(room);
+    view.place({ playerId: "tom", displayName: "Tom", furColor: "Grey", x: 0, z: 0, pose: null, hat: null, collar: null });
+    const step = (seconds: number) => {
+      for (let t = 0; t < seconds; t += 0.1) (view as unknown as { step(seconds: number): void }).step(0.1);
+    };
+
+    view.walk("tom", 2, 0);
+    const there = view.reached("tom", 2, 0);
+    step(3);
+    expect(await there).toBe(true);
+
+    // The server had stopped it at (3, 0) by the time (6, 0) was waited for.
+    view.walk("tom", 3, 0);
+    let told: boolean | undefined;
+    void view.reached("tom", 6, 0).then((arrived) => (told = arrived));
+    step(3);
+    await Promise.resolve();
+    expect(told).toBeUndefined();
+    step(6);
+    await Promise.resolve();
+    expect(told).toBe(false);
+  });
+
+  // The keyboard's buttons have a room's props as the room does, from its own middle; the open world draws them elsewhere.
+  it("sends the cat to the prop drawn when a button of an open-world room names it", () => {
+    const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+    const booth = { kind: "tree", x: -4, z: 0, radius: 1, facing: 0 };
+    const chunk = { roomId: "town-square", name: "Town Square", x: 40, z: 30, width: 20, depth: 12, doors: [], props: [booth], pond: null, look: null };
+    const world = { ...room, props: [booth], chunks: [chunk] };
+    view.show(world);
+
+    const drawn = view.drawnProp(booth, world);
+    expect(drawn).toMatchObject({ x: 36, z: 30 });
+    expect(view.approach(drawn, world, { x: 40, z: 30 })).toEqual({ x: 36, z: 30 - 1.4 });
+    // In a room of its own the two are the same spot.
+    view.show({ ...room, props: [booth] });
+    expect(view.drawnProp(booth, { ...room, props: [booth] })).toMatchObject({ x: -4, z: 0 });
+  });
+
   describe("a tap", () => {
     // Everything a tap's ray goes through, nearest first, as the scene's multiPick finds them.
     function setUp() {
