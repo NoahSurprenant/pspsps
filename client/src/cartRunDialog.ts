@@ -56,8 +56,10 @@ export function cartRunPanel(
   const buttons = el("div", { className: "cart-run-pad" }, ...pad.map(([key, face, name]) => padButton(session, press, key, face, name)));
   const tricks = el("details", { className: "cart-run-tricks" },
     el("summary", { text: "Tricks" }),
-    el("ul", {}, ...trickList.map(([name, keys]) => el("li", { text: `${name}: ${keys}` }))),
-    el("p", { text: `The same trick twice before a bend pays half. ${paysLine("cartRun")}.` }),
+    el("div", {},
+      el("ul", {}, ...trickList.map(([name, keys]) => el("li", { text: `${name}: ${keys}` }))),
+      el("p", { text: `The same trick twice before a bend pays half. ${paysLine("cartRun")}.` }),
+    ),
   );
   const hud = hudElements();
   const element = el("div", { className: "cart-run mine" },

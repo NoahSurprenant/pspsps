@@ -816,11 +816,12 @@ export class Overlay {
    * which opens an inline text box with Save and Cancel), a picture of their cat as it looks now, what it wears, and
    * everything they have to wear, with Wear or Take off (a fur is changed, not taken off). `act` runs a button's change.
    * `goHome`, set unless the player is already home, adds a "Go home" button under their cat's picture. `frogs` lists
-   * the player's frogs, each opening its sheet, to walk or care for it from anywhere.
+   * the player's frogs, each opening its sheet, to walk or care for it from anywhere. `pictures` shows each thing to wear.
    */
   showOwnCard(
     name: string, shop: Shop, picture: CatPicture, act: (action: ShopAction, itemId: string) => void,
     rename: OwnCardRename, playerId?: string, goHome?: () => void, frogs?: { rows: readonly CardFrog[]; open: (petId: string) => void },
+    pictures?: (item: ShopItem) => CatPicture | undefined,
   ): void {
     const nameOf = (id: string | null | undefined) => (id ? shop.items.find((item) => item.id === id)?.name : undefined);
     const wearing = wearingLine({
@@ -843,7 +844,7 @@ export class Overlay {
       ...(hasBoughtToWear(shop)
         ? []
         : [el("p", { className: "wardrobe-hint", text: "Hats and collars are sold from the catalogue in the Cat Shop, off Town Square." })]),
-      ...sectionsOf(wardrobeSections(shop), act),
+      ...sectionsOf(wardrobeSections(shop), act, pictures),
       ...(playerId ? [details(playerId)] : []),
     );
     if (rename.editing) {

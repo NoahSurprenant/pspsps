@@ -54,7 +54,7 @@ import { hourClock } from "./daylight";
 import { isWinter, WeatherBook, weatherFor, type WeatherView } from "./weather";
 import { weatherSounds } from "./weatherSound";
 import type {
-  DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, SnowScreen, WorldSummary,
+  DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, ShopItem, SnowScreen, WorldSummary,
   BallView, GardenView,
 } from "./types";
 import { aimedTap, ThrowAim, ThrowPace } from "./throwing";
@@ -2085,19 +2085,7 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
   if (sheet === "catalogue") {
     // Each hat, collar and fur is pictured on the player's own cat.
     const name = me?.displayName ?? "Your cat";
-    overlay.showCatalogue(shop, act, (item) => {
-      if (item.kind === "Furniture") {
-        // The piece itself, drawn from its design. Its name is written beside it: the picture says nothing more to a
-        // screen reader, which would only hear the name twice.
-        return { description: "", src: () => scene?.portraits.furniture(item.id) };
-      }
-      const outfit = tryOn(shop, item);
-      if (!outfit) return undefined;
-      // Said as it is drawn: everything the cat has on, not only the item. Taken when its row is scrolled to: a
-      // picture queued for a row never looked at would hold up the ones that are.
-      const worn = wornNames(shop, outfit);
-      return { description: describeCat(name, outfit.fur, worn.hat, worn.collar, ...worn.clothes), src: () => pictureOf(name, outfit).src as string | Promise<string> | undefined };
-    });
+    overlay.showCatalogue(shop, act, picturesOf(shop, name));
     return;
   }
   if (sheet === "dressing") {
@@ -2124,7 +2112,34 @@ function showShopSheet(sheet: ShopSheet, shop: Shop): void {
   };
   overlay.showOwnCard(
     me?.displayName ?? "Your cat", shop, pictureOf(me?.displayName ?? "Your cat", withGems(outfit, shop.gems), worn.hat, worn.collar, ...worn.clothes),
-    act, rename, me?.id, isOwnHome(room?.snapshot.home ?? undefined, me?.id) ? undefined : goHome, { rows: ownFrogs, open: openOwnFrog });
+    act, rename, me?.id, isOwnHome(room?.snapshot.home ?? undefined, me?.id) ? undefined : goHome, { rows: ownFrogs, open: openOwnFrog },
+    (item) => wardrobePicture(shop, item));
+}
+
+/**
+ * The picture of a thing there is to put on, on the player's own card: on their own cat, as the catalogue has it; a coat is
+ * shown by its colours. Its name is beside it, and the card's own picture says what the cat has on: it says nothing itself.
+ */
+function wardrobePicture(shop: Shop, item: ShopItem): CatPicture | undefined {
+  const picture = item.kind === "Fur" ? undefined : picturesOf(shop, "")(item);
+  return picture && { ...picture, description: "" };
+}
+
+/** The picture of each thing the shop sells: a thing to wear on the player's own cat, a piece of furniture as it is. */
+function picturesOf(shop: Shop, name: string): (item: ShopItem) => CatPicture | undefined {
+  return (item) => {
+    if (item.kind === "Furniture") {
+      // The piece itself, drawn from its design. Its name is written beside it: the picture says nothing more to a
+      // screen reader, which would only hear the name twice.
+      return { description: "", src: () => scene?.portraits.furniture(item.id) };
+    }
+    const outfit = tryOn(shop, item);
+    if (!outfit) return undefined;
+    // Said as it is drawn: everything the cat has on, not only the item. Taken when its row is scrolled to: a
+    // picture queued for a row never looked at would hold up the ones that are.
+    const worn = wornNames(shop, outfit);
+    return { description: describeCat(name, outfit.fur, worn.hat, worn.collar, ...worn.clothes), src: () => pictureOf(name, outfit).src as string | Promise<string> | undefined };
+  };
 }
 
 /** One of the player's frogs, from their own card: its sheet, docked over the room, in place of the card. */
