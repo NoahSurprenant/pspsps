@@ -392,7 +392,8 @@ export async function hubGuest(
   baseUrl: string, from?: string,
 ): Promise<{ id: string; name: string; cookie: string; hub: HubConnection }> {
   const forwarded: Record<string, string> = from ? { "X-Forwarded-For": from } : {};
-  const response = await fetch(new URL("/auth/guest", baseUrl), { method: "POST", headers: forwarded });
+  // Marked as the game's own page's: the server makes no guest for another site.
+  const response = await fetch(new URL("/auth/guest", baseUrl), { method: "POST", headers: { ...forwarded, Origin: new URL(baseUrl).origin } });
   expect(response.ok).toBe(true);
   const cookie = response.headers.getSetCookie().find((c) => c.startsWith("pspsps="))?.split(";")[0];
   if (!cookie) throw new Error("no game cookie for the guest");

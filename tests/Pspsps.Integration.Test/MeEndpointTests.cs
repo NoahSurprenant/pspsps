@@ -25,7 +25,7 @@ public sealed class MeEndpointTests
     public async Task SignedIn_ReturnsThePlayer()
     {
         using var client = Game.CreateClient();
-        using var guest = await client.PostAsync(new Uri("/auth/guest", UriKind.Relative), null);
+        using var guest = await client.PostFromPageAsync("/auth/guest");
         var created = await guest.Content.ReadFromJsonAsync<PlayerProfile>(JsonOptions.Web);
 
         using var response = await client.GetAsync(new Uri("/api/me", UriKind.Relative));
@@ -41,7 +41,7 @@ public sealed class MeEndpointTests
         using var client = Game.CreateClient();
         var first = await GuestAsync(client);
 
-        using var again = await client.PostAsync(new Uri("/auth/guest", UriKind.Relative), null);
+        using var again = await client.PostFromPageAsync("/auth/guest");
 
         Assert.That(again.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That((await again.Content.ReadFromJsonAsync<PlayerProfile>(JsonOptions.Web))!.Id, Is.EqualTo(first.Id));
@@ -53,7 +53,7 @@ public sealed class MeEndpointTests
     {
         using var client = Game.CreateClient();
         var first = await GuestAsync(client);
-        using var signedOut = await client.PostAsync(new Uri("/auth/logout", UriKind.Relative), null);
+        using var signedOut = await client.PostFromPageAsync("/auth/logout");
 
         var second = await GuestAsync(client);
 
@@ -61,9 +61,24 @@ public sealed class MeEndpointTests
         Assert.That(await MeAsync(client), Is.EqualTo(second.Id));
     }
 
+    [Test]
+    public async Task AnotherSite_CantSignAPlayerOut_NorMakeThemAGuest()
+    {
+        using var client = Game.CreateClient();
+        using var made = await client.PostFromPageAsync("/auth/guest", site: "cross-site");
+        Assert.That(made.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(await MeAsync(client), Is.Null);
+        var tom = await GuestAsync(client);
+
+        using var signedOut = await client.PostFromPageAsync("/auth/logout", site: "cross-site");
+
+        Assert.That(signedOut.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(await MeAsync(client), Is.EqualTo(tom.Id), "still signed in");
+    }
+
     private static async Task<PlayerProfile> GuestAsync(HttpClient client)
     {
-        using var response = await client.PostAsync(new Uri("/auth/guest", UriKind.Relative), null);
+        using var response = await client.PostFromPageAsync("/auth/guest");
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<PlayerProfile>(JsonOptions.Web))!;
     }

@@ -384,7 +384,7 @@ public sealed class NetworkBanTests
     {
         using var client = Game.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
         client.DefaultRequestHeaders.Add(TestPeer.Header, address);
-        return await client.PostAsync(new Uri("/auth/guest", UriKind.Relative), null);
+        return await client.PostFromPageAsync("/auth/guest");
     }
 
     // A browser (cookies kept, redirects not followed) on the address <address>.

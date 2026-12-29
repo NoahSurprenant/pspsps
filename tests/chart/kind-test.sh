@@ -125,7 +125,7 @@ k port-forward svc/pspsps 8080:80 > /dev/null &
 forward=$!
 trap 'kill $forward 2> /dev/null || true' EXIT
 until_ok 30 curl -fs http://localhost:8080/health/ready > /dev/null || fail "the Service isn't ready"
-curl -fs -X POST http://localhost:8080/auth/guest | jq -e .id > /dev/null || fail "no guest through the Service"
+curl -fs -X POST -H 'Origin: http://localhost:8080' http://localhost:8080/auth/guest | jq -e .id > /dev/null || fail "no guest through the Service"
 done_step
 
 step "The NetworkPolicies are enforced"

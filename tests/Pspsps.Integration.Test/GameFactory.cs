@@ -105,7 +105,7 @@ public sealed class GameFactory(string connectionString) : WebApplicationFactory
             client.DefaultRequestHeaders.Add(TestPeer.Header, from);
         }
 
-        using var response = await client.PostAsync(new Uri("/auth/guest", UriKind.Relative), null);
+        using var response = await client.PostFromPageAsync("/auth/guest");
         response.EnsureSuccessStatusCode();
         var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("pspsps=", StringComparison.Ordinal));
         var player = (await response.Content.ReadFromJsonAsync<PlayerProfile>(JsonOptions.Web))!;

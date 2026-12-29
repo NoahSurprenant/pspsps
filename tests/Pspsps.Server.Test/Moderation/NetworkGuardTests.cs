@@ -400,6 +400,8 @@ public sealed class NetworkGuardTests
             }
 
             c.Connection.RemoteIpAddress = IPAddress.Parse(from);
+            // As the game's own page sends it.
+            c.Request.Headers["Sec-Fetch-Site"] = "same-origin";
             if (playerId is { } id)
             {
                 c.Request.Headers["X-Test-Player"] = id.ToString();

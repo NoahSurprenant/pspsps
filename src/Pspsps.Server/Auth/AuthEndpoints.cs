@@ -77,10 +77,16 @@ public static class AuthEndpoints
         // A new guest, unless the network it comes from is banned (403, saying why and until when, as for a banned cat):
         // a banned guest who clears their cookies doesn't get a new cat from there. A browser signed in already (a sign-in
         // page left open in another tab) gets its own player back: a new cat's cookie would take the place of theirs for good.
+        // Only for the game's own pages, as signing out is.
         app.MapPost("/auth/guest", async (
             HttpContext http, IPlayerService players, IModerationService moderation, AddressGuard networks,
             CancellationToken ct) =>
         {
+            if (!SameOriginRequest.IsFromThisSite(http.Request))
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
             if (http.User.GetPlayerId() is { } id && await players.FindAsync(id, ct) is { } signedIn)
             {
                 var me = await MeAsync(http, signedIn, moderation, networks, ct);
@@ -109,6 +115,12 @@ public static class AuthEndpoints
 
         app.MapPost("/auth/logout", async (HttpContext http) =>
         {
+            // Another site can't sign the player out: a guest's cat would be gone for good.
+            if (!SameOriginRequest.IsFromThisSite(http.Request))
+            {
+                return Results.StatusCode(StatusCodes.Status403Forbidden);
+            }
+
             await http.SignOutAsync(AuthSetup.GameScheme);
             return Results.NoContent();
         });
