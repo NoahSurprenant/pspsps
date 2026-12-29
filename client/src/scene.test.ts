@@ -388,7 +388,7 @@ describe("RoomScene", () => {
 
     const drawn = view.drawnProp(booth, world);
     expect(drawn).toMatchObject({ x: 36, z: 30 });
-    expect(view.approach(drawn, world, { x: 40, z: 30 })).toEqual({ x: 36, z: 30 - 1.4 });
+    expect(view.approach(drawn, world, { x: 40, z: 30 })).toEqual([{ x: 36, z: 30 - 1.4 }]);
     // In a room of its own the two are the same spot.
     view.show({ ...room, props: [booth] });
     expect(view.drawnProp(booth, { ...room, props: [booth] })).toMatchObject({ x: -4, z: 0 });

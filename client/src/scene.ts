@@ -58,7 +58,7 @@ import { Viewport } from "@babylonjs/core/Maths/math.viewport";
 import { dancePace, mixLights } from "./djMix";
 import { trackParts } from "./djTracks";
 import { hitboxes, Outlines, roomShapes } from "./debugShapes";
-import { besideSpots, reachableSpot } from "./approach";
+import { besideSpots, wayToUse } from "./approach";
 import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
 import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, propAt, propParts, type Part } from "./props";
@@ -444,10 +444,13 @@ export class RoomScene {
     return this.props.find((each) => each.kind === prop.kind && Math.hypot(each.x - at.x, each.z - at.z) < 1e-6) ?? prop;
   }
 
-  /** Where the cat drawn at <from> goes to use <prop>, one of the props drawn: <first>, or else beside it, or as near it as it can get; none when it can't. */
-  approach(prop: PropView, room: RoomSnapshot, from: Spot, first?: Spot): Spot | undefined {
+  /**
+   * The way the cat drawn at <from> goes to use <prop>, one of the props drawn, the spot it stands on last: <first>, or else
+   * beside it, or as near it as it can get and the server lets it use it from; none when it can't.
+   */
+  approach(prop: PropView, room: RoomSnapshot, from: Spot, first?: Spot): Spot[] | undefined {
     const floor = (this.chunks && chunkAt(this.chunks, prop)) ?? room;
-    return reachableSpot(room, prop, this.props, first ? [first] : besideSpots(prop, this.props, floor), from);
+    return wayToUse(room, prop, this.props, first ? [first] : besideSpots(prop, this.props, floor), from);
   }
 
   /** The room's DJ booth plays <track> now: the dance floor lights up in its colours and pattern. */

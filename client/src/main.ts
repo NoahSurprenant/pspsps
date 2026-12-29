@@ -1394,14 +1394,15 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
   // The activities at a spot in the room: the cat walks up first, and the player is told when it can't get there.
   const walkUpTo = async (prop: PropView, id: string) => {
     const cat = view.positionOf(id) ?? shown.cats.get(id);
-    const spot = cat && view.approach(prop, snapshot, cat);
+    const way = cat && view.approach(prop, snapshot, cat);
+    const spot = way?.at(-1);
     if (!spot) {
       overlay.toast(cannotReach);
       return;
     }
     fishing.drop();
     const walk = doorWalks.start();
-    const there = await sendCat(spot.x, spot.z) && await view.reached(id, spot.x, spot.z);
+    const there = await sendCat(spot.x, spot.z, way) && await view.reached(id, spot.x, spot.z);
     // Another walk since, or another room: the cat is about something else.
     if (room !== shown || !doorWalks.isGoing(walk)) return;
     doorWalks.callOff();
@@ -2057,6 +2058,7 @@ async function readCatalogue(tapped?: PropView): Promise<void> {
     return;
   }
   const id = me.id;
+  let way: { x: number; z: number }[] | undefined;
   // Walking off reels the line in, as any walk does.
   fishing.drop();
   try {
@@ -2064,11 +2066,14 @@ async function readCatalogue(tapped?: PropView): Promise<void> {
     await goRead(stand, view.positionOf(id) ?? cat, {
       walks: doorWalks,
       move: async (x, z) => {
-        await sendCat(x, z);
+        await sendCat(x, z, way);
       },
       reached: (x, z) => view.reached(id, x, z),
       open: () => openShopSheet("catalogue"),
-      stand: (spot) => view.approach(stand, here.snapshot, view.positionOf(id) ?? cat, spot),
+      stand: (spot) => {
+        way = view.approach(stand, here.snapshot, view.positionOf(id) ?? cat, spot);
+        return way?.at(-1);
+      },
       outOfReach: () => overlay.toast(cannotReach),
     });
   } catch (error) {
