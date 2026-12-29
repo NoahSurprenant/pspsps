@@ -3,7 +3,8 @@
 import { mergeParts, type Part } from "./props";
 import { cameraPitch, fieldOfView } from "./view";
 
-/** The game's window on a desk, in pixels tall: what a pixel is worth. */
+/** The game's window on a desk, in pixels: what a pixel is worth, and as much as shows. */
+const windowWidth = 1280;
 const windowHeight = 800;
 /** How near the camera comes, in metres. */
 const nearest = 9;
@@ -47,6 +48,9 @@ function project({ positions }: Shape, view: View): Float64Array {
 /** A triangle on the screen: its corners, 1 / depth at each, and which corner of the shape its colour is. */
 interface Flat { ax: number; ay: number; az: number; bx: number; by: number; bz: number; cx: number; cy: number; cz: number; area: number; from: number }
 
+/** Whether a corner is in front of the camera, no nearer than it draws: <over> is 1 / its depth. */
+const inFront = (over: number): boolean => over > 0 && over <= 1 / near;
+
 /** The triangles that face the camera, turned over from the way Babylon winds them, so that on a screen whose rows go down their area is positive. */
 function facing(shape: Shape, view: View, { left, top }: Window): Flat[] {
   const at = project(shape, view);
@@ -60,7 +64,7 @@ function facing(shape: Shape, view: View, { left, top }: Window): Flat[] {
       cx: (at[c] ?? 0) - left, cy: (at[c + 1] ?? 0) - top, cz: at[c + 2] ?? 0, area: 0, from: a,
     };
     flat.area = (flat.bx - flat.ax) * (flat.cy - flat.ay) - (flat.by - flat.ay) * (flat.cx - flat.ax);
-    if (flat.area > 1e-9) found.push(flat);
+    if (flat.area > 1e-9 && [flat.az, flat.bz, flat.cz].every(inFront)) found.push(flat);
   }
   return found;
 }
@@ -133,16 +137,20 @@ function draw(shape: Shape, view: View, window: Window, ground: Float32Array): P
   return { width, height, pixels, parts };
 }
 
+/** Where <shape> is on the screen, with a little round it: no more than the game's window shows. */
 function windowOf(shape: Shape, view: View): Window {
   const at = project(shape, view);
   let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
   for (let i = 0; i < at.length; i += 3) {
+    if (!inFront(at[i + 2] ?? 0)) continue;
     left = Math.min(left, at[i] ?? 0);
     right = Math.max(right, at[i] ?? 0);
     top = Math.min(top, at[i + 1] ?? 0);
     bottom = Math.max(bottom, at[i + 1] ?? 0);
   }
-  return { left: Math.floor(left) - 3, top: Math.floor(top) - 3, width: Math.ceil(right - left) + 7, height: Math.ceil(bottom - top) + 7 };
+  [left, top] = [Math.max(Math.floor(left) - 3, -windowWidth / 2), Math.max(Math.floor(top) - 3, -windowHeight / 2)];
+  [right, bottom] = [Math.min(Math.ceil(right) + 3, windowWidth / 2), Math.min(Math.ceil(bottom) + 3, windowHeight / 2)];
+  return { left, top, width: Math.max(1, right - left), height: Math.max(1, bottom - top) };
 }
 
 const lawn = Float32Array.of(143, 191, 106);
