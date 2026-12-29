@@ -894,7 +894,7 @@ describe("RoomScene", () => {
     const width = engine.getRenderWidth();
     expect(words()).toEqual([width, 1, 14, 3]);
 
-    engine.setHardwareScalingLevel(0.5);
+    vi.spyOn(engine, "getHardwareScalingLevel").mockReturnValue(0.5);
     engine.onResizeObservable.notifyObservers(engine);
     expect(words()).toEqual([width / 2, 2, 28, 6]);
     // The next room's too, shown while it is drawn so.

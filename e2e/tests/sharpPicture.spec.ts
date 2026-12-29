@@ -48,8 +48,8 @@ async function whiteIn(page: Page, within: Box): Promise<Box | undefined> {
   return found.right > found.left ? found : undefined;
 }
 
-/** Where the name over the café's door is drawn, the page's own controls hidden. */
-async function doorName(page: Page): Promise<Box | undefined> {
+/** What is white about the café's front, its door's name among it, the page's own controls hidden: nothing with no room drawn. */
+async function shopFront(page: Page): Promise<Box | undefined> {
   const door = await page.evaluate(() => {
     const cafe = window.pspsps?.room()?.snapshot.doors.find((one) => one.toRoomId === "cafe");
     return cafe && window.pspsps?.screenPoint(cafe.x, cafe.z);
@@ -62,29 +62,29 @@ function controls(page: Page, shown: boolean): Promise<void> {
   return page.locator("#ui").evaluate((ui, on) => void (ui.style.visibility = on ? "" : "hidden"), shown);
 }
 
-/** Where the café door's name and the player's own chat bubble are drawn. */
+/** Where the player's own name and chat bubble are drawn, over the plain path a cat arrives on. */
 async function words(page: Page, me: string): Promise<{ name: Box; bubble: Box }> {
-  // Wide out, so that the café's door is on the screen.
-  await pinchRoom(page, "out");
+  const cat = await page.evaluate((id) => window.pspsps?.catOnScreen(id), me);
+  if (!cat) throw new Error("no cat drawn");
+  const seen = async (aside: number, above: number, to: number): Promise<Box> => {
+    let box: Box | undefined;
+    await controls(page, false);
+    await expect.poll(async () => {
+      box = await whiteIn(page, { left: cat.x - aside, right: cat.x + aside, top: cat.y - above, bottom: cat.y - to });
+      return box !== undefined;
+    }, { timeout: 15_000 }).toBe(true);
+    await controls(page, true);
+    if (!box) throw new Error("nothing drawn");
+    return box;
+  };
+  const name = await seen(55, 45, 0);
   await page.getByPlaceholder("Say something…").fill("Hello! Who is about?");
   await page.keyboard.press("Enter");
   await expect.poll(() => page.evaluate((id) => window.pspsps?.bubble(id), me)).toBeTruthy();
-  const cat = await page.evaluate((id) => window.pspsps?.catOnScreen(id), me);
-  await controls(page, false);
-  // The bubble's paper, over the cat's head: its middle strip, clear of whatever else in the room is white.
-  const over = { left: (cat?.x ?? 0) - 90, right: (cat?.x ?? 0) + 90, top: (cat?.y ?? 0) - 130, bottom: (cat?.y ?? 0) - 45 };
-  let name: Box | undefined;
-  let bubble: Box | undefined;
-  await expect.poll(async () => {
-    [name, bubble] = [await doorName(page), await whiteIn(page, over)];
-    return name !== undefined && bubble !== undefined;
-  }, { timeout: 15_000 }).toBe(true);
-  await controls(page, true);
-  if (!name || !bubble) throw new Error("no name or bubble drawn");
-  return { name, bubble };
+  return { name, bubble: await seen(90, 130, 45) };
 }
 
-test("a door's name and a chat bubble are as big, and in the same place, drawn at two pixels to a CSS pixel as at one", async ({ browser }) => {
+test("a cat's name and a chat bubble are as big, and in the same place, drawn at two pixels to a CSS pixel as at one", async ({ browser }) => {
   test.setTimeout(120_000);
   const seen: { name: Box; bubble: Box }[] = [];
   for (const scale of [1, 2]) {
@@ -92,7 +92,8 @@ test("a door's name and a chat bubble are as big, and in the same place, drawn a
   }
   const [plain, sharp] = seen;
   for (const what of ["name", "bubble"] as const) {
-    for (const side of ["left", "right", "top", "bottom"] as const) {
+    // Not how far down the name goes: a white cat is under it. Every guest's name is as long, "Kitty" and four digits.
+    for (const side of what === "name" ? ["left", "right", "top"] as const : ["left", "right", "top", "bottom"] as const) {
       expect(Math.abs((plain?.[what][side] ?? 0) - (sharp?.[what][side] ?? Infinity)), `the ${what}'s ${side}`).toBeLessThanOrEqual(2);
     }
   }
@@ -116,7 +117,7 @@ test("the room draws on after the browser takes its graphics context away and gi
     // Wide out, so that the café's door is on the screen.
     await pinchRoom(page, "out");
     await controls(page, false);
-    await expect.poll(() => doorName(page), { timeout: 15_000 }).toBeTruthy();
+    await expect.poll(() => shopFront(page), { timeout: 15_000 }).toBeTruthy();
     await page.locator("#game").evaluate(async (canvas: HTMLCanvasElement) => {
       const lose = (canvas.getContext("webgl2") ?? canvas.getContext("webgl"))?.getExtension("WEBGL_lose_context");
       const restored = new Promise((resolve) => canvas.addEventListener("webglcontextrestored", resolve, { once: true }));
@@ -125,6 +126,6 @@ test("the room draws on after the browser takes its graphics context away and gi
       lose?.restoreContext();
       await restored;
     });
-    await expect.poll(() => doorName(page), { timeout: 15_000 }).toBeTruthy();
+    await expect.poll(() => shopFront(page), { timeout: 15_000 }).toBeTruthy();
   });
 });
