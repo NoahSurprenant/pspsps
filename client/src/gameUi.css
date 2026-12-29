@@ -2099,8 +2099,12 @@
 }
 
 .shack .surf-mode {
-  --face: linear-gradient(90deg, transparent 47%, rgb(255 255 255 / 0.55) 47% 53%, transparent 53%), #ffb457;
+  --face: #ffb457;
   --edge: #c8691c;
+  /* A board's stripes, across its tail and its nose, clear of its name. */
+  --stripes: linear-gradient(90deg, transparent 6%, rgb(255 255 255 / 0.7) 6% 9%, transparent 9% 11%, rgb(255 255 255 / 0.7) 11% 12.5%, transparent 12.5% 88%, rgb(255 255 255 / 0.7) 88% 91%, transparent 91%);
+
+  background: var(--stripes), var(--face);
 
   border-radius: 1.4rem 3rem 3rem 1.4rem / 1.4rem;
 }
