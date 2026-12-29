@@ -5,8 +5,8 @@ import { cats, drawLess, enterWorld, expect, pinchRoom, tapFloor, test, watchErr
 // The room drawn at more pixels than it takes on the page, as phones get it (docs/architecture.md, How sharp a picture is drawn): what is
 // written over it keeps its size and place, and a tap goes where it is put. Under automation a page draws at one unless its address asks.
 
-/** The paper of a bubble, and the line round a name's letters. */
-const white: [number, number, number] = [0xff, 0xff, 0xff];
+/** The least a channel is in the paper of a bubble and the line round a letter, drawn soft at one pixel to a CSS pixel; the path is darker. */
+const white = 225;
 
 interface Box { left: number; top: number; right: number; bottom: number }
 
@@ -37,7 +37,7 @@ async function whiteIn(page: Page, within: Box): Promise<Box | undefined> {
   const density = shot.width / 390;
   const found: Box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
   for (let i = 0; i < shot.width * shot.height; i++) {
-    if (white.some((part, c) => Math.abs((shot.data[i * 4 + c] ?? 0) - part) > 6)) continue;
+    if ([0, 1, 2].some((c) => (shot.data[i * 4 + c] ?? 0) < white)) continue;
     const [x, y] = [(i % shot.width) / density, Math.floor(i / shot.width) / density];
     if (x < within.left || x > within.right || y < within.top || y > within.bottom) continue;
     found.left = Math.min(found.left, x);
@@ -81,7 +81,7 @@ async function words(page: Page, me: string): Promise<{ name: Box; bubble: Box }
   await page.getByPlaceholder("Say something…").fill("Hello! Who is about?");
   await page.keyboard.press("Enter");
   await expect.poll(() => page.evaluate((id) => window.pspsps?.bubble(id), me)).toBeTruthy();
-  return { name, bubble: await seen(90, 130, 45) };
+  return { name, bubble: await seen(90, 85, 45) };
 }
 
 test("a cat's name and a chat bubble are as big, and in the same place, drawn at two pixels to a CSS pixel as at one", async ({ browser }) => {
