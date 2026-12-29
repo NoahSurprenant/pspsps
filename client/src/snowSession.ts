@@ -484,7 +484,9 @@ function turnCues(steps: readonly SnowStepView[], role: string): Cue[] {
 function overWords(view: SnowView): string {
   const quick = view.pays === false ? " A game under a minute pays nothing." : "";
   if (view.won) return `The snowmen are melted: your team wins Summit Siege!${quick}`;
-  const lost = "Every ninja is stuck: the snowmen win this time.";
+  // Lost with a ninja still up: it did nothing where no snowman could get to it (SummitSiege.BlockedTurns).
+  const idle = view.ninjas.some((ninja) => !ninja.stuck && !ninja.left);
+  const lost = `${idle ? "Nobody made a move" : "Every ninja is stuck"}: the snowmen win this time.`;
   const cleared = Math.max(0, view.round - 1);
   if (cleared === 0) return lost;
   if (quick) return lost + quick;

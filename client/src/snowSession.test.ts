@@ -11,6 +11,7 @@ const ninja = (role: SnowNinjaView["role"], x: number, y: number, more: Partial<
   playerId: role, name: { fire: "Ann", water: "Bo", snow: "Cy" }[role], role, x, y, health: roleStats[role].health, maxHealth: roleStats[role].health,
   meter: 0, cards: 0, reviveCard: true, shield: false, rage: false, stuck: false, left: false, ready: false, ...more,
 });
+const allStuck = [ninja("fire", 0, 0, { stuck: true, health: 0 }), ninja("water", 0, 2, { stuck: true, health: 0 }), ninja("snow", 0, 4, { left: true })];
 const brute = (x: number, y: number, id = 0) => ({ id, kind: "brute" as const, x, y, health: 60, maxHealth: 60, stunned: false, burning: 0 });
 const table = (more: Partial<SnowView> = {}): SnowView => ({
   table: 0, state: "playing", round: 1, turns: 0, ninjas: [ninja("fire", 0, 0), ninja("water", 0, 2), ninja("snow", 0, 4)], freeRoles: [],
@@ -225,12 +226,16 @@ describe("what the table says", () => {
     await won.session.sit("");
     expect(won.session.status).toBe("The snowmen are melted: your team wins Summit Siege!");
     expect(won.session.wins).toBe("Summit Siege: 1 win");
-    const lost = sitting(table({ state: "over", won: false })).session;
+    const lost = sitting(table({ state: "over", won: false, ninjas: allStuck })).session;
     await lost.sit("");
     expect(lost.status).toBe("Every ninja is stuck: the snowmen win this time.");
-    const later = sitting(table({ state: "over", won: false, round: 3 })).session;
+    const later = sitting(table({ state: "over", won: false, ninjas: allStuck, round: 3 })).session;
     await later.sit("");
     expect(later.status).toBe("Every ninja is stuck: the snowmen win this time. Your team cleared 2 rounds.");
+    // One stood where no snowman could get to it, and did nothing.
+    const idle = sitting(table({ state: "over", won: false })).session;
+    await idle.sit("");
+    expect(idle.status).toBe("Nobody made a move: the snowmen win this time.");
   });
 
   it("shows the snow track under the table, and says a level reached while there with a sound, never one had on sitting down", async () => {
@@ -260,9 +265,9 @@ describe("what the table says", () => {
   it("says a game over within a minute pays nothing, won or lost, never the rounds it cleared", async () => {
     const won = sitting(table({ state: "over", won: true, pays: false })).session;
     await won.sit("");
-    const lost = sitting(table({ state: "over", won: false, round: 3, pays: false })).session;
+    const lost = sitting(table({ state: "over", won: false, ninjas: allStuck, round: 3, pays: false })).session;
     await lost.sit("");
-    const paid = sitting(table({ state: "over", won: false, round: 2, pays: true })).session;
+    const paid = sitting(table({ state: "over", won: false, ninjas: allStuck, round: 2, pays: true })).session;
     await paid.sit("");
 
     expect(won.status).toBe("The snowmen are melted: your team wins Summit Siege! A game under a minute pays nothing.");

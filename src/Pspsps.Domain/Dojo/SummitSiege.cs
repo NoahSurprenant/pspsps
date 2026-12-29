@@ -209,7 +209,8 @@ public sealed class Snowman
 /// played; then each snowman moves and strikes; then the teammates helped up get up. A ninja with no health left is stuck in
 /// the snow until revived. Moves, strikes, heals and hits fill a ninja's power meter; a full meter gives a power card of its
 /// element (<see cref="MaxCards"/> held at most). Three rounds of snowmen: the team wins when the third round's last snowman
-/// melts, and loses when every ninja is stuck.
+/// melts, and loses when every ninja is stuck, or when the ones standing do nothing for <see cref="BlockedTurns"/> turns behind
+/// stuck teammates no snowman can get past.
 /// </summary>
 public sealed partial class SummitSiege
 {
@@ -242,6 +243,13 @@ public sealed partial class SummitSiege
     /// <summary>The health a teammate's help gets a stuck ninja up with.</summary>
     public const int HelpedUpWith = 1;
 
+    /// <summary>
+    /// How many turns in a row the ninjas standing may do nothing while no snowman has a way to any of them (one in a corner,
+    /// say, its stuck teammates on both tiles beside it): then the game is lost, as nothing would ever happen in it again. A
+    /// move, a strike, a heal, a card or a help up starts the count anew.
+    /// </summary>
+    public const int BlockedTurns = 5;
+
     /// <summary>The columns the snowmen come up on: the two on the right.</summary>
     public const int SpawnFrom = Columns - 2;
 
@@ -266,6 +274,7 @@ public sealed partial class SummitSiege
     private readonly List<Snowman> _snowmen = [];
     private readonly List<SummitStep> _steps = [];
     private int _nextSnowman;
+    private int _blockedFor;
 
     /// <param name="random">A number from 0 up to but not including its argument: the ninjas' start rows and the snowmen of each round, and a snowman's choice between equals.</param>
     /// <param name="rounds">The snowmen of round 1 to 3; by default 1 to <see cref="MostSnowmen"/> of any kinds, on free tiles of the right-hand columns, drawn with <paramref name="random"/>.</param>
@@ -937,7 +946,7 @@ public sealed partial class SummitSiege
         || (snowman.Kind == SnowmanKind.Tusk && area.Any(t => Math.Abs(t.X - snowman.X) <= 1 && Math.Abs(t.Y - snowman.Y) <= 1));
 
     // A snowman's turn, unless stunned: the move and target where it does the most harm, the first of equals drawn by lot;
-    // with no ninja in reach from anywhere it can go, it walks towards the nearest.
+    // with no ninja in reach from anywhere it can go, it walks towards the nearest, round whoever is in the way.
     private void SnowmanTurn(Snowman snowman)
     {
         if (snowman.Health <= 0 || snowman.Stunned)
@@ -1019,7 +1028,32 @@ public sealed partial class SummitSiege
         return _ninjas.Where(n => n.Standing && sides.Contains((n.X, n.Y)));
     }
 
-    // For each standing ninja, the tile the snowman can reach nearest it; of those, the nearest the snowman.
+    // The turns a snowman needs to get to each free tile's nearest place to strike a standing ninja from, that tile itself
+    // being 0, landing only on free tiles; no number for a tile with no way to one.
+    private Dictionary<(int X, int Y), int> TurnsToStrike(Snowman snowman)
+    {
+        var free = Enumerable.Range(0, Columns * Rows).Select(n => (X: n % Columns, Y: n / Columns))
+            .Where(t => t == (snowman.X, snowman.Y) || !Taken(t.X, t.Y))
+            .ToList();
+        var turns = new Dictionary<(int X, int Y), int>();
+        var edge = free.Where(t => Reachable(snowman, t).Any()).ToList();
+        for (var turn = 0; edge.Count > 0; turn++)
+        {
+            foreach (var tile in edge)
+            {
+                turns[tile] = turn;
+            }
+
+            var last = edge;
+            edge = [.. free.Where(t => !turns.ContainsKey(t) && last.Exists(e => Distance(e.X, e.Y, t.X, t.Y) <= snowman.Stats.Move))];
+        }
+
+        return turns;
+    }
+
+    // Of the tiles the snowman can go to, those the fewest turns from striking (all of them, when it has no way to a ninja);
+    // of those, for each standing ninja, the one nearest it; of those, the nearest the snowman. By how near a ninja is alone,
+    // it would walk to and fro behind a stuck one for ever.
     private (int X, int Y)? Closest(Snowman snowman)
     {
         var tiles = SnowmanMoves(snowman).Where(t => (t.X, t.Y) != (snowman.X, snowman.Y)).ToList();
@@ -1028,6 +1062,9 @@ public sealed partial class SummitSiege
             return null;
         }
 
+        var away = TurnsToStrike(snowman);
+        var fewest = tiles.Min(t => away.GetValueOrDefault(t, int.MaxValue));
+        tiles = [.. tiles.Where(t => away.GetValueOrDefault(t, int.MaxValue) == fewest)];
         var near = _ninjas.Where(n => n.Standing)
             .Select(n => tiles.MinBy(t => Distance(t.X, t.Y, n.X, n.Y)))
             .ToList();
@@ -1147,9 +1184,22 @@ public sealed partial class SummitSiege
         }
     }
 
-    // Every ninja stuck (or gone) loses the game; every snowman melted ends the round, the third the game, won.
+    // Whether nothing happened to or by any ninja in the turn just played, and no snowman has a way to one standing.
+    private bool StandOff() =>
+        !Boss && _snowmen.Count > 0 && !_steps.Exists(step => step.Ninja is not null)
+        && !_snowmen.Exists(snowman => TurnsToStrike(snowman).ContainsKey((snowman.X, snowman.Y)));
+
+    // Every ninja stuck (or gone), or too long a stand-off (BlockedTurns), loses the game; every snowman melted ends the round,
+    // the third the game, won.
     private void AfterTurn(DateTimeOffset now)
     {
+        _blockedFor = StandOff() ? _blockedFor + 1 : 0;
+        if (_blockedFor >= BlockedTurns)
+        {
+            End(won: false, now);
+            return;
+        }
+
         if (!_ninjas.Exists(n => n.Standing))
         {
             End(won: false, now);
