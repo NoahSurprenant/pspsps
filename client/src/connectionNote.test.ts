@@ -23,6 +23,13 @@ describe("the word on a lost connection", () => {
     expect(shown).toEqual([undefined]);
   });
 
+  it("waits for the second try to come back, two seconds after the drop, and what it takes to go through", () => {
+    note.dropped();
+    vi.advanceTimersByTime(3500);
+    note.over();
+    expect(shown).toEqual([undefined]);
+  });
+
   it("says that it is trying once a drop lasts, and stops saying it once it is back", () => {
     note.dropped();
     vi.advanceTimersByTime(quietFor);
