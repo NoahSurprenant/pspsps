@@ -32,6 +32,7 @@
   --picked-low: #d9993f;
   /* A field's edge on paper: 3:1 on both paper colours. */
   --rule: #96703c;
+  --field: #f3e4c4;
   --heading: #97332a;
   --lettering: "Lettering", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
   /* The sizes of type: a sheet's title, a part's title, a button, the text, the small print. */
@@ -172,14 +173,16 @@ button:disabled {
   box-shadow: 0 0 0 1px var(--page), 0 0 0 6px var(--page);
 }
 
-/* A list to choose from: a well in the paper, its edge in brown pencil. Never under 16px: a phone zooms the page in on a
-   smaller field when it takes the focus. */
+/* A list to choose from: a shaded place on the paper with a line under it in brown pencil, no box. Never under 16px: a phone
+   zooms the page in on a smaller field when it takes the focus. */
 select {
   min-height: 2.75rem;
-  padding: 0.3rem 0.6rem;
-  border: 2px solid var(--rule);
-  border-radius: var(--cut-small);
-  background: #fff;
+  padding: 0.3rem 1.9rem 0.3rem 0.6rem;
+  border: 0;
+  border-bottom: 2.5px solid var(--rule);
+  border-radius: 0.4rem 0.5rem 0 0;
+  appearance: none;
+  background: url("./art/ui/chevron.svg") right 0.5rem center / 1.1rem no-repeat, var(--field);
   color: var(--ink);
   font: inherit;
   font-size: max(1rem, 16px);

@@ -796,7 +796,7 @@
 
 /* A won card one short of a set. */
 .dojo-chip.near {
-  box-shadow: 0 0 0 3px #ffd84a, 0 0 12px 5px #ffd84a;
+  box-shadow: 0 4px 0 #ffd84a, 0 0 12px 3px #ffd84a;
 }
 
 .dojo-sensei {

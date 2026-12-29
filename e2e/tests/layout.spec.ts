@@ -188,6 +188,7 @@ for (const { screen, size, index } of cases) {
         ...await offScreenOrOverlapping(page, checks.parts),
         ...(size.phone ? await smallTapTargets(page) : []),
         ...(size.phone ? await smallInputs(page) : []),
+        ...await boxesInBoxes(page),
         ...await squashedPortraits(page),
         ...await squashedItemPictures(page),
       ];
@@ -265,6 +266,33 @@ async function offScreenOrOverlapping(page: Page, parts: string[]): Promise<stri
     }
   }
   return problems;
+}
+
+/**
+ * One line round a thing and none inside it: a control on a bar or a sheet that has an outline has none of its own. The
+ * control with the focus shows it by one, and two things are drawn with an edge: the mirror's frame and the map's pins.
+ */
+async function boxesInBoxes(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const seen = (colour: string): boolean => Number(/^rgba\(.*, ([\d.]+)\)$/.exec(colour)?.[1] ?? 1) > 0.25;
+    const outlined = (element: Element): boolean => {
+      const style = getComputedStyle(element);
+      if (parseFloat(style.outlineWidth) >= 1 && style.outlineStyle !== "none" && seen(style.outlineColor)) return true;
+      const sides = [
+        [style.borderTopWidth, style.borderTopStyle, style.borderTopColor], [style.borderRightWidth, style.borderRightStyle, style.borderRightColor],
+        [style.borderBottomWidth, style.borderBottomStyle, style.borderBottomColor], [style.borderLeftWidth, style.borderLeftStyle, style.borderLeftColor],
+      ] as const;
+      return sides.filter(([width, line, colour]) => parseFloat(width) >= 1 && line !== "none" && seen(colour)).length >= 3;
+    };
+    return [...document.querySelectorAll<HTMLElement>("#ui *")]
+      .filter((element) => element.offsetWidth > 0 && element !== document.activeElement && !element.matches(".portrait, .map-dot") && outlined(element))
+      .flatMap((element) => {
+        for (let parent = element.parentElement; parent && parent.id !== "ui"; parent = parent.parentElement) {
+          if (outlined(parent)) return [`<${element.tagName.toLowerCase()} class="${element.className}" id="${element.id}"> has a box inside the box of "${parent.className}"`];
+        }
+        return [];
+      });
+  });
 }
 
 /** The smallest a card's picture of the cat may be drawn, in CSS px (it is min(8.5rem, 40vw): 112 px on a folded phone). */
