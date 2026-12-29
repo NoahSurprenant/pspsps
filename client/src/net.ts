@@ -195,6 +195,8 @@ export class GameConnection {
   private transport = 0;
   // Set once this tab stops the connection itself (replaced, banned): its close is no surprise.
   private stopping = false;
+  // What the server knew the connection by as it last entered a world: what a tab that comes back names as its own.
+  private tab: string | undefined;
   // The start under way, if one is.
   private starting: Promise<void> | undefined;
 
@@ -326,6 +328,10 @@ export class GameConnection {
     return hubTracer.invoke(method, () => this.hub.invoke<T>(method, ...args));
   }
 
+  get up(): boolean {
+    return this.hub.state === HubConnectionState.Connected;
+  }
+
   /** The connection's state now, for the debug overlay. */
   get state(): string {
     return this.hub.state;
@@ -340,8 +346,30 @@ export class GameConnection {
     return this.call<WorldSummary[]>("GetWorlds");
   }
 
-  enterWorld(worldId: string): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("EnterWorld", worldId);
+  /**
+   * Into a world the player picked: this tab is the one they play in now, and any other of theirs stops.
+   */
+  async enterWorld(worldId: string): Promise<RoomSnapshot> {
+    return this.entered(await this.call<RoomSnapshot>("EnterWorld", worldId));
+  }
+
+  /**
+   * Back into the world this tab was in, by itself after a drop. When the player went on in another tab or on another
+   * device meanwhile the server refuses, and tells this one it was replaced.
+   */
+  async returnToWorld(worldId: string): Promise<RoomSnapshot> {
+    try {
+      return this.entered(await this.call<RoomSnapshot>("ReturnToWorld", worldId, this.tab ?? null));
+    } catch (error) {
+      // A server from before it, during an update: as that server has a tab come back.
+      if (error instanceof Error && error.message.includes("Method does not exist")) return this.enterWorld(worldId);
+      throw error;
+    }
+  }
+
+  private entered(snapshot: RoomSnapshot): RoomSnapshot {
+    this.tab = snapshot.tab ?? undefined;
+    return snapshot;
   }
 
   goToRoom(roomId: string): Promise<RoomSnapshot> {

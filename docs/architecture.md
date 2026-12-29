@@ -40,7 +40,7 @@ tabs included, with one call per world and per room. The world and room grains c
 strictly older than 100 seconds (`SessionLease`, used by `WorldPopulation` and `RoomState`), so a lease survives two
 missed renewals. A tab that closes leaves at once; a pod that dies without closing its connections stops renewing
 them, so within about two minutes their cats leave their rooms (the others see them go) and their tabs stop counting in
-their worlds. The browsers reconnect to another pod and enter again, as new sessions.
+their worlds. The browsers reconnect to another pod and enter again, as new sessions (`ReturnToWorld`).
 
 The other way round, when a world or room grain's pod dies, the grain comes back empty on another pod. A world counts
 the live tabs back in as their renewals arrive (but not tabs that left it lately: a renewal sent just before a tab left
@@ -214,7 +214,11 @@ element, an arrow) is drawn by `drawnWords` (`dom.ts`), the words themselves unc
 said as an error (`Overlay.problem`), the rest as news (`Overlay.toast`). A game that can't be reached is asked again, later
 each time (`keepTrying.ts`), and only its own answer that nobody is signed in shows the ways to sign in. A connection that
 dropped is tried again for as long as the page is open (`reconnect.ts`). Each wait is spread by chance, so that a game that
-went away doesn't get every tab back at once. A connection that stays down is said under the title of whatever is open, with a way to try again (`connectionNote.ts`).
+went away doesn't get every tab back at once. A tab that comes back walks in again only once it is looked at (`seen.ts`),
+and by `ReturnToWorld`, naming the connection it had (`RoomSnapshot.Tab`): the server lets it take up its own place, never
+one the player holds from another tab or device meanwhile. Then it says so, as a tab replaced while connected does, and only
+the player's tap takes the game over (`EnterWorld`). A connection that stays down is said under the title of whatever is
+open, with a way to try again (`connectionNote.ts`).
 
 Chat goes the same way, through the room's chat filter (`ChatFilter`, a rule of `RoomState.Say`): word lists that
 either star a word out or refuse the whole line, seeing through accents, look-alike letters, digits for letters,

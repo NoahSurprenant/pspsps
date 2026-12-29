@@ -9,6 +9,7 @@ import {
   GameConnection, NetworkBannedError, fetchMe, fetchNetworkBan, fetchProviders, messageOf, playAsGuest, signOut,
 } from "./net";
 import { lazily, within } from "./lazy";
+import { whenSeen } from "./seen";
 import { ConnectionNote } from "./connectionNote";
 import { keepTrying, spread } from "./keepTrying";
 import { drawRoom } from "./roomDrawing";
@@ -550,7 +551,18 @@ function backAgain(): void {
   void loadMutes();
   // And by an admin: a mute or lift, or a warning, sent while the connection was down never came.
   void refreshStanding();
-  rejoin("reconnected");
+  void rejoinOnceSeen();
+}
+
+// Counts the times the connection came back: only the last one walks back in.
+let returns = 0;
+
+/** Walks back in once the player looks: a tab nobody sees (a phone in a pocket) leaves the game to where they play now. */
+async function rejoinOnceSeen(): Promise<void> {
+  const mine = ++returns;
+  await whenSeen();
+  // Down again meanwhile: the next time it comes back does this anew.
+  if (mine === returns && connection.up && !isBanned && !isReplaced) rejoin("reconnected");
 }
 
 /** Opens a connection the server closed again, after a while and for as long as it takes, unless this tab has stopped. */
@@ -1606,14 +1618,14 @@ function leaveHomeIfSentOut(): void {
 }
 
 function rejoin(reason: "roomLost" | "reconnected"): void {
-  // A room lost while the page shows none (a way back that failed after a load cleared it): the one it showed last.
-  const current = room?.snapshot ?? (reason === "roomLost" && !picking ? lastShown : undefined);
+  // Lost while the page shows no room (a way back that failed after a load cleared it): the one it showed last.
+  const current = room?.snapshot ?? (picking ? undefined : lastShown);
   if (current) {
     void comeBack(
       reason,
       current,
       async (worldId) => {
-        await enter(worldId);
+        await load(() => connection.returnToWorld(worldId));
         return room?.snapshot.roomId;
       },
       // Back into the home the cat was in, if it still lets the cat in; Town Square if not.

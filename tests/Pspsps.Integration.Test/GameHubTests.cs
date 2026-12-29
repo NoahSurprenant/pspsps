@@ -205,6 +205,52 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task ATabComingBackByItself_NeverTakesTheGameFromAnother_AndIsToldInstead()
+    {
+        var (tom, cookie) = await Game.SignInGuestAsync();
+        var phone = await Game.ConnectAsync(cookie);
+        var before = await phone.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+        Assert.That(before.Tab, Is.Not.Null.And.Not.Empty);
+        // The phone goes out of reach, and Tom plays on at his laptop.
+        await phone.DisposeAsync();
+        await using var laptop = await Game.ConnectAsync(cookie);
+        var replaced = new TaskCompletionSource();
+        laptop.On("SessionReplaced", () => replaced.TrySetResult());
+        await laptop.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+
+        await using var back = await Game.ConnectAsync(cookie);
+        var told = new TaskCompletionSource();
+        back.On("SessionReplaced", () => told.TrySetResult());
+        var refused = await Assert.ThrowsAsync<HubException>(() => back.InvokeAsync<RoomSnapshot>("ReturnToWorld", "tabby", before.Tab));
+
+        Assert.That(refused!.Message, Does.Contain(GameHub.ReplacedMessage));
+        await told.Task.WaitAsync(Wait);
+        await laptop.InvokeAsync("Move", 1.0, 1.0);
+        Assert.That(replaced.Task.IsCompleted, Is.False, "the laptop plays on");
+
+        // The player's own tap on the phone does take the game.
+        var room = await back.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+        Assert.That(room.Cats.Count(c => c.PlayerId == tom.Id), Is.EqualTo(1));
+        await replaced.Task.WaitAsync(Wait);
+    }
+
+    [Test]
+    public async Task ATabComingBackByItself_TakesUpWhereItsOwnOldConnectionStillStands()
+    {
+        // The server hasn't noticed yet that the old connection is gone: it is this tab's own.
+        var (tom, cookie) = await Game.SignInGuestAsync();
+        await using var old = await Game.ConnectAsync(cookie);
+        var before = await old.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+        await using var back = await Game.ConnectAsync(cookie);
+
+        var room = await back.InvokeAsync<RoomSnapshot>("ReturnToWorld", "tabby", before.Tab);
+
+        Assert.That(room.Cats.Count(c => c.PlayerId == tom.Id), Is.EqualTo(1));
+        Assert.That(room.Tab, Is.Not.EqualTo(before.Tab));
+        await back.InvokeAsync("Move", 1.0, 1.0);
+    }
+
+    [Test]
     public async Task ACatGoesThroughADoorItStandsOn_AndArrivesByTheMatchingDoor_ButNotThroughOneAcrossTheRoom()
     {
         var (_, tomHub) = await Game.ConnectGuestAsync();

@@ -1,5 +1,5 @@
 import { PNG } from "pngjs";
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import {
   animation, catEyes, cats, clickCat, emotes, enterWorld, expect, fishFor, goHome, goThroughDoor, hubGuest, newPlayer,
   pixelsNear, pondBlue, roomBarButtons, tapFloor, test, watchErrors, expectRoom, openCatalogue, partyHatPink, portrait, focusByTab,
@@ -1597,4 +1597,56 @@ test("a player chooses how often the room is drawn, and the choice is kept", asy
   await page.getByRole("button", { name: /^Tabby · / }).click();
   await expectRoom(page, "Town Square");
   expect(await page.evaluate(() => localStorage.getItem("pspsps.frameRate"))).toBe("60");
+});
+
+/** The player on <page> signed in on another of their devices, with a page of its own. */
+async function otherDevice(browser: Browser, page: Page): Promise<{ page: Page; close(): Promise<void> }> {
+  const context = await browser.newContext();
+  await context.addCookies(await page.context().cookies());
+  return { page: await context.newPage(), close: () => context.close() };
+}
+
+/** Whether <page>'s tab is looked at, as its script sees it. */
+async function lookAt(page: Page, seen: boolean): Promise<void> {
+  await page.evaluate((hidden) => {
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, !seen);
+}
+
+test("a phone whose connection comes back never takes the game from where the player plays now", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const { page: phone, close } = await newPlayer(browser);
+  let laptop: { page: Page; close(): Promise<void> } | undefined;
+  try {
+    const line = await cuttable(phone);
+    const me = await enterWorld(phone, "Tabby");
+    line.cut();
+    await expect(phone.locator(".connection-note")).toBeVisible({ timeout: 15_000 });
+    await lookAt(phone, false);
+    laptop = await otherDevice(browser, phone);
+    await laptop.page.goto("/");
+    await laptop.page.getByRole("button", { name: /^Tabby · / }).click();
+    await expectRoom(laptop.page, "Town Square");
+
+    // Back, in a pocket: it asks nothing of the game.
+    line.mend();
+    await expect(phone.locator(".connection-note")).toBeHidden({ timeout: 55_000 });
+    await expect(phone.getByText("You've joined from another tab.")).toHaveCount(0);
+
+    // Taken out and looked at: it says where the player is, and leaves the game there.
+    await lookAt(phone, true);
+    await expect(phone.getByText("You've joined from another tab.")).toBeVisible();
+    await tapFloor(laptop.page, 3, 1);
+    await expect.poll(async () => (await cats(laptop!.page))[me]?.x).toBeGreaterThan(2.7);
+
+    // The player's own tap does take it over.
+    await phone.getByRole("button", { name: "Play here instead" }).click();
+    await phone.getByRole("button", { name: /^Tabby · / }).click();
+    await expectRoom(phone, "Town Square");
+    await expect(laptop.page.getByText("You've joined from another tab.")).toBeVisible();
+  } finally {
+    await laptop?.close();
+    await close();
+  }
 });

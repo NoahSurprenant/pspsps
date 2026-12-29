@@ -203,6 +203,8 @@ public sealed record ForageView(int Coins, int? TotalCoins, double GrowsBackIn, 
 /// A room as the browser draws it when the cat comes in. <see cref="Notice"/> says why the cat is here when it isn't where
 /// it was going (that room was full, say, and it landed in the next place on its way out). <see cref="Looks"/> is the version of
 /// the published looks these rooms go with (IRoomLibrary.Looks; none in a home or the preview world, or from an older pod).
+/// <see cref="Tab"/> is what the server knows this tab's connection by, which the tab names to come back after a drop
+/// (GameHub.ReturnToWorld); the hub fills it in, for the tab itself.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record RoomSnapshot(
@@ -229,7 +231,8 @@ public sealed record RoomSnapshot(
     [property: Id(20)] IReadOnlyList<TerraceView>? Terraces = null,
     [property: Id(21)] IReadOnlyList<GardenView>? Gardens = null,
     [property: Id(22)] WeatherView? Weather = null,
-    [property: Id(23)] string? Looks = null);
+    [property: Id(23)] string? Looks = null,
+    [property: Id(24)] string? Tab = null);
 
 /// <summary>
 /// One outdoor room of the open world, for drawing it in place: its middle in world metres (X, Z), its floor, and its

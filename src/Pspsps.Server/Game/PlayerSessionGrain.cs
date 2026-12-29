@@ -31,6 +31,17 @@ internal sealed class PlayerSessionGrain : Grain, IPlayerSessionGrain
         return Task.FromResult(previous);
     }
 
+    public async Task<string?> ClaimInsteadOf(string connectionId, string? instead)
+    {
+        if (_current is not null && _current != connectionId && _current != instead)
+        {
+            return _current;
+        }
+
+        await Claim(connectionId);
+        return null;
+    }
+
     public Task<bool> IsCurrent(string connectionId)
     {
         _current ??= connectionId;
