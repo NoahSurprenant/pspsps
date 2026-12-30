@@ -2,9 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const calls: string[] = [];
 
-vi.mock("@babylonjs/core/Engines/engine", () => ({ Engine: class {
-  resize(): void {}
-} }));
+vi.mock("./sharpEngine", () => ({ sharpEngine: () => ({ engine: {}, frame: () => undefined, fresh: () => undefined }) }));
 vi.mock("./scene", () => ({ RoomScene: class {
   show(): void { calls.push("show"); }
 } }));

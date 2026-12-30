@@ -1,7 +1,7 @@
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import serverGame from "../../src/Pspsps.Domain/Dojo/CascadeRun.cs?raw";
 import { loadCatModel } from "./cat";
 import { clipFor, columnX, fovFor, hopTime, obstacleScale, ringColour, RiverScene, rowZ, spacing, startColumn, stoneUnder, windowRows } from "./cascadeScene";
@@ -123,6 +123,9 @@ describe("the river of Cascade Run", () => {
 
     expect(picture.pick(stone.x, stone.y)).toEqual({ row: 3, column: 5 });
     expect(picture.pick(between.x, between.y)).toBeUndefined();
+    // Drawn at two pixels to a CSS pixel, the same stone is at half as many of those: a tap is told in CSS pixels.
+    vi.spyOn(engine, "getHardwareScalingLevel").mockReturnValue(0.5);
+    expect(picture.pick(stone.x / 2, stone.y / 2)).toEqual({ row: 3, column: 5 });
   });
 
   it("puts a new cat in place of one that got up", async () => {

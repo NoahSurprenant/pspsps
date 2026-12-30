@@ -871,6 +871,49 @@ test("the conveyor in the Pizza Parlor opens Pizza Rush, where a pizza is made a
   await expect(dialog).toBeHidden();
 });
 
+// A game draws at the screen's own pixels, two to a CSS pixel here, and the room under it at one, with nothing asked of the page.
+test("Pizza Rush on a phone draws at the screen's own pixels, starts at a tap and sells a pizza, the phone turned too", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  try {
+    await drawLess(context);
+    const page = await context.newPage();
+    await enterWorld(page, "Tabby", 30_000);
+    await page.getByRole("button", { name: "World map" }).click();
+    const plaza = page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="plaza"]');
+    await plaza.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "plaza", undefined, { timeout: 20_000 });
+    await page.getByRole("button", { name: /^(Through the door|Follow the path) to Pizza Parlor$/ }).focus();
+    await page.keyboard.press("Enter");
+    await expectRoom(page, "Pizza Parlor", 30_000);
+    const room = page.locator("#game");
+    const drawn = (canvas: HTMLCanvasElement) => [canvas.width / canvas.clientWidth, canvas.height / canvas.clientHeight];
+    await expect.poll(() => room.evaluate(drawn)).toEqual([1, 1]);
+    await page.getByRole("button", { name: "Make pizzas" }).focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Pizza Rush" });
+    const kitchen = dialog.locator("canvas");
+    await expect.poll(() => kitchen.evaluate(drawn), { timeout: 30_000 }).toEqual([2, 2]);
+    const status = dialog.locator(".cart-run-status");
+    await expect(async () => {
+      await kitchen.tap({ timeout: 1000 });
+      await expect(status).toContainText("Order:", { timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(async () => {
+      await page.keyboard.press("1");
+      await page.keyboard.press("3");
+      await expect(dialog.locator(".cart-run-score")).toHaveText(/^Pizzas [1-3] of 40$/, { timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect.poll(() => kitchen.evaluate(drawn)).toEqual([2, 2]);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  } finally {
+    await context.close();
+  }
+});
+
 /** In the page: whether the Dojo's menu (the rules and the three choices) shows whole between the buttons and the foot. */
 function duelMenuFit(): string {
   const box = (selector: string) => document.querySelector(selector)?.getBoundingClientRect();

@@ -5,7 +5,6 @@ import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
-import { Engine } from "@babylonjs/core/Engines/engine";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -22,6 +21,7 @@ import { circle, hitboxes, Outlines, rect, type Shape } from "./debugShapes";
 import { ball, block, buildSet, drum, furniture } from "./gameSet";
 import type { Part } from "./props";
 import { beltZ, dropWithin, halfWidth, pizzaRadius, pizzaSpot, type Spot, stationHalf, stationSpot } from "./pizzaSpots";
+import { sharpEngine } from "./sharpEngine";
 
 const ink = "#241c2e";
 const sauceColours: Readonly<Record<Sauce, string>> = { sauce: "#c8402f", hot: "#8f1f16" };
@@ -397,19 +397,14 @@ export interface KitchenView {
 }
 
 export async function pizzaView(canvas: HTMLCanvasElement, outfit: Outfit, loadModel: (scene: Scene) => Promise<AssetContainer>): Promise<KitchenView> {
-  const engine = new Engine(canvas, true, { stencil: true }, true);
-  const resized = new ResizeObserver(() => engine.resize());
-  resized.observe(canvas);
-  const dispose = () => {
-    resized.disconnect();
-    engine.dispose();
-  };
+  const { engine, frame, dispose } = sharpEngine(canvas, "game", { stencil: true });
   try {
     const scene = new Scene(engine);
     scene.detachControl();
     const kitchen = new PizzaScene(scene, await loadModel(scene), outfit);
     return {
       draw: (session) => {
+        frame();
         kitchen.fit(engine.getAspectRatio(kitchen.camera));
         kitchen.update(session);
         scene.render();

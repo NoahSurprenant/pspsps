@@ -52,6 +52,7 @@ import { WalkKeys } from "./walkKeys";
 import { Curtain, whenCovered } from "./curtain";
 import { FRAME_RATE_KEY, maxFps, savedFrameRate, type FrameRate } from "./frameLimit";
 import { stepInRoom } from "./walking";
+import { readoutAsked, scaleAsked } from "./scaleAsked";
 import { doorStand, exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop, wayTo, worldDoors } from "./overworld";
 import { Walker } from "./walker";
 import { goalLine } from "./pitch";
@@ -81,6 +82,8 @@ let scene: RoomScene | undefined;
 let frameRate: FrameRate = readFrameRate();
 // The page's address as it was opened, for its ?hour= (it changes as the player moves on).
 const openedWith = window.location.search;
+// Read as the page opens, and kept for the tab: signing in leaves the page and comes back to a plain address.
+const scale = scaleAsked(openedWith, () => window.sessionStorage, navigator.webdriver);
 
 /** The weather the page shows for the world's <live> weather (weather.ts): ?weather= to see one, clear under automation. */
 const shownWeather = (live: WeatherView | null | undefined): WeatherView => weatherFor(live, openedWith, navigator.webdriver);
@@ -98,8 +101,8 @@ const stage = lazily(async (): Promise<RoomScene> => {
 });
 
 async function makeStage(): Promise<RoomScene> {
-  const [{ Engine }, { RoomScene }, { Logger }, { loadContent }] = await Promise.all([
-    import("@babylonjs/core/Engines/engine"), import("./scene"), import("@babylonjs/core/Misc/logger"), import("./looks"),
+  const [{ drawAs, sharpEngine }, { RoomScene }, { Logger }, { loadContent }] = await Promise.all([
+    import("./sharpEngine"), import("./scene"), import("@babylonjs/core/Misc/logger"), import("./looks"),
     // The look of everything over the room, and of the games in it: none of it is needed to sign in.
     import("./roomUi.css"), import("./gameUi.css"),
   ]);
@@ -111,11 +114,14 @@ async function makeStage(): Promise<RoomScene> {
   }
   // Babylon makes the canvas a Tab stop (tabindex 1), again whenever the pointer moves over it; the room is played
   // with the pointer and the buttons, so it isn't a stop at all.
-  const engine = new Engine(canvas, true, { stencil: true, canvasTabIndex: -1 });
+  drawAs(scale, readoutAsked(openedWith), () => frameRate);
+  const { engine, frame, fresh, dispose } = sharpEngine(canvas, "room", { stencil: true, canvasTabIndex: -1 });
   let made: RoomScene;
   try {
     const touch = matchMedia("(pointer: coarse)").matches;
     made = new RoomScene(engine, undefined, touch, () => maxFps(frameRate, touch));
+    made.beforeFrame = frame;
+    made.onShown = fresh;
     // Outdoors is lit by the hour of the player's own clock (?hour= to see another; noon under automation).
     made.hourNow = hourClock(openedWith, navigator.webdriver);
     // And under the world's weather (?weather= to see one; clear under automation), with thunder unless automated.
@@ -123,10 +129,9 @@ async function makeStage(): Promise<RoomScene> {
     made.weatherSounds = navigator.webdriver ? undefined : weatherSounds(localStorage);
   } catch (error) {
     // Nothing left behind for the next try: it makes its own engine.
-    engine.dispose();
+    dispose();
     throw error;
   }
-  window.addEventListener("resize", () => engine.resize());
   roomGestures(canvas, (x, y) => made.tapScreen(x, y), (factor) => made.zoomBy(factor));
   // The right button walks the cat straight (below): no menu over the room.
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());

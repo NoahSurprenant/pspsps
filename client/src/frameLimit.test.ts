@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FRAME_RATE_KEY, frameClock, frameLimiter, maxFps, savedFrameRate } from "./frameLimit";
+import { FRAME_RATE_KEY, fpsToHold, frameClock, frameLimiter, maxFps, savedFrameRate } from "./frameLimit";
 
 const drawn = (fps: number | undefined, displayHz: number) => {
   const draw = frameLimiter(() => fps);
@@ -39,6 +39,37 @@ describe("maxFps", () => {
     expect(maxFps("60", true)).toBe(60);
     expect(maxFps("30", false)).toBe(30);
     expect(maxFps("unlimited", true)).toBeUndefined();
+  });
+});
+
+describe("fpsToHold", () => {
+  it("is what was chosen, or sixty with a mouse", () => {
+    expect(fpsToHold("auto", true, 120)).toBe(30);
+    expect(fpsToHold("auto", false, 144)).toBe(60);
+    expect(fpsToHold("30", false, 144)).toBeCloseTo(28.8);
+    expect(fpsToHold("unlimited", true, 144)).toBe(144);
+  });
+
+  // Held to 60 there, a phone that draws every frame it is let would sink to its least.
+  it("is what the limiter lets through on a screen whose rate isn't a multiple of it", () => {
+    for (const screen of [50, 60, 75, 90, 100, 120, 144, 165]) {
+      for (const rate of ["30", "60"] as const) {
+        const holds = fpsToHold(rate, true, screen);
+        expect(Math.abs(holds - drawn(Number(rate), screen)), `${rate} on ${screen}`).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(fpsToHold("60", true, 90)).toBe(45);
+    expect(fpsToHold("60", true, 144)).toBe(48);
+    expect(fpsToHold("60", true, 120)).toBe(60);
+  });
+
+  it("is no more than the screen shows: a phone saving its battery", () => {
+    expect(fpsToHold("60", true, 30)).toBe(30);
+  });
+
+  it("is sixty for a game on a touch screen, unless thirty was chosen", () => {
+    expect(fpsToHold("auto", true, 120, true)).toBe(60);
+    expect(fpsToHold("30", true, 120, true)).toBe(30);
   });
 });
 

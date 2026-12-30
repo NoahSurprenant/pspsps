@@ -8,7 +8,6 @@ import "@babylonjs/core/Culling/ray";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
-import { Engine } from "@babylonjs/core/Engines/engine";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -24,6 +23,7 @@ import { cavernParts, dojoSetModels } from "./dojoSets";
 import { loadModels } from "./meshes";
 import { ball, block, buildSet, furniture } from "./gameSet";
 import type { Part } from "./props";
+import { sharpEngine } from "./sharpEngine";
 
 const ink = "#241c2e";
 /** How far apart the stones' middles are, across and along the river. */
@@ -488,13 +488,7 @@ export interface RiverTableView {
 export async function riverView(
   canvas: HTMLCanvasElement, outfitOf: (id: string) => Outfit, loadModel: (scene: Scene) => Promise<AssetContainer>,
 ): Promise<RiverTableView> {
-  const engine = new Engine(canvas, true, { stencil: true }, true);
-  const resized = new ResizeObserver(() => engine.resize());
-  resized.observe(canvas);
-  const dispose = () => {
-    resized.disconnect();
-    engine.dispose();
-  };
+  const { engine, frame, dispose } = sharpEngine(canvas, "game", { stencil: true });
   try {
     const scene = new Scene(engine);
     scene.detachControl();
@@ -503,6 +497,7 @@ export async function riverView(
     const river = new RiverScene(scene, model, outfitOf);
     return {
       draw: (session) => {
+        frame();
         river.fit(engine.getAspectRatio(river.camera));
         river.update(session);
         scene.render();
