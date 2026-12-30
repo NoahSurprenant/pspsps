@@ -262,7 +262,7 @@ function doorParts(door: DoorView, room: { roomId: string; width: number; depth:
   if (design) return movedBy(propParts({ kind: design.kind, ...placed, radius: design.size }), [0, lift, 0]);
   if (!hasDoorway(door, room, room.roomId)) return [];
   const { frame, through, leaves, foot } = indoorDoorway(door, room);
-  const view = leaves.length > 0 ? movedBy(outdoorView(opening.width, opening.height, rainyNight), [foot.x, 0, foot.z - 0.04]) : [];
+  const view = movedBy(outdoorView(opening.width, opening.height, rainyNight), [foot.x, 0, foot.z - 0.04]);
   return [...frame, ...through, ...view, ...leaves.flatMap((leaf) => posed(leaf, open))];
 }
 

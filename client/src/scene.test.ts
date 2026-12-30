@@ -1079,7 +1079,7 @@ describe("RoomScene", () => {
       const light = meshes.find((mesh) => mesh.name === "doorway-lighthouse-inside-light");
       light?.computeWorldMatrix(true);
       expect(light?.getAbsolutePosition().x).toBeCloseTo(-14.2, 5);
-      expect(light?.getAbsolutePosition().z).toBeCloseTo(2.75, 5);
+      expect(light?.getAbsolutePosition().z).toBeCloseTo(3.45, 5);
       expect(meshes.map((mesh) => mesh.name).filter((name) => /^door(way)?-lighthouse-inside-(frame|through|leaf|mat)/.test(name))).toEqual([]);
     } finally {
       setOpenLandscapes([]);

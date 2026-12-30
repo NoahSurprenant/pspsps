@@ -1752,7 +1752,7 @@ export class RoomScene {
     for (const mesh of drawn) mesh.parent = at;
     const hung = this.doorways?.add(placed, at, {
       leaves, sill: { x: foot.x, y: 0, z: foot.z - 0.05 }, turn: 0, width: doorOpen.width * 0.95, length: 2.6, glow: { colour: "#ffd48a", day: 0.5, night: 0.5, answer: 0.3 },
-      outdoors: leaves.length > 0 && openLandscape(door.toRoomId) ? { ...doorOpen, at: { x: foot.x, y: 0, z: foot.z - 0.04 } } : undefined,
+      outdoors: openLandscape(door.toRoomId) ? { ...doorOpen, at: { x: foot.x, y: 0, z: foot.z - 0.04 } } : undefined,
     });
     return [...drawn, ...(hung ?? [])];
   }
@@ -1760,10 +1760,11 @@ export class RoomScene {
   /** The light over a way out that has no doorway of its own: a gate, a tunnel, a bridge, stairs. Outdoors only the lamps' hours show it, until it answers. */
   private lightWay(door: DoorView, placed: DoorView, lift: number, at: TransformNode, outside: boolean): void {
     const out = outwardOf(door.edge);
-    const back = (door.back ?? door.radius) - 0.05;
-    const glow: Glow = { colour: "#ffd48a", day: outside ? 0 : 0.28, night: 0.3, answer: 0.45 };
+    // Out in the open it lies in the way out itself, under the gate or on the path beyond.
+    const back = (door.back ?? door.radius) - 0.05 + (outside ? 0.7 : 0);
+    const glow: Glow = { colour: "#ffd48a", day: outside ? 0 : 0.28, night: outside ? 0.26 : 0.42, answer: 0.45 };
     this.doorways?.add(placed, at, {
-      leaves: [], sill: { x: door.x + out.x * back, y: lift, z: door.z + out.z * back }, turn: Math.atan2(out.x, out.z), width: halfWidthOf(door) * 1.9, length: back + door.radius + 0.9, glow,
+      leaves: [], open: true, sill: { x: door.x + out.x * back, y: lift, z: door.z + out.z * back }, turn: Math.atan2(out.x, out.z), width: halfWidthOf(door) * 2.2, length: outside ? 2 : back + door.radius + 1.2, glow,
     });
   }
 

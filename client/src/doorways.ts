@@ -164,20 +164,28 @@ export function indoorDoorway(door: Pick<DoorView, "x">, room: { roomId: string;
   return { frame, through: [box(1.6, 2.5, 0.04, 0, 1.25, 0.11, "#ffe1a6"), box(1.57, 0.6, 0.02, 0, 0.3, 0.135, "#d9a86a")], leaves: [leafOf(leaf)], foot };
 }
 
-/** Light fallen out of a doorway <width> wide: a fan over the ground <length> long, spreading and fading as it goes; its corners' places and how strong it is at each. */
-export function lightFan(width: number, length: number): { positions: number[]; strengths: number[]; indices: number[] } {
-  const rows = 6;
+/**
+ * Light fallen out of a doorway <width> wide: a fan over the ground <length> long, spreading and fading as it goes; its corners' places and how strong it is at each.
+ * With no doorway it falls out of (<open>: a gate, a path) it has no edge to begin at: a soft pool, brightest in the middle.
+ */
+export function lightFan(width: number, length: number, open = false): { positions: number[]; strengths: number[]; indices: number[] } {
+  const rows = open ? 10 : 6;
+  const columns = open ? [-1, -0.8, -0.55, -0.25, 0.25, 0.55, 0.8, 1] : [-1, -0.7, 0.7, 1];
+  const strengthAt = (along: number, across: number): number => {
+    if (open) return Math.max(0, 1 - (2 * along - 1) ** 2 - across ** 2) ** 1.2;
+    return Math.abs(across) === 1 ? 0 : (1 - along) ** 1.3;
+  };
   const [positions, strengths, indices]: [number[], number[], number[]] = [[], [], []];
   for (let row = 0; row <= rows; row++) {
     const along = row / rows;
     const half = (width / 2) * (1 + 0.45 * along);
-    for (const across of [-1, -0.7, 0.7, 1]) {
+    for (const across of columns) {
       positions.push(half * across, 0, -length * along);
-      strengths.push(Math.abs(across) === 1 ? 0 : (1 - along) ** 1.3);
+      strengths.push(strengthAt(along, across));
     }
     if (row === rows) continue;
-    for (let i = 0; i < 3; i++) {
-      const [a, b] = [row * 4 + i, (row + 1) * 4 + i];
+    for (let i = 0; i < columns.length - 1; i++) {
+      const [a, b] = [row * columns.length + i, (row + 1) * columns.length + i];
       indices.push(a, a + 1, b, a + 1, b + 1, b);
     }
   }

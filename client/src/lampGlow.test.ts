@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import drafts from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
 import { addPools, glowSpots, haloShape, hasLitScenery, sceneryGlow, sceneryPools, type GlowSpot } from "./lampGlow";
 import type { Part } from "./props";
 import type { PropView } from "./types";
@@ -50,6 +51,13 @@ describe("the lamps that glow at night", () => {
     expect(spots.map(({ size, colour }) => ({ size, colour }))).toEqual([{ size: 0.58, colour: "#fff6c0" }, { size: 0.58, colour: "#fff6c0" }]);
     expect(spots.map(({ x }) => x)).toEqual([expect.closeTo(86.4), expect.closeTo(111.15)]);
     expect(spots.map(({ y, z }) => [y, z])).toEqual([[expect.closeTo(6.25), expect.closeTo(33.4)], [expect.closeTo(6.25), expect.closeTo(33.4)]]);
+  });
+
+  it("are the lanterns by the ways out: one either side at least, in the rooms that have them", () => {
+    const { rooms } = JSON.parse(drafts) as { rooms: { id: string; look: { backdrop: { parts: Part[] } } }[] };
+    const lit = (id: string) => sceneryGlow(id, rooms.find((room) => room.id === id)?.look.backdrop.parts ?? []).length;
+    expect(["plaza", "wildpaw-glade", "mine"].map(lit).map((count) => count >= 4)).toEqual([true, true, true]);
+    expect(lit("pet-park")).toBe(1);
   });
 
   it("light the ground softly round the rink, inside its floor, and nowhere else", () => {

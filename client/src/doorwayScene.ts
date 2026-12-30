@@ -27,6 +27,8 @@ export interface DoorwayShape {
   width: number;
   length: number;
   glow: Glow;
+  /** No doorway its light falls out of: a gate, a path, stairs. */
+  open?: boolean;
   /** The opening the outdoors shows through, its foot at <at>, turned as the light is; none for a room, or a way with no doorway. */
   outdoors?: { width: number; height: number; at: { x: number; y: number; z: number } };
   /** The outdoors a front shows of its own instead (the fire, the snow beyond), where its parts stand: only as dark as the hour. */
@@ -82,8 +84,8 @@ export class Doorways {
     return meshes;
   }
 
-  private fan(name: string, { width, length, sill, turn, glow }: DoorwayShape): Mesh {
-    const fallen = lightFan(width, length);
+  private fan(name: string, { width, length, sill, turn, glow, open }: DoorwayShape): Mesh {
+    const fallen = lightFan(width, length, open);
     const mesh = new Mesh(name, this.scene);
     const data = new VertexData();
     data.positions = fallen.positions;

@@ -70,6 +70,13 @@ describe("the doorway in a room's back wall", () => {
 });
 
 describe("the light out of a door", () => {
+  it("is a soft pool with no edge where there is no doorway", () => {
+    const { positions, strengths } = lightFan(2, 3, true);
+    const edge = strengths.filter((_, i) => [0, -3].includes(positions[i * 3 + 2] ?? 1) || i % 8 === 0 || i % 8 === 7);
+    expect(Math.max(...edge)).toBe(0);
+    expect(Math.max(...strengths)).toBeGreaterThan(0.8);
+  });
+
   it("spreads and fades to nothing as it goes, and at its sides", () => {
     const { positions, strengths, indices } = lightFan(2, 3);
     expect(strengths.slice(0, 4)).toEqual([0, 1, 1, 0]);
