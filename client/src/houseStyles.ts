@@ -11,7 +11,7 @@ function cottage(house: Builder): void {
   house.add(box(4.2, 0.34, 3, [0, 0.17, 0], "#a59a8c"), box(3.98, 2, 2.8, [0, 1.3, 0], wall));
   for (const x of [-1.93, 1.93]) house.add(box(0.2, 1.92, 0.14, [x, 1.32, -1.41], trim));
   house.saddle(3.98, 2.8, 2.3, 5);
-  house.add(box(1.7, 2.1, 1.2, [0, 1.25, -1.37], wall)).gable(1.7, 1.2, 2.2, { z: -1.37, over: 0.26, thick: 0.16 });
+  house.add(box(1.7, 2.1, 1.2, [0, 1.25, -1.37], wall)).gable(1.7, 1.2, 2.2, { z: -1.37, over: 0.26, thick: 0.16, ridged: false });
   house.door(0, 0.2, -2.02, 0.94, 1.32);
   house.ringed(0.4, [0, 2.5, -2], trim, 0.05).paw(0, 2.5, -2.05, 1.2, door);
   house.window(-1.36, 1.36, -1.45, 0.62, 0.72, true).window(1.36, 1.36, -1.45, 0.62, 0.72, true);

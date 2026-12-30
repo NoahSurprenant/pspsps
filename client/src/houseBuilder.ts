@@ -143,8 +143,8 @@ export class Builder implements Built {
     return this;
   }
 
-  /** A roof whose ridge runs from front to back over walls <width> by <depth>, up to <y>: the gable is the house's front. */
-  gable(width: number, depth: number, y: number, { over = 0.32, x = 0, z = 0, thick = 0.2, ribs = 0 } = {}): this {
+  /** A roof whose ridge runs from front to back over walls <width> by <depth>, up to <y>: the gable is the house's front. Not <ridged>: a little one that runs into a bigger roof. */
+  gable(width: number, depth: number, y: number, { over = 0.32, x = 0, z = 0, thick = 0.2, ribs = 0, ridged = true } = {}): this {
     const { wall, roof, trim } = this.paint;
     const side = width / Math.SQRT2;
     this.add(box(side, side, depth - 0.02, [x, y, z], wall, { turn: [0, 0, eighth], plain: true }));
@@ -163,7 +163,7 @@ export class Builder implements Built {
     }
     // Along the ridge, over where the two sides' ink would show in dots.
     const ridge = y + width / 2 + thick * Math.SQRT1_2;
-    this.add(tube(0.24, depth + 0.56, [x, ridge - 0.03, z], darker(roof, 0.1), { turn: [quarter, 0, 0], sides: 8, plain: true }));
+    if (ridged) this.add(tube(0.24, depth + 0.56, [x, ridge - 0.03, z], darker(roof, 0.1), { turn: [quarter, 0, 0], sides: 8, plain: true }));
     return this.add(ball(0.24, [x, y + width / 2 + 0.1, front], trim));
   }
 
