@@ -2520,8 +2520,8 @@ public sealed partial class GameHub(
         var lane = await LaneOfAsync(worldId, key);
 
         // A home is in no world of its own: the cat is still in the one it came from.
-        return snapshot.Home is not null
-            ? snapshot with { WorldId = worldId, Weather = weather, Tab = Context.ConnectionId }
+        return snapshot.Home is { } home
+            ? snapshot with { Home = home.OwnerId == PlayerId ? home : home.ForVisitors(), WorldId = worldId, Weather = weather, Tab = Context.ConnectionId }
             : snapshot with { Weather = weather, Tab = Context.ConnectionId, Lane = lane };
     }
 

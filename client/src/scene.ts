@@ -251,6 +251,8 @@ export class RoomScene {
   private inset = 0;
   private refit: () => void = () => {};
   private zoom: number | undefined;
+  // How much nearer than that it is for now (closeUp).
+  private nearer = 1;
   /**
    * The player's own cat: a tap on it opens the player's own card, but only when nothing else a tap goes to is along its
    * ray (another cat, a door, the pond): a tap on a door just behind it still goes through the door.
@@ -379,6 +381,12 @@ export class RoomScene {
   /** How much of the canvas's height the docked panel takes from the room: none on a wide screen, where it lies over it. */
   private shareCovered(): number {
     return insetShare(this.engine.getRenderWidth(), this.engine.getRenderHeight(), this.inset);
+  }
+
+  /** Brings the camera <times> nearer than the player has it, for as long as something is looked at closely; 1: as they have it. */
+  closeUp(times: number): void {
+    this.nearer = times;
+    this.refit();
   }
 
   zoomBy(factor: number): void {
@@ -681,13 +689,13 @@ export class RoomScene {
       aspect = this.engine.getAspectRatio(camera);
       fitted = cameraRadius(aspect, view.width, view.depth);
       camera.beta = roomPitch(aspect);
-      camera.radius = zoomRadius(fitted, this.zoom ?? startingZoom(aspect, this.touch, world ? undefined : room));
+      camera.radius = zoomRadius(fitted, (this.zoom ?? startingZoom(aspect, this.touch, world ? undefined : room)) * this.nearer);
       camera.target.setAll(0);
       aim();
     };
     this.changeZoom = (factor) => {
       // Start from the actual camera, so coming out of the closest view responds to the first gesture.
-      this.zoom = Math.max(1, Math.min(fitted / 9, (fitted / camera.radius) * factor));
+      this.zoom = Math.max(1, Math.min(fitted / 9, (fitted / camera.radius) * factor)) / this.nearer;
       fit();
     };
     fit();

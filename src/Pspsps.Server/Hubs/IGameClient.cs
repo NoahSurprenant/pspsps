@@ -38,7 +38,7 @@ public interface IGameClient
     /// <summary>The weather over the world <paramref name="worldId"/> changed (every tab is told; a tab in that world draws it).</summary>
     Task WeatherChanged(string worldId, WeatherView weather);
 
-    /// <summary>These plots of Cat Homes Lane changed: a house came, went, was dressed anew, or its lights did (every tab is told).</summary>
+    /// <summary>These plots of Cat Homes Lane changed: a house came, went, was dressed anew, or its lights did (every tab outdoors is told).</summary>
     Task LaneChanged(IReadOnlyList<PlotView> plots);
 
     /// <summary>A room's community garden changed: how it looks now.</summary>

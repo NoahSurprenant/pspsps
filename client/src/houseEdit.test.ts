@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import rules from "../../src/Pspsps.Domain/Homes/HouseLook.cs?raw";
-import { inYard, isChanged, isChosen, keepButton, offered, setOf, startEdit, toBuy, withColour, withItem, withSet, yardSpots } from "./houseEdit";
+import { inYard, isChanged, isChosen, keepButton, leaveButton, mustAsk, offered, setOf, startEdit, toBuy, withColour, withItem, withSet, yardSpots } from "./houseEdit";
 import { paintSets } from "./housePaint";
 import type { Outside, OutsideItem } from "./types";
 
@@ -17,6 +17,16 @@ const ids = (items: readonly OutsideItem[]): string[] => items.map(({ id }) => i
 const find = (id: string): OutsideItem => outside.items.find((each) => each.id === id) ?? expect.fail(id);
 
 describe("trying things on the house", () => {
+  it("asks once before changes that aren't kept are lost, and says so on both buttons", () => {
+    const start = startEdit(outside);
+    const painted = withColour(start, "roof", "moss");
+    const asked = { ...painted, leaving: true };
+
+    expect([mustAsk(start), mustAsk(painted), mustAsk(asked)]).toEqual([false, true, false]);
+    expect([leaveButton(painted).label, leaveButton(asked).label]).toEqual(["Done", "Don't keep"]);
+    expect(keepButton(asked)).toMatchObject({ label: "Keep it", disabled: false, says: "Not kept yet! Everything here is yours." });
+  });
+
   const start = startEdit(outside);
 
   it("offers a section's own things, and for a spot of the yard only what fits there", () => {

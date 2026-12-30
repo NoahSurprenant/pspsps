@@ -2,14 +2,20 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Orleans.Core.Internal;
 using Pspsps.Application.Abstractions;
 using Pspsps.Application.Homes;
+using Pspsps.Application.Moderation;
 using Pspsps.Application.Players;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain.Homes;
+using Pspsps.Domain.Moderation;
 using Pspsps.Domain.Rooms;
+using Pspsps.Domain.Shop;
 using Pspsps.Server.Game;
 using Pspsps.Server.Hubs;
+using Pspsps.Server.Moderation;
+using LaneRoomRule = Pspsps.Domain.Homes.LaneRoom;
 using static Pspsps.Integration.Test.PlayerServiceTests;
 
 namespace Pspsps.Integration.Test;
@@ -298,10 +304,128 @@ public sealed class LaneTests
 
         var home = await his.InvokeAsync<HomeView>("KeepLightsOff", true);
         await seen.Next<List<PlotView>>("LaneChanged", plots => plots.Exists(plot => plot.OwnerId == tom.Id && !plot.Lit));
+        await Task.Delay(GameHub.BetweenLooks + TimeSpan.FromMilliseconds(100));
         await his.InvokeAsync<HomeView>("KeepLightsOff", false);
         await seen.Next<List<PlotView>>("LaneChanged", plots => plots.Exists(plot => plot.OwnerId == tom.Id && plot.Lit));
 
         Assert.That(home.LightsOff, Is.True);
+    }
+
+    /// <summary>A visitor would know from it that a dark house has somebody home.</summary>
+    [Test]
+    public async Task LightsKeptOff_AreNoVisitorsBusiness_NeitherComingInNorAsTheyAreSwitched()
+    {
+        var (tom, his) = await Game.ConnectGuestAsync();
+        var (_, hers) = await Game.ConnectGuestAsync();
+        await using var one = his;
+        await using var two = hers;
+        var told = new List<HomeView>();
+        hers.On<HomeView>("HomeChanged", told.Add);
+        await his.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+        await his.InvokeAsync<RoomSnapshot>("GoHome");
+        await his.InvokeAsync<HomeView>("LetIntoHome", "Anyone");
+        await hers.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+        await hers.InvokeAsync<RoomSnapshot>("VisitHome", tom.Id);
+
+        var switched = await his.InvokeAsync<HomeView>("KeepLightsOff", true);
+        await hers.InvokeAsync<RoomSnapshot>("GoToRoom", "town-square");
+        var visited = await hers.InvokeAsync<RoomSnapshot>("VisitHome", tom.Id);
+        await his.InvokeAsync<HomeView>("PlaceFurniture", ShopCatalog.StarterFurniture, 2.0, -1.0, 0);
+        for (var i = 0; i < 100 && told.Count == 0; i++)
+        {
+            await Task.Delay(50);
+        }
+
+        var own = await his.InvokeAsync<RoomSnapshot>("GoHome");
+        Assert.Multiple(() =>
+        {
+            Assert.That(switched.LightsOff, Is.True);
+            Assert.That(own.Home!.LightsOff, Is.True, "the owner");
+            Assert.That(visited.Home!.LightsOff, Is.Null);
+            Assert.That(told.Select(home => (home.Furniture.Count, home.LightsOff)), Is.EqualTo(new[] { (1, (bool?)null) }), "the furniture, and nothing before it");
+        });
+    }
+
+    [Test]
+    public async Task TwoNewcomers_RacingForTheLastPlot_GetItOnce()
+    {
+        await GiveAsync(await NewPlayerAsync());
+        await GiveAsync(await NewPlayerAsync());
+        var (one, other) = (await NewPlayerAsync(), await NewPlayerAsync());
+
+        // Each through a service of its own, as two pods' lanes would for a moment in an update.
+        var given = await Task.WhenAll(Task.Run(() => GiveAsync(one)), Task.Run(() => GiveAsync(other)));
+        var houses = await Lane.ListAsync(CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(given, Is.EquivalentTo(new[] { "test-3", null }));
+            Assert.That(houses.Select(house => house.PlotId), Is.EqualTo(Plots));
+            Assert.That(houses.Select(house => house.OwnerId), Is.Unique);
+            Assert.That(houses[2].OwnerId, Is.EqualTo(given[0] is null ? other : one));
+        });
+    }
+
+    [Test]
+    public async Task ABannedPlayer_LeavesTheirPlotEmpty_AndTheirLookStays()
+    {
+        var (tom, his) = await Game.ConnectGuestAsync();
+        await using var _ = his;
+        await OutOfTheirHomeAsync(his, "tabby");
+        var look = HouseLook.DefaultFor(tom.Id) with { Walls = "kraft" };
+        await his.InvokeAsync<HouseLookView>("DressMyHouse", HouseLookView.From(look));
+        var ban = new Sanction("Spam", DateTimeOffset.UtcNow, null, Guid.NewGuid());
+
+        await Game.Get<IModerationEffects>().AppliedAsync(tom.Id, ModerationAction.Ban, new Standing(ban, null));
+
+        Assert.That((await Grain.Current()).Any(plot => plot.OwnerId == tom.Id), Is.False);
+        Assert.That(await Lane.ListAsync(CancellationToken.None), Is.Empty);
+        Assert.That((await Game.Get<IHomeService>().LookAsync(tom.Id, CancellationToken.None)).Walls, Is.EqualTo("kraft"));
+    }
+
+    /// <summary>It answers with every house at once, before it has asked who is online, and then tells every tab all of it.</summary>
+    [Test]
+    public async Task ALaneThatComesUpAnew_HasItsHouses_AndTellsEveryTabAllOfThem()
+    {
+        var (tom, his) = await Game.ConnectGuestAsync();
+        await using var _ = his;
+        await OutOfTheirHomeAsync(his, "tabby");
+        var away = await NewPlayerAsync();
+        await GiveAsync(away);
+        var seen = new Recorder(his);
+
+        await Grain.Cast<IGrainManagementExtension>().DeactivateOnIdle();
+        var plots = await Grain.Current();
+        var told = await seen.Next<List<PlotView>>("LaneChanged", all => all.Count == Plots.Length);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plots.Select(plot => plot.OwnerId), Is.EquivalentTo(new Guid?[] { tom.Id, away, null }));
+            Assert.That(told.Single(plot => plot.OwnerId == tom.Id).Lit, Is.True, "found out right after");
+            Assert.That(told.Single(plot => plot.OwnerId == away).Lit, Is.False, "whom no change tells of");
+        });
+    }
+
+    /// <summary>A plot is safe for a while from when its owner went, however long ago the lane last noted them.</summary>
+    [Test]
+    public async Task AnOwnerWhoGoes_WasSeenUntilThen()
+    {
+        var (tom, his) = await Game.ConnectGuestAsync();
+        await OutOfTheirHomeAsync(his, "tabby");
+        Game.GrainClock.Advance(LaneGrain.LookEvery);
+        await Task.Delay(500);
+        await LastSeenAsync(tom.Id, TimeSpan.FromDays(1));
+        await his.DisposeAsync();
+
+        // Well before another note of those online is due (LaneGrain.NoteEvery).
+        for (var i = 0; i < 20 && (await Grain.Current()).Any(plot => plot.OwnerId == tom.Id && plot.Lit); i++)
+        {
+            Game.GrainClock.Advance(TimeSpan.FromSeconds(10));
+            await Task.Delay(250);
+        }
+
+        var house = (await Lane.ListAsync(CancellationToken.None)).Single(each => each.OwnerId == tom.Id);
+        Assert.That(DateTimeOffset.UtcNow - house.LastSeen, Is.LessThan(LaneRoomRule.AwayAtLeast));
     }
 
     [Test]

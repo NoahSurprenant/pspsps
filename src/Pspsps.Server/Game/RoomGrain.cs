@@ -432,9 +432,14 @@ internal sealed partial class RoomGrain(
         // A home only, and not an older change than it has (two changes told out of order).
         if (_home is not null && home.OwnerId == _home.OwnerId && home.Version >= _home.Version)
         {
+            // Lights kept off are the owner's business: visitors aren't told, nor that anything changed.
+            var shown = !home.ShowsAs(_home);
             _home = home;
             _props = home.Props();
-            await broadcaster.HomeChanged(_key, home);
+            if (shown)
+            {
+                await broadcaster.HomeChanged(_key, home.ForVisitors());
+            }
         }
 
         // Telling a home nobody is in can be what activated it: it goes again.

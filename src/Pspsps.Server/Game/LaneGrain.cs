@@ -34,6 +34,9 @@ internal sealed partial class LaneGrain(
     private IReadOnlyList<LaneHouse> _houses = [];
     private long _version;
 
+    // Whether it was found out who is online since the lane came up here.
+    private bool _looked;
+
     private IReadOnlyList<string> PlotIds => [.. HomePlot.LaneOf(library.All).SelectMany(room => room.Plots).Select(plot => plot.Id)];
 
     public override async Task OnActivateAsync(CancellationToken cancellationToken)
@@ -41,8 +44,30 @@ internal sealed partial class LaneGrain(
         this.RegisterGrainTimer(
             static (grain, _) => grain.LookAgain(),
             this,
-            new GrainTimerCreationOptions { DueTime = LookEvery, Period = LookEvery });
-        await LookAgain();
+            // The first at once, but not before the lane answers: finding out who is online can take a while.
+            new GrainTimerCreationOptions { DueTime = TimeSpan.Zero, Period = LookEvery });
+        try
+        {
+            Keep(await ReadHouses());
+        }
+        catch (Exception e)
+        {
+            LogNotLooked(logger, e);
+        }
+    }
+
+    // Gone from this pod (an update): whoever is about now was seen now, for the next lane to go by.
+    public override async Task OnDeactivateAsync(DeactivationReason reason, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            await Lane(scope).SeenAsync(OnlineNow(), TimeSpan.Zero, cancellationToken);
+        }
+        catch (Exception e)
+        {
+            LogNotLooked(logger, e);
+        }
     }
 
     public Task<IReadOnlyList<PlotView>> Current() => Task.FromResult<IReadOnlyList<PlotView>>(_plots);
@@ -121,7 +146,10 @@ internal sealed partial class LaneGrain(
             _houses = await ReadHouses();
             await FindWhoIsOnline();
             await NoteWhoIsOnline();
-            await Show(_houses);
+            var changed = Keep(_houses);
+            // Tabs hold the lane of whoever had it before: the first time all of it is told, whatever it says.
+            await Tell(_looked ? changed : _plots);
+            _looked = true;
         }
         catch (Exception e)
         {
@@ -158,8 +186,11 @@ internal sealed partial class LaneGrain(
             _online[owner] = now;
         }
 
-        foreach (var gone in _online.Where(entry => now - entry.Value >= StayLit).Select(entry => entry.Key).ToList())
+        // Whoever is gone was seen until then: a plot is safe for a while from that moment, not from the last time it was noted.
+        foreach (var (gone, last) in _online.Where(entry => now - entry.Value >= StayLit).ToList())
         {
+            await using var scope = scopes.CreateAsyncScope();
+            await Lane(scope).SeenAsync([gone], now - last, CancellationToken.None);
             _online.Remove(gone);
         }
     }
@@ -180,7 +211,7 @@ internal sealed partial class LaneGrain(
         }
 
         await using var scope = scopes.CreateAsyncScope();
-        await Lane(scope).SeenAsync(due, CancellationToken.None);
+        await Lane(scope).SeenAsync(due, TimeSpan.Zero, CancellationToken.None);
         due.ForEach(owner => _noted[owner] = now);
     }
 
@@ -191,7 +222,10 @@ internal sealed partial class LaneGrain(
     }
 
     // The lane is <houses> from now on; the plots that show otherwise than before are told.
-    private async Task Show(IReadOnlyList<LaneHouse> houses)
+    private Task Show(IReadOnlyList<LaneHouse> houses) => Tell(Keep(houses));
+
+    // The plots that show otherwise than before.
+    private List<PlotView> Keep(IReadOnlyList<LaneHouse> houses)
     {
         _houses = houses;
         // Later than any this lane gave, also before it moved here from another pod.
@@ -216,6 +250,11 @@ internal sealed partial class LaneGrain(
         }
 
         _plots = plots;
+        return changed;
+    }
+
+    private async Task Tell(IReadOnlyList<PlotView> changed)
+    {
         if (changed.Count == 0)
         {
             return;

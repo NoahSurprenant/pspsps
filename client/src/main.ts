@@ -158,7 +158,8 @@ async function makeStage(): Promise<RoomScene> {
     // The mark goes where the cat will stop: on the tap when there is a way to it (round a rock, if need be), else short
     // of the water or the wall on the straight way there. The right button asks for the straight way alone.
     // Walking onto a door goes through it; onto a hatch, only walks (a click on the hatch itself goes down).
-    const door = doors ? doorAt(worldDoors(room.snapshot, me?.id), x, z) : undefined;
+    // While the player paints their house a tap by its door only walks the cat there.
+    const door = doors && !houseKeeper.editing ? doorAt(worldDoors(room.snapshot, me?.id), x, z) : undefined;
     if (door) {
       markWalk(x, z);
       void goThrough(door);
@@ -2552,7 +2553,7 @@ function applyHome(home: HomeView, here: Room | undefined = room): void {
       scene?.furnish(propsOf(home));
     }
     overlay.setVisitors(home.visitors);
-    overlay.setLightsOff(home.lightsOff === true);
+    overlay.setLightsOff(here.snapshot.home?.lightsOff === true);
   }
   drawDecorating();
 }

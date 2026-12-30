@@ -22,8 +22,8 @@ public interface ILaneService
     Task<string?> GiveAsync(
         Guid ownerId, IReadOnlyList<string> plots, string? wanted, IReadOnlySet<Guid> online, CancellationToken cancellationToken);
 
-    /// <summary>Notes that these owners are online now: what says who was away longest.</summary>
-    Task SeenAsync(IReadOnlyCollection<Guid> ownerIds, CancellationToken cancellationToken);
+    /// <summary>Notes that these owners were online <paramref name="ago"/>, unless they were seen since: what says who was away longest.</summary>
+    Task SeenAsync(IReadOnlyCollection<Guid> ownerIds, TimeSpan ago, CancellationToken cancellationToken);
 
     /// <summary>Takes the player off the lane; their home, and how its house looks, stay.</summary>
     Task FreeAsync(Guid ownerId, CancellationToken cancellationToken);

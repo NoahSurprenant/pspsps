@@ -21,7 +21,8 @@ const housesDrawn = (page: Page): Promise<void> =>
   expect.poll(() => page.evaluate(() => window.pspsps?.lane().waiting), { message: "every house is drawn", timeout: 60_000 }).toBe(0);
 
 // Cat Homes Lane, by the map's pin: the player's own front yard, their house painted there while another cat stands by and sees
-// it, in at the door, the lights kept off, and out again into the yard.
+// it, in at the door, the lights kept off, and out again into the yard. The other cat's focus stays on the door it is on as the
+// lights there change.
 test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, goes in, and keeps its lights off", async ({ page, browser }) => {
   test.setTimeout(240_000);
   const me = await enterWorld(page, "Tabby");
@@ -36,11 +37,17 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
 
     await page.getByRole("button", { name: "Paint your house" }).click();
     await expect(page.getByRole("heading", { name: "Your house" })).toBeVisible();
+    const name = await page.evaluate((id) => window.pspsps?.room()?.cats.get(id)?.displayName, me);
     const roof = await plotOf(page, me).then((plot) => (plot?.roof === "moss" ? "teal" : "moss"));
     await page.getByRole("button", { name: "Colors", exact: true }).click();
     await page.getByRole("group", { name: "Roof" }).getByRole("button", { name: new RegExp(`^${roof}`, "i") }).click();
     expect((await plotOf(tom.page, me))?.roof, "only tried on").not.toBe(roof);
+    // On the way out with it not kept: asked once, and still there to keep.
+    await page.keyboard.press("Escape");
+    await expect(page.getByText(/^Not kept yet!/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Leave without keeping the changes" })).toBeInViewport({ ratio: 1 });
     await page.getByRole("button", { name: "Keep it" }).click();
+    await expect(page.getByRole("button", { name: "Keep it" })).toBeDisabled();
     await expect.poll(async () => (await plotOf(tom.page, me))?.roof, { message: "the others see the new roof", timeout: 20_000 }).toBe(roof);
     expect(await tom.page.evaluate(() => window.pspsps?.roomsDrawn()), "nobody else's world was drawn anew").toBe(drawn);
     await page.getByRole("button", { name: "Done with the house" }).click();
@@ -48,8 +55,16 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
     await page.getByRole("button", { name: "Through the door to your house" }).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveTitle(/'s home · pspsps$/, { timeout: 30_000 });
+    await tom.page.getByRole("button", { name: "World map" }).click();
+    await tom.page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cat-homes"]').click();
+    await expect.poll(() => tom.page.evaluate(() => window.pspsps?.room()?.snapshot.roomId), { timeout: 20_000 }).toBe("cat-homes-lane");
+    const house = tom.page.getByRole("button", { name: new RegExp(`^Through the door to ${name}'s house`) });
+    await expect(house).toHaveAccessibleName(/lights on$/, { timeout: 20_000 });
+    await house.focus();
     await page.getByLabel("Keep my lights off").check();
     await expect.poll(async () => (await plotOf(tom.page, me))?.lit, { message: "its windows go dark for the others", timeout: 20_000 }).toBe(false);
+    await expect(house).toHaveAccessibleName(/house$/);
+    await expect(house, "told anew, the door keeps the focus").toBeFocused();
 
     await page.getByRole("button", { name: /to the front yard$/ }).focus();
     await page.keyboard.press("Enter");

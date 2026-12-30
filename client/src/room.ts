@@ -120,7 +120,8 @@ export class Room {
     if (!current || current.ownerId !== home.ownerId || newer(current, home) !== home) {
       return false;
     }
-    this.snapshot = { ...this.snapshot, home, props: propsOf(home) };
+    // What only the owner is told is missing from what everyone in the room is.
+    this.snapshot = { ...this.snapshot, home: { ...home, lightsOff: home.lightsOff ?? current.lightsOff }, props: propsOf(home) };
     return true;
   }
 
@@ -140,7 +141,8 @@ export class Room {
 
   /** Plots of the lane changed: kept, so the world drawn again shows them, and their doors lead where they do now. False when nothing did. */
   changeLane(plots: readonly PlotView[]): boolean {
-    const lane = this.snapshot.lane;
+    // Out in the open with plots but no lane: it didn't answer as the cat came in, and is heard from now.
+    const lane = this.snapshot.lane ?? (this.snapshot.chunks?.some((chunk) => chunk.plots?.length) ? [] : undefined);
     const next = lane && withPlots(lane, plots);
     if (!next || next === lane) return false;
     this.snapshot = { ...this.snapshot, lane: next };

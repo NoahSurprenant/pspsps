@@ -697,6 +697,21 @@ describe("RoomScene", () => {
     expect(camera()?.viewport.height).toBe(1);
   });
 
+  it("comes close to look at something, and is afterwards just as near as the player had it, however near that was", () => {
+    const engine = new NullEngine({ renderWidth: 1280, renderHeight: 800, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    view.show({ ...room });
+    const radius = () => ((view as unknown as { scene: Scene }).scene.activeCamera as unknown as { radius: number }).radius;
+    for (const zoom of [1, 1.2, 100]) {
+      view.zoomBy(zoom);
+      const before = radius();
+      view.closeUp(1.6);
+      expect(radius()).toBeLessThanOrEqual(before);
+      view.closeUp(1);
+      expect(radius()).toBeCloseTo(before);
+    }
+  });
+
   it("keeps the whole of a landscape screen for the room, sheet or no sheet", () => {
     const engine = new NullEngine({ renderWidth: 1280, renderHeight: 800, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
     const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));

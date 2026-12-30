@@ -6,7 +6,7 @@ namespace Pspsps.Server.Game;
 /// <summary>
 /// Cat Homes Lane: who has which plot, how each house looks, and whose lights are on. One for the whole game (<see cref="Key"/>),
 /// since a home is its player's and not a world's: the same houses stand in every world. The database is the truth; this is the
-/// only one that gives plots, so two players never get the same. A change goes to every tab (<see cref="ILaneBroadcaster"/>); a
+/// only one that gives plots, so two players never get the same. A change goes to every tab outdoors (<see cref="ILaneBroadcaster"/>); a
 /// cat coming in is given the lane with the room.
 /// </summary>
 /// <remarks>Versioned: a change to it is add-only and bumps the version (docs/architecture.md).</remarks>
@@ -39,6 +39,6 @@ public interface ILaneGrain : IGrainWithStringKey
 /// <summary>Tells browsers the lane changed, on whichever pod each is connected to.</summary>
 public interface ILaneBroadcaster
 {
-    /// <summary>Every tab is told: a few small messages a minute, cheaper than keeping who sees which house.</summary>
+    /// <summary>Every tab outdoors is told: a few small messages a minute, cheaper than keeping who sees which house.</summary>
     Task LaneChanged(IReadOnlyList<PlotView> plots);
 }

@@ -439,8 +439,8 @@ export interface HomeView {
   visitors: HomeVisitors;
   furniture: FurnitureView[];
   version: number;
-  /** The owner keeps the lights of their house on the lane off; missing from an older server. */
-  lightsOff?: boolean;
+  /** The owner keeps the lights of their house on the lane off: told to the owner alone, and not with every change. */
+  lightsOff?: boolean | null;
 }
 
 /**

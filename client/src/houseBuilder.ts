@@ -105,11 +105,14 @@ export class Builder implements Built {
   /** The front door, on its step at height <y>: round-topped or <square>, a lit pane, and a cat flap with a paw on it. */
   door(x: number, y: number, z: number, width: number, height: number, square = false): this {
     const { door, trim } = this.paint;
+    // The frame's edge is a dark board behind it, as a ring's is (ringed): a part's own outline has sides without thickness, which
+    // show as a hairline beside the door from right before it.
     if (square) {
-      this.add(box(width + 0.24, height + 0.42, 0.12, [x, y + (height + 0.42) / 2, z], trim), box(width, height + 0.28, 0.08, [x, y + (height + 0.28) / 2, z - 0.06], door, { plain: true }));
+      this.add(box(width + 0.34, height + 0.47, 0.12, [x, y + (height + 0.47) / 2, z + 0.03], ink, { plain: true }));
+      this.add(box(width + 0.24, height + 0.42, 0.12, [x, y + (height + 0.42) / 2, z], trim, { plain: true }), box(width, height + 0.28, 0.08, [x, y + (height + 0.28) / 2, z - 0.06], door, { plain: true }));
     } else {
       this.ringed(width + 0.24, [x, y + height, z], trim, 0.12).add(
-        box(width + 0.24, height, 0.12, [x, y + height / 2, z], trim),
+        box(width + 0.34, height - 0.04, 0.12, [x, y + height / 2 - 0.02, z + 0.03], ink, { plain: true }), box(width + 0.24, height, 0.12, [x, y + height / 2, z], trim, { plain: true }),
         box(width, height - 0.02, 0.08, [x, y + height / 2 - 0.01, z - 0.06], door, { plain: true }), disc(width, [x, y + height, z - 0.06], door, 0.08, 16),
       );
     }
@@ -120,8 +123,8 @@ export class Builder implements Built {
     this.add(box(0.52, 0.42, 0.03, [x, y + 0.3, z - 0.12], darker(door, 0.35), { plain: true }), disc(0.52, [x, y + 0.5, z - 0.112], darker(door, 0.35), 0.03));
     this.paw(x, y + 0.42, z - 0.145, 0.9, lighter(door, 0.62));
     this.add(ball(0.12, [x + width * 0.36, y + height * 0.62, z - 0.14], "#ffd23f", { plain: true }));
-    // The step, and the mat every way in has.
-    this.add(box(width + 0.5, 0.13, 0.5, [x, y + 0.035, z - 0.28], "#cdbfa3"), box(width * 0.86, 0.04, 0.34, [x, y + 0.112, z - 0.3], "#c8553d", { plain: true }));
+    // Its step, bare: the door says what it is by itself.
+    this.add(box(width + 0.5, 0.13, 0.5, [x, y + 0.035, z - 0.28], "#cdbfa3"));
     return this;
   }
 

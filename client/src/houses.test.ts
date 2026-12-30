@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import catalog from "../../src/Pspsps.Domain/Homes/HouseCatalog.cs?raw";
 import colours from "../../src/Pspsps.Domain/Homes/HouseColours.cs?raw";
 import plotRules from "../../src/Pspsps.Domain/Rooms/HomePlot.cs?raw";
+import { doorMatColour } from "./doorShapes";
 import { doubledOutlines, partsFights } from "./drawnFights";
 import { houseColours, paintOf, paintSets, type PaintNames } from "./housePaint";
 import { houseStyles } from "./houseStyles";
@@ -81,6 +82,25 @@ describe("the outside of a house", () => {
 
     expect(Math.max(...costs)).toBeLessThanOrEqual(6500);
     expect(costs.reduce((sum, cost) => sum + cost, 0) / costs.length).toBeLessThanOrEqual(5500);
+  });
+
+  it.each(row)("%s: has a bare step before its door, not the mat other doors have", (_style, look) => {
+    const { parts, lit } = drawPlot({ ...look, yard: [null, null, null, null, null] }, true);
+
+    expect([...parts, ...lit].filter(({ colour }) => colour === doorMatColour)).toEqual([]);
+    expect(parts.filter(({ colour, at }) => colour === "#cdbfa3" && at[2] < -1)).not.toEqual([]);
+  });
+
+  it.each(row)("%s: has no outline of a door frame's own, which shows as a hairline from right before the door", (_style, look) => {
+    const { door, trim } = { door: houseColours.door[look.door], trim: houseColours.trim[look.trim] };
+    const { parts } = drawPlot(look, false);
+    const doors = parts.filter((part) => part.shape === "box" && part.colour === door && part.height > 1 && part.width > 0.8 && part.outlined === false);
+    expect(doors).toHaveLength(1);
+    const [x = 0] = doors[0]?.at ?? [];
+    const frames = parts.filter((part) => part.shape === "box" && part.colour === trim && part.height > 1 && part.width > 1 && Math.abs(part.at[0] - x) < 1e-6);
+
+    expect(frames).not.toEqual([]);
+    expect(frames.every(({ outlined }) => outlined === false)).toBe(true);
   });
 
   it("stays on its plot", () => {

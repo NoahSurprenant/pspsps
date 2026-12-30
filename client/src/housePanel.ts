@@ -3,7 +3,7 @@
 import { el } from "./dom";
 import { houseColours, isDark, paintSets } from "./housePaint";
 import {
-  colourNames, houseSections, isChanged, isChosen, keepButton, offered, paintSlots, setOf, withColour, withItem, withSet, yardSpots, type HouseEdit,
+  colourNames, houseSections, isChanged, isChosen, keepButton, leaveButton, offered, paintSlots, setOf, withColour, withItem, withSet, yardSpots, type HouseEdit,
 } from "./houseEdit";
 import type { OutsideItem } from "./types";
 
@@ -88,7 +88,7 @@ function choices(edit: HouseEdit, picture: ItemPicture, actions: HousePanelActio
 export function housePanel(edit: HouseEdit, picture: ItemPicture, actions: HousePanelActions): Node[] {
   const heading = el("h2", { text: "Your house", id: "decorate-title" });
   heading.tabIndex = -1;
-  const keep = keepButton(edit);
+  const [keep, leave] = [keepButton(edit), leaveButton(edit)];
   const button = press(keep.label, "keep", actions.keep, "primary");
   button.disabled = keep.disabled;
   const back = press("Undo", "undo", () => actions.change({ ...edit, look: edit.outside.look }), "", "Undo the changes");
@@ -98,7 +98,7 @@ export function housePanel(edit: HouseEdit, picture: ItemPicture, actions: House
   button.setAttribute("aria-describedby", says.id);
   return [
     // All of it stays in sight over the list: on a narrow screen in two rows.
-    el("div", { className: "decorate-head house-head" }, heading, el("div", { className: "actions" }, back, button), press("Done", "done", actions.done, "house-done", "Done with the house")),
+    el("div", { className: "decorate-head house-head" }, heading, el("div", { className: "actions" }, back, button), press(leave.label, "done", actions.done, "house-done", leave.says)),
     group("What to change", "house-sections", ...houseSections.map(({ id, label }) => pressed(press(label, `section-${id}`, () => actions.change({ ...edit, section: id })), id === edit.section))),
     says,
     el("div", { className: "house-offer" }, ...choices(edit, picture, actions)),

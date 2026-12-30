@@ -35,6 +35,28 @@ describe("Room", () => {
     expect([...room.cats.values()]).toEqual([{ ...tom, furColor: "Calico", hat: "crown", collar: null, feet: null, body: null, face: null, hand: null, pet: null }]);
   });
 
+  it("takes the lane from the first word of it when it was not there as the cat came in, out in the open only", () => {
+    const plot = { plot: "a", ownerId: "tom", ownerName: "Tom", look: null, lit: true, version: 3 };
+    const open = { roomId: "lane", name: "Lane", x: 0, z: 0, width: 24, depth: 16, pond: null, doors: [], props: [], look: null, plots: [{ id: "a", x: 0, z: 0 }] };
+    const outdoors = new Room({ ...snapshot([tom]), chunks: [open], lane: null });
+    const indoors = new Room(snapshot([tom]));
+
+    expect(outdoors.changeLane([plot])).toBe(true);
+    expect(outdoors.snapshot.lane).toEqual([plot]);
+    expect(outdoors.changeLane([{ ...plot, version: 2, lit: false }]), "late").toBe(false);
+    expect(indoors.changeLane([plot])).toBe(false);
+  });
+
+  it("keeps whether the owner's lights are off through a change that doesn't say", () => {
+    const home = { ownerId: "tom", ownerName: "Tom", visitors: "Friends" as const, furniture: [], version: 1, lightsOff: true };
+    const room = new Room({ ...snapshot([tom]), home });
+
+    expect(room.furnish({ ...home, visitors: "Anyone", version: 2, lightsOff: null })).toBe(true);
+    expect(room.snapshot.home).toMatchObject({ visitors: "Anyone", lightsOff: true });
+    room.furnish({ ...home, version: 3, lightsOff: false });
+    expect(room.snapshot.home?.lightsOff).toBe(false);
+  });
+
   it("walks a cat's frog with it, and takes it home", () => {
     const room = new Room(snapshot([tom]));
     const pip = { id: "pip", colour: "Green", name: "Pip" };

@@ -3,7 +3,7 @@
 // hands it the page's own things.
 import type { GameConnection } from "./net";
 import { housePanel } from "./housePanel";
-import { inYard, startEdit, toBuy, type HouseEdit } from "./houseEdit";
+import { inYard, mustAsk, startEdit, toBuy, type HouseEdit } from "./houseEdit";
 import { houseDoors } from "./overworld";
 import type { Room } from "./room";
 import type { RoomScene } from "./scene";
@@ -38,9 +38,9 @@ export class HouseKeeper {
     return this.edit !== undefined;
   }
 
-  /** Another room shows: whatever was tried on is dropped with the old one. */
+  /** Another room shows: whatever was tried on is dropped with the old one, and the camera is the player's again. */
   leave(): void {
-    this.edit = undefined;
+    this.close();
   }
 
   /** The cat moved, or the lane changed: the paintbrush comes and goes with the player's own front yard. */
@@ -68,7 +68,7 @@ export class HouseKeeper {
       this.edit = startEdit(outside);
       this.draw();
       // Up to the house, to see what changes on it.
-      this.page.scene()?.zoomBy(closer);
+      this.page.scene()?.closeUp(closer);
     } catch (error) {
       this.page.overlay.problem(this.page.message(error));
     } finally {
@@ -83,7 +83,17 @@ export class HouseKeeper {
     this.tryOn(undefined);
     this.page.overlay.stopDecorating();
     this.page.scene()?.insetBottom(0);
-    this.page.scene()?.zoomBy(1 / closer);
+    this.page.scene()?.closeUp(1);
+  }
+
+  /** Done, or Escape: changes that aren't kept are asked about once, in the panel's own words. */
+  private done(): void {
+    if (this.edit && mustAsk(this.edit)) {
+      this.edit = { ...this.edit, leaving: true };
+      this.draw();
+    } else {
+      this.close();
+    }
   }
 
   private tryOn(look: HouseLook | undefined): void {
@@ -105,12 +115,12 @@ export class HouseKeeper {
     this.page.overlay.showHousePanel(housePanel(edit, picture, {
       change: (next) => {
         if (this.edit !== edit || this.busy) return;
-        this.edit = next;
+        this.edit = { ...next, leaving: false };
         this.draw();
       },
       keep: () => void this.keep(),
-      done: () => this.close(),
-    }), () => this.close());
+      done: () => this.done(),
+    }), () => this.done());
     this.page.scene()?.insetBottom(this.page.overlay.panelShare);
   }
 
@@ -126,7 +136,7 @@ export class HouseKeeper {
         if (this.edit) this.edit = { ...this.edit, outside };
       }
       const kept = await this.page.connection.dressMyHouse(look);
-      if (this.edit) this.edit = { ...this.edit, look: kept, outside: { ...this.edit.outside, look: kept } };
+      if (this.edit) this.edit = { ...this.edit, look: kept, leaving: false, outside: { ...this.edit.outside, look: kept } };
       this.page.overlay.toast("Everyone sees your house like this now.");
     } catch (error) {
       this.page.overlay.problem(this.page.message(error));
@@ -146,8 +156,9 @@ export class HouseKeeper {
     return titles() !== before;
   }
 
-  /** A tap on a plot: into the house, its owner's card, or onto the plot with the player's own house. */
+  /** A tap on a plot: into the house, its owner's card, or onto the plot with the player's own house. Nothing while the player paints theirs. */
   tapped(plot: PlotView, on: "house" | "mailbox" | "sign"): void {
+    if (this.editing) return;
     const { ownerId } = plot;
     if (on === "sign" || ownerId === null) {
       void this.take(plot.plot);

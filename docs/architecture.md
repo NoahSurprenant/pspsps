@@ -732,21 +732,23 @@ plot is taken and somebody needs one: then the guest away longest makes room, an
 one who is online or was in the last ten minutes. Their look comes back with them on another plot. When everybody is about, the
 newcomer is told so at the start of the lane, and their home works as always. A banned player's plot is freed.
 
-A tab gets every plot with the open world's snapshot (`RoomSnapshot.Lane`), and each change as `LaneChanged`, to every tab in the game;
-of two views of a plot the one with the higher version counts. A lane that doesn't answer within two seconds holds nobody up. The
+A tab gets every plot with the open world's snapshot (`RoomSnapshot.Lane`), and each change as `LaneChanged`, to every tab outdoors in
+the worlds everyone plays; of two views of a plot the one with the higher version counts. A lane that doesn't answer within two seconds
+holds nobody up: the tab is told all of it once it does. A lane that comes up anew (an update) answers with its houses at once, finds out
+who is online after that, and then tells every tab all of it. An owner who goes is noted as seen until then. The
 windows are lit while the owner is online, and for a minute after, unless they keep their lights off (`KeepLightsOff`, beside who
-may visit): a dark house doesn't say which. In the admins' preview world every plot has a made-up neighbour (`LaneExamples`).
+may visit): a dark house doesn't say which, and only the owner is told that they do (`HomeView.LightsOff`). In the admins' preview world every plot has a made-up neighbour (`LaneExamples`).
 
 How a house looks (`HouseLook`) is a style, four colors by name, a fence and what stands on the yard's five spots, all of a fixed list
 (`HouseCatalog`, `HouseColours`): a tall thing stands by the house, a small one anywhere, and nothing can stand on the path. The styles,
 fences and yard things are shop items, sold on the lane alone (`BuyForMyHouse`); a house never changed gets a free look worked out from
 its owner's ID. In their own front yard the player's collar has a paintbrush (`houseKeeper.ts`), which opens the panel to try things on
-(`housePanel.ts`, `houseEdit.ts`): only they see it until they keep it.
+(`housePanel.ts`, `houseEdit.ts`): only they see it until they keep it, and leaving with changes not kept is asked about once.
 
 The browser draws each house as a mesh of its own (`laneHouses.ts`; what it is made of in `houseStyles.ts`, `yardThings.ts` and
 `lanePlot.ts`), its lit panes as a second one that keeps out of the evening's grade: a change builds that one house again, one house a
 frame, the nearest first. Faces nobody can see are left out (`unseenFaces.ts`), and a test holds a house with a full yard to 6,500
-triangles. A house's door is a door like any other to walk into (`houseDoor`), but goes by `VisitHome`, so the owner's choice of who may
+triangles. A house's door has no mat: the painted door on its step says what it is. It is a door like any other to walk into (`houseDoor`), but goes by `VisitHome`, so the owner's choice of who may
 come in holds; its mailbox opens the owner's card. A cat that comes out of a home stands in that home's front yard.
 
 ## Pets

@@ -24,6 +24,8 @@ export interface HouseEdit {
   section: HouseSection;
   /** Which of the yard's spots is being filled. */
   spot: number;
+  /** The player was on the way out with changes not kept, and is asked: the next time they go without them. */
+  leaving?: boolean;
 }
 
 export const startEdit = (outside: Outside): HouseEdit => ({ outside, look: outside.look, section: "house", spot: 0 });
@@ -71,8 +73,20 @@ export function toBuy({ outside, look }: HouseEdit): OutsideItem[] {
 
 export const isChanged = ({ outside, look }: HouseEdit): boolean => JSON.stringify(look) !== JSON.stringify(outside.look);
 
+/** Whether leaving now would lose changes the player hasn't been asked about yet. */
+export const mustAsk = (edit: HouseEdit): boolean => isChanged(edit) && !edit.leaving;
+
+/** What the button that leaves says: its name, and in full. */
+export const leaveButton = (edit: HouseEdit): { label: string; says: string } =>
+  (edit.leaving ? { label: "Don't keep", says: "Leave without keeping the changes" } : { label: "Done", says: "Done with the house" });
+
 /** What the button that keeps the look says, and whether it can be pressed; and the line over it. */
 export function keepButton(edit: HouseEdit): { label: string; disabled: boolean; says: string } {
+  const { says, ...button } = keeping(edit);
+  return { ...button, says: edit.leaving ? `Not kept yet! ${says}` : says };
+}
+
+function keeping(edit: HouseEdit): { label: string; disabled: boolean; says: string } {
   const missing = toBuy(edit);
   const price = missing.reduce((sum, { price: each }) => sum + each, 0);
   if (!isChanged(edit)) return { label: "Keep it", disabled: true, says: "Pick something: only you see it until you keep it." };

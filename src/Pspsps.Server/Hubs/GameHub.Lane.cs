@@ -12,12 +12,13 @@ namespace Pspsps.Server.Hubs;
 public sealed partial class GameHub
 {
     // How long anything waits for the lane: past this a cat goes on without it, to where it would without a lane.
-    private static readonly TimeSpan LaneWait = TimeSpan.FromSeconds(2);
+    internal static readonly TimeSpan LaneWait = TimeSpan.FromSeconds(2);
 
-    // How soon after one change of the house another may come: every tab in the game is told of each.
-    private static readonly TimeSpan BetweenLooks = TimeSpan.FromSeconds(1);
+    // How soon after one change of the house, or of its lights, another may come: every tab outdoors is told of each.
+    internal static readonly TimeSpan BetweenLooks = TimeSpan.FromSeconds(1);
 
     private const string DressedHouseAt = "dressed-house-at";
+    private const string SwitchedLightsAt = "switched-lights-at";
 
     /// <summary>What a player whose house found no plot is told, at the start of the lane.</summary>
     public const string LaneIsFull = "Every plot on Cat Homes Lane is taken just now, so your house isn't on it yet.";
@@ -75,13 +76,7 @@ public sealed partial class GameHub
     {
         ArgumentNullException.ThrowIfNull(look);
         await EnsureCurrentTab();
-        var now = time.GetUtcNow();
-        if (Context.Items.TryGetValue(DressedHouseAt, out var last) && last is DateTimeOffset before && now - before < BetweenLooks)
-        {
-            throw new HubException("The paint is still wet. Try again in a moment.");
-        }
-
-        Context.Items[DressedHouseAt] = now;
+        EnsureNotTooSoon(DressedHouseAt, "The paint is still wet. Try again in a moment.");
         var saved = await PlayersRule(() => homes.DressAsync(PlayerId, look.ToLook(), Context.ConnectionAborted));
         await TellLaneAsync(lane => lane.Changed(PlayerId));
         return HouseLookView.From(saved);
@@ -90,9 +85,22 @@ public sealed partial class GameHub
     /// <summary>Keeps the lights of the player's house off on the lane, so that it tells nobody they are online, or no longer.</summary>
     public async Task<HomeView> KeepLightsOff(bool off)
     {
+        EnsureNotTooSoon(SwitchedLightsAt, "Not so fast with the switch. Try again in a moment.");
         var home = await Furnish(() => homes.KeepLightsOffAsync(PlayerId, off, Context.ConnectionAborted));
         await TellLaneAsync(lane => lane.Changed(PlayerId));
         return home;
+    }
+
+    // Refuses, with <why>, what this connection did less than a moment ago (<what>, kept with the connection).
+    private void EnsureNotTooSoon(string what, string why)
+    {
+        var now = time.GetUtcNow();
+        if (Context.Items.TryGetValue(what, out var last) && last is DateTimeOffset before && now - before < BetweenLooks)
+        {
+            throw new HubException(why);
+        }
+
+        Context.Items[what] = now;
     }
 
     private async Task<OutsideView> OutsideOfAsync(Wardrobe wardrobe) =>
@@ -138,7 +146,7 @@ public sealed partial class GameHub
     }
 
     // The lane's plots for a cat coming into the open world of <worldId>; none where there is no lane, or it doesn't answer
-    // within a moment (the next change of a plot shows that one). Never holds up the way in.
+    // within a moment: the tab is told of it once it does. Never holds up the way in.
     private async Task<IReadOnlyList<PlotView>?> LaneOfAsync(string worldId, string key)
     {
         var all = rooms.OfWorld(worldId).All;
@@ -152,14 +160,34 @@ public sealed partial class GameHub
             return LaneExamples.On(all);
         }
 
+        var asked = Lane.Current();
         try
         {
-            return await Lane.Current().WaitAsync(LaneWait, time);
+            return await asked.WaitAsync(LaneWait, time);
+        }
+        catch (TimeoutException e) when (!asked.IsCompleted)
+        {
+            LogLaneNotAsked(logger, e, PlayerId);
+            _ = TellOnceItAnswersAsync(asked, Clients.Caller, logger, PlayerId);
+            return null;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             LogLaneNotAsked(logger, e, PlayerId);
             return null;
+        }
+    }
+
+    // The whole lane, for the tab that came in without it. Outlives the call, and so the hub: it is given all it needs.
+    private static async Task TellOnceItAnswersAsync(Task<IReadOnlyList<PlotView>> asked, IGameClient tab, ILogger logger, Guid playerId)
+    {
+        try
+        {
+            await tab.LaneChanged(await asked);
+        }
+        catch (Exception e)
+        {
+            LogLaneNotAsked(logger, e, playerId);
         }
     }
 

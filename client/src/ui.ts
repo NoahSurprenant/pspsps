@@ -415,9 +415,15 @@ export class Overlay {
     this.here = { roomId, roomName };
   }
 
-  /** The exits of the room the cat has walked into, in place of the last room's. */
+  /** The exits of the room the cat has walked into, in place of the last room's. A focused one that is gone leaves the focus at the top. */
   setExits(exits: Exit[], throughDoor: (door: DoorView) => void): void {
-    this.root.querySelector<HTMLElement>("nav.doors")?.replaceChildren(...exitButtons(exits, throughDoor));
+    const nav = this.root.querySelector<HTMLElement>("nav.doors");
+    // They change under the player's fingers (a neighbour's lights go on): the focus stays on the door it was on.
+    const focused = document.activeElement instanceof HTMLElement && nav?.contains(document.activeElement) ? document.activeElement.dataset.door : undefined;
+    nav?.replaceChildren(...exitButtons(exits, throughDoor));
+    if (focused === undefined) return;
+    const buttons = [...nav?.querySelectorAll("button") ?? []];
+    (buttons.find((each) => each.dataset.door === focused) ?? this.root.querySelector<HTMLElement>(".keyboard-links button"))?.focus({ preventScroll: true });
   }
 
   /**
@@ -1476,6 +1482,7 @@ function exitButtons(exits: Exit[], throughDoor: (door: DoorView) => void): HTML
   const locals = exits.map((exit) => exit.local);
   return exits.map(({ door, local, width, depth, roomId }) => {
     const go = button(`${exitAction(local, { width, depth }, roomId)} ${door.toRoomName}${exitSide(local, locals)}`, () => throughDoor(door));
+    go.dataset.door = door.id;
     // A hatch drawn in the room swings open while its button has the focus, as it does under the pointer.
     if (door.hatch) openOnFocus(go, door.id);
     return go;

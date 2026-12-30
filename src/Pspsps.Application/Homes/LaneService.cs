@@ -101,7 +101,7 @@ internal sealed class LaneService(IApplicationDbContext db, TimeProvider time) :
         return found.PlotId;
     }
 
-    public async Task SeenAsync(IReadOnlyCollection<Guid> ownerIds, CancellationToken cancellationToken)
+    public async Task SeenAsync(IReadOnlyCollection<Guid> ownerIds, TimeSpan ago, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(ownerIds);
         if (ownerIds.Count == 0)
@@ -109,9 +109,9 @@ internal sealed class LaneService(IApplicationDbContext db, TimeProvider time) :
             return;
         }
 
-        var now = time.GetUtcNow();
-        await db.LanePlots.Where(plot => ownerIds.Contains(plot.OwnerId))
-            .ExecuteUpdateAsync(plot => plot.SetProperty(p => p.LastSeen, now), cancellationToken);
+        var then = time.GetUtcNow() - ago;
+        await db.LanePlots.Where(plot => ownerIds.Contains(plot.OwnerId) && plot.LastSeen < then)
+            .ExecuteUpdateAsync(plot => plot.SetProperty(p => p.LastSeen, then), cancellationToken);
     }
 
     public Task FreeAsync(Guid ownerId, CancellationToken cancellationToken) =>

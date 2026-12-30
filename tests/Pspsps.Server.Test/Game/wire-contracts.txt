@@ -807,7 +807,7 @@ grain ILaneGrain 1: Task Came(Guid ownerId)
 grain ILaneGrain 1: Task Changed(Guid ownerId)
 grain ILaneGrain 1: Task Free(Guid ownerId)
 type ChunkView 14: IReadOnlyList<PlotSpotView> Plots
-type HomeView 5: Boolean LightsOff
+type HomeView 5: Boolean? LightsOff
 type RoomSnapshot 25: IReadOnlyList<PlotView> Lane
 type PlotSpotView 0: String Id
 type PlotSpotView 1: Double X

@@ -352,13 +352,23 @@ public sealed record HomeView(
     [property: Id(2)] string Visitors,
     [property: Id(3)] IReadOnlyList<FurnitureView> Furniture,
     [property: Id(4)] int Version = 0,
-    [property: Id(5)] bool LightsOff = false)
+    [property: Id(5)] bool? LightsOff = null)
 {
     public static HomeView From(HomePlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
         return new(
             plan.OwnerId, plan.OwnerName, plan.Visitors.ToString(), [.. plan.Furniture.Select(FurnitureView.From)], plan.Version, plan.LightsOff);
+    }
+
+    /// <summary>The home as anyone but its owner is told of it: not whether the lights are kept off, which would tell what a dark house doesn't.</summary>
+    public HomeView ForVisitors() => this with { LightsOff = null };
+
+    /// <summary>Whether a visitor sees the same home in <paramref name="other"/>, whichever is newer.</summary>
+    public bool ShowsAs(HomeView other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return OwnerId == other.OwnerId && OwnerName == other.OwnerName && Visitors == other.Visitors && Furniture.SequenceEqual(other.Furniture);
     }
 
     /// <summary>The furniture as the room's decoration.</summary>
