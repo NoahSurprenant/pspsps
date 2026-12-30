@@ -88,7 +88,9 @@ public sealed class DjMixGrainTests
         Game.GrainClock.Advance(TimeSpan.FromSeconds(20));
 
         await grain.Cast<IGrainManagementExtension>().DeactivateOnIdle();
-        // Nothing counts until the browser is back and says what plays.
+        // Answered by the next activation, once the old one has gone (as the hub says it when the connection closes): nothing
+        // counts until the browser is back and says what plays.
+        await grain.Play(0);
         Game.GrainClock.Advance(TimeSpan.FromSeconds(30));
         await grain.Play(1);
         Game.GrainClock.Advance(TimeSpan.FromSeconds(10));
