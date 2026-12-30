@@ -1668,16 +1668,19 @@ const hands: Record<(typeof handIds)[number], HandMaker> = {
     part(pawBand(scene, `${name}-cuff`, 0.05, 0.17, 0.03), cuffTeal, 0);
     part(pawBand(scene, `${name}-cuff-edge`, 0.035, 0.06, 0.04), cuffDark, 1);
     const front = pawHalf + 0.03;
-    part(CreateBox(`${name}-cuff-shine`, { width: 0.26, height: 0.03, depth: 0.01 }, scene), cuffLight, 2).position.set(0, 0.135, front + 0.045);
+    // No line round the shine: it would hide the stud and the strap that lie over it.
+    const shine = part(CreateBox(`${name}-cuff-shine`, { width: 0.26, height: 0.03, depth: 0.01 }, scene), cuffLight, 2);
+    shine.position.set(0, 0.135, front + 0.04);
+    shine.renderOutline = false;
     if (side > 0) {
       const stud = part(CreateCylinder(`${name}-cuff-stud`, { height: 0.02, diameter: 0.07, tessellation: 12 }, scene), studGrey, 3);
       stud.rotation.x = Math.PI / 2;
-      stud.position.set(-0.08, 0.105, front + 0.082);
+      stud.position.set(-0.08, 0.105, front + 0.05);
     } else {
       for (const [k, lean] of [[0, 0.7], [1, -0.5]] as const) {
         const strap = part(CreateBox(`${name}-cuff-strap-${k}`, { width: 0.05, height: 0.15, depth: 0.012 }, scene), cuffDark, 3);
         strap.rotation.z = lean;
-        strap.position.set(0.03 - k * 0.07, 0.11, front + 0.082 + k * 0.004);
+        strap.position.set(0.03 - k * 0.07, 0.11, front + 0.05);
       }
     }
   },
