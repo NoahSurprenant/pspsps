@@ -88,7 +88,8 @@ the same rectangle (`doorBox`, `client/src/doors.ts`), which debug mode draws. T
 (`DoorHatch.IsSecret`: the Plaza's manhole, the Night Club's speaker, the Peakside Phones' booth): walking onto one only
 walks, and a cat goes down it when it is clicked, or by its keyboard button. Nothing on screen says where a door leads: the
 names over the doors show in debug mode alone, and what is drawn there (a door, a gate, an arch or stairs, with a mat, which lies
-swept in winter and lit at night outdoors) has to say that there is one. `EveryDoorTests` holds every room to that. The café and shop open onto Town Square. The outdoor rooms are joined by exits on the edges they face: the plaza
+swept in winter and lit at night outdoors) has to say that there is one. A door that refuses the cat (sealed, or the room past it full) is not taken again by a step or a tap
+on the floor until the cat has walked off it (`DoorWalks.doorTaken`). `EveryDoorTests` holds every room to that. The café and shop open onto Town Square. The outdoor rooms are joined by exits on the edges they face: the plaza
 runs west to the dock and east to the fort; Town Square runs west to the fort and east to the forest; the fort leads
 north to the ice rink; the dock leads north to Peakside Village and west to the beach; the beach and the village
 both lead north to Scratching Peaks; the forest leads east to the cove and north to the mine, and the mine leads north
@@ -114,8 +115,8 @@ lighthouse; Peakside Village's Lodge, whose porch steps are the prop): that prop
 "Through the door to" button. The Peakside Phones' phone booth is a hatch too, the secret way down to the Agents' Command
 Room ("Step into the booth to"; its glass door swings open when pointed at), whose tube leads back up ("Ride the tube
 to"). The Hotel's three floors, the lobby, the Hotel Spa and the Hotel Roof, are joined only by its elevator: in front of the
-gold doors drawn in each floor's left wall lie two mats, each a hatch (`hotel-elevator-up`, `hotel-elevator-down`, "Ride the
-elevator to"), one to each other floor. The lobby also has a door in its right wall to the Pet Shop, which comes out of the
+gold doors drawn in each floor's left wall lie two mats, each a hatch ("Ride the elevator to"), one to each other floor, with a picture of where it goes: a bell for the
+lobby, a drop of water for the Spa, a sun for the Roof (`hotel-lift-to-lobby`, `-spa`, `-roof`). The lobby also has a door in its right wall to the Pet Shop, which comes out of the
 stone arch there (`petshop-stone-arch`, a building's door as the lighthouse's is). The Pet Shop's side door, drawn in its right wall, leads out to the Pet Park, an open-air room off the map like
 the Frost Pavilion, whose gate leads back to the Plaza by the park gate at its back left, up a path of its own. The wooden
 arch at the back of Peakside Village leads out to the Wildpaw Glade, an open-air clearing off the map; the arch's mat lies

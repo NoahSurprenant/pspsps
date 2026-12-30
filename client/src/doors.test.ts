@@ -171,6 +171,38 @@ describe("inBuilding", () => {
   });
 });
 
+describe("a door that refused the cat", () => {
+  const sealed: DoorView = { ...cafe, id: "snow-dojo", x: -5.9, z: -3.6, edge: "west", back: 0.8, requires: "ninja", hatch: "courtyard-snow-bridge" };
+  const other: DoorView = { ...cafe, id: "dojo", x: 0, z: 6, edge: "north", back: 1.05 };
+  const doors = [sealed, other];
+
+  it("lets the cat walk off it, step by step, and is taken again once the cat has left it", () => {
+    const walks = new DoorWalks();
+    expect(walks.doorTaken(doors, { x: -4.9, z: -3.6 }, { x: -5.6, z: -3.6 })).toBe(sealed);
+    walks.stoodOn(sealed);
+
+    expect(walks.doorTaken(doors, { x: -5.9, z: -3.6 }, { x: -5.2, z: -3.6 }), "a step that ends on it still").toBeUndefined();
+    expect(walks.doorTaken(doors, { x: -5.2, z: -3.6 }, { x: -4.5, z: -3.6 })).toBeUndefined();
+    expect(walks.doorTaken(doors, { x: -5.2, z: -3.6 }, { x: -5.9, z: -3.6 }), "turned back before it was off it").toBeUndefined();
+    expect(walks.doorTaken(doors, { x: -4.5, z: -3.6 }, { x: -5.2, z: -3.6 }), "back onto it from outside").toBe(sealed);
+  });
+
+  it("holds no other door shut, nor the same one in another room", () => {
+    const walks = new DoorWalks();
+    walks.stoodOn(sealed);
+    expect(walks.doorTaken(doors, { x: -5.9, z: -3.6 }, { x: 0, z: 6.5 })).toBe(other);
+    const elsewhere = { ...sealed, toRoomId: "elsewhere" };
+    expect(walks.doorTaken([elsewhere], { x: -5.9, z: -3.6 }, { x: -5.9, z: -3.6 })).toBe(elsewhere);
+  });
+
+  it("is forgotten when the cat comes in clear of every door", () => {
+    const walks = new DoorWalks();
+    walks.stoodOn(sealed);
+    walks.stoodOn(undefined);
+    expect(walks.doorTaken(doors, { x: -5.9, z: -3.6 }, { x: -5.9, z: -3.6 })).toBe(sealed);
+  });
+});
+
 describe("DoorWalks", () => {
   it("goes through with the latest walk only", () => {
     const walks = new DoorWalks();
@@ -250,5 +282,8 @@ describe("the agents' secret way in and out", () => {
 
     expect(exitAction(elevator, { width: 20, depth: 12 }, "hotel")).toBe("Ride the elevator to");
     expect(exitAction({ ...elevator, hatch: "hotel-elevator-down" }, { width: 20, depth: 12 }, "hotel-spa")).toBe("Ride the elevator to");
+    for (const hatch of ["hotel-lift-to-lobby", "hotel-lift-to-spa", "hotel-lift-to-roof"]) {
+      expect(exitAction({ ...elevator, hatch }, { width: 20, depth: 12 }, "hotel")).toBe("Ride the elevator to");
+    }
   });
 });

@@ -94677,8 +94677,8 @@
           {
             "kind": "hotel-juice-bar",
             "spot": {
-              "x": -8.6,
-              "z": -1.9
+              "x": -8.85,
+              "z": -2.55
             },
             "radius": 1.1,
             "facing": -1.5708,
@@ -94687,8 +94687,8 @@
           {
             "kind": "cafe-table",
             "spot": {
-              "x": -8.8,
-              "z": -4
+              "x": -8.2,
+              "z": -4.55
             },
             "radius": 0.9,
             "facing": 0
@@ -94696,8 +94696,8 @@
           {
             "kind": "cafe-table",
             "spot": {
-              "x": -6.6,
-              "z": -4.9
+              "x": -6.2,
+              "z": -5
             },
             "radius": 0.9,
             "facing": 0
@@ -94900,7 +94900,7 @@
             "toRoom": "hotel-spa",
             "toDoor": "hotel",
             "hatch": {
-              "kind": "hotel-elevator-up",
+              "kind": "hotel-lift-to-spa",
               "facing": 0
             }
           },
@@ -94911,7 +94911,7 @@
             "toRoom": "hotel-roof",
             "toDoor": "hotel",
             "hatch": {
-              "kind": "hotel-elevator-up",
+              "kind": "hotel-lift-to-roof",
               "facing": 0
             }
           },
@@ -100074,7 +100074,7 @@
             "toRoom": "hotel",
             "toDoor": "hotel-spa",
             "hatch": {
-              "kind": "hotel-elevator-down",
+              "kind": "hotel-lift-to-lobby",
               "facing": 0
             }
           },
@@ -100085,7 +100085,7 @@
             "toRoom": "hotel-roof",
             "toDoor": "hotel-spa",
             "hatch": {
-              "kind": "hotel-elevator-up",
+              "kind": "hotel-lift-to-roof",
               "facing": 0
             }
           }
@@ -103326,7 +103326,7 @@
             "toRoom": "hotel",
             "toDoor": "hotel-roof",
             "hatch": {
-              "kind": "hotel-elevator-down",
+              "kind": "hotel-lift-to-lobby",
               "facing": 0
             }
           },
@@ -103337,7 +103337,7 @@
             "toRoom": "hotel-spa",
             "toDoor": "hotel-roof",
             "hatch": {
-              "kind": "hotel-elevator-down",
+              "kind": "hotel-lift-to-spa",
               "facing": 0
             }
           }
@@ -415442,6 +415442,422 @@
           ],
           "colour": "#2a2a30",
           "outlined": true
+        }
+      ]
+    },
+    {
+      "kind": "hotel-lift-to-roof",
+      "size": 1.15,
+      "parts": [
+        {
+          "shape": "box",
+          "width": 1.56,
+          "height": 0.024,
+          "depth": 1.36,
+          "at": [
+            0,
+            0.012,
+            0
+          ],
+          "colour": "#d9a521"
+        },
+        {
+          "shape": "box",
+          "width": 1.44,
+          "height": 0.024,
+          "depth": 1.24,
+          "at": [
+            0,
+            0.022,
+            0
+          ],
+          "colour": "#27356b",
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 1.28,
+          "height": 0.02,
+          "depth": 1.08,
+          "at": [
+            0,
+            0.032,
+            0
+          ],
+          "colour": "#3f5bb0",
+          "outlined": false
+        },
+        {
+          "shape": "cylinder",
+          "diameter": 0.46,
+          "height": 0.02,
+          "at": [
+            0,
+            0.044,
+            0
+          ],
+          "colour": "#ffd84a",
+          "sides": 24,
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 0.09,
+          "height": 0.02,
+          "depth": 0.17,
+          "at": [
+            0,
+            0.044,
+            0.38
+          ],
+          "colour": "#ffd84a",
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 0.09,
+          "height": 0.02,
+          "depth": 0.17,
+          "at": [
+            0.269,
+            0.044,
+            0.269
+          ],
+          "colour": "#ffd84a",
+          "turn": [
+            0,
+            0.785,
+            0
+          ],
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 0.09,
+          "height": 0.02,
+          "depth": 0.17,
+          "at": [
+            0.38,
+            0.044,
+            0
+          ],
+          "colour": "#ffd84a",
+          "turn": [
+            0,
+            1.571,
+            0
+          ],
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 0.09,
+          "height": 0.02,
+          "depth": 0.17,
+          "at": [
+            0.269,
+            0.044,
+            -0.269
+          ],
+          "colour": "#ffd84a",
+          "turn": [
+            0,
+            2.356,
+            0
+          ],
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 0.09,
+          "height": 0.02,
+          "depth": 0.17,
+          "at": [
+            0,
+            0.044,
+            -0.38
+          ],
+          "colour": "#ffd84a",
+          "turn": [
+            0,
+            3.142,
+            0
+          ],
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 0.09,
+          "height": 0.02,
+          "depth": 0.17,
+          "at": [
+            -0.269,
+            0.044,
+            -0.269
+          ],
+          "colour": "#ffd84a",
+          "turn": [
+            0,
+            3.927,
+            0
+          ],
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 0.09,
+          "height": 0.02,
+          "depth": 0.17,
+          "at": [
+            -0.38,
+            0.044,
+            0
+          ],
+          "colour": "#ffd84a",
+          "turn": [
+            0,
+            4.712,
+            0
+          ],
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 0.09,
+          "height": 0.02,
+          "depth": 0.17,
+          "at": [
+            -0.269,
+            0.044,
+            0.269
+          ],
+          "colour": "#ffd84a",
+          "turn": [
+            0,
+            5.498,
+            0
+          ],
+          "outlined": false
+        }
+      ]
+    },
+    {
+      "kind": "hotel-lift-to-spa",
+      "size": 1.15,
+      "parts": [
+        {
+          "shape": "box",
+          "width": 1.56,
+          "height": 0.024,
+          "depth": 1.36,
+          "at": [
+            0,
+            0.012,
+            0
+          ],
+          "colour": "#d9a521"
+        },
+        {
+          "shape": "box",
+          "width": 1.44,
+          "height": 0.024,
+          "depth": 1.24,
+          "at": [
+            0,
+            0.022,
+            0
+          ],
+          "colour": "#1f7a80",
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 1.28,
+          "height": 0.02,
+          "depth": 1.08,
+          "at": [
+            0,
+            0.032,
+            0
+          ],
+          "colour": "#36b3b3",
+          "outlined": false
+        },
+        {
+          "shape": "cylinder",
+          "diameter": 0.54,
+          "height": 0.02,
+          "at": [
+            0,
+            0.044,
+            -0.16
+          ],
+          "colour": "#f2fbff",
+          "sides": 24,
+          "outlined": false
+        },
+        {
+          "shape": "cylinder",
+          "diameter": 0.64,
+          "height": 0.02,
+          "at": [
+            0,
+            0.044,
+            0.09
+          ],
+          "colour": "#f2fbff",
+          "sides": 3,
+          "turn": [
+            0,
+            -1.571,
+            0
+          ],
+          "outlined": false
+        },
+        {
+          "shape": "cylinder",
+          "diameter": 0.13,
+          "height": 0.02,
+          "at": [
+            0.12,
+            0.051,
+            -0.24
+          ],
+          "colour": "#8fdcdc",
+          "sides": 24,
+          "outlined": false
+        }
+      ]
+    },
+    {
+      "kind": "hotel-lift-to-lobby",
+      "size": 1.15,
+      "parts": [
+        {
+          "shape": "box",
+          "width": 1.56,
+          "height": 0.024,
+          "depth": 1.36,
+          "at": [
+            0,
+            0.012,
+            0
+          ],
+          "colour": "#d9a521"
+        },
+        {
+          "shape": "box",
+          "width": 1.44,
+          "height": 0.024,
+          "depth": 1.24,
+          "at": [
+            0,
+            0.022,
+            0
+          ],
+          "colour": "#7a2230",
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 1.28,
+          "height": 0.02,
+          "depth": 1.08,
+          "at": [
+            0,
+            0.032,
+            0
+          ],
+          "colour": "#b8394a",
+          "outlined": false
+        },
+        {
+          "shape": "cylinder",
+          "diameter": 0.62,
+          "height": 0.02,
+          "at": [
+            0,
+            0.044,
+            -0.1
+          ],
+          "colour": "#ffd84a",
+          "sides": 24,
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 1.28,
+          "height": 0.02,
+          "depth": 0.34,
+          "at": [
+            0,
+            0.051,
+            -0.37
+          ],
+          "colour": "#b8394a",
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 0.8,
+          "height": 0.02,
+          "depth": 0.1,
+          "at": [
+            0,
+            0.058,
+            -0.2
+          ],
+          "colour": "#ffd84a",
+          "outlined": false
+        },
+        {
+          "shape": "cylinder",
+          "diameter": 0.14,
+          "height": 0.02,
+          "at": [
+            0,
+            0.051,
+            0.27
+          ],
+          "colour": "#ffd84a",
+          "sides": 24,
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 0.07,
+          "height": 0.02,
+          "depth": 0.14,
+          "at": [
+            -0.44,
+            0.044,
+            0.2
+          ],
+          "colour": "#ffd84a",
+          "turn": [
+            0,
+            -0.7,
+            0
+          ],
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 0.07,
+          "height": 0.02,
+          "depth": 0.14,
+          "at": [
+            0.44,
+            0.044,
+            0.2
+          ],
+          "colour": "#ffd84a",
+          "turn": [
+            0,
+            0.7,
+            0
+          ],
+          "outlined": false
         }
       ]
     }

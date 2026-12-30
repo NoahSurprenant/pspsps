@@ -645,6 +645,9 @@ public static class PropKinds
     public const string HotelFloorSign = "hotel-floor-sign";
     public const string HotelElevatorUp = "hotel-elevator-up";
     public const string HotelElevatorDown = "hotel-elevator-down";
+    public const string HotelLiftToLobby = "hotel-lift-to-lobby";
+    public const string HotelLiftToSpa = "hotel-lift-to-spa";
+    public const string HotelLiftToRoof = "hotel-lift-to-roof";
     public const string HotelStepBoard = "hotel-step-board";
     public const string HotelTreadmill = "hotel-treadmill";
     public const string HotelWeights = "hotel-weights";
@@ -766,7 +769,7 @@ public static class PropKinds
         SnowCaveMouth, TuskTable, TuskIcePillar, TuskArch,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
-        HotelSnackTable, HotelFloorSign, HotelElevatorUp, HotelElevatorDown, HotelStepBoard, HotelTreadmill, HotelWeights,
+        HotelSnackTable, HotelFloorSign, HotelElevatorUp, HotelElevatorDown, HotelLiftToLobby, HotelLiftToSpa, HotelLiftToRoof, HotelStepBoard, HotelTreadmill, HotelWeights,
         HotelPunchingBag, HotelGymSound, HotelSpaBench, HotelSpaDivider, HotelGroomingChair, HotelGroomingRecliner, HotelVanity, HotelProductShelf,
         HotelShowerCorner, HotelGroomingStool, HotelTowelBasket, HotelRoofPool, HotelRoofBooth, HotelRoofBench, HotelRoofDaybed, HotelRoofDjTable,
         HotelRoofTill, HotelRoofTowels, HotelRoofLounger, HotelRoofSideTable, HotelRoofPlanter,

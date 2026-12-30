@@ -87,10 +87,12 @@ def wedge(w, d, h, x, y, z, col):
     o.location = (x, y, z); o.data.materials.append(mat(col))
     return o
 
-def text(s, size, x, y, z, col, extrude=0.04, font=None):
+def text(s, size, x, y, z, col, extrude=0.04, font=None, spacing=1, bold=0):
     bpy.ops.object.text_add(location=(0, 0, 0))
     o = bpy.context.active_object
     o.data.body = s; o.data.size = size; o.data.extrude = extrude
+    o.data.space_character = spacing
+    o.data.offset = bold
     o.data.align_x = "CENTER"; o.data.align_y = "CENTER"
     o.data.materials.append(mat(col))
     o.rotation_euler = (math.pi / 2, 0, 0)

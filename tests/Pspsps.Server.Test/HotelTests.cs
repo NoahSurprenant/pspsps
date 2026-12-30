@@ -23,10 +23,10 @@ public sealed class HotelTests
 
     private static readonly string[] Floors = [Lobby, Spa, Roof];
 
-    /// <summary>The lobby's props that step aside for the walks to its elevator and its Pet Shop door, each a little (the plant by the elevator goes to the food court's corner).</summary>
+    /// <summary>The lobby's props that step aside for the walks to its elevator, so its mats are seen, and to its Pet Shop door, each a little (the plant by the elevator goes to the food court's corner).</summary>
     private static readonly Dictionary<string, double> LobbyPropsThatStepAside = new()
     {
-        [PropKinds.Plant] = 5.3, [PropKinds.HotelJuiceBar] = 0.15, [PropKinds.Globe] = 1.4, [PropKinds.HotelSideTable] = 1.6,
+        [PropKinds.Plant] = 5.3, [PropKinds.HotelJuiceBar] = 0.8, [PropKinds.CafeTable] = 1, [PropKinds.Globe] = 1.4, [PropKinds.HotelSideTable] = 1.6,
         [PropKinds.Armchair] = 0.5, [PropKinds.HotelLuggageCart] = 0.75,
     };
 
@@ -34,7 +34,7 @@ public sealed class HotelTests
 
     private static readonly string[] NewKinds =
     [
-        PropKinds.HotelSnackTable, PropKinds.HotelFloorSign, PropKinds.HotelElevatorUp, PropKinds.HotelElevatorDown,
+        PropKinds.HotelSnackTable, PropKinds.HotelFloorSign, PropKinds.HotelLiftToLobby, PropKinds.HotelLiftToSpa, PropKinds.HotelLiftToRoof,
         PropKinds.HotelStepBoard, PropKinds.HotelTreadmill, PropKinds.HotelWeights, PropKinds.HotelPunchingBag, PropKinds.HotelGymSound,
         PropKinds.HotelSpaBench, PropKinds.HotelSpaDivider, PropKinds.HotelGroomingChair, PropKinds.HotelGroomingRecliner, PropKinds.HotelVanity,
         PropKinds.HotelProductShelf, PropKinds.HotelShowerCorner, PropKinds.HotelGroomingStool, PropKinds.HotelTowelBasket,
@@ -52,6 +52,14 @@ public sealed class HotelTests
     private static IEnumerable<(CareStation Station, Prop Prop)> Stations(string id) =>
         Room(id).Props.Where(prop => CareStations.Of(prop.Kind) is not null).Select(prop => (CareStations.Of(prop.Kind)!.Value, prop));
 
+    /// <summary>The mat to each floor, wherever it lies: a bell for the lobby, a drop of water for the Spa, a sun for the Roof.</summary>
+    private static string LiftTo(string floor) => floor switch
+    {
+        Lobby => PropKinds.HotelLiftToLobby,
+        Spa => PropKinds.HotelLiftToSpa,
+        _ => PropKinds.HotelLiftToRoof,
+    };
+
     [TestCase(Lobby, Spa)]
     [TestCase(Lobby, Roof)]
     [TestCase(Spa, Roof)]
@@ -63,7 +71,7 @@ public sealed class HotelTests
         Assert.Multiple(() =>
         {
             Assert.That((up.ToDoor, down.ToDoor), Is.EqualTo((down.Id, up.Id)));
-            Assert.That((up.Hatch?.Kind, down.Hatch?.Kind), Is.EqualTo((PropKinds.HotelElevatorUp, PropKinds.HotelElevatorDown)), "a mat with an arrow the way it goes");
+            Assert.That((up.Hatch?.Kind, down.Hatch?.Kind), Is.EqualTo((LiftTo(upper), LiftTo(lower))), "a mat with a picture of the floor it goes to");
             Assert.That((up.Stairs, down.Stairs), Is.EqualTo(((bool?)null, (bool?)null)), "an elevator, no stairs");
         });
     }
@@ -280,7 +288,7 @@ public sealed class HotelTests
             Assert.That(partsNow, Has.Count.InRange(partsBefore.Count, partsBefore.Count + 20), "only a frog in the creature's place");
             Assert.That(doorsNow, Is.EqualTo(doorsBefore), "its door to the Plaza");
             Assert.That(propsNow.Select(p => (p.Kind, p.Radius, p.Facing, p.Block)), Is.EqualTo(propsBefore.Select(p => (p.Kind, p.Radius, p.Facing, p.Block))), "the same props, each as big and turned as before");
-            Assert.That(propsNow.Zip(propsBefore).Count(pair => pair.First.Spot != pair.Second.Spot), Is.EqualTo(7), "no more than seven step aside");
+            Assert.That(propsNow.Zip(propsBefore).Count(pair => pair.First.Spot != pair.Second.Spot), Is.EqualTo(9), "no more than nine step aside");
             foreach (var (prop, was) in propsNow.Zip(propsBefore))
             {
                 Assert.That(prop.Spot.DistanceTo(was.Spot), Is.LessThanOrEqualTo(LobbyPropsThatStepAside.GetValueOrDefault(prop.Kind)), prop.Kind);
