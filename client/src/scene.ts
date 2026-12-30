@@ -32,8 +32,9 @@ import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
 import { outfitOf as outfitFrom } from "./outfit";
-import { cave, doorBox, doorTitle, hasDoorway, inBuilding, openLandscape, outwardOf, sealedTo } from "./doors";
-import { doorBoxes, type DoorBox } from "./doorShapes";
+import { cave, doorBox, doorTitle, halfWidthOf, hasDoorway, inBuilding, openLandscape, outwardOf, sealedTo } from "./doors";
+import { indoorDoorway, isDoorFront, leavesOf, throughAndBefore } from "./doorways";
+import { Doorways, type Glow } from "./doorwayScene";
 import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, onWorldFloor, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
 import { frogTagOf } from "./frog";
@@ -63,7 +64,7 @@ import { hitboxes, Outlines, roomShapes } from "./debugShapes";
 import { besideSpots, wayToUse } from "./approach";
 import { catalogueStandKind } from "./catalogue";
 import { Portraits } from "./portrait";
-import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, propAt, propParts, type Part } from "./props";
+import { besideProp, buildParts, designOf, ink, mergeParts, meshOf, propAt, propParts, type Part, type PropDesign } from "./props";
 import { groundPatchHeight } from "./groundHeight";
 import { hatchOpening, hatchParts, hatchSwing, partsFrom, swingTowards, watchHover } from "./hatches";
 import { bubbleOffsetY, CatLook, wrapBubble } from "./look";
@@ -78,8 +79,9 @@ import { modelData } from "./meshes";
 import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
 import { noon } from "./daylight";
-import { OutdoorLight } from "./daylightScene";
-import { doorPools, glowSpots, hasLitScenery, sceneryGlow, sceneryPools } from "./lampGlow";
+import { OutdoorLight, ungraded } from "./daylightScene";
+import { daylight } from "./daylight";
+import { glowSpots, hasLitScenery, sceneryGlow, sceneryPools } from "./lampGlow";
 import { gardenHit, gardenKinds } from "./garden";
 import { GardenShow, type GardenProp } from "./gardenScene";
 import { flightSeconds, soapyAt, targetKinds, throwReach } from "./throwing";
@@ -176,6 +178,8 @@ export class RoomScene {
   private groundPatches = 0;
   private readonly doorLabels: { label: TextBlock; anchor: AbstractMesh; length: number }[] = [];
   // The doors drawn as hatches (hatches.ts): the hinge each lid swings on, how open it is, and its name.
+  // The open doorways and the light out of them (doorwayScene.ts), and the pointer's door.
+  private doorways: Doorways | undefined;
   private readonly hatches: { door: DoorView; hinge: TransformNode | undefined; openness: number; label: TextBlock; sealed: boolean }[] = [];
   // Whether the player is a ninja, and the doors drawn sealed to them (DoorView.requires): what shows they are sealed, and
   // the name to give each when they open to the player.
@@ -590,6 +594,7 @@ export class RoomScene {
     this.groundPatches = 0;
     this.doorLabels.length = 0;
     this.hatches.length = 0;
+    this.doorways = new Doorways(this.scene, globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
     this.sealedDoors.length = 0;
     this.hatchMeshes.clear();
     this.stopHover?.();
@@ -800,10 +805,10 @@ export class RoomScene {
     };
     // A hatch swings open while a mouse is over it, and shuts once it leaves (watchHover).
     const canvas = this.engine.getRenderingCanvas();
-    if (this.hatches.length > 0 && canvas) {
+    if (doors.size > 0 && canvas) {
       this.stopHover = watchHover(canvas, (x, y) => {
-        const over = scene.pick(x, y, (mesh) => this.hatchMeshes.has(mesh));
-        return over?.pickedMesh ? this.hatchMeshes.get(over.pickedMesh) : undefined;
+        const over = scene.pick(x, y, (mesh) => doors.has(mesh));
+        return over?.pickedMesh ? doors.get(over.pickedMesh)?.id : undefined;
       });
     }
     this.scene.onPointerDown = (event) => {
@@ -820,6 +825,8 @@ export class RoomScene {
       this.gardens?.step(seconds);
       this.stackDoorLabels();
       this.swingHatches(seconds);
+      const own = this.playerId === undefined ? undefined : this.positionOf(this.playerId);
+      this.doorways?.step(seconds, own, (door) => hatchOpening.isOpen(door.id), this.outdoorLight?.glow ?? 0);
       for (const animate of animations) {
         animate(seconds);
       }
@@ -965,7 +972,7 @@ export class RoomScene {
     roomDoors.forEach((door, index) => {
       const placed = chunk.doors[index] ?? door;
       const lift = this.chunks ? worldHeight(this.chunks, placed) : 0;
-      const parts = door.hatch ? this.drawHatch(door, placed, lift, at) : this.under(at, () => this.drawDoor(door, chunk, lift));
+      const parts = door.hatch ? this.drawHatch(door, placed, lift, at) : this.drawDoor(door, placed, chunk, lift, at);
       for (const part of parts) {
         doors.set(part, placed);
       }
@@ -1228,7 +1235,7 @@ export class RoomScene {
     const lit = (this.chunks ?? [arrival]).filter((chunk) => hasLitScenery(chunk.roomId));
     const scenery = lit.flatMap((chunk) => sceneryGlow(chunk.roomId, lookOf(chunk.roomId, chunk.look).backdrop(chunk, wallHeight), chunk));
     const chunks = this.chunks ?? [arrival];
-    const pools = [...lit.flatMap((chunk) => sceneryPools(chunk.roomId, chunk)), ...doorPools(chunks.flatMap((chunk) => chunk.doors), (door) => worldHeight(chunks, door))];
+    const pools = [...lit.flatMap((chunk) => sceneryPools(chunk.roomId, chunk))];
     this.outdoorLight = new OutdoorLight(this.scene, skyHere, [...lamps, ...scenery], pitch, pools);
     this.outdoorLight.update(this.litHour());
   }
@@ -1618,23 +1625,37 @@ export class RoomScene {
   }
 
   /**
-   * Draws a room exit as a doorway and mat by the back wall, or as a mat before the door the room draws.
-   * Returns the meshes that a click can use to take the exit.
+   * Draws a room's exit: a doorway in the back wall, its door ajar, or at the door the room draws itself (a gate, a tunnel, a
+   * flight of stairs) the light that falls out of it. Returns the meshes that a click can use to take the exit.
    */
-  private drawDoor(door: DoorView, room: Pick<RoomSnapshot, "roomId" | "width" | "depth">, lift: number): AbstractMesh[] {
+  private drawDoor(door: DoorView, placed: DoorView, room: Pick<RoomSnapshot, "roomId" | "width" | "depth">, lift: number, at: TransformNode): AbstractMesh[] {
     const name = `door-${door.id}`;
-    // All but the ink under the mat takes the exit.
-    const [edge, ...taps] = this.drawDoorBoxes(name, doorBoxes(door, room, lift));
-    if (edge) edge.isPickable = false;
     const doorway = hasDoorway(door, room, room.roomId);
+    const outside = openLandscape(door.toRoomId);
+    const inside = !openLandscape(room.roomId);
+    const night = daylight(this.hourNow()).glow > 0.5;
+    const { still, leaves } = doorway ? indoorDoorway(door, room, outside, night) : { still: [], leaves: [] };
+    const taps: AbstractMesh[] = [];
+    const drawn = buildParts(this.scene, `${name}-doorway`, still, { moves: true });
+    if (drawn) {
+      drawn.parent = at;
+      taps.push(drawn);
+    }
+    const out = outwardOf(door.edge);
+    const back = doorway ? room.depth / 2 - 0.15 - door.z : (door.back ?? door.radius) - 0.05;
+    const glow: Glow = { colour: outside && inside ? (night ? "#a9b8ff" : "#fff8dc") : "#ffd48a", day: doorway ? 0.62 : 0.3, night: doorway ? 0.62 : 0.55, answer: 0.3 };
+    const sealed = sealedTo(door, this.ninja, this.snowGem);
+    taps.push(...(this.doorways?.add(placed, at, leaves, {
+      sill: { x: door.x + out.x * back, y: doorway ? 0 : lift, z: door.z + out.z * back }, turn: Math.atan2(out.x, out.z), width: halfWidthOf(door) * 2 * 0.95, length: back + door.radius + 0.9, glow,
+    }, sealed) ?? []));
     const high = cave(room.roomId) || door.stairs === true || inBuilding(door, room) ? 1.5 : 0.5;
     // Within the doorway so the sign stays below the room bar on short screens.
-    const label = doorway
+    const label = this.under(at, () => (doorway
       ? this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, 2.15, room.depth / 2 - 0.16)
-      : this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, lift + high, door.z);
-    this.sealIfSealed(door, label, () => this.drawRope(name, door, doorway ? 0 : lift));
-    const opening = doorway ? undefined : this.doorOpening(name, door, lift);
-    return [...(doorway || !edge ? [] : [edge]), ...taps, ...(opening ? [opening] : [])];
+      : this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, lift + high, door.z)));
+    this.sealIfSealed(door, label, () => this.under(at, () => this.drawRope(name, door, doorway ? 0 : lift)));
+    const opening = doorway ? undefined : this.under(at, () => this.doorOpening(name, door, lift));
+    return [...taps, ...(opening ? [opening] : [])];
   }
 
   /**
@@ -1651,18 +1672,6 @@ export class RoomScene {
     pane.position.set(door.x + out.x * back, lift + height / 2, door.z + out.z * back);
     pane.visibility = 0;
     return pane;
-  }
-
-  /** The boxes of a door as meshes, each called after it. */
-  private drawDoorBoxes(name: string, boxes: readonly DoorBox[]): Mesh[] {
-    return boxes.map(({ name: part, width, height, depth, at, colour }) => {
-      const called = `${name}-${part}`;
-      const box = CreateBox(called, { width, height, depth }, this.scene);
-      box.position.set(...at);
-      // Never under winter's snow: a mat is swept.
-      box.material = flat(this.scene, called, colour);
-      return box;
-    });
   }
 
   /**
@@ -1911,6 +1920,7 @@ export class RoomScene {
     root.parent = at;
     root.position.set(door.x, lift, door.z);
     root.rotation.y = door.hatchFacing ?? 0;
+    if (design && isDoorFront(door.hatch)) return this.drawDoorFront(door, placed, design, root, lift);
     const { fixed, lid, hinge } = hatchParts(design ?? { parts: [] });
     const meshes: AbstractMesh[] = [];
     const still = buildParts(this.scene, `${name}-base`, fixed, { moves: true });
@@ -1936,6 +1946,31 @@ export class RoomScene {
     // Its rope across its foot, where a cat stands to go through.
     this.sealIfSealed(door, label, () => this.under(at, () => this.drawRope(name, door, lift)));
     return meshes;
+  }
+
+  /** Draws the front of a building's door (doorways.ts), standing in the building's own: what is seen through it, its leaves ajar, and the light out of it. */
+  private drawDoorFront(door: DoorView, placed: DoorView, design: PropDesign, root: TransformNode, lift: number): AbstractMesh[] {
+    const name = `door-${door.id}`;
+    const taps: AbstractMesh[] = [];
+    const { through, before } = throughAndBefore(design.parts);
+    for (const [part, parts] of [["through", through], ["front", before]] as const) {
+      const mesh = buildParts(this.scene, `${name}-${part}`, parts, { moves: true });
+      if (!mesh) continue;
+      mesh.parent = root;
+      // The room behind the door is lit whatever the hour.
+      if (part === "through" && mesh.material instanceof StandardMaterial) {
+        mesh.material = mesh.material.clone(`${name}-through`);
+        ungraded(mesh.material as StandardMaterial);
+      }
+      taps.push(mesh);
+    }
+    const [opening] = design.parts;
+    const sill = { x: opening?.at[0] ?? 0, y: 0, z: (opening?.at[2] ?? 0) - 0.05 };
+    const width = opening?.shape === "box" ? opening.width : door.radius * 2;
+    const glow: Glow = { colour: opening?.colour ?? "#ffd48a", day: 0.28, night: 0.85, answer: 0.35 };
+    taps.push(...(this.doorways?.add(placed, root, leavesOf(design), { sill, turn: 0, width, length: 2.2, glow }, false) ?? []));
+    this.under(root.parent as TransformNode, () => this.labelDoor(name, door.toRoomName, door.x, lift + 1.5, door.z));
+    return taps;
   }
 
   /** Swings each hatch's lid towards open or shut: open while pointed at, its button focused, or the player's cat on it. */

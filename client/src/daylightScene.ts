@@ -52,6 +52,11 @@ export class OutdoorLight {
     this.halos = haloMesh(scene, spots, pitch, pools);
   }
 
+  /** How strongly the lamps glow now, 0 (out) to 1. */
+  get glow(): number {
+    return Number.isNaN(this.minute) ? 0 : this.light.glow;
+  }
+
   /** The cat walked under another room's sky. */
   setSky(sky: Color4): void {
     this.sky = sky;
