@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Pspsps.Application.Abstractions;
 using Pspsps.Domain.Friends;
 using Pspsps.Domain.Homes;
+using Pspsps.Domain.Moderation;
 
 namespace Pspsps.Application.Homes;
 
@@ -12,19 +13,21 @@ internal sealed class LaneService(IApplicationDbContext db, TimeProvider time) :
 
     public async Task<IReadOnlyList<LaneHouse>> ListAsync(CancellationToken cancellationToken)
     {
-        var banned = Banned();
+        var bans = Bans();
         var houses = await (
             from plot in db.LanePlots.AsNoTracking()
             join owner in db.Players.AsNoTracking() on plot.OwnerId equals owner.Id
             join home in db.Homes.AsNoTracking() on plot.OwnerId equals home.OwnerId into kept
             from home in kept.DefaultIfEmpty()
+            join ban in bans on plot.OwnerId equals ban.PlayerId into banned
+            from ban in banned.DefaultIfEmpty()
             orderby plot.PlotId
             select new
             {
                 plot.PlotId, plot.OwnerId, owner.DisplayName, owner.IsGuest, plot.LastSeen,
                 Look = home == null ? null : home.OwnLook,
                 LightsOff = home != null && home.LightsOff,
-                IsOpen = home != null && home.Visitors == HomeVisitors.Anyone && !banned.Contains(plot.OwnerId),
+                IsOpen = home != null && home.Visitors == HomeVisitors.Anyone && ban == null,
             }).ToListAsync(cancellationToken);
         return
         [
@@ -34,11 +37,11 @@ internal sealed class LaneService(IApplicationDbContext db, TimeProvider time) :
         ];
     }
 
-    // Whoever is banned now.
-    private IQueryable<Guid> Banned()
+    // The bans in force.
+    private IQueryable<PlayerModeration> Bans()
     {
         var now = time.GetUtcNow();
-        return db.Moderation.Where(m => m.BanReason != null && (m.BannedUntil == null || m.BannedUntil > now)).Select(m => m.PlayerId);
+        return db.Moderation.AsNoTracking().Where(m => m.BanReason != null && (m.BannedUntil == null || m.BannedUntil > now));
     }
 
     public async Task<IReadOnlyDictionary<Guid, bool>> OpenAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken cancellationToken)
@@ -49,7 +52,7 @@ internal sealed class LaneService(IApplicationDbContext db, TimeProvider time) :
             return new Dictionary<Guid, bool>();
         }
 
-        var banned = Banned();
+        var banned = Bans().Select(ban => ban.PlayerId);
         return await db.Homes.AsNoTracking()
             .Where(home => playerIds.Contains(home.OwnerId) && home.Visitors == HomeVisitors.Anyone && !banned.Contains(home.OwnerId))
             .ToDictionaryAsync(home => home.OwnerId, home => home.LightsOff, cancellationToken);
@@ -83,10 +86,12 @@ internal sealed class LaneService(IApplicationDbContext db, TimeProvider time) :
         var held = await (
             from plot in db.LanePlots.AsNoTracking()
             join owner in db.Players.AsNoTracking() on plot.OwnerId equals owner.Id
+            join home in db.Homes.AsNoTracking() on plot.OwnerId equals home.OwnerId into kept
+            from home in kept.DefaultIfEmpty()
             select new
             {
                 plot.PlotId, plot.OwnerId, owner.IsGuest, plot.LastSeen,
-                IsDark = db.Homes.Any(home => home.OwnerId == plot.OwnerId && home.LightsOff),
+                IsDark = home != null && home.LightsOff,
             }).ToListAsync(cancellationToken);
         var neighbours = held
             .Select(plot => new Neighbour(
@@ -142,7 +147,7 @@ internal sealed class LaneService(IApplicationDbContext db, TimeProvider time) :
 
     public Task ClearClosedAsync(CancellationToken cancellationToken)
     {
-        var banned = Banned();
+        var banned = Bans().Select(ban => ban.PlayerId);
         return db.LanePlots
             .Where(plot => banned.Contains(plot.OwnerId) || !db.Homes.Any(home => home.OwnerId == plot.OwnerId && home.Visitors == HomeVisitors.Anyone))
             .ExecuteDeleteAsync(cancellationToken);
