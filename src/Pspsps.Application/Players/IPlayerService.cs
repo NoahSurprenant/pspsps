@@ -88,6 +88,12 @@ public interface IPlayerService
     /// </summary>
     Task<SnowRecord> PlayTuskAsync(Guid playerId, int experience, bool won, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Pays the player <paramref name="coins"/>, and reads nothing after: once they are saved this doesn't fail, for a caller
+    /// that would pay again.
+    /// </summary>
+    Task PayAsync(Guid playerId, int coins, CancellationToken cancellationToken);
+
     /// <summary>Pays the player <paramref name="coins"/> (a catch, a game's prize); the player as saved after.</summary>
     Task<PlayerProfile> EarnCoinsAsync(Guid playerId, int coins, CancellationToken cancellationToken);
 

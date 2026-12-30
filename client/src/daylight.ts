@@ -144,6 +144,9 @@ export function gradingTable(light: Daylight, size: number, layout: "slices" | "
   return table;
 }
 
+/** The hour full day is lit at: under automation, and always where it is always day. */
+export const noon = 12;
+
 /**
  * The hour the outdoors is lit for: the page's ?hour= (0 to 24, fractional) when it gives one; else noon under
  * automation (<webdriver>: the end-to-end tests, which look for the rooms' own colours at any time of day); else the
@@ -158,7 +161,7 @@ function fixedHour(search: string, webdriver: boolean | undefined): number | und
   const asked = new URLSearchParams(search).get("hour");
   const hour = asked === null || asked.trim() === "" ? Number.NaN : Number(asked);
   if (hour >= 0 && hour <= 24) return hour % 24;
-  return webdriver ? 12 : undefined;
+  return webdriver ? noon : undefined;
 }
 
 /**

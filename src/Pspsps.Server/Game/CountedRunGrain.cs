@@ -141,7 +141,7 @@ internal abstract partial class CountedRunGrain<TRun, TPaid>(TimeProvider time, 
 
         // Not the connection's token: a tab that closes right after a game must not cancel the payment.
         await using var scope = scopes.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IPlayerService>().EarnCoinsAsync(this.GetPrimaryKey(), coins, CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<IPlayerService>().PayAsync(this.GetPrimaryKey(), coins, CancellationToken.None);
     }
 
     // Ends the run going if it went unheard too long, at once or all told (or always, for a new run in its place), and pays it.

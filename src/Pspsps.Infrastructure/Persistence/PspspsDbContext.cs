@@ -9,6 +9,7 @@ using Pspsps.Domain.Moderation;
 using Pspsps.Domain.Pets;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
+using Pspsps.Domain.Runs;
 using Pspsps.Domain.Safety;
 using Pspsps.Domain.Weather;
 
@@ -36,6 +37,8 @@ public sealed class PspspsDbContext(DbContextOptions<PspspsDbContext> options)
     public DbSet<Report> Reports => Set<Report>();
 
     public DbSet<MushroomPick> MushroomPicks => Set<MushroomPick>();
+
+    public DbSet<KeptGame> KeptGames => Set<KeptGame>();
 
     public DbSet<RoomVersion> RoomVersions => Set<RoomVersion>();
 

@@ -52,6 +52,7 @@ export class TubeSession {
   /** A click or space: starts the ride, jumps during it, or leaves a result that has been seen. */
   act(): "leave" | undefined {
     if (this.state === "ready") {
+      if (this.bank.away?.()) return undefined;
       this.state = "playing";
       this.starting = this.bank.start();
       this.starting.catch(() => undefined);

@@ -379,4 +379,40 @@ public sealed class RoomFloorTests
 
         Assert.That(RoomBook.Problems(layouts, []), Has.Some.EqualTo($"{id}: the spawn is not on ground a cat can walk on."));
     }
+
+    [Test]
+    public void ACatCouldHaveWalkedTo_TheGroundJoinedToTheSpawn_AndNowhereElse()
+    {
+        // The sand with a rock on it and a hut of one thin wall all round; and an islet out in the sea.
+        Position[] islet = [new(5, -2), new(8, -2), new(8, 2), new(5, 2)];
+        Position[] north = [new(-4, 5), new(-1, 5), new(-1, 5.3), new(-4, 5.3)];
+        Position[] south = [new(-4, 8), new(-1, 8), new(-1, 8.3), new(-4, 8.3)];
+        Position[] west = [new(-4.3, 5), new(-4, 5), new(-4, 8.3), new(-4.3, 8.3)];
+        Position[] east = [new(-1, 5), new(-0.7, 5), new(-0.7, 8.3), new(-1, 8.3)];
+        var beach = Beach([Sand, islet], [Rock, north, south, west, east]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RoomFloor.CanWalkTo(beach, new Position(-2.37, 3.21)), Is.True, "round the rock");
+            Assert.That(RoomFloor.CanWalkTo(beach, new Position(0, -10)), Is.True, "the sand's corner");
+            Assert.That(RoomFloor.CanWalkTo(beach, new Position(-4, 0.4)), Is.True, "right against the rock");
+            Assert.That(RoomFloor.CanWalkTo(beach, new Position(-5, 0)), Is.False, "in the rock");
+            Assert.That(RoomFloor.CanWalkTo(beach, new Position(3, 0)), Is.False, "in the sea");
+            Assert.That(RoomFloor.Walks(beach, new Position(6, 0)), Is.True);
+            Assert.That(RoomFloor.CanWalkTo(beach, new Position(6, 0)), Is.False, "on the islet, which no cat walks to");
+            Assert.That(RoomFloor.Walks(beach, new Position(-2.5, 6.5)), Is.True);
+            Assert.That(RoomFloor.CanWalkTo(beach, new Position(-2.5, 6.5)), Is.False, "shut in the hut");
+            Assert.That(RoomFloor.CanWalkTo(beach, new Position(double.NaN, 0)), Is.False);
+            Assert.That(RoomFloor.CanWalkTo(beach, new Position(double.PositiveInfinity, 0)), Is.False);
+        });
+    }
+
+    [Test]
+    public void ACatCouldHaveWalkedTo_AnySpotOfAPlainRoom()
+    {
+        var plain = new RoomDefinition("r", "R", 20, 20, new Position(0, 0), 10);
+
+        Assert.That(RoomFloor.CanWalkTo(plain, new Position(-9.5, 10)), Is.True);
+        Assert.That(RoomFloor.CanWalkTo(plain, new Position(-10.5, 10)), Is.False);
+    }
 }

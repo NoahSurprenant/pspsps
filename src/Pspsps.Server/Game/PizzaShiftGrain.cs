@@ -2,24 +2,14 @@ using Pspsps.Domain.Pizza;
 
 namespace Pspsps.Server.Game;
 
-internal sealed class PizzaShiftGrain([FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time) : Grain, IPizzaShiftGrain
+/// <summary>A player's shift at the pizza belt, paid by <see cref="PizzaPay"/>.</summary>
+internal sealed class PizzaShiftGrain(
+    [FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time, IServiceScopeFactory scopes, ILogger<PizzaShiftGrain> logger)
+    : ClaimedGameGrain(time, scopes, logger), IPizzaShiftGrain
 {
-    private DateTimeOffset? _started;
+    protected override string Kind => "pizza";
 
-    public Task Start()
-    {
-        _started = time.GetUtcNow();
-        return Task.CompletedTask;
-    }
+    public Task<int> Finish(int score) => EndUnpaid(game => PizzaPay.Coins(score, Since(game)));
 
-    public Task<int> Finish(int score)
-    {
-        if (_started is not { } started)
-        {
-            return Task.FromResult(-1);
-        }
-
-        _started = null;
-        return Task.FromResult(PizzaPay.Coins(score, time.GetUtcNow() - started));
-    }
+    public Task<int> FinishPaid(int run, int score) => End(run, game => PizzaPay.Coins(score, Since(game)));
 }

@@ -13,6 +13,15 @@ describe("the admin app's weather page", () => {
     expect(allowed(false)).toEqual(["clear", "rain", "storm"]);
   });
 
+  it("offers nothing to start where the weather never changes, and says it is so", () => {
+    const summer = { kind: "clear" as const, winter: false, since: "2000-01-01T00:00:00Z", until: "2100-01-01T00:00:00Z", seed: 0, climate: "sunny" as const };
+
+    expect(weatherChoices.filter((choice) => mayStart(choice.kind, true, summer) || mayStart(choice.kind, false, summer))).toEqual([]);
+    expect(weatherLine(summer)).toBe("always summer, under clear skies");
+    expect(weatherLine({ ...summer, kind: "rain", climate: "rainy" })).toBe("always summer, always raining");
+    expect(mayStart("rain", false, { ...summer, climate: null })).toBe(true);
+  });
+
   it("says what the season is and why", () => {
     expect(seasonLine({ holding: "Automatic", winter: true, timeZone: "America/New_York" }))
       .toBe("It is winter, by the calendar (December 1 to the end of February, America/New_York).");

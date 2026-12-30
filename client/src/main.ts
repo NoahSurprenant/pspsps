@@ -12,11 +12,12 @@ import {
 import { lazily, within } from "./lazy";
 import { isUpdated } from "./newVersion";
 import { whenSeen } from "./seen";
-import { ConnectionNote } from "./connectionNote";
+import { ConnectionNote, quietFor } from "./connectionNote";
 import { keepTrying, spread } from "./keepTrying";
+import { SoloGames, type SoloKind, type SoloPaid } from "./soloGames";
 import { drawRoom } from "./roomDrawing";
 import { loadRoom, PendingEvents } from "./pending";
-import { comeBack, saysSentOutAgain, stayAfterRefusal } from "./rejoin";
+import { askTwice, keepsGame, leaveNote, leavesNote, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
 import { openTourBooth, showsGiveTour, tourGuideHat, tourSheet } from "./tourQuiz";
 import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, pawFourTableOf, playPiano, slideRunOf, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
@@ -195,8 +196,13 @@ async function makeStage(): Promise<RoomScene> {
 }
 
 let room: Room | undefined;
-// The room the page showed last, for walking back in after a room lost while it shows none.
-let lastShown: RoomSnapshot | undefined;
+// Where the tab was before the room showing went (one that loads, or was lost), for going back there: at first, where the page
+// this one took the place of was, when it was loaded anew.
+let lastPlace: Place | undefined = takeNote(() => window.sessionStorage, wasReloaded());
+// Since when (performance.now) the tab is on its way back to where it was, while it is.
+let goingBackSince: number | undefined;
+// Set once the player leaves the world for the list of them, which loads the page anew.
+let leavingWorld = false;
 // Decorating the player's own home: what is picked or selected, and the furniture they have (the shop, as last read).
 let decorating: Decorating | undefined;
 let decoratingShop: Shop | undefined;
@@ -274,8 +280,8 @@ declare global {
       garden(roomId: string): { look: GardenView | undefined; stages: Record<string, number | undefined> } | undefined;
       /** Whether the player is aiming a throw. */
       aiming(): boolean;
-      /** The weather drawn in the room showing: what falls and how many, whether it is winter, the snow on the ground, what is thrown. */
-      weather(): { kind: string; winter: boolean; falling: number; snowy: boolean; projectile: string } | undefined;
+      /** The weather drawn in the room showing: what falls and how many, whether it is winter, the snow on the ground, what is thrown, the hour the outdoors is lit for. */
+      weather(): { kind: string; winter: boolean; falling: number; snowy: boolean; projectile: string; hour: number } | undefined;
       /** The IDs of the players this one has muted, as this tab knows them. */
       mutes(): string[];
       /** How many times a room was drawn so far. */
@@ -1029,23 +1035,35 @@ async function asked<T>(call: Promise<T>): Promise<T> {
   }
 }
 
-/**
- * The DJ mixer, docked under the room: a song of the player's own, which only they hear. The server times the loops it
- * plays and pays for them; the room sees the cat dance at the booth, and the floor lights up to the mix for the player.
- */
-async function openDjMixer(view: RoomScene): Promise<void> {
-  const { djMixPanel } = await import("./djMixDialog");
-  const panel = djMixPanel({
-    start: () => asked(connection.startMixing()),
-    loops: (count) => connection.mixLoops(count),
-    finish: async () => {
-      const paid = await asked(connection.finishMixing());
+const soloGames = new SoloGames(connection, isAway, () => connectionNote.asked());
+
+/** The server's side of a sitting at a game of the player's own; what it pays is shown in the room bar. */
+function soloBank(kind: SoloKind) {
+  const { away, start, finish } = soloGames.sitting(kind);
+  return {
+    away, start, left: leftWith,
+    finish: async (score?: number, left?: number): Promise<SoloPaid> => {
+      const paid = await finish(score, left);
       if (me) {
         me = { ...me, coins: paid.totalCoins };
         overlay.setCoins(me.coins);
       }
       return paid;
     },
+  };
+}
+
+/**
+ * The DJ mixer, docked under the room: a song of the player's own, which only they hear. The server times the loops it
+ * plays and pays for them; the room sees the cat dance at the booth, and the floor lights up to the mix for the player.
+ */
+async function openDjMixer(view: RoomScene): Promise<void> {
+  const { djMixPanel } = await import("./djMixDialog");
+  const bank = soloBank("mix");
+  const panel = djMixPanel({
+    start: () => asked(bank.start()),
+    loops: (count) => connection.mixLoops(count),
+    finish: () => asked(bank.finish()),
     left: leftWith,
   }, {
     level: (level) => view.mixLevel(level),
@@ -1352,12 +1370,12 @@ function drawHomePets(here: Room, view: RoomScene, ownerId: string): void {
 // How many times a room was drawn (window.pspsps, for the end-to-end tests).
 let roomsDrawn = 0;
 
-function show(arrived: RoomSnapshot, view: RoomScene): Room {
+/** Shows the room <arrived>; for a tab going <back> to where it was, under the game it is in, if one is open. */
+function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
   // The world's newest weather, which may be newer than the snapshot's.
   const snapshot = { ...arrived, weather: weatherBook.take(arrived.worldId, arrived.weather) ?? null };
   const shown = new Room(snapshot, (playerId) => mutes.has(playerId));
   room = shown;
-  lastShown = snapshot;
   // Decorating is for the home it started in, and a throw aimed for the room it was aimed in.
   decorating = undefined;
   decoratingShop = undefined;
@@ -1409,15 +1427,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
       return herdView(canvas, outfit, catModelFor);
     };
     return () => overlay.showHerding({
-      start: () => connection.startHerding(),
-      finish: async (caught, halfSecondsLeft) => {
-        const paid = await connection.finishHerding(caught, halfSecondsLeft);
-        if (me) {
-          me = { ...me, coins: paid.totalCoins };
-          overlay.setCoins(me.coins);
-        }
-        return paid;
-      },
+      ...soloBank("herding"),
     }, make);
   };
   // The activities that are only the player's own screen: no walk to them, nothing from the server.
@@ -1516,16 +1526,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
         return pizzaView(canvas, outfit, catModelFor);
       };
       return overlay.showPizza({
-        start: () => connection.startPizzaShift(),
-        left: leftWith,
-        finish: async (score) => {
-          const paid = await connection.finishPizzaShift(score);
-          if (me) {
-            me = { ...me, coins: paid.totalCoins };
-            overlay.setCoins(me.coins);
-          }
-          return paid;
-        },
+        ...soloBank("pizza"),
       }, make);
     }
     if (prop.kind === "dock2-speedboat") {
@@ -1535,16 +1536,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
         return tubeView(canvas, outfit, catModelFor);
       };
       return overlay.showTube({
-        start: () => connection.startTubeRide(),
-        left: leftWith,
-        finish: async (score) => {
-          const paid = await connection.finishTubeRide(score);
-          if (me) {
-            me = { ...me, coins: paid.totalCoins };
-            overlay.setCoins(me.coins);
-          }
-          return paid;
-        },
+        ...soloBank("tube"),
       }, make);
     }
     if (prop.kind === "cafe2-sack-trolley") {
@@ -1554,16 +1546,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
         return haulView(canvas, outfit, catModelFor);
       };
       return overlay.showCatnip({
-        start: () => connection.startCatnipHaul(),
-        left: leftWith,
-        finish: async (score) => {
-          const paid = await connection.finishCatnipHaul(score);
-          if (me) {
-            me = { ...me, coins: paid.totalCoins };
-            overlay.setCoins(me.coins);
-          }
-          return paid;
-        },
+        ...soloBank("haul"),
       }, make);
     }
     if (prop.kind === "tunnel-cart") {
@@ -1573,16 +1556,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
         return rideView(canvas, outfit, catModelFor);
       };
       return overlay.showCartRun({
-        start: () => connection.startCartRun(),
-        left: leftWith,
-        finish: async (score) => {
-          const paid = await connection.finishCartRun(score);
-          if (me) {
-            me = { ...me, coins: paid.totalCoins };
-            overlay.setCoins(me.coins);
-          }
-          return paid;
-        },
+        ...soloBank("cart"),
       }, ride);
     }
     // The surf spot opens its own screen, as the binoculars do: no walk to it first.
@@ -1602,7 +1576,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
       }
     },
     (door) => void goThrough(door),
-    () => window.location.reload(),
+    toWorlds,
     me?.coins ?? 0,
     {
       yourCat: () => void openOwnCard(),
@@ -1621,6 +1595,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
     home && isOwnHome(home, me?.id)
       ? { decorate: () => void startDecorating(), visitors: home.visitors, letIn: (visitors) => void letIn(visitors) }
       : undefined,
+    back && { game: keepsGame(overlay.openDialogFor, back, snapshot) },
   );
   overlay.setChatMute(chatMute);
   overlay.setTourGuide(showsGiveTour(snapshot.cats.find((cat) => cat.playerId === me?.id) ?? me, Boolean(snapshot.home)));
@@ -1673,42 +1648,53 @@ function leaveHomeIfSentOut(): void {
   }
 }
 
+/** Where the tab is now; undefined with no room showing. */
+function placeNow(): Place | undefined {
+  return room && placeOf(room.snapshot, ownSpot(), connection.knownAs);
+}
+
+/** Whether the server doesn't have the cat where the page shows it: the connection is down, or the tab is on its way back. */
+function isAway(): boolean {
+  return !connection.up || goingBackSince !== undefined || !room;
+}
+
+/** A tab going back by itself: where to, and what is done when it can't. */
+interface WayBack { place: Place; refused: (error: unknown) => void }
+
 function rejoin(reason: "roomLost" | "reconnected"): void {
   // Lost while the page shows no room (a way back that failed after a load cleared it): the one it showed last.
-  const current = room?.snapshot ?? (picking ? undefined : lastShown);
-  if (current) {
-    void comeBack(
-      reason,
-      current,
-      async (worldId) => {
-        await load(() => connection.returnToWorld(worldId));
-        return room?.snapshot.roomId;
-      },
-      // Back into the home the cat was in, if it still lets the cat in; Town Square if not.
-      current.home ? () => backInto(current.home?.ownerId ?? "") : (roomId) => goTo(roomId, stayAfterRefusal(reason, room)),
-    ).then(() => {
-      djMixer?.resend();
-      surfer?.resend();
-      flyer?.resend();
-    });
+  const place = placeNow() ?? (picking ? undefined : lastPlace);
+  if (!place) return;
+  goingBackSince = performance.now();
+  const ask = () => askTwice(() => connection.returnTo(place), () => connection.up);
+  void load(ask, undefined, undefined, { place, refused: (error) => noWayBack(reason, error) }).finally(() => {
+    goingBackSince = undefined;
+    djMixer?.resend();
+    surfer?.resend();
+    flyer?.resend();
+  });
+}
+
+/** The tab couldn't go back to where it was. Down again (or stopped), it goes once it is back, and there is nothing to say yet. */
+function noWayBack(reason: "roomLost" | "reconnected", error: unknown): void {
+  const stopped = () => !connection.up || isBanned || isReplaced;
+  if (stopped()) return;
+  const player = me;
+  if (reason === "reconnected" && player) {
+    // In no world: the list of them, with why.
+    void reach(() => pickWorld(player, undefined, { text: messageOf(error), error: true }));
+    return;
   }
+  // A room lost as its server stops: the connection goes a moment later, and coming back from that mends it.
+  window.setTimeout(() => {
+    if (!stopped() && !room && goingBackSince === undefined) overlay.problem(messageOf(error));
+  }, quietFor);
 }
 
 /** Goes into a player's home, if it lets this player in: the cat stays where it is otherwise, and is told why. */
 function visitHome(ownerId: string): void {
   const stay = room;
   pick(() => load(() => connection.visitHome(ownerId), stay));
-}
-
-/** Back into a home after the server forgot the cat there; to Town Square when the home no longer lets it in. */
-async function backInto(ownerId: string): Promise<void> {
-  // After a reconnect the cat is in the world's Town Square already: refused, it stays there. After a lost room the page
-  // still shows the home, which the server no longer has the cat in: refused, it goes to Town Square.
-  const stay = room?.snapshot.home?.ownerId === ownerId ? undefined : room;
-  await load(() => connection.visitHome(ownerId), stay);
-  if (!room) {
-    await goTo("town-square");
-  }
 }
 
 async function enter(worldId: string): Promise<void> {
@@ -1732,8 +1718,9 @@ async function goTo(roomId: string, stay?: Room): Promise<void> {
  * A load that fails leaves the page in `stay` (with what it said meanwhile) when the server kept the cat there.
  * The next room is drawn only once <covered> (the curtain over the old one) has settled too.
  */
-async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?: Promise<void>): Promise<void> {
+async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?: Promise<void>, back?: WayBack): Promise<void> {
   walkKeys.stop();
+  lastPlace = placeNow() ?? lastPlace;
   room = undefined;
   loads++;
   try {
@@ -1750,7 +1737,7 @@ async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?:
         looks: (late) => looks.keepLooksFresh(snapshot.looks, late),
         // The big meshes only some rooms have, behind the curtain: drawn without them only when they won't come.
         models: (late) => within(import("./meshes").then(({ loadModels }) => loadModels(looks.modelsOf(snapshot))), modelPatience, late),
-        draw: () => show(snapshot, view),
+        draw: () => show(snapshot, view, back?.place),
         redraw: (here) => redraw(here, view),
         showing: () => room,
       });
@@ -1763,7 +1750,8 @@ async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?:
     // Still in `stay` if the server kept the cat there (a door that refused it, a Go to that couldn't); in no room
     // otherwise.
     room = stay;
-    overlay.problem(messageOf(error));
+    if (back) back.refused(error);
+    else overlay.problem(messageOf(error));
   } finally {
     loads--;
   }
@@ -1779,7 +1767,7 @@ let loads = 0;
 /** The world list; `providers` when they're already known (a guest who just signed in from the sign-in panel). */
 async function pickWorld(player: Player, providers?: string[], note?: Note): Promise<void> {
   me = player;
-  lastShown = undefined;
+  lastPlace = undefined;
   await connection.start();
   setChatMute(player.mute ?? null);
   // A guest can save their cat with any provider the server offers.
@@ -1835,6 +1823,16 @@ function showWorldList(player: Player, worlds: WorldSummary[], saveWith: string[
   );
 }
 
+/** A page loaded anew goes back to where the tab was, as one whose connection dropped does: once it is looked at. */
+async function goBack(player: Player): Promise<void> {
+  me = player;
+  await connection.start();
+  setChatMute(player.mute ?? null);
+  await loadMutes();
+  void showWarning();
+  void rejoinOnceSeen();
+}
+
 async function start(): Promise<void> {
   // As the page was opened: another try, after the game couldn't be reached, still has it to say.
   const search = openedWith;
@@ -1844,6 +1842,9 @@ async function start(): Promise<void> {
   if (note) {
     window.history.replaceState(null, "", window.location.pathname);
   }
+
+  // Nobody to go back as.
+  if (!player || player.ban) lastPlace = undefined;
 
   // A banned player is shown why and until when, not the game (the server would refuse it anyway).
   if (player?.ban) {
@@ -1861,7 +1862,7 @@ async function start(): Promise<void> {
   }
 
   if (player) {
-    await pickWorld(player, undefined, note);
+    await (lastPlace ? goBack(player) : pickWorld(player, undefined, note));
     return;
   }
 
@@ -2540,6 +2541,18 @@ function reach(work: () => Promise<void>): Promise<void> {
     overlay.showTrouble("The town can't be reached just now. Trying again…", again);
   }, () => isBanned || isReplaced);
 }
+
+/** Leaves the world for the list of them. */
+function toWorlds(): void {
+  leavingWorld = true;
+  window.location.reload();
+}
+
+// However the page goes, it leaves word of where the tab was, for a page loaded anew (leavesNote says when not).
+window.addEventListener("pagehide", () => {
+  const goingFor = goingBackSince === undefined ? undefined : performance.now() - goingBackSince;
+  leaveNote(() => window.sessionStorage, leavesNote(leavingWorld || isBanned || isReplaced, goingFor) ? placeNow() ?? lastPlace : undefined);
+});
 
 void reach(start);
 

@@ -2,24 +2,14 @@ using Pspsps.Domain.Catnip;
 
 namespace Pspsps.Server.Game;
 
-internal sealed class CatnipHaulGrain([FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time) : Grain, ICatnipHaulGrain
+/// <summary>A player's game of unloading the catnip truck, paid by <see cref="CatnipPay"/>.</summary>
+internal sealed class CatnipHaulGrain(
+    [FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time, IServiceScopeFactory scopes, ILogger<CatnipHaulGrain> logger)
+    : ClaimedGameGrain(time, scopes, logger), ICatnipHaulGrain
 {
-    private DateTimeOffset? _started;
+    protected override string Kind => "haul";
 
-    public Task Start()
-    {
-        _started = time.GetUtcNow();
-        return Task.CompletedTask;
-    }
+    public Task<int> Finish(int score) => EndUnpaid(game => CatnipPay.Coins(score, Since(game)));
 
-    public Task<int> Finish(int score)
-    {
-        if (_started is not { } started)
-        {
-            return Task.FromResult(-1);
-        }
-
-        _started = null;
-        return Task.FromResult(CatnipPay.Coins(score, time.GetUtcNow() - started));
-    }
+    public Task<int> FinishPaid(int run, int score) => End(run, game => CatnipPay.Coins(score, Since(game)));
 }

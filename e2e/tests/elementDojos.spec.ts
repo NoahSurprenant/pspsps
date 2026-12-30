@@ -61,7 +61,7 @@ async function ninjaIn(page: Page, dojo: string): Promise<void> {
 /** A ninja signed in on <page> loads it anew and goes to <dojo>. */
 async function comeTo(page: Page, dojo: string): Promise<void> {
   // Its page reads what it is as it loads.
-  await page.reload();
+  await page.goto("/");
   await page.getByRole("button", { name: new RegExp(`^${world} · `) }).click();
   await expectRoom(page, "Town Square", comingIn);
   await page.getByRole("button", { name: "World map" }).click();

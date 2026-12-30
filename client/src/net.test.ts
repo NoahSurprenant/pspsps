@@ -10,6 +10,8 @@ describe("messageOf", () => {
 
   it("passes other errors through", () => {
     expect(messageOf(new Error("Network down"))).toBe("Network down");
+    expect(messageOf(new Error("Cannot send data if the connection is not in the 'Connected' State."))).toBe("Connection lost. Getting you back…");
+    expect(messageOf(new Error("Invocation canceled due to the underlying connection being closed."))).toBe("Connection lost. Getting you back…");
     expect(messageOf("odd")).toBe("odd");
   });
 });
