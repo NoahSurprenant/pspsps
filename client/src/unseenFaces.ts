@@ -18,7 +18,7 @@ export function neverFacesTheCamera(x: number, y: number, z: number): boolean {
     // Along the line of sight, less the furthest it leans to any corner of the screen.
     const middle = -down * y + ahead * z;
     const lean = Math.abs(x) * sideways + Math.abs(ahead * y + down * z) * upward;
-    if (!(middle - lean > slack)) return false;
+    if (middle - lean <= slack) return false;
   }
   return true;
 }
