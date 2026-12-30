@@ -3,7 +3,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { WorldGrid, crossing, type Spot } from "../../client/src/worldWay";
 import { pathMiddles, worldGround, type GroundDraft } from "./worldGround";
-import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, tapFloor, tapProp, test, cuttable, gameFits, newPlayer } from "./game";
+import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, hubGuest, tapFloor, tapProp, test, cuttable, gameFits, newPlayer } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
 // published, a guest cat arrives in Town Square and walks to the seams between placed rooms, and the game's own page is
@@ -297,43 +297,28 @@ test("the open world with every draft published looks right where rooms meet, an
   expect(missing, `every room is pictured (skipped: ${skipped.join("; ")})`).toEqual([]);
 });
 
-// The same rooms in the worlds where it is always summer and in one that follows the calendar, at once, each pictured on the
-// winter night the page asks for, and Rainy by day too (screenshots/climate-*.png). The rink itself is frozen by the server's own date.
-test("the pitch is the summer's in the worlds where it is always summer, whatever the season in the others", async ({ browser, baseURL }) => {
-  test.setTimeout(300_000);
+// One server, a cat in each of three worlds at once: the frozen rink comes and goes by the server's own date, but never in the
+// worlds where it is always summer. What the server sends each is all the browser draws (weather.spec.ts looks at that).
+test("the pitch is the summer's in the worlds where it is always summer, whatever the season in the others", async ({ baseURL }) => {
+  interface Snapshot { chunks?: { roomId: string; name: string; props: { kind: string }[] }[]; ball?: { kind: string } | null; weather?: { kind: string; winter: boolean } | null }
   const winterNow = [11, 0, 1].includes(new Date().getUTCMonth());
-  await mkdir("screenshots", { recursive: true });
-  const pitchIn = async (world: string, hour = 22): Promise<string[]> => {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, baseURL });
-    try {
-      const page = await context.newPage();
-      await page.goto(`/?winter=1&hour=${hour}`);
-      await page.getByRole("button", { name: "Play as a guest" }).click();
-      await page.getByRole("button", { name: new RegExp(`^${world} · `) }).click();
-      await expectRoom(page, "Town Square");
-      await page.waitForTimeout(5000);
-      await page.screenshot({ path: `screenshots/climate-${world}-${hour}h-town-square.png` });
-      await page.getByRole("button", { name: "World map" }).click();
-      await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-room="ice-rink"]').click();
-      await page.keyboard.press("Escape");
-      await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "ice-rink", undefined, { timeout: 20_000 });
-      await page.waitForTimeout(5000);
-      await page.screenshot({ path: `screenshots/climate-${world}-${hour}h-rink.png` });
-      return await page.evaluate(() => {
-        const rink = window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "ice-rink");
-        return [...new Set((rink?.props ?? []).map((prop) => prop.kind))].filter((kind) => ["pitch-ball", "goal", "puck", "ice-patch", "rink2-net"].includes(kind)).sort();
-      });
-    } finally {
-      await context.close();
-    }
-  };
+  const guests = await Promise.all(["tabby", "sunny", "rainy"].map(async (world) => ({ world, ...(await hubGuest(baseURL!)) })));
+  try {
+    const kinds = ["pitch-ball", "goal", "puck", "ice-patch", "rink2-net"];
+    const [tabby, sunny, rainy] = await Promise.all(guests.map(async ({ hub, world }) => {
+      const { chunks, ball, weather } = await hub.invoke<Snapshot>("EnterWorld", world);
+      const rink = chunks?.find((chunk) => chunk.roomId === "ice-rink");
+      const props = [...new Set((rink?.props ?? []).map((prop) => prop.kind))].filter((kind) => kinds.includes(kind)).sort();
+      return { name: rink?.name, props, ball: ball?.kind, weather: weather?.kind, winter: weather?.winter };
+    }));
 
-  const [calendar, sunny] = await Promise.all([pitchIn("Tabby"), pitchIn("Sunny")]);
-  const [rainy] = await Promise.all([pitchIn("Rainy"), pitchIn("Rainy", 12)]);
-
-  expect(sunny, "a ball between two goals in every season").toEqual(["goal", "pitch-ball"]);
-  expect(rainy, "and in the rain").toEqual(["goal", "pitch-ball"]);
-  expect(calendar, winterNow ? "the frozen rink with its puck" : "the summer pitch").toEqual(winterNow ? ["ice-patch", "puck", "rink2-net"] : ["goal", "pitch-ball"]);
+    const pitch = { name: "Soccer Pitch", props: ["goal", "pitch-ball"], ball: "pitch-ball", winter: false };
+    expect(sunny, "a ball between two goals in every season, under clear skies").toEqual({ ...pitch, weather: "clear" });
+    expect(rainy, "and in the rain").toEqual({ ...pitch, weather: "rain" });
+    expect(tabby, "as the calendar has it").toMatchObject(winterNow ? { name: "Ice Rink", props: ["ice-patch", "puck", "rink2-net"], ball: "puck" } : { name: "Soccer Pitch", ball: "pitch-ball" });
+  } finally {
+    await Promise.all(guests.map(({ hub }) => hub.stop()));
+  }
 });
 
 // The map follows the cat on foot. It reads the world the first test published.
