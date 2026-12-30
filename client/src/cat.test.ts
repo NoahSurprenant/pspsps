@@ -224,6 +224,14 @@ describe("Cat", () => {
     expect(model.animationGroups.filter((group) => group.isPlaying)).toEqual([]);
   });
 
+  // Zoomed out, a cat had no eyes and no mouth: its coat's outline, pulled towards the camera, covered them.
+  it("draws outlines where they are, not pulled over the face", async () => {
+    await makeCat("cat-a", "White");
+
+    const { zOffset, zOffsetUnits } = scene.getOutlineRenderer();
+    expect([zOffset, zOffsetUnits]).toEqual([0, 0]);
+  });
+
   // Review of #269: nothing checked the outline itself, only the colours it is taken from.
   it("outlines a cat in its coat's ink, and again in the new coat's when it changes fur", async () => {
     const { cat, root } = await makeCat("cat-a", "Black");

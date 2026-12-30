@@ -9,6 +9,7 @@ import type { Fishing } from "./fishing";
 import { canGoTo, friendButtons, friendStatus, sections, whereIs, type FriendAction, type Here } from "./friends";
 import { furFace, worldFace } from "./catFace";
 import type { Climate } from "./weather";
+import { hasMap } from "./islandMap";
 import { visitorChoices, type FurnitureLeft } from "./home";
 import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import { catnipPanel, type HaulMaker } from "./catnipDialog";
@@ -95,6 +96,8 @@ export interface RoomKeys {
   travel: (roomId: string) => void;
   /** The map's Cat Homes Lane: to the player's own home. */
   goHome: () => void;
+  /** The room is the player's own home: on the map, Cat Homes Lane is where they are, and leads nowhere. */
+  ownHome?: boolean;
   /** Aiming a throw: the throw key or button starts it (or calls it off), Escape calls it off. */
   aim?: { toggle: () => void; cancel: () => void; on: () => boolean };
   /** Gives a tour of the room: under Emotes, shown only while the cat wears the tour guide hat (setTourGuide). */
@@ -313,14 +316,14 @@ export class Overlay {
     const emotes = el("div", { className: "emote-bar" }, openEmotes, ...throwButton, choices);
     // The room the cat arrived in, until it walks into another (setHere).
     this.here = undefined;
-    const map = drawn(button("World map", () => this.showMap(room, keys.travel, keys.goHome)), "bar-map");
+    const map = drawn(button("World map", () => this.showMap(room, keys.travel, keys.goHome, keys.ownHome)), "bar-map");
     map.setAttribute("aria-haspopup", "dialog");
     this.replace(
       // Small, to leave the room in view: the coins, friends, world map and world picker.
       el("div", { className: "room-bar" },
         el("span", { className: "coins", id: "coins" }, ...drawnWords(coinText(coins))),
         ...(this.onFriends ? [drawn(button("Friends", this.onFriends), "bar-friends")] : []),
-        ...(room.rooms.length >= 2 ? [map] : []),
+        ...(hasMap(room) ? [map] : []),
         drawn(button("Worlds", leave), "bar-worlds"),
       ),
       // The cat, the doors and the catalogue are drawn on the canvas, which the keyboard can't reach: a button for each,
@@ -1051,10 +1054,10 @@ export class Overlay {
     onceSeenFor(580, () => marker.remove());
   }
 
-  showMap(room: RoomSnapshot, travel: (id: string) => void, goHome: () => void): void {
+  showMap(room: RoomSnapshot, travel: (id: string) => void, goHome: () => void, ownHome = false): void {
     // From the button or the town's map board: "you are here" is where the cat has walked to, not where it arrived.
     // It opens on its heading: on the first pin, that pin would look like the chosen one.
-    this.openDialog({ kind: "map" }, "map-sheet", openingHeading("World map"), drawMap({ ...room, ...this.here }, travel, goHome));
+    this.openDialog({ kind: "map" }, "map-sheet", openingHeading("World map"), drawMap({ ...room, ...this.here }, travel, goHome, ownHome));
   }
 
   /**

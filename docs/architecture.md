@@ -191,13 +191,13 @@ once every ten seconds, so everyone who sees the cat hears it; a home, or a room
 breaks a long line between words, a word too wide for a line (a link, writing without spaces) inside it, and hangs by its
 bottom over the cat's name; a long line shows longer (`client/src/look.ts`).
 
-The room bar, a cat's collar, shows the coins, and Friends, the map (where there are at least three public rooms) and
+The room bar, a cat's collar, shows the coins, and Friends, the map (wherever the room's snapshot carries one, homes included: there Cat Homes Lane is "you are here", leading nowhere from the player's own home and home from a friend's) and
 Worlds as pictures, their words kept as their names and tooltips. The room's name is the page's title ("Cat Café · pspsps"),
 which the tab and screen readers say. A tap on the room goes to the first of these along its
 ray, not the nearest: another cat (its card), a door, the pond, the player's own cat (their own card), the catalogue
 stand, a prop (the cat walks beside it), the floor. So a door just behind the player's own cat still takes the tap.
 A tap past the playable floor walks towards it as far as the room's edge. A ring briefly marks the destination.
-Holding WASD walks in screen directions, including diagonally, through the same server movement as a tap.
+Holding WASD or the arrow keys walks in screen directions, including diagonally, through the same server movement as a tap.
 The camera starts closer on a portrait touch screen. Wheel and pinch zoom stay within the room's zoom limits.
 At closer zoom the aim follows the player's cat within the bounds of the floor: across, up to the side walls; along,
 between the front edge just over the bars and the back wall's top at the screen's top.
@@ -493,7 +493,8 @@ flight left part-way (closed, unheard of for two minutes, or its pod stopping fo
 paid for the levels it finished. `CountedRunGrain` ends a flight and pays it, once, and says the same again when asked again.
 
 The pitch's ball (`PitchBall`; a puck while the `Frozen rink` overlay is on) is the world grain's: it rolls it and says where
-it is. What it keeps to comes from the room's own props as they are that day (`PitchBall.Of`): square boards, or a rink's
+it is. A cat kicks it when it is seen to get there, seconds after it was sent (`PitchWalks` walks it as the browser draws it).
+What it keeps to comes from the room's own props as they are that day (`PitchBall.Of`): square boards, or a rink's
 rounded ones where `rink2-board-back` stands, so the boards drawn and the rule change together, with the overlay. A change
 of season or of the overlay starts the world's grain afresh, the ball in the middle. The browser draws the ball ahead of the
 server's word, held to the same line (`client/src/iceWalk.ts`, `insideBoards`; `pitch-boards-cases.json` keeps the two alike).
