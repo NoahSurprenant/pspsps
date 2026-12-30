@@ -1,7 +1,7 @@
 // The weather over the world, as the server says (Contracts.cs, WeatherView) and as this browser draws it: rain, storms and
 // snowfall falling round the camera, the sky and light dimmed under them, a storm's lightning and thunder, and in winter snow
 // on the ground and snowballs. Pure: weatherScene.ts draws it, scene.ts and daylightScene.ts apply the light.
-import type { Daylight } from "./daylight";
+import { gradedColour, type Daylight } from "./daylight";
 import type { ProjectileKind } from "./throwing";
 
 export type WeatherKind = "clear" | "rain" | "storm" | "snow";
@@ -63,6 +63,8 @@ export class WeatherBook {
   /** <view> for <worldId> if it is no older than the one known (and keeps it), else the one known. */
   take(worldId: string, view: WeatherView | null | undefined): WeatherView | undefined {
     const known = this.worlds.get(worldId);
+    // An older pod, during an update, may still tell such a world's weather as any other's: what never changes stays.
+    if (known?.climate && !view?.climate) return known;
     if (view && (!known || view.climate || Date.parse(view.since) >= Date.parse(known.since))) {
       this.worlds.set(worldId, view);
       return view;
@@ -221,6 +223,18 @@ export function withWeather(light: Daylight, kind: WeatherKind, intensity: numbe
     sky: mixRgb(dimmed.sky, [0.92, 0.94, 1], f),
     skyMix: dimmed.skyMix + (1 - dimmed.skyMix) * f,
   };
+}
+
+/** Rain's own colour, 0 to 1 a channel. */
+const rainOwn = rgb("#d3e3f2");
+
+/**
+ * The colour rain's streaks are drawn in: lit like everything else by day (<light>, the hour's under the weather and any
+ * <flash>), and the more in their own colour the darker the hour is (<dark>, how strongly it lights the lamps), or they are lost
+ * in the night; a flash of lightning whitens them there too.
+ */
+export function rainColour(light: Daylight, dark: number, flash = 0): [number, number, number] {
+  return mixRgb(gradedColour(rainOwn, light), mixRgb(rainOwn, [1, 1, 1], flash), dark);
 }
 
 /** Three channels, each worked out by <channel> from its index. */

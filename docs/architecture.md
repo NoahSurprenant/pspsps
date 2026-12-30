@@ -541,7 +541,7 @@ A world has a **climate** (`WorldClimate`, one word on its line of `WorldCatalog
 Siamese and the preview go by the calendar, as below. In Sunny it is always summer, full day at any hour and clear for good; in
 Rainy it is always summer too (rain in winter would be snow) and always raining, without thunder, by day and by night. That holds
 whatever the date and the admins say, while the other worlds go on as they do. `IRoomLibrary.OfWorld` gives such a world the
-rooms without the winter season's overlays (`OverlayWindow.IsWinters`: at least 60 of winter's days, and mostly winter), so its
+rooms without the overlays that bring ice or snow (`RoomOverlay.BringsWinter`, by `PropKinds.Wintry`), whatever their dates, so its
 grain has the pitch and its ball while another's has the frozen rink; every other overlay (a holiday's few weeks, a party) comes
 by its date there too. Its weather is a constant (`WeatherView.For`), from the hub without asking the grain; the grain says the
 same, tells it once as it comes up, and refuses an admin's weather (`WeatherSchedule.NeverChangesHere`). The browser goes by that
@@ -561,7 +561,7 @@ grain, within 2 seconds or drawn clear). A world whose grain is lost starts over
 season in a world now, to see it (`POST /api/admin/weather/worlds/{world}/begin`).
 
 The browser draws it outdoors only (the open world, or a room alone with ground round it; `client/src/weather.ts`,
-`weatherScene.ts`; the ground may lie far below the floor, `LookGround.Drop`, as it does under the Hotel Roof): rain or snow falling in a box round the camera, one mesh of instances each (rain in its own light colour at any hour, or its streaks are lost in the night), at most 900, fewer on a
+`weatherScene.ts`; the ground may lie far below the floor, `LookGround.Drop`, as it does under the Hotel Roof): rain or snow falling in a box round the camera, one mesh of instances each (rain in more of its own light colour the darker the hour, `rainColour`, or its streaks are lost in the night), at most 900, fewer on a
 phone; the light and sky dimmed under it, laid over the hour's (`withWeather`); a storm's lightning flashing at moments
 worked out from its seed alike in every browser, and its thunder a moment later, made with Web Audio and muted by the games'
 sound setting (`weatherSound.ts`). With reduced motion nothing flashes and the drops hang still. In winter snow lies on the

@@ -33,8 +33,8 @@ public sealed class RoomBook
 
     public IReadOnlyList<RoomDefinition> At(DateTimeOffset now) => [.. Rooms.Select(room => RoomOverlays.Apply(room, Overlays, now))];
 
-    /// <summary>The same rooms where it is always summer: without the winter season's overlays (<see cref="OverlayWindow.IsWinters"/>); the others stay.</summary>
-    public RoomBook AlwaysSummer() => new(Rooms, [.. Overlays.Where(overlay => !overlay.Window.IsWinters)]);
+    /// <summary>The same rooms where it is always summer: without the overlays that bring ice or snow (<see cref="RoomOverlay.BringsWinter"/>); the others stay.</summary>
+    public RoomBook AlwaysSummer() => new(Rooms, [.. Overlays.Where(overlay => !overlay.BringsWinter())]);
 
     public static RoomBook Create(IReadOnlyDictionary<string, RoomLayout> layouts, IReadOnlyList<RoomOverlay> overlays)
     {

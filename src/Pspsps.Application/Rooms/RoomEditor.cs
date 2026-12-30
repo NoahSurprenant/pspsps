@@ -25,7 +25,11 @@ public sealed record RoomDetail(
     // Those that are live now, by ID, whatever the draft does to them.
     IReadOnlyList<string>? LiveOverlays = null,
     // The live ones that are gone once the draft is published (Overlays has them no more).
-    IReadOnlyList<RoomOverlay>? LeavingOverlays = null);
+    IReadOnlyList<RoomOverlay>? LeavingOverlays = null)
+{
+    /// <summary>Of <see cref="Overlays"/>, by ID, those that bring ice or snow: the worlds where it is always summer leave them out.</summary>
+    public IReadOnlyList<string> WintryOverlays => [.. Overlays.Where(overlay => overlay.BringsWinter()).Select(overlay => overlay.Id)];
+}
 
 /// <summary>Everything admins author, in the shape the files in the repository hold it, to commit and review.</summary>
 public sealed record ContentExport(

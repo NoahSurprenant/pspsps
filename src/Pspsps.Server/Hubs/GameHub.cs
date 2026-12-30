@@ -66,6 +66,9 @@ public sealed partial class GameHub(
     // How long a cat coming into a room waits for its world's weather: drawn clear past this.
     private static readonly TimeSpan WeatherWait = TimeSpan.FromSeconds(2);
 
+    // How long the world list waits for a world to say how many are in it: left out past this.
+    internal static readonly TimeSpan WorldWait = TimeSpan.FromSeconds(2);
+
     /// <summary>What a call that finishes after its connection closed answers (nobody reads it).</summary>
     public const string ClosedMessage = "This connection has closed.";
 
@@ -77,31 +80,31 @@ public sealed partial class GameHub(
 
     public async Task<IReadOnlyList<WorldSummary>> GetWorlds()
     {
-        var summaries = new List<WorldSummary>();
-        Exception? silent = null;
-        foreach (var world in WorldCatalog.All.Concat(moderation.IsAdmin(PlayerId) ? [WorldCatalog.Preview] : []))
-        {
-            try
-            {
-                var population = await grains.GetGrain<IWorldGrain>(world.Id).GetPopulation();
-                summaries.Add(new WorldSummary(world.Id, world.Name, population, world.Capacity, WeatherView.NameOf(world.Climate)));
-            }
-            catch (Exception e) when (e is not OperationCanceledException)
-            {
-                // A world new with this version, its grain on a pod still on the one before, which knows no such world: the
-                // others are listed all the same.
-                LogWorldNotListed(logger, e, world.Id);
-                silent = e;
-            }
-        }
-
+        var worlds = WorldCatalog.All.Concat(moderation.IsAdmin(PlayerId) ? [WorldCatalog.Preview] : []);
+        var answers = await Task.WhenAll(worlds.Select(SummaryOfAsync));
         // None answered: that is no list, but an outage, which the browser tries again.
-        if (summaries.Count == 0 && silent is not null)
+        if (Array.TrueForAll(answers, answer => answer.Summary is null) && answers[0].Silent is { } silent)
         {
             ExceptionDispatchInfo.Throw(silent);
         }
 
-        return summaries;
+        return [.. answers.Select(answer => answer.Summary).OfType<WorldSummary>()];
+    }
+
+    // The world with how many are in it, or why it doesn't say so within a moment: it is then left out of the list. One new with
+    // this version may have its grain on a pod still on the one before, which knows no such world.
+    private async Task<(WorldSummary? Summary, Exception? Silent)> SummaryOfAsync(WorldDefinition world)
+    {
+        try
+        {
+            var population = await grains.GetGrain<IWorldGrain>(world.Id).GetPopulation().WaitAsync(WorldWait, time);
+            return (new WorldSummary(world.Id, world.Name, population, world.Capacity, WeatherView.NameOf(world.Climate)), null);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            LogWorldNotListed(logger, e, world.Id);
+            return (null, e);
+        }
     }
 
     public async Task<RoomSnapshot> EnterWorld(string worldId)

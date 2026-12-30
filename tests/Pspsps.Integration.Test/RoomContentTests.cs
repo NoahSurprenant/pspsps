@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 using Pspsps.Application.Abstractions;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain.Rooms;
@@ -54,6 +55,58 @@ public sealed class RoomContentTests
             Assert.That(library.Find("shop")!.Props, Is.EqualTo(RoomCatalog.Find("shop")!.Props));
             Assert.That(library.Find("attic"), Is.Null);
         });
+    }
+
+    [Test]
+    public async Task InJanuary_TheLibraryGivesSnowToTheWorldsOfTheCalendarAlone_AndAPartyToAll_EachTimeItIsRefreshed()
+    {
+        var services = new ServiceCollection();
+        services.AddScoped<IApplicationDbContext>(_ => Db());
+        await using var provider = services.BuildServiceProvider();
+        // A January of its own, so the overlays are never on for the game the other tests play.
+        var january = new FakeTimeProvider(new DateTimeOffset(2035, 1, 15, 12, 0, 0, TimeSpan.Zero));
+        var window = new OverlayWindow(january.GetUtcNow().AddDays(-10), january.GetUtcNow().AddDays(10));
+        var library = new RoomLibrary(provider.GetRequiredService<IServiceScopeFactory>(), january);
+        await library.RefreshAsync(CancellationToken.None);
+        // Taken once: a world's rooms follow each refresh.
+        var worlds = new[] { "tabby", "sunny", "rainy" }.ToDictionary(world => world, library.OfWorld);
+        var name = library.Start.Name;
+
+        (string Name, string? Look, bool Snow) SquareIn(string world)
+        {
+            var square = worlds[world].Start;
+            return (square.Name, square.Look, square.Props.Any(prop => prop.Kind == PropKinds.SnowCat));
+        }
+
+        var before = worlds.Keys.Select(SquareIn).ToList();
+        await using var db = Db();
+        var snow = RoomOverlayEntry.Of(new RoomOverlay("january-snow", RoomBook.StartingRoom, "Snow", window)
+        {
+            Adds = [new Prop(PropKinds.SnowCat, new Position(-10.5, 0), 0.35)], RoomName = "Snowy Square",
+        });
+        var party = RoomOverlayEntry.Of(new RoomOverlay("january-party", RoomBook.StartingRoom, "Party", window) { Look = "party" });
+        db.RoomOverlays.AddRange(snow, party);
+        await db.SaveChangesAsync();
+        try
+        {
+            await library.RefreshAsync(CancellationToken.None);
+            var during = worlds.Keys.Select(SquareIn).ToList();
+            db.RoomOverlays.Remove(snow);
+            await db.SaveChangesAsync();
+            await library.RefreshAsync(CancellationToken.None);
+            var after = worlds.Keys.Select(SquareIn).ToList();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(before, Is.EqualTo(new[] { (name, (string?)null, false), (name, null, false), (name, null, false) }));
+                Assert.That(during, Is.EqualTo(new[] { ("Snowy Square", (string?)"party", true), (name, "party", false), (name, "party", false) }));
+                Assert.That(after, Is.EqualTo(new[] { (name, (string?)"party", false), (name, "party", false), (name, "party", false) }));
+            });
+        }
+        finally
+        {
+            await db.RoomOverlays.Where(o => o.Id == "january-snow" || o.Id == "january-party").ExecuteDeleteAsync();
+        }
     }
 
     [Test]
