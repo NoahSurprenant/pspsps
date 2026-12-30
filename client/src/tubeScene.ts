@@ -1,6 +1,5 @@
 // Tube Tow in 3D, seen from behind and above: the speedboat ahead, the rope, the player's cat in the tube swung out on
 // it, the water rushing by and everything floating in it. A picture of a ride at one moment: the rules are in tube.ts.
-import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -17,12 +16,16 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { circle, hitboxes, Outlines, type Shape } from "./debugShapes";
 import { sharpEngine } from "./sharpEngine";
+import { outlineWhole } from "./gameOutlines";
 import { type Floater, rope, type TubeRide, tubeWidth, widths } from "./tube";
 
 const ink = "#241c2e";
 /** Where the boat's stern is: the far end of the rope. */
 const boatAt = rope + 1.5;
 const waveGap = 3.5;
+/** Where the haze over the lake begins and where nothing shows through it, from the camera. */
+const hazeFrom = 28;
+const hazeTo = 52;
 
 export class TubeScene {
   readonly camera: FreeCamera;
@@ -40,8 +43,8 @@ export class TubeScene {
     scene.clearColor = Color4.FromHexString("#a9dcf3ff");
     scene.fogMode = Scene.FOGMODE_LINEAR;
     scene.fogColor = Color3.FromHexString("#a9dcf3");
-    scene.fogStart = 28;
-    scene.fogEnd = 52;
+    scene.fogStart = hazeFrom;
+    scene.fogEnd = hazeTo;
     this.camera = new FreeCamera("wake", new Vector3(0, 9.5, -10), scene);
     this.camera.setTarget(new Vector3(0, 0, 6));
     this.camera.fov = 0.9;
@@ -116,6 +119,7 @@ export class TubeScene {
     this.shore.forEach((bank, n) => {
       const length = 8 * 8;
       bank.position.z = (((Math.floor(n / 2) * 8 - ride.travelled) % length) + length) % length - 12;
+      this.fade(bank);
     });
   }
 
@@ -133,7 +137,15 @@ export class TubeScene {
         this.floating.set(item.id, node);
       }
       node.position.set(item.x, Math.sin(ride.elapsed * 4 + item.id) * 0.07, item.z);
+      this.fade(node);
     }
+  }
+
+  /** Takes the outlines of <thing> into the haze with it: Babylon draws them as dark as near by, a drawing in hairlines where the shore itself had gone. */
+  private fade(thing: TransformNode): void {
+    const faded = Math.min(1, Math.max(0, (Vector3.Distance(this.camera.position, thing.position) - hazeFrom) / (hazeTo - hazeFrom)));
+    const colour = Color3.Lerp(Color3.FromHexString(ink), this.scene.fogColor, faded);
+    for (const mesh of thing.getChildMeshes()) mesh.outlineColor = colour;
   }
 
   private build(kind: Floater, name: string): TransformNode {
@@ -257,9 +269,7 @@ export class TubeScene {
     mesh.material = material;
     mesh.isPickable = false;
     if (outlined) {
-      mesh.renderOutline = true;
-      mesh.outlineWidth = 0.025;
-      mesh.outlineColor = Color3.FromHexString(ink);
+      outlineWhole(mesh, 0.025, ink);
     }
   }
 }

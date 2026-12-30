@@ -1494,6 +1494,62 @@ test("the tour booth in Peakside Village opens the tour guide quiz, by a tap and
   await expect(quiz).toBeHidden();
 });
 
+/** A guest in the open-air room <roomId>, by the world map. */
+async function byMapTo(page: Page, roomId: string): Promise<string> {
+  const me = await enterWorld(page, "Tabby");
+  await page.getByRole("button", { name: "World map" }).click();
+  await page.getByRole("dialog", { name: "World map" }).locator(`.map-place[data-room="${roomId}"]`).click();
+  await page.keyboard.press("Escape");
+  await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, roomId, { timeout: 20_000 });
+  return me;
+}
+
+/** Where a spot of the room the cat is in, in metres from its middle, is in the world. */
+async function inWorld(page: Page, spot: Spot): Promise<Spot> {
+  return page.evaluate(({ x, z }) => {
+    const snapshot = window.pspsps?.room()?.snapshot;
+    const chunk = snapshot?.chunks?.find((each) => each.roomId === snapshot.roomId);
+    return { x: x + (chunk?.x ?? 0), z: z + (chunk?.z ?? 0) };
+  }, spot);
+}
+
+/** Walks the cat <me> straight to <to>, a spot of the room it is in, and waits until it is drawn there. */
+async function standAt(page: Page, me: string, to: Spot): Promise<void> {
+  const target = await inWorld(page, to);
+  await expect(async () => {
+    await page.evaluate(({ x, z }) => window.pspsps?.walk(x, z), target);
+    await expect.poll(async () => {
+      const cat = await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
+      return cat ? Math.hypot(cat.x - target.x, cat.z - target.z) : Infinity;
+    }, { timeout: 8_000 }).toBeLessThan(0.3);
+  }).toPass({ timeout: 40_000 });
+}
+
+/** Holds <key> down until <done>. */
+async function holdUntil(page: Page, key: string, done: () => Promise<void>): Promise<void> {
+  await page.keyboard.down(key);
+  try {
+    await done();
+  } finally {
+    await page.keyboard.up(key);
+  }
+}
+
+// The bridge to the Frost Pavilion lets only ninjas through; a cat it refused was caught by it again at every step away. It
+// reads the world the first test published.
+test("a cat the sealed bridge refuses walks away from it by keys", async ({ page }) => {
+  test.setTimeout(120_000);
+  const me = await byMapTo(page, "dojo-courtyard");
+  await standAt(page, me, { x: -3.6, z: -3.6 });
+  const refusal = page.getByText("Sealed. Only those who have beaten the Sensei pass.");
+  await holdUntil(page, "a", () => expect(refusal.first()).toBeVisible({ timeout: 30_000 }));
+  const clear = await inWorld(page, { x: -4.4, z: -3.6 });
+  await expect(page.locator("#curtain")).toHaveCSS("opacity", "0", { timeout: 20_000 });
+  await holdUntil(page, "d", () =>
+    expect.poll(async () => (await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me))?.x ?? -Infinity, { message: "the cat is off the door", timeout: 20_000 }).toBeGreaterThan(clear.x));
+  expect(await page.evaluate(() => window.pspsps?.room()?.snapshot.roomId)).toBe("dojo-courtyard");
+});
+
 // The Dance Lounge's stairs go down through a well in its floor, their mat behind it. It reads the world the first test published.
 test("a cat takes the stairs up to the Dance Lounge and back down by their mat, and up again", async ({ page }) => {
   test.setTimeout(120_000);

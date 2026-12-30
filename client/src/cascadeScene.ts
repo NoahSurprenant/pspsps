@@ -3,7 +3,6 @@
 // the cats on their stones, hopping when they move; rings round the stones next to the player (green to step onto, gold
 // where the chosen card clears); a splash where a card lands; and rows sliding over the lip as the waterfall takes them.
 // A picture of a session at one moment: the rules are the server's.
-import "@babylonjs/core/Rendering/outlineRenderer";
 import "@babylonjs/core/Culling/ray";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
@@ -22,6 +21,7 @@ import { type CascadeSession, columns, gongRow, type Neighbour, seatColours, typ
 import { cavernParts, dojoSetModels } from "./dojoSets";
 import { loadModels } from "./meshes";
 import { ball, block, buildSet, furniture } from "./gameSet";
+import { outlinesInPlace, outlineWhole } from "./gameOutlines";
 import type { Part } from "./props";
 import { sharpEngine } from "./sharpEngine";
 
@@ -114,8 +114,9 @@ export function riverParts(): Part[] {
 /** The far bank once it is in sight: a wooden landing across the river, the gong on its frame in the middle of it. */
 export function farBankParts(): Part[] {
   const parts: Part[] = [block(0, 0.12, 1.05, 14, 0.3, 1.4, ledge), block(0, 0.32, 1.7, 13.9, 0.12, 0.2, moss, { outlined: false })];
-  for (let n = 0; n < 8; n++) parts.push(block(-6 + n * 1.72, 0.32, -0.2, 1.5, 0.1, 1.1, n % 2 ? wood : "#b07c4e"));
-  parts.push(block(0, 0.24, -0.2, 14, 0.12, 0.14, woodDark), ...furniture("water-gong", 0, 1.9, 1.3));
+  // The planks lie clear under a winner's seat ring.
+  for (let n = 0; n < 8; n++) parts.push(block(-6 + n * 1.72, 0.24, -0.2, 1.5, 0.1, 1.1, n % 2 ? wood : "#b07c4e"));
+  parts.push(block(0, 0.17, -0.2, 14, 0.12, 0.14, woodDark), ...furniture("water-gong", 0, 1.9, 1.3));
   return parts;
 }
 
@@ -158,6 +159,7 @@ export class RiverScene {
   private splashed: { number: number; at: number; row: number; column: number } | undefined;
 
   constructor(private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit) {
+    outlinesInPlace(scene);
     scene.clearColor = Color4.FromHexString("#0f1a2aff");
     this.camera = new FreeCamera("river", cameraAt.clone(), scene);
     this.camera.setTarget(aimAt);
@@ -399,9 +401,10 @@ export class RiverScene {
     if (stone.element === "fire") {
       at(this.disc(`${name}-coals`, 0.9, 0.12, "#5a3a2e", true), 0, 0.06, 0);
       at(this.cone(`${name}-flame`, 0.7, 1.2, "#ff6a1a"), 0, 0.7, 0);
-      at(this.cone(`${name}-left`, 0.45, 0.8, "#ffa62e"), -0.24, 0.5, -0.08);
-      at(this.cone(`${name}-right`, 0.4, 0.7, "#ffa62e"), 0.24, 0.45, -0.1);
-      at(this.cone(`${name}-heart`, 0.3, 0.5, "#fff1a0"), 0, 0.35, -0.2).renderOutline = false;
+      at(this.cone(`${name}-left`, 0.45, 0.8, "#ffa62e"), -0.24, 0.5, -0.16);
+      at(this.cone(`${name}-right`, 0.4, 0.7, "#ffa62e"), 0.24, 0.45, -0.18);
+      // Well out of the flame, whose outline stands in front of all that is nearer to it.
+      at(this.cone(`${name}-heart`, 0.3, 0.5, "#fff1a0"), 0, 0.35, -0.34).renderOutline = false;
     } else if (stone.element === "water") {
       at(this.ball(`${name}-swell`, 0.95, 0.5, "#3a8ad6"), 0, 0.22, 0);
       const crest = at(this.ball(`${name}-crest`, 0.6, 0.9, "#5aaeea"), 0.08, 0.62, 0.05);
@@ -455,9 +458,8 @@ export class RiverScene {
   }
 
   private outline(mesh: Mesh): void {
-    mesh.renderOutline = true;
-    mesh.outlineWidth = 0.03;
-    mesh.outlineColor = Color3.FromHexString(ink);
+    // A little wider than the other games': the river is seen from farther off, and a line thinner than a pixel breaks into dashes.
+    outlineWhole(mesh, 0.038, ink);
   }
 
   private colour(hex: string): StandardMaterial {

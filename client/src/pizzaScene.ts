@@ -1,7 +1,6 @@
 // The Pizza Rush kitchen in 3D, looked down on from the player's side: the conveyor with the pizza being made, the
 // bottles and bowls along the front, the player's cat as the cook behind the belt, and whatever is in the paw. A picture
 // of a session at one moment: the rules are in pizza.ts.
-import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -18,7 +17,8 @@ import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type Ingredient, ingredients, isSauce, type Pizza, type Sauce, type Topping } from "./pizza";
 import type { PizzaSession } from "./pizzaSession";
 import { circle, hitboxes, Outlines, rect, type Shape } from "./debugShapes";
-import { ball, block, buildSet, drum, furniture } from "./gameSet";
+import { drawTopFirst, outlineWhole } from "./gameOutlines";
+import { ball, block, buildSet, drum, furniture, joined } from "./gameSet";
 import type { Part } from "./props";
 import { beltZ, dropWithin, halfWidth, pizzaRadius, pizzaSpot, type Spot, stationHalf, stationSpot } from "./pizzaSpots";
 import { sharpEngine } from "./sharpEngine";
@@ -61,7 +61,7 @@ function belt(): Part[] {
     block(0, 0.4, beltZ, 21, 0.12, 3.9, "#4a4552"),
     ...[-1, 1].map((side) => block(0, 0.55, beltZ + side * 2.1, 21, 0.36, 0.28, "#8f9ab0")),
     // Its legs, seen under the far rail.
-    ...[-8, 0, 8].map((x) => block(x, 0.2, beltZ + 2.3, 0.3, 0.6, 0.3, "#6a6475")),
+    ...[-8, 0, 8].map((x) => block(x, 0.2, beltZ + 2.3, 0.3, 0.6, 0.3, "#6a6475", { outlined: false })),
   ];
 }
 
@@ -111,7 +111,7 @@ function wallParts(): Part[] {
     ...pans,
     // The order rail, with tickets.
     block(0, 4.5, z - 0.2, 5, 0.12, 0.12, steel),
-    ...[-1.8, -0.9, 0.2, 1.3].map((x, n) => block(x, 4.15, z - 0.25, 0.6, 0.7, 0.02, n === 2 ? "#ffd84a" : "#fffaf2")),
+    ...[-1.8, -0.9, 0.2, 1.3].map((x, n) => block(x, 4.15, z - 0.258, 0.6, 0.7, 0.02, n === 2 ? "#ffd84a" : "#fffaf2")),
   ];
 }
 
@@ -131,6 +131,27 @@ function kitchenShapes(session: PizzaSession): Shape[] {
     ...(pizza ? [circle("door", pizzaSpot(pizza.progress), pizzaRadius * dropWithin, surface + 0.4)] : []),
     ...ingredients.map((kind) => rect("tap", { ...stationSpot(kind), width: stationHalf.x * 2, depth: stationHalf.z * 2 }, surface + 0.05)),
   ];
+}
+
+/** How high a topping lies on the cheese, and how much higher on each topping under it: two thirds of an outline, so that no part's top is level with another's outline. */
+const layOf = 0.27;
+const heapStep = 0.025 / 1.5;
+/** Toppings nearer than this may lie on each other. */
+const toppingReach = 0.95;
+
+/** How many deep each of <placed> lies in the heap, the ones it was dropped on under it. */
+export function heapLevels(placed: readonly { x: number; y: number }[]): number[] {
+  const levels: number[] = [];
+  placed.forEach((one, n) => {
+    const under = placed.slice(0, n).flatMap((other, i) => (Math.hypot(one.x - other.x, one.y - other.y) * pizzaRadius < toppingReach ? [levels[i] ?? 0] : []));
+    levels.push(Math.max(-1, ...under) + 1);
+  });
+  return levels;
+}
+
+/** Has all that is in <heap> drawn from the top down. */
+function topFirst(scene: Scene, heap: readonly TransformNode[]): void {
+  drawTopFirst(scene, heap.flatMap((node) => node.getChildMeshes()));
 }
 
 export class PizzaScene {
@@ -232,12 +253,15 @@ export class PizzaScene {
       cheese.parent = this.pizza;
       cheese.position.y = 0.18;
     }
-    pizza.placed.forEach((placed, n) => {
+    const levels = heapLevels(pizza.placed);
+    const toppings = pizza.placed.map((placed, n) => {
       const topping = this.topping(placed.kind, `topping${n}`);
       topping.parent = this.pizza;
-      topping.position.set(placed.x * pizzaRadius, 0.27 + (n % 5) * 0.005, placed.y * pizzaRadius);
+      topping.position.set(placed.x * pizzaRadius, layOf + (levels[n] ?? 0) * heapStep, placed.y * pizzaRadius);
       topping.rotation.y = n * 1.7;
+      return topping;
     });
+    topFirst(this.scene, toppings);
   }
 
   private showHand(session: PizzaSession): void {
@@ -252,7 +276,10 @@ export class PizzaScene {
       return;
     }
     this.handKind = held.kind;
-    this.hand ??= this.portion(held.kind, "hand");
+    if (!this.hand) {
+      this.hand = this.portion(held.kind, "hand");
+      topFirst(this.scene, [this.hand]);
+    }
     this.hand.setEnabled(true);
     const bottle = isSauce(held.kind);
     this.hand.position.set(held.at.x, surface + (bottle ? 2 : 1), held.at.z);
@@ -269,9 +296,10 @@ export class PizzaScene {
     if (isSauce(kind)) return this.bottle(kind, name);
     if (kind === "cheese") {
       const node = new TransformNode(name, this.scene);
+      // No two shreds of a bowl's four handfuls (buildStation) at one height.
       for (let n = 0; n < 6; n++) {
         const shred = this.box(`${name}-shred`, 0.5, 0.08, 0.12, "#ffe08a", node);
-        shred.position.set(Math.cos(n * 2) * 0.28, n * 0.03, Math.sin(n * 2) * 0.28);
+        shred.position.set(Math.cos(n * 2) * 0.28, n * 0.031, Math.sin(n * 2) * 0.28);
         shred.rotation.y = n;
       }
       return node;
@@ -279,30 +307,38 @@ export class PizzaScene {
     return this.topping(kind, name);
   }
 
+  // The heights of its parts are picked so that no two tops are level, however deep in the heap (heapStep).
   private topping(kind: Topping, name: string): TransformNode {
     const node = new TransformNode(name, this.scene);
     if (kind === "seaweed") {
-      for (const turn of [-0.6, 0.1, 0.8]) {
+      for (const [n, turn] of [-0.6, 0.1, 0.8].entries()) {
         const leaf = this.box(`${name}-leaf`, 0.6, 0.08, 0.17, "#3f8f4a", node);
         leaf.rotation.y = turn * 2;
-        leaf.position.set(turn * 0.12, 0, turn * 0.1);
+        leaf.position.set(turn * 0.12, -0.0002 + n * 0.0012, turn * 0.1);
       }
     } else if (kind === "shrimp") {
       const curl = CreateTorus(`${name}-curl`, { diameter: 0.4, thickness: 0.17, tessellation: 10 }, this.scene);
       this.paint(curl, "#f29a86", true);
       curl.parent = node;
-      this.box(`${name}-tail`, 0.2, 0.1, 0.2, "#d9604f", node).position.set(0.24, 0, 0.1);
+      this.box(`${name}-tail`, 0.2, 0.1, 0.2, "#d9604f", node).position.set(0.24, 0.0029, 0.1);
     } else if (kind === "squid") {
       const ring = CreateTorus(`${name}-ring`, { diameter: 0.38, thickness: 0.13, tessellation: 12 }, this.scene);
       this.paint(ring, "#f2e8f2", true);
       ring.parent = node;
-      for (const side of [-1, 0, 1]) this.box(`${name}-arm`, 0.07, 0.07, 0.26, "#c9a6c9", node).position.set(side * 0.1, 0, 0.3);
+      // One outline round the arms, which are too close together for a line each between them.
+      const arms = joined(`${name}-arm`, [-1, 0, 1].map((side) => {
+        const arm = this.box(`${name}-arm`, 0.07, 0.07, 0.26, "#c9a6c9", undefined, false);
+        arm.position.set(side * 0.1, 0, 0.3);
+        return arm;
+      }));
+      this.paint(arms, "#c9a6c9", true);
+      arms.parent = node;
     } else {
-      this.box(`${name}-body`, 0.52, 0.12, 0.26, "#5fa8d9", node);
+      this.box(`${name}-body`, 0.52, 0.12, 0.26, "#5fa8d9", node).position.y = -0.0047;
       const tail = this.box(`${name}-tail`, 0.2, 0.1, 0.2, "#3b7fb5", node);
-      tail.position.x = 0.34;
+      tail.position.set(0.34, 0.0041, 0);
       tail.rotation.y = Math.PI / 4;
-      this.box(`${name}-eye`, 0.07, 0.04, 0.07, ink, node).position.set(-0.15, 0.08, 0);
+      this.box(`${name}-eye`, 0.1, 0.05, 0.1, ink, node, false).position.set(-0.15, 0.08, 0);
     }
     return node;
   }
@@ -331,12 +367,14 @@ export class PizzaScene {
     const bowl = this.disc(`bowl-${kind}`, 1.9, 0.4, "#c9d3e6");
     bowl.parent = station;
     bowl.position.y = 0.15;
-    for (let n = 0; n < 4; n++) {
+    const heaps = [0, 1, 2, 3].map((n) => {
       const heap = this.portion(kind, `heap-${kind}${n}`);
       heap.parent = station;
       heap.position.set(Math.cos(n * 1.6) * 0.38, 0.42 + n * 0.05, Math.sin(n * 1.6) * 0.38);
       heap.rotation.y = n * 1.3;
-    }
+      return heap;
+    });
+    topFirst(this.scene, heaps);
   }
 
   private buildKitchen(): Mesh[] {
@@ -365,9 +403,7 @@ export class PizzaScene {
     mesh.material = this.colour(colour);
     mesh.isPickable = false;
     if (outlined) {
-      mesh.renderOutline = true;
-      mesh.outlineWidth = 0.025;
-      mesh.outlineColor = Color3.FromHexString(ink);
+      outlineWhole(mesh, 0.025, ink);
     }
   }
 

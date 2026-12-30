@@ -41,6 +41,8 @@ class Shape {
   private positions: number[] = [];
   private colours: number[] = [];
   private indices: number[] = [];
+  /** How far in front of the first piece the next is drawn: what lies on another must not lie in one plane with it. */
+  private nearer = 0;
   readonly mesh: Mesh;
 
   constructor(name: string, scene: Scene, material: StandardMaterial, private readonly z: number) {
@@ -53,7 +55,7 @@ class Shape {
   quad(corners: readonly Point[], colours: readonly (readonly [number, number, number])[]): void {
     const at = this.positions.length / 3;
     corners.forEach((p, n) => {
-      this.positions.push(p.x / 100, -p.y / 100, this.z);
+      this.positions.push(p.x / 100, -p.y / 100, this.z - this.nearer);
       const [r, g, b] = colours[n] ?? [1, 1, 1];
       this.colours.push(r, g, b, 1);
     });
@@ -82,6 +84,11 @@ class Shape {
     }
   }
 
+  /** What follows lies on what was drawn. */
+  over(): void {
+    this.nearer += 0.005;
+  }
+
   /** Draws what was built since the last time, and starts again. */
   draw(): void {
     const data = new VertexData();
@@ -93,6 +100,7 @@ class Shape {
     this.positions = [];
     this.colours = [];
     this.indices = [];
+    this.nearer = 0;
   }
 }
 
@@ -226,6 +234,7 @@ export class WaveArt {
     const thick = 26 + Math.min(16, reach * 0.04);
     this.lipLine.band(arc, thick + 7, ink, 0.4);
     this.lip.band(arc, thick, "#a8eef0", 0.35);
+    this.lip.over();
     this.lip.band(arc.map((p) => ({ x: p.x, y: p.y - thick * 0.28 })), thick * 0.36, "#f4feff", 0.3);
     // Spray off the tip and the top of the lip.
     const tip = arc[arc.length - 1] as Point;
@@ -265,6 +274,7 @@ export class WaveArt {
       const b = edge[n + 1] as Point;
       this.foam.quad([a, b, { x: b.x, y: sea + 26 }, { x: a.x, y: sea + 26 }], [rgb("#ffffff"), rgb("#ffffff"), rgb("#d7f3fa"), rgb("#d7f3fa")]);
     }
+    this.foam.over();
     this.foam.band(edge, 3, "#8fd4e8");
   }
 

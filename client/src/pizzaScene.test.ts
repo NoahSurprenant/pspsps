@@ -3,7 +3,7 @@ import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
 import { describe, expect, it } from "vitest";
 import { loadCatModel } from "./cat";
-import { aimFor, kitchenParts, PizzaScene } from "./pizzaScene";
+import { aimFor, heapLevels, kitchenParts, PizzaScene } from "./pizzaScene";
 import { setPropDesigns } from "./props";
 import { PizzaSession } from "./pizzaSession";
 import { ingredients } from "./pizza";
@@ -136,5 +136,11 @@ describe("the Pizza Parlor's kitchen round the belt", () => {
     expect(view.aim).toBeCloseTo(aimFor(2.16));
     scene.render();
     expect(shows(view, scene, 0, -2.9)[1]).toBeLessThan(before);
+  });
+});
+
+describe("the toppings' heap", () => {
+  it("lays a topping over those it is dropped on, and on the cheese where it is clear of them", () => {
+    expect(heapLevels([{ x: -0.6, y: 0 }, { x: -0.55, y: 0 }, { x: 0.6, y: 0.2 }, { x: -0.5, y: 0.05 }])).toEqual([0, 1, 0, 2]);
   });
 });
