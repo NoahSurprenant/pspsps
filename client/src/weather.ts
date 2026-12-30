@@ -199,11 +199,14 @@ export function withWeather(light: Daylight, kind: WeatherKind, intensity: numbe
   const t = Math.max(0, Math.min(1, intensity));
   if ((t === 0 || kind === "clear") && flash === 0) return light;
   const mix = (a: number, b: number) => a + (b - a) * t;
+  // The night is dark already: rain takes little more light from it, so cats and doors are still seen in a night's rain.
+  const gloom = kind === "rain" ? 1 - 0.7 * light.glow : 1;
+  const dim = (to: number) => mix(1, 1 - (1 - to) * gloom);
   const skyMix = mix(0, mood.skyMix);
   const sky = light.skyMix + skyMix === 0 ? mood.sky : mixRgb(light.sky, mood.sky, skyMix / (light.skyMix + skyMix));
   const dimmed: Daylight = {
-    saturation: light.saturation * mix(1, mood.saturation),
-    tint: triple((i) => light.tint[i] * mix(1, mood.tint[i])),
+    saturation: light.saturation * dim(mood.saturation),
+    tint: triple((i) => light.tint[i] * dim(mood.tint[i])),
     lift: triple((i) => light.lift[i] + mix(0, mood.lift[i])),
     glow: Math.min(1, light.glow + mix(0, mood.glow)),
     sky,

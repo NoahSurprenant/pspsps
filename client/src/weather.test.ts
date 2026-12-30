@@ -154,6 +154,16 @@ describe("the light under the weather", () => {
     expect(stormyNight.glow).toBe(1);
   });
 
+  it("takes little more light from the night in rain, which may last for good: cats are still seen", () => {
+    const night = daylight(23);
+    const rainyNight = withWeather(night, "rain", 1);
+
+    for (const i of [0, 1, 2] as const) {
+      expect(rainyNight.tint[i]).toBeLessThan(night.tint[i]);
+      expect(rainyNight.tint[i]).toBeGreaterThan(night.tint[i] * 0.9);
+    }
+  });
+
   it("is lit up by a flash", () => {
     const dark = withWeather(neutral, "storm", 1);
     const lit = withWeather(neutral, "storm", 1, 1);
