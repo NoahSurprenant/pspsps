@@ -10,6 +10,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import "@babylonjs/core/Rendering/outlineRenderer";
 import type { Scene } from "@babylonjs/core/scene";
 import { apart, dot, type Extent, type Face, neighbours, overlapArea, type Piece, piece, sameDirection, samePlane } from "./drawnFights";
+import { heapOrder } from "./gameOutlines";
 import { sharedBy, trianglesOf, type Triangle, type V3, wound } from "./zFight";
 
 /**
@@ -19,7 +20,7 @@ import { sharedBy, trianglesOf, type Triangle, type V3, wound } from "./zFight";
 interface Draw { layer: number }
 
 /** A solid block, ball or sheet of a mesh, on its own: its faces, and its outline's. */
-interface Solid extends Extent { draw: Draw; body: Piece; outline: Piece | undefined; /** What it is of, in a mesh of many. */ name: string }
+interface Solid extends Extent { draw: Draw; body: Piece; outline: Piece | undefined; /** How wide its outline is, in metres. */ edge: number; /** What it is of, in a mesh of many. */ name: string }
 
 const hexOf = (rgb: readonly number[]): string => rgb.map((channel) => Math.round(Math.min(1, channel) * 255).toString(16).padStart(2, "0")).join("");
 
@@ -106,7 +107,7 @@ function solidsIn(mesh: AbstractMesh): Solid[] {
       const outline = edge > 0 ? piece("", facesOf(inked, colours.map(() => "outline"))) : undefined;
       const middle = body.low.map((low, axis) => ((low + (body.high[axis] ?? 0)) / 2).toFixed(2)).join(", ");
       return {
-        draw, name: groups.size > 1 ? `${mesh.name} block ${n + 1} (${colours[own[0] ?? 0]}, at ${middle})` : `${mesh.name} (at ${middle})`, outline,
+        draw, edge: edge * Math.cbrt(Math.abs(world.determinant())), name: groups.size > 1 ? `${mesh.name} block ${n + 1} (${colours[own[0] ?? 0]}, at ${middle})` : `${mesh.name} (at ${middle})`, outline,
         body, low: outline ? least(body.low, outline.low) : body.low, high: outline ? most(body.high, outline.high) : body.high,
       };
     });
@@ -132,10 +133,12 @@ function keptSolids(mesh: AbstractMesh): Solid[] {
   return kept.solids;
 }
 
-/** Everything <scene> draws solid now, in the order it is drawn: by material, and then as it was made. */
+/** Everything <scene> draws solid now, in the order it is drawn: what lies in a heap from the top down, then by material, and then as it was made. */
 function solidsDrawn(scene: Scene): Solid[] {
   const meshes = scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.isVisible && mesh.material && mesh.getTotalVertices() > 0 && !mesh.material.needAlphaBlendingForMesh(mesh));
-  const inOrder = meshes.map((mesh, n) => ({ mesh, n })).sort((a, b) => (a.mesh.material?.uniqueId ?? 0) - (b.mesh.material?.uniqueId ?? 0) || a.n - b.n);
+  // Where they stand now: a heap is told apart by it.
+  for (const mesh of meshes) mesh.computeWorldMatrix(true);
+  const inOrder = meshes.map((mesh, n) => ({ mesh, n })).sort((a, b) => heapOrder(a.mesh, b.mesh) || (a.mesh.material?.uniqueId ?? 0) - (b.mesh.material?.uniqueId ?? 0) || a.n - b.n);
   return inOrder.flatMap(({ mesh }) => keptSolids(mesh));
 }
 
@@ -162,12 +165,17 @@ function facesNear(of: Piece, { low, high }: Extent): Face[] {
 
 const padded = ({ low, high }: Extent, by: number): Extent => ({ low: [low[0] - by, low[1] - by, low[2] - by], high: [high[0] + by, high[1] + by, high[2] + by] });
 
-/** Where <p> and <q> lie in one plane, turned the same way, if they do. <alike>: whatever their colours; <level>: how near is one plane. */
-function sharedPlace(p: Face, q: Face, alike: boolean, level: number): Shared[] {
-  if (Math.abs(p.offset - q.offset) > farOff || dot(p.normal, q.normal) < sameDirection || (!alike && p.colour === q.colour) || apart(p, q)) return [];
+/** How far in front of one face another is, from and to, in metres. */
+type Gap = readonly [from: number, to: number];
+const inOnePlane = (level: number): Gap => [-level, level];
+
+/** Where <p> and <q> lie one on the other, turned the same way, with <q> <gap> in front, if they do. <alike>: whatever their colours. */
+function sharedPlace(p: Face, q: Face, alike: boolean, gap: Gap): Shared[] {
+  if (Math.abs(p.offset - q.offset) > farOff - gap[0] || dot(p.normal, q.normal) < sameDirection || (!alike && p.colour === q.colour)) return [];
   const { area, corners } = sharedBy(p, q);
   if (area <= 0) return [];
-  return Math.abs(dot(q.normal, middleOf(corners)) - q.offset) < level ? [{ corners, area, normal: p.normal, offset: p.offset, colours: `${p.colour} on ${q.colour}` }] : [];
+  const ahead = q.offset - dot(q.normal, middleOf(corners));
+  return ahead > gap[0] && ahead < gap[1] ? [{ corners, area, normal: p.normal, offset: p.offset, colours: `${p.colour} on ${q.colour}` }] : [];
 }
 
 /** Two faces whose planes are further apart than this, from the middle of the world, are in no one plane however they are turned. */
@@ -181,33 +189,42 @@ function sharedWithin(one: Piece, level: number): Shared[] {
     for (let i = n + 1; i < faces.length; i++) {
       const q = faces[i];
       if (!q || q.offset - p.offset > farOff) break;
-      found.push(...sharedPlace(p, q, false, level));
+      if (!apart(p, q)) found.push(...sharedPlace(p, q, false, inOnePlane(level)));
     }
     return found;
   });
 }
 
-/** Where faces of <one> lie in one plane with faces of <other>, as sharedPlace. */
-function shared(one: Piece | undefined, other: Piece | undefined, alike: boolean, level: number): Shared[] {
+/** Where faces of <one> lie under faces of <other>, or in one plane with them, as sharedPlace. */
+function shared(one: Piece | undefined, other: Piece | undefined, alike: boolean, gap: Gap): Shared[] {
   if (!one || !other || apart(one, other)) return [];
-  const others = { ...other, faces: facesNear(other, padded(one, level)) };
-  return facesNear(one, padded(other, level)).flatMap((p) => facesNear(others, padded(p, level)).flatMap((q) => sharedPlace(p, q, alike, level)));
+  const others = { ...other, faces: facesNear(other, padded(one, -gap[0])) };
+  return facesNear(one, padded(other, -gap[0])).flatMap((p) => facesNear(others, padded(p, -gap[0])).flatMap((q) => sharedPlace(p, q, alike, gap)));
 }
 
 function middleOf(corners: readonly V3[]): V3 {
   return corners.reduce<V3>((sum, at) => [sum[0] + at[0] / corners.length, sum[1] + at[1] / corners.length, sum[2] + at[2] / corners.length], [0, 0, 0]);
 }
 
+const underOutline = "a face under an outline";
+
 /** What <a> and <b>, drawn before it, fight over: their faces, or the outline of either with the other's. */
 function overlaps(first: Solid, second: Solid, level: number): { what: string; places: Shared[] }[] {
   const [a, b] = [first.body, second.body];
-  if (first === second) return [{ what: "faces", places: sharedWithin(a, level) }];
-  if (first.draw === second.draw) return [{ what: "faces", places: shared(a, b, false, level) }];
+  if (first === second) return [{ what: "faces in one plane", places: sharedWithin(a, level) }];
+  if (first.draw === second.draw) return [{ what: "faces in one plane", places: shared(a, b, false, inOnePlane(level)) }];
   const [inkA, inkB] = [first.outline, second.outline];
   // Behind the outline of what was drawn first, the other's faces don't show at all: its outline does, or not.
-  if (inkA) return [{ what: "outlines", places: shared(inkA, inkB, true, level) }, { what: "an outline and a face", places: shared(inkA, b, true, level) }];
+  if (inkA) {
+    // And where that outline shows, in front of the first's: a black patch in place of the face.
+    const under: Gap = [level - Math.min(first.edge, second.edge), -level];
+    return [
+      { what: "outlines in one plane", places: shared(inkA, inkB, true, inOnePlane(level)) }, { what: "an outline and a face in one plane", places: shared(inkA, b, true, inOnePlane(level)) },
+      { what: underOutline, places: inkB ? shared(inkA, b, true, under) : [] },
+    ];
+  }
   // The other's outline is there already, so where its face loses the outline shows, whatever the colours.
-  return [{ what: "faces", places: shared(a, b, inkB !== undefined, level) }, { what: "a face and an outline", places: shared(a, inkB, true, level) }];
+  return [{ what: "faces in one plane", places: shared(a, b, inkB !== undefined, inOnePlane(level)) }, { what: "a face and an outline in one plane", places: shared(a, inkB, true, inOnePlane(level)) }];
 }
 
 /** Whether the way from <eye> to <at> goes through the box <extent>. */
@@ -237,16 +254,27 @@ function covers(face: Face, eye: V3, at: V3): boolean {
   return sides.every((side) => side >= 0) || sides.every((side) => side <= 0);
 }
 
-/** Whether anything of <place>, of <second> and something drawn before it, shows from <eye>: its middle, or a spot on the way from there to its rim. */
-function shows({ corners }: Shared, eye: V3, solids: readonly Solid[], second: Solid): boolean {
+/** Whether anything of <place>, of <second> and something drawn before it, shows from <eye>: its middle, or a spot on the way from there to its rim. <last> keeps the face that hid the spot before, which mostly hides the next too. */
+function shows({ corners }: Shared, eye: V3, solids: readonly Solid[], second: Solid, last: { hider?: Face }): boolean {
   const middle = middleOf(corners);
   const between = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const round = corners.flatMap((at, i) => [at, between(at, corners[(i + 1) % corners.length] ?? at, 0.5)]);
   const spots = [middle, ...[0.95, 0.7, 0.4].flatMap((out) => round.map((at) => between(middle, at, out)))];
   const hides = (thing: Piece | undefined, at: V3): boolean => thing !== undefined && crosses(eye, at, thing) && thing.faces.some((face) => covers(face, eye, at));
+  const bodyHides = (at: V3): boolean => {
+    if (last.hider && covers(last.hider, eye, at)) return true;
+    for (const { body } of solids) {
+      const hider = crosses(eye, at, body) ? body.faces.find((face) => covers(face, eye, at)) : undefined;
+      if (hider) {
+        last.hider = hider;
+        return true;
+      }
+    }
+    return false;
+  };
   // Behind the outline of what was drawn before, nothing more is drawn.
   const before = solids.slice(0, solids.findIndex(({ draw }) => draw === second.draw));
-  return spots.some((at) => !solids.some(({ body }) => hides(body, at)) && !before.some(({ outline }) => hides(outline, at)));
+  return spots.some((at) => !bodyHides(at) && !before.some(({ outline }) => hides(outline, at)));
 }
 
 const paired = new WeakMap<Solid, WeakMap<Solid, { what: string; places: Shared[] }[]>>();
@@ -265,6 +293,8 @@ function keptOverlaps(first: Solid, second: Solid, level: number): { what: strin
 
 /** A pixel and a half, which is as much as may flicker: this much of a window 800 high. */
 const pixels = 1.5;
+/** And this many of them a black patch in place of a face, which stays as it is. */
+const patch = 4;
 const windowHeight = 800;
 
 /** What a pixel is at <at>, in square metres, and whether the place is in the picture at all. */
@@ -277,7 +307,7 @@ function pixelAt(camera: Camera, at: V3): number | undefined {
 }
 
 /**
- * The pairs of blocks in <scene> that would flicker as it stands now, seen from its camera: with faces, or outlines, in one plane, a line for each. What something else
+ * The pairs of blocks in <scene> that would flicker as it stands now, seen from its camera: with faces, or outlines, in one plane, a line for each; and those with a face hidden by the outline of what lies under it, a black patch. What something else
  * hides is left out, and what is smaller than a pixel and a half. And one line if outlines are drawn nearer than they are (gameOutlines.ts).
  */
 export function sceneFights(scene: Scene): string[] {
@@ -295,15 +325,16 @@ export function sceneFights(scene: Scene): string[] {
   const pulled = solids.some(({ outline }) => outline) && (zOffset !== 0 || zOffsetUnits !== 0) ? ["outlines are drawn nearer than they are"] : [];
   // Blocks that share a corner are one solid here, whose faces may lie in one plane too.
   const own = solids.filter(({ body }) => new Set(body.faces.map(({ colour }) => colour)).size > 1).map((solid): [Solid, Solid] => [solid, solid]);
+  const last: { hider?: Face } = {};
   return pulled.concat([...own, ...neighbours(solids)].flatMap(([one, other]) => {
     const [first, second] = (order.get(one) ?? 0) <= (order.get(other) ?? 0) ? [one, other] : [other, one];
     return keptOverlaps(first, second, level).flatMap(({ what, places }) => {
       const pixel = pixelAt(camera, middleOf(places.flatMap(({ corners }) => corners)));
-      const least = Math.max(overlapArea, pixels * (pixel ?? Infinity));
+      const least = Math.max(overlapArea, pixels * (pixel ?? Infinity)) * (what === underOutline ? patch : 1);
       const facing = places.filter(({ normal, offset }) => dot(normal, eye) > offset);
       if (areaOf(facing) <= least) return [];
-      const seen = facing.filter((place) => shows(place, eye, solids, second));
-      return areaOf(seen) > least ? [`${first.name} and ${second.name}: ${what} in one plane near ${(seen[0]?.corners[0] ?? []).map((n) => n.toFixed(2)).join(", ")}, ${(areaOf(seen) * 1e4).toFixed(1)} cm² (${seen[0]?.colours ?? ""})`] : [];
+      const seen = facing.filter((place) => shows(place, eye, solids, second, last));
+      return areaOf(seen) > least ? [`${first.name} and ${second.name}: ${what} near ${(seen[0]?.corners[0] ?? []).map((n) => n.toFixed(2)).join(", ")}, ${(areaOf(seen) * 1e4).toFixed(1)} cm² (${seen[0]?.colours ?? ""})`] : [];
     });
   }));
 }

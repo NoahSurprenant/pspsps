@@ -254,8 +254,8 @@ export class DojoScene {
   private element(element: CardView["element"], name: string): TransformNode {
     const node = new TransformNode(name, this.scene);
     if (element === "fire") {
-      // Each stands a hair higher than the last, so no two feet are level: a spark's turn towards the camera.
-      for (const [x, tall, colour, foot] of [[0, 1.4, "#f0702c", 0], [-0.34, 0.9, "#d9453c", 0.008], [0.34, 1, "#ffb23c", 0.016]] as const) {
+      // Each stands higher than the last by more than an outline, so none is under another's: a spark's turn towards the camera.
+      for (const [x, tall, colour, foot] of [[0, 1.4, "#f0702c", 0], [-0.34, 0.9, "#d9453c", 0.03], [0.34, 1, "#ffb23c", 0.06]] as const) {
         const flame = CreateCylinder(`${name}-flame`, { diameterTop: 0, diameterBottom: 0.55, height: tall, tessellation: 7 }, this.scene);
         this.paint(flame, colour, true);
         flame.parent = node;

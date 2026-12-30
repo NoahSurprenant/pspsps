@@ -17,7 +17,7 @@ import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type Ingredient, ingredients, isSauce, type Pizza, type Sauce, type Topping } from "./pizza";
 import type { PizzaSession } from "./pizzaSession";
 import { circle, hitboxes, Outlines, rect, type Shape } from "./debugShapes";
-import { outlineWhole } from "./gameOutlines";
+import { drawTopFirst, outlineWhole } from "./gameOutlines";
 import { ball, block, buildSet, drum, furniture, joined } from "./gameSet";
 import type { Part } from "./props";
 import { beltZ, dropWithin, halfWidth, pizzaRadius, pizzaSpot, type Spot, stationHalf, stationSpot } from "./pizzaSpots";
@@ -133,17 +133,25 @@ function kitchenShapes(session: PizzaSession): Shape[] {
   ];
 }
 
-/** How high each kind of topping lies on the pizza: no part of one level with a part of another, however many there are of each. */
-const layOf: Readonly<Record<Topping, number>> = { seaweed: 0.27, shrimp: 0.27, squid: 0.268, fish: 0.271 };
+/** How high a topping lies on the cheese, and how much higher on each topping under it: two thirds of an outline, so that no part's top is level with another's outline. */
+const layOf = 0.27;
+const heapStep = 0.025 / 1.5;
+/** Toppings nearer than this may lie on each other. */
+const toppingReach = 0.95;
 
-/**
- * Has what is in <heap> drawn from the top down. What lies lower, a hair or more, is then drawn under the outlines of what lies on it. The other way
- * round only its outline would show there, a black patch; and level with it, one that comes and goes.
- */
+/** How many deep each of <placed> lies in the heap, the ones it was dropped on under it. */
+export function heapLevels(placed: readonly { x: number; y: number }[]): number[] {
+  const levels: number[] = [];
+  placed.forEach((one, n) => {
+    const under = placed.slice(0, n).flatMap((other, i) => (Math.hypot(one.x - other.x, one.y - other.y) * pizzaRadius < toppingReach ? [levels[i] ?? 0] : []));
+    levels.push(Math.max(-1, ...under) + 1);
+  });
+  return levels;
+}
+
+/** Has all that is in <heap> drawn from the top down. */
 function topFirst(scene: Scene, heap: readonly TransformNode[]): void {
-  const meshes = heap.flatMap((node) => node.getChildMeshes()).sort((a, b) => b.getAbsolutePosition().y - a.getAbsolutePosition().y);
-  for (const mesh of meshes) scene.removeMesh(mesh);
-  for (const mesh of meshes) scene.addMesh(mesh);
+  drawTopFirst(scene, heap.flatMap((node) => node.getChildMeshes()));
 }
 
 export class PizzaScene {
@@ -245,12 +253,11 @@ export class PizzaScene {
       cheese.parent = this.pizza;
       cheese.position.y = 0.18;
     }
+    const levels = heapLevels(pizza.placed);
     const toppings = pizza.placed.map((placed, n) => {
       const topping = this.topping(placed.kind, `topping${n}`);
       topping.parent = this.pizza;
-      // Each lies a hair higher than the last of its kind.
-      const below = pizza.placed.slice(0, n).filter(({ kind }) => kind === placed.kind).length;
-      topping.position.set(placed.x * pizzaRadius, layOf[placed.kind] + (below % 5) * 0.008, placed.y * pizzaRadius);
+      topping.position.set(placed.x * pizzaRadius, layOf + (levels[n] ?? 0) * heapStep, placed.y * pizzaRadius);
       topping.rotation.y = n * 1.7;
       return topping;
     });
@@ -300,19 +307,20 @@ export class PizzaScene {
     return this.topping(kind, name);
   }
 
+  // The heights of its parts are picked so that no two tops are level, however deep in the heap (heapStep).
   private topping(kind: Topping, name: string): TransformNode {
     const node = new TransformNode(name, this.scene);
     if (kind === "seaweed") {
       for (const [n, turn] of [-0.6, 0.1, 0.8].entries()) {
         const leaf = this.box(`${name}-leaf`, 0.6, 0.08, 0.17, "#3f8f4a", node);
         leaf.rotation.y = turn * 2;
-        leaf.position.set(turn * 0.12, n * 0.002, turn * 0.1);
+        leaf.position.set(turn * 0.12, -0.0002 + n * 0.0012, turn * 0.1);
       }
     } else if (kind === "shrimp") {
       const curl = CreateTorus(`${name}-curl`, { diameter: 0.4, thickness: 0.17, tessellation: 10 }, this.scene);
       this.paint(curl, "#f29a86", true);
       curl.parent = node;
-      this.box(`${name}-tail`, 0.2, 0.1, 0.2, "#d9604f", node).position.set(0.24, 0, 0.1);
+      this.box(`${name}-tail`, 0.2, 0.1, 0.2, "#d9604f", node).position.set(0.24, 0.0029, 0.1);
     } else if (kind === "squid") {
       const ring = CreateTorus(`${name}-ring`, { diameter: 0.38, thickness: 0.13, tessellation: 12 }, this.scene);
       this.paint(ring, "#f2e8f2", true);
@@ -326,11 +334,11 @@ export class PizzaScene {
       this.paint(arms, "#c9a6c9", true);
       arms.parent = node;
     } else {
-      this.box(`${name}-body`, 0.52, 0.12, 0.26, "#5fa8d9", node);
+      this.box(`${name}-body`, 0.52, 0.12, 0.26, "#5fa8d9", node).position.y = -0.0047;
       const tail = this.box(`${name}-tail`, 0.2, 0.1, 0.2, "#3b7fb5", node);
-      tail.position.set(0.34, 0.006, 0);
+      tail.position.set(0.34, 0.0041, 0);
       tail.rotation.y = Math.PI / 4;
-      this.box(`${name}-eye`, 0.07, 0.04, 0.07, ink, node).position.set(-0.15, 0.08, 0);
+      this.box(`${name}-eye`, 0.1, 0.05, 0.1, ink, node, false).position.set(-0.15, 0.08, 0);
     }
     return node;
   }

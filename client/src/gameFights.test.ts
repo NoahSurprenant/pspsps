@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { sceneFights } from "./gameFights";
 import { block, joined } from "./gameSet";
 import { buildParts } from "./props";
-import { outlinesInPlace } from "./gameOutlines";
+import { drawTopFirst, outlinesInPlace } from "./gameOutlines";
 
 type V3 = [number, number, number];
 
@@ -88,6 +88,18 @@ describe("sceneFights", () => {
     box("other leaf", [0.3, 0.1, 1], [0, 0, 0], "#3f8f4a", true);
 
     expect(sceneFights(scene)).toEqual([]);
+  });
+
+  // A fish on a leaf of the pizza: its body was under the leaf's outline, and its own outline over it, so it was black.
+  it("finds a face hidden by the outline of what lies under it, and none once the heap is drawn from the top down", () => {
+    const leaf = box("leaf", [1, 0.1, 1], [0, 0, 0], "#3f8f4a", true);
+    const fish = box("fish", [0.4, 0.1, 0.4], [0, 0.015, 0], "#5fa8d9", true);
+
+    expect(sceneFights(scene)[0]).toMatch(/^leaf .* and fish .*: a face under an outline near/);
+    drawTopFirst(scene, [leaf, fish]);
+    expect(sceneFights(scene)).toEqual([]);
+    fish.position.y = 0.04;
+    expect(sceneFights(scene), "clear of the outline").toEqual([]);
   });
 
   it("finds a face level with an outline, wherever a thing has been moved to", () => {

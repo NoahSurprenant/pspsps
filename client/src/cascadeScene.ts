@@ -458,8 +458,8 @@ export class RiverScene {
   }
 
   private outline(mesh: Mesh): void {
-    // Wider than the other games': the river is seen from farther off, and a line thinner than a pixel breaks into dashes.
-    outlineWhole(mesh, 0.045, ink);
+    // A little wider than the other games': the river is seen from farther off, and a line thinner than a pixel breaks into dashes.
+    outlineWhole(mesh, 0.038, ink);
   }
 
   private colour(hex: string): StandardMaterial {

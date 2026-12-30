@@ -34,6 +34,8 @@ export const tileSize = 1.5;
 const tileTop = 0.12;
 /** The dark line between two tiles. */
 const tileGap = 0.05;
+/** Softer than ink: ink all round every tile is heavier than what stands on them. */
+const tileLine = "#4a5a80";
 /** How long a cat or snowman takes to walk to its new tile, and how far apart the last turn's steps are shown. */
 export const walkTime = 0.45;
 export const stepGap = 0.32;
@@ -336,16 +338,18 @@ export class SnowScene {
     const body = new TransformNode("snow-sensei-body", this.scene);
     body.parent = root;
     body.rotation.y = ninjaFacing;
+    body.position.y = 0.025;
     body.scaling.setAll(1.3);
     const outfit = this.outfitOf("sensei");
     const cat = new Cat(this.scene, this.model, body, "snow-sensei-cat", outfit.fur);
     cat.dress(outfit);
     const mat = this.disc("snow-sensei-mat", 1.15, 0.08, "#f2d7a0");
     mat.parent = root;
-    mat.position.y = 0.02;
+    mat.position.y = 0.045;
     const aura = this.ringMesh("snow-sensei-aura", 1.5, "#9fe6ff");
     aura.parent = root;
-    aura.position.y = 0.06;
+    // Round the mat, under its top.
+    aura.position.y = 0.015;
     return { root, cat, aura };
   }
 
@@ -610,7 +614,9 @@ export class SnowScene {
     cat.dress(outfit);
     const cushion = this.disc(`snow-${ninja.role}-cushion`, 1.05, 0.08, roleColours[ninja.role]);
     cushion.parent = root;
-    cushion.position.y = 0.02;
+    // Clear of the outline of the ring round it when it is shielded or raging, and the cat on it.
+    cushion.position.y = 0.055;
+    piece.body.position.y = 0.035;
     // Stuck in the snow: a drift over its legs.
     const mound = CreateSphere(`snow-${ninja.role}-mound`, { diameter: 1.6, segments: 10 }, this.scene);
     mound.scaling.y = 0.5;
@@ -641,7 +647,7 @@ export class SnowScene {
     });
     const head = shape.balls.at(-1) ?? 0.4;
     const headY = y - head * 0.38;
-    const scarf = CreateCylinder(`snowman-${snowman.id}-scarf`, { diameter: head * 1.32, height: 0.17, tessellation: 16 }, this.scene);
+    const scarf = CreateCylinder(`snowman-${snowman.id}-scarf`, { diameter: head * 1.26, height: 0.15, tessellation: 16 }, this.scene);
     scarf.parent = body;
     scarf.position.y = headY - head * 0.42;
     scarf.material = this.colour(shape.scarf);
@@ -763,7 +769,7 @@ export class SnowScene {
   private tileBed(): void {
     const bed = CreateBox("tile-bed", { width: columns * tileSize, height: 0.1, depth: rows * tileSize }, this.scene);
     bed.position.y = tileTop - 0.07;
-    bed.material = this.colour(ink);
+    bed.material = this.colour(tileLine);
     bed.isPickable = false;
   }
 

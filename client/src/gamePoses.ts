@@ -9,7 +9,7 @@ import type { Outfit } from "./cat";
 import { CartRun, type CartKey } from "./cartRun";
 import { RideScene } from "./cartRunScene";
 import { carryLimit, CatnipHaul, leftmost } from "./catnip";
-import { CatnipScene } from "./catnipScene";
+import { CatnipScene, flightSpot } from "./catnipScene";
 import { DojoScene } from "./dojoScene";
 import { DojoSession } from "./dojoSession";
 import { elementSetUps } from "./elementPoses";
@@ -102,8 +102,12 @@ const pizzaRush: GameSetUp = (scene, model, aspect) => {
     },
   });
   const all = spots.map(([x, y], n) => ({ kind: kinds[n % kinds.length] ?? "fish", x, y }));
+  // Every kind on every kind, whichever came first, on up to five of it.
+  const heaps = (deep: number): Pizza["placed"] => kinds.flatMap((low, row) => kinds.flatMap((high, column) =>
+    [...Array.from({ length: deep }, () => low), high].map((kind, n) => ({ kind, x: column * 0.42 - 0.63 + n * 0.02, y: row * 0.42 - 0.63 + n * 0.015 }))));
   return [
     pose("dough alone", 0, { progress: 0.2 }), pose("sauce poured", 0.31, { sauce: "sauce", amount: 0.5 }, "sauce", true), pose("a finished pizza", 0.77, { sauce: "sauce", amount: 1, cheese: true, placed: all, progress: 0.55 }),
+    ...[1, 2, 5].map((deep) => pose(`each topping on ${deep} of each`, 0.5, { sauce: "sauce", amount: 1, cheese: true, placed: heaps(deep), progress: 0.5 })),
     pose("one with hot sauce", 1.13, { sauce: "hot", amount: 1, cheese: true, placed: all.toReversed(), progress: 0.8 }),
     ...ingredients.map((kind, n) => pose(`${kind} in the paw`, 1.5 + n * 0.17, { sauce: "sauce", amount: 1, cheese: n % 2 === 0, placed: all.slice(0, n), progress: 0.3 + n * 0.08 }, kind)),
   ];
@@ -268,7 +272,13 @@ const catnipHaul: GameSetUp = (scene, model, aspect) => {
   };
   return [
     pose("waiting", 0, 0, 0), pose("running with one", 2, 1, 3, flying(1)), pose("with two", -1, 2, 8, flying(2)), pose("with three", 1, 3, 14, flying(3)), pose("with four", -3, 4, 22, flying(4)),
-    pose("a full load", 0.5, carryLimit, 30, flying(0)), pose("stacking", leftmost, 3, 29), pose("flat out", 1, 0, 9, (game) => { game.down = 1; }),
+    pose("a full load", 0.5, carryLimit, 30, flying(0)),
+    // Each of four in turn, for they fly at four depths, across the second sack in the cat's paws.
+    ...[4, 5, 6, 7].map((id) => pose(`a sack flying by the load, ${id}`, 0, 4, 5, (game) => {
+      const thing = { id, kind: "sack" as const, land: 1, thrownAt: game.elapsed - 1.45, flight: 2 };
+      game.inAir = [thing];
+      game.x = flightSpot(thing, game.elapsed).x;
+    })), pose("stacking", leftmost, 3, 29), pose("flat out", 1, 0, 9, (game) => { game.down = 1; }),
   ];
 };
 

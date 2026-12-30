@@ -248,7 +248,7 @@ export class SurfScene {
     this.paint(deck, "#ffd84a", true);
     deck.parent = node;
     deck.position.y = 0.035;
-    this.box("fin", 0.13, 0.13, 0.03, "#e0524a", node).position.set(-0.4, -0.06, 0);
+    this.box("fin", 0.13, 0.13, 0.03, "#e0524a", node).position.set(-0.36, -0.06, 0);
     return node;
   }
 

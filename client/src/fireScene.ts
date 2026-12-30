@@ -23,7 +23,7 @@ import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type FireSession, innerStones, kindAt, seatColours, type StoneKind } from "./fireSession";
 import { emberHallParts } from "./dojoSets";
 import { ball, buildSet, drum } from "./gameSet";
-import { outlinesInPlace, outlineWhole } from "./gameOutlines";
+import { drawTopFirst, outlinesInPlace, outlineWhole } from "./gameOutlines";
 import type { Part } from "./props";
 import { sharpEngine } from "./sharpEngine";
 
@@ -43,8 +43,8 @@ export function standingStone(view: { state: string; seats: number }, seat: numb
 }
 const stoneAcross = 1.75;
 const stoneTop = 0.34;
-/** Where a cat on a stone stands: on the stone's top, which stands on the ring's rim. */
-const standY = 0.17 + stoneTop + 0.03;
+/** Where a cat on a stone stands: on its cushion on the stone's top, which stands on the ring's rim. */
+const standY = 0.17 + stoneTop + 0.21;
 /** How long a cat takes to walk from one stone to the next. */
 export const stepTime = 0.22;
 /** How much round the ring the camera shows at least, each side of the middle across, and above and below it. */
@@ -413,7 +413,7 @@ export class FireScene {
     this.turnMark.setEnabled(turn !== undefined);
     if (turn) {
       const at = turn.root.position;
-      this.turnMark.position.set(at.x, 2.9 + Math.sin(session.elapsed * 4) * 0.12, at.z);
+      this.turnMark.position.set(at.x, 3.1 + Math.sin(session.elapsed * 4) * 0.12, at.z);
     }
   }
 
@@ -472,7 +472,7 @@ export class FireScene {
       const sitter = fighting[n] === undefined ? undefined : this.sitters[fighting[n] ?? 0];
       ring.setEnabled(sitter !== undefined);
       if (!sitter) return;
-      ring.position.set(sitter.root.position.x, standY - 0.01, sitter.root.position.z);
+      ring.position.set(sitter.root.position.x, standY - 0.19, sitter.root.position.z);
       const pulse = 1 + Math.sin(session.elapsed * 5) * 0.06;
       ring.scaling.set(pulse, 1, pulse);
     });
@@ -485,9 +485,11 @@ export class FireScene {
     const cat = new Cat(this.scene, this.model, root, `fire-cat-${seat}`, outfit.fur);
     cat.dress(outfit);
     // The seat's colour under the cat, so two cats dressed alike are told apart.
-    const cushion = this.disc(`fire-seat-${seat}-cushion`, 0.95, 0.06, seatColours[seat] ?? "#ffffff", true);
+    const cushion = this.disc(`fire-seat-${seat}-cushion`, 0.95, 0.1, seatColours[seat] ?? "#ffffff", true);
     cushion.parent = root;
-    cushion.position.y = -0.05;
+    // Thick enough to lie over the stone's coloured top and most signs, which hid it. Two on one stone overlap: one a hair higher, drawn first.
+    cushion.position.y = -0.05 + seat * 0.003;
+    drawTopFirst(this.scene, [cushion]);
     return { root, id, cat, cushion, stone, walk: undefined };
   }
 

@@ -4,6 +4,8 @@ import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
+import { RenderingGroup } from "@babylonjs/core/Rendering/renderingGroup";
 import type { Scene } from "@babylonjs/core/scene";
 
 /**
@@ -16,7 +18,7 @@ export function outlinesInPlace(scene: Scene): void {
   outlines.zOffsetUnits = 0;
 }
 
-/** How far a corner of an outline may stand out, in outlines' widths: a cone's tip would be a long spike. */
+/** How far a corner of an outline may stand out, in outlines' widths. A sharper tip than that, a cone's, would be a long spike: its faces keep their own ways, and so their line. */
 const farthest = 2.2;
 
 /**
@@ -54,9 +56,29 @@ function waysOut(mesh: Mesh): number[] {
   return corners.flatMap((corner) => (ways.get(spotOf(corner)) ?? at(normals, corner)).asArray());
 }
 
-/** The way that goes 1 out from each of the faces turned <faces>, or from the one it goes least. None where they look opposite ways. */
+/** The way that goes 1 out from each of the faces turned <faces>, or from the one it goes least. None for a sharp tip, nor where they look opposite ways. */
 function wayOut(faces: readonly Vector3[]): Vector3 | undefined {
   const middle = faces.reduce((sum, face) => sum.add(face), Vector3.Zero()).normalize();
   const least = Math.min(...faces.map((face) => Vector3.Dot(face, middle)));
-  return least > 0 ? middle.scale(Math.min(farthest, 1 / least)) : undefined;
+  return least * farthest >= 1 ? middle.scale(1 / least) : undefined;
+}
+
+/** What lies in heaps, each thing on others. */
+const heaped = new WeakSet<AbstractMesh>();
+
+const topOf = (mesh: AbstractMesh): number => (heaped.has(mesh) ? mesh.getBoundingInfo().boundingBox.maximumWorld.y : -Infinity);
+
+/** Which of two is drawn first (below 0: <a>): what lies in a heap from the top down, before all else. 0: as they would be anyway. */
+export function heapOrder(a: AbstractMesh, b: AbstractMesh): number {
+  const [top, other] = [topOf(a), topOf(b)];
+  return top === other ? 0 : other - top;
+}
+
+/**
+ * Has <meshes> of <scene>, which lie on one another, drawn from the top down, whatever their colours: Babylon draws a colour at a time. What lies lower is then drawn
+ * under the outlines of what lies on it. The other way round, what lies on a thing by less than an outline is hidden by that thing's, and only its own shows: a black patch.
+ */
+export function drawTopFirst(scene: Scene, meshes: readonly AbstractMesh[]): void {
+  for (const mesh of meshes) heaped.add(mesh);
+  scene.setRenderingOrder(0, (a, b) => heapOrder(a.getMesh(), b.getMesh()) || RenderingGroup.PainterSortCompare(a, b));
 }

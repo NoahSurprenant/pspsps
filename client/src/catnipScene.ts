@@ -381,8 +381,8 @@ export class CatnipScene {
         this.flying.set(thing.id, node);
       }
       const spot = flightSpot(thing, game.elapsed);
-      // Two that cross in the air are never in one plane.
-      node.position.set(spot.x, spot.y, (1 + (thing.id % 4)) * 0.035);
+      // Two that cross in the air are never in one plane, nor with the sacks the cat carries.
+      node.position.set(spot.x, spot.y, (2 + (thing.id % 4)) * 0.035);
       node.rotation.z = spinOf(thing, game.elapsed);
     }
   }

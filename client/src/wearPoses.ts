@@ -1,5 +1,5 @@
 // The cats in everything they wear, and the frogs in their hats, in the poses they take and from the sides they are seen from: what the tests of flicker
-// (wearFights.test.ts) look at, as gamePoses.ts has the mini-games.
+// (gameScenes4.test.ts and gameScenes5.test.ts) look at, as gamePoses.ts has the mini-games.
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";

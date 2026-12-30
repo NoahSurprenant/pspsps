@@ -14,8 +14,9 @@ module.exports = {
       settings: {
         ...(desktop ? { preset: "desktop" } : {}),
         ...(cookie ? { extraHeaders: JSON.stringify({ Cookie: cookie }) } : {}),
-        // Software WebGL, as the e2e tests run it: the runner has no GPU.
-        chromeFlags: "--headless=new --no-sandbox --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader",
+        // Neither page draws in 3D. With software WebGL on, as the e2e tests have it, the page waits up to 0.3 s for the
+        // browser's own drawing thread on a slow runner, which counted against the score.
+        chromeFlags: "--headless=new --no-sandbox --disable-gpu",
       },
     },
     assert: {

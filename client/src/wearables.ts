@@ -529,8 +529,8 @@ function robeEdges(turn: number): readonly [number, number] {
   return [robeFrom, 0.6 - 0.34 * facing ** 3];
 }
 
-/** The top of what lies over a robe up to its edge: a hair lower, for their outlines would lie in one plane, and flicker. */
-const overTop = (turn: number): number => robeEdges(turn)[1] - 0.008;
+/** The top of what lies over a robe up to its edge: a little lower, clear of the robe's outline and the collar's. */
+const overTop = (turn: number): number => robeEdges(turn)[1] - 0.018;
 
 /** What goes on a paw (drawn on each of the four, at its sole: y = 0 is the floor, the paw a block 0.375 across above it). */
 const feet: Record<(typeof feetIds)[number], Maker> = {
@@ -630,13 +630,14 @@ const bodies: Record<(typeof bodyIds)[number], Maker> = {
   "blizzard-gi": blizzardGi,
 };
 
-/** What goes with a robe on the front legs: sleeves (on each, at the top of the leg, which they move with). */
+/** What goes with a robe on the front legs: sleeves (on each, at the top of the leg, which they move with).
+ * A cuff is drawn before its sleeve, being a little wider: the other way round the sleeve's outline hid it, a black band. */
 const sleeves: Partial<Record<(typeof bodyIds)[number], Maker>> = {
   // A maroon sleeve round the top of the leg, out from under the coat's hem, with a cream cuff: cloth, never a colour a
   // cat's fur could be.
   "fire-robe": (part, scene, name) => {
-    part(CreateBox(`${name}-sleeve`, { width: 0.43, height: 0.13, depth: 0.43 }, scene), coatMaroon, 0).position.set(0, -0.065, 0);
-    part(CreateBox(`${name}-cuff`, { width: 0.44, height: 0.035, depth: 0.44 }, scene), cream, 1).position.set(0, -0.13, 0);
+    part(CreateBox(`${name}-cuff`, { width: 0.44, height: 0.035, depth: 0.44 }, scene), cream, 0).position.set(0, -0.13, 0);
+    part(CreateBox(`${name}-sleeve`, { width: 0.43, height: 0.13, depth: 0.43 }, scene), coatMaroon, 1).position.set(0, -0.065, 0);
   },
   "water-coat": waterSleeve,
   "snow-coat": snowSleeve,
@@ -1048,8 +1049,8 @@ function waterCoat(part: Part, scene: Scene, name: string): void {
 
 /** The water suit's sleeves (see sleeves): wide light blue sleeves, a pale cuff. */
 function waterSleeve(part: Part, scene: Scene, name: string): void {
-  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), lightBlue, 0).position.set(0, -0.075, 0);
-  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.04, depth: 0.47 }, scene), paleBlue, 1).position.set(0, -0.15, 0);
+  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.04, depth: 0.47 }, scene), paleBlue, 0).position.set(0, -0.15, 0);
+  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), lightBlue, 1).position.set(0, -0.075, 0);
 }
 
 /** How far the mask's face cloth bulges out over the muzzle at a height and turn: most in the middle, none at its edges. */
@@ -1278,8 +1279,8 @@ function snowCoat(part: Part, scene: Scene, name: string): void {
 
 /** The snow suit's sleeves (see sleeves): slate sleeves, a pale cuff. */
 function snowSleeve(part: Part, scene: Scene, name: string): void {
-  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), slate, 0).position.set(0, -0.075, 0);
-  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.04, depth: 0.47 }, scene), icePale, 1).position.set(0, -0.15, 0);
+  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.04, depth: 0.47 }, scene), icePale, 0).position.set(0, -0.15, 0);
+  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), slate, 1).position.set(0, -0.075, 0);
 }
 
 /** The snow suit's mask (see faces). */
@@ -1516,8 +1517,8 @@ function glacierGuard(part: Part, scene: Scene, name: string): void {
 
 /** The armour's sleeves (see sleeves): black, a silver cuff. */
 function glacierSleeve(part: Part, scene: Scene, name: string): void {
-  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), armourBlack, 0).position.set(0, -0.075, 0);
-  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.04, depth: 0.47 }, scene), plateSilver, 1).position.set(0, -0.15, 0);
+  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.04, depth: 0.47 }, scene), plateSilver, 0).position.set(0, -0.15, 0);
+  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), armourBlack, 1).position.set(0, -0.075, 0);
 }
 
 /** Lashing marks on a plank at a height and turn, <out> off the body: an X, or two bars. */
@@ -1567,8 +1568,8 @@ function frostPlates(part: Part, scene: Scene, name: string): void {
 
 /** The training plates' sleeves (see sleeves): the gi's pale grey, a black plank strapped round. */
 function frostPlatesSleeve(part: Part, scene: Scene, name: string): void {
-  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), giPale, 0).position.set(0, -0.075, 0);
-  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.05, depth: 0.47 }, scene), plankBlack, 1).position.set(0, -0.12, 0);
+  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.05, depth: 0.47 }, scene), plankBlack, 0).position.set(0, -0.135, 0);
+  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), giPale, 1).position.set(0, -0.075, 0);
 }
 
 /** The snow track's gi (see bodies). */
@@ -1596,8 +1597,8 @@ function blizzardGi(part: Part, scene: Scene, name: string): void {
 
 /** The gi's sleeves (see sleeves): grey, a black band. */
 function blizzardSleeve(part: Part, scene: Scene, name: string): void {
-  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), giGrey, 0).position.set(0, -0.075, 0);
-  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.035, depth: 0.47 }, scene), giBlack, 1).position.set(0, -0.12, 0);
+  part(CreateBox(`${name}-cuff`, { width: 0.47, height: 0.035, depth: 0.47 }, scene), giBlack, 0).position.set(0, -0.14, 0);
+  part(CreateBox(`${name}-sleeve`, { width: 0.46, height: 0.15, depth: 0.46 }, scene), giGrey, 1).position.set(0, -0.075, 0);
 }
 
 /**
@@ -1671,12 +1672,12 @@ const hands: Record<(typeof handIds)[number], HandMaker> = {
     if (side > 0) {
       const stud = part(CreateCylinder(`${name}-cuff-stud`, { height: 0.02, diameter: 0.07, tessellation: 12 }, scene), studGrey, 3);
       stud.rotation.x = Math.PI / 2;
-      stud.position.set(-0.08, 0.105, front + 0.05);
+      stud.position.set(-0.08, 0.105, front + 0.082);
     } else {
       for (const [k, lean] of [[0, 0.7], [1, -0.5]] as const) {
         const strap = part(CreateBox(`${name}-cuff-strap-${k}`, { width: 0.05, height: 0.15, depth: 0.012 }, scene), cuffDark, 3);
         strap.rotation.z = lean;
-        strap.position.set(0.03 - k * 0.07, 0.11, front + 0.05);
+        strap.position.set(0.03 - k * 0.07, 0.11, front + 0.082 + k * 0.004);
       }
     }
   },
@@ -1793,7 +1794,7 @@ const costumes: Record<(typeof costumeIds)[number], Maker> = {
   },
   // The Sensei's: a wide straw hat, low over the brow.
   "dojo-straw-hat": (part, scene, name) => {
-    part(CreateCylinder(`${name}-cone`, { height: 0.46, diameterTop: 0.1, diameterBottom: 1.7, tessellation: 14 }, scene), "#e0b85a").position.set(0, 0.2, headBack);
+    part(CreateCylinder(`${name}-cone`, { height: 0.46, diameterTop: 0.1, diameterBottom: 1.7, tessellation: 14 }, scene), "#e0b85a").position.set(0, 0.235, headBack);
     part(CreateCylinder(`${name}-rim`, { height: 0.04, diameter: 1.76, tessellation: 14 }, scene), "#b98f3c").position.set(0, -0.02, headBack);
   },
 };
@@ -1854,10 +1855,10 @@ export function makeWearable(
   return root;
 }
 
-/** A part's own colour, in its vertices: what the shared material draws. */
 /** How many corners CreateBox makes a box of: four a side. */
 const boxCorners = 24;
 
+/** A part's own colour, in its vertices: what the shared material draws. */
 function paint(mesh: Mesh, colour: string): void {
   const { r, g, b } = Color3.FromHexString(colour);
   const colours = Array.from({ length: mesh.getTotalVertices() }, () => [r, g, b, 1]).flat();
