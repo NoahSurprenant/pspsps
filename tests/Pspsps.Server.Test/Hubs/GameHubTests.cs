@@ -26,6 +26,7 @@ using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Safety;
 using Pspsps.Domain.Shop;
+using Pspsps.Domain.Worlds;
 using Pspsps.Server.Auth;
 using Pspsps.Server.Game;
 using Pspsps.Server.Hubs;
@@ -115,6 +116,55 @@ public sealed class GameHubTests
     {
         _heartbeat.Dispose();
         _services.Dispose();
+    }
+
+    [Test]
+    public async Task TheWorldList_SaysTheClimateOfTheWorldsThatHaveTheirOwn()
+    {
+        var hub = Hub();
+        _grains.GetGrain<IWorldGrain>(Arg.Any<string>(), null).Returns(_world);
+
+        var climates = (await hub.GetWorlds()).Select(world => (world.Id, world.Climate));
+
+        Assert.That(climates, Is.EqualTo(new (string, string?)[] { ("tabby", null), ("calico", null), ("siamese", null), ("sunny", "sunny"), ("rainy", "rainy") }));
+    }
+
+    [Test]
+    public async Task AWorldThatDoesNotAnswer_IsLeftOutOfTheList_AndNoAnswerAtAllIsAnError()
+    {
+        var hub = Hub();
+        var unknown = Substitute.For<IWorldGrain>();
+        unknown.GetPopulation().Returns(Task.FromException<int>(new InvalidOperationException("No world 'sunny'.")));
+        _grains.GetGrain<IWorldGrain>(Arg.Any<string>(), null).Returns(_world);
+        _grains.GetGrain<IWorldGrain>("sunny", null).Returns(unknown);
+
+        var answering = (await hub.GetWorlds()).Select(world => world.Id).ToList();
+        _grains.GetGrain<IWorldGrain>(Arg.Any<string>(), null).Returns(unknown);
+
+        Assert.That(answering, Is.EqualTo(new[] { "tabby", "calico", "siamese", "rainy" }));
+        await Assert.ThatAsync(() => hub.GetWorlds(), Throws.InvalidOperationException);
+    }
+
+    [Test]
+    public async Task TheWorldList_AsksEveryWorldAtOnce_AndWaitsOnlyAMomentForThemAll()
+    {
+        var clock = new FakeTimeProvider();
+        var hub = Hub(clock);
+        var hanging = Substitute.For<IWorldGrain>();
+        hanging.GetPopulation().Returns(new TaskCompletionSource<int>().Task);
+        _grains.GetGrain<IWorldGrain>(Arg.Any<string>(), null).Returns(hanging);
+
+        var outage = hub.GetWorlds();
+        await hanging.Received(WorldCatalog.All.Count).GetPopulation();
+        clock.Advance(GameHub.WorldWait);
+        await Assert.ThatAsync(() => outage.WaitAsync(TimeSpan.FromSeconds(10)), Throws.TypeOf<TimeoutException>());
+
+        _grains.GetGrain<IWorldGrain>(Arg.Any<string>(), null).Returns(_world);
+        _grains.GetGrain<IWorldGrain>("calico", null).Returns(hanging);
+        var partial = hub.GetWorlds();
+        clock.Advance(GameHub.WorldWait);
+
+        Assert.That((await partial.WaitAsync(TimeSpan.FromSeconds(10))).Select(world => world.Id), Is.EqualTo(new[] { "tabby", "siamese", "sunny", "rainy" }));
     }
 
     [Test]

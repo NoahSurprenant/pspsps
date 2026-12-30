@@ -308,8 +308,8 @@ declare global {
       /** How a room's community garden is drawn: its look (GardenView) and its props' stages; undefined with none drawn. */
       garden(roomId: string): { look?: { level: number; flowing: boolean; stage: number }; stages: Record<string, number | undefined> } | undefined;
       aiming(): boolean;
-      /** The weather drawn in the room showing: what falls and how many (none indoors), winter, snow on the ground, what is thrown. */
-      weather(): { kind: string; winter: boolean; falling: number; snowy: boolean; projectile: string } | undefined;
+      /** The weather drawn in the room showing: what falls and how many (none indoors), winter, snow on the ground, what is thrown, the hour the outdoors is lit for. */
+      weather(): { kind: string; winter: boolean; falling: number; snowy: boolean; projectile: string; hour: number } | undefined;
     };
   }
 }

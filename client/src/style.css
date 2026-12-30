@@ -580,9 +580,38 @@ select {
   text-align: left;
 }
 
+.worlds .world-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.worlds .world-note {
+  font-size: var(--size-small);
+}
+
 .worlds .world-count {
   margin-left: auto;
   font-size: var(--size-button);
+}
+
+/* A small phone upright: lower rows, so all five worlds are in view under the furs. */
+@media (orientation: portrait) and (max-height: 40rem) {
+  .worlds {
+    gap: 0.35rem;
+  }
+
+  .worlds button.world {
+    min-height: 2.75rem;
+    padding-block: 0.1rem 0.35rem;
+    font-size: 1.2rem;
+  }
+
+  .fur-choice .cat-face,
+  .worlds .cat-face {
+    height: 1.9rem;
+  }
 }
 
 /* What can wait, below the worlds: keeping the cat, how often the room is drawn, and leaving. */

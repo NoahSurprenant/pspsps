@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Orleans.Runtime;
@@ -65,6 +66,9 @@ public sealed partial class GameHub(
     // How long a cat coming into a room waits for its world's weather: drawn clear past this.
     private static readonly TimeSpan WeatherWait = TimeSpan.FromSeconds(2);
 
+    // How long the world list waits for a world to say how many are in it: left out past this.
+    internal static readonly TimeSpan WorldWait = TimeSpan.FromSeconds(2);
+
     /// <summary>What a call that finishes after its connection closed answers (nobody reads it).</summary>
     public const string ClosedMessage = "This connection has closed.";
 
@@ -76,14 +80,31 @@ public sealed partial class GameHub(
 
     public async Task<IReadOnlyList<WorldSummary>> GetWorlds()
     {
-        var summaries = new List<WorldSummary>();
-        foreach (var world in WorldCatalog.All.Concat(moderation.IsAdmin(PlayerId) ? [WorldCatalog.Preview] : []))
+        var worlds = WorldCatalog.All.Concat(moderation.IsAdmin(PlayerId) ? [WorldCatalog.Preview] : []);
+        var answers = await Task.WhenAll(worlds.Select(SummaryOfAsync));
+        // None answered: that is no list, but an outage, which the browser tries again.
+        if (Array.TrueForAll(answers, answer => answer.Summary is null) && answers[0].Silent is { } silent)
         {
-            var population = await grains.GetGrain<IWorldGrain>(world.Id).GetPopulation();
-            summaries.Add(new WorldSummary(world.Id, world.Name, population, world.Capacity));
+            ExceptionDispatchInfo.Throw(silent);
         }
 
-        return summaries;
+        return [.. answers.Select(answer => answer.Summary).OfType<WorldSummary>()];
+    }
+
+    // The world with how many are in it, or why it doesn't say so within a moment: it is then left out of the list. One new with
+    // this version may have its grain on a pod still on the one before, which knows no such world.
+    private async Task<(WorldSummary? Summary, Exception? Silent)> SummaryOfAsync(WorldDefinition world)
+    {
+        try
+        {
+            var population = await grains.GetGrain<IWorldGrain>(world.Id).GetPopulation().WaitAsync(WorldWait, time);
+            return (new WorldSummary(world.Id, world.Name, population, world.Capacity, WeatherView.NameOf(world.Climate)), null);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            LogWorldNotListed(logger, e, world.Id);
+            return (null, e);
+        }
     }
 
     public async Task<RoomSnapshot> EnterWorld(string worldId)
@@ -2502,6 +2523,11 @@ public sealed partial class GameHub(
     // which the next change of weather mends. Never holds up the way in.
     private async Task<WeatherView?> WeatherOfAsync(string worldId)
     {
+        if (WeatherView.For(WorldCatalog.ClimateOf(worldId)) is { } lasting)
+        {
+            return lasting;
+        }
+
         try
         {
             return await grains.GetGrain<IWeatherGrain>(worldId).Current().WaitAsync(WeatherWait, time);
@@ -2868,6 +2894,9 @@ public sealed partial class GameHub(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't leave {RoomKey} on the way to another room; the lease there runs out instead")]
     private static partial void LogLeaveRoomFailed(ILogger logger, Exception exception, Guid playerId, string roomKey);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "World {WorldId} didn't say how many are in it, and is left out of the list")]
+    private static partial void LogWorldNotListed(ILogger logger, Exception exception, string worldId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't read the weather of world {WorldId} for a cat coming in; it is drawn clear until the weather changes")]
     private static partial void LogWeatherNotRead(ILogger logger, Exception exception, string worldId);

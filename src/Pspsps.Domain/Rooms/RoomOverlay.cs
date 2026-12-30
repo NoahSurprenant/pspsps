@@ -51,6 +51,12 @@ public sealed record RoomOverlay(string Id, string RoomId, string Name, OverlayW
     public string? RoomName { get; init; }
 
     public const int MaxRoomName = 40;
+
+    /// <summary>
+    /// Whether it brings ice or snow (<see cref="PropKinds.Wintry"/>), whatever its dates: a world where it is always summer never
+    /// has it. A method, so it is not written down with the overlay.
+    /// </summary>
+    public bool BringsWinter() => Adds.Any(prop => PropKinds.Wintry.Contains(prop.Kind));
 }
 
 public static class RoomOverlays

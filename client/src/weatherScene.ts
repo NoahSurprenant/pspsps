@@ -10,6 +10,7 @@ import { CreateIcoSphere } from "@babylonjs/core/Meshes/Builders/icoSphereBuilde
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
+import { ungraded } from "./daylightScene";
 import {
   clearSkies, fadeSeconds, flashAt, intensityAt, maxParticles, particleCount, seeded, strikesOf, type Strike, type WeatherKind, type WeatherView,
 } from "./weather";
@@ -104,6 +105,7 @@ class Falling {
   private readonly at = new Float32Array(maxParticles * 3);
   private readonly phase = new Float32Array(maxParticles);
   private readonly turn: Matrix;
+  private readonly material: StandardMaterial;
   private shown = 0;
   private spread = 1;
 
@@ -115,6 +117,9 @@ class Falling {
     material.disableLighting = true;
     material.emissiveColor = Color3.FromHexString(kind === "rain" ? "#d3e3f2" : "#ffffff");
     material.alpha = kind === "rain" ? 0.55 : 0.95;
+    // Rain is coloured for the light by hand (colourRain): graded with the night like the rest, its thin streaks were lost.
+    if (kind === "rain") ungraded(material);
+    this.material = material;
     this.mesh.material = material;
     this.mesh.isPickable = false;
     // Wherever the camera looks, they are round it: never left out for being outside a box worked out once.
@@ -132,6 +137,10 @@ class Falling {
     }
     this.mesh.thinInstanceSetBuffer("matrix", this.matrices, 16, false);
     this.mesh.thinInstanceCount = 0;
+  }
+
+  colour([r, g, b]: readonly [number, number, number]): void {
+    this.material.emissiveColor.set(r, g, b);
   }
 
   /** Each drop or flake <spread> times its size. */
@@ -174,6 +183,7 @@ export class WeatherShow {
   private strikes: Strike[] = [];
   private heard = 0;
   private readonly falling = new Map<"rain" | "snow", Falling>();
+  private rain: readonly [number, number, number] | undefined;
   private readonly random = seeded(17);
   // The frame's fall, reused every frame.
   private readonly fallStep: FallStep = { seconds: 0, kind: "rain", centre: { x: 0, y: 0, z: 0 }, random: this.random, spread: 1 };
@@ -223,6 +233,13 @@ export class WeatherShow {
     return left > intensity ? { kind: fading.kind, intensity: left } : { kind: this.view.kind, intensity };
   }
 
+  /** The colour rain has in the light now (daylightScene.ts, OutdoorLight.rain), asked each frame: set only when it is another. */
+  colourRain(colour: readonly [number, number, number]): void {
+    if (colour === this.rain) return;
+    this.rain = colour;
+    this.falling.get("rain")?.colour(colour);
+  }
+
   /** How many drops or flakes show now. */
   get shown(): number {
     let count = 0;
@@ -254,6 +271,7 @@ export class WeatherShow {
       if (!falling && count > 0) {
         falling = new Falling(this.scene, kind, this.random, centre);
         this.falling.set(kind, falling);
+        if (kind === "rain" && this.rain) falling.colour(this.rain);
       }
       fallStep.kind = kind;
       falling?.step(count, fallStep, this.time);

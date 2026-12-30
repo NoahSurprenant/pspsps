@@ -3,7 +3,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { WorldGrid, crossing, type Spot } from "../../client/src/worldWay";
 import { pathMiddles, worldGround, type GroundDraft } from "./worldGround";
-import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, tapFloor, tapProp, test, cuttable, gameFits, newPlayer } from "./game";
+import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, hubGuest, tapFloor, tapProp, test, cuttable, gameFits, newPlayer } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
 // published, a guest cat arrives in Town Square and walks to the seams between placed rooms, and the game's own page is
@@ -297,7 +297,31 @@ test("the open world with every draft published looks right where rooms meet, an
   expect(missing, `every room is pictured (skipped: ${skipped.join("; ")})`).toEqual([]);
 });
 
-// The map follows the cat on foot. It reads the world the test above published.
+// One server, a cat in each of three worlds at once: the frozen rink comes and goes by the server's own date, but never in the
+// worlds where it is always summer. What the server sends each is all the browser draws (weather.spec.ts looks at that).
+test("the pitch is the summer's in the worlds where it is always summer, whatever the season in the others", async ({ baseURL }) => {
+  interface Snapshot { chunks?: { roomId: string; name: string; props: { kind: string }[] }[]; ball?: { kind: string } | null; weather?: { kind: string; winter: boolean } | null }
+  const winterNow = [11, 0, 1].includes(new Date().getUTCMonth());
+  const guests = await Promise.all(["tabby", "sunny", "rainy"].map(async (world) => ({ world, ...(await hubGuest(baseURL!)) })));
+  try {
+    const kinds = ["pitch-ball", "goal", "puck", "ice-patch", "rink2-net"];
+    const [tabby, sunny, rainy] = await Promise.all(guests.map(async ({ hub, world }) => {
+      const { chunks, ball, weather } = await hub.invoke<Snapshot>("EnterWorld", world);
+      const rink = chunks?.find((chunk) => chunk.roomId === "ice-rink");
+      const props = [...new Set((rink?.props ?? []).map((prop) => prop.kind))].filter((kind) => kinds.includes(kind)).sort();
+      return { name: rink?.name, props, ball: ball?.kind, weather: weather?.kind, winter: weather?.winter };
+    }));
+
+    const pitch = { name: "Soccer Pitch", props: ["goal", "pitch-ball"], ball: "pitch-ball", winter: false };
+    expect(sunny, "a ball between two goals in every season, under clear skies").toEqual({ ...pitch, weather: "clear" });
+    expect(rainy, "and in the rain").toEqual({ ...pitch, weather: "rain" });
+    expect(tabby, "as the calendar has it").toMatchObject(winterNow ? { name: "Ice Rink", props: ["ice-patch", "puck", "rink2-net"], ball: "puck" } : { name: "Soccer Pitch", ball: "pitch-ball" });
+  } finally {
+    await Promise.all(guests.map(({ hub }) => hub.stop()));
+  }
+});
+
+// The map follows the cat on foot. It reads the world the first test published.
 test("a cat that walks into the next room finds itself there on the map, and can go back by it", async ({ page }) => {
   test.setTimeout(120_000);
   const me = await enterWorld(page, "Tabby");
