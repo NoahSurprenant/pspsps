@@ -81,14 +81,22 @@ Rooms are joined by doors, in the room catalogue (`RoomCatalog`): a door (`Door`
 that leads to a door of another room. The browser walks the cat onto it, then calls `GoThroughDoor`; the room's grain
 lets the cat out only if it stands on that door (`RoomState.LeaveThrough`), and the next room puts it just inside
 the matching door (`Door.Arrival`), off it, so it doesn't walk straight back out. The stretch is a rectangle as wide as the
-door (`DoorLayout.Width`; 1.6 m unless it says), from just before its mat back to the door that is drawn: as far as the ground
-goes behind the mat (`RoomFloor.BehindDoor`, worked out from the room's outlines, never written down), so no cat overshoots the
-mat and stands before the door outside it. The server sends the depth with the door (`DoorView.Back`), and the browser goes by
+door (`DoorLayout.Width`; 1.6 m unless it says), from just before its spot back to the door that is drawn: as far as the ground
+goes behind that (`RoomFloor.BehindDoor`, worked out from the room's outlines, never written down), so no cat overshoots it
+and stands before the door outside it. The server sends the depth with the door (`DoorView.Back`), and the browser goes by
 the same rectangle (`doorBox`, `client/src/doors.ts`), which debug mode draws. Three hatches are secrets
 (`DoorHatch.IsSecret`: the Plaza's manhole, the Night Club's speaker, the Peakside Phones' booth): walking onto one only
 walks, and a cat goes down it when it is clicked, or by its keyboard button. Nothing on screen says where a door leads: the
-names over the doors show in debug mode alone, and what is drawn there (a door, a gate, an arch or stairs, with a mat, which lies
-swept in winter and lit at night outdoors) has to say that there is one. A door that refuses the cat (sealed, or the room past it full) is not taken again by a step or a tap
+names over the doors show in debug mode alone, and what is drawn there has to say that there is one, without a mat (`client/src/doorways.ts`,
+`doorwayScene.ts`): a doorway stands open, its door ajar on what is behind it, a lit room, or from indoors the outdoors as it is at the
+world's hour, in its weather and season; a gate, a tunnel, a bridge or stairs have the way itself and the light on it. Light falls out of
+every way out, more of it at night. A door opens wide and shines more while it is pointed at or the player's cat is near (at once, with
+reduced motion), and so do the front doors on Cat Homes Lane (`LaneHouses.answer`); a secret one never answers, which would give it
+away, and a sealed one stands shut and dark. A room's plain doorway in its back wall is the same everywhere; a door with a front of its own (a shop's,
+the Hotel lift's cars) has a hatch whose kind starts `doorway-` (`DoorHatch.IsFront`) or `hotel-lift-to-`: the first part of its design is
+the opening, coloured as the light in it, then comes what is seen through it, then, from the first part with an outline, what lies before it, and
+each growth step is a leaf. A carpet that leaves its room by a path goes on as high as the terrace it lies on, up to the building's sill
+(`raisedPaths`, `client/src/overworld.ts`). A door that refuses the cat (sealed, or the room past it full) is not taken again by a step or a tap
 on the floor until the cat has walked off it (`DoorWalks.doorTaken`). `EveryDoorTests` holds every room to that. The café and shop open onto Town Square. The outdoor rooms are joined by exits on the edges they face: the plaza
 runs west to the dock and east to the fort; Town Square runs west to the fort and east to the forest; the fort leads
 north to the ice rink; the dock leads north to Peakside Village and west to the beach; the beach and the village
@@ -107,20 +115,20 @@ they are decoration, which cats walk through. `PropPlacement` keeps them out of 
 the pond and where cats fish from, the spawn point, and the straight walks between all of these (a walk that something
 cats can't walk into stands across, such as the Night Club's DJ stage, is walked round, so it is not kept clear). A
 door can be a hatch drawn as a prop of its own, or a flight of stairs (`Door.Stairs`) the room draws itself (the Night
-Club's painted staircase up to the Dance Lounge), drawn as its mat alone, or stairs that are a hatch's prop (the Mall's two
+Club's painted staircase up to the Dance Lounge), or stairs that are a hatch's prop (the Mall's two
 escalators up to its upper level, each a door at its foot in the hall; their tops are the upper level's own scenery, and the
 Lighthouse's spiral stairs up to the Beacon, and the Peakside Lodge's stairs up to the Lodge Loft); a staircase's keyboard button says "Take the stairs to". A door further in from its
 edge than a doorway, neither hatch nor stairs, is the door of a building the room draws as one of its props (the Beach's
-lighthouse; Peakside Village's Lodge, whose porch steps are the prop): that prop may stand over it (`PropPlacement.BuildingOf`), and the browser draws it as its mat, with a
-"Through the door to" button. The Peakside Phones' phone booth is a hatch too, the secret way down to the Agents' Command
+lighthouse; Peakside Village's Lodge, whose porch steps are the prop): that prop may stand over it (`PropPlacement.BuildingOf`), and its keyboard button says
+"Through the door to". The Peakside Phones' phone booth is a hatch too, the secret way down to the Agents' Command
 Room ("Step into the booth to"; its glass door swings open when pointed at), whose tube leads back up ("Ride the tube
-to"). The Hotel's three floors, the lobby, the Hotel Spa and the Hotel Roof, are joined only by its elevator: in front of the
-gold doors drawn in each floor's left wall lie two mats, each a hatch ("Ride the elevator to"), one to each other floor, with a picture of where it goes: a bell for the
+to"). The Hotel's three floors, the lobby, the Hotel Spa and the Hotel Roof, are joined only by its elevator: in the
+gold frame drawn in each floor's left wall two lift cars stand open, each a hatch ("Ride the elevator to"), one to each other floor, with a picture of where it goes on its back wall: a bell for the
 lobby, a drop of water for the Spa, a sun for the Roof (`hotel-lift-to-lobby`, `-spa`, `-roof`). The lobby also has a door in its right wall to the Pet Shop, which comes out of the
 stone arch there (`petshop-stone-arch`, a building's door as the lighthouse's is). The Pet Shop's side door, drawn in its right wall, leads out to the Pet Park, an open-air room off the map like
 the Frost Pavilion, whose gate leads back to the Plaza by the park gate at its back left, up a path of its own. The wooden
-arch at the back of Peakside Village leads out to the Wildpaw Glade, an open-air clearing off the map; the arch's mat lies
-at the start of the path through it. A terrace can have the edges of its steps lit in a colour (`RoomTerrace.Edge`). A room off the map sends its terraces in its own snapshot (`RoomSnapshot.Terraces`),
+arch at the back of Peakside Village leads out to the Wildpaw Glade, an open-air clearing off the map, by the
+path through it. A terrace can have the edges of its steps lit in a colour (`RoomTerrace.Edge`). A room off the map sends its terraces in its own snapshot (`RoomSnapshot.Terraces`),
 as a room of the open world does in its chunk: the glade's feast table stands up on a round plateau. A room's floor is drawn
 as its whole rectangle unless its look gives the outlines to draw it in (`RoomLook.FloorShape`, `client/src/floorShape.ts`):
 the element dojos are a round grate over lava, a round platform in a cavern of falls and a snowy cliff top, and the rock
@@ -132,7 +140,7 @@ let only ninjas through (`DoorGates`). The hub refuses anyone else at the door, 
 the room lets the cat out, and the room behind a sealed door asks the same of a cat coming in by any other way (the map, a
 friend's "Go to", a stale call, a way out: `JoinRoom`), so every door into it must be sealed alike, and it can be neither
 the starting room nor on the world map. The browser draws such a door sealed to a player who is no ninja (a red rope across
-its mat or foot, "(sealed)" in its name; a sealed hatch stays shut), from `/api/me`'s `isNinja` and the Dojo's answers once
+it, "(sealed)" in its name; a sealed hatch stays shut), from `/api/me`'s `isNinja` and the Dojo's answers once
 the Sensei is beaten. The Dojo's water door is shut, a rope before it that says its dojo opens soon. The browser draws
 each kind in the room's flat, outlined style, all of a room's props in one mesh, and paints the floors and back walls
 in code on the way into a room (`client/src/looks.ts`): no image files. One prop is more than decoration: the shop's

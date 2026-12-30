@@ -9,9 +9,11 @@ import type { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { ungraded } from "./daylightScene";
 import { drawFreePlot, drawPlot, type PlotDrawing } from "./lanePlot";
+import { answersWithin } from "./doorwayScene";
+import { openDoor } from "./houseBuilder";
 import { houseFront, mailboxAt, withPlots } from "./lanePlots";
 import type { GlowSpot, LightPool } from "./lampGlow";
-import { mergeParts, meshOf } from "./props";
+import { buildParts, mergeParts, meshOf } from "./props";
 import type { HouseLook, PlotSpotView, PlotView } from "./types";
 import { withoutUnseen } from "./unseenFaces";
 
@@ -24,6 +26,8 @@ export type PlotTap = "house" | "mailbox" | "sign";
 export interface LaneRoom {
   /** Winter outdoors: snow on the roofs. */
   snowy: boolean;
+  /** Reduced motion: a front door is open or shut, and never seen to swing. */
+  still: boolean;
   /** Writes <name> over <anchor>, as a cat's name is; what it returns takes it away. */
   nameAbove(id: string, name: string, anchor: AbstractMesh): { show(shown: boolean): void; dispose(): void };
   /** The houses' lights changed: where they glow at night. */
@@ -77,7 +81,15 @@ interface Drawn {
   drawing: PlotDrawing | undefined;
 }
 
+/** A front door standing open for the player: how far (0 to 1), and what is drawn of it over the house's own. */
+interface OpenDoor { drawn: Drawn; openness: number; leaf: Mesh | undefined; meshes: Mesh[] }
+
+/** How far a front door swings, in radians, and how long it takes, in seconds. */
+const swing = 1.25;
+const swingTime = 0.3;
+
 export class LaneHouses {
+  private readonly open: OpenDoor[] = [];
   private lane: readonly PlotView[];
   private readonly drawn: Drawn[];
   /** A look the player tries on their own house, before they keep it: theirs alone to see. */
@@ -126,6 +138,42 @@ export class LaneHouses {
     if (key === this.named && !next) return;
     this.named = key;
     for (const { spot, name } of this.drawn) name?.show(near.has(spot.id));
+  }
+
+  /** Opens the front door of a house that is <pointed> at or that the cat has come up to, and shuts it again after. */
+  answer(seconds: number, cat: Spot | undefined, pointed: (plot: string) => boolean): void {
+    const step = this.room.still ? 1 : seconds / swingTime;
+    for (const drawn of this.drawn) {
+      const wanted = nearDoor(drawn, cat) || (doorOf(drawn) !== undefined && pointed(drawn.spot.id));
+      let door = this.open.find((each) => each.drawn === drawn);
+      if (wanted && !door) {
+        door = { drawn, openness: 0, ...this.openOver(drawn) };
+        this.open.push(door);
+      }
+      if (door) this.swing(door, wanted ? step : -step);
+    }
+  }
+
+  /** Swings <door> by <step>, and takes it away once it is shut, or its house is to be built again. */
+  private swing(door: OpenDoor, step: number): void {
+    door.openness = Math.max(0, Math.min(1, door.openness + step));
+    if (door.leaf) door.leaf.rotation.y = door.openness * swing;
+    if (door.openness > 0 && !door.drawn.stale) return;
+    door.meshes.forEach((mesh) => mesh.dispose(false, true));
+    this.open.splice(this.open.indexOf(door), 1);
+  }
+
+  private openOver({ spot, drawing, plot }: Drawn): Pick<OpenDoor, "leaf" | "meshes"> {
+    if (!drawing?.entry) return { leaf: undefined, meshes: [] };
+    const { through, leaf, hinge } = openDoor(drawing.entry, plot?.lit === true);
+    const name = `house-${spot.id}-door`;
+    const [room, slab] = [buildParts(this.scene, `${name}-through`, through, { moves: true }), buildParts(this.scene, `${name}-leaf`, leaf, { moves: true })];
+    room?.position.set(spot.x, 0, spot.z);
+    slab?.position.set(spot.x + hinge.x, 0, spot.z + hinge.z);
+    if (room && plot?.lit) ungraded(room.material as StandardMaterial);
+    const meshes = [room, slab].filter((mesh) => mesh !== undefined);
+    for (const mesh of meshes) mesh.isPickable = false;
+    return { leaf: slab, meshes };
   }
 
   private away(spot: Spot, cat: Spot | undefined): number {
@@ -198,6 +246,16 @@ export class LaneHouses {
       this.drawn.flatMap(({ spot, drawing }) => drawing?.pools.map((pool) => at(pool, spot)) ?? []),
     );
   }
+}
+
+/** The front door of the house drawn on a plot; none on an empty plot, or while the house waits to be built again. */
+function doorOf({ plot, stale, drawing }: Drawn): PlotDrawing["entry"] {
+  return plot?.look && !stale ? drawing?.entry : undefined;
+}
+
+function nearDoor(drawn: Drawn, cat: Spot | undefined): boolean {
+  const entry = doorOf(drawn);
+  return entry !== undefined && cat !== undefined && Math.hypot(drawn.spot.x + entry.x - cat.x, drawn.spot.z + entry.z - 0.6 - cat.z) < answersWithin;
 }
 
 function shownAlike(a: PlotView | undefined, b: PlotView | undefined): boolean {

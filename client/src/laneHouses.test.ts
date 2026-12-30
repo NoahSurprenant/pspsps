@@ -14,7 +14,7 @@ describe("the houses on the lane", () => {
   const glow = vi.fn();
   const names = new Map<string, boolean>();
   const make = (lane: PlotView[]): LaneHouses => new LaneHouses(scene, {
-    snowy: false, glow,
+    snowy: false, still: false, glow,
     nameAbove: (_id, name) => {
       names.set(name, true);
       return { show: (shown) => names.set(name, shown), dispose: () => names.delete(name) };
@@ -42,6 +42,23 @@ describe("the houses on the lane", () => {
     all(houses);
     expect(house("b")?.position.x).toBe(6);
     expect(scene.getMeshByName("house-c-sign")).not.toBeNull();
+  });
+
+  it("open their front door to a cat that comes up to it, or while it is pointed at, and shut it again after", () => {
+    const houses = make([plot("a"), plot("b", { look: null })]);
+    all(houses);
+    const leaf = () => scene.getMeshByName("house-a-door-leaf");
+    const far = { x: 30, z: 0 };
+
+    houses.answer(1, far, () => false);
+    expect(leaf()).toBeNull();
+    houses.answer(0.1, far, (id) => id === "a" || id === "b");
+    expect(leaf()?.rotation.y).toBeGreaterThan(0);
+    expect(scene.getMeshByName("house-b-door-leaf"), "an empty plot has no door").toBeNull();
+    houses.answer(1, { x: 0, z: -3 }, () => false);
+    expect(leaf()?.rotation.y).toBeGreaterThan(1);
+    houses.answer(1, far, () => false);
+    expect(leaf()).toBeNull();
   });
 
   it("change alone: a neighbour who goes dark is drawn again, the others stay the very meshes they were", () => {

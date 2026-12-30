@@ -2,7 +2,7 @@ import type { DoorView } from "./types";
 
 type DoorArea = Pick<DoorView, "x" | "z" | "radius" | "edge" | "back" | "width">;
 
-/** How far either side of its spot a door, and its mat, reaches. */
+/** How far either side of its spot a door, reaches. */
 export function halfWidthOf(door: Pick<DoorView, "radius" | "width">): number {
   return (door.width ?? door.radius * 2) / 2;
 }
@@ -18,7 +18,7 @@ export function outwardOf(edge: DoorView["edge"]): { x: number; z: number } {
 }
 
 /**
- * The ground a cat is on <door> from, when it is a rectangle: from just before its mat back to the drawn door, and as wide as
+ * The ground a cat is on <door> from, when it is a rectangle: from just before its spot back to the drawn door, and as wide as
  * it is (Door.InReach, which the server goes by). None for a door that is only its round spot.
  */
 export function doorBox(door: DoorArea): { x: number; z: number; width: number; depth: number } | undefined {
@@ -38,7 +38,7 @@ function onDoor(door: DoorView, x: number, z: number): boolean {
 }
 
 /**
- * The door a spot on the floor is on, if any: walking there goes through it, wherever between its mat and the drawn door
+ * The door a spot on the floor is on, if any: walking there goes through it, wherever between there and the drawn door
  * that is. Never a secret hatch (a manhole out in the paving, a speaker over a ladder): a cat only goes down one it was
  * sent through, by a click on it or its keyboard button.
  */
@@ -94,7 +94,7 @@ export class DoorWalks {
   }
 }
 
-/** How near the back wall (in metres) a door has a doorway in the wall behind its mat; one further out is just its mat. */
+/** How near the back wall (in metres) a door has a doorway in the wall behind it; one further out has only its light. */
 const doorwayReach = 2;
 
 const openRooms = new Set<string>();
@@ -142,7 +142,7 @@ const crossed = new Map([
 /**
  * Whether <door> is the doorway of a building the room draws as one of its props (the Beach's lighthouse): no hatch nor
  * stairs, and further in from its edge than a door on the edge stands (PropPlacement.BuildingOf), or past the end of that edge, out on
- * a path to a building or a gate beside the room (Peakside Village's Phones). It is drawn as its mat, in front of the building's own door.
+ * a path to a building or a gate beside the room (Peakside Village's Phones). Its light falls before the building's own door.
  */
 export function inBuilding(door: DoorPlace, floor: FloorSize): boolean {
   if (door.hatch || door.stairs || !door.edge) return false;
@@ -172,6 +172,7 @@ export function hasDoorway(door: DoorPlace, floor: FloorSize, roomId = ""): bool
  */
 export function exitAction(door: DoorPlace, floor: FloorSize, roomId = ""): string {
   if (door.stairs) return "Take the stairs to";
+  if (door.hatch?.startsWith("doorway-")) return "Through the door to";
   if (door.hatch) return crossed.get(door.hatch) ?? "Climb to";
   if (hasDoorway(door, floor, roomId) || inBuilding(door, floor)) return "Through the door to";
   return cave(roomId) ? "Through the cave to" : "Follow the path to";

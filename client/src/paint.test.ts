@@ -5,7 +5,6 @@ import {
 } from "./paint";
 import { palette, topOf } from "./props";
 import { lookOf } from "./looks";
-import { doorMatColour } from "./doorShapes";
 
 const square: Floorplan = {
   width: 24, depth: 16, pond: { x: -7, z: -3, radius: 2.5 },
@@ -213,7 +212,7 @@ describe("the painters", () => {
     expect(used.size).toBeGreaterThan(30);
     for (const colour of used) {
       expect(colour, colour).toMatch(/^#[0-9a-f]{6}$/i);
-      for (const [name, kept] of [["the pond's blue", "#5fb3d9"], ["a door mat's red", doorMatColour], ["a cat's eye yellow", "#ffc85a"]] as const) {
+      for (const [name, kept] of [["the pond's blue", "#5fb3d9"], ["a cat's eye yellow", "#ffc85a"]] as const) {
         expect(distance(colour, kept), `${colour} is near ${name}`).toBeGreaterThanOrEqual(60);
       }
     }

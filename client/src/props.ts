@@ -44,7 +44,7 @@ export type Part = (
   show?: "time" | "score" | null;
 };
 
-// The props' colours. None is the pond's blue (#5fb3d9), a door mat's red (#c8553d) or a cat's eye yellow (#ffc85a): the
+// The props' colours. None is the pond's blue (#5fb3d9) or a cat's eye yellow (#ffc85a): the
 // end-to-end tests look for those (paint.test.ts keeps it so, the lighter tops included).
 export const palette = {
   wood: "#c98f5a",

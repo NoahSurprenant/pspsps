@@ -696,6 +696,33 @@ public static class PropKinds
     public const string LaneTreeDark = "lane-tree-dark";
     public const string LaneBlossom = "lane-blossom";
     public const string LaneArchPost = "lane-arch-post";
+    public const string DoorwayCafe = "doorway-cafe";
+    public const string DoorwayClothes = "doorway-clothes";
+    public const string DoorwayClub = "doorway-club";
+    public const string DoorwayPetshop = "doorway-petshop";
+    public const string DoorwayHotel = "doorway-hotel";
+    public const string DoorwayMall = "doorway-mall";
+    public const string DoorwayPizza = "doorway-pizza";
+    public const string DoorwayDojo = "doorway-dojo";
+    public const string DoorwayFire = "doorway-fire";
+    public const string DoorwayCold = "doorway-cold";
+    public const string DoorwayWater = "doorway-water";
+    public const string DoorwayToPark = "doorway-to-park";
+    public const string DoorwayArch = "doorway-arch";
+    public const string DoorwayToPetshop = "doorway-to-petshop";
+    public const string DoorwayParkShop = "doorway-park-shop";
+    public const string DoorwayBoilerPool = "doorway-boiler-pool";
+    public const string DoorwayLighthouse = "doorway-lighthouse";
+    public const string DoorwayLodge = "doorway-lodge";
+    public const string DoorwayPhones = "doorway-phones";
+    public const string DoorwayLodgeOut = "doorway-lodge-out";
+    public const string DoorwayPhonesOut = "doorway-phones-out";
+    public const string DoorwayToPool = "doorway-to-pool";
+    public const string DoorwayToTunnels = "doorway-to-tunnels";
+    public const string DoorwayToPavilion = "doorway-to-pavilion";
+    public const string BoilerWallLadder = "boiler-wall-ladder";
+    public const string LighthouseIronStairs = "lighthouse-iron-stairs";
+    public const string BeaconIronStairs = "beacon-iron-stairs";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -781,6 +808,10 @@ public static class PropKinds
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
         LaneTree, LaneTreeDark, LaneBlossom, LaneArchPost,
+        DoorwayCafe, DoorwayClothes, DoorwayClub, DoorwayPetshop, DoorwayHotel, DoorwayMall, DoorwayPizza, DoorwayDojo, DoorwayFire, DoorwayCold,
+        DoorwayWater, DoorwayToPark, DoorwayArch, DoorwayToPetshop, DoorwayParkShop, DoorwayBoilerPool, DoorwayLighthouse, DoorwayLodge,
+        DoorwayPhones, DoorwayLodgeOut, DoorwayPhonesOut, DoorwayToPool, DoorwayToTunnels, DoorwayToPavilion, BoilerWallLadder, LighthouseIronStairs,
+        BeaconIronStairs,
     ];
 
     /// <summary>The kinds made of ice or snow, or played with on it: an overlay that adds one of them is winter's (<see cref="RoomOverlay.BringsWinter"/>).</summary>

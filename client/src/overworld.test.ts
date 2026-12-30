@@ -21,6 +21,17 @@ describe("overworld", () => {
     expect(worldHeight([place(chunk("b", 0, 0))], { x: 0, z: 0 })).toBe(0);
   });
 
+  it("carries a carpet's height on along the path out over it, up to a building's sill, and no other path's", () => {
+    const paths = [{ x: 3, z: 5.5, width: 2, depth: 1 }, { x: -6, z: 5.5, width: 2, depth: 1 }];
+    const carpet = { x: 3, z: 3.99, width: 2, depth: 2, height: 0.4, colour: "#c4262e" };
+    const placed = place({ ...chunk("a", 100, 50), paths, terraces: [carpet] });
+
+    expect(worldHeight([placed], { x: 103, z: 55.6 })).toBeCloseTo(0.41);
+    expect(worldHeight([placed], { x: 94, z: 55.6 })).toBe(0);
+    expect(placed.raised).toMatchObject([{ x: 103, z: 55.5, colour: "#c4262e" }]);
+    expect(worldHeight([place({ ...chunk("a", 100, 50), paths, terraces: [{ ...carpet, width: 1.4 }] })], { x: 103, z: 55.6 }), "a narrower one").toBe(0);
+  });
+
   it("moves a chunk's doors, props and pond to world metres and keeps the local ones", () => {
     const placed = place(chunk("a", 100, 50));
     expect(placed.doors[0]).toMatchObject({ x: 104, z: 55 });

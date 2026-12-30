@@ -183,10 +183,12 @@ public sealed class ContentDraftsTests
     public void TheBackdropOfEveryRoom_AddsNothingLowerThan2MetresOverTheFloor() =>
         AssertNoMoreThanBefore(BackdropClearance.LowPartsOverTheFloor, LowPartsAlreadyThere);
 
-    /// <summary>The back wall is a slab at the floor's far edge; a part inside it is hidden by it or flickers against it. No room has one.</summary>
+    /// <summary>The back wall is a slab at the floor's far edge; a part inside it is hidden by it or flickers against it. No room with a wall (open country has none) has one.</summary>
     [Test]
     public void TheBackdropOfEveryRoom_HasNothingInsideTheBackWall() =>
-        AssertNoMoreThanBefore(BackdropClearance.InsideTheBackWall, []);
+        AssertNoMoreThanBefore((id, layout, parts) => IsOpenLandscape(id) ? [] : BackdropClearance.InsideTheBackWall(id, layout, parts), []);
+
+    private static bool IsOpenLandscape(string id) => Content.AllLooks.Any(look => look.Id == id && look.Look.OpenLandscape == true);
 
     /// <summary>No room's floor decoration flickers: no two flat parts at one depth over the same ground, nothing proud of the floor covering under a rug or a bed.</summary>
     [Test]
@@ -201,9 +203,6 @@ public sealed class ContentDraftsTests
     [TestCase("dojo", "box", "#7a3a1e", 1, "the fire door")]
     [TestCase("dojo", "box", "#8fa4b4", 1, "the ice door")]
     [TestCase("dojo", "box", "#2f5f6a", 1, "the water door")]
-    [TestCase("dojo", "box", "#e8742a", 2, "the fire door's two sliding leaves")]
-    [TestCase("dojo", "box", "#dbeaf4", 2, "the ice door's two sliding leaves")]
-    [TestCase("dojo", "box", "#3f8a94", 2, "the water door's two sliding leaves")]
     [TestCase("dojo", "cylinder", "#a8322a", 2, "the red pillars")]
     [TestCase("dojo", "box", "#2f5fa8", 4, "the blue sparring mats")]
     [TestCase("dojo", "ball", "#3b7a46", 1, "the bonsai")]
@@ -1310,7 +1309,7 @@ public sealed class ContentDraftsTests
     [Test]
     public void TheTownSquaresStartingBackdrop_HasTheShopFronts_AndKeepsClearOfTheWalksThePropsAndThePond()
     {
-        var layout = Content.RoomList.Single(room => room.Id == "town-square").Layout;
+        var layout = RoomLayout.Of(RoomCatalog.All.Single(room => room.Id == "town-square"));
         var look = RoomLookSeeder.StartingLooks().Single(l => l.Id == "town-square").Look;
 
         Assert.Multiple(() =>
@@ -1320,7 +1319,7 @@ public sealed class ContentDraftsTests
         });
     }
 
-    [TestCase("mine", "town-mine-ground", 120)]
+    [TestCase("mine", "mine3-ground", 120)]
     [TestCase("dojo-courtyard", "town-forecourt", 110)]
     public void TheMineAndTheCourtyard_AreSummerFloorsFromTheirOwnPainters_AndRichlyDecorated(string id, string painter, int parts)
     {

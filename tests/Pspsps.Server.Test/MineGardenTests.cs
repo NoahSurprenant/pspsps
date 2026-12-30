@@ -117,9 +117,10 @@ public sealed class MineGardenTests
         });
     }
 
-    /// <summary>The Mine Shack is as it was: its room in the file is the one the garden was added to (mine-before.json), its props in the same order, but for the boards over the rails at the tunnel's mouth, which its door's mat lies on.</summary>
+    /// <summary>The Mine Shack is as it was: its room in the file is the one the garden was added to (mine-before.json), its props in the same order, but for the
+    /// tunnel's dark mouth with its lanterns, and the paved way north to the Dojo Courtyard.</summary>
     [Test]
-    public void TheMineShack_IsAsItWas_ButForItsGarden_AndTheBoardsAtTheTunnel()
+    public void TheMineShack_IsAsItWas_ButForItsGarden_ItsTunnelsMouth_AndTheWayNorth()
     {
         var now = RoomInTheFile();
         var before = Before();
@@ -128,17 +129,19 @@ public sealed class MineGardenTests
         var propsBefore = before["layout"]?["props"]?.DeepClone() ?? throw new InvalidOperationException("no props before");
         now["layout"]?.AsObject().Remove("props");
         before["layout"]?.AsObject().Remove("props");
-        var terraces = now["layout"]?["terraces"]?.AsArray() ?? throw new InvalidOperationException("no terraces");
-        var boards = terraces[^1].Deserialize<RoomTerrace>(ContentFile.Json) ?? throw new InvalidOperationException("no boards");
-        terraces.RemoveAt(terraces.Count - 1);
+        const int before587 = 587;
+        var parts = now["look"]?["backdrop"]?["parts"]?.AsArray() ?? throw new InvalidOperationException("no backdrop");
+        var mouth = parts.Skip(before587).Select(part => part.Deserialize<PropPart>(ContentFile.Json)!).ToList();
+        parts.RemoveRange(before587, parts.Count - before587);
+        before["look"]!["floor"] = now["look"]?["floor"]?.DeepClone();
+        before["look"]!["floorColour"] = now["look"]?["floorColour"]?.DeepClone();
         var tunnels = Room.GetDoor("tunnels").Spot;
 
         Assert.Multiple(() =>
         {
             Assert.That(JsonNode.DeepEquals(now, before), Is.True, "its look, size, paths and outlines");
             Assert.That(JsonNode.DeepEquals(propsNow, propsBefore), Is.True, "every prop it had, each as it was");
-            Assert.That((boards.X, boards.Z), Is.EqualTo((tunnels.X, tunnels.Z)), "the boards, under the mat");
-            Assert.That(boards.Height, Is.InRange(0.12, 0.2), "over the rails");
+            Assert.That(mouth.Select(part => Math.Abs(part.At[0] - tunnels.X)), Has.All.LessThan(1.2), "nothing added but at the tunnel's mouth");
             Assert.That(propsBefore.Deserialize<List<Prop>>(ContentFile.Json)?.Any(prop => GardenKinds.Contains(prop.Kind)), Is.False);
         });
     }

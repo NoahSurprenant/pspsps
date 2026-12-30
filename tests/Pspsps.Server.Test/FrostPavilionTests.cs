@@ -260,7 +260,7 @@ public sealed class FrostPavilionTests
     }
 
     /// <summary>
-    /// The Dojo's ice panel (its right wall) is now the door to the Pavilion, its mat in front of it. The fire panel (left
+    /// The Dojo's ice panel (its right wall) is now the door to the Pavilion, ajar on the snow. The fire panel (left
     /// wall) is the Ember Hall's door, the water panel (back wall) the Cascade Hall's.
     /// </summary>
     [Test]
@@ -273,7 +273,7 @@ public sealed class FrostPavilionTests
         {
             Assert.That(Layout(Dojo).Doors.Select(d => d.ToRoom), Is.EquivalentTo(new[] { Courtyard, Pavilion, "fire-dojo", "water-dojo" }));
             Assert.That(ice.Edge, Is.EqualTo(RoomEdge.East));
-            Assert.That(ice.Hatch, Is.Null, "walked onto, its mat in front of the painted door");
+            Assert.That(ice.Hatch?.Kind, Is.EqualTo(PropKinds.DoorwayCold), "its own two leaves, ajar on the snow");
             Assert.That(ice.Spot.Z, Is.EqualTo(0.5).Within(0.3), "in front of the ice panel");
             Assert.That(dojo.HasDuelGate, Is.True, "the duels are where they were");
         });

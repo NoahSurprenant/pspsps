@@ -88,14 +88,14 @@ public sealed class HotelTests
 
     /// <summary>
     /// The Pet Shop's door drawn in the lobby's right wall is a door, and the stone arch in the Pet Shop, with its door, is the other
-    /// end of it: each mat lies in front of its drawn door, and a cat coming through stands clear of every mat.
+    /// end of it: each stands ajar where its door was drawn, and a cat coming through stands clear of every door.
     /// </summary>
     [Test]
     public void TheLobbysPetShopDoor_LeadsToTheStoneArchInThePetShop_AndBack()
     {
         var (lobby, shop) = (Room(Lobby), Room(Shop));
         var (there, back) = (lobby.GetDoor(Shop), shop.GetDoor(Lobby));
-        var drawn = Look(Lobby).Backdrop.Parts.Where(part => part.Colour == "#7fc4e8" && part.At[0] > lobby.Width / 2).Select(BackdropClearance.Box).Single();
+        var drawn = BackdropClearance.Box(PetParkTests.Opening(there));
         var arch = shop.Props.Single(prop => prop.Kind == PropKinds.PetShopStoneArch);
 
         Assert.Multiple(() =>
@@ -106,29 +106,32 @@ public sealed class HotelTests
             Assert.That(PropPlacement.BuildingOf(shop, back), Is.EqualTo(arch), "the arch's own door");
             foreach (var room in new[] { lobby, shop })
             {
-                Assert.That(room.Doors.SelectMany(door => room.Doors.Select(mat => mat.Spot.DistanceTo(door.Arrival) - mat.Radius)), Has.All.GreaterThan(0), $"{room.Id}: no cat arrives on a mat");
+                Assert.That(room.Doors.SelectMany(door => room.Doors.Select(mat => mat.Spot.DistanceTo(door.Arrival) - mat.Radius)), Has.All.GreaterThan(0), $"{room.Id}: no cat arrives in a door");
                 Assert.That(RoomFloor.Problems(room), Is.Empty);
                 Assert.That(PropPlacement.Problems(room), Is.Empty);
             }
         });
     }
 
-    /// <summary>On each floor both mats lie in front of the gold doors drawn in the left wall, the higher floor's further back.</summary>
+    /// <summary>On each floor two lift cars stand open in the gold frame drawn in the left wall, one for each other floor, the higher floor's further back, side by side.</summary>
     [TestCase(Lobby)]
     [TestCase(Spa)]
     [TestCase(Roof)]
-    public void TheElevatorsMats_LieInFrontOfItsDrawnDoors(string id)
+    public void TheElevatorsCars_StandOpenInItsDrawnFrame(string id)
     {
         var room = Room(id);
         var drawn = Look(id).Backdrop.Parts.Where(part => part.Colour == "#e8c85a" && part.Height == 3.3 && part.At[0] <= -room.Width / 2).Select(BackdropClearance.Box).Single();
-        var mats = room.Doors.Where(door => door.Hatch is not null).OrderBy(door => door.Spot.Z).ToList();
+        var cars = room.Doors.Where(door => door.Hatch?.Kind.StartsWith("hotel-lift-to-", StringComparison.Ordinal) == true).OrderBy(door => door.Spot.Z).ToList();
+        var open = cars.Select(car => BackdropClearance.Box(PetParkTests.Opening(car))).ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(mats, Has.Count.EqualTo(2));
-            Assert.That(mats.Select(door => door.Edge), Has.All.EqualTo(RoomEdge.West));
-            Assert.That(mats.Select(door => door.Spot.Z), Has.All.InRange(drawn.Z0, drawn.Z1));
-            Assert.That(Array.IndexOf(Floors, mats[0].ToRoom), Is.LessThan(Array.IndexOf(Floors, mats[1].ToRoom)), "the higher floor's further back");
+            Assert.That(cars, Has.Count.EqualTo(2));
+            Assert.That(cars.Select(door => door.Edge), Has.All.EqualTo(RoomEdge.West));
+            Assert.That(open.Select(car => car.Z0), Has.All.GreaterThanOrEqualTo(drawn.Z0 - 0.05));
+            Assert.That(open.Select(car => car.Z1), Has.All.LessThanOrEqualTo(drawn.Z1 + 0.05));
+            Assert.That(open[0].Z1, Is.LessThan(open[1].Z0), "each its own opening");
+            Assert.That(Array.IndexOf(Floors, cars[0].ToRoom), Is.LessThan(Array.IndexOf(Floors, cars[1].ToRoom)), "the higher floor's further back");
         });
     }
 
@@ -277,6 +280,10 @@ public sealed class HotelTests
         // The creature on the Pet Shop's sign was eight parts, from the big blue ball: a frog sits there now.
         var partsNow = TakeParts(now);
         var partsBefore = TakeParts(before);
+        // The lift's gold doors and the Pet Shop's door were scenery: they stand open now, and are the doors themselves. The mats painted before them are gone.
+        partsBefore.RemoveRange(199, 3);
+        partsBefore.RemoveRange(185, 7);
+        before["look"]!["floor"] = now["look"]?["floor"]?.DeepClone();
         var creature = partsBefore.FindIndex(part => part.Contains("\"diameter\":0.75", StringComparison.Ordinal) && part.Contains("#4fb8e8", StringComparison.Ordinal));
         var rest = partsBefore[(creature + 8)..];
 

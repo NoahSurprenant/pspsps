@@ -192,7 +192,7 @@ public sealed class EmberHallTests
     public void OnlyTheEmberHall_HasTablesOfFireStones() =>
         Assert.That(Content.RoomList.Where(room => room.Layout.ToDefinition(room.Id).FireTables.Count > 0).Select(room => room.Id), Is.EqualTo(new[] { Hall }));
 
-    /// <summary>The Dojo's fire panel (its left wall) is the door to the hall now, its mat in front of it as the ice door's is; its rope and bar are gone.</summary>
+    /// <summary>The Dojo's fire panel (its left wall) is the door to the hall now, ajar on the fire beyond; its rope and bar are gone.</summary>
     [Test]
     public void TheDojosFireDoor_LeadsToTheHall_WhereItsShutDoorWas()
     {
@@ -201,7 +201,7 @@ public sealed class EmberHallTests
         Assert.Multiple(() =>
         {
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.West));
-            Assert.That(door.Hatch, Is.Null, "walked onto, its mat in front of the painted door");
+            Assert.That(door.Hatch?.Kind, Is.EqualTo(PropKinds.DoorwayFire), "its own two leaves, ajar on the fire");
             Assert.That(door.Spot.Z, Is.EqualTo(0.5).Within(0.3), "in front of the fire panel");
             Assert.That(Layout(Dojo).Props.Select(prop => prop.Kind), Has.None.EqualTo(PropKinds.DojoFireClosed));
             Assert.That(Room(Dojo).HasDuelGate, Is.True, "the duels are where they were");

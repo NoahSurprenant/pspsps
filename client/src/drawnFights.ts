@@ -2,7 +2,8 @@
 // in one plane, painted differently, swap as the camera moves. zFight.ts holds two parts' own faces 5 mm apart; this finds what lies in one plane, whoever's it is.
 import type { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { backWall } from "./backWall";
-import { doorBoxes } from "./doorShapes";
+import { hasDoorway } from "./doors";
+import { ajar, indoorDoorway, isDoorFront, leavesOf, opening, outdoorView, posed, throughAndBefore, type Outdoors } from "./doorways";
 import { fill, type FloorPoint } from "./floorShape";
 import { groundPatchHeight } from "./groundHeight";
 import { place, worldHeight, type PlacedChunk } from "./overworld";
@@ -239,11 +240,30 @@ function doorView({ width, depth }: RoomPlan["layout"], { id, edge, offset, inse
   };
 }
 
-/** What a door is drawn as: its design's parts at their own size, for a hatch, or its mat, doorway or path. */
-function doorParts(door: DoorView, room: { roomId: string; width: number; depth: number }, lift: number): Part[] {
+/** The outdoors as a door shows it with the most in it. */
+const rainyNight: Outdoors = { phase: "night", weather: "rain", winter: false };
+
+const movedBy = (parts: readonly Part[], [x, y, z]: V3): Part[] => parts.map((part) => ({ ...part, at: [part.at[0] + x, part.at[1] + y, part.at[2] + z] }));
+
+/** The front of a doorway, its leaves standing <open> (radians), and the outdoors through it where it has no view of its own. */
+function frontParts(design: PropDesign, open: number): Part[] {
+  const { through } = throughAndBefore(design.parts);
+  const [hole] = design.parts;
+  const view = through.length === 1 && hole?.shape === "box"
+    ? movedBy(outdoorView(hole.width, hole.height, rainyNight), [hole.at[0], hole.at[1] - hole.height / 2, hole.at[2] - 0.04]) : [];
+  return [...design.parts, ...view, ...leavesOf(design).flatMap((leaf) => posed(leaf, open))];
+}
+
+/** What a door is drawn as: its design's parts at their own size, its leaves standing <open> (radians), or the doorway in the back wall. One that is only light has none. */
+function doorParts(door: DoorView, room: { roomId: string; width: number; depth: number }, lift: number, open: number): Part[] {
   const design = door.hatch ? designOf(door.hatch) : undefined;
-  if (design) return propParts({ kind: design.kind, x: door.x, z: door.z, radius: design.size, facing: door.hatchFacing ?? 0 }).map((part) => ({ ...part, at: [part.at[0], part.at[1] + lift, part.at[2]] }));
-  return doorBoxes(door, room, lift).map(({ width, height, depth, at, colour }): Part => ({ shape: "box", width, height, depth, at, colour, outlined: false }));
+  const placed = { x: door.x, z: door.z, facing: door.hatchFacing ?? 0 };
+  if (design && isDoorFront(design.kind)) return movedBy(sizedParts(design.size, frontParts(design, open), { ...placed, radius: design.size }), [0, lift, 0]);
+  if (design) return movedBy(propParts({ kind: design.kind, ...placed, radius: design.size }), [0, lift, 0]);
+  if (!hasDoorway(door, room, room.roomId)) return [];
+  const { frame, through, leaves, foot } = indoorDoorway(door, room);
+  const view = leaves.length > 0 ? movedBy(outdoorView(opening.width, opening.height, rainyNight), [foot.x, 0, foot.z - 0.04]) : [];
+  return [...frame, ...through, ...view, ...leaves.flatMap((leaf) => posed(leaf, open))];
 }
 
 /** How far the ground is drawn past the rooms on it, in metres: as far as the camera sees. */
@@ -281,9 +301,9 @@ export interface Scenery { room: RoomPlan; parts: readonly Part[] }
 
 /**
  * What flickers in <rooms> as they are drawn together: one alone, or all those on the open world's map, their scenery against each other's too.
- * In winter's <snow>, as outdoors then.
+ * In winter's <snow>, as outdoors then; the doors' leaves <open> so far (radians), as they stand unless a player comes near.
  */
-export function roomFights(rooms: readonly Scenery[], snow = false): string[] {
+export function roomFights(rooms: readonly Scenery[], snow = false, open = ajar): string[] {
   const chunks = rooms.map(({ room }) => chunkOf(room));
   const world = rooms.some(({ room }) => room.layout.place) ? chunks : undefined;
   const seen = new Set<string>();
@@ -302,12 +322,13 @@ export function roomFights(rooms: readonly Scenery[], snow = false): string[] {
     });
     const doors = (layout.doors ?? []).flatMap((each) => {
       const door = doorView(layout, each);
-      const parts = doorParts(door, chunk, worldHeight(chunks, { x: door.x + chunk.x, z: door.z + chunk.z }));
+      const parts = doorParts(door, chunk, worldHeight(chunks, { x: door.x + chunk.x, z: door.z + chunk.z }), open);
       return moved(parts).map((part, i) => partPiece(part, `${id}'s door ${each.id} ${named(part, i)}`));
     });
     return [
       ...sceneryFor(world, chunk, moved(parts), seen).map((part, i) => partPiece(part, `${id}'s ${named(part, i)}`, snow)),
       ...props, ...doors, ...shellOf(room, chunk), ...groundPieces(id, chunk.terraces ?? [], snow),
+      ...(chunk.raised ?? []).map(({ x, z, width, depth, height, colour }) => flatPiece(`${id}'s raised path`, colour ?? painted, rectangle(x, z, width, depth), height)),
     ];
   });
   // A floor of outlines is not under everything in its rectangle.

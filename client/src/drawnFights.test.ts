@@ -6,6 +6,7 @@ import props from "../../src/Pspsps.Domain/Rooms/Prop.cs?raw";
 import shop from "../../src/Pspsps.Domain/Shop/ShopCatalog.cs?raw";
 import startingLooks from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
 import { setCaves, setOpenLandscapes } from "./doors";
+import { wide } from "./doorways";
 import { designFights, doubledOutlines, groundPieces, fightsAmong, roomFights, type RoomPlan, type Scenery } from "./drawnFights";
 import { partsIn, type BackdropSeason } from "./looks";
 import { loadModels, modelNames } from "./meshes";
@@ -43,6 +44,13 @@ beforeAll(async () => {
 describe("the draft rooms as they are drawn", () => {
   it.each(alone.map((room) => [room.id, room] as const))("nothing flickers in %s: its scenery, its props, their outlines, its floor and walls", (id, room) => {
     const found = roomFights([own(room)]);
+
+    expect(found, said(id, found)).toEqual([]);
+  }, 60_000);
+
+  // As a door swings for a player: shut before one it is sealed to, and wide open.
+  it.each(file.rooms.filter(({ layout }) => layout.doors?.length).map((room) => [room.id, room] as const))("nor in %s with its doors shut, or wide open", (id, room) => {
+    const found = [0, wide].flatMap((open) => roomFights([own(room)], false, open));
 
     expect(found, said(id, found)).toEqual([]);
   }, 60_000);
@@ -182,12 +190,14 @@ describe("roomFights", () => {
     }
   });
 
-  it("finds a door's mat level with a mat of the scenery's", () => {
-    const doors = [{ id: "out", edge: "West", offset: 0, stairs: true }];
-    const rug = (height: number): Part => box(2, height, 2, [-4, height / 2, 0], { ...plain, colour: "#99aa77" });
+  it("finds a doorway's frame level with a picture beside it, and a door's leaf where it stands open", () => {
+    const doors = [{ id: "out", edge: "North", offset: 0 }];
+    const picture = (z: number): Part => box(1, 1, 0.02, [1.2, 2, z], { ...plain, colour: "#99aa77" });
 
-    expect(roomFights([{ room: room(open, { doors }), parts: [rug(0.017)] }])[0]).toContain("den's door out");
-    expect(roomFights([{ room: room(open, { doors }), parts: [rug(0.01)] }])).toEqual([]);
+    expect(roomFights([{ room: room({}, { doors }), parts: [picture(3.91)] }])[0]).toContain("den's door out");
+    expect(roomFights([{ room: room({}, { doors }), parts: [picture(3.6)] }])).toEqual([]);
+    // Shut, the leaf's front is 3.725 out; ajar, it is not there.
+    expect(roomFights([{ room: room({}, { doors }), parts: [box(0.3, 0.3, 0.02, [0, 1.2, 3.735], { ...plain, colour: "#99aa77" })] }], false, 0)[0]).toContain("den's door out");
   });
 
   it("finds two balls whose facets lie in one plane, and none once one is turned", () => {

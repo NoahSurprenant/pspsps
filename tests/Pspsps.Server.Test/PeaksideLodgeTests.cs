@@ -150,7 +150,7 @@ public sealed class PeaksideLodgeTests
         Assert.Multiple(() =>
         {
             Assert.That(Layout(Village).Place, Is.Not.Null, "the village is a room of the open world");
-            Assert.That((door.Hatch, door.Stairs), Is.EqualTo(((DoorHatch?)null, false)), "walked onto like any door, with its mat and its keyboard button");
+            Assert.That((door.Hatch?.Kind, door.Stairs), Is.EqualTo((PropKinds.DoorwayLodge, false)), "its two doors ajar on the fireplace, entered like any door");
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.North));
             Assert.That(door.Spot.X, Is.EqualTo(steps.Spot.X).Within(1e-9), "straight in front of the steps up to the Lodge's door");
             Assert.That(steps.Spot.Z - door.Spot.Z, Is.InRange(0.6, 1.25), "just past the foot of the steps");
@@ -199,7 +199,7 @@ public sealed class PeaksideLodgeTests
         {
             Assert.That(outside.Edge, Is.EqualTo(RoomEdge.West), "the door out is in the left wall, as in the reference");
             Assert.That(outside.Spot.Z, Is.LessThan(0), "towards the front");
-            Assert.That((outside.Hatch, outside.Stairs), Is.EqualTo(((DoorHatch?)null, false)));
+            Assert.That((outside.Hatch?.Kind, outside.Stairs), Is.EqualTo((PropKinds.DoorwayLodgeOut, false)));
             Assert.That(PropPlacement.BuildingOf(lodge, outside), Is.Null, "the door is drawn in the wall, no prop stands over it");
             Assert.That(up.Hatch?.Kind, Is.EqualTo(PropKinds.LodgeStairs));
             Assert.That(up.Stairs, Is.True, "its keyboard button takes the stairs");

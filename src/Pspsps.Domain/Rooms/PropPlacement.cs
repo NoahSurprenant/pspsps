@@ -147,7 +147,7 @@ public static class PropPlacement
     {
         ArgumentNullException.ThrowIfNull(room);
         ArgumentNullException.ThrowIfNull(door);
-        if (door.Hatch is not null || door.Stairs || door.Edge is not { } edge)
+        if (door.Hatch is { IsFront: false } || door.Stairs || door.Edge is not { } edge)
         {
             return null;
         }

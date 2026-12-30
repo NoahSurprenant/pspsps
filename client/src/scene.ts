@@ -33,10 +33,10 @@ import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
 import { outfitOf as outfitFrom } from "./outfit";
 import { cave, doorBox, doorTitle, halfWidthOf, hasDoorway, inBuilding, openLandscape, outwardOf, sealedTo } from "./doors";
-import { indoorDoorway, isDoorFront, leavesOf, throughAndBefore } from "./doorways";
+import { indoorDoorway, isDoorFront, isSecretWay, leavesOf, opening as doorOpen, phaseOf, throughAndBefore, type Outdoors } from "./doorways";
 import { Doorways, type Glow } from "./doorwayScene";
 import { onAnotherRoom, sceneryFor } from "./scenery";
-import { chunkAt, clampToWorld, onWorldFloor, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
+import { chunkAt, clampToWorld, onWorldFloor, place, worldBounds, worldHeight, type PlacedChunk, type RaisedPath } from "./overworld";
 import { frogTagOf } from "./frog";
 import type { Footprint } from "./frogMoves";
 import { isFrogRug, tintedRug } from "./frogRug";
@@ -79,15 +79,14 @@ import { floorMesh, type FloorPoint } from "./floorShape";
 import { modelData } from "./meshes";
 import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
-import { noon } from "./daylight";
-import { OutdoorLight, ungraded } from "./daylightScene";
-import { daylight } from "./daylight";
+import { daylight, noon } from "./daylight";
+import { OutdoorLight } from "./daylightScene";
 import { glowSpots, hasLitScenery, sceneryGlow, sceneryPools } from "./lampGlow";
 import { gardenHit, gardenKinds } from "./garden";
 import { GardenShow, type GardenProp } from "./gardenScene";
 import { LaneHouses, mostNames, type PlotTap } from "./laneHouses";
 import { flightSeconds, soapyAt, targetKinds, throwReach } from "./throwing";
-import { aboveSnow, clearSkies, projectileKindFor, snowCover, snowy, type SnowBrush, type WeatherView } from "./weather";
+import { aboveSnow, clearSkies, intensityAt, projectileKindFor, snowCover, snowy, type SnowBrush, type WeatherView } from "./weather";
 import { WeatherShow, type WeatherSounds } from "./weatherScene";
 import { rockingParts, sudsyStep, ThrowShow, type ShownTarget } from "./throwScene";
 
@@ -163,12 +162,14 @@ export class RoomScene {
   private floorClicked: (x: number, z: number, straight: boolean) => void = () => {};
   private pondClicked: (stand?: Spot) => void = () => {};
   private doorClicked: (door: DoorView) => void = () => {};
+  // The door last tapped, which a cat is on its way to.
+  private sentTo: string | undefined;
   private catClicked: (playerId: string) => void = () => {};
   private standClicked: (stand: PropView) => void = () => {};
   private petClicked: (petId: string) => void = () => {};
   // The pet frogs here: walked beside their cats, and in a home its own.
   private frogs: PetFrogs | undefined;
-  // The doors' mats, which frogs keep off as they do props.
+  // The ground before the doors, which frogs keep off as they do props.
   private frogDoors: Footprint[] = [];
   private editTapped: (x: number, z: number) => void = () => {};
 
@@ -289,6 +290,8 @@ export class RoomScene {
   private weatherWorld: string | undefined;
   // The room showing when it is drawn alone; none out in the open world.
   private aloneIn: string | undefined;
+  /** The room showing is outdoors: its doors lead into lit rooms, and none shows the outdoors through it. */
+  private outdoorsHere = false;
   // The cats that were covered in bubbles as this room was drawn again (a turn of the season, a rejoin) and still stand where they did.
   private stillCovered = new Set<string>();
   // Winter outdoors: snow on the ground, the paths and the tops of everything in the room showing.
@@ -719,7 +722,8 @@ export class RoomScene {
     const distant = new Set<string>();
     const baseGround = world ? groundChunkOf(chunks, arrival) : arrival;
     this.aloneIn = aloneIn(world !== undefined, arrival);
-    this.snowy = this.weatherOver(room, outdoors(world !== undefined, arrival));
+    this.outdoorsHere = outdoors(world !== undefined, arrival);
+    this.snowy = this.weatherOver(room, this.outdoorsHere);
     this.decorRooms = chunks.map((chunk) => {
       const walls: Part[] = [];
       this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, jetties, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
@@ -759,7 +763,7 @@ export class RoomScene {
 
     // A tap goes to the first thing along its ray in this order, not to the nearest: another cat, a door, the pond, the
     // player's own cat, the catalogue stand, a prop (beside it), the floor or its edge. Props are tall and cats walk through them: a
-    // cat among a table's chairs, or a door mat showing round a tree, still takes the tap; and the player's own cat
+    // cat among a table's chairs still takes the tap; and the player's own cat
     // stands in front of the door it walks to. A tap that would only walk, but lands a fingertip from a cat (<near>),
     // opens that cat's card instead: cats are small to hit.
     this.tap = (picks, outside, straight = false, near) => {
@@ -824,12 +828,13 @@ export class RoomScene {
         }
       }, straight, finger ? this.catNear(x, y) : undefined);
     };
-    // A hatch swings open while a mouse is over it, and shuts once it leaves (watchHover).
     const canvas = this.engine.getRenderingCanvas();
-    if (doors.size > 0 && canvas) {
+    const usable = new Map([...doors].filter(([, door]) => !isSecretWay(door)));
+    if (canvas && (usable.size > 0 || this.houses)) {
+      // A door answers the pointer (doorwayScene.ts), and so does a house of the lane; a secret way never does.
       this.stopHover = watchHover(canvas, (x, y) => {
-        const over = scene.pick(x, y, (mesh) => doors.has(mesh));
-        return over?.pickedMesh ? doors.get(over.pickedMesh)?.id : undefined;
+        const over = scene.pick(x, y, (mesh) => usable.has(mesh) || this.houses?.tapped(mesh)?.on === "house")?.pickedMesh;
+        return over ? usable.get(over)?.id ?? this.houses?.tapped(over)?.plot.plot : undefined;
       });
     }
     this.scene.onPointerDown = (event) => {
@@ -848,7 +853,11 @@ export class RoomScene {
       this.stackDoorLabels();
       this.swingHatches(seconds);
       const own = this.playerId === undefined ? undefined : this.positionOf(this.playerId);
-      this.doorways?.step(seconds, own, (door) => hatchOpening.isOpen(door.id), this.outdoorLight?.glow ?? 0);
+      this.doorways?.step({
+        seconds, cat: own, pointed: (door) => hatchOpening.isOpen(door.id), sealed: (door) => sealedTo(door, this.ninja, this.snowGem),
+        night: this.outdoorLight?.glow ?? 0, outdoors: this.outdoorsNow(),
+      });
+      this.houses?.answer(seconds, own, (plot) => hatchOpening.isOpen(plot));
       for (const animate of animations) {
         animate(seconds);
       }
@@ -938,6 +947,7 @@ export class RoomScene {
     for (const path of chunk.paths ?? []) {
       floors.add(this.drawFloorStrip(chunk.roomId, { x: cx + path.x, z: cz + path.z, width: path.width, depth: path.depth }, this.snowed(look.floorColour)));
     }
+    for (const path of chunk.raised ?? []) floors.add(this.drawRaisedPath(chunk.roomId, path));
     for (const part of this.drawTerraces(chunk)) floors.add(part);
     // The floor's dark edge: a little larger and just below it. Not renderOutline, whose pass, from far off (a narrow
     // screen backs the camera away), covered whatever lay flat on the floor, the pond.
@@ -994,7 +1004,7 @@ export class RoomScene {
       animations.push(...life.animations);
     }
 
-    // The doors, each a mat on the floor (and, by the back wall, a doorway in it) that walks the cat through when
+    // The doors, each a doorway or only the light on its way out, that walk the cat through when
     // clicked. Drawn as the room has them, under a node at its middle; a tap gets the door in world metres.
     const at = new TransformNode(`doors-${chunk.roomId}`, this.scene);
     at.position.set(cx, 0, cz);
@@ -1269,8 +1279,7 @@ export class RoomScene {
       (prop) => (this.chunks ? worldHeight(this.chunks, prop) : 0));
     const lit = (this.chunks ?? [arrival]).filter((chunk) => hasLitScenery(chunk.roomId));
     const scenery = lit.flatMap((chunk) => sceneryGlow(chunk.roomId, lookOf(chunk.roomId, chunk.look).backdrop(chunk, wallHeight), chunk));
-    const chunks = this.chunks ?? [arrival];
-    const pools = [...lit.flatMap((chunk) => sceneryPools(chunk.roomId, chunk))];
+    const pools = lit.flatMap((chunk) => sceneryPools(chunk.roomId, chunk));
     this.outdoorLight = new OutdoorLight(this.scene, skyHere, [...lamps, ...scenery], pitch, pools);
     this.outdoorLight.update(this.litHour());
   }
@@ -1278,6 +1287,12 @@ export class RoomScene {
   /** The hour the outdoors showing is lit for: the page's, and noon at any hour where it is always day. */
   private litHour(): number {
     return this.weather.climate === "sunny" ? noon : this.hourNow();
+  }
+
+  /** The outdoors now, as a door out shows it from indoors: this world's hour, weather and season. */
+  private outdoorsNow(): Outdoors {
+    const falling = intensityAt(this.weather, Date.now()) > 0.05;
+    return { phase: phaseOf(daylight(this.litHour()).glow), weather: falling ? this.weather.kind : "clear", winter: this.weather.winter };
   }
 
   /** The weather over <room> as this page shows it, kept for the room; whether snow lies there (winter, <outside>). */
@@ -1545,10 +1560,15 @@ export class RoomScene {
 
   /** What a tap does that is on a door, or on a plot of the lane: its house, its mailbox or its sign. */
   private wayIn(hits: readonly PickingInfo[], doors: ReadonlyMap<AbstractMesh, DoorView>, nearestProp: number): (() => void) | undefined {
-    // A doorway behind a prop leaves the tap to the prop; a mat, however little of it shows, does not.
-    const door = hits.filter((pick) => !pick.pickedMesh?.name.endsWith(openingName) || pick.distance < nearestProp)
+    // A doorway behind a prop leaves the tap to the prop; a hatch in the floor, however little of it shows, does not.
+    const door = hits.filter((pick) => !pick.pickedMesh?.name.startsWith("door") || pick.distance < nearestProp)
       .map((pick) => (pick.pickedMesh ? doors.get(pick.pickedMesh) : undefined)).find((d) => d);
-    if (door) return () => this.doorClicked(door);
+    if (door) {
+      return () => {
+        this.sentTo = door.id;
+        this.doorClicked(door);
+      };
+    }
     const tapped = hits.map((pick) => this.houses?.tapped(pick.pickedMesh)).find((plot) => plot);
     return tapped && (() => this.plotClicked(tapped.plot, tapped.on));
   }
@@ -1564,6 +1584,7 @@ export class RoomScene {
     if (spots.length === 0) return undefined;
     return new LaneHouses(this.scene, {
       snowy: this.snowy,
+      still: globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false,
       nameAbove: (id, name, anchor) => {
         const label = this.nameAbove(`${id}-name`, name, anchor);
         return { show: (shown) => (label.isVisible = shown), dispose: () => label.dispose() };
@@ -1705,29 +1726,14 @@ export class RoomScene {
   }
 
   /**
-   * Draws a room's exit: a doorway in the back wall, its door ajar, or at the door the room draws itself (a gate, a tunnel, a
-   * flight of stairs) the light that falls out of it. Returns the meshes that a click can use to take the exit.
+   * Draws a room's exit: a doorway in the back wall with its door ajar, or, at the way the room draws itself (a gate, a tunnel, a
+   * flight of stairs), the light that falls out of it. Returns the meshes that a click can use to take the exit.
    */
   private drawDoor(door: DoorView, placed: DoorView, room: Pick<RoomSnapshot, "roomId" | "width" | "depth">, lift: number, at: TransformNode): AbstractMesh[] {
     const name = `door-${door.id}`;
     const doorway = hasDoorway(door, room, room.roomId);
-    const outside = openLandscape(door.toRoomId);
-    const inside = !openLandscape(room.roomId);
-    const night = daylight(this.hourNow()).glow > 0.5;
-    const { still, leaves } = doorway ? indoorDoorway(door, room, outside, night) : { still: [], leaves: [] };
-    const taps: AbstractMesh[] = [];
-    const drawn = buildParts(this.scene, `${name}-doorway`, still, { moves: true });
-    if (drawn) {
-      drawn.parent = at;
-      taps.push(drawn);
-    }
-    const out = outwardOf(door.edge);
-    const back = doorway ? room.depth / 2 - 0.15 - door.z : (door.back ?? door.radius) - 0.05;
-    const glow: Glow = { colour: outside && inside ? (night ? "#a9b8ff" : "#fff8dc") : "#ffd48a", day: doorway ? 0.62 : 0.3, night: doorway ? 0.62 : 0.55, answer: 0.3 };
-    const sealed = sealedTo(door, this.ninja, this.snowGem);
-    taps.push(...(this.doorways?.add(placed, at, leaves, {
-      sill: { x: door.x + out.x * back, y: doorway ? 0 : lift, z: door.z + out.z * back }, turn: Math.atan2(out.x, out.z), width: halfWidthOf(door) * 2 * 0.95, length: back + door.radius + 0.9, glow,
-    }, sealed) ?? []));
+    const taps = doorway ? this.drawDoorway(door, placed, room, at) : [];
+    if (!doorway) this.lightWay(door, placed, lift, at, openLandscape(room.roomId));
     const high = cave(room.roomId) || door.stairs === true || inBuilding(door, room) ? 1.5 : 0.5;
     // Within the doorway so the sign stays below the room bar on short screens.
     const label = this.under(at, () => (doorway
@@ -1736,6 +1742,29 @@ export class RoomScene {
     this.sealIfSealed(door, label, () => this.under(at, () => this.drawRope(name, door, doorway ? 0 : lift)));
     const opening = doorway ? undefined : this.under(at, () => this.doorOpening(name, door, lift));
     return [...taps, ...(opening ? [opening] : [])];
+  }
+
+  /** The doorway in the back wall (doorways.ts), onto a lit room or the outdoors, its door ajar. */
+  private drawDoorway(door: DoorView, placed: DoorView, room: Pick<RoomSnapshot, "roomId" | "width" | "depth">, at: TransformNode): AbstractMesh[] {
+    const name = `door-${door.id}`;
+    const { frame, through, leaves, foot } = indoorDoorway(door, room);
+    const drawn = [buildParts(this.scene, `${name}-frame`, frame, { moves: true }), buildParts(this.scene, `${name}-through`, through, { moves: true })].filter((mesh) => mesh !== undefined);
+    for (const mesh of drawn) mesh.parent = at;
+    const hung = this.doorways?.add(placed, at, {
+      leaves, sill: { x: foot.x, y: 0, z: foot.z - 0.05 }, turn: 0, width: doorOpen.width * 0.95, length: 2.6, glow: { colour: "#ffd48a", day: 0.5, night: 0.5, answer: 0.3 },
+      outdoors: leaves.length > 0 && openLandscape(door.toRoomId) ? { ...doorOpen, at: { x: foot.x, y: 0, z: foot.z - 0.04 } } : undefined,
+    });
+    return [...drawn, ...(hung ?? [])];
+  }
+
+  /** The light over a way out that has no doorway of its own: a gate, a tunnel, a bridge, stairs. Outdoors only the lamps' hours show it, until it answers. */
+  private lightWay(door: DoorView, placed: DoorView, lift: number, at: TransformNode, outside: boolean): void {
+    const out = outwardOf(door.edge);
+    const back = (door.back ?? door.radius) - 0.05;
+    const glow: Glow = { colour: "#ffd48a", day: outside ? 0 : 0.28, night: 0.3, answer: 0.45 };
+    this.doorways?.add(placed, at, {
+      leaves: [], sill: { x: door.x + out.x * back, y: lift, z: door.z + out.z * back }, turn: Math.atan2(out.x, out.z), width: halfWidthOf(door) * 1.9, length: back + door.radius + 0.9, glow,
+    });
   }
 
   /**
@@ -1756,7 +1785,7 @@ export class RoomScene {
 
   /**
    * Whether the player is a ninja (they beat the Sensei): the doors only ninjas pass are drawn sealed to everyone else, a
-   * rope across the mat (and "(sealed)" in the name debug mode shows). Becoming one opens those of the room showing at once.
+   * rope across the way (and "(sealed)" in the name debug mode shows). Becoming one opens those of the room showing at once.
    */
   setNinja(ninja: boolean): void {
     this.ninja = ninja;
@@ -1788,7 +1817,7 @@ export class RoomScene {
   }
 
   /**
-   * A red rope across a sealed door's mat (across the way through it: along the edge it is on) between two short posts, a
+   * A red rope across a sealed door (across the way through it: along the edge it is on) between two short posts, a
    * paper seal hanging from its middle. None take taps.
    */
   private drawRope(name: string, door: DoorView, lift: number): AbstractMesh[] {
@@ -1862,6 +1891,14 @@ export class RoomScene {
     const strip = CreateGround(`path-${roomId}`, { width: box.width, height: box.depth }, this.scene);
     strip.position.set(box.x, 0.001, box.z);
     strip.material = flat(this.scene, "floor", colour);
+    return strip;
+  }
+
+  /** The way on over a path from a terrace, level with it: a carpet up to a building's sill. */
+  private drawRaisedPath(roomId: string, { x, z, width, depth, height, colour }: RaisedPath): AbstractMesh {
+    const strip = CreateGround(`path-${roomId}-raised`, { width, height: depth }, this.scene);
+    strip.position.set(x, height, z);
+    strip.material = flat(this.scene, "floor", this.snowed(colour ?? "#c9b58e"));
     return strip;
   }
 
@@ -2022,35 +2059,40 @@ export class RoomScene {
     for (const mesh of meshes) {
       this.hatchMeshes.set(mesh, placed.id);
     }
+    if (!isSecretWay(door)) this.lightWay(door, placed, lift, at, this.outdoorsHere);
     this.hatches.push({ door: placed, hinge: hinged, openness: 0, label, sealed: sealedTo(door, this.ninja, this.snowGem) });
     // Its rope across its foot, where a cat stands to go through.
     this.sealIfSealed(door, label, () => this.under(at, () => this.drawRope(name, door, lift)));
     return meshes;
   }
 
-  /** Draws the front of a building's door (doorways.ts), standing in the building's own: what is seen through it, its leaves ajar, and the light out of it. */
+  /** Draws the front of a doorway (doorways.ts) where the room has one of its own: what is seen through it, its leaves ajar, and the light out of it. */
   private drawDoorFront(door: DoorView, placed: DoorView, design: PropDesign, root: TransformNode, lift: number): AbstractMesh[] {
     const name = `door-${door.id}`;
-    const taps: AbstractMesh[] = [];
     const { through, before } = throughAndBefore(design.parts);
-    for (const [part, parts] of [["through", through], ["front", before]] as const) {
-      const mesh = buildParts(this.scene, `${name}-${part}`, parts, { moves: true });
-      if (!mesh) continue;
-      mesh.parent = root;
-      // The room behind the door is lit whatever the hour.
-      if (part === "through" && mesh.material instanceof StandardMaterial) {
-        mesh.material = mesh.material.clone(`${name}-through`);
-        ungraded(mesh.material as StandardMaterial);
-      }
-      taps.push(mesh);
-    }
     const [opening] = design.parts;
-    const sill = { x: opening?.at[0] ?? 0, y: 0, z: (opening?.at[2] ?? 0) - 0.05 };
-    const width = opening?.shape === "box" ? opening.width : door.radius * 2;
-    const glow: Glow = { colour: opening?.colour ?? "#ffd48a", day: 0.28, night: 0.85, answer: 0.35 };
-    taps.push(...(this.doorways?.add(placed, root, leavesOf(design), { sill, turn: 0, width, length: 2.2, glow }, false) ?? []));
-    this.under(root.parent as TransformNode, () => this.labelDoor(name, door.toRoomName, door.x, lift + 1.5, door.z));
-    return taps;
+    const [width, height] = opening?.shape === "box" ? [opening.width, opening.height] : [door.radius * 2, 2];
+    const foot = { x: opening?.at[0] ?? 0, y: (opening?.at[1] ?? 0) - height / 2, z: (opening?.at[2] ?? 0) - 0.04 };
+    // Indoors, a door out shows the outdoors as it is; anything else shows the room behind it, which is lit whatever the hour.
+    const out = openLandscape(door.toRoomId) && !this.outdoorsHere;
+    const own = out && through.length > 1;
+    const seen = this.doorways?.lit(`${name}-through`, out ? through.slice(0, 1) : through, root);
+    if (seen) {
+      seen.isPickable = true;
+      // Its own view is drawn as the hour has it (Doorways), in the same place: this one only takes the taps.
+      if (own) seen.visibility = 0;
+    }
+    const front = buildParts(this.scene, `${name}-front`, before, { moves: true, snow: this.snowy });
+    if (front) front.parent = root;
+    const hung = this.doorways?.add(placed, root, {
+      leaves: leavesOf(design), sill: { ...foot, y: Math.max(0, foot.y - 0.5) }, turn: 0, width, length: 2.2, glow: { colour: opening?.colour ?? "#ffd48a", day: 0.28, night: 0.85, answer: 0.35 },
+      outdoors: out && !own ? { width, height, at: foot } : undefined,
+      seen: own ? through : undefined,
+    });
+    const over = root.parent;
+    const label = this.under(over instanceof TransformNode ? over : root, () => this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, lift + 1.5, door.z));
+    this.sealIfSealed(door, label, () => this.under(over instanceof TransformNode ? over : root, () => this.drawRope(name, door, lift)));
+    return [seen, front, ...(hung ?? [])].filter((mesh) => mesh !== undefined);
   }
 
   /** Swings each hatch's lid towards open or shut: open while pointed at, its button focused, or the player's cat on it. */
@@ -2058,7 +2100,9 @@ export class RoomScene {
     const cat = this.playerId === undefined ? undefined : this.positionOf(this.playerId);
     for (const hatch of this.hatches) {
       if (!hatch.hinge) continue;
-      const catOnIt = cat !== undefined && Math.hypot(cat.x - hatch.door.x, cat.z - hatch.door.z) <= hatch.door.radius + 0.3;
+      // A secret one opens for a cat sent down it, never for one that happens to stand there.
+      const wanted = !isSecretWay(hatch.door) || this.sentTo === hatch.door.id;
+      const catOnIt = wanted && cat !== undefined && Math.hypot(cat.x - hatch.door.x, cat.z - hatch.door.z) <= hatch.door.radius + 0.3;
       const open = hatchOpening.isOpen(hatch.door.id, catOnIt);
       // A sealed one stays shut.
       hatch.openness = swingTowards(hatch.openness, open && !hatch.sealed, seconds);

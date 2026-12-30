@@ -1,5 +1,5 @@
 // Doors drawn as hatches in the floor (a speaker over a ladder down, a manhole cover) or as a ladder up: a prop design of
-// their own instead of a doorway and mat. A hatch's lid (the design's parts drawn only at stage 0) swings open, about a
+// their own instead of a doorway. A hatch's lid (the design's parts drawn only at stage 0) swings open, about a
 // hinge at its back left corner, while the pointer is over the hatch, while its keyboard button has the focus, or while the
 // player's cat stands on it; and shuts again after. It swings back, behind the hole, so the way down shows in front of it.
 import type { Part, PropDesign } from "./props";

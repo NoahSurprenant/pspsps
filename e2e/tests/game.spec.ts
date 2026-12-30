@@ -892,7 +892,7 @@ test("a guest walks through the café door and comes in by the café's door back
   // Doors are the way around: the room bar has no buttons to other rooms.
   expect(await roomBarButtons(page)).toEqual(["Friends", "World map", "Worlds"]);
 
-  // Click the door's mat where it is drawn: the cat walks onto it, then through.
+  // Click the ground before the door: the cat walks onto it, then through.
   await goThroughDoor(page, "cafe", "Cat Café");
   // In the café, just inside its door back to the square: by it, not on it, and not at the spawn point.
   const back = await page.evaluate(() => window.pspsps?.room()?.snapshot.doors.find((d) => d.toRoomId === "town-square"));
@@ -1040,7 +1040,7 @@ test("a keyboard player goes through a door", async ({ page }) => {
   await page.keyboard.press("Enter");
 
   await expectRoom(page, "Cat Café");
-  // The square faded out at the mat and the café in: nothing is left over it.
+  // The square faded out at the door and the café in: nothing is left over it.
   await expect.poll(() => curtainsDrawn(page)).toBe(1);
   await expect(page.locator("#curtain")).not.toHaveClass(/drawn/);
 });

@@ -215,7 +215,7 @@ test("the open world with every draft published looks right where rooms meet, an
       for (const next of way.slice(1)) {
         const name = await page.evaluate((id) => window.pspsps?.room()?.snapshot.rooms.find((r) => r.id === id)?.name, next);
         if (!name) throw new Error(`no room called ${next} here`);
-        // The room's keyboard exit, not a click on the mat: a door can be off screen or behind the cat in so wide a world.
+        // The room's keyboard exit, not a click on the door: a door can be off screen or behind the cat in so wide a world.
         // Two doors to one room (the Mall's escalators up) say which side each is on: either will do.
         await page.getByRole("button", { name: new RegExp(`^(Through the door|Follow the path|Through the cave|Climb|Take the stairs|Step into the booth|Ride the tube|Ride the elevator) to ${name}(, on the (left|right)|, in the middle)?$`) }).first().focus({ timeout: 10_000 });
         await page.keyboard.press("Enter");
@@ -1535,8 +1535,8 @@ async function holdUntil(page: Page, key: string, done: () => Promise<void>): Pr
   }
 }
 
-// A door is entered from its mat back to the drawn door, and through a gate. These read the world the first test published.
-test("a cat sent past the Hotel's mat, up to its doors, goes in", async ({ page }) => {
+// A door is entered from its spot back to the drawn door, and through a gate. These read the world the first test published.
+test("a cat sent up the Hotel's carpet to its doors, goes in", async ({ page }) => {
   test.setTimeout(120_000);
   const me = await byMapTo(page, "plaza");
   await standAt(page, me, { x: -3.6, z: 7.5 });
@@ -1574,8 +1574,8 @@ test("a cat the sealed bridge refuses walks away from it by keys", async ({ page
   expect(await page.evaluate(() => window.pspsps?.room()?.snapshot.roomId)).toBe("dojo-courtyard");
 });
 
-// The Dance Lounge's stairs go down through a well in its floor, their mat behind it. It reads the world the first test published.
-test("a cat takes the stairs up to the Dance Lounge and back down by their mat, and up again", async ({ page }) => {
+// The Dance Lounge's stairs go down through a well in its floor. It reads the world the first test published.
+test("a cat takes the stairs up to the Dance Lounge and back down, and up again", async ({ page }) => {
   test.setTimeout(120_000);
   const by = async (name: string): Promise<void> => {
     await page.getByRole("button", { name: new RegExp(`^(Through the door|Follow the path|Take the stairs) to ${name}$`) }).focus();
@@ -1663,12 +1663,12 @@ test.describe("on a phone held upright", () => {
   const propsOf = async (page: Page, kind: string): Promise<Spot[]> =>
     page.evaluate((wanted) => (window.pspsps?.room()?.snapshot.props ?? []).filter((prop) => prop.kind === wanted).map(({ x, z }) => ({ x, z })), kind);
 
-  test("the Lighthouse's staircase, and the Beacon's jetpack and mat, are tapped", async ({ page }) => {
+  test("the Lighthouse's staircase, and the Beacon's jetpack and stairs, are tapped", async ({ page }) => {
     test.setTimeout(180_000);
     const me = await enterWorld(page, "Tabby");
     await mapTo(page, "beach");
     await through(page, "Lighthouse");
-    // Its lowest steps, past the mat at its foot.
+    // Its lowest steps, past the ground at its foot.
     const foot = await doorTo(page, "lighthouse-beacon");
     await tapUntil(page, me, { x: foot.x, z: foot.z + 0.8 }, [[foot.x - 2.4, foot.z - 0.8]], () => expect(page).toHaveTitle("Beacon · pspsps", { timeout: 12_000 }));
     await expectRoom(page, "Beacon");

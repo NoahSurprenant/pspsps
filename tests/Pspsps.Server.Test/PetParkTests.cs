@@ -117,6 +117,28 @@ public sealed class PetParkTests
         }
     }
 
+    /// <summary>The opening of a doorway drawn as a front of its own (<see cref="DoorHatch.IsFront"/>), where the room has it: the first part of its design.</summary>
+    internal static PropPart Opening(Door door)
+    {
+        var hatch = door.Hatch ?? throw new AssertionException($"{door.Id} has no front of its own");
+        return PlacedParts(new Prop(hatch.Kind, door.Spot, DesignOf(hatch.Kind).Size, hatch.Facing)).First();
+    }
+
+    /// <summary>
+    /// Takes out of a room as it was the door that was scenery then (its parts <paramref name="from"/> on, <paramref name="count"/> of them) and is
+    /// the door itself now, and gives it the floor its painter has now, without the mat that was painted before the door.
+    /// </summary>
+    private static void SetTheDrawnDoorAside(JsonNode now, JsonNode before, int from, int count)
+    {
+        var parts = before["look"]?["backdrop"]?["parts"]?.AsArray() ?? throw new InvalidOperationException("no backdrop before");
+        parts.RemoveRange(from, count);
+        before["look"]!["floor"] = now["look"]?["floor"]?.DeepClone();
+        foreach (var door in now["layout"]?["doors"]?.AsArray() ?? [])
+        {
+            door?.AsObject().Remove("hatch");
+        }
+    }
+
     [TestCase(Shop, Park, Park, Shop)]
     [TestCase(Park, Shop, Shop, Park)]
     [TestCase(Plaza, Park, Park, Plaza)]
@@ -214,10 +236,11 @@ public sealed class PetParkTests
         var propsBefore = before["layout"]?["props"]?.DeepClone() ?? throw new InvalidOperationException("no props before");
         now["layout"]?.AsObject().Remove("props");
         before["layout"]?.AsObject().Remove("props");
+        SetTheDrawnDoorAside(now, before, 7, 6);
         SetTheRedrawnAside(Park, now, before,
-            new Redrawn(38, 5, 12, [-7.21, -6.69, 2.84, 3.44, 8.39, 8.43], [-6.95, 3.31, 8.4]),
-            new Redrawn(47, 6, 19, [-2.47, -1.53, 1.32, 1.98, 8.5, 9.3], [-2, 1.87, 8.77]),
-            new Redrawn(57, 6, 19, [1.53, 2.47, 1.32, 1.98, 8.5, 9.3], [2, 1.87, 8.77]));
+            new Redrawn(32, 5, 12, [-7.21, -6.69, 2.84, 3.44, 8.39, 8.43], [-6.95, 3.31, 8.4]),
+            new Redrawn(41, 6, 19, [-2.47, -1.53, 1.32, 1.98, 8.5, 9.3], [-2, 1.87, 8.77]),
+            new Redrawn(51, 6, 19, [1.53, 2.47, 1.32, 1.98, 8.5, 9.3], [2, 1.87, 8.77]));
 
         Assert.Multiple(() =>
         {
@@ -285,21 +308,21 @@ public sealed class PetParkTests
     }
 
     /// <summary>
-    /// The shop's side door is where its door is drawn: in the right wall, the yellow door under the striped awning, its mat
-    /// on the floor in front of it like any door's.
+    /// The shop's side door is where its door is drawn: in the right wall, the yellow door under the striped awning, ajar on
+    /// the daylight.
     /// </summary>
     [Test]
     public void ThePetShopsSideDoor_IsInItsRightWall_InFrontOfItsDrawnDoor()
     {
         var shop = Room(Shop);
         var door = shop.GetDoor(Park);
-        var drawn = Look(Shop).Backdrop.Parts.Single(part => part.Colour == "#f2d25a" && part.At[0] > shop.Width / 2 - 0.1);
+        var (_, _, _, _, z0, z1) = BackdropClearance.Box(Opening(door));
 
         Assert.Multiple(() =>
         {
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.East), "in the right wall");
-            Assert.That((door.Hatch, door.Stairs), Is.EqualTo(((DoorHatch?)null, false)), "walked onto like any door, with its mat and its keyboard button");
-            Assert.That(Math.Abs(door.Spot.Z - drawn.At[2]), Is.LessThan(drawn.Depth.GetValueOrDefault() / 2), "in front of the drawn door");
+            Assert.That((door.Hatch?.Kind, door.Stairs), Is.EqualTo((PropKinds.DoorwayToPark, false)), "a yellow door ajar on the park, entered like any door");
+            Assert.That(door.Spot.Z, Is.InRange(z0, z1), "in front of the drawn door");
             Assert.That(PropPlacement.BuildingOf(shop, door), Is.Null, "the door is drawn in the wall, no prop stands over it");
             Assert.That(shop.Doors.Select(d => d.Id), Is.EquivalentTo(new[] { Plaza, Park, "hotel" }));
         });
@@ -324,15 +347,16 @@ public sealed class PetParkTests
             room["layout"]?.AsObject().Remove("blocked");
         }
 
+        SetTheDrawnDoorAside(now, before, 163, 4);
         SetTheRedrawnAside(Shop, now, before,
             new Redrawn(24, 18, 22, [-2.4, 2.4, 0, 0.08, -3, 1.75], [0, 0.04, 1]),
             new Redrawn(42, 10, 18, [-6.07, -4.73, 2.9, 4.31, 3.78, 5.1], [-5.4, 3.62, 3.94], CatEye),
             new Redrawn(52, 10, 18, [-0.67, 0.67, 2.9, 4.31, 3.78, 5.1], [0, 3.62, 3.94], CatEye),
             new Redrawn(62, 10, 18, [2.33, 3.67, 2.9, 4.31, 3.78, 5.1], [3, 3.62, 3.94], CatEye),
             new Redrawn(72, 10, 18, [5.23, 6.57, 2.9, 4.31, 3.78, 5.1], [5.9, 3.62, 3.94], CatEye),
-            new Redrawn(174, 5, 19, [-6.99, -6.51, 2.36, 2.76, -3.98, -3.42], [-6.67, 2.69, -3.7]),
-            new Redrawn(179, 5, 19, [-6.99, -6.51, 2.36, 2.76, -3.28, -2.72], [-6.67, 2.69, -3]),
-            new Redrawn(184, 5, 19, [-6.99, -6.51, 2.36, 2.76, -2.58, -2.02], [-6.67, 2.69, -2.3]));
+            new Redrawn(170, 5, 19, [-6.99, -6.51, 2.36, 2.76, -3.98, -3.42], [-6.67, 2.69, -3.7]),
+            new Redrawn(175, 5, 19, [-6.99, -6.51, 2.36, 2.76, -3.28, -2.72], [-6.67, 2.69, -3]),
+            new Redrawn(180, 5, 19, [-6.99, -6.51, 2.36, 2.76, -2.58, -2.02], [-6.67, 2.69, -2.3]));
 
         Assert.Multiple(() =>
         {
@@ -358,7 +382,7 @@ public sealed class PetParkTests
         var shop = Room(Shop);
         var parts = Look(Shop).Backdrop.Parts;
         var frame = parts.Where(part => part.Colour == "#f2d25a" && part.At[2] > shop.Depth / 2 - 0.5 && Math.Abs(part.At[0]) < 2 && part.Height >= 2).Select(BackdropClearance.Box).ToList();
-        var drawnDoor = parts.Single(part => part.Colour == "#f2d25a" && part.At[0] > shop.Width / 2 - 0.1);
+        var drawnDoor = BackdropClearance.Box(Opening(shop.GetDoor(Park)));
         var foodMachine = Single(shop, PropKinds.PetShopFoodMachine);
         var grotto = Single(shop, PropKinds.PetShopGrotto);
         var surfboard = Single(shop, PropKinds.PetShopSurfboard);
@@ -367,7 +391,7 @@ public sealed class PetParkTests
         {
             Assert.That(foodMachine.Spot.Z, Is.LessThanOrEqualTo(2.35), "the food machine back towards its old spot (1.7), as far as the door's walks allow");
             Assert.That(PlacedParts(grotto).Select(BackdropClearance.Box).Min(box => box.X0) - PropDesign.OutlineWidth, Is.GreaterThanOrEqualTo(frame.Max(box => box.X1)), "the grotto clear of the Plaza door's frame");
-            Assert.That(surfboard.Spot.Z + surfboard.Radius, Is.LessThan(drawnDoor.At[2] - (drawnDoor.Depth.GetValueOrDefault() / 2) - 2), "the surfboard well in front of the yellow door");
+            Assert.That(surfboard.Spot.Z + surfboard.Radius, Is.LessThan(drawnDoor.Z0 - 2), "the surfboard well in front of the yellow door");
         });
     }
 
@@ -469,10 +493,34 @@ public sealed class PetParkTests
         var doorsBefore = before["layout"]?["doors"]?.DeepClone() ?? throw new InvalidOperationException("no doors before");
         var doorsNow = new JsonArray([.. (now["layout"]?["doors"]?.AsArray() ?? throw new InvalidOperationException("no doors now"))
             .Where(door => door?["id"]?.GetValue<string>() != Park).Select(door => door?.DeepClone())]);
-        const int gateAt = 73;
+        // Every building's door has a front of its own now, and stands before the middle of it.
+        foreach (var door in doorsNow.Concat(doorsBefore.AsArray()).Where(door => door?["id"]?.GetValue<string>() != "underground-pool"))
+        {
+            door?.AsObject().Remove("hatch");
+            door?.AsObject().Remove("offset");
+            door?.AsObject().Remove("inset");
+        }
+
+        const int gateAt = 72;
         const int gateBefore = 41;
         const int gateNow = 67;
         var gate = Look(Plaza).Backdrop.Parts.Skip(gateAt).Take(gateNow).ToList();
+        // Lanterns light the gate and the way through it.
+        const int lanternsNow = 40;
+        var allNow = now["look"]!["backdrop"]!["parts"]!.AsArray();
+        var lanterns = Look(Plaza).Backdrop.Parts.TakeLast(lanternsNow).ToList();
+        allNow.RemoveRange(allNow.Count - lanternsNow, lanternsNow);
+
+        // The Hotel's carpet ran on past the edge as a red box; the path it lies on now is drawn as high as it lies. The coloured pads before the other shops are gone.
+        before["look"]!["backdrop"]!["parts"]!.AsArray().RemoveAt(5);
+        var terraces = Layout(Plaza).Terraces;
+        var carpet = terraces[^1];
+        foreach (var room in new[] { now, before })
+        {
+            var ground = room["layout"]!["terraces"]!.AsArray();
+            ground.RemoveRange(3, ground.Count - 3);
+        }
+
         foreach (var (room, gateParts) in new[] { (now, gateNow), (before, gateBefore) })
         {
             room["layout"]?.AsObject().Remove("doors");
@@ -484,8 +532,8 @@ public sealed class PetParkTests
             }
 
             // The big tree behind the shops, trunk and leaves, which stepped aside from before the Phones' door.
-            parts.RemoveAt(207);
-            parts.RemoveAt(207);
+            parts.RemoveAt(206);
+            parts.RemoveAt(206);
         }
 
         var floorNow = now["look"]?["floor"]?["painter"]?.GetValue<string>();
@@ -496,7 +544,10 @@ public sealed class PetParkTests
         {
             Assert.That(floorNow, Is.EqualTo("plaza3-apron"));
             Assert.That(gate.Count(part => part.Colour == FrogEye), Is.EqualTo(4), "two frogs on the gate, with their two eyes each");
-            Assert.That(Layout(Plaza).Paths, Is.EqualTo(new[] { new RoomPath(RoomEdge.East, 5, 3, 6), new RoomPath(RoomEdge.West, 7.65, 2.3, 4) }), "the walk east, and the way up to the gate");
+            Assert.That(Layout(Plaza).Paths, Is.EqualTo(new[] { new RoomPath(RoomEdge.East, 5, 3, 6), new RoomPath(RoomEdge.West, 7.65, 2.3, 4), new RoomPath(RoomEdge.North, -3.75, 2, 1) }), "the walk east, the way up to the gate, and the Hotel's carpet up to its doors");
+            Assert.That(terraces, Has.Count.EqualTo(4), "no pads before the shops");
+            Assert.That(lanterns.Select(part => part.At[0]), Has.All.InRange(-19.5, -14.3), "at the gate, and nowhere else");
+            Assert.That((carpet.X, carpet.Width, carpet.Colour), Is.EqualTo((-3.75, 2.0, "#c4262e")), "the carpet, as wide as the path it goes on by");
             Assert.That(JsonNode.DeepEquals(now, before), Is.True);
             Assert.That(JsonNode.DeepEquals(doorsNow, doorsBefore), Is.True, "every door it had, each as it was");
         });

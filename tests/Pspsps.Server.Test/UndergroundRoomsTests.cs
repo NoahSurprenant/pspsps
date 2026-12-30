@@ -96,17 +96,17 @@ public sealed class UndergroundRoomsTests
         });
     }
 
-    /// <summary>The green door is drawn over the doorway the browser hangs there, so the two stay together.</summary>
+    /// <summary>The green door stands ajar on the icy pool, where it was drawn shut: in the back wall, straight behind the ground it is entered from.</summary>
     [Test]
-    public void TheBoilerRoomsGreenDoor_HangsOverItsDoorwayToThePool()
+    public void TheBoilerRoomsGreenDoor_StandsAjarOnThePool()
     {
         var door = Room("boiler-room").GetDoor("underground-pool");
-        var leaf = Look("boiler-room").Backdrop.Parts.Single(part => part is { Shape: "box", Height: 2.56 });
+        var opening = PetParkTests.Opening(door);
 
         Assert.Multiple(() =>
         {
-            Assert.That(leaf.At[0], Is.EqualTo(door.Spot.X).Within(1e-9));
-            Assert.That(leaf.At[2], Is.InRange((Layout("boiler-room").Depth / 2) - 0.25, (Layout("boiler-room").Depth / 2) - 0.13), "just in front of the drawn door");
+            Assert.That(opening.At[0], Is.EqualTo(door.Spot.X).Within(1e-9));
+            Assert.That(opening.At[2], Is.InRange((Layout("boiler-room").Depth / 2) - 0.25, (Layout("boiler-room").Depth / 2) - 0.13), "in the back wall");
         });
     }
 
@@ -195,7 +195,7 @@ public sealed class UndergroundRoomsTests
         });
     }
 
-    [TestCase("boiler-room", "night-club", PropKinds.BoilerPipeLadder)]
+    [TestCase("boiler-room", "night-club", PropKinds.BoilerWallLadder)]
     [TestCase("underground-pool", "plaza", PropKinds.PoolLadderUp)]
     public void TheWayUp_IsALadderByTheBackWall(string room, string door, string ladder)
     {

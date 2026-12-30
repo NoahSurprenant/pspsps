@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
-  catEyes, clickCat, differing, doorMatRed, enterWorld, expect, goHome, goThroughDoor, pictureOf, pixelsNear, pondBlue, portrait,
+  catEyes, clickCat, differing, doorBrown, enterWorld, expect, goHome, goThroughDoor, pictureOf, pixelsNear, pondBlue, portrait,
   test,
 } from "./game";
 
@@ -43,19 +43,19 @@ test("every room, the cats, what they wear and the card's picture draw with WebG
   });
   expect(version).toBe("1");
 
-  // Town Square: its painted floor's pond, the doors' mats, and the cat (its eyes).
-  await expectDrawn(page, [["the pond", pondBlue, 20], ["the doors' mats", doorMatRed, 4], ["the cat", catEyes, 0]]);
+  // Town Square: its painted floor's pond, the doors, and the cat (its eyes).
+  await expectDrawn(page, [["the pond", pondBlue, 20], ["the doors", doorBrown, 4], ["the cat", catEyes, 0]]);
 
   // The café and the shop, through their doors, and back.
   await goThroughDoor(page, "cafe", "Cat Café");
-  await expectDrawn(page, [["the café's door mat", doorMatRed, 2], ["the cat", catEyes, 0]]);
+  await expectDrawn(page, [["the café's door", doorBrown, 2], ["the cat", catEyes, 0]]);
   await goThroughDoor(page, "town-square", "Town Square");
   await goThroughDoor(page, "shop", "Cat Shop");
-  await expectDrawn(page, [["the shop's door mat", doorMatRed, 2], ["the cat", catEyes, 0]]);
+  await expectDrawn(page, [["the shop's door", doorBrown, 2], ["the cat", catEyes, 0]]);
 
   // The player's home.
   await goHome(page);
-  await expectDrawn(page, [["the home's door mat", doorMatRed, 2], ["the cat", catEyes, 0]]);
+  await expectDrawn(page, [["the home's door", doorBrown, 2], ["the cat", catEyes, 0]]);
 
   // The player's own card, and its picture of the cat.
   await clickCat(page, me);
