@@ -991,8 +991,8 @@ test("a cat in a friend's home opens the map, and Cat Homes Lane there takes it 
     // Cat Homes Lane is where the cat is, and still offers the way to its own home.
     const lane = map.getByRole("button", { name: "Cat Homes Lane, you are here" });
     await expect(lane).toHaveAttribute("aria-current", "location");
+    // A click goes straight there (a finger first selects the pin, then offers Go home).
     await lane.click();
-    await map.getByRole("button", { name: "Go home" }).click();
     await expect(tom).toHaveTitle(/'s home · pspsps$/);
     await expect(tom).not.toHaveTitle(`${felix.name}'s home · pspsps`);
     expect(await tom.evaluate(() => window.pspsps?.home()?.ownerId)).toBe(tomId);
