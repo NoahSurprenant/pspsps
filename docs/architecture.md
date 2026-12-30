@@ -250,7 +250,10 @@ ties them to the page.
 Twenty-five points make a coin, but the browser's score is only a claim. The hub's `StartCartRun` (only from a room with a mine
 cart) and `FinishCartRun` go through the player's `ICartRunGrain`, which remembers when the ride began, so one start
 is paid once on whichever pod, and `CartRunPay` pays no more than the time ridden allows (60 points a second, 2,500 a
-ride). The best score is kept in the browser's local storage.
+ride). The grain pays, and says the same when an end is asked for again (`SoloGameGrain`, which the haul, the pizza, the tube,
+the herding and the DJ's song share). As its pod stops it keeps the game, or what it paid, in the database (`KeptGame`), and the
+grain on the next pod takes it out and goes on: a ride played through an update is still paid, by the server's own times. A
+pod that dies without stopping keeps nothing. The best score is kept in the browser's local storage.
 
 Catnip Haul is the second: the sack trolley in the Cat Café ("Unload the catnip truck") opens it over the whole
 screen. The cat runs under sacks thrown from a truck, carries five at most, and stacks them on a platform one click at a

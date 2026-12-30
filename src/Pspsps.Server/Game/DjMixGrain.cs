@@ -7,6 +7,13 @@ internal sealed class DjMixGrain(
     [FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time, IServiceScopeFactory scopes, ILogger<DjMixGrain> logger)
     : SoloGameGrain<DjMix>(time, scopes, logger), IDjMixGrain
 {
+    protected override string Kind => "mix";
+
+    protected override double Scored(DjMix song) => song.Counted(Now);
+
+    // With nothing playing: the browser says again what does as it comes back.
+    protected override DjMix TakeUp(DateTimeOffset startedAt, double scored) => DjMix.GoOn(startedAt, scored, Now);
+
     public Task Start() => Begin(DjMix.Record(Now));
 
     public Task Play(int loops)
