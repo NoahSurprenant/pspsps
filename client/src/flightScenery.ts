@@ -158,7 +158,7 @@ export const flightScenery: readonly FlightScenery[] = [
       { kinds: ["village2-log-pile", "village2-tube-pile", "village2-bench"], from: 82, to: 90, every: 3.6, size: 1.2, z: 3 },
       { kinds: ["dock2-pine", "shore-pine", "field-pine"], from: 92, to: 116, every: 3.2, size: 1.8, z: 10 },
       { kinds: ["peaks2-boulder", "field-log", "peaks-crag"], from: 117, to: 182, every: 4.3, size: 1.4, z: 4 },
-      { kinds: ["peaks-hut", "dock2-pine", "shore-lift-tower", "dock2-pine", "peaks-lift-station", "dock2-pine"], from: 120, to: 178, every: 6.5, size: 2.63, z: 12 },
+      { kinds: ["peaks-hut", "dock2-pine", "shore-lift-tower", "dock2-pine", "peaks-lift-station", "dock2-pine"], from: 120, to: 178, every: 6.5, size: 2.7, z: 12 },
       { kinds: ["peaks2-track-flag", "peaks2-scree", "shore-post"], from: 121, to: 176, every: 4.8, size: 0.8, z: 2.6 },
       { kinds: ["beach2-umbrella", "shore-rowboat", "field-bonfire", "shore-rocks"], from: 193, to: 210, every: 4.6, size: 1.42, z: 4 },
     ],
