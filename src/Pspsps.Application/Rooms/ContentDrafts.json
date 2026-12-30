@@ -35597,8 +35597,8 @@
           {
             "kind": "field-flowers",
             "spot": {
-              "x": 2.4,
-              "z": -9.6
+              "x": 0.9,
+              "z": -9.4
             },
             "radius": 0.9,
             "facing": 0
@@ -35752,7 +35752,7 @@
           "colour": "#8fbf6a"
         },
         "floor": {
-          "painter": "plaza2-apron"
+          "painter": "plaza3-apron"
         },
         "backdrop": {
           "parts": [
@@ -188048,6 +188048,3350 @@
           ]
         ]
       }
+    },
+    {
+      "id": "cat-homes-lane",
+      "layout": {
+        "name": "Cat Homes Lane",
+        "width": 44,
+        "depth": 48,
+        "spawn": {
+          "x": 1.9,
+          "z": 19.2
+        },
+        "capacity": 80,
+        "pond": {
+          "center": {
+            "x": 6.6,
+            "z": -19
+          },
+          "radius": 2.1
+        },
+        "props": [
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": -18.9,
+              "z": 0.6
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": -5.6,
+              "z": 0.2
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": 5.4,
+              "z": 0.2
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": 18.4,
+              "z": 0.4
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": -18.7,
+              "z": -13.4
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": -7.2,
+              "z": -13.2
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": 1.9,
+              "z": -13
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": 12.7,
+              "z": -13.4
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": -0.6,
+              "z": 19
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": 6.4,
+              "z": 17.6
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": 17,
+              "z": -21.2
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "bench",
+            "spot": {
+              "x": 10.6,
+              "z": -17.9
+            },
+            "radius": 1,
+            "facing": 3.142
+          },
+          {
+            "kind": "bench",
+            "spot": {
+              "x": -4.4,
+              "z": -17.9
+            },
+            "radius": 1,
+            "facing": 3.142
+          },
+          {
+            "kind": "bench",
+            "spot": {
+              "x": 11.6,
+              "z": -0.6
+            },
+            "radius": 1,
+            "facing": 3.142
+          },
+          {
+            "kind": "field-picnic",
+            "spot": {
+              "x": -9.4,
+              "z": -18.9
+            },
+            "radius": 1.4,
+            "facing": 0
+          },
+          {
+            "kind": "map-board",
+            "spot": {
+              "x": -2.4,
+              "z": 18.3
+            },
+            "radius": 1.2,
+            "facing": 0
+          },
+          {
+            "kind": "fountain",
+            "spot": {
+              "x": -14.4,
+              "z": -1.2
+            },
+            "radius": 1.2,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": -20.4,
+              "z": 18.4
+            },
+            "radius": 1.3,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": -17.4,
+              "z": 20.8
+            },
+            "radius": 1.3,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": 20.2,
+              "z": 19
+            },
+            "radius": 1.3,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": 17.4,
+              "z": 21.4
+            },
+            "radius": 1.3,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": -20.4,
+              "z": -20.4
+            },
+            "radius": 1.3,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": 20.5,
+              "z": -20.6
+            },
+            "radius": 1.3,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -20.9,
+              "z": 6
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 20.6,
+              "z": 6.2
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -20.6,
+              "z": -3
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 20.7,
+              "z": -3.4
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -2.9,
+              "z": -1.9
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -2.7,
+              "z": 4.3
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 7.2,
+              "z": 4.2
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -13,
+              "z": -18.4
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 1.6,
+              "z": -20.4
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 12.6,
+              "z": 4.3
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -19,
+              "z": -22.6
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -13.2,
+              "z": -22.4
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -7,
+              "z": -22.6
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -1.2,
+              "z": -22.4
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 10.6,
+              "z": -22.8
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -15.4,
+              "z": -19.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -6.4,
+              "z": -20.4
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -1.4,
+              "z": -18.4
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 19.2,
+              "z": -18.4
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 8.6,
+              "z": -0.4
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 14.6,
+              "z": -0.5
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -5.6,
+              "z": -1.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 3.4,
+              "z": -1.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -10.6,
+              "z": -0.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -18.6,
+              "z": -18.4
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 8.6,
+              "z": 20.4
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -6.6,
+              "z": 19.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -16.2,
+              "z": -22.4
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -10.2,
+              "z": -22.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -4.1,
+              "z": -22.5
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 4.2,
+              "z": -22.8
+            },
+            "radius": 0.75,
+            "facing": 0
+          }
+        ],
+        "doors": [],
+        "place": {
+          "x": 31,
+          "z": -27
+        },
+        "blocked": [
+          [
+            {
+              "x": -18.95,
+              "z": 9.4
+            },
+            {
+              "x": -15.05,
+              "z": 9.4
+            },
+            {
+              "x": -15.05,
+              "z": 12.45
+            },
+            {
+              "x": -18.95,
+              "z": 12.45
+            }
+          ],
+          [
+            {
+              "x": -13.25,
+              "z": 8.8
+            },
+            {
+              "x": -9.35,
+              "z": 8.8
+            },
+            {
+              "x": -9.35,
+              "z": 11.85
+            },
+            {
+              "x": -13.25,
+              "z": 11.85
+            }
+          ],
+          [
+            {
+              "x": -7.55,
+              "z": 9.6
+            },
+            {
+              "x": -3.65,
+              "z": 9.6
+            },
+            {
+              "x": -3.65,
+              "z": 12.65
+            },
+            {
+              "x": -7.55,
+              "z": 12.65
+            }
+          ],
+          [
+            {
+              "x": -1.85,
+              "z": 8.9
+            },
+            {
+              "x": 2.05,
+              "z": 8.9
+            },
+            {
+              "x": 2.05,
+              "z": 11.95
+            },
+            {
+              "x": -1.85,
+              "z": 11.95
+            }
+          ],
+          [
+            {
+              "x": 7.65,
+              "z": 8.8
+            },
+            {
+              "x": 11.55,
+              "z": 8.8
+            },
+            {
+              "x": 11.55,
+              "z": 11.85
+            },
+            {
+              "x": 7.65,
+              "z": 11.85
+            }
+          ],
+          [
+            {
+              "x": 13.45,
+              "z": 9.6
+            },
+            {
+              "x": 17.35,
+              "z": 9.6
+            },
+            {
+              "x": 17.35,
+              "z": 12.65
+            },
+            {
+              "x": 13.45,
+              "z": 12.65
+            }
+          ],
+          [
+            {
+              "x": -17.35,
+              "z": -9.2
+            },
+            {
+              "x": -13.45,
+              "z": -9.2
+            },
+            {
+              "x": -13.45,
+              "z": -6.15
+            },
+            {
+              "x": -17.35,
+              "z": -6.15
+            }
+          ],
+          [
+            {
+              "x": -11.8,
+              "z": -8.6
+            },
+            {
+              "x": -7.9,
+              "z": -8.6
+            },
+            {
+              "x": -7.9,
+              "z": -5.55
+            },
+            {
+              "x": -11.8,
+              "z": -5.55
+            }
+          ],
+          [
+            {
+              "x": -6.25,
+              "z": -9.1
+            },
+            {
+              "x": -2.35,
+              "z": -9.1
+            },
+            {
+              "x": -2.35,
+              "z": -6.05
+            },
+            {
+              "x": -6.25,
+              "z": -6.05
+            }
+          ],
+          [
+            {
+              "x": 2.25,
+              "z": -8.6
+            },
+            {
+              "x": 6.15,
+              "z": -8.6
+            },
+            {
+              "x": 6.15,
+              "z": -5.55
+            },
+            {
+              "x": 2.25,
+              "z": -5.55
+            }
+          ],
+          [
+            {
+              "x": 7.8,
+              "z": -9.2
+            },
+            {
+              "x": 11.7,
+              "z": -9.2
+            },
+            {
+              "x": 11.7,
+              "z": -6.15
+            },
+            {
+              "x": 7.8,
+              "z": -6.15
+            }
+          ],
+          [
+            {
+              "x": 13.35,
+              "z": -8.6
+            },
+            {
+              "x": 17.25,
+              "z": -8.6
+            },
+            {
+              "x": 17.25,
+              "z": -5.55
+            },
+            {
+              "x": 13.35,
+              "z": -5.55
+            }
+          ]
+        ],
+        "plots": [
+          {
+            "id": "lane-1",
+            "spot": {
+              "x": -17,
+              "z": 11
+            }
+          },
+          {
+            "id": "lane-2",
+            "spot": {
+              "x": -11.3,
+              "z": 10.4
+            }
+          },
+          {
+            "id": "lane-3",
+            "spot": {
+              "x": -5.6,
+              "z": 11.2
+            }
+          },
+          {
+            "id": "lane-4",
+            "spot": {
+              "x": 0.1,
+              "z": 10.5
+            }
+          },
+          {
+            "id": "lane-5",
+            "spot": {
+              "x": 9.6,
+              "z": 10.4
+            }
+          },
+          {
+            "id": "lane-6",
+            "spot": {
+              "x": 15.4,
+              "z": 11.2
+            }
+          },
+          {
+            "id": "lane-7",
+            "spot": {
+              "x": -15.4,
+              "z": -7.6
+            }
+          },
+          {
+            "id": "lane-8",
+            "spot": {
+              "x": -9.85,
+              "z": -7
+            }
+          },
+          {
+            "id": "lane-9",
+            "spot": {
+              "x": -4.3,
+              "z": -7.5
+            }
+          },
+          {
+            "id": "lane-10",
+            "spot": {
+              "x": 4.2,
+              "z": -7
+            }
+          },
+          {
+            "id": "lane-11",
+            "spot": {
+              "x": 9.75,
+              "z": -7.6
+            }
+          },
+          {
+            "id": "lane-12",
+            "spot": {
+              "x": 15.3,
+              "z": -7
+            }
+          }
+        ]
+      },
+      "look": {
+        "sky": "#bfe3f2",
+        "floorColour": "#8fbf6a",
+        "wallColour": "#a9cf8a",
+        "ground": {
+          "colour": "#8fbf6a"
+        },
+        "floor": {
+          "painter": "homes-lane"
+        },
+        "backdrop": {
+          "parts": [
+            {
+              "shape": "cylinder",
+              "diameter": 0.525,
+              "height": 2.31,
+              "at": [
+                -19.2,
+                1.155,
+                15.4
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 3.045,
+              "at": [
+                -19.2,
+                3.15,
+                15.4
+              ],
+              "colour": "#4f9a4a",
+              "outlined": true,
+              "height": 2.73
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.995,
+              "at": [
+                -18.675,
+                4.095,
+                15.085
+              ],
+              "colour": "#68b45a",
+              "outlined": true,
+              "height": 1.785
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.55,
+              "height": 2.42,
+              "at": [
+                -14.6,
+                1.21,
+                16.8
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 3.19,
+              "at": [
+                -14.6,
+                3.3,
+                16.8
+              ],
+              "colour": "#3f8a45",
+              "outlined": true,
+              "height": 2.86
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.09,
+              "at": [
+                -14.05,
+                4.29,
+                16.47
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "height": 1.87
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.6,
+              "height": 2.64,
+              "at": [
+                -9,
+                1.32,
+                16.4
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 3.48,
+              "at": [
+                -9,
+                3.6,
+                16.4
+              ],
+              "colour": "#4f9a4a",
+              "outlined": true,
+              "height": 3.12
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.28,
+              "at": [
+                -8.4,
+                4.68,
+                16.04
+              ],
+              "colour": "#68b45a",
+              "outlined": true,
+              "height": 2.04
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.5,
+              "height": 2.2,
+              "at": [
+                -4.6,
+                1.1,
+                17
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.9,
+              "at": [
+                -4.6,
+                3,
+                17
+              ],
+              "colour": "#3f8a45",
+              "outlined": true,
+              "height": 2.6
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.9,
+              "at": [
+                -4.1,
+                3.9,
+                16.7
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "height": 1.7
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.55,
+              "height": 2.42,
+              "at": [
+                9.6,
+                1.21,
+                16.6
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 3.19,
+              "at": [
+                9.6,
+                3.3,
+                16.6
+              ],
+              "colour": "#4f9a4a",
+              "outlined": true,
+              "height": 2.86
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.09,
+              "at": [
+                10.15,
+                4.29,
+                16.27
+              ],
+              "colour": "#68b45a",
+              "outlined": true,
+              "height": 1.87
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.6,
+              "height": 2.64,
+              "at": [
+                13.4,
+                1.32,
+                17.2
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 3.48,
+              "at": [
+                13.4,
+                3.6,
+                17.2
+              ],
+              "colour": "#3f8a45",
+              "outlined": true,
+              "height": 3.12
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.28,
+              "at": [
+                14,
+                4.68,
+                16.84
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "height": 2.04
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.55,
+              "height": 2.42,
+              "at": [
+                18.8,
+                1.21,
+                15.8
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 3.19,
+              "at": [
+                18.8,
+                3.3,
+                15.8
+              ],
+              "colour": "#4f9a4a",
+              "outlined": true,
+              "height": 2.86
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.09,
+              "at": [
+                19.35,
+                4.29,
+                15.47
+              ],
+              "colour": "#68b45a",
+              "outlined": true,
+              "height": 1.87
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.5,
+              "height": 2.2,
+              "at": [
+                -21.2,
+                1.1,
+                -10.5
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.9,
+              "at": [
+                -21.2,
+                3,
+                -10.5
+              ],
+              "colour": "#3f8a45",
+              "outlined": true,
+              "height": 2.6
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.9,
+              "at": [
+                -20.7,
+                3.9,
+                -10.8
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "height": 1.7
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.475,
+              "height": 2.09,
+              "at": [
+                21.4,
+                1.045,
+                -11
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.755,
+              "at": [
+                21.4,
+                2.85,
+                -11
+              ],
+              "colour": "#4f9a4a",
+              "outlined": true,
+              "height": 2.47
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.805,
+              "at": [
+                21.875,
+                3.705,
+                -11.285
+              ],
+              "colour": "#68b45a",
+              "outlined": true,
+              "height": 1.615
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.475,
+              "height": 2.09,
+              "at": [
+                -21.4,
+                1.045,
+                8.4
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.755,
+              "at": [
+                -21.4,
+                2.85,
+                8.4
+              ],
+              "colour": "#3f8a45",
+              "outlined": true,
+              "height": 2.47
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.805,
+              "at": [
+                -20.925,
+                3.705,
+                8.115
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "height": 1.615
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.45,
+              "height": 1.98,
+              "at": [
+                21.4,
+                0.99,
+                9.4
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.61,
+              "at": [
+                21.4,
+                2.7,
+                9.4
+              ],
+              "colour": "#4f9a4a",
+              "outlined": true,
+              "height": 2.34
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.71,
+              "at": [
+                21.85,
+                3.51,
+                9.13
+              ],
+              "colour": "#68b45a",
+              "outlined": true,
+              "height": 1.53
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.31,
+              "height": 1.364,
+              "at": [
+                -7.2,
+                0.682,
+                -1.6
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.798,
+              "at": [
+                -7.2,
+                1.86,
+                -1.6
+              ],
+              "colour": "#ff9ec4",
+              "outlined": true,
+              "height": 1.612
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.178,
+              "at": [
+                -6.89,
+                2.418,
+                -1.786
+              ],
+              "colour": "#ffc0da",
+              "outlined": true,
+              "height": 1.054
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.3,
+              "height": 1.32,
+              "at": [
+                20.8,
+                0.66,
+                -5.6
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.74,
+              "at": [
+                20.8,
+                1.8,
+                -5.6
+              ],
+              "colour": "#ff9ec4",
+              "outlined": true,
+              "height": 1.56
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.14,
+              "at": [
+                21.1,
+                2.34,
+                -5.78
+              ],
+              "colour": "#ffc0da",
+              "outlined": true,
+              "height": 1.02
+            },
+            {
+              "shape": "box",
+              "width": 0.36,
+              "height": 2.8,
+              "depth": 0.36,
+              "at": [
+                -0.3,
+                1.4,
+                21.6
+              ],
+              "colour": "#a8733f",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 0.6,
+              "height": 0.3,
+              "depth": 0.6,
+              "at": [
+                -0.3,
+                0.16,
+                21.6
+              ],
+              "colour": "#a9a29a",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 0.36,
+              "height": 2.8,
+              "depth": 0.36,
+              "at": [
+                4.1,
+                1.4,
+                21.6
+              ],
+              "colour": "#a8733f",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 0.6,
+              "height": 0.3,
+              "depth": 0.6,
+              "at": [
+                4.1,
+                0.16,
+                21.6
+              ],
+              "colour": "#a9a29a",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 5.4,
+              "height": 0.86,
+              "depth": 0.3,
+              "at": [
+                1.9,
+                3.3,
+                21.6
+              ],
+              "colour": "#ffe2a6",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 5.7,
+              "height": 0.16,
+              "depth": 0.42,
+              "at": [
+                1.9,
+                3.8,
+                21.6
+              ],
+              "colour": "#7a4f32",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 5.72,
+              "height": 0.14,
+              "depth": 0.42,
+              "at": [
+                1.9,
+                2.82,
+                21.6
+              ],
+              "colour": "#7a4f32",
+              "outlined": true
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.86,
+              "height": 0.8,
+              "at": [
+                0.2,
+                4.2,
+                21.6
+              ],
+              "colour": "#ffe2a6",
+              "outlined": true,
+              "sides": 4,
+              "top": 0
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.46,
+              "height": 0.5,
+              "at": [
+                0.2,
+                4.1,
+                21.4
+              ],
+              "colour": "#ff9ec4",
+              "outlined": false,
+              "sides": 4,
+              "top": 0
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.86,
+              "height": 0.8,
+              "at": [
+                3.6,
+                4.2,
+                21.6
+              ],
+              "colour": "#ffe2a6",
+              "outlined": true,
+              "sides": 4,
+              "top": 0
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.46,
+              "height": 0.5,
+              "at": [
+                3.6,
+                4.1,
+                21.4
+              ],
+              "colour": "#ff9ec4",
+              "outlined": false,
+              "sides": 4,
+              "top": 0
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.34,
+              "height": 0.05,
+              "at": [
+                0.4,
+                3.22,
+                21.42
+              ],
+              "colour": "#d9573f",
+              "outlined": false,
+              "sides": 14,
+              "turn": [
+                1.571,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.17,
+              "height": 0.05,
+              "at": [
+                0.17,
+                3.37,
+                21.42
+              ],
+              "colour": "#d9573f",
+              "outlined": false,
+              "sides": 10,
+              "turn": [
+                1.571,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.17,
+              "height": 0.05,
+              "at": [
+                0.4,
+                3.48,
+                21.42
+              ],
+              "colour": "#d9573f",
+              "outlined": false,
+              "sides": 10,
+              "turn": [
+                1.571,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.17,
+              "height": 0.05,
+              "at": [
+                0.63,
+                3.37,
+                21.42
+              ],
+              "colour": "#d9573f",
+              "outlined": false,
+              "sides": 10,
+              "turn": [
+                1.571,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.34,
+              "height": 0.05,
+              "at": [
+                1.9,
+                3.22,
+                21.42
+              ],
+              "colour": "#d9573f",
+              "outlined": false,
+              "sides": 14,
+              "turn": [
+                1.571,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.17,
+              "height": 0.05,
+              "at": [
+                1.67,
+                3.37,
+                21.42
+              ],
+              "colour": "#d9573f",
+              "outlined": false,
+              "sides": 10,
+              "turn": [
+                1.571,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.17,
+              "height": 0.05,
+              "at": [
+                1.9,
+                3.48,
+                21.42
+              ],
+              "colour": "#d9573f",
+              "outlined": false,
+              "sides": 10,
+              "turn": [
+                1.571,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.17,
+              "height": 0.05,
+              "at": [
+                2.13,
+                3.37,
+                21.42
+              ],
+              "colour": "#d9573f",
+              "outlined": false,
+              "sides": 10,
+              "turn": [
+                1.571,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.34,
+              "height": 0.05,
+              "at": [
+                3.4,
+                3.22,
+                21.42
+              ],
+              "colour": "#d9573f",
+              "outlined": false,
+              "sides": 14,
+              "turn": [
+                1.571,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.17,
+              "height": 0.05,
+              "at": [
+                3.17,
+                3.37,
+                21.42
+              ],
+              "colour": "#d9573f",
+              "outlined": false,
+              "sides": 10,
+              "turn": [
+                1.571,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.17,
+              "height": 0.05,
+              "at": [
+                3.4,
+                3.48,
+                21.42
+              ],
+              "colour": "#d9573f",
+              "outlined": false,
+              "sides": 10,
+              "turn": [
+                1.571,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.17,
+              "height": 0.05,
+              "at": [
+                3.63,
+                3.37,
+                21.42
+              ],
+              "colour": "#d9573f",
+              "outlined": false,
+              "sides": 10,
+              "turn": [
+                1.571,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.62,
+              "at": [
+                8.84,
+                0.14,
+                -19
+              ],
+              "colour": "#c8c3cb",
+              "outlined": true,
+              "height": 0.434
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.78,
+              "at": [
+                8.705,
+                0.14,
+                -18.234
+              ],
+              "colour": "#b5afb9",
+              "outlined": true,
+              "height": 0.546
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.94,
+              "at": [
+                8.316,
+                0.14,
+                -17.56
+              ],
+              "colour": "#c8c3cb",
+              "outlined": true,
+              "height": 0.658
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.7,
+              "at": [
+                7.72,
+                0.14,
+                -17.06
+              ],
+              "colour": "#b5afb9",
+              "outlined": true,
+              "height": 0.49
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.86,
+              "at": [
+                6.989,
+                0.14,
+                -16.794
+              ],
+              "colour": "#c8c3cb",
+              "outlined": true,
+              "height": 0.602
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.62,
+              "at": [
+                6.211,
+                0.14,
+                -16.794
+              ],
+              "colour": "#b5afb9",
+              "outlined": true,
+              "height": 0.434
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.7,
+              "at": [
+                4.495,
+                0.14,
+                -18.234
+              ],
+              "colour": "#c8c3cb",
+              "outlined": true,
+              "height": 0.49
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.86,
+              "at": [
+                4.36,
+                0.14,
+                -19
+              ],
+              "colour": "#b5afb9",
+              "outlined": true,
+              "height": 0.602
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.62,
+              "at": [
+                4.495,
+                0.14,
+                -19.766
+              ],
+              "colour": "#c8c3cb",
+              "outlined": true,
+              "height": 0.434
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.78,
+              "at": [
+                4.884,
+                0.14,
+                -20.44
+              ],
+              "colour": "#b5afb9",
+              "outlined": true,
+              "height": 0.546
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.94,
+              "at": [
+                5.48,
+                0.14,
+                -20.94
+              ],
+              "colour": "#c8c3cb",
+              "outlined": true,
+              "height": 0.658
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.7,
+              "at": [
+                6.211,
+                0.14,
+                -21.206
+              ],
+              "colour": "#b5afb9",
+              "outlined": true,
+              "height": 0.49
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.86,
+              "at": [
+                6.989,
+                0.14,
+                -21.206
+              ],
+              "colour": "#c8c3cb",
+              "outlined": true,
+              "height": 0.602
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.62,
+              "at": [
+                7.72,
+                0.14,
+                -20.94
+              ],
+              "colour": "#b5afb9",
+              "outlined": true,
+              "height": 0.434
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.78,
+              "at": [
+                8.316,
+                0.14,
+                -20.44
+              ],
+              "colour": "#c8c3cb",
+              "outlined": true,
+              "height": 0.546
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.94,
+              "at": [
+                8.705,
+                0.14,
+                -19.766
+              ],
+              "colour": "#b5afb9",
+              "outlined": true,
+              "height": 0.658
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.8,
+              "height": 0.05,
+              "at": [
+                5.4,
+                0.1,
+                -18.2
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "sides": 12
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.26,
+              "at": [
+                5.45,
+                0.22,
+                -18.2
+              ],
+              "colour": "#ff9ec4",
+              "outlined": true
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.66,
+              "height": 0.05,
+              "at": [
+                7.5,
+                0.1,
+                -17.8
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "sides": 12
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.26,
+              "at": [
+                7.55,
+                0.22,
+                -17.8
+              ],
+              "colour": "#ff9ec4",
+              "outlined": true
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.56,
+              "height": 0.05,
+              "at": [
+                8,
+                0.1,
+                -19.3
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "sides": 12
+            },
+            {
+              "shape": "ball",
+              "diameter": 0.26,
+              "at": [
+                8.05,
+                0.22,
+                -19.3
+              ],
+              "colour": "#ff9ec4",
+              "outlined": true
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.08,
+              "height": 1.3,
+              "at": [
+                9.1,
+                0.65,
+                -17.7
+              ],
+              "colour": "#4f9a4a",
+              "outlined": false,
+              "sides": 6
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.18,
+              "height": 0.4,
+              "at": [
+                9.1,
+                1.3,
+                -17.7
+              ],
+              "colour": "#7a4f32",
+              "outlined": true,
+              "sides": 8
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.08,
+              "height": 1.3,
+              "at": [
+                9.4,
+                0.65,
+                -18.1
+              ],
+              "colour": "#4f9a4a",
+              "outlined": false,
+              "sides": 6
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.18,
+              "height": 0.4,
+              "at": [
+                9.4,
+                1.3,
+                -18.1
+              ],
+              "colour": "#7a4f32",
+              "outlined": true,
+              "sides": 8
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.08,
+              "height": 1.3,
+              "at": [
+                8.8,
+                0.65,
+                -17.3
+              ],
+              "colour": "#4f9a4a",
+              "outlined": false,
+              "sides": 6
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.18,
+              "height": 0.4,
+              "at": [
+                8.8,
+                1.3,
+                -17.3
+              ],
+              "colour": "#7a4f32",
+              "outlined": true,
+              "sides": 8
+            }
+          ]
+        },
+        "openLandscape": true
+      }
+    },
+    {
+      "id": "cat-homes-hollow",
+      "layout": {
+        "name": "Cat Homes Hollow",
+        "width": 44,
+        "depth": 48,
+        "spawn": {
+          "x": 12.6,
+          "z": 20.4
+        },
+        "capacity": 80,
+        "props": [
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": 18.9,
+              "z": 0.4
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": 5.6,
+              "z": 0.1
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": -5.6,
+              "z": 0.4
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": -18.4,
+              "z": 0.5
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": 18.7,
+              "z": -13.4
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": 7.2,
+              "z": -13.2
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": -2.2,
+              "z": -12.9
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": -12.7,
+              "z": -13.3
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": 9.6,
+              "z": 22.8
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": -1.2,
+              "z": 18.4
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "lamp",
+            "spot": {
+              "x": 3.6,
+              "z": -18.4
+            },
+            "radius": 0.35,
+            "facing": 0
+          },
+          {
+            "kind": "bench",
+            "spot": {
+              "x": -5.2,
+              "z": -18.4
+            },
+            "radius": 1,
+            "facing": 3.142
+          },
+          {
+            "kind": "bench",
+            "spot": {
+              "x": 4.6,
+              "z": -20.6
+            },
+            "radius": 1,
+            "facing": 3.142
+          },
+          {
+            "kind": "bench",
+            "spot": {
+              "x": -11.8,
+              "z": -0.7
+            },
+            "radius": 1,
+            "facing": 3.142
+          },
+          {
+            "kind": "fountain",
+            "spot": {
+              "x": -0.6,
+              "z": -20.6
+            },
+            "radius": 1.6,
+            "facing": 0
+          },
+          {
+            "kind": "field-picnic",
+            "spot": {
+              "x": 10.4,
+              "z": -19.2
+            },
+            "radius": 1.4,
+            "facing": 0
+          },
+          {
+            "kind": "field-picnic",
+            "spot": {
+              "x": -14.8,
+              "z": -19.8
+            },
+            "radius": 1.4,
+            "facing": 0
+          },
+          {
+            "kind": "town2-table",
+            "spot": {
+              "x": 14.4,
+              "z": -0.9
+            },
+            "radius": 0.8,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": 20.4,
+              "z": 18.4
+            },
+            "radius": 1.3,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": 17.8,
+              "z": 21
+            },
+            "radius": 1.3,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": -20.2,
+              "z": 19
+            },
+            "radius": 1.3,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": -17.2,
+              "z": 21.2
+            },
+            "radius": 1.3,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": -20.4,
+              "z": -20.6
+            },
+            "radius": 1.3,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": 20.4,
+              "z": -20.4
+            },
+            "radius": 1.3,
+            "facing": 0
+          },
+          {
+            "kind": "field-pine",
+            "spot": {
+              "x": -12.6,
+              "z": 20.6
+            },
+            "radius": 1.3,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 20.9,
+              "z": 6
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -20.6,
+              "z": 6.2
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 20.6,
+              "z": -3
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -20.7,
+              "z": -3.4
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 2.9,
+              "z": -1.9
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 2.7,
+              "z": 4.3
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -7.2,
+              "z": 4.2
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 13.8,
+              "z": -18.6
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -9.4,
+              "z": -18.6
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -12.6,
+              "z": 4.3
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 18.6,
+              "z": -22.6
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 12.6,
+              "z": -22.4
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": 6.8,
+              "z": -22.8
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -7.4,
+              "z": -22.6
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-bush",
+            "spot": {
+              "x": -17.6,
+              "z": -22.4
+            },
+            "radius": 0.85,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 15.6,
+              "z": -20.4
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 7.4,
+              "z": -18.4
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -8,
+              "z": -20.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -18.4,
+              "z": -18.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -8.6,
+              "z": -0.4
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -14.6,
+              "z": -0.5
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 5.6,
+              "z": -1.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -3.4,
+              "z": -1.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 10.6,
+              "z": -0.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 18.4,
+              "z": -18.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -8.4,
+              "z": 19.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 4.4,
+              "z": 17.8
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 9.6,
+              "z": -22.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -10.6,
+              "z": -22.8
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": -14.2,
+              "z": -22.6
+            },
+            "radius": 0.75,
+            "facing": 0
+          },
+          {
+            "kind": "field-flowers",
+            "spot": {
+              "x": 2.8,
+              "z": -23
+            },
+            "radius": 0.75,
+            "facing": 0
+          }
+        ],
+        "doors": [],
+        "place": {
+          "x": 31,
+          "z": -51
+        },
+        "blocked": [
+          [
+            {
+              "x": 15.05,
+              "z": 9.4
+            },
+            {
+              "x": 18.95,
+              "z": 9.4
+            },
+            {
+              "x": 18.95,
+              "z": 12.45
+            },
+            {
+              "x": 15.05,
+              "z": 12.45
+            }
+          ],
+          [
+            {
+              "x": 9.35,
+              "z": 8.8
+            },
+            {
+              "x": 13.25,
+              "z": 8.8
+            },
+            {
+              "x": 13.25,
+              "z": 11.85
+            },
+            {
+              "x": 9.35,
+              "z": 11.85
+            }
+          ],
+          [
+            {
+              "x": 3.65,
+              "z": 9.6
+            },
+            {
+              "x": 7.55,
+              "z": 9.6
+            },
+            {
+              "x": 7.55,
+              "z": 12.65
+            },
+            {
+              "x": 3.65,
+              "z": 12.65
+            }
+          ],
+          [
+            {
+              "x": -2.05,
+              "z": 8.9
+            },
+            {
+              "x": 1.85,
+              "z": 8.9
+            },
+            {
+              "x": 1.85,
+              "z": 11.95
+            },
+            {
+              "x": -2.05,
+              "z": 11.95
+            }
+          ],
+          [
+            {
+              "x": -11.55,
+              "z": 8.8
+            },
+            {
+              "x": -7.65,
+              "z": 8.8
+            },
+            {
+              "x": -7.65,
+              "z": 11.85
+            },
+            {
+              "x": -11.55,
+              "z": 11.85
+            }
+          ],
+          [
+            {
+              "x": -17.35,
+              "z": 9.6
+            },
+            {
+              "x": -13.45,
+              "z": 9.6
+            },
+            {
+              "x": -13.45,
+              "z": 12.65
+            },
+            {
+              "x": -17.35,
+              "z": 12.65
+            }
+          ],
+          [
+            {
+              "x": 13.45,
+              "z": -9.2
+            },
+            {
+              "x": 17.35,
+              "z": -9.2
+            },
+            {
+              "x": 17.35,
+              "z": -6.15
+            },
+            {
+              "x": 13.45,
+              "z": -6.15
+            }
+          ],
+          [
+            {
+              "x": 7.9,
+              "z": -8.6
+            },
+            {
+              "x": 11.8,
+              "z": -8.6
+            },
+            {
+              "x": 11.8,
+              "z": -5.55
+            },
+            {
+              "x": 7.9,
+              "z": -5.55
+            }
+          ],
+          [
+            {
+              "x": 2.35,
+              "z": -9.1
+            },
+            {
+              "x": 6.25,
+              "z": -9.1
+            },
+            {
+              "x": 6.25,
+              "z": -6.05
+            },
+            {
+              "x": 2.35,
+              "z": -6.05
+            }
+          ],
+          [
+            {
+              "x": -6.15,
+              "z": -8.6
+            },
+            {
+              "x": -2.25,
+              "z": -8.6
+            },
+            {
+              "x": -2.25,
+              "z": -5.55
+            },
+            {
+              "x": -6.15,
+              "z": -5.55
+            }
+          ],
+          [
+            {
+              "x": -11.7,
+              "z": -9.2
+            },
+            {
+              "x": -7.8,
+              "z": -9.2
+            },
+            {
+              "x": -7.8,
+              "z": -6.15
+            },
+            {
+              "x": -11.7,
+              "z": -6.15
+            }
+          ],
+          [
+            {
+              "x": -17.25,
+              "z": -8.6
+            },
+            {
+              "x": -13.35,
+              "z": -8.6
+            },
+            {
+              "x": -13.35,
+              "z": -5.55
+            },
+            {
+              "x": -17.25,
+              "z": -5.55
+            }
+          ]
+        ],
+        "plots": [
+          {
+            "id": "hollow-1",
+            "spot": {
+              "x": 17,
+              "z": 11
+            }
+          },
+          {
+            "id": "hollow-2",
+            "spot": {
+              "x": 11.3,
+              "z": 10.4
+            }
+          },
+          {
+            "id": "hollow-3",
+            "spot": {
+              "x": 5.6,
+              "z": 11.2
+            }
+          },
+          {
+            "id": "hollow-4",
+            "spot": {
+              "x": -0.1,
+              "z": 10.5
+            }
+          },
+          {
+            "id": "hollow-5",
+            "spot": {
+              "x": -9.6,
+              "z": 10.4
+            }
+          },
+          {
+            "id": "hollow-6",
+            "spot": {
+              "x": -15.4,
+              "z": 11.2
+            }
+          },
+          {
+            "id": "hollow-7",
+            "spot": {
+              "x": 15.4,
+              "z": -7.6
+            }
+          },
+          {
+            "id": "hollow-8",
+            "spot": {
+              "x": 9.85,
+              "z": -7
+            }
+          },
+          {
+            "id": "hollow-9",
+            "spot": {
+              "x": 4.3,
+              "z": -7.5
+            }
+          },
+          {
+            "id": "hollow-10",
+            "spot": {
+              "x": -4.2,
+              "z": -7
+            }
+          },
+          {
+            "id": "hollow-11",
+            "spot": {
+              "x": -9.75,
+              "z": -7.6
+            }
+          },
+          {
+            "id": "hollow-12",
+            "spot": {
+              "x": -15.3,
+              "z": -7
+            }
+          }
+        ]
+      },
+      "look": {
+        "sky": "#bfe3f2",
+        "floorColour": "#8fbf6a",
+        "wallColour": "#a9cf8a",
+        "ground": {
+          "colour": "#8fbf6a"
+        },
+        "floor": {
+          "painter": "homes-hollow"
+        },
+        "backdrop": {
+          "parts": [
+            {
+              "shape": "cylinder",
+              "diameter": 0.525,
+              "height": 2.31,
+              "at": [
+                19.4,
+                1.155,
+                15.2
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 3.045,
+              "at": [
+                19.4,
+                3.15,
+                15.2
+              ],
+              "colour": "#3f8a45",
+              "outlined": true,
+              "height": 2.73
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.995,
+              "at": [
+                19.925,
+                4.095,
+                14.885
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "height": 1.785
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.55,
+              "height": 2.42,
+              "at": [
+                14.8,
+                1.21,
+                16.6
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 3.19,
+              "at": [
+                14.8,
+                3.3,
+                16.6
+              ],
+              "colour": "#4f9a4a",
+              "outlined": true,
+              "height": 2.86
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.09,
+              "at": [
+                15.35,
+                4.29,
+                16.27
+              ],
+              "colour": "#68b45a",
+              "outlined": true,
+              "height": 1.87
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.55,
+              "height": 2.42,
+              "at": [
+                9.2,
+                1.21,
+                16.2
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 3.19,
+              "at": [
+                9.2,
+                3.3,
+                16.2
+              ],
+              "colour": "#3f8a45",
+              "outlined": true,
+              "height": 2.86
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.09,
+              "at": [
+                9.75,
+                4.29,
+                15.87
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "height": 1.87
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.475,
+              "height": 2.09,
+              "at": [
+                4.4,
+                1.045,
+                16.8
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.755,
+              "at": [
+                4.4,
+                2.85,
+                16.8
+              ],
+              "colour": "#4f9a4a",
+              "outlined": true,
+              "height": 2.47
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.805,
+              "at": [
+                4.875,
+                3.705,
+                16.515
+              ],
+              "colour": "#68b45a",
+              "outlined": true,
+              "height": 1.615
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.575,
+              "height": 2.53,
+              "at": [
+                -9.8,
+                1.265,
+                16.4
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 3.335,
+              "at": [
+                -9.8,
+                3.45,
+                16.4
+              ],
+              "colour": "#3f8a45",
+              "outlined": true,
+              "height": 2.99
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.185,
+              "at": [
+                -9.225,
+                4.485,
+                16.055
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "height": 1.955
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.55,
+              "height": 2.42,
+              "at": [
+                -13.6,
+                1.21,
+                17
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 3.19,
+              "at": [
+                -13.6,
+                3.3,
+                17
+              ],
+              "colour": "#4f9a4a",
+              "outlined": true,
+              "height": 2.86
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.09,
+              "at": [
+                -13.05,
+                4.29,
+                16.67
+              ],
+              "colour": "#68b45a",
+              "outlined": true,
+              "height": 1.87
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.55,
+              "height": 2.42,
+              "at": [
+                -18.6,
+                1.21,
+                15.6
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 3.19,
+              "at": [
+                -18.6,
+                3.3,
+                15.6
+              ],
+              "colour": "#3f8a45",
+              "outlined": true,
+              "height": 2.86
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.09,
+              "at": [
+                -18.05,
+                4.29,
+                15.27
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "height": 1.87
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.5,
+              "height": 2.2,
+              "at": [
+                21.4,
+                1.1,
+                -10.5
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.9,
+              "at": [
+                21.4,
+                3,
+                -10.5
+              ],
+              "colour": "#4f9a4a",
+              "outlined": true,
+              "height": 2.6
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.9,
+              "at": [
+                21.9,
+                3.9,
+                -10.8
+              ],
+              "colour": "#68b45a",
+              "outlined": true,
+              "height": 1.7
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.475,
+              "height": 2.09,
+              "at": [
+                -21.4,
+                1.045,
+                -11
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.755,
+              "at": [
+                -21.4,
+                2.85,
+                -11
+              ],
+              "colour": "#3f8a45",
+              "outlined": true,
+              "height": 2.47
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.805,
+              "at": [
+                -20.925,
+                3.705,
+                -11.285
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "height": 1.615
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.475,
+              "height": 2.09,
+              "at": [
+                21.4,
+                1.045,
+                8.6
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.755,
+              "at": [
+                21.4,
+                2.85,
+                8.6
+              ],
+              "colour": "#4f9a4a",
+              "outlined": true,
+              "height": 2.47
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.805,
+              "at": [
+                21.875,
+                3.705,
+                8.315
+              ],
+              "colour": "#68b45a",
+              "outlined": true,
+              "height": 1.615
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.45,
+              "height": 1.98,
+              "at": [
+                -21.4,
+                0.99,
+                9.2
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 2.61,
+              "at": [
+                -21.4,
+                2.7,
+                9.2
+              ],
+              "colour": "#3f8a45",
+              "outlined": true,
+              "height": 2.34
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.71,
+              "at": [
+                -20.95,
+                3.51,
+                8.93
+              ],
+              "colour": "#58a850",
+              "outlined": true,
+              "height": 1.53
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.31,
+              "height": 1.364,
+              "at": [
+                7.2,
+                0.682,
+                -1.6
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.798,
+              "at": [
+                7.2,
+                1.86,
+                -1.6
+              ],
+              "colour": "#ff9ec4",
+              "outlined": true,
+              "height": 1.612
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.178,
+              "at": [
+                7.51,
+                2.418,
+                -1.786
+              ],
+              "colour": "#ffc0da",
+              "outlined": true,
+              "height": 1.054
+            },
+            {
+              "shape": "cylinder",
+              "diameter": 0.3,
+              "height": 1.32,
+              "at": [
+                -20.8,
+                0.66,
+                -5.6
+              ],
+              "colour": "#7a5a3a",
+              "outlined": true,
+              "sides": 9
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.74,
+              "at": [
+                -20.8,
+                1.8,
+                -5.6
+              ],
+              "colour": "#ff9ec4",
+              "outlined": true,
+              "height": 1.56
+            },
+            {
+              "shape": "ball",
+              "diameter": 1.14,
+              "at": [
+                -20.5,
+                2.34,
+                -5.78
+              ],
+              "colour": "#ffc0da",
+              "outlined": true,
+              "height": 1.02
+            }
+          ]
+        },
+        "openLandscape": true
+      }
     }
   ],
   "looks": {
@@ -219547,6 +222891,5436 @@
             [
               17.6,
               8.25
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "homes-lane",
+      "surface": "floor",
+      "steps": [
+        {
+          "op": "fill",
+          "colour": "#8fbf6a"
+        },
+        {
+          "op": "ellipse",
+          "colour": "#98c874",
+          "x": 1.345,
+          "y": 40.766,
+          "width": 3.617,
+          "height": 1.611
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 2.274,
+          "y": 7.763,
+          "width": 5.116,
+          "height": 1.554
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 13.969,
+          "y": 2.733,
+          "width": 4.801,
+          "height": 2.494
+        },
+        {
+          "op": "ellipse",
+          "colour": "#98c874",
+          "x": 42.032,
+          "y": 16.688,
+          "width": 3.396,
+          "height": 2.223
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 29.383,
+          "y": 19.815,
+          "width": 4.778,
+          "height": 1.391
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 7.376,
+          "y": 6.787,
+          "width": 4.194,
+          "height": 2.037
+        },
+        {
+          "op": "ellipse",
+          "colour": "#98c874",
+          "x": 7.725,
+          "y": 20.683,
+          "width": 3.276,
+          "height": 1.657
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 2.641,
+          "y": 1.816,
+          "width": 3.322,
+          "height": 2.096
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 9.959,
+          "y": 17.017,
+          "width": 5.306,
+          "height": 1.556
+        },
+        {
+          "op": "ellipse",
+          "colour": "#98c874",
+          "x": 30.817,
+          "y": 35.568,
+          "width": 4.054,
+          "height": 1.37
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 2.23,
+          "y": 16.944,
+          "width": 5.192,
+          "height": 1.211
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 8.224,
+          "y": 19.632,
+          "width": 5.162,
+          "height": 1.359
+        },
+        {
+          "op": "polygon",
+          "colour": "#9fd07a",
+          "points": [
+            [
+              2.4,
+              18.85
+            ],
+            [
+              2.4,
+              18.25
+            ],
+            [
+              2.4,
+              12.85
+            ],
+            [
+              7.6,
+              12.85
+            ],
+            [
+              7.6,
+              18.25
+            ],
+            [
+              7.6,
+              18.85
+            ],
+            [
+              8.1,
+              18.85
+            ],
+            [
+              8.1,
+              13.45
+            ],
+            [
+              13.3,
+              13.45
+            ],
+            [
+              13.3,
+              18.85
+            ],
+            [
+              13.8,
+              18.85
+            ],
+            [
+              13.8,
+              18.05
+            ],
+            [
+              13.8,
+              12.65
+            ],
+            [
+              19,
+              12.65
+            ],
+            [
+              19,
+              18.05
+            ],
+            [
+              19,
+              18.85
+            ],
+            [
+              19.5,
+              18.85
+            ],
+            [
+              19.5,
+              18.75
+            ],
+            [
+              19.5,
+              13.35
+            ],
+            [
+              24.7,
+              13.35
+            ],
+            [
+              24.7,
+              18.75
+            ],
+            [
+              24.7,
+              18.85
+            ],
+            [
+              29,
+              18.85
+            ],
+            [
+              29,
+              13.45
+            ],
+            [
+              34.2,
+              13.45
+            ],
+            [
+              34.2,
+              18.85
+            ],
+            [
+              34.8,
+              18.85
+            ],
+            [
+              34.8,
+              18.05
+            ],
+            [
+              34.8,
+              12.65
+            ],
+            [
+              40,
+              12.65
+            ],
+            [
+              40,
+              18.05
+            ],
+            [
+              40,
+              18.85
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#d4bb86",
+          "points": [
+            [
+              4.35,
+              22.3
+            ],
+            [
+              4.35,
+              17.85
+            ],
+            [
+              5.65,
+              17.85
+            ],
+            [
+              5.65,
+              22.3
+            ],
+            [
+              10.05,
+              22.3
+            ],
+            [
+              10.05,
+              18.45
+            ],
+            [
+              11.35,
+              18.45
+            ],
+            [
+              11.35,
+              22.3
+            ],
+            [
+              15.75,
+              22.3
+            ],
+            [
+              15.75,
+              17.65
+            ],
+            [
+              17.05,
+              17.65
+            ],
+            [
+              17.05,
+              22.3
+            ],
+            [
+              21.45,
+              22.3
+            ],
+            [
+              21.45,
+              18.35
+            ],
+            [
+              22.75,
+              18.35
+            ],
+            [
+              22.75,
+              22.3
+            ],
+            [
+              30.95,
+              22.3
+            ],
+            [
+              30.95,
+              18.45
+            ],
+            [
+              32.25,
+              18.45
+            ],
+            [
+              32.25,
+              22.3
+            ],
+            [
+              36.75,
+              22.3
+            ],
+            [
+              36.75,
+              17.65
+            ],
+            [
+              38.05,
+              17.65
+            ],
+            [
+              38.05,
+              22.3
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#9fd07a",
+          "points": [
+            [
+              4,
+              36.85
+            ],
+            [
+              4,
+              31.45
+            ],
+            [
+              9.2,
+              31.45
+            ],
+            [
+              9.2,
+              36.85
+            ],
+            [
+              9.55,
+              36.85
+            ],
+            [
+              9.55,
+              36.25
+            ],
+            [
+              9.55,
+              30.85
+            ],
+            [
+              14.75,
+              30.85
+            ],
+            [
+              14.75,
+              36.25
+            ],
+            [
+              14.75,
+              36.85
+            ],
+            [
+              15.1,
+              36.85
+            ],
+            [
+              15.1,
+              36.75
+            ],
+            [
+              15.1,
+              31.35
+            ],
+            [
+              20.3,
+              31.35
+            ],
+            [
+              20.3,
+              36.75
+            ],
+            [
+              20.3,
+              36.85
+            ],
+            [
+              23.6,
+              36.85
+            ],
+            [
+              23.6,
+              36.25
+            ],
+            [
+              23.6,
+              30.85
+            ],
+            [
+              28.8,
+              30.85
+            ],
+            [
+              28.8,
+              36.25
+            ],
+            [
+              28.8,
+              36.85
+            ],
+            [
+              29.15,
+              36.85
+            ],
+            [
+              29.15,
+              31.45
+            ],
+            [
+              34.35,
+              31.45
+            ],
+            [
+              34.35,
+              36.85
+            ],
+            [
+              34.7,
+              36.85
+            ],
+            [
+              34.7,
+              36.25
+            ],
+            [
+              34.7,
+              30.85
+            ],
+            [
+              39.9,
+              30.85
+            ],
+            [
+              39.9,
+              36.25
+            ],
+            [
+              39.9,
+              36.85
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#d4bb86",
+          "points": [
+            [
+              5.95,
+              40.4
+            ],
+            [
+              5.95,
+              36.45
+            ],
+            [
+              7.25,
+              36.45
+            ],
+            [
+              7.25,
+              40.4
+            ],
+            [
+              11.5,
+              40.4
+            ],
+            [
+              11.5,
+              35.85
+            ],
+            [
+              12.8,
+              35.85
+            ],
+            [
+              12.8,
+              40.4
+            ],
+            [
+              17.05,
+              40.4
+            ],
+            [
+              17.05,
+              36.35
+            ],
+            [
+              18.35,
+              36.35
+            ],
+            [
+              18.35,
+              40.4
+            ],
+            [
+              25.55,
+              40.4
+            ],
+            [
+              25.55,
+              35.85
+            ],
+            [
+              26.85,
+              35.85
+            ],
+            [
+              26.85,
+              40.4
+            ],
+            [
+              31.1,
+              40.4
+            ],
+            [
+              31.1,
+              36.45
+            ],
+            [
+              32.4,
+              36.45
+            ],
+            [
+              32.4,
+              40.4
+            ],
+            [
+              36.65,
+              40.4
+            ],
+            [
+              36.65,
+              35.85
+            ],
+            [
+              37.95,
+              35.85
+            ],
+            [
+              37.95,
+              40.4
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#c2a672",
+          "points": [
+            [
+              2.103,
+              18.934
+            ],
+            [
+              3.068,
+              19.265
+            ],
+            [
+              4.398,
+              19.736
+            ],
+            [
+              5.819,
+              20.153
+            ],
+            [
+              7.058,
+              20.351
+            ],
+            [
+              8.212,
+              20.246
+            ],
+            [
+              9.606,
+              19.917
+            ],
+            [
+              11.222,
+              19.534
+            ],
+            [
+              13.003,
+              19.35
+            ],
+            [
+              14.767,
+              19.54
+            ],
+            [
+              16.366,
+              19.919
+            ],
+            [
+              17.792,
+              20.273
+            ],
+            [
+              19.072,
+              20.452
+            ],
+            [
+              20.352,
+              20.391
+            ],
+            [
+              21.77,
+              20.18
+            ],
+            [
+              23.339,
+              19.943
+            ],
+            [
+              25.045,
+              19.851
+            ],
+            [
+              26.752,
+              20.042
+            ],
+            [
+              28.315,
+              20.376
+            ],
+            [
+              29.708,
+              20.659
+            ],
+            [
+              30.943,
+              20.751
+            ],
+            [
+              32.196,
+              20.566
+            ],
+            [
+              33.62,
+              20.17
+            ],
+            [
+              35.204,
+              19.723
+            ],
+            [
+              36.904,
+              19.453
+            ],
+            [
+              38.654,
+              19.507
+            ],
+            [
+              40.324,
+              19.739
+            ],
+            [
+              41.726,
+              20.003
+            ],
+            [
+              42.675,
+              20.175
+            ],
+            [
+              42.125,
+              23.225
+            ],
+            [
+              41.161,
+              23.051
+            ],
+            [
+              39.826,
+              22.799
+            ],
+            [
+              38.384,
+              22.595
+            ],
+            [
+              37.096,
+              22.547
+            ],
+            [
+              35.88,
+              22.749
+            ],
+            [
+              34.455,
+              23.155
+            ],
+            [
+              32.832,
+              23.6
+            ],
+            [
+              31.057,
+              23.849
+            ],
+            [
+              29.292,
+              23.731
+            ],
+            [
+              27.685,
+              23.411
+            ],
+            [
+              26.248,
+              23.101
+            ],
+            [
+              24.955,
+              22.949
+            ],
+            [
+              23.661,
+              23.026
+            ],
+            [
+              22.23,
+              23.245
+            ],
+            [
+              20.648,
+              23.477
+            ],
+            [
+              18.928,
+              23.548
+            ],
+            [
+              17.208,
+              23.318
+            ],
+            [
+              15.634,
+              22.931
+            ],
+            [
+              14.233,
+              22.594
+            ],
+            [
+              12.997,
+              22.45
+            ],
+            [
+              11.75,
+              22.588
+            ],
+            [
+              10.319,
+              22.933
+            ],
+            [
+              8.703,
+              23.307
+            ],
+            [
+              6.942,
+              23.449
+            ],
+            [
+              5.143,
+              23.178
+            ],
+            [
+              3.452,
+              22.689
+            ],
+            [
+              2.045,
+              22.191
+            ],
+            [
+              1.097,
+              21.866
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#c2a672",
+          "points": [
+            [
+              1.948,
+              37.69
+            ],
+            [
+              3.113,
+              37.958
+            ],
+            [
+              4.752,
+              38.347
+            ],
+            [
+              6.509,
+              38.694
+            ],
+            [
+              8.018,
+              38.85
+            ],
+            [
+              9.291,
+              38.733
+            ],
+            [
+              10.679,
+              38.42
+            ],
+            [
+              12.237,
+              38.056
+            ],
+            [
+              13.954,
+              37.851
+            ],
+            [
+              15.676,
+              37.953
+            ],
+            [
+              17.257,
+              38.215
+            ],
+            [
+              18.683,
+              38.458
+            ],
+            [
+              19.973,
+              38.55
+            ],
+            [
+              21.264,
+              38.413
+            ],
+            [
+              22.691,
+              38.119
+            ],
+            [
+              24.276,
+              37.802
+            ],
+            [
+              26.002,
+              37.65
+            ],
+            [
+              27.73,
+              37.808
+            ],
+            [
+              29.313,
+              38.132
+            ],
+            [
+              30.73,
+              38.427
+            ],
+            [
+              32.001,
+              38.55
+            ],
+            [
+              33.318,
+              38.427
+            ],
+            [
+              34.796,
+              38.136
+            ],
+            [
+              36.372,
+              37.816
+            ],
+            [
+              37.972,
+              37.65
+            ],
+            [
+              39.521,
+              37.763
+            ],
+            [
+              40.911,
+              38.031
+            ],
+            [
+              42.023,
+              38.313
+            ],
+            [
+              42.767,
+              38.494
+            ],
+            [
+              42.033,
+              41.506
+            ],
+            [
+              41.271,
+              41.32
+            ],
+            [
+              40.239,
+              41.057
+            ],
+            [
+              39.111,
+              40.836
+            ],
+            [
+              38.028,
+              40.75
+            ],
+            [
+              36.853,
+              40.879
+            ],
+            [
+              35.404,
+              41.176
+            ],
+            [
+              33.757,
+              41.496
+            ],
+            [
+              31.999,
+              41.65
+            ],
+            [
+              30.27,
+              41.492
+            ],
+            [
+              28.687,
+              41.168
+            ],
+            [
+              27.27,
+              40.873
+            ],
+            [
+              25.998,
+              40.75
+            ],
+            [
+              24.724,
+              40.87
+            ],
+            [
+              23.309,
+              41.156
+            ],
+            [
+              21.736,
+              41.477
+            ],
+            [
+              20.027,
+              41.65
+            ],
+            [
+              18.317,
+              41.537
+            ],
+            [
+              16.743,
+              41.272
+            ],
+            [
+              15.324,
+              41.033
+            ],
+            [
+              14.046,
+              40.949
+            ],
+            [
+              12.782,
+              41.108
+            ],
+            [
+              11.371,
+              41.442
+            ],
+            [
+              9.765,
+              41.797
+            ],
+            [
+              7.982,
+              41.95
+            ],
+            [
+              6.048,
+              41.759
+            ],
+            [
+              4.098,
+              41.378
+            ],
+            [
+              2.405,
+              40.976
+            ],
+            [
+              1.252,
+              40.71
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#c2a672",
+          "points": [
+            [
+              25.032,
+              -0.237
+            ],
+            [
+              25.141,
+              0.468
+            ],
+            [
+              25.276,
+              1.414
+            ],
+            [
+              25.484,
+              2.417
+            ],
+            [
+              25.792,
+              3.318
+            ],
+            [
+              26.39,
+              4.254
+            ],
+            [
+              27.336,
+              5.44
+            ],
+            [
+              28.366,
+              6.887
+            ],
+            [
+              29.107,
+              8.636
+            ],
+            [
+              29.248,
+              10.517
+            ],
+            [
+              29.022,
+              12.287
+            ],
+            [
+              28.686,
+              13.878
+            ],
+            [
+              28.433,
+              15.228
+            ],
+            [
+              28.307,
+              16.433
+            ],
+            [
+              28.196,
+              17.656
+            ],
+            [
+              28.01,
+              18.907
+            ],
+            [
+              27.634,
+              20.188
+            ],
+            [
+              27.002,
+              21.348
+            ],
+            [
+              26.271,
+              22.258
+            ],
+            [
+              25.616,
+              22.984
+            ],
+            [
+              25.046,
+              23.721
+            ],
+            [
+              24.441,
+              24.577
+            ],
+            [
+              23.834,
+              25.428
+            ],
+            [
+              23.376,
+              26.202
+            ],
+            [
+              23.116,
+              26.923
+            ],
+            [
+              23.044,
+              27.791
+            ],
+            [
+              23.124,
+              28.909
+            ],
+            [
+              23.29,
+              30.171
+            ],
+            [
+              23.442,
+              31.446
+            ],
+            [
+              23.539,
+              32.657
+            ],
+            [
+              23.638,
+              33.819
+            ],
+            [
+              20.549,
+              34.081
+            ],
+            [
+              20.45,
+              32.912
+            ],
+            [
+              20.358,
+              31.754
+            ],
+            [
+              20.214,
+              30.557
+            ],
+            [
+              20.039,
+              29.216
+            ],
+            [
+              19.945,
+              27.768
+            ],
+            [
+              20.084,
+              26.277
+            ],
+            [
+              20.563,
+              24.901
+            ],
+            [
+              21.229,
+              23.747
+            ],
+            [
+              21.913,
+              22.783
+            ],
+            [
+              22.554,
+              21.879
+            ],
+            [
+              23.236,
+              20.997
+            ],
+            [
+              23.916,
+              20.242
+            ],
+            [
+              24.427,
+              19.621
+            ],
+            [
+              24.766,
+              19.012
+            ],
+            [
+              24.979,
+              18.256
+            ],
+            [
+              25.117,
+              17.294
+            ],
+            [
+              25.222,
+              16.129
+            ],
+            [
+              25.367,
+              14.772
+            ],
+            [
+              25.646,
+              13.272
+            ],
+            [
+              25.966,
+              11.763
+            ],
+            [
+              26.15,
+              10.408
+            ],
+            [
+              26.093,
+              9.364
+            ],
+            [
+              25.675,
+              8.425
+            ],
+            [
+              24.864,
+              7.31
+            ],
+            [
+              23.869,
+              6.058
+            ],
+            [
+              23.008,
+              4.682
+            ],
+            [
+              22.5,
+              3.255
+            ],
+            [
+              22.224,
+              1.961
+            ],
+            [
+              22.075,
+              0.922
+            ],
+            [
+              21.968,
+              0.237
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#c2a672",
+          "points": [
+            [
+              23.633,
+              33.77
+            ],
+            [
+              23.754,
+              34.812
+            ],
+            [
+              23.902,
+              35.617
+            ],
+            [
+              24.118,
+              36.261
+            ],
+            [
+              24.409,
+              36.865
+            ],
+            [
+              24.723,
+              37.423
+            ],
+            [
+              24.96,
+              37.857
+            ],
+            [
+              22.24,
+              39.343
+            ],
+            [
+              22.013,
+              38.927
+            ],
+            [
+              21.653,
+              38.285
+            ],
+            [
+              21.24,
+              37.414
+            ],
+            [
+              20.898,
+              36.383
+            ],
+            [
+              20.688,
+              35.27
+            ],
+            [
+              20.554,
+              34.13
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#c2a672",
+          "points": [
+            [
+              38.95,
+              39.634
+            ],
+            [
+              38.937,
+              40.201
+            ],
+            [
+              38.924,
+              41.042
+            ],
+            [
+              38.869,
+              42.092
+            ],
+            [
+              38.729,
+              43.255
+            ],
+            [
+              38.454,
+              44.596
+            ],
+            [
+              38.091,
+              46.089
+            ],
+            [
+              37.74,
+              47.45
+            ],
+            [
+              37.502,
+              48.384
+            ],
+            [
+              34.498,
+              47.616
+            ],
+            [
+              34.738,
+              46.678
+            ],
+            [
+              35.084,
+              45.336
+            ],
+            [
+              35.43,
+              43.913
+            ],
+            [
+              35.671,
+              42.745
+            ],
+            [
+              35.781,
+              41.824
+            ],
+            [
+              35.826,
+              40.933
+            ],
+            [
+              35.838,
+              40.146
+            ],
+            [
+              35.85,
+              39.566
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#dcc18a",
+          "points": [
+            [
+              2.022,
+              19.17
+            ],
+            [
+              2.985,
+              19.501
+            ],
+            [
+              4.322,
+              19.975
+            ],
+            [
+              5.765,
+              20.397
+            ],
+            [
+              7.048,
+              20.601
+            ],
+            [
+              8.252,
+              20.493
+            ],
+            [
+              9.664,
+              20.16
+            ],
+            [
+              11.265,
+              19.78
+            ],
+            [
+              13.003,
+              19.6
+            ],
+            [
+              14.724,
+              19.787
+            ],
+            [
+              16.307,
+              20.162
+            ],
+            [
+              17.745,
+              20.519
+            ],
+            [
+              19.06,
+              20.701
+            ],
+            [
+              20.376,
+              20.64
+            ],
+            [
+              21.807,
+              20.427
+            ],
+            [
+              23.365,
+              20.191
+            ],
+            [
+              25.038,
+              20.101
+            ],
+            [
+              26.711,
+              20.288
+            ],
+            [
+              28.265,
+              20.621
+            ],
+            [
+              29.674,
+              20.906
+            ],
+            [
+              30.952,
+              21.001
+            ],
+            [
+              32.247,
+              20.811
+            ],
+            [
+              33.687,
+              20.411
+            ],
+            [
+              35.258,
+              19.967
+            ],
+            [
+              36.919,
+              19.703
+            ],
+            [
+              38.632,
+              19.756
+            ],
+            [
+              40.284,
+              19.986
+            ],
+            [
+              41.681,
+              20.249
+            ],
+            [
+              42.631,
+              20.421
+            ],
+            [
+              42.169,
+              22.979
+            ],
+            [
+              41.207,
+              22.806
+            ],
+            [
+              39.866,
+              22.552
+            ],
+            [
+              38.406,
+              22.346
+            ],
+            [
+              37.081,
+              22.297
+            ],
+            [
+              35.826,
+              22.505
+            ],
+            [
+              34.388,
+              22.914
+            ],
+            [
+              32.781,
+              23.355
+            ],
+            [
+              31.048,
+              23.599
+            ],
+            [
+              29.326,
+              23.483
+            ],
+            [
+              27.735,
+              23.167
+            ],
+            [
+              26.289,
+              22.854
+            ],
+            [
+              24.962,
+              22.699
+            ],
+            [
+              23.635,
+              22.777
+            ],
+            [
+              22.193,
+              22.998
+            ],
+            [
+              20.624,
+              23.228
+            ],
+            [
+              18.94,
+              23.299
+            ],
+            [
+              17.255,
+              23.072
+            ],
+            [
+              15.693,
+              22.688
+            ],
+            [
+              14.276,
+              22.348
+            ],
+            [
+              12.997,
+              22.2
+            ],
+            [
+              11.707,
+              22.342
+            ],
+            [
+              10.261,
+              22.69
+            ],
+            [
+              8.664,
+              23.06
+            ],
+            [
+              6.952,
+              23.199
+            ],
+            [
+              5.198,
+              22.934
+            ],
+            [
+              3.528,
+              22.45
+            ],
+            [
+              2.127,
+              21.955
+            ],
+            [
+              1.178,
+              21.63
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#dcc18a",
+          "points": [
+            [
+              1.892,
+              37.933
+            ],
+            [
+              3.056,
+              38.202
+            ],
+            [
+              4.699,
+              38.592
+            ],
+            [
+              6.471,
+              38.941
+            ],
+            [
+              8.015,
+              39.1
+            ],
+            [
+              9.329,
+              38.98
+            ],
+            [
+              10.735,
+              38.664
+            ],
+            [
+              12.281,
+              38.302
+            ],
+            [
+              13.961,
+              38.101
+            ],
+            [
+              15.648,
+              38.201
+            ],
+            [
+              17.216,
+              38.462
+            ],
+            [
+              18.653,
+              38.707
+            ],
+            [
+              19.977,
+              38.8
+            ],
+            [
+              21.302,
+              38.66
+            ],
+            [
+              22.741,
+              38.364
+            ],
+            [
+              24.312,
+              38.05
+            ],
+            [
+              26.002,
+              37.9
+            ],
+            [
+              27.693,
+              38.055
+            ],
+            [
+              29.263,
+              38.377
+            ],
+            [
+              30.693,
+              38.674
+            ],
+            [
+              32.001,
+              38.8
+            ],
+            [
+              33.353,
+              38.675
+            ],
+            [
+              34.845,
+              38.381
+            ],
+            [
+              36.41,
+              38.063
+            ],
+            [
+              37.977,
+              37.9
+            ],
+            [
+              39.488,
+              38.011
+            ],
+            [
+              40.857,
+              38.275
+            ],
+            [
+              41.962,
+              38.555
+            ],
+            [
+              42.708,
+              38.737
+            ],
+            [
+              42.092,
+              41.263
+            ],
+            [
+              41.332,
+              41.078
+            ],
+            [
+              40.293,
+              40.813
+            ],
+            [
+              39.144,
+              40.588
+            ],
+            [
+              38.023,
+              40.5
+            ],
+            [
+              36.815,
+              40.632
+            ],
+            [
+              35.355,
+              40.931
+            ],
+            [
+              33.722,
+              41.249
+            ],
+            [
+              31.999,
+              41.4
+            ],
+            [
+              30.307,
+              41.245
+            ],
+            [
+              28.737,
+              40.923
+            ],
+            [
+              27.307,
+              40.626
+            ],
+            [
+              25.998,
+              40.5
+            ],
+            [
+              24.688,
+              40.622
+            ],
+            [
+              23.259,
+              40.911
+            ],
+            [
+              21.698,
+              41.23
+            ],
+            [
+              20.023,
+              41.4
+            ],
+            [
+              18.347,
+              41.289
+            ],
+            [
+              16.784,
+              41.026
+            ],
+            [
+              15.352,
+              40.785
+            ],
+            [
+              14.039,
+              40.699
+            ],
+            [
+              12.738,
+              40.862
+            ],
+            [
+              11.315,
+              41.198
+            ],
+            [
+              9.727,
+              41.55
+            ],
+            [
+              7.985,
+              41.7
+            ],
+            [
+              6.085,
+              41.512
+            ],
+            [
+              4.151,
+              41.133
+            ],
+            [
+              2.463,
+              40.733
+            ],
+            [
+              1.308,
+              40.467
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#dcc18a",
+          "points": [
+            [
+              24.785,
+              -0.199
+            ],
+            [
+              24.894,
+              0.505
+            ],
+            [
+              25.03,
+              1.458
+            ],
+            [
+              25.244,
+              2.484
+            ],
+            [
+              25.567,
+              3.428
+            ],
+            [
+              26.187,
+              4.4
+            ],
+            [
+              27.137,
+              5.591
+            ],
+            [
+              28.149,
+              7.011
+            ],
+            [
+              28.864,
+              8.694
+            ],
+            [
+              28.998,
+              10.508
+            ],
+            [
+              28.775,
+              12.244
+            ],
+            [
+              28.441,
+              13.829
+            ],
+            [
+              28.186,
+              15.191
+            ],
+            [
+              28.059,
+              16.409
+            ],
+            [
+              27.947,
+              17.627
+            ],
+            [
+              27.766,
+              18.854
+            ],
+            [
+              27.403,
+              20.093
+            ],
+            [
+              26.795,
+              21.208
+            ],
+            [
+              26.081,
+              22.095
+            ],
+            [
+              25.424,
+              22.824
+            ],
+            [
+              24.845,
+              23.573
+            ],
+            [
+              24.237,
+              24.432
+            ],
+            [
+              23.624,
+              25.292
+            ],
+            [
+              23.149,
+              26.097
+            ],
+            [
+              22.871,
+              26.871
+            ],
+            [
+              22.794,
+              27.79
+            ],
+            [
+              22.875,
+              28.933
+            ],
+            [
+              23.042,
+              30.202
+            ],
+            [
+              23.194,
+              31.471
+            ],
+            [
+              23.29,
+              32.678
+            ],
+            [
+              23.389,
+              33.84
+            ],
+            [
+              20.798,
+              34.06
+            ],
+            [
+              20.699,
+              32.891
+            ],
+            [
+              20.606,
+              31.729
+            ],
+            [
+              20.462,
+              30.526
+            ],
+            [
+              20.288,
+              29.192
+            ],
+            [
+              20.195,
+              27.77
+            ],
+            [
+              20.329,
+              26.329
+            ],
+            [
+              20.79,
+              25.006
+            ],
+            [
+              21.439,
+              23.883
+            ],
+            [
+              22.117,
+              22.927
+            ],
+            [
+              22.755,
+              22.027
+            ],
+            [
+              23.428,
+              21.158
+            ],
+            [
+              24.106,
+              20.405
+            ],
+            [
+              24.635,
+              19.76
+            ],
+            [
+              24.997,
+              19.107
+            ],
+            [
+              25.223,
+              18.308
+            ],
+            [
+              25.365,
+              17.323
+            ],
+            [
+              25.471,
+              16.154
+            ],
+            [
+              25.614,
+              14.809
+            ],
+            [
+              25.892,
+              13.321
+            ],
+            [
+              26.212,
+              11.806
+            ],
+            [
+              26.4,
+              10.417
+            ],
+            [
+              26.336,
+              9.306
+            ],
+            [
+              25.892,
+              8.301
+            ],
+            [
+              25.063,
+              7.159
+            ],
+            [
+              24.073,
+              5.913
+            ],
+            [
+              23.233,
+              4.572
+            ],
+            [
+              22.741,
+              3.188
+            ],
+            [
+              22.47,
+              1.917
+            ],
+            [
+              22.322,
+              0.886
+            ],
+            [
+              22.215,
+              0.199
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#dcc18a",
+          "points": [
+            [
+              23.385,
+              33.799
+            ],
+            [
+              23.507,
+              34.849
+            ],
+            [
+              23.66,
+              35.679
+            ],
+            [
+              23.886,
+              36.354
+            ],
+            [
+              24.187,
+              36.98
+            ],
+            [
+              24.505,
+              37.544
+            ],
+            [
+              24.741,
+              37.977
+            ],
+            [
+              22.459,
+              39.223
+            ],
+            [
+              22.231,
+              38.806
+            ],
+            [
+              21.876,
+              38.17
+            ],
+            [
+              21.472,
+              37.321
+            ],
+            [
+              21.14,
+              36.321
+            ],
+            [
+              20.935,
+              35.233
+            ],
+            [
+              20.803,
+              34.101
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#dcc18a",
+          "points": [
+            [
+              38.7,
+              39.628
+            ],
+            [
+              38.687,
+              40.197
+            ],
+            [
+              38.674,
+              41.033
+            ],
+            [
+              38.62,
+              42.07
+            ],
+            [
+              38.482,
+              43.214
+            ],
+            [
+              38.21,
+              44.541
+            ],
+            [
+              37.849,
+              46.028
+            ],
+            [
+              37.498,
+              47.387
+            ],
+            [
+              37.26,
+              48.322
+            ],
+            [
+              34.74,
+              47.678
+            ],
+            [
+              34.98,
+              46.741
+            ],
+            [
+              35.326,
+              45.397
+            ],
+            [
+              35.674,
+              43.968
+            ],
+            [
+              35.918,
+              42.786
+            ],
+            [
+              36.03,
+              41.845
+            ],
+            [
+              36.076,
+              40.942
+            ],
+            [
+              36.088,
+              40.15
+            ],
+            [
+              36.1,
+              39.572
+            ]
+          ]
+        },
+        {
+          "op": "ellipse",
+          "colour": "#7fae60",
+          "x": 28.6,
+          "y": 43,
+          "width": 7.4,
+          "height": 6.9
+        },
+        {
+          "op": "ellipse",
+          "colour": "#d9c897",
+          "x": 28.6,
+          "y": 43,
+          "width": 6.3,
+          "height": 5.9
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 6.005,
+          "y": 20.918,
+          "width": 0.841,
+          "height": 0.364
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 11.786,
+          "y": 20.633,
+          "width": 0.723,
+          "height": 0.394
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 17.672,
+          "y": 21.55,
+          "width": 0.928,
+          "height": 0.452
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 23.101,
+          "y": 22.055,
+          "width": 0.604,
+          "height": 0.493
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 29.666,
+          "y": 21.957,
+          "width": 0.939,
+          "height": 0.511
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 35.611,
+          "y": 21.138,
+          "width": 0.989,
+          "height": 0.367
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 6.271,
+          "y": 40.237,
+          "width": 0.995,
+          "height": 0.556
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 12.697,
+          "y": 39.314,
+          "width": 0.822,
+          "height": 0.476
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 18.327,
+          "y": 40.245,
+          "width": 0.746,
+          "height": 0.518
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 24.775,
+          "y": 38.942,
+          "width": 0.782,
+          "height": 0.531
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 30.643,
+          "y": 39.754,
+          "width": 0.722,
+          "height": 0.508
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 36.773,
+          "y": 39.118,
+          "width": 0.689,
+          "height": 0.362
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 24.365,
+          "y": 2.303,
+          "width": 0.79,
+          "height": 0.498
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 27.395,
+          "y": 7.121,
+          "width": 0.983,
+          "height": 0.444
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 27.645,
+          "y": 12.891,
+          "width": 0.835,
+          "height": 0.366
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 26.518,
+          "y": 18.548,
+          "width": 0.806,
+          "height": 0.388
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 24.668,
+          "y": 21.645,
+          "width": 0.919,
+          "height": 0.507
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 22.479,
+          "y": 24.823,
+          "width": 0.749,
+          "height": 0.366
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 21.348,
+          "y": 30.941,
+          "width": 0.892,
+          "height": 0.527
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 21.714,
+          "y": 35.764,
+          "width": 0.914,
+          "height": 0.469
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 36.96,
+          "y": 42.479,
+          "width": 0.753,
+          "height": 0.473
+        },
+        {
+          "op": "ellipse",
+          "colour": "#e8d3a4",
+          "x": 36.712,
+          "y": 45.535,
+          "width": 0.881,
+          "height": 0.477
+        }
+      ]
+    },
+    {
+      "id": "homes-hollow",
+      "surface": "floor",
+      "steps": [
+        {
+          "op": "fill",
+          "colour": "#8fbf6a"
+        },
+        {
+          "op": "ellipse",
+          "colour": "#98c874",
+          "x": 1.333,
+          "y": 28.826,
+          "width": 6.331,
+          "height": 2.246
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 36.205,
+          "y": 2.463,
+          "width": 6.158,
+          "height": 2.283
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 36.524,
+          "y": 32.013,
+          "width": 5.46,
+          "height": 1.585
+        },
+        {
+          "op": "ellipse",
+          "colour": "#98c874",
+          "x": 4.198,
+          "y": 27.724,
+          "width": 3.653,
+          "height": 2.133
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 22.708,
+          "y": 32.319,
+          "width": 5.448,
+          "height": 2.163
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 6.156,
+          "y": 39.445,
+          "width": 3.503,
+          "height": 1.392
+        },
+        {
+          "op": "ellipse",
+          "colour": "#98c874",
+          "x": 29.976,
+          "y": 19.304,
+          "width": 5.62,
+          "height": 2.254
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 3.635,
+          "y": 12.773,
+          "width": 4.099,
+          "height": 1.525
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 32.777,
+          "y": 3.874,
+          "width": 3.61,
+          "height": 1.795
+        },
+        {
+          "op": "ellipse",
+          "colour": "#98c874",
+          "x": 40.123,
+          "y": 45.981,
+          "width": 5.151,
+          "height": 2.473
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 6.639,
+          "y": 33.721,
+          "width": 5.139,
+          "height": 2.354
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 30.779,
+          "y": 2.337,
+          "width": 6.05,
+          "height": 1.555
+        },
+        {
+          "op": "polygon",
+          "colour": "#9fd07a",
+          "points": [
+            [
+              4,
+              18.85
+            ],
+            [
+              4,
+              18.05
+            ],
+            [
+              4,
+              12.65
+            ],
+            [
+              9.2,
+              12.65
+            ],
+            [
+              9.2,
+              18.05
+            ],
+            [
+              9.2,
+              18.85
+            ],
+            [
+              9.8,
+              18.85
+            ],
+            [
+              9.8,
+              13.45
+            ],
+            [
+              15,
+              13.45
+            ],
+            [
+              15,
+              18.85
+            ],
+            [
+              19.3,
+              18.85
+            ],
+            [
+              19.3,
+              18.75
+            ],
+            [
+              19.3,
+              13.35
+            ],
+            [
+              24.5,
+              13.35
+            ],
+            [
+              24.5,
+              18.75
+            ],
+            [
+              24.5,
+              18.85
+            ],
+            [
+              25,
+              18.85
+            ],
+            [
+              25,
+              18.05
+            ],
+            [
+              25,
+              12.65
+            ],
+            [
+              30.2,
+              12.65
+            ],
+            [
+              30.2,
+              18.05
+            ],
+            [
+              30.2,
+              18.85
+            ],
+            [
+              30.7,
+              18.85
+            ],
+            [
+              30.7,
+              13.45
+            ],
+            [
+              35.9,
+              13.45
+            ],
+            [
+              35.9,
+              18.85
+            ],
+            [
+              36.4,
+              18.85
+            ],
+            [
+              36.4,
+              18.25
+            ],
+            [
+              36.4,
+              12.85
+            ],
+            [
+              41.6,
+              12.85
+            ],
+            [
+              41.6,
+              18.25
+            ],
+            [
+              41.6,
+              18.85
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#d4bb86",
+          "points": [
+            [
+              5.95,
+              22.1
+            ],
+            [
+              5.95,
+              17.65
+            ],
+            [
+              7.25,
+              17.65
+            ],
+            [
+              7.25,
+              22.1
+            ],
+            [
+              11.75,
+              22.1
+            ],
+            [
+              11.75,
+              18.45
+            ],
+            [
+              13.05,
+              18.45
+            ],
+            [
+              13.05,
+              22.1
+            ],
+            [
+              21.25,
+              22.1
+            ],
+            [
+              21.25,
+              18.35
+            ],
+            [
+              22.55,
+              18.35
+            ],
+            [
+              22.55,
+              22.1
+            ],
+            [
+              26.95,
+              22.1
+            ],
+            [
+              26.95,
+              17.65
+            ],
+            [
+              28.25,
+              17.65
+            ],
+            [
+              28.25,
+              22.1
+            ],
+            [
+              32.65,
+              22.1
+            ],
+            [
+              32.65,
+              18.45
+            ],
+            [
+              33.95,
+              18.45
+            ],
+            [
+              33.95,
+              22.1
+            ],
+            [
+              38.35,
+              22.1
+            ],
+            [
+              38.35,
+              17.85
+            ],
+            [
+              39.65,
+              17.85
+            ],
+            [
+              39.65,
+              22.1
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#9fd07a",
+          "points": [
+            [
+              4.1,
+              36.85
+            ],
+            [
+              4.1,
+              36.25
+            ],
+            [
+              4.1,
+              30.85
+            ],
+            [
+              9.3,
+              30.85
+            ],
+            [
+              9.3,
+              36.25
+            ],
+            [
+              9.3,
+              36.85
+            ],
+            [
+              9.65,
+              36.85
+            ],
+            [
+              9.65,
+              31.45
+            ],
+            [
+              14.85,
+              31.45
+            ],
+            [
+              14.85,
+              36.85
+            ],
+            [
+              15.2,
+              36.85
+            ],
+            [
+              15.2,
+              36.25
+            ],
+            [
+              15.2,
+              30.85
+            ],
+            [
+              20.4,
+              30.85
+            ],
+            [
+              20.4,
+              36.25
+            ],
+            [
+              20.4,
+              36.85
+            ],
+            [
+              23.7,
+              36.85
+            ],
+            [
+              23.7,
+              36.75
+            ],
+            [
+              23.7,
+              31.35
+            ],
+            [
+              28.9,
+              31.35
+            ],
+            [
+              28.9,
+              36.75
+            ],
+            [
+              28.9,
+              36.85
+            ],
+            [
+              29.25,
+              36.85
+            ],
+            [
+              29.25,
+              36.25
+            ],
+            [
+              29.25,
+              30.85
+            ],
+            [
+              34.45,
+              30.85
+            ],
+            [
+              34.45,
+              36.25
+            ],
+            [
+              34.45,
+              36.85
+            ],
+            [
+              34.8,
+              36.85
+            ],
+            [
+              34.8,
+              31.45
+            ],
+            [
+              40,
+              31.45
+            ],
+            [
+              40,
+              36.85
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#d4bb86",
+          "points": [
+            [
+              6.05,
+              40.2
+            ],
+            [
+              6.05,
+              35.85
+            ],
+            [
+              7.35,
+              35.85
+            ],
+            [
+              7.35,
+              40.2
+            ],
+            [
+              11.6,
+              40.2
+            ],
+            [
+              11.6,
+              36.45
+            ],
+            [
+              12.9,
+              36.45
+            ],
+            [
+              12.9,
+              40.2
+            ],
+            [
+              17.15,
+              40.2
+            ],
+            [
+              17.15,
+              35.85
+            ],
+            [
+              18.45,
+              35.85
+            ],
+            [
+              18.45,
+              40.2
+            ],
+            [
+              25.65,
+              40.2
+            ],
+            [
+              25.65,
+              36.35
+            ],
+            [
+              26.95,
+              36.35
+            ],
+            [
+              26.95,
+              40.2
+            ],
+            [
+              31.2,
+              40.2
+            ],
+            [
+              31.2,
+              35.85
+            ],
+            [
+              32.5,
+              35.85
+            ],
+            [
+              32.5,
+              40.2
+            ],
+            [
+              36.75,
+              40.2
+            ],
+            [
+              36.75,
+              36.45
+            ],
+            [
+              38.05,
+              36.45
+            ],
+            [
+              38.05,
+              40.2
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#c2a672",
+          "points": [
+            [
+              42.716,
+              22.317
+            ],
+            [
+              41.766,
+              22.515
+            ],
+            [
+              40.37,
+              22.815
+            ],
+            [
+              38.722,
+              23.103
+            ],
+            [
+              37.015,
+              23.25
+            ],
+            [
+              35.354,
+              23.134
+            ],
+            [
+              33.78,
+              22.866
+            ],
+            [
+              32.343,
+              22.626
+            ],
+            [
+              31.055,
+              22.549
+            ],
+            [
+              29.783,
+              22.717
+            ],
+            [
+              28.363,
+              23.063
+            ],
+            [
+              26.776,
+              23.442
+            ],
+            [
+              25.041,
+              23.649
+            ],
+            [
+              23.305,
+              23.534
+            ],
+            [
+              21.714,
+              23.242
+            ],
+            [
+              20.286,
+              22.967
+            ],
+            [
+              18.999,
+              22.85
+            ],
+            [
+              17.711,
+              22.965
+            ],
+            [
+              16.284,
+              23.236
+            ],
+            [
+              14.699,
+              23.526
+            ],
+            [
+              12.975,
+              23.65
+            ],
+            [
+              11.243,
+              23.472
+            ],
+            [
+              9.635,
+              23.134
+            ],
+            [
+              8.19,
+              22.813
+            ],
+            [
+              6.919,
+              22.648
+            ],
+            [
+              5.576,
+              22.678
+            ],
+            [
+              4.106,
+              22.827
+            ],
+            [
+              2.763,
+              23.011
+            ],
+            [
+              1.801,
+              23.137
+            ],
+            [
+              1.399,
+              20.063
+            ],
+            [
+              2.35,
+              19.939
+            ],
+            [
+              3.744,
+              19.748
+            ],
+            [
+              5.387,
+              19.584
+            ],
+            [
+              7.081,
+              19.552
+            ],
+            [
+              8.725,
+              19.76
+            ],
+            [
+              10.29,
+              20.104
+            ],
+            [
+              11.728,
+              20.411
+            ],
+            [
+              13.025,
+              20.55
+            ],
+            [
+              14.301,
+              20.452
+            ],
+            [
+              15.716,
+              20.189
+            ],
+            [
+              17.289,
+              19.894
+            ],
+            [
+              19.001,
+              19.75
+            ],
+            [
+              20.714,
+              19.897
+            ],
+            [
+              22.286,
+              20.195
+            ],
+            [
+              23.695,
+              20.458
+            ],
+            [
+              24.959,
+              20.551
+            ],
+            [
+              26.224,
+              20.391
+            ],
+            [
+              27.637,
+              20.049
+            ],
+            [
+              29.217,
+              19.669
+            ],
+            [
+              30.945,
+              19.451
+            ],
+            [
+              32.685,
+              19.545
+            ],
+            [
+              34.295,
+              19.809
+            ],
+            [
+              35.73,
+              20.057
+            ],
+            [
+              36.985,
+              20.15
+            ],
+            [
+              38.316,
+              20.03
+            ],
+            [
+              39.78,
+              19.772
+            ],
+            [
+              41.122,
+              19.483
+            ],
+            [
+              42.084,
+              19.283
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#c2a672",
+          "points": [
+            [
+              42.59,
+              41.138
+            ],
+            [
+              41.435,
+              41.281
+            ],
+            [
+              39.749,
+              41.496
+            ],
+            [
+              37.827,
+              41.688
+            ],
+            [
+              35.951,
+              41.749
+            ],
+            [
+              34.235,
+              41.57
+            ],
+            [
+              32.667,
+              41.25
+            ],
+            [
+              31.268,
+              40.968
+            ],
+            [
+              30.002,
+              40.85
+            ],
+            [
+              28.727,
+              40.972
+            ],
+            [
+              27.311,
+              41.262
+            ],
+            [
+              25.733,
+              41.585
+            ],
+            [
+              24.018,
+              41.75
+            ],
+            [
+              22.305,
+              41.624
+            ],
+            [
+              20.723,
+              41.344
+            ],
+            [
+              19.286,
+              41.077
+            ],
+            [
+              17.969,
+              40.95
+            ],
+            [
+              16.651,
+              41.025
+            ],
+            [
+              15.218,
+              41.228
+            ],
+            [
+              13.657,
+              41.451
+            ],
+            [
+              11.988,
+              41.55
+            ],
+            [
+              10.289,
+              41.426
+            ],
+            [
+              8.665,
+              41.182
+            ],
+            [
+              7.202,
+              40.953
+            ],
+            [
+              5.976,
+              40.85
+            ],
+            [
+              4.838,
+              40.915
+            ],
+            [
+              3.68,
+              41.085
+            ],
+            [
+              2.64,
+              41.285
+            ],
+            [
+              1.88,
+              41.425
+            ],
+            [
+              1.32,
+              38.375
+            ],
+            [
+              2.066,
+              38.239
+            ],
+            [
+              3.17,
+              38.027
+            ],
+            [
+              4.531,
+              37.83
+            ],
+            [
+              6.024,
+              37.75
+            ],
+            [
+              7.573,
+              37.875
+            ],
+            [
+              9.135,
+              38.118
+            ],
+            [
+              10.636,
+              38.346
+            ],
+            [
+              12.012,
+              38.45
+            ],
+            [
+              13.343,
+              38.367
+            ],
+            [
+              14.782,
+              38.159
+            ],
+            [
+              16.349,
+              37.939
+            ],
+            [
+              18.031,
+              37.85
+            ],
+            [
+              19.714,
+              38.006
+            ],
+            [
+              21.277,
+              38.294
+            ],
+            [
+              22.695,
+              38.549
+            ],
+            [
+              23.982,
+              38.65
+            ],
+            [
+              25.267,
+              38.52
+            ],
+            [
+              26.689,
+              38.225
+            ],
+            [
+              28.273,
+              37.905
+            ],
+            [
+              29.998,
+              37.75
+            ],
+            [
+              31.713,
+              37.9
+            ],
+            [
+              33.283,
+              38.212
+            ],
+            [
+              34.709,
+              38.507
+            ],
+            [
+              36.049,
+              38.651
+            ],
+            [
+              37.616,
+              38.595
+            ],
+            [
+              39.401,
+              38.416
+            ],
+            [
+              41.047,
+              38.205
+            ],
+            [
+              42.21,
+              38.062
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#c2a672",
+          "points": [
+            [
+              37.484,
+              0.446
+            ],
+            [
+              37.339,
+              0.927
+            ],
+            [
+              37.1,
+              1.798
+            ],
+            [
+              36.502,
+              2.967
+            ],
+            [
+              35.321,
+              3.972
+            ],
+            [
+              33.847,
+              4.459
+            ],
+            [
+              32.272,
+              4.708
+            ],
+            [
+              30.642,
+              4.851
+            ],
+            [
+              29.042,
+              4.949
+            ],
+            [
+              27.429,
+              4.935
+            ],
+            [
+              25.84,
+              4.816
+            ],
+            [
+              24.427,
+              4.741
+            ],
+            [
+              23.244,
+              4.831
+            ],
+            [
+              22.151,
+              5.106
+            ],
+            [
+              21.088,
+              5.506
+            ],
+            [
+              20.167,
+              5.997
+            ],
+            [
+              19.447,
+              6.543
+            ],
+            [
+              18.895,
+              7.157
+            ],
+            [
+              18.456,
+              7.873
+            ],
+            [
+              18.133,
+              8.69
+            ],
+            [
+              17.941,
+              9.565
+            ],
+            [
+              17.932,
+              10.609
+            ],
+            [
+              18.111,
+              11.913
+            ],
+            [
+              18.386,
+              13.354
+            ],
+            [
+              18.634,
+              14.781
+            ],
+            [
+              18.778,
+              16.1
+            ],
+            [
+              18.883,
+              17.271
+            ],
+            [
+              19.022,
+              18.25
+            ],
+            [
+              19.235,
+              19.015
+            ],
+            [
+              19.573,
+              19.621
+            ],
+            [
+              20.11,
+              20.274
+            ],
+            [
+              17.703,
+              22.226
+            ],
+            [
+              16.998,
+              21.348
+            ],
+            [
+              16.365,
+              20.185
+            ],
+            [
+              15.989,
+              18.894
+            ],
+            [
+              15.804,
+              17.629
+            ],
+            [
+              15.693,
+              16.407
+            ],
+            [
+              15.566,
+              15.219
+            ],
+            [
+              15.337,
+              13.912
+            ],
+            [
+              15.051,
+              12.412
+            ],
+            [
+              14.838,
+              10.812
+            ],
+            [
+              14.859,
+              9.235
+            ],
+            [
+              15.165,
+              7.796
+            ],
+            [
+              15.682,
+              6.489
+            ],
+            [
+              16.412,
+              5.301
+            ],
+            [
+              17.353,
+              4.257
+            ],
+            [
+              18.501,
+              3.383
+            ],
+            [
+              19.812,
+              2.681
+            ],
+            [
+              21.23,
+              2.146
+            ],
+            [
+              22.756,
+              1.769
+            ],
+            [
+              24.394,
+              1.641
+            ],
+            [
+              26.035,
+              1.722
+            ],
+            [
+              27.562,
+              1.838
+            ],
+            [
+              28.958,
+              1.851
+            ],
+            [
+              30.411,
+              1.76
+            ],
+            [
+              31.903,
+              1.63
+            ],
+            [
+              33.162,
+              1.436
+            ],
+            [
+              33.879,
+              1.228
+            ],
+            [
+              34.055,
+              1.064
+            ],
+            [
+              34.2,
+              0.702
+            ],
+            [
+              34.354,
+              0.091
+            ],
+            [
+              34.516,
+              -0.446
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#c2a672",
+          "points": [
+            [
+              20.057,
+              20.212
+            ],
+            [
+              20.764,
+              20.997
+            ],
+            [
+              21.446,
+              21.879
+            ],
+            [
+              22.087,
+              22.783
+            ],
+            [
+              22.771,
+              23.747
+            ],
+            [
+              23.437,
+              24.901
+            ],
+            [
+              23.916,
+              26.277
+            ],
+            [
+              24.055,
+              27.768
+            ],
+            [
+              23.961,
+              29.216
+            ],
+            [
+              23.786,
+              30.557
+            ],
+            [
+              23.642,
+              31.758
+            ],
+            [
+              23.545,
+              32.912
+            ],
+            [
+              23.435,
+              34.088
+            ],
+            [
+              23.3,
+              35.23
+            ],
+            [
+              23.111,
+              36.347
+            ],
+            [
+              22.798,
+              37.381
+            ],
+            [
+              22.446,
+              38.192
+            ],
+            [
+              22.221,
+              38.723
+            ],
+            [
+              22.149,
+              39.043
+            ],
+            [
+              22.212,
+              39.516
+            ],
+            [
+              22.415,
+              40.218
+            ],
+            [
+              22.676,
+              40.946
+            ],
+            [
+              22.865,
+              41.495
+            ],
+            [
+              19.935,
+              42.505
+            ],
+            [
+              19.752,
+              41.976
+            ],
+            [
+              19.46,
+              41.157
+            ],
+            [
+              19.172,
+              40.124
+            ],
+            [
+              19.051,
+              38.957
+            ],
+            [
+              19.249,
+              37.842
+            ],
+            [
+              19.592,
+              36.983
+            ],
+            [
+              19.887,
+              36.316
+            ],
+            [
+              20.089,
+              35.653
+            ],
+            [
+              20.23,
+              34.795
+            ],
+            [
+              20.352,
+              33.762
+            ],
+            [
+              20.457,
+              32.638
+            ],
+            [
+              20.558,
+              31.442
+            ],
+            [
+              20.71,
+              30.171
+            ],
+            [
+              20.876,
+              28.909
+            ],
+            [
+              20.956,
+              27.791
+            ],
+            [
+              20.884,
+              26.923
+            ],
+            [
+              20.624,
+              26.202
+            ],
+            [
+              20.166,
+              25.428
+            ],
+            [
+              19.559,
+              24.577
+            ],
+            [
+              18.954,
+              23.721
+            ],
+            [
+              18.384,
+              22.984
+            ],
+            [
+              17.755,
+              22.288
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#dcc18a",
+          "points": [
+            [
+              42.665,
+              22.073
+            ],
+            [
+              41.714,
+              22.271
+            ],
+            [
+              40.322,
+              22.57
+            ],
+            [
+              38.689,
+              22.855
+            ],
+            [
+              37.013,
+              23
+            ],
+            [
+              35.384,
+              22.886
+            ],
+            [
+              33.822,
+              22.619
+            ],
+            [
+              32.371,
+              22.378
+            ],
+            [
+              31.046,
+              22.299
+            ],
+            [
+              29.737,
+              22.471
+            ],
+            [
+              28.305,
+              22.82
+            ],
+            [
+              26.732,
+              23.196
+            ],
+            [
+              25.035,
+              23.4
+            ],
+            [
+              23.336,
+              23.286
+            ],
+            [
+              21.76,
+              22.996
+            ],
+            [
+              20.32,
+              22.72
+            ],
+            [
+              18.999,
+              22.6
+            ],
+            [
+              17.677,
+              22.718
+            ],
+            [
+              16.238,
+              22.99
+            ],
+            [
+              14.667,
+              23.278
+            ],
+            [
+              12.979,
+              23.4
+            ],
+            [
+              11.283,
+              23.225
+            ],
+            [
+              9.688,
+              22.889
+            ],
+            [
+              8.234,
+              22.567
+            ],
+            [
+              6.932,
+              22.398
+            ],
+            [
+              5.56,
+              22.429
+            ],
+            [
+              4.077,
+              22.579
+            ],
+            [
+              2.729,
+              22.763
+            ],
+            [
+              1.769,
+              22.889
+            ],
+            [
+              1.431,
+              20.311
+            ],
+            [
+              2.383,
+              20.187
+            ],
+            [
+              3.773,
+              19.996
+            ],
+            [
+              5.402,
+              19.834
+            ],
+            [
+              7.068,
+              19.802
+            ],
+            [
+              8.682,
+              20.006
+            ],
+            [
+              10.237,
+              20.348
+            ],
+            [
+              11.689,
+              20.657
+            ],
+            [
+              13.021,
+              20.8
+            ],
+            [
+              14.333,
+              20.7
+            ],
+            [
+              15.762,
+              20.435
+            ],
+            [
+              17.323,
+              20.142
+            ],
+            [
+              19.001,
+              20
+            ],
+            [
+              20.68,
+              20.145
+            ],
+            [
+              22.24,
+              20.441
+            ],
+            [
+              23.664,
+              20.706
+            ],
+            [
+              24.965,
+              20.8
+            ],
+            [
+              26.268,
+              20.637
+            ],
+            [
+              27.695,
+              20.292
+            ],
+            [
+              29.263,
+              19.915
+            ],
+            [
+              30.954,
+              19.701
+            ],
+            [
+              32.658,
+              19.794
+            ],
+            [
+              34.253,
+              20.056
+            ],
+            [
+              35.7,
+              20.305
+            ],
+            [
+              36.987,
+              20.4
+            ],
+            [
+              38.348,
+              20.278
+            ],
+            [
+              39.828,
+              20.018
+            ],
+            [
+              41.174,
+              19.728
+            ],
+            [
+              42.135,
+              19.527
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#dcc18a",
+          "points": [
+            [
+              42.559,
+              40.89
+            ],
+            [
+              41.403,
+              41.033
+            ],
+            [
+              39.721,
+              41.248
+            ],
+            [
+              37.81,
+              41.438
+            ],
+            [
+              35.959,
+              41.499
+            ],
+            [
+              34.273,
+              41.323
+            ],
+            [
+              32.717,
+              41.005
+            ],
+            [
+              31.304,
+              40.72
+            ],
+            [
+              30.002,
+              40.6
+            ],
+            [
+              28.69,
+              40.724
+            ],
+            [
+              27.261,
+              41.017
+            ],
+            [
+              25.695,
+              41.338
+            ],
+            [
+              24.015,
+              41.5
+            ],
+            [
+              22.336,
+              41.376
+            ],
+            [
+              20.768,
+              41.098
+            ],
+            [
+              19.32,
+              40.829
+            ],
+            [
+              17.974,
+              40.7
+            ],
+            [
+              16.627,
+              40.776
+            ],
+            [
+              15.183,
+              40.981
+            ],
+            [
+              13.632,
+              41.202
+            ],
+            [
+              11.99,
+              41.3
+            ],
+            [
+              10.317,
+              41.178
+            ],
+            [
+              8.703,
+              40.935
+            ],
+            [
+              7.232,
+              40.705
+            ],
+            [
+              5.98,
+              40.6
+            ],
+            [
+              4.813,
+              40.666
+            ],
+            [
+              3.639,
+              40.839
+            ],
+            [
+              2.594,
+              41.039
+            ],
+            [
+              1.835,
+              41.179
+            ],
+            [
+              1.365,
+              38.621
+            ],
+            [
+              2.112,
+              38.484
+            ],
+            [
+              3.211,
+              38.274
+            ],
+            [
+              4.556,
+              38.079
+            ],
+            [
+              6.02,
+              38
+            ],
+            [
+              7.543,
+              38.123
+            ],
+            [
+              9.097,
+              38.365
+            ],
+            [
+              10.608,
+              38.594
+            ],
+            [
+              12.01,
+              38.7
+            ],
+            [
+              13.368,
+              38.615
+            ],
+            [
+              14.817,
+              38.407
+            ],
+            [
+              16.373,
+              38.188
+            ],
+            [
+              18.026,
+              38.1
+            ],
+            [
+              19.68,
+              38.254
+            ],
+            [
+              21.232,
+              38.54
+            ],
+            [
+              22.664,
+              38.797
+            ],
+            [
+              23.985,
+              38.9
+            ],
+            [
+              25.305,
+              38.767
+            ],
+            [
+              26.739,
+              38.47
+            ],
+            [
+              28.31,
+              38.152
+            ],
+            [
+              29.998,
+              38
+            ],
+            [
+              31.677,
+              38.147
+            ],
+            [
+              33.233,
+              38.457
+            ],
+            [
+              34.671,
+              38.754
+            ],
+            [
+              36.041,
+              38.901
+            ],
+            [
+              37.633,
+              38.844
+            ],
+            [
+              39.429,
+              38.665
+            ],
+            [
+              41.078,
+              38.453
+            ],
+            [
+              42.241,
+              38.31
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#dcc18a",
+          "points": [
+            [
+              37.245,
+              0.374
+            ],
+            [
+              37.099,
+              0.86
+            ],
+            [
+              36.866,
+              1.709
+            ],
+            [
+              36.304,
+              2.814
+            ],
+            [
+              35.205,
+              3.751
+            ],
+            [
+              33.792,
+              4.216
+            ],
+            [
+              32.243,
+              4.459
+            ],
+            [
+              30.624,
+              4.602
+            ],
+            [
+              29.035,
+              4.7
+            ],
+            [
+              27.44,
+              4.686
+            ],
+            [
+              25.855,
+              4.566
+            ],
+            [
+              24.425,
+              4.491
+            ],
+            [
+              23.205,
+              4.584
+            ],
+            [
+              22.077,
+              4.867
+            ],
+            [
+              20.985,
+              5.279
+            ],
+            [
+              20.033,
+              5.786
+            ],
+            [
+              19.278,
+              6.359
+            ],
+            [
+              18.695,
+              7.007
+            ],
+            [
+              18.232,
+              7.762
+            ],
+            [
+              17.894,
+              8.618
+            ],
+            [
+              17.693,
+              9.538
+            ],
+            [
+              17.682,
+              10.626
+            ],
+            [
+              17.864,
+              11.953
+            ],
+            [
+              18.141,
+              13.399
+            ],
+            [
+              18.387,
+              14.817
+            ],
+            [
+              18.529,
+              16.124
+            ],
+            [
+              18.635,
+              17.299
+            ],
+            [
+              18.777,
+              18.302
+            ],
+            [
+              19.004,
+              19.109
+            ],
+            [
+              19.365,
+              19.76
+            ],
+            [
+              19.916,
+              20.431
+            ],
+            [
+              17.897,
+              22.069
+            ],
+            [
+              17.205,
+              21.208
+            ],
+            [
+              16.596,
+              20.091
+            ],
+            [
+              16.234,
+              18.842
+            ],
+            [
+              16.052,
+              17.601
+            ],
+            [
+              15.942,
+              16.382
+            ],
+            [
+              15.813,
+              15.183
+            ],
+            [
+              15.583,
+              13.867
+            ],
+            [
+              15.298,
+              12.372
+            ],
+            [
+              15.088,
+              10.796
+            ],
+            [
+              15.107,
+              9.262
+            ],
+            [
+              15.405,
+              7.868
+            ],
+            [
+              15.905,
+              6.601
+            ],
+            [
+              16.613,
+              5.451
+            ],
+            [
+              17.522,
+              4.441
+            ],
+            [
+              18.636,
+              3.593
+            ],
+            [
+              19.915,
+              2.909
+            ],
+            [
+              21.304,
+              2.385
+            ],
+            [
+              22.795,
+              2.016
+            ],
+            [
+              24.397,
+              1.891
+            ],
+            [
+              26.02,
+              1.971
+            ],
+            [
+              27.551,
+              2.088
+            ],
+            [
+              28.965,
+              2.1
+            ],
+            [
+              30.429,
+              2.009
+            ],
+            [
+              31.932,
+              1.878
+            ],
+            [
+              33.218,
+              1.68
+            ],
+            [
+              33.995,
+              1.449
+            ],
+            [
+              34.252,
+              1.218
+            ],
+            [
+              34.434,
+              0.791
+            ],
+            [
+              34.595,
+              0.159
+            ],
+            [
+              34.755,
+              -0.374
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#dcc18a",
+          "points": [
+            [
+              19.872,
+              20.379
+            ],
+            [
+              20.572,
+              21.158
+            ],
+            [
+              21.245,
+              22.027
+            ],
+            [
+              21.883,
+              22.927
+            ],
+            [
+              22.561,
+              23.883
+            ],
+            [
+              23.21,
+              25.006
+            ],
+            [
+              23.671,
+              26.329
+            ],
+            [
+              23.805,
+              27.77
+            ],
+            [
+              23.712,
+              29.192
+            ],
+            [
+              23.538,
+              30.526
+            ],
+            [
+              23.393,
+              31.732
+            ],
+            [
+              23.296,
+              32.89
+            ],
+            [
+              23.187,
+              34.061
+            ],
+            [
+              23.052,
+              35.195
+            ],
+            [
+              22.867,
+              36.291
+            ],
+            [
+              22.564,
+              37.295
+            ],
+            [
+              22.216,
+              38.095
+            ],
+            [
+              21.982,
+              38.652
+            ],
+            [
+              21.899,
+              39.036
+            ],
+            [
+              21.967,
+              39.565
+            ],
+            [
+              22.176,
+              40.293
+            ],
+            [
+              22.44,
+              41.029
+            ],
+            [
+              22.629,
+              41.576
+            ],
+            [
+              20.171,
+              42.424
+            ],
+            [
+              19.988,
+              41.893
+            ],
+            [
+              19.699,
+              41.082
+            ],
+            [
+              19.417,
+              40.075
+            ],
+            [
+              19.301,
+              38.964
+            ],
+            [
+              19.489,
+              37.913
+            ],
+            [
+              19.822,
+              37.08
+            ],
+            [
+              20.122,
+              36.401
+            ],
+            [
+              20.333,
+              35.709
+            ],
+            [
+              20.478,
+              34.83
+            ],
+            [
+              20.601,
+              33.789
+            ],
+            [
+              20.706,
+              32.66
+            ],
+            [
+              20.807,
+              31.468
+            ],
+            [
+              20.958,
+              30.202
+            ],
+            [
+              21.125,
+              28.933
+            ],
+            [
+              21.206,
+              27.79
+            ],
+            [
+              21.129,
+              26.871
+            ],
+            [
+              20.851,
+              26.097
+            ],
+            [
+              20.376,
+              25.292
+            ],
+            [
+              19.763,
+              24.432
+            ],
+            [
+              19.155,
+              23.573
+            ],
+            [
+              18.576,
+              22.824
+            ],
+            [
+              17.941,
+              22.121
+            ]
+          ]
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 38.184,
+          "y": 22.045,
+          "width": 0.957,
+          "height": 0.445
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 32.605,
+          "y": 20.955,
+          "width": 0.9,
+          "height": 0.414
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 26.741,
+          "y": 21.572,
+          "width": 0.931,
+          "height": 0.549
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 20.819,
+          "y": 20.976,
+          "width": 0.711,
+          "height": 0.457
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 14.07,
+          "y": 22.603,
+          "width": 0.874,
+          "height": 0.394
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 8.017,
+          "y": 21.916,
+          "width": 0.781,
+          "height": 0.411
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 38.154,
+          "y": 39.524,
+          "width": 0.888,
+          "height": 0.532
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 30.991,
+          "y": 40.148,
+          "width": 0.812,
+          "height": 0.51
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 25.353,
+          "y": 40.262,
+          "width": 0.787,
+          "height": 0.504
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 19.019,
+          "y": 40.228,
+          "width": 0.832,
+          "height": 0.371
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 13.208,
+          "y": 40.325,
+          "width": 0.831,
+          "height": 0.548
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 7.009,
+          "y": 39.954,
+          "width": 0.86,
+          "height": 0.405
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 35.381,
+          "y": 1.868,
+          "width": 0.925,
+          "height": 0.397
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 30.781,
+          "y": 2.943,
+          "width": 0.991,
+          "height": 0.446
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 24.475,
+          "y": 3.1,
+          "width": 0.824,
+          "height": 0.438
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 18.856,
+          "y": 5.374,
+          "width": 0.694,
+          "height": 0.497
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 17.064,
+          "y": 7.65,
+          "width": 0.801,
+          "height": 0.368
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 16.369,
+          "y": 14.336,
+          "width": 0.612,
+          "height": 0.397
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 17.795,
+          "y": 18.158,
+          "width": 0.725,
+          "height": 0.421
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 19.509,
+          "y": 22.084,
+          "width": 0.959,
+          "height": 0.431
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 22.464,
+          "y": 24.933,
+          "width": 0.775,
+          "height": 0.394
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 22.437,
+          "y": 30.094,
+          "width": 0.895,
+          "height": 0.464
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 21.89,
+          "y": 34.834,
+          "width": 0.809,
+          "height": 0.47
+        },
+        {
+          "op": "ellipse",
+          "colour": "#cdb07a",
+          "x": 20.969,
+          "y": 37.949,
+          "width": 0.721,
+          "height": 0.43
+        }
+      ]
+    },
+    {
+      "id": "plaza3-apron",
+      "surface": "floor",
+      "steps": [
+        {
+          "op": "fill",
+          "colour": "#8fbf6a"
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 5.2,
+          "y": 14.2,
+          "width": 4.6,
+          "height": 1.8
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 9.6,
+          "y": 18.6,
+          "width": 3.4,
+          "height": 1.4
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 3,
+          "y": 19.2,
+          "width": 3,
+          "height": 1.3
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 24.4,
+          "y": 14.4,
+          "width": 4.2,
+          "height": 1.7
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 22,
+          "y": 18.9,
+          "width": 4.8,
+          "height": 1.8
+        },
+        {
+          "op": "ellipse",
+          "colour": "#84b564",
+          "x": 7.2,
+          "y": 10.4,
+          "width": 3.2,
+          "height": 1.2
+        },
+        {
+          "op": "rect",
+          "colour": "#cdb27c",
+          "x": 0,
+          "y": 4.6,
+          "width": 10.4,
+          "height": 2.8
+        },
+        {
+          "op": "rect",
+          "colour": "#cdb27c",
+          "x": 24,
+          "y": 4.6,
+          "width": 4,
+          "height": 2.8
+        },
+        {
+          "op": "rect",
+          "colour": "#dcc18a",
+          "x": 0,
+          "y": 4.85,
+          "width": 10.4,
+          "height": 2.3
+        },
+        {
+          "op": "rect",
+          "colour": "#dcc18a",
+          "x": 24,
+          "y": 4.85,
+          "width": 4,
+          "height": 2.3
+        },
+        {
+          "op": "polygon",
+          "colour": "#c2a672",
+          "points": [
+            [
+              21.121,
+              15.699
+            ],
+            [
+              21.028,
+              16.171
+            ],
+            [
+              20.892,
+              16.878
+            ],
+            [
+              20.706,
+              17.708
+            ],
+            [
+              20.448,
+              18.553
+            ],
+            [
+              20.086,
+              19.322
+            ],
+            [
+              19.705,
+              19.957
+            ],
+            [
+              19.407,
+              20.438
+            ],
+            [
+              19.247,
+              20.755
+            ],
+            [
+              19.169,
+              21.049
+            ],
+            [
+              19.113,
+              21.432
+            ],
+            [
+              19.075,
+              21.838
+            ],
+            [
+              19.042,
+              22.161
+            ],
+            [
+              15.958,
+              21.839
+            ],
+            [
+              15.99,
+              21.534
+            ],
+            [
+              16.037,
+              21.043
+            ],
+            [
+              16.14,
+              20.392
+            ],
+            [
+              16.353,
+              19.645
+            ],
+            [
+              16.695,
+              18.937
+            ],
+            [
+              17.058,
+              18.343
+            ],
+            [
+              17.356,
+              17.853
+            ],
+            [
+              17.552,
+              17.447
+            ],
+            [
+              17.706,
+              16.926
+            ],
+            [
+              17.858,
+              16.247
+            ],
+            [
+              17.984,
+              15.582
+            ],
+            [
+              18.079,
+              15.101
+            ]
+          ]
+        },
+        {
+          "op": "polygon",
+          "colour": "#dcc18a",
+          "points": [
+            [
+              20.876,
+              15.651
+            ],
+            [
+              20.783,
+              16.124
+            ],
+            [
+              20.648,
+              16.828
+            ],
+            [
+              20.464,
+              17.645
+            ],
+            [
+              20.214,
+              18.464
+            ],
+            [
+              19.866,
+              19.203
+            ],
+            [
+              19.491,
+              19.826
+            ],
+            [
+              19.188,
+              20.317
+            ],
+            [
+              19.014,
+              20.666
+            ],
+            [
+              18.925,
+              20.996
+            ],
+            [
+              18.865,
+              21.4
+            ],
+            [
+              18.827,
+              21.813
+            ],
+            [
+              18.793,
+              22.135
+            ],
+            [
+              16.207,
+              21.865
+            ],
+            [
+              16.239,
+              21.559
+            ],
+            [
+              16.285,
+              21.075
+            ],
+            [
+              16.384,
+              20.445
+            ],
+            [
+              16.586,
+              19.734
+            ],
+            [
+              16.913,
+              19.058
+            ],
+            [
+              17.271,
+              18.474
+            ],
+            [
+              17.576,
+              17.972
+            ],
+            [
+              17.786,
+              17.536
+            ],
+            [
+              17.948,
+              16.989
+            ],
+            [
+              18.102,
+              16.297
+            ],
+            [
+              18.23,
+              15.63
+            ],
+            [
+              18.324,
+              15.149
             ]
           ]
         }

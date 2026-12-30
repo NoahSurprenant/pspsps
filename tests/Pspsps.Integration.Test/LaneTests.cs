@@ -39,6 +39,8 @@ public sealed class LaneTests
         await TakeAwayAsync();
         var db = Game.Get<IApplicationDbContext>();
         db.RoomVersions.Add(RoomVersion.Published(LaneRoom, Layout, DateTimeOffset.UtcNow));
+        // Beside Town Square, for these tests out in the open: every room needs a way on foot from there.
+        await PutTheSquareAsync(new WorldPlace(0, 10));
         await db.SaveChangesAsync();
         await RefreshAsync();
     }
@@ -47,6 +49,7 @@ public sealed class LaneTests
     public async Task RetireTheLane()
     {
         await TakeAwayAsync();
+        await PutTheSquareAsync(null);
         await RefreshAsync();
     }
 
@@ -55,6 +58,14 @@ public sealed class LaneTests
         var db = Game.Get<IApplicationDbContext>();
         await db.LanePlots.ExecuteDeleteAsync();
         await db.RoomVersions.Where(version => version.RoomId == LaneRoom).ExecuteDeleteAsync();
+    }
+
+    private static Task<int> PutTheSquareAsync(WorldPlace? place)
+    {
+        var square = RoomLayout.Of(RoomCatalog.Default) with { Place = place };
+        return Game.Get<IApplicationDbContext>().RoomVersions
+            .Where(version => version.RoomId == RoomCatalog.Default.Id && version.State == RoomVersionState.Published)
+            .ExecuteUpdateAsync(version => version.SetProperty(v => v.Layout, square));
     }
 
     // The lane's grain outlives a test: it looks again, and finds what the database has.
@@ -96,7 +107,7 @@ public sealed class LaneTests
             // The room's middle is at (12, 10) of the world.
             Assert.That(Math.Abs(cat.X - 12 - spot.X), Is.LessThan(1), "before the house's own door");
             Assert.That(cat.Z - 10, Is.LessThan(spot.Z - HomePlot.HouseFront));
-            Assert.That(outside.Chunks!.Single().Plots!.Select(plot => plot.Id), Is.EqualTo(Plots));
+            Assert.That(outside.Chunks!.Single(chunk => chunk.RoomId == LaneRoom).Plots!.Select(plot => plot.Id), Is.EqualTo(Plots));
         });
     }
 

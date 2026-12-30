@@ -286,6 +286,8 @@ export interface RoomSnapshot {
   terraces?: TerraceView[] | null;
   /** The community gardens of the rooms drawn (garden.ts); missing where there are none, or from an older server. */
   gardens?: GardenView[] | null;
+  /** The plots of Cat Homes Lane, out in the open world; missing where there is no lane, or from an older server. */
+  lane?: readonly PlotView[] | null;
   /** The weather over the world (weather.ts), indoors too; missing from an older server, or when it couldn't be read: clear skies. */
   weather?: WeatherView | null;
   /** The version of the published looks the room goes with (looks.ts, keepLooksFresh); none in a home or the preview, or from an older server. */
@@ -342,6 +344,8 @@ export interface ChunkView {
   walkable?: OutlineView[] | null;
   /** The outlines of what stands in a cat's way on that ground. */
   blocked?: OutlineView[] | null;
+  /** The plots houses stand on (lanePlot.ts), in metres from the room's middle; none but on Cat Homes Lane. */
+  plots?: readonly PlotSpotView[] | null;
 }
 
 /** An outline on a room's floor: a polygon's corners. */
@@ -382,12 +386,61 @@ export type HomeVisitors = "Friends" | "Anyone" | "Nobody";
  * A player's home (Contracts.cs, HomeView): whose it is, who may visit, the furniture in it, and its version (of two,
  * the newer is kept).
  */
+/** How a house looks from outside (LaneViews.cs, HouseLookView): its colours by name (housePaint.ts), and what stands on each spot of its yard. */
+export interface HouseLook {
+  style: string;
+  walls: string;
+  roof: string;
+  door: string;
+  trim: string;
+  fence: string;
+  yard: readonly (string | null)[];
+}
+
+/** Where a plot is in its room (PlotSpotView): the middle of the house on it. */
+export interface PlotSpotView {
+  id: string;
+  x: number;
+  z: number;
+}
+
+/** A plot of Cat Homes Lane as it is now (PlotView): whose house stands there and how it looks, or nobody's. */
+export interface PlotView {
+  plot: string;
+  ownerId: string | null;
+  ownerName: string | null;
+  look: HouseLook | null;
+  /** Its owner is about, and does not keep the lights off. */
+  lit: boolean;
+  /** Of two views of one plot, the higher is the newer. */
+  version: number;
+}
+
+/** Something the outside of a house can be made of (OutsideItemView): a style, a fence, or a thing for the yard, and the yard's spots it fits. */
+export interface OutsideItem {
+  id: string;
+  name: string;
+  kind: "HouseStyle" | "Fence" | "YardThing";
+  price: number;
+  owned: boolean;
+  spots: readonly number[] | null;
+}
+
+/** What the player can make of the outside of their house (OutsideView): everything there is, their coins, and how it looks now. */
+export interface Outside {
+  items: readonly OutsideItem[];
+  coins: number;
+  look: HouseLook;
+}
+
 export interface HomeView {
   ownerId: string;
   ownerName: string;
   visitors: HomeVisitors;
   furniture: FurnitureView[];
   version: number;
+  /** The owner keeps the lights of their house on the lane off; missing from an older server. */
+  lightsOff?: boolean;
 }
 
 /**

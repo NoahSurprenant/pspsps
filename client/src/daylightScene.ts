@@ -43,11 +43,27 @@ export class OutdoorLight {
   private weather = "";
   private light: Daylight = neutral;
   private readonly halos: Mesh | undefined;
+  // The glow of the houses on the lane, made anew as their lights go on and off.
+  private houses: Mesh | undefined;
   private table: RawTexture | RawTexture3D | undefined;
 
   /** <sky>: the sky of the room the cat is in. <pitch>: the camera's, which the halos face. <pools>: the light on the ground. */
-  constructor(private readonly scene: Scene, private sky: Color4, spots: readonly GlowSpot[], pitch: number, pools: readonly LightPool[] = []) {
+  constructor(private readonly scene: Scene, private sky: Color4, spots: readonly GlowSpot[], private readonly pitch: number, pools: readonly LightPool[] = []) {
     this.halos = haloMesh(scene, spots, pitch, pools);
+  }
+
+  /** The houses' lights changed: their halos, and the light before their doors, in place of the last. */
+  lightHouses(spots: readonly GlowSpot[], pools: readonly LightPool[]): void {
+    this.houses?.dispose(false, true);
+    this.houses = haloMesh(this.scene, spots, this.pitch, pools);
+    this.fade(this.houses);
+  }
+
+  /** As bright as the hour has the lamps. */
+  private fade(halos: Mesh | undefined): void {
+    if (!halos?.material) return;
+    halos.material.alpha = this.light.glow * haloStrength;
+    halos.isVisible = this.light.glow > 0;
   }
 
   /** The cat walked under another room's sky. */
@@ -70,10 +86,8 @@ export class OutdoorLight {
     this.light = weather ? withWeather(hourLight, weather.kind, Math.round(weather.intensity * 40) / 40, Math.round(weather.flash * 20) / 20) : hourLight;
     this.grade();
     this.drawSky();
-    if (this.halos?.material) {
-      this.halos.material.alpha = this.light.glow * haloStrength;
-      this.halos.isVisible = this.light.glow > 0;
-    }
+    this.fade(this.halos);
+    this.fade(this.houses);
   }
 
   /** The scene's grade: none in the day's light, so every material draws exactly as before; else the hour's table. */
