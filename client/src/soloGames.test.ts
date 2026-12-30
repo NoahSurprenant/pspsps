@@ -1,28 +1,29 @@
 import { describe, expect, it, vi } from "vitest";
 import { SoloGames, type SoloServer } from "./soloGames";
 
-function server(over: Partial<SoloServer> = {}) {
+function server(over: Partial<SoloServer> = {}): SoloServer {
   return {
     up: true,
-    startGame: vi.fn<SoloServer["startGame"]>(() => Promise.resolve()),
-    finishGame: vi.fn<SoloServer["finishGame"]>(() => Promise.resolve({ coins: 3, totalCoins: 10 })),
+    startGame: () => Promise.resolve(),
+    finishGame: () => Promise.resolve({ coins: 3, totalCoins: 10 }),
     ...over,
   };
 }
 
 describe("a game of the player's own", () => {
   it("ends the run it started, by the same number, and the next has another", async () => {
-    const at = server();
-    const cart = new SoloGames(at, () => false, () => undefined).sitting("cart");
+    const startGame = vi.fn<SoloServer["startGame"]>(() => Promise.resolve());
+    const finishGame = vi.fn<SoloServer["finishGame"]>(() => Promise.resolve({ coins: 3, totalCoins: 10 }));
+    const cart = new SoloGames(server({ startGame, finishGame }), () => false, () => undefined).sitting("cart");
 
     await cart.start();
     await cart.finish(100);
     await cart.start();
 
-    const [first, second] = at.startGame.mock.calls;
+    const [first, second] = startGame.mock.calls;
     expect(first?.[0]).toBe("cart");
     expect(first?.[1]).toBeGreaterThan(0);
-    expect(at.finishGame).toHaveBeenCalledWith("cart", first?.[1], 100, 0);
+    expect(finishGame).toHaveBeenCalledWith("cart", first?.[1], 100, 0);
     expect(second?.[1]).not.toBe(first?.[1]);
   });
 
@@ -66,7 +67,7 @@ describe("a game of the player's own", () => {
 
   it("begins while the tab walks back in, and its start goes once it is in", async () => {
     let walkingIn = true;
-    const startGame = vi.fn(() => {
+    const startGame = vi.fn<SoloServer["startGame"]>(() => {
       if (!walkingIn) return Promise.resolve();
       walkingIn = false;
       return Promise.reject(new Error("You aren't in a room."));

@@ -4433,7 +4433,7 @@ public sealed class GameHubTests
 
         await hub.OnDisconnectedAsync(null);
 
-        await surf.DidNotReceiveWithAnyArgs().FinishPaid(default, default, default);
+        await surf.DidNotReceiveWithAnyArgs().FinishPaid(default, default);
         await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
     }
 
