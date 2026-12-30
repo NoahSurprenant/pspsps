@@ -124,6 +124,82 @@ public sealed partial class GameHub(
     public async Task<RoomSnapshot> ReturnToWorld(string worldId, string? tab)
     {
         var world = PlayableWorld(worldId);
+        await TakeUpAgain(tab);
+        return await EnterAsCurrentTab(world);
+    }
+
+    /// <summary>
+    /// Back by itself to where the tab was: into the world as <see cref="ReturnToWorld"/> (or still in it, when only the room
+    /// lost the cat), and straight into the room <paramref name="roomId"/> or the home of <paramref name="homeOwner"/>, where its
+    /// cat stood (<paramref name="x"/>, <paramref name="z"/>), as far as a walk could have taken it there. A room that doesn't take
+    /// it lands it in the next place on its way out, with why (<see cref="RoomSnapshot.Notice"/>).
+    /// </summary>
+    public async Task<RoomSnapshot> ReturnToPlace(string worldId, string? tab, string? roomId, Guid? homeOwner, double? x, double? z)
+    {
+        var world = PlayableWorld(worldId);
+        // A cat its room still has is no cat to put back: it goes only where a player could send it, at a walk or by the map.
+        var stillThere = Here?.RoomKey is { } playing && await grains.GetGrain<IRoomGrain>(playing).Has(PlayerId, Context.ConnectionId);
+        if (Here?.WorldId == world.Id)
+        {
+            await EnsureCurrentTab();
+        }
+        else
+        {
+            await TakeUpAgain(tab);
+            await EnterWorldAsCurrentTab(world);
+        }
+
+        var key = homeOwner is { } owner ? RoomKey.ForHome(owner) : RoomKey.For(world.Id, roomId ?? "");
+        try
+        {
+            await EnsureStillThere(world, roomId, homeOwner);
+        }
+        catch (HubException e) when (Here is { } here)
+        {
+            // Out of the place that no longer takes it, if the hub still has the tab there (a lost room).
+            if (here.RoomKey is { } was)
+            {
+                await Groups.RemoveFromGroupAsync(Context.ConnectionId, was);
+                await BestEffortLeave(was);
+            }
+
+            if (await GoSomewhere(here with { RoomKey = null }, key, e) is { } landed)
+            {
+                return landed;
+            }
+
+            throw;
+        }
+
+        // Read after the waits: the heartbeat may have moved it meanwhile (a lost room or world).
+        var place = Here ?? throw new HubException("Pick a world first.");
+        if (stillThere && place.RoomKey == GrainKeyOf(world.Id, key))
+        {
+            // In the room asked for already: it answers with the cat where it is, its walk and its waits as they were.
+            return await JoinRoom(world.Id, key, throughDoor: null);
+        }
+
+        Position? stood = !stillThere && x is { } atX && z is { } atZ ? new Position(atX, atZ) : null;
+        return homeOwner is { } host ? await IntoHome(place, host, stood) : await MoveInto(place, key, stood);
+    }
+
+    // Refuses a room the world no longer has, or a home that no longer lets this player in.
+    private async Task EnsureStillThere(WorldDefinition world, string? roomId, Guid? homeOwner)
+    {
+        if (homeOwner is { } owner)
+        {
+            await PlayersRule(() => homes.VisitAsync(PlayerId, owner, Context.ConnectionAborted));
+        }
+        else if (rooms.OfWorld(world.Id).Find(roomId ?? "") is null)
+        {
+            throw new HubException("That room doesn't exist.");
+        }
+    }
+
+    // Makes this connection the player's tab again, in place of <tab>, the one it had: refused, and told so, when the player
+    // went on in another meanwhile.
+    private async Task TakeUpAgain(string? tab)
+    {
         // The cat still in its room under the old connection: the player never went offline, for the pets' clock.
         var wasPlaying = await CatIsPlayingAsync();
         if (await Session.ClaimInsteadOf(Context.ConnectionId, tab) is not null)
@@ -142,10 +218,10 @@ public sealed partial class GameHub(
         var was = Here;
         MoveTo(null);
         await Leave(was);
-        return await EnterAsCurrentTab(world);
     }
 
-    private async Task<RoomSnapshot> EnterAsCurrentTab(WorldDefinition world)
+    // Takes a place in the world, in no room yet.
+    private async Task EnterWorldAsCurrentTab(WorldDefinition world)
     {
         var worldGrain = grains.GetGrain<IWorldGrain>(world.Id);
         if (!await worldGrain.TryEnter(PlayerId, Context.ConnectionId))
@@ -160,6 +236,11 @@ public sealed partial class GameHub(
         }
 
         metrics.EnteredWorld(world.Id);
+    }
+
+    private async Task<RoomSnapshot> EnterAsCurrentTab(WorldDefinition world)
+    {
+        await EnterWorldAsCurrentTab(world);
         var townSquare = RoomKey.For(world.Id, rooms.OfWorld(world.Id).Start.Id);
         try
         {
@@ -218,13 +299,19 @@ public sealed partial class GameHub(
         await PlayersRule(() => homes.VisitAsync(PlayerId, ownerId, Context.ConnectionAborted));
         // Read after the waits: the heartbeat may have moved it meanwhile (a lost room or world).
         var place = Here ?? throw new HubException("Pick a world first.");
+        return await IntoHome(place, ownerId, at: null);
+    }
+
+    // Into the home of <ownerId>, which said that this player may visit.
+    private async Task<RoomSnapshot> IntoHome(ConnectionPlace place, Guid ownerId, Position? at)
+    {
         var key = RoomKey.ForHome(ownerId);
 
         // Not refused as "You're home already": a room deactivating with cats still in it tells each tab RoomLost
         // itself (RoomGrain.TellLost), which doesn't go through SessionHeartbeat.LeaveLostRoom, so the hub's place for
         // this tab can still point at that same, now-lost home. The client answers RoomLost by calling VisitHome again;
         // MoveInto treats place.RoomKey == key as already left (skips Leave) and walks it back in.
-        var snapshot = await MoveInto(place, key);
+        var snapshot = await MoveInto(place, key, at);
         // Home, or not let in and landed somewhere else on the way out (the snapshot says why): nothing to check again.
         if (ownerId == PlayerId || snapshot.Home?.OwnerId != ownerId)
         {
@@ -392,8 +479,9 @@ public sealed partial class GameHub(
         return home;
     }
 
-    // Out of the room the connection is in (if any) and into the room <key>, at its spawn point.
-    private async Task<RoomSnapshot> MoveInto(ConnectionPlace place, string key)
+    // Out of the room the connection is in (if any) and into the room <key>, at its spawn point, or <at>, where the cat of a
+    // tab coming back stood.
+    private async Task<RoomSnapshot> MoveInto(ConnectionPlace place, string key, Position? at = null)
     {
         if (!MoveTo(place with { RoomKey = null }))
         {
@@ -423,7 +511,7 @@ public sealed partial class GameHub(
 
         try
         {
-            return await JoinRoom(place.WorldId, key, throughDoor: null);
+            return await JoinRoom(place.WorldId, key, throughDoor: null, at);
         }
         catch (Exception e) when (e is not OperationCanceledException && !heartbeat.IsClosed(Context.ConnectionId))
         {
@@ -748,7 +836,7 @@ public sealed partial class GameHub(
     public async Task<CartRunPaidView> FinishCartRun(int score)
     {
         await EnsureCurrentTab();
-        return await Pay(await grains.GetGrain<ICartRunGrain>(PlayerId).Finish(score), "That ride wasn't started.");
+        return await Ended(grains.GetGrain<ICartRunGrain>(PlayerId).FinishPaid(score), "That ride wasn't started.");
     }
 
     /// <summary>Starts unloading the catnip truck, from the sacks of the room this tab's cat is in.</summary>
@@ -762,7 +850,7 @@ public sealed partial class GameHub(
     public async Task<CartRunPaidView> FinishCatnipHaul(int score)
     {
         await EnsureCurrentTab();
-        return await Pay(await grains.GetGrain<ICatnipHaulGrain>(PlayerId).Finish(score), "That game wasn't started.");
+        return await Ended(grains.GetGrain<ICatnipHaulGrain>(PlayerId).FinishPaid(score), "That game wasn't started.");
     }
 
     /// <summary>The herding game's home: what starting or finishing a round away from it is told.</summary>
@@ -782,7 +870,7 @@ public sealed partial class GameHub(
     public async Task<CartRunPaidView> FinishHerding(int caught, int halfSecondsLeft)
     {
         await EnsureInRoomWith(room => room.HasHerdingPen, HerdAtThePetPark);
-        return await Pay(await grains.GetGrain<IHerdingGrain>(PlayerId).Finish(caught, halfSecondsLeft), "That round wasn't started.");
+        return await Ended(grains.GetGrain<IHerdingGrain>(PlayerId).FinishPaid(caught, halfSecondsLeft), "That round wasn't started.");
     }
 
     /// <summary>Starts a shift at the pizza belt of the room this tab's cat is in.</summary>
@@ -796,7 +884,7 @@ public sealed partial class GameHub(
     public async Task<CartRunPaidView> FinishPizzaShift(int score)
     {
         await EnsureCurrentTab();
-        return await Pay(await grains.GetGrain<IPizzaShiftGrain>(PlayerId).Finish(score), "That shift wasn't started.");
+        return await Ended(grains.GetGrain<IPizzaShiftGrain>(PlayerId).FinishPaid(score), "That shift wasn't started.");
     }
 
     private const string DjBoothIsInTheClub = "The DJ booth is in the Night Club.";
@@ -822,7 +910,7 @@ public sealed partial class GameHub(
     public async Task<CartRunPaidView> FinishMixing()
     {
         await EnsureInRoomWith(room => room.HasDjBooth, DjBoothIsInTheClub);
-        return await Pay(await grains.GetGrain<IDjMixGrain>(PlayerId).Finish(), "That song wasn't started.");
+        return await Ended(grains.GetGrain<IDjMixGrain>(PlayerId).FinishPaid(), "That song wasn't started.");
     }
 
     /// <summary>Starts a ride on the tube behind the boat moored in the room this tab's cat is in.</summary>
@@ -836,7 +924,7 @@ public sealed partial class GameHub(
     public async Task<CartRunPaidView> FinishTubeRide(int score)
     {
         await EnsureCurrentTab();
-        return await Pay(await grains.GetGrain<ITubeRideGrain>(PlayerId).Finish(score), "That ride wasn't started.");
+        return await Ended(grains.GetGrain<ITubeRideGrain>(PlayerId).FinishPaid(score), "That ride wasn't started.");
     }
 
     private const string SurfSpotIsAtTheCove = "The surf spot is at Sunny Cove.";
@@ -896,10 +984,10 @@ public sealed partial class GameHub(
 
         // Paid already, by the grain: only the player's coins are read here. A run this grain doesn't know ended with the pod
         // it was on, which paid it (CountedRunGrain.OnDeactivateAsync) unless it was from before the grain did.
-        var paid = await Pay(0, "");
+        var coins = await CoinsAsync();
         return ride is null
-            ? new SurfPaidView(0, paid.TotalCoins, 0, 0, false, true, Updated: true)
-            : new SurfPaidView(ride.Coins, paid.TotalCoins, ride.Score, ride.Place, ride.Completed, ride.AlreadyPaid);
+            ? new SurfPaidView(0, coins, 0, 0, false, true, Updated: true)
+            : new SurfPaidView(ride.Coins, coins, ride.Score, ride.Place, ride.Completed, ride.AlreadyPaid);
     }
 
     /// <summary>
@@ -947,14 +1035,14 @@ public sealed partial class GameHub(
         }
 
         // Paid already, by the grain: only the player's coins are read here.
-        var paid = await Pay(0, "");
+        var coins = await CoinsAsync();
         if (flown is null)
         {
             // Not a flight this grain knows: it ended with the pod it was on, and was paid there (CountedRunGrain.OnDeactivateAsync).
-            return new FlightPaidView(0, paid.TotalCoins, 0, 0, false, true, Updated: true);
+            return new FlightPaidView(0, coins, 0, 0, false, true, Updated: true);
         }
 
-        return new FlightPaidView(flown.Coins, paid.TotalCoins, flown.Score, flown.Levels, flown.Completed, flown.AlreadyPaid);
+        return new FlightPaidView(flown.Coins, coins, flown.Score, flown.Levels, flown.Completed, flown.AlreadyPaid);
     }
 
     // The duel this tab is in, remembered so a closed tab leaves it.
@@ -2051,33 +2139,24 @@ public sealed partial class GameHub(
         }
     }
 
-    // Pays what a game's grain says it earned (-1: no game was started); the coins paid and the player's coins after.
-    private async Task<CartRunPaidView> Pay(int coins, string notStarted)
+    // What a game came to (-1: none was started), paid by its grain (SoloGameGrain); with the player's coins now.
+    private async Task<CartRunPaidView> Ended(Task<int> finish, string notStarted)
     {
-        if (coins < 0)
-        {
-            throw new HubException(notStarted);
-        }
-
-        if (coins == 0)
-        {
-            var player = await players.FindAsync(PlayerId, Context.ConnectionAborted)
-                ?? throw new HubException("Your cat wasn't found. Sign in again.");
-            return new CartRunPaidView(0, player.Coins);
-        }
-
+        int coins;
         try
         {
-            // Not the connection's token: a tab that closes right after a game must not cancel the payment.
-            var paid = await players.EarnCoinsAsync(PlayerId, coins, CancellationToken.None);
-            return new CartRunPaidView(coins, paid.Coins);
+            coins = await finish;
         }
-        catch (Exception e)
+        catch (GameRuleException e)
         {
-            LogRideNotPaid(logger, e, PlayerId, coins);
-            throw new HubException("Your coins couldn't be saved.");
+            throw new HubException(e.Message);
         }
+
+        return coins < 0 ? throw new HubException(notStarted) : new CartRunPaidView(coins, await CoinsAsync());
     }
+
+    private async Task<int> CoinsAsync() =>
+        (await players.FindAsync(PlayerId, Context.ConnectionAborted) ?? throw new HubException("Your cat wasn't found. Sign in again.")).Coins;
 
     /// <summary>Another cat's player card: who they are, and where this player stands with them.</summary>
     public async Task<PlayerCardView> GetPlayerCard(Guid playerId)
@@ -2463,8 +2542,9 @@ public sealed partial class GameHub(
         }
     }
 
-    // Into the room <key> (a room of <worldId>, or a home, which the cat visits from that world).
-    private async Task<RoomSnapshot> JoinRoom(string worldId, string key, string? throughDoor)
+    // Into the room <key> (a room of <worldId>, or a home, which the cat visits from that world); <at>: where the cat stood
+    // there before, for a tab coming back (the room decides whether it may).
+    private async Task<RoomSnapshot> JoinRoom(string worldId, string key, string? throughDoor, Position? at = null)
     {
         if (heartbeat.IsClosed(Context.ConnectionId))
         {
@@ -2496,7 +2576,9 @@ public sealed partial class GameHub(
         try
         {
             var card = CardOf(profile);
-            snapshot = await room.Join(card, Context.ConnectionId, throughDoor);
+            snapshot = at is { } stood
+                ? await room.JoinAt(card, Context.ConnectionId, throughDoor, stood.X, stood.Z)
+                : await room.Join(card, Context.ConnectionId, throughDoor);
         }
         catch (GameRuleException e)
         {
@@ -2679,6 +2761,10 @@ public sealed partial class GameHub(
     // The grain that holds a cat at <place>: a room on the world map is part of the open world's one grain.
     private string GrainKeyOf(PlayerPlace place) =>
         RoomKey.Grain(place.WorldId, place.RoomId, rooms.OfWorld(place.WorldId).Find(place.RoomId)?.Place is not null);
+
+    // The grain that holds the cats of the room or home <key>, seen from <worldId>.
+    private string GrainKeyOf(string worldId, string key) =>
+        RoomKey.HomeOwner(key) is null ? GrainKeyOf(new PlayerPlace(worldId, RoomKey.Parse(key).RoomId)) : key;
 
     // Where the player's cat is, or null when it can't be told (a grain call that failed counts as offline).
     private async Task<PlayerPlace?> LocateAsync(Guid playerId)

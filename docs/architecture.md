@@ -40,7 +40,7 @@ tabs included, with one call per world and per room. The world and room grains c
 strictly older than 100 seconds (`SessionLease`, used by `WorldPopulation` and `RoomState`), so a lease survives two
 missed renewals. A tab that closes leaves at once; a pod that dies without closing its connections stops renewing
 them, so within about two minutes their cats leave their rooms (the others see them go) and their tabs stop counting in
-their worlds. The browsers reconnect to another pod and enter again, as new sessions (`ReturnToWorld`).
+their worlds. The browsers reconnect to another pod and enter again, as new sessions (`ReturnToPlace`).
 
 The other way round, when a world or room grain's pod dies, the grain comes back empty on another pod. A world counts
 the live tabs back in as their renewals arrive (but not tabs that left it lately: a renewal sent just before a tab left
@@ -87,7 +87,7 @@ both lead north to Scratching Peaks; the forest leads east to the cove and north
 to the dojo courtyard. Every exit exists both ways.
 Each entrance has a keyboard button that shows on
 focus, as do the player's own cat and the shop catalogue. The world map uses the public destinations from the current
-room's snapshot and calls `GoToRoom` to travel to a destination's spawn point, just as the browser does after a reconnect.
+room's snapshot and calls `GoToRoom` to travel to a destination's spawn point.
 The map takes each footprint's centre, width and depth from the room catalogue. Exits are placed one metre inside a
 specified floor edge and the map draws routes between those edges. Public footprints may not overlap, and each exit
 must face the footprint it leads to. The café and shop are turned on the map so their back doors face Town Square.
@@ -215,10 +215,15 @@ said as an error (`Overlay.problem`), the rest as news (`Overlay.toast`). A game
 each time (`keepTrying.ts`), and only its own answer that nobody is signed in shows the ways to sign in. A connection that
 dropped is tried again for as long as the page is open (`reconnect.ts`). Each wait is spread by chance, so that a game that
 went away doesn't get every tab back at once. A tab that comes back walks in again only once it is looked at (`seen.ts`),
-and by `ReturnToWorld`, naming the connection it had (`RoomSnapshot.Tab`): the server lets it take up its own place, never
+and by `ReturnToPlace`, naming the connection it had (`RoomSnapshot.Tab`): the server lets it take up its own place, never
 one the player holds from another tab or device meanwhile. Then it says so, as a tab replaced while connected does, and only
-the player's tap takes the game over (`EnterWorld`). A page back after an update still runs the old code: it loads anew by
-itself in a tab nobody sees, and else says that a new version is ready (`newVersion.ts`). A connection that stays down is said under the title of whatever is
+the player's tap takes the game over (`EnterWorld`). It goes straight to the room it was in and the spot its cat stood on (`rejoin.ts`):
+the room puts the cat there only if a cat could have walked there from its spawn (`RoomFloor.CanWalkTo`), else at the spawn, and a
+room that no longer takes it lands it in the next place on its way out, with why. A game of the player's own open over the room
+stays open. A page back after an update still runs the old code: it loads anew by
+itself in a tab nobody sees, and else says that a new version is ready (`newVersion.ts`). A page loaded anew, by itself or by
+the player, goes back the same way: the page before it left a note in the tab's `sessionStorage` of where it was, read once and
+good for a minute. The Worlds button leaves none, and a tab that can't go back shows the list of worlds, with why. A connection that stays down is said under the title of whatever is
 open, with a way to try again (`connectionNote.ts`).
 
 Chat goes the same way, through the room's chat filter (`ChatFilter`, a rule of `RoomState.Say`): word lists that

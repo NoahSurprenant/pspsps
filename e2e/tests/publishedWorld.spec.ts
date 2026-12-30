@@ -729,6 +729,79 @@ test("the sack trolley in the Cat Café opens Catnip Haul over the whole screen"
   await expect(dialog).toBeHidden();
 });
 
+test("out in the open world a cat is back where it stood, after a lost connection and after a refresh", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    const me = await enterWorld(page, "Siamese", 30_000);
+    const here = async (): Promise<Spot> => {
+      const cat = (await cats(page))[me];
+      return { x: cat?.x ?? NaN, z: cat?.z ?? NaN };
+    };
+    const spawn = await here();
+    await page.evaluate(({ x, z }) => window.pspsps?.walk(x - 3, z + 1.5), spawn);
+    await expect.poll(async () => Math.hypot((await here()).x - spawn.x, (await here()).z - spawn.z)).toBeGreaterThan(1.5);
+    const stood = await here();
+    const drawn = await page.evaluate(() => window.pspsps?.roomsDrawn() ?? 0);
+
+    line.cut();
+    await expect(page.locator(".connection-note")).toBeVisible({ timeout: 15_000 });
+    line.mend();
+    await expect.poll(() => page.evaluate(() => window.pspsps?.roomsDrawn() ?? 0), { timeout: 60_000 }).toBeGreaterThan(drawn);
+    expect(await here()).toEqual(stood);
+
+    await page.reload();
+    await expectRoom(page, "Town Square", 30_000);
+    expect(await here()).toEqual(stood);
+  } finally {
+    await close();
+  }
+});
+
+test("a game of the player's own goes on while the connection is down, and after it is back", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    const me = await enterWorld(page, "Siamese");
+    await page.getByRole("button", { name: /^(Through the door|Follow the path) to Cat Café$/ }).focus();
+    await page.keyboard.press("Enter");
+    await expectRoom(page, "Cat Café");
+    await page.getByRole("button", { name: "Unload the catnip truck" }).focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Catnip Haul" });
+    const status = dialog.locator(".cart-run-status");
+    await expect(async () => {
+      await page.keyboard.press("Space");
+      await expect(status).not.toContainText("Press space to start", { timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
+    // The same sheet all along, not one opened anew.
+    await dialog.evaluate((sheet) => sheet.setAttribute("data-same", "yes"));
+    const stood = (await cats(page))[me];
+    const drawn = await page.evaluate(() => window.pspsps?.roomsDrawn() ?? 0);
+
+    line.cut();
+    await expect(page.locator(".connection-note")).toBeVisible({ timeout: 15_000 });
+    await expect(dialog).toBeVisible();
+    line.mend();
+    await expect.poll(() => page.evaluate(() => window.pspsps?.roomsDrawn() ?? 0), { timeout: 60_000 }).toBeGreaterThan(drawn);
+
+    await expect(page.locator(".connection-note")).toHaveCount(0);
+    await expect(dialog).toHaveAttribute("data-same", "yes");
+    await expect(dialog).toBeVisible();
+    const back = (await cats(page))[me];
+    expect([back?.x, back?.z]).toEqual([stood?.x, stood?.z]);
+    // The room under it has its buttons again.
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expectRoom(page, "Cat Café");
+    await expect(page.getByRole("button", { name: "World map" })).toBeVisible();
+  } finally {
+    await close();
+  }
+});
+
 // The first game for two: two cats sit at a table in the Book Room, take turns dropping pieces until one has four in a
 // line, and both see it. It reads the world the first test published.
 test("two cats play Paw Four at a table in the Book Room", async ({ page, browser, baseURL }) => {

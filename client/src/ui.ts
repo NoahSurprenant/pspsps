@@ -260,14 +260,21 @@ export class Overlay {
     }
   }
 
+  /**
+   * The room's bars and buttons. For a tab <back> in its room, a line half written stays, and with <back.game> so does the sheet
+   * open over the last bars (a game the player is in).
+   */
   showRoom(
     room: RoomSnapshot, say: (text: string) => void, emote: (emote: Emote) => void, throughDoor: (door: DoorView) => void,
-    leave: () => void, coins: number, keys: RoomKeys, fishing?: FishingControls, home?: HomeControls,
+    leave: () => void, coins: number, keys: RoomKeys, fishing?: FishingControls, home?: HomeControls, back?: { game: boolean },
   ): void {
     this.fishing = fishing;
     const input = el("input", { className: "chat" });
     input.maxLength = 120;
     input.placeholder = "Say something…";
+    const written = back && this.root.querySelector<HTMLInputElement>("input.chat");
+    const typing = Boolean(written) && written === document.activeElement;
+    input.value = written?.value ?? "";
     // A muted player sees why and until when in place of the chat box (setChatMute).
     const muted = el("p", { className: "muted-note", id: "muted-note" });
     muted.hidden = true;
@@ -317,7 +324,8 @@ export class Overlay {
     this.here = undefined;
     const map = drawn(button("World map", () => this.showMap(room, keys.travel, keys.goHome, keys.ownHome)), "bar-map");
     map.setAttribute("aria-haspopup", "dialog");
-    this.replace(
+    this.swap(
+      back?.game === true,
       // Small, to leave the room in view: the coins, friends, world map and world picker.
       el("div", { className: "room-bar" },
         el("span", { className: "coins", id: "coins" }, ...drawnWords(coinText(coins))),
@@ -338,6 +346,7 @@ export class Overlay {
     );
 
     document.title = pageTitle(room.roomName);
+    if (typing) input.focus();
 
     // After replace(), which ends the last view's listeners.
     // The emote choices close on Escape or a click anywhere else.
@@ -1023,12 +1032,22 @@ export class Overlay {
 
   /** Shows <children> in place of whatever was showing, and ends the old view's listeners. */
   private replace(...children: Node[]): void {
-    this.closeDialog();
+    this.swap(false, ...children);
+  }
+
+  // As replace; with <keepGame>, under the sheet open over it all.
+  private swap(keepGame: boolean, ...children: Node[]): void {
+    if (!keepGame) this.closeDialog();
     this.decorating?.abort();
     this.decorating = undefined;
     this.showing.abort();
     this.showing = new AbortController();
-    this.root.replaceChildren(...children);
+    const dialog = this.dialog?.element;
+    for (const old of [...this.root.children]) {
+      if (old !== dialog) old.remove();
+    }
+    // Before the sheet, which is never taken off the page: a browser closes one that is.
+    this.root.prepend(...children);
     this.placeConnection();
     // Outside a room (showRoom names it), the game's name.
     document.title = pageTitle();

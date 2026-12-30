@@ -45,7 +45,8 @@ public sealed class OverworldState(WorldSpace space, int capacity)
     /// <summary>
     /// Puts a cat in the world, at the spawn point of the room <paramref name="roomId"/>, or just inside its door
     /// <paramref name="throughDoor"/>, controlled by <paramref name="session"/>. A cat already here (the player's other
-    /// tab) keeps its spot and passes to the new session.
+    /// tab) keeps its spot and passes to the new session. <paramref name="at"/> is where, in the world, a tab coming back says
+    /// its cat stood: the cat stands there again, if it is a spot of that room it could have walked to (<see cref="WorldSpace.CanWalkTo"/>).
     /// </summary>
     public CatInRoom Join(
         Guid playerId,
@@ -58,7 +59,8 @@ public sealed class OverworldState(WorldSpace space, int capacity)
         string? hat = null,
         string? collar = null,
         int outfitVersion = 0,
-        Clothes? clothes = null)
+        Clothes? clothes = null,
+        Position? at = null)
     {
         if (_cats.TryGetValue(playerId, out var existing))
         {
@@ -78,8 +80,9 @@ public sealed class OverworldState(WorldSpace space, int capacity)
 
         var room = Space.Rooms.FirstOrDefault(r => r.Id == roomId) ?? throw new DomainException($"{roomId} isn't on the world map.");
         var local = throughDoor is null ? room.Spawn : room.GetDoor(throughDoor).Arrival;
+        var arrival = at is { } stood && Space.CanWalkTo(roomId, stood) ? stood : Space.ToWorld(roomId, local);
         var cat = new CatInRoom(
-            playerId, displayName, furColor, Space.ToWorld(roomId, local), Hat: hat, Collar: collar, OutfitVersion: outfitVersion,
+            playerId, displayName, furColor, arrival, Hat: hat, Collar: collar, OutfitVersion: outfitVersion,
             Feet: clothes?.Feet, Body: clothes?.Body, Face: clothes?.Face, Gems: clothes?.Gems, Hand: clothes?.Hand, Pet: clothes?.Pet);
         Put(cat);
         _leases[playerId] = SessionLease.Start(session, now);

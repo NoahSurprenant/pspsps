@@ -3148,6 +3148,116 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task ReturnToPlace_GoesStraightToTheRoom_WhereItsCatStood()
+    {
+        _session.ClaimInsteadOf(Connection, "before").Returns((string?)null);
+        _cafe.JoinAt(default!, default!, default, default, default).ReturnsForAnyArgs(SnapshotOf("cafe", "Cat Café"));
+
+        var back = await Hub().ReturnToPlace("tabby", "before", "cafe", null, 2, -1);
+
+        Assert.That((back.RoomId, back.Tab), Is.EqualTo(("cafe", Connection)));
+        await _cafe.Received(1).JoinAt(Arg.Is<PlayerCard>(card => card.PlayerId == Tom.Id), Connection, null, 2, -1);
+        await _room.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
+    }
+
+    [Test]
+    public async Task ReturnToPlace_InTheOpenWorld_NeverMovesACatThatIsStillThere()
+    {
+        var hub = Hub(SealedCafeOffTheOpenWorld());
+        _room.JoinAt(default!, default!, default, default, default).ReturnsForAnyArgs(SnapshotOf("town-square", "Town Square"));
+        await hub.EnterWorld("tabby");
+        _room.Has(Tom.Id, Connection).Returns(true);
+
+        await hub.ReturnToPlace("tabby", Connection, "town-square", null, 3, 4);
+
+        // Neither put at the spot, nor taken out and in again with its walk and its waits begun anew.
+        await _room.DidNotReceiveWithAnyArgs().JoinAt(default!, default!, default, default, default);
+        await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
+    }
+
+    [Test]
+    public async Task ReturnToPlace_FromAnotherRoomWhereTheCatIs_GoesIn_WhereAnyCatDoes()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _room.Has(Tom.Id, Connection).Returns(true);
+
+        await hub.ReturnToPlace("tabby", Connection, "cafe", null, 3, 4);
+
+        await _cafe.DidNotReceiveWithAnyArgs().JoinAt(default!, default!, default, default, default);
+        await _cafe.ReceivedWithAnyArgs(1).Join(default!, default!, default);
+    }
+
+    [Test]
+    public async Task ReturnToPlace_InTheOpenWorld_PutsACatItLostWhereItStood()
+    {
+        var hub = Hub(SealedCafeOffTheOpenWorld());
+        _room.JoinAt(default!, default!, default, default, default).ReturnsForAnyArgs(SnapshotOf("town-square", "Town Square"));
+        await hub.EnterWorld("tabby");
+        _room.Has(Tom.Id, Connection).Returns(false);
+
+        await hub.ReturnToPlace("tabby", Connection, "town-square", null, 3, 4);
+
+        await _room.Received(1).JoinAt(Arg.Any<PlayerCard>(), Connection, "town-square", 3, 4);
+    }
+
+    [Test]
+    public async Task ReturnToPlace_AfterItsRoomWasLostWhileTheHomeWasAsked_DoesNotLeaveThatRoomAgain()
+    {
+        var home = HomeOf(Felix);
+        home.JoinAt(default!, default!, default, default, default).ReturnsForAnyArgs(SnapshotOf("home", "Felix's home"));
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _homes.VisitAsync(Tom.Id, Felix, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            // A renewal found the room without the cat meanwhile.
+            _heartbeat.Track(Connection, new ConnectionPlace(Tom.Id, "tabby", null));
+            return "Felix";
+        });
+
+        await hub.ReturnToPlace("tabby", Connection, "home", Felix, 1, 1);
+
+        await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
+    }
+
+    [Test]
+    public async Task ReturnToPlace_AfterOnlyItsRoomWasLost_KeepsItsPlaceInTheWorld()
+    {
+        _cafe.JoinAt(default!, default!, default, default, default).ReturnsForAnyArgs(SnapshotOf("cafe", "Cat Café"));
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        await hub.GoToRoom("cafe");
+
+        await hub.ReturnToPlace("tabby", Connection, "cafe", null, 2, -1);
+
+        await _world.ReceivedWithAnyArgs(1).TryEnter(default, default!);
+        await _world.DidNotReceiveWithAnyArgs().Leave(default, default!);
+        await _session.DidNotReceiveWithAnyArgs().ClaimInsteadOf(default!, default);
+    }
+
+    [Test]
+    public async Task ReturnToPlace_BehindASealedDoor_LandsACatThatIsNoNinjaElsewhere_AndSaysWhy()
+    {
+        _session.ClaimInsteadOf(Connection, null).Returns((string?)null);
+
+        var landed = await Hub(SealedCafe()).ReturnToPlace("tabby", null, "cafe", null, 2, -1);
+
+        Assert.That((landed.RoomId, landed.Notice), Is.EqualTo(("town-square", $"{DoorGates.SealedMessage} You went to Town Square instead.")));
+        await _cafe.DidNotReceiveWithAnyArgs().JoinAt(default!, default!, default, default, default);
+    }
+
+    [Test]
+    public async Task ReturnToPlace_InAFullWorld_IsRefused()
+    {
+        _session.ClaimInsteadOf(Connection, null).Returns((string?)null);
+        _world.TryEnter(Tom.Id, Connection).Returns(false);
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => Hub().ReturnToPlace("tabby", null, "cafe", null, 2, -1));
+
+        Assert.That(refused!.Message, Is.EqualTo("Tabby is full. Try another world."));
+    }
+
+    [Test]
     public async Task VisitHome_FromAnotherHome_ClosedToThePlayerWhileTheyCameIn_LandsInTownSquare()
     {
         // Back out of Garfield's home, but not back into Felix's (which may not let the cat in either): Town Square.
@@ -4358,15 +4468,15 @@ public sealed class GameHubTests
             Assert.That(finish!.Message, Is.EqualTo("Frogs are herded at the pen in the Pet Park."));
         });
         await herd.DidNotReceiveWithAnyArgs().Start();
-        await herd.DidNotReceiveWithAnyArgs().Finish(default, default);
+        await herd.DidNotReceiveWithAnyArgs().FinishPaid(default, default);
     }
 
     [Test]
-    public async Task HerdingAtThePen_GoesToThePlayersRound_AndPaysWhatItEarned_IntoThePlayersCoins()
+    public async Task HerdingAtThePen_GoesToThePlayersRound_AndSaysWhatItPaid_AndThePlayersCoinsNow()
     {
         var herd = HerdingGrain();
-        herd.Finish(7, 55).Returns(38);
-        _players.EarnCoinsAsync(Tom.Id, 38, Arg.Any<CancellationToken>()).Returns(Tom with { Coins = 78 });
+        herd.FinishPaid(7, 55).Returns(38);
+        _players.FindAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(Tom with { Coins = 78 });
         var hub = Hub(TableInTheSquare(PropKinds.PetParkHerdingPen));
         await hub.EnterWorld("tabby");
 
@@ -4374,8 +4484,9 @@ public sealed class GameHubTests
         var paid = await hub.FinishHerding(7, 55);
 
         await herd.Received(1).Start();
-        await herd.Received(1).Finish(7, 55);
-        await _players.Received(1).EarnCoinsAsync(Tom.Id, 38, CancellationToken.None);
+        await herd.Received(1).FinishPaid(7, 55);
+        // The grain paid already.
+        await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
         Assert.That(paid, Is.EqualTo(new CartRunPaidView(38, 78)));
     }
 
@@ -4399,14 +4510,14 @@ public sealed class GameHubTests
         });
         await mix.DidNotReceiveWithAnyArgs().Start();
         await mix.DidNotReceiveWithAnyArgs().Play(default);
-        await mix.DidNotReceiveWithAnyArgs().Finish();
+        await mix.DidNotReceiveWithAnyArgs().FinishPaid();
     }
 
     [Test]
     public async Task MixingAtTheDjBooth_GoesToThePlayersSong_AndPaysWhatItEarned()
     {
         var mix = MixGrain();
-        mix.Finish().Returns(0);
+        mix.FinishPaid().Returns(0);
         var hub = Hub(TableInTheSquare(PropKinds.ClubDjStage));
         await hub.EnterWorld("tabby");
 

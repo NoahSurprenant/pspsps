@@ -18,21 +18,52 @@ public sealed class DjMixGrainTests
         Game.Services.GetRequiredService<IGrainFactory>().GetGrain<IDjMixGrain>(player);
 
     [Test]
-    public async Task ASong_IsPaidOnce_ThenThereIsNoneToFinish()
+    public async Task ASong_IsPaidOnce_AndItsEndAskedForAgain_SaysTheSame()
     {
-        var grain = GrainOf(Guid.NewGuid());
+        var (player, _) = await Game.SignInGuestAsync();
+        var grain = GrainOf(player.Id);
         await grain.Start();
         await grain.Play(3);
         Game.GrainClock.Advance(TimeSpan.FromSeconds(40));
 
-        var paid = await grain.Finish();
-        var again = await grain.Finish();
+        var paid = await grain.FinishPaid();
+        Game.GrainClock.Advance(TimeSpan.FromSeconds(40));
+        var again = await grain.FinishPaid();
 
         Assert.Multiple(() =>
         {
             Assert.That(paid, Is.EqualTo(3 * 40 / DjMix.PointsPerCoin));
-            Assert.That(again, Is.EqualTo(-1));
+            Assert.That(again, Is.EqualTo(paid));
         });
+        Assert.That(await SavedCoins(player.Id), Is.EqualTo(player.Coins + paid));
+
+        // The next song is its own.
+        await grain.Start();
+        Assert.That(await grain.FinishPaid(), Is.Zero);
+    }
+
+    /// <summary>As the song's, for a game whose score the browser claims (ClaimedGameGrain: the cart, and the four like it).</summary>
+    [Test]
+    public async Task ARide_IsPaidOnce_AndItsEndAskedForAgain_SaysTheSame()
+    {
+        var (player, _) = await Game.SignInGuestAsync();
+        var grain = Game.Services.GetRequiredService<IGrainFactory>().GetGrain<ICartRunGrain>(player.Id);
+        Assert.That(await grain.FinishPaid(1000), Is.EqualTo(-1), "none started");
+        await grain.Start();
+        Game.GrainClock.Advance(TimeSpan.FromSeconds(60));
+
+        var paid = await grain.FinishPaid(1000);
+        var again = await grain.FinishPaid(1000);
+
+        Assert.That((paid, again), Is.EqualTo((40, 40)));
+        Assert.That(await SavedCoins(player.Id), Is.EqualTo(player.Coins + 40));
+    }
+
+    private static async Task<int> SavedCoins(Guid player)
+    {
+        await using var scope = Game.Services.CreateAsyncScope();
+        var found = await scope.ServiceProvider.GetRequiredService<Application.Players.IPlayerService>().FindAsync(player, CancellationToken.None);
+        return found?.Coins ?? throw new InvalidOperationException("no such player");
     }
 
     [Test]
@@ -42,10 +73,10 @@ public sealed class DjMixGrainTests
 
         await grain.Play(3);
         Game.GrainClock.Advance(TimeSpan.FromSeconds(60));
-        var none = await grain.Finish();
+        var none = await grain.FinishPaid();
         await grain.Start();
         Game.GrainClock.Advance(TimeSpan.FromSeconds(60));
-        var fresh = await grain.Finish();
+        var fresh = await grain.FinishPaid();
 
         Assert.Multiple(() =>
         {
@@ -57,7 +88,8 @@ public sealed class DjMixGrainTests
     [Test]
     public async Task ACatThatLeftTheClub_EarnsNothingAfterItLeft()
     {
-        var grain = GrainOf(Guid.NewGuid());
+        var (player, _) = await Game.SignInGuestAsync();
+        var grain = GrainOf(player.Id);
         await grain.Start();
         await grain.Play(3);
         Game.GrainClock.Advance(TimeSpan.FromSeconds(20));
@@ -66,7 +98,7 @@ public sealed class DjMixGrainTests
         await grain.Play(0);
         Game.GrainClock.Advance(TimeSpan.FromSeconds(120));
 
-        Assert.That(await grain.Finish(), Is.EqualTo(3 * 20 / DjMix.PointsPerCoin));
+        Assert.That(await grain.FinishPaid(), Is.EqualTo(3 * 20 / DjMix.PointsPerCoin));
     }
 
     [Test]

@@ -2,7 +2,9 @@ import {
   HttpTransportType, HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection, type IHttpConnectionOptions,
 } from "@microsoft/signalr";
 import type { FriendAction } from "./friends";
+import { droppedWords } from "./connectionNote";
 import { reconnectPolicy } from "./reconnect";
+import type { Place } from "./rejoin";
 import { appLog, hubTracer, serverFetch } from "./telemetry";
 import type { ModerationRequest, Sanction, Warning } from "./moderation";
 import type { ReportRequest } from "./safety";
@@ -340,6 +342,11 @@ export class GameConnection {
     return hubTracer.invoke(method, () => this.hub.invoke<T>(method, ...args));
   }
 
+  /** What the server knows this tab by, once it has entered a world. */
+  get knownAs(): string | undefined {
+    return this.tab;
+  }
+
   get up(): boolean {
     return this.hub.state === HubConnectionState.Connected;
   }
@@ -376,6 +383,26 @@ export class GameConnection {
       // A server from before it, during an update: as that server has a tab come back.
       if (error instanceof Error && error.message.includes("Method does not exist")) return this.enterWorld(worldId);
       throw error;
+    }
+  }
+
+  /**
+   * Back to where this tab was, by itself after a drop, after its room lost the cat, or on a page loaded anew: into the world
+   * as returnToWorld, and straight to the spot of the room the cat stood on, as far as the server lets it.
+   */
+  async returnTo(place: Place): Promise<RoomSnapshot> {
+    const { worldId, roomId, home, spot } = place;
+    try {
+      return this.entered(await this.call<RoomSnapshot>(
+        "ReturnToPlace", worldId, this.tab ?? place.tab ?? null, roomId, home ?? null, spot?.x ?? null, spot?.z ?? null,
+      ));
+    } catch (error) {
+      // A server from before it, during an update: through the world's first room, as that server has a tab come back.
+      if (!(error instanceof Error && error.message.includes("Method does not exist"))) throw error;
+      this.tab ??= place.tab;
+      const landed = await this.returnToWorld(worldId);
+      if (home === undefined && landed.roomId === roomId) return landed;
+      return await (home === undefined ? this.goToRoom(roomId) : this.visitHome(home)).catch(() => landed);
     }
   }
 
@@ -860,10 +887,14 @@ export class GameConnection {
   }
 }
 
-/** The server's message from a refused call, without SignalR's "An unexpected error occurred invoking..." prefix. */
+/** What SignalR says of a call made without a connection, or cut off with it. */
+const cutOff = /connection is not in the 'Connected' State|underlying connection being closed|WebSocket closed with status/;
+
+/** The server's message from a refused call (or that the connection is down, for one that never got there), without SignalR's "An unexpected error occurred invoking..." prefix. */
 export function messageOf(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
   const marker = "HubException: ";
   const at = text.lastIndexOf(marker);
-  return at >= 0 ? text.slice(at + marker.length) : text;
+  if (at >= 0) return text.slice(at + marker.length);
+  return cutOff.test(text) ? droppedWords : text;
 }
