@@ -6,7 +6,7 @@ import { doorMatColour } from "./doorShapes";
 import { doubledOutlines, partsFights } from "./drawnFights";
 import { houseColours, paintOf, paintSets, type PaintNames } from "./housePaint";
 import { houseStyles } from "./houseStyles";
-import { drawFreePlot, drawPlot } from "./lanePlot";
+import { drawFreePlot, drawPlot, gardenCount } from "./lanePlot";
 import { houseDoor, houseFront, houseOwnerOf, houseTitle, plotWidth, withPlots, yardDepth } from "./lanePlots";
 import { mergeParts } from "./props";
 import type { HouseLook, PlotView } from "./types";
@@ -71,10 +71,18 @@ describe("the outside of a house", () => {
     }
   }, 60_000);
 
-  it("nothing flickers on an empty plot", () => {
-    const { parts } = drawFreePlot();
+  it.each(Array.from({ length: gardenCount }, (_, turn) => turn))("nothing flickers in the garden on an empty plot, and only low things stand past where a house would (%i)", (turn) => {
+    const { parts } = drawFreePlot(turn);
 
     expect([...partsFights(parts), ...partsFights(parts, true), ...doubledOutlines(parts)]).toEqual([]);
+    expect(parts.filter(({ at: [x, y, z] }) => y < 1 && (Math.abs(x) > 1.95 || z < -1.6 || z > 1.45))).toEqual([]);
+  });
+
+  it("no two gardens side by side are alike", () => {
+    const seen = Array.from({ length: gardenCount }, (_, turn) => JSON.stringify(drawFreePlot(turn).parts));
+
+    expect(new Set(seen).size).toBe(gardenCount);
+    expect(drawFreePlot(gardenCount)).toEqual(drawFreePlot(0));
   });
 
   it("costs a phone little: 6,500 triangles with a full yard, and fewer than 5,500 on the whole", () => {

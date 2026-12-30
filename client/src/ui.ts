@@ -10,7 +10,7 @@ import { canGoTo, friendButtons, friendStatus, sections, whereIs, type FriendAct
 import { furFace, worldFace } from "./catFace";
 import { hasMap } from "./islandMap";
 import type { Climate } from "./weather";
-import { visitorChoices, type FurnitureLeft } from "./home";
+import { laneNote, visitorChoices, type FurnitureLeft } from "./home";
 import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import { catnipPanel, type HaulMaker } from "./catnipDialog";
 import { herdingPanel, type HerdMaker } from "./herdingDialog";
@@ -511,6 +511,7 @@ export class Overlay {
     const choice = this.root.querySelector<HTMLSelectElement>("#home-visitors");
     if (choice) {
       choice.value = visitors;
+      showLightsOf(this.root, visitors);
     }
   }
 
@@ -1423,6 +1424,12 @@ function frameRateChooser(frame: FrameRateChoice): HTMLElement {
   return el("p", { className: "frame-rate" }, label, choice);
 }
 
+/** The lights' switch is there while the house is: a home open to anyone alone has one on the lane. */
+function showLightsOf(within: ParentNode, visitors: HomeVisitors): void {
+  const lights = within.querySelector<HTMLElement>(".lights");
+  if (lights) lights.hidden = visitors !== "Anyone";
+}
+
 /** Whether the house's windows may tell that its owner is about. */
 function lightsSwitch(home: HomeControls): HTMLElement[] {
   const { keepLightsOff } = home;
@@ -1448,11 +1455,16 @@ function homeTools(home: HomeControls): HTMLElement {
   choice.addEventListener("change", () => home.letIn(choice.value as HomeVisitors));
   const label = el("label", { text: "Who can visit" });
   label.htmlFor = choice.id;
-  return el("div", { className: "home-tools", id: "home-tools" },
+  const note = home.keepLightsOff ? [el("small", { className: "lane-note", id: "lane-note", text: laneNote })] : [];
+  if (note.length > 0) choice.setAttribute("aria-describedby", "lane-note");
+  const tools = el("div", { className: "home-tools", id: "home-tools" },
     button("Decorate", home.decorate, "primary"),
     el("span", { className: "visitors" }, label, choice),
     ...lightsSwitch(home),
+    ...note,
   );
+  showLightsOf(tools, home.visitors);
+  return tools;
 }
 
 /**

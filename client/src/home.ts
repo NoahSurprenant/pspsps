@@ -89,16 +89,14 @@ export function isOwnHome(home: HomeView | null | undefined, playerId: string | 
   return !!home && home.ownerId === playerId;
 }
 
-/** What the owner is told once they've changed who may visit. */
-export function visitorsMessage(visitors: HomeVisitors): string {
-  switch (visitors) {
-    case "Friends":
-      return "Only your friends can visit now.";
-    case "Anyone":
-      return "Any cat can visit now.";
-    case "Nobody":
-      return "Nobody can visit now.";
-  }
+/** What the owner reads by the choice of who may visit, where there is a lane. */
+export const laneNote = "A home open to anyone has its house on Cat Homes Lane.";
+
+/** What the owner is told once they've changed who may visit from <before>, and what that means for their house on the <lane>, if there is one. */
+export function visitorsMessage(visitors: HomeVisitors, before: HomeVisitors, lane: boolean): string {
+  const now = { Friends: "Only your friends can visit now.", Anyone: "Any cat can visit now.", Nobody: "Nobody can visit now." }[visitors];
+  if (!lane || (visitors === "Anyone") === (before === "Anyone")) return now;
+  return `${now} ${visitors === "Anyone" ? "Your house goes up on Cat Homes Lane." : "Your house is off Cat Homes Lane, its look kept."}`;
 }
 
 /** Whether a player card offers "Visit home": the cat's home lets the player in, and the player isn't in it already. */

@@ -101,8 +101,14 @@ describe("canVisitFromCard", () => {
 describe("visitors", () => {
   it("offers the server's three choices, and says each", () => {
     expect(visitorChoices.map((c) => c.value)).toEqual(["Friends", "Anyone", "Nobody"]);
-    expect(visitorsMessage("Nobody")).toBe("Nobody can visit now.");
-    expect(visitorsMessage("Anyone")).toBe("Any cat can visit now.");
+    expect(visitorsMessage("Nobody", "Anyone", false)).toBe("Nobody can visit now.");
+    expect(visitorsMessage("Anyone", "Friends", false)).toBe("Any cat can visit now.");
+  });
+
+  it("says what the choice means for the house on the lane, only when it changes that", () => {
+    expect(visitorsMessage("Anyone", "Friends", true)).toBe("Any cat can visit now. Your house goes up on Cat Homes Lane.");
+    expect(visitorsMessage("Nobody", "Anyone", true)).toBe("Nobody can visit now. Your house is off Cat Homes Lane, its look kept.");
+    expect(visitorsMessage("Friends", "Nobody", true)).toBe("Only your friends can visit now.");
   });
 
   it("knows the player's own home", () => {

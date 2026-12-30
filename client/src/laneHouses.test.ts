@@ -41,7 +41,7 @@ describe("the houses on the lane", () => {
     expect([house("a"), house("b") !== null, houses.waiting]).toEqual([null, true, 2]);
     all(houses);
     expect(house("b")?.position.x).toBe(6);
-    expect(scene.getMeshByName("house-c-sign")).not.toBeNull();
+    expect(house("c"), "a garden while it is nobody's").not.toBeNull();
   });
 
   it("change alone: a neighbour who goes dark is drawn again, the others stay the very meshes they were", () => {
@@ -61,14 +61,14 @@ describe("the houses on the lane", () => {
     expect(houses.waiting, "an older word come late").toBe(0);
   });
 
-  it("answer a tap: the house, the mailbox, the sign of an empty plot, and nothing else", () => {
+  it("answer a tap: the house and the mailbox, and nothing on an empty plot", () => {
     const houses = make([plot("a")]);
     all(houses);
     const on = (name: string) => houses.tapped(scene.getMeshByName(name));
 
     expect(on("house-a-house")).toMatchObject({ on: "house", plot: { ownerId: "owner-a" } });
     expect(on("house-a-mailbox")?.on).toBe("mailbox");
-    expect(on("house-b-sign")).toMatchObject({ on: "sign", plot: { plot: "b", ownerId: null } });
+    expect([on("house-b"), scene.meshes.filter(({ name, isPickable }) => name.startsWith("house-b") && isPickable)]).toEqual([undefined, []]);
     expect(on("house-a")).toBeUndefined();
     expect(house("a")?.isPickable).toBe(false);
   });

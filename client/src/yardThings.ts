@@ -1,10 +1,11 @@
 // What stands in a front yard on Cat Homes Lane: the yard things and fences of the server's HouseCatalog, the mailbox, the
-// stepping stones, and the sign on a plot nobody has.
+// stepping stones, and what grows on a plot nobody has.
 import { Builder, ball, box, disc, eighth, pawPink, tube, type Built, type Spot3 } from "./houseBuilder";
 import { darker, lighter, type Paint } from "./housePaint";
 import { ink } from "./props";
 
 const quarter = Math.PI / 2;
+const noPaint: Paint = { wall: "", roof: "", door: "", trim: "" };
 /** Colours snow never lies on (weather.ts, snowless): a pond's water stays water in winter. */
 const water = "#5fb8e6";
 const ripple = "#8fd8f2";
@@ -218,14 +219,17 @@ export function buildPath(near: number, far: number): Built {
   return yard;
 }
 
-/** A plot nobody has: a sign with a little house on it, and a few flowers. */
-export function buildFreePlot(): Built {
-  const yard = new Builder({ wall: "", roof: "", door: "", trim: "" });
-  const wood = "#a8733f";
-  for (const x of [-0.5, 0.5]) yard.add(box(0.12, 1.3, 0.12, [x, 0.65, 0], wood));
-  yard.add(box(1.5, 0.9, 0.1, [0, 1.35, -0.1], "#ffe2a6"), box(0.46, 0.34, 0.03, [0, 1.24, -0.16], "#d9573f", { plain: true }), tube(0.78, 0.04, [0, 1.5, -0.17], "#d9573f", { sides: 3, plain: true, turn: [quarter, 0, 0] }));
-  yard.add(box(0.13, 0.2, 0.03, [0, 1.17, -0.18], "#ffe2a6", { plain: true }));
-  for (const side of [-1, 1]) yard.add(tube(0.34, 0.32, [side * 0.5, 1.92, -0.1], "#ffe2a6", { sides: 4, top: 0, turn: [0, 0, -side * 0.12] }));
-  for (const [x, z, colour] of [[-1.5, 0.4, "#ff8fb0"], [1.5, -0.2, "#ffd23f"], [-1.1, -1.2, "#ffffff"], [1.2, 1.1, "#c9a2f2"]] as const) yard.add(ball(0.5, [x, 0.14, z], "#5fa352", { height: 0.3 }), ball(0.17, [x, 0.34, z - 0.06], colour, { plain: true }));
+/** A round tree in leaf, its trunk at the origin. */
+export function buildLeafyTree(): Built {
+  const yard = new Builder(noPaint);
+  yard.add(tube(0.34, 1.5, [0, 0.75, 0], "#7a5a3a", { sides: 8, top: 0.26 }), ball(1.9, [0, 2.15, 0], "#4f9a4a", { height: 1.7 }), ball(1.25, [0.55, 2.65, -0.15], "#5fae55", { height: 1.1 }), ball(1.05, [-0.62, 2.45, -0.25], "#5fae55", { height: 0.9 }));
+  return yard;
+}
+
+/** A low bush, with a few flowers of <colour> in it. */
+export function buildBush(colour: string): Built {
+  const yard = new Builder(noPaint);
+  yard.add(ball(0.95, [0, 0.3, 0], "#4f9a4a", { height: 0.72 }), ball(0.62, [0.42, 0.24, -0.16], "#68b45a", { height: 0.5 }));
+  for (const [x, y, z] of [[-0.2, 0.55, -0.27], [0.1, 0.64, -0.16], [0.46, 0.43, -0.34]] as const) yard.add(ball(0.15, [x, y, z], colour, { plain: true }));
   return yard;
 }

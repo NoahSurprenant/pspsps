@@ -460,7 +460,7 @@ export class RoomScene {
     this.standClicked = handler;
   }
 
-  /** A house on the lane tapped (its door), a mailbox, or the sign of an empty plot. */
+  /** A house on the lane tapped (its door), or a mailbox. */
   onPlotClicked(handler: (plot: PlotView, on: PlotTap) => void): void {
     this.plotClicked = handler;
   }

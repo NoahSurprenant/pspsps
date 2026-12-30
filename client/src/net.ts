@@ -815,14 +815,9 @@ export class GameConnection {
     return this.call<RoomSnapshot>("VisitHome", ownerId);
   }
 
-  /** Goes to the player's own front yard on Cat Homes Lane, with a plot from then on if they had none. */
+  /** Goes to the player's own front yard on Cat Homes Lane, or to its start while their house isn't on it. */
   goToMyYard(): Promise<RoomSnapshot> {
     return this.call<RoomSnapshot>("GoToMyYard");
-  }
-
-  /** Takes an empty plot for the player's house: the plot it stands on after. */
-  takePlot(plotId: string): Promise<PlotView> {
-    return this.call<PlotView>("TakePlot", plotId);
   }
 
   /** What the outside of the player's house can be made of, and how it looks. */

@@ -190,7 +190,7 @@ async function makeStage(): Promise<RoomScene> {
       void openCard(playerId);
     }
   });
-  // A plot of Cat Homes Lane: into the house, its owner's card, or the player's own house onto an empty one.
+  // A plot of Cat Homes Lane: into the house, or its owner's card.
   made.onPlotClicked((plot, on) => houseKeeper.tapped(plot, on));
   // The shop's catalogue stand: the cat walks up to it, and the catalogue opens.
   made.onStandClicked((stand) => void readCatalogue(stand));
@@ -2558,10 +2558,13 @@ function applyHome(home: HomeView, here: Room | undefined = room): void {
   drawDecorating();
 }
 
+/** Whether there is a lane for houses to stand on. */
+const hasLane = (snapshot: RoomSnapshot | undefined): boolean =>
+  snapshot?.worldMap?.places.some((place) => place.id === HOMES_PLACE && place.roomId !== null) === true;
+
 /** The switch for the lights of the player's house, once there is a lane for it to stand on. */
 function lightsOf(home: HomeView, snapshot: RoomSnapshot): { lightsOff?: boolean; keepLightsOff?: (off: boolean) => void } {
-  const open = snapshot.worldMap?.places.some((place) => place.id === HOMES_PLACE && place.roomId !== null);
-  return open ? { lightsOff: home.lightsOff === true, keepLightsOff: (off) => void keepLightsOff(off) } : {};
+  return hasLane(snapshot) ? { lightsOff: home.lightsOff === true, keepLightsOff: (off) => void keepLightsOff(off) } : {};
 }
 
 /** Keeps the lights of the player's house off, so that it tells nobody they are online, or no longer. */
@@ -2576,9 +2579,11 @@ async function keepLightsOff(off: boolean): Promise<void> {
 
 /** Changes who may visit the player's home; whoever may no longer stay is sent out. */
 async function letIn(visitors: HomeVisitors): Promise<void> {
+  const before = room?.snapshot.home?.visitors ?? visitors;
+  const lane = hasLane(room?.snapshot);
   const home = await changeHome(() => connection.letIntoHome(visitors));
   if (home) {
-    overlay.toast(visitorsMessage(home.visitors));
+    overlay.toast(visitorsMessage(home.visitors, before, lane));
   } else if (room?.snapshot.home) {
     overlay.setVisitors(room.snapshot.home.visitors);
   }

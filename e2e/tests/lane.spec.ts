@@ -20,9 +20,9 @@ const plotOf = (page: Page, playerId: string) => page.evaluate((id) => {
 const housesDrawn = (page: Page): Promise<void> =>
   expect.poll(() => page.evaluate(() => window.pspsps?.lane().waiting), { message: "every house is drawn", timeout: 60_000 }).toBe(0);
 
-// Cat Homes Lane, by the map's pin: the player's own front yard, their house painted there while another cat stands by and sees
-// it, in at the door, the lights kept off, and out again into the yard. The other cat's focus stays on the door it is on as the
-// lights there change.
+// A player's house is up before they do anything for it: the lane gives plots by itself. Then, by the map's pin, their own front
+// yard, their house painted there while another cat stands by and sees it, in at the door, the lights kept off, and out again
+// into the yard; and no house while the home is closed. The other cat's focus stays on the door it is on as the lights there change.
 test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, goes in, and keeps its lights off", async ({ page, browser }) => {
   test.setTimeout(240_000);
   const me = await enterWorld(page, "Tabby");
@@ -30,10 +30,10 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
   try {
     await enterWorld(tom.page, "Tabby");
     const drawn = await tom.page.evaluate(() => window.pspsps?.roomsDrawn());
+    await expect.poll(async () => (await plotOf(tom.page, me))?.lit, { message: "its house is up, its lights on, for the others", timeout: 60_000 }).toBe(true);
     await page.getByRole("button", { name: "World map" }).click();
     await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cat-homes"]').click();
     await expect.poll(() => page.evaluate(() => window.pspsps?.room()?.snapshot.roomId), { timeout: 20_000 }).toMatch(/^cat-homes-/);
-    await expect.poll(async () => (await plotOf(tom.page, me))?.lit, { message: "its lights are on for the others", timeout: 20_000 }).toBe(true);
 
     await page.getByRole("button", { name: "Paint your house" }).click();
     await expect(page.getByRole("heading", { name: "Your house" })).toBeVisible();
@@ -66,10 +66,22 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
     await expect(house).toHaveAccessibleName(/house$/);
     await expect(house, "told anew, the door keeps the focus").toBeFocused();
 
-    await page.getByRole("button", { name: /to the front yard$/ }).focus();
+    await page.getByRole("button", { name: /to Cat Homes Lane$/ }).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveTitle(/^Cat Homes (Lane|Hollow) · pspsps$/, { timeout: 30_000 });
     await expect(page.getByRole("button", { name: "Paint your house" }), "it stands in its own yard").toBeVisible();
+
+    // Closed to all but friends, the home has no house here from that moment; opened again, it is back.
+    await page.getByRole("button", { name: "Through the door to your house" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveTitle(/'s home · pspsps$/, { timeout: 30_000 });
+    await page.getByLabel("Who can visit").selectOption("Friends");
+    await expect(page.getByText("Your house is off Cat Homes Lane, its look kept.")).toBeVisible();
+    await expect(page.getByLabel("Keep my lights off")).toBeHidden();
+    await expect.poll(() => plotOf(tom.page, me), { message: "the others see it gone", timeout: 20_000 }).toBeUndefined();
+    await expect(house).toHaveCount(0);
+    await page.getByLabel("Who can visit").selectOption("Anyone");
+    await expect.poll(async () => (await plotOf(tom.page, me))?.roof, { message: "back as it was painted", timeout: 20_000 }).toBe(roof);
   } finally {
     await tom.close();
   }
@@ -78,7 +90,8 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
 // The whole of what the paintbrush opens is at hand on the smallest screens, and is pictured (dojo-pictures/lane-panel-*.png).
 test("the paintbrush's panel fits a phone, held upright or sideways", async ({ page }) => {
   test.setTimeout(180_000);
-  await enterWorld(page, "Tabby");
+  const me = await enterWorld(page, "Tabby");
+  await expect.poll(() => plotOf(page, me), { message: "its house is up", timeout: 60_000 }).toBeTruthy();
   await page.getByRole("button", { name: "World map" }).click();
   await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cat-homes"]').click();
   await page.getByRole("button", { name: "Paint your house" }).click({ timeout: 30_000 });

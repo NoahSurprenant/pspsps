@@ -679,7 +679,7 @@ collars in code (`client/src/wearables.ts`), on the cat model's head-top and nec
 
 Every player has a **home** (`Home`, an aggregate of its own, keyed by its owner): a room of their own, in no world's
 catalogue. Every home has the same floor plan (`Home.Layout`), with a door out by the back wall that leads to its
-own front yard (Cat Homes Lane, below), in whichever world the cat came from; a cat in a home is still in that world (its place there
+own front yard (Cat Homes Lane, below; the lane's start while its house isn't there), in whichever world the cat came from; a cat in a home is still in that world (its place there
 counts against the world's cap). A home's room grain is the same `RoomGrain`, keyed `homes/<owner>` (`RoomKey.ForHome`):
 on activation it reads the home from the database instead of the catalogue. The snapshot carries the home
 (`HomeView`), and the hub fills in the world the cat is in.
@@ -693,7 +693,8 @@ walks between them, and off each other). `Version` is a concurrency token, so tw
 decided one after the other (`HomeService`), and a home is saved only once its owner first changes it. A change is
 saved, then shown to whoever is in the home (`IRoomGrain.Furnish`, `HomeChanged`).
 
-The owner chooses who may come in (`HomeVisitors`): their friends (every home starts so), anyone, or nobody; the owner
+The owner chooses who may come in (`HomeVisitors`): anyone (every new cat's home starts so, `Home.OfNewCat`), their friends, or nobody; a cat from
+before homes started open, who never changed anything in theirs, has no home kept, which means friends; the owner
 always may (`Home.MayVisit`). Visiting checks it (`HomeService.VisitAsync`), and "Go to" a friend who is in a home visits
 that home on the same terms. When the owner makes it stricter, the hub asks the home who is in it, the home's rule says
 who may no longer stay (`HomeService.MustLeaveAsync`), and the room sends them out (`IRoomGrain.SendOut`): each tab
@@ -725,12 +726,18 @@ map's pin goes home.
 
 There is one lane for the whole game, the same in every world. The database is the truth (`lane_plots`: a plot has one owner, a player
 one plot; the look and the lights are on the `Home`), and one grain, `ILaneGrain`, gives plots, keeps them in memory and looks again
-every 30 seconds: at the database, at the plots the content has, and at who is online, which it asks each owner's session. A player gets
-a plot the first time they come out of their own home, go to their yard by the map's pin, or tap an empty plot's sign: the one they
-tapped, else the free one nearest a friend's, else the first free (`LaneRoom.Find`). A house stays while its owner is away, until every
-plot is taken and somebody needs one: then the guest away longest makes room, and with no guest to go the player away longest; never
-one who is online or was in the last ten minutes. Their look comes back with them on another plot. When everybody is about, the
-newcomer is told so at the start of the lane, and their home works as always. A banned player's plot is freed.
+every 30 seconds: at the database, at the plots the content has, and at who is online, which the worlds say, one call each.
+
+**Who has a house there:** a cat whose home is open to anyone, whatever they do or don't do for it. A look gives everyone online with
+such a home and no plot one (`LaneRoom.Find`: the free one nearest a friend's, else the first free), the first to come first. A house
+stays when its owner leaves the game, until every plot is taken and somebody online has none: then the guest away longest makes room, and
+with no guest to go the player away longest; never one who is online or was in the last two minutes (a page loading again, an update),
+and nobody in the lane's first minute on a pod, while the worlds count their cats in again. With more cats online than plots they wait
+their turn and are told nothing. A home that is closed, or open to friends only, has no house: it is off the lane with the owner's
+choice (`VisitorsChanged`), so a door there never leads to a home that doesn't let any cat in, and its look comes back with it. A banned
+player's plot is freed. Being in the admins' preview world gets nobody a plot. What happens between looks (a cat comes, a home opens, a
+plot goes free) only brings the next look forward, by a second: everybody coming back after an update is one look and one message.
+A plot nobody has is a little garden, with nothing to tap.
 
 A tab gets every plot with the open world's snapshot (`RoomSnapshot.Lane`), and each change as `LaneChanged`, to every tab outdoors in
 the worlds everyone plays; of two views of a plot the one with the higher version counts. A lane that doesn't answer within two seconds
@@ -749,7 +756,8 @@ The browser draws each house as a mesh of its own (`laneHouses.ts`; what it is m
 `lanePlot.ts`), its lit panes as a second one that keeps out of the evening's grade: a change builds that one house again, one house a
 frame, the nearest first. Faces nobody can see are left out (`unseenFaces.ts`), and a test holds a house with a full yard to 6,500
 triangles. A house's door has no mat: the painted door on its step says what it is. It is a door like any other to walk into (`houseDoor`), but goes by `VisitHome`, so the owner's choice of who may
-come in holds; its mailbox opens the owner's card. A cat that comes out of a home stands in that home's front yard.
+come in holds; its mailbox opens the owner's card. A cat that comes out of a home stands in that home's front yard, or at the
+lane's start.
 
 ## Pets
 

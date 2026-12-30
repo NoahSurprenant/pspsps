@@ -2752,6 +2752,18 @@ button.danger {
   gap: 0.4rem;
 }
 
+.home-tools .lights[hidden] {
+  display: none;
+}
+
+/* What the choice of visitors means outdoors, in a line of its own under it. */
+.home-tools .lane-note {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: var(--size-small);
+  line-height: 1.15;
+}
+
 .home-tools .lights input {
   width: 1.4rem;
   height: 1.4rem;
