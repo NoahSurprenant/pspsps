@@ -1,7 +1,7 @@
 # Privacy: what is kept about players
 
 What the server keeps about who plays and where from, and who sees it: the game's admins, on `/admin` (architecture.md,
-"Moderation" and "Network bans"), and nobody else.
+"Moderation" and "Network bans"), and nobody else, but for what a line below says every player sees.
 
 - **Addresses.** For each player, the networks they played from in the last 7 days: the IP address they last used on each,
   a keyed hash of the network (HMAC-SHA256 with the server's secret `Moderation:AddressKey`), and when they were first and

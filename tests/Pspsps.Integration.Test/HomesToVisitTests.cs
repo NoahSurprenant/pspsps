@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Pspsps.Application.Abstractions;
 using Pspsps.Application.Friends;
 using Pspsps.Application.Homes;
+using Pspsps.Application.Players;
 using Pspsps.Application.Safety;
 using Pspsps.Domain.Homes;
 using Pspsps.Domain.Moderation;
@@ -12,7 +13,6 @@ using Pspsps.Domain.Players;
 using Pspsps.Infrastructure.Persistence;
 using Pspsps.Server.Game;
 using Pspsps.Server.Hubs;
-using static Pspsps.Integration.Test.PlayerServiceTests;
 
 namespace Pspsps.Integration.Test;
 
@@ -31,7 +31,7 @@ public sealed class HomesToVisitTests
     // A cat called <name>, last about <ago>.
     private static async Task<Guid> CatAsync(string name, TimeSpan ago)
     {
-        var cat = await NewPlayerAsync();
+        var cat = (await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None)).Id;
         await CalledAsync(cat, name, ago);
         return cat;
     }
@@ -49,7 +49,7 @@ public sealed class HomesToVisitTests
         await Game.Get<IFriendService>().AcceptAsync(other, one, CancellationToken.None);
     }
 
-    private static Task LetInAsync(Guid owner, HomeVisitors visitors) => Homes.LetInAsync(owner, visitors, CancellationToken.None);
+    private static Task<HomePlan> LetInAsync(Guid owner, HomeVisitors visitors) => Homes.LetInAsync(owner, visitors, CancellationToken.None);
 
     [Test]
     public async Task FriendsComeFirst_ThenOwnersOnline_ThenByWhenTheyWereAbout_AndLightsKeptOffTellNothing()
