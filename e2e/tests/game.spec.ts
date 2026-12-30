@@ -1754,6 +1754,37 @@ test("a tab nobody sees that loads an update by itself is back where its cat sto
   }
 });
 
+test("a page refreshed again on its way back still gets there", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { page, close } = await newPlayer(browser);
+  try {
+    await watchWayBack(page);
+    // The way back never answered while <held>.
+    let held = false;
+    let asked = 0;
+    await page.routeWebSocket(/\/hubs\/game/, (socket) => {
+      const server = socket.connectToServer();
+      socket.onMessage((message) => {
+        if (held && String(message).includes('"ReturnToPlace"')) asked++;
+        else server.send(message);
+      });
+    });
+    const me = await enterWorld(page, "Calico");
+    await standInTheCafe(page, me);
+    await startWatching(page, me);
+
+    held = true;
+    await page.reload();
+    await expect.poll(() => asked, { timeout: 30_000 }).toBe(1);
+    held = false;
+    await page.reload();
+
+    await isBackInTheCafe(page, me);
+  } finally {
+    await close();
+  }
+});
+
 test("a tab whose connection comes back finds its cat where it stood, with nothing in between", async ({ browser }) => {
   test.setTimeout(120_000);
   const { page, close } = await newPlayer(browser);
@@ -1763,6 +1794,8 @@ test("a tab whose connection comes back finds its cat where it stood, with nothi
     const me = await enterWorld(page, "Siamese");
     await standInTheCafe(page, me);
     await startWatching(page, me);
+    // A line half written.
+    await page.getByPlaceholder("Say something…").fill("I was about to s");
 
     line.cut();
     await expect(page.locator(".connection-note")).toBeVisible({ timeout: 15_000 });
@@ -1776,6 +1809,8 @@ test("a tab whose connection comes back finds its cat where it stood, with nothi
 
     await expect(page.locator(".connection-note")).toHaveCount(0);
     await isBackInTheCafe(page, me);
+    await expect(page.getByPlaceholder("Say something…")).toHaveValue("I was about to s");
+    await expect(page.getByPlaceholder("Say something…")).toBeFocused();
   } finally {
     await close();
   }

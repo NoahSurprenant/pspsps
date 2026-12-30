@@ -713,6 +713,36 @@ test("the sack trolley in the Cat Café opens Catnip Haul over the whole screen"
   await expect(dialog).toBeHidden();
 });
 
+test("out in the open world a cat is back where it stood, after a lost connection and after a refresh", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    const me = await enterWorld(page, "Siamese", 30_000);
+    const here = async (): Promise<Spot> => {
+      const cat = (await cats(page))[me];
+      return { x: cat?.x ?? NaN, z: cat?.z ?? NaN };
+    };
+    const spawn = await here();
+    await page.evaluate(({ x, z }) => window.pspsps?.walk(x - 3, z + 1.5), spawn);
+    await expect.poll(async () => Math.hypot((await here()).x - spawn.x, (await here()).z - spawn.z)).toBeGreaterThan(1.5);
+    const stood = await here();
+    const drawn = await page.evaluate(() => window.pspsps?.roomsDrawn() ?? 0);
+
+    line.cut();
+    await expect(page.locator(".connection-note")).toBeVisible({ timeout: 15_000 });
+    line.mend();
+    await expect.poll(() => page.evaluate(() => window.pspsps?.roomsDrawn() ?? 0), { timeout: 60_000 }).toBeGreaterThan(drawn);
+    expect(await here()).toEqual(stood);
+
+    await page.reload();
+    await expectRoom(page, "Town Square", 30_000);
+    expect(await here()).toEqual(stood);
+  } finally {
+    await close();
+  }
+});
+
 test("a game of the player's own goes on while the connection is down, and after it is back", async ({ browser }) => {
   test.setTimeout(180_000);
   const { page, close } = await newPlayer(browser);

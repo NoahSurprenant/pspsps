@@ -3161,6 +3161,66 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task ReturnToPlace_InTheOpenWorld_NeverMovesACatThatIsStillThere()
+    {
+        var hub = Hub(SealedCafeOffTheOpenWorld());
+        _room.JoinAt(default!, default!, default, default, default).ReturnsForAnyArgs(SnapshotOf("town-square", "Town Square"));
+        await hub.EnterWorld("tabby");
+        _room.Has(Tom.Id, Connection).Returns(true);
+
+        await hub.ReturnToPlace("tabby", Connection, "town-square", null, 3, 4);
+
+        // Neither put at the spot, nor taken out and in again with its walk and its waits begun anew.
+        await _room.DidNotReceiveWithAnyArgs().JoinAt(default!, default!, default, default, default);
+        await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
+    }
+
+    [Test]
+    public async Task ReturnToPlace_FromAnotherRoomWhereTheCatIs_GoesIn_WhereAnyCatDoes()
+    {
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _room.Has(Tom.Id, Connection).Returns(true);
+
+        await hub.ReturnToPlace("tabby", Connection, "cafe", null, 3, 4);
+
+        await _cafe.DidNotReceiveWithAnyArgs().JoinAt(default!, default!, default, default, default);
+        await _cafe.ReceivedWithAnyArgs(1).Join(default!, default!, default);
+    }
+
+    [Test]
+    public async Task ReturnToPlace_InTheOpenWorld_PutsACatItLostWhereItStood()
+    {
+        var hub = Hub(SealedCafeOffTheOpenWorld());
+        _room.JoinAt(default!, default!, default, default, default).ReturnsForAnyArgs(SnapshotOf("town-square", "Town Square"));
+        await hub.EnterWorld("tabby");
+        _room.Has(Tom.Id, Connection).Returns(false);
+
+        await hub.ReturnToPlace("tabby", Connection, "town-square", null, 3, 4);
+
+        await _room.Received(1).JoinAt(Arg.Any<PlayerCard>(), Connection, "town-square", 3, 4);
+    }
+
+    [Test]
+    public async Task ReturnToPlace_AfterItsRoomWasLostWhileTheHomeWasAsked_DoesNotLeaveThatRoomAgain()
+    {
+        var home = HomeOf(Felix);
+        home.JoinAt(default!, default!, default, default, default).ReturnsForAnyArgs(SnapshotOf("home", "Felix's home"));
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        _homes.VisitAsync(Tom.Id, Felix, Arg.Any<CancellationToken>()).Returns(_ =>
+        {
+            // A renewal found the room without the cat meanwhile.
+            _heartbeat.Track(Connection, new ConnectionPlace(Tom.Id, "tabby", null));
+            return "Felix";
+        });
+
+        await hub.ReturnToPlace("tabby", Connection, "home", Felix, 1, 1);
+
+        await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
+    }
+
+    [Test]
     public async Task ReturnToPlace_AfterOnlyItsRoomWasLost_KeepsItsPlaceInTheWorld()
     {
         _cafe.JoinAt(default!, default!, default, default, default).ReturnsForAnyArgs(SnapshotOf("cafe", "Cat Café"));
