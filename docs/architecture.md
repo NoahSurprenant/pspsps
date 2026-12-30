@@ -191,7 +191,7 @@ once every ten seconds, so everyone who sees the cat hears it; a home, or a room
 breaks a long line between words, a word too wide for a line (a link, writing without spaces) inside it, and hangs by its
 bottom over the cat's name; a long line shows longer (`client/src/look.ts`).
 
-The room bar, a cat's collar, shows the coins, and Friends, the map (where there are at least three public rooms) and
+The room bar, a cat's collar, shows the coins, and Friends, the map (where there are at least three public rooms, and in every home, whose snapshot lists no rooms but carries the map: there Cat Homes Lane is "you are here", leading nowhere from the player's own home and home from a friend's) and
 Worlds as pictures, their words kept as their names and tooltips. The room's name is the page's title ("Cat Café · pspsps"),
 which the tab and screen readers say. A tap on the room goes to the first of these along its
 ray, not the nearest: another cat (its card), a door, the pond, the player's own cat (their own card), the catalogue

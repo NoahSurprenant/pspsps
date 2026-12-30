@@ -1,5 +1,5 @@
 import { el } from "./dom";
-import { MARKER_SOUTH, goLabel, isOpen, placeName, screenPoint, shouldTravel, tripTo, type Trip } from "./islandMap";
+import { MARKER_SOUTH, goLabel, isHere, isOpen, placeName, screenPoint, shouldTravel, tripTo, type Standing, type Trip } from "./islandMap";
 import { labelSides } from "./mapLabels";
 import type { IslandScene } from "./islandScene";
 import { WHOLE, ZOOM, panBy, project, zoomAt, type Frame } from "./mapZoom";
@@ -9,7 +9,9 @@ import type { MapPlaceView, RoomSnapshot } from "./types";
  * The island: a 3D picture with a named button on every place, and a line saying what the chosen place is. A place that
  * isn't built yet is on the map, marked "coming soon", but can't be entered.
  */
-export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, goHome: () => void): HTMLElement {
+export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, goHome: () => void, ownHome = false): HTMLElement {
+  // A home is on Cat Homes Lane: its pin is "you are here", and leads home only from a home that is not the player's own.
+  const at: Standing = { roomId: room.roomId, home: room.home ? (ownHome ? "own" : "visiting") : null };
   const places = room.worldMap?.places;
   if (!places?.length) {
     // A snapshot from an older pod has the public destinations only.
@@ -66,13 +68,13 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, go
   const show = (place: MapPlaceView | null) => {
     selected = place;
     for (const [id, marker] of markers) marker.classList.toggle("selected", id === place?.id);
-    go.hidden = !place || !tripTo(place, room.roomId);
+    go.hidden = !place || !tripTo(place, at);
     if (!place) {
       caption.textContent = "Choose a place on the island.";
       return;
     }
     let state = "Coming soon.";
-    if (place.roomId === room.roomId) state = "You are here.";
+    if (isHere(place, at)) state = "You are here.";
     else if (isOpen(place)) state = "";
     caption.textContent = [place.name, place.blurb, state].filter(Boolean).join(" · ");
     go.textContent = goLabel(place);
@@ -81,7 +83,7 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, go
     if (trip?.kind === "room") travel(trip.roomId);
     else if (trip?.kind === "home") goHome();
   };
-  go.addEventListener("click", () => selected && leave(tripTo(selected, room.roomId)));
+  go.addEventListener("click", () => selected && leave(tripTo(selected, at)));
 
   for (const place of places) {
     const name = el("span", { className: "map-name", text: place.name });
@@ -92,14 +94,14 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, go
     marker.dataset.place = place.id;
     marker.dataset.room = place.roomId ?? "";
     marker.classList.toggle("map-closed", !isOpen(place));
-    marker.setAttribute("aria-label", placeName(place, room.roomId));
-    if (place.roomId === room.roomId) marker.setAttribute("aria-current", "location");
+    marker.setAttribute("aria-label", placeName(place, at));
+    if (isHere(place, at)) marker.setAttribute("aria-current", "location");
     home.set(place.id, screenPoint(place.x, place.z - MARKER_SOUTH));
     marker.addEventListener("click", (event) => {
       const touch = (event as PointerEvent).pointerType ?? "";
       const again = selected?.id === place.id;
       show(place);
-      if (shouldTravel(again, touch)) leave(tripTo(place, room.roomId));
+      if (shouldTravel(again, touch)) leave(tripTo(place, at));
     });
     marker.addEventListener("pointerenter", (event) => {
       if (event.pointerType === "mouse" && !selected) caption.textContent = place.name;

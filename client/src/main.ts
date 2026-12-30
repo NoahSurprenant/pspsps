@@ -1382,7 +1382,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
     overlay.closeDialog();
     pick(() => goTo(roomId, shown));
   };
-  // The map's Cat Homes Lane takes the cat to its own home (a home has no map button, so it is never asked from one).
+  // The map's Cat Homes Lane takes the cat to its own home (from a friend's home too; in its own it leads nowhere).
   const goHomeFromMap = () => {
     if (room !== shown || picking) return;
     doorWalks.callOff();
@@ -1600,6 +1600,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
       activity: (prop) => useActivity(view.drawnProp(prop, snapshot)),
       travel,
       goHome: goHomeFromMap,
+      ownHome: isOwnHome(home, me?.id),
       // Not while decorating, whose taps place furniture.
       aim: { toggle: () => { if (!decorating) aiming.toggle(); }, cancel: () => aiming.cancel(), on: () => aiming.on },
       tour: giveTour,

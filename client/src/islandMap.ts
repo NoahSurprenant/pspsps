@@ -23,21 +23,39 @@ const isHomes = (place: MapPlaceView): boolean => place.id === HOMES_PLACE;
 /** A place can be gone to when it has a room, or is Cat Homes Lane. */
 export const isOpen = (place: MapPlaceView): boolean => place.roomId !== null || isHomes(place);
 
+/** Where the player stands for the map: in a room, or in a home (their own, or a friend's), which is on Cat Homes Lane. */
+export interface Standing {
+  roomId: string;
+  home: "own" | "visiting" | null;
+}
+
+/** Standing in the room <roomId>, which is no home. */
+export const inRoom = (roomId: string): Standing => ({ roomId, home: null });
+
+/** Whether <place> is where the player stands: its room, or Cat Homes Lane for anyone in a home. */
+export const isHere = (place: MapPlaceView, at: Standing): boolean =>
+  isHomes(place) ? at.home !== null : place.roomId === at.roomId;
+
 /** What the map does for the player at <place>: go to a room, go home, or nothing. */
 export type Trip = { kind: "room"; roomId: string } | { kind: "home" } | null;
 
-export function tripTo(place: MapPlaceView, here: string): Trip {
-  if (isHomes(place)) return { kind: "home" };
-  return place.roomId && place.roomId !== here ? { kind: "room", roomId: place.roomId } : null;
+export function tripTo(place: MapPlaceView, at: Standing): Trip {
+  // In their own home the lane leads nowhere (they are there); in a friend's it takes them home.
+  if (isHomes(place)) return at.home === "own" ? null : { kind: "home" };
+  return place.roomId && place.roomId !== at.roomId ? { kind: "room", roomId: place.roomId } : null;
 }
+
+/** Whether the room button shows: when the room's snapshot has a map to open (an older server sends none for a home). */
+export const hasMap = (room: { rooms: readonly unknown[]; worldMap?: { places: readonly unknown[] } | null }): boolean =>
+  room.rooms.length >= 2 || (room.worldMap?.places?.length ?? 0) > 0;
 
 /** The words on the button under the map for the chosen place. */
 export function goLabel(place: MapPlaceView): string {
   return isHomes(place) ? "Go home" : `Go to ${place.name}`;
 }
 
-export function placeName(place: MapPlaceView, here: string): string {
-  if (place.roomId === here) return `${place.name}, you are here`;
+export function placeName(place: MapPlaceView, at: Standing): string {
+  if (isHere(place, at)) return `${place.name}, you are here`;
   return isOpen(place) ? place.name : `${place.name}, coming soon`;
 }
 
