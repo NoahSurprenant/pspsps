@@ -64,21 +64,32 @@ function waysIn(drafts: Draft[]): string[][] {
   return found;
 }
 
-test("the open world with every draft published looks right where rooms meet, and every room is pictured", async ({ page, browser, baseURL }) => {
+/** Every room's draft, as the content file has them. */
+async function readDrafts(): Promise<Draft[]> {
+  const file = JSON.parse(await readFile("../src/Pspsps.Application/Rooms/ContentDrafts.json", "utf8")) as { rooms?: Draft[] };
+  return file.rooms ?? [];
+}
+
+// The world every test below plays in. The tour of it (tagged) and the rest each run on a runner of their own
+// (playwright.config.ts), and both start here.
+test("every draft is published @publish", async ({ baseURL }) => {
+  const drafts = await readDrafts();
+  test.skip(drafts.length === 0, "ContentDrafts.json has no rooms");
+  const imported = (await (await admin(baseURL!, "/api/admin/import")).json()) as { problems: string[] };
+  expect(imported.problems, "the import's problems").toEqual([]);
+  const query = drafts.filter((d) => d.id !== "town-square").map((d) => `with=${encodeURIComponent(d.id)}`).join("&");
+  await admin(baseURL!, `/api/admin/rooms/town-square/publish?${query}`);
+});
+
+test("the open world with every draft published looks right where rooms meet, and every room is pictured @tour", async ({ page, browser, baseURL }) => {
   // It tours and pictures every room.
   // The tour of the seams takes about three minutes of it, a cat crossing the world at its own pace; the rest is the map, the doors and the previews.
   test.setTimeout(1_200_000);
   const began = Date.now();
   const took = (what: string): void => console.log(`published-world: ${what} at ${Math.round((Date.now() - began) / 1000)} s`);
   const base = baseURL!;
-  const file = JSON.parse(await readFile("../src/Pspsps.Application/Rooms/ContentDrafts.json", "utf8")) as { rooms?: Draft[] };
-  const drafts = file.rooms ?? [];
+  const drafts = await readDrafts();
   test.skip(drafts.length === 0, "ContentDrafts.json has no rooms");
-
-  const imported = (await (await admin(base, "/api/admin/import")).json()) as { problems: string[] };
-  expect(imported.problems, "the import's problems").toEqual([]);
-  const query = drafts.filter((d) => d.id !== "town-square").map((d) => `with=${encodeURIComponent(d.id)}`).join("&");
-  await admin(base, `/api/admin/rooms/town-square/publish?${query}`);
 
   const rooms: Rect[] = drafts.filter((d) => d.layout.place).map((d) => {
     const { x, z } = d.layout.place!;

@@ -142,9 +142,13 @@ jobs:
           - name: layout-4
             suite: layout
             shard: "4/4"
-          # Publishes every draft room, so it has a runner and a database to itself.
+          # Each publishes every draft room, so it has a runner and a database to itself: one tours and pictures the
+          # world, one plays in it.
           - name: published-world
             suite: world
+            shard: ""
+          - name: published-world-play
+            suite: world-play
             shard: ""
           # Publishes the draft rooms too, and plays a full game in each element dojo.
           - name: element-dojos
