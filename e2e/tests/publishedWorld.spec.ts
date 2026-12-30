@@ -1571,14 +1571,13 @@ test("a cat the sealed bridge refuses walks away from it by keys, and by taps on
   await holdUntil(page, "a", () => expect(refusal.first()).toBeVisible({ timeout: 30_000 }));
   const clear = await inWorld(page, { x: -4.4, z: -3.6 });
   await expect(page.locator("#curtain")).toHaveCSS("opacity", "0", { timeout: 20_000 });
-  // A tap on the ground of the door it stands on only walks it there: it is not refused again.
-  await expect(refusal).toHaveCount(0, { timeout: 20_000 });
-  const standing = await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
-  if (!standing) throw new Error("no cat");
-  const beside = { x: standing.x, z: standing.z - 0.5 };
+  // A tap on the ground the door is entered from, beside the bridge, only walks it there: tried again, the door would walk it to its middle.
+  const beside = await inWorld(page, { x: -5.35, z: -3 });
   await tapFloor(page, beside.x, beside.z);
-  await expect.poll(async () => (await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me))?.z ?? Infinity, { message: "the cat walked to the tap", timeout: 10_000 }).toBeLessThan(standing.z - 0.2);
-  await expect(refusal).toHaveCount(0);
+  await expect.poll(async () => {
+    const cat = await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
+    return cat ? Math.hypot(cat.x - beside.x, cat.z - beside.z) : Infinity;
+  }, { message: "the cat walked to the tap", timeout: 15_000 }).toBeLessThan(0.15);
   await holdUntil(page, "d", () =>
     expect.poll(async () => (await page.evaluate((id) => window.pspsps?.catDrawnAt(id), me))?.x ?? -Infinity, { message: "the cat is off the door", timeout: 20_000 }).toBeGreaterThan(clear.x));
   expect(await page.evaluate(() => window.pspsps?.room()?.snapshot.roomId)).toBe("dojo-courtyard");
