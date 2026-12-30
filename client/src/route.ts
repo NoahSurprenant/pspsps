@@ -10,11 +10,14 @@ export interface RouteOptions {
   most?: number;
 }
 
-/** A grid of spots to try: how far apart they are, in metres, and in how many parts each step between two is checked. */
-interface Grid { cell: number; parts: number }
+/**
+ * A grid of spots to try: how far apart they are, in metres, and in how many parts each step between two is checked; and
+ * whether a slanting step is walked through as well, its parts far enough apart to miss a house's corner between them.
+ */
+interface Grid { cell: number; parts: number; walked?: boolean }
 const fine: Grid = { cell: 0.25, parts: 2 };
 /** For the long part of a way across the world, there quickly. */
-const coarse: Grid = { cell: 1, parts: 4 };
+const coarse: Grid = { cell: 1, parts: 4, walked: true };
 /** How far a way keeps from what it goes round, so a leg never grazes it: the server's sums and these may differ by a hair. */
 const clearance = 0.08;
 /** How near its ends a leg may come closer than that: a cat sets out from, and may be sent, right against a thing. */
@@ -155,7 +158,7 @@ function across(ground: (spot: Spot) => boolean, from: Spot, left: (spot: Spot) 
  * Looks at the spots of <grid> round <from> that a cat can walk to, those least far by the way there and what is <left> from
  * them first, until <look> says it is done with one, or <most> of them.
  */
-function explore(ground: (spot: Spot) => boolean, { cell, parts }: Grid, from: Spot, left: (spot: Spot) => number, most: number, look: (node: Node) => boolean): void {
+function explore(ground: (spot: Spot) => boolean, { cell, parts, walked }: Grid, from: Spot, left: (spot: Spot) => number, most: number, look: (node: Node) => boolean): void {
   const clear = clearOf(ground);
   const known = new Map<number, boolean>();
   // Whether there is ground with room round it so many parts of a step from <from>.
@@ -168,11 +171,11 @@ function explore(ground: (spot: Spot) => boolean, { cell, parts }: Grid, from: S
     }
     return answer;
   };
-  const wholeStep = (node: Node, di: number, dj: number): boolean => {
+  const wholeStep = (node: Node, di: number, dj: number, to: Spot): boolean => {
     for (let part = 1; part < parts; part++) {
       if (!isClear(node.i * parts + di * part, node.j * parts + dj * part)) return false;
     }
-    return true;
+    return !walked || di === 0 || dj === 0 || walkToward(ground, node.spot, to) === to;
   };
   const start: Node = { i: 0, j: 0, spot: from, cost: 0, score: left(from) };
   const best = new Map<number, number>([[keyOf(0, 0), 0]]);
@@ -188,7 +191,7 @@ function explore(ground: (spot: Spot) => boolean, { cell, parts }: Grid, from: S
     // (which may be right against a thing), the step is walked as the server walks it.
     const whole = node === start
       ? joins(ground, clear, from, spot, true, false)
-      : wholeStep(node, di, dj);
+      : wholeStep(node, di, dj, spot);
     return whole ? { i, j, spot, cost, score: cost + left(spot), before: node } : undefined;
   };
   for (let looked = 0; looked < most; looked++) {

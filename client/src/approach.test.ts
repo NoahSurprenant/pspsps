@@ -98,6 +98,16 @@ describe("where a cat stands to use a prop", () => {
     expect(parted.asked).toBeLessThan(200_000);
   });
 
+  // Between two houses: a slanting step grazed the corner of one between the spots looked at, and the way found was then no way.
+  it("is reached from far off between two houses, wherever the steps fall on their corners", () => {
+    const far = { ...booth, x: 14, z: 28 };
+    const chunk = { ...plain, width: 80, depth: 80, props: [far], blocked: [box(-24, 0, 0, 3), box(1.8, 0.6, 24, 3.6)] };
+    for (const from of [{ x: -2.65, z: -2.6 }, { x: -2.3, z: -2.55 }, { x: -2, z: -2 }]) {
+      const way = wayOf(chunk, far, from);
+      expect(way && getsThere(chunk, from, way), `from ${from.x}, ${from.z}`).toBe(true);
+    }
+  });
+
   it("is nowhere when the cat can't get near: too far from any ground, or walled off", () => {
     expect(goes({ ...plain, props: [booth], walkable: [box(5, -6, 10, 6)] }, { x: 6, z: 0 })).toBeUndefined();
     expect(goes({ ...plain, props: [booth], blocked: [box(1, -6, 1.5, 6)] }, { x: 5, z: 0 })).toBeUndefined();

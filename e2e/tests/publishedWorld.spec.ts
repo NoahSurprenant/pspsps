@@ -229,12 +229,15 @@ test("the open world with every draft published looks right where rooms meet, an
       skipped.push(`door to ${target}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
     }
   }
+  // An outdoor room that is part of another's place on the map (the far end of Cat Homes Lane).
+  const unpinned = new Set(drafts.filter((d) => d.layout.place && !places.some((p) => p.room === d.id)).map((d) => d.id));
   // Overlays are out of season in this run, so the rink's winter is pictured through the editor's preview page; the same page edges a room in pink, which shows where it starts.
   const previews = [
     { url: "ice-rink&overlay=winter", name: "Preview of the Soccer Pitch with its winter overlay (the frozen rink)" },
     { url: "ice-rink", name: "Preview of the Soccer Pitch in summer (the grass pitch)" },
     { url: "beach", name: "Preview of the Beach, edged in pink" },
     { url: "scratching-peaks", name: "Preview of Scratching Peaks, edged in pink" },
+    ...[...unpinned].map((id) => ({ url: id, name: `Preview of ${drafts.find((d) => d.id === id)?.layout.name ?? id}, which has no pin of its own on the map` })),
     ...[...sealed].map((id) => ({ url: id, name: `Preview of ${drafts.find((d) => d.id === id)?.layout.name ?? id}, sealed to the touring guest (no ninja)` })),
   ];
   for (const preview of previews) {
@@ -248,7 +251,9 @@ test("the open world with every draft published looks right where rooms meet, an
       const answered = view.waitForResponse((response) => response.url().includes("/preview?") || response.url().endsWith("/preview"), { timeout: 20_000 });
       await view.goto(new URL(`/preview.html?room=${preview.url}`, base).toString());
       await answered;
-      await view.waitForTimeout(8000);
+      // Bare sky until the room is drawn, which takes a slow runner longer than a quick one: a picture of that is a few kilobytes.
+      await expect.poll(async () => (await view.screenshot()).length, { message: "the room is drawn", timeout: 60_000, intervals: [1000] }).toBeGreaterThan(60_000);
+      await view.waitForTimeout(3000);
       pictures.push({ name: preview.name, png: await view.screenshot(), room: preview.url.split("&")[0], kind: "preview" });
       await context.close();
     } catch (error) {
@@ -261,15 +266,15 @@ test("the open world with every draft published looks right where rooms meet, an
   expect(pictures.length, `the arrival and at least two seams were pictured (skipped: ${skipped.join("; ")})`).toBeGreaterThanOrEqual(3);
 
   const missing = [...drafts.filter((d) => d.layout.place).map((d) => d.id), ...ways.map((way) => way.at(-1)!)]
-    .filter((id) => !pictures.some((p) => p.room === id && (p.kind === "map" || p.kind === "door" || (p.kind === "preview" && sealed.has(id)))));
+    .filter((id) => !pictures.some((p) => p.room === id && (p.kind === "map" || p.kind === "door" || (p.kind === "preview" && (sealed.has(id) || unpinned.has(id))))));
 
   took("the previews");
   await mkdir("screenshots", { recursive: true });
-  const sheet = await browser.newPage({ viewport: { width: 4920, height: 900 } });
+  const sheet = await browser.newPage({ viewport: { width: 5900, height: 900 } });
   try {
-    // Five across: a screenshot repeats from the top past 8192 px, which two across reached, and then four with the seams all pictured.
+    // Six across: a screenshot repeats from the top past 8192 px, which five across reached with Cat Homes Lane.
     await sheet.setContent(`<!doctype html><html><head><style>
-      body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 4884px; }
+      body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 5864px; }
       h1 { margin: 0 0 12px; font-size: 20px; }
       .row { display: flex; flex-wrap: wrap; gap: 16px; }
       figure { margin: 0; }

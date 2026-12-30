@@ -13,8 +13,8 @@ import type { ShopAction } from "./shop";
 import type { SoloKind } from "./soloGames";
 import type { WeatherView } from "./weather";
 import type {
-  BallView, CatchView, CatView, ChatView, Emote, EmoteView, FrogTrick, Friend, GardenView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
-  CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, FlightPaidView, ForageView, PawFourView, ReelView, RenameView, ReportReceipt, RoomSnapshot, SurfPaidView, Shop, SnowPlanView, SnowScreen,
+  BallView, CatchView, CatView, ChatView, Emote, EmoteView, FrogTrick, Friend, GardenView, HomeView, HomeVisitors, HouseLook, MutedView, OutfitView, Outside, Player, PlayerCard,
+  CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, FlightPaidView, ForageView, PawFourView, PlotView, ReelView, RenameView, ReportReceipt, RoomSnapshot, SurfPaidView, Shop, SnowPlanView, SnowScreen,
   PetsView, PetView, SlideScreen, ThrowView, TourAnswerView, TourBoothView, TourResultView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
 
@@ -34,6 +34,8 @@ export interface GameEvents {
   weatherChanged(worldId: string, weather: WeatherView): void;
   /** A room's community garden changed (its tank, sprinklers, crop or shed). */
   gardenChanged(garden: GardenView): void;
+  /** Plots of Cat Homes Lane changed, wherever this tab is. */
+  laneChanged(plots: PlotView[]): void;
   /** A cat in the room put on or took off a hat or collar, or changed its fur. */
   catDressed(outfit: OutfitView): void;
   /** A cat in the room was renamed. */
@@ -231,6 +233,7 @@ export class GameConnection {
     hub.on("CatThrew", (thrown: ThrowView) => events.catThrew(thrown));
     hub.on("TrackPlayed", (track: TrackView) => events.trackPlayed(track));
     hub.on("WeatherChanged", (worldId: string, weather: WeatherView) => events.weatherChanged(worldId, weather));
+    hub.on("LaneChanged", (plots: PlotView[]) => events.laneChanged(plots));
     hub.on("GardenChanged", (garden: GardenView) => events.gardenChanged(garden));
     hub.on("CatDressed", (outfit: OutfitView) => events.catDressed(outfit));
     hub.on("CatRenamed", (rename: RenameView) => events.catRenamed(rename));
@@ -810,6 +813,35 @@ export class GameConnection {
   /** Goes into another player's home, if they let this player in. */
   visitHome(ownerId: string): Promise<RoomSnapshot> {
     return this.call<RoomSnapshot>("VisitHome", ownerId);
+  }
+
+  /** Goes to the player's own front yard on Cat Homes Lane, with a plot from then on if they had none. */
+  goToMyYard(): Promise<RoomSnapshot> {
+    return this.call<RoomSnapshot>("GoToMyYard");
+  }
+
+  /** Takes an empty plot for the player's house: the plot it stands on after. */
+  takePlot(plotId: string): Promise<PlotView> {
+    return this.call<PlotView>("TakePlot", plotId);
+  }
+
+  /** What the outside of the player's house can be made of, and how it looks. */
+  myHouse(): Promise<Outside> {
+    return this.call<Outside>("MyHouse");
+  }
+
+  buyForMyHouse(itemId: string): Promise<Outside> {
+    return this.call<Outside>("BuyForMyHouse", itemId);
+  }
+
+  /** Gives the player's house another look, for everyone to see. */
+  dressMyHouse(look: HouseLook): Promise<HouseLook> {
+    return this.call<HouseLook>("DressMyHouse", look);
+  }
+
+  /** Keeps the lights of the player's house off, or no longer. */
+  keepLightsOff(off: boolean): Promise<HomeView> {
+    return this.call<HomeView>("KeepLightsOff", off);
   }
 
   /** Puts out a piece of the player's furniture at (x, z), or with no spot wherever it fits; the home as it is after. */

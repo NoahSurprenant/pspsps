@@ -257,6 +257,7 @@ public sealed partial class GameHub(
         }
 
         metrics.EnteredWorld(world.Id);
+        await TellLaneAsync(lane => lane.Came(PlayerId));
     }
 
     private async Task<RoomSnapshot> EnterAsCurrentTab(WorldDefinition world)
@@ -660,11 +661,14 @@ public sealed partial class GameHub(
         }
 
         await StopMixingIn(key);
-        // A home's door leads to a room of the world the cat came from.
-        var next = RoomKey.For(place.WorldId, target.RoomId);
+        // A home's door leads to a room of the world the cat came from: to the front yard of its house on the lane, or to Town
+        // Square while there is no lane.
+        var yard = RoomKey.HomeOwner(key) is { } owner ? await YardOfAsync(place.WorldId, owner) : null;
+        var next = RoomKey.For(place.WorldId, yard?.RoomId ?? target.RoomId);
         try
         {
-            return await JoinRoom(place.WorldId, next, target.DoorId);
+            var outside = await JoinRoom(place.WorldId, next, yard is null ? target.DoorId : null, yard?.At);
+            return yard?.Notice is { } notice ? outside with { Notice = notice } : outside;
         }
         catch (Exception e) when (e is not OperationCanceledException && !heartbeat.IsClosed(Context.ConnectionId))
         {
@@ -2512,11 +2516,13 @@ public sealed partial class GameHub(
 
         // The world's weather comes with the room, wherever it is (a home is in the world the cat came from).
         var weather = await WeatherOfAsync(worldId);
+        // And the houses on the lane with the open world.
+        var lane = await LaneOfAsync(worldId, key);
 
         // A home is in no world of its own: the cat is still in the one it came from.
-        return snapshot.Home is not null
-            ? snapshot with { WorldId = worldId, Weather = weather, Tab = Context.ConnectionId }
-            : snapshot with { Weather = weather, Tab = Context.ConnectionId };
+        return snapshot.Home is { } home
+            ? snapshot with { Home = home.OwnerId == PlayerId ? home : home.ForVisitors(), WorldId = worldId, Weather = weather, Tab = Context.ConnectionId }
+            : snapshot with { Weather = weather, Tab = Context.ConnectionId, Lane = lane };
     }
 
     // The weather over <worldId> for a cat coming in: none (drawn clear) when its grain doesn't answer within a moment,
@@ -2714,6 +2720,9 @@ public sealed partial class GameHub(
                 LogRenameNotShown(logger, e, playerId, key);
             }
         }
+
+        // The name on their mailbox.
+        await TellLaneAsync(lane => lane.Changed(playerId));
 
         try
         {

@@ -1,7 +1,8 @@
+import { houseDoor } from "./lanePlots";
 import { isShaped, walks, walkToward } from "./floor";
 import { route } from "./route";
 import { groundHeight } from "./terraces";
-import type { ChunkView, DoorView, PondView, PropView, RoomSnapshot, TerraceView } from "./types";
+import type { ChunkView, DoorView, PlotView, PondView, PropView, RoomSnapshot, TerraceView } from "./types";
 
 type Box = Pick<ChunkView, "x" | "z" | "width" | "depth">;
 type Floor = Box & { paths?: ChunkView["paths"]; walkable?: ChunkView["walkable"]; blocked?: ChunkView["blocked"] };
@@ -78,18 +79,28 @@ export function worldBounds(chunks: readonly Floor[]):
 }
 
 /** The doors a cat can walk onto: a room's own, or every chunk's, in world metres. */
-export function worldDoors(room: Pick<RoomSnapshot, "doors" | "chunks">): DoorView[] {
-  return room.chunks?.length ? room.chunks.flatMap((chunk) => place(chunk).doors) : room.doors;
+export function worldDoors(room: Pick<RoomSnapshot, "doors" | "chunks" | "lane">, playerId?: string): DoorView[] {
+  return room.chunks?.length ? room.chunks.flatMap((chunk) => [...place(chunk).doors, ...houseDoors(chunk, room.lane, playerId)]) : room.doors;
+}
+
+/** The front doors of the houses on a chunk's plots, in world metres (lanePlot.ts). */
+export function houseDoors(chunk: Pick<ChunkView, "x" | "z" | "plots">, lane: readonly PlotView[] | null | undefined, playerId?: string): DoorView[] {
+  return (chunk.plots ?? []).flatMap((spot) =>
+    houseDoor({ ...spot, x: spot.x + chunk.x, z: spot.z + chunk.z }, lane?.find(({ plot }) => plot === spot.id), playerId) ?? []);
 }
 
 /** A door out of a room: where to walk to, and the door as its room has it (what says whether it is a doorway or a path). */
 export interface Exit { door: DoorView; local: DoorView; width: number; depth: number; roomId: string }
 
 /** The exits of a room: in the open world, of the chunk asked for, in world metres; else the room's own. */
-export function exitsOf(room: Pick<RoomSnapshot, "roomId" | "width" | "depth" | "doors" | "chunks">, roomId = room.roomId): Exit[] {
+export function exitsOf(
+  room: Pick<RoomSnapshot, "roomId" | "width" | "depth" | "doors" | "chunks" | "lane">, roomId = room.roomId, playerId?: string,
+): Exit[] {
   const chunk = room.chunks?.find((c) => c.roomId === roomId);
   if (chunk) {
-    return place(chunk).doors.map((door, index) => ({ door, local: chunk.doors[index] ?? door, width: chunk.width, depth: chunk.depth, roomId }));
+    const own = place(chunk).doors.map((door, index) => ({ door, local: chunk.doors[index] ?? door, width: chunk.width, depth: chunk.depth, roomId }));
+    const houses = houseDoors(chunk, room.lane, playerId).map((door) => ({ door, local: { ...door, x: door.x - chunk.x, z: door.z - chunk.z }, width: chunk.width, depth: chunk.depth, roomId }));
+    return [...own, ...houses];
   }
   return room.doors.map((door) => ({ door, local: door, width: room.width, depth: room.depth, roomId: room.roomId }));
 }

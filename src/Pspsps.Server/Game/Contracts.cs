@@ -262,7 +262,8 @@ public sealed record RoomSnapshot(
     [property: Id(21)] IReadOnlyList<GardenView>? Gardens = null,
     [property: Id(22)] WeatherView? Weather = null,
     [property: Id(23)] string? Looks = null,
-    [property: Id(24)] string? Tab = null);
+    [property: Id(24)] string? Tab = null,
+    [property: Id(25)] IReadOnlyList<PlotView>? Lane = null);
 
 /// <summary>
 /// One outdoor room of the open world, for drawing it in place: its middle in world metres (X, Z), its floor, and its
@@ -283,7 +284,8 @@ public sealed record ChunkView(
     [property: Id(10)] IReadOnlyList<PathView>? Paths = null,
     [property: Id(11)] IReadOnlyList<TerraceView>? Terraces = null,
     [property: Id(12)] IReadOnlyList<OutlineView>? Walkable = null,
-    [property: Id(13)] IReadOnlyList<OutlineView>? Blocked = null);
+    [property: Id(13)] IReadOnlyList<OutlineView>? Blocked = null,
+    [property: Id(14)] IReadOnlyList<PlotSpotView>? Plots = null);
 
 /// <summary>
 /// An outline on a room's floor, as a polygon's corners in metres from the room's middle: ground cats may walk on, or
@@ -349,13 +351,24 @@ public sealed record HomeView(
     [property: Id(1)] string OwnerName,
     [property: Id(2)] string Visitors,
     [property: Id(3)] IReadOnlyList<FurnitureView> Furniture,
-    [property: Id(4)] int Version = 0)
+    [property: Id(4)] int Version = 0,
+    [property: Id(5)] bool? LightsOff = null)
 {
     public static HomeView From(HomePlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
         return new(
-            plan.OwnerId, plan.OwnerName, plan.Visitors.ToString(), [.. plan.Furniture.Select(FurnitureView.From)], plan.Version);
+            plan.OwnerId, plan.OwnerName, plan.Visitors.ToString(), [.. plan.Furniture.Select(FurnitureView.From)], plan.Version, plan.LightsOff);
+    }
+
+    /// <summary>The home as anyone but its owner is told of it: not whether the lights are kept off, which would tell what a dark house doesn't.</summary>
+    public HomeView ForVisitors() => this with { LightsOff = null };
+
+    /// <summary>Whether a visitor sees the same home in <paramref name="other"/>, whichever is newer.</summary>
+    public bool ShowsAs(HomeView other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return OwnerId == other.OwnerId && OwnerName == other.OwnerName && Visitors == other.Visitors && Furniture.SequenceEqual(other.Furniture);
     }
 
     /// <summary>The furniture as the room's decoration.</summary>

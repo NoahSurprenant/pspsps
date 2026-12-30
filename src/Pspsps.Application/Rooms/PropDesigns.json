@@ -195236,6 +195236,156 @@
     ]
   },
   {
+    "kind": "lane-tree",
+    "size": 1.6,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 0.5,
+        "height": 2.2,
+        "at": [
+          0,
+          1.1,
+          0
+        ],
+        "colour": "#7a5a3a",
+        "sides": 9
+      },
+      {
+        "shape": "ball",
+        "diameter": 2.9,
+        "at": [
+          0,
+          3,
+          0
+        ],
+        "colour": "#4f9a4a",
+        "height": 2.6
+      },
+      {
+        "shape": "ball",
+        "diameter": 1.9,
+        "at": [
+          0.5,
+          3.9,
+          -0.3
+        ],
+        "colour": "#68b45a",
+        "height": 1.7
+      }
+    ]
+  },
+  {
+    "kind": "lane-tree-dark",
+    "size": 1.6,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 0.5,
+        "height": 2.2,
+        "at": [
+          0,
+          1.1,
+          0
+        ],
+        "colour": "#7a5a3a",
+        "sides": 9
+      },
+      {
+        "shape": "ball",
+        "diameter": 2.9,
+        "at": [
+          0,
+          3,
+          0
+        ],
+        "colour": "#3f8a45",
+        "height": 2.6
+      },
+      {
+        "shape": "ball",
+        "diameter": 1.9,
+        "at": [
+          0.5,
+          3.9,
+          -0.3
+        ],
+        "colour": "#58a850",
+        "height": 1.7
+      }
+    ]
+  },
+  {
+    "kind": "lane-blossom",
+    "size": 1.6,
+    "parts": [
+      {
+        "shape": "cylinder",
+        "diameter": 0.5,
+        "height": 2.2,
+        "at": [
+          0,
+          1.1,
+          0
+        ],
+        "colour": "#7a5a3a",
+        "sides": 9
+      },
+      {
+        "shape": "ball",
+        "diameter": 2.9,
+        "at": [
+          0,
+          3,
+          0
+        ],
+        "colour": "#ff9ec4",
+        "height": 2.6
+      },
+      {
+        "shape": "ball",
+        "diameter": 1.9,
+        "at": [
+          0.5,
+          3.9,
+          -0.3
+        ],
+        "colour": "#ffc0da",
+        "height": 1.7
+      }
+    ]
+  },
+  {
+    "kind": "lane-arch-post",
+    "size": 0.5,
+    "parts": [
+      {
+        "shape": "box",
+        "width": 0.36,
+        "height": 2.8,
+        "depth": 0.36,
+        "at": [
+          0,
+          1.4,
+          0
+        ],
+        "colour": "#a8733f"
+      },
+      {
+        "shape": "box",
+        "width": 0.6,
+        "height": 0.3,
+        "depth": 0.6,
+        "at": [
+          0,
+          0.16,
+          0
+        ],
+        "colour": "#a9a29a"
+      }
+    ]
+  },
+  {
     "kind": "hotel-lift-to-roof",
     "size": 1.15,
     "parts": [

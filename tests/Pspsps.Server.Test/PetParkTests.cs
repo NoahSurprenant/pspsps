@@ -458,7 +458,8 @@ public sealed class PetParkTests
 
     /// <summary>
     /// The Plaza is drawn as it was (plaza-before.json) but for the park's gate: squared to the front, a frog beside each post,
-    /// with a path up to it from the walk west, on which its door stands.
+    /// with a path up to it from the walk west, on which its door stands; and for the way south to Cat Homes Lane: its paving runs on
+    /// to the edge (plaza3-apron), and one clump of flowers stepped off it.
     /// </summary>
     [Test]
     public void ThePlaza_IsAsItWas_ButForItsDoor()
@@ -487,13 +488,27 @@ public sealed class PetParkTests
             parts.RemoveAt(207);
         }
 
+        var floorNow = now["look"]?["floor"]?["painter"]?.GetValue<string>();
+        now["look"]!["floor"]!["painter"] = before["look"]?["floor"]?["painter"]?.DeepClone();
+        MoveBack(now, PropKinds.FieldFlowers, """{"x":0.9,"z":-9.4}""", """{"x":2.4,"z":-9.6}""");
+
         Assert.Multiple(() =>
         {
+            Assert.That(floorNow, Is.EqualTo("plaza3-apron"));
             Assert.That(gate.Count(part => part.Colour == FrogEye), Is.EqualTo(4), "two frogs on the gate, with their two eyes each");
             Assert.That(Layout(Plaza).Paths, Is.EqualTo(new[] { new RoomPath(RoomEdge.East, 5, 3, 6), new RoomPath(RoomEdge.West, 7.65, 2.3, 4) }), "the walk east, and the way up to the gate");
             Assert.That(JsonNode.DeepEquals(now, before), Is.True);
             Assert.That(JsonNode.DeepEquals(doorsNow, doorsBefore), Is.True, "every door it had, each as it was");
         });
+    }
+
+    private static void MoveBack(JsonNode room, string kind, string from, string to)
+    {
+        var there = JsonNode.Parse(from);
+        var moved = room["layout"]?["props"]?.AsArray()
+            .Single(prop => prop?["kind"]?.GetValue<string>() == kind && JsonNode.DeepEquals(prop["spot"], there))
+            ?? throw new InvalidOperationException($"no {kind} at {from}");
+        moved["spot"] = JsonNode.Parse(to);
     }
 
     /// <summary>

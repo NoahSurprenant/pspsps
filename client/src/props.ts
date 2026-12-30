@@ -14,7 +14,9 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { besideSpots } from "./approach";
 import { modelData } from "./meshes";
+import { solidOf, withoutBuried } from "./buriedFaces";
 import type { PropView } from "./types";
+import { withoutUnseen } from "./unseenFaces";
 import { holdsSnow, liesLikeGround, snowColour, snowless, snowy } from "./weather";
 
 /** The dark ink every outline in a room is drawn in. */
@@ -31,7 +33,8 @@ export const outline = 0.05;
 export type Part = (
   | { shape: "box"; width: number; height: number; depth: number }
   | { shape: "cylinder"; diameter: number; height: number; top?: number; sides?: number }
-  | { shape: "ball"; diameter: number; height?: number }
+  /** <coarse>: as few facets as a small ball has, whatever its size (a stone). */
+  | { shape: "ball"; diameter: number; height?: number; coarse?: boolean }
   | { shape: "model"; model: string; scale: number }
 ) & {
   at: [number, number, number]; turn?: [number, number, number]; colour: string; outlined?: boolean;
@@ -153,25 +156,34 @@ function scaled(part: Part, by: number): Part {
 /**
  * Builds <parts> into one mesh with one flat material, each part outlined in ink <edge> wide (unless it says otherwise).
  * A mesh that <moves> (the pitch's ball) is drawn wherever it is put; any other is drawn for good where it was built.
- * Under winter's <snow>, what holds snow is white (mergeParts).
+ * Under winter's <snow>, what holds snow is white (mergeParts). In a room, whose camera never goes round, what it never sees may
+ * be left out (<unseen>: unseenFaces.ts).
  */
-export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false, edge = outline, snow = false } = {}): Mesh | undefined {
-  return meshOf(scene, name, mergeParts(parts, edge, snow), moves);
+export function buildParts(scene: Scene, name: string, parts: readonly Part[], { moves = false, edge = outline, snow = false, unseen = true } = {}): Mesh | undefined {
+  const shape = mergeParts(parts, edge, snow);
+  return meshOf(scene, name, unseen ? shape : withoutUnseen(shape), moves);
 }
 
 /**
  * The shape buildParts makes of <parts>: their vertices, each outlined (unless it says otherwise), merged into one. In
- * winter outdoors (<snow>) every face that holds snow (weather.ts, holdsSnow) is snow white: tops, roofs, crowns.
+ * winter outdoors (<snow>) every face that holds snow (weather.ts, holdsSnow) is snow white: tops, roofs, crowns. What lies inside another part may
+ * be left out (<buried>: buriedFaces.ts).
  */
-export function mergeParts(parts: readonly Part[], edge = outline, snow = false): VertexData | undefined {
+export function mergeParts(parts: readonly Part[], edge = outline, snow = false, buried = true): VertexData | undefined {
   const pieces: VertexData[] = [];
+  const solids: ReturnType<typeof solidOf>[] = [];
   for (const part of parts) {
     // A model this build doesn't have is left out: an empty piece would fail the merge, and with it the whole room.
     if (part.shape === "model" && !modelData(part.model)) continue;
-    pieces.push(piece(part, 0, part.colour, snow));
+    const own = piece(part, 0, part.colour, snow);
+    pieces.push(own);
+    if (!buried && part.shape !== "model") solids.push(solidOf(own));
     if (part.outlined !== false) {
       pieces.push(insideOut(piece(part, edge, ink)));
     }
+  }
+  if (!buried) {
+    for (const each of pieces) each.indices = withoutBuried(each, solids);
   }
   const [first, ...rest] = pieces;
   return first?.merge(rest, true);
@@ -275,7 +287,7 @@ function shapeOf(part: Part, grow: number): VertexData {
       const radius = part.diameter / 2 + grow;
       return CreateIcoSphereVertexData({
         // A small ball (a flower) needs fewer facets to look round: fewer triangles to draw, and for a tap to test.
-        radiusX: radius, radiusZ: radius, radiusY: (part.height ?? part.diameter) / 2 + grow, subdivisions: part.diameter < 0.5 ? 1 : 2,
+        radiusX: radius, radiusZ: radius, radiusY: (part.height ?? part.diameter) / 2 + grow, subdivisions: part.coarse || part.diameter < 0.5 ? 1 : 2,
         flat: true,
       });
     }

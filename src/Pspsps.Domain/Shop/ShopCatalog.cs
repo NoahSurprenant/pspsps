@@ -139,8 +139,8 @@ public static class ShopCatalog
     /// <summary>Everything a cat can have, sold (<see cref="All"/>) or earned (<see cref="Earned"/>), in that order.</summary>
     public static IReadOnlyList<ShopItem> Everything { get; } = [.. All, .. Earned];
 
-    /// <summary>The item <paramref name="id"/>, sold or earned; null for none.</summary>
-    public static ShopItem? Find(string? id) => Everything.FirstOrDefault(item => item.Id == id);
+    /// <summary>The item <paramref name="id"/>, sold, earned, or for the outside of a house (<see cref="Homes.HouseCatalog"/>); null for none.</summary>
+    public static ShopItem? Find(string? id) => Everything.FirstOrDefault(item => item.Id == id) ?? Homes.HouseCatalog.Find(id);
 
     /// <summary>
     /// Whether the catalogue in the room <paramref name="roomId"/> sells <paramref name="item"/>: the Mall its own
@@ -150,7 +150,7 @@ public static class ShopCatalog
     public static bool SoldIn(ShopItem item, string roomId, bool mallOpen)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return !item.ForPets && (!mallOpen || item.AtTheMall == (roomId == RoomCatalog.MallId));
+        return !item.ForPets && !item.IsForTheYard && (!mallOpen || item.AtTheMall == (roomId == RoomCatalog.MallId));
     }
 
     /// <summary>

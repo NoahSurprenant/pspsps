@@ -50,6 +50,11 @@ public sealed record RoomLayout(string Name, double Width, double Depth, Positio
 
     private readonly IReadOnlyList<RoomTerrace> _terraces = [];
 
+    /// <summary>The plots players' houses stand on, for a placed room.</summary>
+    public IReadOnlyList<HomePlot> Plots { get => _plots; init => _plots = value ?? []; }
+
+    private readonly IReadOnlyList<HomePlot> _plots = [];
+
     /// <summary>The outlines of the ground cats may walk on, as polygons in metres from the room's middle; none for the whole rectangle.</summary>
     public IReadOnlyList<IReadOnlyList<Position>> Walkable { get => _walkable; init => _walkable = value ?? []; }
     private readonly IReadOnlyList<IReadOnlyList<Position>> _walkable = [];
@@ -69,6 +74,7 @@ public sealed record RoomLayout(string Name, double Width, double Depth, Positio
             Place = room.Place,
             Paths = room.Paths,
             Terraces = room.Terraces,
+            Plots = room.Plots,
             Walkable = room.Walkable,
             Blocked = room.Blocked,
             Doors = [.. room.Doors.Select(door => DoorOf(room, door))],
@@ -85,6 +91,7 @@ public sealed record RoomLayout(string Name, double Width, double Depth, Positio
             Place = Place,
             Paths = Paths,
             Terraces = Terraces,
+            Plots = Plots,
             Walkable = Walkable,
             Blocked = Blocked,
         };

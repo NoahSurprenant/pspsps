@@ -65,6 +65,8 @@ internal sealed partial class ModerationEffects(
                 case ModerationAction.Ban when ban is not null:
                     await player.Banned(SanctionView.From(ban)!);
                     await SendOutOfRoomAsync(playerId, ban);
+                    // Their house makes room; it comes back with them, if the ban ends.
+                    await grains.GetGrain<ILaneGrain>(ILaneGrain.Key).Free(playerId);
                     break;
                 default:
                     break;

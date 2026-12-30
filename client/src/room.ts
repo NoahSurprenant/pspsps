@@ -1,7 +1,8 @@
 import { isPose } from "./emotes";
 import { withGarden } from "./garden";
+import { withPlots } from "./lanePlots";
 import { newer, propsOf } from "./home";
-import type { CatView, ChatView, EmoteView, GardenView, HomeView, OutfitView, RenameView, RoomSnapshot, TrackView } from "./types";
+import type { CatView, ChatView, EmoteView, GardenView, HomeView, OutfitView, PlotView, RenameView, RoomSnapshot, TrackView } from "./types";
 
 /**
  * The room as this browser knows it. Every change is idempotent: the server may send a join for a cat already in the
@@ -119,7 +120,8 @@ export class Room {
     if (!current || current.ownerId !== home.ownerId || newer(current, home) !== home) {
       return false;
     }
-    this.snapshot = { ...this.snapshot, home, props: propsOf(home) };
+    // What only the owner is told is missing from what everyone in the room is.
+    this.snapshot = { ...this.snapshot, home: { ...home, lightsOff: home.lightsOff ?? current.lightsOff }, props: propsOf(home) };
     return true;
   }
 
@@ -134,6 +136,16 @@ export class Room {
     }
 
     this.snapshot = { ...this.snapshot, roomName: `${ownerName}'s home`, home: { ...home, ownerName } };
+    return true;
+  }
+
+  /** Plots of the lane changed: kept, so the world drawn again shows them, and their doors lead where they do now. False when nothing did. */
+  changeLane(plots: readonly PlotView[]): boolean {
+    // Out in the open with plots but no lane: it didn't answer as the cat came in, and is heard from now.
+    const lane = this.snapshot.lane ?? (this.snapshot.chunks?.some((chunk) => chunk.plots?.length) ? [] : undefined);
+    const next = lane && withPlots(lane, plots);
+    if (!next || next === lane) return false;
+    this.snapshot = { ...this.snapshot, lane: next };
     return true;
   }
 

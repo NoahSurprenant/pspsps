@@ -117,11 +117,11 @@ internal static class BackdropClearance
     /// <summary>
     /// The browser's own rule for a room's backdrop (looks.test.ts): a part that stands over the floor's rectangle is overhead (its underside above
     /// 2 m, higher than the cats' heads); lower than that it stands where cats walk. Flat decoration (paths, mats, sand: nothing above 0.3 m) is
-    /// not a part cats bump into, and what lies outside the floor is scenery.
+    /// not a part cats bump into, and what lies outside the floor is scenery; so is what stands where the room lets no cat (reeds in a pond).
     /// </summary>
     public static IEnumerable<string> LowPartsOverTheFloor(string id, RoomLayout layout, IReadOnlyList<PropPart> parts) =>
         Describe(id, parts, solid => solid.Top > StandingAbove && solid.Bottom <= 2 && solid.OverTheBox(layout.Width / 2, layout.Depth / 2)
-            && (!HasOwnOutline(layout) || solid.OverAny(layout.Walkable)), "stands over the floor lower than 2 m");
+            && (!HasOwnOutline(layout) || solid.OverAny(layout.Walkable)) && !solid.IsWithinAny(layout.Blocked), "stands over the floor lower than 2 m");
 
     /// <summary>Parts that lie wholly inside the back wall's slab: drawn behind its face they are hidden, and where they meet it they flicker.</summary>
     public static IEnumerable<string> InsideTheBackWall(string id, RoomLayout layout, IReadOnlyList<PropPart> parts) =>
@@ -202,6 +202,10 @@ internal static class BackdropClearance
         /// </summary>
         public bool OverAny(IReadOnlyList<IReadOnlyList<Position>> outlines) =>
             Spots().Any(spot => outlines.Any(outline => Holds(outline, spot)));
+
+        /// <summary>Whether all of it stands over one of the outlines, seen from above.</summary>
+        public bool IsWithinAny(IReadOnlyList<IReadOnlyList<Position>> outlines) =>
+            outlines.Any(outline => Spots().All(spot => Holds(outline, spot)));
 
         private IEnumerable<Position> Spots() =>
             from across in Along(0)

@@ -30,6 +30,12 @@ internal sealed class ShopService(IApplicationDbContext db, IRoomLibrary rooms, 
         return ChangeAsync(playerId, player => player.Buy(itemId, room, time.GetUtcNow(), mallOpen), cancellationToken);
     }
 
+    public Task<Wardrobe> BuyForTheYardAsync(Guid playerId, string? roomId, string itemId, CancellationToken cancellationToken)
+    {
+        var room = roomId is null ? null : rooms.Find(roomId);
+        return ChangeAsync(playerId, player => player.BuyForTheYard(itemId, room, time.GetUtcNow()), cancellationToken);
+    }
+
     public Func<ShopItem, bool> SoldIn(string? roomId)
     {
         if (roomId is null || rooms.Find(roomId) is not { HasCatalogue: true } room)

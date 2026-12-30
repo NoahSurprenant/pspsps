@@ -3450,6 +3450,125 @@ public sealed class GameHubTests
     private static RoomSnapshot HomeSnapshot(Guid owner) =>
         new(RoomKey.Homes, "home", "A home", 12, 9, [], [], [], null, [], [], new HomeView(owner, "Owner", "Friends", []));
 
+    // The starting rooms with a lane beside Town Square, both out in the open world.
+    private static FixedRoomLibrary WithALane()
+    {
+        var layouts = RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of);
+        layouts[RoomCatalog.Default.Id] = layouts[RoomCatalog.Default.Id] with { Place = new WorldPlace(0, 10) };
+        layouts["lane"] = new RoomLayout("Lane", 24, 20, new Position(0, -8), 60)
+        {
+            Place = new WorldPlace(0, 0),
+            Plots = [new HomePlot("lane-1", new Position(0, 4))],
+            Blocked = [[new(-2, 2), new(2, 2), new(2, 6), new(-2, 6)]],
+        };
+        return new FixedRoomLibrary(RoomBook.Create(layouts, []));
+    }
+
+    private ILaneGrain LaneThat(Task<IReadOnlyList<PlotView>> answers)
+    {
+        var lane = Substitute.For<ILaneGrain>();
+        lane.Current().Returns(answers);
+        _grains.GetGrain<ILaneGrain>(ILaneGrain.Key, null).Returns(lane);
+        _grains.GetGrain<IRoomGrain>(RoomKey.ForOverworld("tabby"), null).Returns(_room);
+        return lane;
+    }
+
+    // What <call> comes to once whatever it waits for has had its time.
+    private static async Task<T> PastItsWaits<T>(Task<T> call, FakeTimeProvider clock)
+    {
+        for (var i = 0; i < 100 && !call.IsCompleted; i++)
+        {
+            clock.Advance(GameHub.LaneWait);
+            await Task.Delay(10);
+        }
+
+        return await call.WaitAsync(TimeSpan.FromSeconds(10));
+    }
+
+    [Test]
+    public async Task ALaneThatDoesNotAnswer_HoldsNobodyUp_AndIsToldTheTabOnceItDoes()
+    {
+        var clock = new FakeTimeProvider();
+        var answer = new TaskCompletionSource<IReadOnlyList<PlotView>>();
+        LaneThat(answer.Task);
+        var hub = Hub(WithALane(), clock);
+        PlotView[] plots = [PlotView.Empty("lane-1", 1)];
+
+        var arrived = await PastItsWaits(hub.EnterWorld("tabby"), clock);
+        await _clients.Caller.DidNotReceive().LaneChanged(Arg.Any<IReadOnlyList<PlotView>>());
+        answer.SetResult(plots);
+
+        for (var i = 0; i < 100 && !_clients.Caller.ReceivedCalls().Any(); i++)
+        {
+            await Task.Delay(20);
+        }
+
+        Assert.That(arrived.Lane, Is.Null);
+        await _clients.Caller.Received(1).LaneChanged(plots);
+    }
+
+    [Test]
+    public async Task ALaneThatAnswers_ComesWithTheRoom()
+    {
+        PlotView[] plots = [PlotView.Empty("lane-1", 1)];
+        LaneThat(Task.FromResult<IReadOnlyList<PlotView>>(plots));
+
+        Assert.That((await Hub(WithALane()).EnterWorld("tabby")).Lane, Is.EqualTo(plots));
+    }
+
+    [Test]
+    public async Task TheWayToTheYard_IsRefused_WhenTheLaneDoesNotAnswer_AndTheCatStaysWhereItIs()
+    {
+        var clock = new FakeTimeProvider();
+        var lane = LaneThat(Task.FromResult<IReadOnlyList<PlotView>>([]));
+        lane.Give(default, default).ReturnsForAnyArgs(new TaskCompletionSource<PlotView?>().Task);
+        var hub = Hub(WithALane(), clock);
+        await hub.EnterWorld("tabby");
+        _room.ClearReceivedCalls();
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => PastItsWaits(hub.GoToMyYard(), clock));
+
+        Assert.That(refused!.Message, Does.Contain("couldn't be reached"));
+        await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
+    }
+
+    [Test]
+    public async Task LightsKeptOff_AreToldTheOwnerOfTheHome_AndNoVisitor()
+    {
+        var own = HomeOf(Tom.Id);
+        own.Join(default!, default!, default).ReturnsForAnyArgs(Dark(Tom.Id));
+        var felix = HomeOf(Felix);
+        felix.Join(default!, default!, default).ReturnsForAnyArgs(Dark(Felix));
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+
+        var visited = await hub.VisitHome(Felix);
+        var home = await hub.GoHome();
+
+        Assert.That((visited.Home!.LightsOff, home.Home!.LightsOff), Is.EqualTo(((bool?)null, (bool?)true)));
+
+        static RoomSnapshot Dark(Guid owner)
+        {
+            var snapshot = HomeSnapshot(owner);
+            return snapshot with { Home = snapshot.Home! with { LightsOff = true } };
+        }
+    }
+
+    [Test]
+    public async Task TheLightsSwitch_WaitsAMomentBetweenTwoPresses_AsThePaintDoes()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UnixEpoch.AddYears(57));
+        _homes.KeepLightsOffAsync(Tom.Id, Arg.Any<bool>(), Arg.Any<CancellationToken>()).Returns(Plan(Tom.Id, "Tom"));
+        var hub = Hub(clock);
+
+        await hub.KeepLightsOff(true);
+        await Assert.ThrowsAsync<HubException>(() => hub.KeepLightsOff(false));
+        clock.Advance(GameHub.BetweenLooks);
+        await hub.KeepLightsOff(false);
+
+        await _homes.Received(1).KeepLightsOffAsync(Tom.Id, false, Arg.Any<CancellationToken>());
+    }
+
     private static readonly PetTag Pip = new(Guid.NewGuid(), FrogColour.Green, "Pip");
 
     private static PetBook Pets(PetTag? walking = null) =>

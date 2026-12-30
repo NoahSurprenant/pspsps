@@ -348,3 +348,8 @@ export function doubledOutlines(parts: readonly Part[]): string[] {
     return gap > 0.0005 && gap < oneOutline ? [`${a.piece.name} and ${b.piece.name} have two outlines a hair apart`] : [];
   }));
 }
+
+/** What flickers among <parts> as they are drawn together on a floor, whichever way they are seen: their own faces, their ink, the floor. */
+export function partsFights(parts: readonly Part[], snow = false): string[] {
+  return fightsAmong([...parts.map((part, i) => partPiece(part, named(part, i), snow)), flatPiece("the floor", painted, rectangle(0, 0, 20, 20), 0)]);
+}

@@ -17,4 +17,7 @@ public sealed record ShopItem(
     bool ForPets = false)
 {
     public bool IsFurniture => Kind == ItemKind.Furniture;
+
+    /// <summary>Whether it is for the outside of a house (<see cref="Homes.HouseCatalog"/>): bought in the front yard, never from a catalogue.</summary>
+    public bool IsForTheYard => Kind is ItemKind.HouseStyle or ItemKind.Fence or ItemKind.YardThing;
 }
