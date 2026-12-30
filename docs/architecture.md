@@ -197,7 +197,7 @@ which the tab and screen readers say. A tap on the room goes to the first of the
 ray, not the nearest: another cat (its card), a door, the pond, the player's own cat (their own card), the catalogue
 stand, a prop (the cat walks beside it), the floor. So a door just behind the player's own cat still takes the tap.
 A tap past the playable floor walks towards it as far as the room's edge. A ring briefly marks the destination.
-Holding WASD walks in screen directions, including diagonally, through the same server movement as a tap.
+Holding WASD or the arrow keys walks in screen directions, including diagonally, through the same server movement as a tap.
 The camera starts closer on a portrait touch screen. Wheel and pinch zoom stay within the room's zoom limits.
 At closer zoom the aim follows the player's cat within the bounds of the floor: across, up to the side walls; along,
 between the front edge just over the bars and the back wall's top at the screen's top.

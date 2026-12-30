@@ -330,7 +330,7 @@ function ringSeenFor(page: Page): Promise<number> {
   });
 }
 
-test("WASD walks while held and the chat box still takes typing", async ({ page }) => {
+test("WASD and the arrow keys walk while held and the chat box still takes typing", async ({ page }) => {
   const me = await enterWorld(page, "Calico");
   const position = async () => (await cats(page))[me];
   const chat = page.getByPlaceholder("Say something…");
@@ -346,6 +346,12 @@ test("WASD walks while held and the chat box still takes typing", async ({ page 
   await page.keyboard.down("d");
   await expect.poll(async () => (await position())?.x).toBeGreaterThan(1);
   await page.keyboard.up("d");
+  await page.keyboard.down("ArrowLeft");
+  await expect.poll(async () => (await position())?.x).toBeLessThan(0);
+  await page.keyboard.up("ArrowLeft");
+  await page.keyboard.down("ArrowUp");
+  await expect.poll(async () => (await position())?.z).toBeGreaterThan(2);
+  await page.keyboard.up("ArrowUp");
 });
 
 test("a guest picks a world and the room draws", async ({ page }) => {
