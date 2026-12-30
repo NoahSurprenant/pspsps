@@ -1160,12 +1160,10 @@ function waterHelmet(part: Part, scene: Scene, name: string): void {
     height: eyesTo + 0.1, turn: front + 0.08, out: out + 0.01, tall: 0.42, thick: 0.17, mirror: 1,
     tones: [paleBlue, foam], shift: hatAt, layer: 5,
   });
-  // A knot on the back of the crown, and two light blue ties trailing from it, out behind and to one side (named "-tie-":
+  // A knot on the back of the crown, a hair larger than a mask's, which it lies on, and two light blue ties trailing from it, out behind and to one side (named "-tie-":
   // they hang behind the head, off its top).
   const knot = offBody(1.0, -front, frameClear + 0.05, hatAt);
-  part(CreateBox(`${name}-tie-knot`, { width: 0.16, height: 0.13, depth: 0.1 }, scene), lightBlue, 2)
-    // A hair further out than the mask's own, which it lies on.
-    .position.copyFrom(knot.add(new Vector3(0, 0, -0.012)));
+  part(CreateBox(`${name}-tie-knot`, { width: 0.172, height: 0.13, depth: 0.1 }, scene), lightBlue, 2).position.copyFrom(knot);
   for (const [k, fall] of [[0, 0.05], [1, 0.28]] as const) {
     part(trailingTie(scene, `${name}-tie-${k}`, knot.add(new Vector3(0.04, 0, -0.02)), new Vector3(0.45 + k * 0.08, 0, -0.18), fall, 0.11), lightBlue, 6);
   }
@@ -1424,7 +1422,8 @@ function squallHair(part: Part, scene: Scene, name: string): void {
   // The mop over the top of the head, the ears through it.
   part(clothOver(scene, `${name}-hair-crown`, () => [browLow + 0.085, 1.25], browClear + 0.02, 0.04, hatAt), hairGrey, 0);
   // The teal band round the brow, its knot at one side and two short ends.
-  part(clothOver(scene, `${name}-brow`, () => [browLow, browLow + 0.085], browClear, 0.03, hatAt), hairBand, 1);
+  // A hair narrower than its place, for a mask has a band there too, and their edges would lie in one plane.
+  part(clothOver(scene, `${name}-brow`, () => [browLow + 0.008, browLow + 0.077], browClear, 0.03, hatAt), hairBand, 1);
   const knot = offBody(browLow + 0.04, Math.PI - 0.35, browClear + 0.05, hatAt);
   part(softBlock(scene, `${name}-tie-knot`, new Vector3(0.05, 0.06, 0.06), knot), hairBandDark, 2);
   for (const [k, fall] of [[0, -0.02], [1, 0.12]] as const) {
