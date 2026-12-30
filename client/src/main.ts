@@ -14,9 +14,10 @@ import { isUpdated } from "./newVersion";
 import { whenSeen } from "./seen";
 import { ConnectionNote, quietFor } from "./connectionNote";
 import { keepTrying, spread } from "./keepTrying";
+import { SoloGames, type SoloKind, type SoloPaid } from "./soloGames";
 import { drawRoom } from "./roomDrawing";
 import { loadRoom, PendingEvents } from "./pending";
-import { askTwice, handIn, keepsGame, leaveNote, leavesNote, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place } from "./rejoin";
+import { askTwice, keepsGame, leaveNote, leavesNote, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
 import { openTourBooth, showsGiveTour, tourGuideHat, tourSheet } from "./tourQuiz";
 import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, pawFourTableOf, playPiano, slideRunOf, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
@@ -1034,23 +1035,35 @@ async function asked<T>(call: Promise<T>): Promise<T> {
   }
 }
 
-/**
- * The DJ mixer, docked under the room: a song of the player's own, which only they hear. The server times the loops it
- * plays and pays for them; the room sees the cat dance at the booth, and the floor lights up to the mix for the player.
- */
-async function openDjMixer(view: RoomScene): Promise<void> {
-  const { djMixPanel } = await import("./djMixDialog");
-  const panel = djMixPanel({
-    start: () => asked(connection.startMixing()),
-    loops: (count) => connection.mixLoops(count),
-    finish: async () => {
-      const paid = await asked(handIn(() => connection.finishMixing(), isAway));
+const soloGames = new SoloGames(connection, isAway, () => connectionNote.asked());
+
+/** The server's side of a sitting at a game of the player's own; what it pays is shown in the room bar. */
+function soloBank(kind: SoloKind) {
+  const { away, start, finish } = soloGames.sitting(kind);
+  return {
+    away, start, left: leftWith,
+    finish: async (score?: number, left?: number): Promise<SoloPaid> => {
+      const paid = await finish(score, left);
       if (me) {
         me = { ...me, coins: paid.totalCoins };
         overlay.setCoins(me.coins);
       }
       return paid;
     },
+  };
+}
+
+/**
+ * The DJ mixer, docked under the room: a song of the player's own, which only they hear. The server times the loops it
+ * plays and pays for them; the room sees the cat dance at the booth, and the floor lights up to the mix for the player.
+ */
+async function openDjMixer(view: RoomScene): Promise<void> {
+  const { djMixPanel } = await import("./djMixDialog");
+  const bank = soloBank("mix");
+  const panel = djMixPanel({
+    start: () => asked(bank.start()),
+    loops: (count) => connection.mixLoops(count),
+    finish: () => asked(bank.finish()),
     left: leftWith,
   }, {
     level: (level) => view.mixLevel(level),
@@ -1414,16 +1427,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
       return herdView(canvas, outfit, catModelFor);
     };
     return () => overlay.showHerding({
-      away: waitsForConnection,
-      start: () => handIn(() => connection.startHerding(), isAway),
-      finish: async (caught, halfSecondsLeft) => {
-        const paid = await handIn(() => connection.finishHerding(caught, halfSecondsLeft), isAway);
-        if (me) {
-          me = { ...me, coins: paid.totalCoins };
-          overlay.setCoins(me.coins);
-        }
-        return paid;
-      },
+      ...soloBank("herding"),
     }, make);
   };
   // The activities that are only the player's own screen: no walk to them, nothing from the server.
@@ -1522,17 +1526,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
         return pizzaView(canvas, outfit, catModelFor);
       };
       return overlay.showPizza({
-        away: waitsForConnection,
-        start: () => handIn(() => connection.startPizzaShift(), isAway),
-        left: leftWith,
-        finish: async (score) => {
-          const paid = await handIn(() => connection.finishPizzaShift(score), isAway);
-          if (me) {
-            me = { ...me, coins: paid.totalCoins };
-            overlay.setCoins(me.coins);
-          }
-          return paid;
-        },
+        ...soloBank("pizza"),
       }, make);
     }
     if (prop.kind === "dock2-speedboat") {
@@ -1542,17 +1536,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
         return tubeView(canvas, outfit, catModelFor);
       };
       return overlay.showTube({
-        away: waitsForConnection,
-        start: () => handIn(() => connection.startTubeRide(), isAway),
-        left: leftWith,
-        finish: async (score) => {
-          const paid = await handIn(() => connection.finishTubeRide(score), isAway);
-          if (me) {
-            me = { ...me, coins: paid.totalCoins };
-            overlay.setCoins(me.coins);
-          }
-          return paid;
-        },
+        ...soloBank("tube"),
       }, make);
     }
     if (prop.kind === "cafe2-sack-trolley") {
@@ -1562,17 +1546,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
         return haulView(canvas, outfit, catModelFor);
       };
       return overlay.showCatnip({
-        away: waitsForConnection,
-        start: () => handIn(() => connection.startCatnipHaul(), isAway),
-        left: leftWith,
-        finish: async (score) => {
-          const paid = await handIn(() => connection.finishCatnipHaul(score), isAway);
-          if (me) {
-            me = { ...me, coins: paid.totalCoins };
-            overlay.setCoins(me.coins);
-          }
-          return paid;
-        },
+        ...soloBank("haul"),
       }, make);
     }
     if (prop.kind === "tunnel-cart") {
@@ -1582,17 +1556,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
         return rideView(canvas, outfit, catModelFor);
       };
       return overlay.showCartRun({
-        away: waitsForConnection,
-        start: () => handIn(() => connection.startCartRun(), isAway),
-        left: leftWith,
-        finish: async (score) => {
-          const paid = await handIn(() => connection.finishCartRun(score), isAway);
-          if (me) {
-            me = { ...me, coins: paid.totalCoins };
-            overlay.setCoins(me.coins);
-          }
-          return paid;
-        },
+        ...soloBank("cart"),
       }, ride);
     }
     // The surf spot opens its own screen, as the binoculars do: no walk to it first.
@@ -1692,13 +1656,6 @@ function placeNow(): Place | undefined {
 /** Whether the server doesn't have the cat where the page shows it: the connection is down, or the tab is on its way back. */
 function isAway(): boolean {
   return !connection.up || goingBackSince !== undefined || !room;
-}
-
-/** Whether a game must wait for the connection to begin: if so, the player is told that it is down. */
-function waitsForConnection(): boolean {
-  const waits = isAway();
-  if (waits) connectionNote.asked();
-  return waits;
 }
 
 /** A tab going back by itself: where to, and what is done when it can't. */

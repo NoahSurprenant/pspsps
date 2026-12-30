@@ -14,7 +14,7 @@ public interface IKeptGameService
     Task KeepAsync(KeptGame game, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Takes out the player's game of this kind, if one is kept: it is given once.</summary>
-    Task<KeptGame?> TakeAsync(Guid playerId, string kind, CancellationToken cancellationToken);
+    Task<KeptGame?> TakeAsync(Guid playerId, string game, CancellationToken cancellationToken);
 }
 
 internal sealed class KeptGameService(IApplicationDbContext db) : IKeptGameService
@@ -24,19 +24,21 @@ internal sealed class KeptGameService(IApplicationDbContext db) : IKeptGameServi
         // On its own, not in the transaction: servers stopping together would wait on each other's rows.
         var over = now - KeptGame.Longest;
         await db.KeptGames.Where(g => g.StartedAt < over).ExecuteDeleteAsync(cancellationToken);
+        var kind = KeptGame.KindOf(game.Kind[..game.Kind.IndexOf('#', StringComparison.Ordinal)]);
         await db.InTransactionAsync(async ct =>
         {
-            await db.KeptGames.Where(g => g.PlayerId == game.PlayerId && g.Kind == game.Kind).ExecuteDeleteAsync(ct);
+            await db.KeptGames.Where(g => g.PlayerId == game.PlayerId && EF.Functions.Like(g.Kind, kind + "%")).ExecuteDeleteAsync(ct);
             db.KeptGames.Add(game);
             await db.SaveChangesAsync(ct);
         }, cancellationToken);
     }
 
-    public async Task<KeptGame?> TakeAsync(Guid playerId, string kind, CancellationToken cancellationToken)
+    public async Task<KeptGame?> TakeAsync(Guid playerId, string game, CancellationToken cancellationToken)
     {
-        var kept = db.KeptGames.Where(g => g.PlayerId == playerId && g.Kind == kind);
+        var kind = KeptGame.KindOf(game);
+        var kept = db.KeptGames.Where(g => g.PlayerId == playerId && EF.Functions.Like(g.Kind, kind + "%"));
         // Given only when this is what took it out.
-        return await kept.AsNoTracking().FirstOrDefaultAsync(cancellationToken) is { } game
-            && await kept.ExecuteDeleteAsync(cancellationToken) > 0 ? game : null;
+        return await kept.AsNoTracking().FirstOrDefaultAsync(cancellationToken) is { } found
+            && await kept.ExecuteDeleteAsync(cancellationToken) > 0 ? found : null;
     }
 }

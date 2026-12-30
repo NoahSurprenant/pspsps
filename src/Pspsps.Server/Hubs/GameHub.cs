@@ -822,111 +822,6 @@ public sealed partial class GameHub(
     /// <summary>Puts on a track at the DJ booth of the room this tab's cat is in, for everyone there.</summary>
     public Task PlayTrack(string track) => InRoom(room => room.PlayTrack(PlayerId, track));
 
-    /// <summary>Starts a ride in the mine cart of the room this tab's cat is in.</summary>
-    public async Task StartCartRun()
-    {
-        await EnsureInRoomWith(room => room.HasMineCart, "The mine cart is in the Old Tunnels.");
-        await grains.GetGrain<ICartRunGrain>(PlayerId).Start();
-    }
-
-    /// <summary>
-    /// Ends the ride started and pays for its score (<see cref="Domain.CartRun.CartRunPay"/>: twenty-five points a coin, up to
-    /// what the time ridden allows); the coins paid and the player's coins after.
-    /// </summary>
-    public async Task<CartRunPaidView> FinishCartRun(int score)
-    {
-        await EnsureCurrentTab();
-        return await Ended(grains.GetGrain<ICartRunGrain>(PlayerId).FinishPaid(score), "That ride wasn't started.");
-    }
-
-    /// <summary>Starts unloading the catnip truck, from the sacks of the room this tab's cat is in.</summary>
-    public async Task StartCatnipHaul()
-    {
-        await EnsureInRoomWith(room => room.HasCatnipSacks, "The catnip truck unloads at the Cat Café.");
-        await grains.GetGrain<ICatnipHaulGrain>(PlayerId).Start();
-    }
-
-    /// <summary>Ends the game started and pays for its score (<see cref="Domain.Catnip.CatnipPay"/>).</summary>
-    public async Task<CartRunPaidView> FinishCatnipHaul(int score)
-    {
-        await EnsureCurrentTab();
-        return await Ended(grains.GetGrain<ICatnipHaulGrain>(PlayerId).FinishPaid(score), "That game wasn't started.");
-    }
-
-    /// <summary>The herding game's home: what starting or finishing a round away from it is told.</summary>
-    internal const string HerdAtThePetPark = "Frogs are herded at the pen in the Pet Park.";
-
-    /// <summary>Starts a round of herding frogs, at the pen of the room this tab's cat is in.</summary>
-    public async Task StartHerding()
-    {
-        await EnsureInRoomWith(room => room.HasHerdingPen, HerdAtThePetPark);
-        await grains.GetGrain<IHerdingGrain>(PlayerId).Start();
-    }
-
-    /// <summary>
-    /// Ends the round started, with <paramref name="caught"/> frogs in the pen and <paramref name="halfSecondsLeft"/> on its
-    /// clock, and pays for it (<see cref="Domain.Herding.HerdPay"/>).
-    /// </summary>
-    public async Task<CartRunPaidView> FinishHerding(int caught, int halfSecondsLeft)
-    {
-        await EnsureInRoomWith(room => room.HasHerdingPen, HerdAtThePetPark);
-        return await Ended(grains.GetGrain<IHerdingGrain>(PlayerId).FinishPaid(caught, halfSecondsLeft), "That round wasn't started.");
-    }
-
-    /// <summary>Starts a shift at the pizza belt of the room this tab's cat is in.</summary>
-    public async Task StartPizzaShift()
-    {
-        await EnsureInRoomWith(room => room.HasPizzaBelt, "The pizza belt is in the Pizza Parlor.");
-        await grains.GetGrain<IPizzaShiftGrain>(PlayerId).Start();
-    }
-
-    /// <summary>Ends the shift started and pays for its score (<see cref="Domain.Pizza.PizzaPay"/>).</summary>
-    public async Task<CartRunPaidView> FinishPizzaShift(int score)
-    {
-        await EnsureCurrentTab();
-        return await Ended(grains.GetGrain<IPizzaShiftGrain>(PlayerId).FinishPaid(score), "That shift wasn't started.");
-    }
-
-    private const string DjBoothIsInTheClub = "The DJ booth is in the Night Club.";
-
-    /// <summary>Starts recording a song at the DJ booth of the room this tab's cat is in, with no loops playing yet.</summary>
-    public async Task StartMixing()
-    {
-        await EnsureInRoomWith(room => room.HasDjBooth, DjBoothIsInTheClub);
-        await grains.GetGrain<IDjMixGrain>(PlayerId).Start();
-    }
-
-    /// <summary>
-    /// The song recording has <paramref name="loops"/> loops playing from now: the server times them
-    /// (<see cref="Domain.Mixing.DjMix"/>). Only from the booth's room: a cat that left it stopped its song (StopMixingIn).
-    /// </summary>
-    public async Task MixLoops(int loops)
-    {
-        await EnsureInRoomWith(room => room.HasDjBooth, DjBoothIsInTheClub);
-        await grains.GetGrain<IDjMixGrain>(PlayerId).Play(loops);
-    }
-
-    /// <summary>Ends the song recording and pays for what it played (<see cref="Domain.Mixing.DjMix"/>), at the booth.</summary>
-    public async Task<CartRunPaidView> FinishMixing()
-    {
-        await EnsureInRoomWith(room => room.HasDjBooth, DjBoothIsInTheClub);
-        return await Ended(grains.GetGrain<IDjMixGrain>(PlayerId).FinishPaid(), "That song wasn't started.");
-    }
-
-    /// <summary>Starts a ride on the tube behind the boat moored in the room this tab's cat is in.</summary>
-    public async Task StartTubeRide()
-    {
-        await EnsureInRoomWith(room => room.HasSpeedboat, "The boat is at the Dock.");
-        await grains.GetGrain<ITubeRideGrain>(PlayerId).Start();
-    }
-
-    /// <summary>Ends the ride started and pays for its score (<see cref="Domain.Tube.TubePay"/>).</summary>
-    public async Task<CartRunPaidView> FinishTubeRide(int score)
-    {
-        await EnsureCurrentTab();
-        return await Ended(grains.GetGrain<ITubeRideGrain>(PlayerId).FinishPaid(score), "That ride wasn't started.");
-    }
-
     private const string SurfSpotIsAtTheCove = "The surf spot is at Sunny Cove.";
 
     /// <summary>
@@ -2137,22 +2032,6 @@ public sealed partial class GameHub(
         {
             throw new HubException(otherwise);
         }
-    }
-
-    // What a game came to (-1: none was started), paid by its grain (SoloGameGrain); with the player's coins now.
-    private async Task<CartRunPaidView> Ended(Task<int> finish, string notStarted)
-    {
-        int coins;
-        try
-        {
-            coins = await finish;
-        }
-        catch (GameRuleException e)
-        {
-            throw new HubException(e.Message);
-        }
-
-        return coins < 0 ? throw new HubException(notStarted) : new CartRunPaidView(coins, await CoinsAsync());
     }
 
     private async Task<int> CoinsAsync() =>

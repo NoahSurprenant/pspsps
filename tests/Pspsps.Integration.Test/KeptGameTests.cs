@@ -31,7 +31,7 @@ public sealed class KeptGameTests
     public async Task AGame_IsGivenOnce_HoweverManyAskAtTheSameMoment()
     {
         var (player, _) = await Game.SignInGuestAsync();
-        await Keep(KeptGame.Of(player.Id, "cart", Now, 0, null), Now);
+        await Keep(KeptGame.Of(player.Id, "cart", 1, Now, 0, null), Now);
 
         var taken = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Take(player.Id)));
 
@@ -44,12 +44,13 @@ public sealed class KeptGameTests
     public async Task AGameKeptAgain_IsTheNewerOne()
     {
         var (player, _) = await Game.SignInGuestAsync();
-        await Keep(KeptGame.Of(player.Id, "cart", Now, 0, null), Now);
-        await Keep(KeptGame.Of(player.Id, "cart", Now.AddMinutes(1), 0, 12), Now.AddMinutes(1));
+        await Keep(KeptGame.Of(player.Id, "cart", 1, Now, 0, null), Now);
+        await Keep(KeptGame.Of(player.Id, "cart", 2, Now.AddMinutes(1), 0, 12), Now.AddMinutes(1));
 
         var taken = await Take(player.Id);
 
-        Assert.That((taken!.StartedAt, taken.Paid), Is.EqualTo((Now.AddMinutes(1), (int?)12)));
+        Assert.That((taken!.Run, taken.StartedAt, taken.Paid), Is.EqualTo((2, Now.AddMinutes(1), (int?)12)));
+        Assert.That(await Take(player.Id), Is.Null);
     }
 
     [Test]
@@ -57,10 +58,10 @@ public sealed class KeptGameTests
     {
         var (gone, _) = await Game.SignInGuestAsync();
         var (tom, _) = await Game.SignInGuestAsync();
-        await Keep(KeptGame.Of(gone.Id, "cart", Now, 0, null), Now);
+        await Keep(KeptGame.Of(gone.Id, "cart", 1, Now, 0, null), Now);
 
         var later = Now + KeptGame.Longest + TimeSpan.FromSeconds(1);
-        await Keep(KeptGame.Of(tom.Id, "cart", later, 0, null), later);
+        await Keep(KeptGame.Of(tom.Id, "cart", 1, later, 0, null), later);
 
         await using var scope = Game.Services.CreateAsyncScope();
         var left = await scope.ServiceProvider.GetRequiredService<PspspsDbContext>().KeptGames

@@ -11,5 +11,5 @@ internal sealed class CatnipHaulGrain(
 
     public Task<int> Finish(int score) => EndUnpaid(game => CatnipPay.Coins(score, Since(game)));
 
-    public Task<int> FinishPaid(int score) => End(game => CatnipPay.Coins(score, Since(game)));
+    public Task<int> FinishPaid(int run, int score) => End(run, game => CatnipPay.Coins(score, Since(game)));
 }

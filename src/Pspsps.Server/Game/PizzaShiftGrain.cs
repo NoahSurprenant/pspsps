@@ -11,5 +11,5 @@ internal sealed class PizzaShiftGrain(
 
     public Task<int> Finish(int score) => EndUnpaid(game => PizzaPay.Coins(score, Since(game)));
 
-    public Task<int> FinishPaid(int score) => End(game => PizzaPay.Coins(score, Since(game)));
+    public Task<int> FinishPaid(int run, int score) => End(run, game => PizzaPay.Coins(score, Since(game)));
 }

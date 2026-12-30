@@ -11,5 +11,5 @@ internal sealed class CartRunGrain(
 
     public Task<int> Finish(int score) => EndUnpaid(game => CartRunPay.Coins(score, Since(game)));
 
-    public Task<int> FinishPaid(int score) => End(game => CartRunPay.Coins(score, Since(game)));
+    public Task<int> FinishPaid(int run, int score) => End(run, game => CartRunPay.Coins(score, Since(game)));
 }

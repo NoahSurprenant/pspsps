@@ -11,5 +11,5 @@ internal sealed class HerdingGrain(
 
     public Task<int> Finish(int caught, int halfSecondsLeft) => EndUnpaid(game => HerdPay.Coins(caught, halfSecondsLeft, Since(game)));
 
-    public Task<int> FinishPaid(int caught, int halfSecondsLeft) => End(game => HerdPay.Coins(caught, halfSecondsLeft, Since(game)));
+    public Task<int> FinishPaid(int run, int caught, int halfSecondsLeft) => End(run, game => HerdPay.Coins(caught, halfSecondsLeft, Since(game)));
 }

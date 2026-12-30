@@ -14,7 +14,9 @@ internal sealed class DjMixGrain(
     // With nothing playing: the browser says again what does as it comes back.
     protected override DjMix TakeUp(DateTimeOffset startedAt, double scored) => DjMix.GoOn(startedAt, scored, Now);
 
-    public Task Start() => Begin(DjMix.Record(Now));
+    public Task Start() => StartRun(0);
+
+    public Task StartRun(int run) => Begin(run, DjMix.Record(Now));
 
     public Task Play(int loops)
     {
@@ -24,5 +26,5 @@ internal sealed class DjMixGrain(
 
     public Task<int> Finish() => EndUnpaid(song => song.Finish(Now));
 
-    public Task<int> FinishPaid() => End(song => song.Finish(Now));
+    public Task<int> FinishPaid(int run) => End(run, song => song.Finish(Now));
 }

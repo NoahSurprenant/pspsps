@@ -13,6 +13,12 @@ namespace Pspsps.Server.Game;
 internal abstract partial class SoloGameGrain<TGame>(TimeProvider time, IServiceScopeFactory scopes, ILogger logger) : Grain
     where TGame : class
 {
+    /// <summary>How long the game may take to be kept as its server stops: with no database, not all the time the server has.</summary>
+    private static readonly TimeSpan KeepWithin = TimeSpan.FromSeconds(5);
+
+    // The page's number for the game going, or last ended, and the one before it: 0 from a page that numbers none.
+    private int _run;
+    private int _before;
     private int? _paid;
     private DateTimeOffset _startedAt;
 
@@ -37,6 +43,7 @@ internal abstract partial class SoloGameGrain<TGame>(TimeProvider time, IService
                 return;
             }
 
+            _run = kept.Run;
             _startedAt = kept.StartedAt;
             _paid = kept.Paid;
             Going = kept.Paid is null ? TakeUp(kept.StartedAt, kept.Scored) : null;
@@ -52,14 +59,14 @@ internal abstract partial class SoloGameGrain<TGame>(TimeProvider time, IService
     {
         if (Going is not null || _paid is not null)
         {
-            await Keep(KeptGame.Of(this.GetPrimaryKey(), Kind, _startedAt, Going is { } game ? Scored(game) : 0, _paid));
+            await Keep(KeptGame.Of(this.GetPrimaryKey(), Kind, _run, _startedAt, Going is { } game ? Scored(game) : 0, _paid), cancellationToken);
         }
 
         await base.OnDeactivateAsync(reason, cancellationToken);
     }
 
     // Not a grain merely put away, long after its last game.
-    private async Task Keep(KeptGame game)
+    private async Task Keep(KeptGame game, CancellationToken stopping)
     {
         if (game.IsOver(Now))
         {
@@ -68,10 +75,9 @@ internal abstract partial class SoloGameGrain<TGame>(TimeProvider time, IService
 
         try
         {
-            await using var scope = scopes.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<IKeptGameService>().KeepAsync(game, Now, CancellationToken.None);
+            await KeptGames.KeepAsync(scopes, game, Now, KeepWithin, stopping);
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        catch (Exception e)
         {
             LogNotCarriedOver(logger, e, game.PlayerId, Kind);
         }
@@ -82,9 +88,19 @@ internal abstract partial class SoloGameGrain<TGame>(TimeProvider time, IService
     /// <summary>The game going, if one is.</summary>
     protected TGame? Going { get; private set; }
 
-    /// <summary>Starts <paramref name="game"/>, in place of any not yet finished.</summary>
-    protected Task Begin(TGame game)
+    /// <summary>
+    /// Starts <paramref name="game"/>, the page's <paramref name="run"/>, in place of any not yet finished. A start sent again
+    /// (its answer was lost) changes nothing, nor does one that comes after the start of the next.
+    /// </summary>
+    protected Task Begin(int run, TGame game)
     {
+        if (run != 0 && (run == _run || run == _before))
+        {
+            return Task.CompletedTask;
+        }
+
+        _before = _run;
+        _run = run;
         Going = game;
         _paid = null;
         _startedAt = Now;
@@ -92,11 +108,16 @@ internal abstract partial class SoloGameGrain<TGame>(TimeProvider time, IService
     }
 
     /// <summary>
-    /// Ends the game going and pays the player the <paramref name="coins"/> it is worth, or says again what the last one paid; -1
-    /// when none was started. When the coins can't be saved the game is still there, to be ended again.
+    /// Ends the game going, the page's <paramref name="run"/>, and pays the player the <paramref name="coins"/> it is worth, or says
+    /// again what it paid; -1 for one that wasn't started, or that another has taken the place of, which goes on. When the coins can't be saved the game is still there, to be ended again.
     /// </summary>
-    protected async Task<int> End(Func<TGame, int> coins)
+    protected async Task<int> End(int run, Func<TGame, int> coins)
     {
+        if (run != _run)
+        {
+            return -1;
+        }
+
         if (Going is not { } game)
         {
             return _paid ?? -1;
@@ -141,7 +162,7 @@ internal abstract partial class SoloGameGrain<TGame>(TimeProvider time, IService
 
         // Not the connection's token: a tab that closes right after a game must not cancel the payment.
         await using var scope = scopes.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<IPlayerService>().EarnCoinsAsync(this.GetPrimaryKey(), coins, CancellationToken.None);
+        await scope.ServiceProvider.GetRequiredService<IPlayerService>().PayAsync(this.GetPrimaryKey(), coins, CancellationToken.None);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't be paid {Coins} coins for a game")]
@@ -151,6 +172,22 @@ internal abstract partial class SoloGameGrain<TGame>(TimeProvider time, IService
     private static partial void LogNotCarriedOver(ILogger logger, Exception exception, Guid playerId, string kind);
 }
 
+/// <summary>Keeps a game as its server stops.</summary>
+internal static class KeptGames
+{
+    /// <summary>
+    /// Keeps <paramref name="game"/> for the next server; gives up, throwing, after <paramref name="limit"/> or once
+    /// <paramref name="stopping"/> says that the time to stop is up.
+    /// </summary>
+    public static async Task KeepAsync(IServiceScopeFactory scopes, KeptGame game, DateTimeOffset now, TimeSpan limit, CancellationToken stopping)
+    {
+        using var until = CancellationTokenSource.CreateLinkedTokenSource(stopping);
+        until.CancelAfter(limit);
+        await using var scope = scopes.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IKeptGameService>().KeepAsync(game, now, until.Token);
+    }
+}
+
 /// <summary>A game known by when it was started: its score is a claim, held against the time since.</summary>
 internal sealed record StartedGame(DateTimeOffset At);
 
@@ -158,7 +195,9 @@ internal sealed record StartedGame(DateTimeOffset At);
 internal abstract class ClaimedGameGrain(TimeProvider time, IServiceScopeFactory scopes, ILogger logger)
     : SoloGameGrain<StartedGame>(time, scopes, logger)
 {
-    public Task Start() => Begin(new StartedGame(Now));
+    public Task Start() => StartRun(0);
+
+    public Task StartRun(int run) => Begin(run, new StartedGame(Now));
 
     // The score is the browser's to claim: only the start is kept.
     protected override double Scored(StartedGame game) => 0;

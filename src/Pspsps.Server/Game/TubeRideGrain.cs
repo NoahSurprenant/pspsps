@@ -11,5 +11,5 @@ internal sealed class TubeRideGrain(
 
     public Task<int> Finish(int score) => EndUnpaid(game => TubePay.Coins(score, Since(game)));
 
-    public Task<int> FinishPaid(int score) => End(game => TubePay.Coins(score, Since(game)));
+    public Task<int> FinishPaid(int run, int score) => End(run, game => TubePay.Coins(score, Since(game)));
 }
