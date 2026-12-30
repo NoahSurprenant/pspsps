@@ -167,7 +167,7 @@ describe("a page that asks for pictures as sharp as the device keeps up with", (
 
   it("brings a room down that is drawn too slowly, but not the map, which draws only as something changes", async () => {
     const room = await drawn("room", "auto", 20, 40);
-    expect(room.log.did.at(-1)).not.toBe("scale 2.00");
+    expect(room.log.did).toContain("scale 1.75");
     made.length = 0;
     const map = await drawn("map", "auto", 20, 100);
     expect(map.log.did.filter((what) => what.startsWith("scale"))).toEqual(["scale 2.00"]);

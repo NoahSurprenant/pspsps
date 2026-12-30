@@ -560,11 +560,11 @@ nothing falls. Under automation the page draws clear skies and no winter unless 
 
 Every 3D picture (the rooms, each game, the world map, the admin app's previews) gets its engine from one place, `sharpEngine`
 (`client/src/sharpEngine.ts`), which also says how many pixels it draws for each CSS pixel it takes on the page: its scale. The rooms, the
-map and the previews are drawn at one and stretched by the browser, and each game at the screen's own density, however slow the device.
+map and the previews are drawn at one and stretched by the browser, and each game at the screen's own density, however slow the device (`plain`).
 
 **Sharper pictures are on trial, for a tab that asks.** `?scale=auto` in the address turns on what the rest of this section says; `?scale=2`
 (any number from 0.5 to 3) draws everything at that, whatever the frame rate. The tab keeps it until it closes, over a reload and a trip to sign in;
-`?scale=off` ends it. For everyone, the line to change is `unasked` in `client/src/scaleAsked.ts`: `"auto"` instead of `"off"`. Under automation it
+`?scale=off`, or anything not understood, ends it. For everyone, the line to change is `unasked` in `client/src/scaleAsked.ts`: `"auto"` instead of `"off"`. Under automation it
 stays off either way, unless the address asks.
 
 A thin outline drawn at one comes and goes as the camera moves; at more it does so less. The top is the screen's own density, and one
@@ -575,10 +575,11 @@ moved to another monitor.
 A device that can't hold the frame rate at that scale draws at less (`DrawingPace`, `drawingPace.ts`): a quarter down after about
 three seconds of late frames, never under one, and a quarter up again after twenty seconds that keep up. A step up that fails is taken back and tried
 once more after a longer wait, then never again while the picture is open, so it doesn't go back and forth. When even one is no faster than the top
-was, something else is slow, and the picture goes back to the top. The rate to hold is the one the player chose (`fpsToHold`),
-no more than the screen shows. On a device with 4 GB of memory or less, or no graphics card, a room begins low and goes up after five
+was, something else is slow: the picture goes back to the top, and is judged again a minute later, then ever less often, and in the next room. The
+rate to hold is what the limiter gives of the one the player chose on this screen (`fpsToHold`: 60 a second is 45 on a screen of 90). On a device with 4 GB of memory or less, or no graphics card, a room begins low and goes up after five
 seconds a step. A hidden tab, a hitch and a room's first two seconds don't count. The room under an open game is drawn at one, as none of it shows; a
-graphics context lost with the tab in sight comes back at one and stays there.
+graphics context lost with the tab in sight comes back at one, is tried sharper once more a minute later, and stays at one after another. The map
+draws only as something in it changes, so it isn't judged.
 
 A canvas is empty from its change of size to its next frame, so it changes size only as a frame is about to be drawn
 (`Picture.frame`). Names and bubbles are laid out in CSS pixels at any scale (`keepWordsTheirSize`, `scene.ts`).

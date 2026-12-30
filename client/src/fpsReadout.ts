@@ -14,7 +14,7 @@ export function readoutLines(density: number, chosen: FrameRate, touch: boolean,
   const limit = maxFps(chosen, touch);
   const most = limit === undefined ? "every frame" : `${limit} fps`;
   return [
-    `screen: ${short(density)} pixels to a CSS pixel`,
+    `device pixel ratio: ${short(density)}`,
     `sharpness: ${asked}`,
     `chosen: ${label}, so ${most} in rooms`,
     ...pictures.map(({ of, scale, width, height, fps }) => `${of}: ${width} x ${height} pixels, ${short(scale)}x, reached ${fps} fps`),
