@@ -477,6 +477,16 @@ test("the Soccer Pitch's ball is drawn on the pitch, and a cat that walks it int
     // reach of the ball, the ball ahead of it, kicks it as one that passes it does.
     const beyond = Math.min(at.x + 1.2, pitch.x + 8.1);
     await tapFloor(page, beyond, pitch.z);
+    // It lies still until the cat is seen to get to it (0.9 m, and what the cat walks while the news of the kick comes).
+    const apart = await page.evaluate(([id, x, z]) => new Promise<number>((resolve) => {
+      const look = (): void => {
+        const [cat, ball] = [window.pspsps?.catDrawnAt(id), window.pspsps?.ballDrawnAt()];
+        if (cat && ball && Math.hypot(ball.x - x, ball.z - z) > 0.05) resolve(Math.hypot(cat.x - x, cat.z - z));
+        else requestAnimationFrame(look);
+      };
+      look();
+    }), [me, at.x, at.z] as const);
+    expect(apart, "how far the cat is from the ball as it is kicked").toBeLessThan(1.4);
     await expect.poll(async () => (await cat()).x, { message: "the cat walks on to the ball", timeout: 15_000 }).toBeGreaterThan(beyond - 0.3);
     // The ball rolls on (a puck for seconds) and comes to rest, or scores.
     await expect.poll(async () => {
