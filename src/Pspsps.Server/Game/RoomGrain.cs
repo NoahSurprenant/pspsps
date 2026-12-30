@@ -177,7 +177,8 @@ internal sealed partial class RoomGrain(
             _home,
             // Drawn up as the cat comes in, not kept: a place named by its room changes name with the season, while this
             // room's grain may live on through it (it only starts again when its own room changes).
-            WorldMap: _home is null ? WorldMapView.From(Library.All) : null,
+            // A home has the map too, to go anywhere from it as from any room: its pin is Cat Homes Lane.
+            WorldMap: WorldMapView.From(Library.All),
             Look: _home is null ? _state.Room.Look : null,
             Walkable: OutlineView.From(_state.Room.Walkable),
             Blocked: OutlineView.From(_state.Room.Blocked),

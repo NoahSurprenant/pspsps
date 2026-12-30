@@ -149,6 +149,8 @@ public sealed class HomesTests
             Assert.That(there.WorldId, Is.EqualTo("calico"), "a visitor is still in the world it came from");
             Assert.That(there.Home?.OwnerId, Is.EqualTo(tom.Id));
             Assert.That(there.Pond, Is.Null);
+            Assert.That(there.Rooms, Is.Empty, "a home lists no rooms of its own");
+            Assert.That(there.WorldMap?.Places.Select(p => p.Id), Does.Contain("cat-homes").And.Contain("lighthouse"), "but it has the map, as every room has");
             Assert.That(there.Doors.Single().ToRoomId, Is.EqualTo("town-square"));
             Assert.That(there.Cats.Single(c => c.PlayerId == felix.Id).X, Is.EqualTo(Home.Layout.Spawn.X), "arrives by the door");
         });
@@ -159,6 +161,7 @@ public sealed class HomesTests
         Assert.That(closed!.Message, Does.Contain("That home isn't open to visitors right now."));
         var home = await tomHub.InvokeAsync<RoomSnapshot>("GoHome");
         Assert.That(home.Home?.Visitors, Is.EqualTo("Nobody"), "the owner always comes home");
+        Assert.That(home.WorldMap, Is.Not.Null, "the owner's home has the map too");
     }
 
     [Test]
