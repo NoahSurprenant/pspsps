@@ -908,7 +908,6 @@ test("Pizza Rush on a phone draws at two pixels to a CSS pixel, starts at a tap 
     }).toPass({ timeout: 30_000 });
     await page.setViewportSize({ width: 844, height: 390 });
     await expect.poll(() => kitchen.evaluate(drawn)).toEqual([2, 2]);
-    await dialog.locator(".cart-run-stage").screenshot({ path: "screenshots/pizza-sharp.png" });
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   } finally {
