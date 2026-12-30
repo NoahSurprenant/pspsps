@@ -139,7 +139,7 @@ function solidsDrawn(scene: Scene): Solid[] {
   return inOrder.flatMap(({ mesh }) => keptSolids(mesh));
 }
 
-interface Shared { corners: V3[]; area: number; normal: V3; offset: number }
+interface Shared { corners: V3[]; area: number; normal: V3; offset: number; /** The two faces' colours. */ colours: string }
 
 interface Sorted { faces: Face[]; longest: number }
 const sortedFaces = new WeakMap<Piece, Sorted>();
@@ -162,16 +162,36 @@ function facesNear(of: Piece, { low, high }: Extent): Face[] {
 
 const padded = ({ low, high }: Extent, by: number): Extent => ({ low: [low[0] - by, low[1] - by, low[2] - by], high: [high[0] + by, high[1] + by, high[2] + by] });
 
-/** Where faces of <one> lie in one plane with faces of <other> (or others of its own, each two once), turned the same way. <alike>: whatever their colours; <level>: how near is one plane. */
+/** Where <p> and <q> lie in one plane, turned the same way, if they do. <alike>: whatever their colours; <level>: how near is one plane. */
+function sharedPlace(p: Face, q: Face, alike: boolean, level: number): Shared[] {
+  if (Math.abs(p.offset - q.offset) > farOff || dot(p.normal, q.normal) < sameDirection || (!alike && p.colour === q.colour) || apart(p, q)) return [];
+  const { area, corners } = sharedBy(p, q);
+  if (area <= 0) return [];
+  return Math.abs(dot(q.normal, middleOf(corners)) - q.offset) < level ? [{ corners, area, normal: p.normal, offset: p.offset, colours: `${p.colour} on ${q.colour}` }] : [];
+}
+
+/** Two faces whose planes are further apart than this, from the middle of the world, are in no one plane however they are turned. */
+const farOff = 0.02;
+
+/** Where faces of <one> lie in one plane with others of its own. Looked for from plane to plane, for a coat has thousands. */
+function sharedWithin(one: Piece, level: number): Shared[] {
+  const faces = [...one.faces].sort((a, b) => a.offset - b.offset);
+  return faces.flatMap((p, n) => {
+    const found: Shared[] = [];
+    for (let i = n + 1; i < faces.length; i++) {
+      const q = faces[i];
+      if (!q || q.offset - p.offset > farOff) break;
+      found.push(...sharedPlace(p, q, false, level));
+    }
+    return found;
+  });
+}
+
+/** Where faces of <one> lie in one plane with faces of <other>, as sharedPlace. */
 function shared(one: Piece | undefined, other: Piece | undefined, alike: boolean, level: number): Shared[] {
   if (!one || !other || apart(one, other)) return [];
   const others = { ...other, faces: facesNear(other, padded(one, level)) };
-  return facesNear(one, padded(other, level)).flatMap((p) => facesNear(others, padded(p, level)).flatMap((q) => {
-    if (Math.abs(p.offset - q.offset) > 0.02 || dot(p.normal, q.normal) < sameDirection || (!alike && p.colour === q.colour) || (one === other && p.colour > q.colour)) return [];
-    const { area, corners } = sharedBy(p, q);
-    if (area <= 0) return [];
-    return Math.abs(dot(q.normal, middleOf(corners)) - q.offset) < level ? [{ corners, area, normal: p.normal, offset: p.offset }] : [];
-  }));
+  return facesNear(one, padded(other, level)).flatMap((p) => facesNear(others, padded(p, level)).flatMap((q) => sharedPlace(p, q, alike, level)));
 }
 
 function middleOf(corners: readonly V3[]): V3 {
@@ -181,6 +201,7 @@ function middleOf(corners: readonly V3[]): V3 {
 /** What <a> and <b>, drawn before it, fight over: their faces, or the outline of either with the other's. */
 function overlaps(first: Solid, second: Solid, level: number): { what: string; places: Shared[] }[] {
   const [a, b] = [first.body, second.body];
+  if (first === second) return [{ what: "faces", places: sharedWithin(a, level) }];
   if (first.draw === second.draw) return [{ what: "faces", places: shared(a, b, false, level) }];
   const [inkA, inkB] = [first.outline, second.outline];
   // Behind the outline of what was drawn first, the other's faces don't show at all: its outline does, or not.
@@ -282,7 +303,7 @@ export function sceneFights(scene: Scene): string[] {
       const facing = places.filter(({ normal, offset }) => dot(normal, eye) > offset);
       if (areaOf(facing) <= least) return [];
       const seen = facing.filter((place) => shows(place, eye, solids, second));
-      return areaOf(seen) > least ? [`${first.name} and ${second.name}: ${what} in one plane near ${(seen[0]?.corners[0] ?? []).map((n) => n.toFixed(2)).join(", ")}, ${(areaOf(seen) * 1e4).toFixed(1)} cm²`] : [];
+      return areaOf(seen) > least ? [`${first.name} and ${second.name}: ${what} in one plane near ${(seen[0]?.corners[0] ?? []).map((n) => n.toFixed(2)).join(", ")}, ${(areaOf(seen) * 1e4).toFixed(1)} cm² (${seen[0]?.colours ?? ""})`] : [];
     });
   }));
 }

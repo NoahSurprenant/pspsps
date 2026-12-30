@@ -48,7 +48,7 @@ describe("sceneFights", () => {
     const cloth = box("cloth", [1, 1, 1], [0, 0, 0], "#ffffff");
 
     expect(sceneFights(scene)).toHaveLength(1);
-    expect(sceneFights(scene)[0]).toMatch(/^table .* and cloth .*: faces in one plane near .* 10000\.0 cm²$/);
+    expect(sceneFights(scene)[0]).toMatch(/^table .* and cloth .*: faces in one plane near .* 10000\.0 cm² \(.*\)$/);
     cloth.position.y = 0.002;
     expect(sceneFights(scene), "2 mm over it").toEqual([]);
     cloth.position.y = 0;

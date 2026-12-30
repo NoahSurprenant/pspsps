@@ -25,10 +25,15 @@ const farthest = 2.2;
  * is given one way out that takes all its faces out by <width>. For meshes drawn unlit, as the games' are: nothing else goes by their normals.
  */
 export function outlineWhole(mesh: Mesh, width: number, ink: string): void {
-  if (!mesh.renderOutline) mesh.setVerticesData(VertexBuffer.NormalKind, waysOut(mesh));
+  if (!mesh.renderOutline) joinCorners(mesh);
   mesh.renderOutline = true;
   mesh.outlineWidth = width;
   mesh.outlineColor = Color3.FromHexString(ink);
+}
+
+/** Gives each corner of <mesh>, not outlined yet, its one way out (outlineWhole). Once: a second time would take them out further. */
+export function joinCorners(mesh: Mesh): void {
+  mesh.setVerticesData(VertexBuffer.NormalKind, waysOut(mesh));
 }
 
 function waysOut(mesh: Mesh): number[] {

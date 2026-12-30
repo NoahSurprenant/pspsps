@@ -14,6 +14,7 @@ import { CreateTorus } from "@babylonjs/core/Meshes/Builders/torusBuilder";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
+import { joinCorners } from "./gameOutlines";
 
 /**
  * The hats there are (the shop's IDs, src/Pspsps.Domain/Shop/ShopCatalog.cs, the suits' helmets among them, the snow
@@ -987,18 +988,22 @@ function waterCoat(part: Part, scene: Scene, name: string): void {
   // Side by side, all one step off the coat (anything closer is lost under the coat's outline): the light blue hem, the
   // wave's pale body above it, white foam along its top, and a second line of foam inside the big swell.
   const hem = robeFrom + 0.05;
-  const shell = (key: string, edges: (turn: number) => readonly [number, number], colour: string, span?: readonly [number, number]) =>
-    part(shellRound(scene, `${name}-${key}`, edges, over, 0.025, Vector3.Zero(), robeHip, span), colour, 1);
+  const shell = (key: string, edges: (turn: number) => readonly [number, number], colour: string, span?: readonly [number, number], out = 0) =>
+    part(shellRound(scene, `${name}-${key}`, edges, over + out, 0.025, Vector3.Zero(), robeHip, span), colour, 1);
   shell("hem", () => [robeFrom, hem], lightBlue);
   // Inside the big swell (from where it is high enough) the body is split by a line of foam following its top.
   const inner = (turn: number) => waveTop(turn) - 0.14;
   const swell: readonly [number, number] = [waveCrestTurn - 1.5, waveCrestTurn + 0.08];
   const inSwell = (turn: number) => turn > swell[0] && turn < swell[1];
   const crestFoam = 0.06;
-  shell("wave", (turn) => [hem, inSwell(turn) ? inner(turn) : waveTop(turn) - crestFoam], paleBlue);
-  shell("wave-line", (turn) => [inner(turn), inner(turn) + 0.04], foam, swell);
-  shell("wave-upper", (turn) => [inner(turn) + 0.04, waveTop(turn) - crestFoam], paleBlue, swell);
-  shell("foam", (turn) => [waveTop(turn) - crestFoam, waveTop(turn)], foam);
+  // Never down into the hem, which it would lie level with, as it would under the front, nor the body's top level with the hem's.
+  const overHem = (height: number) => Math.max(hem + 0.006, height);
+  const foamFrom = (turn: number) => overHem(waveTop(turn) - crestFoam);
+  shell("wave", (turn) => [hem, inSwell(turn) ? overHem(inner(turn)) : foamFrom(turn)], paleBlue);
+  // A hair off it, for its ends lie over the body, where that steps down.
+  shell("wave-line", (turn) => [inner(turn), inner(turn) + 0.04], foam, swell, 0.005);
+  shell("wave-upper", (turn) => [inner(turn) + 0.04, waveTop(turn) - crestFoam], paleBlue, swell, 0.005);
+  shell("foam", (turn) => [foamFrom(turn), waveTop(turn)], foam);
   // The big crest: a broad pale wave mass swelling up at the front left and rolling over, its foam along the top, on
   // the front of the coat (flat there) beside the wrap. Its parts hang off one root, stood against the coat.
   const crestRoot = new TransformNode(`${name}-crest-root`, scene);
@@ -1774,7 +1779,8 @@ const costumes: Record<(typeof costumeIds)[number], Maker> = {
     part(CreateBox(`${name}-knot`, { width: 0.18, height: 0.17, depth: 0.1 }, scene), "#b8323a").position.set(0.3, -0.25, headBack - 0.71);
     for (const side of [-1, 1]) {
       const end = part(CreateBox(`${name}-end-${side}`, { width: 0.1, height: 0.36, depth: 0.05 }, scene), "#d64545");
-      end.position.set(0.3 + side * 0.09, -0.47, headBack - 0.73);
+      // One a hair behind the other: they cross under the knot.
+      end.position.set(0.3 + side * 0.09, -0.47, headBack - 0.73 + (side + 1) * 0.004);
       end.rotation.z = side * 0.3;
     }
   },
@@ -1813,6 +1819,8 @@ export function makeWearable(
   const layers = new Map<Mesh, number>();
   const part: Part = (mesh, colour, layer) => {
     paint(mesh, colour);
+    // A plain box: its outline would come apart at its edges. Not a sleeve's, which would then reach the other paw's.
+    if (piece === "whole" && mesh.getTotalVertices() === boxCorners) joinCorners(mesh);
     mesh.parent = root;
     mesh.renderOutline = true;
     // By default each part is drawn on its own, after every part before it.
@@ -1847,6 +1855,9 @@ export function makeWearable(
 }
 
 /** A part's own colour, in its vertices: what the shared material draws. */
+/** How many corners CreateBox makes a box of: four a side. */
+const boxCorners = 24;
+
 function paint(mesh: Mesh, colour: string): void {
   const { r, g, b } = Color3.FromHexString(colour);
   const colours = Array.from({ length: mesh.getTotalVertices() }, () => [r, g, b, 1]).flat();
