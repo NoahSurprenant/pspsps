@@ -3044,3 +3044,123 @@ button.drawn-button.send {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* The homes to visit, in the map's sheet: a page of the address book, each home a line to press. */
+.map-sheet > .world-map[hidden] {
+  display: none;
+}
+
+.homes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 29rem;
+  margin: 0 auto;
+}
+
+.homes .homes-ways {
+  justify-content: center;
+}
+
+.homes .homes-ways p {
+  margin: 0;
+}
+
+.homes .homes-search {
+  width: 100%;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  padding: 0.3rem 0.6rem;
+  font-size: 1.1rem;
+}
+
+.homes :is(.homes-search, .homes-more)[hidden] {
+  display: none;
+}
+
+.homes .homes-scroll {
+  max-height: max(9rem, calc(100dvh - 21rem));
+  overflow-y: auto;
+  padding: 0 0.3rem;
+}
+
+.homes .homes-said {
+  margin: 0.8rem 0;
+  text-align: center;
+}
+
+.homes .homes-said:empty {
+  display: none;
+}
+
+.homes .homes-more {
+  display: block;
+  margin: 0.5rem auto;
+}
+
+.homes .homes-back {
+  align-self: center;
+}
+
+.sheet .homes .friend {
+  display: block;
+  position: relative;
+  padding: 0;
+}
+
+.sheet .homes .friend .home-pick {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 3.6rem;
+  margin: 0;
+  padding: 0.35rem 0.4rem;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 1.15rem;
+  text-align: left;
+}
+
+.sheet .homes .home-pick .name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sheet .homes .home-pick .picture {
+  margin-left: 0.4rem;
+}
+
+@media (hover: hover) {
+  .sheet .homes .friend .home-pick:hover {
+    background: rgb(255 255 255 / 0.55);
+  }
+}
+
+/* What a home says of itself, or why it can't be gone into: under its name, clear of its face; the press goes through it. */
+.sheet .homes .friend .where {
+  display: block;
+  margin: -0.9rem 0 0.4rem 3.45rem;
+  pointer-events: none;
+}
+
+.sheet .homes .friend .where:empty {
+  display: none;
+}
+
+@media (orientation: landscape) and (min-width: 30rem) and (max-height: 32rem) {
+  .map-sheet > .homes {
+    grid-area: 1 / 1 / span 4;
+    width: min(29rem, calc(100vw - 13rem));
+    max-height: calc(100dvh - 2.75rem);
+  }
+
+  .homes .homes-scroll {
+    flex: 1;
+    min-height: 0;
+  }
+}

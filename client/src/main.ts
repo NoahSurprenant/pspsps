@@ -46,6 +46,7 @@ import { outfitOf as outfitFrom, outfitOfDrawn, withGems, type Outfit, type Wear
 import {
   canVisitFromCard, decoratingHint, furnitureLeft, isOwnHome, pieceAt, propOf, propsOf, visitorsMessage, type Decorating,
 } from "./home";
+import type { HomesActions } from "./homesList";
 import { friendAsks, type FriendAction } from "./friends";
 import type { OwnCardRename } from "./rename";
 import { dressingRoom, pick as pickOutfit, putOn, wornNow, type Dressing } from "./dressing";
@@ -64,7 +65,7 @@ import { goalLine } from "./pitch";
 import { hourClock } from "./daylight";
 import { isWinter, WeatherBook, weatherFor, type WeatherView } from "./weather";
 import { weatherSounds } from "./weatherSound";
-import type { PlotView } from "./types";
+import type { HomesPage, PlotView } from "./types";
 import type {
   DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, ShopItem, SnowScreen, WorldSummary,
   BallView, GardenView,
@@ -308,6 +309,8 @@ declare global {
       aiming(): boolean;
       /** The weather drawn in the room showing: what falls and how many, whether it is winter, the snow on the ground, what is thrown, the hour the outdoors is lit for. */
       weather(): { kind: string; winter: boolean; falling: number; snowy: boolean; projectile: string; hour: number } | undefined;
+      /** The list of homes to visit shows <page>, whoever's homes are open: for its pictures. */
+      pretendHomes(page: HomesPage): void;
       /** The lane's plots as this tab knows them, and how many houses still wait to be drawn. */
       lane(): { plots: readonly PlotView[]; waiting: number };
       /** The IDs of the players this one has muted, as this tab knows them. */
@@ -343,6 +346,9 @@ window.pspsps = {
   garden: (roomId) => scene?.gardenShown(roomId),
   aiming: () => aiming.on,
   weather: () => scene?.weatherShown,
+  pretendHomes: (page) => {
+    connection.homesToVisit = () => Promise.resolve(page);
+  },
   lane: () => ({ plots: room?.snapshot.lane ?? [], waiting: scene?.housesWaiting ?? 0 }),
   mutes: () => mutes.list.map((muted) => muted.playerId),
   bubble: (playerId) => scene?.bubbleOf(playerId),
@@ -1452,20 +1458,33 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
     overlay.closeDialog();
     pick(() => goTo(roomId, shown));
   };
-  // The map's Cat Homes Lane takes the cat to its own home (from a friend's home too; in its own it leads nowhere).
+  // The first of the map's list of homes: the player's own.
   const goHomeFromMap = () => {
     if (room !== shown || picking) return;
     doorWalks.callOff();
     fishing.drop();
     goHome();
   };
-  // The map's pin for the lane, once it is open: to the player's own front yard.
+  // And the lane, once it is open: to the player's own front yard, or its start.
   const goToYard = () => {
     if (room !== shown || picking) return;
     doorWalks.callOff();
     fishing.drop();
     overlay.closeDialog();
     pick(() => load(() => connection.goToMyYard(), shown));
+  };
+  const homes: HomesActions = {
+    find: (name, from) => connection.homesToVisit(name, from),
+    // The list stays until the home shows: one that won't have the cat after all says why there.
+    visit: (ownerId, refused) => {
+      if (room !== shown || picking) return;
+      doorWalks.callOff();
+      fishing.drop();
+      pick(() => load(() => connection.visitHome(ownerId), shown, undefined, { refused: (error) => refused(messageOf(error)) }));
+    },
+    yourHome: goHomeFromMap,
+    walkTheLane: hasLane(snapshot) ? goToYard : undefined,
+    message: messageOf,
   };
   // The herding pen opens the herding game over the whole screen, as the other arcade games open.
   const herdingActivity = (prop: PropView): (() => void) | undefined => {
@@ -1561,7 +1580,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
     if (room !== shown || picking || !me) return;
     walkKeys.stop();
     doorWalks.callOff();
-    if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel, goHomeFromMap, false, goToYard);
+    if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel, homes);
     if (prop.kind === "mirror") return openDressingRoom();
     if (prop.kind === "rod-rack") return fish();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
@@ -1633,8 +1652,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
       // The button has the prop as its room does; the scene has it where it is drawn.
       activity: (prop) => useActivity(view.drawnProp(prop, snapshot)),
       travel,
-      goHome: goHomeFromMap,
-      goToYard,
+      homes,
       ownHome: isOwnHome(home, me?.id),
       // Not while decorating, whose taps place furniture.
       aim: { toggle: () => { if (!decorating) aiming.toggle(); }, cancel: () => aiming.cancel(), on: () => aiming.on },
@@ -1771,7 +1789,9 @@ async function goTo(roomId: string, stay?: Room): Promise<void> {
  * A load that fails leaves the page in `stay` (with what it said meanwhile) when the server kept the cat there.
  * The next room is drawn only once <covered> (the curtain over the old one) has settled too.
  */
-async function load(request: () => Promise<RoomSnapshot>, stay?: Room, covered?: Promise<void>, back?: WayBack): Promise<void> {
+async function load(
+  request: () => Promise<RoomSnapshot>, stay?: Room, covered?: Promise<void>, back?: Pick<WayBack, "refused"> & Partial<WayBack>,
+): Promise<void> {
   walkKeys.stop();
   lastPlace = placeNow() ?? lastPlace;
   room = undefined;

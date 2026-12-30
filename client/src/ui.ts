@@ -8,9 +8,10 @@ import { isThrowKey } from "./throwing";
 import type { Fishing } from "./fishing";
 import { canGoTo, friendButtons, friendStatus, sections, whereIs, type FriendAction, type Here } from "./friends";
 import { furFace, worldFace } from "./catFace";
-import { hasMap } from "./islandMap";
+import { hasMap, HOMES_PLACE } from "./islandMap";
 import type { Climate } from "./weather";
 import { laneNote, visitorChoices, type FurnitureLeft } from "./home";
+import { homesPanel, type HomesActions } from "./homesList";
 import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import { catnipPanel, type HaulMaker } from "./catnipDialog";
 import { herdingPanel, type HerdMaker } from "./herdingDialog";
@@ -94,11 +95,9 @@ export interface RoomKeys {
   catalogue?: () => void;
   activity: (prop: PropView) => void;
   travel: (roomId: string) => void;
-  /** The map's Cat Homes Lane: to the player's own home. */
-  goHome: () => void;
-  /** To their own front yard on Cat Homes Lane, from the map's pin. */
-  goToYard?: () => void;
-  /** The room is the player's own home: on the map, Cat Homes Lane is where they are, and leads nowhere. */
+  /** What the list of homes does, which the map's Cat Homes Lane opens. */
+  homes: HomesActions;
+  /** The room is the player's own home. */
   ownHome?: boolean;
   /** Aiming a throw: the throw key or button starts it (or calls it off), Escape calls it off. */
   aim?: { toggle: () => void; cancel: () => void; on: () => boolean };
@@ -328,7 +327,7 @@ export class Overlay {
     const emotes = el("div", { className: "emote-bar" }, openEmotes, ...throwButton, choices);
     // The room the cat arrived in, until it walks into another (setHere).
     this.here = undefined;
-    const map = drawn(button("World map", () => this.showMap(room, keys.travel, keys.goHome, keys.ownHome, keys.goToYard)), "bar-map");
+    const map = drawn(button("World map", () => this.showMap(room, keys.travel, keys.homes, keys.ownHome)), "bar-map");
     map.setAttribute("aria-haspopup", "dialog");
     this.swap(
       back?.game === true,
@@ -1129,10 +1128,25 @@ export class Overlay {
     onceSeenFor(580, () => marker.remove());
   }
 
-  showMap(room: RoomSnapshot, travel: (id: string) => void, goHome: () => void, ownHome = false, goToYard = goHome): void {
+  showMap(room: RoomSnapshot, travel: (id: string) => void, homes: HomesActions, ownHome = false): void {
     // From the button or the town's map board: "you are here" is where the cat has walked to, not where it arrived.
     // It opens on its heading: on the first pin, that pin would look like the chosen one.
-    this.openDialog({ kind: "map" }, "map-sheet", openingHeading("World map"), drawMap({ ...room, ...this.here }, travel, goHome, ownHome, goToYard));
+    const heading = openingHeading("World map");
+    // The list of homes takes the island's place in the sheet, as it is now each time, and gives it back.
+    const seeHomes = () => {
+      const panel = homesPanel(homes, ownHome, () => {
+        panel.remove();
+        map.hidden = false;
+        heading.textContent = "World map";
+        map.querySelector<HTMLElement>(`[data-place="${HOMES_PLACE}"]`)?.focus();
+      });
+      map.hidden = true;
+      map.after(panel);
+      heading.textContent = "Cat Homes Lane";
+      heading.focus();
+    };
+    const map = drawMap({ ...room, ...this.here }, travel, seeHomes, ownHome);
+    this.openDialog({ kind: "map" }, "map-sheet", heading, map);
   }
 
   /**

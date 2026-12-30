@@ -15,7 +15,7 @@ export function screenPoint(x: number, z: number, height = 0): { left: number; t
 /** Map units south of a place where its marker stands: at the foot of its miniature, so the pin and name don't hide it. */
 export const MARKER_SOUTH = 5.5;
 
-/** The map's pin for the player's homes: Cat Homes Lane, once its room is open, where it leads to the player's own front yard; until then, straight home. */
+/** The map's pin for the homes, Cat Homes Lane: it opens the list of the homes to visit, the player's own and the lane itself among them. */
 export const HOMES_PLACE = "cat-homes";
 
 const isHomes = (place: MapPlaceView): boolean => place.id === HOMES_PLACE;
@@ -39,13 +39,11 @@ export const inRoom = (roomId: string): Standing => ({ roomId, home: null });
 export const isHere = (place: MapPlaceView, at: Standing): boolean =>
   isHomes(place) ? at.home !== null || laneRooms.has(at.roomId) : place.roomId === at.roomId;
 
-/** What the map does for the player at <place>: go to a room, home, to their own front yard, or nothing. */
-export type Trip = { kind: "room"; roomId: string } | { kind: "home" } | { kind: "yard" } | null;
+/** What the map does for the player at <place>: go to a room, open the list of homes, or nothing. */
+export type Trip = { kind: "room"; roomId: string } | { kind: "homes" } | null;
 
 export function tripTo(place: MapPlaceView, at: Standing): Trip {
-  if (isHomes(place) && place.roomId !== null) return { kind: "yard" };
-  // In their own home the lane leads nowhere (they are there); in a friend's it takes them home.
-  if (isHomes(place)) return at.home === "own" ? null : { kind: "home" };
+  if (isHomes(place)) return { kind: "homes" };
   return place.roomId && place.roomId !== at.roomId ? { kind: "room", roomId: place.roomId } : null;
 }
 
@@ -55,18 +53,15 @@ export const hasMap = (room: { rooms: readonly unknown[]; worldMap?: { places: r
 
 /** The words on the button under the map for the chosen place. */
 export function goLabel(place: MapPlaceView): string {
-  if (isHomes(place)) return place.roomId === null ? "Go home" : "Go to your front yard";
-  return `Go to ${place.name}`;
+  return isHomes(place) ? "See the homes" : `Go to ${place.name}`;
 }
 
 export function placeName(place: MapPlaceView, at: Standing): string {
-  // In a friend's home the lane is where the cat is, and pressing it still leads somewhere: to the player's own home.
-  const trip = tripTo(place, at);
-  const onward = trip?.kind === "yard" ? ", go to your front yard" : ", go to your home";
-  if (isHere(place, at)) return `${place.name}, you are here${trip ? onward : ""}`;
+  // The lane is where the cat is in any home, and pressing it still leads somewhere.
+  if (isHere(place, at)) return `${place.name}, you are here${isHomes(place) ? ", see the homes" : ""}`;
   return isOpen(place) ? place.name : `${place.name}, coming soon`;
 }
 
-/** A mouse or the keyboard goes straight there; a finger first shows what it touched, so the second tap is a choice. */
-export const shouldTravel = (alreadySelected: boolean, pointerType: string): boolean =>
-  pointerType !== "touch" || alreadySelected;
+/** A mouse or the keyboard goes straight there; a finger first shows what it touched, so the second tap is a choice. A list goes nowhere yet: any tap opens it. */
+export const shouldTravel = (alreadySelected: boolean, pointerType: string, trip: Trip = null): boolean =>
+  pointerType !== "touch" || alreadySelected || trip?.kind === "homes";

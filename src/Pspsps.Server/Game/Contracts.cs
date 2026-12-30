@@ -1207,6 +1207,22 @@ public sealed record ShopView(
 }
 
 /// <summary>
+/// A home the player may go into, on the map's list of them: whose, their fur (their face), whether they are the player's friend,
+/// and whether they are home now, where anyone may know that.
+/// </summary>
+public sealed record HomeToVisitView(Guid PlayerId, string DisplayName, string FurColor, bool IsFriend, bool IsHome)
+{
+    public static HomeToVisitView From(HomeToVisit home)
+    {
+        ArgumentNullException.ThrowIfNull(home);
+        return new(home.OwnerId, home.OwnerName, home.FurColor.ToString(), home.IsFriend, home.IsHome);
+    }
+}
+
+/// <summary>A page of the homes the player may go into: how many there are in all, and where the next page starts (null: no more).</summary>
+public sealed record HomesToVisitView(IReadOnlyList<HomeToVisitView> Homes, int Total, int? Next);
+
+/// <summary>
 /// One of the player's friends or friend requests (as <see cref="PlayerCardView"/>), and for a friend in a room, where:
 /// null when they're offline (or between rooms).
 /// </summary>

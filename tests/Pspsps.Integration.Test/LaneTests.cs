@@ -46,6 +46,8 @@ public sealed class LaneTests
     {
         await TakeAwayAsync();
         var db = Game.Get<IApplicationDbContext>();
+        // The plots are these tests' cats': another test's may be in a world still.
+        await db.Homes.ExecuteUpdateAsync(home => home.SetProperty(h => h.Visitors, HomeVisitors.Nobody));
         db.RoomVersions.Add(RoomVersion.Published(LaneRoom, Layout, DateTimeOffset.UtcNow));
         // Beside Town Square, for these tests out in the open: every room needs a way on foot from there.
         await PutTheSquareAsync(new WorldPlace(0, 10));

@@ -297,6 +297,8 @@ declare global {
       wearing(playerId: string): { fur: string; hat: string | undefined; collar: string | undefined; feet?: string; body?: string; face?: string; hand?: string } | undefined;
       home(): { ownerId: string; visitors: string; furniture: { id: string; itemId: string; x: number; z: number }[] } | undefined;
       roomsDrawn(): number;
+      /** The list of homes to visit shows <page>, whoever's homes are open: for its pictures. */
+      pretendHomes(page: { homes: readonly object[]; total: number; next: number | null }): void;
       /** The plots of Cat Homes Lane as this tab knows them, and how many houses still wait to be drawn. */
       lane(): { plots: readonly { plot: string; ownerId: string | null; lit: boolean; look: { roof: string } | null }[]; waiting: number };
       drawnProps(): readonly { kind: string; x: number; z: number }[];
@@ -401,6 +403,12 @@ export async function hubGuest(
   if (!cookie) throw new Error("no game cookie for the guest");
   const { id, displayName } = (await response.json()) as { id: string; displayName: string };
   return { id, name: displayName, cookie, hub: await hubWith(baseUrl, cookie, from) };
+}
+
+/** Presses <place> on the world map, which is open: goes there; for the homes, whose pin opens the list of them, down the lane. */
+export async function pressOnMap(page: Page, place: string): Promise<void> {
+  await page.getByRole("dialog", { name: "World map" }).locator(`.map-place[data-place="${place}"]`).click();
+  if (place === "cat-homes") await page.getByRole("button", { name: "Walk down the lane" }).click();
 }
 
 /** A hub connection with the game cookie <cookie> ("pspsps=..."): a tab of that player, from Node. Stop it after. */

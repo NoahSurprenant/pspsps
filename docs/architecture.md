@@ -200,7 +200,7 @@ once every ten seconds, so everyone who sees the cat hears it; a home, or a room
 breaks a long line between words, a word too wide for a line (a link, writing without spaces) inside it, and hangs by its
 bottom over the cat's name; a long line shows longer (`client/src/look.ts`).
 
-The room bar, a cat's collar, shows the coins, and Friends, the map (wherever the room's snapshot carries one, homes included: there Cat Homes Lane is "you are here"; its pin leads to the player's own front yard, and home while there is no lane) and
+The room bar, a cat's collar, shows the coins, and Friends, the map (wherever the room's snapshot carries one, homes included: there Cat Homes Lane is "you are here"; its pin opens the list of homes to visit, below) and
 Worlds as pictures, their words kept as their names and tooltips. The room's name is the page's title ("Cat Café · pspsps"),
 which the tab and screen readers say. A tap on the room goes to the first of these along its
 ray, not the nearest: another cat (its card), a door, the pond, the player's own cat (their own card), the catalogue
@@ -758,6 +758,18 @@ frame, the nearest first. Faces nobody can see are left out (`unseenFaces.ts`), 
 triangles. A house's door has no mat: the painted door on its step says what it is. It is a door like any other to walk into (`houseDoor`), but goes by `VisitHome`, so the owner's choice of who may
 come in holds; its mailbox opens the owner's card. A cat that comes out of a home stands in that home's front yard, or at the
 lane's start.
+
+### Homes to visit
+
+The map's pin for Cat Homes Lane opens, in the map's sheet, the homes the player may go into now, with a plot on the lane or not
+(`homesList.ts`): "Your home" and "Walk down the lane" (their front yard, or the lane's start) first, then a press on any other goes
+straight in, by `VisitHome`. The hub's `HomesToVisit` finds them (`HomeService.Visits.cs`): homes open to anyone, and friends' homes open
+to friends; friends first, then owners online, then by when their owners were last about, 500 at most, the rest by name. Without those of
+banned cats and of cats the player muted. "Home now" is said only of an owner whose windows on the lane could say it: not for friends
+alone, and not with the lights kept off, whose homes come last of their group in an order that has nothing to do with when they were about.
+It is a handful of queries however many homes there are, the long one read in the order of the index on when players were last about.
+What was found is kept with the connection, and the pages of 25 are read from that, so the list stays as it was when it was opened; a home
+closed since is left out of a page not read yet, and one pressed says so, as a full one does, with the list still there.
 
 ## Pets
 

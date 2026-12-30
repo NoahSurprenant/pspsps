@@ -122,7 +122,7 @@ public sealed class FriendsTests
         await using var _ = tomHub;
 
         var card = await tomHub.InvokeAsync<PlayerCardView>("GetPlayerCard", felix.Id);
-        Assert.That(card, Is.EqualTo(new PlayerCardView(felix.Id, felix.DisplayName, felix.FurColor.ToString(), "None")));
+        Assert.That(card, Is.EqualTo(new PlayerCardView(felix.Id, felix.DisplayName, felix.FurColor.ToString(), "None", CanVisitHome: true)));
 
         var self = await Assert.ThrowsAsync<HubException>(() => tomHub.InvokeAsync<PlayerCardView>("AddFriend", tom.Id));
         Assert.That(self!.Message, Does.Contain("You can't be friends with yourself."));

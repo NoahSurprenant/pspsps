@@ -3,7 +3,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { WorldGrid, crossing, type Spot } from "../../client/src/worldWay";
 import { pathMiddles, worldGround, type GroundDraft } from "./worldGround";
-import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, hubGuest, tapFloor, tapProp, test, cuttable, gameFits, newPlayer } from "./game";
+import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, hubGuest, pressOnMap, tapFloor, tapProp, test, cuttable, gameFits, newPlayer } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
 // published, a guest cat arrives in Town Square and walks to the seams between placed rooms, and the game's own page is
@@ -180,7 +180,7 @@ test("the open world with every draft published looks right where rooms meet, an
       // while that room loads the game takes no other journey.
       for (let asked = 0; ; asked++) {
         if (!(await map.isVisible())) await openMap.click();
-        await map.locator(`.map-place[data-place="${place.id}"]`).click();
+        await pressOnMap(page, place.id);
         await page.keyboard.press("Escape");
         try {
           await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, place.room, { timeout: 15_000 });
@@ -208,7 +208,7 @@ test("the open world with every draft published looks right where rooms meet, an
       const place = places.find((p) => p.room === way[0]);
       if (!place) throw new Error(`${way[0]} is not on the world map`);
       if (!(await map.isVisible())) await openMap.click();
-      await map.locator(`.map-place[data-place="${place.id}"]`).click();
+      await pressOnMap(page, place.id);
       await page.keyboard.press("Escape");
       await page.waitForFunction((id) => window.pspsps?.room()?.snapshot.roomId === id, way[0], { timeout: 20_000 });
       await page.waitForTimeout(1200);

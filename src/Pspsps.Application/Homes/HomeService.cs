@@ -8,7 +8,7 @@ using Pspsps.Domain.Rooms;
 
 namespace Pspsps.Application.Homes;
 
-internal sealed class HomeService(IApplicationDbContext db, TimeProvider time) : IHomeService
+internal sealed partial class HomeService(IApplicationDbContext db, TimeProvider time) : IHomeService
 {
     /// <summary>How many times a change is decided again when the home changed meanwhile, before giving up.</summary>
     internal const int Attempts = 5;

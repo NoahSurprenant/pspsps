@@ -622,6 +622,22 @@ export interface Friend extends PlayerCard {
   place: FriendPlace | null;
 }
 
+/** A home the player may go into (Contracts.cs, HomeToVisitView): whose, whether they are a friend, and home now where anyone may know. */
+export interface HomeToVisit {
+  playerId: string;
+  displayName: string;
+  furColor: FurColor;
+  isFriend: boolean;
+  isHome: boolean;
+}
+
+/** A page of them (HomesToVisitView): how many there are in all, and where the next page starts. */
+export interface HomesPage {
+  homes: readonly HomeToVisit[];
+  total: number;
+  next: number | null;
+}
+
 /** A player this one has muted (Contracts.cs, MutedView): their chat is hidden here. */
 export interface MutedView {
   playerId: string;
