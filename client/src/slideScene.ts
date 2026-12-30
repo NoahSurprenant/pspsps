@@ -225,7 +225,8 @@ function layObstacle(lay: Laying, kind: number, index: number, look: SlideLook):
     if (kind === 13 || kind === 22) layRocks(lay, d, u, across, look);
     else if (obstacle.effect === "crash") {
       lay.put(drum(0, 0, 0, 0.34, across, look.log, { turn: [0, 0, Math.PI / 2], sides: 10 }), { d, u }, 0.17);
-      for (const end of [left + 0.02, right - 0.02]) lay.put(drum(0, 0, 0, 0.26, 0.04, look.logEnd, { turn: [0, 0, Math.PI / 2], sides: 10, outlined: false }), { d, u: end }, 0.17);
+      // Standing out of the log's ends a hair: level with them, the two would flicker.
+      for (const end of [left + 0.012, right - 0.012]) lay.put(drum(0, 0, 0, 0.26, 0.04, look.logEnd, { turn: [0, 0, Math.PI / 2], sides: 10, outlined: false }), { d, u: end }, 0.17);
     } else if (obstacle.effect === "jump") layJump(lay, kind, d, u, across, look);
     else layStrip(lay, d, u, across, look);
   }
@@ -244,7 +245,7 @@ function layRocks(lay: Laying, d: number, u: number, across: number, look: Slide
 function layJump(lay: Laying, kind: number, d: number, u: number, across: number, look: SlideLook): void {
   if (kind === 1 || kind === 14) {
     lay.put(block(0, 0, 0, across, 0.16, 0.5, look.drop, { turn: [-0.3, 0, 0] }), { d: d - 0.2, u }, 0.06);
-    lay.put(block(0, 0, 0, across, 0.03, 0.18, look.sign, { outlined: false }), { d: d + 0.08, u }, 0.13);
+    lay.put(block(0, 0, 0, across - 0.016, 0.03, 0.18, look.sign, { outlined: false }), { d: d + 0.08, u }, 0.13);
     return;
   }
   const double = kind >= 17;
@@ -464,7 +465,8 @@ export class SlideScene {
   // A sled where the ride has it, eased there so a correction from the server never jumps; thrown on its side while the
   // cat sits out a fall (rocking, unless motion is reduced).
   private place(rider: Rider, now: SledNow, elapsed: number, spot: Spot): void {
-    const target = this.course.at(spot, 0.02);
+    // Each a hair higher than the last: past the line they stand side by side, touching.
+    const target = this.course.at(spot, 0.02 + now.cat.seat * 0.002);
     rider.shown = rider.shown ? Vector3.Lerp(rider.shown, target, 0.35) : target;
     rider.root.position.copyFrom(rider.shown);
     const { heading, pitch } = this.course.turnAt(spot.d);
