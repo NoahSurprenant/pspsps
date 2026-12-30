@@ -29,7 +29,7 @@ const ragRug: Mat = ([x, y, z], { door }) => {
 /** Stripes, as its awning has. */
 const striped: Mat = ([x, y, z], { door }) => {
   const middle: Spot3 = [x, y, z - 0.33];
-  return [flat(0.94, 0.36, middle, rim(door), 0), flat(0.88, 0.3, middle, door, 1), ...[-0.29, 0, 0.29].map((side) => flat(0.13, 0.295, [x + side, y, z - 0.33], "#fff8ec", 2))];
+  return [flat(0.94, 0.36, middle, rim(door), 0), flat(0.88, 0.3, middle, door, 1), ...[-0.29, 0, 0.29].map((side) => flat(0.13, 0.28, [x + side, y, z - 0.33], "#fff8ec", 2))];
 };
 
 /** Sticks laid side by side, each as long as it grew, tied with two strings. */
@@ -57,8 +57,8 @@ const spotted: Mat = ([x, y, z], { door, trim }) => [
 /** Long and woven, two fields between bands, tasselled at both ends. */
 const woven: Mat = ([x, y, z], { door }) => [
   flat(1.14, 0.34, [x, y, z - 0.33], rim(door), 0), ...[-0.27, 0.27].map((side) => flat(0.46, 0.27, [x + side, y, z - 0.33], lighter(door, 0.3), 1)),
-  ...[-0.4, -0.27, -0.14, 0.14, 0.27, 0.4].map((side) => flat(0.03, 0.265, [x + side, y, z - 0.33], door, 2)),
-  ...[-1, 1].flatMap((side) => [-0.11, 0, 0.11].map((along) => flat(0.09, 0.045, [x + side * 0.6, y, z - 0.33 + along], lighter(door, 0.6), 0))),
+  ...[-0.4, -0.27, -0.14, 0.14, 0.27, 0.4].map((side) => flat(0.03, 0.25, [x + side, y, z - 0.33], door, 2)),
+  ...[-1, 1].flatMap((side) => [-0.11, 0, 0.11].map((along) => flat(0.06, 0.045, [x + side * 0.607, y, z - 0.33 + along], lighter(door, 0.6), 0))),
 ];
 
 export const doormats = {
