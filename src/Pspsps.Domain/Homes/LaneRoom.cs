@@ -17,11 +17,13 @@ public static class LaneRoom
     public static readonly TimeSpan AwayAtLeast = TimeSpan.FromMinutes(10);
 
     /// <summary>
-    /// A plot for a newcomer among <paramref name="plots"/>: the one <paramref name="wanted"/> if it is free, else the first that
-    /// is, else one whose owner makes room; null when everyone there is about.
+    /// A plot for a newcomer among <paramref name="plots"/>: the one <paramref name="wanted"/> if it is free, else the free one
+    /// nearest a house of one of their <paramref name="friends"/> (the plots are in the order they stand), else the first that is
+    /// free, else one whose owner makes room; null when everyone there is about.
     /// </summary>
     public static PlotFound? Find(
-        IReadOnlyList<string> plots, IReadOnlyCollection<Neighbour> neighbours, string? wanted, DateTimeOffset now)
+        IReadOnlyList<string> plots, IReadOnlyCollection<Neighbour> neighbours, string? wanted, DateTimeOffset now,
+        IReadOnlySet<Guid>? friends = null)
     {
         ArgumentNullException.ThrowIfNull(plots);
         ArgumentNullException.ThrowIfNull(neighbours);
@@ -29,7 +31,7 @@ public static class LaneRoom
         var free = plots.Where(plot => !taken.Contains(plot)).ToList();
         if (free.Count > 0)
         {
-            return new PlotFound(wanted is not null && free.Contains(wanted) ? wanted : free[0], null);
+            return new PlotFound(wanted is not null && free.Contains(wanted) ? wanted : NearestFriends(plots, free, neighbours, friends), null);
         }
 
         return neighbours
@@ -39,5 +41,15 @@ public static class LaneRoom
             .ThenBy(neighbour => neighbour.PlotId, StringComparer.Ordinal)
             .Select(neighbour => new PlotFound(neighbour.PlotId, neighbour.OwnerId))
             .FirstOrDefault();
+    }
+
+    private static string NearestFriends(
+        IReadOnlyList<string> plots, List<string> free, IReadOnlyCollection<Neighbour> neighbours, IReadOnlySet<Guid>? friends)
+    {
+        var order = plots.Select((plot, index) => (plot, index)).ToDictionary(each => each.plot, each => each.index, StringComparer.Ordinal);
+        var theirs = neighbours
+            .Where(neighbour => friends?.Contains(neighbour.OwnerId) == true && order.ContainsKey(neighbour.PlotId))
+            .Select(neighbour => order[neighbour.PlotId]).ToList();
+        return theirs.Count == 0 ? free[0] : free.MinBy(plot => theirs.Min(friend => Math.Abs(order[plot] - friend)))!;
     }
 }

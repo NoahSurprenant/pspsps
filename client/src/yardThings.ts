@@ -56,7 +56,7 @@ function stoneLantern(yard: Builder): void {
   );
   yard.lit.push(box(0.36, 0.38, 0.02, [0, 1.085, -0.215], flame, { plain: true }));
   for (const x of [-0.16, 0.16]) yard.add(box(0.07, 0.43, 0.06, [x, 1.085, -0.21], "#8f8a94", { plain: true }));
-  yard.shine(0, 1.09, -0.1);
+  yard.shine(0, 1.09, -0.1, 0.3, true);
 }
 
 function birdBath(yard: Builder): void {

@@ -54,7 +54,7 @@ describe("trying things on the house", () => {
     expect(ids(toBuy(both))).toEqual(["house-town", "yard-gnome"]);
     expect(keepButton(start)).toMatchObject({ disabled: true, label: "Keep it" });
     expect(keepButton(withColour(start, "roof", "moss"))).toEqual({ label: "Keep it", disabled: false, says: "Everything here is yours." });
-    expect(keepButton(both)).toEqual({ label: "Buy and keep · 560 coins", disabled: false, says: "To buy: house-town (500), yard-gnome (60)." });
+    expect(keepButton(both)).toEqual({ label: "Buy · 560 coins", disabled: false, says: "To buy: house-town (500), yard-gnome (60)." });
     expect(keepButton({ ...both, outside: { ...outside, coins: 500 } })).toMatchObject({ disabled: true, says: "To buy: house-town (500), yard-gnome (60). You need 60 more coins." });
     expect([isChanged(start), isChanged(both)]).toEqual([false, true]);
   });

@@ -27,6 +27,21 @@ public sealed class LaneRoomTests
     }
 
     [Test]
+    public void AFreePlot_IsTheOneNearestAFriendsHouse_UnlessAnotherIsAskedFor()
+    {
+        string[] plots = ["lane-1", "lane-2", "lane-3", "lane-4", "lane-5"];
+        Neighbour[] there = [Of("lane-4", 0), Of("lane-2", 0)];
+        HashSet<Guid> friend = [there[0].OwnerId];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(LaneRoom.Find(plots, there, null, Now, friend), Is.EqualTo(new PlotFound("lane-3", null)));
+            Assert.That(LaneRoom.Find(plots, there, "lane-1", Now, friend), Is.EqualTo(new PlotFound("lane-1", null)));
+            Assert.That(LaneRoom.Find(plots, there, null, Now, new HashSet<Guid> { Guid.NewGuid() }), Is.EqualTo(new PlotFound("lane-1", null)), "no friend there");
+        });
+    }
+
+    [Test]
     public void OnAFullLane_TheGuestAwayLongest_MakesRoom_BeforeAnySavedCat()
     {
         Neighbour[] there = [Of("lane-1", 900), Of("lane-2", 2, guest: true), Of("lane-3", 5, guest: true)];

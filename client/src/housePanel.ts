@@ -97,10 +97,10 @@ export function housePanel(edit: HouseEdit, picture: ItemPicture, actions: House
   says.setAttribute("role", "status");
   button.setAttribute("aria-describedby", says.id);
   return [
-    el("div", { className: "decorate-head" }, heading, press("Done", "done", actions.done, "primary", "Done with the house")),
+    // All of it stays in sight over the list: on a narrow screen in two rows.
+    el("div", { className: "decorate-head house-head" }, heading, el("div", { className: "actions" }, back, button), press("Done", "done", actions.done, "house-done", "Done with the house")),
     group("What to change", "house-sections", ...houseSections.map(({ id, label }) => pressed(press(label, `section-${id}`, () => actions.change({ ...edit, section: id })), id === edit.section))),
-    el("div", { className: "house-offer" }, ...choices(edit, picture, actions)),
     says,
-    el("div", { className: "actions" }, button, back),
+    el("div", { className: "house-offer" }, ...choices(edit, picture, actions)),
   ];
 }

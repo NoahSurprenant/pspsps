@@ -10,7 +10,7 @@ export const houseSections: readonly { id: HouseSection; label: string }[] = [
 ];
 
 /** The yard's spots as they are offered, in the order the server has them (HouseLook.YardSpots). */
-export const yardSpots: readonly string[] = ["Left of the door", "Right of the door", "Left by the fence", "Right by the fence", "By the gate"];
+export const yardSpots: readonly string[] = ["Door, left", "Door, right", "Fence, left", "Fence, right", "Gate"];
 
 export const paintSlots: readonly { slot: PaintSlot; label: string }[] = [
   { slot: "walls", label: "Walls" }, { slot: "roof", label: "Roof" }, { slot: "door", label: "Door" }, { slot: "trim", label: "Trim" },
@@ -80,8 +80,8 @@ export function keepButton(edit: HouseEdit): { label: string; disabled: boolean;
   const names = missing.map(({ name, price: each }) => `${name} (${each})`).join(", ");
   const short = price - edit.outside.coins;
   return short > 0
-    ? { label: `Buy and keep · ${price} coins`, disabled: true, says: `To buy: ${names}. You need ${short} more coins.` }
-    : { label: `Buy and keep · ${price} coins`, disabled: false, says: `To buy: ${names}.` };
+    ? { label: `Buy · ${price} coins`, disabled: true, says: `To buy: ${names}. You need ${short} more coins.` }
+    : { label: `Buy · ${price} coins`, disabled: false, says: `To buy: ${names}.` };
 }
 
 /** Whether a cat at <cat> is in the front yard of <plot> (both in world metres), or at its gate. */

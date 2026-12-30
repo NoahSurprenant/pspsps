@@ -373,6 +373,12 @@ export class RoomScene {
     if (next === this.inset) return;
     this.inset = next;
     this.refit();
+    for (const control of this.gui?.getDescendants(true) ?? []) this.inkLines(control);
+  }
+
+  /** How much of the canvas's height the docked panel takes from the room: none on a wide screen, where it lies over it. */
+  private shareCovered(): number {
+    return insetShare(this.engine.getRenderWidth(), this.engine.getRenderHeight(), this.inset);
   }
 
   zoomBy(factor: number): void {
@@ -670,7 +676,7 @@ export class RoomScene {
       camera.target.set(focus.x, 0, focus.z);
     };
     const fit = () => {
-      const share = insetShare(this.engine.getRenderWidth(), this.engine.getRenderHeight(), this.inset);
+      const share = this.shareCovered();
       camera.viewport = new Viewport(0, share, 1, 1 - share);
       aspect = this.engine.getAspectRatio(camera);
       fitted = cameraRadius(aspect, view.width, view.depth);
@@ -872,6 +878,8 @@ export class RoomScene {
   /** Draws the line round a name's letters, or a bubble, as wide as it is to be on the page: <width> CSS pixels, or what it was given before. */
   private inkLines(control: Control, width?: number): void {
     if (width !== undefined) control.metadata = { line: width };
+    // The sheet is squeezed into the room's part of the screen while a panel is docked under it: the words are not.
+    if (!control.parent || control.parent === this.gui?.rootContainer) control.scaleY = 1 / (1 - this.shareCovered());
     const line = (control.metadata as { line?: number } | null)?.line;
     if (line === undefined) return;
     const drawn = line / this.engine.getHardwareScalingLevel();

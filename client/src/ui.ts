@@ -1417,7 +1417,6 @@ function frameRateChooser(frame: FrameRateChoice): HTMLElement {
   return el("p", { className: "frame-rate" }, label, choice);
 }
 
-/** The owner's controls in their own home: Decorate, and who can visit. */
 /** Whether the house's windows may tell that its owner is about. */
 function lightsSwitch(home: HomeControls): HTMLElement[] {
   const { keepLightsOff } = home;
@@ -1431,6 +1430,7 @@ function lightsSwitch(home: HomeControls): HTMLElement[] {
   return [label];
 }
 
+/** The owner's controls in their own home: Decorate, who can visit, and their house's lights. */
 function homeTools(home: HomeControls): HTMLElement {
   const choice = el("select", { id: "home-visitors" });
   for (const { value, label } of visitorChoices) {

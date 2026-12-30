@@ -49,9 +49,9 @@ export class Builder implements Built {
     return this;
   }
 
-  /** Light at night, <size> across, as a lamp's (lampGlow.ts). */
-  shine(x: number, y: number, z: number, size = 0.3): this {
-    this.glow.push({ x, y, z, size, colour: lamplight });
+  /** Light at night from a window or a lamp of the house, <size> across (lampGlow.ts): while somebody is home, or <always>. */
+  shine(x: number, y: number, z: number, size = 0.3, always = false): this {
+    if (this.home || always) this.glow.push({ x, y, z, size, colour: lamplight });
     return this;
   }
 

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Pspsps.Application.Abstractions;
 using Pspsps.Domain;
+using Pspsps.Domain.Friends;
 using Pspsps.Domain.Homes;
 
 namespace Pspsps.Application.Homes;
@@ -81,7 +82,11 @@ internal sealed class LaneService(IApplicationDbContext db, TimeProvider time) :
         var neighbours = held
             .Select(plot => new Neighbour(plot.PlotId, plot.OwnerId, plot.IsGuest, plot.LastSeen, online.Contains(plot.OwnerId)))
             .ToList();
-        if (LaneRoom.Find(plots, neighbours, wanted, now) is not { } found)
+        var friends = await db.Friendships.AsNoTracking()
+            .Where(f => f.Status == FriendshipStatus.Accepted && (f.FirstPlayerId == ownerId || f.SecondPlayerId == ownerId))
+            .Select(f => f.FirstPlayerId == ownerId ? f.SecondPlayerId : f.FirstPlayerId)
+            .ToListAsync(cancellationToken);
+        if (LaneRoom.Find(plots, neighbours, wanted, now, friends.ToHashSet()) is not { } found)
         {
             return null;
         }

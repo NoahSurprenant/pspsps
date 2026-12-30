@@ -12,9 +12,12 @@ function roomAt(x: number, z: number, lane: PlotView[] = [plot("a", "me"), plot(
   return new Room({ worldId: "tabby", roomId: "cat-homes-lane", cats: [cat], chat: [], rooms: [], doors: [], chunks: [chunk], lane } as unknown as RoomSnapshot);
 }
 
+// The panel is made of the page's elements, which these tests have none of: what it offers is houseEdit.test.ts's, how it works the end-to-end tests'.
+vi.mock("./housePanel", () => ({ housePanel: () => [] }));
+
 describe("the player's house on the lane", () => {
   let room: Room;
-  const scene = { tryHouse: vi.fn(), plots: vi.fn(), insetBottom: vi.fn(), portraits: { parts: vi.fn() } };
+  const scene = { tryHouse: vi.fn(), plots: vi.fn(), insetBottom: vi.fn(), zoomBy: vi.fn(), portraits: { parts: vi.fn() } };
   const overlay = { showHousePanel: vi.fn(), stopDecorating: vi.fn(), setPaintbrush: vi.fn(), panelShare: 0.4, toast: vi.fn(), problem: vi.fn() };
   const connection = { myHouse: vi.fn<() => Promise<Outside>>(), buyForMyHouse: vi.fn(), dressMyHouse: vi.fn(), takePlot: vi.fn() };
   const [enter, card, coins] = [vi.fn(), vi.fn(), vi.fn()];
@@ -67,6 +70,7 @@ describe("the player's house on the lane", () => {
     own.close();
     expect(own.editing).toBe(false);
     expect(scene.tryHouse).toHaveBeenLastCalledWith("me", undefined);
+    expect(scene.zoomBy.mock.calls.reduce((all, [by]) => all * Number(by), 1), "as near as it was").toBeCloseTo(1);
     expect(overlay.stopDecorating).toHaveBeenCalledOnce();
   });
 

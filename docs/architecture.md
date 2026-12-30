@@ -200,7 +200,7 @@ once every ten seconds, so everyone who sees the cat hears it; a home, or a room
 breaks a long line between words, a word too wide for a line (a link, writing without spaces) inside it, and hangs by its
 bottom over the cat's name; a long line shows longer (`client/src/look.ts`).
 
-The room bar, a cat's collar, shows the coins, and Friends, the map (wherever the room's snapshot carries one, homes included: there Cat Homes Lane is "you are here", leading nowhere from the player's own home and home from a friend's) and
+The room bar, a cat's collar, shows the coins, and Friends, the map (wherever the room's snapshot carries one, homes included: there Cat Homes Lane is "you are here"; its pin leads to the player's own front yard, and home while there is no lane) and
 Worlds as pictures, their words kept as their names and tooltips. The room's name is the page's title ("Cat Café · pspsps"),
 which the tab and screen readers say. A tap on the room goes to the first of these along its
 ray, not the nearest: another cat (its card), a door, the pond, the player's own cat (their own card), the catalogue
@@ -673,8 +673,8 @@ collars in code (`client/src/wearables.ts`), on the cat model's head-top and nec
 ## Homes
 
 Every player has a **home** (`Home`, an aggregate of its own, keyed by its owner): a room of their own, in no world's
-catalogue. Every home has the same floor plan (`Home.Layout`), with a door out by the back wall that leads to Town
-Square's spawn point, in whichever world the cat came from; a cat in a home is still in that world (its place there
+catalogue. Every home has the same floor plan (`Home.Layout`), with a door out by the back wall that leads to its
+own front yard (Cat Homes Lane, below), in whichever world the cat came from; a cat in a home is still in that world (its place there
 counts against the world's cap). A home's room grain is the same `RoomGrain`, keyed `homes/<owner>` (`RoomKey.ForHome`):
 on activation it reads the home from the database instead of the catalogue. The snapshot carries the home
 (`HomeView`), and the hub fills in the world the cat is in.
@@ -709,6 +709,40 @@ In the browser, the way home is at the top of the friends list (the room bar has
 phone). In their own home, the owner has Decorate and who can visit in the dock; decorating (`client/src/home.ts`) picks
 a piece to put out with a tap on the floor (or "Find a spot", for the keyboard), and selects a piece with a tap (or its
 button) to turn it or put it away.
+
+### Cat Homes Lane
+
+The houses stand outdoors on **Cat Homes Lane**, two rooms of the open world south of the Plaza (`cat-homes-lane` and
+`cat-homes-hollow`), each with twelve plots (`HomePlot`, `RoomLayout.Plots`): the middle of a house, whose walls are among the
+room's blocked outlines, taken or not. Which player's house is on a plot, and how it looks, is no part of the room, so a change of
+it never restarts the open world. Until a room with plots is published there is no lane: a home's door leads to Town Square and the
+map's pin goes home.
+
+There is one lane for the whole game, the same in every world. The database is the truth (`lane_plots`: a plot has one owner, a player
+one plot; the look and the lights are on the `Home`), and one grain, `ILaneGrain`, gives plots, keeps them in memory and looks again
+every 30 seconds: at the database, at the plots the content has, and at who is online, which it asks each owner's session. A player gets
+a plot the first time they come out of their own home, go to their yard by the map's pin, or tap an empty plot's sign: the one they
+tapped, else the free one nearest a friend's, else the first free (`LaneRoom.Find`). A house stays while its owner is away, until every
+plot is taken and somebody needs one: then the guest away longest makes room, and with no guest to go the player away longest; never
+one who is online or was in the last ten minutes. Their look comes back with them on another plot. When everybody is about, the
+newcomer is told so at the start of the lane, and their home works as always. A banned player's plot is freed.
+
+A tab gets every plot with the open world's snapshot (`RoomSnapshot.Lane`), and each change as `LaneChanged`, to every tab in the game;
+of two views of a plot the one with the higher version counts. A lane that doesn't answer within two seconds holds nobody up. The
+windows are lit while the owner is online, and for a minute after, unless they keep their lights off (`KeepLightsOff`, beside who
+may visit): a dark house doesn't say which. In the admins' preview world every plot has a made-up neighbour (`LaneExamples`).
+
+How a house looks (`HouseLook`) is a style, four colors by name, a fence and what stands on the yard's five spots, all of a fixed list
+(`HouseCatalog`, `HouseColours`): a tall thing stands by the house, a small one anywhere, and nothing can stand on the path. The styles,
+fences and yard things are shop items, sold on the lane alone (`BuyForMyHouse`); a house never changed gets a free look worked out from
+its owner's ID. In their own front yard the player's collar has a paintbrush (`houseKeeper.ts`), which opens the panel to try things on
+(`housePanel.ts`, `houseEdit.ts`): only they see it until they keep it.
+
+The browser draws each house as a mesh of its own (`laneHouses.ts`; what it is made of in `houseStyles.ts`, `yardThings.ts` and
+`lanePlot.ts`), its lit panes as a second one that keeps out of the evening's grade: a change builds that one house again, one house a
+frame, the nearest first. Faces nobody can see are left out (`unseenFaces.ts`), and a test holds a house with a full yard to 6,500
+triangles. A house's door is a door like any other to walk into (`houseDoor`), but goes by `VisitHome`, so the owner's choice of who may
+come in holds; its mailbox opens the owner's card. A cat that comes out of a home stands in that home's front yard.
 
 ## Pets
 

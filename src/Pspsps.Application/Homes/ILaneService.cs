@@ -16,7 +16,7 @@ public interface ILaneService
 
     /// <summary>
     /// The player's plot among <paramref name="plots"/> (the ones the lane has now): the one they have, else a new one
-    /// (<see cref="LaneRoom.Find"/>), <paramref name="wanted"/> if it is free; <paramref name="online"/> are the owners who are
+    /// (<see cref="LaneRoom.Find"/>), <paramref name="wanted"/> if it is free, else one near a friend's; <paramref name="online"/> are the owners who are
     /// about, whose plots are never given away. Null when there is no room.
     /// </summary>
     Task<string?> GiveAsync(

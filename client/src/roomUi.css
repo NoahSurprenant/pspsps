@@ -2606,6 +2606,31 @@ button.danger {
   gap: 0.5rem;
 }
 
+.house-head {
+  flex-wrap: wrap;
+}
+
+.house-head h2 {
+  margin-right: auto;
+}
+
+.house-head .actions {
+  flex-wrap: nowrap;
+}
+
+.house-head button {
+  padding: 0.35rem 0.8rem;
+}
+
+/* Not wide enough for one row: the house's own buttons go under its name. */
+@media (max-width: 36rem) {
+  .house-head .actions {
+    order: 1;
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
+}
+
 .house-choices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));

@@ -689,6 +689,10 @@ public static class PropKinds
     public const string BoutiqueMannequin = "boutique-mannequin";
     public const string BoutiqueMannequinBlue = "boutique-mannequin-blue";
     public const string BoutiqueMannequinYellow = "boutique-mannequin-yellow";
+    public const string LaneTree = "lane-tree";
+    public const string LaneTreeDark = "lane-tree-dark";
+    public const string LaneBlossom = "lane-blossom";
+    public const string LaneArchPost = "lane-arch-post";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -773,5 +777,6 @@ public static class PropKinds
         ClubDjStage, ClubSpeaker, ClubLightColumn, ClubSofa, ClubArmchair, ClubTable, ClubSignup, ClubGlowPlant,
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
+        LaneTree, LaneTreeDark, LaneBlossom, LaneArchPost,
     ];
 }

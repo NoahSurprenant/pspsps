@@ -12,6 +12,11 @@ The database is the truth for rooms, looks, recipes, overlays and prop designs. 
    drafts, and the editor marks the overlays that do. An overlay of a room that is neither published nor a draft is a problem. New looks, recipes and prop designs are saved, and seen once a published room or overlay names them. A look whose room is not published yet is replaced when the file's version differs, so a draft room can keep changing across loads. A look variant, a floor-and-wall painter recipe or a prop design that differs from the live one is replaced by the file's (the file is the source), **so to change what a live room is drawn with, give the new one a new name** and let the room's or the overlay's next version name it; anything else that differs from what is live is reported as a problem and left alone. A prop design edited on the admin page (**Prop designs**) is kept instead, until the file's own version of that design changes.
 3. Review the drafts in the editor, then publish (now, or scheduled). Publishing is never automatic.
 
+## Cat Homes Lane
+
+- A plot (`layout.plots`: an `id` and the `spot` of the house's middle) needs the ground under its house among the room's `blocked`, ground before its door, and an ID that never changes: the players' houses are kept by it. A plot taken away sends its house to another one.
+- Publish `cat-homes-lane` and `cat-homes-hollow` together with `plaza`, which opens on to them. The preview world shows them first, with a made-up house on every plot.
+
 ## Overlays, taking them away and going back
 
 - An overlay swaps props, and the look it names swaps the colours and the floor. What of the room's **scenery** is other meanwhile is in the room's own look: `backdrop.seasons`, one per look (`look`, as the overlay names it), with the parts it `removes` (each by its `shape` and `at`) and those it `adds`. It waits in the room's draft and goes live, and back, with the room.

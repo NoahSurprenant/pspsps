@@ -24,6 +24,9 @@ export interface HousePage {
   message(error: unknown): string;
 }
 
+/** How much nearer the camera comes while the house is painted. */
+const closer = 1.6;
+
 export class HouseKeeper {
   private edit: HouseEdit | undefined;
   private busy = false;
@@ -64,6 +67,8 @@ export class HouseKeeper {
       if (this.page.room() !== room) return;
       this.edit = startEdit(outside);
       this.draw();
+      // Up to the house, to see what changes on it.
+      this.page.scene()?.zoomBy(closer);
     } catch (error) {
       this.page.overlay.problem(this.page.message(error));
     } finally {
@@ -78,6 +83,7 @@ export class HouseKeeper {
     this.tryOn(undefined);
     this.page.overlay.stopDecorating();
     this.page.scene()?.insetBottom(0);
+    this.page.scene()?.zoomBy(1 / closer);
   }
 
   private tryOn(look: HouseLook | undefined): void {

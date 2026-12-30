@@ -19,6 +19,8 @@ public static class TourLines
         ["night-club"] = "The Night Club! Put on a track at the DJ booth to light up the dance floor, or go up to the Dance Lounge.",
         ["dance-lounge"] = "The Dance Lounge, above the Night Club. Sink into a wing chair, or watch the big televisions over the arcade cabinets.",
         ["plaza"] = "The Plaza: the Pet Shop, the Hotel, the Mall and the Pizza Parlor are all here, and a manhole leads down to the pool.",
+        ["cat-homes-lane"] = "Cat Homes Lane, where every cat has a house. Lit windows mean somebody is home. Take a rod to the pond at the bottom.",
+        ["cat-homes-hollow"] = "Cat Homes Hollow, the quiet end of the lane. More houses, a fountain, and lawns to have a picnic on.",
         ["pet-shop"] = "The Pet Shop. Adopt a frog at the stand, and buy its food from the machine.",
         ["pet-park"] = "The Pet Park, where frogs come to play. Pick the mushrooms by the bushes, and take your frog for a walk.",
         ["hotel"] = "The Hotel. Walk your frog in for a snack or a nap, then ride the elevator to the spa or the roof.",
