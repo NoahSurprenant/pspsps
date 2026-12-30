@@ -15,7 +15,7 @@ import { ConnectionNote, quietFor } from "./connectionNote";
 import { keepTrying, spread } from "./keepTrying";
 import { drawRoom } from "./roomDrawing";
 import { loadRoom, PendingEvents } from "./pending";
-import { askTwice, handIn, keepsGame, leaveNote, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place } from "./rejoin";
+import { askTwice, handIn, keepsGame, leaveNote, leavesNote, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place } from "./rejoin";
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
 import { openTourBooth, showsGiveTour, tourGuideHat, tourSheet } from "./tourQuiz";
 import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, pawFourTableOf, playPiano, slideRunOf, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
@@ -197,8 +197,8 @@ let room: Room | undefined;
 // Where the tab was before the room showing went (one that loads, or was lost), for going back there: at first, where the page
 // this one took the place of was, when it was loaded anew.
 let lastPlace: Place | undefined = takeNote(() => window.sessionStorage, wasReloaded());
-// Whether the tab is on its way back to where it was.
-let goingBack = false;
+// Since when (performance.now) the tab is on its way back to where it was, while it is.
+let goingBackSince: number | undefined;
 // Set once the player leaves the world for the list of them, which loads the page anew.
 let leavingWorld = false;
 // Decorating the player's own home: what is picked or selected, and the furniture they have (the shop, as last read).
@@ -1403,7 +1403,8 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
       return herdView(canvas, outfit, catModelFor);
     };
     return () => overlay.showHerding({
-      start: () => connection.startHerding(),
+      away: waitsForConnection,
+      start: () => handIn(() => connection.startHerding(), isAway),
       finish: async (caught, halfSecondsLeft) => {
         const paid = await handIn(() => connection.finishHerding(caught, halfSecondsLeft), isAway);
         if (me) {
@@ -1510,7 +1511,8 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
         return pizzaView(canvas, outfit, catModelFor);
       };
       return overlay.showPizza({
-        start: () => connection.startPizzaShift(),
+        away: waitsForConnection,
+        start: () => handIn(() => connection.startPizzaShift(), isAway),
         left: leftWith,
         finish: async (score) => {
           const paid = await handIn(() => connection.finishPizzaShift(score), isAway);
@@ -1529,7 +1531,8 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
         return tubeView(canvas, outfit, catModelFor);
       };
       return overlay.showTube({
-        start: () => connection.startTubeRide(),
+        away: waitsForConnection,
+        start: () => handIn(() => connection.startTubeRide(), isAway),
         left: leftWith,
         finish: async (score) => {
           const paid = await handIn(() => connection.finishTubeRide(score), isAway);
@@ -1548,7 +1551,8 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
         return haulView(canvas, outfit, catModelFor);
       };
       return overlay.showCatnip({
-        start: () => connection.startCatnipHaul(),
+        away: waitsForConnection,
+        start: () => handIn(() => connection.startCatnipHaul(), isAway),
         left: leftWith,
         finish: async (score) => {
           const paid = await handIn(() => connection.finishCatnipHaul(score), isAway);
@@ -1567,7 +1571,8 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
         return rideView(canvas, outfit, catModelFor);
       };
       return overlay.showCartRun({
-        start: () => connection.startCartRun(),
+        away: waitsForConnection,
+        start: () => handIn(() => connection.startCartRun(), isAway),
         left: leftWith,
         finish: async (score) => {
           const paid = await handIn(() => connection.finishCartRun(score), isAway);
@@ -1614,7 +1619,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
     home && isOwnHome(home, me?.id)
       ? { decorate: () => void startDecorating(), visitors: home.visitors, letIn: (visitors) => void letIn(visitors) }
       : undefined,
-    back !== undefined && keepsGame(overlay.openDialogFor, back, snapshot),
+    back && { game: keepsGame(overlay.openDialogFor, back, snapshot) },
   );
   overlay.setChatMute(chatMute);
   overlay.setTourGuide(showsGiveTour(snapshot.cats.find((cat) => cat.playerId === me?.id) ?? me, Boolean(snapshot.home)));
@@ -1674,7 +1679,14 @@ function placeNow(): Place | undefined {
 
 /** Whether the server doesn't have the cat where the page shows it: the connection is down, or the tab is on its way back. */
 function isAway(): boolean {
-  return !connection.up || goingBack || !room;
+  return !connection.up || goingBackSince !== undefined || !room;
+}
+
+/** Whether a game must wait for the connection to begin: if so, the player is told that it is down. */
+function waitsForConnection(): boolean {
+  const waits = isAway();
+  if (waits) connectionNote.asked();
+  return waits;
 }
 
 /** A tab going back by itself: where to, and what is done when it can't. */
@@ -1684,10 +1696,10 @@ function rejoin(reason: "roomLost" | "reconnected"): void {
   // Lost while the page shows no room (a way back that failed after a load cleared it): the one it showed last.
   const place = placeNow() ?? (picking ? undefined : lastPlace);
   if (!place) return;
-  goingBack = true;
+  goingBackSince = performance.now();
   const ask = () => askTwice(() => connection.returnTo(place), () => connection.up);
   void load(ask, undefined, undefined, { place, refused: (error) => noWayBack(reason, error) }).finally(() => {
-    goingBack = false;
+    goingBackSince = undefined;
     djMixer?.resend();
     surfer?.resend();
     flyer?.resend();
@@ -1706,7 +1718,7 @@ function noWayBack(reason: "roomLost" | "reconnected", error: unknown): void {
   }
   // A room lost as its server stops: the connection goes a moment later, and coming back from that mends it.
   window.setTimeout(() => {
-    if (!stopped() && !room && !goingBack) overlay.problem(messageOf(error));
+    if (!stopped() && !room && goingBackSince === undefined) overlay.problem(messageOf(error));
   }, quietFor);
 }
 
@@ -2567,11 +2579,10 @@ function toWorlds(): void {
   window.location.reload();
 }
 
-// However the page goes, it leaves word of where the tab was, for a page loaded anew: but not when the player left the world,
-// this tab has stopped, or the way back was still going, which the player may be giving up.
+// However the page goes, it leaves word of where the tab was, for a page loaded anew (leavesNote says when not).
 window.addEventListener("pagehide", () => {
-  const stays = !leavingWorld && !isBanned && !isReplaced && !goingBack;
-  leaveNote(() => window.sessionStorage, stays ? placeNow() ?? lastPlace : undefined);
+  const goingFor = goingBackSince === undefined ? undefined : performance.now() - goingBackSince;
+  leaveNote(() => window.sessionStorage, leavesNote(leavingWorld || isBanned || isReplaced, goingFor) ? placeNow() ?? lastPlace : undefined);
 });
 
 void reach(start);

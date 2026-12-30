@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  askTwice, handIn, keepsGame, leaveNote, noteKey, noteLasts, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place,
+  askTwice, handIn, keepsGame, leaveNote, leavesNote, noteKey, noteLasts, patience, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place,
 } from "./rejoin";
 import type { ChunkView, HomeView } from "./types";
 
@@ -104,6 +104,18 @@ describe("the note a page leaves of where it was", () => {
 
     expect(() => leaveNote(refuses, place)).not.toThrow();
     expect(takeNote(refuses, true)).toBeUndefined();
+  });
+});
+
+describe("leavesNote", () => {
+  it("leaves one, on the way back too, so a second refresh still gets there", () => {
+    expect(leavesNote(false, undefined)).toBe(true);
+    expect(leavesNote(false, 3000)).toBe(true);
+  });
+
+  it("leaves none once the tab is done with the place, or when the way back is stuck", () => {
+    expect(leavesNote(true, undefined)).toBe(false);
+    expect(leavesNote(false, patience + 1)).toBe(false);
   });
 });
 

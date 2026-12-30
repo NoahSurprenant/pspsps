@@ -2,24 +2,12 @@ using Pspsps.Domain.Herding;
 
 namespace Pspsps.Server.Game;
 
-internal sealed class HerdingGrain([FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time) : Grain, IHerdingGrain
+/// <summary>A player's round of herding frogs, paid by <see cref="HerdPay"/>.</summary>
+internal sealed class HerdingGrain(
+    [FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time, IServiceScopeFactory scopes, ILogger<HerdingGrain> logger)
+    : ClaimedGameGrain(time, scopes, logger), IHerdingGrain
 {
-    private DateTimeOffset? _started;
+    public Task<int> Finish(int caught, int halfSecondsLeft) => EndUnpaid(game => HerdPay.Coins(caught, halfSecondsLeft, Since(game)));
 
-    public Task Start()
-    {
-        _started = time.GetUtcNow();
-        return Task.CompletedTask;
-    }
-
-    public Task<int> Finish(int caught, int halfSecondsLeft)
-    {
-        if (_started is not { } started)
-        {
-            return Task.FromResult(-1);
-        }
-
-        _started = null;
-        return Task.FromResult(HerdPay.Coins(caught, halfSecondsLeft, time.GetUtcNow() - started));
-    }
+    public Task<int> FinishPaid(int caught, int halfSecondsLeft) => End(game => HerdPay.Coins(caught, halfSecondsLeft, Since(game)));
 }

@@ -73,6 +73,7 @@ export class PizzaSession {
   /** Space or a click away from the ingredients: starts the shift, or leaves a result that has been seen. */
   act(): "leave" | undefined {
     if (this.state === "ready") {
+      if (this.bank.away?.()) return undefined;
       this.state = "playing";
       this.starting = this.bank.start();
       this.starting.catch(() => undefined);

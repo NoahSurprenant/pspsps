@@ -10,6 +10,8 @@ import { fieldDepth, fieldWidth, frogsInARound, HerdRound, type HerdHappening, t
 /** What pays for the rounds: the server, which holds each round's claim against the time it had. */
 export interface HerdBank {
   start(): Promise<void>;
+  /** Whether the server can't be told of a start now (the connection is down): nothing begins then that could not be paid. */
+  away?(): boolean;
   finish(caught: number, halfSecondsLeft: number): Promise<{ coins: number; totalCoins: number }>;
 }
 
@@ -57,7 +59,7 @@ export class HerdingSession {
   /** A click, a tap or space: starts a round, or another once the last one's result has been seen. */
   act(): void {
     if (this.state === "ready") this.begin();
-    else if (this.state === "over" && this.overFor >= resultShownFor && this.payment?.state !== "waiting") {
+    else if (this.state === "over" && this.overFor >= resultShownFor && this.payment?.state !== "waiting" && !this.bank.away?.()) {
       this.round = new HerdRound(this.seeds());
       this.begin();
     }
@@ -146,6 +148,7 @@ export class HerdingSession {
   }
 
   private begin(): void {
+    if (this.bank.away?.()) return;
     this.state = "playing";
     this.overFor = 0;
     this.payment = undefined;

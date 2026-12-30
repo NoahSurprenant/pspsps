@@ -2,30 +2,20 @@ using Pspsps.Domain.Mixing;
 
 namespace Pspsps.Server.Game;
 
-internal sealed class DjMixGrain([FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time) : Grain, IDjMixGrain
+/// <summary>A player's song at the DJ booth's mixer, timed and paid by <see cref="DjMix"/>.</summary>
+internal sealed class DjMixGrain(
+    [FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time, IServiceScopeFactory scopes, ILogger<DjMixGrain> logger)
+    : SoloGameGrain<DjMix>(time, scopes, logger), IDjMixGrain
 {
-    private DjMix? _song;
-
-    public Task Start()
-    {
-        _song = DjMix.Record(time.GetUtcNow());
-        return Task.CompletedTask;
-    }
+    public Task Start() => Begin(DjMix.Record(Now));
 
     public Task Play(int loops)
     {
-        _song?.Play(loops, time.GetUtcNow());
+        Going?.Play(loops, Now);
         return Task.CompletedTask;
     }
 
-    public Task<int> Finish()
-    {
-        if (_song is not { } song)
-        {
-            return Task.FromResult(-1);
-        }
+    public Task<int> Finish() => EndUnpaid(song => song.Finish(Now));
 
-        _song = null;
-        return Task.FromResult(song.Finish(time.GetUtcNow()));
-    }
+    public Task<int> FinishPaid() => End(song => song.Finish(Now));
 }

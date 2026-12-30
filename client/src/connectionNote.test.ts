@@ -37,6 +37,16 @@ describe("the word on a lost connection", () => {
     expect(shown).toEqual([droppedWords, undefined]);
   });
 
+  it("says it at once when the player asks for something that needs it, and only then", () => {
+    note.asked();
+    expect(shown).toEqual([]);
+    note.dropped();
+    note.asked();
+    note.asked();
+    vi.advanceTimersByTime(quietFor * 2);
+    expect(shown).toEqual([droppedWords]);
+  });
+
   it("says it once, no later, when the connection dropped closes too", () => {
     note.dropped();
     vi.advanceTimersByTime(quietFor / 2);

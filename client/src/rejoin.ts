@@ -34,6 +34,17 @@ export const noteKey = "pspsps.back";
 /** How long the note is good for, in milliseconds: a page loading anew, on a slow phone too. */
 export const noteLasts = 60_000;
 
+/** How long a way back may take before a refresh is the player giving it up, in milliseconds. */
+export const patience = 20_000;
+
+/**
+ * Whether a page that goes leaves the note: not one that is done with where it was (<over>: the player left the world, or this
+ * tab has stopped), nor one whose way back, going for <goingBackFor> milliseconds, is stuck. Undefined when none is going.
+ */
+export function leavesNote(over: boolean, goingBackFor: number | undefined): boolean {
+  return !over && (goingBackFor ?? 0) <= patience;
+}
+
 type NoteStore = () => Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /** The page is about to go: where it was, for the page that takes its place in this tab; none with undefined. */

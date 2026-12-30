@@ -4468,15 +4468,15 @@ public sealed class GameHubTests
             Assert.That(finish!.Message, Is.EqualTo("Frogs are herded at the pen in the Pet Park."));
         });
         await herd.DidNotReceiveWithAnyArgs().Start();
-        await herd.DidNotReceiveWithAnyArgs().Finish(default, default);
+        await herd.DidNotReceiveWithAnyArgs().FinishPaid(default, default);
     }
 
     [Test]
-    public async Task HerdingAtThePen_GoesToThePlayersRound_AndPaysWhatItEarned_IntoThePlayersCoins()
+    public async Task HerdingAtThePen_GoesToThePlayersRound_AndSaysWhatItPaid_AndThePlayersCoinsNow()
     {
         var herd = HerdingGrain();
-        herd.Finish(7, 55).Returns(38);
-        _players.EarnCoinsAsync(Tom.Id, 38, Arg.Any<CancellationToken>()).Returns(Tom with { Coins = 78 });
+        herd.FinishPaid(7, 55).Returns(38);
+        _players.FindAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(Tom with { Coins = 78 });
         var hub = Hub(TableInTheSquare(PropKinds.PetParkHerdingPen));
         await hub.EnterWorld("tabby");
 
@@ -4484,8 +4484,9 @@ public sealed class GameHubTests
         var paid = await hub.FinishHerding(7, 55);
 
         await herd.Received(1).Start();
-        await herd.Received(1).Finish(7, 55);
-        await _players.Received(1).EarnCoinsAsync(Tom.Id, 38, CancellationToken.None);
+        await herd.Received(1).FinishPaid(7, 55);
+        // The grain paid already.
+        await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
         Assert.That(paid, Is.EqualTo(new CartRunPaidView(38, 78)));
     }
 
@@ -4509,14 +4510,14 @@ public sealed class GameHubTests
         });
         await mix.DidNotReceiveWithAnyArgs().Start();
         await mix.DidNotReceiveWithAnyArgs().Play(default);
-        await mix.DidNotReceiveWithAnyArgs().Finish();
+        await mix.DidNotReceiveWithAnyArgs().FinishPaid();
     }
 
     [Test]
     public async Task MixingAtTheDjBooth_GoesToThePlayersSong_AndPaysWhatItEarned()
     {
         var mix = MixGrain();
-        mix.Finish().Returns(0);
+        mix.FinishPaid().Returns(0);
         var hub = Hub(TableInTheSquare(PropKinds.ClubDjStage));
         await hub.EnterWorld("tabby");
 

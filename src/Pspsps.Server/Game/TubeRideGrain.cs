@@ -2,24 +2,12 @@ using Pspsps.Domain.Tube;
 
 namespace Pspsps.Server.Game;
 
-internal sealed class TubeRideGrain([FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time) : Grain, ITubeRideGrain
+/// <summary>A player's ride on the tube, paid by <see cref="TubePay"/>.</summary>
+internal sealed class TubeRideGrain(
+    [FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time, IServiceScopeFactory scopes, ILogger<TubeRideGrain> logger)
+    : ClaimedGameGrain(time, scopes, logger), ITubeRideGrain
 {
-    private DateTimeOffset? _started;
+    public Task<int> Finish(int score) => EndUnpaid(game => TubePay.Coins(score, Since(game)));
 
-    public Task Start()
-    {
-        _started = time.GetUtcNow();
-        return Task.CompletedTask;
-    }
-
-    public Task<int> Finish(int score)
-    {
-        if (_started is not { } started)
-        {
-            return Task.FromResult(-1);
-        }
-
-        _started = null;
-        return Task.FromResult(TubePay.Coins(score, time.GetUtcNow() - started));
-    }
+    public Task<int> FinishPaid(int score) => End(game => TubePay.Coins(score, Since(game)));
 }

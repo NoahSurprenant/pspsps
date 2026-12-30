@@ -257,15 +257,21 @@ export class Overlay {
     }
   }
 
-  /** The room's bars and buttons. With <keepGame>, the sheet open over the last ones (a game the player is in) stays open over these. */
+  /**
+   * The room's bars and buttons. For a tab <back> in its room, a line half written stays, and with <back.game> so does the sheet
+   * open over the last bars (a game the player is in).
+   */
   showRoom(
     room: RoomSnapshot, say: (text: string) => void, emote: (emote: Emote) => void, throughDoor: (door: DoorView) => void,
-    leave: () => void, coins: number, keys: RoomKeys, fishing?: FishingControls, home?: HomeControls, keepGame = false,
+    leave: () => void, coins: number, keys: RoomKeys, fishing?: FishingControls, home?: HomeControls, back?: { game: boolean },
   ): void {
     this.fishing = fishing;
     const input = el("input", { className: "chat" });
     input.maxLength = 120;
     input.placeholder = "Say something…";
+    const written = back && this.root.querySelector<HTMLInputElement>("input.chat");
+    const typing = Boolean(written) && written === document.activeElement;
+    input.value = written?.value ?? "";
     // A muted player sees why and until when in place of the chat box (setChatMute).
     const muted = el("p", { className: "muted-note", id: "muted-note" });
     muted.hidden = true;
@@ -316,7 +322,7 @@ export class Overlay {
     const map = drawn(button("World map", () => this.showMap(room, keys.travel, keys.goHome)), "bar-map");
     map.setAttribute("aria-haspopup", "dialog");
     this.swap(
-      keepGame,
+      back?.game === true,
       // Small, to leave the room in view: the coins, friends, world map and world picker.
       el("div", { className: "room-bar" },
         el("span", { className: "coins", id: "coins" }, ...drawnWords(coinText(coins))),
@@ -337,6 +343,7 @@ export class Overlay {
     );
 
     document.title = pageTitle(room.roomName);
+    if (typing) input.focus();
 
     // After replace(), which ends the last view's listeners.
     // The emote choices close on Escape or a click anywhere else.
