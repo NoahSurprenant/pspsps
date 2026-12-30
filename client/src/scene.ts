@@ -1577,7 +1577,11 @@ export class RoomScene {
   private doorUnder(hits: readonly PickingInfo[], doors: ReadonlyMap<AbstractMesh, DoorView>, floors: ReadonlySet<AbstractMesh>, nearestProp: number): DoorView | undefined {
     const ground = hits.find((pick) => pick.pickedMesh && floors.has(pick.pickedMesh));
     const at = ground && ground.distance < nearestProp ? ground.pickedPoint : undefined;
-    return at ? doorAt([...doors.values()], at.x, at.z) : undefined;
+    const door = at && doorAt([...doors.values()], at.x, at.z);
+    if (!door) return undefined;
+    // Only its ground from a little before its spot on: the near edge lies behind the middle of a cat that has just come in by it.
+    const out = outwardOf(door.edge);
+    return (at.x - door.x) * out.x + (at.z - door.z) * out.z >= -door.radius * 0.7 ? door : undefined;
   }
 
   /** How many houses still wait to be drawn (for the end-to-end tests). */

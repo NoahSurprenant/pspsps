@@ -487,10 +487,12 @@ describe("RoomScene", () => {
       tap(hit("anchor-tom", 6, 0.5, 3.5), hit("doorway-cafe-leaf-0", 6, 1, 5.8), hit("floor", 6, 0, 5));
       // The ground a door is entered from is the door too.
       tap(hit("anchor-tom", 6, 0.5, 3.5), hit("floor", 6, 0, 5));
+      // Not its near edge, which lies behind the middle of a cat that has just come in by it.
+      tap(hit("anchor-tom", 6, 0.6, 3.45), hit("floor", 6, 0, 4.29));
       tap(hit("anchor-tom", -5, 0.5, -2), hit("pond", -5, 0.04, -2), hit("floor", -5, 0, -2));
       tap(hit("anchor-tom", 6, 0.5, 3.5), hit("anchor-felix", -1, 0.5, -3));
 
-      expect(heard).toEqual(["cat tom", "cat tom", "door cafe", "door cafe", "pond", "cat felix"]);
+      expect(heard).toEqual(["cat tom", "cat tom", "door cafe", "door cafe", "cat tom", "pond", "cat felix"]);
     });
 
     // The jetty, tapped, sends the cat to stand on it (its bank end), though the water shows through below it; a cat
