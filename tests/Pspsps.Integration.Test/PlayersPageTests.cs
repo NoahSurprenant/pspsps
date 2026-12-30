@@ -11,6 +11,7 @@ using Pspsps.Application.Players;
 using Pspsps.Domain;
 using Pspsps.Domain.Moderation;
 using Pspsps.Domain.Players;
+using Pspsps.Domain.Worlds;
 using Pspsps.Infrastructure.Persistence;
 using Pspsps.Server.Game;
 using Pspsps.Server.Moderation;
@@ -245,6 +246,22 @@ public sealed class PlayersPageTests
         var muted = await Shown(tom.Id, PlayerFilter.Sanctioned);
         Assert.That((muted?.Muted, muted?.Banned, muted?.Warnings), Is.EqualTo(((bool?)true, (bool?)false, (int?)1)));
         Assert.That(await Shown(felix.Id, PlayerFilter.Sanctioned), Is.Null);
+    }
+
+    [Test]
+    public async Task APlayerInAnyWorld_IsOnline_WithTheWorldsName()
+    {
+        using var asAdmin = await AdminAsync();
+        foreach (var world in WorldCatalog.All)
+        {
+            var (felix, hub) = await Game.ConnectGuestAsync();
+            await using var _ = hub;
+            await hub.InvokeAsync<RoomSnapshot>("EnterWorld", world.Id);
+
+            var shown = (await SearchAsync(asAdmin, new PlayerSearchView(felix.Id.ToString(), PlayerFilter.Online))).Players.SingleOrDefault();
+
+            Assert.That((shown?.Online, shown?.Place), Is.EqualTo(((bool?)true, $"Town Square, {world.Name}")));
+        }
     }
 
     [Test]

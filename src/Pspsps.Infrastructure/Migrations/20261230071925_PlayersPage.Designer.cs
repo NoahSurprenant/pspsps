@@ -12,8 +12,8 @@ using Pspsps.Infrastructure.Persistence;
 namespace Pspsps.Infrastructure.Migrations;
 
 [DbContext(typeof(PspspsDbContext))]
-[Migration("20261230033903_PlayersPage")]
-partial class _20261230033903_PlayersPage
+[Migration("20261230071925_PlayersPage")]
+partial class _20261230071925_PlayersPage
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -851,6 +851,35 @@ partial class _20261230033903_PlayersPage
                 b.ToTable("wildlife_recipes");
             });
 
+        modelBuilder.Entity("Pspsps.Domain.Runs.KeptGame", b =>
+            {
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.Property<string>("Kind")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("kind");
+
+                b.Property<int?>("Paid")
+                    .HasColumnType("integer")
+                    .HasColumnName("paid");
+
+                b.Property<double>("Scored")
+                    .HasColumnType("double precision")
+                    .HasColumnName("scored");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.HasKey("PlayerId", "Kind")
+                    .HasName("pk_kept_games");
+
+                b.ToTable("kept_games");
+            });
+
         modelBuilder.Entity("Pspsps.Domain.Safety.Mute", b =>
             {
                 b.Property<Guid>("MuterId")
@@ -1325,6 +1354,16 @@ partial class _20261230033903_PlayersPage
                     .HasForeignKey("CreatedBy")
                     .OnDelete(DeleteBehavior.SetNull)
                     .HasConstraintName("fk_room_versions_players_created_by");
+            });
+
+        modelBuilder.Entity("Pspsps.Domain.Runs.KeptGame", b =>
+            {
+                b.HasOne("Pspsps.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_kept_games_players_player_id");
             });
 
         modelBuilder.Entity("Pspsps.Domain.Safety.Mute", b =>
