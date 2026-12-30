@@ -20,6 +20,12 @@ public interface IShopService
     Task<Wardrobe> BuyAsync(Guid playerId, string? roomId, string itemId, CancellationToken cancellationToken);
 
     /// <summary>
+    /// Buys a style, fence or yard thing for the player's house, in the room <paramref name="roomId"/> the cat is in: only where
+    /// houses stand (<see cref="Domain.Players.Player.BuyForTheYard"/>).
+    /// </summary>
+    Task<Wardrobe> BuyForTheYardAsync(Guid playerId, string? roomId, string itemId, CancellationToken cancellationToken);
+
+    /// <summary>
     /// What the catalogue in the room <paramref name="roomId"/> sells: nothing in a room without one (or in none).
     /// </summary>
     Func<ShopItem, bool> SoldIn(string? roomId);

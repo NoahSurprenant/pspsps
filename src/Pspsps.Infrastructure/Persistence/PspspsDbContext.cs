@@ -23,6 +23,8 @@ public sealed class PspspsDbContext(DbContextOptions<PspspsDbContext> options)
 
     public DbSet<Home> Homes => Set<Home>();
 
+    public DbSet<LanePlot> LanePlots => Set<LanePlot>();
+
     public DbSet<PlayerModeration> Moderation => Set<PlayerModeration>();
 
     public DbSet<ModerationEntry> ModerationEntries => Set<ModerationEntry>();

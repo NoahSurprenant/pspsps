@@ -79,6 +79,19 @@ internal sealed class HomeService(IApplicationDbContext db, TimeProvider time) :
     public Task<HomePlan> LetInAsync(Guid ownerId, HomeVisitors visitors, CancellationToken cancellationToken) =>
         ChangeAsync(ownerId, (home, _) => home.LetIn(visitors), cancellationToken);
 
+    public async Task<HouseLook> LookAsync(Guid ownerId, CancellationToken cancellationToken) =>
+        await db.Homes.AsNoTracking().Where(h => h.OwnerId == ownerId).Select(h => h.OwnLook).FirstOrDefaultAsync(cancellationToken)
+        ?? HouseLook.DefaultFor(ownerId);
+
+    public async Task<HouseLook> DressAsync(Guid ownerId, HouseLook look, CancellationToken cancellationToken)
+    {
+        await ChangeAsync(ownerId, (home, owner) => home.Dress(look, owner.Owns), cancellationToken);
+        return look;
+    }
+
+    public Task<HomePlan> KeepLightsOffAsync(Guid ownerId, bool off, CancellationToken cancellationToken) =>
+        ChangeAsync(ownerId, (home, _) => home.KeepLightsOff(off), cancellationToken);
+
     public async Task<IReadOnlyList<Guid>> MustLeaveAsync(
         Guid ownerId, IReadOnlyCollection<Guid> here, CancellationToken cancellationToken)
     {

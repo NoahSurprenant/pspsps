@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<IFriendService, FriendService>();
         services.AddScoped<IShopService, ShopService>();
         services.AddScoped<IHomeService, HomeService>();
+        services.AddScoped<ILaneService, LaneService>();
         services.AddScoped<IModerationService, ModerationService>();
         services.AddScoped<IAddressBanService, AddressBanService>();
         services.AddScoped<IMuteService, MuteService>();

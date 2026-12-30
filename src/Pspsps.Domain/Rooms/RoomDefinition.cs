@@ -36,17 +36,23 @@ public sealed record RoomDefinition(
     /// <summary>The outlines of what stands in a cat's way on that ground (a wall, a rock, water), as polygons.</summary>
     public IReadOnlyList<IReadOnlyList<Position>> Blocked { get; init; } = [];
 
+    /// <summary>The plots players' houses stand on (<see cref="HomePlot"/>); which player's, and how the house looks, is no part of the room.</summary>
+    public IReadOnlyList<HomePlot> Plots { get; init; } = [];
+
+    /// <summary>Whether houses stand here: Cat Homes Lane.</summary>
+    public bool HasPlots => Plots.Count > 0;
+
     /// <summary>Whether this is the same room as <paramref name="other"/> to a cat in it: the same floor, doors, props and look.</summary>
     public bool SameAs(RoomDefinition other)
     {
         ArgumentNullException.ThrowIfNull(other);
         return Equals(Bare(this), Bare(other))
-            && Doors.SequenceEqual(other.Doors) && Props.SequenceEqual(other.Props) && Paths.SequenceEqual(other.Paths) && Terraces.SequenceEqual(other.Terraces)
+            && Doors.SequenceEqual(other.Doors) && Props.SequenceEqual(other.Props) && Paths.SequenceEqual(other.Paths) && Terraces.SequenceEqual(other.Terraces) && Plots.SequenceEqual(other.Plots)
             && SameOutlines(Walkable, other.Walkable) && SameOutlines(Blocked, other.Blocked);
     }
 
     private static RoomDefinition Bare(RoomDefinition room) =>
-        room with { Doors = [], Props = [], Paths = [], Terraces = [], Walkable = [], Blocked = [] };
+        room with { Doors = [], Props = [], Paths = [], Terraces = [], Plots = [], Walkable = [], Blocked = [] };
 
     private static bool SameOutlines(IReadOnlyList<IReadOnlyList<Position>> mine, IReadOnlyList<IReadOnlyList<Position>> theirs) =>
         mine.Count == theirs.Count && mine.Zip(theirs).All(pair => pair.First.SequenceEqual(pair.Second));
