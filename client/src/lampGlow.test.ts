@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addPools, glowSpots, haloShape, hasLitScenery, sceneryGlow, sceneryPools, type GlowSpot } from "./lampGlow";
+import { addPools, doorPools, glowSpots, haloShape, hasLitScenery, sceneryGlow, sceneryPools, type GlowSpot } from "./lampGlow";
 import type { Part } from "./props";
 import type { PropView } from "./types";
 
@@ -67,6 +67,22 @@ describe("the lamps that glow at night", () => {
 
   it("are none where no prop gives light", () => {
     expect(glowSpots([prop("field-surfboards"), prop("bench")], partsOf)).toEqual([]);
+  });
+});
+
+describe("the light over a door's mat at night", () => {
+  const door = { id: "hotel", x: 4, z: 10, radius: 0.8, edge: "north" as const, back: 1.05, toRoomId: "hotel", toRoomName: "Hotel" };
+
+  it("lies on its mat, up on the terrace it is on, wider than the mat", () => {
+    const [pool] = doorPools([door], () => 0.3);
+    expect(pool).toMatchObject({ x: 4, z: 10, y: 0.3 });
+    expect(pool?.width).toBeGreaterThan(1.6);
+    const shape = addPools(haloShape([], 0.7), pool ? [pool] : []);
+    expect(shape.positions.filter((_, i) => i % 3 === 1)).toEqual(Array.from({ length: 4 }, () => expect.closeTo(0.36)));
+  });
+
+  it("gives no secret hatch away", () => {
+    expect(doorPools([{ ...door, hatch: "plaza-manhole", back: null }], () => 0)).toEqual([]);
   });
 });
 

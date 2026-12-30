@@ -61,6 +61,51 @@ public static class RoomFloor
         return true;
     }
 
+    /// <summary>Whether <paramref name="local"/> is on one of the paths out of the room.</summary>
+    public static bool OnPath(RoomDefinition room, Position local)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        return room.Paths.Any(path =>
+        {
+            var (x, z, width, depth) = path.Floor(0, 0, room.Width, room.Depth);
+            return Math.Abs(local.X - x) <= (width / 2) + Tolerance && Math.Abs(local.Z - z) <= (depth / 2) + Tolerance;
+        });
+    }
+
+    /// <summary>Whether a cat may stand at <paramref name="local"/> in the room or on a path out of it.</summary>
+    public static bool Stands(RoomDefinition room, Position local) => Walks(room, local) || OnPath(room, local);
+
+    /// <summary>The furthest behind its spot a door reaches: a room with more open ground than this behind a drawn door has a fault to mend.</summary>
+    public const double MaxBehindDoor = 2.5;
+
+    /// <summary>
+    /// How far the ground goes behind <paramref name="door"/>'s spot, out towards its edge: up to the drawn door, where
+    /// something stands or the floor ends. The furthest of three lines, at its middle and halfway to either side, and a hand's
+    /// breadth more, so a cat right up against the door is on it.
+    /// </summary>
+    public static double BehindDoor(RoomDefinition room, Door door)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(door);
+        const double handsBreadth = 0.05;
+        var (outX, outZ) = door.Edge switch
+        {
+            RoomEdge.South => (0.0, -1.0),
+            RoomEdge.East => (1.0, 0.0),
+            RoomEdge.West => (-1.0, 0.0),
+            _ => (0.0, 1.0),
+        };
+        var furthest = 0.0;
+        foreach (var side in new[] { -door.HalfWidth / 2, 0, door.HalfWidth / 2 })
+        {
+            var from = new Position(door.Spot.X + (outZ * side), door.Spot.Z + (outX * side));
+            var to = new Position(from.X + (outX * MaxBehindDoor), from.Z + (outZ * MaxBehindDoor));
+            furthest = Math.Max(furthest, from.DistanceTo(WalkToward(spot => Stands(room, spot), from, to)));
+        }
+
+        return Math.Round(furthest + handsBreadth, 3);
+    }
+
     private static bool InAny(IReadOnlyList<IReadOnlyList<Position>> outlines, Position spot)
     {
         for (var i = 0; i < outlines.Count; i++)
@@ -241,7 +286,7 @@ public static class RoomFloor
         }
 
         var musts = Musts(room);
-        List<string> off = [.. musts.Where(must => !Walks(room, must.Spot)).Select(must => $"{room.Id}: {must.Name} is not on ground a cat can walk on.")];
+        List<string> off = [.. musts.Where(must => !Stands(room, must.Spot)).Select(must => $"{room.Id}: {must.Name} is not on ground a cat can walk on.")];
         return off.Count > 0 ? off : [.. Unreached(room, musts)];
     }
 
@@ -280,7 +325,9 @@ public static class RoomFloor
         List<Position> reached = [.. Reached(room).Select(cell => SpotOf(room, cell))];
         foreach (var (name, spot) in musts.Skip(1))
         {
-            if (!reached.Exists(ground => ground.DistanceTo(spot) <= Grid && Joined(room, ground, spot)))
+            // One out on a path is reached by the path, whose mouth is one of these.
+            var outOnPath = !Walks(room, spot) && OnPath(room, spot);
+            if (!outOnPath && !reached.Exists(ground => ground.DistanceTo(spot) <= Grid && Joined(room, ground, spot)))
             {
                 yield return $"{room.Id}: a cat can't walk from the spawn to {name}.";
             }
@@ -301,7 +348,7 @@ public static class RoomFloor
     {
         ArgumentNullException.ThrowIfNull(room);
         ArgumentNullException.ThrowIfNull(door);
-        if (door.Hatch is null || Walks(room, door.Spot))
+        if (door.Hatch is null || Stands(room, door.Spot))
         {
             return door.Spot;
         }

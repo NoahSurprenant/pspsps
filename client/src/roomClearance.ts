@@ -75,7 +75,7 @@ export function buildingOf(layout: CanvasLayout, door: CanvasDoor): number | und
 function stopsOf(layout: CanvasLayout): Stop[] {
   const stops: Stop[] = [{ label: "the spawn point", spot: layout.spawn, clear: CAT_ROOM, on: "is on the spawn point" }];
   for (const door of layout.doors) {
-    stops.push({ label: `the door ${door.id}`, spot: doorFloorSpot(layout, door), clear: DOOR_RADIUS + CAT_ROOM, on: `is on the door ${door.id}`, hatch: Boolean(door.hatch), building: buildingOf(layout, door) });
+    stops.push({ label: `the door ${door.id}`, spot: doorFloorSpot(layout, door), clear: (door.width ?? DOOR_RADIUS * 2) / 2 + CAT_ROOM, on: `is on the door ${door.id}`, hatch: Boolean(door.hatch), building: buildingOf(layout, door) });
     const wayIn = `the way in by the door ${door.id}`;
     stops.push({ label: wayIn, spot: arrival(layout, door), clear: CAT_ROOM, on: `is on ${wayIn}` });
   }

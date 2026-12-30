@@ -203,6 +203,8 @@ public sealed class WildpawGladeTests
         }).ToList();
         var stripNow = partsNow[strip]?.Deserialize<PropPart>(ContentFile.Json) ?? throw new InvalidOperationException("no strip");
         var stripBefore = partsBefore[strip]?.Deserialize<PropPart>(ContentFile.Json) ?? throw new InvalidOperationException("no strip before");
+        now["layout"]?.AsObject().Remove("paths");
+        var apron = partsBefore.Select((part, i) => (part, i)).Single(p => p.part?["at"]?.ToJsonString() == "[15.7,0.015,7.2]").i;
         foreach (var room in new[] { now, before })
         {
             room["layout"]?.AsObject().Remove("doors");
@@ -217,7 +219,7 @@ public sealed class WildpawGladeTests
             Assert.That(propsNow, Is.EqualTo(expectedProps), "the same props, but the signs by the arch");
             Assert.That(partsNow, Has.Count.EqualTo(partsBefore.Count + 3), "three new parts: two steps and the paving to the mat");
             Assert.That(Enumerable.Range(0, strip).Where(i => !JsonNode.DeepEquals(partsNow[i], partsBefore[i])), Is.Empty, "the parts before the strip, as they were");
-            Assert.That(Enumerable.Range(strip + 1, partsBefore.Count - strip - 1).Where(i => !JsonNode.DeepEquals(partsNow[i + 3], partsBefore[i])), Is.Empty, "the parts after it, as they were");
+            Assert.That(Enumerable.Range(strip + 1, partsBefore.Count - strip - 1).Where(i => i != apron && !JsonNode.DeepEquals(partsNow[i + 3], partsBefore[i])), Is.Empty, "the parts after it, as they were, but for the Phones' apron, which is the path to its door now");
             Assert.That(stripNow with { Depth = stripBefore.Depth, At = stripBefore.At }, Is.EqualTo(stripBefore).Using<PropPart>((a, b) => JsonSerializer.Serialize(a, ContentFile.Json) == JsonSerializer.Serialize(b, ContentFile.Json)), "the strip as it was but for its depth and where it lies along z");
             Assert.That((stripNow.At[0], stripNow.At[1]), Is.EqualTo((stripBefore.At[0], stripBefore.At[1])), "at the same x and height");
             Assert.That(BackdropClearance.Box(stripNow).Z1, Is.EqualTo(BackdropClearance.Box(stripBefore).Z1).Within(1e-9), "the strip still runs as far back");
@@ -226,16 +228,16 @@ public sealed class WildpawGladeTests
         });
     }
 
-    /// <summary>The village's other doors are as they were: the Lodge's at its porch steps, the Phones' on its apron.</summary>
+    /// <summary>The village's other doors: the Lodge's at its porch steps, the Phones' on its apron, before the building's own doors.</summary>
     [Test]
-    public void TheVillagesOtherDoors_AreAsTheyWere()
+    public void TheVillagesOtherDoors_AreAtTheirBuildings()
     {
         var doors = Layout(Village).Doors.Where(door => door.Id != Glade).Select(door => (door.Id, door.Edge, door.Offset, door.ToRoom, door.ToDoor, door.Inset));
 
         Assert.That(doors, Is.EqualTo(new[]
         {
             ("peakside-lodge", RoomEdge.North, 9.6, "peakside-lodge", Village, (double?)2.4),
-            ("peakside-phones", RoomEdge.North, 13.0, "peakside-phones", Village, (double?)2.15),
+            ("peakside-phones", RoomEdge.North, 17.3, "peakside-phones", Village, (double?)1.05),
         }));
     }
 

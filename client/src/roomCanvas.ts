@@ -17,7 +17,9 @@ export interface CanvasProp {
 export interface CanvasDoor {
   id: string; edge: "North" | "East" | "South" | "West"; offset: number; toRoom: string; toDoor: string;
   /** A hatch out on the floor: how far in from its edge it stands (one metre when left out), and what it is drawn as. */
-  inset?: number | null; hatch?: { kind: string; facing?: number } | null;
+  inset?: number | null;
+  /** How wide it is; the usual 1.6 m when left out. */
+  width?: number | null; hatch?: { kind: string; facing?: number } | null;
   /** A flight of stairs (drawn by the room, or as its hatch); left out for any other door. */
   stairs?: boolean | null;
   /** What the door asks of a cat before it lets it through ("Ninja": only those who beat the Sensei); left out for any other door. */
@@ -32,6 +34,8 @@ export interface CanvasLayout {
   capacity: number;
   props: CanvasProp[];
   doors: CanvasDoor[];
+  /** The paths out of its edges, which a cat walks too, and a gate past the floor's edge may stand on. */
+  paths?: { edge: CanvasDoor["edge"]; offset: number; width: number; length: number }[] | null;
   pond?: CanvasPond | null;
   [other: string]: unknown;
 }

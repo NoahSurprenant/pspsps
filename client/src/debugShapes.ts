@@ -5,6 +5,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder";
 import type { LinesMesh } from "@babylonjs/core/Meshes/linesMesh";
 import type { Scene } from "@babylonjs/core/scene";
+import { doorBox } from "./doors";
 import { floorBoxes, type PlacedChunk, worldHeight } from "./overworld";
 import { activityName } from "./roomActivities";
 import type { DoorView, PropView } from "./types";
@@ -64,8 +65,14 @@ function floorShapes(chunk: PlacedChunk, up: (spot: { x: number; z: number }) =>
   ];
 }
 
+/** The ground a door is entered from: the rectangle from its mat to the drawn door, or a secret hatch's round spot. */
+function doorShape(door: DoorView, height: number): Shape {
+  const box = doorBox(door);
+  return box ? rect("door", box, height) : circle("door", door, door.radius, height);
+}
+
 /**
- * A room's: the floor and the paths out of it (a cat walks nowhere else), what is blocked on it, ponds, the doors' mats, every prop's footprint
+ * A room's: the floor and the paths out of it (a cat walks nowhere else), what is blocked on it, ponds, the doors, every prop's footprint
  * (cats walk through them), those a tap does something at in their own colour, and the cats.
  */
 export function roomShapes(
@@ -75,7 +82,7 @@ export function roomShapes(
   return [
     ...chunks.flatMap((chunk) => floorShapes(chunk, up)),
     ...chunks.flatMap((chunk) => (chunk.pond ? [circle("pond", chunk.pond, chunk.pond.radius, up(chunk.pond))] : [])),
-    ...doors.map((door) => circle("door", door, door.radius, up(door))),
+    ...doors.map((door) => doorShape(door, up(door))),
     ...props.map((prop) => circle(activityName(prop) || prop.kind === "catalogue-stand" ? "tap" : "prop", prop, prop.radius, up(prop))),
     ...props.filter((prop) => (prop.block ?? 0) > 0).map((prop) => circle("block", prop, prop.block ?? 0, up(prop))),
     ...cats.map((cat) => circle("cat", cat, catRadius, up(cat))),

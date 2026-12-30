@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DoorWalks, cave, doorAt, doorTitle, exitAction, exitSide, hasDoorway, holdsSnowGem, inBuilding, pathEdge, sealedTo, setCaves, setOpenLandscapes } from "./doors";
+import { DoorWalks, cave, doorAt, doorBox, doorTitle, exitAction, exitSide, hasDoorway, holdsSnowGem, inBuilding, sealedTo, setCaves, setOpenLandscapes } from "./doors";
 import type { DoorView } from "./types";
 
 const cafe: DoorView = { id: "cafe", x: 7, z: 7, radius: 0.8, toRoomId: "cafe", toRoomName: "Cat Café" };
@@ -20,6 +20,37 @@ describe("doorAt", () => {
     expect(doorAt([manhole, cafe], -9.2, 5.4)).toBeUndefined();
     expect(doorAt([manhole, cafe], -8.7, 5.6)).toBeUndefined();
     expect(doorAt([manhole, cafe], 7, 7)).toBe(cafe);
+  });
+});
+
+describe("a door entered from its mat back to the drawn door", () => {
+  const hotel: DoorView = { ...cafe, id: "hotel", x: -3.6, z: 10, edge: "north", back: 1.05 };
+
+  it("is walked into right up against the drawn door, and in the corners beside it, not only on the mat", () => {
+    expect(doorAt([hotel], -3.6, 11), "a cat that overshot the mat").toBe(hotel);
+    expect(doorAt([hotel], -2.85, 10.95)).toBe(hotel);
+    expect(doorAt([hotel], -4.4, 9.2)).toBe(hotel);
+  });
+
+  it("leaves a cat walking by in front of it, or standing beside it, where it is", () => {
+    expect(doorAt([hotel], -3.6, 9.1)).toBeUndefined();
+    expect(doorAt([hotel], -2.7, 10)).toBeUndefined();
+  });
+
+  it("lies out towards the edge the door leads through, as wide as the door", () => {
+    const at = { x: 0, z: 0, radius: 0.8, back: 1.2 };
+    const near = (box: ReturnType<typeof doorBox>) => box && Object.fromEntries(Object.entries(box).map(([key, value]) => [key, Math.round(value * 1000) / 1000 + 0]));
+    expect(near(doorBox({ ...at, edge: "north", width: 3 }))).toEqual({ x: 0, z: 0.2, width: 3, depth: 2 });
+    expect(near(doorBox({ ...at, edge: "south" }))).toEqual({ x: 0, z: -0.2, width: 1.6, depth: 2 });
+    expect(near(doorBox({ ...at, edge: "east" }))).toEqual({ x: 0.2, z: 0, width: 2, depth: 1.6 });
+    expect(near(doorBox({ ...at, edge: "west" }))).toEqual({ x: -0.2, z: 0, width: 2, depth: 1.6 });
+    expect(doorBox({ ...at, back: null }), "a secret hatch, or an older server").toBeUndefined();
+  });
+
+  it("is walked into when it is a lift or a staircase of its own, and never when it is a secret hatch", () => {
+    const lift: DoorView = { ...hotel, hatch: "hotel-elevator-up" };
+    expect(doorAt([lift], -3.6, 10.5)).toBe(lift);
+    expect(doorAt([{ ...lift, hatch: "plaza-manhole", back: null }], -3.6, 10)).toBeUndefined();
   });
 });
 
@@ -137,21 +168,6 @@ describe("inBuilding", () => {
   it("draws no wooden door in the back wall of an indoor room for one", () => {
     expect(hasDoorway({ x: 0, z: 1, edge: "north" }, { width: 16, depth: 12 })).toBe(false);
     expect(exitAction({ x: 0, z: 1, edge: "north" }, { width: 16, depth: 12 })).toBe("Through the door to");
-  });
-});
-
-describe("pathEdge", () => {
-  const square = { width: 24, depth: 16 };
-
-  it("extends each outdoor path to its nearest edge", () => {
-    expect(pathEdge({ x: -11, z: 3.3 }, square)).toEqual({ x: -12, z: 3.3 });
-    expect(pathEdge({ x: 6.4, z: -7 }, square)).toEqual({ x: 6.4, z: -8 });
-  });
-
-  it("uses the declared side of an exit near a corner", () => {
-    const exit = { x: -11, z: 7.2, edge: "west" } as const;
-    expect(pathEdge(exit, square)).toEqual({ x: -12, z: 7.2 });
-    expect(hasDoorway(exit, square)).toBe(false);
   });
 });
 

@@ -132,6 +132,23 @@ describe("what a cat can stand on", () => {
   });
 });
 
+describe("a path out of the room", () => {
+  const withPath: CanvasLayout = { ...room, paths: [{ edge: "West", offset: 1, width: 2, length: 3 }, { edge: "North", offset: 0, width: 2, length: 1 }] };
+
+  it("is ground past the room's edge, so a gate may stand on it", () => {
+    expect(isGround(withPath, { x: -8, z: 1 })).toBe(true);
+    expect(isGround(withPath, { x: -9.1, z: 1 })).toBe(false);
+    expect(isGround(withPath, { x: -8, z: 2.5 })).toBe(false);
+    expect(isGround(withPath, { x: 0.5, z: 5.8 })).toBe(true);
+    expect(isGround(room, { x: -8, z: 1 })).toBe(false);
+  });
+
+  it("is none in a layout typed by hand with something else there", () => {
+    expect(isGround({ ...room, paths: "none" } as unknown as CanvasLayout, { x: -8, z: 1 })).toBe(false);
+    expect(isGround({ ...room, paths: [null] } as unknown as CanvasLayout, { x: -8, z: 1 })).toBe(false);
+  });
+});
+
 describe("groundProblems", () => {
   it("is happy with a room with no outlines", () => {
     expect(groundProblems(room)).toEqual([]);

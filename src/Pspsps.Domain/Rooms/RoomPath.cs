@@ -3,7 +3,7 @@ namespace Pspsps.Domain.Rooms;
 /// <summary>
 /// A narrow strip of floor leaving a room's edge, <see cref="Length"/> metres out, <see cref="Width"/> wide and centred
 /// <see cref="Offset"/> across the edge from its midpoint (as a door's offset is): the way cats walk to a room that is
-/// not touching this one. Its far end meets another room's edge.
+/// not touching this one, or to a door out past the floor's edge (a gate). Its far end meets another room's edge, or a door stands on it.
 /// </summary>
 public sealed record RoomPath(RoomEdge Edge, double Offset, double Width, double Length)
 {

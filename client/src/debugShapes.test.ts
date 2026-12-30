@@ -30,6 +30,17 @@ describe("outlines", () => {
   });
 });
 
+describe("a door", () => {
+  it("is ringed by the ground it is entered from: a rectangle back to the drawn door, or a secret hatch's round spot", () => {
+    const door = { id: "d", x: 100, z: 54, radius: 0.8, edge: "north" as const, back: 1, toRoomId: "t", toRoomName: "Tunnels" };
+    const [area] = roomShapes([chunk], [], [door], []).filter((shape) => shape.kind === "door");
+    expect(area?.points).toHaveLength(5);
+    expect(area?.points.map(([, , z]) => z).sort((a, b) => a - b).at(-1)).toBeCloseTo(55);
+    const [spot] = roomShapes([chunk], [], [{ ...door, back: null }], []).filter((shape) => shape.kind === "door");
+    expect(spot?.points.length).toBeGreaterThan(5);
+  });
+});
+
 describe("a room with outlines", () => {
   const corners = [{ x: -10, z: -5 }, { x: 0, z: -5 }, { x: 0, z: 5 }, { x: -10, z: 5 }];
   const rock = [{ x: -6, z: -1 }, { x: -4, z: -1 }, { x: -4, z: 1 }];

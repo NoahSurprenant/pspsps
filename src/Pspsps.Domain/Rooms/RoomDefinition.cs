@@ -63,7 +63,8 @@ public sealed record RoomDefinition(
 
     /// <summary>
     /// Places each exit inside its edge: one metre in, or as far as its <see cref="DoorLayout.Inset"/> says (a hatch out
-    /// on the floor). Offsets run across the edge from its midpoint.
+    /// on the floor). Offsets run across the edge from its midpoint. A door may also stand out past the floor's edge, on one
+    /// of the room's paths (the Plaza's park gate): its offset and inset say where all the same.
     /// </summary>
     public RoomDefinition WithDoorLayouts(IReadOnlyList<DoorLayout> exits)
     {
@@ -77,15 +78,23 @@ public sealed record RoomDefinition(
         var doors = new List<Door>(exits.Count);
         foreach (var exit in exits)
         {
+            var halfWidth = (exit.Width ?? 2 * radius) / 2;
+            if (!double.IsFinite(halfWidth) || halfWidth < radius)
+            {
+                throw new ArgumentOutOfRangeException(nameof(exits), $"Exit {exit.Id} of {Id} is narrower than a door.");
+            }
+
+            var inset = exit.Inset ?? DoorInset;
+            var spot = PointOnEdge(exit.Edge, exit.Offset, inset, Width, Depth);
+            var onPath = RoomFloor.OnPath(this, spot);
             var halfEdge = exit.Edge is RoomEdge.North or RoomEdge.South ? Width / 2 : Depth / 2;
-            if (!double.IsFinite(exit.Offset) || Math.Abs(exit.Offset) + radius > halfEdge)
+            if (!double.IsFinite(exit.Offset) || (Math.Abs(exit.Offset) + halfWidth > halfEdge && !onPath))
             {
                 throw new ArgumentOutOfRangeException(nameof(exits), $"Exit {exit.Id} does not fit on the {exit.Edge} edge of {Id}.");
             }
 
-            var inset = exit.Inset ?? DoorInset;
             var across = exit.Edge is RoomEdge.North or RoomEdge.South ? Depth : Width;
-            if (!double.IsFinite(inset) || inset < DoorInset || inset > across - DoorInset)
+            if (!double.IsFinite(inset) || ((inset < DoorInset || inset > across - DoorInset) && !onPath))
             {
                 throw new ArgumentOutOfRangeException(nameof(exits), $"Exit {exit.Id} stands off the floor of {Id}.");
             }
@@ -95,14 +104,14 @@ public sealed record RoomDefinition(
                 throw new ArgumentException($"Exit {exit.Id} of {Id} is drawn as nothing.", nameof(exits));
             }
 
-            var spot = PointOnEdge(exit.Edge, exit.Offset, inset, Width, Depth);
-            if (doors.Any(door => door.Spot.DistanceTo(spot) <= door.Radius + radius))
+            if (doors.Any(door => door.Spot.DistanceTo(spot) <= door.HalfWidth + halfWidth))
             {
                 throw new ArgumentException($"Exit {exit.Id} overlaps another exit in {Id}.", nameof(exits));
             }
 
-            var door = new Door(exit.Id, spot, radius, exit.ToRoom, exit.ToDoor) { Edge = exit.Edge, Hatch = exit.Hatch, Stairs = exit.Stairs == true, Requires = exit.Requires };
-            if (Clamp(door.Arrival) != door.Arrival)
+            var door = new Door(exit.Id, spot, radius, exit.ToRoom, exit.ToDoor) { Edge = exit.Edge, Width = exit.Width, Hatch = exit.Hatch, Stairs = exit.Stairs == true, Requires = exit.Requires };
+            door = door with { Back = exit.Hatch?.IsSecret == true ? null : RoomFloor.BehindDoor(this, door) };
+            if (Clamp(door.Arrival) != door.Arrival && !RoomFloor.OnPath(this, door.Arrival))
             {
                 throw new ArgumentOutOfRangeException(nameof(exits), $"No landing inside {Id}/{exit.Id}.");
             }

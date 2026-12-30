@@ -40,7 +40,7 @@ public sealed class Home
     public static RoomDefinition Layout { get; } =
         new("home", "Home", Width: 12, Depth: 9, Spawn: new Position(-3, 1.6), Capacity: 20)
         {
-            Doors = [new Door(DoorOut, new Position(-4.4, 3.7), Radius: 0.8, ToRoom: "town-square", ToDoor: null)],
+            Doors = [new Door(DoorOut, new Position(-4.4, 3.7), Radius: 0.8, ToRoom: "town-square", ToDoor: null) { Back = 0.85 }],
         };
 
     // The placement rules for the layout, its door and spawn point worked out once.
