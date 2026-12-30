@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import catalog from "../../src/Pspsps.Domain/Homes/HouseCatalog.cs?raw";
 import colours from "../../src/Pspsps.Domain/Homes/HouseColours.cs?raw";
 import plotRules from "../../src/Pspsps.Domain/Rooms/HomePlot.cs?raw";
+import { doormats } from "./doormats";
 import { doorMatColour } from "./doorShapes";
 import { doubledOutlines, partsFights } from "./drawnFights";
 import { houseColours, paintOf, paintSets, type PaintNames } from "./housePaint";
@@ -92,11 +93,22 @@ describe("the outside of a house", () => {
     expect(costs.reduce((sum, cost) => sum + cost, 0) / costs.length).toBeLessThanOrEqual(5500);
   });
 
-  it.each(row)("%s: has a bare step before its door, not the mat other doors have", (_style, look) => {
+  it.each(row)("%s: has a step before its door, and never the mat the rooms' doors have", (_style, look) => {
     const { parts, lit } = drawPlot({ ...look, yard: [null, null, null, null, null] }, true);
 
     expect([...parts, ...lit].filter(({ colour }) => colour === doorMatColour)).toEqual([]);
     expect(parts.filter(({ colour, at }) => colour === "#cdbfa3" && at[2] < -1)).not.toEqual([]);
+  });
+
+  it("lies a mat of its own on every style's step, in the door's color, within the step and flat enough to walk over", () => {
+    const paint = paintOf({ walls: "honey", roof: "brick", door: "teal", trim: "cream" });
+    const mats = houseStyles.map((style) => Object.entries(doormats).find(([name]) => name === style)?.[1]([0, 0, 0], paint) ?? []);
+
+    expect(new Set(mats.map((mat) => JSON.stringify(mat.map(({ colour: _, ...shape }) => shape)))).size).toBe(houseStyles.length);
+    for (const mat of mats) {
+      expect(mat.some(({ colour }) => colour === paint.door)).toBe(true);
+      expect(mat.every(({ at: [x, y, z] }) => Math.abs(x) < 0.7 && y < 0.05 && z > -0.53)).toBe(true);
+    }
   });
 
   it.each(row)("%s: has no outline of a door frame's own, which shows as a hairline from right before the door", (_style, look) => {

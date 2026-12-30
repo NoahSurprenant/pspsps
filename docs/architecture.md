@@ -755,7 +755,7 @@ its owner's ID. In their own front yard the player's collar has a paintbrush (`h
 The browser draws each house as a mesh of its own (`laneHouses.ts`; what it is made of in `houseStyles.ts`, `yardThings.ts` and
 `lanePlot.ts`), its lit panes as a second one that keeps out of the evening's grade: a change builds that one house again, one house a
 frame, the nearest first. Faces nobody can see are left out (`unseenFaces.ts`), and a test holds a house with a full yard to 6,500
-triangles. A house's door has no mat: the painted door on its step says what it is. It is a door like any other to walk into (`houseDoor`), but goes by `VisitHome`, so the owner's choice of who may
+triangles. Each style has a doormat of its own, in its door's color (`doormats.ts`). It is a door like any other to walk into (`houseDoor`), but goes by `VisitHome`, so the owner's choice of who may
 come in holds; its mailbox opens the owner's card. A cat that comes out of a home stands in that home's front yard, or at the
 lane's start.
 
