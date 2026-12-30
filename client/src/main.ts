@@ -1650,6 +1650,8 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
   overlay.setTourGuide(showsGiveTour(snapshot.cats.find((cat) => cat.playerId === me?.id) ?? me, Boolean(snapshot.home)));
   showNotice();
   showFishButton();
+  // Whose house is whose: the player's own is "your house" (the bars don't know who the player is).
+  showExits(shown);
   houseKeeper.look();
   fishing.drop();
   return shown;

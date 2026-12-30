@@ -257,11 +257,11 @@ test("the open world with every draft published looks right where rooms meet, an
 
   took("the previews");
   await mkdir("screenshots", { recursive: true });
-  const sheet = await browser.newPage({ viewport: { width: 4920, height: 900 } });
+  const sheet = await browser.newPage({ viewport: { width: 5900, height: 900 } });
   try {
-    // Five across: a screenshot repeats from the top past 8192 px, which two across reached, and then four with the seams all pictured.
+    // Six across: a screenshot repeats from the top past 8192 px, which five across reached with Cat Homes Lane.
     await sheet.setContent(`<!doctype html><html><head><style>
-      body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 4884px; }
+      body { margin: 0; padding: 16px; background: #f4efe4; font: 14px system-ui, sans-serif; color: #2a2230; width: 5864px; }
       h1 { margin: 0 0 12px; font-size: 20px; }
       .row { display: flex; flex-wrap: wrap; gap: 16px; }
       figure { margin: 0; }
