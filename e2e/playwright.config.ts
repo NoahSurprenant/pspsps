@@ -4,14 +4,15 @@ const suite = process.env.E2E_SUITE;
 const layout = "**/layout.spec.ts";
 const accessibility = "**/a11y.spec.ts";
 const world = "**/publishedWorld.spec.ts";
-const dojos = "**/elementDojos.spec.ts";
+// Both need the draft rooms published, and are short: one runner does.
+const dojos = ["**/elementDojos.spec.ts", "**/lane.spec.ts"];
 
 // The game must already be running at E2E_BASE_URL (CI runs the Docker image against PostgreSQL; locally, run the
 // server and point this at it).
 export default defineConfig({
   testDir: "tests",
   testMatch: { layout, accessibility, world, dojos }[suite ?? ""],
-  testIgnore: suite === "gameplay" ? [layout, accessibility, world, dojos] : undefined,
+  testIgnore: suite === "gameplay" ? [layout, accessibility, world, ...dojos] : undefined,
   timeout: 60_000,
   expect: { timeout: 15_000 },
   // Shard layout by individual case, with a single browser worker on each isolated runner.

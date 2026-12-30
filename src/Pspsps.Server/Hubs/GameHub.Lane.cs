@@ -106,7 +106,7 @@ public sealed partial class GameHub
     private async Task<Yard?> YardOfAsync(string worldId, Guid owner)
     {
         var world = rooms.OfWorld(worldId);
-        if (world.All.FirstOrDefault(room => room.HasPlots) is not { } start)
+        if (HomePlot.LaneOf(world.All).FirstOrDefault() is not { } start)
         {
             return null;
         }
@@ -125,7 +125,7 @@ public sealed partial class GameHub
             return null;
         }
 
-        foreach (var room in world.All.Where(room => room.HasPlots))
+        foreach (var room in HomePlot.LaneOf(world.All))
         {
             if (room.Plots.FirstOrDefault(plot => plot.Id == plotId) is { } plot)
             {

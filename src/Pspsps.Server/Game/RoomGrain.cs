@@ -74,7 +74,7 @@ internal sealed partial class RoomGrain(
         _state = new RoomState(room, _home?.OwnerId);
         _doors = [.. room.Doors.Select(door => DoorView.From(door, Library))];
         // A home's door leads to its own front yard, once houses stand on a lane (GameHub.Lane.cs says where).
-        if (_home is not null && Library.All.FirstOrDefault(outside => outside.HasPlots) is { } lane)
+        if (_home is not null && HomePlot.LaneOf(Library.All).FirstOrDefault() is { } lane)
         {
             _doors = [.. _doors.Select(door => door with { ToRoomId = lane.Id, ToRoomName = "the front yard" })];
         }

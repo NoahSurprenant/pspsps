@@ -29,6 +29,16 @@ public sealed record HomePlot(string Id, Position Spot)
         return new Position(Spot.X + (side - 1.5) * 0.4, Spot.Z - HouseFront - 2.1 - (side % 2) * 0.6);
     }
 
+    /// <summary>
+    /// The rooms among <paramref name="rooms"/> houses stand in, as the lane runs: from its start by the town, the furthest north,
+    /// on south. Plots are given in this order, so its near end fills first.
+    /// </summary>
+    public static IEnumerable<RoomDefinition> LaneOf(IEnumerable<RoomDefinition> rooms)
+    {
+        ArgumentNullException.ThrowIfNull(rooms);
+        return rooms.Where(room => room.HasPlots).OrderByDescending(room => room.Place?.Z).ThenBy(room => room.Id, StringComparer.Ordinal);
+    }
+
     /// <summary>What is wrong with the plots of <paramref name="rooms"/>, one line each; empty when they are fine.</summary>
     public static IEnumerable<string> Problems(IReadOnlyCollection<RoomDefinition> rooms)
     {

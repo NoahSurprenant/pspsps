@@ -25,7 +25,7 @@ public sealed class LaneContentTests
         {
             Assert.That(Room(Lane).Plots, Has.Count.EqualTo(12));
             Assert.That(Room(Hollow).Plots, Has.Count.EqualTo(12));
-            Assert.That(Placed.Where(room => room.HasPlots).Select(room => room.Id), Is.EquivalentTo(new[] { Lane, Hollow }));
+            Assert.That(HomePlot.LaneOf(Placed).Select(room => room.Id), Is.EqualTo(new[] { Lane, Hollow }), "the end by the Plaza fills first");
             Assert.That(IslandMap.Places.Single(place => place.Id == "cat-homes").Room, Is.EqualTo(Lane));
         });
     }

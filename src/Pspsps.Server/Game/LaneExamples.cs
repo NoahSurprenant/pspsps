@@ -31,7 +31,7 @@ public static class LaneExamples
     public static IReadOnlyList<PlotView> On(IEnumerable<RoomDefinition> rooms)
     {
         ArgumentNullException.ThrowIfNull(rooms);
-        return [.. rooms.SelectMany(room => room.Plots).Select((plot, i) => Of(plot.Id, i))];
+        return [.. HomePlot.LaneOf(rooms).SelectMany(room => room.Plots).Select((plot, i) => Of(plot.Id, i))];
     }
 
     /// <summary>The looks made up here: the tests hold them to the home's own rule.</summary>

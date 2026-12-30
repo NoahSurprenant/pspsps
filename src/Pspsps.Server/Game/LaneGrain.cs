@@ -2,6 +2,7 @@ using Orleans.Runtime;
 using Pspsps.Application.Homes;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain;
+using Pspsps.Domain.Rooms;
 
 namespace Pspsps.Server.Game;
 
@@ -33,7 +34,7 @@ internal sealed partial class LaneGrain(
     private IReadOnlyList<LaneHouse> _houses = [];
     private long _version;
 
-    private IReadOnlyList<string> PlotIds => [.. library.All.SelectMany(room => room.Plots).Select(plot => plot.Id)];
+    private IReadOnlyList<string> PlotIds => [.. HomePlot.LaneOf(library.All).SelectMany(room => room.Plots).Select(plot => plot.Id)];
 
     public override async Task OnActivateAsync(CancellationToken cancellationToken)
     {

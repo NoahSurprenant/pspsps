@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import type { HubConnection } from "@microsoft/signalr";
 import type { Browser, Page } from "@playwright/test";
 import { stonesEnd } from "../../client/src/cascadeCamera";
-import { adminCookie, drawLess, enterWorld, expect, expectRoom, gameFits, hubGuest, tapFloor, tapProp, test, watchErrors } from "./game";
+import { publishDrafts } from "./drafts";
+import { drawLess, enterWorld, expect, expectRoom, gameFits, hubGuest, tapFloor, tapProp, test, watchErrors } from "./game";
 
 // The element dojos as ContentDrafts.json lays them out, published and played as players do: the way in from the Dojo, a
 // whole game at a table, a talk and a game with the Sensei, the way into the Ice Cave and the fight in it, and the way
@@ -14,20 +15,6 @@ const world = "Tabby";
 
 /** How long a browser may take to come into the world here, where two or three draw it at once without a GPU. */
 const comingIn = 30_000;
-
-async function publishDrafts(baseUrl: string): Promise<void> {
-  const { name, value } = adminCookie();
-  const post = async (path: string): Promise<Response> => {
-    const response = await fetch(new URL(path, baseUrl), { method: "POST", headers: { Cookie: `${name}=${value}`, Origin: baseUrl } });
-    expect(response.ok, `POST ${path}: ${response.status}`).toBe(true);
-    return response;
-  };
-  const { rooms } = JSON.parse(await readFile("../src/Pspsps.Application/Rooms/ContentDrafts.json", "utf8")) as { rooms: { id: string }[] };
-  const { problems } = (await (await post("/api/admin/import")).json()) as { problems: string[] };
-  expect(problems, "the import's problems").toEqual([]);
-  const others = rooms.filter((room) => room.id !== "town-square").map((room) => `with=${encodeURIComponent(room.id)}`).join("&");
-  await post(`/api/admin/rooms/town-square/publish?${others}`);
-}
 
 /** Makes cats ninjas, with the snow gem that opens the Ice Cave. */
 function makeNinjas(...ids: string[]): void {
