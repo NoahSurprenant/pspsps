@@ -46,6 +46,10 @@ export function doorAt(doors: readonly DoorView[], x: number, z: number): DoorVi
   return doors.find((door) => onDoor(door, x, z));
 }
 
+function sameDoor(a: DoorView, b: DoorView): boolean {
+  return a.id === b.id && a.toRoomId === b.toRoomId && a.x === b.x && a.z === b.z;
+}
+
 /**
  * The player's walk to a door, which goes through it once the cat is drawn standing on it, or to the shop's catalogue
  * stand, which opens the catalogue (catalogue.ts). Only the latest walk gets there and does it: any other walk (a floor
@@ -54,6 +58,23 @@ export function doorAt(doors: readonly DoorView[], x: number, z: number): DoorVi
 export class DoorWalks {
   private walks = 0;
   private going: number | undefined;
+  private refused: DoorView | undefined;
+
+  /**
+   * The cat stands on <door>, and it is tried, or the cat came in standing there. Until the cat has left the ground it is
+   * entered from, a step or a tap on the floor there only walks (doorTaken): a door that refuses the cat (it is sealed, or
+   * the room past it is full) must not catch it again at every step it takes away.
+   */
+  stoodOn(door: DoorView | undefined): void {
+    this.refused = door;
+  }
+
+  /** The door a cat at <from> goes through when it is sent to <to>, if any: never the one it stands on and was just refused by. */
+  doorTaken(doors: readonly DoorView[], from: { x: number; z: number }, to: { x: number; z: number }): DoorView | undefined {
+    if (this.refused && !onDoor(this.refused, from.x, from.z)) this.refused = undefined;
+    const door = doorAt(doors, to.x, to.z);
+    return door && this.refused && sameDoor(door, this.refused) ? undefined : door;
+  }
 
   /** A walk to a door starts: its number, to check it with. */
   start(): number {

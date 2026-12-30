@@ -159,13 +159,13 @@ async function makeStage(): Promise<RoomScene> {
     // of the water or the wall on the straight way there. The right button asks for the straight way alone.
     // Walking onto a door goes through it; onto a hatch, only walks (a click on the hatch itself goes down).
     // While the player paints their house a tap by its door only walks the cat there.
-    const door = doors && !houseKeeper.editing ? doorAt(worldDoors(room.snapshot, me?.id), x, z) : undefined;
+    const cat = me ? scene?.positionOf(me.id) : undefined;
+    const door = doors && !houseKeeper.editing ? doorWalks.doorTaken(worldDoors(room.snapshot, me?.id), cat ?? { x, z }, { x, z }) : undefined;
     if (door) {
       markWalk(x, z);
       void goThrough(door);
       return;
     }
-    const cat = me ? scene?.positionOf(me.id) : undefined;
     const way = cat && !straight ? wayTo(room.snapshot, cat, { x, z }) : [{ x, z }];
     const stop = cat && way.length === 1 ? walkStop(room.snapshot, cat, { x, z }) : { x, z };
     markWalk(stop.x, stop.z);
@@ -885,7 +885,7 @@ async function walkByKey(dx: number, dz: number): Promise<void> {
   if (target.x === cat.x && target.z === cat.z) {
     return;
   }
-  const door = doorAt(worldDoors(here.snapshot, me?.id), target.x, target.z);
+  const door = doorWalks.doorTaken(worldDoors(here.snapshot, me?.id), position, target);
   if (door) {
     await goThrough(door);
   } else {
@@ -913,6 +913,7 @@ async function goThrough(door: DoorView): Promise<void> {
     const there = await sendCat(stand.x, stand.z) && await view.reached(me.id, stand.x, stand.z);
     if (there && doorWalks.isGoing(walk)) {
       doorWalks.callOff();
+      doorWalks.stoodOn(door);
       const here = room;
       pick(() => throughDoor(door, here, view));
     }
@@ -1416,6 +1417,9 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
   const snapshot = { ...arrived, weather: weatherBook.take(arrived.worldId, arrived.weather) ?? null };
   const shown = new Room(snapshot, (playerId) => mutes.has(playerId));
   room = shown;
+  // A cat that comes back in standing on a door (the page loaded anew there) can walk off it.
+  const own = me && shown.cats.get(me.id);
+  doorWalks.stoodOn(own && doorAt(worldDoors(snapshot, me?.id), own.x, own.z));
   // Decorating is for the home it started in, and a throw aimed for the room it was aimed in.
   decorating = undefined;
   decoratingShop = undefined;
