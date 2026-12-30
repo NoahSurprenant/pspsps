@@ -88,7 +88,7 @@ export const flightScenery: readonly FlightScenery[] = [
     covers: [[0, "sand"], [58, "sea"], [114.2, "wood"]],
     places: [{ room: "beach", x: 33, width: 40, depth: 24 }, { room: "dock", x: 130, width: 28, depth: 24, lift: 1 }],
     rows: [
-      { kinds: ["beach2-umbrella", "field-sandcastle-small", "beach2-deck-chair", "shore-rowboat", "field-surfboards"], from: 15, to: 56, every: 5.2, size: 1.503, z: 4 },
+      { kinds: ["beach2-umbrella", "field-sandcastle-small", "beach2-deck-chair", "shore-rowboat", "field-surfboards"], from: 15, to: 56, every: 5.2, size: 1.5, z: 4 },
       { kinds: ["dock2-pine", "field-big-tree", "shore-pine", "field-lifeguard-chair", "field-surf-shack"], from: 14, to: 54, every: 6.5, size: 2, z: 11 },
       { kinds: ["shore-rocks", "beach2-buoy", "dock2-lantern-rock"], from: 66, to: 112, every: 11, size: 1.3, z: 8, lift: -0.7 },
       { kinds: ["sailboat"], from: 70, to: 112, every: 14, size: 1.6, z: 20, lift: -0.6 },
@@ -140,7 +140,7 @@ export const flightScenery: readonly FlightScenery[] = [
     rows: [
       { kinds: ["shore-rocks", "beach2-buoy", "shore-rocks"], from: 27, to: 70, every: 9, size: 1.3, z: 7, lift: -0.7 },
       { kinds: ["sailboat"], from: 24, to: 70, every: 13, size: 1.9, z: 17, lift: -0.6 },
-      { kinds: ["tunnel-ore-crate", "mine2-lantern", "fish-barrel", "field-bush"], from: 96, to: 97, every: 3, size: 0.84, z: 2.4 },
+      { kinds: ["tunnel-ore-crate", "mine2-lantern", "fish-barrel", "field-bush"], from: 96, to: 97, every: 3, size: 0.72, z: 2.4 },
       { kinds: ["courtyard-pine", "courtyard-stone-lantern", "courtyard-rock-garden"], from: 151, to: 176, every: 4.2, size: 1.3, z: 3 },
       { kinds: ["courtyard-stone-lantern", "courtyard-pine", "courtyard-cat-statue"], from: 195, to: 217, every: 3.6, size: 1.2, z: 3 },
     ],
@@ -158,9 +158,9 @@ export const flightScenery: readonly FlightScenery[] = [
       { kinds: ["village2-log-pile", "village2-tube-pile", "village2-bench"], from: 82, to: 90, every: 3.6, size: 1.2, z: 3 },
       { kinds: ["dock2-pine", "shore-pine", "field-pine"], from: 92, to: 116, every: 3.2, size: 1.8, z: 10 },
       { kinds: ["peaks2-boulder", "field-log", "peaks-crag"], from: 117, to: 182, every: 4.3, size: 1.4, z: 4 },
-      { kinds: ["peaks-hut", "dock2-pine", "shore-lift-tower", "dock2-pine", "peaks-lift-station", "dock2-pine"], from: 120, to: 178, every: 6.5, size: 2.6, z: 12 },
+      { kinds: ["peaks-hut", "dock2-pine", "shore-lift-tower", "dock2-pine", "peaks-lift-station", "dock2-pine"], from: 120, to: 178, every: 6.5, size: 2.63, z: 12 },
       { kinds: ["peaks2-track-flag", "peaks2-scree", "shore-post"], from: 121, to: 176, every: 4.8, size: 0.8, z: 2.6 },
-      { kinds: ["beach2-umbrella", "shore-rowboat", "field-bonfire", "shore-rocks"], from: 193, to: 210, every: 4.6, size: 1.4, z: 4 },
+      { kinds: ["beach2-umbrella", "shore-rowboat", "field-bonfire", "shore-rocks"], from: 193, to: 210, every: 4.6, size: 1.42, z: 4 },
     ],
     solids: [
       { is: "pad" }, { is: "pole", colour: "#2f8fb8" }, { is: "pole", colour: "#c8322e" }, { is: "house", wall: "#c98f5a", roof: "#f3f7fb", trim: "#7a4a30", storeys: 2 },
@@ -213,18 +213,21 @@ function placeParts({ room, x, width, depth, lift = 0, near = 2.2, from = -Infin
       const placed: Part = { ...part, at: [part.at[0] + x, part.at[1] + lift, part.at[2] + middle] };
       // Flown past low down, a room is seen from underneath, as it never is in the game's rooms: what is set into a ledge ends a hair inside it.
       const inset = placed.shape === "box" && placed.outlined === false && placed.height > 0.1;
-      return offTheGround(inset ? { ...placed, height: placed.height - 0.005 } : placed, lift);
-    });
+      return inset ? { ...placed, height: placed.height - 0.005 } : placed;
+    })
+    .flatMap((part) => offTheGround([part], lift));
 }
 
 /** How wide the line round scenery is: no round number, so that it lies in the plane of no neighbour's face. */
 export const behindEdge = 0.0217;
 
-/** <part>, a hair higher if the line under it would lie in the plane of the ground, at <ground>, and flicker round its foot. */
-function offTheGround(part: Part, ground: number): Part {
-  if (part.shape === "model" || part.shape === "ball" || part.turn?.[0] || part.turn?.[2]) return part;
-  const under = part.at[1] - part.height / 2 - behindEdge - ground;
-  return Math.abs(under) < 0.003 ? { ...part, at: [part.at[0], part.at[1] + 0.006, part.at[2]] } : part;
+/** <parts> of one thing, a hair higher if the line under any would lie in the plane of the ground, at <ground>, and flicker round its foot. */
+function offTheGround(parts: Part[], ground: number): Part[] {
+  const level = parts.some((part) => {
+    if (part.shape === "model" || part.shape === "ball" || part.turn?.[0] || part.turn?.[2]) return false;
+    return Math.abs(part.at[1] - part.height / 2 - behindEdge - ground) < 0.003;
+  });
+  return level ? parts.map((part) => ({ ...part, at: [part.at[0], part.at[1] + 0.006, part.at[2]] })) : parts;
 }
 
 function rowParts(flown: FlightLevel, row: Row, seed: number): Part[] {
@@ -237,7 +240,7 @@ function rowParts(flown: FlightLevel, row: Row, seed: number): Part[] {
     const z = row.z + next() * 1.2;
     const size = row.size * (0.85 + next() * 0.3);
     if (kind === "sailboat") parts.push(...sailboat(at, z, size, lift, n));
-    else if (kind) parts.push(...furniture(kind, at, z, size, (next() - 0.5) * 0.5, lift).map((part) => offTheGround(part, lift)));
+    else if (kind) parts.push(...offTheGround(furniture(kind, at, z, size, (next() - 0.5) * 0.5, lift), lift));
   }
   return parts;
 }
@@ -305,7 +308,7 @@ function pine([x0, x1, top]: Span, colour: string): Part[] {
 /** The Fort's wall: courses of stone with battlements. */
 function wall([x0, x1, top]: Span, colour: string): Part[] {
   const x = (x0 + x1) / 2;
-  const parts = [block(x, top / 2 - 0.3, 3, x1 - x0, top - 0.6, 7, colour), block(x, top - 0.75, 3, x1 - x0 + 0.3, 0.3, 7.3, "#f0e2c4")];
+  const parts = [block(x, top / 2 - 0.32, 3, x1 - x0, top - 0.64, 7, colour), block(x, top - 0.75, 3, x1 - x0 + 0.3, 0.3, 7.3, "#f0e2c4")];
   for (let z = 0; z <= 6; z += 1.5) parts.push(block(x, top - 0.3, z, x1 - x0, 0.6, 0.8, colour));
   for (let y = 0.8, n = 0; y < top - 1; y += 0.9, n++) parts.push(block(x + (n % 2 === 0 ? 0.4 : -0.4), y, -0.51, 1, 0.12, 0.06, "#f0e2c4", { outlined: false }));
   return parts;
