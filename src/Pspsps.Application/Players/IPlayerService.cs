@@ -17,8 +17,8 @@ public interface IPlayerService
 
     /// <summary>
     /// The player signed in with their login from <paramref name="provider"/> just now (or linked it): when, and what the
-    /// provider calls the account, are kept for the admins. A player changed meanwhile over and over is left as they were:
-    /// this never costs anyone their sign-in.
+    /// provider calls the account, are kept for the admins. A player changed meanwhile over and over is left as they were. A
+    /// database that fails is the caller's to catch: this must never cost anyone their sign-in.
     /// </summary>
     Task SignedInAsync(Guid playerId, LoginProvider provider, string? name, string? email, CancellationToken cancellationToken);
 

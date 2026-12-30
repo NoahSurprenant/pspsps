@@ -37,9 +37,12 @@ export function link(text: string, href: string, className = ""): HTMLAnchorElem
   return anchor;
 }
 
-/** A cat's name, leading to its page. */
-export const playerLink = (player: PlayerName): HTMLAnchorElement =>
-  link(player.displayName, playerHref(player.playerId), "player-link");
+/** A cat's name, leading to its page; <id> brings the focus back to it from there. */
+export function playerLink(player: PlayerName, id = ""): HTMLAnchorElement {
+  const name = link(player.displayName, playerHref(player.playerId), "player-link");
+  if (id) name.id = id;
+  return name;
+}
 
 export function section(id: string, title: string, ...children: Node[]): HTMLElement {
   const heading = el("h2", { text: title, id: `${id}-title` });

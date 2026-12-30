@@ -113,8 +113,7 @@ const badges = (player: PlayerLine): HTMLElement[] => [
 
 /** A player on the list: the whole row leads to their page. */
 function playerRow(player: PlayerLine): HTMLElement {
-  const name = playerLink(player);
-  name.id = `player-${player.playerId}`;
+  const name = playerLink(player, `player-${player.playerId}`);
   const address = player.address === null ? "" : ` · ${addressText(player.address, player.addressIsLocal)}`;
   return el("li", { className: "player-row" },
     coatDot(player.furColor),
@@ -183,7 +182,7 @@ function addressItem(address: PlayerAddress): HTMLElement {
   return el("li", {},
     el("h3", { text: addressText(address.address, address.isLocal) }),
     el("p", { text: addressFacts(address) }),
-    el("p", { className: "others" }, document.createTextNode(othersText(address)), ...address.others.map(playerLink),
+    el("p", { className: "others" }, document.createTextNode(othersText(address)), ...address.others.map((other) => playerLink(other)),
       document.createTextNode(othersLeft(address))),
     el("p", { className: "quiet", text: `Its label in a network ban: ${address.label}` }));
 }

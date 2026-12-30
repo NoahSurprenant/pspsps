@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Http.Connections.Features;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
@@ -64,6 +65,7 @@ public sealed class NetworkGuardTests
         _services = new ServiceCollection()
             .AddScoped(_ => _networks)
             .AddScoped(_ => _moderation)
+            .AddScoped(_ => _players)
             .BuildServiceProvider();
         _guard = Guard(Addresses);
     }
@@ -79,6 +81,12 @@ public sealed class NetworkGuardTests
 
     private AddressGuard Guard(ClientAddresses addresses) => new(
         addresses, new AddressBanCache(Scopes, _time), _admins, Scopes, _time, NullLogger<AddressGuard>.Instance);
+
+    private ModerationHubFilter Filter(PlayerConnections connections) => new(
+        new StandingCache(Scopes, _time), connections, _guard, Sightings(connections));
+
+    private PlayerSightings Sightings(PlayerConnections connections) =>
+        new(Scopes, connections, _guard, _time, NullLogger<PlayerSightings>.Instance);
 
     private static DefaultHttpContext From(string address, Guid? playerId = null)
     {
@@ -144,7 +152,7 @@ public sealed class NetworkGuardTests
     [Test]
     public async Task AConnectionOnABannedNetwork_IsRefusedAsItOpens()
     {
-        var filter = new ModerationHubFilter(new StandingCache(Scopes, _time), new PlayerConnections(), _guard);
+        var filter = Filter(new PlayerConnections());
         var opened = false;
 
         var refused = await Assert.ThrowsAsync<HubException>(() => filter.OnConnectedAsync(Lifetime(Caller(Felix, Banned)), _ =>
@@ -162,7 +170,7 @@ public sealed class NetworkGuardTests
     public async Task AConnection_RemembersItsNetwork_JoinsItsGroup_AndItsCallsAreRefusedOnceTheNetworkIsBanned()
     {
         var connections = new PlayerConnections();
-        var filter = new ModerationHubFilter(new StandingCache(Scopes, _time), connections, _guard);
+        var filter = Filter(connections);
         var caller = Caller(Felix, Elsewhere);
         var lifetime = Lifetime(caller);
 
@@ -186,7 +194,7 @@ public sealed class NetworkGuardTests
     public async Task AnAdminsConnection_OnABannedNetwork_OpensAndIsNeitherHeldNorGrouped()
     {
         var connections = new PlayerConnections();
-        var filter = new ModerationHubFilter(new StandingCache(Scopes, _time), connections, _guard);
+        var filter = Filter(connections);
         var caller = Caller(Owner, Banned);
         var lifetime = Lifetime(caller);
 
@@ -225,7 +233,7 @@ public sealed class NetworkGuardTests
     [Test]
     public async Task ANetworkSeenWithinTheHour_IsntSavedAgain()
     {
-        var filter = new ModerationHubFilter(new StandingCache(Scopes, _time), new PlayerConnections(), _guard);
+        var filter = Filter(new PlayerConnections());
 
         await filter.OnConnectedAsync(Lifetime(Caller(Felix, Elsewhere)), _ => Task.CompletedTask);
         _time.Advance(TimeSpan.FromMinutes(59));
@@ -242,7 +250,7 @@ public sealed class NetworkGuardTests
     {
         const string Home = "192.168.0.2";
         var connections = new PlayerConnections();
-        var filter = new ModerationHubFilter(new StandingCache(Scopes, _time), connections, _guard);
+        var filter = Filter(connections);
         var lifetime = Lifetime(Caller(Felix, Home));
 
         await filter.OnConnectedAsync(lifetime, _ => Task.CompletedTask);
@@ -250,6 +258,52 @@ public sealed class NetworkGuardTests
         await _networks.Received(1).SeenAsync(Felix.Id, Seen(Home, isLocal: true), Arg.Any<CancellationToken>());
         await lifetime.Hub.Groups.DidNotReceiveWithAnyArgs().AddToGroupAsync(default!, default!);
         Assert.That(connections.OnNetwork(Hash(Home)), Is.Empty);
+    }
+
+    [Test]
+    public async Task AnotherAddressOfTheNetwork_IsRememberedAtOnce_TheSameOneHourly()
+    {
+        foreach (var address in new[] { "2001:db8::1", "2001:db8::2", "2001:db8::2" })
+        {
+            await _guard.SeenAsync(From(address), Felix.Id);
+        }
+
+        await _networks.Received(1).SeenAsync(Felix.Id, Seen("2001:db8::1"), Arg.Any<CancellationToken>());
+        await _networks.Received(1).SeenAsync(Felix.Id, Seen("2001:db8::2"), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task ATabOpenForDays_KeepsItsAddressRemembered()
+    {
+        var connections = new PlayerConnections();
+        using var sightings = Sightings(connections);
+        connections.Add(Felix.Id, Caller(Felix, Elsewhere), Hash(Elsewhere), Seen(Elsewhere));
+        using var stop = new CancellationTokenSource();
+        await sightings.StartAsync(stop.Token);
+
+        for (var tries = 0; tries < 200 && TimesSeen() < 2; tries++)
+        {
+            _time.Advance(PlayerSightings.Every);
+            await Task.Delay(10);
+        }
+
+        await sightings.StopAsync(CancellationToken.None);
+        Assert.That(TimesSeen(), Is.GreaterThanOrEqualTo(2), "again and again while it is open");
+        await _networks.Received().SeenAsync(Felix.Id, Seen(Elsewhere), Arg.Any<CancellationToken>());
+
+        int TimesSeen() => _networks.ReceivedCalls().Count(c => c.GetMethodInfo().Name == nameof(IAddressBanService.SeenAsync));
+    }
+
+    [Test]
+    public async Task ADatabaseThatCantKeepASignIn_NeverCostsIt()
+    {
+        var key = "login-" + Guid.NewGuid();
+        _players.SignInWithLoginAsync(LoginProvider.Discord, key, Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(Felix);
+        _players.SignedInAsync(default, default, default, default, default)
+            .ReturnsForAnyArgs(Task.FromException(new DbUpdateException("the database failed")));
+        await using var app = await StartAsync();
+
+        Assert.That(await SignInAsync(app, key, Elsewhere), Is.EqualTo(AuthRedirects.Home));
     }
 
     [Test]

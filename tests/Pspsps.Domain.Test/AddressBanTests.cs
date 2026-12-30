@@ -225,6 +225,9 @@ public sealed class AddressBanTests
 
         Assert.That((seen.Address, seen.FirstSeen, seen.LastSeen), Is.EqualTo(("2001:db8::2", (DateTimeOffset?)Now, Now.AddHours(2))),
             "another address of the same network");
+        Assert.That(seen.SeenAgain(From("2001:db8::3"), Now.AddHours(2).AddMinutes(1)), Is.True, "at once, not in an hour");
+        Assert.That(seen.Address, Is.EqualTo("2001:db8::3"), "always the last one");
+        Assert.That(seen.SeenAgain(From("2001:db8::3"), Now.AddHours(2).AddMinutes(2)), Is.False);
         Assert.Throws<DomainException>(() => seen.SeenAgain(From("192.0.2.1", new string('b', AddressHashes.Length)), Now.AddDays(1)),
             "another network's");
         Assert.Throws<DomainException>(() => From(""));

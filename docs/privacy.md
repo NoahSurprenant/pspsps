@@ -8,7 +8,8 @@ What the server keeps about who plays and where from, and who sees it: the game'
   last seen on it. An IPv4 address is a network by itself; an IPv6 network is the address's first 64 bits (its /64), a
   household or a phone. An address that isn't on the internet (loopback, private and local ranges) is kept too, marked as
   local. So are admins' own.
-  - **When:** as a player makes a guest, signs in with Discord or Google, or connects to the game.
+  - **When:** as a player makes a guest, signs in with Discord or Google, or connects to the game; and every
+    hour while they have it open.
   - **How long:** 7 days after the player was last seen on that network; older ones are deleted every hour, the address and
     the hash together. Turning network bans off deletes them all within the hour, and none are kept while they are off.
   - **What for:** so the admins can see where a player comes from and who else plays from there, and ban a banned player's

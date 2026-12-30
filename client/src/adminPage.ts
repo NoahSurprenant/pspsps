@@ -41,9 +41,10 @@ const page = el("div", { className: "admin" },
 );
 root.replaceChildren(page);
 
-/** The player whose page is open, and how far the lists were scrolled as it opened. */
+/** The player whose page is open; and how far the lists were scrolled, and what had the focus (its ID), as it opened. */
 let shown: string | undefined;
 let scrolled = 0;
+let openedFrom = "";
 
 void load();
 void players.load();
@@ -56,7 +57,10 @@ window.addEventListener("hashchange", () => {
 /** Shows the player the page's address names, or the lists; back at the lists, where they were left. */
 async function route(): Promise<void> {
   const before = shown;
-  if (before === undefined) scrolled = page.scrollTop;
+  if (before === undefined) {
+    scrolled = page.scrollTop;
+    openedFrom = document.activeElement?.id ?? "";
+  }
   shown = playerIn(location.hash);
   if (shown !== undefined) {
     content.hidden = true;
@@ -70,14 +74,17 @@ async function route(): Promise<void> {
   onePlayer.replaceChildren();
   content.hidden = false;
   if (before !== undefined) {
-    if (location.hash === "#players-title") {
-      document.getElementById("players-title")?.focus();
-    } else {
-      page.scrollTop = scrolled;
-      document.getElementById(`player-${before}`)?.focus({ preventScroll: true });
-    }
-    // Something may have been done on the player's page.
+    const toTheList = location.hash === "#players-title";
+    if (!toTheList) page.scrollTop = scrolled;
+    const refocus = () => {
+      const from = toTheList ? null : document.getElementById(openedFrom) ?? document.getElementById(`player-${before}`);
+      (from ?? document.getElementById("players-title"))?.focus({ preventScroll: !toTheList });
+    };
+    refocus();
+    // Something may have been done on the player's page. The lists are made anew, and what had the focus with them: given
+    // back, unless the admin has gone on to something else meanwhile.
     await Promise.all([load(), players.load()]);
+    if (shown === undefined && document.activeElement === document.body) refocus();
   }
 }
 
@@ -118,6 +125,7 @@ async function load(): Promise<void> {
 
 function show(overview: AdminOverview): void {
   const active = document.activeElement instanceof HTMLElement ? document.activeElement.id : "";
+  const written = reportForms().map(({ id, value }) => ({ id, value }));
   content.replaceChildren(
     section("reports", "Reports",
       overview.reports.length === 0
@@ -137,11 +145,19 @@ function show(overview: AdminOverview): void {
         ? el("p", { text: "Nothing yet." })
         : el("ol", { className: "list log" }, ...overview.recent.map((line) => el("li", { text: logLine(line) })))),
   );
+  // What was half written about a report is still there.
+  for (const field of reportForms()) field.value = written.find(({ id }) => id === field.id)?.value ?? field.value;
   // Back where it was; or, when that went (a report decided, a ban lifted), at the top of its list.
   let list = "sanctioned-title";
-  if (/^(act|dismiss|reason|decision)-/.test(active)) list = "reports-title";
+  if (/^(act|dismiss|reason|decision|reporter|reported)-/.test(active)) list = "reports-title";
+  else if (active.startsWith("player-")) list = "players-title";
   else if (active.startsWith("lift-network-") && document.getElementById("networks-title")) list = "networks-title";
   (document.getElementById(active) ?? (active ? document.getElementById(list) : null))?.focus();
+}
+
+/** The reasons and decisions of the reports shown, as the admin has filled them in so far. */
+function reportForms(): (HTMLInputElement | HTMLSelectElement)[] {
+  return [...content.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input[id^='reason-'], select[id^='decision-']")];
 }
 
 /**
@@ -159,8 +175,8 @@ function openReport(report: OpenReport): HTMLElement {
     }));
 
   const heading = el("h3", {},
-    playerLink({ playerId: report.reporterId, displayName: report.reporterName }), document.createTextNode(" reported "),
-    playerLink({ playerId: report.reportedId, displayName: report.reportedName }));
+    playerLink({ playerId: report.reporterId, displayName: report.reporterName }, `reporter-${report.id}`), document.createTextNode(" reported "),
+    playerLink({ playerId: report.reportedId, displayName: report.reportedName }, `reported-${report.id}`));
   return el("li", { className: "report" },
     heading,
     el("p", { text: reportFacts(report) }),
@@ -199,7 +215,7 @@ async function decide(report: OpenReport, choice: string, reason: HTMLInputEleme
 
 function sanctioned(player: SanctionedPlayer): HTMLElement {
   return el("li", { className: "player" },
-    el("h3", {}, playerLink(player)),
+    el("h3", {}, playerLink(player, `sanctioned-${player.playerId}`)),
     el("p", { className: "id" }, el("span", { text: "Player ID " }), el("code", { text: player.playerId })),
     ...standingWithLift(player, async (message) => {
       say(message);

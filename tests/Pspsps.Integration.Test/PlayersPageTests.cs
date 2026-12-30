@@ -1,11 +1,15 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Npgsql;
 using Pspsps.Application.Moderation;
 using Pspsps.Application.Players;
 using Pspsps.Domain;
+using Pspsps.Domain.Moderation;
 using Pspsps.Domain.Players;
 using Pspsps.Infrastructure.Persistence;
 using Pspsps.Server.Game;
@@ -85,12 +89,91 @@ public sealed class PlayersPageTests
     }
 
     [Test]
-    public async Task ThePageOrder_ComesFromAnIndex()
+    public async Task ThePagesQuery_ReadsInOrderFromTheIndex()
     {
-        var plan = await Game.Get<PspspsDbContext>().Database.SqlQuery<string>(
-            $"SELECT indexdef AS \"Value\" FROM pg_indexes WHERE tablename = 'players'").ToListAsync();
+        var (admin, _) = await Game.SignInGuestAsync();
+        Game.Admins.Add(admin.Id);
+        var page = new PageQuery();
+        await using var db = new PspspsDbContext(new DbContextOptionsBuilder<PspspsDbContext>()
+            .UseNpgsql(PostgresFixture.ConnectionString).UseSnakeCaseNamingConvention().AddInterceptors(page).Options);
+        await new PlayerDirectory(db, Game.Get<IAdmins>(), TimeProvider.System).ListAsync(admin.Id, new PlayerSearch(), CancellationToken.None);
 
-        Assert.That(plan, Has.Some.Contains("(last_known, id)"));
+        // The page's own query, explained. A test's few players are read faster whole and sorted, which thousands aren't: with
+        // those ways off, the index is used only if it can give this order.
+        await using var connection = new NpgsqlConnection(PostgresFixture.ConnectionString);
+        await connection.OpenAsync();
+        await using (var ways = new NpgsqlCommand("SET enable_seqscan = off; SET enable_sort = off", connection))
+        {
+            await ways.ExecuteNonQueryAsync();
+        }
+
+#pragma warning disable CA2100 // the query EF Core made, with its parameters
+        await using var explain = new NpgsqlCommand("EXPLAIN " + page.Text, connection);
+#pragma warning restore CA2100
+        explain.Parameters.AddRange(page.Parameters.ToArray());
+        var plan = new List<string>();
+        await using var reader = await explain.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            plan.Add(reader.GetString(0));
+        }
+
+        Assert.That(plan, Has.Some.Contains("ix_players_last_known_id"), string.Join('\n', plan));
+        Assert.That(plan, Has.None.Contains("Sort"), string.Join('\n', plan));
+    }
+
+    [Test]
+    public async Task AnIPv6Prefix_FindsEveryoneUnderIt_AndNoTextBreaksTheSearch()
+    {
+        using var asAdmin = await AdminAsync();
+        var (felix, _) = await Game.SignInGuestAsync(from: "2001:db8:91:1::5");
+        var (tom, _) = await Game.SignInGuestAsync(from: "2001:db8:91:2::5");
+        var (garfield, _) = await Game.SignInGuestAsync(from: "2001:db8:92:1::5");
+
+        foreach (var prefix in new[] { "2001:db8:91::", "2001:db8:91:", "2001:DB8:91:" })
+        {
+            Assert.That((await SearchAsync(asAdmin, new PlayerSearchView(prefix))).Players.Select(p => p.PlayerId),
+                Is.EquivalentTo(new[] { felix.Id, tom.Id }), prefix);
+        }
+
+        Assert.That((await SearchAsync(asAdmin, new PlayerSearchView("2001:db8:92:1::"))).Players.Select(p => p.PlayerId),
+            Is.EqualTo(new[] { garfield.Id }));
+        // A NUL, which the database can't be asked for; and a character cut in half where the text is.
+        Assert.That((await SearchAsync(asAdmin, new PlayerSearchView(felix.Id + "\0"))).Players.Single().PlayerId, Is.EqualTo(felix.Id));
+        Assert.That((await SearchAsync(asAdmin, new PlayerSearchView(new string('a', PlayerSearch.MaxTextLength - 1) + "\U0001F431"))).Players, Is.Empty);
+    }
+
+    [Test]
+    public async Task ASignInKept_WhileTheCatIsPaid_KeepsBoth()
+    {
+        var key = PlayerServiceTests.NewKey();
+        var players = Game.Get<IPlayerService>();
+        var tom = await players.SignInWithLoginAsync(LoginProvider.Discord, key, "Tom", CancellationToken.None);
+        // Coins are a concurrency token: the save finds them changed, and is done again.
+        Game.BeforeSaving.Once(tom.Id, () => Game.Get<IPlayerService>().EarnCoinsAsync(tom.Id, 7, CancellationToken.None));
+
+        await Game.Get<IPlayerService>().SignedInAsync(tom.Id, LoginProvider.Discord, "tom.example", null, CancellationToken.None);
+
+        var saved = await Game.Get<PspspsDbContext>().Players.AsNoTracking().SingleAsync(p => p.Id == tom.Id);
+        Assert.That((saved.Coins, saved.Logins.Single().Name), Is.EqualTo((7, (string?)"tom.example")));
+    }
+
+    [Test]
+    public async Task ARowFromBeforeAddressesWereKept_GetsItsAddressAtTheNextVisit()
+    {
+        const string Home = "192.0.2.195";
+        var (tom, _) = await Game.SignInGuestAsync(from: Home);
+        var db = Game.Get<PspspsDbContext>();
+        await db.PlayerAddresses.Where(a => a.PlayerId == tom.Id).ExecuteUpdateAsync(s => s
+            .SetProperty(a => a.Address, (string?)null).SetProperty(a => a.FirstSeen, (DateTimeOffset?)null));
+        using var asAdmin = await AdminAsync();
+        Assert.That((await FindAsync(asAdmin, tom.Id)).Addresses.Single().Address, Is.Null, "not known yet");
+
+        var hash = ClientAddresses.WithKey(GameFactory.AddressKey).HashOf(IPAddress.Parse(Home));
+        await Game.Get<IAddressBanService>().SeenAsync(tom.Id, new AddressSighting(hash, Home), CancellationToken.None);
+
+        var address = (await FindAsync(asAdmin, tom.Id)).Addresses.Single();
+        Assert.That((address.Address, address.FirstSeen), Is.EqualTo((Home, (DateTimeOffset?)null)), "even within the hour");
     }
 
     [Test]
@@ -288,5 +371,26 @@ public sealed class PlayersPageTests
         }
 
         return client;
+    }
+
+    /// <summary>Keeps the query that reads a page of players in the list's order, as it is sent.</summary>
+    private sealed class PageQuery : DbCommandInterceptor
+    {
+        public string Text { get; private set; } = "";
+
+        public IReadOnlyList<NpgsqlParameter> Parameters { get; private set; } = [];
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.Contains("ORDER BY p.last_known DESC", StringComparison.Ordinal))
+            {
+                Text = command.CommandText;
+                Parameters = [.. command.Parameters.Cast<NpgsqlParameter>().Select(p => p.Clone())];
+            }
+
+            return ValueTask.FromResult(result);
+        }
     }
 }

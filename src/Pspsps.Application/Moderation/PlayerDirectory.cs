@@ -125,7 +125,7 @@ internal sealed class PlayerDirectory(
     // Each place looked in is a list of player IDs the database makes once, not a look per player.
     private IQueryable<Player> Matching(IQueryable<Player> players, PlayerSearch search, DateTimeOffset now)
     {
-        var text = search.Text?.Trim() ?? "";
+        var text = Cleaned(search.Text);
         if (text.Length == 0)
         {
             return players;
@@ -136,18 +136,21 @@ internal sealed class PlayerDirectory(
             return players.Where(p => p.Id == id);
         }
 
-        text = text[..Math.Min(text.Length, PlayerSearch.MaxTextLength)];
         var since = PlayerAddress.RecentSince(now);
         var recent = db.PlayerAddresses.Where(a => a.LastSeen > since);
         if (search.NetworkHash is { } hash)
         {
-            // A whole address: everyone on its network (an IPv6 household or phone has many addresses).
-            return players.Where(p => recent.Where(a => a.AddressHash == hash).Select(a => a.PlayerId).Contains(p.Id));
+            // A whole address: everyone on its network (an IPv6 household or phone has many addresses). An IPv6 one may be
+            // only the start of what is looked for: "2001:db8::" is an address too, and every one under it is meant.
+            var under = text.Contains(':', StringComparison.Ordinal) ? StartOfAddress(text) : null;
+            return players.Where(p => recent
+                .Where(a => a.AddressHash == hash || (under != null && EF.Functions.Like(a.Address!, under, Escape)))
+                .Select(a => a.PlayerId).Contains(p.Id));
         }
 
         var like = "%" + Escaped(text) + "%";
         // The start of an address ("192.0.2.", "2001:db8:"), only for text that looks like one.
-        var start = LooksLikeAnAddress(text) ? Escaped(text) + "%" : null;
+        var start = LooksLikeAnAddress(text) ? StartOfAddress(text) : null;
 #pragma warning disable CA1304, CA1311, CA1862 // these run in the database, as its lower(): there is no culture to pick
         return players.Where(p =>
             EF.Functions.Like(p.DisplayName.ToLower(), like, Escape)
@@ -161,6 +164,23 @@ internal sealed class PlayerDirectory(
     }
 
     private const string Escape = "\\";
+
+    // Trimmed and no longer than is looked for, without what no name has and the database can't be asked for: control
+    // characters (a NUL), and half of a character cut in two.
+    private static string Cleaned(string? text)
+    {
+        var kept = string.Concat((text ?? "").Where(c => !char.IsControl(c))).Trim();
+        if (kept.Length > PlayerSearch.MaxTextLength)
+        {
+            kept = kept[..(char.IsHighSurrogate(kept[PlayerSearch.MaxTextLength - 1]) ? PlayerSearch.MaxTextLength - 1 : PlayerSearch.MaxTextLength)];
+        }
+
+        return kept;
+    }
+
+    // Addresses starting with <text>. "2001:db8::" is looked for as "2001:db8:": few addresses under it have the "::" there.
+    private static string StartOfAddress(string text) =>
+        Escaped(text.EndsWith("::", StringComparison.Ordinal) ? text[..^1] : text) + "%";
 
     private static string Escaped(string text) => text.ToLowerInvariant()
         .Replace(Escape, Escape + Escape, StringComparison.Ordinal)

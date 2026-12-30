@@ -54,16 +54,14 @@ public sealed class ModerationHubFilter(
         await RefuseIfBannedAsync(caller);
         if (playerId is { } id)
         {
-            connections.Add(id, caller, network);
+            var from = networks is not null && http is not null ? networks.SightingOf(http) : null;
+            connections.Add(id, caller, network, from);
+            // Not waited for (it never throws): nobody comes in later for a slow database.
+            _ = sightings?.SeenAsync(id, from);
         }
 
         try
         {
-            if (playerId is { } seen)
-            {
-                await SeenAsync(http, seen);
-            }
-
             if (network is not null)
             {
                 await context.Hub.Groups.AddToGroupAsync(caller.ConnectionId, AddressGuard.GroupOf(network));
@@ -89,20 +87,6 @@ public sealed class ModerationHubFilter(
         if (sightings is not null && context.Context.User?.GetPlayerId() is { } playerId)
         {
             await sightings.SeenAsync(playerId);
-        }
-    }
-
-    // The player is here, and from where: neither ever throws.
-    private async Task SeenAsync(HttpContext? http, Guid playerId)
-    {
-        if (sightings is not null)
-        {
-            await sightings.SeenAsync(playerId);
-        }
-
-        if (networks is not null && http is not null)
-        {
-            await networks.SeenAsync(http, playerId);
         }
     }
 

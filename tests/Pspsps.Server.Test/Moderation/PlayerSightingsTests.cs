@@ -30,7 +30,16 @@ public sealed class PlayerSightingsTests
         _services = new ServiceCollection().AddScoped(_ => _players).AddScoped(_ => moderation).BuildServiceProvider();
         _connections = new PlayerConnections();
         _sightings = new PlayerSightings(
-            _services.GetRequiredService<IServiceScopeFactory>(), _connections, _time, NullLogger<PlayerSightings>.Instance);
+            _services.GetRequiredService<IServiceScopeFactory>(), _connections, Guard(), _time, NullLogger<PlayerSightings>.Instance);
+    }
+
+    // With network bans off: no address is kept (NetworkGuardTests has those).
+    private AddressGuard Guard()
+    {
+        var scopes = _services.GetRequiredService<IServiceScopeFactory>();
+        return new AddressGuard(
+            ClientAddresses.Off, new AddressBanCache(scopes, _time), Substitute.For<IAdmins>(), scopes, _time,
+            NullLogger<AddressGuard>.Instance);
     }
 
     [TearDown]
@@ -58,7 +67,31 @@ public sealed class PlayerSightingsTests
         Assert.That(TimesSeen(), Is.EqualTo(1), "never on a call");
 
         await filter.OnDisconnectedAsync(lifetime, null, (_, _) => Task.CompletedTask);
+        await filter.OnConnectedAsync(lifetime, _ => Task.CompletedTask);
+        Assert.That(TimesSeen(), Is.EqualTo(1), "within the minute, the database isn't even asked");
+
+        _time.Advance(Player.SeenEvery);
+        await filter.OnDisconnectedAsync(lifetime, null, (_, _) => Task.CompletedTask);
         Assert.That(TimesSeen(), Is.EqualTo(2));
+    }
+
+    [Test]
+    public async Task NobodyConnecting_WaitsForASlowDatabase()
+    {
+        var saving = new TaskCompletionSource();
+        _players.SeenAsync(default!, default).ReturnsForAnyArgs(saving.Task);
+        var filter = new ModerationHubFilter(
+            new StandingCache(_services.GetRequiredService<IServiceScopeFactory>(), _time), _connections, sightings: _sightings);
+        var opened = false;
+
+        await filter.OnConnectedAsync(new HubLifetimeContext(Tab(), _services, Substitute.For<Hub>()), _ =>
+        {
+            opened = true;
+            return Task.CompletedTask;
+        }).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.That((opened, TimesSeen()), Is.EqualTo((true, 1)));
+        saving.SetResult();
     }
 
     [Test]

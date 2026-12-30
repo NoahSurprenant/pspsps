@@ -11,7 +11,7 @@ public sealed class PlayerAddress
     /// <summary>How long a network is remembered after the player was last seen on it.</summary>
     public static readonly TimeSpan KeepFor = TimeSpan.FromDays(7);
 
-    /// <summary>A network seen again sooner than this after its last time isn't saved again: one write an hour at most.</summary>
+    /// <summary>An address seen again sooner than this after its last time isn't saved again: one write an hour at most.</summary>
     public static readonly TimeSpan SeenEvery = TimeSpan.FromHours(1);
 
     private PlayerAddress()
@@ -58,7 +58,7 @@ public sealed class PlayerAddress
 
     /// <summary>
     /// The player was <paramref name="seen"/> on it again at <paramref name="now"/>: whether that changed anything to save
-    /// (once an hour, or the address of a row that has none).
+    /// (once an hour, or at once when the address isn't the one kept: another of the network's, or none yet).
     /// </summary>
     public bool SeenAgain(AddressSighting seen, DateTimeOffset now)
     {
@@ -68,7 +68,7 @@ public sealed class PlayerAddress
             throw new DomainException("That is another network.");
         }
 
-        if (Address is not null && now - LastSeen < SeenEvery)
+        if (Address == seen.Address && now - LastSeen < SeenEvery)
         {
             return false;
         }

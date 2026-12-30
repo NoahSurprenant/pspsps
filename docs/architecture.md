@@ -860,7 +860,8 @@ never read plays.
 
 A banned guest who clears their cookies would get a new guest cat. So the server remembers the networks each player
 plays from (`PlayerAddress`: player, network, address, first and last seen), on guest sign-up, Discord or Google sign-in and every hub
-connection, for 7 days after it last saw them (`PlayerAddress.KeepFor`; saved at most once an hour per network), and
+connection, for 7 days after it last saw them (`PlayerAddress.KeepFor`; saved at most once an hour per address, and
+every hour while a tab is open, so a tab open for days keeps its own), and
 forgets older ones every hour on every pod (`AddressPruning`, which runs with network bans off too), the address with
 its row. The address itself is there for the admins to see on the player's page of `/admin`, and for nothing else: a ban, the
 audit trail and the messages between pods have the network only as a keyed hash, HMAC-SHA256 with the server's secret `Moderation:AddressKey` (the chart's Secret,
@@ -872,7 +873,8 @@ An address that isn't on the internet (loopback, private, link-local, unique-loc
 ban: it is the server's side of a proxy whose header isn't trusted, where every player would look the same, or a local
 network; the server warns as it starts when network bans are on and no proxy is trusted. It is kept all the same, marked as
 local (`PlayerAddress.IsLocal`), so the admins see it; no card offers it to ban, and the Domain refuses to. An admin's own
-address is kept too, but an admin is never held to a network's ban. A pod saves a player's network at most once an hour.
+address is kept too, but an admin is never held to a network's ban. A pod saves a
+player's address at most once an hour, and at once when it changes within its network. No one connecting waits for it.
 Network bans are on exactly when the key is set, unless `Moderation:AddressBans:Enabled` (the chart's
 `moderation.addressBans.enabled`) says otherwise; asked for with no key, the server refuses to start. What is kept, and
 for how long: [privacy.md](privacy.md). Turned off, the next pruning forgets every network and network ban kept.

@@ -1596,6 +1596,41 @@ test("an admin decides a report on /admin from its chat: the reported cat is mut
   }
 });
 
+test("an admin looks at a player from /admin and comes back to where they were: the focus, and what they had written", async ({ page: admin, context, baseURL }) => {
+  await signInAsAdmin(context, baseURL!);
+  const tom = await hubGuest(baseURL!);
+  const felix = await hubGuest(baseURL!);
+  try {
+    await felix.hub.invoke("EnterWorld", "tabby");
+    await tom.hub.invoke("EnterWorld", "tabby");
+    const note = `half written ${Date.now()}`;
+    await tom.hub.invoke("Report", felix.id, "Spam", note, false);
+    await admin.goto("/admin");
+    await admin.getByRole("searchbox", { name: /^Find by name/ }).fill(felix.id);
+    const report = admin.locator("li.report", { hasText: note });
+    const row = admin.locator(`#player-${felix.id}`);
+    await expect(admin.locator(".player-row")).toHaveCount(1);
+    await report.getByLabel("Why (the player is shown this)").fill("Not so many li");
+    await report.getByLabel(`What to do about ${felix.name}`).selectOption("mute:24h");
+
+    // From the list, then from the report; the lists are read again on the way back, and made anew.
+    for (const name of [row, report.getByRole("link", { name: felix.name, exact: true })]) {
+      await admin.locator(".report, .player-row").evaluateAll((items) => items.forEach((item) => item.setAttribute("data-before", "")));
+      await name.focus();
+      await admin.keyboard.press("Enter");
+      await expect(admin.locator(".one-player").getByRole("heading", { name: felix.name })).toBeFocused();
+      await admin.getByRole("link", { name: "All players" }).click();
+      await expect(admin.locator("[data-before]")).toHaveCount(0);
+      await expect(name).toBeFocused();
+      await expect(report.getByLabel("Why (the player is shown this)")).toHaveValue("Not so many li");
+      await expect(report.getByLabel(`What to do about ${felix.name}`)).toHaveValue("mute:24h");
+    }
+  } finally {
+    await tom.hub.stop();
+    await felix.hub.stop();
+  }
+});
+
 test("a player chooses how often the room is drawn, and the choice is kept", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Play as a guest" }).click();
