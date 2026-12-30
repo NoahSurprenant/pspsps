@@ -11,7 +11,9 @@ import type { MapPlaceView, RoomSnapshot } from "./types";
  */
 export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, goHome: () => void, ownHome = false): HTMLElement {
   // A home is on Cat Homes Lane: its pin is "you are here", and leads home only from a home that is not the player's own.
-  const at: Standing = { roomId: room.roomId, home: room.home ? (ownHome ? "own" : "visiting") : null };
+  let home: Standing["home"] = null;
+  if (room.home) home = ownHome ? "own" : "visiting";
+  const at: Standing = { roomId: room.roomId, home };
   const places = room.worldMap?.places;
   if (!places?.length) {
     // A snapshot from an older pod has the public destinations only.
