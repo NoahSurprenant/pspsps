@@ -79,6 +79,9 @@ const hats: Record<string, () => Blob[]> = {
   ],
 };
 
+/** Every hat there is. */
+export const hatIds: readonly string[] = Object.keys(hats);
+
 /** The pieces of the hat <hatId>, in the frog's model units; none for a hat this client doesn't know. */
 export function hatBlobs(hatId: string): Blob[] {
   return (hats[hatId]?.() ?? []).map((blob) => ({

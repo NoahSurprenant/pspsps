@@ -20,8 +20,8 @@ export interface IslandScene {
 
 /** The sea round the island. */
 const sea = "#6cbcd8";
-/** The outline round everything on the map, in map units: the rooms' own is too fine to see from this far. */
-const edge = 0.14;
+/** The outline round everything on the map, in map units: the rooms' own is too fine to see from this far. No round number, so that a line lies in the plane of no neighbour's face. */
+const edge = 0.1433;
 
 export function drawIsland({ engine, frame, stale, dispose }: SharpEngine, places: readonly MapPlaceView[]): IslandScene {
   const scene = new Scene(engine);

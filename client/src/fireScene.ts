@@ -4,7 +4,6 @@
 // turn over to show their numbers once one is picked, the picked one ringed; the two stones its number reaches glow; the
 // cats in a battle stand on a red ring, and cheer or droop as it ends. A picture of a session at one moment: the rules are
 // the server's.
-import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -24,6 +23,7 @@ import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type FireSession, innerStones, kindAt, seatColours, type StoneKind } from "./fireSession";
 import { emberHallParts } from "./dojoSets";
 import { ball, buildSet, drum } from "./gameSet";
+import { drawTopFirst, outlinesInPlace, outlineWhole } from "./gameOutlines";
 import type { Part } from "./props";
 import { sharpEngine } from "./sharpEngine";
 
@@ -43,8 +43,8 @@ export function standingStone(view: { state: string; seats: number }, seat: numb
 }
 const stoneAcross = 1.75;
 const stoneTop = 0.34;
-/** Where a cat on a stone stands: on the stone's top, which stands on the ring's rim. */
-const standY = 0.17 + stoneTop + 0.03;
+/** Where a cat on a stone stands: on its cushion on the stone's top, which stands on the ring's rim. */
+const standY = 0.17 + stoneTop + 0.21;
 /** How long a cat takes to walk from one stone to the next. */
 export const stepTime = 0.22;
 /** How much round the ring the camera shows at least, each side of the middle across, and above and below it. */
@@ -219,6 +219,7 @@ export class FireScene {
     private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit,
     private readonly numerals: Numerals = drawnNumerals(),
   ) {
+    outlinesInPlace(scene);
     scene.clearColor = Color4.FromHexString("#74a9d2ff");
     this.camera = new FreeCamera("fire-table", cameraAt.clone(), scene);
     this.camera.setTarget(aimAt);
@@ -228,10 +229,11 @@ export class FireScene {
     for (let stone = 0; stone < stoneCount; stone++) this.stones.push({ mesh: this.stone(stone), kind: "" });
     this.glows = [0, 1].map((n) => this.ring(`choice${n}`, stoneAcross + 0.5, "#ffe066"));
     this.battleRings = [0, 1, 2, 3].map((n) => this.ring(`battle${n}`, 1.9, "#ff4a2a"));
+    // The side ones well in front of the middle one: nearly level with it, their outlines were black blots over it.
     this.flames = [
-      this.flame("flame0", 0, 0, 1.2, 1.9, "#ff5a1a", true), this.flame("flame1", -0.45, 0.1, 0.8, 1.3, "#ff7a1c", true),
-      this.flame("flame2", 0.45, -0.05, 0.85, 1.4, "#ff7a1c", true), this.flame("flame3", 0.1, -0.35, 0.7, 1.2, "#ffb02e", false),
-      this.flame("flame4", -0.15, -0.3, 0.45, 0.85, "#ffe066", false), this.flame("flame5", 0.2, -0.45, 0.3, 0.6, "#fff6c8", false),
+      this.flame("flame0", 0, 0, 1.2, 1.9, "#ff5a1a", true), this.flame("flame1", -0.45, -0.2, 0.8, 1.3, "#ff7a1c", true),
+      this.flame("flame2", 0.45, -0.28, 0.85, 1.4, "#ff7a1c", true), this.flame("flame3", 0.1, -0.35, 0.7, 1.2, "#ffb02e", false),
+      this.flame("flame4", -0.15, -0.52, 0.45, 0.85, "#ffe066", false), this.flame("flame5", 0.2, -0.6, 0.3, 0.6, "#fff6c8", false),
     ];
     this.turnMark = this.cone("turn", 0.5, 0.7, "#ffe066");
     this.inner = Array.from({ length: innerStones }, (_, n) => this.innerStone(n));
@@ -274,7 +276,8 @@ export class FireScene {
       for (const child of stone.mesh.getChildMeshes()) child.dispose();
       const colours = stoneColours[kind];
       stone.mesh.material = this.colour(colours.side);
-      const top = this.disc(`stone${n}-top`, stoneAcross - 0.16, 0.06, colours.top, true);
+      // Its own colour sets it off: an outline here showed as a line thinner than a pixel, broken into dashes.
+      const top = this.disc(`stone${n}-top`, stoneAcross - 0.16, 0.06, colours.top, false);
       top.parent = stone.mesh;
       // Clear of the stone's outline, which would hide a top laid on it.
       top.position.y = stoneTop / 2 + 0.05;
@@ -410,7 +413,7 @@ export class FireScene {
     this.turnMark.setEnabled(turn !== undefined);
     if (turn) {
       const at = turn.root.position;
-      this.turnMark.position.set(at.x, 2.9 + Math.sin(session.elapsed * 4) * 0.12, at.z);
+      this.turnMark.position.set(at.x, 3.1 + Math.sin(session.elapsed * 4) * 0.12, at.z);
     }
   }
 
@@ -469,7 +472,7 @@ export class FireScene {
       const sitter = fighting[n] === undefined ? undefined : this.sitters[fighting[n] ?? 0];
       ring.setEnabled(sitter !== undefined);
       if (!sitter) return;
-      ring.position.set(sitter.root.position.x, standY - 0.01, sitter.root.position.z);
+      ring.position.set(sitter.root.position.x, standY - 0.19, sitter.root.position.z);
       const pulse = 1 + Math.sin(session.elapsed * 5) * 0.06;
       ring.scaling.set(pulse, 1, pulse);
     });
@@ -482,9 +485,11 @@ export class FireScene {
     const cat = new Cat(this.scene, this.model, root, `fire-cat-${seat}`, outfit.fur);
     cat.dress(outfit);
     // The seat's colour under the cat, so two cats dressed alike are told apart.
-    const cushion = this.disc(`fire-seat-${seat}-cushion`, 0.95, 0.06, seatColours[seat] ?? "#ffffff", true);
+    const cushion = this.disc(`fire-seat-${seat}-cushion`, 0.95, 0.1, seatColours[seat] ?? "#ffffff", true);
     cushion.parent = root;
-    cushion.position.y = -0.05;
+    // Thick enough to lie over the stone's coloured top and most signs, which hid it. Two on one stone overlap: one a hair higher, drawn first.
+    cushion.position.y = -0.05 + seat * 0.003;
+    drawTopFirst(this.scene, [cushion]);
     return { root, id, cat, cushion, stone, walk: undefined };
   }
 
@@ -565,9 +570,7 @@ export class FireScene {
   }
 
   private outline(mesh: Mesh): void {
-    mesh.renderOutline = true;
-    mesh.outlineWidth = 0.03;
-    mesh.outlineColor = Color3.FromHexString(ink);
+    outlineWhole(mesh, 0.03, ink);
   }
 
   private colour(hex: string): StandardMaterial {

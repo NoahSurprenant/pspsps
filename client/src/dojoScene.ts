@@ -1,6 +1,5 @@
 // A duel in 3D: the Dojo's mat with the two cats facing across it, the cards played flying to the middle and turning up,
 // and the element that wins bursting over them. A picture of a session at one moment.
-import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -17,6 +16,7 @@ import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type DojoSession, revealFor } from "./dojoSession";
 import { senseiOutfit } from "./fireSensei";
 import { block, buildSet, drum, furniture } from "./gameSet";
+import { outlinesInPlace, outlineWhole } from "./gameOutlines";
 import type { Part } from "./props";
 import { sharpEngine } from "./sharpEngine";
 import type { CardView, DuelView, RoundView } from "./types";
@@ -130,8 +130,8 @@ function furnishing(): Part[] {
     ...[-1.1, 1.1].map((x) => block(x, 0.21, wallFront - 0.7, 0.2, 0.42, 0.7, darkWood)),
     ...at("dojo-new-bonsai", -0.6, wallFront - 0.7, 0.4, 0, 0.58),
     ...at("dojo-new-incense", 0.6, wallFront - 0.7, 0.35, 0, 0.58),
-    ...at("dojo-new-statue", -2.6, wallFront - 0.8, 0.55),
-    ...at("dojo-new-statue", 2.6, wallFront - 0.8, 0.55),
+    ...at("dojo-new-statue", -2.6, wallFront - 0.8, 0.556),
+    ...at("dojo-new-statue", 2.6, wallFront - 0.8, 0.556),
     ...at("dojo-new-lantern", -9.4, 3.2, 0.4),
     ...at("dojo-new-lantern", 9.4, 3.2, 0.4),
     ...at("dojo-new-dummy", -10.6, 1, 0.5, -0.5),
@@ -189,6 +189,7 @@ export class DojoScene {
     private readonly scene: Scene, private readonly model: AssetContainer, private readonly me: string,
     private readonly outfitOf: (id: string) => Outfit,
   ) {
+    outlinesInPlace(scene);
     scene.clearColor = Color4.FromHexString("#3a2a30ff");
     this.camera = new FreeCamera("duel", new Vector3(0, 5.4, -cameraBack), scene);
     this.camera.setTarget(new Vector3(0, 0.6, 0));
@@ -253,11 +254,12 @@ export class DojoScene {
   private element(element: CardView["element"], name: string): TransformNode {
     const node = new TransformNode(name, this.scene);
     if (element === "fire") {
-      for (const [x, tall, colour] of [[0, 1.4, "#f0702c"], [-0.34, 0.9, "#d9453c"], [0.34, 1, "#ffb23c"]] as const) {
+      // Each stands higher than the last by more than an outline, so none is under another's: a spark's turn towards the camera.
+      for (const [x, tall, colour, foot] of [[0, 1.4, "#f0702c", 0], [-0.34, 0.9, "#d9453c", 0.03], [0.34, 1, "#ffb23c", 0.06]] as const) {
         const flame = CreateCylinder(`${name}-flame`, { diameterTop: 0, diameterBottom: 0.55, height: tall, tessellation: 7 }, this.scene);
         this.paint(flame, colour, true);
         flame.parent = node;
-        flame.position.set(x, tall / 2 - 0.65, x === 0 ? 0 : 0.08);
+        flame.position.set(x, tall / 2 - 0.65 + foot, x === 0 ? 0 : 0.08);
       }
     } else if (element === "water") {
       const drop = CreateSphere(`${name}-drop`, { diameter: 0.95, segments: 10 }, this.scene);
@@ -362,9 +364,7 @@ export class DojoScene {
     mesh.material = material;
     mesh.isPickable = false;
     if (outlined) {
-      mesh.renderOutline = true;
-      mesh.outlineWidth = 0.025;
-      mesh.outlineColor = Color3.FromHexString(ink);
+      outlineWhole(mesh, 0.025, ink);
     }
   }
 }
