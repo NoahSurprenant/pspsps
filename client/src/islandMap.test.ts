@@ -80,7 +80,7 @@ describe("the map from a home", () => {
 
   it("puts the player on Cat Homes Lane, in their own home or a friend's", () => {
     expect(placeName(lane, own)).toBe("Cat Homes Lane, you are here");
-    expect(placeName(lane, visiting)).toBe("Cat Homes Lane, you are here");
+    expect(placeName(lane, visiting)).toBe("Cat Homes Lane, you are here, go to your home");
     expect(placeName(lane, inRoom("cove"))).toBe("Cat Homes Lane");
     expect(placeName(place(), own)).toBe("Sunny Cove");
   });

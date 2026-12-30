@@ -989,7 +989,7 @@ test("a cat in a friend's home opens the map, and Cat Homes Lane there takes it 
     const map = tom.getByRole("dialog", { name: "World map" });
     await tom.getByRole("button", { name: "World map" }).click();
     // Cat Homes Lane is where the cat is, and still offers the way to its own home.
-    const lane = map.getByRole("button", { name: "Cat Homes Lane, you are here" });
+    const lane = map.getByRole("button", { name: "Cat Homes Lane, you are here, go to your home" });
     await expect(lane).toHaveAttribute("aria-current", "location");
     // A click goes straight there (a finger first selects the pin, then offers Go home).
     await lane.click();

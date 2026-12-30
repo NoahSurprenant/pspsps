@@ -55,7 +55,8 @@ export function goLabel(place: MapPlaceView): string {
 }
 
 export function placeName(place: MapPlaceView, at: Standing): string {
-  if (isHere(place, at)) return `${place.name}, you are here`;
+  // In a friend's home the lane is where the cat is, and pressing it still leads somewhere: to the player's own home.
+  if (isHere(place, at)) return `${place.name}, you are here${tripTo(place, at) ? ", go to your home" : ""}`;
   return isOpen(place) ? place.name : `${place.name}, coming soon`;
 }
 
