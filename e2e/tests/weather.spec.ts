@@ -53,7 +53,7 @@ test("one world is always summer and full day, another is in the winter night, a
   const summerDay = { kind: "clear", winter: false, falling: 0, snowy: false, projectile: "water-balloon", hour: 12 };
   // Marks the page: gone if anything loads it anew.
   await page.evaluate(() => { document.documentElement.dataset.sameTab = "yes"; });
-  const enter = async (world: string, weather: object): Promise<void> => {
+  const enter = async (world: string, weather: Record<string, unknown>): Promise<void> => {
     await page.getByRole("button", { name: new RegExp(`^${world} · `) }).click();
     await expectRoom(page, "Town Square");
     await expect.poll(() => page.evaluate(() => window.pspsps?.weather()), { message: `the weather in ${world}`, timeout: 15_000 }).toMatchObject(weather);
