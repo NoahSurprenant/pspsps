@@ -74,8 +74,14 @@ public sealed class PitchBall(Position centre, double halfWidth, double halfDept
 
     public bool Moving => Math.Abs(VelocityX) > 0 || Math.Abs(VelocityZ) > 0;
 
-    /// <summary>Kicks it when the step from <paramref name="from"/> to <paramref name="to"/> passes in reach in front of it.</summary>
-    public bool Kick(Position from, Position to)
+    /// <summary>Whether a spot of the pitch is ice underfoot.</summary>
+    public bool OnIce => onIce;
+
+    /// <summary>
+    /// Kicks it when the step from <paramref name="from"/> to <paramref name="to"/> passes in reach in front of it: the way the
+    /// cat is walking to (<paramref name="aim"/>), which on ice is not quite the way it slides, unless the ball lies behind that.
+    /// </summary>
+    public bool Kick(Position from, Position to, FloorSpeed aim = default)
     {
         var dx = to.X - from.X;
         var dz = to.Z - from.Z;
@@ -98,8 +104,11 @@ public sealed class PitchBall(Position centre, double halfWidth, double halfDept
             return false;
         }
 
-        VelocityX = dx / length * KickSpeed;
-        VelocityZ = dz / length * KickSpeed;
+        var aimed = Math.Sqrt((aim.X * aim.X) + (aim.Z * aim.Z));
+        var ahead = ((Position.X - from.X) * aim.X) + ((Position.Z - from.Z) * aim.Z) > 0;
+        (dx, dz) = aimed > 1e-6 && ahead ? (aim.X / aimed, aim.Z / aimed) : (dx / length, dz / length);
+        VelocityX = dx * KickSpeed;
+        VelocityZ = dz * KickSpeed;
         return true;
     }
 
