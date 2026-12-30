@@ -40,14 +40,14 @@ export function roomCamera(scene: Scene, near = 4.5): FreeCamera {
   return camera;
 }
 
-/** One cat for a scene, dressed and stood as each pose has it. */
-export function catStand(outfit: Outfit): GameSetUp {
+/** One cat for a scene, dressed and stood as each of <takes> has it. */
+export function catStand(outfit: Outfit, takes = stands): GameSetUp {
   return (scene, model) => {
     roomCamera(scene);
     const root = new TransformNode("stand", scene);
     const cat = new Cat(scene, model, root, "cat", outfit.fur);
     cat.dress(outfit);
-    return stands.map(([name, clip, turn]) => ({
+    return takes.map(([name, clip, turn]) => ({
       name,
       show: () => {
         root.rotation.y = turn * Math.PI;
@@ -81,7 +81,7 @@ export const wearSetUps: Readonly<Record<string, GameSetUp>> = {
   "a cat": catStand(dressedIn()),
   ...Object.fromEntries(worn.map((thing) => [`a cat's ${thing[1]}`, catStand(dressedIn(thing))])),
   "a cat's fire suit": catStand(suit("fire", "fire-robe")), "a cat's water suit": catStand(suit("water", "water-coat")), "a cat's snow suit": catStand(suit("snow", "snow-coat")),
-  ...Object.fromEntries(together.map((things) => [`a cat's ${things.map(([, id]) => id).join(" and ")}`, catStand(dressedIn(...things))])),
+  ...Object.fromEntries(together.map((things) => [`a cat's ${things.map(([, id]) => id).join(" and ")}`, catStand(dressedIn(...things), stands.filter(([, clip]) => clip === "idle" || clip === "sit" || clip === "sleep"))])),
   ...Object.fromEntries(frogKinds.map((kind) => [`a ${kind} frog`, frogStand(kind)])),
   ...Object.fromEntries(frogHatIds.map((hat) => [`a frog's ${hat}`, frogStand("green", hat)])),
 };
