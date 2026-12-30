@@ -27,12 +27,15 @@ public sealed class PitchWalks(Func<Position, bool> onIce)
 
     /// <summary>
     /// A cat is sent to <paramref name="to"/> at <paramref name="now"/>: from where it is on its way, if it is still walking, else
-    /// from <paramref name="standing"/>.
+    /// from <paramref name="standing"/>. True when it kicked the ball on the way it had come since it was last looked at.
     /// </summary>
-    public void Send(Guid playerId, Position standing, Position to, DateTimeOffset now)
+    public bool Send(Guid playerId, Position standing, Position to, PitchBall ball, DateTimeOffset now)
     {
-        var (spot, velocity) = _walks.TryGetValue(playerId, out var before) ? Along(before, now) : (standing, default);
-        _walks[playerId] = new Walk(spot, velocity, spot, to, now);
+        ArgumentNullException.ThrowIfNull(ball);
+        var before = _walks.TryGetValue(playerId, out var walk) ? On(walk, ball, now) : null;
+        var spot = before?.Spot ?? standing;
+        _walks[playerId] = new Walk(spot, before?.Velocity ?? default, spot, to, now, false);
+        return before is { Kicked: true } && walk is { Kicked: false };
     }
 
     /// <summary>The cat left, or was put somewhere: it walks no more.</summary>
@@ -45,19 +48,28 @@ public sealed class PitchWalks(Func<Position, bool> onIce)
         var kicked = false;
         foreach (var (playerId, walk) in _walks.ToList())
         {
-            var (spot, velocity) = Along(walk, now);
-            kicked |= ball.Kick(walk.Spot, spot, new FloorSpeed(walk.To.X - walk.From.X, walk.To.Z - walk.From.Z));
-            if (velocity == default && spot.DistanceTo(walk.To) < Arrived)
+            var next = On(walk, ball, now);
+            kicked |= next.Kicked && !walk.Kicked;
+            if (next.Velocity == default && next.Spot.DistanceTo(walk.To) < Arrived)
             {
                 _walks.Remove(playerId);
             }
             else
             {
-                _walks[playerId] = walk with { Spot = spot, Velocity = velocity, At = now };
+                _walks[playerId] = next;
             }
         }
 
         return kicked;
+    }
+
+    // A cat kicks the ball once each time it is sent: a puck that comes back off the boards isn't sent out again by a cat
+    // that only slides to a stop.
+    private Walk On(Walk walk, PitchBall ball, DateTimeOffset now)
+    {
+        var (spot, velocity) = Along(walk, now);
+        var kicked = walk.Kicked || ball.Kick(walk.Spot, spot, new FloorSpeed(walk.To.X - walk.From.X, walk.To.Z - walk.From.Z));
+        return walk with { Spot = spot, Velocity = velocity, At = now, Kicked = kicked };
     }
 
     /// <summary>What a cat's speed becomes on ice in <paramref name="seconds"/>: it speeds up, turns and stops slowly, so it slides.</summary>
@@ -99,5 +111,5 @@ public sealed class PitchWalks(Func<Position, bool> onIce)
         return (spot, velocity);
     }
 
-    private sealed record Walk(Position Spot, FloorSpeed Velocity, Position From, Position To, DateTimeOffset At);
+    private sealed record Walk(Position Spot, FloorSpeed Velocity, Position From, Position To, DateTimeOffset At, bool Kicked);
 }

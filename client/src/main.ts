@@ -749,6 +749,11 @@ async function fish(stand?: { x: number; z: number }): Promise<void> {
       fishing.castFailed(cast);
       return;
     }
+    // Cast once it is seen to stand there, or as far as it gets: the server says whether that is near enough.
+    if (me) await scene?.reached(me.id, spot.x, spot.z);
+    if (!fishing.isCasting(cast)) {
+      return;
+    }
     await connection.cast();
     // Waiting only if still casting: a floor click meanwhile walked off, and the server dropped the line.
     fishing.castDone(cast);

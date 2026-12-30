@@ -655,6 +655,11 @@ test("a guest fishes at the pond and is paid in coins", async ({ page }) => {
   // Fish walks the cat to the pond's edge and casts.
   await page.getByRole("button", { name: "🎣 Fish" }).click();
   await expect(page.getByText("Waiting for a bite…")).toBeVisible();
+  const away = await page.evaluate((id) => {
+    const [sent, seen] = [window.pspsps?.room()?.cats.get(id), window.pspsps?.catDrawnAt(id)];
+    return sent && seen ? Math.hypot(sent.x - seen.x, sent.z - seen.z) : Infinity;
+  }, me);
+  expect(away, "it casts once it is seen at the water, not on its way there").toBeLessThan(0.5);
 
   // The bite comes 3-9 s later, at a moment only the server knows; then there are 1.5 s to reel.
   const reel = page.getByRole("button", { name: "Reel!" });

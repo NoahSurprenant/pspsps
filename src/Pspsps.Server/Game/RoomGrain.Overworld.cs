@@ -83,7 +83,11 @@ internal sealed partial class RoomGrain
     private async Task BroadcastBall()
     {
         var world = _world!;
-        var here = world.Cats.Where(cat => world.Space.RoomAt(cat.Position)?.Id == _ballRoom).Select(cat => cat.PlayerId);
+        // Those on the pitch, and those still seen there, on their way off it.
+        bool OnPitch(Position spot) => world.Space.RoomAt(spot)?.Id == _ballRoom;
+        var here = world.Cats
+            .Where(cat => OnPitch(cat.Position) || (_ballWalks!.SpotOf(cat.PlayerId) is { } spot && OnPitch(spot)))
+            .Select(cat => cat.PlayerId);
         var sessions = SessionsOf(here);
         if (sessions.Count > 0)
         {
@@ -170,15 +174,18 @@ internal sealed partial class RoomGrain
         var world = _world!;
         var from = world.Find(playerId)?.Position;
         var position = Rule(() => world.Move(playerId, new Position(x, z), time.GetUtcNow()));
-        if (from is { } before)
-        {
-            _ballWalks?.Send(playerId, before, position, time.GetUtcNow());
-        }
+        var now = time.GetUtcNow();
+        var kicked = from is { } before && _ball is { } ball && _ballWalks!.Send(playerId, before, position, ball, now);
 
         var cat = world.Find(playerId)!;
         await SyncNear(cat);
         await broadcaster.CatMoved(WatchersOf(playerId), playerId, position.X, position.Z);
         await ShowGardensComingIntoSight(playerId, from, position);
+        if (kicked)
+        {
+            _ballAt = now;
+            await BroadcastBall();
+        }
     }
 
     private async Task SayInOverworld(Guid playerId, string text)

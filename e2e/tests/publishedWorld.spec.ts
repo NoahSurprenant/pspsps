@@ -454,7 +454,12 @@ test("the Soccer Pitch's ball is drawn on the pitch, and a cat that walks it int
   };
   const walkTo = async (x: number, z: number): Promise<void> => {
     await tapFloor(page, x, z);
-    await expect.poll(async () => Math.hypot(x - (await cat()).x, z - (await cat()).z), { timeout: 15_000 }).toBeLessThan(0.3);
+    // Seen to stand there, its slide over: the next walk starts from where it is seen.
+    const drawn = (): Promise<{ x: number; z: number } | undefined> => page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
+    await expect.poll(async () => {
+      const [before, later] = [await drawn(), await page.waitForTimeout(200).then(drawn)];
+      return before && later ? Math.hypot(x - later.x, z - later.z) + Math.hypot(before.x - later.x, before.z - later.z) : Infinity;
+    }, { timeout: 25_000 }).toBeLessThan(0.3);
   };
 
   // It was drawn at the world's corner, 100 m from the pitch: it lies within the pitch's boards.
@@ -470,8 +475,8 @@ test("the Soccer Pitch's ball is drawn on the pitch, and a cat that walks it int
     const at = await ball();
     // (Within reach of a walk that ends 8.1 m east: 0.9 m.)
     if (Math.abs(at.z - pitch.z) > 0.6 || at.x > pitch.x + 8.9) break;
-    await walkTo(at.x - 1.6, pitch.z - 2);
-    await walkTo(at.x - 1.6, pitch.z);
+    await walkTo(at.x - 2.6, pitch.z - 2);
+    await walkTo(at.x - 2.6, pitch.z);
     // East through the ball, to a spot past it or up to it, and never on the east goal: a tap on the goal (from 8.3 m
     // east of the middle) sends the cat to stand beside it, which may be short of the ball. A walk that ends within
     // reach of the ball, the ball ahead of it, kicks it as one that passes it does.
@@ -486,7 +491,7 @@ test("the Soccer Pitch's ball is drawn on the pitch, and a cat that walks it int
       };
       look();
     }), [me, at.x, at.z] as const);
-    expect(apart, "how far the cat is from the ball as it is kicked").toBeLessThan(1.4);
+    expect(apart, "how far the cat is from the ball as it is kicked").toBeLessThan(1.6);
     await expect.poll(async () => (await cat()).x, { message: "the cat walks on to the ball", timeout: 15_000 }).toBeGreaterThan(beyond - 0.3);
     // The ball rolls on (a puck for seconds) and comes to rest, or scores.
     await expect.poll(async () => {

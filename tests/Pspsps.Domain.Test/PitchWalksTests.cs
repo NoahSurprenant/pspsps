@@ -33,7 +33,7 @@ public sealed class PitchWalksTests
     {
         var (ball, walks) = (Ball(ice), new PitchWalks(_ => ice));
 
-        walks.Send(Cat, new Position(92, 50), Middle, Start);
+        walks.Send(Cat, new Position(92, 50), Middle, ball, Start);
         Assert.That(ball.Moving, Is.False, "sent, and 8 m away");
         var kicked = KickedAfter(walks, ball);
 
@@ -50,11 +50,11 @@ public sealed class PitchWalksTests
     public void ACatSentElsewhereOnItsWay_GoesFromWhereItIs_AndNeverTouchesTheBall()
     {
         var (ball, walks) = (Ball(ice: false), new PitchWalks(_ => false));
-        walks.Send(Cat, new Position(92, 50), new Position(108, 50), Start);
+        walks.Send(Cat, new Position(92, 50), new Position(108, 50), ball, Start);
         Assert.That(walks.Kick(ball, Start.AddSeconds(1)), Is.False);
 
         // Its place in the world is the far side of the ball already; it is seen 4 m along.
-        walks.Send(Cat, new Position(108, 50), new Position(96, 44), Start.AddSeconds(1));
+        walks.Send(Cat, new Position(108, 50), new Position(96, 44), ball, Start.AddSeconds(1));
 
         Assert.That(walks.SpotOf(Cat)!.Value.DistanceTo(new Position(96, 50)), Is.LessThan(1e-6));
         Assert.That(KickedAfter(walks, ball, 1), Is.Null);
@@ -65,7 +65,7 @@ public sealed class PitchWalksTests
     public void ACatThatLeft_KicksNothing()
     {
         var (ball, walks) = (Ball(ice: true), new PitchWalks(_ => true));
-        walks.Send(Cat, new Position(92, 50), Middle, Start);
+        walks.Send(Cat, new Position(92, 50), Middle, ball, Start);
 
         walks.Forget(Cat);
 
@@ -76,17 +76,62 @@ public sealed class PitchWalksTests
     public void OnIce_ThePuckGoesTheWayTheCatWasSent_NotTheWayItStillSlides()
     {
         var (ball, walks) = (Ball(ice: true), new PitchWalks(_ => true));
-        walks.Send(Cat, new Position(97, 46), new Position(97, 52), Start);
+        walks.Send(Cat, new Position(97, 46), new Position(97, 52), ball, Start);
         walks.Kick(ball, Start.AddSeconds(1));
         var at = walks.SpotOf(Cat)!.Value;
 
         // Turned east through the puck while it still slides north.
         var target = new Position(103, 50);
-        walks.Send(Cat, default, target, Start.AddSeconds(1));
+        walks.Send(Cat, default, target, ball, Start.AddSeconds(1));
         var kicked = KickedAfter(walks, ball, 1);
 
         Assert.That(kicked, Is.Not.Null);
         Assert.That(ball.VelocityZ / ball.VelocityX, Is.EqualTo((target.Z - at.Z) / (target.X - at.X)).Within(1e-6));
+    }
+
+    [Test]
+    public void APuckThatComesBackOffTheBoards_IsNotSentOutAgain_ByACatThatSlidesToAStop()
+    {
+        var puck = new PitchBall(Middle, 10.8, 6.8, true, new Position(108.8, 53));
+        var walks = new PitchWalks(_ => true);
+        walks.Send(Cat, new Position(103, 53), puck.Position, puck, Start);
+        var kicks = 0;
+
+        for (var tick = 1; tick <= 100; tick++)
+        {
+            puck.Step(0.1);
+            kicks += walks.Kick(puck, Start.AddSeconds(tick * 0.1)) ? 1 : 0;
+        }
+
+        Assert.That(kicks, Is.EqualTo(1));
+        Assert.That(walks.Count, Is.Zero);
+    }
+
+    [Test]
+    public void ACatTurnedAwayAsItTouchesTheBall_HasKickedIt()
+    {
+        var (ball, walks) = (Ball(ice: false), new PitchWalks(_ => false));
+        walks.Send(Cat, new Position(95, 50), new Position(105, 50), ball, Start);
+        Assert.That(walks.Kick(ball, Start.AddSeconds(1)), Is.False, "1 m short of it");
+
+        var kicked = walks.Send(Cat, default, new Position(99.3, 44), ball, Start.AddSeconds(1.09));
+
+        Assert.That(kicked, Is.True);
+        Assert.That(ball.VelocityX, Is.EqualTo(ball.KickSpeed).Within(1e-9), "the way it was going");
+    }
+
+    [Test]
+    public void ACatThatWalksOnToTheIce_StartsToSlideThere()
+    {
+        var (ball, walks) = (Ball(ice: true), new PitchWalks(spot => spot.X > 90));
+        walks.Send(Cat, new Position(86, 50), new Position(95, 50), ball, Start);
+
+        walks.Kick(ball, Start.AddSeconds(1));
+        var edge = walks.SpotOf(Cat)!.Value.X;
+        walks.Kick(ball, Start.AddSeconds(1.5));
+
+        Assert.That(edge, Is.EqualTo(90).Within(0.1));
+        Assert.That(walks.SpotOf(Cat)!.Value.X - edge, Is.LessThan(1.2), "2 m on grass");
     }
 
     /// <summary>ice-walk-cases.json, which the browser's cats slide by as well (iceWalk.test.ts).</summary>
