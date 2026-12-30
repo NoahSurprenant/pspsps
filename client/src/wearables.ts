@@ -528,6 +528,9 @@ function robeEdges(turn: number): readonly [number, number] {
   return [robeFrom, 0.6 - 0.34 * facing ** 3];
 }
 
+/** The top of what lies over a robe up to its edge: a hair lower, for their outlines would lie in one plane, and flicker. */
+const overTop = (turn: number): number => robeEdges(turn)[1] - 0.008;
+
 /** What goes on a paw (drawn on each of the four, at its sole: y = 0 is the floor, the paw a block 0.375 across above it). */
 const feet: Record<(typeof feetIds)[number], Maker> = {
   // The fire suit's: a chunky, rounded dark maroon slipper over the whole paw, on a tan sole that shows round its foot,
@@ -1160,7 +1163,9 @@ function waterHelmet(part: Part, scene: Scene, name: string): void {
   // A knot on the back of the crown, and two light blue ties trailing from it, out behind and to one side (named "-tie-":
   // they hang behind the head, off its top).
   const knot = offBody(1.0, -front, frameClear + 0.05, hatAt);
-  part(CreateBox(`${name}-tie-knot`, { width: 0.16, height: 0.13, depth: 0.1 }, scene), lightBlue, 2).position.copyFrom(knot);
+  part(CreateBox(`${name}-tie-knot`, { width: 0.16, height: 0.13, depth: 0.1 }, scene), lightBlue, 2)
+    // A hair further out than the mask's own, which it lies on.
+    .position.copyFrom(knot.add(new Vector3(0, 0, -0.012)));
   for (const [k, fall] of [[0, 0.05], [1, 0.28]] as const) {
     part(trailingTie(scene, `${name}-tie-${k}`, knot.add(new Vector3(0.04, 0, -0.02)), new Vector3(0.45 + k * 0.08, 0, -0.18), fall, 0.11), lightBlue, 6);
   }
@@ -1245,7 +1250,7 @@ function snowCoat(part: Part, scene: Scene, name: string): void {
   part(shellRound(scene, `${name}-peaks`, (turn) => [robeFrom, peakTop(turn)], over, 0.025, Vector3.Zero(), robeHip, undefined, steps), iceRange, 1);
   // Slate shoulders on both sides, down from the top of the coat.
   for (const side of [0, Math.PI]) {
-    part(coatPanel(scene, `${name}-shoulder-${side === 0 ? 1 : -1}`, [side - 0.8, side + 0.8], (turn) => [0.32, robeEdges(turn)[1]], over), shoulderSlate, 1);
+    part(coatPanel(scene, `${name}-shoulder-${side === 0 ? 1 : -1}`, [side - 0.8, side + 0.8], (turn) => [0.32, overTop(turn)], over), shoulderSlate, 1);
   }
   // The pale wrap round the collar, and its front from under the chin across to the clasp at the side, then down.
   part(shellRound(scene, `${name}-collar`, (turn) => [robeEdges(turn)[1] - 0.06, robeEdges(turn)[1] + 0.01], over + 0.035, 0.02, Vector3.Zero(), robeHip), icePale, 4);
@@ -1567,7 +1572,7 @@ function blizzardGi(part: Part, scene: Scene, name: string): void {
   // Grey trousers below the belt, the black jacket over the rest.
   part(shellRound(scene, `${name}-robe`, robeEdges, robeClear, robeThick, Vector3.Zero(), robeHip), giGrey, 0);
   const over = robeClear + robeThick + 0.035;
-  part(shellRound(scene, `${name}-jacket`, (turn) => [0.1, robeEdges(turn)[1]], over, 0.025, Vector3.Zero(), robeHip), giBlack, 1);
+  part(shellRound(scene, `${name}-jacket`, (turn) => [0.1, overTop(turn)], over, 0.025, Vector3.Zero(), robeHip), giBlack, 1);
   // The grey lapels crossing from the shoulders down to the belt.
   const top = robeEdges(front + 0.35)[1] - 0.02;
   for (const side of [-1, 1]) {
@@ -1709,7 +1714,7 @@ const hands: Record<(typeof handIds)[number], HandMaker> = {
   // flame on its front; a yellow cord from each top sags across the front of the body to the other.
   "flame-nunchaku": (part, scene, name, side) => {
     const x = side * besideBody;
-    part(CreateCylinder(`${name}-stick`, { height: 0.34, diameter: 0.15, tessellation: 16 }, scene), nunchakuRed, 0).position.set(x, 0.2, 0.12);
+    part(CreateCylinder(`${name}-stick`, { height: 0.31, diameter: 0.15, tessellation: 16 }, scene), nunchakuRed, 0).position.set(x, 0.215, 0.12);
     part(CreateCylinder(`${name}-cap`, { height: 0.04, diameter: 0.155, tessellation: 16 }, scene), nunchakuGold, 1).position.set(x, 0.39, 0.12);
     part(CreateCylinder(`${name}-tip`, { height: 0.07, diameterTop: 0.04, diameterBottom: 0.06, tessellation: 10 }, scene), nunchakuRed, 2).position.set(x, 0.44, 0.12);
     part(CreateCylinder(`${name}-foot`, { height: 0.03, diameter: 0.15, tessellation: 16 }, scene), nunchakuDark, 1).position.set(x, 0.045, 0.12);
