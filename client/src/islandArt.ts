@@ -38,8 +38,9 @@ export const shaded = (hex: string): string =>
 function gable(x: number, z: number, y: number, width: number, depth: number, height: number, hex: string, wall: string): Part[] {
   const slope = Math.hypot(height, width / 2);
   const pitch = Math.atan2(height, width / 2);
+  // The shaded one is a hair shorter: they cross along the ridge, where their ends would lie in one plane.
   const side = (dx: number, turn: number, tint: string): Part =>
-    ({ shape: "box", width: slope, height: 0.25, depth, at: [x + dx, y + height / 2, z], turn: [0, 0, turn], colour: tint });
+    ({ shape: "box", width: slope, height: 0.25, depth: turn > 0 ? depth : depth - 0.02, at: [x + dx, y + height / 2, z], turn: [0, 0, turn], colour: tint });
   // The wall up into the point of the roof, in three steps hidden under the slopes.
   const end = [0, 1, 2].map((step) => box(x, z, y + (height * step) / 4, width * (0.7 - step * 0.22), height / 4, depth - 0.7, wall, 0, false));
   return [...end, side(-width / 4, pitch, hex), side(width / 4, -pitch, shaded(hex))];
@@ -130,7 +131,8 @@ const places: Record<string, (x: number, z: number) => Part[]> = {
     ...props("field-bush", 0.9, [[x - 2.2, z + 2.6], [x + 2.4, z + 2.8]]),
   ],
   village: (x, z) => [
-    patch(x, z, 0.13, 12, colour.snow),
+    // Clear of the path below it and of the lodge's porch over it.
+    patch(x, z, 0.1255, 12, colour.snow),
     ...prop("shore-lodge", x - 2.2, z + 1.4, 4),
     ...house(x + 3.6, z - 0.6, colour.wall, colour.blue, 0.9),
     ...house(x + 3.8, z + 3.4, colour.butter, colour.red, 0.8),
@@ -146,7 +148,7 @@ const places: Record<string, (x: number, z: number) => Part[]> = {
     ...prop("shore-rocks", x - 5, z - 2.6, 1.7),
   ],
   cove: (x, z) => [
-    patch(x - 1, z, 0.13, 12, colour.sand),
+    patch(x - 1, z, 0.14, 12, colour.sand),
     patch(x + 0.6, z - 1.8, 0.2, 6.6, colour.foam),
     patch(x + 0.6, z - 1.8, 0.26, 5.6, colour.water),
     ...prop("field-surf-shack", x - 2.2, z + 2.6, 3),
@@ -160,7 +162,7 @@ const places: Record<string, (x: number, z: number) => Part[]> = {
     box(x, z - 4, 0.3, 3, 0.4, 11, colour.wood),
     box(x + 1.6, z - 9, 0.3, 6.4, 0.4, 2.6, colour.wood),
     ...[-1, -3.4, -5.8, -8.2].flatMap((dz) => [drum(x - 1.6, z + dz, -0.2, 0.55, 1.5, colour.darkWood), drum(x + 1.6, z + dz, -0.2, 0.55, 1.5, colour.darkWood)]),
-    ...prop("dock2-speedboat", x + 5.4, z - 6.2, 2.7, 0.35),
+    ...prop("dock2-speedboat", x + 5.4, z - 6.2, 2.72, 0.35),
     ...prop("dock2-life-ring", x - 3.4, z + 0.4, 1),
     ...prop("beach2-crate-stack", x + 3.4, z + 0.8, 1.3),
     ...prop("dock2-pine", x - 4.4, z + 3, 1.8),
@@ -267,7 +269,8 @@ const paths: readonly (readonly [string, string])[] = [
 function path([ax, az]: Spot, [bx, bz]: Spot): Part {
   const dx = bx - ax;
   const dz = bz - az;
-  return box((ax + bx) / 2, (az + bz) / 2, 0.02, Math.hypot(dx, dz), 0.1, 1.7, colour.path, -Math.atan2(dz, dx), false);
+  // Thin: its sides, seen edge on, showed as dots through the ground laid over it.
+  return box((ax + bx) / 2, (az + bz) / 2, 0.1, Math.hypot(dx, dz), 0.02, 1.7, colour.path, -Math.atan2(dz, dx), false);
 }
 
 /** Trees, bushes and rocks in the open country between the places. */
@@ -275,9 +278,9 @@ const wild: readonly (readonly [string, number, number, number])[] = [
   ["field-pine", -17, 17, 1.5], ["field-pine", -14.5, 20, 1.2], ["field-bush", -17, 3, 1], ["field-rock", -20, -1, 1.1], ["field-pine", -21, 8, 1.3],
   ["field-pine", 2, 24, 1.4], ["field-pine", -2, 27, 1.2], ["field-bush", 3, 9, 0.9], ["field-pine", 22, 20, 1.4], ["field-pine", 24, 15, 1.1],
   ["dock2-boulder", 21, 9, 1.5], ["field-bush", 18, 2, 1], ["field-pine", 40, 8, 1.4], ["field-pine", 43, 2, 1.1], ["field-bush", 30, -8, 1],
-  ["field-pine", 7, -8, 1.2], ["flower-bed", 5, -3, 1], ["flower-bed", -21, -9, 1], ["field-pine", -23, -3, 1.2], ["field-bush", -18, -15, 1],
-  ["field-pine", 12, -22, 1.4], ["field-pine", 16, -25, 1.1], ["flower-bed", 21, -17, 1], ["field-pine", -40, 6, 1.3], ["field-pine", -39, 11, 1.1],
-  ["field-rock", 43, -4, 1.2], ["field-pine", -2, -29, 1.2], ["field-bush", 2, -27, 0.9], ["flower-bed", -6, 1, 1], ["field-pine", 36, 13, 1.2],
+  ["field-pine", 7, -8, 1.2], ["flower-bed", 5, -3, 0.97], ["flower-bed", -21, -9, 0.97], ["field-pine", -23, -3, 1.2], ["field-bush", -18, -15, 1],
+  ["field-pine", 12, -22, 1.4], ["field-pine", 16, -25, 1.1], ["flower-bed", 21, -17, 0.97], ["field-pine", -40, 6, 1.3], ["field-pine", -39, 11, 1.1],
+  ["field-rock", 43, -4, 1.2], ["field-pine", -2, -29, 1.2], ["field-bush", 2, -27, 0.9], ["flower-bed", -6, 1, 0.96], ["field-pine", 36, 13, 1.2],
 ];
 
 /** Wave crests, rocks and a boat out on the water. */
