@@ -16,6 +16,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
+import { joined } from "./gameSet";
 import { comboIndexOf, type SurfRide } from "./surf";
 import { shownStage, topOf } from "./surfControls";
 import { catAlong, faceSlope, iceSign, iceY, troughDepth, type Wave } from "./surfWave";
@@ -237,12 +238,16 @@ export class SurfScene {
   private surfboard(): TransformNode {
     const node = new TransformNode("board", this.scene);
     node.parent = this.rider;
-    const deck = this.box("deck", 0.9, 0.07, 0.32, "#ffd84a", node);
+    const middle = this.box("deck", 0.9, 0.07, 0.32, "#ffd84a", undefined, false);
+    const nose = this.cylinder("nose", 0.32, 0.32, 0.07, "#ffd84a", undefined, false);
+    nose.position.x = 0.45;
+    const tail = this.cylinder("tail", 0.32, 0.32, 0.07, "#ffd84a", undefined, false);
+    tail.position.x = -0.45;
+    // One outline round the three, whose tops and bottoms are level.
+    const deck = joined("deck", [middle, nose, tail]);
+    this.paint(deck, "#ffd84a", true);
+    deck.parent = node;
     deck.position.y = 0.035;
-    const nose = this.cylinder("nose", 0.32, 0.32, 0.07, "#ffd84a", node);
-    nose.position.set(0.45, 0.035, 0);
-    const tail = this.cylinder("tail", 0.32, 0.32, 0.07, "#ffd84a", node);
-    tail.position.set(-0.45, 0.035, 0);
     this.box("stripe", 1.15, 0.08, 0.08, "#e0524a", node, false).position.set(0, 0.04, 0);
     this.box("fin", 0.13, 0.13, 0.03, "#e0524a", node).position.set(-0.4, -0.06, 0);
     return node;
