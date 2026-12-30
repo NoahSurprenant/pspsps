@@ -159,15 +159,17 @@ function facesNear(of: Piece, { low, high }: Extent): Face[] {
   return known.faces.slice(from(low[2] - known.longest - samePlane), from(high[2] + samePlane)).filter((face) => !apart(face, { low, high }));
 }
 
-/** Where faces of <one> lie in one plane with faces of <other>, turned the same way. <alike>: whatever their colours. */
-function shared(one: Piece | undefined, other: Piece | undefined, alike: boolean): Shared[] {
+const padded = ({ low, high }: Extent, by: number): Extent => ({ low: [low[0] - by, low[1] - by, low[2] - by], high: [high[0] + by, high[1] + by, high[2] + by] });
+
+/** Where faces of <one> lie in one plane with faces of <other>, turned the same way. <alike>: whatever their colours; <level>: how near is one plane. */
+function shared(one: Piece | undefined, other: Piece | undefined, alike: boolean, level: number): Shared[] {
   if (!one || !other || apart(one, other)) return [];
-  const others = { ...other, faces: facesNear(other, one) };
-  return facesNear(one, other).flatMap((p) => facesNear(others, p).flatMap((q) => {
+  const others = { ...other, faces: facesNear(other, padded(one, level)) };
+  return facesNear(one, padded(other, level)).flatMap((p) => facesNear(others, padded(p, level)).flatMap((q) => {
     if (Math.abs(p.offset - q.offset) > 0.02 || dot(p.normal, q.normal) < sameDirection || (!alike && p.colour === q.colour)) return [];
     const { area, corners } = sharedBy(p, q);
     if (area <= 0) return [];
-    return Math.abs(dot(q.normal, middleOf(corners)) - q.offset) < samePlane ? [{ corners, area, normal: p.normal, offset: p.offset }] : [];
+    return Math.abs(dot(q.normal, middleOf(corners)) - q.offset) < level ? [{ corners, area, normal: p.normal, offset: p.offset }] : [];
   }));
 }
 
@@ -176,14 +178,14 @@ function middleOf(corners: readonly V3[]): V3 {
 }
 
 /** What <a> and <b>, drawn before it, fight over: their faces, or the outline of either with the other's. */
-function overlaps(first: Solid, second: Solid): { what: string; places: Shared[] }[] {
+function overlaps(first: Solid, second: Solid, level: number): { what: string; places: Shared[] }[] {
   const [a, b] = [first.body, second.body];
-  if (first.draw === second.draw) return [{ what: "faces", places: shared(a, b, false) }];
+  if (first.draw === second.draw) return [{ what: "faces", places: shared(a, b, false, level) }];
   const [inkA, inkB] = [first.outline, second.outline];
   // Behind the outline of what was drawn first, the other's faces don't show at all: its outline does, or not.
-  if (inkA) return [{ what: "outlines", places: shared(inkA, inkB, true) }, { what: "an outline and a face", places: shared(inkA, b, true) }];
+  if (inkA) return [{ what: "outlines", places: shared(inkA, inkB, true, level) }, { what: "an outline and a face", places: shared(inkA, b, true, level) }];
   // The other's outline is there already, so where its face loses the outline shows, whatever the colours.
-  return [{ what: "faces", places: shared(a, b, inkB !== undefined) }, { what: "a face and an outline", places: shared(a, inkB, true) }];
+  return [{ what: "faces", places: shared(a, b, inkB !== undefined, level) }, { what: "a face and an outline", places: shared(a, inkB, true, level) }];
 }
 
 /** Whether the way from <eye> to <at> goes through the box <extent>. */
@@ -213,10 +215,12 @@ function covers(face: Face, eye: V3, at: V3): boolean {
   return sides.every((side) => side >= 0) || sides.every((side) => side <= 0);
 }
 
-/** Whether anything of <place>, of <second> and something drawn before it, shows from <eye>: its middle, or a spot near a corner of it. */
+/** Whether anything of <place>, of <second> and something drawn before it, shows from <eye>: its middle, or a spot on the way from there to its rim. */
 function shows({ corners }: Shared, eye: V3, solids: readonly Solid[], second: Solid): boolean {
   const middle = middleOf(corners);
-  const spots = [middle, ...corners.map((at): V3 => [at[0] * 0.9 + middle[0] * 0.1, at[1] * 0.9 + middle[1] * 0.1, at[2] * 0.9 + middle[2] * 0.1])];
+  const between = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const round = corners.flatMap((at, i) => [at, between(at, corners[(i + 1) % corners.length] ?? at, 0.5)]);
+  const spots = [middle, ...[0.95, 0.7, 0.4].flatMap((out) => round.map((at) => between(middle, at, out)))];
   const hides = (thing: Piece | undefined, at: V3): boolean => thing !== undefined && crosses(eye, at, thing) && thing.faces.some((face) => covers(face, eye, at));
   // Behind the outline of what was drawn before, nothing more is drawn.
   const before = solids.slice(0, solids.findIndex(({ draw }) => draw === second.draw));
@@ -226,12 +230,12 @@ function shows({ corners }: Shared, eye: V3, solids: readonly Solid[], second: S
 const paired = new WeakMap<Solid, WeakMap<Solid, { what: string; places: Shared[] }[]>>();
 
 /** overlaps, kept while both stay where they are. */
-function keptOverlaps(first: Solid, second: Solid): { what: string; places: Shared[] }[] {
+function keptOverlaps(first: Solid, second: Solid, level: number): { what: string; places: Shared[] }[] {
   const own = paired.get(first) ?? new WeakMap<Solid, { what: string; places: Shared[] }[]>();
   paired.set(first, own);
   let found = own.get(second);
   if (!found) {
-    found = overlaps(first, second).filter(({ places }) => places.reduce((sum, { area }) => sum + area, 0) > overlapArea);
+    found = overlaps(first, second, level).filter(({ places }) => places.reduce((sum, { area }) => sum + area, 0) > overlapArea);
     own.set(second, found);
   }
   return found;
@@ -244,7 +248,7 @@ const windowHeight = 800;
 /** What a pixel is at <at>, in square metres, and whether the place is in the picture at all. */
 function pixelAt(camera: Camera, at: V3): number | undefined {
   const { x, y, z } = Vector3.TransformCoordinates(new Vector3(...at), camera.getTransformationMatrix());
-  if (Math.abs(x) > 1 || Math.abs(y) > 1 || z < 0 || z > 1) return undefined;
+  if (Math.abs(x) > 1 || Math.abs(y) > 1 || z < -1 || z > 1) return undefined;
   if (camera.mode === Camera.ORTHOGRAPHIC_CAMERA) return (((camera.orthoTop ?? 0) - (camera.orthoBottom ?? 0)) / windowHeight) ** 2;
   const { x: ex, y: ey, z: ez } = camera.globalPosition;
   return ((2 * Math.tan(camera.fov / 2) * Math.hypot(at[0] - ex, at[1] - ey, at[2] - ez)) / windowHeight) ** 2;
@@ -261,11 +265,13 @@ export function sceneFights(scene: Scene): string[] {
   camera.getProjectionMatrix(true);
   const { x, y, z } = camera.globalPosition;
   const eye: V3 = [x, y, z];
+  // The map's camera is far off and tells depths apart evenly, all the way: less finely than a game's does near by.
+  const level = camera.mode === Camera.ORTHOGRAPHIC_CAMERA ? (camera.maxZ - camera.minZ) / 1e5 : samePlane;
   const solids = solidsDrawn(scene);
   const order = new Map(solids.map((solid, n) => [solid, n]));
   return neighbours(solids).flatMap(([one, other]) => {
     const [first, second] = (order.get(one) ?? 0) <= (order.get(other) ?? 0) ? [one, other] : [other, one];
-    return keptOverlaps(first, second).flatMap(({ what, places }) => {
+    return keptOverlaps(first, second, level).flatMap(({ what, places }) => {
       const pixel = pixelAt(camera, middleOf(places.flatMap(({ corners }) => corners)));
       const least = Math.max(overlapArea, pixels * (pixel ?? Infinity));
       const facing = places.filter(({ normal, offset }) => dot(normal, eye) > offset);

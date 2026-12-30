@@ -71,10 +71,17 @@ export function frogStand(kind: FrogKind, hat?: string): GameSetUp {
 
 const suit = (element: string, body: string): Outfit => dressedIn(["hat", `${element}-helmet`], ["collar", "amulet:fire,water,snow"], ["feet", `${element}-sandals`], ["body", body], ["face", `${element}-mask`]);
 
+/** What lies over what: a mask under each thing on the head, and what hangs round the neck over each coat. */
+const together = [
+  ...hatIds.filter((id) => /helmet|headband|hair/.test(id)).flatMap((hat) => faceIds.map((face) => [["hat", hat], ["face", face]] as const)),
+  ...bodyIds.flatMap((body) => ["amulet", "tusk-cloak"].map((collar) => [["body", body], ["collar", collar]] as const)),
+];
+
 export const wearSetUps: Readonly<Record<string, GameSetUp>> = {
   "a cat": catStand(dressedIn()),
   ...Object.fromEntries(worn.map((thing) => [`a cat's ${thing[1]}`, catStand(dressedIn(thing))])),
   "a cat's fire suit": catStand(suit("fire", "fire-robe")), "a cat's water suit": catStand(suit("water", "water-coat")), "a cat's snow suit": catStand(suit("snow", "snow-coat")),
+  ...Object.fromEntries(together.map((things) => [`a cat's ${things.map(([, id]) => id).join(" and ")}`, catStand(dressedIn(...things))])),
   ...Object.fromEntries(frogKinds.map((kind) => [`a ${kind} frog`, frogStand(kind)])),
   ...Object.fromEntries(frogHatIds.map((hat) => [`a frog's ${hat}`, frogStand("green", hat)])),
 };

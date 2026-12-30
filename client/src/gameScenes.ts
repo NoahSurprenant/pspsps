@@ -1,4 +1,4 @@
-// The test of the mini-games in every pose of gamePoses.ts, and of cats and frogs in all they wear (wearPoses.ts), in parts: each of gameScenes1.test.ts to gameScenes4.test.ts
+// The test of the mini-games in every pose of gamePoses.ts, and of cats and frogs in all they wear (wearPoses.ts), in parts: each of gameScenes1.test.ts to gameScenes5.test.ts
 // takes some of them, side by side, for building them all takes a minute or two.
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { NullEngine } from "@babylonjs/core/Engines/nullEngine";
