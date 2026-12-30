@@ -2,17 +2,20 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
+using Pspsps.Domain.Moderation;
 
 namespace Pspsps.Server.Moderation;
 
 /// <summary>
-/// The network a request comes from, as the server keeps it: a keyed hash (HMAC-SHA256 with the server's secret
-/// <c>Moderation:AddressKey</c>), never the address. An IPv6 address counts by its /64 (one household or phone gets a
+/// Where a request comes from, as the server keeps it: the network's keyed hash (HMAC-SHA256 with the server's secret
+/// <c>Moderation:AddressKey</c>), which network bans go by, and the address itself for the admins to see for 7 days
+/// (<see cref="SightingOf"/>). An IPv6 address counts by its /64 (one household or phone gets a
 /// whole /64, and picks a new address in it at will); an IPv4 address by itself. The address is the one ASP.NET Core
 /// resolved (<see cref="ConnectionInfo.RemoteIpAddress"/>, after <c>UseForwardedHeaders</c>, which applies a forwarded
 /// header only from the proxies the server trusts): never a header a browser sets. An address that isn't on the internet
-/// (loopback, private, link-local, unique-local, carrier-shared) is never a player's network: it is the server's side of a
-/// proxy whose forwarded header isn't trusted (every player would look the same), or a local network.
+/// (loopback, private, link-local, unique-local, carrier-shared) is never a network to ban: it is the server's side of a
+/// proxy whose forwarded header isn't trusted (every player would look the same), or a local network. The admins see it all
+/// the same, as a local address.
 /// </summary>
 public sealed class ClientAddresses
 {
@@ -43,7 +46,7 @@ public sealed class ClientAddresses
         _key = key;
     }
 
-    /// <summary>Network bans off: no network is hashed, kept or refused.</summary>
+    /// <summary>Network bans off: no network is hashed, kept or refused, and no address kept.</summary>
     public static ClientAddresses Off { get; } = new(null);
 
     /// <summary>Whether network bans are on.</summary>
@@ -90,7 +93,7 @@ public sealed class ClientAddresses
 
     /// <summary>
     /// What to warn of as the server starts: network bans on with no trusted proxy (ForwardedHeaders:KnownIPNetworks or
-    /// KnownProxies), so behind a proxy every player looks like it, and nobody's network is kept. Null: nothing.
+    /// KnownProxies), so behind a proxy every player looks like it, and no network can be banned. Null: nothing.
     /// </summary>
     public static string? StartupWarning(IConfiguration configuration)
     {
@@ -100,7 +103,7 @@ public sealed class ClientAddresses
             .Any(entry => !string.IsNullOrWhiteSpace(entry.Value));
         return FromConfiguration(configuration).Enabled && !trusted
             ? "Network bans are on but no proxy is trusted (ForwardedHeaders:KnownIPNetworks, the chart's "
-                + "forwardedHeaders.knownIPNetworks): behind a proxy every player looks like it, and no network is kept"
+                + "forwardedHeaders.knownIPNetworks): behind a proxy every player looks like it, and no network can be banned"
             : null;
     }
 
@@ -137,6 +140,31 @@ public sealed class ClientAddresses
         var key = _key ?? throw new InvalidOperationException("Network bans are off.");
         return Convert.ToHexStringLower(HMACSHA256.HashData(key, NetworkOf(address).GetAddressBytes()));
     }
+
+    /// <summary>
+    /// Where the request came from, for the admins to see: any address, one that isn't on the internet marked so. Null when
+    /// network bans are off (nothing is kept then), or there's no address.
+    /// </summary>
+    public AddressSighting? SightingOf(HttpContext http)
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        if (!Enabled || http.Connection.RemoteIpAddress is not { } address)
+        {
+            return null;
+        }
+
+        // Without a link-local address's zone, which only means something on this machine.
+        var plain = address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : new IPAddress(address.GetAddressBytes());
+        return new AddressSighting(HashOf(plain), plain.ToString(), isLocal: !IsOnTheInternet(plain));
+    }
+
+    /// <summary>The hash of the network of the address <paramref name="text"/> writes, or null when it isn't one, or network bans are off.</summary>
+    public string? HashOfText(string? text) =>
+        // As people write them: IPAddress also reads "12" as 0.0.0.12, and "[::1]:80".
+        Enabled && text?.Trim() is { } written && (written.Count(c => c == '.') == 3 || written.Contains(':', StringComparison.Ordinal))
+            && !written.Contains('[', StringComparison.Ordinal) && IPAddress.TryParse(written, out var address)
+            ? HashOf(address)
+            : null;
 
     /// <summary>
     /// The hash of the network the request came from; null when network bans are off, or there's no address on the internet.

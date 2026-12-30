@@ -35,6 +35,9 @@ public static class AdminEndpoints
         services.AddSingleton<AddressGuard>();
         services.AddHostedService<AddressPruning>();
         services.AddSingleton<PlayerConnections>();
+        services.AddSingleton<PlayerSightings>();
+        services.AddHostedService(provider => provider.GetRequiredService<PlayerSightings>());
+        services.AddSingleton<OnlinePlayers>();
         services.AddSingleton<ModerationOnThisPod>();
         // Several pods (Redis): a moderation reaches every pod's connections and standing reads through Redis pub/sub.
         if (configuration.GetConnectionString("Redis") is { Length: > 0 } redis)
@@ -129,6 +132,7 @@ public static class AdminEndpoints
         admin.MapRoomEditor();
         admin.MapRoomPreview();
         admin.MapWeather();
+        admin.MapPlayers();
         MapReportDecisions(admin);
         MapAddressLifts(admin);
     }

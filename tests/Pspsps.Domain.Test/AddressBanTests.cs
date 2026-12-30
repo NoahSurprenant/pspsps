@@ -21,7 +21,10 @@ public sealed class AddressBanTests
     }
 
     private static PlayerAddress SeenOn(Guid playerId, string network = "", DateTimeOffset? at = null) =>
-        PlayerAddress.Seen(playerId, network.Length > 0 ? network : Network, at ?? Now.AddHours(-1));
+        PlayerAddress.Seen(playerId, From("192.0.2.1", network.Length > 0 ? network : Network), at ?? Now.AddHours(-1));
+
+    private static AddressSighting From(string address, string? network = null, bool isLocal = false) =>
+        new(network ?? Network, address, isLocal);
 
     [Test]
     public void ABannedCatsNetwork_IsBannedWithIt_ForADayOrAWeek_WithItsReason()
@@ -148,7 +151,7 @@ public sealed class AddressBanTests
     {
         Assert.Throws<DomainException>(() => AddressBan.For("192.0.2.1"));
         Assert.Throws<DomainException>(() => AddressBan.For(new string('A', AddressHashes.Length)), "lowercase hex only");
-        Assert.Throws<DomainException>(() => PlayerAddress.Seen(Felix, "2001:db8::1", Now));
+        Assert.Throws<DomainException>(() => new AddressSighting("2001:db8::1", "2001:db8::1"));
         Assert.That(AddressHashes.IsValid(Network), Is.True);
     }
 
@@ -202,13 +205,45 @@ public sealed class AddressBanTests
     [Test]
     public void APlayersNetwork_IsRemembered7DaysAfterItWasLastSeen_AndSavedAtMostHourly()
     {
-        var seen = PlayerAddress.Seen(Felix, Network, Now);
+        var seen = PlayerAddress.Seen(Felix, From("192.0.2.1"), Now);
 
         Assert.That(seen.IsRecentAt(Now.AddDays(7).AddTicks(-1)), Is.True);
         Assert.That(seen.IsRecentAt(Now.AddDays(7)), Is.False);
-        Assert.That(seen.SeenAgain(Now.AddMinutes(59)), Is.False, "nothing to save within the hour");
-        Assert.That(seen.SeenAgain(Now.AddHours(1)), Is.True);
+        Assert.That(seen.SeenAgain(From("192.0.2.1"), Now.AddMinutes(59)), Is.False, "nothing to save within the hour");
+        Assert.That(seen.SeenAgain(From("192.0.2.1"), Now.AddHours(1)), Is.True);
         Assert.That(seen.IsRecentAt(Now.AddDays(7)), Is.True, "seen again: kept from then");
-        Assert.Throws<DomainException>(() => PlayerAddress.Seen(Guid.Empty, Network, Now));
+        Assert.Throws<DomainException>(() => PlayerAddress.Seen(Guid.Empty, From("192.0.2.1"), Now));
+    }
+
+    [Test]
+    public void WhereAPlayerCameFrom_IsKeptWithTheNetwork_AsItLastWas()
+    {
+        var seen = PlayerAddress.Seen(Felix, From("2001:db8::1"), Now);
+        Assert.That((seen.Address, seen.FirstSeen, seen.LastSeen), Is.EqualTo(("2001:db8::1", (DateTimeOffset?)Now, Now)));
+
+        seen.SeenAgain(From("2001:db8::2"), Now.AddHours(2));
+
+        Assert.That((seen.Address, seen.FirstSeen, seen.LastSeen), Is.EqualTo(("2001:db8::2", (DateTimeOffset?)Now, Now.AddHours(2))),
+            "another address of the same network");
+        Assert.That(seen.SeenAgain(From("2001:db8::3"), Now.AddHours(2).AddMinutes(1)), Is.True, "at once, not in an hour");
+        Assert.That(seen.Address, Is.EqualTo("2001:db8::3"), "always the last one");
+        Assert.That(seen.SeenAgain(From("2001:db8::3"), Now.AddHours(2).AddMinutes(2)), Is.False);
+        Assert.Throws<DomainException>(() => seen.SeenAgain(From("192.0.2.1", new string('b', AddressHashes.Length)), Now.AddDays(1)),
+            "another network's");
+        Assert.Throws<DomainException>(() => From(""));
+        Assert.Throws<DomainException>(() => From(new string('1', AddressSighting.MaxAddressLength + 1)));
+        Assert.That(From("192.0.2.1").ToString(), Does.Not.Contain("192").And.Not.Contain(Network), "never in a log by mistake");
+    }
+
+    [Test]
+    public void AnAddressNotOnTheInternet_IsNeverBanned()
+    {
+        var local = PlayerAddress.Seen(Felix, From("192.168.0.2", isLocal: true), Now);
+
+        var refused = Assert.Throws<DomainException>(
+            () => AddressBan.For(Network).BanWith(Moderator, local, Banned(Felix), TimeSpan.FromHours(24), Now));
+
+        Assert.That(local.IsLocal, Is.True);
+        Assert.That(refused!.Message, Does.Contain("isn't on the internet"));
     }
 }

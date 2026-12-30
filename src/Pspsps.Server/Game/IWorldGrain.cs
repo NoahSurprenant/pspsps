@@ -7,7 +7,7 @@ namespace Pspsps.Server.Game;
 /// Versioned: a change to it is add-only and bumps the version (docs/architecture.md, "Changing what pods say to each
 /// other"), which Pspsps.Server.Test's WireContractTests check against wire-contracts.txt.
 /// </remarks>
-[Version(1)]
+[Version(2)]
 public interface IWorldGrain : IGrainWithStringKey
 {
     /// <summary>
@@ -27,4 +27,7 @@ public interface IWorldGrain : IGrainWithStringKey
     Task<IReadOnlyList<string>> Renew(IReadOnlyList<PlayerSession> sessions);
 
     Task<int> GetPopulation();
+
+    /// <summary>Who is in the world now, for the admins' list of players.</summary>
+    Task<IReadOnlyList<Guid>> GetPlayers();
 }

@@ -739,6 +739,12 @@ grain ISurfRideGrain 2: Task<Boolean> Move(Int32 run, IReadOnlyList<Int32> moves
 grain ISurfRideGrain 2: [Obsolete] Task<SurfPaid> Finish(Int32 run, Int32 ticks)
 grain ISurfRideGrain 2: Task<SurfPaid> FinishPaid(Int32 run, Int32 ticks)
 
+grain IWorldGrain 2: Task Leave(Guid playerId, String session)
+grain IWorldGrain 2: Task<Boolean> TryEnter(Guid playerId, String session)
+grain IWorldGrain 2: Task<IReadOnlyList<Guid>> GetPlayers()
+grain IWorldGrain 2: Task<IReadOnlyList<String>> Renew(IReadOnlyList<PlayerSession> sessions)
+grain IWorldGrain 2: Task<Int32> GetPopulation()
+
 grain IRoomGrain 10: Task Cast(Guid playerId)
 grain IRoomGrain 10: Task Dress(OutfitView outfit)
 grain IRoomGrain 10: Task Emote(Guid playerId, String emote)

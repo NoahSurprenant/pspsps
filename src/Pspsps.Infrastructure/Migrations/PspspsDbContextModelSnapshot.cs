@@ -16,7 +16,7 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230040419_KeptGames";
+    public override string LastMigrationId => "20261230071925_PlayersPage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -260,6 +260,19 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("address_hash")
                     .IsFixedLength();
 
+                b.Property<string>("Address")
+                    .HasMaxLength(45)
+                    .HasColumnType("character varying(45)")
+                    .HasColumnName("address");
+
+                b.Property<DateTimeOffset?>("FirstSeen")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("first_seen");
+
+                b.Property<bool>("IsLocal")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_local");
+
                 b.Property<DateTimeOffset>("LastSeen")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_seen");
@@ -420,6 +433,16 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("is_ninja");
 
+                b.Property<DateTimeOffset>("LastKnown")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_known")
+                    .HasComputedColumnSql("COALESCE(last_seen, created_at)", true);
+
+                b.Property<DateTimeOffset?>("LastSeen")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_seen");
+
                 b.Property<int>("OutfitVersion")
                     .IsConcurrencyToken()
                     .HasColumnType("integer")
@@ -472,6 +495,9 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_players");
+
+                b.HasIndex("LastKnown", "Id")
+                    .HasDatabaseName("ix_players_last_known_id");
 
                 b.ToTable("players", t =>
                     {
@@ -1268,6 +1294,24 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                             .HasMaxLength(128)
                             .HasColumnType("character varying(128)")
                             .HasColumnName("provider_key");
+
+                        b1.Property<string>("Email")
+                            .HasMaxLength(254)
+                            .HasColumnType("character varying(254)")
+                            .HasColumnName("email");
+
+                        b1.Property<DateTimeOffset?>("LastUsed")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("last_used");
+
+                        b1.Property<DateTimeOffset?>("LinkedAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("linked_at");
+
+                        b1.Property<string>("Name")
+                            .HasMaxLength(254)
+                            .HasColumnType("character varying(254)")
+                            .HasColumnName("name");
 
                         b1.Property<Guid>("PlayerId")
                             .HasColumnType("uuid")

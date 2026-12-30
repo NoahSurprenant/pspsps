@@ -46,7 +46,7 @@ public sealed class PlayerTests
         player.EarnCoins(75);
         var id = player.Id;
 
-        player.LinkLogin(LoginProvider.Google, "109876543210");
+        player.LinkLogin(LoginProvider.Google, "109876543210", Now);
 
         Assert.Multiple(() =>
         {
@@ -62,11 +62,34 @@ public sealed class PlayerTests
     }
 
     [Test]
+    public void SigningIn_KeepsWhenAndWhatTheProviderCallsTheAccount()
+    {
+        var player = Player.CreateWithLogin(LoginProvider.Discord, "80351110224678912", "Whiskers", FurColor.Black, Now);
+        var login = player.Logins.Single();
+        Assert.That((login.Name, login.Email, login.LinkedAt, login.LastUsed), Is.EqualTo(((string?)null, (string?)null, (DateTimeOffset?)Now, (DateTimeOffset?)Now)));
+
+        player.SignedInWith(LoginProvider.Discord, " whiskers.example ", " ", Now.AddDays(1));
+        Assert.That((login.Name, login.Email, login.LinkedAt, login.LastUsed),
+            Is.EqualTo(((string?)"whiskers.example", (string?)null, (DateTimeOffset?)Now, (DateTimeOffset?)Now.AddDays(1))));
+        Assert.That(player.LastSeen, Is.EqualTo(Now.AddDays(1)));
+
+        player.SignedInWith(LoginProvider.Discord, null, new string('a', 300), Now.AddDays(2));
+        Assert.That(login.Name, Is.EqualTo("whiskers.example"), "what the provider doesn't say stays");
+        Assert.That(login.Email, Has.Length.EqualTo(PlayerLogin.MaxNameLength), "no longer than is kept");
+
+        Assert.Throws<DomainException>(() => player.SignedInWith(LoginProvider.Google, "w", null, Now), "no such login");
+    }
+
+    [Test]
+    public void ANewCat_IsSeenAsItIsMade() =>
+        Assert.That(Player.CreateGuest("Kitty 1234", FurColor.Calico, Now).LastSeen, Is.EqualTo(Now));
+
+    [Test]
     public void LinkLogin_AddsAnotherProvidersLogin()
     {
         var player = Player.CreateWithLogin(LoginProvider.Discord, "80351110224678912", "Whiskers", FurColor.Black, Now);
 
-        player.LinkLogin(LoginProvider.Google, "109876543210");
+        player.LinkLogin(LoginProvider.Google, "109876543210", Now);
 
         Assert.That(
             player.Logins.Select(l => l.Provider), Is.EquivalentTo(new[] { LoginProvider.Discord, LoginProvider.Google }));
@@ -78,7 +101,7 @@ public sealed class PlayerTests
     {
         var player = Player.CreateWithLogin(LoginProvider.Discord, "80351110224678912", "Whiskers", FurColor.Black, Now);
 
-        var refused = Assert.Throws<DomainException>(() => player.LinkLogin(LoginProvider.Discord, "80351110224678912"));
+        var refused = Assert.Throws<DomainException>(() => player.LinkLogin(LoginProvider.Discord, "80351110224678912", Now));
 
         Assert.That(refused?.Message, Does.Contain("already has a Discord login"));
         Assert.That(player.Logins, Has.Count.EqualTo(1));
@@ -89,7 +112,7 @@ public sealed class PlayerTests
     {
         var player = Player.CreateWithLogin(LoginProvider.Discord, "80351110224678912", "Whiskers", FurColor.Black, Now);
 
-        var refused = Assert.Throws<DomainException>(() => player.LinkLogin(LoginProvider.Discord, "41771983423143937"));
+        var refused = Assert.Throws<DomainException>(() => player.LinkLogin(LoginProvider.Discord, "41771983423143937", Now));
 
         Assert.That(refused?.Message, Does.Contain("already has a Discord login"));
         Assert.That(player.Logins, Has.Count.EqualTo(1));
@@ -109,8 +132,8 @@ public sealed class PlayerTests
     {
         var player = Player.CreateGuest("Kitty 1234", FurColor.Calico, Now);
 
-        Assert.Throws<DomainException>(() => player.LinkLogin(LoginProvider.Google, " "));
-        Assert.Throws<DomainException>(() => player.LinkLogin((LoginProvider)99, "109876543210"));
+        Assert.Throws<DomainException>(() => player.LinkLogin(LoginProvider.Google, " ", Now));
+        Assert.Throws<DomainException>(() => player.LinkLogin((LoginProvider)99, "109876543210", Now));
 
         Assert.That(player.IsGuest, Is.True);
         Assert.That(player.Logins, Is.Empty);
