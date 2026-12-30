@@ -12,6 +12,7 @@ import { carryLimit, CatnipHaul, leftmost } from "./catnip";
 import { CatnipScene } from "./catnipScene";
 import { DojoScene } from "./dojoScene";
 import { DojoSession } from "./dojoSession";
+import { elementSetUps } from "./elementPoses";
 import { IslandFlight, metre, right, up } from "./flight";
 import { flightLevels } from "./flightLevels";
 import { FlightScene } from "./flightScene";
@@ -346,5 +347,5 @@ const worldMap: GameSetUp = (given) => {
 export const gameSetUps: Readonly<Record<string, GameSetUp>> = {
   "Mine Cart Run": cartRun, "Pizza Rush": pizzaRush, "Tube Tow": tubeTow, "Alpine Slide": alpineSlide(summer), "Alpine Slide in winter": alpineSlide(winter), Surfing: surfing,
   ...Object.fromEntries(flightLevels.map(({ id }, level) => [`Island Flight, ${id}`, islandFlight(level)])),
-  Herding: herding, "Catnip Haul": catnipHaul, "Paw Four": pawFour, "the Dojo's duel": dojoDuel, "the world map": worldMap,
+  Herding: herding, "Catnip Haul": catnipHaul, "Paw Four": pawFour, "the Dojo's duel": dojoDuel, ...elementSetUps, "the world map": worldMap,
 };

@@ -1,6 +1,5 @@
 // A Paw Four table in 3D: the standing board with its pieces, the piece hanging over the column chosen, and the two cats
 // who sit at it, one each side. A picture of a session at one moment: the rules are the server's.
-import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -16,6 +15,7 @@ import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { columns, type PawFourSession, rows } from "./pawFourSession";
 import { hitboxes, Outlines, type Shape } from "./debugShapes";
 import { ball, block, buildSet, drum, furniture } from "./gameSet";
+import { outlinesInPlace, outlineWhole } from "./gameOutlines";
 import type { Part } from "./props";
 import { cellSpot, halfWidth, hangingHeight, spanFor } from "./pawFourSpots";
 import { sharpEngine } from "./sharpEngine";
@@ -146,6 +146,7 @@ export class PawFourScene {
   aim = aimFor(halfWidth);
 
   constructor(private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit) {
+    outlinesInPlace(scene);
     scene.clearColor = Color4.FromHexString("#3a2a22ff");
     this.outlines = new Outlines(scene);
     this.camera = new FreeCamera("table", new Vector3(0, 4.6, -cameraBack), scene);
@@ -244,6 +245,8 @@ export class PawFourScene {
     for (let cell = 0; cell < columns * rows; cell++) {
       const hole = this.disc(`hole${cell}`, 0.84);
       hole.material = this.colour("#22346b");
+      // Dark as it is, it needs no line, which was a broken hairline round it.
+      hole.renderOutline = false;
       hole.parent = board;
       const spot = cellSpot(cell);
       hole.position.set(spot.x, spot.y, -0.19);
@@ -274,9 +277,7 @@ export class PawFourScene {
   }
 
   private outline(mesh: Mesh): void {
-    mesh.renderOutline = true;
-    mesh.outlineWidth = 0.025;
-    mesh.outlineColor = Color3.FromHexString(ink);
+    outlineWhole(mesh, 0.025, ink);
   }
 
   private colour(hex: string): StandardMaterial {

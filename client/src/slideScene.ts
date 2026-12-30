@@ -15,6 +15,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
+import { outlineWhole } from "./gameOutlines";
 import { ball, block, buildSet, drum } from "./gameSet";
 import type { Part } from "./props";
 import { sharpEngine } from "./sharpEngine";
@@ -500,10 +501,11 @@ export class SlideScene {
   private peaks(): TransformNode {
     const node = new TransformNode("slide-far", this.scene);
     const parts: Part[] = [];
+    // Too far off for a line round them: it would be a tenth of a pixel wide.
     for (let n = 0; n < 9; n++) {
       const turn = (n / 9) * Math.PI * 2 + 0.3;
       const height = 40 + noise(n) * 30;
-      parts.push(drum(Math.sin(turn) * 150, height / 2, Math.cos(turn) * 150, 70 + noise(n + 4) * 40, height, n % 2 === 0 ? "#9fb7c9" : "#8fa9bd", { top: 0, sides: 6 }));
+      parts.push(drum(Math.sin(turn) * 150, height / 2, Math.cos(turn) * 150, 70 + noise(n + 4) * 40, height, n % 2 === 0 ? "#9fb7c9" : "#8fa9bd", { top: 0, sides: 6, outlined: false }));
       parts.push(drum(Math.sin(turn) * 150, height - 6, Math.cos(turn) * 150, 26, 12, "#eef4f8", { top: 0, sides: 6, outlined: false }));
     }
     const mesh = buildSet(this.scene, "slide-far-peaks", parts);
@@ -543,9 +545,7 @@ export class SlideScene {
     mesh.material = material;
     mesh.isPickable = false;
     if (outlined) {
-      mesh.renderOutline = true;
-      mesh.outlineWidth = 0.025;
-      mesh.outlineColor = Color3.FromHexString("#2a2230");
+      outlineWhole(mesh, 0.025, "#2a2230");
     }
     mesh.freezeWorldMatrix();
   }
@@ -580,8 +580,8 @@ export function sledParts(colour: string): Part[] {
     block(0, 0.12, 0, 0.6, 0.18, 1.3, colour),
     ball(0, 0.14, 0.63, 0.58, colour, 0.2),
     block(0, 0.27, -0.61, 0.58, 0.2, 0.12, colour),
-    block(-0.23, 0.025, 0, 0.07, 0.06, 1.4, "#3b3442"),
-    block(0.23, 0.025, 0, 0.07, 0.06, 1.4, "#3b3442"),
+    block(-0.23, 0.025, 0, 0.07, 0.06, 1.4, "#3b3442", { outlined: false }),
+    block(0.23, 0.025, 0, 0.07, 0.06, 1.4, "#3b3442", { outlined: false }),
     drum(0, 0.42, 0.42, 0.05, 0.5, "#3b3442", { turn: [-0.35, 0, 0] }),
     ball(0, 0.66, 0.5, 0.11, "#fdf7f0"),
   ];

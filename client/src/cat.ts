@@ -1,8 +1,6 @@
 // Babylon by module: the animation runtime (AnimationGroup.start) and the glTF 2.0 loader, for their side effects.
 import "@babylonjs/core/Animations/animatable";
 import "@babylonjs/loaders/glTF/2.0/glTFLoader";
-// For its side effect: the outline renderer, which draws the cat's dark edges (renderOutline does nothing without it).
-import "@babylonjs/core/Rendering/outlineRenderer";
 import { GLTFLoaderAnimationStartMode } from "@babylonjs/loaders/glTF/glTFFileLoader.pure";
 import type { AnimationGroup } from "@babylonjs/core/Animations/animationGroup";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
@@ -14,6 +12,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 import { coatOf, type Coat } from "./fur";
 import type { Outfit, WearSlot, Wearing } from "./outfit";
+import { outlinesInPlace } from "./gameOutlines";
 import type { FurColor, Pose } from "./types";
 import { enclosesPaw, handPaws, hasSleeves, isHeld, makeWearable } from "./wearables";
 
@@ -165,11 +164,7 @@ export class Cat {
   ) {
     this.fur = fur;
     this.coat = coatOf(fur);
-    // Babylon draws an outline pulled towards the camera, the more the farther off it is seen: over the eyes and the mouth,
-    // which stand a hand out from the coat, once the room is zoomed out. An outline is where it is without it.
-    const outlines = scene.getOutlineRenderer();
-    outlines.zOffset = 0;
-    outlines.zOffsetUnits = 0;
+    outlinesInPlace(scene);
     const made = model.instantiateModelsToScene((source) => `${name}-${source}`, false, { doNotInstantiate: true });
     const top = made.rootNodes[0] as TransformNode;
     const body = top.getChildTransformNodes(false).find((node) => node.name === `${name}-body`);

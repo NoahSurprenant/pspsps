@@ -1,6 +1,5 @@
 // A duel in 3D: the Dojo's mat with the two cats facing across it, the cards played flying to the middle and turning up,
 // and the element that wins bursting over them. A picture of a session at one moment.
-import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -17,6 +16,7 @@ import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type DojoSession, revealFor } from "./dojoSession";
 import { senseiOutfit } from "./fireSensei";
 import { block, buildSet, drum, furniture } from "./gameSet";
+import { outlinesInPlace, outlineWhole } from "./gameOutlines";
 import type { Part } from "./props";
 import { sharpEngine } from "./sharpEngine";
 import type { CardView, DuelView, RoundView } from "./types";
@@ -189,6 +189,7 @@ export class DojoScene {
     private readonly scene: Scene, private readonly model: AssetContainer, private readonly me: string,
     private readonly outfitOf: (id: string) => Outfit,
   ) {
+    outlinesInPlace(scene);
     scene.clearColor = Color4.FromHexString("#3a2a30ff");
     this.camera = new FreeCamera("duel", new Vector3(0, 5.4, -cameraBack), scene);
     this.camera.setTarget(new Vector3(0, 0.6, 0));
@@ -363,9 +364,7 @@ export class DojoScene {
     mesh.material = material;
     mesh.isPickable = false;
     if (outlined) {
-      mesh.renderOutline = true;
-      mesh.outlineWidth = 0.025;
-      mesh.outlineColor = Color3.FromHexString(ink);
+      outlineWhole(mesh, 0.025, ink);
     }
   }
 }

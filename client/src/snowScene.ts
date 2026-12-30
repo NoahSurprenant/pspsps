@@ -5,7 +5,6 @@
 // snowballs fly, and a burst shows each hit and heal. Against Tusk the same tiles lie in his ice cave: Tusk, a great walrus
 // of the ice, fills the right-hand end, the Sensei stands among the ninjas on the left, and the turn shows Tusk's wave of
 // rock and his icicles, and the Sensei's beam. A picture of a session at one moment: the rules are the server's.
-import "@babylonjs/core/Rendering/outlineRenderer";
 import "@babylonjs/core/Culling/ray";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
@@ -22,6 +21,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { cliffTopParts } from "./dojoSets";
 import { ball, block, buildSet, drum, furniture } from "./gameSet";
+import { outlinesInPlace, outlineWhole } from "./gameOutlines";
 import type { Part } from "./props";
 import { sharpEngine } from "./sharpEngine";
 import { blocked, cardArea, columns, rows, senseiTile, type SnowSession, type Tile } from "./snowSession";
@@ -32,6 +32,8 @@ const ink = "#241c2e";
 export const tileSize = 1.5;
 /** How high the tiles' tops stand. */
 const tileTop = 0.12;
+/** The dark line between two tiles. */
+const tileGap = 0.05;
 /** How long a cat or snowman takes to walk to its new tile, and how far apart the last turn's steps are shown. */
 export const walkTime = 0.45;
 export const stepGap = 0.32;
@@ -236,11 +238,13 @@ export class SnowScene {
   private sensei: Sensei | undefined;
 
   constructor(private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit) {
+    outlinesInPlace(scene);
     scene.clearColor = Color4.FromHexString("#6fb2e2ff");
     this.camera = new FreeCamera("snow-table", cameraAt.clone(), scene);
     this.camera.setTarget(aimAt);
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
     this.fit(scene.getEngine().getAspectRatio(this.camera));
+    this.tileBed();
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < columns; x++) this.tiles.push(this.tile({ x, y }));
     }
@@ -637,7 +641,7 @@ export class SnowScene {
     });
     const head = shape.balls.at(-1) ?? 0.4;
     const headY = y - head * 0.38;
-    const scarf = CreateCylinder(`snowman-${snowman.id}-scarf`, { diameter: head * 1.08, height: 0.1, tessellation: 16 }, this.scene);
+    const scarf = CreateCylinder(`snowman-${snowman.id}-scarf`, { diameter: head * 1.32, height: 0.17, tessellation: 16 }, this.scene);
     scarf.parent = body;
     scarf.position.y = headY - head * 0.42;
     scarf.material = this.colour(shape.scarf);
@@ -755,16 +759,23 @@ export class SnowScene {
     return { root, body, facing, tile: { x: tile.x, y: tile.y }, walk: undefined, bar, barFill, ring };
   }
 
+  // The dark lines between the tiles: one slab showing in the gaps. Outlined one by one, the tiles had two lines side by side there, thinner than a pixel, that broke into dashes.
+  private tileBed(): void {
+    const bed = CreateBox("tile-bed", { width: columns * tileSize, height: 0.1, depth: rows * tileSize }, this.scene);
+    bed.position.y = tileTop - 0.07;
+    bed.material = this.colour(ink);
+    bed.isPickable = false;
+  }
+
   private tile(tile: Tile): { mesh: Mesh; light: TileLight; base: string } {
     const spot = tileSpot(tile);
-    const mesh = CreateBox(`tile${tile.x}-${tile.y}`, { width: tileSize - 0.08, height: 0.1, depth: tileSize - 0.08 }, this.scene);
+    const mesh = CreateBox(`tile${tile.x}-${tile.y}`, { width: tileSize - tileGap, height: 0.1, depth: tileSize - tileGap }, this.scene);
     mesh.position.set(spot.x, tileTop - 0.05, spot.z);
     mesh.metadata = tile;
     mesh.isPickable = false;
     // Summit Siege's until the table says which game it is (dress).
     const base = tileBase(undefined, tile);
     mesh.material = this.colour(base);
-    this.outline(mesh);
     return { mesh, light: "", base };
   }
 
@@ -786,9 +797,7 @@ export class SnowScene {
   }
 
   private outline(mesh: Mesh): void {
-    mesh.renderOutline = true;
-    mesh.outlineWidth = 0.03;
-    mesh.outlineColor = Color3.FromHexString(ink);
+    outlineWhole(mesh, 0.03, ink);
   }
 
   private colour(hex: string): StandardMaterial {

@@ -2,7 +2,6 @@
 // so a point on the screen is the same point on the stage the pointer steers by (surfControls.ts). The face of the wave
 // fills everything below its lip; the curl rolls in from the left, a see-through barrel the cat rides inside while it
 // shoots the tube; the cat stands on its board in front of the face, side on, doing what its tricks are.
-import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
@@ -15,6 +14,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
+import { outlineWhole } from "./gameOutlines";
 import { joined } from "./gameSet";
 import { sharpEngine } from "./sharpEngine";
 import { comboIndexOf, type SurfRide } from "./surf";
@@ -248,7 +248,6 @@ export class SurfScene {
     this.paint(deck, "#ffd84a", true);
     deck.parent = node;
     deck.position.y = 0.035;
-    this.box("stripe", 1.15, 0.08, 0.08, "#e0524a", node, false).position.set(0, 0.04, 0);
     this.box("fin", 0.13, 0.13, 0.03, "#e0524a", node).position.set(-0.4, -0.06, 0);
     return node;
   }
@@ -327,9 +326,7 @@ export class SurfScene {
     mesh.material = material;
     mesh.isPickable = false;
     if (outlined) {
-      mesh.renderOutline = true;
-      mesh.outlineWidth = 0.02;
-      mesh.outlineColor = Color3.FromHexString(ink);
+      outlineWhole(mesh, 0.02, ink);
     }
   }
 }

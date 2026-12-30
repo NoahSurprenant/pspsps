@@ -1,7 +1,6 @@
 // Mine Cart Run in 3D, seen from behind the cart: the tunnel and its rails coming towards the player and swinging into
 // the next bend, the signboard before it, and the cart with the player's own cat in it doing the trick. A picture of a
 // run at one moment: the rules are in cartRun.ts and the stances in cartRunPose.ts.
-import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -17,6 +16,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type CartRun, recoverTime } from "./cartRun";
 import { type CatStance, type Pose, poseOf, swing, trackOffset } from "./cartRunPose";
+import { outlineWhole } from "./gameOutlines";
 import { joined } from "./gameSet";
 import { sharpEngine } from "./sharpEngine";
 
@@ -272,8 +272,17 @@ export class RideScene {
   }
 
   private buildFrame(piece: TransformNode, index: number): void {
-    for (const side of [-1, 1]) this.box("post", 0.35, 5.4, 0.35, colours.timber, piece, true).position.set(side * 3.5, 2.6, 0);
-    this.box("beam", 7.8, 0.4, 0.42, colours.timber, piece, true).position.y = 5.2;
+    const posts = [-1, 1].map((side) => {
+      const post = this.box("post", 0.35, 5.4, 0.35, colours.timber, undefined, false);
+      post.position.set(side * 3.5, 2.6, 0);
+      return post;
+    });
+    const beam = this.box("beam", 7.8, 0.4, 0.42, colours.timber, undefined, false);
+    beam.position.y = 5.2;
+    // One outline round the three: the posts' own came through the beam as the frame went by.
+    const frame = joined("frame", [...posts, beam]);
+    this.paint(frame, colours.timber, true);
+    frame.parent = piece;
     const side = index % 4 === 0 ? -1 : 1;
     this.box("hanger", 0.05, 0.5, 0.05, ink, piece, false).position.set(side * 2.6, 4.75, 0);
     this.box("lantern", 0.36, 0.46, 0.36, colours.lantern, piece, true).position.set(side * 2.6, 4.3, 0);
@@ -317,8 +326,9 @@ export class RideScene {
       return [wall, end];
     }));
     const rim = joined("rim", [-1, 1].flatMap((side) => {
-      const along = this.box("rim-side", 0.19, 0.12, 1.78, colours.rim, undefined, false);
-      along.position.set(side * 0.7, 1.18, 0);
+      // In over the wall's foot, which showed beside it as a sliver.
+      const along = this.box("rim-side", 0.27, 0.12, 1.78, colours.rim, undefined, false);
+      along.position.set(side * 0.66, 1.18, 0);
       const across = this.box("rim-end", 1.5, 0.12, 0.19, colours.rim, undefined, false);
       across.position.set(0, 1.18, side * 0.82);
       return [along, across];
@@ -361,9 +371,7 @@ export class RideScene {
     mesh.material = material;
     mesh.isPickable = false;
     if (outlined) {
-      mesh.renderOutline = true;
-      mesh.outlineWidth = 0.028;
-      mesh.outlineColor = Color3.FromHexString(ink);
+      outlineWhole(mesh, 0.028, ink);
     }
   }
 }

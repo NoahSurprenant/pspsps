@@ -7,6 +7,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import "@babylonjs/core/Rendering/outlineRenderer";
 import type { Scene } from "@babylonjs/core/scene";
 import { apart, dot, type Extent, type Face, neighbours, overlapArea, type Piece, piece, sameDirection, samePlane } from "./drawnFights";
 import { sharedBy, trianglesOf, type Triangle, type V3, wound } from "./zFight";
@@ -161,12 +162,12 @@ function facesNear(of: Piece, { low, high }: Extent): Face[] {
 
 const padded = ({ low, high }: Extent, by: number): Extent => ({ low: [low[0] - by, low[1] - by, low[2] - by], high: [high[0] + by, high[1] + by, high[2] + by] });
 
-/** Where faces of <one> lie in one plane with faces of <other>, turned the same way. <alike>: whatever their colours; <level>: how near is one plane. */
+/** Where faces of <one> lie in one plane with faces of <other> (or others of its own, each two once), turned the same way. <alike>: whatever their colours; <level>: how near is one plane. */
 function shared(one: Piece | undefined, other: Piece | undefined, alike: boolean, level: number): Shared[] {
   if (!one || !other || apart(one, other)) return [];
   const others = { ...other, faces: facesNear(other, padded(one, level)) };
   return facesNear(one, padded(other, level)).flatMap((p) => facesNear(others, padded(p, level)).flatMap((q) => {
-    if (Math.abs(p.offset - q.offset) > 0.02 || dot(p.normal, q.normal) < sameDirection || (!alike && p.colour === q.colour)) return [];
+    if (Math.abs(p.offset - q.offset) > 0.02 || dot(p.normal, q.normal) < sameDirection || (!alike && p.colour === q.colour) || (one === other && p.colour > q.colour)) return [];
     const { area, corners } = sharedBy(p, q);
     if (area <= 0) return [];
     return Math.abs(dot(q.normal, middleOf(corners)) - q.offset) < level ? [{ corners, area, normal: p.normal, offset: p.offset }] : [];
@@ -256,7 +257,7 @@ function pixelAt(camera: Camera, at: V3): number | undefined {
 
 /**
  * The pairs of blocks in <scene> that would flicker as it stands now, seen from its camera: with faces, or outlines, in one plane, a line for each. What something else
- * hides is left out, and what is smaller than a pixel and a half.
+ * hides is left out, and what is smaller than a pixel and a half. And one line if outlines are drawn nearer than they are (gameOutlines.ts).
  */
 export function sceneFights(scene: Scene): string[] {
   const camera = scene.activeCamera;
@@ -269,7 +270,11 @@ export function sceneFights(scene: Scene): string[] {
   const level = camera.mode === Camera.ORTHOGRAPHIC_CAMERA ? (camera.maxZ - camera.minZ) / 1e5 : samePlane;
   const solids = solidsDrawn(scene);
   const order = new Map(solids.map((solid, n) => [solid, n]));
-  return neighbours(solids).flatMap(([one, other]) => {
+  const { zOffset, zOffsetUnits } = scene.getOutlineRenderer();
+  const pulled = solids.some(({ outline }) => outline) && (zOffset !== 0 || zOffsetUnits !== 0) ? ["outlines are drawn nearer than they are"] : [];
+  // Blocks that share a corner are one solid here, whose faces may lie in one plane too.
+  const own = solids.filter(({ body }) => new Set(body.faces.map(({ colour }) => colour)).size > 1).map((solid): [Solid, Solid] => [solid, solid]);
+  return pulled.concat([...own, ...neighbours(solids)].flatMap(([one, other]) => {
     const [first, second] = (order.get(one) ?? 0) <= (order.get(other) ?? 0) ? [one, other] : [other, one];
     return keptOverlaps(first, second, level).flatMap(({ what, places }) => {
       const pixel = pixelAt(camera, middleOf(places.flatMap(({ corners }) => corners)));
@@ -279,7 +284,7 @@ export function sceneFights(scene: Scene): string[] {
       const seen = facing.filter((place) => shows(place, eye, solids, second));
       return areaOf(seen) > least ? [`${first.name} and ${second.name}: ${what} in one plane near ${(seen[0]?.corners[0] ?? []).map((n) => n.toFixed(2)).join(", ")}, ${(areaOf(seen) * 1e4).toFixed(1)} cm²`] : [];
     });
-  });
+  }));
 }
 
 const areaOf = (places: readonly Shared[]): number => places.reduce((sum, { area }) => sum + area, 0);

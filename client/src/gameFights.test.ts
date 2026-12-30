@@ -8,7 +8,9 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Scene } from "@babylonjs/core/scene";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sceneFights } from "./gameFights";
-import { joined } from "./gameSet";
+import { block, joined } from "./gameSet";
+import { buildParts } from "./props";
+import { outlinesInPlace } from "./gameOutlines";
 
 type V3 = [number, number, number];
 
@@ -18,6 +20,7 @@ describe("sceneFights", () => {
 
   beforeEach(() => {
     scene = new Scene(new NullEngine());
+    outlinesInPlace(scene);
     paints.clear();
     // Over the boxes and in front of them, as the games' cameras are.
     const camera = new FreeCamera("eye", new Vector3(0, 6, -8), scene);
@@ -60,6 +63,14 @@ describe("sceneFights", () => {
     expect(sceneFights(scene), "under a lid").toEqual([]);
   });
 
+  // The store's side wall behind the yard: it stood level with the end of the wall before it, foot on foot, and flickered.
+  it("finds two faces in one plane in blocks of one mesh that share a corner", () => {
+    const built = buildParts(scene, "yard", [block(0, 0, 0, 2, 2, 2, "#e39a7f", { outlined: false }), block(0.5, 0, 0, 1, 2, 2, "#3e3246", { outlined: false })], { edge: 0.03 });
+
+    expect(built).toBeDefined();
+    expect(sceneFights(scene)[0]).toContain("faces in one plane");
+  });
+
   // The corner of the mine cart's rim as it was: the tops of its four boxes are level, and so are their outlines, which are drawn one after another.
   it("finds the outlines of two boxes whose tops are level, whatever their colour, and none once they are one mesh with one outline", () => {
     const along = (outlined: boolean): Mesh => box("rim-side", [0.19, 0.12, 1.78], [-0.7, 1.18, 0], "#8a3a2b", outlined);
@@ -88,6 +99,15 @@ describe("sceneFights", () => {
     expect(sceneFights(scene)).toEqual([]);
     wall.position.z -= 0.004;
     expect(sceneFights(scene)).toHaveLength(1);
+  });
+
+  it("finds outlines drawn nearer than they are, and minds that only where there is one", () => {
+    scene.getOutlineRenderer().zOffset = 1;
+    const wall = box("wall", [2, 2, 1], [0, 0, 0], "#c8553d");
+
+    expect(sceneFights(scene)).toEqual([]);
+    wall.renderOutline = true;
+    expect(sceneFights(scene)).toEqual(["outlines are drawn nearer than they are"]);
   });
 
   it("leaves out what is not drawn, and what is out of the picture or smaller than a pixel and a half", () => {

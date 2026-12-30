@@ -1,0 +1,57 @@
+// The dark edge round what the games' scenes are built of. The outline renderer is imported for its side effect: renderOutline does nothing without it.
+import "@babylonjs/core/Rendering/outlineRenderer";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { Scene } from "@babylonjs/core/scene";
+
+/**
+ * Has <scene> draw every outline where it is. Babylon draws them pulled towards the camera, the more the farther off and the more side on they are seen: over a cat's
+ * eyes and mouth, which stand a hand out from the coat, once the room is zoomed out, and over whatever else lies close on an outlined thing, in specks that come and go.
+ */
+export function outlinesInPlace(scene: Scene): void {
+  const outlines = scene.getOutlineRenderer();
+  outlines.zOffset = 0;
+  outlines.zOffsetUnits = 0;
+}
+
+/** How far a corner of an outline may stand out, in outlines' widths: a cone's tip would be a long spike. */
+const farthest = 2.2;
+
+/**
+ * Outlines <mesh>, <width> wide in <ink>, whole at its corners. An outline is the mesh over again with each corner moved along its normal, and at a box's corner or a
+ * cylinder's rim every face has a normal of its own: the outline came apart there into sheets, which seen edge on were broken hairlines beside the thing. So each corner
+ * is given one way out that takes all its faces out by <width>. For meshes drawn unlit, as the games' are: nothing else goes by their normals.
+ */
+export function outlineWhole(mesh: Mesh, width: number, ink: string): void {
+  if (!mesh.renderOutline) mesh.setVerticesData(VertexBuffer.NormalKind, waysOut(mesh));
+  mesh.renderOutline = true;
+  mesh.outlineWidth = width;
+  mesh.outlineColor = Color3.FromHexString(ink);
+}
+
+function waysOut(mesh: Mesh): number[] {
+  const positions = mesh.getVerticesData(VertexBuffer.PositionKind) ?? [];
+  const normals = mesh.getVerticesData(VertexBuffer.NormalKind) ?? [];
+  const at = (from: ArrayLike<number>, corner: number): Vector3 => new Vector3(from[corner * 3] ?? 0, from[corner * 3 + 1] ?? 0, from[corner * 3 + 2] ?? 0);
+  const spots = new Map<string, Vector3[]>();
+  const spotOf = (corner: number): string => at(positions, corner).asArray().map((n) => Math.round(n * 1e4)).join();
+  const corners = Array.from({ length: positions.length / 3 }, (_, corner) => corner);
+  for (const corner of corners) {
+    const own = spots.get(spotOf(corner)) ?? [];
+    const normal = at(normals, corner);
+    // Each way a face looks once, however many triangles it is made of.
+    if (!own.some((other) => Vector3.Dot(other, normal) > 0.999)) own.push(normal);
+    spots.set(spotOf(corner), own);
+  }
+  const ways = new Map([...spots].map(([spot, faces]) => [spot, wayOut(faces)]));
+  return corners.flatMap((corner) => (ways.get(spotOf(corner)) ?? at(normals, corner)).asArray());
+}
+
+/** The way that goes 1 out from each of the faces turned <faces>, or from the one it goes least. None where they look opposite ways. */
+function wayOut(faces: readonly Vector3[]): Vector3 | undefined {
+  const middle = faces.reduce((sum, face) => sum.add(face), Vector3.Zero()).normalize();
+  const least = Math.min(...faces.map((face) => Vector3.Dot(face, middle)));
+  return least > 0 ? middle.scale(Math.min(farthest, 1 / least)) : undefined;
+}

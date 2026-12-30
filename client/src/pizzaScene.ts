@@ -1,7 +1,6 @@
 // The Pizza Rush kitchen in 3D, looked down on from the player's side: the conveyor with the pizza being made, the
 // bottles and bowls along the front, the player's cat as the cook behind the belt, and whatever is in the paw. A picture
 // of a session at one moment: the rules are in pizza.ts.
-import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -18,7 +17,8 @@ import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type Ingredient, ingredients, isSauce, type Pizza, type Sauce, type Topping } from "./pizza";
 import type { PizzaSession } from "./pizzaSession";
 import { circle, hitboxes, Outlines, rect, type Shape } from "./debugShapes";
-import { ball, block, buildSet, drum, furniture } from "./gameSet";
+import { outlineWhole } from "./gameOutlines";
+import { ball, block, buildSet, drum, furniture, joined } from "./gameSet";
 import type { Part } from "./props";
 import { beltZ, dropWithin, halfWidth, pizzaRadius, pizzaSpot, type Spot, stationHalf, stationSpot } from "./pizzaSpots";
 import { sharpEngine } from "./sharpEngine";
@@ -61,7 +61,7 @@ function belt(): Part[] {
     block(0, 0.4, beltZ, 21, 0.12, 3.9, "#4a4552"),
     ...[-1, 1].map((side) => block(0, 0.55, beltZ + side * 2.1, 21, 0.36, 0.28, "#8f9ab0")),
     // Its legs, seen under the far rail.
-    ...[-8, 0, 8].map((x) => block(x, 0.2, beltZ + 2.3, 0.3, 0.6, 0.3, "#6a6475")),
+    ...[-8, 0, 8].map((x) => block(x, 0.2, beltZ + 2.3, 0.3, 0.6, 0.3, "#6a6475", { outlined: false })),
   ];
 }
 
@@ -317,11 +317,18 @@ export class PizzaScene {
       const ring = CreateTorus(`${name}-ring`, { diameter: 0.38, thickness: 0.13, tessellation: 12 }, this.scene);
       this.paint(ring, "#f2e8f2", true);
       ring.parent = node;
-      for (const side of [-1, 0, 1]) this.box(`${name}-arm`, 0.07, 0.07, 0.26, "#c9a6c9", node).position.set(side * 0.1, 0, 0.3);
+      // One outline round the arms, which are too close together for a line each between them.
+      const arms = joined(`${name}-arm`, [-1, 0, 1].map((side) => {
+        const arm = this.box(`${name}-arm`, 0.07, 0.07, 0.26, "#c9a6c9", undefined, false);
+        arm.position.set(side * 0.1, 0, 0.3);
+        return arm;
+      }));
+      this.paint(arms, "#c9a6c9", true);
+      arms.parent = node;
     } else {
       this.box(`${name}-body`, 0.52, 0.12, 0.26, "#5fa8d9", node);
       const tail = this.box(`${name}-tail`, 0.2, 0.1, 0.2, "#3b7fb5", node);
-      tail.position.x = 0.34;
+      tail.position.set(0.34, 0.006, 0);
       tail.rotation.y = Math.PI / 4;
       this.box(`${name}-eye`, 0.07, 0.04, 0.07, ink, node).position.set(-0.15, 0.08, 0);
     }
@@ -388,9 +395,7 @@ export class PizzaScene {
     mesh.material = this.colour(colour);
     mesh.isPickable = false;
     if (outlined) {
-      mesh.renderOutline = true;
-      mesh.outlineWidth = 0.025;
-      mesh.outlineColor = Color3.FromHexString(ink);
+      outlineWhole(mesh, 0.025, ink);
     }
   }
 

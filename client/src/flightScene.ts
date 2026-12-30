@@ -57,14 +57,16 @@ export function framing(aspect: number, x: number, y: number, ground: number): F
 }
 
 const gold = "#ffcf3f";
+const plain = (parts: readonly Part[]): Part[] => parts.map((part) => ({ ...part, outlined: false }));
 const coinArt: Part[] = [
   drum(0, 0, 0, 0.62, 0.14, gold, { turn: [Math.PI / 2, 0, 0], sides: 18 }),
-  ball(0, -0.07, -0.08, 0.2, "#fff2b8", 0.16), ball(-0.1, 0.09, -0.08, 0.1, "#fff2b8"), { ...ball(0, 0.13, -0.08, 0.1, "#fff2b8"), turn: [0.3, 0.5, 0] }, ball(0.1, 0.09, -0.08, 0.1, "#fff2b8"),
+  // The paw on it, and on a gem, stands out by its colour: lines round pieces so small, half sunk in the coin, came and went as it flew by.
+  ...plain([ball(0, -0.07, -0.08, 0.24, "#fffbe8", 0.19), ball(-0.11, 0.09, -0.08, 0.12, "#fffbe8"), { ...ball(0, 0.14, -0.08, 0.12, "#fffbe8"), turn: [0.3, 0.5, 0] }, ball(0.11, 0.09, -0.08, 0.12, "#fffbe8")]),
 ];
 const gemArt: Part[] = [
   drum(0, 0, 0, 1.05, 0.2, "#ff8fc0", { turn: [Math.PI / 2, 0, 0], sides: 22 }),
   drum(0, 0, -0.04, 0.78, 0.2, "#ffe1ee", { turn: [Math.PI / 2, 0, 0], sides: 22, outlined: false }),
-  ball(0, -0.1, -0.12, 0.36, "#ff5f9e", 0.28), ball(-0.2, 0.12, -0.12, 0.17, "#ff5f9e"), ball(0, 0.2, -0.12, 0.17, "#ff5f9e"), ball(0.2, 0.12, -0.12, 0.17, "#ff5f9e"),
+  ...plain([ball(0, -0.1, -0.12, 0.4, "#ff5f9e", 0.31), ball(-0.2, 0.12, -0.12, 0.2, "#ff5f9e"), ball(0, 0.2, -0.12, 0.2, "#ff5f9e"), ball(0.2, 0.12, -0.12, 0.2, "#ff5f9e")]),
 ];
 const canArt: Part[] = [
   block(0, 0, 0, 0.8, 0.95, 0.4, "#e0483c"), block(0, 0, -0.21, 0.56, 0.62, 0.04, "#fff3d8", { outlined: false }),
@@ -88,8 +90,10 @@ const thingArt: Readonly<Record<FlightThingKind, Part[]>> = {
     block(0.02, 0.36, -1.02, 0.26, 0.07, 0.3, "#59606e", { turn: [0.5, 0, 0] }),
   ],
   kite: [
-    ...petals.map((colour, n) => block(n % 2 === 0 ? -0.36 : 0.36, n < 2 ? 0.36 : -0.36, 0, 0.72, 0.72, 0.08, colour)),
-    ball(0, 0, -0.06, 0.2, "#fff6e4"),
+    // Its spars and its edge are one dark square behind the four.
+    block(0, 0, 0.01, 1.57, 1.57, 0.06, ink, { outlined: false }),
+    ...plain(petals.map((colour, n) => block(n % 2 === 0 ? -0.365 : 0.365, n < 2 ? 0.365 : -0.365, 0, 0.67, 0.67, 0.08, colour))),
+    ball(0, 0, -0.22, 0.2, "#fff6e4"),
   ].map((part) => turnedAbout(part, Math.PI / 4)).concat([0, 1, 2, 3].map((n) => block(Math.sin(n) * 0.16, -1.3 - n * 0.42, 0, 0.34, 0.12, 0.05, petals[n] ?? gold, { turn: [0, 0, n % 2 === 0 ? 0.5 : -0.5] }))),
   balloons: [
     ...[[-0.5, 0.2, "#ff6f7d"], [0.48, 0.28, "#6fc3e8"], [0, 0.66, "#ffd84a"], [0.04, 0.02, "#a78be0"]].map(([x, y, colour], n) => ball(Number(x), Number(y), n * 0.12 - 0.2, 0.86, String(colour), 1)),
