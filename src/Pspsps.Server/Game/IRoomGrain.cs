@@ -7,7 +7,7 @@ namespace Pspsps.Server.Game;
 /// Versioned: a change to it is add-only and bumps the version (docs/architecture.md, "Changing what pods say to each
 /// other"), which Pspsps.Server.Test's WireContractTests check against wire-contracts.txt.
 /// </remarks>
-[Version(9)] // GiveTour: a cat in the tour guide hat says its room's tour line.
+[Version(10)] // JoinAt: a tab that comes back finds its cat where it stood.
 public interface IRoomGrain : IGrainWithStringKey
 {
     /// <summary>
@@ -15,6 +15,12 @@ public interface IRoomGrain : IGrainWithStringKey
     /// spawn point, or just inside the door <paramref name="throughDoor"/> when it came in through one.
     /// </summary>
     Task<RoomSnapshot> Join(PlayerCard player, string session, string? throughDoor);
+
+    /// <summary>
+    /// As <see cref="Join"/>, for a tab that comes back: the cat stands at (<paramref name="x"/>, <paramref name="z"/>), where it
+    /// stood before, if it could have walked there; where Join puts it otherwise.
+    /// </summary>
+    Task<RoomSnapshot> JoinAt(PlayerCard player, string session, string? throughDoor, double x, double z);
 
     /// <summary>Takes the cat out, unless another session (a newer tab) controls it now.</summary>
     Task Leave(Guid playerId, string session);

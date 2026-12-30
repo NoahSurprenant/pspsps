@@ -2,12 +2,15 @@ import {
   HttpTransportType, HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection, type IHttpConnectionOptions,
 } from "@microsoft/signalr";
 import type { FriendAction } from "./friends";
+import { droppedWords } from "./connectionNote";
 import { reconnectPolicy } from "./reconnect";
+import type { Place } from "./rejoin";
 import { appLog, hubTracer, serverFetch } from "./telemetry";
 import type { ModerationRequest, Sanction, Warning } from "./moderation";
 import type { ReportRequest } from "./safety";
 import type { CareAction, CareStation } from "./pets";
 import type { ShopAction } from "./shop";
+import type { SoloKind } from "./soloGames";
 import type { WeatherView } from "./weather";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, FrogTrick, Friend, GardenView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard,
@@ -340,6 +343,11 @@ export class GameConnection {
     return hubTracer.invoke(method, () => this.hub.invoke<T>(method, ...args));
   }
 
+  /** What the server knows this tab by, once it has entered a world. */
+  get knownAs(): string | undefined {
+    return this.tab;
+  }
+
   get up(): boolean {
     return this.hub.state === HubConnectionState.Connected;
   }
@@ -374,8 +382,28 @@ export class GameConnection {
       return this.entered(await this.call<RoomSnapshot>("ReturnToWorld", worldId, this.tab ?? null));
     } catch (error) {
       // A server from before it, during an update: as that server has a tab come back.
-      if (error instanceof Error && error.message.includes("Method does not exist")) return this.enterWorld(worldId);
+      if (isUnknown(error)) return this.enterWorld(worldId);
       throw error;
+    }
+  }
+
+  /**
+   * Back to where this tab was, by itself after a drop, after its room lost the cat, or on a page loaded anew: into the world
+   * as returnToWorld, and straight to the spot of the room the cat stood on, as far as the server lets it.
+   */
+  async returnTo(place: Place): Promise<RoomSnapshot> {
+    const { worldId, roomId, home, spot } = place;
+    try {
+      return this.entered(await this.call<RoomSnapshot>(
+        "ReturnToPlace", worldId, this.tab ?? place.tab ?? null, roomId, home ?? null, spot?.x ?? null, spot?.z ?? null,
+      ));
+    } catch (error) {
+      // A server from before it, during an update: through the world's first room, as that server has a tab come back.
+      if (!isUnknown(error)) throw error;
+      this.tab ??= place.tab;
+      const landed = await this.returnToWorld(worldId);
+      if (home === undefined && landed.roomId === roomId) return landed;
+      return await (home === undefined ? this.goToRoom(roomId) : this.visitHome(home)).catch(() => landed);
     }
   }
 
@@ -405,30 +433,24 @@ export class GameConnection {
     return this.call("Cast");
   }
 
-  startCartRun(): Promise<void> {
-    return this.call("StartCartRun");
+  /** Starts a game of the player's own (soloGames.ts): the page's run <run> of it. */
+  async startGame(kind: SoloKind, run: number): Promise<void> {
+    try {
+      await this.call("StartGame", kind, run);
+    } catch (error) {
+      if (!isUnknown(error)) throw error;
+      await this.call(beforeRuns[kind][0]);
+    }
   }
 
-  finishCartRun(score: number): Promise<CartRunPaidView> {
-    return this.call<CartRunPaidView>("FinishCartRun", score);
-  }
-
-  /** Starts a round of herding frogs, at the Pet Park's pen. */
-  startHerding(): Promise<void> {
-    return this.call("StartHerding");
-  }
-
-  /** Ends the round started, with the frogs in the pen and the half-seconds left, and is paid for it. */
-  finishHerding(caught: number, halfSecondsLeft: number): Promise<CartRunPaidView> {
-    return this.call<CartRunPaidView>("FinishHerding", caught, halfSecondsLeft);
-  }
-
-  startCatnipHaul(): Promise<void> {
-    return this.call("StartCatnipHaul");
-  }
-
-  finishCatnipHaul(score: number): Promise<CartRunPaidView> {
-    return this.call<CartRunPaidView>("FinishCatnipHaul", score);
+  /** Ends the page's run <run>, and is paid for it. */
+  async finishGame(kind: SoloKind, run: number, score: number, left: number): Promise<CartRunPaidView> {
+    try {
+      return await this.call<CartRunPaidView>("FinishGame", kind, run, score, left);
+    } catch (error) {
+      if (!isUnknown(error)) throw error;
+      return await this.call<CartRunPaidView>(beforeRuns[kind][1], ...[score, left].slice(0, beforeRuns[kind][2]));
+    }
   }
 
   sitAtPawFour(table: number): Promise<PawFourView> {
@@ -447,26 +469,9 @@ export class GameConnection {
     return this.call("LeavePawFour");
   }
 
-  startPizzaShift(): Promise<void> {
-    return this.call("StartPizzaShift");
-  }
-
-  finishPizzaShift(score: number): Promise<CartRunPaidView> {
-    return this.call<CartRunPaidView>("FinishPizzaShift", score);
-  }
-
-  /** Starts recording a song at the DJ booth: the server times the loops playing from here. */
-  startMixing(): Promise<void> {
-    return this.call("StartMixing");
-  }
-
   /** The song recording has <loops> loops playing from now. */
   mixLoops(loops: number): Promise<void> {
     return this.call("MixLoops", loops);
-  }
-
-  finishMixing(): Promise<CartRunPaidView> {
-    return this.call<CartRunPaidView>("FinishMixing");
   }
 
   openDojo(): Promise<DojoScreen> {
@@ -645,14 +650,6 @@ export class GameConnection {
 
   finishFlight(flight: number, ticks: number): Promise<FlightPaidView> {
     return this.call<FlightPaidView>("FinishFlight", flight, ticks);
-  }
-
-  startTubeRide(): Promise<void> {
-    return this.call("StartTubeRide");
-  }
-
-  finishTubeRide(score: number): Promise<CartRunPaidView> {
-    return this.call<CartRunPaidView>("FinishTubeRide", score);
   }
 
   reel(): Promise<ReelView> {
@@ -860,10 +857,25 @@ export class GameConnection {
   }
 }
 
-/** The server's message from a refused call, without SignalR's "An unexpected error occurred invoking..." prefix. */
+/** Whether the server doesn't know the method: one from before it, during an update. */
+function isUnknown(error: unknown): boolean {
+  return error instanceof Error && error.message.includes("Method does not exist");
+}
+
+/** What a server from before runs had numbers calls the start and the end of each game, and how many numbers its end takes. */
+const beforeRuns: Readonly<Record<SoloKind, readonly [start: string, finish: string, takes: number]>> = {
+  cart: ["StartCartRun", "FinishCartRun", 1], haul: ["StartCatnipHaul", "FinishCatnipHaul", 1], pizza: ["StartPizzaShift", "FinishPizzaShift", 1],
+  tube: ["StartTubeRide", "FinishTubeRide", 1], herding: ["StartHerding", "FinishHerding", 2], mix: ["StartMixing", "FinishMixing", 0],
+};
+
+/** What SignalR says of a call made without a connection, or cut off with it. */
+const cutOff = /connection is not in the 'Connected' State|underlying connection being closed|WebSocket closed with status/;
+
+/** The server's message from a refused call (or that the connection is down, for one that never got there), without SignalR's "An unexpected error occurred invoking..." prefix. */
 export function messageOf(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
   const marker = "HubException: ";
   const at = text.lastIndexOf(marker);
-  return at >= 0 ? text.slice(at + marker.length) : text;
+  if (at >= 0) return text.slice(at + marker.length);
+  return cutOff.test(text) ? droppedWords : text;
 }

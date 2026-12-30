@@ -40,7 +40,7 @@ tabs included, with one call per world and per room. The world and room grains c
 strictly older than 100 seconds (`SessionLease`, used by `WorldPopulation` and `RoomState`), so a lease survives two
 missed renewals. A tab that closes leaves at once; a pod that dies without closing its connections stops renewing
 them, so within about two minutes their cats leave their rooms (the others see them go) and their tabs stop counting in
-their worlds. The browsers reconnect to another pod and enter again, as new sessions (`ReturnToWorld`).
+their worlds. The browsers reconnect to another pod and enter again, as new sessions (`ReturnToPlace`).
 
 The other way round, when a world or room grain's pod dies, the grain comes back empty on another pod. A world counts
 the live tabs back in as their renewals arrive (but not tabs that left it lately: a renewal sent just before a tab left
@@ -87,7 +87,7 @@ both lead north to Scratching Peaks; the forest leads east to the cove and north
 to the dojo courtyard. Every exit exists both ways.
 Each entrance has a keyboard button that shows on
 focus, as do the player's own cat and the shop catalogue. The world map uses the public destinations from the current
-room's snapshot and calls `GoToRoom` to travel to a destination's spawn point, just as the browser does after a reconnect.
+room's snapshot and calls `GoToRoom` to travel to a destination's spawn point.
 The map takes each footprint's centre, width and depth from the room catalogue. Exits are placed one metre inside a
 specified floor edge and the map draws routes between those edges. Public footprints may not overlap, and each exit
 must face the footprint it leads to. The café and shop are turned on the map so their back doors face Town Square.
@@ -215,10 +215,15 @@ said as an error (`Overlay.problem`), the rest as news (`Overlay.toast`). A game
 each time (`keepTrying.ts`), and only its own answer that nobody is signed in shows the ways to sign in. A connection that
 dropped is tried again for as long as the page is open (`reconnect.ts`). Each wait is spread by chance, so that a game that
 went away doesn't get every tab back at once. A tab that comes back walks in again only once it is looked at (`seen.ts`),
-and by `ReturnToWorld`, naming the connection it had (`RoomSnapshot.Tab`): the server lets it take up its own place, never
+and by `ReturnToPlace`, naming the connection it had (`RoomSnapshot.Tab`): the server lets it take up its own place, never
 one the player holds from another tab or device meanwhile. Then it says so, as a tab replaced while connected does, and only
-the player's tap takes the game over (`EnterWorld`). A page back after an update still runs the old code: it loads anew by
-itself in a tab nobody sees, and else says that a new version is ready (`newVersion.ts`). A connection that stays down is said under the title of whatever is
+the player's tap takes the game over (`EnterWorld`). It goes straight to the room it was in and the spot its cat stood on (`rejoin.ts`):
+the room puts the cat there only if a cat could have walked there from its spawn (`RoomFloor.CanWalkTo`), else at the spawn, and a
+room that no longer takes it lands it in the next place on its way out, with why. A game of the player's own open over the room
+stays open. A page back after an update still runs the old code: it loads anew by
+itself in a tab nobody sees, and else says that a new version is ready (`newVersion.ts`). A page loaded anew, by itself or by
+the player, goes back the same way: the page before it left a note in the tab's `sessionStorage` of where it was, read once and
+good for a minute. The Worlds button leaves none, and a tab that can't go back shows the list of worlds, with why. A connection that stays down is said under the title of whatever is
 open, with a way to try again (`connectionNote.ts`).
 
 Chat goes the same way, through the room's chat filter (`ChatFilter`, a rule of `RoomState.Say`): word lists that
@@ -242,16 +247,20 @@ held trick tips further the longer it is held and in the end goes right over, th
 remembered there), `cartRunControls.ts` maps keys, and `cartRunDialog.ts`
 ties them to the page.
 
-Twenty-five points make a coin, but the browser's score is only a claim. The hub's `StartCartRun` (only from a room with a mine
-cart) and `FinishCartRun` go through the player's `ICartRunGrain`, which remembers when the ride began, so one start
+Twenty-five points make a coin, but the browser's score is only a claim. The hub's `StartGame("cart")` (only from a room with a mine
+cart) and `FinishGame` go through the player's `ICartRunGrain`, which remembers when the ride began, so one start
 is paid once on whichever pod, and `CartRunPay` pays no more than the time ridden allows (60 points a second, 2,500 a
-ride). The best score is kept in the browser's local storage.
+ride). The grain pays, and says the same when an end is asked for again (`SoloGameGrain`, which the haul, the pizza, the tube,
+the herding and the DJ's song share). As its pod stops it keeps the game, or what it paid, in the database (`KeptGame`), and the
+grain on the next pod takes it out and goes on: a ride played through an update is still paid, by the server's own times. A
+pod that dies without stopping keeps nothing. Each run has a number of the page's (`soloGames.ts`), sent with its start and its
+end, so a call sent again or late is never taken for another run's. The best score is kept in the browser's local storage.
 
 Catnip Haul is the second: the sack trolley in the Cat Café ("Unload the catnip truck") opens it over the whole
 screen. The cat runs under sacks thrown from a truck, carries five at most, and stacks them on a platform one click at a
 time; anvils, fish and flower pots join in from the second truck on, and there are five trucks and three lives
 (`catnip.ts`, `catnipSession.ts`, `catnipScene.ts`, `catnipDialog.ts`). Five points make a coin; the hub's
-`StartCatnipHaul` (only from a room with the sacks) and `FinishCatnipHaul` go through `ICatnipHaulGrain` and `CatnipPay`,
+`StartGame("haul")` (only from a room with the sacks) and `FinishGame` go through `ICatnipHaulGrain` and `CatnipPay`,
 as the cart ride's do.
 
 Frog herding is played at the Pet Park's pen ("Herd frogs into the pen"), over the whole screen: ten frogs sit about a
@@ -263,7 +272,7 @@ into the hedge hops back towards the cat half as far again; landing in the pen c
 caught no more), and past the field's edge it gets away. A round's ten frogs are one of five mixes, sat at one of eight
 layouts. A round ends when every frog is caught or gone, or its clock of 120 half-seconds runs out, and scores the
 half-seconds left times the frogs caught, so a round out of time scores nothing; then another round, as many as the player
-likes. Each round is paid as it ends, a coin for ten points, and a round left unfinished (the panel closed) pays nothing: the hub's `StartHerding` and `FinishHerding` (only from
+likes. Each round is paid as it ends, a coin for ten points, and a round left unfinished (the panel closed) pays nothing: the hub's `StartGame("herding")` and `FinishGame` (only from
 a room with the pen) go through the player's `IHerdingGrain`, and `HerdPay` pays no more time left than the round
 could have had since it started (a second's slack), and no round pays more than 120 coins a minute played (two a second, the other games' level). On a screen taller
 than it is wide, the camera looks along the field from its side, so the field runs up the screen (the arrow keys turn
@@ -276,12 +285,13 @@ at a time in each row, every loop in A minor at 120 beats a minute (`client/src/
 `djMixAudio.ts`, `djMixSession.ts`, `djMixDialog.ts`). Only the player hears it. Record starts a song and Record (Stop)
 again finishes it; a song ends by itself after three minutes. The more rows play, the faster the player's cat dances
 and the brighter and faster the dance floor lights up, for the player alone; the room sees the cat dance at the booth
-(the dance emote). The browser claims no score: the hub's `StartMixing`, `MixLoops` (how many rows play, whenever that
-changes, and again when the connection comes back and just before the end) and `FinishMixing`, each only from a room
+(the dance emote). The browser claims no score: the hub's `StartGame("mix")`, `MixLoops` (how many rows play, whenever that
+changes, and again when the connection comes back and just before the end) and `FinishGame`, each only from a room
 with the booth, go through the player's `IDjMixGrain`, which times the rows on its own clock (`DjMix`): a point a
 second for each row playing over the song's first three minutes, a coin for every ten points, so at most 54 coins a song
 (18 a minute). A cat leaving the booth's room by any way (a door, the map, a closed tab) stops its song there
-(`Play(0)`), so nothing it claims to play elsewhere counts. Fishing's whole cycle (the bite's average wait, reeling half
+(`Play(0)`), so nothing it claims to play elsewhere counts. With several pods, a song whose grain moves to another while the tab's own
+connection stays up goes on there with no row counted, until the player next switches one. Fishing's whole cycle (the bite's average wait, reeling half
 way through its window, the cast cooldown) pays about 56 coins a minute: mixing stays under a third of it.
 
 Paw Four is the first played by two: each of the Book Room's game tables ("Play Paw Four"), and the Agents' Command Room's

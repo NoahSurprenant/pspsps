@@ -5,6 +5,7 @@ using Pspsps.Domain.Homes;
 using Pspsps.Domain.Moderation;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
+using Pspsps.Domain.Runs;
 using Pspsps.Domain.Safety;
 using Pspsps.Domain.Weather;
 
@@ -37,6 +38,9 @@ public interface IApplicationDbContext
 
     /// <summary>The mushroom patches each player picked, while they grow back for them.</summary>
     DbSet<MushroomPick> MushroomPicks { get; }
+
+    /// <summary>Players' games under way as the server that timed them stopped, until the next takes them up.</summary>
+    DbSet<KeptGame> KeptGames { get; }
 
     /// <summary>Every version of every room: a room is what its published version says.</summary>
     DbSet<RoomVersion> RoomVersions { get; }
