@@ -309,10 +309,11 @@ export const SCREENS: Screen[] = [
         await moderate(page, felix.id, { action: "warn", reason: "Be nice to the others" });
         await page.getByRole("searchbox", { name: /^Find by name/ }).fill(felix.name);
         await page.locator(`#player-${felix.id}`).click();
-        await expect(page.getByRole("heading", { name: felix.name }).first()).toBeVisible();
-        await expect(page.getByText(`Online now · Town Square, Siamese`)).toBeVisible();
-        await expect(page.getByRole("heading", { name: network })).toBeVisible();
-        await expect(page.getByText(/^1 other cat came from it: /)).toContainText(tom.name);
+        const shown = page.locator(".one-player");
+        await expect(shown.getByRole("heading", { name: felix.name })).toBeVisible();
+        await expect(shown.getByText("Online now · Town Square, Siamese")).toBeVisible();
+        await expect(shown.getByRole("heading", { name: network })).toBeVisible();
+        await expect(shown.getByText(/^1 other cat came from it:/)).toContainText(tom.name);
       } catch (error) {
         await felix.hub.stop();
         await tom.hub.stop();

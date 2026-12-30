@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  addressFacts, addressText, lastSignedIn, listSummary, loginFacts, marksOf, othersLeft, othersText, pagesOf, playerHref, playerIn,
+  addressFacts, addressText, catText, lastSignedIn, listSummary, loginFacts, marksOf, noStanding, othersLeft, othersText, pagesOf, playerHref, playerIn,
   reportLine, seenText, signInText, winsText,
   type Belongings, type PlayerAddress, type PlayerLine, type PlayerLogin, type PlayerPage,
 } from "./adminPlayers";
@@ -27,6 +27,10 @@ describe("a player on the admins' list", () => {
     expect(seenText({ ...whiskers, lastSeen: null }, utc)).toBe("Last seen not known yet");
   });
 
+  it("says what cat it is and the day it was made", () => {
+    expect(catText(whiskers, utc)).toBe("Grey cat · made 1 Dec 2026");
+  });
+
   it("says how they sign in, by the email or the name the provider gave", () => {
     expect(signInText(whiskers)).toBe("Guest");
     expect(signInText({ ...whiskers, logins: [discord, google] })).toBe("Discord (whiskers.example), Google (whiskers@example.com)");
@@ -35,14 +39,16 @@ describe("a player on the admins' list", () => {
 
   it("shows the address, a local one marked", () => {
     expect(addressText("2001:db8::1", false)).toBe("2001:db8::1");
-    expect(addressText("192.168.0.2", true)).toBe("192.168.0.2 (local network)");
-    expect(addressText(null, false)).toBe("address not known yet");
+    expect(addressText("127.0.0.1", true)).toBe("127.0.0.1 (local network)");
+    expect(addressText(null, false)).toBe("Address not known yet");
   });
 
   it("marks who is banned, muted or was warned", () => {
     expect(marksOf(whiskers)).toEqual([]);
     expect(marksOf({ ...whiskers, banned: true, muted: true, warnings: 1 })).toEqual(["Banned", "Muted", "Warned"]);
     expect(marksOf({ ...whiskers, warnings: 3 })).toEqual(["Warned ×3"]);
+    expect(noStanding(whiskers)).toBe("Not banned or muted.");
+    expect(noStanding({ ...whiskers, warnings: 1 })).toBe("Not banned or muted, warned 1 time.");
   });
 
   it("counts the cats and the pages", () => {
@@ -77,7 +83,7 @@ describe("a player's page", () => {
     expect(addressFacts(address, utc)).toBe("first seen not known yet · last seen 30 Dec 2026, 14:00");
     expect(othersText(address)).toBe("No other cat came from it.");
     const shared = { ...address, otherPlayers: 12, others: [{ playerId: "a", displayName: "Tom" }] };
-    expect(othersText(shared) + othersLeft(shared)).toBe("12 other cats came from it:  and 11 more");
+    expect([othersText(shared), othersLeft(shared)]).toEqual(["12 other cats came from it:", "and 11 more"]);
     expect(othersLeft({ ...shared, otherPlayers: 1 })).toBe("");
   });
 

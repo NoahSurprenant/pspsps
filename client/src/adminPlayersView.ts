@@ -4,7 +4,7 @@
 import { decisionRequest, logLine, when } from "./admin";
 import { ask, button, decisionForm, messageOf, playerLink, section, standingWithLift } from "./adminParts";
 import {
-  addressFacts, addressText, count, known, lastSignedIn, listSummary, loginFacts, marksOf, noAddressesKept, notKnown, othersLeft,
+  addressFacts, addressText, catText, known, lastSignedIn, listSummary, loginFacts, marksOf, noAddressesKept, noStanding, notKnown, othersLeft,
   othersText, pagesOf, playerFilters, reportLine, seenText, signInText, winsText,
   type PlayerAddress, type PlayerLine, type PlayerPage, type PlayerRecord, type PlayerReport,
 } from "./adminPlayers";
@@ -122,7 +122,7 @@ function playerRow(player: PlayerLine): HTMLElement {
       el("h3", {}, name, ...badges(player)),
       el("p", { text: seenText(player) }),
       el("p", { className: "quiet", text: signInText(player) + address }),
-      el("p", { className: "quiet", text: `${player.furColor} cat · made ${when(player.createdAt)}` })));
+      el("p", { className: "quiet", text: catText(player) })));
 }
 
 /** One player's page: all the game knows, and what an admin can do. <changed> is told what to say after a change. */
@@ -142,14 +142,6 @@ export function playerView(record: PlayerRecord, say: (message: string) => void,
       ["Renamed", record.renamedAt === null ? "Not by the player" : `By the player, ${when(record.renamedAt)}`],
       ["Earlier names", record.earlierNames.join(", ") || "None kept"],
     ])),
-    section("has", "What they have", facts([
-      ["Coins", String(has.coins)],
-      ["Dojo", winsText(has)],
-      ["Friends", String(has.friends)],
-      ["Frogs", has.pets.join(", ") || "None"],
-      ["Wears", has.wearing.join(", ") || "Nothing but fur"],
-      ["Owns", has.owns.join(", ") || "Nothing"],
-    ])),
     section("logins", "How they sign in", player.logins.length === 0
       ? el("p", { text: "A guest: no login, only their browser's cookie." })
       : el("ul", { className: "list" }, ...player.logins.map((login) =>
@@ -158,6 +150,14 @@ export function playerView(record: PlayerRecord, say: (message: string) => void,
     section("moderation", "Moderation", ...moderation(record, say, changed)),
     section("about", `Reports about them (${record.reportsAboutCount})`, reports(record.reportsAbout, "By", "Nobody reported them.")),
     section("by", `Reports by them (${record.reportsByCount})`, reports(record.reportsBy, "About", "They reported nobody.")),
+    section("has", "What they have", facts([
+      ["Coins", String(has.coins)],
+      ["Dojo", winsText(has)],
+      ["Friends", String(has.friends)],
+      ["Frogs", has.pets.join(", ") || "None"],
+      ["Wears", has.wearing.join(", ") || "Nothing but fur"],
+      ["Owns", has.owns.join(", ") || "Nothing"],
+    ])),
     section("history", "What admins did", record.history.length === 0
       ? el("p", { text: "Nothing yet." })
       : el("ol", { className: "list log" }, ...record.history.map((line) => el("li", { text: logLine(line) })))),
@@ -180,11 +180,11 @@ function addresses(record: PlayerRecord): HTMLElement {
 }
 
 function addressItem(address: PlayerAddress): HTMLElement {
-  const others = address.others.flatMap((other, index) => [...(index > 0 ? [document.createTextNode(", ")] : []), playerLink(other)]);
   return el("li", {},
     el("h3", { text: addressText(address.address, address.isLocal) }),
     el("p", { text: addressFacts(address) }),
-    el("p", { className: "others" }, document.createTextNode(othersText(address)), ...others, document.createTextNode(othersLeft(address))),
+    el("p", { className: "others" }, document.createTextNode(othersText(address)), ...address.others.map(playerLink),
+      document.createTextNode(othersLeft(address))),
     el("p", { className: "quiet", text: `Its label in a network ban: ${address.label}` }));
 }
 
@@ -200,7 +200,7 @@ function moderation(record: PlayerRecord, say: (message: string) => void, change
   const name = player.displayName;
   const stands = standing.ban || standing.mute
     ? standingWithLift(standing, changed)
-    : [el("p", { text: `Not banned or muted${player.warnings > 0 ? `, warned ${count(player.warnings, "time")}` : ""}.` })];
+    : [el("p", { text: noStanding(player) })];
   if (record.isAdmin) {
     return [el("div", { className: "panel" }, ...stands,
       el("p", { className: "quiet", text: "An admin: changed in the server's settings, not moderated." }))];

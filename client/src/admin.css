@@ -340,6 +340,11 @@ a.player-link {
   margin-top: 0.6rem;
 }
 
+/* A heading the page moves to as it changes, for screen readers to go on from there: not a control, so no ring. */
+h2:focus {
+  outline: none;
+}
+
 /* One player's page. */
 #player-title {
   margin-top: 0;
@@ -386,6 +391,14 @@ a.player-link {
 .panel > p,
 .one-player .list p {
   margin: 0;
+}
+
+/* The other cats on an address, each a link with room to tap. */
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
 }
 
 .panel > .field,

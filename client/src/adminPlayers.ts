@@ -124,6 +124,12 @@ export const playerFilters: readonly { value: string; label: string }[] = [
 /** A moment, or that it isn't known. */
 export const known = (at: string | null, format: TimeFormat = {}): string => (at === null ? notKnown : when(at, format));
 
+/** The cat itself, on the list: "Grey cat · made 1 Dec 2026" (its page has the time). */
+export function catText(player: PlayerLine, format: TimeFormat = {}): string {
+  const made = new Date(player.createdAt).toLocaleDateString(format.locale, { dateStyle: "medium", timeZone: format.timeZone });
+  return `${player.furColor} cat · made ${made}`;
+}
+
 /** "1 cat", "3 cats". */
 export const count = (many: number, one: string, more = `${one}s`): string => `${many} ${many === 1 ? one : more}`;
 
@@ -134,6 +140,10 @@ export function seenText(player: PlayerLine, format: TimeFormat = {}): string {
   }
   return `Last seen ${known(player.lastSeen, format)}`;
 }
+
+/** Whether they are banned, muted or neither, when neither: and how often they were warned. */
+export const noStanding = (player: PlayerLine): string =>
+  player.warnings === 0 ? "Not banned or muted." : `Not banned or muted, warned ${count(player.warnings, "time")}.`;
 
 /** What a login goes by: its email, or its name, or that neither is known. */
 export const loginName = (login: PlayerLogin): string => login.email ?? login.name ?? `name ${notKnown}`;
@@ -148,7 +158,7 @@ export function signInText(player: PlayerLine): string {
 /** An address to read; a local one says so, and one from before addresses were kept that it isn't known. */
 export function addressText(address: string | null, isLocal: boolean): string {
   if (address === null) {
-    return `address ${notKnown}`;
+    return `Address ${notKnown}`;
   }
   return isLocal ? `${address} (local network)` : address;
 }
@@ -199,13 +209,13 @@ export const addressFacts = (address: PlayerAddress, format: TimeFormat = {}): s
 
 /** Who else came from an address, before their names: "2 other cats: ", or that nobody did. */
 export function othersText(address: PlayerAddress): string {
-  return address.otherPlayers === 0 ? "No other cat came from it." : `${count(address.otherPlayers, "other cat")} came from it: `;
+  return address.otherPlayers === 0 ? "No other cat came from it." : `${count(address.otherPlayers, "other cat")} came from it:`;
 }
 
 /** How many more there are than the names given. */
 export const othersLeft = (address: PlayerAddress): string => {
   const left = address.otherPlayers - address.others.length;
-  return left > 0 ? ` and ${left} more` : "";
+  return left > 0 ? `and ${left} more` : "";
 };
 
 /** A report's line, after the other cat's name: why, where, when, and what was decided. */

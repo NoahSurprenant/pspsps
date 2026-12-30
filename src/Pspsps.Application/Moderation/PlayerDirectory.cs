@@ -218,9 +218,11 @@ internal sealed class PlayerDirectory(
         var players = await AddressBanService.PlayersOnAsync(db, hashes, now, cancellationToken);
         // The latest few on each address, chosen by the database: a phone network can have thousands.
         var others = (await db.PlayerAddresses.AsNoTracking()
-                .Where(a => hashes.Contains(a.AddressHash) && a.PlayerId != playerId && a.LastSeen > since)
-                .GroupBy(a => a.AddressHash)
-                .SelectMany(g => g.OrderByDescending(a => a.LastSeen).Take(OthersNamed))
+                .Where(a => a.PlayerId == playerId && a.LastSeen > since)
+                .SelectMany(on => db.PlayerAddresses
+                    .Where(a => a.AddressHash == on.AddressHash && a.PlayerId != playerId && a.LastSeen > since)
+                    .OrderByDescending(a => a.LastSeen)
+                    .Take(OthersNamed))
                 .Select(a => new { a.AddressHash, a.PlayerId, a.LastSeen })
                 .ToListAsync(cancellationToken))
             .ToLookup(a => a.AddressHash);
