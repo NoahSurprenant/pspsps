@@ -320,11 +320,13 @@ test.describe("on a phone held upright", () => {
       // Measured until the chosen card has risen.
       // And off the river's stones: under the front row, or (the pad, on a phone on its side) beside it.
       const stones = stonesEnd(width, height);
-      await expect.poll(() => page.evaluate((stones) => {
+      // The river takes a card from a cat that waits: another is chosen then.
+      const measure = () => page.evaluate((stones) => {
         const box = (element: Element) => element.getBoundingClientRect();
         const stream = box(document.querySelector(".cascade-stream")!);
         const pad = box(document.querySelector(".cascade-pad")!);
-        const lift = new DOMMatrix(getComputedStyle(document.querySelector(".cascade-card.chosen")!).transform).m42;
+        const chosen = document.querySelector(".cascade-card.chosen");
+        const lift = chosen ? new DOMMatrix(getComputedStyle(chosen).transform).m42 : 0;
         const cut = [...document.querySelectorAll(".cascade-card")].filter((card) => {
           const { top, bottom } = box(card);
           const inside = [...card.querySelectorAll("strong, .dojo-mark")].every((mark) => box(mark).top >= top && box(mark).bottom <= bottom);
@@ -333,7 +335,11 @@ test.describe("on a phone held upright", () => {
         const across = [...document.querySelectorAll(".cascade-card")].map(box).sort((a, b) => a.left - b.left);
         const covered = across.filter((card, i) => i > 0 && card.left < across[i - 1]!.right - 2).length;
         return { risen: lift <= -7.5, cut, covered, over: stream.top < stones.bottom || (pad.top < stones.bottom && pad.left < stones.right) };
-      }, stones), { message: `the cards at ${width}x${height}`, timeout: 5_000 }).toEqual({ risen: true, cut: 0, covered: 0, over: false });
+      }, stones);
+      await expect.poll(async () => {
+        if (await page.locator(".cascade-card.chosen").count() === 0) await pressFirst(page, [".cascade-card:not(.going)"]);
+        return measure();
+      }, { message: `the cards at ${width}x${height}`, timeout: 10_000 }).toEqual({ risen: true, cut: 0, covered: 0, over: false });
       await picture(page, `cards-${width}x${height}`);
     }
     await closeSheet(page);
