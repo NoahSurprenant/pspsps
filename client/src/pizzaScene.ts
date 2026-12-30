@@ -111,7 +111,7 @@ function wallParts(): Part[] {
     ...pans,
     // The order rail, with tickets.
     block(0, 4.5, z - 0.2, 5, 0.12, 0.12, steel),
-    ...[-1.8, -0.9, 0.2, 1.3].map((x, n) => block(x, 4.15, z - 0.25, 0.6, 0.7, 0.02, n === 2 ? "#ffd84a" : "#fffaf2")),
+    ...[-1.8, -0.9, 0.2, 1.3].map((x, n) => block(x, 4.15, z - 0.258, 0.6, 0.7, 0.02, n === 2 ? "#ffd84a" : "#fffaf2")),
   ];
 }
 
@@ -131,6 +131,19 @@ function kitchenShapes(session: PizzaSession): Shape[] {
     ...(pizza ? [circle("door", pizzaSpot(pizza.progress), pizzaRadius * dropWithin, surface + 0.4)] : []),
     ...ingredients.map((kind) => rect("tap", { ...stationSpot(kind), width: stationHalf.x * 2, depth: stationHalf.z * 2 }, surface + 0.05)),
   ];
+}
+
+/** How high each kind of topping lies on the pizza: no part of one level with a part of another, however many there are of each. */
+const layOf: Readonly<Record<Topping, number>> = { seaweed: 0.27, shrimp: 0.27, squid: 0.268, fish: 0.271 };
+
+/**
+ * Has what is in <heap> drawn from the top down. What lies lower, a hair or more, is then drawn under the outlines of what lies on it. The other way
+ * round only its outline would show there, a black patch; and level with it, one that comes and goes.
+ */
+function topFirst(scene: Scene, heap: readonly TransformNode[]): void {
+  const meshes = heap.flatMap((node) => node.getChildMeshes()).sort((a, b) => b.getAbsolutePosition().y - a.getAbsolutePosition().y);
+  for (const mesh of meshes) scene.removeMesh(mesh);
+  for (const mesh of meshes) scene.addMesh(mesh);
 }
 
 export class PizzaScene {
@@ -232,12 +245,16 @@ export class PizzaScene {
       cheese.parent = this.pizza;
       cheese.position.y = 0.18;
     }
-    pizza.placed.forEach((placed, n) => {
+    const toppings = pizza.placed.map((placed, n) => {
       const topping = this.topping(placed.kind, `topping${n}`);
       topping.parent = this.pizza;
-      topping.position.set(placed.x * pizzaRadius, 0.27 + (n % 5) * 0.005, placed.y * pizzaRadius);
+      // Each lies a hair higher than the last of its kind.
+      const below = pizza.placed.slice(0, n).filter(({ kind }) => kind === placed.kind).length;
+      topping.position.set(placed.x * pizzaRadius, layOf[placed.kind] + (below % 5) * 0.008, placed.y * pizzaRadius);
       topping.rotation.y = n * 1.7;
+      return topping;
     });
+    topFirst(this.scene, toppings);
   }
 
   private showHand(session: PizzaSession): void {
@@ -252,7 +269,10 @@ export class PizzaScene {
       return;
     }
     this.handKind = held.kind;
-    this.hand ??= this.portion(held.kind, "hand");
+    if (!this.hand) {
+      this.hand = this.portion(held.kind, "hand");
+      topFirst(this.scene, [this.hand]);
+    }
     this.hand.setEnabled(true);
     const bottle = isSauce(held.kind);
     this.hand.position.set(held.at.x, surface + (bottle ? 2 : 1), held.at.z);
@@ -269,9 +289,10 @@ export class PizzaScene {
     if (isSauce(kind)) return this.bottle(kind, name);
     if (kind === "cheese") {
       const node = new TransformNode(name, this.scene);
+      // No two shreds of a bowl's four handfuls (buildStation) at one height.
       for (let n = 0; n < 6; n++) {
         const shred = this.box(`${name}-shred`, 0.5, 0.08, 0.12, "#ffe08a", node);
-        shred.position.set(Math.cos(n * 2) * 0.28, n * 0.03, Math.sin(n * 2) * 0.28);
+        shred.position.set(Math.cos(n * 2) * 0.28, n * 0.031, Math.sin(n * 2) * 0.28);
         shred.rotation.y = n;
       }
       return node;
@@ -282,10 +303,10 @@ export class PizzaScene {
   private topping(kind: Topping, name: string): TransformNode {
     const node = new TransformNode(name, this.scene);
     if (kind === "seaweed") {
-      for (const turn of [-0.6, 0.1, 0.8]) {
+      for (const [n, turn] of [-0.6, 0.1, 0.8].entries()) {
         const leaf = this.box(`${name}-leaf`, 0.6, 0.08, 0.17, "#3f8f4a", node);
         leaf.rotation.y = turn * 2;
-        leaf.position.set(turn * 0.12, 0, turn * 0.1);
+        leaf.position.set(turn * 0.12, n * 0.002, turn * 0.1);
       }
     } else if (kind === "shrimp") {
       const curl = CreateTorus(`${name}-curl`, { diameter: 0.4, thickness: 0.17, tessellation: 10 }, this.scene);
@@ -331,12 +352,14 @@ export class PizzaScene {
     const bowl = this.disc(`bowl-${kind}`, 1.9, 0.4, "#c9d3e6");
     bowl.parent = station;
     bowl.position.y = 0.15;
-    for (let n = 0; n < 4; n++) {
+    const heaps = [0, 1, 2, 3].map((n) => {
       const heap = this.portion(kind, `heap-${kind}${n}`);
       heap.parent = station;
       heap.position.set(Math.cos(n * 1.6) * 0.38, 0.42 + n * 0.05, Math.sin(n * 1.6) * 0.38);
       heap.rotation.y = n * 1.3;
-    }
+      return heap;
+    });
+    topFirst(this.scene, heaps);
   }
 
   private buildKitchen(): Mesh[] {
