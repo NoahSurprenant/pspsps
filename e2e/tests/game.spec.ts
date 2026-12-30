@@ -330,7 +330,7 @@ function ringSeenFor(page: Page): Promise<number> {
   });
 }
 
-test("WASD walks while held and the chat box still takes typing", async ({ page }) => {
+test("WASD and the arrow keys walk while held and the chat box still takes typing", async ({ page }) => {
   const me = await enterWorld(page, "Calico");
   const position = async () => (await cats(page))[me];
   const chat = page.getByPlaceholder("Say something…");
@@ -346,6 +346,12 @@ test("WASD walks while held and the chat box still takes typing", async ({ page 
   await page.keyboard.down("d");
   await expect.poll(async () => (await position())?.x).toBeGreaterThan(1);
   await page.keyboard.up("d");
+  await page.keyboard.down("ArrowLeft");
+  await expect.poll(async () => (await position())?.x).toBeLessThan(0);
+  await page.keyboard.up("ArrowLeft");
+  await page.keyboard.down("ArrowUp");
+  await expect.poll(async () => (await position())?.z).toBeGreaterThan(2);
+  await page.keyboard.up("ArrowUp");
 });
 
 test("a guest picks a world and the room draws", async ({ page }) => {
@@ -655,6 +661,11 @@ test("a guest fishes at the pond and is paid in coins", async ({ page }) => {
   // Fish walks the cat to the pond's edge and casts.
   await page.getByRole("button", { name: "🎣 Fish" }).click();
   await expect(page.getByText("Waiting for a bite…")).toBeVisible();
+  const away = await page.evaluate((id) => {
+    const [sent, seen] = [window.pspsps?.room()?.cats.get(id), window.pspsps?.catDrawnAt(id)];
+    return sent && seen ? Math.hypot(sent.x - seen.x, sent.z - seen.z) : Infinity;
+  }, me);
+  expect(away, "it casts once it is seen at the water, not on its way there").toBeLessThan(0.5);
 
   // The bite comes 3-9 s later, at a moment only the server knows; then there are 1.5 s to reel.
   const reel = page.getByRole("button", { name: "Reel!" });
@@ -950,6 +961,55 @@ test("a cat walks through the café and the shop and back and travels to a room'
   await expectRoom(page, "Town Square");
   expect((await cats(page))[me]).toMatchObject({ x: 0, z: 4 });
   await expect(map).not.toBeVisible();
+});
+
+test("a cat at home opens the world map, goes out by it, and comes home by it", async ({ page }) => {
+  await enterWorld(page, "Tabby");
+  await goHome(page);
+  expect(await roomBarButtons(page)).toEqual(["Friends", "World map", "Worlds"]);
+
+  // At home the player is on Cat Homes Lane, which leads nowhere (they are there); the way out is any other place.
+  const openMap = page.getByRole("button", { name: "World map" });
+  const map = page.getByRole("dialog", { name: "World map" });
+  await openMap.click();
+  await expect(map.getByRole("button", { name: "Cat Homes Lane, you are here" })).toHaveAttribute("aria-current", "location");
+  await map.getByRole("button", { name: "Cat Homes Lane, you are here" }).click();
+  await expect(map.getByRole("button", { name: "Go home" })).toBeHidden();
+  await map.getByRole("button", { name: "Town Square" }).click();
+  await expectRoom(page, "Town Square");
+  await expect(map).not.toBeVisible();
+
+  // And from there the lane takes the cat home again.
+  await openMap.click();
+  await expect(map.getByRole("button", { name: "Town Square, you are here" })).toBeVisible();
+  await map.getByRole("button", { name: "Cat Homes Lane", exact: true }).click();
+  await expect(page).toHaveTitle(/'s home · pspsps$/);
+  await expect(map).not.toBeVisible();
+});
+
+test("a cat in a friend's home opens the map, and Cat Homes Lane there takes it to its own home", async ({ page: tom }) => {
+  const tomId = await enterWorld(tom, "Calico");
+  const felix = await hubGuest(new URL(tom.url()).origin);
+  try {
+    await felix.hub.invoke("AddFriend", tomId);
+    await tom.getByRole("button", { name: "Friends", exact: true }).click();
+    await tom.getByRole("button", { name: `Accept ${felix.name}` }).click();
+    await tom.getByRole("button", { name: `Visit home of ${felix.name}` }).click();
+    await expectRoom(tom, `${felix.name}'s home`);
+
+    const map = tom.getByRole("dialog", { name: "World map" });
+    await tom.getByRole("button", { name: "World map" }).click();
+    // Cat Homes Lane is where the cat is, and still offers the way to its own home.
+    const lane = map.getByRole("button", { name: "Cat Homes Lane, you are here, go to your home" });
+    await expect(lane).toHaveAttribute("aria-current", "location");
+    // A click goes straight there (a finger first selects the pin, then offers Go home).
+    await lane.click();
+    await expect(tom).toHaveTitle(/'s home · pspsps$/);
+    await expect(tom).not.toHaveTitle(`${felix.name}'s home · pspsps`);
+    expect(await tom.evaluate(() => window.pspsps?.home()?.ownerId)).toBe(tomId);
+  } finally {
+    await felix.hub.stop();
+  }
 });
 
 /** Counts, in the page, each time the curtain over the room comes down (curtain.ts); read with curtainsDrawn. */

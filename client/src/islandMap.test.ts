@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOMES_PLACE, MARKER_SOUTH, VIEW, goLabel, isOpen, placeName, screenPoint, shouldTravel, tripTo } from "./islandMap";
+import { HOMES_PLACE, MARKER_SOUTH, VIEW, goLabel, hasMap, inRoom, isOpen, placeName, screenPoint, shouldTravel, tripTo } from "./islandMap";
 import type { MapPlaceView } from "./types";
 
 const place = (over: Partial<MapPlaceView> = {}): MapPlaceView => ({
@@ -26,9 +26,9 @@ describe("the island map", () => {
   });
 
   it("names a place for a screen reader by where you stand and whether you can go", () => {
-    expect(placeName(place(), "town-square")).toBe("Sunny Cove");
-    expect(placeName(place(), "cove")).toBe("Sunny Cove, you are here");
-    expect(placeName(place({ roomId: null }), "cove")).toBe("Sunny Cove, coming soon");
+    expect(placeName(place(), inRoom("town-square"))).toBe("Sunny Cove");
+    expect(placeName(place(), inRoom("cove"))).toBe("Sunny Cove, you are here");
+    expect(placeName(place({ roomId: null }), inRoom("cove"))).toBe("Sunny Cove, coming soon");
     expect(isOpen(place({ roomId: null }))).toBe(false);
   });
 
@@ -54,21 +54,54 @@ describe("Cat Homes Lane", () => {
   });
 
   it("takes the player to their own home, wherever they are", () => {
-    expect(tripTo(lane, "town-square")).toEqual({ kind: "home" });
-    expect(tripTo(lane, "homes/tom")).toEqual({ kind: "home" });
+    expect(tripTo(lane, inRoom("town-square"))).toEqual({ kind: "home" });
+    expect(tripTo(lane, inRoom("homes/tom"))).toEqual({ kind: "home" });
     expect(goLabel(lane)).toBe("Go home");
   });
 
   it("is named for a screen reader without 'coming soon'", () => {
-    expect(placeName(lane, "town-square")).toBe("Cat Homes Lane");
+    expect(placeName(lane, inRoom("town-square"))).toBe("Cat Homes Lane");
   });
 });
 
 describe("a trip from the map", () => {
   it("goes to a built place's room, stays put for the room the player is in, and goes nowhere for an unbuilt place", () => {
-    expect(tripTo(place(), "town-square")).toEqual({ kind: "room", roomId: "cove" });
-    expect(tripTo(place(), "cove")).toBeNull();
-    expect(tripTo(place({ roomId: null }), "town-square")).toBeNull();
+    expect(tripTo(place(), inRoom("town-square"))).toEqual({ kind: "room", roomId: "cove" });
+    expect(tripTo(place(), inRoom("cove"))).toBeNull();
+    expect(tripTo(place({ roomId: null }), inRoom("town-square"))).toBeNull();
     expect(goLabel(place())).toBe("Go to Sunny Cove");
+  });
+});
+
+describe("the map from a home", () => {
+  const lane = place({ id: HOMES_PLACE, name: "Cat Homes Lane", landmark: "homes", roomId: null });
+  const own = { roomId: "home", home: "own" } as const;
+  const visiting = { roomId: "home", home: "visiting" } as const;
+
+  it("puts the player on Cat Homes Lane, in their own home or a friend's", () => {
+    expect(placeName(lane, own)).toBe("Cat Homes Lane, you are here");
+    expect(placeName(lane, visiting)).toBe("Cat Homes Lane, you are here, go to your home");
+    expect(placeName(lane, inRoom("cove"))).toBe("Cat Homes Lane");
+    expect(placeName(place(), own)).toBe("Sunny Cove");
+  });
+
+  it("leads nowhere from the player's own home, and home from a friend's", () => {
+    expect(tripTo(lane, own)).toBeNull();
+    expect(tripTo(lane, visiting)).toEqual({ kind: "home" });
+  });
+
+  it("still goes to any room from a home", () => {
+    expect(tripTo(place(), own)).toEqual({ kind: "room", roomId: "cove" });
+    expect(tripTo(place(), visiting)).toEqual({ kind: "room", roomId: "cove" });
+  });
+});
+
+describe("the map button", () => {
+  it("shows for a room with a map to open, a home among them, and not for a home whose server sent none", () => {
+    expect(hasMap({ rooms: [{}, {}], worldMap: null })).toBe(true);
+    expect(hasMap({ rooms: [], worldMap: { places: [{}] } })).toBe(true);
+    expect(hasMap({ rooms: [], worldMap: null })).toBe(false);
+    expect(hasMap({ rooms: [] })).toBe(false);
+    expect(hasMap({ rooms: [], worldMap: { places: [] } })).toBe(false);
   });
 });

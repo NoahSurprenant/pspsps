@@ -755,6 +755,11 @@ async function fish(stand?: { x: number; z: number }): Promise<void> {
       fishing.castFailed(cast);
       return;
     }
+    // Cast once it is seen to stand there, or as far as it gets: the server says whether that is near enough.
+    if (me) await scene?.reached(me.id, spot.x, spot.z);
+    if (!fishing.isCasting(cast)) {
+      return;
+    }
     await connection.cast();
     // Waiting only if still casting: a floor click meanwhile walked off, and the server dropped the line.
     fishing.castDone(cast);
@@ -1388,7 +1393,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
     overlay.closeDialog();
     pick(() => goTo(roomId, shown));
   };
-  // The map's Cat Homes Lane takes the cat to its own home (a home has no map button, so it is never asked from one).
+  // The map's Cat Homes Lane takes the cat to its own home (from a friend's home too; in its own it leads nowhere).
   const goHomeFromMap = () => {
     if (room !== shown || picking) return;
     doorWalks.callOff();
@@ -1606,6 +1611,7 @@ function show(arrived: RoomSnapshot, view: RoomScene): Room {
       activity: (prop) => useActivity(view.drawnProp(prop, snapshot)),
       travel,
       goHome: goHomeFromMap,
+      ownHome: isOwnHome(home, me?.id),
       // Not while decorating, whose taps place furniture.
       aim: { toggle: () => { if (!decorating) aiming.toggle(); }, cancel: () => aiming.cancel(), on: () => aiming.on },
       tour: giveTour,

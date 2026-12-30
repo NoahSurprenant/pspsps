@@ -5,9 +5,13 @@ const directions = new Map([
   ["KeyA", { x: -1, z: 0 }],
   ["KeyS", { x: 0, z: -1 }],
   ["KeyD", { x: 1, z: 0 }],
+  ["ArrowUp", { x: 0, z: 1 }],
+  ["ArrowLeft", { x: -1, z: 0 }],
+  ["ArrowDown", { x: 0, z: -1 }],
+  ["ArrowRight", { x: 1, z: 0 }],
 ]);
 
-/** Sends short steps while WASD is held, with one move in flight and no dependency on OS key repeat. */
+/** Sends short steps while WASD or the arrow keys are held, with one move in flight and no dependency on OS key repeat. */
 export class WalkKeys {
   private readonly held = new Set<string>();
   private timer: number | undefined;
@@ -70,7 +74,8 @@ export class WalkKeys {
     }
     this.sending = true;
     try {
-      await this.move(vector.x, vector.z);
+      // W and the up arrow together are one step up.
+      await this.move(Math.sign(vector.x), Math.sign(vector.z));
     } finally {
       this.sending = false;
     }
