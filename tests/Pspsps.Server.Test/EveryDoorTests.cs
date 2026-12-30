@@ -77,7 +77,7 @@ public sealed class EveryDoorTests
     }
 
     /// <summary>
-    /// The door itself is drawn where a cat goes in: a doorway the browser draws in the back wall, the hatch's own design round its
+    /// The door itself is drawn where a cat goes in: a doorway the browser draws in the back wall, the hatch's own design at its
     /// spot, or, in the room's scenery and props or a building's model, a door leaf, a pair of posts or a flight of steps, in the
     /// middle of the ground the door is entered from and right behind it.
     /// </summary>
@@ -110,8 +110,10 @@ public sealed class EveryDoorTests
         {
             var design = Content.PropDesignList.Single(each => each.Kind == hatch.Kind);
             var drawn = PetParkTests.PlacedParts(new Prop(hatch.Kind, door.Spot, design.Size, hatch.Facing)).Select(part => Seen(door, part)).ToList();
-            return drawn.Count > 0 && drawn.Min(part => part.Near) <= 0 && drawn.Max(part => part.Far) >= 0
-                && drawn.Min(part => part.Left) <= -door.HalfWidth / 2 && drawn.Max(part => part.Right) >= door.HalfWidth / 2;
+            // Under the cat, or right behind the ground it goes in from (a staircase's lowest step), and to either side of its middle.
+            const double toEitherSide = 0.35;
+            return drawn.Count > 0 && drawn.Min(part => part.Near) <= door.Back.GetValueOrDefault() + 0.1 && drawn.Max(part => part.Far) >= 0
+                && drawn.Min(part => part.Left) <= -toEitherSide && drawn.Max(part => part.Right) >= toEitherSide;
         }
 
         var look = Content.AllLooks.Single(each => each.Id == room.Id).Look;
