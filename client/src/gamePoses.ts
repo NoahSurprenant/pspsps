@@ -2,6 +2,7 @@
 // at. Each pose is shown in turn, from the start.
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
+import type { Engine } from "@babylonjs/core/Engines/engine";
 import type { Scene } from "@babylonjs/core/scene";
 import mapSource from "../../src/Pspsps.Domain/Rooms/IslandMap.json?raw";
 import type { Outfit } from "./cat";
@@ -333,8 +334,8 @@ const dojoDuel: GameSetUp = (scene, model) => {
 
 const worldMap: GameSetUp = (given) => {
   const places = (JSON.parse(mapSource) as (Omit<MapPlaceView, "roomId" | "name"> & { room: string | null })[]).map((place): MapPlaceView => ({ ...place, name: place.id, roomId: place.room }));
-  const engine = given.getEngine();
-  const island = drawIsland(engine, places);
+  const engine = given.getEngine() as Engine;
+  const island = drawIsland({ engine, frame: () => undefined, fresh: () => undefined, stale: () => false, dispose: () => undefined }, places);
   engine.stopRenderLoop();
   const scene = engine.scenes.at(-1);
   const pose = (name: string, zoom: number, cx: number, cy: number): GamePose => ({ name, scene, show: () => island.view({ zoom, cx, cy }) });

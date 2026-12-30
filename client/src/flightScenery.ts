@@ -209,9 +209,12 @@ function placeParts({ room, x, width, depth, lift = 0, near = 2.2, from = -Infin
       const inside = Math.abs(part.at[0]) + widthOf(part) / 2 <= width / 2 + 3;
       return inside && part.at[0] >= from && part.at[2] > -depth / 2 + 1 && part.at[2] < depth / 2 + 22 && !part.show;
     })
-    // Flown past low down, a room is seen from underneath, as it never is in the game's rooms: what is set into a ledge ends a hair inside it.
-    .map((part) => ({ ...(part.shape === "box" && part.outlined === false && part.height > 0.1 ? { ...part, height: part.height - 0.005 } : part), at: [part.at[0] + x, part.at[1] + lift, part.at[2] + middle] }))
-    .map((part: Part) => offTheGround(part, lift));
+    .map((part): Part => {
+      const placed: Part = { ...part, at: [part.at[0] + x, part.at[1] + lift, part.at[2] + middle] };
+      // Flown past low down, a room is seen from underneath, as it never is in the game's rooms: what is set into a ledge ends a hair inside it.
+      const inset = placed.shape === "box" && placed.outlined === false && placed.height > 0.1;
+      return offTheGround(inset ? { ...placed, height: placed.height - 0.005 } : placed, lift);
+    });
 }
 
 /** How wide the line round scenery is: no round number, so that it lies in the plane of no neighbour's face. */

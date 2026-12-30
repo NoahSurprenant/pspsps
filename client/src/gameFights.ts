@@ -119,7 +119,8 @@ const known = new WeakMap<AbstractMesh, { key: string; solids: Solid[] }>();
 
 /** solidsIn, kept while the mesh stays as it is and where it is: most of a game never moves. */
 function keptSolids(mesh: AbstractMesh): Solid[] {
-  const shape = (mesh.getVerticesData(VertexBuffer.PositionKind) ?? []).reduce((sum, value, i) => sum + value * ((i % 97) + 1), 0);
+  let shape = 0;
+  (mesh.getVerticesData(VertexBuffer.PositionKind) ?? []).forEach((value: number, i: number) => (shape += value * ((i % 97) + 1)));
   const paint = mesh.material instanceof StandardMaterial ? mesh.material.emissiveColor.toHexString() : "";
   const key = [shape, paint, mesh.renderOutline ? mesh.outlineWidth : 0, ...mesh.computeWorldMatrix(true).asArray()].join();
   let kept = known.get(mesh);
@@ -256,7 +257,7 @@ function pixelAt(camera: Camera, at: V3): number | undefined {
 export function sceneFights(scene: Scene): string[] {
   const camera = scene.activeCamera;
   if (!camera) throw new Error("no camera");
-  camera.computeWorldMatrix(true);
+  camera.getViewMatrix(true);
   camera.getProjectionMatrix(true);
   const { x, y, z } = camera.globalPosition;
   const eye: V3 = [x, y, z];
