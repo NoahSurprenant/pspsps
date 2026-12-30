@@ -731,11 +731,13 @@ every 30 seconds: at the database, at the plots the content has, and at who is o
 **Who has a house there:** a cat whose home is open to anyone, whatever they do or don't do for it. A look gives everyone online with
 such a home and no plot one (`LaneRoom.Find`: the free one nearest a friend's, else the first free), the first to come first. A house
 stays when its owner leaves the game, until every plot is taken and somebody online has none: then the guest away longest makes room, and
-with no guest to go the player away longest; never one who is online or was in the last two minutes (a page loading again, an update),
+with no guest to go the player away longest; never one who is online or was in the last two minutes (a page loading again, an update; for an owner who keeps the lights off, a time by
+chance between half an hour and three hours),
 and nobody in the lane's first minute on a pod, while the worlds count their cats in again. With more cats online than plots they wait
 their turn and are told nothing. A home that is closed, or open to friends only, has no house: it is off the lane with the owner's
 choice (`VisitorsChanged`), so a door there never leads to a home that doesn't let any cat in, and its look comes back with it. A banned
-player's plot is freed. Being in the admins' preview world gets nobody a plot. What happens between looks (a cat comes, a home opens, a
+player's plot is freed, with the ban or at the next look. A cat who keeps the lights off gets a plot between five minutes and an hour after
+coming online without one, still there or not, so that a dark house coming up tells nothing of when they came. Being in the admins' preview world gets nobody a plot. What happens between looks (a cat comes, a home opens, a
 plot goes free) only brings the next look forward, by a second: everybody coming back after an update is one look and one message.
 A plot nobody has is a little garden, with nothing to tap.
 
@@ -765,7 +767,7 @@ The map's pin for Cat Homes Lane opens, in the map's sheet, the homes the player
 (`homesList.ts`): "Your home" and "Walk down the lane" (their front yard, or the lane's start) first, then a press on any other goes
 straight in, by `VisitHome`. The hub's `HomesToVisit` finds them (`HomeService.Visits.cs`): homes open to anyone, and friends' homes open
 to friends; friends first, then owners online, then by when their owners were last about, 500 at most, the rest by name. Without those of
-banned cats and of cats the player muted. "Home now" is said only of an owner whose windows on the lane could say it: not for friends
+banned cats, and of cats the player muted or who muted them. "Online" is said only of an owner whose windows on the lane could say it: not for friends
 alone, and not with the lights kept off, whose homes come last of their group in an order that has nothing to do with when they were about.
 It is a handful of queries however many homes there are, the long one read in the order of the index on when players were last about.
 What was found is kept with the connection, and the pages of 25 are read from that, so the list stays as it was when it was opened; a home
@@ -865,7 +867,8 @@ buttons. Nothing more on screen: the room bar and the dock stay as they are.
 
 A **mute** (`Mute`, an aggregate of its own, keyed by the pair: muter, muted) is the player's own choice, with no
 review: their browser stops showing the muted player's chat lines and bubbles (the room's history included, when they
-come into a room), while the muted cat itself still shows, and nobody else is affected. Not yourself, not twice, and at
+come into a room), while the muted cat itself still shows, and nobody else is affected.
+A muted cat can't come into the muter's home, and is sent out of it (`Home.MayVisit`), told only that the home isn't open to visitors. Not yourself, not twice, and at
 most 500 (`Mute.MaxMutes`). Mutes are saved, so they last across reloads, tabs and devices: the browser asks for them
 (`GetMutes`) when it connects, before any room, and every change is sent to all the player's tabs (`MutesChanged`).
 A muted cat's card says so and has Unmute; the friends list has a Muted section, to see and undo them all.

@@ -3532,6 +3532,38 @@ public sealed class GameHubTests
         await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
     }
 
+    [Test]
+    public async Task ACatMuted_IsSentOutOfThePlayersHome_AndToldNothingOfIt()
+    {
+        var home = HomeOf(Tom.Id);
+        home.CatsHere().Returns([Tom.Id, Felix]);
+        _mutes.MuteAsync(Tom.Id, Felix, Arg.Any<CancellationToken>()).Returns([new MutedPlayer(Felix, "Felix", FurColor.Black)]);
+        _homes.MustLeaveAsync(Tom.Id, Arg.Is<IReadOnlyCollection<Guid>>(c => c.SequenceEqual(new[] { Felix })), Arg.Any<CancellationToken>()).Returns([Felix]);
+
+        await Hub().Mute(Felix);
+
+        await home.Received(1).SendOut(Arg.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { Felix })), Arg.Is<string>(why => !why.Contains("mute")));
+    }
+
+    [Test]
+    public async Task TheListOfHomes_IsRefused_WhenAskedForFasterThanAnyoneCan_AndAnswersAgainAMomentLater()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UnixEpoch.AddYears(57));
+        _homes.FindToVisitAsync(Tom.Id, Arg.Any<string?>(), Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>()).Returns([]);
+        _homes.ReadToVisitAsync(Arg.Any<IReadOnlyList<HomeFound>>(), Arg.Any<CancellationToken>()).Returns([]);
+        var hub = Hub(clock);
+        for (var i = 0; i < GameHub.HomesAsks; i++)
+        {
+            await hub.HomesToVisit("mo", 0);
+        }
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.HomesToVisit("moc", 0));
+        clock.Advance(GameHub.HomesAsksWithin);
+
+        Assert.That(refused!.Message, Does.Contain("in a moment"));
+        Assert.That((await hub.HomesToVisit("moc", 0)).Total, Is.Zero);
+    }
+
     /// <summary>The lane gives plots by itself: neither the way to it nor an old page's tap on an empty one asks for any.</summary>
     [Test]
     public async Task ACatWithoutAHouseOnTheLane_ComesToItsStart_AndGetsNoPlotByIt()

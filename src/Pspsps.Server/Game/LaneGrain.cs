@@ -1,6 +1,7 @@
 using Orleans.Runtime;
 using Pspsps.Application.Homes;
 using Pspsps.Application.Rooms;
+using Pspsps.Domain.Homes;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Worlds;
 
@@ -42,6 +43,9 @@ internal sealed partial class LaneGrain(
     // Who is in one of the worlds everyone plays, and which of those with an open home still wait for a plot, the first first.
     private HashSet<Guid> _playing = [];
     private readonly List<Guid> _waiting = [];
+
+    // When each of those who keep their lights off may get theirs, by then online or not: neither their coming nor their going shows.
+    private readonly Dictionary<Guid, DateTimeOffset> _dark = [];
     private DateTimeOffset _upSince;
 
     // Whether every world said who is in it, a while after the lane came up: an update takes the worlds down with it, whose
@@ -230,12 +234,39 @@ internal sealed partial class LaneGrain(
         var housed = houses.Where(house => house.IsOpen && plots.Contains(house.PlotId)).Select(house => house.OwnerId).ToHashSet();
         var known = _waiting.ToHashSet();
         _waiting.AddRange(_playing.Where(player => !known.Contains(player)));
-        _waiting.RemoveAll(player => housed.Contains(player) || !online.Contains(player));
+        _waiting.RemoveAll(player => housed.Contains(player) || !(online.Contains(player) || _dark.ContainsKey(player)));
         var open = await lane.OpenAsync(_waiting, CancellationToken.None);
-        _waiting.RemoveAll(player => !open.Contains(player));
+        _waiting.RemoveAll(player => !open.ContainsKey(player));
+        HideTheDark(open);
+        var now = time.GetUtcNow();
+        var ready = _waiting.Where(player => !_dark.TryGetValue(player, out var when) || now >= when).Take(plots.Count).ToLookup(player => _playing.Contains(player));
         // One whose page loads again keeps their place, and gets a plot once they are back.
-        var next = _waiting.Where(_playing.Contains).Take(plots.Count).ToList();
-        return (next.Count > 0 && await lane.GiveAsync(next, plots, _sure ? online : null, CancellationToken.None)) || closed;
+        List<Guid> here = [.. ready[true]];
+        var given = here.Count > 0 && await lane.GiveAsync(here, plots, _sure ? online : null, CancellationToken.None);
+        // The dark ones whose time came after they left: only where there is room, and not asked for again.
+        List<Guid> gone = [.. ready[false].Where(_dark.ContainsKey)];
+        if (gone.Count > 0)
+        {
+            given |= await lane.GiveAsync(gone, plots, null, CancellationToken.None);
+            gone.ForEach(player => _dark.Remove(player));
+            _waiting.RemoveAll(gone.Contains);
+        }
+
+        return given || closed;
+    }
+
+    // Sets, for each of the <open> homes' owners who wait and keep their lights off, when they get a plot; forgets the others.
+    private void HideTheDark(IReadOnlyDictionary<Guid, bool> open)
+    {
+        foreach (var player in _dark.Keys.Where(player => !open.GetValueOrDefault(player)).ToList())
+        {
+            _dark.Remove(player);
+        }
+
+        foreach (var (player, _) in open.Where(home => home.Value && _playing.Contains(home.Key)))
+        {
+            _dark.TryAdd(player, time.GetUtcNow() + LaneRoom.DarkWait(Random.Shared.NextDouble()));
+        }
     }
 
     // Owners online are seen now, every minute: what says later who was away longest. Whoever is gone was seen until then: a

@@ -1323,8 +1323,8 @@ export class Overlay {
    * A short message over the room. <inDialog>: said in the open card or list too (the toast is behind it); not for news of
    * the room (a track put on), which mustn't overwrite what the open dialog says, nor show on the world list.
    */
-  toast(message: string, inDialog = true): void {
-    this.tell(message, inDialog, false);
+  toast(message: string, inDialog = true, forMs = 4000): void {
+    this.tell(message, inDialog, false, forMs);
   }
 
   /** What went wrong, said as toast() says things: on the start screen or the world list it is an error, in red. */
@@ -1332,7 +1332,7 @@ export class Overlay {
     this.tell(message, true, true);
   }
 
-  private tell(message: string, inDialog: boolean, error: boolean): void {
+  private tell(message: string, inDialog: boolean, error: boolean, forMs = 4000): void {
     const line = inDialog ? this.dialog?.element.querySelector<HTMLElement>("#dialog-message") : null;
     if (line) {
       line.textContent = message;
@@ -1345,7 +1345,7 @@ export class Overlay {
     }
     toast.textContent = message;
     toast.classList.add("visible");
-    window.setTimeout(() => toast.classList.remove("visible"), 4000);
+    window.setTimeout(() => toast.classList.remove("visible"), forMs);
   }
 }
 

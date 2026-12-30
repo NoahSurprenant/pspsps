@@ -21,8 +21,9 @@ What the server keeps about who plays and where from, and who sees it: the game'
   time, not each visit. Kept as long as the player's cat.
 - **Homes.** Who may visit a player's home: any cat, from when their cat is made until they choose their friends or nobody. A home open to
   anyone is seen by every player, on Cat Homes Lane and in the map's list of homes, with its owner's name and fur, and whether they are
-  online, unless they keep their lights off. When they were last in the game is not told, though homes are listed by it, except those with
-  the lights off. Kept as long as the player's cat.
+  online, unless they keep their lights off; then their house also comes up and goes at times of its own, minutes to hours after they
+  came or left (what they do themselves, painting it or closing the home, shows at once). When they were last in the game is not
+  told, though homes are listed by it, except those with the lights off. Kept as long as the player's cat.
 - **Bans.** A banned network keeps its hash, the banned player it was banned with, why, by whom and until when (a day or
   a week at most), until it ends or is lifted; then it is deleted too. The admins' audit trail keeps a label for it, the
   first 8 hex digits of the hash, never the address.

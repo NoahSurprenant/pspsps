@@ -78,6 +78,25 @@ public sealed class LaneRoomTests
         Assert.That(LaneRoom.Find(Plots, there, Now)?.MakesRoom, Is.EqualTo(there[2].OwnerId));
     }
 
+    /// <summary>However long ago exactly: a dark house that goes tells no more than that its owner was away for some of the last hours.</summary>
+    [Test]
+    public void ADarkHouse_StaysLonger_ByAChance_AndGoesWithinThreeHours()
+    {
+        var hidden = Guid.NewGuid();
+        List<TimeSpan> stays = [];
+        for (var second = 0; second < 9000; second += 450)
+        {
+            var left = Now + TimeSpan.FromSeconds(second);
+            Neighbour[] there = [new("lane-1", hidden, true, left, false, IsDark: true)];
+            var minutes = Enumerable.Range(0, 200).First(minute => LaneRoom.Find(["lane-1"], there, left + TimeSpan.FromMinutes(minute)) is not null);
+            stays.Add(TimeSpan.FromMinutes(minutes));
+        }
+
+        Assert.That(stays, Is.All.InRange(LaneRoom.DarkAwayAtLeast, LaneRoom.DarkAwayAtLeast + LaneRoom.DarkAwayMore));
+        Assert.That(stays.Max() - stays.Min(), Is.GreaterThan(TimeSpan.FromHours(1)));
+        Assert.That((LaneRoom.DarkWait(0), LaneRoom.DarkWait(1)), Is.EqualTo((LaneRoom.DarkSoonest, LaneRoom.DarkLatest)));
+    }
+
     private static readonly RoomDefinition Lane = new("lane", "Lane", 20, 20, new Position(0, -8), 20)
     {
         Place = new WorldPlace(0, 0),

@@ -33,7 +33,7 @@ internal sealed partial class HomeService
             var here = await open.Where(p => !p.LightsOff && online.Contains(p.Id))
                 .OrderBy(p => p.DisplayName).ThenBy(p => p.Id)
                 .Select(p => p.Id).Take(IHomeService.MostFound).ToListAsync(cancellationToken);
-            found.AddRange(here.Select(id => new HomeFound(id, IsFriend: false, IsHome: true)));
+            found.AddRange(here.Select(id => new HomeFound(id, IsFriend: false, IsOnline: true)));
         }
 
         var away = open.Where(p => !p.LightsOff && !online.Contains(p.Id)).OrderByDescending(p => p.LastKnown).ThenByDescending(p => p.Id);
@@ -60,7 +60,7 @@ internal sealed partial class HomeService
             .. from home in found
                let owner = owners.GetValueOrDefault(home.OwnerId)
                where owner is not null && (owner.Visitors == HomeVisitors.Anyone || (home.IsFriend && owner.Visitors == HomeVisitors.Friends))
-               select new HomeToVisit(owner.Id, owner.DisplayName, owner.FurColor, home.IsFriend, home.IsHome),
+               select new HomeToVisit(owner.Id, owner.DisplayName, owner.FurColor, home.IsFriend, home.IsOnline),
         ];
     }
 
@@ -69,7 +69,9 @@ internal sealed partial class HomeService
     {
         var now = time.GetUtcNow();
         var banned = db.Moderation.Where(m => m.BanReason != null && (m.BannedUntil == null || m.BannedUntil > now)).Select(m => m.PlayerId);
-        var muted = db.Mutes.Where(m => m.MuterId == visitorId).Select(m => m.MutedId);
+        // Muted by the player, or the player by them (who then doesn't let them in: Home.MayVisit).
+        var muted = db.Mutes.Where(m => m.MuterId == visitorId).Select(m => m.MutedId)
+            .Concat(db.Mutes.Where(m => m.MutedId == visitorId).Select(m => m.MuterId));
         var players = db.Players.AsNoTracking().Where(p => p.Id != visitorId && !banned.Contains(p.Id) && !muted.Contains(p.Id));
         // What no name has, the database can't be asked for: a NUL, half of a character.
         var text = string.Concat((name ?? "").Where(c => !char.IsControl(c) && !char.IsSurrogate(c))).Trim();
@@ -105,12 +107,12 @@ internal sealed partial class HomeService
         return
         [
             .. homes
-                .Select(home => (home.Id, home.IsDark, IsHome: home.IsOpen && !home.IsDark && about.Contains(home.Id), home.LastKnown))
-                .OrderByDescending(home => home.IsHome)
+                .Select(home => (home.Id, home.IsDark, IsOnline: home.IsOpen && !home.IsDark && about.Contains(home.Id), home.LastKnown))
+                .OrderByDescending(home => home.IsOnline)
                 .ThenBy(home => home.IsDark)
                 .ThenByDescending(home => home.IsDark ? default : home.LastKnown)
                 .ThenByDescending(home => home.Id)
-                .Select(home => new HomeFound(home.Id, IsFriend: true, home.IsHome)),
+                .Select(home => new HomeFound(home.Id, IsFriend: true, home.IsOnline)),
         ];
     }
 
@@ -119,6 +121,6 @@ internal sealed partial class HomeService
         var room = IHomeService.MostFound - already;
         return room <= 0
             ? []
-            : (await owners.Take(room).ToListAsync(cancellationToken)).Select(id => new HomeFound(id, IsFriend: false, IsHome: false));
+            : (await owners.Take(room).ToListAsync(cancellationToken)).Select(id => new HomeFound(id, IsFriend: false, IsOnline: false));
     }
 }

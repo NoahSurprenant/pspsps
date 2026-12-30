@@ -96,7 +96,7 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
     await page.keyboard.press("Enter");
     await expect(page).toHaveTitle(/'s home · pspsps$/, { timeout: 30_000 });
     await page.getByLabel("Who can visit").selectOption("Friends");
-    await expect(page.getByText("Your house is off Cat Homes Lane, its look kept.")).toBeVisible();
+    await expect(page.getByText("It has no house on Cat Homes Lane; its look is kept.")).toBeVisible();
     await expect(page.getByLabel("Keep my lights off")).toBeHidden();
     await expect.poll(() => plotOf(tom.page, me), { message: "the others see it gone", timeout: 20_000 }).toBeUndefined();
     await expect(house).toHaveCount(0);
@@ -164,11 +164,11 @@ test("any open home is in the map's list, plot or not, and a press goes straight
     await expect(page.getByRole("dialog", { name: "World map" })).toBeVisible();
     await page.keyboard.press("Escape");
 
-    const friend = { playerId: "friend", displayName: "Mochi", furColor: "Orange", isFriend: true, isHome: true };
+    const friend = { playerId: "friend", displayName: "Mochi", furColor: "Orange", isFriend: true, isOnline: true };
     const furs = ["Grey", "Cream", "Black", "Tuxedo", "Calico", "White"];
     const names = ["Biscuit", "Olive", "Waffles", "Clover", "Shadow", "Noodle", "Pepper", "Pumpkin", "Ziggy", "Tofu", "Duchess", "Sir Fluffington"];
-    const many = [friend, { ...friend, playerId: "away", displayName: "Miso", furColor: "Siamese", isHome: false },
-      ...names.map((displayName, i) => ({ playerId: String(i), displayName, furColor: furs[i % furs.length], isFriend: false, isHome: i < 4 }))];
+    const many = [friend, { ...friend, playerId: "away", displayName: "Miso", furColor: "Siamese", isOnline: false },
+      ...names.map((displayName, i) => ({ playerId: String(i), displayName, furColor: furs[i % furs.length], isFriend: false, isOnline: i < 4 }))];
     for (const [what, homes] of [["none", []], ["many", many]] as const) {
       await page.evaluate((pretend) => window.pspsps?.pretendHomes(pretend), { homes, total: homes.length, next: null });
       await openHomes();

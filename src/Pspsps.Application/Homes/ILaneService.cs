@@ -4,7 +4,7 @@ namespace Pspsps.Application.Homes;
 
 /// <summary>
 /// A house on the lane: its plot, whose it is, how it looks, whether its owner keeps the lights off, and whether the home is
-/// open to anyone: one that no longer is goes.
+/// open to anyone (never a banned cat's): one that no longer is goes.
 /// </summary>
 public sealed record LaneHouse(
     string PlotId, Guid OwnerId, string OwnerName, bool IsGuest, DateTimeOffset LastSeen, HouseLook Look, bool LightsOff, bool IsOpen);
@@ -18,8 +18,11 @@ public interface ILaneService
     /// <summary>Every house on the lane, by plot.</summary>
     Task<IReadOnlyList<LaneHouse>> ListAsync(CancellationToken cancellationToken);
 
-    /// <summary>Which of these players have a home open to anyone, and so a house to put on the lane; none who is banned.</summary>
-    Task<IReadOnlySet<Guid>> OpenAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken cancellationToken);
+    /// <summary>
+    /// Which of these players have a home open to anyone, and so a house to put on the lane, each with whether they keep its
+    /// lights off; none who is banned.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, bool>> OpenAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken cancellationToken);
 
     /// <summary>
     /// Gives these <paramref name="newcomers"/> a plot each among <paramref name="plots"/> (the ones the lane has now), the first
@@ -30,7 +33,7 @@ public interface ILaneService
     Task<bool> GiveAsync(
         IReadOnlyList<Guid> newcomers, IReadOnlyList<string> plots, IReadOnlySet<Guid>? online, CancellationToken cancellationToken);
 
-    /// <summary>Takes every house off the lane whose home is no longer open to anyone; how it looks stays.</summary>
+    /// <summary>Takes every house off the lane whose home is no longer open to anyone, or whose owner is banned; how it looks stays.</summary>
     Task ClearClosedAsync(CancellationToken cancellationToken);
 
     /// <summary>Notes that these owners were online <paramref name="ago"/>, unless they were seen since: what says who was away longest.</summary>

@@ -190,25 +190,25 @@ public sealed class Home
     /// <summary>
     /// Whether <paramref name="playerId"/> may come in (or stay) to <paramref name="ownerId"/>'s home, which lets in
     /// <paramref name="visitors"/>: the owner always; anyone else as the owner chose, where <paramref name="areFriends"/>
-    /// says whether they are the owner's friends. Read without the home's furniture.
+    /// says whether they are the owner's friends; but nobody the owner muted. Read without the home's furniture.
     /// </summary>
-    public static bool MayVisit(Guid ownerId, HomeVisitors visitors, Guid playerId, bool areFriends) =>
-        playerId == ownerId || visitors switch
+    public static bool MayVisit(Guid ownerId, HomeVisitors visitors, Guid playerId, bool areFriends, bool isMuted = false) =>
+        playerId == ownerId || (!isMuted && visitors switch
         {
             HomeVisitors.Anyone => true,
             HomeVisitors.Friends => areFriends,
             _ => false,
-        };
+        });
 
-    /// <summary>Checks the visiting rule (<see cref="MayVisit(Guid, HomeVisitors, Guid, bool)"/>), saying why not.</summary>
-    public static void EnsureCanVisit(Guid ownerId, HomeVisitors visitors, Guid playerId, bool areFriends)
+    /// <summary>Checks the visiting rule (<see cref="MayVisit(Guid, HomeVisitors, Guid, bool, bool)"/>), saying why not; a muted cat is told what one is of a closed home.</summary>
+    public static void EnsureCanVisit(Guid ownerId, HomeVisitors visitors, Guid playerId, bool areFriends, bool isMuted = false)
     {
-        if (MayVisit(ownerId, visitors, playerId, areFriends))
+        if (MayVisit(ownerId, visitors, playerId, areFriends, isMuted))
         {
             return;
         }
 
-        throw new DomainException(visitors == HomeVisitors.Nobody
+        throw new DomainException(isMuted || visitors == HomeVisitors.Nobody
             ? "That home isn't open to visitors right now."
             : "Only friends can visit that home.");
     }

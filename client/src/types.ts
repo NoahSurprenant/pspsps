@@ -622,13 +622,13 @@ export interface Friend extends PlayerCard {
   place: FriendPlace | null;
 }
 
-/** A home the player may go into (Contracts.cs, HomeToVisitView): whose, whether they are a friend, and home now where anyone may know. */
+/** A home the player may go into (Contracts.cs, HomeToVisitView): whose, whether they are a friend, and online where anyone may know. */
 export interface HomeToVisit {
   playerId: string;
   displayName: string;
   furColor: FurColor;
   isFriend: boolean;
-  isHome: boolean;
+  isOnline: boolean;
 }
 
 /** A page of them (HomesToVisitView): how many there are in all, and where the next page starts. */

@@ -44,7 +44,8 @@ import { cannotReach } from "./approach";
 import { catalogueStand, goRead } from "./catalogue";
 import { outfitOf as outfitFrom, outfitOfDrawn, withGems, type Outfit, type Wearing } from "./outfit";
 import {
-  canVisitFromCard, decoratingHint, furnitureLeft, isOwnHome, pieceAt, propOf, propsOf, visitorsMessage, type Decorating,
+  canVisitFromCard, decoratingHint, furnitureLeft, isOwnHome, pieceAt, propOf, propsOf, openHomeNote, tellsOpenHome, visitorsMessage,
+  type Decorating,
 } from "./home";
 import type { HomesActions } from "./homesList";
 import { friendAsks, type FriendAction } from "./friends";
@@ -1671,6 +1672,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
   );
   overlay.setChatMute(chatMute);
   overlay.setTourGuide(showsGiveTour(snapshot.cats.find((cat) => cat.playerId === me?.id) ?? me, Boolean(snapshot.home)));
+  if (home && !snapshot.notice && isOwnHome(home, me?.id) && tellsOpenHome(home, localStorage)) overlay.toast(openHomeNote, false, 9000);
   showNotice();
   showFishButton();
   // Whose house is whose: the player's own is "your house" (the bars don't know who the player is).

@@ -3,14 +3,16 @@ import { HomesFound, homeName, searchFrom } from "./homesList";
 import type { HomeToVisit } from "./types";
 
 const home = (playerId: string, over: Partial<HomeToVisit> = {}): HomeToVisit =>
-  ({ playerId, displayName: `Cat ${playerId}`, furColor: "Grey", isFriend: false, isHome: false, ...over });
+  ({ playerId, displayName: `Cat ${playerId}`, furColor: "Grey", isFriend: false, isOnline: false, ...over });
 
 describe("the homes to visit", () => {
   it("joins its pages in their order, each home once", () => {
     const found = new HomesFound();
 
     expect(found.take(found.look(""), { homes: [home("a"), home("b")], total: 3, next: 25 })).toBe(true);
-    found.take(found.more(), { homes: [home("b"), home("c")], total: 3, next: null });
+    const more = found.more();
+    expect(more?.from).toBe(25);
+    found.take(more?.asked ?? 0, { homes: [home("b"), home("c")], total: 3, next: null });
 
     expect(found.homes.map(({ playerId }) => playerId)).toEqual(["a", "b", "c"]);
     expect([found.next, found.empty]).toEqual([null, ""]);
@@ -24,6 +26,17 @@ describe("the homes to visit", () => {
     expect(found.take(last, { homes: [home("mochi")], total: 1, next: null })).toBe(true);
     expect(found.take(slow, { homes: [home("momo")], total: 1, next: null })).toBe(false);
     expect(found.homes.map(({ playerId }) => playerId)).toEqual(["mochi"]);
+  });
+
+  it("has none of the homes before, nor a way to more of them, from the moment another name is looked for, also when that fails", () => {
+    const found = new HomesFound();
+    found.take(found.look(""), { homes: [home("a")], total: 40, next: 25 });
+    const more = found.more();
+    const search = found.look("mochi");
+
+    expect([found.homes, found.more()]).toEqual([[], undefined]);
+    expect(found.take(more?.asked ?? 0, { homes: [home("b")], total: 40, next: 50 })).toBe(false);
+    expect([found.isLast(more?.asked ?? 0), found.isLast(search), found.homes, found.next]).toEqual([false, true, [], null]);
   });
 
   it("can be searched once there are more than a dozen, and goes on being so while few are found", () => {
@@ -48,6 +61,6 @@ describe("the homes to visit", () => {
 
   it("calls a home by its owner, and says what its marks do", () => {
     expect(homeName(home("a"))).toBe("Visit Cat a's home");
-    expect(homeName(home("a", { isFriend: true, isHome: true }))).toBe("Visit Cat a's home, your friend, home now");
+    expect(homeName(home("a", { isFriend: true, isOnline: true }))).toBe("Visit Cat a's home, your friend, online");
   });
 });

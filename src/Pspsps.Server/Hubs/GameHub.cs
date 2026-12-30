@@ -2150,8 +2150,16 @@ public sealed partial class GameHub(
         Views(await mutes.ListAsync(PlayerId, Context.ConnectionAborted));
 
     /// <summary>Mutes the cat: this player's tabs stop showing its chat. Every tab of the player is told.</summary>
-    public Task<IReadOnlyList<MutedView>> Mute(Guid playerId) =>
-        ChangeMutes(() => mutes.MuteAsync(PlayerId, playerId, Context.ConnectionAborted));
+    public async Task<IReadOnlyList<MutedView>> Mute(Guid playerId)
+    {
+        var after = await ChangeMutes(() => mutes.MuteAsync(PlayerId, playerId, Context.ConnectionAborted));
+        await SendMutedOutOfMyHome(playerId);
+        return after;
+    }
+
+    // A cat the player muted may not be in their home any more; it is told no more than of a home that closed.
+    private Task SendMutedOutOfMyHome(Guid mutedId) => SendOutWhoMayNotStay(
+        PlayerId, [mutedId], () => Task.FromResult("That home isn't open to visitors any more, so you had to leave."));
 
     /// <summary>Unmutes the cat. Every tab of the player is told.</summary>
     public Task<IReadOnlyList<MutedView>> Unmute(Guid playerId) =>
@@ -2212,6 +2220,7 @@ public sealed partial class GameHub(
         if (outcome.MuteAdded)
         {
             await TellMutes(receipt.Mutes);
+            await SendMutedOutOfMyHome(playerId);
         }
 
         return receipt;

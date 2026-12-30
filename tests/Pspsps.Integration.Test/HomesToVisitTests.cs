@@ -76,13 +76,13 @@ public sealed class HomesToVisitTests
 
         Assert.That(found, Is.EqualTo(new[]
         {
-            new HomeFound(friendsOnly, IsFriend: true, IsHome: false),
-            new HomeFound(friendAway, IsFriend: true, IsHome: false),
-            new HomeFound(friendDark, IsFriend: true, IsHome: false),
-            new HomeFound(here, IsFriend: false, IsHome: true),
-            new HomeFound(lately, IsFriend: false, IsHome: false),
-            new HomeFound(longAgo, IsFriend: false, IsHome: false),
-            new HomeFound(darkHere, IsFriend: false, IsHome: false),
+            new HomeFound(friendsOnly, IsFriend: true, IsOnline: false),
+            new HomeFound(friendAway, IsFriend: true, IsOnline: false),
+            new HomeFound(friendDark, IsFriend: true, IsOnline: false),
+            new HomeFound(here, IsFriend: false, IsOnline: true),
+            new HomeFound(lately, IsFriend: false, IsOnline: false),
+            new HomeFound(longAgo, IsFriend: false, IsOnline: false),
+            new HomeFound(darkHere, IsFriend: false, IsOnline: false),
         }));
     }
 
@@ -101,6 +101,7 @@ public sealed class HomesToVisitTests
         await LetInAsync(closedFriend, HomeVisitors.Nobody);
         await LetInAsync(friendsOnly, HomeVisitors.Friends);
         await Game.Get<IMuteService>().MuteAsync(me, muted, CancellationToken.None);
+        await Game.Get<IMuteService>().MuteAsync(await CatAsync(name + "r", TimeSpan.Zero), me, CancellationToken.None);
         var admin = Guid.NewGuid();
         var standing = PlayerModeration.For(banned);
         standing.BanFor(Moderator.Of(admin, new HashSet<Guid> { admin }), "Spam", null, DateTimeOffset.UtcNow);
@@ -158,6 +159,33 @@ public sealed class HomesToVisitTests
         });
     }
 
+    [Test]
+    public async Task ACatTheOwnerMutes_IsSentOutOfTheirHome_AndCannotComeBack_UntilItIsUnmuted()
+    {
+        var (tom, his) = await Game.ConnectGuestAsync();
+        var (felix, hers) = await Game.ConnectGuestAsync();
+        await using var one = his;
+        await using var two = hers;
+        await BefriendAsync(tom.Id, felix.Id);
+        await his.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+        await his.InvokeAsync<RoomSnapshot>("GoHome");
+        await hers.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+        await hers.InvokeAsync<RoomSnapshot>("VisitHome", tom.Id);
+        var sees = new Recorder(his);
+
+        await his.InvokeAsync<List<MutedView>>("Mute", felix.Id);
+        await sees.Next<Guid>("CatLeft", id => id == felix.Id);
+        await hers.InvokeAsync<RoomSnapshot>("GoToRoom", "town-square");
+        var refused = await Assert.ThrowsAsync<HubException>(() => hers.InvokeAsync<RoomSnapshot>("VisitHome", tom.Id));
+        var open = await Homes.OpenToAsync(felix.Id, [tom.Id], CancellationToken.None);
+        await his.InvokeAsync<List<MutedView>>("Unmute", felix.Id);
+        var back = await hers.InvokeAsync<RoomSnapshot>("VisitHome", tom.Id);
+
+        Assert.That(refused!.Message, Does.Contain("isn't open to visitors right now"));
+        Assert.That(open, Is.Empty);
+        Assert.That(back.Home!.OwnerId, Is.EqualTo(tom.Id));
+    }
+
     /// <summary>Without a plot (there is no lane here), and closed between the list and the press.</summary>
     [Test]
     public async Task AHomeInTheList_IsWalkedInto_AndOneClosedMeanwhile_SaysSo()
@@ -180,7 +208,7 @@ public sealed class HomesToVisitTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(listed.Homes, Is.EqualTo(new[] { new HomeToVisitView(tom.Id, name, tom.FurColor.ToString(), IsFriend: false, IsHome: true) }));
+            Assert.That(listed.Homes, Is.EqualTo(new[] { new HomeToVisitView(tom.Id, name, tom.FurColor.ToString(), IsFriend: false, IsOnline: true) }));
             Assert.That(closed!.Message, Does.Contain("That home isn't open to visitors right now."));
             Assert.That(again.Homes, Is.Empty);
             Assert.That(inside.Home!.OwnerId, Is.EqualTo(tom.Id));

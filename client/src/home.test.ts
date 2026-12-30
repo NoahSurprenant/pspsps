@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canVisitFromCard, countOf, decoratingHint, furnitureLeft, isOwnHome, newer, pieceAt, propOf, propsOf, visitorChoices,
-  visitorsMessage,
+  tellsOpenHome, visitorsMessage,
 } from "./home";
 import type { FurnitureView, HomeView, Shop, ShopItem } from "./types";
 
@@ -106,9 +106,19 @@ describe("visitors", () => {
   });
 
   it("says what the choice means for the house on the lane, only when it changes that", () => {
-    expect(visitorsMessage("Anyone", "Friends", true)).toBe("Any cat can visit now. Your house goes up on Cat Homes Lane.");
-    expect(visitorsMessage("Nobody", "Anyone", true)).toBe("Nobody can visit now. Your house is off Cat Homes Lane, its look kept.");
+    expect(visitorsMessage("Anyone", "Friends", true)).toBe("Any cat can visit now. Your house goes up on Cat Homes Lane when there's room.");
+    expect(visitorsMessage("Nobody", "Anyone", true)).toBe("Nobody can visit now. It has no house on Cat Homes Lane; its look is kept.");
     expect(visitorsMessage("Friends", "Nobody", true)).toBe("Only your friends can visit now.");
+  });
+
+  it("tells a new cat once that its home is open, and nobody who changed theirs or was told", () => {
+    const kept = new Map<string, string>();
+    const store = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };
+    const fresh = { ownerId: "tom", visitors: "Anyone", version: 0 } as const;
+
+    expect([{ ...fresh, version: 1 }, { ...fresh, visitors: "Friends" as const }].map((each) => tellsOpenHome(each, store))).toEqual([false, false]);
+    expect([tellsOpenHome(fresh, store), tellsOpenHome(fresh, store), tellsOpenHome({ ...fresh, ownerId: "felix" }, store)]).toEqual([true, false, true]);
+    expect(tellsOpenHome(fresh, { getItem: () => { throw new Error("no storage"); }, setItem: () => undefined })).toBe(false);
   });
 
   it("knows the player's own home", () => {

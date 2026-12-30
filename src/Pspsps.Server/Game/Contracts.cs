@@ -1208,14 +1208,14 @@ public sealed record ShopView(
 
 /// <summary>
 /// A home the player may go into, on the map's list of them: whose, their fur (their face), whether they are the player's friend,
-/// and whether they are home now, where anyone may know that.
+/// and whether they are online, where anyone may know that.
 /// </summary>
-public sealed record HomeToVisitView(Guid PlayerId, string DisplayName, string FurColor, bool IsFriend, bool IsHome)
+public sealed record HomeToVisitView(Guid PlayerId, string DisplayName, string FurColor, bool IsFriend, bool IsOnline)
 {
     public static HomeToVisitView From(HomeToVisit home)
     {
         ArgumentNullException.ThrowIfNull(home);
-        return new(home.OwnerId, home.OwnerName, home.FurColor.ToString(), home.IsFriend, home.IsHome);
+        return new(home.OwnerId, home.OwnerName, home.FurColor.ToString(), home.IsFriend, home.IsOnline);
     }
 }
 

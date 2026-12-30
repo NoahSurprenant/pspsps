@@ -32,11 +32,11 @@ const striped: Mat = ([x, y, z], { door }) => {
   return [flat(0.94, 0.36, middle, rim(door), 0), flat(0.88, 0.3, middle, door, 1), ...[-0.29, 0, 0.29].map((side) => flat(0.13, 0.28, [x + side, y, z - 0.33], "#fff8ec", 2))];
 };
 
-/** Sticks laid side by side, each as long as it grew, tied with two strings. */
+/** Sticks laid side by side, each as long as it grew, dark between them. */
 const sticks: Mat = ([x, y, z], { door }) => [
+  flat(0.66, 0.33, [x, y, z - 0.33], rim(door), 0),
   ...[0.74, 0.86, 0.7, 0.8].map((long, i) =>
-    tube(0.085, long, [x + (i % 2 ? 0.03 : -0.03), y + 0.01, z - 0.2 - i * 0.087], i % 2 ? lighter(door, 0.4) : door, { sides: 7, plain: true, turn: [0, 0, Math.PI / 2] })),
-  ...[-0.24, 0.24].map((side) => box(0.035, 0.05, 0.36, [x + side, y + 0.036, z - 0.33], rim(door), { plain: true })),
+    tube(0.066, long, [x + (i % 2 ? 0.03 : -0.03), y + 0.022, z - 0.2 - i * 0.087], i % 2 ? lighter(door, 0.4) : door, { sides: 7, plain: true, turn: [0, 0, Math.PI / 2] })),
 ];
 
 /** A fish, cut out of a box with claws. */

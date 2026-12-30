@@ -7,10 +7,10 @@ namespace Pspsps.Application.Homes;
 /// A home a player may go into, as it was found: whether its owner is their friend, and whether that owner is about, where that
 /// is shown to anyone at all (never one who keeps their lights off).
 /// </summary>
-public sealed record HomeFound(Guid OwnerId, bool IsFriend, bool IsHome);
+public sealed record HomeFound(Guid OwnerId, bool IsFriend, bool IsOnline);
 
 /// <summary>A home found, with its owner's name and fur.</summary>
-public sealed record HomeToVisit(Guid OwnerId, string OwnerName, FurColor FurColor, bool IsFriend, bool IsHome);
+public sealed record HomeToVisit(Guid OwnerId, string OwnerName, FurColor FurColor, bool IsFriend, bool IsOnline);
 
 /// <summary>
 /// Players' homes: their furniture and who may visit. Each change is the <see cref="Home"/>'s rule, saved; a refused one
@@ -27,7 +27,7 @@ public interface IHomeService
 
     /// <summary>
     /// Checks <paramref name="visitorId"/> may come into <paramref name="ownerId"/>'s home (refused when the owner doesn't
-    /// let them in); returns the owner's name.
+    /// let them in, or muted them); returns the owner's name.
     /// </summary>
     Task<string> VisitAsync(Guid visitorId, Guid ownerId, CancellationToken cancellationToken);
 
@@ -39,7 +39,7 @@ public interface IHomeService
     /// Every home (up to <see cref="MostFound"/>) the player may go into, on the lane or not, with <paramref name="name"/> in its
     /// owner's if given: friends' first, then those of the owners <paramref name="online"/>, then by when their owners were last
     /// about; owners who keep their lights off last, in an order that tells nothing of when they were. Without the player's own,
-    /// and those of banned cats and of cats the player muted.
+    /// and those of banned cats, and of cats the player muted or who muted them.
     /// </summary>
     Task<IReadOnlyList<HomeFound>> FindToVisitAsync(
         Guid visitorId, string? name, IReadOnlyCollection<Guid> online, CancellationToken cancellationToken);

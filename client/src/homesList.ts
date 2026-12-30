@@ -37,14 +37,19 @@ export class HomesFound {
     return ++this.asked;
   }
 
-  /** Another page of the same. */
-  more(): number {
-    return ++this.asked;
+  /** Another page of the same, if there is one: not while another name is looked for. */
+  more(): { asked: number; from: number } | undefined {
+    return this.next === null ? undefined : { asked: ++this.asked, from: this.next };
   }
 
-  /** Takes the page that request <asked> came back with; false for one asked before the last, which nobody waits for any more. */
+  /** Whether <asked> was the last request: one before it nobody waits for any more, whatever came of it. */
+  isLast(asked: number): boolean {
+    return asked === this.asked;
+  }
+
+  /** Takes the page that request <asked> came back with; false for one that isn't the last (isLast). */
   take(asked: number, page: HomesPage): boolean {
-    if (asked !== this.asked) return false;
+    if (!this.isLast(asked)) return false;
     const known = new Set(this.homes.map(({ playerId }) => playerId));
     this.homes = [...this.homes, ...page.homes.filter(({ playerId }) => !known.has(playerId))];
     this.next = page.next;
@@ -60,8 +65,8 @@ export class HomesFound {
 }
 
 /** What a home's button is called: whose it is, and what its marks say. */
-export const homeName = ({ displayName, isFriend, isHome }: HomeToVisit): string =>
-  [`Visit ${displayName}'s home`, ...(isFriend ? ["your friend"] : []), ...(isHome ? ["home now"] : [])].join(", ");
+export const homeName = ({ displayName, isFriend, isOnline }: HomeToVisit): string =>
+  [`Visit ${displayName}'s home`, ...(isFriend ? ["your friend"] : []), ...(isOnline ? ["online"] : [])].join(", ");
 
 /** How long the search waits for the next letter, in milliseconds. */
 const typing = 250;
@@ -86,11 +91,14 @@ export function homesPanel(actions: HomesActions, ownHome: boolean, back: () => 
   list.setAttribute("aria-label", "Homes to visit");
   const said = el("p", { className: "homes-said" });
   said.setAttribute("role", "status");
-  const more = press("More homes", () => void ask(found.more(), found.next ?? 0, true), "homes-more");
+  const more = press("More homes", () => {
+    const next = found.more();
+    if (next) void ask(next.asked, next.from, true);
+  }, "homes-more");
   more.hidden = true;
 
   const row = (home: HomeToVisit): HTMLElement => {
-    const where = el("span", { className: "where online", text: home.isHome ? "Home now" : "" });
+    const where = el("span", { className: "where online", text: home.isOnline ? "Online" : "" });
     const name = el("span", { className: "name", text: home.displayName }, ...(home.isFriend ? drawnWords("♥") : []));
     const visit = press("", () => {
       where.className = "where";
@@ -116,17 +124,24 @@ export function homesPanel(actions: HomesActions, ownHome: boolean, back: () => 
       if (goOn) added[0]?.querySelector("button")?.focus();
       more.hidden = found.next === null;
     } catch (error) {
-      said.textContent = actions.message(error);
+      if (found.isLast(asked)) said.textContent = actions.message(error);
     }
+  };
+  // The homes of the name before go at once, and with them the way to more of them, whatever comes of looking.
+  const look = (name: string): void => {
+    const asked = found.look(name);
+    list.replaceChildren();
+    more.hidden = true;
+    said.textContent = "Looking for homes…";
+    void ask(asked, 0);
   };
   let wait = 0;
   search.addEventListener("input", () => {
     window.clearTimeout(wait);
-    wait = window.setTimeout(() => void ask(found.look(search.value), 0), typing);
+    wait = window.setTimeout(() => look(search.value), typing);
   });
 
-  said.textContent = "Looking for homes…";
-  void ask(found.look(""), 0);
+  look("");
   const { walkTheLane } = actions;
   return el("div", { className: "homes" },
     el("div", { className: "actions homes-ways" },

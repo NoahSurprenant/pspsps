@@ -26,7 +26,8 @@ internal sealed partial class HomeService(IApplicationDbContext db, TimeProvider
         var name = await OwnerNameAsync(ownerId, cancellationToken);
         var visitors = await VisitorsOfAsync(ownerId, cancellationToken);
         var friends = visitorId != ownerId && (await FriendsOfAsync(visitorId, [ownerId], cancellationToken)).Count > 0;
-        Home.EnsureCanVisit(ownerId, visitors, visitorId, friends);
+        var muted = await db.Mutes.AnyAsync(m => m.MuterId == ownerId && m.MutedId == visitorId, cancellationToken);
+        Home.EnsureCanVisit(ownerId, visitors, visitorId, friends, muted);
         return name;
     }
 
@@ -46,8 +47,9 @@ internal sealed partial class HomeService(IApplicationDbContext db, TimeProvider
             .Select(h => new { h.OwnerId, h.Visitors })
             .ToDictionaryAsync(h => h.OwnerId, h => h.Visitors, cancellationToken);
         var friends = await FriendsOfAsync(visitorId, ids, cancellationToken);
+        var muters = await db.Mutes.Where(m => m.MutedId == visitorId && ids.Contains(m.MuterId)).Select(m => m.MuterId).ToListAsync(cancellationToken);
         return ids
-            .Where(id => Home.MayVisit(id, visitors.GetValueOrDefault(id, Home.DefaultVisitors), visitorId, friends.Contains(id)))
+            .Where(id => Home.MayVisit(id, visitors.GetValueOrDefault(id, Home.DefaultVisitors), visitorId, friends.Contains(id), muters.Contains(id)))
             .ToHashSet();
     }
 
@@ -98,7 +100,8 @@ internal sealed partial class HomeService(IApplicationDbContext db, TimeProvider
         ArgumentNullException.ThrowIfNull(here);
         var visitors = await VisitorsOfAsync(ownerId, cancellationToken);
         var friends = await FriendsOfAsync(ownerId, [.. here], cancellationToken);
-        return [.. here.Where(id => !Home.MayVisit(ownerId, visitors, id, friends.Contains(id)))];
+        var muted = await db.Mutes.Where(m => m.MuterId == ownerId && here.Contains(m.MutedId)).Select(m => m.MutedId).ToListAsync(cancellationToken);
+        return [.. here.Where(id => !Home.MayVisit(ownerId, visitors, id, friends.Contains(id), muted.Contains(id)))];
     }
 
     // Reads the home (a new one when the owner never changed theirs), applies the change, saves. The home's Version is a

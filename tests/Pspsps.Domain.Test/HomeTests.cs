@@ -335,6 +335,19 @@ public sealed class HomeTests
     }
 
     [Test]
+    public void AMutedCat_MayNotComeIn_FriendOrNot_AndIsToldNoMoreThanOfAClosedHome()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(Home.MayVisit(Owner, HomeVisitors.Anyone, Visitor, areFriends: true, isMuted: true), Is.False);
+            Assert.That(Home.MayVisit(Owner, HomeVisitors.Nobody, Owner, areFriends: false, isMuted: true), Is.True);
+            Assert.That(
+                Assert.Throws<DomainException>(() => Home.EnsureCanVisit(Owner, HomeVisitors.Anyone, Visitor, areFriends: true, isMuted: true))!.Message,
+                Is.EqualTo("That home isn't open to visitors right now."));
+        });
+    }
+
+    [Test]
     public void EnsureCanVisit_SaysWhyNot()
     {
         var home = Home.Create(Owner);
