@@ -9,7 +9,7 @@ import { messageOf, request } from "./http";
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Weather</h1>
-    <p class="quiet">Every world has its own weather, the same for every cat in it. In winter snow lies outdoors and cats throw snowballs.</p>
+    <p class="quiet">Every world has its own weather, the same for every cat in it. In winter snow lies outdoors and cats throw snowballs. A world where it is always summer keeps its clear days, whatever is set here.</p>
     @if (message()) {
       <p class="message" role="status">{{ message() }}</p>
     }
@@ -32,7 +32,7 @@ import { messageOf, request } from "./http";
           <div class="group">
             <strong>{{ world.name }}: {{ line(world.weather) }}</strong>
             @for (choice of kinds; track choice.kind) {
-              @if (allowed(choice.kind, now.winter)) {
+              @if (allowed(choice.kind, now.winter, world.weather)) {
                 <button type="button" [disabled]="busy()" [attr.aria-label]="choice.label + ' in ' + world.name" (click)="begin(world.id, choice.kind)">{{ choice.label }}</button>
               }
             }
@@ -64,7 +64,7 @@ export class WeatherPage {
   protected async hold(holding: SeasonHolding): Promise<void> {
     await this.act(async () => {
       this.overview.set(await request<WeatherOverview>("PUT", "/api/admin/weather/season", { holding }));
-      this.message.set("Saved: every world follows it now.");
+      this.message.set("Saved: every world with seasons follows it now.");
     });
   }
 

@@ -488,6 +488,8 @@ export interface WorldSummary {
   name: string;
   population: number;
   capacity: number;
+  /** Always summer, full day and clear there (WorldDefinition); missing from an older server. */
+  alwaysSummer?: boolean;
 }
 
 /** The emotes a cat can do (RoomState.Emotes on the server). */

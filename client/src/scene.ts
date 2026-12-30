@@ -77,6 +77,7 @@ import { floorMesh, type FloorPoint } from "./floorShape";
 import { modelData } from "./meshes";
 import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
+import { noon } from "./daylight";
 import { OutdoorLight } from "./daylightScene";
 import { glowSpots, hasLitScenery, sceneryGlow, sceneryPools } from "./lampGlow";
 import { gardenHit, gardenKinds } from "./garden";
@@ -255,9 +256,10 @@ export class RoomScene {
 
   /**
    * The hour (fractional, 0 to 24) the outdoors is lit for (daylight.ts), read each frame: noon, as painted, unless the
-   * page says otherwise (main.ts: the player's own clock). A room indoors is never lit by it.
+   * page says otherwise (main.ts: the player's own clock). A room indoors is never lit by it, nor is a world where it is
+   * always summer (litHour).
    */
-  hourNow: () => number = () => 12;
+  hourNow: () => number = () => noon;
   // The outdoor light of the room showing; none indoors.
   private outdoorLight: OutdoorLight | undefined;
 
@@ -820,7 +822,7 @@ export class RoomScene {
       this.decorLights?.step(seconds);
       aim();
       const weather = this.weatherShow?.step(seconds, Date.now(), camera.target, camera.radius);
-      this.outdoorLight?.update(this.hourNow(), weather);
+      this.outdoorLight?.update(this.litHour(), weather);
       // The sky of the room the cat is in.
       const cat = world && this.playerId !== undefined ? this.positionOf(this.playerId) : undefined;
       const here = cat && chunkAt(chunks, cat);
@@ -1220,7 +1222,12 @@ export class RoomScene {
     const lit = (this.chunks ?? [arrival]).filter((chunk) => hasLitScenery(chunk.roomId));
     const scenery = lit.flatMap((chunk) => sceneryGlow(chunk.roomId, lookOf(chunk.roomId, chunk.look).backdrop(chunk, wallHeight), chunk));
     this.outdoorLight = new OutdoorLight(this.scene, skyHere, [...lamps, ...scenery], pitch, lit.flatMap((chunk) => sceneryPools(chunk.roomId, chunk)));
-    this.outdoorLight.update(this.hourNow());
+    this.outdoorLight.update(this.litHour());
+  }
+
+  /** The hour the outdoors showing is lit for: the page's, and noon at any hour where it is always summer. */
+  private litHour(): number {
+    return this.weather.alwaysSummer ? noon : this.hourNow();
   }
 
   /** The weather over <room> as this page shows it, kept for the room; whether snow lies there (winter, <outside>). */
@@ -1237,8 +1244,9 @@ export class RoomScene {
     if (!this.outdoorLight) return;
     const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     this.weatherShow = new WeatherShow(this.scene, { phone: this.touch, still, sounds: this.weatherSounds });
-    // Weather that stopped as the room was drawn again (the season turned) thins away here.
-    this.weatherShow.takeOver(before);
+    // Weather that stopped as the room was drawn again (the season turned) thins away here; none comes along from
+    // another world into one where it is always summer.
+    if (!this.weather.alwaysSummer) this.weatherShow.takeOver(before);
     this.weatherShow.set(this.weather);
   }
 
@@ -1721,9 +1729,9 @@ export class RoomScene {
     return turned;
   }
 
-  /** How many drops or flakes fall in the room showing (none indoors). */
-  get weatherShown(): { kind: string; winter: boolean; falling: number; snowy: boolean; projectile: string } {
-    return { kind: this.weather.kind, winter: this.weather.winter, falling: this.weatherShow?.shown ?? 0, snowy: this.snowy, projectile: projectileKindFor(this.weather.winter) };
+  /** The weather of the room showing, how many drops or flakes fall in it (none indoors), and the hour its outdoors is lit for. */
+  get weatherShown(): { kind: string; winter: boolean; falling: number; snowy: boolean; projectile: string; hour: number } {
+    return { hour: this.litHour(), kind: this.weather.kind, winter: this.weather.winter, falling: this.weatherShow?.shown ?? 0, snowy: this.snowy, projectile: projectileKindFor(this.weather.winter) };
   }
 
   /** The floor inside the outlines a look draws it in (RoomLook.floorShape), in one mesh. */

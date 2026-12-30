@@ -11,6 +11,7 @@ namespace Pspsps.Server.Game;
 /// A grain that moves to another pod takes its weather with it (<see cref="IGrainMigrationParticipant"/>); one whose pod
 /// died starts over clear on another. Either way it tells every tab its weather as it comes up, so none keeps an old one.
 /// The preview world, the admins' alone, tells nobody: its cats see its weather when they come into a room.
+/// Where it is always summer nothing ever changes: it says so once as it comes up, whatever a grain from before carried.
 /// </summary>
 [KeepAlive]
 internal sealed partial class WeatherGrain(
@@ -26,15 +27,24 @@ internal sealed partial class WeatherGrain(
     /// <summary>How often the grain looks whether its spell ended or the season turned.</summary>
     internal static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(5);
 
-    private WeatherSpell _spell = null!;
+    // Neither is used where it is always summer.
+    private WeatherSpell? _spell;
     private bool _winter;
 
     private string WorldId => this.GetPrimaryKeyString();
 
-    private WeatherView View => WeatherView.From(_spell, _winter);
+    private bool AlwaysSummer => WorldCatalog.IsAlwaysSummer(WorldId);
+
+    private WeatherView View => AlwaysSummer ? WeatherView.Summer : WeatherView.From(_spell!, _winter);
 
     public override async Task OnActivateAsync(CancellationToken cancellationToken)
     {
+        if (AlwaysSummer)
+        {
+            await Tell();
+            return;
+        }
+
         var now = time.GetUtcNow();
         if (_carried is { } carried)
         {
@@ -56,7 +66,10 @@ internal sealed partial class WeatherGrain(
     public void OnDehydrate(IDehydrationContext dehydrationContext)
     {
         ArgumentNullException.ThrowIfNull(dehydrationContext);
-        dehydrationContext.TryAddValue(CarriedKey, WeatherCarried.From(_spell, _winter));
+        if (_spell is not null)
+        {
+            dehydrationContext.TryAddValue(CarriedKey, WeatherCarried.From(_spell, _winter));
+        }
     }
 
     public void OnRehydrate(IRehydrationContext rehydrationContext)
@@ -72,6 +85,11 @@ internal sealed partial class WeatherGrain(
 
     public async Task<WeatherView> Begin(string kind)
     {
+        if (AlwaysSummer)
+        {
+            throw new GameRuleException(WeatherSchedule.NoneWhereAlwaysSummer);
+        }
+
         var now = time.GetUtcNow();
         var winter = await seasons.IsWinterAsync(now);
         try
@@ -91,7 +109,11 @@ internal sealed partial class WeatherGrain(
     public async Task<WeatherView> Recheck(SeasonOverride holding)
     {
         seasons.Held(holding);
-        await Look();
+        if (!AlwaysSummer)
+        {
+            await Look();
+        }
+
         return View;
     }
 
@@ -99,7 +121,7 @@ internal sealed partial class WeatherGrain(
     {
         var now = time.GetUtcNow();
         var winter = await seasons.IsWinterAsync(now);
-        var next = WeatherSchedule.Next(_spell, now, winter, random);
+        var next = WeatherSchedule.Next(_spell!, now, winter, random);
         if (next == _spell && winter == _winter)
         {
             return;

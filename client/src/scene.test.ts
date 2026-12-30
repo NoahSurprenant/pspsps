@@ -13,6 +13,7 @@ import { setPropDesigns, type PropDesign } from "./props";
 import { catPlayerIdOf, catReach, RoomScene } from "./scene";
 import { modelBytes } from "./testCatModel";
 import type { RoomSnapshot, TerraceView } from "./types";
+import type { WeatherView } from "./weather";
 
 const room: RoomSnapshot = {
   worldId: "tabby", roomId: "town-square", roomName: "Town Square", width: 20, depth: 12, cats: [], chat: [], rooms: [],
@@ -1293,6 +1294,29 @@ describe("RoomScene by the hour", () => {
 
     const day = at(12).scene.getMeshByName("lamp-halos");
     expect(day?.isVisible ?? false).toBe(false);
+  });
+
+  it("is full day at any hour where it is always summer, and follows the hour again in another world, on one page", () => {
+    const night = { hour: 23, light: true };
+    const day = { hour: 12, light: false };
+    const view = new RoomScene(new NullEngine());
+    view.hourNow = () => 23;
+    const shown = (snapshot: RoomSnapshot) => {
+      view.show(snapshot);
+      view.renderFrame();
+      return { hour: view.weatherShown.hour, light: showing(view).imageProcessingConfiguration.colorGradingEnabled };
+    };
+    const winter: WeatherView = { kind: "snow", winter: true, since: "2020-01-01T00:00:00Z", until: "2100-01-01T00:00:00Z", seed: 3 };
+    const snowy: RoomSnapshot = { ...lit, worldId: "tabby", weather: winter };
+    const summery: RoomSnapshot = { ...lit, worldId: "sunny", weather: { ...winter, kind: "clear", winter: false, alwaysSummer: true } };
+
+    expect(shown(snowy)).toEqual(night);
+    expect(view.weatherShown).toMatchObject({ snowy: true, projectile: "snowball" });
+    expect(view.weatherShown.falling).toBeGreaterThan(0);
+    expect(shown(summery)).toEqual(day);
+    expect(view.weatherShown).toMatchObject({ snowy: false, projectile: "water-balloon", falling: 0 });
+    expect(shown(snowy)).toEqual(night);
+    expect(view.weatherShown).toMatchObject({ snowy: true, projectile: "snowball" });
   });
 
   it("follows the clock as it turns", () => {

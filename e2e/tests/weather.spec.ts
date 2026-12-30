@@ -42,3 +42,29 @@ test("with reduced motion a storm's rain still shows, held still", async ({ page
     .toBeGreaterThan(0);
   expect(await page.evaluate(() => window.pspsps?.weather()?.projectile)).toBe("water-balloon");
 });
+
+test("one world is always summer and full day, another is in the winter night, and one tab goes between them", async ({ page }) => {
+  await page.goto("/?winter=1&hour=23");
+  await page.getByRole("button", { name: "Play as a guest" }).click();
+  // The list says which world it is, on its row.
+  await expect(page.getByRole("button", { name: /^Sunny · Always summer, always day · / })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Always summer/ })).toHaveCount(1);
+  const winterNight = { winter: true, snowy: true, projectile: "snowball", hour: 23 };
+  const summerDay = { kind: "clear", winter: false, falling: 0, snowy: false, projectile: "water-balloon", hour: 12 };
+  // Marks the page: gone if anything loads it anew.
+  await page.evaluate(() => { document.documentElement.dataset.sameTab = "yes"; });
+  const enter = async (world: string, weather: object): Promise<void> => {
+    await page.getByRole("button", { name: new RegExp(`^${world} · `) }).click();
+    await expectRoom(page, "Town Square");
+    await expect.poll(() => page.evaluate(() => window.pspsps?.weather()), { message: `the weather in ${world}`, timeout: 15_000 }).toMatchObject(weather);
+  };
+
+  await enter("Tabby", winterNight);
+  await page.getByRole("button", { name: "Worlds" }).click();
+  await enter("Sunny", summerDay);
+  await goThroughDoor(page, "cafe", "Cat Café");
+  expect(await page.evaluate(() => window.pspsps?.weather())).toMatchObject(summerDay);
+  await page.getByRole("button", { name: "Worlds" }).click();
+  await enter("Calico", winterNight);
+  expect(await page.evaluate(() => document.documentElement.dataset.sameTab)).toBe("yes");
+});

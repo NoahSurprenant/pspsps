@@ -128,13 +128,48 @@ public sealed class WeatherTests
             Assert.That(overview["holding"]!.GetValue<string>(), Is.EqualTo("Winter"));
             Assert.That(overview["winter"]!.GetValue<bool>(), Is.True);
             Assert.That(overview["timeZone"]!.GetValue<string>(), Is.EqualTo("America/New_York"));
-            Assert.That(overview["worlds"]!.AsArray().Select(w => w!["weather"]!["winter"]!.GetValue<bool>()), Is.All.True);
+            Assert.That(overview["worlds"]!.AsArray().Where(w => !w!["weather"]!["winter"]!.GetValue<bool>()).Select(w => w!["id"]!.GetValue<string>()),
+                Is.EqualTo(new[] { "sunny" }), "every world but the one where it is always summer");
             Assert.That(told.Weather.Kind, Is.Not.AnyOf("rain", "storm"), "no rain in winter");
             Assert.That(await Game.Get<ISeasonService>().GetAsync(CancellationToken.None), Is.EqualTo(SeasonOverride.Winter), "kept in the database");
             Assert.That(snow.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That((await snow.Content.ReadFromJsonAsync<JsonObject>())!["kind"]!.GetValue<string>(), Is.EqualTo("snow"));
             Assert.That(rain.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(nowhere.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        });
+    }
+
+    [Test]
+    public async Task WhereItIsAlwaysSummer_NoWinterAndNoWeatherReachesACat_WhileAnotherWorldIsInWinter()
+    {
+        using var admin = await AdminClientAsync();
+        await HoldSeasonAsync(admin, "Winter");
+        using var snow = await SendAsync(admin, HttpMethod.Post, "/worlds/tabby/begin", new { kind = "snow" });
+        using var refused = await SendAsync(admin, HttpMethod.Post, "/worlds/sunny/begin", new { kind = "rain" });
+        var (_, wintryHub) = await Game.ConnectGuestAsync();
+        await using var _ = wintryHub;
+        var (_, summeryHub) = await Game.ConnectGuestAsync();
+        await using var __ = summeryHub;
+
+        var winter = await wintryHub.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+        var summer = await summeryHub.InvokeAsync<RoomSnapshot>("EnterWorld", "sunny");
+        var cafe = await summeryHub.InvokeAsync<RoomSnapshot>("GoToRoom", "cafe");
+        var home = await summeryHub.InvokeAsync<RoomSnapshot>("GoHome");
+        var back = await summeryHub.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+        var grain = Game.Services.GetRequiredService<IGrainFactory>().GetGrain<IWeatherGrain>("sunny");
+
+        await Assert.MultipleAsync(async () =>
+        {
+            Assert.That(snow.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That((await refused.Content.ReadFromJsonAsync<JsonObject>())!["message"]!.GetValue<string>(), Is.EqualTo(WeatherSchedule.NoneWhereAlwaysSummer));
+            Assert.That((winter.Weather!.Kind, winter.Weather.Winter, winter.Weather.AlwaysSummer), Is.EqualTo(("snow", true, false)));
+            Assert.That((summer.Weather!.Kind, summer.Weather.Winter, summer.Weather.AlwaysSummer), Is.EqualTo(("clear", false, true)));
+            Assert.That(cafe.Weather, Is.EqualTo(summer.Weather));
+            Assert.That(home.Weather, Is.EqualTo(summer.Weather), "a home is in the world the cat came from");
+            Assert.That(back.Weather!.Winter, Is.True, "the same cat in another world is in winter again");
+            Assert.That(await grain.Current(), Is.EqualTo(summer.Weather), "its grain says the same as the hub");
+            Assert.That(await grain.Recheck(SeasonOverride.Winter), Is.EqualTo(summer.Weather));
         });
     }
 

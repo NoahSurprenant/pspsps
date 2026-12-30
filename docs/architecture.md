@@ -531,10 +531,21 @@ sight is held as a still (`binoculars.ts` has the odds and timing, `binocularsSc
 ## Weather and seasons
 
 Winter is December 1 to the end of February by the calendar in New York (`Seasons`, `America/New_York`; both edges fall
-in standard time, so the rule takes UTC-5 and needs no time zone data), the same for every world. An admin may hold it at
+in standard time, so the rule takes UTC-5 and needs no time zone data), the same for every world but the one of endless summer (below). An admin may hold it at
 winter or not winter from the admin app's Weather page (`SeasonSetting`, one row of `season_settings`, through
 `ISeasonService`; `PUT /api/admin/weather/season`, from the admin app only). Each pod reads that word at most every 10
 seconds (`SeasonClock`; a change made on the pod counts at once, and every world looks again straight away).
+
+In one world, Sunny, it is always summer (`WorldDefinition.AlwaysSummer`, one word on the world's line of `WorldCatalog`, and
+all there is to change): no winter, full day at any hour and clear skies for good, whatever the date and the admins say; the
+other worlds go on as below at the same time. `IRoomLibrary.OfWorld` gives such a world the rooms without the winter season's
+overlays (`OverlayWindow.IsWinters`: at least 60 of winter's days, and mostly winter), so its grain has the pitch and its ball
+while another's has the frozen rink; every other overlay (a holiday's few weeks, a party) comes by its date there too. Its
+weather is the constant `WeatherView.Summer`, from the hub without asking the grain; the grain says the same, tells it once as
+it comes up, and refuses an admin's weather (`WeatherSchedule.NoneWhereAlwaysSummer`). The browser goes by that view's
+`alwaysSummer` alone, before anything the page asks for (`weatherFor`), lights the outdoors for noon (`litHour`, `scene.ts`), and
+brings no rain along from the world it came from. The world list draws a sun on its row in place of a cat's face, and says "Always summer, always day" (`WorldSummary.AlwaysSummer`).
+The town clock and the arcade games' own skies stay as they are.
 
 Each world has its own weather, the same for every cat in it: an `IWeatherGrain` keyed by the world, kept alive, holds the
 spell now (`WeatherSpell`: what, from when until when, and a seed) and moves it on by `WeatherSchedule`, looking every 5

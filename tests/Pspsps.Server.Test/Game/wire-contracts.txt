@@ -716,6 +716,7 @@ type WeatherView 1: Boolean Winter
 type WeatherView 2: DateTimeOffset Since
 type WeatherView 3: DateTimeOffset Until
 type WeatherView 4: Int32 Seed
+type WeatherView 5: Boolean AlwaysSummer
 type WeatherCarried 0: WeatherKind Kind
 type WeatherCarried 1: DateTimeOffset Since
 type WeatherCarried 2: DateTimeOffset Until

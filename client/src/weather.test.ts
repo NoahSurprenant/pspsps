@@ -8,6 +8,7 @@ import {
 const since = "2027-06-01T12:00:00Z";
 const start = Date.parse(since);
 const storm: WeatherView = { kind: "storm", winter: false, since, until: "2027-06-01T12:06:00Z", seed: 1234 };
+const endless: WeatherView = { ...clearSkies, alwaysSummer: true };
 const snowing: WeatherView = { kind: "snow", winter: true, since, until: "2027-06-01T12:05:00Z", seed: 5 };
 
 describe("the weather a page shows", () => {
@@ -31,6 +32,25 @@ describe("the weather a page shows", () => {
     expect([snow.kind, snow.winter]).toEqual(["snow", true]);
     expect([winterClear.kind, winterClear.winter]).toEqual(["clear", true]);
     expect(weatherFor(storm, "?winter=1", false)).toEqual({ ...storm, winter: true });
+  });
+});
+
+describe("a world where it is always summer", () => {
+  it("is clear and never winter for every page, whatever it asks", () => {
+    for (const asked of ["", "?weather=snow", "?weather=storm", "?winter=1", "?weather=live"]) {
+      expect(weatherFor(endless, asked, false)).toBe(endless);
+      expect(weatherFor(endless, asked, true)).toBe(endless);
+    }
+  });
+
+  it("has its summer kept at once, whatever was told of it before", () => {
+    const book = new WeatherBook();
+    book.take("sunny", snowing);
+    book.take("tabby", snowing);
+
+    expect(book.take("sunny", endless)).toBe(endless);
+    expect(book.take("sunny", null)).toBe(endless);
+    expect(book.take("tabby", null)).toBe(snowing);
   });
 });
 

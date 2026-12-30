@@ -1,3 +1,5 @@
+using Pspsps.Domain.Weather;
+
 namespace Pspsps.Domain.Rooms;
 
 /// <summary>
@@ -18,6 +20,27 @@ public sealed record OverlayWindow(DateTimeOffset Starts, DateTimeOffset Ends, b
         var to = MonthDay(Ends);
         var today = MonthDay(now);
         return from <= to ? today >= from && today < to : today >= from || today < to;
+    }
+
+    /// <summary>How many of winter's days a window has at least to be the season's own (<see cref="IsWinters"/>).</summary>
+    public const int WintersDays = 60;
+
+    /// <summary>
+    /// Whether this is the winter season's window (the frozen rink's), which a world where it is always summer never opens:
+    /// at least two months of winter, and more of winter than of the rest of the year. A holiday's few weeks in winter are
+    /// not: they are about the date, and open in every world.
+    /// </summary>
+    public bool IsWinters
+    {
+        get
+        {
+            // Any year does for a yearly window; a one-off one longer than a year is no season's.
+            var first = Yearly ? new DateTimeOffset(2001, 1, 1, 0, 0, 0, TimeSpan.Zero) : Starts;
+            var length = Yearly ? 365 : (int)Math.Clamp((Ends - Starts).TotalDays, 0, 366);
+            var open = Enumerable.Range(0, length).Select(day => first.AddDays(day)).Where(Covers).ToList();
+            var winter = open.Count(day => Seasons.IsWinterOn(DateOnly.FromDateTime(day.UtcDateTime)));
+            return winter >= WintersDays && winter * 2 > open.Count;
+        }
     }
 
     /// <summary>What is wrong with the window; null when it is fine.</summary>

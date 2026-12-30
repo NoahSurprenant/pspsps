@@ -52,23 +52,40 @@ export function faceMarkup({ body, ear, line, eyes, marks }: Face): string {
     + `<path d="M22.4 31 h3.2 l-1.6 1.8 Z" fill="${line}" stroke="${line}"/><path d="M20 35 Q24 38 24 33.5 Q24 38 28 35" fill="none" stroke="${line}" stroke-width="1.8"/></g>`;
 }
 
-function drawn(face: Face): SVGSVGElement {
+/** The Sunny world's picture, in place of a cat's face: a sun with its rays all round, a cat's eyes and mouth on it. */
+function sunMarkup(): string {
+  const line = "#2a2230";
+  const ray = (index: number): string => `<path d="M19.4 9.5 L24 0.2 L28.6 9.5 Z" transform="rotate(${index * 36} 24 22)"/>`;
+  const rays = Array.from({ length: 10 }, (_, index) => ray(index)).join("");
+  return '<g stroke-linejoin="round" stroke-linecap="round">'
+    + `<g class="sun-rays" fill="#ff9a2e" stroke="${line}" stroke-width="2">${rays}</g>`
+    + `<circle cx="24" cy="22" r="13" fill="#ffd43b" stroke="${line}" stroke-width="2.4"/>`
+    + `<circle cx="19.6" cy="20.6" r="1.7" fill="${line}"/><circle cx="28.4" cy="20.6" r="1.7" fill="${line}"/>`
+    + `<path d="M20.6 25.4 Q24 28.6 24 24.6 Q24 28.6 27.4 25.4" fill="none" stroke="${line}" stroke-width="1.8"/></g>`;
+}
+
+/** What is drawn for the world <id>: a cat of its kind, or a sun for the world where the sun is always out. */
+export function worldMarkup(id: string): string {
+  return id === "sunny" ? sunMarkup() : faceMarkup(faceOfWorld(id));
+}
+
+function drawn(markup: string): SVGSVGElement {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 48 44");
   svg.setAttribute("class", "cat-face");
   svg.setAttribute("aria-hidden", "true");
-  svg.innerHTML = faceMarkup(face);
+  svg.innerHTML = markup;
   return svg;
 }
 
 /** A cat's face in the coat <fur>. */
 export function furFace(fur: FurColor): SVGSVGElement {
-  return drawn(coatFace(fur));
+  return drawn(faceMarkup(coatFace(fur)));
 }
 
-/** The face of the world <id>. */
+/** The picture of the world <id>. */
 export function worldFace(id: string): SVGSVGElement {
-  return drawn(faceOfWorld(id));
+  return drawn(worldMarkup(id));
 }
 
 export function faceOfWorld(id: string): Face {

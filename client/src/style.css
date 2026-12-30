@@ -580,6 +580,17 @@ select {
   text-align: left;
 }
 
+.worlds .world-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.worlds .world-note {
+  font-size: var(--size-small);
+}
+
 .worlds .world-count {
   margin-left: auto;
   font-size: var(--size-button);

@@ -149,8 +149,9 @@ public sealed record ThrowView(
 
 /// <summary>
 /// The weather over a world (<see cref="WeatherSpell"/>): "clear", "rain", "storm" or "snow", from when until when, the seed
-/// every browser draws it from alike (when lightning strikes), and whether it is winter (snow on the ground, snowballs). The
-/// hub puts it in a room's snapshot; a room's grain never sets it.
+/// every browser draws it from alike (when lightning strikes), and whether it is winter (snow on the ground, snowballs).
+/// <see cref="AlwaysSummer"/> says the world is one where it always is: the browser then lights it as full day too. The hub
+/// puts it in a room's snapshot; a room's grain never sets it.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record WeatherView(
@@ -158,8 +159,14 @@ public sealed record WeatherView(
     [property: Id(1)] bool Winter,
     [property: Id(2)] DateTimeOffset Since,
     [property: Id(3)] DateTimeOffset Until,
-    [property: Id(4)] int Seed)
+    [property: Id(4)] int Seed,
+    [property: Id(5)] bool AlwaysSummer = false)
 {
+    /// <summary>The weather of a world where it is always summer: clear, for good. Always the same, so nobody needs to ask that world's grain.</summary>
+    public static WeatherView Summer { get; } = new(
+        WeatherSchedule.NameOf(WeatherKind.Clear), false,
+        new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero), 0, AlwaysSummer: true);
+
     public static WeatherView From(WeatherSpell spell, bool winter)
     {
         ArgumentNullException.ThrowIfNull(spell);
@@ -1086,7 +1093,7 @@ public sealed record CatchView(
 [GenerateSerializer, Immutable]
 public sealed record RoomLink([property: Id(0)] string Id, [property: Id(1)] string Name);
 
-public sealed record WorldSummary(string Id, string Name, int Population, int Capacity);
+public sealed record WorldSummary(string Id, string Name, int Population, int Capacity, bool AlwaysSummer = false);
 
 /// <summary>Raised by grains for anything the player did wrong; the hub shows the message.</summary>
 [GenerateSerializer]

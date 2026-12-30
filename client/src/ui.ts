@@ -1285,11 +1285,16 @@ function shopItem(row: ShopRow, act: (action: ShopAction, itemId: string) => voi
   return el("li", { className: "shop-item" }, ...children);
 }
 
-/** A world to pick: a cat of its kind, its name, and how many cats are in it of how many it holds; off when it is full. */
+/** A world to pick: a cat of its kind (or a sun), its name, and how many cats are in it of how many it holds; off when it is full. */
 function worldButton(world: WorldSummary, enter: (worldId: string) => void): HTMLButtonElement {
   const count = `${world.population}/${world.capacity}`;
   const pick = button("", () => enter(world.id), "world");
-  pick.append(worldFace(world.id), el("span", { text: world.name }), unseen("·"), el("span", { className: "world-count", text: count }));
+  const name = el("span", { text: world.name });
+  // Under the name: what is special of the world.
+  const words = world.alwaysSummer
+    ? el("span", { className: "world-words" }, name, unseen("·"), el("span", { className: "world-note", text: "Always summer, always day" }))
+    : name;
+  pick.append(worldFace(world.id), words, unseen("·"), el("span", { className: "world-count", text: count }));
   pick.disabled = world.population >= world.capacity;
   return pick;
 }

@@ -28,8 +28,12 @@ export const weatherChoices: readonly { kind: WeatherKind; label: string }[] = [
   { kind: "snow", label: "Start snowfall" },
 ];
 
-/** Whether <kind> may be started in the season: snow in winter only, showers and storms outside it. */
-export function mayStart(kind: WeatherKind, winter: boolean): boolean {
+/**
+ * Whether <kind> may be started in a world with <weather>, in the season: snow in winter only, showers and storms outside
+ * it, and nothing where it is always summer.
+ */
+export function mayStart(kind: WeatherKind, winter: boolean, weather?: WeatherView): boolean {
+  if (weather?.alwaysSummer) return false;
   if (kind === "snow") return winter;
   return kind === "clear" || !winter;
 }
@@ -45,6 +49,7 @@ const names: Readonly<Record<WeatherKind, string>> = { clear: "clear skies", rai
 
 /** A world's weather in words: what, and until when (in the admin's own time, <locale> and zone). */
 export function weatherLine(weather: WeatherView, locale?: string, timeZone?: string): string {
+  if (weather.alwaysSummer) return "always summer, under clear skies";
   const until = new Date(weather.until).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone });
   return `${names[weather.kind]} until ${until}`;
 }
