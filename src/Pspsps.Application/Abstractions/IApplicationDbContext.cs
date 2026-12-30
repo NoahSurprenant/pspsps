@@ -5,10 +5,18 @@ using Pspsps.Domain.Homes;
 using Pspsps.Domain.Moderation;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
+using Pspsps.Domain.Runs;
 using Pspsps.Domain.Safety;
 using Pspsps.Domain.Weather;
 
 namespace Pspsps.Application.Abstractions;
+
+/// <summary>The columns the database works out itself, which the Domain doesn't have.</summary>
+public static class PlayerColumns
+{
+    /// <summary>When a player was last seen, or made when that isn't known: what the admins' list of players is ordered by.</summary>
+    public const string LastKnown = "LastKnown";
+}
 
 /// <summary>The database as the Application sees it; Infrastructure implements it with EF Core.</summary>
 public interface IApplicationDbContext
@@ -25,7 +33,7 @@ public interface IApplicationDbContext
     /// <summary>The audit trail of what admins did.</summary>
     DbSet<ModerationEntry> ModerationEntries { get; }
 
-    /// <summary>The networks (keyed hashes, never addresses) each player played from in the last 7 days.</summary>
+    /// <summary>The networks (their keyed hash, and the address for the admins) each player played from in the last 7 days.</summary>
     DbSet<PlayerAddress> PlayerAddresses { get; }
 
     /// <summary>Banned networks, by keyed hash.</summary>
@@ -37,6 +45,9 @@ public interface IApplicationDbContext
 
     /// <summary>The mushroom patches each player picked, while they grow back for them.</summary>
     DbSet<MushroomPick> MushroomPicks { get; }
+
+    /// <summary>Players' games under way as the server that timed them stopped, until the next takes them up.</summary>
+    DbSet<KeptGame> KeptGames { get; }
 
     /// <summary>Every version of every room: a room is what its published version says.</summary>
     DbSet<RoomVersion> RoomVersions { get; }

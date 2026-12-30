@@ -10,6 +10,8 @@ export type SessionState = "ready" | "playing" | "over";
 /** The server's side of a run: told when one starts, and asked to pay for it when it ends. */
 export interface CartBank {
   start(): Promise<void>;
+  /** Whether the server can't be told of a start now (the connection is down): nothing begins then that could not be paid. */
+  away?(): boolean;
   finish(score: number): Promise<{ coins: number; totalCoins: number }>;
   /** Told what a game left part-way earned (more than nothing): its panel is closed, so its result can't say. */
   left?(coins: number): void;
@@ -91,6 +93,7 @@ export class CartRunSession {
   }
 
   private start(): void {
+    if (this.bank.away?.()) return;
     this.run = new CartRun(this.seeds());
     this.state = "playing";
     this.newBest = false;

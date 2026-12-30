@@ -2,24 +2,14 @@ using Pspsps.Domain.CartRun;
 
 namespace Pspsps.Server.Game;
 
-internal sealed class CartRunGrain([FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time) : Grain, ICartRunGrain
+/// <summary>A player's ride in the mine cart, paid by <see cref="CartRunPay"/>.</summary>
+internal sealed class CartRunGrain(
+    [FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time, IServiceScopeFactory scopes, ILogger<CartRunGrain> logger)
+    : ClaimedGameGrain(time, scopes, logger), ICartRunGrain
 {
-    private DateTimeOffset? _started;
+    protected override string Kind => "cart";
 
-    public Task Start()
-    {
-        _started = time.GetUtcNow();
-        return Task.CompletedTask;
-    }
+    public Task<int> Finish(int score) => EndUnpaid(game => CartRunPay.Coins(score, Since(game)));
 
-    public Task<int> Finish(int score)
-    {
-        if (_started is not { } started)
-        {
-            return Task.FromResult(-1);
-        }
-
-        _started = null;
-        return Task.FromResult(CartRunPay.Coins(score, time.GetUtcNow() - started));
-    }
+    public Task<int> FinishPaid(int run, int score) => End(run, game => CartRunPay.Coins(score, Since(game)));
 }

@@ -95,14 +95,14 @@ internal sealed partial class RoomGrain
         }
     }
 
-    private async Task<RoomSnapshot> JoinOverworld(PlayerCard player, string session, string? arrival)
+    private async Task<RoomSnapshot> JoinOverworld(PlayerCard player, string session, string? arrival, Position? at)
     {
         var world = _world!;
         var (roomId, doorId) = RoomKey.ParseArrival(arrival);
         var fur = Enum.Parse<FurColor>(player.FurColor);
         var cat = Rule(() => world.Join(
             player.PlayerId, player.DisplayName, fur, session, time.GetUtcNow(), roomId, doorId, player.Hat, player.Collar,
-            player.OutfitVersion, player.Clothes));
+            player.OutfitVersion, player.Clothes, at));
         if (!_counted)
         {
             _counted = true;

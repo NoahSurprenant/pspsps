@@ -51,6 +51,8 @@ export interface RoomDetail {
   liveOverlays?: string[];
   /** The live ones that are gone once the draft is published (<overlays> has them no more). */
   leavingOverlays?: OverlayData[];
+  /** Those that bring ice or snow, by ID: Sunny and Rainy leave them out. Missing from an older server. */
+  wintryOverlays?: string[];
   draftRevision?: number | null;
   goLiveAt?: string | null;
   /** The look the draft brings, which goes live when the room is published; missing when the draft leaves the room's look as it is. */

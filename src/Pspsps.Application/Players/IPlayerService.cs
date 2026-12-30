@@ -15,6 +15,19 @@ public interface IPlayerService
     Task<LinkLoginOutcome> LinkLoginAsync(
         Guid playerId, LoginProvider provider, string providerKey, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The player signed in with their login from <paramref name="provider"/> just now (or linked it): when, and what the
+    /// provider calls the account, are kept for the admins. A player changed meanwhile over and over is left as they were. A
+    /// database that fails is the caller's to catch: this must never cost anyone their sign-in.
+    /// </summary>
+    Task SignedInAsync(Guid playerId, LoginProvider provider, string? name, string? email, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The players are in the game now: when they were last seen is saved, in one statement, for each not saved within
+    /// <see cref="Player.SeenEvery"/>.
+    /// </summary>
+    Task SeenAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken cancellationToken);
+
     /// <summary>A new guest player with a generated name.</summary>
     Task<PlayerProfile> CreateGuestAsync(CancellationToken cancellationToken);
 
@@ -74,6 +87,12 @@ public interface IPlayerService
     /// given apart.
     /// </summary>
     Task<SnowRecord> PlayTuskAsync(Guid playerId, int experience, bool won, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Pays the player <paramref name="coins"/>, and reads nothing after: once they are saved this doesn't fail, for a caller
+    /// that would pay again.
+    /// </summary>
+    Task PayAsync(Guid playerId, int coins, CancellationToken cancellationToken);
 
     /// <summary>Pays the player <paramref name="coins"/> (a catch, a game's prize); the player as saved after.</summary>
     Task<PlayerProfile> EarnCoinsAsync(Guid playerId, int coins, CancellationToken cancellationToken);

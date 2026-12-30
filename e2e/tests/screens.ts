@@ -17,7 +17,7 @@ export interface Size {
 export interface Screen {
   name:
     | "sign-in" | "worlds" | "town-square" | "cafe" | "shop-room" | "player-card" | "own-card" | "own-card-rename" | "friends" | "catalogue" | "dressing-room"
-    | "home" | "decorating" | "report" | "admin-card" | "admin-page" | "world-map";
+    | "home" | "decorating" | "report" | "admin-card" | "admin-page" | "admin-player" | "world-map";
   /** Opens the screen in a fresh page; returns once it is ready, with what to close after (other players), if any. */
   open(page: Page): Promise<(() => Promise<void>) | void>;
 }
@@ -289,6 +289,40 @@ export const SCREENS: Screen[] = [
       await expect(page.getByRole("heading", { name: `${tom.name} reported ${felix.name}` }).first()).toBeVisible();
       await expect(page.getByRole("button", { name: `Lift ${felix.name}'s ban` }).first()).toBeVisible();
       await expect(page.getByRole("button", { name: `Lift the ban on ${felix.name}'s network ${network}` })).toBeVisible();
+    },
+  },
+  {
+    // A player's page, from the admin page's list: found by name, playing now, on a network another cat came from too,
+    // reported and warned.
+    name: "admin-player",
+    open: async (page) => {
+      await signInAsAdmin(page.context(), origin(page));
+      const network = fakeNetwork();
+      const felix = await hubGuest(origin(page), network);
+      const tom = await hubGuest(origin(page), network);
+      try {
+        await felix.hub.invoke("EnterWorld", "siamese");
+        await tom.hub.invoke("EnterWorld", "siamese");
+        await felix.hub.invoke("Say", "nobody likes you");
+        await tom.hub.invoke("Report", felix.id, "MeanChat", "said it to me", false);
+        await page.goto("/admin");
+        await moderate(page, felix.id, { action: "warn", reason: "Be nice to the others" });
+        await page.getByRole("searchbox", { name: /^Find by name/ }).fill(felix.name);
+        await page.locator(`#player-${felix.id}`).click();
+        const shown = page.locator(".one-player");
+        await expect(shown.getByRole("heading", { name: felix.name })).toBeVisible();
+        await expect(shown.getByText("Online now · Town Square, Siamese")).toBeVisible();
+        await expect(shown.getByRole("heading", { name: network })).toBeVisible();
+        await expect(shown.getByText(/^1 other cat came from it:/)).toContainText(tom.name);
+      } catch (error) {
+        await felix.hub.stop();
+        await tom.hub.stop();
+        throw error;
+      }
+      return async () => {
+        await felix.hub.stop();
+        await tom.hub.stop();
+      };
     },
   },
 ];

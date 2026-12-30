@@ -24,11 +24,13 @@ public static class DependencyInjection
         services.AddScoped<IRoomEditor, RoomEditor>();
         services.AddScoped<IRoomPreviewer, RoomPreviewer>();
         services.AddScoped<IPlayerService, PlayerService>();
+        services.AddScoped<IKeptGameService, KeptGameService>();
         services.AddScoped<IFriendService, FriendService>();
         services.AddScoped<IShopService, ShopService>();
         services.AddScoped<IHomeService, HomeService>();
         services.AddScoped<IModerationService, ModerationService>();
         services.AddScoped<IAddressBanService, AddressBanService>();
+        services.AddScoped<IPlayerDirectory, PlayerDirectory>();
         services.AddScoped<IMuteService, MuteService>();
         services.AddScoped<IReportService, ReportService>();
         services.AddScoped<IForagingService, ForagingService>();

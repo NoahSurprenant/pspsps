@@ -134,17 +134,23 @@ internal sealed partial class RoomGrain(
         }
     }
 
-    public async Task<RoomSnapshot> Join(PlayerCard player, string session, string? throughDoor)
+    public Task<RoomSnapshot> Join(PlayerCard player, string session, string? throughDoor) =>
+        Arrive(player, session, throughDoor, at: null);
+
+    public Task<RoomSnapshot> JoinAt(PlayerCard player, string session, string? throughDoor, double x, double z) =>
+        Arrive(player, session, throughDoor, new Position(x, z));
+
+    private async Task<RoomSnapshot> Arrive(PlayerCard player, string session, string? throughDoor, Position? at)
     {
         if (_world is not null)
         {
-            return await JoinOverworld(player, session, throughDoor);
+            return await JoinOverworld(player, session, throughDoor, at);
         }
 
         var fur = Enum.Parse<FurColor>(player.FurColor);
         var cat = Rule(() => _state.Join(
             player.PlayerId, player.DisplayName, fur, session, time.GetUtcNow(), throughDoor, player.Hat, player.Collar,
-            player.OutfitVersion, player.Clothes));
+            player.OutfitVersion, player.Clothes, at));
         if (!_counted)
         {
             _counted = true;

@@ -19,6 +19,9 @@ public sealed class WorldPopulation(WorldDefinition world)
     /// <summary>How many players are in the world.</summary>
     public int Count => _players.Count;
 
+    /// <summary>The players in the world.</summary>
+    public IReadOnlyCollection<Guid> Players => _players.Keys;
+
     /// <summary>
     /// Counts <paramref name="session"/> in, its lease starting <paramref name="now"/>; false when the world is full and
     /// the player isn't in it yet.

@@ -12,8 +12,10 @@ internal sealed class PlayerAddressConfiguration : IEntityTypeConfiguration<Play
         builder.ToTable("player_addresses");
         // One per player and network: seen again updates it.
         builder.HasKey(a => new { a.PlayerId, a.AddressHash });
-        // A keyed hash (64 hex digits), never an address.
+        // A keyed hash (64 hex digits): what a network's ban goes by.
         builder.Property(a => a.AddressHash).HasMaxLength(AddressHashes.Length).IsFixedLength();
+        // The address itself, for the admins: it goes with its row, 7 days after it was last seen.
+        builder.Property(a => a.Address).HasMaxLength(AddressSighting.MaxAddressLength);
         // How many players a network had lately; and the pruning of the old ones.
         builder.HasIndex(a => new { a.AddressHash, a.LastSeen });
         builder.HasIndex(a => a.LastSeen);

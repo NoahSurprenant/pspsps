@@ -55,6 +55,17 @@ public sealed class WorldSpace
         ?? _rooms.FirstOrDefault(room => room.Paths.Any(path => ClampTo(RoomPaths.BoxOf(room, path), world) == world));
 
     /// <summary>
+    /// Whether <paramref name="world"/> is a spot of the room <paramref name="roomId"/> a cat could have walked to: on its floor
+    /// (<see cref="RoomFloor.CanWalkTo"/>), or on a path out of it.
+    /// </summary>
+    public bool CanWalkTo(string roomId, Position world)
+    {
+        var room = Find(roomId);
+        return RoomFloor.CanWalkTo(room, ToLocal(roomId, world))
+            || room.Paths.Any(path => ClampTo(RoomPaths.BoxOf(room, path), world) == world);
+    }
+
+    /// <summary>
     /// The spot on the world's floor nearest <paramref name="target"/>: itself when it is on the floor, else the closest
     /// point of the closest room (the first by ID when two are as close). Throws when no room is placed.
     /// </summary>

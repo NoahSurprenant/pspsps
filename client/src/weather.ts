@@ -1,10 +1,13 @@
 // The weather over the world, as the server says (Contracts.cs, WeatherView) and as this browser draws it: rain, storms and
 // snowfall falling round the camera, the sky and light dimmed under them, a storm's lightning and thunder, and in winter snow
 // on the ground and snowballs. Pure: weatherScene.ts draws it, scene.ts and daylightScene.ts apply the light.
-import type { Daylight } from "./daylight";
+import { gradedColour, type Daylight } from "./daylight";
 import type { ProjectileKind } from "./throwing";
 
 export type WeatherKind = "clear" | "rain" | "storm" | "snow";
+
+/** A world whose weather never changes: always summer, full day and clear, or always summer and raining, by day and night (the server's WorldClimate). */
+export type Climate = "sunny" | "rainy";
 
 /** A world's weather: what falls, from when until when, the seed its lightning strikes by, and whether it is winter. */
 export interface WeatherView {
@@ -14,6 +17,8 @@ export interface WeatherView {
   since: string;
   until: string;
   seed: number;
+  /** Set in a world where it never changes: this is its weather for good, whatever the date. */
+  climate?: Climate | null;
 }
 
 const kinds: readonly WeatherKind[] = ["clear", "rain", "storm", "snow"];
@@ -31,9 +36,10 @@ export const clearSkies: WeatherView = { kind: "clear", winter: false, since: "2
  * The weather this page shows. The server's (<live>), unless the page asks for one (?weather=rain, storm, snow or clear,
  * and ?winter=1 for winter's ground; snow is winter's): from a minute before <now> for hours on, to look at. Under automation (<webdriver>: the
  * end-to-end tests, which look for the rooms' own colours) clear and not winter, unless the page asks, or says
- * ?weather=live for the server's.
+ * ?weather=live for the server's. Where it never changes it is so for every page, whatever it asks.
  */
 export function weatherFor(live: WeatherView | null | undefined, search: string, webdriver: boolean | undefined, now = Date.now()): WeatherView {
+  if (live?.climate) return live;
   const query = new URLSearchParams(search);
   const asked = query.get("weather");
   const winter = query.get("winter");
@@ -48,7 +54,8 @@ export function weatherFor(live: WeatherView | null | undefined, search: string,
 
 /**
  * The newest weather this tab knows of each world, by when it began: the weather in a room's snapshot may be older than a
- * change the tab was told meanwhile (the two cross on the way), and must not undo it.
+ * change the tab was told meanwhile (the two cross on the way), and must not undo it. Weather that never
+ * changes is always taken: it began before anything else told of that world.
  */
 export class WeatherBook {
   private readonly worlds = new Map<string, WeatherView>();
@@ -56,7 +63,9 @@ export class WeatherBook {
   /** <view> for <worldId> if it is no older than the one known (and keeps it), else the one known. */
   take(worldId: string, view: WeatherView | null | undefined): WeatherView | undefined {
     const known = this.worlds.get(worldId);
-    if (view && (!known || Date.parse(view.since) >= Date.parse(known.since))) {
+    // An older pod, during an update, may still tell such a world's weather as any other's: what never changes stays.
+    if (known?.climate && !view?.climate) return known;
+    if (view && (!known || view.climate || Date.parse(view.since) >= Date.parse(known.since))) {
       this.worlds.set(worldId, view);
       return view;
     }
@@ -192,11 +201,14 @@ export function withWeather(light: Daylight, kind: WeatherKind, intensity: numbe
   const t = Math.max(0, Math.min(1, intensity));
   if ((t === 0 || kind === "clear") && flash === 0) return light;
   const mix = (a: number, b: number) => a + (b - a) * t;
+  // The night is dark already: rain takes little more light from it, so cats and doors are still seen in a night's rain.
+  const gloom = kind === "rain" ? 1 - 0.7 * light.glow : 1;
+  const dim = (to: number) => mix(1, 1 - (1 - to) * gloom);
   const skyMix = mix(0, mood.skyMix);
   const sky = light.skyMix + skyMix === 0 ? mood.sky : mixRgb(light.sky, mood.sky, skyMix / (light.skyMix + skyMix));
   const dimmed: Daylight = {
-    saturation: light.saturation * mix(1, mood.saturation),
-    tint: triple((i) => light.tint[i] * mix(1, mood.tint[i])),
+    saturation: light.saturation * dim(mood.saturation),
+    tint: triple((i) => light.tint[i] * dim(mood.tint[i])),
     lift: triple((i) => light.lift[i] + mix(0, mood.lift[i])),
     glow: Math.min(1, light.glow + mix(0, mood.glow)),
     sky,
@@ -211,6 +223,18 @@ export function withWeather(light: Daylight, kind: WeatherKind, intensity: numbe
     sky: mixRgb(dimmed.sky, [0.92, 0.94, 1], f),
     skyMix: dimmed.skyMix + (1 - dimmed.skyMix) * f,
   };
+}
+
+/** Rain's own colour, 0 to 1 a channel. */
+const rainOwn = rgb("#d3e3f2");
+
+/**
+ * The colour rain's streaks are drawn in: lit like everything else by day (<light>, the hour's under the weather and any
+ * <flash>), and the more in their own colour the darker the hour is (<dark>, how strongly it lights the lamps), or they are lost
+ * in the night; a flash of lightning whitens them there too.
+ */
+export function rainColour(light: Daylight, dark: number, flash = 0): [number, number, number] {
+  return mixRgb(gradedColour(rainOwn, light), mixRgb(rainOwn, [1, 1, 1], flash), dark);
 }
 
 /** Three channels, each worked out by <channel> from its index. */

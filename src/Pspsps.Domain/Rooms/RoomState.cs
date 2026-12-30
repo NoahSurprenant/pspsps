@@ -73,7 +73,8 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
     /// through one, controlled by <paramref name="session"/>, whose lease starts <paramref name="now"/>, wearing
     /// <paramref name="hat"/>, <paramref name="collar"/> and <paramref name="clothes"/> (as of <paramref name="outfitVersion"/>). A cat already here
     /// (the player's other tab) keeps its spot and passes to the new session, in the newer of its outfit and this one; a
-    /// line the other tab cast is reeled in, with nothing on it (the new tab never cast it).
+    /// line the other tab cast is reeled in, with nothing on it (the new tab never cast it). <paramref name="at"/> is where a tab
+    /// coming back says its cat stood: the cat stands there again, if it could have walked there (<see cref="RoomFloor.CanWalkTo"/>).
     /// </summary>
     public CatInRoom Join(
         Guid playerId,
@@ -85,7 +86,8 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
         string? hat = null,
         string? collar = null,
         int outfitVersion = 0,
-        Clothes? clothes = null)
+        Clothes? clothes = null,
+        Position? at = null)
     {
         if (_cats.TryGetValue(playerId, out var existing))
         {
@@ -104,6 +106,11 @@ public sealed class RoomState(RoomDefinition room, Guid? owner = null)
         }
 
         var arrival = throughDoor is null ? Room.Spawn : Room.GetDoor(throughDoor).Arrival;
+        if (at is { } stood && RoomFloor.CanWalkTo(Room, stood))
+        {
+            arrival = stood;
+        }
+
         var cat = new CatInRoom(playerId, displayName, furColor, arrival, Hat: hat, Collar: collar, OutfitVersion: outfitVersion,
             Feet: clothes?.Feet, Body: clothes?.Body, Face: clothes?.Face, Gems: clothes?.Gems, Hand: clothes?.Hand, Pet: clothes?.Pet);
         _cats.Add(playerId, cat);

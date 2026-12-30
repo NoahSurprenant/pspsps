@@ -1,5 +1,5 @@
 // One sitting at the DJ booth's mixer: the pads and Record, the desk that keeps them in time, the sound, the server
-// that scores the song on its own clock (StartMixing, MixLoops, FinishMixing), and the room the player's cat dances in.
+// that scores the song on its own clock (StartGame, MixLoops, FinishGame), and the room the player's cat dances in.
 import { clock, MixDesk, type MixChange } from "./djMix";
 import { paysLine } from "./gamePay";
 

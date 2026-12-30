@@ -3,7 +3,7 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { WorldGrid, crossing, type Spot } from "../../client/src/worldWay";
 import { pathMiddles, worldGround, type GroundDraft } from "./worldGround";
-import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, tapFloor, tapProp, test, cuttable, gameFits, newPlayer } from "./game";
+import { adminCookie, cats, differing, drawLess, enterWorld, expect, expectRoom, goThroughDoor, holdDrawing, hubGuest, tapFloor, tapProp, test, cuttable, gameFits, newPlayer } from "./game";
 
 // The game with every draft room published, as a player sees it: the drafts in ContentDrafts.json are imported and all
 // published, a guest cat arrives in Town Square and walks to the seams between placed rooms, and the game's own page is
@@ -64,21 +64,32 @@ function waysIn(drafts: Draft[]): string[][] {
   return found;
 }
 
-test("the open world with every draft published looks right where rooms meet, and every room is pictured", async ({ page, browser, baseURL }) => {
+/** Every room's draft, as the content file has them. */
+async function readDrafts(): Promise<Draft[]> {
+  const file = JSON.parse(await readFile("../src/Pspsps.Application/Rooms/ContentDrafts.json", "utf8")) as { rooms?: Draft[] };
+  return file.rooms ?? [];
+}
+
+// The world every test below plays in. The tour of it (tagged) and the rest each run on a runner of their own
+// (playwright.config.ts), and both start here.
+test("every draft is published @publish", async ({ baseURL }) => {
+  const drafts = await readDrafts();
+  test.skip(drafts.length === 0, "ContentDrafts.json has no rooms");
+  const imported = (await (await admin(baseURL!, "/api/admin/import")).json()) as { problems: string[] };
+  expect(imported.problems, "the import's problems").toEqual([]);
+  const query = drafts.filter((d) => d.id !== "town-square").map((d) => `with=${encodeURIComponent(d.id)}`).join("&");
+  await admin(baseURL!, `/api/admin/rooms/town-square/publish?${query}`);
+});
+
+test("the open world with every draft published looks right where rooms meet, and every room is pictured @tour", async ({ page, browser, baseURL }) => {
   // It tours and pictures every room.
   // The tour of the seams takes about three minutes of it, a cat crossing the world at its own pace; the rest is the map, the doors and the previews.
   test.setTimeout(1_200_000);
   const began = Date.now();
   const took = (what: string): void => console.log(`published-world: ${what} at ${Math.round((Date.now() - began) / 1000)} s`);
   const base = baseURL!;
-  const file = JSON.parse(await readFile("../src/Pspsps.Application/Rooms/ContentDrafts.json", "utf8")) as { rooms?: Draft[] };
-  const drafts = file.rooms ?? [];
+  const drafts = await readDrafts();
   test.skip(drafts.length === 0, "ContentDrafts.json has no rooms");
-
-  const imported = (await (await admin(base, "/api/admin/import")).json()) as { problems: string[] };
-  expect(imported.problems, "the import's problems").toEqual([]);
-  const query = drafts.filter((d) => d.id !== "town-square").map((d) => `with=${encodeURIComponent(d.id)}`).join("&");
-  await admin(base, `/api/admin/rooms/town-square/publish?${query}`);
 
   const rooms: Rect[] = drafts.filter((d) => d.layout.place).map((d) => {
     const { x, z } = d.layout.place!;
@@ -297,7 +308,31 @@ test("the open world with every draft published looks right where rooms meet, an
   expect(missing, `every room is pictured (skipped: ${skipped.join("; ")})`).toEqual([]);
 });
 
-// The map follows the cat on foot. It reads the world the test above published.
+// One server, a cat in each of three worlds at once: the frozen rink comes and goes by the server's own date, but never in the
+// worlds where it is always summer. What the server sends each is all the browser draws (weather.spec.ts looks at that).
+test("the pitch is the summer's in the worlds where it is always summer, whatever the season in the others", async ({ baseURL }) => {
+  interface Snapshot { chunks?: { roomId: string; name: string; props: { kind: string }[] }[]; ball?: { kind: string } | null; weather?: { kind: string; winter: boolean } | null }
+  const winterNow = [11, 0, 1].includes(new Date().getUTCMonth());
+  const guests = await Promise.all(["tabby", "sunny", "rainy"].map(async (world) => ({ world, ...(await hubGuest(baseURL!)) })));
+  try {
+    const kinds = ["pitch-ball", "goal", "puck", "ice-patch", "rink2-net"];
+    const [tabby, sunny, rainy] = await Promise.all(guests.map(async ({ hub, world }) => {
+      const { chunks, ball, weather } = await hub.invoke<Snapshot>("EnterWorld", world);
+      const rink = chunks?.find((chunk) => chunk.roomId === "ice-rink");
+      const props = [...new Set((rink?.props ?? []).map((prop) => prop.kind))].filter((kind) => kinds.includes(kind)).sort();
+      return { name: rink?.name, props, ball: ball?.kind, weather: weather?.kind, winter: weather?.winter };
+    }));
+
+    const pitch = { name: "Soccer Pitch", props: ["goal", "pitch-ball"], ball: "pitch-ball", winter: false };
+    expect(sunny, "a ball between two goals in every season, under clear skies").toEqual({ ...pitch, weather: "clear" });
+    expect(rainy, "and in the rain").toEqual({ ...pitch, weather: "rain" });
+    expect(tabby, "as the calendar has it").toMatchObject(winterNow ? { name: "Ice Rink", props: ["ice-patch", "puck", "rink2-net"], ball: "puck" } : { name: "Soccer Pitch", ball: "pitch-ball" });
+  } finally {
+    await Promise.all(guests.map(({ hub }) => hub.stop()));
+  }
+});
+
+// The map follows the cat on foot. It reads the world the first test published.
 test("a cat that walks into the next room finds itself there on the map, and can go back by it", async ({ page }) => {
   test.setTimeout(120_000);
   const me = await enterWorld(page, "Tabby");
@@ -452,11 +487,16 @@ test("the Soccer Pitch's ball is drawn on the pitch, and a cat that walks it int
     if (!found) throw new Error("the cat isn't in the room");
     return found;
   };
+  const told = (): Promise<string> => page.evaluate(() => document.querySelector("#toast")?.textContent ?? "");
+  const goal = "Goal for red! Red 1, blue 0";
   const walkTo = async (x: number, z: number): Promise<void> => {
+    // A slow puck can still go in as the cat walks round for the next kick: then there is none, and no walk to wait for.
+    if ((await told()) === goal) return;
     await tapFloor(page, x, z);
     // Seen to stand there, its slide over: the next walk starts from where it is seen.
     const drawn = (): Promise<{ x: number; z: number } | undefined> => page.evaluate((id) => window.pspsps?.catDrawnAt(id), me);
     await expect.poll(async () => {
+      if ((await told()) === goal) return 0;
       const [before, later] = [await drawn(), await page.waitForTimeout(200).then(drawn)];
       return before && later ? Math.hypot(x - later.x, z - later.z) + Math.hypot(before.x - later.x, before.z - later.z) : Infinity;
     }, { timeout: 25_000 }).toBeLessThan(0.3);
@@ -469,14 +509,13 @@ test("the Soccer Pitch's ball is drawn on the pitch, and a cat that walks it int
 
   // Walked at from the west along the pitch's middle line, again and again, it ends in the east net. The cat comes
   // round by the south each time: a tap on the spot it stands on would open its card, and a walk past the ball kicks it.
-  const told = (): Promise<string> => page.evaluate(() => document.querySelector("#toast")?.textContent ?? "");
-  const goal = "Goal for red! Red 1, blue 0";
   for (let kick = 0; kick < 12 && (await told()) !== goal; kick++) {
     const at = await ball();
     // (Within reach of a walk that ends 8.1 m east: 0.9 m.)
     if (Math.abs(at.z - pitch.z) > 0.6 || at.x > pitch.x + 8.9) break;
     await walkTo(at.x - 2.6, pitch.z - 2);
     await walkTo(at.x - 2.6, pitch.z);
+    if ((await told()) === goal) break;
     // East through the ball, to a spot past it or up to it, and never on the east goal: a tap on the goal (from 8.3 m
     // east of the middle) sends the cat to stand beside it, which may be short of the ball. A walk that ends within
     // reach of the ball, the ball ahead of it, kicks it as one that passes it does.
@@ -727,6 +766,79 @@ test("the sack trolley in the Cat Café opens Catnip Haul over the whole screen"
   await gameFits(page);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+});
+
+test("out in the open world a cat is back where it stood, after a lost connection and after a refresh", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    const me = await enterWorld(page, "Siamese", 30_000);
+    const here = async (): Promise<Spot> => {
+      const cat = (await cats(page))[me];
+      return { x: cat?.x ?? NaN, z: cat?.z ?? NaN };
+    };
+    const spawn = await here();
+    await page.evaluate(({ x, z }) => window.pspsps?.walk(x - 3, z + 1.5), spawn);
+    await expect.poll(async () => Math.hypot((await here()).x - spawn.x, (await here()).z - spawn.z)).toBeGreaterThan(1.5);
+    const stood = await here();
+    const drawn = await page.evaluate(() => window.pspsps?.roomsDrawn() ?? 0);
+
+    line.cut();
+    await expect(page.locator(".connection-note")).toBeVisible({ timeout: 15_000 });
+    line.mend();
+    await expect.poll(() => page.evaluate(() => window.pspsps?.roomsDrawn() ?? 0), { timeout: 60_000 }).toBeGreaterThan(drawn);
+    expect(await here()).toEqual(stood);
+
+    await page.reload();
+    await expectRoom(page, "Town Square", 30_000);
+    expect(await here()).toEqual(stood);
+  } finally {
+    await close();
+  }
+});
+
+test("a game of the player's own goes on while the connection is down, and after it is back", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { page, close } = await newPlayer(browser);
+  try {
+    const line = await cuttable(page);
+    const me = await enterWorld(page, "Siamese");
+    await page.getByRole("button", { name: /^(Through the door|Follow the path) to Cat Café$/ }).focus();
+    await page.keyboard.press("Enter");
+    await expectRoom(page, "Cat Café");
+    await page.getByRole("button", { name: "Unload the catnip truck" }).focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Catnip Haul" });
+    const status = dialog.locator(".cart-run-status");
+    await expect(async () => {
+      await page.keyboard.press("Space");
+      await expect(status).not.toContainText("Press space to start", { timeout: 1000 });
+    }).toPass({ timeout: 30_000 });
+    // The same sheet all along, not one opened anew.
+    await dialog.evaluate((sheet) => sheet.setAttribute("data-same", "yes"));
+    const stood = (await cats(page))[me];
+    const drawn = await page.evaluate(() => window.pspsps?.roomsDrawn() ?? 0);
+
+    line.cut();
+    await expect(page.locator(".connection-note")).toBeVisible({ timeout: 15_000 });
+    await expect(dialog).toBeVisible();
+    line.mend();
+    await expect.poll(() => page.evaluate(() => window.pspsps?.roomsDrawn() ?? 0), { timeout: 60_000 }).toBeGreaterThan(drawn);
+
+    await expect(page.locator(".connection-note")).toHaveCount(0);
+    await expect(dialog).toHaveAttribute("data-same", "yes");
+    await expect(dialog).toBeVisible();
+    const back = (await cats(page))[me];
+    expect([back?.x, back?.z]).toEqual([stood?.x, stood?.z]);
+    // The room under it has its buttons again.
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expectRoom(page, "Cat Café");
+    await expect(page.getByRole("button", { name: "World map" })).toBeVisible();
+  } finally {
+    await close();
+  }
 });
 
 // The first game for two: two cats sit at a table in the Book Room, take turns dropping pieces until one has four in a

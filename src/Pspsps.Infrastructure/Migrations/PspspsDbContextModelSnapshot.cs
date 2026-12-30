@@ -16,7 +16,7 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227071003_DropOldSuitPoints";
+    public override string LastMigrationId => "20261230071925_PlayersPage";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -260,6 +260,19 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnName("address_hash")
                     .IsFixedLength();
 
+                b.Property<string>("Address")
+                    .HasMaxLength(45)
+                    .HasColumnType("character varying(45)")
+                    .HasColumnName("address");
+
+                b.Property<DateTimeOffset?>("FirstSeen")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("first_seen");
+
+                b.Property<bool>("IsLocal")
+                    .HasColumnType("boolean")
+                    .HasColumnName("is_local");
+
                 b.Property<DateTimeOffset>("LastSeen")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("last_seen");
@@ -420,6 +433,16 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("boolean")
                     .HasColumnName("is_ninja");
 
+                b.Property<DateTimeOffset>("LastKnown")
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_known")
+                    .HasComputedColumnSql("COALESCE(last_seen, created_at)", true);
+
+                b.Property<DateTimeOffset?>("LastSeen")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_seen");
+
                 b.Property<int>("OutfitVersion")
                     .IsConcurrencyToken()
                     .HasColumnType("integer")
@@ -472,6 +495,9 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id")
                     .HasName("pk_players");
+
+                b.HasIndex("LastKnown", "Id")
+                    .HasDatabaseName("ix_players_last_known_id");
 
                 b.ToTable("players", t =>
                     {
@@ -825,6 +851,35 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_wildlife_recipes");
 
                 b.ToTable("wildlife_recipes");
+            });
+
+        modelBuilder.Entity("Pspsps.Domain.Runs.KeptGame", b =>
+            {
+                b.Property<Guid>("PlayerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("player_id");
+
+                b.Property<string>("Kind")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("kind");
+
+                b.Property<int?>("Paid")
+                    .HasColumnType("integer")
+                    .HasColumnName("paid");
+
+                b.Property<double>("Scored")
+                    .HasColumnType("double precision")
+                    .HasColumnName("scored");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.HasKey("PlayerId", "Kind")
+                    .HasName("pk_kept_games");
+
+                b.ToTable("kept_games");
             });
 
         modelBuilder.Entity("Pspsps.Domain.Safety.Mute", b =>
@@ -1240,6 +1295,24 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                             .HasColumnType("character varying(128)")
                             .HasColumnName("provider_key");
 
+                        b1.Property<string>("Email")
+                            .HasMaxLength(254)
+                            .HasColumnType("character varying(254)")
+                            .HasColumnName("email");
+
+                        b1.Property<DateTimeOffset?>("LastUsed")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("last_used");
+
+                        b1.Property<DateTimeOffset?>("LinkedAt")
+                            .HasColumnType("timestamp with time zone")
+                            .HasColumnName("linked_at");
+
+                        b1.Property<string>("Name")
+                            .HasMaxLength(254)
+                            .HasColumnType("character varying(254)")
+                            .HasColumnName("name");
+
                         b1.Property<Guid>("PlayerId")
                             .HasColumnType("uuid")
                             .HasColumnName("player_id");
@@ -1283,6 +1356,16 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("CreatedBy")
                     .OnDelete(DeleteBehavior.SetNull)
                     .HasConstraintName("fk_room_versions_players_created_by");
+            });
+
+        modelBuilder.Entity("Pspsps.Domain.Runs.KeptGame", b =>
+            {
+                b.HasOne("Pspsps.Domain.Players.Player", null)
+                    .WithMany()
+                    .HasForeignKey("PlayerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_kept_games_players_player_id");
             });
 
         modelBuilder.Entity("Pspsps.Domain.Safety.Mute", b =>

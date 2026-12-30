@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Pspsps.Domain.Rooms;
 
 /// <summary>
@@ -481,6 +483,32 @@ public static class RoomFloor
         }
 
         return reached;
+    }
+
+    // What Reached found of each room as it was asked, kept as long as the room itself is: a crowd coming back at once asks once.
+    private static readonly ConditionalWeakTable<RoomDefinition, HashSet<(int X, int Z)>> ReachedOf = new();
+
+    /// <summary>
+    /// Whether a cat may stand at <paramref name="local"/> and could have walked there from the room's spawn: on its ground, in
+    /// nothing blocked, and not on a piece of ground cut off from the rest.
+    /// </summary>
+    public static bool CanWalkTo(RoomDefinition room, Position local)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        if (!double.IsFinite(local.X) || !double.IsFinite(local.Z) || !Walks(room, local))
+        {
+            return false;
+        }
+
+        if (!IsShaped(room))
+        {
+            return true;
+        }
+
+        var reached = ReachedOf.GetValue(room, Reached);
+        var (x, z) = CellOf(room, local);
+        return Around.Any(step => reached.Contains((x + step.X, z + step.Z))
+            && Joined(room, SpotOf(room, (x + step.X, z + step.Z)), local));
     }
 
     private static readonly (int X, int Z)[] Beside = [(1, 0), (-1, 0), (0, 1), (0, -1)];

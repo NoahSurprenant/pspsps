@@ -9,9 +9,11 @@ namespace Pspsps.Application.Rooms;
 public sealed class RoomLibrary(IServiceScopeFactory scopes, TimeProvider time) : IRoomLibrary
 {
     private volatile RoomBook? _book;
+    private volatile RoomBook? _summer;
     private volatile RoomBook? _preview;
     private volatile string _looks = string.Empty;
-    private PreviewRooms? _previewRooms;
+    private WorldRooms? _summerRooms;
+    private WorldRooms? _previewRooms;
 
     private RoomBook Book => _book ?? throw new InvalidOperationException("The rooms haven't been loaded yet.");
 
@@ -23,7 +25,16 @@ public sealed class RoomLibrary(IServiceScopeFactory scopes, TimeProvider time) 
 
     public string Looks => _looks;
 
-    public IRoomLibrary OfWorld(string worldId) => worldId == WorldCatalog.PreviewId ? _previewRooms ??= new PreviewRooms(() => _preview ?? Book, time) : this;
+    public IRoomLibrary OfWorld(string worldId)
+    {
+        if (worldId == WorldCatalog.PreviewId)
+        {
+            // The browser reads the drafts' looks each time it comes into the preview world.
+            return _previewRooms ??= new WorldRooms(() => _preview ?? Book, () => string.Empty, time);
+        }
+
+        return WorldCatalog.IsAlwaysSummer(worldId) ? _summerRooms ??= new WorldRooms(() => _summer ?? Book, () => _looks, time) : this;
+    }
 
     public async Task RefreshAsync(CancellationToken cancellationToken)
     {
@@ -40,6 +51,7 @@ public sealed class RoomLibrary(IServiceScopeFactory scopes, TimeProvider time) 
         // would leave a browser on the look from before.
         _looks = LooksVersion.Of(await LooksVersion.KeptAsync(db, cancellationToken));
         _book = book;
+        _summer = book.AlwaysSummer();
 
         var drafts = (await db.RoomVersions.AsNoTracking()
             .Where(v => v.State == RoomVersionState.Draft)
@@ -61,7 +73,8 @@ public sealed class RoomLibrary(IServiceScopeFactory scopes, TimeProvider time) 
         _preview = RoomBook.Problems(played, previewOverlays).Count == 0 ? RoomBook.Create(played, previewOverlays) : null;
     }
 
-    private sealed class PreviewRooms(Func<RoomBook> book, TimeProvider time) : IRoomLibrary
+    /// <summary>The rooms of a world that plays on a book of its own.</summary>
+    private sealed class WorldRooms(Func<RoomBook> book, Func<string> looks, TimeProvider time) : IRoomLibrary
     {
         public RoomDefinition? Find(string id) => book().Find(id, time.GetUtcNow());
 
@@ -69,8 +82,7 @@ public sealed class RoomLibrary(IServiceScopeFactory scopes, TimeProvider time) 
 
         public RoomDefinition Start => All[0];
 
-        // The browser reads the drafts' looks each time it comes into the preview world.
-        public string Looks => string.Empty;
+        public string Looks => looks();
 
         public IRoomLibrary OfWorld(string worldId) => this;
 
@@ -95,7 +107,15 @@ public sealed class FixedRoomLibrary(RoomBook book, TimeProvider? time = null, R
 
     public string Looks => string.Empty;
 
-    public IRoomLibrary OfWorld(string worldId) => worldId == WorldCatalog.PreviewId && preview is not null ? new FixedRoomLibrary(preview, _time) : this;
+    public IRoomLibrary OfWorld(string worldId)
+    {
+        if (worldId == WorldCatalog.PreviewId && preview is not null)
+        {
+            return new FixedRoomLibrary(preview, _time);
+        }
+
+        return WorldCatalog.IsAlwaysSummer(worldId) ? new FixedRoomLibrary(book.AlwaysSummer(), _time) : this;
+    }
 
     public Task RefreshAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }
