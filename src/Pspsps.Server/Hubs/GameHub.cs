@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using Orleans.Runtime;
@@ -77,10 +78,27 @@ public sealed partial class GameHub(
     public async Task<IReadOnlyList<WorldSummary>> GetWorlds()
     {
         var summaries = new List<WorldSummary>();
+        Exception? silent = null;
         foreach (var world in WorldCatalog.All.Concat(moderation.IsAdmin(PlayerId) ? [WorldCatalog.Preview] : []))
         {
-            var population = await grains.GetGrain<IWorldGrain>(world.Id).GetPopulation();
-            summaries.Add(new WorldSummary(world.Id, world.Name, population, world.Capacity));
+            try
+            {
+                var population = await grains.GetGrain<IWorldGrain>(world.Id).GetPopulation();
+                summaries.Add(new WorldSummary(world.Id, world.Name, population, world.Capacity, WeatherView.NameOf(world.Climate)));
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                // A world new with this version, its grain on a pod still on the one before, which knows no such world: the
+                // others are listed all the same.
+                LogWorldNotListed(logger, e, world.Id);
+                silent = e;
+            }
+        }
+
+        // None answered: that is no list, but an outage, which the browser tries again.
+        if (summaries.Count == 0 && silent is not null)
+        {
+            ExceptionDispatchInfo.Throw(silent);
         }
 
         return summaries;
@@ -2623,6 +2641,11 @@ public sealed partial class GameHub(
     // which the next change of weather mends. Never holds up the way in.
     private async Task<WeatherView?> WeatherOfAsync(string worldId)
     {
+        if (WeatherView.For(WorldCatalog.ClimateOf(worldId)) is { } lasting)
+        {
+            return lasting;
+        }
+
         try
         {
             return await grains.GetGrain<IWeatherGrain>(worldId).Current().WaitAsync(WeatherWait, time);
@@ -2989,6 +3012,9 @@ public sealed partial class GameHub(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Player {PlayerId} couldn't leave {RoomKey} on the way to another room; the lease there runs out instead")]
     private static partial void LogLeaveRoomFailed(ILogger logger, Exception exception, Guid playerId, string roomKey);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "World {WorldId} didn't say how many are in it, and is left out of the list")]
+    private static partial void LogWorldNotListed(ILogger logger, Exception exception, string worldId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't read the weather of world {WorldId} for a cat coming in; it is drawn clear until the weather changes")]
     private static partial void LogWeatherNotRead(ILogger logger, Exception exception, string worldId);

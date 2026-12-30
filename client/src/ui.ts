@@ -9,6 +9,7 @@ import type { Fishing } from "./fishing";
 import { canGoTo, friendButtons, friendStatus, sections, whereIs, type FriendAction, type Here } from "./friends";
 import { furFace, worldFace } from "./catFace";
 import { hasMap } from "./islandMap";
+import type { Climate } from "./weather";
 import { visitorChoices, type FurnitureLeft } from "./home";
 import { cartRunPanel, type RideMaker } from "./cartRunDialog";
 import { catnipPanel, type HaulMaker } from "./catnipDialog";
@@ -1307,11 +1308,19 @@ function shopItem(row: ShopRow, act: (action: ShopAction, itemId: string) => voi
   return el("li", { className: "shop-item" }, ...children);
 }
 
-/** A world to pick: a cat of its kind, its name, and how many cats are in it of how many it holds; off when it is full. */
+/** What is said on the row of a world whose weather never changes. */
+const climateWords: Readonly<Record<Climate, string>> = { sunny: "Always summer, always day", rainy: "Always raining" };
+
+/** A world to pick: a cat of its kind (or a sun or a rain cloud), its name, and how many cats are in it of how many it holds; off when it is full. */
 function worldButton(world: WorldSummary, enter: (worldId: string) => void): HTMLButtonElement {
   const count = `${world.population}/${world.capacity}`;
   const pick = button("", () => enter(world.id), "world");
-  pick.append(worldFace(world.id), el("span", { text: world.name }), unseen("·"), el("span", { className: "world-count", text: count }));
+  const name = el("span", { text: world.name });
+  // Under the name: what is special of the world.
+  const words = world.climate
+    ? el("span", { className: "world-words" }, name, unseen("·"), el("span", { className: "world-note", text: climateWords[world.climate] }))
+    : name;
+  pick.append(worldFace(world.id, world.climate), words, unseen("·"), el("span", { className: "world-count", text: count }));
   pick.disabled = world.population >= world.capacity;
   return pick;
 }

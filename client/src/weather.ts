@@ -6,6 +6,9 @@ import type { ProjectileKind } from "./throwing";
 
 export type WeatherKind = "clear" | "rain" | "storm" | "snow";
 
+/** A world whose weather never changes: always summer, full day and clear, or always summer and raining, by day and night (the server's WorldClimate). */
+export type Climate = "sunny" | "rainy";
+
 /** A world's weather: what falls, from when until when, the seed its lightning strikes by, and whether it is winter. */
 export interface WeatherView {
   kind: WeatherKind;
@@ -14,6 +17,8 @@ export interface WeatherView {
   since: string;
   until: string;
   seed: number;
+  /** Set in a world where it never changes: this is its weather for good, whatever the date. */
+  climate?: Climate | null;
 }
 
 const kinds: readonly WeatherKind[] = ["clear", "rain", "storm", "snow"];
@@ -31,9 +36,10 @@ export const clearSkies: WeatherView = { kind: "clear", winter: false, since: "2
  * The weather this page shows. The server's (<live>), unless the page asks for one (?weather=rain, storm, snow or clear,
  * and ?winter=1 for winter's ground; snow is winter's): from a minute before <now> for hours on, to look at. Under automation (<webdriver>: the
  * end-to-end tests, which look for the rooms' own colours) clear and not winter, unless the page asks, or says
- * ?weather=live for the server's.
+ * ?weather=live for the server's. Where it never changes it is so for every page, whatever it asks.
  */
 export function weatherFor(live: WeatherView | null | undefined, search: string, webdriver: boolean | undefined, now = Date.now()): WeatherView {
+  if (live?.climate) return live;
   const query = new URLSearchParams(search);
   const asked = query.get("weather");
   const winter = query.get("winter");
@@ -48,7 +54,8 @@ export function weatherFor(live: WeatherView | null | undefined, search: string,
 
 /**
  * The newest weather this tab knows of each world, by when it began: the weather in a room's snapshot may be older than a
- * change the tab was told meanwhile (the two cross on the way), and must not undo it.
+ * change the tab was told meanwhile (the two cross on the way), and must not undo it. Weather that never
+ * changes is always taken: it began before anything else told of that world.
  */
 export class WeatherBook {
   private readonly worlds = new Map<string, WeatherView>();
@@ -56,7 +63,7 @@ export class WeatherBook {
   /** <view> for <worldId> if it is no older than the one known (and keeps it), else the one known. */
   take(worldId: string, view: WeatherView | null | undefined): WeatherView | undefined {
     const known = this.worlds.get(worldId);
-    if (view && (!known || Date.parse(view.since) >= Date.parse(known.since))) {
+    if (view && (!known || view.climate || Date.parse(view.since) >= Date.parse(known.since))) {
       this.worlds.set(worldId, view);
       return view;
     }

@@ -118,6 +118,33 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task TheWorldList_SaysTheClimateOfTheWorldsThatHaveTheirOwn()
+    {
+        var hub = Hub();
+        _grains.GetGrain<IWorldGrain>(Arg.Any<string>(), null).Returns(_world);
+
+        var climates = (await hub.GetWorlds()).Select(world => (world.Id, world.Climate));
+
+        Assert.That(climates, Is.EqualTo(new (string, string?)[] { ("tabby", null), ("calico", null), ("siamese", null), ("sunny", "sunny"), ("rainy", "rainy") }));
+    }
+
+    [Test]
+    public async Task AWorldThatDoesNotAnswer_IsLeftOutOfTheList_AndNoAnswerAtAllIsAnError()
+    {
+        var hub = Hub();
+        var unknown = Substitute.For<IWorldGrain>();
+        unknown.GetPopulation().Returns(Task.FromException<int>(new InvalidOperationException("No world 'sunny'.")));
+        _grains.GetGrain<IWorldGrain>(Arg.Any<string>(), null).Returns(_world);
+        _grains.GetGrain<IWorldGrain>("sunny", null).Returns(unknown);
+
+        var answering = (await hub.GetWorlds()).Select(world => world.Id).ToList();
+        _grains.GetGrain<IWorldGrain>(Arg.Any<string>(), null).Returns(unknown);
+
+        Assert.That(answering, Is.EqualTo(new[] { "tabby", "calico", "siamese", "rainy" }));
+        await Assert.ThatAsync(() => hub.GetWorlds(), Throws.InvalidOperationException);
+    }
+
+    [Test]
     public async Task ThePreviewWorld_IsListedAndEnteredByAdminsOnly()
     {
         var hub = Hub();

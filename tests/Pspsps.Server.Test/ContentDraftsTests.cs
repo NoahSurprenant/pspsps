@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Time.Testing;
 using Pspsps.Application.Rooms;
 using Pspsps.Domain.Fishing;
 using Pspsps.Domain.Foraging;
@@ -759,6 +760,28 @@ public sealed class ContentDraftsTests
             Assert.That(rink.Props.Any(p => p.Kind == PropKinds.Rink2BoardBack), Is.EqualTo(winter), "boards only in winter");
             Assert.That(rink.Props.Where(p => p.Kind is PropKinds.Bench or PropKinds.Lamp or PropKinds.Plant or PropKinds.FlowerBed or PropKinds.FieldStump or PropKinds.FieldBush or PropKinds.FieldPine).Select(p => p.Kind), Is.Empty, "no street furniture or plants on the playing surface, in either season");
             Assert.That(rink.Look, Is.EqualTo(winter ? "rounded-rink" : null));
+        });
+    }
+
+    [TestCase("sunny")]
+    [TestCase("rainy")]
+    public void OnAWintersDay_TheRinkIsFrozenInOneWorld_AndTheSummerPitchWhereItIsAlwaysSummer(string world)
+    {
+        var book = RoomBook.Create(LayoutsWithTheDrafts(), [.. Content.OverlayList]);
+        var summers = book.Find("ice-rink")!;
+        var january = new FakeTimeProvider(new DateTimeOffset(2027, 1, 15, 12, 0, 0, TimeSpan.Zero));
+        var library = new FixedRoomLibrary(book, january);
+
+        var frozen = library.OfWorld("tabby").Find("ice-rink")!;
+        var pitch = library.OfWorld(world).Find("ice-rink")!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((frozen.Name, frozen.Look, PitchBall.BallOf(frozen)!.Kind), Is.EqualTo(("Ice Rink", "rounded-rink", PropKinds.Puck)));
+            Assert.That((pitch.Name, pitch.Look, PitchBall.BallOf(pitch)!.Kind), Is.EqualTo((summers.Name, summers.Look, PropKinds.PitchBall)));
+            Assert.That(pitch.SameAs(summers), Is.True, "the pitch as it is in summer, prop for prop");
+            Assert.That(library.OfWorld(world).All.Where(room => room.Id != "ice-rink").Select(room => room.Id),
+                Is.EqualTo(library.OfWorld("tabby").All.Where(room => room.Id != "ice-rink").Select(room => room.Id)));
         });
     }
 

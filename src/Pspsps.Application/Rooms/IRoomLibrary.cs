@@ -18,7 +18,7 @@ public interface IRoomLibrary
     /// <summary>The room cats arrive in.</summary>
     RoomDefinition Start { get; }
 
-    /// <summary>The rooms <paramref name="worldId"/> plays on: the published ones, except in the admin-only preview world, which has each room's newest draft.</summary>
+    /// <summary>The rooms <paramref name="worldId"/> plays on: the published ones, except in the admin-only preview world, which has each room's newest draft; without winter's overlays where it is always summer.</summary>
     IRoomLibrary OfWorld(string worldId);
 
     /// <summary>

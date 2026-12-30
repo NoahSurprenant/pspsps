@@ -10,7 +10,7 @@ namespace Pspsps.Integration.Test;
 public sealed class GameHubTests
 {
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
-    private static readonly string[] WorldIds = ["tabby", "calico", "siamese"];
+    private static readonly string[] WorldIds = ["tabby", "calico", "siamese", "sunny", "rainy"];
     private static GameFactory Game => PostgresFixture.Game;
 
     [Test]

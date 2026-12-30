@@ -297,7 +297,46 @@ test("the open world with every draft published looks right where rooms meet, an
   expect(missing, `every room is pictured (skipped: ${skipped.join("; ")})`).toEqual([]);
 });
 
-// The map follows the cat on foot. It reads the world the test above published.
+// The same rooms in the worlds where it is always summer and in one that follows the calendar, at once, each pictured on the
+// winter night the page asks for, and Rainy by day too (screenshots/climate-*.png). The rink itself is frozen by the server's own date.
+test("the pitch is the summer's in the worlds where it is always summer, whatever the season in the others", async ({ browser, baseURL }) => {
+  test.setTimeout(300_000);
+  const winterNow = [11, 0, 1].includes(new Date().getUTCMonth());
+  await mkdir("screenshots", { recursive: true });
+  const pitchIn = async (world: string, hour = 22): Promise<string[]> => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, baseURL });
+    try {
+      const page = await context.newPage();
+      await page.goto(`/?winter=1&hour=${hour}`);
+      await page.getByRole("button", { name: "Play as a guest" }).click();
+      await page.getByRole("button", { name: new RegExp(`^${world} · `) }).click();
+      await expectRoom(page, "Town Square");
+      await page.waitForTimeout(5000);
+      await page.screenshot({ path: `screenshots/climate-${world}-${hour}h-town-square.png` });
+      await page.getByRole("button", { name: "World map" }).click();
+      await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-room="ice-rink"]').click();
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => window.pspsps?.room()?.snapshot.roomId === "ice-rink", undefined, { timeout: 20_000 });
+      await page.waitForTimeout(5000);
+      await page.screenshot({ path: `screenshots/climate-${world}-${hour}h-rink.png` });
+      return await page.evaluate(() => {
+        const rink = window.pspsps?.room()?.snapshot.chunks?.find((chunk) => chunk.roomId === "ice-rink");
+        return [...new Set((rink?.props ?? []).map((prop) => prop.kind))].filter((kind) => ["pitch-ball", "goal", "puck", "ice-patch", "rink2-net"].includes(kind)).sort();
+      });
+    } finally {
+      await context.close();
+    }
+  };
+
+  const [calendar, sunny] = await Promise.all([pitchIn("Tabby"), pitchIn("Sunny")]);
+  const [rainy] = await Promise.all([pitchIn("Rainy"), pitchIn("Rainy", 12)]);
+
+  expect(sunny, "a ball between two goals in every season").toEqual(["goal", "pitch-ball"]);
+  expect(rainy, "and in the rain").toEqual(["goal", "pitch-ball"]);
+  expect(calendar, winterNow ? "the frozen rink with its puck" : "the summer pitch").toEqual(winterNow ? ["ice-patch", "puck", "rink2-net"] : ["goal", "pitch-ball"]);
+});
+
+// The map follows the cat on foot. It reads the world the first test published.
 test("a cat that walks into the next room finds itself there on the map, and can go back by it", async ({ page }) => {
   test.setTimeout(120_000);
   const me = await enterWorld(page, "Tabby");

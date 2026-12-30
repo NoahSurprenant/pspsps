@@ -1,7 +1,7 @@
 // What the server sends (src/Pspsps.Server/Game/Contracts.cs), as JSON.
 
 import type { CardModeration, Sanction } from "./moderation";
-import type { WeatherView } from "./weather";
+import type { Climate, WeatherView } from "./weather";
 
 export type FurColor = "Orange" | "Black" | "White" | "Grey" | "Cream" | "Brown" | "Calico" | "Tuxedo";
 
@@ -495,6 +495,8 @@ export interface WorldSummary {
   name: string;
   population: number;
   capacity: number;
+  /** What the season, daylight and weather there never change from (WorldClimate); none for the calendar's, or from an older server. */
+  climate?: Climate | null;
 }
 
 /** The emotes a cat can do (RoomState.Emotes on the server). */
