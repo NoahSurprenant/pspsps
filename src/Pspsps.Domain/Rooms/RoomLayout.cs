@@ -9,6 +9,9 @@ public sealed record DoorLayout(string Id, RoomEdge Edge, double Offset, string 
     /// <summary>How far in from its edge the door's spot is, in metres; null for the usual one metre.</summary>
     public double? Inset { get; init; }
 
+    /// <summary>How wide the door and its mat are, in metres (a gate); null for the usual 1.6.</summary>
+    public double? Width { get; init; }
+
     /// <summary>What the door is drawn as when it is a hatch or a ladder rather than a doorway or a path; null for those.</summary>
     public DoorHatch? Hatch { get; init; }
 
@@ -110,6 +113,7 @@ public sealed record RoomLayout(string Name, double Width, double Depth, Positio
         return new DoorLayout(door.Id, edge, offset, door.ToRoom, toDoor)
         {
             Inset = Math.Abs(inset - RoomDefinition.DoorInset) < 1e-9 ? null : inset,
+            Width = door.Width,
             Hatch = door.Hatch,
             Stairs = door.Stairs ? true : null,
             Requires = door.Requires,

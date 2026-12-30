@@ -111,9 +111,9 @@ export class OutdoorLight {
   }
 }
 
-/** The halos round <spots>, and the light on the ground, as one mesh, added onto what is behind them, out of the grade; none for no lamps. */
+/** The halos round <spots>, and the light on the ground, as one mesh, added onto what is behind them, out of the grade; none for neither. */
 function haloMesh(scene: Scene, spots: readonly GlowSpot[], pitch: number, pools: readonly LightPool[]): Mesh | undefined {
-  if (spots.length === 0) return undefined;
+  if (spots.length === 0 && pools.length === 0) return undefined;
   const shape = addPools(haloShape(spots, pitch), pools);
   const mesh = new Mesh("lamp-halos", scene);
   const data = new VertexData();

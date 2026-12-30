@@ -422,6 +422,13 @@ export interface DoorView {
   stairs?: boolean;
   /** What the door asks of a cat before the server lets it through: "ninja" for the doors only ninjas pass; none for any other (or from an older server). */
   requires?: string | null;
+  /**
+   * How far behind its spot (out towards its edge) a cat is still on the door: up to the drawn door. None for a secret hatch,
+   * which is only the round spot and is never walked into, and from an older server (Door.Back).
+   */
+  back?: number | null;
+  /** How wide the door and its mat are; none for the usual width, twice the radius. */
+  width?: number | null;
 }
 
 /**

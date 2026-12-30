@@ -428,7 +428,9 @@ public sealed record GardenView(
 /// it and walking through it. A hatch (a door drawn as a prop of its own, <see cref="DoorHatch"/>) names its design's
 /// kind (<see cref="Hatch"/>) and which way it faces (<see cref="HatchFacing"/>). A door up or down stairs the room draws
 /// itself (<see cref="Door.Stairs"/>) is drawn as its mat alone (<see cref="Stairs"/>). A door only some cats pass says what
-/// it asks (<see cref="Requires"/>: "ninja"), so the browser draws it sealed to the others.
+/// it asks (<see cref="Requires"/>: "ninja"), so the browser draws it sealed to the others. A cat is on the door from its
+/// mat back to the drawn door (<see cref="Back"/> behind its spot), as wide as it is (<see cref="Width"/>; none, the usual):
+/// <see cref="Door.InReach"/>. With no <see cref="Back"/> (a secret hatch, or a pod on older code) it is the round spot.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record DoorView(
@@ -442,20 +444,22 @@ public sealed record DoorView(
     [property: Id(7)] string? Hatch = null,
     [property: Id(8)] double HatchFacing = 0,
     [property: Id(9)] bool Stairs = false,
-    [property: Id(10)] string? Requires = null)
+    [property: Id(10)] string? Requires = null,
+    [property: Id(11)] double? Back = null,
+    [property: Id(12)] double? Width = null)
 {
     public static DoorView From(Door door, RoomDefinition to)
     {
         ArgumentNullException.ThrowIfNull(door);
         ArgumentNullException.ThrowIfNull(to);
-        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs, RequiresOf(door));
+        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs, RequiresOf(door), door.Back, door.Width);
     }
 
     public static DoorView From(Door door, IRoomLibrary rooms)
     {
         ArgumentNullException.ThrowIfNull(door);
         var to = rooms.Find(door.ToRoom) ?? throw new InvalidOperationException($"No room '{door.ToRoom}'.");
-        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs, RequiresOf(door));
+        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs, RequiresOf(door), door.Back, door.Width);
     }
 
     // What the door asks of a cat, as the browser names it ("ninja"); null for a door anyone may take.

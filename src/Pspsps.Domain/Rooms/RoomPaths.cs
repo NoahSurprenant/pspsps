@@ -1,6 +1,6 @@
 namespace Pspsps.Domain.Rooms;
 
-/// <summary>Where the paths between placed rooms run, and whether they are sound: clear of every room and of each other, and each ending at another room.</summary>
+/// <summary>Where the paths between placed rooms run, and whether they are sound: clear of every room and of each other, and each ending at another room or leading to a door.</summary>
 public static class RoomPaths
 {
     private const double Tolerance = 1e-9;
@@ -15,6 +15,8 @@ public static class RoomPaths
         public double MinZ => Z - (Depth / 2);
 
         public double MaxZ => Z + (Depth / 2);
+
+        public bool Holds(double x, double z) => x >= MinX - Tolerance && x <= MaxX + Tolerance && z >= MinZ - Tolerance && z <= MaxZ + Tolerance;
 
         public bool Overlaps(Box other) =>
             MinX < other.MaxX - Tolerance && other.MinX < MaxX - Tolerance
@@ -99,7 +101,8 @@ public static class RoomPaths
                 yield return $"{name}: crosses {otherRoom.Id}/path {otherIndex + 1}.";
             }
 
-            if (!placed.Any(other => Reaches(room, path, other)))
+            var toDoor = room.Doors.Any(door => box.Holds(BoxOf(room).X + door.Spot.X, BoxOf(room).Z + door.Spot.Z));
+            if (!toDoor && !placed.Any(other => Reaches(room, path, other)))
             {
                 yield return $"{name}: doesn't end at another room.";
             }

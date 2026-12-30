@@ -139,7 +139,7 @@ export interface RoomPlan {
     paths?: readonly { edge: string; offset: number; width: number; length: number }[];
     terraces?: TerraceView[];
     props?: { kind: string; spot: { x: number; z: number }; radius: number; facing?: number }[];
-    doors?: { id: string; edge: string; offset: number; inset?: number; stairs?: boolean; hatch?: { kind: string; facing?: number } }[];
+    doors?: { id: string; edge: string; offset: number; inset?: number; width?: number; stairs?: boolean; hatch?: { kind: string; facing?: number } }[];
   };
   look: { floorShape?: readonly (readonly FloorPoint[])[] | null; openLandscape?: boolean; cave?: boolean; wallColour?: string; wall?: unknown; ground?: { colour: string; painter?: string; drop?: number | null } };
 }
@@ -230,12 +230,12 @@ function chunkOf({ id, layout }: RoomPlan): PlacedChunk {
 }
 
 /** Where a room's door is, from the room's middle, as the server places it. */
-function doorView({ width, depth }: RoomPlan["layout"], { id, edge, offset, inset = 1, stairs = false, hatch }: NonNullable<RoomPlan["layout"]["doors"]>[number]): DoorView {
+function doorView({ width, depth }: RoomPlan["layout"], { id, edge, offset, inset = 1, width: across, stairs = false, hatch }: NonNullable<RoomPlan["layout"]["doors"]>[number]): DoorView {
   const spots: Record<string, Middle> = {
     North: { x: offset, z: depth / 2 - inset }, South: { x: offset, z: inset - depth / 2 }, East: { x: width / 2 - inset, z: offset }, West: { x: inset - width / 2, z: offset },
   };
   return {
-    id, ...(spots[edge] ?? { x: 0, z: 0 }), radius: 0.8, toRoomId: id, toRoomName: id, edge: edge.toLowerCase() as DoorView["edge"], stairs, hatch: hatch?.kind ?? null, hatchFacing: hatch?.facing ?? 0,
+    id, ...(spots[edge] ?? { x: 0, z: 0 }), radius: 0.8, toRoomId: id, toRoomName: id, edge: edge.toLowerCase() as DoorView["edge"], stairs, hatch: hatch?.kind ?? null, hatchFacing: hatch?.facing ?? 0, width: across,
   };
 }
 

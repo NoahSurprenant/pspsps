@@ -1,7 +1,8 @@
 // The lamps outdoors, lit at night: a soft halo over each bulb (the bulbs are parts of the props' designs, in a light
 // colour), all in one small mesh, faced to the camera. Pure: daylightScene.ts builds the mesh and fades it with the hour.
 import type { Part } from "./props";
-import type { PropView } from "./types";
+import { halfWidthOf } from "./doors";
+import type { DoorView, PropView } from "./types";
 
 /**
  * The props that give light outdoors (lamps, lanterns, lighthouses, a bonfire, a planter's lamp post, the lights round the Hotel roof's pool), and the colours of
@@ -42,8 +43,8 @@ const litScenery: ReadonlyMap<string, LitScenery> = new Map([
   }],
 ]);
 
-/** Light lying on the ground: an oval round (x, z), in metres, as bright as <strength> (0 to 1) in its middle. */
-export interface LightPool { x: number; z: number; width: number; depth: number; colour: string; strength: number }
+/** Light lying on the ground: an oval round (x, z), in metres, <y> up (on a terrace), as bright as <strength> (0 to 1) in its middle. */
+export interface LightPool { x: number; z: number; y?: number; width: number; depth: number; colour: string; strength: number }
 
 /** Whether the room <roomId> has scenery that gives light. */
 export function hasLitScenery(roomId: string): boolean {
@@ -61,6 +62,12 @@ export function sceneryGlow(roomId: string, parts: readonly Part[], at: { x: num
 /** The light the scenery of the room <roomId> throws on the ground, for that room's middle <at> in the world. */
 export function sceneryPools(roomId: string, at: { x: number; z: number }): LightPool[] {
   return (litScenery.get(roomId)?.pools ?? []).map((pool) => ({ ...pool, x: pool.x + at.x, z: pool.z + at.z }));
+}
+
+/** The light over the mats of <doors> outdoors, lying at <heightOf> each, so a door is found at night; none over a secret hatch (it has no depth: DoorView.back). */
+export function doorPools(doors: readonly DoorView[], heightOf: (door: DoorView) => number): LightPool[] {
+  return doors.filter((door) => typeof door.back === "number")
+    .map((door) => ({ x: door.x, z: door.z, y: heightOf(door), width: halfWidthOf(door) * 2 + 2, depth: 2.8, colour: "#ffd98a", strength: 0.55 }));
 }
 
 /** One spot for each group of <panels> within <reach> metres of its first: in their middle, as big as the biggest. */
@@ -143,7 +150,7 @@ export function addPools(shape: HaloShape, pools: readonly LightPool[]): HaloSha
     const first = shape.positions.length / 3;
     const colour = rgbOf(pool.colour).map((channel) => channel * pool.strength);
     for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]] as const) {
-      shape.positions.push(pool.x + (u - 0.5) * pool.width, poolHeight, pool.z + (v - 0.5) * pool.depth);
+      shape.positions.push(pool.x + (u - 0.5) * pool.width, (pool.y ?? 0) + poolHeight, pool.z + (v - 0.5) * pool.depth);
       shape.uvs.push(u, v);
       shape.colors.push(...colour, 1);
     }
