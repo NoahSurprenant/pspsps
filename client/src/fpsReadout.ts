@@ -1,13 +1,28 @@
-// A line in the corner for whoever compares pictures on a phone (?fps): each picture's scale, size and frame rate. Never shown to a player who doesn't ask.
+// Lines in the corner for whoever compares pictures on a phone (?fps), to be read out to us. Never shown to a player who doesn't ask.
+import { FRAME_RATES, type FrameRate, maxFps } from "./frameLimit";
 import type { ScaleAsked } from "./scaleAsked";
-import { drawnNow } from "./sharpEngine";
+import { drawnNow, type PictureOf } from "./sharpEngine";
 
-/** One picture's line: "room 1.75x auto, 682 x 1477, 30 fps". */
-export function readoutLine(of: string, scale: number, asked: ScaleAsked, width: number, height: number, fps: number): string {
-  return `${of} ${Number(scale.toFixed(2))}x ${asked === "auto" ? "auto" : "set"}, ${width} x ${height}, ${fps} fps`;
+/** One picture as it is drawn now: how sharp, its size in pixels drawn, and the frames of the last second. */
+interface Drawn { of: PictureOf; scale: number; width: number; height: number; fps: number }
+
+const short = (value: number): number => Number(value.toFixed(2));
+
+/** What to write: the screen's own density, what was asked for, and what each picture is drawn at. A game draws every frame, whatever was chosen. */
+export function readoutLines(density: number, chosen: FrameRate, touch: boolean, asked: ScaleAsked, pictures: readonly Drawn[]): string[] {
+  const label = FRAME_RATES.find(({ value }) => value === chosen)?.label ?? chosen;
+  const limit = maxFps(chosen, touch);
+  const most = limit === undefined ? "every frame" : `${limit} fps`;
+  return [
+    `screen: ${short(density)} pixels to a CSS pixel`,
+    `sharpness: ${asked}`,
+    `chosen: ${label}, so ${most} in rooms`,
+    ...pictures.map(({ of, scale, width, height, fps }) => `${of}: ${width} x ${height} pixels, ${short(scale)}x, reached ${fps} fps`),
+  ];
 }
 
-export function showReadout(asked: ScaleAsked): void {
+export function showReadout(asked: ScaleAsked, chosen: () => FrameRate): void {
+  const touch = matchMedia("(pointer: coarse)").matches;
   const box = document.createElement("div");
   box.setAttribute("aria-hidden", "true");
   box.style.cssText = "position:fixed;left:0;top:env(safe-area-inset-top);z-index:9;padding:2px 6px;font:12px/1.4 monospace;color:#fff;background:#000b;"
@@ -18,7 +33,8 @@ export function showReadout(asked: ScaleAsked): void {
     // A sheet lies over the page, whatever the page's order: the readout goes in the one on top.
     const home = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
     if (box.parentElement !== home) home.append(box);
-    box.textContent = [`screen ${Number(window.devicePixelRatio.toFixed(2))}x`, ...[...drawnNow].filter(([, { of }]) => of !== "still").map(([picture, { of, engine }]) =>
-      readoutLine(of, picture.scale, asked, engine.getRenderWidth(), engine.getRenderHeight(), picture.fps(now)))].join("\n");
+    const pictures = [...drawnNow].filter(([, { of }]) => of !== "still").map(([picture, { of, engine }]) =>
+      ({ of, scale: picture.scale, width: engine.getRenderWidth(), height: engine.getRenderHeight(), fps: picture.fps(now) }));
+    box.textContent = readoutLines(window.devicePixelRatio, chosen(), touch, asked, pictures).join("\n");
   }, 500);
 }

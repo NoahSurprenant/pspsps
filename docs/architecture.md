@@ -583,7 +583,8 @@ graphics context lost with the tab in sight comes back at one and stays there.
 A canvas is empty from its change of size to its next frame, so it changes size only as a frame is about to be drawn
 (`Picture.frame`). Names and bubbles are laid out in CSS pixels at any scale (`keepWordsTheirSize`, `scene.ts`).
 
-`?fps` writes in the corner, for as long as the address has it, how each picture is drawn; nothing does without it. They go together: `/?scale=auto&fps`.
+`?fps` writes in the corner, for as long as the address has it, the screen's pixel ratio, the frame rate the player chose, and each picture's size in
+pixels, scale and frame rate reached; nothing does without it. They go together: `/?scale=auto&fps`.
 
 ## Friends
 

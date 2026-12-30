@@ -37,7 +37,7 @@ export function drawAs(scale: ScaleAsked, readout: boolean, chosen: () => FrameR
   rate = chosen;
   if (asked === "auto") measureScreen((known) => { screenRate = known; });
   if (readout) {
-    import("./fpsReadout").then(({ showReadout }) => showReadout(scale)).catch((error: unknown) => console.error("The readout didn't load", error));
+    import("./fpsReadout").then(({ showReadout }) => showReadout(scale, chosen)).catch((error: unknown) => console.error("The readout didn't load", error));
   }
 }
 
