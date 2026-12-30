@@ -1,7 +1,8 @@
 import { isPose } from "./emotes";
 import { withGarden } from "./garden";
+import { withPlots } from "./lanePlots";
 import { newer, propsOf } from "./home";
-import type { CatView, ChatView, EmoteView, GardenView, HomeView, OutfitView, RenameView, RoomSnapshot, TrackView } from "./types";
+import type { CatView, ChatView, EmoteView, GardenView, HomeView, OutfitView, PlotView, RenameView, RoomSnapshot, TrackView } from "./types";
 
 /**
  * The room as this browser knows it. Every change is idempotent: the server may send a join for a cat already in the
@@ -134,6 +135,15 @@ export class Room {
     }
 
     this.snapshot = { ...this.snapshot, roomName: `${ownerName}'s home`, home: { ...home, ownerName } };
+    return true;
+  }
+
+  /** Plots of the lane changed: kept, so the world drawn again shows them, and their doors lead where they do now. False when nothing did. */
+  changeLane(plots: readonly PlotView[]): boolean {
+    const lane = this.snapshot.lane;
+    const next = lane && withPlots(lane, plots);
+    if (!next || next === lane) return false;
+    this.snapshot = { ...this.snapshot, lane: next };
     return true;
   }
 

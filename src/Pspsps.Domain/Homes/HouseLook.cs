@@ -87,7 +87,7 @@ public sealed record HouseLook(
     {
         if (!colours.Contains(colour))
         {
-            throw new DomainException("There is no such colour for a house.");
+            throw new DomainException("There is no such color for a house.");
         }
     }
 }

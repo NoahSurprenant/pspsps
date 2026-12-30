@@ -1283,6 +1283,7 @@ button.drawn-button {
 button.drawn-button.bar-friends { background-image: url("./art/ui/friends.svg"); }
 button.drawn-button.bar-map { background-image: url("./art/ui/map.svg"); }
 button.drawn-button.bar-worlds { background-image: url("./art/ui/worlds.svg"); }
+button.drawn-button.bar-paint { background-image: url("./art/ui/brush.svg"); }
 button.drawn-button.emote-toggle { background-image: url("./art/ui/emotes.svg"); }
 button.drawn-button.throw-toggle { background-image: url("./art/ui/throw.svg"); }
 button.drawn-button.send { background-image: url("./art/ui/plane.svg"); }
@@ -2579,6 +2580,141 @@ button.danger {
   opacity: 0.45;
 }
 
+/* The player's house: what to change, then the choices, each pictured in the house's own colours. */
+.house-sections,
+.house-spots,
+.house-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.house-panel :is(.house-sections, .house-spots) button {
+  padding: 0.3rem 0.75rem;
+  font-size: 0.95rem;
+}
+
+.house-panel :is(.house-sections, .house-spots) button[aria-pressed="true"] {
+  --face: var(--picked);
+  --edge: var(--picked-low);
+}
+
+.house-offer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.house-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
+  gap: 0.45rem;
+}
+
+.house-panel button.house-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.1rem;
+  min-height: 7.2rem;
+  padding: 0.3rem 0.25rem 0.4rem;
+  background: var(--page);
+  border: 2.5px solid var(--ink);
+  border-radius: 0.8rem;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.1;
+  text-shadow: none;
+}
+
+.house-panel button.house-choice[aria-pressed="true"] {
+  background: #ffe39a;
+  box-shadow: inset 0 0 0 3px var(--orange);
+}
+
+.house-choice img {
+  width: 4.6rem;
+  height: 4.6rem;
+  object-fit: contain;
+}
+
+.house-choice-price {
+  font-weight: normal;
+}
+
+.house-panel button.house-nothing {
+  justify-content: center;
+}
+
+.house-colours {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.house-panel button:is(.house-swatch, .house-set) {
+  position: relative;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 0;
+  padding: 0;
+  border: 2.5px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+.house-panel button.house-set {
+  overflow: hidden;
+  border-radius: 0.7rem;
+}
+
+.house-set span {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 0.8rem;
+  height: 1rem;
+  margin-left: -0.4rem;
+  border: solid var(--ink);
+  border-width: 2px 2px 0;
+  border-radius: 0.4rem 0.4rem 0 0;
+}
+
+/* The one chosen: a mark on it, not its colour alone. */
+.house-panel button:is(.house-swatch, .house-set)[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px var(--page), 0 0 0 6px var(--orange);
+}
+
+.house-swatch[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  top: 0.55rem;
+  left: 0.95rem;
+  width: 0.5rem;
+  height: 0.95rem;
+  border: solid var(--ink);
+  border-width: 0 3px 3px 0;
+  transform: rotate(40deg);
+}
+
+.house-swatch.dark[aria-pressed="true"]::after {
+  border-color: #fff;
+}
+
+.home-tools .lights {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.home-tools .lights input {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
 /* The mirror's lists. */
 .dressing-part label {
   font: var(--size-button) / 1.2 var(--lettering);
@@ -2744,7 +2880,7 @@ button.drawn-button {
   background-size: 38px 35px;
 }
 
-button.drawn-button:is(.bar-friends, .bar-map, .bar-worlds) {
+button.drawn-button:is(.bar-friends, .bar-map, .bar-worlds, .bar-paint) {
   background-size: 39px 39px;
 }
 
@@ -2769,6 +2905,12 @@ button.drawn-button.send {
 @media (max-width: 22rem) {
   .room-bar {
     padding: 0 28px 0 34px;
+  }
+
+  /* With the paintbrush on it, the collar has one thing more to carry. */
+  .room-bar:has(.bar-paint) button.drawn-button {
+    width: 38px;
+    background-size: 34px 34px;
   }
 
   .room-bar .coins {

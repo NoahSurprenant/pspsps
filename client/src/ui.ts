@@ -96,6 +96,8 @@ export interface RoomKeys {
   travel: (roomId: string) => void;
   /** The map's Cat Homes Lane: to the player's own home. */
   goHome: () => void;
+  /** To their own front yard on Cat Homes Lane, from the map's pin. */
+  goToYard?: () => void;
   /** The room is the player's own home: on the map, Cat Homes Lane is where they are, and leads nowhere. */
   ownHome?: boolean;
   /** Aiming a throw: the throw key or button starts it (or calls it off), Escape calls it off. */
@@ -109,6 +111,9 @@ export interface HomeControls {
   decorate: () => void;
   visitors: HomeVisitors;
   letIn: (visitors: HomeVisitors) => void;
+  /** Whether their house on the lane keeps its lights off, and what changes that; none where there is no lane. */
+  lightsOff?: boolean;
+  keepLightsOff?: (off: boolean) => void;
 }
 
 /**
@@ -323,7 +328,7 @@ export class Overlay {
     const emotes = el("div", { className: "emote-bar" }, openEmotes, ...throwButton, choices);
     // The room the cat arrived in, until it walks into another (setHere).
     this.here = undefined;
-    const map = drawn(button("World map", () => this.showMap(room, keys.travel, keys.goHome, keys.ownHome)), "bar-map");
+    const map = drawn(button("World map", () => this.showMap(room, keys.travel, keys.goHome, keys.ownHome, keys.goToYard)), "bar-map");
     map.setAttribute("aria-haspopup", "dialog");
     this.swap(
       back?.game === true,
@@ -503,9 +508,53 @@ export class Overlay {
     }
   }
 
+  /** Shows whether the owner's house keeps its lights off, as it is now. */
+  setLightsOff(off: boolean): void {
+    const box = this.root.querySelector<HTMLInputElement>("#home-lights");
+    if (box) box.checked = off;
+  }
+
   /** Whether the decorating panel is showing. */
   get isDecorating(): boolean {
     return this.decorating !== undefined;
+  }
+
+  /**
+   * The panel of the player's house (housePanel.ts), docked as the decorating panel is, its <content> shown again in place as
+   * things change: the focus stays on what had it, and the list where it was scrolled to.
+   */
+  showHousePanel(content: Node[], done: () => void): void {
+    const dock = this.root.querySelector<HTMLElement>(".dock");
+    if (!dock) return;
+    const open = dock.querySelector<HTMLElement>("#decorate");
+    const panel = open ?? this.openDecorating(dock, done);
+    panel.classList.add("house-panel");
+    const active = document.activeElement instanceof HTMLElement && panel.contains(document.activeElement)
+      ? document.activeElement.dataset.focusKey : undefined;
+    const scrolled = panel.scrollTop;
+    panel.replaceChildren(...content);
+    panel.scrollTop = scrolled;
+    const again = [...panel.querySelectorAll<HTMLButtonElement>("button")].find((each) => each.dataset.focusKey === active && !each.disabled);
+    if (again) again.focus({ preventScroll: true });
+    else if (active !== undefined) panel.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+  }
+
+  /** How much of the screen's height the panel docked under the room covers. */
+  get panelShare(): number {
+    const panel = this.root.querySelector<HTMLElement>("#decorate");
+    return panel ? Math.min(0.6, (window.innerHeight - panel.getBoundingClientRect().top) / window.innerHeight) : 0;
+  }
+
+  /** The collar's paintbrush: there while the cat is in its own front yard. */
+  setPaintbrush(paint: (() => void) | undefined): void {
+    const bar = this.root.querySelector<HTMLElement>(".room-bar");
+    const there = bar?.querySelector<HTMLElement>(".bar-paint");
+    if (!paint) {
+      there?.remove();
+    } else if (!there) {
+      const brush = drawn(button("Paint your house", paint), "bar-paint");
+      bar?.querySelector(".coins")?.after(brush);
+    }
   }
 
   /**
@@ -518,7 +567,7 @@ export class Overlay {
     if (!dock) {
       return;
     }
-    const panel = dock.querySelector<HTMLElement>("#decorate") ?? this.openDecorating(dock, actions);
+    const panel = dock.querySelector<HTMLElement>("#decorate") ?? this.openDecorating(dock, actions.done);
     const active = document.activeElement instanceof HTMLElement && panel.contains(document.activeElement)
       ? document.activeElement.dataset.focusKey ?? "heading"
       : undefined;
@@ -594,11 +643,11 @@ export class Overlay {
       part.hidden = false;
       delete part.dataset.decoratingHides;
     }
-    this.root.querySelector<HTMLElement>("#home-tools button")?.focus();
+    this.root.querySelector<HTMLElement>("#home-tools button, .bar-paint")?.focus();
   }
 
   // Makes the decorating panel in the dock, in place of what the dock showed (but its toast), with the focus on it.
-  private openDecorating(dock: HTMLElement, actions: DecorateActions): HTMLElement {
+  private openDecorating(dock: HTMLElement, done: () => void): HTMLElement {
     for (const part of dock.querySelectorAll<HTMLElement>(":scope > :not(.toast)")) {
       part.hidden = true;
       part.dataset.decoratingHides = "";
@@ -610,7 +659,7 @@ export class Overlay {
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !this.openDialogFor) {
         event.preventDefault();
-        actions.done();
+        done();
       }
     }, { signal: this.decorating.signal });
     // The focus moves from the Decorate button, now hidden, to the panel: shown as its heading, once it has one.
@@ -1073,10 +1122,10 @@ export class Overlay {
     onceSeenFor(580, () => marker.remove());
   }
 
-  showMap(room: RoomSnapshot, travel: (id: string) => void, goHome: () => void, ownHome = false): void {
+  showMap(room: RoomSnapshot, travel: (id: string) => void, goHome: () => void, ownHome = false, goToYard = goHome): void {
     // From the button or the town's map board: "you are here" is where the cat has walked to, not where it arrived.
     // It opens on its heading: on the first pin, that pin would look like the chosen one.
-    this.openDialog({ kind: "map" }, "map-sheet", openingHeading("World map"), drawMap({ ...room, ...this.here }, travel, goHome, ownHome));
+    this.openDialog({ kind: "map" }, "map-sheet", openingHeading("World map"), drawMap({ ...room, ...this.here }, travel, goHome, ownHome, goToYard));
   }
 
   /**
@@ -1369,6 +1418,19 @@ function frameRateChooser(frame: FrameRateChoice): HTMLElement {
 }
 
 /** The owner's controls in their own home: Decorate, and who can visit. */
+/** Whether the house's windows may tell that its owner is about. */
+function lightsSwitch(home: HomeControls): HTMLElement[] {
+  const { keepLightsOff } = home;
+  if (!keepLightsOff) return [];
+  const box = el("input", { id: "home-lights" });
+  box.type = "checkbox";
+  box.checked = home.lightsOff === true;
+  box.addEventListener("change", () => keepLightsOff(box.checked));
+  const label = el("label", { className: "lights" }, box, document.createTextNode("Keep my lights off"));
+  label.title = "The windows of your house on Cat Homes Lane stay dark, so nobody sees there that you are online.";
+  return [label];
+}
+
 function homeTools(home: HomeControls): HTMLElement {
   const choice = el("select", { id: "home-visitors" });
   for (const { value, label } of visitorChoices) {
@@ -1383,6 +1445,7 @@ function homeTools(home: HomeControls): HTMLElement {
   return el("div", { className: "home-tools", id: "home-tools" },
     button("Decorate", home.decorate, "primary"),
     el("span", { className: "visitors" }, label, choice),
+    ...lightsSwitch(home),
   );
 }
 

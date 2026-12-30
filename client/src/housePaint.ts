@@ -57,5 +57,11 @@ export function blend(a: string, b: string, share: number): string {
   return `#${channels(a).map((from, i) => Math.round(from + ((to[i] ?? 0) - from) * share).toString(16).padStart(2, "0")).join("")}`;
 }
 
+/** Whether a mark on <hex> has to be a light one to be seen. */
+export function isDark(hex: string): boolean {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b < 140;
+}
+
 export const darker = (hex: string, share = 0.2): string => blend(hex, "#1d1626", share);
 export const lighter = (hex: string, share = 0.25): string => blend(hex, "#ffffff", share);

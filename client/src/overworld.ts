@@ -1,4 +1,4 @@
-import { houseDoor } from "./lanePlot";
+import { houseDoor } from "./lanePlots";
 import { isShaped, walks, walkToward } from "./floor";
 import { route } from "./route";
 import { groundHeight } from "./terraces";

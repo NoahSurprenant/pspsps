@@ -105,3 +105,19 @@ describe("the map button", () => {
     expect(hasMap({ rooms: [], worldMap: { places: [] } })).toBe(false);
   });
 });
+
+describe("Cat Homes Lane once its room is open", () => {
+  const lane = place({ id: HOMES_PLACE, name: "Cat Homes Lane", landmark: "homes", roomId: "cat-homes-lane" });
+  const own = { roomId: "home", home: "own" } as const;
+
+  it("leads to the player's own front yard from anywhere, their own home and the lane itself too", () => {
+    for (const at of [inRoom("town-square"), inRoom("cat-homes-lane"), own]) expect(tripTo(lane, at)).toEqual({ kind: "yard" });
+    expect(goLabel(lane)).toBe("Go to your front yard");
+  });
+
+  it("is where the cat is on either street, and in a home", () => {
+    expect(placeName(lane, inRoom("cat-homes-hollow"))).toBe("Cat Homes Lane, you are here, go to your front yard");
+    expect(placeName(lane, own)).toBe("Cat Homes Lane, you are here, go to your front yard");
+    expect(placeName(lane, inRoom("plaza"))).toBe("Cat Homes Lane");
+  });
+});
