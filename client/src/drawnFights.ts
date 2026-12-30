@@ -17,12 +17,12 @@ import { aboveSnow } from "./weather";
 import { designStages, meshFrom, sharedBy, trianglesOf, wound, type Triangle, type V3 } from "./zFight";
 
 /** Two faces nearer than this (1 mm) where they overlap are drawn in one plane. */
-const samePlane = 0.001;
+export const samePlane = 0.001;
 /** The cosine of a thousandth of a radian: faces turned further apart than that cross along a line, and don't flicker. */
-const sameDirection = 1 - 5e-7;
+export const sameDirection = 1 - 5e-7;
 
-interface Extent { low: V3; high: V3 }
-interface Face extends Triangle, Extent { ink: boolean }
+export interface Extent { low: V3; high: V3 }
+export interface Face extends Triangle, Extent { ink: boolean }
 
 /** Something drawn: a part and the ink round it, or a piece of the room itself. <solid>: what is inside it can't be seen. */
 export interface Piece extends Extent { name: string; faces: Face[]; solid: boolean }
@@ -33,11 +33,11 @@ function extentOf(corners: readonly V3[]): Extent {
   return { low: reach(Math.min, Infinity), high: reach(Math.max, -Infinity) };
 }
 
-const apart = (a: Extent, b: Extent): boolean =>
+export const apart = (a: Extent, b: Extent): boolean =>
   a.low[0] > b.high[0] + samePlane || b.low[0] > a.high[0] + samePlane || a.low[1] > b.high[1] + samePlane
   || b.low[1] > a.high[1] + samePlane || a.low[2] > b.high[2] + samePlane || b.low[2] > a.high[2] + samePlane;
 
-const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 /** A face turned down is hidden by what it stands on: the camera looks down on everything. */
 const turnedDown = (face: Triangle): boolean => face.normal[1] <= -0.5;
@@ -45,7 +45,7 @@ const turnedDown = (face: Triangle): boolean => face.normal[1] <= -0.5;
 /** Whether no camera of the game sees a face: it is turned down, or squarely away. The camera stands south of what it looks at and never turns (view.ts). */
 const turnedAway = (face: Triangle): boolean => turnedDown(face) || face.normal[2] >= 0.95;
 
-function piece(name: string, triangles: readonly Triangle[], { inked = [] as readonly Triangle[], solid = false } = {}): Piece {
+export function piece(name: string, triangles: readonly Triangle[], { inked = [] as readonly Triangle[], solid = false } = {}): Piece {
   const face = (triangle: Triangle, isInk: boolean): Face => ({ ...triangle, ...extentOf(triangle.corners), ink: isInk });
   const faces = [...triangles.map((each) => face(each, false)), ...inked.map((each) => face(each, true))];
   return { name, faces, solid, ...extentOf(faces.flatMap(({ low, high }) => [low, high])) };
@@ -76,7 +76,7 @@ const holds = (solid: Piece, corners: readonly V3[]): boolean =>
   && solid.faces.every((face) => face.ink || corners.every((at) => dot(face.normal, at) < face.offset - 0.0005));
 
 /** Less than this (1 cm², a pixel and a half as near as the camera comes), of all that two pieces share in one plane, is no flicker anyone sees. */
-const overlapArea = 0.0001;
+export const overlapArea = 0.0001;
 
 /** What two faces that lie in one plane share: its corners, and how much it is. */
 interface Shared { corners: V3[]; area: number }
@@ -102,10 +102,10 @@ function overlaps(a: Piece, b: Piece, hidden: (face: Triangle) => boolean): Shar
 }
 
 /** Pairs of pieces near enough to touch. */
-function neighbours(pieces: readonly Piece[]): [Piece, Piece][] {
+export function neighbours<T extends Extent>(pieces: readonly T[]): [T, T][] {
   const sorted = [...pieces].sort((a, b) => a.low[0] - b.low[0]);
   return sorted.flatMap((a, index) => {
-    const found: [Piece, Piece][] = [];
+    const found: [T, T][] = [];
     for (let j = index + 1; j < sorted.length && (sorted[j]?.low[0] ?? Infinity) <= a.high[0] + samePlane; j++) {
       const b = sorted[j];
       if (b && !apart(a, b)) found.push([a, b]);

@@ -1,6 +1,6 @@
 // The still set round a mini-game: walls, floors, trucks and the rooms' own furniture, built as a room is (props.ts), into
 // one mesh with the rooms' flat colours and dark outline. One draw call for the whole set, however much is in it.
-import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { buildParts, type Part, propParts } from "./props";
 
@@ -41,6 +41,17 @@ export function furniture(kind: string, x: number, z: number, radius: number, fa
 export function buildSet(scene: Scene, name: string, parts: readonly Part[]): Mesh | undefined {
   const mesh = buildParts(scene, name, parts, { edge: setEdge });
   if (mesh) mesh.isPickable = false;
+  return mesh;
+}
+
+/**
+ * <pieces>, each standing where it belongs and not outlined yet, as one mesh, so that they can have one outline round them all. Outlined one by one, pieces whose faces are
+ * level, or nearly, draw their outlines in one plane: dark patches that come and go.
+ */
+export function joined(name: string, pieces: Mesh[]): Mesh {
+  const mesh = Mesh.MergeMeshes(pieces, true);
+  if (!mesh) throw new Error(`nothing to make ${name} of`);
+  mesh.name = name;
   return mesh;
 }
 
