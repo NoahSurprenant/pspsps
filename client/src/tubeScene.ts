@@ -4,7 +4,6 @@ import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
-import { Engine } from "@babylonjs/core/Engines/engine";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -17,6 +16,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { circle, hitboxes, Outlines, type Shape } from "./debugShapes";
+import { sharpEngine } from "./sharpEngine";
 import { type Floater, rope, type TubeRide, tubeWidth, widths } from "./tube";
 
 const ink = "#241c2e";
@@ -285,19 +285,14 @@ export interface WakeView {
 }
 
 export async function tubeView(canvas: HTMLCanvasElement, outfit: Outfit, loadModel: (scene: Scene) => Promise<AssetContainer>): Promise<WakeView> {
-  const engine = new Engine(canvas, true, { stencil: true }, true);
-  const dispose = () => {
-    resized.disconnect();
-    engine.dispose();
-  };
-  const resized = new ResizeObserver(() => engine.resize());
-  resized.observe(canvas);
+  const { engine, frame, dispose } = sharpEngine(canvas, "game", { stencil: true });
   try {
     const scene = new Scene(engine);
     scene.detachControl();
     const wake = new TubeScene(scene, await loadModel(scene), outfit);
     return {
       draw: (ride) => {
+        frame();
         // Held upright, the width is what is kept in view.
         wake.camera.fovMode = engine.getRenderWidth() < engine.getRenderHeight() ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED;
         wake.update(ride);

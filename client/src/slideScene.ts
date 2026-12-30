@@ -7,7 +7,6 @@
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
-import { Engine } from "@babylonjs/core/Engines/engine";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -18,6 +17,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { ball, block, buildSet, drum } from "./gameSet";
 import type { Part } from "./props";
+import { sharpEngine } from "./sharpEngine";
 import { crashTicks, finishLine, obstacles, segment, segments, startX } from "./slide";
 import type { SledNow } from "./slideSession";
 
@@ -597,19 +597,14 @@ export async function slideView(
   canvas: HTMLCanvasElement, outfitOf: (id: string) => Outfit, loadModel: (scene: Scene) => Promise<AssetContainer>, still: boolean,
   look: SlideLook = summer,
 ): Promise<SlideView3d> {
-  const engine = new Engine(canvas, true, { stencil: true }, true);
-  const resized = new ResizeObserver(() => engine.resize());
-  resized.observe(canvas);
-  const dispose = () => {
-    resized.disconnect();
-    engine.dispose();
-  };
+  const { engine, frame, dispose } = sharpEngine(canvas, "game", { stencil: true });
   try {
     const scene = new Scene(engine);
     scene.detachControl();
     const slide = new SlideScene(scene, await loadModel(scene), outfitOf, still, look);
     return {
       draw: (sleds, track, elapsed, tick) => {
+        frame();
         // Held upright, the track's width is what is kept in view.
         slide.camera.fovMode = engine.getRenderWidth() < engine.getRenderHeight() ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED;
         slide.setTrack(track);

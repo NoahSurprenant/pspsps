@@ -2,7 +2,6 @@
 // are what cats use. Babylon by module, as scene.ts does.
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { Camera } from "@babylonjs/core/Cameras/camera";
-import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Scene } from "@babylonjs/core/scene";
@@ -10,10 +9,10 @@ import { islandParts } from "./islandArt";
 import { VIEW } from "./islandMap";
 import { cameraEdges, type Frame } from "./mapZoom";
 import { buildParts } from "./props";
+import type { SharpEngine } from "./sharpEngine";
 import type { MapPlaceView } from "./types";
 
 export interface IslandScene {
-  resize(): void;
   /** Shows only part of the island, zoomed in. */
   view(frame: Frame): void;
   dispose(): void;
@@ -24,7 +23,7 @@ const sea = "#6cbcd8";
 /** The outline round everything on the map, in map units: the rooms' own is too fine to see from this far. */
 const edge = 0.14;
 
-export function drawIsland(engine: AbstractEngine, places: readonly MapPlaceView[]): IslandScene {
+export function drawIsland({ engine, frame, stale, dispose }: SharpEngine, places: readonly MapPlaceView[]): IslandScene {
   const scene = new Scene(engine);
   scene.clearColor = Color4.FromColor3(Color3.FromHexString(sea), 1);
   scene.autoClear = true;
@@ -41,20 +40,17 @@ export function drawIsland(engine: AbstractEngine, places: readonly MapPlaceView
 
   let dirty = true;
   let disposed = false;
-  // The picture is still, so it is drawn only when something changes: and again once its shader is ready, as a mesh isn't
+  // The picture is still, so it is drawn only when something changes (its canvas's size, or the screen it is on, among them): and again once its shader is ready, as a mesh isn't
   // drawn before that.
   scene.executeWhenReady(() => (dirty = true));
   engine.runRenderLoop(() => {
-    if (dirty && !disposed) {
+    if ((dirty || stale()) && !disposed) {
       dirty = false;
+      frame();
       scene.render();
     }
   });
   return {
-    resize() {
-      engine.resize();
-      dirty = true;
-    },
     view(frame) {
       const edges = cameraEdges(frame);
       camera.orthoLeft = edges.left;
@@ -67,7 +63,7 @@ export function drawIsland(engine: AbstractEngine, places: readonly MapPlaceView
       disposed = true;
       engine.stopRenderLoop();
       scene.dispose();
-      engine.dispose();
+      dispose();
     },
   };
 }

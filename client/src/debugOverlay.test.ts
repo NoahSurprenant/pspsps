@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEBUG_KEY, DebugOverlay, debugWanted, type DebugBox } from "./debugOverlay";
+import { DEBUG_KEY, DebugOverlay, debugWanted, howToHide, type DebugBox } from "./debugOverlay";
 
 const store = (initial?: string) => {
   const data = new Map<string, string>(initial ? [[DEBUG_KEY, initial]] : []);
@@ -8,9 +8,11 @@ const store = (initial?: string) => {
 
 const page = () => {
   const listeners: ((event: { code: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean; preventDefault(): void }) => void)[] = [];
-  const box: DebugBox = { hidden: false, textContent: "" };
+  const taps: (() => void)[] = [];
+  const box: DebugBox = { hidden: false, words: { textContent: "" }, addEventListener: (_, listener) => void taps.push(listener) };
   return {
     box,
+    tap: () => taps.forEach((listener) => listener()),
     keys: { addEventListener: (_: "keydown", listener: (typeof listeners)[number]) => void listeners.push(listener) },
     press: (code: string) => listeners.forEach((l) => l({ code, altKey: false, ctrlKey: false, metaKey: false, preventDefault: () => {} })),
   };
@@ -39,11 +41,24 @@ describe("DebugOverlay", () => {
     await vi.advanceTimersByTimeAsync(600);
 
     expect(overlay.shown).toBe(true);
-    expect(box.textContent).toContain("Room: Cat Café (cafe)");
+    expect(box.words.textContent).toContain("Room: Cat Café (cafe)");
     expect(ping).toHaveBeenCalled();
     press("F3");
     expect(box.hidden).toBe(true);
     overlay.hide();
+  });
+
+  it("says first how to turn it off, and a tap on it does, as F3 does", () => {
+    vi.useFakeTimers();
+    const storage = store("1");
+    const { box, keys, tap } = page();
+    const overlay = new DebugOverlay(() => undefined, () => Promise.resolve(), storage, "", box, keys);
+    expect(box.words.textContent?.split("\n")[0]).toBe(howToHide);
+
+    tap();
+
+    expect(overlay.shown).toBe(false);
+    expect(storage.getItem(DEBUG_KEY), "and it stays off after a reload").toBe("0");
   });
 
   it("notes a ping that gets no reply", async () => {

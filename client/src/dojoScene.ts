@@ -4,7 +4,6 @@ import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
-import { Engine } from "@babylonjs/core/Engines/engine";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -19,6 +18,7 @@ import { type DojoSession, revealFor } from "./dojoSession";
 import { senseiOutfit } from "./fireSensei";
 import { block, buildSet, drum, furniture } from "./gameSet";
 import type { Part } from "./props";
+import { sharpEngine } from "./sharpEngine";
 import type { CardView, DuelView, RoundView } from "./types";
 
 const ink = "#241c2e";
@@ -386,19 +386,14 @@ export interface DuelHall {
 export async function dojoView(
   canvas: HTMLCanvasElement, me: string, outfitOf: (id: string) => Outfit, loadModel: (scene: Scene) => Promise<AssetContainer>,
 ): Promise<DuelHall> {
-  const engine = new Engine(canvas, true, { stencil: true }, true);
-  const resized = new ResizeObserver(() => engine.resize());
-  resized.observe(canvas);
-  const dispose = () => {
-    resized.disconnect();
-    engine.dispose();
-  };
+  const { engine, frame, dispose } = sharpEngine(canvas, "game", { stencil: true });
   try {
     const scene = new Scene(engine);
     scene.detachControl();
     const hall = new DojoScene(scene, await loadModel(scene), me, outfitOf);
     return {
       draw: (session) => {
+        frame();
         hall.update(session);
         scene.render();
       },

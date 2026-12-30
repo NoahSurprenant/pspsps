@@ -5,7 +5,6 @@ import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
-import { Engine } from "@babylonjs/core/Engines/engine";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -20,6 +19,7 @@ import { type CatnipHaul, carryLimit, catchReach, halfWidth, leftmost, platformE
 import { circle, hitboxes, Outlines, rect, type Shape } from "./debugShapes";
 import { ball, block, buildSet, drum, furniture, joined } from "./gameSet";
 import type { Part } from "./props";
+import { sharpEngine } from "./sharpEngine";
 
 const ink = "#241c2e";
 
@@ -489,19 +489,14 @@ export interface HaulView {
 }
 
 export async function haulView(canvas: HTMLCanvasElement, outfit: Outfit, loadModel: (scene: Scene) => Promise<AssetContainer>): Promise<HaulView> {
-  const engine = new Engine(canvas, true, { stencil: true }, true);
-  const resized = new ResizeObserver(() => engine.resize());
-  resized.observe(canvas);
-  const dispose = () => {
-    resized.disconnect();
-    engine.dispose();
-  };
+  const { engine, frame, dispose } = sharpEngine(canvas, "game", { stencil: true });
   try {
     const scene = new Scene(engine);
     scene.detachControl();
     const haul = new CatnipScene(scene, await loadModel(scene), outfit);
     return {
       draw: (game) => {
+        frame();
         haul.fit(engine.getAspectRatio(haul.camera));
         haul.update(game);
         scene.render();

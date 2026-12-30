@@ -881,6 +881,57 @@ describe("RoomScene", () => {
     }
   });
 
+  // A name keeps its size on the page however many pixels the room is drawn at: laid out in CSS pixels, on a sheet scaled up to those drawn.
+  it("lays the names and bubbles out in CSS pixels, at any drawing scale", () => {
+    const engine = new NullEngine();
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    const door = { id: "shop", x: 5.7, z: 0.5, radius: 0.8, edge: "east" as const, toRoomId: "shop", toRoomName: "Cat Shop" };
+    view.show({ ...room, doors: [door] });
+    const words = () => {
+      const { gui, doorLabels } = view as unknown as { gui: { idealWidth: number; idealRatio: number }; doorLabels: { label: { outlineWidth: number; fontSizeInPixels: number } }[] };
+      return [gui.idealWidth, gui.idealRatio, doorLabels[0]?.label.fontSizeInPixels, doorLabels[0]?.label.outlineWidth];
+    };
+    const width = engine.getRenderWidth();
+    // At one, as Babylon starts out: no ideal width at all.
+    expect(words()).toEqual([0, 1, 14, 3]);
+
+    vi.spyOn(engine, "getHardwareScalingLevel").mockReturnValue(0.5);
+    engine.onResizeObservable.notifyObservers(engine);
+    expect(words()).toEqual([width / 2, 2, 28, 6]);
+    // The next room's too, shown while it is drawn so.
+    view.show({ ...room, doors: [door] });
+    expect(words()).toEqual([width / 2, 2, 28, 6]);
+  });
+
+  it("says when a frame is about to be drawn and when a room is put in place, for how many pixels it is drawn at", () => {
+    const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+    const said: string[] = [];
+    view.beforeFrame = () => void said.push("frame");
+    view.onShown = () => void said.push("shown");
+    view.renderFrame();
+    expect(said).toEqual([]);
+
+    view.show(room);
+    view.renderFrame();
+    expect(said).toEqual(["shown", "frame"]);
+  });
+
+  it("stacks two doors' names by where they are on the page, not in the pixels drawn", () => {
+    const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+    const door = (id: string, x: number) => ({ id, x, z: 0.5, radius: 0.8, edge: "east" as const, toRoomId: id, toRoomName: "Lighthouse" });
+    view.show({ ...room, doors: [door("one", 2), door("two", 4)] });
+    const inner = view as unknown as { project: (spot: unknown) => { x: number; y: number }; stackDoorLabels: () => void; doorLabels: { label: { linkOffsetYInPixels: number } }[] };
+    const offsets = (apart: number) => {
+      let n = 0;
+      inner.project = () => ({ x: 100 + apart * n++, y: 50 });
+      inner.stackDoorLabels();
+      return inner.doorLabels.map(({ label }) => label.linkOffsetYInPixels);
+    };
+
+    expect(offsets(40)[0]).not.toEqual(offsets(40)[1]);
+    expect(offsets(200)[0]).toEqual(offsets(200)[1]);
+  });
+
   it("draws a door only ninjas pass open to a ninja from the start, and every other door as before", () => {
     const engine = new NullEngine();
     const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
