@@ -3561,8 +3561,8 @@ public sealed class GameHubTests
 
         Received.InOrder(() =>
         {
-            lane.VisitorsChanged(Tom.Id);
-            home.CatsHere();
+            _ = lane.VisitorsChanged(Tom.Id);
+            _ = home.CatsHere();
         });
     }
 

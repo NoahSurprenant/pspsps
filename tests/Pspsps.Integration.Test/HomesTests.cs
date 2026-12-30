@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Pspsps.Application.Abstractions;
 using Pspsps.Application.Friends;
 using Pspsps.Application.Homes;
 using Pspsps.Application.Moderation;
@@ -189,7 +190,7 @@ public sealed class HomesTests
         await felixHub.InvokeAsync("Throw", 1.0, 0.0);
         await tomSees.Next<ThrowView>("CatThrew", thrown => thrown.PlayerId == felix.Id);
         await tomHub.InvokeAsync<ReportReceipt>("Report", felix.Id, "MeanChat", null, false);
-        var report = Game.Get<PspspsDbContext>().Reports.AsNoTracking().Single(r => r.ReportedId == felix.Id);
+        var report = await Game.Get<PspspsDbContext>().Reports.AsNoTracking().SingleAsync(r => r.ReportedId == felix.Id);
         var ban = new Sanction("Mean in chat", DateTimeOffset.UtcNow, null, Guid.NewGuid());
         await Game.Get<IModerationEffects>().AppliedAsync(felix.Id, ModerationAction.Ban, new Standing(ban, null));
 
