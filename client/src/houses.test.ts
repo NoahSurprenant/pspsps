@@ -104,7 +104,7 @@ describe("the outside of a house", () => {
     const paint = paintOf({ walls: "honey", roof: "brick", door: "teal", trim: "cream" });
     const mats = houseStyles.map((style) => Object.entries(doormats).find(([name]) => name === style)?.[1]([0, 0, 0], paint) ?? []);
 
-    expect(new Set(mats.map((mat) => JSON.stringify(mat.map(({ colour: _, ...shape }) => shape)))).size).toBe(houseStyles.length);
+    expect(new Set(mats.map((mat) => JSON.stringify(mat.map((part) => ({ ...part, colour: "" }))))).size).toBe(houseStyles.length);
     for (const mat of mats) {
       expect(mat.some(({ colour }) => colour === paint.door)).toBe(true);
       expect(mat.every(({ at: [x, y, z] }) => Math.abs(x) < 0.7 && y < 0.05 && z > -0.53)).toBe(true);
