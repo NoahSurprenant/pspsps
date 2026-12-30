@@ -95,6 +95,8 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
     await page.getByRole("button", { name: "Through the door to your house" }).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveTitle(/'s home · pspsps$/, { timeout: 30_000 });
+    // Lights on again: a house whose lights are kept off comes back at a time of its own.
+    await page.getByLabel("Keep my lights off").uncheck();
     await page.getByLabel("Who can visit").selectOption("Friends");
     await expect(page.getByText("It has no house on Cat Homes Lane; its look is kept.")).toBeVisible();
     await expect(page.getByLabel("Keep my lights off")).toBeHidden();

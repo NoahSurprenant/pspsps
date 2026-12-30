@@ -106,7 +106,7 @@ describe("visitors", () => {
   });
 
   it("says what the choice means for the house on the lane, only when it changes that", () => {
-    expect(visitorsMessage("Anyone", "Friends", true)).toBe("Any cat can visit now. Your house goes up on Cat Homes Lane when there's room.");
+    expect(visitorsMessage("Anyone", "Friends", true)).toBe("Any cat can visit now. Your house goes up on Cat Homes Lane soon, if there's room.");
     expect(visitorsMessage("Nobody", "Anyone", true)).toBe("Nobody can visit now. It has no house on Cat Homes Lane; its look is kept.");
     expect(visitorsMessage("Friends", "Nobody", true)).toBe("Only your friends can visit now.");
   });

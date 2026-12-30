@@ -112,7 +112,7 @@ export function tellsOpenHome(home: Pick<HomeView, "ownerId" | "visitors" | "ver
 export function visitorsMessage(visitors: HomeVisitors, before: HomeVisitors, lane: boolean): string {
   const now = { Friends: "Only your friends can visit now.", Anyone: "Any cat can visit now.", Nobody: "Nobody can visit now." }[visitors];
   if (!lane || (visitors === "Anyone") === (before === "Anyone")) return now;
-  return `${now} ${visitors === "Anyone" ? "Your house goes up on Cat Homes Lane when there's room." : "It has no house on Cat Homes Lane; its look is kept."}`;
+  return `${now} ${visitors === "Anyone" ? "Your house goes up on Cat Homes Lane soon, if there's room." : "It has no house on Cat Homes Lane; its look is kept."}`;
 }
 
 /** Whether a player card offers "Visit home": the cat's home lets the player in, and the player isn't in it already. */
