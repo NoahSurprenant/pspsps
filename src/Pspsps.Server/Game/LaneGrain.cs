@@ -253,7 +253,7 @@ internal sealed partial class LaneGrain(
         return changed;
     }
 
-    private async Task Tell(IReadOnlyList<PlotView> changed)
+    private async Task Tell(List<PlotView> changed)
     {
         if (changed.Count == 0)
         {
