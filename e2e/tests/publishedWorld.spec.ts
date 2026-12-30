@@ -871,13 +871,12 @@ test("the conveyor in the Pizza Parlor opens Pizza Rush, where a pizza is made a
   await expect(dialog).toBeHidden();
 });
 
-// A game draws at the screen's own pixels, two to a CSS pixel at most; under automation at one, unless the address asks.
-test("Pizza Rush on a phone draws at two pixels to a CSS pixel, starts at a tap and sells a pizza, the phone turned too", async ({ browser }) => {
+// A game draws at the screen's own pixels, two to a CSS pixel here, and the room under it at one, with nothing asked of the page.
+test("Pizza Rush on a phone draws at the screen's own pixels, starts at a tap and sells a pizza, the phone turned too", async ({ browser }) => {
   test.setTimeout(120_000);
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   try {
     await drawLess(context);
-    await context.addInitScript(() => window.history.replaceState(null, "", "?scale=2"));
     const page = await context.newPage();
     await enterWorld(page, "Tabby", 30_000);
     await page.getByRole("button", { name: "World map" }).click();
@@ -890,7 +889,7 @@ test("Pizza Rush on a phone draws at two pixels to a CSS pixel, starts at a tap 
     await expectRoom(page, "Pizza Parlor", 30_000);
     const room = page.locator("#game");
     const drawn = (canvas: HTMLCanvasElement) => [canvas.width / canvas.clientWidth, canvas.height / canvas.clientHeight];
-    await expect.poll(() => room.evaluate(drawn)).toEqual([2, 2]);
+    await expect.poll(() => room.evaluate(drawn)).toEqual([1, 1]);
     await page.getByRole("button", { name: "Make pizzas" }).focus();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Pizza Rush" });

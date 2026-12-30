@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isWeak, readoutAsked, scaleAsked, scaleSteps, topScale } from "./drawingScale";
+import { isWeak, scaleSteps, topScale } from "./drawingScale";
 
 describe("topScale", () => {
   it("is the screen's own density on a dense screen, two at most", () => {
@@ -46,29 +46,6 @@ describe("scaleSteps", () => {
 
   it("has one step where there is nothing to lower", () => {
     expect(scaleSteps(1)).toEqual([1]);
-  });
-});
-
-describe("scaleAsked", () => {
-  it("is what the address says", () => {
-    expect(scaleAsked("?scale=1", false)).toBe(1);
-    expect(scaleAsked("?scale=2", true)).toBe(2);
-    expect(scaleAsked("?scale=auto", true)).toBe("auto");
-    expect(scaleAsked("?fps&scale=50", false)).toBe(3);
-  });
-
-  it("is as the device keeps up when the address says nothing it knows, and one under automation", () => {
-    expect(scaleAsked("", false)).toBe("auto");
-    expect(scaleAsked("?scale=lots", false)).toBe("auto");
-    expect(scaleAsked("?scale=0", false)).toBe("auto");
-    expect(scaleAsked("?hour=9", true)).toBe(1);
-  });
-});
-
-describe("readoutAsked", () => {
-  it("is off unless the address asks", () => {
-    expect(["", "?scale=2", "?fps=0", "?fps=off"].map(readoutAsked)).toEqual([false, false, false, false]);
-    expect(["?fps", "?scale=2&fps", "?fps=1"].map(readoutAsked)).toEqual([true, true, true]);
   });
 });
 

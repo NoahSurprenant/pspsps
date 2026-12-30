@@ -30,26 +30,6 @@ export function scaleSteps(top: number): number[] {
   return [...steps, top];
 }
 
-/** How a page's address asks for its pictures to be drawn: at one scale, whatever comes, or as the device keeps up. */
-export type ScaleAsked = number | "auto";
-
-/**
- * ?scale=1, ?scale=2 (from a half to 3) or ?scale=auto. Left out: as the device keeps up, but 1 under automation (<webdriver>), whose pictures are
- * compared with each other and drawn without a graphics card.
- */
-export function scaleAsked(search: string, webdriver: boolean | undefined): ScaleAsked {
-  const asked = new URLSearchParams(search).get("scale");
-  const scale = Number(asked);
-  if (asked !== null && scale > 0) return Math.min(3, Math.max(0.5, scale));
-  return asked === null && webdriver ? 1 : "auto";
-}
-
-/** Whether the address asks for the scale and frame rate to be written on the page (?fps). */
-export function readoutAsked(search: string): boolean {
-  const asked = new URLSearchParams(search).get("fps");
-  return asked !== null && asked !== "0" && asked !== "off";
-}
-
 /** Whether a device is likely to struggle: little memory, or no graphics card at all (its pictures are worked out by the processor). */
 export function isWeak(memory: number | undefined, graphics: string): boolean {
   return (memory !== undefined && memory <= 4) || /swiftshader|llvmpipe|basic render|software/i.test(graphics);

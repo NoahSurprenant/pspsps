@@ -52,6 +52,7 @@ import { WalkKeys } from "./walkKeys";
 import { Curtain, whenCovered } from "./curtain";
 import { FRAME_RATE_KEY, maxFps, savedFrameRate, type FrameRate } from "./frameLimit";
 import { stepInRoom } from "./walking";
+import { readoutAsked, scaleAsked } from "./scaleAsked";
 import { doorStand, exitsOf, legsFrom, nearestPond, place, stepInWorld, walkStop, wayTo, worldDoors } from "./overworld";
 import { Walker } from "./walker";
 import { goalLine } from "./pitch";
@@ -81,6 +82,8 @@ let scene: RoomScene | undefined;
 let frameRate: FrameRate = readFrameRate();
 // The page's address as it was opened, for its ?hour= (it changes as the player moves on).
 const openedWith = window.location.search;
+// Read as the page opens, and kept for the tab: signing in leaves the page and comes back to a plain address.
+const scale = scaleAsked(openedWith, () => window.sessionStorage, navigator.webdriver);
 
 /** The weather the page shows for the world's <live> weather (weather.ts): ?weather= to see one, clear under automation. */
 const shownWeather = (live: WeatherView | null | undefined): WeatherView => weatherFor(live, openedWith, navigator.webdriver);
@@ -111,7 +114,7 @@ async function makeStage(): Promise<RoomScene> {
   }
   // Babylon makes the canvas a Tab stop (tabindex 1), again whenever the pointer moves over it; the room is played
   // with the pointer and the buttons, so it isn't a stop at all.
-  drawAs(openedWith, () => frameRate);
+  drawAs(scale, readoutAsked(openedWith), () => frameRate);
   const { engine, picture, frame, dispose } = sharpEngine(canvas, "room", { stencil: true, canvasTabIndex: -1 });
   let made: RoomScene;
   try {

@@ -1,5 +1,5 @@
 // A line in the corner for whoever compares pictures on a phone (?fps): each picture's scale, size and frame rate. Never shown to a player who doesn't ask.
-import type { ScaleAsked } from "./drawingScale";
+import type { ScaleAsked } from "./scaleAsked";
 import { drawnNow } from "./sharpEngine";
 
 /** One picture's line: "room 1.75x auto, 682 x 1477, 30 fps". */

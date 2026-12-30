@@ -1,7 +1,9 @@
-// One canvas's 3D picture and how many pixels it is drawn at: as the screen asks and the device keeps up (drawingScale.ts, drawingPace.ts). The
+// One canvas's 3D picture and how many pixels it is drawn at: as the screen asks and the device keeps up (drawingScale.ts, drawingPace.ts), or, with
+// that off, as it was before there was a choice (plain). The
 // canvas's drawing buffer is empty from the moment it changes size until the next frame is drawn, so it changes size only as one is about to be.
 import { DrawingPace } from "./drawingPace";
-import { leastScale, scaleSteps, topScale, type ScaleAsked } from "./drawingScale";
+import { leastScale, scaleSteps, topScale } from "./drawingScale";
+import type { ScaleAsked } from "./scaleAsked";
 
 /** What a picture needs of its engine. */
 export interface Drawer {
@@ -59,6 +61,21 @@ export class Picture {
 
   /** A frame is about to be drawn: the canvas takes the size it should be drawn at. Called for every frame drawn, before anything reads that size. */
   frame(now: number): void {
+    if (this.around.asked === "off") this.framePlain();
+    else this.framePaced(now);
+    this.resized = false;
+    this.drawn.push(now);
+    while ((this.drawn[0] ?? now) <= now - 1000) this.drawn.shift();
+  }
+
+  /** Sized anew only as the page resizes the canvas, and never for how fast it is drawn. */
+  private framePlain(): void {
+    if (!this.resized) return;
+    this.density = this.around.density();
+    this.resizeTo(this.plain);
+  }
+
+  private framePaced(now: number): void {
     const density = this.around.density();
     if (this.resized || density !== this.density) {
       this.density = density;
@@ -66,17 +83,17 @@ export class Picture {
     }
     const paced = this.covered ? leastScale : this.pace.frame(now);
     if (!this.covered) this.learned.scale = paced < this.most ? paced : undefined;
-    const scale = this.wanted(paced);
+    this.resizeTo(this.wanted(paced));
+  }
+
+  private resizeTo(scale: number): void {
     if (Math.abs(scale - this.scale) > 0.001) this.apply(scale);
     else if (this.resized) this.engine.resize();
-    this.resized = false;
-    this.drawn.push(now);
-    while ((this.drawn[0] ?? now) <= now - 1000) this.drawn.shift();
   }
 
   /** Whether a still picture has to be drawn again: its canvas or the screen under it changed. */
   get stale(): boolean {
-    return this.resized || this.around.density() !== this.density;
+    return this.resized || (this.around.asked !== "off" && this.around.density() !== this.density);
   }
 
   /** The canvas changed size on the page: the next frame is drawn at the new one. */
@@ -124,9 +141,16 @@ export class Picture {
     return this.careful ? scaleSteps(top)[1] ?? top : top;
   }
 
+  /** The scale of a picture with all this off: a game's the screen's own density, any other's one. */
+  private get plain(): number {
+    return this.around.game ? this.density : 1;
+  }
+
   /** The scale the address asks for, else the one the device keeps up with. */
   private wanted(paced: number): number {
-    return this.around.asked === "auto" ? paced : this.around.asked;
+    const { asked } = this.around;
+    if (asked === "off") return this.plain;
+    return asked === "auto" ? paced : asked;
   }
 
   private apply(scale: number): void {

@@ -2,9 +2,10 @@
 // them, as Babylon is.
 import { Engine } from "@babylonjs/core/Engines/engine";
 import type { EngineOptions } from "@babylonjs/core/Engines/thinEngine";
-import { isWeak, readoutAsked, scaleAsked, type ScaleAsked } from "./drawingScale";
+import { isWeak } from "./drawingScale";
 import { fpsToHold, type FrameRate } from "./frameLimit";
 import { type Learned, Picture } from "./picture";
+import { scaleAsked, type ScaleAsked, unasked } from "./scaleAsked";
 import { measureScreen, usualScreenRate } from "./screenRate";
 
 /** What a picture is of: a room, a game (over the whole room while it is open), or a still one, drawn only when something in it changes. */
@@ -22,19 +23,21 @@ export interface SharpEngine {
 /** The pictures there are now, for the readout. */
 export const drawnNow = new Map<Picture, { of: PictureOf; engine: Engine }>();
 
-let asked: ScaleAsked = scaleAsked(globalThis.location?.search ?? "", globalThis.navigator?.webdriver);
+// As the page asks, for a page that doesn't say (drawAs): the admin app's previews.
+let asked: ScaleAsked = typeof window === "undefined" ? unasked
+  : scaleAsked(window.location?.search ?? "", () => window.sessionStorage, navigator.webdriver);
 let rate: () => FrameRate = () => "auto";
 let screenRate = usualScreenRate;
 // A room and a game aren't held to the same frame rate, so each kind learns for itself.
 const learned: Record<PictureOf, Learned> = { room: {}, game: {}, still: {} };
 
-/** How the page was opened (<search>, its address: ?scale= and ?fps, docs/architecture.md), and the frame rate the player has chosen. */
-export function drawAs(search: string, chosen: () => FrameRate): void {
-  asked = scaleAsked(search, navigator.webdriver);
+/** How sharp the page asks its pictures to be (scaleAsked.ts), whether it asks for the readout (?fps), and the frame rate the player has chosen. */
+export function drawAs(scale: ScaleAsked, readout: boolean, chosen: () => FrameRate): void {
+  asked = scale;
   rate = chosen;
-  measureScreen((known) => { screenRate = known; });
-  if (readoutAsked(search)) {
-    import("./fpsReadout").then(({ showReadout }) => showReadout(asked)).catch((error: unknown) => console.error("The readout didn't load", error));
+  if (asked === "auto") measureScreen((known) => { screenRate = known; });
+  if (readout) {
+    import("./fpsReadout").then(({ showReadout }) => showReadout(scale)).catch((error: unknown) => console.error("The readout didn't load", error));
   }
 }
 

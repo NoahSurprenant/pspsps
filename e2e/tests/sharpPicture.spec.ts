@@ -1,9 +1,9 @@
 import type { Browser, Page } from "@playwright/test";
 import { PNG } from "pngjs";
-import { cats, drawLess, enterWorld, expect, pinchRoom, tapFloor, test, watchErrors } from "./game";
+import { cats, drawLess, enterWorld, enterWorldSignedIn, expect, pinchRoom, tapFloor, test, watchErrors } from "./game";
 
 // The room drawn at more pixels than it takes on the page, as phones get it (docs/architecture.md, How sharp a picture is drawn): what is
-// written over it keeps its size and place, and a tap goes where it is put. Under automation a page draws at one unless its address asks.
+// written over it keeps its size and place, and a tap goes where it is put. A page draws its rooms at one unless its address asked.
 
 /** The least a channel is in the paper of a bubble and the line round a letter, drawn soft at one pixel to a CSS pixel; the path is darker. */
 const white = 225;
@@ -96,6 +96,32 @@ test("a cat's name and a chat bubble are as big, and in the same place, drawn at
     for (const side of what === "name" ? ["left", "right", "top"] as const : ["left", "right", "top", "bottom"] as const) {
       expect(Math.abs((plain?.[what][side] ?? 0) - (sharp?.[what][side] ?? Infinity)), `the ${what}'s ${side}`).toBeLessThanOrEqual(2);
     }
+  }
+});
+
+test("a page draws its rooms at one pixel to a CSS pixel unless its address asked, which the tab keeps until it is told to stop", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+  try {
+    await drawLess(context);
+    const page = await context.newPage();
+    await enterWorld(page, "Siamese", 30_000);
+    // Long enough for a picture that minds its frame rate to have changed.
+    await page.waitForTimeout(6000);
+    expect(await drawnAt(page)).toBe(1);
+
+    await page.goto("/?scale=2");
+    // Away to another site, as for signing in, and back to the plain address.
+    await page.goto("about:blank");
+    await enterWorldSignedIn(page, "Siamese");
+    await expect.poll(() => drawnAt(page)).toBe(2);
+
+    await page.goto("/?scale=off");
+    await enterWorldSignedIn(page, "Siamese");
+    await page.waitForTimeout(1000);
+    expect(await drawnAt(page)).toBe(1);
+  } finally {
+    await context.close();
   }
 });
 
