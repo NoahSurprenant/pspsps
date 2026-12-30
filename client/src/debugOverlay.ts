@@ -14,7 +14,12 @@ export interface DebugAlso {
   tick?(): void;
 }
 
-export interface DebugBox { hidden: boolean | string; textContent: string | null; addEventListener(type: "click", listener: () => void): void }
+export interface DebugBox {
+  hidden: boolean | string;
+  /** Where the overlay writes, inside the box. */
+  readonly words: { textContent: string | null };
+  addEventListener(type: "click", listener: () => void): void;
+}
 export interface KeyTarget { addEventListener(type: "keydown", listener: (event: { code: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean; preventDefault(): void }) => void): void }
 
 /** How to turn debug mode off, written first in the box: F3 is easily pressed by mistake, and it stays on over a reload. */
@@ -81,7 +86,7 @@ export class DebugOverlay {
   private tick(): void {
     this.also.tick?.();
     const now = performance.now();
-    this.box.textContent = [howToHide, ...debugLines(this.stats, this.view(), now)].join("\n");
+    this.box.words.textContent = [howToHide, ...debugLines(this.stats, this.view(), now)].join("\n");
     if (!this.pinging && this.shown && Math.floor(now / 2000) !== this.lastPingSlot) {
       this.lastPingSlot = Math.floor(now / 2000);
       this.pinging = true;

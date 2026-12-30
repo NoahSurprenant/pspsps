@@ -5,23 +5,18 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { CreateLineSystem } from "@babylonjs/core/Meshes/Builders/linesBuilder";
 import type { LinesMesh } from "@babylonjs/core/Meshes/linesMesh";
 import type { Scene } from "@babylonjs/core/scene";
+import { type Kind, kindColours } from "./debugLegend";
 import { floorBoxes, type PlacedChunk, worldHeight } from "./overworld";
 import { activityName } from "./roomActivities";
 import type { DoorView, PropView } from "./types";
 
 export { hitboxes, setHitboxes } from "./debugFlags";
-
-/** What an outline is of, which decides its colour. */
-export type Kind = "floor" | "block" | "pond" | "door" | "prop" | "tap" | "cat";
+export type { Kind } from "./debugLegend";
 
 export interface Shape {
   readonly kind: Kind;
   readonly points: readonly (readonly [number, number, number])[];
 }
-
-const colours: Readonly<Record<Kind, string>> = {
-  floor: "#ffffff", block: "#ff8a1f", pond: "#35e0ff", door: "#39ff6a", prop: "#ffe135", tap: "#ff3df0", cat: "#ff3b30",
-};
 
 const around = 32;
 const catRadius = 0.4;
@@ -116,7 +111,7 @@ export class Outlines {
     }
     before?.mesh.dispose();
     const mesh = CreateLineSystem(`hitbox-${kind}`, { lines, updatable: true }, this.scene);
-    mesh.color = Color3.FromHexString(colours[kind]);
+    mesh.color = Color3.FromHexString(kindColours[kind]);
     mesh.isPickable = false;
     // Over everything, so what stands in front hides none of it.
     mesh.renderingGroupId = 1;

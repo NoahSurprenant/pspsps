@@ -9,7 +9,7 @@ const store = (initial?: string) => {
 const page = () => {
   const listeners: ((event: { code: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean; preventDefault(): void }) => void)[] = [];
   const taps: (() => void)[] = [];
-  const box: DebugBox = { hidden: false, textContent: "", addEventListener: (_, listener) => void taps.push(listener) };
+  const box: DebugBox = { hidden: false, words: { textContent: "" }, addEventListener: (_, listener) => void taps.push(listener) };
   return {
     box,
     tap: () => taps.forEach((listener) => listener()),
@@ -41,7 +41,7 @@ describe("DebugOverlay", () => {
     await vi.advanceTimersByTimeAsync(600);
 
     expect(overlay.shown).toBe(true);
-    expect(box.textContent).toContain("Room: Cat Café (cafe)");
+    expect(box.words.textContent).toContain("Room: Cat Café (cafe)");
     expect(ping).toHaveBeenCalled();
     press("F3");
     expect(box.hidden).toBe(true);
@@ -53,7 +53,7 @@ describe("DebugOverlay", () => {
     const storage = store("1");
     const { box, keys, tap } = page();
     const overlay = new DebugOverlay(() => undefined, () => Promise.resolve(), storage, "", box, keys);
-    expect(box.textContent?.split("\n")[0]).toBe(howToHide);
+    expect(box.words.textContent?.split("\n")[0]).toBe(howToHide);
 
     tap();
 
