@@ -165,6 +165,11 @@ export class Cat {
   ) {
     this.fur = fur;
     this.coat = coatOf(fur);
+    // Babylon draws an outline pulled towards the camera, the more the farther off it is seen: over the eyes and the mouth,
+    // which stand a hand out from the coat, once the room is zoomed out. An outline is where it is without it.
+    const outlines = scene.getOutlineRenderer();
+    outlines.zOffset = 0;
+    outlines.zOffsetUnits = 0;
     const made = model.instantiateModelsToScene((source) => `${name}-${source}`, false, { doNotInstantiate: true });
     const top = made.rootNodes[0] as TransformNode;
     const body = top.getChildTransformNodes(false).find((node) => node.name === `${name}-body`);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import shared from "../../tests/Pspsps.Domain.Test/pitch-boards-cases.json?raw";
+import walks from "../../tests/Pspsps.Domain.Test/ice-walk-cases.json?raw";
 import { boardsOf, followBall, insideBoards, onFloor, slide } from "./iceWalk";
 
 describe("a cat on ice", () => {
@@ -8,6 +9,14 @@ describe("a cat on ice", () => {
     expect(first.x).toBeGreaterThan(0);
     expect(first.x).toBeLessThan(1);
     expect(first.z).toBe(0);
+  });
+
+  it("slides as the server walks it to the puck", () => {
+    const cases = JSON.parse(walks) as Record<"velocity" | "from" | "to" | "next", { x: number; z: number }>[];
+    for (const { velocity, from, to, next } of cases) {
+      const now = slide(velocity, from, to, 4, 1 / 60);
+      expect(Math.hypot(now.x - next.x, now.z - next.z)).toBeLessThan(1e-6);
+    }
   });
 
   it("keeps sliding past a spot it was heading for, then is still", () => {

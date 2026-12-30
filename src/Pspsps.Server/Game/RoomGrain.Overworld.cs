@@ -18,6 +18,8 @@ internal sealed partial class RoomGrain
     private string _ballKind = "";
     private string _ballRoom = "";
     private DateTimeOffset _ballAt;
+    // Where the cats are on their way, as they are drawn: the ball is kicked when one gets to it, not when it is sent.
+    private PitchWalks? _ballWalks;
     private static readonly TimeSpan BallTick = TimeSpan.FromMilliseconds(100);
 
     // The cats each player's tab has been told about (and the reverse), so it is told what comes into view and what leaves it.
@@ -51,6 +53,7 @@ internal sealed partial class RoomGrain
             _ballKind = PitchBall.BallOf(room)!.Kind;
             _ballRoom = room.Id;
             _ballAt = time.GetUtcNow();
+            _ballWalks = new PitchWalks(spot => ball.OnIce && space.RoomAt(spot)?.Id == room.Id);
             this.RegisterGrainTimer(
                 static (grain, _) => grain.StepBall(),
                 this,
@@ -62,21 +65,29 @@ internal sealed partial class RoomGrain
     private async Task StepBall()
     {
         var ball = _ball;
-        if (ball is null || !ball.Moving)
+        if (ball is null)
         {
             return;
         }
 
         var now = time.GetUtcNow();
+        var rolled = ball.Moving;
         ball.Step(Math.Clamp((now - _ballAt).TotalSeconds, 0, 0.25));
         _ballAt = now;
-        await BroadcastBall();
+        if (_ballWalks!.Kick(ball, now) || rolled)
+        {
+            await BroadcastBall();
+        }
     }
 
     private async Task BroadcastBall()
     {
         var world = _world!;
-        var here = world.Cats.Where(cat => world.Space.RoomAt(cat.Position)?.Id == _ballRoom).Select(cat => cat.PlayerId);
+        // Those on the pitch, and those still seen there, on their way off it.
+        bool OnPitch(Position spot) => world.Space.RoomAt(spot)?.Id == _ballRoom;
+        var here = world.Cats
+            .Where(cat => OnPitch(cat.Position) || (_ballWalks!.SpotOf(cat.PlayerId) is { } spot && OnPitch(spot)))
+            .Select(cat => cat.PlayerId);
         var sessions = SessionsOf(here);
         if (sessions.Count > 0)
         {
@@ -108,6 +119,7 @@ internal sealed partial class RoomGrain
     // afresh, so it is told nothing as news; the cats around its old and new spot are brought up to date.
     private async Task<RoomSnapshot> ReseenFrom(OverworldState world, Guid playerId, string? fallbackRoom = null)
     {
+        _ballWalks?.Forget(playerId);
         var cat = world.Find(playerId)!;
         var visible = world.VisibleTo(playerId);
         _views.Set(playerId, cat.Position, visible);
@@ -162,13 +174,16 @@ internal sealed partial class RoomGrain
         var world = _world!;
         var from = world.Find(playerId)?.Position;
         var position = Rule(() => world.Move(playerId, new Position(x, z), time.GetUtcNow()));
+        var now = time.GetUtcNow();
+        var kicked = from is { } before && _ball is { } ball && _ballWalks!.Send(playerId, before, position, ball, now);
+
         var cat = world.Find(playerId)!;
         await SyncNear(cat);
         await broadcaster.CatMoved(WatchersOf(playerId), playerId, position.X, position.Z);
         await ShowGardensComingIntoSight(playerId, from, position);
-        if (from is { } before && _ball is { } ball && ball.Kick(before, position))
+        if (kicked)
         {
-            _ballAt = time.GetUtcNow();
+            _ballAt = now;
             await BroadcastBall();
         }
     }
@@ -264,6 +279,7 @@ internal sealed partial class RoomGrain
     // The ledger has forgotten the cat already (see RemoveExpiredFromOverworld, which forgets every expired cat before telling anyone).
     private async Task Departed(Guid playerId, List<Guid> viewers)
     {
+        _ballWalks?.Forget(playerId);
         var watchers = SessionsOf(viewers);
         if (watchers.Count > 0)
         {
