@@ -704,6 +704,7 @@ test("the sack trolley in the Cat Café opens Catnip Haul over the whole screen"
   await page.mouse.move(640, 500);
   await page.waitForTimeout(3300);
   await expect(dialog.locator("#debug-overlay")).toContainText("Frames:");
+  await expect(dialog.locator("#debug-overlay"), "what a colour means").toContainText("stops a cat");
   await page.screenshot({ path: "screenshots/debug-game.png" });
   await page.keyboard.press("F3");
   await page.waitForTimeout(300);
