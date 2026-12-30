@@ -2126,9 +2126,9 @@ button.danger {
     padding-inline: 0.6rem;
   }
 
-  .home-tools label {
+  .home-tools .visitors label {
     flex: none;
-    width: 3.8rem;
+    width: 3.3rem;
     font-size: var(--size-small);
   }
 
@@ -2754,6 +2754,22 @@ button.danger {
 
 .home-tools .lights[hidden] {
   display: none;
+}
+
+/* With a lane there is more to say than one line holds, on a small phone too. */
+.home-tools:has(.lane-note) {
+  flex-wrap: wrap;
+}
+
+@media (min-width: 19rem) and (max-width: 22rem) {
+  .home-tools:has(.lane-note) {
+    gap: 0.3rem 0.25rem;
+    padding-right: 0.25rem;
+  }
+
+  .home-tools:has(.lane-note) .visitors {
+    gap: 0.15rem;
+  }
 }
 
 /* What the choice of visitors means outdoors, in a line of its own under it. */
