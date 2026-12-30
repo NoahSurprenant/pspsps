@@ -60,14 +60,14 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
   }
 });
 
-// The whole of what the paintbrush opens is at hand on the smallest screens, and is pictured (screenshots/lane-panel-*.png).
+// The whole of what the paintbrush opens is at hand on the smallest screens, and is pictured (dojo-pictures/lane-panel-*.png).
 test("the paintbrush's panel fits a phone, held upright or sideways", async ({ page }) => {
   test.setTimeout(180_000);
   await enterWorld(page, "Tabby");
   await page.getByRole("button", { name: "World map" }).click();
   await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cat-homes"]').click();
   await page.getByRole("button", { name: "Paint your house" }).click({ timeout: 30_000 });
-  await mkdir("screenshots", { recursive: true });
+  await mkdir("dojo-pictures", { recursive: true });
   for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 720]] as const) {
     await page.setViewportSize({ width, height });
     for (const section of ["House", "Colors", "Fence", "Yard"]) {
@@ -76,16 +76,16 @@ test("the paintbrush's panel fits a phone, held upright or sideways", async ({ p
         await expect(page.getByRole("button", { name }), `${name}, ${section} at ${width}x${height}`).toBeInViewport({ ratio: 1 });
       }
       await page.waitForTimeout(1500);
-      await page.screenshot({ path: `screenshots/lane-panel-${width}x${height}-${section.toLowerCase()}.png` });
+      await page.screenshot({ path: `dojo-pictures/lane-panel-${width}x${height}-${section.toLowerCase()}.png` });
     }
   }
 });
 
 // The lane with a house on every plot, in the admins' preview world, whose neighbours are made up (LaneExamples): pictured by
-// day, at dusk, in winter, on a phone, and in its far end (screenshots/lane-*.png).
+// day, at dusk, in winter, on a phone, and in its far end (dojo-pictures/lane-*.png).
 test("the lane is pictured with every plot taken, by day, at dusk and in winter", async ({ browser, baseURL }) => {
   test.setTimeout(420_000);
-  await mkdir("screenshots", { recursive: true });
+  await mkdir("dojo-pictures", { recursive: true });
   const views = [
     { name: "day", query: "hour=13&winter=0", width: 1280, height: 800 }, { name: "dusk", query: "hour=20&winter=0", width: 1280, height: 800 },
     { name: "winter", query: "hour=13&winter=1", width: 1280, height: 800 }, { name: "phone", query: "hour=13&winter=0", width: 390, height: 844 },
@@ -113,7 +113,7 @@ test("the lane is pictured with every plot taken, by day, at dusk and in winter"
       const shoot = async (what: string): Promise<void> => {
         await housesDrawn(page);
         await page.waitForTimeout(1500);
-        await page.screenshot({ path: `screenshots/lane-${view.name}-${what}.png` });
+        await page.screenshot({ path: `dojo-pictures/lane-${view.name}-${what}.png` });
       };
       await shoot("arch");
       for (const stop of stops) {

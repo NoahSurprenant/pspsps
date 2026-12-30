@@ -9,30 +9,33 @@ const pitches = [roomPitch(0) - 0.03, cameraPitch + 0.03];
 /** Up and down from the middle of the screen, and to its sides: of a screen three and a half times as wide as it is high. */
 const upward = Math.tan(fieldOfView / 2);
 const sideways = upward * 3.5;
+const looks = pitches.map((pitch) => ({ down: Math.cos(pitch), ahead: Math.sin(pitch) }));
 
 /** Whether a face with the normal (<x>, <y>, <z>) (of any length) turns away from the camera wherever on the screen it is. */
 export function neverFacesTheCamera(x: number, y: number, z: number): boolean {
-  const slack = 1e-6 * Math.hypot(x, y, z);
-  return pitches.every((pitch) => {
-    const [down, ahead] = [Math.cos(pitch), Math.sin(pitch)];
+  const slack = 1e-6 * Math.sqrt(x * x + y * y + z * z);
+  for (const { down, ahead } of looks) {
     // Along the line of sight, less the furthest it leans to any corner of the screen.
     const middle = -down * y + ahead * z;
     const lean = Math.abs(x) * sideways + Math.abs(ahead * y + down * z) * upward;
-    return middle - lean > slack;
-  });
+    if (!(middle - lean > slack)) return false;
+  }
+  return true;
 }
 
+// Asked of every triangle of every room as it is first drawn, half a million of them: plain sums, nothing made anew.
 /** <shape> without the triangles the room's camera never sees; its corners stay, and the shape given is left as it was. */
 export function withoutUnseen<T extends VertexData | undefined>(shape: T): T {
   const [positions, indices] = [shape?.positions, shape?.indices];
   if (!shape || !positions || !indices) return shape;
-  const at = (corner: number, axis: number): number => positions[(indices[corner] ?? 0) * 3 + axis] ?? 0;
   const kept: number[] = [];
   for (let i = 0; i + 2 < indices.length; i += 3) {
-    const [ux, uy, uz] = [0, 1, 2].map((axis) => at(i + 1, axis) - at(i, axis)) as [number, number, number];
-    const [vx, vy, vz] = [0, 1, 2].map((axis) => at(i + 2, axis) - at(i, axis)) as [number, number, number];
+    const [a, b, c] = [(indices[i] ?? 0) * 3, (indices[i + 1] ?? 0) * 3, (indices[i + 2] ?? 0) * 3];
+    const [x, y, z] = [positions[a] ?? 0, positions[a + 1] ?? 0, positions[a + 2] ?? 0];
+    const [ux, uy, uz] = [(positions[b] ?? 0) - x, (positions[b + 1] ?? 0) - y, (positions[b + 2] ?? 0) - z];
+    const [vx, vy, vz] = [(positions[c] ?? 0) - x, (positions[c + 1] ?? 0) - y, (positions[c + 2] ?? 0) - z];
     // Babylon's front faces wind clockwise: the normal is the other way round from the usual cross product.
-    if (!neverFacesTheCamera(uz * vy - uy * vz, ux * vz - uz * vx, uy * vx - ux * vy)) kept.push(indices[i] ?? 0, indices[i + 1] ?? 0, indices[i + 2] ?? 0);
+    if (!neverFacesTheCamera(uz * vy - uy * vz, ux * vz - uz * vx, uy * vx - ux * vy)) kept.push(a / 3, b / 3, c / 3);
   }
   return Object.assign(Object.create(Object.getPrototypeOf(shape) as object) as object, shape, { indices: kept }) as T;
 }

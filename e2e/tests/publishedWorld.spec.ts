@@ -251,7 +251,9 @@ test("the open world with every draft published looks right where rooms meet, an
       const answered = view.waitForResponse((response) => response.url().includes("/preview?") || response.url().endsWith("/preview"), { timeout: 20_000 });
       await view.goto(new URL(`/preview.html?room=${preview.url}`, base).toString());
       await answered;
-      await view.waitForTimeout(8000);
+      // Bare sky until the room is drawn, which takes a slow runner longer than a quick one: a picture of that is a few kilobytes.
+      await expect.poll(async () => (await view.screenshot()).length, { message: "the room is drawn", timeout: 60_000, intervals: [1000] }).toBeGreaterThan(60_000);
+      await view.waitForTimeout(3000);
       pictures.push({ name: preview.name, png: await view.screenshot(), room: preview.url.split("&")[0], kind: "preview" });
       await context.close();
     } catch (error) {
