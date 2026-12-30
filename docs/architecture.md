@@ -77,10 +77,18 @@ a second at most, and keeps the old look if they can't be read). What comes late
 page round the picture left alone (`client/src/roomDrawing.ts`). Both answers are compressed and have an ETag, so a tab that has them
 as they are gets a 304 (`ContentAnswers`).
 
-Rooms are joined by doors, in the room catalogue (`RoomCatalog`): a door (`Door`) is a round spot on a room's floor
+Rooms are joined by doors, in the room catalogue (`RoomCatalog`): a door (`Door`) is a stretch of a room's floor
 that leads to a door of another room. The browser walks the cat onto it, then calls `GoThroughDoor`; the room's grain
 lets the cat out only if it stands on that door (`RoomState.LeaveThrough`), and the next room puts it just inside
-the matching door (`Door.Arrival`), off it, so it doesn't walk straight back out. The café and shop open onto Town Square. The outdoor rooms are joined by exits on the edges they face: the plaza
+the matching door (`Door.Arrival`), off it, so it doesn't walk straight back out. The stretch is a rectangle as wide as the
+door (`DoorLayout.Width`; 1.6 m unless it says), from just before its mat back to the door that is drawn: as far as the ground
+goes behind the mat (`RoomFloor.BehindDoor`, worked out from the room's outlines, never written down), so no cat overshoots the
+mat and stands before the door outside it. The server sends the depth with the door (`DoorView.Back`), and the browser goes by
+the same rectangle (`doorBox`, `client/src/doors.ts`), which debug mode draws. Three hatches are secrets
+(`DoorHatch.IsSecret`: the Plaza's manhole, the Night Club's speaker, the Peakside Phones' booth): walking onto one only
+walks, and a cat goes down it when it is clicked, or by its keyboard button. Nothing on screen says where a door leads: the
+names over the doors show in debug mode alone, and what is drawn there (a door, a gate, an arch or stairs, with a mat, which lies
+swept in winter and lit at night outdoors) has to say that there is one. `EveryDoorTests` holds every room to that. The café and shop open onto Town Square. The outdoor rooms are joined by exits on the edges they face: the plaza
 runs west to the dock and east to the fort; Town Square runs west to the fort and east to the forest; the fort leads
 north to the ice rink; the dock leads north to Peakside Village and west to the beach; the beach and the village
 both lead north to Scratching Peaks; the forest leads east to the cove and north to the mine, and the mine leads north
@@ -90,7 +98,8 @@ focus, as do the player's own cat and the shop catalogue. The world map uses the
 room's snapshot and calls `GoToRoom` to travel to a destination's spawn point, just as the browser does after a reconnect.
 The map takes each footprint's centre, width and depth from the room catalogue. Exits are placed one metre inside a
 specified floor edge and the map draws routes between those edges. Public footprints may not overlap, and each exit
-must face the footprint it leads to. The café and shop are turned on the map so their back doors face Town Square.
+must face the footprint it leads to. A door may stand out past its room's floor on one of its paths, which then need not
+end at a room: the Plaza's park gate, and Peakside Village's Phones building. The café and shop are turned on the map so their back doors face Town Square.
 
 A room's props (`Prop`: benches, trees, café tables) are in the catalogue too, and go to the browser with the room;
 they are decoration, which cats walk through. `PropPlacement` keeps them out of the way: on the floor, off the doors,
@@ -108,7 +117,7 @@ to"). The Hotel's three floors, the lobby, the Hotel Spa and the Hotel Roof, are
 gold doors drawn in each floor's left wall lie two mats, each a hatch (`hotel-elevator-up`, `hotel-elevator-down`, "Ride the
 elevator to"), one to each other floor. The lobby also has a door in its right wall to the Pet Shop, which comes out of the
 stone arch there (`petshop-stone-arch`, a building's door as the lighthouse's is). The Pet Shop's side door, drawn in its right wall, leads out to the Pet Park, an open-air room off the map like
-the Frost Pavilion, whose gate leads back to the Plaza by the park gate the Plaza draws at its back left. The wooden
+the Frost Pavilion, whose gate leads back to the Plaza by the park gate at its back left, up a path of its own. The wooden
 arch at the back of Peakside Village leads out to the Wildpaw Glade, an open-air clearing off the map; the arch's mat lies
 at the start of the path through it. A terrace can have the edges of its steps lit in a colour (`RoomTerrace.Edge`). A room off the map sends its terraces in its own snapshot (`RoomSnapshot.Terraces`),
 as a room of the open world does in its chunk: the glade's feast table stands up on a round plateau. A room's floor is drawn
