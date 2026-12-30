@@ -123,9 +123,14 @@ export class Builder implements Built {
     this.add(box(0.52, 0.42, 0.03, [x, y + 0.3, z - 0.12], darker(door, 0.35), { plain: true }), disc(0.52, [x, y + 0.5, z - 0.112], darker(door, 0.35), 0.03));
     this.paw(x, y + 0.42, z - 0.145, 0.9, lighter(door, 0.62));
     this.add(ball(0.12, [x + width * 0.36, y + height * 0.62, z - 0.14], "#ffd23f", { plain: true }));
-    // Its step, bare: the door says what it is by itself.
+    // Its step; the mat on it is the style's own (doormats.ts).
     this.add(box(width + 0.5, 0.13, 0.5, [x, y + 0.035, z - 0.28], "#cdbfa3"));
     return this;
+  }
+
+  /** <mat> on the step of the door at height <y> (door). */
+  mat(mat: (at: Spot3, paint: Paint) => Part[], x: number, y: number, z: number): this {
+    return this.add(...mat([x, y + 0.1, z], this.paint));
   }
 
   paw(x: number, y: number, z: number, scale: number, colour: string): this {

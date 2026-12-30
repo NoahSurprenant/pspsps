@@ -484,7 +484,7 @@ public sealed partial class GameHub(
     /// <summary>
     /// Changes who may visit the player's home ("Friends", "Anyone" or "Nobody"). Cats in it who no longer may (the home's
     /// rule) are sent out, and told why: their tab takes them to Town Square in their own world (or, when it is full, the
-    /// next place on their way out: WayOut).
+    /// next place on their way out: WayOut). A home open to anyone has a house on the lane; any other has none (ILaneGrain).
     /// </summary>
     public async Task<HomeView> LetIntoHome(string visitors)
     {
@@ -494,6 +494,8 @@ public sealed partial class GameHub(
         }
 
         var home = await Furnish(() => homes.LetInAsync(PlayerId, choice, Context.ConnectionAborted));
+        // First of all its house on the lane, whose door would lead a cat to a home that no longer lets it in.
+        await TellLaneAsync(lane => lane.VisitorsChanged(PlayerId));
         // Saved by now: a send-out that fails leaves its cats until they leave, and the owner keeps their setting.
         await SendOutWhoMayNotStay(
             PlayerId, null, () => Task.FromResult($"{home.OwnerName} changed who can visit their home, so you had to leave."));
@@ -667,8 +669,7 @@ public sealed partial class GameHub(
         var next = RoomKey.For(place.WorldId, yard?.RoomId ?? target.RoomId);
         try
         {
-            var outside = await JoinRoom(place.WorldId, next, yard is null ? target.DoorId : null, yard?.At);
-            return yard?.Notice is { } notice ? outside with { Notice = notice } : outside;
+            return await JoinRoom(place.WorldId, next, yard is null ? target.DoorId : null, yard?.At);
         }
         catch (Exception e) when (e is not OperationCanceledException && !heartbeat.IsClosed(Context.ConnectionId))
         {
@@ -2149,8 +2150,16 @@ public sealed partial class GameHub(
         Views(await mutes.ListAsync(PlayerId, Context.ConnectionAborted));
 
     /// <summary>Mutes the cat: this player's tabs stop showing its chat. Every tab of the player is told.</summary>
-    public Task<IReadOnlyList<MutedView>> Mute(Guid playerId) =>
-        ChangeMutes(() => mutes.MuteAsync(PlayerId, playerId, Context.ConnectionAborted));
+    public async Task<IReadOnlyList<MutedView>> Mute(Guid playerId)
+    {
+        var after = await ChangeMutes(() => mutes.MuteAsync(PlayerId, playerId, Context.ConnectionAborted));
+        await SendMutedOutOfMyHome(playerId);
+        return after;
+    }
+
+    // A cat the player muted may not be in their home any more; it is told no more than of a home that closed.
+    private Task SendMutedOutOfMyHome(Guid mutedId) => SendOutWhoMayNotStay(
+        PlayerId, [mutedId], () => Task.FromResult("That home isn't open to visitors any more, so you had to leave."));
 
     /// <summary>Unmutes the cat. Every tab of the player is told.</summary>
     public Task<IReadOnlyList<MutedView>> Unmute(Guid playerId) =>
@@ -2211,6 +2220,7 @@ public sealed partial class GameHub(
         if (outcome.MuteAdded)
         {
             await TellMutes(receipt.Mutes);
+            await SendMutedOutOfMyHome(playerId);
         }
 
         return receipt;

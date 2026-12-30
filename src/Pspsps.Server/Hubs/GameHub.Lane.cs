@@ -20,12 +20,9 @@ public sealed partial class GameHub
     private const string DressedHouseAt = "dressed-house-at";
     private const string SwitchedLightsAt = "switched-lights-at";
 
-    /// <summary>What a player whose house found no plot is told, at the start of the lane.</summary>
-    public const string LaneIsFull = "Every plot on Cat Homes Lane is taken just now, so your house isn't on it yet.";
-
     private ILaneGrain Lane => grains.GetGrain<ILaneGrain>(ILaneGrain.Key);
 
-    /// <summary>Goes to the player's own front yard on the lane, with a plot from then on if they had none; to the start of the lane when it is full.</summary>
+    /// <summary>Goes to the player's own front yard on the lane; to the start of the lane while their house isn't on it.</summary>
     public async Task<RoomSnapshot> GoToMyYard()
     {
         if (Here is null)
@@ -37,22 +34,18 @@ public sealed partial class GameHub
         // Read after the wait: the heartbeat may have moved it meanwhile (a lost room or world).
         var place = Here ?? throw new HubException("Pick a world first.");
         var yard = await YardOfAsync(place.WorldId, PlayerId) ?? throw new HubException("Cat Homes Lane couldn't be reached. Try again.");
-        var snapshot = await MoveInto(place, RoomKey.For(place.WorldId, yard.RoomId), yard.At);
-        return yard.Notice is null ? snapshot : snapshot with { Notice = snapshot.Notice ?? yard.Notice };
+        return await MoveInto(place, RoomKey.For(place.WorldId, yard.RoomId), yard.At);
     }
 
-    /// <summary>Takes the empty plot <paramref name="plotId"/> for the player's house, unless it stands on the lane already: the plot it stands on.</summary>
+    /// <summary>
+    /// For pages from before the lane gave plots by itself, whose empty plots still take a tap: the plot the player's house stands
+    /// on already, or how it gets one.
+    /// </summary>
     public async Task<PlotView> TakePlot(string plotId)
     {
         await EnsureCurrentTab();
-        try
-        {
-            return await Lane.Give(PlayerId, plotId) ?? throw new HubException(LaneIsFull);
-        }
-        catch (GameRuleException e)
-        {
-            throw new HubException(e.Message);
-        }
+        return (await Lane.Current()).FirstOrDefault(plot => plot.OwnerId == PlayerId)
+            ?? throw new HubException("A home open to anyone gets a plot here by itself.");
     }
 
     /// <summary>What the outside of the player's house can be made of, what they have of it, and how it looks.</summary>
@@ -106,11 +99,11 @@ public sealed partial class GameHub
     private async Task<OutsideView> OutsideOfAsync(Wardrobe wardrobe) =>
         OutsideView.From(await homes.LookAsync(PlayerId, Context.ConnectionAborted), wardrobe.Coins, [.. wardrobe.Owned]);
 
-    /// <summary>A front yard to stand in: which room, where in the world, and what the player is told there.</summary>
-    private sealed record Yard(string RoomId, Position? At, string? Notice);
+    /// <summary>A front yard to stand in: which room, and where in the world.</summary>
+    private sealed record Yard(string RoomId, Position? At);
 
-    // The front yard of <owner>'s house in <worldId>, where a cat that comes out of it stands; their own player gets a plot if
-    // they have none. The start of the lane when there is no plot for them; null when there is no lane, or it doesn't answer.
+    // The front yard of <owner>'s house in <worldId>, where a cat that comes out of it stands. The
+    // start of the lane when their house isn't on it; null when there is no lane, or it doesn't answer.
     private async Task<Yard?> YardOfAsync(string worldId, Guid owner)
     {
         var world = rooms.OfWorld(worldId);
@@ -122,10 +115,7 @@ public sealed partial class GameHub
         string? plotId;
         try
         {
-            var plot = owner == PlayerId && worldId != WorldCatalog.PreviewId
-                ? await Lane.Give(owner, null).WaitAsync(LaneWait, time)
-                : (await Lane.Current().WaitAsync(LaneWait, time)).FirstOrDefault(plot => plot.OwnerId == owner);
-            plotId = plot?.Plot;
+            plotId = (await Lane.Current().WaitAsync(LaneWait, time)).FirstOrDefault(plot => plot.OwnerId == owner)?.Plot;
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
@@ -138,11 +128,11 @@ public sealed partial class GameHub
             if (room.Plots.FirstOrDefault(plot => plot.Id == plotId) is { } plot)
             {
                 // Another spot of the four each time, so that a party leaving together doesn't stand on one another.
-                return new Yard(room.Id, new WorldSpace(world.All).ToWorld(room.Id, plot.Step(Random.Shared.Next(4))), null);
+                return new Yard(room.Id, new WorldSpace(world.All).ToWorld(room.Id, plot.Step(Random.Shared.Next(4))));
             }
         }
 
-        return new Yard(start.Id, null, owner == PlayerId && worldId != WorldCatalog.PreviewId ? LaneIsFull : null);
+        return new Yard(start.Id, null);
     }
 
     // The lane's plots for a cat coming into the open world of <worldId>; none where there is no lane, or it doesn't answer

@@ -20,7 +20,7 @@ describe("the player's house on the lane", () => {
   let room: Room;
   const scene = { tryHouse: vi.fn(), plots: vi.fn(), insetBottom: vi.fn(), closeUp: vi.fn(), portraits: { parts: vi.fn() } };
   const overlay = { showHousePanel: vi.fn(), stopDecorating: vi.fn(), setPaintbrush: vi.fn(), panelShare: 0.4, toast: vi.fn(), problem: vi.fn() };
-  const connection = { myHouse: vi.fn<() => Promise<Outside>>(), buyForMyHouse: vi.fn(), dressMyHouse: vi.fn(), takePlot: vi.fn() };
+  const connection = { myHouse: vi.fn<() => Promise<Outside>>(), buyForMyHouse: vi.fn(), dressMyHouse: vi.fn() };
   const [enter, card, coins] = [vi.fn(), vi.fn(), vi.fn()];
   const keeper = (): HouseKeeper => new HouseKeeper({
     connection, overlay, room: () => room, scene: () => scene, playerId: () => "me", coins, enter, card, message: String,
@@ -40,15 +40,13 @@ describe("the player's house on the lane", () => {
     expect(overlay.setPaintbrush).toHaveBeenLastCalledWith(undefined);
   });
 
-  it("takes a tap: into a house, to a mailbox's owner, onto an empty plot", async () => {
-    connection.takePlot.mockResolvedValue(plot("c", "me"));
+  it("takes a tap: into a house, to a mailbox's owner, and nowhere on an empty plot", () => {
     keeper().tapped(plot("b", "tom"), "house");
     keeper().tapped(plot("b", "tom"), "mailbox");
-    keeper().tapped(plot("c", null), "sign");
+    keeper().tapped(plot("c", null), "house");
 
-    expect(enter).toHaveBeenCalledWith(expect.objectContaining({ id: "house:tom", x: 106 }));
-    expect(card).toHaveBeenCalledWith("tom");
-    await vi.waitFor(() => expect(overlay.toast).toHaveBeenCalledWith(expect.stringContaining("yours now")));
+    expect(enter.mock.calls).toEqual([[expect.objectContaining({ id: "house:tom", x: 106 })]]);
+    expect(card.mock.calls).toEqual([["tom"]]);
   });
 
   it("draws the lane's changes, and says when its doors are others", () => {
@@ -58,6 +56,17 @@ describe("the player's house on the lane", () => {
     expect(own.changed(room, [plot("b", "tom", { lit: false, version: 3 })]), "its lights are in its name").toBe(true);
     expect(own.changed(room, [plot("b", "tom", { version: 1 })]), "late").toBe(false);
     expect(scene.plots).toHaveBeenCalledTimes(2);
+  });
+
+  it("shuts its panel, and has no paintbrush, once the house is off the lane", async () => {
+    const own = keeper();
+    await own.open();
+    own.changed(room, [plot("b", "tom", { lit: false, version: 2 })]);
+    expect(own.editing, "a neighbor's change").toBe(true);
+    own.changed(room, [plot("a", null, { version: 2 })]);
+
+    expect(own.editing).toBe(false);
+    expect(overlay.setPaintbrush).toHaveBeenLastCalledWith(undefined);
   });
 
   it("opens once, tries the look on this screen, and drops it when done", async () => {
@@ -95,9 +104,8 @@ describe("the player's house on the lane", () => {
     await own.open();
     own.tapped(plot("a", "me"), "house");
     own.tapped(plot("b", "tom"), "mailbox");
-    own.tapped(plot("c", null), "sign");
 
-    expect([enter.mock.calls, card.mock.calls, connection.takePlot.mock.calls]).toEqual([[], [], []]);
+    expect([enter.mock.calls, card.mock.calls]).toEqual([[], []]);
     own.close();
     own.tapped(plot("a", "me"), "house");
     expect(enter).toHaveBeenCalledOnce();

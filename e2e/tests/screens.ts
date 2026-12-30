@@ -221,7 +221,7 @@ export const SCREENS: Screen[] = [
       await enterWorld(page, "Calico");
       await goHome(page);
       await expect(page.getByRole("button", { name: "Decorate" })).toBeVisible();
-      await expect(page.getByLabel("Who can visit")).toHaveValue("Friends");
+      await expect(page.getByLabel("Who can visit")).toHaveValue("Anyone");
     },
   },
   {

@@ -806,6 +806,13 @@ grain ILaneGrain 1: Task<PlotView> Give(Guid ownerId, String wanted)
 grain ILaneGrain 1: Task Came(Guid ownerId)
 grain ILaneGrain 1: Task Changed(Guid ownerId)
 grain ILaneGrain 1: Task Free(Guid ownerId)
+
+grain ILaneGrain 2: Task<IReadOnlyList<PlotView>> Current()
+grain ILaneGrain 2: [Obsolete] Task<PlotView> Give(Guid ownerId, String wanted)
+grain ILaneGrain 2: Task Came(Guid ownerId)
+grain ILaneGrain 2: Task Changed(Guid ownerId)
+grain ILaneGrain 2: Task VisitorsChanged(Guid ownerId)
+grain ILaneGrain 2: Task Free(Guid ownerId)
 type ChunkView 14: IReadOnlyList<PlotSpotView> Plots
 type HomeView 5: Boolean? LightsOff
 type RoomSnapshot 25: IReadOnlyList<PlotView> Lane

@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import type { Page } from "@playwright/test";
 import { publishDrafts } from "./drafts";
-import { adminCookie, enterWorld, expect, expectRoom, newPlayer, test } from "./game";
+import { adminCookie, enterWorld, expect, expectRoom, hubGuest, newPlayer, pressOnMap, test } from "./game";
 
 // Cat Homes Lane as ContentDrafts.json lays it out, published, as a player finds it.
 
@@ -20,9 +20,22 @@ const plotOf = (page: Page, playerId: string) => page.evaluate((id) => {
 const housesDrawn = (page: Page): Promise<void> =>
   expect.poll(() => page.evaluate(() => window.pspsps?.lane().waiting), { message: "every house is drawn", timeout: 60_000 }).toBe(0);
 
-// Cat Homes Lane, by the map's pin: the player's own front yard, their house painted there while another cat stands by and sees
-// it, in at the door, the lights kept off, and out again into the yard. The other cat's focus stays on the door it is on as the
-// lights there change.
+/** The homes in <page>'s list. */
+const listed = (page: Page) => page.getByRole("list", { name: "Homes to visit" }).getByRole("button");
+
+/** <page>'s list of homes, which is open, down to those of cats called <name>: once it shows no other, what is typed has been looked for. */
+async function findHome(page: Page, name: string): Promise<void> {
+  await expect(listed(page).first()).toBeVisible();
+  const search = page.getByRole("searchbox", { name: "Find a cat's home by name" });
+  if (!(await search.isVisible())) return;
+  await search.fill(name.toUpperCase());
+  await expect(listed(page).filter({ hasNotText: name })).toHaveCount(0);
+  await expect(listed(page).first()).toBeVisible();
+}
+
+// A player's house is up before they do anything for it: the lane gives plots by itself. Then, by the map's pin, their own front
+// yard, their house painted there while another cat stands by and sees it, in at the door, the lights kept off, and out again
+// into the yard; and no house while the home is closed. The other cat's focus stays on the door it is on as the lights there change.
 test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, goes in, and keeps its lights off", async ({ page, browser }) => {
   test.setTimeout(240_000);
   const me = await enterWorld(page, "Tabby");
@@ -30,10 +43,10 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
   try {
     await enterWorld(tom.page, "Tabby");
     const drawn = await tom.page.evaluate(() => window.pspsps?.roomsDrawn());
+    await expect.poll(async () => (await plotOf(tom.page, me))?.lit, { message: "its house is up, its lights on, for the others", timeout: 60_000 }).toBe(true);
     await page.getByRole("button", { name: "World map" }).click();
-    await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cat-homes"]').click();
+    await pressOnMap(page, "cat-homes");
     await expect.poll(() => page.evaluate(() => window.pspsps?.room()?.snapshot.roomId), { timeout: 20_000 }).toMatch(/^cat-homes-/);
-    await expect.poll(async () => (await plotOf(tom.page, me))?.lit, { message: "its lights are on for the others", timeout: 20_000 }).toBe(true);
 
     await page.getByRole("button", { name: "Paint your house" }).click();
     await expect(page.getByRole("heading", { name: "Your house" })).toBeVisible();
@@ -55,9 +68,16 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
     await page.getByRole("button", { name: "Through the door to your house" }).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveTitle(/'s home · pspsps$/, { timeout: 30_000 });
+    // The other cat visits by the list of homes, and comes out into the same yard, whichever street it is on.
     await tom.page.getByRole("button", { name: "World map" }).click();
     await tom.page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cat-homes"]').click();
-    await expect.poll(() => tom.page.evaluate(() => window.pspsps?.room()?.snapshot.roomId), { timeout: 20_000 }).toBe("cat-homes-lane");
+    const visit = tom.page.getByRole("button", { name: `Visit ${name}'s home` }).first();
+    await findHome(tom.page, name ?? "");
+    await visit.click();
+    await expectRoom(tom.page, `${name}'s home`);
+    await tom.page.getByRole("button", { name: /to Cat Homes Lane$/ }).focus();
+    await tom.page.keyboard.press("Enter");
+    await expect.poll(() => tom.page.evaluate(() => window.pspsps?.room()?.snapshot.roomId), { timeout: 20_000 }).toMatch(/^cat-homes-/);
     const house = tom.page.getByRole("button", { name: new RegExp(`^Through the door to ${name}'s house`) });
     await expect(house).toHaveAccessibleName(/lights on$/, { timeout: 20_000 });
     await house.focus();
@@ -66,10 +86,24 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
     await expect(house).toHaveAccessibleName(/house$/);
     await expect(house, "told anew, the door keeps the focus").toBeFocused();
 
-    await page.getByRole("button", { name: /to the front yard$/ }).focus();
+    await page.getByRole("button", { name: /to Cat Homes Lane$/ }).focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveTitle(/^Cat Homes (Lane|Hollow) · pspsps$/, { timeout: 30_000 });
     await expect(page.getByRole("button", { name: "Paint your house" }), "it stands in its own yard").toBeVisible();
+
+    // Closed to all but friends, the home has no house here from that moment; opened again, it is back.
+    await page.getByRole("button", { name: "Through the door to your house" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveTitle(/'s home · pspsps$/, { timeout: 30_000 });
+    // Lights on again: a house whose lights are kept off comes back at a time of its own.
+    await page.getByLabel("Keep my lights off").uncheck();
+    await page.getByLabel("Who can visit").selectOption("Friends");
+    await expect(page.getByText("It has no house on Cat Homes Lane; its look is kept.")).toBeVisible();
+    await expect(page.getByLabel("Keep my lights off")).toBeHidden();
+    await expect.poll(() => plotOf(tom.page, me), { message: "the others see it gone", timeout: 20_000 }).toBeUndefined();
+    await expect(house).toHaveCount(0);
+    await page.getByLabel("Who can visit").selectOption("Anyone");
+    await expect.poll(async () => (await plotOf(tom.page, me))?.roof, { message: "back as it was painted", timeout: 20_000 }).toBe(roof);
   } finally {
     await tom.close();
   }
@@ -78,9 +112,10 @@ test("a cat finds its house on Cat Homes Lane, paints it for everyone to see, go
 // The whole of what the paintbrush opens is at hand on the smallest screens, and is pictured (dojo-pictures/lane-panel-*.png).
 test("the paintbrush's panel fits a phone, held upright or sideways", async ({ page }) => {
   test.setTimeout(180_000);
-  await enterWorld(page, "Tabby");
+  const me = await enterWorld(page, "Tabby");
+  await expect.poll(() => plotOf(page, me), { message: "its house is up", timeout: 60_000 }).toBeTruthy();
   await page.getByRole("button", { name: "World map" }).click();
-  await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cat-homes"]').click();
+  await pressOnMap(page, "cat-homes");
   await page.getByRole("button", { name: "Paint your house" }).click({ timeout: 30_000 });
   await mkdir("dojo-pictures", { recursive: true });
   for (const [width, height] of [[320, 568], [390, 844], [844, 390], [1280, 720]] as const) {
@@ -93,6 +128,65 @@ test("the paintbrush's panel fits a phone, held upright or sideways", async ({ p
       await page.waitForTimeout(1500);
       await page.screenshot({ path: `dojo-pictures/lane-panel-${width}x${height}-${section.toLowerCase()}.png` });
     }
+  }
+});
+
+// The list of homes the map's Cat Homes Lane opens: a cat whose home has no plot is found in it by name and walked in on, by touch
+// at the first tap; a home closed since says so and the list stays. Pictured with nobody's home open, and with many
+// (dojo-pictures/homes-*.png), on a desktop, a phone and the smallest screen.
+test("any open home is in the map's list, plot or not, and a press goes straight in", async ({ browser, baseURL }) => {
+  test.setTimeout(300_000);
+  await mkdir("dojo-pictures", { recursive: true });
+  const felix = await hubGuest(baseURL!);
+  const context = await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 }, baseURL });
+  try {
+    const page = await context.newPage();
+    // In no world, so on no plot; found all the same.
+    await enterWorld(page, "Tabby");
+    const openHomes = async (): Promise<void> => {
+      await page.getByRole("button", { name: "World map" }).click();
+      await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cat-homes"]').tap();
+      await expect(page.getByRole("dialog", { name: "Cat Homes Lane" })).toBeVisible();
+    };
+    const visit = page.getByRole("button", { name: `Visit ${felix.name}'s home` });
+    await openHomes();
+    await expect(page.getByRole("button", { name: "Your home" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Walk down the lane" })).toBeVisible();
+    await findHome(page, felix.name);
+    await felix.hub.invoke("LetIntoHome", "Nobody");
+    await visit.first().click();
+    await expect(page.getByText("That home isn't open to visitors right now.").first()).toBeVisible();
+    await expect(visit.first(), "the list stays").toBeVisible();
+    await felix.hub.invoke("LetIntoHome", "Anyone");
+    await visit.first().click();
+    await expectRoom(page, `${felix.name}'s home`);
+    // From inside a home, the same way; and back to the island.
+    await openHomes();
+    await page.getByRole("button", { name: "Back to the map" }).click();
+    await expect(page.getByRole("dialog", { name: "World map" })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    const friend = { playerId: "friend", displayName: "Mochi", furColor: "Orange", isFriend: true, isOnline: true };
+    const furs = ["Grey", "Cream", "Black", "Tuxedo", "Calico", "White"];
+    const names = ["Biscuit", "Olive", "Waffles", "Clover", "Shadow", "Noodle", "Pepper", "Pumpkin", "Ziggy", "Tofu", "Duchess", "Sir Fluffington"];
+    const many = [friend, { ...friend, playerId: "away", displayName: "Miso", furColor: "Siamese", isOnline: false },
+      ...names.map((displayName, i) => ({ playerId: String(i), displayName, furColor: furs[i % furs.length], isFriend: false, isOnline: i < 4 }))];
+    for (const [what, homes] of [["none", []], ["many", many]] as const) {
+      await page.evaluate((pretend) => window.pspsps?.pretendHomes(pretend), { homes, total: homes.length, next: null });
+      await openHomes();
+      for (const [width, height] of [[1280, 800], [390, 844], [320, 568], [844, 390]] as const) {
+        await page.setViewportSize({ width, height });
+        await expect(homes.length ? listed(page).first() : page.getByText("Nobody else's home is open right now.")).toBeInViewport();
+        for (const name of ["Your home", "Walk down the lane", "Back to the map"]) {
+          await expect(page.getByRole("button", { name }), `${name} at ${width}x${height}`).toBeInViewport({ ratio: 1 });
+        }
+        await page.screenshot({ path: `dojo-pictures/homes-${what}-${width}x${height}.png` });
+      }
+      await page.keyboard.press("Escape");
+    }
+  } finally {
+    await felix.hub.stop();
+    await context.close();
   }
 });
 
@@ -123,7 +217,7 @@ test("the lane is pictured with every plot taken, by day, at dusk and in winter"
       await expectRoom(page, "Town Square");
       const me = await page.evaluate(async () => ((await (await fetch("/api/me")).json()) as { id: string }).id);
       await page.getByRole("button", { name: "World map" }).click();
-      await page.getByRole("dialog", { name: "World map" }).locator('.map-place[data-place="cat-homes"]').click();
+      await pressOnMap(page, "cat-homes");
       await expectRoom(page, "Cat Homes Lane");
       const shoot = async (what: string): Promise<void> => {
         await housesDrawn(page);

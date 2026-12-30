@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import { enterWorld, expect, test } from "./game";
+import { enterWorld, expect, pressOnMap, test } from "./game";
 
 // Every place on the world map that is open: a guest travels to it, and it shows a room with a title and no
 // console errors (the fixture fails the test on those). Also run against the live game by `npm run test:live`.
@@ -16,14 +16,14 @@ test("a guest visits every open place on the world map", async ({ page, browser 
     room: node.getAttribute("data-room") ?? "",
   })));
   await page.keyboard.press("Escape");
-  // Cat Homes Lane is open before its room is: until then it leads to the player's home (game.spec.ts checks it).
+  // Cat Homes Lane is open before its room is: until then its list has the homes alone (game.spec.ts checks it).
   const open = places.filter((place) => place.room !== "" && !/coming soon|you are here/i.test(place.label));
   test.skip(open.length === 0, "no place on the map is open until the new rooms are published");
 
   const pictures: { name: string; png: Buffer }[] = [];
   for (const place of open) {
     await openMap.click();
-    await map.locator(`.map-place[data-place="${place.id}"]`).click();
+    await pressOnMap(page, place.id);
     await expect.poll(() => page.evaluate(() => window.pspsps?.room()?.snapshot.roomId), `arriving at ${place.id}`).toBe(place.room);
     const snapshot = await page.evaluate(() => window.pspsps?.room()?.snapshot);
     expect(snapshot?.roomName, `${place.id} has a name`).toBeTruthy();

@@ -14,7 +14,7 @@ import type { SoloKind } from "./soloGames";
 import type { WeatherView } from "./weather";
 import type {
   BallView, CatchView, CatView, ChatView, Emote, EmoteView, FrogTrick, Friend, GardenView, HomeView, HomeVisitors, HouseLook, MutedView, OutfitView, Outside, Player, PlayerCard,
-  CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, FlightPaidView, ForageView, PawFourView, PlotView, ReelView, RenameView, ReportReceipt, RoomSnapshot, SurfPaidView, Shop, SnowPlanView, SnowScreen,
+  CartRunPaidView, DojoScreen, FireScreen, FireSenseiScreen, FlightPaidView, ForageView, HomesPage, PawFourView, PlotView, ReelView, RenameView, ReportReceipt, RoomSnapshot, SurfPaidView, Shop, SnowPlanView, SnowScreen,
   PetsView, PetView, SlideScreen, ThrowView, TourAnswerView, TourBoothView, TourResultView, TrackView, WaterScreen, WaterSenseiScreen, WorldSummary,
 } from "./types";
 
@@ -815,14 +815,14 @@ export class GameConnection {
     return this.call<RoomSnapshot>("VisitHome", ownerId);
   }
 
-  /** Goes to the player's own front yard on Cat Homes Lane, with a plot from then on if they had none. */
-  goToMyYard(): Promise<RoomSnapshot> {
-    return this.call<RoomSnapshot>("GoToMyYard");
+  /** The homes the player may go into, with <name> in their owners' names: a page of them, from <from> on. */
+  homesToVisit(name: string, from: number): Promise<HomesPage> {
+    return this.call<HomesPage>("HomesToVisit", name, from);
   }
 
-  /** Takes an empty plot for the player's house: the plot it stands on after. */
-  takePlot(plotId: string): Promise<PlotView> {
-    return this.call<PlotView>("TakePlot", plotId);
+  /** Goes to the player's own front yard on Cat Homes Lane, or to its start while their house isn't on it. */
+  goToMyYard(): Promise<RoomSnapshot> {
+    return this.call<RoomSnapshot>("GoToMyYard");
   }
 
   /** What the outside of the player's house can be made of, and how it looks. */

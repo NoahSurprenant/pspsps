@@ -11,7 +11,7 @@ public sealed class LaneViewsTests
     private static LaneHouse House(bool lightsOff = false)
     {
         var owner = Guid.NewGuid();
-        return new LaneHouse("lane-1", owner, "Tom", true, DateTimeOffset.UnixEpoch, HouseLook.DefaultFor(owner), lightsOff);
+        return new LaneHouse("lane-1", owner, "Tom", true, DateTimeOffset.UnixEpoch, HouseLook.DefaultFor(owner), lightsOff, IsOpen: true);
     }
 
     [Test]

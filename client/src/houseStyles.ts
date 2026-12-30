@@ -2,6 +2,7 @@
 // in the door. Each fits a plot: under 4.5 m wide, its front 1.75 m before its middle.
 import { blend, darker, lighter } from "./housePaint";
 import { ball, box, Builder, disc, eighth, tube, type Built } from "./houseBuilder";
+import { doormats } from "./doormats";
 import type { Paint } from "./housePaint";
 import { ink } from "./props";
 
@@ -12,7 +13,7 @@ function cottage(house: Builder): void {
   for (const x of [-1.93, 1.93]) house.add(box(0.2, 1.92, 0.14, [x, 1.32, -1.41], trim));
   house.saddle(3.98, 2.8, 2.3, 5);
   house.add(box(1.7, 2.1, 1.2, [0, 1.25, -1.37], wall)).gable(1.7, 1.2, 2.2, { z: -1.37, over: 0.26, thick: 0.16, ridged: false });
-  house.door(0, 0.2, -2.02, 0.94, 1.32);
+  house.door(0, 0.2, -2.02, 0.94, 1.32).mat(doormats["house-cottage"], 0, 0.2, -2.02);
   house.ringed(0.4, [0, 2.5, -2], trim, 0.05).paw(0, 2.5, -2.05, 1.2, door);
   house.window(-1.36, 1.36, -1.45, 0.62, 0.72, true).window(1.36, 1.36, -1.45, 0.62, 0.72, true);
   house.shine(-1.36, 1.36, -1.5).shine(1.36, 1.36, -1.5).shine(0, 1.52, -2.12);
@@ -29,7 +30,7 @@ function townHouse(house: Builder): void {
   house.add(box(2.86, 0.16, 2.76, [0, 2.12, 0], trim), box(2.86, 0.16, 2.76, [0, 3.6, 0], trim));
   for (const x of [-1.24, 1.24]) for (const [y, height] of [[1.16, 1.7], [2.86, 1.26], [4.2, 1]] as const) house.add(box(0.2, height, 0.1, [x, y, -1.31], lighter(wall, 0.3), { plain: true }));
   house.gable(2.7, 2.6, 4.75, { over: 0.24, ribs: 3 }).porthole(0, 5.22, -1.33, 0.56);
-  house.door(-0.52, 0.18, -1.36, 0.88, 1.2).window(0.76, 1.18, -1.34, 0.56, 0.86);
+  house.door(-0.52, 0.18, -1.36, 0.88, 1.2).mat(doormats["house-town"], -0.52, 0.18, -1.36).window(0.76, 1.18, -1.34, 0.56, 0.86);
   for (const x of [-0.62, 0.62]) house.window(x, 2.95, -1.34, 0.58, 0.78, true).window(x, 4.24, -1.34, 0.56, 0.6);
   // The awning's white cloth, and three stripes over it in the door's colour.
   house.add(box(2.66, 0.06, 0.76, [0, 1.945, -1.615], "#fff8ec", { turn: [-0.5, 0, 0] }));
@@ -44,7 +45,7 @@ function treehouse(house: Builder): void {
   const [bark, root, plank] = ["#94633f", "#7a4f32", "#c98f5a"];
   house.add(tube(2.5, 0.5, [0, 0.25, 0.1], root, { top: 2, sides: 10 }), tube(2, 2.7, [0, 1.6, 0.1], bark, { top: 1.7, sides: 10 }));
   for (const [x, z, lean] of [[-1.15, -0.5, 0.5], [1.2, -0.3, -0.5], [0.75, -1, -0.2]] as const) house.add(tube(0.6, 0.9, [x, 0.22, z], root, { top: 0.16, sides: 7, turn: [0.35, 0, lean] }));
-  house.door(0, 0.12, -0.92, 0.88, 1.2);
+  house.door(0, 0.12, -0.92, 0.88, 1.2).mat(doormats["house-tree"], 0, 0.12, -0.92);
   house.add(ball(3.1, [-1.25, 4.6, 0.9], "#3f8a45", { height: 2.7 }), ball(3, [1.35, 4.75, 0.9], "#4f9a4a", { height: 2.6 }), ball(2.6, [0, 5.75, 0.95], "#58a850", { height: 2.2 }));
   // The deck, its props and its rail, open over the ladder.
   house.add(box(3.98, 0.2, 2.7, [0, 2.86, -0.1], plank));
@@ -92,7 +93,7 @@ function cardboard(house: Builder): void {
   house.add(box(1.18, 0.1, 1.36, [-0.34, 4.98, 0.15], roof, { turn: [0, 0, 0.62] }), box(1.18, 0.1, 1.36, [0.46, 4.98, 0.15], roof, { turn: [0, 0, -0.62] }));
   house.add(tube(0.07, 1.1, [0.06, 5.8, 0.15], "#8a5a34", { sides: 6 }), box(0.72, 0.42, 0.05, [0.45, 6.1, 0.15], door)).paw(0.45, 6.1, 0.105, 1, "#fff8ec");
   house.ears([0.22, 3.62, -0.7], 0.92, 0.6, darker(wall, 0.06), 0.05);
-  house.door(0.15, 0.02, -1.46, 0.98, 1.2, true).window(-1.02, 1.3, -1.45, 0.56, 0.6).window(1.32, 1.3, -1.45, 0.56, 0.6);
+  house.door(0.15, 0.02, -1.46, 0.98, 1.2, true).mat(doormats["house-cardboard"], 0.15, 0.02, -1.46).window(-1.02, 1.3, -1.45, 0.56, 0.6).window(1.32, 1.3, -1.45, 0.56, 0.6);
   house.porthole(0.22, 2.95, -0.98, 0.72).porthole(0.05, 4.22, -0.54, 0.42);
   // This way up, and lunch.
   for (const x of [-0.8, -0.5]) house.add(box(0.07, 0.4, 0.03, [x, 2.84, -0.985 + x * 0.08], roof, { turn: [0, 0.08, 0], plain: true }), tube(0.26, 0.2, [x, 3.12, -0.99 + x * 0.08], roof, { sides: 4, top: 0, plain: true }));
@@ -109,7 +110,7 @@ function mushroom(house: Builder): void {
     const reach = 2.2 * Math.cos(up);
     house.add(ball(size, [Math.cos(around) * reach, 3.4 + Math.sin(up) * 1.27, Math.sin(around) * reach], trim, { height: size * 0.62, coarse: size < 0.6 }));
   }
-  house.ears([0, 4.42, 0], 1, 1, roof).door(0, 0.14, -1.5, 0.96, 1.18);
+  house.ears([0, 4.42, 0], 1, 1, roof).door(0, 0.14, -1.5, 0.96, 1.18).mat(doormats["house-mushroom"], 0, 0.14, -1.5);
   house.porthole(-0.98, 1.3, -1.12, 0.5).porthole(0.98, 1.3, -1.12, 0.5);
   house.add(tube(0.34, 1.1, [1.5, 4.3, 0.7], "#b9b2a2", { sides: 8, turn: [0, 0, -0.12] }), tube(0.54, 0.22, [1.57, 4.9, 0.7], darker(roof, 0.12), { top: 0.1, sides: 8 }));
   for (const [x, z, size] of [[-1.72, -0.95, 1], [-2.05, -0.5, 0.72], [1.8, -0.9, 0.85]] as const) {
@@ -141,7 +142,7 @@ function lanternHouse(house: Builder): void {
   house.window(-0.42, 3.8, -0.94, 0.54, 0.5).window(0.42, 3.8, -0.94, 0.54, 0.5);
   tiles(house, 2.9, 4.42, 0.95, 0.5);
   house.add(tube(0.2, 0.3, [0, 5.56, 0], trim, { sides: 8 }), ball(0.42, [0, 5.84, 0], trim)).ears([0, 5.02, -0.3], 0.72, 0.66, roof, 0.34);
-  house.door(0, 0.34, -1.4, 0.96, 1.16, true).porthole(-1.18, 1.2, -1.39, 0.54).porthole(1.18, 1.2, -1.39, 0.54);
+  house.door(0, 0.34, -1.4, 0.96, 1.16, true).mat(doormats["house-lantern"], 0, 0.34, -1.4).porthole(-1.18, 1.2, -1.39, 0.54).porthole(1.18, 1.2, -1.39, 0.54);
   for (const x of [-1.72, 1.72]) {
     house.add(box(0.03, 0.3, 0.03, [x, 2.3, -1.8], ink, { plain: true }), tube(0.24, 0.08, [x, 2.22, -1.8], ink, { sides: 8, plain: true }), tube(0.2, 0.08, [x, 1.7, -1.8], ink, { sides: 8, plain: true }));
     lantern(house, ball(0.46, [x, 1.96, -1.8], house.home ? "#ffb347" : blend("#ffb347", "#8a3b3b", 0.7), { height: 0.5 }));

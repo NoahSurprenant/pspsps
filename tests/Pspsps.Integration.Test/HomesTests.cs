@@ -3,16 +3,21 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Pspsps.Application.Abstractions;
 using Pspsps.Application.Friends;
 using Pspsps.Application.Homes;
+using Pspsps.Application.Moderation;
 using Pspsps.Application.Players;
 using Pspsps.Application.Shop;
 using Pspsps.Domain;
 using Pspsps.Domain.Homes;
+using Pspsps.Domain.Moderation;
+using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Shop;
 using Pspsps.Infrastructure.Persistence;
 using Pspsps.Server.Game;
+using Pspsps.Server.Moderation;
 using static Pspsps.Integration.Test.PlayerServiceTests;
 
 namespace Pspsps.Integration.Test;
@@ -38,7 +43,7 @@ public sealed class HomesTests
         {
             Assert.That(saved.Furniture.Select(p => (p.Id, p.ItemId, p.X, p.Z, p.QuarterTurns)),
                 Is.EqualTo(new[] { (piece.Id, ShopCatalog.StarterFurniture, 2.0, -1.0, 2) }));
-            Assert.That(saved.Visitors, Is.EqualTo(HomeVisitors.Friends));
+            Assert.That(saved.Visitors, Is.EqualTo(HomeVisitors.Anyone), "as a new cat's home is");
             Assert.That(saved.Version, Is.EqualTo(2));
         });
 
@@ -126,7 +131,7 @@ public sealed class HomesTests
     }
 
     [Test]
-    public async Task VisitHome_OnlyFriends_UntilTheOwnerLetsAnyoneIn_OrNobody()
+    public async Task VisitHome_AnyCat_UntilTheOwnerLetsOnlyFriendsIn_OrNobody()
     {
         var (tom, tomHub) = await Game.ConnectGuestAsync();
         var (felix, felixHub) = await Game.ConnectGuestAsync();
@@ -135,6 +140,8 @@ public sealed class HomesTests
         await tomHub.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
         await felixHub.InvokeAsync<RoomSnapshot>("EnterWorld", "calico");
 
+        Assert.That((await felixHub.InvokeAsync<PlayerCardView>("GetPlayerCard", tom.Id)).CanVisitHome, Is.True, "open from the start");
+        await tomHub.InvokeAsync<HomeView>("LetIntoHome", "Friends");
         var stranger = await Assert.ThrowsAsync<HubException>(() => felixHub.InvokeAsync<RoomSnapshot>("VisitHome", tom.Id));
         Assert.That(stranger!.Message, Does.Contain("Only friends can visit that home."));
         Assert.That((await felixHub.InvokeAsync<PlayerCardView>("GetPlayerCard", tom.Id)).CanVisitHome, Is.False);
@@ -162,6 +169,55 @@ public sealed class HomesTests
         var home = await tomHub.InvokeAsync<RoomSnapshot>("GoHome");
         Assert.That(home.Home?.Visitors, Is.EqualTo("Nobody"), "the owner always comes home");
         Assert.That(home.WorldMap, Is.Not.Null, "the owner's home has the map too");
+    }
+
+    /// <summary>A home open to anyone is a room like any: what is said and done there reaches who is there, and the admins.</summary>
+    [Test]
+    public async Task AStrangerInAHome_IsHeardAndSeen_ReportedWithWhatWasSaid_AndSentOutByABan()
+    {
+        var (tom, tomHub) = await Game.ConnectGuestAsync();
+        var (felix, felixHub) = await Game.ConnectGuestAsync();
+        await using var _ = tomHub;
+        await using var __ = felixHub;
+        await tomHub.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+        await felixHub.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+        await tomHub.InvokeAsync<RoomSnapshot>("GoHome");
+        await felixHub.InvokeAsync<RoomSnapshot>("VisitHome", tom.Id);
+        var tomSees = new Recorder(tomHub);
+
+        await felixHub.InvokeAsync("Say", "your sofa is silly");
+        await tomSees.Next<ChatView>("ChatSaid", chat => chat.PlayerId == felix.Id && chat.Text == "your sofa is silly");
+        await felixHub.InvokeAsync("Throw", 1.0, 0.0);
+        await tomSees.Next<ThrowView>("CatThrew", thrown => thrown.PlayerId == felix.Id);
+        await tomHub.InvokeAsync<ReportReceipt>("Report", felix.Id, "MeanChat", null, false);
+        var report = await Game.Get<PspspsDbContext>().Reports.AsNoTracking().SingleAsync(r => r.ReportedId == felix.Id);
+        var ban = new Sanction("Mean in chat", DateTimeOffset.UtcNow, null, Guid.NewGuid());
+        await Game.Get<IModerationEffects>().AppliedAsync(felix.Id, ModerationAction.Ban, new Standing(ban, null));
+
+        await tomSees.Next<Guid>("CatLeft", id => id == felix.Id);
+        Assert.That(report.Room, Is.EqualTo(RoomKey.ForHome(tom.Id)));
+        Assert.That(report.Context.Select(line => line.Text), Has.Member("your sofa is silly"));
+    }
+
+    /// <summary>Their owner never chose: what a home of theirs did before homes were open from the start, it still does.</summary>
+    [Test]
+    public async Task ACatFromBefore_WhoNeverChangedTheirHome_StillHasOnlyFriendsIn()
+    {
+        var (tom, felix) = (await NewPlayerAsync(), await NewPlayerAsync());
+        await Game.Get<IApplicationDbContext>().Homes.Where(home => home.OwnerId == tom).ExecuteDeleteAsync();
+
+        Assert.That((await Homes.GetAsync(tom, CancellationToken.None)).Visitors, Is.EqualTo(HomeVisitors.Friends));
+        Assert.That(await Homes.OpenToAsync(felix, [tom], CancellationToken.None), Is.Empty);
+        var placed = await Homes.PlaceAsync(tom, ShopCatalog.StarterFurniture, 2, -1, 0, CancellationToken.None);
+        Assert.That(placed.Visitors, Is.EqualTo(HomeVisitors.Friends), "nor does furniture open it");
+    }
+
+    [Test]
+    public async Task ANewCat_WhoSignsIn_HasAHomeOpenToAnyone()
+    {
+        var tom = await Game.Get<IPlayerService>().SignInWithLoginAsync(LoginProvider.Discord, Guid.NewGuid().ToString("N"), "Tom", CancellationToken.None);
+
+        Assert.That((await Homes.GetAsync(tom.Id, CancellationToken.None)).Visitors, Is.EqualTo(HomeVisitors.Anyone));
     }
 
     [Test]

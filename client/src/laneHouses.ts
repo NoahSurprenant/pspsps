@@ -8,8 +8,8 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { ungraded } from "./daylightScene";
-import { drawFreePlot, drawPlot, type PlotDrawing } from "./lanePlot";
-import { houseFront, mailboxAt, withPlots } from "./lanePlots";
+import { drawFreePlot, drawPlot, gardenCount, type PlotDrawing } from "./lanePlot";
+import { mailboxAt, withPlots } from "./lanePlots";
 import type { GlowSpot, LightPool } from "./lampGlow";
 import { mergeParts, meshOf } from "./props";
 import type { HouseLook, PlotSpotView, PlotView } from "./types";
@@ -17,8 +17,8 @@ import { withoutUnseen } from "./unseenFaces";
 
 type Spot = { x: number; z: number };
 
-/** What a tap on a plot is on: the house (its door), its mailbox, or the sign of an empty plot. */
-export type PlotTap = "house" | "mailbox" | "sign";
+/** What a tap on a plot is on: the house (its door) or its mailbox. An empty plot takes none. */
+export type PlotTap = "house" | "mailbox";
 
 /** What the drawing needs of the room. */
 export interface LaneRoom {
@@ -51,11 +51,12 @@ interface Shapes { body: VertexData | undefined; lit: VertexData | undefined; dr
 const shapes = new Map<string, Shapes>();
 const mostShapes = 60;
 
-function shapesOf(plot: PlotView | undefined, snow: boolean): Shapes {
-  const key = plot?.look ? `${snow}/${plot.lit}/${JSON.stringify(plot.look)}` : `${snow}/free`;
+/** <turn>: which plot of the lane it is, for what grows on it while it is nobody's. */
+function shapesOf(plot: PlotView | undefined, snow: boolean, turn: number): Shapes {
+  const key = plot?.look ? `${snow}/${plot.lit}/${JSON.stringify(plot.look)}` : `${snow}/free/${turn % gardenCount}`;
   const known = shapes.get(key);
   if (known) return known;
-  const drawing = plot?.look ? drawPlot(plot.look, plot.lit) : drawFreePlot();
+  const drawing = plot?.look ? drawPlot(plot.look, plot.lit) : drawFreePlot(turn);
   const made: Shapes = {
     drawing,
     body: withoutUnseen(mergeParts(drawing.parts, undefined, snow, false)),
@@ -92,9 +93,9 @@ export class LaneHouses {
 
   /** What a tap on <mesh> is on, if it is a plot's. */
   tapped(mesh: AbstractMesh | null | undefined): { plot: PlotView; on: PlotTap } | undefined {
-    for (const { taps, plot, spot } of this.drawn) {
+    for (const { taps, plot } of this.drawn) {
       const on = mesh ? taps.get(mesh) : undefined;
-      if (on) return { on, plot: plot ?? { plot: spot.id, ownerId: null, ownerName: null, look: null, lit: false, version: 0 } };
+      if (on && plot) return { on, plot };
     }
     return undefined;
   }
@@ -150,7 +151,7 @@ export class LaneHouses {
     drawn.stale = false;
     drawn.meshes.forEach((mesh) => mesh.dispose(false, true));
     drawn.name?.dispose();
-    const { body, lit, drawing } = shapesOf(plot, this.room.snowy);
+    const { body, lit, drawing } = shapesOf(plot, this.room.snowy, this.drawn.indexOf(drawn));
     const name = `house-${spot.id}`;
     drawn.drawing = drawing;
     const [house, panes] = [meshOf(this.scene, name, body, true), meshOf(this.scene, `${name}-lit`, lit, true)];
@@ -170,7 +171,7 @@ export class LaneHouses {
     this.light();
   }
 
-  /** The unseen boxes that take the taps: the house as far as its eaves, its mailbox, or an empty plot's sign. */
+  /** The unseen boxes that take the taps: the house as far as its eaves, and its mailbox; none on an empty plot. */
   private tapsOf(name: string, plot: PlotView | undefined): { mesh: Mesh; on: PlotTap }[] {
     const pane = (on: PlotTap, size: { width: number; height: number; depth: number }, x: number, z: number): { mesh: Mesh; on: PlotTap } => {
       const mesh = CreateBox(`${name}-${on}`, size, this.scene);
@@ -178,7 +179,7 @@ export class LaneHouses {
       mesh.visibility = 0;
       return { mesh, on };
     };
-    if (!plot?.look) return [pane("sign", { width: 1.7, height: 2.2, depth: 0.5 }, 0, -houseFront - 1.6)];
+    if (!plot?.look) return [];
     return [pane("house", { width: 4, height: 4.2, depth: 2.6 }, 0, -0.45), pane("mailbox", { width: 0.9, height: 1.7, depth: 0.9 }, mailboxAt.x, mailboxAt.z)];
   }
 
