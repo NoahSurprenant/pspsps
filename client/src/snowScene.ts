@@ -5,7 +5,6 @@
 // snowballs fly, and a burst shows each hit and heal. Against Tusk the same tiles lie in his ice cave: Tusk, a great walrus
 // of the ice, fills the right-hand end, the Sensei stands among the ninjas on the left, and the turn shows Tusk's wave of
 // rock and his icicles, and the Sensei's beam. A picture of a session at one moment: the rules are the server's.
-import "@babylonjs/core/Rendering/outlineRenderer";
 import "@babylonjs/core/Culling/ray";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
@@ -22,6 +21,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { cliffTopParts } from "./dojoSets";
 import { ball, block, buildSet, drum, furniture } from "./gameSet";
+import { outlinesInPlace, outlineWhole } from "./gameOutlines";
 import type { Part } from "./props";
 import { sharpEngine } from "./sharpEngine";
 import { blocked, cardArea, columns, rows, senseiTile, type SnowSession, type Tile } from "./snowSession";
@@ -32,6 +32,10 @@ const ink = "#241c2e";
 export const tileSize = 1.5;
 /** How high the tiles' tops stand. */
 const tileTop = 0.12;
+/** The dark line between two tiles. */
+const tileGap = 0.05;
+/** Softer than ink: ink all round every tile is heavier than what stands on them. */
+const tileLine = "#4a5a80";
 /** How long a cat or snowman takes to walk to its new tile, and how far apart the last turn's steps are shown. */
 export const walkTime = 0.45;
 export const stepGap = 0.32;
@@ -236,11 +240,13 @@ export class SnowScene {
   private sensei: Sensei | undefined;
 
   constructor(private readonly scene: Scene, private readonly model: AssetContainer, private readonly outfitOf: (id: string) => Outfit) {
+    outlinesInPlace(scene);
     scene.clearColor = Color4.FromHexString("#6fb2e2ff");
     this.camera = new FreeCamera("snow-table", cameraAt.clone(), scene);
     this.camera.setTarget(aimAt);
     this.camera.fovMode = Camera.FOVMODE_HORIZONTAL_FIXED;
     this.fit(scene.getEngine().getAspectRatio(this.camera));
+    this.tileBed();
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < columns; x++) this.tiles.push(this.tile({ x, y }));
     }
@@ -332,16 +338,18 @@ export class SnowScene {
     const body = new TransformNode("snow-sensei-body", this.scene);
     body.parent = root;
     body.rotation.y = ninjaFacing;
+    body.position.y = 0.025;
     body.scaling.setAll(1.3);
     const outfit = this.outfitOf("sensei");
     const cat = new Cat(this.scene, this.model, body, "snow-sensei-cat", outfit.fur);
     cat.dress(outfit);
     const mat = this.disc("snow-sensei-mat", 1.15, 0.08, "#f2d7a0");
     mat.parent = root;
-    mat.position.y = 0.02;
+    mat.position.y = 0.045;
     const aura = this.ringMesh("snow-sensei-aura", 1.5, "#9fe6ff");
     aura.parent = root;
-    aura.position.y = 0.06;
+    // Round the mat, under its top.
+    aura.position.y = 0.015;
     return { root, cat, aura };
   }
 
@@ -606,7 +614,9 @@ export class SnowScene {
     cat.dress(outfit);
     const cushion = this.disc(`snow-${ninja.role}-cushion`, 1.05, 0.08, roleColours[ninja.role]);
     cushion.parent = root;
-    cushion.position.y = 0.02;
+    // Clear of the outline of the ring round it when it is shielded or raging, and the cat on it.
+    cushion.position.y = 0.055;
+    piece.body.position.y = 0.035;
     // Stuck in the snow: a drift over its legs.
     const mound = CreateSphere(`snow-${ninja.role}-mound`, { diameter: 1.6, segments: 10 }, this.scene);
     mound.scaling.y = 0.5;
@@ -637,7 +647,7 @@ export class SnowScene {
     });
     const head = shape.balls.at(-1) ?? 0.4;
     const headY = y - head * 0.38;
-    const scarf = CreateCylinder(`snowman-${snowman.id}-scarf`, { diameter: head * 1.08, height: 0.1, tessellation: 16 }, this.scene);
+    const scarf = CreateCylinder(`snowman-${snowman.id}-scarf`, { diameter: head * 1.26, height: 0.15, tessellation: 16 }, this.scene);
     scarf.parent = body;
     scarf.position.y = headY - head * 0.42;
     scarf.material = this.colour(shape.scarf);
@@ -755,16 +765,23 @@ export class SnowScene {
     return { root, body, facing, tile: { x: tile.x, y: tile.y }, walk: undefined, bar, barFill, ring };
   }
 
+  // The dark lines between the tiles: one slab showing in the gaps. Outlined one by one, the tiles had two lines side by side there, thinner than a pixel, that broke into dashes.
+  private tileBed(): void {
+    const bed = CreateBox("tile-bed", { width: columns * tileSize, height: 0.1, depth: rows * tileSize }, this.scene);
+    bed.position.y = tileTop - 0.07;
+    bed.material = this.colour(tileLine);
+    bed.isPickable = false;
+  }
+
   private tile(tile: Tile): { mesh: Mesh; light: TileLight; base: string } {
     const spot = tileSpot(tile);
-    const mesh = CreateBox(`tile${tile.x}-${tile.y}`, { width: tileSize - 0.08, height: 0.1, depth: tileSize - 0.08 }, this.scene);
+    const mesh = CreateBox(`tile${tile.x}-${tile.y}`, { width: tileSize - tileGap, height: 0.1, depth: tileSize - tileGap }, this.scene);
     mesh.position.set(spot.x, tileTop - 0.05, spot.z);
     mesh.metadata = tile;
     mesh.isPickable = false;
     // Summit Siege's until the table says which game it is (dress).
     const base = tileBase(undefined, tile);
     mesh.material = this.colour(base);
-    this.outline(mesh);
     return { mesh, light: "", base };
   }
 
@@ -786,9 +803,7 @@ export class SnowScene {
   }
 
   private outline(mesh: Mesh): void {
-    mesh.renderOutline = true;
-    mesh.outlineWidth = 0.03;
-    mesh.outlineColor = Color3.FromHexString(ink);
+    outlineWhole(mesh, 0.03, ink);
   }
 
   private colour(hex: string): StandardMaterial {

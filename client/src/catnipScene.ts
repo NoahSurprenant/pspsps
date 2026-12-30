@@ -1,7 +1,6 @@
 // Catnip Haul in 3D, seen from the side: the yard behind the Cat Café, its loading dock and store at the left, the
 // catnip truck's open back at the right, the player's cat running between them with its load stacked on its head, and
 // everything coming out of the truck on its way down. A picture of a game at one moment: the rules are in catnip.ts.
-import "@babylonjs/core/Rendering/outlineRenderer";
 import type { AssetContainer } from "@babylonjs/core/assetContainer";
 import { Camera } from "@babylonjs/core/Cameras/camera";
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -17,7 +16,8 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type CatnipHaul, carryLimit, catchReach, halfWidth, leftmost, platformEdge, type Thing, type Thrown } from "./catnip";
 import { circle, hitboxes, Outlines, rect, type Shape } from "./debugShapes";
-import { ball, block, buildSet, drum, furniture } from "./gameSet";
+import { outlineWhole } from "./gameOutlines";
+import { ball, block, buildSet, drum, furniture, joined } from "./gameSet";
 import type { Part } from "./props";
 import { sharpEngine } from "./sharpEngine";
 
@@ -89,19 +89,19 @@ function backWall(): Part[] {
     .flatMap(([x = 0, y = 0]) => [[x, y], [x + 0.95, y], [x + 0.47, y + 0.42]])
     .map(([x = 0, y = 0]) => block(x, y, wallFront - 0.01, 0.85, 0.34, 0.04, brick, { outlined: false }));
   return [
-    // Left of the store door, right of it, and over it.
-    block(-11.2, 3.8, z, 3.6, 7.6, 0.4, wall),
-    block(4, 3.8, z, 18, 7.6, 0.4, wall),
-    block(-7.2, 5.95, z, 4.4, 3.3, 0.4, wall),
+    // Left of the store door, right of it, and over it: one wall, so no line where they meet.
+    block(-11.2, 3.8, z, 3.6, 7.6, 0.4, wall, { outlined: false }),
+    block(4, 3.8, z, 18, 7.6, 0.4, wall, { outlined: false }),
+    block(-7.2, 5.95, z, 4.4, 3.3, 0.4, wall, { outlined: false }),
     block(4, 0.5, wallFront - 0.02, 18, 1, 0.06, "#b99a84"),
     block(-11.2, 0.5, wallFront - 0.02, 3.6, 1, 0.06, "#b99a84"),
     block(0, 7.45, wallFront - 0.05, 28, 0.3, 0.15, cream),
     ...bricks,
     // The café's window, with its flower box and awning.
     block(1.4, 3.9, wallFront - 0.04, 2.2, 1.8, 0.1, cream),
-    block(1.4, 3.9, wallFront - 0.1, 1.9, 1.5, 0.06, "#bfe6f5"),
-    block(1.4, 3.9, wallFront - 0.14, 0.1, 1.5, 0.04, cream, { outlined: false }),
-    block(1.4, 3.9, wallFront - 0.14, 1.9, 0.1, 0.04, cream, { outlined: false }),
+    block(1.4, 3.9, wallFront - 0.1, 1.9, 1.5, 0.06, "#bfe6f5", { outlined: false }),
+    block(1.4, 3.9, wallFront - 0.14, 0.1, 1.48, 0.04, cream, { outlined: false }),
+    block(1.4, 3.9, wallFront - 0.14, 1.88, 0.1, 0.04, cream, { outlined: false }),
     block(1.4, 2.85, wallFront - 0.25, 2.3, 0.4, 0.5, "#8a6238"),
     ...[0.5, 0.9, 1.3, 1.7, 2.1, 2.4].map((x, n) => ball(x, 3.15, wallFront - 0.3, 0.32, n % 2 === 0 ? "#f29bc1" : "#ffd84a")),
     block(1.4, 5.05, wallFront - 0.35, 2.6, 0.12, 0.8, green, { turn: [-0.35, 0, 0] }),
@@ -124,9 +124,10 @@ function storeDoor(): Part[] {
     .map(([sx = 0, y = 0]) => block(sx, y + 0.2, 6.95, 0.6, 0.38, 0.45, "#cda86c"));
   return [
     block(x, 2.5, 7.4, 4.6, 5, 0.2, "#4a3c52", { outlined: false }),
-    block(-9.45, 2.5, 5.9, 0.1, 5, 3, "#3e3246", { outlined: false }),
-    block(-4.95, 2.5, 5.9, 0.1, 5, 3, "#3e3246", { outlined: false }),
-    block(x, dockTop - 0.05, 5.9, 4.4, 0.1, 3, "#8a7a6a", { outlined: false }),
+    // Its sides, clear of the ends of the wall in front.
+    block(-9.48, 2.5, 5.95, 0.1, 5, 2.9, "#3e3246", { outlined: false }),
+    block(-4.92, 2.5, 5.95, 0.1, 5, 2.9, "#3e3246", { outlined: false }),
+    block(x, dockTop - 0.05, 5.9, 4.5, 0.1, 3, "#8a7a6a", { outlined: false }),
     block(x, 1.9, 7.05, 4.2, 0.08, 0.7, "#8a6238"),
     block(x, 3.1, 7.05, 4.2, 0.08, 0.7, "#8a6238"),
     ...sacks,
@@ -221,11 +222,12 @@ export function truckParts(): Part[] {
     block(mid, body, near, length, height, 0.1, cream),
     block(mid, body, far, length, height, 0.1, "#3a2f4a"),
     block(mid, truckFloor - 0.05, depth, length, 0.12, far - near, "#7a5a44"),
-    block(mid, 4.45, depth, length + 0.1, 0.12, far - near + 0.1, cream),
+    // The roof, out over the sides and the corner posts.
+    block(mid, 4.45, depth, length + 0.3, 0.12, far - near + 0.26, cream),
     // The open back: corner posts, header, sill, and the door rolled up under the roof.
     ...[near, far].map((z) => block(truckRear + 0.01, body, z, 0.22, height, 0.22, darkGreen)),
     block(truckRear + 0.01, 4.3, depth, 0.24, 0.3, far - near, darkGreen),
-    block(truckRear + 0.01, truckFloor - 0.05, depth, 0.24, 0.14, far - near, darkGreen),
+    block(truckRear + 0.01, truckFloor - 0.05, depth, 0.24, 0.14, far - near + 0.016, darkGreen),
     block(truckRear + 0.15, 3.95, depth, 0.12, 0.45, far - near - 0.2, "#c9ccd1"),
     // The lift plate at the back, the bumper, the lights.
     block(truckRear - 0.4, truckFloor - 0.08, depth, 0.8, 0.08, far - near - 0.2, steel),
@@ -315,10 +317,11 @@ export class CatnipScene {
 
     buildSet(scene, "bay", [...bayParts(), ...truckParts()]);
     // The truck's load, seen through its open back.
-    for (let n = 0; n < 4; n++) this.sack(`stock${n}`).position.set(5.85 + (n % 2) * 0.72, truckFloor + 0.23 + Math.floor(n / 2) * 0.42, 0.75);
+    for (let n = 0; n < 4; n++) this.sack(`stock${n}`).position.set(5.85 + (n % 2) * 0.72, truckFloor + 0.23 + Math.floor(n / 2) * 0.455, 0.75);
     this.pile = Array.from({ length: pileShown }, (_, n) => {
       const sack = this.sack(`pile${n}`);
-      sack.position.set(-7.05 + (n % 3) * 0.68, dockTop + 0.26 + Math.floor(n / 6) * 0.42, 1.25 + (Math.floor(n / 3) % 2) * 0.75);
+      // Room between them for a line: any less was a hairline.
+      sack.position.set(-7.05 + (n % 3) * 0.715, dockTop + 0.26 + Math.floor(n / 6) * 0.455, 1.25 + (Math.floor(n / 3) % 2) * 0.75);
       return sack;
     });
 
@@ -355,7 +358,8 @@ export class CatnipScene {
       sack.setEnabled(n < game.carrying);
       // The stack sways more the higher it goes.
       const sway = Math.sin(game.elapsed * 7 + n * 0.9) * 0.03 * n - moved * n * 0.5;
-      sack.position.set(game.x + sway, 1.85 + n * 0.4, 0);
+      // Every other one stands a little back: swaying, they cross, and would lie in one plane.
+      sack.position.set(game.x + sway, 1.85 + n * 0.455, (n % 2) * 0.035);
       sack.rotation.z = sway * 0.5;
     });
     this.pile.forEach((sack, n) => sack.setEnabled(n < game.total % (pileShown + 1)));
@@ -377,7 +381,8 @@ export class CatnipScene {
         this.flying.set(thing.id, node);
       }
       const spot = flightSpot(thing, game.elapsed);
-      node.position.set(spot.x, spot.y, 0);
+      // Two that cross in the air are never in one plane, nor with the sacks the cat carries.
+      node.position.set(spot.x, spot.y, (2 + (thing.id % 4)) * 0.035);
       node.rotation.z = spinOf(thing, game.elapsed);
     }
   }
@@ -443,18 +448,22 @@ export class CatnipScene {
 
   private star(name: string): TransformNode {
     const node = new TransformNode(name, this.scene);
-    for (const turn of [0, Math.PI / 4]) {
-      const arm = this.box("ray", 0.6, 0.6, 0.18, "#ffd84a", node);
+    // One outline round the two squares, whose fronts are level.
+    const rays = joined("rays", [0, Math.PI / 4].map((turn) => {
+      const arm = this.box("ray", 0.6, 0.6, 0.18, "#ffd84a", undefined, false);
       arm.rotation.z = turn;
-    }
+      return arm;
+    }));
+    this.paint(rays, "#ffd84a", true);
+    rays.parent = node;
     this.box("heart", 0.22, 0.22, 0.05, "#d94f6a", node, false).position.z = -0.14;
     return node;
   }
 
-  private box(name: string, width: number, height: number, depth: number, colour: string, parent: TransformNode, outlined = true): Mesh {
+  private box(name: string, width: number, height: number, depth: number, colour: string, parent: TransformNode | undefined, outlined = true): Mesh {
     const mesh = CreateBox(name, { width, height, depth }, this.scene);
     this.paint(mesh, colour, outlined);
-    mesh.parent = parent;
+    if (parent) mesh.parent = parent;
     return mesh;
   }
 
@@ -469,9 +478,7 @@ export class CatnipScene {
     mesh.material = material;
     mesh.isPickable = false;
     if (outlined) {
-      mesh.renderOutline = true;
-      mesh.outlineWidth = 0.025;
-      mesh.outlineColor = Color3.FromHexString(ink);
+      outlineWhole(mesh, 0.025, ink);
     }
   }
 }

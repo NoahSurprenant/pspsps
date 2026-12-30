@@ -15,6 +15,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
+import { outlineWhole } from "./gameOutlines";
 import { ball, block, buildSet, drum } from "./gameSet";
 import type { Part } from "./props";
 import { sharpEngine } from "./sharpEngine";
@@ -225,7 +226,8 @@ function layObstacle(lay: Laying, kind: number, index: number, look: SlideLook):
     if (kind === 13 || kind === 22) layRocks(lay, d, u, across, look);
     else if (obstacle.effect === "crash") {
       lay.put(drum(0, 0, 0, 0.34, across, look.log, { turn: [0, 0, Math.PI / 2], sides: 10 }), { d, u }, 0.17);
-      for (const end of [left + 0.02, right - 0.02]) lay.put(drum(0, 0, 0, 0.26, 0.04, look.logEnd, { turn: [0, 0, Math.PI / 2], sides: 10, outlined: false }), { d, u: end }, 0.17);
+      // Standing out of the log's ends a hair: level with them, the two would flicker.
+      for (const end of [left + 0.012, right - 0.012]) lay.put(drum(0, 0, 0, 0.26, 0.04, look.logEnd, { turn: [0, 0, Math.PI / 2], sides: 10, outlined: false }), { d, u: end }, 0.17);
     } else if (obstacle.effect === "jump") layJump(lay, kind, d, u, across, look);
     else layStrip(lay, d, u, across, look);
   }
@@ -244,7 +246,7 @@ function layRocks(lay: Laying, d: number, u: number, across: number, look: Slide
 function layJump(lay: Laying, kind: number, d: number, u: number, across: number, look: SlideLook): void {
   if (kind === 1 || kind === 14) {
     lay.put(block(0, 0, 0, across, 0.16, 0.5, look.drop, { turn: [-0.3, 0, 0] }), { d: d - 0.2, u }, 0.06);
-    lay.put(block(0, 0, 0, across, 0.03, 0.18, look.sign, { outlined: false }), { d: d + 0.08, u }, 0.13);
+    lay.put(block(0, 0, 0, across - 0.016, 0.03, 0.18, look.sign, { outlined: false }), { d: d + 0.08, u }, 0.13);
     return;
   }
   const double = kind >= 17;
@@ -464,7 +466,8 @@ export class SlideScene {
   // A sled where the ride has it, eased there so a correction from the server never jumps; thrown on its side while the
   // cat sits out a fall (rocking, unless motion is reduced).
   private place(rider: Rider, now: SledNow, elapsed: number, spot: Spot): void {
-    const target = this.course.at(spot, 0.02);
+    // Each a hair higher than the last: past the line they stand side by side, touching.
+    const target = this.course.at(spot, 0.02 + now.cat.seat * 0.002);
     rider.shown = rider.shown ? Vector3.Lerp(rider.shown, target, 0.35) : target;
     rider.root.position.copyFrom(rider.shown);
     const { heading, pitch } = this.course.turnAt(spot.d);
@@ -498,10 +501,11 @@ export class SlideScene {
   private peaks(): TransformNode {
     const node = new TransformNode("slide-far", this.scene);
     const parts: Part[] = [];
+    // Too far off for a line round them: it would be a tenth of a pixel wide.
     for (let n = 0; n < 9; n++) {
       const turn = (n / 9) * Math.PI * 2 + 0.3;
       const height = 40 + noise(n) * 30;
-      parts.push(drum(Math.sin(turn) * 150, height / 2, Math.cos(turn) * 150, 70 + noise(n + 4) * 40, height, n % 2 === 0 ? "#9fb7c9" : "#8fa9bd", { top: 0, sides: 6 }));
+      parts.push(drum(Math.sin(turn) * 150, height / 2, Math.cos(turn) * 150, 70 + noise(n + 4) * 40, height, n % 2 === 0 ? "#9fb7c9" : "#8fa9bd", { top: 0, sides: 6, outlined: false }));
       parts.push(drum(Math.sin(turn) * 150, height - 6, Math.cos(turn) * 150, 26, 12, "#eef4f8", { top: 0, sides: 6, outlined: false }));
     }
     const mesh = buildSet(this.scene, "slide-far-peaks", parts);
@@ -541,9 +545,7 @@ export class SlideScene {
     mesh.material = material;
     mesh.isPickable = false;
     if (outlined) {
-      mesh.renderOutline = true;
-      mesh.outlineWidth = 0.025;
-      mesh.outlineColor = Color3.FromHexString("#2a2230");
+      outlineWhole(mesh, 0.025, "#2a2230");
     }
     mesh.freezeWorldMatrix();
   }
@@ -578,8 +580,8 @@ export function sledParts(colour: string): Part[] {
     block(0, 0.12, 0, 0.6, 0.18, 1.3, colour),
     ball(0, 0.14, 0.63, 0.58, colour, 0.2),
     block(0, 0.27, -0.61, 0.58, 0.2, 0.12, colour),
-    block(-0.23, 0.025, 0, 0.07, 0.06, 1.4, "#3b3442"),
-    block(0.23, 0.025, 0, 0.07, 0.06, 1.4, "#3b3442"),
+    block(-0.23, 0.025, 0, 0.07, 0.06, 1.4, "#3b3442", { outlined: false }),
+    block(0.23, 0.025, 0, 0.07, 0.06, 1.4, "#3b3442", { outlined: false }),
     drum(0, 0.42, 0.42, 0.05, 0.5, "#3b3442", { turn: [-0.35, 0, 0] }),
     ball(0, 0.66, 0.5, 0.11, "#fdf7f0"),
   ];
