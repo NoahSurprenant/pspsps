@@ -25,6 +25,18 @@ describe("topScale", () => {
   });
 });
 
+describe("topScale of a game", () => {
+  it("is the screen's own density, however dense: games were always drawn at it", () => {
+    expect([2, 2.625, 3, 3.5].map((density) => topScale(density, 390, 844, true))).toEqual([2, 2.625, 3, 3.5]);
+    // However big the screen, too.
+    expect(topScale(2, 2560, 1440, true)).toBe(2);
+  });
+
+  it("is as a room's on an ordinary screen", () => {
+    expect(topScale(1, 1280, 800, true)).toBe(1.5);
+  });
+});
+
 describe("scaleSteps", () => {
   it("goes from one to the top, a quarter at a time", () => {
     expect(scaleSteps(2)).toEqual([1, 1.25, 1.5, 1.75, 2]);

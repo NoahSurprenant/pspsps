@@ -13,8 +13,10 @@ export interface Drawer {
 /** What a picture needs to know of the screen and the device it is on. */
 export interface Surroundings {
   asked: ScaleAsked;
-  /** Whether to begin low and go up. */
+  /** Whether to begin low and go up; a game begins at the top all the same. */
   careful: boolean;
+  /** Whether it is a game, drawn at the screen's own density however dense (topScale). */
+  game: boolean;
   density(): number;
   /** The canvas's size on the page. */
   size(): { width: number; height: number };
@@ -42,8 +44,12 @@ export class Picture {
   constructor(private readonly engine: Drawer, private readonly around: Surroundings, private readonly learned: Learned = {}) {
     this.density = around.density();
     this.most = this.top();
-    this.pace = new DrawingPace(this.most, this.start(this.most), around.fps, around.careful && learned.scale === undefined);
+    this.pace = new DrawingPace(this.most, this.start(this.most), around.fps, this.careful && learned.scale === undefined);
     this.apply(this.wanted(this.pace.scale));
+  }
+
+  private get careful(): boolean {
+    return this.around.careful && !this.around.game;
   }
 
   /** The pixels drawn for each CSS pixel. */
@@ -110,12 +116,12 @@ export class Picture {
 
   private top(): number {
     const { width, height } = this.around.size();
-    return this.short ? leastScale : topScale(this.density, width, height);
+    return this.short ? leastScale : topScale(this.density, width, height, this.around.game);
   }
 
   private start(top: number): number {
     if (this.learned.scale !== undefined) return Math.min(top, this.learned.scale);
-    return this.around.careful ? scaleSteps(top)[1] ?? top : top;
+    return this.careful ? scaleSteps(top)[1] ?? top : top;
   }
 
   /** The scale the address asks for, else the one the device keeps up with. */

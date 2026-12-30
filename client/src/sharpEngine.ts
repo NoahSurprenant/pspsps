@@ -51,6 +51,7 @@ export function sharpEngine(canvas: HTMLCanvasElement, of: PictureOf, options: E
   const picture = new Picture(engine, {
     asked,
     careful: of !== "still" && isWeak(memory, engine.getGlInfo().renderer),
+    game: of === "game",
     density: () => window.devicePixelRatio || 1,
     size: () => ({ width: canvas.clientWidth, height: canvas.clientHeight }),
     fps: () => fpsToHold(rate(), touch, screenRate, of === "game"),

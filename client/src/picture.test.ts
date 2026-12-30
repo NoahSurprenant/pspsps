@@ -19,7 +19,7 @@ function engine(): Drawer & { sizes: string[] } {
 function phone(over: Partial<Surroundings> = {}) {
   const screen = { density: 3, hidden: false };
   const around: Surroundings = {
-    asked: "auto", careful: false, density: () => screen.density, size: () => ({ width: 390, height: 844 }), fps: () => 60, hidden: () => screen.hidden, ...over,
+    asked: "auto", careful: false, game: false, density: () => screen.density, size: () => ({ width: 390, height: 844 }), fps: () => 60, hidden: () => screen.hidden, ...over,
   };
   return { screen, around };
 }
@@ -36,6 +36,19 @@ describe("Picture", () => {
 
     expect(picture.scale).toBe(2);
     expect(drawer.sizes).toEqual(["x2.00"]);
+  });
+
+  it("draws a game at the screen's own density from its first frame, a device to be careful with too", () => {
+    expect(new Picture(engine(), phone({ game: true }).around).scale).toBeCloseTo(3);
+    expect(new Picture(engine(), phone({ game: true, careful: true }).around).scale).toBeCloseTo(3);
+  });
+
+  it("brings a game down from there where the device can't keep up", () => {
+    const picture = new Picture(engine(), phone({ game: true }).around);
+    draw(picture, 12, 30);
+
+    expect(picture.scale).toBeLessThan(3);
+    expect(picture.scale).toBeGreaterThanOrEqual(1);
   });
 
   it("changes size only as a frame is drawn: the canvas would be empty until then", () => {
