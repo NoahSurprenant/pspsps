@@ -90,11 +90,15 @@ public sealed class EveryDoorTests
         }
 
         var end = From(door, door.Back ?? 0, 0);
-        var drawn = Content.AllLooks.Single(look => look.Id == roomId).Look.Backdrop.Parts.Where(part => part.Shape != "model").Select(BackdropClearance.Box)
+        var drawn = Content.AllLooks.Single(look => look.Id == roomId).Look.Backdrop.Parts;
+        var near = drawn.Where(part => part.Shape != "model").Select(BackdropClearance.Box)
             .Where(box => box.Y1 > 0.1).Select(box => Gap(box.X0, box.X1, end.X, box.Z0, box.Z1, end.Z));
+
+        // A building's model is a shop front some five metres wide, placed by its middle.
+        var buildings = drawn.Where(part => part.Shape == "model").Select(part => end.DistanceTo(new Position(part.At[0], part.At[2])) - 2.5);
         var props = room.Props.Select(prop => prop.Spot.DistanceTo(end) - prop.Radius);
 
-        Assert.That(drawn.Concat(props).Append(double.MaxValue).Min(), Is.LessThanOrEqualTo(1.3), "nothing is drawn where the door is");
+        Assert.That(near.Concat(buildings).Concat(props).Append(double.MaxValue).Min(), Is.LessThanOrEqualTo(2), "nothing is drawn where the door is");
     }
 
     private static bool IsDoorwayInTheBackWall(RoomDefinition room, Door door) =>

@@ -38,8 +38,8 @@ public sealed class PeaksidePhonesTests
         PropKinds.AgentsGridTable, PropKinds.AgentsGreatLift,
     ];
 
-    /// <summary>The stretch of ground added to the village on the way to the Phones door: x from 12 to the right edge, z from 4.1 to the back edge.</summary>
-    private static bool InTheAddedGround(Position spot) => spot.X is >= 12 - 1e-9 and <= 14 + 1e-9 && spot.Z is >= 4.1 - 1e-9 and <= 8 + 1e-9;
+    /// <summary>The stretch of ground added to the village on the way to the Phones door: x from 12 to the right edge, z from 3.4 on, up to the log pile.</summary>
+    private static bool InTheAddedGround(Position spot) => spot.X is >= 12 - 1e-9 and <= 14 + 1e-9 && spot.Z is >= 3.4 - 1e-9 and <= 4.9 + 1e-9;
 
     /// <summary>How wide a prop is drawn across x (its design's parts' extent, at its size).</summary>
     private static double DrawnWidth(Prop prop)

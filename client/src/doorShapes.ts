@@ -18,7 +18,7 @@ function matBoxes(door: Door, lift: number): DoorBox[] {
   // A gate's wide mat lies along the gate.
   const [width, depth] = sideways && door.width ? [deep, across] : [across, deep];
   return [
-    { name: "mat-edge", width: width + 0.16, depth: depth + 0.16, height: 0.02, at: [door.x, lift + 0.01, door.z], colour: ink },
+    { name: "mat-edge", width: width + 0.16, depth: depth + 0.16, height: 0.017, at: [door.x, lift + 0.0085, door.z], colour: ink },
     { name: "mat", width, depth, height: 0.02, at: [door.x, lift + 0.03, door.z], colour: doorMatColour },
   ];
 }
