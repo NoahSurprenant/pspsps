@@ -19,7 +19,7 @@ public sealed class KeptGameTests
         return await work(scope.ServiceProvider.GetRequiredService<IKeptGameService>());
     }
 
-    private static Task Keep(KeptGame game, DateTimeOffset now) => With(async games =>
+    private static Task<bool> Keep(KeptGame game, DateTimeOffset now) => With(async games =>
     {
         await games.KeepAsync(game, now, CancellationToken.None);
         return true;
