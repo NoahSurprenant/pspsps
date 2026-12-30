@@ -87,10 +87,10 @@ and stands before the door outside it. The server sends the depth with the door 
 the same rectangle (`doorBox`, `client/src/doors.ts`), which debug mode draws. Three hatches are secrets
 (`DoorHatch.IsSecret`: the Plaza's manhole, the Night Club's speaker, the Peakside Phones' booth): walking onto one only
 walks, and a cat goes down it when it is clicked, or by its keyboard button. Nothing on screen says where a door leads: the
-names over the doors show in debug mode alone, and what is drawn there has to say that there is one, without a mat (`client/src/doorways.ts`,
+names over the doors show in debug mode alone, and what is drawn there has to say that there is one, in that place's own way (`client/src/doorways.ts`,
 `doorwayScene.ts`): a doorway stands open, its door ajar on what is behind it, a lit room, or from indoors the outdoors as it is at the
-world's hour, in its weather and season; a gate, a tunnel, a bridge or stairs have the way itself and the light on it. Light falls out of
-every way out, more of it at night. A door opens wide and shines more while it is pointed at or the player's cat is near (at once, with
+world's hour, in its weather and season; a gate, a tunnel, a bridge or stairs are the way itself, lit by the lanterns beside it. Light falls out of
+every doorway, more of it at night. A door opens wide and shines more while it is pointed at or the player's cat is near (at once, with
 reduced motion), and so do the front doors on Cat Homes Lane (`LaneHouses.answer`); a secret one never answers, which would give it
 away, and a sealed one stands shut and dark. A room's plain doorway in its back wall is the same everywhere; a door with a front of its own (a shop's,
 the Hotel lift's cars) has a hatch whose kind starts `doorway-` (`DoorHatch.IsFront`) or `hotel-lift-to-`: the first part of its design is

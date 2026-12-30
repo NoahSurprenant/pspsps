@@ -57,7 +57,7 @@ describe("the lamps that glow at night", () => {
     const { rooms } = JSON.parse(drafts) as { rooms: { id: string; look: { backdrop: { parts: Part[] } } }[] };
     const lit = (id: string) => sceneryGlow(id, rooms.find((room) => room.id === id)?.look.backdrop.parts ?? []).length;
     expect(["plaza", "wildpaw-glade", "mine"].map(lit).map((count) => count >= 4)).toEqual([true, true, true]);
-    expect(lit("pet-park")).toBe(1);
+    expect(["pet-park", "peakside-village"].map(lit), "the shop's lamp and the gate's two; the arch's one").toEqual([3, 1]);
   });
 
   it("light the ground softly round the rink, inside its floor, and nowhere else", () => {

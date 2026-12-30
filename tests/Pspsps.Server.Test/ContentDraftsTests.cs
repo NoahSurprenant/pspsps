@@ -1346,7 +1346,7 @@ public sealed class ContentDraftsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(draft.Doors.Where(d => d.Id != "book-room"), Is.EquivalentTo(live.Doors.Where(d => d.Id != "book-room")));
+            Assert.That(draft.Doors.Where(d => d.Id != "book-room").Select(d => d with { Hatch = null }), Is.EquivalentTo(live.Doors.Where(d => d.Id != "book-room")));
             Assert.That(draft.Doors.Single(d => d.Id == "book-room").ToRoom, Is.EqualTo("book-room"));
             Assert.That(book.Doors.Single().ToRoom, Is.EqualTo("cafe"));
             Assert.That(IslandMap.Places.Select(p => p.Room), Does.Not.Contain("book-room"));

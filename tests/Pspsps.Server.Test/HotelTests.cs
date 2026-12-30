@@ -275,7 +275,7 @@ public sealed class HotelTests
         var before = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "hotel-before.json"))) ?? throw new InvalidOperationException("no hotel before");
         var propsNow = Take<Prop>(now, "props").Where(prop => !NewInTheLobby.Contains(prop.Kind)).ToList();
         var propsBefore = Take<Prop>(before, "props");
-        var doorsNow = Take<DoorLayout>(now, "doors").Where(door => door.ToRoom is not (Spa or Roof or Shop));
+        var doorsNow = Take<DoorLayout>(now, "doors").Where(door => door.ToRoom is not (Spa or Roof or Shop)).Select(door => door with { Hatch = null });
         var doorsBefore = Take<DoorLayout>(before, "doors");
         // The creature on the Pet Shop's sign was eight parts, from the big blue ball: a frog sits there now.
         var partsNow = TakeParts(now);

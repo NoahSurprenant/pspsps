@@ -33,12 +33,13 @@ const lights: ReadonlyMap<string, readonly string[]> = new Map([
  */
 interface LitScenery { bulbs: readonly string[]; panels?: number; pools?: readonly LightPool[] }
 
-/** The rooms whose scenery gives light too: the lanterns at the Plaza's park gate, along the Glade's way out, by the Mine's tunnel and up to the Dojo Courtyard, and over the park's shop door; the Hotel roof's wall lamps, canopy lamps and corner globes; the four floodlights round the rink (the pitch in summer). */
+/** The rooms whose scenery gives light too: the lanterns at the Plaza's park gate, along the Glade's way out, by the Mine's tunnel and up to the Dojo Courtyard, under Peakside's arch, over the park's shop door and on its gate; the Hotel roof's wall lamps, canopy lamps and corner globes; the four floodlights round the rink (the pitch in summer). */
 const litScenery: ReadonlyMap<string, LitScenery> = new Map([
   ["plaza", { bulbs: ["#ffdf8a"] }],
   ["wildpaw-glade", { bulbs: ["#ffdf8a"] }],
   ["mine", { bulbs: ["#ffdf8a", "#ffe6a0"] }],
-  ["pet-park", { bulbs: ["#fff6c8"] }],
+  ["pet-park", { bulbs: ["#fff6c8", "#9fd3f0"] }],
+  ["peakside-village", { bulbs: ["#ffdf8a"] }],
   ["hotel-roof", { bulbs: ["#fff3c4"] }],
   ["ice-rink", {
     bulbs: ["#fff6c0"], panels: 2,

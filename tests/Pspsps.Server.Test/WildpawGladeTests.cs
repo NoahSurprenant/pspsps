@@ -217,7 +217,7 @@ public sealed class WildpawGladeTests
         {
             Assert.That(JsonNode.DeepEquals(now, before), Is.True, "its look, painters, size, spawn and place");
             Assert.That(propsNow, Is.EqualTo(expectedProps), "the same props, but the signs by the arch");
-            Assert.That(partsNow, Has.Count.EqualTo(partsBefore.Count + 6), "six new parts: two steps and the paving to the mat, and the same at the Phones' doors, last");
+            Assert.That(partsNow, Has.Count.EqualTo(partsBefore.Count + 10), "ten new parts: two steps and the paving before the arch, the same at the Phones' doors, and the lantern under the arch, last");
             Assert.That(Enumerable.Range(0, strip).Where(i => !JsonNode.DeepEquals(partsNow[i], partsBefore[i])), Is.Empty, "the parts before the strip, as they were");
             Assert.That(Enumerable.Range(strip + 1, partsBefore.Count - strip - 1).Where(i => i != apron && !JsonNode.DeepEquals(partsNow[i + 3], partsBefore[i])), Is.Empty, "the parts after it, as they were, but for the Phones' apron, which is the path to its door now");
             Assert.That(stripNow with { Depth = stripBefore.Depth, At = stripBefore.At }, Is.EqualTo(stripBefore).Using<PropPart>((a, b) => JsonSerializer.Serialize(a, ContentFile.Json) == JsonSerializer.Serialize(b, ContentFile.Json)), "the strip as it was but for its depth and where it lies along z");

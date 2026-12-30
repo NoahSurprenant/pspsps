@@ -59197,7 +59197,11 @@
             "edge": "North",
             "offset": 6.2,
             "toRoom": "boiler-room",
-            "toDoor": "underground-pool"
+            "toDoor": "underground-pool",
+            "hatch": {
+              "kind": "doorway-out-boiler",
+              "facing": 0
+            }
           },
           {
             "id": "mine-tunnels",
@@ -143775,6 +143779,58 @@
                 8.66
               ],
               "colour": "#cdb98a"
+            },
+            {
+              "shape": "box",
+              "width": 0.05,
+              "height": 0.5,
+              "depth": 0.05,
+              "at": [
+                0,
+                4.2,
+                9.4
+              ],
+              "colour": "#3a2f28",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 0.44999999999999996,
+              "height": 0.09,
+              "depth": 0.44999999999999996,
+              "at": [
+                0,
+                4.05,
+                9.4
+              ],
+              "colour": "#3a2f28",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 0.33,
+              "height": 0.48,
+              "depth": 0.33,
+              "at": [
+                0,
+                3.75,
+                9.4
+              ],
+              "colour": "#ffdf8a",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 0.44999999999999996,
+              "height": 0.07500000000000001,
+              "depth": 0.44999999999999996,
+              "at": [
+                0,
+                3.465,
+                9.4
+              ],
+              "colour": "#3a2f28",
+              "outlined": true
             }
           ]
         }
@@ -431651,7 +431707,7 @@
               "at": [
                 0,
                 1.25,
-                0.81
+                0.79
               ],
               "colour": "#4f7f74",
               "outlined": true
@@ -431664,7 +431720,7 @@
               "at": [
                 0,
                 1.63,
-                0.765
+                0.745
               ],
               "colour": "#dff1ee",
               "outlined": false
@@ -431677,7 +431733,7 @@
               "at": [
                 0,
                 1.63,
-                0.75
+                0.73
               ],
               "colour": "#4f7f74",
               "outlined": false
@@ -431690,7 +431746,7 @@
               "at": [
                 0,
                 1.63,
-                0.745
+                0.725
               ],
               "colour": "#4f7f74",
               "outlined": false
@@ -431703,7 +431759,7 @@
               "at": [
                 0,
                 0.46,
-                0.765
+                0.745
               ],
               "colour": "#3f6a60",
               "outlined": false
@@ -431716,7 +431772,7 @@
               "at": [
                 0,
                 0.93,
-                0.73
+                0.71
               ],
               "colour": "#d9a83a",
               "outlined": false
@@ -431794,7 +431850,7 @@
               "at": [
                 0,
                 1.25,
-                0.81
+                0.79
               ],
               "colour": "#3fa39b",
               "outlined": true
@@ -431807,7 +431863,7 @@
               "at": [
                 0,
                 1.31,
-                0.765
+                0.745
               ],
               "colour": "#ffe3ef",
               "outlined": false
@@ -431820,7 +431876,7 @@
               "at": [
                 0.6,
                 1.21,
-                0.733
+                0.713
               ],
               "colour": "#f2c94c",
               "outlined": false
@@ -431833,7 +431889,7 @@
               "at": [
                 0,
                 1.67,
-                0.74
+                0.72
               ],
               "colour": "#6f7782",
               "outlined": false
@@ -431846,7 +431902,7 @@
               "at": [
                 -0.15,
                 1.75,
-                0.74
+                0.72
               ],
               "colour": "#6f7782",
               "outlined": false,
@@ -431864,7 +431920,7 @@
               "at": [
                 0.15,
                 1.75,
-                0.74
+                0.72
               ],
               "colour": "#6f7782",
               "outlined": false,
@@ -431882,7 +431938,7 @@
               "at": [
                 0,
                 1.89,
-                0.74
+                0.72
               ],
               "colour": "#6f7782",
               "outlined": false
@@ -431960,7 +432016,7 @@
               "at": [
                 -0.4,
                 1.25,
-                0.81
+                0.79
               ],
               "colour": "#241a38",
               "outlined": true
@@ -431972,7 +432028,7 @@
               "at": [
                 -0.4,
                 1.76,
-                0.765
+                0.745
               ],
               "colour": "#8f8aa8",
               "outlined": false,
@@ -431990,7 +432046,7 @@
               "at": [
                 -0.4,
                 1.76,
-                0.743
+                0.723
               ],
               "colour": "#bfe6fb",
               "outlined": false,
@@ -432009,7 +432065,7 @@
               "at": [
                 -0.4,
                 0.43,
-                0.765
+                0.745
               ],
               "colour": "#8f8aa8",
               "outlined": false
@@ -432022,7 +432078,7 @@
               "at": [
                 -0.13,
                 1.16,
-                0.74
+                0.72
               ],
               "colour": "#4fd1ff",
               "outlined": false
@@ -432040,7 +432096,7 @@
               "at": [
                 0.4,
                 1.25,
-                0.81
+                0.79
               ],
               "colour": "#241a38",
               "outlined": true
@@ -432052,7 +432108,7 @@
               "at": [
                 0.4,
                 1.76,
-                0.765
+                0.745
               ],
               "colour": "#8f8aa8",
               "outlined": false,
@@ -432070,7 +432126,7 @@
               "at": [
                 0.4,
                 1.76,
-                0.743
+                0.723
               ],
               "colour": "#bfe6fb",
               "outlined": false,
@@ -432089,7 +432145,7 @@
               "at": [
                 0.4,
                 0.43,
-                0.765
+                0.745
               ],
               "colour": "#8f8aa8",
               "outlined": false
@@ -432102,7 +432158,7 @@
               "at": [
                 0.13,
                 1.16,
-                0.74
+                0.72
               ],
               "colour": "#4fd1ff",
               "outlined": false
@@ -432180,7 +432236,7 @@
               "at": [
                 0,
                 1.25,
-                0.81
+                0.79
               ],
               "colour": "#c23a30",
               "outlined": true
@@ -432192,7 +432248,7 @@
               "at": [
                 0,
                 1.63,
-                0.76
+                0.74
               ],
               "colour": "#e9b45a",
               "outlined": false,
@@ -432210,7 +432266,7 @@
               "at": [
                 0,
                 1.63,
-                0.737
+                0.717
               ],
               "colour": "#dff1fa",
               "outlined": false,
@@ -432229,7 +432285,7 @@
               "at": [
                 0,
                 1.63,
-                0.714
+                0.686
               ],
               "colour": "#e9b45a",
               "outlined": false,
@@ -432247,7 +432303,7 @@
               "at": [
                 0,
                 1.63,
-                0.702
+                0.674
               ],
               "colour": "#e9b45a",
               "outlined": false,
@@ -432265,7 +432321,7 @@
               "at": [
                 0,
                 1.63,
-                0.69
+                0.662
               ],
               "colour": "#e9b45a",
               "outlined": false,
@@ -432283,7 +432339,7 @@
               "at": [
                 0,
                 0.46,
-                0.765
+                0.745
               ],
               "colour": "#a22e28",
               "outlined": false
@@ -432296,7 +432352,7 @@
               "at": [
                 0.62,
                 1.11,
-                0.74
+                0.72
               ],
               "colour": "#f2c94c",
               "outlined": false
@@ -432360,71 +432416,6 @@
           ],
           "colour": "#3f9a82",
           "outlined": true
-        },
-        {
-          "shape": "cylinder",
-          "diameter": 1.05,
-          "height": 0.014,
-          "at": [
-            0,
-            0.02,
-            -0.46
-          ],
-          "colour": "#f58fbf",
-          "outlined": false,
-          "sides": 24
-        },
-        {
-          "shape": "cylinder",
-          "diameter": 0.42,
-          "height": 0.014,
-          "at": [
-            -0.62,
-            0.02,
-            0.09
-          ],
-          "colour": "#f58fbf",
-          "outlined": false,
-          "sides": 18
-        },
-        {
-          "shape": "cylinder",
-          "diameter": 0.42,
-          "height": 0.014,
-          "at": [
-            -0.23,
-            0.02,
-            0.32
-          ],
-          "colour": "#f58fbf",
-          "outlined": false,
-          "sides": 18
-        },
-        {
-          "shape": "cylinder",
-          "diameter": 0.42,
-          "height": 0.014,
-          "at": [
-            0.23,
-            0.02,
-            0.32
-          ],
-          "colour": "#f58fbf",
-          "outlined": false,
-          "sides": 18
-        },
-        {
-          "shape": "cylinder",
-          "diameter": 0.42,
-          "height": 0.014,
-          "at": [
-            0.62,
-            0.02,
-            0.09
-          ],
-          "colour": "#f58fbf",
-          "outlined": false,
-          "sides": 18
         }
       ],
       "growth": [
@@ -432439,7 +432430,7 @@
               "at": [
                 0,
                 1.25,
-                0.81
+                0.79
               ],
               "colour": "#e89a3a",
               "outlined": true
@@ -432452,7 +432443,7 @@
               "at": [
                 0,
                 1.86,
-                0.765
+                0.745
               ],
               "colour": "#e8fff4",
               "outlined": false
@@ -432465,7 +432456,7 @@
               "at": [
                 0,
                 1.25,
-                0.77
+                0.75
               ],
               "colour": "#b56f22",
               "outlined": false
@@ -432478,7 +432469,7 @@
               "at": [
                 0,
                 0.61,
-                0.765
+                0.745
               ],
               "colour": "#b56f22",
               "outlined": false
@@ -432491,7 +432482,7 @@
               "at": [
                 0,
                 0.59,
-                0.743
+                0.723
               ],
               "colour": "#5a3a22",
               "outlined": false
@@ -432503,7 +432494,7 @@
               "at": [
                 0,
                 0.53,
-                0.715
+                0.686
               ],
               "colour": "#f0dcb4",
               "outlined": false,
@@ -432521,7 +432512,7 @@
               "at": [
                 -0.17,
                 0.73,
-                0.715
+                0.686
               ],
               "colour": "#f0dcb4",
               "outlined": false,
@@ -432539,7 +432530,7 @@
               "at": [
                 0,
                 0.73,
-                0.715
+                0.686
               ],
               "colour": "#f0dcb4",
               "outlined": false,
@@ -432557,7 +432548,7 @@
               "at": [
                 0.17,
                 0.73,
-                0.715
+                0.686
               ],
               "colour": "#f0dcb4",
               "outlined": false,
@@ -432576,7 +432567,7 @@
               "at": [
                 0.6,
                 1.43,
-                0.76
+                0.74
               ],
               "colour": "#f2c94c",
               "outlined": false
@@ -432654,7 +432645,7 @@
               "at": [
                 -0.4,
                 1.25,
-                0.81
+                0.79
               ],
               "colour": "#3a2f22",
               "outlined": true
@@ -432667,7 +432658,7 @@
               "at": [
                 -0.4,
                 1.43,
-                0.765
+                0.745
               ],
               "colour": "#e4f4fd",
               "outlined": false
@@ -432680,7 +432671,7 @@
               "at": [
                 -0.4,
                 1.43,
-                0.75
+                0.73
               ],
               "colour": "#c9a13a",
               "outlined": false
@@ -432693,7 +432684,7 @@
               "at": [
                 -0.12,
                 1.21,
-                0.74
+                0.72
               ],
               "colour": "#f2c94c",
               "outlined": false
@@ -432706,7 +432697,7 @@
               "at": [
                 -0.4,
                 0.33,
-                0.765
+                0.745
               ],
               "colour": "#c9a13a",
               "outlined": false
@@ -432724,7 +432715,7 @@
               "at": [
                 0.4,
                 1.25,
-                0.81
+                0.79
               ],
               "colour": "#3a2f22",
               "outlined": true
@@ -432737,7 +432728,7 @@
               "at": [
                 0.4,
                 1.43,
-                0.765
+                0.745
               ],
               "colour": "#e4f4fd",
               "outlined": false
@@ -432750,7 +432741,7 @@
               "at": [
                 0.4,
                 1.43,
-                0.75
+                0.73
               ],
               "colour": "#c9a13a",
               "outlined": false
@@ -432763,7 +432754,7 @@
               "at": [
                 0.12,
                 1.21,
-                0.74
+                0.72
               ],
               "colour": "#f2c94c",
               "outlined": false
@@ -432776,7 +432767,7 @@
               "at": [
                 0.4,
                 0.33,
-                0.765
+                0.745
               ],
               "colour": "#c9a13a",
               "outlined": false
@@ -432854,7 +432845,7 @@
               "at": [
                 -0.4,
                 1.25,
-                0.81
+                0.79
               ],
               "colour": "#8fa9b4",
               "outlined": true
@@ -432867,7 +432858,7 @@
               "at": [
                 -0.4,
                 1.26,
-                0.765
+                0.745
               ],
               "colour": "#cdeefa",
               "outlined": false
@@ -432880,7 +432871,7 @@
               "at": [
                 -0.4,
                 1.06,
-                0.75
+                0.73
               ],
               "colour": "#f2c94c",
               "outlined": false
@@ -432898,7 +432889,7 @@
               "at": [
                 0.4,
                 1.25,
-                0.81
+                0.79
               ],
               "colour": "#8fa9b4",
               "outlined": true
@@ -432911,7 +432902,7 @@
               "at": [
                 0.4,
                 1.26,
-                0.765
+                0.745
               ],
               "colour": "#cdeefa",
               "outlined": false
@@ -432924,7 +432915,7 @@
               "at": [
                 0.4,
                 1.06,
-                0.75
+                0.73
               ],
               "colour": "#f2c94c",
               "outlined": false
@@ -433080,7 +433071,7 @@
               "at": [
                 0,
                 1.25,
-                0.81
+                0.79
               ],
               "colour": "#c9a05a",
               "outlined": true
@@ -433093,7 +433084,7 @@
               "at": [
                 -0.5,
                 1.25,
-                0.768
+                0.748
               ],
               "colour": "#9a7434",
               "outlined": false
@@ -433106,7 +433097,7 @@
               "at": [
                 -0.25,
                 1.25,
-                0.768
+                0.748
               ],
               "colour": "#9a7434",
               "outlined": false
@@ -433119,7 +433110,7 @@
               "at": [
                 0,
                 1.25,
-                0.768
+                0.748
               ],
               "colour": "#9a7434",
               "outlined": false
@@ -433132,7 +433123,7 @@
               "at": [
                 0.25,
                 1.25,
-                0.768
+                0.748
               ],
               "colour": "#9a7434",
               "outlined": false
@@ -433145,7 +433136,7 @@
               "at": [
                 0.5,
                 1.25,
-                0.768
+                0.748
               ],
               "colour": "#9a7434",
               "outlined": false
@@ -433158,7 +433149,7 @@
               "at": [
                 0,
                 2.11,
-                0.75
+                0.73
               ],
               "colour": "#8a6a2c",
               "outlined": false
@@ -433171,7 +433162,7 @@
               "at": [
                 0,
                 0.41,
-                0.75
+                0.73
               ],
               "colour": "#8a6a2c",
               "outlined": false
@@ -433183,7 +433174,7 @@
               "at": [
                 0,
                 1.56,
-                0.74
+                0.72
               ],
               "colour": "#8a6a2c",
               "outlined": false,
@@ -433201,7 +433192,7 @@
               "at": [
                 0,
                 1.56,
-                0.71
+                0.69
               ],
               "colour": "#bfe6f2",
               "outlined": false,
@@ -433218,7 +433209,7 @@
               "at": [
                 0.6,
                 1.11,
-                0.74
+                0.72
               ],
               "colour": "#c9a13a",
               "outlined": false
@@ -433374,7 +433365,7 @@
               "at": [
                 0,
                 1.25,
-                0.81
+                0.79
               ],
               "colour": "#2f5a48",
               "outlined": true
@@ -433387,7 +433378,7 @@
               "at": [
                 0,
                 1.76,
-                0.765
+                0.745
               ],
               "colour": "#f4f1e6",
               "outlined": false
@@ -433400,7 +433391,7 @@
               "at": [
                 0,
                 1.99,
-                0.75
+                0.73
               ],
               "colour": "#3a2f28",
               "outlined": false
@@ -433413,7 +433404,7 @@
               "at": [
                 0,
                 1.79,
-                0.75
+                0.73
               ],
               "colour": "#3a2f28",
               "outlined": false
@@ -433426,7 +433417,7 @@
               "at": [
                 0,
                 1.59,
-                0.75
+                0.73
               ],
               "colour": "#3a2f28",
               "outlined": false
@@ -433439,7 +433430,7 @@
               "at": [
                 0,
                 0.96,
-                0.76
+                0.74
               ],
               "colour": "#d9a83a",
               "outlined": false
@@ -433452,7 +433443,7 @@
               "at": [
                 0,
                 0.43,
-                0.765
+                0.745
               ],
               "colour": "#264a3b",
               "outlined": false
@@ -433463,9 +433454,227 @@
               "at": [
                 0.62,
                 1.13,
-                0.74
+                0.72
               ],
               "colour": "#d9a83a",
+              "outlined": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "doorway-out-boiler",
+      "size": 1.89,
+      "parts": [
+        {
+          "shape": "box",
+          "width": 1.6,
+          "height": 2.5,
+          "depth": 0.04,
+          "at": [
+            0,
+            1.26,
+            0.94
+          ],
+          "colour": "#8a4a34",
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 1.57,
+          "height": 0.486,
+          "depth": 0.02,
+          "at": [
+            0,
+            0.267,
+            0.913
+          ],
+          "colour": "#5a3226",
+          "outlined": false
+        },
+        {
+          "shape": "box",
+          "width": 0.9,
+          "height": 1.5,
+          "depth": 0.03,
+          "at": [
+            0.1,
+            0.96,
+            0.898
+          ],
+          "colour": "#c8402e",
+          "outlined": false
+        },
+        {
+          "shape": "cylinder",
+          "diameter": 0.56,
+          "height": 0.03,
+          "at": [
+            0.1,
+            0.76,
+            0.865
+          ],
+          "colour": "#3a2018",
+          "outlined": false,
+          "sides": 20,
+          "turn": [
+            1.571,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "diameter": 0.4,
+          "height": 0.03,
+          "at": [
+            0.1,
+            0.76,
+            0.84
+          ],
+          "colour": "#ffb13d",
+          "outlined": false,
+          "sides": 20,
+          "turn": [
+            1.571,
+            0,
+            0
+          ]
+        },
+        {
+          "shape": "box",
+          "width": 0.14,
+          "height": 0.9,
+          "depth": 0.03,
+          "at": [
+            0.1,
+            2.06,
+            0.889
+          ],
+          "colour": "#8a8a92",
+          "outlined": false
+        }
+      ],
+      "growth": [
+        {
+          "until": 1,
+          "parts": [
+            {
+              "shape": "box",
+              "width": 1.54,
+              "height": 2.44,
+              "depth": 0.07,
+              "at": [
+                0,
+                1.25,
+                0.79
+              ],
+              "colour": "#6fae6c",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 0.03,
+              "height": 2.3,
+              "depth": 0.015,
+              "at": [
+                -0.5,
+                1.25,
+                0.748
+              ],
+              "colour": "#4f8a56",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 0.03,
+              "height": 2.3,
+              "depth": 0.015,
+              "at": [
+                -0.25,
+                1.25,
+                0.748
+              ],
+              "colour": "#4f8a56",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 0.03,
+              "height": 2.3,
+              "depth": 0.015,
+              "at": [
+                0,
+                1.25,
+                0.748
+              ],
+              "colour": "#4f8a56",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 0.03,
+              "height": 2.3,
+              "depth": 0.015,
+              "at": [
+                0.25,
+                1.25,
+                0.748
+              ],
+              "colour": "#4f8a56",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 0.03,
+              "height": 2.3,
+              "depth": 0.015,
+              "at": [
+                0.5,
+                1.25,
+                0.748
+              ],
+              "colour": "#4f8a56",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 1.46,
+              "height": 0.2,
+              "depth": 0.03,
+              "at": [
+                0,
+                2.21,
+                0.73
+              ],
+              "colour": "#4f8a56",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 1.46,
+              "height": 0.2,
+              "depth": 0.03,
+              "at": [
+                0,
+                0.31,
+                0.73
+              ],
+              "colour": "#4f8a56",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 0.12,
+              "height": 0.44,
+              "depth": 0.05,
+              "at": [
+                0.6,
+                1.21,
+                0.72
+              ],
+              "colour": "#d9dfee",
               "outlined": false
             }
           ]

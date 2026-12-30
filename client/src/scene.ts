@@ -1757,12 +1757,12 @@ export class RoomScene {
     return [...drawn, ...(hung ?? [])];
   }
 
-  /** The light over a way out that has no doorway of its own: a gate, a tunnel, a bridge, stairs. Outdoors only the lamps' hours show it, until it answers. */
+  /** A way out that has no doorway of its own (a gate, a bridge, stairs) is plain to see as it is: light comes over it only when it answers. */
   private lightWay(door: DoorView, placed: DoorView, lift: number, at: TransformNode, outside: boolean): void {
     const out = outwardOf(door.edge);
     // Out in the open it lies in the way out itself, under the gate or on the path beyond.
     const back = (door.back ?? door.radius) - 0.05 + (outside ? 0.7 : 0);
-    const glow: Glow = { colour: "#ffd48a", day: outside ? 0 : 0.28, night: outside ? 0.26 : 0.42, answer: 0.45 };
+    const glow: Glow = { colour: "#ffd48a", day: 0, night: 0, answer: 0.5 };
     this.doorways?.add(placed, at, {
       leaves: [], open: true, sill: { x: door.x + out.x * back, y: lift, z: door.z + out.z * back }, turn: Math.atan2(out.x, out.z), width: halfWidthOf(door) * 2.2, length: outside ? 2 : back + door.radius + 1.2, glow,
     });

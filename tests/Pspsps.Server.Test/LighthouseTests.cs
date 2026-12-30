@@ -177,7 +177,7 @@ public sealed class LighthouseTests
             Assert.That(RoomFloor.Walks(hall, up.Spot), Is.True, "a cat stands at its foot");
             Assert.That(Enumerable.Range(1, 6).Select(step => RoomFloor.Walks(hall, new Position(up.Spot.X, up.Spot.Z + step))), Has.All.False, "the steps are drawn, not walked");
             Assert.That(outside.Edge, Is.EqualTo(RoomEdge.North), "a doorway in the back wall");
-            Assert.That((outside.Hatch, outside.Stairs), Is.EqualTo(((DoorHatch?)null, false)));
+            Assert.That((outside.Hatch?.Kind, outside.Stairs), Is.EqualTo((PropKinds.DoorwayOutLighthouse, false)));
         });
     }
 
