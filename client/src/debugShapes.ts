@@ -84,25 +84,44 @@ export function roomShapes(
 
 /** The outlines drawn in one scene: given the shapes wanted now, it draws them, and only again when they differ. */
 export class Outlines {
-  private drawn = "";
-  private lines: LinesMesh[] = [];
+  private readonly shown = new Map<Kind, { drawn: string; corners: string; mesh: LinesMesh }>();
 
   constructor(readonly scene: Scene) {}
 
+  /**
+   * Draws <shapes>. Only a kind that changed is touched, and one that only moved (a cat walking) keeps its lines and
+   * moves them: new lines each frame would never be ready to draw, and every outline would be gone while a cat walks.
+   */
   draw(shapes: readonly Shape[]): void {
-    const wanted = shapes.length > 0 ? JSON.stringify(shapes) : "";
-    if (wanted === this.drawn) return;
-    this.drawn = wanted;
-    for (const mesh of this.lines) mesh.dispose();
-    const kinds = [...new Set(shapes.map((shape) => shape.kind))];
-    this.lines = kinds.map((kind) => {
-      const lines = shapes.filter((s) => s.kind === kind).map((s) => s.points.map(([x, y, z]) => new Vector3(x, y, z)));
-      const mesh = CreateLineSystem(`hitbox-${kind}`, { lines }, this.scene);
-      mesh.color = Color3.FromHexString(colours[kind]);
-      mesh.isPickable = false;
-      // Over everything, so what stands in front hides none of it.
-      mesh.renderingGroupId = 1;
-      return mesh;
-    });
+    for (const kind of new Set([...this.shown.keys(), ...shapes.map((shape) => shape.kind)])) {
+      this.drawKind(kind, shapes.filter((shape) => shape.kind === kind));
+    }
+  }
+
+  private drawKind(kind: Kind, shapes: readonly Shape[]): void {
+    const before = this.shown.get(kind);
+    if (shapes.length === 0) {
+      before?.mesh.dispose();
+      this.shown.delete(kind);
+      return;
+    }
+    const drawn = JSON.stringify(shapes);
+    if (drawn === before?.drawn) return;
+    const lines = shapes.map((shape) => shape.points.map(([x, y, z]) => new Vector3(x, y, z)));
+    const corners = lines.map((line) => line.length).join();
+    if (before?.corners === corners) {
+      CreateLineSystem(before.mesh.name, { lines, instance: before.mesh }, this.scene);
+      before.drawn = drawn;
+      return;
+    }
+    before?.mesh.dispose();
+    const mesh = CreateLineSystem(`hitbox-${kind}`, { lines, updatable: true }, this.scene);
+    mesh.color = Color3.FromHexString(colours[kind]);
+    mesh.isPickable = false;
+    // Over everything, so what stands in front hides none of it.
+    mesh.renderingGroupId = 1;
+    // Moved lines keep the bounds they were made with: never judged out of sight by those.
+    mesh.alwaysSelectAsActiveMesh = true;
+    this.shown.set(kind, { drawn, corners, mesh });
   }
 }

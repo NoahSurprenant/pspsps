@@ -8,16 +8,19 @@ export function debugWanted(search: string, storage: Pick<Storage, "getItem">): 
   return asked !== null ? asked !== "0" && asked !== "off" : storage.getItem(DEBUG_KEY) === "1";
 }
 
-/** A small box in the corner with the room, frame rate and connection health; F3 or ?debug shows it. */
 /** What goes with the box: told when it is shown and hidden (the hit boxes go with it), and each time it writes. */
 export interface DebugAlso {
   changed?(shown: boolean): void;
   tick?(): void;
 }
 
-export interface DebugBox { hidden: boolean | string; textContent: string | null }
+export interface DebugBox { hidden: boolean | string; textContent: string | null; addEventListener(type: "click", listener: () => void): void }
 export interface KeyTarget { addEventListener(type: "keydown", listener: (event: { code: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean; preventDefault(): void }) => void): void }
 
+/** How to turn debug mode off, written first in the box: F3 is easily pressed by mistake, and it stays on over a reload. */
+export const howToHide = "Debug mode: press F3 or tap here to turn it off";
+
+/** A small box in the corner with the room, frame rate and connection health; F3 or ?debug shows it, F3 or a tap on it hides it. */
 export class DebugOverlay {
   readonly stats = new DebugStats();
   private timer: ReturnType<typeof setInterval> | undefined;
@@ -40,6 +43,7 @@ export class DebugOverlay {
         this.toggle();
       }
     });
+    this.box.addEventListener("click", () => this.hide());
     if (debugWanted(search, storage)) {
       this.show();
     }
@@ -77,7 +81,7 @@ export class DebugOverlay {
   private tick(): void {
     this.also.tick?.();
     const now = performance.now();
-    this.box.textContent = debugLines(this.stats, this.view(), now).join("\n");
+    this.box.textContent = [howToHide, ...debugLines(this.stats, this.view(), now)].join("\n");
     if (!this.pinging && this.shown && Math.floor(now / 2000) !== this.lastPingSlot) {
       this.lastPingSlot = Math.floor(now / 2000);
       this.pinging = true;
