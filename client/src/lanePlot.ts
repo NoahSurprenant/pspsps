@@ -7,7 +7,7 @@ import type { LightPool } from "./lampGlow";
 import type { Part } from "./props";
 import { gate, houseFront, mailboxAt, plotWidth, yardDepth } from "./lanePlots";
 import type { HouseLook } from "./types";
-import { buildFence, buildFreePlot, buildMailbox, buildPath, buildYardThing } from "./yardThings";
+import { buildBush, buildFence, buildLeafyTree, buildMailbox, buildPath, buildYardThing } from "./yardThings";
 
 /** The yard's spots (HouseLook.YardSpots): by the house left and right, by the fence left and right, and the little one at the gate; and how big a thing stands on each. */
 const spots: readonly { x: number; z: number; size: number }[] = [
@@ -59,7 +59,36 @@ export function drawPlot(look: HouseLook, home: boolean): PlotDrawing {
   };
 }
 
-/** What stands on a plot nobody has. */
-export function drawFreePlot(): PlotDrawing {
-  return { ...moved(buildFreePlot(), 0, -houseFront - 1.6), pools: [] };
+const [pink, yellow, white, lilac] = ["#ff8fb0", "#ffd23f", "#ffffff", "#c9a2f2"];
+const plain = paintOf({ walls: "honey", roof: "brick", door: "teal", trim: "cream" });
+
+/**
+ * The little gardens on plots nobody has, one beside another never the same: a lane of few houses is a park with houses in it.
+ * All of it that is taller than a cat stands where a house would, which is ground no cat walks on.
+ */
+const gardens: readonly (() => Built[])[] = [
+  () => [
+    moved(buildLeafyTree(), -0.75, 0.55), moved(buildBush(pink), 0.75, 0.85), moved(buildBush(yellow), -1.35, -0.7, 0.9),
+    moved(buildYardThing("yard-flower-bed", plain), 0.85, -0.65, 0.85),
+  ],
+  () => [
+    moved(buildYardThing("yard-pond", plain), 0, -0.4, 1.25), moved(buildYardThing("yard-blossom-tree", plain), 1.1, 0.95, 1.05),
+    moved(buildBush(white), -1.1, 0.85, 1.1), moved(buildBush(lilac), -0.1, 1.15, 0.9),
+  ],
+  () => [
+    moved(buildYardThing("yard-flower-bed", plain), -1.05, -0.75, 0.9), moved(buildYardThing("yard-flower-bed", plain), 1.05, -0.75, 0.9),
+    moved(buildYardThing("yard-blossom-tree", plain), 0, 0.6, 1.2), moved(buildBush(yellow), -1.3, 0.75), moved(buildBush(pink), 1.2, 0.8),
+  ],
+  () => [
+    moved(buildLeafyTree(), 0.8, 0.6, 1.1), moved(buildBush(lilac), -0.9, 0.9, 1.1), moved(buildBush(white), -1.35, 0.05, 0.85),
+    moved(buildYardThing("yard-flower-bed", plain), -0.45, -0.8, 0.9), moved(buildBush(pink), 1.2, -0.85, 0.9),
+  ],
+];
+
+export const gardenCount = gardens.length;
+
+/** What grows on a plot nobody has: the garden whose turn it is. */
+export function drawFreePlot(turn: number): PlotDrawing {
+  const pieces = gardens[turn % gardens.length]?.() ?? [];
+  return { parts: pieces.flatMap(({ parts }) => parts), lit: [], glow: [], pools: [] };
 }

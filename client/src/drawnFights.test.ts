@@ -48,9 +48,9 @@ describe("the draft rooms as they are drawn", () => {
     expect(found, said(id, found)).toEqual([]);
   }, 60_000);
 
-  // As a door swings for a player: shut before one it is sealed to, and wide open.
-  it.each(file.rooms.filter(({ layout }) => layout.doors?.length).map((room) => [room.id, room] as const))("nor in %s with its doors shut, or wide open", (id, room) => {
-    const found = [0, wide].flatMap((open) => roomFights([own(room)], false, open));
+  // As a door opens for a player: halfway, and wide open.
+  it.each(file.rooms.filter(({ layout }) => layout.doors?.length).map((room) => [room.id, room] as const))("nor in %s with its doors half open, or wide open", (id, room) => {
+    const found = [wide / 2, wide].flatMap((open) => roomFights([own(room)], false, open));
 
     expect(found, said(id, found)).toEqual([]);
   }, 60_000);

@@ -89,16 +89,30 @@ export function isOwnHome(home: HomeView | null | undefined, playerId: string | 
   return !!home && home.ownerId === playerId;
 }
 
-/** What the owner is told once they've changed who may visit. */
-export function visitorsMessage(visitors: HomeVisitors): string {
-  switch (visitors) {
-    case "Friends":
-      return "Only your friends can visit now.";
-    case "Anyone":
-      return "Any cat can visit now.";
-    case "Nobody":
-      return "Nobody can visit now.";
+/** What the owner reads by the choice of who may visit, where there is a lane. */
+export const laneNote = "A home open to anyone can have its house on Cat Homes Lane.";
+
+/** What a new cat is told the first time it is home, while its home is as it was made: open. */
+export const openHomeNote = "Welcome home! Any cat may drop in. Rather be alone? Choose who can visit, down here.";
+
+/** Whether to say so in <home>, the player's own: nothing in it was ever changed, and this browser hasn't said it to them yet. Said from now on. */
+export function tellsOpenHome(home: Pick<HomeView, "ownerId" | "visitors" | "version">, store: Pick<Storage, "getItem" | "setItem">): boolean {
+  const key = `pspsps-open-home-${home.ownerId}`;
+  try {
+    if (home.visitors !== "Anyone" || home.version > 0 || store.getItem(key)) return false;
+    store.setItem(key, "told");
+    return true;
+  } catch {
+    // No storage (a private window): not told at every visit instead.
+    return false;
   }
+}
+
+/** What the owner is told once they've changed who may visit from <before>, and what that means for their house on the <lane>, if there is one. */
+export function visitorsMessage(visitors: HomeVisitors, before: HomeVisitors, lane: boolean): string {
+  const now = { Friends: "Only your friends can visit now.", Anyone: "Any cat can visit now.", Nobody: "Nobody can visit now." }[visitors];
+  if (!lane || (visitors === "Anyone") === (before === "Anyone")) return now;
+  return `${now} ${visitors === "Anyone" ? "Your house goes up on Cat Homes Lane soon, if there's room." : "It has no house on Cat Homes Lane; its look is kept."}`;
 }
 
 /** Whether a player card offers "Visit home": the cat's home lets the player in, and the player isn't in it already. */

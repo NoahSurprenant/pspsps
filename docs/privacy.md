@@ -1,7 +1,7 @@
 # Privacy: what is kept about players
 
 What the server keeps about who plays and where from, and who sees it: the game's admins, on `/admin` (architecture.md,
-"Moderation" and "Network bans"), and nobody else.
+"Moderation" and "Network bans"), and nobody else, but for what a line below says every player sees.
 
 - **Addresses.** For each player, the networks they played from in the last 7 days: the IP address they last used on each,
   a keyed hash of the network (HMAC-SHA256 with the server's secret `Moderation:AddressKey`), and when they were first and
@@ -19,6 +19,11 @@ What the server keeps about who plays and where from, and who sees it: the game'
   when it was last used. Kept as long as the player's cat. No password, token or secret of a login is kept.
 - **Visits.** When the player was last in the game, to within about 10 minutes, and when their cat was made. Only the last
   time, not each visit. Kept as long as the player's cat.
+- **Homes.** Who may visit a player's home: any cat, from when their cat is made until they choose their friends or nobody. A home open to
+  anyone is seen by every player, on Cat Homes Lane and in the map's list of homes, with its owner's name and fur, and whether they are
+  online, unless they keep their lights off; then their house also comes up and goes at times of its own, minutes to hours after they
+  came or left (what they do themselves, painting it or closing the home, shows at once). When they were last in the game is not
+  told, though homes are listed by it, except those with the lights off. Kept as long as the player's cat.
 - **Bans.** A banned network keeps its hash, the banned player it was banned with, why, by whom and until when (a day or
   a week at most), until it ends or is lifted; then it is deleted too. The admins' audit trail keeps a label for it, the
   first 8 hex digits of the hash, never the address.

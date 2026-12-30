@@ -10,9 +10,11 @@ import type { WeatherKind } from "./weather";
 /** A door's leaf: its parts, from the hinge it hangs on, and which way it swings out into the room; or, where it <slides> instead, how far along the wall to its side. */
 export interface Leaf { parts: Part[]; hinge: { x: number; z: number }; turns: 1 | -1; slides?: number }
 
-/** How far a leaf stands open: well ajar always, and wide when the door answers the player (radians). A sealed one is shut. */
-export const ajar = 0.95;
+/** How far a leaf swings when it opens (radians): as far as a hatch's lid. */
 export const wide = 1.6;
+
+/** The colours of the glass in the doors' leaves (and of their paper panes): the parts in them are lit from inside at night. */
+export const glass: ReadonlySet<string> = new Set(["#ffe9b8", "#ffe3ef", "#e8fff4", "#fff0c4", "#a8e4f7", "#ffe7b0", "#cfeefb", "#bfe6f2", "#8fd0e8"]);
 
 /**
  * Whether a door's design is the front of a doorway (DoorHatch.IsFront): its first part is the opening, coloured as the light in
@@ -55,14 +57,14 @@ function hungAt(parts: readonly Part[], left: number, right: number, turns: 1 | 
 
 /**
  * The leaves of a doorway's front <facing> (radians): a single one hangs on its left, but in a room's left wall on its right,
- * away from the camera, which it would stand before; a pair on the two sides. Those of a "doorway-sliding-" front slide aside.
+ * away from the camera, which it would stand before; a pair on the two sides. Those of a "doorway-sliding-" front, and a lift's, slide aside.
  */
 export function leavesOf(design: Pick<PropDesign, "growth"> & { kind?: string }, facing = 0): Leaf[] {
   const steps = (design.growth ?? []).map((step) => step.parts);
   if (steps.length < 2) return steps.map((parts) => leafOf(parts, facing < -1 ? -1 : 1));
   const middles = steps.map((parts) => (reachOf(parts)[0] + reachOf(parts)[1]) / 2);
   const between = middles.reduce((sum, middle) => sum + middle, 0) / middles.length;
-  const slide = design.kind?.startsWith("doorway-sliding-") === true;
+  const slide = /^(doorway-sliding-|hotel-lift-to-)/.test(design.kind ?? "");
   return steps.map((parts, i) => {
     const [left, right] = reachOf(parts);
     return { ...leafOf(parts, (middles[i] ?? 0) < between ? 1 : -1), ...(slide ? { slides: right - left } : {}) };
@@ -160,7 +162,7 @@ export function outdoorView(width: number, height: number, outdoors: Outdoors): 
 /** A doorway's opening in a room's back wall. */
 export const opening = { width: 1.6, height: 2.5 };
 
-/** The doorway in a room's back wall: its frame, what is seen through it when that is another room, and its leaf ajar. In a cave, a lit opening with none. */
+/** The doorway in a room's back wall: its frame, what is seen through it when that is another room, and its leaf. In a cave, a lit opening with none. */
 export function indoorDoorway(door: Pick<DoorView, "x">, room: { roomId: string; depth: number }): { frame: Part[]; through: Part[]; leaves: Leaf[]; foot: { x: number; z: number } } {
   const wall = room.depth / 2;
   const box = (width: number, height: number, depth: number, x: number, y: number, z: number, colour: string, outlined = false): Part =>

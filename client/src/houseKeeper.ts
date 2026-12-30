@@ -11,7 +11,7 @@ import type { DoorView, HouseLook, OutsideItem, PlotView } from "./types";
 import type { Overlay } from "./ui";
 
 export interface HousePage {
-  connection: Pick<GameConnection, "myHouse" | "buyForMyHouse" | "dressMyHouse" | "takePlot">;
+  connection: Pick<GameConnection, "myHouse" | "buyForMyHouse" | "dressMyHouse">;
   overlay: Pick<Overlay, "showHousePanel" | "stopDecorating" | "setPaintbrush" | "panelShare" | "toast" | "problem">;
   room(): Room | undefined;
   scene(): RoomScene | undefined;
@@ -152,35 +152,21 @@ export class HouseKeeper {
     const before = titles();
     if (!room.changeLane(plots)) return false;
     this.page.scene()?.plots(plots);
+    // Their home closed to visitors in another tab: no house here any more to paint.
+    if (!room.snapshot.lane?.some(({ ownerId }) => ownerId === this.page.playerId())) this.close();
     this.look();
     return titles() !== before;
   }
 
-  /** A tap on a plot: into the house, its owner's card, or onto the plot with the player's own house. Nothing while the player paints theirs. */
-  tapped(plot: PlotView, on: "house" | "mailbox" | "sign"): void {
-    if (this.editing) return;
-    const { ownerId } = plot;
-    if (on === "sign" || ownerId === null) {
-      void this.take(plot.plot);
-    } else if (on === "mailbox") {
+  /** A tap on a plot: into the house, or its owner's card. Nothing while the player paints theirs. */
+  tapped({ ownerId }: PlotView, on: "house" | "mailbox"): void {
+    if (this.editing || ownerId === null) return;
+    if (on === "mailbox") {
       this.page.card(ownerId);
     } else {
       const room = this.page.room();
       const door = (room?.snapshot.chunks ?? []).flatMap((chunk) => houseDoors(chunk, room?.snapshot.lane)).find(({ id }) => id.endsWith(ownerId));
       if (door) this.page.enter(door);
-    }
-  }
-
-  private async take(plotId: string): Promise<void> {
-    if (this.busy) return;
-    this.busy = true;
-    try {
-      const own = await this.page.connection.takePlot(plotId);
-      this.page.overlay.toast(own.plot === plotId ? "This plot is yours now. Welcome to the lane!" : "Your house is on the lane already.");
-    } catch (error) {
-      this.page.overlay.problem(this.page.message(error));
-    } finally {
-      this.busy = false;
     }
   }
 }

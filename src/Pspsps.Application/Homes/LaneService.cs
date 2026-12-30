@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Pspsps.Application.Abstractions;
-using Pspsps.Domain;
 using Pspsps.Domain.Friends;
 using Pspsps.Domain.Homes;
+using Pspsps.Domain.Moderation;
 
 namespace Pspsps.Application.Homes;
 
@@ -13,92 +13,144 @@ internal sealed class LaneService(IApplicationDbContext db, TimeProvider time) :
 
     public async Task<IReadOnlyList<LaneHouse>> ListAsync(CancellationToken cancellationToken)
     {
+        var bans = Bans();
         var houses = await (
             from plot in db.LanePlots.AsNoTracking()
             join owner in db.Players.AsNoTracking() on plot.OwnerId equals owner.Id
             join home in db.Homes.AsNoTracking() on plot.OwnerId equals home.OwnerId into kept
             from home in kept.DefaultIfEmpty()
+            join ban in bans on plot.OwnerId equals ban.PlayerId into banned
+            from ban in banned.DefaultIfEmpty()
             orderby plot.PlotId
             select new
             {
                 plot.PlotId, plot.OwnerId, owner.DisplayName, owner.IsGuest, plot.LastSeen,
                 Look = home == null ? null : home.OwnLook,
                 LightsOff = home != null && home.LightsOff,
+                IsOpen = home != null && home.Visitors == HomeVisitors.Anyone && ban == null,
             }).ToListAsync(cancellationToken);
         return
         [
             .. houses.Select(house => new LaneHouse(
                 house.PlotId, house.OwnerId, house.DisplayName, house.IsGuest, house.LastSeen,
-                house.Look ?? HouseLook.DefaultFor(house.OwnerId), house.LightsOff)),
+                house.Look ?? HouseLook.DefaultFor(house.OwnerId), house.LightsOff, house.IsOpen)),
         ];
     }
 
-    public async Task<string?> GiveAsync(
-        Guid ownerId, IReadOnlyList<string> plots, string? wanted, IReadOnlySet<Guid> online, CancellationToken cancellationToken)
+    // The bans in force.
+    private IQueryable<PlayerModeration> Bans()
     {
-        ArgumentNullException.ThrowIfNull(plots);
-        ArgumentNullException.ThrowIfNull(online);
-        if (!await db.Players.AnyAsync(player => player.Id == ownerId, cancellationToken))
+        var now = time.GetUtcNow();
+        return db.Moderation.AsNoTracking().Where(m => m.BanReason != null && (m.BannedUntil == null || m.BannedUntil > now));
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, bool>> OpenAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(playerIds);
+        if (playerIds.Count == 0)
         {
-            throw new DomainException("That cat doesn't exist.");
+            return new Dictionary<Guid, bool>();
         }
 
+        var banned = Bans().Select(ban => ban.PlayerId);
+        return await db.Homes.AsNoTracking()
+            .Where(home => playerIds.Contains(home.OwnerId) && home.Visitors == HomeVisitors.Anyone && !banned.Contains(home.OwnerId))
+            .ToDictionaryAsync(home => home.OwnerId, home => home.LightsOff, cancellationToken);
+    }
+
+    public async Task<bool> GiveAsync(
+        IReadOnlyList<Guid> newcomers, IReadOnlyList<string> plots, IReadOnlySet<Guid>? online, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(newcomers);
+        ArgumentNullException.ThrowIfNull(plots);
         for (var attempt = 1; ; attempt++)
         {
             try
             {
-                string? given = null;
-                await db.InTransactionAsync(async ct => { given = await TryGiveAsync(ownerId, plots, wanted, online, ct); }, cancellationToken);
+                var given = false;
+                await db.InTransactionAsync(async ct => { given = await TryGiveAsync(newcomers, plots, online, ct); }, cancellationToken);
                 return given;
             }
             catch (DbUpdateException taken) when (db.IsUniqueViolation(taken) && attempt < Attempts)
             {
-                // Another pod's lane took the plot at the same moment (one is stopping, one starting): looked for again.
+                // Another pod's lane took a plot at the same moment (one is stopping, one starting): looked for again.
             }
         }
     }
 
     // Loads what it decides on itself: the transaction may run again.
-    private async Task<string?> TryGiveAsync(
-        Guid ownerId, IReadOnlyList<string> plots, string? wanted, IReadOnlySet<Guid> online, CancellationToken cancellationToken)
+    private async Task<bool> TryGiveAsync(
+        IReadOnlyList<Guid> newcomers, IReadOnlyList<string> plots, IReadOnlySet<Guid>? online, CancellationToken cancellationToken)
     {
+        var now = time.GetUtcNow();
         var held = await (
             from plot in db.LanePlots.AsNoTracking()
             join owner in db.Players.AsNoTracking() on plot.OwnerId equals owner.Id
-            select new { plot.PlotId, plot.OwnerId, owner.IsGuest, plot.LastSeen }).ToListAsync(cancellationToken);
-        if (held.Find(plot => plot.OwnerId == ownerId) is { } own)
-        {
-            if (plots.Contains(own.PlotId))
+            join home in db.Homes.AsNoTracking() on plot.OwnerId equals home.OwnerId into kept
+            from home in kept.DefaultIfEmpty()
+            select new
             {
-                return own.PlotId;
+                plot.PlotId, plot.OwnerId, owner.IsGuest, plot.LastSeen,
+                IsDark = home != null && home.LightsOff,
+            }).ToListAsync(cancellationToken);
+        var neighbours = held
+            .Select(plot => new Neighbour(
+                plot.PlotId, plot.OwnerId, plot.IsGuest, plot.LastSeen, online?.Contains(plot.OwnerId) != false, plot.IsDark))
+            .ToList();
+        var friendsOf = await FriendsOfAsync(newcomers, cancellationToken);
+        var leavers = new List<Guid>();
+        var given = new List<LanePlot>();
+        foreach (var newcomer in newcomers)
+        {
+            if (neighbours.Exists(plot => plot.OwnerId == newcomer && plots.Contains(plot.PlotId)))
+            {
+                continue;
             }
 
-            // The lane was drawn anew without that plot: another one.
-            await db.LanePlots.Where(plot => plot.OwnerId == ownerId).ExecuteDeleteAsync(cancellationToken);
-            held.Remove(own);
+            if (LaneRoom.Find(plots, neighbours, now, friendsOf[newcomer].ToHashSet()) is not { } found)
+            {
+                break;
+            }
+
+            // On a plot the lane, drawn anew, no longer has: that one goes too.
+            leavers.AddRange(neighbours.Where(plot => plot.OwnerId == newcomer || plot.OwnerId == found.MakesRoom).Select(plot => plot.OwnerId));
+            neighbours.RemoveAll(plot => plot.OwnerId == newcomer || plot.OwnerId == found.MakesRoom);
+            neighbours.Add(new Neighbour(found.PlotId, newcomer, IsGuest: false, now, IsOnline: true));
+            given.Add(LanePlot.Give(found.PlotId, newcomer, now));
         }
 
-        var now = time.GetUtcNow();
-        var neighbours = held
-            .Select(plot => new Neighbour(plot.PlotId, plot.OwnerId, plot.IsGuest, plot.LastSeen, online.Contains(plot.OwnerId)))
-            .ToList();
-        var friends = await db.Friendships.AsNoTracking()
-            .Where(f => f.Status == FriendshipStatus.Accepted && (f.FirstPlayerId == ownerId || f.SecondPlayerId == ownerId))
-            .Select(f => f.FirstPlayerId == ownerId ? f.SecondPlayerId : f.FirstPlayerId)
-            .ToListAsync(cancellationToken);
-        if (LaneRoom.Find(plots, neighbours, wanted, now, friends.ToHashSet()) is not { } found)
+        if (given.Count == 0)
         {
-            return null;
+            return false;
         }
 
-        if (found.MakesRoom is { } leaver)
+        if (leavers.Count > 0)
         {
-            await db.LanePlots.Where(plot => plot.OwnerId == leaver).ExecuteDeleteAsync(cancellationToken);
+            await db.LanePlots.Where(plot => leavers.Contains(plot.OwnerId)).ExecuteDeleteAsync(cancellationToken);
         }
 
-        db.LanePlots.Add(LanePlot.Give(found.PlotId, ownerId, now));
+        db.LanePlots.AddRange(given);
         await db.SaveChangesAsync(cancellationToken);
-        return found.PlotId;
+        return true;
+    }
+
+    private async Task<ILookup<Guid, Guid>> FriendsOfAsync(IReadOnlyList<Guid> players, CancellationToken cancellationToken)
+    {
+        var friendships = await db.Friendships.AsNoTracking()
+            .Where(f => f.Status == FriendshipStatus.Accepted && (players.Contains(f.FirstPlayerId) || players.Contains(f.SecondPlayerId)))
+            .Select(f => new { f.FirstPlayerId, f.SecondPlayerId })
+            .ToListAsync(cancellationToken);
+        return friendships
+            .SelectMany(f => new[] { (Of: f.FirstPlayerId, Friend: f.SecondPlayerId), (Of: f.SecondPlayerId, Friend: f.FirstPlayerId) })
+            .ToLookup(f => f.Of, f => f.Friend);
+    }
+
+    public Task ClearClosedAsync(CancellationToken cancellationToken)
+    {
+        var banned = Bans().Select(ban => ban.PlayerId);
+        return db.LanePlots
+            .Where(plot => banned.Contains(plot.OwnerId) || !db.Homes.Any(home => home.OwnerId == plot.OwnerId && home.Visitors == HomeVisitors.Anyone))
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     public async Task SeenAsync(IReadOnlyCollection<Guid> ownerIds, TimeSpan ago, CancellationToken cancellationToken)

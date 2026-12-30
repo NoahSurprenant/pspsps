@@ -53,10 +53,14 @@ describe("Cat Homes Lane", () => {
     expect(isOpen(lane)).toBe(true);
   });
 
-  it("takes the player to their own home, wherever they are", () => {
-    expect(tripTo(lane, inRoom("town-square"))).toEqual({ kind: "home" });
-    expect(tripTo(lane, inRoom("homes/tom"))).toEqual({ kind: "home" });
-    expect(goLabel(lane)).toBe("Go home");
+  it("opens the list of homes wherever the player is, before its room is there as after, at the first tap", () => {
+    for (const room of [null, "cat-homes-lane"]) {
+      const trips = [inRoom("town-square"), inRoom("cat-homes-lane"), { roomId: "home", home: "own" } as const].map((at) => tripTo({ ...lane, roomId: room }, at));
+      expect(trips).toEqual([{ kind: "homes" }, { kind: "homes" }, { kind: "homes" }]);
+    }
+    expect(goLabel(lane)).toBe("See the homes");
+    expect(shouldTravel(false, "touch", { kind: "homes" })).toBe(true);
+    expect(shouldTravel(false, "touch", { kind: "room", roomId: "cove" })).toBe(false);
   });
 
   it("is named for a screen reader without 'coming soon'", () => {
@@ -79,15 +83,10 @@ describe("the map from a home", () => {
   const visiting = { roomId: "home", home: "visiting" } as const;
 
   it("puts the player on Cat Homes Lane, in their own home or a friend's", () => {
-    expect(placeName(lane, own)).toBe("Cat Homes Lane, you are here");
-    expect(placeName(lane, visiting)).toBe("Cat Homes Lane, you are here, go to your home");
+    expect(placeName(lane, own)).toBe("Cat Homes Lane, you are here, see the homes");
+    expect(placeName(lane, visiting)).toBe("Cat Homes Lane, you are here, see the homes");
     expect(placeName(lane, inRoom("cove"))).toBe("Cat Homes Lane");
     expect(placeName(place(), own)).toBe("Sunny Cove");
-  });
-
-  it("leads nowhere from the player's own home, and home from a friend's", () => {
-    expect(tripTo(lane, own)).toBeNull();
-    expect(tripTo(lane, visiting)).toEqual({ kind: "home" });
   });
 
   it("still goes to any room from a home", () => {
@@ -110,14 +109,9 @@ describe("Cat Homes Lane once its room is open", () => {
   const lane = place({ id: HOMES_PLACE, name: "Cat Homes Lane", landmark: "homes", roomId: "cat-homes-lane" });
   const own = { roomId: "home", home: "own" } as const;
 
-  it("leads to the player's own front yard from anywhere, their own home and the lane itself too", () => {
-    for (const at of [inRoom("town-square"), inRoom("cat-homes-lane"), own]) expect(tripTo(lane, at)).toEqual({ kind: "yard" });
-    expect(goLabel(lane)).toBe("Go to your front yard");
-  });
-
   it("is where the cat is on either street, and in a home", () => {
-    expect(placeName(lane, inRoom("cat-homes-hollow"))).toBe("Cat Homes Lane, you are here, go to your front yard");
-    expect(placeName(lane, own)).toBe("Cat Homes Lane, you are here, go to your front yard");
+    expect(placeName(lane, inRoom("cat-homes-hollow"))).toBe("Cat Homes Lane, you are here, see the homes");
+    expect(placeName(lane, own)).toBe("Cat Homes Lane, you are here, see the homes");
     expect(placeName(lane, inRoom("plaza"))).toBe("Cat Homes Lane");
   });
 });

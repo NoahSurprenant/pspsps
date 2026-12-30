@@ -13,31 +13,27 @@ public sealed class LaneRoomTests
         new(plot, Guid.NewGuid(), guest, Now - TimeSpan.FromHours(hoursAway), online);
 
     [Test]
-    public void AFreePlot_IsTheOneAskedFor_ElseTheFirst()
+    public void AFreePlot_IsTheFirst_AsLongAsThereIsOne()
     {
-        Neighbour[] there = [Of("lane-1", 0)];
+        Neighbour[] there = [Of("lane-1", 900, guest: true)];
 
         Assert.Multiple(() =>
         {
-            Assert.That(LaneRoom.Find(Plots, there, "lane-3", Now), Is.EqualTo(new PlotFound("lane-3", null)));
-            Assert.That(LaneRoom.Find(Plots, there, "lane-1", Now), Is.EqualTo(new PlotFound("lane-2", null)), "taken already");
-            Assert.That(LaneRoom.Find(Plots, there, "lane-9", Now), Is.EqualTo(new PlotFound("lane-2", null)), "no such plot");
-            Assert.That(LaneRoom.Find([], [], null, Now), Is.Null);
+            Assert.That(LaneRoom.Find(Plots, there, Now), Is.EqualTo(new PlotFound("lane-2", null)), "nobody has to go");
+            Assert.That(LaneRoom.Find([], [], Now), Is.Null);
         });
     }
 
     [Test]
-    public void AFreePlot_IsTheOneNearestAFriendsHouse_UnlessAnotherIsAskedFor()
+    public void AFreePlot_IsTheOneNearestAFriendsHouse()
     {
         string[] plots = ["lane-1", "lane-2", "lane-3", "lane-4", "lane-5"];
         Neighbour[] there = [Of("lane-4", 0), Of("lane-2", 0)];
-        HashSet<Guid> friend = [there[0].OwnerId];
 
         Assert.Multiple(() =>
         {
-            Assert.That(LaneRoom.Find(plots, there, null, Now, friend), Is.EqualTo(new PlotFound("lane-3", null)));
-            Assert.That(LaneRoom.Find(plots, there, "lane-1", Now, friend), Is.EqualTo(new PlotFound("lane-1", null)));
-            Assert.That(LaneRoom.Find(plots, there, null, Now, new HashSet<Guid> { Guid.NewGuid() }), Is.EqualTo(new PlotFound("lane-1", null)), "no friend there");
+            Assert.That(LaneRoom.Find(plots, there, Now, new HashSet<Guid> { there[0].OwnerId }), Is.EqualTo(new PlotFound("lane-3", null)));
+            Assert.That(LaneRoom.Find(plots, there, Now, new HashSet<Guid> { Guid.NewGuid() }), Is.EqualTo(new PlotFound("lane-1", null)), "no friend there");
         });
     }
 
@@ -46,7 +42,7 @@ public sealed class LaneRoomTests
     {
         Neighbour[] there = [Of("lane-1", 900), Of("lane-2", 2, guest: true), Of("lane-3", 5, guest: true)];
 
-        Assert.That(LaneRoom.Find(Plots, there, null, Now), Is.EqualTo(new PlotFound("lane-3", there[2].OwnerId)));
+        Assert.That(LaneRoom.Find(Plots, there, Now), Is.EqualTo(new PlotFound("lane-3", there[2].OwnerId)));
     }
 
     [Test]
@@ -54,7 +50,7 @@ public sealed class LaneRoomTests
     {
         Neighbour[] there = [Of("lane-1", 30), Of("lane-2", 90), Of("lane-3", 900, guest: true, online: true)];
 
-        Assert.That(LaneRoom.Find(Plots, there, null, Now), Is.EqualTo(new PlotFound("lane-2", there[1].OwnerId)));
+        Assert.That(LaneRoom.Find(Plots, there, Now), Is.EqualTo(new PlotFound("lane-2", there[1].OwnerId)));
     }
 
     [Test]
@@ -66,7 +62,39 @@ public sealed class LaneRoomTests
             new("lane-3", Guid.NewGuid(), true, Now - LaneRoom.AwayAtLeast + TimeSpan.FromSeconds(1), false),
         ];
 
-        Assert.That(LaneRoom.Find(Plots, there, null, Now), Is.Null);
+        Assert.That(LaneRoom.Find(Plots, there, Now), Is.Null);
+    }
+
+    /// <summary>Long enough for a page to load again or the game to be updated, no longer: others wait.</summary>
+    [Test]
+    public void AnOwnerGoneForTwoMinutes_MakesRoom()
+    {
+        Neighbour[] there =
+        [
+            Of("lane-1", 500, online: true), Of("lane-2", 500, online: true),
+            new("lane-3", Guid.NewGuid(), false, Now - TimeSpan.FromMinutes(2), false),
+        ];
+
+        Assert.That(LaneRoom.Find(Plots, there, Now)?.MakesRoom, Is.EqualTo(there[2].OwnerId));
+    }
+
+    /// <summary>However long ago exactly: a dark house that goes tells no more than that its owner was away for some of the last hours.</summary>
+    [Test]
+    public void ADarkHouse_StaysLonger_ByAChance_AndGoesWithinThreeHours()
+    {
+        var hidden = Guid.NewGuid();
+        List<TimeSpan> stays = [];
+        for (var second = 0; second < 9000; second += 450)
+        {
+            var left = Now + TimeSpan.FromSeconds(second);
+            Neighbour[] there = [new("lane-1", hidden, true, left, false, IsDark: true)];
+            var minutes = Enumerable.Range(0, 200).First(minute => LaneRoom.Find(["lane-1"], there, left + TimeSpan.FromMinutes(minute)) is not null);
+            stays.Add(TimeSpan.FromMinutes(minutes));
+        }
+
+        Assert.That(stays, Is.All.InRange(LaneRoom.DarkAwayAtLeast, LaneRoom.DarkAwayAtLeast + LaneRoom.DarkAwayMore));
+        Assert.That(stays.Max() - stays.Min(), Is.GreaterThan(TimeSpan.FromHours(1)));
+        Assert.That((LaneRoom.DarkWait(0), LaneRoom.DarkWait(1)), Is.EqualTo((LaneRoom.DarkSoonest, LaneRoom.DarkLatest)));
     }
 
     private static readonly RoomDefinition Lane = new("lane", "Lane", 20, 20, new Position(0, -8), 20)

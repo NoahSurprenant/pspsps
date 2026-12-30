@@ -19,13 +19,14 @@ export interface Entry { x: number; y: number; z: number; width: number; height:
 /** The front door <entry> open: what is seen through it, lit with somebody <home>, and its leaf, to swing about its left side (0). */
 export function openDoor(entry: Entry, home: boolean): { through: Part[]; leaf: Part[]; hinge: { x: number; z: number } } {
   const { x, y, z, width, height, square, colour } = entry;
-  const slab = (at: number, across: number, thick: number, hex: string): Part[] => square
-    ? [box(across, height + 0.27, thick, [at, y + (height + 0.27) / 2, 0], hex, { plain: true })]
-    : [box(across, height - 0.02, thick, [at, y + height / 2 - 0.01, 0], hex, { plain: true }), disc(across, [at, y + height, 0], hex, thick, 16)];
+  const slab = (at: number, across: number, thick: number, hex: string, foot = 0): Part[] => square
+    ? [box(across, height + 0.27 - foot, thick, [at, y + (height + 0.27 + foot) / 2, 0], hex, { plain: true })]
+    : [box(across, height - 0.02 - foot, thick, [at, y + (height + foot) / 2 - 0.01, 0], hex, { plain: true }), disc(across, [at, y + height, 0], hex, thick, 16)];
   const [room, floor] = home ? ["#ffe1a6", "#d9a86a"] : ["#4a4668", "#3b3856"];
   const through = [...slab(x, width, 0.02, room), box(width, height * 0.22, 0.02, [x, y + height * 0.11, -0.012], floor, { plain: true })]
     .map((part): Part => ({ ...part, at: [part.at[0], part.at[1], part.at[2] + z - 0.215] }));
-  const leaf = [...slab(width / 2, width, 0.06, colour), disc(0.3, [width / 2, y + height + 0.02, -0.04], lighter(colour, 0.6), 0.03), ball(0.12, [width * 0.86, y + height * 0.62, -0.06], "#ffd23f", { plain: true })];
+  // Clear of the mat on its step (doormats.ts).
+  const leaf = [...slab(width / 2, width, 0.06, colour, 0.07), disc(0.3, [width / 2, y + height + 0.02, -0.04], lighter(colour, 0.6), 0.03), ball(0.12, [width * 0.86, y + height * 0.62, -0.06], "#ffd23f", { plain: true })];
   return { through, leaf, hinge: { x: x - width / 2, z: z - 0.25 } };
 }
 
@@ -141,9 +142,14 @@ export class Builder implements Built {
     this.add(box(0.52, 0.42, 0.03, [x, y + 0.3, z - 0.12], darker(door, 0.35), { plain: true }), disc(0.52, [x, y + 0.5, z - 0.112], darker(door, 0.35), 0.03));
     this.paw(x, y + 0.42, z - 0.145, 0.9, lighter(door, 0.62));
     this.add(ball(0.12, [x + width * 0.36, y + height * 0.62, z - 0.14], "#ffd23f", { plain: true }));
-    // Its step, bare: the door says what it is by itself.
+    // Its step; the mat on it is the style's own (doormats.ts).
     this.add(box(width + 0.5, 0.13, 0.5, [x, y + 0.035, z - 0.28], "#cdbfa3"));
     return this;
+  }
+
+  /** <mat> on the step of the door at height <y> (door). */
+  mat(mat: (at: Spot3, paint: Paint) => Part[], x: number, y: number, z: number): this {
+    return this.add(...mat([x, y + 0.1, z], this.paint));
   }
 
   paw(x: number, y: number, z: number, scale: number, colour: string): this {

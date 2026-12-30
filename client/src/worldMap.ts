@@ -9,8 +9,8 @@ import type { MapPlaceView, RoomSnapshot } from "./types";
  * The island: a 3D picture with a named button on every place, and a line saying what the chosen place is. A place that
  * isn't built yet is on the map, marked "coming soon", but can't be entered.
  */
-export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, goHome: () => void, ownHome = false, goToYard: () => void = goHome): HTMLElement {
-  // A home is on Cat Homes Lane: its pin is "you are here", and leads home only from a home that is not the player's own.
+export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, seeHomes: () => void, ownHome = false): HTMLElement {
+  // A home is on Cat Homes Lane: its pin is "you are here" there, and opens the list of homes from anywhere.
   let inHome: Standing["home"] = null;
   if (room.home) inHome = ownHome ? "own" : "visiting";
   const at: Standing = { roomId: room.roomId, home: inHome };
@@ -83,8 +83,7 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, go
   };
   const leave = (trip: Trip) => {
     if (trip?.kind === "room") travel(trip.roomId);
-    else if (trip?.kind === "home") goHome();
-    else if (trip?.kind === "yard") goToYard();
+    else if (trip) seeHomes();
   };
   go.addEventListener("click", () => selected && leave(tripTo(selected, at)));
 
@@ -104,7 +103,8 @@ export function drawMap(room: RoomSnapshot, travel: (roomId: string) => void, go
       const touch = (event as PointerEvent).pointerType ?? "";
       const again = selected?.id === place.id;
       show(place);
-      if (shouldTravel(again, touch)) leave(tripTo(place, at));
+      const trip = tripTo(place, at);
+      if (shouldTravel(again, touch, trip)) leave(trip);
     });
     marker.addEventListener("pointerenter", (event) => {
       if (event.pointerType === "mouse" && !selected) caption.textContent = place.name;

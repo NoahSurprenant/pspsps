@@ -75,7 +75,7 @@ function isTouch(event: Event): boolean {
   return (event as Partial<PointerEvent>).pointerType === "touch";
 }
 
-/** How open a lid is (0 shut, 1 open) after <seconds> more of swinging towards <open>. */
+/** How open a lid, or a door (doorwayScene.ts), is (0 shut, 1 open) after <seconds> more of swinging towards <open>. */
 export function swingTowards(openness: number, open: boolean, seconds: number): number {
   const step = Math.max(0, seconds) / swingTime;
   return open ? Math.min(1, openness + step) : Math.max(0, openness - step);

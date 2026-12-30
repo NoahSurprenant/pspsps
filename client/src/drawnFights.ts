@@ -4,7 +4,7 @@ import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { backWall } from "./backWall";
 import { hasDoorway } from "./doors";
-import { ajar, indoorDoorway, isDoorFront, leavesOf, opening, outdoorView, posed, throughAndBefore, wide, type Outdoors } from "./doorways";
+import { indoorDoorway, isDoorFront, leavesOf, opening, outdoorView, posed, throughAndBefore, wide, type Outdoors } from "./doorways";
 import { fill, type FloorPoint } from "./floorShape";
 import { groundPatchHeight } from "./groundHeight";
 import { place, worldHeight, type PlacedChunk } from "./overworld";
@@ -363,9 +363,9 @@ export interface Scenery { room: RoomPlan; parts: readonly Part[] }
 
 /**
  * What flickers in <rooms> as they are drawn together: one alone, or all those on the open world's map, their scenery against each other's too.
- * In winter's <snow>, as outdoors then; the doors' leaves <open> so far (radians), as they stand unless a player comes near.
+ * In winter's <snow>, as outdoors then; the doors' leaves <open> so far (radians): shut, unless a player means to use them.
  */
-export function roomFights(rooms: readonly Scenery[], snow = false, open = ajar): string[] {
+export function roomFights(rooms: readonly Scenery[], snow = false, open = 0): string[] {
   const chunks = rooms.map(({ room }) => chunkOf(room));
   const world = rooms.some(({ room }) => room.layout.place) ? chunks : undefined;
   const seen = new Set<string>();

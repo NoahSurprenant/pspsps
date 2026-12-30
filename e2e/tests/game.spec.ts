@@ -945,11 +945,15 @@ test("a cat walks through the café and the shop and back and travels to a room'
   await expect(map).not.toBeVisible();
   await expect(openMap).toBeFocused();
 
-  // Cat Homes Lane takes the cat home; from there the friends list (and its way to friends' homes) is a tap away.
+  // Cat Homes Lane opens the list of homes, the cat's own first (and the lane, once it is there); from home the friends list is a
+  // tap away.
+  const homes = page.getByRole("dialog", { name: "Cat Homes Lane" });
   await openMap.click();
   await map.getByRole("button", { name: "Cat Homes Lane", exact: true }).click();
+  await expect(homes.getByRole("button", { name: "Walk down the lane" })).toHaveCount(0);
+  await homes.getByRole("button", { name: "Your home" }).click();
   await expect(page).toHaveTitle(/'s home · pspsps$/);
-  await expect(map).not.toBeVisible();
+  await expect(homes).not.toBeVisible();
   await page.getByRole("button", { name: "Friends", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Friends" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -968,13 +972,17 @@ test("a cat at home opens the world map, goes out by it, and comes home by it", 
   await goHome(page);
   expect(await roomBarButtons(page)).toEqual(["Friends", "World map", "Worlds"]);
 
-  // At home the player is on Cat Homes Lane, which leads nowhere (they are there); the way out is any other place.
+  // At home the player is on Cat Homes Lane, whose list has the other homes; the way out is any other place.
   const openMap = page.getByRole("button", { name: "World map" });
   const map = page.getByRole("dialog", { name: "World map" });
   await openMap.click();
-  await expect(map.getByRole("button", { name: "Cat Homes Lane, you are here" })).toHaveAttribute("aria-current", "location");
-  await map.getByRole("button", { name: "Cat Homes Lane, you are here" }).click();
-  await expect(map.getByRole("button", { name: "Go home" })).toBeHidden();
+  const lane = map.getByRole("button", { name: "Cat Homes Lane, you are here, see the homes" });
+  const homes = page.getByRole("dialog", { name: "Cat Homes Lane" });
+  await expect(lane).toHaveAttribute("aria-current", "location");
+  await lane.click();
+  await expect(homes.getByText("You're home.")).toBeVisible();
+  await homes.getByRole("button", { name: "Back to the map" }).click();
+  await expect(lane).toBeFocused();
   await map.getByRole("button", { name: "Town Square" }).click();
   await expectRoom(page, "Town Square");
   await expect(map).not.toBeVisible();
@@ -983,6 +991,7 @@ test("a cat at home opens the world map, goes out by it, and comes home by it", 
   await openMap.click();
   await expect(map.getByRole("button", { name: "Town Square, you are here" })).toBeVisible();
   await map.getByRole("button", { name: "Cat Homes Lane", exact: true }).click();
+  await homes.getByRole("button", { name: "Your home" }).click();
   await expect(page).toHaveTitle(/'s home · pspsps$/);
   await expect(map).not.toBeVisible();
 });
@@ -999,11 +1008,11 @@ test("a cat in a friend's home opens the map, and Cat Homes Lane there takes it 
 
     const map = tom.getByRole("dialog", { name: "World map" });
     await tom.getByRole("button", { name: "World map" }).click();
-    // Cat Homes Lane is where the cat is, and still offers the way to its own home.
-    const lane = map.getByRole("button", { name: "Cat Homes Lane, you are here, go to your home" });
+    // Cat Homes Lane is where the cat is, and its list has the way to its own home.
+    const lane = map.getByRole("button", { name: "Cat Homes Lane, you are here, see the homes" });
     await expect(lane).toHaveAttribute("aria-current", "location");
-    // A click goes straight there (a finger first selects the pin, then offers Go home).
     await lane.click();
+    await tom.getByRole("button", { name: "Your home" }).click();
     await expect(tom).toHaveTitle(/'s home · pspsps$/);
     await expect(tom).not.toHaveTitle(`${felix.name}'s home · pspsps`);
     expect(await tom.evaluate(() => window.pspsps?.home()?.ownerId)).toBe(tomId);
@@ -1344,14 +1353,15 @@ test("a cat visiting a friend's home goes back to Town Square when they stop bei
   const tomId = await enterWorld(tom, "Calico");
   const felix = await hubGuest(new URL(tom.url()).origin);
   try {
-    // Felix asks; Tom accepts in his friends list, and visits Felix's home from it.
+    // Felix has only friends in; he asks, Tom accepts in his friends list, and visits Felix's home from it.
+    await felix.hub.invoke("LetIntoHome", "Friends");
     await felix.hub.invoke("AddFriend", tomId);
     await tom.getByRole("button", { name: "Friends", exact: true }).click();
     await tom.getByRole("button", { name: `Accept ${felix.name}` }).click();
     await tom.getByRole("button", { name: `Visit home of ${felix.name}` }).click();
     await expectRoom(tom, `${felix.name}'s home`);
 
-    // Felix ends the friendship: his home is for friends, so Tom is sent back to Town Square, in Calico, and told.
+    // Felix ends the friendship: his home is for friends now, so Tom is sent back to Town Square, in Calico, and told.
     await felix.hub.invoke("RemoveFriend", tomId);
     await expectRoom(tom, "Town Square");
     await expect(tom.getByText(`You and ${felix.name} aren't friends any more`)).toBeVisible();

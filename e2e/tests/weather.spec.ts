@@ -81,7 +81,8 @@ test("one world is always summer and full day, another always rains, a third is 
     await weather("full summer day in Sunny", summerDay);
     await follow("rainy");
     await weather("rain by night in Rainy", rainyNight);
-    expect(await falling(), "all of the rain at once").toBeGreaterThan(200);
+    // With its first frame, not coming in slowly as a shower does (which has fewer than that after two seconds).
+    await expect.poll(falling, { message: "all of the rain at once", timeout: 2000 }).toBeGreaterThan(200);
     await follow("calico");
     await weather("winter in Calico, and no rain brought along", winterNight);
     expect(await page.evaluate(() => document.documentElement.dataset.sameTab), "the page was never loaded anew").toBe("yes");
