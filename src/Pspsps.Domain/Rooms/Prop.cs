@@ -696,6 +696,15 @@ public static class PropKinds
     public const string LaneTreeDark = "lane-tree-dark";
     public const string LaneBlossom = "lane-blossom";
     public const string LaneArchPost = "lane-arch-post";
+    public const string DoorwayOutCafe = "doorway-out-cafe";
+    public const string DoorwayOutClothes = "doorway-out-clothes";
+    public const string DoorwayOutClub = "doorway-out-club";
+    public const string DoorwayOutPizza = "doorway-out-pizza";
+    public const string DoorwayOutPetshop = "doorway-out-petshop";
+    public const string DoorwayOutHotel = "doorway-out-hotel";
+    public const string DoorwayOutMall = "doorway-out-mall";
+    public const string DoorwayOutLighthouse = "doorway-out-lighthouse";
+    public const string DoorwayOutBooks = "doorway-out-books";
     public const string DoorwayCafe = "doorway-cafe";
     public const string DoorwayClothes = "doorway-clothes";
     public const string DoorwayClub = "doorway-club";
@@ -812,6 +821,8 @@ public static class PropKinds
         DoorwayWater, DoorwayToPark, DoorwayArch, DoorwayToPetshop, DoorwayParkShop, DoorwayBoilerPool, DoorwayLighthouse, DoorwayLodge,
         DoorwayPhones, DoorwayLodgeOut, DoorwayPhonesOut, DoorwayToPool, DoorwayToTunnels, DoorwayToPavilion, BoilerWallLadder, LighthouseIronStairs,
         BeaconIronStairs,
+        DoorwayOutCafe, DoorwayOutClothes, DoorwayOutClub, DoorwayOutPizza, DoorwayOutPetshop, DoorwayOutHotel, DoorwayOutMall, DoorwayOutLighthouse,
+        DoorwayOutBooks,
     ];
 
     /// <summary>The kinds made of ice or snow, or played with on it: an overlay that adds one of them is winter's (<see cref="RoomOverlay.BringsWinter"/>).</summary>
