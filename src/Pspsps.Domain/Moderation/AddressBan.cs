@@ -102,6 +102,11 @@ public sealed class AddressBan
             throw new DomainException("That cat wasn't seen on that network.");
         }
 
+        if (seen.IsLocal)
+        {
+            throw new DomainException("That address isn't on the internet: it can't be banned.");
+        }
+
         if (by.PlayerId == player.PlayerId)
         {
             throw new DomainException("You can't moderate yourself.");

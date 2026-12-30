@@ -54,6 +54,7 @@ const CHECKS: Record<Screen["name"], Checks> = {
   "admin-card": { parts: [".sheet"] },
   // The admin page: its own page, which scrolls inside its column.
   "admin-page": { parts: [".admin"] },
+  "admin-player": { parts: [".admin"] },
   "world-map": { parts: [".sheet"], shows: mapLabelsFit },
   "town-square": {
     parts: [".room-bar", ".emote-bar", ".chat-bar", ".fishing"],

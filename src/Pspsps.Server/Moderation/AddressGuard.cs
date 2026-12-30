@@ -6,8 +6,8 @@ namespace Pspsps.Server.Moderation;
 
 /// <summary>
 /// Keeps banned networks out (<see cref="AddressBan"/>): whether a request's or a connection's network is banned, never
-/// for an admin (by the configured list: the owner can't lock themself out), and remembering which networks each player
-/// plays from (never an admin's). Does nothing when network bans are off (<see cref="ClientAddresses"/>).
+/// for an admin (by the configured list: the owner can't lock themself out), and remembering where each player plays from, for
+/// the admins to see (an admin's own too, and a local address, neither ever banned). Does nothing when network bans are off (<see cref="ClientAddresses"/>).
 /// </summary>
 public sealed partial class AddressGuard(
     ClientAddresses addresses,
@@ -20,12 +20,12 @@ public sealed partial class AddressGuard(
     // Past this many players' networks remembered on this pod, the ones saved over an hour ago are dropped.
     private const int ForgetAbove = 10_000;
 
-    // When this pod last saved each player's network: within the hour, the database's copy holds (PlayerAddress.SeenEvery),
+    // The address this pod last saved of each player's network, and when: within the hour, the database's copy holds (PlayerAddress.SeenEvery),
     // so another connection from it saves nothing and reads nothing. Each pod keeps its own copy of this cache, so a
     // player seen on several pods within the hour is saved once per pod rather than once overall; the database's
     // SeenEvery throttle (and SeenAsync's handling of the resulting unique-violation race) still holds regardless, so
     // that is only ever a few extra, harmless writes.
-    private readonly ConcurrentDictionary<(Guid PlayerId, string Network), DateTimeOffset> _saved = new();
+    private readonly ConcurrentDictionary<(Guid PlayerId, string Network), (string Address, DateTimeOffset At)> _saved = new();
 
     /// <summary>The SignalR group of the connections on a network (not an admin's): told at once when it is banned.</summary>
     public static string GroupOf(string addressHash) => "network:" + addressHash;
@@ -50,37 +50,32 @@ public sealed partial class AddressGuard(
     public Task<Sanction?> BanOfAsync(string? addressHash, CancellationToken cancellationToken) =>
         addressHash is null ? Task.FromResult<Sanction?>(null) : bans.BanOfAsync(addressHash, cancellationToken);
 
-    /// <summary>
-    /// Remembers that the player played from the request's network (for 7 days), unless they are an admin. Never throws: a
-    /// network not remembered only can't be banned.
-    /// </summary>
-    public Task SeenAsync(HttpContext http, Guid playerId) => SeenAsync(NetworkOf(http, playerId), playerId);
+    /// <summary>Where the request came from (<see cref="ClientAddresses.SightingOf"/>), to remember; null for nothing to.</summary>
+    public AddressSighting? SightingOf(HttpContext http) => addresses.SightingOf(http);
+
+    /// <summary>Remembers that the player played from where the request came from.</summary>
+    public Task SeenAsync(HttpContext http, Guid playerId) =>
+        SightingOf(http) is { } seen ? SeenAsync(seen, playerId) : Task.CompletedTask;
 
     /// <summary>
-    /// As <see cref="SeenAsync(HttpContext, Guid)"/>, with the network's hash (null: nothing to remember). Saved at most once
-    /// an hour per player and network from this pod.
+    /// Remembers that the player played from there (for 7 days): saved at most once an hour per player and address from this
+    /// pod. Never throws: what isn't remembered only can't be seen, or banned.
     /// </summary>
-    public async Task SeenAsync(string? addressHash, Guid playerId)
+    public async Task SeenAsync(AddressSighting seen, Guid playerId)
     {
-        if (addressHash is null)
-        {
-            return;
-        }
-
+        ArgumentNullException.ThrowIfNull(seen);
         var now = time.GetUtcNow();
-        if (_saved.TryGetValue((playerId, addressHash), out var saved) && now - saved < PlayerAddress.SeenEvery && now >= saved)
+        if (_saved.TryGetValue((playerId, seen.Hash), out var saved) && saved.Address == seen.Address
+            && now - saved.At < PlayerAddress.SeenEvery && now >= saved.At)
         {
             return;
         }
 
         if (_saved.Count > ForgetAbove)
         {
-            foreach (var (key, at) in _saved)
+            foreach (var old in _saved.Where(entry => now - entry.Value.At >= PlayerAddress.SeenEvery))
             {
-                if (now - at >= PlayerAddress.SeenEvery)
-                {
-                    _saved.TryRemove(new KeyValuePair<(Guid, string), DateTimeOffset>(key, at));
-                }
+                _saved.TryRemove(old);
             }
         }
 
@@ -89,12 +84,12 @@ public sealed partial class AddressGuard(
             await using var scope = scopes.CreateAsyncScope();
             // Not a request's token: a sign-in that is done is remembered even if the browser goes meanwhile.
             await scope.ServiceProvider.GetRequiredService<IAddressBanService>()
-                .SeenAsync(playerId, addressHash, CancellationToken.None);
-            _saved[(playerId, addressHash)] = now;
+                .SeenAsync(playerId, seen, CancellationToken.None);
+            _saved[(playerId, seen.Hash)] = (seen.Address, now);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            // The player's ID only: never the network, nor its hash.
+            // The player's ID only: never the address, nor its hash.
             LogNotRemembered(logger, e, playerId);
         }
     }

@@ -840,6 +840,24 @@ plain page of the client's with no 3D scene, served to admins only, reading `/ap
 first, each with its chat; who is banned or muted now, with Lift; and what admins did lately. The game's own bars get
 nothing new.
 
+`/admin` also has every player (`PlayerDirectory`, `/api/admin/players`): the newest seen first, 25 to a page read by the
+server, found by name, an earlier name (an admin's rename and the name a report kept; a player's own renames keep only their
+time), a login's name or email, player ID, or address (a whole one finds everyone on its network, the start of one its
+players), and narrowed to who is online, guests, logins, or the banned and muted. The list is in the order of
+`players.last_known`, a column PostgreSQL works out (`COALESCE(last_seen, created_at)`) and indexes, and each page takes one
+query for its players and one each for their logins, addresses, sanctions and warnings. Who is online is asked of the worlds
+(`IWorldGrain.GetPlayers`, one call a world), and only the players shown are asked for their room (`OnlinePlayers`); a world
+that doesn't answer in 2 seconds shows nobody. A player's page (`/admin#player=<id>`) shows all the game knows of them: their
+logins, when they were seen, their addresses and the other players on each, what they own and won, the reports by and about
+them and their audit trail, with the same Act and Lift as above. Every one of these endpoints is for admins only, and
+answers with `no-store`; what was searched goes in the request's body, so it is in no URL, and so in no request log.
+
+When a player was last in the game (`Player.LastSeen`) is saved as a tab of theirs connects and closes, and every 10 minutes
+for everyone with a tab open on the pod, in one statement (`PlayerSightings`), at most once a minute each and never on a
+move. Each login (`PlayerLogin`) keeps the name its provider gives the account, the email only when the provider gives one
+with the scopes asked for anyway (Google does, Discord doesn't), when it was linked, and when it was last used. Rows from before
+any of this was kept have nulls, which the page shows as "not known yet".
+
 A report is decided on `/admin`: dismissed, or the reported player warned, muted or banned (with a reason, which they
 are shown), which closes the report with that decision, who took it and when (`Report.Dismiss`, `Report.CloseWith`), in
 the same save as the player's moderation (`ModerationService.DecideReportAsync`). A report is decided once (its
@@ -864,18 +882,22 @@ never read plays.
 ### Network bans
 
 A banned guest who clears their cookies would get a new guest cat. So the server remembers the networks each player
-plays from (`PlayerAddress`: player, network, last seen), on guest sign-up, Discord or Google sign-in and every hub
-connection, for 7 days after it last saw them (`PlayerAddress.KeepFor`; saved at most once an hour per network), and
-forgets older ones every hour on every pod (`AddressPruning`, which runs with network bans off too). A network is never
-an address: it is a keyed hash, HMAC-SHA256 with the server's secret `Moderation:AddressKey` (the chart's Secret,
+plays from (`PlayerAddress`: player, network, address, first and last seen), on guest sign-up, Discord or Google sign-in and every hub
+connection, for 7 days after it last saw them (`PlayerAddress.KeepFor`; saved at most once an hour per address, and
+every hour while a tab is open, so a tab open for days keeps its own), and
+forgets older ones every hour on every pod (`AddressPruning`, which runs with network bans off too), the address with
+its row. The address itself is there for the admins to see on the player's page of `/admin`, and for nothing else: a ban, the
+audit trail and the messages between pods have the network only as a keyed hash, HMAC-SHA256 with the server's secret `Moderation:AddressKey` (the chart's Secret,
 `Moderation__AddressKey`, at least 32 characters) of an IPv4 address, or of an IPv6 address's /64 (a household or phone
 gets a whole /64 and picks new addresses in it at will) (`ClientAddresses`). The address is the one ASP.NET Core
 resolved, `HttpContext.Connection.RemoteIpAddress` after `UseForwardedHeaders`, which applies a forwarded header only
 from the proxies configured as trusted (`forwardedHeaders` in the chart): a header a browser sets itself is ignored.
-An address that isn't on the internet (loopback, private, link-local, unique-local, carrier-shared) is never a network:
-it is the server's side of a proxy whose header isn't trusted, where every player would look the same, or a local
-network; the server warns as it starts when network bans are on and no proxy is trusted. An admin's network is never
-kept, and a pod saves a player's network at most once an hour.
+An address that isn't on the internet (loopback, private, link-local, unique-local, carrier-shared) is never a network to
+ban: it is the server's side of a proxy whose header isn't trusted, where every player would look the same, or a local
+network; the server warns as it starts when network bans are on and no proxy is trusted. It is kept all the same, marked as
+local (`PlayerAddress.IsLocal`), so the admins see it; no card offers it to ban, and the Domain refuses to. An admin's own
+address is kept too, but an admin is never held to a network's ban. A pod saves a
+player's address at most once an hour, and at once when it changes within its network. No one connecting waits for it.
 Network bans are on exactly when the key is set, unless `Moderation:AddressBans:Enabled` (the chart's
 `moderation.addressBans.enabled`) says otherwise; asked for with no key, the server refuses to start. What is kept, and
 for how long: [privacy.md](privacy.md). Turned off, the next pruning forgets every network and network ban kept.

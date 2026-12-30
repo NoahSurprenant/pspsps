@@ -10,6 +10,8 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
     /// <summary>The longest shop item ID the database keeps.</summary>
     private const int ItemIdLength = 32;
 
+    private const string LastKnown = Application.Abstractions.PlayerColumns.LastKnown;
+
     public void Configure(EntityTypeBuilder<Player> builder)
     {
         builder.HasKey(p => p.Id);
@@ -32,6 +34,10 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
         builder.Property(p => p.PetDugAt).IsConcurrencyToken();
         // The fire and water suits' old points columns (fire_suit_points, water_suit_points) are no longer mapped: nothing reads
         // or writes them (the columns keep their default of 0). The next change drops them, once no server maps them.
+        // The admins' list of players, newest seen first: a cat not seen since that was kept counts from when it was made. A
+        // column of the database's own, so the list is read in order from its index whichever server wrote the row.
+        builder.Property<DateTimeOffset>(LastKnown).HasComputedColumnSql("COALESCE(last_seen, created_at)", stored: true);
+        builder.HasIndex(LastKnown, nameof(Player.Id));
         // Whatever the code above does, coins never go below zero.
         builder.ToTable(t => t.HasCheckConstraint("ck_players_coins_not_negative", "coins >= 0"));
 
@@ -42,6 +48,8 @@ internal sealed class PlayerConfiguration : IEntityTypeConfiguration<Player>
             login.HasKey(l => new { l.Provider, l.ProviderKey });
             login.Property(l => l.Provider).HasConversion<string>().HasMaxLength(16);
             login.Property(l => l.ProviderKey).HasMaxLength(128);
+            login.Property(l => l.Name).HasMaxLength(PlayerLogin.MaxNameLength);
+            login.Property(l => l.Email).HasMaxLength(PlayerLogin.MaxNameLength);
             // One login per provider per cat, also when two links race past the rule on Player.LinkLogin.
             login.HasIndex("PlayerId", nameof(PlayerLogin.Provider)).IsUnique();
         });

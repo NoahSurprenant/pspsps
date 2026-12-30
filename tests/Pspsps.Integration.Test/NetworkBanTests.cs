@@ -174,7 +174,7 @@ public sealed class NetworkBanTests
     }
 
     [Test]
-    public async Task TheAddress_IsNeverStoredInPlainText()
+    public async Task TheAddress_IsKeptOnlyWithItsPlayersNetwork_NeverInABanTheTrailOrThePlayer()
     {
         const string Address = "203.0.113.47";
         var (_, adminHub) = await AdminAsync();
@@ -186,10 +186,9 @@ public sealed class NetworkBanTests
 
         var db = Game.Get<PspspsDbContext>();
         var rows = new List<string>();
-        // Every row of the tables network bans touch, whole, as text.
+        // Every row of the other tables network bans touch, whole, as text.
         FormattableString[] tables =
         [
-            $"SELECT t::text AS \"Value\" FROM player_addresses AS t",
             $"SELECT t::text AS \"Value\" FROM address_bans AS t",
             $"SELECT t::text AS \"Value\" FROM moderation_entries AS t",
             $"SELECT t::text AS \"Value\" FROM player_moderation AS t",
@@ -202,8 +201,10 @@ public sealed class NetworkBanTests
 
         var bytes = Convert.ToHexStringLower(IPAddress.Parse(Address).GetAddressBytes());
         Assert.That(rows, Has.None.Contains(Address).And.None.Contains(bytes));
-        var kept = await db.PlayerAddresses.AsNoTracking().Where(a => a.PlayerId == felix.Id).Select(a => a.AddressHash).ToListAsync();
-        Assert.That(kept, Is.EqualTo(new[] { Hashes.HashOf(IPAddress.Parse(Address)) }), "a keyed hash of it, only");
+        var row = await db.PlayerAddresses.AsNoTracking().SingleAsync(a => a.PlayerId == felix.Id);
+        Assert.That((row.Address, row.IsLocal), Is.EqualTo((Address, false)));
+        string[] kept = [row.AddressHash];
+        Assert.That(kept, Is.EqualTo(new[] { Hashes.HashOf(IPAddress.Parse(Address)) }), "what its ban goes by: the keyed hash");
         var trail = await db.ModerationEntries.AsNoTracking()
             .Where(e => e.PlayerId == felix.Id && e.Address != null)
             .Select(e => new { e.Kind, e.Address })
@@ -225,12 +226,14 @@ public sealed class NetworkBanTests
         Game.ModerationTime.Advance(TimeSpan.FromDays(7) - TimeSpan.FromSeconds(1));
         await networks.PruneAsync(forgetAll: false, CancellationToken.None);
         var db = Game.Get<PspspsDbContext>();
-        Assert.That(await db.PlayerAddresses.CountAsync(a => a.PlayerId == felix.Id), Is.EqualTo(1), "kept for 7 days");
+        Assert.That(await db.PlayerAddresses.CountAsync(a => a.PlayerId == felix.Id && a.Address == "203.0.113.70"), Is.EqualTo(1),
+            "kept for 7 days, the address with it");
         Assert.That(await db.AddressBans.CountAsync(b => b.PlayerId == felix.Id), Is.Zero, "the day's ban is over: forgotten");
 
         Game.ModerationTime.Advance(TimeSpan.FromSeconds(1));
         await networks.PruneAsync(forgetAll: false, CancellationToken.None);
-        Assert.That(await Game.Get<PspspsDbContext>().PlayerAddresses.CountAsync(a => a.PlayerId == felix.Id), Is.Zero, "then forgotten");
+        Assert.That(await Game.Get<PspspsDbContext>().PlayerAddresses.CountAsync(a => a.PlayerId == felix.Id || a.Address == "203.0.113.70"),
+            Is.Zero, "then forgotten, the address too");
     }
 
     [Test]

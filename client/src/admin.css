@@ -39,7 +39,7 @@ header {
 }
 
 h1 {
-  margin: 0;
+  margin: 0 auto 0 0;
   font-size: 2rem;
 }
 
@@ -244,4 +244,163 @@ button.quiet {
 .check:has(input:focus-visible) {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
+}
+
+
+/* A cat's name, leading to its page (#player=<id>): big enough to tap wherever it stands. */
+a.player-link {
+  min-width: 2.75rem;
+  overflow-wrap: anywhere;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.find {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* The list of players: each row one cat, the whole of it leading to its page. */
+.players > .player-row {
+  position: relative;
+  display: flex;
+  gap: 0.75rem;
+  padding-block: 0.4rem 0.6rem;
+}
+
+.players > .player-row:hover {
+  background: white;
+}
+
+.player-row .player-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+}
+
+.player-row .player-link:focus-visible {
+  outline: none;
+}
+
+.player-row .player-link:focus-visible::after {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.player-row .about {
+  flex: 1;
+  min-width: 0;
+}
+
+.player-row h3,
+.one-player h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+}
+
+.player-row p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+/* The coat's two colours, as the cat wears them: a soft edge, not a line in the row's own, so a white one still shows. */
+.coat {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(42 34 48 / 0.35);
+}
+
+.player-row > .coat {
+  margin-top: 0.6rem;
+}
+
+.badge {
+  padding: 0.1rem 0.7rem;
+  border-radius: 1rem;
+  background: var(--accent);
+  font-size: 0.85rem;
+  font-weight: bold;
+}
+
+.badge.live {
+  background: #b8e6b0;
+}
+
+.pages {
+  justify-content: space-between;
+  margin-top: 0.6rem;
+}
+
+/* A heading the page moves to as it changes, for screen readers to go on from there: not a control, so no ring. */
+h2:focus {
+  outline: none;
+}
+
+/* One player's page. */
+#player-title {
+  margin-top: 0;
+  font-size: 1.6rem;
+  overflow-wrap: anywhere;
+}
+
+.facts,
+.panel {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.facts > div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0 0.75rem;
+  padding: 0.3rem 0;
+}
+
+.facts > div + div {
+  border-top: 1px solid rgb(42 34 48 / 0.15);
+}
+
+.facts dt {
+  font-weight: bold;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.panel > p,
+.one-player .list p {
+  margin: 0;
+}
+
+/* The other cats on an address, each a link with room to tap. */
+.others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+}
+
+.panel > .field,
+.panel > .row {
+  width: 100%;
 }
