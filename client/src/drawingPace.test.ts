@@ -80,7 +80,10 @@ describe("DrawingPace", () => {
     const pace = new DrawingPace(2, 1.75, at60);
     let now = 0;
     // Up to two after steady seconds; then the heavier room, before the step has proved itself.
-    while (pace.scale < 2) pace.frame((now += 16.7));
+    while (pace.scale < 2) {
+      now += 16.7;
+      pace.frame(now);
+    }
     pace.fresh();
     const heavier = play(pace, byPixels(18), 6, { from: Math.ceil(now / 1000) });
     expect(heavier.at(-1)?.scale).toBe(1.75);
