@@ -18,7 +18,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type CatnipHaul, carryLimit, catchReach, halfWidth, leftmost, platformEdge, type Thing, type Thrown } from "./catnip";
 import { circle, hitboxes, Outlines, rect, type Shape } from "./debugShapes";
-import { ball, block, buildSet, drum, furniture } from "./gameSet";
+import { ball, block, buildSet, drum, furniture, joined } from "./gameSet";
 import type { Part } from "./props";
 
 const ink = "#241c2e";
@@ -100,8 +100,8 @@ function backWall(): Part[] {
     // The café's window, with its flower box and awning.
     block(1.4, 3.9, wallFront - 0.04, 2.2, 1.8, 0.1, cream),
     block(1.4, 3.9, wallFront - 0.1, 1.9, 1.5, 0.06, "#bfe6f5"),
-    block(1.4, 3.9, wallFront - 0.14, 0.1, 1.5, 0.04, cream, { outlined: false }),
-    block(1.4, 3.9, wallFront - 0.14, 1.9, 0.1, 0.04, cream, { outlined: false }),
+    block(1.4, 3.9, wallFront - 0.14, 0.1, 1.48, 0.04, cream, { outlined: false }),
+    block(1.4, 3.9, wallFront - 0.14, 1.88, 0.1, 0.04, cream, { outlined: false }),
     block(1.4, 2.85, wallFront - 0.25, 2.3, 0.4, 0.5, "#8a6238"),
     ...[0.5, 0.9, 1.3, 1.7, 2.1, 2.4].map((x, n) => ball(x, 3.15, wallFront - 0.3, 0.32, n % 2 === 0 ? "#f29bc1" : "#ffd84a")),
     block(1.4, 5.05, wallFront - 0.35, 2.6, 0.12, 0.8, green, { turn: [-0.35, 0, 0] }),
@@ -225,7 +225,7 @@ export function truckParts(): Part[] {
     // The open back: corner posts, header, sill, and the door rolled up under the roof.
     ...[near, far].map((z) => block(truckRear + 0.01, body, z, 0.22, height, 0.22, darkGreen)),
     block(truckRear + 0.01, 4.3, depth, 0.24, 0.3, far - near, darkGreen),
-    block(truckRear + 0.01, truckFloor - 0.05, depth, 0.24, 0.14, far - near, darkGreen),
+    block(truckRear + 0.01, truckFloor - 0.05, depth, 0.24, 0.14, far - near + 0.016, darkGreen),
     block(truckRear + 0.15, 3.95, depth, 0.12, 0.45, far - near - 0.2, "#c9ccd1"),
     // The lift plate at the back, the bumper, the lights.
     block(truckRear - 0.4, truckFloor - 0.08, depth, 0.8, 0.08, far - near - 0.2, steel),
@@ -355,7 +355,8 @@ export class CatnipScene {
       sack.setEnabled(n < game.carrying);
       // The stack sways more the higher it goes.
       const sway = Math.sin(game.elapsed * 7 + n * 0.9) * 0.03 * n - moved * n * 0.5;
-      sack.position.set(game.x + sway, 1.85 + n * 0.4, 0);
+      // Every other one stands a little back: swaying, they cross, and would lie in one plane.
+      sack.position.set(game.x + sway, 1.85 + n * 0.4, (n % 2) * 0.035);
       sack.rotation.z = sway * 0.5;
     });
     this.pile.forEach((sack, n) => sack.setEnabled(n < game.total % (pileShown + 1)));
@@ -377,7 +378,8 @@ export class CatnipScene {
         this.flying.set(thing.id, node);
       }
       const spot = flightSpot(thing, game.elapsed);
-      node.position.set(spot.x, spot.y, 0);
+      // Two that cross in the air are never in one plane.
+      node.position.set(spot.x, spot.y, (1 + (thing.id % 4)) * 0.035);
       node.rotation.z = spinOf(thing, game.elapsed);
     }
   }
@@ -443,18 +445,22 @@ export class CatnipScene {
 
   private star(name: string): TransformNode {
     const node = new TransformNode(name, this.scene);
-    for (const turn of [0, Math.PI / 4]) {
-      const arm = this.box("ray", 0.6, 0.6, 0.18, "#ffd84a", node);
+    // One outline round the two squares, whose fronts are level.
+    const rays = joined("rays", [0, Math.PI / 4].map((turn) => {
+      const arm = this.box("ray", 0.6, 0.6, 0.18, "#ffd84a", undefined, false);
       arm.rotation.z = turn;
-    }
+      return arm;
+    }));
+    this.paint(rays, "#ffd84a", true);
+    rays.parent = node;
     this.box("heart", 0.22, 0.22, 0.05, "#d94f6a", node, false).position.z = -0.14;
     return node;
   }
 
-  private box(name: string, width: number, height: number, depth: number, colour: string, parent: TransformNode, outlined = true): Mesh {
+  private box(name: string, width: number, height: number, depth: number, colour: string, parent: TransformNode | undefined, outlined = true): Mesh {
     const mesh = CreateBox(name, { width, height, depth }, this.scene);
     this.paint(mesh, colour, outlined);
-    mesh.parent = parent;
+    if (parent) mesh.parent = parent;
     return mesh;
   }
 
