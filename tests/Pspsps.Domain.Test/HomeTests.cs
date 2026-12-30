@@ -326,6 +326,14 @@ public sealed class HomeTests
         Assert.DoesNotThrow(() => Home.EnsureCanVisit(Owner, home.Visitors, Owner, areFriends: false));
     }
 
+    /// <summary>One from before, which nobody ever changed, keeps what it was.</summary>
+    [Test]
+    public void ANewCatsHome_IsOpenToAnyone_AndOneFromBefore_ToFriends()
+    {
+        Assert.That((Home.OfNewCat(Owner).Visitors, Home.Create(Owner).Visitors), Is.EqualTo((HomeVisitors.Anyone, HomeVisitors.Friends)));
+        Assert.Throws<DomainException>(() => Home.OfNewCat(Guid.Empty));
+    }
+
     [Test]
     public void EnsureCanVisit_SaysWhyNot()
     {

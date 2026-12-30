@@ -9,20 +9,20 @@ public sealed record PlotFound(string PlotId, Guid? MakesRoom);
 /// <summary>
 /// Who gets which plot of the lane. A house stays while its owner is away, until every plot is taken and another player needs
 /// one: then the guest away longest makes room, and with no guest to go, the player away longest. Never anyone online, or
-/// seen in the last few minutes: a page loading again is no leaving.
+/// seen in the last two minutes: a page loading again, or the game updated, is no leaving.
 /// </summary>
 public static class LaneRoom
 {
     /// <summary>How long an owner is away at least before their plot may go to another.</summary>
-    public static readonly TimeSpan AwayAtLeast = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan AwayAtLeast = TimeSpan.FromMinutes(2);
 
     /// <summary>
-    /// A plot for a newcomer among <paramref name="plots"/>: the one <paramref name="wanted"/> if it is free, else the free one
+    /// A plot for a newcomer among <paramref name="plots"/>: the free one
     /// nearest a house of one of their <paramref name="friends"/> (the plots are in the order they stand), else the first that is
     /// free, else one whose owner makes room; null when everyone there is about.
     /// </summary>
     public static PlotFound? Find(
-        IReadOnlyList<string> plots, IReadOnlyCollection<Neighbour> neighbours, string? wanted, DateTimeOffset now,
+        IReadOnlyList<string> plots, IReadOnlyCollection<Neighbour> neighbours, DateTimeOffset now,
         IReadOnlySet<Guid>? friends = null)
     {
         ArgumentNullException.ThrowIfNull(plots);
@@ -31,7 +31,7 @@ public static class LaneRoom
         var free = plots.Where(plot => !taken.Contains(plot)).ToList();
         if (free.Count > 0)
         {
-            return new PlotFound(wanted is not null && free.Contains(wanted) ? wanted : NearestFriends(plots, free, neighbours, friends), null);
+            return new PlotFound(NearestFriends(plots, free, neighbours, friends), null);
         }
 
         return neighbours

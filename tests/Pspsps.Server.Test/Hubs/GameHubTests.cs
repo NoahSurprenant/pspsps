@@ -3521,15 +3521,49 @@ public sealed class GameHubTests
     {
         var clock = new FakeTimeProvider();
         var lane = LaneThat(Task.FromResult<IReadOnlyList<PlotView>>([]));
-        lane.Give(default, default).ReturnsForAnyArgs(new TaskCompletionSource<PlotView?>().Task);
         var hub = Hub(WithALane(), clock);
         await hub.EnterWorld("tabby");
+        lane.Current().Returns(new TaskCompletionSource<IReadOnlyList<PlotView>>().Task);
         _room.ClearReceivedCalls();
 
         var refused = await Assert.ThrowsAsync<HubException>(() => PastItsWaits(hub.GoToMyYard(), clock));
 
         Assert.That(refused!.Message, Does.Contain("couldn't be reached"));
         await _room.DidNotReceiveWithAnyArgs().Leave(default, default!);
+    }
+
+    /// <summary>The lane gives plots by itself: neither the way to it nor an old page's tap on an empty one asks for any.</summary>
+    [Test]
+    public async Task ACatWithoutAHouseOnTheLane_ComesToItsStart_AndGetsNoPlotByIt()
+    {
+        var lane = LaneThat(Task.FromResult<IReadOnlyList<PlotView>>([PlotView.Empty("lane-1", 1)]));
+        var hub = Hub(WithALane());
+        await hub.EnterWorld("tabby");
+
+        var there = await hub.GoToMyYard();
+        var refused = await Assert.ThrowsAsync<HubException>(() => hub.TakePlot("lane-1"));
+
+        Assert.That(there.Notice, Is.Null);
+        Assert.That(refused!.Message, Does.Contain("by itself"));
+        Assert.That(lane.ReceivedCalls().Select(call => call.GetMethodInfo().Name), Is.All.AnyOf(nameof(ILaneGrain.Current), nameof(ILaneGrain.Came)));
+    }
+
+    [TestCase("Anyone")]
+    [TestCase("Friends")]
+    [TestCase("Nobody")]
+    public async Task WhoMayVisit_IsToldTheLane_BeforeAnyoneIsSentOut(string visitors)
+    {
+        var lane = LaneThat(Task.FromResult<IReadOnlyList<PlotView>>([]));
+        _homes.LetInAsync(Tom.Id, Arg.Any<HomeVisitors>(), Arg.Any<CancellationToken>()).Returns(Plan(Tom.Id, "Tom", Enum.Parse<HomeVisitors>(visitors)));
+        var home = HomeOf(Tom.Id);
+
+        await Hub(WithALane()).LetIntoHome(visitors);
+
+        Received.InOrder(() =>
+        {
+            lane.VisitorsChanged(Tom.Id);
+            home.CatsHere();
+        });
     }
 
     [Test]

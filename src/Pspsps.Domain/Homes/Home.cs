@@ -27,10 +27,10 @@ public sealed class Home
     {
     }
 
-    private Home(Guid ownerId)
+    private Home(Guid ownerId, HomeVisitors visitors)
     {
         OwnerId = ownerId;
-        Visitors = DefaultVisitors;
+        Visitors = visitors;
     }
 
     /// <summary>
@@ -67,7 +67,11 @@ public sealed class Home
 
     /// <summary>A player's home as it is before they change anything: no furniture out, and open to their friends.</summary>
     public static Home Create(Guid ownerId) =>
-        ownerId == Guid.Empty ? throw new DomainException("That cat doesn't exist.") : new Home(ownerId);
+        ownerId == Guid.Empty ? throw new DomainException("That cat doesn't exist.") : new Home(ownerId, DefaultVisitors);
+
+    /// <summary>The home a cat is born with, open to any cat until its owner says otherwise.</summary>
+    public static Home OfNewCat(Guid ownerId) =>
+        ownerId == Guid.Empty ? throw new DomainException("That cat doesn't exist.") : new Home(ownerId, HomeVisitors.Anyone);
 
     /// <summary>The way a piece turned <paramref name="quarterTurns"/> quarters faces, in radians (a prop's facing).</summary>
     public static double FacingOf(int quarterTurns) => quarterTurns * Math.PI / 2;
@@ -209,7 +213,10 @@ public sealed class Home
             : "Only friends can visit that home.");
     }
 
-    /// <summary>Who may visit a home never changed: its owner's friends.</summary>
+    /// <summary>
+    /// Who may visit the home of a cat from before homes were open from the start (<see cref="OfNewCat"/>), while its owner
+    /// never changed anything in it (none is kept): their friends, as it always was.
+    /// </summary>
     public const HomeVisitors DefaultVisitors = HomeVisitors.Friends;
 
     private ShopItem EnsureCanPutOut(string itemId, int owned)

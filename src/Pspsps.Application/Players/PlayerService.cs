@@ -5,6 +5,7 @@ using Pspsps.Application.Abstractions;
 using Pspsps.Application.Moderation;
 using Pspsps.Domain;
 using Pspsps.Domain.Dojo;
+using Pspsps.Domain.Homes;
 using Pspsps.Domain.Pets;
 using Pspsps.Domain.Players;
 using Pspsps.Domain.Shop;
@@ -30,6 +31,8 @@ internal sealed class PlayerService(
         var name = DisplayNameRules.FromProfile(profileName, fallback: RandomCatName());
         var player = Player.CreateWithLogin(provider, providerKey, name, RandomFur(), time.GetUtcNow());
         db.Players.Add(player);
+        var home = Home.OfNewCat(player.Id);
+        db.Homes.Add(home);
         try
         {
             await db.SaveChangesAsync(cancellationToken);
@@ -38,6 +41,7 @@ internal sealed class PlayerService(
         {
             // Another request gave the login a cat (a guest linking it, a sign-in in another browser) since the check
             // above: that cat is the one this login plays.
+            db.Forget(home);
             db.Forget(player);
             var winner = await OwnerAsync(provider, providerKey, cancellationToken);
             if (winner is null)
@@ -170,6 +174,7 @@ internal sealed class PlayerService(
     {
         var player = Player.CreateGuest(RandomCatName(), RandomFur(), time.GetUtcNow());
         db.Players.Add(player);
+        db.Homes.Add(Home.OfNewCat(player.Id));
         await db.SaveChangesAsync(cancellationToken);
         return PlayerProfile.From(player);
     }
