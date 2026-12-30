@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readoutLines } from "./fpsReadout";
 
 // Only the words are looked at here: no engine.
-vi.mock("./sharpEngine", () => ({ drawnNow: new Map() }));
+vi.mock("./sharpEngine", () => ({ drawnNow: new Set() }));
 
 describe("readoutLines", () => {
   const room = { of: "room" as const, scale: 1.75, width: 682, height: 1477, fps: 29 };

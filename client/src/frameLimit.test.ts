@@ -46,8 +46,21 @@ describe("fpsToHold", () => {
   it("is what was chosen, or sixty with a mouse", () => {
     expect(fpsToHold("auto", true, 120)).toBe(30);
     expect(fpsToHold("auto", false, 144)).toBe(60);
-    expect(fpsToHold("30", false, 144)).toBe(30);
+    expect(fpsToHold("30", false, 144)).toBeCloseTo(28.8);
     expect(fpsToHold("unlimited", true, 144)).toBe(144);
+  });
+
+  // Held to 60 there, a phone that draws every frame it is let would sink to its least.
+  it("is what the limiter lets through on a screen whose rate isn't a multiple of it", () => {
+    for (const screen of [50, 60, 75, 90, 100, 120, 144, 165]) {
+      for (const rate of ["30", "60"] as const) {
+        const holds = fpsToHold(rate, true, screen);
+        expect(Math.abs(holds - drawn(Number(rate), screen)), `${rate} on ${screen}`).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(fpsToHold("60", true, 90)).toBe(45);
+    expect(fpsToHold("60", true, 144)).toBe(48);
+    expect(fpsToHold("60", true, 120)).toBe(60);
   });
 
   it("is no more than the screen shows: a phone saving its battery", () => {

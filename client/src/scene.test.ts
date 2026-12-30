@@ -892,7 +892,8 @@ describe("RoomScene", () => {
       return [gui.idealWidth, gui.idealRatio, doorLabels[0]?.label.fontSizeInPixels, doorLabels[0]?.label.outlineWidth];
     };
     const width = engine.getRenderWidth();
-    expect(words()).toEqual([width, 1, 14, 3]);
+    // At one, as Babylon starts out: no ideal width at all.
+    expect(words()).toEqual([0, 1, 14, 3]);
 
     vi.spyOn(engine, "getHardwareScalingLevel").mockReturnValue(0.5);
     engine.onResizeObservable.notifyObservers(engine);

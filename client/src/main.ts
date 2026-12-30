@@ -115,14 +115,13 @@ async function makeStage(): Promise<RoomScene> {
   // Babylon makes the canvas a Tab stop (tabindex 1), again whenever the pointer moves over it; the room is played
   // with the pointer and the buttons, so it isn't a stop at all.
   drawAs(scale, readoutAsked(openedWith), () => frameRate);
-  const { engine, picture, frame, dispose } = sharpEngine(canvas, "room", { stencil: true, canvasTabIndex: -1 });
+  const { engine, frame, fresh, dispose } = sharpEngine(canvas, "room", { stencil: true, canvasTabIndex: -1 });
   let made: RoomScene;
   try {
     const touch = matchMedia("(pointer: coarse)").matches;
     made = new RoomScene(engine, undefined, touch, () => maxFps(frameRate, touch));
     made.beforeFrame = frame;
-    // What a room takes to be drawn at first is not how fast it is drawn after.
-    made.onShown = () => picture.rest();
+    made.onShown = fresh;
     // Outdoors is lit by the hour of the player's own clock (?hour= to see another; noon under automation).
     made.hourNow = hourClock(openedWith, navigator.webdriver);
     // And under the world's weather (?weather= to see one; clear under automation), with thunder unless automated.

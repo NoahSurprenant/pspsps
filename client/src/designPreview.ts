@@ -19,7 +19,7 @@ export function previewParts(design: PropDesign): Part[] {
 }
 
 export function designPreview(canvas: HTMLCanvasElement): DesignPreview {
-  const { engine, frame, dispose } = sharpEngine(canvas, "room");
+  const { engine, frame, dispose } = sharpEngine(canvas, "design");
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.75, 0.89, 0.95, 1);
   // From the front (-Z), a little above, as the game's camera sees a room.
@@ -44,6 +44,7 @@ export function designPreview(canvas: HTMLCanvasElement): DesignPreview {
         camera.radius = Math.max(box.extendSizeWorld.length() * 3.2, 1.5);
         camera.lowerRadiusLimit = 0.5;
       }
+      engine.resize();
     },
     dispose,
   };

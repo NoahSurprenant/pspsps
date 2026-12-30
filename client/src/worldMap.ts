@@ -148,7 +148,7 @@ async function startPicture(canvas: HTMLCanvasElement, places: MapPlaceView[]): 
   try {
     const [{ sharpEngine }, { drawIsland }] = await Promise.all([import("./sharpEngine"), import("./islandScene")]);
     if (!canvas.isConnected) return undefined;
-    const island = drawIsland(sharpEngine(canvas, "still", { canvasTabIndex: -1 }), places);
+    const island = drawIsland(sharpEngine(canvas, "map", { canvasTabIndex: -1 }), places);
     // The sheet takes its canvas away when it closes.
     const watch = new MutationObserver(() => {
       if (!canvas.isConnected) {

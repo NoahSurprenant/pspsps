@@ -33,8 +33,9 @@ export function showReadout(asked: ScaleAsked, chosen: () => FrameRate): void {
     // A sheet lies over the page, whatever the page's order: the readout goes in the one on top.
     const home = [...document.querySelectorAll("dialog[open]")].at(-1) ?? document.body;
     if (box.parentElement !== home) home.append(box);
-    const pictures = [...drawnNow].filter(([, { of }]) => of !== "still").map(([picture, { of, engine }]) =>
-      ({ of, scale: picture.scale, width: engine.getRenderWidth(), height: engine.getRenderHeight(), fps: picture.fps(now) }));
+    const pictures = [...drawnNow].filter(({ of }) => of !== "map").map(({ of, engine, frames }) => ({
+      of, scale: 1 / engine.getHardwareScalingLevel(), width: engine.getRenderWidth(), height: engine.getRenderHeight(), fps: frames.filter((at) => at > now - 1000).length,
+    }));
     box.textContent = readoutLines(window.devicePixelRatio, chosen(), touch, asked, pictures).join("\n");
   }, 500);
 }

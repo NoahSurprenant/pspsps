@@ -32,12 +32,13 @@ describe("scaleAsked", () => {
     expect(scaleAsked("", tab(), false)).toBe("off");
   });
 
-  it("is ended by ?scale=off, and by nothing it doesn't know", () => {
-    const mine = tab();
-    scaleAsked("?scale=2", mine, false);
-    expect(["?scale=", "?scale=lots", "?scale=0"].map((search) => scaleAsked(search, mine, false))).toEqual([2, 2, 2]);
-    expect(scaleAsked("?scale=off", mine, false)).toBe("off");
-    expect(scaleAsked("", mine, false)).toBe("off");
+  it("is ended by ?scale=off, and by anything it doesn't understand", () => {
+    for (const search of ["?scale=off", "?scale=", "?scale", "?scale=lots", "?scale=0", "?scale=-2", "?scale=AUTO"]) {
+      const mine = tab();
+      scaleAsked("?scale=2", mine, false);
+      expect(scaleAsked(search, mine, false), search).toBe("off");
+      expect(scaleAsked("", mine, false), `${search}, then a plain address`).toBe("off");
+    }
   });
 
   it("is still what the address says where the browser refuses storage", () => {

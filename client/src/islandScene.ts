@@ -23,7 +23,7 @@ const sea = "#6cbcd8";
 /** The outline round everything on the map, in map units: the rooms' own is too fine to see from this far. */
 const edge = 0.14;
 
-export function drawIsland({ engine, picture, frame, dispose }: SharpEngine, places: readonly MapPlaceView[]): IslandScene {
+export function drawIsland({ engine, frame, stale, dispose }: SharpEngine, places: readonly MapPlaceView[]): IslandScene {
   const scene = new Scene(engine);
   scene.clearColor = Color4.FromColor3(Color3.FromHexString(sea), 1);
   scene.autoClear = true;
@@ -44,7 +44,7 @@ export function drawIsland({ engine, picture, frame, dispose }: SharpEngine, pla
   // drawn before that.
   scene.executeWhenReady(() => (dirty = true));
   engine.runRenderLoop(() => {
-    if ((dirty || picture.stale) && !disposed) {
+    if ((dirty || stale()) && !disposed) {
       dirty = false;
       frame();
       scene.render();

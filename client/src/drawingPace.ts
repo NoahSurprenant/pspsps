@@ -6,8 +6,12 @@ import { scaleSteps } from "./drawingScale";
 const windowLength = 1500;
 const windowFrames = 8;
 const longestWindow = 4000;
-/** A wait between two frames longer than this (ms) is a hidden tab or a stopped page, not a slow picture. */
+/**
+ * A wait between two frames longer than this (ms) is a stopped page, not a slow picture, unless the next is as long: a device may be that slow. Longer than
+ * the second, it is always one: the device slept.
+ */
 const pause = 1000;
+const asleep = 10_000;
 /** Frames in the first moments (ms) of a room, and just after a change of scale, say nothing: shaders are made, buffers laid out. */
 const loadingRest = 2000;
 const changeRest = 500;
@@ -19,6 +23,8 @@ const steadyFor = 20_000;
 const carefulFor = 5000;
 /** How many times a step up may fail before that step is left alone. */
 const mostTries = 2;
+/** How long (ms) a picture whose pixels weren't to blame is left at its scale before it is judged again; three times as long each time. */
+const blamelessFor = 60_000;
 /** Fewer pixels help if frames come at least this much faster at the bottom than where the way down began. */
 const helped = 1.1;
 
@@ -45,8 +51,10 @@ export class DrawingPace {
   private readonly failures = new Map<number, number>();
   /** Where the way down began, and how long its frames took. */
   private fell: { step: number; gap: number } | undefined;
-  /** Fewer pixels didn't help: the picture is slow for another reason (the processor, a phone saving its battery). */
-  private pixelsBlameless = false;
+  /** Fewer pixels didn't help: until then (ms) the picture is taken to be slow for another reason (the processor, a phone saving its battery). */
+  private blamelessUntil = -Infinity;
+  private blameless = blamelessFor;
+  private wasPaused = false;
 
   /** <fps> is the frame rate to hold, read at each judgement; <start> is the scale to begin at, low only out of care or (not <careful>) for a reason. */
   constructor(top: number, start: number, private readonly fps: () => number, careful = false) {
@@ -65,9 +73,10 @@ export class DrawingPace {
     const gap = this.last === undefined ? undefined : now - this.last;
     this.last = now;
     this.quietUntil ??= now + loadingRest;
-    if (gap === undefined || gap > pause) {
+    if (gap === undefined || this.isPause(gap)) {
       this.rest();
       this.last = now;
+      this.wasPaused = gap !== undefined && gap <= asleep;
       this.quietUntil = now + (gap === undefined ? loadingRest : changeRest);
     } else if (now >= this.quietUntil) {
       this.since ??= now - gap;
@@ -77,6 +86,13 @@ export class DrawingPace {
     return this.scale;
   }
 
+  /** Whether so long a wait is a pause: the second in a row is a slow picture. */
+  private isPause(gap: number): boolean {
+    const slowAgain = this.wasPaused && gap > pause && gap <= asleep;
+    if (gap <= pause) this.wasPaused = false;
+    return gap > pause && !slowAgain;
+  }
+
   /** What was timed is forgotten, and the first moments after don't count: a room loads, the tab was hidden. */
   rest(): void {
     this.forget();
@@ -84,20 +100,34 @@ export class DrawingPace {
     this.quietUntil = undefined;
     this.slowWindows = 0;
     this.steadySince = undefined;
+    this.wasPaused = false;
+    // What comes next may be slower for a reason of its own: it is no trial of the step gone up to, nor of the way down.
+    this.trying = false;
+    this.fell = undefined;
   }
 
-  /** The screen changed (another monitor, the browser's zoom, a turned phone): the same scale, as near as the new screen has it. */
-  retop(top: number): void {
+  /** Another room is shown: judged as if none had been before, at the scale it is at. */
+  fresh(): void {
+    this.rest();
+    this.forgive();
+  }
+
+  private forgive(): void {
+    this.blamelessUntil = -Infinity;
+    this.blameless = blamelessFor;
+  }
+
+  /** The screen changed (another monitor, the browser's zoom, a turned phone): the same scale, as near as the new screen has it, or up from <from>. */
+  retop(top: number, from?: number): void {
     this.rest();
     // A phone's address bar going away changes nothing here: what was learned of the steps holds.
-    if (top === this.steps.at(-1)) return;
+    if (top === this.steps.at(-1) && from === undefined) return;
+    this.forgive();
     const [scale, wasTop] = [this.scale, this.step === this.steps.length - 1];
     this.steps = scaleSteps(top);
     this.ceiling = this.steps.length - 1;
     this.failures.clear();
-    this.step = wasTop ? this.ceiling : this.stepAt(scale);
-    this.trying = false;
-    this.fell = undefined;
+    this.step = wasTop && from === undefined ? this.ceiling : this.stepAt(from ?? scale);
   }
 
   private stepAt(scale: number): number {
@@ -126,12 +156,13 @@ export class DrawingPace {
       return;
     }
     this.slowWindows++;
-    if (this.pixelsBlameless || (this.slowWindows < 2 && late < verySlow)) return;
+    if (now < this.blamelessUntil || (this.slowWindows < 2 && late < verySlow)) return;
     if (this.step > 0) {
       this.fell ??= { step: this.step, gap };
       this.go(Math.max(0, this.step - (late >= verySlow ? 2 : 1)), now);
     } else if (this.fell && gap * helped > this.fell.gap) {
-      this.pixelsBlameless = true;
+      this.blamelessUntil = now + this.blameless;
+      this.blameless *= 3;
       this.go(this.fell.step, now);
     }
   }

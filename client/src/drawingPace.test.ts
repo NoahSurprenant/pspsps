@@ -48,12 +48,44 @@ describe("DrawingPace", () => {
     expect(scales(play(new DrawingPace(2, 2, at60), byPixels(60), 10)).slice(0, 2)).toEqual([2, 1.5]);
   });
 
-  it("goes back up when lowering it doesn't help, and leaves it: something else is slow", () => {
-    const seen = play(new DrawingPace(2, 2, at60), () => 33, 300);
+  it("goes back up when lowering it doesn't help, and leaves it for a while: something else is slow", () => {
+    const seen = play(new DrawingPace(2, 2, at60), () => 33, 60);
 
     expect(seen.at(-1)?.scale).toBe(2);
     // Once down to one, and back.
     expect(seen.length).toBeLessThanOrEqual(6);
+  });
+
+  it("judges it afresh a while after, less often each time, and at once in another room", () => {
+    // Slow for the processor's sake for half a minute, then for its pixels.
+    const device: Device = (scale, second) => (second < 30 ? 33 : byPixels(22)(scale, second));
+    const pace = new DrawingPace(2, 2, at60);
+    expect(play(pace, device, 60).at(-1)?.scale).toBe(2);
+    expect(play(pace, device, 90, { from: 60 }).at(-1)?.scale).toBeLessThan(2);
+
+    const next = new DrawingPace(2, 2, at60);
+    expect(play(next, device, 30).at(-1)?.scale).toBe(2);
+    next.fresh();
+    expect(play(next, device, 15, { from: 30 }).at(-1)?.scale).toBeLessThan(2);
+
+    // Slow for the processor's sake for ten minutes: three times down and back, no more.
+    expect(play(new DrawingPace(2, 2, at60), () => 33, 600).filter(({ scale }) => scale === 1).length).toBeLessThanOrEqual(3);
+  });
+
+  it("comes down on a device so slow that each frame takes over a second", () => {
+    expect(play(new DrawingPace(2, 2, at60), byPixels(1500), 60).at(-1)?.scale).toBe(1);
+  });
+
+  it("holds nothing against a step up that a heavier room came after", () => {
+    const pace = new DrawingPace(2, 1.75, at60);
+    let now = 0;
+    // Up to two after steady seconds; then the heavier room, before the step has proved itself.
+    while (pace.scale < 2) pace.frame((now += 16.7));
+    pace.fresh();
+    const heavier = play(pace, byPixels(18), 6, { from: Math.ceil(now / 1000) });
+    expect(heavier.at(-1)?.scale).toBe(1.75);
+    // Once it is lighter again, two is reached at the first try as if never failed: twenty steady seconds, not sixty.
+    expect(play(pace, byPixels(5), 25, { from: Math.ceil(now / 1000) + 6 }).at(-1)?.scale).toBe(2);
   });
 
   it("holds the frame rate that was chosen, not more: 30 a second is enough where 30 was asked for", () => {

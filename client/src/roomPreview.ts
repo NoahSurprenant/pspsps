@@ -22,9 +22,10 @@ export function roomPreview(canvas: HTMLCanvasElement): RoomPreview {
   let scene: Promise<{ show: (snapshot: RoomSnapshot) => void }> | undefined;
   const make = async (): Promise<{ show: (snapshot: RoomSnapshot) => void }> => {
     const [{ sharpEngine }, { RoomScene }] = await Promise.all([import("./sharpEngine"), import("./scene")]);
-    const { engine, frame } = sharpEngine(canvas, "room", { stencil: true, canvasTabIndex: -1 });
+    const { engine, frame, fresh } = sharpEngine(canvas, "room", { stencil: true, canvasTabIndex: -1 });
     const made = new RoomScene(engine, undefined, false);
     made.beforeFrame = frame;
+    made.onShown = fresh;
     made.markArrival = true;
     return made;
   };

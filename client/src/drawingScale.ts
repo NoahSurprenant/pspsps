@@ -13,14 +13,18 @@ const ordinaryScale = 1.5;
 /** The most pixels a picture is drawn with, as a 4K screen has: past it the scale comes down, so a huge window doesn't fill the graphics memory. */
 const mostPixels = 3840 * 2160;
 
+/** The most a picture <width> by <height> CSS pixels is drawn at to stay within a 4K screen's pixels, though never under the least. */
+export function mostWithin(width: number, height: number): number {
+  return Math.max(leastScale, Math.sqrt(mostPixels / Math.max(1, width * height)));
+}
+
 /**
  * The most a picture <width> by <height> CSS pixels is drawn at on a screen with <density> pixels to a CSS pixel (the browser's zoom counts). A <game>
  * is never held under the screen's own density, which games have always been drawn at.
  */
 export function topScale(density: number, width: number, height: number, game = false): number {
   const sharp = density < 1 ? ordinaryScale * density : Math.max(ordinaryScale, density);
-  const room = Math.sqrt(mostPixels / Math.max(1, width * height));
-  return Math.max(leastScale, Math.min(mostScale, sharp, room), game ? density : 0);
+  return Math.max(leastScale, Math.min(mostScale, sharp, mostWithin(width, height)), game ? density : 0);
 }
 
 /** The scales between the least and <top>, a quarter apart: each step is too small to see as a jump. */

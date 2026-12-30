@@ -24,15 +24,26 @@ export function maxFps(rate: FrameRate, touch: boolean): number | undefined {
   return rate === "unlimited" ? undefined : Number(rate);
 }
 
+/** A frame may come this share of its gap early and still be drawn: display frames land a hair before the exact gap. */
+const early = 0.9;
+
 /**
- * Frames a second a picture is expected to hold, for how many pixels it is drawn at (drawingPace.ts): what was chosen, no more than the screen shows
- * (<screen>). Automatic with a mouse is every frame, but sixty are enough to be smooth. A game draws every frame whatever was chosen, so <game> leaves
- * the touch screen's thirty out.
+ * Frames a second the limiter lets through at <limit> on a screen that shows <screen>: it draws every so many of the screen's frames, so 60 on a
+ * screen of 90 is every other one, 45. Where a frame comes just as early as it may, it is taken to be skipped.
+ */
+function letThrough(limit: number, screen: number): number {
+  return screen / Math.max(1, Math.ceil((screen / limit) * early + 0.05));
+}
+
+/**
+ * Frames a second a picture is expected to hold, for how many pixels it is drawn at (drawingPace.ts), on a screen that shows <screen>: what the
+ * limiter gives of what was chosen. Automatic with a mouse is every frame, but sixty are enough to be smooth. A <game> draws every frame whatever was
+ * chosen: thirty are enough where thirty was, and a touch screen's automatic thirty is only the rooms'.
  */
 export function fpsToHold(rate: FrameRate, touch: boolean, screen: number, game = false): number {
   const limit = maxFps(rate, touch && !game);
-  const wanted = limit ?? (rate === "unlimited" ? Infinity : 60);
-  return Math.min(wanted, screen);
+  if (limit !== undefined && !game) return letThrough(limit, screen);
+  return Math.min(limit ?? (rate === "unlimited" ? Infinity : 60), screen);
 }
 
 /** Says whether a frame arriving at <now> (ms) should be drawn, remembering it when so. <limit> is read every frame. */
@@ -40,8 +51,7 @@ export function frameLimiter(limit: () => number | undefined): (now: number) => 
   let last = -Infinity;
   return (now) => {
     const fps = limit();
-    // A little early is fine: display frames land a hair before the exact gap, and would otherwise be skipped for 60.
-    if (fps !== undefined && now - last < (1000 / fps) * 0.9) {
+    if (fps !== undefined && now - last < (1000 / fps) * early) {
       return false;
     }
     last = now;

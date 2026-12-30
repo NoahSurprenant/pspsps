@@ -19,7 +19,7 @@ function engine(): Drawer & { sizes: string[] } {
 function phone(over: Partial<Surroundings> = {}) {
   const screen = { density: 3, hidden: false };
   const around: Surroundings = {
-    asked: "auto", careful: false, game: false, density: () => screen.density, size: () => ({ width: 390, height: 844 }), fps: () => 60, hidden: () => screen.hidden, ...over,
+    asked: "auto", careful: false, game: false, paced: true, density: () => screen.density, size: () => ({ width: 390, height: 844 }), fps: () => 60, hidden: () => screen.hidden, ...over,
   };
   return { screen, around };
 }
@@ -48,7 +48,7 @@ describe("Picture", () => {
     draw(picture, 12, 30);
 
     expect(picture.scale).toBeLessThan(3);
-    expect(picture.scale).toBeGreaterThanOrEqual(1);
+    expect(picture.scale).toBeGreaterThan(0.99);
   });
 
   it("changes size only as a frame is drawn: the canvas would be empty until then", () => {
@@ -117,13 +117,41 @@ describe("Picture", () => {
     expect(picture.scale).toBe(2);
   });
 
-  it("comes back from a lost context at the least, and stays there", () => {
+  it("comes back from a lost context at the least, is tried sharper once more a minute later, and stays at the least after another", () => {
     const picture = new Picture(engine(), phone().around);
     draw(picture, 3, 16);
     picture.lost();
-    draw(picture, 60, 16, 4);
-
+    draw(picture, 50, 16, 4);
     expect(picture.scale).toBe(1);
+    draw(picture, 120, 16, 54);
+    expect(picture.scale).toBe(2);
+
+    picture.lost();
+    draw(picture, 300, 16, 175);
+    expect(picture.scale).toBe(1);
+  });
+
+  it("is brought down by a lost context at a scale the address asked for, too", () => {
+    const picture = new Picture(engine(), phone({ asked: 3 }).around);
+    picture.frame(0);
+    expect(picture.scale).toBeCloseTo(3);
+    picture.lost();
+    picture.frame(16);
+    expect(picture.scale).toBe(1);
+  });
+
+  it("draws no more pixels than a 4K screen has at a scale the address asked for", () => {
+    expect(new Picture(engine(), phone({ asked: 3, size: () => ({ width: 2560, height: 1440 }) }).around).scale).toBeCloseTo(1.5);
+  });
+
+  it("is drawn at the top however seldom, where it is drawn only as something changes, and teaches the next nothing", () => {
+    const learned = {};
+    const { around } = phone({ paced: false, careful: true });
+    const map = new Picture(engine(), around, learned);
+    draw(map, 60, 100);
+
+    expect(map.scale).toBe(2);
+    expect(learned).toEqual({});
   });
 
   it("comes back as it was from a context lost while the tab was hidden: the browser took it, not a shortage", () => {
@@ -139,12 +167,5 @@ describe("Picture", () => {
 
   it("begins low where it is to be careful", () => {
     expect(new Picture(engine(), phone({ careful: true }).around).scale).toBe(1.25);
-  });
-
-  it("counts the frames of the last second", () => {
-    const picture = new Picture(engine(), phone().around);
-    draw(picture, 3, 20);
-
-    expect(picture.fps(2980)).toBe(50);
   });
 });

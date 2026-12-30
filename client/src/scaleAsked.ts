@@ -8,14 +8,16 @@ export const unasked: ScaleAsked = "off";
 
 const key = "pspsps.scale";
 
+/** What was said; anything not understood is off, and nothing said is nothing. */
 function read(said: string | null): ScaleAsked | undefined {
-  if (said === "auto" || said === "off") return said;
+  if (said === null) return undefined;
+  if (said === "auto") return said;
   const scale = Number(said);
-  return scale > 0 ? Math.min(3, Math.max(0.5, scale)) : undefined;
+  return scale > 0 ? Math.min(3, Math.max(0.5, scale)) : "off";
 }
 
 /**
- * ?scale=auto, or a number from a half to 3, in the address; ?scale=off ends it. Kept in <tab> (its sessionStorage) until the tab closes, as
+ * ?scale=auto, or a number from a half to 3, in the address; ?scale=off, or anything else, ends it. Kept in <tab> (its sessionStorage) until the tab closes, as
  * signing in goes to another site and comes back to a plain address. Left out: <unasked>, but off under automation (<webdriver>), whose pictures
  * are compared with each other.
  */

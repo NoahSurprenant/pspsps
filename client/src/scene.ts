@@ -844,7 +844,9 @@ export class RoomScene {
    */
   private keepWordsTheirSize(gui: AdvancedDynamicTexture): void {
     const fit = (): void => {
-      gui.idealWidth = this.engine.getRenderWidth() * this.engine.getHardwareScalingLevel();
+      const level = this.engine.getHardwareScalingLevel();
+      // At one there is nothing to scale: none is Babylon's own start.
+      gui.idealWidth = level === 1 ? 0 : this.engine.getRenderWidth() * level;
       for (const control of gui.getDescendants()) this.inkLines(control);
     };
     fit();
