@@ -48,6 +48,8 @@ internal sealed class WorldGrain(
 
     public Task<int> GetPopulation() => Task.FromResult(_population.Count);
 
+    public Task<IReadOnlyList<Guid>> GetPlayers() => Task.FromResult<IReadOnlyList<Guid>>([.. _population.Players]);
+
     private Task RemoveExpired()
     {
         var expired = _population.RemoveExpired(time.GetUtcNow());

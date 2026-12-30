@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Pspsps.Infrastructure.Migrations;
 
 /// <inheritdoc />
-public partial class _20261230072123_HousesOnTheLane : Migration
+public partial class _20261230081641_HousesOnTheLane : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

@@ -11,7 +11,10 @@ const dojos = ["**/elementDojos.spec.ts", "**/lane.spec.ts"];
 // server and point this at it).
 export default defineConfig({
   testDir: "tests",
-  testMatch: { layout, accessibility, world, dojos }[suite ?? ""],
+  testMatch: { layout, accessibility, world, "world-play": world, dojos }[suite ?? ""],
+  // The tour that pictures every room takes as long as all that is played there: each has a runner, and publishes the rooms first.
+  grep: suite === "world" ? /@publish|@tour/ : undefined,
+  grepInvert: suite === "world-play" ? /@tour/ : undefined,
   testIgnore: suite === "gameplay" ? [layout, accessibility, world, ...dojos] : undefined,
   timeout: 60_000,
   expect: { timeout: 15_000 },

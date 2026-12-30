@@ -24,6 +24,7 @@ public sealed class WorldPopulationTests
         Assert.That(population.TryEnter(Tom, TabB, Now), Is.True);
 
         Assert.That(population.Count, Is.EqualTo(1));
+        Assert.That(population.Players, Is.EqualTo(new[] { Tom }));
     }
 
     [Test]

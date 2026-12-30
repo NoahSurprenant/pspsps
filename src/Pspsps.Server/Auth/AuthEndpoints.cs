@@ -9,7 +9,7 @@ using Pspsps.Server.Moderation;
 
 namespace Pspsps.Server.Auth;
 
-public static class AuthEndpoints
+public static partial class AuthEndpoints
 {
     public static void MapAuthEndpoints(this WebApplication app, IReadOnlyList<string> providers)
     {
@@ -56,7 +56,7 @@ public static class AuthEndpoints
 
             if (intent.LinkToPlayer is { } playerId)
             {
-                return Results.Redirect(await LinkAsync(http.User, playerId, provider, key, players, ct));
+                return Results.Redirect(await LinkAsync(http, playerId, provider, key, external.Principal!, players, ct));
             }
 
             // From a banned network, only an admin signs in (the owner can't lock themself out), and a new login gets no
@@ -69,6 +69,7 @@ public static class AuthEndpoints
 
             var name = external.Principal!.FindFirstValue(ClaimTypes.Name);
             var player = await players.SignInWithLoginAsync(provider, key, name, ct);
+            await SignedInAsync(http, players, player.Id, provider, external.Principal!);
             await networks.SeenAsync(http, player.Id);
             await http.SignInAsync(AuthSetup.GameScheme, PlayerClaims.For(player), AuthSetup.Persistent());
             return Results.Redirect(AuthRedirects.Home);
@@ -157,6 +158,29 @@ public static class AuthEndpoints
         return (MeView.From(player, moderation.IsAdmin(player.Id), standing), standing.Ban);
     }
 
+    // What the provider said of the account, with the scopes asked for anyway: its name, and its email when it gives one
+    // (Google does, Discord doesn't). Kept for the admins (docs/privacy.md); the player is signed in whether it could be or not.
+    private static async Task SignedInAsync(
+        HttpContext http, IPlayerService players, Guid playerId, LoginProvider provider, ClaimsPrincipal account)
+    {
+        try
+        {
+            // Not the request's token: a sign-in that is done is kept even if the browser goes meanwhile.
+            await players.SignedInAsync(
+                playerId, provider, account.FindFirstValue(ClaimTypes.Name), account.FindFirstValue(ClaimTypes.Email),
+                CancellationToken.None);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // The player's ID only: never the account's name or email.
+            LogSignInNotKept(
+                http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(AuthEndpoints)), e, playerId);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't keep when player {PlayerId} signed in, and as whom")]
+    private static partial void LogSignInNotKept(ILogger logger, Exception exception, Guid playerId);
+
     private static string? SchemeFor(IReadOnlyList<string> providers, string provider) =>
         providers.FirstOrDefault(p => string.Equals(p, provider, StringComparison.OrdinalIgnoreCase));
 
@@ -166,15 +190,20 @@ public static class AuthEndpoints
     /// player stays signed in as themselves either way; a login that already has a cat is refused, never merged.
     /// </summary>
     private static async Task<string> LinkAsync(
-        ClaimsPrincipal user, Guid playerId, LoginProvider provider, string key, IPlayerService players,
+        HttpContext http, Guid playerId, LoginProvider provider, string key, ClaimsPrincipal account, IPlayerService players,
         CancellationToken ct)
     {
-        if (user.GetPlayerId() != playerId)
+        if (http.User.GetPlayerId() != playerId)
         {
             return AuthRedirects.LinkFailed;
         }
 
         var outcome = await players.LinkLoginAsync(playerId, provider, key, ct);
+        if (outcome == LinkLoginOutcome.Linked)
+        {
+            await SignedInAsync(http, players, playerId, provider, account);
+        }
+
         return outcome switch
         {
             LinkLoginOutcome.Linked => AuthRedirects.Linked,
