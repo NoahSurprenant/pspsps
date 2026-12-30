@@ -10,6 +10,7 @@ import { CreateIcoSphere } from "@babylonjs/core/Meshes/Builders/icoSphereBuilde
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/core/Meshes/thinInstanceMesh";
+import { ungraded } from "./daylightScene";
 import {
   clearSkies, fadeSeconds, flashAt, intensityAt, maxParticles, particleCount, seeded, strikesOf, type Strike, type WeatherKind, type WeatherView,
 } from "./weather";
@@ -115,6 +116,8 @@ class Falling {
     material.disableLighting = true;
     material.emissiveColor = Color3.FromHexString(kind === "rain" ? "#d3e3f2" : "#ffffff");
     material.alpha = kind === "rain" ? 0.55 : 0.95;
+    // Rain keeps its own light colour at any hour: dimmed with the night, its thin streaks were lost in the dark.
+    if (kind === "rain") ungraded(material);
     this.mesh.material = material;
     this.mesh.isPickable = false;
     // Wherever the camera looks, they are round it: never left out for being outside a box worked out once.

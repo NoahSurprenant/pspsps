@@ -16,12 +16,13 @@ describe("a cat's face", () => {
 
   it("is another for each coat and for each world", () => {
     expect(new Set(furs.map((fur) => faceMarkup(coatFace(fur)))).size).toBe(furs.length);
-    expect(new Set(["tabby", "calico", "siamese", "sunny"].map(worldMarkup)).size).toBe(4);
+    expect(new Set(["tabby", "calico", "siamese"].map((id) => worldMarkup(id))).size).toBe(3);
   });
 
-  it("is a sun, with its rays, for the Sunny world alone", () => {
-    expect(worldMarkup("sunny")).toContain('class="sun-rays"');
-    expect(worldMarkup("tabby")).toBe(faceMarkup(faceOfWorld("tabby")));
+  it("gives way to a sun or a rain cloud where the weather never changes", () => {
+    expect(worldMarkup("sunny", "sunny")).toContain('class="sun-rays"');
+    expect(worldMarkup("rainy", "rainy")).toContain('class="rain-drops"');
+    expect(worldMarkup("tabby", null)).toBe(faceMarkup(faceOfWorld("tabby")));
   });
 
   it("is a tabby's for a world it doesn't know", () => {

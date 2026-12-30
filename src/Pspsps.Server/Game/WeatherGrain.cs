@@ -11,7 +11,7 @@ namespace Pspsps.Server.Game;
 /// A grain that moves to another pod takes its weather with it (<see cref="IGrainMigrationParticipant"/>); one whose pod
 /// died starts over clear on another. Either way it tells every tab its weather as it comes up, so none keeps an old one.
 /// The preview world, the admins' alone, tells nobody: its cats see its weather when they come into a room.
-/// Where it is always summer nothing ever changes: it says so once as it comes up, whatever a grain from before carried.
+/// In a climate of one weather for good nothing ever changes: it says so once as it comes up, whatever a grain from before carried.
 /// </summary>
 [KeepAlive]
 internal sealed partial class WeatherGrain(
@@ -27,19 +27,20 @@ internal sealed partial class WeatherGrain(
     /// <summary>How often the grain looks whether its spell ended or the season turned.</summary>
     internal static readonly TimeSpan LookEvery = TimeSpan.FromSeconds(5);
 
-    // Neither is used where it is always summer.
+    // Neither is used where the weather never changes.
     private WeatherSpell? _spell;
     private bool _winter;
 
     private string WorldId => this.GetPrimaryKeyString();
 
-    private bool AlwaysSummer => WorldCatalog.IsAlwaysSummer(WorldId);
+    // The world's one weather, where it never changes.
+    private WeatherView? Lasting => WeatherView.For(WorldCatalog.ClimateOf(WorldId));
 
-    private WeatherView View => AlwaysSummer ? WeatherView.Summer : WeatherView.From(_spell!, _winter);
+    private WeatherView View => Lasting ?? WeatherView.From(_spell!, _winter);
 
     public override async Task OnActivateAsync(CancellationToken cancellationToken)
     {
-        if (AlwaysSummer)
+        if (Lasting is not null)
         {
             await Tell();
             return;
@@ -85,9 +86,9 @@ internal sealed partial class WeatherGrain(
 
     public async Task<WeatherView> Begin(string kind)
     {
-        if (AlwaysSummer)
+        if (Lasting is not null)
         {
-            throw new GameRuleException(WeatherSchedule.NoneWhereAlwaysSummer);
+            throw new GameRuleException(WeatherSchedule.NeverChangesHere);
         }
 
         var now = time.GetUtcNow();
@@ -109,7 +110,7 @@ internal sealed partial class WeatherGrain(
     public async Task<WeatherView> Recheck(SeasonOverride holding)
     {
         seasons.Held(holding);
-        if (!AlwaysSummer)
+        if (Lasting is null)
         {
             await Look();
         }

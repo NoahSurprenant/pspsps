@@ -257,7 +257,7 @@ export class RoomScene {
   /**
    * The hour (fractional, 0 to 24) the outdoors is lit for (daylight.ts), read each frame: noon, as painted, unless the
    * page says otherwise (main.ts: the player's own clock). A room indoors is never lit by it, nor is a world where it is
-   * always summer (litHour).
+   * always day (litHour).
    */
   hourNow: () => number = () => noon;
   // The outdoor light of the room showing; none indoors.
@@ -273,6 +273,8 @@ export class RoomScene {
   // The weather over the room showing, and what falls in it outdoors (none indoors).
   private weather: WeatherView = clearSkies;
   private weatherShow: WeatherShow | undefined;
+  // The world whose weather was last shown.
+  private weatherWorld: string | undefined;
   // The room showing when it is drawn alone; none out in the open world.
   private aloneIn: string | undefined;
   // The cats that were covered in bubbles as this room was drawn again (a turn of the season, a rejoin) and still stand where they did.
@@ -722,7 +724,7 @@ export class RoomScene {
       this.moveBall(room.ball);
     }
     this.light(world !== undefined, arrival, skies.get(arrival.roomId) ?? sky, camera.beta);
-    this.showWeather();
+    this.showWeather(room.worldId);
 
     // A tap goes to the first thing along its ray in this order, not to the nearest: another cat, a door, the pond, the
     // player's own cat, the catalogue stand, a prop (beside it), the floor or its edge. Props are tall and cats walk through them: a
@@ -1225,9 +1227,9 @@ export class RoomScene {
     this.outdoorLight.update(this.litHour());
   }
 
-  /** The hour the outdoors showing is lit for: the page's, and noon at any hour where it is always summer. */
+  /** The hour the outdoors showing is lit for: the page's, and noon at any hour where it is always day. */
   private litHour(): number {
-    return this.weather.alwaysSummer ? noon : this.hourNow();
+    return this.weather.climate === "sunny" ? noon : this.hourNow();
   }
 
   /** The weather over <room> as this page shows it, kept for the room; whether snow lies there (winter, <outside>). */
@@ -1237,16 +1239,17 @@ export class RoomScene {
   }
 
   /** What falls outdoors in the room showing (WeatherShow); nothing indoors, which has no outdoor light. */
-  private showWeather(): void {
+  private showWeather(worldId: string): void {
     const before = this.weatherShow;
     before?.dispose();
     this.weatherShow = undefined;
     if (!this.outdoorLight) return;
     const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     this.weatherShow = new WeatherShow(this.scene, { phone: this.touch, still, sounds: this.weatherSounds });
-    // Weather that stopped as the room was drawn again (the season turned) thins away here; none comes along from
-    // another world into one where it is always summer.
-    if (!this.weather.alwaysSummer) this.weatherShow.takeOver(before);
+    // Weather that stopped as the room was drawn again (the season turned) thins away here; none comes along
+    // from another world.
+    if (worldId === this.weatherWorld) this.weatherShow.takeOver(before);
+    this.weatherWorld = worldId;
     this.weatherShow.set(this.weather);
   }
 

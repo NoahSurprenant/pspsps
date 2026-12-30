@@ -144,7 +144,7 @@ export function gradingTable(light: Daylight, size: number, layout: "slices" | "
   return table;
 }
 
-/** The hour full day is lit at: under automation, and always where it is always summer. */
+/** The hour full day is lit at: under automation, and always where it is always day. */
 export const noon = 12;
 
 /**

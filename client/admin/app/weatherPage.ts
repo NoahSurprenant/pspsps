@@ -9,7 +9,7 @@ import { messageOf, request } from "./http";
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1>Weather</h1>
-    <p class="quiet">Every world has its own weather, the same for every cat in it. In winter snow lies outdoors and cats throw snowballs. A world where it is always summer keeps its clear days, whatever is set here.</p>
+    <p class="quiet">Every world has its own weather, the same for every cat in it. In winter snow lies outdoors and cats throw snowballs. Sunny and Rainy keep their summer and their one weather, whatever is set here.</p>
     @if (message()) {
       <p class="message" role="status">{{ message() }}</p>
     }

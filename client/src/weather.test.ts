@@ -8,7 +8,8 @@ import {
 const since = "2027-06-01T12:00:00Z";
 const start = Date.parse(since);
 const storm: WeatherView = { kind: "storm", winter: false, since, until: "2027-06-01T12:06:00Z", seed: 1234 };
-const endless: WeatherView = { ...clearSkies, alwaysSummer: true };
+const endless: WeatherView = { ...clearSkies, climate: "sunny" };
+const pouring: WeatherView = { ...clearSkies, kind: "rain", climate: "rainy" };
 const snowing: WeatherView = { kind: "snow", winter: true, since, until: "2027-06-01T12:05:00Z", seed: 5 };
 
 describe("the weather a page shows", () => {
@@ -35,12 +36,19 @@ describe("the weather a page shows", () => {
   });
 });
 
-describe("a world where it is always summer", () => {
-  it("is clear and never winter for every page, whatever it asks", () => {
+describe("a world where the weather never changes", () => {
+  it("has its one weather and never winter for every page, whatever it asks", () => {
     for (const asked of ["", "?weather=snow", "?weather=storm", "?winter=1", "?weather=live"]) {
-      expect(weatherFor(endless, asked, false)).toBe(endless);
-      expect(weatherFor(endless, asked, true)).toBe(endless);
+      for (const lasting of [endless, pouring]) {
+        expect(weatherFor(lasting, asked, false)).toBe(lasting);
+        expect(weatherFor(lasting, asked, true)).toBe(lasting);
+      }
     }
+  });
+
+  it("rains in full from the first moment and for years, without thunder", () => {
+    for (const years of [0, 1, 10, 30]) expect(intensityAt(pouring, start + years * 365 * 86_400_000)).toBe(1);
+    expect(strikesOf(pouring)).toEqual([]);
   });
 
   it("has its summer kept at once, whatever was told of it before", () => {

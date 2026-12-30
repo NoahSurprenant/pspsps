@@ -84,7 +84,7 @@ public sealed partial class GameHub(
             try
             {
                 var population = await grains.GetGrain<IWorldGrain>(world.Id).GetPopulation();
-                summaries.Add(new WorldSummary(world.Id, world.Name, population, world.Capacity, world.AlwaysSummer));
+                summaries.Add(new WorldSummary(world.Id, world.Name, population, world.Capacity, WeatherView.NameOf(world.Climate)));
             }
             catch (Exception e) when (e is not OperationCanceledException)
             {
@@ -2559,9 +2559,9 @@ public sealed partial class GameHub(
     // which the next change of weather mends. Never holds up the way in.
     private async Task<WeatherView?> WeatherOfAsync(string worldId)
     {
-        if (WorldCatalog.IsAlwaysSummer(worldId))
+        if (WeatherView.For(WorldCatalog.ClimateOf(worldId)) is { } lasting)
         {
-            return WeatherView.Summer;
+            return lasting;
         }
 
         try

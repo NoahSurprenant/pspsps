@@ -1,6 +1,6 @@
 // What the admin app's weather page says and asks (client/admin/app/weatherPage.ts, the server's /api/admin/weather): the
 // season the admins hold, every world's weather, and what may be started in each. Pure, so it is tested without Angular.
-import type { WeatherKind, WeatherView } from "./weather";
+import type { Climate, WeatherKind, WeatherView } from "./weather";
 
 /** What the admins hold the season at (the server's SeasonOverride). */
 export type SeasonHolding = "Automatic" | "Winter" | "NotWinter";
@@ -30,10 +30,10 @@ export const weatherChoices: readonly { kind: WeatherKind; label: string }[] = [
 
 /**
  * Whether <kind> may be started in a world with <weather>, in the season: snow in winter only, showers and storms outside
- * it, and nothing where it is always summer.
+ * it, and nothing where the weather never changes.
  */
 export function mayStart(kind: WeatherKind, winter: boolean, weather?: WeatherView): boolean {
-  if (weather?.alwaysSummer) return false;
+  if (weather?.climate) return false;
   if (kind === "snow") return winter;
   return kind === "clear" || !winter;
 }
@@ -47,9 +47,11 @@ export function seasonLine(overview: Pick<WeatherOverview, "holding" | "winter" 
 
 const names: Readonly<Record<WeatherKind, string>> = { clear: "clear skies", rain: "a shower", storm: "a thunderstorm", snow: "snowfall" };
 
+const lasting: Readonly<Record<Climate, string>> = { sunny: "always summer, under clear skies", rainy: "always summer, always raining" };
+
 /** A world's weather in words: what, and until when (in the admin's own time, <locale> and zone). */
 export function weatherLine(weather: WeatherView, locale?: string, timeZone?: string): string {
-  if (weather.alwaysSummer) return "always summer, under clear skies";
+  if (weather.climate) return lasting[weather.climate];
   const until = new Date(weather.until).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", timeZone });
   return `${names[weather.kind]} until ${until}`;
 }

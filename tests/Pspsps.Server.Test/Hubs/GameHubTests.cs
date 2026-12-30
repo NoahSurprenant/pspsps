@@ -118,14 +118,14 @@ public sealed class GameHubTests
     }
 
     [Test]
-    public async Task TheWorldList_SaysWhereItIsAlwaysSummer()
+    public async Task TheWorldList_SaysTheClimateOfTheWorldsThatHaveTheirOwn()
     {
         var hub = Hub();
         _grains.GetGrain<IWorldGrain>(Arg.Any<string>(), null).Returns(_world);
 
-        var summery = (await hub.GetWorlds()).Where(world => world.AlwaysSummer).Select(world => world.Id);
+        var climates = (await hub.GetWorlds()).Select(world => (world.Id, world.Climate));
 
-        Assert.That(summery, Is.EqualTo(new[] { "sunny" }));
+        Assert.That(climates, Is.EqualTo(new (string, string?)[] { ("tabby", null), ("calico", null), ("siamese", null), ("sunny", "sunny"), ("rainy", "rainy") }));
     }
 
     [Test]
@@ -140,7 +140,7 @@ public sealed class GameHubTests
         var answering = (await hub.GetWorlds()).Select(world => world.Id).ToList();
         _grains.GetGrain<IWorldGrain>(Arg.Any<string>(), null).Returns(unknown);
 
-        Assert.That(answering, Is.EqualTo(new[] { "tabby", "calico", "siamese" }));
+        Assert.That(answering, Is.EqualTo(new[] { "tabby", "calico", "siamese", "rainy" }));
         await Assert.ThatAsync(() => hub.GetWorlds(), Throws.InvalidOperationException);
     }
 

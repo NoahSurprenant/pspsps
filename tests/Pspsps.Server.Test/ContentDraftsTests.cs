@@ -763,8 +763,9 @@ public sealed class ContentDraftsTests
         });
     }
 
-    [Test]
-    public void OnAWintersDay_TheRinkIsFrozenInOneWorld_AndTheSummerPitchInTheWorldWhereItIsAlwaysSummer()
+    [TestCase("sunny")]
+    [TestCase("rainy")]
+    public void OnAWintersDay_TheRinkIsFrozenInOneWorld_AndTheSummerPitchWhereItIsAlwaysSummer(string world)
     {
         var book = RoomBook.Create(LayoutsWithTheDrafts(), [.. Content.OverlayList]);
         var summers = book.Find("ice-rink")!;
@@ -772,14 +773,14 @@ public sealed class ContentDraftsTests
         var library = new FixedRoomLibrary(book, january);
 
         var frozen = library.OfWorld("tabby").Find("ice-rink")!;
-        var pitch = library.OfWorld("sunny").Find("ice-rink")!;
+        var pitch = library.OfWorld(world).Find("ice-rink")!;
 
         Assert.Multiple(() =>
         {
             Assert.That((frozen.Name, frozen.Look, PitchBall.BallOf(frozen)!.Kind), Is.EqualTo(("Ice Rink", "rounded-rink", PropKinds.Puck)));
             Assert.That((pitch.Name, pitch.Look, PitchBall.BallOf(pitch)!.Kind), Is.EqualTo((summers.Name, summers.Look, PropKinds.PitchBall)));
             Assert.That(pitch.SameAs(summers), Is.True, "the pitch as it is in summer, prop for prop");
-            Assert.That(library.OfWorld("sunny").All.Where(room => room.Id != "ice-rink").Select(room => room.Id),
+            Assert.That(library.OfWorld(world).All.Where(room => room.Id != "ice-rink").Select(room => room.Id),
                 Is.EqualTo(library.OfWorld("tabby").All.Where(room => room.Id != "ice-rink").Select(room => room.Id)));
         });
     }

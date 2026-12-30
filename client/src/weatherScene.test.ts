@@ -1,4 +1,4 @@
-import { NullEngine, Scene } from "@babylonjs/core";
+import { NullEngine, Scene, StandardMaterial } from "@babylonjs/core";
 import { describe, expect, it, vi } from "vitest";
 import { fadeSeconds, intensityAt, maxParticles, particleCount, strikesOf, type WeatherView } from "./weather";
 import { fallAt, fallBox, fallingOf, spreadFor, thunderLevel, WeatherShow } from "./weatherScene";
@@ -80,6 +80,20 @@ describe("the weather drawn outdoors", () => {
     expect(desktop.shown).toBe(particleCount("storm", 1));
     expect(desktop.shown).toBeLessThanOrEqual(maxParticles);
     expect(phone.shown).toBe(particleCount("storm", 1, { phone: true }));
+  });
+
+  it("keeps rain in its own light colour by night, when its streaks would be lost in the dark; snow is lit like the rest", () => {
+    const gradedOf = (kind: "rain" | "snow", mesh: string): boolean | undefined => {
+      const scene = new Scene(new NullEngine());
+      const drawn = new WeatherShow(scene, { phone: false, still: false });
+      drawn.set(view(kind), now);
+      drawn.step(0.016, now, centre);
+      const material = scene.getMeshByName(mesh)?.material;
+      return material instanceof StandardMaterial ? material.imageProcessingConfiguration.isEnabled : undefined;
+    };
+
+    expect(gradedOf("rain", "rain")).toBe(false);
+    expect(gradedOf("snow", "snowfall")).toBe(true);
   });
 
   it("draws nothing under clear skies", () => {

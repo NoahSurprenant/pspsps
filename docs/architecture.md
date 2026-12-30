@@ -531,21 +531,23 @@ sight is held as a still (`binoculars.ts` has the odds and timing, `binocularsSc
 ## Weather and seasons
 
 Winter is December 1 to the end of February by the calendar in New York (`Seasons`, `America/New_York`; both edges fall
-in standard time, so the rule takes UTC-5 and needs no time zone data), the same for every world but the one of endless summer (below). An admin may hold it at
+in standard time, so the rule takes UTC-5 and needs no time zone data), the same for every world that goes by the calendar (below). An admin may hold it at
 winter or not winter from the admin app's Weather page (`SeasonSetting`, one row of `season_settings`, through
 `ISeasonService`; `PUT /api/admin/weather/season`, from the admin app only). Each pod reads that word at most every 10
 seconds (`SeasonClock`; a change made on the pod counts at once, and every world looks again straight away).
 
-In one world, Sunny, it is always summer (`WorldDefinition.AlwaysSummer`, one word on the world's line of `WorldCatalog`, and
-all there is to change): no winter, full day at any hour and clear skies for good, whatever the date and the admins say; the
-other worlds go on as below at the same time. `IRoomLibrary.OfWorld` gives such a world the rooms without the winter season's
-overlays (`OverlayWindow.IsWinters`: at least 60 of winter's days, and mostly winter), so its grain has the pitch and its ball
-while another's has the frozen rink; every other overlay (a holiday's few weeks, a party) comes by its date there too. Its
-weather is the constant `WeatherView.Summer`, from the hub without asking the grain; the grain says the same, tells it once as
-it comes up, and refuses an admin's weather (`WeatherSchedule.NoneWhereAlwaysSummer`). The browser goes by that view's
-`alwaysSummer` alone, before anything the page asks for (`weatherFor`), lights the outdoors for noon (`litHour`, `scene.ts`), and
-brings no rain along from the world it came from. The world list draws a sun on its row in place of a cat's face, and says "Always summer, always day" (`WorldSummary.AlwaysSummer`).
-The town clock and the arcade games' own skies stay as they are.
+A world has a **climate** (`WorldClimate`, one word on its line of `WorldCatalog`, and all there is to change). Tabby, Calico,
+Siamese and the preview go by the calendar, as below. In Sunny it is always summer, full day at any hour and clear for good; in
+Rainy it is always summer too (rain in winter would be snow) and always raining, without thunder, by day and by night. That holds
+whatever the date and the admins say, while the other worlds go on as they do. `IRoomLibrary.OfWorld` gives such a world the
+rooms without the winter season's overlays (`OverlayWindow.IsWinters`: at least 60 of winter's days, and mostly winter), so its
+grain has the pitch and its ball while another's has the frozen rink; every other overlay (a holiday's few weeks, a party) comes
+by its date there too. Its weather is a constant (`WeatherView.For`), from the hub without asking the grain; the grain says the
+same, tells it once as it comes up, and refuses an admin's weather (`WeatherSchedule.NeverChangesHere`). The browser goes by that
+view's `climate` alone, before anything the page asks for (`weatherFor`), and lights Sunny's outdoors for noon (`litHour`,
+`scene.ts`). Weather never comes along from one world into another. The world list has a sun or a rain cloud on the row in place of
+a cat's face, and says what the world is (`WorldSummary.Climate`). The town clock and the arcade games' own skies stay as they are.
+Rain only falls and dims the light: it fills nothing and counts nothing, so it may last for good.
 
 Each world has its own weather, the same for every cat in it: an `IWeatherGrain` keyed by the world, kept alive, holds the
 spell now (`WeatherSpell`: what, from when until when, and a seed) and moves it on by `WeatherSchedule`, looking every 5
@@ -558,7 +560,7 @@ grain, within 2 seconds or drawn clear). A world whose grain is lost starts over
 season in a world now, to see it (`POST /api/admin/weather/worlds/{world}/begin`).
 
 The browser draws it outdoors only (the open world, or a room alone with ground round it; `client/src/weather.ts`,
-`weatherScene.ts`; the ground may lie far below the floor, `LookGround.Drop`, as it does under the Hotel Roof): rain or snow falling in a box round the camera, one mesh of instances each, at most 900, fewer on a
+`weatherScene.ts`; the ground may lie far below the floor, `LookGround.Drop`, as it does under the Hotel Roof): rain or snow falling in a box round the camera, one mesh of instances each (rain in its own light colour at any hour, or its streaks are lost in the night), at most 900, fewer on a
 phone; the light and sky dimmed under it, laid over the hour's (`withWeather`); a storm's lightning flashing at moments
 worked out from its seed alike in every browser, and its thunder a moment later, made with Web Audio and muted by the games'
 sound setting (`weatherSound.ts`). With reduced motion nothing flashes and the drops hang still. In winter snow lies on the

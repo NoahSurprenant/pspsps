@@ -2,6 +2,7 @@
 // named for kinds of cats. A picture only: what it stands for is written beside it.
 import { coatOf } from "./fur";
 import type { FurColor } from "./types";
+import type { Climate } from "./weather";
 
 /** What a face is drawn from: its colours, and the marks laid over the head, under its eyes. */
 export interface Face {
@@ -52,21 +53,33 @@ export function faceMarkup({ body, ear, line, eyes, marks }: Face): string {
     + `<path d="M22.4 31 h3.2 l-1.6 1.8 Z" fill="${line}" stroke="${line}"/><path d="M20 35 Q24 38 24 33.5 Q24 38 28 35" fill="none" stroke="${line}" stroke-width="1.8"/></g>`;
 }
 
-/** The Sunny world's picture, in place of a cat's face: a sun with its rays all round, a cat's eyes and mouth on it. */
+const ink = "#2a2230";
+
+/** The picture of the world where it is always sunny, in place of a cat's face: a sun with its rays all round, a cat's eyes and mouth on it. */
 function sunMarkup(): string {
-  const line = "#2a2230";
   const ray = (index: number): string => `<path d="M19.4 9.5 L24 0.2 L28.6 9.5 Z" transform="rotate(${index * 36} 24 22)"/>`;
   const rays = Array.from({ length: 10 }, (_, index) => ray(index)).join("");
   return '<g stroke-linejoin="round" stroke-linecap="round">'
-    + `<g class="sun-rays" fill="#ff9a2e" stroke="${line}" stroke-width="2">${rays}</g>`
-    + `<circle cx="24" cy="22" r="13" fill="#ffd43b" stroke="${line}" stroke-width="2.4"/>`
-    + `<circle cx="19.6" cy="20.6" r="1.7" fill="${line}"/><circle cx="28.4" cy="20.6" r="1.7" fill="${line}"/>`
-    + `<path d="M20.6 25.4 Q24 28.6 24 24.6 Q24 28.6 27.4 25.4" fill="none" stroke="${line}" stroke-width="1.8"/></g>`;
+    + `<g class="sun-rays" fill="#ff9a2e" stroke="${ink}" stroke-width="2">${rays}</g>`
+    + `<circle cx="24" cy="22" r="13" fill="#ffd43b" stroke="${ink}" stroke-width="2.4"/>`
+    + `<circle cx="19.6" cy="20.6" r="1.7" fill="${ink}"/><circle cx="28.4" cy="20.6" r="1.7" fill="${ink}"/>`
+    + `<path d="M20.6 25.4 Q24 28.6 24 24.6 Q24 28.6 27.4 25.4" fill="none" stroke="${ink}" stroke-width="1.8"/></g>`;
 }
 
-/** What is drawn for the world <id>: a cat of its kind, or a sun for the world where the sun is always out. */
-export function worldMarkup(id: string): string {
-  return id === "sunny" ? sunMarkup() : faceMarkup(faceOfWorld(id));
+/** The picture of the world where it always rains: a cloud with a cat's eyes and mouth, big drops falling from it. */
+function rainMarkup(): string {
+  const drop = (x: number, y: number): string => `<path d="M${x} ${y} q4.4 5.8 0 8.6 q-4.4 -2.8 0 -8.6 Z"/>`;
+  return '<g stroke-linejoin="round" stroke-linecap="round">'
+    + `<g class="rain-drops" fill="#3d9be9" stroke="${ink}" stroke-width="1.8">${drop(12, 31)}${drop(24, 34)}${drop(36, 31)}</g>`
+    + `<path d="M12 28.6 A8 8 0 0 1 10.6 12.8 A12.6 12.6 0 0 1 34 9.6 A9.6 9.6 0 0 1 37 28.6 Z" fill="#a9bbd6" stroke="${ink}" stroke-width="2.4"/>`
+    + `<circle cx="19" cy="17.4" r="1.8" fill="${ink}"/><circle cx="29" cy="17.4" r="1.8" fill="${ink}"/>`
+    + `<path d="M20.6 22 Q24 25.2 24 21.2 Q24 25.2 27.4 22" fill="none" stroke="${ink}" stroke-width="1.8"/></g>`;
+}
+
+/** What is drawn for the world <id>: a cat of its kind, or its weather where that never changes. */
+export function worldMarkup(id: string, climate?: Climate | null): string {
+  if (climate === "sunny") return sunMarkup();
+  return climate === "rainy" ? rainMarkup() : faceMarkup(faceOfWorld(id));
 }
 
 function drawn(markup: string): SVGSVGElement {
@@ -84,8 +97,8 @@ export function furFace(fur: FurColor): SVGSVGElement {
 }
 
 /** The picture of the world <id>. */
-export function worldFace(id: string): SVGSVGElement {
-  return drawn(worldMarkup(id));
+export function worldFace(id: string, climate?: Climate | null): SVGSVGElement {
+  return drawn(worldMarkup(id, climate));
 }
 
 export function faceOfWorld(id: string): Face {

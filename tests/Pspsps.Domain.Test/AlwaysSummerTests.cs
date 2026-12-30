@@ -3,19 +3,23 @@ using Pspsps.Domain.Worlds;
 
 namespace Pspsps.Domain.Test;
 
-/// <summary>The world where it is always summer: which one it is, and which overlays its rooms never have.</summary>
+/// <summary>The worlds where it is always summer: which they are, and which overlays their rooms never have.</summary>
 public sealed class AlwaysSummerTests
 {
     private static DateTimeOffset On(int year, int month, int day) => new(year, month, day, 12, 0, 0, TimeSpan.Zero);
 
     [Test]
-    public void OnlySunny_IsAlwaysSummer()
+    public void OnlySunnyAndRainy_HaveAClimateOfTheirOwn_AndAreAlwaysSummer()
     {
         var summery = WorldCatalog.All.Append(WorldCatalog.Preview).Where(world => world.AlwaysSummer).Select(world => world.Id);
 
         Assert.Multiple(() =>
         {
-            Assert.That(summery, Is.EqualTo(new[] { "sunny" }));
+            Assert.That(summery, Is.EqualTo(new[] { "sunny", "rainy" }));
+            Assert.That(WorldCatalog.ClimateOf("sunny"), Is.EqualTo(WorldClimate.Sunny));
+            Assert.That(WorldCatalog.ClimateOf("rainy"), Is.EqualTo(WorldClimate.Rainy));
+            Assert.That(WorldCatalog.ClimateOf("tabby"), Is.EqualTo(WorldClimate.Calendar));
+            Assert.That(WorldCatalog.ClimateOf("atlantis"), Is.EqualTo(WorldClimate.Calendar));
             Assert.That(WorldCatalog.IsAlwaysSummer("sunny"), Is.True);
             Assert.That(WorldCatalog.IsAlwaysSummer("siamese"), Is.False);
             Assert.That(WorldCatalog.IsAlwaysSummer("atlantis"), Is.False);

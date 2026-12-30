@@ -352,7 +352,7 @@ test("a guest picks a world and the room draws", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Play as a guest" }).click();
   await expect(page.getByRole("heading", { name: /^Hi, Kitty \d{4}!$/ })).toBeVisible();
-  for (const world of ["Tabby", "Calico", "Siamese", "Sunny · Always summer, always day"]) {
+  for (const world of ["Tabby", "Calico", "Siamese", "Sunny · Always summer, always day", "Rainy · Always raining"]) {
     await expect(page.getByRole("button", { name: new RegExp(`^${world} · \\d+/300$`) })).toBeVisible();
   }
 
