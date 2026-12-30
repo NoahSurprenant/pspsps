@@ -788,3 +788,28 @@ grain IDjMixGrain 2: Task Start()
 grain IDjMixGrain 2: Task Play(Int32 loops)
 grain IDjMixGrain 2: [Obsolete] Task<Int32> Finish()
 grain IDjMixGrain 2: Task<Int32> FinishPaid()
+
+grain ILaneGrain 1: Task<IReadOnlyList<PlotView>> Current()
+grain ILaneGrain 1: Task<PlotView> Give(Guid ownerId, String wanted)
+grain ILaneGrain 1: Task Came(Guid ownerId)
+grain ILaneGrain 1: Task Changed(Guid ownerId)
+grain ILaneGrain 1: Task Free(Guid ownerId)
+type ChunkView 14: IReadOnlyList<PlotSpotView> Plots
+type HomeView 5: Boolean LightsOff
+type RoomSnapshot 25: IReadOnlyList<PlotView> Lane
+type PlotSpotView 0: String Id
+type PlotSpotView 1: Double X
+type PlotSpotView 2: Double Z
+type HouseLookView 0: String Style
+type HouseLookView 1: String Walls
+type HouseLookView 2: String Roof
+type HouseLookView 3: String Door
+type HouseLookView 4: String Trim
+type HouseLookView 5: String Fence
+type HouseLookView 6: IReadOnlyList<String> Yard
+type PlotView 0: String Plot
+type PlotView 1: Guid? OwnerId
+type PlotView 2: String OwnerName
+type PlotView 3: HouseLookView Look
+type PlotView 4: Boolean Lit
+type PlotView 5: Int64 Version

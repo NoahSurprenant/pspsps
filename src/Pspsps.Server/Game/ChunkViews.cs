@@ -31,7 +31,8 @@ public static class ChunkViews
                     room.Paths.Count == 0 ? null : [.. room.Paths.Select(path => PathOf(room, path))],
                     TerraceView.From(room.Terraces),
                     OutlineView.From(room.Walkable),
-                    OutlineView.From(room.Blocked));
+                    OutlineView.From(room.Blocked),
+                    PlotSpotView.From(room.Plots));
             }),
         ];
     }

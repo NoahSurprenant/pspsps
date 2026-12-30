@@ -16,7 +16,7 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261227071003_DropOldSuitPoints";
+    public override string LastMigrationId => "20261230042012_HousesOnTheLane";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -126,6 +126,16 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("owner_id");
 
+                b.Property<bool>("LightsOff")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("lights_off");
+
+                b.Property<string>("OwnLook")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("look");
+
                 b.Property<int>("Version")
                     .IsConcurrencyToken()
                     .HasColumnType("integer")
@@ -141,6 +151,35 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     .HasName("pk_homes");
 
                 b.ToTable("homes");
+            });
+
+        modelBuilder.Entity("Pspsps.Domain.Homes.LanePlot", b =>
+            {
+                b.Property<string>("PlotId")
+                    .HasMaxLength(32)
+                    .HasColumnType("character varying(32)")
+                    .HasColumnName("plot_id");
+
+                b.Property<DateTimeOffset>("GivenAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("given_at");
+
+                b.Property<DateTimeOffset>("LastSeen")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("last_seen");
+
+                b.Property<Guid>("OwnerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("owner_id");
+
+                b.HasKey("PlotId")
+                    .HasName("pk_lane_plots");
+
+                b.HasIndex("OwnerId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_lane_plots_owner_id");
+
+                b.ToTable("lane_plots");
             });
 
         modelBuilder.Entity("Pspsps.Domain.Moderation.AddressBan", b =>
@@ -1055,6 +1094,16 @@ partial class PspspsDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Furniture");
+            });
+
+        modelBuilder.Entity("Pspsps.Domain.Homes.LanePlot", b =>
+            {
+                b.HasOne("Pspsps.Domain.Players.Player", null)
+                    .WithOne()
+                    .HasForeignKey("Pspsps.Domain.Homes.LanePlot", "OwnerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_lane_plots_players_owner_id");
             });
 
         modelBuilder.Entity("Pspsps.Domain.Moderation.ModerationEntry", b =>
