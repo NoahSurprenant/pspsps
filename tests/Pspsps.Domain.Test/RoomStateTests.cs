@@ -590,4 +590,27 @@ public sealed class RoomStateTests
         state.Leave(Tom, TabB);
         Assert.That(state.Has(Tom, TabB), Is.False);
     }
+
+    [Test]
+    public void Join_ComingBack_PutsTheCatWhereItStood_OrAtTheSpawnWhenNoCatStandsThere()
+    {
+        var state = new RoomState(Room);
+
+        var back = state.Join(Tom, "Tom", FurColor.Grey, TabA, Now, at: new Position(-4, -2.5));
+        var nowhere = state.Join(Felix, "Felix", FurColor.Grey, "felix-tab", Now, at: new Position(40, 0));
+
+        Assert.That(back.Position, Is.EqualTo(new Position(-4, -2.5)));
+        Assert.That(nowhere.Position, Is.EqualTo(Room.Spawn));
+    }
+
+    [Test]
+    public void Join_ComingBackWhileTheCatIsStillThere_LeavesItWhereItIs()
+    {
+        var state = new RoomState(Room);
+        state.Join(Tom, "Tom", FurColor.Grey, TabA, Now);
+
+        var back = state.Join(Tom, "Tom", FurColor.Grey, TabB, Now, at: new Position(-4, -2.5));
+
+        Assert.That(back.Position, Is.EqualTo(Room.Spawn), "no way to jump about a room");
+    }
 }

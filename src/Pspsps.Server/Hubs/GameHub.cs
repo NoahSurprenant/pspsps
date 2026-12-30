@@ -124,6 +124,73 @@ public sealed partial class GameHub(
     public async Task<RoomSnapshot> ReturnToWorld(string worldId, string? tab)
     {
         var world = PlayableWorld(worldId);
+        await TakeUpAgain(tab);
+        return await EnterAsCurrentTab(world);
+    }
+
+    /// <summary>
+    /// Back by itself to where the tab was: into the world as <see cref="ReturnToWorld"/> (or still in it, when only the room
+    /// lost the cat), and straight into the room <paramref name="roomId"/> or the home of <paramref name="homeOwner"/>, where its
+    /// cat stood (<paramref name="x"/>, <paramref name="z"/>), as far as a walk could have taken it there. A room that doesn't take
+    /// it lands it in the next place on its way out, with why (<see cref="RoomSnapshot.Notice"/>).
+    /// </summary>
+    public async Task<RoomSnapshot> ReturnToPlace(string worldId, string? tab, string? roomId, Guid? homeOwner, double? x, double? z)
+    {
+        var world = PlayableWorld(worldId);
+        if (Here?.WorldId == world.Id)
+        {
+            await EnsureCurrentTab();
+        }
+        else
+        {
+            await TakeUpAgain(tab);
+            await EnterWorldAsCurrentTab(world);
+        }
+
+        var here = Here ?? throw new HubException(ClosedMessage);
+        var key = homeOwner is { } owner ? RoomKey.ForHome(owner) : RoomKey.For(world.Id, roomId ?? "");
+        try
+        {
+            await EnsureStillThere(world, roomId, homeOwner);
+        }
+        catch (HubException e)
+        {
+            // Out of the place that no longer takes it, if the hub still has the tab there (a lost room).
+            if (here.RoomKey is { } was)
+            {
+                await Groups.RemoveFromGroupAsync(Context.ConnectionId, was);
+                await BestEffortLeave(was);
+            }
+
+            if (await GoSomewhere(here with { RoomKey = null }, key, e) is { } landed)
+            {
+                return landed;
+            }
+
+            throw;
+        }
+
+        Position? stood = x is { } atX && z is { } atZ ? new Position(atX, atZ) : null;
+        return homeOwner is { } host ? await IntoHome(here, host, stood) : await MoveInto(here, key, stood);
+    }
+
+    // Refuses a room the world no longer has, or a home that no longer lets this player in.
+    private async Task EnsureStillThere(WorldDefinition world, string? roomId, Guid? homeOwner)
+    {
+        if (homeOwner is { } owner)
+        {
+            await PlayersRule(() => homes.VisitAsync(PlayerId, owner, Context.ConnectionAborted));
+        }
+        else if (rooms.OfWorld(world.Id).Find(roomId ?? "") is null)
+        {
+            throw new HubException("That room doesn't exist.");
+        }
+    }
+
+    // Makes this connection the player's tab again, in place of <tab>, the one it had: refused, and told so, when the player
+    // went on in another meanwhile.
+    private async Task TakeUpAgain(string? tab)
+    {
         // The cat still in its room under the old connection: the player never went offline, for the pets' clock.
         var wasPlaying = await CatIsPlayingAsync();
         if (await Session.ClaimInsteadOf(Context.ConnectionId, tab) is not null)
@@ -142,10 +209,10 @@ public sealed partial class GameHub(
         var was = Here;
         MoveTo(null);
         await Leave(was);
-        return await EnterAsCurrentTab(world);
     }
 
-    private async Task<RoomSnapshot> EnterAsCurrentTab(WorldDefinition world)
+    // Takes a place in the world, in no room yet.
+    private async Task EnterWorldAsCurrentTab(WorldDefinition world)
     {
         var worldGrain = grains.GetGrain<IWorldGrain>(world.Id);
         if (!await worldGrain.TryEnter(PlayerId, Context.ConnectionId))
@@ -160,6 +227,11 @@ public sealed partial class GameHub(
         }
 
         metrics.EnteredWorld(world.Id);
+    }
+
+    private async Task<RoomSnapshot> EnterAsCurrentTab(WorldDefinition world)
+    {
+        await EnterWorldAsCurrentTab(world);
         var townSquare = RoomKey.For(world.Id, rooms.OfWorld(world.Id).Start.Id);
         try
         {
@@ -218,13 +290,19 @@ public sealed partial class GameHub(
         await PlayersRule(() => homes.VisitAsync(PlayerId, ownerId, Context.ConnectionAborted));
         // Read after the waits: the heartbeat may have moved it meanwhile (a lost room or world).
         var place = Here ?? throw new HubException("Pick a world first.");
+        return await IntoHome(place, ownerId, at: null);
+    }
+
+    // Into the home of <ownerId>, which said that this player may visit.
+    private async Task<RoomSnapshot> IntoHome(ConnectionPlace place, Guid ownerId, Position? at)
+    {
         var key = RoomKey.ForHome(ownerId);
 
         // Not refused as "You're home already": a room deactivating with cats still in it tells each tab RoomLost
         // itself (RoomGrain.TellLost), which doesn't go through SessionHeartbeat.LeaveLostRoom, so the hub's place for
         // this tab can still point at that same, now-lost home. The client answers RoomLost by calling VisitHome again;
         // MoveInto treats place.RoomKey == key as already left (skips Leave) and walks it back in.
-        var snapshot = await MoveInto(place, key);
+        var snapshot = await MoveInto(place, key, at);
         // Home, or not let in and landed somewhere else on the way out (the snapshot says why): nothing to check again.
         if (ownerId == PlayerId || snapshot.Home?.OwnerId != ownerId)
         {
@@ -392,8 +470,9 @@ public sealed partial class GameHub(
         return home;
     }
 
-    // Out of the room the connection is in (if any) and into the room <key>, at its spawn point.
-    private async Task<RoomSnapshot> MoveInto(ConnectionPlace place, string key)
+    // Out of the room the connection is in (if any) and into the room <key>, at its spawn point, or <at>, where the cat of a
+    // tab coming back stood.
+    private async Task<RoomSnapshot> MoveInto(ConnectionPlace place, string key, Position? at = null)
     {
         if (!MoveTo(place with { RoomKey = null }))
         {
@@ -423,7 +502,7 @@ public sealed partial class GameHub(
 
         try
         {
-            return await JoinRoom(place.WorldId, key, throughDoor: null);
+            return await JoinRoom(place.WorldId, key, throughDoor: null, at);
         }
         catch (Exception e) when (e is not OperationCanceledException && !heartbeat.IsClosed(Context.ConnectionId))
         {
@@ -2463,8 +2542,9 @@ public sealed partial class GameHub(
         }
     }
 
-    // Into the room <key> (a room of <worldId>, or a home, which the cat visits from that world).
-    private async Task<RoomSnapshot> JoinRoom(string worldId, string key, string? throughDoor)
+    // Into the room <key> (a room of <worldId>, or a home, which the cat visits from that world); <at>: where the cat stood
+    // there before, for a tab coming back (the room decides whether it may).
+    private async Task<RoomSnapshot> JoinRoom(string worldId, string key, string? throughDoor, Position? at = null)
     {
         if (heartbeat.IsClosed(Context.ConnectionId))
         {
@@ -2496,7 +2576,9 @@ public sealed partial class GameHub(
         try
         {
             var card = CardOf(profile);
-            snapshot = await room.Join(card, Context.ConnectionId, throughDoor);
+            snapshot = at is { } stood
+                ? await room.JoinAt(card, Context.ConnectionId, throughDoor, stood.X, stood.Z)
+                : await room.Join(card, Context.ConnectionId, throughDoor);
         }
         catch (GameRuleException e)
         {

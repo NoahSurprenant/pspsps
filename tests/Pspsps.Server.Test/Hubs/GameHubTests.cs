@@ -3148,6 +3148,56 @@ public sealed class GameHubTests
     }
 
     [Test]
+    public async Task ReturnToPlace_GoesStraightToTheRoom_WhereItsCatStood()
+    {
+        _session.ClaimInsteadOf(Connection, "before").Returns((string?)null);
+        _cafe.JoinAt(default!, default!, default, default, default).ReturnsForAnyArgs(SnapshotOf("cafe", "Cat Café"));
+
+        var back = await Hub().ReturnToPlace("tabby", "before", "cafe", null, 2, -1);
+
+        Assert.That((back.RoomId, back.Tab), Is.EqualTo(("cafe", Connection)));
+        await _cafe.Received(1).JoinAt(Arg.Is<PlayerCard>(card => card.PlayerId == Tom.Id), Connection, null, 2, -1);
+        await _room.DidNotReceiveWithAnyArgs().Join(default!, default!, default);
+    }
+
+    [Test]
+    public async Task ReturnToPlace_AfterOnlyItsRoomWasLost_KeepsItsPlaceInTheWorld()
+    {
+        _cafe.JoinAt(default!, default!, default, default, default).ReturnsForAnyArgs(SnapshotOf("cafe", "Cat Café"));
+        var hub = Hub();
+        await hub.EnterWorld("tabby");
+        await hub.GoToRoom("cafe");
+
+        await hub.ReturnToPlace("tabby", Connection, "cafe", null, 2, -1);
+
+        await _world.ReceivedWithAnyArgs(1).TryEnter(default, default!);
+        await _world.DidNotReceiveWithAnyArgs().Leave(default, default!);
+        await _session.DidNotReceiveWithAnyArgs().ClaimInsteadOf(default!, default);
+    }
+
+    [Test]
+    public async Task ReturnToPlace_BehindASealedDoor_LandsACatThatIsNoNinjaElsewhere_AndSaysWhy()
+    {
+        _session.ClaimInsteadOf(Connection, null).Returns((string?)null);
+
+        var landed = await Hub(SealedCafe()).ReturnToPlace("tabby", null, "cafe", null, 2, -1);
+
+        Assert.That((landed.RoomId, landed.Notice), Is.EqualTo(("town-square", $"{DoorGates.SealedMessage} You went to Town Square instead.")));
+        await _cafe.DidNotReceiveWithAnyArgs().JoinAt(default!, default!, default, default, default);
+    }
+
+    [Test]
+    public async Task ReturnToPlace_InAFullWorld_IsRefused()
+    {
+        _session.ClaimInsteadOf(Connection, null).Returns((string?)null);
+        _world.TryEnter(Tom.Id, Connection).Returns(false);
+
+        var refused = await Assert.ThrowsAsync<HubException>(() => Hub().ReturnToPlace("tabby", null, "cafe", null, 2, -1));
+
+        Assert.That(refused!.Message, Is.EqualTo("Tabby is full. Try another world."));
+    }
+
+    [Test]
     public async Task VisitHome_FromAnotherHome_ClosedToThePlayerWhileTheyCameIn_LandsInTownSquare()
     {
         // Back out of Garfield's home, but not back into Felix's (which may not let the cat in either): Town Square.

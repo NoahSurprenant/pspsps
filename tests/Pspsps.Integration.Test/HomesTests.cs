@@ -398,4 +398,26 @@ public sealed class HomesTests
         await Game.Get<IFriendService>().RequestAsync(one, other, CancellationToken.None);
         await Game.Get<IFriendService>().AcceptAsync(other, one, CancellationToken.None);
     }
+
+    [Test]
+    public async Task ATabComingBackToAHome_FindsItsCatWhereItStood_OrTownSquareOnceItIsClosed()
+    {
+        var (tom, tomHub) = await Game.ConnectGuestAsync();
+        var (felix, felixHub) = await Game.ConnectGuestAsync();
+        await using var _ = tomHub;
+        await using var __ = felixHub;
+        await tomHub.InvokeAsync<HomeView>("LetIntoHome", "Anyone");
+
+        var there = await felixHub.InvokeAsync<RoomSnapshot>("ReturnToPlace", "calico", null, "home", tom.Id, 3.0, -2.0);
+
+        var cat = there.Cats.Single(c => c.PlayerId == felix.Id);
+        Assert.That((there.Home?.OwnerId, there.WorldId, cat.X, cat.Z), Is.EqualTo(((Guid?)tom.Id, "calico", 3.0, -2.0)));
+
+        await felixHub.InvokeAsync<RoomSnapshot>("GoToRoom", "town-square");
+        await tomHub.InvokeAsync<HomeView>("LetIntoHome", "Nobody");
+        var closed = await felixHub.InvokeAsync<RoomSnapshot>("ReturnToPlace", "calico", null, "home", tom.Id, 3.0, -2.0);
+
+        Assert.That(closed.RoomId, Is.EqualTo("town-square"));
+        Assert.That(closed.Notice, Is.EqualTo("That home isn't open to visitors right now. You went to Town Square instead."));
+    }
 }

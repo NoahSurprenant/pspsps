@@ -1,43 +1,129 @@
+// Where a tab is, and going back there by itself: after its connection dropped, and after its page loaded anew (an update,
+// or the player's own refresh), which finds where it was in a note the page left itself.
+import { chunkAt } from "./overworld";
 import type { RoomSnapshot } from "./types";
+import type { OpenDialog } from "./ui";
 
-/** Where a tab was: a world and one of its rooms. */
-export interface Whereabouts {
+/** Where a tab was: a world, one of its rooms or a player's home, and the spot its cat stood on. */
+export interface Place {
   worldId: string;
   roomId: string;
+  /** Whose home the room is, if it is one. */
+  home?: string;
+  spot?: { x: number; z: number };
+  /** What the server knew the tab by (RoomSnapshot.tab): what the tab names as its own when it comes back. */
+  tab?: string;
 }
 
-/**
- * Walks back in to where the tab was, after the server forgot it there (a dropped connection, or a room that lost our
- * cat): enter the world again, which lands in its first room, then go back to the room it was in if that's another.
- * `enter` resolves to the room it landed in, or undefined when entering failed.
- */
-export async function walkBackIn(
-  where: Whereabouts,
-  enter: (worldId: string) => Promise<string | undefined>,
-  goTo: (roomId: string) => Promise<unknown>,
-): Promise<void> {
-  const landedIn = await enter(where.worldId);
-  if (landedIn !== undefined && landedIn !== where.roomId) {
-    await goTo(where.roomId);
+/** Where the tab is with <room> showing, its cat at <cat> as the server has it. */
+export function placeOf(
+  room: Pick<RoomSnapshot, "worldId" | "roomId" | "home" | "chunks">, cat: { x: number; z: number } | undefined, tab: string | undefined,
+): Place {
+  // In the open world the cat may have been sent into the next room, and not be drawn there yet.
+  const roomId = (cat && room.chunks?.length ? chunkAt(room.chunks, cat)?.roomId : undefined) ?? room.roomId;
+  return {
+    worldId: room.worldId, roomId,
+    ...(room.home ? { home: room.home.ownerId } : {}),
+    ...(cat ? { spot: { x: cat.x, z: cat.z } } : {}),
+    ...(tab === undefined ? {} : { tab }),
+  };
+}
+
+export const noteKey = "pspsps.back";
+
+/** How long the note is good for, in milliseconds: a page loading anew, on a slow phone too. */
+export const noteLasts = 60_000;
+
+type NoteStore = () => Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/** The page is about to go: where it was, for the page that takes its place in this tab; none with undefined. */
+export function leaveNote(tab: NoteStore, place: Place | undefined, now = Date.now()): void {
+  try {
+    if (place) tab().setItem(noteKey, JSON.stringify({ at: now, place }));
+    else tab().removeItem(noteKey);
+  } catch {
+    // Storage refused: the next page starts at the worlds.
   }
 }
 
-/**
- * Comes back to where the tab was. After a lost room the tab is still in its world, so it only goes back to the room
- * (entering the world again could find it full, and would flash the cat through the world's first room); after a
- * reconnect the server has forgotten the tab entirely, so it walks back in through the world.
- */
-export async function comeBack(
-  reason: "roomLost" | "reconnected",
-  where: Whereabouts,
-  enter: (worldId: string) => Promise<string | undefined>,
-  goTo: (roomId: string) => Promise<unknown>,
-): Promise<void> {
-  if (reason === "roomLost") {
-    await goTo(where.roomId);
-    return;
+/** The note the page before this one left, once: only for a page loaded anew (<reloaded>), and only while it is fresh. */
+export function takeNote(tab: NoteStore, reloaded: boolean, now = Date.now()): Place | undefined {
+  try {
+    const written = tab().getItem(noteKey);
+    tab().removeItem(noteKey);
+    if (written === null || !reloaded) return undefined;
+    const note = JSON.parse(written) as { at?: unknown; place?: unknown } | null;
+    const fresh = typeof note?.at === "number" && now - note.at >= 0 && now - note.at <= noteLasts;
+    return fresh ? readPlace(note.place) : undefined;
+  } catch {
+    return undefined;
   }
-  await walkBackIn(where, enter, goTo);
+}
+
+/** Whether <page> was loaded anew (by itself or by the player), rather than opened or gone back to. */
+export function wasReloaded(page: Pick<Performance, "getEntriesByType"> = performance): boolean {
+  return (page.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "reload";
+}
+
+const isName = (value: unknown): value is string => typeof value === "string" && value !== "" && value.length <= 100;
+
+/** What a note says, if it is a place at all: the server has the last word on whether the cat may go there. */
+function readPlace(value: unknown): Place | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const { worldId, roomId, home, spot, tab } = value as Record<string, unknown>;
+  if (!isName(worldId) || !isName(roomId)) return undefined;
+  if (home !== undefined && !isName(home)) return undefined;
+  const at = readSpot(spot);
+  return { worldId, roomId, ...(home === undefined ? {} : { home }), ...(at ? { spot: at } : {}), ...(isName(tab) ? { tab } : {}) };
+}
+
+function readSpot(value: unknown): Place["spot"] {
+  const { x, z } = (value ?? {}) as Record<string, unknown>;
+  return typeof x === "number" && typeof z === "number" && Number.isFinite(x) && Number.isFinite(z) ? { x, z } : undefined;
+}
+
+/**
+ * Asks the server to take the tab back in, and once more after <wait> milliseconds when it broke rather than refused: just after
+ * an update, what the server asks may still be moving.
+ */
+export async function askTwice<T>(ask: () => Promise<T>, up: () => boolean, wait = 2000): Promise<T> {
+  try {
+    return await ask();
+  } catch (error) {
+    if (!up() || (error instanceof Error && error.message.includes("HubException"))) throw error;
+    await new Promise((later) => setTimeout(later, wait));
+    return await ask();
+  }
+}
+
+/** The games a player plays on their own screen: they go on while the connection is down, and are handed in once it is back. */
+const ownGames: ReadonlySet<OpenDialog["kind"]> = new Set([
+  "binoculars", "cart-run", "catnip", "dj-mix", "flight", "herding", "pizza", "surf", "tube",
+]);
+
+/**
+ * Whether the game open over the room (<open>) stays open as the tab comes back to <place>: a game of the player's own, once
+ * the cat is back where it was played. A table with other cats is not: the server got the cat up as the connection went.
+ */
+export function keepsGame(open: OpenDialog | undefined, place: Place, landed: Pick<RoomSnapshot, "worldId" | "roomId" | "home" | "notice">): boolean {
+  return open !== undefined && ownGames.has(open.kind) && !landed.notice
+    && landed.worldId === place.worldId && landed.roomId === place.roomId && landed.home?.ownerId === place.home;
+}
+
+/**
+ * Hands in what a game came to; one that ended while the connection was <down>, or that was on its way as it dropped, once it is
+ * back: tried again every <every> milliseconds, for as many <tries>.
+ */
+export async function handIn<T>(give: () => Promise<T>, down: () => boolean, every = 2000, tries = 90): Promise<T> {
+  for (let left = tries; ; left--) {
+    const wasDown = down();
+    try {
+      return await give();
+    } catch (error) {
+      if (left <= 1 || !(wasDown || down())) throw error;
+      await new Promise((later) => setTimeout(later, every));
+    }
+  }
 }
 
 /**
@@ -47,13 +133,4 @@ export async function comeBack(
  */
 export function saysSentOutAgain(shown: Pick<RoomSnapshot, "home" | "notice"> | undefined): boolean {
   return shown !== undefined && !shown.home && !shown.notice;
-}
-
-/**
- * What the page goes on showing when walking back into a room (<reason>) is refused: after a reconnect, the room entering
- * the world landed in (<showing>), which the server keeps the cat in; after a lost room, none, as the server has the
- * cat in no room.
- */
-export function stayAfterRefusal<R>(reason: "roomLost" | "reconnected", showing: R | undefined): R | undefined {
-  return reason === "reconnected" ? showing : undefined;
 }

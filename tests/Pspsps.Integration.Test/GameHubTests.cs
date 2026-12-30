@@ -293,4 +293,63 @@ public sealed class GameHubTests
     }
 
     private static Recorder Record(HubConnection hub) => new(hub);
+
+    [Test]
+    public async Task ATabComingBackToItsPlace_FindsItsCatWhereItStood_AndNoCatWhereNoneCanStand()
+    {
+        var (tom, cookie) = await Game.SignInGuestAsync();
+        var old = await Game.ConnectAsync(cookie);
+        var before = await old.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+        await old.InvokeAsync<RoomSnapshot>("GoToRoom", "cafe");
+        await old.InvokeAsync("Move", 5.0, -2.0);
+        await old.DisposeAsync();
+
+        var back = await Game.ConnectAsync(cookie);
+        var room = await back.InvokeAsync<RoomSnapshot>("ReturnToPlace", "tabby", before.Tab, "cafe", null, 5.0, -2.0);
+
+        var cat = room.Cats.Single(c => c.PlayerId == tom.Id);
+        Assert.That((room.RoomId, room.Notice, cat.X, cat.Z), Is.EqualTo(("cafe", (string?)null, 5.0, -2.0)));
+        await back.InvokeAsync("Move", 1.0, 1.0);
+        await back.DisposeAsync();
+
+        // Outside the walls: at the spawn, as a cat that comes in anew.
+        await using var again = await Game.ConnectAsync(cookie);
+        var spawn = RoomCatalog.Find("cafe")!.Spawn;
+        var inside = await again.InvokeAsync<RoomSnapshot>("ReturnToPlace", "tabby", room.Tab, "cafe", null, 500.0, 0.0);
+        var stands = inside.Cats.Single(c => c.PlayerId == tom.Id);
+        Assert.That((stands.X, stands.Z), Is.EqualTo((spawn.X, spawn.Z)));
+    }
+
+    [Test]
+    public async Task ATabComingBackToARoomThatIsGone_LandsInTownSquare_AndIsToldWhy()
+    {
+        var (_, hub) = await Game.ConnectGuestAsync();
+        await using var _ = hub;
+
+        var room = await hub.InvokeAsync<RoomSnapshot>("ReturnToPlace", "tabby", null, "attic", null, 1.0, 1.0);
+
+        Assert.That(room.RoomId, Is.EqualTo("town-square"));
+        Assert.That(room.Notice, Is.EqualTo("That room doesn't exist. You went to Town Square instead."));
+    }
+
+    [Test]
+    public async Task ATabComingBackToItsPlace_NeverTakesTheGameFromAnother()
+    {
+        var (_, cookie) = await Game.SignInGuestAsync();
+        var phone = await Game.ConnectAsync(cookie);
+        var before = await phone.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+        await phone.DisposeAsync();
+        await using var laptop = await Game.ConnectAsync(cookie);
+        await laptop.InvokeAsync<RoomSnapshot>("EnterWorld", "tabby");
+
+        await using var back = await Game.ConnectAsync(cookie);
+        var told = new TaskCompletionSource();
+        back.On("SessionReplaced", () => told.TrySetResult());
+        var refused = await Assert.ThrowsAsync<HubException>(() =>
+            back.InvokeAsync<RoomSnapshot>("ReturnToPlace", "tabby", before.Tab, "town-square", null, 1.0, 1.0));
+
+        Assert.That(refused!.Message, Does.Contain(GameHub.ReplacedMessage));
+        await told.Task.WaitAsync(Wait);
+        await laptop.InvokeAsync("Move", 1.0, 1.0);
+    }
 }

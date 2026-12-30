@@ -257,9 +257,10 @@ export class Overlay {
     }
   }
 
+  /** The room's bars and buttons. With <keepGame>, the sheet open over the last ones (a game the player is in) stays open over these. */
   showRoom(
     room: RoomSnapshot, say: (text: string) => void, emote: (emote: Emote) => void, throughDoor: (door: DoorView) => void,
-    leave: () => void, coins: number, keys: RoomKeys, fishing?: FishingControls, home?: HomeControls,
+    leave: () => void, coins: number, keys: RoomKeys, fishing?: FishingControls, home?: HomeControls, keepGame = false,
   ): void {
     this.fishing = fishing;
     const input = el("input", { className: "chat" });
@@ -314,7 +315,8 @@ export class Overlay {
     this.here = undefined;
     const map = drawn(button("World map", () => this.showMap(room, keys.travel, keys.goHome)), "bar-map");
     map.setAttribute("aria-haspopup", "dialog");
-    this.replace(
+    this.swap(
+      keepGame,
       // Small, to leave the room in view: the coins, friends, world map and world picker.
       el("div", { className: "room-bar" },
         el("span", { className: "coins", id: "coins" }, ...drawnWords(coinText(coins))),
@@ -1020,12 +1022,22 @@ export class Overlay {
 
   /** Shows <children> in place of whatever was showing, and ends the old view's listeners. */
   private replace(...children: Node[]): void {
-    this.closeDialog();
+    this.swap(false, ...children);
+  }
+
+  // As replace; with <keepGame>, under the sheet open over it all.
+  private swap(keepGame: boolean, ...children: Node[]): void {
+    if (!keepGame) this.closeDialog();
     this.decorating?.abort();
     this.decorating = undefined;
     this.showing.abort();
     this.showing = new AbortController();
-    this.root.replaceChildren(...children);
+    const dialog = this.dialog?.element;
+    for (const old of [...this.root.children]) {
+      if (old !== dialog) old.remove();
+    }
+    // Before the sheet, which is never taken off the page: a browser closes one that is.
+    this.root.prepend(...children);
     this.placeConnection();
     // Outside a room (showRoom names it), the game's name.
     document.title = pageTitle();

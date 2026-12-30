@@ -1345,7 +1345,6 @@ test("a cat mutes another from its card and stops seeing its chat, while a third
 
     // A reload keeps the mute: the room's history comes back without Felix's lines.
     await tom.reload();
-    await tom.getByRole("button", { name: /^Siamese · / }).click();
     await expectRoom(tom, "Town Square");
     await expect.poll(() => said(tom, garfieldId)).toEqual(["I can"]);
     expect(await tom.evaluate(() => window.pspsps?.mutes())).toEqual([felix.id]);
@@ -1654,18 +1653,176 @@ test("a phone taken out again gets its connection back at once, without waiting 
   }
 });
 
+/** From now on, the server's page is as an update leaves it: with another script. */
+async function updateGame(page: Page): Promise<void> {
+  await page.route((url) => url.pathname === "/", async (route) => {
+    if (route.request().resourceType() !== "fetch") return route.continue();
+    const html = await (await route.fetch()).text();
+    return route.fulfill({ contentType: "text/html", body: html.replace(/(<script[^>]*src=")[^"]+/, "$1/assets/game-NEW.js") });
+  });
+}
+
+/**
+ * Keeps, over every page <page>'s tab loads, whether the list of worlds showed and where its cat was
+ * drawn (startWatching says whose). A page loaded anew with e2e.unseen kept is one nobody looks at, until lookAt says so.
+ */
+async function watchWayBack(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("e2e.unseen")) Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+    setInterval(() => {
+      if (document.querySelector(".worlds")) sessionStorage.setItem("e2e.worlds", "shown");
+      const me = sessionStorage.getItem("e2e.me");
+      const at = me === null ? undefined : window.pspsps?.catDrawnAt(me);
+      if (!at) return;
+      const drawn = JSON.parse(sessionStorage.getItem("e2e.drawn") ?? "[]") as string[];
+      const spot = `${at.x.toFixed(1)},${at.z.toFixed(1)}`;
+      if (drawn.at(-1) !== spot) sessionStorage.setItem("e2e.drawn", JSON.stringify([...drawn, spot]));
+    }, 20);
+  });
+}
+
+/** Forgets what watchWayBack kept, and watches <me>'s cat from here. */
+async function startWatching(page: Page, me: string): Promise<void> {
+  await page.evaluate((id) => {
+    sessionStorage.setItem("e2e.me", id);
+    sessionStorage.removeItem("e2e.worlds");
+    sessionStorage.removeItem("e2e.drawn");
+    (window as { sameE2ePage?: boolean }).sameE2ePage = true;
+  }, me);
+}
+
+const wayBack = (page: Page): Promise<{ worlds: boolean; drawn: string[] }> => page.evaluate(() => ({
+  worlds: sessionStorage.getItem("e2e.worlds") !== null, drawn: JSON.parse(sessionStorage.getItem("e2e.drawn") ?? "[]") as string[],
+}));
+
+/** Waits until another page than the one startWatching was told on has loaded in <page>'s tab. */
+async function loadedAnew(page: Page): Promise<void> {
+  await expect.poll(
+    () => page.evaluate(() => (window as { sameE2ePage?: boolean }).sameE2ePage === true).catch(() => true), { timeout: 50_000 },
+  ).toBe(false);
+}
+
+/** Into the café, and over to a corner of it well away from where cats come in. */
+async function standInTheCafe(page: Page, me: string): Promise<void> {
+  await goThroughDoor(page, "cafe", "Cat Café");
+  await page.evaluate(() => window.pspsps?.walk(5, -2));
+  await expect.poll(() => page.evaluate((id) => {
+    const at = window.pspsps?.catDrawnAt(id);
+    return at && Math.hypot(at.x - 5, at.z + 2) < 0.05;
+  }, me), { timeout: 20_000 }).toBe(true);
+}
+
+/** The cat is back in the café just where it stood, was never drawn anywhere else, and the worlds never showed. */
+async function isBackInTheCafe(page: Page, me: string): Promise<void> {
+  await expectRoom(page, "Cat Café", 30_000);
+  await expect.poll(async () => (await wayBack(page)).drawn.length, { timeout: 20_000 }).toBeGreaterThan(0);
+  const cat = (await cats(page))[me];
+  expect([cat?.x, cat?.z]).toEqual([5, -2]);
+  expect(await wayBack(page)).toEqual({ worlds: false, drawn: ["5.0,-2.0"] });
+}
+
+test("a tab nobody sees that loads an update by itself is back where its cat stood, and so is one that is refreshed", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { page, close } = await newPlayer(browser);
+  try {
+    await watchWayBack(page);
+    const line = await cuttable(page);
+    const me = await enterWorld(page, "Calico");
+    await standInTheCafe(page, me);
+    await updateGame(page);
+    await startWatching(page, me);
+
+    line.cut();
+    await lookAt(page, false);
+    await page.waitForTimeout(1_000);
+    line.mend();
+    await loadedAnew(page);
+    await isBackInTheCafe(page, me);
+
+    // The player's own refresh.
+    await startWatching(page, me);
+    await page.reload();
+    await isBackInTheCafe(page, me);
+
+    // The worlds are where they were: a button away. Nothing is left to go back by.
+    await page.getByRole("button", { name: "Worlds" }).click();
+    await expect(page.getByRole("button", { name: /^Calico · / })).toBeVisible({ timeout: 20_000 });
+    await page.reload();
+    await expect(page.getByRole("button", { name: /^Calico · / })).toBeVisible({ timeout: 20_000 });
+  } finally {
+    await close();
+  }
+});
+
+test("a tab whose connection comes back finds its cat where it stood, with nothing in between", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const { page, close } = await newPlayer(browser);
+  try {
+    await watchWayBack(page);
+    const line = await cuttable(page);
+    const me = await enterWorld(page, "Siamese");
+    await standInTheCafe(page, me);
+    await startWatching(page, me);
+
+    line.cut();
+    await expect(page.locator(".connection-note")).toBeVisible({ timeout: 15_000 });
+    // The room is all there still, with the note and no word of anything else.
+    await expectRoom(page, "Cat Café");
+    await expect(page.locator("#toast")).toHaveText("");
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    const drawn = await page.evaluate(() => window.pspsps?.roomsDrawn() ?? 0);
+    line.mend();
+    await expect.poll(() => page.evaluate(() => window.pspsps?.roomsDrawn() ?? 0), { timeout: 60_000 }).toBeGreaterThan(drawn);
+
+    await expect(page.locator(".connection-note")).toHaveCount(0);
+    await isBackInTheCafe(page, me);
+  } finally {
+    await close();
+  }
+});
+
+test("a tab nobody sees that loads an update leaves the game to where the player plays now", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { page: phone, close } = await newPlayer(browser);
+  let laptop: { page: Page; close(): Promise<void> } | undefined;
+  try {
+    await watchWayBack(phone);
+    const line = await cuttable(phone);
+    const me = await enterWorld(phone, "Tabby");
+    await updateGame(phone);
+    await startWatching(phone, me);
+    line.cut();
+    await lookAt(phone, false);
+    await phone.evaluate(() => sessionStorage.setItem("e2e.unseen", "yes"));
+    laptop = await otherDevice(browser, phone);
+    await laptop.page.goto("/");
+    await laptop.page.getByRole("button", { name: /^Tabby · / }).click();
+    await expectRoom(laptop.page, "Town Square");
+
+    // Loaded anew in a pocket: it asks nothing of the game.
+    line.mend();
+    await loadedAnew(phone);
+    await phone.waitForTimeout(5_000);
+    await expect(laptop.page.getByText("You've joined from another tab.")).toHaveCount(0);
+
+    await lookAt(phone, true);
+    await expect(phone.getByText("You've joined from another tab.")).toBeVisible({ timeout: 20_000 });
+    await expect(laptop.page.getByText("You've joined from another tab.")).toHaveCount(0);
+    await tapFloor(laptop.page, 3, 1);
+    await expect.poll(async () => (await cats(laptop!.page))[me]?.x).toBeGreaterThan(2.7);
+  } finally {
+    await laptop?.close();
+    await close();
+  }
+});
+
 test("a page left open over an update says that a new version is ready, and one nobody sees loads it", async ({ browser }) => {
   test.setTimeout(120_000);
   const { page, close } = await newPlayer(browser);
   try {
     const line = await cuttable(page);
     await enterWorld(page, "Calico");
-    // The server's page as an update leaves it: with another script.
-    await page.route((url) => url.pathname === "/", async (route) => {
-      if (route.request().resourceType() !== "fetch") return route.continue();
-      const html = await (await route.fetch()).text();
-      return route.fulfill({ contentType: "text/html", body: html.replace(/(<script[^>]*src=")[^"]+/, "$1/assets/game-NEW.js") });
-    });
+    await updateGame(page);
     const dropped = async (): Promise<void> => {
       line.cut();
       await expect(page.getByText("Connection lost. Getting you back…")).toBeVisible({ timeout: 15_000 });
@@ -1676,10 +1833,11 @@ test("a page left open over an update says that a new version is ready, and one 
     await expect(page.getByRole("button", { name: "Load it" })).toBeVisible();
     await expectRoom(page, "Town Square");
 
+    await page.evaluate(() => ((window as { sameE2ePage?: boolean }).sameE2ePage = true));
     await dropped();
     await lookAt(page, false);
-    // Loaded anew: the worlds to pick from.
-    await expect(page.getByRole("button", { name: /^Calico · / })).toBeVisible({ timeout: 50_000 });
+    await loadedAnew(page);
+    await expectRoom(page, "Town Square", 30_000);
   } finally {
     await close();
   }

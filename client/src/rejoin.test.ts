@@ -1,90 +1,187 @@
-import { describe, expect, it } from "vitest";
-import { comeBack, saysSentOutAgain, stayAfterRefusal, walkBackIn } from "./rejoin";
+import { describe, expect, it, vi } from "vitest";
+import {
+  askTwice, handIn, keepsGame, leaveNote, noteKey, noteLasts, placeOf, saysSentOutAgain, takeNote, wasReloaded, type Place,
+} from "./rejoin";
+import type { ChunkView, HomeView } from "./types";
 
-describe("walkBackIn", () => {
-  function recorder(arrivesIn: string | undefined) {
-    const calls: string[] = [];
-    return {
-      calls,
-      enter: (worldId: string) => {
-        calls.push(`enter ${worldId}`);
-        return Promise.resolve(arrivesIn);
-      },
-      goTo: (roomId: string) => {
-        calls.push(`goTo ${roomId}`);
-        return Promise.resolve();
-      },
-    };
-  }
+const home: HomeView = { ownerId: "me", ownerName: "Me", visitors: "Friends", furniture: [], version: 0 };
 
-  it("enters the world again, then goes back to the room it was in", async () => {
-    const { calls, enter, goTo } = recorder("town-square");
+describe("placeOf", () => {
+  const chunk = (roomId: string, x: number): ChunkView =>
+    ({ roomId, name: roomId, x, z: 0, width: 20, depth: 20, pond: null, doors: [], props: [], look: null });
 
-    await walkBackIn({ worldId: "tabby", roomId: "cafe" }, enter, goTo);
-
-    expect(calls).toEqual(["enter tabby", "goTo cafe"]);
+  it("is the room, the spot the server has the cat on, and what it knows the tab by", () => {
+    expect(placeOf({ worldId: "tabby", roomId: "cafe" }, { x: 2, z: -1.5 }, "tab-1"))
+      .toEqual({ worldId: "tabby", roomId: "cafe", spot: { x: 2, z: -1.5 }, tab: "tab-1" });
   });
 
-  it("stays when entering the world lands in that room", async () => {
-    const { calls, enter, goTo } = recorder("town-square");
-
-    await walkBackIn({ worldId: "tabby", roomId: "town-square" }, enter, goTo);
-
-    expect(calls).toEqual(["enter tabby"]);
+  it("is the home of its owner, and has no spot while the cat isn't known there", () => {
+    expect(placeOf({ worldId: "tabby", roomId: "home", home }, undefined, undefined)).toEqual({ worldId: "tabby", roomId: "home", home: "me" });
   });
 
-  it("stops when entering the world fails", async () => {
-    const { calls, enter, goTo } = recorder(undefined);
+  it("in the open world, is the room the cat was sent into, though it isn't drawn there yet", () => {
+    const chunks = [chunk("west", 0), chunk("east", 20)];
 
-    await walkBackIn({ worldId: "tabby", roomId: "cafe" }, enter, goTo);
-
-    expect(calls).toEqual(["enter tabby"]);
+    expect(placeOf({ worldId: "tabby", roomId: "west", chunks }, { x: 25, z: 3 }, undefined).roomId).toBe("east");
+    expect(placeOf({ worldId: "tabby", roomId: "west", chunks }, { x: 999, z: 3 }, undefined).roomId).toBe("west");
   });
 });
 
-describe("comeBack", () => {
-  it("after a lost room, only goes back to the room: the tab is still in its world", async () => {
-    const calls: string[] = [];
+describe("the note a page leaves of where it was", () => {
+  const place: Place = { worldId: "tabby", roomId: "cafe", spot: { x: 2, z: -1.5 }, tab: "tab-1" };
 
-    await comeBack(
-      "roomLost",
-      { worldId: "tabby", roomId: "cafe" },
-      (worldId) => {
-        calls.push(`enter ${worldId}`);
-        return Promise.resolve("town-square");
-      },
-      (roomId) => {
-        calls.push(`goTo ${roomId}`);
-        return Promise.resolve();
-      },
-    );
+  function tab(written?: string): Storage {
+    const kept = new Map<string, string>(written === undefined ? [] : [[noteKey, written]]);
+    return {
+      getItem: (key: string) => kept.get(key) ?? null,
+      setItem: (key: string, value: string) => void kept.set(key, value),
+      removeItem: (key: string) => void kept.delete(key),
+    } as Storage;
+  }
 
-    expect(calls).toEqual(["goTo cafe"]);
+  it("is read once by the page loaded in its place", () => {
+    const store = tab();
+    leaveNote(() => store, place, 1000);
+
+    expect(takeNote(() => store, true, 3000)).toEqual(place);
+    expect(takeNote(() => store, true, 3000)).toBeUndefined();
   });
 
-  it("after a reconnect, walks back in through the world", async () => {
-    const calls: string[] = [];
+  it("keeps a home by its owner", () => {
+    const store = tab();
+    leaveNote(() => store, { worldId: "tabby", roomId: "home", home: "owner" }, 1000);
 
-    await comeBack(
-      "reconnected",
-      { worldId: "tabby", roomId: "cafe" },
-      (worldId) => {
-        calls.push(`enter ${worldId}`);
-        return Promise.resolve("town-square");
-      },
-      (roomId) => {
-        calls.push(`goTo ${roomId}`);
-        return Promise.resolve();
-      },
-    );
+    expect(takeNote(() => store, true, 1000)).toEqual({ worldId: "tabby", roomId: "home", home: "owner" });
+  });
 
-    expect(calls).toEqual(["enter tabby", "goTo cafe"]);
+  it("is worth nothing to a page opened rather than loaded anew, and is gone then too", () => {
+    const store = tab();
+    leaveNote(() => store, place, 1000);
+
+    expect(takeNote(() => store, false, 1000)).toBeUndefined();
+    expect(takeNote(() => store, true, 1000)).toBeUndefined();
+  });
+
+  it("goes stale, and one from the future is no good either", () => {
+    const store = tab();
+    leaveNote(() => store, place, 1000);
+    expect(takeNote(() => store, true, 1000 + noteLasts + 1)).toBeUndefined();
+    leaveNote(() => store, place, 5000);
+    expect(takeNote(() => store, true, 1000)).toBeUndefined();
+  });
+
+  it("is taken back when the player leaves the world", () => {
+    const store = tab();
+    leaveNote(() => store, place, 1000);
+    leaveNote(() => store, undefined, 1000);
+
+    expect(takeNote(() => store, true, 1000)).toBeUndefined();
+  });
+
+  it.each([
+    "", "not json", "null", "7", "{}",
+    JSON.stringify({ at: "now", place }),
+    JSON.stringify({ at: 1000 }),
+    JSON.stringify({ at: 1000, place: "cafe" }),
+    JSON.stringify({ at: 1000, place: { ...place, worldId: 5 } }),
+    JSON.stringify({ at: 1000, place: { ...place, roomId: "" } }),
+    JSON.stringify({ at: 1000, place: { ...place, roomId: "r".repeat(101) } }),
+    JSON.stringify({ at: 1000, place: { ...place, home: 3 } }),
+  ])("is no place at all when it says %s", (written) => {
+    expect(takeNote(() => tab(written), true, 1000)).toBeUndefined();
+  });
+
+  it.each([{ x: "2", z: 1 }, { x: 2 }, null, "here"])("goes to the room alone when its spot is %j", (spot) => {
+    const written = JSON.stringify({ at: 1000, place: { worldId: "tabby", roomId: "cafe", spot, tab: 4 } });
+
+    expect(takeNote(() => tab(written), true, 1000)).toEqual({ worldId: "tabby", roomId: "cafe" });
+  });
+
+  it("is done without where the browser refuses storage", () => {
+    const refuses = (): Storage => {
+      throw new Error("Storage is off.");
+    };
+
+    expect(() => leaveNote(refuses, place)).not.toThrow();
+    expect(takeNote(refuses, true)).toBeUndefined();
+  });
+});
+
+describe("wasReloaded", () => {
+  const page = (...types: string[]) => ({ getEntriesByType: () => types.map((type) => ({ type }) as unknown as PerformanceEntry) });
+
+  it("tells a page loaded anew from one opened, or gone back to", () => {
+    expect(wasReloaded(page("reload"))).toBe(true);
+    expect(wasReloaded(page("navigate"))).toBe(false);
+    expect(wasReloaded(page("back_forward"))).toBe(false);
+    expect(wasReloaded(page())).toBe(false);
+  });
+});
+
+describe("keepsGame", () => {
+  const place: Place = { worldId: "tabby", roomId: "cafe" };
+
+  it("keeps a game of the player's own open, back in the room it is in", () => {
+    expect(keepsGame({ kind: "catnip" }, place, { worldId: "tabby", roomId: "cafe" })).toBe(true);
+  });
+
+  it("closes it when the cat landed elsewhere, and a table with other cats, which the server got it up from", () => {
+    expect(keepsGame({ kind: "catnip" }, place, { worldId: "tabby", roomId: "town-square" })).toBe(false);
+    expect(keepsGame({ kind: "catnip" }, place, { worldId: "tabby", roomId: "cafe", notice: "Full." })).toBe(false);
+    expect(keepsGame({ kind: "catnip" }, place, { worldId: "tabby", roomId: "cafe", home })).toBe(false);
+    expect(keepsGame({ kind: "paw-four" }, place, { worldId: "tabby", roomId: "cafe" })).toBe(false);
+    expect(keepsGame(undefined, place, { worldId: "tabby", roomId: "cafe" })).toBe(false);
+  });
+});
+
+describe("handIn", () => {
+  it("hands in a game that ended while the connection was down, once it is back", async () => {
+    let down = true;
+    const give = vi.fn(() => {
+      if (!down) return Promise.resolve("paid");
+      // Back by the next try.
+      down = false;
+      return Promise.reject(new Error("no connection"));
+    });
+
+    expect(await handIn(give, () => down, 1)).toBe("paid");
+    expect(give).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks once when the server itself says no", async () => {
+    const give = vi.fn(() => Promise.reject(new Error("That game wasn't started.")));
+
+    await expect(handIn(give, () => false, 1)).rejects.toThrow("wasn't started");
+    expect(give).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up in the end", async () => {
+    const give = vi.fn(() => Promise.reject(new Error("no connection")));
+
+    await expect(handIn(give, () => true, 1, 3)).rejects.toThrow("no connection");
+    expect(give).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("askTwice", () => {
+  it("asks again when the server broke, as it may just after an update", async () => {
+    const ask = vi.fn<() => Promise<string>>().mockRejectedValueOnce(new Error("An unexpected error occurred.")).mockResolvedValue("in");
+
+    expect(await askTwice(ask, () => true, 1)).toBe("in");
+  });
+
+  it("takes a refusal, and a connection that went, for an answer", async () => {
+    const refused = vi.fn(() => Promise.reject(new Error("HubException: Tabby is full.")));
+    const cut = vi.fn(() => Promise.reject(new Error("cut off")));
+
+    await expect(askTwice(refused, () => true, 1)).rejects.toThrow("full");
+    await expect(askTwice(cut, () => false, 1)).rejects.toThrow("cut off");
+    expect(refused).toHaveBeenCalledTimes(1);
+    expect(cut).toHaveBeenCalledTimes(1);
   });
 });
 
 describe("saysSentOutAgain", () => {
-  const home = { ownerId: "me", ownerName: "Me", visitors: "Friends" as const, furniture: [], version: 0 };
-
   it("says it again in Town Square, where the message said the cat went", () => {
     expect(saysSentOutAgain({ home: null, notice: null })).toBe(true);
   });
@@ -96,19 +193,5 @@ describe("saysSentOutAgain", () => {
 
   it("doesn't when no room shows (the walk failed, and said why)", () => {
     expect(saysSentOutAgain(undefined)).toBe(false);
-  });
-});
-
-describe("stayAfterRefusal", () => {
-  // After a reconnect, entering the world put the cat in a room, which the server keeps it in when the room it was in is
-  // full now: the page goes on showing that one, not no room.
-  it("keeps showing the room entering the world landed in, after a reconnect", () => {
-    expect(stayAfterRefusal("reconnected", "town square")).toBe("town square");
-  });
-
-  // After a lost room the server has the cat in no room: a refused walk back shows none (it never sends RoomLost again
-  // for a room the tab isn't in, so the page would show it forever, its moves refused).
-  it("shows no room after a lost room's walk back is refused", () => {
-    expect(stayAfterRefusal("roomLost", "the lost room")).toBeUndefined();
   });
 });
