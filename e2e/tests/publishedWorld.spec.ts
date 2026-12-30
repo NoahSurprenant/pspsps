@@ -1561,6 +1561,8 @@ test("a cat walks by keys into the Pet Park's gate, and comes back out before it
   await expect(page).not.toHaveTitle("Pet Park · pspsps");
 });
 
+// The bridge to the Frost Pavilion lets only ninjas through; a cat it refused was caught by it again at every step away. It
+// reads the world the first test published.
 test("a cat the sealed bridge refuses walks away from it by keys", async ({ page }) => {
   test.setTimeout(120_000);
   const me = await byMapTo(page, "dojo-courtyard");
