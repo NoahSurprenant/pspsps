@@ -307,7 +307,7 @@ public sealed class PetParkTests
 
     /// <summary>
     /// The shop is drawn as it was: but for its new door, its room in the file is the one the door was added to (pet-shop-before.json),
-    /// except that the props by the right wall stepped aside a little to clear the walks to the door. None changed but its spot. The face on
+    /// except that cats no longer walk through the stone arch, and the props by the right wall stepped aside a little to clear the walks to the door. None changed but its spot. The face on
     /// the rug and the three toys on the left wall's shelf are frogs now, and the four heads on the back wall have cats' faces.
     /// </summary>
     [Test]
@@ -321,6 +321,7 @@ public sealed class PetParkTests
         {
             room["layout"]?.AsObject().Remove("doors");
             room["layout"]?.AsObject().Remove("props");
+            room["layout"]?.AsObject().Remove("blocked");
         }
 
         SetTheRedrawnAside(Shop, now, before,
@@ -455,7 +456,11 @@ public sealed class PetParkTests
     public void TheseProps_ShowTheGamesFrogs(string kind, int frogs) =>
         Assert.That(DesignOf(kind).Parts.Count(part => part.Colour == FrogEye), Is.EqualTo(2 * frogs));
 
-    /// <summary>The Plaza is drawn as it was: its room in the file is the one the door was added to (plaza-before.json), but that the pets on the park's gate are frogs.</summary>
+    /// <summary>
+    /// The Plaza is drawn as it was (plaza-before.json) but for the park's gate: squared to the front, a frog beside each post,
+    /// with a path up to it from the walk west, on which its door stands; and for the way south to Cat Homes Lane: its paving runs on
+    /// to the edge (plaza3-apron), and one clump of flowers stepped off it.
+    /// </summary>
     [Test]
     public void ThePlaza_IsAsItWas_ButForItsDoor()
     {
@@ -464,25 +469,54 @@ public sealed class PetParkTests
         var doorsBefore = before["layout"]?["doors"]?.DeepClone() ?? throw new InvalidOperationException("no doors before");
         var doorsNow = new JsonArray([.. (now["layout"]?["doors"]?.AsArray() ?? throw new InvalidOperationException("no doors now"))
             .Where(door => door?["id"]?.GetValue<string>() != Park).Select(door => door?.DeepClone())]);
-        now["layout"]?.AsObject().Remove("doors");
-        before["layout"]?.AsObject().Remove("doors");
-        SetTheRedrawnAside(Plaza, now, before,
-            new Redrawn(77, 6, 19, [-18.02, -16.94, 1.22, 1.91, 8.02, 9.11], [-17.38, 1.79, 8.44]),
-            new Redrawn(89, 6, 19, [-15.54, -14.47, 1.22, 1.91, 9.72, 10.81], [-14.91, 1.79, 10.14]));
+        const int gateAt = 73;
+        const int gateBefore = 41;
+        const int gateNow = 67;
+        var gate = Look(Plaza).Backdrop.Parts.Skip(gateAt).Take(gateNow).ToList();
+        foreach (var (room, gateParts) in new[] { (now, gateNow), (before, gateBefore) })
+        {
+            room["layout"]?.AsObject().Remove("doors");
+            room["layout"]?.AsObject().Remove("paths");
+            var parts = room["look"]?["backdrop"]?["parts"]?.AsArray() ?? throw new InvalidOperationException("no backdrop");
+            for (var i = 0; i < gateParts; i++)
+            {
+                parts.RemoveAt(gateAt);
+            }
+
+            // The big tree behind the shops, trunk and leaves, which stepped aside from before the Phones' door.
+            parts.RemoveAt(207);
+            parts.RemoveAt(207);
+        }
+
+        var floorNow = now["look"]?["floor"]?["painter"]?.GetValue<string>();
+        now["look"]!["floor"]!["painter"] = before["look"]?["floor"]?["painter"]?.DeepClone();
+        MoveBack(now, PropKinds.FieldFlowers, """{"x":0.9,"z":-9.4}""", """{"x":2.4,"z":-9.6}""");
 
         Assert.Multiple(() =>
         {
+            Assert.That(floorNow, Is.EqualTo("plaza3-apron"));
+            Assert.That(gate.Count(part => part.Colour == FrogEye), Is.EqualTo(4), "two frogs on the gate, with their two eyes each");
+            Assert.That(Layout(Plaza).Paths, Is.EqualTo(new[] { new RoomPath(RoomEdge.East, 5, 3, 6), new RoomPath(RoomEdge.West, 7.65, 2.3, 4) }), "the walk east, and the way up to the gate");
             Assert.That(JsonNode.DeepEquals(now, before), Is.True);
             Assert.That(JsonNode.DeepEquals(doorsNow, doorsBefore), Is.True, "every door it had, each as it was");
         });
     }
 
+    private static void MoveBack(JsonNode room, string kind, string from, string to)
+    {
+        var there = JsonNode.Parse(from);
+        var moved = room["layout"]?["props"]?.AsArray()
+            .Single(prop => prop?["kind"]?.GetValue<string>() == kind && JsonNode.DeepEquals(prop["spot"], there))
+            ?? throw new InvalidOperationException($"no {kind} at {from}");
+        moved["spot"] = JsonNode.Parse(to);
+    }
+
     /// <summary>
-    /// The Plaza's door to the park is in front of the park gate the Plaza draws at its back left (two tall posts under the
-    /// arch, past the edge of its floor): its mat at the back of the Plaza's west side, on its ground.
+    /// The Plaza's door to the park is in the park gate the Plaza draws at its back left (two tall posts under the arch, past the
+    /// edge of its floor): its mat at the gate's foot, as wide as it stands open, on the path up to it.
     /// </summary>
     [Test]
-    public void ThePlazasParkDoor_LiesInFrontOfItsDrawnParkGate()
+    public void ThePlazasParkDoor_IsInItsDrawnParkGate()
     {
         var plaza = Room(Plaza);
         var door = plaza.GetDoor(Park);
@@ -492,11 +526,12 @@ public sealed class PetParkTests
         Assert.Multiple(() =>
         {
             Assert.That(posts, Has.Count.EqualTo(2), "the gate's two posts");
-            Assert.That(door.Edge, Is.EqualTo(RoomEdge.West));
+            Assert.That(door.Edge, Is.EqualTo(RoomEdge.North), "a cat goes through it away from the front, and comes back out before it");
             Assert.That((door.Hatch, door.Stairs), Is.EqualTo(((DoorHatch?)null, false)));
-            Assert.That(door.Spot.DistanceTo(gate), Is.LessThan(4.5), "just in front of the gate");
+            Assert.That(door.Spot.DistanceTo(gate), Is.LessThan(1.5), "at the gate's foot");
             Assert.That(door.Spot.Z, Is.GreaterThan(plaza.Depth / 4), "at the back, where the gate is");
-            Assert.That(RoomFloor.Walks(plaza, door.Spot), Is.True);
+            Assert.That(RoomFloor.OnPath(plaza, door.Spot), Is.True);
+            Assert.That(RoomFloor.OnPath(plaza, door.Arrival), Is.True);
         });
     }
 

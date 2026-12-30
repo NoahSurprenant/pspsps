@@ -4,6 +4,7 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadCatModel } from "./cat";
+import { setHitboxes } from "./debugFlags";
 import { setCaves, setOpenLandscapes } from "./doors";
 import { hatchOpening } from "./hatches";
 import seed from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
@@ -292,9 +293,9 @@ describe("RoomScene", () => {
     }
   });
 
-  // A door drawn as a hatch: its design instead of a doorway and mat; the lid swings open while the pointer is over it,
-  // and its name shows only then; a tap on it goes through the door.
-  it("draws a hatch as its design, swings its lid open while it is pointed at, and goes through it when tapped", () => {
+  // A door drawn as a hatch: its design instead of a doorway and mat; the lid swings open while the pointer is over it;
+  // a tap on it goes through the door.
+  it("draws a hatch as its design, swings its lid open while it is pointed at, its name never shown, and goes through it when tapped", () => {
     setPropDesigns([{ kind: "trapdoor", size: 1, parts: [
       { shape: "box", width: 1, height: 0.02, depth: 0.8, at: [0, 0.01, 0], colour: "#111111" },
     ], growth: [{ until: 1, parts: [{ shape: "box", width: 1.2, height: 1.9, depth: 0.9, at: [0, 0.95, 0], colour: "#222222" }] }] }]);
@@ -316,6 +317,7 @@ describe("RoomScene", () => {
       (view as unknown as { frameSeconds: number }).frameSeconds = 1;
       scene.onBeforeRenderObservable.notifyObservers(scene);
       expect(Math.abs(hinge?.rotation.y ?? 0)).toBeGreaterThan(1);
+      expect((view as unknown as { doorLabels: { label: { isVisible: boolean } }[] }).doorLabels.map(({ label }) => label.isVisible)).toEqual([false]);
       hatchOpening.point(undefined);
       scene.onBeforeRenderObservable.notifyObservers(scene);
       expect(Math.abs(hinge?.rotation.y ?? 1)).toBe(0);
@@ -695,6 +697,21 @@ describe("RoomScene", () => {
     expect(camera()?.viewport.height).toBe(1);
   });
 
+  it("comes close to look at something, and is afterwards just as near as the player had it, however near that was", () => {
+    const engine = new NullEngine({ renderWidth: 1280, renderHeight: 800, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    view.show({ ...room });
+    const radius = () => ((view as unknown as { scene: Scene }).scene.activeCamera as unknown as { radius: number }).radius;
+    for (const zoom of [1, 1.2, 100]) {
+      view.zoomBy(zoom);
+      const before = radius();
+      view.closeUp(1.6);
+      expect(radius()).toBeLessThanOrEqual(before);
+      view.closeUp(1);
+      expect(radius()).toBeCloseTo(before);
+    }
+  });
+
   it("keeps the whole of a landscape screen for the room, sheet or no sheet", () => {
     const engine = new NullEngine({ renderWidth: 1280, renderHeight: 800, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 4 });
     const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
@@ -796,7 +813,7 @@ describe("RoomScene", () => {
     }
   });
 
-  it("draws a cave's side door as a mat in its opening, with no path or signpost", () => {
+  it("draws a cave's side door as a mat in its opening, with no path", () => {
     const door = { id: "pool", x: -7, z: 2.4, radius: 0.8, edge: "west" as const, toRoomId: "underground-pool", toRoomName: "Underground Pool" };
     const chunk = { roomId: "hollow", name: "Hollow", x: 0, z: 0, width: 16, depth: 12, doors: [door], props: [], pond: null, look: null };
     setCaves(["hollow"]);
@@ -817,7 +834,7 @@ describe("RoomScene", () => {
     }
   });
 
-  it("draws a staircase door as its mat and name alone, by the back wall or at the front edge: no wooden door over the painted stairs, no path", () => {
+  it("draws a staircase door as its mat alone, by the back wall or at the front edge: no wooden door over the painted stairs, no path", () => {
     const up = { id: "lounge", x: 5, z: 4.5, radius: 0.8, edge: "north" as const, stairs: true, toRoomId: "dance-lounge", toRoomName: "Dance Lounge" };
     const down = { id: "club", x: 6.6, z: -4, radius: 0.8, edge: "south" as const, stairs: true, toRoomId: "night-club", toRoomName: "Night Club" };
     const engine = new NullEngine();
@@ -831,7 +848,7 @@ describe("RoomScene", () => {
     expect(names.filter((name) => /^door-(lounge|club)-(frame|panel)$/.test(name) || name.startsWith("path-"))).toEqual([]);
   });
 
-  it("draws a door only ninjas pass sealed to a cat that is no ninja, a rope across its mat and its name saying so, and opens it once the cat is a ninja", () => {
+  it("draws a door only ninjas pass sealed to a cat that is no ninja, a rope across its mat, and opens it once the cat is a ninja", () => {
     const engine = new NullEngine();
     const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
     const door = { id: "snow-dojo", x: 5.7, z: 0.5, radius: 0.8, edge: "east" as const, requires: "ninja", toRoomId: "snow-dojo", toRoomName: "Frost Pavilion" };
@@ -929,8 +946,57 @@ describe("RoomScene", () => {
       return inner.doorLabels.map(({ label }) => label.linkOffsetYInPixels);
     };
 
-    expect(offsets(40)[0]).not.toEqual(offsets(40)[1]);
-    expect(offsets(200)[0]).toEqual(offsets(200)[1]);
+    setHitboxes(true);
+    try {
+      expect(offsets(40)[0]).not.toEqual(offsets(40)[1]);
+      expect(offsets(200)[0]).toEqual(offsets(200)[1]);
+    } finally {
+      setHitboxes(false);
+    }
+  });
+
+  it("shows no door's name, but in debug mode, which can be turned on and off with the room showing", () => {
+    const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+    const shown = () => {
+      const inner = view as unknown as { stackDoorLabels: () => void; doorLabels: { label: { isVisible: boolean } }[] };
+      inner.stackDoorLabels();
+      return inner.doorLabels.map(({ label }) => label.isVisible);
+    };
+    view.show({ ...room, doors: [
+      { id: "cafe", x: 0, z: 7, radius: 0.8, edge: "north", toRoomId: "cafe", toRoomName: "Cat Café" },
+      { id: "out", x: 5.7, z: 0.5, radius: 0.8, edge: "east", toRoomId: "out", toRoomName: "Plaza" },
+    ] });
+    expect((view as unknown as { doorLabels: { label: { isVisible: boolean } }[] }).doorLabels.map(({ label }) => label.isVisible), "from the first frame").toEqual([false, false]);
+    expect(shown()).toEqual([false, false]);
+    try {
+      setHitboxes(true);
+      expect(shown()).toEqual([true, true]);
+      setHitboxes(false);
+      expect(shown()).toEqual([false, false]);
+    } finally {
+      setHitboxes(false);
+    }
+  });
+
+  it("takes a tap on the drawn door itself, over its mat, as one on the mat, but not through a prop before it", () => {
+    const engine = new NullEngine();
+    const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
+    const door = { id: "park", x: 6, z: 0.5, radius: 0.8, edge: "east" as const, back: 1.05, toRoomId: "park", toRoomName: "Pet Park" };
+    view.show({ ...room, doors: [door], props: [{ kind: "bench", x: 3, z: 0.5, radius: 0.9, facing: 0 }] });
+    const heard: string[] = [];
+    view.onDoorClicked((each) => heard.push(each.id));
+    view.onFloorClicked(() => heard.push("floor"));
+    const scene = (view as unknown as { scene: Scene }).scene;
+    const pane = scene.getMeshByName("door-park-opening");
+    const tap = (...picks: PickingInfo[]) => (view as unknown as { tap(picks: PickingInfo[]): void }).tap(picks);
+    const hit = (name: string, distance: number) => ({ hit: true, distance, pickedMesh: scene.getMeshByName(name), pickedPoint: new Vector3(3, 1, 0.5) }) as PickingInfo;
+
+    expect(pane?.visibility).toBe(0);
+    expect(pane?.position.x).toBeCloseTo(7.05, 5);
+    tap(hit("door-park-opening", 4), hit("floor", 6));
+    expect(heard).toEqual(["park"]);
+    tap(hit("decor", 2), hit("door-park-opening", 4), hit("floor", 6));
+    expect(heard).toEqual(["park", "floor"]);
   });
 
   it("draws a door only ninjas pass open to a ninja from the start, and every other door as before", () => {
@@ -944,7 +1010,7 @@ describe("RoomScene", () => {
     expect(engine.scenes.flatMap((scene) => scene.meshes).map((mesh) => mesh.name).filter((name) => name.includes("rope"))).toEqual([]);
   });
 
-  it("keeps a sealed hatch shut while it is pointed at, saying it is sealed, and lets it swing once the cat is a ninja", () => {
+  it("keeps a sealed hatch shut while it is pointed at, and lets it swing once the cat is a ninja", () => {
     setPropDesigns([{ kind: "gate", size: 1, parts: [
       { shape: "box", width: 1, height: 0.02, depth: 0.8, at: [0, 0.01, 0], colour: "#111111" },
     ], growth: [{ until: 1, parts: [{ shape: "box", width: 1.2, height: 1.9, depth: 0.1, at: [0, 0.95, 0], colour: "#222222" }] }] }]);
@@ -954,7 +1020,7 @@ describe("RoomScene", () => {
       view.show({ ...room, doors: [door] });
       const scene = (view as unknown as { scene: Scene }).scene;
       const hinge = scene.getTransformNodeByName("hatch-snow-dojo-hinge");
-      const hatches = (view as unknown as { hatches: { label: { text: string; isVisible: boolean } }[] }).hatches;
+      const hatches = (view as unknown as { hatches: { label: { text: string } }[] }).hatches;
       const frame = () => {
         (view as unknown as { frameSeconds: number }).frameSeconds = 1;
         scene.onBeforeRenderObservable.notifyObservers(scene);
@@ -963,7 +1029,6 @@ describe("RoomScene", () => {
       hatchOpening.point("snow-dojo");
       frame();
       expect(Math.abs(hinge?.rotation.y ?? 1)).toBe(0);
-      expect(hatches[0]?.label.isVisible).toBe(true);
       expect(hatches[0]?.label.text).toBe("Frost Pavilion (sealed)");
 
       view.setNinja(true);
@@ -976,7 +1041,7 @@ describe("RoomScene", () => {
     }
   });
 
-  it("draws a door at the foot of a building out on open ground (the Beach's lighthouse) as its mat and name: no path to the edge, no signpost, no wooden door", () => {
+  it("draws a door at the foot of a building out on open ground (the Beach's lighthouse) as its mat: no path to the edge, no wooden door", () => {
     setOpenLandscapes(["beach"]);
     try {
       const engine = new NullEngine();

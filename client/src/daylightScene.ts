@@ -45,11 +45,27 @@ export class OutdoorLight {
   /** What colour rain is in the light now (rainColour); another list whenever the light changes. */
   rain: readonly [number, number, number] = rainColour(neutral, 0);
   private readonly halos: Mesh | undefined;
+  // The glow of the houses on the lane, made anew as their lights go on and off.
+  private houses: Mesh | undefined;
   private table: RawTexture | RawTexture3D | undefined;
 
   /** <sky>: the sky of the room the cat is in. <pitch>: the camera's, which the halos face. <pools>: the light on the ground. */
-  constructor(private readonly scene: Scene, private sky: Color4, spots: readonly GlowSpot[], pitch: number, pools: readonly LightPool[] = []) {
+  constructor(private readonly scene: Scene, private sky: Color4, spots: readonly GlowSpot[], private readonly pitch: number, pools: readonly LightPool[] = []) {
     this.halos = haloMesh(scene, spots, pitch, pools);
+  }
+
+  /** The houses' lights changed: their halos, and the light before their doors, in place of the last. */
+  lightHouses(spots: readonly GlowSpot[], pools: readonly LightPool[]): void {
+    this.houses?.dispose(false, true);
+    this.houses = haloMesh(this.scene, spots, this.pitch, pools);
+    this.fade(this.houses);
+  }
+
+  /** As bright as the hour has the lamps. */
+  private fade(halos: Mesh | undefined): void {
+    if (!halos?.material) return;
+    halos.material.alpha = this.light.glow * haloStrength;
+    halos.isVisible = this.light.glow > 0;
   }
 
   /** The cat walked under another room's sky. */
@@ -73,10 +89,8 @@ export class OutdoorLight {
     this.rain = rainColour(this.light, hourLight.glow, weather?.flash);
     this.grade();
     this.drawSky();
-    if (this.halos?.material) {
-      this.halos.material.alpha = this.light.glow * haloStrength;
-      this.halos.isVisible = this.light.glow > 0;
-    }
+    this.fade(this.halos);
+    this.fade(this.houses);
   }
 
   /** The scene's grade: none in the day's light, so every material draws exactly as before; else the hour's table. */
@@ -114,9 +128,9 @@ export class OutdoorLight {
   }
 }
 
-/** The halos round <spots>, and the light on the ground, as one mesh, added onto what is behind them, out of the grade; none for no lamps. */
+/** The halos round <spots>, and the light on the ground, as one mesh, added onto what is behind them, out of the grade; none for neither. */
 function haloMesh(scene: Scene, spots: readonly GlowSpot[], pitch: number, pools: readonly LightPool[]): Mesh | undefined {
-  if (spots.length === 0) return undefined;
+  if (spots.length === 0 && pools.length === 0) return undefined;
   const shape = addPools(haloShape(spots, pitch), pools);
   const mesh = new Mesh("lamp-halos", scene);
   const data = new VertexData();

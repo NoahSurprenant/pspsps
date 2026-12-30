@@ -61,7 +61,7 @@ internal static class BackdropClearance
                 problems.AddRange(layout.Props
                     .Where(prop => solid.DistanceTo(prop.Spot) < Math.Min(prop.Radius, 1) * PropCoreShare)
                     .Select(prop => $"{label} stands on the {prop.Kind} at ({prop.Spot.X}, {prop.Spot.Z})"));
-                problems.AddRange(Walks(stops).Where(walk => solid.DistanceToWalk(walk.From, walk.To) < WalkClearance)
+                problems.AddRange(Walks(stops).Where(walk => !LedRoundToAPath(room, walk)).Where(walk => solid.DistanceToWalk(walk.From, walk.To) < WalkClearance)
                     .Select(walk => $"{label} stands on the walk from ({walk.From.X}, {walk.From.Z}) to ({walk.To.X}, {walk.To.Z})"));
             }
 
@@ -117,11 +117,11 @@ internal static class BackdropClearance
     /// <summary>
     /// The browser's own rule for a room's backdrop (looks.test.ts): a part that stands over the floor's rectangle is overhead (its underside above
     /// 2 m, higher than the cats' heads); lower than that it stands where cats walk. Flat decoration (paths, mats, sand: nothing above 0.3 m) is
-    /// not a part cats bump into, and what lies outside the floor is scenery.
+    /// not a part cats bump into, and what lies outside the floor is scenery; so is what stands where the room lets no cat (reeds in a pond).
     /// </summary>
     public static IEnumerable<string> LowPartsOverTheFloor(string id, RoomLayout layout, IReadOnlyList<PropPart> parts) =>
         Describe(id, parts, solid => solid.Top > StandingAbove && solid.Bottom <= 2 && solid.OverTheBox(layout.Width / 2, layout.Depth / 2)
-            && (!HasOwnOutline(layout) || solid.OverAny(layout.Walkable)), "stands over the floor lower than 2 m");
+            && (!HasOwnOutline(layout) || solid.OverAny(layout.Walkable)) && !solid.IsWithinAny(layout.Blocked), "stands over the floor lower than 2 m");
 
     /// <summary>Parts that lie wholly inside the back wall's slab: drawn behind its face they are hidden, and where they meet it they flicker.</summary>
     public static IEnumerable<string> InsideTheBackWall(string id, RoomLayout layout, IReadOnlyList<PropPart> parts) =>
@@ -147,6 +147,12 @@ internal static class BackdropClearance
     private static IEnumerable<string> Describe(string id, IReadOnlyList<PropPart> parts, Func<Solid, bool> test, string what) =>
         parts.Select(Solid.Of).Select((solid, i) => (solid, i)).Where(p => test(p.solid))
             .Select(p => $"{id}: backdrop part {p.i + 1} ({parts[p.i].Shape} at {parts[p.i].At[0]}, {parts[p.i].At[1]}, {parts[p.i].At[2]}) {what}");
+
+    /// <summary>A walk to or from a door out on a path, with no ground straight between: the browser leads the cat round by the path.</summary>
+    private static bool LedRoundToAPath(RoomDefinition room, (Position From, Position To) walk) =>
+        (IsOut(room, walk.From) || IsOut(room, walk.To)) && RoomFloor.WalkToward(spot => RoomFloor.Stands(room, spot), walk.From, walk.To) != walk.To;
+
+    private static bool IsOut(RoomDefinition room, Position spot) => RoomFloor.OnPath(room, spot) && !RoomFloor.Walks(room, spot);
 
     private static IEnumerable<(Position From, Position To)> Walks(IReadOnlyList<Position> stops) =>
         stops.SelectMany((start, a) => stops.Skip(a + 1).Select(end => (From: start, To: end)));
@@ -196,6 +202,10 @@ internal static class BackdropClearance
         /// </summary>
         public bool OverAny(IReadOnlyList<IReadOnlyList<Position>> outlines) =>
             Spots().Any(spot => outlines.Any(outline => Holds(outline, spot)));
+
+        /// <summary>Whether all of it stands over one of the outlines, seen from above.</summary>
+        public bool IsWithinAny(IReadOnlyList<IReadOnlyList<Position>> outlines) =>
+            outlines.Any(outline => Spots().All(spot => Holds(outline, spot)));
 
         private IEnumerable<Position> Spots() =>
             from across in Along(0)

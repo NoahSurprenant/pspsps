@@ -141,8 +141,20 @@ export function setBlock(layout: CanvasLayout, index: number, block: number): Ca
   };
 }
 
-/** Whether a cat may stand on a spot of the layout, as the server will rule it. */
+/** Whether a spot is on one of the paths out of the layout's edges (RoomFloor.OnPath). */
+function onPath(layout: CanvasLayout, spot: Spot): boolean {
+  // A layout half-typed by hand may have anything there.
+  return Array.isArray(layout.paths) && layout.paths.filter(Boolean).some(({ edge, offset, width, length }) => {
+    const sideways = edge === "East" || edge === "West";
+    const [across, along] = sideways ? [spot.z, spot.x] : [spot.x, spot.z];
+    const past = (edge === "East" || edge === "North" ? along : -along) - (sideways ? layout.width : layout.depth) / 2;
+    return Math.abs(across - offset) <= width / 2 && past >= 0 && past <= length;
+  });
+}
+
+/** Whether a cat may stand on a spot of the layout, in the room or on a path out of it, as the server will rule it. */
 export function isGround(layout: CanvasLayout, spot: Spot): boolean {
+  if (onPath(layout, spot)) return true;
   const corners = (list: OutlineList) => outlinesOf(layout, list).map((outline) => ({ corners: [...outline] }));
   return walks({
     x: 0, z: 0, width: layout.width, depth: layout.depth, walkable: corners("walkable"), blocked: corners("blocked"),

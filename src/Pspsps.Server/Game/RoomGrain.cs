@@ -73,6 +73,11 @@ internal sealed partial class RoomGrain(
 
         _state = new RoomState(room, _home?.OwnerId);
         _doors = [.. room.Doors.Select(door => DoorView.From(door, Library))];
+        // A home's door leads to its own front yard, once houses stand on a lane (GameHub.Lane.cs says where).
+        if (_home is not null && HomePlot.LaneOf(Library.All).FirstOrDefault() is { } lane)
+        {
+            _doors = [.. _doors.Select(door => door with { ToRoomId = lane.Id, ToRoomName = "the front yard" })];
+        }
         // A home's furniture is its room's props (Home.PropOf, as every change to it after: HomeView.Props).
         _props = [.. room.Props.Select(PropView.From)];
         if (_home is null)
@@ -427,9 +432,14 @@ internal sealed partial class RoomGrain(
         // A home only, and not an older change than it has (two changes told out of order).
         if (_home is not null && home.OwnerId == _home.OwnerId && home.Version >= _home.Version)
         {
+            // Lights kept off are the owner's business: visitors aren't told, nor that anything changed.
+            var shown = !home.ShowsAs(_home);
             _home = home;
             _props = home.Props();
-            await broadcaster.HomeChanged(_key, home);
+            if (shown)
+            {
+                await broadcaster.HomeChanged(_key, home.ForVisitors());
+            }
         }
 
         // Telling a home nobody is in can be what activated it: it goes again.

@@ -20,6 +20,7 @@ internal sealed class Recorder
         hub.On<EmoteView>("CatEmoted", e => _events.Writer.TryWrite(("CatEmoted", e)));
         hub.On<ThrowView>("CatThrew", t => _events.Writer.TryWrite(("CatThrew", t)));
         hub.On<string, WeatherView>("WeatherChanged", (world, weather) => _events.Writer.TryWrite(("WeatherChanged", (world, weather))));
+        hub.On<List<PlotView>>("LaneChanged", plots => _events.Writer.TryWrite(("LaneChanged", plots)));
         hub.On<GardenView>("GardenChanged", g => _events.Writer.TryWrite(("GardenChanged", g)));
         hub.On<CatchView>("CatFished", c => _events.Writer.TryWrite(("CatFished", c)));
         hub.On<OutfitView>("CatDressed", o => _events.Writer.TryWrite(("CatDressed", o)));

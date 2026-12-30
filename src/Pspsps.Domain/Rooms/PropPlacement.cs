@@ -170,7 +170,7 @@ public static class PropPlacement
         var stops = new List<Stop> { new("the spawn point", room.Spawn, CatRoom, "is on the spawn point") };
         foreach (var door in room.Doors)
         {
-            stops.Add(new($"the door {door.Id}", door.Spot, door.Radius + CatRoom, $"is on the door {door.Id}") { WalkEnd = RoomFloor.StandSpot(room, door), Building = BuildingOf(room, door) });
+            stops.Add(new($"the door {door.Id}", door.Spot, door.HalfWidth + CatRoom, $"is on the door {door.Id}") { WalkEnd = RoomFloor.StandSpot(room, door), Building = BuildingOf(room, door) });
             var wayIn = $"the way in by the door {door.Id}";
             stops.Add(new(wayIn, door.Arrival, CatRoom, $"is on {wayIn}"));
         }
@@ -209,8 +209,8 @@ public static class PropPlacement
 
     /// <summary>Whether a cat sent from <paramref name="from"/> to <paramref name="to"/> is led round what stands between them: both are ground, and the line between them is not.</summary>
     private static bool LedRound(RoomDefinition room, Position from, Position to) =>
-        RoomFloor.Walks(room, from) && RoomFloor.Walks(room, to)
-        && RoomFloor.WalkToward(spot => RoomFloor.Walks(room, spot), from, to) != to;
+        RoomFloor.Stands(room, from) && RoomFloor.Stands(room, to)
+        && RoomFloor.WalkToward(spot => RoomFloor.Stands(room, spot), from, to) != to;
 
     /// <summary>How far <paramref name="spot"/> is from the straight walk between <paramref name="from"/> and <paramref name="to"/>.</summary>
     private static double DistanceToWalk(Position spot, Position from, Position to)

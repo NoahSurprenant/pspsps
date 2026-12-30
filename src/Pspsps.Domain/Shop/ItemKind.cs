@@ -22,4 +22,13 @@ public enum ItemKind
 
     /// <summary>On or in the front paws, one at a time: cuffs or bracers worn on them, or a thing held.</summary>
     Hand,
+
+    /// <summary>What a house on the lane is built as (<see cref="Homes.HouseCatalog"/>).</summary>
+    HouseStyle,
+
+    /// <summary>What a front yard is fenced with.</summary>
+    Fence,
+
+    /// <summary>What stands in a front yard.</summary>
+    YardThing,
 }

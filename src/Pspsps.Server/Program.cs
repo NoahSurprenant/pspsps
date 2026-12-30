@@ -68,6 +68,7 @@ try
     builder.Services.AddSingleton<IRoomBroadcaster, HubRoomBroadcaster>();
     // Each world's weather, told to every tab, and the season it follows (the calendar's, or the admins' word).
     builder.Services.AddSingleton<IWeatherBroadcaster, HubWeatherBroadcaster>();
+    builder.Services.AddSingleton<ILaneBroadcaster, HubLaneBroadcaster>();
     builder.Services.AddSingleton<SeasonClock>();
     builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
     // The words chat masks or refuses, from chat-filter/chat-filter.json, reread when it changes.

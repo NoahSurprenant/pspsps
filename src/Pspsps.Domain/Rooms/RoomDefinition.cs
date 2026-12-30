@@ -36,17 +36,23 @@ public sealed record RoomDefinition(
     /// <summary>The outlines of what stands in a cat's way on that ground (a wall, a rock, water), as polygons.</summary>
     public IReadOnlyList<IReadOnlyList<Position>> Blocked { get; init; } = [];
 
+    /// <summary>The plots players' houses stand on (<see cref="HomePlot"/>); which player's, and how the house looks, is no part of the room.</summary>
+    public IReadOnlyList<HomePlot> Plots { get; init; } = [];
+
+    /// <summary>Whether houses stand here: Cat Homes Lane.</summary>
+    public bool HasPlots => Plots.Count > 0;
+
     /// <summary>Whether this is the same room as <paramref name="other"/> to a cat in it: the same floor, doors, props and look.</summary>
     public bool SameAs(RoomDefinition other)
     {
         ArgumentNullException.ThrowIfNull(other);
         return Equals(Bare(this), Bare(other))
-            && Doors.SequenceEqual(other.Doors) && Props.SequenceEqual(other.Props) && Paths.SequenceEqual(other.Paths) && Terraces.SequenceEqual(other.Terraces)
+            && Doors.SequenceEqual(other.Doors) && Props.SequenceEqual(other.Props) && Paths.SequenceEqual(other.Paths) && Terraces.SequenceEqual(other.Terraces) && Plots.SequenceEqual(other.Plots)
             && SameOutlines(Walkable, other.Walkable) && SameOutlines(Blocked, other.Blocked);
     }
 
     private static RoomDefinition Bare(RoomDefinition room) =>
-        room with { Doors = [], Props = [], Paths = [], Terraces = [], Walkable = [], Blocked = [] };
+        room with { Doors = [], Props = [], Paths = [], Terraces = [], Plots = [], Walkable = [], Blocked = [] };
 
     private static bool SameOutlines(IReadOnlyList<IReadOnlyList<Position>> mine, IReadOnlyList<IReadOnlyList<Position>> theirs) =>
         mine.Count == theirs.Count && mine.Zip(theirs).All(pair => pair.First.SequenceEqual(pair.Second));
@@ -63,7 +69,8 @@ public sealed record RoomDefinition(
 
     /// <summary>
     /// Places each exit inside its edge: one metre in, or as far as its <see cref="DoorLayout.Inset"/> says (a hatch out
-    /// on the floor). Offsets run across the edge from its midpoint.
+    /// on the floor). Offsets run across the edge from its midpoint. A door may also stand out past the floor's edge, on one
+    /// of the room's paths (the Plaza's park gate): its offset and inset say where all the same.
     /// </summary>
     public RoomDefinition WithDoorLayouts(IReadOnlyList<DoorLayout> exits)
     {
@@ -77,15 +84,23 @@ public sealed record RoomDefinition(
         var doors = new List<Door>(exits.Count);
         foreach (var exit in exits)
         {
+            var halfWidth = (exit.Width ?? 2 * radius) / 2;
+            if (!double.IsFinite(halfWidth) || halfWidth < radius)
+            {
+                throw new ArgumentOutOfRangeException(nameof(exits), $"Exit {exit.Id} of {Id} is narrower than a door.");
+            }
+
+            var inset = exit.Inset ?? DoorInset;
+            var spot = PointOnEdge(exit.Edge, exit.Offset, inset, Width, Depth);
+            var onPath = RoomFloor.OnPath(this, spot);
             var halfEdge = exit.Edge is RoomEdge.North or RoomEdge.South ? Width / 2 : Depth / 2;
-            if (!double.IsFinite(exit.Offset) || Math.Abs(exit.Offset) + radius > halfEdge)
+            if (!double.IsFinite(exit.Offset) || (Math.Abs(exit.Offset) + halfWidth > halfEdge && !onPath))
             {
                 throw new ArgumentOutOfRangeException(nameof(exits), $"Exit {exit.Id} does not fit on the {exit.Edge} edge of {Id}.");
             }
 
-            var inset = exit.Inset ?? DoorInset;
             var across = exit.Edge is RoomEdge.North or RoomEdge.South ? Depth : Width;
-            if (!double.IsFinite(inset) || inset < DoorInset || inset > across - DoorInset)
+            if (!double.IsFinite(inset) || ((inset < DoorInset || inset > across - DoorInset) && !onPath))
             {
                 throw new ArgumentOutOfRangeException(nameof(exits), $"Exit {exit.Id} stands off the floor of {Id}.");
             }
@@ -95,14 +110,14 @@ public sealed record RoomDefinition(
                 throw new ArgumentException($"Exit {exit.Id} of {Id} is drawn as nothing.", nameof(exits));
             }
 
-            var spot = PointOnEdge(exit.Edge, exit.Offset, inset, Width, Depth);
-            if (doors.Any(door => door.Spot.DistanceTo(spot) <= door.Radius + radius))
+            if (doors.Any(door => door.Spot.DistanceTo(spot) <= door.HalfWidth + halfWidth))
             {
                 throw new ArgumentException($"Exit {exit.Id} overlaps another exit in {Id}.", nameof(exits));
             }
 
-            var door = new Door(exit.Id, spot, radius, exit.ToRoom, exit.ToDoor) { Edge = exit.Edge, Hatch = exit.Hatch, Stairs = exit.Stairs == true, Requires = exit.Requires };
-            if (Clamp(door.Arrival) != door.Arrival)
+            var door = new Door(exit.Id, spot, radius, exit.ToRoom, exit.ToDoor) { Edge = exit.Edge, Width = exit.Width, Hatch = exit.Hatch, Stairs = exit.Stairs == true, Requires = exit.Requires };
+            door = door with { Back = exit.Hatch?.IsSecret == true ? null : RoomFloor.BehindDoor(this, door) };
+            if (Clamp(door.Arrival) != door.Arrival && !RoomFloor.OnPath(this, door.Arrival))
             {
                 throw new ArgumentOutOfRangeException(nameof(exits), $"No landing inside {Id}/{exit.Id}.");
             }

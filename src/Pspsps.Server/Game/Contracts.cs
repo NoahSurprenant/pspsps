@@ -262,7 +262,8 @@ public sealed record RoomSnapshot(
     [property: Id(21)] IReadOnlyList<GardenView>? Gardens = null,
     [property: Id(22)] WeatherView? Weather = null,
     [property: Id(23)] string? Looks = null,
-    [property: Id(24)] string? Tab = null);
+    [property: Id(24)] string? Tab = null,
+    [property: Id(25)] IReadOnlyList<PlotView>? Lane = null);
 
 /// <summary>
 /// One outdoor room of the open world, for drawing it in place: its middle in world metres (X, Z), its floor, and its
@@ -283,7 +284,8 @@ public sealed record ChunkView(
     [property: Id(10)] IReadOnlyList<PathView>? Paths = null,
     [property: Id(11)] IReadOnlyList<TerraceView>? Terraces = null,
     [property: Id(12)] IReadOnlyList<OutlineView>? Walkable = null,
-    [property: Id(13)] IReadOnlyList<OutlineView>? Blocked = null);
+    [property: Id(13)] IReadOnlyList<OutlineView>? Blocked = null,
+    [property: Id(14)] IReadOnlyList<PlotSpotView>? Plots = null);
 
 /// <summary>
 /// An outline on a room's floor, as a polygon's corners in metres from the room's middle: ground cats may walk on, or
@@ -349,13 +351,24 @@ public sealed record HomeView(
     [property: Id(1)] string OwnerName,
     [property: Id(2)] string Visitors,
     [property: Id(3)] IReadOnlyList<FurnitureView> Furniture,
-    [property: Id(4)] int Version = 0)
+    [property: Id(4)] int Version = 0,
+    [property: Id(5)] bool? LightsOff = null)
 {
     public static HomeView From(HomePlan plan)
     {
         ArgumentNullException.ThrowIfNull(plan);
         return new(
-            plan.OwnerId, plan.OwnerName, plan.Visitors.ToString(), [.. plan.Furniture.Select(FurnitureView.From)], plan.Version);
+            plan.OwnerId, plan.OwnerName, plan.Visitors.ToString(), [.. plan.Furniture.Select(FurnitureView.From)], plan.Version, plan.LightsOff);
+    }
+
+    /// <summary>The home as anyone but its owner is told of it: not whether the lights are kept off, which would tell what a dark house doesn't.</summary>
+    public HomeView ForVisitors() => this with { LightsOff = null };
+
+    /// <summary>Whether a visitor sees the same home in <paramref name="other"/>, whichever is newer.</summary>
+    public bool ShowsAs(HomeView other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        return OwnerId == other.OwnerId && OwnerName == other.OwnerName && Visitors == other.Visitors && Furniture.SequenceEqual(other.Furniture);
     }
 
     /// <summary>The furniture as the room's decoration.</summary>
@@ -458,7 +471,9 @@ public sealed record GardenView(
 /// it and walking through it. A hatch (a door drawn as a prop of its own, <see cref="DoorHatch"/>) names its design's
 /// kind (<see cref="Hatch"/>) and which way it faces (<see cref="HatchFacing"/>). A door up or down stairs the room draws
 /// itself (<see cref="Door.Stairs"/>) is drawn as its mat alone (<see cref="Stairs"/>). A door only some cats pass says what
-/// it asks (<see cref="Requires"/>: "ninja"), so the browser draws it sealed to the others.
+/// it asks (<see cref="Requires"/>: "ninja"), so the browser draws it sealed to the others. A cat is on the door from its
+/// mat back to the drawn door (<see cref="Back"/> behind its spot), as wide as it is (<see cref="Width"/>; none, the usual):
+/// <see cref="Door.InReach"/>. With no <see cref="Back"/> (a secret hatch, or a pod on older code) it is the round spot.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record DoorView(
@@ -472,20 +487,22 @@ public sealed record DoorView(
     [property: Id(7)] string? Hatch = null,
     [property: Id(8)] double HatchFacing = 0,
     [property: Id(9)] bool Stairs = false,
-    [property: Id(10)] string? Requires = null)
+    [property: Id(10)] string? Requires = null,
+    [property: Id(11)] double? Back = null,
+    [property: Id(12)] double? Width = null)
 {
     public static DoorView From(Door door, RoomDefinition to)
     {
         ArgumentNullException.ThrowIfNull(door);
         ArgumentNullException.ThrowIfNull(to);
-        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs, RequiresOf(door));
+        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs, RequiresOf(door), door.Back, door.Width);
     }
 
     public static DoorView From(Door door, IRoomLibrary rooms)
     {
         ArgumentNullException.ThrowIfNull(door);
         var to = rooms.Find(door.ToRoom) ?? throw new InvalidOperationException($"No room '{door.ToRoom}'.");
-        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs, RequiresOf(door));
+        return new DoorView(door.Id, door.Spot.X, door.Spot.Z, door.Radius, to.Id, to.Name, door.Edge?.ToString().ToLowerInvariant(), door.Hatch?.Kind, door.Hatch?.Facing ?? 0, door.Stairs, RequiresOf(door), door.Back, door.Width);
     }
 
     // What the door asks of a cat, as the browser names it ("ninja"); null for a door anyone may take.

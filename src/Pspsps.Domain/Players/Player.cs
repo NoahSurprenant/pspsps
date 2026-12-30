@@ -1,4 +1,5 @@
 using Pspsps.Domain.Dojo;
+using Pspsps.Domain.Homes;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Shop;
 
@@ -251,7 +252,7 @@ public sealed partial class Player
 
     // What every cat has (the plain furs), and the suits' pieces it earned.
     private bool HasWithoutBuying(string itemId) =>
-        ShopCatalog.IsPlainFur(itemId) || FireSuit.Owns(FireSuitXp, itemId) || WaterSuit.Owns(WaterSuitXp, itemId)
+        ShopCatalog.IsPlainFur(itemId) || HouseCatalog.IsFree(itemId) || FireSuit.Owns(FireSuitXp, itemId) || WaterSuit.Owns(WaterSuitXp, itemId)
         || SnowSuit.Owns(SnowXp, itemId);
 
     /// <summary>What a purchase from anywhere but the shop is told.</summary>
@@ -283,6 +284,11 @@ public sealed partial class Player
             throw new DomainException(BuyPetFurnitureAtThePetShop);
         }
 
+        if (item.IsForTheYard)
+        {
+            throw new DomainException(BuyInTheYard);
+        }
+
         if (!ShopCatalog.SoldIn(item, room.Id, mallOpen))
         {
             // Worded so the name's number doesn't matter ("the Table and chairs").
@@ -309,6 +315,23 @@ public sealed partial class Player
 
         var item = ShopCatalog.Find(itemId);
         return item is { ForPets: true } ? Acquire(item, now) : throw new DomainException("That isn't frog furniture.");
+    }
+
+    /// <summary>What buying something for the outside of a house from anywhere but the lane is told.</summary>
+    public const string BuyInTheYard = "That is for the outside of your house: buy it in your front yard, on Cat Homes Lane.";
+
+    /// <summary>
+    /// Buys a style, a fence or a yard thing (<see cref="HouseCatalog"/>), once and for good, on the lane: where houses stand
+    /// (<paramref name="room"/>, the room the cat is in, <see cref="RoomDefinition.HasPlots"/>).
+    /// </summary>
+    public ShopItem BuyForTheYard(string itemId, RoomDefinition? room, DateTimeOffset now)
+    {
+        if (room is not { HasPlots: true })
+        {
+            throw new DomainException(BuyInTheYard);
+        }
+
+        return HouseCatalog.Find(itemId) is { } item ? Acquire(item, now) : throw new DomainException("There is no such thing for a house.");
     }
 
     // Pays for <item> and has it: one of anything worn, and up to a few of a piece of furniture.
@@ -379,6 +402,8 @@ public sealed partial class Player
             case ItemKind.Hand:
                 Hand = item.Id;
                 break;
+            case ItemKind.HouseStyle or ItemKind.Fence or ItemKind.YardThing:
+                throw new DomainException($"The {item.Name} goes on your plot, not on your cat.");
             case ItemKind.Furniture:
                 throw new DomainException($"The {item.Name} goes in your home, not on your cat.");
             default:

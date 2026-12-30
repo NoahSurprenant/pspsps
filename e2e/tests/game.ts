@@ -297,6 +297,8 @@ declare global {
       wearing(playerId: string): { fur: string; hat: string | undefined; collar: string | undefined; feet?: string; body?: string; face?: string; hand?: string } | undefined;
       home(): { ownerId: string; visitors: string; furniture: { id: string; itemId: string; x: number; z: number }[] } | undefined;
       roomsDrawn(): number;
+      /** The plots of Cat Homes Lane as this tab knows them, and how many houses still wait to be drawn. */
+      lane(): { plots: readonly { plot: string; ownerId: string | null; lit: boolean; look: { roof: string } | null }[]; waiting: number };
       drawnProps(): readonly { kind: string; x: number; z: number }[];
       frogs(): { petId: string; walked: boolean; x: number; y: number }[];
       decorating(): { picked?: string; selected?: string } | undefined;

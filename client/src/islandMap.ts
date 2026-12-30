@@ -15,10 +15,13 @@ export function screenPoint(x: number, z: number, height = 0): { left: number; t
 /** Map units south of a place where its marker stands: at the foot of its miniature, so the pin and name don't hide it. */
 export const MARKER_SOUTH = 5.5;
 
-/** The map's pin for the player's homes: it has no room of its own, and leads to the homes flow instead. */
+/** The map's pin for the player's homes: Cat Homes Lane, once its room is open, where it leads to the player's own front yard; until then, straight home. */
 export const HOMES_PLACE = "cat-homes";
 
 const isHomes = (place: MapPlaceView): boolean => place.id === HOMES_PLACE;
+
+/** The rooms the lane goes through: the pin is where the cat stands in any of them. */
+const laneRooms: ReadonlySet<string> = new Set(["cat-homes-lane", "cat-homes-hollow"]);
 
 /** A place can be gone to when it has a room, or is Cat Homes Lane. */
 export const isOpen = (place: MapPlaceView): boolean => place.roomId !== null || isHomes(place);
@@ -34,12 +37,13 @@ export const inRoom = (roomId: string): Standing => ({ roomId, home: null });
 
 /** Whether <place> is where the player stands: its room, or Cat Homes Lane for anyone in a home. */
 export const isHere = (place: MapPlaceView, at: Standing): boolean =>
-  isHomes(place) ? at.home !== null : place.roomId === at.roomId;
+  isHomes(place) ? at.home !== null || laneRooms.has(at.roomId) : place.roomId === at.roomId;
 
-/** What the map does for the player at <place>: go to a room, go home, or nothing. */
-export type Trip = { kind: "room"; roomId: string } | { kind: "home" } | null;
+/** What the map does for the player at <place>: go to a room, home, to their own front yard, or nothing. */
+export type Trip = { kind: "room"; roomId: string } | { kind: "home" } | { kind: "yard" } | null;
 
 export function tripTo(place: MapPlaceView, at: Standing): Trip {
+  if (isHomes(place) && place.roomId !== null) return { kind: "yard" };
   // In their own home the lane leads nowhere (they are there); in a friend's it takes them home.
   if (isHomes(place)) return at.home === "own" ? null : { kind: "home" };
   return place.roomId && place.roomId !== at.roomId ? { kind: "room", roomId: place.roomId } : null;
@@ -51,12 +55,15 @@ export const hasMap = (room: { rooms: readonly unknown[]; worldMap?: { places: r
 
 /** The words on the button under the map for the chosen place. */
 export function goLabel(place: MapPlaceView): string {
-  return isHomes(place) ? "Go home" : `Go to ${place.name}`;
+  if (isHomes(place)) return place.roomId === null ? "Go home" : "Go to your front yard";
+  return `Go to ${place.name}`;
 }
 
 export function placeName(place: MapPlaceView, at: Standing): string {
   // In a friend's home the lane is where the cat is, and pressing it still leads somewhere: to the player's own home.
-  if (isHere(place, at)) return `${place.name}, you are here${tripTo(place, at) ? ", go to your home" : ""}`;
+  const trip = tripTo(place, at);
+  const onward = trip?.kind === "yard" ? ", go to your front yard" : ", go to your home";
+  if (isHere(place, at)) return `${place.name}, you are here${trip ? onward : ""}`;
   return isOpen(place) ? place.name : `${place.name}, coming soon`;
 }
 

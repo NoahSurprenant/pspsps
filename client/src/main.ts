@@ -21,6 +21,9 @@ import { askTwice, keepsGame, leaveNote, leavesNote, placeOf, saysSentOutAgain, 
 import { catchBubble, FishingState, gotAwayMessage, inReachOfPond, paid, pondEdge, reelMessage, type Fishing } from "./fishing";
 import { openTourBooth, showsGiveTour, tourGuideHat, tourSheet } from "./tourQuiz";
 import { coinsAfterPick, fireTableOf, forageMessage, hasMushrooms, notOpenYet, pawFourTableOf, playPiano, slideRunOf, snowTableOf, tuskTableOf, waterTableOf } from "./roomActivities";
+import { HouseKeeper } from "./houseKeeper";
+import { HOMES_PLACE } from "./islandMap";
+import { houseOwnerOf } from "./lanePlots";
 import { PetKeeper } from "./petKeeper";
 import { cardFrogs, careStationOf, type CardFrog } from "./pets";
 import { fireSenseiId, snowSenseiId, nearestTable, playOthersLine, pointAt, sayingNotice, senseiDais, senseiOutfit } from "./fireSensei";
@@ -61,6 +64,7 @@ import { goalLine } from "./pitch";
 import { hourClock } from "./daylight";
 import { isWinter, WeatherBook, weatherFor, type WeatherView } from "./weather";
 import { weatherSounds } from "./weatherSound";
+import type { PlotView } from "./types";
 import type {
   DojoScreen, DoorView, HomeView, HomeVisitors, MutedView, OutfitView, Player, PlayerCard, PropView, RoomSnapshot, Shop, ShopItem, SnowScreen, WorldSummary,
   BallView, GardenView,
@@ -154,7 +158,8 @@ async function makeStage(): Promise<RoomScene> {
     // The mark goes where the cat will stop: on the tap when there is a way to it (round a rock, if need be), else short
     // of the water or the wall on the straight way there. The right button asks for the straight way alone.
     // Walking onto a door goes through it; onto a hatch, only walks (a click on the hatch itself goes down).
-    const door = doors ? doorAt(worldDoors(room.snapshot), x, z) : undefined;
+    // While the player paints their house a tap by its door only walks the cat there.
+    const door = doors && !houseKeeper.editing ? doorAt(worldDoors(room.snapshot, me?.id), x, z) : undefined;
     if (door) {
       markWalk(x, z);
       void goThrough(door);
@@ -185,6 +190,8 @@ async function makeStage(): Promise<RoomScene> {
       void openCard(playerId);
     }
   });
+  // A plot of Cat Homes Lane: into the house, its owner's card, or the player's own house onto an empty one.
+  made.onPlotClicked((plot, on) => houseKeeper.tapped(plot, on));
   // The shop's catalogue stand: the cat walks up to it, and the catalogue opens.
   made.onStandClicked((stand) => void readCatalogue(stand));
   // One of the player's own frogs: its sheet.
@@ -213,6 +220,25 @@ let me: Player | undefined;
 let renamingOwnCard = false;
 // Where the player's fishing line is.
 const fishing = new FishingState((state) => overlay.setFishing(state));
+// The player's house on Cat Homes Lane: its paintbrush and panel, and taps on the lane's plots.
+const houseKeeper = new HouseKeeper({
+  get connection() { return connection; },
+  get overlay() { return overlay; },
+  room: () => room,
+  scene: () => scene,
+  playerId: () => me?.id,
+  coins: (coins) => {
+    if (!me) return;
+    me = { ...me, coins };
+    overlay.setCoins(coins);
+  },
+  enter: (door) => void goThrough(door),
+  card: (playerId) => {
+    if (playerId === me?.id) void openOwnCard();
+    else void openCard(playerId);
+  },
+  message: messageOf,
+});
 // The walk to a door (which goes through it once the cat gets there) or to the catalogue stand (which opens it).
 const doorWalks = new DoorWalks();
 const walkKeys = new WalkKeys(
@@ -282,6 +308,8 @@ declare global {
       aiming(): boolean;
       /** The weather drawn in the room showing: what falls and how many, whether it is winter, the snow on the ground, what is thrown, the hour the outdoors is lit for. */
       weather(): { kind: string; winter: boolean; falling: number; snowy: boolean; projectile: string; hour: number } | undefined;
+      /** The lane's plots as this tab knows them, and how many houses still wait to be drawn. */
+      lane(): { plots: readonly PlotView[]; waiting: number };
       /** The IDs of the players this one has muted, as this tab knows them. */
       mutes(): string[];
       /** How many times a room was drawn so far. */
@@ -315,6 +343,7 @@ window.pspsps = {
   garden: (roomId) => scene?.gardenShown(roomId),
   aiming: () => aiming.on,
   weather: () => scene?.weatherShown,
+  lane: () => ({ plots: room?.snapshot.lane ?? [], waiting: scene?.housesWaiting ?? 0 }),
   mutes: () => mutes.list.map((muted) => muted.playerId),
   bubble: (playerId) => scene?.bubbleOf(playerId),
   portrait: (outfit) => scene?.portraits.picture(outfit),
@@ -350,6 +379,7 @@ const connection = new GameConnection({
     }
     if (playerId === me?.id) {
       showFishButton();
+      houseKeeper.look();
       scene?.moveReach({ x, z });
     }
   }),
@@ -366,6 +396,10 @@ const connection = new GameConnection({
   catThrew: (thrown) => {
     if (room) scene?.thrown(thrown);
   },
+  // Houses on Cat Homes Lane came, went, were painted, or their lights changed: those are drawn so, and nothing else.
+  laneChanged: (plots) => onRoom((here) => {
+    if (houseKeeper.changed(here, plots)) showExits(here);
+  }),
   // The room's community garden changed: kept with the room, and drawn so (once a throw on its way to the tank lands).
   gardenChanged: (garden) => onRoom((here) => {
     here.tendGarden(garden);
@@ -851,7 +885,7 @@ async function walkByKey(dx: number, dz: number): Promise<void> {
   if (target.x === cat.x && target.z === cat.z) {
     return;
   }
-  const door = doorAt(worldDoors(here.snapshot), target.x, target.z);
+  const door = doorAt(worldDoors(here.snapshot, me?.id), target.x, target.z);
   if (door) {
     await goThrough(door);
   } else {
@@ -896,7 +930,8 @@ async function goThrough(door: DoorView): Promise<void> {
 async function throughDoor(door: DoorView, here: Room | undefined, view: RoomScene): Promise<void> {
   const { token, down } = curtain.close();
   try {
-    await load(() => connection.goThroughDoor(door.id), here, down);
+    const owner = houseOwnerOf(door);
+    await load(() => (owner === undefined ? connection.goThroughDoor(door.id) : connection.visitHome(owner)), here, down);
   } finally {
     void view.drawn().then(() => curtain.lift(token));
   }
@@ -1358,6 +1393,11 @@ function redraw(here: Room, view: RoomScene): void {
   if (here.snapshot.home) drawHomePets(here, view, here.snapshot.home.ownerId);
 }
 
+/** The keyboard's buttons for the ways out of where the cat is, the houses on the lane among them. */
+function showExits(here: Room): void {
+  overlay.setExits(exitsOf(here.snapshot, here.snapshot.roomId, me?.id), (door) => void goThrough(door));
+}
+
 /** The frogs that live in a home, wandering about it. */
 function drawHomePets(here: Room, view: RoomScene, ownerId: string): void {
   connection.homePets(ownerId)
@@ -1380,6 +1420,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
   decorating = undefined;
   decoratingShop = undefined;
   aiming.cancel();
+  houseKeeper.leave();
   const home = snapshot.home;
   view.playerId = me?.id;
   view.setNinja(me?.isNinja === true);
@@ -1400,7 +1441,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
       shown.enter(chunk.roomId, chunk.name);
       overlay.setHere(chunk.roomId, chunk.name);
       document.title = pageTitle(chunk.name);
-      overlay.setExits(exitsOf(snapshot, chunk.roomId), (door) => void goThrough(door));
+      showExits(shown);
       overlay.setActivities(chunk.props, useActivity);
     }
   });
@@ -1417,6 +1458,14 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
     doorWalks.callOff();
     fishing.drop();
     goHome();
+  };
+  // The map's pin for the lane, once it is open: to the player's own front yard.
+  const goToYard = () => {
+    if (room !== shown || picking) return;
+    doorWalks.callOff();
+    fishing.drop();
+    overlay.closeDialog();
+    pick(() => load(() => connection.goToMyYard(), shown));
   };
   // The herding pen opens the herding game over the whole screen, as the other arcade games open.
   const herdingActivity = (prop: PropView): (() => void) | undefined => {
@@ -1512,7 +1561,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
     if (room !== shown || picking || !me) return;
     walkKeys.stop();
     doorWalks.callOff();
-    if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel, goHomeFromMap);
+    if (prop.kind === "map-board") return overlay.showMap(shown.snapshot, travel, goHomeFromMap, false, goToYard);
     if (prop.kind === "mirror") return openDressingRoom();
     if (prop.kind === "rod-rack") return fish();
     if (prop.kind === "dojo-new-gate") return openDojo(view);
@@ -1585,6 +1634,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
       activity: (prop) => useActivity(view.drawnProp(prop, snapshot)),
       travel,
       goHome: goHomeFromMap,
+      goToYard,
       ownHome: isOwnHome(home, me?.id),
       // Not while decorating, whose taps place furniture.
       aim: { toggle: () => { if (!decorating) aiming.toggle(); }, cancel: () => aiming.cancel(), on: () => aiming.on },
@@ -1593,7 +1643,7 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
     snapshot.pond || snapshot.chunks?.some((chunk) => chunk.pond) ? { fish: () => void fish(), reel: () => void reel(), state: () => fishing.state } : undefined,
     // In their own home, the owner decorates it and chooses who may visit.
     home && isOwnHome(home, me?.id)
-      ? { decorate: () => void startDecorating(), visitors: home.visitors, letIn: (visitors) => void letIn(visitors) }
+      ? { decorate: () => void startDecorating(), visitors: home.visitors, letIn: (visitors) => void letIn(visitors), ...lightsOf(home, snapshot) }
       : undefined,
     back && { game: keepsGame(overlay.openDialogFor, back, snapshot) },
   );
@@ -1601,6 +1651,9 @@ function show(arrived: RoomSnapshot, view: RoomScene, back?: Place): Room {
   overlay.setTourGuide(showsGiveTour(snapshot.cats.find((cat) => cat.playerId === me?.id) ?? me, Boolean(snapshot.home)));
   showNotice();
   showFishButton();
+  // Whose house is whose: the player's own is "your house" (the bars don't know who the player is).
+  showExits(shown);
+  houseKeeper.look();
   fishing.drop();
   return shown;
 }
@@ -2500,8 +2553,25 @@ function applyHome(home: HomeView, here: Room | undefined = room): void {
       scene?.furnish(propsOf(home));
     }
     overlay.setVisitors(home.visitors);
+    overlay.setLightsOff(here.snapshot.home?.lightsOff === true);
   }
   drawDecorating();
+}
+
+/** The switch for the lights of the player's house, once there is a lane for it to stand on. */
+function lightsOf(home: HomeView, snapshot: RoomSnapshot): { lightsOff?: boolean; keepLightsOff?: (off: boolean) => void } {
+  const open = snapshot.worldMap?.places.some((place) => place.id === HOMES_PLACE && place.roomId !== null);
+  return open ? { lightsOff: home.lightsOff === true, keepLightsOff: (off) => void keepLightsOff(off) } : {};
+}
+
+/** Keeps the lights of the player's house off, so that it tells nobody they are online, or no longer. */
+async function keepLightsOff(off: boolean): Promise<void> {
+  const home = await changeHome(() => connection.keepLightsOff(off));
+  if (home) {
+    overlay.toast(off ? "Your house stays dark while you are online." : "Your windows are lit while you are online.");
+  } else {
+    overlay.setLightsOff(room?.snapshot.home?.lightsOff === true);
+  }
 }
 
 /** Changes who may visit the player's home; whoever may no longer stay is sent out. */

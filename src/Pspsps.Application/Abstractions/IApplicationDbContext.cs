@@ -27,6 +27,9 @@ public interface IApplicationDbContext
 
     DbSet<Home> Homes { get; }
 
+    /// <summary>Whose house stands on which plot of Cat Homes Lane.</summary>
+    DbSet<LanePlot> LanePlots { get; }
+
     /// <summary>Players' bans, mutes and warnings (one row per player an admin has acted on).</summary>
     DbSet<PlayerModeration> Moderation { get; }
 

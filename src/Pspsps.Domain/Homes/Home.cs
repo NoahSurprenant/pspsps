@@ -40,7 +40,7 @@ public sealed class Home
     public static RoomDefinition Layout { get; } =
         new("home", "Home", Width: 12, Depth: 9, Spawn: new Position(-3, 1.6), Capacity: 20)
         {
-            Doors = [new Door(DoorOut, new Position(-4.4, 3.7), Radius: 0.8, ToRoom: "town-square", ToDoor: null)],
+            Doors = [new Door(DoorOut, new Position(-4.4, 3.7), Radius: 0.8, ToRoom: "town-square", ToDoor: null) { Back = 0.85 }],
         };
 
     // The placement rules for the layout, its door and spawn point worked out once.
@@ -50,6 +50,15 @@ public sealed class Home
     public Guid OwnerId { get; private set; }
 
     public HomeVisitors Visitors { get; private set; }
+
+    /// <summary>The look the owner gave the outside of their house; null while they never changed it (<see cref="Look"/>).</summary>
+    public HouseLook? OwnLook { get; private set; }
+
+    /// <summary>How the house looks from outside, on the lane.</summary>
+    public HouseLook Look => OwnLook ?? HouseLook.DefaultFor(OwnerId);
+
+    /// <summary>Whether the owner keeps the lights off: the house looks as when nobody is home, so it tells nobody that they are online.</summary>
+    public bool LightsOff { get; private set; }
 
     /// <summary>Counts every change: two changes decided at once on the same home can't both be saved.</summary>
     public int Version { get; private set; }
@@ -155,6 +164,22 @@ public sealed class Home
         }
 
         Visitors = visitors;
+        Version++;
+    }
+
+    /// <summary>Gives the outside of the house another look, of what the owner has (<paramref name="owns"/>).</summary>
+    public void Dress(HouseLook look, Func<string, bool> owns)
+    {
+        ArgumentNullException.ThrowIfNull(look);
+        look.Check(owns);
+        OwnLook = look;
+        Version++;
+    }
+
+    /// <summary>Keeps the lights off whether or not the owner is about, or has them lit while they are again.</summary>
+    public void KeepLightsOff(bool off)
+    {
+        LightsOff = off;
         Version++;
     }
 

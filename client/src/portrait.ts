@@ -11,7 +11,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Scene } from "@babylonjs/core/scene";
 import { Cat, type Outfit } from "./cat";
-import { buildParts, designSize, propParts } from "./props";
+import { buildParts, designSize, propParts, type Part } from "./props";
 
 /** How many pixels a side a picture is (shown at half that on the card: sharp on a phone's screen). */
 export const pictureSize = 320;
@@ -97,18 +97,31 @@ export class Portraits {
     }
   }
 
-  private async takeFurniture(kind: string, key: string): Promise<string> {
+  private takeFurniture(kind: string, key: string): Promise<string> {
     const size = designSize(kind);
     if (size === undefined) {
-      throw new Error(`There is no design to picture ${kind} from`);
+      return Promise.reject(new Error(`There is no design to picture ${kind} from`));
     }
+    return this.takeParts(propParts({ kind, x: 0, z: 0, radius: size, facing: 0 }), key);
+  }
+
+  /** A picture of something built of <parts>, kept by <key>: a house, a fence, a thing for the yard. */
+  parts(key: string, parts: () => readonly Part[]): Promise<string> {
+    const already = this.recall(key);
+    if (already) return Promise.resolve(already);
+    const next = this.queue.then(() => this.recall(key) ?? this.takeParts(parts(), key));
+    this.queue = next.catch(() => undefined);
+    return next;
+  }
+
+  private async takeParts(parts: readonly Part[], key: string): Promise<string> {
     const scene = new Scene(this.engine, { virtual: true });
     scene.detachControl();
     try {
       scene.clearColor = new Color4(0, 0, 0, 0);
-      const piece = buildParts(scene, "furniture", propParts({ kind, x: 0, z: 0, radius: size, facing: 0 }));
+      const piece = buildParts(scene, "furniture", parts);
       if (!piece) {
-        throw new Error(`The design of ${kind} has nothing to draw`);
+        throw new Error(`There is nothing to draw of ${key}`);
       }
       // On its middle, from the front and a little to one side and above, back far enough to hold all of it.
       piece.refreshBoundingInfo();

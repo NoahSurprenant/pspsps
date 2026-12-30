@@ -156,6 +156,7 @@ public sealed class RoomBook
         }
 
         problems.AddRange(RoomFloor.PathEndProblems(rooms));
+        problems.AddRange(HomePlot.Problems(rooms));
 
         problems.AddRange(overlays
             .Where(overlay => !defined.ContainsKey(overlay.RoomId))

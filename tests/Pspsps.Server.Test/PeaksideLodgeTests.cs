@@ -175,6 +175,7 @@ public sealed class PeaksideLodgeTests
             ?? throw new InvalidOperationException("no village in the file");
         now["layout"]?.AsObject().Remove("doors");
         now["layout"]?.AsObject().Remove("walkable");
+        now["layout"]?.AsObject().Remove("paths");
         var before = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "peakside-village-before.json")));
         before?["layout"]?.AsObject().Remove("walkable");
         // The arch's door to the Wildpaw Glade changed a few props and scenery parts by it: WildpawGladeTests pins exactly which.

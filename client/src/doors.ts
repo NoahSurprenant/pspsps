@@ -1,11 +1,49 @@
 import type { DoorView } from "./types";
 
+type DoorArea = Pick<DoorView, "x" | "z" | "radius" | "edge" | "back" | "width">;
+
+/** How far either side of its spot a door, and its mat, reaches. */
+export function halfWidthOf(door: Pick<DoorView, "radius" | "width">): number {
+  return (door.width ?? door.radius * 2) / 2;
+}
+
+/** The way out through a door: the direction of the edge it leads through (a home's, which says none, is in its back wall). */
+export function outwardOf(edge: DoorView["edge"]): { x: number; z: number } {
+  switch (edge) {
+    case "south": return { x: 0, z: -1 };
+    case "east": return { x: 1, z: 0 };
+    case "west": return { x: -1, z: 0 };
+    default: return { x: 0, z: 1 };
+  }
+}
+
 /**
- * The door a spot on the floor is on, if any: walking there goes through it. Never a hatch (a manhole out in the paving,
- * a speaker over a ladder): a cat only goes down one it was sent through, by a click on it or its keyboard button.
+ * The ground a cat is on <door> from, when it is a rectangle: from just before its mat back to the drawn door, and as wide as
+ * it is (Door.InReach, which the server goes by). None for a door that is only its round spot.
+ */
+export function doorBox(door: DoorArea): { x: number; z: number; width: number; depth: number } | undefined {
+  if (typeof door.back !== "number") return undefined;
+  const out = outwardOf(door.edge);
+  const [length, middle, across] = [door.radius + door.back, (door.back - door.radius) / 2, halfWidthOf(door) * 2];
+  const alongX = out.x !== 0;
+  return { x: door.x + out.x * middle, z: door.z + out.z * middle, width: alongX ? length : across, depth: alongX ? across : length };
+}
+
+const tolerance = 1e-6;
+
+function onDoor(door: DoorView, x: number, z: number): boolean {
+  const box = doorBox(door);
+  if (!box) return !door.hatch && Math.hypot(x - door.x, z - door.z) <= door.radius;
+  return Math.abs(x - box.x) <= box.width / 2 + tolerance && Math.abs(z - box.z) <= box.depth / 2 + tolerance;
+}
+
+/**
+ * The door a spot on the floor is on, if any: walking there goes through it, wherever between its mat and the drawn door
+ * that is. Never a secret hatch (a manhole out in the paving, a speaker over a ladder): a cat only goes down one it was
+ * sent through, by a click on it or its keyboard button.
  */
 export function doorAt(doors: readonly DoorView[], x: number, z: number): DoorView | undefined {
-  return doors.find((door) => !door.hatch && Math.hypot(x - door.x, z - door.z) <= door.radius);
+  return doors.find((door) => onDoor(door, x, z));
 }
 
 /**
@@ -126,22 +164,6 @@ export function exitSide(door: Pick<DoorView, "x" | "toRoomName">, doors: readon
   if (across.length < 2) return "";
   if (door.x <= Math.min(...across)) return ", on the left";
   return door.x >= Math.max(...across) ? ", on the right" : ", in the middle";
-}
-
-/** The edge an outdoor path exits through, continuing straight past its walkable entrance. */
-export function pathEdge(
-  door: Pick<DoorView, "x" | "z" | "edge">, room: { width: number; depth: number },
-): { x: number; z: number } {
-  const [halfWidth, halfDepth] = [room.width / 2, room.depth / 2];
-  switch (door.edge) {
-    case "north": return { x: door.x, z: halfDepth };
-    case "east": return { x: halfWidth, z: door.z };
-    case "south": return { x: door.x, z: -halfDepth };
-    case "west": return { x: -halfWidth, z: door.z };
-  }
-  return halfWidth - Math.abs(door.x) < halfDepth - Math.abs(door.z)
-    ? { x: Math.sign(door.x) * halfWidth, z: door.z }
-    : { x: door.x, z: Math.sign(door.z) * halfDepth };
 }
 
 /**

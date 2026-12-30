@@ -16,7 +16,7 @@ test("a guest visits every open place on the world map", async ({ page, browser 
     room: node.getAttribute("data-room") ?? "",
   })));
   await page.keyboard.press("Escape");
-  // Cat Homes Lane is open but has no room: it leads to the player's home (game.spec.ts checks it).
+  // Cat Homes Lane is open before its room is: until then it leads to the player's home (game.spec.ts checks it).
   const open = places.filter((place) => place.room !== "" && !/coming soon|you are here/i.test(place.label));
   test.skip(open.length === 0, "no place on the map is open until the new rooms are published");
 

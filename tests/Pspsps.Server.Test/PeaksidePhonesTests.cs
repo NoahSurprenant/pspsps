@@ -38,8 +38,8 @@ public sealed class PeaksidePhonesTests
         PropKinds.AgentsGridTable, PropKinds.AgentsGreatLift,
     ];
 
-    /// <summary>The stretch of ground added to the village for the Phones door: x from 12 to 13.8, z from 4.1 to the back edge.</summary>
-    private static bool InTheAddedGround(Position spot) => spot.X is >= 12 - 1e-9 and <= 13.8 + 1e-9 && spot.Z is >= 4.1 - 1e-9 and <= 8 + 1e-9;
+    /// <summary>The stretch of ground added to the village on the way to the Phones door: x from 12 to the right edge, z from 3.4 on, up to the log pile.</summary>
+    private static bool InTheAddedGround(Position spot) => spot.X is >= 12 - 1e-9 and <= 14 + 1e-9 && spot.Z is >= 3.4 - 1e-9 and <= 4.9 + 1e-9;
 
     /// <summary>How wide a prop is drawn across x (its design's parts' extent, at its size).</summary>
     private static double DrawnWidth(Prop prop)
@@ -181,13 +181,13 @@ public sealed class PeaksidePhonesTests
         {
             Assert.That((door.Hatch, door.Stairs, door.Requires), Is.EqualTo(((DoorHatch?)null, false, (DoorRequirement?)null)), "walked onto like any door, with its mat and its keyboard button");
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.North));
-            Assert.That(door.Spot.X, Is.GreaterThan((village.Width / 2) - 1.5), "at the right end of the back, under the Phones building");
+            Assert.That(door.Spot.X, Is.EqualTo(Look(Village).Backdrop.Parts.Single(part => part.Model == "ski-phones").At[0]).Within(0.01), "straight before the building's own doors");
             Assert.That((village.Depth / 2) - door.Spot.Z, Is.GreaterThan(1.0), "in from the edge: a building's door, drawn as its mat");
             Assert.That(door.Spot.X - lodge.Spot.X, Is.GreaterThan(2.5), "right of the Lodge's");
             Assert.That((village.Depth / 2) - door.Spot.Z, Is.LessThan(2.5), "on the building's apron, not out on the lawn");
-            Assert.That(PropPlacement.BuildingOf(village, door)?.Kind, Is.EqualTo(PropKinds.Village2LogPile), "the log pile by the building's corner");
-            Assert.That(RoomFloor.Walks(village, door.Spot), Is.True);
-            Assert.That(RoomFloor.Walks(village, door.Arrival), Is.True);
+            Assert.That(PropPlacement.BuildingOf(village, door), Is.Null, "nothing stands over it, the log pile neither");
+            Assert.That(RoomFloor.OnPath(village, door.Spot), Is.True, "on the path along the back to it");
+            Assert.That(RoomFloor.OnPath(village, door.Arrival), Is.True);
         });
     }
 

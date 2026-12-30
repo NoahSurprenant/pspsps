@@ -32,8 +32,8 @@ import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
 import { outfitOf as outfitFrom } from "./outfit";
-import { cave, doorTitle, hasDoorway, inBuilding, openLandscape, sealedTo } from "./doors";
-import { doorBoxes, doorKind, type DoorBox } from "./doorShapes";
+import { cave, doorBox, doorTitle, hasDoorway, inBuilding, openLandscape, outwardOf, sealedTo } from "./doors";
+import { doorBoxes, type DoorBox } from "./doorShapes";
 import { onAnotherRoom, sceneryFor } from "./scenery";
 import { chunkAt, clampToWorld, onWorldFloor, place, worldBounds, worldHeight, type PlacedChunk } from "./overworld";
 import { frogTagOf } from "./frog";
@@ -71,7 +71,8 @@ import { backWall } from "./backWall";
 import { boardsOf, followBall, onFloor, slide, type Ball, type Boards } from "./iceWalk";
 import { scoreShown } from "./pitch";
 import catModelUrl from "./models/cat.glb?url";
-import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, FrogTrick, GardenView, OutfitView, PetView, PropView, RoomSnapshot, TerraceView, ThrowView } from "./types";
+import type { BallView, CatView, ChunkView, DoorView, Emote, ForageView, FrogTrick, GardenView, HouseLook, OutfitView, PetView, PlotView, PropView, RoomSnapshot, TerraceView, ThrowView } from "./types";
+import { withoutUnseen } from "./unseenFaces";
 import { walks } from "./floor";
 import { floorMesh, type FloorPoint } from "./floorShape";
 import { modelData } from "./meshes";
@@ -79,9 +80,10 @@ import { frameClock, frameLimiter } from "./frameLimit";
 import { RecentRooms, shortKey } from "./recentRooms";
 import { noon } from "./daylight";
 import { OutdoorLight } from "./daylightScene";
-import { glowSpots, hasLitScenery, sceneryGlow, sceneryPools } from "./lampGlow";
+import { doorPools, glowSpots, hasLitScenery, sceneryGlow, sceneryPools } from "./lampGlow";
 import { gardenHit, gardenKinds } from "./garden";
 import { GardenShow, type GardenProp } from "./gardenScene";
+import { LaneHouses, mostNames, type PlotTap } from "./laneHouses";
 import { flightSeconds, soapyAt, targetKinds, throwReach } from "./throwing";
 import { aboveSnow, clearSkies, projectileKindFor, snowCover, snowy, type SnowBrush, type WeatherView } from "./weather";
 import { WeatherShow, type WeatherSounds } from "./weatherScene";
@@ -170,12 +172,12 @@ export class RoomScene {
 
   // The room showing's back wall and props (one mesh, rebuilt when a home's furniture changes), and the ring round the
   // piece of furniture selected while decorating.
-  private walls: Part[] = [];
+  private decorRooms: { walls: Part[]; props: readonly PropView[] }[] = [];
   // The chunks showing in world metres: a room alone is one at the middle.
   private chunks: PlacedChunk[] | undefined;
   private groundPatches = 0;
   private readonly doorLabels: { label: TextBlock; anchor: AbstractMesh; length: number }[] = [];
-  // The doors drawn as hatches (hatches.ts): the hinge each lid swings on, how open it is, and the name shown once it is.
+  // The doors drawn as hatches (hatches.ts): the hinge each lid swings on, how open it is, and its name.
   private readonly hatches: { door: DoorView; hinge: TransformNode | undefined; openness: number; label: TextBlock; sealed: boolean }[] = [];
   // Whether the player is a ninja, and the doors drawn sealed to them (DoorView.requires): what shows they are sealed, and
   // the name to give each when they open to the player.
@@ -187,7 +189,8 @@ export class RoomScene {
   // Stops the last room's watch of the pointer over its hatches.
   private stopHover: (() => void) | undefined;
   private roomEntered: ((chunk: ChunkView) => void) | undefined;
-  private decor: Mesh | undefined;
+  // The still props and the back wall of each room drawn, a mesh for each: the graphics card skips those off screen.
+  private decor: Mesh[] = [];
   // The props' parts that step through colours (a fountain's water), drawn apart from the decor, and how long the room
   // has shown: a redraw goes on from the colour showing.
   private decorLights: Cycling | undefined;
@@ -224,6 +227,9 @@ export class RoomScene {
   private throwTargets: ShownTarget[] = [];
   // The community gardens of the rooms drawn (gardenScene.ts): drawn apart, as they grow.
   private gardens: GardenShow | undefined;
+  // The houses on Cat Homes Lane (laneHouses.ts): drawn apart, as their owners come, go and paint; none where there is no lane.
+  private houses: LaneHouses | undefined;
+  private plotClicked: (plot: PlotView, on: PlotTap) => void = () => {};
   // The garden props of the rooms drawn, each with the room it is in.
   private gardenProps: GardenProp[] = [];
   // Aiming a throw: the next tap throws at where it lands, rather than walking (aimThrows).
@@ -245,6 +251,8 @@ export class RoomScene {
   private inset = 0;
   private refit: () => void = () => {};
   private zoom: number | undefined;
+  // How much nearer than that it is for now (closeUp).
+  private nearer = 1;
   /**
    * The player's own cat: a tap on it opens the player's own card, but only when nothing else a tap goes to is along its
    * ray (another cat, a door, the pond): a tap on a door just behind it still goes through the door.
@@ -367,6 +375,18 @@ export class RoomScene {
     if (next === this.inset) return;
     this.inset = next;
     this.refit();
+    for (const control of this.gui?.getDescendants(true) ?? []) this.inkLines(control);
+  }
+
+  /** How much of the canvas's height the docked panel takes from the room: none on a wide screen, where it lies over it. */
+  private shareCovered(): number {
+    return insetShare(this.engine.getRenderWidth(), this.engine.getRenderHeight(), this.inset);
+  }
+
+  /** Brings the camera <times> nearer than the player has it, for as long as something is looked at closely; 1: as they have it. */
+  closeUp(times: number): void {
+    this.nearer = times;
+    this.refit();
   }
 
   zoomBy(factor: number): void {
@@ -438,6 +458,11 @@ export class RoomScene {
 
   onStandClicked(handler: (stand: PropView) => void): void {
     this.standClicked = handler;
+  }
+
+  /** A house on the lane tapped (its door), a mailbox, or the sign of an empty plot. */
+  onPlotClicked(handler: (plot: PlotView, on: PlotTap) => void): void {
+    this.plotClicked = handler;
   }
 
   onActivityClicked(handler: (prop: PropView) => void): void {
@@ -659,18 +684,18 @@ export class RoomScene {
       camera.target.set(focus.x, 0, focus.z);
     };
     const fit = () => {
-      const share = insetShare(this.engine.getRenderWidth(), this.engine.getRenderHeight(), this.inset);
+      const share = this.shareCovered();
       camera.viewport = new Viewport(0, share, 1, 1 - share);
       aspect = this.engine.getAspectRatio(camera);
       fitted = cameraRadius(aspect, view.width, view.depth);
       camera.beta = roomPitch(aspect);
-      camera.radius = zoomRadius(fitted, this.zoom ?? startingZoom(aspect, this.touch, world ? undefined : room));
+      camera.radius = zoomRadius(fitted, (this.zoom ?? startingZoom(aspect, this.touch, world ? undefined : room)) * this.nearer);
       camera.target.setAll(0);
       aim();
     };
     this.changeZoom = (factor) => {
       // Start from the actual camera, so coming out of the closest view responds to the first gesture.
-      this.zoom = Math.max(1, Math.min(fitted / 9, (fitted / camera.radius) * factor));
+      this.zoom = Math.max(1, Math.min(fitted / 9, (fitted / camera.radius) * factor)) / this.nearer;
       fit();
     };
     fit();
@@ -684,20 +709,20 @@ export class RoomScene {
     // Where a cat stands to fish from each jetty: a tap on the jetty goes there rather than to the water's nearest edge.
     const jetties = new Map<AbstractMesh, Spot>();
     const doors = new Map<AbstractMesh, DoorView>();
-    const walls: Part[] = [];
     const animations: ((seconds: number) => void)[] = [];
     const skies = new Map<string, Color4>();
     const distant = new Set<string>();
     const baseGround = world ? groundChunkOf(chunks, arrival) : arrival;
     this.aloneIn = aloneIn(world !== undefined, arrival);
     this.snowy = this.weatherOver(room, outdoors(world !== undefined, arrival));
-    for (const chunk of chunks) {
+    this.decorRooms = chunks.map((chunk) => {
+      const walls: Part[] = [];
       this.drawChunk(chunk, world ? chunks : undefined, { floors, ponds, jetties, doors, walls, animations, skies, baseGround, distant, marked: this.markArrival ? arrival : undefined });
-    }
-    this.walls = walls;
+      return { walls, props: chunk.props };
+    });
     this.activities = new RoomActivities();
     this.props = chunks.flatMap((chunk) => chunk.props);
-    this.decor = undefined;
+    this.decor = [];
     this.decorLights = undefined;
     this.decorSeconds = 0;
     this.boards = boardsAmong(chunks);
@@ -724,6 +749,7 @@ export class RoomScene {
       this.moveBall(room.ball);
     }
     this.light(world !== undefined, arrival, skies.get(arrival.roomId) ?? sky, camera.beta);
+    this.houses = this.housesOn(chunks, room.lane ?? []);
     this.showWeather(room.worldId);
 
     // A tap goes to the first thing along its ray in this order, not to the nearest: another cat, a door, the pond, the
@@ -735,7 +761,7 @@ export class RoomScene {
       const hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
       // The still furniture and its changing parts.
       // The still furniture and its changing parts, and the targets: a walking tap on a target goes beside it, as on any prop.
-      const decor: (AbstractMesh | undefined)[] = [this.decor, ...(this.decorLights?.meshes ?? []), ...this.throwTargets.map((target) => target.mesh), ...(this.gardens?.meshes ?? [])];
+      const decor: (AbstractMesh | undefined)[] = [...this.decor, ...(this.decorLights?.meshes ?? []), ...this.throwTargets.map((target) => target.mesh), ...(this.gardens?.meshes ?? [])];
       if (this.editing) {
         this.editTap(hits, floors, decor);
         return;
@@ -749,8 +775,8 @@ export class RoomScene {
       const ownFrog = hits.map((pick) => frogTagOf(pick.pickedMesh)).find((tag) => tag?.ownerId === this.playerId);
       const ownCat = this.playerId !== undefined && catIds.includes(this.playerId) ? this.playerId : undefined;
       const pondHit = pondTapped(hits.map((pick) => pick.pickedMesh), ponds, jetties, ownCat !== undefined);
-      const door = hits.map((pick) => (pick.pickedMesh ? doors.get(pick.pickedMesh) : undefined)).find((d) => d);
       const onProps = hits.filter((pick) => pick.pickedMesh && decor.includes(pick.pickedMesh) && pick.pickedPoint);
+      const wayIn = this.wayIn(hits, doors, onProps[0]?.distance ?? Infinity);
       const ground = hits.find((pick) => pick.pickedMesh && floors.has(pick.pickedMesh))?.pickedPoint;
       // The stand, tapped, or the floor it stands on (it is small, to tap on a phone).
       const pickedProp = [...onProps.map((pick) => pick.pickedPoint), ground]
@@ -762,16 +788,14 @@ export class RoomScene {
         this.catClicked(catId);
       } else if (ownFrog) {
         this.petClicked(ownFrog.petId);
-      } else if (door) {
-        this.doorClicked(door);
+      } else if (wayIn) {
+        wayIn();
       } else if (pondHit) {
         this.pondClicked(pondHit.stand);
       } else if (ownCat !== undefined) {
         this.catClicked(ownCat);
-      } else if (pickedProp?.kind === catalogueStandKind) {
-        this.standClicked(pickedProp);
       } else if (pickedProp) {
-        this.activityClicked(pickedProp);
+        this.propClicked(pickedProp);
       } else if (near !== undefined) {
         this.catClicked(near);
       } else {
@@ -815,6 +839,7 @@ export class RoomScene {
       this.step(seconds);
       this.throws?.step(seconds);
       this.gardens?.step(seconds);
+      this.houses?.step(this.playerId === undefined ? undefined : this.positionOf(this.playerId));
       this.stackDoorLabels();
       this.swingHatches(seconds);
       for (const animate of animations) {
@@ -862,11 +887,21 @@ export class RoomScene {
   /** Draws the line round a name's letters, or a bubble, as wide as it is to be on the page: <width> CSS pixels, or what it was given before. */
   private inkLines(control: Control, width?: number): void {
     if (width !== undefined) control.metadata = { line: width };
+    // The sheet is squeezed into the room's part of the screen while a panel is docked under it: the words are not.
+    if (!control.parent || control.parent === this.gui?.rootContainer) control.scaleY = 1 / (1 - this.shareCovered());
     const line = (control.metadata as { line?: number } | null)?.line;
     if (line === undefined) return;
     const drawn = line / this.engine.getHardwareScalingLevel();
     if (control instanceof TextBlock) control.outlineWidth = drawn;
     else if (control instanceof Rectangle) control.thickness = drawn;
+  }
+
+  /** The still scenery of a room, in pieces out in the open world (<cut>): a tap never tests it. */
+  private drawBackdrop(parts: readonly Part[], cut: boolean): void {
+    for (const still of inPieces(parts, cut)) {
+      const backdrop = buildKept(this.scene, "backdrop", still, this.snowy);
+      if (backdrop) backdrop.isPickable = false;
+    }
   }
 
   private drawChunk(
@@ -922,10 +957,7 @@ export class RoomScene {
       look.backdrop(plan, wallHeight).map((part) => ({ ...part, at: [part.at[0] + cx, part.at[1], part.at[2] + cz] as [number, number, number] })),
       drawn.distant);
     const rug = scenery.filter((part) => isFrogRug(chunk.roomId, part));
-    const backdrop = buildKept(this.scene, "backdrop", scenery.filter((part) => !isCycling(part) && !rug.includes(part)), this.snowy);
-    if (backdrop) {
-      backdrop.isPickable = false;
-    }
+    this.drawBackdrop(scenery.filter((part) => !isCycling(part) && !rug.includes(part)), world !== undefined);
     if (rug.length > 0) {
       const tinted: { parts: Part[]; mesh: Mesh | undefined } = { parts: rug, mesh: undefined };
       this.rugs.push(tinted);
@@ -1089,7 +1121,7 @@ export class RoomScene {
   }
 
   /** A cat's name, written over <anchor>. */
-  private nameAbove(name: string, text: string, anchor: AbstractMesh): void {
+  private nameAbove(name: string, text: string, anchor: AbstractMesh): TextBlock {
     const label = new TextBlock(name, text);
     label.color = ink;
     label.fontSize = 14;
@@ -1099,6 +1131,7 @@ export class RoomScene {
     this.gui?.addControl(label);
     label.linkWithMesh(anchor);
     label.linkOffsetY = -6;
+    return label;
   }
 
   /**
@@ -1161,7 +1194,7 @@ export class RoomScene {
 
   /** A home's furniture changed: the room's props are drawn again as <props>, with the back wall (one mesh). */
   furnish(props: PropView[]): void {
-    if (this.walls.length === 0) {
+    if (this.decorRooms.every(({ walls }) => walls.length === 0)) {
       return;
     }
     this.props = props;
@@ -1194,17 +1227,22 @@ export class RoomScene {
   }
 
   /**
-   * Draws the wall and the still props as one mesh, and their changing parts. <asShown>: the room as it shows on the way in,
+   * Draws each room's wall and still props as one mesh, and their changing parts. <asShown>: the room as it shows on the way in,
    * whose shape is kept for when it shows again; not once tended or decorated, which would keep a shape for every change.
    */
   private drawDecor(asShown = false): void {
-    this.decor?.dispose(false, true);
-    const parts = this.props.filter((prop) => !drawnApart(prop.kind)).flatMap(prop => {
+    this.decor.forEach((mesh) => mesh.dispose(false, true));
+    const partsOf = (props: readonly PropView[]): Part[] => props.filter((prop) => !drawnApart(prop.kind)).flatMap(prop => {
       const stage = prop.kind === "field-mushrooms" ? this.mushrooms.stage(prop, Date.now()) : this.activities.stage(prop);
       return this.partsInPlace(prop, stage);
     });
-    const still = [...this.walls, ...parts.filter((part) => !isCycling(part))];
-    this.decor = asShown ? buildKept(this.scene, "decor", still, this.snowy) : buildParts(this.scene, "decor", still, { snow: this.snowy });
+    // A room alone draws the props it has now (a home its furniture as it changes); the open world's rooms, each its own.
+    const [alone, ...others] = this.decorRooms;
+    const rooms = alone && others.length === 0 ? [{ walls: alone.walls, props: this.props }] : this.decorRooms;
+    const drawn = rooms.map(({ walls, props }) => ({ walls, parts: partsOf(props) }));
+    this.decor = drawn.flatMap(({ walls, parts }) => [...inPieces(parts.filter((part) => !isCycling(part)), others.length > 0, walls)].flatMap((still) =>
+      (asShown ? buildKept(this.scene, "decor", still, this.snowy) : buildParts(this.scene, "decor", still, { snow: this.snowy, unseen: false })) ?? []));
+    const parts = drawn.flatMap((each) => each.parts);
     this.decorLights?.dispose();
     this.decorLights = cycling(this.scene, "decor-lights", parts.filter(isCycling));
     this.decorLights?.step(this.decorSeconds);
@@ -1224,7 +1262,9 @@ export class RoomScene {
       (prop) => (this.chunks ? worldHeight(this.chunks, prop) : 0));
     const lit = (this.chunks ?? [arrival]).filter((chunk) => hasLitScenery(chunk.roomId));
     const scenery = lit.flatMap((chunk) => sceneryGlow(chunk.roomId, lookOf(chunk.roomId, chunk.look).backdrop(chunk, wallHeight), chunk));
-    this.outdoorLight = new OutdoorLight(this.scene, skyHere, [...lamps, ...scenery], pitch, lit.flatMap((chunk) => sceneryPools(chunk.roomId, chunk)));
+    const chunks = this.chunks ?? [arrival];
+    const pools = [...lit.flatMap((chunk) => sceneryPools(chunk.roomId, chunk)), ...doorPools(chunks.flatMap((chunk) => chunk.doors), (door) => worldHeight(chunks, door))];
+    this.outdoorLight = new OutdoorLight(this.scene, skyHere, [...lamps, ...scenery], pitch, pools);
     this.outdoorLight.update(this.litHour());
   }
 
@@ -1480,6 +1520,51 @@ export class RoomScene {
     this.gardens?.update(view);
   }
 
+  /** Plots of Cat Homes Lane changed: their houses are drawn so, and nothing else is. */
+  plots(changes: readonly PlotView[]): void {
+    this.houses?.update(changes);
+  }
+
+  /** Shows the player's house as they try it, on their own screen; as it is again without a look. */
+  tryHouse(ownerId: string, look: HouseLook | undefined): void {
+    this.houses?.tryOn(ownerId, look);
+  }
+
+  /** A prop that does something tapped: the shop's stand, or an activity. */
+  private propClicked(prop: PropView): void {
+    if (prop.kind === catalogueStandKind) this.standClicked(prop);
+    else this.activityClicked(prop);
+  }
+
+  /** What a tap does that is on a door, or on a plot of the lane: its house, its mailbox or its sign. */
+  private wayIn(hits: readonly PickingInfo[], doors: ReadonlyMap<AbstractMesh, DoorView>, nearestProp: number): (() => void) | undefined {
+    // A doorway behind a prop leaves the tap to the prop; a mat, however little of it shows, does not.
+    const door = hits.filter((pick) => !pick.pickedMesh?.name.endsWith(openingName) || pick.distance < nearestProp)
+      .map((pick) => (pick.pickedMesh ? doors.get(pick.pickedMesh) : undefined)).find((d) => d);
+    if (door) return () => this.doorClicked(door);
+    const tapped = hits.map((pick) => this.houses?.tapped(pick.pickedMesh)).find((plot) => plot);
+    return tapped && (() => this.plotClicked(tapped.plot, tapped.on));
+  }
+
+  /** How many houses still wait to be drawn (for the end-to-end tests). */
+  get housesWaiting(): number {
+    return this.houses?.waiting ?? 0;
+  }
+
+  /** The houses on the plots of the rooms drawn, where there are any, their light with the lamps'. */
+  private housesOn(chunks: readonly PlacedChunk[], lane: readonly PlotView[]): LaneHouses | undefined {
+    const spots = chunks.flatMap((chunk) => (chunk.plots ?? []).map((spot) => ({ ...spot, x: spot.x + chunk.x, z: spot.z + chunk.z })));
+    if (spots.length === 0) return undefined;
+    return new LaneHouses(this.scene, {
+      snowy: this.snowy,
+      nameAbove: (id, name, anchor) => {
+        const label = this.nameAbove(`${id}-name`, name, anchor);
+        return { show: (shown) => (label.isVisible = shown), dispose: () => label.dispose() };
+      },
+      glow: (glows, pools) => this.outdoorLight?.lightHouses(glows, pools),
+    }, spots, lane, this.touch ? mostNames.phone : mostNames.wide);
+  }
+
   /** How a room's garden is drawn now (for the end-to-end tests): its look, and each of its props' stages. */
   gardenShown(roomId: string): { look: GardenView | undefined; stages: Record<string, number | undefined> } | undefined {
     if (!this.gardens) return undefined;
@@ -1613,43 +1698,56 @@ export class RoomScene {
   }
 
   /**
-   * Draws a room exit as a doorway and mat by the back wall or an outdoor path and sign at the edge.
+   * Draws a room exit as a doorway and mat by the back wall, or as a mat before the door the room draws.
    * Returns the meshes that a click can use to take the exit.
    */
   private drawDoor(door: DoorView, room: Pick<RoomSnapshot, "roomId" | "width" | "depth">, lift: number): AbstractMesh[] {
-    const kind = doorKind(door, room, lift);
-    if (kind === "path") {
-      return this.drawPath(door, room);
-    }
     const name = `door-${door.id}`;
     // All but the ink under the mat takes the exit.
     const [edge, ...taps] = this.drawDoorBoxes(name, doorBoxes(door, room, lift));
     if (edge) edge.isPickable = false;
-    const doorway = kind === "doorway";
+    const doorway = hasDoorway(door, room, room.roomId);
     const high = cave(room.roomId) || door.stairs === true || inBuilding(door, room) ? 1.5 : 0.5;
     // Within the doorway so the sign stays below the room bar on short screens.
     const label = doorway
       ? this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, 2.15, room.depth / 2 - 0.16)
       : this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, lift + high, door.z);
     this.sealIfSealed(door, label, () => this.drawRope(name, door, doorway ? 0 : lift));
-    return doorway || !edge ? taps : [edge, ...taps];
+    const opening = doorway ? undefined : this.doorOpening(name, door, lift);
+    return [...(doorway || !edge ? [] : [edge]), ...taps, ...(opening ? [opening] : [])];
+  }
+
+  /**
+   * What takes a tap on the drawn door itself, which is scenery and takes none: an unseen pane across the doorway, at the
+   * back of the ground its door is entered from. None at the front of a room, where it would stand before all that is in it.
+   */
+  private doorOpening(name: string, door: DoorView, lift: number): AbstractMesh | undefined {
+    const box = doorBox(door);
+    if (!box || door.edge === "south") return undefined;
+    const [height, thin] = [2.2, 0.05];
+    const sideways = door.edge === "east" || door.edge === "west";
+    const pane = CreateBox(`${name}${openingName}`, sideways ? { width: thin, height, depth: box.depth } : { width: box.width, height, depth: thin }, this.scene);
+    const [out, back] = [outwardOf(door.edge), door.back ?? 0];
+    pane.position.set(door.x + out.x * back, lift + height / 2, door.z + out.z * back);
+    pane.visibility = 0;
+    return pane;
   }
 
   /** The boxes of a door as meshes, each called after it. */
   private drawDoorBoxes(name: string, boxes: readonly DoorBox[]): Mesh[] {
     return boxes.map(({ name: part, width, height, depth, at, colour }) => {
-      const called = part ? `${name}-${part}` : name;
+      const called = `${name}-${part}`;
       const box = CreateBox(called, { width, height, depth }, this.scene);
       box.position.set(...at);
-      // An outdoor path is ground: under winter's snow too.
-      box.material = flat(this.scene, called, part ? colour : this.snowed(colour));
+      // Never under winter's snow: a mat is swept.
+      box.material = flat(this.scene, called, colour);
       return box;
     });
   }
 
   /**
    * Whether the player is a ninja (they beat the Sensei): the doors only ninjas pass are drawn sealed to everyone else, a
-   * rope across the mat and "(sealed)" in the name. Becoming one opens those of the room showing at once.
+   * rope across the mat (and "(sealed)" in the name debug mode shows). Becoming one opens those of the room showing at once.
    */
   setNinja(ninja: boolean): void {
     this.ninja = ninja;
@@ -1704,16 +1802,6 @@ export class RoomScene {
     parts.push(seal);
     for (const part of parts) part.isPickable = false;
     return parts;
-  }
-
-  private drawPath(door: DoorView, room: Pick<RoomSnapshot, "roomId" | "width" | "depth">): AbstractMesh[] {
-    const name = `path-${door.id}`;
-    const [path, post, board] = this.drawDoorBoxes(name, doorBoxes(door, room, 0));
-    if (!path || !post || !board) return [];
-    const { x, z } = post.position;
-    const label = this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), x, 1.76, z);
-    this.sealIfSealed(door, label, () => this.drawRope(`door-${door.id}`, door, 0));
-    return [path, post, board];
   }
 
   /** A colour of the ground, under winter's snow outdoors (weather.ts, snowy); as it is otherwise. */
@@ -1873,6 +1961,7 @@ export class RoomScene {
     label.linkWithMesh(anchor);
   }
 
+  /** Where a door leads, written over it in debug mode alone: what is drawn there says there is a door, not its name. */
   private labelDoor(name: string, title: string, x: number, y: number, z: number): TextBlock {
     const anchor = CreateBox(`${name}-anchor`, { size: 0.01 }, this.scene);
     anchor.position.set(x, y, z);
@@ -1886,14 +1975,14 @@ export class RoomScene {
     this.inkLines(label, 3);
     this.gui?.addControl(label);
     label.linkWithMesh(anchor);
+    label.isVisible = hitboxes.on;
     this.doorLabels.push({ label, anchor, length: title.length });
     return label;
   }
 
   /**
    * Draws a door that is a hatch or a ladder (hatches.ts) as its design, under <at> (the room's middle), facing its way:
-   * what stays put, and the lid on a hinge of its own, which <swingHatches> opens. A hatch with a lid is a secret until
-   * it opens: its name shows only then. Returns the meshes a tap can use to go through.
+   * what stays put, and the lid on a hinge of its own, which <swingHatches> opens. Returns the meshes a tap can use to go through.
    */
   private drawHatch(door: DoorView, placed: DoorView, lift: number, at: TransformNode): AbstractMesh[] {
     const design = door.hatch ? designOf(door.hatch) : undefined;
@@ -1920,7 +2009,6 @@ export class RoomScene {
     }
     const top = Math.max(1.2, ...fixed.map((part) => part.at[1]));
     const label = this.under(at, () => this.labelDoor(name, doorTitle(door, this.ninja, this.snowGem), door.x, lift + Math.min(top, 2.2), door.z));
-    label.isVisible = !cover;
     for (const mesh of meshes) {
       this.hatchMeshes.set(mesh, placed.id);
     }
@@ -1937,22 +2025,23 @@ export class RoomScene {
       if (!hatch.hinge) continue;
       const catOnIt = cat !== undefined && Math.hypot(cat.x - hatch.door.x, cat.z - hatch.door.z) <= hatch.door.radius + 0.3;
       const open = hatchOpening.isOpen(hatch.door.id, catOnIt);
-      // A sealed one stays shut; pointed at, its name says it is sealed.
+      // A sealed one stays shut.
       hatch.openness = swingTowards(hatch.openness, open && !hatch.sealed, seconds);
       hatch.hinge.rotation.y = hatch.openness * hatchSwing;
-      hatch.label.isVisible = hatch.sealed ? open : hatch.openness > 0.5;
     }
   }
 
-  /** Door names that would draw over each other on screen are stacked, the left-most lowest. */
+  /** The doors' names, shown in debug mode alone: those that would draw over each other on screen are stacked, the left-most lowest. */
   private stackDoorLabels(): void {
+    for (const { label } of this.doorLabels) label.isVisible = hitboxes.on;
+    if (!hitboxes.on) return;
     // The anchor's place in the world (a door under a room's node has its own spot in that room), not its spot in the room.
     const shown = this.doorLabels.map((door) => ({ door, at: this.project(door.anchor.getAbsolutePosition()) }));
     const placed = shown.filter((item): item is { door: (typeof item)["door"]; at: { x: number; y: number } } => item.at !== undefined);
     const kept = placed.map(({ door, at }) => {
       const width = door.length * labelCharWidth;
-      // In the page's own pixels, as the names are laid out. A shut hatch's hidden name takes no room.
-      return { door, name: { x: at.x, y: at.y, width, hidden: !door.label.isVisible } };
+      // In the page's own pixels, as the names are laid out.
+      return { door, name: { x: at.x, y: at.y, width } };
     });
     const levels = stackLevels(kept.map(({ name }) => name));
     kept.forEach(({ door }, index) => {
@@ -2082,14 +2171,16 @@ export function outlineStrips(chunk: PlacedChunk, thickness: number): { x: numbe
   ];
 }
 
+/** What the unseen pane across a drawn door (doorOpening) is called, after its door. */
+const openingName = "-opening";
 const labelCharWidth = 9;
 const labelLineHeight = 18;
 
 /** How many lines up each name must sit to clear the names already placed to its left: names are centred on (x, y) and as wide as <width>. */
-export function stackLevels(names: { x: number; y: number; width: number; hidden?: boolean }[]): number[] {
+export function stackLevels(names: { x: number; y: number; width: number }[]): number[] {
   const levelOf = new Map<{ x: number; y: number; width: number }, number>();
   const placed: { x: number; y: number; width: number }[] = [];
-  for (const name of names.filter((n) => !n.hidden).sort((a, b) => a.x - b.x)) {
+  for (const name of [...names].sort((a, b) => a.x - b.x)) {
     let level = 0;
     while (placed.some((other) => levelOf.get(other) === level
       && Math.abs(other.x - name.x) < (other.width + name.width) / 2 && Math.abs(other.y - name.y) < labelLineHeight)) {
@@ -2207,11 +2298,30 @@ const paintings = new RecentRooms<ICanvas>(4);
 // The shapes of the rooms' props and backdrops, by the parts they are built of, kept the same way; null for none.
 const shapes = new RecentRooms<VertexData | null>(4);
 
+/** How wide the open world's rooms are cut up to be drawn, in metres. */
+const pieceSize = 18;
+
+/**
+ * A room's still parts as they are drawn: in one mesh for a room alone (with its <walls>); out in the open world (<cut>), where a
+ * screen shows a corner of a room, in pieces, so the rest of it costs nothing.
+ */
+function inPieces(parts: readonly Part[], cut: boolean, walls: readonly Part[] = []): Part[][] {
+  if (!cut) return [[...walls, ...parts]];
+  const pieces = new Map<string, Part[]>(walls.length > 0 ? [["walls", [...walls]]] : []);
+  for (const part of parts) {
+    const key = `${Math.floor(part.at[0] / pieceSize)} ${Math.floor(part.at[2] / pieceSize)}`;
+    const piece = pieces.get(key);
+    if (piece) piece.push(part);
+    else pieces.set(key, [part]);
+  }
+  return [...pieces.values()];
+}
+
 /** buildParts, from the shape built for the same parts before if a recent room built it. */
 function buildKept(scene: Scene, name: string, parts: readonly Part[], snow = false): Mesh | undefined {
   // A shape missing a mesh that hasn't come is not kept: it is whole the next time it is drawn.
-  if (parts.some((part) => part.shape === "model" && !modelData(part.model))) return buildParts(scene, name, parts, { snow });
-  const shape = shapes.get(shortKey(`${name}${snow ? "/snow" : ""}:${JSON.stringify(parts)}`), () => mergeParts(parts, undefined, snow) ?? null);
+  if (parts.some((part) => part.shape === "model" && !modelData(part.model))) return buildParts(scene, name, parts, { snow, unseen: false });
+  const shape = shapes.get(shortKey(`${name}${snow ? "/snow" : ""}:${JSON.stringify(parts)}`), () => withoutUnseen(mergeParts(parts, undefined, snow)) ?? null);
   return meshOf(scene, name, shape ?? undefined);
 }
 

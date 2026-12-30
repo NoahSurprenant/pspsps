@@ -38,6 +38,15 @@ public interface IHomeService
     /// <summary>Changes who may visit.</summary>
     Task<HomePlan> LetInAsync(Guid ownerId, HomeVisitors visitors, CancellationToken cancellationToken);
 
+    /// <summary>How the player's house looks from outside.</summary>
+    Task<HouseLook> LookAsync(Guid ownerId, CancellationToken cancellationToken);
+
+    /// <summary>Gives the player's house another look, of what they have (<see cref="Home.Dress"/>); returns it as saved.</summary>
+    Task<HouseLook> DressAsync(Guid ownerId, HouseLook look, CancellationToken cancellationToken);
+
+    /// <summary>Keeps the lights of the player's house off on the lane, or no longer.</summary>
+    Task<HomePlan> KeepLightsOffAsync(Guid ownerId, bool off, CancellationToken cancellationToken);
+
     /// <summary>Which of the cats <paramref name="here"/>, in the owner's home, may not stay there now.</summary>
     Task<IReadOnlyList<Guid>> MustLeaveAsync(
         Guid ownerId, IReadOnlyCollection<Guid> here, CancellationToken cancellationToken);
