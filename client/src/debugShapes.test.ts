@@ -71,6 +71,21 @@ describe("drawing them", () => {
     outlines.draw([]);
     expect(names()).toEqual([]);
   });
+
+  it("moves a walking cat's line and leaves the rest alone, so none is new, and not yet ready to draw, at each step", () => {
+    const scene = new Scene(new NullEngine());
+    const outlines = new Outlines(scene);
+    const lines = () => new Map(scene.meshes.filter((m) => m.name.startsWith("hitbox-")).map((m) => [m.name, m]));
+    const walked = (x: number) => [circle("prop", { x: 0, z: 0 }, 1, 0), circle("cat", { x, z: 0 }, 0.5, 0)];
+    outlines.draw(walked(3));
+    const before = lines();
+
+    outlines.draw(walked(4));
+
+    expect(lines().get("hitbox-prop")).toBe(before.get("hitbox-prop"));
+    expect(lines().get("hitbox-cat")).toBe(before.get("hitbox-cat"));
+    expect(before.get("hitbox-cat")?.getVerticesData("position")?.[0], "its circle starts half a metre to the right of it").toBeCloseTo(4.5);
+  });
 });
 
 describe("whether they are wanted", () => {

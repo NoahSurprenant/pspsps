@@ -1,6 +1,7 @@
 import type { MixSession } from "./djMixSession";
 import { appLog, startTelemetry, telemetry } from "./telemetry";
 import { FpsSampler, watchBabylonLog, watchWebGlContext } from "./telemetry/performance";
+import { debugLegend } from "./debugLegend";
 import { DebugOverlay } from "./debugOverlay";
 import { setHitboxes } from "./debugFlags";
 import { DoorWalks, doorAt, holdsSnowGem } from "./doors";
@@ -690,13 +691,18 @@ function showNotice(): void {
   }
 }
 
-/** The element the debug overlay writes in: hidden, out of the way of the page's own controls and of screen readers. */
-function debugBox(): HTMLPreElement {
-  const box = document.createElement("pre");
+/**
+ * The box of debug mode, out of the way of the page's own controls and of screen readers: the words the overlay writes, and
+ * under them what the outlines' colours mean.
+ */
+function debugBox(): HTMLElement & { words: HTMLElement } {
+  const words = document.createElement("pre");
+  const box = document.createElement("div");
   box.id = "debug-overlay";
   box.setAttribute("aria-hidden", "true");
+  box.append(words, debugLegend());
   document.body.append(box);
-  return box;
+  return Object.assign(box, { words });
 }
 
 /** The tap aimed at the spot (<x>, <z>): the cat throws there; a tap a moment after its last throw keeps it aiming. */
@@ -747,6 +753,11 @@ async function fish(stand?: { x: number; z: number }): Promise<void> {
     if (!onTheWay) {
       // The cat didn't get round to the pond: no cast from where it stopped.
       fishing.castFailed(cast);
+      return;
+    }
+    // Cast once it is seen to stand there, or as far as it gets: the server says whether that is near enough.
+    if (me) await scene?.reached(me.id, spot.x, spot.z);
+    if (!fishing.isCasting(cast)) {
       return;
     }
     await connection.cast();
