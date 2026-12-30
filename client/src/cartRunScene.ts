@@ -18,6 +18,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type CatAnimation, type Outfit } from "./cat";
 import { type CartRun, recoverTime } from "./cartRun";
 import { type CatStance, type Pose, poseOf, swing, trackOffset } from "./cartRunPose";
+import { joined } from "./gameSet";
 
 const ink = "#241c2e";
 const colours = {
@@ -305,16 +306,30 @@ export class RideScene {
 
   private buildCart(parent: TransformNode): void {
     this.box("tub-floor", 1.2, 0.5, 1.5, colours.rim, parent, true).position.y = 0.62;
-    for (const side of [-1, 1]) {
-      const wall = this.box("tub-side", 0.13, 0.7, 1.62, colours.cart, parent, true);
+    // The walls are one mesh, and so is the rim: outlined one by one, their outlines lie in one plane at the corners, and dark patches came and went there.
+    const walls = joined("tub-walls", [-1, 1].flatMap((side) => {
+      const wall = this.box("tub-side", 0.13, 0.7, 1.62, colours.cart, undefined, false);
       wall.position.set(side * 0.65, 0.8, 0);
       wall.rotation.z = -side * 0.13;
-      const end = this.box("tub-end", 1.3, 0.7, 0.13, colours.cart, parent, true);
+      const end = this.box("tub-end", 1.3, 0.7, 0.13, colours.cart, undefined, false);
       end.position.set(0, 0.8, side * 0.76);
       end.rotation.x = side * 0.1;
-      this.box("rim-side", 0.19, 0.12, 1.78, colours.rim, parent, true).position.set(side * 0.7, 1.18, 0);
-      this.box("rim-end", 1.5, 0.12, 0.19, colours.rim, parent, true).position.set(0, 1.18, side * 0.82);
-      this.box("band", 0.16, 0.74, 0.06, colours.metal, parent, false).position.set(side * 0.34, 0.8, -0.86);
+      return [wall, end];
+    }));
+    const rim = joined("rim", [-1, 1].flatMap((side) => {
+      const along = this.box("rim-side", 0.19, 0.12, 1.78, colours.rim, undefined, false);
+      along.position.set(side * 0.7, 1.18, 0);
+      const across = this.box("rim-end", 1.5, 0.12, 0.19, colours.rim, undefined, false);
+      across.position.set(0, 1.18, side * 0.82);
+      return [along, across];
+    }));
+    for (const [mesh, colour] of [[walls, colours.cart], [rim, colours.rim]] as const) {
+      this.paint(mesh, colour, true);
+      mesh.parent = parent;
+    }
+    for (const side of [-1, 1]) {
+      // Clear of the wall's outline, which leans out to it.
+      this.box("band", 0.16, 0.74, 0.06, colours.metal, parent, false).position.set(side * 0.34, 0.8, -0.88);
       for (const along of [-0.5, 0.5]) {
         const wheel = CreateCylinder("wheel", { diameter: 0.48, height: 0.16, tessellation: 10 }, this.scene);
         wheel.bakeCurrentTransformIntoVertices();
@@ -327,10 +342,10 @@ export class RideScene {
     }
   }
 
-  private box(name: string, width: number, height: number, depth: number, colour: string, parent: TransformNode, outlined: boolean): Mesh {
+  private box(name: string, width: number, height: number, depth: number, colour: string, parent: TransformNode | undefined, outlined: boolean): Mesh {
     const mesh = CreateBox(name, { width, height, depth }, this.scene);
     this.paint(mesh, colour, outlined);
-    mesh.parent = parent;
+    if (parent) mesh.parent = parent;
     return mesh;
   }
 
