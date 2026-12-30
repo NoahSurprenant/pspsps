@@ -37,11 +37,14 @@ public sealed class Home
     /// Every home's floor: a cosy room, a door out by the back wall on the left, and the spot cats arrive at just in
     /// front of it, which leaves the rest of the floor for furniture.
     /// </summary>
-    public static RoomDefinition Layout { get; } =
-        new("home", "Home", Width: 12, Depth: 9, Spawn: new Position(-3, 1.6), Capacity: 20)
-        {
-            Doors = [new Door(DoorOut, new Position(-4.4, 3.7), Radius: 0.8, ToRoom: "town-square", ToDoor: null) { Back = 0.85 }],
-        };
+    public static RoomDefinition Layout { get; } = WithDoorOut(new("home", "Home", Width: 12, Depth: 9, Spawn: new Position(-3, 1.6), Capacity: 20));
+
+    // The door out, entered from its mat up to the back wall, as any room's is.
+    private static RoomDefinition WithDoorOut(RoomDefinition floor)
+    {
+        var door = new Door(DoorOut, new Position(-4.4, 3.7), Radius: 0.8, ToRoom: "town-square", ToDoor: null);
+        return floor with { Doors = [door with { Back = RoomFloor.BehindDoor(floor, door) }] };
+    }
 
     // The placement rules for the layout, its door and spawn point worked out once.
     private static readonly Func<Prop, IEnumerable<Prop>, IReadOnlyList<PropProblem>> Check =

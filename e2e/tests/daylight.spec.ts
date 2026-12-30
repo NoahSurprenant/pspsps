@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { PNG } from "pngjs";
-import { doorMatRed, expect, expectRoom, goThroughDoor, pixelsNear, pondBlue, test } from "./game";
+import { doorBrown, expect, expectRoom, goThroughDoor, pixelsNear, pondBlue, test } from "./game";
 
 // The outdoors is lit by the hour of the player's own clock; ?hour= sets another (the tests otherwise run at noon, as
 // painted, whatever the time on the runner). Indoors is never lit by it.
@@ -44,10 +44,10 @@ test("at night the outdoors is drawn dark and blue, and a room indoors as it is 
   }, { message: "the pond is drawn darker than by day, and still blue", timeout: 15_000 }).toEqual({ darker: true, blue: true });
   const outdoors = await canvas(page);
   expect(pixelsNear(outdoors, pondBlue), "no pixel of the pond in its daytime blue").toBe(0);
-  expect(pixelsNear(outdoors, doorMatRed), "no door mat in its daytime red").toBe(0);
+  expect(pixelsNear(outdoors, doorBrown), "no door in its daytime brown").toBe(0);
 
-  // The café at the same hour: its door mat in its own red, as by day.
+  // The café at the same hour: its door in its own brown, as by day.
   await goThroughDoor(page, "cafe", "Cat Café");
-  await expect.poll(async () => pixelsNear(await canvas(page), doorMatRed), { message: "the café's door mat is drawn in its daytime red", timeout: 15_000 })
+  await expect.poll(async () => pixelsNear(await canvas(page), doorBrown), { message: "the café's door is drawn in its daytime brown", timeout: 15_000 })
     .toBeGreaterThan(2);
 });

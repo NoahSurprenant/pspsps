@@ -179,10 +179,10 @@ public sealed class PeaksidePhonesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That((door.Hatch, door.Stairs, door.Requires), Is.EqualTo(((DoorHatch?)null, false, (DoorRequirement?)null)), "walked onto like any door, with its mat and its keyboard button");
+            Assert.That((door.Hatch?.Kind, door.Stairs, door.Requires), Is.EqualTo((PropKinds.DoorwayPhones, false, (DoorRequirement?)null)), "its own glass doors, entered like any door");
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.North));
             Assert.That(door.Spot.X, Is.EqualTo(Look(Village).Backdrop.Parts.Single(part => part.Model == "ski-phones").At[0]).Within(0.01), "straight before the building's own doors");
-            Assert.That((village.Depth / 2) - door.Spot.Z, Is.GreaterThan(1.0), "in from the edge: a building's door, drawn as its mat");
+            Assert.That((village.Depth / 2) - door.Spot.Z, Is.InRange(0.56, 0.7), "right at the foot of the steps up to the doors");
             Assert.That(door.Spot.X - lodge.Spot.X, Is.GreaterThan(2.5), "right of the Lodge's");
             Assert.That((village.Depth / 2) - door.Spot.Z, Is.LessThan(2.5), "on the building's apron, not out on the lawn");
             Assert.That(PropPlacement.BuildingOf(village, door), Is.Null, "nothing stands over it, the log pile neither");
@@ -255,7 +255,7 @@ public sealed class PeaksidePhonesTests
         {
             Assert.That(outside.Edge, Is.EqualTo(RoomEdge.West), "the door in is in the left wall");
             Assert.That(outside.Spot.Z, Is.GreaterThan(0), "towards the back");
-            Assert.That((outside.Hatch, outside.Stairs), Is.EqualTo(((DoorHatch?)null, false)));
+            Assert.That((outside.Hatch?.Kind, outside.Stairs), Is.EqualTo((PropKinds.DoorwaySlidingPhones, false)));
             Assert.That(PropPlacement.BuildingOf(phones, outside), Is.EqualTo(landing), "the mat at the foot of the landing's steps down from the doors");
             Assert.That(Math.Abs(reception.Spot.X), Is.LessThan(2), "the reception in the middle");
             Assert.That(reception.Spot.Z, Is.GreaterThan(phones.Depth / 8), "towards the back, under the window");

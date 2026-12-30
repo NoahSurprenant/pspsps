@@ -40,8 +40,9 @@ function sized(part: Part, by: number): Part {
 /** A house in <look> with its yard, somebody <home> or not. */
 export function drawPlot(look: HouseLook, home: boolean): PlotDrawing {
   const paint = paintOf(look);
+  const house = buildHouse(look.style, paint, home);
   const pieces: Built[] = [
-    buildHouse(look.style, paint, home),
+    house,
     moved(buildFence(look.fence, paint, plotWidth, yardDepth), 0, gate),
     buildPath(houseFront + 0.85, houseFront + yardDepth + 0.2),
     moved(buildMailbox(paint, home), mailboxAt.x, mailboxAt.z),
@@ -51,6 +52,7 @@ export function drawPlot(look: HouseLook, home: boolean): PlotDrawing {
     if (thing && spot) pieces.push(moved(buildYardThing(thing, paint), spot.x, spot.z, spot.size));
   });
   return {
+    entry: house.entry,
     parts: pieces.flatMap(({ parts }) => parts), lit: pieces.flatMap(({ lit }) => lit), glow: pieces.flatMap(({ glow }) => glow),
     // The light from the windows on the step and the path.
     pools: home ? [{ x: 0, z: -houseFront - 1, width: 4.6, depth: 3.4, colour: lamplight, strength: 0.5 }] : [],

@@ -96,17 +96,17 @@ public sealed class UndergroundRoomsTests
         });
     }
 
-    /// <summary>The green door is drawn over the doorway the browser hangs there, so the two stay together.</summary>
+    /// <summary>The green door opens on the icy pool, where it was drawn shut: in the back wall, straight behind the ground it is entered from.</summary>
     [Test]
-    public void TheBoilerRoomsGreenDoor_HangsOverItsDoorwayToThePool()
+    public void TheBoilerRoomsGreenDoor_OpensOnThePool()
     {
         var door = Room("boiler-room").GetDoor("underground-pool");
-        var leaf = Look("boiler-room").Backdrop.Parts.Single(part => part is { Shape: "box", Height: 2.56 });
+        var opening = PetParkTests.Opening(door);
 
         Assert.Multiple(() =>
         {
-            Assert.That(leaf.At[0], Is.EqualTo(door.Spot.X).Within(1e-9));
-            Assert.That(leaf.At[2], Is.InRange((Layout("boiler-room").Depth / 2) - 0.25, (Layout("boiler-room").Depth / 2) - 0.13), "just in front of the drawn door");
+            Assert.That(opening.At[0], Is.EqualTo(door.Spot.X).Within(1e-9));
+            Assert.That(opening.At[2], Is.InRange((Layout("boiler-room").Depth / 2) - 0.25, (Layout("boiler-room").Depth / 2) - 0.13), "in the back wall");
         });
     }
 
@@ -173,7 +173,7 @@ public sealed class UndergroundRoomsTests
             Assert.That(RoomFloor.Walks(club, hatch.Spot), Is.False, "cats walk round the speaker, as round the speaker it was");
             Assert.That(hatch.InReach(RoomFloor.StandSpot(club, hatch)), Is.True, "a cat sent down it stands beside it, close enough");
             Assert.That(RoomFloor.Walks(club, RoomFloor.StandSpot(club, hatch)), Is.True);
-            Assert.That(club.Doors.Where(door => door.Hatch is null).Select(door => door.ToRoom), Is.EqualTo(new[] { "town-square", "dance-lounge" }), "no new door on a wall but the Town Square's and the painted stairs up (DanceLoungeTests)");
+            Assert.That(club.Doors.Where(door => door.Hatch is null or { IsFront: true }).Select(door => door.ToRoom), Is.EqualTo(new[] { "town-square", "dance-lounge" }), "no new door on a wall but the Town Square's and the painted stairs up (DanceLoungeTests)");
             Assert.That(Content.PropDesignList.Single(d => d.Kind == PropKinds.ClubSpeakerHatch).Growth?.Single().Until, Is.EqualTo(1), "a lid that swings open");
         });
     }
@@ -195,7 +195,7 @@ public sealed class UndergroundRoomsTests
         });
     }
 
-    [TestCase("boiler-room", "night-club", PropKinds.BoilerPipeLadder)]
+    [TestCase("boiler-room", "night-club", PropKinds.BoilerWallLadder)]
     [TestCase("underground-pool", "plaza", PropKinds.PoolLadderUp)]
     public void TheWayUp_IsALadderByTheBackWall(string room, string door, string ladder)
     {

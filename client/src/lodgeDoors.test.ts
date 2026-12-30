@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import drafts from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
-import { exitAction, hasDoorway, inBuilding, setOpenLandscapes } from "./doors";
+import { exitAction, hasDoorway, setOpenLandscapes } from "./doors";
 
 type Edge = "North" | "East" | "South" | "West";
 type Door = { id: string; edge: Edge; offset: number; inset?: number; hatch?: { kind: string }; stairs?: boolean };
@@ -25,12 +25,12 @@ function placed(roomId: string, doorId: string) {
 }
 
 describe("the Lodge's doors", () => {
-  it("draws the village's door to the Lodge as the mat in front of its porch, with a door's keyboard button", () => {
+  it("draws the village's door to the Lodge as the Lodge's own front, with a door's keyboard button", () => {
     const { door, floor, open } = placed("peakside-village", "peakside-lodge");
     expect(open).toBe(true);
     setOpenLandscapes(["peakside-village"]);
     try {
-      expect(inBuilding(door, floor)).toBe(true);
+      expect(door.hatch).toBe("doorway-lodge");
       expect(hasDoorway(door, floor, "peakside-village")).toBe(false);
       expect(exitAction(door, floor, "peakside-village")).toBe("Through the door to");
     } finally {
@@ -38,10 +38,10 @@ describe("the Lodge's doors", () => {
     }
   });
 
-  it("draws the Lodge's door out, in its left wall, as its mat and name, a door's keyboard button", () => {
+  it("draws the Lodge's door out, in its left wall, as a red door on the outdoors, a door's keyboard button", () => {
     const { door, floor } = placed("peakside-lodge", "peakside-village");
     expect(door.edge).toBe("west");
-    expect(inBuilding(door, floor)).toBe(true);
+    expect(door.hatch).toBe("doorway-lodge-out");
     expect(exitAction(door, floor, "peakside-lodge")).toBe("Through the door to");
   });
 

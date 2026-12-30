@@ -64,7 +64,7 @@ export function arrival(layout: Pick<CanvasLayout, "width" | "depth">, door: Pic
  * building's doorway, and the building is the prop whose circle holds it (the nearest, if more do).
  */
 export function buildingOf(layout: CanvasLayout, door: CanvasDoor): number | undefined {
-  if (door.hatch || door.stairs || (door.inset ?? DOOR_INSET) <= DOOR_INSET + 1e-9) return undefined;
+  if ((door.hatch && !door.hatch.kind.startsWith("doorway-")) || door.stairs || (door.inset ?? DOOR_INSET) <= DOOR_INSET + 1e-9) return undefined;
   const spot = doorFloorSpot(layout, door);
   const holding = layout.props.map((prop, i) => ({ i, near: gap(prop.spot, spot), radius: prop.radius }))
     .filter((prop) => prop.near < prop.radius)

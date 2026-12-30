@@ -14,7 +14,7 @@ describe("the houses on the lane", () => {
   const glow = vi.fn();
   const names = new Map<string, boolean>();
   const make = (lane: PlotView[]): LaneHouses => new LaneHouses(scene, {
-    snowy: false, glow,
+    snowy: false, still: false, glow,
     nameAbove: (_id, name) => {
       names.set(name, true);
       return { show: (shown) => names.set(name, shown), dispose: () => names.delete(name) };
@@ -42,6 +42,47 @@ describe("the houses on the lane", () => {
     all(houses);
     expect(house("b")?.position.x).toBe(6);
     expect(house("c"), "a garden while it is nobody's").not.toBeNull();
+  });
+
+  it("open their front door to a cat that comes up to it, or while it is pointed at, and shut it again after", () => {
+    const houses = make([plot("a"), plot("b", { look: null })]);
+    all(houses);
+    const leaf = () => scene.getMeshByName("house-a-door-leaf");
+    const far = { x: 30, z: 0 };
+
+    houses.answer(1, far, () => false);
+    expect(leaf()).toBeNull();
+    houses.answer(0.1, far, (id) => id === "a" || id === "b");
+    expect(leaf()?.rotation.y).toBeGreaterThan(0);
+    expect(scene.getMeshByName("house-b-door-leaf"), "an empty plot has no door").toBeNull();
+    houses.answer(1, { x: 0, z: -3 }, () => false);
+    expect(leaf()?.rotation.y).toBeGreaterThan(1);
+    houses.answer(1, far, () => false);
+    expect(leaf()).toBeNull();
+  });
+
+  it("take their open door with them when they change or go: it opens anew in the new look, and none stays over an empty plot", () => {
+    const houses = make([plot("a")]);
+    all(houses);
+    const pointed = () => true;
+    const leaf = () => scene.getMeshByName("house-a-door-leaf");
+    const frame = () => {
+      houses.step({ x: 30, z: 0 });
+      houses.answer(0.1, { x: 30, z: 0 }, pointed);
+    };
+    for (let i = 0; i < 5; i++) frame();
+    const [before, through] = [leaf(), scene.getMeshByName("house-a-door-through")];
+    expect(before?.rotation.y).toBeGreaterThan(1);
+
+    houses.update([plot("a", { look: { ...look, door: "berry" }, lit: false, version: 2 })]);
+    frame();
+    expect([before?.isDisposed(), through?.isDisposed()]).toEqual([true, true]);
+    expect(leaf()).not.toBeNull();
+    expect(leaf()?.rotation.y, "from shut").toBeLessThan(1);
+
+    houses.update([plot("a", { ownerId: null, ownerName: null, look: null, lit: false, version: 3 })]);
+    frame();
+    expect(scene.meshes.filter(({ name }) => name.startsWith("house-a-door"))).toEqual([]);
   });
 
   it("change alone: a neighbour who goes dark is drawn again, the others stay the very meshes they were", () => {

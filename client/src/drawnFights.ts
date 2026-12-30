@@ -1,8 +1,10 @@
 // What would flicker in a room as it is drawn: everything in it (scenery, props, its floor and walls, its raised ground) with the ink round it. Two faces
 // in one plane, painted differently, swap as the camera moves. zFight.ts holds two parts' own faces 5 mm apart; this finds what lies in one plane, whoever's it is.
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { backWall } from "./backWall";
-import { doorBoxes } from "./doorShapes";
+import { hasDoorway } from "./doors";
+import { indoorDoorway, isDoorFront, leavesOf, opening, outdoorView, posed, throughAndBefore, wide, type Outdoors } from "./doorways";
 import { fill, type FloorPoint } from "./floorShape";
 import { groundPatchHeight } from "./groundHeight";
 import { place, worldHeight, type PlacedChunk } from "./overworld";
@@ -239,11 +241,30 @@ function doorView({ width, depth }: RoomPlan["layout"], { id, edge, offset, inse
   };
 }
 
-/** What a door is drawn as: its design's parts at their own size, for a hatch, or its mat, doorway or path. */
-function doorParts(door: DoorView, room: { roomId: string; width: number; depth: number }, lift: number): Part[] {
+/** The outdoors as a door shows it with the most in it. */
+const rainyNight: Outdoors = { phase: "night", weather: "rain", winter: false };
+
+const movedBy = (parts: readonly Part[], [x, y, z]: V3): Part[] => parts.map((part) => ({ ...part, at: [part.at[0] + x, part.at[1] + y, part.at[2] + z] }));
+
+/** The front of a doorway, its leaves standing <open> (radians), and the outdoors through it where it has no view of its own. */
+function frontParts(design: PropDesign, open: number, facing: number): Part[] {
+  const { through } = throughAndBefore(design.parts);
+  const [hole] = design.parts;
+  const view = through.length === 1 && hole?.shape === "box"
+    ? movedBy(outdoorView(hole.width, hole.height, rainyNight), [hole.at[0], hole.at[1] - hole.height / 2, hole.at[2] - 0.04]) : [];
+  return [...design.parts, ...view, ...leavesOf(design, facing).flatMap((leaf) => posed(leaf, open))];
+}
+
+/** What a door is drawn as: its design's parts at their own size, its leaves standing <open> (radians), or the doorway in the back wall. One that is only light has none. */
+function doorParts(door: DoorView, room: { roomId: string; width: number; depth: number }, lift: number, open: number): Part[] {
   const design = door.hatch ? designOf(door.hatch) : undefined;
-  if (design) return propParts({ kind: design.kind, x: door.x, z: door.z, radius: design.size, facing: door.hatchFacing ?? 0 }).map((part) => ({ ...part, at: [part.at[0], part.at[1] + lift, part.at[2]] }));
-  return doorBoxes(door, room, lift).map(({ width, height, depth, at, colour }): Part => ({ shape: "box", width, height, depth, at, colour, outlined: false }));
+  const placed = { x: door.x, z: door.z, facing: door.hatchFacing ?? 0 };
+  if (design && isDoorFront(design.kind)) return movedBy(sizedParts(design.size, frontParts(design, open, placed.facing), { ...placed, radius: design.size }), [0, lift, 0]);
+  if (design) return movedBy(propParts({ kind: design.kind, ...placed, radius: design.size }), [0, lift, 0]);
+  if (!hasDoorway(door, room, room.roomId)) return [];
+  const { frame, through, leaves, foot } = indoorDoorway(door, room);
+  const view = movedBy(outdoorView(opening.width, opening.height, rainyNight), [foot.x, 0, foot.z - 0.04]);
+  return [...frame, ...through, ...view, ...leaves.flatMap((leaf) => posed(leaf, open))];
 }
 
 /** How far the ground is drawn past the rooms on it, in metres: as far as the camera sees. */
@@ -276,14 +297,75 @@ function groundsOf(rooms: readonly RoomPlan[], chunks: readonly PlacedChunk[]): 
   ];
 }
 
+/** The box round a part as it is turned: its middle, its axes and half its size along each. A round part's lies within it. */
+interface Turned { middle: Vector3; axes: Vector3[]; half: number[] }
+
+function turnedBox(part: Part): Turned | undefined {
+  if (part.shape === "model") return undefined;
+  const round = part.shape === "box" ? 1 : 0.7;
+  const [width, depth] = part.shape === "box" ? [part.width, part.depth] : [part.diameter, part.diameter];
+  const height = part.shape === "ball" ? (part.height ?? part.diameter) * round : part.height;
+  const [x = 0, y = 0, z = 0] = part.turn ?? [];
+  const turn = Matrix.RotationYawPitchRoll(y, x, z);
+  return {
+    middle: new Vector3(...part.at), half: [(width * round) / 2, height / 2, (depth * round) / 2],
+    axes: [Vector3.Right(), Vector3.Up(), Vector3.Forward()].map((axis) => Vector3.TransformNormal(axis, turn)),
+  };
+}
+
+/** How far two boxes are into each other, in metres: 0 or less, not at all (the axes that could keep them apart, tried one by one). */
+function intoEachOther(a: Turned, b: Turned): number {
+  const between = b.middle.subtract(a.middle);
+  const reach = ({ axes, half }: Turned, along: Vector3): number => axes.reduce((sum, axis, i) => sum + Math.abs(Vector3.Dot(axis, along)) * (half[i] ?? 0), 0);
+  const tried = [...a.axes, ...b.axes, ...a.axes.flatMap((one) => b.axes.map((other) => Vector3.Cross(one, other)))].filter((axis) => axis.length() > 1e-3);
+  return Math.min(...tried.map((axis) => {
+    const along = axis.normalizeToNew();
+    return reach(a, along) + reach(b, along) - Math.abs(Vector3.Dot(between, along));
+  }));
+}
+
+/** A leaf may brush its own frame as its edge turns, no more than this (metres). */
+const brush = 0.05;
+/** How many places of its swing a leaf is looked at in, from shut to wide open. */
+const places = 12;
+
+/** The scenery, props and raised ground of <room> that a door's leaf passes through anywhere on its way from shut to wide open, a line for each. */
+export function leavesThrough({ room, parts }: Scenery): string[] {
+  const world = [chunkOf({ ...room, layout: { ...room.layout, place: undefined } })];
+  const standing = [...parts, ...(room.layout.props ?? []).flatMap(({ kind, spot, radius, facing = 0 }) =>
+    movedBy(propParts({ kind, ...spot, radius, facing }), [0, worldHeight(world, spot), 0]))];
+  const faults = (room.layout.doors ?? []).flatMap((each) => {
+    const door = doorView(room.layout, each);
+    const design = door.hatch ? designOf(door.hatch) : undefined;
+    const front = design && isDoorFront(design.kind) ? design : undefined;
+    if (!front) return [];
+    const facing = door.hatchFacing ?? 0;
+    const lift = worldHeight(world, door);
+    const put = (some: readonly Part[]): Part[] => movedBy(sizedParts(front.size, some, { x: door.x, z: door.z, facing, radius: front.size }), [0, lift, 0]);
+    const inTheWay = [...standing, ...put(throughAndBefore(front.parts).before)].flatMap((part) => {
+      const box = turnedBox(part);
+      return box ? [{ part, box }] : [];
+    });
+    return Array.from({ length: places + 1 }, (_, i) => (wide * i) / places).flatMap((open) =>
+      put(leavesOf(front, facing).flatMap((leaf) => posed(leaf, open))).flatMap((part) => {
+        const leaf = turnedBox(part);
+        if (!leaf) return [];
+        const through = inTheWay.filter(({ box }) => intoEachOther(leaf, box) > brush).map((other) => `${each.id}'s leaf passes through ${named(other.part, 0).slice(7)}`);
+        const under = part.at[1] - (leaf.half[1] ?? 0) < worldHeight(world, { x: part.at[0], z: part.at[2] }) - brush ? [`${each.id}'s leaf passes through the ground`] : [];
+        return [...through, ...under];
+      }));
+  });
+  return [...new Set(faults)];
+}
+
 /** A room and its scenery, as it stands (in a season: the season's). */
 export interface Scenery { room: RoomPlan; parts: readonly Part[] }
 
 /**
  * What flickers in <rooms> as they are drawn together: one alone, or all those on the open world's map, their scenery against each other's too.
- * In winter's <snow>, as outdoors then.
+ * In winter's <snow>, as outdoors then; the doors' leaves <open> so far (radians): shut, unless a player means to use them.
  */
-export function roomFights(rooms: readonly Scenery[], snow = false): string[] {
+export function roomFights(rooms: readonly Scenery[], snow = false, open = 0): string[] {
   const chunks = rooms.map(({ room }) => chunkOf(room));
   const world = rooms.some(({ room }) => room.layout.place) ? chunks : undefined;
   const seen = new Set<string>();
@@ -302,12 +384,13 @@ export function roomFights(rooms: readonly Scenery[], snow = false): string[] {
     });
     const doors = (layout.doors ?? []).flatMap((each) => {
       const door = doorView(layout, each);
-      const parts = doorParts(door, chunk, worldHeight(chunks, { x: door.x + chunk.x, z: door.z + chunk.z }));
+      const parts = doorParts(door, chunk, worldHeight(chunks, { x: door.x + chunk.x, z: door.z + chunk.z }), open);
       return moved(parts).map((part, i) => partPiece(part, `${id}'s door ${each.id} ${named(part, i)}`));
     });
     return [
       ...sceneryFor(world, chunk, moved(parts), seen).map((part, i) => partPiece(part, `${id}'s ${named(part, i)}`, snow)),
       ...props, ...doors, ...shellOf(room, chunk), ...groundPieces(id, chunk.terraces ?? [], snow),
+      ...(chunk.raised ?? []).map(({ x, z, width, depth, height, colour }) => flatPiece(`${id}'s raised path`, colour ?? painted, rectangle(x, z, width, depth), height)),
     ];
   });
   // A floor of outlines is not under everything in its rectangle.

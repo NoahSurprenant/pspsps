@@ -23,10 +23,10 @@ public sealed class HotelTests
 
     private static readonly string[] Floors = [Lobby, Spa, Roof];
 
-    /// <summary>The lobby's props that step aside for the walks to its elevator and its Pet Shop door, each a little (the plant by the elevator goes to the food court's corner).</summary>
+    /// <summary>The lobby's props that step aside for the walks to its elevator, so its cars are seen, and to its Pet Shop door, each a little (the plant by the elevator goes to the food court's corner).</summary>
     private static readonly Dictionary<string, double> LobbyPropsThatStepAside = new()
     {
-        [PropKinds.Plant] = 5.3, [PropKinds.HotelJuiceBar] = 0.15, [PropKinds.Globe] = 1.4, [PropKinds.HotelSideTable] = 1.6,
+        [PropKinds.Plant] = 5.3, [PropKinds.HotelJuiceBar] = 0.8, [PropKinds.CafeTable] = 1, [PropKinds.Globe] = 1.4, [PropKinds.HotelSideTable] = 1.6,
         [PropKinds.Armchair] = 0.5, [PropKinds.HotelLuggageCart] = 0.75,
     };
 
@@ -34,7 +34,7 @@ public sealed class HotelTests
 
     private static readonly string[] NewKinds =
     [
-        PropKinds.HotelSnackTable, PropKinds.HotelFloorSign, PropKinds.HotelElevatorUp, PropKinds.HotelElevatorDown,
+        PropKinds.HotelSnackTable, PropKinds.HotelFloorSign, PropKinds.HotelLiftToLobby, PropKinds.HotelLiftToSpa, PropKinds.HotelLiftToRoof,
         PropKinds.HotelStepBoard, PropKinds.HotelTreadmill, PropKinds.HotelWeights, PropKinds.HotelPunchingBag, PropKinds.HotelGymSound,
         PropKinds.HotelSpaBench, PropKinds.HotelSpaDivider, PropKinds.HotelGroomingChair, PropKinds.HotelGroomingRecliner, PropKinds.HotelVanity,
         PropKinds.HotelProductShelf, PropKinds.HotelShowerCorner, PropKinds.HotelGroomingStool, PropKinds.HotelTowelBasket,
@@ -52,6 +52,14 @@ public sealed class HotelTests
     private static IEnumerable<(CareStation Station, Prop Prop)> Stations(string id) =>
         Room(id).Props.Where(prop => CareStations.Of(prop.Kind) is not null).Select(prop => (CareStations.Of(prop.Kind)!.Value, prop));
 
+    /// <summary>The lift car to each floor, wherever it stands: a bell for the lobby, a drop of water for the Spa, a sun for the Roof.</summary>
+    private static string LiftTo(string floor) => floor switch
+    {
+        Lobby => PropKinds.HotelLiftToLobby,
+        Spa => PropKinds.HotelLiftToSpa,
+        _ => PropKinds.HotelLiftToRoof,
+    };
+
     [TestCase(Lobby, Spa)]
     [TestCase(Lobby, Roof)]
     [TestCase(Spa, Roof)]
@@ -63,7 +71,7 @@ public sealed class HotelTests
         Assert.Multiple(() =>
         {
             Assert.That((up.ToDoor, down.ToDoor), Is.EqualTo((down.Id, up.Id)));
-            Assert.That((up.Hatch?.Kind, down.Hatch?.Kind), Is.EqualTo((PropKinds.HotelElevatorUp, PropKinds.HotelElevatorDown)), "a mat with an arrow the way it goes");
+            Assert.That((up.Hatch?.Kind, down.Hatch?.Kind), Is.EqualTo((LiftTo(upper), LiftTo(lower))), "a car with a picture of the floor it goes to");
             Assert.That((up.Stairs, down.Stairs), Is.EqualTo(((bool?)null, (bool?)null)), "an elevator, no stairs");
         });
     }
@@ -80,14 +88,14 @@ public sealed class HotelTests
 
     /// <summary>
     /// The Pet Shop's door drawn in the lobby's right wall is a door, and the stone arch in the Pet Shop, with its door, is the other
-    /// end of it: each mat lies in front of its drawn door, and a cat coming through stands clear of every mat.
+    /// end of it: each has its door where it was drawn, and a cat coming through stands clear of every door.
     /// </summary>
     [Test]
     public void TheLobbysPetShopDoor_LeadsToTheStoneArchInThePetShop_AndBack()
     {
         var (lobby, shop) = (Room(Lobby), Room(Shop));
         var (there, back) = (lobby.GetDoor(Shop), shop.GetDoor(Lobby));
-        var drawn = Look(Lobby).Backdrop.Parts.Where(part => part.Colour == "#7fc4e8" && part.At[0] > lobby.Width / 2).Select(BackdropClearance.Box).Single();
+        var drawn = BackdropClearance.Box(PetParkTests.Opening(there));
         var arch = shop.Props.Single(prop => prop.Kind == PropKinds.PetShopStoneArch);
 
         Assert.Multiple(() =>
@@ -98,29 +106,32 @@ public sealed class HotelTests
             Assert.That(PropPlacement.BuildingOf(shop, back), Is.EqualTo(arch), "the arch's own door");
             foreach (var room in new[] { lobby, shop })
             {
-                Assert.That(room.Doors.SelectMany(door => room.Doors.Select(mat => mat.Spot.DistanceTo(door.Arrival) - mat.Radius)), Has.All.GreaterThan(0), $"{room.Id}: no cat arrives on a mat");
+                Assert.That(room.Doors.SelectMany(door => room.Doors.Select(other => other.Spot.DistanceTo(door.Arrival) - other.Radius)), Has.All.GreaterThan(0), $"{room.Id}: no cat arrives in a door");
                 Assert.That(RoomFloor.Problems(room), Is.Empty);
                 Assert.That(PropPlacement.Problems(room), Is.Empty);
             }
         });
     }
 
-    /// <summary>On each floor both mats lie in front of the gold doors drawn in the left wall, the higher floor's further back.</summary>
+    /// <summary>On each floor the lift has two pairs of doors in the gold frame drawn in the left wall, one for each other floor, the higher floor's further back, side by side.</summary>
     [TestCase(Lobby)]
     [TestCase(Spa)]
     [TestCase(Roof)]
-    public void TheElevatorsMats_LieInFrontOfItsDrawnDoors(string id)
+    public void TheElevatorsDoors_AreInItsDrawnFrame(string id)
     {
         var room = Room(id);
         var drawn = Look(id).Backdrop.Parts.Where(part => part.Colour == "#e8c85a" && part.Height == 3.3 && part.At[0] <= -room.Width / 2).Select(BackdropClearance.Box).Single();
-        var mats = room.Doors.Where(door => door.Hatch is not null).OrderBy(door => door.Spot.Z).ToList();
+        var cars = room.Doors.Where(door => door.Hatch?.Kind.StartsWith("hotel-lift-to-", StringComparison.Ordinal) == true).OrderBy(door => door.Spot.Z).ToList();
+        var open = cars.Select(car => BackdropClearance.Box(PetParkTests.Opening(car))).ToList();
 
         Assert.Multiple(() =>
         {
-            Assert.That(mats, Has.Count.EqualTo(2));
-            Assert.That(mats.Select(door => door.Edge), Has.All.EqualTo(RoomEdge.West));
-            Assert.That(mats.Select(door => door.Spot.Z), Has.All.InRange(drawn.Z0, drawn.Z1));
-            Assert.That(Array.IndexOf(Floors, mats[0].ToRoom), Is.LessThan(Array.IndexOf(Floors, mats[1].ToRoom)), "the higher floor's further back");
+            Assert.That(cars, Has.Count.EqualTo(2));
+            Assert.That(cars.Select(door => door.Edge), Has.All.EqualTo(RoomEdge.West));
+            Assert.That(open.Select(car => car.Z0), Has.All.GreaterThanOrEqualTo(drawn.Z0 - 0.05));
+            Assert.That(open.Select(car => car.Z1), Has.All.LessThanOrEqualTo(drawn.Z1 + 0.05));
+            Assert.That(open[0].Z1, Is.LessThan(open[1].Z0), "each its own opening");
+            Assert.That(Array.IndexOf(Floors, cars[0].ToRoom), Is.LessThan(Array.IndexOf(Floors, cars[1].ToRoom)), "the higher floor's further back");
         });
     }
 
@@ -264,11 +275,15 @@ public sealed class HotelTests
         var before = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "hotel-before.json"))) ?? throw new InvalidOperationException("no hotel before");
         var propsNow = Take<Prop>(now, "props").Where(prop => !NewInTheLobby.Contains(prop.Kind)).ToList();
         var propsBefore = Take<Prop>(before, "props");
-        var doorsNow = Take<DoorLayout>(now, "doors").Where(door => door.ToRoom is not (Spa or Roof or Shop));
+        var doorsNow = Take<DoorLayout>(now, "doors").Where(door => door.ToRoom is not (Spa or Roof or Shop)).Select(door => door with { Hatch = null });
         var doorsBefore = Take<DoorLayout>(before, "doors");
         // The creature on the Pet Shop's sign was eight parts, from the big blue ball: a frog sits there now.
         var partsNow = TakeParts(now);
         var partsBefore = TakeParts(before);
+        // The lift's gold doors and the Pet Shop's door were scenery: they are the doors themselves now. The mats painted before them are gone.
+        partsBefore.RemoveRange(199, 3);
+        partsBefore.RemoveRange(185, 7);
+        before["look"]!["floor"] = now["look"]?["floor"]?.DeepClone();
         var creature = partsBefore.FindIndex(part => part.Contains("\"diameter\":0.75", StringComparison.Ordinal) && part.Contains("#4fb8e8", StringComparison.Ordinal));
         var rest = partsBefore[(creature + 8)..];
 
@@ -280,7 +295,7 @@ public sealed class HotelTests
             Assert.That(partsNow, Has.Count.InRange(partsBefore.Count, partsBefore.Count + 20), "only a frog in the creature's place");
             Assert.That(doorsNow, Is.EqualTo(doorsBefore), "its door to the Plaza");
             Assert.That(propsNow.Select(p => (p.Kind, p.Radius, p.Facing, p.Block)), Is.EqualTo(propsBefore.Select(p => (p.Kind, p.Radius, p.Facing, p.Block))), "the same props, each as big and turned as before");
-            Assert.That(propsNow.Zip(propsBefore).Count(pair => pair.First.Spot != pair.Second.Spot), Is.EqualTo(7), "no more than seven step aside");
+            Assert.That(propsNow.Zip(propsBefore).Count(pair => pair.First.Spot != pair.Second.Spot), Is.EqualTo(9), "no more than nine step aside");
             foreach (var (prop, was) in propsNow.Zip(propsBefore))
             {
                 Assert.That(prop.Spot.DistanceTo(was.Spot), Is.LessThanOrEqualTo(LobbyPropsThatStepAside.GetValueOrDefault(prop.Kind)), prop.Kind);

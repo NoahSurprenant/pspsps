@@ -21,6 +21,8 @@ import { holdsSnow, liesLikeGround, snowColour, snowless, snowy } from "./weathe
 
 /** The dark ink every outline in a room is drawn in. */
 export const ink = "#2a2230";
+/** The colour of a built-in mesh's dark lettering, a hair off the ink: it is drawn with no ink round it. */
+export const lettering = "#2b2331";
 /** How thick a part's outline is, in metres. */
 export const outline = 0.05;
 
@@ -42,7 +44,7 @@ export type Part = (
   show?: "time" | "score" | null;
 };
 
-// The props' colours. None is the pond's blue (#5fb3d9), a door mat's red (#c8553d) or a cat's eye yellow (#ffc85a): the
+// The props' colours. None is the pond's blue (#5fb3d9) or a cat's eye yellow (#ffc85a): the
 // end-to-end tests look for those (paint.test.ts keeps it so, the lighter tops included).
 export const palette = {
   wood: "#c98f5a",
@@ -314,6 +316,8 @@ function modelShape(name: string, scale: number, grow: number): VertexData {
       sums.set(key(i), sum);
     }
     for (let i = 0; i < positions.length / 3; i++) {
+      // A sign's dark lettering gets no ink round it, which stood off each stroke like a second one.
+      if (mesh.colours[i] === lettering) continue;
       const out = (sums.get(key(i)) ?? Vector3.Up()).normalizeToNew().scale(grow);
       positions[i * 3] = (positions[i * 3] ?? 0) + out.x;
       positions[i * 3 + 1] = (positions[i * 3 + 1] ?? 0) + out.y;

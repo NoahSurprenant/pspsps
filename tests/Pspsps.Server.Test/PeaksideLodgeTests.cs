@@ -150,7 +150,7 @@ public sealed class PeaksideLodgeTests
         Assert.Multiple(() =>
         {
             Assert.That(Layout(Village).Place, Is.Not.Null, "the village is a room of the open world");
-            Assert.That((door.Hatch, door.Stairs), Is.EqualTo(((DoorHatch?)null, false)), "walked onto like any door, with its mat and its keyboard button");
+            Assert.That((door.Hatch?.Kind, door.Stairs), Is.EqualTo((PropKinds.DoorwayLodge, false)), "its two doors on the fireplace, entered like any door");
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.North));
             Assert.That(door.Spot.X, Is.EqualTo(steps.Spot.X).Within(1e-9), "straight in front of the steps up to the Lodge's door");
             Assert.That(steps.Spot.Z - door.Spot.Z, Is.InRange(0.6, 1.25), "just past the foot of the steps");
@@ -199,7 +199,7 @@ public sealed class PeaksideLodgeTests
         {
             Assert.That(outside.Edge, Is.EqualTo(RoomEdge.West), "the door out is in the left wall, as in the reference");
             Assert.That(outside.Spot.Z, Is.LessThan(0), "towards the front");
-            Assert.That((outside.Hatch, outside.Stairs), Is.EqualTo(((DoorHatch?)null, false)));
+            Assert.That((outside.Hatch?.Kind, outside.Stairs), Is.EqualTo((PropKinds.DoorwayLodgeOut, false)));
             Assert.That(PropPlacement.BuildingOf(lodge, outside), Is.Null, "the door is drawn in the wall, no prop stands over it");
             Assert.That(up.Hatch?.Kind, Is.EqualTo(PropKinds.LodgeStairs));
             Assert.That(up.Stairs, Is.True, "its keyboard button takes the stairs");
@@ -327,25 +327,27 @@ public sealed class PeaksideLodgeTests
     }
 
     /// <summary>
-    /// The fishing spot is as the reference's: a door frame painted on the back wall (the way out to the fishing, with a
-    /// sign: a door drawn on the wall, which nobody walks through), the rod rack beside it and the hole in the floor in front of it.
+    /// The fishing spot is where the reference's is: a cupboard of tackle painted on the back wall under the fish sign (not a door:
+    /// nobody could walk through it, and it looked more like the way out than the way out), the rod rack beside it and the hole in
+    /// the floor in front of it.
     /// </summary>
     [Test]
-    public void TheLodgesFishingSpot_HasItsDoorFramePaintedOnTheBackWall_TheRackBesideIt_AndTheHoleInFront()
+    public void TheLodgesFishingSpot_HasItsTackleCupboardPaintedOnTheBackWall_TheRackBesideIt_AndTheHoleInFront()
     {
         var lodge = Room(Lodge);
         var pond = lodge.Pond ?? throw new InvalidOperationException("no pond");
         var rack = lodge.Props.Single(prop => prop.Kind == PropKinds.RodRack);
         var wall = Content.PainterList.Single(p => p.Id == Look(Lodge).Wall?.Painter);
-        var door = wall.Steps.Single(step => step.Colour == "#5f8a58" && step.Op == "rect");
-        var doorMiddle = (door.X.GetValueOrDefault() + (door.Width.GetValueOrDefault() / 2)) - (lodge.Width / 2);
+        var cupboard = wall.Steps.Single(step => step.Colour == "#5f8a58" && step.Op == "rect");
+        var cupboardMiddle = (cupboard.X.GetValueOrDefault() + (cupboard.Width.GetValueOrDefault() / 2)) - (lodge.Width / 2);
+        const double wallHeight = 4;
 
         Assert.Multiple(() =>
         {
-            Assert.That(door.Height.GetValueOrDefault(), Is.GreaterThan(2), "a door's height, down to the floor");
-            Assert.That(Math.Abs(pond.Center.X - doorMiddle), Is.LessThan(1.0), "the hole in front of the door");
-            Assert.That(Math.Abs(rack.Spot.X - doorMiddle), Is.InRange(1.0, 3.0), "the rack beside it");
-            Assert.That(lodge.Doors.Any(d => d.Edge == RoomEdge.North && d.Hatch is null && Math.Abs(d.Spot.X - doorMiddle) < 1), Is.False, "a door painted, not one to walk through");
+            Assert.That(cupboard.Y.GetValueOrDefault() + cupboard.Height.GetValueOrDefault(), Is.LessThan(wallHeight - 1), "off the floor, as no door is");
+            Assert.That(cupboard.Width.GetValueOrDefault(), Is.GreaterThan(cupboard.Height.GetValueOrDefault()), "wider than it is high");
+            Assert.That(Math.Abs(pond.Center.X - cupboardMiddle), Is.LessThan(1.0), "the hole in front of it");
+            Assert.That(Math.Abs(rack.Spot.X - cupboardMiddle), Is.InRange(1.0, 3.0), "the rack beside it");
         });
     }
 

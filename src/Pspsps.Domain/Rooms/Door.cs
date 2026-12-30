@@ -1,7 +1,7 @@
 namespace Pspsps.Domain.Rooms;
 
 /// <summary>
-/// A doorway out of a room: the ground from its mat (round <see cref="Spot"/>) back to the drawn door that a cat walks onto
+/// A doorway out of a room: the ground from its <see cref="Spot"/> back to the drawn door that a cat walks onto
 /// to go through (<see cref="InReach"/>), to the door <see cref="ToDoor"/> of the room <see cref="ToRoom"/>, or, with no door there (a home's
 /// door out, which isn't one of the room's), to that room's spawn point.
 /// </summary>
@@ -13,12 +13,12 @@ public sealed record Door(string Id, Position Spot, double Radius, string ToRoom
     /// <summary>The floor edge this exit leads through, when the room is on the world map.</summary>
     public RoomEdge? Edge { get; init; }
 
-    /// <summary>How wide the door is, its mat with it; null for the usual width, twice the radius.</summary>
+    /// <summary>How wide the door is, and the ground it is entered from; null for the usual width, twice the radius.</summary>
     public double? Width { get; init; }
 
     /// <summary>
     /// How far behind its spot (out towards <see cref="Edge"/>) a cat is still on the door: as far as the ground goes there, up
-    /// to the drawn door, so no cat walks past the mat and stands before the door (<see cref="RoomFloor.BehindDoor"/>). Null
+    /// to the drawn door, so no cat walks past it and stands before the door (<see cref="RoomFloor.BehindDoor"/>). Null
     /// for a secret hatch, which is only the round spot, and is only gone down on purpose (<see cref="DoorHatch.IsSecret"/>).
     /// </summary>
     public double? Back { get; init; }
@@ -28,8 +28,7 @@ public sealed record Door(string Id, Position Spot, double Radius, string ToRoom
 
     /// <summary>
     /// Whether the door is a flight of stairs, which a cat takes rather than climbs: one the room draws itself (painted on
-    /// its back wall, or going down past its edge), which the browser draws as its mat alone, with no wooden door over the
-    /// stairs and no path out; or, with a <see cref="Hatch"/>, stairs drawn as a prop of their own (the Mall's escalators).
+    /// its back wall, or going down past its edge), which the browser draws no door over; or, with a <see cref="Hatch"/>, stairs drawn as a prop of their own (the Mall's escalators).
     /// </summary>
     public bool Stairs { get; init; }
 
@@ -111,4 +110,10 @@ public sealed record DoorHatch(string Kind, double Facing = 0)
     /// staircase, a bridge, a ladder out) is walked into like any door.
     /// </summary>
     public bool IsSecret => Kind is PropKinds.PlazaManhole or PropKinds.ClubSpeakerHatch or PropKinds.PhonesBooth;
+
+    /// <summary>
+    /// Whether it is no hatch at all but the front of a doorway of its own look (a shop's): entered like any
+    /// doorway, and what stands round it is its building (<see cref="PropPlacement.BuildingOf"/>).
+    /// </summary>
+    public bool IsFront => Kind.StartsWith("doorway-", StringComparison.Ordinal);
 }

@@ -645,6 +645,9 @@ public static class PropKinds
     public const string HotelFloorSign = "hotel-floor-sign";
     public const string HotelElevatorUp = "hotel-elevator-up";
     public const string HotelElevatorDown = "hotel-elevator-down";
+    public const string HotelLiftToLobby = "hotel-lift-to-lobby";
+    public const string HotelLiftToSpa = "hotel-lift-to-spa";
+    public const string HotelLiftToRoof = "hotel-lift-to-roof";
     public const string HotelStepBoard = "hotel-step-board";
     public const string HotelTreadmill = "hotel-treadmill";
     public const string HotelWeights = "hotel-weights";
@@ -693,6 +696,43 @@ public static class PropKinds
     public const string LaneTreeDark = "lane-tree-dark";
     public const string LaneBlossom = "lane-blossom";
     public const string LaneArchPost = "lane-arch-post";
+    public const string DoorwayOutBoiler = "doorway-out-boiler";
+    public const string DoorwayOutCafe = "doorway-out-cafe";
+    public const string DoorwayOutClothes = "doorway-out-clothes";
+    public const string DoorwayOutClub = "doorway-out-club";
+    public const string DoorwayOutPizza = "doorway-out-pizza";
+    public const string DoorwayOutPetshop = "doorway-out-petshop";
+    public const string DoorwayOutHotel = "doorway-out-hotel";
+    public const string DoorwayOutMall = "doorway-out-mall";
+    public const string DoorwayOutLighthouse = "doorway-out-lighthouse";
+    public const string DoorwayOutBooks = "doorway-out-books";
+    public const string DoorwayCafe = "doorway-cafe";
+    public const string DoorwayClothes = "doorway-clothes";
+    public const string DoorwayClub = "doorway-club";
+    public const string DoorwayPetshop = "doorway-petshop";
+    public const string DoorwayHotel = "doorway-hotel";
+    public const string DoorwayMall = "doorway-mall";
+    public const string DoorwayPizza = "doorway-pizza";
+    public const string DoorwayDojo = "doorway-dojo";
+    public const string DoorwaySlidingFire = "doorway-sliding-fire";
+    public const string DoorwaySlidingCold = "doorway-sliding-cold";
+    public const string DoorwaySlidingWater = "doorway-sliding-water";
+    public const string DoorwayToPark = "doorway-to-park";
+    public const string DoorwayArch = "doorway-arch";
+    public const string DoorwayToPetshop = "doorway-to-petshop";
+    public const string DoorwayParkShop = "doorway-park-shop";
+    public const string DoorwayBoilerPool = "doorway-boiler-pool";
+    public const string DoorwayLighthouse = "doorway-lighthouse";
+    public const string DoorwayLodge = "doorway-lodge";
+    public const string DoorwayPhones = "doorway-phones";
+    public const string DoorwayLodgeOut = "doorway-lodge-out";
+    public const string DoorwaySlidingPhones = "doorway-sliding-phones";
+    public const string DoorwayToPool = "doorway-to-pool";
+    public const string DoorwayToTunnels = "doorway-to-tunnels";
+    public const string DoorwayToPavilion = "doorway-to-pavilion";
+    public const string BoilerWallLadder = "boiler-wall-ladder";
+    public const string LighthouseIronStairs = "lighthouse-iron-stairs";
+    public const string BeaconIronStairs = "beacon-iron-stairs";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -770,7 +810,7 @@ public static class PropKinds
         SnowCaveMouth, TuskTable, TuskIcePillar, TuskArch,
         MallEscalator, MallFountain, MallColumn, MallTree, MallPastryCase, MallClothesRack, MallPlanter, MallFoodCounter, MallCafeTable, MallKiosk, MallJuiceKiosk,
         HotelFountain, HotelDesk, HotelChair, HotelColumn, HotelCypress, HotelLuggageCart, HotelRail, HotelJuiceBar, HotelPetBed, HotelSideTable, HotelSofa,
-        HotelSnackTable, HotelFloorSign, HotelElevatorUp, HotelElevatorDown, HotelStepBoard, HotelTreadmill, HotelWeights,
+        HotelSnackTable, HotelFloorSign, HotelElevatorUp, HotelElevatorDown, HotelLiftToLobby, HotelLiftToSpa, HotelLiftToRoof, HotelStepBoard, HotelTreadmill, HotelWeights,
         HotelPunchingBag, HotelGymSound, HotelSpaBench, HotelSpaDivider, HotelGroomingChair, HotelGroomingRecliner, HotelVanity, HotelProductShelf,
         HotelShowerCorner, HotelGroomingStool, HotelTowelBasket, HotelRoofPool, HotelRoofBooth, HotelRoofBench, HotelRoofDaybed, HotelRoofDjTable,
         HotelRoofTill, HotelRoofTowels, HotelRoofLounger, HotelRoofSideTable, HotelRoofPlanter,
@@ -778,6 +818,13 @@ public static class PropKinds
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
         LaneTree, LaneTreeDark, LaneBlossom, LaneArchPost,
+        DoorwayCafe, DoorwayClothes, DoorwayClub, DoorwayPetshop, DoorwayHotel, DoorwayMall, DoorwayPizza, DoorwayDojo, DoorwaySlidingFire, DoorwaySlidingCold,
+        DoorwaySlidingWater, DoorwayToPark, DoorwayArch, DoorwayToPetshop, DoorwayParkShop, DoorwayBoilerPool, DoorwayLighthouse, DoorwayLodge,
+        DoorwayPhones, DoorwayLodgeOut, DoorwaySlidingPhones, DoorwayToPool, DoorwayToTunnels, DoorwayToPavilion, BoilerWallLadder, LighthouseIronStairs,
+        BeaconIronStairs,
+        DoorwayOutCafe, DoorwayOutClothes, DoorwayOutClub, DoorwayOutPizza, DoorwayOutPetshop, DoorwayOutHotel, DoorwayOutMall, DoorwayOutLighthouse,
+        DoorwayOutBooks,
+        DoorwayOutBoiler,
     ];
 
     /// <summary>The kinds made of ice or snow, or played with on it: an overlay that adds one of them is winter's (<see cref="RoomOverlay.BringsWinter"/>).</summary>

@@ -149,6 +149,12 @@ describe("inBuilding", () => {
     expect(inBuilding({ x: 0, z: 0, edge: null }, beach)).toBe(false);
   });
 
+  it("knows a door past the end of its edge, on a path to a building beside the room, however near the edge's line", () => {
+    expect(inBuilding({ x: 21, z: 11.4, edge: "north" }, beach)).toBe(true);
+    expect(inBuilding({ x: 19.4, z: 13, edge: "east" }, beach)).toBe(true);
+    expect(inBuilding({ x: 19, z: 11.4, edge: "north" }, beach)).toBe(false);
+  });
+
   it("leaves hatches and stairs, which stand in from their edges too, as they are", () => {
     expect(inBuilding({ ...lighthouse, hatch: "plaza-manhole" }, beach)).toBe(false);
     expect(inBuilding({ ...lighthouse, stairs: true }, beach)).toBe(false);
@@ -168,6 +174,48 @@ describe("inBuilding", () => {
   it("draws no wooden door in the back wall of an indoor room for one", () => {
     expect(hasDoorway({ x: 0, z: 1, edge: "north" }, { width: 16, depth: 12 })).toBe(false);
     expect(exitAction({ x: 0, z: 1, edge: "north" }, { width: 16, depth: 12 })).toBe("Through the door to");
+  });
+});
+
+describe("the door the cat is sent through", () => {
+  const setUp = () => {
+    const sent: (string | undefined)[] = [];
+    return { sent, walks: new DoorWalks((door) => sent.push(door?.id)) };
+  };
+
+  it("is told as its walk starts, and called off by whatever the cat does next: keys, a tap, the catalogue", () => {
+    const { sent, walks } = setUp();
+    walks.start(cafe);
+    walks.callOff();
+    walks.start(cafe);
+    walks.start();
+    expect(sent).toEqual(["cafe", undefined, "cafe", undefined]);
+  });
+
+  it("is called off when the walk stops short of it, but not by an older walk that ends", () => {
+    const { sent, walks } = setUp();
+    const older = walks.start(cafe);
+    const walk = walks.start({ ...cafe, id: "shop" });
+    walks.stopped(older);
+    expect(sent).toEqual(["cafe", "shop"]);
+    walks.stopped(walk);
+    expect(sent.at(-1)).toBeUndefined();
+    expect(walks.isGoing(walk)).toBe(false);
+  });
+
+  it("stands open while the cat goes through, and is called off after, whether it was let through or not", () => {
+    const { sent, walks } = setUp();
+    const walk = walks.start(cafe);
+    expect(walks.arrived(walk)).toBe(true);
+    expect(walks.arrived(walk), "once").toBe(false);
+    expect(sent).toEqual(["cafe"]);
+    walks.through();
+    expect(sent).toEqual(["cafe", undefined]);
+
+    walks.arrived(walks.start(cafe));
+    walks.start({ ...cafe, id: "shop" });
+    walks.through();
+    expect(sent.at(-1), "a walk started since keeps its own").toBe("shop");
   });
 });
 
@@ -282,5 +330,8 @@ describe("the agents' secret way in and out", () => {
 
     expect(exitAction(elevator, { width: 20, depth: 12 }, "hotel")).toBe("Ride the elevator to");
     expect(exitAction({ ...elevator, hatch: "hotel-elevator-down" }, { width: 20, depth: 12 }, "hotel-spa")).toBe("Ride the elevator to");
+    for (const hatch of ["hotel-lift-to-lobby", "hotel-lift-to-spa", "hotel-lift-to-roof"]) {
+      expect(exitAction({ ...elevator, hatch }, { width: 20, depth: 12 }, "hotel")).toBe("Ride the elevator to");
+    }
   });
 });

@@ -47,7 +47,7 @@ export function seeded(seed: number): () => number {
   };
 }
 
-// Colours only the painted surfaces use. Like the props', none is the pond's blue, a door mat's red or a cat's eyes.
+// Colours only the painted surfaces use. Like the props', none is the pond's blue or a cat's eyes.
 export const paints = {
   grass: "#9fd38a",
   darkGrass: "#86c172",

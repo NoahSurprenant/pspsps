@@ -52,7 +52,7 @@ public sealed class EveryDoorTests
             var stop = RoomFloor.WalkToward(spot => RoomFloor.Stands(room, spot), From(door, 0, across), From(door, 6, across));
             if (!door.InReach(stop))
             {
-                past.Add($"a cat that walks on over the mat stops at {stop}, behind the door");
+                past.Add($"a cat that walks on towards the door stops at {stop}, behind the door");
             }
         }
 
@@ -77,39 +77,165 @@ public sealed class EveryDoorTests
     }
 
     /// <summary>
-    /// A door out on the floor that is not a hatch's own prop has something drawn within reach of it: scenery or a prop at the
-    /// back of the ground it is entered from. (One at a room's edge is a doorway, or drawn in the wall or past the edge there.)
+    /// The door itself is drawn where a cat goes in: a doorway the browser draws in the back wall, the hatch's own design at its
+    /// spot, or, in the room's scenery and props or a building's model, a door leaf, a pair of posts or a flight of steps, in the
+    /// middle of the ground the door is entered from and right behind it.
     /// </summary>
     [TestCaseSource(nameof(Doors))]
-    public void TheDoor_ReachesWhatIsDrawn(string roomId, string doorId)
+    public void TheDoor_IsDrawnWhereACatGoesIn(string roomId, string doorId)
     {
         var (room, door) = Find(roomId, doorId);
-        if (door.Hatch is not null || IsDoorwayInTheBackWall(room, door))
+
+        Assert.That(IsDrawn(room, door), Is.True, $"no door is drawn at {door.Spot}, whose ground ends {door.Back:F2} m behind it");
+    }
+
+    /// <summary>The doors that were drawn somewhere else, or not at all, would fail: the Phones' behind the log pile, and the Pet Park's beside its gate.</summary>
+    [TestCase("peakside-village", "peakside-phones", RoomEdge.North, 13, 2.15)]
+    [TestCase("plaza", "pet-park", RoomEdge.West, 7.7, 1.0)]
+    [TestCase("town-square", "cafe", RoomEdge.North, -3, 1.0)]
+    public void ADoorBesideItsDrawnOne_IsFound(string roomId, string doorId, RoomEdge edge, double offset, double inset)
+    {
+        var layout = Content.RoomList.Single(room => room.Id == roomId).Layout;
+        var room = (layout with
         {
-            return;
+            Doors = [.. layout.Doors.Where(door => door.Id == doorId).Select(door => door with { Edge = edge, Offset = offset, Inset = inset, Width = null })],
+        }).ToDefinition(roomId);
+
+        Assert.That(IsDrawn(room, room.GetDoor(doorId)), Is.False);
+    }
+
+    private static bool IsDrawn(RoomDefinition room, Door door)
+    {
+        if (door.Hatch is { } hatch)
+        {
+            if (hatch.IsFront)
+            {
+                return IsFrontOfItsDoorway(room, door);
+            }
+
+            var design = Content.PropDesignList.Single(each => each.Kind == hatch.Kind);
+            var drawn = PetParkTests.PlacedParts(new Prop(hatch.Kind, door.Spot, design.Size, hatch.Facing)).Select(part => Seen(door, part)).ToList();
+            // Under the cat, or right behind the ground it goes in from (a staircase's lowest step), and to either side of its middle.
+            const double toEitherSide = 0.35;
+            // Stairs that climb along the wall start beside the cat: something of them is a step from it.
+            return (door.Stairs && drawn.Any(part => part.Away <= 1.3)) || (drawn.Count > 0 && drawn.Min(part => part.Near) <= door.Back.GetValueOrDefault() + 0.6 && drawn.Max(part => part.Far) >= 0
+                && drawn.Min(part => part.Left) <= -toEitherSide && drawn.Max(part => part.Right) >= toEitherSide);
         }
 
-        var end = From(door, door.Back ?? 0, 0);
-        var drawn = Content.AllLooks.Single(look => look.Id == roomId).Look.Backdrop.Parts;
-        var near = drawn.Where(part => part.Shape != "model").Select(BackdropClearance.Box)
-            .Where(box => box.Y1 > 0.1).Select(box => Gap(box.X0, box.X1, end.X, box.Z0, box.Z1, end.Z));
+        var look = Content.AllLooks.Single(each => each.Id == room.Id).Look;
+        var backWall = door.Edge == RoomEdge.North && !door.Stairs && look.OpenLandscape != true && (room.Depth / 2) - door.Spot.Z <= RoomDefinition.DoorInset + 1e-9;
+        if (backWall)
+        {
+            return true;
+        }
 
-        // A building's model is a shop front some five metres wide, placed by its middle.
-        var buildings = drawn.Where(part => part.Shape == "model").Select(part => end.DistanceTo(new Position(part.At[0], part.At[2])) - 2.5);
-        var props = room.Props.Select(prop => prop.Spot.DistanceTo(end) - prop.Radius);
-
-        Assert.That(near.Concat(buildings).Concat(props).Append(double.MaxValue).Min(), Is.LessThanOrEqualTo(2), "nothing is drawn where the door is");
+        var parts = look.Backdrop.Parts.Where(part => part.Shape != "model").Concat(room.Props.SelectMany(PetParkTests.PlacedParts)).Select(part => Seen(door, part)).ToList();
+        return HasLeaf(door, parts) || HasPosts(door, parts) || HasSteps(door, parts) || look.Backdrop.Parts.Any(part => HasModelsDoor(door, part));
     }
 
-    private static bool IsDoorwayInTheBackWall(RoomDefinition room, Door door) =>
-        door.Edge == RoomEdge.North && !door.Stairs && Content.AllLooks.Single(look => look.Id == room.Id).Look.OpenLandscape != true
-        && (room.Depth / 2) - door.Spot.Z <= RoomDefinition.DoorInset + 1e-9;
-
-    private static double Gap(double x0, double x1, double x, double z0, double z1, double z)
+    /// <summary>The buildings' models, by the front their door has: a front stands in its own building's doorway.</summary>
+    private static readonly Dictionary<string, string> ModelsOfFronts = new()
     {
-        var (dx, dz) = (Math.Max(0, Math.Max(x0 - x, x - x1)), Math.Max(0, Math.Max(z0 - z, z - z1)));
-        return Math.Sqrt((dx * dx) + (dz * dz));
+        [PropKinds.DoorwayCafe] = "town-square-coffee", [PropKinds.DoorwayClothes] = "town-square-clothes", [PropKinds.DoorwayClub] = "town-square-club",
+        [PropKinds.DoorwayPetshop] = "plaza-pet-shop", [PropKinds.DoorwayHotel] = "plaza-hotel", [PropKinds.DoorwayMall] = "plaza-mall", [PropKinds.DoorwayPizza] = "plaza-pizza",
+        [PropKinds.DoorwayLodge] = "ski-lodge", [PropKinds.DoorwayPhones] = "ski-phones",
+    };
+
+    /// <summary>A front's opening is as big as a door, right behind the middle of the ground it is entered from, and in the doorway of its building, if that is a model.</summary>
+    private static bool IsFrontOfItsDoorway(RoomDefinition room, Door door)
+    {
+        var opening = Seen(door, PetParkTests.Opening(door));
+        var fits = opening is { High: >= 1, High: <= 4.5, Wide: >= 0.5, Wide: <= 3.4 } && Math.Abs(opening.Middle) <= OffMiddle
+            && opening.Far >= 0 && opening.Near <= door.Back + PastTheGround;
+        return fits && (!ModelsOfFronts.TryGetValue(door.Hatch!.Kind, out var model)
+            || Content.AllLooks.Single(each => each.Id == room.Id).Look.Backdrop.Parts.Any(part => part.Model == model && HasModelsDoor(door, part)));
     }
+
+    /// <summary>A part's box as a cat at the door sees it: from <c>Near</c> to <c>Far</c> behind the door's spot, <c>Left</c> to <c>Right</c> of its middle.</summary>
+    private sealed record Box(double Near, double Far, double Left, double Right, double Foot, double Top)
+    {
+        public double Middle => (Left + Right) / 2;
+
+        public double Wide => Right - Left;
+
+        /// <summary>How far it is from the door's spot, over the ground.</summary>
+        public double Away => Math.Sqrt(Math.Pow(Math.Max(0, Math.Max(Near, -Far)), 2) + Math.Pow(Math.Max(0, Math.Max(Left, -Right)), 2));
+
+        public double High => Top - Foot;
+    }
+
+    private static Box Seen(Door door, PropPart part)
+    {
+        var (x0, x1, y0, y1, z0, z1) = BackdropClearance.Box(part);
+        var corners = new[] { new Position(x0, z0), new Position(x1, z1) }.Select(corner => Behind(door, corner)).ToList();
+        return new Box(corners.Min(at => at.Outward), corners.Max(at => at.Outward), corners.Min(at => at.Across), corners.Max(at => at.Across), y0, y1);
+    }
+
+    private static (double Outward, double Across) Behind(Door door, Position spot)
+    {
+        var (dx, dz) = (spot.X - door.Spot.X, spot.Z - door.Spot.Z);
+        return door.Edge switch
+        {
+            RoomEdge.South => (-dz, dx),
+            RoomEdge.East => (dx, dz),
+            RoomEdge.West => (-dx, dz),
+            _ => (dz, dx),
+        };
+    }
+
+    // How far off the middle, and how far past the end of the ground, the door may be drawn.
+    private const double OffMiddle = 0.6;
+    private const double PastTheGround = 1.6;
+
+    /// <summary>A leaf, or the dark of an opening: taller than a cat, as wide as a door and no wider, standing on the ground.</summary>
+    private static bool HasLeaf(Door door, IEnumerable<Box> parts) => parts.Any(part =>
+        part.High is >= 1.2 and <= 4.5 && part.Foot < 0.8 && part.Wide is >= 0.6 and <= 3.4
+        && Math.Abs(part.Middle) <= OffMiddle && part.Near >= door.Back - 0.6 && part.Near <= door.Back + PastTheGround);
+
+    /// <summary>A post either side, the same way off and as far back as each other: a gate, a porch, a bridge's rails.</summary>
+    private static bool HasPosts(Door door, IReadOnlyList<Box> parts)
+    {
+        var posts = parts.Where(part => part.High >= 0.7 && part.Foot < 0.8 && part.Wide <= 1 && part.Far - part.Near <= 1.3
+            && part.Far >= -door.Radius && part.Near <= door.Back + PastTheGround).ToList();
+        return posts.Any(left => left.Middle is < -0.8 and > -3 && posts.Any(right => Math.Abs(right.Middle + left.Middle) < 0.35 && Math.Abs(right.Near - left.Near) < 0.4));
+    }
+
+    /// <summary>Two steps or more, one higher than the other, or the planks of a bridge.</summary>
+    private static bool HasSteps(Door door, IEnumerable<Box> parts) => parts.Where(part =>
+        part.Wide is >= 0.8 and <= 3.4 && part.High <= 0.6 && part.Far - part.Near <= 0.9
+        && Math.Abs(part.Middle) <= 0.35 && part.Near >= door.Back - 0.6 && part.Near <= door.Back + 3).Select(part => part.Top).Distinct().Count() >= 2;
+
+    /// <summary>The buildings that are one mesh, and how far right of the mesh's middle its door is; each door is in the front, 0.8 m before the middle.</summary>
+    private static readonly Dictionary<string, double> DoorsOfModels = new()
+    {
+        ["town-square-coffee"] = 0, ["town-square-club"] = 0, ["town-square-clothes"] = 0, ["plaza-pet-shop"] = 0, ["plaza-hotel"] = 0,
+        ["plaza-mall"] = 0, ["plaza-pizza"] = 0, ["ski-lodge"] = 0.6, ["ski-phones"] = 0,
+    };
+
+    private static bool HasModelsDoor(Door door, PropPart part)
+    {
+        if (part.Model is not { } model || !DoorsOfModels.TryGetValue(model, out var right))
+        {
+            return false;
+        }
+
+        const double front = -0.8;
+        var (turn, scale) = (part.Turn?[1] ?? 0, part.Scale ?? 1);
+        var at = Behind(door, new Position(
+            part.At[0] + (((right * Math.Cos(turn)) + (front * Math.Sin(turn))) * scale), part.At[2] + (((-right * Math.Sin(turn)) + (front * Math.Cos(turn))) * scale)));
+        return Math.Abs(at.Across) <= OffMiddle && at.Outward >= 0 && at.Outward <= door.Back + PastTheGround;
+    }
+
+    /// <summary>
+    /// No names tell doors apart, so two in one room drawn as the same thing lead to the same place (the Mall's two escalators): never
+    /// to two (the Hotel lift's cars each picture their floor).
+    /// </summary>
+    [Test]
+    public void TwoHatchesDrawnAlike_LeadToOnePlace() =>
+        Assert.That(
+            Rooms.SelectMany(room => room.Doors.Where(door => door.Hatch is not null).GroupBy(door => door.Hatch!.Kind)
+                .Where(alike => alike.Select(door => door.ToRoom).Distinct().Count() > 1).Select(alike => $"{room.Id}: {alike.Key}")),
+            Is.Empty);
 
     /// <summary>The Plaza's door to the Pet Park is in the drawn gate: between its two posts, as wide as the gate stands open, and the walk west to the Dock goes by it.</summary>
     [Test]

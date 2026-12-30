@@ -2,7 +2,7 @@ import type { DoorView } from "./types";
 
 type DoorArea = Pick<DoorView, "x" | "z" | "radius" | "edge" | "back" | "width">;
 
-/** How far either side of its spot a door, and its mat, reaches. */
+/** How far either side of its spot a door, reaches. */
 export function halfWidthOf(door: Pick<DoorView, "radius" | "width">): number {
   return (door.width ?? door.radius * 2) / 2;
 }
@@ -18,7 +18,7 @@ export function outwardOf(edge: DoorView["edge"]): { x: number; z: number } {
 }
 
 /**
- * The ground a cat is on <door> from, when it is a rectangle: from just before its mat back to the drawn door, and as wide as
+ * The ground a cat is on <door> from, when it is a rectangle: from just before its spot back to the drawn door, and as wide as
  * it is (Door.InReach, which the server goes by). None for a door that is only its round spot.
  */
 export function doorBox(door: DoorArea): { x: number; z: number; width: number; depth: number } | undefined {
@@ -38,7 +38,7 @@ function onDoor(door: DoorView, x: number, z: number): boolean {
 }
 
 /**
- * The door a spot on the floor is on, if any: walking there goes through it, wherever between its mat and the drawn door
+ * The door a spot on the floor is on, if any: walking there goes through it, wherever between there and the drawn door
  * that is. Never a secret hatch (a manhole out in the paving, a speaker over a ladder): a cat only goes down one it was
  * sent through, by a click on it or its keyboard button.
  */
@@ -46,7 +46,7 @@ export function doorAt(doors: readonly DoorView[], x: number, z: number): DoorVi
   return doors.find((door) => onDoor(door, x, z));
 }
 
-function sameDoor(a: DoorView, b: DoorView): boolean {
+export function sameDoor(a: DoorView, b: DoorView): boolean {
   return a.id === b.id && a.toRoomId === b.toRoomId && a.x === b.x && a.z === b.z;
 }
 
@@ -59,6 +59,9 @@ export class DoorWalks {
   private walks = 0;
   private going: number | undefined;
   private refused: DoorView | undefined;
+
+  /** <sent> is told the door the cat is sent through, which opens for it, and undefined once it no longer is. */
+  constructor(private readonly sent: (door: DoorView | undefined) => void = () => undefined) {}
 
   /**
    * The cat stands on <door>, and it is tried, or the cat came in standing there. Until the cat has left the ground it is
@@ -76,16 +79,35 @@ export class DoorWalks {
     return door && this.refused && sameDoor(door, this.refused) ? undefined : door;
   }
 
-  /** A walk to a door starts: its number, to check it with. */
-  start(): number {
+  /** A walk to <door>, or to the catalogue stand (none), starts: its number, to check it with. */
+  start(door?: DoorView): number {
     this.walks += 1;
     this.going = this.walks;
+    this.sent(door);
     return this.walks;
   }
 
   /** Whatever the cat does next instead: the walk to a door, if one is going, won't go through. */
   callOff(): void {
     this.going = undefined;
+    this.sent(undefined);
+  }
+
+  /** <walk> ended short of its door. */
+  stopped(walk: number): void {
+    if (this.isGoing(walk)) this.callOff();
+  }
+
+  /** The cat stands on the door of <walk>, if it is still the walk going: it goes through now, the door open until it has (through). */
+  arrived(walk: number): boolean {
+    if (!this.isGoing(walk)) return false;
+    this.going = undefined;
+    return true;
+  }
+
+  /** The cat has gone through, or the door has refused it. */
+  through(): void {
+    if (this.going === undefined) this.sent(undefined);
   }
 
   /** Whether <walk> is still the walk going, and so should go through its door. */
@@ -94,7 +116,7 @@ export class DoorWalks {
   }
 }
 
-/** How near the back wall (in metres) a door has a doorway in the wall behind its mat; one further out is just its mat. */
+/** How near the back wall (in metres) a door has a doorway in the wall behind it; one further out has only its light. */
 const doorwayReach = 2;
 
 const openRooms = new Set<string>();
@@ -136,12 +158,13 @@ type DoorPlace = Pick<DoorView, "x" | "z" | "edge" | "hatch" | "stairs">;
 const crossed = new Map([
   ["courtyard-snow-bridge", "Cross the bridge to"], ["snow-cave-mouth", "Into the cave to"], ["phones-booth", "Step into the booth to"], ["agents-tube", "Ride the tube to"], ["agents-great-lift", "Ride the tube to"],
   ["hotel-elevator-up", "Ride the elevator to"], ["hotel-elevator-down", "Ride the elevator to"],
+  ["hotel-lift-to-lobby", "Ride the elevator to"], ["hotel-lift-to-spa", "Ride the elevator to"], ["hotel-lift-to-roof", "Ride the elevator to"],
 ]);
 
 /**
  * Whether <door> is the doorway of a building the room draws as one of its props (the Beach's lighthouse): no hatch nor
- * stairs, and further in from its edge than a door on the edge stands (PropPlacement.BuildingOf). It is drawn as its
- * mat, in front of the building's own door.
+ * stairs, and further in from its edge than a door on the edge stands (PropPlacement.BuildingOf), or past the end of that edge, out on
+ * a path to a building or a gate beside the room (Peakside Village's Phones). Its light falls before the building's own door.
  */
 export function inBuilding(door: DoorPlace, floor: FloorSize): boolean {
   if (door.hatch || door.stairs || !door.edge) return false;
@@ -151,7 +174,8 @@ export function inBuilding(door: DoorPlace, floor: FloorSize): boolean {
     east: floor.width / 2 - door.x,
     west: floor.width / 2 + door.x,
   }[door.edge];
-  return inset > edgeInset + 1e-6;
+  const besideTheFloor = door.edge === "north" || door.edge === "south" ? Math.abs(door.x) > floor.width / 2 : Math.abs(door.z) > floor.depth / 2;
+  return besideTheFloor || inset > edgeInset + 1e-6;
 }
 
 /**
@@ -170,6 +194,7 @@ export function hasDoorway(door: DoorPlace, floor: FloorSize, roomId = ""): bool
  */
 export function exitAction(door: DoorPlace, floor: FloorSize, roomId = ""): string {
   if (door.stairs) return "Take the stairs to";
+  if (door.hatch?.startsWith("doorway-")) return "Through the door to";
   if (door.hatch) return crossed.get(door.hatch) ?? "Climb to";
   if (hasDoorway(door, floor, roomId) || inBuilding(door, floor)) return "Through the door to";
   return cave(roomId) ? "Through the cave to" : "Follow the path to";

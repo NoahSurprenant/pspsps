@@ -226,7 +226,7 @@ describe("RoomScene", () => {
 
   // Props are decoration: the wall and the props are one mesh, which a tap on a prop walks the cat beside, and the
   // backdrop (which a tap does nothing on) another, never ray-tested: two draw calls.
-  it("draws the wall and props as one mesh that takes taps, the backdrop as one that doesn't, and keeps the pond and mats their colours", () => {
+  it("draws the wall and props as one mesh that takes taps, the backdrop as one that doesn't, and keeps the pond its colour and the door its taps", () => {
     const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
     view.show({
       ...room,
@@ -248,10 +248,10 @@ describe("RoomScene", () => {
     expect(mesh("pond")?.isPickable).toBe(true);
     expect(mesh("pond-jetty")?.isPickable).toBe(true);
     expect(scene.meshes.filter((m) => m.name.startsWith("pond-ripple"))).toHaveLength(3);
-    expect(mesh("door-cafe-mat")?.isPickable).toBe(true);
+    expect(mesh("doorway-cafe-leaf-0")?.isPickable).toBe(true);
+    expect(scene.meshes.filter((m) => m.name.endsWith("-mat"))).toEqual([]);
     const colour = (name: string) => (mesh(name)?.material as StandardMaterial | null)?.emissiveColor.toHexString();
     expect(colour("pond")).toBe("#5FB3D9");
-    expect(colour("door-cafe-mat")).toBe("#C8553D");
   });
 
   // A prop's moving water: drawn apart from the still decor, redrawn with it without leaving meshes behind or going back
@@ -293,7 +293,7 @@ describe("RoomScene", () => {
     }
   });
 
-  // A door drawn as a hatch: its design instead of a doorway and mat; the lid swings open while the pointer is over it;
+  // A door drawn as a hatch: its design instead of a doorway; the lid swings open while the pointer is over it;
   // a tap on it goes through the door.
   it("draws a hatch as its design, swings its lid open while it is pointed at, its name never shown, and goes through it when tapped", () => {
     setPropDesigns([{ kind: "trapdoor", size: 1, parts: [
@@ -309,7 +309,6 @@ describe("RoomScene", () => {
       const hinge = scene.getTransformNodeByName("hatch-down-hinge");
       const lid = scene.getMeshByName("hatch-down-lid");
 
-      expect(scene.getMeshByName("door-down-mat")).toBeNull();
       expect(scene.getMeshByName("door-down-frame")).toBeNull();
       expect(scene.getMeshByName("hatch-down-base")?.isPickable).toBe(true);
       expect(hinge?.rotation.y).toBe(0);
@@ -328,6 +327,55 @@ describe("RoomScene", () => {
       hatchOpening.reset();
       setPropDesigns(JSON.parse(designs) as PropDesign[]);
     }
+  });
+
+  it("keeps a secret hatch shut to a cat that comes near or stands on it, and opens it for one sent down it", () => {
+    setPropDesigns([{ kind: "trapdoor", size: 1, parts: [
+      { shape: "box", width: 1, height: 0.02, depth: 0.8, at: [0, 0.01, 0], colour: "#111111" },
+    ], growth: [{ until: 1, parts: [{ shape: "box", width: 1.2, height: 1.9, depth: 0.9, at: [0, 0.95, 0], colour: "#222222" }] }] }]);
+    try {
+      const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+      const door = { id: "down", x: -4.8, z: 1.4, radius: 0.8, edge: "north" as const, back: null, toRoomId: "cellar", toRoomName: "Cellar", hatch: "trapdoor" };
+      view.playerId = "me";
+      view.show({ ...room, doors: [door] });
+      Object.assign(view, { positionOf: () => ({ x: door.x, z: door.z }) });
+      const scene = (view as unknown as { scene: Scene }).scene;
+      const swung = () => {
+        (view as unknown as { frameSeconds: number }).frameSeconds = 1;
+        scene.onBeforeRenderObservable.notifyObservers(scene);
+        return Math.abs(scene.getTransformNodeByName("hatch-down-hinge")?.rotation.y ?? 0);
+      };
+
+      expect(swung()).toBe(0);
+      expect(scene.meshes.filter(({ name }) => name.startsWith("doorway-")), "no light on it either").toEqual([]);
+      view.openFor(door);
+      expect(swung()).toBeGreaterThan(1);
+      view.openFor(undefined);
+      expect(swung()).toBe(0);
+    } finally {
+      hatchOpening.reset();
+      setPropDesigns(JSON.parse(designs) as PropDesign[]);
+    }
+  });
+
+  it("opens the door the cat is sent through, no other room's of the same name, and none in the next room", () => {
+    const view = new RoomScene(new NullEngine(), () => new Promise<AssetContainer>(() => {}));
+    const door = { id: "plaza", x: 6, z: 5, radius: 0.8, edge: "north" as const, back: 1, toRoomId: "plaza", toRoomName: "Plaza" };
+    const turned = () => {
+      const { scene } = view as unknown as { scene: Scene };
+      (view as unknown as { frameSeconds: number }).frameSeconds = 1;
+      scene.onBeforeRenderObservable.notifyObservers(scene);
+      scene.onBeforeRenderObservable.notifyObservers(scene);
+      return scene.getTransformNodeByName("doorway-plaza-hinge-0")?.rotation.y ?? Number.NaN;
+    };
+    view.show({ ...room, doors: [door] });
+    view.openFor({ ...door, x: -40 });
+    expect(turned()).toBe(0);
+    view.openFor(door);
+    expect(turned()).toBeGreaterThan(1);
+
+    view.show({ ...room, roomId: "hotel", doors: [door] });
+    expect(turned()).toBe(0);
   });
 
   it("keeps the shoal within the fishing water and lets taps reach the pond", () => {
@@ -433,13 +481,24 @@ describe("RoomScene", () => {
       return { heard, hit, tap, nearMiss };
     }
 
-    // A tree between the camera and the door: the door mat still shows round it, and a tap that reaches it goes through.
-    it("goes through a door behind a prop", () => {
+    // A tree between the camera and the door takes the tap; the door, tapped beside it, goes through.
+    it("goes through a door, but a prop before the door takes its own tap", () => {
       const { heard, hit, tap } = setUp();
 
-      tap(hit("decor", 6, 3, 2.5), hit("door-cafe-mat", 6, 0.04, 5), hit("floor", 6, 0, 5));
+      tap(hit("doorway-cafe-leaf-0", 6, 1, 5.8), hit("decor", 6, 1, 6));
+      tap(hit("decor", 6, 3, 2.5), hit("doorway-cafe-leaf-0", 6, 1, 5.8), hit("floor", 6, 0, 5));
 
-      expect(heard).toEqual(["door cafe"]);
+      expect(heard).toEqual(["door cafe", expect.stringContaining("walk")]);
+    });
+
+    // A door that has just refused the cat is told by the floor's walk (DoorWalks.doorTaken): only its leaf asks it again.
+    it("on the ground before a door is a walk there, and on its leaf the door itself", () => {
+      const { heard, hit, tap } = setUp();
+
+      tap(hit("floor", 6, 0, 5));
+      tap(hit("doorway-cafe-leaf-0", 6, 1, 5.8), hit("floor", 6, 0, 5.9));
+
+      expect(heard).toEqual(["walk 6.00 5.00", "door cafe"]);
     });
 
     // Cats walk through props: a cat sitting among a table's chairs still opens its card.
@@ -452,16 +511,18 @@ describe("RoomScene", () => {
     });
 
     // The player's own cat, tapped: its own card; but a door or the pond behind it still takes the tap.
-    it("on the player's own cat opens its card, unless a door or the pond is behind it", () => {
+    it("on the player's own cat opens its card, whatever door is behind it, but fishes in a pond behind it", () => {
       const { heard, hit, tap } = setUp();
 
       tap(hit("anchor-tom", 6, 0.5, 3.5), hit("floor", 6, 0, 3.6));
       tap(hit("anchor-tom", 6, 0.5, 3.5), hit("decor", 6, 1, 3.4), hit("floor", 6, 0, 3.6));
-      tap(hit("anchor-tom", 6, 0.5, 3.5), hit("door-cafe-mat", 6, 0.04, 5), hit("floor", 6, 0, 5));
+      tap(hit("anchor-tom", 6, 0.5, 3.5), hit("doorway-cafe-leaf-0", 6, 1, 5.8), hit("floor", 6, 0, 5));
+      // Its head, before the ground the door is entered from.
+      tap(hit("anchor-tom", 6, 1.1, 3.4), hit("floor", 6, 0, 5));
       tap(hit("anchor-tom", -5, 0.5, -2), hit("pond", -5, 0.04, -2), hit("floor", -5, 0, -2));
       tap(hit("anchor-tom", 6, 0.5, 3.5), hit("anchor-felix", -1, 0.5, -3));
 
-      expect(heard).toEqual(["cat tom", "cat tom", "door cafe", "pond", "cat felix"]);
+      expect(heard).toEqual(["cat tom", "cat tom", "cat tom", "cat tom", "pond", "cat felix"]);
     });
 
     // The jetty, tapped, sends the cat to stand on it (its bank end), though the water shows through below it; a cat
@@ -482,7 +543,7 @@ describe("RoomScene", () => {
 
       tap(hit("decor", 3.1, 1, -3.2), hit("floor", 3.1, 0, -2));
       tap(hit("floor", 2.7, 0, -3.3));
-      tap(hit("door-cafe-mat", 6, 0.04, 5), hit("decor", 3.1, 1, -3.2));
+      tap(hit("doorway-cafe-leaf-0", 6, 1, 5.8), hit("decor", 3.1, 1, -3.2));
 
       expect(heard).toEqual(["stand 3 -3", "stand 3 -3", "door cafe"]);
     });
@@ -520,7 +581,7 @@ describe("RoomScene", () => {
       nearMiss("felix", hit("floor", 1, 0, -1));
       nearMiss("felix", hit("decor", 6.5, 3, 2), hit("floor", 6.5, 0, 4));
       nearMiss("tom", hit("floor", 6.3, 0, 3.2));
-      nearMiss("felix", hit("door-cafe-mat", 6, 0.04, 5), hit("floor", 6, 0, 5));
+      nearMiss("felix", hit("doorway-cafe-leaf-0", 6, 1, 5.8), hit("floor", 6, 0, 5));
       nearMiss("felix", hit("pond", -5, 0.04, -2), hit("floor", -5, 0, -2));
       nearMiss("felix", hit("floor", 2.7, 0, -3.3));
 
@@ -794,7 +855,6 @@ describe("RoomScene", () => {
       view.show({ ...room, roomId: "hollow", width: 16, depth: 12, doors: [door], chunks: [chunk] });
       return engine.scenes.flatMap((scene) => scene.meshes);
     };
-    const colourOf = (mesh: { material: unknown } | undefined) => (mesh?.material as StandardMaterial | undefined)?.emissiveColor.toHexString().toLowerCase();
     const wallParts = (meshes: ReturnType<typeof draw>) => meshes.filter((mesh) => mesh.name === "floor-edge" || mesh.name === "back-wall-front" || mesh.name.startsWith("decor"));
     try {
       const plain = draw();
@@ -804,17 +864,16 @@ describe("RoomScene", () => {
       const meshes = draw();
       expect(wallParts(meshes)).toEqual([]);
       const named = (name: string) => meshes.find((mesh) => mesh.name === name);
-      expect(named("door-shack-mat")).toBeDefined();
-      expect(colourOf(named("door-shack-frame"))).toBe("#8a6a2c");
-      expect(colourOf(named("door-shack-panel"))).toBe("#f0c56e");
+      expect(["door-shack-frame", "door-shack-through", "doorway-shack-light"].map(named)).not.toContain(undefined);
+      expect(named("doorway-shack-leaf-0")).toBeUndefined();
     } finally {
       setCaves([]);
       setLooks(JSON.parse(seed) as LooksData);
     }
   });
 
-  it("draws a cave's side door as a mat in its opening, with no path", () => {
-    const door = { id: "pool", x: -7, z: 2.4, radius: 0.8, edge: "west" as const, toRoomId: "underground-pool", toRoomName: "Underground Pool" };
+  it("shows a cave's side door by the light in its opening alone, and takes a tap on it", () => {
+    const door = { id: "pool", x: -7, z: 2.4, radius: 0.8, edge: "west" as const, back: 1, toRoomId: "underground-pool", toRoomName: "Underground Pool" };
     const chunk = { roomId: "hollow", name: "Hollow", x: 0, z: 0, width: 16, depth: 12, doors: [door], props: [], pond: null, look: null };
     setCaves(["hollow"]);
     try {
@@ -823,18 +882,19 @@ describe("RoomScene", () => {
       view.show({ ...room, roomId: "hollow", width: 16, depth: 12, doors: [door], chunks: [chunk] });
 
       const meshes = engine.scenes.flatMap((scene) => scene.meshes);
-      const mat = meshes.find((mesh) => mesh.name === "door-pool-mat");
-      mat?.computeWorldMatrix(true);
-      expect(mat?.isPickable).toBe(true);
-      expect(mat?.getAbsolutePosition().x).toBeCloseTo(-7, 5);
-      expect(mat?.getAbsolutePosition().z).toBeCloseTo(2.4, 5);
-      expect(meshes.map((mesh) => mesh.name).filter((name) => name.startsWith("path-pool") || name === "door-pool-frame")).toEqual([]);
+      const light = meshes.find((mesh) => mesh.name === "doorway-pool-light");
+      light?.computeWorldMatrix(true);
+      expect(light?.isPickable).toBe(false);
+      expect(light?.getAbsolutePosition().x).toBeCloseTo(-7.95, 5);
+      expect(light?.getAbsolutePosition().z).toBeCloseTo(2.4, 5);
+      expect(meshes.find((mesh) => mesh.name === "door-pool-opening")?.isPickable).toBe(true);
+      expect(meshes.map((mesh) => mesh.name).filter((name) => /^door(way)?-pool-(mat|frame|leaf)/.test(name))).toEqual([]);
     } finally {
       setCaves([]);
     }
   });
 
-  it("draws a staircase door as its mat alone, by the back wall or at the front edge: no wooden door over the painted stairs, no path", () => {
+  it("shows stairs by the light on them alone, by the back wall or at the front edge: no wooden door over the painted stairs, no mat", () => {
     const up = { id: "lounge", x: 5, z: 4.5, radius: 0.8, edge: "north" as const, stairs: true, toRoomId: "dance-lounge", toRoomName: "Dance Lounge" };
     const down = { id: "club", x: 6.6, z: -4, radius: 0.8, edge: "south" as const, stairs: true, toRoomId: "night-club", toRoomName: "Night Club" };
     const engine = new NullEngine();
@@ -843,12 +903,11 @@ describe("RoomScene", () => {
 
     const meshes = engine.scenes.flatMap((scene) => scene.meshes);
     const names = meshes.map((mesh) => mesh.name);
-    expect(names).toEqual(expect.arrayContaining(["door-lounge-mat", "door-club-mat"]));
-    expect(meshes.find((mesh) => mesh.name === "door-club-mat")?.isPickable).toBe(true);
-    expect(names.filter((name) => /^door-(lounge|club)-(frame|panel)$/.test(name) || name.startsWith("path-"))).toEqual([]);
+    expect(names).toEqual(expect.arrayContaining(["doorway-lounge-light", "doorway-club-light"]));
+    expect(names.filter((name) => /^door(way)?-(lounge|club)-(frame|through|leaf|mat)/.test(name))).toEqual([]);
   });
 
-  it("draws a door only ninjas pass sealed to a cat that is no ninja, a rope across its mat, and opens it once the cat is a ninja", () => {
+  it("draws a door only ninjas pass sealed to a cat that is no ninja, a rope across it, and opens it once the cat is a ninja", () => {
     const engine = new NullEngine();
     const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
     const door = { id: "snow-dojo", x: 5.7, z: 0.5, radius: 0.8, edge: "east" as const, requires: "ninja", toRoomId: "snow-dojo", toRoomName: "Frost Pavilion" };
@@ -857,13 +916,12 @@ describe("RoomScene", () => {
 
     view.show({ ...room, roomId: "dojo", width: 14, depth: 10, doors: [door] });
 
-    expect(names()).toEqual(expect.arrayContaining(["door-snow-dojo-mat", "door-snow-dojo-rope"]));
+    expect(names()).toEqual(expect.arrayContaining(["doorway-snow-dojo-light", "door-snow-dojo-rope"]));
     expect(title()).toEqual(["Frost Pavilion (sealed)"]);
 
     view.setNinja(true);
 
     expect(names().filter((name) => name.startsWith("door-snow-dojo-rope") || name.startsWith("door-snow-dojo-post"))).toEqual([]);
-    expect(names()).toContain("door-snow-dojo-mat");
     expect(title()).toEqual(["Frost Pavilion"]);
   });
 
@@ -978,7 +1036,7 @@ describe("RoomScene", () => {
     }
   });
 
-  it("takes a tap on the drawn door itself, over its mat, as one on the mat, but not through a prop before it", () => {
+  it("takes a tap on a door that is scenery as one on the way through it, but not through a prop before it", () => {
     const engine = new NullEngine();
     const view = new RoomScene(engine, () => new Promise<AssetContainer>(() => {}));
     const door = { id: "park", x: 6, z: 0.5, radius: 0.8, edge: "east" as const, back: 1.05, toRoomId: "park", toRoomName: "Pet Park" };
@@ -1041,7 +1099,7 @@ describe("RoomScene", () => {
     }
   });
 
-  it("draws a door at the foot of a building out on open ground (the Beach's lighthouse) as its mat: no path to the edge, no wooden door", () => {
+  it("draws no wooden door and no mat at the foot of a building out on open ground: only its light", () => {
     setOpenLandscapes(["beach"]);
     try {
       const engine = new NullEngine();
@@ -1052,18 +1110,17 @@ describe("RoomScene", () => {
       view.show({ ...room, roomId: "beach", width: 40, depth: 24, doors: [door], chunks: [chunk] });
 
       const meshes = engine.scenes.flatMap((scene) => scene.meshes);
-      const mat = meshes.find((mesh) => mesh.name === "door-lighthouse-inside-mat");
-      mat?.computeWorldMatrix(true);
-      expect(mat?.isPickable).toBe(true);
-      expect(mat?.getAbsolutePosition().x).toBeCloseTo(-14.2, 5);
-      expect(mat?.getAbsolutePosition().z).toBeCloseTo(2, 5);
-      expect(meshes.map((mesh) => mesh.name).filter((name) => name.startsWith("path-lighthouse") || /^door-lighthouse-inside-(frame|panel)$/.test(name))).toEqual([]);
+      const light = meshes.find((mesh) => mesh.name === "doorway-lighthouse-inside-light");
+      light?.computeWorldMatrix(true);
+      expect(light?.getAbsolutePosition().x).toBeCloseTo(-14.2, 5);
+      expect(light?.getAbsolutePosition().z).toBeCloseTo(3.45, 5);
+      expect(meshes.map((mesh) => mesh.name).filter((name) => /^door(way)?-lighthouse-inside-(frame|through|leaf|mat)/.test(name))).toEqual([]);
     } finally {
       setOpenLandscapes([]);
     }
   });
 
-  it("gives an outdoor door up on a terrace its mat on top of it, not a path buried in it or a doorway in a wall", () => {
+  it("gives an outdoor door up on a terrace its light on top of it, not a doorway in a wall", () => {
     setOpenLandscapes(["town-square"]);
     try {
       const engine = new NullEngine();
@@ -1074,9 +1131,8 @@ describe("RoomScene", () => {
       view.show({ ...room, roomId: "town-square", width: 24, depth: 16, doors: [door], chunks: [chunk] });
 
       const meshes = engine.scenes.flatMap((scene) => scene.meshes);
-      const mat = meshes.find((mesh) => mesh.name === "door-cafe-mat");
-      expect(mat?.position.y).toBeCloseTo(0.83, 3);
-      expect(meshes.map((mesh) => mesh.name).filter((name) => name.startsWith("path-cafe") || name === "door-cafe-frame")).toEqual([]);
+      expect(meshes.find((mesh) => mesh.name === "doorway-cafe-light")?.position.y).toBeCloseTo(0.83, 3);
+      expect(meshes.some((mesh) => mesh.name === "door-cafe-frame")).toBe(false);
     } finally {
       setOpenLandscapes([]);
     }

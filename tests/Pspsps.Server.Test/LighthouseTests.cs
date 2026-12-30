@@ -108,10 +108,10 @@ public sealed class LighthouseTests
         Assert.Multiple(() =>
         {
             Assert.That(Layout("beach").Place, Is.Not.Null, "the beach is a room of the open world");
-            Assert.That(door.Hatch, Is.Null, "walked onto like any door, with its mat and its keyboard button");
+            Assert.That(door.Hatch?.Kind, Is.EqualTo(PropKinds.DoorwayLighthouse), "its round-topped door on the lit hall, entered like any door");
             Assert.That(door.Stairs, Is.False);
             Assert.That(door.Spot.X, Is.EqualTo(lighthouse.Spot.X).Within(1e-9), "straight in front of the lighthouse's door");
-            // The design's steps reach 4.24 m in front of the tower's middle: the mat lies just past them.
+            // The design's steps reach 4.24 m in front of the tower's middle: the door is entered from just past them.
             Assert.That(lighthouse.Spot.Z - door.Spot.Z, Is.InRange(4.3, 5.2));
             Assert.That(PropPlacement.BuildingOf(beach, door), Is.EqualTo(lighthouse), "the lighthouse is the building the door leads into");
             Assert.That(lighthouse.Block, Is.GreaterThan(3), "cats walk round the tower, not through it");
@@ -172,12 +172,12 @@ public sealed class LighthouseTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(up.Hatch?.Kind, Is.EqualTo(PropKinds.LighthouseGrandStairs));
+            Assert.That(up.Hatch?.Kind, Is.EqualTo(PropKinds.LighthouseIronStairs));
             Assert.That(up.Stairs, Is.True, "its keyboard button takes the stairs");
             Assert.That(RoomFloor.Walks(hall, up.Spot), Is.True, "a cat stands at its foot");
             Assert.That(Enumerable.Range(1, 6).Select(step => RoomFloor.Walks(hall, new Position(up.Spot.X, up.Spot.Z + step))), Has.All.False, "the steps are drawn, not walked");
             Assert.That(outside.Edge, Is.EqualTo(RoomEdge.North), "a doorway in the back wall");
-            Assert.That((outside.Hatch, outside.Stairs), Is.EqualTo(((DoorHatch?)null, false)));
+            Assert.That((outside.Hatch?.Kind, outside.Stairs), Is.EqualTo((PropKinds.DoorwayOutLighthouse, false)));
         });
     }
 
@@ -205,7 +205,7 @@ public sealed class LighthouseTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(down.Hatch?.Kind, Is.EqualTo(PropKinds.BeaconDeckStairs));
+            Assert.That(down.Hatch?.Kind, Is.EqualTo(PropKinds.BeaconIronStairs));
             Assert.That(down.Stairs, Is.True);
             Assert.That(RoomFloor.Walks(deck, down.Spot), Is.True);
             Assert.That(Enumerable.Range(1, 3).Select(step => RoomFloor.Walks(deck, new Position(down.Spot.X, down.Spot.Z - step))), Has.All.False, "cats don't walk over the well");

@@ -133,62 +133,65 @@ export async function enterWorld(page: Page, world: string, timeout?: number): P
 }
 
 /**
- * Where the room's door to <roomId> has its mat drawn, in page pixels, or why it can't be clicked there: off the canvas,
+ * Where the ground before the room's door to <roomId> is drawn, in page pixels, or why it can't be clicked there: off the canvas,
  * or under a control drawn over it.
  */
-export async function doorMat(page: Page, roomId: string): Promise<{ x: number; y: number } | string> {
+export async function doorSpot(page: Page, roomId: string): Promise<{ x: number; y: number } | string> {
   const door = await page.evaluate((to) => window.pspsps?.room()?.snapshot.doors.find((d) => d.toRoomId === to), roomId);
   if (!door) return `no door to ${roomId}`;
   const canvas = await page.locator("#game").boundingBox();
   if (!canvas) return "no canvas";
-  // A cat arrives beside the door it came through, drawn over the mat, and a click on a cat opens its card instead of
-  // walking: so the mat is clicked where no cat is drawn over it, at its middle or toward either side.
-  const spots = await page.evaluate(({ x, z, radius, edge }) => {
+  // A cat arrives beside the door it came through, drawn over the ground before it, and a click on a cat opens its card instead of
+  // walking: so the ground is clicked where no cat is drawn over it, at its middle, toward either side or further back; or
+  // as far from every cat as it goes.
+  const spots = await page.evaluate(({ x, z, radius, edge, back }) => {
     const along = edge === "north" || edge === "south" ? { x: radius * 0.8, z: 0 } : { x: 0, z: radius * 0.8 };
-    const mat = (dx: number, dz: number) => window.pspsps?.screenPoint(x + dx, z + dz);
+    const outward = Math.max(0, (back ?? 0) - 0.15);
+    const out = { x: edge === "east" ? outward : edge === "west" ? -outward : 0, z: edge === "north" ? outward : edge === "south" ? -outward : 0 };
+    const ground = (dx: number, dz: number) => window.pspsps?.screenPoint(x + dx, z + dz);
     const cats = [...(window.pspsps?.room()?.cats.keys() ?? [])].map((id) => window.pspsps?.catOnScreen(id)).filter((p) => p !== undefined);
-    return [mat(0, 0), mat(along.x, along.z), mat(-along.x, -along.z)].filter((p) => p !== undefined)
-      .map((p) => ({ ...p, clear: cats.every((cat) => Math.hypot(cat.x - p.x, cat.y - p.y) > 60) }));
+    return [ground(0, 0), ground(along.x, along.z), ground(-along.x, -along.z), ground(along.x + out.x, along.z + out.z), ground(out.x - along.x, out.z - along.z)].filter((p) => p !== undefined)
+      .map((p) => ({ ...p, clear: Math.min(Infinity, ...cats.map((cat) => Math.hypot(cat.x - p.x, cat.y - p.y))) }));
   }, door);
-  const chosen = spots.find((spot) => spot.clear) ?? spots[0];
+  const chosen = spots.find((spot) => spot.clear > 60) ?? [...spots].sort((a, b) => b.clear - a.clear)[0];
   if (!chosen) return `the door to ${roomId} isn't drawn`;
   const point = { x: canvas.x + chosen.x, y: canvas.y + chosen.y };
   const on = await page.evaluate(({ x, y }) => {
     const top = document.elementFromPoint(x, y);
     return top?.id === "game" ? undefined : top ? `${top.tagName.toLowerCase()}.${top.className}` : "nothing";
   }, point);
-  return on ? `the door to ${roomId}'s mat is under ${on}` : point;
+  return on ? `the door to ${roomId} is under ${on}` : point;
 }
 
 /**
- * Walks the player's cat through the room's door to <roomId> by clicking (or, on a phone, tapping) its mat where it is
+ * Walks the player's cat through the room's door to <roomId> by clicking (or, on a phone, tapping) the ground before it where it is
  * drawn, as a player would; resolves in there.
  */
 export async function goThroughDoor(page: Page, roomId: string, roomName: string): Promise<void> {
   const touch = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
-  let mat = await doorMat(page, roomId);
-  if (typeof mat === "string" && touch) {
+  let spot = await doorSpot(page, roomId);
+  if (typeof spot === "string" && touch) {
     await pinchRoom(page, "out");
-    mat = await doorMat(page, roomId);
+    spot = await doorSpot(page, roomId);
   }
-  // A click that lands as the cat is still arriving, or on the cat, doesn't walk it: so it clicks again where the mat is
+  // A click that lands as the cat is still arriving, or on the cat, doesn't walk it: so it clicks again where the door is
   // drawn now, and each miss is attached (screenshot and where everything was) to show why.
   for (let attempt = 1; ; attempt++) {
-    if (typeof mat === "string") throw new Error(mat);
+    if (typeof spot === "string") throw new Error(spot);
     if (touch) {
-      await page.touchscreen.tap(mat.x, mat.y);
+      await page.touchscreen.tap(spot.x, spot.y);
     } else {
-      await page.mouse.click(mat.x, mat.y);
+      await page.mouse.click(spot.x, spot.y);
     }
     try {
       await expect(page).toHaveTitle(`${roomName} · pspsps`, { timeout: attempt < 3 ? 8_000 : 15_000 });
       break;
     } catch (error) {
-      await attachMiss(page, roomId, attempt, mat);
+      await attachMiss(page, roomId, attempt, spot);
       if (attempt >= 3) throw error;
-      // A click that landed on the player's own cat opened its card, which now covers the mat.
+      // A click that landed on the player's own cat opened its card, which now covers the door.
       await page.keyboard.press("Escape");
-      mat = await doorMat(page, roomId);
+      spot = await doorSpot(page, roomId);
     }
   }
   await expectRoom(page, roomName);
@@ -279,7 +282,7 @@ declare global {
             roomName: string;
             rooms: { id: string; name: string }[];
             props: { kind: string; x: number; z: number; radius: number }[] | null;
-            doors: { id: string; x: number; z: number; radius: number; toRoomId: string; edge?: string }[];
+            doors: { id: string; x: number; z: number; radius: number; toRoomId: string; edge?: string; back?: number | null }[];
             pond?: { x: number; z: number; radius: number } | null;
             chunks?: { roomId?: string; x: number; z: number; pond?: { x: number; z: number; radius: number } | null; walkable?: { corners: { x: number; z: number }[] }[] | null; props?: { kind: string; x: number; z: number; block?: number }[] }[] | null;
             weather?: { kind: string; winter: boolean; since: string; until: string; seed: number } | null;
@@ -329,8 +332,8 @@ export const pondBlue: [number, number, number] = [0x5f, 0xb3, 0xd9];
 /** A cat's eyes (#ffc85a, client/src/cat.ts), whatever its fur: nothing else in a room is this yellow. */
 export const catEyes: [number, number, number] = [0xff, 0xc8, 0x5a];
 
-/** A door's mat (#c8553d, client/src/scene.ts). */
-export const doorMatRed: [number, number, number] = [0xc8, 0x55, 0x3d];
+/** The panels of the door in a room's back wall (#a06e4c, client/src/doorways.ts). */
+export const doorBrown: [number, number, number] = [0xa0, 0x6e, 0x4c];
 export const pathTan: [number, number, number] = [0xd9, 0xa4, 0x68];
 
 /** How many pixels (every <step>th; by default a sample) are within a small distance of <rgb>. */

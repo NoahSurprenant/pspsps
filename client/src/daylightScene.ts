@@ -54,6 +54,11 @@ export class OutdoorLight {
     this.halos = haloMesh(scene, spots, pitch, pools);
   }
 
+  /** How strongly the lamps glow now, 0 (out) to 1. */
+  get glow(): number {
+    return Number.isNaN(this.minute) ? 0 : this.light.glow;
+  }
+
   /** The houses' lights changed: their halos, and the light before their doors, in place of the last. */
   lightHouses(spots: readonly GlowSpot[], pools: readonly LightPool[]): void {
     this.houses?.dispose(false, true);

@@ -60,7 +60,7 @@ function floorShapes(chunk: PlacedChunk, up: (spot: { x: number; z: number }) =>
   ];
 }
 
-/** The ground a door is entered from: the rectangle from its mat to the drawn door, or a secret hatch's round spot. */
+/** The ground a door is entered from: the rectangle from its spot to the drawn door, or a secret hatch's round spot. */
 function doorShape(door: DoorView, height: number): Shape {
   const box = doorBox(door);
   return box ? rect("door", box, height) : circle("door", door, door.radius, height);

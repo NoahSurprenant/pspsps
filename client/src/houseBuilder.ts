@@ -11,7 +11,24 @@ const quarter = Math.PI / 2;
 export const eighth = Math.PI / 4;
 
 /** What a house or a yard thing is drawn from: its parts, its lit panes (kept out of the evening's grade), and where it glows at night. */
-export interface Built { parts: Part[]; lit: Part[]; glow: GlowSpot[] }
+export interface Built { parts: Part[]; lit: Part[]; glow: GlowSpot[]; entry?: Entry }
+
+/** A house's front door as it is drawn, round-topped or <square>, for it to open (doorOf): the middle of its sill, its size and its colour. */
+export interface Entry { x: number; y: number; z: number; width: number; height: number; square: boolean; colour: string }
+
+/** The front door <entry> open: what is seen through it, lit with somebody <home>, and its leaf, to swing about its left side (0). */
+export function openDoor(entry: Entry, home: boolean): { through: Part[]; leaf: Part[]; hinge: { x: number; z: number } } {
+  const { x, y, z, width, height, square, colour } = entry;
+  const slab = (at: number, across: number, thick: number, hex: string, foot = 0): Part[] => square
+    ? [box(across, height + 0.27 - foot, thick, [at, y + (height + 0.27 + foot) / 2, 0], hex, { plain: true })]
+    : [box(across, height - 0.02 - foot, thick, [at, y + (height + foot) / 2 - 0.01, 0], hex, { plain: true }), disc(across, [at, y + height, 0], hex, thick, 16)];
+  const [room, floor] = home ? ["#ffe1a6", "#d9a86a"] : ["#4a4668", "#3b3856"];
+  const through = [...slab(x, width, 0.02, room), box(width, height * 0.22, 0.02, [x, y + height * 0.11, -0.012], floor, { plain: true })]
+    .map((part): Part => ({ ...part, at: [part.at[0], part.at[1], part.at[2] + z - 0.215] }));
+  // Clear of the mat on its step (doormats.ts).
+  const leaf = [...slab(width / 2, width, 0.06, colour, 0.07), disc(0.3, [width / 2, y + height + 0.02, -0.04], lighter(colour, 0.6), 0.03), ball(0.12, [width * 0.86, y + height * 0.62, -0.06], "#ffd23f", { plain: true })];
+  return { through, leaf, hinge: { x: x - width / 2, z: z - 0.25 } };
+}
 
 export const pawPink = "#ff9ec4";
 /** A window by day and by night: somebody is home, or it is dark inside. */
@@ -41,6 +58,7 @@ export class Builder implements Built {
   readonly parts: Part[] = [];
   readonly lit: Part[] = [];
   readonly glow: GlowSpot[] = [];
+  entry: Entry | undefined;
 
   constructor(readonly paint: Paint, readonly home = false) {}
 
@@ -105,6 +123,7 @@ export class Builder implements Built {
   /** The front door, on its step at height <y>: round-topped or <square>, a lit pane, and a cat flap with a paw on it. */
   door(x: number, y: number, z: number, width: number, height: number, square = false): this {
     const { door, trim } = this.paint;
+    this.entry = { x, y, z, width, height, square, colour: door };
     // The frame's edge is a dark board behind it, as a ring's is (ringed): a part's own outline has sides without thickness, which
     // show as a hairline beside the door from right before it.
     if (square) {

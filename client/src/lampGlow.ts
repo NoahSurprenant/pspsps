@@ -1,8 +1,7 @@
 // The lamps outdoors, lit at night: a soft halo over each bulb (the bulbs are parts of the props' designs, in a light
 // colour), all in one small mesh, faced to the camera. Pure: daylightScene.ts builds the mesh and fades it with the hour.
 import type { Part } from "./props";
-import { halfWidthOf } from "./doors";
-import type { DoorView, PropView } from "./types";
+import type { PropView } from "./types";
 
 /**
  * The props that give light outdoors (lamps, lanterns, lighthouses, a bonfire, a planter's lamp post, the lights round the Hotel roof's pool), and the colours of
@@ -34,8 +33,13 @@ const lights: ReadonlyMap<string, readonly string[]> = new Map([
  */
 interface LitScenery { bulbs: readonly string[]; panels?: number; pools?: readonly LightPool[] }
 
-/** The rooms whose scenery gives light too: the Hotel roof's wall lamps, canopy lamps and corner globes; the four floodlights round the rink (the pitch in summer). */
+/** The rooms whose scenery gives light too: the lanterns at the Plaza's park gate, along the Glade's way out, by the Mine's tunnel and up to the Dojo Courtyard, under Peakside's arch, over the park's shop door and on its gate; the Hotel roof's wall lamps, canopy lamps and corner globes; the four floodlights round the rink (the pitch in summer). */
 const litScenery: ReadonlyMap<string, LitScenery> = new Map([
+  ["plaza", { bulbs: ["#ffdf8a"] }],
+  ["wildpaw-glade", { bulbs: ["#ffdf8a"] }],
+  ["mine", { bulbs: ["#ffdf8a", "#ffe6a0"] }],
+  ["pet-park", { bulbs: ["#fff6c8", "#9fd3f0"] }],
+  ["peakside-village", { bulbs: ["#ffdf8a"] }],
   ["hotel-roof", { bulbs: ["#fff3c4"] }],
   ["ice-rink", {
     bulbs: ["#fff6c0"], panels: 2,
@@ -62,12 +66,6 @@ export function sceneryGlow(roomId: string, parts: readonly Part[], at: { x: num
 /** The light the scenery of the room <roomId> throws on the ground, for that room's middle <at> in the world. */
 export function sceneryPools(roomId: string, at: { x: number; z: number }): LightPool[] {
   return (litScenery.get(roomId)?.pools ?? []).map((pool) => ({ ...pool, x: pool.x + at.x, z: pool.z + at.z }));
-}
-
-/** The light over the mats of <doors> outdoors, lying at <heightOf> each, so a door is found at night; none over a secret hatch (it has no depth: DoorView.back). */
-export function doorPools(doors: readonly DoorView[], heightOf: (door: DoorView) => number): LightPool[] {
-  return doors.filter((door) => typeof door.back === "number")
-    .map((door) => ({ x: door.x, z: door.z, y: heightOf(door), width: halfWidthOf(door) * 2 + 2, depth: 2.8, colour: "#ffd98a", strength: 0.55 }));
 }
 
 /** One spot for each group of <panels> within <reach> metres of its first: in their middle, as big as the biggest. */

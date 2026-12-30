@@ -3,7 +3,6 @@ import catalog from "../../src/Pspsps.Domain/Homes/HouseCatalog.cs?raw";
 import colours from "../../src/Pspsps.Domain/Homes/HouseColours.cs?raw";
 import plotRules from "../../src/Pspsps.Domain/Rooms/HomePlot.cs?raw";
 import { doormats } from "./doormats";
-import { doorMatColour } from "./doorShapes";
 import { doubledOutlines, partsFights } from "./drawnFights";
 import { houseColours, paintOf, paintSets, type PaintNames } from "./housePaint";
 import { houseStyles } from "./houseStyles";
@@ -93,10 +92,9 @@ describe("the outside of a house", () => {
     expect(costs.reduce((sum, cost) => sum + cost, 0) / costs.length).toBeLessThanOrEqual(5500);
   });
 
-  it.each(row)("%s: has a step before its door, and never the mat the rooms' doors have", (_style, look) => {
-    const { parts, lit } = drawPlot({ ...look, yard: [null, null, null, null, null] }, true);
+  it.each(row)("%s: has a step before its door", (_style, look) => {
+    const { parts } = drawPlot({ ...look, yard: [null, null, null, null, null] }, true);
 
-    expect([...parts, ...lit].filter(({ colour }) => colour === doorMatColour)).toEqual([]);
     expect(parts.filter(({ colour, at }) => colour === "#cdbfa3" && at[2] < -1)).not.toEqual([]);
   });
 

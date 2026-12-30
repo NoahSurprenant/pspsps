@@ -1,7 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { catalogueStand, doorMat, doorMatRed, pathTan, pinchRoom, pixelsNear, pondBlue, watchErrors } from "./game";
+import { catalogueStand, doorBrown, doorSpot, pathTan, pinchRoom, pixelsNear, pondBlue, watchErrors } from "./game";
 import { contextFor, SCREENS, type Screen, type Size } from "./screens";
 
 // Every screen at every size: every control and line of text can be reached (on screen, or in a panel that scrolls),
@@ -58,18 +58,18 @@ const CHECKS: Record<Screen["name"], Checks> = {
   "world-map": { parts: [".sheet"], shows: mapLabelsFit },
   "town-square": {
     parts: [".room-bar", ".emote-bar", ".chat-bar", ".fishing"],
-    // The pond and the doors' mats, drawn: from further off (a narrow screen backs the camera away) the floor's outline
+    // The pond and the doors, drawn: from further off (a narrow screen backs the camera away) the floor's outline
     // once hid the pond, and props must never cover them.
-    shows: (page) => drawn(page, [["the pond", pondBlue, 20], ["the doors' mats", doorMatRed, 4], ["the paths", pathTan, 4]]),
+    shows: (page) => drawn(page, [["the pond", pondBlue, 20], ["the doors", doorBrown, 4], ["the paths", pathTan, 4]]),
     reachable: (page) => doorsReachable(page, ["cafe", "shop"]),
   },
   // A home: its owner's controls (Decorate, who can visit) in the dock, and its door out to Town Square clickable.
   home: {
     parts: [".room-bar", ".home-tools", ".emote-bar", ".chat-bar"],
-    shows: (page) => drawn(page, [["the door's mat", doorMatRed, 2]]),
+    shows: (page) => drawn(page, [["the door", doorBrown, 2]]),
     reachable: async (page) => {
-      const mat = await doorMat(page, "town-square");
-      return typeof mat === "string" ? [mat] : [];
+      const door = await doorSpot(page, "town-square");
+      return typeof door === "string" ? [door] : [];
     },
   },
   // Decorating: the panel in place of the emotes and the chat, the room above it.
@@ -77,23 +77,23 @@ const CHECKS: Record<Screen["name"], Checks> = {
   // The shop: its door back to the square drawn and clickable, and its catalogue stand clickable too.
   "shop-room": {
     parts: [".room-bar", ".emote-bar", ".chat-bar"],
-    shows: (page) => drawn(page, [["the door's mat", doorMatRed, 2]]),
+    shows: (page) => drawn(page, [["the door", doorBrown, 2]]),
     reachable: async (page) => {
-      const [mat, stand] = [await doorMat(page, "town-square"), await catalogueStand(page)];
-      return [mat, stand].filter((thing): thing is string => typeof thing === "string");
+      const [door, stand] = [await doorSpot(page, "town-square"), await catalogueStand(page)];
+      return [door, stand].filter((thing): thing is string => typeof thing === "string");
     },
   },
   cafe: {
     parts: [".room-bar", ".emote-bar", ".chat-bar"],
-    // The door back to the square's mat, among the café's tables and chairs, drawn and clickable.
-    shows: (page) => drawn(page, [["the door's mat", doorMatRed, 2]]),
+    // The door back to the square, among the café's tables and chairs, drawn and clickable.
+    shows: (page) => drawn(page, [["the door", doorBrown, 2]]),
     reachable: (page) => doorsReachable(page, ["town-square"]),
   },
 };
 
 async function doorsReachable(page: Page, destinations: string[]): Promise<string[]> {
-  const mats = await Promise.all(destinations.map((destination) => doorMat(page, destination)));
-  return mats.filter((mat): mat is string => typeof mat === "string");
+  const spots = await Promise.all(destinations.map((destination) => doorSpot(page, destination)));
+  return spots.filter((spot): spot is string => typeof spot === "string");
 }
 
 async function mapLabelsFit(page: Page): Promise<string[]> {

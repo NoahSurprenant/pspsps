@@ -1,5 +1,5 @@
 // Doors drawn as hatches in the floor (a speaker over a ladder down, a manhole cover) or as a ladder up: a prop design of
-// their own instead of a doorway and mat. A hatch's lid (the design's parts drawn only at stage 0) swings open, about a
+// their own instead of a doorway. A hatch's lid (the design's parts drawn only at stage 0) swings open, about a
 // hinge at its back left corner, while the pointer is over the hatch, while its keyboard button has the focus, or while the
 // player's cat stands on it; and shuts again after. It swings back, behind the hole, so the way down shows in front of it.
 import type { Part, PropDesign } from "./props";
@@ -75,7 +75,7 @@ function isTouch(event: Event): boolean {
   return (event as Partial<PointerEvent>).pointerType === "touch";
 }
 
-/** How open a lid is (0 shut, 1 open) after <seconds> more of swinging towards <open>. */
+/** How open a lid, or a door (doorwayScene.ts), is (0 shut, 1 open) after <seconds> more of swinging towards <open>. */
 export function swingTowards(openness: number, open: boolean, seconds: number): number {
   const step = Math.max(0, seconds) / swingTime;
   return open ? Math.min(1, openness + step) : Math.max(0, openness - step);

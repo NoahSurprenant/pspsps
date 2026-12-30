@@ -12,6 +12,8 @@ type Spot = { x: number; z: number };
 export interface PlacedChunk extends ChunkView {
   /** The chunk's own doors, props and pond, unmoved (metres from its middle): what its painters work from. */
   local: Pick<ChunkView, "pond" | "doors" | "props">;
+  /** The paths that go on at the height of the terrace they leave by: a carpet up to a building's sill. */
+  raised?: readonly RaisedPath[];
 }
 
 export function place(chunk: ChunkView): PlacedChunk {
@@ -25,13 +27,35 @@ export function place(chunk: ChunkView): PlacedChunk {
     doors: chunk.doors.map(door),
     props: chunk.props.map(prop),
     terraces: chunk.terraces?.map(terrace),
+    raised: raisedPaths(chunk),
     local: { pond: chunk.pond, doors: chunk.doors, props: chunk.props },
   };
 }
 
-/** How high the ground is at a spot of the world: on a terrace, its steps, else flat. */
+/** A path that goes on at the height of the terrace it leaves by, and in its colour. */
+export type RaisedPath = Box & { height: number; colour: string | undefined };
+
+/** A carpet ends this near the edge at most, clear of the edge of the terrace it lies on. */
+const edgeHair = 0.03;
+
+/** The paths of <chunk> that leave it over a terrace that reaches its edge there and is at least as wide: they go on at its height, in world metres. */
+function raisedPaths(chunk: ChunkView): RaisedPath[] {
+  return (chunk.paths ?? []).flatMap((path) => {
+    const alongX = Math.abs(path.x) > chunk.width / 2;
+    const mouth = alongX ? { x: Math.sign(path.x) * (chunk.width / 2), z: path.z } : { x: path.x, z: Math.sign(path.z) * (chunk.depth / 2) };
+    const sides = [-1, 1].map((side) => (alongX ? { x: mouth.x, z: mouth.z + (side * path.depth) / 2 } : { x: mouth.x + (side * path.width) / 2, z: mouth.z }));
+    const over = (chunk.terraces ?? []).filter((terrace) => !terrace.slope && !terrace.round && [mouth, ...sides].every((spot) =>
+      Math.abs(spot.x - terrace.x) <= terrace.width / 2 + edgeHair && Math.abs(spot.z - terrace.z) <= terrace.depth / 2 + edgeHair));
+    if (over.length === 0) return [];
+    const inside = alongX ? { x: mouth.x - Math.sign(path.x) * edgeHair * 2, z: mouth.z } : { x: mouth.x, z: mouth.z - Math.sign(path.z) * edgeHair * 2 };
+    return [{ x: path.x + chunk.x, z: path.z + chunk.z, width: path.width, depth: path.depth, height: groundHeight(over, inside), colour: over.at(-1)?.colour ?? undefined }];
+  });
+}
+
+/** How high the ground is at a spot of the world: on a terrace, its steps, or a path that goes on from one, else flat. */
 export function worldHeight(chunks: readonly PlacedChunk[], spot: Spot): number {
-  return groundHeight(chunks.flatMap((chunk) => chunk.terraces ?? []), spot);
+  const raised = chunks.flatMap((chunk) => chunk.raised ?? []).filter((path) => onBox(path, spot)).map(({ height }) => height);
+  return Math.max(groundHeight(chunks.flatMap((chunk) => chunk.terraces ?? []), spot), ...raised);
 }
 
 /** Every piece of a chunk's floor, in world metres: the room's own, then the paths out of it. */

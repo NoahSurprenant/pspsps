@@ -72,7 +72,9 @@ box(7.4, 0.1, 0.08, 0, F - 0.9, 5.1, TRIM)
 # a wooden sign board over the porch
 box(2.6, 0.14, 0.7, 0.6, F - 1.0, 3.35, TRIM)
 box(2.35, 0.06, 0.5, 0.6, F - 1.1, 3.45, "#e8d3a0")
-text("LODGE", 0.42, 0.6, F - 1.16, 3.5, DARK, 0.05)
+# centred on the board (its foot is at 3.45), so no letter hangs over its edge, and spaced so the ink between them stays open
+# in the colour of lettering (props.ts), which the game draws no ink round, so each letter is one dark stroke
+text("LODGE", 0.54, 0.6, F - 1.16, 3.7, "#2b2331", 0.02, spacing=1.15, bold=0.012)
 # firewood stack beside the door
 for r in range(3):
     for c in range(4):
