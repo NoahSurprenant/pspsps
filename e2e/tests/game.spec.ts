@@ -995,7 +995,7 @@ test("a cat in a friend's home opens the map, and Cat Homes Lane there takes it 
     await map.getByRole("button", { name: "Go home" }).click();
     await expect(tom).toHaveTitle(/'s home · pspsps$/);
     await expect(tom).not.toHaveTitle(`${felix.name}'s home · pspsps`);
-    expect(await tom.evaluate(() => window.pspsps?.room()?.snapshot.home?.ownerId)).toBe(tomId);
+    expect(await tom.evaluate(() => window.pspsps?.home()?.ownerId)).toBe(tomId);
   } finally {
     await felix.hub.stop();
   }
