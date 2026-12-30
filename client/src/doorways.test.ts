@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import drafts from "../../src/Pspsps.Application/Rooms/ContentDrafts.json?raw";
 import { setCaves } from "./doors";
-import { atHour, indoorDoorway, isDoorFront, isSecretWay, leavesOf, lightFan, lightFrom, outdoorView, phaseOf, posed, throughAndBefore, type Outdoors } from "./doorways";
+import { atHour, indoorDoorway, isDoorFront, isSecretWay, leavesOf, lightFan, lightFrom, outdoorView, phaseOf, posed, throughAndBefore, wide, type Outdoors } from "./doorways";
 import type { Part, PropDesign } from "./props";
 
 const box = (x: number, width: number, colour = "#8a5a3c", outlined = false): Part => ({ shape: "box", width, height: 2, depth: 0.1, at: [x, 1, 0], colour, outlined });
@@ -31,6 +31,18 @@ describe("a doorway's front", () => {
     expect(pair.map(({ hinge, turns }) => [hinge.x, turns])).toEqual([[-1, 1], [1, -1]]);
     expect(pair.flatMap((leaf) => posed(leaf, 1)).map(({ at }) => at[2] < -0.3)).toEqual([true, true]);
     expect(pair.flatMap((leaf) => posed(leaf, 0)).map(({ at }) => at[0])).toEqual([expect.closeTo(-0.5), expect.closeTo(0.5)]);
+  });
+
+  it("hangs a door in the left wall on its far side, so it does not stand before its opening", () => {
+    const design = { growth: [{ parts: [box(0, 1)] }] };
+    expect([0, 1.571, -1.571].map((facing) => leavesOf(design, facing)[0]?.turns)).toEqual([1, 1, -1]);
+  });
+
+  it("slides the leaves of a sliding door aside, along the wall, each its own width", () => {
+    const pair = leavesOf({ kind: "doorway-sliding-fire", growth: [{ parts: [box(-0.5, 1)] }, { parts: [box(0.5, 1)] }] });
+
+    expect(pair.flatMap((leaf) => posed(leaf, 0)).map(({ at }) => at[0])).toEqual([expect.closeTo(-0.5), expect.closeTo(0.5)]);
+    expect(pair.flatMap((leaf) => posed(leaf, wide)).map(({ at, turn }) => [at[0], at[2], turn?.[1]])).toEqual([[expect.closeTo(-1.5), 0, 0], [expect.closeTo(1.5), 0, 0]]);
   });
 
   it("is each its own: no two in the game look alike", () => {

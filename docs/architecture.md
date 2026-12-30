@@ -95,9 +95,9 @@ reduced motion), and so do the front doors on Cat Homes Lane (`LaneHouses.answer
 away, and a sealed one stands shut and dark. A room's plain doorway in its back wall is the same everywhere; a door with a front of its own (a shop's,
 the Hotel lift's cars) has a hatch whose kind starts `doorway-` (`DoorHatch.IsFront`) or `hotel-lift-to-`: the first part of its design is
 the opening, coloured as the light in it, then comes what is seen through it, then, from the first part with an outline, what lies before it, and
-each growth step is a leaf. A carpet that leaves its room by a path goes on as high as the terrace it lies on, up to the building's sill
+each growth step is a leaf, which swings, or slides aside where the kind starts `doorway-sliding-` (the Dojo's three great doors, the Phones' glass ones). A carpet that leaves its room by a path goes on as high as the terrace it lies on, up to the building's sill
 (`raisedPaths`, `client/src/overworld.ts`). A door that refuses the cat (sealed, or the room past it full) is not taken again by a step or a tap
-on the floor until the cat has walked off it (`DoorWalks.doorTaken`). `EveryDoorTests` holds every room to that. The café and shop open onto Town Square. The outdoor rooms are joined by exits on the edges they face: the plaza
+on the floor, only by one on the drawn door, until the cat has walked off it (`DoorWalks.doorTaken`). `EveryDoorTests` holds every room to that. The café and shop open onto Town Square. The outdoor rooms are joined by exits on the edges they face: the plaza
 runs west to the dock and east to the fort; Town Square runs west to the fort and east to the forest; the fort leads
 north to the ice rink; the dock leads north to Peakside Village and west to the beach; the beach and the village
 both lead north to Scratching Peaks; the forest leads east to the cove and north to the mine, and the mine leads north
@@ -121,7 +121,7 @@ Lighthouse's spiral stairs up to the Beacon, and the Peakside Lodge's stairs up 
 edge than a doorway, neither hatch nor stairs, is the door of a building the room draws as one of its props (the Beach's
 lighthouse; Peakside Village's Lodge, whose porch steps are the prop): that prop may stand over it (`PropPlacement.BuildingOf`), and its keyboard button says
 "Through the door to". The Peakside Phones' phone booth is a hatch too, the secret way down to the Agents' Command
-Room ("Step into the booth to"; its glass door swings open when pointed at), whose tube leads back up ("Ride the tube
+Room ("Step into the booth to"; it answers nothing, and its glass door swings open only for a cat sent down it), whose tube leads back up ("Ride the tube
 to"). The Hotel's three floors, the lobby, the Hotel Spa and the Hotel Roof, are joined only by its elevator: in the
 gold frame drawn in each floor's left wall two lift cars stand open, each a hatch ("Ride the elevator to"), one to each other floor, with a picture of where it goes on its back wall: a bell for the
 lobby, a drop of water for the Spa, a sun for the Roof (`hotel-lift-to-lobby`, `-spa`, `-roof`). The lobby also has a door in its right wall to the Pet Shop, which comes out of the

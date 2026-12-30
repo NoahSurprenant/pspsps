@@ -469,6 +469,16 @@ describe("RoomScene", () => {
       expect(heard).toEqual(["door cafe", expect.stringContaining("walk")]);
     });
 
+    // A door that has just refused the cat is told by the floor's walk (DoorWalks.doorTaken): only its leaf asks it again.
+    it("on the ground before a door is a walk there, and on its leaf the door itself", () => {
+      const { heard, hit, tap } = setUp();
+
+      tap(hit("floor", 6, 0, 5));
+      tap(hit("doorway-cafe-leaf-0", 6, 1, 5.8), hit("floor", 6, 0, 5.9));
+
+      expect(heard).toEqual(["walk 6.00 5.00", "door cafe"]);
+    });
+
     // Cats walk through props: a cat sitting among a table's chairs still opens its card.
     it("opens the card of a cat at a prop", () => {
       const { heard, hit, tap } = setUp();
@@ -479,20 +489,18 @@ describe("RoomScene", () => {
     });
 
     // The player's own cat, tapped: its own card; but a door or the pond behind it still takes the tap.
-    it("on the player's own cat opens its card, unless a door or the pond is behind it", () => {
+    it("on the player's own cat opens its card, whatever door is behind it, but fishes in a pond behind it", () => {
       const { heard, hit, tap } = setUp();
 
       tap(hit("anchor-tom", 6, 0.5, 3.5), hit("floor", 6, 0, 3.6));
       tap(hit("anchor-tom", 6, 0.5, 3.5), hit("decor", 6, 1, 3.4), hit("floor", 6, 0, 3.6));
       tap(hit("anchor-tom", 6, 0.5, 3.5), hit("doorway-cafe-leaf-0", 6, 1, 5.8), hit("floor", 6, 0, 5));
-      // The ground a door is entered from is the door too.
-      tap(hit("anchor-tom", 6, 0.5, 3.5), hit("floor", 6, 0, 5));
-      // Not its near edge, which lies behind the middle of a cat that has just come in by it.
-      tap(hit("anchor-tom", 6, 0.6, 3.45), hit("floor", 6, 0, 4.29));
+      // Its head, before the ground the door is entered from.
+      tap(hit("anchor-tom", 6, 1.1, 3.4), hit("floor", 6, 0, 5));
       tap(hit("anchor-tom", -5, 0.5, -2), hit("pond", -5, 0.04, -2), hit("floor", -5, 0, -2));
       tap(hit("anchor-tom", 6, 0.5, 3.5), hit("anchor-felix", -1, 0.5, -3));
 
-      expect(heard).toEqual(["cat tom", "cat tom", "door cafe", "door cafe", "cat tom", "pond", "cat felix"]);
+      expect(heard).toEqual(["cat tom", "cat tom", "cat tom", "cat tom", "pond", "cat felix"]);
     });
 
     // The jetty, tapped, sends the cat to stand on it (its bank end), though the water shows through below it; a cat

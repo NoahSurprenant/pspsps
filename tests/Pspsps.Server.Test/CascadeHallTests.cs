@@ -212,7 +212,7 @@ public sealed class CascadeHallTests
         Assert.Multiple(() =>
         {
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.North));
-            Assert.That(door.Hatch?.Kind, Is.EqualTo(PropKinds.DoorwayWater), "its own two leaves, ajar on the falls");
+            Assert.That(door.Hatch?.Kind, Is.EqualTo(PropKinds.DoorwaySlidingWater), "its own two leaves, ajar on the falls");
             Assert.That(door.Spot.X, Is.EqualTo(0).Within(0.01), "in front of the water panel");
             Assert.That(Layout(Dojo).Props.Select(prop => prop.Kind), Has.None.EqualTo(PropKinds.DojoWaterClosed));
             Assert.That(Room(Dojo).HasDuelGate, Is.True, "the duels are still there");

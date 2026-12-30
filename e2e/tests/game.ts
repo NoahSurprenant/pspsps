@@ -142,15 +142,18 @@ export async function doorSpot(page: Page, roomId: string): Promise<{ x: number;
   const canvas = await page.locator("#game").boundingBox();
   if (!canvas) return "no canvas";
   // A cat arrives beside the door it came through, drawn over the ground before it, and a click on a cat opens its card instead of
-  // walking: so the ground is clicked where no cat is drawn over it, at its middle or toward either side.
-  const spots = await page.evaluate(({ x, z, radius, edge }) => {
+  // walking: so the ground is clicked where no cat is drawn over it, at its middle, toward either side or further back; or
+  // as far from every cat as it goes.
+  const spots = await page.evaluate(({ x, z, radius, edge, back }) => {
     const along = edge === "north" || edge === "south" ? { x: radius * 0.8, z: 0 } : { x: 0, z: radius * 0.8 };
+    const outward = Math.max(0, (back ?? 0) - 0.15);
+    const out = { x: edge === "east" ? outward : edge === "west" ? -outward : 0, z: edge === "north" ? outward : edge === "south" ? -outward : 0 };
     const ground = (dx: number, dz: number) => window.pspsps?.screenPoint(x + dx, z + dz);
     const cats = [...(window.pspsps?.room()?.cats.keys() ?? [])].map((id) => window.pspsps?.catOnScreen(id)).filter((p) => p !== undefined);
-    return [ground(0, 0), ground(along.x, along.z), ground(-along.x, -along.z)].filter((p) => p !== undefined)
-      .map((p) => ({ ...p, clear: cats.every((cat) => Math.hypot(cat.x - p.x, cat.y - p.y) > 60) }));
+    return [ground(0, 0), ground(along.x, along.z), ground(-along.x, -along.z), ground(along.x + out.x, along.z + out.z), ground(out.x - along.x, out.z - along.z)].filter((p) => p !== undefined)
+      .map((p) => ({ ...p, clear: Math.min(Infinity, ...cats.map((cat) => Math.hypot(cat.x - p.x, cat.y - p.y))) }));
   }, door);
-  const chosen = spots.find((spot) => spot.clear) ?? spots[0];
+  const chosen = spots.find((spot) => spot.clear > 60) ?? [...spots].sort((a, b) => b.clear - a.clear)[0];
   if (!chosen) return `the door to ${roomId} isn't drawn`;
   const point = { x: canvas.x + chosen.x, y: canvas.y + chosen.y };
   const on = await page.evaluate(({ x, y }) => {

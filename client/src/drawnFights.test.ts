@@ -7,7 +7,7 @@ import shop from "../../src/Pspsps.Domain/Shop/ShopCatalog.cs?raw";
 import startingLooks from "../../src/Pspsps.Application/Rooms/RoomLooks.json?raw";
 import { setCaves, setOpenLandscapes } from "./doors";
 import { wide } from "./doorways";
-import { designFights, doubledOutlines, groundPieces, fightsAmong, roomFights, type RoomPlan, type Scenery } from "./drawnFights";
+import { designFights, doubledOutlines, groundPieces, fightsAmong, leavesThrough, roomFights, type RoomPlan, type Scenery } from "./drawnFights";
 import { partsIn, type BackdropSeason } from "./looks";
 import { loadModels, modelNames } from "./meshes";
 import { designStages } from "./zFight";
@@ -54,6 +54,12 @@ describe("the draft rooms as they are drawn", () => {
 
     expect(found, said(id, found)).toEqual([]);
   }, 60_000);
+
+  it.each(file.rooms.filter(({ layout }) => layout.doors?.length).map((room) => [room.id, room] as const))("no door in %s passes through anything as it opens", (id, room) => {
+    const found = leavesThrough(own(room));
+
+    expect(found, said(id, found)).toEqual([]);
+  });
 
   it.each(file.rooms.map((room) => [room.id, room] as const))("%s has no two outlines a hair apart in its scenery", (id, room) => {
     const found = doubledOutlines(room.look.backdrop.parts);

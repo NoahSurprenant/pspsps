@@ -255,7 +255,7 @@ public sealed class PeaksidePhonesTests
         {
             Assert.That(outside.Edge, Is.EqualTo(RoomEdge.West), "the door in is in the left wall");
             Assert.That(outside.Spot.Z, Is.GreaterThan(0), "towards the back");
-            Assert.That((outside.Hatch?.Kind, outside.Stairs), Is.EqualTo((PropKinds.DoorwayPhonesOut, false)));
+            Assert.That((outside.Hatch?.Kind, outside.Stairs), Is.EqualTo((PropKinds.DoorwaySlidingPhones, false)));
             Assert.That(PropPlacement.BuildingOf(phones, outside), Is.EqualTo(landing), "the mat at the foot of the landing's steps down from the doors");
             Assert.That(Math.Abs(reception.Spot.X), Is.LessThan(2), "the reception in the middle");
             Assert.That(reception.Spot.Z, Is.GreaterThan(phones.Depth / 8), "towards the back, under the window");

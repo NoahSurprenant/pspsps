@@ -7,8 +7,8 @@ import { ink, type Part, type PropDesign } from "./props";
 import type { DoorView } from "./types";
 import type { WeatherKind } from "./weather";
 
-/** A door's leaf: its parts, from the hinge it hangs on, and which way it swings out into the room. */
-export interface Leaf { parts: Part[]; hinge: { x: number; z: number }; turns: 1 | -1 }
+/** A door's leaf: its parts, from the hinge it hangs on, and which way it swings out into the room; or, where it <slides> instead, how far along the wall to its side. */
+export interface Leaf { parts: Part[]; hinge: { x: number; z: number }; turns: 1 | -1; slides?: number }
 
 /** How far a leaf stands open: well ajar always, and wide when the door answers the player (radians). A sealed one is shut. */
 export const ajar = 0.95;
@@ -35,9 +35,17 @@ const widthOf = (part: Part): number => {
   }
 };
 
-function leafOf(parts: readonly Part[]): Leaf {
-  const [left, right] = [Math.min(...parts.map((part) => part.at[0] - widthOf(part) / 2)), Math.max(...parts.map((part) => part.at[0] + widthOf(part) / 2))];
-  return { ...hungAt(parts, left, right, 1), turns: 1 };
+const reachOf = (parts: readonly Part[]): [number, number] =>
+  [Math.min(...parts.map((part) => part.at[0] - widthOf(part) / 2)), Math.max(...parts.map((part) => part.at[0] + widthOf(part) / 2))];
+
+function leafOf(parts: readonly Part[], turns: 1 | -1 = 1): Leaf {
+  return hungAt(parts, ...reachOf(parts), turns);
+}
+
+/** Where a leaf stands once it is <open> (radians, as one that swings): its hinge's place, and how it is turned about it. */
+export function leafAt({ hinge, turns, slides }: Leaf, open: number): { x: number; z: number; turn: number } {
+  if (slides === undefined) return { ...hinge, turn: turns * open };
+  return { x: hinge.x - turns * slides * Math.min(1, open / wide), z: hinge.z, turn: 0 };
 }
 
 function hungAt(parts: readonly Part[], left: number, right: number, turns: 1 | -1): Leaf {
@@ -45,25 +53,30 @@ function hungAt(parts: readonly Part[], left: number, right: number, turns: 1 | 
   return { parts: parts.map((part) => ({ ...part, at: [part.at[0] - hinge.x, part.at[1], part.at[2] - hinge.z] })), hinge, turns };
 }
 
-/** The leaves of a doorway's front: a single one hangs on its left, a pair on the two sides. */
-export function leavesOf(design: Pick<PropDesign, "growth">): Leaf[] {
+/**
+ * The leaves of a doorway's front <facing> (radians): a single one hangs on its left, but in a room's left wall on its right,
+ * away from the camera, which it would stand before; a pair on the two sides. Those of a "doorway-sliding-" front slide aside.
+ */
+export function leavesOf(design: Pick<PropDesign, "growth"> & { kind?: string }, facing = 0): Leaf[] {
   const steps = (design.growth ?? []).map((step) => step.parts);
-  if (steps.length < 2) return steps.map((parts) => leafOf(parts));
-  const reach = (parts: readonly Part[]): [number, number] =>
-    [Math.min(...parts.map((part) => part.at[0] - widthOf(part) / 2)), Math.max(...parts.map((part) => part.at[0] + widthOf(part) / 2))];
-  const middles = steps.map((parts) => (reach(parts)[0] + reach(parts)[1]) / 2);
+  if (steps.length < 2) return steps.map((parts) => leafOf(parts, facing < -1 ? -1 : 1));
+  const middles = steps.map((parts) => (reachOf(parts)[0] + reachOf(parts)[1]) / 2);
   const between = middles.reduce((sum, middle) => sum + middle, 0) / middles.length;
-  return steps.map((parts, i) => hungAt(parts, ...reach(parts), (middles[i] ?? 0) < between ? 1 : -1));
+  const slide = design.kind?.startsWith("doorway-sliding-") === true;
+  return steps.map((parts, i) => {
+    const [left, right] = reachOf(parts);
+    return { ...leafOf(parts, (middles[i] ?? 0) < between ? 1 : -1), ...(slide ? { slides: right - left } : {}) };
+  });
 }
 
 /** A leaf's parts where they are, from the doorway's middle, when it stands <open> (radians). */
-export function posed({ parts, hinge, turns }: Leaf, open: number): Part[] {
-  const angle = turns * open;
+export function posed(leaf: Leaf, open: number): Part[] {
+  const { x: hingeX, z: hingeZ, turn: angle } = leafAt(leaf, open);
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-  return parts.map((part) => {
+  return leaf.parts.map((part) => {
     const [x, y, z] = part.at;
     const [tilt = 0, turn = 0, roll = 0] = part.turn ?? [];
-    return { ...part, at: [hinge.x + x * cos + z * sin, y, hinge.z - x * sin + z * cos], turn: [tilt, turn + angle, roll] };
+    return { ...part, at: [hingeX + x * cos + z * sin, y, hingeZ - x * sin + z * cos], turn: [tilt, turn + angle, roll] };
   });
 }
 

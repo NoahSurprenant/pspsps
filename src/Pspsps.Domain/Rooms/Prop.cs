@@ -714,9 +714,9 @@ public static class PropKinds
     public const string DoorwayMall = "doorway-mall";
     public const string DoorwayPizza = "doorway-pizza";
     public const string DoorwayDojo = "doorway-dojo";
-    public const string DoorwayFire = "doorway-fire";
-    public const string DoorwayCold = "doorway-cold";
-    public const string DoorwayWater = "doorway-water";
+    public const string DoorwaySlidingFire = "doorway-sliding-fire";
+    public const string DoorwaySlidingCold = "doorway-sliding-cold";
+    public const string DoorwaySlidingWater = "doorway-sliding-water";
     public const string DoorwayToPark = "doorway-to-park";
     public const string DoorwayArch = "doorway-arch";
     public const string DoorwayToPetshop = "doorway-to-petshop";
@@ -726,7 +726,7 @@ public static class PropKinds
     public const string DoorwayLodge = "doorway-lodge";
     public const string DoorwayPhones = "doorway-phones";
     public const string DoorwayLodgeOut = "doorway-lodge-out";
-    public const string DoorwayPhonesOut = "doorway-phones-out";
+    public const string DoorwaySlidingPhones = "doorway-sliding-phones";
     public const string DoorwayToPool = "doorway-to-pool";
     public const string DoorwayToTunnels = "doorway-to-tunnels";
     public const string DoorwayToPavilion = "doorway-to-pavilion";
@@ -818,9 +818,9 @@ public static class PropKinds
         BoutiquePalm, BoutiqueClothesRail, BoutiqueSalonChair, BoutiqueVanity, BoutiqueChest, BoutiquePouf, BoutiqueOttoman, BoutiqueGlassesStand, BoutiqueDeskChair,
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
         LaneTree, LaneTreeDark, LaneBlossom, LaneArchPost,
-        DoorwayCafe, DoorwayClothes, DoorwayClub, DoorwayPetshop, DoorwayHotel, DoorwayMall, DoorwayPizza, DoorwayDojo, DoorwayFire, DoorwayCold,
-        DoorwayWater, DoorwayToPark, DoorwayArch, DoorwayToPetshop, DoorwayParkShop, DoorwayBoilerPool, DoorwayLighthouse, DoorwayLodge,
-        DoorwayPhones, DoorwayLodgeOut, DoorwayPhonesOut, DoorwayToPool, DoorwayToTunnels, DoorwayToPavilion, BoilerWallLadder, LighthouseIronStairs,
+        DoorwayCafe, DoorwayClothes, DoorwayClub, DoorwayPetshop, DoorwayHotel, DoorwayMall, DoorwayPizza, DoorwayDojo, DoorwaySlidingFire, DoorwaySlidingCold,
+        DoorwaySlidingWater, DoorwayToPark, DoorwayArch, DoorwayToPetshop, DoorwayParkShop, DoorwayBoilerPool, DoorwayLighthouse, DoorwayLodge,
+        DoorwayPhones, DoorwayLodgeOut, DoorwaySlidingPhones, DoorwayToPool, DoorwayToTunnels, DoorwayToPavilion, BoilerWallLadder, LighthouseIronStairs,
         BeaconIronStairs,
         DoorwayOutCafe, DoorwayOutClothes, DoorwayOutClub, DoorwayOutPizza, DoorwayOutPetshop, DoorwayOutHotel, DoorwayOutMall, DoorwayOutLighthouse,
         DoorwayOutBooks,

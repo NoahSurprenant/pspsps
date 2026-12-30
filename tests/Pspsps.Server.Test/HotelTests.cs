@@ -23,7 +23,7 @@ public sealed class HotelTests
 
     private static readonly string[] Floors = [Lobby, Spa, Roof];
 
-    /// <summary>The lobby's props that step aside for the walks to its elevator, so its mats are seen, and to its Pet Shop door, each a little (the plant by the elevator goes to the food court's corner).</summary>
+    /// <summary>The lobby's props that step aside for the walks to its elevator, so its cars are seen, and to its Pet Shop door, each a little (the plant by the elevator goes to the food court's corner).</summary>
     private static readonly Dictionary<string, double> LobbyPropsThatStepAside = new()
     {
         [PropKinds.Plant] = 5.3, [PropKinds.HotelJuiceBar] = 0.8, [PropKinds.CafeTable] = 1, [PropKinds.Globe] = 1.4, [PropKinds.HotelSideTable] = 1.6,
@@ -52,7 +52,7 @@ public sealed class HotelTests
     private static IEnumerable<(CareStation Station, Prop Prop)> Stations(string id) =>
         Room(id).Props.Where(prop => CareStations.Of(prop.Kind) is not null).Select(prop => (CareStations.Of(prop.Kind)!.Value, prop));
 
-    /// <summary>The mat to each floor, wherever it lies: a bell for the lobby, a drop of water for the Spa, a sun for the Roof.</summary>
+    /// <summary>The lift car to each floor, wherever it stands: a bell for the lobby, a drop of water for the Spa, a sun for the Roof.</summary>
     private static string LiftTo(string floor) => floor switch
     {
         Lobby => PropKinds.HotelLiftToLobby,
@@ -71,7 +71,7 @@ public sealed class HotelTests
         Assert.Multiple(() =>
         {
             Assert.That((up.ToDoor, down.ToDoor), Is.EqualTo((down.Id, up.Id)));
-            Assert.That((up.Hatch?.Kind, down.Hatch?.Kind), Is.EqualTo((LiftTo(upper), LiftTo(lower))), "a mat with a picture of the floor it goes to");
+            Assert.That((up.Hatch?.Kind, down.Hatch?.Kind), Is.EqualTo((LiftTo(upper), LiftTo(lower))), "a car with a picture of the floor it goes to");
             Assert.That((up.Stairs, down.Stairs), Is.EqualTo(((bool?)null, (bool?)null)), "an elevator, no stairs");
         });
     }
@@ -106,7 +106,7 @@ public sealed class HotelTests
             Assert.That(PropPlacement.BuildingOf(shop, back), Is.EqualTo(arch), "the arch's own door");
             foreach (var room in new[] { lobby, shop })
             {
-                Assert.That(room.Doors.SelectMany(door => room.Doors.Select(mat => mat.Spot.DistanceTo(door.Arrival) - mat.Radius)), Has.All.GreaterThan(0), $"{room.Id}: no cat arrives in a door");
+                Assert.That(room.Doors.SelectMany(door => room.Doors.Select(other => other.Spot.DistanceTo(door.Arrival) - other.Radius)), Has.All.GreaterThan(0), $"{room.Id}: no cat arrives in a door");
                 Assert.That(RoomFloor.Problems(room), Is.Empty);
                 Assert.That(PropPlacement.Problems(room), Is.Empty);
             }

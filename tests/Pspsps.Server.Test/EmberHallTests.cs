@@ -201,7 +201,7 @@ public sealed class EmberHallTests
         Assert.Multiple(() =>
         {
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.West));
-            Assert.That(door.Hatch?.Kind, Is.EqualTo(PropKinds.DoorwayFire), "its own two leaves, ajar on the fire");
+            Assert.That(door.Hatch?.Kind, Is.EqualTo(PropKinds.DoorwaySlidingFire), "its own two leaves, ajar on the fire");
             Assert.That(door.Spot.Z, Is.EqualTo(0.5).Within(0.3), "in front of the fire panel");
             Assert.That(Layout(Dojo).Props.Select(prop => prop.Kind), Has.None.EqualTo(PropKinds.DojoFireClosed));
             Assert.That(Room(Dojo).HasDuelGate, Is.True, "the duels are where they were");

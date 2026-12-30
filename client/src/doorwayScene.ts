@@ -7,7 +7,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import type { Scene } from "@babylonjs/core/scene";
 import { ungraded } from "./daylightScene";
-import { ajar, atHour, lightFan, lightFrom, outdoorView, wide, type Leaf, type Outdoors } from "./doorways";
+import { ajar, atHour, leafAt, lightFan, lightFrom, outdoorView, wide, type Leaf, type Outdoors } from "./doorways";
 import { buildParts, type Part } from "./props";
 import type { DoorView } from "./types";
 
@@ -39,7 +39,7 @@ interface Doorway {
   door: DoorView;
   parent: TransformNode;
   shape: DoorwayShape;
-  leaves: { node: TransformNode; turns: 1 | -1 }[];
+  leaves: { node: TransformNode; leaf: Leaf }[];
   fan: Mesh;
   view: Mesh | undefined;
   viewed: string;
@@ -76,7 +76,7 @@ export class Doorways {
         mesh.parent = node;
         meshes.push(mesh);
       }
-      return { node, turns: leaf.turns };
+      return { node, leaf };
     });
     const fan = this.fan(`${name}-light`, shape);
     fan.parent = parent;
@@ -157,7 +157,11 @@ export class Doorways {
 
   private pose({ leaves, fan, shape, answered }: Doorway, sealed: boolean, now: Answering): void {
     const open = sealed ? 0 : ajar + (wide - ajar) * answered;
-    for (const leaf of leaves) leaf.node.rotation.y = leaf.turns * open;
+    for (const { node, leaf } of leaves) {
+      const { x, turn } = leafAt(leaf, open);
+      node.position.x = x;
+      node.rotation.y = turn;
+    }
     const { day, night, answer } = shape.glow;
     const resting = shape.outdoors || shape.seen ? lightFrom(now.outdoors).strength : day + (night - day) * now.night;
     if (fan.material) fan.material.alpha = sealed ? 0 : Math.min(0.95, resting + answer * answered);

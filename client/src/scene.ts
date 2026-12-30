@@ -32,7 +32,7 @@ import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
 import { outfitOf as outfitFrom } from "./outfit";
-import { cave, doorAt, doorBox, doorTitle, halfWidthOf, hasDoorway, inBuilding, openLandscape, outwardOf, sealedTo } from "./doors";
+import { cave, doorBox, doorTitle, halfWidthOf, hasDoorway, inBuilding, openLandscape, outwardOf, sealedTo } from "./doors";
 import { indoorDoorway, isDoorFront, isSecretWay, leavesOf, opening as doorOpen, phaseOf, throughAndBefore, type Outdoors } from "./doorways";
 import { Doorways, type Glow } from "./doorwayScene";
 import { onAnotherRoom, sceneryFor } from "./scenery";
@@ -761,10 +761,11 @@ export class RoomScene {
     this.houses = this.housesOn(chunks, room.lane ?? []);
     this.showWeather(room.worldId);
 
-    // A tap goes to the first thing along its ray in this order, not to the nearest: another cat, a door, the pond, the
-    // player's own cat, the catalogue stand, a prop (beside it), the floor or its edge. Props are tall and cats walk through them: a
-    // cat among a table's chairs still takes the tap; and the player's own cat
-    // stands in front of the door it walks to. A tap that would only walk, but lands a fingertip from a cat (<near>),
+    // A tap goes to the first thing along its ray in this order, not to the nearest: another cat, a door the
+    // player's own cat does not stand before, the pond, that cat, the catalogue stand, a prop (beside it), the floor or its edge. Props are tall and cats walk through them: a
+    // cat among a table's chairs still takes the tap; and the player's own
+    // cat takes the tap that lands on it, whatever door is behind. The ground before a door is floor: a walk there goes
+    // through it, unless it has just refused the cat (DoorWalks.doorTaken). A tap that would only walk, but lands a fingertip from a cat (<near>),
     // opens that cat's card instead: cats are small to hit.
     this.tap = (picks, outside, straight = false, near) => {
       const hits = picks.filter((pick) => pick.hit && pick.pickedMesh).sort((a, b) => a.distance - b.distance);
@@ -785,7 +786,7 @@ export class RoomScene {
       const ownCat = this.playerId !== undefined && catIds.includes(this.playerId) ? this.playerId : undefined;
       const pondHit = pondTapped(hits.map((pick) => pick.pickedMesh), ponds, jetties, ownCat !== undefined);
       const onProps = hits.filter((pick) => pick.pickedMesh && decor.includes(pick.pickedMesh) && pick.pickedPoint);
-      const wayIn = this.wayIn(hits, doors, floors, onProps[0]?.distance ?? Infinity);
+      const wayIn = this.wayIn(hits, doors, onProps[0]?.distance ?? Infinity);
       const ground = hits.find((pick) => pick.pickedMesh && floors.has(pick.pickedMesh))?.pickedPoint;
       // The stand, tapped, or the floor it stands on (it is small, to tap on a phone).
       const pickedProp = [...onProps.map((pick) => pick.pickedPoint), ground]
@@ -797,7 +798,7 @@ export class RoomScene {
         this.catClicked(catId);
       } else if (ownFrog) {
         this.petClicked(ownFrog.petId);
-      } else if (wayIn) {
+      } else if (wayIn && ownCat === undefined) {
         wayIn();
       } else if (pondHit) {
         this.pondClicked(pondHit.stand);
@@ -1559,10 +1560,10 @@ export class RoomScene {
   }
 
   /** What a tap does that is on a door, or on a plot of the lane: its house, its mailbox or its sign. */
-  private wayIn(hits: readonly PickingInfo[], doors: ReadonlyMap<AbstractMesh, DoorView>, floors: ReadonlySet<AbstractMesh>, nearestProp: number): (() => void) | undefined {
+  private wayIn(hits: readonly PickingInfo[], doors: ReadonlyMap<AbstractMesh, DoorView>, nearestProp: number): (() => void) | undefined {
     // A doorway behind a prop leaves the tap to the prop; a hatch in the floor, however little of it shows, does not.
     const door = hits.filter((pick) => !pick.pickedMesh?.name.startsWith("door") || pick.distance < nearestProp)
-      .map((pick) => (pick.pickedMesh ? doors.get(pick.pickedMesh) : undefined)).find((d) => d) ?? this.doorUnder(hits, doors, floors, nearestProp);
+      .map((pick) => (pick.pickedMesh ? doors.get(pick.pickedMesh) : undefined)).find((d) => d);
     if (door) {
       return () => {
         this.sentTo = door.id;
@@ -1571,17 +1572,6 @@ export class RoomScene {
     }
     const tapped = hits.map((pick) => this.houses?.tapped(pick.pickedMesh)).find((plot) => plot);
     return tapped && (() => this.plotClicked(tapped.plot, tapped.on));
-  }
-
-  /** The door whose ground a tap reaches, past the player's own cat, which stands before the door it means to take. */
-  private doorUnder(hits: readonly PickingInfo[], doors: ReadonlyMap<AbstractMesh, DoorView>, floors: ReadonlySet<AbstractMesh>, nearestProp: number): DoorView | undefined {
-    const ground = hits.find((pick) => pick.pickedMesh && floors.has(pick.pickedMesh));
-    const at = ground && ground.distance < nearestProp ? ground.pickedPoint : undefined;
-    const door = at && doorAt([...doors.values()], at.x, at.z);
-    if (!door) return undefined;
-    // Only its ground from a little before its spot on: the near edge lies behind the middle of a cat that has just come in by it.
-    const out = outwardOf(door.edge);
-    return (at.x - door.x) * out.x + (at.z - door.z) * out.z >= -door.radius * 0.7 ? door : undefined;
   }
 
   /** How many houses still wait to be drawn (for the end-to-end tests). */
@@ -2097,7 +2087,7 @@ export class RoomScene {
     const front = buildParts(this.scene, `${name}-front`, before, { moves: true, snow: this.snowy });
     if (front) front.parent = root;
     const hung = this.doorways?.add(placed, root, {
-      leaves: leavesOf(design), sill: { ...foot, y: Math.max(0, foot.y - 0.5) }, turn: 0, width, length: 2.2, glow: { colour: opening?.colour ?? "#ffd48a", day: 0.28, night: 0.85, answer: 0.35 },
+      leaves: leavesOf(design, door.hatchFacing ?? 0), sill: { ...foot, y: Math.max(0, foot.y - 0.5) }, turn: 0, width, length: 2.2, glow: { colour: opening?.colour ?? "#ffd48a", day: 0.28, night: 0.85, answer: 0.35 },
       outdoors: out && !own ? { width, height, at: foot } : undefined,
       seen: own ? through : undefined,
     });
