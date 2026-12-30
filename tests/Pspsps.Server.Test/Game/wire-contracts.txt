@@ -718,6 +718,7 @@ type WeatherView 1: Boolean Winter
 type WeatherView 2: DateTimeOffset Since
 type WeatherView 3: DateTimeOffset Until
 type WeatherView 4: Int32 Seed
+type WeatherView 5: String Climate
 type WeatherCarried 0: WeatherKind Kind
 type WeatherCarried 1: DateTimeOffset Since
 type WeatherCarried 2: DateTimeOffset Until
@@ -737,3 +738,59 @@ grain ISurfRideGrain 2: Task<Int32> Start(Int32 mode)
 grain ISurfRideGrain 2: Task<Boolean> Move(Int32 run, IReadOnlyList<Int32> moves)
 grain ISurfRideGrain 2: [Obsolete] Task<SurfPaid> Finish(Int32 run, Int32 ticks)
 grain ISurfRideGrain 2: Task<SurfPaid> FinishPaid(Int32 run, Int32 ticks)
+
+grain IRoomGrain 10: Task Cast(Guid playerId)
+grain IRoomGrain 10: Task Dress(OutfitView outfit)
+grain IRoomGrain 10: Task Emote(Guid playerId, String emote)
+grain IRoomGrain 10: Task Furnish(HomeView home)
+grain IRoomGrain 10: Task Leave(Guid playerId, String session)
+grain IRoomGrain 10: Task Move(Guid playerId, Double x, Double z)
+grain IRoomGrain 10: Task Rename(Guid playerId, String displayName)
+grain IRoomGrain 10: Task Say(Guid playerId, String text)
+grain IRoomGrain 10: Task SendOut(IReadOnlyList<Guid> playerIds, String message)
+grain IRoomGrain 10: Task<Boolean> Has(Guid playerId, String session)
+grain IRoomGrain 10: Task<DoorTarget> LeaveThrough(Guid playerId, String session, String doorId)
+grain IRoomGrain 10: Task<IReadOnlyList<ChatView>> RecentChat()
+grain IRoomGrain 10: Task<IReadOnlyList<Guid>> CatsHere()
+grain IRoomGrain 10: Task<IReadOnlyList<String>> Renew(IReadOnlyList<PlayerSession> sessions)
+grain IRoomGrain 10: Task<ReelView> Reel(Guid playerId)
+grain IRoomGrain 10: Task<RoomSnapshot> Join(PlayerCard player, String session, String throughDoor)
+grain IRoomGrain 10: Task<String> WhereIs(Guid playerId, String session)
+grain IRoomGrain 10: Task<IReadOnlyList<ChatView>> RecentChatHeardBy(Guid playerId)
+grain IRoomGrain 10: Task<RoomSnapshot> GoToCat(PlayerCard player, String session, Guid friendId)
+grain IRoomGrain 10: Task PlayTrack(Guid playerId, String track)
+grain IRoomGrain 10: Task<IReadOnlyList<PatchView>> MushroomsInReach(Guid playerId)
+grain IRoomGrain 10: Task ThrowAt(Guid playerId, Double x, Double z)
+grain IRoomGrain 10: Task GiveTour(Guid playerId)
+grain IRoomGrain 10: Task<RoomSnapshot> JoinAt(PlayerCard player, String session, String throughDoor, Double x, Double z)
+
+grain ICartRunGrain 2: [Obsolete] Task Start()
+grain ICartRunGrain 2: Task StartRun(Int32 run)
+grain ICartRunGrain 2: [Obsolete] Task<Int32> Finish(Int32 score)
+grain ICartRunGrain 2: Task<Int32> FinishPaid(Int32 run, Int32 score)
+
+grain ICatnipHaulGrain 2: [Obsolete] Task Start()
+grain ICatnipHaulGrain 2: Task StartRun(Int32 run)
+grain ICatnipHaulGrain 2: [Obsolete] Task<Int32> Finish(Int32 score)
+grain ICatnipHaulGrain 2: Task<Int32> FinishPaid(Int32 run, Int32 score)
+
+grain IPizzaShiftGrain 2: [Obsolete] Task Start()
+grain IPizzaShiftGrain 2: Task StartRun(Int32 run)
+grain IPizzaShiftGrain 2: [Obsolete] Task<Int32> Finish(Int32 score)
+grain IPizzaShiftGrain 2: Task<Int32> FinishPaid(Int32 run, Int32 score)
+
+grain ITubeRideGrain 2: [Obsolete] Task Start()
+grain ITubeRideGrain 2: Task StartRun(Int32 run)
+grain ITubeRideGrain 2: [Obsolete] Task<Int32> Finish(Int32 score)
+grain ITubeRideGrain 2: Task<Int32> FinishPaid(Int32 run, Int32 score)
+
+grain IHerdingGrain 2: [Obsolete] Task Start()
+grain IHerdingGrain 2: Task StartRun(Int32 run)
+grain IHerdingGrain 2: [Obsolete] Task<Int32> Finish(Int32 caught, Int32 halfSecondsLeft)
+grain IHerdingGrain 2: Task<Int32> FinishPaid(Int32 run, Int32 caught, Int32 halfSecondsLeft)
+
+grain IDjMixGrain 2: [Obsolete] Task Start()
+grain IDjMixGrain 2: Task StartRun(Int32 run)
+grain IDjMixGrain 2: Task Play(Int32 loops)
+grain IDjMixGrain 2: [Obsolete] Task<Int32> Finish()
+grain IDjMixGrain 2: Task<Int32> FinishPaid(Int32 run)

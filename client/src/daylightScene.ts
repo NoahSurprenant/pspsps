@@ -14,7 +14,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import type { Scene } from "@babylonjs/core/scene";
 import { daylight, gradingTable, isNeutral, neutral, skyColour, type Daylight } from "./daylight";
 import { addPools, haloShape, type GlowSpot, type LightPool } from "./lampGlow";
-import { withWeather } from "./weather";
+import { rainColour, withWeather } from "./weather";
 import type { WeatherLight } from "./weatherScene";
 
 /** How bright a halo is with the lamps fully lit: soft, never a white blot. */
@@ -42,6 +42,8 @@ export class OutdoorLight {
   private minute = Number.NaN;
   private weather = "";
   private light: Daylight = neutral;
+  /** What colour rain is in the light now (rainColour); another list whenever the light changes. */
+  rain: readonly [number, number, number] = rainColour(neutral, 0);
   private readonly halos: Mesh | undefined;
   private table: RawTexture | RawTexture3D | undefined;
 
@@ -68,6 +70,7 @@ export class OutdoorLight {
     this.weather = mood;
     const hourLight = daylight(minute / 60);
     this.light = weather ? withWeather(hourLight, weather.kind, Math.round(weather.intensity * 40) / 40, Math.round(weather.flash * 20) / 20) : hourLight;
+    this.rain = rainColour(this.light, hourLight.glow, weather?.flash);
     this.grade();
     this.drawSky();
     if (this.halos?.material) {

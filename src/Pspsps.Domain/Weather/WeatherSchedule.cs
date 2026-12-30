@@ -20,6 +20,9 @@ public static class WeatherSchedule
     /// <summary>What an admin starting a shower or a storm in winter is told.</summary>
     public const string NoRainInWinter = "In winter it snows instead of raining.";
 
+    /// <summary>What an admin starting any weather in a world whose climate is one weather for good is told.</summary>
+    public const string NeverChangesHere = "The weather in this world never changes, so none can be started here.";
+
     private static readonly Dictionary<WeatherKind, (TimeSpan Shortest, TimeSpan Longest)> Lengths = new()
     {
         [WeatherKind.Clear] = (TimeSpan.FromMinutes(10), ClearLongest),

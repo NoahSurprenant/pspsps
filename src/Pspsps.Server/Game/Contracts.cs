@@ -149,8 +149,9 @@ public sealed record ThrowView(
 
 /// <summary>
 /// The weather over a world (<see cref="WeatherSpell"/>): "clear", "rain", "storm" or "snow", from when until when, the seed
-/// every browser draws it from alike (when lightning strikes), and whether it is winter (snow on the ground, snowballs). The
-/// hub puts it in a room's snapshot; a room's grain never sets it.
+/// every browser draws it from alike (when lightning strikes), and whether it is winter (snow on the ground, snowballs).
+/// <see cref="Climate"/> says the world is one where the weather never changes ("sunny", which the browser then lights as full
+/// day too, or "rainy"); null for the calendar's. The hub puts it in a room's snapshot; a room's grain never sets it.
 /// </summary>
 [GenerateSerializer, Immutable]
 public sealed record WeatherView(
@@ -158,8 +159,37 @@ public sealed record WeatherView(
     [property: Id(1)] bool Winter,
     [property: Id(2)] DateTimeOffset Since,
     [property: Id(3)] DateTimeOffset Until,
-    [property: Id(4)] int Seed)
+    [property: Id(4)] int Seed,
+    [property: Id(5)] string? Climate = null)
 {
+    private static readonly WeatherView Sunny = Lasting(WeatherKind.Clear, WorldClimate.Sunny);
+
+    private static readonly WeatherView Rainy = Lasting(WeatherKind.Rain, WorldClimate.Rainy);
+
+    /// <summary>
+    /// The weather of a world of <paramref name="climate"/> where it never changes: always the same, so nobody needs to ask that
+    /// world's grain. Null for the calendar's, whose grain knows.
+    /// </summary>
+    public static WeatherView? For(WorldClimate climate) => climate switch
+    {
+        WorldClimate.Sunny => Sunny,
+        WorldClimate.Rainy => Rainy,
+        _ => null,
+    };
+
+    /// <summary>The climate's name, as the browser gets it; null for the calendar's.</summary>
+    public static string? NameOf(WorldClimate climate) => climate switch
+    {
+        WorldClimate.Sunny => "sunny",
+        WorldClimate.Rainy => "rainy",
+        _ => null,
+    };
+
+    // Long under way and with no end in sight, so it never fades in or out.
+    private static WeatherView Lasting(WeatherKind kind, WorldClimate climate) => new(
+        WeatherSchedule.NameOf(kind), false,
+        new DateTimeOffset(2000, 1, 1, 0, 0, 0, TimeSpan.Zero), new DateTimeOffset(2100, 1, 1, 0, 0, 0, TimeSpan.Zero), 0, NameOf(climate));
+
     public static WeatherView From(WeatherSpell spell, bool winter)
     {
         ArgumentNullException.ThrowIfNull(spell);
@@ -1090,7 +1120,7 @@ public sealed record CatchView(
 [GenerateSerializer, Immutable]
 public sealed record RoomLink([property: Id(0)] string Id, [property: Id(1)] string Name);
 
-public sealed record WorldSummary(string Id, string Name, int Population, int Capacity);
+public sealed record WorldSummary(string Id, string Name, int Population, int Capacity, string? Climate = null);
 
 /// <summary>Raised by grains for anything the player did wrong; the hub shows the message.</summary>
 [GenerateSerializer]

@@ -504,4 +504,20 @@ public sealed class OverworldTests
             .Select(cat => cat.PlayerId);
         Assert.That(heard, Is.EquivalentTo(wouldHear));
     }
+
+    [Test]
+    public void ACatComingBack_StandsWhereItStood_OnlyOnTheGroundOfTheRoomItWasIn()
+    {
+        var world = new OverworldState(Space(), 300);
+        Position Arrives(string room, Position at) =>
+            world.Join(Guid.NewGuid(), "Cat", FurColor.Orange, "s-" + Guid.NewGuid(), Now, room, at: at).Position;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Arrives("east", new Position(38, 3)), Is.EqualTo(new Position(38, 3)));
+            Assert.That(Arrives("east", new Position(3, 3)), Is.EqualTo(new Position(30, 10)), "a spot of the other room");
+            Assert.That(Arrives("east", new Position(50, 3)), Is.EqualTo(new Position(30, 10)), "off the world");
+            Assert.That(Arrives("west", new Position(double.NaN, 3)), Is.EqualTo(new Position(10, 10)));
+        });
+    }
 }

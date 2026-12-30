@@ -119,6 +119,59 @@ describe("coming back to a world after a drop", () => {
   });
 });
 
+describe("going back to where the tab was", () => {
+  const place = { worldId: "tabby", roomId: "cafe", spot: { x: 2, z: -1 }, tab: "before" };
+
+  it("asks for the room and the spot, as the tab the page before it was, then as itself", async () => {
+    const { game, hubs } = connection([true]);
+    await game.start();
+    hub(hubs, 0).answer = () => ({ roomId: "cafe", tab: "now" });
+
+    await game.returnTo(place);
+    await game.returnTo({ worldId: "tabby", roomId: "home", home: "owner" });
+
+    expect(hub(hubs, 0).asked).toEqual([
+      ["ReturnToPlace", "tabby", "before", "cafe", null, 2, -1],
+      ["ReturnToPlace", "tabby", "now", "home", "owner", null, null],
+    ]);
+    expect(game.knownAs).toBe("now");
+  });
+
+  it("goes by the world's first room on a server that doesn't know of it yet, during an update", async () => {
+    const { game, hubs } = connection([true]);
+    await game.start();
+    hub(hubs, 0).answer = (method) => {
+      if (method === "ReturnToPlace") throw new Error("HubException: Method does not exist.");
+      return { roomId: method === "GoToRoom" ? "cafe" : "town-square" };
+    };
+
+    expect(await game.returnTo(place)).toEqual({ roomId: "cafe" });
+    expect(hub(hubs, 0).asked.slice(1)).toEqual([["ReturnToWorld", "tabby", "before"], ["GoToRoom", "cafe"]]);
+  });
+
+  it("stays in that first room when the old server refuses the room it was in", async () => {
+    const { game, hubs } = connection([true]);
+    await game.start();
+    hub(hubs, 0).answer = (method) => {
+      if (method === "ReturnToPlace") throw new Error("HubException: Method does not exist.");
+      if (method === "VisitHome") throw new Error("HubException: That home is closed.");
+      return { roomId: "town-square" };
+    };
+
+    expect(await game.returnTo({ worldId: "tabby", roomId: "home", home: "owner" })).toEqual({ roomId: "town-square" });
+  });
+
+  it("says why when it is refused", async () => {
+    const { game, hubs } = connection([true]);
+    await game.start();
+    hub(hubs, 0).answer = () => {
+      throw new Error("HubException: Tabby is full. Try another world.");
+    };
+
+    await expect(game.returnTo(place)).rejects.toThrow("full");
+  });
+});
+
 describe("the hub's transport", () => {
   it("is a WebSocket straight away, with no negotiate request: it stays on the pod it opened on", async () => {
     const { game, hubs } = connection([true]);

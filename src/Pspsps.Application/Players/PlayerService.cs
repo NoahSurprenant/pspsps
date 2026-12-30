@@ -273,7 +273,7 @@ internal sealed class PlayerService(
 
     // One statement adds the earning (coins = coins + n): two earnings at once (a tab replaced while its reel is paid, a
     // new tab on another pod) both count, and other saves of the player (a link, a rename) aren't refused because of it.
-    public async Task<PlayerProfile> EarnCoinsAsync(Guid playerId, int coins, CancellationToken cancellationToken)
+    public async Task PayAsync(Guid playerId, int coins, CancellationToken cancellationToken)
     {
         var earning = Player.Earning(coins);
         var paid = await db.Players
@@ -283,7 +283,11 @@ internal sealed class PlayerService(
         {
             throw new DomainException("Your cat wasn't found. Sign in again.");
         }
+    }
 
+    public async Task<PlayerProfile> EarnCoinsAsync(Guid playerId, int coins, CancellationToken cancellationToken)
+    {
+        await PayAsync(playerId, coins, cancellationToken);
         // The total as saved now: with any other earning that landed meanwhile.
         return await FindAsync(playerId, cancellationToken)
             ?? throw new DomainException("Your cat wasn't found. Sign in again.");

@@ -299,6 +299,25 @@ public sealed class PlayerServiceTests
         Assert.That(db.ChangeTracker.HasChanges(), Is.False, "the new player is still waiting to be saved");
     }
 
+    /// <summary>A payment that had to be read back after it was saved could fail once paid, and be made again.</summary>
+    [Test]
+    public async Task Pay_SavesTheCoins_AndReadsNothingAfter()
+    {
+        var guest = await Game.Get<IPlayerService>().CreateGuestAsync(CancellationToken.None);
+        var reads = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        await using var db = new PspspsDbContext(new DbContextOptionsBuilder<PspspsDbContext>()
+            .UseNpgsql(PostgresFixture.ConnectionString)
+            .UseSnakeCaseNamingConvention()
+            .AddInterceptors(new ShopTests.Statements(reads))
+            .Options);
+
+        await new PlayerService(db, TimeProvider.System, Random.Shared, Game.Get<IAdmins>(), Game.Get<IChatFilterProvider>())
+            .PayAsync(guest.Id, 7, CancellationToken.None);
+
+        Assert.That(reads, Is.Empty);
+        Assert.That((await Game.Get<IPlayerService>().FindAsync(guest.Id, CancellationToken.None))?.Coins, Is.EqualTo(guest.Coins + 7));
+    }
+
     [Test]
     public async Task EarnCoins_TwoEarningsForOnePlayerAtOnce_BothCount()
     {
