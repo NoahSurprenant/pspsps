@@ -24173,6 +24173,136 @@
                 "#bfe3f2",
                 "#ffffff"
               ]
+            },
+            {
+              "shape": "box",
+              "width": 3.3,
+              "height": 0.14,
+              "depth": 0.5,
+              "at": [
+                -5.65,
+                -0.2,
+                -8.85
+              ],
+              "colour": "#a9744a",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 3.1,
+              "height": 0.05,
+              "depth": 0.36,
+              "at": [
+                -5.65,
+                -0.115,
+                -8.8
+              ],
+              "colour": "#f4f9fd",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 3.3,
+              "height": 0.14,
+              "depth": 0.5,
+              "at": [
+                -5.65,
+                -0.44,
+                -9.57
+              ],
+              "colour": "#a9744a",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 3.1,
+              "height": 0.05,
+              "depth": 0.36,
+              "at": [
+                -5.65,
+                -0.355,
+                -9.52
+              ],
+              "colour": "#f4f9fd",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 3.3,
+              "height": 0.14,
+              "depth": 0.5,
+              "at": [
+                -5.65,
+                -0.68,
+                -10.29
+              ],
+              "colour": "#a9744a",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 3.1,
+              "height": 0.05,
+              "depth": 0.36,
+              "at": [
+                -5.65,
+                -0.595,
+                -10.24
+              ],
+              "colour": "#f4f9fd",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 3.3,
+              "height": 0.14,
+              "depth": 0.5,
+              "at": [
+                -5.65,
+                -0.92,
+                -11.01
+              ],
+              "colour": "#a9744a",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 3.1,
+              "height": 0.05,
+              "depth": 0.36,
+              "at": [
+                -5.65,
+                -0.835,
+                -10.96
+              ],
+              "colour": "#f4f9fd",
+              "outlined": false
+            },
+            {
+              "shape": "box",
+              "width": 3.3,
+              "height": 0.14,
+              "depth": 0.5,
+              "at": [
+                -5.65,
+                -1.16,
+                -11.73
+              ],
+              "colour": "#a9744a",
+              "outlined": true
+            },
+            {
+              "shape": "box",
+              "width": 3.1,
+              "height": 0.05,
+              "depth": 0.36,
+              "at": [
+                -5.65,
+                -1.075,
+                -11.68
+              ],
+              "colour": "#f4f9fd",
+              "outlined": false
             }
           ]
         }

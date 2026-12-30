@@ -32,7 +32,7 @@ import { cycling, isCycling, liveParts, type Cycling } from "./liveParts";
 import { sceneryTarget } from "./walking";
 import { animationFor, Cat, facing, loadCatModel, MeowClip, type CatAnimation, type Outfit, type Wearing } from "./cat";
 import { outfitOf as outfitFrom } from "./outfit";
-import { cave, doorBox, doorTitle, halfWidthOf, hasDoorway, inBuilding, openLandscape, outwardOf, sealedTo } from "./doors";
+import { cave, doorAt, doorBox, doorTitle, halfWidthOf, hasDoorway, inBuilding, openLandscape, outwardOf, sealedTo } from "./doors";
 import { indoorDoorway, isDoorFront, isSecretWay, leavesOf, opening as doorOpen, phaseOf, throughAndBefore, type Outdoors } from "./doorways";
 import { Doorways, type Glow } from "./doorwayScene";
 import { onAnotherRoom, sceneryFor } from "./scenery";
@@ -785,7 +785,7 @@ export class RoomScene {
       const ownCat = this.playerId !== undefined && catIds.includes(this.playerId) ? this.playerId : undefined;
       const pondHit = pondTapped(hits.map((pick) => pick.pickedMesh), ponds, jetties, ownCat !== undefined);
       const onProps = hits.filter((pick) => pick.pickedMesh && decor.includes(pick.pickedMesh) && pick.pickedPoint);
-      const wayIn = this.wayIn(hits, doors, onProps[0]?.distance ?? Infinity);
+      const wayIn = this.wayIn(hits, doors, floors, onProps[0]?.distance ?? Infinity);
       const ground = hits.find((pick) => pick.pickedMesh && floors.has(pick.pickedMesh))?.pickedPoint;
       // The stand, tapped, or the floor it stands on (it is small, to tap on a phone).
       const pickedProp = [...onProps.map((pick) => pick.pickedPoint), ground]
@@ -1559,10 +1559,10 @@ export class RoomScene {
   }
 
   /** What a tap does that is on a door, or on a plot of the lane: its house, its mailbox or its sign. */
-  private wayIn(hits: readonly PickingInfo[], doors: ReadonlyMap<AbstractMesh, DoorView>, nearestProp: number): (() => void) | undefined {
+  private wayIn(hits: readonly PickingInfo[], doors: ReadonlyMap<AbstractMesh, DoorView>, floors: ReadonlySet<AbstractMesh>, nearestProp: number): (() => void) | undefined {
     // A doorway behind a prop leaves the tap to the prop; a hatch in the floor, however little of it shows, does not.
     const door = hits.filter((pick) => !pick.pickedMesh?.name.startsWith("door") || pick.distance < nearestProp)
-      .map((pick) => (pick.pickedMesh ? doors.get(pick.pickedMesh) : undefined)).find((d) => d);
+      .map((pick) => (pick.pickedMesh ? doors.get(pick.pickedMesh) : undefined)).find((d) => d) ?? this.doorUnder(hits, doors, floors, nearestProp);
     if (door) {
       return () => {
         this.sentTo = door.id;
@@ -1571,6 +1571,13 @@ export class RoomScene {
     }
     const tapped = hits.map((pick) => this.houses?.tapped(pick.pickedMesh)).find((plot) => plot);
     return tapped && (() => this.plotClicked(tapped.plot, tapped.on));
+  }
+
+  /** The door whose ground a tap reaches, past the player's own cat, which stands before the door it means to take. */
+  private doorUnder(hits: readonly PickingInfo[], doors: ReadonlyMap<AbstractMesh, DoorView>, floors: ReadonlySet<AbstractMesh>, nearestProp: number): DoorView | undefined {
+    const ground = hits.find((pick) => pick.pickedMesh && floors.has(pick.pickedMesh));
+    const at = ground && ground.distance < nearestProp ? ground.pickedPoint : undefined;
+    return at ? doorAt([...doors.values()], at.x, at.z) : undefined;
   }
 
   /** How many houses still wait to be drawn (for the end-to-end tests). */
