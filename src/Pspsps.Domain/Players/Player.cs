@@ -22,6 +22,7 @@ public sealed partial class Player
         FurColor = furColor;
         IsGuest = isGuest;
         CreatedAt = now;
+        LastSeen = now;
         // The coat a cat is born with is its own: wearing another one later, it can always go back to it.
         _items.Add(new OwnedItem(ShopCatalog.FurOf(furColor).Id, now));
         // And so is its bed, for its home: no home starts with nothing to put in it.
@@ -117,6 +118,15 @@ public sealed partial class Player
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>
+    /// When the player was last in the game, to within a few minutes: saved as a tab of theirs connects and closes, and now
+    /// and then while one is open, at most once every <see cref="SeenEvery"/>. Null for a cat not seen since this was kept.
+    /// </summary>
+    public DateTimeOffset? LastSeen { get; private set; }
+
+    /// <summary>A player seen again sooner than this isn't saved again.</summary>
+    public static readonly TimeSpan SeenEvery = TimeSpan.FromMinutes(1);
+
     public IReadOnlyCollection<PlayerLogin> Logins => _logins.AsReadOnly();
 
     /// <summary>When the player last renamed themself (<see cref="Rename"/>); null before their first. Not set by
@@ -160,7 +170,7 @@ public sealed partial class Player
         LoginProvider provider, string providerKey, string displayName, FurColor furColor, DateTimeOffset now)
     {
         var player = new Player(displayName, furColor, isGuest: false, now);
-        player._logins.Add(new PlayerLogin(provider, providerKey));
+        player._logins.Add(new PlayerLogin(provider, providerKey, now));
         return player;
     }
 
@@ -168,7 +178,7 @@ public sealed partial class Player
     /// Adds a Discord or Google login to this cat. A guest who gains one stops being a guest: the cat, its coins and
     /// everything else stay as they are. A cat has at most one login per provider.
     /// </summary>
-    public void LinkLogin(LoginProvider provider, string providerKey)
+    public void LinkLogin(LoginProvider provider, string providerKey, DateTimeOffset now)
     {
         if (!Enum.IsDefined(provider))
         {
@@ -180,8 +190,19 @@ public sealed partial class Player
             throw new DomainException($"This cat already has a {provider} login.");
         }
 
-        _logins.Add(new PlayerLogin(provider, providerKey));
+        _logins.Add(new PlayerLogin(provider, providerKey, now));
         IsGuest = false;
+    }
+
+    /// <summary>
+    /// The player signed in with their login from <paramref name="provider"/> at <paramref name="now"/>, which calls the
+    /// account <paramref name="name"/> (and gave <paramref name="email"/>, if it gives one): kept for the admins.
+    /// </summary>
+    public void SignedInWith(LoginProvider provider, string? name, string? email, DateTimeOffset now)
+    {
+        var login = _logins.Find(l => l.Provider == provider) ?? throw new DomainException($"This cat has no {provider} login.");
+        login.Used(name, email, now);
+        LastSeen = now;
     }
 
     /// <summary>Whether the cat already signs in with an account from <paramref name="provider"/> (one per provider).</summary>

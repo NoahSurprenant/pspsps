@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
+using Pspsps.Domain.Moderation;
 using Pspsps.Server.Moderation;
 using Pspsps.Server.Telemetry;
 
@@ -110,6 +111,35 @@ public sealed class ClientAddressesTests
         http.Connection.RemoteIpAddress = IPAddress.Parse(address);
 
         Assert.That(Addresses.HashOf(http), Is.EqualTo(Hash(address)));
+    }
+
+    [TestCase("192.0.2.1", "192.0.2.1", false)]
+    [TestCase("::ffff:192.0.2.1", "192.0.2.1", false)]
+    [TestCase("2001:db8:1:2::1", "2001:db8:1:2::1", false)]
+    [TestCase("192.168.0.2", "192.168.0.2", true)]
+    [TestCase("fe80::1%3", "fe80::1", true)]
+    public void WhereARequestCameFrom_IsSeenWhole_ALocalAddressToo(string peer, string address, bool isLocal)
+    {
+        var http = new DefaultHttpContext();
+        http.Connection.RemoteIpAddress = IPAddress.Parse(peer);
+
+        Assert.That(Addresses.SightingOf(http), Is.EqualTo(new AddressSighting(Hash(peer), address, isLocal)));
+        Assert.That(ClientAddresses.Off.SightingOf(http), Is.Null, "nothing is kept with network bans off");
+        Assert.That(Addresses.SightingOf(new DefaultHttpContext()), Is.Null, "no address");
+    }
+
+    [TestCase(" 192.0.2.1 ", "192.0.2.1")]
+    [TestCase("2001:db8:1:2:aaaa::1", "2001:db8:1:2::1")]
+    [TestCase("192.0.2.", null)]
+    [TestCase("12", null)]
+    [TestCase("Felix", null)]
+    [TestCase("[2001:db8::1]", null)]
+    [TestCase("", null)]
+    [TestCase(null, null)]
+    public void AnAddressSomeoneWrites_IsLookedForByItsNetwork(string? text, string? sameNetwork)
+    {
+        Assert.That(Addresses.HashOfText(text), Is.EqualTo(sameNetwork is null ? null : Hash(sameNetwork)));
+        Assert.That(ClientAddresses.Off.HashOfText(text), Is.Null);
     }
 
     [Test]

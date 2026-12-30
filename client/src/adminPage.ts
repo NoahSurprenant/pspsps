@@ -1,9 +1,11 @@
-import { el } from "./dom";
 import {
-  decidedMessage, decisionChoices, decisionRequest, liftLabel, logLine, networkBanLine, networkLiftText, reportFacts,
-  reportHeading, sanctionLine, when, type AdminOverview, type NetworkBan, type OpenReport, type SanctionedPlayer,
+  decidedMessage, decisionRequest, logLine, networkBanLine, reportFacts, reportHeading, when,
+  type AdminOverview, type NetworkBan, type OpenReport, type SanctionedPlayer,
 } from "./admin";
-import { maxReasonLength } from "./moderation";
+import { ask, button, decisionForm, link, messageOf, playerLink, section, standingWithLift } from "./adminParts";
+import { playerIn, type PlayerRecord } from "./adminPlayers";
+import { PlayersList, playerView } from "./adminPlayersView";
+import { el } from "./dom";
 import { startTelemetry } from "./telemetry/core";
 
 // Its uncaught errors go to the browser's telemetry, when on. Not its calls' spans or failures: their paths carry player
@@ -12,8 +14,9 @@ import { startTelemetry } from "./telemetry/core";
 startTelemetry({ performance: false });
 
 // The admin page (/admin): the open reports, oldest first, each with its chat and what to do about it; who is banned or
-// muted now, each with Lift; and what admins did lately. Plain HTML, read from
-// /api/admin/overview; the server serves this page to admins only.
+// muted now, each with Lift; every player, searched and paged; and what admins did lately. A player's name leads to their
+// own page (#player=<id>): all the game knows of them. Plain HTML, read from /api/admin/overview and /api/admin/players; the
+// server serves this page to admins only.
 
 const root = document.querySelector<HTMLElement>("#ui");
 if (!root) {
@@ -23,16 +26,78 @@ if (!root) {
 const status = el("p", { className: "status", id: "status" });
 status.setAttribute("role", "status");
 const content = el("div", { className: "content" });
-root.replaceChildren(el("div", { className: "admin" },
+const onePlayer = el("div", { className: "content one-player" });
+onePlayer.hidden = true;
+const players = new PlayersList(say);
+const page = el("div", { className: "admin" },
   el("header", {},
     el("h1", { text: "Moderation" }),
+    link("Players", "#players-title"),
     link("Room editor", "/admin/rooms"),
     link("Back to the game", "/")),
   status,
   content,
-));
+  onePlayer,
+);
+root.replaceChildren(page);
+
+/** The player whose page is open, and how far the lists were scrolled as it opened. */
+let shown: string | undefined;
+let scrolled = 0;
 
 void load();
+void players.load();
+void route();
+window.addEventListener("hashchange", () => {
+  say("");
+  void route();
+});
+
+/** Shows the player the page's address names, or the lists; back at the lists, where they were left. */
+async function route(): Promise<void> {
+  const before = shown;
+  if (before === undefined) scrolled = page.scrollTop;
+  shown = playerIn(location.hash);
+  if (shown !== undefined) {
+    content.hidden = true;
+    onePlayer.hidden = false;
+    onePlayer.replaceChildren(el("p", { text: "Looking…" }));
+    page.scrollTop = 0;
+    if (await openPlayer(shown)) document.getElementById("player-title")?.focus({ preventScroll: true });
+    return;
+  }
+  onePlayer.hidden = true;
+  onePlayer.replaceChildren();
+  content.hidden = false;
+  if (before !== undefined) {
+    if (location.hash === "#players-title") {
+      document.getElementById("players-title")?.focus();
+    } else {
+      page.scrollTop = scrolled;
+      document.getElementById(`player-${before}`)?.focus({ preventScroll: true });
+    }
+    // Something may have been done on the player's page.
+    await Promise.all([load(), players.load()]);
+  }
+}
+
+/** Reads the player's page again; whether it is shown (not when another was opened meanwhile). */
+async function openPlayer(playerId: string): Promise<boolean> {
+  const back = el("nav", {}, link("‹ All players", "#players"));
+  back.setAttribute("aria-label", "Back");
+  try {
+    const record = await ask<PlayerRecord>(`/api/admin/players/${encodeURIComponent(playerId)}`);
+    if (shown !== playerId) return false;
+    onePlayer.replaceChildren(back, ...playerView(record, say, async (message) => {
+      say(message);
+      if (await openPlayer(playerId)) document.getElementById("moderation-title")?.focus();
+    }));
+    return true;
+  } catch (error) {
+    if (shown === playerId) onePlayer.replaceChildren(back, el("p", { text: messageOf(error) }));
+    return false;
+  }
+}
 
 /** Reads the page's lists again, and shows them. */
 async function load(): Promise<void> {
@@ -47,7 +112,7 @@ async function load(): Promise<void> {
     }
     show((await response.json()) as AdminOverview);
   } catch (error) {
-    say(error instanceof Error ? error.message : String(error));
+    say(messageOf(error));
   }
 }
 
@@ -64,8 +129,9 @@ function show(overview: AdminOverview): void {
         : el("ul", { className: "list" }, ...overview.sanctioned.map(sanctioned))),
     // Shown only with some: most servers never ban a network.
     ...(overview.networkBans.length === 0 ? [] : [section("networks", "Banned networks",
-      el("p", { className: "quiet", text: "By a label from a keyed hash: the server never keeps addresses." }),
+      el("p", { className: "quiet", text: "By a label, from a keyed hash of the address." }),
       el("ul", { className: "list" }, ...overview.networkBans.map(networkBan)))]),
+    players.element,
     section("recent", "What admins did lately",
       overview.recent.length === 0
         ? el("p", { text: "Nothing yet." })
@@ -92,35 +158,23 @@ function openReport(report: OpenReport): HTMLElement {
       return item;
     }));
 
-  const reason = el("input", { id: `reason-${report.id}` });
-  reason.maxLength = maxReasonLength;
-  reason.autocomplete = "off";
-  const reasonLabel = el("label", { text: "Why (the player is shown this)" });
-  reasonLabel.htmlFor = reason.id;
-  const choice = el("select", { id: `decision-${report.id}` });
-  for (const { value, label } of decisionChoices) {
-    const option = el("option", { text: label });
-    option.value = value;
-    choice.append(option);
-  }
-  const choiceLabel = el("label", { text: "Do" });
-  choiceLabel.htmlFor = choice.id;
-  choice.setAttribute("aria-label", `What to do about ${report.reportedName}`);
-
-  const act = button("Act", () => void decide(report, choice.value, reason, act));
-  act.id = `act-${report.id}`;
-  act.setAttribute("aria-label", `Act on ${reportHeading(report)}`);
-  const dismiss = button("Dismiss", () => void decide(report, "dismiss", reason, dismiss), "quiet");
-  dismiss.id = `dismiss-${report.id}`;
-  dismiss.setAttribute("aria-label", `Dismiss ${reportHeading(report)}`);
-
+  const heading = el("h3", {},
+    playerLink({ playerId: report.reporterId, displayName: report.reporterName }), document.createTextNode(" reported "),
+    playerLink({ playerId: report.reportedId, displayName: report.reportedName }));
   return el("li", { className: "report" },
-    el("h3", { text: reportHeading(report) }),
+    heading,
     el("p", { text: reportFacts(report) }),
     ...(report.note ? [el("p", { className: "note", text: `"${report.note}"` })] : []),
     chat,
-    el("div", { className: "field" }, reasonLabel, reason),
-    el("div", { className: "row" }, choiceLabel, choice, act, dismiss),
+    ...decisionForm(
+      { id: report.id, name: report.reportedName, actName: `Act on ${reportHeading(report)}` },
+      (choice, reason, pressed) => void decide(report, choice, reason, pressed),
+      (reason) => {
+        const dismiss = button("Dismiss", () => void decide(report, "dismiss", reason, dismiss), "quiet");
+        dismiss.id = `dismiss-${report.id}`;
+        dismiss.setAttribute("aria-label", `Dismiss ${reportHeading(report)}`);
+        return [dismiss];
+      }),
   );
 }
 
@@ -133,57 +187,24 @@ async function decide(report: OpenReport, choice: string, reason: HTMLInputEleme
   }
   pressed.disabled = true;
   try {
-    await post(`/api/admin/reports/${encodeURIComponent(report.id)}/decide`, request);
+    await ask(`/api/admin/reports/${encodeURIComponent(report.id)}/decide`, request);
     say(decidedMessage(choice, report));
   } catch (error) {
-    say(error instanceof Error ? error.message : String(error));
+    say(messageOf(error));
     pressed.disabled = false;
     return;
   }
   await load();
 }
 
-// A change from this page; throws with the server's message when it's refused.
-async function post(url: string, body: unknown): Promise<void> {
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!response.ok) {
-    const refusal = (await response.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(refusal?.message ?? `That didn't work (${response.status}).`);
-  }
-}
-
-function button(text: string, onClick: () => void, className = ""): HTMLButtonElement {
-  const element = el("button", { text, className });
-  element.type = "button";
-  element.addEventListener("click", onClick);
-  return element;
-}
-
 function sanctioned(player: SanctionedPlayer): HTMLElement {
-  const lift = el("button", { text: "Lift", id: `lift-${player.playerId}` });
-  lift.type = "button";
-  lift.setAttribute("aria-label", liftLabel(player));
-  // The networks banned with them: offered with Lift, checked.
-  const offer = networkLiftText(player);
-  const networks = el("input", { id: `lift-networks-${player.playerId}` });
-  networks.type = "checkbox";
-  networks.checked = true;
-  lift.addEventListener("click", () => void liftFor(player, lift, offer !== undefined && networks.checked));
   return el("li", { className: "player" },
-    el("h3", { text: player.displayName }),
-    ...(player.ban ? [el("p", { text: sanctionLine("Banned", player.ban) })] : []),
-    ...(player.mute ? [el("p", { text: sanctionLine("Muted", player.mute) })] : []),
+    el("h3", {}, playerLink(player)),
     el("p", { className: "id" }, el("span", { text: "Player ID " }), el("code", { text: player.playerId })),
-    // The whole row is the checkbox (admin.css .check), a single label: big enough to tap, and its font at least
-    // 16px so iOS doesn't zoom in on it.
-    ...(offer
-      ? [el("label", { className: "check" }, networks, el("span", { className: "mark" }), el("span", { text: offer }))]
-      : []),
-    lift,
+    ...standingWithLift(player, async (message) => {
+      say(message);
+      await load();
+    }),
   );
 }
 
@@ -198,24 +219,10 @@ function networkBan(ban: NetworkBan): HTMLElement {
 async function liftNetwork(ban: NetworkBan, button: HTMLButtonElement): Promise<void> {
   button.disabled = true;
   try {
-    await post(`/api/admin/networks/${encodeURIComponent(ban.key)}/lift`, {});
+    await ask(`/api/admin/networks/${encodeURIComponent(ban.key)}/lift`, {});
     say(`${ban.playerName}'s network ${ban.label} can play again.`);
   } catch (error) {
-    say(error instanceof Error ? error.message : String(error));
-    button.disabled = false;
-  }
-  await load();
-}
-
-async function liftFor(player: SanctionedPlayer, button: HTMLButtonElement, liftNetworks: boolean): Promise<void> {
-  button.disabled = true;
-  try {
-    await post(`/api/admin/players/${encodeURIComponent(player.playerId)}/moderate`, { action: "lift", liftNetworks });
-    say(liftNetworks
-      ? `${player.displayName} can play and chat again, and so can their networks.`
-      : `${player.displayName} can play and chat again.`);
-  } catch (error) {
-    say(error instanceof Error ? error.message : String(error));
+    say(messageOf(error));
     button.disabled = false;
   }
   await load();
@@ -224,18 +231,3 @@ async function liftFor(player: SanctionedPlayer, button: HTMLButtonElement, lift
 function say(message: string): void {
   status.textContent = message;
 }
-
-function section(id: string, title: string, ...children: Node[]): HTMLElement {
-  const heading = el("h2", { text: title, id: `${id}-title` });
-  heading.tabIndex = -1;
-  const part = el("section", {}, heading, ...children);
-  part.setAttribute("aria-labelledby", heading.id);
-  return part;
-}
-
-function link(text: string, href: string): HTMLAnchorElement {
-  const anchor = el("a", { text });
-  anchor.href = href;
-  return anchor;
-}
-

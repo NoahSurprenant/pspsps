@@ -56,7 +56,7 @@ public static class AuthEndpoints
 
             if (intent.LinkToPlayer is { } playerId)
             {
-                return Results.Redirect(await LinkAsync(http.User, playerId, provider, key, players, ct));
+                return Results.Redirect(await LinkAsync(http.User, playerId, provider, key, external.Principal!, players, ct));
             }
 
             // From a banned network, only an admin signs in (the owner can't lock themself out), and a new login gets no
@@ -69,6 +69,7 @@ public static class AuthEndpoints
 
             var name = external.Principal!.FindFirstValue(ClaimTypes.Name);
             var player = await players.SignInWithLoginAsync(provider, key, name, ct);
+            await SignedInAsync(players, player.Id, provider, external.Principal!, ct);
             await networks.SeenAsync(http, player.Id);
             await http.SignInAsync(AuthSetup.GameScheme, PlayerClaims.For(player), AuthSetup.Persistent());
             return Results.Redirect(AuthRedirects.Home);
@@ -157,6 +158,13 @@ public static class AuthEndpoints
         return (MeView.From(player, moderation.IsAdmin(player.Id), standing), standing.Ban);
     }
 
+    // What the provider said of the account, with the scopes asked for anyway: its name, and its email when it gives one
+    // (Google does, Discord doesn't). Kept for the admins (docs/privacy.md).
+    private static Task SignedInAsync(
+        IPlayerService players, Guid playerId, LoginProvider provider, ClaimsPrincipal account, CancellationToken ct) =>
+        players.SignedInAsync(
+            playerId, provider, account.FindFirstValue(ClaimTypes.Name), account.FindFirstValue(ClaimTypes.Email), ct);
+
     private static string? SchemeFor(IReadOnlyList<string> providers, string provider) =>
         providers.FirstOrDefault(p => string.Equals(p, provider, StringComparison.OrdinalIgnoreCase));
 
@@ -166,7 +174,7 @@ public static class AuthEndpoints
     /// player stays signed in as themselves either way; a login that already has a cat is refused, never merged.
     /// </summary>
     private static async Task<string> LinkAsync(
-        ClaimsPrincipal user, Guid playerId, LoginProvider provider, string key, IPlayerService players,
+        ClaimsPrincipal user, Guid playerId, LoginProvider provider, string key, ClaimsPrincipal account, IPlayerService players,
         CancellationToken ct)
     {
         if (user.GetPlayerId() != playerId)
@@ -175,6 +183,11 @@ public static class AuthEndpoints
         }
 
         var outcome = await players.LinkLoginAsync(playerId, provider, key, ct);
+        if (outcome == LinkLoginOutcome.Linked)
+        {
+            await SignedInAsync(players, playerId, provider, account, ct);
+        }
+
         return outcome switch
         {
             LinkLoginOutcome.Linked => AuthRedirects.Linked,

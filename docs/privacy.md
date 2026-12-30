@@ -1,20 +1,30 @@
-# Privacy: networks
+# Privacy: what is kept about players
 
-What the server keeps about where players play from, for network bans (architecture.md, "Network bans").
+What the server keeps about who plays and where from, and who sees it: the game's admins, on `/admin` (architecture.md,
+"Moderation" and "Network bans"), and nobody else.
 
-- **What:** for each player, the networks they played from: a keyed hash of each (HMAC-SHA256 with the server's secret
-  `Moderation:AddressKey`) and when they were last seen on it. Never the address. An IPv4 address is hashed whole; an
-  IPv6 address by its first 64 bits (its /64), so it says no more than the household or phone network. Without the key,
-  a hash can't be turned back into an address, nor checked against one. Nothing is kept for an admin, nor for an
-  address that isn't on the internet (loopback, private and local ranges).
-- **When:** as a player makes a guest, signs in with Discord or Google, or connects to the game.
-- **How long:** 7 days after the player was last seen on that network; older ones are deleted every hour. Turning
-  network bans off deletes them all within the hour.
-- **Bans:** a banned network keeps its hash, the banned player it was banned with, why, by whom and until when (a day or
-  a week at most), until it ends or is lifted; then it is deleted too. The admins' audit trail keeps a label for it: the
-  first 8 hex digits of the hash.
-- **Who sees it:** admins, on a banned player's card and on `/admin`, by label only, with how many players were on each
-  network this week. Nobody sees an address.
-- **Logs and telemetry:** network bans log no address and no hash (a label at most). Separately, the server's request
-  logs carry the client address (the `ClientIp` property on each request's log events) for as long as the deployment
-  keeps its logs.
+- **Addresses.** For each player, the networks they played from in the last 7 days: the IP address they last used on each,
+  a keyed hash of the network (HMAC-SHA256 with the server's secret `Moderation:AddressKey`), and when they were first and
+  last seen on it. An IPv4 address is a network by itself; an IPv6 network is the address's first 64 bits (its /64), a
+  household or a phone. An address that isn't on the internet (loopback, private and local ranges) is kept too, marked as
+  local. So are admins' own.
+  - **When:** as a player makes a guest, signs in with Discord or Google, or connects to the game.
+  - **How long:** 7 days after the player was last seen on that network; older ones are deleted every hour, the address and
+    the hash together. Turning network bans off deletes them all within the hour, and none are kept while they are off.
+  - **What for:** so the admins can see where a player comes from and who else plays from there, and ban a banned player's
+    networks.
+- **Logins.** For each Discord or Google login: the provider's ID for the account, the name it gives the account, the email
+  only when the provider gives one unasked (Google does; Discord doesn't, and the game never asks it to), when it was linked, and
+  when it was last used. Kept as long as the player's cat. No password, token or secret of a login is kept.
+- **Visits.** When the player was last in the game, to within about 10 minutes, and when their cat was made. Only the last
+  time, not each visit. Kept as long as the player's cat.
+- **Bans.** A banned network keeps its hash, the banned player it was banned with, why, by whom and until when (a day or
+  a week at most), until it ends or is lifted; then it is deleted too. The admins' audit trail keeps a label for it, the
+  first 8 hex digits of the hash, never the address.
+- **Who sees it:** admins only. A player's page on `/admin` shows their addresses, their logins and the other players who
+  came from the same networks. A player's card, which players see, has none of it; an admin's view of it has the networks'
+  labels. Nothing of it is sent to any other player.
+- **Logs and telemetry:** none of this is written to the logs by the admin page or by network bans (a network's label at
+  most), and what an admin searches for is sent where request logs don't record it. Separately, the server's request logs
+  carry the client address (the `ClientIp` property on each request's log events) for as long as the deployment keeps its
+  logs.

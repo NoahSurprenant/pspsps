@@ -94,7 +94,7 @@ internal sealed class PlayerService(
 
         try
         {
-            player.LinkLogin(provider, providerKey);
+            player.LinkLogin(provider, providerKey, time.GetUtcNow());
         }
         catch (DomainException)
         {
@@ -124,6 +124,46 @@ internal sealed class PlayerService(
         }
 
         return LinkLoginOutcome.Linked;
+    }
+
+    public async Task SignedInAsync(
+        Guid playerId, LoginProvider provider, string? name, string? email, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; attempt <= LinkAttempts; attempt++)
+        {
+            var player = await db.Players.FirstOrDefaultAsync(p => p.Id == playerId, cancellationToken);
+            if (player is null || !player.HasLoginFrom(provider))
+            {
+                return;
+            }
+
+            player.SignedInWith(provider, name, email, time.GetUtcNow());
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                return;
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Coins or clothes changed as it was saved: read and done again.
+                db.Forget(player);
+            }
+        }
+    }
+
+    // One statement, whoever they are: another save of a player (a purchase, a rename) is never refused because of it.
+    public async Task SeenAsync(IReadOnlyCollection<Guid> playerIds, CancellationToken cancellationToken)
+    {
+        if (playerIds.Count == 0)
+        {
+            return;
+        }
+
+        var now = time.GetUtcNow();
+        var before = now - Player.SeenEvery;
+        await db.Players
+            .Where(p => playerIds.Contains(p.Id) && (p.LastSeen == null || p.LastSeen <= before))
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.LastSeen, now), cancellationToken);
     }
 
     public async Task<PlayerProfile> CreateGuestAsync(CancellationToken cancellationToken)

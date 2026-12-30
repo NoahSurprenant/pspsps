@@ -1,9 +1,10 @@
 namespace Pspsps.Domain.Moderation;
 
 /// <summary>
-/// A network a player played from lately, as a keyed hash (<see cref="AddressHash"/>), never the address: kept for
-/// <see cref="KeepFor"/> after it was last seen, so an admin can ban the networks of a player they ban, then forgotten.
-/// One per player and network.
+/// A network a player played from lately: its keyed hash (<see cref="AddressHash"/>), which is all a network's ban goes by,
+/// and the address itself (<see cref="Address"/>), for the admins to see. Kept for <see cref="KeepFor"/> after it was last
+/// seen, so an admin can see where a player came from, and ban the networks of a player they ban; then forgotten, the address
+/// with it. One per player and network.
 /// </summary>
 public sealed class PlayerAddress
 {
@@ -18,10 +19,13 @@ public sealed class PlayerAddress
         AddressHash = "";
     }
 
-    private PlayerAddress(Guid playerId, string addressHash, DateTimeOffset now)
+    private PlayerAddress(Guid playerId, AddressSighting seen, DateTimeOffset now)
     {
         PlayerId = playerId;
-        AddressHash = addressHash;
+        AddressHash = seen.Hash;
+        Address = seen.Address;
+        IsLocal = seen.IsLocal;
+        FirstSeen = now;
         LastSeen = now;
     }
 
@@ -30,23 +34,48 @@ public sealed class PlayerAddress
     /// <summary>The network's keyed hash (<see cref="AddressHashes"/>).</summary>
     public string AddressHash { get; private set; }
 
+    /// <summary>
+    /// The address the player last came from on this network (an IPv6 network has many). Null on a row from before addresses
+    /// were kept, until the player is seen on it again.
+    /// </summary>
+    public string? Address { get; private set; }
+
+    /// <summary>
+    /// Whether the address isn't on the internet (<see cref="AddressSighting.IsLocal"/>): shown to the admins, never banned.
+    /// </summary>
+    public bool IsLocal { get; private set; }
+
+    /// <summary>When the player was first seen on it, since it was last forgotten; null on a row from before this was kept.</summary>
+    public DateTimeOffset? FirstSeen { get; private set; }
+
     public DateTimeOffset LastSeen { get; private set; }
 
-    /// <summary>The player, seen on the network <paramref name="addressHash"/> at <paramref name="now"/>.</summary>
-    public static PlayerAddress Seen(Guid playerId, string addressHash, DateTimeOffset now) =>
+    /// <summary>The player, <paramref name="seen"/> on a network at <paramref name="now"/>.</summary>
+    public static PlayerAddress Seen(Guid playerId, AddressSighting seen, DateTimeOffset now) =>
         playerId == Guid.Empty
             ? throw new DomainException("That cat doesn't exist.")
-            : new PlayerAddress(playerId, AddressHashes.Valid(addressHash), now);
+            : new PlayerAddress(playerId, seen ?? throw new ArgumentNullException(nameof(seen)), now);
 
-    /// <summary>The player was seen on it again at <paramref name="now"/>: whether that changed anything to save.</summary>
-    public bool SeenAgain(DateTimeOffset now)
+    /// <summary>
+    /// The player was <paramref name="seen"/> on it again at <paramref name="now"/>: whether that changed anything to save
+    /// (once an hour, or the address of a row that has none).
+    /// </summary>
+    public bool SeenAgain(AddressSighting seen, DateTimeOffset now)
     {
-        if (now - LastSeen < SeenEvery)
+        ArgumentNullException.ThrowIfNull(seen);
+        if (seen.Hash != AddressHash)
+        {
+            throw new DomainException("That is another network.");
+        }
+
+        if (Address is not null && now - LastSeen < SeenEvery)
         {
             return false;
         }
 
-        LastSeen = now;
+        Address = seen.Address;
+        IsLocal = seen.IsLocal;
+        LastSeen = now > LastSeen ? now : LastSeen;
         return true;
     }
 
@@ -58,8 +87,37 @@ public sealed class PlayerAddress
 }
 
 /// <summary>
-/// A network as the server keeps it: a keyed hash (HMAC-SHA256, made by the server from the address and its secret key),
-/// 64 lowercase hex digits. Admins see only its first 8 (<see cref="Label"/>).
+/// Where a request came from, as the server read it: the network's keyed hash (<see cref="AddressHashes"/>), the address
+/// itself, and whether that address isn't on the internet (<see cref="IsLocal"/>: a private or loopback one, a local
+/// network's or a proxy's whose word the server doesn't take).
+/// </summary>
+public sealed record AddressSighting
+{
+    /// <summary>The longest address kept: an IPv6 address written out in full.</summary>
+    public const int MaxAddressLength = 45;
+
+    public AddressSighting(string hash, string address, bool isLocal = false)
+    {
+        Hash = AddressHashes.Valid(hash);
+        Address = address is { Length: > 0 and <= MaxAddressLength }
+            ? address
+            : throw new DomainException("That isn't an address.");
+        IsLocal = isLocal;
+    }
+
+    public string Hash { get; }
+
+    public string Address { get; }
+
+    public bool IsLocal { get; }
+
+    /// <summary>Says nothing of the address: a sighting written to a log by mistake gives nobody's away.</summary>
+    public override string ToString() => nameof(AddressSighting);
+}
+
+/// <summary>
+/// A network as its ban goes by it: a keyed hash (HMAC-SHA256, made by the server from the address and its secret key),
+/// 64 lowercase hex digits. A ban's label is its first 8 (<see cref="Label"/>).
 /// </summary>
 public static class AddressHashes
 {
@@ -75,6 +133,6 @@ public static class AddressHashes
     public static string Valid(string? hash) =>
         IsValid(hash) ? hash! : throw new DomainException("That isn't a network the server knows.");
 
-    /// <summary>What admins see of it: its first 8 hex digits, never the address.</summary>
+    /// <summary>What a network is called where bans are listed: its hash's first 8 hex digits, never the address.</summary>
     public static string Label(string hash) => Valid(hash)[..LabelLength];
 }

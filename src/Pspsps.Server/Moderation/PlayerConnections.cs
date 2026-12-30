@@ -19,6 +19,9 @@ public sealed class PlayerConnections
 
     public void Remove(string connectionId) => _open.TryRemove(connectionId, out _);
 
+    /// <summary>The players with a connection open on this pod.</summary>
+    public IReadOnlyCollection<Guid> Players => [.. _open.Values.Select(open => open.PlayerId).Distinct()];
+
     /// <summary>The player's connections open on this pod.</summary>
     public IReadOnlyList<HubCallerContext> Of(Guid playerId) =>
         [.. _open.Values.Where(open => open.PlayerId == playerId).Select(open => open.Connection)];

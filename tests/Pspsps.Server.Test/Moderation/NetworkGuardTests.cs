@@ -73,6 +73,8 @@ public sealed class NetworkGuardTests
 
     private static string Hash(string address) => Addresses.HashOf(IPAddress.Parse(address));
 
+    private static AddressSighting Seen(string address, bool isLocal = false) => new(Hash(address), address, isLocal);
+
     private IServiceScopeFactory Scopes => _services.GetRequiredService<IServiceScopeFactory>();
 
     private AddressGuard Guard(ClientAddresses addresses) => new(
@@ -166,7 +168,7 @@ public sealed class NetworkGuardTests
 
         await filter.OnConnectedAsync(lifetime, _ => Task.CompletedTask);
 
-        await _networks.Received(1).SeenAsync(Felix.Id, Hash(Elsewhere), Arg.Any<CancellationToken>());
+        await _networks.Received(1).SeenAsync(Felix.Id, Seen(Elsewhere), Arg.Any<CancellationToken>());
         await lifetime.Hub.Groups.Received(1).AddToGroupAsync(caller.ConnectionId, AddressGuard.GroupOf(Hash(Elsewhere)));
         Assert.That(connections.OnNetwork(Hash(Elsewhere)), Is.EqualTo(new[] { (Felix.Id, caller) }));
 
@@ -191,6 +193,7 @@ public sealed class NetworkGuardTests
         await filter.OnConnectedAsync(lifetime, _ => Task.CompletedTask);
 
         await lifetime.Hub.Groups.DidNotReceiveWithAnyArgs().AddToGroupAsync(default!, default!);
+        await _networks.Received(1).SeenAsync(Owner.Id, Seen(Banned), Arg.Any<CancellationToken>());
         Assert.That(connections.OnNetwork(Hash(Banned)), Is.Empty);
         Assert.That(connections.Of(Owner.Id), Is.EqualTo(new[] { caller }));
     }
@@ -227,11 +230,34 @@ public sealed class NetworkGuardTests
         await filter.OnConnectedAsync(Lifetime(Caller(Felix, Elsewhere)), _ => Task.CompletedTask);
         _time.Advance(TimeSpan.FromMinutes(59));
         await filter.OnConnectedAsync(Lifetime(Caller(Felix, Elsewhere)), _ => Task.CompletedTask);
-        await _networks.Received(1).SeenAsync(Felix.Id, Hash(Elsewhere), Arg.Any<CancellationToken>());
+        await _networks.Received(1).SeenAsync(Felix.Id, Seen(Elsewhere), Arg.Any<CancellationToken>());
 
         _time.Advance(TimeSpan.FromMinutes(1));
         await filter.OnConnectedAsync(Lifetime(Caller(Felix, Elsewhere)), _ => Task.CompletedTask);
-        await _networks.Received(2).SeenAsync(Felix.Id, Hash(Elsewhere), Arg.Any<CancellationToken>());
+        await _networks.Received(2).SeenAsync(Felix.Id, Seen(Elsewhere), Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task APlayerOnALocalAddress_IsRemembered_ButNeitherHeldToANetworkNorGrouped()
+    {
+        const string Home = "192.168.0.2";
+        var connections = new PlayerConnections();
+        var filter = new ModerationHubFilter(new StandingCache(Scopes, _time), connections, _guard);
+        var lifetime = Lifetime(Caller(Felix, Home));
+
+        await filter.OnConnectedAsync(lifetime, _ => Task.CompletedTask);
+
+        await _networks.Received(1).SeenAsync(Felix.Id, Seen(Home, isLocal: true), Arg.Any<CancellationToken>());
+        await lifetime.Hub.Groups.DidNotReceiveWithAnyArgs().AddToGroupAsync(default!, default!);
+        Assert.That(connections.OnNetwork(Hash(Home)), Is.Empty);
+    }
+
+    [Test]
+    public async Task WithNetworkBansOff_NoAddressIsRemembered()
+    {
+        await Guard(ClientAddresses.Off).SeenAsync(From(Elsewhere), Felix.Id);
+
+        await _networks.DidNotReceiveWithAnyArgs().SeenAsync(default, default!, default);
     }
 
     [Test]
@@ -247,7 +273,7 @@ public sealed class NetworkGuardTests
         Assert.That(body, Is.EqualTo(new BannedView(_ban.SaysBanned(), new SanctionView("Ban evasion", _ban.Until))));
         Assert.That(made.Response.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
         await _players.Received(1).CreateGuestAsync(Arg.Any<CancellationToken>());
-        await _networks.Received(1).SeenAsync(Felix.Id, Hash(Elsewhere), Arg.Any<CancellationToken>());
+        await _networks.Received(1).SeenAsync(Felix.Id, Seen(Elsewhere), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -300,7 +326,7 @@ public sealed class NetworkGuardTests
     }
 
     [Test]
-    public async Task AnAdminsSignIn_DoesntKeepTheirNetwork()
+    public async Task AnAdminsSignIn_KeepsWhereTheyCameFrom_ForTheAdminsToSee()
     {
         var key = "login-" + Guid.NewGuid();
         _players.FindByLoginAsync(LoginProvider.Discord, key, Arg.Any<CancellationToken>()).Returns(Owner.Id);
@@ -309,7 +335,9 @@ public sealed class NetworkGuardTests
 
         Assert.That(await SignInAsync(app, key, Elsewhere), Is.EqualTo(AuthRedirects.Home));
 
-        await _networks.DidNotReceiveWithAnyArgs().SeenAsync(default, default!, default);
+        await _networks.Received(1).SeenAsync(Owner.Id, Seen(Elsewhere), Arg.Any<CancellationToken>());
+        await _players.Received(1).SignedInAsync(
+            Owner.Id, LoginProvider.Discord, "fake.name", "fake@example.com", Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -362,7 +390,10 @@ public sealed class NetworkGuardTests
         {
             if (http.Request.Path == "/test/external")
             {
-                var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, http.Request.Query["key"].ToString())], "fake");
+                var identity = new ClaimsIdentity([
+                    new Claim(ClaimTypes.NameIdentifier, http.Request.Query["key"].ToString()), new Claim(ClaimTypes.Name, "fake.name"),
+                    new Claim(ClaimTypes.Email, "fake@example.com"),
+                ], "fake");
                 await http.SignInAsync(AuthSetup.ExternalScheme, new ClaimsPrincipal(identity),
                     new ExternalSignInIntent("Discord").ToProperties());
                 http.Response.Redirect(ExternalSignInIntent.CallbackPath);

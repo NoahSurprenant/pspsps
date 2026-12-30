@@ -16,17 +16,18 @@ internal sealed class AddressBanService(
 
     private const string NotBanned = "That network isn't banned.";
 
-    public async Task SeenAsync(Guid playerId, string addressHash, CancellationToken cancellationToken)
+    public async Task SeenAsync(Guid playerId, AddressSighting seen, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(seen);
         var now = time.GetUtcNow();
-        var seen = await db.PlayerAddresses
-            .FirstOrDefaultAsync(a => a.PlayerId == playerId && a.AddressHash == addressHash, cancellationToken);
-        if (seen is null)
+        var address = await db.PlayerAddresses
+            .FirstOrDefaultAsync(a => a.PlayerId == playerId && a.AddressHash == seen.Hash, cancellationToken);
+        if (address is null)
         {
-            seen = PlayerAddress.Seen(playerId, addressHash, now);
-            db.PlayerAddresses.Add(seen);
+            address = PlayerAddress.Seen(playerId, seen, now);
+            db.PlayerAddresses.Add(address);
         }
-        else if (!seen.SeenAgain(now))
+        else if (!address.SeenAgain(seen, now))
         {
             return;
         }
@@ -38,7 +39,7 @@ internal sealed class AddressBanService(
         catch (DbUpdateException saving) when (db.IsUniqueViolation(saving))
         {
             // Another tab of the player's saved it at the same moment: seen either way.
-            db.Forget(seen);
+            db.Forget(address);
         }
     }
 
@@ -56,7 +57,7 @@ internal sealed class AddressBanService(
         var now = time.GetUtcNow();
         var since = PlayerAddress.RecentSince(now);
         var recent = await db.PlayerAddresses.AsNoTracking()
-            .Where(a => a.PlayerId == playerId && a.LastSeen > since)
+            .Where(a => a.PlayerId == playerId && a.LastSeen > since && !a.IsLocal)
             .OrderByDescending(a => a.LastSeen)
             .Take(RecentShown)
             .ToListAsync(cancellationToken);
@@ -96,7 +97,7 @@ internal sealed class AddressBanService(
             var player = await db.Moderation.AsNoTracking()
                 .FirstOrDefaultAsync(m => m.PlayerId == playerId, cancellationToken) ?? PlayerModeration.For(playerId);
             var seen = await db.PlayerAddresses.AsNoTracking()
-                .Where(a => a.PlayerId == playerId && wanted.Contains(a.AddressHash))
+                .Where(a => a.PlayerId == playerId && wanted.Contains(a.AddressHash) && !a.IsLocal)
                 .ToDictionaryAsync(a => a.AddressHash, cancellationToken);
             var existing = await db.AddressBans
                 .Where(b => wanted.Contains(b.AddressHash))

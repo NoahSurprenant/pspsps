@@ -3,18 +3,21 @@ using Pspsps.Domain.Moderation;
 namespace Pspsps.Application.Moderation;
 
 /// <summary>
-/// The networks players play from, as keyed hashes (<see cref="AddressHashes"/>: the server makes them; the address itself
-/// is never kept), and the bans admins put on them with a banned player (<see cref="AddressBan"/>).
+/// The networks players play from (<see cref="PlayerAddress"/>), and the bans admins put on them with a banned player
+/// (<see cref="AddressBan"/>), which go by the network's keyed hash alone (<see cref="AddressHashes"/>: the server makes it).
 /// </summary>
 public interface IAddressBanService
 {
-    /// <summary>The player was seen on the network <paramref name="addressHash"/> now: remembered for 7 days.</summary>
-    Task SeenAsync(Guid playerId, string addressHash, CancellationToken cancellationToken);
+    /// <summary>The player was <paramref name="seen"/> on a network now: remembered for 7 days, the address with it.</summary>
+    Task SeenAsync(Guid playerId, AddressSighting seen, CancellationToken cancellationToken);
 
     /// <summary>The network's ban in force now, if any.</summary>
     Task<Sanction?> BanOfAsync(string addressHash, CancellationToken cancellationToken);
 
-    /// <summary>For an admin: the networks the player was seen on lately, newest first, with how many players each.</summary>
+    /// <summary>
+    /// For an admin: the networks the player was seen on lately that can be banned (on the internet), newest first, with how
+    /// many players each.
+    /// </summary>
     Task<IReadOnlyList<RecentAddress>> RecentOfAsync(Guid adminId, Guid playerId, CancellationToken cancellationToken);
 
     /// <summary>
@@ -32,7 +35,7 @@ public interface IAddressBanService
     Task LiftAsync(Guid adminId, string addressHash, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Forgets the networks not seen for 7 days, and the bans that ended or were lifted (their audit lines stay, with the
+    /// Forgets the networks not seen for 7 days (their addresses with them), and the bans that ended or were lifted (their audit lines stay, with the
     /// network's label only); with <paramref name="forgetAll"/> (network bans turned off), every network and ban. How many
     /// rows went.
     /// </summary>
