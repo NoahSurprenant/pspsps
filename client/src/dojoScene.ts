@@ -130,8 +130,8 @@ function furnishing(): Part[] {
     ...[-1.1, 1.1].map((x) => block(x, 0.21, wallFront - 0.7, 0.2, 0.42, 0.7, darkWood)),
     ...at("dojo-new-bonsai", -0.6, wallFront - 0.7, 0.4, 0, 0.58),
     ...at("dojo-new-incense", 0.6, wallFront - 0.7, 0.35, 0, 0.58),
-    ...at("dojo-new-statue", -2.6, wallFront - 0.8, 0.55),
-    ...at("dojo-new-statue", 2.6, wallFront - 0.8, 0.55),
+    ...at("dojo-new-statue", -2.6, wallFront - 0.8, 0.556),
+    ...at("dojo-new-statue", 2.6, wallFront - 0.8, 0.556),
     ...at("dojo-new-lantern", -9.4, 3.2, 0.4),
     ...at("dojo-new-lantern", 9.4, 3.2, 0.4),
     ...at("dojo-new-dummy", -10.6, 1, 0.5, -0.5),
@@ -253,11 +253,12 @@ export class DojoScene {
   private element(element: CardView["element"], name: string): TransformNode {
     const node = new TransformNode(name, this.scene);
     if (element === "fire") {
-      for (const [x, tall, colour] of [[0, 1.4, "#f0702c"], [-0.34, 0.9, "#d9453c"], [0.34, 1, "#ffb23c"]] as const) {
+      // Each stands a hair higher than the last, so no two feet are level: a spark's turn towards the camera.
+      for (const [x, tall, colour, foot] of [[0, 1.4, "#f0702c", 0], [-0.34, 0.9, "#d9453c", 0.008], [0.34, 1, "#ffb23c", 0.016]] as const) {
         const flame = CreateCylinder(`${name}-flame`, { diameterTop: 0, diameterBottom: 0.55, height: tall, tessellation: 7 }, this.scene);
         this.paint(flame, colour, true);
         flame.parent = node;
-        flame.position.set(x, tall / 2 - 0.65, x === 0 ? 0 : 0.08);
+        flame.position.set(x, tall / 2 - 0.65 + foot, x === 0 ? 0 : 0.08);
       }
     } else if (element === "water") {
       const drop = CreateSphere(`${name}-drop`, { diameter: 0.95, segments: 10 }, this.scene);
