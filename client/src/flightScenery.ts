@@ -88,7 +88,7 @@ export const flightScenery: readonly FlightScenery[] = [
     covers: [[0, "sand"], [58, "sea"], [114.2, "wood"]],
     places: [{ room: "beach", x: 33, width: 40, depth: 24 }, { room: "dock", x: 130, width: 28, depth: 24, lift: 1 }],
     rows: [
-      { kinds: ["beach2-umbrella", "field-sandcastle-small", "beach2-deck-chair", "shore-rowboat", "field-surfboards"], from: 15, to: 56, every: 5.2, size: 1.5, z: 4 },
+      { kinds: ["beach2-umbrella", "field-sandcastle-small", "beach2-deck-chair", "shore-rowboat", "field-surfboards"], from: 15, to: 56, every: 5.2, size: 1.503, z: 4 },
       { kinds: ["dock2-pine", "field-big-tree", "shore-pine", "field-lifeguard-chair", "field-surf-shack"], from: 14, to: 54, every: 6.5, size: 2, z: 11 },
       { kinds: ["shore-rocks", "beach2-buoy", "dock2-lantern-rock"], from: 66, to: 112, every: 11, size: 1.3, z: 8, lift: -0.7 },
       { kinds: ["sailboat"], from: 70, to: 112, every: 14, size: 1.6, z: 20, lift: -0.6 },
@@ -140,7 +140,7 @@ export const flightScenery: readonly FlightScenery[] = [
     rows: [
       { kinds: ["shore-rocks", "beach2-buoy", "shore-rocks"], from: 27, to: 70, every: 9, size: 1.3, z: 7, lift: -0.7 },
       { kinds: ["sailboat"], from: 24, to: 70, every: 13, size: 1.9, z: 17, lift: -0.6 },
-      { kinds: ["tunnel-ore-crate", "mine2-lantern", "fish-barrel", "field-bush"], from: 96, to: 97, every: 3, size: 0.8, z: 2.4 },
+      { kinds: ["tunnel-ore-crate", "mine2-lantern", "fish-barrel", "field-bush"], from: 96, to: 97, every: 3, size: 0.84, z: 2.4 },
       { kinds: ["courtyard-pine", "courtyard-stone-lantern", "courtyard-rock-garden"], from: 151, to: 176, every: 4.2, size: 1.3, z: 3 },
       { kinds: ["courtyard-stone-lantern", "courtyard-pine", "courtyard-cat-statue"], from: 195, to: 217, every: 3.6, size: 1.2, z: 3 },
     ],
@@ -209,7 +209,19 @@ function placeParts({ room, x, width, depth, lift = 0, near = 2.2, from = -Infin
       const inside = Math.abs(part.at[0]) + widthOf(part) / 2 <= width / 2 + 3;
       return inside && part.at[0] >= from && part.at[2] > -depth / 2 + 1 && part.at[2] < depth / 2 + 22 && !part.show;
     })
-    .map((part) => ({ ...part, at: [part.at[0] + x, part.at[1] + lift, part.at[2] + middle] }));
+    // Flown past low down, a room is seen from underneath, as it never is in the game's rooms: what is set into a ledge ends a hair inside it.
+    .map((part) => ({ ...(part.shape === "box" && part.outlined === false && part.height > 0.1 ? { ...part, height: part.height - 0.005 } : part), at: [part.at[0] + x, part.at[1] + lift, part.at[2] + middle] }))
+    .map((part: Part) => offTheGround(part, lift));
+}
+
+/** How wide the line round scenery is: no round number, so that it lies in the plane of no neighbour's face. */
+export const behindEdge = 0.0217;
+
+/** <part>, a hair higher if the line under it would lie in the plane of the ground, at <ground>, and flicker round its foot. */
+function offTheGround(part: Part, ground: number): Part {
+  if (part.shape === "model" || part.shape === "ball" || part.turn?.[0] || part.turn?.[2]) return part;
+  const under = part.at[1] - part.height / 2 - behindEdge - ground;
+  return Math.abs(under) < 0.003 ? { ...part, at: [part.at[0], part.at[1] + 0.006, part.at[2]] } : part;
 }
 
 function rowParts(flown: FlightLevel, row: Row, seed: number): Part[] {
@@ -222,7 +234,7 @@ function rowParts(flown: FlightLevel, row: Row, seed: number): Part[] {
     const z = row.z + next() * 1.2;
     const size = row.size * (0.85 + next() * 0.3);
     if (kind === "sailboat") parts.push(...sailboat(at, z, size, lift, n));
-    else if (kind) parts.push(...furniture(kind, at, z, size, (next() - 0.5) * 0.5, lift));
+    else if (kind) parts.push(...furniture(kind, at, z, size, (next() - 0.5) * 0.5, lift).map((part) => offTheGround(part, lift)));
   }
   return parts;
 }
@@ -232,7 +244,7 @@ function sailboat(x: number, z: number, size: number, lift: number, n: number): 
   const sail = ["#ff8a5c", "#ffd84a", "#7fd0c0"][n % 3] ?? "#ffd84a";
   const s = size;
   return [
-    block(x, lift + 0.25 * s, z, 2.2 * s, 0.5 * s, 0.9 * s, "#f6f1e6"), block(x, lift + 0.42 * s, z, 2.5 * s, 0.16 * s, 1 * s, "#b8503f"), drum(x, lift + 1.9 * s, z, 0.1 * s, 3 * s, "#7a5a44"),
+    block(x, lift + 0.25 * s, z, 2.2 * s, 0.5 * s, 0.9 * s, "#f6f1e6"), block(x, lift + 0.426 * s, z, 2.5 * s, 0.16 * s, 1 * s, "#b8503f"), drum(x, lift + 1.9 * s, z, 0.1 * s, 3 * s, "#7a5a44"),
     ...[0, 1, 2, 3].map((step) => block(x + (0.62 - step * 0.13) * s, lift + (0.95 + step * 0.55) * s, z, (1.1 - step * 0.26) * s, 0.55 * s, 0.05, step % 2 === 0 ? "#fffaf0" : sail)),
     ...[0, 1, 2].map((step) => block(x - (0.42 - step * 0.1) * s, lift + (0.95 + step * 0.5) * s, z, (0.7 - step * 0.2) * s, 0.5 * s, 0.05, "#fffaf0")),
     ball(x, lift + 3.45 * s, z, 0.2 * s, sail),
@@ -252,7 +264,7 @@ function house([x0, x1, top]: Span, base: number, wall: string, roof: string, tr
   const front = -0.42;
   const storey = (top - base - 0.5) / storeys;
   const parts = [
-    block(x, (base + top) / 2, z, width, top - base, depth, wall),
+    block(x, (base + top) / 2 - 0.02, z, width, top - base - 0.04, depth, wall),
     block(x, top - 0.2, z, width + 0.5, 0.4, depth + 0.4, roof),
     block(x, top - 0.52, front - 0.12, width + 0.2, 0.14, 0.2, trim, { outlined: false }),
   ];
@@ -268,7 +280,7 @@ function house([x0, x1, top]: Span, base: number, wall: string, roof: string, tr
       }
       parts.push(
         block(at, y, front, 1.15, Math.min(1.5, storey * 0.6), 0.1, trim), block(at, y, front - 0.06, 0.92, Math.min(1.24, storey * 0.5), 0.06, glass, { outlined: false }),
-        block(at, y, front - 0.1, 0.07, Math.min(1.24, storey * 0.5), 0.04, trim, { outlined: false }),
+        block(at, y, front - 0.1, 0.07, Math.min(1.24, storey * 0.5) - 0.012, 0.04, trim, { outlined: false }),
         block(at, y - Math.min(0.85, storey * 0.34), front - 0.18, 1.25, 0.16, 0.26, floor % 2 === 0 ? "#6fae5a" : roof),
       );
     }
@@ -363,7 +375,7 @@ export function padParts([x0, x1, top]: Span, base: number): Part[] {
   return [
     ...(top - base > 0.5 ? [block(x, (top + base) / 2 - 0.2, 0.9, width * 0.7, top - base, 2.4, "#6b7686")] : []),
     block(x, top - 0.18, 0.9, width, 0.36, 3.6, "#f2efe6"), block(x, top - 0.19, -0.93, width, 0.2, 0.06, "#ff8a3c", { outlined: false }),
-    ...Array.from({ length: Math.floor(width) }, (_, n) => block(x0 + 0.5 + n, top - 0.19, -0.97, 0.42, 0.2, 0.05, "#fff6e4", { outlined: false, turn: [0, 0, 0] })),
+    ...Array.from({ length: Math.floor(width) }, (_, n) => block(x0 + 0.5 + n, top - 0.19, -0.97, 0.42, 0.188, 0.05, "#fff6e4", { outlined: false, turn: [0, 0, 0] })),
     ball(x, top + 0.02, 1.2, 1, "#ff8a3c", 0.06), ...[-0.6, -0.2, 0.2, 0.6].map((dx) => ball(x + dx, top + 0.02, 1.9 - Math.abs(dx) * 0.4, 0.34, "#ff8a3c", 0.06)),
     ...[x0 + 0.2, x1 - 0.2].flatMap((at) => [block(at, top + 0.35, 2.5, 0.12, 0.7, 0.12, "#59536b"), ball(at, top + 0.8, 2.5, 0.36, "#ffe27a")]),
   ];

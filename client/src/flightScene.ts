@@ -16,7 +16,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { Cat, type Outfit } from "./cat";
 import { type FlightHappening, type FlightSpot, type IslandFlight, left, metre, right, shieldTicks, thingAt, up } from "./flight";
 import { flightLevels, type FlightThingKind } from "./flightLevels";
-import { blend, type Cover, coverAt, covers, farParts, type FlightSky, flightScenery, groundHeight, isLit, levelParts, scatter } from "./flightScenery";
+import { behindEdge, blend, type Cover, coverAt, covers, farParts, type FlightSky, flightScenery, groundHeight, isLit, levelParts, scatter } from "./flightScenery";
 import type { FlightSession } from "./flightSession";
 import { ball, block, drum } from "./gameSet";
 import { buildParts, ink, type Part } from "./props";
@@ -28,9 +28,9 @@ const fov = 0.62;
 /** The ground's near edge, and the metres of earth shown under it when the cat is low. */
 const edge = -1.7;
 const under = 1.9;
-/** How wide the line round scenery is, and round what a cat can bump into. */
-export const behindEdge = 0.02;
-export const solidEdge = 0.065;
+export { behindEdge };
+/** How wide the line is round what a cat can bump into. */
+export const solidEdge = 0.0663;
 /** The haze over scenery: from so far in front of the flight to so far behind it, where nothing shows through. */
 const hazeFrom = -9;
 const hazeTo = 50;
@@ -59,7 +59,7 @@ export function framing(aspect: number, x: number, y: number, ground: number): F
 const gold = "#ffcf3f";
 const coinArt: Part[] = [
   drum(0, 0, 0, 0.62, 0.14, gold, { turn: [Math.PI / 2, 0, 0], sides: 18 }),
-  ball(0, -0.07, -0.08, 0.2, "#fff2b8", 0.16), ball(-0.1, 0.09, -0.08, 0.1, "#fff2b8"), ball(0, 0.13, -0.08, 0.1, "#fff2b8"), ball(0.1, 0.09, -0.08, 0.1, "#fff2b8"),
+  ball(0, -0.07, -0.08, 0.2, "#fff2b8", 0.16), ball(-0.1, 0.09, -0.08, 0.1, "#fff2b8"), { ...ball(0, 0.13, -0.08, 0.1, "#fff2b8"), turn: [0.3, 0.5, 0] }, ball(0.1, 0.09, -0.08, 0.1, "#fff2b8"),
 ];
 const gemArt: Part[] = [
   drum(0, 0, 0, 1.05, 0.2, "#ff8fc0", { turn: [Math.PI / 2, 0, 0], sides: 22 }),
@@ -114,7 +114,7 @@ const thingArt: Readonly<Record<FlightThingKind, Part[]>> = {
   snowball: [ball(0, 0, 0, 1.25, "#ffffff"), ball(-0.3, 0.3, -0.36, 0.4, "#e2ecf6"), ball(0.36, -0.24, -0.4, 0.34, "#d3e0ee")],
   chair: [
     block(0, 0.9, 0.1, 0.1, 1.2, 0.1, "#59536b"), drum(0, 1.5, 0.1, 0.36, 0.2, "#3b3442", { turn: [Math.PI / 2, 0, 0] }),
-    block(0, -0.34, 0, 1.5, 0.16, 0.7, "#c8322e"), block(0, 0.06, 0.32, 1.5, 0.7, 0.14, "#e0524a"), block(-0.72, -0.1, 0, 0.1, 0.5, 0.7, "#59536b"), block(0.72, -0.1, 0, 0.1, 0.5, 0.7, "#59536b"),
+    block(0, -0.34, 0, 1.5, 0.16, 0.7, "#c8322e"), block(0, 0.06, 0.32, 1.5, 0.7, 0.14, "#e0524a"), block(-0.72, -0.1, 0, 0.1, 0.5, 0.684, "#59536b"), block(0.72, -0.1, 0, 0.1, 0.5, 0.684, "#59536b"),
     ball(0, 0.02, -0.06, 0.5, "#f4f7fb"),
   ],
 };
@@ -501,10 +501,12 @@ export class FlightScene {
       const cover = coverAt(scenery, x);
       if (cover === "sea") continue;
       for (const { at, z, wide, deep, colour } of strokes(cover, x, next)) {
-        const [near, far] = [this.heightAt(level, at) + 0.02, this.heightAt(level, at + wide) + 0.02];
+        // No two that may cross lie at one height.
+        const lift = 0.0212 + (quads.length % 16) * 0.0025;
+        const [near, far] = [this.heightAt(level, at) + lift, this.heightAt(level, at + wide) + lift];
         quads.push([[at, near, z, colour], [at + wide, far, z, colour], [at + wide, far, z + deep, colour], [at, near, z + deep, colour]]);
       }
-      if (next() > 0.5) quads.push(stone(cover, x, this.heightAt(level, x), next));
+      if (next() > 0.5) quads.push(stone(cover, x, this.heightAt(level, x), 0.01 + (Math.round(x * 2) & 1) * 0.004, next));
     }
     return quads;
   }
@@ -571,13 +573,13 @@ function strokes(cover: Cover, x: number, next: () => number): Stroke[] {
   }));
 }
 
-/** A stone showing in the earth's face, under ground <high> up. */
-function stone(cover: Cover, x: number, high: number, next: () => number): Quad {
+/** A stone showing in the earth's face, <out> of it, under ground <high> up. */
+function stone(cover: Cover, x: number, high: number, out: number, next: () => number): Quad {
   const { face, deep } = covers[cover];
   const size = 0.12 + next() * 0.3;
   const at = high - 0.9 - next() * 3.4;
   const colour = blend(face, next() > 0.5 ? "#ffffff" : deep, 0.35);
-  const z = edge - 0.01;
+  const z = edge - out;
   return [[x, at, z, colour], [x + size * 1.8, at, z, colour], [x + size * 1.4, at + size, z, colour], [x + size * 0.3, at + size, z, colour]];
 }
 
