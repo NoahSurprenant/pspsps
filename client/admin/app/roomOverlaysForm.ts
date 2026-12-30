@@ -19,6 +19,9 @@ import { RoomsApi } from "./roomsApi";
         <li class="actions">
           <span>{{ overlay.name }} ({{ overlay.id }})</span>
           <span class="badge" [class.draft]="waiting().includes(overlay.id)" [class.live]="!waiting().includes(overlay.id)">{{ standing(overlay.id).badge }}</span>
+          @if (wintry().includes(overlay.id)) {
+            <span class="quiet">ice or snow: not in Sunny and Rainy</span>
+          }
           <button type="button" (click)="edit(overlay)">Edit</button>
           <button type="button" (click)="previewing.emit(overlay.id)">Preview</button>
           <button type="button" [disabled]="busy()" (click)="remove(overlay.id)">{{ standing(overlay.id).button }}</button>
@@ -80,6 +83,8 @@ export class RoomOverlaysForm {
   /** Those that are live now, by ID, and the live ones that go when the draft is published. */
   readonly live = input<string[]>([]);
   readonly leaving = input<OverlayData[]>([]);
+  /** Those that bring ice or snow, by ID: the worlds where it is always summer leave them out. */
+  readonly wintry = input<string[]>([]);
   /** Whether the room has a draft: what is saved waits with it, else it is live at once. */
   readonly drafted = input(false);
   readonly variants = input<string[]>([]);

@@ -842,6 +842,7 @@ export class RoomScene {
       aim();
       const weather = this.weatherShow?.step(seconds, Date.now(), camera.target, camera.radius);
       this.outdoorLight?.update(this.litHour(), weather);
+      if (this.outdoorLight) this.weatherShow?.colourRain(this.outdoorLight.rain);
       // The sky of the room the cat is in.
       const cat = world && this.playerId !== undefined ? this.positionOf(this.playerId) : undefined;
       const here = cat && chunkAt(chunks, cat);

@@ -82,18 +82,20 @@ describe("the weather drawn outdoors", () => {
     expect(phone.shown).toBe(particleCount("storm", 1, { phone: true }));
   });
 
-  it("keeps rain in its own light colour by night, when its streaks would be lost in the dark; snow is lit like the rest", () => {
-    const gradedOf = (kind: "rain" | "snow", mesh: string): boolean | undefined => {
-      const scene = new Scene(new NullEngine());
-      const drawn = new WeatherShow(scene, { phone: false, still: false });
-      drawn.set(view(kind), now);
-      drawn.step(0.016, now, centre);
-      const material = scene.getMeshByName(mesh)?.material;
-      return material instanceof StandardMaterial ? material.imageProcessingConfiguration.isEnabled : undefined;
+  it("draws rain in the colour it is given for the light, whenever that comes", () => {
+    const scene = new Scene(new NullEngine());
+    const drawn = new WeatherShow(scene, { phone: false, still: false });
+    const colour = () => {
+      const material = scene.getMeshByName("rain")?.material;
+      return material instanceof StandardMaterial ? [...material.emissiveColor.asArray(), material.imageProcessingConfiguration.isEnabled] : undefined;
     };
+    drawn.colourRain([0.5, 0.25, 0.75]);
+    drawn.set(view("rain"), now);
+    drawn.step(0.016, now, centre);
 
-    expect(gradedOf("rain", "rain")).toBe(false);
-    expect(gradedOf("snow", "snowfall")).toBe(true);
+    expect(colour(), "graded once, by the colour alone").toEqual([0.5, 0.25, 0.75, false]);
+    drawn.colourRain([1, 0.5, 0.25]);
+    expect(colour()).toEqual([1, 0.5, 0.25, false]);
   });
 
   it("draws nothing under clear skies", () => {

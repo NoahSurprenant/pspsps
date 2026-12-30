@@ -7,7 +7,9 @@ internal sealed class CartRunGrain(
     [FromKeyedServices(TimeProviderNames.Grains)] TimeProvider time, IServiceScopeFactory scopes, ILogger<CartRunGrain> logger)
     : ClaimedGameGrain(time, scopes, logger), ICartRunGrain
 {
+    protected override string Kind => "cart";
+
     public Task<int> Finish(int score) => EndUnpaid(game => CartRunPay.Coins(score, Since(game)));
 
-    public Task<int> FinishPaid(int score) => End(game => CartRunPay.Coins(score, Since(game)));
+    public Task<int> FinishPaid(int run, int score) => End(run, game => CartRunPay.Coins(score, Since(game)));
 }

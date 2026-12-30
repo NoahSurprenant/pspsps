@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IRoomEditor, RoomEditor>();
         services.AddScoped<IRoomPreviewer, RoomPreviewer>();
         services.AddScoped<IPlayerService, PlayerService>();
+        services.AddScoped<IKeptGameService, KeptGameService>();
         services.AddScoped<IFriendService, FriendService>();
         services.AddScoped<IShopService, ShopService>();
         services.AddScoped<IHomeService, HomeService>();

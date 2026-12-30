@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { daylight, neutral } from "./daylight";
+import { daylight, gradedColour, neutral } from "./daylight";
 import {
-  aboveSnow, clearSkies, isWater, liesLikeGround, flashAt, maxStrikes, WeatherBook, flashShape, holdsSnow, intensityAt, isWinter, maxParticles, particleCount, projectileKindFor, snowColour,
+  aboveSnow, clearSkies, isWater, liesLikeGround, flashAt, maxStrikes, WeatherBook, flashShape, holdsSnow, intensityAt, isWinter, maxParticles, particleCount, projectileKindFor, rainColour, snowColour,
   snowCover, snowCoverAlpha, snowy, strikesOf, weatherFor, withWeather, type SnowBrush, type WeatherView,
 } from "./weather";
 
@@ -58,6 +58,7 @@ describe("a world where the weather never changes", () => {
 
     expect(book.take("sunny", endless)).toBe(endless);
     expect(book.take("sunny", null)).toBe(endless);
+    expect(book.take("sunny", snowing), "told later by an older server").toBe(endless);
     expect(book.take("tabby", null)).toBe(snowing);
   });
 });
@@ -154,6 +155,16 @@ describe("the light under the weather", () => {
     expect(stormyNight.glow).toBe(1);
   });
 
+  it("takes little more light from the night in rain, which may last for good: cats are still seen", () => {
+    const night = daylight(23);
+    const rainyNight = withWeather(night, "rain", 1);
+
+    for (const i of [0, 1, 2] as const) {
+      expect(rainyNight.tint[i]).toBeLessThan(night.tint[i]);
+      expect(rainyNight.tint[i]).toBeGreaterThan(night.tint[i] * 0.9);
+    }
+  });
+
   it("is lit up by a flash", () => {
     const dark = withWeather(neutral, "storm", 1);
     const lit = withWeather(neutral, "storm", 1, 1);
@@ -161,6 +172,35 @@ describe("the light under the weather", () => {
     expect(lit.lift[0]).toBeGreaterThan(dark.lift[0] + 0.15);
     expect(lit.tint[0]).toBeGreaterThan(dark.tint[0]);
     expect(lit.skyMix).toBeCloseTo(1);
+  });
+});
+
+describe("rain's colour", () => {
+  const own: [number, number, number] = [0xd3 / 255, 0xe3 / 255, 0xf2 / 255];
+  const under = (hour: number, kind: "rain" | "storm", flash = 0) => {
+    const hourLight = daylight(hour);
+    const light = withWeather(hourLight, kind, 1, flash);
+    return { drawn: rainColour(light, hourLight.glow, flash), graded: gradedColour(own, light) };
+  };
+
+  it("is lit by day like everything else, in rain, in a storm and in its flash", () => {
+    for (const { drawn, graded } of [under(12, "rain"), under(12, "storm"), under(12, "storm", 1)]) expect(drawn).toEqual(graded);
+    expect(under(12, "storm", 1).drawn[0]).toBeGreaterThan(under(12, "storm").drawn[0]);
+  });
+
+  it("is its own light colour by night, whitened by a flash", () => {
+    const night = under(23, "rain");
+
+    night.drawn.forEach((channel, i) => { expect(channel).toBeCloseTo(own[i] ?? 0, 6); });
+    expect(night.drawn[0]).toBeGreaterThan(night.graded[0] * 2);
+    expect(under(23, "storm", 1).drawn[0]).toBeGreaterThan(under(23, "storm").drawn[0]);
+  });
+
+  it("goes from the one to the other with the dusk", () => {
+    const { drawn, graded } = under(19.4, "rain");
+
+    expect(drawn[0]).toBeGreaterThan(graded[0]);
+    expect(drawn[0]).toBeLessThan(own[0]);
   });
 });
 

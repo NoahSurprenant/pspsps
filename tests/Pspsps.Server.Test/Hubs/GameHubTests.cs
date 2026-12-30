@@ -26,6 +26,7 @@ using Pspsps.Domain.Players;
 using Pspsps.Domain.Rooms;
 using Pspsps.Domain.Safety;
 using Pspsps.Domain.Shop;
+using Pspsps.Domain.Worlds;
 using Pspsps.Server.Auth;
 using Pspsps.Server.Game;
 using Pspsps.Server.Hubs;
@@ -142,6 +143,28 @@ public sealed class GameHubTests
 
         Assert.That(answering, Is.EqualTo(new[] { "tabby", "calico", "siamese", "rainy" }));
         await Assert.ThatAsync(() => hub.GetWorlds(), Throws.InvalidOperationException);
+    }
+
+    [Test]
+    public async Task TheWorldList_AsksEveryWorldAtOnce_AndWaitsOnlyAMomentForThemAll()
+    {
+        var clock = new FakeTimeProvider();
+        var hub = Hub(clock);
+        var hanging = Substitute.For<IWorldGrain>();
+        hanging.GetPopulation().Returns(new TaskCompletionSource<int>().Task);
+        _grains.GetGrain<IWorldGrain>(Arg.Any<string>(), null).Returns(hanging);
+
+        var outage = hub.GetWorlds();
+        await hanging.Received(WorldCatalog.All.Count).GetPopulation();
+        clock.Advance(GameHub.WorldWait);
+        await Assert.ThatAsync(() => outage.WaitAsync(TimeSpan.FromSeconds(10)), Throws.TypeOf<TimeoutException>());
+
+        _grains.GetGrain<IWorldGrain>(Arg.Any<string>(), null).Returns(_world);
+        _grains.GetGrain<IWorldGrain>("calico", null).Returns(hanging);
+        var partial = hub.GetWorlds();
+        clock.Advance(GameHub.WorldWait);
+
+        Assert.That((await partial.WaitAsync(TimeSpan.FromSeconds(10))).Select(world => world.Id), Is.EqualTo(new[] { "tabby", "siamese", "sunny", "rainy" }));
     }
 
     [Test]
@@ -4494,15 +4517,15 @@ public sealed class GameHubTests
             Assert.That(start!.Message, Is.EqualTo("Frogs are herded at the pen in the Pet Park."));
             Assert.That(finish!.Message, Is.EqualTo("Frogs are herded at the pen in the Pet Park."));
         });
-        await herd.DidNotReceiveWithAnyArgs().Start();
-        await herd.DidNotReceiveWithAnyArgs().FinishPaid(default, default);
+        await herd.DidNotReceiveWithAnyArgs().StartRun(default);
+        await herd.DidNotReceiveWithAnyArgs().FinishPaid(default, default, default);
     }
 
     [Test]
     public async Task HerdingAtThePen_GoesToThePlayersRound_AndSaysWhatItPaid_AndThePlayersCoinsNow()
     {
         var herd = HerdingGrain();
-        herd.FinishPaid(7, 55).Returns(38);
+        herd.FinishPaid(0, 7, 55).Returns(38);
         _players.FindAsync(Tom.Id, Arg.Any<CancellationToken>()).Returns(Tom with { Coins = 78 });
         var hub = Hub(TableInTheSquare(PropKinds.PetParkHerdingPen));
         await hub.EnterWorld("tabby");
@@ -4510,11 +4533,28 @@ public sealed class GameHubTests
         await hub.StartHerding();
         var paid = await hub.FinishHerding(7, 55);
 
-        await herd.Received(1).Start();
-        await herd.Received(1).FinishPaid(7, 55);
+        await herd.Received(1).StartRun(0);
+        await herd.Received(1).FinishPaid(0, 7, 55);
         // The grain paid already.
         await _players.DidNotReceiveWithAnyArgs().EarnCoinsAsync(default, default, default);
         Assert.That(paid, Is.EqualTo(new CartRunPaidView(38, 78)));
+    }
+
+    [Test]
+    public async Task AGameWithAPagesNumber_IsStartedAndEndedByIt()
+    {
+        var herd = HerdingGrain();
+        herd.FinishPaid(77, 7, 55).Returns(38);
+        var hub = Hub(TableInTheSquare(PropKinds.PetParkHerdingPen));
+        await hub.EnterWorld("tabby");
+
+        await hub.StartGame("herding", 77);
+        var paid = await hub.FinishGame("herding", 77, 7, 55);
+        var unknown = await Assert.ThrowsAsync<HubException>(() => hub.StartGame("chess", 1));
+
+        await herd.Received(1).StartRun(77);
+        Assert.That(paid.Coins, Is.EqualTo(38));
+        Assert.That(unknown!.Message, Is.EqualTo("That isn't a game."));
     }
 
     /// <summary>Only a cat in the DJ booth's room records: a song's loops and its end are refused anywhere else, and the song is not touched.</summary>
@@ -4535,16 +4575,16 @@ public sealed class GameHubTests
             Assert.That(loops!.Message, Is.EqualTo("The DJ booth is in the Night Club."));
             Assert.That(finish!.Message, Is.EqualTo("The DJ booth is in the Night Club."));
         });
-        await mix.DidNotReceiveWithAnyArgs().Start();
+        await mix.DidNotReceiveWithAnyArgs().StartRun(default);
         await mix.DidNotReceiveWithAnyArgs().Play(default);
-        await mix.DidNotReceiveWithAnyArgs().FinishPaid();
+        await mix.DidNotReceiveWithAnyArgs().FinishPaid(default);
     }
 
     [Test]
     public async Task MixingAtTheDjBooth_GoesToThePlayersSong_AndPaysWhatItEarned()
     {
         var mix = MixGrain();
-        mix.FinishPaid().Returns(0);
+        mix.FinishPaid(0).Returns(0);
         var hub = Hub(TableInTheSquare(PropKinds.ClubDjStage));
         await hub.EnterWorld("tabby");
 
@@ -4552,7 +4592,7 @@ public sealed class GameHubTests
         await hub.MixLoops(2);
         var paid = await hub.FinishMixing();
 
-        await mix.Received(1).Start();
+        await mix.Received(1).StartRun(0);
         await mix.Received(1).Play(2);
         Assert.That(paid.Coins, Is.Zero);
     }

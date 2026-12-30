@@ -37,6 +37,13 @@ public sealed class DjMix
     /// <summary>Starts recording a song, with nothing playing yet.</summary>
     public static DjMix Record(DateTimeOffset now) => new(now);
 
+    /// <summary>
+    /// Goes on with a song started at <paramref name="started"/>, which had scored <paramref name="counted"/>
+    /// (<see cref="Counted"/>), from <paramref name="now"/>, with nothing playing yet.
+    /// </summary>
+    public static DjMix GoOn(DateTimeOffset started, double counted, DateTimeOffset now) =>
+        new(started) { _counted = now, _loopSeconds = counted };
+
     /// <summary>From <paramref name="now"/>, <paramref name="loops"/> loops play (no fewer than none, no more than <see cref="MostLoops"/>).</summary>
     public void Play(int loops, DateTimeOffset now)
     {
@@ -45,10 +52,13 @@ public sealed class DjMix
     }
 
     /// <summary>What the song has scored by <paramref name="now"/>.</summary>
-    public int Score(DateTimeOffset now)
+    public int Score(DateTimeOffset now) => (int)Math.Round(Counted(now));
+
+    /// <summary>As <see cref="Score"/>, to the part of a second.</summary>
+    public double Counted(DateTimeOffset now)
     {
         Count(now);
-        return (int)Math.Round(_loopSeconds);
+        return _loopSeconds;
     }
 
     /// <summary>Ends the song: the coins it is worth.</summary>

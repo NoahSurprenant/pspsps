@@ -26,27 +26,59 @@ public sealed class AlwaysSummerTests
         });
     }
 
-    [TestCase("2000-12-01", "2000-03-01", true, true, TestName = "TheWholeWinterEveryYear_IsWinters")]
-    [TestCase("2000-12-15", "2000-02-20", true, true, TestName = "TwoMonthsOfWinter_IsWinters")]
-    [TestCase("2000-11-15", "2000-03-15", true, true, TestName = "WinterAndALittleRoundIt_IsWinters")]
-    [TestCase("2026-12-01", "2027-03-01", false, true, TestName = "OneWinterOnce_IsWinters")]
-    [TestCase("2000-12-01", "2000-01-06", true, false, TestName = "AHolidayInWinter_IsNot")]
-    [TestCase("2027-02-10", "2027-02-17", false, false, TestName = "AWeeksPartyInWinter_IsNot")]
-    [TestCase("2000-06-01", "2000-09-01", true, false, TestName = "Summer_IsNot")]
-    [TestCase("2000-10-01", "2000-06-01", true, false, TestName = "MostOfTheYear_IsNot")]
-    [TestCase("2000-01-01", "2090-01-01", false, false, TestName = "Always_IsNot")]
-    public void AWindow_IsWinters_WhenItIsTheSeasonItself(string starts, string ends, bool yearly, bool winters)
-    {
-        static DateTimeOffset Day(string day) => DateTimeOffset.Parse(day, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal);
+    /// <summary>Named for ice, but there in any season: a picnic's cool box.</summary>
+    private static readonly string[] IceInAnySeason = [PropKinds.LodgeIceChest];
 
-        Assert.That(new OverlayWindow(Day(starts), Day(ends), yearly).IsWinters, Is.EqualTo(winters));
+    [Test]
+    public void EveryKindNamedForIceOrSnow_IsWintry()
+    {
+        string[] words = ["snow", "ice", "icicle", "frost", "frozen", "puck", "hockey", "rink", "rink2"];
+        var named = PropKinds.All.Where(kind => kind.Split('-').Intersect(words).Any()).Except(IceInAnySeason);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(named.Except(PropKinds.Wintry), Is.Empty, "a new kind of ice or snow goes on PropKinds.Wintry");
+            Assert.That(PropKinds.Wintry.Except(PropKinds.All), Is.Empty);
+        });
+    }
+
+    [TestCase(PropKinds.IcePatch, true)]
+    [TestCase(PropKinds.Puck, true)]
+    [TestCase(PropKinds.SnowPine, true)]
+    [TestCase(PropKinds.Lamp, false)]
+    public void AnOverlay_BringsWinter_ByWhatItAdds_HoweverLongItIsOn(string kind, bool winter)
+    {
+        foreach (var days in new[] { 1, 59, 61, 90 })
+        {
+            var overlay = new RoomOverlay("o", "town-square", "O", new OverlayWindow(On(2026, 12, 1), On(2026, 12, 1).AddDays(days)))
+            {
+                Adds = [new Prop(PropKinds.Bench, new Position(0, 0), 0.5), new Prop(kind, new Position(1, 0), 0.5)],
+            };
+
+            Assert.That(overlay.BringsWinter(), Is.EqualTo(winter), $"{days} days");
+        }
     }
 
     [Test]
-    public void ABookOfAlwaysSummer_HasNoWintersOverlay_AndKeepsAHolidays()
+    public void AnOverlay_ThatOnlyTakesAway_OrIsWrittenDown_SaysNothingOfWinter()
+    {
+        var overlay = new RoomOverlay("o", "town-square", "O", new OverlayWindow(On(2026, 12, 1), On(2027, 3, 1)))
+        {
+            Removes = [new Prop(PropKinds.SnowCat, new Position(0, 0), 0.5)],
+        };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(overlay.BringsWinter(), Is.False);
+            Assert.That(System.Text.Json.JsonSerializer.Serialize(overlay), Does.Not.Contain("Winter"));
+        });
+    }
+
+    [Test]
+    public void ABookOfAlwaysSummer_HasNoOverlayThatBringsSnow_AndKeepsAHolidays()
     {
         var square = RoomCatalog.Find("town-square")!;
-        var winter = new RoomOverlay("winter", square.Id, "Winter", new OverlayWindow(On(2000, 12, 1), On(2000, 3, 1), Yearly: true)) { Look = "snow" };
+        var winter = new RoomOverlay("winter", square.Id, "Winter", new OverlayWindow(On(2000, 12, 1), On(2000, 3, 1), Yearly: true)) { Look = "snow", Adds = [new Prop(PropKinds.SnowCat, new Position(-10.5, 0), 0.35)] };
         var holiday = new RoomOverlay("holiday", square.Id, "Holiday", new OverlayWindow(On(2000, 12, 20), On(2000, 1, 2), Yearly: true)) { RoomName = "Holiday Square" };
         var book = RoomBook.Create(RoomCatalog.All.ToDictionary(room => room.Id, RoomLayout.Of), [winter, holiday]);
 

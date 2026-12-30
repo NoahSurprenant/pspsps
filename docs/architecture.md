@@ -256,16 +256,20 @@ held trick tips further the longer it is held and in the end goes right over, th
 remembered there), `cartRunControls.ts` maps keys, and `cartRunDialog.ts`
 ties them to the page.
 
-Twenty-five points make a coin, but the browser's score is only a claim. The hub's `StartCartRun` (only from a room with a mine
-cart) and `FinishCartRun` go through the player's `ICartRunGrain`, which remembers when the ride began, so one start
+Twenty-five points make a coin, but the browser's score is only a claim. The hub's `StartGame("cart")` (only from a room with a mine
+cart) and `FinishGame` go through the player's `ICartRunGrain`, which remembers when the ride began, so one start
 is paid once on whichever pod, and `CartRunPay` pays no more than the time ridden allows (60 points a second, 2,500 a
-ride). The best score is kept in the browser's local storage.
+ride). The grain pays, and says the same when an end is asked for again (`SoloGameGrain`, which the haul, the pizza, the tube,
+the herding and the DJ's song share). As its pod stops it keeps the game, or what it paid, in the database (`KeptGame`), and the
+grain on the next pod takes it out and goes on: a ride played through an update is still paid, by the server's own times. A
+pod that dies without stopping keeps nothing. Each run has a number of the page's (`soloGames.ts`), sent with its start and its
+end, so a call sent again or late is never taken for another run's. The best score is kept in the browser's local storage.
 
 Catnip Haul is the second: the sack trolley in the Cat Café ("Unload the catnip truck") opens it over the whole
 screen. The cat runs under sacks thrown from a truck, carries five at most, and stacks them on a platform one click at a
 time; anvils, fish and flower pots join in from the second truck on, and there are five trucks and three lives
 (`catnip.ts`, `catnipSession.ts`, `catnipScene.ts`, `catnipDialog.ts`). Five points make a coin; the hub's
-`StartCatnipHaul` (only from a room with the sacks) and `FinishCatnipHaul` go through `ICatnipHaulGrain` and `CatnipPay`,
+`StartGame("haul")` (only from a room with the sacks) and `FinishGame` go through `ICatnipHaulGrain` and `CatnipPay`,
 as the cart ride's do.
 
 Frog herding is played at the Pet Park's pen ("Herd frogs into the pen"), over the whole screen: ten frogs sit about a
@@ -277,7 +281,7 @@ into the hedge hops back towards the cat half as far again; landing in the pen c
 caught no more), and past the field's edge it gets away. A round's ten frogs are one of five mixes, sat at one of eight
 layouts. A round ends when every frog is caught or gone, or its clock of 120 half-seconds runs out, and scores the
 half-seconds left times the frogs caught, so a round out of time scores nothing; then another round, as many as the player
-likes. Each round is paid as it ends, a coin for ten points, and a round left unfinished (the panel closed) pays nothing: the hub's `StartHerding` and `FinishHerding` (only from
+likes. Each round is paid as it ends, a coin for ten points, and a round left unfinished (the panel closed) pays nothing: the hub's `StartGame("herding")` and `FinishGame` (only from
 a room with the pen) go through the player's `IHerdingGrain`, and `HerdPay` pays no more time left than the round
 could have had since it started (a second's slack), and no round pays more than 120 coins a minute played (two a second, the other games' level). On a screen taller
 than it is wide, the camera looks along the field from its side, so the field runs up the screen (the arrow keys turn
@@ -290,12 +294,13 @@ at a time in each row, every loop in A minor at 120 beats a minute (`client/src/
 `djMixAudio.ts`, `djMixSession.ts`, `djMixDialog.ts`). Only the player hears it. Record starts a song and Record (Stop)
 again finishes it; a song ends by itself after three minutes. The more rows play, the faster the player's cat dances
 and the brighter and faster the dance floor lights up, for the player alone; the room sees the cat dance at the booth
-(the dance emote). The browser claims no score: the hub's `StartMixing`, `MixLoops` (how many rows play, whenever that
-changes, and again when the connection comes back and just before the end) and `FinishMixing`, each only from a room
+(the dance emote). The browser claims no score: the hub's `StartGame("mix")`, `MixLoops` (how many rows play, whenever that
+changes, and again when the connection comes back and just before the end) and `FinishGame`, each only from a room
 with the booth, go through the player's `IDjMixGrain`, which times the rows on its own clock (`DjMix`): a point a
 second for each row playing over the song's first three minutes, a coin for every ten points, so at most 54 coins a song
 (18 a minute). A cat leaving the booth's room by any way (a door, the map, a closed tab) stops its song there
-(`Play(0)`), so nothing it claims to play elsewhere counts. Fishing's whole cycle (the bite's average wait, reeling half
+(`Play(0)`), so nothing it claims to play elsewhere counts. With several pods, a song whose grain moves to another while the tab's own
+connection stays up goes on there with no row counted, until the player next switches one. Fishing's whole cycle (the bite's average wait, reeling half
 way through its window, the cast cooldown) pays about 56 coins a minute: mixing stays under a third of it.
 
 Paw Four is the first played by two: each of the Book Room's game tables ("Play Paw Four"), and the Agents' Command Room's
@@ -555,7 +560,7 @@ A world has a **climate** (`WorldClimate`, one word on its line of `WorldCatalog
 Siamese and the preview go by the calendar, as below. In Sunny it is always summer, full day at any hour and clear for good; in
 Rainy it is always summer too (rain in winter would be snow) and always raining, without thunder, by day and by night. That holds
 whatever the date and the admins say, while the other worlds go on as they do. `IRoomLibrary.OfWorld` gives such a world the
-rooms without the winter season's overlays (`OverlayWindow.IsWinters`: at least 60 of winter's days, and mostly winter), so its
+rooms without the overlays that bring ice or snow (`RoomOverlay.BringsWinter`, by `PropKinds.Wintry`), whatever their dates, so its
 grain has the pitch and its ball while another's has the frozen rink; every other overlay (a holiday's few weeks, a party) comes
 by its date there too. Its weather is a constant (`WeatherView.For`), from the hub without asking the grain; the grain says the
 same, tells it once as it comes up, and refuses an admin's weather (`WeatherSchedule.NeverChangesHere`). The browser goes by that
@@ -575,7 +580,7 @@ grain, within 2 seconds or drawn clear). A world whose grain is lost starts over
 season in a world now, to see it (`POST /api/admin/weather/worlds/{world}/begin`).
 
 The browser draws it outdoors only (the open world, or a room alone with ground round it; `client/src/weather.ts`,
-`weatherScene.ts`; the ground may lie far below the floor, `LookGround.Drop`, as it does under the Hotel Roof): rain or snow falling in a box round the camera, one mesh of instances each (rain in its own light colour at any hour, or its streaks are lost in the night), at most 900, fewer on a
+`weatherScene.ts`; the ground may lie far below the floor, `LookGround.Drop`, as it does under the Hotel Roof): rain or snow falling in a box round the camera, one mesh of instances each (rain in more of its own light colour the darker the hour, `rainColour`, or its streaks are lost in the night), at most 900, fewer on a
 phone; the light and sky dimmed under it, laid over the hour's (`withWeather`); a storm's lightning flashing at moments
 worked out from its seed alike in every browser, and its thunder a moment later, made with Web Audio and muted by the games'
 sound setting (`weatherSound.ts`). With reduced motion nothing flashes and the drops hang still. In winter snow lies on the

@@ -8,11 +8,17 @@ namespace Pspsps.Server.Game;
 /// A song forgotten is not paid.
 /// </summary>
 /// <remarks>Versioned: a change to it is add-only and bumps the version (docs/architecture.md).</remarks>
-[Version(2)] // FinishPaid: the grain pays, and says the same when asked again.
+[Version(2)] // A page's run has its number, and its end is paid here and says the same when asked again.
 public interface IDjMixGrain : IGrainWithGuidKey
 {
-    /// <summary>Starts recording a song, with nothing playing, in place of any not yet finished.</summary>
+    [Obsolete("For pods from before StartRun.")]
     Task Start();
+
+    /// <summary>
+    /// Starts recording a song, with nothing playing, in place of any not yet finished. It is the page's <paramref name="run"/>: a start sent again changes nothing.
+    /// 0 from a page that numbers none.
+    /// </summary>
+    Task StartRun(int run);
 
     /// <summary>From now, <paramref name="loops"/> of the mixer's loops play; nothing when no song is recording.</summary>
     Task Play(int loops);
@@ -22,7 +28,8 @@ public interface IDjMixGrain : IGrainWithGuidKey
     Task<int> Finish();
 
     /// <summary>
-    /// Ends the song recording and pays the player for it: the coins it paid, the same when asked again, or -1 when none was started.
+    /// Ends the page's <paramref name="run"/> and pays the player for it: the coins it paid, the same when asked again, or -1 when
+    /// it wasn't started or another has taken its place, which goes on.
     /// </summary>
-    Task<int> FinishPaid();
+    Task<int> FinishPaid(int run);
 }

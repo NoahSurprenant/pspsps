@@ -779,4 +779,13 @@ public static class PropKinds
         BoutiqueMannequin, BoutiqueMannequinBlue, BoutiqueMannequinYellow,
         LaneTree, LaneTreeDark, LaneBlossom, LaneArchPost,
     ];
+
+    /// <summary>The kinds made of ice or snow, or played with on it: an overlay that adds one of them is winter's (<see cref="RoomOverlay.BringsWinter"/>).</summary>
+    public static IReadOnlySet<string> Wintry { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        HockeyNet, Puck, IcePatch, RinkBoard, Rink2BoardBack, Rink2BoardSide, Rink2BoardFront, Rink2GatePost, Rink2Sill, Rink2Net,
+        SnowCat, CourtyardSnowBridge, SnowFortsTable, SnowFortWall, SnowBannerFire, SnowBannerWater, SnowBannerSnow, SnowBannerLeaf,
+        SnowRefereeStage, SnowBallStack, SnowSled, SnowPine, SnowSwordRack, SnowIceCat, SnowIceCrystals, SnowLantern,
+        SnowNinjaStatueOpen, SnowNinjaStatueCrossed, SnowPouncingCat, SnowScarfCat, SnowCaveMouth, TuskTable, TuskIcePillar, Tunnel2IceSpur,
+    };
 }
