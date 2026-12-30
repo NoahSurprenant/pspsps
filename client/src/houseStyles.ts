@@ -104,7 +104,7 @@ function cardboard(house: Builder): void {
 function mushroom(house: Builder): void {
   const { wall, roof, trim } = house.paint;
   house.add(tube(3.3, 0.4, [0, 0.2, 0], darker(wall, 0.16), { top: 3, sides: 16 }), tube(3, 2.6, [0, 1.6, 0], wall, { top: 2.4, sides: 16 }));
-  house.add(tube(3.2, 0.34, [0, 2.86, 0], lighter(roof, 0.62), { top: 4.1, sides: 18 }), ball(4.5, [0, 3.4, 0], roof, { height: 2.6 }));
+  house.add(tube(3.2, 0.34, [0, 2.86, 0], lighter(roof, 0.62), { top: 3.9, sides: 18 }), ball(4.5, [0, 3.4, 0], roof, { height: 2.6 }));
   for (const [around, up, size] of [[-2.35, 0.32, 0.62], [-1.62, 0.36, 0.78], [-0.86, 0.22, 0.56], [-1.98, 0.86, 0.5], [-1.1, 0.8, 0.6], [-2.8, 0.74, 0.6], [-0.3, 0.7, 0.62], [-1.55, 1.2, 0.42]] as const) {
     const reach = 2.2 * Math.cos(up);
     house.add(ball(size, [Math.cos(around) * reach, 3.4 + Math.sin(up) * 1.27, Math.sin(around) * reach], trim, { height: size * 0.62, coarse: size < 0.6 }));

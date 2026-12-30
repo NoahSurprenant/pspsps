@@ -2631,6 +2631,23 @@ button.danger {
   }
 }
 
+/* A phone held sideways: the line beside the sections, so that the list shows under them. */
+@media (max-height: 30rem) and (min-width: 36.01rem) {
+  .dock > .decorate.house-panel {
+    flex-flow: row wrap;
+    align-content: flex-start;
+    align-items: center;
+  }
+
+  .house-panel :is(.house-head, .house-offer) {
+    flex: 1 0 100%;
+  }
+
+  .house-panel .decorate-hint {
+    flex: 1;
+  }
+}
+
 .house-choices {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
