@@ -141,8 +141,8 @@ const crossed = new Map([
 
 /**
  * Whether <door> is the doorway of a building the room draws as one of its props (the Beach's lighthouse): no hatch nor
- * stairs, and further in from its edge than a door on the edge stands (PropPlacement.BuildingOf). It is drawn as its
- * mat, in front of the building's own door.
+ * stairs, and further in from its edge than a door on the edge stands (PropPlacement.BuildingOf), or past the end of that edge, out on
+ * a path to a building or a gate beside the room (Peakside Village's Phones). It is drawn as its mat, in front of the building's own door.
  */
 export function inBuilding(door: DoorPlace, floor: FloorSize): boolean {
   if (door.hatch || door.stairs || !door.edge) return false;
@@ -152,7 +152,8 @@ export function inBuilding(door: DoorPlace, floor: FloorSize): boolean {
     east: floor.width / 2 - door.x,
     west: floor.width / 2 + door.x,
   }[door.edge];
-  return inset > edgeInset + 1e-6;
+  const besideTheFloor = door.edge === "north" || door.edge === "south" ? Math.abs(door.x) > floor.width / 2 : Math.abs(door.z) > floor.depth / 2;
+  return besideTheFloor || inset > edgeInset + 1e-6;
 }
 
 /**

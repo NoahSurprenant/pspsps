@@ -182,7 +182,7 @@ public sealed class PeaksidePhonesTests
             Assert.That((door.Hatch, door.Stairs, door.Requires), Is.EqualTo(((DoorHatch?)null, false, (DoorRequirement?)null)), "walked onto like any door, with its mat and its keyboard button");
             Assert.That(door.Edge, Is.EqualTo(RoomEdge.North));
             Assert.That(door.Spot.X, Is.EqualTo(Look(Village).Backdrop.Parts.Single(part => part.Model == "ski-phones").At[0]).Within(0.01), "straight before the building's own doors");
-            Assert.That((village.Depth / 2) - door.Spot.Z, Is.GreaterThan(1.0), "in from the edge: a building's door, drawn as its mat");
+            Assert.That((village.Depth / 2) - door.Spot.Z, Is.InRange(0.56, 0.7), "its mat right at the foot of the steps up to the doors");
             Assert.That(door.Spot.X - lodge.Spot.X, Is.GreaterThan(2.5), "right of the Lodge's");
             Assert.That((village.Depth / 2) - door.Spot.Z, Is.LessThan(2.5), "on the building's apron, not out on the lawn");
             Assert.That(PropPlacement.BuildingOf(village, door), Is.Null, "nothing stands over it, the log pile neither");

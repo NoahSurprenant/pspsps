@@ -149,6 +149,12 @@ describe("inBuilding", () => {
     expect(inBuilding({ x: 0, z: 0, edge: null }, beach)).toBe(false);
   });
 
+  it("knows a door past the end of its edge, on a path to a building beside the room, however near the edge's line", () => {
+    expect(inBuilding({ x: 21, z: 11.4, edge: "north" }, beach)).toBe(true);
+    expect(inBuilding({ x: 19.4, z: 13, edge: "east" }, beach)).toBe(true);
+    expect(inBuilding({ x: 19, z: 11.4, edge: "north" }, beach)).toBe(false);
+  });
+
   it("leaves hatches and stairs, which stand in from their edges too, as they are", () => {
     expect(inBuilding({ ...lighthouse, hatch: "plaza-manhole" }, beach)).toBe(false);
     expect(inBuilding({ ...lighthouse, stairs: true }, beach)).toBe(false);
